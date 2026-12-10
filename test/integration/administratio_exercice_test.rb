@@ -45,8 +45,9 @@ class AdministratioExerciceTest < ActionDispatch::IntegrationTest
     assert_select "[data-testid=administratio-exercice-nom]", text: "Exercice #{@annee - 1}"
   end
 
+  # Les Membres (écran React) le disent aussi : `Membres.test.tsx`, « la barre dit que l'exercice n'est pas lu ici ».
   test "un écran sans date le dit" do
-    get administratio_members_path
+    get administratio_subsidies_path
     assert_select "[data-testid=administratio-exercice]", text: /Non filtré ici/
   end
 

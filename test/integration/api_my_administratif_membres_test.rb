@@ -243,6 +243,109 @@ class ApiMyAdministratifMembresTest < ActionDispatch::IntegrationTest
     assert_equal "compte_gere_par_la_personne", response.parsed_body.dig("membre", "adresses", "refus", "code")
   end
 
+  # ── Ce que montrait la page v1 `administratio/members` (redirigée vers cet écran) ──
+
+  def liste(params = {})
+    get URL, params: params
+    assert_response :success
+    response.parsed_body["administratif_membres"]
+  end
+
+  test "la liste ne porte que les adhésions du hub, sans pagination, et le filtre de cotisation lit current et none" do
+    en_ordre = membre("paye@exemple.org", nom: "Bo Payé")
+    en_ordre.membership_fees.create!(hub: @hub, starts_on: Date.current, ends_on: Date.current + 1.year, amount_cents: 2000, source: "paid_online", status: "paid", paid_at: Time.current)
+    sans = membre("sans@exemple.org", nom: "Sans Cotisation")
+    ailleurs = membre("ailleurs@exemple.org", nom: "Ailleurs Exemple", hub: hubs(:catalunya))
+
+    tout = liste
+    assert_equal @hub.member_enrollments.count, tout["total"]
+    assert_equal tout["total"], tout["lignes"].size, "plus de pagination : tous les membres"
+    assert_nil ligne(tout, ailleurs.id), "jamais l'adhésion d'un autre hub"
+
+    courant = liste(fee_status: "current")
+    assert_equal "current", courant.dig("filtres", "fee_status")
+    assert ligne(courant, en_ordre.id)
+    assert_nil ligne(courant, sans.id)
+    assert(courant["lignes"].all? { _1.dig("fee", "cle") == "current" })
+    assert_match(/\AEn ordre jusqu'au /, ligne(courant, en_ordre.id).dig("fee", "libelle"))
+
+    aucune = liste(fee_status: "none")
+    assert ligne(aucune, sans.id)
+    assert_nil ligne(aucune, en_ordre.id)
+
+    # Les compteurs des pastilles portent sur tout le hub, jamais sur le filtre.
+    assert_equal @hub.member_enrollments.group(:membership_type).count, courant.dig("compteurs", "types")
+  end
+
+  test "le suivi de la cotisation : créée mais non envoyée = « À régler » sans demande ; envoyée = datée ; rappel daté" do
+    attente = membre("attente@exemple.org", nom: "At Tente", montant: 20_00) # requested_at nil : rien n'est parti
+    envoye = membre("envoye@exemple.org", nom: "En Voyé", montant: 20_00)
+    envoye.membership_fees.sole.update!(requested_at: Time.zone.local(2026, 7, 18, 10), reminded_at: Time.zone.local(2026, 8, 2, 9))
+    offert = membre("offert@exemple.org", nom: "Of Fert")
+    offert.membership_fees.create!(hub: @hub, starts_on: Date.new(2026, 1, 1), ends_on: Date.new(2026, 12, 31), amount_cents: 0, source: "offered_manual", status: "paid", paid_at: Time.current)
+
+    corps = liste
+    a = ligne(corps, attente.id)["fee"]
+    assert_equal [ "pending", "À régler", nil, nil, nil ], a.values_at("cle", "libelle", "demande_le", "payee_le", "rappel_le")
+    e = ligne(corps, envoye.id)["fee"]
+    assert_equal [ "2026-07-18", "2026-08-02" ], e.values_at("demande_le", "rappel_le")
+    assert_equal "offered", ligne(corps, offert.id).dig("fee", "cle")
+    assert_nil ligne(corps, offert.id)["fee_due"]
+  end
+
+  test "la fiche propose « Marquer payée » et le rappel seulement s'il y a une cotisation à régler ; un rappel déjà parti est daté" do
+    sans = member_enrollments(:one_wallonie)
+    get "#{URL}/#{sans.id}"
+    assert_nil response.parsed_body.dig("membre", "a_regler"), "rien à régler : ni « Marquer payée » ni rappel"
+
+    e = membre("rappel@exemple.org", nom: "Ra Ppel", montant: 20_00)
+    e.membership_fees.sole.update!(requested_at: 1.month.ago)
+    get "#{URL}/#{e.id}"
+    r = response.parsed_body.dig("membre", "a_regler")
+    assert_equal [ 20_00, true, nil ], r.values_at("montant_cents", "rappel_possible", "rappel_le")
+
+    post "#{GESTES}/#{e.id}/send_fee_reminder", params: { fee_status: "pending" }, as: :json, headers: MEME_ORIGINE
+    assert_response :success
+    assert_equal Date.current.iso8601, liste(fee_status: "pending").then { |c| ligne(c, e.id).dig("fee", "rappel_le") }
+    get "#{URL}/#{e.id}"
+    assert_equal Date.current.iso8601, response.parsed_body.dig("membre", "a_regler", "rappel_le"), "la confirmation du second rappel dira qu'un rappel est déjà parti"
+  end
+
+  test "un membre qui a des adresses confirmées le dit dans la liste ; une non confirmée ne compte pas" do
+    e = membre("multi@exemple.org", nom: "Mu Lti")
+    e.member.secondary_emails.create!(email: "multi.bis@exemple.org", confirmed_at: Time.current)
+    e.member.secondary_emails.create!(email: "multi.ter@exemple.org")
+    assert_equal 1, ligne(liste, e.id)["autres_adresses"]
+  end
+
+  test "la structure de la barre filtre les adhésions, et l'écran ne fait de cet exercice aucun filtre" do
+    ygg = structures(:yggdrasil)
+    asbl = structures(:semisto_asbl)
+    un = member_enrollments(:one_wallonie)
+    deux = member_enrollments(:two_wallonie)
+    un.update!(structure: ygg)
+    deux.update!(structure: asbl)
+
+    corps = liste(structure_id: ygg.id)
+    assert ligne(corps, un.id)
+    assert_nil ligne(corps, deux.id)
+    assert_equal ygg.id, corps.dig("contexte", "structure", "id")
+    assert_operator liste(structure_id: structures(:catalunya_default).id)["total"], :==, @hub.member_enrollments.count,
+                    "la structure d'un autre hub ne filtre rien"
+    # Un exercice passé ne filtre pas les adhésions (elles n'ont pas de date de pièce).
+    assert_equal liste["total"], liste(exercice: 2019)["total"]
+  end
+
+  test "les demandes « devenir effectif » en attente se lisent pour tout membre du hub, sans celles d'un autre hub" do
+    adhesion = membre("demande@exemple.org", nom: "De Mande")
+    d = EffectifRequest.create!(hub: @hub, member_enrollment: adhesion, status: "pending", motivation: "Je m'engage")
+    ailleurs = membre("demande.ailleurs@exemple.org", nom: "Ailleurs Demande", hub: hubs(:catalunya))
+    autre = EffectifRequest.create!(hub: hubs(:catalunya), member_enrollment: ailleurs, status: "pending")
+    ligne_demande = liste["demandes"].find { _1["id"] == d.id }
+    assert_equal [ "De Mande", "Je m'engage", Date.current.iso8601 ], ligne_demande.values_at("nom", "motivation", "demandee_le")
+    assert_not_includes liste["demandes"].map { _1["id"] }, autre.id
+  end
+
   test "isolation : l'adhésion ou l'adresse d'un autre hub est introuvable" do
     ailleurs = membre("jules@exemple.org", nom: "Jules Exemple", hub: hubs(:catalunya))
     autre = membre("karim@exemple.org", nom: "Karim Exemple", hub: hubs(:catalunya))

@@ -27,16 +27,16 @@
 # leur « nouveau » et leur « modifier » ne le sont pas : le tiroir React sait désormais créer depuis
 # un mouvement (`depuis`), mais les écrans v1 du Rapprochement, des Mouvements et leurs partiels y
 # mènent encore, et leurs tests de lecture prouvent ces formulaires. La fiche en panneau (Turbo
-# Frame) reste servie. « Ajouter un membre » (tiroir de Membres) et le listing annuel des clients de
+# Frame) reste servie. « Ajouter un membre » (tiroir de Membres), la liste des Membres (tiroir du membre, bandeau des demandes, envois groupés) et le listing annuel des clients de
 # TVA (page React ; son fichier XML reste servi) redirigent.
 # La fiche d'un exercice (`fiscal_years#show`) et son annexe (`#annex`) redirigent vers le tiroir de l'écran
 # Exercices (contrôles, clôture, comptes annuels, approbation) ; la LISTE des exercices reste servie.
 # Restent aussi servis : la Caisse (page de mesure des sondes de lentilles), le
 # Rapprochement (ses raccourcis clavier J, K, E et N n'existent pas en React), l'Échéancier (React ne
 # rend pas les obligations écartées « pour toujours »), la page TVA (grilles et fichiers : sa parité
-# n'est pas rejouée page à page), les Fournisseurs (la page d'un fournisseur : l'écran React n'a ni sa ventilation par
-# période, pôle et catégorie, ni ses mouvements à rapprocher, ni la liste complète de ses pièces), et, faute d'une parité
-# vérifiée, les Exercices, Mouvements, Factures de vente, Membres (liste), Subsides et Frais km.
+# n'est pas rejouée page à page), les Fournisseurs (la LISTE : seule la page d'un fournisseur redirige, vers le tiroir de
+# l'écran, qui porte désormais sa ventilation par période, pôle et catégorie, ses mouvements à rapprocher et toutes ses pièces), et, faute d'une parité
+# vérifiée, les Exercices, Mouvements, Factures de vente, Subsides et Frais km.
 # Réglages du hub : les groupes, les outils, les projets, les congés scolaires, les types de
 # réunion (liste et fiche : l'écran React n'a pas de page par type), Nova (savoirs et dépôts), les
 # modèles de liste (liste et fiche), les débouchés Semos redirigent aussi. `nova_skills#new` et `#edit`
@@ -161,6 +161,14 @@ module RedirectionReact
     # Administratio, partie 3 : « Ajouter un membre » est un tiroir de l'écran Membres ; le listing annuel
     # des clients assujettis a sa page React (`annee` est celle que la garde a retenue ; le fichier XML,
     # lui, reste servi par la v1 et par l'API).
+    # La page d'un fournisseur (contact du hub, ou nom tapé) est le tiroir de l'écran Fournisseurs
+    # (`?contact=` ou `?nom=`) ; `exercice` et `structure_id` sont ceux que la garde a retenus. Le
+    # panneau (Turbo Frame) des listes v1 reste servi.
+    "administratio/suppliers#show" => ->(p, id) { avec("#{ADMINISTRATIF}/fournisseurs", p.merge("contact" => id.to_s), "structure_id", "exercice", "contact") },
+    "administratio/suppliers#par_nom" => ->(p, _id) { avec("#{ADMINISTRATIF}/fournisseurs", p, "structure_id", "exercice", "nom") },
+    # La liste des Membres : les filtres de la v1 (`membership_type`, `fee_status`, `structure_id`) et le membre ouvert
+    # (`piece`) sont ceux de l'écran React. Les panneaux (Turbo Frame), les gestes et les pages de promotion restent servis.
+    "administratio/members#index" => ->(p, _id) { avec("#{ADMINISTRATIF}/membres", p, "structure_id", "membership_type", "fee_status", "piece") },
     "administratio/members#new" => ->(_p, _id) { "#{ADMINISTRATIF}/membres?piece=nouveau" },
     "administratio/tva#listing" => ->(p, _id) { avec("#{ADMINISTRATIF}/tva/listing", p, "structure_id", "annee") },
 

@@ -2758,9 +2758,13 @@ class OpenapiGenerator
       } },
       "/my/administratif/fournisseurs/{id}" => { "get" => {
         "summary" => "One supplier (a contact of the current hub; 404 otherwise) for the directory drawer (v1 suppliers/tiroir), on the chosen exercice and structure. " \
-                     "Requires administratio. fournisseur {contact_id, nom, role, premiere_piece, derniere_piece, chiffres {depenses_ttc, depenses_nb, recettes_ttc, " \
-                     "recettes_nb (the period), a_payer, a_encaisser (all periods), sans_justificatif}, facturation {vat_number, email, adresse} or null, contact {kind, organisation_name, first_name, last_name, vat_number, email, street, " \
-                     "postal_code, city, country} or null, pieces [{type (depense|recette), id, date, libelle, montant_cents, url}] (8 latest), liens {page}}.",
+                     "Requires administratio. fournisseur {contact_id, nom, role, premiere_piece, derniere_piece, chiffres {depenses_ttc, depenses_ht, depenses_nb, recettes_ttc, " \
+                     "recettes_ht, recettes_nb (the period), a_payer, a_payer_nb, a_encaisser (all periods), sans_justificatif}, facturation {vat_number, email, phone, adresse} or null, contact {kind, organisation_name, first_name, last_name, vat_number, email, street, " \
+                     "postal_code, city, country} or null, pieces [{type (depense|recette), id, date, libelle, montant_cents, url}] (all of the period, 100 of each kind at most), pieces_total {depenses, recettes}, " \
+                     "par_periode {mode (annee|trimestre), annee, lignes [{periode, annee, depenses_ht, depenses_tva, depenses_ttc, depenses_nb, recettes_ttc, recettes_nb}], total or null}, " \
+                     "repartition {par_pole [{pole_id, libelle, couleur, cents, nb}], par_categorie [{libelle, cents, nb}] (6 heaviest)} (excl. VAT), " \
+                     "mouvements {a_rapprocher, rapproches} each {total, lignes [{id, date, contrepartie, libelle, compte, montant_cents, url}] (20 first)}, annees [years with a piece], " \
+                     "liens {page, depenses, recettes, a_payer (unpaid expenses, all periods), sans_justificatif (expenses missing a receipt, all periods)}}.",
         "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ] +
                         %w[structure_id exercice].map { |nom| { "name" => nom, "in" => "query", "required" => false, "schema" => { "type" => "string" } } }
       },

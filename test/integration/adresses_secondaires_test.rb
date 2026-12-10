@@ -116,8 +116,9 @@ class AdressesSecondairesTest < ActionDispatch::IntegrationTest
     patch primary_email_administratio_member_path(enrollment, email_id: me.id)
     assert_equal "sans.compte.perso@exemple.org", membre.reload.email
 
-    get administratio_members_path
-    assert_select "[data-testid=member-secondary-emails]", text: /1 autre adresse/
+    # La liste est l'écran React : « + 1 autre adresse » vient de l'API de la liste.
+    get "/api/v1/my/administratif/membres"
+    assert_equal 1, response.parsed_body.dig("administratif_membres", "lignes").find { _1["id"] == enrollment.id }["autres_adresses"]
   end
 
   # #98 : ajouter une adresse à quelqu'un qui a un compte, c'est pouvoir

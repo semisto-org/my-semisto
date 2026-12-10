@@ -16,7 +16,7 @@ class AdministratioStructuresPhase2Test < ActionDispatch::IntegrationTest
   # ── Sélecteurs visibles seulement si le hub tient plusieurs structures ───
   test "le sélecteur de structure n'apparaît pas dans un hub mono-structure" do
     @yggdrasil.destroy! # il ne reste que la structure par défaut
-    [ administratio_members_path, administratio_caisse_path ].each do |path|
+    [ administratio_caisse_path ].each do |path|
       get path
       assert_response :success
       assert_select "details[data-testid=administratio-structure]", false, "pas de sélecteur attendu sur #{path}"
@@ -24,7 +24,7 @@ class AdministratioStructuresPhase2Test < ActionDispatch::IntegrationTest
   end
 
   test "le sélecteur de structure apparaît sur les écrans servis quand il y a plusieurs structures" do
-    [ administratio_members_path, administratio_caisse_path ].each do |path|
+    [ administratio_caisse_path ].each do |path|
       get path
       assert_response :success
       assert_select "details[data-testid=administratio-structure]", true, "sélecteur attendu sur #{path}"
@@ -51,20 +51,10 @@ class AdministratioStructuresPhase2Test < ActionDispatch::IntegrationTest
   end
 
   # ── Membres ──────────────────────────────────────────────────────────────
-  test "la liste des membres filtre par structure et conserve le filtre dans les pastilles" do
-    one = member_enrollments(:one_wallonie)
-    two = member_enrollments(:two_wallonie)
-    one.update!(structure: @yggdrasil)
-    two.update!(structure: @default)
-
-    get administratio_members_path(structure_id: @yggdrasil.id)
-    assert_response :success
-    assert_match one.member.name, response.body
-    assert_no_match(/#{Regexp.escape(two.member.name)}/, response.body)
-    # Les pastilles type/cotisation conservent la structure sélectionnée.
-    assert_select "[data-testid=type-filter] a[href*='structure_id=#{@yggdrasil.id}']"
-    assert_select "[data-testid=fee-status-filter] a[href*='structure_id=#{@yggdrasil.id}']"
-  end
+  # La liste est l'écran React : le filtre par structure se prouve dans `api_my_administratif_membres_test.rb`
+  # (« la structure de la barre filtre les adhésions »), les pastilles qui le conservent dans `Membres.test.tsx`,
+  # le sélecteur (absent d'un hub mono-structure) dans `Membres.test.tsx` aussi ; la redirection emporte la structure
+  # du hub, jamais celle d'un autre (`redirections_react_test.rb`).
 
   # ── Caisse : une par structure ───────────────────────────────────────────
   test "la caisse affichée est celle de la structure demandée" do

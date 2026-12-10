@@ -11,6 +11,8 @@ import {
   type ChampContact,
   type Colonnes,
   type FicheFournisseur,
+  type FournisseurMouvements,
+  type FournisseurPart,
   type LigneFournisseur,
   type ListeFournisseurs,
 } from "../../api/administratif";
@@ -436,6 +438,7 @@ function Fiche({
             Pièces du {jour(fiche.premiere_piece)} au {jour(fiche.derniere_piece)}
           </p>
         )}
+        <NavPeriode annees={fiche.annees} anneeFiche={fiche.par_periode.annee} />
         <div className="mt-3 flex flex-wrap gap-2">
           {fiche.contact && fiche.contact_id !== null && (
             <button
@@ -482,10 +485,12 @@ function Fiche({
             <div className="rounded-xl border border-loam-100 p-3">
               <dt className={dt}>Dépenses TTC · {plusieurs(c.depenses_nb, "pièce", "pièces")}</dt>
               <dd className={dd}>{euros(c.depenses_ttc)}</dd>
+              <dd className="m-0 text-xs text-loam-700" data-testid="fournisseur-dont-tva">dont {euros(c.depenses_ttc - c.depenses_ht)} de TVA</dd>
             </div>
             <div className="rounded-xl border border-loam-100 p-3">
               <dt className={dt}>Recettes TTC · {plusieurs(c.recettes_nb, "pièce", "pièces")}</dt>
               <dd className={dd}>{euros(c.recettes_ttc)}</dd>
+              <dd className="m-0 text-xs text-loam-700" data-testid="fournisseur-recettes-htva">{euros(c.recettes_ht)} HTVA</dd>
             </div>
           </dl>
         </section>
@@ -495,7 +500,16 @@ function Fiche({
           <dl className="m-0 grid grid-cols-2 gap-3">
             <div className="rounded-xl border border-loam-100 p-3">
               <dt className={dt}>Reste à payer</dt>
-              <dd className={`${dd} ${c.a_payer ? "text-danger-700" : ""}`}>{euros(c.a_payer)}</dd>
+              <dd className={`${dd} ${c.a_payer ? "text-danger-700" : ""}`}>
+                {c.a_payer_nb > 0 ? (
+                  <Lien url={fiche.liens.a_payer} className={`inline-flex min-h-11 flex-col justify-center no-underline ${focus}`}>
+                    <span>{euros(c.a_payer)}</span>
+                    <span className="text-xs font-bold underline">{plusieurs(c.a_payer_nb, "facture à payer", "factures à payer")}</span>
+                  </Lien>
+                ) : (
+                  euros(c.a_payer)
+                )}
+              </dd>
             </div>
             <div className="rounded-xl border border-loam-100 p-3">
               <dt className={dt}>Reste à encaisser</dt>
@@ -503,7 +517,11 @@ function Fiche({
             </div>
           </dl>
           {c.sans_justificatif > 0 && (
-            <p className="m-0 mt-2 text-sm font-bold text-danger-700">{plusieurs(c.sans_justificatif, "dépense sans justificatif", "dépenses sans justificatif")}.</p>
+            <p className="m-0 mt-2 text-sm font-bold">
+              <Lien url={fiche.liens.sans_justificatif} className={`inline-flex min-h-11 items-center text-danger-700 underline ${focus}`}>
+                {plusieurs(c.sans_justificatif, "dépense sans justificatif", "dépenses sans justificatif")}.
+              </Lien>
+            </p>
           )}
         </section>
 
@@ -520,6 +538,18 @@ function Fiche({
                 <dd className="m-0 break-words">{fiche.facturation.email ?? <span className="text-loam-600">Non renseigné</span>}</dd>
               </div>
               <div>
+                <dt className={dt}>Téléphone</dt>
+                <dd className="m-0">
+                  {fiche.facturation.phone ? (
+                    <a href={`tel:${fiche.facturation.phone.replace(/[^\d+]/g, "")}`} className={`inline-flex min-h-11 items-center ${lien}`}>
+                      {fiche.facturation.phone}
+                    </a>
+                  ) : (
+                    <span className="text-loam-600">Non renseigné</span>
+                  )}
+                </dd>
+              </div>
+              <div>
                 <dt className={dt}>Adresse</dt>
                 <dd className="m-0">{fiche.facturation.adresse ?? <span className="text-loam-600">Non renseignée</span>}</dd>
               </div>
@@ -527,28 +557,246 @@ function Fiche({
           </section>
         )}
 
-        <section>
-          <h3 className="m-0 mb-2 text-sm font-black text-loam-900">Dernières pièces</h3>
-          {fiche.pieces.length ? (
-            <ul className="m-0 list-none divide-y divide-loam-100 rounded-xl border border-loam-100 p-0">
-              {fiche.pieces.map((p) => (
-                <li key={`${p.type}-${p.id}`}>
-                  <Lien url={p.url} className={`flex min-h-11 items-center justify-between gap-3 px-3 py-2 text-sm no-underline hover:bg-loam-50 ${focus}`}>
-                    <span className="min-w-0">
-                      <span className="block text-xs font-bold text-loam-700">{[p.type === "depense" ? "Dépense" : "Recette", jour(p.date)].filter(Boolean).join(" · ")}</span>
-                      <span className="block truncate text-loam-800">{p.libelle ?? "Sans libellé"}</span>
-                    </span>
-                    <span className="flex-none font-bold tabular-nums">{euros(p.montant_cents)}</span>
-                  </Lien>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p className="m-0 text-sm text-loam-700">Aucune pièce.</p>
-          )}
-        </section>
+        {c.depenses_nb === 0 && c.recettes_nb === 0 ? (
+          <p className="m-0 rounded-xl border border-loam-100 px-4 py-6 text-center text-sm text-loam-700" data-testid="fournisseur-vide">
+            Aucune pièce pour ce fournisseur sur cette période.
+          </p>
+        ) : (
+          <>
+            <ParPeriode fiche={fiche} />
+            <Repartition fiche={fiche} />
+          </>
+        )}
+
+        <ListePieces fiche={fiche} sorte="depense" />
+        <ListePieces fiche={fiche} sorte="recette" />
+        <Mouvements fiche={fiche} />
       </div>
     </article>
+  );
+}
+
+// ── Ce que montrait la page v1 d'un fournisseur (`administratio/suppliers/show`) ──
+
+const titreSection = "m-0 mb-2 text-sm font-black text-loam-900";
+
+// Les années où le fournisseur a des pièces : choisir l'une change l'exercice de l'écran
+// (comme la v1 alignait l'exercice de la barre), « Tout » les prend toutes.
+function NavPeriode({ annees, anneeFiche }: { annees: number[]; anneeFiche: number | null }) {
+  const [params] = useSearchParams();
+  // Sans exercice dans l'adresse, la fiche a quand même été lue sur une année : c'est elle qu'on marque.
+  const courante = params.get("exercice") ?? (anneeFiche ? String(anneeFiche) : null);
+  const choix: [string, string][] = [["tous", "Tout"], ...annees.slice(0, 5).map((a): [string, string] => [String(a), String(a)])];
+  if (annees.length === 0) return null;
+  return (
+    <nav aria-label="Période du fournisseur" data-testid="fournisseur-periode" className="mt-3 flex flex-wrap gap-1">
+      {choix.map(([valeur, libelle]) => (
+        <Link
+          key={valeur}
+          to={avec(params, { exercice: valeur })}
+          aria-current={courante === valeur ? "page" : undefined}
+          className={`inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl px-3 text-sm font-bold text-loam-700 hover:bg-loam-50 aria-[current=page]:bg-loam-100 aria-[current=page]:text-loam-900 ${focus}`}
+        >
+          {libelle}
+        </Link>
+      ))}
+    </nav>
+  );
+}
+
+function ParPeriode({ fiche }: { fiche: FicheFournisseur }) {
+  const [params] = useSearchParams();
+  const p = fiche.par_periode;
+  const client = fiche.chiffres.recettes_nb > 0;
+  const th = "px-3 py-2 text-right text-xs font-bold text-loam-700";
+  const td = "px-3 py-2 text-right tabular-nums";
+  return (
+    <section data-testid="fournisseur-par-periode">
+      <h3 className={titreSection}>{p.mode === "trimestre" ? `Par trimestre (${p.annee})` : "Par année"}</h3>
+      <div className="overflow-x-auto rounded-xl border border-loam-100">
+        <table className="min-w-full text-sm">
+          <caption className="sr-only">{p.mode === "trimestre" ? `Chiffres du fournisseur par trimestre de ${p.annee}` : "Chiffres du fournisseur par année"}</caption>
+          <thead className="bg-loam-50/60">
+            <tr>
+              <th scope="col" className="px-3 py-2 text-left text-xs font-bold text-loam-700">Période</th>
+              <th scope="col" className={th}>Dépenses HTVA</th>
+              <th scope="col" className={th}>TVA</th>
+              <th scope="col" className={th}>Dépenses TTC</th>
+              {client && <th scope="col" className={th}>Recettes TTC</th>}
+              <th scope="col" className={th}>Pièces</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-loam-100">
+            {p.lignes.map((r) => (
+              <tr key={r.periode} data-testid="fournisseur-periode-ligne">
+                <th scope="row" className="px-3 py-2 text-left font-bold text-loam-900">
+                  {r.annee ? (
+                    <Link to={avec(params, { exercice: String(r.annee) })} className={`inline-flex min-h-11 min-w-11 items-center ${lien}`}>
+                      {r.periode}
+                    </Link>
+                  ) : (
+                    r.periode
+                  )}
+                </th>
+                <td className={td}>{euros(r.depenses_ht)}</td>
+                <td className={`${td} text-loam-700`}>{euros(r.depenses_tva)}</td>
+                <td className={`${td} font-bold`}>{euros(r.depenses_ttc)}</td>
+                {client && <td className={`${td} font-bold`}>{euros(r.recettes_ttc)}</td>}
+                <td className={`${td} text-loam-700`}>{r.depenses_nb + r.recettes_nb}</td>
+              </tr>
+            ))}
+          </tbody>
+          {p.total && (
+            <tfoot className="border-t border-loam-200 bg-loam-50/60">
+              <tr>
+                <th scope="row" className="px-3 py-2 text-left text-xs font-bold text-loam-700">Total</th>
+                <td className={td}>{euros(p.total.depenses_ht)}</td>
+                <td className={`${td} text-loam-700`}>{euros(p.total.depenses_tva)}</td>
+                <td className={`${td} font-bold`}>{euros(p.total.depenses_ttc)}</td>
+                {client && <td className={`${td} font-bold`}>{euros(p.total.recettes_ttc)}</td>}
+                <td className={`${td} text-loam-700`}>{p.total.pieces}</td>
+              </tr>
+            </tfoot>
+          )}
+        </table>
+      </div>
+    </section>
+  );
+}
+
+function Repartition({ fiche }: { fiche: FicheFournisseur }) {
+  return (
+    <section data-testid="fournisseur-repartition">
+      <h3 className={titreSection}>Répartition HTVA</h3>
+      <div className="flex flex-col gap-4 rounded-xl border border-loam-100 p-4">
+        <Parts titre="Par pôle" aide="Une dépense posée sur plusieurs pôles s'y partage à parts égales." parts={fiche.repartition.par_pole} testid="fournisseur-par-pole" />
+        <Parts titre="Par catégorie" parts={fiche.repartition.par_categorie} testid="fournisseur-par-categorie" />
+      </div>
+    </section>
+  );
+}
+
+function Parts({ titre, aide, parts, testid }: { titre: string; aide?: string; parts: FournisseurPart[]; testid: string }) {
+  const total = parts.reduce((somme, x) => somme + x.cents, 0) || 1;
+  return (
+    <div>
+      <h4 className="m-0 mb-1 text-xs font-bold text-loam-700">{titre}</h4>
+      {aide && <p className="m-0 mb-2 text-xs text-loam-600">{aide}</p>}
+      <ul className="m-0 flex list-none flex-col gap-2 p-0" data-testid={testid}>
+        {parts.map((x) => (
+          <li key={`${x.pole_id ?? "-"}-${x.libelle}`}>
+            <div className="flex items-baseline justify-between gap-3 text-xs">
+              <span className="min-w-0 truncate text-loam-800">
+                {x.libelle} <span className="text-loam-600">· {x.nb}</span>
+              </span>
+              <span className="flex-none font-bold tabular-nums text-loam-900">{euros(x.cents)}</span>
+            </div>
+            <div aria-hidden="true" className="mt-1 h-1.5 overflow-hidden rounded-full bg-loam-100">
+              <div className="h-full rounded-full bg-[var(--color-pole-heroes)]" style={{ width: `${Math.max(0, Math.round((x.cents / total) * 1000) / 10)}%`, ...(x.couleur ? { background: x.couleur } : {}) }} />
+            </div>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+// Les pièces de la sorte, la plus récente d'abord ; au-delà de ce que l'écran en lit, le lien mène à la liste.
+function ListePieces({ fiche, sorte }: { fiche: FicheFournisseur; sorte: "depense" | "recette" }) {
+  const pieces = fiche.pieces.filter((p) => p.type === sorte);
+  const total = sorte === "depense" ? fiche.pieces_total.depenses : fiche.pieces_total.recettes;
+  // Comme la v1 : une liste vide ne s'affiche pas.
+  if (pieces.length === 0) return null;
+  const titre = sorte === "depense" ? "Dépenses" : "Recettes";
+  return (
+    <section data-testid={`fournisseur-${sorte === "depense" ? "depenses" : "recettes"}`}>
+      <div className="mb-2 flex flex-wrap items-baseline gap-2">
+        <h3 className="m-0 text-sm font-black text-loam-900">{titre}</h3>
+        <span className="text-xs text-loam-700">{total === 1 ? "1 pièce" : `${total} pièces`}</span>
+        {total > pieces.length && (
+          <Lien url={sorte === "depense" ? fiche.liens.depenses : fiche.liens.recettes} className={`ml-auto inline-flex min-h-11 items-center text-xs ${lien}`}>
+            {`Voir les ${total} dans la liste`}
+          </Lien>
+        )}
+      </div>
+      <ul className="m-0 list-none divide-y divide-loam-100 rounded-xl border border-loam-100 p-0">
+        {pieces.map((p) => (
+          <li key={`${p.type}-${p.id}`}>
+            <Lien url={p.url} className={`flex min-h-11 items-center justify-between gap-3 px-3 py-2 text-sm no-underline hover:bg-loam-50 ${focus}`}>
+              <span className="min-w-0">
+                <span className="block text-xs font-bold text-loam-700">{[titre.slice(0, -1), jour(p.date)].filter(Boolean).join(" · ")}</span>
+                <span className="block truncate text-loam-800">{p.libelle ?? "Sans libellé"}</span>
+              </span>
+              <span className="flex-none font-bold tabular-nums">{euros(p.montant_cents)}</span>
+            </Lien>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+function Mouvements({ fiche }: { fiche: FicheFournisseur }) {
+  const { a_rapprocher: attente, rapproches } = fiche.mouvements;
+  if (attente.total === 0 && rapproches.total === 0) return null;
+  return (
+    <section data-testid="fournisseur-mouvements">
+      <h3 className={titreSection}>Mouvements bancaires</h3>
+      <div className="flex flex-col gap-4">
+        <ColonneMouvements titre="À rapprocher" aide="Mouvements à son nom qui attendent encore leur pièce." mouvements={attente} vide="Aucun mouvement en attente." rapprocher testid="fournisseur-mouvements-a-rapprocher" />
+        <ColonneMouvements titre="Rapprochés" mouvements={rapproches} vide="Aucun mouvement bancaire rapproché sur cette période." testid="fournisseur-mouvements-rapproches" />
+      </div>
+    </section>
+  );
+}
+
+function ColonneMouvements({
+  titre,
+  aide,
+  mouvements,
+  vide,
+  rapprocher,
+  testid,
+}: {
+  titre: string;
+  aide?: string;
+  mouvements: FournisseurMouvements;
+  vide: string;
+  rapprocher?: boolean;
+  testid: string;
+}) {
+  return (
+    <div data-testid={testid}>
+      <div className="mb-1 flex items-baseline gap-2">
+        <h4 className="m-0 text-xs font-bold text-loam-800">{titre}</h4>
+        <span className="text-xs text-loam-700">{mouvements.total}</span>
+      </div>
+      {aide && mouvements.total > 0 && <p className="m-0 mb-2 text-xs text-loam-600">{aide}</p>}
+      {mouvements.lignes.length === 0 ? (
+        <p className="m-0 rounded-xl border border-loam-100 px-3 py-3 text-xs text-loam-700">{vide}</p>
+      ) : (
+        <ul className="m-0 list-none divide-y divide-loam-100 rounded-xl border border-loam-100 p-0">
+          {mouvements.lignes.map((m) => (
+            <li key={m.id} data-testid="fournisseur-mouvement" className="flex items-center gap-3 px-3 py-2 text-sm">
+              <span className="w-20 flex-none text-xs tabular-nums text-loam-700">{jour(m.date)}</span>
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-loam-800">{m.contrepartie ?? m.libelle ?? "–"}</span>
+                <span className="block truncate text-xs text-loam-700">{[m.compte, m.contrepartie ? m.libelle : null].filter(Boolean).join(" · ")}</span>
+              </span>
+              <span className="flex-none font-bold tabular-nums">{euros(m.montant_cents)}</span>
+              {rapprocher && (
+                <Lien url={m.url} className={`inline-flex min-h-11 flex-none items-center rounded-full border border-loam-200 px-3 text-xs font-bold text-loam-800 hover:bg-loam-50 ${focus}`}>
+                  Rapprocher<span className="sr-only"> le mouvement du {jour(m.date)}</span>
+                </Lien>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+      {mouvements.total > mouvements.lignes.length && (
+        <p className="m-0 mt-1 text-xs text-loam-700">Les {mouvements.lignes.length} premiers sont affichés, sur {mouvements.total}.</p>
+      )}
+    </div>
   );
 }
 

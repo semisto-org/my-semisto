@@ -114,6 +114,7 @@ export function Membres() {
     <CadreAdministratif
       titre="Membres"
       ecran="members"
+      nonFiltre="exercice"
       lentille={lentille}
       requete={requete}
       sousTitre={(l) => `Adhérents et effectifs de l'ASBL · ${membres(l.total)}`}
