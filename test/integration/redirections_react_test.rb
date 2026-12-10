@@ -243,7 +243,9 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
     local = users(:two)
 
     get new_hub_settings_invitation_assignment_path(user_ids: [ etranger.id ])
-    assert_redirected_to "/app/hub/reglages/personnes", "aucun membre du hub : la liste, sans étape"
+    assert_redirected_to hub_settings_people_path, "aucun membre du hub : la liste, sans étape"
+    follow_redirect!
+    assert_redirected_to "/app/hub/reglages/personnes"
 
     get new_hub_settings_invitation_assignment_path(user_ids: [ local.id, etranger.id, 0 ])
     assert_redirected_to "/app/hub/reglages/personnes?affecter=#{local.id}"
@@ -253,7 +255,7 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
     assert_redirected_to "/app/hub/reglages/personnes?#{{ affecter: dans_l_ordre }.to_query}"
 
     get new_hub_settings_invitation_assignment_path
-    assert_redirected_to "/app/hub/reglages/personnes"
+    assert_redirected_to hub_settings_people_path
   end
 
   test "les gestes de Personnes et rôles restent en v1 : ils écrivent, puis renvoient à l'écran React avec leur message" do
