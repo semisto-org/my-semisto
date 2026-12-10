@@ -203,7 +203,7 @@ class AdminlandProjectsTest < ActionDispatch::IntegrationTest
     refute @ferme.members.exists?(@admin.id)
     connecte @admin
     ligne = projets_api["invitation"].find { |x| x["id"] == @ferme.id }
-    assert_equal edit_project_path(@ferme), ligne["reglages_url"]
+    assert_equal "/app/projets/#{@ferme.id}/reglages", ligne["reglages_url"]
     assert_equal false, ligne["nova_watch"]
 
     patch hub_settings_project_path(@ferme), params: { project: { nova_watch: "true" } }

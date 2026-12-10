@@ -25,19 +25,19 @@ import {
 import { dateLongue, FUSEAU } from "../../lib/dates";
 import { Boosts, CloreLesCommentaires, References } from "./FilDuRecording";
 import { ouvrirRecording } from "../../lib/v1";
+import { envoyerFichier } from "../../api/envoiDirect";
 import { Avatar } from "../../ui/Avatar";
 import { ConfirmationEnLigne } from "../../ui/ConfirmationEnLigne";
 import { ChoixPersonnes } from "../academy/Reglages";
 import { EditeurRiche, type EditeurHandle } from "../messagerie/EditeurRiche";
-import { texteDe } from "../messagerie/riche";
+import { corpsVide, texteDe } from "../messagerie/riche";
 import { useAlertText } from "../../lib/announce";
 
 // The page of one to-do, after v1 (todos/show): title, completion, who added
 // it, assignees, « Quand c'est fait », due date, recurrence, notes, subtasks,
 // boosts, subscribers and comments; then move, copy and trash. Here everything
 // is read and written except what stays in the old version (one link at the
-// foot of the page): the recurrence rule, notes holding attachments,
-// voice notes, and editing, trashing or reacting to a comment.
+// foot of the page): voice notes, and editing, trashing or reacting to a comment.
 
 // Focus moves once React has committed: a trigger swapped by the reload is the
 // new one, never a node already gone (focus would fall to <body>).
@@ -254,17 +254,7 @@ function Page({ data, heading, announce }: { data: ProjectTodo; heading: React.R
           <PeopleField ctx={ctx} kind="assignees" />
           <PeopleField ctx={ctx} kind="completion_watchers" />
           <DueDate ctx={ctx} />
-          {todo.recurrence?.role === "series" && (
-            <Row term="Répéter">
-              <p className="m-0 text-[15px] text-loam-800">
-                <span aria-hidden="true">↻ </span>
-                {todo.recurrence.label ?? "Tâche récurrente"}
-              </p>
-              <p className="m-0 text-sm text-loam-600">
-                Une série ne se coche pas : ce sont ses occurrences qui se cochent. La règle se change dans l'ancienne version.
-              </p>
-            </Row>
-          )}
+          <Repeat ctx={ctx} />
           <Notes ctx={ctx} />
         </dl>
 
@@ -704,6 +694,141 @@ function DueDate({ ctx }: { ctx: Ctx }) {
   );
 }
 
+// « Répéter » (v1 todos/show): the rule of a series, changed from here. Offered with a due date (the
+// anchor) and never on an occurrence (the schedule belongs to the series); a reader only sees the rule.
+function Repeat({ ctx }: { ctx: Ctx }) {
+  const focusLater = useFocusAfterRender();
+  const { todo } = ctx.data;
+  const repeat = todo.repeat;
+  const [editing, setEditing] = useState(false);
+  const [rule, setRule] = useState(repeat?.rule ?? "none");
+  const [until, setUntil] = useState(repeat?.until ?? "");
+  const [error, setError, alertKey] = useAlertText();
+  const trigger = useRef<HTMLButtonElement>(null);
+  const select = useRef<HTMLSelectElement>(null);
+  const ids = { rule: useId(), until: useId() };
+  const { save, pending } = useSave(ctx);
+  useEffect(() => {
+    if (editing) select.current?.focus();
+  }, [editing]);
+  const series = todo.recurrence?.role === "series";
+  if (!repeat && !series) return null;
+
+  const close = () => {
+    setEditing(false);
+    setError(null);
+    focusLater(() => trigger.current ?? ctx.heading.current);
+  };
+  const open = () => {
+    setRule(repeat?.rule ?? "none");
+    setUntil(repeat?.until ?? "");
+    setEditing(true);
+  };
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+    if (pending || !repeat) return;
+    setError(null);
+    const label = repeat.options.find((o) => o.value === rule)?.label ?? "";
+    save(
+      { recurrence: rule, recurrence_until: rule === "none" ? "" : until },
+      rule === "none" ? "La tâche ne se répète plus." : `Répétition : ${label.toLowerCase()}${until ? `, jusqu'au ${dateLongue(until).toLowerCase()}` : ""}.`,
+      close,
+      setError,
+    );
+  };
+
+  return (
+    <Row term="Répéter">
+      {!editing && (
+        <>
+          <p className="m-0 pt-2.5 text-[15px] text-loam-800" data-testid="todo-repeat-current">
+            {series ? (
+              <>
+                <span aria-hidden="true">↻ </span>
+                {todo.recurrence?.label ?? "Tâche récurrente"}
+                {repeat?.until ? `, jusqu'au ${dateLongue(repeat.until).toLowerCase()}` : ""}
+              </>
+            ) : (
+              "Ne se répète pas"
+            )}
+          </p>
+          {series && <p className="m-0 text-sm text-loam-600">Une série ne se coche pas : ce sont ses occurrences qui se cochent.</p>}
+        </>
+      )}
+      {repeat &&
+        (editing ? (
+          <form onSubmit={submit} className="flex flex-wrap items-end gap-2" noValidate>
+            <div className="flex flex-col gap-1">
+              <label htmlFor={ids.rule} className={label}>
+                Répéter
+              </label>
+              <select
+                ref={select}
+                id={ids.rule}
+                value={rule}
+                onChange={(e) => setRule(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Escape") {
+                    e.preventDefault();
+                    close();
+                  }
+                }}
+                className={`${field} w-auto`}
+              >
+                {repeat.options.map((o) => (
+                  <option key={o.value} value={o.value}>
+                    {o.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+            {rule !== "none" && (
+              <div className="flex flex-col gap-1">
+                <label htmlFor={ids.until} className={label}>
+                  Jusqu'au (facultatif)
+                </label>
+                <input
+                  id={ids.until}
+                  type="date"
+                  value={until}
+                  onChange={(e) => setUntil(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Escape") {
+                      e.preventDefault();
+                      close();
+                    }
+                  }}
+                  className={`${field} w-auto`}
+                />
+              </div>
+            )}
+            <button type="submit" aria-disabled={pending || undefined} className={primary}>
+              {pending ? "Enregistrement…" : "Enregistrer"}
+            </button>
+            <button type="button" onClick={close} className={secondary}>
+              Annuler
+            </button>
+            {error && (
+              <p key={alertKey} role="alert" className="m-0 basis-full text-sm font-bold text-red-700">
+                {error}
+              </p>
+            )}
+          </form>
+        ) : (
+          <button ref={trigger} type="button" onClick={open} className={`${quiet} print:hidden`}>
+            {series ? (
+              <>
+                Modifier <span className="sr-only">la répétition</span>
+              </>
+            ) : (
+              "Répéter cette tâche"
+            )}
+          </button>
+        ))}
+    </Row>
+  );
+}
+
 function Notes({ ctx }: { ctx: Ctx }) {
   const focusLater = useFocusAfterRender();
   const { todo } = ctx.data;
@@ -735,7 +860,8 @@ function Notes({ ctx }: { ctx: Ctx }) {
               label="Notes de la tâche"
               labelledBy="todo-notes-label"
               placeholder="Ajouter des détails…"
-              initial={todo.notes_html ?? ""}
+              initial={todo.notes_source_html ?? todo.notes_html ?? ""}
+              televerser={(f) => envoyerFichier(f, { hubId: ctx.hubId })}
               describedBy={error ? "todo-notes-error" : undefined}
               onEchap={() => {
                 close();
@@ -754,8 +880,9 @@ function Notes({ ctx }: { ctx: Ctx }) {
               aria-disabled={pending || undefined}
               onClick={() => {
                 if (pending) return;
+                if (editor.current?.enCours()) return setError("Un fichier est encore en cours d'envoi : attends qu'il soit joint avant d'enregistrer.");
                 const html = editor.current?.html() ?? "";
-                save({ notes: texteDe(html) ? html : "" }, "Notes enregistrées.", close, setError);
+                save({ notes: corpsVide(html) ? "" : html }, "Notes enregistrées.", close, setError);
               }}
               className={primary}
             >
@@ -780,11 +907,7 @@ function Notes({ ctx }: { ctx: Ctx }) {
               </button>
             ) : (
               <p className="m-0 text-sm text-loam-600">
-                Ces notes portent des fichiers : elles se modifient dans{" "}
-                <a href={ouvrirRecording(todo.id)} className="font-bold text-brand-700 underline">
-                  l'ancienne version
-                </a>
-                .
+                Ces notes portent un élément que cet écran ne sait pas garder (une vidéo ou un cadre intégré) : elles restent telles quelles.
               </p>
             ))}
         </>

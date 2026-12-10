@@ -294,7 +294,7 @@ describe("Utiliser un modèle de liste", () => {
     stub({ modeles: { ...MODELES, todolist_templates: [] }, hubCourant: 2 });
     renderPage("/projets/7/taches/modeles");
     expect(await screen.findByTestId("template-copy-blank")).toBeInTheDocument();
-    expect(await screen.findByRole("link", { name: /Créer un modèle/ })).toHaveAttribute("href", "/hub_settings/todolist_templates");
+    expect(await screen.findByRole("link", { name: /Créer un modèle/ })).toHaveAttribute("href", "/hub/reglages/modeles-listes");
   });
 
   it("sans modèle, depuis un autre hub que celui du projet : aucun lien, une phrase", async () => {

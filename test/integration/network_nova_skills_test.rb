@@ -12,8 +12,8 @@ require "test_helper"
 #   • la GARDE : superadmin seulement ; les écritures sont des gestes d'écran
 #     (un jeton Bearer, même superadmin et scopé network, reçoit 403
 #     `screen_only`) ;
-#   • la v1 : la liste et l'ajout redirigent vers l'app ; l'édition v1 reste
-#     pour un corps qui porte une pièce jointe.
+#   • la v1 : la liste et l'ajout redirigent vers l'app ; le corps (pièces jointes
+#     comprises) s'édite dans l'app.
 class NetworkNovaSkillsTest < ActionDispatch::IntegrationTest
   setup do
     @user = users(:one)
@@ -180,14 +180,45 @@ class NetworkNovaSkillsTest < ActionDispatch::IntegrationTest
     assert corps.dig("error", "messages").any?
   end
 
-  test "un corps qui porte une pièce jointe renvoie à l'édition v1" do
+  test "un corps qui porte une pièce jointe se reprend dans l'éditeur : source décrite, pièce gardée à l'enregistrement" do
     skill = NovaSkill.create!(hub: nil, title: "Avec pièce", body: "<p>Voir.</p>")
     blob = ActiveStorage::Blob.create_and_upload!(io: StringIO.new("x"), filename: "note.txt", content_type: "text/plain")
     skill.update!(body: %(<p>Voir.</p><action-text-attachment sgid="#{blob.attachable_sgid}"></action-text-attachment>))
     connecter_superadmin
 
     get "/api/v1/network/nova_skills"
-    assert_equal "/network/nova_skills/#{skill.id}/edit", corps.dig("network_nova", "skills").first["v1_edit_url"]
+    liste = corps.dig("network_nova", "skills").first
+    assert_not liste.key?("v1_edit_url"), "plus de renvoi vers l'ancienne interface"
+    assert_includes liste["body_source_html"], %(filename="note.txt")
+
+    patch "/api/v1/network/nova_skills/#{skill.id}", as: :json, headers: ecran,
+          params: { nova_skill: { title: "Avec pièce", body: liste["body_source_html"].sub("Voir.", "Voir aussi.") } }
+    assert_response :success
+    assert_equal 1, skill.reload.body.body.attachments.size, "la pièce déjà jointe est gardée"
+    assert_includes skill.body.to_s, "Voir aussi."
+
+    patch "/api/v1/network/nova_skills/#{skill.id}", as: :json, headers: ecran,
+          params: { nova_skill: { body: %(<p>Sans.</p><action-text-attachment sgid="#{blob.attachable_sgid}x"></action-text-attachment>) } }
+    assert_response :success
+    assert_equal 0, skill.reload.body.body.attachments.size, "un sgid inconnu ne s'attache jamais, la pièce retirée part"
+  end
+
+  test "un corps que l'éditeur ne garde pas reste tel quel : source nulle, 422 body_not_editable, le reste se modifie" do
+    skill = NovaSkill.create!(hub: nil, title: "Avec vidéo", body: "<p>Avant</p>")
+    ActionText::RichText.where(record: skill, name: "body").update_all(body: %(<p>Avant</p><video src="https://exemple.org/v.mp4"></video>))
+    connecter_superadmin
+
+    get "/api/v1/network/nova_skills"
+    assert_nil corps.dig("network_nova", "skills").first["body_source_html"]
+
+    patch "/api/v1/network/nova_skills/#{skill.id}", as: :json, headers: ecran, params: { nova_skill: { body: "<p>Écrasé</p>" } }
+    assert_response :unprocessable_content
+    assert_equal "body_not_editable", corps.dig("error", "code")
+    assert_includes skill.reload.body.to_s, "video"
+
+    patch "/api/v1/network/nova_skills/#{skill.id}", as: :json, headers: ecran, params: { nova_skill: { title: "Renommé" } }
+    assert_response :success
+    assert_equal "Renommé", skill.reload.title
   end
 
   # --- L'isolation, dans le sens hub → réseau --------------------------------
@@ -318,5 +349,29 @@ class NetworkNovaSkillsTest < ActionDispatch::IntegrationTest
     html = corps.dig("network_nova", "skills").first["body_html"]
     assert_includes html, "Bonjour"
     assert_no_match(/<script|onclick|javascript:/i, html)
+  end
+
+  test "un fichier envoyé pour la session se joint au corps d'un savoir du réseau (sans hub dans la requête)" do
+    connecter_superadmin
+    octets = "%PDF-1.4 savoir"
+    post "/api/v1/direct_uploads", as: :json, headers: ecran,
+         params: { filename: "guide.pdf", byte_size: octets.bytesize, checksum: Digest::MD5.base64digest(octets), content_type: "application/pdf" }
+    assert_response :created, response.body
+    reservation = corps
+    put reservation["upload_url"], params: octets, headers: reservation["headers"]
+    assert_response :no_content
+
+    post "/api/v1/network/nova_skills", as: :json, headers: ecran,
+         params: { title: "Avec pièce", body: %(<p>Voir.</p><action-text-attachment signed-id="#{reservation["signed_id"]}"></action-text-attachment>) }
+    assert_response :created, response.body
+    assert_equal 1, NovaSkill.find(corps.dig("nova_skill", "id")).body.body.attachments.size
+  end
+
+  test "un signed_id étranger ne se joint pas au corps d'un savoir du réseau : 422 invalid_signed_id" do
+    connecter_superadmin
+    post "/api/v1/network/nova_skills", as: :json, headers: ecran,
+         params: { title: "Faux", body: %(<action-text-attachment signed-id="inconnu"></action-text-attachment>) }
+    assert_response :unprocessable_content
+    assert_equal "invalid_signed_id", corps.dig("error", "code")
   end
 end

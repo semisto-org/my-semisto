@@ -1233,11 +1233,13 @@ class OpenapiGenerator
                      "tool: card subtasks and retrospective actions included). Requires projecto, checked in the project's hub. " \
                      "project {id, name, hub_id, archived, writable}, todoset {id, title}, list {id, title} or null (loose to-dos), " \
                      "group and parent_todo ({id, title} or null), todo {id, title, status, completed, completed_at, completer, creator, " \
-                     "created_at, due_on, notes_html (rendered by ActionText, sanitized), notes_editable (false when the notes hold " \
-                     "attachments), assignees, completion_watchers, recurrence {role, label, series, instances} or null}, subtasks " \
+                     "created_at, due_on, notes_html (rendered by ActionText, sanitized), notes_editable (false only when the notes hold " \
+                     "an element the editor cannot keep), notes_source_html (the source with attached files described, for the editor; null " \
+                     "unless I can write and the notes are editable), assignees, completion_watchers, recurrence {role, label, series, instances} or null, " \
+                     "repeat {rule, until, options [{value, label}]} or null (the « Repeat » field: only to a writer, on a to-do with a due date that is not an occurrence)}, subtasks " \
                      "[{id, title, completed, due_on, assignees}], comments [{id, author, created_at, body_html, voice_note ({url, type, taille} or null)}], comments_closed, " \
                      "boosts [{id, content, author, mine}], subscribers, subscribed (the bearer), references [{id, titre, genre, projet}] (where this record is linked, only from projects the bearer can open), people (who can be assigned; empty when read only). Gestures stay on " \
-                     "PATCH /todos/{id}, /recordings/{id}/subtasks, /comments, /subscription, /move, /copy and DELETE /recordings/{id}, " \
+                     "PATCH /todos/{id} (notes keep their attached files; a screen session writing notes the editor cannot keep gets 422 notes_not_editable; recurrence and recurrence_until set the rule), /recordings/{id}/subtasks, /comments, /subscription, /move, /copy and DELETE /recordings/{id}, " \
                      "with the project's hub in X-Hub-Id.",
         "parameters" => [ { "name" => "project_id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } },
                           { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
@@ -2804,7 +2806,7 @@ class OpenapiGenerator
       } },
       "/my/hub/reglages/projets" => { "get" => {
         "summary" => "Hub settings, Projects of the hub (v1 /hub_settings/projects): hub_reglages_projets {hub, navigation, ouverts and invitation " \
-                     "[{id, nom, page, reglages_url, pole or null, acces (all_access|invite_only), membres [{id, nom, role (admin|member)}] (humans only), nova_watch, " \
+                     "[{id, nom, page, reglages_url (the React project settings page), pole or null, acces (all_access|invite_only), membres [{id, nom, role (admin|member)}] (humans only), nova_watch, " \
                      "suivi_temps, mis_en_avant (null for the HQ), archivable (false for the HQ and the Builder)}], archives [{id, nom, page, pole}]}. " \
                      "Never templates. Write with /hub_settings/projects/{id} (archive, unarchive). Hub ADMINS only (403 forbidden)."
       } },
@@ -2910,8 +2912,8 @@ class OpenapiGenerator
       "/my/hub/settings/nova" => { "get" => {
         "summary" => "Nova for the v2 screen (as v1 /hub_settings/nova_skills and nova_skill_repos): hub_nova_settings {hub, navigation, proposals " \
                      "(knowledge Nova proposed, waiting for approval), skills (approved knowledge), templates (meeting minutes templates), each " \
-                     "{id, title, usage, kind, meeting_type {id, name} or null, enabled, pending, proposed_by, proposed_on, updated_on, body_html, v1_edit_url " \
-                     "(the v1 edit address when the body holds attachments, else null)}, network_skills [{id, title, usage}] (network knowledge, read only), " \
+                     "{id, title, usage, kind, meeting_type {id, name} or null, enabled, pending, proposed_by, proposed_on, updated_on, body_html, body_source_html " \
+                     "(the source with attached files described, for the editor; null when the body holds an element the editor cannot keep, which then stays as it is)}, network_skills [{id, title, usage}] (network knowledge, read only), " \
                      "repos and network_repos [{id, url, enabled, has_token (whether an access token is stored; never the token)}], meeting_types [{id, name}], " \
                      "max_body}. Write with /hub_settings/nova_skills (create, update, toggle, approve, destroy) and /hub_settings/nova_skill_repos. " \
                      "Hub ADMINS only."
@@ -5246,7 +5248,7 @@ class OpenapiGenerator
       # ISC-621 : les savoirs et dépôts GLOBAUX de Nova (v1 /network/nova_skills).
       "/network/nova_skills" => {
         "get" => { "summary" => "Global Nova knowledge for the v2 screen (as v1 /network/nova_skills): network_nova {skills [{id, title, usage, " \
-                                "enabled, updated_on, body_html, v1_edit_url (the v1 edit address when the body holds attachments, else null)}], " \
+                                "enabled, updated_on, body_html, body_source_html (the source with attached files described, for the editor; null when the body holds an element the editor cannot keep)}], " \
                                 "repos [{id, url, enabled, has_token (never the token)}], max_body}. Inherited by every hub. Screen session only (403 screen_only for a Bearer token), superadmin; body_html is sanitized." },
         "post" => { "summary" => "Create a global Nova skill. Body: {nova_skill: {title, usage, enabled, body}}. 422 invalid. Screen session only " \
                                  "(403 screen_only for a Bearer token), superadmin." }

@@ -282,6 +282,24 @@ describe("Mes heures", () => {
     await attendreFocus("button", { name: "Nouveau timesheet" });
   });
 
+  it("?projet= ouvre « Nouveau timesheet » déjà réglé sur ce projet (le Reporting du projet y mène) ; un projet sans suivi du temps n'est pas retenu", async () => {
+    const { ecritures } = stub(() => annee);
+    renderPage("/my/timesheets?projet=6");
+    const section = await screen.findByTestId("nouveau-timesheet-formulaire");
+    expect(within(section).getByLabelText("Projet")).toHaveValue("6");
+    await waitFor(() => expect(within(section).getByLabelText("Date")).toHaveFocus());
+    fireEvent.change(within(section).getByLabelText("Heures"), { target: { value: "1" } });
+    fireEvent.click(within(section).getByRole("button", { name: "Enregistrer mon timesheet" }));
+    await waitFor(() => expect(ecritures).toHaveLength(1));
+    expect(ecritures[0]!.body).toMatchObject({ project_id: 6, hours: "1" });
+    cleanup();
+
+    renderPage("/my/timesheets?projet=999");
+    const autre = await screen.findByTestId("nouveau-timesheet-formulaire");
+    expect(within(autre).getByLabelText("Projet")).toHaveValue("");
+    expect(within(autre).getByTestId("nouveau-timesheet-projet-introuvable")).toHaveTextContent(/pas dans ce hub|suivi du temps/);
+  });
+
   it("deux timesheets identiques de suite : le second « enregistré » est redit, la région se vide puis se remplit", async () => {
     const { ecritures } = stub(() => annee);
     renderPage("/my/timesheets");

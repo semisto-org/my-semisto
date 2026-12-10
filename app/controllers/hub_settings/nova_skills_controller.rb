@@ -15,9 +15,10 @@ module HubSettings
   class NovaSkillsController < BaseController
     before_action :set_skill, only: %i[edit update destroy toggle approve]
 
-    # La liste (savoirs, gabarits, propositions, savoirs du réseau) est en React
-    # (`/app/hub/settings/nova`). `new` et `edit` restent ici : l'écran React renvoie vers
-    # `edit` quand le corps d'un savoir porte une pièce jointe qu'il ne sait pas garder.
+    # La liste, l'ajout et la modification (corps avec pièces jointes compris) sont en React
+    # (`/app/hub/settings/nova`) et l'écran React ne renvoie plus ici. `index` y redirige ; `new` et
+    # `edit` restent servis exprès : le banc système `hub_settings_nova_savoirs_test` prouve sur eux
+    # l'éditeur Lexxy partagé de la v1.
     def index
       redirige_vers_react
     end

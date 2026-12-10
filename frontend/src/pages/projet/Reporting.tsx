@@ -12,7 +12,7 @@ import { RapportDesign } from "./RapportDesign";
 // hors forfait et le bénévole qui le composent), les recettes et dépenses de
 // la compta, la section Academy d'une session, puis « Temps passé ». Lecture
 // seulement, sauf pour un projet de design : son rapport (RapportDesign) écrit
-// le devis et le statut interne. La saisie de temps reste sur l'écran v1.
+// le devis et le statut interne. La saisie de temps ouvre « Mes heures » (Nouveau timesheet), réglé sur ce projet.
 
 const bouton = "inline-flex min-h-11 items-center justify-center rounded-lg px-4 text-[15px] font-bold focus-visible:outline-2 focus-visible:outline-brand-600";
 const pastille = "rounded-full px-2 py-0.5 text-xs font-bold";
@@ -144,7 +144,6 @@ function Onglets({ donnees }: { donnees: ReportingDuProjet }) {
 }
 
 function Rapport({ d }: { d: ReportingDuProjet }) {
-  const v1 = `${ouvrirProjet(d.projet.id)}?vers=rapports`;
   return (
     <>
       {/* #1242 : le total, puis les trois natures qui le composent. */}
@@ -185,12 +184,12 @@ function Rapport({ d }: { d: ReportingDuProjet }) {
           Temps passé
         </h2>
         <TempsPasse pointages={d.pointages} />
-        {/* #112 : la saisie n'est proposée que si le suivi est activé ; elle reste en v1. */}
+        {/* #112 : la saisie n'est proposée que si le suivi est activé ; elle ouvre « Mes heures » réglé sur ce projet. */}
         {d.suivi_du_temps ? (
           <p className="m-0">
-            <a href={v1} className={`${bouton} border border-loam-900/15 bg-white text-brand-700 no-underline`}>
-              Saisir du temps dans l'ancienne version
-            </a>
+            <Link to={`/my/timesheets?${new URLSearchParams({ projet: String(d.projet.id) })}`} className={`${bouton} border border-loam-900/15 bg-white text-brand-700 no-underline`}>
+              Saisir du temps
+            </Link>
           </p>
         ) : (
           <p className="m-0 rounded-lg bg-loam-100 p-3 text-sm text-loam-600" data-testid="reporting-suivi-desactive">

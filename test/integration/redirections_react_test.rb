@@ -37,6 +37,7 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
                                      payment_method: "bank_transfer", date: Date.current)
     @pole = @hub.poles.create!(label: "Design Lab", enabled: true)
     @type_reunion = @hub.meeting_types.create!(name: "Comité")
+    @modele_liste = @hub.todolist_templates.create!(name: "Plantation", creator: @user)
     @facture_peppol = @hub.billit_invoices.create!(billit_order_id: "771", direction: "cost", counterparty: "UNDO SRL BV", total_incl_vat_cents: 1399)
     @produit = @hub.shop_products.create!(name: "Pommier", price_euros: "40", vat_rate: "6", stock_quantity: 10)
     @vente = @hub.shop_sales.create!(sold_at: Date.current, payment_method: "bank_card",
@@ -139,7 +140,17 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
       [ "hub_settings/meeting_types#show", hub_settings_meeting_type_path(@type_reunion), "/app/hub/reglages/types-reunion" ],
       [ "hub_settings/nova_skills#index", hub_settings_nova_skills_path, "/app/hub/settings/nova" ],
       [ "hub_settings/nova_skill_repos#index", hub_settings_nova_skill_repos_path, "/app/hub/settings/nova" ],
-      [ "hub_settings/semos_outlets#index", hub_settings_semos_outlets_path, "/app/hub/reglages/semos-outlets" ]
+      [ "hub_settings/semos_outlets#index", hub_settings_semos_outlets_path, "/app/hub/reglages/semos-outlets" ],
+      # Gestes isolés : la bibliothèque des modèles de liste.
+      [ "hub_settings/todolist_templates#index", hub_settings_todolist_templates_path, "/app/hub/reglages/modeles-listes" ],
+      [ "hub_settings/todolist_templates#show", hub_settings_todolist_template_path(@modele_liste), "/app/hub/reglages/modeles-listes" ]
+    ]
+  end
+
+  # [clé de la table, route v1, chemin React attendu] : les pages hors Réglages du hub (gardes propres).
+  def lignes_gestes
+    [
+      [ "meeting_types#show", meeting_type_path(@type_reunion), "/app/meetings/types/#{@type_reunion.id}" ]
     ]
   end
 
@@ -172,17 +183,36 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
 
   test "Réglages du hub : ce que l'écran React ne couvre pas reste servi par la v1" do
     [ hub_settings_trash_path, hub_settings_templates_path, archived_hub_settings_templates_path,
-      hub_settings_todolist_templates_path, hub_settings_new_reassignment_path,
-      hub_settings_people_path, hub_settings_finance_categories_path,
+      hub_settings_new_reassignment_path, hub_settings_people_path, hub_settings_finance_categories_path,
       new_hub_settings_nova_skill_path ].each do |chemin|
       get chemin
       assert_response :success, chemin
     end
 
-    # L'écran React renvoie ici (v1_edit_url) quand le corps d'un savoir porte une pièce jointe.
+    # Le banc système `hub_settings_nova_savoirs_test` prouve l'éditeur Lexxy sur ces deux pages v1.
     savoir = @hub.nova_skills.create!(title: "Tarifs", body: "x")
     get edit_hub_settings_nova_skill_path(savoir)
     assert_response :success, "nova_skills#edit reste servi"
+  end
+
+  test "un modèle de liste d'un autre hub, ou inconnu, reste un 404, jamais une redirection" do
+    modele_etranger = @other_hub.todolist_templates.create!(name: "Ailleurs", creator: @user)
+    [ hub_settings_todolist_template_path(modele_etranger), hub_settings_todolist_template_path(0) ].each do |chemin|
+      get chemin
+      assert_response :not_found, chemin
+    end
+  end
+
+  test "la page v1 d'un type de réunion mène à la page React du type ; un type d'un autre hub ou inconnu reste un 404" do
+    lignes_gestes.each do |cle, v1, react|
+      get v1
+      assert_redirected_to react, cle
+    end
+    etranger = @other_hub.meeting_types.create!(name: "Mañana")
+    [ meeting_type_path(etranger), meeting_type_path(0) ].each do |chemin|
+      get chemin
+      assert_response :not_found, chemin
+    end
   end
 
   test "Réglages du hub : un type de réunion d'un autre hub ou inconnu reste un 404, jamais une redirection" do
@@ -598,7 +628,7 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
 
   test "la table RedirectionReact n'a pas d'entrée sans ligne ici, ni l'inverse (sauf les fils, testés à part)" do
     decor_projets
-    assert_equal (RedirectionReact::ENTREES.keys.reject { |cle| cle.start_with?("my_semisto/") } - [ "academio/experience_conversations#show" ]).sort, (lignes + lignes_reglages + lignes_projets).map(&:first).sort
+    assert_equal (RedirectionReact::ENTREES.keys.reject { |cle| cle.start_with?("my_semisto/") } - [ "academio/experience_conversations#show" ]).sort, (lignes + lignes_reglages + lignes_projets + lignes_gestes).map(&:first).sort
   end
 
   test "le fil d'une conversation Experience : id du hub redirigé vers son fil React" do

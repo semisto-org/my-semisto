@@ -25,6 +25,10 @@ export type TodoRecurrence = {
   instances: { id: number; title: string; completed: boolean; due_on: string | null }[];
 };
 
+// The « Répéter » field (v1 todos/show): only for someone who can write, on a to-do with a due date
+// that is not an occurrence. `options` is the v1 palette, in its order.
+export type TodoRepeat = { rule: string; until: string | null; options: { value: string; label: string }[] };
+
 export type ProjectTodo = {
   project: { id: number; name: string; hub_id: number; archived: boolean; writable: boolean };
   todoset: { id: number; title: string };
@@ -43,9 +47,12 @@ export type ProjectTodo = {
     due_on: string | null;
     notes_html: string | null;
     notes_editable: boolean;
+    // The notes as the editor takes them back (attachments described); null when read-only.
+    notes_source_html: string | null;
     assignees: Person[];
     completion_watchers: Person[];
     recurrence: TodoRecurrence | null;
+    repeat: TodoRepeat | null;
   };
   subtasks: TodoSubtask[];
   comments: TodoComment[];
@@ -104,6 +111,8 @@ export type TodoFields = {
   title?: string;
   notes?: string;
   due_on?: string;
+  recurrence?: string;
+  recurrence_until?: string;
   assignee_ids?: number[];
   completion_watcher_ids?: number[];
   completed?: boolean;

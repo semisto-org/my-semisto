@@ -12,7 +12,8 @@ import {
   type Skill,
 } from "../../api/hubSettings";
 import { ApiError } from "../../api/client";
-import { EditeurRiche } from "../messagerie/EditeurRiche";
+import { envoyerFichier } from "../../api/envoiDirect";
+import { EditeurRiche, type EditeurHandle } from "../messagerie/EditeurRiche";
 import { assainir } from "../messagerie/riche";
 import { Lien } from "../academy/CadreAcademy";
 import { bouton, CadreReglages, carte, champ, etiquette, focus, lienDiscret, useAdminDuHub, useFocusApres, useRefus } from "./CadreReglages";
@@ -97,15 +98,8 @@ export function NovaSettings() {
   );
 }
 
-// « Modifier » : dans la page, ou dans l'ancienne interface quand le corps
-// porte une pièce jointe que cet écran ne sait pas garder.
+// « Modifier » : toujours dans la page (l'éditeur garde les pièces jointes du corps).
 function EditButton({ skill, open }: { skill: Skill; open: OpenForm }) {
-  if (skill.v1_edit_url)
-    return (
-      <a href={skill.v1_edit_url} className={lienDiscret} aria-label={`Modifier « ${skill.title} » dans l'ancienne interface`}>
-        Modifier (ancienne interface)
-      </a>
-    );
   return (
     <button
       type="button"
@@ -345,7 +339,10 @@ function SkillForm({ d, editing, announce, close }: { d: NovaData; editing: NonN
   const [meetingType, setMeetingType] = useState<string>(s?.meeting_type ? String(s.meeting_type.id) : "");
   const [usage, setUsage] = useState(s?.usage ?? "");
   const [enabled, setEnabled] = useState(s ? s.enabled : true);
-  const body = useRef(s?.body_html ?? "");
+  // Un corps que l'éditeur ne sait pas garder (une vidéo, un cadre) reste tel quel : il ne se réécrit pas.
+  const bodyReadOnly = Boolean(s) && s?.body_source_html == null;
+  const body = useRef(s?.body_source_html ?? "");
+  const editeur = useRef<EditeurHandle>(null);
   const [confirming, setConfirming] = useState(false);
   const save = useSaveSkill();
   const remove = useDeleteSkill();
@@ -361,6 +358,7 @@ function SkillForm({ d, editing, announce, close }: { d: NovaData; editing: NonN
     e.preventDefault();
     if (save.isPending) return;
     if (!title.trim()) return refusal.poser("Donne un titre.", "nova-title");
+    if (editeur.current?.enCours()) return refusal.poser("Un fichier est encore en cours d'envoi : attends qu'il soit joint avant d'enregistrer.");
     refusal.poser(null);
     save.mutate(
       {
@@ -370,7 +368,7 @@ function SkillForm({ d, editing, announce, close }: { d: NovaData; editing: NonN
           usage: usage.trim(),
           kind,
           meeting_type_id: isTemplate && meetingType ? Number(meetingType) : null,
-          body: body.current,
+          ...(bodyReadOnly ? {} : { body: body.current }),
           ...(s?.pending ? {} : { enabled }),
         },
       },
@@ -443,18 +441,27 @@ function SkillForm({ d, editing, announce, close }: { d: NovaData; editing: NonN
         <p id="nova-body-help" className="m-0 text-sm text-loam-600">
           {d.max_body.toLocaleString("fr-BE")} caractères au plus ; au-delà, découpe en plusieurs savoirs.
         </p>
-        <div className="rounded-xl border border-loam-900/20 bg-white">
-          <EditeurRiche
-            id="nova-body"
-            label={isTemplate ? "Le gabarit" : "Le savoir"}
-            labelledBy="nova-body-label"
-            describedBy="nova-body-help"
-            initial={s?.body_html ?? ""}
-            onChange={(html) => {
-              body.current = html;
-            }}
-          />
-        </div>
+        {bodyReadOnly && s ? (
+          <>
+            <div className="break-words rounded-xl border border-loam-900/20 bg-loam-50 p-3 text-loam-800" data-testid="nova-body-readonly" dangerouslySetInnerHTML={{ __html: assainir(s.body_html) }} />
+            <p className="m-0 text-sm text-loam-600">Ce texte porte un élément que l'éditeur ne sait pas garder (une vidéo ou un cadre intégré) : il reste tel quel.</p>
+          </>
+        ) : (
+          <div className="rounded-xl border border-loam-900/20 bg-white">
+            <EditeurRiche
+              ref={editeur}
+              id="nova-body"
+              label={isTemplate ? "Le gabarit" : "Le savoir"}
+              labelledBy="nova-body-label"
+              describedBy="nova-body-help"
+              initial={s?.body_source_html ?? ""}
+              televerser={(f) => envoyerFichier(f, { hubId: null })}
+              onChange={(html) => {
+                body.current = html;
+              }}
+            />
+          </div>
+        )}
       </div>
       {!s?.pending && (
         <label className="inline-flex min-h-11 items-center gap-2 self-start text-loam-800">

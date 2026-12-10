@@ -2,6 +2,13 @@ import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/re
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { renderPage, skill, stub } from "../../test/hubSettings";
 import { attendreFocus } from "../../test/attentes";
+import { envoyerFichier } from "../../api/envoiDirect";
+
+// L'envoi direct : les octets ne partent pas en test. « attente… » ne finit jamais (un fichier encore en route).
+vi.mock("../../api/envoiDirect", async (original) => ({
+  ...(await original<typeof import("../../api/envoiDirect")>()),
+  envoyerFichier: vi.fn((file: File) => (file.name.startsWith("attente") ? new Promise<string>(() => {}) : Promise.resolve(`signed-${file.name}`))),
+}));
 
 const announcement = () => screen.getByTestId("settings-announcement");
 const writes = <T extends { method: string }>(calls: T[]) => calls.filter((a) => a.method !== "GET");
@@ -20,7 +27,8 @@ describe("Réglages du hub : Nova", () => {
     expect(within(proposals).getByText("Tarif des stages : le détail")).toBeInTheDocument();
     const skills = screen.getByTestId("nova-skills");
     expect(within(skills).getByText("(coupé)")).toBeInTheDocument();
-    expect(within(skills).getByRole("link", { name: "Modifier « Ancien tarif » dans l'ancienne interface" })).toHaveAttribute("href", "/hub_settings/nova_skills/3/edit");
+    expect(within(skills).getByRole("button", { name: "Modifier « Ancien tarif »" })).toBeInTheDocument();
+    expect(document.querySelector('a[href*="nova_skills"]')).toBeNull();
     expect(screen.getByTestId("nova-network-skills")).toHaveTextContent("Semisto en bref");
     expect(screen.getByText("Aucun gabarit : Nova rédige alors au plan par défaut (L'essentiel, Décisions, Par sujet).")).toBeInTheDocument();
     expect(screen.getByTestId("nova-repos")).toHaveTextContent("(avec jeton)");
@@ -93,6 +101,21 @@ describe("Réglages du hub : Nova", () => {
     await waitFor(() => expect(screen.getByTestId("nova-add-skill")).toHaveFocus());
   });
 
+  it("un fichier se joint au savoir du hub (envoi direct dans le hub de la session) ; encore en route, rien ne part", async () => {
+    const { calls } = stub();
+    renderPage("/hub/settings/nova");
+    fireEvent.click(await screen.findByTestId("nova-add-skill"));
+    await screen.findByRole("heading", { name: "Nouveau savoir" });
+    fireEvent.change(screen.getByLabelText("Titre"), { target: { value: "Plan du site" } });
+    fireEvent.change(screen.getByTestId("joindre-fichier"), { target: { files: [new File(["x"], "plan.png", { type: "image/png" })] } });
+    await waitFor(() => expect(envoyerFichier).toHaveBeenCalledWith(expect.objectContaining({ name: "plan.png" }), { hubId: null }));
+
+    fireEvent.change(screen.getByTestId("joindre-fichier"), { target: { files: [new File(["x"], "attente.png", { type: "image/png" })] } });
+    fireEvent.click(screen.getByTestId("nova-save"));
+    expect(await screen.findByTestId("nova-error")).toHaveTextContent("Un fichier est encore en cours d'envoi : attends qu'il soit joint avant d'enregistrer.");
+    expect(writes(calls)).toHaveLength(0);
+  });
+
   it("un gabarit vise un type de réunion ; modifier une proposition ne l'active pas", async () => {
     const { calls } = stub();
     renderPage("/hub/settings/nova");
@@ -114,6 +137,18 @@ describe("Réglages du hub : Nova", () => {
     expect(writes(calls)[1]!.url).toBe("/api/v1/hub_settings/nova_skills/1");
     expect(body).not.toHaveProperty("enabled");
     expect(body.body).toBe("<p>Tarif des stages : le détail</p>");
+  });
+
+  it("un corps que l'éditeur ne garde pas se lit tel quel et ne se réécrit pas : le geste n'envoie pas `body`", async () => {
+    const { calls } = stub();
+    renderPage("/hub/settings/nova");
+    fireEvent.click(await screen.findByRole("button", { name: "Modifier « Ancien tarif »" }));
+    await screen.findByRole("heading", { name: "Modifier « Ancien tarif »" });
+    expect(screen.getByTestId("nova-body-readonly")).toHaveTextContent("Une vidéo.");
+    fireEvent.click(screen.getByTestId("nova-save"));
+    await waitFor(() => expect(writes(calls)).toHaveLength(1));
+    expect(writes(calls)[0]!.url).toBe("/api/v1/hub_settings/nova_skills/3");
+    expect((writes(calls)[0]!.body as { nova_skill: Record<string, unknown> }).nova_skill).not.toHaveProperty("body");
   });
 
   it("un dépôt sans adresse https est refusé sans appel ; sinon il part avec son jeton", async () => {
