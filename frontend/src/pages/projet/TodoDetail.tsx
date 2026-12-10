@@ -7,10 +7,13 @@ import { CommentCard } from "../../components/CommentCard";
 import { useAtteindreLeCommentaire } from "../../lib/atteindreLeCommentaire";
 import {
   useAddSubtask,
+  useArchiveTodo,
   useCommentTodo,
   useCopyTodo,
   useFollowTodo,
   useMoveTodo,
+  useNestTodo,
+  useUpNextTodo,
   projectTodoKey,
   useProjectTodo,
   useTodoDestinations,
@@ -29,10 +32,12 @@ import { LienCorbeille } from "./LienCorbeille";
 import { envoyerFichier } from "../../api/envoiDirect";
 import { Avatar } from "../../ui/Avatar";
 import { ConfirmationEnLigne } from "../../ui/ConfirmationEnLigne";
+import { ListeCherchable } from "../../ui/ListeCherchable";
 import { ChoixPersonnes } from "../academy/Reglages";
 import { EditeurRiche, type EditeurHandle } from "../messagerie/EditeurRiche";
 import { corpsVide, texteDe } from "../messagerie/riche";
 import { useAlertText } from "../../lib/announce";
+import { DEPUIS_ACADEMY, TACHES_ACADEMY, useDepuisAcademy } from "./depuisAcademy";
 
 // The page of one to-do, after v1 (todos/show): title, completion, who added
 // it, assignees, « Quand c'est fait », due date, recurrence, notes, subtasks,
@@ -89,7 +94,15 @@ function failure(e: unknown, fallback: string) {
 }
 
 type Announce = (t: string) => void;
-type Ctx = { data: ProjectTodo; announce: Announce; writable: boolean; hubId: number; heading: React.RefObject<HTMLHeadingElement | null> };
+type Ctx = {
+  data: ProjectTodo;
+  announce: Announce;
+  writable: boolean;
+  hubId: number;
+  heading: React.RefObject<HTMLHeadingElement | null>;
+  // Ouverte depuis Academy › Tâches (`?depuis=academy`) : les retours y reviennent et les liens voisins le gardent.
+  depuisAcademy: boolean;
+};
 
 export function TodoDetail() {
   const { id, todoId } = useParams();
@@ -124,17 +137,19 @@ export function TodoDetail() {
 
   // Data already shown stays if a reload fails.
   const notFound = !valid || (!data && query.error instanceof ApiError && [403, 404].includes(query.error.status));
-  const back = `/projets/${projectId}/taches`;
+  const depuisAcademy = useDepuisAcademy();
+  const back = depuisAcademy ? TACHES_ACADEMY : `/projets/${projectId}/taches`;
+  const suite = depuisAcademy ? DEPUIS_ACADEMY : "";
 
   return (
     <div className="flex max-w-[860px] flex-col gap-5 pb-10">
       <nav aria-label="Fil d'Ariane" className="flex flex-wrap items-center gap-x-2 text-sm print:hidden">
         <Link
-          to={valid ? back : "/projets"}
+          to={valid || depuisAcademy ? back : "/projets"}
           className={`inline-flex min-h-11 items-center gap-1 font-bold text-brand-700 no-underline hover:underline ${focus}`}
         >
           <span aria-hidden="true">←</span>
-          {data ? data.todoset.title : "Tâches"}
+          {depuisAcademy ? "Academy › Tâches" : data ? data.todoset.title : "Tâches"}
         </Link>
         {data && (
           <span className="min-w-0 text-loam-600 [overflow-wrap:anywhere]">
@@ -142,7 +157,7 @@ export function TodoDetail() {
             {data.list && (
               <>
                 {" · "}
-                <Link to={`/projets/${data.project.id}/todolists/${data.list.id}`} className={`inline-flex min-h-11 items-center text-loam-700 underline hover:text-brand-700 ${focus}`}>
+                <Link to={`/projets/${data.project.id}/todolists/${data.list.id}${suite}`} className={`inline-flex min-h-11 items-center text-loam-700 underline hover:text-brand-700 ${focus}`}>
                   {data.list.title}
                 </Link>
               </>
@@ -163,14 +178,14 @@ export function TodoDetail() {
           </h1>
           <p className="m-0 text-loam-700">
             Cette tâche est introuvable, ou tu n'y as pas accès.{" "}
-            <Link to={valid ? back : "/projets"} className={`font-bold text-brand-700 underline ${focus}`}>
-              {valid ? "Voir les tâches du projet" : "Voir les projets"}
+            <Link to={valid || depuisAcademy ? back : "/projets"} className={`font-bold text-brand-700 underline ${focus}`}>
+              {depuisAcademy ? "Voir les tâches d'Academy" : valid ? "Voir les tâches du projet" : "Voir les projets"}
             </Link>
           </p>
           {valid && <LienCorbeille projetId={projectId} classe={quiet} />}
         </>
       ) : data ? (
-        <Page key={data.todo.id} data={data} heading={heading} announce={announce} />
+        <Page key={data.todo.id} data={data} heading={heading} announce={announce} depuisAcademy={depuisAcademy} />
       ) : query.isError ? (
         <>
           <h1 ref={heading} tabIndex={-1} className="m-0 text-2xl font-black text-brand-600 focus:outline-none">
@@ -192,8 +207,19 @@ export function TodoDetail() {
   );
 }
 
-function Page({ data, heading, announce }: { data: ProjectTodo; heading: React.RefObject<HTMLHeadingElement | null>; announce: Announce }) {
-  const ctx: Ctx = { data, announce, writable: data.project.writable, hubId: data.project.hub_id, heading };
+function Page({
+  data,
+  heading,
+  announce,
+  depuisAcademy,
+}: {
+  data: ProjectTodo;
+  heading: React.RefObject<HTMLHeadingElement | null>;
+  announce: Announce;
+  depuisAcademy: boolean;
+}) {
+  const ctx: Ctx = { data, announce, writable: data.project.writable, hubId: data.project.hub_id, heading, depuisAcademy };
+  const suite = depuisAcademy ? DEPUIS_ACADEMY : "";
   const { todo } = data;
   const creator = todo.creator?.name ?? "Quelqu'un";
   return (
@@ -204,7 +230,7 @@ function Page({ data, heading, announce }: { data: ProjectTodo; heading: React.R
           {data.parent_todo && (
             <span className="text-loam-600">
               Sous-tâche de{" "}
-              <Link to={`/projets/${data.project.id}/todos/${data.parent_todo.id}`} className={`font-bold text-brand-700 underline ${focus}`}>
+              <Link to={`/projets/${data.project.id}/todos/${data.parent_todo.id}${suite}`} className={`font-bold text-brand-700 underline ${focus}`}>
                 {data.parent_todo.title}
               </Link>
             </span>
@@ -212,7 +238,7 @@ function Page({ data, heading, announce }: { data: ProjectTodo; heading: React.R
           {todo.recurrence?.role === "instance" && todo.recurrence.series && (
             <span className="text-loam-600" data-testid="todo-instance-series">
               Occurrence de{" "}
-              <Link to={`/projets/${data.project.id}/todos/${todo.recurrence.series.id}`} className={`font-bold text-brand-700 underline ${focus}`}>
+              <Link to={`/projets/${data.project.id}/todos/${todo.recurrence.series.id}${suite}`} className={`font-bold text-brand-700 underline ${focus}`}>
                 {todo.recurrence.series.title}
               </Link>
               {todo.recurrence.label && <span className="text-loam-500"> · {todo.recurrence.label}</span>}
@@ -262,7 +288,7 @@ function Page({ data, heading, announce }: { data: ProjectTodo; heading: React.R
               {todo.recurrence.instances.map((o) => (
                 <li key={o.id} className="flex flex-wrap items-center gap-x-2 text-[15px]">
                   <Link
-                    to={`/projets/${data.project.id}/todos/${o.id}`}
+                    to={`/projets/${data.project.id}/todos/${o.id}${suite}`}
                     className={`inline-flex min-h-11 items-center underline ${o.completed ? "text-loam-500" : "text-loam-900"} ${focus}`}
                   >
                     {o.title}
@@ -1109,19 +1135,61 @@ function Subscribers({ ctx }: { ctx: Ctx }) {
   );
 }
 
-// Move, copy, trash: v1's « ··· » of the to-do page, as plain buttons.
+// Move, copy, nest, up next, archive, trash: v1's « ··· » of the to-do page and of its line, as plain buttons.
 function Gestures({ ctx }: { ctx: Ctx }) {
   const focusLater = useFocusAfterRender();
   const { data } = ctx;
   const navigate = useNavigate();
-  const [open, setOpen] = useState<"move" | "copy" | "trash" | null>(null);
+  const [open, setOpen] = useState<"move" | "copy" | "nest" | "trash" | null>(null);
   const [error, setError, alertKey] = useAlertText();
+  const errorId = useId();
   const triggers = useRef<Record<string, HTMLButtonElement | null>>({});
   const trash = useTrashTodo(data.project.id);
+  const archive = useArchiveTodo(data.project.id, data.todo.id);
+  const upNext = useUpNextTodo(data.project.id, data.todo.id);
+  const archived = data.todo.status === "archived";
+  const hasHosts = data.todo.nest_hosts.length > 0;
   const close = (which: string) => {
     setOpen(null);
     setError(null);
     focusLater(() => triggers.current[which] ?? ctx.heading.current);
+  };
+  const described = error ? errorId : undefined;
+
+  const toggleArchive = () => {
+    if (archive.isPending) return;
+    setError(null);
+    const archiver = !archived;
+    archive.mutate(
+      { hubId: ctx.hubId, archiver },
+      {
+        onSuccess: () => {
+          ctx.announce(archiver ? `« ${data.todo.title} » est archivée.` : `« ${data.todo.title} » est restaurée.`);
+          focusLater(() => triggers.current.archive ?? ctx.heading.current);
+        },
+        onError: (x) => setError(failure(x, archiver ? "La tâche n'a pas pu être archivée." : "La tâche n'a pas pu être restaurée.")),
+      },
+    );
+  };
+
+  const toggleUpNext = () => {
+    if (upNext.isPending || !data.todo.up_next) return;
+    setError(null);
+    const dedans = !data.todo.up_next.on;
+    upNext.mutate(
+      { hubId: ctx.hubId, dedans },
+      {
+        onSuccess: () => {
+          ctx.announce(dedans ? "Tâche mise dans les tâches prioritaires." : "Tâche retirée des tâches prioritaires.");
+          focusLater(() => triggers.current.upnext ?? ctx.heading.current);
+        },
+        onError: (x) => setError(failure(x, dedans ? "La tâche n'a pas pu être mise dans les tâches prioritaires." : "La tâche n'a pas pu être retirée des tâches prioritaires.")),
+      },
+    );
+  };
+
+  const reference = (key: string) => (el: HTMLButtonElement | null) => {
+    triggers.current[key] = el;
   };
 
   return (
@@ -1131,16 +1199,15 @@ function Gestures({ ctx }: { ctx: Ctx }) {
           [
             ["move", "Déplacer"],
             ["copy", "Copier"],
-            ["trash", "Mettre à la corbeille"],
+            ...(hasHosts ? ([["nest", "Ranger sous une tâche…"]] as const) : []),
           ] as const
         ).map(([key, text]) => (
           <button
             key={key}
-            ref={(el) => {
-              triggers.current[key] = el;
-            }}
+            ref={reference(key)}
             type="button"
             aria-expanded={open === key}
+            aria-describedby={described}
             onClick={() => {
               setError(null);
               setOpen(open === key ? null : key);
@@ -1150,8 +1217,54 @@ function Gestures({ ctx }: { ctx: Ctx }) {
             {text}
           </button>
         ))}
+        {data.todo.up_next && (
+          <button
+            ref={reference("upnext")}
+            type="button"
+            aria-disabled={upNext.isPending || undefined}
+            aria-describedby={described}
+            onClick={toggleUpNext}
+            className={secondary}
+          >
+            {data.todo.up_next.on ? "Retirer des tâches prioritaires" : "Mettre dans les tâches prioritaires"}
+          </button>
+        )}
+        <button
+          ref={reference("archive")}
+          type="button"
+          aria-disabled={archive.isPending || undefined}
+          aria-describedby={described}
+          onClick={toggleArchive}
+          className={secondary}
+        >
+          {archived ? "Restaurer" : "Archiver"}
+        </button>
+        <button
+          ref={reference("trash")}
+          type="button"
+          aria-expanded={open === "trash"}
+          aria-describedby={described}
+          onClick={() => {
+            setError(null);
+            setOpen(open === "trash" ? null : "trash");
+          }}
+          className={secondary}
+        >
+          Mettre à la corbeille
+        </button>
       </div>
       {(open === "move" || open === "copy") && <Destination ctx={ctx} mode={open} onClose={() => close(open)} />}
+      {open === "nest" && (
+        <Ranger
+          ctx={ctx}
+          onClose={() => close("nest")}
+          onDone={() => {
+            setOpen(null);
+            setError(null);
+            focusLater(() => ctx.heading.current);
+          }}
+        />
+      )}
       {open === "trash" && (
         <ConfirmationEnLigne
           texte={`Mettre « ${data.todo.title} » à la corbeille ? Ses sous-tâches et commentaires partent avec elle ; elle se récupère depuis la corbeille du projet.`}
@@ -1163,7 +1276,7 @@ function Gestures({ ctx }: { ctx: Ctx }) {
             trash.mutate(
               { hubId: ctx.hubId, id: data.todo.id },
               {
-                onSuccess: () => navigate(`/projets/${data.project.id}/taches`, { state: { annonce: `« ${data.todo.title} » est à la corbeille.` } }),
+                onSuccess: () => navigate(ctx.depuisAcademy ? TACHES_ACADEMY : `/projets/${data.project.id}/taches`, { state: { annonce: `« ${data.todo.title} » est à la corbeille.` } }),
                 onError: (x) => setError(failure(x, "La tâche n'a pas pu être mise à la corbeille.")),
               },
             )
@@ -1171,11 +1284,86 @@ function Gestures({ ctx }: { ctx: Ctx }) {
         />
       )}
       {error && (
-        <p key={alertKey} role="alert" className="m-0 text-sm font-bold text-red-700">
+        <p id={errorId} key={alertKey} role="alert" className="m-0 text-sm font-bold text-red-700">
           {error}
         </p>
       )}
     </section>
+  );
+}
+
+// « Ranger sous une tâche… » (v1 `_todo_line_menu`): the to-do becomes a subtask of a sibling chosen in a
+// searchable list. POST /todos/:id/nest; the server refuses what the model refuses (422 nest_refused).
+function Ranger({ ctx, onClose, onDone }: { ctx: Ctx; onClose: () => void; onDone: () => void }) {
+  const { data } = ctx;
+  const id = useId();
+  const champ = `${id}-hote`;
+  const nest = useNestTodo(data.project.id, data.todo.id);
+  const [host, setHost] = useState("");
+  const [error, setError, alertKey] = useAlertText();
+  useEffect(() => {
+    document.getElementById(champ)?.focus();
+  }, [champ]);
+
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+    if (nest.isPending) return;
+    if (!host) {
+      setError("Choisis une tâche.");
+      document.getElementById(champ)?.focus();
+      return;
+    }
+    setError(null);
+    const title = data.todo.nest_hosts.find((h) => String(h.id) === host)?.title ?? "";
+    nest.mutate(
+      { hubId: ctx.hubId, hostId: Number(host) },
+      {
+        onSuccess: () => {
+          ctx.announce(`« ${data.todo.title} » est rangée sous « ${title} ».`);
+          onDone();
+        },
+        onError: (x) => {
+          setError(failure(x, "La tâche n'a pas pu être rangée."));
+          document.getElementById(champ)?.focus();
+        },
+      },
+    );
+  };
+
+  return (
+    <form onSubmit={submit} className="flex flex-col gap-3 rounded-xl border border-loam-200 bg-white p-4" noValidate data-testid="todo-nest-form">
+      <p id={`${id}-aide`} className="m-0 text-sm text-loam-700">
+        Elle deviendra une sous-tâche de la tâche choisie, dans la même liste.
+      </p>
+      <ListeCherchable
+        etiquette="Ranger sous"
+        etiquetteVisible={label}
+        options={[{ valeur: "", libelle: "Choisis une tâche" }, ...data.todo.nest_hosts.map((h) => ({ valeur: String(h.id), libelle: h.title }))]}
+        valeur={host}
+        onChoisir={(v) => {
+          setHost(v);
+          setError(null);
+        }}
+        inputId={champ}
+        invalid={error ? true : undefined}
+        describedBy={error ? `${id}-erreur` : `${id}-aide`}
+        className="sm:max-w-md"
+        testId="todo-nest-hote"
+      />
+      {error && (
+        <p id={`${id}-erreur`} key={alertKey} role="alert" className="m-0 text-sm font-bold text-red-700">
+          {error}
+        </p>
+      )}
+      <div className="flex flex-wrap gap-2">
+        <button type="submit" aria-disabled={nest.isPending || undefined} className={primary}>
+          Ranger
+        </button>
+        <button type="button" onClick={onClose} className={secondary}>
+          Annuler
+        </button>
+      </div>
+    </form>
   );
 }
 

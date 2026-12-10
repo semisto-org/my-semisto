@@ -26,7 +26,7 @@ const FICHE: FicheType = {
   liens: { catalogue: "/app/academy/types", workflow: "/app/academy/types/4/workflow", activite: "/app/academy/types/4/sessions", modele_couts: "/app/academy/types/4/couts" },
 };
 
-function stub() {
+function stub(fiche: FicheType = FICHE) {
   const ecritures: { methode: string; url: string }[] = [];
   vi.stubGlobal(
     "fetch",
@@ -39,7 +39,7 @@ function stub() {
         ecritures.push({ methode: init.method, url: url.replace(/^\/api\/v1/, "") });
         return ok({ type: { id: 4 } });
       }
-      if (url.endsWith("/my/academy/types/4")) return ok({ academy_type: FICHE });
+      if (url.endsWith("/my/academy/types/4")) return ok({ academy_type: fiche });
       return ok({ error: { code: "not_found" } }, 404);
     }),
   );
@@ -89,5 +89,19 @@ describe("Academy, la fiche d'un type d'activité", () => {
     fireEvent.click(screen.getByRole("button", { name: "Enregistrer" }));
     await waitFor(() => expect(ecritures).toEqual([{ methode: "PATCH", url: "/academio/types/4" }]));
     await waitFor(() => expect(router.state.location.pathname).toBe("/academy/types/4/sessions"));
+  });
+  it("des notes que l'éditeur ne sait pas garder (vidéo, cadre) : montrées telles quelles, avec un lien vers la page v1 qui les édite", async () => {
+    stub({ ...FICHE, notes: "<p>Voir la démonstration</p>", notes_editable: false, notes_source_html: null });
+    renderPage("/academy/types/4");
+    await screen.findByRole("button", { name: "Enregistrer" });
+    expect(screen.getByText("Voir la démonstration")).toBeInTheDocument();
+    const lien = screen.getByRole("link", { name: "Modifier les notes dans l'ancienne version" });
+    expect(lien).toHaveAttribute("href", "/academio/types/4/edit");
+    expect(lien.className).toContain("min-h-11");
+    cleanup();
+    stub();
+    renderPage("/academy/types/4");
+    await screen.findByRole("button", { name: "Enregistrer" });
+    expect(screen.queryByRole("link", { name: /ancienne version/ })).toBeNull();
   });
 });

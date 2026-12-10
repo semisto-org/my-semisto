@@ -12,7 +12,7 @@
 # un e-mail sans connexion, et les pages dont l'écran React renvoie lui-même vers
 # la v1 (texte riche avec pièces jointes). Academy : le carnet d'idées et les codes promo
 # (liste, « nouveau », fiche), le workflow d'un type, l'édition d'un contact de l'annuaire, le gabarit
-# d'un type (`types#edit`) et les tâches (`tasks#index`) sont ici ; il ne reste servi, côté Academy, que
+# d'un type (`types#edit`, sauf des notes que l'éditeur ne sait pas garder : vidéo, cadre intégré, la page v1 reste alors servie) et les tâches (`tasks#index`) sont ici ; il ne reste servi, côté Academy, que
 # `academio/documents` (le coffre du pôle), que mesurent désormais les sondes de la lentille.
 # Portail My Semisto (`my_semisto/*`) : l'écran React s'ouvre par la session du portail
 # (`MemberApiToken`). Restent en v1 : la pépinière, « Mon jardin », la base botanique, les

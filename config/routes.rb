@@ -2888,6 +2888,7 @@ end
       get "my/folders/:id", to: "my_folders#show", constraints: { id: /\d+/ }
       # v2 : l'onglet « Tâches » d'un projet (son todoset), le projet pris dans mes hubs.
       get "my/projects/:project_id/todoset", to: "my_project_todosets#show"
+      patch "my/projects/:project_id/todoset", to: "my_project_todosets#update"
       # v2 : le Hill Chart d'un projet (colline, mise à jour, suivi des listes).
       get "my/projects/:project_id/hill_chart", to: "my_project_hill_charts#show"
       post "my/projects/:project_id/hill_chart/updates", to: "my_project_hill_charts#create"

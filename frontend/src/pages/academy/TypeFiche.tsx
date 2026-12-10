@@ -17,6 +17,7 @@ import { useMe } from "../../api/me";
 import { versSaisieCourte } from "../../lib/montantSaisi";
 import { EditeurRiche } from "../messagerie/EditeurRiche";
 import { envoyerFichier } from "../../api/envoiDirect";
+import { pageV1DuType } from "../../lib/v1";
 import { assainir, corpsGardable } from "../messagerie/riche";
 import { ACCENT, AccesReserve, Ariane, bouton, carte, ErreurChargement, focus, Introuvable, Lien } from "./Entete";
 
@@ -349,6 +350,12 @@ export function Formulaire({ fiche, onCree, retour }: { fiche: GabaritType; onCr
             <p className={aide}>
               Ces notes portent un élément que cet écran ne sait pas garder (une vidéo ou un cadre intégré) : elles restent telles quelles.
             </p>
+            {/* Un type qui existe déjà (la page v1 s'ouvre sur son id) : le formulaire de création n'a pas de notes à garder. */}
+            {fiche.id !== undefined && (
+              <a href={pageV1DuType(fiche.id)} className={`inline-flex min-h-11 items-center self-start font-bold text-brand-700 underline ${focus}`}>
+                Modifier les notes dans l'ancienne version
+              </a>
+            )}
           </>
         )}
         <p id="type-notes-aide" className={aide}>

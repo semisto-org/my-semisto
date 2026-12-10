@@ -5,6 +5,9 @@ export const ouvrirRecording = (id: number) => `/ouvrir/recording/${id}`;
 // Une mention : la suivre la marque lue (comme `notifications#open` en v1).
 export const ouvrirMention = (id: number) => `/ouvrir/notification/${id}`;
 export const ouvrirProjet = (id: number) => `/ouvrir/projet/${id}`;
+// La page v1 du gabarit d'un type d'activité : elle reste servie quand ses notes portent un élément
+// que l'éditeur React ne sait pas garder (vidéo, cadre intégré), pour qu'on puisse encore les modifier.
+export const pageV1DuType = (id: number) => `/academio/types/${id}/edit`;
 
 export const V1 = {
   mesTaches: "/my/tasks",

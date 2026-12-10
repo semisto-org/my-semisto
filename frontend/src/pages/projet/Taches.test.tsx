@@ -96,8 +96,21 @@ function stub(options: { donnees?: TachesDuProjet; statut?: number; echecEcritur
       const ajout = url.match(/\/todolists\/(\d+)\/todos$/);
       if (ajout) {
         const bloc = toutes().find((b) => "id" in b && b.id === Number(ajout[1]));
-        bloc?.taches.push(tache(900 + appels.length, body.title));
+        const id = 900 + appels.length;
+        const nouvelle = tache(id, body.title);
+        if (body.en_tete) bloc?.taches.unshift(nouvelle);
+        else if (body.apres) bloc?.taches.splice(bloc.taches.findIndex((t) => t.id === body.apres) + 1, 0, nouvelle);
+        else bloc?.taches.push(nouvelle);
+        return repondre({ recording: { id, recordable_type: "Todo", title: body.title } }, 201);
+      }
+      const archive = url.match(/\/recordings\/(\d+)\/archive$/);
+      if (archive && method === "POST") {
+        for (const l of etat.todoset!.listes) l.groupes = l.groupes.filter((g) => g.id !== Number(archive[1]));
         return repondre({}, 201);
+      }
+      if (url.endsWith("/my/projects/7/todoset") && method === "PATCH") {
+        etat.todoset!.listes_terminees_affichees = body.listes_terminees_affichees;
+        return repondre({ project_todoset: { id: 100, listes_terminees_affichees: body.listes_terminees_affichees } });
       }
       const groupe = url.match(/\/todolists\/(\d+)\/todo_groups$/);
       if (groupe && method === "POST") {
@@ -154,6 +167,7 @@ function renderPage(entree = "/projets/7/taches") {
   );
 }
 
+const nb = "\u00a0";
 const region = (nom: string) => screen.getByRole("region", { name: nom });
 
 describe("Tâches d'un projet", () => {
@@ -454,6 +468,139 @@ describe("Tâches d'un projet", () => {
     renderPage();
     expect(await screen.findByText(/Aucune liste pour l'instant/)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Ajouter une tâche dans les tâches libres" })).toBeInTheDocument();
+  });
+
+
+  describe("gestes de la v1 portés (insérer, archiver un groupe, retenir les listes terminées)", () => {
+    it("insérer une tâche en tête de liste : le formulaire s'ouvre en tête, envoie en_tete, annonce et rend le focus à la nouvelle tâche", async () => {
+      const { appels } = stub();
+      renderPage();
+      const printemps = await screen.findByRole("region", { name: "Printemps" });
+      const declencheur = within(printemps).getByRole("button", { name: "Insérer une tâche en tête de la liste Printemps" });
+      expect(declencheur.className).toContain("min-h-11");
+      fireEvent.click(declencheur);
+      const champ = screen.getByRole("textbox", { name: /Nouvelle tâche dans en tête de la liste/ });
+      expect(document.activeElement).toBe(champ);
+      fireEvent.change(champ, { target: { value: "Passer en premier" } });
+      fireEvent.submit(champ);
+      await waitFor(() => expect(appels.find((a) => a.url.endsWith("/todolists/200/todos"))?.body).toEqual({ title: "Passer en premier", en_tete: true }));
+      expect(appels.find((a) => a.url.endsWith("/todolists/200/todos"))).toMatchObject({ method: "POST", hub: "2" });
+      const lien = await within(region("Printemps")).findByRole("link", { name: "Passer en premier" });
+      // En tête : avant « Tailler les pommiers ».
+      const cases = within(region("Printemps")).getAllByRole("checkbox").map((c) => c.getAttribute("aria-label"));
+      expect(cases.slice(0, 2)).toEqual(["Passer en premier", "Tailler les pommiers"]);
+      expect(lien).toBeInTheDocument();
+      await waitFor(() => expect(document.activeElement).toBe(within(region("Printemps")).getByRole("checkbox", { name: "Passer en premier" })));
+      expect(screen.queryByRole("textbox", { name: /en tête/ })).toBeNull();
+    });
+
+    it("insérer une tâche en tête : Échap referme et rend le focus au bouton ; un échec garde le formulaire et le dit", async () => {
+      stub({ echecEcriture: true });
+      renderPage();
+      const printemps = await screen.findByRole("region", { name: "Printemps" });
+      const declencheur = within(printemps).getByRole("button", { name: "Insérer une tâche en tête de la liste Printemps" });
+      fireEvent.click(declencheur);
+      const champ = screen.getByRole("textbox", { name: /en tête de la liste/ });
+      fireEvent.change(champ, { target: { value: "Refusée" } });
+      fireEvent.submit(champ);
+      const erreur = await screen.findByText("La tâche n'a pas pu être ajoutée. Réessaie.");
+      expect(champ).toHaveAttribute("aria-invalid", "true");
+      expect(champ.getAttribute("aria-describedby")).toBe(erreur.id);
+      expect(document.activeElement).toBe(champ);
+      fireEvent.keyDown(champ, { key: "Escape" });
+      await waitFor(() => expect(document.activeElement).toBe(declencheur));
+    });
+
+    it("insérer une tâche sous une tâche : le formulaire s'ouvre sous la ligne, envoie apres, la nouvelle prend sa place et le focus", async () => {
+      const { appels } = stub();
+      renderPage();
+      const bouton = await screen.findByRole("button", { name: `Insérer une tâche sous «${nb}Tailler les pommiers${nb}»` });
+      expect(bouton.className).toContain("h-11");
+      fireEvent.click(bouton);
+      const champ = screen.getByRole("textbox", { name: `Nouvelle tâche dans sous «${nb}Tailler les pommiers${nb}»` });
+      expect(document.activeElement).toBe(champ);
+      expect(champ.closest("li")).toBe(bouton.closest("li"));
+      fireEvent.change(champ, { target: { value: "Ramasser les branches" } });
+      fireEvent.submit(champ);
+      await waitFor(() => expect(appels.find((a) => a.url.endsWith("/todolists/200/todos"))?.body).toEqual({ title: "Ramasser les branches", apres: 21 }));
+      await waitFor(() =>
+        expect(within(region("Printemps")).getAllByRole("checkbox").slice(0, 3).map((c) => c.getAttribute("aria-label"))).toEqual([
+          "Tailler les pommiers",
+          "Ramasser les branches",
+          "Pailler les buttes",
+        ]),
+      );
+      await waitFor(() => expect(document.activeElement).toBe(within(region("Printemps")).getByRole("checkbox", { name: "Ramasser les branches" })));
+    });
+
+    it("sous une tâche d'un groupe, l'ajout vise le groupe ; pas d'insertion sous une accomplie ni en lecture seule", async () => {
+      const { appels } = stub();
+      renderPage();
+      fireEvent.click(await screen.findByRole("button", { name: `Insérer une tâche sous «${nb}Semer les fèves${nb}»` }));
+      const champ = screen.getByRole("textbox", { name: /sous/ });
+      fireEvent.change(champ, { target: { value: "Semer les pois" } });
+      fireEvent.submit(champ);
+      await waitFor(() => expect(appels.find((a) => a.url.endsWith("/todolists/210/todos"))?.body).toEqual({ title: "Semer les pois", apres: 24 }));
+      expect(screen.queryByRole("button", { name: /Insérer une tâche sous .*Nettoyer les outils/ })).toBeNull();
+      cleanup();
+      stub({ donnees: { ...structuredClone(BASE), projet: { ...BASE.projet, read_only: true } } });
+      renderPage();
+      await screen.findByRole("region", { name: "Printemps" });
+      expect(screen.queryByRole("button", { name: /Insérer une tâche/ })).toBeNull();
+    });
+
+    it("archiver un groupe : POST /recordings/:id/archive, annoncé, le groupe part et le focus va au titre de la liste", async () => {
+      const { appels } = stub();
+      renderPage();
+      const archiver = await screen.findByRole("button", { name: "Archiver le groupe Semis" });
+      expect(archiver.className).toContain("min-h-11");
+      fireEvent.click(archiver);
+      await waitFor(() => expect(appels.find((a) => a.url.endsWith("/recordings/210/archive"))).toMatchObject({ method: "POST", hub: "2" }));
+      await waitFor(() => expect(screen.queryByRole("heading", { name: "Semis" })).toBeNull());
+      await waitFor(() => expect(document.activeElement).toBe(document.getElementById("liste-200")));
+      await waitFor(() => expect(screen.getAllByRole("status").some((r) => r.textContent === "Groupe « Semis » archivé.")).toBe(true));
+    });
+
+    it("archiver un groupe refusé : l'erreur est attachée au bouton, le groupe reste", async () => {
+      stub({ echecEcriture: true });
+      renderPage();
+      const archiver = await screen.findByRole("button", { name: "Archiver le groupe Semis" });
+      archiver.focus();
+      fireEvent.click(archiver);
+      const alerte = await screen.findByText("Tu lis ce projet sans pouvoir y écrire.");
+      expect(alerte).toHaveAttribute("role", "alert");
+      expect(archiver.getAttribute("aria-describedby")).toBe(alerte.id);
+      expect(document.activeElement).toBe(archiver);
+      expect(screen.getByRole("heading", { name: "Semis" })).toBeInTheDocument();
+    });
+
+    it("« Afficher les listes terminées » est retenu pour la personne : PATCH …/todoset, dans le hub du projet", async () => {
+      const { appels } = stub();
+      renderPage();
+      const bascule = await screen.findByRole("button", { name: "Afficher la liste terminée" });
+      expect(bascule.className).toContain("min-h-11");
+      fireEvent.click(bascule);
+      await waitFor(() => expect(appels.find((a) => a.method === "PATCH" && a.url.endsWith("/my/projects/7/todoset"))).toMatchObject({ hub: "2", body: { listes_terminees_affichees: true } }));
+      expect(await screen.findByRole("button", { name: "Masquer la liste terminée" })).toHaveAttribute("aria-expanded", "true");
+      expect(screen.getByRole("region", { name: "Hiver" })).toBeInTheDocument();
+      fireEvent.click(screen.getByRole("button", { name: "Masquer la liste terminée" }));
+      await waitFor(() => expect(appels.filter((a) => a.method === "PATCH" && a.url.endsWith("/my/projects/7/todoset")).map((a) => (a.body as { listes_terminees_affichees: boolean }).listes_terminees_affichees)).toEqual([true, false]));
+      await waitFor(() => expect(screen.queryByRole("region", { name: "Hiver" })).toBeNull());
+    });
+
+    it("si le choix n'a pas pu être retenu, la vue revient en arrière et le dit sur le bouton, qui garde le focus", async () => {
+      stub({ echecEcriture: true });
+      renderPage();
+      const bascule = await screen.findByRole("button", { name: "Afficher la liste terminée" });
+      bascule.focus();
+      fireEvent.click(bascule);
+      const alerte = await screen.findByText("Ton choix n'a pas pu être retenu. Réessaie.");
+      expect(alerte).toHaveAttribute("role", "alert");
+      expect(bascule.getAttribute("aria-describedby")).toBe(alerte.id);
+      expect(bascule).toHaveAttribute("aria-expanded", "false");
+      expect(screen.queryByRole("region", { name: "Hiver" })).toBeNull();
+      expect(document.activeElement).toBe(bascule);
+    });
   });
 
   describe("organiser l'outil", () => {

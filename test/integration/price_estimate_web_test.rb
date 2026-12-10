@@ -28,11 +28,18 @@ class PriceEstimateWebTest < ActionDispatch::IntegrationTest
   # par cette porte v1, qui reste servie.
   test "le modèle de coûts du type s'enregistre" do
     patch academio_type_cost_model_path(@type), params: { price_estimate: { participants: "12", margin_percent: "30", lines: LINES } }
-    assert_redirected_to edit_academio_type_path(@type, anchor: "price-calculator")
+    assert_redirected_to edit_academio_type_path(@type, anchor: "modele-couts"), "l'ancre de la fiche React"
     model = @type.reload.cost_model
     assert_equal 12, model["participants"]
     assert_equal 5, model["lines"].size
     assert_equal 15_000, PriceEstimate.for_type(@type).price_incl_vat_cents
+  end
+
+  test "le modèle de coûts d'un type aux notes que l'éditeur ne garde pas ramène à la page v1, sous son ancre" do
+    @type.update!(notes: "<p>Avant</p>")
+    ActionText::RichText.where(record: @type, name: "notes").update_all(body: %(<p>Avant</p><iframe src="https://exemple.org/c"></iframe>))
+    patch academio_type_cost_model_path(@type), params: { price_estimate: { participants: "12", margin_percent: "30", lines: LINES } }
+    assert_redirected_to edit_academio_type_path(@type, anchor: "price-calculator")
   end
 
   test "la session part du modèle de son type, l'enregistre, applique le prix, puis repart du modèle" do

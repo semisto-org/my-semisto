@@ -1,8 +1,9 @@
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { useNavigate } from "react-router";
 import { ApiError } from "../../api/client";
-import { useAjouterGroupe, useDeplacerOutil, useRenommerGroupe } from "../../api/projectTodoset";
+import { useAjouterGroupe, useArchiverGroupe, useDeplacerOutil, useRenommerGroupe } from "../../api/projectTodoset";
 import { ListeCherchable } from "../../ui/ListeCherchable";
+import { useFocusApres } from "./cartes";
 
 // Organiser l'outil Tâches d'un projet : déplacer toutes ses listes vers un autre
 // projet (v1 `todosets#move`, ISC-889), ajouter et renommer un groupe dans une
@@ -398,6 +399,61 @@ export function RenommerGroupe({
         </button>
       </div>
     </form>
+  );
+}
+
+// Archiver un groupe (v1 `_todo_group_menu` « Archiver », direct : un rangement réversible). Le groupe
+// et ses tâches quittent l'onglet ; le focus passe au titre de la liste, qui reste.
+export function ArchiverGroupe({
+  groupeId,
+  groupeTitre,
+  listeId,
+  hubId,
+  projetId,
+  annoncer,
+}: {
+  groupeId: number;
+  groupeTitre: string;
+  listeId: number;
+  hubId: number;
+  projetId: string;
+  annoncer: (message: string) => void;
+}) {
+  const archiver = useArchiverGroupe(projetId);
+  const id = useId();
+  const apres = useFocusApres();
+  const [erreur, setErreur] = useState<string | null>(null);
+  const [nErreur, setNErreur] = useState(0);
+
+  const envoyer = () => {
+    if (archiver.isPending) return;
+    setErreur(null);
+    archiver.mutate(
+      { groupeId, hubId },
+      {
+        onSuccess: () => {
+          annoncer(`Groupe « ${groupeTitre} » archivé.`);
+          apres(() => document.getElementById(`liste-${listeId}`));
+        },
+        onError: (err) => {
+          setErreur(refusDe(err, "Le groupe n'a pas pu être archivé. Réessaie."));
+          setNErreur((n) => n + 1);
+        },
+      },
+    );
+  };
+
+  return (
+    <>
+      <button type="button" aria-disabled={archiver.isPending || undefined} aria-describedby={erreur ? `${id}-erreur` : undefined} onClick={envoyer} className={discret}>
+        Archiver <span className="sr-only">le groupe {groupeTitre}</span>
+      </button>
+      {erreur && (
+        <p key={nErreur} id={`${id}-erreur`} role="alert" className="m-0 basis-full text-sm font-bold text-danger-700">
+          {erreur}
+        </p>
+      )}
+    </>
   );
 }
 

@@ -52,7 +52,9 @@ export type FicheType = {
   nom: string;
   description: string;
   notes: string;
-  // Les notes avec leurs fichiers joints, que l'éditeur reprend ; faux : l'écran les garde telles quelles.
+  // Faux : les notes portent un élément que l'éditeur ne sait pas garder (une vidéo, un cadre intégré). L'écran les montre
+  // telles quelles, sans les réécrire, et renvoie vers la page v1 du type (/academio/types/:id/edit), qui reste servie alors.
+  // Vrai : l'éditeur reprend les notes, fichiers joints compris (notes_source_html).
   notes_editable?: boolean;
   notes_source_html?: string | null;
   site_web: string;

@@ -372,9 +372,9 @@ describe("Academy › Tâches", () => {
     renderPage("/academy/taches");
     const equipe = await screen.findByRole("region", { name: "Équipe Academy" });
     // Le titre d'une liste ouvre sa page (renommer, décrire, déplacer, copier, archiver, corbeille), une tâche la sienne.
-    expect(within(equipe).getByRole("link", { name: "Communication" })).toHaveAttribute("href", "/projets/5/todolists/52");
-    expect(within(equipe).getByRole("link", { name: "Publier le programme" })).toHaveAttribute("href", "/projets/5/todos/62");
-    expect(within(equipe).getByRole("link", { name: /Déplacer ou copier la liste Communication/ })).toHaveAttribute("href", "/projets/5/todolists/52#gestes-de-l-element");
+    expect(within(equipe).getByRole("link", { name: "Communication" })).toHaveAttribute("href", "/projets/5/todolists/52?depuis=academy");
+    expect(within(equipe).getByRole("link", { name: "Publier le programme" })).toHaveAttribute("href", "/projets/5/todos/62?depuis=academy");
+    expect(within(equipe).getByRole("link", { name: /Déplacer ou copier la liste Communication/ })).toHaveAttribute("href", "/projets/5/todolists/52?depuis=academy#gestes-de-l-element");
     // Glisser est remplacé par monter / descendre ; les groupes s'ajoutent depuis la liste.
     expect(within(equipe).getByRole("button", { name: "Monter la liste Communication" })).toBeInTheDocument();
     expect(within(equipe).getByRole("button", { name: "Ajouter un groupe à la liste Communication" })).toBeInTheDocument();

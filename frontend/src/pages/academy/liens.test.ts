@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
 // porte `ouvrirRecording` (/ouvrir) et le composant `Lien` lui-même.
 const sources = import.meta.glob("./**/*.tsx", { query: "?raw", import: "default", eager: true }) as Record<string, string>;
 
-const PERMIS = [/^`mailto:/, /^`tel:/, /^url$/, /^doc\.download_url$/, /^t\.site_web$/, /^c\.linkedin$/, /^f\.url$/, /^i\.apercu$/, /^ouvrirRecording\(/, /^d\.export_url$/, /^page\.export_url$/, /^export_/, /^"#/];
+const PERMIS = [/^`mailto:/, /^`tel:/, /^url$/, /^doc\.download_url$/, /^t\.site_web$/, /^c\.linkedin$/, /^f\.url$/, /^i\.apercu$/, /^ouvrirRecording\(/, /^pageV1DuType\(/, /^d\.export_url$/, /^page\.export_url$/, /^export_/, /^"#/];
 
 describe("Academy : aucun lien de l'API ne recharge la page", () => {
   it("toute balise <a href> pointe vers un fichier, une adresse extérieure ou la porte /ouvrir", () => {

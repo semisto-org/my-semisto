@@ -956,7 +956,10 @@ class OpenapiGenerator
                                                                        "and reordered by POST /todolists/{id}/todo_groups, PATCH /todo_groups/{id} and PATCH /todolists/{id}/todo_groups/reorder, " \
                                                                        "lists by PATCH /todosets/{id}/todolists/reorder.",
                                                           "parameters" => [ { "name" => "project_id", "in" => "path", "required" => true,
-                                                                              "schema" => { "type" => "integer" } } ] } },
+                                                                              "schema" => { "type" => "integer" } } ] },
+                                                          "patch" => { "summary" => "Remember, for the bearer, whether this project's Tasks tool shows its completed lists (v1 #792, the key todoset:<id>:completed_lists is fixed server side, the project being taken like GET). Body {listes_terminees_affichees: boolean}; answers {project_todoset: {id, listes_terminees_affichees}}. 404 when the project cannot be opened (a closed session included), 422 invalid_value, 403 impersonation_refused during an impersonation. A display choice: a reader may make it. Scope projecto.",
+                                                                       "parameters" => [ { "name" => "project_id", "in" => "path", "required" => true,
+                                                                                           "schema" => { "type" => "integer" } } ] } },
       "/my/marketplace" => { "get" => { "summary" => "The members' marketplace screen, every hub the bearer is an ASBL member of merged, as My Semisto shows it: " \
                                                      "published listings (unvalidated ones included, flagged validated=false; archived and withdrawn ones never), " \
                                                      "newest first, with v1's price, stock and place labels and a photo; « Proposé par Semisto » outlets on sale " \
@@ -1237,7 +1240,9 @@ class OpenapiGenerator
                      "created_at, due_on, notes_html (rendered by ActionText, sanitized), notes_editable (false only when the notes hold " \
                      "an element the editor cannot keep), notes_source_html (the source with attached files described, for the editor; null " \
                      "unless I can write and the notes are editable), assignees, completion_watchers, recurrence {role, label, series, instances} or null, " \
-                     "repeat {rule, until, options [{value, label}]} or null (the « Repeat » field: only to a writer, on a to-do with a due date that is not an occurrence)}, subtasks " \
+                     "repeat {rule, until, options [{value, label}]} or null (the « Repeat » field: only to a writer, on a to-do with a due date that is not an occurrence), " \
+                     "up_next {on} or null (« Tâche prioritaire »: offered to a writer on a to-do neither completed nor a series; on says whether it is in the bearer's list; POST|DELETE /recordings/{id}/up_next), " \
+                     "nest_hosts [{id, title}] (« Ranger sous une tâche »: the sibling to-dos that can host this one, empty for a series, an occurrence, a to-do with subtasks, a subtask or a reader; POST /todos/{id}/nest {host_id})}, subtasks " \
                      "[{id, title, completed, due_on, assignees}], comments [{id, author, created_at, body_html, voice_note ({url, type, taille} or null)}], comments_closed, " \
                      "boosts [{id, content, author, mine}], subscribers, subscribed (the bearer), references [{id, titre, genre, projet}] (where this record is linked, only from projects the bearer can open), people (who can be assigned; empty when read only). Gestures stay on " \
                      "PATCH /todos/{id} (notes keep their attached files; a screen session writing notes the editor cannot keep gets 422 notes_not_editable; recurrence and recurrence_until set the rule), /recordings/{id}/subtasks, /comments, /subscription, /move, /copy and DELETE /recordings/{id}, " \

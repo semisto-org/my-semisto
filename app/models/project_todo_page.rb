@@ -59,7 +59,9 @@ class ProjectTodoPage
         assignees: t.assignees.map { person(_1) },
         completion_watchers: t.completion_watchers.map { person(_1) },
         recurrence: recurrence(t),
-        repeat: repeat(t, writable)
+        repeat: repeat(t, writable),
+        up_next: up_next(t, writable),
+        nest_hosts: nest_hosts(t, writable)
       },
       subtasks: subtasks,
       comments: comments,
@@ -106,6 +108,26 @@ class ProjectTodoPage
     { rule: t.recurrence.presence || "none",
       until: t.recurrence_until&.iso8601,
       options: Todo::RECURRENCES.map { |key| { value: key, label: Todo.recurrence_label(key) } } }
+  end
+
+  # « Tâche prioritaire » (v1 `_todo_line_menu`) : offerte à qui écrit, sur une tâche ni
+  # cochée ni série ; `on` dit si elle est dans la liste de la personne. Hors offre : nil.
+  def up_next(t, writable)
+    return nil unless writable && !t.completed? && !t.series?
+
+    { on: UpNextItem.exists?(user: user, recording_id: todo.id) }
+  end
+
+  # « Ranger sous une tâche » (v1 `nest_hosts_for`, `_todo_line`) : les tâches voisines (celles
+  # du même conteneur) qui peuvent accueillir celle-ci. Vide si la tâche n'est pas de liste,
+  # est une série ou une occurrence, porte déjà des sous-tâches, ou ne peut pas écrire.
+  def nest_hosts(t, writable)
+    return [] unless writable && Recording::TODO_CONTAINER_TYPES.include?(todo.parent&.recordable_type)
+    return [] if t.series? || t.instance?
+    return [] if todo.children.where(recordable_type: "Todo").active.exists?
+
+    todo.parent.children.where(recordable_type: "Todo").active.where.not(id: todo.id)
+        .order(:position, :created_at).map { { id: _1.id, title: _1.title } }
   end
 
   def recurrence(t)

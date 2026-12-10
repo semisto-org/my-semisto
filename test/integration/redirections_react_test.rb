@@ -1049,6 +1049,24 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
     assert_redirected_to "/app/academy/taches", "seul `filtre=miennes` s'emporte"
   end
 
+  test "Academy : des notes de type que l'éditeur ne sait pas garder (vidéo, cadre) laissent la page v1 servie ; sinon la fiche React" do
+    @type.update!(notes: "<p>Avant</p>")
+    get edit_academio_type_path(@type)
+    assert_redirected_to "/app/academy/types/#{@type.id}"
+    {
+      "une vidéo" => %(<p>Avant</p><video src="https://exemple.org/v.mp4"></video>),
+      "un cadre intégré" => %(<p>Avant</p><iframe src="https://exemple.org/c"></iframe>)
+    }.each do |quoi, corps|
+      ActionText::RichText.where(record: @type, name: "notes").update_all(body: corps)
+      get edit_academio_type_path(@type, retour: "activite")
+      assert_response :success, "#{quoi} : la page v1 reste servie, la fiche React ne saurait pas les garder"
+      assert_select "[data-testid=training-type-form]"
+    end
+    ActionText::RichText.where(record: @type, name: "notes").update_all(body: "<p>Revenue au texte</p>")
+    get edit_academio_type_path(@type)
+    assert_redirected_to "/app/academy/types/#{@type.id}"
+  end
+
   test "Academy : la session d'un autre hub, ou fermée à la personne, ne s'emporte pas ; le type d'un autre hub est un 404" do
     ailleurs = Project.create!(hub: @other_hub, name: "Session catalane", kind: "academy", creator: users(:two), starts_on: 10.days.from_now.to_date)
     fermee = Project.create!(hub: @hub, name: "Session fermée", kind: "academy", creator: users(:two), access: "invite_only", starts_on: 10.days.from_now.to_date)

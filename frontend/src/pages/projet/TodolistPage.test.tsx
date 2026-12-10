@@ -264,6 +264,30 @@ describe("Page d'une liste de tâches", () => {
     expect(appels.some((a) => a.url.endsWith("/recordings/200") && a.method === "DELETE" && a.hub === "2")).toBe(true);
   });
 
+  it("ouverte depuis Academy › Tâches (?depuis=academy) : le fil et la corbeille y reviennent, les tâches gardent l'origine", async () => {
+    const { appels } = stub();
+    const router = renderPage("/projets/7/todolists/200?depuis=academy");
+    await attendreFocus("heading", { level: 1, name: "Printemps" });
+    const ariane = screen.getByRole("navigation", { name: "Fil d'Ariane" });
+    expect(within(ariane).getByRole("link", { name: "Academy › Tâches" })).toHaveAttribute("href", "/academy/taches");
+    const taches = screen.getByRole("region", { name: "Tâches de la liste" });
+    expect(within(taches).getByRole("link", { name: "Tailler les pommiers" })).toHaveAttribute("href", "/projets/7/todos/21?depuis=academy");
+    fireEvent.click(screen.getByRole("button", { name: "Mettre à la corbeille" }));
+    const groupe = await screen.findByRole("group", { name: /Mettre cette liste à la corbeille/ });
+    fireEvent.click(within(groupe).getByRole("button", { name: "Mettre à la corbeille" }));
+    await waitFor(() => expect(router.state.location.pathname).toBe("/academy/taches"));
+    expect(appels.some((a) => a.url.endsWith("/recordings/200") && a.method === "DELETE")).toBe(true);
+  });
+
+  it("une valeur de `depuis` autre que « academy » est ignorée : le fil reste celui du projet", async () => {
+    stub();
+    renderPage("/projets/7/todolists/200?depuis=https://exemple.org/ailleurs");
+    await attendreFocus("heading", { level: 1, name: "Printemps" });
+    const ariane = screen.getByRole("navigation", { name: "Fil d'Ariane" });
+    expect(within(ariane).getByRole("link", { name: "Tâches" })).toHaveAttribute("href", "/projets/7/taches");
+    expect(screen.getByRole("link", { name: "Tailler les pommiers" })).toHaveAttribute("href", "/projets/7/todos/21");
+  });
+
   it("mettre à la corbeille puis annuler : rien ne part et le focus revient au bouton", async () => {
     const { appels } = stub();
     renderPage();
