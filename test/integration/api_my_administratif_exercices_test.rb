@@ -106,6 +106,7 @@ class ApiMyAdministratifExercicesTest < ActionDispatch::IntegrationTest
     assert_equal "closed", r.dig("exercice", "etat", "cle")
     assert_match "clôturé", r["message"]
     assert r.dig("exercice", "cloture", "sceau")
+    assert_equal 10_000, r.dig("exercice", "chiffres", "depenses_cents")
     assert_nil r.dig("exercice", "controles")
     assert_equal({ "cloturer" => false, "rouvrir" => true, "annexe" => false, "approbation" => true }, r.dig("exercice", "gestes"))
     assert_raises(ActiveRecord::RecordInvalid) { @terreau.reload.update!(name: "Autre") }
@@ -149,6 +150,9 @@ class ApiMyAdministratifExercicesTest < ActionDispatch::IntegrationTest
     poste = r.dig("exercice", "annexe", "patrimoine", 0, "postes").find { |p| p["cle"] == "machines" }
     assert_equal 123_450, poste["cents"]
     assert_equal 123_450, y2025.reload.annex_patrimoine["machines"]
+    avoirs = fiche.dig("comptes_annuels", "patrimoine").find { |c| c["cle"] == "avoirs" }
+    machines = avoirs["lignes"].find { |l| l["libelle"] == I18n.t("administratio.fiscal_years.pdf.patrimoine_items.machines") }
+    assert_equal 123_450, machines["cents"]
 
     %w[1.234 12,345 abc].each do |illisible|
       r = geste(:patch, "annexe", { annexe: { patrimoine: { machines: illisible } } })
