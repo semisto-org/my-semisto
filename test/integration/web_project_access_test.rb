@@ -53,8 +53,11 @@ class WebProjectAccessTest < ActionDispatch::IntegrationTest
 
     # Dans un coffre posé comme outil du projet, la page est celle de l'app React (#294) : la garde de lecture
     # passe (la redirection ne part qu'APRÈS elle), et `api_my_project_documents_test` prouve que l'API la lit.
-    coffre = @private.install_tool!(kind: "vault", name: "Docs", creator: @admin).root_recording
-    lu = Recording.compose!(bucket: @private, creator: @admin, parent: coffre, recordable: Document.new, title: "Charte")
+    coffre = lu = nil
+    Current.set(user: @admin, hub: @hub) do
+      coffre = @private.install_tool!(kind: "vault", name: "Docs", creator: @admin).root_recording
+      lu = Recording.compose!(bucket: @private, creator: @admin, parent: coffre, recordable: Document.new, title: "Charte")
+    end
     get document_path(lu)
     assert_redirected_to "/app/projets/#{@private.id}/documents/document/#{lu.id}"
   end
