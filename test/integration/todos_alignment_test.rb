@@ -37,7 +37,7 @@ class TodosAlignmentTest < ActionDispatch::IntegrationTest
 
   # ── A ──────────────────────────────────────────────────────────────────────
   test "l'anneau blanc des avatars est ROND, pas carré" do
-    get project_path(@projet)
+    get project_path(@projet, ancienne: 1)
     assert_response :success
 
     anneaux = css_select("[data-testid=pt-member-avatar]")

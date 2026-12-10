@@ -41,6 +41,8 @@ export type AccueilDesProjets = {
   mis_en_avant: Projet[];
   actifs: { hub_id: number; total: number; personnes: { id: number; name: string }[] }[];
   modeles: { id: number; name: string; hub_id: number }[];
+  // « Récemment visités » : les projets que j'ai ouverts (dix au plus, du plus récent), hors épinglés, QG et mis en avant.
+  recents: { id: number; name: string; hub_id: number }[];
 };
 
 export type MesProjets = {

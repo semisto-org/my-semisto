@@ -103,6 +103,28 @@ class ApiPariteProjetsTest < ActionDispatch::IntegrationTest
     assert_response :not_found
   end
 
+  test "chat allume (crée « Général ») puis éteint le Chat du projet ; un simple membre est refusé" do
+    assert_not @projet.chat_enabled?
+    patch "/api/v1/projects/#{@projet.id}/chat", params: { enabled: true }, headers: @auth_membre
+    assert_response :forbidden
+    assert_equal "project_admins_only", code
+    assert_not @projet.reload.chat_enabled?
+
+    patch "/api/v1/projects/#{@projet.id}/chat", params: { enabled: true }, headers: @auth
+    assert_response :success
+    assert @projet.reload.chat_enabled?
+    assert_equal 1, @projet.salons.size
+
+    patch "/api/v1/projects/#{@projet.id}/chat", params: { enabled: false }, headers: @auth
+    assert_response :success
+    assert_not @projet.reload.chat_enabled?
+    assert_equal 1, @projet.salons.size, "éteindre ne détruit aucun salon"
+
+    ailleurs = Project.create!(hub: @autre_hub, name: "Huerta", kind: "circle", creator: @admin, access: "invite_only")
+    patch "/api/v1/projects/#{ailleurs.id}/chat", params: { enabled: true }, headers: @auth
+    assert_response :not_found
+  end
+
   # C0 (#122) : l'image est un réglage, réservé à l'« Admin du projet ».
   test "remove_icon retire l'image ; un projet invite_only dont on n'est pas est un 404" do
     @projet.icon.attach(io: StringIO.new("png"), filename: "icone.png", content_type: "image/png")

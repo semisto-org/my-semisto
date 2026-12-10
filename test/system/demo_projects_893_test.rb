@@ -43,7 +43,7 @@ class DemoProjects893SystemTest < ApplicationSystemTestCase
   test "le projet de formation montre six outils, aucun vide" do
     sign_in_as @user
     formation = @projets.find { |p| p.kind == "academy" }
-    visit project_path(formation)
+    visit project_path(formation, ancienne: 1)
 
     assert_selector "[data-testid=demo-badge]", text: /Démo/i, wait: ATTENTE_SERVEUR
     assert_text "Cursus Concepteur"
@@ -55,7 +55,7 @@ class DemoProjects893SystemTest < ApplicationSystemTestCase
   test "le projet de design montre six outils, aucun vide" do
     sign_in_as @user
     design = @projets.find { |p| p.kind == "design" }
-    visit project_path(design)
+    visit project_path(design, ancienne: 1)
 
     assert_selector "[data-testid=demo-badge]", text: /Démo/i, wait: ATTENTE_SERVEUR
     assert_text "Jardin-forêt des Griants"

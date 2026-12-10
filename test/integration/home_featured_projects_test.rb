@@ -77,7 +77,7 @@ class HomeFeaturedProjectsTest < ActionDispatch::IntegrationTest
   end
 
   test "un admin met en avant depuis le ··· du projet, et retire" do
-    get project_path(@ordinaire)
+    get project_path(@ordinaire, ancienne: 1)
     assert_select "[data-testid=toggle-featured]", 1
 
     patch project_path(@ordinaire), params: { project: { featured: true } }
@@ -91,7 +91,7 @@ class HomeFeaturedProjectsTest < ActionDispatch::IntegrationTest
     sign_in_as @membre
     post switch_hub_path(@hub)
 
-    get project_path(@ordinaire)
+    get project_path(@ordinaire, ancienne: 1)
     assert_select "[data-testid=toggle-featured]", 0
     patch project_path(@ordinaire), params: { project: { featured: true } }
     assert_not @ordinaire.reload.featured?

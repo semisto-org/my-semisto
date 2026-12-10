@@ -45,7 +45,7 @@ class HubToolsToggleTest < ApplicationSystemTestCase
     bascule_sur_le_hub!
 
     # ── Le dock du projet, AVANT
-    visit project_path(@project)
+    visit project_path(@project, ancienne: 1)
     assert_selector "[data-tool-kind=card_table]"
     screenshot_fullpage("1025-dock-avant")
     capture_390("1025-dock-avant")
@@ -55,7 +55,7 @@ class HubToolsToggleTest < ApplicationSystemTestCase
     assert_equal [ "card_table" ], @hub.reload.disabled_tools
 
     # ── Le dock du projet, APRÈS : l'outil a quitté un projet QUI L'AVAIT
-    visit project_path(@project)
+    visit project_path(@project, ancienne: 1)
     assert_no_selector "[data-tool-kind=card_table]"
     assert_selector "[data-tool-kind=message_board]", count: 1
     screenshot_fullpage("1025-dock-apres")
@@ -65,7 +65,7 @@ class HubToolsToggleTest < ApplicationSystemTestCase
     @hub.enable_tool!("card_table")
     assert_equal [], @hub.reload.disabled_tools
 
-    visit project_path(@project)
+    visit project_path(@project, ancienne: 1)
     assert_selector "[data-tool-kind=card_table]", count: 1
   end
 end

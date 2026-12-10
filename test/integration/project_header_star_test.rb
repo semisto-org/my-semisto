@@ -15,7 +15,7 @@ class ProjectHeaderStarTest < ActionDispatch::IntegrationTest
   end
 
   test "l'en-tête du projet porte l'étoile" do
-    get project_path(@project)
+    get project_path(@project, ancienne: 1)
     assert_response :success
 
     assert_select "[data-testid=project-header-star] form[action=?]", star_project_path(@project), 1

@@ -110,7 +110,7 @@ class SpotlightsWebTest < ActionDispatch::IntegrationTest
   # ── ISC-961 — la section de la page du projet ───────────────────────────────
 
   test "aucune section quand rien n'est mis en avant" do
-    get project_path(@project)
+    get project_path(@project, ancienne: 1)
     assert_response :success
     assert_select "[data-testid=project-spotlights]", 0
     assert_no_match(/#{I18n.t("ui.spotlights_heading")}/, response.body,
@@ -122,7 +122,7 @@ class SpotlightsWebTest < ActionDispatch::IntegrationTest
     @todo.update!(spotlighted_at: 2.hours.ago, spotlighted_by: @membre)
     @message.update!(spotlighted_at: 1.hour.ago, spotlighted_by: @membre)
 
-    get project_path(@project)
+    get project_path(@project, ancienne: 1)
     assert_response :success
     assert_select "[data-testid=project-spotlights]", 1
 
@@ -136,7 +136,7 @@ class SpotlightsWebTest < ActionDispatch::IntegrationTest
   test "chaque raccourci mène à L'ÉLÉMENT, jamais à la page du projet" do
     [ @message, @todo, @event, @todolist ].each { |r| r.spotlight!(by: @membre) }
 
-    get project_path(@project)
+    get project_path(@project, ancienne: 1)
     hrefs = css_select("[data-testid=spotlight-row] [data-testid=spotlight-link]").map { |a| a["href"] }
 
     assert_equal 4, hrefs.size
@@ -154,7 +154,7 @@ class SpotlightsWebTest < ActionDispatch::IntegrationTest
   test "la section se place entre les onglets et le fil du projet" do
     @project.install_tool!(kind: "vault", creator: @admin)
     @message.spotlight!(by: @membre)
-    get project_path(@project)
+    get project_path(@project, ancienne: 1)
 
     corps = response.body
     onglets = corps.index('data-testid="project-tabs"')
@@ -170,7 +170,7 @@ class SpotlightsWebTest < ActionDispatch::IntegrationTest
     @message.spotlight!(by: @membre)
     @message.archive_with_children!
 
-    get project_path(@project)
+    get project_path(@project, ancienne: 1)
     assert_select "[data-testid=project-spotlights]", 0
   end
 
@@ -193,7 +193,7 @@ class SpotlightsWebTest < ActionDispatch::IntegrationTest
     # #1170 — la PAGE s'ouvre désormais (« pas de projet secret »), en lecture
     # seule. Ce que ce banc garde : la section « Mis en avant » lit à travers
     # `visible_to`, qui n'a pas bougé — elle ne fuit donc sur aucune autre page.
-    get project_path(ferme)
+    get project_path(ferme, ancienne: 1)
     assert_response :success
     assert_select "[data-testid=project-readonly-banner]", 1
   end

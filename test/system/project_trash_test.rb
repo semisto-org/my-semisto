@@ -16,7 +16,7 @@ class ProjectTrashTest < ApplicationSystemTestCase
   end
 
   test "jeter un projet, le retrouver à l'Adminland, et l'en ressortir" do
-    visit project_path(@project)
+    visit project_path(@project, ancienne: 1)
     js_click "[data-testid=project-settings-menu] summary, [data-testid=project-settings-menu] button"
     assert_selector "[data-testid=project-trash]"
 
@@ -31,7 +31,7 @@ class ProjectTrashTest < ApplicationSystemTestCase
     assert_equal "trashed", @project.reload.status
 
     # Sa page n'est plus une porte, même pour l'admin qui vient de le jeter.
-    visit project_path(@project)
+    visit project_path(@project, ancienne: 1)
     assert_no_selector "h1", text: "Verger expérimental"
 
     visit hub_settings_trash_path
@@ -43,7 +43,7 @@ class ProjectTrashTest < ApplicationSystemTestCase
     assert_no_selector "[data-testid=hub-trash-project-row]"
     assert_equal "active", @project.reload.status
 
-    visit project_path(@project)
+    visit project_path(@project, ancienne: 1)
     assert_selector "h1", text: "Verger expérimental"
   end
 end

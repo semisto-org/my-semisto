@@ -21,11 +21,11 @@ class DemoBadgeTest < ActionDispatch::IntegrationTest
   end
 
   test "la page d'un projet de démonstration porte le badge, celle d'un projet réel non" do
-    get project_path(@demo)
+    get project_path(@demo, ancienne: 1)
     assert_response :success
     assert_select "[data-testid=demo-badge]", 1, "le projet de démonstration ne s'annonce pas"
 
-    get project_path(@vrai)
+    get project_path(@vrai, ancienne: 1)
     assert_response :success
     assert_select "[data-testid=demo-badge]", 0, "un projet RÉEL est marqué comme démonstration"
   end
@@ -41,7 +41,7 @@ class DemoBadgeTest < ActionDispatch::IntegrationTest
   # Le filet contre l'oubli le plus probable : quelqu'un retire le badge de la
   # carte « pour alléger ». Le libellé doit rester lisible sans le survol.
   test "le badge dit DÉMO en toutes lettres, pas seulement en infobulle" do
-    get project_path(@demo)
+    get project_path(@demo, ancienne: 1)
     assert_select "[data-testid=demo-badge]", text: /Démo/i
   end
 end

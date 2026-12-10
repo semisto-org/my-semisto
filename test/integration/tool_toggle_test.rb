@@ -25,18 +25,18 @@ class ToolToggleTest < ActionDispatch::IntegrationTest
   end
 
   test "éteindre un outil le retire des onglets du projet, le rallumer l'y remet" do
-    get project_path(@project)
+    get project_path(@project, ancienne: 1)
     assert_select "[data-testid=project-tab-#{@calendar.id}]", 1
 
     patch project_tool_path(@project, @calendar), params: { tool: { enabled: false } }
     assert_redirected_to edit_project_path(@project, anchor: "project-tabs-settings")
 
-    get project_path(@project)
+    get project_path(@project, ancienne: 1)
     assert_select "[data-testid=project-tab-#{@calendar.id}]", 0
     assert_select "[data-testid=project-tab-#{@board.id}]", 1
 
     patch project_tool_path(@project, @calendar), params: { tool: { enabled: true } }
-    get project_path(@project)
+    get project_path(@project, ancienne: 1)
     assert_select "[data-testid=project-tab-#{@calendar.id}]", 1
   end
 

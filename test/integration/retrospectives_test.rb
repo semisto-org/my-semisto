@@ -32,7 +32,7 @@ class RetrospectivesTest < ActionDispatch::IntegrationTest
     projet = Project.create!(hub: @hub, name: "Verger de l'école", kind: "design", creator: @user)
     projet.project_memberships.create!(user: @user)
     tableau = projet.install_tool!(kind: "retrospective", creator: @user).root_recording
-    get project_path(projet)
+    get project_path(projet, ancienne: 1)
     assert_response :success
     assert_select "a[href=?]", retrospective_board_path(tableau)
 

@@ -62,7 +62,7 @@ class TrashWebTest < ActionDispatch::IntegrationTest
 
   # #251 — la page projet lie « Archivés » (page auparavant orpheline).
   test "the project menu links to the Archivés page" do
-    get project_path(@project)
+    get project_path(@project, ancienne: 1)
     assert_response :success
     assert_select "a[href=?][data-testid=project-archived-link]", archived_project_path(@project)
   end

@@ -45,19 +45,19 @@ class ProjectAccessVisibilityTest < ActionDispatch::IntegrationTest
   test "basculer ouvre et referme l'ÉCRITURE pour un membre du hub hors projet" do
     sign_in_as @dehors
     post switch_hub_path(@hub)
-    get project_path(@project)
+    get project_path(@project, ancienne: 1)
     assert_response :success
     assert_select "[data-testid=project-readonly-banner]", 1
     assert_not @project.writable_by?(@dehors)
 
     @project.update!(access: "all_access")
-    get project_path(@project)
+    get project_path(@project, ancienne: 1)
     assert_response :success
     assert_select "[data-testid=project-readonly-banner]", 0
     assert @project.reload.writable_by?(@dehors)
 
     @project.update!(access: "invite_only")
-    get project_path(@project)
+    get project_path(@project, ancienne: 1)
     assert_response :success
     assert_select "[data-testid=project-readonly-banner]", 1
     assert_not @project.reload.writable_by?(@dehors)
@@ -90,7 +90,7 @@ class ProjectAccessVisibilityTest < ActionDispatch::IntegrationTest
   # badge reste un lien à part entière : il n'y a pas d'avatars avec quoi
   # fusionner. Le test suivant le vérifie, inchangé.
   test "le header du PROJET porte le libellé court, cliquable vers « Qui participe »" do
-    get project_path(@project)
+    get project_path(@project, ancienne: 1)
     assert_response :success
     badge = css_select("[data-testid=pt-project-access]").sole
     assert_equal I18n.t("ui.pt_access_invite_only"), badge.text.squish
@@ -100,7 +100,7 @@ class ProjectAccessVisibilityTest < ActionDispatch::IntegrationTest
     assert_equal "invite_only", badge["data-state"]
 
     @project.update!(access: "all_access")
-    get project_path(@project)
+    get project_path(@project, ancienne: 1)
     badge = css_select("[data-testid=pt-project-access]").sole
     assert_equal I18n.t("ui.pt_access_all"), badge.text.squish
     assert_equal "all_access", badge["data-state"]

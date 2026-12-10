@@ -66,7 +66,7 @@ class OutilsMasquesTest < ActionDispatch::IntegrationTest
     outil = @project.install_tool!(kind: "questionnaire", name: "Meteo equipe", creator: @user)
     assert outil.persisted?, "l'outil existe toujours en base : on masque, on ne détruit pas"
 
-    get project_path(@project)
+    get project_path(@project, ancienne: 1)
     assert_response :success
     assert_select "a[href=?]", questionnaire_path(outil.root_recording), 0,
       "un outil masqué ne doit pas garder sa tuile sur l'accueil du projet"
@@ -81,7 +81,7 @@ class OutilsMasquesTest < ActionDispatch::IntegrationTest
   test "un outil non masqué garde sa tuile" do
     outil = @project.install_tool!(kind: "todoset", name: "Les taches du verger", creator: @user)
 
-    get project_path(@project)
+    get project_path(@project, ancienne: 1)
     # #634 : une tuile porte h2>a + corps-lien — SAUF la tuile À faire (#493),
     # dont le corps AGIT (cases à cocher) : son seul lien vers l'outil est le titre.
     assert_select "a[href=?]", todoset_path(outil.root_recording), 1,

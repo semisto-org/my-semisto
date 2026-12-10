@@ -30,7 +30,7 @@ class UserNameSurfacesTest < ActionDispatch::IntegrationTest
   # ── ISC-967 — l'interface suit, sans qu'on touche les écrans un par un ─────
 
   test "un écran ordinaire nomme les gens par leur PRÉNOM" do
-    get project_path(@projet)
+    get project_path(@projet, ancienne: 1)
     assert_response :success
     doc = Nokogiri::HTML(response.body)
 

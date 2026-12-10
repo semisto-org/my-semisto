@@ -49,7 +49,7 @@ class ProjectsDirectoryTest < ApplicationSystemTestCase
   test "un projet lu sans en être membre s'ouvre en lecture seule, sans aucune affordance d'écriture" do
     sign_in_as @lecteur
 
-    visit project_path(@secret)
+    visit project_path(@secret, ancienne: 1)
     assert_selector "[data-testid=project-readonly-banner]"
     assert_text "Vous consultez ce projet en lecture seule"
     # Aucune affordance d'écriture : ni « Ajouter un outil », ni le ··· des réglages.

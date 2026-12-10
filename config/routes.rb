@@ -3345,6 +3345,8 @@ end
       get "my/academy/experience/:id", to: "my_academy_experience#show", constraints: { id: /\d+/ }
       # v2 : la Messagerie (colonne, salons et messages directs du hub courant).
       get "my/messaging", to: "my_messaging#index"
+      # v2 : « À lire » de l'accueil des projets (pings et salons non lus), dans le hub de X-Hub-Id.
+      get "my/reading-queue", to: "my_reading_queue#show"
       get "my/messaging/channels/:id", to: "my_messaging#salon"
       post "my/messaging/channels/:id/messages", to: "my_messaging#ecrire_salon"
       post "my/messaging/channels/:id/read", to: "my_messaging#lire_salon"

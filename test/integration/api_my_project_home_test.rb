@@ -232,6 +232,93 @@ class ApiMyProjectHomeTest < ActionDispatch::IntegrationTest
     assert_equal "insufficient_scope", JSON.parse(response.body).dig("error", "code")
   end
 
+  test "la barre du projet : étoile, appartenance, quitter, modèle" do
+    p = projet("Verger", membres: [ @moi ])
+    p.project_memberships.find_by!(user: @moi).update_column(:role, "member") # le rôle par défaut dépend de qui ajoute
+    corps = lire(p)["projet"]
+    assert_equal @moi.id, corps["moi"]
+    assert corps["membre"]
+    assert_not corps["etoile"]
+    assert corps["peut_quitter"], "un membre qui n'est pas le dernier humain peut quitter"
+    assert_not corps["peut_modele"], "un membre simple n'enregistre pas de modèle (réglage du projet)"
+    assert_not corps["hq"]
+
+    ProjectMembership.etoiler!(project: p, user: @moi, starred: true)
+    assert lire(p)["projet"]["etoile"]
+  end
+
+  test "la barre du projet : l'admin du projet enregistre un modèle, pas sur le QG (un modèle n'a pas de page)" do
+    p = projet("Verger", membres: [ @moi ])
+    p.project_memberships.find_by!(user: @moi).update_column(:role, "admin")
+    assert lire(p)["projet"]["peut_modele"]
+
+    memberships(:one_wallonie).update_column(:role, "admin")
+    hq = @hub.ensure_hq!(@autre)
+    corps = lire(hq)["projet"]
+    assert corps["hq"]
+    assert_not corps["peut_modele"], "le QG ne s'enregistre pas en modèle"
+  end
+
+  test "la barre du projet : le dernier humain du projet ne le quitte pas, un lecteur non plus" do
+    seul = Current.set(user: @moi, hub: @hub) do
+      pr = Project.create!(hub: @hub, name: "Seul", kind: "circle", creator: @moi, access: "all_access")
+      pr.project_memberships.find_or_create_by!(user: @moi)
+      pr
+    end
+    assert_not lire(seul)["projet"]["peut_quitter"]
+
+    lecteur = projet("Fermé aux autres", membres: [])
+    lecteur.update!(access: "all_access")
+    corps = lire(lecteur)["projet"]
+    assert_not corps["membre"]
+    assert_not corps["peut_quitter"]
+    assert_not corps["etoile"]
+  end
+
+  test "le ··· de la v1 : partage Nova, et pour un projet design les liens vers les outils déplacés" do
+    p = projet("Verger", membres: [ @moi ])
+    corps = lire(p)["projet"]
+    assert_equal false, corps["nova_partage"]
+    assert_equal false, corps["design"]
+    assert_nil corps["conception_url"]
+    assert_equal [], corps["outils_anciens"]
+    NovaSharingRule.create!(project: p, shared_by: @autre)
+    assert_equal true, lire(p)["projet"]["nova_partage"]
+
+    d = projet("Jardin", membres: [ @moi ], outils: [])
+    d.update_column(:kind, "design")
+    Current.set(user: @autre, hub: @hub) do
+      d.install_tool!(kind: "todoset", creator: @autre)
+      d.install_tool!(kind: "vault", creator: @autre)
+    end
+    design = lire(d)["projet"]
+    assert_equal true, design["design"]
+    assert_equal "/projects/#{d.id}/conception", design["conception_url"]
+    urls = design["outils_anciens"].map { _1["url"] }
+    assert_includes urls, "/todosets/#{racine(d, "Todoset").id}"
+    assert_includes urls, "/vaults/#{racine(d, "Vault").id}"
+    assert design["outils_anciens"].all? { _1["nom"].end_with?("(ancien)") }
+  end
+
+  test "le bouton Chat : salons allumés avec leur non-lu, éteint, ou hub qui n'offre pas le Chat" do
+    p = projet("Verger", membres: [ @moi ], outils: %w[message_board])
+    p.project_memberships.find_by!(user: @moi).update_column(:role, "member")
+    assert_equal({ "offert" => true, "actif" => false, "peut_gerer" => false, "salons" => [] }, lire(p)["chat"])
+
+    salon = Current.set(user: @autre, hub: @hub) do
+      t = p.install_tool!(kind: "campfire", name: "Général", creator: @autre)
+      t.update!(settings: { "auto_subscribe" => false })
+      t.root_recording
+    end
+    salon.recordable.lines.create!(creator: @autre, body: "Coucou")
+    chat = lire(p)["chat"]
+    assert chat["actif"]
+    assert_equal [ { "id" => salon.id, "nom" => "Général", "non_lus" => 1 } ], chat["salons"]
+
+    @hub.update!(disabled_tools: [ "campfire" ])
+    assert_equal({ "offert" => false, "actif" => false, "peut_gerer" => false, "salons" => [] }, lire(p)["chat"])
+  end
+
   test "sans session : 401" do
     p = projet("Verger")
     reset!

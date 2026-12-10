@@ -62,8 +62,22 @@ class AccueilDuProjet
         access: projet.access,
         demande_acces: read_only ? demande_acces : nil,
         # « Réglages du projet » s'ouvre aux admins du projet et du hub.
-        gerer: projet.manageable_by?(user)
+        gerer: projet.manageable_by?(user),
+        # La barre permanente de la v1 (`projects/show` : étoile du titre, ··· des réglages).
+        etoile: etoile?, membre: membre?, moi: user.id,
+        # « Quitter ce projet » : membre, et pas le dernier humain (le serveur refuse sinon).
+        peut_quitter: membre? && !projet.last_human_member?(user),
+        # « Enregistrer comme modèle » : réglage du projet, jamais sur un modèle ni sur le QG.
+        peut_modele: projet.manageable_by?(user) && !(projet.is_template? || projet.hq?),
+        hq: projet.hq?,
+        # Le ··· de la v1 (`projects/_settings_menu`) : « Partagé au réseau Nova » (le geste est réservé aux admins du hub,
+        # le serveur le refuse aux autres) et, pour un projet design, les liens vers ce que le Designer a pris.
+        nova_partage: projet.shared_to_nova_network?,
+        design: projet.design?,
+        conception_url: (projet.design? ? routes.project_conception_path(projet) : nil),
+        outils_anciens: outils_anciens
       },
+      chat: chat,
       outils: outils.filter_map { |t| outil(t) },
       mis_en_avant: mis_en_avant,
       membres: membres
@@ -71,6 +85,47 @@ class AccueilDuProjet
   end
 
   private
+
+  def routes = Rails.application.routes.url_helpers
+
+  # Projet design : « Conception (ancienne) » et les outils que le Designer a pris (tâches, documents), encore
+  # lisibles d'ici (`_settings_menu`). Leurs pages v1 ne repassent pas par `projects#show` : pas de boucle.
+  def outils_anciens
+    return [] unless projet.design?
+
+    projet.design_moved_tools.includes(:root_recording).filter_map do |tool|
+      racine = tool.root_recording
+      next unless racine
+
+      { nom: I18n.t("ui.outil_ancien", nom: tool.display_name),
+        url: tool.kind == "todoset" ? routes.todoset_path(racine) : routes.vault_path(racine) }
+    end
+  end
+
+  def membre? = projet.members.include?(user)
+
+  def etoile?
+    ProjectMembership.where(user: user, project: projet, starred: true).exists?
+  end
+
+  # Le bouton « Chat » de la barre du projet (`projects/_chat_button` en v1) : offert par le hub, ses
+  # salons (ouverts dans la Messagerie : `id` est celui du RECORDING) avec leur non-lu, et ce que je
+  # peux en faire : l'allumer ou l'éteindre est un réglage du projet (`manageable_by?`), jamais en
+  # lecture seule.
+  def chat
+    offert = Tool.hub_offers?("campfire", hub)
+    return { offert: false, actif: false, peut_gerer: false, salons: [] } unless offert
+
+    salons = projet.salons
+    allumes = salons.select(&:enabled)
+    non_lus = Campfire.unread_counts_by_tool_for(user, allumes)
+    {
+      offert: true,
+      actif: allumes.any?,
+      peut_gerer: !read_only && projet.manageable_by?(user),
+      salons: allumes.map { |t| { id: t.root_recording.id, nom: t.display_name, non_lus: non_lus[t.id].to_i } }
+    }
+  end
 
   def outils = projet.tab_tools(hub).includes(:root_recording).to_a
 

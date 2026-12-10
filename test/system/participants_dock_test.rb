@@ -24,7 +24,7 @@ class ParticipantsDockTest < ApplicationSystemTestCase
   test "un projet academy a l'onglet Formation, qui mène à l'outil" do
     sign_in_as @user
 
-    visit project_path(@activity)
+    visit project_path(@activity, ancienne: 1)
     assert_selector "h1", text: "Formation taille douce"
 
     # 2026-10-28 — un ONGLET ordinaire : le nom de l'outil, qui mène à l'outil.

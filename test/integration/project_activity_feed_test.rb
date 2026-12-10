@@ -56,7 +56,7 @@ class ProjectActivityFeedTest < ActionDispatch::IntegrationTest
   test "ISC-908 — la page du projet pose un cadre PARESSEUX sous les outils" do
     seed(3, bucket: @project, target: @board)
 
-    get project_path(@project)
+    get project_path(@project, ancienne: 1)
     assert_response :success
     cadre = css_select("turbo-frame#projet-activite").sole
     assert_equal project_activity_path(@project), cadre["src"],
@@ -79,7 +79,7 @@ class ProjectActivityFeedTest < ActionDispatch::IntegrationTest
     abonnement = ActiveSupport::Notifications.subscribe("sql.active_record") do |*, payload|
       requetes << payload[:sql]
     end
-    get project_path(@project)
+    get project_path(@project, ancienne: 1)
     ActiveSupport::Notifications.unsubscribe(abonnement)
 
     assert_response :success

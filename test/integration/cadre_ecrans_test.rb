@@ -50,7 +50,7 @@ class CadreEcransTest < ActionDispatch::IntegrationTest
     assert_select "[data-testid=cadre-services]", 1
 
     projet = Project.create!(hub: @hub, name: "Chantier du cadre", kind: "circle", creator: @michael)
-    get project_path(projet)
+    get project_path(projet, ancienne: 1)
     assert_response :success
     assert_select "header[data-tn-entete=shell].lg\\:hidden", 1
     assert_select "[data-testid=cadre-services]", 1

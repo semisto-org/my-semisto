@@ -19,7 +19,7 @@ class ProjectCalendarTabRemovedTest < ActionDispatch::IntegrationTest
   end
 
   test "le projet n'a plus d'onglet Calendrier, les autres outils gardent le leur" do
-    get project_path(@project)
+    get project_path(@project, ancienne: 1)
     assert_response :success
     assert_select "[data-testid=project-tab-#{@calendar.id}]", 0
     assert_select "[data-tool-kind=schedule]", 0

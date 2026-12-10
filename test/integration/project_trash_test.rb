@@ -26,7 +26,7 @@ class ProjectTrashTest < ActionDispatch::IntegrationTest
 
   # ── Le geste ────────────────────────────────────────────────────────────────
   test "le menu du projet porte la mise à la corbeille, avec sa confirmation" do
-    get project_path(@project)
+    get project_path(@project, ancienne: 1)
     assert_response :success
     bouton = css_select("[data-testid=project-trash]").sole
     formulaire = bouton.ancestors("form").first
@@ -76,7 +76,7 @@ class ProjectTrashTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_no_match "Verger expérimental", response.body
 
-    get project_path(@project)
+    get project_path(@project, ancienne: 1)
     assert_response :not_found, "sa page n'est plus une porte, même pour un admin"
 
     get edit_project_path(@project)
@@ -124,7 +124,7 @@ class ProjectTrashTest < ActionDispatch::IntegrationTest
     assert_nil @project.trashed_at, "restaurer sort aussi de la file de purge"
     assert_includes Recording.visible_to(@admin, @hub).pluck(:id), @message.id
 
-    get project_path(@project)
+    get project_path(@project, ancienne: 1)
     assert_response :success
   end
 

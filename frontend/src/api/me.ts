@@ -33,6 +33,10 @@ export type Me = {
   // ISC-239 : pendant une prise d'identité : pour qui l'on agit, dans quel hub,
   // et si le bandeau est replié en languette (même état de session que la v1).
   impersonation?: { target_name: string; hub_name: string; collapsed: boolean } | null;
+  // La teinte de fond personnelle (#894) : sa clé (null : le fond par défaut), sa couleur, et la palette fermée.
+  teinte?: string | null;
+  teinte_couleur?: string | null;
+  teintes?: { cle: string; nom: string; couleur: string }[];
 };
 
 export const meQueryKey = ["me"] as const;

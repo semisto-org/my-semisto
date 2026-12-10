@@ -59,7 +59,7 @@ class CampfireUnreadWebTest < ActionDispatch::IntegrationTest
     ligne(chat)
 
     assert_no_difference -> { CampfireRead.where(user: @moi).count } do
-      get project_path(p)
+      get project_path(p, ancienne: 1)
     end
     assert_equal 1, Campfire.total_unread_for(@moi, @hub), "on n'a pas ouvert le salon"
   end
@@ -116,15 +116,15 @@ class CampfireUnreadWebTest < ActionDispatch::IntegrationTest
     p = projet
     chat = salon(p)
 
-    get project_path(p)
+    get project_path(p, ancienne: 1)
     assert_select "[data-testid=project-chat-unread]", 0, "zéro non-lu : rien du tout"
 
     3.times { |i| ligne(chat, corps: "l#{i}") }
-    get project_path(p)
+    get project_path(p, ancienne: 1)
     assert_select "[data-testid=project-chat-unread][title='3 non lus']", text: "3"
 
     CampfireRead.touch_read(user: @moi, campfire: chat.recordable)
-    get project_path(p)
+    get project_path(p, ancienne: 1)
     assert_select "[data-testid=project-chat-unread]", 0, "ouvert puis revenu : le compte a disparu"
   end
 
@@ -132,7 +132,7 @@ class CampfireUnreadWebTest < ActionDispatch::IntegrationTest
     p = projet
     ligne(salon(p))
 
-    get project_path(p)
+    get project_path(p, ancienne: 1)
     assert_select "[data-testid=project-chat-unread][title='1 non lu']", text: "1"
   end
 

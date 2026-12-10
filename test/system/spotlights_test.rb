@@ -82,7 +82,7 @@ class SpotlightsTest < ApplicationSystemTestCase
     attendre_en_base!("la mise en avant n'a pas atterri") { @message.reload.spotlighted? }
 
     # …et l'élément est bien sur la page du projet ensuite, avec un lien vers LUI.
-    visit project_path(@project)
+    visit project_path(@project, ancienne: 1)
     assert_selector '[data-testid="project-spotlights"]', wait: ATTENTE_SERVEUR
     lien = find('[data-testid="spotlight-row"] [data-testid="spotlight-link"]')
     assert_equal "Point météo de mars", lien.text.split("·").first.strip
@@ -93,7 +93,7 @@ class SpotlightsTest < ApplicationSystemTestCase
   test "retirer depuis la page du projet fait disparaître la ligne sans recharger" do
     @message.spotlight!(by: @user)
     sign_in_as @user
-    visit project_path(@project)
+    visit project_path(@project, ancienne: 1)
     assert_selector '[data-testid="spotlight-row"]', wait: ATTENTE_SERVEUR
 
     poser_le_temoin!
@@ -143,7 +143,7 @@ class SpotlightsTest < ApplicationSystemTestCase
     sign_in_as @user
 
     # 1. La page du projet AVANT : aucune section, pas un mot gris.
-    visit project_path(@project)
+    visit project_path(@project, ancienne: 1)
     assert_selector "h1", text: "Verger conservatoire", wait: ATTENTE_SERVEUR
     assert_no_selector '[data-testid="project-spotlights"]'
     page.save_screenshot(Rails.root.join("tmp/captures/1062-projet-sans-mis-en-avant.png").to_s)
@@ -159,7 +159,7 @@ class SpotlightsTest < ApplicationSystemTestCase
     [ @message, todo, evenement ].each_with_index do |recording, i|
       recording.update!(spotlighted_at: (3 - i).hours.ago, spotlighted_by: @user)
     end
-    visit project_path(@project)
+    visit project_path(@project, ancienne: 1)
     assert_selector '[data-testid="project-spotlights"]', wait: ATTENTE_SERVEUR
     assert_selector '[data-testid="spotlight-row"]', count: 3
     page.save_screenshot(Rails.root.join("tmp/captures/1062-projet-mis-en-avant.png").to_s)
@@ -167,7 +167,7 @@ class SpotlightsTest < ApplicationSystemTestCase
     # 4. La même, en 390 px — la section doit tenir sans débordement latéral.
     en_mobile do |viewport|
       assert_equal 390, viewport, "le viewport doit vraiment faire 390 px, sinon la mesure ment"
-      visit project_path(@project)
+      visit project_path(@project, ancienne: 1)
       assert_selector '[data-testid="spotlight-row"]', count: 3, wait: ATTENTE_SERVEUR
       assert_equal 0, page.evaluate_script("window.scrollX"), "la page ne défile pas latéralement"
       page.save_screenshot(Rails.root.join("tmp/captures/1062-projet-mis-en-avant-mobile390.png").to_s)

@@ -129,3 +129,32 @@ export function DepuisUnModele({ modeles, nomDuHub }: { modeles: AccueilDesProje
     </section>
   );
 }
+
+// « Récemment visités » (v1 H4) : les projets que j'ai ouverts, du plus récent, en raccourcis sous les bandeaux.
+// Rien quand je n'en ai ouvert aucun ; dix au plus (le serveur les borne).
+export function RecemmentVisites({ projets, nomDuHub }: { projets: AccueilDesProjets["recents"]; nomDuHub: NomDuHub }) {
+  if (projets.length === 0) return null;
+  return (
+    <section aria-labelledby="t-recents" className="flex flex-col gap-2">
+      <h2 id="t-recents" className="m-0 text-xs font-bold uppercase tracking-[0.12em] text-loam-500">
+        Récemment visités
+      </h2>
+      <ul data-testid="home-recents" className="m-0 flex list-none flex-wrap gap-2 p-0">
+        {projets.map((p) => {
+          const hub = nomDuHub(p.hub_id);
+          return (
+            <li key={`${p.hub_id}-${p.id}`}>
+              <Link
+                to={`/projets/${p.id}`}
+                className={`inline-flex min-h-11 items-center gap-2 rounded-full border border-loam-900/15 bg-white px-4 text-sm font-bold text-loam-800 no-underline hover:border-loam-900/30 ${focus}`}
+              >
+                <span className="[overflow-wrap:anywhere]">{p.name}</span>
+                {hub && <span className="text-xs font-normal text-loam-600">{hub}</span>}
+              </Link>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
+}

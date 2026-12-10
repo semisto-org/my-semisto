@@ -18,7 +18,7 @@ class ProjectMenuLeaveTest < ApplicationSystemTestCase
   end
 
   test "le ··· du projet porte « Copier le lien » et « Quitter ce projet »" do
-    visit project_path(@project)
+    visit project_path(@project, ancienne: 1)
     js_click "[data-testid=project-settings-menu] summary, [data-testid=project-settings-menu] button"
 
     assert_selector "[data-testid=project-copy-link]"

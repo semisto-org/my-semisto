@@ -24,7 +24,9 @@ const DONNEES: AccueilDuProjet = {
     id: 7, name: "Forêt comestible d'Erpent", hub_id: 1, kind: "Cercle",
     pole: { key: "heroes", label: "Food Forest Heroes", color: "#2f7d4f" },
     description: "Plantation participative au printemps.", archived: false, read_only: false, access: "invite_only", demande_acces: null, gerer: true,
+    etoile: false, membre: true, moi: 1, peut_quitter: true, peut_modele: true, hq: false,
   },
+  chat: { offert: true, actif: true, peut_gerer: true, salons: [{ id: 500, nom: "Général", non_lus: 3 }] },
   outils: [
     outil(1, "message_board", "Messages", { apercu: [{ id: 101, title: "Plantation samedi", detail: "Julie" }] }),
     outil(2, "todoset", "Tâches", { apercu: [{ id: 201, title: "Préparer le terrain", faites: 1, total: 3 }] }),
@@ -153,7 +155,9 @@ describe("Accueil d'un projet", () => {
     donnees.projet = {
       ...donnees.projet, read_only: true, archived: true, access: "all_access", gerer: false,
       demande_acces: "mailto:julie@exemple.org?subject=Acc%C3%A8s",
+      peut_modele: false, peut_quitter: false,
     };
+    donnees.chat = { ...donnees.chat, peut_gerer: false };
     donnees.mis_en_avant = [];
     stub(donnees);
     renderPage("/projets/7");
@@ -162,11 +166,17 @@ describe("Accueil d'un projet", () => {
     expect(screen.getByText("Archivé")).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "Réglages du projet" })).not.toBeInTheDocument();
     expect(screen.getByText("Tu consultes ce projet en lecture seule")).toBeInTheDocument();
-    expect(screen.getByText("Tout le hub")).toBeInTheDocument();
+    // La barre du projet et la section « Personnes du projet » le disent chacune.
+    expect(screen.getAllByText("Tout le hub")).toHaveLength(2);
     expect(screen.getByRole("link", { name: "Demander l'accès" })).toHaveAttribute("href", "mailto:julie@exemple.org?subject=Acc%C3%A8s");
     expect(screen.getByRole("link", { name: "Tous les projets" })).toHaveAttribute("href", "/projets?vue=tous");
     expect(screen.queryByRole("region", { name: "Mis en avant" })).not.toBeInTheDocument();
-    expect(within(screen.getByRole("main")).queryByRole("button")).not.toBeInTheDocument();
+    // Rien qui écrive : l'étoile, le Chat à allumer, « Inviter », l'ajout d'outil, le modèle et le départ sont absents ;
+    // seule la copie du lien (un geste de lecture) reste, comme dans le ··· de la v1.
+    const main = within(screen.getByRole("main"));
+    expect(main.getAllByRole("button").map((b) => b.textContent)).toEqual(["Copier le lien"]);
+    expect(main.queryByRole("link", { name: "Inviter des personnes" })).not.toBeInTheDocument();
+    expect(main.queryByRole("button", { name: /favoris/ })).not.toBeInTheDocument();
   });
 
   it("introuvable (404) : un message et le retour aux projets", async () => {

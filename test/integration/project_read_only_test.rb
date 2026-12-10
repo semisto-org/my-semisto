@@ -39,7 +39,7 @@ class ProjectReadOnlyTest < ActionDispatch::IntegrationTest
   # ── La LECTURE s'ouvre ──────────────────────────────────────────────────────
 
   test "un non-membre ouvre le projet, voit son contenu et le bandeau" do
-    get project_path(@projet)
+    get project_path(@projet, ancienne: 1)
     assert_response :success
     assert_select "[data-testid=project-readonly-banner]", 1, "sans bandeau, la page se lit comme un projet amputé"
     assert_match @projet.name, response.body
@@ -60,7 +60,7 @@ class ProjectReadOnlyTest < ActionDispatch::IntegrationTest
   end
 
   test "AUCUNE affordance d'écriture n'est rendue sur la page du projet" do
-    get project_path(@projet)
+    get project_path(@projet, ancienne: 1)
     assert_response :success
     assert_select "[data-testid=add-tool-trigger]", 0, "pas de « Ajouter un outil »"
     assert_select "[data-testid=add-tool-modal]", 0
@@ -80,7 +80,7 @@ class ProjectReadOnlyTest < ActionDispatch::IntegrationTest
   end
 
   test "le bandeau porte une porte de sortie : demander l'accès et l'annuaire" do
-    get project_path(@projet)
+    get project_path(@projet, ancienne: 1)
     assert_select "[data-testid=project-request-access]", 1
     assert_select "[data-testid=project-readonly-directory]", 1
   end
@@ -203,7 +203,7 @@ class ProjectReadOnlyTest < ActionDispatch::IntegrationTest
   test "l'isolation inter-hubs tient : un projet d'un autre hub reste un 404" do
     ailleurs = Project.create!(hub: hubs(:catalunya), name: "Horta", kind: "circle",
                                creator: @proprio, access: "all_access")
-    get project_path(ailleurs)
+    get project_path(ailleurs, ancienne: 1)
     assert_response :not_found
   end
 end

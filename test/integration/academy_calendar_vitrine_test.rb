@@ -78,9 +78,9 @@ class AcademyCalendarVitrineTest < ActionDispatch::IntegrationTest
 
     sign_in_as @lecteur
     post switch_hub_path(@hub)
-    get project_path(@session)
+    get project_path(@session, ancienne: 1)
     assert_response :not_found
-    get project_path(@cercle)
+    get project_path(@cercle, ancienne: 1)
     assert_response :success
   end
 

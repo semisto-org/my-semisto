@@ -60,7 +60,7 @@ class ProjetsPersonnels
   # appartenances.
   def accueil
     @accueil ||= begin
-      sortie = { qg: [], mis_en_avant: [], actifs: [], modeles: [] }
+      sortie = { qg: [], mis_en_avant: [], actifs: [], modeles: [], recents: [] }
       hubs.each do |hub|
         visibles = Project.accessible_to(user, hub).active.where(is_template: false)
                           .with_rich_text_description.with_attached_icon.includes(:pole, :members).to_a
@@ -76,6 +76,7 @@ class ProjetsPersonnels
           gens = User.where(id: actifs).limit(ACTIFS_MAX).to_a
           sortie[:actifs] << { hub_id: hub.id, total: actifs.size, personnes: gens.map { |u| { id: u.id, name: u.display_name } } }
         end
+        sortie[:recents].concat(recemment_visites(hub, visibles, qg, en_avant))
         sortie[:modeles].concat(hub.projects.active.where(is_template: true).order(:name).map { |m| { id: m.id, name: m.name, hub_id: hub.id } })
       end
       sortie
@@ -96,6 +97,22 @@ class ProjetsPersonnels
   end
 
   private
+
+  # « Récemment visités » de l'accueil v1 (H4, 1159) : jusqu'à dix projets que j'ai OUVERTS (`ProjectVisit`,
+  # la trace de la page du projet : un lecteur n'en laisse pas), non étoilés, hors QG et projets mis en
+  # avant (déjà montrés plus haut), du plus récent au plus ancien. La v1 complétait par les projets jamais
+  # visités ; l'écran React liste déjà tous mes projets dessous, la rangée ne montre que ce qui a été visité.
+  RECENTS_MAX = 10
+
+  def recemment_visites(hub, visibles, qg, en_avant)
+    exclus = ([ qg ] + en_avant).compact.map(&:id).to_set
+    ids = visibles.map(&:id)
+    etoiles = ProjectMembership.where(user: user, project_id: ids, starred: true).pluck(:project_id).to_set
+    visites = ProjectVisit.where(user: user, project_id: ids).pluck(:project_id, :visited_at).to_h
+    visibles.select { |p| visites.key?(p.id) && !etoiles.include?(p.id) && exclus.exclude?(p.id) }
+            .sort_by { |p| -visites[p.id].to_f }.first(RECENTS_MAX)
+            .map { |p| { id: p.id, name: p.name, hub_id: hub.id } }
+  end
 
   def construire(lignes)
     ids = lignes.map { |p, _| p.id }

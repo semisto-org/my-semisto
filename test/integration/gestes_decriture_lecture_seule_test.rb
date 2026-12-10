@@ -147,7 +147,11 @@ class GestesDecritureLectureSeuleTest < ActionDispatch::IntegrationTest
 
   test "aucun geste d'écriture sur la page du projet lui-même" do
     connecter(@lecteur)
-    assert_ecran_sans_geste("page du projet", project_path(@projet))
+    # La page v1 reste servie en `?ancienne=1` ; la page ordinaire est l'accueil React (la même règle y est
+    # prouvée par `AccueilDuProjet.test.tsx` : lecture seule, rien qui écrive).
+    assert_ecran_sans_geste("page du projet", project_path(@projet, ancienne: 1))
+    get project_path(@projet)
+    assert_redirected_to "/app/projets/#{@projet.id}"
   end
 
   # ── LA RÉCIPROQUE : LA CORRECTION NE RETIRE RIEN À QUI A LE DROIT ───────────

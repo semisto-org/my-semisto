@@ -13,7 +13,8 @@ class ProjectsWebTest < ActionDispatch::IntegrationTest
       post projects_path, params: { project: { name: "Jardin-forêt école", kind: "design" } }
     end
     project = Project.order(:created_at).last
-    follow_redirect!
+    assert_redirected_to project_path(project)
+    get project_path(project, ancienne: 1)
     assert_response :success
     assert_select "h1", text: "Jardin-forêt école"
 
@@ -36,7 +37,7 @@ class ProjectsWebTest < ActionDispatch::IntegrationTest
     assert plan, "l'outil Conception doit être installé à la création"
     assert_equal "Concept", plan.root_recording.recordable_type
 
-    get project_path(project)
+    get project_path(project, ancienne: 1)
     assert_response :success
     assert_not_includes response.body, concept_path(plan.root_recording)
     assert_includes response.body, project_conception_path(project)
@@ -98,7 +99,7 @@ class ProjectsWebTest < ActionDispatch::IntegrationTest
       assert_select "[data-tool-form-target=urlRow] input[name=url][data-tool-form-target=urlInput]", 1
       assert_select "input[type=submit][value=?]", I18n.t("ui.reglages_ajouter_bouton")
     end
-    get project_path(project)
+    get project_path(project, ancienne: 1)
     assert_select "[data-testid=add-tool-trigger]", 0
   end
 
@@ -114,7 +115,7 @@ class ProjectsWebTest < ActionDispatch::IntegrationTest
     project.project_memberships.create!(user: @user)
     link = project.install_tool!(kind: "external_link", name: "Site Semisto", url: "https://semisto.org", creator: @user)
 
-    get project_path(project)
+    get project_path(project, ancienne: 1)
     assert_response :success
     assert_select "a[data-testid=project-tab-#{link.id}][href=?][target=_blank]", "https://semisto.org", text: /Site Semisto/
 
@@ -147,7 +148,7 @@ class ProjectsWebTest < ActionDispatch::IntegrationTest
     project = @hub.projects.create!(name: "Cercle réglages", kind: "circle", creator: @user)
     project.project_memberships.create!(user: @user)
 
-    get project_path(project)
+    get project_path(project, ancienne: 1)
     assert_response :success
 
     # Un seul point d'entrée réglages : le ••• (overflow) dans l'en-tête.
@@ -193,7 +194,7 @@ class ProjectsWebTest < ActionDispatch::IntegrationTest
     project = Project.create!(hub: @hub, name: "Verger conservatoire", kind: "circle", creator: @user)
     project.project_memberships.create!(user: @user)
 
-    get project_path(project)
+    get project_path(project, ancienne: 1)
     assert_response :success
 
     assert_select "[data-testid=perma-toolbar]" do
@@ -214,7 +215,7 @@ class ProjectsWebTest < ActionDispatch::IntegrationTest
     project = Project.create!(hub: @hub, name: "Chantier voisin", kind: "circle",
                               creator: @user, access: "all_access")
 
-    get project_path(project)
+    get project_path(project, ancienne: 1)
     assert_response :success
     # La barre est là (avec « Qui participe » et les réglages). La jauge n'y est
     # plus pour personne depuis le masquage du 2026-08-03 : membre ou non.
@@ -232,7 +233,7 @@ class ProjectsWebTest < ActionDispatch::IntegrationTest
     project = @hub.projects.create!(name: "Cercle clos", kind: "circle", creator: @user, status: "archived")
     project.project_memberships.create!(user: @user)
 
-    get project_path(project)
+    get project_path(project, ancienne: 1)
     assert_response :success
     assert_select "div", text: /#{I18n.t("ui.projet_archive")}/, minimum: 1
   end
@@ -251,7 +252,7 @@ class ProjectsWebTest < ActionDispatch::IntegrationTest
 
     sign_in_as autre
     post switch_hub_path(@hub)
-    get project_path(project)
+    get project_path(project, ancienne: 1)
     assert_response :success
     assert_select "[data-testid=project-readonly-banner]", 1
     assert_select "[data-testid=add-tool-trigger]", 0
@@ -266,7 +267,7 @@ class ProjectsWebTest < ActionDispatch::IntegrationTest
     project = @hub.projects.create!(name: "Modèle chantier", kind: "circle", creator: @user, is_template: true)
     project.project_memberships.create!(user: @user)
 
-    get project_path(project)
+    get project_path(project, ancienne: 1)
     assert_response :success
     assert_select "h1", text: /Modèle chantier/
   end

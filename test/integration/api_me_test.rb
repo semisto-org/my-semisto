@@ -26,6 +26,21 @@ class ApiMeTest < ActionDispatch::IntegrationTest
     assert_includes Membership::ROLES, roles[@hub.id]
   end
 
+  test "la teinte de fond : sa clé, sa couleur et la palette fermée de la goutte" do
+    get "/api/v1/me", headers: @auth
+    me = JSON.parse(response.body)["me"]
+    assert_nil me["teinte"]
+    assert_nil me["teinte_couleur"]
+    assert_equal User::BACKGROUND_TINT_KEYS, me["teintes"].map { _1["cle"] }
+    assert_equal "Mousse", me["teintes"].find { _1["cle"] == "mousse" }["nom"]
+
+    @user.update!(background_tint: "mousse")
+    get "/api/v1/me", headers: @auth
+    me = JSON.parse(response.body)["me"]
+    assert_equal "mousse", me["teinte"]
+    assert_equal User::BACKGROUND_TINTS["mousse"], me["teinte_couleur"]
+  end
+
   test "espace_membre follows the v1 « Membre / Hub » switch: a way into the member portal" do
     get "/api/v1/me", headers: @auth
     assert_equal @user.member.portal_reachable?, JSON.parse(response.body).dig("me", "espace_membre")

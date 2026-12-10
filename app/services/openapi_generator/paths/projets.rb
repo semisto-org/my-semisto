@@ -55,6 +55,12 @@ class OpenapiGenerator
                         "parameters" => [ pid, body("target_project_id", "integer"), body("dry_run", "boolean"),
                                           body("archive", "boolean", "default true") ] }
           },
+          "/projects/{project_id}/chat" => {
+            "patch" => { "summary" => "Switch the project's Chat on (enabled=true: lights every room, or creates « Général ») or off (rooms are " \
+                                      "kept, nothing is destroyed). A project setting: project and hub admins only (403 project_admins_only); " \
+                                      "403 chat_not_offered when the hub switched the Chat off. Answers the project.",
+                         "parameters" => [ pid, body("enabled", "boolean") ] }
+          },
           "/projects/{project_id}/template" => {
             "post" => { "summary" => "Save a COPY of the project as a template (#809); the original is untouched. " \
                                      "422 hq_protected for the HQ. 201 with the template.",

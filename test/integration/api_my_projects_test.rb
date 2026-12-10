@@ -251,6 +251,27 @@ class ApiMyProjectsTest < ActionDispatch::IntegrationTest
     assert_equal [ @autre.id ], actifs.first["personnes"].map { _1["id"] }
   end
 
+  test "l'accueil : récemment visités, du plus récent au plus ancien, sans étoilés, sans projet jamais ouvert ni sur invitation fermé" do
+    premier = projet("Premier", membre: true, access: "all_access")
+    second = projet("Second", membre: true, access: "all_access")
+    etoile = projet("Étoilé", membre: true, access: "all_access")
+    projet("Jamais ouvert", membre: true, access: "all_access")
+    secret = projet("Secret", access: "invite_only")
+    ProjectVisit.create!(user: @moi, project: premier, visited_at: 3.days.ago)
+    ProjectVisit.create!(user: @moi, project: second, visited_at: 1.hour.ago)
+    ProjectVisit.create!(user: @moi, project: etoile, visited_at: 1.minute.ago)
+    ProjectVisit.create!(user: @moi, project: secret, visited_at: 1.minute.ago)
+    ProjectMembership.etoiler!(project: etoile, user: @moi, starred: true)
+    recents = accueil["recents"]
+    assert_equal [ second.id, premier.id ], recents.map { _1["id"] }
+    assert_equal({ "id" => second.id, "name" => "Second", "hub_id" => @hub.id }, recents.first)
+  end
+
+  test "l'accueil : rien de visité, pas de rangée" do
+    projet("Neuf", membre: true, access: "all_access")
+    assert_equal [], accueil["recents"]
+  end
+
   test "l'accueil : personne n'a bougé, la liste est vide" do
     assert_equal [], accueil["actifs"]
   end

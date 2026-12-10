@@ -63,17 +63,17 @@ class OutOfOfficeTest < ActionDispatch::IntegrationTest
   test "le badge apparaît sur l'avatar pendant la période, et pas en dehors" do
     @autre.update!(full_name: "Louis Berger", away_from: Date.current + 3, away_until: Date.current + 6)
 
-    get project_path(@project)
+    get project_path(@project, ancienne: 1)
     assert_response :success
     assert_select "[data-testid=avatar-away-badge]", 0, "une absence à venir n'est pas une absence"
 
     @autre.update!(away_from: Date.current - 1, away_until: Date.current + 1)
-    get project_path(@project)
+    get project_path(@project, ancienne: 1)
     assert_select "[data-testid=avatar-away-badge]", { minimum: 1 }
     assert_match "de retour le", response.body
 
     @autre.update!(away_from: Date.current - 5, away_until: Date.current - 1)
-    get project_path(@project)
+    get project_path(@project, ancienne: 1)
     assert_select "[data-testid=avatar-away-badge]", 0, "une absence terminée non plus"
   end
 

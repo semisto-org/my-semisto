@@ -33,12 +33,12 @@ class HubToolDisableEffectsTest < ActionDispatch::IntegrationTest
   # ── L'effet « HIDDEN_KINDS » par hub : partout, y compris là où c'est installé
 
   test "désactiver retire l'outil du dock d'un projet QUI L'AVAIT DÉJÀ" do
-    get project_path(@project)
+    get project_path(@project, ancienne: 1)
     assert_select "[data-tool-kind=card_table]", 1
 
     desactive "card_table"
 
-    get project_path(@project)
+    get project_path(@project, ancienne: 1)
     assert_select "[data-tool-kind=card_table]", 0, "l'outil doit quitter le dock du projet qui l'avait"
     assert_select "[data-tool-kind=message_board]", 1, "les autres outils ne bougent pas"
   end
@@ -163,7 +163,7 @@ class HubToolDisableEffectsTest < ActionDispatch::IntegrationTest
     assert_equal avant[:titre], carte.title
     assert_equal "active", carte.status
 
-    get project_path(@project)
+    get project_path(@project, ancienne: 1)
     assert_select "[data-tool-kind=card_table]", 1
     get card_table_path(apres.root_recording)
     assert_response :success
@@ -180,7 +180,7 @@ class HubToolDisableEffectsTest < ActionDispatch::IntegrationTest
     desactive "card_table"
 
     post switch_hub_path(@autre_hub)
-    get project_path(autre_projet)
+    get project_path(autre_projet, ancienne: 1)
     assert_response :success
     assert_select "[data-tool-kind=card_table]", 1, "aucune fuite inter-hubs"
     get edit_project_path(autre_projet)

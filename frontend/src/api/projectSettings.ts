@@ -64,11 +64,11 @@ export type ReglagesDuProjet = {
 
 const cle = (id: number) => ["project-settings", id] as const;
 
-export function useReglagesDuProjet(id: number) {
+export function useReglagesDuProjet(id: number, actif = true) {
   return useQuery<ReglagesDuProjet>({
     queryKey: cle(id),
     queryFn: ({ signal }) => api<{ project_settings: ReglagesDuProjet }>(`/my/projects/${id}/settings`, { signal }).then((r) => r.project_settings),
-    enabled: Number.isInteger(id) && id > 0,
+    enabled: actif && Number.isInteger(id) && id > 0,
     retry: false,
   });
 }
