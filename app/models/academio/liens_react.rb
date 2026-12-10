@@ -51,6 +51,9 @@ module Academio
     # (récurrence, réunion, organisateurs, participants) sont ceux de l'agenda.
     def self.evenement(recording_id) = "#{EVENEMENTS}/#{recording_id}"
     def self.evenement_a_modifier(recording_id) = "#{EVENEMENTS}/#{recording_id}/edit"
+    # La page v1 de la séance, que `?ancienne=1` garde servie : pour un texte d'hébergement ou de repas que l'éditeur
+    # React ne garde pas (pièce jointe, image, tableau). Un seul saut, sans repasser par le composer React.
+    def self.evenement_ancienne(recording_id) = "/schedule_entries/#{recording_id}/edit?ancienne=1"
     def self.evenement_neuf(projet_id:, date: nil) = "#{EVENEMENTS}/new?#{{ target_project_id: projet_id, date: date }.compact.to_query}"
 
     # Une dépense à enregistrer : l'écran d'Administratif, dont le droit est vérifié par le serveur.

@@ -212,6 +212,39 @@ class ApiMyEventsTest < ActionDispatch::IntegrationTest
     assert_not_includes ids, ailleurs.id, "un contact d'un autre hub n'est jamais proposé"
   end
 
+  test "new : sans aucune cible Academy, l'annuaire Academy ne sort pas (animateurs vides), même avec des contacts rangés dedans" do
+    iris = @hub.contacts.create!(kind: "person", first_name: "Iris", last_name: "Formatrice")
+    iris.ranger_dans_academy!
+    # Une activité Academy sur invitation dont la personne (un membre simple, pas un admin du hub) n'est pas membre
+    # n'est pas une de ses cibles.
+    cachee = Project.create!(hub: @hub, name: "Stage caché", kind: "academy", creator: @moi, access: "invite_only")
+    cachee.install_tool!(kind: "schedule", name: "Calendrier", creator: @moi)
+    sign_in_as @collegue
+    post switch_hub_path(@hub)
+
+    get "/api/v1/my/events/new"
+    assert_response :success
+    c = response.parsed_body["composer"]
+    assert_not_includes c["targets"].map { |t| t["academy"] }, true
+    assert_equal [], c["facilitators"]
+  end
+
+  test "edit : l'événement d'un projet ordinaire, pour qui n'écrit dans aucune activité Academy, ne laisse pas sortir l'annuaire (animateurs vides)" do
+    iris = @hub.contacts.create!(kind: "person", first_name: "Iris", last_name: "Formatrice")
+    iris.ranger_dans_academy!
+    Project.create!(hub: @hub, name: "Stage caché", kind: "academy", creator: @moi, access: "invite_only")
+    rec = Recording.compose!(bucket: @projet, creator: @moi, parent: @calendrier, title: "Taille",
+                             recordable: ScheduleEntry.new(starts_at: Time.zone.local(2026, 11, 3, 9)))
+    sign_in_as @collegue
+    post switch_hub_path(@hub)
+
+    get "/api/v1/my/events/#{rec.id}/edit"
+    assert_response :success
+    e = response.parsed_body["event"]
+    assert_not_includes e["projects"].map { |p| p["academy"] }, true
+    assert_equal [], e["facilitators"]
+  end
+
   test "edit : la logistique d'une séance se lit, le projet dit qu'il est Academy, un animateur déjà choisi reste proposé" do
     iris = @hub.contacts.create!(kind: "person", first_name: "Iris", last_name: "Formatrice")
     iris.ranger_dans_academy!
@@ -243,6 +276,7 @@ class ApiMyEventsTest < ActionDispatch::IntegrationTest
     get "/api/v1/my/events/#{rec.id}/edit"
     e = response.parsed_body["event"]
     assert_equal false, e["projects"].first["academy"]
+    assert_equal [], e["facilitators"]
     assert_equal({ "meeting_point" => "", "accommodation_info" => "", "meals_info" => "", "packing_list" => "", "facilitator_ids" => [] }, e["logistics"])
   end
 

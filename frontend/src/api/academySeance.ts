@@ -31,7 +31,7 @@ export type PageSeance = {
   calendrier_id: number;
   entete: EnteteSessionApi;
   retour: string;
-  liens: { plus_options: string; fiche: string | null };
+  liens: { plus_options: string; fiche: string | null; ancienne: string | null };
   champs: ChampsSeance;
   serie: boolean;
   regle: boolean;

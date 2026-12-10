@@ -4,6 +4,7 @@ import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { makeQueryClient, routes } from "../../app/App";
 import type { EventComposerEdit, EventComposerNew } from "../../api/events";
+import { retourBorne } from "./Events";
 import { attendreFocus } from "../../test/attentes";
 import { repondreSommaireVide } from "../../test/sommaireVide";
 
@@ -339,6 +340,36 @@ describe("Ajouter l'événement", () => {
   });
 });
 
+describe("Annuler après une redirection depuis le calendrier d'un projet", () => {
+  it("revient au calendrier du projet quand le retour est une adresse interne", async () => {
+    serve();
+    renderAt("/events/new?retour=%2Fcalendar%3Fproject_ids%255B%255D%3D11");
+    await screen.findByLabelText("Titre");
+    expect(screen.getByRole("link", { name: "Annuler" })).toHaveAttribute("href", "/calendar?project_ids%5B%5D=11");
+  });
+
+  it("un retour dans l'app React reste dans le routeur", async () => {
+    serve();
+    renderAt("/events/new?retour=%2Fapp%2Fprojets%2F11");
+    await screen.findByLabelText("Titre");
+    expect(screen.getByRole("link", { name: "Annuler" })).toHaveAttribute("href", "/projets/11");
+  });
+
+  it("un retour externe ou forgé est ignoré : Annuler garde l'agenda", async () => {
+    serve();
+    renderAt("/events/new?retour=https%3A%2F%2Fexemple.org%2F");
+    await screen.findByLabelText("Titre");
+    expect(screen.getByRole("link", { name: "Annuler" })).toHaveAttribute("href", "/agenda");
+  });
+
+  it("retourBorne n'accepte que /app/… et /calendar", () => {
+    expect(retourBorne("/app/projets/3")).toBe("/projets/3");
+    expect(retourBorne("/calendar?project_ids[]=3")).toBe("/calendar?project_ids[]=3");
+    for (const mauvais of ["//exemple.org", "https://exemple.org", "/app/../admin", "/app//x", "javascript:alert(1)", "/autre", "/app/x\\y", "", null])
+      expect(retourBorne(mauvais)).toBeNull();
+  });
+});
+
 describe("Logistique d'une activité Academy", () => {
   it("is not offered on the hub agenda or an ordinary project, only once the chosen calendar is an Academy activity", async () => {
     serve();
@@ -350,12 +381,23 @@ describe("Logistique d'une activité Academy", () => {
     expect(screen.queryByTestId("event-logistics")).not.toBeInTheDocument();
     fireEvent.change(cible, { target: { value: "stage" } });
     fireEvent.click(screen.getByRole("option", { name: "Stage de taille (Academy)" }));
-    const logistique = screen.getByRole("group", { name: "Logistique (facultatif)" });
+    const logistique = screen.getByTestId("event-logistics");
+    // Comme en v1 : vide, la section est repliée (le résumé la nomme et l'ouvre).
+    expect(logistique.tagName).toBe("DETAILS");
+    expect(logistique).not.toHaveAttribute("open");
+    expect(within(logistique).getByText("Logistique (facultatif)").tagName).toBe("SUMMARY");
     expect(within(logistique).getByLabelText("Point de rendez-vous")).toBeInTheDocument();
     expect(within(logistique).getByRole("textbox", { name: "Hébergement" })).toBeInTheDocument();
     expect(within(logistique).getByRole("textbox", { name: "Repas" })).toBeInTheDocument();
     expect(within(logistique).getByLabelText("À emporter")).toBeInTheDocument();
     expect(within(logistique).getByText("Animateurs de la session")).toBeInTheDocument();
+  });
+
+  it("une séance qui porte déjà de la logistique ouvre la section", async () => {
+    serve({ edition: ACADEMY });
+    renderAt("/events/40/edit");
+    await screen.findByLabelText("Titre");
+    expect(screen.getByTestId("event-logistics")).toHaveAttribute("open");
   });
 
   it("creating on an Academy activity sends the meeting point, what to bring and the facilitators (hub contacts)", async () => {

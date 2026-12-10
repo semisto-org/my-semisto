@@ -180,10 +180,11 @@ module RedirectionReact
     # --- Le composer d'un événement ou d'une séance -----------------------------------
     # « Ajouter » depuis le calendrier d'un projet : le composer React, avec ce projet pour calendrier cible
     # (`target_project_id` est celui que la garde a retrouvé dans les cibles de la personne, jamais celui de la
-    # requête) et le hub courant. « Modifier » : le composer de l'événement. La modale Turbo du calendrier v1
+    # requête) et le hub courant. `retour` est le calendrier de CE projet, posé par la garde (jamais celui de la
+    # requête) : « Annuler » y revient, comme sur la page v1. « Modifier » : le composer de l'événement. La modale Turbo du calendrier v1
     # (`/calendar` reste servi), la prise d'identité et `?ancienne=1` (où l'écran React renvoie pour un texte
     # d'hébergement ou de repas qui porte une pièce jointe) gardent la page v1.
-    "schedule_entries#new" => ->(p, _id) { avec("#{EVENEMENTS}/new", p, "hub", "date", "target_project_id") },
+    "schedule_entries#new" => ->(p, _id) { avec("#{EVENEMENTS}/new", p, "hub", "date", "target_project_id", "retour") },
     "schedule_entries#edit" => ->(_p, id) { "#{EVENEMENTS}/#{id}/edit" },
 
     # --- La page d'un projet -----------------------------------------------------------

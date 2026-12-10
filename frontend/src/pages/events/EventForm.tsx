@@ -152,6 +152,20 @@ export function EventForm({
   const meals = useRef(logistics.meals_info);
   const accommodationEditable = useMemo(() => notesEditables(logistics.accommodation_info), [logistics.accommodation_info]);
   const mealsEditable = useMemo(() => notesEditables(logistics.meals_info), [logistics.meals_info]);
+  // Comme en v1 (`entry.logistics?`) : la section est repliée tant qu'elle est vide, ouverte dès qu'elle porte quelque chose.
+  // Calculée une fois, sur l'état reçu : ce que la personne ouvre ou ferme ensuite lui appartient.
+  const logistiqueOuverte = useMemo(
+    () =>
+      Boolean(
+        logistics.meeting_point.trim() ||
+          logistics.accommodation_info.trim() ||
+          logistics.meals_info.trim() ||
+          logistics.packing_list.trim() ||
+          logistics.facilitator_ids.length > 0,
+      ),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [],
+  );
   const proposables = useMemo(() => facilitators.map((f) => ({ id: f.id, nom: f.name })), [facilitators]);
   // The logistics belong to an Academy activity: the chosen calendar decides.
   const academy = targets.find((t) => t.value === target)?.academy === true;
@@ -491,65 +505,71 @@ export function EventForm({
       )}
 
       {academy && (
-        <fieldset className="m-0 flex min-w-0 flex-col gap-4 rounded-xl border border-loam-200 p-3 sm:p-4" data-testid="event-logistics">
-          <legend className="px-1 font-bold text-loam-900">Logistique (facultatif)</legend>
-          <div className="flex flex-col gap-1">
-            <label htmlFor={`${id}-rdv`} className={etiquette}>
-              Point de rendez-vous
-            </label>
-            <input
-              id={`${id}-rdv`}
-              value={meetingPoint}
-              onChange={(e) => setMeetingPoint(e.target.value)}
-              placeholder="ex. 8h30 au parking de la ferme"
-              className={champ}
-              data-testid="event-meeting-point"
+        <details
+          open={logistiqueOuverte}
+          className="m-0 min-w-0 rounded-xl border border-loam-200 p-3 sm:p-4"
+          data-testid="event-logistics"
+        >
+          <summary className={`inline-flex min-h-11 cursor-pointer items-center px-1 font-bold text-loam-900 ${focus}`}>Logistique (facultatif)</summary>
+          <div className="mt-3 flex min-w-0 flex-col gap-4">
+            <div className="flex flex-col gap-1">
+              <label htmlFor={`${id}-rdv`} className={etiquette}>
+                Point de rendez-vous
+              </label>
+              <input
+                id={`${id}-rdv`}
+                value={meetingPoint}
+                onChange={(e) => setMeetingPoint(e.target.value)}
+                placeholder="ex. 8h30 au parking de la ferme"
+                className={champ}
+                data-testid="event-meeting-point"
+              />
+            </div>
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+              <Riche
+                id={`${id}-hebergement`}
+                libelle="Hébergement"
+                initial={logistics.accommodation_info}
+                editable={accommodationEditable}
+                plusOptions={oldVersionUrl ?? ""}
+                onChange={(h) => (accommodation.current = h)}
+              />
+              <Riche
+                id={`${id}-repas`}
+                libelle="Repas"
+                initial={logistics.meals_info}
+                editable={mealsEditable}
+                plusOptions={oldVersionUrl ?? ""}
+                onChange={(h) => (meals.current = h)}
+              />
+            </div>
+            <div className="flex flex-col gap-1">
+              <label htmlFor={`${id}-emporter`} className={etiquette}>
+                À emporter
+              </label>
+              <textarea
+                id={`${id}-emporter`}
+                value={packing}
+                onChange={(e) => setPacking(e.target.value)}
+                rows={3}
+                placeholder="Une entrée par ligne"
+                aria-describedby={`${id}-emporter-aide`}
+                className={`${champ} py-2`}
+                data-testid="event-packing-list"
+              />
+              <span id={`${id}-emporter-aide`} className="text-sm text-loam-600">
+                Une entrée par ligne.
+              </span>
+            </div>
+            <ChoixPersonnes
+              titre="Animateurs de la session"
+              aideTexte="Les contacts du Réseau Academy qui animent cette séance."
+              proposables={proposables}
+              choisis={facilitatorIds}
+              onChange={setFacilitatorIds}
             />
           </div>
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-            <Riche
-              id={`${id}-hebergement`}
-              libelle="Hébergement"
-              initial={logistics.accommodation_info}
-              editable={accommodationEditable}
-              plusOptions={oldVersionUrl ?? ""}
-              onChange={(h) => (accommodation.current = h)}
-            />
-            <Riche
-              id={`${id}-repas`}
-              libelle="Repas"
-              initial={logistics.meals_info}
-              editable={mealsEditable}
-              plusOptions={oldVersionUrl ?? ""}
-              onChange={(h) => (meals.current = h)}
-            />
-          </div>
-          <div className="flex flex-col gap-1">
-            <label htmlFor={`${id}-emporter`} className={etiquette}>
-              À emporter
-            </label>
-            <textarea
-              id={`${id}-emporter`}
-              value={packing}
-              onChange={(e) => setPacking(e.target.value)}
-              rows={3}
-              placeholder="Une entrée par ligne"
-              aria-describedby={`${id}-emporter-aide`}
-              className={`${champ} py-2`}
-              data-testid="event-packing-list"
-            />
-            <span id={`${id}-emporter-aide`} className="text-sm text-loam-600">
-              Une entrée par ligne.
-            </span>
-          </div>
-          <ChoixPersonnes
-            titre="Animateurs de la session"
-            aideTexte="Les contacts du Réseau Academy qui animent cette séance."
-            proposables={proposables}
-            choisis={facilitatorIds}
-            onChange={setFacilitatorIds}
-          />
-        </fieldset>
+        </details>
       )}
 
       {!isNew && inSeries && (
@@ -585,9 +605,15 @@ export function EventForm({
         >
           {submitting ? "Enregistrement…" : submitLabel}
         </button>
-        <Link to={cancelTo} className={`inline-flex min-h-11 items-center text-loam-700 underline ${focus}`}>
-          Annuler
-        </Link>
+        {cancelTo.startsWith("/calendar") ? (
+          <a href={cancelTo} className={`inline-flex min-h-11 items-center text-loam-700 underline ${focus}`}>
+            Annuler
+          </a>
+        ) : (
+          <Link to={cancelTo} className={`inline-flex min-h-11 items-center text-loam-700 underline ${focus}`}>
+            Annuler
+          </Link>
+        )}
       </div>
     </form>
   );

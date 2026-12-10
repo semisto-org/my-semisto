@@ -53,6 +53,7 @@ class ApiMyAcademySeanceTest < ActionDispatch::IntegrationTest
       assert_nil s["annulation"]
       assert_equal "/app/academy/sessions/#{@liste.id}/apercu", s["retour"]
       assert_equal "/app/events/new?target_project_id=#{@session.id}", s.dig("liens", "plus_options")
+      assert_nil s.dig("liens", "ancienne")
       assert_equal "Taille d'hiver", s.dig("entete", "session", "nom")
     end
   end
@@ -77,6 +78,7 @@ class ApiMyAcademySeanceTest < ActionDispatch::IntegrationTest
     assert_equal({ "annulee" => false, "motif" => nil, "possible" => true, "retablir" => false }, s["annulation"])
     assert_equal [ false, false ], s.values_at("serie", "regle")
     assert_equal [ "/app/events/#{rec.id}/edit", "/app/events/#{rec.id}" ], s["liens"].values_at("plus_options", "fiche")
+    assert_equal "/schedule_entries/#{rec.id}/edit?ancienne=1", s.dig("liens", "ancienne"), "un saut direct vers la page v1 pour un texte que l'éditeur React ne garde pas"
   end
 
   test "la règle d'une série ne s'annule pas ; la portée s'offre" do

@@ -39,8 +39,9 @@ module Api
           ends: date_et_heure(debut + 1.hour),
           people: personnes(cibles.flat_map(&:members).uniq),
           # La logistique (v1 `_form`, `show_logistics`) : les animateurs proposables sont les contacts
-          # du hub ; chaque cible dit si elle est une activité Academy (`academy`).
-          facilitators: animateurs(hub),
+          # de l'annuaire Academy du hub ; chaque cible dit si elle est une activité Academy (`academy`). Sans
+          # aucune cible Academy, la section n'existe pas et l'annuaire ne sort pas : liste vide.
+          facilitators: cibles.any?(&:academy?) ? animateurs(hub) : [],
           recurrences: recurrences,
           # « Planifier la prochaine » (v1 `next_editions#new`) : le type, le
           # titre, les organisateurs et les participants de l'édition donnée ; la
@@ -91,7 +92,9 @@ module Api
             packing_list: entry.packing_list.join("\n"),
             facilitator_ids: entry.facilitator_ids
           },
-          facilitators: animateurs(projet_actuel.hub, entry.facilitator_ids),
+          # Vide hors d'une activité Academy : ni le projet de l'événement ni ceux où la personne peut le
+          # déplacer n'en sont une, l'annuaire n'a rien à faire dans la réponse.
+          facilitators: projets.any?(&:academy?) ? animateurs(projet_actuel.hub, entry.facilitator_ids) : [],
           **types_de_reunion(hub)
         } }
       end

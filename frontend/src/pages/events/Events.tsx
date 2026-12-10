@@ -44,6 +44,13 @@ function useErreur() {
   return [erreur, setErreur] as const;
 }
 
+// « Annuler » revient là d'où l'on vient (v1 : le calendrier du projet). Le chemin de retour est borné à une
+// adresse interne : l'app React (`/app/…`, jamais `//`, `..` ni schéma) ou le calendrier du hub (`/calendar…`).
+export function retourBorne(brut: string | null): string | null {
+  if (!brut || !/^\/(app\/|calendar(\?|$))[^\s\\]*$/.test(brut) || brut.includes("..") || brut.includes("//")) return null;
+  return brut.startsWith("/app/") ? brut.slice(4) : brut;
+}
+
 export function EventNew() {
   const [params, setParams] = useSearchParams();
   const hubParam = Number(params.get("hub")) || null;
@@ -61,10 +68,12 @@ export function EventNew() {
           <Nouveau
             key={composer.data.hub.id}
             c={composer.data}
+            retour={retourBorne(params.get("retour")) ?? "/agenda"}
             changerDeHub={(id) => {
               const suivant = new URLSearchParams(params);
               suivant.set("hub", id);
               suivant.delete("target_project_id");
+              suivant.delete("retour");
               setParams(suivant, { replace: true });
             }}
           />
@@ -74,7 +83,7 @@ export function EventNew() {
   );
 }
 
-function Nouveau({ c, changerDeHub }: { c: EventComposerNew; changerDeHub: (id: string) => void }) {
+function Nouveau({ c, retour, changerDeHub }: { c: EventComposerNew; retour: string; changerDeHub: (id: string) => void }) {
   const navigate = useNavigate();
   const creer = useCreateEvent();
   const [erreur, setErreur] = useErreur();
@@ -140,7 +149,7 @@ function Nouveau({ c, changerDeHub }: { c: EventComposerNew; changerDeHub: (id: 
       submitLabel="Ajouter l'événement"
       submitting={creer.isPending}
       error={erreur}
-      cancelTo="/agenda"
+      cancelTo={retour}
       onSubmit={envoyer}
     />
   );

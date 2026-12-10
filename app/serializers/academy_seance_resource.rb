@@ -35,9 +35,10 @@ class AcademySeanceResource
 
   attribute :liens do |p|
     if p.recording
-      { plus_options: Academio::LiensReact.evenement_a_modifier(p.recording.id), fiche: Academio::LiensReact.evenement(p.recording.id) }
+      { plus_options: Academio::LiensReact.evenement_a_modifier(p.recording.id), fiche: Academio::LiensReact.evenement(p.recording.id),
+        ancienne: Academio::LiensReact.evenement_ancienne(p.recording.id) }
     else
-      { plus_options: Academio::LiensReact.evenement_neuf(projet_id: p.activity.id), fiche: nil }
+      { plus_options: Academio::LiensReact.evenement_neuf(projet_id: p.activity.id), fiche: nil, ancienne: nil }
     end
   end
 

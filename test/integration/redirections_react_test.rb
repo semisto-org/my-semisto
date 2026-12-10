@@ -429,10 +429,14 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
                                     recordable: ScheduleEntry.new(starts_at: Time.zone.local(2027, 3, 15, 9)), title: "Atelier taille")
   end
 
+  # « Annuler » du composer React revient au calendrier de CE projet (la page v1 y menait) : le chemin est posé
+  # par la garde, jamais lu de la requête.
+  def retour_calendrier(projet) = CGI.escape(calendar_path(project_ids: [ projet.id ]))
+
   def lignes_evenements
     [
       [ "schedule_entries#new", new_schedule_schedule_entry_path(@calendrier, date: "2027-03-15"),
-        "/app/events/new?date=2027-03-15&hub=#{@hub.id}&target_project_id=#{@projet_ev.id}" ],
+        "/app/events/new?date=2027-03-15&hub=#{@hub.id}&retour=#{retour_calendrier(@projet_ev)}&target_project_id=#{@projet_ev.id}" ],
       [ "schedule_entries#edit", edit_schedule_entry_path(@evenement), "/app/events/#{@evenement.id}/edit" ]
     ]
   end
@@ -795,9 +799,15 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
   test "Événements : sans date, la redirection n'en invente pas ; une date mal formée n'est pas emportée" do
     decor_evenements
     get new_schedule_schedule_entry_path(@calendrier)
-    assert_redirected_to "/app/events/new?hub=#{@hub.id}&target_project_id=#{@projet_ev.id}"
+    assert_redirected_to "/app/events/new?hub=#{@hub.id}&retour=#{retour_calendrier(@projet_ev)}&target_project_id=#{@projet_ev.id}"
     get new_schedule_schedule_entry_path(@calendrier, date: "demain")
-    assert_redirected_to "/app/events/new?hub=#{@hub.id}&target_project_id=#{@projet_ev.id}"
+    assert_redirected_to "/app/events/new?hub=#{@hub.id}&retour=#{retour_calendrier(@projet_ev)}&target_project_id=#{@projet_ev.id}"
+  end
+
+  test "Événements : le retour d'« Annuler » est posé par la garde, un `retour` de la requête tombe" do
+    decor_evenements
+    get new_schedule_schedule_entry_path(@calendrier, retour: "https://exemple.org/hameconnage")
+    assert_redirected_to "/app/events/new?hub=#{@hub.id}&retour=#{retour_calendrier(@projet_ev)}&target_project_id=#{@projet_ev.id}"
   end
 
   test "Événements : le calendrier cible est celui de l'adresse, jamais celui de la requête" do
@@ -805,7 +815,7 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
     autre = Project.create!(hub: @hub, name: "Potager", kind: "circle", creator: @user)
     autre.project_memberships.create!(user: @user)
     get new_schedule_schedule_entry_path(@calendrier, target_project_id: autre.id)
-    assert_redirected_to "/app/events/new?hub=#{@hub.id}&target_project_id=#{@projet_ev.id}"
+    assert_redirected_to "/app/events/new?hub=#{@hub.id}&retour=#{retour_calendrier(@projet_ev)}&target_project_id=#{@projet_ev.id}"
   end
 
   test "Événements : une séance d'une activité Academy redirige aussi (l'écran React porte sa logistique)" do
@@ -816,7 +826,7 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
     seance = Recording.compose!(bucket: activite, creator: @user, parent: calendrier,
                                 recordable: ScheduleEntry.new(starts_at: Time.zone.local(2027, 3, 15, 9)), title: "Jour 1")
     get new_schedule_schedule_entry_path(calendrier)
-    assert_redirected_to "/app/events/new?hub=#{@hub.id}&target_project_id=#{activite.id}"
+    assert_redirected_to "/app/events/new?hub=#{@hub.id}&retour=#{retour_calendrier(activite)}&target_project_id=#{activite.id}"
     get edit_schedule_entry_path(seance)
     assert_redirected_to "/app/events/#{seance.id}/edit"
   end
