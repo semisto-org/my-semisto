@@ -17,7 +17,7 @@ class HubSettingsMeetingTypesTest < ActionDispatch::IntegrationTest
   test "un admin crée un type depuis la liste" do
     connecter @admin
     get hub_settings_meeting_types_path
-    assert_select "[data-testid=meeting-type-new] form"
+    assert_redirected_to "/app/hub/reglages/types-reunion" # l'écran React porte le formulaire d'ajout
 
     assert_difference -> { @hub.meeting_types.count }, 1 do
       post hub_settings_meeting_types_path, params: { meeting_type: { name: "  Comité  ", description: "mensuel" } }
@@ -42,7 +42,7 @@ class HubSettingsMeetingTypesTest < ActionDispatch::IntegrationTest
     connecter @admin
 
     get hub_settings_meeting_type_path(type, rename: 1)
-    assert_select "[data-testid=meeting-type-rename-form] form"
+    assert_redirected_to "/app/hub/reglages/types-reunion" # le renommage se fait dans la carte du type, en React
 
     patch hub_settings_meeting_type_path(type), params: { meeting_type: { name: "Semisto Day" } }
     assert_response :unprocessable_content
@@ -57,8 +57,9 @@ class HubSettingsMeetingTypesTest < ActionDispatch::IntegrationTest
     type = @hub.meeting_types.create!(name: "Comité")
     entry = ScheduleEntry.create!(starts_at: 3.days.from_now, meeting_type: type)
     connecter @admin
-    get hub_settings_meeting_type_path(type)
-    assert_select "[data-testid=meeting-type-admin-events]", text: "1 réunion"
+    get "/api/v1/my/hub/reglages/types-reunion"
+    ligne = JSON.parse(response.body)["hub_reglages_types_reunion"]["types"].find { |t| t["id"] == type.id }
+    assert_equal 1, ligne["reunions"], "l'écran dit combien de réunions portent le type"
 
     delete hub_settings_meeting_type_path(type)
     assert_redirected_to hub_settings_meeting_types_path

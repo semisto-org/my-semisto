@@ -67,26 +67,6 @@ class HubSettingsToolsTest < ActionDispatch::IntegrationTest
     assert_raises(ArgumentError) { @hub.rename_tool!("licorne", "Licorne") }
   end
 
-  # L'écran liste TOUS les types installables, et chacun affiche son nom
-  # d'origine : sans lui, on ne sait pas à quoi l'on revient en vidant la case.
-  test "l'écran liste chaque type d'outil avec son nom d'origine" do
-    get hub_settings_tools_path
-    assert_response :success
-
-    assert_select "[data-testid=tool-name-row]", Tool::KINDS.size
-    Tool::KINDS.each do |kind|
-      assert_select "[data-testid=?]", "tool-name-#{kind}", 1
-      assert_select "[data-testid=?]", "tool-name-default-#{kind}", 1
-    end
-  end
-
-  test "le nom personnalisé revient dans le champ" do
-    @hub.rename_tool!("campfire", "Le feu de camp")
-
-    get hub_settings_tools_path
-    assert_select "[data-testid=tool-name-campfire][value=?]", "Le feu de camp"
-  end
-
   test "aucune fuite entre hubs" do
     @hub.rename_tool!("message_board", "Annonces")
 
@@ -126,64 +106,6 @@ class HubSettingsToolsTest < ActionDispatch::IntegrationTest
     assert_redirected_to "/hub_settings/tools"
   end
 
-  test "chaque type basculable porte une bascule et son compteur d'usage" do
-    get hub_settings_tools_path
-    assert_response :success
-
-    Tool.togglable_kinds.each do |kind|
-      assert_select "[data-testid=?]", "hub-tool-toggle-#{kind}", 1, "bascule manquante pour #{kind}"
-      assert_select "[data-testid=?]", "hub-tool-usage-#{kind}", 1, "compteur manquant pour #{kind}"
-    end
-  end
-
-  # « leur offrir une commande sans effet serait un bouton qui ment » : les types
-  # posés à la demande par un outil métier restent renommables, sans bascule, et
-  # l'écran dit pourquoi.
-  test "les types non installables n'ont pas de bascule et l'écran dit pourquoi" do
-    get hub_settings_tools_path
-
-    Tool::UNINSTALLABLE_KINDS.each do |kind|
-      assert_select "[data-testid=?]", "hub-tool-toggle-#{kind}", 0, "#{kind} ne doit pas porter de bascule"
-      assert_select "[data-testid=?]", "hub-tool-locked-#{kind}", 1, "#{kind} doit dire pourquoi"
-      assert_select "[data-testid=?]", "tool-name-#{kind}", 1, "#{kind} reste renommable"
-    end
-  end
-
-  test "le compteur annonce la portée du geste avant le clic" do
-    projet = Project.create!(hub: @hub, name: "Verger", kind: "circle", creator: @user)
-    projet.install_tool!(kind: "card_table", creator: @user)
-
-    get hub_settings_tools_path
-    attendu = @hub.projects_using_tool_counts.fetch("card_table", 0)
-    assert attendu.positive?, "le projet qu'on vient d'outiller doit compter"
-    assert_select "[data-testid=hub-tool-usage-card_table]", text: /#{attendu}/
-  end
-
-  # ISC-868 — ce qui déborde du projet est NOMMÉ. Désactiver le Calendrier vide
-  # le calendrier du hub (`Project.with_calendar` lit `Tool.visible`).
-  test "l'écran nomme les conséquences qui débordent du projet" do
-    get hub_settings_tools_path
-
-    assert_select "[data-testid=hub-tool-consequence-schedule]", 1
-    assert_select "[data-testid=hub-tool-consequence-campfire]", 1
-    assert_select "[data-testid=hub-tool-consequence-card_table]", 0,
-      "un outil sans conséquence hors projet ne doit pas en inventer une"
-  end
-
-  test "la bascule change l'état affiché" do
-    patch hub_settings_toggle_tool_path("card_table"), params: { enabled: "0" }
-    assert_redirected_to hub_settings_tools_path
-    assert @hub.reload.tool_disabled?("card_table")
-
-    get hub_settings_tools_path
-    assert_select "[data-testid=hub-tool-state-card_table]", text: I18n.t("ui.tools_state_disabled")
-
-    patch hub_settings_toggle_tool_path("card_table"), params: { enabled: "1" }
-    assert_not @hub.reload.tool_disabled?("card_table")
-    get hub_settings_tools_path
-    assert_select "[data-testid=hub-tool-state-card_table]", text: I18n.t("ui.tools_state_active")
-  end
-
   test "un type non basculable posté à la main est refusé" do
     patch hub_settings_toggle_tool_path("palette"), params: { enabled: "0" }
     assert_response :bad_request
@@ -198,9 +120,27 @@ class HubSettingsToolsTest < ActionDispatch::IntegrationTest
     assert_equal [], @hub.reload.disabled_tools, "un POST forgé ne doit rien écrire"
   end
 
-  test "card_table est actif par défaut à l'écran" do
+  # L'écran des outils est en React : la page v1 redirige, la lecture est celle de l'API
+  # (`/api/v1/my/hub/reglages/outils`), que l'écran affiche tel quel.
+  test "la page v1 redirige vers l'écran React des outils" do
     get hub_settings_tools_path
-    assert_select "[data-testid=hub-tool-state-card_table]", text: I18n.t("ui.tools_state_active"),
-      count: 1
+    assert_redirected_to "/app/hub/reglages/outils"
+  end
+
+  test "la bascule posée par la v1 change l'état que l'écran lit, et le retour le rétablit" do
+    etat = lambda do
+      get "/api/v1/my/hub/reglages/outils"
+      JSON.parse(response.body)["hub_reglages_outils"]["outils"].find { |o| o["cle"] == "card_table" }["actif"]
+    end
+    assert etat.call, "card_table est actif par défaut"
+
+    patch hub_settings_toggle_tool_path("card_table"), params: { enabled: "0" }
+    assert_redirected_to hub_settings_tools_path
+    assert @hub.reload.tool_disabled?("card_table")
+    assert_equal false, etat.call
+
+    patch hub_settings_toggle_tool_path("card_table"), params: { enabled: "1" }
+    assert_not @hub.reload.tool_disabled?("card_table")
+    assert etat.call
   end
 end

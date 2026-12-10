@@ -41,11 +41,20 @@ class AdminlandProjectsTest < ActionDispatch::IntegrationTest
     post switch_hub_path(@hub)
   end
 
-  test "un admin du hub ouvre la page" do
+  # La liste est en React : la page v1 y redirige, et c'est l'API qui dit ce que l'écran affiche
+  # (mêmes projets, même rangement en trois sections).
+  def projets_api
+    get "/api/v1/my/hub/reglages/projets"
+    assert_response :success
+    JSON.parse(response.body)["hub_reglages_projets"]
+  end
+
+  def ids(section) = section.map { |p| p["id"] }
+
+  test "un admin du hub est redirigé vers l'écran React des projets" do
     connecte @admin
     get hub_settings_projects_path
-    assert_response :success
-    assert_select "[data-testid=?]", "adminland-projects"
+    assert_redirected_to "/app/hub/reglages/projets"
   end
 
   test "un membre non-admin est refoulé, comme partout dans l'Adminland" do
@@ -55,101 +64,90 @@ class AdminlandProjectsTest < ActionDispatch::IntegrationTest
     assert_equal I18n.t("flash.tenancy.admins_only"), flash[:alert]
   end
 
-  # Le cœur de la page : un projet SUR INVITATION dont l'admin n'est pas membre
-  # doit y figurer — sinon la vue de gouvernance ne gouverne rien.
+  # Le cœur de l'écran : un projet SUR INVITATION dont l'admin n'est pas membre doit y
+  # figurer, sinon la vue de gouvernance ne gouverne rien.
   test "un projet sur invitation dont l'admin n'est PAS membre apparaît quand même" do
     refute @ferme.members.exists?(@admin.id), "l'admin n'est pas membre de ce projet"
     connecte @admin
-    get hub_settings_projects_path
-    assert_select "[data-testid=?]", "adminland-project-row", 2
-    assert_match(/Bbb Dossier sensible/, response.body)
+    p = projets_api
+    assert_equal [ @ferme.id ], ids(p["invitation"])
+    assert_equal [ @ouvert.id ], ids(p["ouverts"])
   end
 
   test "aucun projet d'un autre hub n'apparaît" do
     connecte @admin
-    get hub_settings_projects_path
-    assert_no_match(/Projecte català/, response.body)
+    p = projets_api
+    assert_not_includes ids(p["ouverts"]) + ids(p["invitation"]) + ids(p["archives"]), @ailleurs.id
   end
 
   test "le QG du hub est listé comme les autres projets" do
     qg = Project.create!(hub: @hub, name: "Ccc Quartier général", kind: "hq", creator: @admin)
     connecte @admin
-    get hub_settings_projects_path
-    assert_match(/Quartier général/, response.body)
-    assert_select "[data-testid=?]", "adminland-project-row", 3
+    p = projets_api
+    assert_includes ids(p["ouverts"]) + ids(p["invitation"]), qg.id
+    assert_equal 3, (p["ouverts"] + p["invitation"]).size
     assert qg.hq?
   end
 
-  test "le badge d'accès dit le mode réel de chaque projet" do
+  test "le mode d'accès de chaque projet est celui de sa section, et chaque ligne le dit" do
     connecte @admin
-    get hub_settings_projects_path
-    badges = css_select("[data-testid=adminland-project-access]").map { |b| b.text.strip }
-    # Tri par nom : « Aaa » (ouvert) avant « Bbb » (sur invitation).
-    assert_equal [ I18n.t("ui.adminland_projets_acces_ouvert"),
-                   I18n.t("ui.adminland_projets_acces_invitation") ], badges
+    p = projets_api
+    assert_equal [ "all_access" ], p["ouverts"].map { |x| x["acces"] }
+    assert_equal [ "invite_only" ], p["invitation"].map { |x| x["acces"] }
   end
 
-  # Nova est membre de CHAQUE projet : l'afficher et la compter ferait mentir
-  # la page sur la taille réelle des équipes.
+  # Nova est membre de CHAQUE projet : la compter ferait mentir l'écran sur la taille réelle des équipes.
   test "un compte non humain n'est ni affiché ni compté parmi les membres" do
     nova = User.nova
     @ouvert.project_memberships.find_or_create_by!(user: nova)
     assert @ouvert.members.exists?(nova.id), "Nova est bien membre en base"
 
     connecte @admin
-    get hub_settings_projects_path
-    ligne = css_select("[data-testid=adminland-project-row]").first.to_s
-    # Les pastilles de membres seulement : le réglage « Veille de Nova » de la
-    # même ligne la nomme, à juste titre.
-    membres = css_select("[data-testid=adminland-project-row]").first.css("[data-testid=adminland-project-member]").text
-    assert_no_match(/#{Regexp.escape(nova.display_name)}/, membres)
-    assert_match(/1 membre/, ligne, "seul le créateur humain est compté")
+    ligne = projets_api["ouverts"].find { |x| x["id"] == @ouvert.id }
+    assert_equal [ @admin.display_name ], ligne["membres"].map { |m| m["nom"] }, "seul le créateur humain est compté"
   end
 
-  test "un projet sans membre humain le dit, plutôt que de laisser un vide muet" do
-    Project.create!(hub: @hub, name: "Fff Chantier désert", kind: "circle", creator: @admin)
+  test "un projet sans membre humain a une liste de membres vide, que l'écran dit « Personne »" do
+    vide = Project.create!(hub: @hub, name: "Fff Chantier désert", kind: "circle", creator: @admin)
     connecte @admin
-    get hub_settings_projects_path
-    assert_match(/#{Regexp.escape(I18n.t("ui.adminland_projets_personne"))}/, response.body)
+    ligne = (projets_api["ouverts"] + projets_api["invitation"]).find { |x| x["id"] == vide.id }
+    assert_equal [], ligne["membres"]
   end
 
   test "les modèles n'apparaissent pas ; les archivés vont dans leur section, en bas" do
-    Project.create!(hub: @hub, name: "Ddd Modèle de formation", kind: "academy",
-                    creator: @admin, is_template: true)
-    Project.create!(hub: @hub, name: "Eee Vieux chantier", kind: "circle",
-                    creator: @admin, status: "archived")
+    modele = Project.create!(hub: @hub, name: "Ddd Modèle de formation", kind: "academy",
+                             creator: @admin, is_template: true)
+    vieux = Project.create!(hub: @hub, name: "Eee Vieux chantier", kind: "circle",
+                           creator: @admin, status: "archived")
     connecte @admin
-    get hub_settings_projects_path
-    assert_no_match(/Modèle de formation/, response.body)
-    assert_select "[data-testid=?]", "adminland-project-row", 2
-    assert_select "[data-testid=adminland-section-archives] [data-testid=adminland-archived-project-row]", 1
-    assert_select "[data-testid=adminland-section-archives]", text: /Vieux chantier/
+    p = projets_api
+    tous = ids(p["ouverts"]) + ids(p["invitation"]) + ids(p["archives"])
+    assert_not_includes tous, modele.id
+    assert_equal 2, (p["ouverts"] + p["invitation"]).size
+    assert_equal [ vieux.id ], ids(p["archives"])
   end
 
   # ── 2026-10-28 — trois sections : ouverts, sur invitation, archivés ────────
 
   test "les projets ouverts à tout le hub sont regroupés en tête, avant ceux sur invitation" do
     connecte @admin
-    get hub_settings_projects_path
-    assert_select "[data-testid=adminland-section-ouverts] [data-testid=adminland-project-row][data-project-id=?]", @ouvert.id.to_s
-    assert_select "[data-testid=adminland-section-ouverts] [data-testid=adminland-project-row]", 1
-    assert_select "[data-testid=adminland-section-invitation] [data-testid=adminland-project-row][data-project-id=?]", @ferme.id.to_s
-    ordre = css_select("section[data-testid]").map { |n| n["data-testid"] }
-    assert_equal %w[adminland-section-ouverts adminland-section-invitation adminland-section-archives], ordre
+    p = projets_api
+    assert_equal %w[ouverts invitation archives], p.keys.grep(/\A(ouverts|invitation|archives)\z/)
+    assert_equal [ @ouvert.id ], ids(p["ouverts"])
+    assert_equal [ @ferme.id ], ids(p["invitation"])
   end
 
-  test "un admin archive un projet depuis la liste, avec confirmation, puis le désarchive" do
+  # La confirmation avant d'archiver vit dans l'écran React (`ProjetsModeles.test.tsx`,
+  # « archiver se confirme »).
+  test "un admin archive un projet depuis la liste, puis le désarchive" do
     connecte @admin
-    get hub_settings_projects_path
-    assert_select "form[action=?][data-turbo-confirm]", hub_settings_archive_project_path(@ferme)
-
     patch hub_settings_archive_project_path(@ferme)
     assert_redirected_to hub_settings_projects_path(anchor: "projets-archives")
     assert_equal "archived", @ferme.reload.status
 
-    get hub_settings_projects_path
-    assert_select "[data-testid=adminland-archived-project-row][data-project-id=?]", @ferme.id.to_s
-    assert_select "[data-testid=adminland-project-row][data-project-id=?]", @ferme.id.to_s, 0
+    p = projets_api
+    assert_equal [ @ferme.id ], ids(p["archives"])
+    assert_not_includes ids(p["ouverts"]) + ids(p["invitation"]), @ferme.id
 
     patch hub_settings_unarchive_project_path(@ferme)
     assert_equal "active", @ferme.reload.status
@@ -158,8 +156,8 @@ class AdminlandProjectsTest < ActionDispatch::IntegrationTest
   test "le QG ne propose pas Archiver, et un PATCH forgé est refusé" do
     qg = Project.create!(hub: @hub, name: "Ccc Quartier général", kind: "hq", creator: @admin)
     connecte @admin
-    get hub_settings_projects_path
-    assert_select "form[action=?]", hub_settings_archive_project_path(qg), 0
+    ligne = (projets_api["ouverts"] + projets_api["invitation"]).find { |x| x["id"] == qg.id }
+    assert_equal false, ligne["archivable"]
 
     patch hub_settings_archive_project_path(qg)
     assert_redirected_to hub_settings_projects_path
@@ -180,14 +178,8 @@ class AdminlandProjectsTest < ActionDispatch::IntegrationTest
 
   test "le nom du projet mène au projet" do
     connecte @admin
-    get hub_settings_projects_path
-    assert_select "a[href=?]", project_path(@ouvert)
-  end
-
-  test "le total est annoncé en tête de page" do
-    connecte @admin
-    get hub_settings_projects_path
-    assert_match(/#{Regexp.escape(I18n.t("ui.adminland_projets_compte", count: 2))}/, response.body)
+    ligne = projets_api["ouverts"].find { |x| x["id"] == @ouvert.id }
+    assert_equal "/app/projets/#{@ouvert.id}", ligne["page"]
   end
 
   # v2 (C6, partie B) : la carte mène à l'écran React ; la page v1 reste en place.
@@ -197,23 +189,22 @@ class AdminlandProjectsTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select "[data-testid=?][href=?]", "hub-settings-projects-link", "/app/hub/reglages/projets"
   end
-  # Régression du 500 de prod : la page doit RENDRE, et nommer le pôle avec le
-  # libellé que le modèle porte réellement.
-  test "un projet rattaché à un pôle affiche le libellé du pôle, et la page tient" do
+  # Régression du 500 de prod : la lecture doit tenir, et nommer le pôle avec le libellé que
+  # le modèle porte réellement (`label`, pas `name`).
+  test "un projet rattaché à un pôle affiche le libellé du pôle, et la lecture tient" do
     connecte @admin
-    get hub_settings_projects_path
-    assert_response :success
-    assert_select "[data-testid=?]", "adminland-projects"
-    assert_match "Pépinière-école", response.body
+    ligne = projets_api["invitation"].find { |x| x["id"] == @ferme.id }
+    assert_equal "Pépinière-école", ligne["pole"]
   end
+
   # ── 2026-10-07 — les réglages de chaque projet, depuis l'admin du hub ───────
 
   test "un admin bascule la veille de Nova d'un projet dont il n'est pas membre" do
     refute @ferme.members.exists?(@admin.id)
     connecte @admin
-    get hub_settings_projects_path
-    assert_select "[data-testid=adminland-toggle-nova_watch]", 2
-    assert_select "a[data-testid=adminland-project-edit][href=?]", edit_project_path(@ferme)
+    ligne = projets_api["invitation"].find { |x| x["id"] == @ferme.id }
+    assert_equal edit_project_path(@ferme), ligne["reglages_url"]
+    assert_equal false, ligne["nova_watch"]
 
     patch hub_settings_project_path(@ferme), params: { project: { nova_watch: "true" } }
     assert_redirected_to hub_settings_projects_path(anchor: "projet-#{@ferme.id}")

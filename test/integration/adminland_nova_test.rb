@@ -14,9 +14,11 @@ class AdminlandNovaTest < ActionDispatch::IntegrationTest
       post hub_settings_nova_skill_repos_path, params: { nova_skill_repo: { repo_url: "https://github.com/semisto/nova-skills" } }
     end
     repo = @hub.nova_skill_repos.order(:created_at).last
+    # La liste des dépôts est dans l'écran Nova en React : la page v1 y redirige.
     get hub_settings_nova_skill_repos_path
-    assert_response :success
-    assert_match "nova-skills", response.body
+    assert_redirected_to "/app/hub/settings/nova"
+    get "/api/v1/my/hub/settings/nova"
+    assert_equal [ "https://github.com/semisto/nova-skills" ], JSON.parse(response.body)["hub_nova_settings"]["repos"].map { |r| r["url"] }
 
     assert_difference -> { @hub.nova_skill_repos.count }, -1 do
       delete hub_settings_nova_skill_repo_path(repo)
