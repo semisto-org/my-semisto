@@ -40,7 +40,7 @@ class AdministratioTableauFournisseursTest < ActionDispatch::IntegrationTest
     assert_select "style[data-table-columns-target=style]", text: /\[data-col="name"\]/, count: 0
   end
 
-  test "la ligne s'ouvre dans le panneau ; sans le cadre, la page complète" do
+  test "la ligne s'ouvre dans le panneau ; sans le cadre, le tiroir de l'écran React" do
     depense(contact: @brico)
     depense(supplier: "Proxy Delhaize")
     get administratio_fournisseur_path(@brico, annee: ""), headers: FRAME
@@ -52,8 +52,8 @@ class AdministratioTableauFournisseursTest < ActionDispatch::IntegrationTest
     assert_select "[data-testid=fournisseur-tiroir]"
     assert_select "[data-testid=fournisseur-tiroir-modifier]", 0
 
-    get administratio_fournisseur_path(@brico)
-    assert_select "[data-testid=fournisseur-kpis]"
+    get administratio_fournisseur_path(@brico, annee: "")
+    assert_redirected_to "/app/administratif/fournisseurs?contact=#{@brico.id}&exercice=tous"
   end
 
   test "la fiche de facturation se modifie dans le panneau, la ligne suit" do

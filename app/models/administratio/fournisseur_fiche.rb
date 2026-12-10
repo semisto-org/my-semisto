@@ -2,8 +2,17 @@
 # `administratio/suppliers/tiroir`) : ses chiffres sur l'exercice choisi, sa
 # fiche de facturation (ce que lit une facture), ses dernières pièces et le
 # lien vers sa page complète. Lecture pure, quelques requêtes en tout.
+#
+# 2026-12-10 : le tiroir reçoit aussi tout ce que montrait la page v1 d'un
+# fournisseur (`suppliers#show`, désormais redirigée) : la ventilation par année
+# (ou par trimestre quand un exercice est choisi), par pôle et par catégorie, ses
+# mouvements bancaires (à rapprocher, rapprochés) et la liste de ses pièces (100
+# de chaque sorte, comme la page, avec le total et le lien vers la liste).
 class Administratio::FournisseurFiche
-  PIECES = Administratio::SuppliersController::PIECES_TIROIR
+  PIECES = Administratio::BaseController::PER_PAGE_PIECES
+  # Comme la page v1 : 6 catégories, 20 mouvements par colonne.
+  CATEGORIES = 6
+  MOUVEMENTS = 20
   CHEMINS = Rails.application.routes.url_helpers
   DEPENSES_V2 = "/app/administratif/depenses".freeze
   RECETTES_V2 = "/app/administratif/recettes".freeze
@@ -33,7 +42,16 @@ class Administratio::FournisseurFiche
       # Les valeurs de la fiche de facturation, pour le formulaire « Modifier ».
       contact: c && { kind: c.kind, **Administratio::SuppliersController::CHAMPS_CONTACT.index_with { |k| c.public_send(k) } },
       pieces: pieces,
-      liens: { page: (c && Administratio::LiensReact.contact(c.id)) }
+      pieces_total: { depenses: f.depenses_nb, recettes: f.recettes_nb },
+      par_periode: par_periode,
+      repartition: { par_pole: par_pole, par_categorie: par_categorie },
+      mouvements: { a_rapprocher: mouvements(f.mouvements_a_rapprocher), rapproches: mouvements(f.mouvements_rapproches) },
+      annees: f.annees,
+      liens: {
+        page: (c && Administratio::LiensReact.contact(c.id)),
+        depenses: Administratio::LiensReact.vers("depenses", q: f.nom, structure_id: f.structure&.id, exercice: f.annee || "tous"),
+        recettes: Administratio::LiensReact.vers("recettes", q: f.nom, structure_id: f.structure&.id, exercice: f.annee || "tous")
+      }
     }
   end
 
@@ -47,14 +65,53 @@ class Administratio::FournisseurFiche
     }
   end
 
-  # Les dernières pièces, dépenses et recettes mêlées, la plus récente d'abord.
+  # Par année, ou par trimestre quand un exercice est choisi (la clé de la ligne
+  # est alors « T1 »…). La ligne « total » n'existe que s'il y a plusieurs lignes.
+  def par_periode
+    lignes = @f.par_periode.map do |r|
+      { periode: r.annee.to_s, annee: (r.annee if r.annee.is_a?(Integer)),
+        depenses_ht: r.depenses_ht, depenses_tva: r.depenses_tva, depenses_ttc: r.depenses_ttc, depenses_nb: r.depenses_nb,
+        recettes_ttc: r.recettes_ttc, recettes_nb: r.recettes_nb }
+    end
+    { mode: (@f.annee ? "trimestre" : "annee"), annee: @f.annee, lignes: lignes,
+      total: (lignes.size > 1 ? { depenses_ht: @f.depenses_ht, depenses_tva: lignes.sum { _1[:depenses_tva] }, depenses_ttc: @f.depenses_ttc,
+                                  recettes_ttc: @f.recettes_ttc, pieces: @f.depenses_nb + @f.recettes_nb } : nil) }
+  end
+
+  # HTVA ; une pièce sans pôle forme sa propre part (libellé « Sans pôle »).
+  def par_pole
+    @f.par_pole.map do |pole, cents, nb|
+      { pole_id: pole&.id, libelle: pole&.label || I18n.t("administratio.liste.sans_pole"), couleur: DashboardHelper::POLE_HEX[pole&.canonical_key] || "#5b5781",
+        cents: cents, nb: nb }
+    end
+  end
+
+  def par_categorie
+    @f.par_categorie.first(CATEGORIES).map do |categorie, cents, nb|
+      { libelle: categorie.presence || I18n.t("administratio.fournisseurs.page.sans_categorie"), cents: cents, nb: nb }
+    end
+  end
+
+  # Les mouvements bancaires : le total, les 20 premiers, et pour chacun la pièce
+  # d'écran de rapprochement (Rapprochement v2).
+  def mouvements(transactions)
+    {
+      total: transactions.size,
+      lignes: transactions.first(MOUVEMENTS).map do |tx|
+        { id: tx.id, date: tx.date&.iso8601, contrepartie: tx.counterpart.presence, libelle: tx.memo.presence, compte: tx.cash_account&.name,
+          montant_cents: tx.amount_cents, url: Administratio::LiensReact.rapprochement(piece: tx.id, exercice: "tous", structure_id: @f.structure&.id) }
+      end
+    }
+  end
+
+  # Les pièces, dépenses et recettes mêlées, la plus récente d'abord.
   # Une dépense et une recette s'ouvrent dans le tiroir de leur liste.
   def pieces
     depenses = @f.depenses.recent.limit(PIECES).to_a
     recettes = @f.recettes.recent.limit(PIECES).to_a
     (depenses + recettes)
       .sort_by { |p| p.is_a?(Expense) ? (p.invoice_date || p.created_at.to_date) : (p.date || p.created_at.to_date) }
-      .reverse.first(PIECES).map do |p|
+      .reverse.first(2 * PIECES).map do |p|
         depense = p.is_a?(Expense)
         {
           type: depense ? "depense" : "recette",

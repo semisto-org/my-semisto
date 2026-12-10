@@ -155,6 +155,127 @@ class ApiMyAdministratifFournisseursTest < ActionDispatch::IntegrationTest
     assert_response :unprocessable_content
   end
 
+  # ── Ce que montrait la page v1 d'un fournisseur (`administratio/suppliers#show`, redirigée vers le tiroir) ──
+
+  def fiche(chemin, params = {})
+    get "#{URL}/#{chemin}", params: params
+    assert_response :success
+    JSON.parse(response.body)["fournisseur"]
+  end
+
+  def recette(contact:, euros: 50, date: Date.new(2026, 4, 2), status: "received")
+    @hub.revenues.create!(name: "Remboursement", contact: contact, amount_excl_vat_euros: euros.to_s, vat_rate: "0", status: status, date: date, structure: @asbl)
+  end
+
+  test "la fiche rassemble les dépenses du contact ET celles de son nom tapé, avec ses recettes, par année" do
+    depense(contact: @brico, euros: 100, date: Date.new(2026, 3, 10))
+    depense(supplier: "brico exemple ", euros: 100, date: Date.new(2025, 6, 1))
+    depense(supplier: "Google", euros: 7)
+    recette(contact: @brico)
+
+    f = fiche(@brico.id, exercice: "tous")
+    assert_equal "les_deux", f.dig("role", "cle")
+    assert_equal [ 24_200, 2, 5_000, 1 ], f["chiffres"].values_at("depenses_ttc", "depenses_nb", "recettes_ttc", "recettes_nb")
+    assert_equal({ "depenses" => 2, "recettes" => 1 }, f["pieces_total"])
+    assert_equal %w[depense depense recette].sort, f["pieces"].map { _1["type"] }.sort
+    assert_equal 3, f["pieces"].size, "la pièce d'un autre fournisseur n'entre pas"
+    p = f["par_periode"]
+    assert_equal [ "annee", nil, %w[2026 2025] ], [ p["mode"], p["annee"], p["lignes"].map { _1["periode"] } ]
+    assert_equal [ 2026, 2025 ], f["annees"]
+    ligne_2026 = p["lignes"].first
+    assert_equal [ 10_000, 2_100, 12_100, 1, 5_000 ], ligne_2026.values_at("depenses_ht", "depenses_tva", "depenses_ttc", "depenses_nb", "recettes_ttc")
+    assert_equal [ 20_000, 4_200, 24_200, 5_000, 3 ], p["total"].values_at("depenses_ht", "depenses_tva", "depenses_ttc", "recettes_ttc", "pieces")
+  end
+
+  test "un exercice choisi restreint les chiffres et passe au détail par trimestre" do
+    depense(contact: @brico, euros: 100, date: Date.new(2026, 3, 10))
+    depense(contact: @brico, euros: 40, date: Date.new(2026, 8, 10))
+    depense(contact: @brico, euros: 100, date: Date.new(2025, 6, 1))
+
+    f = fiche(@brico.id, exercice: 2026)
+    assert_equal 2, f["pieces"].size
+    assert_equal [ "trimestre", 2026, %w[T3 T1] ], [ f.dig("par_periode", "mode"), f.dig("par_periode", "annee"), f.dig("par_periode", "lignes").map { _1["periode"] } ]
+    assert_equal [ 2026, 2025 ], f["annees"], "les années du fournisseur restent toutes proposées"
+  end
+
+  test "à payer compte toutes les périodes, et les pièces sans justificatif se comptent" do
+    depense(contact: @brico, euros: 100, status: "ready_for_payment", date: Date.new(2024, 1, 5))
+    f = fiche(@brico.id, exercice: 2026)
+    assert_equal [ 12_100, 1 ], f["chiffres"].values_at("a_payer", "sans_justificatif")
+    assert_equal 0, f["chiffres"]["depenses_nb"], "la période choisie ne porte aucune pièce"
+    assert_empty f["pieces"]
+  end
+
+  test "la répartition HTVA : par pôle (une dépense sur deux pôles se partage), par catégorie" do
+    academy = @hub.poles.create!(label: "Academy", canonical_key: "academy", position: 0, enabled: true)
+    design = @hub.poles.create!(label: "Design", canonical_key: "design", position: 1, enabled: true)
+    @hub.expenses.create!(name: "Partagée", supplier_contact: @brico, amount_excl_vat_euros: "100", vat_rate: "21", status: "paid", payment_type: "bank_transfer",
+                          invoice_date: Date.new(2026, 3, 1), category: "Logiciels", pole_ids: [ academy.id, design.id ], structure: @asbl)
+    depense(contact: @brico, euros: 30, date: Date.new(2026, 3, 2)) # sans pôle ni catégorie
+
+    r = fiche(@brico.id, exercice: "tous")["repartition"]
+    assert_equal({ "Academy" => [ 5_000, 1 ], "Design" => [ 5_000, 1 ], "Sans pôle" => [ 3_000, 1 ] },
+                 r["par_pole"].to_h { [ _1["libelle"], _1.values_at("cents", "nb") ] })
+    assert_equal "Sans pôle", r["par_pole"].last["libelle"], "le plus léger en dernier"
+    assert_nil r["par_pole"].find { _1["libelle"] == "Sans pôle" }["pole_id"]
+    assert_match(/\A#[0-9a-f]{6}\z/, r["par_pole"].first["couleur"])
+    assert_equal [ [ "Logiciels", 10_000, 1 ], [ "Sans catégorie", 3_000, 1 ] ], r["par_categorie"].map { _1.values_at("libelle", "cents", "nb") }
+  end
+
+  test "la répartition par catégorie ne garde que les six plus lourdes, comme la page v1" do
+    8.times { |i| @hub.expenses.create!(name: "P#{i}", supplier_contact: @brico, amount_excl_vat_euros: (10 + i).to_s, vat_rate: "0", status: "paid", payment_type: "bank_transfer",
+                                        invoice_date: Date.new(2026, 3, 1), category: "Catégorie #{i}", structure: @asbl) }
+    cats = fiche(@brico.id, exercice: "tous").dig("repartition", "par_categorie")
+    assert_equal 6, cats.size
+    assert_equal "Catégorie 7", cats.first["libelle"]
+  end
+
+  test "toutes les pièces sont portées (jusqu'à 100 par sorte, comme la page v1), le lien mène à la liste filtrée" do
+    9.times { |i| depense(contact: @brico, euros: 1 + i, date: Date.new(2026, 1, 1) + i) }
+    f = fiche(@brico.id, exercice: "tous")
+    assert_equal 9, f["pieces"].size, "plus seulement les 8 dernières"
+    assert_equal 9, f.dig("pieces_total", "depenses")
+    assert_match %r{\A/app/administratif/depenses\?.*q=Brico\+Exemple}, f.dig("liens", "depenses")
+    assert_match(/exercice=tous/, f.dig("liens", "depenses"))
+  end
+
+  test "les mouvements à son nom qui attendent une pièce sont proposés au rapprochement, ceux qui soldent ses pièces sont rapprochés" do
+    compte = @hub.cash_accounts.create!(name: "Triodos", kind: "bank")
+    a = compte.transactions.create!(date: Date.new(2026, 3, 11), amount_cents: -12_100, counterpart: "BRICO EXEMPLE, SPRL", memo: "Facture 12", source: "manual", status: "unmatched")
+    compte.transactions.create!(date: Date.new(2026, 3, 11), amount_cents: -500, counterpart: "Boulangerie", source: "manual", status: "unmatched")
+    depense(contact: @brico, date: Date.new(2026, 3, 10))
+
+    m = fiche(@brico.id, exercice: "tous")["mouvements"]
+    assert_equal 1, m.dig("a_rapprocher", "total")
+    ligne = m.dig("a_rapprocher", "lignes").sole
+    assert_equal [ a.id, "2026-03-11", "BRICO EXEMPLE, SPRL", "Facture 12", "Triodos", -12_100 ],
+                 ligne.values_at("id", "date", "contrepartie", "libelle", "compte", "montant_cents")
+    assert_match %r{\A/app/administratif/rapprochement\?.*piece=#{a.id}}, ligne["url"]
+    assert_equal 0, m.dig("rapproches", "total")
+
+    # Rapproché : le mouvement qui solde une pièce de la période passe dans l'autre colonne.
+    ex = @hub.expenses.order(:id).last
+    soldant = compte.transactions.create!(date: Date.new(2026, 3, 12), amount_cents: -12_100, counterpart: "Virement", source: "manual", status: "unmatched")
+    soldant.update_columns(status: "matched", reconciled_document_type: "Expense", reconciled_document_id: ex.id)
+    m = fiche(@brico.id, exercice: "tous")["mouvements"]
+    assert_equal [ soldant.id ], m.dig("rapproches", "lignes").map { _1["id"] }
+  end
+
+  test "les mouvements d'un autre hub ne se montrent jamais" do
+    compte = @other_hub.cash_accounts.create!(name: "Ailleurs", kind: "bank")
+    compte.transactions.create!(date: Date.new(2026, 3, 11), amount_cents: -100, counterpart: "BRICO EXEMPLE", source: "manual", status: "unmatched")
+    depense(contact: @brico)
+    assert_equal 0, fiche(@brico.id, exercice: "tous").dig("mouvements", "a_rapprocher", "total")
+  end
+
+  test "un nom tapé sans contact : fiche sans facturation, répartition et mouvements portés aussi" do
+    depense(supplier: "SNCB", euros: 20)
+    f = fiche("par-nom", nom: "sncb", exercice: "tous")
+    assert_nil f["facturation"]
+    assert_equal [ 1, 1 ], [ f["pieces"].size, f.dig("par_periode", "lignes").size ]
+    assert_equal 2_000, f.dig("repartition", "par_pole").sole["cents"]
+  end
+
   MEME_ORIGINE = { "Origin" => "http://www.example.com" }.freeze
 
   test "modifier la fiche de facturation : les champs de la v1, un autre ignoré, jamais un contact d'un autre hub" do

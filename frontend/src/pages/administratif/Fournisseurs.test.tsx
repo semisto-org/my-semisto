@@ -73,7 +73,29 @@ const FICHE: FicheFournisseur = {
     { type: "recette", id: 9, date: "2026-11-20", libelle: "Atelier", montant_cents: 5_000, url: "/app/administratif/recettes?piece=9" },
     { type: "depense", id: 7, date: "2026-11-19", libelle: "Plants de haie", montant_cents: 12_100, url: "/app/administratif/depenses?piece=7" },
   ],
-  liens: { page: "/app/contacts/3" },
+  pieces_total: { depenses: 2, recettes: 1 },
+  par_periode: {
+    mode: "annee",
+    annee: null,
+    lignes: [
+      { periode: "2026", annee: 2026, depenses_ht: 10_000, depenses_tva: 2_100, depenses_ttc: 12_100, depenses_nb: 1, recettes_ttc: 5_000, recettes_nb: 1 },
+      { periode: "2025", annee: 2025, depenses_ht: 5_000, depenses_tva: 1_050, depenses_ttc: 6_050, depenses_nb: 1, recettes_ttc: 0, recettes_nb: 0 },
+    ],
+    total: { depenses_ht: 15_000, depenses_tva: 3_150, depenses_ttc: 18_150, recettes_ttc: 5_000, pieces: 3 },
+  },
+  repartition: {
+    par_pole: [
+      { pole_id: 1, libelle: "Pépinière", couleur: "#2f7d4f", cents: 10_000, nb: 1 },
+      { pole_id: null, libelle: "Sans pôle", couleur: "#5b5781", cents: 5_000, nb: 2 },
+    ],
+    par_categorie: [{ libelle: "Plants", cents: 10_000, nb: 1 }, { libelle: "Sans catégorie", cents: 5_000, nb: 2 }],
+  },
+  mouvements: {
+    a_rapprocher: { total: 1, lignes: [{ id: 41, date: "2026-11-21", contrepartie: "PEPINIERE EXEMPLE SPRL", libelle: "Facture 12", compte: "Triodos", montant_cents: -12_100, url: "/app/administratif/rapprochement?piece=41&exercice=tous" }] },
+    rapproches: { total: 0, lignes: [] },
+  },
+  annees: [2026, 2025],
+  liens: { page: "/app/contacts/3", depenses: "/app/administratif/depenses?q=P%C3%A9pini%C3%A8re+Exemple&exercice=tous", recettes: "/app/administratif/recettes?q=P%C3%A9pini%C3%A8re+Exemple&exercice=tous" },
 };
 import { trouverDialogue } from "../../test/attentes";
 
@@ -101,7 +123,7 @@ function stub({
       if (sommaire) return sommaire;
       if (url.includes("/my/administratif/colonnes/")) return ok({ colonnes: liste.colonnes });
       if (url.includes("/my/administratif/fournisseurs/par-nom"))
-        return ok({ fournisseur: { ...FICHE, contact_id: null, nom: "Papeterie Exemple", role: ROLE.fournisseur, facturation: null, contact: null, liens: { page: null } } });
+        return ok({ fournisseur: { ...FICHE, contact_id: null, nom: "Papeterie Exemple", role: ROLE.fournisseur, facturation: null, contact: null, liens: { ...FICHE.liens, page: null }, mouvements: { a_rapprocher: { total: 0, lignes: [] }, rapproches: { total: 0, lignes: [] } } } });
       if (/\/my\/administratif\/fournisseurs\/\d+/.test(url)) return ficheEnAttente ? new Promise(() => {}) : ok({ fournisseur: FICHE });
       if (url.includes("/my/administratif/fournisseurs")) return ok({ administratif_fournisseurs: filtree && url.includes("q=") ? filtree : liste });
       return ok({});
@@ -191,6 +213,90 @@ describe("Administratif, Fournisseurs", () => {
     await waitFor(() => expect(router.state.location.search).toBe("?exercice=2026"));
     await waitFor(() => expect(screen.queryByTestId("fiche-fournisseur")).toBeNull());
     await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("link", { name: "Pépinière Exemple" })));
+  });
+
+  // Ce que montrait la page v1 d'un fournisseur (suppliers#show, redirigée vers ce tiroir).
+  it("le tiroir porte la ventilation par année, par pôle et par catégorie de la page v1", async () => {
+    stub();
+    renderPage("/administratif/fournisseurs?contact=3&exercice=tous");
+    const fiche = await screen.findByTestId("fiche-fournisseur");
+    const periode = within(fiche).getByTestId("fournisseur-par-periode");
+    expect(within(periode).getByRole("heading", { name: "Par année" })).toBeInTheDocument();
+    const lignes = within(periode).getAllByTestId("fournisseur-periode-ligne");
+    expect(lignes.map((l) => within(l).getByRole("rowheader").textContent)).toEqual(["2026", "2025"]);
+    expect(lignes[0]!.textContent).toMatch(/100,00\s?€.*21,00\s?€.*121,00\s?€.*50,00\s?€/);
+    expect(within(periode).getByRole("columnheader", { name: "Recettes TTC" })).toBeInTheDocument();
+    expect(periode.querySelector("tfoot")!.textContent).toMatch(/181,50\s?€/);
+    const pole = within(fiche).getByTestId("fournisseur-par-pole");
+    expect(within(pole).getAllByRole("listitem").map((l) => l.textContent)).toEqual([expect.stringMatching(/^Pépinière · 1100,00\s?€$/), expect.stringMatching(/^Sans pôle · 250,00\s?€$/)]);
+    expect(within(fiche).getByText("Une dépense posée sur plusieurs pôles s'y partage à parts égales.")).toBeInTheDocument();
+    expect(within(fiche).getByTestId("fournisseur-par-categorie")).toHaveTextContent("Sans catégorie");
+  });
+
+  it("un exercice choisi passe au détail par trimestre ; les années du fournisseur se choisissent dans le tiroir", async () => {
+    const trimestres = { ...FICHE, par_periode: { mode: "trimestre" as const, annee: 2026, lignes: [{ ...FICHE.par_periode.lignes[0]!, periode: "T1", annee: null }], total: null } };
+    stub();
+    const router = renderPage("/administratif/fournisseurs?contact=3&exercice=2026");
+    await screen.findByTestId("fiche-fournisseur");
+    const nav = screen.getByRole("navigation", { name: "Période du fournisseur" });
+    expect(within(nav).getByRole("link", { name: "2026" })).toHaveAttribute("aria-current", "page");
+    expect(within(nav).getByRole("link", { name: "2025" })).toHaveAttribute("href", "/administratif/fournisseurs?contact=3&exercice=2025");
+    fireEvent.click(within(nav).getByRole("link", { name: "Tout" }));
+    await waitFor(() => expect(router.state.location.search).toContain("exercice=tous"));
+    cleanup();
+    vi.unstubAllGlobals();
+    vi.stubGlobal("fetch", vi.fn().mockImplementation((url: string) => {
+      const ok = (corps: unknown) => Promise.resolve(new Response(JSON.stringify(corps), { status: 200 }));
+      if (url.endsWith("/me")) return ok(me(["administratio"]));
+      const sommaire = repondreSommaireVide(url);
+      if (sommaire) return sommaire;
+      if (url.includes("/my/administratif/colonnes/")) return ok({ colonnes: LISTE.colonnes });
+      if (/\/my\/administratif\/fournisseurs\/\d+/.test(url)) return ok({ fournisseur: trimestres });
+      return ok({ administratif_fournisseurs: LISTE });
+    }));
+    renderPage("/administratif/fournisseurs?contact=3&exercice=2026");
+    const periode = await screen.findByTestId("fournisseur-par-periode");
+    expect(within(periode).getByRole("heading", { name: "Par trimestre (2026)" })).toBeInTheDocument();
+    expect(within(periode).getByRole("rowheader", { name: "T1" })).toBeInTheDocument();
+  });
+
+  it("le tiroir liste les mouvements bancaires à rapprocher, avec le lien vers le rapprochement", async () => {
+    stub();
+    renderPage("/administratif/fournisseurs?contact=3");
+    const fiche = await screen.findByTestId("fiche-fournisseur");
+    const attente = within(fiche).getByTestId("fournisseur-mouvements-a-rapprocher");
+    const [mouvement] = within(attente).getAllByTestId("fournisseur-mouvement");
+    expect(mouvement).toHaveTextContent("PEPINIERE EXEMPLE SPRL");
+    expect(mouvement).toHaveTextContent("Triodos · Facture 12");
+    expect(within(mouvement!).getByRole("link", { name: /Rapprocher/ })).toHaveAttribute("href", "/administratif/rapprochement?piece=41&exercice=tous");
+    expect(within(fiche).getByTestId("fournisseur-mouvements-rapproches")).toHaveTextContent("Aucun mouvement bancaire rapproché sur cette période.");
+  });
+
+  it("la liste des pièces est complète, par sorte, et renvoie à la liste au-delà de ce qu'elle porte", async () => {
+    stub();
+    renderPage("/administratif/fournisseurs?contact=3");
+    const fiche = await screen.findByTestId("fiche-fournisseur");
+    // 2 dépenses au total mais une seule portée : le lien mène à la liste filtrée sur le nom.
+    const depenses = within(fiche).getByTestId("fournisseur-depenses");
+    expect(within(depenses).getByRole("link", { name: "Voir les 2 dans la liste" })).toHaveAttribute("href", expect.stringContaining("/administratif/depenses?q="));
+    expect(within(fiche).getByTestId("fournisseur-recettes")).not.toHaveTextContent("Voir les");
+  });
+
+  it("un fournisseur sans pièce sur la période le dit, sans tableau vide", async () => {
+    const vide = { ...FICHE, chiffres: { ...FICHE.chiffres, depenses_nb: 0, recettes_nb: 0 }, pieces: [], pieces_total: { depenses: 0, recettes: 0 }, mouvements: { a_rapprocher: { total: 0, lignes: [] }, rapproches: { total: 0, lignes: [] } } };
+    vi.stubGlobal("fetch", vi.fn().mockImplementation((url: string) => {
+      const ok = (corps: unknown) => Promise.resolve(new Response(JSON.stringify(corps), { status: 200 }));
+      if (url.endsWith("/me")) return ok(me(["administratio"]));
+      const sommaire = repondreSommaireVide(url);
+      if (sommaire) return sommaire;
+      if (url.includes("/my/administratif/colonnes/")) return ok({ colonnes: LISTE.colonnes });
+      if (/\/my\/administratif\/fournisseurs\/\d+/.test(url)) return ok({ fournisseur: vide });
+      return ok({ administratif_fournisseurs: LISTE });
+    }));
+    renderPage("/administratif/fournisseurs?contact=3");
+    expect(await screen.findByTestId("fournisseur-vide")).toHaveTextContent("Aucune pièce pour ce fournisseur sur cette période.");
+    expect(screen.queryByTestId("fournisseur-par-periode")).toBeNull();
+    expect(screen.queryByTestId("fournisseur-mouvements")).toBeNull();
   });
 
   it("le tiroir d'un nom tapé : la fiche par nom, sans facturation", async () => {
