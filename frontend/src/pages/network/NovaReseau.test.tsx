@@ -30,7 +30,7 @@ const DONNEES: NovaReseau = {
       enabled: true,
       updated_on: "2026-11-30",
       body_html: "<p>Tout est un Recording.</p>",
-      v1_edit_url: null,
+      body_source_html: "<p>Tout est un Recording.</p>",
     },
     {
       id: 2,
@@ -39,7 +39,7 @@ const DONNEES: NovaReseau = {
       enabled: false,
       updated_on: "2026-11-02",
       body_html: "<p>Repos.</p>",
-      v1_edit_url: "/network/nova_skills/2/edit",
+      body_source_html: null,
     },
   ],
   repos: [{ id: 5, url: "https://github.com/semisto/nova-skills", enabled: true, has_token: true }],
@@ -83,7 +83,7 @@ afterEach(() => {
 });
 
 describe("Les savoirs de Nova du réseau", () => {
-  it("les savoirs (état, usage, date), un corps avec pièce jointe renvoie à la v1, les dépôts disent s'ils ont un jeton sans le montrer", async () => {
+  it("les savoirs (état, usage, date), un corps que l'éditeur ne garde pas se lit sans se réécrire, les dépôts disent s'ils ont un jeton sans le montrer", async () => {
     stub();
     renderPage();
     await waitFor(() => expect(document.activeElement?.textContent).toBe("Savoirs de Nova"));
@@ -93,9 +93,8 @@ describe("Les savoirs de Nova du réseau", () => {
     expect(premier!.textContent).toContain("Pour se repérer");
     expect(premier!.textContent).toContain("Modifié le 30 novembre 2026");
     expect(within(second!).getByTestId("network-nova-skill-state").textContent).toBe("Désactivé");
-    expect(within(second!).getByRole("link", { name: "Modifier « Savoir en pause » dans l'ancienne interface" }).getAttribute("href")).toBe(
-      "/network/nova_skills/2/edit",
-    );
+    expect(within(second!).getByRole("button", { name: "Modifier « Savoir en pause »" })).toBeInTheDocument();
+    expect(document.querySelector('a[href*="nova_skills"]')).toBeNull();
     const depot = screen.getByTestId("network-nova-repo");
     expect(depot.textContent).toContain("https://github.com/semisto/nova-skills");
     expect(depot.textContent).toContain("(avec jeton)");

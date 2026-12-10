@@ -40,8 +40,17 @@ module Api
         def update
           recording = recording_of!("Todo", params[:id])
           attrs = present_keys(*TODO_FIELDS, :subtasks, :completed)
+          exiger_corps_relisible!("notes_not_editable", "notes", attrs.key?(:notes), recording.recordable.notes)
+          # Les notes gardent leurs fichiers joints : gardés, neufs (envoi direct) ou retirés,
+          # comme la description d'une liste.
+          if attrs[:notes].present?
+            attrs[:notes] = CorpsRicheAvecPieces.resoudre(attrs[:notes].to_s, user: Current.user, hub: Current.hub,
+                                                          existants: CorpsRicheAvecPieces.sgids_de(recording.recordable.notes))
+          end
           todo = TodoComposer.revise!(recording, attrs, actor: Current.user)
           render_with_warning(recording.reload, attrs.key?(:assignee_ids) ? TodoComposer.absent_assignees(todo) : [])
+        rescue ApiDirectUpload::Refused => e
+          render_error(e.code, :unprocessable_content, field: "notes")
         end
 
         # POST /todosets/{id}/todos/bulk — #791 : assign | due | shift | move |

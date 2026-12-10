@@ -45,13 +45,13 @@ export const simpleSettings = (): SimpleSettings => ({
 
 export const skill = (id: number, title: string, extra: Partial<Skill> = {}): Skill => ({
   id, title, usage: null, kind: "savoir", meeting_type: null, enabled: true, pending: false, proposed_by: null,
-  proposed_on: "2026-11-02", updated_on: "2026-11-20", body_html: `<p>${title} : le détail</p>`, v1_edit_url: null, ...extra,
+  proposed_on: "2026-11-02", updated_on: "2026-11-20", body_html: `<p>${title} : le détail</p>`, body_source_html: `<p>${title} : le détail</p>`, ...extra,
 });
 
 export const novaSettings = (): NovaSettings => ({
   ...frame,
   proposals: [skill(1, "Tarif des stages", { pending: true, enabled: false, proposed_by: "Tom Dupont" })],
-  skills: [skill(2, "Horaires de la pépinière"), skill(3, "Ancien tarif", { enabled: false, v1_edit_url: "/hub_settings/nova_skills/3/edit" })],
+  skills: [skill(2, "Horaires de la pépinière"), skill(3, "Ancien tarif", { enabled: false, body_html: "<p>Une vidéo.</p>", body_source_html: null })],
   templates: [],
   network_skills: [{ id: 9, title: "Semisto en bref", usage: null }],
   repos: [{ id: 4, url: "https://github.com/exemple/nova-skills", enabled: true, has_token: true }],

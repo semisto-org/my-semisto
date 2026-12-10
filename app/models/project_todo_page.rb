@@ -52,12 +52,14 @@ class ProjectTodoPage
         created_at: todo.created_at.iso8601,
         due_on: t.due_on&.iso8601,
         notes_html: html(t.notes, "h1" => "h2"),
-        # Notes holding attachments (files, images) are edited in v1: the React
-        # editor works on rendered HTML and would drop the attachments.
-        notes_editable: t.notes.blank? || t.notes.body.attachments.none?,
+        # The notes the editor can keep (every attachment kind, see `EditeurRiche`) are edited
+        # on this page, from their source (attachments described); the others stay as they are.
+        notes_editable: editable_notes?(t),
+        notes_source_html: (CorpsRicheAvecPieces.source_html(t.notes) if editable_notes?(t) && writable),
         assignees: t.assignees.map { person(_1) },
         completion_watchers: t.completion_watchers.map { person(_1) },
-        recurrence: recurrence(t)
+        recurrence: recurrence(t),
+        repeat: repeat(t, writable)
       },
       subtasks: subtasks,
       comments: comments,
@@ -91,6 +93,19 @@ class ProjectTodoPage
     return nil if list.nil? || list.recordable.try(:loose)
 
     { id: list.id, title: list.title }
+  end
+
+  def editable_notes?(t) = t.notes.blank? || EditeurRiche.relisible_avec_pieces?(t.notes)
+
+  # The « Répéter » field (v1 todos/show): offered on a to-do with a due date that is not an
+  # occurrence (the schedule belongs to the series), to whoever can write. `rule` is the stored
+  # key, `options` the v1 palette in its order, `until` the optional last date.
+  def repeat(t, writable)
+    return nil unless writable && !t.instance? && t.due_on
+
+    { rule: t.recurrence.presence || "none",
+      until: t.recurrence_until&.iso8601,
+      options: Todo::RECURRENCES.map { |key| { value: key, label: Todo.recurrence_label(key) } } }
   end
 
   def recurrence(t)

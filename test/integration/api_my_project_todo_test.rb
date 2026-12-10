@@ -123,13 +123,87 @@ class ApiMyProjectTodoTest < ActionDispatch::IntegrationTest
     assert_equal series.id, occ.dig("todo", "recurrence", "series", "id")
   end
 
-  test "notes with an attachment are not editable in the app" do
+  test "notes with an attachment are editable in the app: source described, attachment kept on save; a raw video stays read-only" do
     t = todo(@list, "Plan")
     blob = ActiveStorage::Blob.create_and_upload!(io: file_fixture("avatar.png").open, filename: "plan.png", content_type: "image/png")
     backstage { t.recordable.update!(notes: %(<p>Le plan</p><action-text-attachment sgid="#{blob.attachable_sgid}"></action-text-attachment>)) }
     todo = read(t)["todo"]
-    assert_not todo["notes_editable"]
+    assert todo["notes_editable"]
     assert_includes todo["notes_html"], "<img"
+    assert_includes todo["notes_source_html"], %(filename="plan.png")
+
+    write(:patch, "/api/v1/todos/#{t.id}", { notes: todo["notes_source_html"].sub("Le plan", "Le plan révisé") })
+    assert_response :success
+    assert_equal 1, t.recordable.reload.notes.body.attachments.size, "the attached file is kept"
+    assert_includes t.recordable.notes.to_s, "Le plan révisé"
+
+    write(:patch, "/api/v1/todos/#{t.id}", { notes: %(<p>Sans.</p><action-text-attachment sgid="#{blob.attachable_sgid}x"></action-text-attachment>) })
+    assert_response :success
+    assert_equal 0, t.recordable.reload.notes.body.attachments.size, "a sgid the notes never carried attaches nothing"
+
+    v = todo(@list, "Vidéo")
+    backstage { v.recordable.update!(notes: "<p>Avant</p>") }
+    ActionText::RichText.where(record: v.recordable, name: "notes").update_all(body: %(<p>Avant</p><video src="https://exemple.org/v.mp4"></video>))
+    page = read(v)["todo"]
+    assert_not page["notes_editable"]
+    assert_nil page["notes_source_html"]
+    write(:patch, "/api/v1/todos/#{v.id}", { notes: "<p>Écrasé</p>" })
+    assert_response :unprocessable_content
+    assert_equal "notes_not_editable", JSON.parse(response.body).dig("error", "code")
+    assert_includes v.recordable.reload.notes.to_s, "video"
+    write(:patch, "/api/v1/todos/#{v.id}", { title: "Vidéo bis" })
+    assert_response :success, "without the notes field the rest still saves"
+  end
+
+  test "the « Répéter » field: palette and rule for a writer on a dated to-do; none on an occurrence, without a due date, or for a reader" do
+    t = todo(@list, "Arroser", due_on: Date.current + 2)
+    repeat = read(t).dig("todo", "repeat")
+    assert_equal "none", repeat["rule"]
+    assert_nil repeat["until"]
+    assert_equal Todo::RECURRENCES, repeat["options"].map { _1["value"] }
+    assert_equal "Ne pas répéter", repeat["options"].first["label"]
+
+    series = backstage { TodoComposer.add!(@list, creator: @other, attrs: { title: "Tailler", due_on: Date.current + 1, recurrence: "weekly", recurrence_until: Date.current + 60 }) }
+    repeat = read(series).dig("todo", "repeat")
+    assert_equal "weekly", repeat["rule"]
+    assert_equal (Date.current + 60).iso8601, repeat["until"]
+    instance = Recording.find(read(series).dig("todo", "recurrence", "instances").first["id"])
+    assert_nil read(instance).dig("todo", "repeat"), "the schedule belongs to the series"
+
+    assert_nil read(todo(@list, "Sans date")).dig("todo", "repeat"), "a rule needs an anchor"
+
+    closed, set = project("Fermé")
+    lecture = todo(list("Liste", todoset: set, project: closed), "Lire", project: closed, due_on: Date.current + 3)
+    assert_nil read(lecture, project: closed).dig("todo", "repeat")
+  end
+
+  test "changing the rule through PATCH /todos/:id: set, change with an end date, stop; a reader and a forged rule change nothing" do
+    t = todo(@list, "Arroser", due_on: Date.current + 2)
+    write(:patch, "/api/v1/todos/#{t.id}", { recurrence: "weekly", recurrence_until: (Date.current + 90).iso8601 })
+    assert_response :success
+    page = read(t).dig("todo")
+    assert_equal "series", page.dig("recurrence", "role")
+    assert_equal "weekly", page.dig("repeat", "rule")
+    assert_equal (Date.current + 90).iso8601, page.dig("repeat", "until")
+
+    write(:patch, "/api/v1/todos/#{t.id}", { recurrence: "daily", recurrence_until: "" })
+    page = read(t).dig("todo")
+    assert_equal "daily", page.dig("repeat", "rule")
+    assert_nil page.dig("repeat", "until")
+
+    write(:patch, "/api/v1/todos/#{t.id}", { recurrence: "none", recurrence_until: "" })
+    page = read(t).dig("todo")
+    assert_nil page["recurrence"], "the series is stopped"
+    assert_equal "none", page.dig("repeat", "rule")
+
+    write(:patch, "/api/v1/todos/#{t.id}", { recurrence: "toutes-les-lunes" })
+    assert_equal "none", read(t).dig("todo", "repeat", "rule"), "a rule outside the palette poses nothing"
+
+    closed, set = project("Fermé")
+    lecture = todo(list("Liste", todoset: set, project: closed), "Lire", project: closed, due_on: Date.current + 3)
+    write(:patch, "/api/v1/todos/#{lecture.id}", { recurrence: "weekly" })
+    assert_response :forbidden
+    assert_equal "none", lecture.recordable.reload.recurrence
   end
 
   test "the project resolves in its own hub, without X-Hub-Id" do

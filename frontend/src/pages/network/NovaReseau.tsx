@@ -12,10 +12,11 @@ import {
   type SavoirReseau,
 } from "../../api/networkNova";
 import { Echec, echecInitial } from "../../ui/Echec";
-import { bouton, carte, champ, etiquette, focus, lienDiscret, useFocusApres, useRefus } from "../hub/CadreReglages";
+import { bouton, carte, champ, etiquette, focus, useFocusApres, useRefus } from "../hub/CadreReglages";
 import { Confirm } from "../hub/NovaSettings";
 import { Announcement, errorReason, useAnnouncement } from "../hub/SimpleSettings";
 import { EditeurRiche } from "../messagerie/EditeurRiche";
+import { assainir } from "../messagerie/riche";
 import { useFocusALArrivee } from "../projet/annonceDArrivee";
 
 // Les savoirs GLOBAUX de Nova (v1 /network/nova_skills), réservés aux
@@ -127,21 +128,15 @@ function Savoirs({ d, ouvrir }: { d: Donnees; ouvrir: (s: SavoirReseau, retour: 
                 {s.usage && <p className="m-0 break-words text-sm text-loam-700">{s.usage}</p>}
                 <p className="m-0 text-sm text-loam-600">Modifié le {jour(s.updated_on)}</p>
               </div>
-              {s.v1_edit_url ? (
-                <a href={s.v1_edit_url} className={lienDiscret} aria-label={`Modifier « ${s.title} » dans l'ancienne interface`}>
-                  Modifier (ancienne interface)
-                </a>
-              ) : (
-                <button
-                  type="button"
-                  onClick={(e) => ouvrir(s, e.currentTarget)}
-                  className={`${bouton} border border-loam-900/20 text-loam-900`}
-                  aria-label={`Modifier « ${s.title} »`}
-                  data-testid="network-nova-skill-edit"
-                >
-                  Modifier
-                </button>
-              )}
+              <button
+                type="button"
+                onClick={(e) => ouvrir(s, e.currentTarget)}
+                className={`${bouton} border border-loam-900/20 text-loam-900`}
+                aria-label={`Modifier « ${s.title} »`}
+                data-testid="network-nova-skill-edit"
+              >
+                Modifier
+              </button>
             </li>
           ))}
         </ul>
@@ -165,7 +160,9 @@ function FormulaireSavoir({
   const [titre, setTitre] = useState(s?.title ?? "");
   const [usage, setUsage] = useState(s?.usage ?? "");
   const [actif, setActif] = useState(s ? s.enabled : true);
-  const corps = useRef(s?.body_html ?? "");
+  // Un corps que l'éditeur ne sait pas garder (une vidéo, un cadre) reste tel quel : il ne se réécrit pas.
+  const corpsEnLecture = Boolean(s) && s?.body_source_html == null;
+  const corps = useRef(s?.body_source_html ?? "");
   const [confirmer, setConfirmer] = useState(false);
   const enregistrer = useEnregistrerSavoirReseau();
   const retirer = useRetirerSavoirReseau();
@@ -180,7 +177,7 @@ function FormulaireSavoir({
     if (!titre.trim()) return refus.poser("Donne un titre.", "network-nova-title");
     refus.poser(null);
     enregistrer.mutate(
-      { id: s?.id ?? null, fields: { title: titre.trim(), usage: usage.trim(), enabled: actif, body: corps.current } },
+      { id: s?.id ?? null, fields: { title: titre.trim(), usage: usage.trim(), enabled: actif, ...(corpsEnLecture ? {} : { body: corps.current }) } },
       {
         onSuccess: () => {
           annoncer(s ? `« ${titre.trim()} » enregistré.` : `Savoir « ${titre.trim()} » ajouté pour tout le réseau.`);
@@ -230,18 +227,25 @@ function FormulaireSavoir({
         <p id="network-nova-body-help" className="m-0 text-sm text-loam-600">
           {d.max_body.toLocaleString("fr-BE")} caractères au plus ; au-delà, découpe en plusieurs savoirs.
         </p>
-        <div className="rounded-xl border border-loam-900/20 bg-white" data-testid="network-nova-skill-body">
-          <EditeurRiche
-            id="network-nova-body"
-            label="Le savoir"
-            labelledBy="network-nova-body-label"
-            describedBy="network-nova-body-help"
-            initial={s?.body_html ?? ""}
-            onChange={(html) => {
-              corps.current = html;
-            }}
-          />
-        </div>
+        {corpsEnLecture && s ? (
+          <>
+            <div className="break-words rounded-xl border border-loam-900/20 bg-loam-50 p-3 text-loam-800" data-testid="network-nova-body-readonly" dangerouslySetInnerHTML={{ __html: assainir(s.body_html) }} />
+            <p className="m-0 text-sm text-loam-600">Ce texte porte un élément que l'éditeur ne sait pas garder (une vidéo ou un cadre intégré) : il reste tel quel.</p>
+          </>
+        ) : (
+          <div className="rounded-xl border border-loam-900/20 bg-white" data-testid="network-nova-skill-body">
+            <EditeurRiche
+              id="network-nova-body"
+              label="Le savoir"
+              labelledBy="network-nova-body-label"
+              describedBy="network-nova-body-help"
+              initial={s?.body_source_html ?? ""}
+              onChange={(html) => {
+                corps.current = html;
+              }}
+            />
+          </div>
+        )}
       </div>
       <label className="inline-flex min-h-11 items-center gap-2 self-start text-loam-800">
         <input type="checkbox" checked={actif} onChange={(e) => setActif(e.target.checked)} className={`h-5 w-5 accent-brand-600 ${focus}`} />

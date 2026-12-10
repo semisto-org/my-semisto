@@ -20,7 +20,8 @@ describe("Réglages du hub : Nova", () => {
     expect(within(proposals).getByText("Tarif des stages : le détail")).toBeInTheDocument();
     const skills = screen.getByTestId("nova-skills");
     expect(within(skills).getByText("(coupé)")).toBeInTheDocument();
-    expect(within(skills).getByRole("link", { name: "Modifier « Ancien tarif » dans l'ancienne interface" })).toHaveAttribute("href", "/hub_settings/nova_skills/3/edit");
+    expect(within(skills).getByRole("button", { name: "Modifier « Ancien tarif »" })).toBeInTheDocument();
+    expect(document.querySelector('a[href*="nova_skills"]')).toBeNull();
     expect(screen.getByTestId("nova-network-skills")).toHaveTextContent("Semisto en bref");
     expect(screen.getByText("Aucun gabarit : Nova rédige alors au plan par défaut (L'essentiel, Décisions, Par sujet).")).toBeInTheDocument();
     expect(screen.getByTestId("nova-repos")).toHaveTextContent("(avec jeton)");
@@ -114,6 +115,18 @@ describe("Réglages du hub : Nova", () => {
     expect(writes(calls)[1]!.url).toBe("/api/v1/hub_settings/nova_skills/1");
     expect(body).not.toHaveProperty("enabled");
     expect(body.body).toBe("<p>Tarif des stages : le détail</p>");
+  });
+
+  it("un corps que l'éditeur ne garde pas se lit tel quel et ne se réécrit pas : le geste n'envoie pas `body`", async () => {
+    const { calls } = stub();
+    renderPage("/hub/settings/nova");
+    fireEvent.click(await screen.findByRole("button", { name: "Modifier « Ancien tarif »" }));
+    await screen.findByRole("heading", { name: "Modifier « Ancien tarif »" });
+    expect(screen.getByTestId("nova-body-readonly")).toHaveTextContent("Une vidéo.");
+    fireEvent.click(screen.getByTestId("nova-save"));
+    await waitFor(() => expect(writes(calls)).toHaveLength(1));
+    expect(writes(calls)[0]!.url).toBe("/api/v1/hub_settings/nova_skills/3");
+    expect((writes(calls)[0]!.body as { nova_skill: Record<string, unknown> }).nova_skill).not.toHaveProperty("body");
   });
 
   it("un dépôt sans adresse https est refusé sans appel ; sinon il part avec son jeton", async () => {

@@ -34,11 +34,16 @@ module Api
         def create
           skill = NovaSkill.create!(skill_params)
           render json: { nova_skill: skill_json(skill) }, status: :created
+        rescue ApiDirectUpload::Refused => e
+          render_error(e.code, :unprocessable_content, field: "body")
         end
 
         def update
-          @skill.update!(skill_params)
+          exiger_corps_relisible!("body_not_editable", "body", corps_envoye?, @skill.body)
+          @skill.update!(skill_params(existants: CorpsRicheAvecPieces.sgids_de(@skill.body)))
           render json: { nova_skill: skill_json(@skill) }
+        rescue ApiDirectUpload::Refused => e
+          render_error(e.code, :unprocessable_content, field: "body")
         end
 
         def destroy
@@ -54,11 +59,15 @@ module Api
 
         def set_skill = @skill = globaux.find(params[:id])
 
-        def skill_params
+        def skill_params(existants: [])
           champs = params.permit(:title, :usage, :enabled, :body)
           champs = champs.merge(params[:nova_skill].permit(:title, :usage, :enabled, :body)) if params[:nova_skill].respond_to?(:permit)
+          # Le corps garde ses fichiers joints : gardés, neufs (envoi direct) ou retirés.
+          champs[:body] = CorpsRicheAvecPieces.resoudre(champs[:body].to_s, user: Current.user, hub: Current.hub, existants: existants) if champs[:body].present?
           champs.merge(hub_id: nil, kind: NovaSkill::SAVOIR)
         end
+
+        def corps_envoye? = params.key?(:body) || (params[:nova_skill].respond_to?(:key?) && params[:nova_skill].key?(:body))
 
         def skill_json(skill)
           body = skill.body&.body
@@ -69,9 +78,9 @@ module Api
             enabled: skill.enabled,
             updated_on: skill.updated_at.to_date.iso8601,
             body_html: body ? ActionController::Base.helpers.sanitize(body.to_html) : "",
-            # Une pièce jointe dans le corps : l'écran de l'app ne sait pas la
-            # garder, il renvoie alors à l'édition de l'ancienne interface.
-            v1_edit_url: body && body.attachables.any? ? "/network/nova_skills/#{skill.id}/edit" : nil
+            # Le corps tel que l'éditeur le reprend, pièces jointes décrites. Nil quand il porte un
+            # élément que l'éditeur ne sait pas garder : il se lit alors tel quel.
+            body_source_html: (CorpsRicheAvecPieces.source_html(skill.body) if EditeurRiche.relisible_avec_pieces?(skill.body))
           }
         end
       end
