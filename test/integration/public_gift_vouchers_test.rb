@@ -7,7 +7,7 @@ class PublicGiftVouchersTest < ActionDispatch::IntegrationTest
     @user = users(:one)
     @hub = hubs(:wallonie)
     @type = @hub.training_types.create!(name: "Semisto Experience")
-    @kind = @hub.gift_voucher_kinds.create!(name: "Semisto Experience", training_type: @type, price_cents: 5_000, vat_rate: "21",
+    @kind = @hub.gift_voucher_kinds.create!(name: "Semisto Experience", training_type: @type, price_cents: 5_000, duo_price_cents: 9_000, vat_rate: "21",
                                             description: "Une journée au choix")
   end
 
@@ -37,7 +37,7 @@ class PublicGiftVouchersTest < ActionDispatch::IntegrationTest
       post public_gift_vouchers_path(@hub.slug), params: form(amount_cents: 1)
     end
     voucher = GiftVoucher.last
-    assert_equal 10_000, voucher.amount_cents
+    assert_equal 9_000, voucher.amount_cents
     assert_redirected_to public_payment_path(voucher.pending_payment.pay_token)
 
     get public_payment_path(voucher.pending_payment.pay_token)

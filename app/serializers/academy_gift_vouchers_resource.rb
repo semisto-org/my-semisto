@@ -32,7 +32,7 @@ class AcademyGiftVouchersResource
   def self.kind(k)
     {
       id: k.id, nom: k.name, description: k.description, type_activite_id: k.training_type_id,
-      type_activite: k.training_type&.name, prix_cents: k.price_cents, taux_tva: k.vat_rate,
+      type_activite: k.training_type&.name, prix_cents: k.price_cents, prix_duo_cents: k.duo_price_cents, taux_tva: k.vat_rate,
       duo: k.duo, actif: k.active, position: k.position
     }
   end

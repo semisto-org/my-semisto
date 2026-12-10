@@ -3,7 +3,8 @@
 # Un type de bon = une place à une activité d'un type d'activité précis
 # (Semisto Experience 50 €, Immersion 2 jours 260 €, Semaine Focus 980 € TVAC),
 # vendu à la place : jamais de solde à gérer. `duo` propose aussi le bon pour
-# deux places. Réglé dans Academy › Bons-cadeaux, sans développement.
+# deux places, à un prix duo fixé par type (Michael, 2026-12-10). Réglé dans
+# Academy › Bons-cadeaux, sans développement.
 class CreateGiftVoucherKinds < ActiveRecord::Migration[8.1]
   def change
     create_table :gift_voucher_kinds do |t|
@@ -14,6 +15,7 @@ class CreateGiftVoucherKinds < ActiveRecord::Migration[8.1]
       t.integer :price_cents, null: false
       t.string :vat_rate, null: false, default: "21"
       t.boolean :duo, null: false, default: true
+      t.integer :duo_price_cents
       t.boolean :active, null: false, default: true
       t.integer :position, null: false, default: 0
       t.timestamps

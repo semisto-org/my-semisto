@@ -188,6 +188,11 @@ function LigneType({ t, annoncer, onModifier }: { t: TypeDeBon; annoncer: (t: st
       </span>
       <span className="text-lg font-black tabular-nums text-loam-900">
         {euros(t.prix_cents)} <span className="text-sm font-normal text-loam-600">la place</span>
+        {t.duo && t.prix_duo_cents != null && (
+          <span className="block text-right text-sm font-semibold text-feuille-700">
+            {euros(t.prix_duo_cents)} <span className="font-normal text-loam-600">le duo</span>
+          </span>
+        )}
       </span>
       <span className="flex items-center gap-2">
         <button type="button" className={`${bouton} bg-white text-loam-900 ring-1 ring-inset ring-loam-900/15`} onClick={(e) => onModifier(e.currentTarget)}>
@@ -236,6 +241,7 @@ function FormulaireType({ d, type, onFini, onAnnuler }: { d: Donnees; type?: Typ
     description: type?.description ?? "",
     training_type_id: type ? String(type.type_activite_id) : "",
     price_euros: type ? String(type.prix_cents / 100).replace(".", ",") : "",
+    duo_price_euros: type?.prix_duo_cents != null ? String(type.prix_duo_cents / 100).replace(".", ",") : "",
     vat_rate: type?.taux_tva ?? (d.taux_tva.includes("21") ? "21" : (d.taux_tva[0] ?? "")),
     duo: type?.duo ?? true,
     active: type?.actif ?? true,
@@ -251,7 +257,10 @@ function FormulaireType({ d, type, onFini, onAnnuler }: { d: Donnees; type?: Typ
       return;
     }
     enregistrer.mutate(
-      { id: type?.id, champs: { ...champs, price_euros: champs.price_euros.replace(",", ".") } },
+      {
+        id: type?.id,
+        champs: { ...champs, price_euros: champs.price_euros.replace(",", "."), duo_price_euros: champs.duo ? champs.duo_price_euros.replace(",", ".") : "" },
+      },
       {
         onSuccess: () => onFini(type ? `Bon « ${champs.name} » enregistré.` : `Bon « ${champs.name} » créé.`),
         onError: (er) => setErreur(messageErreur(er)),
@@ -302,6 +311,12 @@ function FormulaireType({ d, type, onFini, onAnnuler }: { d: Donnees; type?: Typ
           <input type="checkbox" className="h-5 w-5" checked={champs.duo} onChange={(e) => pose("duo", e.target.checked)} />
           Proposer aussi le duo (deux places)
         </label>
+        {champs.duo && (
+          <label className="flex flex-col gap-1">
+            <span className={etiquette}>Prix du duo, deux places, TVA comprise (€)</span>
+            <input className={`${champ} w-40`} required inputMode="decimal" value={champs.duo_price_euros} onChange={(e) => pose("duo_price_euros", e.target.value)} placeholder="90" data-testid="prix-duo" />
+          </label>
+        )}
         <label className="inline-flex min-h-11 items-center gap-2 text-[15px] text-loam-800">
           <input type="checkbox" className="h-5 w-5" checked={champs.active} onChange={(e) => pose("active", e.target.checked)} />
           En vente sur la page d'achat

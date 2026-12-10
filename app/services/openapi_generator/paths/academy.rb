@@ -68,6 +68,7 @@ class OpenapiGenerator
                              param("price_euros", type: "number", description: "Price of ONE place, VAT included."),
                              param("vat_rate", description: "VAT rate of the sale (single-purpose voucher: VAT due at sale)."),
                              param("duo", type: "boolean", description: "Also sold for two places."),
+                             param("duo_price_euros", type: "number", description: "Price of the duo (both places together), VAT included. Required when duo is true."),
                              param("active", type: "boolean", description: "false hides it from the purchase page."),
                              param("position", type: "integer") ]
         slot_fields = [ param("training_type_id", type: "integer", description: "Activity type flagged experience (e.g. « Semisto Experience »)."),

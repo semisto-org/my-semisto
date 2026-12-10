@@ -13,7 +13,7 @@
 # Réglage hub-scopé (patron PromoCode, ISC-204). Un type qui a déjà servi ne se
 # supprime pas : on le désactive, il disparaît de la page d'achat.
 class GiftVoucherKind < ApplicationRecord
-  EDITABLE_ATTRIBUTES = %i[name description training_type_id price_euros vat_rate duo active position].freeze
+  EDITABLE_ATTRIBUTES = %i[name description training_type_id price_euros duo_price_euros vat_rate duo active position].freeze
 
   belongs_to :hub
   scope_regime :hub # ISC-204
@@ -29,22 +29,32 @@ class GiftVoucherKind < ApplicationRecord
   validates :name, presence: true, length: { maximum: 120 }
   validates :description, length: { maximum: 600 }
   validates :price_cents, numericality: { only_integer: true, greater_than: 0 }
+  validates :duo_price_cents, numericality: { only_integer: true, greater_than: 0 }, if: :duo?
   validates :vat_rate, inclusion: { in: ->(kind) { kind.hub&.vat_rate_options || [] } }
   validate :training_type_of_the_hub
 
   # Le formulaire saisit des euros (« 50 » ou « 260,50 »).
   def price_euros = price_cents && (price_cents / 100.0)
-
   def price_euros=(value)
-    raw = value.to_s.strip.tr(",", ".")
-    self.price_cents = raw.blank? ? nil : (BigDecimal(raw) * 100).round.to_i
-  rescue ArgumentError
-    self.price_cents = nil
+    self.price_cents = self.class.cents(value)
   end
 
-  # Le prix d'un bon pour 1 ou 2 places. Le duo n'a pas de remise : on y offre
-  # un moment partagé, pas une réduction.
-  def price_for(places) = price_cents * places.to_i
+  # Le prix du duo, TVAC, pour les deux places ensemble (Michael, 2026-12-10 :
+  # un prix fixé par type, par exemple 90 € au lieu de 100 €).
+  def duo_price_euros = duo_price_cents && (duo_price_cents / 100.0)
+  def duo_price_euros=(value)
+    self.duo_price_cents = self.class.cents(value)
+  end
+
+  def self.cents(value)
+    raw = value.to_s.strip.tr(",", ".")
+    raw.blank? ? nil : (BigDecimal(raw) * 100).round.to_i
+  rescue ArgumentError
+    nil
+  end
+
+  # Le prix d'un bon pour 1 ou 2 places : le duo a son propre prix.
+  def price_for(places) = places.to_i == 2 && duo_price_cents ? duo_price_cents : price_cents * places.to_i
 
   def places_offered = duo? ? [ 1, 2 ] : [ 1 ]
 

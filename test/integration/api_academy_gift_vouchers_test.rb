@@ -23,14 +23,14 @@ class ApiAcademyGiftVouchersTest < ActionDispatch::IntegrationTest
   end
 
   test "créer, lire, désactiver un type ; supprimer refusé une fois vendu" do
-    post "/api/v1/academio/gift_voucher_kinds", params: { name: "Semaine Focus", training_type_id: @type.id, price_euros: "980", vat_rate: "21" }, headers: academio_headers
+    post "/api/v1/academio/gift_voucher_kinds", params: { name: "Semaine Focus", training_type_id: @type.id, price_euros: "980", duo_price_euros: "1800", vat_rate: "21" }, headers: academio_headers
     assert_response :created
     kind_id = JSON.parse(response.body).dig("gift_voucher_kind", "id")
 
     get "/api/v1/my/academy/gift-vouchers", headers: academio_headers
     assert_response :success
     page = JSON.parse(response.body)["academy_gift_vouchers"]
-    assert_equal [ 98_000 ], page["types"].map { _1["prix_cents"] }
+    assert_equal [ [ 98_000, 180_000 ] ], page["types"].map { [ _1["prix_cents"], _1["prix_duo_cents"] ] }
     assert_includes page["lien_public"], "/gift-vouchers/#{@hub.slug}"
     assert_includes page["sous_onglets"].map { _1["cle"] }, "gift_vouchers"
 

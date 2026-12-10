@@ -15,6 +15,7 @@ export type TypeDeBon = {
   type_activite_id: number;
   type_activite: string | null;
   prix_cents: number;
+  prix_duo_cents: number | null;
   taux_tva: string;
   duo: boolean;
   actif: boolean;
@@ -59,6 +60,7 @@ export type ChampsType = {
   description: string;
   training_type_id: string;
   price_euros: string;
+  duo_price_euros: string;
   vat_rate: string;
   duo: boolean;
   active: boolean;

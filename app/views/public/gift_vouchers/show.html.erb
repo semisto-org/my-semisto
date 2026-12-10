@@ -36,6 +36,9 @@
           <span class="shrink-0 text-right">
             <span class="block text-xl font-semibold text-brand-600"><%= eur_cents(kind.price_cents) %></span>
             <span class="block text-xs text-loam-500"><%= t("gift_vouchers.public.per_place") %></span>
+            <% if kind.duo? && kind.duo_price_cents %>
+              <span class="mt-1 block text-sm font-medium text-feuille-700" data-testid="duo-price-<%= kind.id %>"><%= t("gift_vouchers.public.duo_price", price: eur_cents(kind.duo_price_cents)) %></span>
+            <% end %>
           </span>
         </label>
       <% end %>

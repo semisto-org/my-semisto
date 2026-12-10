@@ -94,7 +94,7 @@ class GiftVoucher < ApplicationRecord
 
     places = Integer(places.to_s, exception: false) || 1
     transaction do
-      voucher = create!(hub: kind.hub, kind: kind, places: places, unit_price_cents: kind.price_cents,
+      voucher = create!(hub: kind.hub, kind: kind, places: places, unit_price_cents: kind.price_for(places) / [ places.to_i, 1 ].max,
                         amount_cents: kind.price_for(places), **attrs)
       voucher.payments.create!(amount_cents: voucher.amount_cents, status: "pending")
       voucher

@@ -23,7 +23,7 @@ const PAGE: BonsCadeaux = {
   lien_public: "https://my.exemple.org/gift-vouchers/wallonie",
   types_activite: [{ id: 5, nom: "Semisto Experience" }, { id: 6, nom: "Immersion jardin-forêt" }],
   taux_tva: ["0", "6", "21"],
-  types: [{ id: 1, nom: "Semisto Experience", description: "", type_activite_id: 5, type_activite: "Semisto Experience", prix_cents: 5000, taux_tva: "21", duo: true, actif: true, position: 0 }],
+  types: [{ id: 1, nom: "Semisto Experience", description: "", type_activite_id: 5, type_activite: "Semisto Experience", prix_cents: 5000, prix_duo_cents: 9000, taux_tva: "21", duo: true, actif: true, position: 0 }],
   totaux: { vendus: 2, montant_cents: 15000, places: 3, places_utilisees: 1 },
   bons: [
     { id: 10, code: "CADEAU-AAAA-BBBB", type: "Semisto Experience", places: 2, places_utilisees: 0, montant_cents: 10000, etat: "scheduled", etat_libelle: "Payé, envoi programmé",
@@ -96,6 +96,7 @@ describe("Academy, Bons-cadeaux", () => {
     const form = screen.getByTestId("formulaire-type");
     fireEvent.change(within(form).getByLabelText("Nom du bon"), { target: { value: "Immersion de 2 jours" } });
     fireEvent.change(within(form).getByLabelText("Prix d'une place, TVA comprise (€)"), { target: { value: "260,5" } });
+    fireEvent.change(within(form).getByLabelText("Prix du duo, deux places, TVA comprise (€)"), { target: { value: "480" } });
     const choix = within(form).getByRole("combobox", { name: "Valable pour le type d'activité" });
     fireEvent.focus(choix);
     fireEvent.change(choix, { target: { value: "immersion" } });
@@ -103,6 +104,6 @@ describe("Academy, Bons-cadeaux", () => {
     fireEvent.click(within(form).getByRole("button", { name: "Créer le bon" }));
     await waitFor(() => expect(appels.some((a) => a.url.endsWith("/academio/gift_voucher_kinds") && a.method === "POST")).toBe(true));
     const envoi = JSON.parse(appels.find((a) => a.url.endsWith("/academio/gift_voucher_kinds"))!.body!);
-    expect(envoi).toMatchObject({ name: "Immersion de 2 jours", training_type_id: "6", price_euros: "260.5", vat_rate: "21", duo: true, active: true });
+    expect(envoi).toMatchObject({ name: "Immersion de 2 jours", training_type_id: "6", price_euros: "260.5", duo_price_euros: "480", vat_rate: "21", duo: true, active: true });
   });
 });

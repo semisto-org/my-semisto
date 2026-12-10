@@ -8,7 +8,7 @@ class GiftVoucherTest < ActiveSupport::TestCase
   setup do
     @hub = hubs(:wallonie)
     @type = @hub.training_types.create!(name: "Immersion jardin-forêt")
-    @kind = @hub.gift_voucher_kinds.create!(name: "Immersion de 2 jours", training_type: @type, price_cents: 26_000, vat_rate: "21")
+    @kind = @hub.gift_voucher_kinds.create!(name: "Immersion de 2 jours", training_type: @type, price_cents: 26_000, duo_price_euros: "480", vat_rate: "21")
   end
 
   def order(**overrides)
@@ -22,13 +22,23 @@ class GiftVoucherTest < ActiveSupport::TestCase
     voucher.reload
   end
 
-  test "la commande naît en attente, avec un code et le paiement du prix tiré du type" do
+  test "la commande naît en attente, avec un code et le paiement du prix duo tiré du type" do
     voucher = order(places: 2)
     assert voucher.pending?
     assert_match(/\ACADEAU-[A-Z2-9]{4}-[A-Z2-9]{4}\z/, voucher.code)
-    assert_equal 52_000, voucher.amount_cents
-    assert_equal 52_000, voucher.pending_payment.amount_cents
+    assert_equal 48_000, voucher.amount_cents
+    assert_equal 24_000, voucher.unit_price_cents
+    assert_equal 48_000, voucher.pending_payment.amount_cents
+    assert_equal 26_000, order.amount_cents
     assert_nil voucher.promo_code
+  end
+
+  test "un type qui propose le duo exige son prix duo" do
+    @kind.duo_price_cents = nil
+    assert_not @kind.valid?
+    assert @kind.errors.key?(:duo_price_cents)
+    @kind.duo = false
+    assert @kind.valid?
   end
 
   test "pas de duo si le type ne le propose pas ; pas d'envoi programmé dans le passé" do

@@ -21,6 +21,7 @@ fr:
         training_type_id: "Type d'activité"
         training_type: "Type d'activité"
         price_cents: "Prix par place"
+        duo_price_cents: "Prix duo"
         vat_rate: "TVA"
   gift_vouchers:
     description:
@@ -46,12 +47,14 @@ fr:
       kind_in_use: "Ce type de bon a déjà été vendu : désactive-le plutôt que de le supprimer."
     pdf:
       eyebrow: "Bon-cadeau Semisto Academy"
+      for: "Pour %{name}"
       places:
-        one: "Une place pour %{name}"
-        other: "%{count} places pour %{name}, à vivre à deux"
+        one: "Une place, à la date de ton choix"
+        other: "%{count} places, à vivre à deux, à la date de ton choix"
       from: "De la part de %{name}"
       code_label: "Ton code à l'inscription"
       validity: "Valable jusqu'au %{date}."
+      validity_pending: "Valable un an à partir de sa livraison."
       how: "Choisis ta date parmi les activités Semisto Academy (semisto.org) et tape ce code dans le formulaire d'inscription : ta place est déjà payée."
     public:
       page_title: "Offrir une activité Semisto Academy"
@@ -60,6 +63,7 @@ fr:
       intro: "Offre une journée ou une semaine pour apprendre à créer une forêt comestible. La personne choisit sa date, le bon est valable un an."
       kind_title: "Le bon"
       per_place: "la place"
+      duo_price: "duo : %{price}"
       places_1: "Une place"
       places_1_desc: "Pour une personne."
       places_2: "Duo, deux places"

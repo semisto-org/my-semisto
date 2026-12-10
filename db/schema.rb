@@ -1240,6 +1240,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_09_150100) do
     t.integer "position", default: 0, null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.integer "duo_price_cents"
     t.index ["hub_id"], name: "index_gift_voucher_kinds_on_hub_id"
     t.index ["training_type_id"], name: "index_gift_voucher_kinds_on_training_type_id"
   end
