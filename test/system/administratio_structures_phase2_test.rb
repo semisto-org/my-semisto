@@ -1,8 +1,10 @@
 require "application_system_test_case"
 
 # #405 — structures phase 2 : les sélecteurs de structure des écrans Administratio
-# (Membres, Caisse, Vue d'ensemble) et la création d'une AG dans une structure (la liste des
-# AG est en React : son filtre par structure se prouve dans `api_my_administratif_gouvernance_test.rb`).
+# (Membres, Caisse, Vue d'ensemble). La liste des AG et leur formulaire sont en React : le filtre par
+# structure se prouve dans `api_my_administratif_gouvernance_test.rb`, la création dans une structure
+# choisie (et le refus d'une structure d'un autre hub) dans `administratio_structures_phase2_test.rb`
+# (intégration) et `api_parite_administratio_test.rb`.
 class AdministratioStructuresPhase2Test < ApplicationSystemTestCase
   setup do
     @user = users(:one)
@@ -10,17 +12,6 @@ class AdministratioStructuresPhase2Test < ApplicationSystemTestCase
     InterfaceGrant.create!(user: @user, interface: "administratio", hub: @hub)
     @default = @hub.structures.find_by(default: true) || @hub.structures.create!(name: "ASBL principale", default: true)
     @second = @hub.structures.create!(name: "Yggdrasil ASBL", vat_regime: "franchise", position: 1)
-  end
-
-  test "créer une AG dans la seconde structure depuis le formulaire" do
-    sign_in_as @user
-    visit new_administratio_general_assembly_path
-    js_fill "general_assembly[title]", "AG extraordinaire"
-    select "Yggdrasil ASBL", from: "general_assembly[structure_id]"
-    js_submit "[data-testid=assembly-form] input[type=submit]"
-    assert_current_path "/app/administratif/assemblees", ignore_query: true
-    assert_equal @second, @hub.general_assemblies.find_by(title: "AG extraordinaire").structure
-    screenshot_responsive("administratio-ag-nouvelle-structure")
   end
 
   test "la caisse affichée suit la structure choisie" do

@@ -45,6 +45,7 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
     @produit = @hub.shop_products.create!(name: "Pommier", price_euros: "40", vat_rate: "6", stock_quantity: 10)
     @vente = @hub.shop_sales.create!(sold_at: Date.current, payment_method: "bank_card",
                                      items_attributes: [ { shop_product_id: @produit.id, quantity: 1 } ])
+    @assemblee = @hub.general_assemblies.create!(held_on: Date.current, title: "AG ordinaire")
   end
 
   # [clé de la table, route v1, chemin React attendu]
@@ -73,6 +74,9 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
       [ "academio/contacts#index", academio_contacts_path(q: "lea", tag_id: 3, page: 2), "/app/academy/annuaire/reseau?page=2&q=lea&tag_id=3" ],
       [ "academio/contacts#show", academio_contact_path(@contact), "/app/academy/contacts/#{@contact.id}" ],
       [ "academio/contacts#new", new_academio_contact_path(role: "facilitator"), "/app/academy/contacts/new?role=facilitator" ],
+      [ "academio/contacts#edit", edit_academio_contact_path(@contact), "/app/academy/contacts/#{@contact.id}/edit" ],
+      # `step` et `new` (l'étape ouverte dans le panneau v1) ne s'emportent pas : l'éditeur React ouvre ses formulaires lui-même.
+      [ "academio/workflows#show", academio_type_workflow_path(@type, step: 3, new: "before"), "/app/academy/types/#{@type.id}/workflow" ],
       [ "academio/participants#index", academio_participants_path(type_id: @type.id, session_id: 5, q: "lou"),
         "/app/academy/annuaire?q=lou&session_id=5&type_id=#{@type.id}" ],
       [ "academio/facilitators#index", academio_facilitators_path(q: "lou"), "/app/academy/annuaire/formateurs?q=lou" ],
@@ -101,6 +105,8 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
       [ "administratio/membership_fee_rates#index", administratio_membership_fee_rates_path, "/app/administratif/membres/bareme" ],
       [ "administratio/general_assemblies#index", administratio_general_assemblies_path(structure_id: @structure.id, exercice: 2025),
         "/app/administratif/assemblees?exercice=2025&structure_id=#{@structure.id}" ],
+      [ "administratio/general_assemblies#new", new_administratio_general_assembly_path(structure_id: @structure.id),
+        "/app/administratif/assemblees?piece=nouvelle&structure_id=#{@structure.id}" ],
       [ "administratio/invoice_email_templates#index", administratio_invoice_emails_path, "/app/administratif/modeles-factures" ],
       [ "administratio/invoice_email_templates#edit", administratio_edit_invoice_email_path(@structure, @pole),
         "/app/administratif/modeles-factures?pole=#{@pole.id}&structure=#{@structure.id}" ],
@@ -711,7 +717,7 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
     recette_ailleurs = @other_hub.revenues.create!(name: "Ailleurs", amount_excl_vat_euros: "1", vat_rate: "0", status: "draft",
                                                   payment_method: "bank_transfer")
     [ academio_activity_path(type), edit_academio_location_path(lieu), academio_contact_path(autre),
-      contacto_contact_path(autre), edit_academio_experience_slot_path(creneau),
+      edit_academio_contact_path(autre), academio_type_workflow_path(type), contacto_contact_path(autre), edit_academio_experience_slot_path(creneau),
       new_contacto_merge_path(contact_id: autre.id), administratio_coda_import_path(@import),
       administratio_expense_path(depense_ailleurs), administratio_revenue_path(recette_ailleurs) ].each do |chemin|
       get chemin
@@ -729,6 +735,8 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
 
     get administratio_general_assemblies_path(structure_id: ailleurs.id)
     assert_redirected_to "/app/administratif/assemblees"
+    get new_administratio_general_assembly_path(structure_id: ailleurs.id)
+    assert_redirected_to "/app/administratif/assemblees?piece=nouvelle"
     get administratio_peppol_invoices_path(facture: facture_ailleurs.id)
     assert_redirected_to "/app/administratif/peppol"
     get administratio_products_path(piece: produit_ailleurs.id)
@@ -757,7 +765,7 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
       administratio_fiscal_years_path, administratio_transactions_path, administratio_sales_invoices_path,
       administratio_members_path, administratio_subsidies_path, administratio_mileage_claims_path,
       administratio_fournisseurs_path, new_administratio_sale_path, edit_administratio_sale_path(@vente),
-      new_administratio_general_assembly_path, edit_administratio_product_path(@produit) ].each do |chemin|
+      edit_administratio_general_assembly_path(@assemblee), edit_administratio_product_path(@produit) ].each do |chemin|
       get chemin
       assert_response :success, chemin
     end
@@ -770,10 +778,6 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
     get edit_academio_type_path(@type)
     assert_response :success
     get edit_contacto_contact_path(@contact)
-    assert_response :success
-    get edit_academio_contact_path(@contact)
-    assert_response :success
-    get academio_type_workflow_path(@type)
     assert_response :success
     get academio_documents_path
     assert_response :success

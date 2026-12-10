@@ -15,6 +15,11 @@ class Administratio::GeneralAssembliesController < Administratio::BaseController
   end
 
   def new
+    # « Nouvelle assemblée » est le tiroir de la liste React (`?piece=nouvelle`) ; la structure est celle
+    # que le filtre a retenue (jamais celle d'un autre hub). Un échec d'enregistrement (`create`) rend
+    # toujours le formulaire v1.
+    return if redirige_vers_react(structure_id: @filter_structure&.id)
+
     @assembly = current_hub.general_assemblies.new(held_on: Date.current)
   end
 
