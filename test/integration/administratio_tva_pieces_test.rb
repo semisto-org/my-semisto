@@ -1,8 +1,10 @@
 require "test_helper"
 
-# 2026-10-21 — la page TVA montre les pièces du trimestre (dépenses, recettes,
-# ventes shop), dit ce qui manque à chacune, et chaque champ qui pèse sur la
-# déclaration s'y corrige en ligne ; les grilles se recalculent dans la réponse.
+# 2026-10-21 : les pièces du trimestre se corrigent depuis la page TVA, un champ à la fois ;
+# les grilles se recalculent dans la réponse. La PAGE (`tva#show`, ses trois onglets, ses manques, son
+# filtre « À corriger ») est celle de l'écran React : elle est lue par `GET /my/administratif/tva`
+# (`api_my_administratif_tva_test.rb`). Ici, le geste v1 (`PATCH …/field`, réponse en Turbo Stream) qui
+# reste servi, et la liste blanche partagée avec l'API (`Administratio::TvaPiecesEcriture`).
 class AdministratioTvaPiecesTest < ActionDispatch::IntegrationTest
   STREAM = { "Accept" => "text/vnd.turbo-stream.html, text/html" }.freeze
 
@@ -31,46 +33,9 @@ class AdministratioTvaPiecesTest < ActionDispatch::IntegrationTest
     patch administratio_tva_piece_champ_path(@ctx.merge(kind: kind, id: piece.id)), params: { field: field, value: value, **extra }, headers: STREAM
   end
 
-  test "les trois onglets listent les pièces du trimestre, et ce qui manque à chacune" do
-    etrangere = depense(name: "Google Workspace", billing_zone: "intra_eu", supplier: "Google Ireland")
-    depense(name: "Hors trimestre", invoice_date: Date.new(2026, 4, 2))
-    recette(name: "Brouillon", status: "draft")
-    recette(name: "Caragana", category: "Shop")
-
-    get administratio_tva_path(@ctx)
-    assert_response :success
-    assert_select "[data-testid=tva-pieces-depenses] [data-testid=tva-piece-depense]", count: 1
-    assert_select "tr#tva_expense_#{etrangere.id}[data-manques='missing_document reverse_charge supplier_vat_number']" do
-      assert_select "[data-testid=tva-repere][data-niveau=bloque]", text: /3/
-      assert_select "[data-testid=tva-depense-eu-vat-rate].bg-danger-50"
-      %w[invoice-date contrepartie vat-number category pole-ids expense-type vat-rate billing-zone supply-nature eu-vat-rate status].each do |c|
-        assert_select "[data-testid=tva-depense-#{c}][data-controller~=cellule]"
-      end
-    end
-    assert_select "[data-testid=tva-onglet-depenses-manques]", text: "1"
-    assert_select "datalist#tva-contacts"
-
-    get administratio_tva_path(@ctx.merge(onglet: "recettes"))
-    assert_select "[data-testid=tva-piece-recette]", count: 1
-    assert_select "[data-manques~=draft]"
-
-    get administratio_tva_path(@ctx.merge(onglet: "shop"))
-    assert_select "[data-testid=tva-piece-shop]", count: 1, text: /Caragana/
-  end
-
-  test "le filtre « À corriger » ne garde que les pièces à qui il manque quelque chose" do
-    ok = depense(name: "Complète")
-    ok.documents.attach(io: StringIO.new("%PDF-1.4"), filename: "f.pdf", content_type: "application/pdf")
-    depense(name: "Sans pièce")
-    get administratio_tva_path(@ctx.merge(a_corriger: "1"))
-    assert_select "[data-testid=tva-piece-depense]", count: 1, text: /Sans pièce/
-  end
-
   # 2026-10-22 — facture Technologue : une pièce belge sans TVA, autoliquidée.
   test "une pièce belge sans TVA s'autoliquide depuis la page TVA (cocontractant, grille 87)" do
     ex = depense(name: "Technologue", vat_rate: "0", supplier: "Technologue SARL")
-    get administratio_tva_path(@ctx)
-    assert_select "#tva_expense_#{ex.id} [data-testid=tva-depense-eu-vat-rate]"
     champ("expense", ex, "eu_vat_rate", "21")
     assert_response :success
     assert_equal 2100, ex.reload.eu_vat_cents
@@ -107,8 +72,7 @@ class AdministratioTvaPiecesTest < ActionDispatch::IntegrationTest
 
   test "recette : rubrique, taux, pôle, date, statut" do
     rev = recette(vat_rate: "0", legal_rubric: "autres")
-    get administratio_tva_path(@ctx.merge(onglet: "recettes"))
-    assert_select "[data-manques~=zero_rate]"
+    assert_includes VatReturn.new(@hub, VatReturn::Quarter.new(2026, 3), structure: @structure).piece_issues(rev).map { _1[:key] }, :zero_rate
     champ("revenue", rev, "legal_rubric", "subsides")
     assert_equal "subsides", rev.reload.legal_rubric
     champ("revenue", rev, "vat_rate", "exempt")

@@ -18,13 +18,22 @@ class AdministratioExerciceTest < ActionDispatch::IntegrationTest
   end
 
   test "le choix tient d'un écran à l'autre, et « tous les exercices » lève le filtre" do
+    # La page TVA est celle de l'écran React : la barre se lit sur une autre page v1 encore servie (Subsides).
     get administratio_reconciliation_path(exercice: @annee - 1)
-    get administratio_tva_path
+    get administratio_subsidies_path
     assert_select "[data-testid=administratio-exercice-nom]", text: "Exercice #{@annee - 1}"
 
     get administratio_reconciliation_path(exercice: "tous")
-    get administratio_tva_path
+    get administratio_subsidies_path
     assert_select "[data-testid=administratio-exercice-nom]", text: "Tous les exercices"
+
+    # La redirection de la page TVA emporte le choix retenu (l'année de la barre, ou `tous`).
+    structure = Structure.default_for(@hub)
+    get administratio_tva_path(quarter: "#{@annee}-T2")
+    assert_redirected_to "/app/administratif/tva?exercice=tous&quarter=#{@annee}-T2&structure_id=#{structure.id}"
+    get administratio_reconciliation_path(exercice: @annee)
+    get administratio_tva_path(quarter: "#{@annee}-T2")
+    assert_redirected_to "/app/administratif/tva?exercice=#{@annee}&quarter=#{@annee}-T2&structure_id=#{structure.id}"
   end
 
   test "le rapprochement et son badge ne comptent que les mouvements de l'exercice" do
@@ -38,9 +47,10 @@ class AdministratioExerciceTest < ActionDispatch::IntegrationTest
   end
 
   test "un trimestre TVA demandé par lien emmène l'exercice avec lui" do
+    structure = Structure.default_for(@hub)
     get administratio_tva_path(exercice: @annee)
     get administratio_tva_path(quarter: "#{@annee - 1}-T4")
-    assert_select "[data-testid=administratio-exercice-nom]", text: "Exercice #{@annee - 1}"
+    assert_redirected_to "/app/administratif/tva?exercice=#{@annee - 1}&quarter=#{@annee - 1}-T4&structure_id=#{structure.id}"
     get administratio_reconciliation_path
     assert_select "[data-testid=administratio-exercice-nom]", text: "Exercice #{@annee - 1}"
   end

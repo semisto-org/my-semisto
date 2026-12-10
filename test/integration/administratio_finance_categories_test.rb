@@ -84,7 +84,7 @@ class AdministratioFinanceCategoriesTest < ActionDispatch::IntegrationTest
 
   test "la barre d'Administratif mène aux catégories, et sans grant on n'y entre pas" do
     sign_in_member
-    get administratio_tva_path # une page v1 encore servie, avec la barre
+    get administratio_subsidies_path # une page v1 encore servie, avec la barre
     assert_select "[data-testid=administratio-tab-finance_categories]"
     get administratio_finance_categories_path
     assert_redirected_to "/app/administratif/categories"
