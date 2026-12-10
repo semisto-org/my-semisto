@@ -110,13 +110,20 @@ class TodosetRetours1035Test < ActionDispatch::IntegrationTest
 
   # ══ ISC-889 — L'ÉCRAN DES PARAMÈTRES DU HILL CHART ══════════════════════════
 
+  # « Paramètres du hill chart » (quelles listes sont suivies, avec leur état) est une section de
+  # la page React de la colline : la v1 y redirige (`RedirectionReact`), sauf pour une session
+  # Academy (écrans React clés par la session), où la page v1 reste servie. C'est dans un projet
+  # `academy` que ce test la mesure ; côté React : `api_my_project_hill_chart_test.rb` et
+  # `Colline.test.tsx`.
   test "« Paramètres du hill chart » liste les listes et leur état de suivi" do
-    autre = Recording.compose!(bucket: @project, creator: @user, parent: @set,
-                               recordable: Todolist.new, title: "Mise en œuvre")
-    @liste.recordable.update!(tracked_on_hill: true, hill_position: 40,
-                              hill_color: Todolist::HILL_COLORS.first)
+    session = Project.create!(hub: @hub, name: "Session de taille", kind: "academy", creator: @user)
+    session.project_memberships.create!(user: @user)
+    set = session.install_tool!(kind: "todoset", name: "To-dos", creator: @user).root_recording
+    suivie = Recording.compose!(bucket: session, creator: @user, parent: set, recordable: Todolist.new, title: "Préparation")
+    autre = Recording.compose!(bucket: session, creator: @user, parent: set, recordable: Todolist.new, title: "Mise en œuvre")
+    suivie.recordable.update!(tracked_on_hill: true, hill_position: 40, hill_color: Todolist::HILL_COLORS.first)
 
-    get hill_chart_settings_path(@set)
+    get hill_chart_settings_path(set)
     assert_response :success
     assert_select "h1", text: I18n.t("ui.hill_settings")
     assert_select "[data-testid=hill-settings-row]", 2
@@ -125,7 +132,7 @@ class TodosetRetours1035Test < ActionDispatch::IntegrationTest
     assert_match autre.title, response.body
   end
 
-  test "l'écran des paramètres pose et retire le suivi, et y revient" do
+  test "le suivi demandé depuis l'écran des paramètres pose et retire le suivi, et y revient" do
     post track_on_hill_todolist_path(@liste), params: { retour: "reglages" }
     assert_redirected_to hill_chart_settings_path(@set)
     assert @liste.recordable.reload.tracked_on_hill?

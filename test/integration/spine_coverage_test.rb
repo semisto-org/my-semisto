@@ -146,7 +146,15 @@ class SpineCoverageTest < ActionDispatch::IntegrationTest
       rec.recordable.update!(body: "<div>corps</div>")
       [ rec, builder_request_path(rec) ]
     when "Document", "Upload", "CloudLink"
-      vault = @project.install_tool!(kind: "vault", name: "Docs", creator: @user).root_recording
+      # La page v1 d'un lien cloud redirige vers l'app React (`RedirectionReact`), sauf pour une
+      # session Academy, dont les écrans React sont clés par la session : c'est là que la page v1
+      # (fil, abonnés, •••) reste servie, donc là que la probe la mesure.
+      projet = @project
+      if type == "CloudLink"
+        projet = Project.create!(hub: @hub, name: "Session de taille", kind: "academy", creator: @user)
+        projet.project_memberships.create!(user: @user)
+      end
+      vault = projet.install_tool!(kind: "vault", name: "Docs", creator: @user).root_recording
       case type
       when "Document"
         rec = Recording.compose!(bucket: @project, creator: @user, parent: vault, recordable: Document.new, title: "D")
@@ -158,7 +166,7 @@ class SpineCoverageTest < ActionDispatch::IntegrationTest
         upload.file.attach(io: file_fixture("sample.txt").open, filename: "sample.txt", content_type: "text/plain")
         [ rec, upload_path(rec) ]
       else
-        rec = Recording.compose!(bucket: @project, creator: @user, parent: vault,
+        rec = Recording.compose!(bucket: projet, creator: @user, parent: vault,
                                  recordable: CloudLink.new(url: "https://exemple.test/x", service: "other"), title: "L")
         [ rec, cloud_link_path(rec) ]
       end

@@ -114,8 +114,8 @@ describe("Page d'un message", () => {
     expect(within(article).getByRole("button", { name: "Suivre ce message" })).toHaveAttribute("aria-pressed", "false");
 
     expect(screen.getByRole("link", { name: /Tableau de messages/ })).toHaveAttribute("href", "/projets/7/messages");
-    // Reste à la v1 : enregistrer une note vocale sur le message lui-même.
-    expect(screen.getByRole("link", { name: "Ouvrir dans l'ancienne version : enregistrer une note vocale sur ce message" })).toHaveAttribute("href", "/ouvrir/recording/101");
+    // La note vocale se pose depuis le fil (FilDuRecording) : plus de lien « ancienne version » qui bouclerait.
+    expect(screen.queryByRole("link", { name: /enregistrer une note vocale sur ce message/ })).toBeNull();
 
     const fil = screen.getByRole("region", { name: "Commentaires" });
     expect(within(fil).getByText("bêches").tagName).toBe("STRONG");

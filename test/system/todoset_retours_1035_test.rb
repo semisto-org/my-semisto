@@ -293,28 +293,41 @@ class TodosetRetours1035SystemTest < ApplicationSystemTestCase
     end
   end
 
-  test "« Paramètres du hill chart » s'ouvre depuis le menu et pose le suivi" do
+  # Les paramètres du hill chart sont une section de la page React de la colline : le menu de la
+  # page des tâches (v1) y mène. Suivre et ne plus suivre une liste : `Colline.test.tsx`.
+  test "« Paramètres du hill chart » s'ouvre depuis le menu, dans l'app React" do
     sign_in_as @user
     visit todoset_path(@set)
     ouvrir_le_menu_de_page
     find("[data-testid=todoset-menu-hill-settings]").click
 
-    assert_selector "h1", text: I18n.t("ui.hill_settings"), wait: ATTENTE_SERVEUR
-    assert_selector "[data-testid=hill-settings-row]", count: 2
-    first("[data-testid=hill-settings-track]").click
-    assert_selector "[data-testid=hill-settings-untrack]", wait: ATTENTE_SERVEUR
-    assert @liste.recordable.reload.tracked_on_hill?
+    assert_current_path "/app/projets/#{@set.bucket_id}/taches/hill-chart", wait: ATTENTE_SERVEUR
+    assert_selector "h1", text: "Hill Chart", wait: ATTENTE_SERVEUR
+  end
 
-    # Le nouvel écran tient à 390 px comme les autres.
+  # Le contrôle de débordement du rendu mobile de l'ancien écran des paramètres, porté sur la page
+  # React qui l'a remplacé : la section « Listes suivies » tient à 390 px.
+  test "la section des listes suivies de la colline tient à 390 px, sans débordement" do
+    sign_in_as @user
+    bascule_sur_le_hub!
     en_mobile do
-      visit hill_chart_settings_path(@set)
-      assert_selector "[data-testid=hill-settings-row]", count: 2, wait: ATTENTE_SERVEUR
+      visit "/app/projets/#{@set.bucket_id}/taches/hill-chart"
+      assert_selector "[data-testid=hill-settings-lists] li", count: 2, wait: ATTENTE_SERVEUR
       assert_equal 0, page.evaluate_script(
-        "document.documentElement.scrollWidth - document.documentElement.clientWidth")
+        "document.documentElement.scrollWidth - document.documentElement.clientWidth"),
+        "la page de la colline ne déborde pas horizontalement à 390 px"
     end
   end
 
   private
+
+  # `session[:hub_id]` décide du hub que lit l'app React : on le pose par l'écran des hubs, comme
+  # `mes_boosts_v2_test`.
+  def bascule_sur_le_hub!
+    visit hubs_path
+    within("[data-testid=hub-list] li", text: @hub.name) { js_click("button", text: I18n.t("hubs.switch")) }
+    assert_no_current_path hubs_path, wait: ATTENTE_SERVEUR
+  end
 
   # Déplier un `<details>` et le PROUVER par la visibilité de ce qu'il contient.
   # On rejoue le clic tant que le repli n'est pas ouvert : c'est une CONDITION

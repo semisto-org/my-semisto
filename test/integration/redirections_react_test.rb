@@ -209,6 +209,119 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
     SpaController.html_path = html_avant
   end
 
+  # --- Projets et leurs outils (lot 1) ------------------------------------------
+
+  def decor_projets
+    @projet = Project.create!(hub: @hub, name: "Verger", kind: "circle", creator: @user)
+    @projet.project_memberships.create!(user: @user)
+    @coffre = @projet.install_tool!(kind: "vault", name: "Docs", creator: @user).root_recording
+    @lien = Recording.compose!(bucket: @projet, creator: @user, parent: @coffre,
+                               recordable: CloudLink.new(url: "https://exemple.test/x", service: "other"), title: "Tableur")
+    @todoset = @projet.install_tool!(kind: "todoset", name: "À faire", creator: @user).root_recording
+  end
+
+  def lignes_projets
+    [
+      [ "cloud_links#show", cloud_link_path(@lien), "/app/projets/#{@projet.id}/documents/lien/#{@lien.id}" ],
+      [ "hill_charts#settings", hill_chart_settings_path(@todoset), "/app/projets/#{@projet.id}/taches/hill-chart#colline-reglages" ],
+      [ "todolist_template_copies#new", new_todoset_template_copy_path(@todoset), "/app/projets/#{@projet.id}/taches/modeles" ]
+    ]
+  end
+
+  test "les pages v1 d'un lien cloud, des réglages de la colline et du choix d'un modèle de liste redirigent vers leur écran React" do
+    decor_projets
+    lignes_projets.each do |cle, v1, react|
+      get v1
+      assert_redirected_to react, "#{cle} (#{v1})"
+    end
+  end
+
+  test "Projets : un élément d'un autre hub, ou inconnu, reste un 404 et ne révèle rien" do
+    decor_projets
+    ailleurs = Project.create!(hub: @other_hub, name: "Ailleurs", kind: "circle", creator: @user)
+    coffre = ailleurs.install_tool!(kind: "vault", name: "Docs", creator: @user).root_recording
+    lien = Recording.compose!(bucket: ailleurs, creator: @user, parent: coffre,
+                              recordable: CloudLink.new(url: "https://exemple.test/y", service: "other"), title: "Autre")
+    todoset = ailleurs.install_tool!(kind: "todoset", name: "À faire", creator: @user).root_recording
+    [ cloud_link_path(lien), hill_chart_settings_path(todoset), new_todoset_template_copy_path(todoset),
+      cloud_link_path(id: 0), hill_chart_settings_path(todoset_id: 0), new_todoset_template_copy_path(todoset_id: 0) ].each do |chemin|
+      get chemin
+      assert_response :not_found, chemin
+    end
+  end
+
+  test "Projets : dans le MÊME hub, un membre « Ses projets » non membre d'un projet sur invitation reçoit un 404 sans Location" do
+    decor_projets
+    @projet.update!(access: "invite_only")
+    membre = users(:two) # membre de Wallonie, ni membre de « Verger » ni admin du hub
+    Membership.find_by!(user: membre, hub: @hub).update!(role: "member", projects_access: "own")
+    sign_out
+    sign_in_as membre
+    post switch_hub_path(@hub)
+
+    lignes_projets.each do |cle, v1, _|
+      get v1
+      assert_response :not_found, cle
+      assert_nil response.headers["Location"], "#{cle} : un 404 ne dit pas que l'élément existe"
+    end
+  end
+
+  test "Projets : le projet de l'adresse React est celui du recording, jamais celui de la requête" do
+    decor_projets
+    autre = Project.create!(hub: @hub, name: "Potager", kind: "circle", creator: @user)
+    autre.project_memberships.create!(user: @user)
+
+    get cloud_link_path(@lien, projet: autre.id)
+    assert_redirected_to "/app/projets/#{@projet.id}/documents/lien/#{@lien.id}"
+    get hill_chart_settings_path(@todoset, projet: autre.id)
+    assert_redirected_to "/app/projets/#{@projet.id}/taches/hill-chart#colline-reglages"
+    get new_todoset_template_copy_path(@todoset, projet: autre.id)
+    assert_redirected_to "/app/projets/#{@projet.id}/taches/modeles"
+  end
+
+  test "Projets : sans connexion, la porte d'entrée, jamais l'écran React" do
+    decor_projets
+    sign_out
+    lignes_projets.each do |cle, v1, _|
+      get v1
+      assert_redirected_to new_session_path, cle
+    end
+  end
+
+  test "Projets : une session Academy, ou l'outil que l'app ne lit pas, garde sa page v1 (pas de redirection vers un écran qui répondrait 404)" do
+    decor_projets
+    session = Project.create!(hub: @hub, name: "Session de taille", kind: "academy", creator: @user)
+    session.project_memberships.create!(user: @user)
+    coffre = session.install_tool!(kind: "vault", name: "Docs", creator: @user).root_recording
+    lien = Recording.compose!(bucket: session, creator: @user, parent: coffre,
+                              recordable: CloudLink.new(url: "https://exemple.test/z", service: "other"), title: "Programme")
+    todoset_academy = session.install_tool!(kind: "todoset", name: "À faire", creator: @user).root_recording
+    # Les pages React de tâches lisent LE premier outil Tâches du projet : un second reste en v1.
+    second = @projet.install_tool!(kind: "todoset", name: "À faire aussi", creator: @user).root_recording
+
+    [ cloud_link_path(lien), hill_chart_settings_path(todoset_academy), new_todoset_template_copy_path(todoset_academy),
+      hill_chart_settings_path(second), new_todoset_template_copy_path(second) ].each do |chemin|
+      get chemin
+      assert_response :success, chemin
+    end
+  end
+
+  test "Projets : ce que l'écran React ne couvre pas reste servi (historique de la colline, message, document)" do
+    decor_projets
+    tableau = @projet.install_tool!(kind: "message_board", name: "Annonces", creator: @user).root_recording
+    message = Recording.compose!(bucket: @projet, creator: @user, parent: tableau, recordable: Message.new, title: "Point météo")
+    document = Recording.compose!(bucket: @projet, creator: @user, parent: @coffre, recordable: Document.new, title: "Charte")
+    document.recordable.update!(body: "<div>corps</div>")
+
+    # L'historique : le ••• de chaque entrée offre « Copier le lien », que l'écran React n'a pas.
+    # Le message et le document : lot 2 (parité à vérifier, tests v1 de contenu à porter un par un).
+    [ hill_chart_history_path(@todoset), message_path(message), document_path(document),
+      vault_path(@coffre), message_board_path(tableau), todoset_path(@todoset) ].each do |chemin|
+      get chemin
+      assert_response :success, chemin
+    end
+  end
+
   test "chaque page v1 de la liste redirige vers son écran React, en gardant ses paramètres" do
     lignes.each do |cle, v1, react|
       get v1
@@ -217,7 +330,8 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
   end
 
   test "la table RedirectionReact n'a pas d'entrée sans ligne ici, ni l'inverse (sauf les fils, testés à part)" do
-    assert_equal (RedirectionReact::ENTREES.keys.reject { |cle| cle.start_with?("my_semisto/") } - [ "academio/experience_conversations#show" ]).sort, (lignes + lignes_reglages).map(&:first).sort
+    decor_projets
+    assert_equal (RedirectionReact::ENTREES.keys.reject { |cle| cle.start_with?("my_semisto/") } - [ "academio/experience_conversations#show" ]).sort, (lignes + lignes_reglages + lignes_projets).map(&:first).sort
   end
 
   test "le fil d'une conversation Experience : id du hub redirigé vers son fil React" do

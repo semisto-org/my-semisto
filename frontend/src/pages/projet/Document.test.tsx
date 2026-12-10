@@ -138,8 +138,8 @@ describe("La page d'un document", () => {
     const historique = screen.getByRole("region", { name: "Historique (1)" });
     expect(within(historique).getByText(/Version de/)).toHaveTextContent("Julie Exemple");
     expect(within(historique).getByText("Premier jet du plan.")).toBeInTheDocument();
-    // Reste à la v1 : enregistrer une note vocale sur le document lui-même.
-    expect(screen.getByRole("link", { name: "Ouvrir dans l'ancienne version : enregistrer une note vocale sur ce document" })).toHaveAttribute("href", "/ouvrir/recording/301");
+    // La note vocale se pose depuis le fil (FilDuRecording) : plus de lien « ancienne version » qui bouclerait.
+    expect(screen.queryByRole("link", { name: /enregistrer une note vocale sur ce document/ })).toBeNull();
     expect(screen.queryByLabelText("Note vocale")).toBeNull();
     await waitFor(() => expect(appels.find((a) => a.url.endsWith("/recordings/301/read"))).toMatchObject({ method: "POST", hub: "3" }));
   });

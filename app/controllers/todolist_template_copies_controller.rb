@@ -6,6 +6,10 @@ class TodolistTemplateCopiesController < ApplicationController
 
   def new
     @todoset = visible_recording!("Todoset", params[:todoset_id])
+    # Le choix du modèle vit dans l'app React (`RedirectionReact`), sauf pour une session
+    # Academy ou un outil Tâches éteint : la page v1 reste alors servie.
+    return if redirige_recording_vers_react(@todoset)
+
     @templates = current_hub.todolist_templates.ordered.includes(:items)
   end
 

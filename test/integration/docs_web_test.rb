@@ -63,9 +63,14 @@ class DocsWebTest < ActionDispatch::IntegrationTest
     assert_select "[data-testid=upload-versions] [data-testid=version-download]"
   end
 
-  # ISC-152 — un lien cloud ouvre SA PROPRE page (métadonnées + bouton vers le service).
+  # ISC-152 : un lien cloud ouvre SA PROPRE page (métadonnées + bouton vers le service). Dans l'app
+  # React pour un projet ordinaire (`LienCloud.test.tsx`) ; la v1 redirige, sauf pour une session
+  # Academy, dont la page v1 reste servie : c'est elle que ce test mesure.
   test "la page d'un lien cloud expose l'URL et un bouton vers le service" do
-    cl = Recording.compose!(bucket: @project, creator: @user, parent: @vault,
+    session = Project.create!(hub: @hub, name: "Session de taille", kind: "academy", creator: @user)
+    session.project_memberships.create!(user: @user)
+    coffre = session.install_tool!(kind: "vault", name: "Docs & Files", creator: @user).root_recording
+    cl = Recording.compose!(bucket: session, creator: @user, parent: coffre,
       recordable: CloudLink.new(url: "https://drive.google.com/file/d/abc", service: "google_drive", notes: "Devis"),
       title: "Doc partagé")
 

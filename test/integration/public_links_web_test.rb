@@ -206,8 +206,15 @@ class PublicLinksWebTest < ActionDispatch::IntegrationTest
   # bouton créait bien un lien — et l'URL envoyée à quelqu'un d'extérieur
   # répondait 404. La promesse se rompait chez le destinataire, jamais chez
   # l'auteur : personne ne pouvait le voir depuis l'application.
+  #
+  # Le lien cloud est construit dans une session Academy : sa page v1 redirige vers l'app React
+  # pour tout autre projet, et reste servie pour une session Academy (écrans React clés par la
+  # session). Côté React : `api_gestes_de_l_element_test.rb`.
   test "un type que le visiteur ne sait pas lire ne propose pas de lien public" do
-    rec = Recording.compose!(bucket: @project, creator: @user, parent: @vault,
+    session = Project.create!(hub: @hub, name: "Session de taille", kind: "academy", creator: @user)
+    session.project_memberships.create!(user: @user)
+    coffre = session.install_tool!(kind: "vault", name: "Docs & Files", creator: @user).root_recording
+    rec = Recording.compose!(bucket: session, creator: @user, parent: coffre,
                              recordable: CloudLink.new(url: "https://drive.example/x"),
                              title: "Le tableur")
 
