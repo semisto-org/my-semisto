@@ -74,6 +74,32 @@ class ApiMyAdministratifDepuisMouvementTest < ActionDispatch::IntegrationTest
     assert_not_equal "Plants de haie", v["name"]
   end
 
+  test "un mouvement que l'écran ne rapprocherait pas est refusé sous un code nommé, jamais prérempli" do
+    rapproche = @compte.transactions.create!(date: Date.new(2026, 3, 13), amount_euros: "20", direction: "out", counterpart: "Déjà Payé")
+    piece = @hub.expenses.create!(name: "Terreau", amount_excl_vat_euros: "20", vat_rate: "0", status: "paid", payment_type: "bank_transfer", invoice_date: Date.new(2026, 3, 13))
+    rapproche.update_columns(reconciled_document_type: "Expense", reconciled_document_id: piece.id)
+    ecarte = @compte.transactions.create!(date: Date.new(2026, 3, 14), amount_euros: "5", direction: "out", counterpart: "Frais", status: "ignored")
+    espece = @compte.transactions.create!(date: Date.new(2026, 3, 15), amount_euros: "8", direction: "out", counterpart: "Espèces")
+    espece.update_columns(source: "cash_expense")
+
+    get DEPENSES, params: { from_transaction: rapproche.id }
+    assert_response :unprocessable_content
+    assert_equal "movement_reconciled", response.parsed_body.dig("error", "code")
+    get DEPENSES, params: { from_transaction: ecarte.id }
+    assert_equal "movement_ignored", response.parsed_body.dig("error", "code")
+    get DEPENSES, params: { from_transaction: espece.id }
+    assert_equal "cash_piece_movement", response.parsed_body.dig("error", "code")
+    get DEPENSES, params: { from_transaction: @entree.id }
+    assert_response :unprocessable_content
+    assert_equal "direction_mismatch", response.parsed_body.dig("error", "code")
+    get RECETTES, params: { from_transaction: @sortie.id }
+    assert_response :unprocessable_content
+    assert_equal "direction_mismatch", response.parsed_body.dig("error", "code")
+    get RECETTES, params: { from_transaction: ecarte.id }
+    assert_equal "movement_ignored", response.parsed_body.dig("error", "code")
+    assert_not_includes response.body, "Déjà Payé"
+  end
+
   test "l'OpenAPI documente from_transaction sur les deux formulaires" do
     get "/api/v1/openapi.json"
     paths = response.parsed_body["paths"]

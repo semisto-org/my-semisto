@@ -5,6 +5,7 @@ import {
   chercherProjets,
   enregistrerDepense,
   messageRefus,
+  messageRefusMouvement,
   messageRefusRapprochement,
   rapprocherPiece,
   refusDe,
@@ -62,7 +63,7 @@ export function FormulaireDepense({
         <Champs key={`${id}-${dupliquer}-${depuis}`} id={id} depuis={id || dupliquer ? null : depuis} initial={requete.data.valeurs} options={requete.data.options} onEnregistree={onEnregistree} onAnnuler={onAnnuler} />
       ) : requete.isError ? (
         <p role="alert" className="m-0 px-6 py-5">
-          {messageRefus(refusDe(requete.error), "Impossible de charger le formulaire.")}
+          {messageRefusMouvement(refusDe(requete.error), "Impossible de charger le formulaire.")}
         </p>
       ) : (
         <p role="status" className="m-0 px-6 py-5 text-loam-600">

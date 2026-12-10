@@ -505,6 +505,30 @@ describe("Administratif, Dépenses", () => {
     const rapproche = appels.find((a) => a.method === "POST" && a.url.endsWith("/administratio/transactions/5/reconcile"))!;
     expect(JSON.parse(rapproche.body!)).toEqual({ document_type: "Expense", document_id: 42 });
     await waitFor(() => expect(router.state.location.pathname).toBe("/administratif/rapprochement"));
+    // L'annonce voyage avec la navigation : le Rapprochement la dit, la région live de la page quittée n'existe plus.
+    expect((router.state.location.state as { annonce?: string }).annonce).toBe("Dépense « Godets » créée et rapprochée du mouvement.");
+  });
+
+  it("Créer la dépense depuis un mouvement : le retour reprend les filtres du Rapprochement (retour=), jamais une adresse externe", async () => {
+    const creer = async (retour: string) => {
+      const appels = stub({
+        ecrire: (url, init) =>
+          init.method === "POST" && /\/my\/administratif\/depenses$/.test(url)
+            ? Promise.resolve(new Response(JSON.stringify({ depense: { ...FICHE, id: 42, libelle: "Godets" } }), { status: 201 }))
+            : undefined,
+      });
+      const router = renderPage(`/administratif/depenses?piece=nouvelle&depuis=5&retour=${encodeURIComponent(retour)}`);
+      const formulaire = await screen.findByTestId("formulaire-depense");
+      fireEvent.change(within(formulaire).getByRole("textbox", { name: "Objet" }), { target: { value: "Godets" } });
+      fireEvent.change(within(formulaire).getByRole("textbox", { name: "Montant, en euros" }), { target: { value: "12,50" } });
+      fireEvent.click(within(formulaire).getByRole("button", { name: "Enregistrer" }));
+      await waitFor(() => expect(appels.some((a) => a.url.endsWith("/administratio/transactions/5/reconcile"))).toBe(true));
+      await waitFor(() => expect(router.state.location.pathname).toBe("/administratif/rapprochement"));
+      return router.state.location.search;
+    };
+    expect(await creer("/administratif/rapprochement?q=ferme&mois=2026-03")).toBe("?q=ferme&mois=2026-03");
+    cleanup();
+    expect(await creer("https://exemple.org/administratif/rapprochement")).toBe("");
   });
 
   it("Créer la dépense depuis un mouvement : si le rapprochement est refusé, la dépense existe et on l'ouvre avec le message", async () => {

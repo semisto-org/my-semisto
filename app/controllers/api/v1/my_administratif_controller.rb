@@ -94,7 +94,9 @@ module Api
         expense = current_hub.expenses.find(params[:id]) if params[:id].present?
         source = current_hub.expenses.find(params[:dupliquer]) if params[:dupliquer].present?
         # `from_transaction` : une pièce neuve préremplie d'un mouvement du hub (un mouvement d'ailleurs est ignoré).
-        mouvement = current_hub.transactions.find_by(id: params[:from_transaction]) if params[:from_transaction].present?
+        # Un mouvement que l'écran ne rapprocherait pas est refusé (422 nommé), pas prérempli.
+        mouvement, refuse = mouvement_a_preremplir("out") unless expense || source
+        return if refuse
         render json: { formulaire: ::Administratio::DepenseFormulaire.new(hub: current_hub, expense: expense, source: source, transaction: mouvement).as_json }
       end
 

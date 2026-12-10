@@ -39,6 +39,7 @@ import {
   type Aller,
   type Cellules,
   type Ecran,
+  retourRapprochement,
 } from "./PiecesCommunes";
 import { Tableau, type DefinitionColonne } from "./Tableau";
 import { Tiroir } from "./Tiroir";
@@ -159,7 +160,7 @@ export function Depenses() {
               depuis={depuis}
               titre={l.lignes.find((d) => d.id === piece)?.name ?? null}
               aller={(changements) => naviguer(avec(params, { mode: null, dupliquer: null, depuis: null, ...changements }), { replace: true })}
-              versRapprochement={() => naviguer("/administratif/rapprochement")}
+              versRapprochement={(annonce) => naviguer(retourRapprochement(params), { replace: true, state: { annonce } })}
               annoncer={t.setAnnonce}
               onFermer={t.fermerTiroir}
               onSupprimee={t.supprimee}
@@ -284,7 +285,7 @@ function TiroirDepense({
   depuis: number | null;
   titre: string | null;
   aller: Aller;
-  versRapprochement: () => void;
+  versRapprochement: (annonce: string) => void;
   annoncer: (texte: string) => void;
   onFermer: () => void;
   onSupprimee: (id: number) => void;
@@ -296,8 +297,7 @@ function TiroirDepense({
     const nom = fiche.libelle ?? "Sans libellé";
     if (rapprochement?.fait) {
       // Née d'un mouvement et rapprochée : retour au Rapprochement, sur le mouvement suivant.
-      annoncer(`Dépense « ${nom} » créée et rapprochée du mouvement.`);
-      versRapprochement();
+      versRapprochement(`Dépense « ${nom} » créée et rapprochée du mouvement.`);
       return;
     }
     annoncer(

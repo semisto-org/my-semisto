@@ -873,6 +873,8 @@ export function messageRefusMouvement(r: Refus, defaut?: string): string {
   if (r.code === "movement_reconciled") return "Ce mouvement est rapproché d'une pièce : défais d'abord le rapprochement.";
   if (r.code === "cash_piece_movement") return "Ce mouvement est né d'une pièce payée en espèces : il suit sa pièce.";
   if (r.code === "movement_not_ignored") return "Ce mouvement n'est pas écarté.";
+  if (r.code === "movement_ignored") return "Ce mouvement est écarté : remets-le en attente avant d'en créer une pièce.";
+  if (r.code === "direction_mismatch") return "Ce mouvement va dans l'autre sens : une dépense se crée depuis une sortie, une recette depuis une entrée.";
   return messageRefus(r, defaut);
 }
 

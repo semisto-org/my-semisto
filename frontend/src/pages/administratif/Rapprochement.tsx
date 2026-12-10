@@ -17,7 +17,7 @@ import {
 import { bouton, carte, focus, Lien } from "../academy/CadreAcademy";
 import { CadreAdministratif, useLentilleAdministratif } from "./CadreAdministratif";
 import { champ, etiquette, secondaire } from "./FormulaireDepense";
-import { Onglets, avec as avecBase, jour, lien, voisine, type Ecran } from "./PiecesCommunes";
+import { Onglets, RAPPROCHEMENT, avec as avecBase, jour, lien, voisine, type Ecran } from "./PiecesCommunes";
 
 // v2 : le Rapprochement d'Administratif (v1 `administratio/reconciliation`, en
 // deux volets). À traiter : la file des mouvements, les évidents d'abord, et
@@ -83,7 +83,18 @@ export function Rapprochement() {
   const [annonce, setAnnonce] = useState("");
   // Après un geste, ou un mouvement choisi dans la file, le focus va au titre
   // du mouvement affiché (ou au titre de l'écran quand il n'y en a plus).
-  const viserDetail = useRef(false);
+  // Revenu d'une pièce créée depuis un mouvement : l'annonce vient de l'état de
+  // navigation, le focus va au titre du mouvement suivant (ou au h1 si la liste est vide).
+  const lieu = useLocation();
+  const recue = (lieu.state as { annonce?: string } | null)?.annonce;
+  const viserDetail = useRef(Boolean(recue));
+  const dite = useRef<string | null>(null);
+  const chargee = requete.data !== undefined;
+  useEffect(() => {
+    if (!recue || !chargee || dite.current === lieu.key) return;
+    dite.current = lieu.key;
+    setAnnonce(recue);
+  }, [recue, chargee, lieu.key]);
   const statut = params.get("status");
 
   const relire = () => client.invalidateQueries({ queryKey: ["administratif", "rapprochement"] });
@@ -391,7 +402,10 @@ function Detail({
   const sortie = m.direction === "out";
   // Le tiroir de la dépense (ou de la recette) neuve s'ouvre préremplie de ce mouvement ;
   // à l'enregistrement la pièce s'y rapproche et l'écran revient ici.
-  const creer = `/administratif/${sortie ? "depenses" : "recettes"}?${new URLSearchParams({ piece: "nouvelle", depuis: String(m.id) })}`;
+  // `retour` : le Rapprochement tel qu'il est (compte, mois, recherche), relu au retour.
+  const retour = new URLSearchParams(useLocation().search);
+  retour.delete("piece");
+  const creer = `/administratif/${sortie ? "depenses" : "recettes"}?${new URLSearchParams({ piece: "nouvelle", depuis: String(m.id), retour: `${RAPPROCHEMENT}${retour.size ? `?${retour}` : ""}` })}`;
 
   return (
     <section aria-labelledby={`${id}-titre`} className="flex min-w-0 flex-col gap-5 px-4 pb-8 pt-5 sm:px-6" data-testid="detail">

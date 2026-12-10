@@ -1325,6 +1325,15 @@ function GestesDepot({ tva, restitution }: { tva: DonneesTva; restitution: boole
   const id = useId();
   const [date, setDate] = useState(() => (decl ? (decl.paid_on ?? "") : aujourdhuiIso()));
   const [notes, setNotes] = useState(decl?.notes ?? "");
+  // Le formulaire reste monté quand le dépôt s'inscrit ou se retire (son annonce
+  // et son focus avec) : la date et les notes repartent alors de la déclaration
+  // (v1 : « Payée le » montre `paid_on`, vide tant que la TVA n'est pas payée).
+  const [declVue, setDeclVue] = useState(decl?.id ?? null);
+  if (declVue !== (decl?.id ?? null)) {
+    setDeclVue(decl?.id ?? null);
+    setDate(decl ? (decl.paid_on ?? "") : aujourdhuiIso());
+    setNotes(decl?.notes ?? "");
+  }
   const [envoi, setEnvoi] = useState(false);
   const [erreur, setErreur] = useState<string | null>(null);
   const [annonce, setAnnonce] = useState("");
@@ -1361,7 +1370,7 @@ function GestesDepot({ tva, restitution }: { tva: DonneesTva; restitution: boole
     e.preventDefault();
     if (decl) {
       void agir(
-        () => noterPaiementDepot(decl.id, decl.a_payer ? { paid_on: date, notes } : { notes }),
+        () => noterPaiementDepot(decl.id, decl.a_payer && date ? { paid_on: date, notes } : { notes }),
         "Dépôt mis à jour.",
         "Le dépôt n'a pas pu être mis à jour. Réessaie.",
       );

@@ -57,6 +57,17 @@ export function avec(base: string, params: URLSearchParams, changements: Record<
   return `${base}${q ? `?${q}` : ""}`;
 }
 
+// Le retour d'une pièce créée depuis un mouvement : le Rapprochement avec ses filtres
+// (`retour=` en paramètre). Borné à un chemin du Rapprochement, jamais une adresse
+// externe : tout autre valeur retombe sur le Rapprochement nu.
+export const RAPPROCHEMENT = "/administratif/rapprochement";
+export function retourRapprochement(params: URLSearchParams): string {
+  const brut = params.get("retour") ?? "";
+  const ok = brut === RAPPROCHEMENT || brut.startsWith(`${RAPPROCHEMENT}?`);
+  if (!ok || brut.includes("//") || brut.includes("\\")) return RAPPROCHEMENT;
+  return brut;
+}
+
 // Les filtres que la v1 retient (hors structure et exercice) et le marqueur d'une
 // liste VOLONTAIREMENT sans filtre : sans lui, l'adresse nue remettrait les
 // filtres retenus (v1 `Administratio::FiltresMemorises`).

@@ -118,8 +118,9 @@ const TVA: Tva = {
 
 type Appel = { url: string; method: string; body?: string };
 
-function stub({ grants = ["administratio"], tva = TVA, patch }: { grants?: string[]; tva?: Tva; patch?: () => Promise<Response> } = {}) {
+function stub({ grants = ["administratio"], tva = TVA, patch, apres }: { grants?: string[]; tva?: Tva; patch?: () => Promise<Response>; apres?: Tva } = {}) {
   const appels: Appel[] = [];
+  let ecrit = false;
   vi.stubGlobal(
     "fetch",
     vi.fn().mockImplementation((url: string, init?: RequestInit) => {
@@ -135,7 +136,11 @@ function stub({ grants = ["administratio"], tva = TVA, patch }: { grants?: strin
         return ok({ piece, tva: { ...tva, pieces: { ...tva.pieces, lignes: [piece, ...tva.pieces.lignes.slice(1)] } }, message: "Enregistré." });
       }
       if (url.includes("/administratio/vat-adjustments")) return init?.method === "DELETE" ? Promise.resolve(new Response(null, { status: 204 })) : ok({}, 201);
-      if (url.includes("/my/administratif/tva")) return ok({ tva });
+      if (url.includes("/administratio/vat-declarations")) {
+        ecrit = true;
+        return init?.method === "DELETE" ? Promise.resolve(new Response(null, { status: 204 })) : ok({}, init?.method === "POST" ? 201 : 200);
+      }
+      if (url.includes("/my/administratif/tva")) return ok({ tva: (ecrit && apres) || tva });
       return ok({});
     }),
   );
@@ -350,6 +355,27 @@ describe("Administratif, TVA du trimestre", () => {
     const post = appels.find((a) => a.method === "POST" && a.url.endsWith("/administratio/vat-declarations"))!;
     expect(JSON.parse(post.body!)).toMatchObject({ structure_id: 1, quarter: "2026-T3", filed_on: "2026-10-20", notes: "Dépôt en ligne" });
     await waitFor(() => expect(within(screen.getByTestId("gestes-depot")).getByText("Dépôt du T3 2026 inscrit.")).toBeInTheDocument());
+  });
+
+  it("après l'inscription du dépôt, « Payée le » est vide (jamais la date de dépôt) et enregistrer des notes seules n'envoie pas paid_on", async () => {
+    const declaration = { id: 7, filed_on: "2026-10-20", paid_on: null, balance_cents: 1_000, restitution_requested: false, notes: null, due_on: "2026-10-25", en_retard: false, a_payer: true, payee: false, ecarts: [] };
+    const appels = stub({
+      tva: { ...TVA, depot: { ...TVA.depot!, declaration: null } },
+      apres: { ...TVA, depot: { ...TVA.depot!, declaration } },
+    });
+    renderPage("/administratif/tva?quarter=2026-T3&structure_id=1");
+    await screen.findByTestId("synthese");
+    const inscription = screen.getByRole("form", { name: "Inscrire le dépôt" });
+    fireEvent.change(within(inscription).getByLabelText("Déposée le"), { target: { value: "2026-10-20" } });
+    fireEvent.click(within(inscription).getByRole("button", { name: "Inscrire le dépôt" }));
+    const suivi = await screen.findByRole("form", { name: "Suivre le dépôt" });
+    expect(within(suivi).getByLabelText("Payée le")).toHaveValue("");
+    expect(within(screen.getByTestId("gestes-depot")).getByText("Dépôt du T3 2026 inscrit.")).toBeInTheDocument();
+    fireEvent.change(within(suivi).getByLabelText("Notes"), { target: { value: "Reçu par e-mail" } });
+    fireEvent.click(within(suivi).getByRole("button", { name: "Enregistrer" }));
+    await waitFor(() => expect(appels.some((a) => a.method === "PATCH" && a.url.endsWith("/administratio/vat-declarations/7"))).toBe(true));
+    const patch = appels.find((a) => a.method === "PATCH" && a.url.endsWith("/administratio/vat-declarations/7"))!;
+    expect(JSON.parse(patch.body!)).toEqual({ notes: "Reçu par e-mail" });
   });
 
   it("retirer l'inscription du dépôt : une confirmation d'abord, rien n'est envoyé avant elle", async () => {
