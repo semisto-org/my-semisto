@@ -1,7 +1,11 @@
 require "test_helper"
 
-# TVA (audit comptable 2026-10-20, priorité 5) — l'écran TVA : fichier
+# TVA (audit comptable 2026-10-20, priorité 5) : les gestes de la page TVA : fichier
 # Intervat, dépôt inscrit, paiement, retrait ; et les mêmes gestes à l'API.
+# La PAGE (`tva#show`) est celle de l'écran React : ce qu'elle montrait (échéance, dépôt, écart des
+# pièces, régularisations, verrou d'exercice, liens) est lu par `GET /my/administratif/tva`
+# (`api_my_administratif_tva_test.rb`) et rendu par `Tva.test.tsx`. Ici, les gestes (POST, PATCH,
+# DELETE), les fichiers et la redirection (`redirections_react_test.rb`) restent servis par la v1.
 class AdministratioTvaFilingTest < ActionDispatch::IntegrationTest
   setup do
     @user = users(:one)
@@ -17,12 +21,7 @@ class AdministratioTvaFilingTest < ActionDispatch::IntegrationTest
     @params = { quarter: "2026-T3", structure_id: @structure.id }
   end
 
-  test "l'écran propose le fichier, inscrit le dépôt puis le paiement" do
-    get administratio_tva_path(@params)
-    assert_response :success
-    assert_select "[data-testid=tva-filing][data-filed=false]"
-    assert_select "[data-testid=tva-due]", text: /25 octobre 2026/
-
+  test "le geste propose le fichier, inscrit le dépôt puis le paiement" do
     get intervat_administratio_tva_path(@params)
     assert_response :success
     assert_equal "application/xml", response.media_type
@@ -36,11 +35,9 @@ class AdministratioTvaFilingTest < ActionDispatch::IntegrationTest
     patch declaration_administratio_tva_path(@params), params: { declaration: { paid_on: "2026-10-22", notes: "Accusé 123" } }
     assert_equal Date.new(2026, 10, 22), declaration.reload.paid_on
 
+    # Une pièce ajoutée après le dépôt : l'écart se lit à l'API (`drift`), et sur la page React.
     @hub.revenues.create!(name: "Oubliée", amount_excl_vat_euros: "100", vat_rate: "21", status: "received", date: Date.new(2026, 9, 1))
-    get administratio_tva_path(@params)
-    assert_select "[data-testid=tva-filing][data-filed=true]"
-    assert_select "[data-testid=tva-paid]", text: /22 octobre 2026/
-    assert_select "[data-testid=tva-drift]", text: /1 000,00 € → 1 100,00 €/
+    assert_equal [ 100_000, 110_000 ], declaration.reload.drift(VatReturn.new(@hub, VatReturn::Quarter.new(2026, 3), structure: @structure))["03"]
 
     delete declaration_administratio_tva_path(@params)
     assert_not @structure.vat_declarations.exists?
@@ -48,14 +45,12 @@ class AdministratioTvaFilingTest < ActionDispatch::IntegrationTest
   end
 
   # 2026-10-22 — régulariser un dépôt passé depuis l'écran (grille 61 / 62).
-  test "l'écran ajoute une régularisation, la montre dans les grilles et la retire" do
+  test "le geste ajoute une régularisation, la compte dans les grilles et la retire" do
     post regularisation_administratio_tva_path(@params), params: { adjustment: { grid: "61", amount: "29,50", reason: "Écart du T2 2026" } }
     assert_redirected_to administratio_tva_path(@params)
     adj = @hub.vat_adjustments.sole
     assert_equal [ "61", 2_950, 2026, 3 ], [ adj.grid, adj.amount_cents, adj.year, adj.quarter ]
-    get administratio_tva_path(@params)
-    assert_select "[data-testid=tva-regularisation]", text: /29,50.*Écart du T2 2026/m
-    assert_select "[data-testid=tva-grid-61]", text: /29,50/
+    assert_equal 2_950, VatReturn.new(@hub, VatReturn::Quarter.new(2026, 3), structure: @structure).grid_61
     delete destroy_regularisation_administratio_tva_path(@params.merge(adjustment_id: adj.id))
     assert_not VatAdjustment.exists?(adj.id)
 
@@ -73,15 +68,12 @@ class AdministratioTvaFilingTest < ActionDispatch::IntegrationTest
 
   # Suivi compta de #80 : un trimestre couvert par un exercice clôturé ne se
   # régularise plus, ni à l'écran v1 ni à l'API (même verrou que les pièces).
-  test "exercice clôturé : la régularisation n'entre plus et ne sort plus, à l'écran comme à l'API" do
+  test "exercice clôturé : la régularisation n'entre plus et ne sort plus, au geste v1 comme à l'API" do
     adj = @hub.vat_adjustments.create!(structure: @structure, year: 2026, quarter: 3, grid: "61", amount_cents: 2_950, reason: "Écart du T2 2026")
     year = @hub.fiscal_years.create!(structure: @structure, starts_on: Date.new(2026, 1, 1), ends_on: Date.new(2026, 12, 31))
     year.update_columns(status: "closed")
 
-    get administratio_tva_path(@params)
-    assert_select "[data-testid=tva-regularisation]", text: /Écart du T2 2026/
-    assert_select "[data-testid=tva-regularisation-form]", count: 0
-    assert_select "[data-testid=tva-regularisation] button", count: 0
+    # La page ne montre plus ni formulaire ni « Retirer » (`depot.regularisations.modifiables` à l'API).
     post regularisation_administratio_tva_path(@params), params: { adjustment: { grid: "62", amount: "10", reason: "Trop déclaré" } }
     assert_match "clôturé", flash[:alert]
     delete destroy_regularisation_administratio_tva_path(@params.merge(adjustment_id: adj.id))
@@ -221,12 +213,10 @@ class AdministratioClientListingTest < ActionDispatch::IntegrationTest
 
   # La page est celle de l'écran React (`/app/administratif/tva/listing`) : ce que la v1 montrait
   # (clients, à compléter, néant, fichier prêt ou non) est lu par `GET /my/administratif/tva/listing`
-  # (`api_my_administratif_tva_listing_test.rb`) et rendu par `TvaListing.test.tsx`. Ici, le lien
-  # de la page TVA, la redirection et le fichier XML, qui reste servi par la v1.
+  # (`api_my_administratif_tva_listing_test.rb`) et rendu par `TvaListing.test.tsx`. Le lien de la page TVA
+  # vers le listing est `liens.listing` de `GET /my/administratif/tva`. Ici, la redirection et le fichier
+  # XML, qui reste servi par la v1.
   test "la page du listing mène à l'écran React ; le fichier XML reste servi" do
-    get administratio_tva_path(structure_id: @structure.id)
-    assert_select "[data-testid=tva-link-listing][href=?]", listing_administratio_tva_path(structure_id: @structure.id)
-
     get listing_administratio_tva_path(@params)
     assert_redirected_to "/app/administratif/tva/listing?annee=2025&structure_id=#{@structure.id}"
 

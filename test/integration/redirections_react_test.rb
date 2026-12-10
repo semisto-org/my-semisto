@@ -133,6 +133,10 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
         "/app/administratif/exercices?fiche=#{@exercice.id}&structure_id=#{@structure.id}" ],
       [ "administratio/fiscal_years#annex", annexe_administratio_fiscal_year_path(@exercice),
         "/app/administratif/exercices?fiche=#{@exercice.id}&mode=annexe&structure_id=#{@structure.id}" ],
+      # La page TVA d'un trimestre : structure, exercice et trimestre sont ceux que la garde retient ; l'onglet des pièces et le filtre
+      # « À corriger » sont ceux de la v1.
+      [ "administratio/tva#show", administratio_tva_path(quarter: "2026-T3", exercice: 2026, structure_id: @structure.id, onglet: "recettes", a_corriger: "1"),
+        "/app/administratif/tva?a_corriger=1&exercice=2026&onglet=recettes&quarter=2026-T3&structure_id=#{@structure.id}" ],
       [ "administratio/tva#listing", listing_administratio_tva_path(structure_id: @structure.id, year: 2025),
         "/app/administratif/tva/listing?annee=2025&structure_id=#{@structure.id}" ],
       [ "account#show", account_path, "/app/account" ],
@@ -1163,6 +1167,39 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
     assert_equal refus, meta["content"]
   ensure
     SpaController.html_path = html_avant
+  end
+
+  test "Administratio : la page TVA ne retient que ce que le hub connaît ; ses fichiers et ses gestes restent servis, un refus la traverse" do
+    ailleurs = @other_hub.structures.create!(name: "Ailleurs ASBL")
+    # Une structure d'un autre hub ne s'emporte pas (la structure par défaut du hub, jamais un 404 qui dirait qu'elle existe) ;
+    # un onglet ou un filtre inconnu non plus.
+    get administratio_tva_path(quarter: "2026-T3", exercice: 2026, structure_id: ailleurs.id, onglet: "inconnu", a_corriger: "oui")
+    assert_redirected_to "/app/administratif/tva?exercice=2026&quarter=2026-T3&structure_id=#{@structure.id}"
+    get administratio_tva_path(quarter: "n'importe quoi", exercice: 2026, onglet: "shop")
+    assert_match %r{\A/app/administratif/tva\?exercice=2026&onglet=shop&quarter=\d{4}-T[1-4]&structure_id=#{@structure.id}\z}, response.location.sub(%r{\Ahttps?://[^/]+}, "")
+    get administratio_tva_path(quarter: "2026-T3", exercice: "tous")
+    assert_redirected_to "/app/administratif/tva?exercice=tous&quarter=2026-T3&structure_id=#{@structure.id}"
+
+    # Un geste sur un élément d'un autre hub : 404, jamais une redirection ni un effet (une régularisation d'ailleurs).
+    regularisation = @other_hub.vat_adjustments.create!(structure: ailleurs, year: 2026, quarter: 3, grid: "61", amount_cents: 100, reason: "Ailleurs")
+    delete destroy_regularisation_administratio_tva_path(adjustment_id: regularisation.id, quarter: "2026-T3", structure_id: @structure.id)
+    assert_response :not_found
+    assert VatAdjustment.exists?(regularisation.id)
+
+    # Le fichier Intervat reste servi (ici : refusé faute d'adresse, puis le refus traverse la redirection vers l'écran React).
+    html_avant = SpaController.html_path
+    SpaController.html_path = file_fixture("spa.html")
+    get intervat_administratio_tva_path(quarter: "2026-T3", exercice: 2026, structure_id: @structure.id)
+    assert_redirected_to administratio_tva_path(quarter: "2026-T3", structure_id: @structure.id)
+    refus = flash[:alert]
+    assert_predicate refus, :present?
+    follow_redirect!
+    assert_redirected_to "/app/administratif/tva?exercice=2026&quarter=2026-T3&structure_id=#{@structure.id}"
+    follow_redirect!
+    assert_response :success
+    assert_equal refus, Nokogiri::HTML(response.body).at_css('meta[name="flash-alert"]')&.[]("content")
+  ensure
+    SpaController.html_path = html_avant if html_avant
   end
 
   private

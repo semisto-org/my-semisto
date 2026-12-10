@@ -28,13 +28,13 @@
 # un mouvement (`depuis`), mais les écrans v1 du Rapprochement, des Mouvements et leurs partiels y
 # mènent encore, et leurs tests de lecture prouvent ces formulaires. La fiche en panneau (Turbo
 # Frame) reste servie. « Ajouter un membre » (tiroir de Membres), la liste des Membres (tiroir du membre, bandeau des demandes, envois groupés) et le listing annuel des clients de
-# TVA (page React ; son fichier XML reste servi) redirigent.
+# TVA (page React ; son fichier XML reste servi) redirigent. La page TVA d'un trimestre (`tva#show` : grilles, régularisations,
+# pièces corrigées en ligne, dépôt) redirige aussi ; le fichier Intervat, le listing XML et les gestes (POST, PATCH, DELETE) restent servis.
 # La fiche d'un exercice (`fiscal_years#show`) et son annexe (`#annex`) redirigent vers le tiroir de l'écran
 # Exercices (contrôles, clôture, comptes annuels, approbation) ; la LISTE des exercices reste servie.
 # Restent aussi servis : la Caisse (page de mesure des sondes de lentilles), le
 # Rapprochement (ses raccourcis clavier J, K, E et N n'existent pas en React), l'Échéancier (React ne
-# rend pas les obligations écartées « pour toujours »), la page TVA (grilles et fichiers : sa parité
-# n'est pas rejouée page à page), les Fournisseurs (la LISTE : seule la page d'un fournisseur redirige, vers le tiroir de
+# rend pas les obligations écartées « pour toujours »), les Fournisseurs (la LISTE : seule la page d'un fournisseur redirige, vers le tiroir de
 # l'écran, qui porte désormais sa ventilation par période, pôle et catégorie, ses mouvements à rapprocher et toutes ses pièces), et, faute d'une parité
 # vérifiée, les Exercices, Mouvements, Factures de vente, Subsides et Frais km.
 # Réglages du hub : les groupes, les outils, les projets, les congés scolaires, les types de
@@ -171,6 +171,10 @@ module RedirectionReact
     # (`piece`) sont ceux de l'écran React. Les panneaux (Turbo Frame), les gestes et les pages de promotion restent servis.
     "administratio/members#index" => ->(p, _id) { avec("#{ADMINISTRATIF}/membres", p, "structure_id", "membership_type", "fee_status", "piece") },
     "administratio/members#new" => ->(_p, _id) { "#{ADMINISTRATIF}/membres?piece=nouveau" },
+    # La page TVA d'un trimestre : structure, exercice (ou `tous`) et trimestre sont ceux que la garde a retenus
+    # (jamais ceux de la requête), l'onglet des pièces et le filtre « À corriger » sont ceux de la v1. Le fichier
+    # Intervat, les gestes de dépôt et de régularisation restent servis par la v1 et par l'API.
+    "administratio/tva#show" => ->(p, _id) { avec("#{ADMINISTRATIF}/tva", p, "structure_id", "exercice", "quarter", "onglet", "a_corriger") },
     "administratio/tva#listing" => ->(p, _id) { avec("#{ADMINISTRATIF}/tva/listing", p, "structure_id", "annee") },
 
     # --- Le composer d'un événement ou d'une séance -----------------------------------
