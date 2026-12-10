@@ -372,7 +372,7 @@ function LecteurMedia({ genre, src, titre }: { genre: "audio" | "video"; src: st
               aria-label={v.nom}
               onClick={() => choisir(v.taux)}
               className={`inline-flex min-h-11 min-w-11 items-center justify-center px-3 text-sm font-semibold hover:bg-loam-50 ${focus} focus-visible:outline-offset-[-3px] ${
-                taux === v.taux ? "bg-brand-600 text-white hover:bg-brand-600" : "text-loam-700"
+                taux === v.taux ? "bg-brand-600 text-white hover:bg-brand-600 focus-visible:outline-white" : "text-loam-700"
               }`}
             >
               {v.libelle}

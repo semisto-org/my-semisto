@@ -260,6 +260,8 @@ describe("La page d'un fichier", () => {
     expect(boutons.map((b) => b.textContent)).toEqual(["×1", "×1,5", "×2"]);
     expect(boutons.map((b) => b.getAttribute("aria-pressed"))).toEqual(["true", "false", "false"]);
     boutons.forEach((b) => expect(b).toHaveClass("min-h-11", "min-w-11", "focus-visible:outline-offset-[-3px]"));
+    expect(boutons[0]).toHaveClass("focus-visible:outline-white");
+    expect(boutons[1]).not.toHaveClass("focus-visible:outline-white");
     expect(boutons.map((b) => b.getAttribute("aria-label"))).toEqual(["Vitesse 1 fois", "Vitesse 1,5 fois", "Vitesse 2 fois"]);
     fireEvent.click(within(groupe).getByRole("button", { name: "Vitesse 1,5 fois" }));
     expect(within(groupe).getByRole("button", { name: "Vitesse 1,5 fois" })).toHaveAttribute("aria-pressed", "true");
