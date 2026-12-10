@@ -223,7 +223,7 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
   def lignes_projets
     [
       [ "cloud_links#show", cloud_link_path(@lien), "/app/projets/#{@projet.id}/documents/lien/#{@lien.id}" ],
-      [ "hill_charts#settings", hill_chart_settings_path(@todoset), "/app/projets/#{@projet.id}/taches/hill-chart" ],
+      [ "hill_charts#settings", hill_chart_settings_path(@todoset), "/app/projets/#{@projet.id}/taches/hill-chart#colline-reglages" ],
       [ "todolist_template_copies#new", new_todoset_template_copy_path(@todoset), "/app/projets/#{@projet.id}/taches/modeles" ]
     ]
   end
@@ -248,6 +248,35 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
       get chemin
       assert_response :not_found, chemin
     end
+  end
+
+  test "Projets : dans le MÊME hub, un membre « Ses projets » non membre d'un projet sur invitation reçoit un 404 sans Location" do
+    decor_projets
+    @projet.update!(access: "invite_only")
+    membre = users(:two) # membre de Wallonie, ni membre de « Verger » ni admin du hub
+    Membership.find_by!(user: membre, hub: @hub).update!(role: "member", projects_access: "own")
+    sign_out
+    sign_in_as membre
+    post switch_hub_path(@hub)
+
+    lignes_projets.each do |cle, v1, _|
+      get v1
+      assert_response :not_found, cle
+      assert_nil response.headers["Location"], "#{cle} : un 404 ne dit pas que l'élément existe"
+    end
+  end
+
+  test "Projets : le projet de l'adresse React est celui du recording, jamais celui de la requête" do
+    decor_projets
+    autre = Project.create!(hub: @hub, name: "Potager", kind: "circle", creator: @user)
+    autre.project_memberships.create!(user: @user)
+
+    get cloud_link_path(@lien, projet: autre.id)
+    assert_redirected_to "/app/projets/#{@projet.id}/documents/lien/#{@lien.id}"
+    get hill_chart_settings_path(@todoset, projet: autre.id)
+    assert_redirected_to "/app/projets/#{@projet.id}/taches/hill-chart#colline-reglages"
+    get new_todoset_template_copy_path(@todoset, projet: autre.id)
+    assert_redirected_to "/app/projets/#{@projet.id}/taches/modeles"
   end
 
   test "Projets : sans connexion, la porte d'entrée, jamais l'écran React" do
@@ -285,7 +314,7 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
     document.recordable.update!(body: "<div>corps</div>")
 
     # L'historique : le ••• de chaque entrée offre « Copier le lien », que l'écran React n'a pas.
-    # Le message et le document : la note vocale d'un commentaire ne s'enregistre qu'ici.
+    # Le message et le document : lot 2 (parité à vérifier, tests v1 de contenu à porter un par un).
     [ hill_chart_history_path(@todoset), message_path(message), document_path(document),
       vault_path(@coffre), message_board_path(tableau), todoset_path(@todoset) ].each do |chemin|
       get chemin

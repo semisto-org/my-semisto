@@ -4,6 +4,7 @@ import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { makeQueryClient, routes } from "../../app/App";
 import type { ComposeurLienCloud, LienCloudDuProjet } from "../../api/projectCloudLink";
+import type { GestesDuRecording } from "../../api/gestesDuRecording";
 import { repondreSommaireVide } from "../../test/sommaireVide";
 
 const ME = {
@@ -54,6 +55,23 @@ const LIEN: LienCloudDuProjet = {
   edit: { notes_editable: true, notes_source_html: "<p>La version signée.</p>", services: SERVICES },
 };
 
+// Les gestes communs d'un élément (`GestesDeLElement`), tels que les rend `/recordings/303/gestures`.
+const GESTES: GestesDuRecording = {
+  recording_id: 303,
+  writable: true,
+  movable: false,
+  copyable: false,
+  spotlightable: false,
+  spotlighted: false,
+  unspotlightable: false,
+  shareable: false,
+  minutes_only: false,
+  public_link: null,
+  destinations: [],
+  events: [{ id: 1, action: "created", actor: "Julie Exemple", created_at: "2026-11-20T10:00:00Z" }],
+  notified: [],
+};
+
 const COMPOSEUR: ComposeurLienCloud = {
   project: { id: 7, name: "Forêt comestible d'Erpent", hub_id: 3 },
   vault: { id: 101, title: "Plans" },
@@ -82,6 +100,8 @@ function stub({ lien = LIEN, refus = {} }: Options = {}) {
       const r = refus[`${method} ${url.replace(/^.*\/api\/v1/, "")}`];
       if (r) return json({ error: { code: r.code, field: "url" } }, r.status);
       if (url.endsWith("/read")) return Promise.resolve(new Response(null, { status: 204 }));
+      if (url.endsWith("/recordings/303/gestures")) return json(GESTES);
+      if (method === "POST" && url.endsWith("/recordings/303/comments")) return json({ id: 400 }, 201);
       if (url.includes("/cloud_links/new")) return json({ cloud_link_composer: COMPOSEUR });
       if (method === "POST" && url.endsWith("/my/projects/7/cloud_links")) return json({ cloud_link: { id: 304 } }, 201);
       if (method === "PATCH" && url.includes("/cloud_links/303")) {
@@ -132,6 +152,39 @@ describe("La page d'un lien cloud", () => {
     expect(screen.getByText("La version signée.")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Plans" })).toHaveAttribute("href", "/projets/7/documents/101");
     await waitFor(() => expect(appels.find((a) => a.url.endsWith("/recordings/303/read"))?.hub).toBe("3"));
+  });
+
+  it("le fil de l'élément : commentaires, « Commenter », références, abonnés et gestes communs (le lien cloud n'a plus de page v1)", async () => {
+    const l = structuredClone(LIEN);
+    l.commentaires = [
+      { id: 401, auteur: JULIE, created_at: "2026-11-21T08:30:00Z", body_html: "<p>Version signée reçue.</p>", nature: "internal", note_vocale: null },
+    ];
+    l.references = [{ id: 555, titre: "Récap du chantier", genre: "Message", projet: "Verger partagé" }];
+    const appels = stub({ lien: l });
+    renderPage("/projets/7/documents/lien/303");
+    await screen.findByRole("heading", { level: 1, name: "Relevé du géomètre" });
+
+    const fil = screen.getByRole("region", { name: "Commentaires" });
+    expect(within(fil).getByText("Version signée reçue.")).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText("Ajouter un commentaire"), { target: { value: "Merci pour le relevé." } });
+    fireEvent.click(screen.getByRole("button", { name: "Commenter" }));
+    await waitFor(() => expect(appels.find((a) => a.method === "POST" && a.url.endsWith("/recordings/303/comments"))).toBeTruthy());
+    const envoi = appels.find((a) => a.url.endsWith("/recordings/303/comments"))!;
+    expect(envoi.hub).toBe("3");
+    expect(String(envoi.body?.body)).toContain("Merci pour le relevé.");
+
+    const references = screen.getByRole("region", { name: "Références" });
+    expect(within(references).getByRole("link", { name: "« Récap du chantier »" })).toHaveAttribute("href", "/ouvrir/recording/555");
+    expect(references).toHaveTextContent("Message · Verger partagé");
+
+    const article = screen.getByRole("heading", { level: 1, name: "Relevé du géomètre" }).closest("article")!;
+    expect(within(article).getByText("1 personne sera prévenue quand quelqu'un commentera.")).toBeInTheDocument();
+    expect(within(article).getByRole("button", { name: "Suivre ce lien" })).toHaveAttribute("aria-pressed", "false");
+
+    const gestes = await screen.findByRole("region", { name: "Autres gestes sur l'élément" });
+    expect(within(gestes).getByRole("button", { name: "Historique des modifications" })).toBeInTheDocument();
+    expect(within(gestes).getByRole("button", { name: "Copier le lien" })).toBeInTheDocument();
+    expect(appels.find((a) => a.url.endsWith("/recordings/303/gestures"))?.hub).toBe("3");
   });
 
   it("une adresse qui n'est pas web s'écrit sans lien", async () => {

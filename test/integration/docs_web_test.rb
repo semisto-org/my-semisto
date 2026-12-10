@@ -63,9 +63,25 @@ class DocsWebTest < ActionDispatch::IntegrationTest
     assert_select "[data-testid=upload-versions] [data-testid=version-download]"
   end
 
-  # ISC-152 : un lien cloud ouvre SA PROPRE page, dans l'app React ; la v1 y redirige
-  # (`RedirectionReact`). Ce que la page expose (service, adresse en nouvel onglet,
-  # notes) est prouvé par `LienCloud.test.tsx`.
+  # ISC-152 : un lien cloud ouvre SA PROPRE page (métadonnées + bouton vers le service). Dans l'app
+  # React pour un projet ordinaire (`LienCloud.test.tsx`) ; la v1 redirige, sauf pour une session
+  # Academy, dont la page v1 reste servie : c'est elle que ce test mesure.
+  test "la page d'un lien cloud expose l'URL et un bouton vers le service" do
+    session = Project.create!(hub: @hub, name: "Session de taille", kind: "academy", creator: @user)
+    session.project_memberships.create!(user: @user)
+    coffre = session.install_tool!(kind: "vault", name: "Docs & Files", creator: @user).root_recording
+    cl = Recording.compose!(bucket: session, creator: @user, parent: coffre,
+      recordable: CloudLink.new(url: "https://drive.google.com/file/d/abc", service: "google_drive", notes: "Devis"),
+      title: "Doc partagé")
+
+    get cloud_link_path(cl)
+    assert_response :success
+    assert_select "h1", text: /Doc partagé/
+    assert_select "[data-testid=cloud-link-open][href=?]", "https://drive.google.com/file/d/abc"
+    assert_select "[data-testid=cloud-link-url]"
+    assert_select "body", text: /Devis/
+  end
+
   # 1079 — menu « + Nouveau » qui regroupe les créations (parité Basecamp).
   test "le vault expose un menu + Nouveau regroupant document/import/dossier/lien cloud" do
     get vault_path(@vault)

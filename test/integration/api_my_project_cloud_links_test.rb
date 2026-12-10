@@ -90,6 +90,30 @@ class ApiMyProjectCloudLinksTest < ActionDispatch::IntegrationTest
     assert_nil page.dig("lien", "url_sure")
   end
 
+  # Le fil d'un lien cloud (commentaires, références, abonnés) est celui de la spine : la page
+  # React `LienCloud` le lit ici, la v1 y redirige (`RedirectionReact`).
+  test "la page d'un lien commenté et cité ailleurs rend ses commentaires et ses références" do
+    p = projet("Verger")
+    l = lien(p, "https://drive.google.com/file/d/abc", titre: "Relevé")
+    ferme = projet("Cercle fermé", membres: [])
+    tableau = Current.set(user: @autre, hub: @hub) { p.install_tool!(kind: "message_board", creator: @autre).root_recording }
+    cite = %(<p>Voir <a href="/cloud_links/#{l.id}">le relevé</a></p>)
+    visible = Current.set(user: @autre, hub: @hub) { Message.post!(tableau, creator: @autre, title: "Récap", body: cite, notify: "none") }
+    tableau_ferme = Current.set(user: @autre, hub: @hub) { ferme.install_tool!(kind: "message_board", creator: @autre).root_recording }
+    secret = Current.set(user: @autre, hub: @hub) { Message.post!(tableau_ferme, creator: @autre, title: "Confidentiel", body: cite, notify: "none") }
+    [ visible, secret ].each(&:sync_references!)
+    Current.set(user: @autre, hub: @hub) { l.comment!(creator: @autre, summon: false, body: "<p>Bien reçu.</p>") }
+
+    page = lire(p, l)
+    assert_equal 1, page["commentaires"].size
+    assert_includes page["commentaires"].first["body_html"], "Bien reçu."
+    assert_equal [ visible.id ], page["references"].map { _1["id"] }
+    assert_equal "Récap", page["references"].first["titre"]
+    assert_not_includes page.to_json, "Confidentiel"
+    assert_not_includes page.to_json, "Cercle fermé"
+    assert_kind_of Array, page["abonnes"]
+  end
+
   test "ajouter : une adresse manquante, qui n'est pas web, ou un service inconnu est refusé" do
     p = projet("Verger")
     assert_no_difference -> { Recording.where(recordable_type: "CloudLink").count } do

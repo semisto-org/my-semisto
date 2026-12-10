@@ -39,7 +39,8 @@
 # d'un modèle de liste. Ce sont des pages d'un RECORDING : `redirige_recording_vers_react` ne
 # redirige que si `LienV2` dit que l'écran React le lit (outil allumé, premier outil Tâches) et
 # que le projet n'est pas une session Academy. Restent servis : les pages dont l'écran React
-# renvoie lui-même vers la v1 (note vocale d'un message, d'un document ou d'un fichier), les
+# renvoie lui-même vers la v1 (transcription d'un fichier ; le message et le document sont au lot 2 :
+# parité à vérifier et tests v1 de contenu à porter), les
 # racines d'outil (mesurées par les sondes de lentilles : barre permanente, état vide) et les
 # fragments Turbo. Voir le corps de la PR pour l'inventaire des lots suivants.
 # `test/integration/redirections_react_test.rb` parcourt cette table.
@@ -128,7 +129,7 @@ module RedirectionReact
     # sont une section de la page React de la colline (son historique reste en v1 : le ••• de
     # chaque entrée y offre « Copier le lien », que l'écran React n'a pas).
     "cloud_links#show" => ->(p, id) { "#{PROJETS}/#{p["projet"].to_i}/documents/lien/#{id}" },
-    "hill_charts#settings" => ->(p, _id) { "#{PROJETS}/#{p["projet"].to_i}/taches/hill-chart" },
+    "hill_charts#settings" => ->(p, _id) { "#{PROJETS}/#{p["projet"].to_i}/taches/hill-chart#colline-reglages" },
     "todolist_template_copies#new" => ->(p, _id) { "#{PROJETS}/#{p["projet"].to_i}/taches/modeles" },
 
     # --- Compte ----------------------------------------------------------------

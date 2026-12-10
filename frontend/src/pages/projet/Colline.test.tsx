@@ -244,6 +244,8 @@ describe("Utiliser un modèle de liste", () => {
     const router = renderPage("/projets/7/taches/modeles");
     expect(await screen.findByRole("heading", { level: 1, name: "Modèles de listes de tâches" })).toBeInTheDocument();
     expect(await screen.findByText("7 tâches")).toBeInTheDocument();
+    // Le fil d'Ariane remonte aux tâches du projet (la barre v1 remontait au todoset).
+    expect(within(screen.getByRole("navigation", { name: "Fil d'Ariane" })).getByRole("link", { name: /Tâches/ })).toHaveAttribute("href", "/projets/7/taches");
     expect(screen.getByText("J-7")).toBeInTheDocument();
     fireEvent.change(screen.getByLabelText("Date d'ancrage"), { target: { value: "2027-03-15" } });
     fireEvent.click(screen.getByRole("button", { name: "Utiliser ce modèle : Plantation" }));

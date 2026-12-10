@@ -61,9 +61,23 @@ class UrlWebTest < ActionDispatch::IntegrationTest
     assert_equal "https://www.linkedin.com/in/lea", contact.reload.linkedin_url
   end
 
-  # Lien cloud : une adresse javascript: déjà en base ne devient pas un lien. La page du lien
-  # est celle de l'app React (la v1 y redirige) : la règle est tenue par `LienCloud.test.tsx`
-  # (« une adresse qui n'est pas web s'écrit sans lien »).
+  # La page v1 d'un lien cloud redirige vers l'app React, sauf pour une session Academy (ses écrans
+  # React sont clés par la session) : c'est elle qui reste servie, donc c'est dans un projet
+  # `academy` que la règle se prouve ici. Côté React : `LienCloud.test.tsx`.
+  test "lien cloud : une adresse javascript: déjà en base ne devient pas un lien" do
+    projet = Project.create!(hub: @hub, name: "Session de taille", kind: "academy", creator: @user)
+    projet.project_memberships.create!(user: @user)
+    vault = projet.install_tool!(kind: "vault", name: "Docs & Files", creator: @user).root_recording
+    lien = Recording.compose!(bucket: projet, creator: @user, parent: vault,
+                              recordable: CloudLink.new(url: "https://drive.google.com/file/d/abc", service: "google_drive"), title: "Doc")
+    lien.recordable.update_columns(url: PIEGE)
+
+    get cloud_link_path(lien)
+    assert_response :success
+    assert_select "[data-testid=cloud-link-open]", false
+    assert_select "[data-testid=cloud-link-url]", text: PIEGE
+    assert_select "a[href^='javascript']", false
+  end
 
   test "Project : l'album photos d'une activité est une adresse http(s)" do
     projet = Project.create!(hub: @hub, name: "Taille douce", kind: "academy", creator: @user)

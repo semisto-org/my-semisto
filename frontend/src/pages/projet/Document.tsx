@@ -28,7 +28,7 @@ import { Abonnes, Boosts, Commentaires, corpsRiche, dateEtHeure, type Annoncer, 
 // copier, mettre en avant, lien public et historique viennent de
 // `GestesDeLElement` (partagé) ; booster et clore les commentaires viennent du fil,
 // et chaque commentaire a son menu ••• (modifier, réagir, signet, lien, corbeille) ;
-// les notes vocales restent dans l'ancienne version (le lien n'apparaît que s'il y en a une).
+// les notes vocales se posent depuis le fil.
 
 export function Document() {
   const { id, documentId } = useParams();
@@ -189,12 +189,6 @@ function Page({ donnees, titre, annoncer, texte, setTexte }: PropsPage) {
       {donnees.versions.length > 0 && <Historique versions={donnees.versions} />}
 
       <GestesDeLElement recordingId={doc.id} hubId={donnees.projet.hub_id} annoncer={annoncer} nom="ce document" />
-
-      <p className="m-0 flex justify-end">
-        <a href={ouvrirRecording(doc.id)} className={lienDiscret}>
-          Ouvrir dans l'ancienne version : enregistrer une note vocale sur ce document
-        </a>
-      </p>
 
       <Commentaires cible={cible} annoncer={annoncer} texte={texte} setTexte={setTexte} />
     </>

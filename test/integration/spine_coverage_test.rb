@@ -20,7 +20,7 @@ class SpineCoverageTest < ActionDispatch::IntegrationTest
   # son fil à la main : c'est précisément l'oubli que la probe existe pour
   # attraper, et son exception disait « a déjà son fil » — ce qui était vrai de
   # la lettre et faux de l'esprit (ni abonnés, ni références, ni édition).
-  DETAIL_PAGES = %w[Message Todo Todolist Card CardColumn Document Upload
+  DETAIL_PAGES = %w[Message Todo Todolist Card CardColumn Document Upload CloudLink
                     BuilderRequest InboxForward Retrospective].freeze
 
   # Types SANS page de détail (ils vivent dans l'écran de leur outil) ou dont
@@ -28,7 +28,6 @@ class SpineCoverageTest < ActionDispatch::IntegrationTest
   EXCEPTIONS = {
     "MessageBoard" => "écran d'outil, pas un élément commentable",
     "Todoset" => "écran d'outil",
-    "CloudLink" => "sa page vit dans l'app React (/app/projets/:id/documents/lien/:id) : `GET /cloud_links/:id` y redirige, sauf pour une session Academy ; son fil est celui de `FilDuRecording` (React)",
     "ScheduleEntry" => "sa page vit dans l'app React (/app/meetings/:id, /app/events/:id) : `GET /schedule_entries/:id` y redirige",
     "CardTable" => "écran d'outil",
     "Vault" => "écran d'outil",
@@ -146,8 +145,16 @@ class SpineCoverageTest < ActionDispatch::IntegrationTest
                                recordable: BuilderRequest.new(kind: "bug"), title: "Demande")
       rec.recordable.update!(body: "<div>corps</div>")
       [ rec, builder_request_path(rec) ]
-    when "Document", "Upload"
-      vault = @project.install_tool!(kind: "vault", name: "Docs", creator: @user).root_recording
+    when "Document", "Upload", "CloudLink"
+      # La page v1 d'un lien cloud redirige vers l'app React (`RedirectionReact`), sauf pour une
+      # session Academy, dont les écrans React sont clés par la session : c'est là que la page v1
+      # (fil, abonnés, •••) reste servie, donc là que la probe la mesure.
+      projet = @project
+      if type == "CloudLink"
+        projet = Project.create!(hub: @hub, name: "Session de taille", kind: "academy", creator: @user)
+        projet.project_memberships.create!(user: @user)
+      end
+      vault = projet.install_tool!(kind: "vault", name: "Docs", creator: @user).root_recording
       case type
       when "Document"
         rec = Recording.compose!(bucket: @project, creator: @user, parent: vault, recordable: Document.new, title: "D")
@@ -158,6 +165,10 @@ class SpineCoverageTest < ActionDispatch::IntegrationTest
         rec = Recording.compose!(bucket: @project, creator: @user, parent: vault, recordable: upload, title: "F")
         upload.file.attach(io: file_fixture("sample.txt").open, filename: "sample.txt", content_type: "text/plain")
         [ rec, upload_path(rec) ]
+      else
+        rec = Recording.compose!(bucket: projet, creator: @user, parent: vault,
+                                 recordable: CloudLink.new(url: "https://exemple.test/x", service: "other"), title: "L")
+        [ rec, cloud_link_path(rec) ]
       end
     end
   end
@@ -273,8 +284,8 @@ class SpineCoverageTest < ActionDispatch::IntegrationTest
     EXCEPTIONS.each { |type, reason| assert reason.present?, "#{type} : exception sans raison" }
   end
 
-  test "on peut réellement commenter un document et un fichier (ISC-365)" do
-    %w[Document Upload].each do |type|
+  test "on peut réellement commenter un document, un fichier et un lien cloud (ISC-365)" do
+    %w[Document Upload CloudLink].each do |type|
       recording, path = detail_page_for(type)
       assert_difference -> { recording.comments.count }, 1, "#{type} : le commentaire doit être créé" do
         post "#{path}/comments", params: { comment: { body: "<div>Bien vu sur #{type}</div>" } }
@@ -285,8 +296,8 @@ class SpineCoverageTest < ActionDispatch::IntegrationTest
     end
   end
 
-  test "les deux pages Docs & Files v1 portent le ••• et le bloc d'abonnement (ISC-160)" do
-    %w[Document Upload].each do |type|
+  test "les trois pages Docs & Files portent le ••• et le bloc d'abonnement (ISC-160)" do
+    %w[Document Upload CloudLink].each do |type|
       recording, path = detail_page_for(type)
       get path
       assert_response :success

@@ -348,9 +348,6 @@ export function Documents({ projetId: projetImpose, base, enTete, avis }: Docume
         {dossier.data?.truncated && (
           <div className="rounded-lg bg-humus-50 px-3 py-2 text-sm text-loam-800">
             <p className="m-0">La liste est coupée : ce dossier compte plus d'éléments que cet écran n'en affiche.</p>
-            <a href={ouvrirRecording(courant.id)} className="flex min-h-11 items-center font-bold text-brand-700 underline focus-visible:outline-2 focus-visible:outline-brand-600">
-              Tout voir dans l'ancienne version
-            </a>
           </div>
         )}
 

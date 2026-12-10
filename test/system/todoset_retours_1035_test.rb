@@ -305,7 +305,29 @@ class TodosetRetours1035SystemTest < ApplicationSystemTestCase
     assert_selector "h1", text: "Hill Chart", wait: ATTENTE_SERVEUR
   end
 
+  # Le contrôle de débordement du rendu mobile de l'ancien écran des paramètres, porté sur la page
+  # React qui l'a remplacé : la section « Listes suivies » tient à 390 px.
+  test "la section des listes suivies de la colline tient à 390 px, sans débordement" do
+    sign_in_as @user
+    bascule_sur_le_hub!
+    en_mobile do
+      visit "/app/projets/#{@set.bucket_id}/taches/hill-chart"
+      assert_selector "[data-testid=hill-settings-lists] li", count: 2, wait: ATTENTE_SERVEUR
+      assert_equal 0, page.evaluate_script(
+        "document.documentElement.scrollWidth - document.documentElement.clientWidth"),
+        "la page de la colline ne déborde pas horizontalement à 390 px"
+    end
+  end
+
   private
+
+  # `session[:hub_id]` décide du hub que lit l'app React : on le pose par l'écran des hubs, comme
+  # `mes_boosts_v2_test`.
+  def bascule_sur_le_hub!
+    visit hubs_path
+    within("[data-testid=hub-list] li", text: @hub.name) { js_click("button", text: I18n.t("hubs.switch")) }
+    assert_no_current_path hubs_path, wait: ATTENTE_SERVEUR
+  end
 
   # Déplier un `<details>` et le PROUVER par la visibilité de ce qu'il contient.
   # On rejoue le clic tant que le repli n'est pas ouvert : c'est une CONDITION
