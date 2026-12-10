@@ -14,6 +14,8 @@ class ApiProjectUploadGrosFichiersTest < ActionDispatch::IntegrationTest
   ORIGINE = { "Origin" => "http://www.example.com" }.freeze
   PNG = File.binread(Rails.root.join("test/fixtures/files/avatar.png")).freeze
   USAGE = ApiDirectUpload::PROJECT_UPLOAD_PURPOSE
+  # Le client dit le hub du projet (`X-Hub-Id`), comme `envoyerFichier({ hubId })`.
+  def entetes = ORIGINE.merge("X-Hub-Id" => @hub.id.to_s)
 
   setup do
     MySemisto::AuthThrottle.reset!
@@ -47,13 +49,13 @@ class ApiProjectUploadGrosFichiersTest < ActionDispatch::IntegrationTest
   end
 
   def reserver(taille, purpose: USAGE, checksum: "abc")
-    post "/api/v1/direct_uploads", as: :json, headers: ORIGINE,
+    post "/api/v1/direct_uploads", as: :json, headers: entetes,
          params: { filename: "chantier.mp4", byte_size: taille, checksum: checksum, content_type: "video/mp4", purpose: purpose }.compact
   end
 
   # Un blob réellement envoyé (octets d'un PNG), réservé par `ApiDirectUpload.reserve!`.
   def envoyer(purpose: USAGE)
-    post "/api/v1/direct_uploads", as: :json, headers: ORIGINE,
+    post "/api/v1/direct_uploads", as: :json, headers: entetes,
          params: { filename: "plan.png", byte_size: PNG.bytesize, checksum: Digest::MD5.base64digest(PNG),
                    content_type: "image/png", purpose: purpose }.compact
     assert_response :created, response.body
