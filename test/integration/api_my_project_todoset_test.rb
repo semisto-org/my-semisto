@@ -224,6 +224,64 @@ class ApiMyProjectTodosetTest < ActionDispatch::IntegrationTest
     assert lire["todoset"]["listes_terminees_affichees"]
   end
 
+  test "retenir « Afficher les listes terminées » : écrit la clé de l'écran v1, par personne, et se relit" do
+    cle = "todoset:#{@todoset.id}:completed_lists"
+    ecrire :patch, "/api/v1/my/projects/#{@projet.id}/todoset", { listes_terminees_affichees: true }
+    assert_response :success
+    assert_equal({ "id" => @todoset.id, "listes_terminees_affichees" => true }, JSON.parse(response.body)["project_todoset"])
+    assert_equal "1", @moi.reload.view_preference(cle)
+    assert lire["todoset"]["listes_terminees_affichees"]
+    assert_nil @autre.reload.view_preference(cle), "le choix est celui de la personne"
+
+    ecrire :patch, "/api/v1/my/projects/#{@projet.id}/todoset", { listes_terminees_affichees: false }
+    assert_response :success
+    assert_equal "0", @moi.reload.view_preference(cle)
+    assert_not lire["todoset"]["listes_terminees_affichees"]
+  end
+
+  test "retenir « Afficher les listes terminées » : un lecteur le peut, une valeur étrangère est refusée" do
+    ferme, todoset = projet("Pépinière", access: "invite_only")
+    ecrire :patch, "/api/v1/my/projects/#{ferme.id}/todoset", { listes_terminees_affichees: true }
+    assert_response :success
+    assert_equal "1", @moi.reload.view_preference("todoset:#{todoset.id}:completed_lists")
+
+    ecrire :patch, "/api/v1/my/projects/#{@projet.id}/todoset", { listes_terminees_affichees: "peut-être" }
+    assert_response :unprocessable_content
+    assert_equal "invalid_value", JSON.parse(response.body).dig("error", "code")
+    ecrire :patch, "/api/v1/my/projects/#{@projet.id}/todoset", {}
+    assert_response :unprocessable_content
+  end
+
+  test "retenir « Afficher les listes terminées » : session Academy fermée, projet inconnu, outil éteint : 404 ; sans session : 401" do
+    session, todoset = projet("Session fermée", kind: "academy", access: "invite_only")
+    ecrire :patch, "/api/v1/my/projects/#{session.id}/todoset", { listes_terminees_affichees: true }
+    assert_response :not_found
+    assert_nil @moi.reload.view_preference("todoset:#{todoset.id}:completed_lists")
+
+    ecrire :patch, "/api/v1/my/projects/0/todoset", { listes_terminees_affichees: true }
+    assert_response :not_found
+
+    @hub.disable_tool!("todoset")
+    ecrire :patch, "/api/v1/my/projects/#{@projet.id}/todoset", { listes_terminees_affichees: true }
+    assert_response :not_found
+
+    delete session_path
+    ecrire :patch, "/api/v1/my/projects/#{@projet.id}/todoset", { listes_terminees_affichees: true }
+    assert_response :unauthorized
+  end
+
+  test "retenir « Afficher les listes terminées » : refusé en prise d'identité" do
+    admin = User.create!(email_address: "admin.exemple@exemple.org", password: "password", superadmin: true)
+    Membership.create!(user: admin, hub: @hub, role: "admin")
+    sign_in_as admin
+    post switch_hub_path(@hub)
+    post network_impersonations_path, params: { user_id: @moi.id, hub_id: @hub.id }
+    ecrire :patch, "/api/v1/my/projects/#{@projet.id}/todoset", { listes_terminees_affichees: true }
+    assert_response :forbidden
+    assert_equal "impersonation_refused", JSON.parse(response.body).dig("error", "code")
+    assert_nil @moi.reload.view_preference("todoset:#{@todoset.id}:completed_lists")
+  end
+
   test "un gabarit ouvert à tous se lit, comme en v1" do
     gabarit, = projet("Gabarit", access: "all_access", is_template: true)
     lire(gabarit.id)

@@ -100,6 +100,25 @@ class ApiMyAcademyLentilleTest < ActionDispatch::IntegrationTest
     assert_equal "/app/academy/taches", t["onglets"].find { |o| o["cle"] == "tasks" }["url"]
   end
 
+  # Ce que montrait la page v1 `academio/tasks` pour chaque projet (listes de l'outil Tâches, avatars, accomplies sous le pli) :
+  # l'écran React le lit ici.
+  test "tâches : les listes de l'outil, les personnes assignées, et les accomplies libres comptées à part" do
+    tot = session!("Taille d'hiver", jour: Date.current + 10)
+    racine = todoset!(tot)
+    liste = en_coulisse { Todolist.add_to!(racine, creator: @autre, title: "Logistique") }
+    en_coulisse { TodoComposer.add!(liste, creator: @autre, attrs: { title: "Louer les sécateurs", assignee_ids: [ @moi.id ] }) }
+    faite = tache!(tot, "Envoyer le programme")
+    en_coulisse { faite.recordable.complete!(by: @autre) }
+
+    bloc = lire("/api/v1/my/academy/tasks", session_id: tot.id)["academy_tasks"]["projets"].sole
+    l = bloc.dig("todoset", "listes").sole
+    assert_equal "Logistique", l["title"].squish
+    assert_equal [ "Louer les sécateurs" ], l["taches"].map { |t| t["title"] }
+    assert_equal [ @moi.id ], l["taches"].first["assignees"].map { |a| a["id"] }, "les avatars des personnes assignées"
+    assert_equal [ "Envoyer le programme" ], bloc.dig("todoset", "libres", "terminees").map { |t| t["title"] }, "les accomplies libres, sous le pli"
+    assert_empty bloc.dig("todoset", "libres", "taches")
+  end
+
   test "tâches : la session choisie se montre toujours, même sans outil Tâches" do
     vide = session!("Session vide", jour: Date.current + 20)
     t = lire("/api/v1/my/academy/tasks", session_id: vide.id)["academy_tasks"]

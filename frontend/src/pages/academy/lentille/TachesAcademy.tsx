@@ -7,16 +7,21 @@ import { corpsVide } from "../../messagerie/riche";
 import { type EditeurHandle } from "../../messagerie/EditeurRiche";
 import { Corps } from "../../projet/ecriture";
 import { OutilTaches } from "../../projet/Taches";
+import { ListeCherchable } from "../../../ui/ListeCherchable";
 import { bouton, carte, ChromeLentille, focus, Lien, Maillon } from "./Chrome";
 
 // Academy › Tâches, d'après l'écran v1 `/academio/tasks` : les tâches du projet
 // du pôle Academy et de toutes les sessions, projet par projet. Filtres
 // « Toutes / Les miennes » et une session (bouton « Filtrer », jamais au
 // changement du menu). « Ajouter une tâche » demande où la poser.
-// Chaque projet se rend avec l'outil Tâches du projet v2 (cocher, ajouter dans
-// une liste ou en tâche libre). « Nouvelle liste » d'un projet qui n'a pas encore
-// l'outil Tâches le crée avec sa première liste (comme la v1). Renommer, glisser
-// et les menus ··· restent des gestes v1.
+// Chaque projet se rend avec l'outil Tâches du projet v2, tel que l'onglet Tâches
+// d'un projet le monte : cocher, ajouter dans une liste, un groupe ou en tâche libre,
+// ajouter un groupe, monter ou descendre une liste ou un groupe (à la place du glisser),
+// renommer un groupe. Le titre d'une liste ouvre sa page (renommer, décrire, déplacer,
+// copier, archiver, mettre à la corbeille) et une tâche la sienne (modifier, déplacer
+// dans une autre liste, copier, mettre à la corbeille) : ce sont les gestes du menu
+// ··· de la v1. « Nouvelle liste » d'un projet qui n'a pas encore l'outil Tâches le
+// crée avec sa première liste (comme la v1).
 
 export function TachesAcademy() {
   const [params, setParams] = useSearchParams();
@@ -135,22 +140,14 @@ function FiltreSession({ sessions, choisie, onFiltrer }: { sessions: Donnees["se
         onFiltrer(valeur ? Number(valeur) : null);
       }}
     >
-      <label htmlFor="filtre-session" className="sr-only">
-        Filtrer par session
-      </label>
-      <select
-        id="filtre-session"
-        value={valeur}
-        onChange={(e) => setValeur(e.target.value)}
-        className={`min-h-11 w-72 max-w-full min-w-0 rounded-lg border border-loam-400 bg-white px-3 text-[15px] text-loam-900 ${focus}`}
-      >
-        <option value="">Toutes les sessions</option>
-        {sessions.map((s) => (
-          <option key={s.id} value={s.id}>
-            {s.nom}
-          </option>
-        ))}
-      </select>
+      <ListeCherchable
+        etiquette="Filtrer par session"
+        options={[{ valeur: "", libelle: "Toutes les sessions" }, ...sessions.map((s) => ({ valeur: String(s.id), libelle: s.nom }))]}
+        valeur={valeur}
+        onChoisir={setValeur}
+        testId="filtre-session"
+        className="w-72 max-w-full"
+      />
       <button type="submit" className={`${bouton} border border-loam-900/20 text-loam-900`}>
         Filtrer
       </button>
@@ -189,7 +186,7 @@ function BlocProjet({ bloc: b }: { bloc: BlocTaches }) {
         {annonce}
       </p>
       {b.todoset ? (
-        <OutilTaches donnees={b} projetId={String(b.id)} titre={titre} niveau={3} />
+        <OutilTaches donnees={b} projetId={String(b.id)} titre={titre} niveau={3} pageTache deplacerLOutil={false} depuisAcademy />
       ) : (
         <>
           <p className="m-0 text-sm text-loam-600">Aucune liste pour l'instant.</p>
@@ -407,31 +404,28 @@ function NouvelleTache({
             className={controle}
           />
         </label>
-        <label className={`${etiquette} sm:col-span-2`}>
-          Dans
-          <select value={projet} onChange={(e) => setProjet(e.target.value)} className={controle}>
-            {d.destinations.map((p) => (
-              <option key={p.id} value={p.id}>
-                {p.nom}
-              </option>
-            ))}
-          </select>
-        </label>
+        <div className="sm:col-span-2">
+          <ListeCherchable
+            etiquette="Dans"
+            etiquetteVisible={etiquette}
+            options={d.destinations.map((p) => ({ valeur: String(p.id), libelle: p.nom }))}
+            valeur={projet}
+            onChoisir={setProjet}
+            testId="nouvelle-tache-projet"
+          />
+        </div>
         <label className={etiquette}>
           Échéance
           <input type="date" value={echeance} onChange={(e) => setEcheance(e.target.value)} className={controle} />
         </label>
-        <label className={etiquette}>
-          Pour
-          <select value={pour} onChange={(e) => setPour(e.target.value)} className={controle}>
-            <option value="">Personne</option>
-            {d.personnes.map((p) => (
-              <option key={p.id} value={p.id}>
-                {p.nom}
-              </option>
-            ))}
-          </select>
-        </label>
+        <ListeCherchable
+          etiquette="Pour"
+          etiquetteVisible={etiquette}
+          options={[{ valeur: "", libelle: "Personne" }, ...d.personnes.map((p) => ({ valeur: String(p.id), libelle: p.nom }))]}
+          valeur={pour}
+          onChoisir={setPour}
+          testId="nouvelle-tache-pour"
+        />
         {erreur && (
           <p id="erreur-tache-academy" role="alert" className="m-0 text-sm text-danger-700 sm:col-span-2 lg:col-span-4">
             {erreur}

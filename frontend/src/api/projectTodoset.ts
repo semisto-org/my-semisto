@@ -93,14 +93,31 @@ export function useCocherTache(projetId: string) {
 // POST /todosets/:id/todos (la liste système naît au premier jet).
 export type Conteneur = { kind: "liste"; id: number } | { kind: "libre"; todosetId: number };
 
+// Où naît la tâche dans son conteneur : en tête (v1 « Insérer une tâche » du menu de la liste, `en_tete`)
+// ou sous une tâche (v1 `apres`) ; sans position, en fin de conteneur.
+export type PositionAjout = { enTete: true } | { apres: number };
+
 export function useAjouterTache(projetId: string) {
-  return useGeste(projetId, (a: { conteneur: Conteneur; title: string; hubId: number }) =>
-    api(a.conteneur.kind === "liste" ? `/todolists/${a.conteneur.id}/todos` : `/todosets/${a.conteneur.todosetId}/todos`, {
+  return useGeste(projetId, (a: { conteneur: Conteneur; title: string; hubId: number; position?: PositionAjout }) =>
+    api<{ recording?: { id: number } }>(a.conteneur.kind === "liste" ? `/todolists/${a.conteneur.id}/todos` : `/todosets/${a.conteneur.todosetId}/todos`, {
       method: "POST",
-      body: { title: a.title },
+      body: { title: a.title, ...(a.position && "enTete" in a.position ? { en_tete: true } : {}), ...(a.position && "apres" in a.position ? { apres: a.position.apres } : {}) },
       hubId: a.hubId,
     }),
   );
+}
+
+// « Afficher les listes terminées » : le choix de la personne pour cet outil (v1 #792),
+// retenu côté serveur (PATCH /my/projects/:id/todoset ; la clé est fixée par le serveur).
+export function useRetenirListesTerminees(projetId: string) {
+  return useGeste(projetId, (a: { affichees: boolean; hubId: number }) =>
+    api(`/my/projects/${encodeURIComponent(projetId)}/todoset`, { method: "PATCH", body: { listes_terminees_affichees: a.affichees }, hubId: a.hubId }),
+  );
+}
+
+// Archiver un groupe (v1 « Archiver » du menu du groupe) : POST /recordings/:id/archive.
+export function useArchiverGroupe(projetId: string) {
+  return useGeste(projetId, (a: { groupeId: number; hubId: number }) => api(`/recordings/${a.groupeId}/archive`, { method: "POST", hubId: a.hubId }));
 }
 
 // ── Organiser l'outil : groupes, ordre, déplacement (v1 `todo_groups`,

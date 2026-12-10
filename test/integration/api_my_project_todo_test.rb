@@ -155,6 +155,52 @@ class ApiMyProjectTodoTest < ActionDispatch::IntegrationTest
     assert_response :success, "without the notes field the rest still saves"
   end
 
+  test "« Tâche prioritaire » : offerte à qui écrit sur une tâche ni cochée ni série, avec l'état de la personne" do
+    t = todo(@list, "Arroser")
+    assert_equal({ "on" => false }, read(t).dig("todo", "up_next"))
+    write(:post, "/api/v1/recordings/#{t.id}/up_next")
+    assert_response :created
+    assert_equal({ "on" => true }, read(t).dig("todo", "up_next"))
+    write(:delete, "/api/v1/recordings/#{t.id}/up_next")
+    assert_equal({ "on" => false }, read(t).dig("todo", "up_next"))
+
+    backstage { UpNextItem.toggle!(user: @other, recording: t) }
+    assert_equal({ "on" => false }, read(t).dig("todo", "up_next"), "la liste est celle de la personne")
+
+    backstage { t.recordable.complete!(by: @other) }
+    assert_nil read(t).dig("todo", "up_next"), "une tâche cochée quitte les prioritaires"
+
+    series = backstage { TodoComposer.add!(@list, creator: @other, attrs: { title: "Tailler", due_on: Date.current + 1, recurrence: "weekly", recurrence_until: Date.current + 60 }) }
+    assert_nil read(series).dig("todo", "up_next")
+
+    closed, set = project("Fermé")
+    c = todo(set, "Lecture", project: closed)
+    assert_nil read(c, project: closed).dig("todo", "up_next"), "un lecteur n'a pas le menu de la ligne"
+  end
+
+  test "« Ranger sous une tâche » : les voisines qui peuvent accueillir, rien pour une série, une occurrence, une porteuse de sous-tâches ou un lecteur" do
+    a = todo(@list, "Tailler")
+    b = todo(@list, "Pailler")
+    assert_equal [ b.id ], read(a).dig("todo", "nest_hosts").map { _1["id"] }
+    assert_equal [ "Tailler" ], read(b).dig("todo", "nest_hosts").map { _1["title"] }
+
+    write(:post, "/api/v1/todos/#{a.id}/nest", { host_id: b.id })
+    assert_response :success
+    assert_equal [], read(a).dig("todo", "nest_hosts"), "une sous-tâche ne se range pas plus bas"
+    assert_equal [], read(b).dig("todo", "nest_hosts"), "une porteuse de sous-tâches ne s'imbrique pas"
+
+    series = backstage { TodoComposer.add!(@list, creator: @other, attrs: { title: "Arroser", due_on: Date.current + 1, recurrence: "weekly", recurrence_until: Date.current + 60 }) }
+    assert_equal [], read(series).dig("todo", "nest_hosts")
+    instance = Recording.find(read(series).dig("todo", "recurrence", "instances").first["id"])
+    assert_equal [], read(instance).dig("todo", "nest_hosts")
+
+    closed, set = project("Fermé")
+    l = list("Là", todoset: set, project: closed)
+    c = todo(l, "Un", project: closed)
+    todo(l, "Deux", project: closed)
+    assert_equal [], read(c, project: closed).dig("todo", "nest_hosts")
+  end
+
   test "the « Répéter » field: palette and rule for a writer on a dated to-do; none on an occurrence, without a due date, or for a reader" do
     t = todo(@list, "Arroser", due_on: Date.current + 2)
     repeat = read(t).dig("todo", "repeat")
@@ -242,6 +288,27 @@ class ApiMyProjectTodoTest < ActionDispatch::IntegrationTest
     @project.tools.find_by(kind: "todoset").update!(enabled: false)
     get "/api/v1/my/projects/#{@project.id}/todos/#{tool_off.id}"
     assert_response :not_found
+  end
+
+  # L'écran Academy › Tâches (React) ouvre les tâches et les listes d'une session par ces pages : une session où je suis
+  # membre se lit et s'écrit comme un projet ordinaire (renommer, cocher, déplacer dans une autre liste).
+  test "an Academy session I belong to opens its to-dos and writes them like any project" do
+    academy, set = project("Taille d'hiver", kind: "academy", member: true)
+    logistique = list("Logistique", todoset: set, project: academy)
+    avant = list("Avant", todoset: set, project: academy)
+    t = todo(logistique, "Réserver la salle", project: academy)
+    page = read(t, project: academy)
+    assert_equal "Réserver la salle", page.dig("todo", "title")
+
+    write(:patch, "/api/v1/todos/#{t.id}", { title: "Réserver la grande salle", completed: true })
+    assert_response :success
+    assert_equal "Réserver la grande salle", read(t, project: academy).dig("todo", "title")
+    write(:patch, "/api/v1/recordings/#{t.id}/move", { destination_parent_id: avant.id })
+    assert_response :success
+    assert_equal avant.id, t.reload.parent_id, "glisser une tâche dans une autre liste de la session (v1 : todo-drag)"
+    write(:patch, "/api/v1/todolists/#{avant.id}", { title: "Avant la session" })
+    assert_response :success
+    assert_equal "Avant la session", avant.reload.title.squish
   end
 
   test "closed Academy session and a hub I am not in: 404; no session: 401" do

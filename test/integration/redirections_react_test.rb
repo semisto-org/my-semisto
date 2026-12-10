@@ -63,6 +63,8 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
       [ "academio/locations#edit", edit_academio_location_path(@lieu), "/app/academy/reglages/lieux/#{@lieu.id}" ],
       [ "academio/types#index", academio_types_path, "/app/academy/types" ],
       [ "academio/types#new", new_academio_type_path, "/app/academy/types/new" ],
+      [ "academio/types#edit", edit_academio_type_path(@type), "/app/academy/types/#{@type.id}" ],
+      [ "academio/tasks#index", academio_tasks_path(filtre: "miennes"), "/app/academy/taches?filtre=miennes" ],
       [ "academio/promo_codes#index", academio_promo_codes_path, "/app/academy/reglages/codes-promo" ],
       [ "academio/promo_codes#edit", edit_academio_promo_code_path(@code_promo), "/app/academy/reglages/codes-promo/#{@code_promo.id}" ],
       [ "academio/ideas#edit", edit_academio_idea_path(@idee), "/app/academy/idees/#{@idee.id}" ],
@@ -1109,16 +1111,58 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
   end
 
   test "ce que l'écran React renvoie lui-même vers la v1 reste servi (pas de boucle)" do
-    get edit_academio_type_path(@type)
-    assert_response :success
     get edit_contacto_contact_path(@contact)
     assert_response :success
+    # Les Documents d'Academy (le coffre du pôle) : l'écran React ouvre le coffre en v1, la page reste servie
+    # et c'est elle que mesurent les sondes de la lentille.
     get academio_documents_path
     assert_response :success
-    # Les tâches d'Academy : l'écran React n'a pas encore renommer, glisser ni les menus ···,
-    # la page reste servie (plus aucun lien de l'écran React n'y mène).
-    get academio_tasks_path
-    assert_response :success
+  end
+
+  test "Academy : le gabarit d'un type et ses tâches mènent à React, `retour`, la session et le filtre s'emportent" do
+    get edit_academio_type_path(@type, retour: "activite")
+    assert_redirected_to "/app/academy/types/#{@type.id}?retour=activite"
+    get edit_academio_type_path(@type, retour: "ailleurs")
+    assert_redirected_to "/app/academy/types/#{@type.id}", "seul `retour=activite` s'emporte"
+    session = Project.create!(hub: @hub, name: "Taille d'hiver", kind: "academy", creator: @user, starts_on: 10.days.from_now.to_date)
+    session.project_memberships.create!(user: @user)
+    get academio_tasks_path(session_id: session.id, filtre: "miennes")
+    assert_redirected_to "/app/academy/taches?filtre=miennes&session_id=#{session.id}"
+    get academio_tasks_path(filtre: "autre")
+    assert_redirected_to "/app/academy/taches", "seul `filtre=miennes` s'emporte"
+  end
+
+  test "Academy : des notes de type que l'éditeur ne sait pas garder (vidéo, cadre) laissent la page v1 servie ; sinon la fiche React" do
+    @type.update!(notes: "<p>Avant</p>")
+    get edit_academio_type_path(@type)
+    assert_redirected_to "/app/academy/types/#{@type.id}"
+    {
+      "une vidéo" => %(<p>Avant</p><video src="https://exemple.org/v.mp4"></video>),
+      "un cadre intégré" => %(<p>Avant</p><iframe src="https://exemple.org/c"></iframe>)
+    }.each do |quoi, corps|
+      ActionText::RichText.where(record: @type, name: "notes").update_all(body: corps)
+      get edit_academio_type_path(@type, retour: "activite")
+      assert_response :success, "#{quoi} : la page v1 reste servie, la fiche React ne saurait pas les garder"
+      assert_select "[data-testid=training-type-form]"
+    end
+    ActionText::RichText.where(record: @type, name: "notes").update_all(body: "<p>Revenue au texte</p>")
+    get edit_academio_type_path(@type)
+    assert_redirected_to "/app/academy/types/#{@type.id}"
+  end
+
+  test "Academy : la session d'un autre hub, ou fermée à la personne, ne s'emporte pas ; le type d'un autre hub est un 404" do
+    ailleurs = Project.create!(hub: @other_hub, name: "Session catalane", kind: "academy", creator: users(:two), starts_on: 10.days.from_now.to_date)
+    fermee = Project.create!(hub: @hub, name: "Session fermée", kind: "academy", creator: users(:two), access: "invite_only", starts_on: 10.days.from_now.to_date)
+    memberships(:one_wallonie).update_column(:role, "member") # un admin du hub voit tout : on mesure la garde d'un simple membre
+    [ ailleurs, fermee ].each do |projet|
+      get academio_tasks_path(session_id: projet.id)
+      assert_redirected_to "/app/academy/taches", "la session ##{projet.id} ne doit pas partir dans l'adresse"
+    end
+    type_ailleurs = @other_hub.training_types.create!(name: "Type d'ailleurs")
+    get edit_academio_type_path(type_ailleurs)
+    assert_response :not_found
+    get edit_academio_type_path(type_ailleurs, retour: "activite")
+    assert_response :not_found
   end
 
   test "une structure d'un autre hub ne s'emporte pas dans la redirection" do

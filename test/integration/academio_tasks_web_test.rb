@@ -24,37 +24,12 @@ class AcademioTasksWebTest < ActionDispatch::IntegrationTest
     faite.recordable.complete!(by: @user)
   end
 
-  test "les tâches de toutes les sessions et du projet du pôle, par projet" do
-    get academio_tasks_path
-    assert_response :success
-    assert_select "[data-testid=academio-tab-tasks][aria-current=page]", text: /Tâches/
-    projets = css_select("[data-testid=academio-tasks-project] h2").map { |h| h.text.squish }
-    assert_equal "Academy", projets.first
-    assert_match(/Taille d'hiver/, projets.second)
-    assert_select "[data-testid=academio-tasks-project] .todo-line", text: /Réserver la salle/
-    assert_select "[data-testid=academio-tasks-project] .todo-line", text: /Commander les porte-greffes/
-    assert_select "[data-testid=academio-tasks-project] .todo-line", text: /Préparer le catalogue 2027/
-    assert_select "[data-testid=loose-completed-toggle]", text: /1/
-  end
-
-  # Michael (2026-10-28) — « pas d'avatars, pas de drag & drop entre listes, pas
-  # de nouvelle liste ». Ce sont les listes de l'écran Tâches, avec leurs gestes.
-  test "les listes de l'outil Tâches : avatars, glisser, menu de liste, nouvelle liste" do
-    root = Academio::SessionTasks.todoset(@taille)
-    list = Todolist.add_to!(root, creator: @user, title: "Logistique")
-    TodoComposer.add!(list, creator: @user, attrs: { title: "Louer les sécateurs", assignee_ids: [ @user.id ] })
-
-    get academio_tasks_path(session_id: @taille.id)
-    assert_select "[data-testid=todo-line-assignee] img, [data-testid=todo-line-assignee] span", minimum: 1
-    assert_select "[data-controller~=todo-drag][data-todolist-drag-todoset-id='#{root.id}']"
-    assert_select "[data-todo-drag-container-id='#{list.id}']"
-    assert_select "[data-testid=todolist-drag-handle-#{list.id}]", text: /Logistique/
-    assert_select "[data-testid=academio-tasks-new-list]"
-    # Le ··· de la liste se rouvre ICI, filtres gardés — pas dans le projet.
-    assert_select "a[href=?]", academio_tasks_path(session_id: @taille.id, edition_liste: list.id, anchor: "edition-liste-#{list.id}")
-
-    get academio_tasks_path(session_id: @taille.id, edition_liste: list.id)
-    assert_select "[data-testid=todolist-edit-form]"
+  # L'écran est en React : la page v1 y mène en gardant la session et le filtre (redirections_react_test), et il lit
+  # `GET /api/v1/my/academy/tasks` (api_my_academy_lentille_test : projets dans l'ordre, listes, avatars, accomplies,
+  # « Les miennes », une session). Ici restent les écritures que la v1 sert encore (POST, PATCH).
+  test "la page v1 mène à l'écran React, session et filtre gardés" do
+    get academio_tasks_path(session_id: @taille.id, filtre: "miennes")
+    assert_redirected_to "/app/academy/taches?filtre=miennes&session_id=#{@taille.id}"
   end
 
   test "renommer une liste revient dans Academy, avec la session choisie" do
@@ -73,38 +48,10 @@ class AcademioTasksWebTest < ActionDispatch::IntegrationTest
 
   test "nouvelle liste dans une session, outil Tâches installé au besoin" do
     neuve = session_project("Semis d'automne", starts_on: 60.days.from_now.to_date)
-    get academio_tasks_path(session_id: neuve.id)
-    assert_select "[data-testid=academio-tasks-project]", 1
-    assert_select "form[action=?]", lists_academio_tasks_path
-
     post lists_academio_tasks_path, params: { project_id: neuve.id, session_id: neuve.id, todolist: { title: "Avant la session" } }
     assert_redirected_to academio_tasks_path(session_id: neuve.id, anchor: "academio-tasks-project-#{neuve.id}")
     root = Academio::SessionTasks.todoset(neuve)
     assert_equal [ "Avant la session" ], root.children.where(recordable_type: "Todolist").without_loose_todolist.map(&:title)
-  end
-
-  test "glisser une tâche dans une autre liste de la session" do
-    root = Academio::SessionTasks.todoset(@taille)
-    a = Todolist.add_to!(root, creator: @user, title: "Avant")
-    b = Todolist.add_to!(root, creator: @user, title: "Après")
-    rec = TodoComposer.add!(a, creator: @user, attrs: { title: "Imprimer le programme" })
-    get academio_tasks_path(session_id: @taille.id)
-    assert_select "[data-todo-drag-id='#{rec.id}']"
-    assert_select "[data-todo-drag-container-id='#{b.id}']"
-  end
-
-  test "filtrer : les miennes, et une session" do
-    get academio_tasks_path(filtre: "miennes")
-    assert_select "[data-testid=academio-tasks-project]", 1
-    assert_select "[data-testid=academio-tasks-project] .todo-line", 1
-    assert_select ".todo-line", text: /Réserver la salle/
-
-    get academio_tasks_path(session_id: @greffe.id)
-    assert_select "[data-testid=academio-tasks-project]", 1
-    assert_select "[data-testid=academio-tasks-project] .todo-line", text: /Commander les porte-greffes/
-    # Le filtre par session est le champ projet avec recherche.
-    assert_select "[data-testid=academio-tasks-session-field][data-controller~=select-search]"
-    assert_select "[data-testid=academio-tasks-session-select] option[selected][value='#{@greffe.id}']"
   end
 
   test "ajouter une tâche dans une session, et la cocher sans quitter Academy" do

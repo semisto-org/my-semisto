@@ -78,9 +78,6 @@ class AcademioQuestionLibreTest < ActionDispatch::IntegrationTest
     sign_in_as @user
     post switch_hub_path(@hub)
     InterfaceGrant.create!(user: @user, interface: "academio", hub: @hub)
-    get edit_academio_type_path(@type)
-    assert_select "input[data-testid=type-registration-question][value=?]", QUESTION
-
     patch academio_type_path(@type), params: { training_type: {
       registration_question: "  Ton   métier ?  ", registration_question_required: "1"
     } }

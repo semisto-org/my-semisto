@@ -44,6 +44,11 @@ module Academio
     # formateurs, galerie) — écran dédié, trop riche pour la ligne inline.
     def edit
       @type = current_hub.training_types.find(params[:id])
+      # Le gabarit est la fiche React (`/app/academy/types/:id`) ; le type est celui du hub courant (404 sinon).
+      # Des notes que l'éditeur ne sait pas garder (une vidéo, un cadre intégré) restent à la page v1 : la
+      # fiche React les montre en lecture seule et ne les réécrit pas, la v1 est alors la seule à les éditer.
+      return if EditeurRiche.relisible_avec_pieces?(@type.notes) && redirige_vers_react(id: @type.id)
+
       @trainer_candidates = Contact.animateurs_proposables(current_hub, @type.trainer_ids)
       # Le COÛT de la suppression : supprimer un type DÉTACHE les activités qui le portent
       # (`dependent: :nullify`) — elles perdent leur type et leur couleur de repérage dans

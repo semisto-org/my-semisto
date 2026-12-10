@@ -365,6 +365,28 @@ describe("Academy › Tâches", () => {
     expect(screen.getByRole("link", { name: "Toutes" })).toHaveAttribute("aria-current", "page");
   });
 
+  it("les gestes de la v1 (renommer, ordre, groupes, menus ···) sont ceux de l'onglet Tâches d'un projet : pages React, plus de page v1", async () => {
+    const [equipeBloc, ...autres] = TACHES.projets;
+    const deuxListes = { ...equipeBloc!, todoset: { ...equipeBloc!.todoset!, listes: [...equipeBloc!.todoset!.listes, { ...equipeBloc!.todoset!.listes[0]!, id: 53, title: "Logistique", taches: [] }] } };
+    stub({ taches: { ...TACHES, projets: [deuxListes, ...autres] } });
+    renderPage("/academy/taches");
+    const equipe = await screen.findByRole("region", { name: "Équipe Academy" });
+    // Le titre d'une liste ouvre sa page (renommer, décrire, déplacer, copier, archiver, corbeille), une tâche la sienne.
+    expect(within(equipe).getByRole("link", { name: "Communication" })).toHaveAttribute("href", "/projets/5/todolists/52?depuis=academy");
+    expect(within(equipe).getByRole("link", { name: "Publier le programme" })).toHaveAttribute("href", "/projets/5/todos/62?depuis=academy");
+    expect(within(equipe).getByRole("link", { name: /Déplacer ou copier la liste Communication/ })).toHaveAttribute("href", "/projets/5/todolists/52?depuis=academy#gestes-de-l-element");
+    // Glisser est remplacé par monter / descendre ; les groupes s'ajoutent depuis la liste.
+    expect(within(equipe).getByRole("button", { name: "Monter la liste Communication" })).toBeInTheDocument();
+    expect(within(equipe).getByRole("button", { name: "Ajouter un groupe à la liste Communication" })).toBeInTheDocument();
+    // La v1 n'offrait pas « Déplacer les listes » (tout l'outil) dans cet écran.
+    expect(within(equipe).queryByRole("button", { name: /Déplacer les listes/ })).toBeNull();
+    // Aucun lien ne repart vers la v1.
+    expect(document.querySelector('a[href^="/ouvrir/"]')).toBeNull();
+    // Un projet en lecture seule n'offre aucun geste d'organisation.
+    const taille = screen.getByRole("region", { name: /Taille des fruitiers/ });
+    expect(within(taille).queryByRole("button", { name: /Monter|Ajouter un groupe/ })).toBeNull();
+  });
+
   it("cocher passe par la porte existante, avec le hub du projet, et l'annonce", async () => {
     const appels = stub();
     renderPage("/academy/taches");
@@ -378,7 +400,8 @@ describe("Academy › Tâches", () => {
     renderPage("/academy/taches");
     const menu = await screen.findByRole("combobox", { name: "Filtrer par session" });
     const avant = appels.filter((a) => a.url.includes("/my/academy/tasks")).length;
-    fireEvent.change(menu, { target: { value: "7" } });
+    fireEvent.click(menu);
+    fireEvent.click(screen.getByRole("option", { name: "Taille des fruitiers" }));
     expect(appels.filter((a) => a.url.includes("/my/academy/tasks")).length).toBe(avant);
     fireEvent.click(screen.getByRole("button", { name: "Filtrer" }));
     await waitFor(() => expect(appels.some((a) => a.url.endsWith("/my/academy/tasks?session_id=7"))).toBe(true));
@@ -389,7 +412,7 @@ describe("Academy › Tâches", () => {
     renderPage("/academy/taches?filtre=miennes&session_id=7");
     expect(await screen.findByRole("link", { name: "Les miennes" })).toHaveAttribute("aria-current", "page");
     expect(appels.some((a) => a.url.endsWith("/my/academy/tasks?session_id=7&filtre=miennes"))).toBe(true);
-    expect(screen.getByRole("combobox", { name: "Filtrer par session" })).toHaveValue("7");
+    expect(screen.getByRole("combobox", { name: "Filtrer par session" })).toHaveValue("Taille des fruitiers");
   });
 
   it("« Ajouter une tâche » : où, échéance, pour qui ; l'ajout l'annonce et rend le focus", async () => {
@@ -399,9 +422,12 @@ describe("Academy › Tâches", () => {
     const champ = screen.getByRole("textbox", { name: "Tâche" });
     await waitFor(() => expect(document.activeElement).toBe(champ));
     fireEvent.change(champ, { target: { value: "Commander les greffons" } });
-    fireEvent.change(screen.getByRole("combobox", { name: "Dans" }), { target: { value: "7" } });
+    // « Dans » et « Pour » sont des listes avec recherche (données du hub) : on tape, puis on choisit.
+    fireEvent.change(screen.getByRole("combobox", { name: "Dans" }), { target: { value: "taille" } });
+    fireEvent.click(screen.getByRole("option", { name: "Taille des fruitiers" }));
     fireEvent.change(screen.getByLabelText("Échéance"), { target: { value: "2027-01-12" } });
-    fireEvent.change(screen.getByRole("combobox", { name: "Pour" }), { target: { value: "2" } });
+    fireEvent.change(screen.getByRole("combobox", { name: "Pour" }), { target: { value: "noe" } });
+    fireEvent.click(screen.getByRole("option", { name: "Noé Exemple" }));
     fireEvent.click(screen.getByRole("button", { name: "Ajouter" }));
     await waitFor(() => expect(appels.find((a) => a.method === "POST")?.body).toEqual({ project_id: 7, title: "Commander les greffons", due_on: "2027-01-12", assignee_ids: [2] }));
     await waitFor(() => expect(screen.getAllByRole("status")[0]).toHaveTextContent("« Commander les greffons » ajoutée dans Taille des fruitiers."));

@@ -33,10 +33,7 @@ class AcademioBreadcrumbWebTest < ActionDispatch::IntegrationTest
   # (voir `RedirectionReact`), qui porte son propre fil.
   def pages
     [
-      [ academio_tasks_path, %w[Academy Tâches] ],
-      [ academio_documents_path, %w[Academy Documents] ],
-      [ edit_academio_type_path(@type), [ "Academy", "Activités", "Types d'activité" ] ],
-      [ edit_academio_type_path(@type, retour: "activite"), [ "Academy", "Activités", "Taille douce" ] ]
+      [ academio_documents_path, %w[Academy Documents] ]
     ]
   end
 
