@@ -8,7 +8,7 @@
 # recopiée. Parité interface ↔ API (2026-10-05) : les deux portes appellent ce
 # point unique, et ne gardent que leur façon de RÉPONDRE.
 class TodoComposer
-  # 2e relecture #292 — assigner quelqu'un qui ne voit pas le projet lui poserait
+  # 2e relecture #292 : assigner quelqu'un qui ne voit pas le projet lui poserait
   # une tâche invisible, une Notification et un push avec son titre (voire d'un
   # autre hub). Refusé AVANT toute écriture, comme `PATCH /recordings/:id/assignees`.
   class NotProjectMembers < StandardError
