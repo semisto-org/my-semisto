@@ -367,7 +367,7 @@ class ApiMyProjectMessageWriteTest < ActionDispatch::IntegrationTest
   test "une note vocale refusée ne publie rien : pas un son, trop grosse, celle d'un autre, brouillon" do
     p = projet("Verger")
     {
-      note_vocale("plan.txt", type: "text/plain") => "invalid_voice_note",
+      note_vocale("plan.txt", octets: "Le plan de plantation.", type: "text/plain") => "invalid_voice_note",
       note_vocale(user: @autre) => "invalid_signed_id",
       note_vocale(hub: hubs(:catalunya)) => "invalid_signed_id",
       "n-importe-quoi" => "invalid_signed_id"
