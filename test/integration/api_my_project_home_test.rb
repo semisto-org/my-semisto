@@ -275,6 +275,31 @@ class ApiMyProjectHomeTest < ActionDispatch::IntegrationTest
     assert_not corps["etoile"]
   end
 
+  test "le ··· de la v1 : partage Nova, et pour un projet design les liens vers les outils déplacés" do
+    p = projet("Verger", membres: [ @moi ])
+    corps = lire(p)["projet"]
+    assert_equal false, corps["nova_partage"]
+    assert_equal false, corps["design"]
+    assert_nil corps["conception_url"]
+    assert_equal [], corps["outils_anciens"]
+    NovaSharingRule.create!(project: p, shared_by: @autre)
+    assert_equal true, lire(p)["projet"]["nova_partage"]
+
+    d = projet("Jardin", membres: [ @moi ], outils: [])
+    d.update_column(:kind, "design")
+    Current.set(user: @autre, hub: @hub) do
+      d.install_tool!(kind: "todoset", creator: @autre)
+      d.install_tool!(kind: "vault", creator: @autre)
+    end
+    design = lire(d)["projet"]
+    assert_equal true, design["design"]
+    assert_equal "/projects/#{d.id}/conception", design["conception_url"]
+    urls = design["outils_anciens"].map { _1["url"] }
+    assert_includes urls, "/todosets/#{racine(d, "Todoset").id}"
+    assert_includes urls, "/vaults/#{racine(d, "Vault").id}"
+    assert design["outils_anciens"].all? { _1["nom"].end_with?("(ancien)") }
+  end
+
   test "le bouton Chat : salons allumés avec leur non-lu, éteint, ou hub qui n'offre pas le Chat" do
     p = projet("Verger", membres: [ @moi ], outils: %w[message_board])
     p.project_memberships.find_by!(user: @moi).update_column(:role, "member")

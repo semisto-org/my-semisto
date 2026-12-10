@@ -13,7 +13,7 @@ module Api
       #                             jamais le QG (#904) ni le projet du Builder ;
       #   · `save_as_template`    — COPIER en modèle (#809), l'original ne bouge pas ;
       #   · `remove_icon`         — retirer l'image du projet (ISC-596) ;
-      #   · `chat`                — allumer ou éteindre le Chat du projet (bouton « Chat » de la barre) ;
+      #   · `chat`                : allumer ou éteindre le Chat du projet (bouton « Chat » de la barre) ;
       #   · `merge`               — verser tout le projet dans un autre puis
       #                             l'archiver (`ProjectMerge`) : ADMIN seulement ;
       #   · `from_template`       — instancier un modèle du hub.

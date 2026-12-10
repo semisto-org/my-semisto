@@ -1,12 +1,14 @@
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useRef, useState, type RefObject } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { ApiError } from "../../api/client";
 import { useMe } from "../../api/me";
 import {
   useAccueilDuProjet,
   useChatDuProjet,
+  useDesarchiverLeProjet,
   useEnregistrerCommeModele,
   useEtoileDuProjet,
+  useNovaDuProjet,
   useQuitterLeProjet,
   type AccueilDuProjet as Donnees,
   type LigneApercu,
@@ -17,6 +19,7 @@ import { ouvrirRecording } from "../../lib/v1";
 import { Avatar } from "../../ui/Avatar";
 import { ConfirmationEnLigne } from "../../ui/ConfirmationEnLigne";
 import { useAnnonceDArrivee } from "./annonceDArrivee";
+import { enPhrase } from "./PersonnesDuProjet";
 import { AjouterUnOutil } from "./ReglagesOnglets";
 
 // La page d'accueil d'un projet, d'après la page projet v1 (projects/show) :
@@ -40,6 +43,32 @@ const intertitre = "m-0 text-xs font-bold uppercase tracking-[0.12em] text-loam-
 const onglet =
   "inline-flex min-h-11 items-center border-b-2 px-3 text-[15px] font-bold no-underline [overflow-wrap:anywhere] focus-visible:outline-2 focus-visible:outline-brand-600";
 const lienSouligne = "font-bold underline focus-visible:outline-2 focus-visible:outline-brand-600";
+// Poser le focus sur un élément qui n'est pas encore monté (la réponse du serveur arrive, l'écran se redessine) :
+// quelques images pour l'attendre, jamais le laisser sur BODY.
+function focaliserQuandPret(cible: () => HTMLElement | null | undefined, essais = 30) {
+  const tenter = () => {
+    const el = cible();
+    if (el) el.focus();
+    else if (essais-- > 0) requestAnimationFrame(tenter);
+  };
+  requestAnimationFrame(tenter);
+}
+
+// Ce que dit « Quitter ce projet » quand le serveur refuse : la règle de la v1 (`flash.project_memberships`),
+// « Réessaie » seulement quand rien n'a été dit (réseau, erreur inconnue).
+function refusDeDepart(e: unknown): string {
+  if (e instanceof ApiError) {
+    if (e.code === "last_member") return "Tu es la dernière personne sur ce projet : invite quelqu'un avant de partir, sinon plus personne ne saura qu'il existe.";
+    if (e.code === "last_project_admin") return "C'est le dernier admin de ce projet : nomme d'abord quelqu'un d'autre admin du projet.";
+    if (e.code === "carried_by_groups") {
+      const brut = (e.details as { error?: { groups?: unknown } }).error?.groups;
+      const groupes = Array.isArray(brut) ? brut.filter((g): g is string => typeof g === "string") : [];
+      return `Tu as accès à ce projet par ${groupes.length > 0 ? enPhrase(groupes) : "un groupe lié"}. Sors-toi du groupe, ou délie le groupe du projet.`;
+    }
+  }
+  return "Tu n'as pas pu quitter ce projet. Réessaie.";
+}
+
 const lienEtire =
   "text-loam-900 no-underline after:absolute after:inset-0 after:rounded-2xl after:content-[''] hover:underline focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-brand-600";
 
@@ -49,6 +78,8 @@ export function AccueilDuProjet() {
   const valide = Number.isInteger(projetId) && projetId > 0;
   const requete = useAccueilDuProjet(projetId);
   const titre = useRef<HTMLHeadingElement>(null);
+  // Le bouton « Chat désactivé : l'activer » : « Désactiver le chat » (rangée de gestes) lui rend le focus.
+  const boutonChat = useRef<HTMLButtonElement>(null);
   const donnees = requete.data;
   // « Projet créé. » : l'écran « Nouveau projet » le laisse ; il est dit à
   // l'arrivée, le focus posé sur le nom du projet.
@@ -87,11 +118,14 @@ export function AccueilDuProjet() {
           {donnees && <Etoile projet={donnees.projet} annoncer={annoncerArrivee} />}
           {donnees?.projet.read_only && <span className={`${pastille} bg-humus-100 text-humus-700`}>Lecture seule</span>}
           {donnees?.projet.archived && <span className={`${pastille} bg-loam-100 text-loam-700`}>Archivé</span>}
+          {donnees?.projet.archived && donnees.projet.gerer && !donnees.projet.read_only && (
+            <Desarchiver projet={donnees.projet} annoncer={annoncerArrivee} titre={titre} />
+          )}
         </div>
         {donnees?.projet.description && (
           <p className="m-0 max-w-2xl whitespace-pre-line text-[15px] leading-relaxed text-loam-700 [overflow-wrap:anywhere]">{donnees.projet.description}</p>
         )}
-        {donnees && <BarreDuProjet donnees={donnees} annoncer={annoncerArrivee} />}
+        {donnees && <BarreDuProjet donnees={donnees} annoncer={annoncerArrivee} boutonChat={boutonChat} />}
         {donnees && <Onglets donnees={donnees} />}
         {donnees && (
           <p className="m-0 flex flex-wrap justify-end gap-x-2">
@@ -117,7 +151,7 @@ export function AccueilDuProjet() {
             </Link>
           </p>
         )}
-        {donnees && <GestesDuProjet projet={donnees.projet} chat={donnees.chat ?? SANS_CHAT} annoncer={annoncerArrivee} />}
+        {donnees && <GestesDuProjet projet={donnees.projet} chat={donnees.chat ?? SANS_CHAT} annoncer={annoncerArrivee} boutonChat={boutonChat} />}
       </header>
 
       {introuvable ? (
@@ -393,8 +427,11 @@ function Etoile({ projet, annoncer }: { projet: Donnees["projet"]; annoncer: (t:
 
 // La barre permanente du projet (v1 `projects/show`, zone gauche) : les personnes et l'accès, « Inviter » (la page Personnes
 // porte l'invitation), le bouton Chat et « Ajouter un outil ». La zone droite de la v1 (le ···) est la rangée de gestes sous les onglets.
-function BarreDuProjet({ donnees, annoncer }: { donnees: Donnees; annoncer: (t: string) => void }) {
+function BarreDuProjet({ donnees, annoncer, boutonChat }: { donnees: Donnees; annoncer: (t: string) => void; boutonChat: RefObject<HTMLButtonElement | null> }) {
   const { projet, membres } = donnees;
+  const me = useMe();
+  // Inviter est un geste d'admin du hub ; les autres lisent les personnes du projet.
+  const adminDuHub = me.data?.hubs.some((h) => h.id === projet.hub_id && h.role === "admin") ?? false;
   const invitation = projet.access === "invite_only";
   const ecrit = !projet.read_only;
   return (
@@ -416,10 +453,10 @@ function BarreDuProjet({ donnees, annoncer }: { donnees: Donnees; annoncer: (t: 
       </Link>
       {ecrit && (
         <Link to={`/projets/${projet.id}/personnes`} data-testid="project-invite" className={`${gesteBouton} no-underline hover:underline`}>
-          Inviter des personnes
+          {adminDuHub ? "Inviter des personnes" : "Personnes du projet"}
         </Link>
       )}
-      <BoutonChat projet={projet} chat={donnees.chat ?? SANS_CHAT} annoncer={annoncer} />
+      <BoutonChat projet={projet} chat={donnees.chat ?? SANS_CHAT} annoncer={annoncer} boutonChat={boutonChat} />
       {projet.gerer && ecrit && <AjouterUnOutilDeLaPage projet={projet} annoncer={annoncer} />}
     </div>
   );
@@ -430,8 +467,20 @@ function BarreDuProjet({ donnees, annoncer }: { donnees: Donnees; annoncer: (t: 
 // Un accueil sans bloc `chat` (réponse d'une version antérieure) : pas de Chat à montrer.
 const SANS_CHAT: Donnees["chat"] = { offert: false, actif: false, peut_gerer: false, salons: [] };
 
-function BoutonChat({ projet, chat, annoncer }: { projet: Donnees["projet"]; chat: Donnees["chat"]; annoncer: (t: string) => void }) {
+function BoutonChat({
+  projet,
+  chat,
+  annoncer,
+  boutonChat,
+}: {
+  projet: Donnees["projet"];
+  chat: Donnees["chat"];
+  annoncer: (t: string) => void;
+  boutonChat: RefObject<HTMLButtonElement | null>;
+}) {
   const bascule = useChatDuProjet(projet.id, projet.hub_id);
+  const groupe = useRef<HTMLSpanElement>(null);
+  const premierLien = useRef<HTMLAnchorElement>(null);
   if (!chat.offert) return null;
   if (!chat.actif) {
     if (!chat.peut_gerer) {
@@ -443,6 +492,7 @@ function BoutonChat({ projet, chat, annoncer }: { projet: Donnees["projet"]; cha
     }
     return (
       <button
+        ref={boutonChat}
         type="button"
         data-testid="project-chat"
         data-state="off"
@@ -450,7 +500,11 @@ function BoutonChat({ projet, chat, annoncer }: { projet: Donnees["projet"]; cha
         onClick={() => {
           if (bascule.isPending) return;
           bascule.mutate(true, {
-            onSuccess: () => annoncer("Chat activé."),
+            onSuccess: () => {
+              annoncer("Chat activé.");
+              // Le bouton qu'on vient de presser disparaît : le focus passe au premier lien du Chat (ou à son groupe).
+              focaliserQuandPret(() => premierLien.current ?? groupe.current);
+            },
             onError: () => annoncer("Le chat n'a pas pu être activé. Réessaie."),
           });
         }}
@@ -462,10 +516,11 @@ function BoutonChat({ projet, chat, annoncer }: { projet: Donnees["projet"]; cha
   }
   const plusieurs = chat.salons.length > 1;
   return (
-    <span role="group" aria-label="Chat du projet" data-testid="project-chat" data-state="on" className="inline-flex flex-wrap items-center gap-2">
-      {chat.salons.map((salon) => (
+    <span ref={groupe} tabIndex={-1} role="group" aria-label="Chat du projet" data-testid="project-chat" data-state="on" className="inline-flex flex-wrap items-center gap-2 focus:outline-none">
+      {chat.salons.map((salon, i) => (
         <Link
           key={salon.id}
+          ref={i === 0 ? premierLien : undefined}
           to={`/messagerie/canal/${salon.id}?hub=${projet.hub_id}`}
           data-testid="project-chat-open"
           className="inline-flex min-h-11 items-center gap-2 rounded-full bg-brand-700 px-4 text-sm font-bold text-white no-underline hover:bg-brand-800 focus-visible:outline-2 focus-visible:outline-brand-600"
@@ -535,22 +590,34 @@ function AjouterUnOutilDeLaPage({ projet, annoncer }: { projet: Donnees["projet"
 
 // Les gestes du ··· de la v1, à droite sous les onglets : copier le lien, enregistrer comme modèle, quitter le projet, éteindre le Chat.
 // Une confirmation en ligne pour les deux gestes qui engagent ; le focus revient au bouton qui l'a ouverte.
-function GestesDuProjet({ projet, chat, annoncer }: { projet: Donnees["projet"]; chat: Donnees["chat"]; annoncer: (t: string) => void }) {
+function GestesDuProjet({
+  projet,
+  chat,
+  annoncer,
+  boutonChat,
+}: {
+  projet: Donnees["projet"];
+  chat: Donnees["chat"];
+  annoncer: (t: string) => void;
+  boutonChat: RefObject<HTMLButtonElement | null>;
+}) {
   const navigate = useNavigate();
   const me = useMe();
-  const [confirmation, setConfirmation] = useState<"modele" | "quitter" | null>(null);
+  const [confirmation, setConfirmation] = useState<"modele" | "quitter" | "nova" | null>(null);
   const [alerte, setAlerte] = useState<string | null>(null);
   const [modele, setModele] = useState<{ id: number; name: string } | null>(null);
   const boutonModele = useRef<HTMLButtonElement>(null);
   const boutonQuitter = useRef<HTMLButtonElement>(null);
+  const boutonNova = useRef<HTMLButtonElement>(null);
+  const nova = useNovaDuProjet(projet.id, projet.hub_id);
   const enregistrer = useEnregistrerCommeModele(projet.id, projet.hub_id);
   const quitter = useQuitterLeProjet(projet.id, projet.hub_id);
   const chatDuProjet = useChatDuProjet(projet.id, projet.hub_id);
   const adminDuHub = me.data?.hubs.some((h) => h.id === projet.hub_id && h.role === "admin") ?? false;
 
-  const annuler = (qui: "modele" | "quitter") => {
+  const annuler = (qui: "modele" | "quitter" | "nova") => {
     setConfirmation(null);
-    requestAnimationFrame(() => (qui === "modele" ? boutonModele : boutonQuitter).current?.focus());
+    requestAnimationFrame(() => (qui === "modele" ? boutonModele : qui === "nova" ? boutonNova : boutonQuitter).current?.focus());
   };
 
   const copier = async () => {
@@ -565,6 +632,20 @@ function GestesDuProjet({ projet, chat, annoncer }: { projet: Donnees["projet"];
 
   return (
     <div data-testid="project-gestes" className="flex flex-col gap-2">
+      {projet.design && ((projet.conception_url ?? "") !== "" || (projet.outils_anciens ?? []).length > 0) && (
+        <nav aria-label="Outils anciens du projet design" data-testid="project-design-anciens" className="flex flex-wrap justify-end gap-x-2">
+          {projet.conception_url && (
+            <a href={projet.conception_url} data-testid="project-conception-ancien" className={gesteBouton}>
+              Conception (ancien)
+            </a>
+          )}
+          {(projet.outils_anciens ?? []).map((o) => (
+            <a key={o.url} href={o.url} data-testid="project-outil-ancien" className={gesteBouton}>
+              {o.nom}
+            </a>
+          ))}
+        </nav>
+      )}
       <div className="flex flex-wrap justify-end gap-x-2">
         <button type="button" data-testid="project-copy-link" onClick={() => void copier()} className={gesteBouton}>
           Copier le lien
@@ -591,13 +672,32 @@ function GestesDuProjet({ projet, chat, annoncer }: { projet: Donnees["projet"];
             onClick={() => {
               if (chatDuProjet.isPending) return;
               chatDuProjet.mutate(false, {
-                onSuccess: () => annoncer("Chat désactivé. Les salons sont gardés."),
+                onSuccess: () => {
+                  annoncer("Chat désactivé. Les salons sont gardés.");
+                  // « Désactiver le chat » disparaît : le focus passe au bouton qui rallume le Chat.
+                  focaliserQuandPret(() => boutonChat.current);
+                },
                 onError: () => annoncer("Le chat n'a pas pu être désactivé. Réessaie."),
               });
             }}
             className={gesteBouton}
           >
             Désactiver le chat
+          </button>
+        )}
+        {adminDuHub && (
+          <button
+            ref={boutonNova}
+            type="button"
+            data-testid="project-nova-sharing"
+            aria-pressed={projet.nova_partage === true}
+            onClick={() => {
+              setAlerte(null);
+              setConfirmation("nova");
+            }}
+            className={gesteBouton}
+          >
+            {projet.nova_partage ? "Partagé au réseau Nova ✓" : "Partager au réseau Nova"}
           </button>
         )}
         {projet.peut_quitter && (
@@ -646,10 +746,37 @@ function GestesDuProjet({ projet, chat, annoncer }: { projet: Donnees["projet"];
             if (quitter.isPending) return;
             quitter.mutate(projet.moi, {
               onSuccess: () => navigate("/projets", { state: { annonce: `Tu as quitté « ${projet.name} ».` } }),
-              onError: () => setAlerte("Tu n'as pas pu quitter ce projet. Réessaie."),
+              onError: (e) => setAlerte(refusDeDepart(e)),
             });
           }}
           onAnnuler={() => annuler("quitter")}
+          nommeeParLaQuestion
+        />
+      )}
+      {confirmation === "nova" && (
+        <ConfirmationEnLigne
+          texte={projet.nova_partage ? "Retirer ce projet du réseau Nova ?" : "Exposer les données de ce projet à Nova pour les autres hubs ?"}
+          libelle={projet.nova_partage ? "Retirer du réseau Nova" : "Partager au réseau Nova"}
+          danger={projet.nova_partage}
+          envoi={nova.isPending}
+          onConfirmer={() => {
+            if (nova.isPending) return;
+            const partager = !projet.nova_partage;
+            nova.mutate(partager, {
+              onSuccess: () => {
+                setConfirmation(null);
+                annoncer(partager ? "Projet partagé au réseau Nova." : "Projet retiré du réseau Nova.");
+                focaliserQuandPret(() => boutonNova.current);
+              },
+              onError: (e) =>
+                setAlerte(
+                  e instanceof ApiError && e.status === 403
+                    ? "Seul·e un·e admin du hub peut partager un projet au réseau Nova."
+                    : "Le partage au réseau Nova n'a pas pu être modifié. Réessaie.",
+                ),
+            });
+          }}
+          onAnnuler={() => annuler("nova")}
           nommeeParLaQuestion
         />
       )}
@@ -669,5 +796,40 @@ function GestesDuProjet({ projet, chat, annoncer }: { projet: Donnees["projet"];
         </p>
       )}
     </div>
+  );
+}
+
+// La pastille « Archivé » a son geste, comme la v1 (`projects/_header`) : « Désarchiver » remet le projet en circulation
+// (un réglage du projet). La pastille et le bouton partent ensemble : le focus passe au nom du projet.
+function Desarchiver({ projet, annoncer, titre }: { projet: Donnees["projet"]; annoncer: (t: string) => void; titre: RefObject<HTMLHeadingElement | null> }) {
+  const desarchiver = useDesarchiverLeProjet(projet.id, projet.hub_id);
+  const [alerte, setAlerte] = useState(false);
+  return (
+    <>
+      <button
+        type="button"
+        data-testid="project-archived-banner-unarchive"
+        aria-disabled={desarchiver.isPending || undefined}
+        onClick={() => {
+          if (desarchiver.isPending) return;
+          setAlerte(false);
+          desarchiver.mutate(undefined, {
+            onSuccess: () => {
+              annoncer(`${projet.name} désarchivé.`);
+              focaliserQuandPret(() => titre.current);
+            },
+            onError: () => setAlerte(true),
+          });
+        }}
+        className={gesteBouton}
+      >
+        Désarchiver
+      </button>
+      {alerte && (
+        <span role="alert" className="text-sm font-bold text-red-700">
+          Le projet n'a pas pu être désarchivé. Réessaie.
+        </span>
+      )}
+    </>
   );
 }

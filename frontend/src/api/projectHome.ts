@@ -44,6 +44,11 @@ export type AccueilDuProjet = {
     peut_quitter: boolean;
     peut_modele: boolean;
     hq: boolean;
+    // Le ··· de la v1 : le partage au réseau Nova, et pour un projet design les liens vers les outils déplacés.
+    nova_partage?: boolean;
+    design?: boolean;
+    conception_url?: string | null;
+    outils_anciens?: { nom: string; url: string }[];
   };
   // Le bouton « Chat » : offert par le hub, allumé ou non, ses salons (id du RECORDING, ouvert dans la Messagerie).
   chat: { offert: boolean; actif: boolean; peut_gerer: boolean; salons: { id: number; nom: string; non_lus: number }[] };
@@ -105,5 +110,23 @@ export function useQuitterLeProjet(id: number, hubId: number) {
       client.removeQueries({ queryKey: ["project-home", id] });
       return client.invalidateQueries({ queryKey: ["my-projects"] });
     },
+  });
+}
+
+// « Partager au réseau Nova » (admin du hub) : POST, ou DELETE pour retirer le projet du réseau.
+export function useNovaDuProjet(id: number, hubId: number) {
+  const relire = useRelire(id);
+  return useMutation({
+    mutationFn: (partager: boolean) => api(`/projects/${id}/nova_sharing`, { method: partager ? "POST" : "DELETE", hubId }),
+    onSuccess: relire,
+  });
+}
+
+// « Désarchiver » depuis la pastille « Archivé » : le projet redevient actif (un réglage du projet).
+export function useDesarchiverLeProjet(id: number, hubId: number) {
+  const relire = useRelire(id);
+  return useMutation({
+    mutationFn: () => api(`/projects/${id}`, { method: "PATCH", body: { status: "active" }, hubId }),
+    onSuccess: relire,
   });
 }

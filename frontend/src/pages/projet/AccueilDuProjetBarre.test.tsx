@@ -49,7 +49,9 @@ const REGLAGES = {
 
 type Appel = { url: string; method: string; hub: string | null; body?: Record<string, unknown> };
 
-function stub(donnees: AccueilDuProjet = BASE, role = "member") {
+type Surcharge = (url: string, methode: string) => Response | undefined;
+
+function stub(donnees: AccueilDuProjet = BASE, role = "member", surcharge?: Surcharge) {
   const appels: Appel[] = [];
   const etat = structuredClone(donnees);
   vi.stubGlobal(
@@ -59,6 +61,8 @@ function stub(donnees: AccueilDuProjet = BASE, role = "member") {
       const methode = init.method ?? "GET";
       appels.push({ url, method: methode, hub: headers["X-Hub-Id"] ?? null, body: init.body ? JSON.parse(String(init.body)) : undefined });
       if (url.endsWith("/me")) return Promise.resolve(new Response(JSON.stringify(ME(role)), { status: 200 }));
+      const force = surcharge?.(url, methode);
+      if (force) return Promise.resolve(force);
       const sommaire = repondreSommaireVide(url);
       if (sommaire) return sommaire;
       if (url.endsWith("/my/projects/7/settings")) return Promise.resolve(new Response(JSON.stringify({ project_settings: REGLAGES }), { status: 200 }));
@@ -97,14 +101,21 @@ describe("Accueil d'un projet : la barre permanente", () => {
     vi.unstubAllGlobals();
   });
 
-  it("les personnes et l'accès mènent à Personnes ; « Inviter » aussi", async () => {
-    stub();
+  it("les personnes et l'accès mènent à Personnes ; « Inviter » aussi pour un admin du hub, un membre lit « Personnes du projet »", async () => {
+    stub(BASE, "admin");
     renderPage();
     const barre = await screen.findByTestId("perma-toolbar");
     const gens = within(barre).getByTestId("pt-project-people");
     expect(gens).toHaveAttribute("href", "/projets/7/personnes");
     expect(within(gens).getByText("Sur invitation")).toBeInTheDocument();
     expect(within(barre).getByRole("link", { name: "Inviter des personnes" })).toHaveAttribute("href", "/projets/7/personnes");
+    cleanup();
+
+    stub(BASE, "member");
+    renderPage();
+    const barreMembre = await screen.findByTestId("perma-toolbar");
+    expect(await within(barreMembre).findByRole("link", { name: "Personnes du projet" })).toHaveAttribute("href", "/projets/7/personnes");
+    expect(within(barreMembre).queryByRole("link", { name: "Inviter des personnes" })).not.toBeInTheDocument();
   });
 
   it("l'étoile du titre épingle avec le hub du projet, garde le focus et l'annonce", async () => {
@@ -148,8 +159,10 @@ describe("Accueil d'un projet : la barre permanente", () => {
     renderPage();
     fireEvent.click(await screen.findByRole("button", { name: "Chat désactivé : l'activer" }));
     await waitFor(() => expect(appels.some((a) => a.url.endsWith("/projects/7/chat") && a.method === "PATCH" && a.body?.enabled === true && a.hub === "1")).toBe(true));
-    expect(await screen.findByRole("group", { name: "Chat du projet" })).toBeInTheDocument();
+    const groupe = await screen.findByRole("group", { name: "Chat du projet" });
     expect(screen.getByRole("status")).toHaveTextContent("Chat activé.");
+    // Le bouton pressé a disparu : le focus est sur le premier lien du Chat, pas sur BODY.
+    await waitFor(() => expect(within(groupe).getByRole("link", { name: "Chat" })).toHaveFocus());
     cleanup();
 
     const lecteur = structuredClone(BASE);
@@ -174,7 +187,9 @@ describe("Accueil d'un projet : la barre permanente", () => {
     renderPage();
     fireEvent.click(await screen.findByRole("button", { name: "Désactiver le chat" }));
     await waitFor(() => expect(appels.some((a) => a.url.endsWith("/projects/7/chat") && a.body?.enabled === false)).toBe(true));
-    expect(await screen.findByRole("button", { name: "Chat désactivé : l'activer" })).toBeInTheDocument();
+    const rallumer = await screen.findByRole("button", { name: "Chat désactivé : l'activer" });
+    // « Désactiver le chat » a disparu : le focus revient au bouton qui rallume le Chat.
+    await waitFor(() => expect(rallumer).toHaveFocus());
   });
 
   it("« Ajouter un outil » ouvre le formulaire des réglages et pose l'outil avec le hub du projet", async () => {
@@ -232,6 +247,108 @@ describe("Accueil d'un projet : la barre permanente", () => {
     await waitFor(() => expect(appels.some((a) => a.url.endsWith("/projects/7/people/1") && a.method === "DELETE" && a.hub === "1")).toBe(true));
     await waitFor(() => expect(router.state.location.pathname).toBe("/projets"));
     expect(router.state.location.state).toEqual({ annonce: "Tu as quitté « Verger des Sources »." });
+  });
+
+  it.each([
+    ["last_member", {}, "Tu es la dernière personne sur ce projet : invite quelqu'un avant de partir, sinon plus personne ne saura qu'il existe."],
+    ["last_project_admin", {}, "C'est le dernier admin de ce projet : nomme d'abord quelqu'un d'autre admin du projet."],
+    ["carried_by_groups", { groups: ["Équipe verger", "Bénévoles"] }, "Tu as accès à ce projet par Équipe verger et Bénévoles. Sors-toi du groupe, ou délie le groupe du projet."],
+  ])("« Quitter ce projet » refusé (%s) : la règle de la v1, sans « Réessaie »", async (code, extra, message) => {
+    stub(BASE, "member", (url, methode) =>
+      url.endsWith("/projects/7/people/1") && methode === "DELETE"
+        ? new Response(JSON.stringify({ error: { code, ...extra } }), { status: 422 })
+        : undefined,
+    );
+    renderPage();
+    fireEvent.click(await screen.findByRole("button", { name: "Quitter ce projet" }));
+    fireEvent.click(within(await screen.findByRole("group", { name: "Te retirer de ce projet ?" })).getByRole("button", { name: "Me retirer" }));
+    const alerte = await screen.findByRole("alert");
+    expect(alerte).toHaveTextContent(message);
+    expect(alerte).not.toHaveTextContent("Réessaie");
+  });
+
+  it("« Quitter ce projet » : une erreur inconnue dit « Réessaie »", async () => {
+    stub(BASE, "member", (url, methode) => (url.endsWith("/projects/7/people/1") && methode === "DELETE" ? new Response("{}", { status: 500 }) : undefined));
+    renderPage();
+    fireEvent.click(await screen.findByRole("button", { name: "Quitter ce projet" }));
+    fireEvent.click(within(await screen.findByRole("group", { name: "Te retirer de ce projet ?" })).getByRole("button", { name: "Me retirer" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("Tu n'as pas pu quitter ce projet. Réessaie.");
+  });
+
+  it("projet design : « Conception (ancien) » et les outils déplacés sont des liens de la rangée de gestes", async () => {
+    const donnees = structuredClone(BASE);
+    donnees.projet = {
+      ...donnees.projet, design: true, conception_url: "/projects/7/conception",
+      outils_anciens: [{ nom: "Tâches (ancien)", url: "/todosets/70" }, { nom: "Docs et fichiers (ancien)", url: "/vaults/71" }],
+    };
+    stub(donnees);
+    renderPage();
+    const gestes = await screen.findByTestId("project-gestes");
+    expect(within(gestes).getByRole("link", { name: "Conception (ancien)" })).toHaveAttribute("href", "/projects/7/conception");
+    expect(within(gestes).getByRole("link", { name: "Tâches (ancien)" })).toHaveAttribute("href", "/todosets/70");
+    expect(within(gestes).getByRole("link", { name: "Docs et fichiers (ancien)" })).toHaveAttribute("href", "/vaults/71");
+  });
+
+  it("hors projet design : aucun lien ancien", async () => {
+    stub();
+    renderPage();
+    await screen.findByTestId("project-gestes");
+    expect(screen.queryByTestId("project-design-anciens")).not.toBeInTheDocument();
+  });
+
+  it("« Partager au réseau Nova » : réservé à l'admin du hub, confirmé, annoncé, focus gardé", async () => {
+    const appels = stub(BASE, "member");
+    renderPage();
+    await screen.findByTestId("project-gestes");
+    expect(screen.queryByRole("button", { name: /réseau Nova/ })).not.toBeInTheDocument();
+    cleanup();
+
+    const appelsAdmin = stub(BASE, "admin");
+    renderPage();
+    const declencheur = await screen.findByRole("button", { name: "Partager au réseau Nova" });
+    fireEvent.click(declencheur);
+    const groupe = await screen.findByRole("group", { name: "Exposer les données de ce projet à Nova pour les autres hubs ?" });
+    fireEvent.click(within(groupe).getByRole("button", { name: "Annuler" }));
+    await waitFor(() => expect(declencheur).toHaveFocus());
+    expect(appelsAdmin.some((a) => a.url.endsWith("/nova_sharing"))).toBe(false);
+
+    fireEvent.click(declencheur);
+    fireEvent.click(within(await screen.findByRole("group", { name: /Exposer les données/ })).getByRole("button", { name: "Partager au réseau Nova" }));
+    await waitFor(() => expect(appelsAdmin.some((a) => a.url.endsWith("/projects/7/nova_sharing") && a.method === "POST" && a.hub === "1")).toBe(true));
+    expect(await screen.findByRole("status")).toHaveTextContent("Projet partagé au réseau Nova.");
+    await waitFor(() => expect(screen.getByTestId("project-nova-sharing")).toHaveFocus());
+    expect(appels.some((a) => a.url.endsWith("/nova_sharing"))).toBe(false);
+  });
+
+  it("projet déjà partagé : « Partagé au réseau Nova ✓ », retrait confirmé par DELETE", async () => {
+    const donnees = structuredClone(BASE);
+    donnees.projet.nova_partage = true;
+    const appels = stub(donnees, "admin");
+    renderPage();
+    fireEvent.click(await screen.findByRole("button", { name: "Partagé au réseau Nova ✓" }));
+    fireEvent.click(within(await screen.findByRole("group", { name: "Retirer ce projet du réseau Nova ?" })).getByRole("button", { name: "Retirer du réseau Nova" }));
+    await waitFor(() => expect(appels.some((a) => a.url.endsWith("/projects/7/nova_sharing") && a.method === "DELETE" && a.hub === "1")).toBe(true));
+    expect(await screen.findByRole("status")).toHaveTextContent("Projet retiré du réseau Nova.");
+  });
+
+  it("projet archivé : « Désarchiver » sur la pastille pour qui règle le projet, le focus va au nom", async () => {
+    const donnees = structuredClone(BASE);
+    donnees.projet.archived = true;
+    const appels = stub(donnees);
+    renderPage();
+    expect(await screen.findByText("Archivé")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Désarchiver" }));
+    await waitFor(() => expect(appels.some((a) => a.url.endsWith("/projects/7") && a.method === "PATCH" && a.body?.status === "active" && a.hub === "1")).toBe(true));
+    await waitFor(() => expect(screen.getByRole("heading", { level: 1, name: "Verger des Sources" })).toHaveFocus());
+    expect(screen.getByRole("status")).toHaveTextContent("Verger des Sources désarchivé.");
+    cleanup();
+
+    const sansDroit = structuredClone(BASE);
+    sansDroit.projet = { ...sansDroit.projet, archived: true, gerer: false };
+    stub(sansDroit);
+    renderPage();
+    expect(await screen.findByText("Archivé")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Désarchiver" })).not.toBeInTheDocument();
   });
 
   it("« Copier le lien » copie l'adresse de l'écran du projet", async () => {

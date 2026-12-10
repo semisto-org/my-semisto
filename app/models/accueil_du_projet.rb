@@ -69,7 +69,13 @@ class AccueilDuProjet
         peut_quitter: membre? && !projet.last_human_member?(user),
         # « Enregistrer comme modèle » : réglage du projet, jamais sur un modèle ni sur le QG.
         peut_modele: projet.manageable_by?(user) && !(projet.is_template? || projet.hq?),
-        hq: projet.hq?
+        hq: projet.hq?,
+        # Le ··· de la v1 (`projects/_settings_menu`) : « Partagé au réseau Nova » (le geste est réservé aux admins du hub,
+        # le serveur le refuse aux autres) et, pour un projet design, les liens vers ce que le Designer a pris.
+        nova_partage: projet.shared_to_nova_network?,
+        design: projet.design?,
+        conception_url: (projet.design? ? routes.project_conception_path(projet) : nil),
+        outils_anciens: outils_anciens
       },
       chat: chat,
       outils: outils.filter_map { |t| outil(t) },
@@ -79,6 +85,22 @@ class AccueilDuProjet
   end
 
   private
+
+  def routes = Rails.application.routes.url_helpers
+
+  # Projet design : « Conception (ancienne) » et les outils que le Designer a pris (tâches, documents), encore
+  # lisibles d'ici (`_settings_menu`). Leurs pages v1 ne repassent pas par `projects#show` : pas de boucle.
+  def outils_anciens
+    return [] unless projet.design?
+
+    projet.design_moved_tools.includes(:root_recording).filter_map do |tool|
+      racine = tool.root_recording
+      next unless racine
+
+      { nom: I18n.t("ui.outil_ancien", nom: tool.display_name),
+        url: tool.kind == "todoset" ? routes.todoset_path(racine) : routes.vault_path(racine) }
+    end
+  end
 
   def membre? = projet.members.include?(user)
 

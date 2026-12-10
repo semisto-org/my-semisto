@@ -1510,7 +1510,8 @@ class OpenapiGenerator
                      "checked before the lookup. projet {id, name, hub_id, kind, pole, description (plain text), archived, read_only, " \
                      "access, demande_acces (v1's access-request mailto when read only, else null), gerer (Project#manageable_by?: " \
                      "the settings screen is open), etoile (my pin), membre, moi (my user id), peut_quitter (member and not the last human), " \
-                     "peut_modele (manageable, never the HQ), hq}, chat {offert (the hub offers Chat), actif (a room is on), " \
+                     "peut_modele (manageable, never the HQ), hq, nova_partage (shared to the Nova network; POST|DELETE /projects/{id}/nova_sharing, hub admins), " \
+                     "design, conception_url (design projects only), outils_anciens [{nom, url}] (design projects: the moved tools' v1 pages)}, chat {offert (the hub offers Chat), actif (a room is on), " \
                      "peut_gerer (switch it with PATCH /projects/{id}/chat), salons [{id (recording id), nom, non_lus}]}, outils (the v1 tabs only, in " \
                      "order; no schedule nor chat): id, kind, name, description, racine (root recording id or null), " \
                      "url (external links, http/https only), apercu (latest messages, unfinished todo lists with faites/total, latest vault items, " \
