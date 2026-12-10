@@ -175,6 +175,14 @@ describe("Projets", () => {
     expect(screen.queryByRole("group", { name: "Hubs affichés" })).not.toBeInTheDocument();
   });
 
+  it("l'état vide de l'accueil v1 : la phrase du design et le geste « Nouveau projet »", async () => {
+    stub({ miens: { ...MIENS, hubs: [{ id: 1, name: "Semisto Wallonie" }], projets: [] } });
+    renderPage("/projets");
+    const vide = await screen.findByTestId("home-empty");
+    expect(within(vide).getByText(/Un projet, c'est là que vit le travail d'un chantier, d'une formation ou d'une saison/)).toBeInTheDocument();
+    expect(within(vide).getByRole("link", { name: /Nouveau projet/ })).toHaveAttribute("href", "/projets/nouveau");
+  });
+
   it("dit quand la liste ne charge pas", async () => {
     stub({ miens: null });
     renderPage("/projets");

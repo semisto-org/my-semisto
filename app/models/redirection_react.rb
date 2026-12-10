@@ -61,7 +61,7 @@
 # `documents#edit` reste servi pour une note vocale ou une pièce non-fichier. « Nouveau projet » (sauf depuis une
 # lentille : `return_to`, `training_type_id`) et l'annuaire des projets (la vue « Tous les projets » de l'écran, groupée par
 # dossier puis par type) redirigent aussi. La page d'un projet `projects#show` redirige vers son accueil React (barre permanente, étoile, Chat, ajout d'outil, gestes) sauf gabarit, session Academy,
-# prise d'identité et `?ancienne=1`. Restent servis : l'accueil `projects#index` (ses sondes de lentilles : voir le corps de la PR), les composeurs d'événement dans la modale Turbo du calendrier
+# prise d'identité et `?ancienne=1`. L'accueil `projects#index` (la racine `/`) redirige aussi, sauf prise d'identité et `?ancienne=1` (la page v1, que mesurent les sondes des lentilles et les bancs de la barre permanente). Restent servis : les composeurs d'événement dans la modale Turbo du calendrier
 # v1 (qui reste servi ; la page pleine `schedule_entries#new` et `#edit` redirige, voir plus bas), les racines d'outil (mesurées par les sondes de lentilles : barre permanente, état vide) et les
 # fragments Turbo. Voir le corps de la PR pour l'inventaire des lots suivants.
 # `test/integration/redirections_react_test.rb` parcourt cette table.
@@ -200,6 +200,9 @@ module RedirectionReact
     # L'accueil React du projet (jamais un gabarit ni une session Academy, jamais en prise d'identité :
     # voir `ProjectsController#projet_a_son_accueil_react?`).
     "projects#show" => ->(_p, id) { "#{PROJETS}/#{id}" },
+    # L'accueil des projets (la racine `/` et `/projects`) : l'écran React porte les mêmes blocs (QG, « À lire », projets mis
+    # en avant, dossiers, favoris, récemment visités, personnes actives, modèles, archivés). Aucun paramètre ne voyage.
+    "projects#index" => ->(_p, _id) { PROJETS },
 
     # --- Projets et leurs outils (lot 1) ------------------------------------------
     # `projet` est celui du RECORDING que la garde a retrouvé dans le hub (jamais celui
