@@ -13,10 +13,20 @@
 # le jeton d'une autre.
 class ApiDirectUpload
   MAX_BYTES = 100.megabytes
+  PROJECT_UPLOAD_PURPOSE = "project_upload".freeze
   # Un envoi réservé POUR un usage précis peut porter plus : un document de
   # formation (le dépôt du formateur, ≤ 200 Mo comme la v1). Le blob garde son
   # usage, et ne s'attache qu'à lui (`blob_for!`), jamais à une pièce bornée à 100 Mo.
-  PURPOSES = { "training_document" => TrainingDocument::MAX_FILE_BYTES }.freeze
+  #
+  # `project_upload` : un fichier de coffre de projet (envoi neuf ou nouvelle
+  # version, `Upload#replace_with!`), au plafond de la v1 (`Upload::STANDALONE_MAX_BYTES`,
+  # 5 Go). Réservé à l'ÉQUIPE : il n'est pas dans `MEMBER_PURPOSES`, une session du
+  # portail reçoit 422 `invalid_purpose`. Il ne s'attache qu'à un `Upload`
+  # (`MyProjectUploadsController`), jamais à une autre pièce.
+  PURPOSES = {
+    "training_document" => TrainingDocument::MAX_FILE_BYTES,
+    PROJECT_UPLOAD_PURPOSE => Upload::STANDALONE_MAX_BYTES
+  }.freeze
 
   # Les usages qu'une session du PORTAIL (un membre, souvent sans `User`) peut
   # réserver : un envoi par usage réel de l'espace membre, jamais « tout usage ».

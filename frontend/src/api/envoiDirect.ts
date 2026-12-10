@@ -16,8 +16,14 @@ export const TAILLE_MAX = 100 * 1024 * 1024;
 // Les usages de l'espace membre (`ApiDirectUpload::MEMBER_PURPOSES`) sont ceux que
 // la session du portail, sans compte d'équipe, a le droit de réserver : sans eux,
 // son envoi est refusé (422 invalid_purpose).
+//
+// `project_upload` : un fichier de coffre de projet, envoyé ou remplacé par l'ÉQUIPE
+// seulement (jamais par le portail), jusqu'au plafond de la v1
+// (`Upload::STANDALONE_MAX_BYTES`, 5 Go).
+export const TAILLE_MAX_FICHIER_PROJET = 5 * 1024 ** 3;
 export const TAILLES_PAR_USAGE = {
   training_document: 200 * 1024 * 1024,
+  project_upload: TAILLE_MAX_FICHIER_PROJET,
   member_avatar: TAILLE_MAX,
   marketplace_photo: TAILLE_MAX,
   mission_update_photo: TAILLE_MAX,
@@ -31,9 +37,23 @@ type Reservation = { signed_id: string; upload_url: string; headers: Record<stri
 
 export async function envoyerFichier(
   fichier: File,
-  { hubId, signal, progres, usage }: { hubId: number | null; signal?: AbortSignal; progres?: (fraction: number) => void; usage?: Usage },
+  {
+    hubId,
+    signal,
+    progres,
+    usage,
+    etape,
+  }: {
+    hubId: number | null;
+    signal?: AbortSignal;
+    progres?: (fraction: number) => void;
+    usage?: Usage;
+    // « empreinte » : le fichier est lu pour son checksum, avant le premier octet envoyé.
+    etape?: (e: "empreinte" | "envoi") => void;
+  },
 ): Promise<string> {
   if (fichier.size > (usage ? TAILLES_PAR_USAGE[usage] : TAILLE_MAX)) throw new ApiError(422, "too_large");
+  etape?.("empreinte");
   const checksum = await checksumDe(fichier, signal);
   const r = await api<Reservation>("/direct_uploads", {
     method: "POST",
@@ -41,6 +61,7 @@ export async function envoyerFichier(
     signal,
     body: { filename: fichier.name, byte_size: fichier.size, checksum, content_type: fichier.type || undefined, purpose: usage },
   });
+  etape?.("envoi");
   await new Promise<void>((ok, ko) => {
     const xhr = new XMLHttpRequest();
     xhr.open("PUT", r.upload_url);

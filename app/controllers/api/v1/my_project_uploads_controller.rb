@@ -7,7 +7,10 @@ module Api
     # Bytes never travel through these endpoints: the client reserves each file
     # with POST /direct_uploads (in the project's hub), PUTs it, then hands the
     # `signed_id` here. `ApiDirectUpload.blob_for!` only accepts a blob reserved
-    # by ME for THIS hub, whose bytes have arrived.
+    # by ME for THIS hub, whose bytes have arrived. A file above 100 MB is
+    # reserved with the `project_upload` purpose (up to the v1 cap,
+    # `Upload::STANDALONE_MAX_BYTES`); such a blob attaches here only, to an
+    # Upload, and an ordinary blob (100 MB at most) still works.
     #
     # Writing goes through the v1 model gestures (`Recording.compose!`,
     # `Upload#replace_with!`); a read-only project answers 403 read_only_project.
@@ -83,7 +86,7 @@ module Api
           page = FichierDuProjet.new(Current.user, project, hub, params[:id])
           next render_read_only_project unless project.writable_by?(Current.user)
 
-          blob = ApiDirectUpload.blob_for!(params.require(:signed_id), user: Current.user, hub: hub)
+          blob = ApiDirectUpload.blob_for!(params.require(:signed_id), user: Current.user, hub: hub, purpose: ApiDirectUpload::PROJECT_UPLOAD_PURPOSE)
           page.fichier.recordable.replace_with!(blob, author: Current.user)
           page.fichier.record_event!(actor: Current.user, action: "updated")
           render json: { project_upload: FichierDuProjet.new(Current.user, project, hub, page.fichier.id).as_json }
@@ -100,7 +103,7 @@ module Api
         poses = []
         echecs = []
         ids.each do |signed_id|
-          blob = ApiDirectUpload.blob_for!(signed_id, user: Current.user, hub: hub)
+          blob = ApiDirectUpload.blob_for!(signed_id, user: Current.user, hub: hub, purpose: ApiDirectUpload::PROJECT_UPLOAD_PURPOSE)
           Recording.transaction do
             recording = Recording.compose!(bucket: vault.bucket, creator: Current.user, parent: vault,
                                            recordable: Upload.new(caption: params[:caption].to_s.strip.presence),

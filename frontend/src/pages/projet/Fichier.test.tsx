@@ -368,20 +368,65 @@ describe("La page d'un fichier", () => {
     expect(screen.getByRole("region", { name: "Versions d'avant (2)" })).toBeInTheDocument();
   });
 
-  it("remplacer par un fichier trop lourd : refusé avant tout envoi, avec un lien vers l'ancienne version", async () => {
+  it("remplacer par un gros fichier : l'envoi direct `project_upload` dit sa progression, sans renvoi vers l'ancienne version", async () => {
+    stub();
+    vi.mocked(envoyerFichier).mockImplementationOnce(async (_f, options) => {
+      options.etape?.("empreinte");
+      options.etape?.("envoi");
+      options.progres?.(0.5);
+      await new Promise((ok) => setTimeout(ok, 30));
+      options.progres?.(1);
+      return "signed-gros";
+    });
+    renderPage("/projets/7/documents/fichier/202");
+    await screen.findByRole("heading", { level: 1, name: "Plan cadastral" });
+    const region = screen.getByRole("region", { name: "Remplacer par une nouvelle version" });
+    expect(within(region).queryByRole("link", { name: /ancienne version/ })).toBeNull();
+    expect(region).toHaveTextContent("5 Go au plus");
+    const gros = pdf("chantier.mp4");
+    Object.defineProperty(gros, "size", { value: 300 * 1024 * 1024 });
+    choisir(within(region).getByLabelText("Nouvelle version"), [gros]);
+    fireEvent.click(within(region).getByRole("button", { name: "Remplacer" }));
+    const barre = await within(region).findByRole("progressbar", { name: "Envoi de chantier.mp4" });
+    expect(barre).toHaveAttribute("aria-valuenow", "50");
+    expect(barre).toHaveAttribute("aria-valuetext", "50 %");
+    expect(within(region).getByRole("button", { name: "Annuler l'envoi" })).toBeInTheDocument();
+    await waitFor(() => expect(statut()).toHaveTextContent("Nouvelle version enregistrée."));
+    expect(vi.mocked(envoyerFichier).mock.calls.at(-1)?.[1]).toMatchObject({ hubId: 3, usage: "project_upload" });
+  });
+
+  it("remplacer : « Annuler l'envoi » interrompt le PUT, le fichier actuel ne change pas", async () => {
+    const appels = stub();
+    vi.mocked(envoyerFichier).mockImplementationOnce(
+      (_f, options) =>
+        new Promise((_ok, ko) => {
+          options.progres?.(0.25);
+          options.signal?.addEventListener("abort", () => ko(new DOMException("Envoi annulé", "AbortError")));
+        }),
+    );
+    renderPage("/projets/7/documents/fichier/202");
+    await screen.findByRole("heading", { level: 1, name: "Plan cadastral" });
+    const region = screen.getByRole("region", { name: "Remplacer par une nouvelle version" });
+    choisir(within(region).getByLabelText("Nouvelle version"), [pdf("plan-v2.pdf")]);
+    fireEvent.click(within(region).getByRole("button", { name: "Remplacer" }));
+    fireEvent.click(await within(region).findByRole("button", { name: "Annuler l'envoi" }));
+    await waitFor(() => expect(statut()).toHaveTextContent("Envoi annulé."));
+    expect(within(region).queryByRole("progressbar")).toBeNull();
+    expect(within(region).queryByRole("alert")).toBeNull();
+    expect(appels.some((a) => a.url.endsWith("/uploads/202/replace"))).toBe(false);
+  });
+
+  it("remplacer par un fichier au-delà de 5 Go : refusé avant tout envoi, sans renvoi vers l'ancienne version", async () => {
     stub();
     renderPage("/projets/7/documents/fichier/202");
     await screen.findByRole("heading", { level: 1, name: "Plan cadastral" });
     const region = screen.getByRole("region", { name: "Remplacer par une nouvelle version" });
-    expect(within(region).getByRole("link", { name: "Plus lourd ? Remplace-le dans l'ancienne version" })).toHaveAttribute(
-      "href",
-      "/ouvrir/recording/202?ancienne=1",
-    );
     const lourd = pdf("enorme.pdf");
-    Object.defineProperty(lourd, "size", { value: 101 * 1024 * 1024 });
+    Object.defineProperty(lourd, "size", { value: 5 * 1024 ** 3 + 1 });
     choisir(within(region).getByLabelText("Nouvelle version"), [lourd]);
     fireEvent.click(within(region).getByRole("button", { name: "Remplacer" }));
-    expect(await within(region).findByRole("alert")).toHaveTextContent("Ce fichier dépasse 100 Mo");
+    expect(await within(region).findByRole("alert")).toHaveTextContent("Ce fichier dépasse 5 Go");
+    expect(within(region).queryByRole("link", { name: /ancienne version/ })).toBeNull();
     expect(envoyerFichier).not.toHaveBeenCalled();
   });
 
@@ -401,10 +446,10 @@ describe("La page d'un fichier", () => {
     expect(champ).not.toHaveAttribute("aria-disabled");
 
     const lourd = pdf("enorme.pdf");
-    Object.defineProperty(lourd, "size", { value: 101 * 1024 * 1024 });
+    Object.defineProperty(lourd, "size", { value: 5 * 1024 ** 3 + 1 });
     choisir(champ, [lourd]);
     fireEvent.click(within(region).getByRole("button", { name: "Remplacer" }));
-    expect(await within(region).findByRole("alert")).toHaveTextContent("Ce fichier dépasse 100 Mo");
+    expect(await within(region).findByRole("alert")).toHaveTextContent("Ce fichier dépasse 5 Go");
     expect(champ).toHaveAttribute("aria-invalid", "true");
   });
 
@@ -586,7 +631,7 @@ describe("Envoyer des fichiers", () => {
     const router = renderPage("/projets/7/documents/fichiers/nouveau?dossier=101");
     choisir(await screen.findByLabelText("Fichiers"), [pdf("a.pdf")]);
     fireEvent.click(screen.getByRole("button", { name: "Envoyer" }));
-    expect(await screen.findByRole("alert")).toHaveTextContent("Ce fichier n'a pas pu être ajouté : a.pdf (plus de 100 Mo).");
+    expect(await screen.findByRole("alert")).toHaveTextContent("Ce fichier n'a pas pu être ajouté : a.pdf (plus de 5 Go).");
     expect(router.state.location.pathname).toBe("/projets/7/documents/fichiers/nouveau");
   });
 
@@ -600,12 +645,57 @@ describe("Envoyer des fichiers", () => {
     expect(champ).toHaveAttribute("aria-invalid", "true");
 
     const lourd = pdf("enorme.pdf");
-    Object.defineProperty(lourd, "size", { value: 101 * 1024 * 1024 });
+    Object.defineProperty(lourd, "size", { value: 5 * 1024 ** 3 + 1 });
     choisir(champ, [pdf("a.pdf"), lourd]);
-    expect(screen.getByText(/: plus de 100 Mo/)).toBeInTheDocument();
+    expect(screen.getByText(/: plus de 5 Go/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Envoyer" }));
-    expect(await screen.findByRole("alert")).toHaveTextContent("Retire le fichier de plus de 100 Mo");
+    const alerte = await screen.findByRole("alert");
+    expect(alerte).toHaveTextContent("Retire le fichier de plus de 5 Go");
+    expect(alerte).not.toHaveTextContent("ancienne version");
     expect(envoyerFichier).not.toHaveBeenCalled();
+  });
+
+  it("un fichier de plus de 100 Mo part par l'envoi direct `project_upload`, avec sa barre de progression", async () => {
+    const appels = stub();
+    vi.mocked(envoyerFichier).mockImplementationOnce(async (_f, options) => {
+      options.etape?.("empreinte");
+      options.etape?.("envoi");
+      options.progres?.(0.4);
+      await new Promise((ok) => setTimeout(ok, 30));
+      options.progres?.(1);
+      return "signed-gros";
+    });
+    const router = renderPage("/projets/7/documents/fichiers/nouveau?dossier=101");
+    const gros = pdf("film.mp4");
+    Object.defineProperty(gros, "size", { value: 2 * 1024 ** 3 });
+    choisir(await screen.findByLabelText("Fichiers"), [gros]);
+    expect(screen.queryByRole("link", { name: /ancienne version/ })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Envoyer" }));
+    const barre = await screen.findByRole("progressbar", { name: "Envoi de film.mp4" });
+    expect(barre).toHaveAttribute("aria-valuenow", "40");
+    await waitFor(() => expect(router.state.location.pathname).toBe("/projets/7/documents/101"));
+    expect(vi.mocked(envoyerFichier).mock.calls.at(-1)?.[1]).toMatchObject({ hubId: 3, usage: "project_upload" });
+    expect(appels.find((a) => a.method === "POST" && a.url.endsWith("/my/projects/7/uploads"))?.body).toMatchObject({ signed_ids: ["signed-gros"] });
+  });
+
+  it("« Annuler l'envoi » interrompt tout : rien n'est posé, on reste sur l'écran", async () => {
+    const appels = stub();
+    vi.mocked(envoyerFichier).mockImplementationOnce(
+      (_f, options) =>
+        new Promise((_ok, ko) => {
+          options.progres?.(0.1);
+          options.signal?.addEventListener("abort", () => ko(new DOMException("Envoi annulé", "AbortError")));
+        }),
+    );
+    const router = renderPage("/projets/7/documents/fichiers/nouveau?dossier=101");
+    choisir(await screen.findByLabelText("Fichiers"), [pdf("a.pdf")]);
+    fireEvent.click(screen.getByRole("button", { name: "Envoyer" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Annuler l'envoi" }));
+    await waitFor(() => expect(statut()).toHaveTextContent("Envoi annulé."));
+    expect(screen.queryByRole("progressbar")).toBeNull();
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(router.state.location.pathname).toBe("/projets/7/documents/fichiers/nouveau");
+    expect(appels.some((a) => a.method === "POST" && a.url.endsWith("/my/projects/7/uploads"))).toBe(false);
   });
 
   it("projet en lecture seule : pas de formulaire", async () => {
