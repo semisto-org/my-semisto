@@ -34,6 +34,14 @@ class Administratio::MembersController < Administratio::BaseController
   def index
     @membership_type = params[:membership_type].presence
     @fee_status      = params[:fee_status].presence
+    # La liste est en React (`/app/administratif/membres`, API `my/administratif/membres`) : mêmes
+    # filtres, mêmes noms de paramètres. La structure et le membre ouvert sont ceux que le HUB connaît
+    # (une structure ou une adhésion d'ailleurs ne s'emporte pas), un type ou une cotisation inconnus tombent.
+    set_structure_filter
+    piece = (current_hub.member_enrollments.find_by(id: params[:piece])&.id if params[:piece].present?)
+    return if redirige_vers_react(structure_id: @filter_structure&.id, piece: piece,
+                                  membership_type: @membership_type.presence_in(MemberEnrollment::MEMBERSHIP_TYPES),
+                                  fee_status: @fee_status.presence_in(MemberEnrollment::FEE_STATUSES))
     # P6 — demandes « devenir effectif » en attente : bandeau de décision en tête
     # de liste (accepter à la date de l'AG / décliner).
     @pending_requests = current_hub.effectif_requests.pending

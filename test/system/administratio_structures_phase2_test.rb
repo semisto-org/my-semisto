@@ -1,7 +1,8 @@
 require "application_system_test_case"
 
 # #405 — structures phase 2 : les sélecteurs de structure des écrans Administratio
-# (Membres, Caisse, Vue d'ensemble). La liste des AG et leur formulaire sont en React : le filtre par
+# (Caisse, Vue d'ensemble). L'écran Membres est en React : son filtre par structure se prouve dans
+# `api_my_administratif_membres_test.rb` et `Membres.test.tsx`. La liste des AG et leur formulaire sont en React : le filtre par
 # structure se prouve dans `api_my_administratif_gouvernance_test.rb`, la création dans une structure
 # choisie (et le refus d'une structure d'un autre hub) dans `administratio_structures_phase2_test.rb`
 # (intégration) et `api_parite_administratio_test.rb`.
@@ -24,19 +25,6 @@ class AdministratioStructuresPhase2Test < ApplicationSystemTestCase
     choisir_structure "Yggdrasil ASBL"
     assert_text "42,00"
     screenshot_responsive("administratio-caisse-par-structure")
-  end
-
-  test "l'écran Membres filtre par structure" do
-    enrollment = @hub.member_enrollments.first
-    skip "pas d'adhésion dans ce hub de test" if enrollment.nil?
-    enrollment.update!(structure: @second)
-
-    sign_in_as @user
-    visit administratio_members_path
-    assert_selector "details[data-testid=administratio-structure]"
-    choisir_structure "Yggdrasil ASBL"
-    assert_text enrollment.member.name
-    screenshot_responsive("administratio-membres-filtre-structure")
   end
 
   private

@@ -44,7 +44,9 @@ export function CadreAdministratif<T extends Donnees>({
   structureRequise?: boolean;
   // L'écran ne lit ni la structure ni l'exercice (la boîte Peppol) : les choix
   // restent proposés (ils suivent la personne d'un écran à l'autre) et le disent.
-  nonFiltre?: boolean;
+  // `"exercice"` : l'écran filtre par structure mais ne lit pas l'exercice (les Membres : une
+  // adhésion n'a pas de date de pièce) ; seule la barre d'exercice le dit.
+  nonFiltre?: boolean | "exercice";
   children: (donnees: T) => ReactNode;
 }) {
   const h1 = useRef<HTMLHeadingElement>(null);
@@ -112,7 +114,7 @@ function BarreAdministratif({
   contexte: ContexteAdministratif;
   ecran: string;
   structureRequise: boolean;
-  nonFiltre: boolean;
+  nonFiltre: boolean | "exercice";
 }) {
   const [ouverte, setOuverte] = useState(false);
   const idNav = useId();
@@ -122,8 +124,8 @@ function BarreAdministratif({
 
   return (
     <aside className={`${carte} flex min-w-0 flex-col gap-3 p-3 lg:sticky lg:top-6`} aria-label="Administratif">
-      <ChoixStructure contexte={contexte} requise={structureRequise} nonFiltre={nonFiltre} />
-      <ChoixExercice contexte={contexte} nonFiltre={nonFiltre} />
+      <ChoixStructure contexte={contexte} requise={structureRequise} nonFiltre={nonFiltre === true} />
+      <ChoixExercice contexte={contexte} nonFiltre={nonFiltre !== false} />
       <button
         type="button"
         aria-expanded={ouverte}
