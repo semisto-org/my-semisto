@@ -394,6 +394,32 @@ class ApiMyProjectMessageWriteTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "des octets de PDF annoncés audio/webm et nommés .webm : refusés par le contenu, à la publication comme à la correction, sans rien écrire" do
+    p = projet("Verger")
+    pdf = "%PDF-1.4\n1 0 obj\n<< /Type /Catalog >>\nendobj\n"
+    faux = -> { note_vocale("voice-note.webm", octets: pdf, type: "audio/webm") }
+
+    assert_no_difference -> { Recording.where(recordable_type: "Message").count } do
+      post base(p), params: { title: "Faux son", body: "<p>x</p>", notify: "none", voice_note: faux.call }, headers: ORIGINE, as: :json
+    end
+    assert_response :unprocessable_content
+    assert_equal "invalid_voice_note", erreur
+    assert_equal "voice_note", JSON.parse(response.body).dig("error", "field")
+
+    post base(p), params: { title: "Vrai message", body: "<p>Avant.</p>", notify: "none" }, headers: ORIGINE, as: :json
+    assert_response :created
+    m = Recording.find(JSON.parse(response.body).dig("message", "id"))
+    assert_no_difference -> { Recording.count } do
+      patch "#{base(p)}/#{m.id}", params: { body: "<p>Après.</p>", voice_note: faux.call }, headers: ORIGINE, as: :json
+    end
+    assert_response :unprocessable_content
+    assert_equal "invalid_voice_note", erreur
+    assert_equal "voice_note", JSON.parse(response.body).dig("error", "field")
+    assert_includes m.recordable.reload.body.to_s, "Avant."
+    assert_not_includes m.recordable.body.to_s, "Après."
+    assert_not m.recordable.voice_note.attached?
+  end
+
   test "la note vocale d'un message se corrige comme le texte : un autre membre que l'auteur est refusé" do
     p = projet("Verger")
     m = poster(p, "Sujet")

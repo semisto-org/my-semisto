@@ -312,6 +312,33 @@ class ApiMyProjectDocumentsTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "des octets de PDF annoncés audio/webm et nommés .webm : refusés par le contenu, à la publication comme à la correction, sans rien écrire" do
+    p = projet("Verger")
+    pdf = "%PDF-1.4\n1 0 obj\n<< /Type /Catalog >>\nendobj\n"
+    faux = -> { note_vocale("voice-note.webm", octets: pdf, type: "audio/webm") }
+
+    assert_no_difference [ -> { Recording.where(recordable_type: "Document").count }, -> { DocumentVersion.count } ] do
+      post base(p), params: { vault_id: @coffre.id, title: "Faux son", body: "<p>x</p>", notify: "none", voice_note: faux.call },
+                    headers: ORIGINE, as: :json
+    end
+    assert_response :unprocessable_content
+    assert_equal "invalid_voice_note", erreur
+    assert_equal "voice_note", JSON.parse(response.body).dig("error", "field")
+
+    post base(p), params: { vault_id: @coffre.id, title: "Vrai document", body: "<p>Avant.</p>", notify: "none" }, headers: ORIGINE, as: :json
+    assert_response :created
+    d = Recording.find(JSON.parse(response.body).dig("document", "id"))
+    assert_no_difference [ -> { Recording.count }, -> { DocumentVersion.count } ] do
+      patch "#{base(p)}/#{d.id}", params: { body: "<p>Après.</p>", voice_note: faux.call }, headers: ORIGINE, as: :json
+    end
+    assert_response :unprocessable_content
+    assert_equal "invalid_voice_note", erreur
+    assert_equal "voice_note", JSON.parse(response.body).dig("error", "field")
+    assert_includes d.recordable.reload.body.to_s, "Avant."
+    assert_not_includes d.recordable.body.to_s, "Après."
+    assert_not d.recordable.voice_note.attached?
+  end
+
   test "un lecteur ne pose pas de note vocale sur un document" do
     p = projet("Pépinière", membres: [])
     d = document(p, "Plan")

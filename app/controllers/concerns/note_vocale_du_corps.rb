@@ -21,6 +21,10 @@ module NoteVocaleDuCorps
     note = ApiDirectUpload.blob_for!(params[:voice_note], user: Current.user, hub: hub)
     raise Refusee, "voice_note_too_large" if note.byte_size > NOTE_VOCALE_MAX
 
+    # Le type DÉCLARÉ par l'envoi direct est celui du client : on le remplace par
+    # celui des octets (sans rien écrire) avant de juger, comme le fera le modèle
+    # à l'attache. Un MediaRecorder `video/webm` passe, un PDF annoncé `audio/webm` non.
+    note.identify_without_saving
     type = note.content_type.to_s
     raise Refusee, "invalid_voice_note" unless type.start_with?("audio/") || HasVoiceNote::ACCEPTED_AUDIO_TYPES.include?(type)
 
@@ -29,6 +33,14 @@ module NoteVocaleDuCorps
     raise
   rescue ApiDirectUpload::Refused => e
     raise Refusee, e.code
+  end
+
+  # Une note que le modèle refuse malgré tout (`HasVoiceNote`) : 422 sur le champ
+  # de la note, jamais un 500. Toute autre erreur de validation remonte.
+  def refus_de_validation_de_la_note(erreur)
+    raise erreur unless erreur.record.errors.include?(:voice_note)
+
+    render_error("invalid_voice_note", :unprocessable_content, field: "voice_note")
   end
 
   def retirer_la_note_vocale? = ActiveModel::Type::Boolean.new.cast(params[:remove_voice_note]) || false

@@ -83,6 +83,8 @@ module Api
           render_error("category_reserved", :forbidden)
         rescue NoteVocaleDuCorps::Refusee => e
           render_error(e.code, :unprocessable_content, field: "voice_note")
+        rescue ActiveRecord::RecordInvalid => e
+          refus_de_validation_de_la_note(e)
         rescue ApiDirectUpload::Refused => e
           render_error(e.code, :unprocessable_content, field: "body")
         end
@@ -111,11 +113,14 @@ module Api
           attrs[:message_category_id] = attrs.delete(:category_id) if attrs.key?(:category_id)
           # Comme la v1 : une nouvelle note remplace l'ancienne (has_one) et gagne sur
           # « Retirer » ; « Retirer » seul la purge.
-          message.recordable.revise!(actor: Current.user, attrs: attrs) do
-            if note
-              message.recordable.update!(voice_note: note)
-            elsif retirer_la_note_vocale?
-              message.recordable.voice_note.purge
+          # Tout ou rien : une note que le modèle refuse ne laisse pas la correction à moitié faite.
+          ApplicationRecord.transaction do
+            message.recordable.revise!(actor: Current.user, attrs: attrs) do
+              if note
+                message.recordable.update!(voice_note: note)
+              elsif retirer_la_note_vocale?
+                message.recordable.voice_note.purge
+              end
             end
           end
           render json: { project_message: MessageDuProjet.new(Current.user, projet, hub, message.id).as_json }
@@ -123,6 +128,8 @@ module Api
           render_error("category_reserved", :forbidden)
         rescue NoteVocaleDuCorps::Refusee => e
           render_error(e.code, :unprocessable_content, field: "voice_note")
+        rescue ActiveRecord::RecordInvalid => e
+          refus_de_validation_de_la_note(e)
         rescue ApiDirectUpload::Refused => e
           render_error(e.code, :unprocessable_content, field: "body")
         end
@@ -161,10 +168,13 @@ module Api
       def publish(composer, note = nil)
         return render_error("title_required", :unprocessable_content) if params[:title].blank?
 
-        recording = Message.post!(composer.board, creator: Current.user, title: params[:title], body: params[:body].to_s,
-                                                  category_id: params[:category_id], notify: params[:notify],
-                                                  notify_user_ids: params[:notify_user_ids]) do |rec|
-          rec.recordable.update!(voice_note: note) if note
+        # Tout ou rien : une note que le modèle refuse ne laisse pas un message publié.
+        recording = ApplicationRecord.transaction do
+          Message.post!(composer.board, creator: Current.user, title: params[:title], body: params[:body].to_s,
+                                        category_id: params[:category_id], notify: params[:notify],
+                                        notify_user_ids: params[:notify_user_ids]) do |rec|
+            rec.recordable.update!(voice_note: note) if note
+          end
         end
         render json: { message: { id: recording.id } }, status: :created
       end

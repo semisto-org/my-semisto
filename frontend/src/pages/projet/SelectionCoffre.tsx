@@ -76,10 +76,19 @@ export function BarreSelection({
   const [erreur, setErreur] = useState<{ phrase: string; champ: "titre" | null } | null>(null);
   const champTitre = useRef<HTMLInputElement>(null);
   const alerte = useRef<HTMLParagraphElement>(null);
+  const boutonCorbeille = useRef<HTMLButtonElement>(null);
+  // « Annuler » démonte la confirmation : le focus revient au bouton qui l'a ouverte.
+  const rendreLeFocus = useRef(false);
   const vide = ids.length === 0;
 
   // Le nom proposé suit la sélection : un seul élément, son nom actuel.
   useEffect(() => setTitre(nom ?? ""), [nom]);
+  useEffect(() => {
+    if (!confirmer && rendreLeFocus.current) {
+      rendreLeFocus.current = false;
+      boutonCorbeille.current?.focus();
+    }
+  }, [confirmer]);
   useEffect(() => {
     if (erreur && !erreur.champ) alerte.current?.focus();
   }, [erreur]);
@@ -210,7 +219,10 @@ export function BarreSelection({
             danger
             envoi={geste.isPending}
             onConfirmer={() => lancer("trash")}
-            onAnnuler={() => setConfirmer(false)}
+            onAnnuler={() => {
+              rendreLeFocus.current = true;
+              setConfirmer(false);
+            }}
           />
         ) : (
           <>
@@ -218,6 +230,7 @@ export function BarreSelection({
               Archiver
             </button>
             <button
+              ref={boutonCorbeille}
               type="button"
               aria-disabled={geste.isPending || undefined}
               onClick={() => {

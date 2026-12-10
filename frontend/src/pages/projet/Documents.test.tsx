@@ -457,10 +457,22 @@ describe("gestes groupés d'un dossier", () => {
     fireEvent.click(screen.getByRole("checkbox", { name: "Sélectionner Bilan 2026.pdf" }));
     fireEvent.click(screen.getByRole("button", { name: "Mettre à la corbeille" }));
     expect(bulk(appels)).toHaveLength(0);
-    await attendreFocus("button", { name: "Mettre à la corbeille" }).catch(() => undefined);
+    await attendreFocus("button", { name: "Mettre à la corbeille" });
     fireEvent.click(screen.getAllByRole("button", { name: "Mettre à la corbeille" })[0]!);
     expect(await screen.findByText("1 élément mis à la corbeille.")).toBeInTheDocument();
     expect(bulk(appels)[0]!.body).toMatchObject({ bulk_action: "trash", ids: [202] });
+  });
+
+  it("corbeille : Annuler referme la confirmation et rend le focus au bouton « Mettre à la corbeille »", async () => {
+    const appels = await ouvrir();
+    fireEvent.click(screen.getByRole("checkbox", { name: "Sélectionner Bilan 2026.pdf" }));
+    fireEvent.click(screen.getByRole("button", { name: "Mettre à la corbeille" }));
+    const groupe = await screen.findByRole("group", { name: "Mettre à la corbeille" });
+    fireEvent.click(within(groupe).getByRole("button", { name: "Annuler" }));
+    expect(screen.queryByRole("group", { name: "Mettre à la corbeille" })).not.toBeInTheDocument();
+    await attendreFocus("button", { name: "Mettre à la corbeille" });
+    expect(screen.getByRole("button", { name: "Mettre à la corbeille" })).toHaveFocus();
+    expect(bulk(appels)).toHaveLength(0);
   });
 
   it("déplacer vers un sous-dossier choisi dans la liste cherchable", async () => {

@@ -453,7 +453,7 @@ function Liste({
         )}
       </TitreListe>
       {liste.description && <p className="m-0 mt-1 text-sm text-loam-600 [overflow-wrap:anywhere]">{liste.description}</p>}
-      {ecran.enReact && (
+      {ecran.enReact && !ecran.lectureSeule && (
         <p className="m-0 text-sm">
           <Link to={`/projets/${ecran.projetId}/todolists/${liste.id}#gestes-de-l-element`} className={`inline-flex min-h-11 items-center font-bold text-brand-700 underline ${focusable}`}>
             Déplacer ou copier <span className="sr-only">la liste {liste.title}</span>

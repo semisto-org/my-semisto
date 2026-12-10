@@ -50,9 +50,12 @@ module Api
           when "publish"
             next render_error("title_required", :unprocessable_content) if params[:title].blank?
 
-            recording = Document.post!(composer.vault, creator: Current.user, title: params[:title], body: params[:body].to_s,
-                                                       notify: params[:notify], notify_user_ids: params[:notify_user_ids]) do |rec|
-              rec.recordable.update!(voice_note: note) if note
+            # Tout ou rien : une note que le modèle refuse ne laisse pas un document publié.
+            recording = ApplicationRecord.transaction do
+              Document.post!(composer.vault, creator: Current.user, title: params[:title], body: params[:body].to_s,
+                                             notify: params[:notify], notify_user_ids: params[:notify_user_ids]) do |rec|
+                rec.recordable.update!(voice_note: note) if note
+              end
             end
             render json: { document: { id: recording.id } }, status: :created
           when "draft" then save_draft(composer, hub, publish_at: nil)
@@ -69,6 +72,8 @@ module Api
           render_read_only_project
         rescue NoteVocaleDuCorps::Refusee => e
           render_error(e.code, :unprocessable_content, field: "voice_note")
+        rescue ActiveRecord::RecordInvalid => e
+          refus_de_validation_de_la_note(e)
         rescue ApiDirectUpload::Refused => e
           render_error(e.code, :unprocessable_content, field: "body")
         end
@@ -105,16 +110,21 @@ module Api
             doc.body&.body
           end
           # Comme la v1 : une nouvelle note remplace l'ancienne et gagne sur « Retirer ».
-          doc.revise!(author: Current.user, title: params[:title], body: body) do
-            if note
-              doc.update!(voice_note: note)
-            elsif retirer_la_note_vocale?
-              doc.voice_note.purge
+          # Tout ou rien : la version précédente n'est gardée que si la correction aboutit.
+          ApplicationRecord.transaction do
+            doc.revise!(author: Current.user, title: params[:title], body: body) do
+              if note
+                doc.update!(voice_note: note)
+              elsif retirer_la_note_vocale?
+                doc.voice_note.purge
+              end
             end
           end
           render json: { project_document: DocumentDuProjet.new(Current.user, project, hub, page.document.id).as_json }
         rescue NoteVocaleDuCorps::Refusee => e
           render_error(e.code, :unprocessable_content, field: "voice_note")
+        rescue ActiveRecord::RecordInvalid => e
+          refus_de_validation_de_la_note(e)
         rescue ApiDirectUpload::Refused => e
           render_error(e.code, :unprocessable_content, field: "body")
         end

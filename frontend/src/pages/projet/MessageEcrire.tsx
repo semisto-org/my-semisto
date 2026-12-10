@@ -32,6 +32,7 @@ import {
   etiquette,
   focus,
   lienDiscret,
+  refusDeLaNote,
   refusServeur,
   titreManquant,
   useAlerte,
@@ -207,6 +208,7 @@ function FormulaireNouveau({
     setErreurs(e);
     if (Object.keys(e).length > 0) setNErreurs((n) => n + 1);
     setAlerte(null);
+    noteVocale.setRefus(null);
     if (e.titre) return champTitre.current?.focus();
     if (e.corps) return editeur.current?.focus();
     if (e.date) return champDate.current?.focus();
@@ -251,6 +253,7 @@ function FormulaireNouveau({
             champDate.current?.focus();
             return;
           }
+          if (refusDeLaNote(err)) return noteVocale.setRefus(refusServeur(err, defaut, "message"));
           setAlerte(refusServeur(err, defaut, "message"));
         },
       },
@@ -420,11 +423,13 @@ function FormulaireModifier({
       setErreurs({ titre: titreManquant("message") });
       setNErreurs((n) => n + 1);
       setAlerte(null);
+      noteVocale.setRefus(null);
       champTitre.current?.focus();
       return;
     }
     setErreurs({});
     setAlerte(null);
+    noteVocale.setRefus(null);
     if (editeur.current?.enCours()) {
       setAlerte("Un fichier est encore en cours d'envoi : attends qu'il soit joint avant d'enregistrer.");
       return;
@@ -444,7 +449,8 @@ function FormulaireModifier({
       },
       {
         onSuccess: () => navigate(pageDuMessage, { state: { annonce: "Message mis à jour." } }),
-        onError: (err) => setAlerte(refusServeur(err, "Le message n'a pas pu être enregistré. Ton texte est gardé.", "message")),
+        onError: (err) =>
+          refusDeLaNote(err) ? noteVocale.setRefus(refusServeur(err, "Le message n'a pas pu être enregistré. Ton texte est gardé.", "message")) : setAlerte(refusServeur(err, "Le message n'a pas pu être enregistré. Ton texte est gardé.", "message")),
       },
     );
   };

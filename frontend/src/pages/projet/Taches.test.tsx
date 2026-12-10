@@ -401,6 +401,7 @@ describe("Tâches d'un projet", () => {
     expect(screen.queryAllByRole("checkbox")).toHaveLength(0);
     expect(screen.queryByRole("button", { name: /Ajouter une tâche/ })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Nouvelle liste" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: /Déplacer ou copier/ })).not.toBeInTheDocument();
     expect(within(region("Printemps")).getAllByRole("img", { name: "Tâche à faire" }).length).toBeGreaterThan(0);
   });
 
