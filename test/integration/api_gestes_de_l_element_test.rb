@@ -38,6 +38,15 @@ class ApiGestesDeLElementTest < ActionDispatch::IntegrationTest
     assert_not_includes json["destinations"].map { |d| d["id"] }, @project.id
   end
 
+  test "l'Agenda du hub (le QG) est la première destination, signalé hq" do
+    hq = @hub.ensure_hq!(@user)
+    get "/api/v1/recordings/#{@message.id}/gestures", headers: @auth, as: :json
+    assert_response :success
+    assert_equal [ hq.id, true ], json["destinations"].first.values_at("id", "hq")
+    assert_includes json["destinations"].map { |d| d["id"] }, @cible.id
+    assert_equal [ false ], json["destinations"].drop(1).map { |d| d["hq"] }.uniq
+  end
+
   test "le signet (celui de la barre de la v1) se pose, se lit et se retire, y compris sur un projet qu'on ne fait que lire" do
     get "/api/v1/recordings/#{@message.id}/gestures", headers: @auth, as: :json
     assert_equal false, json["bookmarked"]

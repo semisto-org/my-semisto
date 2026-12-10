@@ -83,25 +83,31 @@ class NouvellesDuMoisReserveesTest < ActionDispatch::IntegrationTest
     assert_response :created
   end
 
+  # Le composeur est celui de l'app React (#293) : il lit les catégories proposées de l'API (`news` marque
+  # « Nouvelles du mois »), et son bandeau « Une nouvelle pour tous les membres » est prouvé par le vitest
+  # `MessageEcrire.test.tsx`.
+  def categories_proposees
+    get "/api/v1/my/projects/#{@qg.id}/messages/new"
+    assert_response :success
+    JSON.parse(response.body).dig("message_composer", "categories")
+  end
+
   test "le composeur ne propose pas la catégorie à un membre" do
     connecter(@membre)
-    get new_message_board_message_path(@board)
-    assert_response :success
-    assert_select "[data-testid=message-category-select] option", text: /Annonce/
-    assert_select "[data-testid=message-category-select] option", text: /Nouvelles du mois/, count: 0
-    assert_select "[data-testid=news-callout]", count: 0
+    categories = categories_proposees
+    assert_includes categories.map { _1["id"] }, @annonce.id
+    assert_not_includes categories.map { _1["id"] }, @nouvelles.id
+    assert categories.none? { _1["news"] }
 
     post message_board_messages_path(@board), params: { message: { title: "Forcé", body: "<p>x</p>", message_category_id: @nouvelles.id } }
     assert_redirected_to new_message_board_message_path(@board)
     assert_equal I18n.t("flash.messages.news_admins_only"), flash[:alert]
   end
 
-  test "le composeur propose la catégorie à un admin, avec son callout" do
+  test "le composeur propose la catégorie à un admin, marquée `news` pour son bandeau" do
     connecter(@admin)
-    get new_message_board_message_path(@board)
-    assert_response :success
-    assert_select "[data-testid=message-category-select] option", text: /Nouvelles du mois/
-    assert_select "[data-controller~=category-notice][data-category-notice-id-value='#{@nouvelles.id}']"
-    assert_select "[data-testid=news-callout].hidden", text: /tous les membres/
+    categories = categories_proposees
+    assert_equal [ true ], categories.select { _1["id"] == @nouvelles.id }.map { _1["news"] }
+    assert_equal [ false ], categories.select { _1["id"] == @annonce.id }.map { _1["news"] }
   end
 end

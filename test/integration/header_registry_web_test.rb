@@ -11,7 +11,10 @@ class HeaderRegistryWebTest < ActionDispatch::IntegrationTest
     post switch_hub_path(@hub)
     @project = Project.create!(hub: @hub, name: "Jardin IT", kind: "circle", creator: @admin)
     @project.project_memberships.create!(user: @admin)
-    @board = @project.install_tool!(kind: "message_board", name: "Annonces", creator: @admin).root_recording
+    # Le composeur d'un projet ordinaire est celui de l'app React (#293) : celui de la v1 se mesure dans
+    # une session Academy.
+    @session = session_academy!(hub: @hub, user: @admin)
+    @board = @session.install_tool!(kind: "message_board", name: "Annonces", creator: @admin).root_recording
     @vault = @project.install_tool!(kind: "vault", name: "Docs", creator: @admin).root_recording
     @document = Recording.compose!(bucket: @project, creator: @admin, parent: @vault,
       recordable: Document.new, title: "Charte du jardin")

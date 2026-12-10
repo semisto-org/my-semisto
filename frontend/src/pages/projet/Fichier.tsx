@@ -100,7 +100,7 @@ export function Fichier() {
 
   return (
     <div className="flex max-w-[860px] flex-col gap-5 pb-10">
-      <nav aria-label="Fil d'Ariane" className="flex flex-wrap items-center gap-x-2 text-sm">
+      <nav aria-label="Fil d'Ariane" className="flex flex-wrap items-center gap-x-2 text-sm print:hidden">
         <Link to={retour} className={`inline-flex min-h-11 items-center gap-1 font-bold text-brand-700 no-underline hover:underline ${focus}`}>
           <span aria-hidden="true">←</span>
           <span className="[overflow-wrap:anywhere]">{donnees ? donnees.dossier.title : "Documents"}</span>
@@ -377,7 +377,7 @@ function Annoter({ donnees, edit, annoncer }: { donnees: FichierDuProjet; edit: 
   };
 
   return (
-    <section aria-labelledby={`${ids}-t`} className="flex flex-col gap-3">
+    <section aria-labelledby={`${ids}-t`} className="flex flex-col gap-3 print:hidden">
       <h2 id={`${ids}-t`} className="sr-only">
         Renommer ou annoter
       </h2>
@@ -468,7 +468,7 @@ function Remplacer({ donnees, annoncer }: { donnees: FichierDuProjet; annoncer: 
   };
 
   return (
-    <section aria-labelledby={`${ids}-t`} className="flex flex-col gap-2 rounded-2xl border border-loam-200/70 bg-white p-5 shadow-sm sm:p-7">
+    <section aria-labelledby={`${ids}-t`} className="flex flex-col gap-2 print:hidden rounded-2xl border border-loam-200/70 bg-white p-5 shadow-sm sm:p-7">
       <h2 id={`${ids}-t`} className="m-0 text-lg font-black text-brand-800">
         Remplacer par une nouvelle version
       </h2>
@@ -574,7 +574,7 @@ function Gestes({ donnees, titre, annoncer }: { donnees: FichierDuProjet; titre:
 
   return (
     <div className="flex flex-col gap-2">
-      <ul aria-label="Gestes sur le fichier" className="m-0 flex list-none flex-wrap items-center gap-2 p-0">
+      <ul aria-label="Gestes sur le fichier" className="print:hidden m-0 flex list-none flex-wrap items-center gap-2 p-0">
         <li>
           <button
             type="button"

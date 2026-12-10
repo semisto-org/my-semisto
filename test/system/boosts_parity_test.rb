@@ -26,8 +26,10 @@ class BoostsParityTest < ApplicationSystemTestCase
   # ---- helpers -------------------------------------------------------------
 
   def seed_message(title = "Annonce")
-    board = @project.install_tool!(kind: "message_board", name: "Annonces", creator: @user).root_recording
-    Recording.compose!(bucket: @project, creator: @user, parent: board, recordable: Message.new, title: title)
+    # Session Academy : la page v1 d'un message d'un projet ordinaire est celle de l'app React (#293).
+    @session ||= session_academy!(hub: @hub, user: @user)
+    board = (@board_session ||= @session.install_tool!(kind: "message_board", name: "Annonces", creator: @user).root_recording)
+    Recording.compose!(bucket: @session, creator: @user, parent: board, recordable: Message.new, title: title)
   end
 
   def seed_todo(title = "Ma tâche")

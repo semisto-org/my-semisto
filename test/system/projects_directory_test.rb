@@ -32,10 +32,13 @@ class ProjectsDirectoryTest < ApplicationSystemTestCase
     @mien.project_memberships.find_or_create_by!(user: @lecteur)
     creer("Hortifolies 2025", access: "invite_only").update!(status: "archived")
 
-    board = @secret.install_tool!(kind: "message_board", name: "Annonces", creator: @user).root_recording
-    @message = Recording.compose!(bucket: @secret, creator: @user, parent: board,
-                                  recordable: Message.new(body: "Compte rendu de la réunion du 9 septembre."),
-                                  title: "Réunion Academy du 9 septembre")
+    # Une tâche, pas un message : la page v1 d'un message d'un projet ordinaire est celle de l'app React
+    # (#293) ; celle d'une tâche reste servie, avec le même bookmark de la barre permanente.
+    todoset = @secret.install_tool!(kind: "todoset", name: "Tâches", creator: @user).root_recording
+    liste = Recording.compose!(bucket: @secret, creator: @user, parent: todoset,
+                               recordable: Todolist.new, title: "Réunions")
+    @tache = Recording.compose!(bucket: @secret, creator: @user, parent: liste,
+                                recordable: Todo.new, title: "Réunion Academy du 9 septembre")
   ensure
     Current.user = nil
   end
@@ -76,7 +79,7 @@ class ProjectsDirectoryTest < ApplicationSystemTestCase
   test "le bookmark, lui, passe — la seule écriture tolérée" do
     sign_in_as @lecteur
 
-    visit message_path(@message)
+    visit todo_path(@tache)
     assert_text "Réunion Academy du 9 septembre"
     # Ni composeur de commentaire, ni boost — la lecture seule ne propose rien.
     assert_no_selector "[data-testid=comment-form]"
@@ -86,7 +89,7 @@ class ProjectsDirectoryTest < ApplicationSystemTestCase
     js_click "[data-testid=pt-bookmark] button, [data-testid=pt-bookmark]"
     assert_selector "[data-testid=pt-bookmark][data-state=on]"
     screenshot_responsive("1170-bookmark-lecture-seule")
-    assert @message.reload.bookmarked?(@lecteur)
+    assert @tache.reload.bookmarked?(@lecteur)
   end
 
   private

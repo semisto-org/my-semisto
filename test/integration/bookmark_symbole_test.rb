@@ -34,8 +34,10 @@ class BookmarkSymboleTest < ActionDispatch::IntegrationTest
   end
 
   test "la barre permanente rend EXACTEMENT le même tracé" do
-    board = @projet.install_tool!(kind: "message_board", name: "Annonces", creator: @user)
-    message = Recording.compose!(bucket: @projet, creator: @user, parent: board.root_recording,
+    # Session Academy : la page v1 d'un message d'un projet ordinaire est celle de l'app React (#293).
+    session = session_academy!(hub: @hub, user: @user)
+    board = session.install_tool!(kind: "message_board", name: "Annonces", creator: @user)
+    message = Recording.compose!(bucket: session, creator: @user, parent: board.root_recording,
                                  recordable: Message.new, title: "Point météo")
 
     get message_path(message)

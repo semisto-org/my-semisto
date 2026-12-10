@@ -151,6 +151,14 @@ describe("La page d'un document", () => {
     await waitFor(() => expect(appels.find((a) => a.url.endsWith("/recordings/301/read"))).toMatchObject({ method: "POST", hub: "3" }));
   });
 
+  it("à l'impression : le fil d'Ariane et les gestes du document ne sortent pas", async () => {
+    stub();
+    renderPage("/projets/7/documents/document/301");
+    await screen.findByRole("heading", { level: 1, name: "Plan de plantation" });
+    expect(screen.getByRole("navigation", { name: "Fil d'Ariane" })).toHaveClass("print:hidden");
+    expect(screen.getByRole("list", { name: "Gestes sur le document" })).toHaveClass("print:hidden");
+  });
+
   it("un document à note vocale : la note se lit dans un lecteur audio", async () => {
     const vocal = structuredClone(DOCUMENT);
     vocal.document.note_vocale = { url: "/rails/active_storage/blobs/note.webm", type: "audio/webm", taille: 2048 };

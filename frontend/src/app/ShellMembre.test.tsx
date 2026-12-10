@@ -116,6 +116,27 @@ describe("la barre d'une session du portail", () => {
     expect(await screen.findByTestId("bandeau-lecture-seule")).toHaveTextContent("lecture seule");
   });
 
+  it("ne s'imprime pas : la coque (navigation, lien d'évitement) se masque à l'impression", async () => {
+    vi.stubGlobal("fetch", repondre(MEMBRE));
+    renderAt("/member");
+    await screen.findByTestId("shell-membre");
+    for (const nav of screen.getAllByRole("navigation", { name: "Navigation principale", hidden: true })) {
+      expect(nav).toHaveClass("print:hidden");
+    }
+    expect(screen.getByRole("link", { name: "Aller au contenu" })).toHaveClass("print:hidden");
+    expect(document.getElementById("contenu")).toHaveClass("print:p-0");
+  });
+
+  it("garde la coque d'équipe hors de l'impression", async () => {
+    vi.stubGlobal("fetch", repondre(EQUIPE));
+    renderAt("/projets");
+    await screen.findAllByRole("link", { name: "Projets" });
+    for (const nav of screen.getAllByRole("navigation", { name: "Navigation principale", hidden: true })) {
+      expect(nav).toHaveClass("print:hidden");
+    }
+    expect(document.getElementById("contenu")).toHaveClass("print:p-0");
+  });
+
   it("ne change rien pour une session d'équipe : tous ses menus restent", async () => {
     vi.stubGlobal("fetch", repondre(EQUIPE));
     renderAt("/");

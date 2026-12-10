@@ -207,6 +207,14 @@ describe("La page d'un fichier", () => {
     await waitFor(() => expect(appels.find((a) => a.url.endsWith("/recordings/202/read"))).toMatchObject({ method: "POST", hub: "3" }));
   });
 
+  it("à l'impression, ne restent que le fichier et son contenu : gestes, renommer et remplacer masqués", async () => {
+    stub();
+    renderPage("/projets/7/documents/fichier/202");
+    await screen.findByRole("heading", { level: 1, name: "Plan cadastral" });
+    expect(screen.getByRole("list", { name: "Gestes sur le fichier" })).toHaveClass("print:hidden");
+    expect(screen.getByRole("region", { name: "Renommer ou annoter" })).toHaveClass("print:hidden");
+  });
+
   it("une image s'affiche avec son nom en alternative ; un type inconnu n'a pas d'aperçu", async () => {
     const image = structuredClone(FICHIER);
     image.fichier.file = signe("haie.jpg", "image/jpeg");

@@ -63,6 +63,24 @@ class ProjectMergeTest < ActionDispatch::IntegrationTest
     assert_equal 2, result.moved["Todo"]
   end
 
+  test "cible sur invitation : les membres de la source gardent leurs assignations (liste et tâche libre)" do
+    @cible.update!(access: "invite_only")
+    refute @cible.project_memberships.exists?(user: @membre)
+    liste = compose(@source, racine(@source, "todoset"), Todolist.new, "Gestion de l'ASBL")
+    tache = compose(@source, liste, Todo.new, "Dépôt des comptes")
+    libre = compose(@source, racine(@source, "todoset").loose_todolist!(creator: @admin), Todo.new, "Tâche libre")
+    [ tache, libre ].each { |t| t.recordable.update!(assignee_ids: [ @membre.id ]) }
+
+    ProjectMerge.new(source: @source, target: @cible, actor: @admin).call
+
+    assert @cible.project_memberships.exists?(user: @membre)
+    [ tache, libre ].each do |t|
+      assert_equal @cible.id, t.reload.bucket_id
+      assert_includes t.recordable.reload.assignee_ids, @membre.id,
+                      "« #{t.title} » a perdu son assigné pendant la fusion"
+    end
+  end
+
   test "dry_run rend l'inventaire et ne touche à rien" do
     liste = compose(@source, racine(@source, "todoset"), Todolist.new, "Assurances")
     compose(@source, liste, Todo.new, "Renouveler la RC")

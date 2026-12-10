@@ -91,11 +91,13 @@ class HubHqSingletonTest < ActionDispatch::IntegrationTest
 
   # ── Déplacer vers l'Agenda du hub ──────────────────────────────────────────
 
+  # La page d'un message d'un projet ordinaire est celle de l'app React (#293) (« Agenda du hub en tête des
+  # destinations » s'y prouve dans `api_gestes_de_l_element_test`) ; la v1 sert encore celle d'une session
+  # Academy, et son menu Déplacer (partial partagé `shared/_recording_management`) reste prouvé ici.
   test "the move menu offers Agenda du hub first and the move lands in the HQ" do
-    projet = Project.create!(hub: @hub, name: "Cercle source", kind: "circle", creator: @user)
-    projet.project_memberships.create!(user: @user)
-    board = projet.install_tool!(kind: "message_board", creator: @user).root_recording
-    message = Recording.compose!(bucket: projet, creator: @user, parent: board,
+    session = session_academy!(hub: @hub, user: @user, name: "Session source")
+    board = session.install_tool!(kind: "message_board", creator: @user).root_recording
+    message = Recording.compose!(bucket: session, creator: @user, parent: board,
                                  recordable: Message.new, title: "Annonce à hisser")
 
     get message_path(message)

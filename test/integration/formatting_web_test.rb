@@ -10,7 +10,9 @@ class FormattingWebTest < ActionDispatch::IntegrationTest
     @hub = hubs(:wallonie)
     sign_in_as @user
     post switch_hub_path(@hub)
-    @project = Project.create!(hub: @hub, name: "Cercle", kind: "circle", creator: @user)
+    # Session Academy : le composeur et la page d'un message d'un projet ordinaire sont ceux de l'app
+    # React (#293) ; la v1 reste servie ici, et c'est elle que ce test mesure.
+    @project = Project.create!(hub: @hub, name: "Session", kind: "academy", creator: @user)
     @project.project_memberships.create!(user: @user)
     @board = @project.install_tool!(kind: "message_board", name: "Annonces", creator: @user).root_recording
   end

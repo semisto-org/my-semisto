@@ -127,7 +127,7 @@ export function TodoDetail() {
 
   return (
     <div className="flex max-w-[860px] flex-col gap-5 pb-10">
-      <nav aria-label="Fil d'Ariane" className="flex flex-wrap items-center gap-x-2 text-sm">
+      <nav aria-label="Fil d'Ariane" className="flex flex-wrap items-center gap-x-2 text-sm print:hidden">
         <Link
           to={valid ? back : "/projets"}
           className={`inline-flex min-h-11 items-center gap-1 font-bold text-brand-700 no-underline hover:underline ${focus}`}
@@ -431,7 +431,7 @@ function Title({ ctx, heading }: { ctx: Ctx; heading: React.RefObject<HTMLHeadin
             setValue(todo.title);
             setEditing(true);
           }}
-          className={quiet}
+          className={`${quiet} print:hidden`}
         >
           Modifier le titre
         </button>
@@ -597,7 +597,7 @@ function PeopleField({ ctx, kind }: { ctx: Ctx; kind: "assignees" | "completion_
               setChosen(current.flatMap((p) => (p.id ? [p.id] : [])));
               setEditing(true);
             }}
-            className={quiet}
+            className={`${quiet} print:hidden`}
           >
             {current.length > 0 ? (
               <>
@@ -689,7 +689,7 @@ function DueDate({ ctx }: { ctx: Ctx }) {
               setValue(todo.due_on ?? "");
               setEditing(true);
             }}
-            className={quiet}
+            className={`${quiet} print:hidden`}
           >
             {todo.due_on ? (
               <>
@@ -775,7 +775,7 @@ function Notes({ ctx }: { ctx: Ctx }) {
           )}
           {ctx.writable &&
             (todo.notes_editable ? (
-              <button ref={trigger} type="button" onClick={() => setEditing(true)} className={quiet}>
+              <button ref={trigger} type="button" onClick={() => setEditing(true)} className={`${quiet} print:hidden`}>
                 {todo.notes_html ? "Modifier les notes" : "Ajouter des notes"}
               </button>
             ) : (
@@ -1013,7 +1013,7 @@ function Gestures({ ctx }: { ctx: Ctx }) {
   };
 
   return (
-    <section aria-label="Gestes sur la tâche" className="flex flex-col gap-3">
+    <section aria-label="Gestes sur la tâche" className="flex flex-col gap-3 print:hidden">
       <div className="flex flex-wrap gap-2">
         {(
           [

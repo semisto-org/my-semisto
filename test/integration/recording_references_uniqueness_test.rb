@@ -27,8 +27,8 @@ class RecordingReferencesUniquenessTest < ActionDispatch::IntegrationTest
   end
 
   test "la page d'un message ne rend le bloc des références qu'une seule fois" do
-    cible = compose_message("Compte rendu du chantier de mars")
-    source = compose_message("Plan de plantation 2026")
+    cible = compose_message("Compte rendu du chantier de mars", academy: true)
+    source = compose_message("Plan de plantation 2026", academy: true)
     RecordingReference.create!(source_recording: source, target_recording: cible)
 
     get message_path(cible)
@@ -65,14 +65,24 @@ class RecordingReferencesUniquenessTest < ActionDispatch::IntegrationTest
 
   # Sans référence entrante, le partial ne rend RIEN — un zéro, pas un bloc vide.
   test "un message sans référence entrante ne rend aucun bloc" do
-    get message_path(compose_message("Message solitaire"))
+    get message_path(compose_message("Message solitaire", academy: true))
     assert_response :success
     assert_select "[data-testid=recording-references]", count: 0
   end
 
   private
-    def compose_message(title)
-      message = Recording.compose!(bucket: @project, creator: @user, parent: @board,
+    # `academy: true` : la page v1 d'un message d'un projet ordinaire est celle de l'app React (#293), la
+    # session Academy garde la sienne (c'est elle que ce test compte).
+    def compose_message(title, academy: false)
+      if academy
+        @session ||= session_academy!(hub: @hub, user: @user)
+        projet = @session
+        tableau = (@tableau_session ||= @session.install_tool!(kind: "message_board", name: "Annonces", creator: @user).root_recording)
+      else
+        projet = @project
+        tableau = @board
+      end
+      message = Recording.compose!(bucket: projet, creator: @user, parent: tableau,
                                    recordable: Message.new, title: title)
       message.recordable.update!(body: "<div>#{title}</div>")
       message

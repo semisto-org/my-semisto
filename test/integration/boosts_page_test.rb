@@ -51,9 +51,9 @@ class BoostsPageTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select "[data-testid=boost-card-link][href=?]", message_path(message)
 
-    # Le lien n'est pas décoratif : il ouvre bien la page du message.
+    # Le lien n'est pas décoratif : il ouvre bien la page du message, qui est celle de l'app React (#293).
     get message_path(message)
-    assert_response :success
+    assert_redirected_to "/app/projets/#{@project.id}/messages/#{message.id}"
   end
 
   test "une ligne de chat boostée mène à SON salon, à la hauteur de la ligne" do

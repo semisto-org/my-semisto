@@ -168,6 +168,14 @@ describe("Page d'une tâche", () => {
     expect(screen.getByRole("link", { name: "Ouvrir dans l'ancienne version" })).toHaveAttribute("href", "/ouvrir/recording/101");
   });
 
+  it("à l'impression : le fil d'Ariane et les boutons de modification ne sortent pas", async () => {
+    stub();
+    renderPage("/projets/7/todos/101");
+    await screen.findByRole("heading", { level: 1, name: "Commander les plants" });
+    expect(screen.getByRole("navigation", { name: "Fil d'Ariane" })).toHaveClass("print:hidden");
+    expect(screen.getByRole("button", { name: "Modifier le titre" })).toHaveClass("print:hidden");
+  });
+
   it("accomplir puis rouvrir passe par PATCH /todos/:id dans le hub du projet", async () => {
     const appels = stub();
     renderPage("/projets/7/todos/101");

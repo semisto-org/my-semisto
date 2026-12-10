@@ -44,7 +44,7 @@ const titreH1 = "m-0 text-[clamp(1.5rem,4.5vw,2rem)] font-black leading-tight te
 
 function Ariane({ vers, libelle, projet }: { vers: string; libelle: string; projet?: string }) {
   return (
-    <nav aria-label="Fil d'Ariane" className="flex flex-wrap items-center gap-x-2 text-sm">
+    <nav aria-label="Fil d'Ariane" className="flex flex-wrap items-center gap-x-2 text-sm print:hidden">
       <Link to={vers} className={`inline-flex min-h-11 items-center gap-1 font-bold text-brand-700 no-underline hover:underline ${focus}`}>
         <span aria-hidden="true">←</span>
         <span className="[overflow-wrap:anywhere]">{libelle}</span>

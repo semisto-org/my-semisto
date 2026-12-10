@@ -44,7 +44,9 @@ class EditeurPartoutTest < ActionDispatch::IntegrationTest
   end
 
   test "le composer de message porte la barre complète, en frère posé avant l'éditeur" do
-    board = @project.install_tool!(kind: "message_board", name: "Annonces", creator: @user).root_recording
+    # Session Academy : le composeur d'un projet ordinaire est celui de l'app React (#293).
+    session = session_academy!(hub: @hub, user: @user)
+    board = session.install_tool!(kind: "message_board", name: "Annonces", creator: @user).root_recording
     get new_message_board_message_path(board)
     assert_response :success
 
@@ -81,7 +83,9 @@ class EditeurPartoutTest < ActionDispatch::IntegrationTest
   end
 
   test "le fil de commentaires du spine compose en Lexxy, et un tableau traverse" do
-    board = @project.install_tool!(kind: "message_board", name: "Annonces", creator: @user).root_recording
+    # Session Academy : la page v1 d'un message d'un projet ordinaire est celle de l'app React (#293).
+    session = session_academy!(hub: @hub, user: @user)
+    board = session.install_tool!(kind: "message_board", name: "Annonces", creator: @user).root_recording
     post message_board_messages_path(board), params: { message: { title: "Plan", body: "<div>Le plan</div>" } }
     message = Recording.where(recordable_type: "Message").order(:created_at).last
 

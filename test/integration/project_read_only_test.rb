@@ -50,8 +50,9 @@ class ProjectReadOnlyTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_match "Réunion du 9 septembre", response.body, "« et toutes les données du projet » (Michael, 2026-09-09)"
 
+    # La page d'un message est celle de l'app React (#293) : la v1 y redirige un lecteur comme un membre.
     get message_path(@message)
-    assert_response :success
+    assert_redirected_to "/app/projets/#{@projet.id}/messages/#{@message.id}"
 
     get todoset_path(@todoset)
     assert_response :success
@@ -67,13 +68,15 @@ class ProjectReadOnlyTest < ActionDispatch::IntegrationTest
     assert_select "[data-testid=project-settings-menu]", 0
   end
 
-  test "ni sur la page d'un message : pas de composer, pas de boost, pas de ···" do
-    get message_path(@message)
+  # La page d'un message est celle de l'app React (#293), qui lit `writable` et `edit` : ni composeur, ni
+  # boost, ni abonnement, ni geste (`Message.test.tsx`, projet en lecture seule) ; le signet, LUI, reste
+  # (`api_gestes_de_l_element_test`, signet sur un projet qu'on ne fait que lire).
+  test "ni sur la page d'un message : l'API dit `writable` faux et ne porte pas `edit`" do
+    get "/api/v1/my/projects/#{@projet.id}/messages/#{@message.id}"
     assert_response :success
-    assert_select "[data-testid=recording-comments] form", 0, "pas de champ de commentaire"
-    assert_select "[data-testid=boost-composer]", 0
-    assert_select "[data-testid=subscription-block]", 0, "pas d'abonnement"
-    assert_select "[data-testid=pt-bookmark]", 1, "le bookmark, LUI, reste — décision explicite de Michael"
+    page = JSON.parse(response.body)["project_message"]
+    assert_equal false, page.dig("projet", "writable")
+    assert_nil page["edit"]
   end
 
   test "le bandeau porte une porte de sortie : demander l'accès et l'annuaire" do

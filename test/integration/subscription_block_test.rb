@@ -34,8 +34,11 @@ class SubscriptionBlockTest < ActionDispatch::IntegrationTest
     phrase = css_select("[data-testid=subscription-sentence]").first.text
     assert_equal "1 personne sera prévenue quand quelqu'un accomplira ou commentera cette tâche.", phrase
 
-    board = @project.install_tool!(kind: "message_board", name: "Annonces", creator: @user).root_recording
-    message = Recording.compose!(bucket: @project, creator: @user, parent: board,
+    # Session Academy : la page v1 d'un message d'un projet ordinaire est celle de l'app React (#293).
+    session = session_academy!(hub: @hub, user: @user)
+    session.project_memberships.find_or_create_by!(user: @autre)
+    board = session.install_tool!(kind: "message_board", name: "Annonces", creator: @user).root_recording
+    message = Recording.compose!(bucket: session, creator: @user, parent: board,
                                  recordable: Message.new, title: "Bonjour")
     message.subscribe!(@user)
     message.subscribe!(@autre)

@@ -263,6 +263,47 @@ describe("Page d'un message", () => {
     expect(screen.queryByText(/écoute-la dans l'ancienne version/)).toBeNull();
   });
 
+  it("note vocale du message : un lecteur audio sous le corps, pas de lecteur sans note", async () => {
+    stub({ ...structuredClone(DONNEES), message: { ...DONNEES.message, note_vocale: { url: "/rails/active_storage/blobs/message.webm", type: "audio/webm", taille: 4096 } } });
+    renderPage("/projets/7/messages/101");
+    const titre = await screen.findByRole("heading", { level: 1, name: "Plantation samedi" });
+    const lecteur = within(titre.closest("article")!).getByLabelText("Note vocale");
+    expect(lecteur.tagName).toBe("AUDIO");
+    expect(lecteur).toHaveAttribute("controls");
+    expect(lecteur).toHaveAttribute("src", "/rails/active_storage/blobs/message.webm");
+    cleanup();
+    stub();
+    renderPage("/projets/7/messages/101");
+    const sans = await screen.findByRole("heading", { level: 1, name: "Plantation samedi" });
+    expect(within(sans.closest("article")!).queryByLabelText("Note vocale")).toBeNull();
+  });
+
+  it("les gestes du message : épingler, archiver, corbeille ; « Modifier » seulement quand le serveur donne `edit`", async () => {
+    stub();
+    renderPage("/projets/7/messages/101");
+    const gestes = await screen.findByRole("list", { name: "Gestes sur le message" });
+    for (const nom of ["Épingler", "Archiver", "Mettre à la corbeille"]) {
+      expect(within(gestes).getByRole("button", { name: nom })).toBeInTheDocument();
+    }
+    expect(within(gestes).queryByRole("link", { name: "Modifier" })).toBeNull();
+    cleanup();
+
+    stub({ ...structuredClone(DONNEES), edit: { body_editable: true, body_source_html: "<p>On commence à 9 h.</p>", categories: [] } });
+    renderPage("/projets/7/messages/101");
+    const lien = await screen.findByRole("link", { name: "Modifier" });
+    expect(lien).toHaveAttribute("href", "/projets/7/messages/101/modifier");
+  });
+
+  it("projet en lecture seule : aucun geste du message, ni « Modifier », ni composeur", async () => {
+    stub({ ...structuredClone(DONNEES), projet: { ...DONNEES.projet, writable: false } });
+    renderPage("/projets/7/messages/101");
+    await screen.findByRole("heading", { level: 1, name: "Plantation samedi" });
+    expect(screen.queryByRole("list", { name: "Gestes sur le message" })).toBeNull();
+    expect(screen.queryByRole("link", { name: "Modifier" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Mettre à la corbeille" })).toBeNull();
+    expect(screen.queryByLabelText("Ajouter un commentaire")).toBeNull();
+  });
+
   it("404 avec des ids valides : lien vers l'ancienne version", async () => {
     stub(404);
     renderPage("/projets/7/messages/999");

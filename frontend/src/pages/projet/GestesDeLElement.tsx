@@ -134,7 +134,7 @@ function Corps({ gestes, recordingId, hubId, annoncer, nom, apresDeplacement }: 
   };
 
   return (
-    <section id="gestes-de-l-element" aria-label="Autres gestes sur l'élément" className="flex flex-col gap-2">
+    <section id="gestes-de-l-element" aria-label="Autres gestes sur l'élément" className="flex flex-col gap-2 print:hidden">
       <ul className="m-0 flex list-none flex-wrap items-center gap-2 p-0">
         <li>
           <button type="button" aria-pressed={gestes.bookmarked ?? false} aria-disabled={geste.isPending || undefined} onClick={signet} className={bouton}>

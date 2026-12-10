@@ -27,9 +27,17 @@ class PublicLinkShareTest < ActionDispatch::IntegrationTest
     # dans `minutes.public_link` (événement ordinaire), jamais dans une vue v1.
     (Public::RecordingsController::VIEWABLE_TYPES - [ "ScheduleEntry" ]).each do |type|
       recording = recording_of(type)
-      get detail_path_for(recording)
-      assert_response :success
-      assert_select "[data-testid='public-link-control']", 1, "#{type} doit proposer le partage"
+      if type == "Message"
+        # La page d'un message est celle de l'app React (#293) : elle offre le partage quand la page des
+        # gestes de l'élément dit `shareable` (`GestesDeLElement.test.tsx` lit ce champ).
+        get "/api/v1/recordings/#{recording.id}/gestures"
+        assert_response :success
+        assert JSON.parse(response.body)["shareable"], "#{type} doit proposer le partage"
+      else
+        get detail_path_for(recording)
+        assert_response :success
+        assert_select "[data-testid='public-link-control']", 1, "#{type} doit proposer le partage"
+      end
 
       post public_links_path, params: { recording_id: recording.id }
       token = recording.reload.public_link.token
@@ -151,7 +159,6 @@ class PublicLinkShareTest < ActionDispatch::IntegrationTest
     def detail_path_for(recording)
       case recording.recordable_type
       when "Document" then document_path(recording)
-      when "Message" then message_path(recording)
       when "ScheduleEntry" then schedule_entry_path(recording)
       end
     end

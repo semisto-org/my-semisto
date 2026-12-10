@@ -35,7 +35,7 @@
 # (préremplissage `person_id`/`project_id` absent de l'écran React), les catégories financières du
 # hub (l'écran React exige le grant `administratio`, que l'admin du hub n'a pas forcément) et le
 # tableau de bord (ses tuiles).
-# Projets et leurs outils (lots 1 et 2) : la page d'un lien cloud, d'un message, d'un document, d'un
+# Projets et leurs outils (lots 1 à 3) : la page d'un lien cloud, d'un message, d'un document, d'un
 # fichier, d'une colonne, d'une carte, d'une rétrospective et d'un transfert d'e-mail, les composeurs
 # de message, de document, de lien cloud et de rétrospective, la colline (réglages, historique) et le
 # choix d'un modèle de liste. Ce sont des pages d'un RECORDING : `redirige_recording_vers_react` ne
@@ -150,6 +150,12 @@ module RedirectionReact
     "inbox_forwards#show" => ->(p, id) { "#{PROJETS}/#{p["projet"].to_i}/forwards/#{id}" },
     # L'historique de la colline est une section de sa page React (« Historique de la progression »).
     "hill_charts#history" => ->(p, _id) { "#{PROJETS}/#{p["projet"].to_i}/taches/hill-chart#colline-historique" },
+
+    # --- Projets et leurs outils (lot 3 : messages) -----------------------------------
+    # La page d'un message, et le composeur d'un tableau (`id` est celui du tableau : l'écran React
+    # le lit en `?tableau=`). `projet` est celui du recording retrouvé dans le hub.
+    "messages#show" => ->(p, id) { "#{PROJETS}/#{p["projet"].to_i}/messages/#{id}" },
+    "messages#new" => ->(p, id) { "#{PROJETS}/#{p["projet"].to_i}/messages/nouveau?#{{ tableau: id }.to_query}" },
 
     # --- Compte ----------------------------------------------------------------
     "account#show" => ->(_p, _id) { COMPTE },

@@ -75,6 +75,13 @@ describe("Gestes communs d'un élément", () => {
     expect(screen.queryByRole("button", { name: "Lien public" })).toBeNull();
   });
 
+  it("ne s'imprime pas : la page d'un élément s'imprime sans ses gestes", async () => {
+    stub(BASE);
+    rendre();
+    await screen.findByRole("button", { name: "Historique des modifications" });
+    expect(document.getElementById("gestes-de-l-element")).toHaveClass("print:hidden");
+  });
+
   it("ne rend rien quand la réponse échoue", async () => {
     stub(404);
     rendre();

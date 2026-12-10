@@ -8,7 +8,7 @@ import { bouton, focus } from "../academy/CadreAcademy";
 
 export function Breadcrumb({ steps, current }: { steps: { label: string; to: string }[]; current: string }) {
   return (
-    <nav aria-label="Fil d'Ariane" className="text-sm text-loam-600">
+    <nav aria-label="Fil d'Ariane" className="text-sm text-loam-600 print:hidden">
       <ol className="m-0 flex list-none flex-wrap items-center gap-x-2 p-0">
         {steps.map((s) => (
           <li key={s.to} className="flex min-w-0 items-center gap-x-2">

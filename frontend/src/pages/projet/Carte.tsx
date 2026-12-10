@@ -60,7 +60,7 @@ export function Carte() {
 
   return (
     <div className="flex max-w-[860px] flex-col gap-5 pb-10">
-      <nav aria-label="Fil d'Ariane" className="flex flex-wrap items-center gap-x-2 text-sm">
+      <nav aria-label="Fil d'Ariane" className="flex flex-wrap items-center gap-x-2 text-sm print:hidden">
         <Link to={donnees ? `/projets/${id}/tableaux/${donnees.tableau.id}` : `/projets/${id}`} className={`inline-flex min-h-11 items-center gap-1 font-bold text-brand-700 no-underline hover:underline ${focus}`}>
           <span aria-hidden="true">←</span>
           {donnees ? donnees.tableau.title : "Projet"}
@@ -245,7 +245,7 @@ function Titre({ ctx }: { ctx: Ctx }) {
         {carte.title}
       </h1>
       {ctx.writable && (
-        <button ref={declencheur} type="button" onClick={() => (setValeur(carte.title), setEdition(true))} className={discret}>
+        <button ref={declencheur} type="button" onClick={() => (setValeur(carte.title), setEdition(true))} className={`${discret} print:hidden`}>
           Modifier le titre
         </button>
       )}
@@ -368,7 +368,7 @@ function Assignation({ ctx }: { ctx: Ctx }) {
             </div>
           </div>
         ) : (
-          <button ref={declencheur} type="button" onClick={() => (setChoisis(carte.assignees.flatMap((p) => (p.id ? [p.id] : []))), setEdition(true))} className={discret}>
+          <button ref={declencheur} type="button" onClick={() => (setChoisis(carte.assignees.flatMap((p) => (p.id ? [p.id] : []))), setEdition(true))} className={`${discret} print:hidden`}>
             {carte.assignees.length > 0 ? (
               <>
                 Modifier{" "}<span className="sr-only">les personnes assignées</span>
@@ -433,7 +433,7 @@ function Echeance({ ctx }: { ctx: Ctx }) {
             {refus_.message}
           </form>
         ) : (
-          <button ref={declencheur} type="button" onClick={() => (setValeur(carte.due_on ?? ""), setEdition(true))} className={discret}>
+          <button ref={declencheur} type="button" onClick={() => (setValeur(carte.due_on ?? ""), setEdition(true))} className={`${discret} print:hidden`}>
             {carte.due_on ? (
               <>
                 Modifier{" "}<span className="sr-only">l'échéance</span>
@@ -515,7 +515,7 @@ function Notes({ ctx }: { ctx: Ctx }) {
           {carte.content_html ? <div className={`${corpsRiche} pt-1`} dangerouslySetInnerHTML={{ __html: carte.content_html }} /> : <p className="m-0 pt-2.5 text-[15px] text-loam-700">Aucune note</p>}
           {ctx.writable &&
             (carte.content_editable ? (
-              <button ref={declencheur} type="button" onClick={() => setEdition(true)} className={discret}>
+              <button ref={declencheur} type="button" onClick={() => setEdition(true)} className={`${discret} print:hidden`}>
                 {carte.content_html ? (
                   <>
                     Modifier{" "}<span className="sr-only">les notes</span>
@@ -564,7 +564,7 @@ function Archiver({ ctx, cles }: { ctx: Ctx; cles: Cible["cles"] }) {
   const archiver = useArchiverRecording(carte.id, cles);
   const [erreur, setErreur, cle] = useAlertText();
   return (
-    <div className="flex flex-col items-start gap-2">
+    <div className="flex flex-col items-start gap-2 print:hidden">
       <button
         type="button"
         aria-disabled={archiver.isPending || undefined}
@@ -600,7 +600,7 @@ function Corbeille({ ctx }: { ctx: Ctx }) {
   const apres = useFocusApres();
   const [erreur, setErreur, cle] = useAlertText();
   return (
-    <div className="flex flex-col items-start gap-2">
+    <div className="flex flex-col items-start gap-2 print:hidden">
       {confirmer ? (
         <ConfirmationEnLigne
           texte="Mettre cette carte à la corbeille ?"
