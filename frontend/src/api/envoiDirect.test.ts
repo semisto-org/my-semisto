@@ -33,4 +33,18 @@ describe("envoyerFichier", () => {
       expect(TAILLES_PAR_USAGE[usage]).toBe(100 * 1024 * 1024);
     }
   });
+
+  it("l'usage project_upload porte le plafond de la v1 (5 Go) : au-delà, refusé avant toute réservation", async () => {
+    expect(TAILLES_PAR_USAGE.project_upload).toBe(5 * 1024 ** 3);
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
+    const gros = new File(["x"], "film.mp4");
+    Object.defineProperty(gros, "size", { value: 5 * 1024 ** 3 + 1 });
+    await expect(envoyerFichier(gros, { hubId: 3, usage: "project_upload" })).rejects.toMatchObject({ status: 422, code: "too_large" });
+    expect(fetchMock).not.toHaveBeenCalled();
+    // Sans l'usage, 100 Mo restent la borne.
+    const moyen = new File(["x"], "film.mp4");
+    Object.defineProperty(moyen, "size", { value: 101 * 1024 * 1024 });
+    await expect(envoyerFichier(moyen, { hubId: 3 })).rejects.toMatchObject({ code: "too_large" });
+  });
 });
