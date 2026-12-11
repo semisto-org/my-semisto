@@ -51,6 +51,8 @@ type Appel = { url: string; method: string; headers: Record<string, string>; bod
 
 // L'e-mail du lundi, tel que l'API le dit (GET /account, puis la réponse du PATCH).
 let lundi = false;
+// Le compte refuse tant que ce drapeau est levé (les tests de « Réessayer » le baissent en cours de route).
+let compteRefuse = false;
 const compte = () => ({ account: { notifications: { weekly_tasks_email_enabled: lundi } }, choices: {}, timesheet_ratio: null });
 
 function stub({ ouvertes = OUVERTES, echec = false, compteEnEchec = false }: { ouvertes?: Ouvertes; echec?: boolean; compteEnEchec?: boolean } = {}) {
@@ -67,7 +69,7 @@ function stub({ ouvertes = OUVERTES, echec = false, compteEnEchec = false }: { o
       }
       if (method !== "GET") return json({});
       if (url.endsWith("/me")) return json(ME);
-      if (url.endsWith("/account")) return compteEnEchec ? json({ error: "boom" }, 500) : json(compte());
+      if (url.endsWith("/account")) return compteEnEchec || compteRefuse ? json({ error: "boom" }, 500) : json(compte());
       if (echec) return json({ error: "boom" }, 500);
       if (url.endsWith("/my/tasks")) return json({ my_tasks: ouvertes });
       if (url.endsWith("/my/tasks/completed")) return json({ my_tasks: TERMINEES });
@@ -93,6 +95,7 @@ const titres = (section: HTMLElement) => within(section).getAllByRole("heading",
 describe("Mes tâches", () => {
   beforeEach(() => {
     lundi = false;
+    compteRefuse = false;
   });
   // Démonter d'abord : une relecture lancée par un geste ne doit pas partir
   // vers le vrai fetch une fois le faux retiré.
@@ -278,7 +281,49 @@ describe("Mes tâches", () => {
     stub({ compteEnEchec: true });
     renderPage();
     const alerte = await screen.findByTestId("weekly-tasks-echec", undefined, { timeout: 5000 });
-    expect(alerte).toHaveTextContent("Le réglage de l'e-mail du lundi n'a pas pu être lu.");
     expect(within(alerte).getByRole("button", { name: "Réessayer" })).toBeInTheDocument();
+    expect(alerte).toHaveTextContent("Impossible de charger le réglage de l'e-mail du lundi.");
   });
+
+  // Le focus ne passe jamais sur BODY : on l'échantillonne pendant tout l'essai, pas seulement à la fin.
+  const surveillerFocus = () => {
+    const sur_body: number[] = [];
+    const minuteur = setInterval(() => {
+      if (document.activeElement === document.body) sur_body.push(Date.now());
+    }, 10);
+    return { sur_body, arreter: () => clearInterval(minuteur) };
+  };
+
+  it("« Réessayer » de l'e-mail du lundi garde le focus pendant l'essai, puis le donne à la bascule", async () => {
+    compteRefuse = true;
+    stub();
+    renderPage();
+    const alerte = await screen.findByTestId("weekly-tasks-echec", undefined, { timeout: 8000 });
+    const bouton = within(alerte).getByRole("button", { name: "Réessayer" });
+    bouton.focus();
+    compteRefuse = false;
+    const veille = surveillerFocus();
+    fireEvent.click(bouton);
+    await waitFor(() => expect(screen.getByTestId("weekly-tasks-toggle")).toHaveFocus(), { timeout: 8000 });
+    veille.arreter();
+    expect(veille.sur_body).toEqual([]);
+    expect(screen.queryByTestId("weekly-tasks-echec")).toBeNull();
+  }, 20000);
+
+  it("« Réessayer » de l'e-mail du lundi qui échoue encore laisse le bouton monté et focalisé", async () => {
+    compteRefuse = true;
+    stub();
+    renderPage();
+    const alerte = await screen.findByTestId("weekly-tasks-echec", undefined, { timeout: 8000 });
+    const bouton = within(alerte).getByRole("button", { name: "Réessayer" });
+    bouton.focus();
+    const veille = surveillerFocus();
+    fireEvent.click(bouton);
+    await waitFor(() => expect(screen.getByRole("button", { name: "Nouvel essai…" })).toHaveFocus());
+    await waitFor(() => expect(screen.getByRole("button", { name: "Réessayer" })).toHaveFocus(), { timeout: 8000 });
+    veille.arreter();
+    expect(veille.sur_body).toEqual([]);
+    expect(screen.getByTestId("weekly-tasks-echec")).toBeInTheDocument();
+    expect(screen.queryByTestId("weekly-tasks-toggle")).toBeNull();
+  }, 20000);
 });

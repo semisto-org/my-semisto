@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Link, useSearchParams } from "react-router";
 import {
   useCocher,
@@ -15,6 +15,7 @@ import { useAccount, useSaveWeeklyTasksEmail } from "../api/account";
 import { useAnnouncer } from "../lib/announce";
 import { ecartEnJours, echeance } from "../lib/dates";
 import { ouvrirProjet, ouvrirRecording } from "../lib/v1";
+import { Echec as EchecPartage, echecInitial } from "../ui/Echec";
 import { GestesDeLigne, NouvelleTache } from "./MesTachesGestes";
 
 // « Mes tâches » v2, d'après la maquette du canevas. Tous hubs fusionnés :
@@ -274,20 +275,28 @@ function EmailDuLundi({ annoncer }: { annoncer: (message: string) => void }) {
   const enregistrer = useSaveWeeklyTasksEmail();
   const [refus, setRefus] = useState("");
   const actif = compte.data?.account.notifications.weekly_tasks_email_enabled;
+  const bascule = useRef<HTMLButtonElement>(null);
+  // Après un « Réessayer » qui réussit, l'alerte (et son bouton) laisse la place à la bascule : le focus la suit.
+  const relanceReussie = useRef(false);
+  useLayoutEffect(() => {
+    if (actif !== undefined && relanceReussie.current) {
+      relanceReussie.current = false;
+      bascule.current?.focus();
+    }
+  }, [actif]);
   // Le réglage ne disparaît pas sans un mot : si le compte n'a pas pu être lu, on le dit et on propose de réessayer.
-  if (actif === undefined && compte.isError) {
-    return (
-      <div role="alert" className="flex flex-wrap items-center gap-2 text-sm font-bold text-danger-700" data-testid="weekly-tasks-echec">
-        <span>Le réglage de l'e-mail du lundi n'a pas pu être lu.</span>
-        <button
-          type="button"
-          onClick={() => void compte.refetch()}
-          className="inline-flex min-h-11 items-center rounded-lg px-3 text-brand-700 underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600"
-        >
-          Réessayer
-        </button>
-      </div>
-    );
+  // Le choix se fait sur `echecInitial` (pas sur `isError`, qui retombe à faux pendant l'essai) pour que le bouton reste monté.
+  if (echecInitial(compte)) {
+    const requete = {
+      isFetching: compte.isFetching,
+      errorUpdateCount: compte.errorUpdateCount,
+      refetch: () =>
+        compte.refetch().then((r) => {
+          relanceReussie.current = !r.isError;
+          return r;
+        }),
+    };
+    return <EchecPartage quoi="le réglage de l'e-mail du lundi" requete={requete} testId="weekly-tasks-echec" />;
   }
   if (actif === undefined) return null;
   const basculer = () => {
@@ -307,6 +316,7 @@ function EmailDuLundi({ annoncer }: { annoncer: (message: string) => void }) {
   return (
     <div className="flex flex-col gap-1">
       <button
+        ref={bascule}
         type="button"
         role="switch"
         aria-checked={actif}
