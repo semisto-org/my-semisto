@@ -1668,7 +1668,7 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
     get search_path(q: "pommiers", tool: "tout-voir", sort: "best_match", range: "last_12_months", hide_chats: "0", archived: "oui",
                     person_id: "1; DROP", project_ids: [ "x", "-3", "0", { a: 1 } ])
     assert_redirected_to "#{base}&q=pommiers"
-    get search_path(q: [ "a" ], person_id: [ @collegue.id ], project_ids: "7", tool: [ "todos" ])
+    get search_path(q: [ "a" ], person_id: [ @collegue.id ], project_ids: { a: 1 }, tool: [ "todos" ])
     assert_redirected_to base
 
     # Un terme de plus de 200 signes est borné, 20 projets au plus.
