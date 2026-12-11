@@ -4446,7 +4446,12 @@ class OpenapiGenerator
         "summary" => "Where the Academy « Documents » tab reads from, as the v1 /academio/documents screen: the Docs & Files of the Academy pole's own project. " \
                      "Requires academio. onglets, projet {id, nom} or null, racine_id (the root Vault recording, readable through GET /vaults/{id}) or null, " \
                      "dossier_formateurs_id (the folder shared with trainers) or null, avis_formateurs (its notice), " \
-                     "absence {cle (no_project|no_vault|no_access), titre, texte} or null."
+                     "absence {cle (no_project|no_vault|no_access), titre, texte} or null, peut_ecrire (true when the bearer can write in that project)."
+      } },
+      "/my/academy/documents/dossier_formateurs" => { "post" => {
+        "summary" => "Creates the « Espace formateur » folder of the Academy pole's Docs & Files when missing, as the v1 /academio/documents page did when " \
+                     "a writer opened it; idempotent. Requires academio. 201 {dossier_formateurs_id} when created, 200 when it existed; " \
+                     "404 when the pole has no readable vault; 403 read_only_project without write access to the project; 403 impersonation_refused during an impersonation."
       } },
       # v2 : Réglages › Lieux de l'Academy.
       "/my/academy/settings/locations" => { "get" => {

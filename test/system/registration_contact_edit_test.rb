@@ -25,7 +25,7 @@ class RegistrationContactEditTest < ApplicationSystemTestCase
 
   test "un coordinateur sans grant Contacto corrige le téléphone et le retrouve sur la ligne" do
     sign_in_as @user
-    visit edit_participant_path(@pr)
+    visit edit_participant_path(@pr, ancienne: 1)
 
     assert_selector "[data-testid=coordinates-form]"
     assert_no_selector "[data-testid=open-in-contacto]" # aucun lien mort sans grant

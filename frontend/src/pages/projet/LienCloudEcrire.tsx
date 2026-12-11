@@ -2,7 +2,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router";
 import { ApiError } from "../../api/client";
 import { useAjouterLienCloud, useComposeurLienCloud, type ComposeurLienCloud, type Service } from "../../api/projectCloudLink";
-import { lienDuDossier } from "../../api/projectDocument";
+import { lienDuDossierOuDeLaLentille } from "../../api/projectDocument";
 import { type EditeurHandle } from "../messagerie/EditeurRiche";
 import { corpsVide } from "../messagerie/riche";
 import { useFocusApres } from "../hub/CadreReglages";
@@ -159,7 +159,7 @@ export function NouveauLienCloud() {
   const h1 = useRef<HTMLHeadingElement>(null);
   useEffect(() => h1.current?.focus(), []);
   const c = requete.data;
-  const retour = c ? lienDuDossier(projetId, c.vault.id) : `/projets/${projetId}/documents`;
+  const retour = c ? lienDuDossierOuDeLaLentille(projetId, c.vault.id, params) : `/projets/${projetId}/documents`;
   const refus = requete.error instanceof ApiError ? requete.error : null;
 
   return (
