@@ -35,8 +35,9 @@ class ApiMyParticipantListsTest < ActionDispatch::IntegrationTest
 
   def inscrire!(prenom, statut = "registered", liste: @liste, paye: 0)
     contact = liste.bucket.hub.contacts.create!(kind: "person", first_name: prenom, last_name: "Exemple", email: "#{prenom.downcase}@exemple.org")
+    tarif_id = liste.id == @liste.id ? @tarif.recordable_id : nil
     rec = Recording.compose!(bucket: liste.bucket, creator: @moi, parent: liste,
-                             recordable: Participant.new(contact: contact, status: statut, source: "manual", participant_category_id: @tarif.recordable_id),
+                             recordable: Participant.new(contact: contact, status: statut, source: "manual", participant_category_id: tarif_id),
                              title: prenom)
     Payment.create!(participant: rec.recordable, kind: "deposit", amount_cents: paye, status: "paid", paid_at: Time.current) if paye.positive?
     rec
@@ -68,7 +69,7 @@ class ApiMyParticipantListsTest < ActionDispatch::IntegrationTest
                  s["resume"].slice("inscriptions", "confirmees", "a_confirmer", "liste_attente"))
     assert_equal 35_000, s.dig("resume", "encaisse_cents")
     assert_equal 50_000, s.dig("resume", "attendu_cents")
-    assert_equal({ "prises" => 1, "capacite" => 8, "libres" => 7, "en_attente_acompte" => 0 }, s["places"].slice("prises", "capacite", "libres", "en_attente_acompte"))
+    assert_equal({ "prises" => 2, "capacite" => 8, "libres" => 6, "en_attente_acompte" => 0 }, s["places"].slice("prises", "capacite", "libres", "en_attente_acompte"))
     s["inscriptions"].each do |l|
       assert_equal "/app/projets/#{@projet.id}/participants/#{@liste.id}/inscriptions/#{l['id']}", l["fiche"]
     end
@@ -150,7 +151,7 @@ class ApiMyParticipantListsTest < ActionDispatch::IntegrationTest
     assert_response :not_found
   end
 
-  test "isolation : la liste ou la fiche d'un autre hub, d'une autre liste ou d'un projet fermé : 404, rien ne sort" do
+  test "isolation : la liste ou la fiche d'un autre hub, d'une autre liste : 404 ; un projet fermé : lecture seule" do
     autre_hub = hubs(:catalunya)
     Membership.find_or_create_by!(user: @moi, hub: autre_hub) { |m| m.role = "admin" }
     ailleurs = Current.set(user: @moi, hub: autre_hub) { cercle!("Cercle catalan", hub: autre_hub) }
@@ -168,14 +169,15 @@ class ApiMyParticipantListsTest < ActionDispatch::IntegrationTest
     get fiche(rec_voisin, @liste)
     assert_response :not_found
 
-    # Un projet sur invitation dont je ne suis pas membre.
+    # Un projet sur invitation dont je ne suis pas membre : tout projet actif du hub s'ouvre en lecture seule (#1170), comme en v1.
     ferme = cercle!("Cercle fermé", membre: @autre)
     liste_fermee = ferme.tools.find_by!(kind: "participant_list").root_recording
     inscrire!("Secret", liste: liste_fermee)
     memberships(:one_wallonie).update_column(:role, "member")
     get "/api/v1/my/participant_lists/#{liste_fermee.id}"
-    assert_response :not_found
-    assert_not_includes response.body, "Secret"
+    assert_response :success
+    assert_equal true, corps.dig("academy_session", "lecture")
+    assert_nil corps.dig("academy_session", "formulaire"), "un lecteur n'a aucun geste"
   end
 
   test "un jeton sans le scope projecto : 403" do

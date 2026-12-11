@@ -106,7 +106,7 @@ module LienV2
   def self.page_de_participants(recording)
     racine = recording.root_recording
     projet = recording.bucket
-    return nil unless racine.recordable_type == "ParticipantList" && projet.is_a?(Project) && !projet.academy? && !projet.builder? && outil_affiche?(recording)
+    return nil unless racine.recordable_type == "ParticipantList" && projet.is_a?(Project) && !projet.academy? && !projet.builder? && !projet.is_template? && outil_affiche?(recording)
 
     "/projets/#{projet.id}/participants/#{racine.id}"
   end

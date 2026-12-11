@@ -2101,7 +2101,7 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
     assert_response :success, "un gabarit n'a pas d'écran React"
   end
 
-  test "fiche d'inscription d'un outil Participants : un autre hub, ou un projet fermé, reste un 404 sans Location (vrais enregistrements)" do
+  test "fiche d'inscription d'un outil Participants : un autre hub reste un 404 sans Location, un projet fermé s'ouvre en lecture seule (vrais enregistrements)" do
     decor_outil_participants
     ailleurs = Project.create!(hub: @other_hub, name: "Cercle ailleurs", kind: "circle", creator: @user)
     liste = Recording.compose!(bucket: ailleurs, creator: @user, recordable: ParticipantList.new, title: "Participants")
@@ -2112,14 +2112,13 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
       assert_nil response.headers["Location"], "#{chemin} : un 404 ne dit pas que l'inscription existe"
     end
 
-    # Un projet sur invitation est fermé aux autres membres du hub : le refus reste un refus.
+    # Un projet sur invitation reste ouvert en lecture seule aux autres membres du hub (#1170) : la v1 le sert, React aussi.
     @projet_outil.update!(access: "invite_only")
     sign_out
     sign_in_as @survivant
     post switch_hub_path(@hub)
     get edit_participant_path(@hors)
-    assert_response :not_found
-    assert_nil response.headers["Location"]
+    assert_redirected_to "#{@base_outil}/inscriptions/#{@hors.id}"
   end
 
   test "fiche d'inscription : une inscription d'un autre hub, ou d'une session fermée, reste un 404 sans Location (vrais enregistrements)" do
