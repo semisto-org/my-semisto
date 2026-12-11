@@ -163,7 +163,6 @@ class ApiMyEverythingPariteTest < ActionDispatch::IntegrationTest
 
   test "les droits d'écriture se lisent projet par projet : un projet lu seulement ne donne ni réaction, ni correction, ni corbeille, ni menu, à côté d'un projet écrit" do
     lu = projet("Verger voisin")
-    self.class.lecture_seule << lu.id
 
     message = message_du_projet
     ecrit = element(@projet, message, Comment.new(body: "<p>Écrit</p>"), nil)
@@ -171,6 +170,9 @@ class ApiMyEverythingPariteTest < ActionDispatch::IntegrationTest
     seul = element(lu, message_lu, Comment.new(body: "<p>Lu seulement</p>"), nil)
     doc_ecrit = element(@projet, outil(@projet, "vault"), Document.new(body: "<p>A</p>"), "Doc écrit")
     doc_lu = element(lu, outil(lu, "vault"), Document.new(body: "<p>B</p>"), "Doc lu")
+
+    # Posé APRÈS la création : la garde d'écriture du modèle refuserait de la bâtir.
+    self.class.lecture_seule << lu.id
 
     items = ecran("comments")["items"]
     premier = items.find { |i| i["id"] == ecrit.id }["commentaire"]
