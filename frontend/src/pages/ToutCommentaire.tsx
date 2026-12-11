@@ -32,6 +32,10 @@ export function LigneCommentaire({
   if (!c) return null;
   const auteur = c.auteur?.name ?? "Quelqu'un";
   const cible = item.holder ?? item.type_label;
+  // Le lien copié mène au fil du commentaire, pas à « Tout » : l'ancre du fil React
+  // est `#comment-<id>`, celle de la v1 `#comment_<id>` (`comment_anchor`).
+  const origine = window.location.origin;
+  const permalien = "app" in item.lien ? `${origine}/app${item.lien.app}#comment-${c.id}` : `${origine}${item.lien.v1}#comment_${c.id}`;
   return (
     <CommentCard
       c={c}
@@ -75,6 +79,7 @@ export function LigneCommentaire({
       announce={annoncer}
       onTrashed={apresCorbeille}
       sourceHtml={c.source_html}
+      permalien={permalien}
       televerser={c.can_edit ? (f) => envoyerFichier(f, { hubId }) : undefined}
     />
   );

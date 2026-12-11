@@ -148,6 +148,41 @@ class ApiMyEverythingPariteTest < ActionDispatch::IntegrationTest
     assert_not_includes response_texte("files"), "secreto"
   end
 
+  # Les droits d'écriture se lisent projet par projet, dans la MÊME réponse. Aujourd'hui
+  # `Recording.visible_to` et `Project#writable_by?` s'adossent tous deux à `accessible_to` :
+  # un projet que « Tout » montre est écrivable. Le jour où l'ouverture en lecture
+  # (`readable_in_hub`) entrera dans « Tout », un projet lu mais non écrit y paraîtra : la
+  # garde d'écriture est donc posée ici sur UN projet, sans toucher à ce qu'il montre.
+  module LectureSeuleParProjet
+    def writable_by?(user) = ApiMyEverythingPariteTest.lecture_seule.include?(id) ? false : super
+  end
+  Project.prepend(LectureSeuleParProjet)
+
+  def self.lecture_seule = (@lecture_seule ||= Set.new)
+  teardown { self.class.lecture_seule.clear }
+
+  test "les droits d'écriture se lisent projet par projet : un projet lu seulement ne donne ni réaction, ni correction, ni corbeille, ni menu, à côté d'un projet écrit" do
+    lu = projet("Verger voisin")
+    self.class.lecture_seule << lu.id
+
+    message = message_du_projet
+    ecrit = element(@projet, message, Comment.new(body: "<p>Écrit</p>"), nil)
+    message_lu = element(lu, outil(lu, "message_board"), Message.new(body: "<p>Lu</p>"), "Voisin")
+    seul = element(lu, message_lu, Comment.new(body: "<p>Lu seulement</p>"), nil)
+    doc_ecrit = element(@projet, outil(@projet, "vault"), Document.new(body: "<p>A</p>"), "Doc écrit")
+    doc_lu = element(lu, outil(lu, "vault"), Document.new(body: "<p>B</p>"), "Doc lu")
+
+    items = ecran("comments")["items"]
+    premier = items.find { |i| i["id"] == ecrit.id }["commentaire"]
+    second = items.find { |i| i["id"] == seul.id }["commentaire"]
+    assert_equal [ true, true, true ], premier.values_at("can_boost", "can_edit", "can_trash")
+    assert_equal [ false, false, false ], second.values_at("can_boost", "can_edit", "can_trash"), "un projet lu seulement n'ouvre aucun geste, même sur mon propre commentaire"
+
+    fichiers = ecran("files")["items"]
+    assert_equal true, fichiers.find { |i| i["id"] == doc_ecrit.id }.dig("fichier", "peut_ecrire")
+    assert_equal false, fichiers.find { |i| i["id"] == doc_lu.id }.dig("fichier", "peut_ecrire")
+  end
+
   def response_texte(cle)
     get "/api/v1/my/everything/#{cle}"
     response.body

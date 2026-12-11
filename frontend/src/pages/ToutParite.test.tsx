@@ -137,6 +137,25 @@ describe("Tout > Commentaires", () => {
     expect(screen.getByLabelText("Note vocale")).toBeInTheDocument();
   });
 
+  it("« Copier le lien » copie l'adresse du fil du commentaire, pas celle de Tout : React à #comment-<id>, v1 à #comment_<id>", async () => {
+    servir("comments", [
+      base(9, { commentaire: commentaire(9), lien: { app: "/projets/4/messages/5" } }),
+      base(10, { commentaire: commentaire(10, { auteur: { id: 3, name: "Aliénor Petit" } }), lien: { v1: "/ouvrir/recording/5" } }),
+    ]);
+    const ecrire = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, "clipboard", { value: { writeText: ecrire }, configurable: true });
+    renderPage("/everything/comments");
+    await attendreFocus("heading", { level: 1, name: "Tous les commentaires" });
+
+    fireEvent.click(screen.getByRole("button", { name: "Actions sur le commentaire de Noé Dubois" }));
+    fireEvent.click(screen.getByRole("button", { name: "Copier le lien" }));
+    await waitFor(() => expect(ecrire).toHaveBeenCalledWith(`${window.location.origin}/app/projets/4/messages/5#comment-9`));
+
+    fireEvent.click(screen.getByRole("button", { name: "Actions sur le commentaire de Aliénor Petit" }));
+    fireEvent.click(screen.getAllByRole("button", { name: "Copier le lien" }).at(-1)!);
+    await waitFor(() => expect(ecrire).toHaveBeenCalledWith(`${window.location.origin}/ouvrir/recording/5#comment_10`));
+  });
+
   it("une réponse de check-in (sans fiche de commentaire) garde la ligne sobre", async () => {
     servir("comments", [base(12, { type: "Answer", type_label: "Réponse", excerpt: "Tout va bien." })]);
     renderPage("/everything/comments");
@@ -202,6 +221,19 @@ describe("Tout > Fichiers", () => {
     expect(within(lienMenu).getByRole("link", { name: "Modifier" })).toHaveAttribute("href", "/projets/4/documents/lien/23");
     expect(screen.queryByText(/Couleur/)).toBeNull();
     expect(screen.getByText("https://drive.exemple.org/x")).toBeInTheDocument();
+  });
+
+  it("le menu se referme quand le focus en sort, pas quand il reste dedans", async () => {
+    servir("files", [image]);
+    renderPage("/everything/files");
+    await attendreFocus("heading", { level: 1, name: "Tous les docs et fichiers" });
+    const bouton = screen.getByRole("button", { name: "Actions sur Plan de la haie.png" });
+    fireEvent.click(bouton);
+    const panneau = screen.getByRole("group", { name: "Actions sur Plan de la haie.png" });
+    fireEvent.blur(bouton, { relatedTarget: within(panneau).getByRole("link", { name: "Ouvrir" }) });
+    expect(bouton).toHaveAttribute("aria-expanded", "true");
+    fireEvent.blur(within(panneau).getByRole("link", { name: "Ouvrir" }), { relatedTarget: window.document.body });
+    expect(bouton).toHaveAttribute("aria-expanded", "false");
   });
 
   it("Échap referme le menu et rend le focus au bouton ; un projet en lecture seule n'a pas de menu", async () => {

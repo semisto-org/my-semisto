@@ -15,6 +15,8 @@ import { Lien } from "./ToutLien";
 // Télécharger. La couleur n'est offerte à aucun des trois : seul un dossier en
 // a une, et la v1 ne la proposait ici que si l'élément en portait une.
 // Déplacer, copier, archiver, corbeille : sur la page de l'élément.
+// Modifier : un document dont l'outil n'a pas de page React (lien v1) n'offre pas
+// « Modifier » ici ; il s'ouvre par « Ouvrir », où la v1 le propose.
 
 const taille = (octets: number) => (octets >= 1_048_576 ? `${(octets / 1_048_576).toFixed(1).replace(".", ",")} Mo` : `${Math.max(1, Math.round(octets / 1024))} Ko`);
 
@@ -89,6 +91,10 @@ export function LigneFichier({ item }: { item: EverythingItem }) {
           <div
             ref={boite}
             className="relative flex-none"
+            onBlur={(e) => {
+              // Le focus sort de la boîte (Tab, Maj+Tab) : le menu se referme, sans reprendre le focus.
+              if (ouvert && !(e.relatedTarget instanceof Node && e.currentTarget.contains(e.relatedTarget))) setOuvert(false);
+            }}
             onKeyDown={(e) => {
               if (e.key === "Escape" && ouvert) {
                 e.preventDefault();
