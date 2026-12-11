@@ -5,7 +5,8 @@ require "test_helper"
 #   POST  /api/v1/my/projects/:project_id/vaults/:id/archive   (VaultBulk#download)
 #   PATCH /api/v1/vaults/:id/reorder                           (Vault.reorder_children!)
 # Ce que ce banc gèle :
-# - un lecteur télécharge ce qu'il lit (la v1 ne garde pas ce geste par l'écriture) ;
+# - un lecteur est refusé (403 read_only_project) : la v1 lui cache la sélection (#1204)
+#   et garde `vaults#download` par l'écriture ;
 # - la sélection se relit depuis les enfants actifs du dossier : un élément d'un
 #   autre projet ou d'un autre hub ne rejoint jamais l'archive ;
 # - la demande est horodatée (l'écran dit « en préparation ») et l'archive d'avant part ;
@@ -58,13 +59,17 @@ class ApiMyProjectVaultArchivesTest < ActionDispatch::IntegrationTest
     assert_equal @moi.id, job["arguments"].first["user_id"]
   end
 
-  test "un lecteur télécharge ce qu'il lit" do
+  test "un lecteur est refusé : rien n'est enfilé, l'archive attachée reste, la demande n'est pas horodatée" do
     p, coffre = projet("Lecture", membres: [])
     a = document(p, coffre, "Plan")
-    assert_enqueued_with(job: VaultZipJob) do
+    coffre.recordable.archive.attach(io: StringIO.new("vieux"), filename: "vieux.zip", content_type: "application/zip")
+    assert_no_enqueued_jobs(only: VaultZipJob) do
       post archive_path(p, coffre), params: { ids: [ a.id ] }, headers: @auth, as: :json
     end
-    assert_response :accepted
+    assert_response :forbidden
+    assert_equal "read_only_project", erreur
+    assert coffre.recordable.reload.archive.attached?
+    assert_nil coffre.recordable.archive_requested_at
   end
 
   test "un élément d'un autre projet ou d'un autre hub ne rejoint pas l'archive" do

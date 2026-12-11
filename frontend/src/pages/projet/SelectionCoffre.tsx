@@ -133,7 +133,7 @@ export function BarreSelection({
     );
   };
 
-  // « Télécharger en zip » : ouvert à qui lit le projet. La préparation est
+  // « Télécharger en zip » : demande le droit d'écrire (la v1 cache la sélection au lecteur). La préparation est
   // dite tout de suite ; le lien signé arrive dans le dossier, relu jusqu'à ce
   // que l'archive soit prête.
   const telecharger = () => {

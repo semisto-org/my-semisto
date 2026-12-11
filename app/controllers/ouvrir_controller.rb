@@ -144,8 +144,8 @@ class OuvrirController < ApplicationController
   }.freeze
 
   # « Télécharger ce dossier » de l'écran React : le zip se fabrique par la route v1 (`vaults#download`, qui
-  # garde la lecture et ramène à l'écran React avec son message). Un geste de LECTURE : la porte pose le hub du
-  # dossier dans la session, puis le lecteur d'un projet en lecture seule peut aussi demander l'archive.
+  # garde l'écriture : un lecteur reçoit 403, comme en v1, et l'écran React ne lui montre pas le lien). La porte
+  # pose le hub du dossier dans la session puis redirige ; le refus d'un lecteur vient de la route v1.
   GESTES_DU_COFFRE_EN_LECTURE = {
     "telecharger" => ->(h, r) { h.download_vault_path(r) }
   }.freeze

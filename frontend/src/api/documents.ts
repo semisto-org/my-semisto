@@ -130,7 +130,7 @@ export function useGesteGroupe() {
 // « Télécharger en zip » sur une sélection (v1 `bulk_action=download`) :
 // POST /my/projects/:id/vaults/:id/archive { ids }. L'archive se prépare en
 // arrière-plan ; son lien signé se lit ensuite dans `view.archive` du dossier
-// (relu tant qu'elle se prépare). Ouvert à qui lit le projet.
+// (relu tant qu'elle se prépare). Demande le droit d'écrire (403 read_only_project pour un lecteur).
 export function useArchiveSelection(projetId: number) {
   const client = useQueryClient();
   return useMutation({

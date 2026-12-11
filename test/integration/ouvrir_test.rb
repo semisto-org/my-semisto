@@ -181,7 +181,7 @@ class OuvrirTest < ActionDispatch::IntegrationTest
     assert_select "details[data-testid=vault-new-menu]:not([open])"
   end
 
-  test "geste telecharger : la route v1 du zip, même sans droit d'écrire ; ailleurs que sur un dossier, ignoré" do
+  test "geste telecharger : redirige vers la route v1 du zip (c'est elle qui refuse un lecteur) ; ailleurs que sur un dossier, ignoré" do
     projet, tache = projet_avec_tache(hub: @hub, createur: @moi, membres: [ @moi ], titre: "Archiver")
     coffre = coffre_de(projet, hub: @hub, createur: @moi)
     get "/ouvrir/recording/#{coffre.id}?geste=telecharger"

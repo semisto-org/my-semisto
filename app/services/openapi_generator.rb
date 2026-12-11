@@ -1520,7 +1520,7 @@ class OpenapiGenerator
       } },
       "/my/projects/{project_id}/vaults/{id}/archive" => { "post" => {
         "summary" => "Prepare a zip of a selection of a project's vault folder (the v1 selection bar's « Télécharger », VaultBulk#download). " \
-                     "Open to whoever reads the project (no write guard); the selection is read from the folder's active children, so an id " \
+                     "Requires write access, 403 read_only_project for a reader (v1 hides the selection from readers and guards the download); the selection is read from the folder's active children, so an id " \
                      "of another folder, project or hub never joins it. 202 {bulk_action, count, archive {state: preparing}}: the archive is built " \
                      "in the background and its signed link is read in GET /vaults/{id} (view.archive). 404 for a folder outside the project's " \
                      "visible vaults; 422 empty_selection.",

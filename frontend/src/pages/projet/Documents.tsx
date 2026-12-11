@@ -560,7 +560,8 @@ export function Documents({ projetId: projetImpose, base, enTete, avis }: Docume
               Garder les dossiers ouverts
             </label>
           )}
-          <TelechargerLeDossier dossierId={courant.id} archive={vueServeur?.archive ?? null} />
+          {/* La v1 refuse le zip du dossier au lecteur (`vaults#download` est gardé par l'écriture) : le lien lui est caché. */}
+          {ecrivable && <TelechargerLeDossier dossierId={courant.id} archive={vueServeur?.archive ?? null} />}
         </div>
 
         {dossier.data?.truncated && (

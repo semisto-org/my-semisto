@@ -357,6 +357,18 @@ describe("Documents d'un projet", () => {
     expect(screen.queryByText("Nouveau", { selector: "summary" })).not.toBeInTheDocument();
   });
 
+  it("zip du dossier entier : le lien est caché au lecteur (la v1 le refuse), présent pour qui écrit", async () => {
+    stub({ vue: sansArchive, fiche: { writable: false } });
+    renderPage("/projets/7/documents");
+    await dossierAffiche("Docs & fichiers");
+    expect(screen.queryByRole("link", { name: "Télécharger ce dossier" })).not.toBeInTheDocument();
+    cleanup();
+    stub({ vue: sansArchive });
+    renderPage("/projets/7/documents");
+    await dossierAffiche("Docs & fichiers");
+    expect(screen.getByRole("link", { name: "Télécharger ce dossier" })).toBeInTheDocument();
+  });
+
   it("projet archivé : la pastille, et les gestes restent (la v1 écrit encore)", async () => {
     stub({ fiche: { status: "archived" } });
     renderPage("/projets/7/documents");
