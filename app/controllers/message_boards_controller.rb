@@ -5,7 +5,7 @@ class MessageBoardsController < ApplicationController
   # Newest post · Latest comment · Alphabetically (A-Z). Le deuxième est le plus
   # utile et c'est celui qu'on n'avait pas : il répond à « quel fil est vivant »,
   # pas à « qu'a-t-on écrit en dernier ».
-  SORTS = %w[newest latest_comment alpha].freeze
+  SORTS = MessageBoardTri::TRIS
 
   def show
     @board = visible_recording!("MessageBoard", params[:id])
@@ -18,6 +18,15 @@ class MessageBoardsController < ApplicationController
     MessageCategory.seed_defaults!(@board.bucket)
     @categories = MessageCategory.where(bucket: @board.bucket).ordered.to_a
     @current_category = @categories.find { |c| c.id.to_s == params[:category].to_s }
+    @q = params[:q].to_s.strip.presence
+    @sort = SORTS.include?(params[:sort]) ? params[:sort] : "newest"
+
+    # Le tableau vit dans l'app React (`RedirectionReact`) avec son tri, son filtre et sa catégorie : ceux que la
+    # garde vient de BORNER (un tri inconnu, une catégorie d'un autre projet ne voyagent pas), jamais ceux de la
+    # requête. Restent servis : une session Academy, un outil éteint, la prise d'identité et `?ancienne=1` (la page
+    # v1 que mesurent les sondes des lentilles et les bancs).
+    return if redirige_outil_vers_react(@board, q: @q, sort: (@sort == "newest" ? nil : @sort), category: @current_category&.id)
+
     if @current_category
       scope = scope.where(recordable_id: Message.where(message_category_id: @current_category.id).select(:id))
     end
@@ -29,10 +38,8 @@ class MessageBoardsController < ApplicationController
     # Passé en sous-requête plutôt qu'en jointure, sinon le `DISTINCT` du scope
     # se disputerait avec le tri « dernier commentaire », qui trie sur une
     # expression absente du SELECT.
-    @q = params[:q].to_s.strip.presence
     scope = scope.where(id: Recording.search(@q).select(:id)) if @q
 
-    @sort = SORTS.include?(params[:sort]) ? params[:sort] : "newest"
     # ISC-14 — les épinglés vivent dans LEUR section en tête (≤10, tri par
     # ancienneté d'épinglage), retirés du flux — une liste, deux régions,
     # jamais un doublon. Les filtres (catégorie, recherche) s'appliquent aux
@@ -45,24 +52,5 @@ class MessageBoardsController < ApplicationController
 
   private
 
-  def sorted(scope)
-    case @sort
-    when "latest_comment"
-      # Le fil le plus récemment animé d'abord ; un message sans commentaire est
-      # daté de lui-même, sinon il tomberait tout en bas quoi qu'il arrive.
-      scope.order(Arel.sql(<<~SQL.squish))
-        COALESCE((SELECT MAX(c.created_at) FROM recordings c
-                  WHERE c.parent_id = recordings.id
-                    AND c.recordable_type = 'Comment' AND c.status = 'active'),
-                 recordings.created_at) DESC
-      SQL
-    when "alpha"
-      # Sans `LOWER`, Postgres range « Zèbre » avant « atelier » ; sans
-      # `unaccent`, une base en collation C range « Émondage » après « Zèbre »
-      # (l'octet de « É » vient après ceux de l'ASCII).
-      scope.order(Arel.sql("LOWER(unaccent(recordings.title)) ASC, LOWER(recordings.title) ASC"))
-    else
-      scope.order(created_at: :desc)
-    end
-  end
+  def sorted(scope) = MessageBoardTri.trier(scope, @sort)
 end

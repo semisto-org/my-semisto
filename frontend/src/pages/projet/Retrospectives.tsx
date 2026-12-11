@@ -6,6 +6,7 @@ import { ListeCherchable } from "../../ui/ListeCherchable";
 import { bouton, focus } from "../academy/CadreAcademy";
 import { Breadcrumb, LoadState, useFeedback } from "../meetings/Common";
 import { useAnnonceDArrivee, useFocusALArrivee } from "./annonceDArrivee";
+import { GestesDeLOutil } from "./GestesDeLOutil";
 
 // The « Rétrospective » tool of a project, after the v1 screens: the list of
 // its retros (`retrospective_boards#show`, newest first, the create button on
@@ -52,13 +53,13 @@ export function Retrospectives() {
     <Frame current={data?.board.title ?? "Rétrospectives"} steps={[{ label: data?.project.name ?? "Projet", to: `/projets/${projectId}` }]}>
       {regions}
       <LoadState query={query} what="Cet outil Rétrospective">
-        {data && <List data={data} boardId={boardId} h1={h1} />}
+        {data && <List data={data} boardId={boardId} h1={h1} annoncer={feedback.announce} />}
       </LoadState>
     </Frame>
   );
 }
 
-function List({ data, boardId, h1 }: { data: RetrospectivesPage; boardId: number | null; h1: React.RefObject<HTMLHeadingElement | null> }) {
+function List({ data, boardId, h1, annoncer }: { data: RetrospectivesPage; boardId: number | null; h1: React.RefObject<HTMLHeadingElement | null>; annoncer: (t: string) => void }) {
   const p = data.project.id;
   const creer = data.project.writable && (
     <Link to={retrosPath(p, boardId, "/new")} className={`${primaire} no-underline`}>
@@ -73,6 +74,7 @@ function List({ data, boardId, h1 }: { data: RetrospectivesPage; boardId: number
         </h1>
         {creer && <div className="ml-auto">{creer}</div>}
       </div>
+      <GestesDeLOutil recordingId={data.board.id} hubId={data.project.hub_id} annoncer={annoncer} />
       <p className="m-0 max-w-3xl text-loam-700">
         Une séance de 1 h 30, 1 à 2 semaines après la remise, avec toute l'équipe projet. On comprend d'abord ce qui s'est passé, puis on décide ; on
         termine avec 3 tâches maximum.

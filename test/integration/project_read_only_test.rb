@@ -46,7 +46,7 @@ class ProjectReadOnlyTest < ActionDispatch::IntegrationTest
   end
 
   test "un non-membre ouvre les écrans des OUTILS du projet, avec leur contenu réel" do
-    get message_board_path(@board)
+    get message_board_path(@board, ancienne: 1)
     assert_response :success
     assert_match "Réunion du 9 septembre", response.body, "« et toutes les données du projet » (Michael, 2026-09-09)"
 

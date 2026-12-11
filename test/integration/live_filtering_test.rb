@@ -85,7 +85,7 @@ class LiveFilteringTest < ActionDispatch::IntegrationTest
                                    recordable: Todo.new, title: "Poser la clôture")
     Current.set(user: @user) { recording.recordable.assignees << @user }
 
-    get my_tasks_path(q: "cloture")
+    get my_tasks_path(ancienne: 1, q: "cloture")
     assert_response :success
     assert_filtre_vivant frame: "mes-taches-resultats", champ: "[data-testid=my-tasks-filter]"
     # « À suivre » vit DANS le frame : la laisser dehors la figerait à la frappe.
@@ -94,7 +94,7 @@ class LiveFilteringTest < ActionDispatch::IntegrationTest
 
     # L'onglet « Ce que j'ai confié » rend le MÊME frame : le partial des onglets
     # n'en nomme qu'un, chaque page rend le sien.
-    get my_assigned_tasks_path
+    get my_assigned_tasks_path(ancienne: 1)
     assert_response :success
     assert_filtre_vivant frame: "mes-taches-resultats", champ: "[data-testid=my-tasks-filter]"
   end
@@ -106,7 +106,7 @@ class LiveFilteringTest < ActionDispatch::IntegrationTest
     epingle = Recording.where(recordable_type: "Message").order(:created_at).first
     epingle.recordable.update!(pinned_at: Time.current)
 
-    get message_board_path(board, q: "compte")
+    get message_board_path(board, ancienne: 1, q: "compte")
     assert_response :success
     assert_filtre_vivant frame: "messages-resultats", champ: "[data-testid=mb-filter]"
     # L'épinglé filtré vit DANS le frame — « filtrer, c'est filtrer tout l'écran ».

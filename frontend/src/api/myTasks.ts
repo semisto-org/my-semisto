@@ -23,9 +23,30 @@ export type Tache = {
   // `place` est la destination où elle est déjà.
   deplacable?: boolean;
   place?: string | null;
+  // Les pastilles de la v1 : les personnes assignées (le prénom en `short`).
+  assignees?: PersonneDeLigne[];
+  // Une carte : pas de case, sa colonne dit où elle est (« Table de cartes : <colonne> »).
+  carte?: boolean;
+  colonne?: string | null;
+  // Le pôle du projet (la pastille colorée) et le contenant de la ligne (sa liste, ou le tableau d'une carte).
+  pole?: PoleDeLigne | null;
+  lieu?: { id: number; title: string | null; url: string | null } | null;
+  // Sa page React quand elle en a une (chemin de l'app).
+  lien?: string | null;
 };
 
-export type Rappel = { id: number; title: string; due_on: string | null; hub_id: number; completed_at: string | null };
+export type PersonneDeLigne = { id: number; name: string; short: string };
+export type PoleDeLigne = { key: string; label: string | null; color: string; ink: string };
+
+export type Rappel = {
+  id: number;
+  title: string;
+  due_on: string | null;
+  hub_id: number;
+  completed_at: string | null;
+  // Né d'un message gardé de côté : « Voir le message » y ramène.
+  saved_message_id?: number | null;
+};
 
 export type HubRef = { id: number; name: string };
 

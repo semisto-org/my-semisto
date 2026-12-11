@@ -289,7 +289,7 @@ class DraftsWebTest < ActionDispatch::IntegrationTest
     draft = Draft.create!(hub: @hub, user: @user, kind: "message", message_board_recording: @board,
                           title: "Laissé en plan", body: "<div>la moitié</div>")
 
-    get message_board_path(@board)
+    get message_board_path(@board, ancienne: 1)
     assert_response :success
     assert_select "[data-testid=continue-writing]"
     assert_select "[data-testid=continue-writing-link][href=?]", edit_draft_path(draft)
@@ -299,7 +299,7 @@ class DraftsWebTest < ActionDispatch::IntegrationTest
     @project.project_memberships.find_or_create_by!(user: other)
     sign_in_as other
     post switch_hub_path(@hub)
-    get message_board_path(@board)
+    get message_board_path(@board, ancienne: 1)
     assert_response :success
     assert_select "[data-testid=continue-writing]", 0,
       "un brouillon n'appartient qu'à son auteur : il n'a rien à faire en tête de l'écran d'un collègue"

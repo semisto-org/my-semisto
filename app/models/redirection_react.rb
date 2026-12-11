@@ -68,8 +68,9 @@
 # lentille : `return_to`, `training_type_id`) et l'annuaire des projets (la vue « Tous les projets » de l'écran, groupée par
 # dossier puis par type) redirigent aussi. La page d'un projet `projects#show` redirige vers son accueil React (barre permanente, étoile, Chat, ajout d'outil, gestes) sauf gabarit, session Academy,
 # prise d'identité et `?ancienne=1`. L'accueil `projects#index` (la racine `/`) redirige aussi, sauf prise d'identité et `?ancienne=1` (la page v1, que mesurent les sondes des lentilles et les bancs de la barre permanente). Restent servis : les composeurs d'événement dans la modale Turbo du calendrier
-# v1 (`?ancienne=1` ; la page pleine `schedule_entries#new` et `#edit` redirige, voir plus bas), les racines des outils Messages, Docs et
-# Tâches (mesurées par les sondes de lentilles : barre permanente, état vide) et les fragments Turbo. Les racines du tableau de cartes, de la
+# v1 (`?ancienne=1` ; la page pleine `schedule_entries#new` et `#edit` redirige, voir plus bas), les racines des outils Docs et
+# Tâches (mesurées par les sondes de lentilles : barre permanente, état vide) et les fragments Turbo. La racine Messages (tri, filtre,
+# catégorie) et l'écran « Modifier les catégories… » redirigent aussi (racines d'outil, 1/3) ; `?ancienne=1` les garde servies. Les racines du tableau de cartes, de la
 # boîte de transferts et des rétrospectives, la page d'une liste et d'une tâche, les composeurs de colonne, de carte et de colline, le
 # reporting d'un projet, ses réglages (sauf une description que l'éditeur ne garde pas), et « Modifier mes heures » redirigent aussi (lot 6) ;
 # `?ancienne=1` garde ces pages v1 servies (sondes des lentilles et bancs), comme la prise d'identité et le cadre Turbo d'une modale. Voir le corps de la PR pour l'inventaire des lots suivants.
@@ -77,10 +78,12 @@
 # (accueil, à venir, en retard, non assignées, débit borné à 7, 30 ou 90 jours, heures), Mon activité, Mes boosts, Mes signets et
 # Mes heures (préréglage ou plage libre) redirigent via `redirige_ecran_du_hub_vers_react`, qui garde la page v1 servie sur
 # `?ancienne=1` et en prise d'identité (les bancs v1 la lisent là).
-# Restent servis, faute de parité de l'écran React : Mes tâches (`my_tasks#index`, ses « Terminées », et `my_tasks#assigned`,
-# « Ce que j'ai confié »), faute de pastilles des assignés par ligne, de « Voir le message » d'un rappel né d'un message gardé,
-# de réouverture d'un rappel terminé, de table et colonne d'une carte, du groupement projet puis liste avec pastille du pôle,
-# de date d'achèvement, de comptes et de périmètre annoncé dans « Ce que j'ai confié » ; et, dans « Tout », les écrans
+# Mes tâches (`my_tasks#index`, avec ses « Terminées ») et « Ce que j'ai confié » (`my_tasks#assigned`) redirigent vers
+# `/app/taches` : pastilles des assignés, « Voir le message » d'un rappel gardé de côté, réouverture d'un rappel terminé,
+# table et colonne d'une carte, groupement projet puis liste avec la pastille du pôle, périmètre, total, comptes et date
+# d'achèvement sont à l'écran. Le compte rendu d'un geste v1 (`flash[:task_moved]`, `flash[:notice]`) traverse la redirection
+# (`SpaController#avec_metas`). La popup de la barre (`my_tasks#popup`) et les gestes restent servis.
+# Restent servis, faute de parité de l'écran React : dans « Tout », les écrans
 # Commentaires (corps entier, note vocale, pièces jointes, boosts et retrait, menu réagir, modifier, signet, qui a été
 # prévenu, corbeille) et Fichiers (lightbox, menu ouvrir, modifier, télécharger, couleur). Restent servis aussi : le CSV de
 # Mes heures, les tiroirs et la popup de la barre permanente, tous les gestes et la recherche (`search#index`) : l'écran React
@@ -107,6 +110,7 @@ module RedirectionReact
   PROJETS = "/app/projets".freeze
   EVENEMENTS = "/app/events".freeze
   TOUT = "/app/everything".freeze
+  TACHES = "/app/taches".freeze
   RAPPORTS = "/app/rapports".freeze
   AGENDA = "/app/agenda".freeze
   # Les paramètres d'une liste de pièces (Dépenses, Recettes), les mêmes des deux côtés ;
@@ -363,6 +367,13 @@ module RedirectionReact
     "retrospective_boards#show" => ->(p, id) { "#{PROJETS}/#{p["projet"].to_i}/retrospectives?#{{ board: id }.to_query}" },
     "hill_charts#composer" => ->(p, _id) { "#{PROJETS}/#{p["projet"].to_i}/taches/hill-chart" },
 
+    # --- Racines d'outil : Messages (PR « racines d'outil, 1/3 ») ------------------------------------------------------
+    # Le tableau de messages : `id` est le tableau (l'écran React le lit en `?tableau=`), `sort` (le tri de la v1) devient
+    # `tri`, `category` (l'id de la catégorie) devient `categorie`, `q` voyage ; tous trois sont ceux que la garde a bornés.
+    # « Modifier les catégories… » est l'écran des catégories du même tableau.
+    "message_boards#show" => ->(p, id) { avec("#{PROJETS}/#{p["projet"].to_i}/messages", p.merge("tableau" => id.to_s), "tableau", "q", "tri" => "sort", "categorie" => "category") },
+    "message_categories#index" => ->(p, id) { "#{PROJETS}/#{p["projet"].to_i}/messages/categories?#{{ tableau: id }.to_query}" },
+
     # Les pages d'un PROJET (`id` est celui du projet que la garde a retrouvé dans le hub) : son reporting (heures,
     # finances, rapport de design) et ses réglages (nom, description, onglets, image ; la v1 reste servie pour une
     # description que l'éditeur ne sait pas garder). « Modifier mes heures » : `id` est la ligne de MES heures, `retour`
@@ -426,7 +437,11 @@ module RedirectionReact
     },
     # Les feuilles de temps : dates, personne et projet sont ceux que la garde a retenus (personne du hub, projet actif du hub).
     "reports#timesheets" => ->(p, _id) { avec("#{RAPPORTS}/timesheets", p, "from", "to", "person_id", "project_id") },
-    # Mes tâches (`my_tasks#index`, `#assigned`) ne figure PAS ici : l'écran React n'est pas à parité (voir l'en-tête).
+    # Mes tâches : `completed=1` ouvre la vue « Terminées » ; « Ce que j'ai confié » est la vue « Assignées par moi »
+    # (`completed=1` y déplie « Voir ce qui est fait »). Le filtre `q` est celui que le contrôleur a borné.
+    # La v1 montrait toutes les tâches groupées par projet : la vue « Toutes » par projet, ou « Terminées » si `completed=1`.
+    "my_tasks#index" => ->(p, _id) { avec(TACHES, p.slice("q").merge(p["completed"] == "1" ? { "vue" => "terminees" } : { "vue" => "toutes", "groupe" => "projet" }), "vue", "groupe", "q") },
+    "my_tasks#assigned" => ->(p, _id) { avec(TACHES, p.slice("q").merge("vue" => "confiees", "fait" => ("1" if p["completed"] == "1")).compact, "vue", "q", "fait") },
     "my_activity#index" => ->(p, _id) { avec("/app/my/activity", p, "q") },
     "boosts#index" => ->(_p, _id) { "/app/boosts" },
     "my_bookmarks#index" => ->(_p, _id) { "/app/bookmarks" },

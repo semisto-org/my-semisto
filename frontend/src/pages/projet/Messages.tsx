@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router";
 import { ApiError } from "../../api/client";
-import { useMessagesDuProjet, type MessageDuTableau, type MessagesDuProjet } from "../../api/projectMessages";
+import { TRIS_MESSAGES, triConnu, useMessagesDuProjet, type MessageDuTableau, type MessagesDuProjet, type TriMessages } from "../../api/projectMessages";
 import { FUSEAU } from "../../lib/dates";
 import { Avatar } from "../../ui/Avatar";
 import { Icon } from "../../ui/Icon";
 import { useAnnonceDArrivee } from "./annonceDArrivee";
+import { GestesDeLOutil } from "./GestesDeLOutil";
 
 // L'onglet « Messages » d'un projet, d'après le tableau de messages v1
 // (message_boards/show) : les épinglés à part, en tête, puis les messages du
@@ -15,7 +16,10 @@ import { useAnnonceDArrivee } from "./annonceDArrivee";
 // (`MessageEcrire.tsx`), où un brouillon se rouvre aussi.
 //
 // Le filtre par catégorie vit dans l'état de l'écran (lu une fois dans
-// `?categorie=` à l'arrivée) : changer de filtre n'est pas une navigation.
+// `?categorie=` à l'arrivée) : changer de filtre n'est pas une navigation. Le tri (« Trier par… »
+// : le plus récent, le dernier commentaire, A–Z) et le filtre « Filtrer… » (titre et corps, épinglés
+// compris) vivent dans l'adresse (`?tri=`, `?q=`, remplacées sans empiler d'historique) et se
+// font au serveur, comme en v1. « Modifier les catégories… » ouvre l'écran des catégories du projet.
 
 const bouton =
   "inline-flex min-h-11 items-center justify-center rounded-lg px-4 text-[15px] font-bold focus-visible:outline-2 focus-visible:outline-brand-600";
@@ -36,15 +40,49 @@ export function Messages() {
   const { id } = useParams();
   const projetId = Number(id);
   const valide = Number.isInteger(projetId) && projetId > 0;
-  const [params] = useSearchParams();
+  const [params, setParams] = useSearchParams();
   const tableauDemande = params.get("tableau");
-  const requete = useMessagesDuProjet(projetId, tableauDemande);
+  const tri = triConnu(params.get("tri"));
+  const q = (params.get("q") ?? "").trim();
+  const requete = useMessagesDuProjet(projetId, tableauDemande, { q, tri });
+  // Ce qui est tapé ; l'adresse (donc la requête) le suit 300 ms après la dernière frappe.
+  const [texte, setTexte] = useState(() => params.get("q") ?? "");
+  const poserParam = useCallback(
+    (cle: "q" | "tri", valeur: string) =>
+      setParams(
+        (av) => {
+          const suite = new URLSearchParams(av);
+          if (valeur) suite.set(cle, valeur);
+          else suite.delete(cle);
+          return suite;
+        },
+        { replace: true },
+      ),
+    [setParams],
+  );
+  useEffect(() => {
+    if (texte.trim() === q) return;
+    const minuteur = window.setTimeout(() => poserParam("q", texte.trim()), 300);
+    return () => window.clearTimeout(minuteur);
+  }, [texte, q, poserParam]);
+  const choisirTri = (t: TriMessages) => {
+    setAChoisi(true);
+    setArrivee("");
+    poserParam("tri", t === "newest" ? "" : t);
+  };
+  const effacerFiltre = () => {
+    setTexte("");
+    setAChoisi(true);
+    poserParam("q", "");
+    setFocusFiltre(true);
+  };
   const titre = useRef<HTMLHeadingElement>(null);
   const donnees = requete.data;
   const [choisie, setChoisie] = useState<string | null>(() => params.get("categorie"));
   // L'annonce ne parle qu'après un choix : l'arrivée sur l'écran reste muette.
   const [aChoisi, setAChoisi] = useState(false);
   const [focusTous, setFocusTous] = useState(false);
+  const [focusFiltre, setFocusFiltre] = useState(false);
   // « Brouillon enregistré. », « Message mis à la corbeille. » : l'écran d'avant
   // le laisse ; il est dit à l'arrivée, le focus posé sur le titre du projet.
   const [arrivee, setArrivee] = useState("");
@@ -82,21 +120,33 @@ export function Messages() {
     setFocusTous(false);
   }, [focusTous]);
 
+  // « Effacer le filtre » disparaît avec l'état vide : le focus va au champ.
+  useEffect(() => {
+    if (!focusFiltre) return;
+    document.getElementById("filtre-messages")?.focus();
+    setFocusFiltre(false);
+  }, [focusFiltre]);
+
   // 403 ou 404 : rien à réessayer, le projet est fermé ou n'existe pas.
   const introuvable = !valide || (requete.error instanceof ApiError && [403, 404].includes(requete.error.status));
   // Rien tant que la liste affichée n'est pas celle demandée : un « 0 message »
   // pendant le chargement d'un autre tableau serait faux.
+  const portee = categorie ? ` dans ${categorie.label}` : "";
   const annonce = !aChoisi || requete.isPending || requete.isPlaceholderData
     ? ""
-    : categorie
+    : q
       ? visibles.length === 0
-        ? `Aucun message dans ${categorie.label}.`
-        : `${messagesEnClair(visibles.length)} dans ${categorie.label}.`
-      : `Tous les messages : ${messagesEnClair(visibles.length)}.`;
+        ? `Aucun message${portee} pour « ${q} ».`
+        : `${messagesEnClair(visibles.length)}${portee} pour « ${q} ».`
+      : categorie
+        ? visibles.length === 0
+          ? `Aucun message dans ${categorie.label}.`
+          : `${messagesEnClair(visibles.length)} dans ${categorie.label}.`
+        : `Tous les messages : ${messagesEnClair(visibles.length)}.`;
 
   return (
     <div className="flex max-w-[1120px] flex-col gap-5 pb-10">
-      <Entete donnees={donnees} titre={titre} />
+      <Entete donnees={donnees} titre={titre} annoncer={annoncerArrivee} />
 
       <p role="status" className="sr-only">
         {arrivee || annonce}
@@ -128,6 +178,40 @@ export function Messages() {
             <Brouillons brouillons={donnees.brouillons} lien={(b) => `/projets/${projetId}/messages/nouveau?tableau=${donnees.tableau!.id}&brouillon=${b}`} />
           )}
 
+          <div role="search" className="flex flex-wrap items-center gap-2">
+            <label htmlFor="tri-messages" className="text-sm font-bold text-loam-700">
+              Trier par
+            </label>
+            <select
+              id="tri-messages"
+              value={tri}
+              onChange={(e) => choisirTri(triConnu(e.target.value))}
+              className="min-h-11 rounded-xl border border-loam-900/20 bg-white px-3 text-[15px] text-loam-900 focus-visible:outline-2 focus-visible:outline-brand-600"
+            >
+              {TRIS_MESSAGES.map((t) => (
+                <option key={t.valeur} value={t.valeur}>
+                  {t.libelle}
+                </option>
+              ))}
+            </select>
+            <label htmlFor="filtre-messages" className="sr-only">
+              Filtrer les messages
+            </label>
+            <input
+              id="filtre-messages"
+              type="search"
+              value={texte}
+              onChange={(e) => {
+                setTexte(e.target.value);
+                setAChoisi(true);
+                setArrivee("");
+              }}
+              placeholder="Filtrer…"
+              title="Réduit les messages de ce tableau : le titre et le texte."
+              className="min-h-11 min-w-0 flex-1 basis-48 rounded-xl border border-loam-900/20 bg-white px-3 text-[15px] text-loam-900 focus-visible:outline-2 focus-visible:outline-brand-600"
+            />
+          </div>
+
           {donnees.categories.length > 0 && (
             <div role="group" aria-label="Catégories" className="flex flex-wrap items-center gap-2">
               <Filtre actif={categorie === null} onClick={() => choisir(null)} tous>
@@ -138,12 +222,27 @@ export function Messages() {
                   {c.label}
                 </Filtre>
               ))}
+              {donnees.projet.writable && (
+                <Link
+                  to={`/projets/${projetId}/messages/categories${tableauDemande ? `?tableau=${encodeURIComponent(tableauDemande)}` : ""}`}
+                  className="inline-flex min-h-11 items-center rounded-full px-3 text-sm font-bold text-loam-700 no-underline hover:text-brand-700 focus-visible:outline-2 focus-visible:outline-brand-600"
+                >
+                  Modifier les catégories…
+                </Link>
+              )}
             </div>
           )}
 
           {visibles.length === 0 ? (
             <div className="rounded-2xl border border-dashed border-loam-300 px-5 py-8 text-center">
-              <p className="m-0 font-bold text-loam-800">{categorie ? "Aucun message dans cette catégorie." : "Aucun message pour l'instant."}</p>
+              <p className="m-0 font-bold text-loam-800">
+                {q ? `Aucun message ne correspond à « ${q} ».` : categorie ? "Aucun message dans cette catégorie." : "Aucun message pour l'instant."}
+              </p>
+              {q && (
+                <button type="button" onClick={effacerFiltre} className={`${bouton} mt-2 text-brand-700 underline`}>
+                  Effacer le filtre
+                </button>
+              )}
               {categorie && (
                 <button type="button" onClick={() => choisir(null, { rendreFocus: true })} className={`${bouton} mt-2 text-brand-700 underline`}>
                   Voir tous les messages
@@ -176,7 +275,7 @@ export function Messages() {
   );
 }
 
-function Entete({ donnees, titre }: { donnees: MessagesDuProjet | undefined; titre: React.RefObject<HTMLHeadingElement | null> }) {
+function Entete({ donnees, titre, annoncer }: { donnees: MessagesDuProjet | undefined; titre: React.RefObject<HTMLHeadingElement | null>; annoncer: (t: string) => void }) {
   const { id: projetId } = useParams();
   const outils = donnees?.outils;
   const tableau = donnees?.tableau ?? null;
@@ -204,6 +303,7 @@ function Entete({ donnees, titre }: { donnees: MessagesDuProjet | undefined; tit
           </Link>
         )}
       </div>
+      {donnees && tableau && <GestesDeLOutil recordingId={tableau.id} hubId={donnees.projet.hub_id} annoncer={annoncer} />}
       {donnees && (
         <nav aria-label="Outils du projet" className="flex flex-wrap items-end gap-1 border-b border-loam-900/10">
           <Link to={`/projets/${donnees.projet.id}`} className={`${onglet} border-transparent text-loam-600 hover:text-brand-800`}>

@@ -13,8 +13,8 @@ class NouvellesDuMoisEnvoiTest < ActionDispatch::IntegrationTest
     @board = (@qg.tools.find_by(kind: "message_board") ||
               @qg.install_tool!(kind: "message_board", name: "Fil", creator: @moi)).root_recording
     @nouvelles = MessageCategory.find_by(bucket: @qg, name: "Nouvelles du mois") ||
-                 MessageCategory.append(@qg, name: "Nouvelles du mois")
-    @annonce = MessageCategory.find_by(bucket: @qg, name: "Annonce") || MessageCategory.append(@qg, name: "Annonce")
+                 MessageCategory.append(@qg, { name: "Nouvelles du mois" }, by: MessageCategory::SYSTEME)
+    @annonce = MessageCategory.find_by(bucket: @qg, name: "Annonce") || MessageCategory.append(@qg, { name: "Annonce" }, by: MessageCategory::SYSTEME)
 
     @hub.member_enrollments.destroy_all
     @alice = MemberEnrollment.enroll!(hub: @hub, email: "alice-nouvelles@example.org", name: "Alice", membership_type: "adherent").member
@@ -92,7 +92,7 @@ class NouvellesDuMoisEnvoiTest < ActionDispatch::IntegrationTest
   test "un message d'un projet ordinaire, même nommé ainsi, ne part pas" do
     projet = Project.create!(hub: @hub, name: "Verger nord", kind: "circle", creator: @moi)
     board = projet.install_tool!(kind: "message_board", name: "Fil", creator: @moi).root_recording
-    cat = MessageCategory.append(projet, name: "Nouvelles du mois")
+    cat = MessageCategory.append(projet, { name: "Nouvelles du mois" }, by: MessageCategory::SYSTEME)
     perform_enqueued_jobs do
       Message.post!(board, creator: @moi, title: "Interne", body: "<p>x</p>", category_id: cat.id, notify: "none")
     end

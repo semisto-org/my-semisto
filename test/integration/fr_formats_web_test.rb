@@ -29,7 +29,7 @@ class FrFormatsWebTest < ActionDispatch::IntegrationTest
     msg = Recording.compose!(bucket: @project, creator: @user, parent: board, recordable: Message.new, title: "Réunion")
     msg.update_column(:created_at, Time.zone.local(2026, 7, 6, 15, 54))
 
-    get message_board_path(board)
+    get message_board_path(board, ancienne: 1)
     assert_response :success
     # Canonique %d/%m/%Y : jour à deux chiffres (l'ancien %-d aurait rendu « 6/07/2026 »).
     assert_includes response.body, "06/07/2026"
