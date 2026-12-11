@@ -243,14 +243,14 @@ export function Projets() {
         </div>
       </header>
 
-      {/* Les trois liens rapides de l'en-tête v1 : l'activité du compte, le calendrier du hub (encore servi par la v1) et l'annuaire. */}
+      {/* Les trois liens rapides de l'en-tête v1 : l'activité du compte, le calendrier du hub (l'Agenda) et l'annuaire. */}
       <nav aria-label="Raccourcis" data-testid="home-quick-nav" className="-mt-2 flex flex-wrap items-center gap-1">
         <Link to="/activity" className={raccourci}>
           Activité
         </Link>
-        <a href="/calendar" className={raccourci}>
+        <Link to="/agenda" className={raccourci}>
           Calendrier
-        </a>
+        </Link>
         <Link to="/projets?vue=tous" className={raccourci}>
           Tous les projets
         </Link>

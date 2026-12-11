@@ -17,7 +17,7 @@ class FrFormatsWebTest < ActionDispatch::IntegrationTest
   end
 
   test "the hub calendar grid starts on Monday (LUN…DIM)" do
-    get calendar_path(view: "calendar")
+    get calendar_path(view: "calendar", ancienne: 1)
     assert_response :success
     assert_select "[data-testid=calendar-grid] [data-testid=calendar-weekday]" do |cells|
       assert_equal %w[lun mar mer jeu ven sam dim], cells.map { |c| c.text.strip }

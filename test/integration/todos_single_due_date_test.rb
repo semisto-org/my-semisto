@@ -67,7 +67,7 @@ class TodosSingleDueDateTest < ActionDispatch::IntegrationTest
 
   test "au calendrier, une ancienne plage n'est plus un bandeau : une pastille au jour d'échéance" do
     compose_legacy_range
-    get calendar_path(show: "events_tasks", view: "calendar", month: @lundi.strftime("%Y-%m"))
+    get calendar_path(show: "events_tasks", view: "calendar", month: @lundi.strftime("%Y-%m"), ancienne: 1)
     assert_response :success
     assert_empty css_select("[data-testid=cal-band-todo]")
     assert_includes response.body, "Semaine de chantier"

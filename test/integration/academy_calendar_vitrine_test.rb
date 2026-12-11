@@ -48,7 +48,7 @@ class AcademyCalendarVitrineTest < ActionDispatch::IntegrationTest
   test "un membre non invité voit la séance d'une session, avec le lien vers la page de l'activité" do
     sign_in_as @lecteur
     post switch_hub_path(@hub)
-    get calendar_path(view: "calendar", month: "2026-10")
+    get calendar_path(view: "calendar", month: "2026-10", ancienne: 1)
     assert_response :success
 
     bulle = bulle_de(@seance)
@@ -93,12 +93,12 @@ class AcademyCalendarVitrineTest < ActionDispatch::IntegrationTest
     sign_in_as @lecteur
     post switch_hub_path(@hub)
 
-    get calendar_path(view: "calendar", month: "2026-10")
+    get calendar_path(view: "calendar", month: "2026-10", ancienne: 1)
     assert_select "a[href='#{schedule_entry_path(@seance)}']", count: 0
     assert_select "a[href='#{schedule_entry_path(@reunion)}']"
     assert_select "[data-testid=cal-event][href=?]", PAGE
 
-    get calendar_path(view: "agenda", month: "2026-10")
+    get calendar_path(view: "agenda", month: "2026-10", ancienne: 1)
     assert_select "a[href='#{schedule_entry_path(@seance)}']", count: 0
     assert_select "[data-testid=agenda-event][href=?]", PAGE
   end
@@ -106,7 +106,7 @@ class AcademyCalendarVitrineTest < ActionDispatch::IntegrationTest
   test "la coordination garde « Ouvrir » sur ses propres séances" do
     sign_in_as @patron
     post switch_hub_path(@hub)
-    get calendar_path(view: "calendar", month: "2026-10")
+    get calendar_path(view: "calendar", month: "2026-10", ancienne: 1)
     bulle = bulle_de(@seance)
     assert bulle.css("[data-testid=bubble-open]").any?
     assert bulle.css("[data-testid=bubble-website]").any?
@@ -116,7 +116,7 @@ class AcademyCalendarVitrineTest < ActionDispatch::IntegrationTest
     @type.update!(website_url: "")
     sign_in_as @lecteur
     post switch_hub_path(@hub)
-    get calendar_path(view: "calendar", month: "2026-10")
+    get calendar_path(view: "calendar", month: "2026-10", ancienne: 1)
     assert_empty bulle_de(@seance).css("[data-testid=bubble-website]")
   end
 
@@ -127,7 +127,7 @@ class AcademyCalendarVitrineTest < ActionDispatch::IntegrationTest
     TrainingType.where(id: @type.id).update_all([ "website_url = ?", "javascript:alert(1)" ])
     sign_in_as @lecteur
     post switch_hub_path(@hub)
-    get calendar_path(view: "calendar", month: "2026-10")
+    get calendar_path(view: "calendar", month: "2026-10", ancienne: 1)
     assert_empty bulle_de(@seance).css("[data-testid=bubble-website]")
     assert_no_match(/javascript:alert/, response.body)
 

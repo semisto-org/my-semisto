@@ -14,6 +14,7 @@ import { bouton, boutonSecondaire, carte, champ, focus } from "./ecriture";
 
 const messageDeRefus = (x: unknown) => {
   if (x instanceof ApiError && x.code === "read_only_project") return "Tu lis ce projet sans pouvoir y écrire.";
+  if (x instanceof ApiError && x.code === "category_reserved") return "La catégorie « Nouvelles du mois » est réservée aux admins du hub.";
   if (x instanceof ApiError && x.code === "validation_failed") {
     const d = (x.details as { error?: { details?: string[] } }).error?.details;
     if (d && d.length > 0) return d.join(" ");
@@ -138,6 +139,7 @@ function Liste({
               ecrire={ecrire}
               envoi={geste.isPending}
               refus={refus?.cible === `categorie-${c.id}-nom` ? refus.texte : null}
+              refusSuppression={refus?.cible === `categorie-${c.id}-supprimer` ? refus.texte : null}
               confirme={aSupprimer === c.id}
               demanderSuppression={() => setASupprimer(c.id)}
               annulerSuppression={() => {
@@ -200,6 +202,7 @@ function Ligne({
   ecrire,
   envoi,
   refus,
+  refusSuppression,
   confirme,
   demanderSuppression,
   annulerSuppression,
@@ -210,6 +213,7 @@ function Ligne({
   ecrire: boolean;
   envoi: boolean;
   refus: string | null;
+  refusSuppression: string | null;
   confirme: boolean;
   demanderSuppression: () => void;
   annulerSuppression: () => void;
@@ -229,6 +233,7 @@ function Ligne({
     renommer(name.trim(), emoji.trim());
   };
   const idErreur = `categorie-${c.id}-erreur`;
+  const idErreurSuppression = `categorie-${c.id}-supprimer-erreur`;
   return (
     <li data-testid="category-row" className="flex flex-col gap-2">
       <form onSubmit={envoyer} noValidate className="flex flex-wrap items-center gap-2">
@@ -258,6 +263,7 @@ function Ligne({
               type="button"
               aria-label={`Supprimer la catégorie ${c.name}`}
               aria-expanded={confirme}
+              aria-describedby={refusSuppression ? idErreurSuppression : undefined}
               onClick={demanderSuppression}
               className={`${bouton} text-red-700 hover:bg-red-50`}
             >
@@ -269,6 +275,11 @@ function Ligne({
       {refus && (
         <p id={idErreur} role="alert" className="m-0 text-sm font-bold text-red-700">
           {refus}
+        </p>
+      )}
+      {refusSuppression && (
+        <p id={idErreurSuppression} role="alert" className="m-0 text-sm font-bold text-red-700">
+          {refusSuppression}
         </p>
       )}
       {confirme && (

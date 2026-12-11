@@ -18,32 +18,32 @@ class CalendarPastWeeksTest < ActionDispatch::IntegrationTest
   teardown { travel_back }
 
   test "sans mois dans l'URL, la grille commence à la semaine courante" do
-    get calendar_path(view: "calendar")
+    get calendar_path(view: "calendar", ancienne: 1)
     assert_response :success
     assert_select "[data-testid=day-cell-2026-11-22]", 0
     assert_select "[data-testid=day-cell-2026-10-26]", 0
     assert_select "[data-testid=day-cell-2026-11-23]", 1
     assert_select "[data-testid=day-cell-2026-12-06]", 1
-    assert_select "[data-testid=cal-show-past-weeks][href=?]", calendar_path(view: "calendar", month: "2026-11"),
+    assert_select "[data-testid=cal-show-past-weeks][href=?]", calendar_path(view: "calendar", month: "2026-11", ancienne: 1),
                   text: "Afficher les 4 semaines passées"
   end
 
   test "le mois en cours choisi explicitement s'affiche en entier" do
-    get calendar_path(view: "calendar", month: "2026-11")
+    get calendar_path(view: "calendar", month: "2026-11", ancienne: 1)
     assert_select "[data-testid=day-cell-2026-10-26]", 1
     assert_select "[data-testid=day-cell-2026-11-22]", 1
     assert_select "[data-testid=cal-past-weeks-hidden]", 0
   end
 
   test "un autre mois reste entier" do
-    get calendar_path(view: "calendar", month: "2026-10")
+    get calendar_path(view: "calendar", month: "2026-10", ancienne: 1)
     assert_select "[data-testid=day-cell-2026-09-28]", 1
     assert_select "[data-testid=cal-past-weeks-hidden]", 0
   end
 
   test "un lundi, la semaine courante est la première, sans semaine en trop" do
     travel_to Time.zone.local(2026, 11, 2, 9, 0)
-    get calendar_path(view: "calendar")
+    get calendar_path(view: "calendar", ancienne: 1)
     assert_select "[data-testid=day-cell-2026-11-01]", 0
     assert_select "[data-testid=day-cell-2026-11-02]", 1
     assert_select "[data-testid=cal-show-past-weeks]", text: "Afficher la semaine passée"
@@ -51,7 +51,7 @@ class CalendarPastWeeksTest < ActionDispatch::IntegrationTest
 
   test "la première semaine du mois ne masque rien" do
     travel_to Time.zone.local(2026, 12, 3, 9, 0)
-    get calendar_path(view: "calendar")
+    get calendar_path(view: "calendar", ancienne: 1)
     assert_select "[data-testid=day-cell-2026-11-30]", 1
     assert_select "[data-testid=cal-past-weeks-hidden]", 0
   end

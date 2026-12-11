@@ -4147,6 +4147,7 @@ fr:
       created: "Catégorie ajoutée."
       updated: "Catégorie renommée."
       deleted: "Catégorie supprimée."
+      reserved: "La catégorie « Nouvelles du mois » est réservée aux admins du hub."
     # #813 — l'export des données du hub.
     exports:
       started: "L'export est lancé. Tu seras prévenu·e ici dès que l'archive est prête."

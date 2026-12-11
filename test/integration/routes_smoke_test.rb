@@ -225,7 +225,7 @@ class RoutesSmokeTest < ActionDispatch::IntegrationTest
       [ "account#notifications",   notifications_account_path ],
       [ "my_timesheets#index",     my_timesheets_path(ancienne: 1) ],
       [ "my_bookmarks#index",      my_bookmarks_path(ancienne: 1) ],
-      [ "my_tasks#index",          my_tasks_path ],
+      [ "my_tasks#index",          my_tasks_path(ancienne: 1) ],
       [ "notes#show",              my_notes_path(ancienne: 1) ],
       [ "drafts#index",            drafts_path(v1: 1) ],
       [ "boosts#index",            boosts_path(ancienne: 1) ],
@@ -234,8 +234,8 @@ class RoutesSmokeTest < ActionDispatch::IntegrationTest
       [ "reports#index",           reports_path(ancienne: 1) ],
       [ "everything#index",        everything_path(ancienne: 1) ],
       [ "search#index",            search_path ],
-      [ "calendar#index",          calendar_path ],
-      [ "calendar#new_event",      new_calendar_event_path ],
+      [ "calendar#index",          calendar_path(ancienne: 1) ],
+      [ "calendar#new_event",      new_calendar_event_path(ancienne: 1) ],
       [ "calendar#ical",           calendar_feed_path ],
 
       # ── Project + tools ──

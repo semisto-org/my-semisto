@@ -135,6 +135,25 @@ describe("Modifier les catégories d'un tableau de messages", () => {
     expect(screen.getByLabelText("Nom de la nouvelle catégorie")).toHaveAttribute("aria-invalid", "true");
   });
 
+  it.each([
+    [403, { error: { code: "read_only_project" } }, "Tu lis ce projet sans pouvoir y écrire."],
+    [403, { error: { code: "category_reserved" } }, "La catégorie « Nouvelles du mois » est réservée aux admins du hub."],
+    [500, { error: { code: "internal_error" } }, "Ça n'a pas pu être enregistré. Réessaie."],
+  ])("une suppression refusée (%i) se lit, est rattachée au bouton « Supprimer » et lui rend le focus", async (statut, corps, texte) => {
+    const appels = stub({ refus: { statut, corps } });
+    renderPage();
+    const bouton = await screen.findByRole("button", { name: "Supprimer la catégorie Annonce" });
+    fireEvent.click(bouton);
+    fireEvent.click(within(screen.getByRole("group", { name: /Supprimer « Annonce »/ })).getByRole("button", { name: "Supprimer « Annonce »" }));
+    const alerte = await screen.findByRole("alert");
+    expect(alerte).toHaveTextContent(texte);
+    expect(appels.some((a) => a.methode === "DELETE" && a.url.endsWith("/categories/10"))).toBe(true);
+    await waitFor(() => expect(bouton).toHaveFocus());
+    expect(bouton).toHaveAttribute("aria-describedby", alerte.id);
+    // La catégorie est toujours là, et son champ de nom n'est pas marqué en erreur.
+    expect(screen.getByLabelText("Nom de la catégorie Annonce")).not.toHaveAttribute("aria-invalid");
+  });
+
   it("un projet lu sans écriture montre les catégories sans geste", async () => {
     stub({ writable: false });
     renderPage();

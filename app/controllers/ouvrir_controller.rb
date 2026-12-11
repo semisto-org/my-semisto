@@ -22,6 +22,7 @@ class OuvrirController < ApplicationController
     when "notification" then ouvrir_notification
     when "nouveau_message" then ouvrir_nouveau_message
     when "brouillon" then ouvrir_brouillon
+    when "message_garde" then ouvrir_message_garde
     else head :not_found
     end
   end
@@ -80,6 +81,18 @@ class OuvrirController < ApplicationController
 
     session[:hub_id] = hub.id
     redirect_to edit_draft_path(brouillon)
+  end
+
+  # « Voir le message » d'un rappel de « Mes tâches » né d'un message gardé de côté : le message vit dans le
+  # canal d'un hub, que `SavedMessagesController#show` lit dans le hub de la session. Seul MON message gardé
+  # s'ouvre, dans l'un de mes hubs ; le message d'un autre, ou d'un hub qui n'est plus le mien, répond 404.
+  def ouvrir_message_garde
+    garde = SavedMessage.where(user: Current.user).find_by(id: params[:id])
+    hub = garde && hub_membre(garde.hub_id)
+    return head :not_found unless hub
+
+    session[:hub_id] = hub.id
+    redirect_to saved_message_path(garde)
   end
 
   # Les portes `/ouvrir/messagerie/:hub` (les vues « Gardés de côté », « Fils »,

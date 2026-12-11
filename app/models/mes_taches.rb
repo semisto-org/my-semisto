@@ -22,7 +22,7 @@ class MesTaches
   # celui du PROJET, sauf quand la personne n'en est pas membre (le projet
   # builder, visible de tous les hubs) : on donne alors le hub depuis lequel
   # elle le voit, sinon ses gestes (X-Hub-Id) seraient refusés.
-  def self.ligne(recording, prioritaire: false, hub_id: recording.bucket&.hub_id)
+  def self.ligne(recording, prioritaire: false, hub_id: recording.bucket&.hub_id, detail: false)
     liste = recording.recordable_type == "Todo" ? recording.ancestor_todolist : nil
     liste = nil if liste&.recordable.try(:loose)
     {
@@ -38,7 +38,46 @@ class MesTaches
       # `place` est la destination où elle est déjà, à ne pas proposer.
       deplacable: TaskMove.movable?(recording),
       place: TaskMove.movable?(recording) ? TaskMove.place_of(recording) : nil
+    }.merge(detail ? details(recording) : {})
+  end
+
+  # Ce que l'écran « Mes tâches » ajoute à la ligne (l'accueil n'en a pas besoin).
+  def self.details(recording)
+    {
+      # Les pastilles de la v1 (`my_tasks/_row`) : les personnes assignées, le prénom en pastille.
+      assignees: assignees_de(recording),
+      # Le sous-groupe de la v1 (`MyTasksController#sous_groupe`) : sa liste, ou la colonne d'une carte
+      # (« Table de cartes : <colonne> » côté écran). `carte` dit que la ligne est une carte.
+      carte: recording.recordable_type == "Card",
+      colonne: recording.recordable_type == "Card" ? recording.recordable.try(:column)&.display_name.to_s.presence : nil,
+      # Le pôle du projet : la pastille colorée du groupement projet puis liste (`pole_color`, encre lisible).
+      pole: pole_de(recording.bucket),
+      # Où mène le titre du sous-groupe (la liste, le tableau) : la page React quand elle existe (`LienV2`).
+      lieu: lieu_de(recording),
+      # L'adresse React de la ligne (une carte, une to-do d'un autre outil) quand elle en a une.
+      lien: LienV2.app_path(recording)
     }
+  end
+
+  def self.assignees_de(recording)
+    Array(recording.recordable.try(:assignees)).map { |u| { id: u.id, name: u.full_name, short: u.display_name } }
+  end
+
+  # { key, label, color, ink } : la couleur du pôle (prune par défaut) et son encre calculée pour être lue (#1030).
+  def self.pole_de(projet)
+    return nil unless projet.is_a?(Project)
+
+    aide = ApplicationController.helpers
+    { key: projet.pole&.canonical_key || "default", label: projet.pole&.label,
+      color: aide.pole_color(projet), ink: aide.pole_ink(projet) }
+  end
+
+  # { id, title, url } : le contenant de la ligne (sa liste, y compris les tâches libres, ou le tableau d'une carte) ; `url` est nul sans écran React.
+  def self.lieu_de(recording)
+    cible = recording.recordable_type == "Card" ? recording.root_recording : recording.ancestor_todolist
+    return nil if cible.nil?
+
+    { id: cible.id, title: cible.title, url: LienV2.app_path(cible) }
   end
 
   # Ouvertes : ce qui m'est assigné + ce que j'ai mis dans « ma journée », et
@@ -83,18 +122,32 @@ class MesTaches
   def ids_membre = @ids_membre ||= hubs.map(&:id).to_set
 
   # [recording, hub qui l'a trouvé], sans doublon (le premier hub gagne).
-  def par_hub(&) = hubs.flat_map { |hub| yield(hub).map { |r| [ r, hub ] } }.uniq { |r, _| r.id }
+  def par_hub(&)
+    paires = hubs.flat_map { |hub| yield(hub).map { |r| [ r, hub ] } }.uniq { |r, _| r.id }
+    precharger(paires.map(&:first))
+    paires
+  end
+
+  # Les assignés (pastilles) et la colonne d'une carte : un lot par classe, jamais une requête par ligne.
+  def precharger(recordings)
+    recordings.filter_map(&:recordable).group_by(&:class).each do |klass, lot|
+      assocs = %i[assignees column].select { |nom| klass.reflect_on_association(nom) }
+      ActiveRecord::Associations::Preloader.new(records: lot, associations: assocs).call if assocs.any?
+    end
+  end
 
   def ligne(recording, hub, prioritaire: false)
     hub_projet = recording.bucket&.hub_id
-    self.class.ligne(recording, prioritaire: prioritaire, hub_id: ids_membre.include?(hub_projet) ? hub_projet : hub.id)
+    self.class.ligne(recording, prioritaire: prioritaire, hub_id: ids_membre.include?(hub_projet) ? hub_projet : hub.id, detail: true)
   end
 
   def faite(recording, hub) = ligne(recording, hub).merge(completed_at: recording.recordable.completed_at&.iso8601)
 
   def confiees_de(methode)
-    hubs.flat_map { |hub| MyTasksQuery.new(user, hub).public_send(methode).map { |personne, r| [ personne, r, hub ] } }
-        .uniq { |personne, r, _| [ personne.id, r.id ] }
+    triplets = hubs.flat_map { |hub| MyTasksQuery.new(user, hub).public_send(methode).map { |personne, r| [ personne, r, hub ] } }
+                   .uniq { |personne, r, _| [ personne.id, r.id ] }
+    precharger(triplets.map { |_, r, _| r })
+    triplets
   end
 
   def grouper(paires, faites: false)
@@ -107,10 +160,12 @@ class MesTaches
   def trier(lignes) = lignes.sort_by { |t| [ t[:due_on] || Date.new(9999), t[:id] ] }
 
   def rappels(ouverts:)
-    base = PersonalReminder.where(user: user, hub_id: hubs.map(&:id))
+    base = PersonalReminder.where(user: user, hub_id: hubs.map(&:id)).preload(:saved_message)
     base = ouverts ? base.open.ordered : base.completed.order(completed_at: :desc).limit(MyTasksQuery::COMPLETED_LIMIT)
     base.map do |p|
-      { id: p.id, title: p.title, due_on: p.due_on, hub_id: p.hub_id, completed_at: p.completed_at&.iso8601 }
+      { id: p.id, title: p.title, due_on: p.due_on, hub_id: p.hub_id, completed_at: p.completed_at&.iso8601,
+        # « Voir le message » : un rappel né d'un message gardé de côté ramène au message (porte `/ouvrir/message_garde`).
+        saved_message_id: p.saved_message&.id }
     end
   end
 end

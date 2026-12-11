@@ -50,7 +50,7 @@ class CalendarGeneralModalsTest < ApplicationSystemTestCase
                     ends_at: Date.current.beginning_of_month.change(day: 14, hour: 12),
                     location: "Serre")
     sign_in_as @user
-    visit calendar_path(month: Date.current.strftime("%Y-%m"), view: "calendar")
+    visit calendar_path(month: Date.current.strftime("%Y-%m"), view: "calendar", ancienne: 1)
 
     within("[data-testid=calendar-grid]") { click_link "Atelier taille douce", match: :first }
     assert_selector "[data-testid=cal-bubble]:not([hidden]) [data-testid=bubble-title]",
@@ -67,7 +67,7 @@ class CalendarGeneralModalsTest < ApplicationSystemTestCase
 
   test "clic sur une case vide ouvre le composer riche prérempli à la date avec sélecteur de projet" do
     sign_in_as @user
-    visit calendar_path(month: Date.current.strftime("%Y-%m"), view: "calendar")
+    visit calendar_path(month: Date.current.strftime("%Y-%m"), view: "calendar", ancienne: 1)
 
     day = Date.current.beginning_of_month + 14
     wait_for_stimulus("schedule-grid")
@@ -82,7 +82,7 @@ class CalendarGeneralModalsTest < ApplicationSystemTestCase
 
   test "création d'un événement depuis la modale du calendrier général, dans le projet choisi" do
     sign_in_as @user
-    visit calendar_path(month: Date.current.strftime("%Y-%m"), view: "calendar")
+    visit calendar_path(month: Date.current.strftime("%Y-%m"), view: "calendar", ancienne: 1)
 
     day = Date.current.beginning_of_month + 12
     wait_for_stimulus("schedule-grid")
