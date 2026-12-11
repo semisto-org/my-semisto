@@ -675,7 +675,7 @@ class MySemistoNurseryTest < ActionDispatch::IntegrationTest
   test "the identity block carries aria-current on the profile page" do
     sur_l_adresse_de_l_app do
       sign_in_portal
-      get "/my/profile"
+      get "/my/profile", params: { ancienne: 1 }
       assert_response :success
       # Actif sur /profile : aria-current=page + classe d'état.
       assert_select "[data-testid=cadre-identity][aria-current=page].is-active", count: 2
