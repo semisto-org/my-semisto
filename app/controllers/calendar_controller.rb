@@ -27,6 +27,8 @@ class CalendarController < ApplicationController
   # optionally, dated to-dos) across every project the user can access. Mirrors
   # Basecamp 5's global Calendar (article 1120). ISC-49..56.
   def index
+    return if redirige_calendrier_vers_react
+
     @month        = parse_month(params[:month])
     # ISC-1079 (#1171) — le scope se sauve, par utilisateur, exactement comme le
     # choix Événements/Tâches (ISC-163). « Ce qui me concerne » est une posture de
@@ -163,8 +165,11 @@ class CalendarController < ApplicationController
     # s'élargit à l'histoire, on n'écrit pas dans un chantier rangé.
     @projects = active_member_projects
     if @projects.empty? && !turbo_frame_request?
-      redirect_to(calendar_path, alert: t("flash.calendar.no_project")) and return
+      redirect_to(calendar_path(ancienne: params[:ancienne].presence), alert: t("flash.calendar.no_project")) and return
     end
+    # La page pleine redirige vers le composer React (le jour visé, le hub courant) ; la modale Turbo du
+    # calendrier v1 (`?ancienne=1`) reste servie, comme la prise d'identité.
+    return if !turbo_frame_request? && redirige_ecran_du_hub_vers_react(hub: current_hub.id, date: date_iso(params[:date]))
     @entry = ScheduleEntry.new(starts_at: start_for(params[:date]))
     # Participants sélectionnables : les membres de tous les projets accessibles du
     # hub (le projet cible n'étant pas encore choisi). `assign_participants` ne fait
@@ -178,11 +183,12 @@ class CalendarController < ApplicationController
   # ISC-54/58/59). ISC-54.
   def create_event
     project = resolve_target_project
-    redirect_to(new_calendar_event_path, alert: t("flash.calendar.no_project")) and return unless project
+    redirect_to(new_calendar_event_path(ancienne: params[:ancienne].presence), alert: t("flash.calendar.no_project")) and return unless project
 
     schedule = ensure_schedule(project)
     recording = create_schedule_entry!(schedule)
-    redirect_to calendar_path(month: recording.recordable.starts_at&.strftime("%Y-%m")),
+    # `ancienne` (posé par le composer de la page v1 qu'on lit) garde la page v1 d'arrivée ; sinon l'Agenda React.
+    redirect_to calendar_path(month: recording.recordable.starts_at&.strftime("%Y-%m"), ancienne: params[:ancienne].presence),
                 notice: t("flash.schedule_entries.added")
   end
 
@@ -246,13 +252,55 @@ class CalendarController < ApplicationController
 
   private
 
+  # `/calendar` redirige vers l'Agenda React, qui porte les mêmes filtres. Chaque paramètre est BORNÉ comme le lit
+  # la page v1 (jamais la valeur brute de la requête) : le mois, « ce qui me concerne », la personne du hub, les
+  # projets que la personne lit (un id d'un autre hub tombe), les pôles du hub (leur clé React), la recherche
+  # (100 signes), « Événements / Tâches » ; les clés de la requête qu'on n'emporte pas sont retirées (nil).
+  # La prise d'identité et `?ancienne=1` gardent la page v1 (`redirige_ecran_du_hub_vers_react`).
+  def redirige_calendrier_vers_react
+    return false if params[:ancienne].present? || impersonating?
+
+    @projects = readable_projects
+    ids = Array(params[:project_ids]).map { |i| i.to_s =~ /\A\d+\z/ ? i.to_i : nil }.compact & @projects.map(&:id)
+    # Un filtre de projets qui ne retient rien (ids étrangers) reste un filtre : jamais « tous ».
+    ids = [ 0 ] if params[:project_ids].present? && ids.empty?
+    mois = params[:month].present? ? parse_month(params[:month]) : nil
+    redirige_ecran_du_hub_vers_react(
+      vue: (calendar_view == "agenda" ? nil : "mois"), # la grille du mois ; la liste « Agenda » est la semaine
+      date: mois&.iso8601,
+      scope: (params[:scope] == "mine" ? "moi" : nil),
+      personne: filtered_person_id,
+      q: (params[:q].is_a?(String) ? params[:q].strip.first(100).presence : nil),
+      projets: ids.presence&.join(","),
+      favoris: (ids.empty? && params[:starred].present? ? "1" : nil),
+      poles: poles_react(Array(params[:poles]).map(&:to_s)),
+      show: (SHOWS.include?(params[:show].to_s) ? params[:show].to_s : nil)
+    )
+  end
+
+  # Les pôles demandés (identifiants du hub, ou `none`) en clés de pastille de l'Agenda React : la clé canonique du
+  # pôle ACTIVÉ du hub courant, `pole-<id>` pour un pôle propre au hub, `transversal` pour « sans pôle ».
+  def poles_react(demandes)
+    cles = current_hub.poles.where(enabled: true, id: demandes.grep(/\A\d+\z/)).order(:id).map { |po| po.canonical_key.presence || "pole-#{po.id}" }
+    cles << "transversal" if demandes.include?(TRANSVERSAL)
+    cles.uniq.join(",").presence
+  end
+
+  def date_iso(valeur)
+    Date.iso8601(valeur.to_s).iso8601
+  rescue ArgumentError, TypeError, Date::Error
+    nil
+  end
+
   # La personne demandée, bornée aux membres du hub — proposer (ou honorer) un
   # `person_id` d'ailleurs serait un filtre qui ment, et sur un écran cross-projet
   # ce serait aussi une porte. Ce n'est pas la garde d'accès : `visible_recordings`
   # borne déjà au hub et à l'accès projet.
   def filtered_person_id
-    id = params[:person_id].presence
-    id.to_i if id && current_hub.users.exists?(id: id)
+    id = params[:person_id]
+    return unless id.is_a?(String) && id.present? # un tableau ou un hash forgé ne filtre rien
+
+    id.to_i if current_hub.users.exists?(id: id)
   end
 
   def show_events? = @show != "tasks"

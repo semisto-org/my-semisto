@@ -43,7 +43,7 @@ class MeetingFinitionsWebTest < ActionDispatch::IntegrationTest
   test "le composer du calendrier général porte le sélecteur de type de réunion" do
     @hub.meeting_types.create!(name: "Semisto Day")
     connecter @orga
-    get new_calendar_event_path
+    get new_calendar_event_path(ancienne: 1)
     assert_response :success
     assert_select "[data-testid=meeting-type-row]", 1,
       "c'est LE formulaire par lequel on crée le plus d'événements — il l'ignorait"

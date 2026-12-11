@@ -209,7 +209,7 @@
         <% if @show != "tasks" %>
           <span class="text-alerte-fg/80" data-testid="calendar-filtered-hidden">(<%= t("ui.cal_filtered_hidden", count: @hidden_count) %>)</span>
         <% end %>
-        <%= link_to t("ui.cal_filtered_reset"), calendar_path(qp.slice("month", "view", "show").merge("scope" => "everyone")),
+        <%= link_to t("ui.cal_filtered_reset"), calendar_path(qp.slice("month", "view", "show", "ancienne").merge("scope" => "everyone")),
               class: "ml-auto font-semibold underline decoration-alerte-fg/40 underline-offset-2 hover:decoration-alerte-fg",
               data: { testid: "calendar-filtered-reset" } %>
       </div>

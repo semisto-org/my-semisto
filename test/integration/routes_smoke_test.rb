@@ -234,8 +234,8 @@ class RoutesSmokeTest < ActionDispatch::IntegrationTest
       [ "reports#index",           reports_path(ancienne: 1) ],
       [ "everything#index",        everything_path(ancienne: 1) ],
       [ "search#index",            search_path ],
-      [ "calendar#index",          calendar_path ],
-      [ "calendar#new_event",      new_calendar_event_path ],
+      [ "calendar#index",          calendar_path(ancienne: 1) ],
+      [ "calendar#new_event",      new_calendar_event_path(ancienne: 1) ],
       [ "calendar#ical",           calendar_feed_path ],
 
       # ── Project + tools ──

@@ -3,7 +3,7 @@ import { cleanup, fireEvent, render, screen, within } from "@testing-library/rea
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { makeQueryClient, routes } from "../app/App";
-import type { Agenda, Evenement } from "../api/agenda";
+import type { Agenda, Evenement, FiltresChoix } from "../api/agenda";
 
 const ME = {
   me: {
@@ -17,11 +17,11 @@ const ME = {
 const ev = (id: number, title: string, extra: Partial<Evenement> = {}): Evenement => ({
   id, title, starts_at: "2026-12-02T09:00:00Z", ends_at: "2026-12-02T11:00:00Z", all_day: false, location: "Les 4 Sources",
   cancelled: false, project: "Chantier participatif", project_id: 5, archived: false, hub_id: 1, pole: "transversal",
-  organizers: ["Julie Collin"], participants: 4, mine: false, organizes: false, openable: true, website_url: null, ...extra,
+  organizers: ["Julie Collin"], participants: 4, mine: false, organizes: false, openable: true, website_url: null, en_cours: false, ...extra,
 });
 
 const SEMAINE: Agenda = {
-  debut: "2026-11-30", fin: "2026-12-06", scope: "tout", date: "2026-12-01",
+  debut: "2026-11-30", fin: "2026-12-06", scope: "tout", show: "events", date: "2026-12-01", personne_id: null, q: null, favoris: false,
   hubs: [{ id: 1, name: "Semisto Wallonie" }, { id: 2, name: "Semisto Catalunya" }],
   poles: [
     { key: "academy", label: "Academy", color: "#b01a19" },
@@ -34,8 +34,30 @@ const SEMAINE: Agenda = {
     ev(4, "Chantier annulé", { cancelled: true, archived: true, starts_at: "2026-12-05T08:00:00Z" }),
     ev(5, "Stage de trois jours", { all_day: true, starts_at: "2026-12-04T00:00:00Z", ends_at: "2026-12-06T00:00:00Z" }),
   ],
+  taches: [],
   conges: [{ hub_id: 1, du: "2026-12-04", au: "2026-12-06", label: "Congé d'hiver" }],
   anniversaires: [{ date: "2026-12-02", name: "Julie Collin" }],
+  total: 5,
+  a_venir: {
+    cette_semaine: [{ ...ev(1, "Réunion des bénévoles", { mine: true }), jour: "2026-12-02" }],
+    semaine_prochaine: [],
+    plus_tard: [{ ...ev(9, "Greffe de printemps", { starts_at: "2027-01-20T09:00:00Z" }), jour: "2027-01-20" }],
+  },
+  abonnements: [
+    { hub_id: 1, hub: "Semisto Wallonie", url: "/calendar/feed?hub_id=1&scope=everyone&show=events&token=jeton", poles: { academy: "12", transversal: "none" } },
+  ],
+};
+
+const FILTRES: FiltresChoix = {
+  personnes: [
+    { id: 7, name: "Louis Berger" },
+    { id: 8, name: "Léa Martin" },
+  ],
+  projets: [
+    { id: 5, name: "Chantier participatif", hub_id: 1, pole: "transversal", archived: false, favori: true },
+    { id: 6, name: "Taille d'hiver", hub_id: 1, pole: "academy", archived: false, favori: false },
+    { id: 9, name: "Ancien verger", hub_id: 1, pole: "transversal", archived: true, favori: false },
+  ],
 };
 
 function stub(agenda: Agenda | null = SEMAINE) {
@@ -45,6 +67,7 @@ function stub(agenda: Agenda | null = SEMAINE) {
     vi.fn().mockImplementation((url: string) => {
       urls.push(url);
       if (url.endsWith("/me")) return Promise.resolve(new Response(JSON.stringify(ME), { status: 200 }));
+      if (url.includes("/agenda/filtres")) return Promise.resolve(new Response(JSON.stringify({ filtres: FILTRES }), { status: 200 }));
       if (!agenda) return Promise.resolve(new Response("{}", { status: 500 }));
       return Promise.resolve(new Response(JSON.stringify({ agenda }), { status: 200 }));
     }),
@@ -119,9 +142,11 @@ describe("Agenda", () => {
     stub();
     renderPage("/agenda?date=2026-12-02");
     const poles = await screen.findByRole("group", { name: "Pôles affichés" });
-    fireEvent.click(within(poles).getByRole("button", { name: "Academy" }));
+    fireEvent.click(within(poles).getByRole("button", { name: /^Academy/ }));
     expect(screen.queryByText("Taille d'hiver")).not.toBeInTheDocument();
-    expect(screen.getByRole("status")).toHaveTextContent("1 événement(s) masqué(s)");
+    expect(screen.getByTestId("agenda-filtre")).toHaveTextContent("Vue filtrée");
+    expect(screen.getByTestId("agenda-filtre")).toHaveTextContent("Pôles : Transversal");
+    expect(screen.getByTestId("agenda-filtre")).toHaveTextContent("1 événement masqué");
     fireEvent.click(within(screen.getByRole("group", { name: "Hubs affichés" })).getByRole("button", { name: "Semisto Catalunya" }));
     expect(screen.queryByText("Coordination Europe")).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Tout afficher" }));
@@ -133,7 +158,8 @@ describe("Agenda", () => {
     renderPage("/agenda?date=2026-12-02&scope=moi");
     expect(await screen.findByText("Rien à ton agenda cette semaine.")).toBeInTheDocument();
     expect(urls.some((u) => u.endsWith("scope=moi"))).toBe(true);
-    expect(screen.getByRole("button", { name: "Mon agenda" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("button", { name: "Ce qui me concerne" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("button", { name: "Tout le collectif" })).toHaveAttribute("aria-pressed", "false");
   });
 
   it("mois : la grille couvre les semaines du mois, et un jour choisi se détaille dessous", async () => {
@@ -152,5 +178,137 @@ describe("Agenda", () => {
     renderPage("/agenda?date=2026-12-02");
     expect(await screen.findByText("Impossible de charger l'agenda.", {}, { timeout: 5000 })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Réessayer" })).toBeInTheDocument();
+  });
+
+  // ── La parité du calendrier v1 ─────────────────────────────────────────────
+
+  it("« Tout le collectif » est le défaut, et la phrase de saison est dite sous le titre", async () => {
+    stub();
+    renderPage("/agenda?date=2026-12-02");
+    expect(await screen.findByRole("button", { name: "Tout le collectif" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByTestId("agenda-saison")).toHaveTextContent("Automne · la saison des plantations commence");
+    // Aucun filtre : pas de bandeau « Vue filtrée ».
+    expect(screen.queryByTestId("agenda-filtre")).not.toBeInTheDocument();
+  });
+
+  it("les pastilles de pôle disent combien d'événements la période compte, et l'adresse retient les pôles allumés", async () => {
+    stub();
+    renderPage("/agenda?date=2026-12-02");
+    const poles = await screen.findByRole("group", { name: "Pôles affichés" });
+    expect(within(within(poles).getByRole("button", { name: /^Academy/ })).getByTestId("agenda-pole-compte")).toHaveTextContent("1");
+    expect(within(within(poles).getByRole("button", { name: /^Transversal/ })).getByTestId("agenda-pole-compte")).toHaveTextContent("4");
+    // Éteindre Academy allume les autres : l'adresse le garde.
+    fireEvent.click(within(poles).getByRole("button", { name: /^Academy/ }));
+    expect(within(poles).getByRole("button", { name: /^Academy/ })).toHaveAttribute("aria-pressed", "false");
+    // Éteindre la dernière allumée les rallume toutes.
+    fireEvent.click(within(poles).getByRole("button", { name: /^Transversal/ }));
+    expect(within(poles).getByRole("button", { name: /^Academy/ })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.queryByTestId("agenda-filtre")).not.toBeInTheDocument();
+  });
+
+  it("la couche des tâches datées : le choix part dans la requête, et la tâche mène à sa page", async () => {
+    const urls = stub({
+      ...SEMAINE,
+      show: "events_tasks",
+      taches: [{ id: 90, title: "Commander les greffons", due_on: "2026-12-03", project: "Pépinière", project_id: 6, hub_id: 1, pole: "transversal" }],
+    });
+    renderPage("/agenda?date=2026-12-02&show=events_tasks");
+    const jeudi = await screen.findByRole("region", { name: "Jeudi 3 décembre" });
+    expect(urls.some((u) => u.includes("show=events_tasks"))).toBe(true);
+    expect(within(jeudi).getByRole("link", { name: /Commander les greffons/ })).toHaveAttribute("href", "/ouvrir/recording/90");
+    expect(screen.getByRole("button", { name: "Événements et tâches" })).toHaveAttribute("aria-pressed", "true");
+  });
+
+  it("les tâches seules : rien d'autre que des tâches, et le vide le dit", async () => {
+    stub({ ...SEMAINE, show: "tasks", evenements: [], anniversaires: [], taches: [], total: 0 });
+    renderPage("/agenda?date=2026-12-02&show=tasks");
+    expect(await screen.findByText("Aucune tâche datée cette semaine.")).toBeInTheDocument();
+  });
+
+  it("« Voir l'agenda de… » : une liste avec recherche, la personne part dans la requête et remplace « Ce qui me concerne »", async () => {
+    const urls = stub({ ...SEMAINE, personne_id: 7 });
+    renderPage("/agenda?date=2026-12-02&scope=moi");
+    const champ = await screen.findByRole("combobox", { name: "Voir l'agenda de" });
+    fireEvent.focus(champ);
+    fireEvent.change(champ, { target: { value: "lou" } });
+    fireEvent.click(await screen.findByRole("option", { name: "Louis Berger" }));
+    expect(await screen.findByTestId("agenda-filtre")).toHaveTextContent("Agenda de Louis Berger");
+    expect(urls.some((u) => u.includes("person_id=7"))).toBe(true);
+    expect(screen.getByRole("button", { name: "Ce qui me concerne" })).toHaveAttribute("aria-pressed", "false");
+    expect(screen.getByRole("button", { name: "Tout le collectif" })).toHaveAttribute("aria-pressed", "false");
+  });
+
+  it("le filtre texte part dans la requête, se dit dans le bandeau, et « Tout afficher » remet tout", async () => {
+    const urls = stub({ ...SEMAINE, q: "taille", evenements: [SEMAINE.evenements[1]!], total: 5 });
+    renderPage("/agenda?date=2026-12-02");
+    fireEvent.change(await screen.findByRole("searchbox", { name: "Filtrer par titre" }), { target: { value: "taille" } });
+    fireEvent.click(screen.getByRole("button", { name: "Filtrer" }));
+    const bandeau = await screen.findByTestId("agenda-filtre");
+    expect(bandeau).toHaveTextContent("Recherche « taille »");
+    expect(bandeau).toHaveTextContent("4 événements masqués");
+    expect(urls.some((u) => u.includes("q=taille"))).toBe(true);
+    fireEvent.click(within(bandeau).getByRole("button", { name: "Tout afficher" }));
+    expect(screen.queryByTestId("agenda-filtre")).not.toBeInTheDocument();
+    expect(screen.getByRole("searchbox", { name: "Filtrer par titre" })).toHaveValue("");
+  });
+
+  it("les projets : la liste se coche par projet et par pôle, et les favoris se choisissent à part", async () => {
+    const urls = stub();
+    renderPage("/agenda?date=2026-12-02");
+    fireEvent.click(await screen.findByRole("button", { name: "3 projets…" }));
+    const dialogue = await screen.findByRole("dialog", { name: "Calendriers à afficher" });
+    expect(within(dialogue).getByRole("radio", { name: "Tous les projets" })).toBeChecked();
+    expect(within(dialogue).getByRole("checkbox", { name: /Ancien verger/ })).toBeChecked();
+    // Un projet décoché : la liste devient explicite (les autres).
+    fireEvent.click(within(dialogue).getByRole("checkbox", { name: /Taille d'hiver/ }));
+    expect(await screen.findByTestId("agenda-filtre")).toHaveTextContent("2 projets sur 3");
+    expect(urls.some((u) => u.includes("project_ids[]=5") && u.includes("project_ids[]=9") && !u.includes("project_ids[]=6"))).toBe(true);
+    // Les favoris.
+    fireEvent.click(within(screen.getByRole("dialog")).getByRole("radio", { name: "Projets favoris" }));
+    expect(await screen.findByTestId("agenda-filtre")).toHaveTextContent("Projets favoris");
+    expect(urls.some((u) => u.includes("starred=1"))).toBe(true);
+    // Échap referme, le focus revient au lien.
+    fireEvent.keyDown(screen.getByRole("dialog"), { key: "Escape" });
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+
+  it("« À venir » : trois groupes depuis aujourd'hui, et l'abonnement iCal suit les pôles allumés", async () => {
+    stub();
+    renderPage("/agenda?date=2026-12-02&poles=academy");
+    const aVenir = await screen.findByTestId("agenda-a-venir");
+    expect(within(within(aVenir).getByTestId("a-venir-cette_semaine")).getByRole("link", { name: /Réunion des bénévoles/ })).toHaveAttribute("href", "/ouvrir/recording/1");
+    expect(within(within(aVenir).getByTestId("a-venir-semaine_prochaine")).getByText("Rien de prévu.")).toBeInTheDocument();
+    expect(within(within(aVenir).getByTestId("a-venir-plus_tard")).getByRole("link", { name: /Greffe de printemps/ })).toBeInTheDocument();
+    const abonnement = within(aVenir).getByRole("link", { name: /S'abonner/ });
+    const url = new URL(abonnement.getAttribute("href")!);
+    expect(url.pathname).toBe("/calendar/feed");
+    expect(url.searchParams.get("token")).toBe("jeton");
+    expect(url.searchParams.getAll("poles[]")).toEqual(["12"]);
+  });
+
+  it("« Ajouter » : chaque jour mène au composer prérempli à ce jour (semaine et mois)", async () => {
+    stub();
+    renderPage("/agenda?date=2026-12-02");
+    const mercredi = await screen.findByRole("region", { name: "Mercredi 2 décembre" });
+    expect(within(mercredi).getByRole("link", { name: /Ajouter/ })).toHaveAttribute("href", "/events/new?date=2026-12-02");
+    cleanup();
+    stub({ ...SEMAINE, debut: "2026-11-30", fin: "2027-01-03" });
+    renderPage("/agenda?vue=mois&date=2026-12-15");
+    expect(await screen.findByRole("link", { name: "Ajouter un événement le jeudi 3 décembre" })).toHaveAttribute("href", "/events/new?date=2026-12-03");
+  });
+
+  it("l'événement en cours ressort, nommé (jamais par la seule couleur)", async () => {
+    stub({ ...SEMAINE, evenements: [ev(1, "Réunion des bénévoles", { en_cours: true }), ev(2, "Plus tard", { starts_at: "2026-12-02T15:00:00Z" })] });
+    renderPage("/agenda?date=2026-12-02");
+    const mercredi = await screen.findByRole("region", { name: "Mercredi 2 décembre" });
+    expect(within(mercredi).getAllByText("En cours")).toHaveLength(1);
+    expect(within(mercredi).getByText("Réunion des bénévoles").closest("li")).toHaveAttribute("data-ongoing", "true");
+  });
+
+  it("un congé scolaire dit son libellé sur chaque jour, et la tuile du mois le porte", async () => {
+    stub({ ...SEMAINE, debut: "2026-11-30", fin: "2027-01-03" });
+    renderPage("/agenda?vue=mois&date=2026-12-15");
+    fireEvent.click(await screen.findByRole("button", { name: /^Vendredi 4 décembre, 2 événements, congé scolaire/ }));
+    expect(screen.getByRole("region", { name: "Vendredi 4 décembre" })).toHaveTextContent("Congé scolaire : Congé d'hiver");
   });
 });

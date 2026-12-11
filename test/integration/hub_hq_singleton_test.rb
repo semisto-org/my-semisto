@@ -79,7 +79,7 @@ class HubHqSingletonTest < ActionDispatch::IntegrationTest
     assert_not @hq.members.include?(autre)
     sign_in_as autre
     post switch_hub_path(@hub)
-    get calendar_path(scope: "everyone")
+    get calendar_path(scope: "everyone", ancienne: 1)
     assert_match "AG d&#39;automne", response.body
   end
 
@@ -88,7 +88,7 @@ class HubHqSingletonTest < ActionDispatch::IntegrationTest
     projet.project_memberships.create!(user: @user)
     projet.install_tool!(kind: "schedule", creator: @user)
 
-    get new_calendar_event_path(project_ids: [ projet.id ])
+    get new_calendar_event_path(project_ids: [ projet.id ], ancienne: 1)
     assert_response :success
     assert_select "[data-testid=target-project-select] option[selected][value=hub]", 1
   end

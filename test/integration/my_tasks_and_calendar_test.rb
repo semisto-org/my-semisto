@@ -58,7 +58,7 @@ class MyTasksAndCalendarTest < ActionDispatch::IntegrationTest
     Recording.compose!(bucket: @project, creator: @user, parent: schedule,
                        recordable: ScheduleEntry.new(starts_at: Time.current, all_day: true), title: "Chantier participatif")
 
-    get calendar_path
+    get calendar_path(ancienne: 1)
     assert_response :success
     assert_match "Chantier participatif", response.body
   end
