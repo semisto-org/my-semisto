@@ -38,7 +38,12 @@ class ApiDirectUpload
   # formateur « portail seul » (sans `User`) y a droit ; le fichier ne s'attache qu'à
   # `POST /my/activities/:id/documents`, qui exige de plus d'être formateur de CETTE
   # activité (`ActivityRights#can_upload?`). `project_upload` reste réservé à l'équipe.
-  MEMBER_PURPOSES = %w[member_avatar marketplace_photo mission_update_photo mission_photo expense_receipt notebook_manuscript training_document].freeze
+  #
+  # `notebook_pdf` : le PDF mis en forme que publie l'atelier des carnets (`CarnetWorkshopController#publish`
+  # de la v1). Seul le membre que la v1 laisse publier le réserve (un admin d'un hub ou un graphiste) ;
+  # le fichier ne s'attache qu'à `PATCH /my/notebooks/workshop/:id/publish`, qui exige de plus
+  # le rôle de graphiste sur CE carnet.
+  MEMBER_PURPOSES = %w[member_avatar marketplace_photo mission_update_photo mission_photo expense_receipt notebook_manuscript training_document notebook_pdf].freeze
 
   # La clé de métadonnées qui prouve qu'un blob a été réservé par `reserve!`
   # (cadence, plafond, propriétaire). Le point d'entrée natif d'ActiveStorage
@@ -129,6 +134,8 @@ class ApiDirectUpload
       raise Refused, "invalid_purpose"
     end
 
+    raise Refused, "invalid_purpose" if user.nil? && purpose.to_s == "notebook_pdf" && !publishes_notebooks?(member)
+
     if user
       raise Refused, "invalid_upload" if hub.nil?
       owner = { "user_id" => user.id, "hub_id" => hub.id }
@@ -143,6 +150,13 @@ class ApiDirectUpload
       content_type: content_type.presence || Marcel::MimeType.for(name: filename.to_s),
       metadata: { MARKER => owner }
     )
+  end
+
+  # Qui peut publier un PDF d'atelier : un admin d'un hub ou un graphiste de l'équipe des carnets
+  # (la règle que la v1 posait à « Publier », `can?(:designer)` de l'atelier).
+  def self.publishes_notebooks?(member)
+    return false if member.nil?
+    CarnetTeamMember.admin_hub_ids(member).any? || CarnetTeamMember.designers.exists?(member: member)
   end
 
   def self.trains_in_hub?(member, hub)

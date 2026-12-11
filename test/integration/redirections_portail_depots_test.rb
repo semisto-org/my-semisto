@@ -116,6 +116,60 @@ class RedirectionsPortailDepotsTest < ActionDispatch::IntegrationTest
     assert_response :not_found
   end
 
+  # Un formateur qui a aussi l'accès My Semisto à l'activité, sans y être inscrit : `rights.can_upload?`,
+  # donc le dépôt de documents (la v1 le gardait sur sa page, l'écran React le porte par `training_document`).
+  def activite_deposable(hub: @hub, nom: "Greffe de printemps")
+    activite = activite_dont_il_forme(hub: hub, nom: nom)
+    contact = Contact.find_by!(hub: hub, member: @membre)
+    activite.update!(access_contact_ids: [ contact.id ])
+    assert MySemisto::ActivityRights.for(@membre, activite).can_upload?
+    activite
+  end
+
+  def graphiste!
+    CarnetTeamMember.assign!(@hub, :designer, [ @membre.id ])
+  end
+
+  test "la fiche d'une activité d'un formateur qui peut déposer renvoie vers l'écran (DepotDocuments) ; une activité d'un autre hub reste un 404" do
+    entrer
+    deposable = activite_deposable
+    ailleurs = Project.create!(hub: @autre_hub, name: "Activité du Pays catalan", kind: "academy", creator: @createur, academy_status: "confirmed")
+
+    get "/my/academy/#{deposable.id}"
+    assert_redirected_to "/app/member/activities/#{deposable.id}"
+    get "/my/academy/#{deposable.id}", params: { ancienne: 1 }
+    assert_response :success
+    get "/my/academy/#{ailleurs.id}"
+    assert_response :not_found
+    get "/my/academy/#{ailleurs.id}", params: { ancienne: 1 }
+    assert_response :not_found
+  end
+
+  test "l'atelier des carnets : renvoie vers l'écran pour le graphiste (Publier y dépose le PDF), le refus reste le refus pour qui n'est pas de l'équipe" do
+    entrer
+    get "/my/notebooks/workshop"
+    assert_redirected_to "/my/notebooks", "hors équipe : la garde passe avant la redirection"
+
+    graphiste!
+    get "/my/notebooks/workshop"
+    assert_redirected_to "/app/member/notebooks/workshop"
+    get "/my/notebooks/workshop", params: { ancienne: 1 }
+    assert_response :success
+    assert_select "h1", text: I18n.t("carnets.workshop.title")
+  end
+
+  test "la prise d'identité garde les pages v1 de carnets, d'atelier, de fiche déposante et de marketplace filtrée" do
+    activite = activite_deposable
+    graphiste!
+    sign_in_as @createur
+    get "/my/auth/verify", params: { token: MySemisto::Token.generate_impersonation_token(@membre) }
+    assert cookies[:my_semisto_impersonation].present?
+    [ "/my/notebooks", "/my/notebooks/workshop", "/my/academy/#{activite.id}", "/my/marketplace?pay=donation&validated=1" ].each do |chemin|
+      get chemin
+      assert_response :success, chemin
+    end
+  end
+
   test "la prise d'identité garde les pages v1 d'annonce, de formateur et de frais" do
     mienne = annonce(@membre)
     activite = activite_dont_il_forme

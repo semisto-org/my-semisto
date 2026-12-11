@@ -42,7 +42,7 @@ module Api
         end
 
         if step == "publish"
-          pdf = params[:pdf].present? ? ApiDirectUpload.blob_for!(params[:pdf], user: Current.user, hub: current_hub) : nil
+          pdf = params[:pdf].present? ? ApiDirectUpload.blob_for!(params[:pdf], **upload_owner, hub: current_hub, purpose: "notebook_pdf") : nil
           unless pdf || carnet.pdf.attached?
             return render_error("pdf_required", :unprocessable_content, message: I18n.t("carnets.workshop.flash.pdf_required"), field: "pdf")
           end

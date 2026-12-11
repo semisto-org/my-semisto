@@ -1,6 +1,6 @@
 import { useRef, useState, type FormEvent } from "react";
 import { Link, useSearchParams } from "react-router";
-import { useMaMarketplace, type Annonce, type Debouche, type FiltresMarketplace, type GenreAnnonce } from "../api/myMarketplace";
+import { useMaMarketplace, type Annonce, type Debouche, type FiltresMarketplace, type GenreAnnonce, type PaiementAnnonce } from "../api/myMarketplace";
 import { montant } from "../lib/semos";
 import { Vouchers } from "./semos/Vouchers";
 
@@ -25,6 +25,11 @@ const GENRES: [GenreAnnonce, string][] = [
   ["rental", "Locations"],
 ];
 
+const PAIEMENTS: [PaiementAnnonce, string][] = [
+  ["semos", "En Semos"],
+  ["donation", "Don à Semisto"],
+];
+
 const guillemets = (texte: string) => `« ${texte} »`;
 
 function lireFiltres(params: URLSearchParams): FiltresMarketplace {
@@ -33,7 +38,9 @@ function lireFiltres(params: URLSearchParams): FiltresMarketplace {
   const kind = params.get("kind");
   const genre = !semisto && !mine && GENRES.some(([g]) => g === kind) ? (kind as GenreAnnonce) : null;
   const q = (params.get("q") ?? "").trim().slice(0, 100);
-  return { semisto, mine, kind: genre, q: q || null };
+  const pay = PAIEMENTS.find(([p]) => p === params.get("pay"))?.[0] ?? null;
+  const validated = ["1", "true"].includes(params.get("validated") ?? "");
+  return { semisto, mine, kind: genre, q: q || null, pay, validated };
 }
 
 // Les filtres actifs, nommés : « Locations, « figue » ».
@@ -43,6 +50,8 @@ function filtresNommes(f: FiltresMarketplace): string {
   if (f.mine) parts.push("Mes annonces");
   if (f.kind) parts.push(GENRES.find(([g]) => g === f.kind)![1]);
   if (f.q) parts.push(guillemets(f.q));
+  if (f.pay) parts.push(PAIEMENTS.find(([p]) => p === f.pay)![1]);
+  if (f.validated) parts.push("Validées seulement");
   return parts.join(", ");
 }
 
@@ -76,7 +85,9 @@ export function Marketplace() {
   const donnees = requete.data;
   const plusieursHubs = (donnees?.hubs.length ?? 0) > 1;
   const nomDuHub = (id: number) => (plusieursHubs ? (donnees?.hubs.find((h) => h.id === id)?.name ?? null) : null);
-  const filtre = filtres.semisto || !!filtres.mine || filtres.kind !== null || filtres.q !== null;
+  const filtre = filtres.semisto || !!filtres.mine || filtres.kind !== null || filtres.q !== null || !!filtres.pay || !!filtres.validated;
+  // « Proposé par Semisto » et « Mes annonces » seuls ne sont pas une recherche : leur texte vide est le leur.
+  const recherche = filtres.q !== null || !!filtres.pay || !!filtres.validated;
 
   const appliquer = (suivants: FiltresMarketplace) => {
     setAnnoncer(true);
@@ -87,11 +98,20 @@ export function Marketplace() {
     else if (suivants.mine) n.set("filter", "mine");
     else if (suivants.kind) n.set("kind", suivants.kind);
     if (suivants.q) n.set("q", suivants.q);
+    if (suivants.pay) n.set("pay", suivants.pay);
+    if (suivants.validated) n.set("validated", "1");
     const recherche = n.toString();
     window.history.replaceState(window.history.state, "", `${window.location.pathname}${recherche ? `?${recherche}` : ""}${window.location.hash}`);
   };
 
-  const changer = (suite: { semisto?: boolean; mine?: boolean; kind?: GenreAnnonce | null; q?: string | null }) => {
+  const changer = (suite: {
+    semisto?: boolean;
+    mine?: boolean;
+    kind?: GenreAnnonce | null;
+    q?: string | null;
+    pay?: PaiementAnnonce | null;
+    validated?: boolean;
+  }) => {
     const semisto = suite.semisto ?? false;
     const mine = !semisto && (suite.mine ?? false);
     appliquer({
@@ -99,6 +119,8 @@ export function Marketplace() {
       mine,
       kind: semisto || mine ? null : (suite.kind ?? null),
       q: suite.q === undefined ? filtres.q : suite.q,
+      pay: suite.pay === undefined ? filtres.pay : suite.pay,
+      validated: suite.validated === undefined ? filtres.validated : suite.validated,
     });
   };
 
@@ -108,7 +130,7 @@ export function Marketplace() {
   };
 
   const toutRetirer = () => {
-    appliquer({ semisto: false, mine: false, kind: null, q: null });
+    appliquer({ semisto: false, mine: false, kind: null, q: null, pay: null, validated: false });
     titre.current?.focus();
   };
 
@@ -173,6 +195,30 @@ export function Marketplace() {
             className="min-h-11 w-full rounded-lg border border-loam-900/15 bg-white px-3 text-[15px] text-loam-900 placeholder:text-loam-500 focus-visible:outline-2 focus-visible:outline-brand-600"
           />
         </label>
+        <label className="flex items-center">
+          <span className="sr-only">Mode de paiement</span>
+          <select
+            value={filtres.pay ?? ""}
+            onChange={(e) => changer({ pay: (PAIEMENTS.find(([p]) => p === e.target.value)?.[0] ?? null) as PaiementAnnonce | null })}
+            className="min-h-11 rounded-lg border border-loam-900/15 bg-white px-3 text-[15px] text-loam-900 focus-visible:outline-2 focus-visible:outline-brand-600"
+          >
+            <option value="">Tous les paiements</option>
+            {PAIEMENTS.map(([valeur, libelle]) => (
+              <option key={valeur} value={valeur}>
+                {libelle}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="inline-flex min-h-11 items-center gap-2 text-sm text-loam-700">
+          <input
+            type="checkbox"
+            checked={!!filtres.validated}
+            onChange={(e) => changer({ validated: e.target.checked })}
+            className="h-5 w-5 accent-brand-600 focus-visible:outline-2 focus-visible:outline-brand-600"
+          />
+          Validées seulement
+        </label>
         <button type="submit" className={`${bouton} bg-brand-600 px-4 text-white`}>
           Chercher
         </button>
@@ -209,7 +255,7 @@ export function Marketplace() {
         <p role="status" className="text-loam-600">
           Chargement de la marketplace…
         </p>
-      ) : filtre && !((filtres.semisto || filtres.mine) && !filtres.q) && annonces.length === 0 && debouches.length === 0 ? (
+      ) : filtre && !((filtres.semisto || filtres.mine) && !recherche) && annonces.length === 0 && debouches.length === 0 ? (
         <Vide filtres={filtres} toutRetirer={toutRetirer} />
       ) : (
         <>
@@ -272,7 +318,7 @@ export function Marketplace() {
                 {annonces.length === 0 ? "Aucune annonce" : pluriel(annonces.length, "annonce")}
               </p>
               {annonces.length === 0 ? (
-                filtres.mine && !filtres.q ? (
+                filtres.mine && !recherche ? (
                   <p className="m-0 text-loam-700">Tu n'as encore publié aucune annonce.</p>
                 ) : filtre ? (
                   <Vide filtres={filtres} toutRetirer={toutRetirer} />

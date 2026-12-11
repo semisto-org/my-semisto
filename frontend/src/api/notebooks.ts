@@ -200,7 +200,7 @@ export function useGesteAtelier() {
   const client = useQueryClient();
   return useMutation({
     mutationFn: async ({ id, geste, note, pdf, progres }: { id: number; geste: GesteAtelier; note?: string; pdf?: File; progres?: (f: number) => void }) => {
-      const signedId = pdf ? await envoyerFichier(pdf, { hubId: null, progres }) : undefined;
+      const signedId = pdf ? await envoyerFichier(pdf, { hubId: null, progres, usage: "notebook_pdf" }) : undefined;
       return api<{ workshop: Atelier; message: string }>(`/my/notebooks/workshop/${id}/${geste}`, {
         method: "PATCH",
         body: geste === "publish" ? { pdf: signedId } : { note: note ?? "" },

@@ -4,6 +4,7 @@ import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { makeQueryClient, routes } from "../../app/App";
 import type { Atelier, CarteAtelier, Carnets, Demandes } from "../../api/notebooks";
+import { envoyerFichier } from "../../api/envoiDirect";
 import { attendreFocus } from "../../test/attentes";
 import { repondreSommaireVide } from "../../test/sommaireVide";
 
@@ -291,6 +292,24 @@ describe("Atelier des carnets", () => {
       "/api/v1/my/notebooks/workshop/21/publish",
       "/api/v1/my/notebooks/workshop/20/decline",
     ]);
+  });
+
+  it("publier avec un PDF : l'envoi se réserve pour l'usage « notebook_pdf », ouvert à la session du portail", async () => {
+    const apres: Atelier = { ...ATELIER, groupes: { ...ATELIER.groupes, design: [] } };
+    const appels = stub((url, method) => {
+      if (url.endsWith("/my/notebooks/workshop/21/publish") && method === "PATCH") return { status: 200, body: { workshop: apres, message: "Carnet publié." } };
+      if (url.endsWith("/my/notebooks/workshop")) return { status: 200, body: { workshop: ATELIER } };
+      if (url.endsWith("/my/notebooks")) return { status: 200, body: { notebooks: CARNETS } };
+    });
+    renderPage("/member/notebooks/workshop");
+    const mares = within(await screen.findByTestId("workshop-publish"));
+    const fichier = new File(["%PDF-1.4"], "mares.pdf", { type: "application/pdf" });
+    fireEvent.change(mares.getByLabelText("Le carnet mis en forme (PDF)"), { target: { files: [fichier] } });
+    fireEvent.click(mares.getByRole("button", { name: /^Publier le carnet/ }));
+    fireEvent.click(mares.getByRole("button", { name: "Publier le carnet" }));
+    await waitFor(() => expect(appels.some((a) => a.method === "PATCH" && a.url.endsWith("/workshop/21/publish"))).toBe(true));
+    expect(envoyerFichier).toHaveBeenCalledWith(fichier, expect.objectContaining({ hubId: null, usage: "notebook_pdf" }));
+    expect(appels.find((a) => a.method === "PATCH")?.body).toEqual({ pdf: "signed-mares.pdf" });
   });
 
   it("arrivé par « Ouvrir l'atelier » (#carnet-21) : la carte se montre une fois les données là", async () => {
