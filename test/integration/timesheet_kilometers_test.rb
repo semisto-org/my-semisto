@@ -73,13 +73,13 @@ class TimesheetKilometersTest < ActionDispatch::IntegrationTest
   end
 
   test "l'écran des notes ne propose plus d'en introduire une, et dit pourquoi" do
+    # L'écran est React : la page v1 y mène, et l'API porte l'avis (affiché en tête de la liste).
     get administratio_mileage_claims_path
+    assert_response :redirect
+    assert_match %r{\A(http://www\.example\.com)?/app/administratif/frais-km}, response.location
+    get "/api/v1/my/administratif/frais-km"
     assert_response :success
-    assert_select "[data-testid=new-mileage-claim]", 0
-    assert_select "[data-testid=mileage-auto-notice]"
-    # Sur le TEXTE de l'élément : le corps HTML échappe l'apostrophe.
-    assert_equal I18n.t("administratio.mileage_claims.auto_notice"),
-                 css_select("[data-testid=mileage-auto-notice]").sole.text.squish
+    assert_equal I18n.t("administratio.mileage_claims.auto_notice"), response.parsed_body.dig("administratif_frais_km", "avis")
   end
 
   test "une note SOUMISE avant la bascule reste décidable et payable" do

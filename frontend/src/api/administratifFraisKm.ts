@@ -1,6 +1,6 @@
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { api } from "./client";
-import type { AccueilAdministratif, Colonnes, Option } from "./administratif";
+import type { AccueilAdministratif, Colonnes, EvenementJournal, Option } from "./administratif";
 
 // Les Frais kilométriques d'Administratif (GET /my/administratif/frais-km),
 // réservés à la lentille `administratio`. La fiche du tiroir et les gestes
@@ -54,6 +54,7 @@ export type FicheNoteKm = {
   decided_by_system: boolean;
   paid_on: string | null;
   amount_locked: boolean;
+  journal: EvenementJournal[];
   expense: { id: number; name: string; total_incl_vat_cents: number; status: string } | null;
   can: { edit: boolean; decide: boolean; pay: boolean; delete: boolean; edit_fields: string[] };
 };

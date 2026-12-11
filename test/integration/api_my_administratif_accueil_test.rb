@@ -159,7 +159,7 @@ class ApiMyAdministratifAccueilTest < ActionDispatch::IntegrationTest
     get administratio_overview_path(structure_id: @yggdrasil.id)
     assert_redirected_to "/app/administratif?structure_id=#{@yggdrasil.id}"
     # La barre v1 mène à l'accueil v2, la structure regardée avec.
-    get administratio_deadlines_path(structure_id: @yggdrasil.id)
+    get administratio_deadlines_path(structure_id: @yggdrasil.id, ancienne: 1)
     assert_select "[data-testid=administratio-barre] a[href='/app/administratif?structure_id=#{@yggdrasil.id}']"
 
     tous = lire(exercice: "tous")

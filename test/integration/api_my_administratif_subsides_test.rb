@@ -69,6 +69,18 @@ class ApiMyAdministratifSubsidesTest < ActionDispatch::IntegrationTest
     assert response.parsed_body.dig("administratif_subsides", "vide").present?
   end
 
+  # Règle portée de la v1 (`administratio_tableau_subsides_test.rb`, totaux en pied) : le pied additionne
+  # l'accordé de TOUS les subsides (7 000), le « reste à recevoir » ne compte que les accordés (5 000),
+  # et le bandeau « en cours » ne compte que les accordés (5 000).
+  test "les totaux du pied : accordé de tous, reste à recevoir des seuls subsides accordés" do
+    subside(title: "Haies 2026")
+    subside(title: "Vergers", granted_cents: 2_000_00, status: "requested")
+    get URL
+    v = response.parsed_body["administratif_subsides"]
+    assert_equal [ 2, 7_000_00, 5_000_00 ], v["totaux"].values_at("nombre", "granted_cents", "to_receive_cents")
+    assert_equal 5_000_00, v.dig("en_cours", "granted_cents")
+  end
+
   test "la fiche : tranches, dépenses et candidats de la structure ; 404 hors du hub" do
     s = subside
     @tranche.update!(subsidy: s)

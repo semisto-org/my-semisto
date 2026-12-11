@@ -66,6 +66,22 @@ class ApiMyAdministratifFraisKmTest < ActionDispatch::IntegrationTest
     assert_match %r{\A/app/administratif/frais-km\?}, entree["url"]
   end
 
+  # Reprise Notion (2026-10-20) : une note historique d'une personne sans compte, aux km décimaux, garde son
+  # demandeur externe et le détail de ses trajets (règle portée du banc système v1).
+  test "une note reprise de Notion montre le demandeur externe, les km décimaux et les trajets, en liste comme en fiche" do
+    historique = @hub.mileage_claims.create!(
+      sequence_number: 23, external_requester_name: "Camille Exemple", kilometers: BigDecimal("95.5"), rate_cents: 42,
+      period: "11/2024 à 03/2025", status: "paid", paid_on: Date.new(2025, 4, 23),
+      journey: "- 15.03.2025 Formation taille 30 km\n- 19.03.2025 Formation greffe 65,5 km\n\nRéf. Tally : tAlLy01"
+    )
+    ligne = lire(exercice: "tous")["lignes"].find { _1["id"] == historique.id }
+    assert_equal [ "Camille Exemple", 95.5, 4_011 ], ligne.values_at("requester", "kilometers", "amount_cents")
+    get "/api/v1/administratio/mileage_claims/#{historique.id}"
+    fiche = response.parsed_body["mileage_claim"]
+    assert_equal [ "Camille Exemple", 4_011 ], fiche.values_at("requester_display_name", "amount_cents")
+    assert_includes fiche["journey"], "Formation greffe 65,5 km"
+  end
+
   test "un membre ne voit que ses notes, et ne corrige plus une note décidée" do
     a_moi = note(km: 20, user: @member)
     a_moi.approve!(by: @admin)
@@ -81,6 +97,17 @@ class ApiMyAdministratifFraisKmTest < ActionDispatch::IntegrationTest
     Administratio::FraisKmVue.plafond = 2
     l = lire(exercice: 2026)
     assert_equal [ 3, 2, true, 2, 3 ], [ l["total"], l["plafond"], l["tronque"], l["lignes"].size, l.dig("totaux", "kilometers") ]
+  end
+
+  # Règle portée de la v1 (2026-11-01, Michael) : tableau « façon Airtable », plus de pagination, toutes les notes
+  # du filtre, les plus anciennes comprises (sous le plafond de sécurité).
+  test "toutes les notes s'affichent, sans pagination, la plus ancienne comprise" do
+    ancienne = note(km: 1)
+    ancienne.update_columns(created_at: 2.years.ago)
+    Administratio::BaseController::PER_PAGE.times { note(km: 1) }
+    l = lire(exercice: "tous")
+    assert_equal [ Administratio::BaseController::PER_PAGE + 1, false ], [ l["lignes"].size, l["tronque"] ]
+    assert_includes l["lignes"].map { _1["id"] }, ancienne.id
   end
 
   test "l'exercice propre d'une structure (non civil) borne la liste" do

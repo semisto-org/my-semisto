@@ -29,9 +29,13 @@
 # La fiche d'un exercice (`fiscal_years#show`) et son annexe (`#annex`) redirigent vers le tiroir de l'écran
 # Exercices (contrôles, clôture, comptes annuels, approbation) ; la LISTE des exercices reste servie.
 # La Caisse (`caisse#show`, structure et exercice retenus par la garde) et la LISTE des Fournisseurs (filtres, rôles, tri,
-# contact ouvert) redirigent aussi : les sondes de la lentille Administratif se mesurent désormais sur l'Échéancier. Restent aussi servis : l'Échéancier (React ne
-# rend pas les obligations écartées « pour toujours »), et, faute d'une parité
-# vérifiée, les Exercices, Factures de vente, Subsides et Frais km.
+# contact ouvert) redirigent aussi. La liste des Exercices, l'Échéancier (obligations écartées « pour toujours » comprises),
+# les Subsides, les Factures de vente (liste, fiche, « nouvelle » dupliquée ou préremplie depuis une recette, « modifier » d'un
+# brouillon) et les Frais km (liste, fiche, « modifier » et « marquer payée », qui ouvrent le tiroir sur ce geste) redirigent aussi.
+# Le PDF d'une facture, son envoi, « Marquer comme envoyée », les gestes (POST, PATCH, DELETE), les panneaux (Turbo Frame) et les
+# fichiers restent servis. Le Rapprochement, les Mouvements et les formulaires « nouvelle » et « modifier » des dépenses et des
+# recettes redirigent aussi. L'Échéancier garde sa page v1 sur `?ancienne=1` : les sondes de la lentille Administratif (barre,
+# cadre, My Bar) la mesurent là. Tout le reste de l'Administratif en page est ici ; ne restent servis que ce qui précède.
 # Réglages du hub : les groupes, les outils, les projets, les congés scolaires, les types de
 # réunion (liste et fiche : l'écran React n'a pas de page par type), Nova (savoirs et dépôts), les
 # modèles de liste (liste et fiche), les débouchés Semos redirigent aussi. `nova_skills#new` et `#edit`
@@ -170,6 +174,30 @@ module RedirectionReact
     "administratio/expenses#edit" => ->(_p, id) { "#{ADMINISTRATIF}/depenses?#{{ piece: id, mode: "modifier" }.to_query}" },
     "administratio/revenues#new" => ->(p, _id) { avec("#{ADMINISTRATIF}/recettes", p.merge("piece" => "nouvelle"), "piece", "dupliquer", "depuis", "retour") },
     "administratio/revenues#edit" => ->(_p, id) { "#{ADMINISTRATIF}/recettes?#{{ piece: id, mode: "modifier" }.to_query}" },
+    # Administratio, partie 5 : la liste des exercices ; l'échéancier ; les subsides, les factures de vente et les
+    # frais kilométriques. Un id (`piece`, `fiche`) n'est emporté que s'il est celui d'un élément que la garde a
+    # retrouvé dans le hub (un id d'ailleurs reste un 404, jamais une redirection).
+    "administratio/fiscal_years#index" => ->(p, _id) { avec("#{ADMINISTRATIF}/exercices", p, "structure_id") },
+    # L'échéancier : la structure et l'exercice (l'année demandée, sinon celle de la barre) sont ceux que la garde a
+    # retenus. `?ancienne=1` garde la page v1 (sondes de la lentille).
+    "administratio/deadlines#index" => ->(p, _id) { avec("#{ADMINISTRATIF}/echeancier", p, "structure_id", "exercice") },
+    "administratio/subsidies#index" => ->(p, _id) { avec("#{ADMINISTRATIF}/subsides", p, "structure_id", "piece") },
+    "administratio/subsidies#show" => ->(p, id) { avec("#{ADMINISTRATIF}/subsides", p.merge("piece" => id.to_s), "structure_id", "piece") },
+    "administratio/subsidies#new" => ->(p, _id) { avec("#{ADMINISTRATIF}/subsides", p.merge("piece" => "nouveau"), "structure_id", "piece") },
+    "administratio/subsidies#edit" => ->(p, id) { avec("#{ADMINISTRATIF}/subsides", p.merge("piece" => id.to_s, "mode" => "modifier"), "structure_id", "piece", "mode") },
+    # Les factures de vente : « nouvelle » est le tiroir `?piece=nouvelle`, dupliqué (`dupliquer`) ou prérempli depuis une
+    # recette (`recette`) ; « modifier » ne s'ouvre que sur un brouillon (la garde de la v1 renvoie une émise à sa fiche).
+    # Le PDF, l'envoi (Peppol, courriel), « Marquer comme envoyée » et les gestes (POST) ne redirigent jamais.
+    "administratio/sales_invoices#index" => ->(p, _id) { avec("#{ADMINISTRATIF}/factures", p, "status", "q", "piece") },
+    "administratio/sales_invoices#show" => ->(_p, id) { "#{ADMINISTRATIF}/factures?#{{ piece: id }.to_query}" },
+    "administratio/sales_invoices#new" => ->(p, _id) { avec("#{ADMINISTRATIF}/factures", p.merge("piece" => "nouvelle"), "piece", "dupliquer", "recette") },
+    "administratio/sales_invoices#edit" => ->(_p, id) { "#{ADMINISTRATIF}/factures?#{{ piece: id, mode: "modifier" }.to_query}" },
+    # Les frais km : le statut, l'exercice (celui de la barre, ou `tous`) et la note ouverte sont ceux que la garde a retenus.
+    # « Modifier » et « Marquer payée » sont des gestes du tiroir : `geste` l'ouvre sur eux quand la personne peut les faire.
+    "administratio/mileage_claims#index" => ->(p, _id) { avec("#{ADMINISTRATIF}/frais-km", p, "status", "exercice", "piece") },
+    "administratio/mileage_claims#show" => ->(_p, id) { "#{ADMINISTRATIF}/frais-km?#{{ piece: id }.to_query}" },
+    "administratio/mileage_claims#edit" => ->(_p, id) { "#{ADMINISTRATIF}/frais-km?#{{ piece: id, geste: "corriger" }.to_query}" },
+    "administratio/mileage_claims#pay" => ->(_p, id) { "#{ADMINISTRATIF}/frais-km?#{{ piece: id, geste: "payer" }.to_query}" },
 
     # Administratio, partie 4 : la fiche d'un exercice est un tiroir de l'écran Exercices (`?fiche=`), l'annexe son
     # mode `annexe`. L'exercice est celui que la garde a retrouvé dans le hub, `structure_id` celle de l'exercice.

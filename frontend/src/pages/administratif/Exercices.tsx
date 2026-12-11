@@ -57,7 +57,7 @@ export function Exercices() {
       lentille={lentille}
       requete={requete}
       structureRequise
-      sousTitre={(l) => l.structure.nom}
+      sousTitre={(l) => l.sous_titre}
     >
       {(l) => (
         <div className="flex min-w-0 flex-col gap-4" aria-busy={requete.isPlaceholderData || undefined}>
@@ -106,6 +106,9 @@ export function Exercices() {
               </tbody>
             </table>
           </div>
+          <p className="m-0 text-xs text-loam-600" data-testid="aide-exercices">
+            {l.aide}
+          </p>
           {fiche !== null && (
             <TiroirExercice
               id={fiche}

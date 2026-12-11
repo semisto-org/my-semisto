@@ -18,11 +18,18 @@ class Administratio::SubsidiesController < Administratio::BaseController
   def index
     set_structure_filter(required: true)
     @structure = @filter_structure
-    @subsidies = current_hub.subsidies.where(structure: @structure).includes(:funder, :revenues, :expenses, :project, :pole).ordered.to_a
     @piece = current_hub.subsidies.find_by(id: params[:piece]) if params[:piece].present?
+    # La liste est l'écran React (`/app/administratif/subsides`) : la structure est celle du hub que la garde
+    # vient de retenir, le subside ouvert un subside du hub (jamais un id d'ailleurs).
+    return if redirige_vers_react(structure_id: @structure&.id, piece: @piece&.id)
+
+    @subsidies = current_hub.subsidies.where(structure: @structure).includes(:funder, :revenues, :expenses, :project, :pole).ordered.to_a
   end
 
+  # La fiche d'un subside est le tiroir React ; le panneau (Turbo Frame) reste servi.
   def show
+    return if !turbo_frame_request? && redirige_vers_react(id: @subsidy.id, structure_id: @subsidy.structure_id)
+
     @filter_structures = current_hub.structures.ordered
     @filter_structure = @structure = @subsidy.structure
     load_pieces
@@ -54,6 +61,9 @@ class Administratio::SubsidiesController < Administratio::BaseController
 
   def new
     structure = current_hub.structures.find_by(id: params[:structure_id]) || Structure.default_for(current_hub)
+    # « Nouveau subside » est le tiroir `?piece=nouveau` de la liste React, pour cette structure.
+    return if !turbo_frame_request? && redirige_vers_react(structure_id: structure&.id)
+
     @subsidy = current_hub.subsidies.new(structure: structure, status: "granted")
     load_choices
   end
@@ -68,7 +78,12 @@ class Administratio::SubsidiesController < Administratio::BaseController
     end
   end
 
-  def edit = load_choices
+  # « Modifier » est le formulaire du tiroir React (`?piece=<id>&mode=modifier`) ; le panneau (Turbo Frame) reste servi.
+  def edit
+    return if !turbo_frame_request? && redirige_vers_react(id: @subsidy.id, structure_id: @subsidy.structure_id)
+
+    load_choices
+  end
 
   def update
     if @subsidy.update(subsidy_params)

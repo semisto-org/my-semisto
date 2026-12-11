@@ -21,6 +21,8 @@ export type LigneExercice = {
 
 export type ListeExercices = Pick<AccueilAdministratif, "contexte" | "barre"> & {
   structure: { id: number; nom: string };
+  sous_titre: string;
+  aide: string;
   admin: boolean;
   exercices: LigneExercice[];
 };

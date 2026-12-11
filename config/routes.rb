@@ -3010,6 +3010,7 @@ end
       # l'auteur, les admins et la coordination Academy clôturent, rouvrent, suppriment).
       # v2 : la TVA du trimestre d'Administratif (A13), lentille administratio.
       get "my/administratif/tva", to: "my_administratif_tva#show"
+      get "my/administratif/registre-tva", to: "my_administratif#registre_tva" # n° de TVA → VIES + Peppol (fiche client d'une facture)
       get "my/administratif/tva/listing", to: "my_administratif_tva#listing"
       # v2 : les Volontaires d'Administratif (A19), lentille administratio.
       get "my/administratif/volontaires", to: "my_administratif_volontaires#index"

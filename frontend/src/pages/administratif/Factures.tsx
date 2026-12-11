@@ -222,7 +222,7 @@ function definitions(liste: ListeFactures, params: URLSearchParams, cellule: Cel
     number: { rendu: (d) => <span className="font-mono text-xs text-loam-700">{d.reference ?? "–"}</span> },
     date: { rendu: (d) => <span className="tabular-nums">{jour(d.issue_date)}</span> },
     client: { rendu: (d) => <span className="block max-w-52 truncate">{d.buyer_name}</span> },
-    title: { rendu: (d) => (d.status === "draft" ? editable("title", "title", objet, (x) => x.title, { type: "texte" }, { declencheur: "crayon" })(d) : objet(d)) },
+    title: { rendu: (d) => (d.status === "draft" ? editable("title", "title", objet, (x) => x.title, { type: "texte" }, { declencheur: "crayon" })(d) : <span title={FIGEE}>{objet(d)}</span>) },
     structure: { rendu: (d) => d.structure?.name },
     pole: { rendu: (d) => d.pole?.name },
     status: { rendu: (d) => <Statut f={d} /> },

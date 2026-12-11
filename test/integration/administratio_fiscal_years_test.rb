@@ -21,14 +21,16 @@ class AdministratioFiscalYearsTest < ActionDispatch::IntegrationTest
 
   def y2025 = FiscalYear.find_by!(structure: @structure, starts_on: Date.new(2025, 1, 1))
 
-  test "la liste crée les exercices depuis la première pièce et donne leur état" do
+  # La liste (exercices créés depuis la première pièce, état « à clôturer ») est prouvée par
+  # `api_my_administratif_exercices_test.rb` (« la liste ... créés à la demande »).
+  test "la liste v1 mène à l'écran React, structure emportée ; un autre hub reste introuvable" do
     expense!
-    get administratio_fiscal_years_path
-    assert_response :success
-    labels = css_select("[data-testid=fiscal-year-row]").map(&:text)
-    assert(labels.any? { |t| t.include?("Exercice 2025") })
-    assert(labels.any? { |t| t.include?("Exercice #{Date.current.year}") })
-    assert_select "[data-testid=fiscal-year-status][data-state=to_close]"
+    get administratio_fiscal_years_path(structure_id: @structure.id)
+    assert_redirected_to "/app/administratif/exercices?structure_id=#{@structure.id}"
+    other_hub = Hub.where.not(id: @hub.id).first
+    other = other_hub.structures.first || other_hub.structures.create!(name: "Autre")
+    get administratio_fiscal_years_path(structure_id: other.id)
+    assert_redirected_to "/app/administratif/exercices?structure_id=#{@structure.id}", "la structure d'un autre hub n'est jamais emportée"
   end
 
   # La page d'un exercice est celle de l'écran React (tiroir `?fiche=`) : ce que ces tests y lisaient (contrôles,
@@ -36,7 +38,7 @@ class AdministratioFiscalYearsTest < ActionDispatch::IntegrationTest
   # `Exercices.test.tsx`. Ici restent les gestes v1 (POST), qui servent encore l'API et les anciens formulaires.
   test "la clôture v1 est refusée par un contrôle bloquant" do
     expense!(status: "planned", name: "Pelle prévue")
-    get administratio_fiscal_years_path
+    FiscalYear.ensure_for(@structure)
 
     post close_administratio_fiscal_year_path(y2025)
     assert_redirected_to administratio_fiscal_year_path(y2025)
@@ -45,7 +47,7 @@ class AdministratioFiscalYearsTest < ActionDispatch::IntegrationTest
 
   test "un admin clôture puis rouvre ; la pièce affiche le verrou" do
     piece = expense!
-    get administratio_fiscal_years_path
+    FiscalYear.ensure_for(@structure)
 
     post close_administratio_fiscal_year_path(y2025)
     assert_redirected_to administratio_fiscal_year_path(y2025)
@@ -69,7 +71,7 @@ class AdministratioFiscalYearsTest < ActionDispatch::IntegrationTest
   test "seul un admin du hub clôture" do
     expense!
     Membership.find_by!(user: @user, hub: @hub).update_column(:role, "member")
-    get administratio_fiscal_years_path
+    FiscalYear.ensure_for(@structure)
     post close_administratio_fiscal_year_path(y2025)
     assert y2025.reload.open?
   end
@@ -86,7 +88,7 @@ class AdministratioFiscalYearsTest < ActionDispatch::IntegrationTest
 
   test "la page d'un exercice et son annexe mènent à l'écran React, structure de l'exercice emportée" do
     expense!
-    get administratio_fiscal_years_path
+    FiscalYear.ensure_for(@structure)
     get administratio_fiscal_year_path(y2025)
     assert_redirected_to "/app/administratif/exercices?fiche=#{y2025.id}&structure_id=#{@structure.id}"
     get annexe_administratio_fiscal_year_path(y2025)
@@ -97,7 +99,7 @@ class AdministratioFiscalYearsTest < ActionDispatch::IntegrationTest
 
   test "le PDF des comptes annuels se télécharge" do
     expense!(expense_type: "merchandise")
-    get administratio_fiscal_years_path
+    FiscalYear.ensure_for(@structure)
 
     get comptes_administratio_fiscal_year_path(y2025)
     assert_response :success
@@ -108,7 +110,7 @@ class AdministratioFiscalYearsTest < ActionDispatch::IntegrationTest
 
   test "l'annexe v1 enregistrée en euros revient à l'écran React" do
     expense!
-    get administratio_fiscal_years_path
+    FiscalYear.ensure_for(@structure)
 
     patch annexe_administratio_fiscal_year_path(y2025),
           params: { annex: { patrimoine: { stocks: "1 500,00", machines: "" }, droits_engagements: "Subside promis : 5 000 €" } }
@@ -120,7 +122,7 @@ class AdministratioFiscalYearsTest < ActionDispatch::IntegrationTest
   test "un membre non admin ne peut pas enregistrer l'annexe" do
     expense!
     Membership.find_by!(user: @user, hub: @hub).update_column(:role, "member")
-    get administratio_fiscal_years_path
+    FiscalYear.ensure_for(@structure)
     patch annexe_administratio_fiscal_year_path(y2025), params: { annex: { informations: "x" } }
     assert_redirected_to administratio_fiscal_year_path(y2025)
     assert_equal({}, y2025.annex)
@@ -137,7 +139,7 @@ class AdministratioFiscalYearsTest < ActionDispatch::IntegrationTest
 
   test "un exercice clôturé s'approuve en AG, puis se dépose ; la gouvernance le suit" do
     expense!
-    get administratio_fiscal_years_path
+    FiscalYear.ensure_for(@structure)
     y2025.close!(by: @user)
     assembly = @hub.general_assemblies.create!(structure: @structure, held_on: Date.new(2026, 6, 13), title: "AG ordinaire 2026")
 
