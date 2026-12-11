@@ -66,6 +66,7 @@ function stub(reponses: Record<string, [unknown, number]> = {}) {
       const cle = `${method} ${url.replace(/^.*\/api\/v1/, "")}`;
       if (reponses[cle]) return json(...reponses[cle]);
       if (url.endsWith("/me")) return json(ME);
+      if (url.endsWith("/account")) return json({ account: { notifications: { weekly_tasks_email_enabled: false } }, choices: {}, timesheet_ratio: null });
       if (url.endsWith("/my/tasks/choices")) return json({ my_task_choices: { hubs: CHOIX } });
       if (url.endsWith("/my/tasks") && method === "GET") return json({ my_tasks: OUVERTES });
       if (cle === "POST /my/tasks") return json({ my_task: { destination: "project", message: "Tâche ajoutée à « Chantier participatif ».", id: 90, url: "/app/projets/5/todos/90" } }, 201);
