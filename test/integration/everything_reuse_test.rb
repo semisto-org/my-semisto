@@ -150,7 +150,7 @@ class EverythingReuseTest < ActionDispatch::IntegrationTest
     post switch_hub_path(@hub)
 
     [ everything_messages_path(ancienne: 1), everything_files_path(ancienne: 1),
-      everything_tasks_path, everything_comments_path ].each do |chemin|
+      everything_tasks_path(ancienne: 1), everything_comments_path(ancienne: 1) ].each do |chemin|
       get chemin
       assert_response :success, chemin
       assert_no_match(/SECRET DE POLICHINELLE/, response.body, "fuite sur #{chemin}")

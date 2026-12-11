@@ -1131,6 +1131,7 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
   end
 
   test "Tout et Rapports : une personne ou un projet d'un autre hub, ou inconnu, ne s'emporte pas" do
+    decor_transverse
     get everything_messages_path(person_id: @etranger.id)
     assert_redirected_to "/app/everything/messages"
     get everything_tasks_path(person_id: 0)
@@ -1201,7 +1202,7 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
   end
 
   test "écrans transverses : les panneaux de la barre, les gestes et le CSV ne redirigent jamais" do
-    [ my_tasks_popup_path, my_activity_tray_path, my_bookmarks_tray_path, my_timesheets_tray_path, my_events_tray_path ].each do |chemin|
+    [ my_tasks_popup_path, my_activity_tray_path, my_bookmarks_tray_path, my_timesheets_tray_path, "/my/events/tray" ].each do |chemin|
       get chemin
       assert_response :success, chemin
     end

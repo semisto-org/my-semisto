@@ -50,7 +50,7 @@ class MyTasks884Test < ActionDispatch::IntegrationTest
   end
 
   def les_deux_surfaces
-    [ my_tasks_path, my_tasks_popup_path ].each do |chemin|
+    [ my_tasks_path(ancienne: 1), my_tasks_popup_path ].each do |chemin|
       get chemin
       assert_response :success, chemin
       yield chemin

@@ -122,10 +122,10 @@ class ReportsWorkTest < ActionDispatch::IntegrationTest
   end
 
   test "every report screen links to the others" do
-    [ reports_path, upcoming_report_path, overdue_report_path, unassigned_report_path ].each do |path|
+    [ reports_path(ancienne: 1), upcoming_report_path(ancienne: 1), overdue_report_path(ancienne: 1), unassigned_report_path(ancienne: 1) ].each do |path|
       get path
       assert_response :success
-      assert_select "[data-testid=reports-nav] a[href=?]", overdue_report_path
+      assert_select "[data-testid=reports-nav] a[href=?]", overdue_report_path(ancienne: 1)
     end
   end
 

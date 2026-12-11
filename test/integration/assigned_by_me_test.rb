@@ -291,7 +291,7 @@ class AssignedByMeTest < ActionDispatch::IntegrationTest
   private
 
   def les_deux_surfaces(**params)
-    [ my_assigned_tasks_path(**params), my_tasks_popup_path(tab: "assigned", **params) ].each do |chemin|
+    [ my_assigned_tasks_path(ancienne: 1, **params), my_tasks_popup_path(tab: "assigned", **params) ].each do |chemin|
       get chemin
       assert_response :success, chemin
       yield chemin
