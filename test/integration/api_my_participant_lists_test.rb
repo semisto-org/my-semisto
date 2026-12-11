@@ -95,7 +95,7 @@ class ApiMyParticipantListsTest < ActionDispatch::IntegrationTest
     assert_equal [ { "id" => @tarif.id, "libelle" => "Plein tarif" } ], f["tarifs"]
     assert_equal %w[registered confirmed waitlist cancelled], f["statuts"].map { |x| x["cle"] }
 
-    ouvert = cercle!("Cercle ouvert", access: "all_access")
+    ouvert = cercle!("Cercle ouvert")
     inscrire!("Lou", liste: ouvert.tools.find_by!(kind: "participant_list").root_recording)
     delete session_path
     sign_in_as @autre
