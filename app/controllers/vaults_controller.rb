@@ -55,6 +55,10 @@ class VaultsController < ApplicationController
   # l'archive prête. Isolation hub : un coffre d'un autre hub est introuvable → 404.
   def download
     vault = visible_recording!("Vault", params[:id])
+    # L'écriture se vérifie AVANT de toucher à l'archive : un lecteur recevrait le 403 de `update!`
+    # APRÈS avoir détruit l'archive partagée de tous.
+    return refuser_lecture_seule unless vault.bucket&.writable_by?(Current.user)
+
     # ISC-158 — l'archive précédente part AVANT la reconstruction : la garder
     # afficherait un lien « prête » qui pointe la version d'hier pendant tout le
     # temps de la nouvelle. On horodate la demande, ce qui donne à la page de

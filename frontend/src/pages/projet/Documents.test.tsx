@@ -357,7 +357,7 @@ describe("Documents d'un projet", () => {
     expect(screen.queryByText("Nouveau", { selector: "summary" })).not.toBeInTheDocument();
   });
 
-  it("zip du dossier entier : le lien est caché au lecteur (la v1 le refuse), présent pour qui écrit", async () => {
+  it("zip du dossier entier : la demande est cachée au lecteur (la v1 la refuse), présente pour qui écrit", async () => {
     stub({ vue: sansArchive, fiche: { writable: false } });
     renderPage("/projets/7/documents");
     await dossierAffiche("Docs & fichiers");
@@ -367,6 +367,23 @@ describe("Documents d'un projet", () => {
     renderPage("/projets/7/documents");
     await dossierAffiche("Docs & fichiers");
     expect(screen.getByRole("link", { name: "Télécharger ce dossier" })).toBeInTheDocument();
+  });
+
+  it("zip : le lecteur garde le lien de l'archive prête, sans aucune demande", async () => {
+    stub({ vue: { ...sansArchive, archive: { state: "ready", file: { filename: "docs.zip", byte_size: 2048, download_url: "https://exemple.org/zip/signe" } } }, fiche: { writable: false } });
+    renderPage("/projets/7/documents");
+    await dossierAffiche("Docs & fichiers");
+    expect(screen.getByRole("link", { name: "Télécharger l'archive (2 Ko)" })).toHaveAttribute("href", "https://exemple.org/zip/signe");
+    expect(screen.queryByRole("link", { name: "Préparer une nouvelle archive" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Télécharger ce dossier" })).not.toBeInTheDocument();
+  });
+
+  it("zip : le lecteur voit l'état « en préparation », sans lien de demande", async () => {
+    stub({ vue: { ...sansArchive, archive: { state: "preparing", file: null } }, fiche: { writable: false } });
+    renderPage("/projets/7/documents");
+    await dossierAffiche("Docs & fichiers");
+    expect(screen.getByText("L'archive de ce dossier est en préparation…")).toHaveAttribute("role", "status");
+    expect(screen.queryByRole("link", { name: "Télécharger ce dossier" })).not.toBeInTheDocument();
   });
 
   it("projet archivé : la pastille, et les gestes restent (la v1 écrit encore)", async () => {

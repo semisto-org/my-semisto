@@ -560,8 +560,8 @@ export function Documents({ projetId: projetImpose, base, enTete, avis }: Docume
               Garder les dossiers ouverts
             </label>
           )}
-          {/* La v1 refuse le zip du dossier au lecteur (`vaults#download` est gardé par l'écriture) : le lien lui est caché. */}
-          {ecrivable && <TelechargerLeDossier dossierId={courant.id} archive={vueServeur?.archive ?? null} />}
+          {/* La v1 refuse la DEMANDE de zip au lecteur (`vaults#download` est gardé par l'écriture) : seule la demande lui est cachée, il garde l'archive prête et l'état. */}
+          <TelechargerLeDossier dossierId={courant.id} archive={vueServeur?.archive ?? null} ecrivable={ecrivable} />
         </div>
 
         {dossier.data?.truncated && (
@@ -983,20 +983,22 @@ function ApercuDossier({ id, hubId, rendre }: { id: number; hubId: number; rendr
 // « Télécharger ce dossier » : le zip se fabrique par la route v1 (la porte
 // /ouvrir pose le hub du dossier, puis ramène ici avec son message). Prête,
 // l'archive se télécharge directement ; en préparation, on le dit et on relit.
-function TelechargerLeDossier({ dossierId, archive }: { dossierId: number; archive: ArchiveDossier | null }) {
+function TelechargerLeDossier({ dossierId, archive, ecrivable }: { dossierId: number; archive: ArchiveDossier | null; ecrivable: boolean }) {
   if (!archive) return null;
   const lien = "inline-flex min-h-11 items-center rounded-lg px-2 text-[15px] font-bold text-brand-700 underline focus-visible:outline-2 focus-visible:outline-brand-600";
   const demande = `${ouvrirRecording(dossierId)}?geste=telecharger`;
-  // En préparation : l'état se dit, et « Télécharger ce dossier » reste là à côté (comme la v1).
+  // En préparation : l'état se dit à tous ; « Télécharger ce dossier » reste là à côté pour qui écrit (comme la v1).
   if (archive.state === "preparing")
     return (
       <span className="inline-flex flex-wrap items-center gap-2">
         <span role="status" className="inline-flex min-h-11 items-center text-[15px] text-loam-700">
           L'archive de ce dossier est en préparation…
         </span>
-        <a href={demande} className={lien}>
-          Télécharger ce dossier
-        </a>
+        {ecrivable && (
+          <a href={demande} className={lien}>
+            Télécharger ce dossier
+          </a>
+        )}
       </span>
     );
   if (archive.state === "ready" && archive.file?.download_url)
@@ -1005,11 +1007,15 @@ function TelechargerLeDossier({ dossierId, archive }: { dossierId: number; archi
         <a href={archive.file.download_url} className={lien}>
           Télécharger l'archive ({taille(archive.file.byte_size)})
         </a>
-        <a href={demande} className={`${lien} font-normal`}>
-          Préparer une nouvelle archive
-        </a>
+        {ecrivable && (
+          <a href={demande} className={`${lien} font-normal`}>
+            Préparer une nouvelle archive
+          </a>
+        )}
       </span>
     );
+  // Ni prête ni en préparation (aucune, ou disparue) : seule la demande reste, donc rien pour le lecteur.
+  if (!ecrivable) return null;
   return (
     <a href={demande} className={lien}>
       {archive.state === "missing" ? "Préparer à nouveau l'archive de ce dossier" : "Télécharger ce dossier"}
