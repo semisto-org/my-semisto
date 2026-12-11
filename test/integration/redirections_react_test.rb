@@ -1000,9 +1000,11 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
     end
 
     # Un outil éteint par le projet n'a pas d'onglet React : sa page v1 reste servie.
-    %w[card_table inbox retrospective todoset].each do |genre|
+    %w[card_table inbox retrospective].each do |genre|
       @projet.tools.find_by!(kind: genre).update!(enabled: false)
     end
+    # Le premier outil Tâches, nommé par sa racine : `find_by!(kind:)` sans ordre peut désigner le second.
+    @projet.tools.find_by!(root_recording_id: @todoset.id).update!(enabled: false)
     [ todolist_path(@liste), todo_path(@tache), card_table_path(@cartes), new_card_table_card_column_path(@cartes),
       new_card_column_card_path(@colonne), inbox_path(@boite), retrospective_board_path(@retros),
       hill_chart_composer_path(@todoset) ].each do |chemin|
