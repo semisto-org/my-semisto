@@ -29,9 +29,10 @@ class VatLookupSystemTest < ApplicationSystemTestCase
   test "une adresse déjà saisie n'est pas écrasée, mais le registre se reprend d'un clic" do
     contact = @hub.contacts.create!(kind: "organisation", organisation_name: "Commune de Gesves", street: "Ancienne adresse 1",
                                     postal_code: "5340", city: "Gesves", country: "BE")
-    # La modale « client de la facture » vivait dans le formulaire v1 de la facture, aujourd'hui l'écran React.
-    # Le contrôleur Stimulus `vat-lookup` est le même dans la fiche contact (page v1 encore servie) : le banc
-    # l'éprouve là, avec les mêmes champs (`#contact_street`) et les mêmes transports posés.
+    # La modale « client de la facture » de la v1 (`administratio/invoice_buyers/edit`) porte le même contrôleur
+    # Stimulus `vat-lookup` que la fiche contact : le banc l'éprouve ici, avec les mêmes champs (`#contact_street`)
+    # et les mêmes transports posés. L'écran React de la facture (`EditionClient`) a son propre geste, éprouvé en
+    # vitest (`Factures.test.tsx`) et côté API (`api_my_administratif_registre_tva_test.rb`), pas par ce banc.
     InterfaceGrant.create!(user: @user, interface: "contacto", hub: @hub)
 
     sign_in_as @user

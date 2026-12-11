@@ -3975,6 +3975,12 @@ class OpenapiGenerator
                      "etiquettes_du_hub}. Write with PATCH /my/academy/contacts/{id}.",
         "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
       } },
+      "/my/administratif/registre-tva" => { "get" => {
+        "summary" => "What a VAT number says about a company, to fill the client sheet of an invoice while typing (v1 /vat_lookup). Requires administratio " \
+                     "(not contacto). vat_lookup as GET /my/academy/contacts/tva. Public data, cached for a day. 422 invalid_vat_number; " \
+                     "429 rate_limited beyond 30 lookups a minute per person.",
+        "parameters" => [ { "name" => "numero", "in" => "query", "required" => true, "schema" => { "type" => "string" } } ]
+      } },
       "/my/academy/contacts/tva" => { "get" => {
         "summary" => "What a VAT number says about a company, to fill an Academy contact form while typing (v1 /vat_lookup). Requires academio. " \
                      "vat_lookup {vat_number (normalised), found (true, false, or null when VIES cannot be reached), name, street, postal_code, city, country, " \

@@ -278,6 +278,18 @@ describe("Administratif, Frais kilométriques", () => {
     expect(within(f).queryByRole("form")).toBeNull();
   });
 
+  it("le geste du lien est retiré de l'adresse une fois pris : recharger ne rouvre pas le formulaire", async () => {
+    stub();
+    const router = renderPage("/administratif/frais-km?piece=1&geste=corriger");
+    const f = await screen.findByTestId("fiche-note-km");
+    expect(within(f).getByRole("form", { name: "Corriger la note" })).toBeInTheDocument();
+    await waitFor(() => expect(router.state.location.search).toBe("?piece=1"));
+    // Le formulaire reste ouvert (l'état est pris), mais l'adresse ne porte plus le geste.
+    expect(within(screen.getByTestId("fiche-note-km")).getByRole("form", { name: "Corriger la note" })).toBeInTheDocument();
+    // Remplacée, pas ajoutée : « Retour » ne ramène pas au lien du geste.
+    expect(router.state.historyAction).toBe("REPLACE");
+  });
+
   it("un membre sans décision : ni Approuver ni Refuser ni Payer", async () => {
     stub({ note: fiche({ can: { edit: false, decide: false, pay: false, delete: false, edit_fields: [] } }) });
     renderPage("/administratif/frais-km?piece=1");

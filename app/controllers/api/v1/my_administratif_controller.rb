@@ -15,6 +15,26 @@ module Api
       before_action :exiger_ecran!, only: :modifier_fournisseur
       before_action :refuser_prise_d_identite!, only: :modifier_fournisseur
 
+      # Chaque n° valable part au registre (VIES, Recommand) : au-delà de 30
+      # recherches par minute et par personne, c'est un script, pas une frappe.
+      rate_limit to: 30, within: 1.minute, only: :registre_tva, store: VatLookup::Cadence, name: "tva",
+                 by: -> { Current.user&.id || request.remote_ip },
+                 with: -> { render_error("rate_limited", :too_many_requests) }
+
+      # GET /my/administratif/registre-tva?numero=… : `VatLookupsController#show`
+      # lu avec la seule lentille administratio (la fiche client d'une facture
+      # n'ouvre pas la lentille Contacts). Même réponse que
+      # `/my/academy/contacts/tva` : VIES pour le nom et l'adresse du siège,
+      # Recommand pour Peppol. Données publiques, en lecture seule, mises en
+      # cache une journée (`VatLookup`) ; rien du hub n'y entre. Un numéro mal
+      # formé est un 422 `invalid_vat_number`.
+      def registre_tva
+        data = VatLookup.call(params[:numero])
+        return render_error("invalid_vat_number", :unprocessable_content) unless data
+
+        render json: { vat_lookup: data }
+      end
+
       # L'accueil : indicateurs, argent en suspens, « À traiter », échéances,
       # pièces récentes, et la coquille (barre, structures, exercices).
       def accueil

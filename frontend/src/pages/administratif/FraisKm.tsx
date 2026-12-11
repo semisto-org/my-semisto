@@ -157,6 +157,7 @@ export function FraisKm() {
               id={piece}
               titre={l.lignes.find((n) => n.id === piece)?.reference ?? null}
               gesteInitial={params.get("geste")}
+              onGesteUtilise={() => naviguer(avec(params, {}), { replace: true })}
               onFermer={() => naviguer(avec(params, { piece: null }), { replace: true })}
               onSupprimee={(id, reference) => {
                 retourApres.current = voisine(l.lignes, id);
@@ -292,6 +293,7 @@ function TiroirNote({
   id,
   titre,
   gesteInitial,
+  onGesteUtilise,
   onFermer,
   onSupprimee,
   retour,
@@ -299,6 +301,7 @@ function TiroirNote({
   id: number;
   titre: string | null;
   gesteInitial: string | null;
+  onGesteUtilise: () => void;
   onFermer: () => void;
   onSupprimee: (id: number, reference: string) => void;
   retour: () => HTMLElement | null;
@@ -308,7 +311,7 @@ function TiroirNote({
   return (
     <Tiroir titreId={titreId} onFermer={onFermer} retour={retour}>
       {requete.data ? (
-        <Fiche note={requete.data} titreId={titreId} gesteInitial={gesteInitial} onFermer={onFermer} onSupprimee={onSupprimee} />
+        <Fiche note={requete.data} titreId={titreId} gesteInitial={gesteInitial} onGesteUtilise={onGesteUtilise} onFermer={onFermer} onSupprimee={onSupprimee} />
       ) : (
         <div className="flex flex-col gap-3 p-6">
           <div className="flex justify-end">
@@ -349,12 +352,14 @@ function Fiche({
   note,
   titreId,
   gesteInitial,
+  onGesteUtilise,
   onFermer,
   onSupprimee,
 }: {
   note: FicheNoteKm;
   titreId: string;
   gesteInitial: string | null;
+  onGesteUtilise: () => void;
   onFermer: () => void;
   onSupprimee: (id: number, reference: string) => void;
 }) {
@@ -364,6 +369,13 @@ function Fiche({
   const [geste, setGeste] = useState<Geste>(() =>
     gesteInitial === "corriger" && note.can.edit ? "corriger" : gesteInitial === "payer" && note.can.pay ? "payer" : null,
   );
+  // Le geste du lien est pris à l'ouverture : il quitte l'adresse (remplacée, sans nouvelle entrée d'historique),
+  // pour que recharger la page ne rouvre pas le formulaire.
+  useEffect(() => {
+    if (gesteInitial) onGesteUtilise();
+    // Une seule fois, à l'ouverture de la fiche.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const [envoi, setEnvoi] = useState(false);
   const [erreur, setErreur] = useState<string | null>(null);
   const [annonce, setAnnonce] = useState("");
