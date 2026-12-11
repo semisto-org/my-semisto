@@ -161,13 +161,13 @@ class CurrentEventButtonTest < ActionDispatch::IntegrationTest
     evenement(titre: "Réunion en cours")
     evenement(debut: 3.hours.from_now, fin: 4.hours.from_now, titre: "Plus tard")
 
-    get calendar_path(view: "agenda", month: "2026-03")
+    get calendar_path(view: "agenda", month: "2026-03", ancienne: 1)
     assert_response :success
     assert_select "[data-testid=agenda-event][data-ongoing]", 1
     assert_select "[data-testid=agenda-event][data-ongoing] [data-testid=agenda-event-ongoing]", text: /En cours/
     assert_select "[data-testid=agenda-event][data-ongoing]", text: /Réunion en cours/
 
-    get calendar_path(view: "calendar", month: "2026-03")
+    get calendar_path(view: "calendar", month: "2026-03", ancienne: 1)
     assert_response :success
     assert_select "[data-testid=cal-event][data-ongoing] [data-testid=cal-event-ongoing]", minimum: 1
     assert_select "[data-testid=cal-event][data-ongoing]", text: /Plus tard/, count: 0

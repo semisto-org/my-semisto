@@ -87,10 +87,12 @@ class LiensProfondsTest < ActionDispatch::IntegrationTest
     assert mention.reload.read_at
   end
 
-  test "un type sans écran React garde sa page v1, par la même porte" do
+  test "un calendrier de projet n'a pas d'écran à lui : la porte mène à son adresse, qui ouvre l'Agenda filtré sur le projet" do
     agenda = @projet.tools.find_by!(kind: "schedule").root_recording
     get "/ouvrir/recording/#{agenda.id}"
     assert_redirected_to "/schedules/#{agenda.id}"
+    follow_redirect!
+    assert_redirected_to "/app/agenda?projets=#{@projet.id}&vue=mois"
   end
 
   test "le chat d'un projet mène à son canal de la Messagerie" do

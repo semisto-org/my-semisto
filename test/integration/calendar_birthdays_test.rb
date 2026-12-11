@@ -37,24 +37,24 @@ class CalendarBirthdaysTest < ActionDispatch::IntegrationTest
     sans_acces = User.create!(email_address: "ancien@example.com", password: "secret-123456", first_name: "Ancien",
                               birthday_day: jour.day, birthday_month: jour.month)
 
-    get calendar_path(month: jour.strftime("%Y-%m"), view: "calendar")
+    get calendar_path(month: jour.strftime("%Y-%m"), view: "calendar", ancienne: 1)
     assert_response :success
     assert_select "[data-testid=day-cell-#{jour.iso8601}] [data-testid=cal-birthday]", 1
     assert_select "[data-testid=day-cell-#{jour.iso8601}] [data-testid=cal-birthday][title=?]", "Anniversaire de #{@user.full_name}"
     assert_no_match "Jordi", response.body
     assert_no_match sans_acces.first_name, css_select("[data-testid=calendar-grid]").text
 
-    get calendar_path(month: jour.strftime("%Y-%m"), view: "agenda")
+    get calendar_path(month: jour.strftime("%Y-%m"), view: "agenda", ancienne: 1)
     assert_select "[data-testid=agenda-day-#{jour.iso8601}] [data-testid=cal-birthday]", text: /Anniversaire de/
   end
 
   test "un 29 février s'affiche le 28 les années non bissextiles" do
     @user.update!(birthday_day: 29, birthday_month: 2)
 
-    get calendar_path(month: "2027-02", view: "calendar")
+    get calendar_path(month: "2027-02", view: "calendar", ancienne: 1)
     assert_select "[data-testid=day-cell-2027-02-28] [data-testid=cal-birthday]", 1
 
-    get calendar_path(month: "2028-02", view: "calendar")
+    get calendar_path(month: "2028-02", view: "calendar", ancienne: 1)
     assert_select "[data-testid=day-cell-2028-02-29] [data-testid=cal-birthday]", 1
     assert_select "[data-testid=day-cell-2028-02-28] [data-testid=cal-birthday]", 0
   end

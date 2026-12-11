@@ -28,7 +28,7 @@ class CalendarGeneralTest < ActionDispatch::IntegrationTest
 
   # ISC-49 — month grid + navigation + today highlight
   test "renders a month grid with weekday headers, month title and today highlight" do
-    get calendar_path(view: "calendar")
+    get calendar_path(view: "calendar", ancienne: 1)
     assert_response :success
     assert_select "[data-testid=calendar-grid]"
     assert_select "[data-testid=calendar-title]", text: I18n.l(Date.current.beginning_of_month, format: "%B %Y").capitalize
@@ -36,7 +36,7 @@ class CalendarGeneralTest < ActionDispatch::IntegrationTest
   end
 
   test "month navigation moves to the requested month" do
-    get calendar_path(month: "2026-12")
+    get calendar_path(month: "2026-12", ancienne: 1)
     assert_response :success
     assert_select "[data-testid=calendar-title]", text: "Décembre 2026"
   end
@@ -46,11 +46,11 @@ class CalendarGeneralTest < ActionDispatch::IntegrationTest
     mine   = add_event(title: "Atelier Moi", starts_at: Date.current.noon, all_day: false, participants: [ @user ])
     theirs = add_event(title: "Atelier Autre", starts_at: Date.current.noon, all_day: false, participants: [ users(:two) ])
 
-    get calendar_path(scope: "everyone")
+    get calendar_path(scope: "everyone", ancienne: 1)
     assert_match mine.title, response.body
     assert_match theirs.title, response.body
 
-    get calendar_path(scope: "mine")
+    get calendar_path(scope: "mine", ancienne: 1)
     assert_match mine.title, response.body
     assert_no_match(/Atelier Autre/, response.body)
   end
@@ -62,10 +62,10 @@ class CalendarGeneralTest < ActionDispatch::IntegrationTest
     Recording.compose!(bucket: @project, creator: @user, parent: list,
                        recordable: Todo.new(due_on: Date.current), title: "Tailler les fruitiers")
 
-    get calendar_path(show: "events")
+    get calendar_path(show: "events", ancienne: 1)
     assert_no_match(/Tailler les fruitiers/, response.body)
 
-    get calendar_path(show: "events_tasks")
+    get calendar_path(show: "events_tasks", ancienne: 1)
     assert_match "Tailler les fruitiers", response.body
   end
 
@@ -78,7 +78,7 @@ class CalendarGeneralTest < ActionDispatch::IntegrationTest
                        recordable: ScheduleEntry.new(starts_at: Date.current.noon, all_day: true), title: "Event Autre")
     add_event(title: "Event Cursus", starts_at: Date.current.noon)
 
-    get calendar_path(project_ids: [ @project.id ])
+    get calendar_path(project_ids: [ @project.id ], ancienne: 1)
     assert_match "Event Cursus", response.body
     assert_no_match(/Event Autre/, response.body)
   end
@@ -87,11 +87,11 @@ class CalendarGeneralTest < ActionDispatch::IntegrationTest
     @project.project_memberships.find_by(user: @user).update!(starred: false)
     add_event(title: "Event Cursus", starts_at: Date.current.noon)
 
-    get calendar_path(starred: "1")
+    get calendar_path(starred: "1", ancienne: 1)
     assert_no_match(/Event Cursus/, response.body)
 
     @project.project_memberships.find_by(user: @user).update!(starred: true)
-    get calendar_path(starred: "1")
+    get calendar_path(starred: "1", ancienne: 1)
     assert_match "Event Cursus", response.body
   end
 
@@ -100,23 +100,24 @@ class CalendarGeneralTest < ActionDispatch::IntegrationTest
     add_event(title: "Réunion équipe", starts_at: Date.current.noon)
     add_event(title: "Chantier verger", starts_at: Date.current.noon)
 
-    get calendar_path(q: "verger")
+    get calendar_path(q: "verger", ancienne: 1)
     assert_match "Chantier verger", response.body
     assert_no_match(/Réunion équipe/, response.body)
   end
 
   # ISC-54 — New event from the general calendar
   test "creating an event from the general calendar adds it to the chosen project" do
-    get new_calendar_event_path
+    get new_calendar_event_path(ancienne: 1)
     assert_response :success
 
     assert_difference -> { ScheduleEntry.count }, 1 do
-      post calendar_events_path, params: {
+      post calendar_events_path(ancienne: 1), params: {
         project_id: @project.id,
         event: { title: "Visite de terrain", starts_at: Date.current.noon, all_day: "0", recurrence: "none" }
       }
     end
-    assert_redirected_to calendar_path(month: Date.current.strftime("%Y-%m"))
+    # Le composer de la page v1 qu'on lit garde la page v1 d'arrivée (`ancienne`) ; sans lui, l'Agenda React.
+    assert_redirected_to calendar_path(month: Date.current.strftime("%Y-%m"), ancienne: 1)
     follow_redirect!
     assert_match "Visite de terrain", response.body
   end
@@ -148,7 +149,7 @@ class CalendarGeneralTest < ActionDispatch::IntegrationTest
     add_event(title: "Séance vivante", starts_at: Date.current.noon)
     cancelled_activity_event
 
-    get calendar_path(view: "calendar")
+    get calendar_path(view: "calendar", ancienne: 1)
     assert_response :success
     assert_match "Séance vivante", response.body
     assert_no_match(/Séance annulée/, response.body)
@@ -180,7 +181,7 @@ class CalendarGeneralTest < ActionDispatch::IntegrationTest
     start = Date.current.beginning_of_month + 9
     add_event(title: "Stage immersion", starts_at: start.to_time, ends_at: (start + 2).to_time, all_day: true)
 
-    get calendar_path(month: Date.current.strftime("%Y-%m"))
+    get calendar_path(month: Date.current.strftime("%Y-%m"), ancienne: 1)
     # The event title is rendered for the span; assert it shows up at least once.
     assert_match "Stage immersion", response.body
   end
@@ -203,7 +204,7 @@ class CalendarGeneralTest < ActionDispatch::IntegrationTest
   # plus ce champ, ni ici ni dans un projet ; `NaturalDateParser` est parti avec.
 
   test "le composer du calendrier général n'a plus de champ en langage naturel" do
-    get new_calendar_event_path
+    get new_calendar_event_path(ancienne: 1)
     assert_response :success
     assert_select "[data-testid=when-natural]", 0
   end
@@ -214,7 +215,7 @@ class CalendarGeneralTest < ActionDispatch::IntegrationTest
   test "the month grid wires clickable cells and event pages" do
     rec = add_event(title: "Chantier verger", starts_at: Date.current.noon, all_day: false)
 
-    get calendar_path(month: Date.current.strftime("%Y-%m"), view: "calendar")
+    get calendar_path(month: Date.current.strftime("%Y-%m"), view: "calendar", ancienne: 1)
     assert_response :success
 
     # Grille contrôlée par Stimulus + frame de modale présente.
@@ -223,7 +224,7 @@ class CalendarGeneralTest < ActionDispatch::IntegrationTest
 
     # Case du jour : cliquable + lien caché vers le composer prérempli à la date.
     assert_select "[data-testid=?]", "day-cell-#{Date.current.iso8601}"
-    assert_match new_calendar_event_path(date: Date.current.iso8601), response.body
+    assert_match new_calendar_event_path(ancienne: 1, date: Date.current.iso8601).gsub("&", "&amp;"), response.body
 
     # ISC-448 — l'événement mène à sa PAGE, plus à une modale (décision Michael du
     # 2026-07-31, d'après son Basecamp : la fiche en page pleine est essentielle).
@@ -235,7 +236,7 @@ class CalendarGeneralTest < ActionDispatch::IntegrationTest
   # (notes, participants, récurrence, langage naturel) avec un sélecteur de projet
   # cible, prérempli à la date cliquée. La page pauvre d'antan est remplacée.
   test "the new-event composer renders the rich shared form with a target selector" do
-    get new_calendar_event_path(date: Date.current.iso8601)
+    get new_calendar_event_path(date: Date.current.iso8601, ancienne: 1)
     assert_response :success
 
     assert_select "[data-testid=schedule-entry-form]"

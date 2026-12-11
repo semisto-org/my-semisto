@@ -119,7 +119,7 @@ class HubSettingsSchoolHolidaysTest < ActionDispatch::IntegrationTest
     TrainingHoliday.create_period!(hub: @hub, starts_on: debut, ends_on: debut + 2, label: "Congé de détente")
     hubs(:catalunya).training_holidays.create!(date: debut + 5, label: "Setmana Santa")
 
-    get calendar_path(month: debut.strftime("%Y-%m"), view: "calendar")
+    get calendar_path(month: debut.strftime("%Y-%m"), view: "calendar", ancienne: 1)
     assert_response :success
     assert_select "[data-testid=day-cell-#{debut.iso8601}] [data-testid=cal-school-holiday-label]", "Congé de détente"
     # Le libellé ne se répète pas le lendemain (même semaine) : l'icône et la teinte suffisent.
@@ -130,7 +130,7 @@ class HubSettingsSchoolHolidaysTest < ActionDispatch::IntegrationTest
     assert_select "[data-testid=day-cell-#{(debut + 5).iso8601}] [data-testid=cal-school-holiday]", 0
     assert_no_match "Setmana Santa", response.body
 
-    get calendar_path(month: debut.strftime("%Y-%m"), view: "agenda")
+    get calendar_path(month: debut.strftime("%Y-%m"), view: "agenda", ancienne: 1)
     assert_select "[data-testid=calendar-agenda] [data-testid=agenda-school-holiday]", minimum: 1
     assert_match "Congé de détente", css_select("[data-testid=agenda-school-holiday]").map(&:text).join
   end

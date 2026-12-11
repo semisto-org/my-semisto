@@ -19,7 +19,7 @@ class CalendarLayoutTest < ActionDispatch::IntegrationTest
   end
 
   test "plus d'aside : la grille est seule, le filtre vit dans la modale" do
-    get calendar_path
+    get calendar_path(ancienne: 1)
     assert_response :success
 
     assert_select "main aside", 0, "l'aside de filtrage doit avoir disparu"
@@ -29,11 +29,11 @@ class CalendarLayoutTest < ActionDispatch::IntegrationTest
   end
 
   test "le bouton dit combien de calendriers sont affichés" do
-    get calendar_path
+    get calendar_path(ancienne: 1)
     assert_select "[data-testid=calendar-projects-trigger]", text: /2/
 
     seul = @hub.projects.find_by!(name: "Agenda 0")
-    get calendar_path(project_ids: [ seul.id ])
+    get calendar_path(project_ids: [ seul.id ], ancienne: 1)
     assert_select "[data-testid=calendar-projects-trigger]", text: /1/
   end
 end

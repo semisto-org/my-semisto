@@ -22,8 +22,9 @@ class ScheduleWebTest < ActionDispatch::IntegrationTest
     # Le calendrier de projet n'est plus un écran (2026-10-29) : on retombe sur
     # le calendrier du hub, filtré sur le projet, au mois de l'événement.
     follow_redirect!
-    assert_redirected_to calendar_path(project_ids: [ @project.id ], month: "2026-07")
-    follow_redirect!
+    assert_redirected_to "/app/agenda?date=2026-07-01&projets=#{@project.id}&vue=mois"
+    # L'événement est bien sur le calendrier du hub (page v1, gardée sur `?ancienne=1`).
+    get calendar_path(project_ids: [ @project.id ], month: "2026-07", ancienne: 1)
     assert_match "Atelier taille", response.body
   end
 
@@ -74,7 +75,7 @@ class ScheduleWebTest < ActionDispatch::IntegrationTest
     end
 
     # Ni le calendrier général, qui est cross-projet et donc de Projecto.
-    get new_calendar_event_path
+    get new_calendar_event_path(ancienne: 1)
     assert_response :success
     assert_select "[data-testid=logistics-section]", 0
   end

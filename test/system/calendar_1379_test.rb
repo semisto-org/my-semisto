@@ -56,7 +56,7 @@ class Calendar1379SystemTest < ApplicationSystemTestCase
 
   def ouvrir_le_calendrier(view: "calendar")
     sign_in_as @lecteur
-    visit calendar_path(view: view, month: Date.current.strftime("%Y-%m"))
+    visit calendar_path(view: view, month: Date.current.strftime("%Y-%m"), ancienne: 1)
     wait_for_stimulus("calendar-bubble")
   end
 

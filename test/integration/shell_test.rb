@@ -38,7 +38,7 @@ class ShellTest < ActionDispatch::IntegrationTest
   # returning to the homepage. The button lives in the global layout header.
   test "every internal page shows a top-left Accueil button linking to root (ISC-76)" do
     # Use an internal page that is NOT the homepage itself.
-    get calendar_path
+    get calendar_path(ancienne: 1)
     assert_response :success
 
     assert_select "header a[data-testid=?][href=?]", "home-button", root_path

@@ -97,9 +97,11 @@ class MyEventsTest < ActionDispatch::IntegrationTest
   test "/my/events mène au calendrier, que la barre latérale ouvre directement" do
     get "/my/events"
     assert_redirected_to "/calendar"
+    follow_redirect!
+    assert_redirected_to "/app/agenda?vue=mois"
 
-    get calendar_path
+    get calendar_path(ancienne: 1)
     assert_response :success
-    assert_select "[data-testid=cadre-agenda][href=?]", "/calendar"
+    assert_select "[data-testid=cadre-agenda][href=?]", "/app/agenda"
   end
 end
