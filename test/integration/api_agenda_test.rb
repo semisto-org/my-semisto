@@ -173,10 +173,10 @@ class ApiAgendaTest < ActionDispatch::IntegrationTest
 
   # ── Parité du calendrier v1 : tâches, personne, recherche, projets, « À venir », en cours, flux ──
 
-  def tache(titre, jour: @lundi + 1, assignes: [], projet: @projet, termine: false)
-    liste = Recording.compose!(bucket: projet, creator: @moi, parent: projet.tools.find_by(kind: "todoset")&.root_recording || projet.install_tool!(kind: "todoset", name: "To-dos", creator: @moi).root_recording,
+  def tache(titre, jour: @lundi + 1, assignes: [], projet: @projet, termine: false, createur: @moi)
+    liste = Recording.compose!(bucket: projet, creator: createur, parent: projet.tools.find_by(kind: "todoset")&.root_recording || projet.install_tool!(kind: "todoset", name: "To-dos", creator: createur).root_recording,
                                recordable: Todolist.new, title: "Liste #{titre}")
-    r = Recording.compose!(bucket: projet, creator: @moi, parent: liste, recordable: Todo.new(due_on: jour, completed: termine), title: titre)
+    r = Recording.compose!(bucket: projet, creator: createur, parent: liste, recordable: Todo.new(due_on: jour, completed: termine), title: titre)
     assignes.each { |u| r.recordable.assignees << u }
     r
   end
@@ -213,7 +213,7 @@ class ApiAgendaTest < ActionDispatch::IntegrationTest
     memberships(:one_wallonie).update_column(:role, "member")
     prive = Project.create!(hub: @hub, name: "Chez les autres", kind: "circle", creator: @autre, access: "invite_only")
     prive.project_memberships.create!(user: @autre)
-    tache("Pas la mienne", projet: prive)
+    tache("Pas la mienne", projet: prive, createur: @autre)
     ranges = Project.create!(hub: @hub, name: "Rangé", kind: "circle", creator: @moi)
     ranges.project_memberships.create!(user: @moi)
     tache("Dans un projet rangé", projet: ranges)
