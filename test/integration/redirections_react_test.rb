@@ -1899,6 +1899,7 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
     get edit_project_tool_path(@projet_restes, @salon), headers: { "Turbo-Frame" => "tool_edit" }
     assert_not response.redirect?, "un cadre Turbo n'est jamais redirigé"
 
+    @user.update!(superadmin: true)
     @projet_restes.project_memberships.find_or_create_by!(user: @survivant)
     post network_impersonations_path, params: { user_id: @survivant.id, hub_id: @hub.id }
     [ hubs_path, hub_settings_finance_categories_path ].each do |chemin|
