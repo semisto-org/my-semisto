@@ -296,8 +296,8 @@ class MyTasksPopupTest < ActionDispatch::IntegrationTest
     faite = tache("Tracer les lignes", completed: true)
 
     get my_tasks_popup_path(completed: "1")
-    assert_select "[data-testid=my-task-open][href=?]", todo_path(fille)
-    assert_select "[data-testid=my-task-open][href=?]", todo_path(faite)
+    assert_select "[data-testid=my-task-open][href=?]", "/app/projets/#{@projet.id}/todos/#{fille.id}"
+    assert_select "[data-testid=my-task-open][href=?]", "/app/projets/#{@projet.id}/todos/#{faite.id}"
   end
 
   test "une carte ouvre sa fiche" do
