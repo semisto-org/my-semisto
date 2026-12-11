@@ -233,7 +233,7 @@ class PanneauxFlottantsTest < ApplicationSystemTestCase
 
   test "#1314 — le menu Auteur de la recherche se referme au clic ailleurs et à Échap" do
     sign_in_as @user
-    visit search_path(q: "Belle")
+    visit search_path(ancienne: 1, q: "Belle")
     assert_selector "[data-testid=search-filters]", wait: ATTENTE_SERVEUR
 
     exiger_fermeture_au_clic_dehors! "[data-testid=search-author-menu]", "h1"
@@ -258,7 +258,7 @@ class PanneauxFlottantsTest < ApplicationSystemTestCase
   # vues qu'on vient de câbler.
   test "#1314 — un des panneaux câblés garde exactement la position que sa vue lui a donnée" do
     sign_in_as @user
-    visit search_path(q: "Belle")
+    visit search_path(ancienne: 1, q: "Belle")
     assert_selector "[data-testid=search-author-menu]", wait: ATTENTE_SERVEUR
 
     js_click "[data-testid=search-author-menu] > summary", visible: :all

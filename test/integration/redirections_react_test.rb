@@ -1385,7 +1385,9 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
       [ "my_activity#index", my_activity_path(q: "Plantation"), "/app/my/activity?q=Plantation" ],
       [ "boosts#index", boosts_path, "/app/boosts" ],
       [ "my_bookmarks#index", my_bookmarks_path, "/app/bookmarks" ],
-      [ "my_timesheets#index", my_timesheets_path(from: "2026-01-01", to: "2026-03-31"), "/app/my/timesheets?from=2026-01-01&to=2026-03-31" ]
+      [ "my_timesheets#index", my_timesheets_path(from: "2026-01-01", to: "2026-03-31"), "/app/my/timesheets?from=2026-01-01&to=2026-03-31" ],
+      # La recherche : un compte de deux hubs emporte le hub de la session (la v1 cherchait dans CE hub).
+      [ "search#index", search_path(q: "pommiers"), "/app/recherche?hub=#{@hub.id}&q=pommiers" ]
     ]
   end
 
@@ -1649,6 +1651,52 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
     assert_redirected_to "/app/rapports/timesheets"
   end
 
+  test "Recherche : tous les filtres de la v1 s'emportent, dans la langue de l'écran React, bornés et nettoyés" do
+    decor_transverse
+    base = "/app/recherche?hub=#{@hub.id}"
+    get search_path(q: "  pommiers  ", tool: "chats", sort: "most_recent", range: "all_time", person_id: @collegue.id,
+                    hide_chats: "1", archived: "1", project_ids: [ @projet_transverse.id, @projet_transverse.id + 1 ])
+    assert_redirected_to "/app/recherche?archives=1&hub=#{@hub.id}&outil=chats&periode=all_time&personne=#{@collegue.id}&projets=#{@projet_transverse.id}%2C#{@projet_transverse.id + 1}&q=pommiers&sans_chats=1&tri=most_recent"
+
+    # Les valeurs par défaut ne voyagent pas ; une valeur forgée ou hors liste tombe.
+    get search_path(q: "pommiers", tool: "tout-voir", sort: "best_match", range: "last_12_months", hide_chats: "0", archived: "oui",
+                    person_id: "1; DROP", project_ids: [ "x", "-3", "0", { a: 1 } ])
+    assert_redirected_to "#{base}&q=pommiers"
+    get search_path(q: [ "a" ], person_id: [ @collegue.id ], project_ids: { a: 1 }, tool: [ "todos" ])
+    assert_redirected_to base
+
+    # Un terme de plus de 200 signes est borné, 20 projets au plus.
+    get search_path(q: "p" * 500, project_ids: (1..30).to_a)
+    cible = Rack::Utils.parse_nested_query(URI(response.location).query)
+    assert_equal 200, cible["q"].size
+    assert_equal (1..20).map(&:to_s), cible["projets"].split(",")
+
+    # Le projet courant (Maj+Entrée) est la puce de ce projet et remplace les puces ; sans id valide il tombe.
+    get search_path(q: "pommiers", scope: "current", project_id: @projet_transverse.id, project_ids: [ 999 ])
+    assert_redirected_to "#{base}&projets=#{@projet_transverse.id}&q=pommiers"
+    get search_path(q: "pommiers", scope: "current", project_id: "abc")
+    assert_redirected_to "#{base}&q=pommiers"
+  end
+
+  test "Recherche : un compte d'un seul hub n'emporte pas de hub ; un auteur d'un autre hub voyage, l'API l'ignore ensuite" do
+    decor_transverse
+    seul = User.create!(email_address: "seul-recherche@exemple.org", first_name: "Sam", last_name: "Seul", password: "secret-secret-1")
+    @hub.memberships.create!(user: seul, role: "member")
+    sign_out
+    sign_in_as seul
+    post switch_hub_path(@hub)
+    get search_path(q: "pommiers", person_id: @etranger.id)
+    assert_redirected_to "/app/recherche?personne=#{@etranger.id}&q=pommiers"
+  end
+
+  test "Recherche : le panneau de saut (mode=jump) et le cadre Turbo restent servis, sans redirection" do
+    get search_path(q: "pommiers", mode: "jump")
+    assert_response :success
+    assert_select "[data-testid=jump-to-panel]"
+    get search_path(q: "pommiers"), headers: { "Turbo-Frame" => "modale" }
+    assert_response :success
+  end
+
   test "Mon activité : le filtre s'emporte nettoyé, un filtre vide ou forgé tombe" do
     get my_activity_path(q: "  Chantier  ")
     assert_redirected_to "/app/my/activity?q=Chantier"
@@ -1684,7 +1732,8 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
     [ everything_path, everything_messages_path, everything_tasks_path, everything_files_path, everything_comments_path,
       everything_files_path(person_id: @collegue.id), everything_comments_path(person_id: @collegue.id),
       reports_path, upcoming_report_path, overdue_report_path, unassigned_report_path, throughput_report_path, timesheets_report_path,
-      my_activity_path, boosts_path, my_bookmarks_path, my_timesheets_path, my_tasks_path, my_assigned_tasks_path ].each do |chemin|
+      my_activity_path, boosts_path, my_bookmarks_path, my_timesheets_path, my_tasks_path, my_assigned_tasks_path,
+      search_path(q: "pommiers"), search_path(q: "pommiers", tool: "chats", person_id: @collegue.id) ].each do |chemin|
       get chemin, params: { ancienne: 1 }
       assert_response :success, chemin
     end
@@ -1693,7 +1742,7 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
   test "écrans transverses : en prise d'identité, la page v1 reste servie (l'écran React ne s'ouvre pas au nom d'un autre)" do
     @user.update!(superadmin: true)
     post network_impersonations_path, params: { user_id: users(:two).id, hub_id: @hub.id }
-    [ everything_path, everything_files_path, everything_comments_path, reports_path, my_activity_path, boosts_path, my_bookmarks_path, my_timesheets_path, my_tasks_path, my_assigned_tasks_path ].each do |chemin|
+    [ everything_path, everything_files_path, everything_comments_path, reports_path, my_activity_path, boosts_path, my_bookmarks_path, my_timesheets_path, my_tasks_path, my_assigned_tasks_path, search_path(q: "pommiers") ].each do |chemin|
       get chemin
       assert_response :success, chemin
       assert_select "[data-testid=impersonation-banner]"

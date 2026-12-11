@@ -82,8 +82,10 @@
 # table et colonne d'une carte, groupement projet puis liste avec la pastille du pôle, périmètre, total, comptes et date
 # d'achèvement sont à l'écran. Le compte rendu d'un geste v1 (`flash[:task_moved]`, `flash[:notice]`) traverse la redirection
 # (`SpaController#avec_metas`). La popup de la barre (`my_tasks#popup`) et les gestes restent servis. Restent servis aussi : le CSV de
-# Mes heures, les tiroirs et la popup de la barre permanente, tous les gestes et la recherche (`search#index`) : l'écran React
-# n'a pas encore ses filtres (personne, projets archivés, discussions, projets et contacts).
+# Mes heures, les tiroirs et la popup de la barre permanente, et tous les gestes.
+# La recherche (`search#index`) redirige vers `/app/recherche` avec tous ses filtres (outil, tri, période, personne, chats,
+# archivés, projets, projet courant), ses sections (projets, contenus, conversations, contacts) et le hub de la session ; son panneau
+# de saut (`mode=jump`, le ⌘J) reste servi, comme `?ancienne=1`, la prise d'identité et un cadre Turbo.
 # Le calendrier du hub (`/calendar`, le calendrier d'un projet `/schedules/:id`, `/my/events`, et le composer en page pleine
 # `/calendar/new`) redirige vers l'Agenda React, qui porte la couche des tâches datées, le filtre par personne, le filtre texte,
 # les projets et les favoris, « À venir », l'abonnement iCal, « + Ajouter » sur chaque jour, la phrase de saison et les
@@ -109,6 +111,7 @@ module RedirectionReact
   TACHES = "/app/taches".freeze
   RAPPORTS = "/app/rapports".freeze
   AGENDA = "/app/agenda".freeze
+  RECHERCHE = "/app/recherche".freeze
   # Les paramètres d'une liste de pièces (Dépenses, Recettes), les mêmes des deux côtés ;
   # `filtres=aucun` dit « liste volontairement sans filtre » (la mémoire ne la remplace pas).
   LISTE_PIECES = %w[structure_id exercice status q quarter pole_id project_id justificatif montant_min montant_max piece filtres].freeze
@@ -457,6 +460,13 @@ module RedirectionReact
     # La v1 montrait toutes les tâches groupées par projet : la vue « Toutes » par projet, ou « Terminées » si `completed=1`.
     "my_tasks#index" => ->(p, _id) { avec(TACHES, p.slice("q").merge(p["completed"] == "1" ? { "vue" => "terminees" } : { "vue" => "toutes", "groupe" => "projet" }), "vue", "groupe", "q") },
     "my_tasks#assigned" => ->(p, _id) { avec(TACHES, p.slice("q").merge("vue" => "confiees", "fait" => ("1" if p["completed"] == "1")).compact, "vue", "q", "fait") },
+    # La recherche : les paramètres de la v1 (`tool`, `sort`, `range`, `person_id`, `hide_chats`, `archived`,
+    # `project_ids`) sont ceux que `SearchController` a BORNÉS ; l'écran React les nomme `outil`, `tri`, `periode`,
+    # `personne`, `sans_chats`, `archives` et `projets`. Le panneau de saut (`mode=jump`) reste servi.
+    "search#index" => ->(p, _id) {
+      avec(RECHERCHE, p, "q", "hub", "outil" => "tool", "tri" => "sort", "periode" => "range", "personne" => "person_id",
+                         "sans_chats" => "hide_chats", "archives" => "archived", "projets" => "project_ids")
+    },
     "my_activity#index" => ->(p, _id) { avec("/app/my/activity", p, "q") },
     "boosts#index" => ->(_p, _id) { "/app/boosts" },
     "my_bookmarks#index" => ->(_p, _id) { "/app/bookmarks" },

@@ -449,6 +449,18 @@ class Project < ApplicationRecord
 
   scope :active, -> { where(status: "active") }
   scope :trashed, -> { where(status: "trashed") } # #807
+
+  # La liste des projets de la RECHERCHE (écran v1 `SearchController`, section « Projets »,
+  # puces et saut) : actifs, jamais un gabarit, et seulement ceux que `user` peut lire dans
+  # `hub` (admin du hub : tous ; sinon ouverts à tous, ou dont il est membre). Une seule
+  # règle, partagée par la v1 et l'écran React.
+  scope :consultables_en_recherche, ->(user, hub) {
+    base = in_hub(hub).active.where(is_template: false).order(:name)
+    next base if user && Membership.exists?(user_id: user.id, hub_id: hub.id, role: "admin")
+
+    base.where("projects.access = 'all_access' OR projects.id IN (?)",
+               ProjectMembership.where(user_id: user&.id).select(:project_id))
+  }
   scope :in_hub, ->(hub) { where(hub: hub) }
 
   # ── #893 — les projets de DÉMONSTRATION ─────────────────────────────────────

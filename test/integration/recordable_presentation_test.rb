@@ -96,7 +96,7 @@ class RecordablePresentationTest < ActionDispatch::IntegrationTest
     sign_in_as user
     post switch_hub_path(hub)
 
-    get search_path(q: "verger")
+    get search_path(ancienne: 1, q: "verger")
     assert_response :success
 
     assert_equal "Feuille d'heures", recordable_label("Timesheet")

@@ -49,7 +49,7 @@ class SearchParityTest < ApplicationSystemTestCase
   end
 
   def search!(**params)
-    visit search_path(**params)
+    visit search_path(ancienne: 1, **params)
   end
 
   # ---- ISC-173 : ouverture (menu Basecamp + ⌘/Ctrl+J) -----------------------

@@ -2471,15 +2471,29 @@ class OpenapiGenerator
       "/my/notifications/history" => { "get" => { "summary" => "The notification history of the current hub (v1 notifications#index): notifications_history {hub {id, name}, nouveautes (unread), precedentes (read), 100 each, newest first; one line per notification {id, ids, kind, phrase, complement, acteurs, acteurs_total, title, recording_id, project, hub_id, created_at, lue, groupe (project key), arretable, indice (small text under the line: transcript cause or gesture, meeting topics invite, builder note; null otherwise), brief ({phrase, url} of the J-5 meeting reminder, url = the event agenda anchor; null otherwise)}}. Mine only, this hub only (plus hub-less builder ones), messaging left out. Gestures: POST /notifications/{id}/read (read=0 to mark unread), POST /notifications/read_all (group=<key> for one project), DELETE /recordings/{id}/subscription (stop)." } },
       "/my/search" => {
         "get" => {
-          "summary" => "Search, all hubs merged: same index and same access rule as the v1 screen, hub by hub (visible_to, active, " \
-                       "no builder_notes). Facets outil, tri (best_match|most_recent), periode (last_12_months|all_time). " \
-                       "Every line carries hub_id, plus evenement (start, all day) and tache (done, assignees); tronque when over 100. " \
-                       "Requires projecto; q capped at 200 chars; an empty q returns no line.",
+          "summary" => "Search, all hubs merged (or one, hub_id): same index and same access rule as the v1 screen, hub by hub (visible_to, active, " \
+                       "no builder_notes). Facets outil (messages|todos|cards|files|events|checkins|chats|comments), tri (best_match|most_recent), " \
+                       "periode (last_12_months|all_time), personne (an author among the people of the searched hubs; unknown: ignored, personne_ignoree), " \
+                       "sans_chats (hide chats and direct messages), archives (include archived items), projets (project ids, comma separated or repeated, " \
+                       "20 at most; portee=current with projet=<id> is the v1 current-project scope and replaces projets). " \
+                       "Returns my_search {q, outil, tri, periode, personne, personne_ignoree, sans_chats, archives, hub_id, projets [{id, name}] (the retained project filter), hubs, outils, " \
+                       "resultats (every line carries hub_id, plus evenement (start, all day) and tache (done, assignees); 100 at most, tronque beyond), " \
+                       "projets_trouves [{id, name, hub_id}] (visible projects whose name contains q), conversations [{kind (chat|ping), label, extrait (segments), auteur, date, lieu, url (the Messagerie), hub_id}] " \
+                       "(chat lines and direct messages I can read, 50 at most, newest first; none with sans_chats, with an outil other than chats, and no direct message when projets is set), " \
+                       "contacts [{id, nom, email, hub_id}] (20 per hub), facettes {personnes [{id, name}], projets [{id, name, hub_id}]}}. " \
+                       "Projects and contacts ignore the other filters, as in v1. Requires projecto; q capped at 200 chars; an empty q returns no line.",
           "parameters" => [
             { "name" => "q", "in" => "query", "schema" => { "type" => "string" } },
             { "name" => "outil", "in" => "query", "schema" => { "type" => "string", "enum" => SearchController::TOOL_FACETS.keys } },
             { "name" => "tri", "in" => "query", "schema" => { "type" => "string", "enum" => SearchController::SORTS } },
-            { "name" => "periode", "in" => "query", "schema" => { "type" => "string", "enum" => SearchController::TIME_RANGES } }
+            { "name" => "periode", "in" => "query", "schema" => { "type" => "string", "enum" => SearchController::TIME_RANGES } },
+            { "name" => "personne", "in" => "query", "schema" => { "type" => "integer" } },
+            { "name" => "sans_chats", "in" => "query", "schema" => { "type" => "boolean" } },
+            { "name" => "archives", "in" => "query", "schema" => { "type" => "boolean" } },
+            { "name" => "projets", "in" => "query", "schema" => { "type" => "string" } },
+            { "name" => "portee", "in" => "query", "schema" => { "type" => "string", "enum" => %w[current] } },
+            { "name" => "projet", "in" => "query", "schema" => { "type" => "integer" } },
+            { "name" => "hub_id", "in" => "query", "schema" => { "type" => "integer" } }
           ]
         }
       },

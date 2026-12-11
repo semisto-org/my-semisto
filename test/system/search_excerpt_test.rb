@@ -17,7 +17,7 @@ class SearchExcerptTest < ApplicationSystemTestCase
 
   test "search results show highlighted excerpts, tool icon and a tip" do
     sign_in_as @user
-    visit search_path(q: "budget")
+    visit search_path(ancienne: 1, q: "budget")
     assert_selector "[data-testid=search-result]", minimum: 2
     assert_selector "[data-testid=search-result-icon]", minimum: 2
     assert_selector "[data-testid=search-excerpt] mark", minimum: 1
