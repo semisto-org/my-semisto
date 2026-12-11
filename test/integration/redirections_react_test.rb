@@ -1870,7 +1870,7 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
   def lignes_restes
     base = "/app/projets/#{@projet_restes.id}"
     [
-      [ "tools#edit", edit_tool_path(@salon), "#{base}/reglages/outils/#{@salon.id}" ],
+      [ "tools#edit", edit_project_tool_path(@projet_restes, @salon), "#{base}/reglages/outils/#{@salon.id}" ],
       [ "hubs#index", hubs_path, "/app/hubs" ],
       [ "hub_settings/finance_categories#index", hub_settings_finance_categories_path, "/app/hub/reglages/categories-financieres" ],
       [ "adminland/people_merges#new", adminland_new_people_merge_path(survivor_id: @survivant.id, absorbed_id: @absorbe.id),
@@ -1885,18 +1885,18 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
       get v1
       assert_redirected_to react, "#{cle} (#{v1})"
     end
-    get edit_tool_path(@agenda)
+    get edit_project_tool_path(@projet_restes, @agenda)
     assert_redirected_to "/app/projets/#{@projet_restes.id}/reglages/outils/#{@agenda.id}"
   end
 
   test "restes : `?ancienne=1`, le cadre Turbo et la prise d'identité gardent la page v1" do
     decor_restes
-    [ edit_tool_path(@salon), hubs_path, hub_settings_finance_categories_path,
+    [ edit_project_tool_path(@projet_restes, @salon), hubs_path, hub_settings_finance_categories_path,
       adminland_new_people_merge_path(survivor_id: @survivant.id, absorbed_id: @absorbe.id), participant_list_path(@liste_vide) ].each do |chemin|
       get chemin, params: { ancienne: 1 }
       assert_not response.redirect?, "#{chemin} ?ancienne=1 → #{response.location}"
     end
-    get edit_tool_path(@salon), headers: { "Turbo-Frame" => "tool_edit" }
+    get edit_project_tool_path(@projet_restes, @salon), headers: { "Turbo-Frame" => "tool_edit" }
     assert_not response.redirect?, "un cadre Turbo n'est jamais redirigé"
 
     @projet_restes.project_memberships.find_or_create_by!(user: @survivant)
@@ -1923,10 +1923,11 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
   end
 
   test "restes : un outil ou un projet d'un autre hub reste un 404, jamais une redirection" do
+    decor_restes
     etranger = Project.create!(hub: @other_hub, name: "Ailleurs", kind: "circle", creator: @user)
     salon = etranger.install_tool!(kind: "campfire", name: "Chat", creator: @user)
     liste = Recording.compose!(bucket: etranger, creator: @user, recordable: ParticipantList.new, title: "Participants")
-    [ edit_tool_path(salon), participant_list_path(liste), edit_tool_path(0) ].each do |chemin|
+    [ edit_project_tool_path(etranger, salon), participant_list_path(liste), edit_project_tool_path(@projet_restes, 0) ].each do |chemin|
       get chemin
       assert_response :not_found, chemin
     end
