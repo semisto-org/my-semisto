@@ -18,8 +18,8 @@ class PermaToolbarCompletenessTest < ActionDispatch::IntegrationTest
   WITH_TOOLBAR = %w[
     BuilderRequest
     Card CardColumn CardTable CloudLink Document HillChartSnapshot Inbox
-    InboxForward Message MessageBoard Palette ParticipantList Concept Question
-    Questionnaire Todo Todolist Todoset Upload Vault
+    InboxForward Message MessageBoard Palette ParticipantList Concept
+    Todo Todolist Todoset Upload Vault
     RetrospectiveBoard Retrospective
   ].freeze
 
@@ -44,6 +44,10 @@ class PermaToolbarCompletenessTest < ActionDispatch::IntegrationTest
     # 2026-10-29 — le calendrier de projet n'est plus un écran : sa route
     # renvoie au calendrier du hub, filtré sur le projet.
     "Schedule" => "route de redirection vers le calendrier du hub filtré sur le projet, sans vue propre",
+    # Nettoyage v1 : outil caché sans écran React, leur adresse mène au projet en
+    # React (`/app/projets/:id`) ; les gabarits v1 sont supprimés.
+    "Question" => "adresse v1 qui redirige vers le projet en React, sans vue propre",
+    "Questionnaire" => "adresse v1 qui redirige vers le projet en React, sans vue propre",
     "RetroNote" => "route de redirection vers sa rétrospective (ancre du post-it), sans vue propre : la barre vit sur la rétro"
   }.freeze
 
