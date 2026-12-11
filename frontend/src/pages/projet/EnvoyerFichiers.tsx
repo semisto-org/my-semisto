@@ -13,7 +13,7 @@ import { aide, bouton, carte, champ, Chargement, Entete, etiquette, focus, Intro
 // fichier qui échoue n'empêche pas les autres d'arriver, et l'écran nomme
 // ceux qui ne sont pas passés. Les gros fichiers (jusqu'à 5 Go, le plafond de la
 // v1) partent aussi par l'envoi direct, avec leur progression et un bouton pour
-// annuler. Le glisser-déposer dans la liste du coffre reste dans l'ancienne version.
+// annuler. Le glisser-déposer sur la liste du dossier (`DepotSurLaListe`) prend le même chemin d'envoi.
 
 const raison = (code: string) =>
   code === "too_large" ? `plus de ${tailleLisible(TAILLE_MAX)}` : code === "read_only_project" ? "projet en lecture seule" : "envoi interrompu";

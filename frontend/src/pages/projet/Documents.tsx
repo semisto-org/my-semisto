@@ -5,7 +5,11 @@ import {
   useBrouillons,
   useDossier,
   useFicheProjet,
+  useExpansionDossier,
   useFilDAriane,
+  useGarderOuverts,
+  useRangerCoffre,
+  type ArchiveDossier,
   type Brouillon,
   type ContenuDossier,
   type Dossier,
@@ -17,8 +21,10 @@ import { lienBrouillonDocument, lienDuDocument, lienNouveauDocument } from "../.
 import { lienDuLienCloud, lienNouveauLienCloud } from "../../api/projectCloudLink";
 import { lienModifierDossier, lienNouveauDossier } from "../../api/projectFolder";
 import { lienDuFichier, lienEnvoyerFichiers } from "../../api/projectUpload";
+import { ouvrirRecording } from "../../lib/v1";
 import { dateLongue, heure, ilYa } from "../../lib/dates";
 import { useAnnonceDArrivee } from "./annonceDArrivee";
+import { DepotSurLaListe, TYPE_LIGNE } from "./DepotSurLaListe";
 import { DocumentsEnTete } from "./DocumentsEnTete";
 import { BarreSelection } from "./SelectionCoffre";
 
@@ -28,8 +34,13 @@ import { BarreSelection } from "./SelectionCoffre";
 // du menu « + Nouveau »). Un dossier qui n'est pas la racine se renomme et se
 // déplace par « Renommer ou déplacer ». Les quatre tris de la v1, « Par type »
 // par défaut : l'ordre rendu par le serveur. « Sélectionner » ouvre les gestes
-// groupés de la v1 (déplacer, copier, renommer, colorer, archiver, corbeille) ;
-// seul le zip du dossier n'est pas porté (il fabrique un fichier).
+// groupés de la v1 (déplacer, copier, renommer, colorer, archiver, corbeille).
+// Le filtre par type (`?type=`) et par extension (`?fichier=`), « Garder les
+// dossiers ouverts » (avec l'ouverture des dossiers en place) et « Télécharger
+// ce dossier » (le zip, fabriqué par la route v1 puis rendu ici) en font partie.
+// « Rangés à la main » se range ici : glisser une ligne, ou « Monter » et
+// « Descendre » au clavier (v1 `reorder_vault_path`). Des fichiers déposés sur
+// la liste partent comme par « Envoyer des fichiers » (`DepotSurLaListe`).
 
 const bouton =
   "inline-flex min-h-11 items-center justify-center rounded-lg px-3 text-[15px] font-bold no-underline focus-visible:outline-2 focus-visible:outline-brand-600";
@@ -41,6 +52,17 @@ const TRIS: [Tri, string][] = [
   ["recents", "Récents"],
   ["manuel", "Rangés à la main"],
 ];
+
+// Les types du filtre : la valeur de `?type=` et le genre d'élément qu'elle garde.
+const TYPES: [string, string, ElementCoffre["recordable_type"] | "Vault" | null][] = [
+  ["tout", "Tout", null],
+  ["dossiers", "Dossiers", "Vault"],
+  ["documents", "Documents", "Document"],
+  ["fichiers", "Fichiers", "Upload"],
+  ["liens", "Liens cloud", "CloudLink"],
+];
+
+export const extensionDe = (nom: string | null | undefined) => (nom ? (/\.([a-z0-9]{1,12})$/i.exec(nom)?.[1]?.toLowerCase() ?? null) : null);
 
 type Ligne = { type: "dossier"; r: Dossier } | { type: "element"; r: ElementCoffre };
 
@@ -114,6 +136,9 @@ export function Documents({ projetId: projetImpose, base, enTete, avis }: Docume
   const [params, setParams] = useSearchParams();
   const triDemande = params.get("tri");
   const tri: Tri = TRIS.some(([t]) => t === triDemande) ? (triDemande as Tri) : "type";
+  const typeDemande = params.get("type");
+  const typeChoisi = TYPES.find(([t]) => t === typeDemande)?.[0] ?? "tout";
+  const fichierDemande = params.get("fichier");
   const [filtre, setFiltre] = useState("");
   const [aFiltre, setAFiltre] = useState(false);
   const titre = useRef<HTMLHeadingElement>(null);
@@ -134,7 +159,7 @@ export function Documents({ projetId: projetImpose, base, enTete, avis }: Docume
   const defaut = coffres.find((t) => t.enabled)?.root_recording_id ?? null;
   const cible = demande ?? defaut;
 
-  const dossier = useDossier(cible, hubId);
+  const dossier = useDossier(cible, hubId, true);
   const brut: ContenuDossier | null = dossier.data?.vault ?? null;
   const fil = useFilDAriane(brut as Maillon | null, racines, projetId, hubId);
   const outil = fil.data ? (coffres.find((t) => t.root_recording_id === fil.data?.racine) ?? null) : null;
@@ -148,12 +173,13 @@ export function Documents({ projetId: projetImpose, base, enTete, avis }: Docume
   const enChargement =
     projets.isPending || (hubId !== null && fiche.isPending) || (cible !== null && dossier.isPending) || (brut !== null && fil.isPending);
 
-  const changerTri = (t: Tri) => {
+  const changerParam = (cle: string, valeur: string | null) => {
     const suivant = new URLSearchParams(params);
-    if (t === "type") suivant.delete("tri");
-    else suivant.set("tri", t);
+    if (valeur === null) suivant.delete(cle);
+    else suivant.set(cle, valeur);
     setParams(suivant, { replace: true });
   };
+  const changerTri = (t: Tri) => changerParam("tri", t === "type" ? null : t);
 
   const viderFiltre = () => {
     setFiltre("");
@@ -200,19 +226,134 @@ export function Documents({ projetId: projetImpose, base, enTete, avis }: Docume
     [courant],
   );
   const motif = filtre.trim();
+  // Les extensions réellement présentes dans CE dossier (comme la v1) : une
+  // extension demandée qui n'y est pas ne filtre rien.
+  const extensions = useMemo(
+    () => [...new Set(toutes.flatMap((l) => (l.r.recordable_type === "Upload" ? [extensionDe(l.r.file?.filename)] : [])).filter((e): e is string => !!e))].sort(),
+    [toutes],
+  );
+  const fichier = fichierDemande && extensions.includes(fichierDemande) ? fichierDemande : null;
+  const genreGarde = TYPES.find(([t]) => t === typeChoisi)?.[2] ?? null;
   const lignes = useMemo(() => {
     const m = plat(motif);
     return trier(
-      toutes.filter((l) => !m || plat(l.r.title).includes(m)),
+      toutes.filter(
+        (l) =>
+          (!m || plat(l.r.title).includes(m)) &&
+          (!genreGarde || l.r.recordable_type === genreGarde) &&
+          (!fichier || (l.r.recordable_type === "Upload" && extensionDe(l.r.file?.filename) === fichier)),
+      ),
       tri,
     );
-  }, [toutes, motif, tri]);
+  }, [toutes, motif, tri, genreGarde, fichier]);
+  const filtreActif = motif !== "" || genreGarde !== null || fichier !== null;
+
+  // Les dossiers ouverts en place et « garder ouverts » : lus du serveur, puis
+  // tenus ici pour répondre au clic sans attendre l'aller-retour.
+  const vueServeur = dossier.data?.view;
+  const cleVue = JSON.stringify([courant?.id, vueServeur?.keep_folders_open, vueServeur?.open_folder_ids]);
+  const [ouverts, setOuverts] = useState<number[]>([]);
+  const [garder, setGarder] = useState(false);
+  useEffect(() => {
+    setOuverts(vueServeur?.open_folder_ids ?? []);
+    setGarder(vueServeur?.keep_folders_open ?? false);
+  }, [cleVue]);
+  // « Rangés à la main » : l'ordre complet du dossier (filtre ou non), et ce
+  // qui se glisse. Le focus revient sur le bouton pressé une fois la ligne déplacée.
+  const ranger = useRangerCoffre();
+  const glisse = useRef<number | null>(null);
+  const focusApres = useRef<string | null>(null);
+  useEffect(() => {
+    if (focusApres.current === null) return;
+    const bouton = cadre.current?.querySelector<HTMLElement>(`[data-rang="${focusApres.current}"]`);
+    focusApres.current = null;
+    bouton?.focus();
+  }, [lignes]);
+  const peutRanger = ecrivable && tri === "manuel" && hubId !== null && courant !== null;
+  const deplacer = (id: number, cibleId: number, bouton: string | null) => {
+    if (!peutRanger || !courant || id === cibleId || ranger.isPending) return;
+    const ordre = trier(toutes, "manuel").map((l) => l.r.id);
+    const de = ordre.indexOf(id);
+    const vers = ordre.indexOf(cibleId);
+    if (de < 0 || vers < 0) return;
+    ordre.splice(vers, 0, ...ordre.splice(de, 1));
+    const titre = toutes.find((l) => l.r.id === id)?.r.title ?? "";
+    const position = lignes.map((l) => l.r.id).indexOf(cibleId) + 1;
+    if (bouton) focusApres.current = bouton;
+    ranger.mutate(
+      { vaultId: courant.id, hubId: hubId as number, ids: ordre },
+      {
+        onSuccess: () => setRetourGeste(`« ${titre} » rangé en position ${position} sur ${lignes.length}.`),
+        onError: () => setRetourGeste(`Impossible de ranger « ${titre} ». L'ordre n'a pas changé.`),
+      },
+    );
+  };
+  const voisin = (id: number, sens: -1 | 1) => lignes[lignes.findIndex((l) => l.r.id === id) + sens]?.r.id ?? null;
+  const rangDe = (id: number): Rang | null =>
+    !peutRanger
+      ? null
+      : {
+          monter: () => {
+            const v = voisin(id, -1);
+            if (v !== null) deplacer(id, v, `${id}-monter`);
+          },
+          descendre: () => {
+            const v = voisin(id, 1);
+            if (v !== null) deplacer(id, v, `${id}-descendre`);
+          },
+          premier: voisin(id, -1) === null,
+          dernier: voisin(id, 1) === null,
+          glisse: {
+            debut: () => {
+              glisse.current = id;
+            },
+            fin: () => {
+              glisse.current = null;
+            },
+            survole: () => glisse.current !== null && glisse.current !== id,
+            depose: () => {
+              if (glisse.current !== null) deplacer(glisse.current, id, null);
+              glisse.current = null;
+            },
+          },
+        };
+
+  const expansion = useExpansionDossier(hubId ?? 0);
+  const garderOuverts = useGarderOuverts(hubId ?? 0);
+  const basculer = (d: Dossier, ouvrir: boolean) => {
+    setOuverts((cur) => (ouvrir ? [...cur, d.id] : cur.filter((x) => x !== d.id)));
+    // Replier alors que « garder ouverts » est actif : le serveur fige les autres et éteint le réglage.
+    if (!ouvrir && garder) {
+      setOuverts(courant!.folders.map((f) => f.id).filter((x) => x !== d.id));
+      setGarder(false);
+    }
+    expansion.mutate(
+      { id: d.id, ouvert: ouvrir },
+      {
+        onError: () => setRetourGeste(`Impossible ${ouvrir ? "d'ouvrir" : "de replier"} « ${d.title} ».`),
+        onSuccess: () => setRetourGeste(`« ${d.title} » ${ouvrir ? "ouvert" : "replié"}.`),
+      },
+    );
+  };
+  const changerGarder = (v: boolean) => {
+    setGarder(v);
+    if (v) setOuverts(courant!.folders.map((f) => f.id));
+    garderOuverts.mutate(v, {
+      onError: () => {
+        setGarder(!v);
+        setRetourGeste("Impossible de changer ce réglage.");
+      },
+      onSuccess: () => setRetourGeste(v ? "Les dossiers restent ouverts." : "Les dossiers ne restent plus ouverts."),
+    });
+  };
 
   const annonce = !courant
     ? ""
-    : motif
+    : filtreActif
       ? lignes.length === 0
-        ? `Aucun élément ne correspond à « ${motif} ».`
+        ? motif
+          ? `Aucun élément ne correspond à « ${motif} ».`
+          : "Aucun élément ne correspond à ce filtre."
         : elements(lignes.length)
       : aFiltre
         ? elements(toutes.length)
@@ -377,6 +518,52 @@ export function Documents({ projetId: projetImpose, base, enTete, avis }: Docume
           </div>
         </div>
 
+        <div className="flex flex-wrap items-center gap-3">
+          <div role="group" aria-label="Afficher" className="flex flex-wrap gap-1 rounded-xl bg-loam-100 p-1">
+            {TYPES.map(([t, libelle]) => (
+              <button
+                key={t}
+                type="button"
+                aria-pressed={typeChoisi === t}
+                onClick={() => changerParam("type", t === "tout" ? null : t)}
+                className={`${bouton} min-h-10 ${typeChoisi === t ? "bg-white text-brand-800 shadow-sm" : "text-loam-600 hover:text-brand-800"}`}
+              >
+                {libelle}
+              </button>
+            ))}
+          </div>
+          {extensions.length > 0 && (
+            <label className="flex items-center gap-2 text-[15px] font-bold text-loam-800">
+              Type de fichier
+              <select
+                value={fichier ?? ""}
+                onChange={(e) => changerParam("fichier", e.target.value || null)}
+                className="min-h-11 rounded-lg border border-loam-900/15 bg-white px-3 text-[15px] font-normal text-loam-900 focus-visible:outline-2 focus-visible:outline-brand-600"
+              >
+                <option value="">Tous les types</option>
+                {extensions.map((e) => (
+                  <option key={e} value={e}>
+                    {e.toUpperCase()}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+          {courant.folders.length > 0 && hubId !== null && (
+            <label className="inline-flex min-h-11 cursor-pointer items-center gap-2 text-[15px] text-loam-800">
+              <input
+                type="checkbox"
+                checked={garder}
+                onChange={(e) => changerGarder(e.target.checked)}
+                className="h-5 w-5 accent-brand-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600"
+              />
+              Garder les dossiers ouverts
+            </label>
+          )}
+          {/* La v1 refuse la DEMANDE de zip au lecteur (`vaults#download` est gardé par l'écriture) : seule la demande lui est cachée, il garde l'archive prête et l'état. */}
+          <TelechargerLeDossier dossierId={courant.id} archive={vueServeur?.archive ?? null} ecrivable={ecrivable} />
+        </div>
+
         {dossier.data?.truncated && (
           <div className="rounded-lg bg-humus-50 px-3 py-2 text-sm text-loam-800">
             <p className="m-0">La liste est coupée : ce dossier compte plus d'éléments que cet écran n'en affiche.</p>
@@ -386,6 +573,7 @@ export function Documents({ projetId: projetImpose, base, enTete, avis }: Docume
         {selection !== null && ecrivable && hubId !== null && (
           <div ref={barreSelection} tabIndex={-1} className="focus:outline-none">
             <BarreSelection
+              projetId={projetId}
               vaultId={courant.id}
               hubId={hubId}
               ids={selection}
@@ -410,12 +598,15 @@ export function Documents({ projetId: projetImpose, base, enTete, avis }: Docume
           </div>
         )}
 
+        <DepotSurLaListe projetId={projetId} vaultId={courant.id} hubId={hubId ?? 0} actif={ecrivable && hubId !== null} annoncer={setRetourGeste}>
         {lignes.length === 0 ? (
           <p className="m-0 text-loam-700">
             {motif ? (
               <>
                 Aucun élément ne correspond à «{" "}<span className="[overflow-wrap:anywhere]">{motif}</span>{" "}».
               </>
+            ) : filtreActif ? (
+              "Aucun élément ne correspond à ce filtre."
             ) : (
               "Ce dossier est vide."
             )}
@@ -433,11 +624,39 @@ export function Documents({ projetId: projetImpose, base, enTete, avis }: Docume
                 ouvrirDossier={viderFiltre}
                 coche={selection === null ? null : selection.includes(l.r.id)}
                 onCocher={(v) => setSelection((cur) => (cur ?? []).filter((x) => x !== l.r.id).concat(v ? [l.r.id] : []))}
+                ouvert={l.type === "dossier" ? ouverts.includes(l.r.id) : null}
+                onBasculer={(o) => basculer(l.r as Dossier, o)}
+                rang={rangDe(l.r.id)}
+                apercu={
+                  l.type === "dossier" && ouverts.includes(l.r.id) && hubId !== null ? (
+                    <ApercuDossier
+                      id={l.r.id}
+                      hubId={hubId}
+                      rendre={(x) => (
+                        <LigneCoffre
+                          key={x.r.id}
+                          ligne={x}
+                          lienDossier={lienDossier}
+                          lienDocument={(d) => lienDuDocument(projetId, d)}
+                          lienFichier={(f) => lienDuFichier(projetId, f)}
+                          lienLien={(y) => lienDuLienCloud(projetId, y)}
+                          ouvrirDossier={viderFiltre}
+                          coche={null}
+                          onCocher={() => undefined}
+                          ouvert={null}
+                          onBasculer={() => undefined}
+                          rang={null}
+                          apercu={null}
+                        />
+                      )}
+                    />
+                  ) : null
+                }
               />
             ))}
           </ul>
         )}
-
+        </DepotSurLaListe>
       </section>
     );
   }
@@ -579,9 +798,23 @@ type PropsLigne = {
   // En mode « Sélectionner » : la case de la ligne (null hors du mode).
   coche: boolean | null;
   onCocher: (v: boolean) => void;
+  // Un dossier se déplie en place : null pour tout autre élément.
+  ouvert: boolean | null;
+  onBasculer: (ouvrir: boolean) => void;
+  // « Rangés à la main » : monter, descendre, glisser (null hors de ce tri, ou en lecture seule).
+  rang: Rang | null;
+  apercu: ReactNode;
 };
 
-function LigneCoffre({ ligne, lienDossier, lienDocument, lienFichier, lienLien, ouvrirDossier, coche, onCocher }: PropsLigne) {
+type Rang = {
+  monter: () => void;
+  descendre: () => void;
+  premier: boolean;
+  dernier: boolean;
+  glisse: { debut: () => void; fin: () => void; survole: () => boolean; depose: () => void };
+};
+
+function LigneCoffre({ ligne, lienDossier, lienDocument, lienFichier, lienLien, ouvrirDossier, coche, onCocher, ouvert, onBasculer, rang, apercu }: PropsLigne) {
   const r = ligne.r;
   let genre: string;
   let detail: string | null = null;
@@ -603,7 +836,41 @@ function LigneCoffre({ ligne, lienDossier, lienDocument, lienFichier, lienLien, 
   }
 
   return (
-    <li className="relative flex min-h-16 flex-wrap items-center gap-x-3 gap-y-1 border-b border-loam-900/10 py-3 hover:bg-loam-50" data-type={r.recordable_type}>
+    <li
+      className="relative flex min-h-16 flex-wrap items-center gap-x-3 gap-y-1 border-b border-loam-900/10 py-3 hover:bg-loam-50"
+      data-type={r.recordable_type}
+      draggable={rang ? true : undefined}
+      onDragStart={
+        rang
+          ? (e) => {
+              e.dataTransfer.setData(TYPE_LIGNE, String(r.id));
+              e.dataTransfer.effectAllowed = "move";
+              rang.glisse.debut();
+            }
+          : undefined
+      }
+      onDragEnd={rang ? rang.glisse.fin : undefined}
+      onDragOver={
+        rang
+          ? (e) => {
+              if (rang.glisse.survole()) {
+                e.preventDefault();
+                e.dataTransfer.dropEffect = "move";
+              }
+            }
+          : undefined
+      }
+      onDrop={
+        rang
+          ? (e) => {
+              if (!rang.glisse.survole()) return;
+              e.preventDefault();
+              e.stopPropagation();
+              rang.glisse.depose();
+            }
+          : undefined
+      }
+    >
       {coche !== null && (
         <label className="relative z-10 inline-flex h-11 w-11 flex-none cursor-pointer items-center justify-center">
           <input
@@ -614,6 +881,17 @@ function LigneCoffre({ ligne, lienDossier, lienDocument, lienFichier, lienLien, 
             className="h-5 w-5 accent-brand-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600"
           />
         </label>
+      )}
+      {ouvert !== null && (
+        <button
+          type="button"
+          aria-expanded={ouvert}
+          aria-label={`${ouvert ? "Replier" : "Ouvrir"} le dossier ${r.title}`}
+          onClick={() => onBasculer(!ouvert)}
+          className="relative z-10 inline-flex h-11 w-11 flex-none items-center justify-center rounded-lg text-loam-700 hover:bg-loam-100 focus-visible:outline-2 focus-visible:outline-brand-600"
+        >
+          <span aria-hidden="true">{ouvert ? "▾" : "▸"}</span>
+        </button>
       )}
       <IconeType type={r.recordable_type} />
       <div className="min-w-0 flex-1">
@@ -636,6 +914,30 @@ function LigneCoffre({ ligne, lienDossier, lienDocument, lienFichier, lienLien, 
         {legende && <p className="m-0 text-sm text-loam-700 [overflow-wrap:anywhere]">{legende}</p>}
       </div>
       <span className="hidden flex-none text-xs text-loam-600 sm:inline">Ajouté {ilYa(r.created_at)}</span>
+      {rang && (
+        <span className="relative z-10 flex flex-none items-center gap-1">
+          <button
+            type="button"
+            data-rang={`${r.id}-monter`}
+            aria-label={`Monter ${r.title}`}
+            aria-disabled={rang.premier || undefined}
+            onClick={rang.monter}
+            className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg border border-loam-900/15 bg-white text-loam-800 hover:bg-loam-100 aria-disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-brand-600"
+          >
+            <span aria-hidden="true">▲</span>
+          </button>
+          <button
+            type="button"
+            data-rang={`${r.id}-descendre`}
+            aria-label={`Descendre ${r.title}`}
+            aria-disabled={rang.dernier || undefined}
+            onClick={rang.descendre}
+            className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg border border-loam-900/15 bg-white text-loam-800 hover:bg-loam-100 aria-disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-brand-600"
+          >
+            <span aria-hidden="true">▼</span>
+          </button>
+        </span>
+      )}
       {lienExterne && (
         <a
           href={lienExterne.href}
@@ -648,7 +950,76 @@ function LigneCoffre({ ligne, lienDossier, lienDocument, lienFichier, lienLien, 
           <span aria-hidden="true">↗</span>
         </a>
       )}
+      {apercu}
     </li>
+  );
+}
+
+// Le contenu d'un dossier ouvert en place : ses sous-dossiers et ses éléments,
+// lus comme le dossier lui-même (même requête, donc partagée avec son écran).
+function ApercuDossier({ id, hubId, rendre }: { id: number; hubId: number; rendre: (l: Ligne) => ReactNode }) {
+  const q = useDossier(id, hubId);
+  const v = q.data?.vault;
+  const lignes: Ligne[] = v ? [...v.folders.map((r) => ({ type: "dossier" as const, r })), ...v.items.map((r) => ({ type: "element" as const, r }))] : [];
+  return (
+    <div className="relative ml-6 basis-full border-l border-loam-900/10 pl-3">
+      {q.isPending ? (
+        <p role="status" className="m-0 py-2 text-sm text-loam-500">
+          Chargement du dossier…
+        </p>
+      ) : q.isError ? (
+        <p role="alert" className="m-0 py-2 text-sm text-loam-700">
+          Impossible de charger ce dossier.
+        </p>
+      ) : lignes.length === 0 ? (
+        <p className="m-0 py-2 text-sm text-loam-700">Ce dossier est vide.</p>
+      ) : (
+        <ul className="m-0 list-none p-0">{lignes.map(rendre)}</ul>
+      )}
+    </div>
+  );
+}
+
+// « Télécharger ce dossier » : le zip se fabrique par la route v1 (la porte
+// /ouvrir pose le hub du dossier, puis ramène ici avec son message). Prête,
+// l'archive se télécharge directement ; en préparation, on le dit et on relit.
+function TelechargerLeDossier({ dossierId, archive, ecrivable }: { dossierId: number; archive: ArchiveDossier | null; ecrivable: boolean }) {
+  if (!archive) return null;
+  const lien = "inline-flex min-h-11 items-center rounded-lg px-2 text-[15px] font-bold text-brand-700 underline focus-visible:outline-2 focus-visible:outline-brand-600";
+  const demande = `${ouvrirRecording(dossierId)}?geste=telecharger`;
+  // En préparation : l'état se dit à tous ; « Télécharger ce dossier » reste là à côté pour qui écrit (comme la v1).
+  if (archive.state === "preparing")
+    return (
+      <span className="inline-flex flex-wrap items-center gap-2">
+        <span role="status" className="inline-flex min-h-11 items-center text-[15px] text-loam-700">
+          L'archive de ce dossier est en préparation…
+        </span>
+        {ecrivable && (
+          <a href={demande} className={lien}>
+            Télécharger ce dossier
+          </a>
+        )}
+      </span>
+    );
+  if (archive.state === "ready" && archive.file?.download_url)
+    return (
+      <span className="inline-flex flex-wrap items-center gap-2">
+        <a href={archive.file.download_url} className={lien}>
+          Télécharger l'archive ({taille(archive.file.byte_size)})
+        </a>
+        {ecrivable && (
+          <a href={demande} className={`${lien} font-normal`}>
+            Préparer une nouvelle archive
+          </a>
+        )}
+      </span>
+    );
+  // Ni prête ni en préparation (aucune, ou disparue) : seule la demande reste, donc rien pour le lecteur.
+  if (!ecrivable) return null;
+  return (
+    <a href={demande} className={lien}>
+      {archive.state === "missing" ? "Préparer à nouveau l'archive de ce dossier" : "Télécharger ce dossier"}
+    </a>
   );
 }
 

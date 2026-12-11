@@ -157,7 +157,7 @@ class VaultBulkActionsTest < ActionDispatch::IntegrationTest
     folder!("Archives")
     document!("A")
 
-    get vault_path(@vault)
+    get vault_path(@vault, ancienne: 1)
     assert_response :success
     %w[move copy rename download archive trash].each do |action|
       assert_select "[data-testid='vault-bulk-#{action}']", 1, "le geste #{action} doit être offert"
@@ -243,7 +243,7 @@ class VaultBulkActionsTest < ActionDispatch::IntegrationTest
     folder = folder!("Photos")
     folder.recordable.update!(color: "green")
 
-    get vault_path(@vault)
+    get vault_path(@vault, ancienne: 1)
     assert_select "[data-testid='vault-folder-color']", 1
   end
 

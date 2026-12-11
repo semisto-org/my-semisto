@@ -90,11 +90,11 @@ class DocsWebTest < ActionDispatch::IntegrationTest
 
   # 1079 — menu « + Nouveau » qui regroupe les créations (parité Basecamp).
   test "le vault expose un menu + Nouveau regroupant document/import/dossier/lien cloud" do
-    get vault_path(@vault)
+    get vault_path(@vault, ancienne: 1)
     assert_response :success
     assert_select "[data-testid=vault-new-menu]", 1
     assert_select "[data-testid=vault-new-menu] [data-testid=vault-new-document][href=?]", new_vault_document_path(@vault)
-    assert_select "[data-testid=vault-new-menu] [data-testid=vault-new-cloud-link][href=?]", new_vault_cloud_link_path(@vault)
+    assert_select "[data-testid=vault-new-menu] [data-testid=vault-new-cloud-link][href=?]", new_vault_cloud_link_path(@vault, ancienne: 1)
     assert_select "[data-testid=vault-new-menu] [data-testid=vault-upload-form]", 1
     assert_select "[data-testid=vault-new-menu] [data-testid=vault-folder-form]", 1
   end
@@ -104,7 +104,7 @@ class DocsWebTest < ActionDispatch::IntegrationTest
     doc = Recording.compose!(bucket: @project, creator: @user, parent: @vault, recordable: Document.new, title: "Charte")
     Recording.compose!(bucket: @project, creator: @user, parent: @vault, recordable: Vault.new, title: "Archives")
 
-    get vault_path(@vault)
+    get vault_path(@vault, ancienne: 1)
     assert_response :success
     assert_select "[data-testid=vault-toolbar]", 1
     assert_select "[data-testid=vault-type-filter] [data-testid=vault-filter]", 5  # Tout/Dossiers/Documents/Fichiers/Liens
@@ -120,7 +120,7 @@ class DocsWebTest < ActionDispatch::IntegrationTest
     Recording.compose!(bucket: @project, creator: @user, parent: @vault, recordable: Document.new, title: "Charte")
     Recording.compose!(bucket: @project, creator: @user, parent: @vault, recordable: Vault.new, title: "Archives")
 
-    get vault_path(@vault, type: "documents")
+    get vault_path(@vault, type: "documents", ancienne: 1)
     assert_response :success
     assert_match "Charte", response.body
     # ISC-154 — l'assertion portait sur le corps BRUT ; depuis que la barre
@@ -141,12 +141,12 @@ class DocsWebTest < ActionDispatch::IntegrationTest
                             title: "Tableur de suivi")
     Recording.compose!(bucket: @project, creator: @user, parent: @vault, recordable: Document.new, title: "Charte")
 
-    get vault_path(@vault)
+    get vault_path(@vault, ancienne: 1)
     assert_response :success
     assert_select "[data-testid=vault-item]", 2
     assert_select "a[href=?]", cloud_link_path(cl)
 
-    get vault_path(@vault, type: "cloud_links")
+    get vault_path(@vault, type: "cloud_links", ancienne: 1)
     assert_response :success
     assert_match "Tableur de suivi", response.body
     assert_no_match(/Charte/, response.body)
@@ -159,7 +159,7 @@ class DocsWebTest < ActionDispatch::IntegrationTest
     up.recordable.file.attach(io: File.open(Rails.root.join("test/fixtures/files/avatar.png")),
                               filename: "avatar.png", content_type: "image/png")
 
-    get vault_path(@vault)
+    get vault_path(@vault, ancienne: 1)
     assert_response :success
     assert_select "[data-controller~=lightbox]", 1
     assert_select "[data-testid=lightbox-modal]", 1
@@ -167,7 +167,7 @@ class DocsWebTest < ActionDispatch::IntegrationTest
     # Un fichier non prévisualisable reste un lien vers sa page.
     txt = Recording.compose!(bucket: @project, creator: @user, parent: @vault, recordable: Upload.new, title: "notes.txt")
     txt.recordable.file.attach(io: StringIO.new("hello"), filename: "notes.txt", content_type: "text/plain")
-    get vault_path(@vault)
+    get vault_path(@vault, ancienne: 1)
     assert_select "a[href=?]", upload_path(txt)
   end
 
@@ -214,7 +214,7 @@ class DocsWebTest < ActionDispatch::IntegrationTest
     d1 = Recording.compose!(bucket: @project, creator: @user, parent: @vault, recordable: Document.new, title: "A")
     d2 = Recording.compose!(bucket: @project, creator: @user, parent: @vault, recordable: Document.new, title: "B")
 
-    get vault_path(@vault)
+    get vault_path(@vault, ancienne: 1)
     assert_response :success
     assert_select "[data-controller~=bulk-select]", 1
     assert_select "[data-testid=vault-bulk-bar]", 1
@@ -241,7 +241,7 @@ class DocsWebTest < ActionDispatch::IntegrationTest
     Recording.compose!(bucket: @project, creator: @user, parent: @vault, recordable: Document.new, title: "Zèbre")
     Recording.compose!(bucket: @project, creator: @user, parent: @vault, recordable: Document.new, title: "Abeille")
 
-    get vault_path(@vault, sort: "name", type: "documents")
+    get vault_path(@vault, sort: "name", type: "documents", ancienne: 1)
     assert_response :success
     assert_operator response.body.index("Abeille"), :<, response.body.index("Zèbre")
   end
@@ -258,7 +258,7 @@ class DocsWebTest < ActionDispatch::IntegrationTest
     pdf.recordable.file.attach(io: File.open(Rails.root.join("test/fixtures/files/document.pdf")),
                                filename: "devis.pdf", content_type: "application/pdf")
 
-    get vault_path(@vault)
+    get vault_path(@vault, ancienne: 1)
     assert_response :success
     types = css_select("[data-testid=vault-file-type]").map(&:text).map(&:strip)
     assert types.any? { |t| t.include?("PNG") }, "le coffre contient un PNG : il doit l'offrir"
@@ -266,14 +266,14 @@ class DocsWebTest < ActionDispatch::IntegrationTest
     assert types.none? { |t| t.include?("DOCX") },
       "une entrée pour un type absent mentirait sur ce que le coffre contient"
 
-    get vault_path(@vault, file_type: "pdf")
+    get vault_path(@vault, file_type: "pdf", ancienne: 1)
     assert_response :success
     assert_match "Devis clôture", response.body
     assert_no_match(/Plan du verger/, response.body)
   end
 
   test "un coffre sans fichier n'affiche pas de menu de type" do
-    get vault_path(@vault)
+    get vault_path(@vault, ancienne: 1)
     assert_select "[data-testid=vault-file-type]", 0
   end
 end

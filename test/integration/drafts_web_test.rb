@@ -310,7 +310,7 @@ class DraftsWebTest < ActionDispatch::IntegrationTest
     draft = Draft.create!(hub: @hub, user: @user, kind: "document", vault_recording: vault,
                           title: "Doc en cours", body: "<div>brouillon</div>")
 
-    get vault_path(vault)
+    get vault_path(vault, ancienne: 1)
     assert_response :success
     assert_select "[data-testid=continue-writing-link][href=?]", edit_draft_path(draft)
   end

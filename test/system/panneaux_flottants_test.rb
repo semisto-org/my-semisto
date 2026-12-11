@@ -222,7 +222,7 @@ class PanneauxFlottantsTest < ApplicationSystemTestCase
   test "#1314 — le menu « + Nouveau » d'un dossier se referme au clic ailleurs et à Échap" do
     vault = @project.install_tool!(kind: "vault", name: "Docs et fichiers", creator: @user).root_recording
     sign_in_as @user
-    visit vault_path(vault)
+    visit vault_path(vault, ancienne: 1)
     assert_selector "h1", text: vault.title, wait: ATTENTE_SERVEUR
 
     # Le titre du dossier : un nœud inerte, loin du menu, et que personne ne

@@ -22,9 +22,30 @@ class VaultArchiveTest < ActionDispatch::IntegrationTest
     assert_redirected_to vault_path(@vault)
     assert @vault.recordable.reload.archive_requested_at.present?
 
-    follow_redirect!
+    # La racine d'un coffre mène à React : la page v1 se lit en `?ancienne=1`.
+    get response.location, params: { ancienne: 1 }
     assert_select "[data-testid='vault-archive-preparing']", 1
     assert_select "[data-testid='vault-archive-download']", 0
+  end
+
+  test "un lecteur qui demande l'archive est refusé, et l'archive prête reste attachée" do
+    get download_vault_path(@vault)
+    perform_enqueued_jobs
+    assert @vault.recordable.reload.archive_ready?
+    demande_avant = @vault.recordable.archive_requested_at
+
+    lecteur = users(:two)
+    @project.update!(access: "invite_only")
+    assert_not @project.writable_by?(lecteur), "le décor : l'autre ne fait que lire"
+    sign_in_as lecteur
+    post switch_hub_path(@hub)
+
+    assert_no_enqueued_jobs(only: VaultZipJob) do
+      get download_vault_path(@vault)
+    end
+    assert_response :forbidden
+    assert @vault.recordable.reload.archive.attached?, "un lecteur ne détruit pas l'archive partagée"
+    assert_equal demande_avant, @vault.recordable.reload.archive_requested_at
   end
 
   test "une fois le job exécuté, l'archive est attachée et le lien remplace l'attente" do
@@ -35,13 +56,13 @@ class VaultArchiveTest < ActionDispatch::IntegrationTest
     perform_enqueued_jobs
 
     assert @vault.recordable.reload.archive.attached?
-    get vault_path(@vault)
+    get vault_path(@vault, ancienne: 1)
     assert_select "[data-testid='vault-archive-download']", 1
     assert_select "[data-testid='vault-archive-preparing']", 0
   end
 
   test "le coffre s'abonne au flux qui fera cesser l'attente" do
-    get vault_path(@vault)
+    get vault_path(@vault, ancienne: 1)
     assert_response :success
     # #804 — la page porte DEUX abonnements depuis que la sidebar Hey! est en
     # temps réel : compter les balises ne dit plus rien. On vérifie celle qui
@@ -60,7 +81,7 @@ class VaultArchiveTest < ActionDispatch::IntegrationTest
 
     folder.archive.blob.service.delete(folder.archive.blob.key)
 
-    get vault_path(@vault)
+    get vault_path(@vault, ancienne: 1)
     assert_response :success
     assert_select "[data-testid='vault-archive-missing']", 1
     assert_select "[data-testid='vault-archive-rebuild']", 1
@@ -92,7 +113,8 @@ class VaultArchiveTest < ActionDispatch::IntegrationTest
 
     get download_vault_path(@vault)
     assert_not @vault.recordable.reload.archive.attached?
-    follow_redirect!
+    # La racine d'un coffre mène à React : la page v1 se lit en `?ancienne=1`.
+    get response.location, params: { ancienne: 1 }
     assert_select "[data-testid='vault-archive-preparing']", 1
   end
 

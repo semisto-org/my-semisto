@@ -74,7 +74,7 @@ class EverythingReuseTest < ActionDispatch::IntegrationTest
   end
 
   test "un FICHIER est rendu par la carte du coffre" do
-    get vault_path(@vault)
+    get vault_path(@vault, ancienne: 1)
     assert_match(/data-testid="vault-item"/, response.body, "outil")
 
     get everything_files_path(ancienne: 1)

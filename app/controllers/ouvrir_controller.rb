@@ -140,7 +140,10 @@ class OuvrirController < ApplicationController
   GESTES_DU_COFFRE = {
     "nouveau_document" => ->(h, r) { h.new_vault_document_path(r) },
     "nouveau_lien" => ->(h, r) { h.new_vault_cloud_link_path(r) },
-    "nouveau" => ->(h, r) { h.vault_path(r, nouveau: 1) }
+    "nouveau" => ->(h, r) { h.vault_path(r, nouveau: 1, ancienne: 1) },
+    # « Télécharger ce dossier » de l'écran React : le zip se fabrique par la route v1 (`vaults#download`), qui
+    # purge l'archive partagée puis la reconstruit. Demander est un geste d'écriture : un lecteur retombe sur le dossier.
+    "telecharger" => ->(h, r) { h.download_vault_path(r) }
   }.freeze
 
   # Une tâche ouvre sa liste, la ligne en édition, comme « Mes tâches » v1 ;

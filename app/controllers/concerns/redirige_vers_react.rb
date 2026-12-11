@@ -45,6 +45,14 @@ module RedirigeVersReact
     redirige_recording_vers_react(recording, **retenus)
   end
 
+  # La page v1 d'un coffre (sa racine ou un dossier) : les exceptions de `redirige_outil_vers_react` ET la garde du
+  # coffre (`recording_du_coffre_lisible_en_react?`). `?ancienne=1` la garde servie (sondes, bancs).
+  def redirige_coffre_vers_react(recording, **retenus)
+    return false if params[:ancienne].present? || impersonating? || turbo_frame_request?
+
+    redirige_recording_du_coffre_vers_react(recording, **retenus)
+  end
+
   # Un élément du coffre « Docs & fichiers » (document, dossier) : l'écran React ne lit que ce qui
   # remonte, hors corbeille, jusqu'à la racine d'un coffre visible du projet (`CoffresDuProjet`) ;
   # le reste y répondrait 404, d'où la page v1 gardée. Même garde de session Academy et d'outil que

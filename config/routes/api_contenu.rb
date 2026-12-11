@@ -49,6 +49,8 @@ patch  "documents/:id",                to: "contenu/vault_items#update_document"
 post   "vaults/:vault_id/cloud_links", to: "contenu/vault_items#create_cloud_link"
 patch  "cloud_links/:id",              to: "contenu/vault_items#update_cloud_link"
 patch  "vaults/:id/reorder",           to: "contenu/vault_items#reorder"
+patch  "vaults/:id/expansion",         to: "contenu/vault_items#expansion"
+patch  "vault_folders/keep_open",      to: "contenu/vault_items#keep_open"
 post   "vaults/:vault_id/bulk",        to: "contenu/vault_items#bulk"
 
 # ── Tableau de cartes ──────────────────────────────────────────────────────────
