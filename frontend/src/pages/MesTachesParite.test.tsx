@@ -56,7 +56,7 @@ const CONFIEES: Confiees = {
 
 type Appel = { url: string; method: string; headers: Record<string, string>; body: unknown };
 
-function stub({ confiees = CONFIEES }: { confiees?: Confiees } = {}) {
+function stub({ confiees = CONFIEES, ouvertes = OUVERTES }: { confiees?: Confiees; ouvertes?: Ouvertes } = {}) {
   const appels: Appel[] = [];
   vi.stubGlobal(
     "fetch",
@@ -67,7 +67,7 @@ function stub({ confiees = CONFIEES }: { confiees?: Confiees } = {}) {
       if (method !== "GET") return json({});
       if (url.endsWith("/me")) return json(ME);
       if (url.endsWith("/account")) return json({ account: { notifications: { weekly_tasks_email_enabled: false } }, choices: {}, timesheet_ratio: null });
-      if (url.endsWith("/my/tasks")) return json({ my_tasks: OUVERTES });
+      if (url.endsWith("/my/tasks")) return json({ my_tasks: ouvertes });
       if (url.endsWith("/my/tasks/completed")) return json({ my_tasks: TERMINEES });
       if (url.endsWith("/my/tasks/delegated")) return json({ my_tasks: confiees });
       return json({}, 404);
@@ -111,7 +111,7 @@ describe("Mes tâches : la parité de la v1", () => {
     expect(lien).toHaveAttribute("href", "/projets/5/cartes/13");
     const ligne = lien.closest("div.border-t") as HTMLElement;
     expect(within(ligne).queryByRole("button", { name: /Marquer « Fiche du pommier »/ })).not.toBeInTheDocument();
-    expect(ligne).toHaveTextContent("Table de cartes : À faire");
+    expect(ligne).toHaveTextContent("Fiches : À faire");
   });
 
   it("un rappel né d'un message gardé propose « Voir le message » par la porte du hub", async () => {
@@ -120,6 +120,7 @@ describe("Mes tâches : la parité de la v1", () => {
     const voir = await screen.findByRole("link", { name: "Voir le message" });
     expect(voir).toHaveAttribute("href", "/ouvrir/message_garde/9");
     expect(screen.getAllByRole("link", { name: "Voir le message" })).toHaveLength(1);
+    expect(voir).toHaveClass("min-h-11");
   });
 
   it("un rappel terminé se rouvre, dans le hub de la ligne, et c'est annoncé", async () => {
@@ -180,6 +181,47 @@ describe("Mes tâches : la parité de la v1", () => {
     expect(within(julie).getByRole("heading", { level: 2 })).toHaveTextContent("JCJulie Collin, (2)");
     expect(within(screen.getByRole("region", { name: "Hugo Petit" })).getByRole("heading", { level: 2 })).toHaveTextContent("(1)");
     expect(within(julie).getAllByTestId("tache-projet").map((a) => a.getAttribute("data-pole"))).toEqual(["nursery", "default"]);
+  });
+
+  it("Assignées par moi : le nom de la personne trouve aussi (tout son groupe), sinon on filtre ses tâches, total et comptes suivent", async () => {
+    stub();
+    renderPage("/taches?vue=confiees&q=julie");
+    const julie = await screen.findByRole("region", { name: "Julie Collin" });
+    expect(within(julie).getAllByRole("link").map((a) => a.textContent)).toEqual(expect.arrayContaining(["Tondre la prairie", "Tailler les haies"]));
+    expect(within(julie).getByRole("heading", { level: 2 })).toHaveTextContent("(2)");
+    expect(screen.queryByRole("region", { name: "Hugo Petit" })).not.toBeInTheDocument();
+    expect(screen.getByTestId("assigned-scope-count")).toHaveTextContent("2");
+    // Le groupe terminé de la même personne reste entier aussi.
+    expect(screen.getByRole("region", { name: "Julie Collin, fait" })).toBeInTheDocument();
+  });
+
+  it("Assignées par moi : une requête qui n'est pas un nom filtre les tâches de chacun", async () => {
+    stub();
+    renderPage("/taches?vue=confiees&q=courges");
+    const hugo = await screen.findByRole("region", { name: "Hugo Petit" });
+    expect(within(hugo).getByRole("heading", { level: 2 })).toHaveTextContent("(1)");
+    expect(screen.queryByRole("region", { name: "Julie Collin" })).not.toBeInTheDocument();
+    expect(screen.getByTestId("assigned-scope-count")).toHaveTextContent("1");
+  });
+
+  it("Assignées par moi : une carte garde le nom de sa table, sans deux-points orphelin", async () => {
+    const carte = (id: number, titre: string, colonne: string | null) =>
+      tache(id, titre, { type: "Card", completable: false, carte: true, colonne, list: null, lieu: { id: 80, title: "Fiches", url: "/projets/5/tableaux/80" }, lien: `/projets/5/cartes/${id}` });
+    stub({ confiees: { ...CONFIEES, groupes: [{ person: { id: 8, name: "Julie Collin" }, taches: [carte(40, "Fiche du poirier", "En cours"), carte(41, "Fiche du prunier", null)] }], terminees: [] } });
+    renderPage("/taches?vue=confiees");
+    const poirier = (await screen.findByRole("link", { name: "Fiche du poirier" })).closest("div.border-t") as HTMLElement;
+    expect(poirier).toHaveTextContent("Fiches : En cours");
+    const prunier = screen.getByRole("link", { name: "Fiche du prunier" }).closest("div.border-t") as HTMLElement;
+    expect(prunier).toHaveTextContent("Fiches");
+    expect(prunier.textContent).not.toMatch(/Fiches\s*:/);
+  });
+
+  it("Par projet : une carte sans colonne a pour sous-liste « Table de cartes », sans deux-points orphelin", async () => {
+    const sans = tache(50, "Fiche du cerisier", { type: "Card", completable: false, carte: true, colonne: null, list: null, lieu: { id: 80, title: "Fiches", url: "/projets/5/tableaux/80" }, lien: "/projets/5/cartes/50" });
+    stub({ ouvertes: { ...OUVERTES, taches: [sans], rappels: [] } });
+    renderPage("/taches?vue=toutes&groupe=projet");
+    await screen.findByRole("link", { name: "Fiche du cerisier" });
+    expect(screen.getAllByTestId("my-tasks-sublist").map((h) => h.textContent)).toEqual(["Table de cartes"]);
   });
 
   it("Assignées par moi : la date d'achèvement des terminées, repliées par défaut, dépliées par `fait=1`", async () => {

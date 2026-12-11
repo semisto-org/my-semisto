@@ -1396,7 +1396,7 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
   # Mes tâches et « Ce que j'ai confié » : leur écran React (`/app/taches`) est à parité depuis la PR « Mes tâches ».
   def lignes_taches
     [
-      [ "my_tasks#index", my_tasks_path, "/app/taches" ],
+      [ "my_tasks#index", my_tasks_path, "/app/taches?groupe=projet&vue=toutes" ],
       [ "my_tasks#assigned", my_assigned_tasks_path, "/app/taches?vue=confiees" ]
     ]
   end

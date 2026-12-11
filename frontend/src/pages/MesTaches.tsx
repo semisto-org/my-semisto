@@ -92,6 +92,13 @@ export function MesTaches() {
     };
   }, [texte]);
 
+  // « Assignées par moi » : comme la v1, le nom de la personne trouve aussi (tout son groupe reste), sinon on filtre ses tâches.
+  const gardeGroupe = useMemo(() => {
+    const q = plat(texte.trim());
+    return <G extends { person: { name: string }; taches: Tache[] }>(g: G): G =>
+      q && plat(g.person.name).includes(q) ? g : { ...g, taches: g.taches.filter((t) => gardeTexte({ kind: "tache", t })) };
+  }, [texte, gardeTexte]);
+
   const lignesOuvertes: Ligne[] = useMemo(
     () => [
       ...(ouvertes.data?.taches ?? []).map((t) => ({ kind: "tache" as const, t })),
@@ -103,12 +110,12 @@ export function MesTaches() {
   const duJour = filtrees.filter((l) => estDuJour(l, date));
 
   const groupesConfies = useMemo(
-    () => (confiees.data?.groupes ?? []).map((g) => ({ ...g, taches: g.taches.filter((t) => gardeTexte({ kind: "tache", t })) })).filter((g) => g.taches.length > 0),
-    [confiees.data, gardeTexte],
+    () => (confiees.data?.groupes ?? []).map(gardeGroupe).filter((g) => g.taches.length > 0),
+    [confiees.data, gardeGroupe],
   );
   const faitesConfiees = useMemo(
-    () => (confiees.data?.terminees ?? []).map((g) => ({ ...g, taches: g.taches.filter((t) => gardeTexte({ kind: "tache", t })) })).filter((g) => g.taches.length > 0),
-    [confiees.data, gardeTexte],
+    () => (confiees.data?.terminees ?? []).map(gardeGroupe).filter((g) => g.taches.length > 0),
+    [confiees.data, gardeGroupe],
   );
 
   const projets = useMemo(
@@ -581,11 +588,11 @@ function LigneTache({
                   {t.project}
                 </a>
               )}
-              {t && (t.carte ? ` · ${sousGroupeDe(t)}` : t.list ? ` · ${t.list}` : "")}
+              {t && (t.carte ? ` · ${t.lieu?.title ?? "Table de cartes"}${t.colonne ? ` : ${t.colonne}` : ""}` : t.list ? ` · ${t.list}` : "")}
             </span>
           )}
           {ligne.kind === "rappel" && ligne.r.saved_message_id && (
-            <a href={ouvrirMessageGarde(ligne.r.saved_message_id)} className="text-xs font-bold text-brand-700 hover:underline" data-testid="my-reminder-message">
+            <a href={ouvrirMessageGarde(ligne.r.saved_message_id)} className="inline-flex min-h-11 items-center text-xs font-bold text-brand-700 hover:underline" data-testid="my-reminder-message">
               Voir le message
             </a>
           )}
@@ -740,7 +747,7 @@ function ParProjet({ lignes, date, nomDuHub }: { lignes: Ligne[]; date: string; 
   );
 }
 
-const sousGroupeDe = (t: Tache) => (t.carte ? `Table de cartes : ${t.colonne ?? ""}`.trim() : (t.lieu?.title ?? t.list ?? "Sans liste"));
+const sousGroupeDe = (t: Tache) => (t.carte ? (t.colonne ? `Table de cartes : ${t.colonne}` : "Table de cartes") : (t.lieu?.title ?? t.list ?? "Sans liste"));
 const parNom = (a: string, b: string) => a.toLowerCase().localeCompare(b.toLowerCase(), "fr");
 const echeanceTriee = (a: Tache, b: Tache) => (a.due_on ?? "9999").localeCompare(b.due_on ?? "9999") || a.id - b.id;
 

@@ -417,7 +417,8 @@ module RedirectionReact
     "reports#timesheets" => ->(p, _id) { avec("#{RAPPORTS}/timesheets", p, "from", "to", "person_id", "project_id") },
     # Mes tâches : `completed=1` ouvre la vue « Terminées » ; « Ce que j'ai confié » est la vue « Assignées par moi »
     # (`completed=1` y déplie « Voir ce qui est fait »). Le filtre `q` est celui que le contrôleur a borné.
-    "my_tasks#index" => ->(p, _id) { avec(TACHES, p.slice("q").merge("vue" => ("terminees" if p["completed"] == "1")).compact, "vue", "q") },
+    # La v1 montrait toutes les tâches groupées par projet : la vue « Toutes » par projet, ou « Terminées » si `completed=1`.
+    "my_tasks#index" => ->(p, _id) { avec(TACHES, p.slice("q").merge(p["completed"] == "1" ? { "vue" => "terminees" } : { "vue" => "toutes", "groupe" => "projet" }), "vue", "groupe", "q") },
     "my_tasks#assigned" => ->(p, _id) { avec(TACHES, p.slice("q").merge("vue" => "confiees", "fait" => ("1" if p["completed"] == "1")).compact, "vue", "q", "fait") },
     "my_activity#index" => ->(p, _id) { avec("/app/my/activity", p, "q") },
     "boosts#index" => ->(_p, _id) { "/app/boosts" },
