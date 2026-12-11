@@ -24,7 +24,11 @@ module Api
 
           vue = dossier.recordable
           vue.archive.purge if vue.archive.attached?
-          vue.update!(archive_requested_at: Time.current)
+          # `update_column` : l'horodatage de la demande n'est pas une écriture sur le
+          # projet. `update!` passerait par la garde d'écriture du modèle (ISC-1072) et
+          # refuserait un lecteur, alors que ce geste lui est ouvert, comme le zip du
+          # dossier entier (« un lecteur télécharge ce qu'il lit »).
+          vue.update_column(:archive_requested_at, Time.current)
           lot.call("download", selection)
           render json: { bulk_action: "download", count: selection.size, archive: { state: "preparing" } }, status: :accepted
         end
