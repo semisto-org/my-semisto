@@ -119,6 +119,29 @@ class ApiMyAcademyLentilleTest < ActionDispatch::IntegrationTest
     assert_empty bloc.dig("todoset", "libres", "taches")
   end
 
+  # La lentille n'offre ni abonnement à l'outil ni gestes groupés (la v1 non plus) : le serveur ne les calcule pas.
+  test "tâches : sans gestes d'outil, ni abonnement ni personnes ni cibles ne sont calculés (gestes: false)" do
+    tot = session!("Taille d'hiver", jour: Date.current + 10)
+    racine = todoset!(tot)
+    liste = en_coulisse { Todolist.add_to!(racine, creator: @autre, title: "Logistique") }
+    en_coulisse { TodoComposer.add!(liste, creator: @autre, attrs: { title: "Louer les sécateurs" }) }
+
+    complet = TachesDuProjet.new(@moi, tot).as_json[:todoset]
+    assert_not_empty complet[:personnes], "par défaut (onglet du projet) : les personnes à assigner sont calculées"
+    assert_not_empty complet[:cibles]
+
+    retenu = TachesDuProjet.new(@moi, tot, gestes: false).as_json[:todoset]
+    assert_empty retenu[:personnes]
+    assert_empty retenu[:cibles]
+    assert_equal false, retenu[:abonne]
+
+    bloc = lire("/api/v1/my/academy/tasks", session_id: tot.id)["academy_tasks"]["projets"].sole
+    assert_empty bloc.dig("todoset", "personnes")
+    assert_empty bloc.dig("todoset", "cibles")
+    assert_equal false, bloc.dig("todoset", "abonne")
+    assert_equal [ "Louer les sécateurs" ], bloc.dig("todoset", "listes").sole["taches"].map { |t| t["title"] }, "le reste du tableau est intact"
+  end
+
   test "tâches : la session choisie se montre toujours, même sans outil Tâches" do
     vide = session!("Session vide", jour: Date.current + 20)
     t = lire("/api/v1/my/academy/tasks", session_id: vide.id)["academy_tasks"]

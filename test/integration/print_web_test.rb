@@ -65,7 +65,7 @@ class PrintWebTest < ActionDispatch::IntegrationTest
     Recording.compose!(bucket: @project, creator: @user, parent: list,
                        recordable: Todo.new, title: "Planter le sureau")
 
-    get todoset_path(set)
+    get todoset_path(set, ancienne: 1)
     assert_response :success
     assert_match "Planter le sureau", response.body
     # Le bloc des listes est marqué comme contenu imprimable.

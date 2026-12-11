@@ -27,7 +27,7 @@ class TodosetVisualParityTest < ActionDispatch::IntegrationTest
   # Mesuré : leur H1 d'écran d'outil est en 24 px / poids 800. Le nôtre était en
   # 30/600 — plus gros et plus mou.
   test "le titre de l'écran est à leur échelle" do
-    get todoset_path(@todoset)
+    get todoset_path(@todoset, ancienne: 1)
 
     classes = css_select("h1").first["class"].to_s
     assert_includes classes, "text-2xl"
@@ -36,7 +36,7 @@ class TodosetVisualParityTest < ActionDispatch::IntegrationTest
 
   # Une carte blanche DANS le panneau blanc, c'est un cadre pour rien.
   test "une liste n'est pas une carte posée dans le panneau" do
-    get todoset_path(@todoset)
+    get todoset_path(@todoset, ancienne: 1)
 
     conteneur = css_select("[data-testid=todolist-progress]").first.parent.parent.parent
     classes = conteneur["class"].to_s
@@ -52,7 +52,7 @@ class TodosetVisualParityTest < ActionDispatch::IntegrationTest
   # jamais rendu. Leur composition est **camembert de 20 px, puis le titre** —
   # ce que nous avions déjà.
   test "la progression est un camembert de 20 px, avant le titre" do
-    get todoset_path(@todoset)
+    get todoset_path(@todoset, ancienne: 1)
 
     progres = css_select("[data-testid=todolist-progress]").first
     assert progres, "la liste annonce sa progression"
@@ -77,7 +77,7 @@ class TodosetVisualParityTest < ActionDispatch::IntegrationTest
   # LE point de l'outil : leur ligne fait 28 px. Une tâche n'est pas une carte,
   # c'est une ligne — et on en balaie vingt.
   test "une tâche est une ligne dense, pas une rangée aérée" do
-    get todoset_path(@todoset)
+    get todoset_path(@todoset, ancienne: 1)
 
     ligne = css_select("ul li.group").first
     assert ligne, "les tâches se rendent en liste"
@@ -106,7 +106,7 @@ class TodosetVisualParityTest < ActionDispatch::IntegrationTest
   end
 
   test "chaque ligne porte un grip de 16 × 28 en gouttière gauche, invisible au repos" do
-    get todoset_path(@todoset)
+    get todoset_path(@todoset, ancienne: 1)
 
     grips = css_select("[data-testid=todo-line-menu]")
     assert_equal 3, grips.size, "le grip est sur TOUTES les lignes, pas sur une"
@@ -136,7 +136,7 @@ class TodosetVisualParityTest < ActionDispatch::IntegrationTest
                                recordable: Todo.new, title: "Tâche d'un autre")
     tache.recordable.assignees << autre
 
-    get todoset_path(@todoset)
+    get todoset_path(@todoset, ancienne: 1)
 
     ligne = css_select("ul li.group").find { |li| li.text.include?("Tâche d'un autre") }
     assert ligne, "la tâche d'un autre se rend"
@@ -147,7 +147,7 @@ class TodosetVisualParityTest < ActionDispatch::IntegrationTest
   # Mesuré : leur icône est un GRIP VERTICAL À SIX POINTS, pas les trois points
   # horizontaux du `···` que nous posons partout ailleurs.
   test "l'icône du grip est six points en deux colonnes, pas trois en ligne" do
-    get todoset_path(@todoset)
+    get todoset_path(@todoset, ancienne: 1)
 
     points = css_select("[data-testid=todo-line-menu]").first.css("svg circle")
     assert_equal 6, points.size, "six points, mesurés chez eux"
@@ -163,7 +163,7 @@ class TodosetVisualParityTest < ActionDispatch::IntegrationTest
   # verrouille la borne : un geste qui apparaît ici sans sa fonction est un
   # bouton qui ment.
   test "le menu de ligne ne porte que les gestes qui existent" do
-    get todoset_path(@todoset)
+    get todoset_path(@todoset, ancienne: 1)
 
     panneau = css_select("[data-testid=todo-line-menu-panel]").first
     assert panneau, "le grip ouvre un menu"
@@ -190,7 +190,7 @@ class TodosetVisualParityTest < ActionDispatch::IntegrationTest
   # Le grip est ABSOLU : il vit dans la gouttière, donc hors du flux. La
   # densité de 29 px conquise par T-a ne doit pas payer son arrivée.
   test "le grip n'ajoute ni hauteur ni padding à la ligne" do
-    get todoset_path(@todoset)
+    get todoset_path(@todoset, ancienne: 1)
 
     ligne = css_select("ul li.group").first
     classes = ligne["class"].to_s
@@ -206,7 +206,7 @@ class TodosetVisualParityTest < ActionDispatch::IntegrationTest
   # grip comprise — ni bordure, ni relief, ni décalage. Le nôtre était un
   # `rounded px-1.5` en retrait, qui laissait la gouttière hors de l'aplat.
   test "le survol d'une ligne couvre la voie entière, gouttière comprise" do
-    get todoset_path(@todoset)
+    get todoset_path(@todoset, ancienne: 1)
 
     classes = css_select("ul li.group").first["class"].to_s
     assert_includes classes, "hover:bg-loam-50", "un aplat, et rien d'autre"
@@ -220,7 +220,7 @@ class TodosetVisualParityTest < ActionDispatch::IntegrationTest
   test "les accomplies d'une liste sont masquées derrière une ligne repliée" do
     accomplir("Commander les plants")
 
-    get todoset_path(@todoset)
+    get todoset_path(@todoset, ancienne: 1)
 
     assert_no_match(/Commander les plants/, response.body,
       "repliée, la ligne ne montre pas ce qu'elle replie")
@@ -236,7 +236,7 @@ class TodosetVisualParityTest < ActionDispatch::IntegrationTest
   test "la ligne repliée a la densité d'une ligne de tâche" do
     accomplir("Commander les plants")
 
-    get todoset_path(@todoset)
+    get todoset_path(@todoset, ancienne: 1)
 
     pli = css_select("[data-testid=todolist-completed-toggle-#{@liste.id}]").first.parent
     ligne = css_select("ul li.group").first
@@ -258,7 +258,7 @@ class TodosetVisualParityTest < ActionDispatch::IntegrationTest
     # #792 — les deux listes sont entièrement cochées, donc repliées par défaut.
     # Ce test parle du pli des ACCOMPLIES à l'intérieur d'une liste : on demande
     # donc à voir les listes terminées, sinon il n'y aurait plus rien à déplier.
-    get todoset_path(@todoset, completed: [ @liste.id.to_s ], completed_lists: "1")
+    get todoset_path(@todoset, completed: [ @liste.id.to_s ], completed_lists: "1", ancienne: 1)
 
     assert_match "Commander les plants", response.body, "la liste dépliée montre ses accomplies"
     assert_no_match(/Creuser les trous/, response.body, "l'autre reste repliée")
@@ -270,7 +270,7 @@ class TodosetVisualParityTest < ActionDispatch::IntegrationTest
   end
 
   test "une liste sans accomplie ne rend pas la ligne repliée" do
-    get todoset_path(@todoset)
+    get todoset_path(@todoset, ancienne: 1)
 
     assert_equal 0, css_select("[data-testid^=todolist-completed-toggle]").size,
       "il n'y a rien à replier : une ligne « 0 accomplie » serait du mobilier"
@@ -282,7 +282,7 @@ class TodosetVisualParityTest < ActionDispatch::IntegrationTest
   test "le bouton global de masquage a disparu de l'en-tête d'écran" do
     accomplir("Commander les plants")
 
-    get todoset_path(@todoset)
+    get todoset_path(@todoset, ancienne: 1)
 
     assert_no_match(/hide_completed/, response.body,
       "le paramètre global ne doit plus être fabriqué nulle part")
@@ -337,7 +337,7 @@ class TodosetVisualParityTest < ActionDispatch::IntegrationTest
     libelles_page = rangees_page.map { |r| r.css("dt").first["class"].to_s }.uniq
     assert_equal 1, dessins_page.size, "un seul dessin de rangée sur la page tâche"
 
-    get todoset_path(@todoset, nouvelle_tache: @liste.id)
+    get todoset_path(@todoset, nouvelle_tache: @liste.id, ancienne: 1)
     rangees_form = formulaire.css("[data-testid=todo-field-row]")
     assert_equal 6, rangees_form.size,
       "Assigné·e·s · Quand c'est fait · Échéance · Répéter · Notes · Sous-tâches — six rangées, une seule grille"
@@ -357,7 +357,7 @@ class TodosetVisualParityTest < ActionDispatch::IntegrationTest
   # libellé 556 × 32 puis valeur 556 × 32). Le comportement vit dans la rangée,
   # donc les DEUX écrans en héritent — c'est tout l'intérêt du partiel.
   test "sous sm la rangée empile le libellé au-dessus de la valeur" do
-    get todoset_path(@todoset, nouvelle_tache: @liste.id)
+    get todoset_path(@todoset, nouvelle_tache: @liste.id, ancienne: 1)
 
     classes = formulaire.css("[data-testid=todo-field-row]").first["class"].to_s
     assert_match(/(\A| )grid( |\z)/, classes, "une grille, empilée par défaut")
@@ -370,7 +370,7 @@ class TodosetVisualParityTest < ActionDispatch::IntegrationTest
   # Un `<input>` d'une ligne tronque une phrase à l'œil dès la moitié ; eux
   # posent un `<textarea>` de 16 px, placeholder « Describe this to-do… ».
   test "le titre se saisit dans un textarea, pas dans un champ d'une ligne" do
-    get todoset_path(@todoset, nouvelle_tache: @liste.id)
+    get todoset_path(@todoset, nouvelle_tache: @liste.id, ancienne: 1)
 
     form = formulaire
     assert_includes form.css("textarea").map { |t| t["name"] }, "todo[title]",
@@ -387,7 +387,7 @@ class TodosetVisualParityTest < ActionDispatch::IntegrationTest
   # « La forme de la future tâche est montrée avant qu'elle existe » — mais
   # cocher ce qui n'existe pas ne veut rien dire : la case est INERTE.
   test "le formulaire s'ouvre sur la case de la future tâche, inerte" do
-    get todoset_path(@todoset, nouvelle_tache: @liste.id)
+    get todoset_path(@todoset, nouvelle_tache: @liste.id, ancienne: 1)
 
     case_a_cocher = formulaire.css("[data-testid=todo-add-checkbox]").first
     assert case_a_cocher, "la case précède le champ de titre, comme chez eux"
@@ -408,7 +408,7 @@ class TodosetVisualParityTest < ActionDispatch::IntegrationTest
   # trois fois chez eux (VISUAL-SPEC §17 formulaire et placeholders, §21 page
   # tâche), et le champ vit aux deux écrans.
   test "sept champs, six libellés dans la grille, et deux boutons pairs" do
-    get todoset_path(@todoset, nouvelle_tache: @liste.id)
+    get todoset_path(@todoset, nouvelle_tache: @liste.id, ancienne: 1)
 
     form = formulaire
     %w[todo-add-title todo-add-watchers todo-add-assignees todo-add-due todo-add-repeat
@@ -434,7 +434,7 @@ class TodosetVisualParityTest < ActionDispatch::IntegrationTest
   end
 
   test "la ligne d'ajout est le déclencheur, et s'efface quand le formulaire s'ouvre" do
-    get todoset_path(@todoset)
+    get todoset_path(@todoset, ancienne: 1)
 
     repli = css_select("[data-testid=todo-add]").first
     assert repli, "l'ajout vit dans la liste, replié"
@@ -449,13 +449,13 @@ class TodosetVisualParityTest < ActionDispatch::IntegrationTest
     assert_includes declencheur["class"].to_s, "pl-5",
       "même gouttière que les lignes de tâche, sinon la colonne de gauche louvoie"
 
-    get todoset_path(@todoset, nouvelle_tache: @liste.id)
+    get todoset_path(@todoset, nouvelle_tache: @liste.id, ancienne: 1)
     assert_not_nil css_select("[data-testid=todo-add]").first["open"],
       "le paramètre serveur ouvre le repli — sans JavaScript, et pour la capture"
   end
 
   test "sans JavaScript, la création reste possible" do
-    get todoset_path(@todoset)
+    get todoset_path(@todoset, ancienne: 1)
 
     form = formulaire
     assert form, "le formulaire est dans le HTML SERVI, pas monté par un contrôleur"
@@ -465,7 +465,7 @@ class TodosetVisualParityTest < ActionDispatch::IntegrationTest
 
     annuler = css_select("[data-testid=todo-add-cancel]").first
     assert_equal "a", annuler.name, "« Annuler » ne soumet rien : c'est un lien"
-    assert_equal todoset_path(@todoset), annuler["href"],
+    assert_equal todoset_path(@todoset, ancienne: 1), annuler["href"],
       "sans JavaScript il referme le repli en revenant sur l'écran sans le paramètre"
   end
 
@@ -473,7 +473,7 @@ class TodosetVisualParityTest < ActionDispatch::IntegrationTest
   # détacherait, et rejouerait le motif que la règle du trait unique (#584) vient
   # de retirer partout ailleurs.
   test "le formulaire ne pose aucun cadre cumulé" do
-    get todoset_path(@todoset, nouvelle_tache: @liste.id)
+    get todoset_path(@todoset, nouvelle_tache: @liste.id, ancienne: 1)
 
     [ formulaire, css_select("[data-testid=todo-add]").first ].each do |bloc|
       classes = bloc["class"].to_s
@@ -491,7 +491,8 @@ class TodosetVisualParityTest < ActionDispatch::IntegrationTest
 
     post todolist_todos_path(@liste), params: { todo: { title: "Commander les plants" } }
     assert_redirected_to todoset_path(@todoset, nouvelle_tache: @liste.id)
-    follow_redirect!
+    # La racine des Tâches mène à React : la page v1 se lit en `?ancienne=1`.
+    get response.location, params: { ancienne: 1 }
 
     ouverts = css_select("[data-testid=todo-add][open]")
     assert_equal [ @liste.id.to_s ], ouverts.map { |d| d["data-list-id"] },
@@ -509,7 +510,7 @@ class TodosetVisualParityTest < ActionDispatch::IntegrationTest
   # ligne → page tâche → retour.
 
   test "le menu d'une ligne s'ouvre sur « Modifier », avant « Ouvrir »" do
-    get todoset_path(@todoset)
+    get todoset_path(@todoset, ancienne: 1)
 
     panneau = css_select("[data-testid=todo-line-menu-panel]").first
     modifier = panneau.css("[data-testid=todo-line-edit]").first
@@ -517,7 +518,7 @@ class TodosetVisualParityTest < ActionDispatch::IntegrationTest
     assert_equal "a", modifier.name, "un lien : l'édition s'ouvre côté serveur, sans JavaScript"
 
     tache = @liste.children.where(recordable_type: "Todo").order(:created_at).first
-    assert_equal todoset_path(@todoset, edition: tache.id, anchor: "edition-#{tache.id}"), modifier["href"],
+    assert_equal todoset_path(@todoset, edition: tache.id, anchor: "edition-#{tache.id}", ancienne: 1), modifier["href"],
       "le paramètre serveur ouvre le formulaire en place — même mécanique que ?nouvelle_tache ; " \
       "l'ancre évite de remonter en haut d'écran, là où leur remplacement remote ne bouge pas"
 
@@ -531,7 +532,7 @@ class TodosetVisualParityTest < ActionDispatch::IntegrationTest
     tache.recordable.update!(due_on: Date.new(2026, 9, 1))
     tache.recordable.assignee_ids = [ @user.id ]
 
-    get todoset_path(@todoset, edition: tache.id)
+    get todoset_path(@todoset, edition: tache.id, ancienne: 1)
 
     form = css_select("[data-testid=todo-edit-form]").first
     assert form, "le formulaire d'édition se rend À LA PLACE de la ligne"
@@ -570,10 +571,10 @@ class TodosetVisualParityTest < ActionDispatch::IntegrationTest
   test "l'édition se compose comme la création — même grille, mêmes boutons pairs" do
     tache = @liste.children.where(recordable_type: "Todo").order(:created_at).first
 
-    get todoset_path(@todoset, nouvelle_tache: @liste.id)
+    get todoset_path(@todoset, nouvelle_tache: @liste.id, ancienne: 1)
     rangees_creation = formulaire.css("[data-testid=todo-field-row]").map { |r| r["class"].to_s }.uniq
 
-    get todoset_path(@todoset, edition: tache.id)
+    get todoset_path(@todoset, edition: tache.id, ancienne: 1)
     form = css_select("[data-testid=todo-edit-form]").first
     rangees_edition = form.css("[data-testid=todo-field-row]").map { |r| r["class"].to_s }.uniq
     assert_equal 6, form.css("[data-testid=todo-field-row]").size,
@@ -585,7 +586,7 @@ class TodosetVisualParityTest < ActionDispatch::IntegrationTest
     annuler     = form.css("[data-testid=todo-edit-cancel]").first
     assert_equal I18n.t("ui.enregistrer"), enregistrer["value"]
     assert_equal "a", annuler.name, "« Annuler » ne soumet rien : c'est un lien"
-    assert_equal todoset_path(@todoset), annuler["href"],
+    assert_equal todoset_path(@todoset, ancienne: 1), annuler["href"],
       "sans JavaScript, il referme l'édition en revenant sur l'écran sans le paramètre"
     assert_equal %w[btn btn-sm], (enregistrer["class"].to_s.split.sort & annuler["class"].to_s.split.sort),
       "deux boutons pairs, comme à la création"
@@ -595,7 +596,7 @@ class TodosetVisualParityTest < ActionDispatch::IntegrationTest
     tache = @liste.children.where(recordable_type: "Todo").order(:created_at).first
     tache.recordable.complete!(by: @user)
 
-    get todoset_path(@todoset, edition: tache.id, completed: [ @liste.id ])
+    get todoset_path(@todoset, edition: tache.id, completed: [ @liste.id ], ancienne: 1)
 
     coche = css_select("[data-testid=todo-edit-checkbox]").first
     assert coche, "une accomplie s'édite aussi — le grip vit sur TOUTES les lignes (§15)"
@@ -612,7 +613,7 @@ class TodosetVisualParityTest < ActionDispatch::IntegrationTest
   # routes — le menu de ligne n'invente RIEN, il rend atteignable ce qui existe.
 
   test "le menu de ligne porte Archiver et Mettre à la corbeille, par la spine" do
-    get todoset_path(@todoset)
+    get todoset_path(@todoset, ancienne: 1)
     tache = @liste.children.where(recordable_type: "Todo").order(:created_at).first
     panneau = css_select("[data-testid=todo-line-menu-panel]").first
 
@@ -630,7 +631,7 @@ class TodosetVisualParityTest < ActionDispatch::IntegrationTest
     assert_equal "a", corbeille.name, "un lien vers la carte, pas un bouton qui commet"
     assert_includes corbeille["href"], "corbeille=#{tache.id}"
 
-    get todoset_path(@todoset, corbeille: tache.id)
+    get todoset_path(@todoset, corbeille: tache.id, ancienne: 1)
     form_trash = css_select("#corbeille-#{tache.id} form[action='#{trash_recording_path(tache)}']").first
     assert form_trash, "le VRAI bouton vit dans la carte, sur la MÊME route spine que le ··· des pages d'item"
 
@@ -643,7 +644,7 @@ class TodosetVisualParityTest < ActionDispatch::IntegrationTest
   end
 
   test "le panneau du menu porte ses groupes séparés par des filets, et s'aligne à droite" do
-    get todoset_path(@todoset)
+    get todoset_path(@todoset, ancienne: 1)
     panneau = css_select("[data-testid=todo-line-menu-panel]").first
 
     groupes = panneau.css("[data-testid=todo-line-menu-group]")
@@ -662,7 +663,7 @@ class TodosetVisualParityTest < ActionDispatch::IntegrationTest
   end
 
   test "l'ordre du menu suit le leur : Modifier ouvre, l'insertion précède la fin de vie" do
-    get todoset_path(@todoset)
+    get todoset_path(@todoset, ancienne: 1)
     panneau = css_select("[data-testid=todo-line-menu-panel]").first
 
     testids = panneau.css("a[data-testid], button[data-testid], [type=submit][data-testid]")
@@ -682,7 +683,7 @@ class TodosetVisualParityTest < ActionDispatch::IntegrationTest
 
   test "le menu de ligne marque et démarque une tâche prioritaire" do
     tache = @liste.children.where(recordable_type: "Todo").order(:created_at).first
-    get todoset_path(@todoset)
+    get todoset_path(@todoset, ancienne: 1)
     ligne = css_select("ul li.group").find { |li| li.css("a").any? { |a| a["href"] == todo_path(tache) } }
     bouton = ligne.css("[data-testid=todo-line-up-next-add]").first
     assert bouton, "« Mettre dans les tâches prioritaires » s'offre depuis le menu"
@@ -692,7 +693,7 @@ class TodosetVisualParityTest < ActionDispatch::IntegrationTest
     assert_redirected_to todoset_path(@todoset), "on reste sur la liste"
     assert UpNextItem.exists?(user: @user, recording: tache)
 
-    get todoset_path(@todoset)
+    get todoset_path(@todoset, ancienne: 1)
     ligne = css_select("ul li.group").find { |li| li.css("a").any? { |a| a["href"] == todo_path(tache) } }
     assert ligne.css("[data-testid=todo-line-up-next-remove]").first, "le libellé bascule"
 
@@ -703,7 +704,7 @@ class TodosetVisualParityTest < ActionDispatch::IntegrationTest
   test "une tâche cochée n'offre pas le geste prioritaire" do
     tache = @liste.children.where(recordable_type: "Todo").order(:created_at).first
     tache.recordable.complete!(by: @user)
-    get todoset_path(@todoset, completed: [ @liste.id ])
+    get todoset_path(@todoset, completed: [ @liste.id ], ancienne: 1)
     formulaires = css_select("form[action='#{toggle_up_next_path(tache)}']")
     assert_empty formulaires
   end
@@ -723,7 +724,7 @@ class TodosetVisualParityTest < ActionDispatch::IntegrationTest
     2.times { |i| Recording.compose!(bucket: @project, creator: @user, parent: tache,
                                      recordable: Comment.new(body: "<div>Mot #{i}.</div>")) }
 
-    get todoset_path(@todoset)
+    get todoset_path(@todoset, ancienne: 1)
     ligne = css_select("ul li.group").find { |li| li.css("a").any? { |a| a["href"] == todo_path(tache) } }
 
     commentaires = ligne.css("[data-testid=todo-line-comments]").first
@@ -757,7 +758,7 @@ class TodosetVisualParityTest < ActionDispatch::IntegrationTest
   test "sans matière, pas de pastille — la ligne nue reste nue" do
     tache = @liste.children.where(recordable_type: "Todo").order(:created_at).second
 
-    get todoset_path(@todoset)
+    get todoset_path(@todoset, ancienne: 1)
     ligne = css_select("ul li.group").find { |li| li.css("a").any? { |a| a["href"] == todo_path(tache) } }
 
     %w[todo-line-comments todo-line-notes-icon todo-line-due].each do |absent|
@@ -769,7 +770,7 @@ class TodosetVisualParityTest < ActionDispatch::IntegrationTest
   test "une accomplie se dit par la case et la teinte — pas par la rature" do
     accomplir("Faite et bien faite")
 
-    get todoset_path(@todoset, completed: [ @liste.id ])
+    get todoset_path(@todoset, completed: [ @liste.id ], ancienne: 1)
     ligne = css_select("ul li.group").find { |li| li.text.include?("Faite et bien faite") }
 
     titre = ligne.css("a[href*='/todos/']").find { |a| a.text.include?("Faite") }
@@ -792,7 +793,7 @@ class TodosetVisualParityTest < ActionDispatch::IntegrationTest
 
   test "le bloc Hill Chart est une surface, pas une carte — et porte l'auteur, pas un titre" do
     suivre_la_liste
-    get todoset_path(@todoset)
+    get todoset_path(@todoset, ancienne: 1)
 
     bloc = css_select("[data-testid=hill-chart]").first
     assert bloc, "une liste suivie rend le bloc"
@@ -811,7 +812,7 @@ class TodosetVisualParityTest < ActionDispatch::IntegrationTest
 
   test "les labels d'axe sont discrets sous les versants, le bouton est bordé, le pager est là" do
     suivre_la_liste
-    get todoset_path(@todoset)
+    get todoset_path(@todoset, ancienne: 1)
     bloc = css_select("[data-testid=hill-chart]").first
 
     labels = bloc.css("[data-testid=hill-axis-labels]").first
@@ -842,7 +843,7 @@ class TodosetVisualParityTest < ActionDispatch::IntegrationTest
     end
     deux.first.recordable.complete!(by: @user)
 
-    get todoset_path(@todoset)
+    get todoset_path(@todoset, ancienne: 1)
     ligne = css_select("ul li.group").find { |li| li.css("a").any? { |a| a["href"] == todo_path(tache) } }
 
     pastille = ligne.css("[data-testid=todo-line-subtasks]").first
@@ -858,7 +859,7 @@ class TodosetVisualParityTest < ActionDispatch::IntegrationTest
   # T-j — l'EN-TÊTE de liste doit respirer à 390 : la rangée wrappe, le lien
   # Hill Chart passe dessous au lieu d'écraser le titre (défaut nommé en T-a).
   test "l'en-tête de liste wrappe : le lien Hill ne comprime plus le titre" do
-    get todoset_path(@todoset)
+    get todoset_path(@todoset, ancienne: 1)
 
     titre = css_select("h2").find { |h| h.text.include?("Préparation") }
     rangee = titre.parent.parent
@@ -875,7 +876,7 @@ class TodosetVisualParityTest < ActionDispatch::IntegrationTest
   # visibles SANS pli, et — fonction nouvelle chez nous — la liste se COMMENTE.
 
   test "le titre d'une liste est un permalien vers sa page" do
-    get todoset_path(@todoset)
+    get todoset_path(@todoset, ancienne: 1)
 
     titre = css_select("h2").find { |h| h.text.include?("Préparation") }
     lien = titre.css("a").first
@@ -924,7 +925,7 @@ class TodosetVisualParityTest < ActionDispatch::IntegrationTest
     vide = Recording.compose!(bucket: @project, creator: @user, parent: @todoset,
                               recordable: Todolist.new, title: "Toute neuve")
 
-    get todoset_path(@todoset)
+    get todoset_path(@todoset, ancienne: 1)
     bloc = css_select("[data-testid=todo-add][data-list-id='#{vide.id}']").first
     assert bloc, "l'ajout est là"
     conteneur = bloc.parent
@@ -941,7 +942,7 @@ class TodosetVisualParityTest < ActionDispatch::IntegrationTest
   # Move/Copy de liste et « Add a group » : externalisés en issues.
 
   test "chaque en-tête de liste porte son grip, plus large que celui des lignes" do
-    get todoset_path(@todoset)
+    get todoset_path(@todoset, ancienne: 1)
 
     grips = css_select("[data-testid=todolist-menu]")
     assert_equal 1, grips.size, "un par liste"
@@ -966,7 +967,7 @@ class TodosetVisualParityTest < ActionDispatch::IntegrationTest
   end
 
   test "« ?edition_liste » remplace l'en-tête par le formulaire de renommage" do
-    get todoset_path(@todoset, edition_liste: @liste.id)
+    get todoset_path(@todoset, edition_liste: @liste.id, ancienne: 1)
 
     form = css_select("[data-testid=todolist-edit-form]").first
     assert form, "le formulaire se rend à la place de l'en-tête"
@@ -976,14 +977,14 @@ class TodosetVisualParityTest < ActionDispatch::IntegrationTest
     assert form.css("[data-testid=todolist-edit-description]").first,
       "la description s'édite ici aussi — le rename la portait déjà"
     annuler = form.css("[data-testid=todolist-edit-cancel]").first
-    assert_equal todoset_path(@todoset), annuler["href"]
+    assert_equal todoset_path(@todoset, ancienne: 1), annuler["href"]
 
     # L'en-tête normal (camembert + titre-lien) n'est plus là pour CETTE liste.
     assert_equal 0, css_select("h2 a[href='#{todolist_path(@liste)}']").size
   end
 
   test "« ?insertion_tete » ouvre le formulaire AVANT la première ligne, la tâche naît en tête" do
-    get todoset_path(@todoset, insertion_tete: @liste.id)
+    get todoset_path(@todoset, insertion_tete: @liste.id, ancienne: 1)
 
     form = css_select("[data-testid=todo-insert-form]").first
     assert form, "le même formulaire d'insertion que T-f"
@@ -1009,7 +1010,8 @@ class TodosetVisualParityTest < ActionDispatch::IntegrationTest
     assert_equal "archived", tache.reload.status,
       "ISC-363 : la liste emmène ses tâches — sinon la recherche et l'API montrent des actives orphelines"
 
-    follow_redirect!
+    # La racine des Tâches mène à React : la page v1 se lit en `?ancienne=1`.
+    get response.location, params: { ancienne: 1 }
     assert_equal 0, css_select("h2 a[href='#{todolist_path(@liste)}']").size, "la liste a quitté l'écran"
   end
 
@@ -1033,19 +1035,19 @@ class TodosetVisualParityTest < ActionDispatch::IntegrationTest
   end
 
   test "le menu d'en-tête porte « Déplacer », qui ouvre la carte en place" do
-    get todoset_path(@todoset)
+    get todoset_path(@todoset, ancienne: 1)
 
     deplacer = css_select("[data-testid=todolist-menu-panel]").first.css("[data-testid=todolist-menu-move]").first
     assert deplacer, "« Move » accompagne « Edit » dans leur premier groupe (§20)"
     assert_equal "a", deplacer.name, "un lien serveur, comme Modifier"
-    assert_equal todoset_path(@todoset, deplacement_liste: @liste.id, anchor: "deplacement-liste-#{@liste.id}"),
+    assert_equal todoset_path(@todoset, deplacement_liste: @liste.id, anchor: "deplacement-liste-#{@liste.id}", ancienne: 1),
       deplacer["href"]
   end
 
   test "« ?deplacement_liste » ouvre un select de PROJETS, le courant exclu" do
     autre_projet, = projet_avec_listes("Rucher", [ "Essaims" ])
 
-    get todoset_path(@todoset, deplacement_liste: @liste.id)
+    get todoset_path(@todoset, deplacement_liste: @liste.id, ancienne: 1)
 
     form = css_select("[data-testid=todolist-move-form]").first
     assert form, "le déplacement s'ouvre en place, sous l'en-tête"
@@ -1065,7 +1067,7 @@ class TodosetVisualParityTest < ActionDispatch::IntegrationTest
 
     assert_equal "todoset", form.css("input[name=retour]").first&.[]("value")
     annuler = form.css("[data-testid=todolist-move-cancel]").first
-    assert_equal todoset_path(@todoset), annuler["href"]
+    assert_equal todoset_path(@todoset, ancienne: 1), annuler["href"]
 
     # L'en-tête RESTE au-dessus : la carte s'ajoute, elle ne remplace pas.
     assert_equal 1, css_select("h2 a[href='#{todolist_path(@liste)}']").size
@@ -1075,7 +1077,7 @@ class TodosetVisualParityTest < ActionDispatch::IntegrationTest
     nu = Project.create!(hub: @hub, name: "Tout nu", kind: "circle", creator: @user)
     nu.project_memberships.create!(user: @user)
 
-    get todoset_path(@todoset, deplacement_liste: @liste.id)
+    get todoset_path(@todoset, deplacement_liste: @liste.id, ancienne: 1)
     valeurs = css_select("[data-testid=todolist-move-form] select option").map { |o| o["value"] }
     assert_includes valeurs, nu.id.to_s,
       "l'exclure rendrait le geste plus étroit que la spine, sur un détail invisible"
@@ -1159,12 +1161,12 @@ class TodosetVisualParityTest < ActionDispatch::IntegrationTest
   end
 
   test "le menu d'en-tête porte « Copier », qui ouvre la carte en place" do
-    get todoset_path(@todoset)
+    get todoset_path(@todoset, ancienne: 1)
 
     copier = css_select("[data-testid=todolist-menu-panel]").first.css("[data-testid=todolist-menu-copy]").first
     assert copier, "« Copy » ferme leur premier groupe (§20)"
     assert_equal "a", copier.name, "un lien serveur, comme Modifier"
-    assert_equal todoset_path(@todoset, copie_liste: @liste.id, anchor: "copie-liste-#{@liste.id}"),
+    assert_equal todoset_path(@todoset, copie_liste: @liste.id, anchor: "copie-liste-#{@liste.id}", ancienne: 1),
       copier["href"]
   end
 
@@ -1175,7 +1177,7 @@ class TodosetVisualParityTest < ActionDispatch::IntegrationTest
     nu = Project.create!(hub: @hub, name: "Tout nu", kind: "circle", creator: @user)
     nu.project_memberships.create!(user: @user)
 
-    get todoset_path(@todoset, copie_liste: @liste.id)
+    get todoset_path(@todoset, copie_liste: @liste.id, ancienne: 1)
 
     form = css_select("[data-testid=todolist-copy-form]").first
     assert form, "la copie s'ouvre en place, sous l'en-tête"
@@ -1330,7 +1332,7 @@ class TodosetVisualParityTest < ActionDispatch::IntegrationTest
   test "« ?copie » ouvre la copie sous la ligne : liste courante OFFERTE, commentaires en option" do
     tache = @liste.children.where(recordable_type: "Todo").order(:created_at).first
 
-    get todoset_path(@todoset, copie: tache.id)
+    get todoset_path(@todoset, copie: tache.id, ancienne: 1)
 
     form = css_select("[data-testid=todo-copy-form]").first
     assert form, "la copie s'ouvre en place, sous la ligne"
@@ -1348,7 +1350,7 @@ class TodosetVisualParityTest < ActionDispatch::IntegrationTest
     assert_nil case_commentaires["checked"], "décochée par défaut, mesuré chez eux"
 
     assert_equal "todoset", form.css("input[name=retour]").first&.[]("value")
-    assert_equal todoset_path(@todoset), form.css("[data-testid=todo-copy-cancel]").first["href"]
+    assert_equal todoset_path(@todoset, ancienne: 1), form.css("[data-testid=todo-copy-cancel]").first["href"]
   end
 
   # ---------------------------------------------------------------------------
@@ -1369,7 +1371,7 @@ class TodosetVisualParityTest < ActionDispatch::IntegrationTest
                                         recordable: Todolist.new, title: "Essaims")
     tache = @liste.children.where(recordable_type: "Todo").order(:created_at).first
 
-    get todoset_path(@todoset, deplacement: tache.id)
+    get todoset_path(@todoset, deplacement: tache.id, ancienne: 1)
 
     form = css_select("[data-testid=todo-move-form]").first
     assert form, "le déplacement s'ouvre en place, sous la ligne"
@@ -1394,7 +1396,7 @@ class TodosetVisualParityTest < ActionDispatch::IntegrationTest
 
     assert_equal "todoset", form.css("input[name=retour]").first&.[]("value")
     annuler = form.css("[data-testid=todo-move-cancel]").first
-    assert_equal todoset_path(@todoset), annuler["href"]
+    assert_equal todoset_path(@todoset, ancienne: 1), annuler["href"]
 
     # La ligne d'origine RESTE au-dessus, comme pour l'insertion.
     assert_equal 2, css_select("ul li.group a[href='#{todo_path(tache)}']").size
@@ -1406,21 +1408,21 @@ class TodosetVisualParityTest < ActionDispatch::IntegrationTest
   # la liste — la tâche naît à CETTE position, pas au pied.
 
   test "le menu porte « Insérer une tâche », qui ouvre le formulaire sous la ligne" do
-    get todoset_path(@todoset)
+    get todoset_path(@todoset, ancienne: 1)
     tache = @liste.children.where(recordable_type: "Todo").order(:created_at).first
     panneau = css_select("[data-testid=todo-line-menu-panel]").first
 
     inserer = panneau.css("[data-testid=todo-line-insert]").first
     assert inserer, "insérer au milieu est un geste de ligne chez eux"
     assert_equal "a", inserer.name, "un lien serveur, comme Modifier"
-    assert_equal todoset_path(@todoset, insertion: tache.id, anchor: "insertion-#{tache.id}"),
+    assert_equal todoset_path(@todoset, insertion: tache.id, anchor: "insertion-#{tache.id}", ancienne: 1),
       inserer["href"]
   end
 
   test "« ?insertion » ouvre le formulaire de création SOUS la ligne, qui reste là" do
     tache = @liste.children.where(recordable_type: "Todo").order(:created_at).first
 
-    get todoset_path(@todoset, insertion: tache.id)
+    get todoset_path(@todoset, insertion: tache.id, ancienne: 1)
 
     form = css_select("[data-testid=todo-insert-form]").first
     assert form, "le formulaire d'insertion se rend"
@@ -1442,7 +1444,7 @@ class TodosetVisualParityTest < ActionDispatch::IntegrationTest
       "le formulaire s'insère SOUS la ligne, pas au pied de la liste"
 
     annuler = form.css("[data-testid=todo-insert-cancel]").first
-    assert_equal todoset_path(@todoset), annuler["href"],
+    assert_equal todoset_path(@todoset, ancienne: 1), annuler["href"],
       "sans JavaScript, Annuler referme en revenant sur l'écran sans le paramètre"
   end
 end

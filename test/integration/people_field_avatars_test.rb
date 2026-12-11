@@ -21,7 +21,7 @@ class PeopleFieldAvatarsTest < ActionDispatch::IntegrationTest
   end
 
   test "le catalogue du champ « Assigné à » porte la photo de qui en a une" do
-    get todoset_path(@set)
+    get todoset_path(@set, ancienne: 1)
     assert_response :success
 
     assert_select "[data-testid=todo-add-assignee-field] template" do |template|

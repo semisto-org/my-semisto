@@ -125,7 +125,7 @@ class EditeurPartoutTest < ActionDispatch::IntegrationTest
     post todoset_todolists_path(set), params: { todolist: { title: "Semis" } }
     post todoset_todolists_path(set), params: { todolist: { title: "Greffes" } }
 
-    get todoset_path(set)
+    get todoset_path(set, ancienne: 1)
     assert_response :success
     editeurs = assert_barres_appariees
     ids = editeurs.map { |e| e["toolbar"] }

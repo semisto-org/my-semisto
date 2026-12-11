@@ -488,7 +488,7 @@ describe("Tâches d'un projet", () => {
       expect(appels.find((a) => a.url.endsWith("/todolists/200/todos"))).toMatchObject({ method: "POST", hub: "2" });
       const lien = await within(region("Printemps")).findByRole("link", { name: "Passer en premier" });
       // En tête : avant « Tailler les pommiers ».
-      const cases = within(region("Printemps")).getAllByRole("checkbox").map((c) => c.getAttribute("aria-label"));
+      const cases = within(region("Printemps")).getAllByRole("checkbox", { name: (n) => !n.startsWith("Sélectionner") }).map((c) => c.getAttribute("aria-label"));
       expect(cases.slice(0, 2)).toEqual(["Passer en premier", "Tailler les pommiers"]);
       expect(lien).toBeInTheDocument();
       await waitFor(() => expect(document.activeElement).toBe(within(region("Printemps")).getByRole("checkbox", { name: "Passer en premier" })));
@@ -525,7 +525,7 @@ describe("Tâches d'un projet", () => {
       fireEvent.submit(champ);
       await waitFor(() => expect(appels.find((a) => a.url.endsWith("/todolists/200/todos"))?.body).toEqual({ title: "Ramasser les branches", apres: 21 }));
       await waitFor(() =>
-        expect(within(region("Printemps")).getAllByRole("checkbox").slice(0, 3).map((c) => c.getAttribute("aria-label"))).toEqual([
+        expect(within(region("Printemps")).getAllByRole("checkbox", { name: (n) => !n.startsWith("Sélectionner") }).slice(0, 3).map((c) => c.getAttribute("aria-label"))).toEqual([
           "Tailler les pommiers",
           "Ramasser les branches",
           "Pailler les buttes",

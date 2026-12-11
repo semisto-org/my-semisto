@@ -30,7 +30,7 @@ class TodoGroupsWebTest < ActionDispatch::IntegrationTest
     assert_equal @list.id, groupe.parent_id, "un groupe est enfant de sa LISTE"
     assert_equal 0, groupe.children.count, "et il naît vide"
 
-    get todoset_path(@set)
+    get todoset_path(@set, ancienne: 1)
     assert_response :success
     assert_select "[data-testid=todo-group-title]", text: "Phase 1"
   end
@@ -45,7 +45,7 @@ class TodoGroupsWebTest < ActionDispatch::IntegrationTest
     assert_equal @set.id, todo.ancestor_todoset.id,
       "le todoset est à TROIS crans d'une tâche groupée — `parent.parent` désignait la liste"
 
-    get todoset_path(@set)
+    get todoset_path(@set, ancienne: 1)
     corps = response.body
     assert corps.index("Phase 1") < corps.index("Designer la home"),
       "la tâche se rend SOUS l'en-tête de son groupe"
@@ -56,7 +56,7 @@ class TodoGroupsWebTest < ActionDispatch::IntegrationTest
     groupe = creer_groupe("Phase 1")
     post todolist_todos_path(groupe), params: { todo: { title: "Dans le groupe" } }
 
-    get todoset_path(@set)
+    get todoset_path(@set, ancienne: 1)
     # #791 — on compare les positions DANS la zone de résultats, pas dans la page
     # entière : la barre de gestes groupés, en tête, nomme les conteneurs de
     # destination (donc « Phase 1 ») bien avant que les listes ne se rendent.
@@ -77,20 +77,20 @@ class TodoGroupsWebTest < ActionDispatch::IntegrationTest
     # #792 — cette liste est ENTIÈREMENT cochée, donc repliée par défaut depuis
     # que « Afficher les listes terminées » existe. Le sujet du test est le pli
     # DANS la liste : on demande donc explicitement à la voir.
-    get todoset_path(@set, completed_lists: "1")
+    get todoset_path(@set, completed_lists: "1", ancienne: 1)
     assert css_select("[data-testid=todolist-completed-toggle-#{@list.id}]").any?,
       "l'accomplie d'un groupe compte dans le pli de la LISTE"
   end
 
   test "le menu d'en-tête de liste porte « Ajouter un groupe »" do
-    get todoset_path(@set)
+    get todoset_path(@set, ancienne: 1)
 
     entree = css_select("[data-testid=todolist-menu-add-group]").first
     assert entree, "leur « Add a group » (§20) — au même groupe qu'« Insérer une tâche »"
-    assert_equal todoset_path(@set, nouveau_groupe: @list.id, anchor: "nouveau-groupe-#{@list.id}"),
+    assert_equal todoset_path(@set, nouveau_groupe: @list.id, anchor: "nouveau-groupe-#{@list.id}", ancienne: 1),
       entree["href"]
 
-    get todoset_path(@set, nouveau_groupe: @list.id)
+    get todoset_path(@set, nouveau_groupe: @list.id, ancienne: 1)
     form = css_select("[data-testid=todo-group-new-form]").first
     assert form, "le champ s'ouvre en place, sous l'en-tête"
     assert_equal todolist_todo_groups_path(@list), form["action"]
@@ -99,11 +99,11 @@ class TodoGroupsWebTest < ActionDispatch::IntegrationTest
   test "un groupe se RENOMME depuis son propre grip" do
     groupe = creer_groupe("Phase 1")
 
-    get todoset_path(@set)
+    get todoset_path(@set, ancienne: 1)
     edit = css_select("[data-testid=todo-group-menu-edit]").first
     assert edit, "le grip d'un groupe porte Modifier, comme celui d'une liste"
 
-    get todoset_path(@set, edition_groupe: groupe.id)
+    get todoset_path(@set, edition_groupe: groupe.id, ancienne: 1)
     form = css_select("[data-testid=todo-group-edit-form]").first
     assert_equal todo_group_path(groupe), form["action"]
     assert_equal "Phase 1", form.css("input[name='todo_group[title]']").first["value"]
@@ -124,7 +124,7 @@ class TodoGroupsWebTest < ActionDispatch::IntegrationTest
     assert_equal "archived", todo.reload.status,
       "ISC-363 : sinon la recherche et l'API montrent des actives sous un parent invisible"
 
-    get todoset_path(@set)
+    get todoset_path(@set, ancienne: 1)
     assert_equal 0, css_select("[data-testid=todo-group-title]").size, "le groupe a quitté l'écran"
   end
 
@@ -156,7 +156,7 @@ class TodoGroupsWebTest < ActionDispatch::IntegrationTest
     post todolist_todos_path(@list), params: { todo: { title: "À ranger" } }
     todo = Recording.where(recordable_type: "Todo").order(:created_at).last
 
-    get todoset_path(@set, deplacement: todo.id)
+    get todoset_path(@set, deplacement: todo.id, ancienne: 1)
     valeurs = css_select("[data-testid=todo-move-form] select option").map { |o| o["value"] }
     assert_includes valeurs, groupe.id.to_s,
       "sans les groupes au menu, seules les tâches À NAÎTRE pourraient y entrer"

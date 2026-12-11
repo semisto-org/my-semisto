@@ -108,7 +108,7 @@ class ProjectAccessVisibilityTest < ActionDispatch::IntegrationTest
 
   test "les écrans d'OUTIL portent le même libellé — c'est le header partagé" do
     todoset = @project.install_tool!(kind: "todoset", name: "À faire", creator: @user).root_recording
-    get todoset_path(todoset)
+    get todoset_path(todoset, ancienne: 1)
     assert_response :success
     badge = css_select("[data-testid=pt-project-access]").sole
     assert_equal I18n.t("ui.pt_access_invite_only"), badge.text.squish

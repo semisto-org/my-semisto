@@ -52,7 +52,7 @@ class TodosAlignmentTest < ActionDispatch::IntegrationTest
 
   # ── B ──────────────────────────────────────────────────────────────────────
   test "le formulaire d'ajout réserve la gouttière de sélection" do
-    get todoset_path(@todoset, nouvelle_tache: @liste.id)
+    get todoset_path(@todoset, nouvelle_tache: @liste.id, ancienne: 1)
     assert_response :success
     assert_select "[data-testid=todo-add-form] [data-testid=todo-select-gutter]", 1,
       "sans ce vide, la case du formulaire remonte de 22 px vers la gauche"
@@ -61,7 +61,7 @@ class TodosAlignmentTest < ActionDispatch::IntegrationTest
   test "une tâche ACCOMPLIE retombe dans la même colonne qu'une tâche active" do
     # Le décalage ne concernait pas que le formulaire : il existait ENTRE les
     # lignes. Une accomplie ne rend pas la case de sélection.
-    get todoset_path(@todoset, completed: [ @liste.id ])
+    get todoset_path(@todoset, completed: [ @liste.id ], ancienne: 1)
     assert_response :success
     # `{ minimum: 1 }` accolé : sans les accolades, Ruby lit un hash suivi
     # d'une chaîne orpheline et refuse le fichier. Piège déjà rencontré.
@@ -77,7 +77,7 @@ class TodosAlignmentTest < ActionDispatch::IntegrationTest
   # qui déplie le champ au clic. Le banc suit la demande, et garde ce qui
   # comptait — que le geste soit REPLIÉ au départ, et que le champ soit là.
   test "les tâches libres s'ajoutent par une case vide et un lien, replié au départ" do
-    get todoset_path(@todoset)
+    get todoset_path(@todoset, ancienne: 1)
     assert_response :success
 
     assert_select "[data-testid=loose-todos-header]", 0, "le bandeau de chrome a disparu"
@@ -93,7 +93,7 @@ class TodosAlignmentTest < ActionDispatch::IntegrationTest
   end
 
   test "revenir d'un jet en rafale rouvre le champ" do
-    get todoset_path(@todoset, tache_libre: 1)
+    get todoset_path(@todoset, tache_libre: 1, ancienne: 1)
     assert_select "details[data-testid=loose-todo-add][open]", 1,
       "après une création, le champ se rouvre pour la suivante"
   end

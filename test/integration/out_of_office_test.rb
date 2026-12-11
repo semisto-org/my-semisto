@@ -127,7 +127,7 @@ class OutOfOfficeTest < ActionDispatch::IntegrationTest
     assert_nil flash[:alert], "aucun flash ne doit rester en réserve"
 
     # Et l'écran suivant est propre.
-    get todoset_path(@liste.ancestor_todoset)
+    get todoset_path(@liste.ancestor_todoset, ancienne: 1)
     assert_no_match(/Louis/, flash[:alert].to_s)
   end
 

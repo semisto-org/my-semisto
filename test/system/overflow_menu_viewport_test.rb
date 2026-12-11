@@ -163,7 +163,7 @@ class OverflowMenuViewportTest < ApplicationSystemTestCase
 
   test "à 390 px, un ··· en tête de rangée repliée garde tout son panneau dans la fenêtre" do
     sign_in_as @user
-    visit todoset_path(@set)
+    visit todoset_path(@set, ancienne: 1)
     assert_selector OUTIL
 
     en_mobile do |viewport|
@@ -189,7 +189,7 @@ class OverflowMenuViewportTest < ApplicationSystemTestCase
 
   test "à 390 px, un ··· au milieu de sa rangée tient aussi — la bascule d'alignement n'aurait pas suffi" do
     sign_in_as @user
-    visit todoset_path(@set)
+    visit todoset_path(@set, ancienne: 1)
     assert_selector OUTIL
 
     en_mobile do |viewport|
@@ -215,7 +215,7 @@ class OverflowMenuViewportTest < ApplicationSystemTestCase
 
   test "au bureau, l'ancrage à droite reste intact au pixel près" do
     sign_in_as @user
-    visit todoset_path(@set)
+    visit todoset_path(@set, ancienne: 1)
     assert_selector OUTIL
 
     element = ouvrir_le_menu!(OUTIL)
@@ -235,7 +235,7 @@ class OverflowMenuViewportTest < ApplicationSystemTestCase
 
   test "à 390 px, un ··· déjà bien placé n'est pas recalé" do
     sign_in_as @user
-    visit todoset_path(@set)
+    visit todoset_path(@set, ancienne: 1)
     assert_selector BARRE
 
     en_mobile do |viewport|

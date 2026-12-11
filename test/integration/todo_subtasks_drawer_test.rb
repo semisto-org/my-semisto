@@ -44,7 +44,7 @@ class TodoSubtasksDrawerTest < ActionDispatch::IntegrationTest
   def entetes = { "Turbo-Frame" => "todo_line_#{@tache.id}", "Accept" => "text/vnd.turbo-stream.html, text/html" }
 
   test "la pastille des sous-tâches est le lien qui déplie le tiroir" do
-    get todoset_path(@set)
+    get todoset_path(@set, ancienne: 1)
 
     assert_select "[data-testid=todo-subtasks-drawer]", 0, "au repos, aucun tiroir n'est déplié"
     pastille = css_select("a[data-testid=todo-line-subtasks]").first
@@ -56,7 +56,7 @@ class TodoSubtasksDrawerTest < ActionDispatch::IntegrationTest
   end
 
   test "déplié, le tiroir montre les sous-tâches et leur case ronde — sur les deux écrans" do
-    [ todoset_path(@set, sous_taches: [ @tache.id ]), todolist_path(@liste, sous_taches: [ @tache.id ], ancienne: 1) ].each do |chemin|
+    [ todoset_path(@set, sous_taches: [ @tache.id ], ancienne: 1), todolist_path(@liste, sous_taches: [ @tache.id ], ancienne: 1) ].each do |chemin|
       get chemin
 
       tiroir = css_select("[data-testid=todo-subtasks-drawer]").first
@@ -74,7 +74,7 @@ class TodoSubtasksDrawerTest < ActionDispatch::IntegrationTest
                                  recordable: Todo.new, title: "Autre")
     post todo_subtasks_path(voisine), params: { todo: { title: "Sous-tâche voisine" } }
 
-    get todoset_path(@set, sous_taches: [ @tache.id ])
+    get todoset_path(@set, sous_taches: [ @tache.id ], ancienne: 1)
 
     assert_select "[data-testid=todo-subtasks-drawer]", 1
     assert_select "[data-testid=todo-subtasks-drawer]#todo_subtasks_#{@tache.id}"

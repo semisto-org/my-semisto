@@ -43,7 +43,7 @@ class LiveFilteringTest < ActionDispatch::IntegrationTest
     Recording.compose!(bucket: @project, creator: @user, parent: liste, recordable: Todo.new, title: "Étaler le paillage")
     Recording.compose!(bucket: @project, creator: @user, parent: liste, recordable: Todo.new, title: "Commander les greffons")
 
-    get todoset_path(todoset, q: "paillage")
+    get todoset_path(todoset, q: "paillage", ancienne: 1)
     assert_response :success
     assert_filtre_vivant frame: "todoset-resultats", champ: "[data-testid=todoset-filter]"
     assert_match "Étaler le paillage", frame_html("todoset-resultats")

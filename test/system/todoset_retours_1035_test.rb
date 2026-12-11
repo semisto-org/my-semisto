@@ -66,7 +66,7 @@ class TodosetRetours1035SystemTest < ApplicationSystemTestCase
     suivre!(@liste, position: 22)
     suivre!(@autre, position: 78, couleur: 2)
     sign_in_as @user
-    visit todoset_path(@set)
+    visit todoset_path(@set, ancienne: 1)
     assert_selector "[data-testid=hill-chart]", wait: ATTENTE_SERVEUR
 
     bureau = mesurer_la_courbe
@@ -105,7 +105,7 @@ class TodosetRetours1035SystemTest < ApplicationSystemTestCase
   test "déplacer un point met la page à jour sans la recharger, pour celui qui l'a bougé" do
     suivre!(@liste, position: 20)
     sign_in_as @user
-    visit todoset_path(@set)
+    visit todoset_path(@set, ancienne: 1)
     assert_selector "[data-testid=hill-dot][data-position='20']", wait: ATTENTE_SERVEUR
 
     # LE TÉMOIN DE NON-RECHARGEMENT : un global posé sur le document. Un
@@ -133,7 +133,7 @@ class TodosetRetours1035SystemTest < ApplicationSystemTestCase
   test "un point déplacé AILLEURS arrive tout seul sur la page ouverte" do
     suivre!(@liste, position: 20)
     sign_in_as @user
-    visit todoset_path(@set)
+    visit todoset_path(@set, ancienne: 1)
     assert_selector "[data-testid=hill-dot][data-position='20']", wait: ATTENTE_SERVEUR
     page.execute_script("window.__pasDeRechargement = true")
 
@@ -148,7 +148,7 @@ class TodosetRetours1035SystemTest < ApplicationSystemTestCase
 
   test "suivre une première liste fait apparaître la colline sans rechargement" do
     sign_in_as @user
-    visit todoset_path(@set)
+    visit todoset_path(@set, ancienne: 1)
     assert_no_selector "[data-testid=hill-chart]"
     page.execute_script("window.__pasDeRechargement = true")
 
@@ -171,7 +171,7 @@ class TodosetRetours1035SystemTest < ApplicationSystemTestCase
 
   test "le champ des tâches libres se déplie au clic, et il est vraiment atteignable" do
     sign_in_as @user
-    visit todoset_path(@set)
+    visit todoset_path(@set, ancienne: 1)
     assert_selector "[data-testid=loose-todo-trigger]", wait: ATTENTE_SERVEUR
     assert_no_selector "[data-testid=loose-todo-input]", visible: true
 
@@ -193,6 +193,10 @@ class TodosetRetours1035SystemTest < ApplicationSystemTestCase
 
     champ.set("Rappeler la pépinière")
     champ.native.send_keys(:return)
+    # Le geste ramène à la racine des Tâches, que la v1 ne sert plus que sous `?ancienne=1` : on attend l'écriture,
+    # puis on relit la page v1.
+    attendre_en_base!("la tâche libre n'est pas créée") { Recording.exists?(title: "Rappeler la pépinière") }
+    visit todoset_path(@set, ancienne: 1)
     assert_text "Rappeler la pépinière", wait: ATTENTE_SERVEUR
   end
 
@@ -200,7 +204,7 @@ class TodosetRetours1035SystemTest < ApplicationSystemTestCase
 
   test "on saisit l'échéance dans un seul champ" do
     sign_in_as @user
-    visit todoset_path(@set, nouvelle_tache: @liste.id)
+    visit todoset_path(@set, nouvelle_tache: @liste.id, ancienne: 1)
     assert_selector "[data-testid=todo-add-form]", wait: ATTENTE_SERVEUR
     assert_no_selector "[data-testid=todo-add-starts]"
 
@@ -210,7 +214,8 @@ class TodosetRetours1035SystemTest < ApplicationSystemTestCase
     find("[data-testid=todo-add-due]").set(Date.new(2026, 9, 18))
     find("[data-testid=todo-add-submit]").click
 
-    assert_text "Semaine de chantier", wait: ATTENTE_SERVEUR
+    # Le geste ramène à la racine des Tâches, que la v1 ne sert plus que sous `?ancienne=1` : on attend l'écriture.
+    attendre_en_base!("la tâche n'est pas créée") { Recording.exists?(title: "Semaine de chantier") }
     creee = Recording.find_by(title: "Semaine de chantier")
     assert creee
     assert_equal Date.new(2026, 9, 18), creee.recordable.due_on
@@ -220,7 +225,7 @@ class TodosetRetours1035SystemTest < ApplicationSystemTestCase
 
   test "notes et sous-tâches sont repliées, et s'ouvrent VRAIMENT au clic" do
     sign_in_as @user
-    visit todoset_path(@set, nouvelle_tache: @liste.id)
+    visit todoset_path(@set, nouvelle_tache: @liste.id, ancienne: 1)
     assert_selector "[data-testid=todo-add-form]", wait: ATTENTE_SERVEUR
 
     assert_no_selector "[data-testid=todo-add-notes]", visible: true
@@ -258,7 +263,7 @@ class TodosetRetours1035SystemTest < ApplicationSystemTestCase
                               recordable: Todo.new, title: "Réserver la remorque")
     todo.recordable.update!(notes: "<div>Chez le voisin, pas au dépôt.</div>")
     sign_in_as @user
-    visit todoset_path(@set, edition: todo.id)
+    visit todoset_path(@set, edition: todo.id, ancienne: 1)
     assert_selector "[data-testid=todo-edit-form]", wait: ATTENTE_SERVEUR
     assert_selector "[data-testid=todo-edit-notes]", visible: true,
       wait: ATTENTE_SERVEUR
@@ -269,7 +274,7 @@ class TodosetRetours1035SystemTest < ApplicationSystemTestCase
 
   test "le ••• de la page s'ouvre et ses entrées sont cliquables, au bureau et à 390 px" do
     sign_in_as @user
-    visit todoset_path(@set)
+    visit todoset_path(@set, ancienne: 1)
     assert_selector "h1", text: @set.title, wait: ATTENTE_SERVEUR
 
     ouvrir_le_menu_de_page
@@ -282,7 +287,7 @@ class TodosetRetours1035SystemTest < ApplicationSystemTestCase
       "#{diagnostic('[data-testid=todoset-menu-move]')}"
 
     en_mobile do
-      visit todoset_path(@set)
+      visit todoset_path(@set, ancienne: 1)
       assert_selector "h1", text: @set.title, wait: ATTENTE_SERVEUR
       ouvrir_le_menu_de_page
       assert atteignable?("[data-testid=todoset-menu-hill-settings]"),
@@ -297,7 +302,7 @@ class TodosetRetours1035SystemTest < ApplicationSystemTestCase
   # page des tâches (v1) y mène. Suivre et ne plus suivre une liste : `Colline.test.tsx`.
   test "« Paramètres du hill chart » s'ouvre depuis le menu, dans l'app React" do
     sign_in_as @user
-    visit todoset_path(@set)
+    visit todoset_path(@set, ancienne: 1)
     ouvrir_le_menu_de_page
     find("[data-testid=todoset-menu-hill-settings]").click
 

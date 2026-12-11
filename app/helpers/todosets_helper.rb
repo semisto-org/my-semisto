@@ -152,7 +152,9 @@ module TodosetsHelper
   # qui porte plusieurs outils. Le pendant serveur des redirections est
   # `ApplicationController#todoset_return_path`.
   def todoset_screen_path(todoset, **opts)
-    return todoset_path(todoset, **opts) unless @taches_lentille
+    # `?ancienne=1` (la page v1 que lisent les sondes et les bancs) se propage à ses propres liens : sans lui, un clic
+    # (menu d'une liste, « Annuler », tiroir) quitterait la v1 pour l'écran React.
+    return todoset_path(todoset, **opts.reverse_merge(ancienne: params[:ancienne].presence)) unless @taches_lentille
 
     academio_tasks_path(**academio_tasks_state, **opts.except(:display).compact)
   end

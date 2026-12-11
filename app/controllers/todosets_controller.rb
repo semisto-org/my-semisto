@@ -15,7 +15,12 @@ class TodosetsController < ApplicationController
     # #792 — « Afficher les listes terminées » est retenu par personne et par outil.
     # ISC-888 — UNE SEULE VUE (« list ») : la vue en cartes dort, `?display=cards`
     # ne la réveille pas (`assign_to` pose `@display`).
-    @q = params[:q].to_s.strip.presence
+    # Un `q[]=…` forgé n'est pas un filtre : seul un texte l'est.
+    @q = (params[:q].strip.presence if params[:q].is_a?(String))
+    # PR « racines d'outil » : la racine Tâches est l'écran React (le filtre voyage) ; la v1 reste servie en `?ancienne=1`,
+    # pour un second outil Tâches, une session Academy, un gabarit, un outil masqué, la prise d'identité et un cadre Turbo.
+    return if redirige_outil_vers_react(@todoset, q: @q)
+
     @show_completed_lists = remembered_completed_lists
     TodosetBoard.new(@todoset, q: @q, show_completed_lists: @show_completed_lists).assign_to(self)
   end

@@ -28,7 +28,7 @@ class TodolistPermalinkTest < ActionDispatch::IntegrationTest
   end
 
   test "le titre d'une liste SORT du cadre : sans ça, Turbo rend « Content missing »" do
-    get todoset_path(@todoset)
+    get todoset_path(@todoset, ancienne: 1)
     assert_response :success
 
     lien = css_select("[data-testid=todolist-permalink]").first
@@ -39,7 +39,7 @@ class TodolistPermalinkTest < ActionDispatch::IntegrationTest
   end
 
   test "le titre est bien DANS le cadre de la liste — c'est ce qui rend `_top` nécessaire" do
-    get todoset_path(@todoset)
+    get todoset_path(@todoset, ancienne: 1)
 
     assert_select "turbo-frame##{"todolist_#{@liste.id}"} [data-testid=todolist-permalink]", 1,
       "si le permalien sortait du cadre, `_top` deviendrait inutile et ce test devrait être revu"

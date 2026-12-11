@@ -4,6 +4,9 @@
     parallèle. Les branches gardées par un `params[…]` le sont aussi — forger le
     paramètre ne doit pas déplier un formulaire dont l'envoi répondra 403. %>
 <% lecture = lecture_seule?(@todoset) %>
+<%# `?ancienne=1` (la page v1 que lisent les sondes et les bancs) se propage à ses propres liens et au filtre : sans lui,
+    un clic quitterait la v1 pour l'écran React. %>
+<% ancienne = params[:ancienne].presence %>
 <%# Leur barre d'écran To-dos, relevée le 2026-08-01 (`nav.filter`) : « New list »
     EN TÊTE, puis « View as », puis « Filter… ». Chez nous la création de liste
     vivait tout en bas, sous toutes les listes : avec cinq listes longues, créer
@@ -35,8 +38,8 @@
   <%# 1077 — « Filter… », que Basecamp pose sur chacun de ses écrans de liste.
       VIVANT (parité « live filtering ») : la frappe re-rend le frame des listes. %>
   <%= render "shared/list_filter", url: todoset_path(@todoset), q: @q,
-        keep: { completed: completed_unfolded_ids },
-        clear_url: todoset_path(@todoset, completed: completed_unfolded_ids.presence),
+        keep: { completed: completed_unfolded_ids, ancienne: ancienne },
+        clear_url: todoset_path(@todoset, completed: completed_unfolded_ids.presence, ancienne: ancienne),
         testid: "todoset-filter", frame: "todoset-resultats" %>
   <%# ── ISC-888 — « Voir comme… » A QUITTÉ L'EN-TÊTE ────────────────────────
       Décision de Michael (2026-09-02) : une seule vue, « En liste ». La vue en
@@ -79,7 +82,7 @@
           cette liste ». %>
       <%= link_to t("ui.deplacer"),
             todoset_path(@todoset, deplacement_outil: "1", q: @q,
-                         completed: completed_unfolded_ids.presence, anchor: "deplacement-outil"),
+                         completed: completed_unfolded_ids.presence, ancienne: ancienne, anchor: "deplacement-outil"),
             class: overflow_menu_item_class, role: "menuitem",
             data: { testid: "todoset-menu-move" } %>
       <% end %>
@@ -115,7 +118,7 @@
             class: "input-sm mt-2 !w-auto max-w-full", "aria-label": t("ui.deplacer_cet_outil") %>
       <div class="mt-3 flex flex-wrap items-center gap-2">
         <%= submit_tag t("ui.deplacer_ici"), class: "btn btn-primary btn-sm", data: { testid: "todoset-move-submit" } %>
-        <%= link_to t("ui.annuler"), todoset_path(@todoset, q: @q, completed: completed_unfolded_ids.presence),
+        <%= link_to t("ui.annuler"), todoset_path(@todoset, q: @q, completed: completed_unfolded_ids.presence, ancienne: ancienne),
               class: "btn btn-secondary btn-sm", data: { testid: "todoset-move-cancel" } %>
       </div>
     <% end %>

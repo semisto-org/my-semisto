@@ -23,7 +23,7 @@ class TodosWebTest < ActionDispatch::IntegrationTest
     todo = Recording.where(recordable_type: "Todo").order(:created_at).last
     assert_not todo.recordable.completed?
 
-    get todoset_path(@set)
+    get todoset_path(@set, ancienne: 1)
     assert_response :success
     assert_match "Planter le sureau", response.body
 
@@ -94,7 +94,7 @@ class TodosWebTest < ActionDispatch::IntegrationTest
     assert_includes todo.assignees, users(:two)
 
     # Le form d'ajout expose bien le picker d'assignés + l'échéance.
-    get todoset_path(@set)
+    get todoset_path(@set, ancienne: 1)
     assert_response :success
     assert_select "[data-testid=todo-add-form] [data-testid=todo-add-assignees]", 1
     assert_select "[data-testid=todo-add-form] [data-testid=todo-add-due]", 1
@@ -170,7 +170,7 @@ class TodosWebTest < ActionDispatch::IntegrationTest
     tache(prep, "Commander le paillage")
     tache(prep, "Tracer les lignes")
 
-    get todoset_path(@set, q: "paillage")
+    get todoset_path(@set, q: "paillage", ancienne: 1)
 
     assert_match "Commander le paillage", response.body
     assert_no_match "Tracer les lignes", response.body
@@ -181,7 +181,7 @@ class TodosWebTest < ActionDispatch::IntegrationTest
     tache(prep, "Commander le paillage")
     tache(prep, "Tracer les lignes")
 
-    get todoset_path(@set, q: "paillage")
+    get todoset_path(@set, q: "paillage", ancienne: 1)
 
     # On cherchait la LISTE : la réduire à sa seule ligne correspondante
     # donnerait une liste amputée de ce qu'on voulait justement consulter.
@@ -194,7 +194,7 @@ class TodosWebTest < ActionDispatch::IntegrationTest
     autre = liste("Plantation d'automne")
     tache(autre, "Creuser les trous")
 
-    get todoset_path(@set, q: "paillage")
+    get todoset_path(@set, q: "paillage", ancienne: 1)
 
     assert_match "Préparation du terrain", response.body
     assert_no_match "Plantation d'automne", response.body,
@@ -213,7 +213,7 @@ class TodosWebTest < ActionDispatch::IntegrationTest
     tache(prep, "Commander le paillage")
     tache(prep, "Étaler le paillage").recordable.complete!(by: @user)
 
-    get todoset_path(@set, q: "paillage", completed: [ prep.id.to_s ])
+    get todoset_path(@set, q: "paillage", completed: [ prep.id.to_s ], ancienne: 1)
 
     assert_response :success
     # Le dépli conserve le filtre…
@@ -229,7 +229,7 @@ class TodosWebTest < ActionDispatch::IntegrationTest
     prep = liste("Préparation du terrain")
     tache(prep, "Commander le paillage")
 
-    get todoset_path(@set, q: "zzzz")
+    get todoset_path(@set, q: "zzzz", ancienne: 1)
 
     assert_match I18n.t("ui.aucun_resultat_filtre"), response.body
     # Relevé chez eux (« No matches found ») : ils expliquent que filtrer n'est
@@ -244,7 +244,7 @@ class TodosWebTest < ActionDispatch::IntegrationTest
   test "« Nouvelle liste » est en tête d'écran, avant les listes" do
     liste("Préparation du terrain")
 
-    get todoset_path(@set)
+    get todoset_path(@set, ancienne: 1)
     assert_response :success
 
     body = response.body
@@ -258,7 +258,7 @@ class TodosWebTest < ActionDispatch::IntegrationTest
   end
 
   test "l'état vide porte son action de création" do
-    get todoset_path(@set)
+    get todoset_path(@set, ancienne: 1)
     assert_response :success
 
     # Un état vide qui DÉCRIT la procédure au lieu de l'OFFRIR laisse
@@ -269,7 +269,7 @@ class TodosWebTest < ActionDispatch::IntegrationTest
   test "le formulaire de création reste atteignable sans JavaScript" do
     # Le repli est une amélioration progressive : le panneau n'est jamais `hidden`
     # dans le HTML servi, sinon la création dépendrait du JS.
-    get todoset_path(@set)
+    get todoset_path(@set, ancienne: 1)
     assert_select "[data-disclosure-target=panel]:not([hidden])", 1
     assert_select "form[action=?]", todoset_todolists_path(@set)
   end
@@ -285,7 +285,7 @@ class TodosWebTest < ActionDispatch::IntegrationTest
     prep = liste("Préparation du terrain")
     tache(prep, "Commander le paillage")
 
-    get todoset_path(@set)
+    get todoset_path(@set, ancienne: 1)
     assert_select "[data-testid=todoset-cards]", 0, "une seule vue, la liste"
     assert_select "[data-testid=todoset-display-cards]", 0, "le sélecteur a quitté l'en-tête"
     assert_select "[data-testid=todoset-display-list]", 0
@@ -298,7 +298,7 @@ class TodosWebTest < ActionDispatch::IntegrationTest
     prep = liste("Préparation du terrain")
     tache(prep, "Commander le paillage")
 
-    get todoset_path(@set, display: "cards")
+    get todoset_path(@set, display: "cards", ancienne: 1)
     assert_response :success
     assert_select "[data-testid=todoset-cards]", 0,
       "le paramètre d'URL ne réveille pas un écran mis en sommeil"
@@ -311,7 +311,7 @@ class TodosWebTest < ActionDispatch::IntegrationTest
     # posée du temps où le sélecteur existait. Elle ne doit plus rien gouverner.
     @user.remember_view_preference!("todoset:#{@set.id}", "cards")
 
-    get todoset_path(@set)
+    get todoset_path(@set, ancienne: 1)
     assert_select "[data-testid=todoset-cards]", 0,
       "un réglage qu'aucun écran n'offre plus ne décide pas en coulisse"
   end
@@ -321,7 +321,7 @@ class TodosWebTest < ActionDispatch::IntegrationTest
     tache(prep, "Commander le paillage")
     tache(prep, "Réserver la remorque")
 
-    get todoset_path(@set, q: "paillage")
+    get todoset_path(@set, q: "paillage", ancienne: 1)
     assert_match "Commander le paillage", response.body
     assert_no_match(/Réserver la remorque/, response.body,
       "un écran qui ignore le filtre montre autre chose que ce qu'on a demandé")
@@ -333,7 +333,7 @@ class TodosWebTest < ActionDispatch::IntegrationTest
   test "une liste porte une description, écrite à la création et affichée" do
     assert_select_form_absent = nil # (lisibilité : voir l'assertion ci-dessous)
 
-    get todoset_path(@set)
+    get todoset_path(@set, ancienne: 1)
     assert_select "[data-testid=todolist-description]", 1, "le champ description doit être au formulaire"
 
     post todoset_todolists_path(@set), params: { todolist: {
@@ -341,13 +341,13 @@ class TodosWebTest < ActionDispatch::IntegrationTest
     list = Recording.where(recordable_type: "Todolist").order(:created_at).last
     assert_match "avant les plants", list.recordable.description.to_s
 
-    get todoset_path(@set)
+    get todoset_path(@set, ancienne: 1)
     assert_select "[data-testid=todolist-description-text]", 1
     assert_match "avant les plants", response.body
   end
 
   test "le suivi sur la colline se décide dès la création" do
-    get todoset_path(@set)
+    get todoset_path(@set, ancienne: 1)
     assert_select "[data-testid=todolist-track-on-create]", 1
 
     post todoset_todolists_path(@set), params: { todolist: { title: "Montée", track_on_hill: "1" } }
@@ -432,7 +432,8 @@ class TodosWebTest < ActionDispatch::IntegrationTest
     assert_equal %w[Alpha Bravo Insérée Charlie], todos.map(&:title),
       "la tâche insérée vient APRÈS Bravo, AVANT Charlie"
 
-    follow_redirect!
+    # La racine des Tâches mène à React : la page v1 se lit en `?ancienne=1`.
+    get response.location, params: { ancienne: 1 }
     corps = response.body
     assert corps.index("Bravo") < corps.index("Insérée"), "à l'écran aussi"
     assert corps.index("Insérée") < corps.index("Charlie")
@@ -621,7 +622,8 @@ class TodosWebTest < ActionDispatch::IntegrationTest
     assert_redirected_to todoset_path(@set)
     assert_equal "archived", todo.reload.status
 
-    follow_redirect!
+    # La racine des Tâches mène à React : la page v1 se lit en `?ancienne=1`.
+    get response.location, params: { ancienne: 1 }
     assert_select "a[href=?]", todo_path(todo), count: 0
   end
 

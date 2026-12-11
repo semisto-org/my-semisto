@@ -36,7 +36,7 @@ class ProjectTabsTest < ActionDispatch::IntegrationTest
   end
 
   test "la page d'un outil porte le même en-tête, son onglet courant" do
-    get todoset_path(@todos.root_recording)
+    get todoset_path(@todos.root_recording, ancienne: 1)
     assert_response :success
 
     assert_select "[data-testid=project-header] a[data-testid=project-header-title][href=?]", project_path(@project), text: "Verger à onglets"
