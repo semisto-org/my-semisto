@@ -175,7 +175,10 @@ class OpenapiGenerator
                                       "download_url is a signed ActiveStorage URL valid #{FileDownload::TTL.inspect}, usable WITHOUT " \
                                       "token or session (follow redirects: curl -L): hand it to another service to import the file. " \
                                       "truncated=true when the tree exceeded #{::Api::V1::Contenu::VaultItemsController::MAX_ITEMS} items " \
-                                      "or #{::Api::V1::Contenu::VaultItemsController::MAX_DEPTH} levels: list the cut sub-folders one by one.")
+                                      "or #{::Api::V1::Contenu::VaultItemsController::MAX_DEPTH} levels: list the cut sub-folders one by one. " \
+                                      "`view` is what the screen reads of ME on this folder: keep_folders_open, open_folder_ids (the sub-folders open for me) " \
+                                      "and archive { state: none|preparing|ready|missing, file } (file: the zip, same signed block as an Upload, when ready; " \
+                                      "the zip is asked by the screen's GET /vaults/{id}/download).")
           },
           "/vaults/{vault_id}/documents" => {
             "post" => op("Publish a document in a Docs & Files folder — or save it as a draft (commit_action=draft) " \
@@ -199,6 +202,16 @@ class OpenapiGenerator
           "/vaults/{id}/reorder" => {
             "patch" => op("Sort a Docs & Files folder manually", path("id"),
                           query("ids", "array", "Child recording ids, in order.", required: true, items: "integer"))
+          },
+          "/vaults/{id}/expansion" => {
+            "patch" => op("Open (open=true) or fold a sub-folder IN PLACE, for me only (a reading preference, allowed in a read-only project). " \
+                          "Folding one while « keep folders open » is on freezes the others open and switches the preference off, as the screen does",
+                          path("id"), query("open", "boolean", nil, required: true))
+          },
+          "/vault_folders/keep_open" => {
+            "patch" => op("« Keep folders open »: a personal preference. On, every folder of a list shows open and no expansion row is written. " \
+                          "Response: { keep_folders_open }",
+                          query("keep_open", "boolean", nil, required: true))
           },
           "/vaults/{vault_id}/bulk" => {
             "post" => op("Bulk action on items of a Docs & Files folder (download excluded: it produces a file)",

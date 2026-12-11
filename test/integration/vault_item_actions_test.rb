@@ -91,7 +91,7 @@ class VaultItemActionsTest < ActionDispatch::IntegrationTest
     Recording.compose!(bucket: @projet, creator: @user, parent: @vault,
                        recordable: Document.new, title: "Compte-rendu")
 
-    get vault_path(@vault)
+    get vault_path(@vault, ancienne: 1)
     assert_response :success
 
     assert_select "[data-testid=item-open]"
@@ -108,13 +108,13 @@ class VaultItemActionsTest < ActionDispatch::IntegrationTest
   # La couleur n'existe QUE sur les dossiers (`Vault#color`) : la palette ne doit
   # apparaître que là où elle veut dire quelque chose.
   test "la palette n'apparaît que sur les dossiers" do
-    get vault_path(@vault)
+    get vault_path(@vault, ancienne: 1)
     assert_response :success
     assert_select "[data-testid=item-colors]", 0, "un fichier n'a pas de couleur"
 
     Recording.compose!(bucket: @projet, creator: @user, parent: @vault,
                        recordable: Vault.new, title: "Chantier 2027")
-    get vault_path(@vault)
+    get vault_path(@vault, ancienne: 1)
     assert_select "[data-testid=item-colors]", 1
   end
 
@@ -143,7 +143,7 @@ class VaultItemActionsTest < ActionDispatch::IntegrationTest
     dossier = Recording.compose!(bucket: @projet, creator: @user, parent: @vault,
                                  recordable: Vault.new, title: "Chantier 2027")
 
-    get vault_path(@vault)
+    get vault_path(@vault, ancienne: 1)
     assert_response :success
     formulaire = css_select("[data-testid=item-colors] form").first
     assert_equal bulk_vault_items_path(vault_id: @vault.id), formulaire["action"]
@@ -152,7 +152,7 @@ class VaultItemActionsTest < ActionDispatch::IntegrationTest
   end
 
   test "la corbeille de ligne garde sa confirmation" do
-    get vault_path(@vault)
+    get vault_path(@vault, ancienne: 1)
     assert_response :success
     formulaire = css_select("[data-testid=spine-trash]").first&.ancestors("form")&.first
     assert formulaire, "le geste de corbeille est là"

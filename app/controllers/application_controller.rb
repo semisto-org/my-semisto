@@ -278,7 +278,8 @@ class ApplicationController < ActionController::Base
   # Le paramètre ne choisit qu'une page de la lentille, jamais une URL libre :
   # aucune redirection ouverte possible.
   def chemin_retour_coffre(vault)
-    return vault_path(vault) unless params[:retour] == "academio"
+    # `?ancienne=1` : la page v1 d'où part le geste (sondes, bancs) y ramène ; sinon la racine du coffre mène à React.
+    return vault_path(vault, ancienne: params[:ancienne].presence) unless params[:retour] == "academio"
 
     academio_documents_path(dossier: vault.id)
   end

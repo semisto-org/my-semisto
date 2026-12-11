@@ -26,7 +26,7 @@ class VaultVisualParityTest < ActionDispatch::IntegrationTest
   end
 
   test "le titre de l'écran est à leur échelle" do
-    get vault_path(@vault)
+    get vault_path(@vault, ancienne: 1)
 
     classes = css_select("h1").first["class"].to_s
     assert_includes classes, "text-2xl"
@@ -34,7 +34,7 @@ class VaultVisualParityTest < ActionDispatch::IntegrationTest
   end
 
   test "le coffre est une liste, pas une grille de vignettes" do
-    get vault_path(@vault)
+    get vault_path(@vault, ancienne: 1)
 
     liste = css_select("[data-testid=vault-list]").first
     assert liste, "les éléments du coffre se rendent en liste"
@@ -44,7 +44,7 @@ class VaultVisualParityTest < ActionDispatch::IntegrationTest
   end
 
   test "un élément est une ligne, pas une carte" do
-    get vault_path(@vault)
+    get vault_path(@vault, ancienne: 1)
 
     item = css_select("[data-testid=vault-item]").first
     assert item, "le coffre doit rendre au moins un élément"

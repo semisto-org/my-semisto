@@ -1518,6 +1518,17 @@ class OpenapiGenerator
           "type" => "object", "required" => [ "target_id" ], "properties" => { "target_id" => { "type" => "integer" } }
         } } } }
       } },
+      "/my/projects/{project_id}/vaults/{id}/archive" => { "post" => {
+        "summary" => "Prepare a zip of a selection of a project's vault folder (the v1 selection bar's « Télécharger », VaultBulk#download). " \
+                     "Requires write access, 403 read_only_project for a reader (v1 hides the selection from readers and guards the download); the selection is read from the folder's active children, so an id " \
+                     "of another folder, project or hub never joins it. 202 {bulk_action, count, archive {state: preparing}}: the archive is built " \
+                     "in the background and its signed link is read in GET /vaults/{id} (view.archive). 404 for a folder outside the project's " \
+                     "visible vaults; 422 empty_selection.",
+        "parameters" => [ { "name" => "project_id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } }, { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ],
+        "requestBody" => { "required" => true, "content" => { "application/json" => { "schema" => {
+          "type" => "object", "required" => [ "ids" ], "properties" => { "ids" => { "type" => "array", "items" => { "type" => "integer" } } }
+        } } } }
+      } },
       "/my/projects/{project_id}/home" => { "get" => {
         "summary" => "The home page of a project, resolved in the project's own hub (one of mine; 404 otherwise, and for " \
                      "anything not openable there: closed Academy session, trash, template, the Builder project). Requires projecto, " \

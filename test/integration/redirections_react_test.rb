@@ -599,7 +599,9 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
       [ "message_boards#show", message_board_path(@tableau), "#{base}/messages?tableau=#{@tableau.id}" ],
       [ "message_categories#index", message_board_categories_path(@tableau), "#{base}/messages/categories?tableau=#{@tableau.id}" ],
       # Racines d'outil, 2/3 : Tâches. Le premier outil Tâches du projet est celui que lit l'écran React.
-      [ "todosets#show", todoset_path(@todoset), "#{base}/taches" ]
+      [ "todosets#show", todoset_path(@todoset), "#{base}/taches" ],
+      # Racines d'outil, 3/3 : Docs. La racine du coffre et ses dossiers.
+      [ "vaults#show", vault_path(@coffre), "#{base}/documents/#{@coffre.id}" ]
     ]
   end
 
@@ -838,14 +840,6 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
     assert_response :success, "le formulaire ouvert depuis la lentille Academio y revient : React ne connaît pas `retour`"
     get new_vault_cloud_link_path(@coffre)
     assert_redirected_to "/app/projets/#{@projet.id}/documents/liens/nouveau?dossier=#{@coffre.id}"
-  end
-
-  test "Projets : ce qui reste en v1 reste servi (racine d'outil : Docs)" do
-    decor_projets
-    [ vault_path(@coffre) ].each do |chemin|
-      get chemin
-      assert_response :success, chemin
-    end
   end
 
   test "Outils : les pages d'outil, de projet et de mes heures redirigent vers leur écran React, avec l'adresse exacte" do
@@ -2688,5 +2682,98 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select "form input[type=hidden][name=ancienne][value='1']"
     assert_select "[data-testid=todolist-menu-edit][href*=?]", "ancienne=1"
+  end
+
+  # --- Racines d'outil, 3/3 : Docs (vaults#show) ---------------------------------------------------------------------
+  # Les lignes « adresse exacte », « ?ancienne=1 / cadre Turbo / prise d'identité », « sans connexion » et « même hub,
+  # non membre » viennent de `lignes_outils`. Ici : ce qui est propre au coffre et à ses dossiers.
+
+  test "Racines : Docs : tri, type et extension voyagent, bornés par la garde ; défaut, inconnu et forgé ne voyagent pas" do
+    decor_projets
+    base = "/app/projets/#{@projet.id}/documents/#{@coffre.id}"
+    get vault_path(@coffre, sort: "manual", type: "uploads", file_type: "PDF")
+    assert_redirected_to "#{base}?#{{ fichier: "pdf", tri: "manuel", type: "fichiers" }.to_query}"
+    get vault_path(@coffre, sort: "name", type: "folders")
+    assert_redirected_to "#{base}?#{{ tri: "nom", type: "dossiers" }.to_query}"
+    get vault_path(@coffre, sort: "recent", type: "cloud_links")
+    assert_redirected_to "#{base}?#{{ tri: "recents", type: "liens" }.to_query}"
+    get vault_path(@coffre, type: "documents")
+    assert_redirected_to "#{base}?type=documents"
+    # Le tri par défaut, un tri ou un type inconnu, une extension qui n'en est pas, un tableau forgé : rien ne voyage.
+    [ { sort: "kind" }, { sort: "n-importe-quoi" }, { type: "autre" }, { file_type: "../etc" }, { file_type: [ "pdf" ] }, { q: "plan" } ].each do |params|
+      get vault_path(@coffre, **params)
+      assert_redirected_to base, params.inspect
+    end
+  end
+
+  test "Racines : Docs : un dossier du coffre mène à son écran React, `projet` celui du recording" do
+    decor_projets
+    dossier = Recording.compose!(bucket: @projet, creator: @user, parent: @coffre, recordable: Vault.new, title: "Plans")
+    autre = Project.create!(hub: @hub, name: "Potager", kind: "circle", creator: @user)
+    autre.project_memberships.create!(user: @user)
+    get vault_path(dossier, projet: autre.id)
+    assert_redirected_to "/app/projets/#{@projet.id}/documents/#{dossier.id}"
+  end
+
+  test "Racines : Docs : un dossier à la corbeille, une session Academy, un gabarit et un outil éteint gardent leur page v1" do
+    decor_projets
+    corbeille = Recording.compose!(bucket: @projet, creator: @user, parent: @coffre, recordable: Vault.new, title: "Vieux plans")
+    corbeille.update!(status: "trashed")
+    session = Project.create!(hub: @hub, name: "Session de taille", kind: "academy", creator: @user)
+    session.project_memberships.create!(user: @user)
+    coffre_a = session.install_tool!(kind: "vault", name: "Docs", creator: @user).root_recording
+    modele = Project.create!(hub: @hub, name: "Modèle verger", kind: "circle", creator: @user, is_template: true)
+    modele.project_memberships.create!(user: @user)
+    coffre_m = modele.install_tool!(kind: "vault", name: "Docs", creator: @user).root_recording
+    [ coffre_a, coffre_m ].each do |coffre|
+      get vault_path(coffre)
+      assert_response :success, coffre.bucket.name
+    end
+    @projet.tools.find_by!(kind: "vault").update!(enabled: false)
+    get vault_path(@coffre)
+    assert_response :success, "un outil éteint n'a pas d'écran React"
+  end
+
+  test "Racines : Docs : un coffre d'un autre hub, ou inconnu, reste un 404 sans Location (vrais enregistrements)" do
+    decor_projets
+    ailleurs = Project.create!(hub: @other_hub, name: "Ailleurs", kind: "circle", creator: @user)
+    coffre = ailleurs.install_tool!(kind: "vault", name: "Docs", creator: @user).root_recording
+    [ vault_path(coffre), vault_path(id: 0), vault_path(coffre, ancienne: 1) ].each do |chemin|
+      get chemin
+      assert_response :not_found, chemin
+      assert_nil response.headers["Location"], "#{chemin} : un 404 ne dit pas que l'élément existe"
+    end
+  end
+
+  test "Racines : Docs : « Télécharger ce dossier » reste servi et ramène à l'écran React, avec son message" do
+    decor_projets
+    html_avant = SpaController.html_path
+    SpaController.html_path = file_fixture("spa.html")
+    assert_enqueued_with(job: VaultZipJob) { get download_vault_path(@coffre) }
+    assert_redirected_to vault_path(@coffre)
+    notice = flash[:notice]
+    assert notice.present?
+    follow_redirect!
+    assert_redirected_to "/app/projets/#{@projet.id}/documents/#{@coffre.id}"
+    follow_redirect!
+    assert_response :success
+    assert_equal notice, Nokogiri::HTML(response.body).at_css('meta[name="flash-notice"]')["content"]
+  ensure
+    SpaController.html_path = html_avant
+  end
+
+  test "Racines : Docs : la page v1 et ses gestes gardent la v1 quand elle est demandée en ?ancienne=1" do
+    decor_projets
+    get vault_path(@coffre, ancienne: 1, sort: "name", q: "plan")
+    assert_response :success
+    assert_select "[data-testid=vault-filter][href*=?]", "ancienne=1"
+    assert_select "[data-testid=vault-filter-q-clear][href*=?]", "ancienne=1"
+    assert_select "[data-testid=vault-download-folder][href*=?]", "ancienne=1"
+    assert_select "[data-testid=vault-folder-form] input[type=hidden][name=ancienne][value='1']"
+    # Un geste de la page v1 (nouveau dossier) y revient.
+    post vault_folders_path(@coffre), params: { ancienne: 1, folder: { title: "Plans" } }
+    assert_redirected_to vault_path(@coffre, ancienne: 1)
+    post vault_folders_path(@coffre), params: { folder: { title: "Plans 2" } }
+    assert_redirected_to vault_path(@coffre)
   end
 end

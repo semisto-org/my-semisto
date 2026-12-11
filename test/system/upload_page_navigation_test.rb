@@ -21,7 +21,7 @@ class UploadPageNavigationTest < ApplicationSystemTestCase
   test "le titre mène à la page du fichier, la vignette garde l'aperçu rapide" do
     sign_in_as @user
     choisir_le_hub
-    visit vault_path(@vault)
+    visit vault_path(@vault, ancienne: 1)
 
     # La vignette : l'aperçu rapide, tel qu'il était (rien n'est perdu).
     first("[data-testid=vault-preview]").click

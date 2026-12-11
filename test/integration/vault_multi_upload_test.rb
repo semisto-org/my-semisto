@@ -49,7 +49,7 @@ class VaultMultiUploadTest < ActionDispatch::IntegrationTest
   end
 
   test "le champ du menu accepte plusieurs fichiers" do
-    get vault_path(@vault)
+    get vault_path(@vault, ancienne: 1)
     assert_response :success
     champ = css_select("[data-testid=vault-upload-field]").sole
     assert_equal "multiple", champ["multiple"]
@@ -114,7 +114,7 @@ class VaultMultiUploadTest < ActionDispatch::IntegrationTest
   end
 
   test "l'écran du coffre porte la zone de dépôt et son formulaire" do
-    get vault_path(@vault)
+    get vault_path(@vault, ancienne: 1)
     assert_response :success
     assert_select "[data-testid=vault-dropzone]", 1
     assert_select "[data-testid=vault-drop-overlay]", 1
@@ -141,7 +141,7 @@ class VaultMultiUploadTest < ActionDispatch::IntegrationTest
     dossier = Recording.compose!(bucket: @projet, creator: @user, parent: @vault,
                                  recordable: Vault.new, title: "Chantier 2027")
 
-    get vault_path(dossier)
+    get vault_path(dossier, ancienne: 1)
     assert_response :success
     assert_select "[data-testid=vault-dropzone]", 1
   end

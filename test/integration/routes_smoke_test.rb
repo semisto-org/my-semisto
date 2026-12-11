@@ -265,7 +265,7 @@ class RoutesSmokeTest < ActionDispatch::IntegrationTest
       [ "cards#show",              card_path(@card) ],
       [ "cards#edit",              edit_card_path(@card) ],
 
-      [ "vaults#show",             vault_path(@vault) ],
+      [ "vaults#show",             vault_path(@vault, ancienne: 1) ],
       [ "documents#new",           new_vault_document_path(@vault) ],
       [ "cloud_links#new",         new_vault_cloud_link_path(@vault) ],
       [ "documents#show",          document_path(@document) ],

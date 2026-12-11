@@ -17,7 +17,7 @@ class VaultDropTest < ApplicationSystemTestCase
   end
 
   test "le voile de dépôt apparaît quand des fichiers survolent la page" do
-    visit vault_path(@vault)
+    visit vault_path(@vault, ancienne: 1)
     assert_selector "[data-testid=vault-dropzone]"
     assert_no_selector "[data-testid=vault-drop-overlay]", visible: true
 
@@ -27,7 +27,7 @@ class VaultDropTest < ApplicationSystemTestCase
   end
 
   test "lâcher deux fichiers les téléverse et les range dans le coffre" do
-    visit vault_path(@vault)
+    visit vault_path(@vault, ancienne: 1)
 
     assert_selector "[data-testid=vault-item]", count: 0
 
