@@ -76,7 +76,9 @@ class Administratio::DepenseFormulaire
       payment_date: e.payment_date&.iso8601,
       reimbursed: e.reimbursed ? true : false,
       notes: e.notes.to_plain_text.to_s,
-      notes_html: e.notes.body&.to_html.to_s,
+      notes_html: CorpsRicheAvecPieces.source_html(e.notes),
+      # Faux : des notes que l'éditeur ne sait pas garder (vidéo, cadre intégré) ; l'écran les laisse telles quelles.
+      notes_editable: EditeurRiche.relisible_avec_pieces?(e.notes),
       lines: e.lines.map { |l| { id: l.id, label: l.label.to_s, amount_euros: saisie(l.amount_excl_vat_cents), vat_rate: l.vat_rate.to_s } },
       allocations: e.allocations.map { |a| { id: a.id, project_id: a.project_id.to_s, projet: a.project&.name, amount_euros: saisie(a.amount_cents), note: a.note.to_s } },
       justificatifs: @persistee ? e.documents.attachments.map { |a| { id: a.id, nom: a.filename.to_s } } : [],

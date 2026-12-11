@@ -127,14 +127,24 @@ export function ChoixCherche({
     setOuverte(false);
     setTexte(null);
   };
+  // Une création part une seule fois : un second Entrée ou clic pendant l'envoi
+  // ne crée pas un second contact (une référence, pas un état : deux gestes dans
+  // le même rendu la voient tout de suite).
+  const creation = useRef(false);
   const choisir = (o: Option) => {
     if (o.cle === CREER && creer) {
+      if (creation.current) return;
+      creation.current = true;
       creer(requete).then(
         (cree) => {
+          creation.current = false;
           fermer();
           onChoisir(cree.cle, cree.libelle);
         },
-        (err) => setErreur(messageRefus(refusDe(err))),
+        (err) => {
+          creation.current = false;
+          setErreur(messageRefus(refusDe(err)));
+        },
       );
       return;
     }
@@ -170,7 +180,8 @@ export function ChoixCherche({
   };
 
   const actif = ouverte && options[active] ? `${id}-${active}` : undefined;
-  const annonce = !ouverte ? "" : erreur ?? (enCours ? "Recherche…" : options.length === 0 ? "Aucun résultat" : `${options.length - (avecVide ? 1 : 0)} résultat${options.length - (avecVide ? 1 : 0) > 1 ? "s" : ""}`);
+  // Le compte annoncé est celui des résultats : ni « aucun », ni l'option « Créer ».
+  const annonce = !ouverte ? "" : erreur ?? (enCours ? "Recherche…" : trouvees.length === 0 ? "Aucun résultat" : `${trouvees.length} résultat${trouvees.length > 1 ? "s" : ""}`);
 
   let rang = avecVide ? 1 : 0;
   const option = (o: Option, i: number) => (

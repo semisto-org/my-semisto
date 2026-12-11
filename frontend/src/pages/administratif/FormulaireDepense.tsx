@@ -147,7 +147,7 @@ function Champs({
         lines_attributes: v.lines.filter((l) => l.id || !l._destroy).map(({ id: lid, label, amount_euros, vat_rate, _destroy }) => ({ id: lid ?? undefined, label, amount_euros, vat_rate, _destroy: _destroy || undefined })),
         allocations_attributes: v.allocations.filter((a) => a.id || !a._destroy).map(({ id: aid, project_id, amount_euros, note, _destroy }) => ({ id: aid ?? undefined, project_id, amount_euros, note, _destroy: _destroy || undefined })),
       };
-      if (v.notes_html !== initial.notes_html) corps.notes_html = v.notes_html;
+      if (v.notes_editable !== false && v.notes_html !== initial.notes_html) corps.notes_html = v.notes_html;
       if (documents.length) corps.documents = documents;
       const fiche = await enregistrerDepense(id, corps);
       // Née d'un mouvement : la pièce s'y rapproche tout de suite. Si le rapprochement
@@ -430,7 +430,13 @@ function Champs({
 
       <div className="flex flex-col gap-1">
         <span id={`${uid}-notes`} className="text-xs font-bold text-loam-600">Notes</span>
-        <EditeurRiche id={`${uid}-notes-editeur`} label="Notes" labelledBy={`${uid}-notes`} avance initial={v.notes_html ?? ""} onChange={(html) => poser("notes_html", html)} />
+        {v.notes_editable === false ? (
+          <p className="m-0 rounded-xl border border-loam-200 bg-loam-50 px-4 py-3 text-sm text-loam-700">
+            Les notes de cette pièce portent un élément que cet éditeur ne sait pas garder (une vidéo ou un cadre intégré) : elles restent telles quelles.
+          </p>
+        ) : (
+          <EditeurRiche id={`${uid}-notes-editeur`} label="Notes" labelledBy={`${uid}-notes`} avance initial={v.notes_html ?? ""} onChange={(html) => poser("notes_html", html)} />
+        )}
       </div>
 
       <div className="sticky bottom-0 -mx-6 flex flex-wrap gap-2 border-t border-loam-100 bg-white px-6 py-3">

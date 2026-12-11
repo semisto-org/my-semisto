@@ -137,9 +137,88 @@ class ApiMyAdministratifFormulairesReglesV1Test < ActionDispatch::IntegrationTes
     assert_equal [ [ "Inscription", "" ] ], v["lines"].map { [ _1["label"], _1["amount_euros"] ] }
   end
 
-  test "le mouvement d'un autre hub ne préremplit rien dans le formulaire de recette (id d'un autre hub : 404)" do
+  test "une recette d'un autre hub ne s'ouvre pas dans le formulaire de recette (404)" do
     ailleurs = hubs(:catalunya).revenues.create!(name: "Ailleurs", amount_excl_vat_euros: "1", vat_rate: "0", status: "draft", date: Date.current)
     get "#{RECETTES}/formulaire", params: { id: ailleurs.id }
     assert_response :not_found
+  end
+
+  # ── Notes : la règle des corps riches (assainies, pièces d'un autre hub retirées, corps illisibles gardés) ──
+
+  PIEGE = %(<p onclick="alert(1)">Bonjour<script>alert(2)</script><img src="x" onerror="alert(3)"> <strong>gras</strong></p>).freeze
+  VIDEO = %(<p>Avant</p><video src="https://exemple.org/v.mp4"></video>).freeze
+
+  def sgid_d_un_autre_hub
+    ailleurs = hubs(:catalunya).expenses.create!(name: "Ailleurs", amount_excl_vat_euros: "1", vat_rate: "0", status: "paid",
+                                                 payment_type: "bank_transfer", invoice_date: Date.current)
+    blob = ActiveStorage::Blob.create_and_upload!(io: StringIO.new("secret"), filename: "secret.txt", content_type: "text/plain")
+    ailleurs.notes = %(<action-text-attachment sgid="#{blob.attachable_sgid}"></action-text-attachment>)
+    ailleurs.save!
+    blob.attachable_sgid
+  end
+
+  def verifie_notes_assainies(piece, url)
+    sgid = sgid_d_un_autre_hub
+    patch "#{url}/#{piece.id}", params: { notes_html: PIEGE + %(<action-text-attachment sgid="#{sgid}"></action-text-attachment>) },
+                                as: :json, headers: MEME_ORIGINE
+    assert_response :success
+    piece.reload
+    assert_empty piece.notes.body.attachments, "le fichier d'un autre hub ne s'attache pas"
+    [ piece.notes.to_s, valeurs(url, id: piece.id)["notes_html"] ].each do |html|
+      %w[<script onclick onerror secret.txt].each { |motif| assert_not_includes html, motif }
+      assert_includes html, "<strong>gras</strong>"
+    end
+  end
+
+  test "dépense : les notes riches sont assainies et le fichier d'un autre hub est retiré" do
+    piece = @hub.expenses.create!(name: "Godets", amount_excl_vat_euros: "10", vat_rate: "0", status: "paid", structure: @asbl,
+                                  payment_type: "bank_transfer", invoice_date: Date.current)
+    verifie_notes_assainies(piece, DEPENSES)
+  end
+
+  test "recette : les notes riches sont assainies et le fichier d'un autre hub est retiré" do
+    revenue = @hub.revenues.create!(name: "Atelier", amount_excl_vat_euros: "10", vat_rate: "0", status: "confirmed", structure: @asbl,
+                                    payment_method: "bank_transfer", date: Date.current)
+    verifie_notes_assainies(revenue, RECETTES)
+  end
+
+  test "création : les notes riches d'une pièce neuve sont assainies aussi" do
+    post DEPENSES, params: { name: "Neuve", structure_id: @asbl.id, status: "paid", vat_rate: "0", amount_euros: "5", invoice_date: "2026-11-02",
+                             payment_type: "bank_transfer", notes_html: PIEGE }, as: :json, headers: MEME_ORIGINE
+    assert_response :created
+    html = @hub.expenses.order(:id).last.notes.to_s
+    %w[<script onclick onerror].each { |motif| assert_not_includes html, motif }
+    assert_includes html, "<strong>gras</strong>"
+  end
+
+  test "dépense : des notes que l'éditeur ne sait pas garder sont signalées et ne s'écrasent pas depuis l'écran (422 notes_not_editable)" do
+    piece = @hub.expenses.create!(name: "Godets", amount_excl_vat_euros: "10", vat_rate: "0", status: "paid", structure: @asbl,
+                                  payment_type: "bank_transfer", invoice_date: Date.current, notes: "<p>Avant</p>")
+    assert valeurs(DEPENSES, id: piece.id)["notes_editable"]
+    ActionText::RichText.where(record: piece, name: "notes").update_all(body: VIDEO)
+    v = valeurs(DEPENSES, id: piece.id)
+    assert_equal false, v["notes_editable"]
+    assert_not_includes v["notes_html"], "video"
+
+    patch "#{DEPENSES}/#{piece.id}", params: { name: "Godets bis", notes_html: "<p>Écrasé</p>" }, as: :json, headers: MEME_ORIGINE
+    assert_response :unprocessable_content
+    assert_equal "notes_not_editable", response.parsed_body.dig("error", "code")
+    assert_equal "Godets", piece.reload.name, "rien n'est écrit"
+    assert_includes piece.notes.body.to_html, "video"
+
+    patch "#{DEPENSES}/#{piece.id}", params: { name: "Godets bis" }, as: :json, headers: MEME_ORIGINE
+    assert_response :success, "sans les notes, le reste se modifie"
+  end
+
+  test "recette : des notes que l'éditeur ne sait pas garder sont signalées et ne s'écrasent pas depuis l'écran (422 notes_not_editable)" do
+    revenue = @hub.revenues.create!(name: "Atelier", amount_excl_vat_euros: "10", vat_rate: "0", status: "confirmed", structure: @asbl,
+                                    payment_method: "bank_transfer", date: Date.current, notes: "<p>Avant</p>")
+    ActionText::RichText.where(record: revenue, name: "notes").update_all(body: VIDEO)
+    assert_equal false, valeurs(RECETTES, id: revenue.id)["notes_editable"]
+
+    patch "#{RECETTES}/#{revenue.id}", params: { notes_html: "<p>Écrasé</p>" }, as: :json, headers: MEME_ORIGINE
+    assert_response :unprocessable_content
+    assert_equal "notes_not_editable", response.parsed_body.dig("error", "code")
+    assert_includes revenue.reload.notes.body.to_html, "video"
   end
 end

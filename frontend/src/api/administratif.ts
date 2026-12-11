@@ -529,6 +529,8 @@ export type ValeursDepense = {
   reimbursed: boolean;
   notes: string;
   notes_html: string;
+  // Faux : des notes que l'éditeur ne sait pas garder (vidéo, cadre intégré) ; elles restent telles quelles.
+  notes_editable?: boolean;
   lines: LigneSaisie[];
   allocations: VentilationSaisie[];
   justificatifs: { id: number; nom: string }[];
@@ -718,6 +720,8 @@ export type ValeursRecette = {
   received_at: string | null;
   notes: string;
   notes_html: string;
+  // Faux : des notes que l'éditeur ne sait pas garder (vidéo, cadre intégré) ; elles restent telles quelles.
+  notes_editable?: boolean;
   lines: LigneSaisie[];
   allocations: VentilationSaisie[];
   justificatifs: { id: number; nom: string }[];

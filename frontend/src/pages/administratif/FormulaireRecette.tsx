@@ -148,7 +148,7 @@ function Champs({
           date: v.date ?? "",
           lines_attributes: nettoyerLignes(v.lines),
         });
-      if (v.notes_html !== initial.notes_html) corps.notes_html = v.notes_html;
+      if (v.notes_editable !== false && v.notes_html !== initial.notes_html) corps.notes_html = v.notes_html;
       if (documents.length) corps.documents = documents;
       const fiche = await enregistrerRecette(id, corps);
       // Née d'un mouvement : la pièce s'y rapproche tout de suite. Si le rapprochement
@@ -461,7 +461,13 @@ function Champs({
 
       <div className="flex flex-col gap-1">
         <span id={`${uid}-notes`} className="text-xs font-bold text-loam-600">Notes</span>
-        <EditeurRiche id={`${uid}-notes-editeur`} label="Notes" labelledBy={`${uid}-notes`} avance initial={v.notes_html ?? ""} onChange={(html) => poser("notes_html", html)} />
+        {v.notes_editable === false ? (
+          <p className="m-0 rounded-xl border border-loam-200 bg-loam-50 px-4 py-3 text-sm text-loam-700">
+            Les notes de cette pièce portent un élément que cet éditeur ne sait pas garder (une vidéo ou un cadre intégré) : elles restent telles quelles.
+          </p>
+        ) : (
+          <EditeurRiche id={`${uid}-notes-editeur`} label="Notes" labelledBy={`${uid}-notes`} avance initial={v.notes_html ?? ""} onChange={(html) => poser("notes_html", html)} />
+        )}
       </div>
 
       <div className="sticky bottom-0 -mx-6 flex flex-wrap gap-2 border-t border-loam-100 bg-white px-6 py-3">

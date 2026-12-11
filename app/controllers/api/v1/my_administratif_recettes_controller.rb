@@ -52,7 +52,7 @@ module Api
       def update
         revenue = trouver
         documents = piece_documents_param
-        revenue.update!(recette_params)
+        revenue.update!(recette_params(revenue))
         documents.each { |file| revenue.documents.attach(file) }
         render json: { recette: fiche(revenue.reload) }
       rescue ActiveRecord::RecordInvalid => e
@@ -104,7 +104,7 @@ module Api
 
       # Les champs du formulaire v1 (`Administratio::RevenuesController#revenue_params`).
       # Un client, une structure ou un pôle d'un autre hub ne s'accroche à rien : 404.
-      def recette_params
+      def recette_params(revenue = nil)
         attrs = params.permit(
           :name, :contact_id, :pole_id, :structure_id, :amount_excl_vat_euros, :amount_euros, :vat_included, :vat_rate,
           :category, :legal_rubric, :status, :contribution_euros, :payment_method, :date, :received_at, :notes, :notes_html,
@@ -115,7 +115,7 @@ module Api
         current_hub.contacts.find(attrs["contact_id"]) if attrs["contact_id"].present?
         current_hub.structures.find(attrs["structure_id"]) if attrs["structure_id"].present?
         current_hub.poles.find(attrs["pole_id"]) if attrs["pole_id"].present?
-        notes_en_html!(attrs)
+        notes_en_html!(attrs, revenue)
         attrs
       end
     end

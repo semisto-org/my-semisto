@@ -116,7 +116,7 @@ module Api
       def modifier_depense
         expense = current_hub.expenses.find(params[:id])
         documents = piece_documents_param
-        expense.update!(depense_params)
+        expense.update!(depense_params(expense))
         documents.each { |file| expense.documents.attach(file) }
         render json: { depense: fiche(expense.reload) }
       rescue ActiveRecord::RecordInvalid => e
@@ -202,7 +202,7 @@ module Api
 
       # Les champs du formulaire v1 (`Administratio::ExpensesController#expense_params`).
       # Un identifiant d'un autre hub ne s'accroche à rien : 404.
-      def depense_params
+      def depense_params(expense = nil)
         attrs = params.permit(
           :name, :supplier, :supplier_contact_id, :structure_id, :amount_euros, :vat_included, :vat_rate,
           :billing_zone, :expense_type, :category, :status, :payment_type,
@@ -214,7 +214,7 @@ module Api
         current_hub.contacts.find(attrs["supplier_contact_id"]) if attrs["supplier_contact_id"].present?
         current_hub.structures.find(attrs["structure_id"]) if attrs["structure_id"].present?
         attrs["pole_ids"] = current_hub.poles.where(id: attrs["pole_ids"].compact_blank).pluck(:id) if attrs.key?("pole_ids")
-        notes_en_html!(attrs)
+        notes_en_html!(attrs, expense)
         attrs
       end
 

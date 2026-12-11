@@ -18,13 +18,13 @@ class AdministratioExerciceTest < ActionDispatch::IntegrationTest
   end
 
   test "le choix tient d'un écran à l'autre, et « tous les exercices » lève le filtre" do
-    # La page TVA est celle de l'écran React : la barre se lit sur une autre page v1 encore servie (Subsides).
+    # La page TVA est celle de l'écran React : la barre se lit sur une page v1 qui reste servie (l'Échéancier en `?ancienne=1`).
     get administratio_reconciliation_path(exercice: @annee - 1)
-    get administratio_subsidies_path
+    get administratio_deadlines_path(ancienne: 1)
     assert_select "[data-testid=administratio-exercice-nom]", text: "Exercice #{@annee - 1}"
 
     get administratio_reconciliation_path(exercice: "tous")
-    get administratio_subsidies_path
+    get administratio_deadlines_path(ancienne: 1)
     assert_select "[data-testid=administratio-exercice-nom]", text: "Tous les exercices"
 
     # La redirection de la page TVA emporte le choix retenu (l'année de la barre, ou `tous`).
@@ -40,10 +40,10 @@ class AdministratioExerciceTest < ActionDispatch::IntegrationTest
     compte = CashAccount.caisse_for(@hub)
     compte.transactions.create!(date: Date.new(@annee, 3, 1), direction: "out", amount_euros: "12", counterpart: "Cette année")
     compte.transactions.create!(date: Date.new(@annee - 1, 3, 1), direction: "out", amount_euros: "15", counterpart: "L'an passé")
-    # La barre se lit sur une page v1 encore servie (Subsides) : la page Rapprochement est celle de l'écran React.
-    get administratio_subsidies_path
+    # La barre se lit sur une page v1 qui reste servie (l'Échéancier en `?ancienne=1`) : la page Rapprochement est celle de l'écran React.
+    get administratio_deadlines_path(ancienne: 1)
     assert_select "[data-testid=reconcile-badge]", text: "1"
-    get administratio_subsidies_path(exercice: "tous")
+    get administratio_deadlines_path(ancienne: 1, exercice: "tous")
     assert_select "[data-testid=reconcile-badge]", text: "2"
   end
 
@@ -52,13 +52,13 @@ class AdministratioExerciceTest < ActionDispatch::IntegrationTest
     get administratio_tva_path(exercice: @annee)
     get administratio_tva_path(quarter: "#{@annee - 1}-T4")
     assert_redirected_to "/app/administratif/tva?exercice=#{@annee - 1}&quarter=#{@annee - 1}-T4&structure_id=#{structure.id}"
-    get administratio_subsidies_path
+    get administratio_deadlines_path(ancienne: 1)
     assert_select "[data-testid=administratio-exercice-nom]", text: "Exercice #{@annee - 1}"
   end
 
   # Les Membres (écran React) le disent aussi : `Membres.test.tsx`, « la barre dit que l'exercice n'est pas lu ici ».
   test "un écran sans date le dit" do
-    get administratio_subsidies_path
+    get new_administratio_sale_path # une page v1 sans date, qui reste servie
     assert_select "[data-testid=administratio-exercice]", text: /Non filtré ici/
   end
 
@@ -68,7 +68,7 @@ class AdministratioExerciceTest < ActionDispatch::IntegrationTest
     passe = structure.fiscal_years.find_by(starts_on: Date.new(@annee - 1, 1, 1)) ||
             FiscalYear.create!(hub: @hub, structure: structure, starts_on: Date.new(@annee - 1, 1, 1), ends_on: Date.new(@annee - 1, 12, 31))
     passe.update_columns(status: "closed")
-    get administratio_fiscal_year_path(passe)
+    get administratio_deadlines_path(ancienne: 1, year: @annee - 1, structure_id: structure.id)
     assert_select "[data-testid=administratio-exercice]", text: /Clôturé/
   end
 
