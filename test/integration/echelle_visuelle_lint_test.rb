@@ -70,7 +70,9 @@ class EchelleVisuelleLintTest < ActiveSupport::TestCase
   # `cloud_links/show`, même mouvement. Valeur MESURÉE par le test lui-même.
   # 201 → 29 le 2026-10-24 (redesign, PR 2) : plus aucun texte sous 13 px. Les
   # `text-[9-12px]` passent à `text-xs`, les initiales d'avatar à `text-glyph`.
-  PLAFOND_TAILLES = 26
+  # 26 → 24 : deux échappements partent avec les vues v1 mortes que le nettoyage
+  # retire (leurs pages redirigent vers l'app React depuis des mois).
+  PLAFOND_TAILLES = 24
   # 147 → 146 le 2026-08-04 : la mort du vocabulaire parallèle des avatars
   # (avatar_color et sa liste AVATAR_BG, dashboard_helper) a retiré un fichier
   # à couleurs hex — le cliquet descend, il ne remontera pas.
@@ -120,7 +122,9 @@ class EchelleVisuelleLintTest < ActiveSupport::TestCase
   # (`administratio/transactions/index` perd son accent en dur).
   # 121 → 119 le 2026-11-04 : l'accueil vivant de l'Espace Membre prend ses
   # couleurs de `my_semisto_home.css` (`dashboard/show` et `_wallet` s'en vont).
-  PLAFOND_FICHIERS_HEX  = 118
+  # 118 → 102 : seize vues à couleur en dur partent avec les pages v1 mortes (même
+  # nettoyage). Le cliquet descend.
+  PLAFOND_FICHIERS_HEX  = 102
 
   # Un cran d'échelle inventé dans la vue : `text-[15px]`, `text-[0.8rem]`.
   ECHAPPEMENT_TAILLE = /text-\[[\d.]+(?:px|rem|em)\]/

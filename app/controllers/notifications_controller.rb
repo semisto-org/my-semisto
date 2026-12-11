@@ -1,18 +1,6 @@
 class NotificationsController < ApplicationController
   before_action :require_hub
 
-  # ISC-45 — Hey! : Pings / Nouveautés pour toi / Précédentes, du hub courant
-  # seulement (2026-11-16 : les notifications sont par hub).
-  def index
-    notifications = Notification.where(recipient: Current.user).in_hub(current_hub).outside_messaging
-                                .includes(:actor, recording: :bucket).recent
-    @new_for_you = notifications.where(read_at: nil).limit(100)
-    @previous = notifications.where.not(read_at: nil).limit(100)
-    @pings = PingConversation.where(hub: current_hub).active
-                             .joins(:ping_participants).where(ping_participants: { user_id: Current.user.id })
-                             .order(updated_at: :desc).limit(20)
-  end
-
   # Vitesse (2026-10-19) — le corps du panneau des notifications, demandé par
   # le frame paresseux de `shared/_notifications_sidebar` à l'ouverture. Les
   # données viennent des mêmes helpers (`NotificationsSidebar`) qu'avant : seul

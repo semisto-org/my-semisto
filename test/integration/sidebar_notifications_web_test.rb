@@ -342,39 +342,6 @@ class SidebarNotificationsWebTest < ActionDispatch::IntegrationTest
     assert la_bas.reload.unread?, "la Catalogne garde ses nouveautés pour quand on y passe"
   end
 
-  test "la page « Hey ! » et la sidebar rendent la MÊME ligne" do
-    # C'est la duplication qui avait laissé la sidebar en arrière : la page savait
-    # mener à l'élément, la sidebar non. Une seule source, donc.
-    page = File.read(Rails.root.join("app/views/notifications/index.html.erb"))
-    assert_includes page, "shared/notification_item",
-      "la page « Hey ! » doit rendre le partial partagé, pas sa propre copie de la ligne"
-  end
-
-  # Un panneau de ··· en position absolue est ROGNÉ par tout ancêtre qui ne
-  # laisse pas déborder. La page « Hey ! » rendait ses lignes dans des sections
-  # `overflow-hidden` (là pour les coins arrondis) : le bas du menu — « Remonter »
-  # et « Couper les notifications » — était invisible ET inatteignable.
-  #
-  # Aucun test HTML ne mesure un rognage : celui-ci garde donc la CAUSE. Les deux
-  # sections qui portent des lignes ne doivent pas rogner.
-  test "les sections qui portent un ··· ne rognent pas son panneau" do
-    source = File.read(Rails.root.join("app/views/notifications/index.html.erb"))
-    lignes = source.lines.each_with_index.select { |l, _| l.include?("<section") }
-
-    portant_un_menu = lignes.select do |ligne, i|
-      # la section porte des lignes de notification si elle appelle notif_row
-      # ou la liste groupée par projet (2026-11-16).
-      suite = source.lines[i, 12].join
-      suite.include?("notif_row.call") || suite.include?("shared/notif_new_for_you_list")
-    end
-
-    assert_equal 2, portant_un_menu.size, "deux sections portent les lignes (nouveautés + précédents)"
-    portant_un_menu.each do |ligne, i|
-      assert_not ligne.include?("overflow-hidden"),
-        "ligne #{i + 1} : cette section porte un ··· et le rognerait — " \
-        "les coins arrondis ne valent pas un menu inatteignable"
-    end
-  end
   # 2026-09-15 — marquer lu depuis la sidebar ne recharge PAS la page : Turbo
   # reçoit un flux qui retire la ligne partout où elle est rendue (sélecteur,
   # pas id — « Hey ! » la porte deux fois) et la range dans « Précédents ».

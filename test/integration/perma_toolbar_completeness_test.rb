@@ -105,10 +105,7 @@ class PermaToolbarCompletenessTest < ActionDispatch::IntegrationTest
   # test les suit : la règle qu'il défend (« un écran qui a un parent porte la
   # barre ») ne dépend pas du namespace où l'écran vit.
   ADMINLAND_CHILDREN = %w[
-    hub_settings/trash/index
     hub_settings/reassignments/new
-    hub_settings/templates/index
-    hub_settings/templates/archived
     hub_settings/finance_categories/index
   ].freeze
 

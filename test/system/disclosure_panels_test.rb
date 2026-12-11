@@ -27,12 +27,6 @@ class DisclosurePanelsTest < ApplicationSystemTestCase
   # ci-dessous — le `>` de `motion/panneaux.css` n'est vrai que tant que la liste
   # l'est.
   FICHIERS_A_PANNEAU = %w[
-    app/views/academio/experience_slots/index.html.erb
-    app/views/academio/experience_trainers/index.html.erb
-    app/views/academio/ideas/index.html.erb
-    app/views/academio/locations/index.html.erb
-    app/views/academio/promo_codes/index.html.erb
-    app/views/academio/tasks/index.html.erb
     app/views/my_tasks/_quick_add.html.erb
     app/views/participant_lists/_participant_row.html.erb
     app/views/participant_lists/_payment_plan.html.erb
@@ -83,12 +77,14 @@ class DisclosurePanelsTest < ApplicationSystemTestCase
   # dans l'app React (leurs vues v1 sont retirées) : six panneaux de moins, 25.
   # Puis la sous-page « Documents » d'une session passe en React aussi (son
   # dépôt et son renommage replié partent avec `training_documents/`) : 23.
-  NOMBRE_DE_PANNEAUX = 23
+  # Nettoyage du code v1 mort : les vues des idées, lieux, codes promo, dates et
+  # animateurs de l'Expérience et tâches d'Academy (une redirection depuis leur
+  # passage en React) sont supprimées, avec leur panneau : six de moins, 17.
+  NOMBRE_DE_PANNEAUX = 17
 
   # Le déclencheur de chaque panneau — c'est par lui qu'on le nomme au DOM, et la
   # liste dit ce que le balayage doit avoir rencontré.
   DECLENCHEURS = %w[
-    academio-task-add
     agenda-add-toggle
     agenda-description-toggle
     collect-toggle
@@ -102,10 +98,6 @@ class DisclosurePanelsTest < ApplicationSystemTestCase
     meeting-notes-section-toggle
     meeting-notes-toggle
     meeting-transcript-toggle
-    new-experience-slot
-    new-experience-trainer
-    new-idea
-    new-location
     plan-edit-toggle
     proposal-add-toggle
     todoset-new-list
@@ -255,9 +247,6 @@ class DisclosurePanelsTest < ApplicationSystemTestCase
     # sans quoi « tous les panneaux vus sont directs » se satisferait d'une page
     # vide.
     ecrans = [
-      [ "academio/ideas — formulaire", academio_ideas_path, 1 ],
-      [ "academio/locations — formulaire", academio_locations_path, 1 ],
-      [ "academio/promo_codes — formulaire", academio_promo_codes_path, 1 ],
       # 2026-10-07 — le tarif a quitté la page de la formation : un prix de base se
       # règle dans les Réglages, où « Autres tarifs » garde son formulaire replié.
       # Le même jour, les packs l'ont suivi : ils se règlent sous le prix.
@@ -266,11 +255,8 @@ class DisclosurePanelsTest < ApplicationSystemTestCase
       [ "participant_lists#show — inscription + 1 ligne + son échéancier",
         participant_list_path(@liste_cercle, ancienne: 1), 3 ],
       [ "todosets#show — nouvelle liste", todoset_path(@todoset, ancienne: 1), 1 ],
-      [ "academio/experience_slots — nouveau créneau", academio_experience_slots_path, 1 ],
-      [ "academio/experience_trainers — nouvel animateur", academio_experience_trainers_path, 1 ],
       # Une « Nouvelle liste » par session listée : aucune ne l'est ici, et le
       # formulaire partagé `todosets/_new_list_form` se mesure sur todosets#show.
-      [ "academio/tasks — ajout", academio_tasks_path, 1 ],
       [ "my_tasks#index — ajout rapide", my_tasks_path(ancienne: 1), 1 ]
     ]
 
