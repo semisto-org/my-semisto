@@ -439,6 +439,7 @@ class ApiMemberSessionTest < ActionDispatch::IntegrationTest
     api/v1/my_mission_admin#update
     api/v1/my_mission_life#complete
     api/v1/my_mission_life#create_update
+    api/v1/my_mission_life#crest
     api/v1/my_mission_life#destroy_update
     api/v1/my_mission_life#handover
     api/v1/my_mission_life#pause
