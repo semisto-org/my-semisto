@@ -131,7 +131,7 @@ function serve({ nouveau = NEW, edition = EDIT }: { nouveau?: EventComposerNew; 
       if (method === "PATCH" && path === "/recordings/40/schedule_entry") return ok({ recording: { id: 40 } });
       if (method === "DELETE" && path.startsWith("/recordings/40/schedule_entry")) return ok(null, 204);
       if (method === "GET" && path.startsWith("/agenda"))
-        return ok({ agenda: { debut: "", fin: "", scope: "tout", date: "2026-12-03", hubs: [], poles: [], evenements: [], conges: [], anniversaires: [] } });
+        return ok({ agenda: { debut: "", fin: "", scope: "tout", date: "2026-12-03", hubs: [], poles: [], evenements: [], conges: [], anniversaires: [], show: "events", taches: [], total: 0, personne_id: "", q: "", favoris: false, a_venir: { cette_semaine: [], semaine_prochaine: [], plus_tard: [] }, abonnements: [] } });
       return ok({ error: { code: "not_found" } }, 404);
     }),
   );
