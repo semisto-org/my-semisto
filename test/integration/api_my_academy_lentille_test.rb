@@ -410,10 +410,12 @@ class ApiMyAcademyLentilleTest < ActionDispatch::IntegrationTest
   test "dossier des formateur·rices : un coffre d'un autre hub n'est jamais touché" do
     ailleurs_hub = @ailleurs
     pole = ailleurs_hub.tap(&:ensure_default_poles!).poles.find_by!(canonical_key: "academy")
-    projet = en_coulisse { Project.create!(hub: ailleurs_hub, name: "Académie ailleurs", kind: "circle", creator: @autre, pole: pole, featured: true) }
-    projet.project_memberships.create!(user: @autre)
-    projet.project_memberships.create!(user: @moi)
-    coffre = en_coulisse { projet.install_tool!(kind: "vault", name: "Docs", creator: @autre).root_recording }
+    coffre = en_coulisse do
+      projet = Project.create!(hub: ailleurs_hub, name: "Académie ailleurs", kind: "circle", creator: @autre, pole: pole, featured: true)
+      projet.project_memberships.create!(user: @autre)
+      projet.project_memberships.create!(user: @moi)
+      projet.install_tool!(kind: "vault", name: "Docs", creator: @autre).root_recording
+    end
 
     post "/api/v1/my/academy/documents/dossier_formateurs", headers: ORIGINE
     assert_response :not_found
