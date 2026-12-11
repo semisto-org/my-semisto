@@ -25,10 +25,7 @@ class Administratio::RevenuesController < Administratio::BaseController
     # 2026-10-22 — « Dupliquer » : le formulaire part d'une copie de la pièce.
     @source = current_hub.revenues.find(params[:dupliquer]) if params[:dupliquer].present?
     # Le formulaire est le tiroir React `?piece=nouvelle` : copie, mouvement de départ et Rapprochement de retour y voyagent.
-    return if redirige_vers_react(dupliquer: @source&.id, depuis: mouvement_de_depart&.id, retour: retour_react_du_rapprochement)
-
-    @revenue = @source&.duplicata || current_hub.revenues.new(date: Date.current, status: "draft", vat_rate: "0")
-    prefill_from_transaction
+    redirige_vers_react(dupliquer: @source&.id, depuis: mouvement_de_depart&.id, retour: retour_react_du_rapprochement)
   end
 
   def create
@@ -108,19 +105,6 @@ class Administratio::RevenuesController < Administratio::BaseController
     { rev: revenue, reconciled_count: reconciled_counts_for([ revenue ])[revenue.id],
       reconciled_accounts: reconciled_accounts_for([ revenue ])[revenue.id],
       poles: current_hub.poles.where(enabled: true).order(:position) }
-  end
-
-  # ── Modale TVA : créer la recette depuis un mouvement bancaire (miroir des
-  # dépenses). Le TTC du relevé est saisi TVA comprise : il reste exact au cent.
-  def prefill_from_transaction
-    return unless (tx = reconcile_transaction)
-    ttc = tx.amount_cents.abs
-    @revenue.assign_attributes(
-      name: tx.memo.presence || tx.counterpart.presence || "",
-      status: "received", payment_method: "bank_transfer",
-      date: tx.date, received_at: tx.date, vat_rate: current_hub.default_vat_rate,
-      vat_included: true, total_incl_vat_cents: ttc
-    )
   end
 
   def reconcile_transaction

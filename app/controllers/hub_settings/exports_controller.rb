@@ -4,8 +4,7 @@ module HubSettings
   # export appartient à SON hub, on ne télécharge pas celui du voisin.
   class ExportsController < BaseController
     def index
-      return redirige_vers_react
-      @exports = current_hub.hub_exports.recent.includes(:requester).limit(20)
+      redirige_vers_react
     end
 
     def create

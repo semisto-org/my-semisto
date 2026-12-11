@@ -51,35 +51,10 @@ class Administratio::TransactionsController < Administratio::BaseController
   # La liste, la fiche, « nouveau » et « modifier » sont l'écran React `/app/administratif/mouvements` (la fiche
   # EST son formulaire). Compte et mouvement ouvert sont ceux du hub. Le panneau (Turbo Frame) reste servi.
   def index
-    return if redirige_vers_react(cash_account_id: id_du_hub(current_hub.cash_accounts, params[:cash_account_id]),
-                                  status: chaine(params[:status]).presence_in(ONGLETS), q: chaine(params[:q]).to_s.strip.first(200).presence,
-                                  piece: id_du_hub(current_hub.transactions, params[:piece]),
-                                  exercice: exercice_annee || Administratio::Exercice::TOUS)
-
-    @accounts = current_hub.cash_accounts.ordered
-    @caisse = CashAccount.caisse_for(current_hub)
-    base = par_exercice(current_hub.transactions) # 2026-10-22 — l'exercice de la barre
-    @current_account = current_hub.cash_accounts.find_by(id: params[:cash_account_id]) if params[:cash_account_id].present?
-    base = base.where(cash_account_id: @current_account.id) if @current_account
-    # #403 — recherche plein-texte contrepartie + mémo (même ILIKE que le
-    # Rapprochement et que l'API).
-    @query = params[:q].to_s.strip.presence
-    if @query
-      base = base.where("counterpart ILIKE :q OR memo ILIKE :q OR category ILIKE :q",
-                        q: "%#{Transaction.sanitize_sql_like(@query)}%")
-    end
-    @counts_by_status = ONGLETS.index_with { |onglet| filtre_onglet(base, onglet).count }
-    @count_all = base.count
-    @status = params[:status].presence_in(ONGLETS)
-    scope = @status ? filtre_onglet(base, @status) : base
-
-    @total_count = scope.count
-    @credit_cents = scope.credits.sum(:amount_cents)
-    @debit_cents = scope.debits.sum(:amount_cents)
-    @transactions = scope.includes(:cash_account, :reconciled_document, :coda_import).recent
-    @category_labels = current_hub.transactions.where.not(category: [ nil, "" ]).distinct.order(:category).limit(200).pluck(:category)
-    @transaction = @caisse.transactions.new(date: Date.current, direction: "out", amount_cents: nil) # #252 — montant vide (le défaut DB 0 préremplissait « 0.0 »)
-    @piece = current_hub.transactions.find_by(id: params[:piece]) if params[:piece].present?
+    redirige_vers_react(cash_account_id: id_du_hub(current_hub.cash_accounts, params[:cash_account_id]),
+                        status: chaine(params[:status]).presence_in(ONGLETS), q: chaine(params[:q]).to_s.strip.first(200).presence,
+                        piece: id_du_hub(current_hub.transactions, params[:piece]),
+                        exercice: exercice_annee || Administratio::Exercice::TOUS)
   end
 
   # 2026-11-01 — le mouvement dans le panneau latéral : sa fiche EST son
@@ -93,10 +68,7 @@ class Administratio::TransactionsController < Administratio::BaseController
   end
 
   def new
-    return if redirige_vers_react
-
-    @accounts = current_hub.cash_accounts.ordered
-    @transaction = CashAccount.caisse_for(current_hub).transactions.new(date: Date.current, direction: "out", amount_cents: nil) # #252 — montant vide (le défaut DB 0 préremplissait « 0.0 »)
+    redirige_vers_react
   end
 
   def create
@@ -108,9 +80,7 @@ class Administratio::TransactionsController < Administratio::BaseController
   end
 
   def edit
-    return if redirige_vers_react(id: @transaction.id)
-
-    @accounts = current_hub.cash_accounts.ordered
+    redirige_vers_react(id: @transaction.id)
   end
 
   def update
@@ -176,15 +146,6 @@ class Administratio::TransactionsController < Administratio::BaseController
   end
 
   private
-
-  def filtre_onglet(scope, onglet)
-    case onglet
-    when "to_reconcile" then scope.to_reconcile
-    when "reconciled" then scope.where.not(reconciled_document_id: nil)
-    when "ignored" then scope.where(status: "ignored")
-    when "cash" then scope.where.not(source: "manual")
-    end
-  end
 
   # Le panneau après « Enregistrer » : la rangée du tableau suit, et le panneau
   # se redessine (enregistré, ou les erreurs à leur place).

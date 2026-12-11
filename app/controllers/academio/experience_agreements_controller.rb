@@ -6,10 +6,7 @@ module Academio
     self.interface_key = "academio"
 
     def show
-      return redirige_vers_react # la convention est en React (`/app/academy/experience/convention`)
-
-      @agreement = ExperienceAgreement.current_for(current_hub)
-      @versions = current_hub.experience_agreements.order(version: :desc).includes(:published_by)
+      redirige_vers_react # la convention est en React (`/app/academy/experience/convention`)
     end
 
     def create

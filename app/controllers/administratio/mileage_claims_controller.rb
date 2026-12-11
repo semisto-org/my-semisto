@@ -32,24 +32,9 @@ class Administratio::MileageClaimsController < Administratio::BaseController
     # La liste est l'écran React (`/app/administratif/frais-km`) : mêmes onglets de statut, même exercice (celui
     # que la barre retient), même note ouverte dans le tiroir. Le statut est un statut connu, la note une note
     # que CETTE personne voit (un membre n'ouvre pas celle d'un autre) ; rien d'autre ne voyage.
-    return if redirige_vers_react(status: (@status if MileageClaim::STATUSES.include?(@status)),
-                                  piece: (visible_claims.find_by(id: params[:piece])&.id if params[:piece].present?),
-                                  exercice: exercice_annee || Administratio::Exercice::TOUS)
-
-    # 2026-10-22 — l'exercice de la barre. La période d'une note est un texte
-    # libre (« 01-03/2026 ») : on la range à sa date de création.
-    claims = visible_claims
-    if (periode = exercice_periode)
-      claims = claims.where(created_at: periode.first.beginning_of_day..periode.last.end_of_day)
-    end
-    scope = claims.with_status(@status)
-    @claims = scope.recent.includes(:user, :expense)
-    @counts_by_status = claims.group(:status).count
-    @count_all = @counts_by_status.values.sum
-    @total_count = scope.count
-    @total_cents = scope.sum(:amount_cents)
-    @total_kilometers = scope.sum(:kilometers)
-    @piece = visible_claims.find_by(id: params[:piece]) if params[:piece].present?
+    redirige_vers_react(status: (@status if MileageClaim::STATUSES.include?(@status)),
+                        piece: (visible_claims.find_by(id: params[:piece])&.id if params[:piece].present?),
+                        exercice: exercice_annee || Administratio::Exercice::TOUS)
   end
 
   # La période, le trajet ou les kilomètres, depuis leur cellule. Mêmes règles

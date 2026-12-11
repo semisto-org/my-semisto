@@ -7,19 +7,13 @@ module Academio
     self.interface_key = "academio"
 
     def index
-      return redirige_vers_react # le catalogue est en React (`/app/academy/types`)
-
-      @types = current_hub.training_types.order(:name)
+      redirige_vers_react # le catalogue est en React (`/app/academy/types`)
     end
 
     # 2026-10-28 (Michael) — « Ajouter un type d'activité » ouvre le formulaire
     # COMPLET (couleur, notes, page web, gabarit…), plus une ligne nom + phrase.
     def new
-      return redirige_vers_react # « Ajouter un type d'activité » est en React (`/app/academy/types/new`)
-
-      prises = current_hub.training_types.pluck(:color)
-      @type = current_hub.training_types.new(color: (TrainingType::COLORS - prises).first || TrainingType::COLORS.last)
-      @trainer_candidates = Contact.animateurs_proposables(current_hub, [])
+      redirige_vers_react # « Ajouter un type d'activité » est en React (`/app/academy/types/new`)
     end
 
     def create

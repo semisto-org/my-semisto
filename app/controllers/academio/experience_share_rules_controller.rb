@@ -6,13 +6,7 @@ module Academio
     self.interface_key = "academio"
 
     def index
-      return redirige_vers_react # la répartition est en React (`/app/academy/experience/repartition`)
-
-      @rules = current_hub.experience_share_rules.chronological.includes(:pot_project, :created_by)
-      @current = ExperienceShareRule.in_force_on(current_hub, Date.current)
-      @rule = current_hub.experience_share_rules.new(effective_from: Date.current, trainer_percent: 70, pole_percent: 20,
-                                                     project_percent: 10, pot_project: @current&.pot_project)
-      @projects = pot_projects
+      redirige_vers_react # la répartition est en React (`/app/academy/experience/repartition`)
     end
 
     def create
@@ -27,7 +21,5 @@ module Academio
     end
 
     private
-
-    def pot_projects = current_hub.projects.where(status: "active").where.not(kind: "academy").order(:name)
   end
 end

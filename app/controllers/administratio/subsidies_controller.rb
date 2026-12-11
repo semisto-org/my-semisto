@@ -21,9 +21,7 @@ class Administratio::SubsidiesController < Administratio::BaseController
     @piece = current_hub.subsidies.find_by(id: params[:piece]) if params[:piece].present?
     # La liste est l'écran React (`/app/administratif/subsides`) : la structure est celle du hub que la garde
     # vient de retenir, le subside ouvert un subside du hub (jamais un id d'ailleurs).
-    return if redirige_vers_react(structure_id: @structure&.id, piece: @piece&.id)
-
-    @subsidies = current_hub.subsidies.where(structure: @structure).includes(:funder, :revenues, :expenses, :project, :pole).ordered.to_a
+    redirige_vers_react(structure_id: @structure&.id, piece: @piece&.id)
   end
 
   # La fiche d'un subside est le tiroir React ; le panneau (Turbo Frame) reste servi.

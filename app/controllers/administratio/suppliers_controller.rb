@@ -36,17 +36,8 @@ class Administratio::SuppliersController < Administratio::BaseController
     @roles = Array(params[:roles]).map(&:to_s) & AdministratioFournisseur::ROLES
     @tri = params[:tri].presence_in(AdministratioFournisseur::TRIS.keys)
     @sens = @tri && params[:sens] == "asc" ? "asc" : "desc"
-    return if redirige_vers_react(structure_id: @filter_structure&.id, exercice: (@annee || "tous"), tri: @tri, sens: (@sens if @tri),
-                                  piece: current_hub.contacts.find_by(id: params[:piece])&.id)
-    lignes = AdministratioFournisseur.repertoire(current_hub, structure: @filter_structure,
-               periode: @annee && Date.new(@annee).all_year, q: @query, roles: @roles, tri: @tri, sens: @sens)
-    # 2026-11-01 — plus de pagination : tout le répertoire, totaux en pied.
-    @total_count = lignes.size
-    @lignes = lignes
-    @depenses_ht = lignes.sum(&:depenses_ht)
-    @recettes_ht = lignes.sum(&:recettes_ht)
-    @a_payer = lignes.sum(&:a_payer)
-    @piece = current_hub.contacts.find_by(id: params[:piece]) if params[:piece].present?
+    redirige_vers_react(structure_id: @filter_structure&.id, exercice: (@annee || "tous"), tri: @tri, sens: (@sens if @tri),
+                        piece: current_hub.contacts.find_by(id: params[:piece])&.id)
   end
 
   # La page d'un fournisseur est le tiroir de l'écran React (ventilation par période, pôle et

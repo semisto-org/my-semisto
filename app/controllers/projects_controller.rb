@@ -155,32 +155,7 @@ class ProjectsController < ApplicationController
   def directory
     # L'annuaire est la vue « Tous les projets » de l'écran React (groupes par dossier puis par type) ;
     # « Mes projets » (`scope=mine`) en est la vue par défaut.
-    return if redirige_vers_react
-
-    base = Project.readable_in_hub(Current.user, current_hub)
-                  .with_rich_text_description
-                  .with_attached_icon
-                  .includes(:pole, :folder, :members)
-    @member_ids = ProjectMembership.where(user: Current.user).pluck(:project_id).to_set
-    # La bascule « Mes projets / Tous ». Côté serveur et non côté client : le
-    # champ de filtre, lui, est client (il réduit ce qui est rendu) ; la bascule,
-    # elle, change ce qu'on va chercher, et l'état doit rester partageable.
-    @scope = params[:scope].to_s == "mine" ? "mine" : "all"
-    projets = base.to_a
-    projets.select! { |p| @member_ids.include?(p.id) } if @scope == "mine"
-
-    # La dernière activité, en UNE requête agrégée plutôt qu'une par carte.
-    # Repli sur `updated_at` : un projet neuf n'a pas encore d'événement, et une
-    # carte sans date se lit comme une carte morte.
-    @last_activity = Event.where(bucket_id: projets.map(&:id)).group(:bucket_id).maximum(:created_at)
-    tri = lambda do |p|
-      [ @member_ids.include?(p.id) ? 0 : 1, -(@last_activity[p.id] || p.updated_at).to_f, p.name.to_s.downcase ]
-    end
-
-    actifs, archives = projets.partition { |p| p.status == "active" }
-    @groups = grouper_pour_annuaire(actifs.sort_by(&tri))
-    @archived = archives.sort_by(&tri)
-    @total = projets.size
+    redirige_vers_react
   end
 
   # 1159 — bascule le favori du projet courant pour l'utilisateur (épingle perso).
@@ -472,32 +447,6 @@ class ProjectsController < ApplicationController
     id = params[:canal].presence
     salon = id && Recording.where(bucket_id: project.id, recordable_type: "Campfire").find_by(id: id)
     salon && Messagerie::Liens.salon(salon)
-  end
-
-  # ISC-1075 — « bien classés, bien organisés, éventuellement par dossier ».
-  # Le dossier (`Folder`) d'abord, parce que c'est le rangement que l'équipe a
-  # posé elle-même et qu'elle reconnaîtra ; le TYPE (`kind`) ensuite, pour tout ce
-  # qui n'est dans aucun dossier — sinon la moitié de l'annuaire retomberait dans
-  # un fourre-tout « Sans dossier » qui n'aide personne.
-  #
-  # Les dossiers gardent l'ordre POSÉ À LA MAIN (`Folder.ordered`, #824) et
-  # précèdent les groupes de type : un rangement explicite passe avant un
-  # rangement déduit.
-  def grouper_pour_annuaire(projets)
-    par_dossier = projets.group_by(&:folder_id)
-    groupes = current_hub.folders.ordered.filter_map do |dossier|
-      lot = par_dossier[dossier.id]
-      next if lot.blank?
-
-      { key: "folder-#{dossier.id}", label: dossier.name, icon: dossier.icon.presence, projects: lot }
-    end
-    sans_dossier = par_dossier[nil].to_a.group_by(&:kind)
-    groupes + Project::KINDS.filter_map do |kind|
-      lot = sans_dossier[kind]
-      next if lot.blank?
-
-      { key: "kind-#{kind}", label: t("enums.project_kind.#{kind}", default: kind), icon: nil, projects: lot }
-    end
   end
 
   # La lentille d'origine reprend la main si le projet créé est bien de son

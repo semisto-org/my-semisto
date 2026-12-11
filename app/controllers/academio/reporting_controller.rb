@@ -14,22 +14,9 @@ module Academio
     self.interface_key = "academio"
 
     def show
-      return redirige_vers_react # le Remplissage est en React (`/app/academy/reporting/remplissage`)
-
-      remplissage = Academio::Remplissage.new(hub_academy_projects)
-      @activities = remplissage.activities
-      @rows = remplissage.rows
-      @totals = remplissage.totals
-      @groups = remplissage.groups
+      redirige_vers_react # le Remplissage est en React (`/app/academy/reporting/remplissage`)
     end
 
     private
-
-    # Les projets `kind: academy`, actifs et non-template, du hub courant (ISC-204).
-    # #893 — `hors_demo` : le REPORTING exclut les activités de démonstration (une
-    # démo doit se VOIR au catalogue, elle ne doit pas se COMPTER ici).
-    def hub_academy_projects
-      accessible_projects.active.hors_demo.where(kind: "academy", is_template: false)
-    end
   end
 end

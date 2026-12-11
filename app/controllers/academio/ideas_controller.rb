@@ -11,23 +11,7 @@ module Academio
     # l'annuaire (formulaire GET hors de la Turbo Frame des résultats).
     def index
       # Le carnet et « Noter une idée » (`?nouveau=1`) sont en React (`/app/academy/idees`).
-      return if redirige_vers_react
-
-      notes = current_hub.idea_notes
-      @q = params[:q].to_s.strip
-      @categories = notes.categories_employees
-      @tags = notes.tags_employes
-      @category = @categories.find { |c| c.casecmp?(params[:category].to_s) }
-      @tag = @tags.find { |t| t == params[:tag].to_s }
-      @filtered = @q.present? || @category || @tag
-      @total = notes.count
-
-      scope = notes
-      scope = scope.recherche(@q) if @q.present?
-      scope = scope.de_categorie(@category) if @category
-      scope = scope.taguees(@tag) if @tag
-      @ideas = scope.with_rich_text_notes.order(updated_at: :desc)
-      @idea = current_hub.idea_notes.new
+      redirige_vers_react
     end
 
     def create
@@ -39,9 +23,7 @@ module Academio
 
     def edit
       @idea = current_hub.idea_notes.find(params[:id])
-      return if redirige_vers_react(id: @idea.id) # la modification d'une idée (éditeur riche) est en React
-      # Une idée d'avant Lexxy : son texte brut ouvre l'éditeur, pour ne rien perdre.
-      @idea.notes = @idea.notes_html if @idea.notes.blank? && @idea.content.present?
+      redirige_vers_react(id: @idea.id) # la modification d'une idée (éditeur riche) est en React
     end
 
     def update

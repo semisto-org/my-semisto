@@ -9,9 +9,7 @@ module HubSettings
       @project = @projects.find_by(id: params[:project_id])
       # L'écran React (`/app/hub/settings/reassign`) reprend la personne et le projet déjà choisis : ceux que la garde
       # a retrouvés dans le hub, jamais ceux de la requête (nil : le paramètre tombe).
-      return if redirige_vers_react(person_id: @person&.id, project_id: @project&.id)
-
-      @counts = build(action: "unassign").counts if @person
+      redirige_vers_react(person_id: @person&.id, project_id: @project&.id)
     end
 
     def create
