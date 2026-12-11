@@ -142,11 +142,12 @@ module Api
           dossier = vault.recordable
           sous_dossiers = vault.children.active.where(recordable_type: "Vault").pluck(:id)
           ouverts = Current.user.keep_folders_open? ? sous_dossiers : FolderExpansion.where(user: Current.user, recording_id: sous_dossiers).pluck(:recording_id)
-          etat = if dossier.archive_ready? then "ready"
-                 elsif dossier.archive_missing? then "missing"
-                 elsif dossier.archive_preparing? then "preparing"
-                 else "none"
-                 end
+          etat =
+            if dossier.archive_ready? then "ready"
+            elsif dossier.archive_missing? then "missing"
+            elsif dossier.archive_preparing? then "preparing"
+            else "none"
+            end
           {
             keep_folders_open: Current.user.keep_folders_open?,
             open_folder_ids: ouverts,
