@@ -6,14 +6,17 @@ require "test_helper"
 #   PATCH /api/v1/vault_folders/keep_open        « garder les dossiers ouverts » (préférence personnelle)
 # La règle de repli est celle de l'écran v1, écrite une fois (`FolderExpansion.basculer!`).
 class ApiVaultViewTest < ActionDispatch::IntegrationTest
-  ORIGINE = { "Origin" => "http://www.example.com" }.freeze
+  def auth_for(user, hub: @hub)
+    token = ApiToken.create!(user: user, hub: hub, name: "test-#{SecureRandom.hex(3)}", scopes: %w[projecto])
+    { "Authorization" => "Bearer #{token.raw_token}" }
+  end
 
   setup do
     @moi = users(:one)
     @autre = users(:two)
     @hub = hubs(:wallonie)
     memberships(:one_wallonie).update_column(:role, "member")
-    sign_in_as @moi
+    @auth = auth_for(@moi)
     @projet = Current.set(user: @autre, hub: @hub) do
       p = Project.create!(hub: @hub, name: "Verger", kind: "circle", creator: @autre, access: "invite_only")
       [ @autre, @moi ].each { |m| p.project_memberships.find_or_create_by!(user: m) }
@@ -31,13 +34,13 @@ class ApiVaultViewTest < ActionDispatch::IntegrationTest
   end
 
   def vue
-    get "/api/v1/vaults/#{@coffre.id}"
+    get "/api/v1/vaults/#{@coffre.id}", headers: @auth
     assert_response :success
     JSON.parse(response.body)["view"]
   end
 
   def basculer(dossier, ouvert, **options)
-    patch "/api/v1/vaults/#{dossier.id}/expansion", params: { open: ouvert }, headers: ORIGINE, as: :json, **options
+    patch "/api/v1/vaults/#{dossier.id}/expansion", params: { open: ouvert }, headers: @auth, as: :json, **options
   end
 
   def erreur = JSON.parse(response.body).dig("error", "code")
@@ -59,21 +62,19 @@ class ApiVaultViewTest < ActionDispatch::IntegrationTest
   test "une ouverture est la mienne : l'autre lecteur ne voit rien d'ouvert" do
     basculer(@a, true)
     assert_equal [ @a.id ], vue["open_folder_ids"]
-    reset!
-    sign_in_as @autre
-    get "/api/v1/vaults/#{@coffre.id}"
+    get "/api/v1/vaults/#{@coffre.id}", headers: auth_for(@autre)
     assert_equal [], JSON.parse(response.body).dig("view", "open_folder_ids")
   end
 
   test "false part en JSON : replier ne tombe pas sur « paramètre manquant »" do
     basculer(@a, true)
-    patch "/api/v1/vaults/#{@a.id}/expansion", params: { open: false }, headers: ORIGINE, as: :json
+    patch "/api/v1/vaults/#{@a.id}/expansion", params: { open: false }, headers: @auth, as: :json
     assert_response :no_content
     assert_equal 0, FolderExpansion.where(user: @moi, recording: @a).count
   end
 
   test "garder les dossiers ouverts : tout est ouvert dans la vue, sans écrire une ligne" do
-    patch "/api/v1/vault_folders/keep_open", params: { keep_open: true }, headers: ORIGINE, as: :json
+    patch "/api/v1/vault_folders/keep_open", params: { keep_open: true }, headers: @auth, as: :json
     assert_response :success
     assert_equal true, JSON.parse(response.body)["keep_folders_open"]
     assert @moi.reload.keep_folders_open?
@@ -83,7 +84,7 @@ class ApiVaultViewTest < ActionDispatch::IntegrationTest
     assert_equal true, v["keep_folders_open"]
     assert_equal [ @a.id, @b.id ].sort, v["open_folder_ids"].sort
 
-    patch "/api/v1/vault_folders/keep_open", params: { keep_open: false }, headers: ORIGINE, as: :json
+    patch "/api/v1/vault_folders/keep_open", params: { keep_open: false }, headers: @auth, as: :json
     assert_equal false, JSON.parse(response.body)["keep_folders_open"]
     assert_equal [], vue["open_folder_ids"]
   end
@@ -125,7 +126,7 @@ class ApiVaultViewTest < ActionDispatch::IntegrationTest
     @projet.update_column(:status, "archived")
     basculer(@a, true)
     assert_response :no_content
-    patch "/api/v1/vault_folders/keep_open", params: { keep_open: true }, headers: ORIGINE, as: :json
+    patch "/api/v1/vault_folders/keep_open", params: { keep_open: true }, headers: @auth, as: :json
     assert_response :success
   end
 
@@ -143,12 +144,11 @@ class ApiVaultViewTest < ActionDispatch::IntegrationTest
     basculer(secret, true)
     assert_response :not_found
     assert_equal 0, FolderExpansion.where(recording: secret).count
-    get "/api/v1/vaults/#{racine.id}"
+    get "/api/v1/vaults/#{racine.id}", headers: @auth
     assert_response :not_found
     assert_not_includes response.body, "Confidentiel"
 
-    reset!
-    basculer(@a, true)
+    patch "/api/v1/vaults/#{@a.id}/expansion", params: { open: true }, as: :json
     assert_response :unauthorized
   end
 end
