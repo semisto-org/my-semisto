@@ -4,12 +4,13 @@
 <%# 2026-10-08 — ouvert depuis la lentille Academy (`retour=academio`), le
     formulaire y ramène : lien retour, « Annuler » et la publication elle-même
     (`ApplicationController#chemin_retour_coffre`). %>
-<% retour = params[:retour] == "academio" ? academio_documents_path(dossier: @vault.id) : vault_path(@vault) %>
+<% retour = params[:retour] == "academio" ? academio_documents_path(dossier: @vault.id, ancienne: params[:ancienne].presence) : vault_path(@vault) %>
 <%= link_to "← #{@vault.title}", retour, class: "text-sm text-loam-400 hover:underline" %>
 <h1 class="mt-2 text-2xl font-bold tracking-tight"><%= t("ui.lien_cloud") %></h1>
 
 <%= form_with model: @cloud_link, url: vault_cloud_links_path(@vault), class: "mt-6 max-w-2xl space-y-4" do |f| %>
   <%= hidden_field_tag :retour, "academio", id: nil if params[:retour] == "academio" %>
+  <%= hidden_field_tag :ancienne, 1, id: nil if params[:retour] == "academio" && params[:ancienne].present? %>
   <%# #817 — champs partagés avec l'édition. Deux copies auraient divergé au
       premier champ ajouté — c'est exactement comme ça que `service` avait
       disparu du formulaire alors que la colonne et le `permit` l'attendaient. %>

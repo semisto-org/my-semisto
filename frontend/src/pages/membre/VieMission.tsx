@@ -431,19 +431,41 @@ export function Accomplir({ m }: { m: Mission }) {
 // se relit toute seule jusqu'à ce que l'image arrive.
 export function Ecusson({ m }: { m: Mission }) {
   const vie = useVie(m);
+  const annoncer = useAnnonceVie();
   const c = m.crest;
+  const enCours = c?.status === "pending";
+  // Le paragraphe « en cours » disparaît quand l'écusson arrive : si le focus y était, il
+  // tomberait sur BODY. Aucun `blur` ne part à la disparition d'un nœud : on note donc le focus
+  // au `focus`/`blur`, et on le rend au bouton (ou à l'image) à la sortie de l'attente.
+  const focusSurAttente = useRef(false);
+  const etaitEnCours = useRef(enCours);
+  useEffect(() => {
+    if (etaitEnCours.current && !enCours) {
+      annoncer("L'écusson est prêt.");
+      if (focusSurAttente.current) {
+        (document.getElementById("mission-crest-generer") ?? document.getElementById("mission-crest-image"))?.focus();
+      }
+      focusSurAttente.current = false;
+    }
+    etaitEnCours.current = enCours;
+  }, [enCours, annoncer]);
   if (!m.crest_url && !c) return null;
   return (
     <div className={`${carte} p-5`} data-testid="mission-crest">
       <h2 className="m-0 text-xs font-bold uppercase tracking-wide text-loam-700">L'écusson</h2>
       {m.crest_url && (
         <>
-          <img src={m.crest_url} alt={`Écusson de la mission ${m.title}`} className="mx-auto mt-3 block h-40 w-40 rounded-full object-cover shadow" data-testid="mission-crest-image" />
+          <img id="mission-crest-image" tabIndex={-1} src={m.crest_url} alt={`Écusson de la mission ${m.title}`} className="mx-auto mt-3 block h-40 w-40 rounded-full object-cover shadow focus:outline-none" data-testid="mission-crest-image" />
           <p className="m-0 mt-2 text-center text-xs text-loam-700">Les Heroes de la mission le collectionnent, et le reçoivent en vrai au Welcome Day.</p>
         </>
       )}
       {c?.status === "pending" && (
-        <p id="mission-crest-pending" tabIndex={-1} className="m-0 mt-3 text-sm text-loam-700 focus:outline-none" role="status" data-testid="mission-crest-pending">
+        <p
+          id="mission-crest-pending"
+          tabIndex={-1}
+          onFocus={() => (focusSurAttente.current = true)}
+          onBlur={() => (focusSurAttente.current = false)}
+          className="m-0 mt-3 text-sm text-loam-700 focus:outline-none" role="status" data-testid="mission-crest-pending">
           Écusson en cours de création : il apparaît d'ici une minute.
         </p>
       )}

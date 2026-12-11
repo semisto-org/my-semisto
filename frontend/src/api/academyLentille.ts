@@ -82,6 +82,7 @@ export type DocumentsAcademy = {
   projet: { id: number; nom: string } | null;
   racine_id: number | null;
   dossier_formateurs_id: number | null;
+  peut_ecrire: boolean;
   avis_formateurs: string;
   absence: { cle: "no_project" | "no_vault" | "no_access"; titre: string; texte: string } | null;
 };
@@ -91,6 +92,19 @@ export function useDocumentsAcademy(enabled = true) {
     queryKey: ["academy", "documents"],
     queryFn: ({ signal }) => api<{ academy_documents: DocumentsAcademy }>("/my/academy/documents", { signal }).then((r) => r.academy_documents),
     enabled,
+  });
+}
+
+// « Espace formateur » : le dossier partagé avec les formateur·rices naît à l'ouverture de l'onglet par quelqu'un qui peut
+// écrire dans le projet (la v1 le créait en rendant la page). Idempotent côté serveur.
+export function useDossierFormateurs() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: () => api<{ dossier_formateurs_id: number }>("/my/academy/documents/dossier_formateurs", { method: "POST" }),
+    onSettled: () => {
+      void client.invalidateQueries({ queryKey: ["coffre-dossier"] });
+      return client.invalidateQueries({ queryKey: ["academy", "documents"] });
+    },
   });
 }
 

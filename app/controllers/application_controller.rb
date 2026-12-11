@@ -281,7 +281,7 @@ class ApplicationController < ActionController::Base
     # `?ancienne=1` : la page v1 d'où part le geste (sondes, bancs) y ramène ; sinon la racine du coffre mène à React.
     return vault_path(vault, ancienne: params[:ancienne].presence) unless params[:retour] == "academio"
 
-    academio_documents_path(dossier: vault.id)
+    academio_documents_path(dossier: vault.id, ancienne: params[:ancienne].presence)
   end
 
   # 2026-10-28 — un geste de l'outil Tâches RAMÈNE LÀ D'OÙ L'ON VIENT. La lentille

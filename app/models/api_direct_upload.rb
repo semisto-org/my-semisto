@@ -68,19 +68,40 @@ class ApiDirectUpload
   # fermé) est gardé avant le nettoyage. Largement au-delà de la durée d'un formulaire.
   UNATTACHED_RETENTION = 3.days
 
-  # Le nettoyage (`ApiDirectUploadPurgeJob`) : les blobs réservés par `reserve!` (ils portent
-  # `MARKER`) qui ne sont rattachés à rien depuis `UNATTACHED_RETENTION`. Un blob d'ailleurs
-  # (sans marqueur) n'est jamais touché. Rend le nombre de blobs supprimés.
+  # Le nettoyage (`ApiDirectUploadPurgeJob`) : les blobs réservés par `reserve!` (clé de
+  # premier niveau `MARKER`) qui n'ont JAMAIS été rattachés, plus vieux que
+  # `UNATTACHED_RETENTION`. Jamais touchés : un blob d'ailleurs (sans marqueur à la racine),
+  # un blob qui a porté une pièce (le crochet `ApiDirectUpload.stamp_attached!` y pose
+  # `attached`, car un justificatif détaché d'une dépense est gardé exprès et relu par le
+  # journal), ni un blob cité par le journal comptable (`finance_audit_events`).
+  # Rend le nombre de blobs supprimés.
   def self.purge_unattached!(older_than: UNATTACHED_RETENTION)
     purged = 0
     ActiveStorage::Blob.unattached
                        .where("active_storage_blobs.created_at < ?", older_than.ago)
-                       .where("active_storage_blobs.metadata LIKE ?", "%\"#{MARKER}\"%")
+                       .where("jsonb_exists(active_storage_blobs.metadata::jsonb, ?)", MARKER)
                        .find_each do |blob|
+      marker = blob.metadata[MARKER]
+      next unless marker.is_a?(Hash)
+      next if marker["attached"]
+      next if cited_by_finance_journal?(blob)
       blob.purge
       purged += 1
     end
     purged
+  end
+
+  # Au premier rattachement : le blob réservé par l'API garde la trace qu'il a servi.
+  def self.stamp_attached!(blob)
+    marker = blob&.metadata&.dig(MARKER)
+    return unless marker.is_a?(Hash) && !marker["attached"]
+    blob.update_columns(metadata: blob.metadata.merge(MARKER => marker.merge("attached" => true)))
+  end
+
+  # Un blob cité (instantané ou changeset `documents`) par le journal des pièces.
+  def self.cited_by_finance_journal?(blob)
+    probe = { "documents" => [ { "blob_id" => blob.id } ] }.to_json
+    FinanceAuditEvent.where("snapshot @> ?::jsonb OR changeset @> ?::jsonb", probe, probe).exists?
   end
 
   class Refused < StandardError
@@ -102,6 +123,11 @@ class ApiDirectUpload
     allowed = user ? PURPOSES.keys + MEMBER_PURPOSES : MEMBER_PURPOSES
     raise Refused, "invalid_purpose" if (purpose.blank? && user.nil?) || (purpose.present? && !allowed.include?(purpose.to_s))
     raise Refused, "too_large" if byte_size > max_bytes(purpose)
+    # Le dépôt d'un formateur : seul un membre qui forme au moins une activité de CE hub
+    # le réserve (même définition que `ActivityRights#granted?`, `TrainerActivities`).
+    if user.nil? && purpose.to_s == "training_document" && !trains_in_hub?(member, hub)
+      raise Refused, "invalid_purpose"
+    end
 
     if user
       raise Refused, "invalid_upload" if hub.nil?
@@ -117,6 +143,11 @@ class ApiDirectUpload
       content_type: content_type.presence || Marcel::MimeType.for(name: filename.to_s),
       metadata: { MARKER => owner }
     )
+  end
+
+  def self.trains_in_hub?(member, hub)
+    return false if member.nil? || hub.nil?
+    MySemisto::TrainerActivities.for(member).relation.where(hub_id: hub.id).exists?
   end
 
   # Le type des OCTETS d'un blob (les 4 premiers Ko), jamais celui que le client

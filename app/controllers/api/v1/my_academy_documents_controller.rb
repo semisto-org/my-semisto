@@ -15,8 +15,27 @@ module Api
         absence, racine_id = racine_du_coffre(projet)
         render json: AcademyDocumentsResource.new(
           { projet: projet, absence: absence, racine_id: racine_id,
-            dossier_formateurs_id: (dossier_formateurs_id if racine_id) }
+            dossier_formateurs_id: (dossier_formateurs_id if racine_id),
+            peut_ecrire: racine_id.present? && projet.writable_by?(Current.user) }
         ).serialize
+      end
+
+      # Le dossier « Espace formateur » naît à l'ouverture de l'onglet par quelqu'un qui peut écrire dans le projet
+      # (la v1 le créait en rendant la page ; une lecture de l'API, elle, n'écrit pas). Idempotent : s'il existe, il est rendu
+      # tel quel. Sans coffre lisible : 404 ; sans droit d'écriture sur le projet : 403 `read_only_project` ; en prise d'identité :
+      # 403 `impersonation_refused` (le dossier porterait le nom de la personne imitée).
+      def dossier_formateurs
+        return render_error("impersonation_refused", :forbidden, message: I18n.t("academio.documents.impersonation_refused")) if Current.impersonation
+
+        projet = Current.hub.poles.find_by(canonical_key: "academy")&.projet_maison
+        _absence, racine_id = racine_du_coffre(projet)
+        return render_not_found unless racine_id
+        return render_error("read_only_project", :forbidden) unless projet.writable_by?(Current.user)
+
+        ressources = ::MySemisto::TrainerResources.new(Current.hub)
+        existant = ressources.folder
+        dossier = existant || ressources.ensure!(creator: Current.user)
+        render json: { dossier_formateurs_id: dossier.id }, status: (existant ? :ok : :created)
       end
 
       private

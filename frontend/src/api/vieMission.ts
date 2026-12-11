@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { api } from "./client";
+import { api, ApiError } from "./client";
 import type { Mission } from "./memberMissions";
 
 // La vie d'une mission des Food Forest Heroes, côté membre
@@ -54,6 +54,13 @@ export function useGesteVie(id: number) {
     mutationFn: (g) => {
       const { path, method, body } = requete(id, g);
       return api<{ member_mission: Mission; notice: string }>(path, { method, body }).then((r) => ({ mission: r.member_mission, notice: r.notice }));
+    },
+    // Un `crest_failed` (422) a écrit l'échec sur la mission : on la relit pour que la carte
+    // de l'écusson le montre.
+    onError: (e, g) => {
+      if (g.geste === "ecusson" && e instanceof ApiError && e.code === "crest_failed") {
+        void client.invalidateQueries({ queryKey: ["member-missions", "one", String(id)] });
+      }
     },
     onSuccess: ({ mission }) => {
       client.setQueryData(["member-missions", "one", String(id)], mission);

@@ -20,7 +20,7 @@ class RegistrationEditTest < ApplicationSystemTestCase
 
   test "the registration edit form shows carpooling, departure, consent, note" do
     sign_in_as @user
-    visit edit_participant_path(@pr)
+    visit edit_participant_path(@pr, ancienne: 1)
     assert_selector "[data-testid=registration-form]"
     assert_selector "[data-testid=reg-carpooling]"
     assert_field "participant[departure_city]", with: "Yvoir"

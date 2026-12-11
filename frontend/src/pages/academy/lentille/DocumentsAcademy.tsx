@@ -1,5 +1,6 @@
+import { useEffect, useRef } from "react";
 import { useParams } from "react-router";
-import { useDocumentsAcademy, type DocumentsAcademy as Donnees } from "../../../api/academyLentille";
+import { useDocumentsAcademy, useDossierFormateurs, type DocumentsAcademy as Donnees } from "../../../api/academyLentille";
 import { Documents } from "../../projet/Documents";
 import { bouton, carte, ChromeLentille, Lien, Maillon } from "./Chrome";
 
@@ -7,8 +8,12 @@ import { bouton, carte, ChromeLentille, Lien, Maillon } from "./Chrome";
 // et fichiers du projet « maison » du pôle Academy, sous le chrome d'Academy.
 // Ce n'est pas une copie : c'est l'onglet Documents du projet v2, monté ici
 // (mêmes dossiers, tris, filtre, « + Nouveau » v1), ses dossiers restant dans
-// la lentille (`/academy/documents/:dossierId`). Sans projet, sans coffre ou
-// sans accès, la page dit lequel, comme la v1.
+// la lentille (`/academy/documents/:dossierId`), et les gestes qui quittent la
+// liste (nouveau document, fichiers, lien cloud, dossier) y reviennent
+// (`?retour=academy`). Sans projet, sans coffre ou sans accès, la page dit
+// lequel, comme la v1. Comme la v1, quelqu'un qui peut écrire dans le projet
+// fait naître le dossier « Espace formateur » en ouvrant l'onglet : le coffre
+// ne s'affiche qu'une fois ce dossier là (un échec ne le retient pas).
 
 export function DocumentsAcademy() {
   const { dossierId } = useParams();
@@ -34,18 +39,40 @@ export function DocumentsAcademy() {
             {d.absence && <p className="mb-0 mt-2 text-loam-700">{d.absence.texte}</p>}
           </div>
         ) : (
-          <Documents
-            projetId={d.projet.id}
-            base="/academy/documents"
-            enTete={null}
-            avis={(id) =>
-              id === d.dossier_formateurs_id ? (
-                <p className="m-0 rounded-lg border border-loam-200 bg-loam-50 px-4 py-3 text-sm text-loam-700">{d.avis_formateurs}</p>
-              ) : null
-            }
-          />
+          <CoffreDuPole d={d} projetId={d.projet.id} />
         )
       }
     </ChromeLentille>
+  );
+}
+
+function CoffreDuPole({ d, projetId }: { d: Donnees; projetId: number }) {
+  const creer = useDossierFormateurs();
+  const lance = useRef(false);
+  const aCreer = d.peut_ecrire && d.racine_id !== null && d.dossier_formateurs_id === null;
+  useEffect(() => {
+    if (!aCreer || lance.current) return;
+    lance.current = true;
+    creer.mutate();
+  }, [aCreer, creer]);
+
+  if (aCreer && !creer.isError && !creer.isSuccess) {
+    return (
+      <p role="status" className="m-0 text-loam-700">
+        Chargement des documents…
+      </p>
+    );
+  }
+  return (
+    <Documents
+      projetId={projetId}
+      base="/academy/documents"
+      enTete={null}
+      avis={(id) =>
+        id === d.dossier_formateurs_id ? (
+          <p className="m-0 rounded-lg border border-loam-200 bg-loam-50 px-4 py-3 text-sm text-loam-700">{d.avis_formateurs}</p>
+        ) : null
+      }
+    />
   );
 }

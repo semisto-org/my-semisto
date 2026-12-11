@@ -1911,14 +1911,27 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
     @salon = @projet_restes.install_tool!(kind: "campfire", name: "Chat", creator: @user)
     @agenda = @projet_restes.install_tool!(kind: "schedule", creator: @user)
     @liste_vide = Recording.compose!(bucket: @projet_restes, creator: @user, recordable: ParticipantList.new, title: "Participants")
+    # Une inscription à une session Academy (la fiche d'inscription) et une dans un outil Participants hors session.
+    @session_restes = Project.create!(hub: @hub, name: "Taille d'hiver des restes", kind: "academy", creator: @user)
+    @session_restes.project_memberships.create!(user: @user)
+    @liste_session = @session_restes.install_tool!(kind: "participant_list", name: "Participants", creator: @user).root_recording
+    @inscription = inscrire_restes!(@session_restes, @liste_session, "Ada")
     @survivant = users(:two)
     @absorbe = User.create!(email_address: "doublon@exemple.org", first_name: "Doublon", last_name: "Exemple", password: "secret-secret-1")
     @hub.memberships.create!(user: @absorbe, role: "member")
   end
 
+  def inscrire_restes!(projet, liste, prenom, hub: @hub)
+    contact = hub.contacts.create!(kind: "person", first_name: prenom, last_name: "Exemple", email: "#{prenom.downcase}-restes@exemple.org")
+    Recording.compose!(bucket: projet, creator: @user, parent: liste,
+                       recordable: Participant.new(contact: contact, status: "registered", source: "manual"), title: contact.display_name)
+  end
+
   def lignes_restes
     base = "/app/projets/#{@projet_restes.id}"
     [
+      [ "academio/documents#show", academio_documents_path, "/app/academy/documents" ],
+      [ "participants#edit", edit_participant_path(@inscription), "/app/academy/sessions/#{@liste_session.id}/registrations/#{@inscription.id}" ],
       [ "tools#edit", edit_project_tool_path(@projet_restes, @salon), "#{base}/reglages/outils/#{@salon.id}" ],
       [ "hubs#index", hubs_path, "/app/hubs" ],
       [ "hub_settings/finance_categories#index", hub_settings_finance_categories_path, "/app/hub/reglages/categories-financieres" ],
@@ -1997,6 +2010,65 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
     sign_in_as seul
     get hubs_path
     assert_not response.redirect? && response.location.to_s.include?("/app/"), response.location.to_s
+  end
+
+  test "fiche d'inscription : `?ancienne=1` et le cadre Turbo gardent la page v1 ; le message d'un geste traverse la redirection" do
+    decor_restes
+    get edit_participant_path(@inscription, ancienne: 1)
+    assert_response :success
+    assert_select "[data-testid=registration-form]"
+    get edit_participant_path(@inscription), headers: { "Turbo-Frame" => "fiche" }
+    assert_response :success
+
+    # Un geste v1 posté sans `?ancienne=1` finit sur la fiche, qui mène à l'écran React avec son message.
+    post create_payment_participant_path(@inscription)
+    assert_redirected_to edit_participant_path(@inscription)
+    message = flash[:notice] || flash[:alert]
+    assert_predicate message, :present?
+    get edit_participant_path(@inscription)
+    assert_redirected_to "/app/academy/sessions/#{@liste_session.id}/registrations/#{@inscription.id}"
+    assert_equal message, flash[:notice] || flash[:alert], "le message survit à la redirection"
+
+    # Posté depuis la page v1, le geste y revient.
+    post create_payment_participant_path(@inscription, ancienne: 1)
+    assert_redirected_to edit_participant_path(@inscription, ancienne: 1)
+  end
+
+  test "fiche d'inscription : en prise d'identité, la page v1 reste servie" do
+    decor_restes
+    @user.update!(superadmin: true)
+    @session_restes.project_memberships.find_or_create_by!(user: @survivant)
+    post network_impersonations_path, params: { user_id: @survivant.id, hub_id: @hub.id }
+    get edit_participant_path(@inscription)
+    assert_not response.redirect? && response.location.to_s.include?("/app/"), response.location.to_s
+  end
+
+  test "fiche d'inscription : une inscription hors session Academy garde la page v1 (l'écran React est clé par la session)" do
+    decor_restes
+    hors = inscrire_restes!(@projet_restes, @liste_vide, "Hugo")
+    get edit_participant_path(hors)
+    assert_response :success
+    assert_select "[data-testid=registration-form]"
+  end
+
+  test "fiche d'inscription : une inscription d'un autre hub, ou d'une session fermée, reste un 404 sans Location (vrais enregistrements)" do
+    decor_restes
+    ailleurs = Project.create!(hub: @other_hub, name: "Session ailleurs", kind: "academy", creator: @user)
+    liste = ailleurs.install_tool!(kind: "participant_list", name: "Participants", creator: @user).root_recording
+    etrangere = inscrire_restes!(ailleurs, liste, "Zoé", hub: @other_hub)
+    [ edit_participant_path(etrangere), edit_participant_path(etrangere, ancienne: 1), edit_participant_path(0) ].each do |chemin|
+      get chemin
+      assert_response :not_found, chemin
+      assert_nil response.headers["Location"], "#{chemin} : un 404 ne dit pas que l'inscription existe"
+    end
+
+    # Une session Academy est fermée aux non-invité·es : le refus reste un refus.
+    sign_out
+    sign_in_as @survivant
+    post switch_hub_path(@hub)
+    get edit_participant_path(@inscription)
+    assert_response :not_found
+    assert_nil response.headers["Location"]
   end
 
   test "restes : un outil Participants qui porte des inscriptions garde la page v1" do
@@ -2370,9 +2442,9 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
     # `?ancienne=1` garde la page v1, que mesurent les sondes de la lentille.
     get edit_contacto_contact_path(@contact, ancienne: 1)
     assert_response :success
-    # Les Documents d'Academy (le coffre du pôle) : l'écran React ouvre le coffre en v1, la page reste servie
-    # et c'est elle que mesurent les sondes de la lentille.
-    get academio_documents_path
+    # Les Documents d'Academy (le coffre du pôle) redirigent aussi ; `?ancienne=1` garde la page v1 que mesurent les sondes
+    # de la lentille (voir `academio_documents_web_test`).
+    get academio_documents_path(ancienne: 1)
     assert_response :success
   end
 
