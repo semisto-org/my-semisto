@@ -418,11 +418,31 @@ describe("Agenda", () => {
   it("le sélecteur de mois mène à un autre mois", async () => {
     const urls = stub({ ...SEMAINE, debut: "2026-11-30", fin: "2027-01-03" });
     renderPage("/agenda?vue=mois&date=2026-12-15");
-    const champ = await screen.findByLabelText("Aller au mois");
-    expect(champ).toHaveValue("2026-12");
-    fireEvent.change(champ, { target: { value: "2027-03" } });
-    expect(await screen.findByRole("heading", { level: 2, name: "Mars 2027" })).toBeInTheDocument();
-    expect(urls.some((u) => u.includes("debut=2027-03-01") || u.includes("debut=2027-02-22"))).toBe(true);
+    const champ = await screen.findByLabelText("Mois");
+    expect(champ).toHaveValue("12");
+    fireEvent.change(champ, { target: { value: "3" } });
+    expect(await screen.findByRole("heading", { level: 2, name: "Mars 2026" })).toBeInTheDocument();
+    expect(urls.some((u) => u.includes("debut=2026-02-23"))).toBe(true);
+  });
+
+  it("le sélecteur d'année mène au même mois d'une autre année", async () => {
+    stub({ ...SEMAINE, debut: "2026-11-30", fin: "2027-01-03" });
+    renderPage("/agenda?vue=mois&date=2026-12-15");
+    const champ = await screen.findByLabelText("Année");
+    expect(champ).toHaveValue("2026");
+    fireEvent.change(champ, { target: { value: "2027" } });
+    expect(await screen.findByRole("heading", { level: 2, name: "Décembre 2027" })).toBeInTheDocument();
+  });
+
+  it("le sélecteur de mois garde le focus après la navigation", async () => {
+    stub({ ...SEMAINE, debut: "2026-11-30", fin: "2027-01-03" });
+    renderPage("/agenda?vue=mois&date=2026-12-15");
+    const champ = await screen.findByLabelText("Mois");
+    champ.focus();
+    fireEvent.change(champ, { target: { value: "3" } });
+    expect(await screen.findByRole("heading", { level: 2, name: "Mars 2026" })).toBeInTheDocument();
+    expect(screen.getByLabelText("Mois")).toBe(champ);
+    expect(document.activeElement).toBe(champ);
   });
 
   it("un filtre de projets qui ne retient rien (projets=0) ne se compte pas comme un projet", async () => {

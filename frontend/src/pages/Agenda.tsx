@@ -195,17 +195,7 @@ export function Agenda() {
               <button type="button" onClick={() => decaler(1)} aria-label={vue === "semaine" ? "Semaine suivante" : "Mois suivant"} className={`${bouton} w-11 border border-loam-900/15 bg-white text-loam-700`}>
                 <span aria-hidden="true">›</span>
               </button>
-              <label className="flex items-center gap-1.5 text-sm text-loam-600">
-                <span className="sr-only sm:not-sr-only">Aller au mois</span>
-                <input
-                  type="month"
-                  value={ancre.slice(0, 7)}
-                  onChange={(e) => {
-                    if (/^\d{4}-\d{2}$/.test(e.target.value)) changer({ date: `${e.target.value}-01` });
-                  }}
-                  className="min-h-11 rounded-lg border border-loam-900/15 bg-white px-2 text-[15px] text-loam-800 focus-visible:outline-2 focus-visible:outline-brand-600"
-                />
-              </label>
+              <AllerAuMois ancre={ancre} surChoix={(date) => changer({ date })} />
             </div>
           </div>
         </div>
@@ -560,6 +550,46 @@ const MAX_PAR_CASE = 3;
 // La vue mois, « Carnet de saison » : des tuiles sur un fond doux, le chiffre du jour en Garamond, la tuile du
 // jour foncée, une pastille de la couleur du pôle devant chaque ligne, les congés en bande avec leur libellé.
 // Un clic sur une tuile détaille le jour ; « + » (visible au survol et au clavier) y crée un événement.
+const NOMS_DES_MOIS = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"];
+
+// Deux listes (mois, année) plutôt qu'un champ « month » : Safari et Firefox
+// ordinateur le rendent en texte libre, et Chrome naviguerait à chaque chiffre
+// tapé. L'année de l'ancre est toujours proposée, même hors de la plage.
+function AllerAuMois({ ancre, surChoix }: { ancre: string; surChoix: (date: string) => void }) {
+  const annee = Number(ancre.slice(0, 4));
+  const mois = Number(ancre.slice(5, 7));
+  const courante = new Date().getFullYear();
+  const annees = Array.from({ length: 11 }, (_, i) => courante - 5 + i);
+  if (!annees.includes(annee)) annees.push(annee);
+  annees.sort((x, y) => x - y);
+  const classe = "min-h-11 rounded-lg border border-loam-900/15 bg-white px-2 text-[15px] text-loam-800 focus-visible:outline-2 focus-visible:outline-brand-600";
+  const aller = (a: number, m: number) => surChoix(`${String(a).padStart(4, "0")}-${String(m).padStart(2, "0")}-01`);
+  return (
+    <div role="group" aria-label="Aller au mois" className="flex items-center gap-1.5 text-sm text-loam-600">
+      <label className="flex items-center gap-1.5">
+        <span className="sr-only">Mois</span>
+        <select value={mois} onChange={(e) => aller(annee, Number(e.target.value))} className={classe}>
+          {NOMS_DES_MOIS.map((nom, i) => (
+            <option key={nom} value={i + 1}>
+              {nom}
+            </option>
+          ))}
+        </select>
+      </label>
+      <label className="flex items-center gap-1.5">
+        <span className="sr-only">Année</span>
+        <select value={annee} onChange={(e) => aller(Number(e.target.value), mois)} className={classe}>
+          {annees.map((a) => (
+            <option key={a} value={a}>
+              {a}
+            </option>
+          ))}
+        </select>
+      </label>
+    </div>
+  );
+}
+
 function Mois({ ancre, jours, donnees, evenements, taches, aujourdhui, nomDuHub }: { ancre: string; jours: string[] } & Couche) {
   const map = parJour(evenements, jours);
   const parTache = tachesParJour(taches, jours);
