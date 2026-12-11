@@ -27,7 +27,7 @@
 # TVA (page React ; son fichier XML reste servi) redirigent. La page TVA d'un trimestre (`tva#show` : grilles, régularisations,
 # pièces corrigées en ligne, dépôt) redirige aussi ; le fichier Intervat, le listing XML et les gestes (POST, PATCH, DELETE) restent servis.
 # La fiche d'un exercice (`fiscal_years#show`) et son annexe (`#annex`) redirigent vers le tiroir de l'écran
-# Exercices (contrôles, clôture, comptes annuels, approbation) ; la LISTE des exercices reste servie.
+# Exercices (contrôles, clôture, comptes annuels, approbation).
 # La Caisse (`caisse#show`, structure et exercice retenus par la garde) et la LISTE des Fournisseurs (filtres, rôles, tri,
 # contact ouvert) redirigent aussi. La liste des Exercices, l'Échéancier (obligations écartées « pour toujours » comprises),
 # les Subsides, les Factures de vente (liste, fiche, « nouvelle » dupliquée ou préremplie depuis une recette, « modifier » d'un
@@ -35,7 +35,8 @@
 # Le PDF d'une facture, son envoi, « Marquer comme envoyée », les gestes (POST, PATCH, DELETE), les panneaux (Turbo Frame) et les
 # fichiers restent servis. Le Rapprochement, les Mouvements et les formulaires « nouvelle » et « modifier » des dépenses et des
 # recettes redirigent aussi. L'Échéancier garde sa page v1 sur `?ancienne=1` : les sondes de la lentille Administratif (barre,
-# cadre, My Bar) la mesurent là. Tout le reste de l'Administratif en page est ici ; ne restent servis que ce qui précède.
+# cadre, My Bar) la mesurent là. Restent aussi servis : la vente du comptoir (« nouvelle », « modifier »), le « modifier »
+# d'une AG et d'un produit (et le « nouveau » produit), la gouvernance, le client d'une facture, les mandats et le « nouveau » du barème.
 # Réglages du hub : les groupes, les outils, les projets, les congés scolaires, les types de
 # réunion (liste et fiche : l'écran React n'a pas de page par type), Nova (savoirs et dépôts), les
 # modèles de liste (liste et fiche), les débouchés Semos redirigent aussi. `nova_skills#new` et `#edit`
