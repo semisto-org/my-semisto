@@ -2,6 +2,10 @@ class MyTasksController < ApplicationController
   before_action :require_hub
 
   def index
+    # L'écran React « Mes tâches » (`/app/taches`) remplace cette page ; `?ancienne=1` et la prise d'identité la gardent
+    # servie (bancs, sondes des lentilles). Le filtre `q` s'emporte borné ; `completed=1` ouvre la vue « Terminées ».
+    return if redirige_ecran_du_hub_vers_react(q: filtre_emporte)
+
     charger_mes_taches
   end
 
@@ -27,6 +31,8 @@ class MyTasksController < ApplicationController
   # confié. Sans cet écran, déléguer se termine par un oubli — rien ne rappelle
   # ce qui est parti chez quelqu'un d'autre.
   def assigned
+    return if redirige_ecran_du_hub_vers_react(q: filtre_emporte)
+
     charger_confiees
   end
 
@@ -99,6 +105,9 @@ class MyTasksController < ApplicationController
   end
 
   private
+
+  # Le filtre de la page v1, tel que l'écran React le lit : un texte court, ou rien (jamais un tableau forgé).
+  def filtre_emporte = (params[:q].is_a?(String) ? params[:q].strip.first(100).presence : nil)
 
   def revenir_apres_deplacement(texte, chemin, refus: false)
     flash[:task_moved] = { "text" => texte, "path" => chemin, "refused" => refus }.compact

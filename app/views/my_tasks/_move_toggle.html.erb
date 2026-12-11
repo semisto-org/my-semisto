@@ -5,7 +5,7 @@
 
     locals : key (« todo-12 », « reminder-3 ») · popup (bool) %>
 <% vue = { tab: params[:tab].presence, q: params[:q].presence, completed: params[:completed].presence, move: key }.compact %>
-<%= link_to (popup ? my_tasks_popup_path(vue) : my_tasks_path(vue.except(:tab))),
+<%= link_to (popup ? my_tasks_popup_path(vue) : my_tasks_path(vue.except(:tab).merge(ancienne_de_la_page))),
       class: "tn-tip shrink-0 rounded px-1.5 py-0.5 leading-none transition #{params[:move] == key ? "text-brand-600" : "text-loam-300 hover:text-brand-600"}",
       aria: { label: t("my_tasks.move.open") },
       data: { tip: t("my_tasks.move.open"), testid: "task-move-open" } do %>

@@ -77,10 +77,12 @@
 # (accueil, à venir, en retard, non assignées, débit borné à 7, 30 ou 90 jours, heures), Mon activité, Mes boosts, Mes signets et
 # Mes heures (préréglage ou plage libre) redirigent via `redirige_ecran_du_hub_vers_react`, qui garde la page v1 servie sur
 # `?ancienne=1` et en prise d'identité (les bancs v1 la lisent là).
-# Restent servis, faute de parité de l'écran React : Mes tâches (`my_tasks#index`, ses « Terminées », et `my_tasks#assigned`,
-# « Ce que j'ai confié »), faute de pastilles des assignés par ligne, de « Voir le message » d'un rappel né d'un message gardé,
-# de réouverture d'un rappel terminé, de table et colonne d'une carte, du groupement projet puis liste avec pastille du pôle,
-# de date d'achèvement, de comptes et de périmètre annoncé dans « Ce que j'ai confié » ; et, dans « Tout », les écrans
+# Mes tâches (`my_tasks#index`, avec ses « Terminées ») et « Ce que j'ai confié » (`my_tasks#assigned`) redirigent vers
+# `/app/taches` : pastilles des assignés, « Voir le message » d'un rappel gardé de côté, réouverture d'un rappel terminé,
+# table et colonne d'une carte, groupement projet puis liste avec la pastille du pôle, périmètre, total, comptes et date
+# d'achèvement sont à l'écran. Le compte rendu d'un geste v1 (`flash[:task_moved]`, `flash[:notice]`) traverse la redirection
+# (`SpaController#avec_metas`). La popup de la barre (`my_tasks#popup`) et les gestes restent servis.
+# Restent servis, faute de parité de l'écran React : dans « Tout », les écrans
 # Commentaires (corps entier, note vocale, pièces jointes, boosts et retrait, menu réagir, modifier, signet, qui a été
 # prévenu, corbeille) et Fichiers (lightbox, menu ouvrir, modifier, télécharger, couleur). Restent servis aussi : le CSV de
 # Mes heures, les tiroirs et la popup de la barre permanente, tous les gestes, le calendrier v1 (`/calendar`,
@@ -104,6 +106,7 @@ module RedirectionReact
   PROJETS = "/app/projets".freeze
   EVENEMENTS = "/app/events".freeze
   TOUT = "/app/everything".freeze
+  TACHES = "/app/taches".freeze
   RAPPORTS = "/app/rapports".freeze
   # Les paramètres d'une liste de pièces (Dépenses, Recettes), les mêmes des deux côtés ;
   # `filtres=aucun` dit « liste volontairement sans filtre » (la mémoire ne la remplace pas).
@@ -412,7 +415,11 @@ module RedirectionReact
     },
     # Les feuilles de temps : dates, personne et projet sont ceux que la garde a retenus (personne du hub, projet actif du hub).
     "reports#timesheets" => ->(p, _id) { avec("#{RAPPORTS}/timesheets", p, "from", "to", "person_id", "project_id") },
-    # Mes tâches (`my_tasks#index`, `#assigned`) ne figure PAS ici : l'écran React n'est pas à parité (voir l'en-tête).
+    # Mes tâches : `completed=1` ouvre la vue « Terminées » ; « Ce que j'ai confié » est la vue « Assignées par moi »
+    # (`completed=1` y déplie « Voir ce qui est fait »). Le filtre `q` est celui que le contrôleur a borné.
+    # La v1 montrait toutes les tâches groupées par projet : la vue « Toutes » par projet, ou « Terminées » si `completed=1`.
+    "my_tasks#index" => ->(p, _id) { avec(TACHES, p.slice("q").merge(p["completed"] == "1" ? { "vue" => "terminees" } : { "vue" => "toutes", "groupe" => "projet" }), "vue", "groupe", "q") },
+    "my_tasks#assigned" => ->(p, _id) { avec(TACHES, p.slice("q").merge("vue" => "confiees", "fait" => ("1" if p["completed"] == "1")).compact, "vue", "q", "fait") },
     "my_activity#index" => ->(p, _id) { avec("/app/my/activity", p, "q") },
     "boosts#index" => ->(_p, _id) { "/app/boosts" },
     "my_bookmarks#index" => ->(_p, _id) { "/app/bookmarks" },
