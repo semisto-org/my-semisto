@@ -22,7 +22,7 @@ class MessageCategoriesController < ApplicationController
   end
 
   def create
-    category = MessageCategory.append(@board.bucket, category_params)
+    category = MessageCategory.append(@board.bucket, category_params, by: Current.user)
     if category.persisted?
       redirect_to message_board_categories_path(@board), notice: t("flash.message_categories.created")
     else
@@ -33,7 +33,7 @@ class MessageCategoriesController < ApplicationController
   def update
     category = scoped.find(params[:id])
     # Le miroir `messages.category` suit le renommage (`MessageCategory#rename`).
-    if category.rename(category_params)
+    if category.rename(category_params, by: Current.user)
       redirect_to message_board_categories_path(@board), notice: t("flash.message_categories.updated")
     else
       redirect_to message_board_categories_path(@board), alert: category.errors.full_messages.to_sentence
@@ -43,8 +43,12 @@ class MessageCategoriesController < ApplicationController
   def destroy
     category = scoped.find(params[:id])
     # Les messages sont détachés, miroir compris (`MessageCategory#discard!`).
-    category.discard!
+    category.discard!(by: Current.user)
     redirect_to message_board_categories_path(@board), notice: t("flash.message_categories.deleted")
+  end
+
+  rescue_from MessageCategory::Reserved do
+    redirect_to message_board_categories_path(@board), alert: t("flash.message_categories.reserved")
   end
 
   private
