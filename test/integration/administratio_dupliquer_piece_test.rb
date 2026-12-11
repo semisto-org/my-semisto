@@ -39,16 +39,6 @@ class AdministratioDupliquerPieceTest < ActionDispatch::IntegrationTest
     assert_equal "Mensuel", copie.notes.to_plain_text
     assert_equal [ Date.current, "processing", nil, nil, false ],
                  [ copie.invoice_date, copie.status, copie.payment_date, copie.piece_number, copie.documents.attached? ]
-
-    get new_administratio_expense_path(dupliquer: source.id)
-    assert_response :success
-    assert_select "h1", text: I18n.t("administratio.duplication.titre_depense")
-    assert_select "[data-testid=bandeau-duplication]", text: /#{Regexp.escape(source.piece_reference)}/
-    assert_select "input[name='expense[name]'][value='Abonnement Notion']"
-    assert_select "input[name='expense[category]'][value='Logiciels']"
-    # Michael, 2026-10-22 — les montants restent vides.
-    assert_select "input[name='expense[amount_euros]']:not([value])"
-    @poles.each { |p| assert_select "input[name='expense[pole_ids][]'][value='#{p.id}'][checked]" }
   end
 
   test "enregistrer la copie d'une dépense crée une nouvelle pièce, avec son propre numéro" do
@@ -86,27 +76,15 @@ class AdministratioDupliquerPieceTest < ActionDispatch::IntegrationTest
                  copie.lines.map { |l| [ l.label, l.vat_rate, l.amount_excl_vat_cents ] }
     assert_equal [ [ @projet.id, nil ] ], copie.allocations.map { |a| [ a.project_id, a.amount_cents ] }
     assert_equal [ Date.current, "draft", nil, nil ], [ copie.date, copie.status, copie.received_at, copie.piece_number ]
-
-    get new_administratio_revenue_path(dupliquer: source.id)
-    assert_response :success
-    assert_select "h1", text: I18n.t("administratio.duplication.titre_recette")
-    assert_select "select[name='revenue[legal_rubric]'] option[selected][value='subsides']"
-    assert_select "input[name='revenue[lines_attributes][0][label]'][value='Inscription']"
-    assert_select "input[name='revenue[lines_attributes][0][amount_euros]']:not([value])"
-    assert_select "input[name='revenue[contribution_euros]']:not([value])"
   end
 
-  test "la fiche et la page d'édition proposent « Dupliquer »" do
+  test "la fiche (panneau) propose « Dupliquer »" do
     ex = @hub.expenses.create!(name: "X", amount_excl_vat_euros: "10", vat_rate: "0", payment_type: "bank_transfer", status: "processing")
     rev = @hub.revenues.create!(name: "Y", amount_excl_vat_euros: "10", vat_rate: "0", status: "draft")
     get administratio_expense_path(ex), headers: { "Turbo-Frame" => "document_modal" }
     assert_select "a[data-testid=expense-detail-duplicate][href=?]", new_administratio_expense_path(dupliquer: ex.id)
-    get edit_administratio_expense_path(ex)
-    assert_select "a[data-testid=expense-edit-duplicate][href=?]", new_administratio_expense_path(dupliquer: ex.id)
     get administratio_revenue_path(rev), headers: { "Turbo-Frame" => "document_modal" }
     assert_select "a[data-testid=revenue-detail-duplicate][href=?]", new_administratio_revenue_path(dupliquer: rev.id)
-    get edit_administratio_revenue_path(rev)
-    assert_select "a[data-testid=revenue-edit-duplicate][href=?]", new_administratio_revenue_path(dupliquer: rev.id)
   end
 
   test "on ne duplique pas la pièce d'un autre hub" do

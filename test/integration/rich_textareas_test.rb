@@ -86,16 +86,6 @@ class RichTextareasTest < ActionDispatch::IntegrationTest
     assert_select "lexxy-editor", 1
   end
 
-  test "finances : notes de recette et de dépense en éditeur riche" do
-    InterfaceGrant.create!(user: @user, interface: "administratio", hub: @hub)
-
-    get new_administratio_revenue_path
-    assert_select "lexxy-editor#revenue_notes", 1
-
-    get new_administratio_expense_path
-    assert_select "lexxy-editor#expense_notes", 1
-  end
-
   test "événement de planning : hébergement et repas en éditeur riche (section logistique)" do
     # Une activité Academy : depuis le 2026-08-01 c'est le seul contexte où le
     # composer offre la logistique (et donc ses deux éditeurs riches).

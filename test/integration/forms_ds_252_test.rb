@@ -157,22 +157,4 @@ class FormsDs252Test < ActionDispatch::IntegrationTest
   # ── 4. Nouveau contact ────────────────────────────────────────────────────
 
   # ── 5 & 6. Transactions : saisie rapide + page « Formulaire complet » liée ─
-
-  test "grand livre : montant vide (placeholder 0,00), labels DS, formulaire complet lié" do
-    InterfaceGrant.create!(user: @user, interface: "administratio", hub: @hub)
-    get administratio_transactions_path
-    assert_response :success
-
-    assert_select "[data-testid=transaction-form]" do
-      assert_select "input[data-testid=tx-amount][placeholder='0,00']:not([value])"
-      assert_select "input[type=date][data-testid=tx-date]"
-      assert_select "label.field-label", minimum: 4
-    end
-    # #252 — la page complète n'est plus orpheline : liée depuis la saisie rapide.
-    assert_select "a[data-testid=tx-full-form-link][href=?]", new_administratio_transaction_path
-
-    get new_administratio_transaction_path
-    assert_response :success
-    assert_select "[data-testid=transaction-form]"
-  end
 end

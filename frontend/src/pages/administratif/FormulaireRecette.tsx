@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import {
-  chercherContacts,
+  chercherContacts, creerContact,
   enregistrerRecette,
   messageRefus,
   messageRefusMouvement,
@@ -19,6 +19,7 @@ import {
 } from "../../api/administratif";
 import { envoyerFichier } from "../../api/envoiDirect";
 import { focus } from "../academy/CadreAcademy";
+import { EditeurRiche } from "../messagerie/EditeurRiche";
 import { Choix, ChoixProjet, apresRetrait, champ, etiquette, secondaire, type Rapprochee } from "./FormulaireDepense";
 import { ChoixCherche } from "./ChoixCherche";
 
@@ -147,7 +148,7 @@ function Champs({
           date: v.date ?? "",
           lines_attributes: nettoyerLignes(v.lines),
         });
-      if (v.notes !== initial.notes) corps.notes = v.notes;
+      if (v.notes_editable !== false && v.notes_html !== initial.notes_html) corps.notes_html = v.notes_html;
       if (documents.length) corps.documents = documents;
       const fiche = await enregistrerRecette(id, corps);
       // Née d'un mouvement : la pièce s'y rapproche tout de suite. Si le rapprochement
@@ -259,6 +260,7 @@ function Champs({
             valeur={v.contact_id}
             libelle={v.contact}
             chercher={chercherContacts}
+            creer={creerContact}
             vide="Aucun client"
             etiquette="Client ou payeur"
             desactive={figee}
@@ -457,10 +459,16 @@ function Champs({
         )}
       </fieldset>
 
-      <label className={etiquette}>
-        Notes
-        <textarea value={v.notes} onChange={(e) => poser("notes", e.target.value)} rows={4} className={`${champ} py-2`} />
-      </label>
+      <div className="flex flex-col gap-1">
+        <span id={`${uid}-notes`} className="text-xs font-bold text-loam-600">Notes</span>
+        {v.notes_editable === false ? (
+          <p className="m-0 rounded-xl border border-loam-200 bg-loam-50 px-4 py-3 text-sm text-loam-700">
+            Les notes de cette pièce portent un élément que cet éditeur ne sait pas garder (une vidéo ou un cadre intégré) : elles restent telles quelles.
+          </p>
+        ) : (
+          <EditeurRiche id={`${uid}-notes-editeur`} label="Notes" labelledBy={`${uid}-notes`} avance initial={v.notes_html ?? ""} onChange={(html) => poser("notes_html", html)} />
+        )}
+      </div>
 
       <div className="sticky bottom-0 -mx-6 flex flex-wrap gap-2 border-t border-loam-100 bg-white px-6 py-3">
         <button type="submit" aria-disabled={envoi || undefined} className={`inline-flex min-h-11 items-center rounded-full bg-[var(--color-pole-heroes)] px-5 text-sm font-bold text-white aria-disabled:opacity-50 ${focus}`}>

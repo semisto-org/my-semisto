@@ -3187,6 +3187,7 @@ end
       post "my/administratif/gouvernance/ubo", to: "my_administratif_gouvernance#confirmer_ubo"
       # Les listes cherchées (client, fournisseur, projet) des Dépenses et des Recettes.
       get "my/administratif/contacts", to: "my_administratif_choix#contacts"
+      post "my/administratif/contacts", to: "my_administratif_choix#creer_contact"
       get "my/administratif/projets", to: "my_administratif_choix#projets"
       # v2 (A7) : la Caisse d'une structure, son solde et ses mouvements.
       get "my/administratif/caisse", to: "my_administratif#caisse"

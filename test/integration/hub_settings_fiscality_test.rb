@@ -36,17 +36,6 @@ class HubSettingsFiscalityTest < ActionDispatch::IntegrationTest
     assert_equal %w[0 6 12 21], @hub.reload.vat_rates
   end
 
-  test "le formulaire de dépense propose les taux du hub, pas la liste belge" do
-    InterfaceGrant.create!(user: @admin, interface: "administratio", hub: @hub)
-    sign_in_admin
-    patch hub_settings_fiscality_path, params: { hub: { vat_rates_text: "0, 4, 21" } }
-    get new_administratio_expense_path
-    assert_response :success
-    assert_select "[data-testid=expense-vat] option[value='4']"
-    assert_select "[data-testid=expense-vat] option[value='6']", count: 0
-    assert_select "[data-testid=expense-vat] option[value='exempt']" # clé universelle toujours là
-  end
-
   test "le dashboard des Paramètres du hub expose la carte Fiscalité" do
     sign_in_admin
     get hub_settings_root_path

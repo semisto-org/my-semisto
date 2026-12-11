@@ -8,6 +8,7 @@
 # mouvement s'ouvre ET se modifie dans le panneau latéral (`show`).
 class Administratio::TransactionsController < Administratio::BaseController
   include Administratio::EditionEnLigne
+  include Administratio::VersReact
 
   # Les onglets de la liste : le rapprochement de chaque mouvement.
   ONGLETS = %w[to_reconcile reconciled ignored cash].freeze
@@ -47,7 +48,14 @@ class Administratio::TransactionsController < Administratio::BaseController
     redirect_back fallback_location: administratio_reconciliation_path, alert: e.record.errors.full_messages.to_sentence
   end
 
+  # La liste, la fiche, « nouveau » et « modifier » sont l'écran React `/app/administratif/mouvements` (la fiche
+  # EST son formulaire). Compte et mouvement ouvert sont ceux du hub. Le panneau (Turbo Frame) reste servi.
   def index
+    return if redirige_vers_react(cash_account_id: id_du_hub(current_hub.cash_accounts, params[:cash_account_id]),
+                                  status: chaine(params[:status]).presence_in(ONGLETS), q: chaine(params[:q]).to_s.strip.first(200).presence,
+                                  piece: id_du_hub(current_hub.transactions, params[:piece]),
+                                  exercice: exercice_annee || Administratio::Exercice::TOUS)
+
     @accounts = current_hub.cash_accounts.ordered
     @caisse = CashAccount.caisse_for(current_hub)
     base = par_exercice(current_hub.transactions) # 2026-10-22 — l'exercice de la barre
@@ -78,13 +86,15 @@ class Administratio::TransactionsController < Administratio::BaseController
   # formulaire (on corrige sans quitter le tableau). Par URL directe, la page
   # d'édition complète.
   def show
-    return redirect_to edit_administratio_transaction_path(@transaction) unless turbo_frame_request?
+    return redirige_vers_react(id: @transaction.id) unless turbo_frame_request?
 
     @accounts = current_hub.cash_accounts.ordered
     render :show
   end
 
   def new
+    return if redirige_vers_react
+
     @accounts = current_hub.cash_accounts.ordered
     @transaction = CashAccount.caisse_for(current_hub).transactions.new(date: Date.current, direction: "out", amount_cents: nil) # #252 — montant vide (le défaut DB 0 préremplissait « 0.0 »)
   end
@@ -98,6 +108,8 @@ class Administratio::TransactionsController < Administratio::BaseController
   end
 
   def edit
+    return if redirige_vers_react(id: @transaction.id)
+
     @accounts = current_hub.cash_accounts.ordered
   end
 

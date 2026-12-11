@@ -47,12 +47,10 @@ class AdministratioReconcilePanelTest < ActionDispatch::IntegrationTest
     assert_includes creer["href"], "from_transaction=#{tx.id}"
     assert_includes creer["href"], CGI.escape(appelante(tx)), "le retour est la page appelante"
 
+    # Le formulaire est celui du tiroir React (préremplissage : `api_my_administratif_depuis_mouvement_test.rb`).
+    # Un retour qui n'est pas le Rapprochement n'est pas repris : l'écran revient à son propre Rapprochement.
     get new_administratio_expense_path(from_transaction: tx.id, return_to: appelante(tx))
-    assert_response :success
-    assert_select "[data-testid=reconcile-banner]"
-    assert_select "input[name='expense[name]'][value='Visserie serre']"
-    assert_select "input[name=reconcile_transaction_id][value=?]", tx.id.to_s
-    assert_select "input[name=return_to][value=?]", appelante(tx)
+    assert_redirected_to "/app/administratif/depenses?depuis=#{tx.id}&piece=nouvelle"
 
     post administratio_expenses_path, params: { reconcile_transaction_id: tx.id, return_to: appelante(tx), expense: {
       name: "Visserie serre", amount_excl_vat_euros: "100", vat_rate: "21", status: "processing", payment_type: "bank_transfer",

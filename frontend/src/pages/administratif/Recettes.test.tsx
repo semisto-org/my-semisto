@@ -100,7 +100,7 @@ const FICHE: FicheRecette = {
 const FORMULAIRE: FormulaireRecette = {
   valeurs: {
     id: null, name: "", structure_id: "1", status: "draft", contact_id: "", contact: null, category: "", legal_rubric: "", vat_included: false, amount_euros: "", vat_rate: "0",
-    pole_id: "", contribution_euros: "", registration_income: false, payment_method: "bank_transfer", date: "2026-12-02", received_at: null, notes: "",
+    pole_id: "", contribution_euros: "", registration_income: false, payment_method: "bank_transfer", date: "2026-12-02", received_at: null, notes: "", notes_html: "",
     lines: [], allocations: [], justificatifs: [], verrouillee: false, peppol: false,
   },
   options: {
@@ -405,6 +405,28 @@ describe("Administratif, Recettes", () => {
     await waitFor(() => expect(router.state.location.search).toBe("?piece=42"));
     expect(await screen.findByTestId("fiche-recette")).toBeInTheDocument();
     expect(screen.getByTestId("annonce")).toHaveTextContent("Recette « Subside 2026 » créée.");
+  });
+
+  it("des notes que l'éditeur ne sait pas garder : lecture seule avec son message, notes jamais envoyées", async () => {
+    const envois: Record<string, unknown>[] = [];
+    stub({
+      formulaire: { ...FORMULAIRE, valeurs: { ...FORMULAIRE.valeurs, notes_html: "<p>Avant</p>", notes_editable: false } },
+      ecrire: (url, init) => {
+        if (init.method !== "PATCH" || !/recettes\/1$/.test(url)) return undefined;
+        envois.push(JSON.parse(init.body as string));
+        return Promise.resolve(new Response(JSON.stringify({ recette: FICHE })));
+      },
+    });
+    renderPage("/administratif/recettes?piece=1&mode=modifier");
+    const formulaire = await screen.findByTestId("formulaire-recette");
+    expect(within(formulaire).getByText(/ne sait pas garder/)).toBeInTheDocument();
+    expect(formulaire.querySelector("[contenteditable]")).toBeNull();
+    fireEvent.change(within(formulaire).getByRole("textbox", { name: "Objet" }), { target: { value: "Vente de plants bis" } });
+    fireEvent.click(within(formulaire).getByRole("button", { name: "Enregistrer" }));
+    await waitFor(() => expect(envois).toHaveLength(1));
+    expect(envois[0]).toMatchObject({ name: "Vente de plants bis" });
+    expect(envois[0]).not.toHaveProperty("notes_html");
+    expect(envois[0]).not.toHaveProperty("notes");
   });
 
   it("une recette d'un exercice clôturé : seuls l'encaissement et l'affectation partent", async () => {

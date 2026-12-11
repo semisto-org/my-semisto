@@ -21,6 +21,23 @@ module Administratio::EcranV2
     texte.to_s.strip.split(/\n{2,}/).map { |bloc| "<p>#{ERB::Util.html_escape(bloc).gsub("\n", "<br>")}</p>" }.join
   end
 
+  # Les notes d'une pièce : `notes_html` (l'éditeur riche de l'écran) l'emporte sur
+  # `notes` (texte simple, d'un client d'API). Le HTML passe par la règle des corps
+  # riches (`CorpsRicheAvecPieces.resoudre` : balises assainies, pièces d'un autre hub
+  # retirées, celles déjà jointes à `record` gardées). Une pièce déjà enregistrée dont
+  # les notes ne sont pas relisibles par l'éditeur refuse l'écrasement depuis l'écran
+  # (422 `notes_not_editable`, comme les autres corps riches).
+  def notes_en_html!(attrs, record = nil)
+    html = attrs.delete("notes_html")
+    exiger_corps_relisible!("notes_not_editable", "notes", html || attrs.key?("notes"), record.notes) if record&.persisted?
+    if html
+      attrs["notes"] = ::CorpsRicheAvecPieces.resoudre(html.to_s, user: Current.user, hub: current_hub,
+                                                       existants: ::CorpsRicheAvecPieces.sgids_de(record&.notes))
+    elsif attrs.key?("notes")
+      attrs["notes"] = texte_en_html(attrs["notes"])
+    end
+  end
+
   # 422 : `fiscal_year_closed` pour une pièce d'un exercice clôturé, sinon
   # `invalid` ; les messages, et pour une cellule le champ et son message.
   def refus_piece(record, field: nil)

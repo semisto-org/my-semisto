@@ -48,6 +48,9 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
     @assemblee = @hub.general_assemblies.create!(held_on: Date.current, title: "AG ordinaire")
     @exercice = @hub.fiscal_years.create!(structure: @structure, starts_on: Date.new(2025, 1, 1), ends_on: Date.new(2025, 12, 31))
     @fournisseur = @hub.contacts.create!(kind: "organisation", organisation_name: "Pépinière Exemple")
+    @caisse = CashAccount.caisse_for(@hub)
+    @mouvement = @caisse.transactions.create!(date: Date.current, amount_euros: "10", direction: "out", counterpart: "Loxam")
+    @annee = Date.current.year
     @subside = @hub.subsidies.create!(structure: @structure, title: "Haies 2026", funder_name: "SPW", status: "granted", granted_cents: 5_000_00)
     @facture = @hub.sales_invoices.create!(structure: @structure, title: "Taille d'hiver",
                                            lines_attributes: [ { description: "Journée", quantity: 1, unit_price_euros: "100,00", vat_rate: "21" } ])
@@ -184,6 +187,20 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
         "/app/administratif/tva?a_corriger=1&exercice=2026&onglet=recettes&quarter=2026-T3&structure_id=#{@structure.id}" ],
       [ "administratio/tva#listing", listing_administratio_tva_path(structure_id: @structure.id, year: 2025),
         "/app/administratif/tva/listing?annee=2025&structure_id=#{@structure.id}" ],
+      # Rapprochement, Mouvements et formulaires des pièces : compte, mouvement et exercice sont ceux que la garde retient.
+      [ "administratio/reconciliation#show", administratio_reconciliation_path(vue: "ecartes", q: "loxam", account: @caisse.id, direction: "out", month: "2026-03", page: 2, tx: @mouvement.id, exercice: @annee),
+        "/app/administratif/rapprochement?compte=#{@caisse.id}&exercice=#{@annee}&mois=2026-03&page=2&piece=#{@mouvement.id}&q=loxam&sens=out&status=ecartes" ],
+      [ "administratio/transactions#index", administratio_transactions_path(status: "ignored", q: "loxam", cash_account_id: @caisse.id, piece: @mouvement.id),
+        "/app/administratif/mouvements?cash_account_id=#{@caisse.id}&exercice=#{@annee}&piece=#{@mouvement.id}&q=loxam&status=ignored" ],
+      [ "administratio/transactions#show", administratio_transaction_path(@mouvement), "/app/administratif/mouvements?piece=#{@mouvement.id}" ],
+      [ "administratio/transactions#new", new_administratio_transaction_path, "/app/administratif/mouvements?piece=nouveau" ],
+      [ "administratio/transactions#edit", edit_administratio_transaction_path(@mouvement), "/app/administratif/mouvements?piece=#{@mouvement.id}" ],
+      [ "administratio/expenses#new", new_administratio_expense_path(dupliquer: @depense.id, from_transaction: @mouvement.id,
+                                                                     return_to: "/administratio/reconciliation?q=loxam&suivant=#{@mouvement.id}"),
+        "/app/administratif/depenses?depuis=#{@mouvement.id}&dupliquer=#{@depense.id}&piece=nouvelle&retour=%2Fadministratif%2Frapprochement%3Fpiece%3D#{@mouvement.id}%26q%3Dloxam" ],
+      [ "administratio/expenses#edit", edit_administratio_expense_path(@depense), "/app/administratif/depenses?mode=modifier&piece=#{@depense.id}" ],
+      [ "administratio/revenues#new", new_administratio_revenue_path(dupliquer: @recette.id), "/app/administratif/recettes?dupliquer=#{@recette.id}&piece=nouvelle" ],
+      [ "administratio/revenues#edit", edit_administratio_revenue_path(@recette), "/app/administratif/recettes?mode=modifier&piece=#{@recette.id}" ],
       [ "account#show", account_path, "/app/account" ],
       [ "account#password", password_account_path, "/app/account/password" ],
       [ "account#language", language_account_path, "/app/account/language" ],
@@ -1129,9 +1146,9 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
   end
 
   test "Administratio, partie 2 : ce que l'écran React n'offre pas encore reste servi (pas de boucle)" do
-    # Rapprochement : raccourcis clavier ; Mouvements : parité non prouvée ; Échéancier : `?ancienne=1`, la page de mesure
-    # des sondes de lentilles (la page n'est plus l'écran de tous les jours, mais reste une page v1 d'Administratif).
-    [ administratio_reconciliation_path, administratio_deadlines_path(ancienne: 1), administratio_transactions_path,
+    # Échéancier : `?ancienne=1`, la page de mesure des sondes de lentilles (la page n'est plus l'écran de tous les jours,
+    # mais reste une page v1 d'Administratif).
+    [ administratio_deadlines_path(ancienne: 1),
       new_administratio_sale_path, edit_administratio_sale_path(@vente),
       edit_administratio_general_assembly_path(@assemblee), edit_administratio_product_path(@produit) ].each do |chemin|
       get chemin
@@ -1140,6 +1157,74 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
     # La fiche d'une vente dans le panneau (Turbo Frame) reste servie.
     get administratio_sale_path(@vente), headers: { "Turbo-Frame" => "document_modal" }
     assert_response :success
+  end
+
+  test "Rapprochement, Mouvements et pièces : les panneaux (Turbo Frame) restent servis, jamais de boucle" do
+    frame = { "Turbo-Frame" => "document_modal" }
+    get administratio_transaction_path(@mouvement), headers: frame
+    assert_response :success
+    get edit_administratio_expense_path(@depense), headers: frame
+    assert_response :success
+    get edit_administratio_revenue_path(@recette), headers: frame
+    assert_response :success
+    get administratio_reconciliation_path(tx: @mouvement.id), headers: { "Turbo-Frame" => "reconcile_detail" }
+    assert_response :success
+    get reconcile_panel_administratio_transaction_path(@mouvement)
+    assert_response :success
+  end
+
+  test "Rapprochement : compte, mois, sens, vue et mouvement d'un autre hub ou forgés ne s'emportent pas" do
+    ailleurs = CashAccount.caisse_for(@other_hub)
+    tx_ailleurs = ailleurs.transactions.create!(date: Date.current, amount_euros: "5", direction: "out", counterpart: "Ailleurs")
+    get administratio_reconciliation_path(account: ailleurs.id, tx: tx_ailleurs.id, suivant: tx_ailleurs.id, month: "pas-un-mois", direction: "sideways", vue: "autre", page: "abc")
+    assert_redirected_to "/app/administratif/rapprochement?exercice=#{@annee}"
+    get "/administratio/reconciliation?account[]=#{@caisse.id}&tx[x]=#{@mouvement.id}&q[]=a&month[]=2026-03"
+    assert_redirected_to "/app/administratif/rapprochement?exercice=#{@annee}"
+    # Un mouvement déjà traité cède la place au suivant, comme la page v1.
+    traite = @caisse.transactions.create!(date: Date.current, amount_euros: "11", direction: "out", status: "ignored")
+    get administratio_reconciliation_path(tx: traite.id, suivant: @mouvement.id)
+    assert_redirected_to "/app/administratif/rapprochement?exercice=#{@annee}&piece=#{@mouvement.id}"
+  end
+
+  test "Mouvements : compte, mouvement et onglet d'un autre hub ou hors liste ne s'emportent pas, un mouvement d'ailleurs est un 404" do
+    ailleurs = CashAccount.caisse_for(@other_hub)
+    tx_ailleurs = ailleurs.transactions.create!(date: Date.current, amount_euros: "5", direction: "out", counterpart: "Ailleurs")
+    get administratio_transactions_path(cash_account_id: ailleurs.id, piece: tx_ailleurs.id, status: "inconnu")
+    assert_redirected_to "/app/administratif/mouvements?exercice=#{@annee}"
+    [ administratio_transaction_path(tx_ailleurs), edit_administratio_transaction_path(tx_ailleurs) ].each do |chemin|
+      get chemin
+      assert_response :not_found, chemin
+    end
+  end
+
+  test "Dépenses et Recettes neuves : copie, mouvement et retour d'un autre hub ou hors de l'app ne s'emportent pas, une pièce d'ailleurs est un 404" do
+    ailleurs = CashAccount.caisse_for(@other_hub)
+    tx_ailleurs = ailleurs.transactions.create!(date: Date.current, amount_euros: "5", direction: "out", counterpart: "Ailleurs")
+    depense_ailleurs = @other_hub.expenses.create!(name: "Ailleurs", amount_excl_vat_euros: "1", vat_rate: "0", status: "planned", payment_type: "bank_transfer")
+    recette_ailleurs = @other_hub.revenues.create!(name: "Ailleurs", amount_excl_vat_euros: "1", vat_rate: "0", status: "draft", payment_method: "bank_transfer")
+    get new_administratio_expense_path(from_transaction: tx_ailleurs.id, return_to: "//evil.example")
+    assert_redirected_to "/app/administratif/depenses?piece=nouvelle"
+    get new_administratio_revenue_path(reconcile_transaction_id: tx_ailleurs.id, return_to: "/administratio/tva?quarter=2026-T1")
+    assert_redirected_to "/app/administratif/recettes?piece=nouvelle"
+    get new_administratio_expense_path(reconcile_transaction_id: @mouvement.id, return_to: "/administratio/reconciliation?account=#{ailleurs.id}&month=2026-03")
+    assert_redirected_to "/app/administratif/depenses?depuis=#{@mouvement.id}&piece=nouvelle&retour=%2Fadministratif%2Frapprochement%3Fmois%3D2026-03"
+    get new_administratio_expense_path(dupliquer: depense_ailleurs.id)
+    assert_response :not_found
+    get new_administratio_revenue_path(dupliquer: recette_ailleurs.id)
+    assert_response :not_found
+    get edit_administratio_expense_path(depense_ailleurs)
+    assert_response :not_found
+    get edit_administratio_revenue_path(recette_ailleurs)
+    assert_response :not_found
+  end
+
+  test "Rapprochement, Mouvements et formulaires : sans le grant administratio, le refus de la lentille et jamais une redirection" do
+    InterfaceGrant.where(user: @user, interface: "administratio").destroy_all
+    [ administratio_reconciliation_path, administratio_transactions_path, new_administratio_transaction_path, administratio_transaction_path(@mouvement),
+      new_administratio_expense_path, edit_administratio_expense_path(@depense), new_administratio_revenue_path, edit_administratio_revenue_path(@recette) ].each do |chemin|
+      get chemin
+      assert_not response.redirect? && response.location.to_s.include?("/app/administratif"), chemin
+    end
   end
 
   test "Administratio, le reste : un subside, une facture ou une note d'un autre hub reste un 404, jamais une redirection" do
@@ -1410,22 +1495,25 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
     assert flash[:alert].present?, "le message du geste traverse la redirection"
   end
 
-  test "Administratio : la fiche en panneau (Turbo Frame), « nouveau » et « modifier » restent servis" do
+  test "Administratio : la fiche et « modifier » en panneau (Turbo Frame) restent servis, « nouveau » et la page entière vont au tiroir React" do
     frame = { "Turbo-Frame" => "document_modal" }
     get administratio_expense_path(@depense), headers: frame
     assert_response :success
     get administratio_revenue_path(@recette), headers: frame
     assert_response :success
-    # Le tiroir React sait créer depuis un mouvement (`depuis`), mais les écrans v1 (Rapprochement,
-    # Mouvements, pièces rapprochées) et leurs partiels y mènent encore : ils restent servis.
+    # « Modifier » dans le panneau (Turbo Frame) reste servi ; la page entière, comme « nouveau », va au tiroir React.
+    get edit_administratio_expense_path(@depense), headers: frame
+    assert_response :success
+    get edit_administratio_revenue_path(@recette), headers: frame
+    assert_response :success
     get new_administratio_expense_path
-    assert_response :success
+    assert_redirected_to "/app/administratif/depenses?piece=nouvelle"
     get new_administratio_revenue_path
-    assert_response :success
+    assert_redirected_to "/app/administratif/recettes?piece=nouvelle"
     get edit_administratio_expense_path(@depense)
-    assert_response :success
+    assert_redirected_to "/app/administratif/depenses?mode=modifier&piece=#{@depense.id}"
     get edit_administratio_revenue_path(@recette)
-    assert_response :success
+    assert_redirected_to "/app/administratif/recettes?mode=modifier&piece=#{@recette.id}"
   end
 
   test "Administratio : ce que l'écran React n'offre pas encore reste servi (export, geste de dépôt)" do

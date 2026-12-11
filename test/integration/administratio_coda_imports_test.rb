@@ -31,9 +31,6 @@ class AdministratioCodaImportsTest < ActionDispatch::IntegrationTest
   end
 
   test "déposer, voir l'aperçu, importer, défaire" do
-    get administratio_transactions_path
-    assert_select "[data-testid=coda-import-link]"
-
     file = Rack::Test::UploadedFile.new(StringIO.new(@text.b), "application/octet-stream", true, original_filename: "triodos.cod")
     post administratio_coda_imports_path, params: { cash_account_id: @bank.id, file: file }
     assert_response :success

@@ -129,8 +129,6 @@ class AdministratioFiscalYearsTest < ActionDispatch::IntegrationTest
   end
 
   test "la recette choisit sa rubrique des comptes annuels" do
-    get new_administratio_revenue_path
-    assert_select "select[data-testid=revenue-legal-rubric] option[value=subsides]"
     post administratio_revenues_path, params: { revenue: { name: "Don Fondation", category: "Formations", legal_rubric: "dons_legs",
                                                            amount_excl_vat_euros: "100", vat_rate: "0", status: "received",
                                                            date: Date.current, structure_id: @structure.id } }

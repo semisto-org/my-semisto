@@ -99,7 +99,7 @@ const FORMULAIRE: FormulaireDepense = {
   valeurs: {
     id: null, name: "", structure_id: "1", status: "processing", supplier: "", supplier_contact_id: "", supplier_contact: null, vat_included: false, amount_euros: "", vat_rate: "21",
     billing_zone: "belgium", eu_vat_rate: "", supply_nature: "goods", expense_type: "services_and_goods", category: "", pole_ids: [], payment_type: "bank_transfer",
-    invoice_date: "2026-12-02", payment_date: null, reimbursed: false, notes: "", lines: [], allocations: [], justificatifs: [], verrouillee: false,
+    invoice_date: "2026-12-02", payment_date: null, reimbursed: false, notes: "", notes_html: "", lines: [], allocations: [], justificatifs: [], verrouillee: false,
   },
   options: {
     structures: [{ cle: "1", libelle: "Semisto ASBL" }],
@@ -132,8 +132,9 @@ function stub({
   ecrire,
   listeApres,
   retenus = {},
+  valeursFormulaire = {},
   fiches,
-}: { fiches?: Record<number, FicheDepense>; retenus?: Record<string, string>; grants?: string[]; liste?: ListeDepenses; ficheEnAttente?: boolean; fiche?: FicheDepense; ecrire?: Ecriture; listeApres?: ListeDepenses } = {}) {
+}: { valeursFormulaire?: Partial<FormulaireDepense["valeurs"]>; fiches?: Record<number, FicheDepense>; retenus?: Record<string, string>; grants?: string[]; liste?: ListeDepenses; ficheEnAttente?: boolean; fiche?: FicheDepense; ecrire?: Ecriture; listeApres?: ListeDepenses } = {}) {
   const appels: Appel[] = [];
   // Après une écriture, la liste relue peut changer (une pièce quitte le filtre).
   let ecrit = false;
@@ -158,7 +159,7 @@ function stub({
       if (url.includes("/my/administratif/projets?")) return ok({ groupes: PROJETS });
       if (url.includes("/my/administratif/depenses/formulaire")) {
         const id = new URL(url, "http://x").searchParams.get("id");
-        return ok({ formulaire: id ? { ...FORMULAIRE, valeurs: { ...FORMULAIRE.valeurs, id: Number(id), name: "Plants de haie", amount_euros: "100,00" } } : FORMULAIRE });
+        return ok({ formulaire: id ? { ...FORMULAIRE, valeurs: { ...FORMULAIRE.valeurs, id: Number(id), name: "Plants de haie", amount_euros: "100,00", ...valeursFormulaire } } : FORMULAIRE });
       }
       if (url.includes("/my/administratif/colonnes/")) {
         const corps = init?.body ? JSON.parse(init.body as string) : null;
@@ -572,6 +573,28 @@ describe("Administratif, Dépenses", () => {
     fireEvent.click(within(formulaire).getByRole("button", { name: "Annuler" }));
     await waitFor(() => expect(router.state.location.search).toBe("?piece=1"));
     await waitFor(() => expect(document.activeElement).toHaveAccessibleName("Plants de haie"));
+  });
+
+  it("des notes que l'éditeur ne sait pas garder : lecture seule avec son message, notes jamais envoyées", async () => {
+    const envois: Record<string, unknown>[] = [];
+    stub({
+      valeursFormulaire: { notes_html: "<p>Avant</p>", notes_editable: false },
+      ecrire: (url, init) => {
+        if (init.method !== "PATCH" || !/depenses\/1$/.test(url)) return undefined;
+        envois.push(JSON.parse(init.body as string));
+        return Promise.resolve(new Response(JSON.stringify({ depense: FICHE })));
+      },
+    });
+    renderPage("/administratif/depenses?piece=1&mode=modifier");
+    const formulaire = await screen.findByTestId("formulaire-depense");
+    expect(within(formulaire).getByText(/ne sait pas garder/)).toBeInTheDocument();
+    expect(formulaire.querySelector("[contenteditable]")).toBeNull();
+    fireEvent.change(within(formulaire).getByRole("textbox", { name: "Objet" }), { target: { value: "Plants de haie bis" } });
+    fireEvent.click(within(formulaire).getByRole("button", { name: "Enregistrer" }));
+    await waitFor(() => expect(envois).toHaveLength(1));
+    expect(envois[0]).toMatchObject({ name: "Plants de haie bis" });
+    expect(envois[0]).not.toHaveProperty("notes_html");
+    expect(envois[0]).not.toHaveProperty("notes");
   });
 
   it("Supprimer : le motif d'une pièce numérotée est exigé, puis le tiroir se ferme", async () => {

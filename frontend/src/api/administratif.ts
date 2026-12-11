@@ -528,6 +528,9 @@ export type ValeursDepense = {
   payment_date: string | null;
   reimbursed: boolean;
   notes: string;
+  notes_html: string;
+  // Faux : des notes que l'éditeur ne sait pas garder (vidéo, cadre intégré) ; elles restent telles quelles.
+  notes_editable?: boolean;
   lines: LigneSaisie[];
   allocations: VentilationSaisie[];
   justificatifs: { id: number; nom: string }[];
@@ -716,6 +719,9 @@ export type ValeursRecette = {
   date: string | null;
   received_at: string | null;
   notes: string;
+  notes_html: string;
+  // Faux : des notes que l'éditeur ne sait pas garder (vidéo, cadre intégré) ; elles restent telles quelles.
+  notes_editable?: boolean;
   lines: LigneSaisie[];
   allocations: VentilationSaisie[];
   justificatifs: { id: number; nom: string }[];
@@ -917,6 +923,11 @@ export type GroupeOptions = { libelle: string | null; options: Option[] };
 
 export function chercherContacts(q: string, signal?: AbortSignal): Promise<GroupeOptions[]> {
   return api<{ contacts: Option[] }>(`/my/administratif/contacts?${new URLSearchParams({ q })}`, { signal }).then((r) => [{ libelle: null, options: r.contacts }]);
+}
+
+// Créer une organisation à la volée depuis un champ Client ou Fournisseur.
+export function creerContact(label: string): Promise<Option> {
+  return api<{ contact: Option }>("/my/administratif/contacts", { method: "POST", body: { label } }).then((r) => r.contact);
 }
 
 // `ventiles` : les seuls projets déjà ventilés sur les dépenses ou les recettes

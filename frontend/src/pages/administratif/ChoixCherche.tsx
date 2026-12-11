@@ -13,6 +13,7 @@ import { focus } from "../academy/CadreAcademy";
 export type Chercheur = (q: string, signal: AbortSignal) => Promise<GroupeOptions[]>;
 
 const ATTENTE = 200;
+const CREER = "__creer__";
 
 export function ChoixCherche({
   valeur,
@@ -27,6 +28,7 @@ export function ChoixCherche({
   desactive = false,
   className = "",
   testId,
+  creer,
 }: {
   // La clé choisie ("" : aucune) et son libellé.
   valeur: string;
@@ -45,6 +47,9 @@ export function ChoixCherche({
   desactive?: boolean;
   className?: string;
   testId?: string;
+  // Créer à la volée ce que la personne a tapé (v1 : « créer un fournisseur »).
+  // Proposé en fin de liste dès deux lettres tapées, sans option au même nom.
+  creer?: (libelle: string) => Promise<Option>;
 }) {
   const id = useId();
   const liste = `${id}-liste`;
@@ -111,14 +116,38 @@ export function ChoixCherche({
   // Les options dans l'ordre des flèches : « aucun » d'abord (sans recherche
   // en cours), puis chaque groupe.
   const avecVide = vide !== undefined && requete === "";
-  const options: Option[] = [...(avecVide ? [{ cle: "", libelle: vide }] : []), ...(groupes ?? []).flatMap((g) => g.options)];
   const enCours = ouverte && groupes === null && !erreur;
+  const nom = (t: string) => t.trim().toLowerCase();
+  const trouvees = (groupes ?? []).flatMap((g) => g.options);
+  const peutCreer = creer !== undefined && ouverte && !enCours && requete.length >= 2 && !trouvees.some((o) => nom(o.libelle) === nom(requete));
+  const optionCreer: Option = { cle: CREER, libelle: `Créer le contact « ${requete} »` };
+  const options: Option[] = [...(avecVide ? [{ cle: "", libelle: vide }] : []), ...trouvees, ...(peutCreer ? [optionCreer] : [])];
 
   const fermer = () => {
     setOuverte(false);
     setTexte(null);
   };
+  // Une création part une seule fois : un second Entrée ou clic pendant l'envoi
+  // ne crée pas un second contact (une référence, pas un état : deux gestes dans
+  // le même rendu la voient tout de suite).
+  const creation = useRef(false);
   const choisir = (o: Option) => {
+    if (o.cle === CREER && creer) {
+      if (creation.current) return;
+      creation.current = true;
+      creer(requete).then(
+        (cree) => {
+          creation.current = false;
+          fermer();
+          onChoisir(cree.cle, cree.libelle);
+        },
+        (err) => {
+          creation.current = false;
+          setErreur(messageRefus(refusDe(err)));
+        },
+      );
+      return;
+    }
     fermer();
     if (o.cle !== valeur) onChoisir(o.cle, o.cle === "" ? null : o.libelle);
   };
@@ -151,7 +180,8 @@ export function ChoixCherche({
   };
 
   const actif = ouverte && options[active] ? `${id}-${active}` : undefined;
-  const annonce = !ouverte ? "" : erreur ?? (enCours ? "Recherche…" : options.length === 0 ? "Aucun résultat" : `${options.length - (avecVide ? 1 : 0)} résultat${options.length - (avecVide ? 1 : 0) > 1 ? "s" : ""}`);
+  // Le compte annoncé est celui des résultats : ni « aucun », ni l'option « Créer ».
+  const annonce = !ouverte ? "" : erreur ?? (enCours ? "Recherche…" : trouvees.length === 0 ? "Aucun résultat" : `${trouvees.length} résultat${trouvees.length > 1 ? "s" : ""}`);
 
   let rang = avecVide ? 1 : 0;
   const option = (o: Option, i: number) => (
@@ -235,6 +265,7 @@ export function ChoixCherche({
             g.options.map((o) => option(o, rang++))
           ),
         )}
+        {peutCreer && option(optionCreer, options.length - 1)}
         {ouverte && (enCours || erreur || options.length === 0) && (
           <li role="presentation" className={`flex min-h-11 items-center px-3 text-[15px] ${erreur ? "text-danger-700" : "text-loam-600"}`}>
             {erreur ?? (enCours ? "Recherche…" : "Aucun résultat")}

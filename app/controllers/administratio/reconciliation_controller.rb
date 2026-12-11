@@ -10,10 +10,16 @@
 # Trois onglets : à traiter, écartés (remettre), rapprochés (défaire). Les filtres
 # (recherche, compte, sens, mois) restent ceux d'avant.
 class Administratio::ReconciliationController < Administratio::BaseController
+  include Administratio::VersReact
+
   PER_PAGE = 50
   VUES = %w[a_traiter ecartes rapproches].freeze
 
+  # La page est l'écran React `/app/administratif/rapprochement` (mêmes filtres, mêmes onglets, J/K/Entrée/E/N) :
+  # compte, mouvement et mois sont ceux du hub. Le volet d'un mouvement (Turbo Frame) reste servi.
   def show
+    return if !turbo_frame_request? && redirige_vers_react(**rapprochement_borne(params), exercice: exercice_annee || Administratio::Exercice::TOUS)
+
     @accounts = current_hub.cash_accounts.ordered
     @vue = params[:vue].presence_in(VUES) || "a_traiter"
     # 2026-10-22 — la file, les onglets et leurs compteurs suivent l'exercice de la barre.
