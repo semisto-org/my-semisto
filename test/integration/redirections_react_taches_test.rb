@@ -109,7 +109,9 @@ class RedirectionsReactTachesTest < ActionDispatch::IntegrationTest
     get my_tasks_path(ancienne: 1)
     assert_response :success
     assert_select "[data-testid=my-tasks-tab-assigned][href=?]", my_assigned_tasks_path(ancienne: 1)
-    assert_select "[data-testid=my-tasks-filter] input[name=ancienne][value='1']"
+    # Le testid est sur le champ de recherche : `ancienne` doit être un champ caché du MÊME formulaire.
+    formulaire = css_select("[data-testid=my-tasks-filter]").first.ancestors("form").first
+    assert formulaire.at_css("input[type=hidden][name=ancienne][value='1']"), "le filtre perd `ancienne` : le premier filtrage quitterait la v1"
     assert_select "[data-testid=my-tasks-show-completed][href=?]", my_tasks_path(ancienne: 1, completed: "1")
 
     get my_assigned_tasks_path(ancienne: 1)
