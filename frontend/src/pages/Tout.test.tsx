@@ -54,6 +54,7 @@ function stub(parPersonne: Record<string, EverythingItem[]>, { limit = 50, refus
         const ecran: EverythingScreen = {
           ...(ECRANS.find((e) => e.key === m[1]) as EverythingScreen),
           limit,
+          hub_id: 1,
           person_id: m[2] && PEOPLE.some((p) => p.id === Number(m[2])) ? Number(m[2]) : null,
           people: PEOPLE,
           items: parPersonne[m[2] ?? ""] ?? [],
@@ -83,20 +84,15 @@ describe("Tout", () => {
     expect(liens[2]).toHaveTextContent("Voir toutes les tâches et les cartes de tes projets.");
   });
 
-  it("les cartes Fichiers et Commentaires mènent à la v1 (hors de l'app React), les autres restent dans l'app", async () => {
+  it("les quatre cartes restent dans l'app React : aucune n'envoie plus vers la v1", async () => {
     stub({});
     const router = renderPage("/everything");
     await attendreFocus("heading", { level: 1, name: "Tout" });
-    const fichiers = screen.getByTestId("tout-carte-files");
-    const commentaires = screen.getByTestId("tout-carte-comments");
-    expect(fichiers).toHaveAttribute("href", "/everything/files");
-    expect(commentaires).toHaveAttribute("href", "/everything/comments");
-    // Une adresse du site (`<a>` brut) : le routeur de l'app ne la prend pas en charge.
-    fireEvent.click(fichiers);
-    fireEvent.click(commentaires);
-    expect(router.state.location.pathname).toBe("/everything");
-    fireEvent.click(screen.getByTestId("tout-carte-tasks"));
-    await waitFor(() => expect(router.state.location.pathname).toBe("/everything/tasks"));
+    for (const cle of ["messages", "files", "tasks", "comments"]) {
+      expect(screen.getByTestId(`tout-carte-${cle}`)).toHaveAttribute("href", `/everything/${cle}`);
+    }
+    fireEvent.click(screen.getByTestId("tout-carte-files"));
+    await waitFor(() => expect(router.state.location.pathname).toBe("/everything/files"));
   });
 
   it("un écran : chaque ligne mène à l'élément, dit sa provenance et l'état d'une tâche", async () => {

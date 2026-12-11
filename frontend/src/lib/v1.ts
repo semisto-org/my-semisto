@@ -17,8 +17,4 @@ export const V1 = {
   agenda: "/calendar",
   // « Mes heures » v1 : la plage de dates et le ratio sur n'importe quelle période.
   mesHeures: "/my/timesheets",
-  // « Tout » : les écrans Fichiers et Commentaires du lanceur React ne sont pas à parité (lightbox, menu réagir,
-  // modifier, corbeille...) ; leurs cartes mènent à la v1, qui reste servie.
-  toutFichiers: "/everything/files",
-  toutCommentaires: "/everything/comments",
 } as const;
