@@ -85,7 +85,7 @@ describe("Messages d'un projet : tri, filtre, catégories", () => {
     const champ = await screen.findByRole("searchbox", { name: "Filtrer les messages" });
     fireEvent.change(champ, { target: { value: "introuvable" } });
     await waitFor(() => expect(router.state.location.search).toBe("?tableau=72&q=introuvable"));
-    expect(appels.some((u) => u.includes("q=introuvable"))).toBe(true);
+    await waitFor(() => expect(appels.some((u) => u.includes("q=introuvable"))).toBe(true));
     expect(await screen.findByText("Aucun message ne correspond à « introuvable ».")).toBeInTheDocument();
     await waitFor(() => expect(document.querySelector('p.sr-only[role="status"]')?.textContent).toBe("Aucun message pour « introuvable »."));
 
