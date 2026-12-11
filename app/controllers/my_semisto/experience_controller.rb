@@ -130,6 +130,8 @@ module MySemisto
     end
 
     def expenses
+      return if redirige_vers_react_sauf_ancienne(id: @activity.id)
+
       load_expenses
       @expense = Expense.new(invoice_date: @slot.date)
     end

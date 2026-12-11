@@ -39,6 +39,8 @@ module MySemisto
 
     def show
       @activity = trainer_activities.find(params[:id]) or raise ActiveRecord::RecordNotFound
+      return if redirige_vers_react_sauf_ancienne(id: @activity.id)
+
       @rights = MySemisto::ActivityRights.for(current_member, @activity)
       @sessions = MySemisto::AcademySessions.for(@activity)
       @seats = ::Academio::SeatCounts.for(@activity)

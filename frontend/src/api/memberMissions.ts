@@ -6,7 +6,8 @@ import { api } from "./client";
 // écrans v1 /my/missions, pour MA fiche membre, tous mes hubs (aucun X-Hub-Id).
 // Les phrases qui dépendent des données arrivent écrites, dans les clés i18n de
 // la v1. Les gestes portés ici : « Ça m'intéresse » et le « +1 » d'une idée ;
-// les autres mènent au portail v1 (les liens `*_href`).
+// les autres ont leur propre fichier (vie de la mission, équipe, formulaire). Les
+// liens `*_href` ne sont plus que les adresses v1, servies sur l'hôte dédié du portail.
 
 export type Libelle = { key: string; label: string };
 

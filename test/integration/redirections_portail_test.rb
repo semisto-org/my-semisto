@@ -78,6 +78,8 @@ class RedirectionsPortailTest < ActionDispatch::IntegrationTest
     [ "/my/semos/guide?q=don", "/app/semos/guide?q=don" ],
     [ "/my/semos/guide/faq", "/app/semos/guide/faq" ],
     [ "/my/marketplace", "/app/marketplace" ],
+    [ "/my/marketplace/new", "/app/marketplace/new" ],
+    [ "/my/marketplace/new?kind=rental&inconnu=1", "/app/marketplace/new?kind=rental" ],
     [ "/my/marketplace?filter=mine&kind=product&q=figuier", "/app/marketplace?filter=mine&kind=product&q=figuier" ]
   ].freeze
 
@@ -112,6 +114,9 @@ class RedirectionsPortailTest < ActionDispatch::IntegrationTest
       "my_semisto/missions#show" => "/app/member/missions/12",
       "my_semisto/missions#edit" => "/app/member/missions/12/edit",
       "my_semisto/experience#show" => "/app/member/experience/12",
+      "my_semisto/experience#expenses" => "/app/member/experience/12/expenses",
+      "my_semisto/trainer#show" => "/app/member/trainer/12",
+      "my_semisto/marketplace#edit" => "/app/marketplace/12/edit",
       "my_semisto/experience#conversation" => "/app/member/experience/12/messages/4",
       "my_semisto/experience#attendance" => "/app/member/experience/12/presences",
       "my_semisto/semos_outlets#show" => "/app/marketplace/semisto/12",
