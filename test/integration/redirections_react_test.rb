@@ -594,7 +594,10 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
       [ "cards#new", new_card_column_card_path(@colonne), "#{base}/tableaux/#{@cartes.id}/cartes/nouvelle?colonne=#{@colonne.id}" ],
       [ "inboxes#show", inbox_path(@boite), "#{base}/inboxes/#{@boite.id}" ],
       [ "retrospective_boards#show", retrospective_board_path(@retros), "#{base}/retrospectives?board=#{@retros.id}" ],
-      [ "hill_charts#composer", hill_chart_composer_path(@todoset), "#{base}/taches/hill-chart" ]
+      [ "hill_charts#composer", hill_chart_composer_path(@todoset), "#{base}/taches/hill-chart" ],
+      # Racines d'outil, 1/3 : Messages. `tableau` est celui de la page, jamais un autre.
+      [ "message_boards#show", message_board_path(@tableau), "#{base}/messages?tableau=#{@tableau.id}" ],
+      [ "message_categories#index", message_board_categories_path(@tableau), "#{base}/messages/categories?tableau=#{@tableau.id}" ]
     ]
   end
 
@@ -835,9 +838,9 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
     assert_redirected_to "/app/projets/#{@projet.id}/documents/liens/nouveau?dossier=#{@coffre.id}"
   end
 
-  test "Projets : ce qui reste en v1 reste servi (racines d'outil : Docs, Messages, Tâches)" do
+  test "Projets : ce qui reste en v1 reste servi (racines d'outil : Docs, Tâches)" do
     decor_projets
-    [ vault_path(@coffre), message_board_path(@tableau), todoset_path(@todoset) ].each do |chemin|
+    [ vault_path(@coffre), todoset_path(@todoset) ].each do |chemin|
       get chemin
       assert_response :success, chemin
     end
@@ -1395,6 +1398,25 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
     end
   end
 
+  # Mes tâches et « Ce que j'ai confié » : leur écran React (`/app/taches`) est à parité depuis la PR « Mes tâches ».
+  def lignes_taches
+    [
+      [ "my_tasks#index", my_tasks_path, "/app/taches?groupe=projet&vue=toutes" ],
+      [ "my_tasks#assigned", my_assigned_tasks_path, "/app/taches?vue=confiees" ]
+    ]
+  end
+
+  test "Mes tâches et « Ce que j'ai confié » de la v1 redirigent vers l'écran React, avec le filtre et le dépli des terminées" do
+    lignes_taches.each do |cle, v1, react|
+      get v1
+      assert_redirected_to react, "#{cle} (#{v1})"
+    end
+    get my_tasks_path(completed: "1", q: "  greffons  ")
+    assert_redirected_to "/app/taches?q=greffons&vue=terminees"
+    get my_assigned_tasks_path(completed: "1", q: "greffons")
+    assert_redirected_to "/app/taches?fait=1&q=greffons&vue=confiees"
+  end
+
   test "Réglages fin : « Créer la page » mène à la réunion ou à l'événement selon son mode, jamais selon la requête" do
     decor_reglages_fin
     get new_schedule_entry_page_path(@evenement, reunion: "false")
@@ -1579,14 +1601,6 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
     assert_redirected_to hub_settings_root_path
   end
 
-  test "Mes tâches et « Ce que j'ai confié » ne redirigent pas : la page v1 est servie sans `ancienne`" do
-    decor_transverse
-    [ my_tasks_path, my_tasks_path(completed: "1", q: "greffons"), my_assigned_tasks_path, my_assigned_tasks_path(completed: "1") ].each do |chemin|
-      get chemin
-      assert_response :success, chemin
-    end
-  end
-
   test "Mes heures : un preset connu s'emporte, un preset inconnu ou une date illisible tombent, le CSV reste servi" do
     get my_timesheets_path(preset: "quarter")
     assert_redirected_to "/app/my/timesheets?preset=quarter"
@@ -1647,7 +1661,7 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
   end
 
   test "écrans transverses : sans connexion, la porte d'entrée, jamais l'écran React" do
-    chemins = lignes_transverses.map { |_, v1, _| v1 }
+    chemins = (lignes_transverses + lignes_taches).map { |_, v1, _| v1 }
     sign_out
     chemins.each do |chemin|
       get chemin
@@ -1658,7 +1672,7 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
   test "écrans transverses : sans hub choisi, le choix du hub, jamais l'écran React" do
     # Un compte sans hub courant garde la garde de la v1 (`require_hub`) : la redirection vient APRÈS elle.
     neuf = User.create!(email_address: "sans-hub-transverse@exemple.org", first_name: "Noa", last_name: "Sanshub", password: "secret-secret-1")
-    chemins = lignes_transverses.map { |_, v1, _| v1 }
+    chemins = (lignes_transverses + lignes_taches).map { |_, v1, _| v1 }
     sign_out
     sign_in_as neuf
     chemins.each do |chemin|
@@ -1672,7 +1686,7 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
     [ everything_path, everything_messages_path, everything_tasks_path, everything_files_path, everything_comments_path,
       everything_files_path(person_id: @collegue.id), everything_comments_path(person_id: @collegue.id),
       reports_path, upcoming_report_path, overdue_report_path, unassigned_report_path, throughput_report_path, timesheets_report_path,
-      my_activity_path, boosts_path, my_bookmarks_path, my_timesheets_path ].each do |chemin|
+      my_activity_path, boosts_path, my_bookmarks_path, my_timesheets_path, my_tasks_path, my_assigned_tasks_path ].each do |chemin|
       get chemin, params: { ancienne: 1 }
       assert_response :success, chemin
     end
@@ -1681,7 +1695,7 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
   test "écrans transverses : en prise d'identité, la page v1 reste servie (l'écran React ne s'ouvre pas au nom d'un autre)" do
     @user.update!(superadmin: true)
     post network_impersonations_path, params: { user_id: users(:two).id, hub_id: @hub.id }
-    [ everything_path, everything_files_path, everything_comments_path, reports_path, my_activity_path, boosts_path, my_bookmarks_path, my_timesheets_path ].each do |chemin|
+    [ everything_path, everything_files_path, everything_comments_path, reports_path, my_activity_path, boosts_path, my_bookmarks_path, my_timesheets_path, my_tasks_path, my_assigned_tasks_path ].each do |chemin|
       get chemin
       assert_response :success, chemin
       assert_select "[data-testid=impersonation-banner]"
@@ -1699,7 +1713,7 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
     decor_projets
     decor_reglages_fin
     decor_transverse
-    assert_equal (RedirectionReact::ENTREES.keys.reject { |cle| cle.start_with?("my_semisto/") } - [ "academio/experience_conversations#show" ]).sort, (lignes + lignes_reglages + lignes_projets + lignes_outils + lignes_pages_de_projet + lignes_gestes + lignes_evenements + lignes_transverses + lignes_reglages_fin).map(&:first).sort
+    assert_equal (RedirectionReact::ENTREES.keys.reject { |cle| cle.start_with?("my_semisto/") } - [ "academio/experience_conversations#show" ]).sort, (lignes + lignes_reglages + lignes_projets + lignes_outils + lignes_pages_de_projet + lignes_gestes + lignes_evenements + lignes_transverses + lignes_reglages_fin + lignes_taches).map(&:first).sort
   end
 
   test "le fil d'une conversation Experience : id du hub redirigé vers son fil React" do
@@ -2351,5 +2365,98 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
     participant = Recording.compose!(bucket: @activite_experience, creator: @user, parent: liste,
                                      recordable: Participant.new(contact: contact, status: "registered"), title: contact.display_name).recordable
     ExperienceRelay.for_participant(participant)
+  end
+
+  # --- Racines d'outil, 1/3 : Messages (message_boards#show, message_categories#index) ---------------------------
+  # Les lignes « adresse exacte », « ?ancienne=1 / cadre Turbo / prise d'identité », « sans connexion » et « même hub,
+  # non membre » viennent de `lignes_outils` (parcourue par les tests « Outils : … »). Ici : ce qui est propre au tableau.
+
+  test "Racines : le tri, le filtre et la catégorie voyagent, bornés par la garde ; ce qui n'est pas valable ne voyage pas" do
+    decor_projets
+    MessageCategory.seed_defaults!(@projet)
+    annonce = MessageCategory.where(bucket: @projet).ordered.first
+    base = "/app/projets/#{@projet.id}/messages"
+    get message_board_path(@tableau, sort: "latest_comment", q: "météo", category: annonce.id)
+    assert_redirected_to "#{base}?#{{ categorie: annonce.id, q: "météo", tableau: @tableau.id, tri: "latest_comment" }.to_query}"
+    get message_board_path(@tableau, sort: "alpha")
+    assert_redirected_to "#{base}?#{{ tableau: @tableau.id, tri: "alpha" }.to_query}"
+    # Le tri par défaut, un tri inconnu, un filtre vide : rien ne voyage.
+    [ { sort: "newest" }, { sort: "n-importe-quoi" }, { q: "   " } ].each do |params|
+      get message_board_path(@tableau, **params)
+      assert_redirected_to "#{base}?tableau=#{@tableau.id}", params.inspect
+    end
+    # Une catégorie d'un AUTRE projet n'est pas celle de ce tableau : elle ne voyage pas (le tableau React ne la connaît pas).
+    autre = Project.create!(hub: @hub, name: "Potager", kind: "circle", creator: @user)
+    autre.project_memberships.create!(user: @user)
+    MessageCategory.seed_defaults!(autre)
+    get message_board_path(@tableau, category: MessageCategory.where(bucket: autre).first.id, projet: autre.id)
+    assert_redirected_to "#{base}?tableau=#{@tableau.id}"
+  end
+
+  test "Racines : un second tableau de messages est lu par l'écran React (`tableau`), l'écran des catégories est celui du tableau" do
+    decor_projets
+    second = @projet.install_tool!(kind: "message_board", name: "Annonces bis", creator: @user).root_recording
+    get message_board_path(second)
+    assert_redirected_to "/app/projets/#{@projet.id}/messages?tableau=#{second.id}"
+    get message_board_categories_path(second)
+    assert_redirected_to "/app/projets/#{@projet.id}/messages/categories?tableau=#{second.id}"
+  end
+
+  test "Racines : le formulaire v1 des catégories finit sur l'écran React, avec son message" do
+    decor_projets
+    html_avant = SpaController.html_path
+    SpaController.html_path = file_fixture("spa.html")
+    post message_board_categories_path(@tableau), params: { message_category: { name: "Chantier", emoji: "🛠️" } }
+    assert_redirected_to message_board_categories_path(@tableau)
+    assert_equal I18n.t("flash.message_categories.created"), flash[:notice]
+    follow_redirect!
+    assert_redirected_to "/app/projets/#{@projet.id}/messages/categories?tableau=#{@tableau.id}"
+    follow_redirect!
+    assert_response :success
+    assert_equal I18n.t("flash.message_categories.created"), Nokogiri::HTML(response.body).at_css('meta[name="flash-notice"]')["content"]
+  ensure
+    SpaController.html_path = html_avant
+  end
+
+  test "Racines : Messages : un élément d'un autre hub, ou inconnu, reste un 404 sans Location (vrais enregistrements)" do
+    decor_projets
+    ailleurs = Project.create!(hub: @other_hub, name: "Ailleurs", kind: "circle", creator: @user)
+    tableau = ailleurs.install_tool!(kind: "message_board", name: "Annonces", creator: @user).root_recording
+    [ message_board_path(tableau), message_board_categories_path(tableau), message_board_path(id: 0), message_board_categories_path(message_board_id: 0),
+      message_board_path(tableau, ancienne: 1), message_board_categories_path(tableau, ancienne: 1) ].each do |chemin|
+      get chemin
+      assert_response :not_found, chemin
+      assert_nil response.headers["Location"], "#{chemin} : un 404 ne dit pas que l'élément existe"
+    end
+  end
+
+  test "Racines : Messages : une session Academy, un gabarit et un outil éteint gardent leur page v1" do
+    decor_projets
+    session = Project.create!(hub: @hub, name: "Session de taille", kind: "academy", creator: @user)
+    session.project_memberships.create!(user: @user)
+    tableau_a = session.install_tool!(kind: "message_board", name: "Annonces", creator: @user).root_recording
+    modele = Project.create!(hub: @hub, name: "Modèle verger", kind: "circle", creator: @user, is_template: true)
+    modele.project_memberships.create!(user: @user)
+    tableau_m = modele.install_tool!(kind: "message_board", name: "Annonces", creator: @user).root_recording
+    [ message_board_path(tableau_a), message_board_categories_path(tableau_a), message_board_path(tableau_m), message_board_categories_path(tableau_m) ].each do |chemin|
+      get chemin
+      assert_response :success, chemin
+    end
+    @projet.tools.find_by!(kind: "message_board").update!(enabled: false)
+    [ message_board_path(@tableau), message_board_categories_path(@tableau) ].each do |chemin|
+      get chemin
+      assert_response :success, "#{chemin} : un outil éteint n'a pas d'onglet React"
+    end
+  end
+
+  test "Racines : la page v1 de Messages garde ses liens dans la v1 quand elle est demandée en ?ancienne=1" do
+    decor_projets
+    get message_board_path(@tableau, ancienne: 1, sort: "alpha", q: "météo")
+    assert_response :success
+    assert_select "[data-testid=mb-sort-latest_comment][href*=?]", "ancienne=1"
+    assert_select "[data-testid=mb-filter-clear][href*=?]", "ancienne=1"
+    assert_select "[data-testid=mb-cat-all][href*=?]", "ancienne=1"
+    assert_select "[data-testid=mb-edit-categories][href*=?]", "ancienne=1"
+    assert_select "form input[type=hidden][name=ancienne][value='1']"
   end
 end

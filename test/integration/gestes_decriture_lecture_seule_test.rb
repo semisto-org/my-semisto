@@ -192,7 +192,7 @@ class GestesDecritureLectureSeuleTest < ActionDispatch::IntegrationTest
 
   test "la barre d'un écran d'outil offre « Demander l'accès » là où vivaient ses actions" do
     connecter(@lecteur)
-    get message_board_path(@racines["message_board"])
+    get message_board_path(@racines["message_board"], ancienne: 1)
     assert_response :success
     assert_select "[data-testid=pt-lecture-seule]", 1
     assert_select "[data-testid=pt-demander-acces]", 1
@@ -200,7 +200,7 @@ class GestesDecritureLectureSeuleTest < ActionDispatch::IntegrationTest
 
   test "un membre ne voit jamais la pastille de lecture seule" do
     connecter(@proprio)
-    get message_board_path(@racines["message_board"])
+    get message_board_path(@racines["message_board"], ancienne: 1)
     assert_select "[data-testid=pt-lecture-seule]", 0
   end
 

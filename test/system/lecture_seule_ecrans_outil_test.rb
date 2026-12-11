@@ -60,7 +60,7 @@ class LectureSeuleEcransOutilTest < ApplicationSystemTestCase
     sign_in_as @lecteur
 
     # ── 1. MESSAGES ────────────────────────────────────────────────────────────
-    visit message_board_path(@board)
+    visit message_board_path(@board, ancienne: 1)
     assert_text "Réunion du 9 septembre", wait: ATTENTE_SERVEUR
     assert_no_selector "a[href$='/messages/new']"
     # « Modifier les catégories… » : un écran de gestion dont l'URL ne dit rien.
@@ -92,7 +92,7 @@ class LectureSeuleEcransOutilTest < ApplicationSystemTestCase
   test "le même parcours, pour un MEMBRE, garde tous ses gestes" do
     sign_in_as @membre
 
-    visit message_board_path(@board)
+    visit message_board_path(@board, ancienne: 1)
     assert_selector "a[href$='/messages/new']", wait: ATTENTE_SERVEUR
     assert_selector "[data-testid=mb-edit-categories]"
 

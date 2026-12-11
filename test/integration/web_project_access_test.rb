@@ -68,7 +68,7 @@ class WebProjectAccessTest < ActionDispatch::IntegrationTest
   end
 
   test "its message board is readable too" do
-    get message_board_path(@board)
+    get message_board_path(@board, ancienne: 1)
     assert_response :success
   end
 
@@ -137,7 +137,7 @@ class WebProjectAccessTest < ActionDispatch::IntegrationTest
     board = Recording.compose!(bucket: open_project, creator: @admin,
                                recordable: MessageBoard.new, title: "Ouvert")
 
-    get message_board_path(board)
+    get message_board_path(board, ancienne: 1)
     assert_response :success
   end
 

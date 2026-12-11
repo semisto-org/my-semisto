@@ -182,7 +182,7 @@ class MyTasksPopupTest < ActionDispatch::IntegrationTest
 
   test "la page pleine /my/tasks rend le même contenu que la popup" do
     tache("Partagée")
-    get my_tasks_path
+    get my_tasks_path(ancienne: 1)
     assert_response :success
     assert_select "[data-testid=my-tasks-project-name]", text: @projet.name
     assert_select "[data-testid=my-tasks-sublist]", text: "Plantation"
@@ -243,7 +243,7 @@ class MyTasksPopupTest < ActionDispatch::IntegrationTest
   test "la page pleine garde ces deux liens vivants" do
     tache("Paillage du verger")
 
-    get my_tasks_path
+    get my_tasks_path(ancienne: 1)
     assert_response :success
     rec = @liste.children.find_by(recordable_type: "Todo")
     assert_select "[data-testid=my-task] a[href=?]", "/app/projets/#{@projet.id}/todos/#{rec.id}"

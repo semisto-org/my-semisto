@@ -19,6 +19,7 @@ import { useAnnonceDArrivee, useFocusALArrivee } from "./annonceDArrivee";
 import { boutonSecondaire, focus } from "./ecriture";
 import { ArchiverEtCorbeille } from "./ArchiverEtCorbeille";
 import { GestesDeLElement } from "./GestesDeLElement";
+import { GestesDeLOutil } from "./GestesDeLOutil";
 import { Abonnes, Boosts, Commentaires, dateEtHeure, type Annoncer, type Cible } from "./FilDuRecording";
 
 // Les « Transferts d'e-mails » d'un projet, d'après la v1 (#47, ISC-21) :
@@ -136,6 +137,7 @@ function Boite({ donnees, titre, annoncer }: { donnees: BoiteDuProjet; titre: Re
       <h1 ref={titre} tabIndex={-1} className={titreH1}>
         {inbox.title}
       </h1>
+      <GestesDeLOutil recordingId={inbox.id} hubId={project.hub_id} annoncer={annoncer} />
 
       <section aria-labelledby="t-adresse" className="rounded-2xl border border-loam-200 bg-loam-50 p-4 sm:p-5">
         <h2 id="t-adresse" className="m-0 text-xs font-bold uppercase tracking-widest text-loam-600">

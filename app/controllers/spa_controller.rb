@@ -50,7 +50,13 @@ class SpaController < ApplicationController
   # et l'annonce (`MessageDeNavigation`). Lire le flash ici le consomme, comme
   # le ferait une page v1.
   def avec_metas(html)
-    metas = { "flash-notice" => flash[:notice].presence, "flash-alert" => flash[:alert].presence,
+    deplacement = flash[:task_moved]
+    deplacement = nil unless deplacement.is_a?(Hash) && deplacement["text"].is_a?(String)
+    # Le compte rendu d'un geste de « Mes tâches » (déplacer une tâche, ranger un rappel : `flash[:task_moved]`,
+    # un Hash que la v1 rend dans sa page) passe par les mêmes deux messages : l'écran React ne le perd pas.
+    notice = flash[:notice].presence || (deplacement["text"].presence if deplacement && !deplacement["refused"])
+    alerte = flash[:alert].presence || (deplacement["text"].presence if deplacement && deplacement["refused"])
+    metas = { "flash-notice" => notice, "flash-alert" => alerte,
               "session-kind" => (@session_membre_seule ? "member_only" : nil) }
                 .select { |_nom, texte| texte.is_a?(String) }
     return html if metas.empty?

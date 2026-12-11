@@ -19,6 +19,7 @@ import {
   type TableauDeCartes as Tableau,
 } from "../../api/projectCardTable";
 import { useAnnouncer } from "../../lib/announce";
+import { GestesDeLOutil } from "./GestesDeLOutil";
 import { useAnnonceDArrivee } from "./annonceDArrivee";
 import { Avatar } from "../../ui/Avatar";
 import { ConfirmationEnLigne } from "../../ui/ConfirmationEnLigne";
@@ -314,6 +315,7 @@ function Page({ donnees, projetId, titre, annoncer }: { donnees: Tableau; projet
         </h1>
         {donnees.projet.archived && <span className="rounded-full bg-loam-100 px-2 py-0.5 text-xs font-bold text-loam-700">Projet archivé</span>}
       </div>
+      <GestesDeLOutil recordingId={donnees.tableau.id} hubId={donnees.projet.hub_id} annoncer={annoncer} />
 
       <div className="flex flex-wrap items-end gap-3">
         <div className="flex flex-col gap-1">

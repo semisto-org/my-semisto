@@ -58,7 +58,7 @@ class NettoyageBoutonsEcransSystemTest < ApplicationSystemTestCase
     board = @project.tools.find_by(kind: "message_board").root_recording
 
     sign_in_as @user
-    visit message_board_path(board)
+    visit message_board_path(board, ancienne: 1)
     assert_selector "h1", wait: ATTENTE_SERVEUR
 
     bouton = find("a[href='#{new_message_board_message_path(board)}']", match: :first)

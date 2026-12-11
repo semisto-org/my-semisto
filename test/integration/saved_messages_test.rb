@@ -52,7 +52,7 @@ class SavedMessagesTest < ActionDispatch::IntegrationTest
     assert garde.reload.completed?
     assert_equal rappel, garde.personal_reminder
 
-    get my_tasks_path
+    get my_tasks_path(ancienne: 1)
     assert_select "[data-testid=my-reminder] [data-testid=my-reminder-message][href=?]", saved_message_path(garde)
 
     # Deux fois, un seul rappel.

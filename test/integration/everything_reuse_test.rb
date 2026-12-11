@@ -46,7 +46,7 @@ class EverythingReuseTest < ActionDispatch::IntegrationTest
   # ── LE TEST CENTRAL : même élément, mêmes marqueurs des deux côtés ─────────
 
   test "un MESSAGE est rendu par le partial du tableau de messages" do
-    get message_board_path(@board)
+    get message_board_path(@board, ancienne: 1)
     outil = response.body
     get everything_messages_path(ancienne: 1)
     agrege = response.body

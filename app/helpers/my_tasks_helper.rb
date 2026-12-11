@@ -1,4 +1,11 @@
 module MyTasksHelper
+  # Une page v1 de « Mes tâches » lue en `?ancienne=1` le reste d'un lien à l'autre (onglets, dépliant des terminées,
+  # « Déplacer ») : sans cela le premier clic partirait vers l'écran React. Vide pour la page servie normalement
+  # (prise d'identité) et pour la popup, dont les liens visent ses propres cadres.
+  def ancienne_de_la_page
+    params[:ancienne].present? ? { ancienne: 1 } : {}
+  end
+
   # ISC-882 — OÙ vit la tâche, en un mot.
   #
   # Michael, 2026-09-02 : « Il serait utile de voir le nom de la liste de tâches,
