@@ -335,6 +335,88 @@ class ApiMyAcademyLentilleTest < ActionDispatch::IntegrationTest
     sans_lentille!
     get "/api/v1/my/academy/documents"
     assert_response :forbidden
+    post "/api/v1/my/academy/documents/dossier_formateurs", headers: ORIGINE
+    assert_response :forbidden
+  end
+
+  # La v1 faisait naître le dossier « Espace formateur » en rendant la page (`Academio::DocumentsController#show`) pour quelqu'un
+  # qui écrit dans le projet ; la page redirige maintenant vers l'écran React, qui fait ce geste par cette porte.
+  test "documents : peut_ecrire dit si la personne écrit dans le projet du coffre" do
+    maison = maison!
+    en_coulisse { maison.install_tool!(kind: "vault", name: "Docs", creator: @autre) }
+    assert_equal true, lire("/api/v1/my/academy/documents").dig("academy_documents", "peut_ecrire")
+
+    ailleurs = en_coulisse do
+      p = Project.create!(hub: @hub, name: "Autre équipe", kind: "circle", creator: @autre, pole: @pole, featured: true, access: "invite_only")
+      p.project_memberships.create!(user: @autre)
+      p.install_tool!(kind: "vault", name: "Docs", creator: @autre)
+      p
+    end
+    en_coulisse { maison.update!(featured: false) }
+    d = lire("/api/v1/my/academy/documents")["academy_documents"]
+    assert_equal ailleurs.id, d.dig("projet", "id")
+    assert_equal false, d["peut_ecrire"], "tout projet se lit, seul·e un·e membre y écrit"
+  end
+
+  test "dossier des formateur·rices : une personne qui écrit le fait naître, une seule fois, dans le coffre du projet" do
+    maison = maison!
+    coffre = en_coulisse { maison.install_tool!(kind: "vault", name: "Docs", creator: @autre).root_recording }
+    assert_nil MySemisto::TrainerResources.folder_for(@hub)
+
+    assert_difference -> { coffre.children.where(recordable_type: "Vault").count }, 1 do
+      post "/api/v1/my/academy/documents/dossier_formateurs", headers: ORIGINE
+    end
+    assert_response :created
+    dossier = MySemisto::TrainerResources.folder_for(@hub)
+    assert_equal dossier.id, JSON.parse(response.body)["dossier_formateurs_id"]
+    assert_equal coffre.id, dossier.parent_id
+    assert dossier.recordable.shared_with_trainers
+    assert_equal @moi.id, dossier.creator_id
+
+    assert_no_difference -> { Recording.count } do
+      post "/api/v1/my/academy/documents/dossier_formateurs", headers: ORIGINE
+    end
+    assert_response :ok
+    assert_equal dossier.id, JSON.parse(response.body)["dossier_formateurs_id"]
+    assert_equal dossier.id, lire("/api/v1/my/academy/documents").dig("academy_documents", "dossier_formateurs_id")
+  end
+
+  test "dossier des formateur·rices : en lecture seule 403, sans coffre 404, en prise d'identité 403, et rien n'est créé" do
+    maison = maison!(membre: false)
+    post "/api/v1/my/academy/documents/dossier_formateurs", headers: ORIGINE
+    assert_response :not_found, "sans outil Docs et fichiers"
+
+    coffre = en_coulisse { maison.install_tool!(kind: "vault", name: "Docs", creator: @autre).root_recording }
+    assert_no_difference -> { Recording.count } do
+      post "/api/v1/my/academy/documents/dossier_formateurs", headers: ORIGINE
+    end
+    assert_response :forbidden
+    assert_equal "read_only_project", JSON.parse(response.body).dig("error", "code")
+    assert_empty coffre.children.where(recordable_type: "Vault")
+
+    maison.project_memberships.create!(user: @moi)
+    @moi.update!(superadmin: true)
+    InterfaceGrant.find_or_create_by!(user: @autre, hub: @hub, interface: "academio") { |g| g.granted_by = @moi }
+    @hub.memberships.find_or_create_by!(user: @autre) { |m| m.role = "member" }
+    post "/api/v1/network/impersonations", params: { user_id: @autre.id, hub_id: @hub.id }, as: :json, headers: ORIGINE
+    assert_response :created
+    assert_no_difference -> { Recording.count } do
+      post "/api/v1/my/academy/documents/dossier_formateurs", headers: ORIGINE
+    end
+    assert_response :forbidden
+    assert_equal "impersonation_refused", JSON.parse(response.body).dig("error", "code")
+  end
+
+  test "dossier des formateur·rices : un coffre d'un autre hub n'est jamais touché" do
+    ailleurs_hub = @ailleurs
+    pole = ailleurs_hub.tap(&:ensure_default_poles!).poles.find_by!(canonical_key: "academy")
+    projet = Project.create!(hub: ailleurs_hub, name: "Académie ailleurs", kind: "circle", creator: @autre, pole: pole, featured: true)
+    projet.project_memberships.create!(user: @moi)
+    coffre = en_coulisse { projet.install_tool!(kind: "vault", name: "Docs", creator: @autre).root_recording }
+
+    post "/api/v1/my/academy/documents/dossier_formateurs", headers: ORIGINE
+    assert_response :not_found
+    assert_empty coffre.children.where(recordable_type: "Vault")
   end
 
   # ── Réglages › Lieux ───────────────────────────────────────────────────

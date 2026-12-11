@@ -3,7 +3,7 @@ import { Link, useNavigate, useParams, useSearchParams } from "react-router";
 import { ApiError } from "../../api/client";
 import {
   lienDuDocument,
-  lienDuDossier,
+  lienDuDossierOuDeLaLentille,
   useComposeurDocument,
   useDocumentDuProjet,
   useEcrireDocument,
@@ -64,7 +64,7 @@ export function NouveauDocument() {
   // Arriver sur l'écran pose le focus sur son titre (navigation dans l'app).
   useEffect(() => h1.current?.focus(), []);
   const c = requete.data;
-  const retour = c ? lienDuDossier(projetId, c.vault.id) : `/projets/${projetId}/documents`;
+  const retour = c ? lienDuDossierOuDeLaLentille(projetId, c.vault.id, params) : `/projets/${projetId}/documents`;
 
   const refus = requete.error instanceof ApiError ? requete.error : null;
   return (

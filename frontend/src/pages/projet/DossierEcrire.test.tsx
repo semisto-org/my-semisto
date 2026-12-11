@@ -101,6 +101,19 @@ describe("Nouveau dossier", () => {
   });
 });
 
+describe("Nouveau dossier ouvert depuis Academy › Documents", () => {
+  it("`retour=academy` : l'enregistrement et « Annuler » ramènent dans la lentille", async () => {
+    const appels = stub();
+    const router = renderPage("/projets/7/documents/dossiers/nouveau?dossier=101&retour=academy");
+    const nom = await screen.findByRole("textbox", { name: "Nom du dossier" });
+    expect(screen.getByRole("link", { name: "Annuler" })).toHaveAttribute("href", "/academy/documents/101");
+    fireEvent.change(nom, { target: { value: "Relevés" } });
+    fireEvent.click(screen.getByRole("button", { name: "Créer le dossier" }));
+    await waitFor(() => expect(router.state.location.pathname).toBe("/academy/documents/101"));
+    expect(appels.find((a) => a.method === "POST")?.body).toEqual({ vault_id: 101, title: "Relevés" });
+  });
+});
+
 describe("Modifier un dossier", () => {
   it("renommer : le nom de départ, puis retour au dossier avec l'annonce", async () => {
     const appels = stub();

@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router";
 import { ApiError } from "../../api/client";
-import { lienDuDossier, useComposeurDocument } from "../../api/projectDocument";
+import { lienDuDossier, lienDuDossierOuDeLaLentille, useComposeurDocument } from "../../api/projectDocument";
 import { useCreerDossier, useDeplacerDossier, useDestinationsDuDossier, useRenommerDossier, type Destinations } from "../../api/projectFolder";
 import { useFocusApres } from "../hub/CadreReglages";
 import { bouton, carte, Chargement, ChampTitre, Entete, etiquette, focus, Introuvable, lienDiscret, useAlerte } from "./ecriture";
@@ -37,7 +37,7 @@ export function NouveauDossier() {
   const h1 = useRef<HTMLHeadingElement>(null);
   useEffect(() => h1.current?.focus(), []);
   const c = requete.data;
-  const retour = c ? lienDuDossier(projetId, c.vault.id) : `/projets/${projetId}/documents`;
+  const retour = c ? lienDuDossierOuDeLaLentille(projetId, c.vault.id, params) : `/projets/${projetId}/documents`;
   const refus = requete.error instanceof ApiError ? requete.error : null;
 
   return (

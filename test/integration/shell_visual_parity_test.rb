@@ -252,10 +252,10 @@ class ShellVisualParityTest < ActionDispatch::IntegrationTest
   # Réseau : la table des hubs et la liste des savoirs de Nova sont en React
   # (/network → /app/network/hubs) ; l'édition d'un savoir global reste un écran v1.
   # Academio : toutes ses pages de lecture mènent à React ; l'écran v1 encore
-  # servi est celui des Documents (le coffre du pôle).
+  # servi est celui des Documents (le coffre du pôle, lu en `?ancienne=1`).
   def ecran_v1(key)
     return edit_network_nova_skill_path(NovaSkill.create!(hub: nil, title: "Savoir de sonde", body: "<p>Un savoir.</p>"), ancienne: 1) if key == "network"
-    return academio_documents_path if key == "academio"
+    return academio_documents_path(ancienne: 1) if key == "academio"
 
     Interface.path(key)
   end

@@ -125,6 +125,10 @@ function stub({
       if (url.includes("/my/academy/tasks") && method === "POST") return ok({ tache: { id: 99, title: body.title, project_id: body.project_id } }, 201);
       if (url.includes("/my/academy/tasks")) return ok({ academy_tasks: taches });
       if (/\/recordings\/\d+$/.test(url) && method === "PATCH") return ok({});
+      if (url.endsWith("/my/academy/documents/dossier_formateurs") && method === "POST") {
+        if (ecriture === 422) return ok({ error: { code: "read_only_project" } }, 403);
+        return ok({ dossier_formateurs_id: 101 }, 201);
+      }
       if (url.includes("/my/academy/documents")) return ok({ academy_documents: documents });
       if (url.includes("/my/projects")) return ok({ my_projects: MES_PROJETS });
       if (url.endsWith("/projects/5")) return ok({ project: FICHE });
@@ -525,6 +529,7 @@ const DOCUMENTS: DocumentsAcademy = {
   projet: { id: 5, nom: "Équipe Academy" },
   racine_id: 100,
   dossier_formateurs_id: 101,
+  peut_ecrire: false,
   avis_formateurs: "Ce dossier est partagé avec les formateur·rices.",
   absence: null,
 };
@@ -546,6 +551,40 @@ describe("Academy › Documents", () => {
     expect(await screen.findByRole("heading", { level: 2, name: "Espace formateur" })).toBeInTheDocument();
     expect(screen.getByText(DOCUMENTS.avis_formateurs)).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Ouvrir dans le projet" })).toHaveAttribute("href", "/projets/5/documents/101");
+  });
+
+  it("quelqu'un qui écrit dans le projet fait naître le dossier des formateur·rices avant d'afficher le coffre", async () => {
+    const appels = stub({ documents: { ...DOCUMENTS, dossier_formateurs_id: null, peut_ecrire: true } });
+    renderPage("/academy/documents");
+    expect(await screen.findByRole("heading", { level: 2, name: "Docs Academy" })).toBeInTheDocument();
+    expect(appels.filter((a) => a.method === "POST" && a.url.endsWith("/my/academy/documents/dossier_formateurs"))).toHaveLength(1);
+  });
+
+  it("le dossier existe déjà, ou la personne ne fait que lire : rien n'est créé", async () => {
+    const appels = stub({ documents: { ...DOCUMENTS, peut_ecrire: true } });
+    renderPage("/academy/documents");
+    expect(await screen.findByRole("heading", { level: 2, name: "Docs Academy" })).toBeInTheDocument();
+    cleanup();
+    const lecture = stub({ documents: { ...DOCUMENTS, dossier_formateurs_id: null, peut_ecrire: false } });
+    renderPage("/academy/documents");
+    expect(await screen.findByRole("heading", { level: 2, name: "Docs Academy" })).toBeInTheDocument();
+    expect([...appels, ...lecture].filter((a) => a.method === "POST")).toHaveLength(0);
+  });
+
+  it("un refus du serveur ne retient pas le coffre", async () => {
+    stub({ documents: { ...DOCUMENTS, dossier_formateurs_id: null, peut_ecrire: true }, ecriture: 422 });
+    renderPage("/academy/documents");
+    expect(await screen.findByRole("heading", { level: 2, name: "Docs Academy" })).toBeInTheDocument();
+  });
+
+  it("les gestes qui quittent la liste y reviennent (retour=academy)", async () => {
+    stub({ documents: DOCUMENTS });
+    renderPage("/academy/documents");
+    expect(await screen.findByRole("heading", { level: 2, name: "Docs Academy" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Document" })).toHaveAttribute("href", "/projets/5/documents/nouveau?dossier=100&retour=academy");
+    expect(screen.getByRole("link", { name: "Fichiers" })).toHaveAttribute("href", "/projets/5/documents/fichiers/nouveau?dossier=100&retour=academy");
+    expect(screen.getByRole("link", { name: "Lien cloud" })).toHaveAttribute("href", "/projets/5/documents/liens/nouveau?dossier=100&retour=academy");
+    expect(screen.getByRole("link", { name: "Dossier" })).toHaveAttribute("href", "/projets/5/documents/dossiers/nouveau?dossier=100&retour=academy");
   });
 
   it("sans coffre : la phrase de la v1", async () => {

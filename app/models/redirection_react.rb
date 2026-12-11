@@ -12,8 +12,11 @@
 # un e-mail sans connexion, et les pages dont l'écran React renvoie lui-même vers
 # la v1 (texte riche avec pièces jointes). Academy : le carnet d'idées et les codes promo
 # (liste, « nouveau », fiche), le workflow d'un type, l'édition d'un contact de l'annuaire, le gabarit
-# d'un type (`types#edit`, sauf des notes que l'éditeur ne sait pas garder : vidéo, cadre intégré, la page v1 reste alors servie) et les tâches (`tasks#index`) sont ici ; il ne reste servi, côté Academy, que
-# `academio/documents` (le coffre du pôle), que mesurent désormais les sondes de la lentille.
+# d'un type (`types#edit`, sauf des notes que l'éditeur ne sait pas garder : vidéo, cadre intégré, la page v1 reste alors servie) et les tâches (`tasks#index`) sont ici, comme les Documents (`academio/documents#show`,
+# le coffre du projet « maison » du pôle : racine, dossier, tri, type et extension ; l'écran React fait naître le dossier « Espace formateur » par son
+# propre geste, la redirection n'écrit rien) et la fiche d'une inscription à une session (`participants#edit`). Restent servis, côté Academy : `?ancienne=1`
+# (la page des Documents, que mesurent les sondes de la lentille, et la fiche d'inscription), un dossier des Documents que l'écran React ne lit pas
+# (corbeille, hors coffre visible) et une inscription d'un outil Participants posé hors session Academy (l'écran React est clé par la session).
 # Portail My Semisto (`my_semisto/*`) : l'écran React s'ouvre par la session du portail
 # (`MemberApiToken`). Restent en v1 : la pépinière, « Mon jardin », la base botanique, les
 # pages dont l'écran React dépose un fichier (une session du portail n'a pas de `User` pour
@@ -135,6 +138,9 @@ module RedirectionReact
     "academio/types#edit" => ->(p, id) { p["retour"] == "activite" ? "#{ACADEMY}/types/#{id}?retour=activite" : "#{ACADEMY}/types/#{id}" },
     # Les tâches d'Academy : `session_id` (la session que la garde a retrouvée parmi les projets ouverts) et `filtre=miennes`.
     "academio/tasks#index" => ->(p, _id) { avec("#{ACADEMY}/taches", p, "session_id", "filtre") },
+    # La fiche d'une inscription à une session Academy : `id` est le participant que la garde a retrouvé, `liste` la racine
+    # de sa liste de participants (la clé de la session React). Une inscription d'un outil Participants hors session reste en v1.
+    "participants#edit" => ->(p, id) { "#{ACADEMY}/sessions/#{p["liste"].to_i}/registrations/#{id}" },
     "academio/promo_codes#index" => ->(p, _id) { p["nouveau"].present? ? "#{ACADEMY}/reglages/codes-promo/nouveau" : "#{ACADEMY}/reglages/codes-promo" },
     "academio/promo_codes#edit" => ->(_p, id) { "#{ACADEMY}/reglages/codes-promo/#{id}" },
     "academio/ideas#index" => ->(p, _id) { p["nouveau"].present? ? "#{ACADEMY}/idees/nouvelle" : avec("#{ACADEMY}/idees", p, "q", "category", "tag") },
@@ -385,11 +391,11 @@ module RedirectionReact
     # un coffre visible du projet) : `sort` (le tri de la v1, jamais le défaut) devient `tri`, `type` (dossiers, documents,
     # fichiers, liens cloud) devient `type` en français, `file_type` (l'extension) devient `fichier`. Le filtre texte de la
     # v1 (`q`, une recherche plein texte) ne voyage pas : l'écran React filtre les noms de la liste affichée.
-    "vaults#show" => ->(p, id) {
-      tri = { "name" => "nom", "recent" => "recents", "manual" => "manuel" }[p["sort"]]
-      type = { "folders" => "dossiers", "documents" => "documents", "uploads" => "fichiers", "cloud_links" => "liens" }[p["type"]]
-      avec("#{PROJETS}/#{p["projet"].to_i}/documents/#{id}", p.merge("tri" => tri, "type" => type), "tri", "type", "fichier" => "file_type")
-    },
+    "vaults#show" => ->(p, id) { coffre("#{PROJETS}/#{p["projet"].to_i}/documents/#{id}", p) },
+
+    # Les Documents d'Academy (`academio/documents#show`) : le coffre du projet « maison » du pôle, dans la lentille. `id` est
+    # le dossier que la garde a retrouvé sous la racine (nil pour la racine), les filtres sont ceux d'un coffre de projet.
+    "academio/documents#show" => ->(p, id) { coffre("#{ACADEMY}/documents#{"/#{id}" if id}", p) },
 
     # Les pages d'un PROJET (`id` est celui du projet que la garde a retrouvé dans le hub) : son reporting (heures,
     # finances, rapport de design) et ses réglages (nom, description, onglets, image ; la v1 reste servie pour une
@@ -607,6 +613,14 @@ module RedirectionReact
     end
 
     private
+
+    # Un coffre « Docs & fichiers » : `sort` (le tri de la v1, jamais le défaut) devient `tri`, `type` (dossiers, documents,
+    # fichiers, liens cloud) devient `type` en français, `file_type` (l'extension) devient `fichier`.
+    def coffre(base, params)
+      tri = { "name" => "nom", "recent" => "recents", "manual" => "manuel" }[params["sort"]]
+      type = { "folders" => "dossiers", "documents" => "documents", "uploads" => "fichiers", "cloud_links" => "liens" }[params["type"]]
+      avec(base, params.merge("tri" => tri, "type" => type), "tri", "type", "fichier" => "file_type")
+    end
 
     # Ajoute au chemin les paramètres demandés quand la requête les porte : un nom
     # (même nom des deux côtés) ou « nom React » => « nom v1 ». Seules les valeurs

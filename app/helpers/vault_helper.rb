@@ -21,7 +21,8 @@ module VaultHelper
     # (dossier, tri, type, extension) quitterait la v1 pour l'écran React.
     return vault_path(vault, **opts.reverse_merge(ancienne: params[:ancienne].presence)) unless @coffre_lentille
 
-    academio_documents_path(**opts, **coffre_dossier_param(vault))
+    # La page v1 de la lentille n'est servie qu'en `?ancienne=1` (le reste mène à React) : elle le propage à ses liens.
+    academio_documents_path(**opts.reverse_merge(ancienne: params[:ancienne].presence), **coffre_dossier_param(vault))
   end
 
   # `dossier=` dans la lentille quand on est descendu sous la racine ; rien sinon.
@@ -37,15 +38,16 @@ module VaultHelper
   # La page v1 demandée en `?ancienne=1` (sondes, bancs) garde ses gestes dans la v1 : ils portent le paramètre, et
   # `chemin_retour_coffre` y ramène ; sans lui, chaque geste finirait sur l'écran React.
   def retour_coffre_param
-    return { retour: "academio" } if @coffre_lentille
+    return { retour: "academio", **(params[:ancienne].present? ? { ancienne: 1 } : {}) } if @coffre_lentille
 
     params[:ancienne].present? ? { ancienne: 1 } : {}
   end
 
   def champ_retour_coffre
-    return hidden_field_tag(:retour, "academio", id: nil) if @coffre_lentille
-
-    hidden_field_tag(:ancienne, 1, id: nil) if params[:ancienne].present?
+    champs = []
+    champs << hidden_field_tag(:retour, "academio", id: nil) if @coffre_lentille
+    champs << hidden_field_tag(:ancienne, 1, id: nil) if params[:ancienne].present?
+    safe_join(champs) if champs.any?
   end
 
   # Les attributs de glisser d'une ligne du coffre.
