@@ -38,7 +38,7 @@ class TodosWebTest < ActionDispatch::IntegrationTest
     todo = Recording.where(recordable_type: "Todo").order(:created_at).last
 
     # La page tâche s'affiche (nouvel écran, design « Tâche 1 »).
-    get todo_path(todo)
+    get todo_path(todo, ancienne: 1)
     assert_response :success
     assert_select "h1", text: "Relever les contraintes"
 
@@ -68,7 +68,7 @@ class TodosWebTest < ActionDispatch::IntegrationTest
     assert_difference -> { Boost.where(boostable: todo).count }, 1 do
       post boosts_path, params: { recording_id: todo.id, content: "🔥" }
     end
-    get todo_path(todo)
+    get todo_path(todo, ancienne: 1)
     assert_match "🔥", response.body
 
     # ISC-185 — boost écrit plafonné à 16 caractères (décision Michael 2026-06-30).

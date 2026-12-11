@@ -63,7 +63,7 @@ class CardsWebTest < ActionDispatch::IntegrationTest
   end
 
   test "the new-card form exposes a subtasks field; the edit form does not (ISC-124)" do
-    get new_card_column_card_path(@triage)
+    get new_card_column_card_path(@triage, ancienne: 1)
     assert_response :success
     assert_select "[data-controller~=?]", "subtask-rows"
     assert_select "template[data-subtask-rows-target=?]", "template"
@@ -82,8 +82,9 @@ class CardsWebTest < ActionDispatch::IntegrationTest
   test "Save and add another reopens the modal on the same column (ISC-123/124)" do
     post card_column_cards_path(@triage), params: { card: { title: "A" }, add_another: "1" }
     assert_redirected_to card_table_path(@table, add_to: @triage.id)
-    # Le tableau préremplit alors la frame de modale, qui se rouvre sur cette colonne.
-    follow_redirect!
+    # Le tableau préremplit alors la frame de modale, qui se rouvre sur cette colonne (page v1, ?ancienne=1 :
+    # le tableau de tous les jours est l'écran React).
+    get card_table_path(@table, add_to: @triage.id, ancienne: 1)
     assert_response :success
     assert_select "turbo-frame#card_modal[src=?]", new_card_column_card_path(@triage)
   end
@@ -91,7 +92,7 @@ class CardsWebTest < ActionDispatch::IntegrationTest
   # ---- ISC-123/124/131 : les points d'entrée d'ajout, et la modale --------
 
   test "the board offers all three add-card entries, each targeting the modal frame (ISC-123)" do
-    get card_table_path(@table)
+    get card_table_path(@table, ancienne: 1)
     assert_response :success
     # (a) en tête de tableau, à côté du filtre — le chemin qui manquait.
     assert_select "[data-testid=board-add-card][href=?]", new_card_column_card_path(@triage)
@@ -122,7 +123,7 @@ class CardsWebTest < ActionDispatch::IntegrationTest
   end
 
   test "the same card form still renders full-page on direct access (ISC-124)" do
-    get new_card_column_card_path(@triage)
+    get new_card_column_card_path(@triage, ancienne: 1)
     assert_response :success
     assert_select "[data-testid=card-composer-modal]", 0
     assert_select "h1", text: I18n.t("ui.nouvelle_carte_dans", column: @triage.recordable.display_name)
@@ -130,7 +131,7 @@ class CardsWebTest < ActionDispatch::IntegrationTest
   end
 
   test "adding a column goes through a modal button, not a permanent text field (ISC-131)" do
-    get card_table_path(@table)
+    get card_table_path(@table, ancienne: 1)
     assert_response :success
     # Le bouton « + » ouvre la modale…
     assert_select "[data-testid=board-add-column][href=?]", new_card_table_card_column_path(@table)
@@ -160,7 +161,7 @@ class CardsWebTest < ActionDispatch::IntegrationTest
   end
 
   test "the new-card form is titled for its column (ISC-123)" do
-    get new_card_column_card_path(@triage)
+    get new_card_column_card_path(@triage, ancienne: 1)
     assert_response :success
     assert_select "h1", /#{@triage.recordable.display_name}/
     assert_select "select[name=?]", "card[assignee_ids][]"
@@ -225,7 +226,7 @@ class CardsWebTest < ActionDispatch::IntegrationTest
   test "the board renders a card linking to its detail, plus add-card entries (ISC-123/125)" do
     post card_column_cards_path(@triage), params: { card: { title: "Visible sur le board" } }
     card = Recording.where(recordable_type: "Card").order(:created_at).last
-    get card_table_path(@table)
+    get card_table_path(@table, ancienne: 1)
     assert_response :success
     assert_select "a[href=?]", card_path(card), text: "Visible sur le board"
     assert_select "a[href=?]", new_card_column_card_path(@triage)
@@ -313,7 +314,7 @@ class CardsWebTest < ActionDispatch::IntegrationTest
   end
 
   test "board shows the watch toggle and empty-watcher state (ISC-130)" do
-    get card_table_path(@table)
+    get card_table_path(@table, ancienne: 1)
     assert_response :success
     assert_select "button", text: I18n.t("ui.watch_column")
     assert_includes response.body, I18n.t("ui.nobody_watching")
@@ -343,7 +344,7 @@ class CardsWebTest < ActionDispatch::IntegrationTest
   test "board renders the ON HOLD zone and its empty state when enabled (ISC-129)" do
     work = @table.children.where(recordable_type: "CardColumn").order(:position).find { |c| c.recordable.normal? }
     work.recordable.update!(on_hold_enabled: true)
-    get card_table_path(@table)
+    get card_table_path(@table, ancienne: 1)
     assert_response :success
     assert_includes response.body, I18n.t("ui.on_hold_zone")
     assert_includes response.body, I18n.t("ui.nothing_on_hold")
@@ -352,7 +353,7 @@ class CardsWebTest < ActionDispatch::IntegrationTest
   test "the pause renders as a separator INSIDE the column, after the active cards (ISC-129)" do
     work = @table.children.where(recordable_type: "CardColumn").order(:position).find { |c| c.recordable.normal? }
     work.recordable.update!(on_hold_enabled: true)
-    get card_table_path(@table)
+    get card_table_path(@table, ancienne: 1)
     assert_response :success
     # Le filet titré et sa zone sont DES DESCENDANTS de la colonne — pas un bloc posé à côté.
     assert_select "[data-column-id='#{work.id}'] [data-card-drag-hold] [data-card-drag-separator]", 1
@@ -375,7 +376,7 @@ class CardsWebTest < ActionDispatch::IntegrationTest
     assert card.recordable.reload.on_hold, "la carte lâchée sous le filet doit passer en pause"
     assert_equal work.id, card.reload.parent_id, "elle ne quitte pas la colonne"
 
-    get card_table_path(@table) # rechargement : la pause a persisté et se rend sous le filet
+    get card_table_path(@table, ancienne: 1) # rechargement : la pause a persisté et se rend sous le filet
     assert_select "[data-column-id='#{work.id}'] [data-card-drag-hold]", text: /Carte parquée/
     assert_select "[data-column-id='#{work.id}'] [data-card-drag-cards]", text: /Carte parquée/, count: 0
   end
@@ -391,7 +392,7 @@ class CardsWebTest < ActionDispatch::IntegrationTest
     patch card_path(card), params: { card: { card_column_id: work.id, position: "0" } }
     assert_not card.recordable.reload.on_hold, "la carte lâchée au-dessus du filet sort de la pause"
 
-    get card_table_path(@table)
+    get card_table_path(@table, ancienne: 1)
     assert_select "[data-column-id='#{work.id}'] [data-card-drag-cards]", text: /Carte relancée/
     assert_select "[data-column-id='#{work.id}'] [data-card-drag-hold]", text: /Carte relancée/, count: 0
   end
@@ -419,7 +420,7 @@ class CardsWebTest < ActionDispatch::IntegrationTest
     work = @table.children.where(recordable_type: "CardColumn").order(:position).find { |c| c.recordable.normal? }
     post card_column_cards_path(work), params: { card: { title: "Cachée si réduite" } }
     post collapse_card_column_path(work)
-    get card_table_path(@table)
+    get card_table_path(@table, ancienne: 1)
     assert_response :success
     refute_includes response.body, "Cachée si réduite"
   end
@@ -427,7 +428,7 @@ class CardsWebTest < ActionDispatch::IntegrationTest
   test "the board filters cards by title (ISC-134)" do
     post card_column_cards_path(@triage), params: { card: { title: "Réparer le toit" } }
     post card_column_cards_path(@triage), params: { card: { title: "Planter un arbre" } }
-    get card_table_path(@table, filter: "toit")
+    get card_table_path(@table, filter: "toit", ancienne: 1)
     assert_response :success
     # Le titre retenu est rendu AVEC son surlignage (#430) — donc en morceaux.
     assert_select "a[href=?]", card_path(Recording.find_by(title: "Réparer le toit")), text: "Réparer le toit"
@@ -436,7 +437,7 @@ class CardsWebTest < ActionDispatch::IntegrationTest
   end
 
   test "the board shows a filter field (ISC-134)" do
-    get card_table_path(@table)
+    get card_table_path(@table, ancienne: 1)
     assert_response :success
     assert_select "input[name=filter]"
   end
@@ -569,7 +570,7 @@ class CardsWebTest < ActionDispatch::IntegrationTest
     assert_not card.recordable.done?
     # Le badge fraction suit (non-régression du rendu sur la face de la carte).
     assert_equal [ 1, 2 ], card.recordable.subtask_progress
-    get card_table_path(@table)
+    get card_table_path(@table, ancienne: 1)
     assert_select "[title=?]", I18n.t("ui.sous_taches"), text: "1/2"
   end
 

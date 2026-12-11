@@ -32,7 +32,7 @@ class CardTableWebTest < ActionDispatch::IntegrationTest
   test "board renders the restriction matrix, colour menu and no card checkbox (ISC-121/122/131.2)" do
     @columns.second.recordable.update!(color: "green") # "En cours"
 
-    get card_table_path(@table)
+    get card_table_path(@table, ancienne: 1)
     assert_response :success
 
     # Done is now a compact rail linking to its own column page (Basecamp layout), not an inline column.
@@ -65,7 +65,7 @@ class CardTableWebTest < ActionDispatch::IntegrationTest
     @user.avatar.attach(io: file_fixture("avatar.png").open, filename: "avatar.png", content_type: "image/png")
     work.subscribe!(@user)
 
-    get card_table_path(@table)
+    get card_table_path(@table, ancienne: 1)
     assert_response :success
     assert_select "[data-testid=watching-label]", text: I18n.t("ui.watching_label")
     assert_select "[data-testid=watchers]" do
@@ -81,7 +81,7 @@ class CardTableWebTest < ActionDispatch::IntegrationTest
     assert_not @user.avatar.attached?
     work.subscribe!(@user)
 
-    get card_table_path(@table)
+    get card_table_path(@table, ancienne: 1)
     assert_response :success
     assert_select "[data-testid=watchers]" do
       assert_select "img", 0
@@ -124,7 +124,7 @@ class CardTableWebTest < ActionDispatch::IntegrationTest
     seed_card(work, "Commander les paillis")
     seed_card(work, "Réparer le portail")
 
-    get card_table_path(@table, filter: "réparer")
+    get card_table_path(@table, filter: "réparer", ancienne: 1)
     assert_response :success
     # Les deux colonnes qui portent un résultat sont là…
     assert_select "[data-column-id=?]", triage.id.to_s
@@ -135,7 +135,7 @@ class CardTableWebTest < ActionDispatch::IntegrationTest
     assert_select "a[href=?]", card_column_path(@columns.find { |c| c.recordable.not_now? }), 0
     assert_select "a[href=?]", card_column_path(@columns.find { |c| c.recordable.done? }), 0
     # Hors filtre, tout revient — une colonne vide est un état de travail normal.
-    get card_table_path(@table)
+    get card_table_path(@table, ancienne: 1)
     assert_select "a[href=?]", card_column_path(@columns.find { |c| c.recordable.done? })
   end
 
@@ -145,14 +145,14 @@ class CardTableWebTest < ActionDispatch::IntegrationTest
     seed_card(triage, "Planter un arbre")
 
     # Une simple requête sur l'URL suffit à rendre l'état filtré : rien n'est en session.
-    get card_table_path(@table, filter: "clôture")
+    get card_table_path(@table, filter: "clôture", ancienne: 1)
     assert_response :success
     assert_select "input[name=filter][value=?]", "clôture"
     refute_includes response.body, "Planter un arbre"
     # …et la croix ramène au tableau complet.
     assert_select "[data-testid=filter-clear][href=?]", card_table_path(@table)
 
-    get card_table_path(@table)
+    get card_table_path(@table, ancienne: 1)
     assert_select "[data-testid=filter-clear]", 0
     assert_includes response.body, "Planter un arbre"
   end
@@ -163,11 +163,11 @@ class CardTableWebTest < ActionDispatch::IntegrationTest
     seed_card(triage, "Voyage en Grece") # sans accent, saisi par quelqu'un d'autre
 
     # « grece » trouve les DEUX…
-    get card_table_path(@table, filter: "grece")
+    get card_table_path(@table, filter: "grece", ancienne: 1)
     assert_response :success
     assert_select "[data-card-drag-target=card]", 2
     # …et « grèce » aussi : le repli vaut des deux côtés de la comparaison.
-    get card_table_path(@table, filter: "grèce")
+    get card_table_path(@table, filter: "grèce", ancienne: 1)
     assert_select "[data-card-drag-target=card]", 2
   end
 
@@ -175,7 +175,7 @@ class CardTableWebTest < ActionDispatch::IntegrationTest
     triage = @columns.find { |c| c.recordable.triage? }
     seed_card(triage, "Voyage en Grèce")
 
-    get card_table_path(@table, filter: "grece")
+    get card_table_path(@table, filter: "grece", ancienne: 1)
     assert_response :success
     # Le titre reste rendu AVEC ses accents ; seul le fragment est marqué.
     assert_select "mark", text: "Grèce"
@@ -209,13 +209,13 @@ class CardTableWebTest < ActionDispatch::IntegrationTest
   end
 
   test "the board links to the archive only when a column is archived (ISC-363)" do
-    get card_table_path(@table)
+    get card_table_path(@table, ancienne: 1)
     assert_response :success
     assert_select "[data-testid=archived-columns-link]", 0, "rien à consulter, donc pas de lien"
 
     work = @columns.find { |c| c.recordable.normal? }
     post archive_card_column_path(work)
-    get card_table_path(@table)
+    get card_table_path(@table, ancienne: 1)
     assert_select "[data-testid=archived-columns-link][href=?]", archived_project_path(@project) do
       assert_select "*", text: /#{I18n.t("ui.archived_columns_link")}/
     end
@@ -234,7 +234,7 @@ class CardTableWebTest < ActionDispatch::IntegrationTest
     cards = work.children.where(recordable_type: "Card").to_a
     assert_equal [ "active" ], cards.map(&:status).uniq
     # Et elle est de nouveau sur le tableau.
-    get card_table_path(@table)
+    get card_table_path(@table, ancienne: 1)
     assert_select "[data-column-id=?]", work.id.to_s
     assert_includes response.body, "Carte A"
   end
@@ -266,7 +266,7 @@ class CardTableWebTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_includes JSON.parse(response.body)["project_trash"]["elements"].map { _1["title"] }, work.title
     # …et le tableau ne propose pas le lien d'archive pour une colonne à la corbeille.
-    get card_table_path(@table)
+    get card_table_path(@table, ancienne: 1)
     assert_select "[data-testid=archived-columns-link]", 0
   end
 
@@ -292,7 +292,7 @@ class CardTableWebTest < ActionDispatch::IntegrationTest
 
   test "the column ••• carries a Rename entry, and it renames (ISC-131.1)" do
     work = @columns.find { |c| c.recordable.normal? }
-    get card_table_path(@table)
+    get card_table_path(@table, ancienne: 1)
     assert_response :success
     assert_select "[data-column-id=?] [data-testid=column-rename]", work.id.to_s do
       assert_select "summary", text: I18n.t("ui.renommer")
@@ -312,7 +312,7 @@ class CardTableWebTest < ActionDispatch::IntegrationTest
     work.recordable.update!(color: "teal")
     post card_column_cards_path(work), params: { card: { title: "Teintée" } }
 
-    get card_table_path(@table)
+    get card_table_path(@table, ancienne: 1)
     assert_response :success
     hex = "#4f8a7e" # teal, palette Humus & Prune
     column = css_select("[data-column-id='#{work.id}']").first
@@ -331,13 +331,13 @@ class CardTableWebTest < ActionDispatch::IntegrationTest
 
   test "a collapsed column renders vertical, and the state stays private per user (ISC-131.4)" do
     work = @columns.find { |c| c.recordable.normal? }
-    get card_table_path(@table)
+    get card_table_path(@table, ancienne: 1)
     # Déployée : flèches convergentes pour replier, titre horizontal.
     assert_select "[data-column-id=?] [data-testid=icon-collapse]", work.id.to_s
     assert_select "[data-column-id=?] [data-testid=column-vertical-title]", work.id.to_s, 0
 
     post collapse_card_column_path(work)
-    get card_table_path(@table)
+    get card_table_path(@table, ancienne: 1)
     assert_response :success
     # Repliée : titre VERTICAL (writing-mode), et flèches divergentes pour déployer.
     assert_select "[data-column-id=?] [data-testid=column-vertical-title]", work.id.to_s do |els|
@@ -411,7 +411,7 @@ class CardTableWebTest < ActionDispatch::IntegrationTest
   end
 
   test "the board exposes a drag handle on work columns only (ISC-362)" do
-    get card_table_path(@table)
+    get card_table_path(@table, ancienne: 1)
     assert_response :success
     work = @columns.find { |c| c.recordable.normal? }
     assert_select "[data-column-id=?] [data-testid=column-handle][draggable=true]", work.id.to_s
@@ -424,7 +424,7 @@ class CardTableWebTest < ActionDispatch::IntegrationTest
   test "Not Now and Done render as rails linking to their own column page" do
     not_now = @columns.find { |c| c.recordable.not_now? }
     done = @columns.find { |c| c.recordable.done? }
-    get card_table_path(@table)
+    get card_table_path(@table, ancienne: 1)
     assert_select "a[href=?]", card_column_path(not_now)
     assert_select "a[href=?]", card_column_path(done)
   end
@@ -483,7 +483,7 @@ class CardTableWebTest < ActionDispatch::IntegrationTest
   test "Not Now and Done rails are drag-drop targets" do
     not_now = @columns.find { |c| c.recordable.not_now? }
     done = @columns.find { |c| c.recordable.done? }
-    get card_table_path(@table)
+    get card_table_path(@table, ancienne: 1)
     assert_select "a[href=?][data-card-drag-target=column]", card_column_path(not_now)
     assert_select "a[href=?][data-card-drag-target=column]", card_column_path(done)
   end
@@ -494,7 +494,7 @@ class CardTableWebTest < ActionDispatch::IntegrationTest
     triage = @columns.first
     post card_column_cards_path(triage), params: { card: { title: "Défricher" } }
 
-    get card_table_path(@table)
+    get card_table_path(@table, ancienne: 1)
     assert_response :success
     assert_select "select[name=?]", "card[card_column_id]", count: 0
     assert_select "form[data-move] input[type=hidden][name=?]", "card[card_column_id]"
@@ -522,7 +522,7 @@ class CardTableWebTest < ActionDispatch::IntegrationTest
     triage = @columns.first
     post card_column_cards_path(triage), params: { card: { title: "Titre lisible" } }
 
-    get card_table_path(@table)
+    get card_table_path(@table, ancienne: 1)
     assert_select "a", text: "Titre lisible" do |els|
       klass = els.first["class"].to_s
       assert_includes klass, "font-sans"
@@ -533,7 +533,7 @@ class CardTableWebTest < ActionDispatch::IntegrationTest
 
   # #245 — work columns are a horizontally scrolling no-wrap row, never a vertical stack.
   test "work columns render as a no-wrap horizontally scrolling row (#245)" do
-    get card_table_path(@table)
+    get card_table_path(@table, ancienne: 1)
     assert_response :success
     # The work-column container never wraps; it scrolls on overflow.
     assert_select "div.flex.flex-nowrap.overflow-x-auto"

@@ -40,7 +40,7 @@ class TodosSingleDueDateTest < ActionDispatch::IntegrationTest
 
   test "la page tâche n'a qu'un champ de date, et lit l'échéance seule" do
     todo = compose_legacy_range
-    get todo_path(todo)
+    get todo_path(todo, ancienne: 1)
     assert_response :success
     assert_empty css_select("input[name='todo[starts_on]']")
     assert css_select("input[name='todo[due_on]']").any?

@@ -154,7 +154,7 @@ class TodoCompletionWatchersTest < ActionDispatch::IntegrationTest
   test "la page tâche rend la rangée et permet de CORRIGER les guetteurs" do
     todo = compose_todo(watchers: [ @guetteur ])
 
-    get todo_path(todo)
+    get todo_path(todo, ancienne: 1)
     assert_response :success
     assert_equal 1, css_select("[data-testid=todo-watchers-row]").size
     libelles = css_select("[data-testid=todo-field-row] dt").map { |dt| dt.text.strip }

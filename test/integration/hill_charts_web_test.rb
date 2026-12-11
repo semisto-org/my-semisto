@@ -100,7 +100,7 @@ class HillChartsWebTest < ActionDispatch::IntegrationTest
   # the three notify options and the Save/Cancel actions.
   test "the update composer renders the drag pill, note, notify options and actions" do
     post track_on_hill_todolist_path(@list)
-    get hill_chart_composer_path(@set)
+    get hill_chart_composer_path(@set, ancienne: 1)
     assert_response :success
     assert_match "Glisse chaque point pour ajuster sa position", response.body
     assert_match "qui a bougé", response.body

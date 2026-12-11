@@ -6,6 +6,10 @@ class TodolistsController < ApplicationController
   # visibles sans pli, et le fil de commentaires de la liste (spine).
   def show
     @list = visible_recording!("Todolist", params[:id])
+    # La page d'une liste vit dans l'app React (`RedirectionReact`), sauf pour une session Academy, un outil
+    # éteint, une liste d'un second outil Tâches (que l'écran React ne lit pas), la prise d'identité et `?ancienne=1`.
+    return if redirige_outil_vers_react(@list)
+
     @todoset = @list.parent
     # #649 — `list_todos` traverse les GROUPES : sans lui, la page de liste
     # ne montrerait que les tâches non groupées.

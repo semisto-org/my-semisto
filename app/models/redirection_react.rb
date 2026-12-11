@@ -63,8 +63,11 @@
 # lentille : `return_to`, `training_type_id`) et l'annuaire des projets (la vue « Tous les projets » de l'écran, groupée par
 # dossier puis par type) redirigent aussi. La page d'un projet `projects#show` redirige vers son accueil React (barre permanente, étoile, Chat, ajout d'outil, gestes) sauf gabarit, session Academy,
 # prise d'identité et `?ancienne=1`. L'accueil `projects#index` (la racine `/`) redirige aussi, sauf prise d'identité et `?ancienne=1` (la page v1, que mesurent les sondes des lentilles et les bancs de la barre permanente). Restent servis : les composeurs d'événement dans la modale Turbo du calendrier
-# v1 (qui reste servi ; la page pleine `schedule_entries#new` et `#edit` redirige, voir plus bas), les racines d'outil (mesurées par les sondes de lentilles : barre permanente, état vide) et les
-# fragments Turbo. Voir le corps de la PR pour l'inventaire des lots suivants.
+# v1 (qui reste servi ; la page pleine `schedule_entries#new` et `#edit` redirige, voir plus bas), les racines des outils Messages, Docs et
+# Tâches (mesurées par les sondes de lentilles : barre permanente, état vide) et les fragments Turbo. Les racines du tableau de cartes, de la
+# boîte de transferts et des rétrospectives, la page d'une liste et d'une tâche, les composeurs de colonne, de carte et de colline, le
+# reporting d'un projet, ses réglages (sauf une description que l'éditeur ne garde pas), et « Modifier mes heures » redirigent aussi (lot 6) ;
+# `?ancienne=1` garde ces pages v1 servies (sondes des lentilles et bancs), comme la prise d'identité et le cadre Turbo d'une modale. Voir le corps de la PR pour l'inventaire des lots suivants.
 # `test/integration/redirections_react_test.rb` parcourt cette table.
 module RedirectionReact
   ACADEMY = "/app/academy".freeze
@@ -289,6 +292,31 @@ module RedirectionReact
     # --- Projets et leurs outils (lot 5 : fichiers) -------------------------------------
     # La page d'un fichier du coffre. `?ancienne=1` la garde en v1 (voir `UploadsController#show`).
     "uploads#show" => ->(p, id) { "#{PROJETS}/#{p["projet"].to_i}/documents/fichier/#{id}" },
+
+    # --- Projets et leurs outils (lot 6 : pages d'outil) ---------------------------------
+    # Même règle que les lots précédents (`projet` est celui du recording retrouvé dans le hub), plus les exceptions
+    # de la page d'un projet : prise d'identité, `?ancienne=1` et cadre Turbo (voir `redirige_outil_vers_react`).
+    # La page d'une liste et celle d'une tâche ; le tableau de cartes (`filter`, le filtre de la v1, s'emporte) ; la
+    # boîte de transferts et la liste des rétros (`board` : le tableau de rétros que la garde a retrouvé). Les
+    # composeurs de la modale v1 : « Ajouter une colonne » est le bouton du tableau (`id` est celui du tableau),
+    # « Ajouter une carte » le composeur React réglé sur la colonne (`tableau` est celui de la colonne, jamais de la
+    # requête) ; le composeur de la colline mène à la page de la colline, où « Mettre à jour » ouvre le même geste.
+    "todolists#show" => ->(p, id) { "#{PROJETS}/#{p["projet"].to_i}/todolists/#{id}" },
+    "todos#show" => ->(p, id) { "#{PROJETS}/#{p["projet"].to_i}/todos/#{id}" },
+    "card_tables#show" => ->(p, id) { avec("#{PROJETS}/#{p["projet"].to_i}/tableaux/#{id}", p, "filter") },
+    "card_columns#new" => ->(p, id) { "#{PROJETS}/#{p["projet"].to_i}/tableaux/#{id}" },
+    "cards#new" => ->(p, id) { "#{PROJETS}/#{p["projet"].to_i}/tableaux/#{p["tableau"].to_i}/cartes/nouvelle?#{{ colonne: id }.to_query}" },
+    "inboxes#show" => ->(p, id) { "#{PROJETS}/#{p["projet"].to_i}/inboxes/#{id}" },
+    "retrospective_boards#show" => ->(p, id) { "#{PROJETS}/#{p["projet"].to_i}/retrospectives?#{{ board: id }.to_query}" },
+    "hill_charts#composer" => ->(p, _id) { "#{PROJETS}/#{p["projet"].to_i}/taches/hill-chart" },
+
+    # Les pages d'un PROJET (`id` est celui du projet que la garde a retrouvé dans le hub) : son reporting (heures,
+    # finances, rapport de design) et ses réglages (nom, description, onglets, image ; la v1 reste servie pour une
+    # description que l'éditeur ne sait pas garder). « Modifier mes heures » : `id` est la ligne de MES heures, `retour`
+    # l'événement que la garde a résolu dans le hub.
+    "reporting#show" => ->(_p, id) { "#{PROJETS}/#{id}/reporting" },
+    "projects#edit" => ->(_p, id) { "#{PROJETS}/#{id}/reglages" },
+    "timesheets#edit" => ->(p, id) { avec("/app/timesheets/#{id}/edit", p, "retour") },
 
     # --- Compte ----------------------------------------------------------------
     "account#show" => ->(_p, _id) { COMPTE },

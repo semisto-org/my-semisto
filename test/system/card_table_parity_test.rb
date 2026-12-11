@@ -53,7 +53,7 @@ class CardTableParityTest < ApplicationSystemTestCase
   end
 
   def board!
-    visit card_table_path(@table)
+    visit card_table_path(@table, ancienne: 1)
     assert_selector "h1", text: "Tableau", wait: ATTENTE_SERVEUR
   end
 
@@ -114,7 +114,7 @@ class CardTableParityTest < ApplicationSystemTestCase
 
   test "new-card form: Title, Assign(multi), Due, Notes + Save / Save-and-add-another / Never mind (ISC-124)" do
     sign_in_as @user
-    visit new_card_column_card_path(@triage)
+    visit new_card_column_card_path(@triage, ancienne: 1)
     assert_selector "h1", text: "Ajouter une carte à Triage"
 
     # Champs du formulaire.
@@ -154,7 +154,7 @@ class CardTableParityTest < ApplicationSystemTestCase
     assert_selector "h1", text: "Tableau"
 
     # Troisième carte pour tenir l'exigence « 3 entrées » de la mission.
-    visit new_card_column_card_path(@triage)
+    visit new_card_column_card_path(@triage, ancienne: 1)
     fill_in "card[title]", with: "Charlie"
     click_button "Enregistrer la carte"
     assert_text "Charlie"

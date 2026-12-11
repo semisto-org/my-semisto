@@ -9,6 +9,10 @@ class CardsController < ApplicationController
 
   def new
     @column = visible_recording!("CardColumn", params[:card_column_id])
+    # Hors modale (cadre Turbo `card_modal`) : le composeur React d'une carte, réglé sur cette colonne. Le tableau
+    # est celui de la colonne (jamais celui de la requête).
+    return if redirige_outil_vers_react(@column, tableau: @column.parent_id)
+
     @card = Card.new
     @members = @column.bucket.assignable_users
   end

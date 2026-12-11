@@ -168,6 +168,8 @@ describe("Réglages du projet", () => {
     await screen.findByRole("textbox", { name: "Nom" });
     expect(screen.getByText(/La description porte un élément que cet écran ne sait pas garder/)).toBeInTheDocument();
     expect(screen.getByTestId("description-lecture")).toHaveTextContent("Un tableau de plantes");
+    // La page v1 des réglages reste servie pour cette description : le lien y mène, `?ancienne=1` évite toute boucle.
+    expect(screen.getByRole("link", { name: "Modifier la description dans l'ancienne version" })).toHaveAttribute("href", expect.stringMatching(/^\/projects\/\d+\/edit\?ancienne=1$/));
     fireEvent.click(screen.getByRole("button", { name: "Enregistrer" }));
     await waitFor(() => expect(appels.find((a) => a.method === "PATCH")?.body).toEqual({ name: "Verger des Sources" }));
     await waitFor(() => expect(statut()).toHaveTextContent("Réglages enregistrés."));

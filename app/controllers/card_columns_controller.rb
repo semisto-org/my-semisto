@@ -19,6 +19,9 @@ class CardColumnsController < ApplicationController
   # ISC-131 — la modale d'ajout de colonne (le board n'a plus de champ texte planté).
   def new
     @table = visible_recording!("CardTable", params[:card_table_id])
+    # Hors modale (cadre Turbo `card_modal`) : « Ajouter une colonne » du tableau React.
+    return if redirige_outil_vers_react(@table)
+
     @column = CardColumn.new(kind: "normal")
   end
 

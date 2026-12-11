@@ -47,7 +47,7 @@ class ProjectTabsTest < ActionDispatch::IntegrationTest
   test "une page d'élément (pas la racine d'un outil) n'a pas les onglets" do
     liste = Recording.compose!(bucket: @project, creator: @user, parent: @todos.root_recording,
                                recordable: Todolist.new, title: "Plantations")
-    get todolist_path(liste)
+    get todolist_path(liste, ancienne: 1)
     assert_response :success
     assert_select "[data-testid=project-tabs]", 0
   end
@@ -91,7 +91,7 @@ class ProjectTabsTest < ActionDispatch::IntegrationTest
   end
 
   test "les réglages portent les onglets, le pôle et l'image ; le ··· garde le dossier" do
-    get edit_project_path(@project)
+    get edit_project_path(@project, ancienne: 1)
     assert_response :success
     [ @board, @todos, @calendar ].each do |tool|
       assert_select "[data-testid=tab-row-#{tool.id}] input[name=?]", "tabs[#{tool.id}][name]"
@@ -112,7 +112,7 @@ class ProjectTabsTest < ActionDispatch::IntegrationTest
     pole = @hub.poles.where(enabled: true).first || @hub.poles.create!(label: "Design Lab", enabled: true, position: 0)
     pole.update!(enabled: true) unless pole.enabled
 
-    get edit_project_path(@project)
+    get edit_project_path(@project, ancienne: 1)
     assert_select "select[name='project[pole_id]'] option[value='#{pole.id}']", 1
 
     patch project_path(@project), params: { project: { pole_id: pole.id } }

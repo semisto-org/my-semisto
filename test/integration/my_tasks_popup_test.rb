@@ -259,7 +259,7 @@ class MyTasksPopupTest < ActionDispatch::IntegrationTest
     assert_select "[data-testid=my-task-open][href=?][data-turbo-frame=_top]", lien, text: "Pailler les fruitiers"
 
     # La destination rend bien le formulaire d'édition À LA PLACE de la ligne.
-    get todolist_path(@liste, edition: rec.id)
+    get todolist_path(@liste, edition: rec.id, ancienne: 1)
     assert_response :success
     assert_select "li#edition-#{rec.id}[data-testid=todo-edit] textarea[name=?]", "todo[title]", text: "Pailler les fruitiers"
   end

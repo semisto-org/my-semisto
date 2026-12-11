@@ -27,7 +27,7 @@ class CardtableHillchartGapsTest < ApplicationSystemTestCase
     table  = @project.install_tool!(kind: "card_table", name: "Tableau", creator: @user).root_recording
     triage = table.children.where(recordable_type: "CardColumn").order(:position).first
     sign_in_as @user
-    visit new_card_column_card_path(triage)
+    visit new_card_column_card_path(triage, ancienne: 1)
     assert_selector "h1", text: "Ajouter une carte à Triage"
 
     fill_in "card[title]", with: "Préparer la pépinière"

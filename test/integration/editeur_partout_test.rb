@@ -112,7 +112,7 @@ class EditeurPartoutTest < ActionDispatch::IntegrationTest
     post todolist_todos_path(list), params: { todo: { title: "Bouturer", notes: "<div>Saule <strong>tortueux</strong></div>" } }
     todo = Recording.where(recordable_type: "Todo").order(:created_at).last
 
-    get todo_path(todo)
+    get todo_path(todo, ancienne: 1)
     assert_response :success
     assert_barres_appariees
     assert_select "lexxy-editor[data-testid=todo-notes-editor][value*=?]", "tortueux"

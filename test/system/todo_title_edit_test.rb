@@ -20,7 +20,7 @@ class TodoTitleEditTest < ApplicationSystemTestCase
   end
 
   test "cliquer le titre l'ouvre en édition, et le champ REMPLACE le titre" do
-    visit todo_path(@todo)
+    visit todo_path(@todo, ancienne: 1)
     assert_selector "[data-testid=todo-title]", text: "Trier les graines"
     assert_no_selector "[data-testid=todo-title-field]", visible: true
 
@@ -33,7 +33,7 @@ class TodoTitleEditTest < ApplicationSystemTestCase
   end
 
   test "corriger le titre et enregistrer : la page le porte, la base aussi" do
-    visit todo_path(@todo)
+    visit todo_path(@todo, ancienne: 1)
     find("[data-testid=todo-title]").click
 
     champ = find("[data-testid=todo-title-field]")
@@ -45,7 +45,7 @@ class TodoTitleEditTest < ApplicationSystemTestCase
   end
 
   test "Annuler referme sans rien changer" do
-    visit todo_path(@todo)
+    visit todo_path(@todo, ancienne: 1)
     find("[data-testid=todo-title]").click
     find("[data-testid=todo-title-field]").fill_in with: "Un titre qu'on ne garde pas"
 

@@ -16,7 +16,7 @@ class ProjectToolModalTest < ApplicationSystemTestCase
 
   test "l'URL n'apparaît que pour un lien externe, et l'outil devient un onglet" do
     sign_in_as @user
-    visit edit_project_path(@project)
+    visit edit_project_path(@project, ancienne: 1)
 
     within "[data-testid=add-tool-form]" do
       assert_no_selector "[data-tool-form-target=urlRow] input", visible: :visible
@@ -35,7 +35,7 @@ class ProjectToolModalTest < ApplicationSystemTestCase
 
   test "les flèches réordonnent les onglets, « Enregistrer » pose l'ordre" do
     sign_in_as @user
-    visit edit_project_path(@project)
+    visit edit_project_path(@project, ancienne: 1)
 
     find("[data-testid=tab-up-#{@todos.id}]").click
     click_button I18n.t("ui.enregistrer")

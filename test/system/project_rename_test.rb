@@ -37,7 +37,7 @@ class ProjectRenameTest < ApplicationSystemTestCase
   # Un nom vide ne doit pas laisser l'utilisateur devant un écran muet : le
   # refus de validation revient en alerte, et l'ancien nom tient.
   test "un nom vide est refusé et le dit" do
-    visit edit_project_path(@project)
+    visit edit_project_path(@project, ancienne: 1)
     js_fill "project_name", ""
     js_submit "[data-testid=project-rename-submit]"
 

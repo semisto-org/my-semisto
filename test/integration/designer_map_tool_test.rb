@@ -37,7 +37,7 @@ class DesignerMapToolTest < ActionDispatch::IntegrationTest
   end
 
   test "le sélecteur d'outils propose le Semisto Designer" do
-    get edit_project_path(@project)
+    get edit_project_path(@project, ancienne: 1)
 
     assert_response :success
     assert_select "select#kind option[value=designer_map]", count: 1

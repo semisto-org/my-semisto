@@ -259,7 +259,7 @@ class TodosetRetours1035Test < ActionDispatch::IntegrationTest
 
   test "la colline n'a plus qu'un rendu, partagé par le tableau de bord et le composer" do
     @liste.recordable.update!(tracked_on_hill: true, hill_position: 40)
-    get hill_chart_composer_path(@set)
+    get hill_chart_composer_path(@set, ancienne: 1)
     assert_response :success
     svg = css_select("svg").find { |n| n["preserveAspectRatio"] == "none" }
     assert svg, "le composer rend la MÊME colline (partiel partagé), pas une copie"

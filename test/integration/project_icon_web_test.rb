@@ -35,12 +35,12 @@ class ProjectIconWebTest < ActionDispatch::IntegrationTest
     get project_path(@project, ancienne: 1)
     assert_select "[data-testid=project-icon-input]", 0
 
-    get edit_project_path(@project)
+    get edit_project_path(@project, ancienne: 1)
     assert_select "form[enctype='multipart/form-data'] [data-testid=project-icon-input]", 1
     assert_select "[data-testid=project-icon-remove]", 0
 
     @project.icon.attach(io: file_fixture("avatar.png").open, filename: "logo.png", content_type: "image/png")
-    get edit_project_path(@project)
+    get edit_project_path(@project, ancienne: 1)
     assert_select "[data-testid=project-icon-input]", 1
     assert_select "input[type=checkbox][name='project[remove_icon]'][data-testid=project-icon-remove]", 1
   end

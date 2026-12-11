@@ -11,6 +11,7 @@ import {
   type ReglagesDuProjet as Donnees,
 } from "../../api/projectSettings";
 import { useAnnouncer } from "../../lib/announce";
+import { pageV1DuProjet } from "../../lib/v1";
 import { Onglets } from "./ReglagesOnglets";
 import { ListeCherchable } from "../../ui/ListeCherchable";
 import { ConfirmationEnLigne } from "../../ui/ConfirmationEnLigne";
@@ -359,6 +360,9 @@ function NomEtDescription({ r, annoncer }: Section) {
           <div className="flex flex-col gap-1">
             <p className="m-0 text-sm text-loam-700">La description porte un élément que cet écran ne sait pas garder (une vidéo ou un cadre intégré) : elle reste telle quelle.</p>
             {r.projet.description_html && <RichText html={r.projet.description_html} data-testid="description-lecture" />}
+            <a href={pageV1DuProjet(r.projet.id)} className={`${lienDiscret} inline-flex min-h-11 items-center self-start`}>
+              Modifier la description dans l'ancienne version
+            </a>
           </div>
         )}
         {r.poles.length > 0 && (

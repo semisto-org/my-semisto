@@ -32,7 +32,7 @@ class SubtasksWebTest < ActionDispatch::IntegrationTest
   test "la page tâche rend la liste de sous-tâches complète : glisser, échéance et assigné·e·s à l'ajout" do
     post todo_subtasks_path(@todo), params: { todo: { title: "Commander les plants" } }
 
-    get todo_path(@todo)
+    get todo_path(@todo, ancienne: 1)
 
     section = css_select("[data-testid=todo-subtasks-section]").first
     assert section.css("[data-testid=subtask-list]").first, "le partial partagé, pas une liste statique"
@@ -57,7 +57,7 @@ class SubtasksWebTest < ActionDispatch::IntegrationTest
   # PASSE DU 2026-08-28 — « améliore la création/édition de sous-tâches ».
 
   test "l'ajout se fait par une LIGNE toujours visible, les détails repliés derrière" do
-    get todo_path(@todo)
+    get todo_path(@todo, ancienne: 1)
 
     section = css_select("[data-testid=todo-subtasks-section]").first
     formulaire = section.css("form[data-testid=subtask-add-form]").first
@@ -75,7 +75,7 @@ class SubtasksWebTest < ActionDispatch::IntegrationTest
     post todo_subtasks_path(@todo), params: { todo: { title: "À retirer" } }
     sub = @todo.children.where(recordable_type: "Todo").first
 
-    get todo_path(@todo)
+    get todo_path(@todo, ancienne: 1)
     bouton = css_select("[data-testid=subtask-trash]").first
     assert bouton, "le panneau d'édition porte la sortie"
     assert_equal I18n.t("ui.subtask_trash_confirm", title: sub.title), bouton["data-turbo-confirm"],

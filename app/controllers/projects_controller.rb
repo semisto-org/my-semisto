@@ -296,6 +296,12 @@ class ProjectsController < ApplicationController
   # 1176 §6.2 — l'écran « Nom et description ». Le projet et son contrôle d'accès
   # viennent de `set_project`, comme pour toutes les autres portes.
   def edit
+    # Les réglages d'un projet ordinaire sont l'écran React (`/app/projets/:id/reglages`), sauf un gabarit, une
+    # session Academy, la prise d'identité et `?ancienne=1`. Une description que l'éditeur de l'app ne sait pas
+    # garder (vidéo, cadre intégré) reste à la page v1 : l'écran React la montre en lecture seule et ne la réécrit
+    # pas, la v1 est alors la seule à l'éditer (même règle que le gabarit d'un type, #313). La garde d'accès
+    # (`set_project`, `require_manageable_project`) a déjà tranché.
+    return if projet_a_son_accueil_react? && EditeurRiche.relisible_avec_pieces?(@project.description) && redirige_vers_react(id: @project.id)
   end
 
   def show

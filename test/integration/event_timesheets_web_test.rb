@@ -55,7 +55,7 @@ class EventTimesheetsWebTest < ActionDispatch::IntegrationTest
     rec = ligne!(@orga, entry: @entry, hours: 2.5)
     connecter @orga
 
-    get edit_timesheet_path(rec, retour: @recording.id)
+    get edit_timesheet_path(rec, retour: @recording.id, ancienne: 1)
     assert_response :success
     assert_select "input[name=retour][value=?]", @recording.id.to_s
 
@@ -97,7 +97,7 @@ class EventTimesheetsWebTest < ActionDispatch::IntegrationTest
     rec = ligne!(@orga, entry: @entry)
     connecter @orga
 
-    get edit_timesheet_path(rec, retour: @recording.id)
+    get edit_timesheet_path(rec, retour: @recording.id, ancienne: 1)
     assert_select "form[data-testid=timesheet-delete][action=?]",
                   trash_recording_path(rec, evenement: @recording.id)
 

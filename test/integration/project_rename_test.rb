@@ -36,7 +36,7 @@ class ProjectRenameTest < ActionDispatch::IntegrationTest
   end
 
   test "l'écran d'édition rend le nom courant et la description" do
-    get edit_project_path(@project)
+    get edit_project_path(@project, ancienne: 1)
     assert_response :success
     assert_equal "Abbaye de Leffe", css_select("[data-testid=project-name-field]").sole["value"]
     assert_select "[data-testid=project-rename-form]"
@@ -74,7 +74,7 @@ class ProjectRenameTest < ActionDispatch::IntegrationTest
     sign_in_as @dehors
     post switch_hub_path(@hub)
 
-    get edit_project_path(@project)
+    get edit_project_path(@project, ancienne: 1)
     assert_response :not_found
 
     patch project_path(@project), params: { project: { name: "Détourné" } }
@@ -89,7 +89,7 @@ class ProjectRenameTest < ActionDispatch::IntegrationTest
   test "l'écran d'édition rend les dates de début et de fin" do
     @project.update!(starts_on: Date.new(2026, 3, 1), ends_on: Date.new(2026, 11, 30))
 
-    get edit_project_path(@project)
+    get edit_project_path(@project, ancienne: 1)
     assert_response :success
     assert_equal "2026-03-01", css_select("[data-testid=project-starts-on-field]").sole["value"]
     assert_equal "2026-11-30", css_select("[data-testid=project-ends-on-field]").sole["value"]
@@ -153,7 +153,7 @@ class ProjectRenameTest < ActionDispatch::IntegrationTest
     assert_equal "hq", qg.kind, "renommer ne dégrade pas le QG en projet ordinaire"
   end
   test "la veille de Nova s'active dans les réglages du projet" do
-    get edit_project_path(@project)
+    get edit_project_path(@project, ancienne: 1)
     assert_select "[data-testid=project-nova-watch-field]"
     patch project_path(@project), params: { project: { name: @project.name, nova_watch: "1" } }
     assert @project.reload.nova_watch

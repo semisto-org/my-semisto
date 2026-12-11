@@ -17,7 +17,7 @@ class TodolistTitleEditTest < ApplicationSystemTestCase
   end
 
   test "double-cliquer le nom l'ouvre en édition, et le champ REMPLACE le nom" do
-    visit todolist_path(@liste)
+    visit todolist_path(@liste, ancienne: 1)
     assert_selector "[data-testid=todolist-title]", text: "Semis"
     assert_no_selector "[data-testid=todolist-title-field]", visible: true
 
@@ -28,7 +28,7 @@ class TodolistTitleEditTest < ApplicationSystemTestCase
   end
 
   test "renommer et enregistrer : on reste sur la page de la liste, avec le nouveau nom" do
-    visit todolist_path(@liste)
+    visit todolist_path(@liste, ancienne: 1)
     find("[data-testid=todolist-title]").double_click
 
     find("[data-testid=todolist-title-field]").fill_in with: "Semis d'automne"

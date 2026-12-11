@@ -60,14 +60,14 @@ class MesHeuresParProjetTest < ActionDispatch::IntegrationTest
     get my_timesheets_path
     assert_equal project_reporting_path(@chantier), ligne(@chantier).at_css("[data-testid=projet-reporting]")["href"]
 
-    get project_reporting_path(@chantier)
+    get project_reporting_path(@chantier, ancienne: 1)
     assert_response :success
   end
 
   test "le Reporting ne s'ouvre plus sur une session Academy dont on n'est pas" do
     session = Project.create!(hub: @hub, name: "CFC", kind: "academy", creator: users(:one), access: "invite_only")
 
-    get project_reporting_path(session)
+    get project_reporting_path(session, ancienne: 1)
     assert_response :not_found
   end
 

@@ -146,7 +146,7 @@ class TodosFinitionsTest < ActionDispatch::IntegrationTest
 
   test "la page de liste rend ses boosts et son composeur" do
     Boost.create!(boostable: @liste, booster: @guetteur, content: "🌱")
-    get todolist_path(@liste)
+    get todolist_path(@liste, ancienne: 1)
     assert_response :success
     assert_includes response.body, "🌱"
     assert css_select("[data-testid=boost-composer]").any?,

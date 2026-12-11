@@ -79,7 +79,7 @@ class ProjectTrashTest < ActionDispatch::IntegrationTest
     get project_path(@project, ancienne: 1)
     assert_response :not_found, "sa page n'est plus une porte, même pour un admin"
 
-    get edit_project_path(@project)
+    get edit_project_path(@project, ancienne: 1)
     assert_response :not_found
 
     # Ses recordings quittent le périmètre visible d'un seul geste : c'est
