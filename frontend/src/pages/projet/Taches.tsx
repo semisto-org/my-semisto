@@ -63,8 +63,10 @@ type Ecran = {
   versListe: (id: number) => string;
   enReact: boolean;
   deplacerLOutil: boolean;
-  // Les tâches cochées pour un geste groupé (v1 #791) ; null quand l'écran n'en offre pas (lecture seule, Academy).
+  // Les tâches cochées pour un geste groupé (v1 #791) ; null quand l'écran n'en offre pas (lecture seule, page d'une liste, lentille Academy).
   selection: number[] | null;
+  // Les gestes de l'outil (« Me notifier… », paramètres du hill chart, copier le lien) : l'onglet du projet, pas la lentille Academy (la v1 ne les y offrait pas).
+  gestesOutil: boolean;
   basculerSelection: (id: number) => void;
 };
 const EcranCtx = createContext<Ecran | null>(null);
@@ -257,7 +259,7 @@ export function OutilTaches({
   const minuteur = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const todosetId = donnees.todoset!.id;
   // La sélection des gestes groupés : seulement sur l'onglet du projet, en écriture.
-  const groupes = pageTache && !pageListe && !donnees.projet.read_only;
+  const groupes = pageTache && !pageListe && !depuisAcademy && !donnees.projet.read_only;
   const [selection, setSelection] = useState<number[]>([]);
   // Une tâche qui a quitté l'écran (archivée, déplacée ailleurs, filtrée) n'est plus sélectionnée.
   useEffect(() => {
@@ -347,6 +349,7 @@ export function OutilTaches({
         enReact: pageTache,
         deplacerLOutil,
         selection: groupes ? selection : null,
+        gestesOutil: pageTache && !depuisAcademy,
         basculerSelection,
       }}
     >
@@ -474,7 +477,7 @@ function Tableau({ donnees, onVider, titre }: { donnees: TachesDuProjet; onVider
           </Link>
         )}
       </div>
-      {ecran.enReact && <GestesDeLOutil todoset={todoset} />}
+      {ecran.gestesOutil && <GestesDeLOutil todoset={todoset} />}
       {ecran.selection && ecran.selection.length > 0 && (
         <BarreGroupee
           ids={ecran.selection}

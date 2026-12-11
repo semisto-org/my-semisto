@@ -186,5 +186,31 @@ describe("Tâches : filtre, notification, lien, gestes groupés", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Tout décocher" }));
     await waitFor(() => expect(screen.queryByTestId("barre-groupee")).not.toBeInTheDocument());
     expect(screen.getByRole("checkbox", { name: "Sélectionner « Tailler les pommiers »" })).not.toBeChecked();
+    // Le bouton a disparu avec la barre : le focus va au titre de l'écran, pas sur BODY.
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("heading", { level: 1, name: "Verger d'Erpent" })));
+  });
+
+  it("un geste sans sa saisie rattache l'erreur au champ (aria-invalid, aria-describedby) et lui rend le focus, sans seconde annonce", async () => {
+    const appels = stub(base());
+    renderPage();
+    fireEvent.click(await screen.findByRole("checkbox", { name: "Sélectionner « Tailler les pommiers »" }));
+    const barre = await screen.findByTestId("barre-groupee");
+    fireEvent.click(within(barre).getByRole("button", { name: "Poser l'échéance" }));
+    const champ = within(barre).getByLabelText("Échéance");
+    expect(champ).toHaveAttribute("aria-invalid", "true");
+    const alerte = within(barre).getByRole("alert");
+    expect(alerte).toHaveTextContent("Choisis d'abord une date d'échéance.");
+    expect(champ.getAttribute("aria-describedby")).toBe(alerte.id);
+    expect(document.activeElement).toBe(champ);
+    // Une seule annonce : le role="alert" de la barre ; la région d'état de l'écran reste vide.
+    expect(screen.queryAllByText("Choisis d'abord une date d'échéance.")).toHaveLength(1);
+    expect(appels.some((a) => a.url.includes("/bulk"))).toBe(false);
+
+    fireEvent.click(within(barre).getByRole("button", { name: "Assigner" }));
+    const personne = within(barre).getByRole("combobox", { name: "Assigner à" });
+    expect(personne).toHaveAttribute("aria-invalid", "true");
+    expect(personne.getAttribute("aria-describedby")).toBe(within(barre).getByRole("alert").id);
+    expect(document.activeElement).toBe(personne);
+    expect(champ).not.toHaveAttribute("aria-invalid");
   });
 });

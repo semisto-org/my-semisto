@@ -6,15 +6,19 @@ import {
   useEverythingScreen,
   type EverythingItem,
   type EverythingKey,
-  type EverythingLink,
 } from "../api/everything";
 import { FUSEAU } from "../lib/dates";
-import { V1 } from "../lib/v1";
 import { Icon } from "../ui/Icon";
 import { ListeCherchable } from "../ui/ListeCherchable";
 import { carte, focus } from "./academy/CadreAcademy";
 import { Introuvable } from "./Introuvable";
 import { useFocusALArrivee } from "./projet/annonceDArrivee";
+import { FournisseurVisionneuse } from "./messagerie/Pieces";
+import { useAnnouncer } from "../lib/announce";
+import type { Fichier } from "../api/messagerie";
+import { LigneCommentaire } from "./ToutCommentaire";
+import { LigneFichier } from "./ToutFichier";
+import { Lien } from "./ToutLien";
 
 // « Tout » (v2), d'après la v1 « La totale » (/everything, #772) : un lanceur à
 // quatre cartes (messages, docs et fichiers, tâches, commentaires), et derrière
@@ -30,9 +34,6 @@ const ICONES: Record<EverythingKey, "messagerie" | "projets" | "taches" | "notes
   tasks: "taches",
   comments: "notes",
 };
-
-// Les cartes dont l'écran React n'est pas à parité mènent à la v1 (servie) : une adresse du site, hors de l'app React.
-const CARTES_V1: Partial<Record<EverythingKey, string>> = { files: V1.toutFichiers, comments: V1.toutCommentaires };
 
 export function Tout() {
   const requete = useEverything();
@@ -55,30 +56,19 @@ export function Tout() {
           <ul className="m-0 grid list-none grid-cols-1 gap-3 p-0 sm:grid-cols-2" data-testid="tout-lanceur">
             {requete.data.map((e) => (
               <li key={e.key} className="min-w-0">
-                {(() => {
-                  const v1 = CARTES_V1[e.key as EverythingKey];
-                  const classe = `${carte} flex min-h-11 min-w-0 items-start gap-3 p-4 no-underline hover:bg-loam-900/[.02] ${focus}`;
-                  const contenu = (
-                    <>
-                      <span aria-hidden="true" className="flex h-11 w-11 flex-none items-center justify-center rounded-xl bg-brand-50 text-brand-600">
-                        <Icon name={ICONES[e.key]} size={22} />
-                      </span>
-                      <span className="flex min-w-0 flex-col gap-0.5">
-                        <span className="font-bold text-loam-900">{e.title}</span>
-                        <span className="text-sm text-loam-600">{e.subtitle}</span>
-                      </span>
-                    </>
-                  );
-                  return v1 ? (
-                    <a href={v1} className={classe} data-testid={`tout-carte-${e.key}`}>
-                      {contenu}
-                    </a>
-                  ) : (
-                    <Link to={`/everything/${e.key}`} className={classe} data-testid={`tout-carte-${e.key}`}>
-                      {contenu}
-                    </Link>
-                  );
-                })()}
+                <Link
+                  to={`/everything/${e.key}`}
+                  className={`${carte} flex min-h-11 min-w-0 items-start gap-3 p-4 no-underline hover:bg-loam-900/[.02] ${focus}`}
+                  data-testid={`tout-carte-${e.key}`}
+                >
+                  <span aria-hidden="true" className="flex h-11 w-11 flex-none items-center justify-center rounded-xl bg-brand-50 text-brand-600">
+                    <Icon name={ICONES[e.key]} size={22} />
+                  </span>
+                  <span className="flex min-w-0 flex-col gap-0.5">
+                    <span className="font-bold text-loam-900">{e.title}</span>
+                    <span className="text-sm text-loam-600">{e.subtitle}</span>
+                  </span>
+                </Link>
               </li>
             ))}
           </ul>
@@ -102,6 +92,7 @@ function Ecran({ cle }: { cle: EverythingKey }) {
   const requete = useEverythingScreen(cle, personne);
   const h1 = useRef<HTMLHeadingElement>(null);
   useFocusALArrivee(requete.data ? `tout-${cle}` : null, h1);
+  const [annonce, annoncer] = useAnnouncer();
   const ecran = requete.data;
   const nomPersonne = ecran?.person_id ? ecran.people.find((p) => p.id === ecran.person_id)?.name : undefined;
 
@@ -164,17 +155,45 @@ function Ecran({ cle }: { cle: EverythingKey }) {
               Rien à afficher pour l'instant.
             </p>
           ) : (
-            <ul className={`${carte} m-0 flex list-none flex-col p-1`} aria-label={ecran.title} data-testid="tout-liste">
-              {ecran.items.map((item) => (
-                <Ligne key={item.id} item={item} />
-              ))}
-            </ul>
+            <FournisseurVisionneuse fichiers={cle === "files" ? fichiersApercus(ecran.items) : []}>
+              <ul className={`${carte} m-0 flex list-none flex-col p-1`} aria-label={ecran.title} data-testid="tout-liste">
+                {ecran.items.map((item) =>
+                  cle === "comments" && item.commentaire ? (
+                    <LigneCommentaire
+                      key={item.id}
+                      item={item}
+                      hubId={ecran.hub_id}
+                      annoncer={annoncer}
+                      apresCorbeille={() => {
+                        annoncer("Commentaire mis à la corbeille.");
+                        h1.current?.focus();
+                      }}
+                    />
+                  ) : cle === "files" && item.fichier ? (
+                    <LigneFichier key={item.id} item={item} />
+                  ) : (
+                    <Ligne key={item.id} item={item} />
+                  ),
+                )}
+              </ul>
+            </FournisseurVisionneuse>
           )}
         </>
       )}
+      <p role="status" className="sr-only">
+        {annonce}
+      </p>
     </div>
   );
 }
+
+// Les fichiers que la visionneuse sait ouvrir (images et PDF), dans l'ordre de la liste.
+const fichiersApercus = (items: EverythingItem[]): Fichier[] =>
+  items.flatMap((i) =>
+    i.fichier?.apercu && i.fichier.url_apercu
+      ? [{ id: i.id, nom: i.fichier.nom ?? i.title ?? "Fichier", type: i.fichier.type ?? "", taille: i.fichier.taille ?? 0, genre: i.fichier.apercu, url: i.fichier.url_apercu, telechargement: i.fichier.url_telechargement ?? i.fichier.url_apercu }]
+      : [],
+  );
 
 // Le compte nomme la personne filtrée : changer de filtre change toujours le
 // texte, si bien que la région polie le redit même quand le nombre est le même.
@@ -253,18 +272,6 @@ function Details({ item }: { item: EverythingItem }) {
     );
   if (morceaux.length === 0) return null;
   return <span className="flex min-w-0 flex-wrap gap-1.5">{morceaux}</span>;
-}
-
-function Lien({ lien, className, children }: { lien: EverythingLink; className: string; children: ReactNode }) {
-  return "app" in lien ? (
-    <Link to={lien.app} className={className}>
-      {children}
-    </Link>
-  ) : (
-    <a href={lien.v1} className={className}>
-      {children}
-    </a>
-  );
 }
 
 // L'échec reste monté pendant le nouvel essai : on le choisit sur

@@ -365,6 +365,19 @@ describe("Academy › Tâches", () => {
     expect(screen.getByRole("link", { name: "Toutes" })).toHaveAttribute("aria-current", "page");
   });
 
+  it("en écriture, l'écran Academy n'offre aucun geste que la v1 n'avait pas : ni cases de sélection, ni notification, ni hill chart, ni lien", async () => {
+    stub();
+    renderPage("/academy/taches");
+    const equipe = await screen.findByRole("region", { name: "Équipe Academy" });
+    expect(within(equipe).getByRole("checkbox", { name: "Réserver la salle" })).toBeInTheDocument();
+    expect(within(equipe).queryByRole("checkbox", { name: /Sélectionner/ })).toBeNull();
+    expect(screen.queryByTestId("barre-groupee")).toBeNull();
+    expect(screen.queryByRole("button", { name: /Me notifier/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: /Ne plus me notifier/ })).toBeNull();
+    expect(screen.queryByText("Paramètres du hill chart")).toBeNull();
+    expect(screen.queryByText("Copier le lien")).toBeNull();
+  });
+
   it("les gestes de la v1 (renommer, ordre, groupes, menus ···) sont ceux de l'onglet Tâches d'un projet : pages React, plus de page v1", async () => {
     const [equipeBloc, ...autres] = TACHES.projets;
     const deuxListes = { ...equipeBloc!, todoset: { ...equipeBloc!.todoset!, listes: [...equipeBloc!.todoset!.listes, { ...equipeBloc!.todoset!.listes[0]!, id: 53, title: "Logistique", taches: [] }] } };

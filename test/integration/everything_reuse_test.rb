@@ -77,7 +77,7 @@ class EverythingReuseTest < ActionDispatch::IntegrationTest
     get vault_path(@vault, ancienne: 1)
     assert_match(/data-testid="vault-item"/, response.body, "outil")
 
-    get everything_files_path
+    get everything_files_path(ancienne: 1)
     assert_match(/data-testid="vault-item"/, response.body, "agrégat : la carte du coffre, réutilisée")
     # …mais SANS la case de lot : elle est reliée à `form#vault-bulk`, absent ici.
     assert_no_match(/data-testid="vault-select-box"/, response.body,
@@ -92,7 +92,7 @@ class EverythingReuseTest < ActionDispatch::IntegrationTest
     get todo_path(@tache, ancienne: 1)
     assert_match(/data-testid="comment"/, response.body, "outil")
 
-    get everything_comments_path
+    get everything_comments_path(ancienne: 1)
     assert_match(/data-testid="comment"/, response.body, "agrégat : la ligne de la spine, réutilisée")
   end
 
@@ -101,8 +101,8 @@ class EverythingReuseTest < ActionDispatch::IntegrationTest
   test "les QUATRE vues rendent leur famille, et disent d'où vient chaque élément" do
     { everything_messages_path(ancienne: 1) => "Point météo de la semaine",
       everything_tasks_path(ancienne: 1) => "Tailler les pommiers",
-      everything_files_path => "Compte-rendu de chantier",
-      everything_comments_path => "Bien noté" }.each do |chemin, attendu|
+      everything_files_path(ancienne: 1) => "Compte-rendu de chantier",
+      everything_comments_path(ancienne: 1) => "Bien noté" }.each do |chemin, attendu|
       get chemin
       assert_response :success, chemin
       assert_match(/#{Regexp.escape(attendu)}/, response.body, chemin)
@@ -149,8 +149,8 @@ class EverythingReuseTest < ActionDispatch::IntegrationTest
     sign_in_as autre
     post switch_hub_path(@hub)
 
-    [ everything_messages_path(ancienne: 1), everything_files_path,
-      everything_tasks_path(ancienne: 1), everything_comments_path ].each do |chemin|
+    [ everything_messages_path(ancienne: 1), everything_files_path(ancienne: 1),
+      everything_tasks_path(ancienne: 1), everything_comments_path(ancienne: 1) ].each do |chemin|
       get chemin
       assert_response :success, chemin
       assert_no_match(/SECRET DE POLICHINELLE/, response.body, "fuite sur #{chemin}")

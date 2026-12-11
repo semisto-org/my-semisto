@@ -75,19 +75,25 @@ module FilDuRecording
   def commentaires_de(recording, user = nil)
     liste = recording.comments.includes(:creator, recordable: [ :rich_text_body, { voice_note_attachment: :blob } ]).to_a
     menu = CommentMenuFields.new(liste, viewer: user, writable: user.present? && recording.bucket.writable_by?(user))
-    liste.map do |c|
-      commentaire = c.recordable
-      champs = menu.for(c)
-      {
-        id: c.id,
-        auteur: commentaire.inbound? ? { id: nil, name: commentaire.author_label } : personne(c.creator),
-        created_at: c.created_at.iso8601,
-        body_html: html(commentaire.body, "h1" => "h3", "h2" => "h3"),
-        nature: commentaire.kind,
-        note_vocale: FilDuRecording.note_vocale(commentaire.voice_note),
-        source_html: (source_html_avec_pieces(commentaire.body) if champs[:can_edit] && source_editable_avec_pieces?(commentaire.body))
-      }.merge(champs)
-    end
+    liste.map { |c| commentaire_en_hash(c, menu.for(c)) }
+  end
+
+  # Un commentaire tel que le disent les écrans React : son auteur (le courrier
+  # pour une réponse entrante), son corps, sa nature, sa note vocale, son texte
+  # source quand il est corrigeable, et les champs de son menu (`champs`, de
+  # `CommentMenuFields`). Écrit une fois pour le fil d'une page et pour « Tout »
+  # > Commentaires, où les commentaires de plusieurs projets se côtoient.
+  def commentaire_en_hash(c, champs)
+    commentaire = c.recordable
+    {
+      id: c.id,
+      auteur: commentaire.inbound? ? { id: nil, name: commentaire.author_label } : personne(c.creator),
+      created_at: c.created_at.iso8601,
+      body_html: html(commentaire.body, "h1" => "h3", "h2" => "h3"),
+      nature: commentaire.kind,
+      note_vocale: FilDuRecording.note_vocale(commentaire.voice_note),
+      source_html: (source_html_avec_pieces(commentaire.body) if champs[:can_edit] && source_editable_avec_pieces?(commentaire.body))
+    }.merge(champs)
   end
 
   def personne(u) = u && { id: u.id, name: u.display_name }

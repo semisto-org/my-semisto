@@ -74,7 +74,7 @@ module Api
       # (aucune liste, ou aucune tâche à soi sous « Les miennes ») ne prend pas de
       # place ; la session choisie se montre toujours, outil absent compris.
       def bloc(projet, choisi:, miennes:)
-        taches = TachesDuProjet.new(Current.user, projet).as_json
+        taches = TachesDuProjet.new(Current.user, projet, gestes: false).as_json
         todoset = taches[:todoset]
         return (choisi ? [ projet, taches ] : nil) unless todoset
 
