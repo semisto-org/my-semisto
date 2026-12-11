@@ -8,13 +8,15 @@ import {
   useOuvertes,
   useTerminees,
   type HubRef,
+  type PoleDeLigne,
   type Rappel,
   type Tache,
 } from "../api/myTasks";
 import { useAccount, useSaveWeeklyTasksEmail } from "../api/account";
 import { useAnnouncer } from "../lib/announce";
-import { ecartEnJours, echeance } from "../lib/dates";
-import { ouvrirProjet, ouvrirRecording } from "../lib/v1";
+import { ecartEnJours, echeance, FUSEAU } from "../lib/dates";
+import { ouvrirMessageGarde, ouvrirProjet, ouvrirRecording } from "../lib/v1";
+import { Avatar } from "../ui/Avatar";
 import { Echec as EchecPartage, echecInitial } from "../ui/Echec";
 import { GestesDeLigne, NouvelleTache } from "./MesTachesGestes";
 
@@ -24,6 +26,8 @@ import { GestesDeLigne, NouvelleTache } from "./MesTachesGestes";
 //   • Toutes : par échéance ;
 //   • Assignées par moi : par personne ;
 //   • Terminées : les plus récentes.
+// « Toutes » se groupe par échéance (la maquette) ou par projet puis liste, avec la
+// pastille du pôle (le groupement de la v1) : `?groupe=projet`.
 // Cocher et étoiler passent par les gestes de la spine (api/myTasks.ts). Les
 // gestes de la popup v1 (création rapide, déplacer, archiver) sont dans
 // MesTachesGestes.tsx.
@@ -53,6 +57,8 @@ const champ =
 export function MesTaches() {
   const [params, setParams] = useSearchParams();
   const vue = (VUES.find((v) => v.id === params.get("vue"))?.id ?? "jour") as Vue;
+  // Le groupement de « Toutes » : par échéance (défaut) ou par projet puis liste.
+  const parProjet = params.get("groupe") === "projet";
   const [texte, setTexte] = useState(() => params.get("q") ?? "");
   const [hub, setHub] = useState<string>("");
   const [projet, setProjet] = useState("");
@@ -191,6 +197,21 @@ export function MesTaches() {
               </select>
             </>
           )}
+          {vue === "toutes" && (
+            <div role="group" aria-label="Grouper les tâches" className="flex gap-1 rounded-xl bg-loam-100 p-1">
+              {([["echeance", "Par échéance"], ["projet", "Par projet"]] as const).map(([id, libelle]) => (
+                <button
+                  key={id}
+                  type="button"
+                  aria-pressed={(id === "projet") === parProjet}
+                  onClick={() => setParams(id === "projet" ? { vue: "toutes", groupe: "projet" } : { vue: "toutes" }, { replace: true })}
+                  className={`min-h-11 rounded-lg px-3 text-sm font-bold ${(id === "projet") === parProjet ? "bg-white text-brand-800 shadow-sm" : "text-loam-600 hover:text-brand-800"}`}
+                >
+                  {libelle}
+                </button>
+              ))}
+            </div>
+          )}
           {(vue === "jour" || vue === "toutes") && (
             <>
               <label className="sr-only" htmlFor="filtre-projet">
@@ -215,6 +236,8 @@ export function MesTaches() {
           <Echec onRetry={() => void ouvertes.refetch()} />
         ) : vue === "jour" ? (
           <MaJournee lignes={duJour} date={date} nomDuHub={nomDuHub} total={lignesOuvertes.length} />
+        ) : parProjet ? (
+          <ParProjet lignes={filtrees} date={date} nomDuHub={nomDuHub} />
         ) : (
           <Toutes lignes={filtrees} date={date} nomDuHub={nomDuHub} />
         )
@@ -225,31 +248,43 @@ export function MesTaches() {
           <Echec onRetry={() => void confiees.refetch()} />
         ) : (
           <>
+            <Perimetre total={groupesConfies.reduce((n, g) => n + g.taches.length, 0)} />
             {groupesConfies.length === 0 ? (
-              <Vide>{texte.trim() ? "Aucune tâche confiée ne correspond à ce filtre." : "Tu n'as confié aucune tâche en cours."}</Vide>
+              texte.trim() ? (
+                <Vide>Aucune tâche confiée ne correspond à ce filtre.</Vide>
+              ) : (
+                <div className="rounded-2xl border border-dashed border-loam-300 px-5 py-6" data-testid="assigned-blank">
+                  <p className="m-0 font-bold text-loam-800">Rien en attente</p>
+                  <p className="m-0 mt-1 text-sm text-loam-600">Les tâches et les cartes que tu confies à quelqu'un d'autre apparaissent ici tant qu'elles ne sont pas faites.</p>
+                </div>
+              )
             ) : (
               groupesConfies.map((g) => (
-                <Groupe key={g.person.id} titre={g.person.name}>
+                <Groupe key={g.person.id} titre={g.person.name} entete={<EnteteDePersonne nom={g.person.name} n={g.taches.length} />}>
                   {g.taches.map((t) => (
                     <LigneTache key={`t${t.id}`} ligne={{ kind: "tache", t }} date={confiees.data.date} hub={nomDuHub(t.hub_id)} lectureSeule />
                   ))}
                 </Groupe>
               ))
             )}
-            {faitesConfiees.length > 0 && (
-              <details className="flex flex-col gap-4">
-                <summary className="min-h-11 cursor-pointer py-2 font-bold text-brand-700">Voir ce qui est fait</summary>
-                <div className="mt-4 flex flex-col gap-6">
-                  {faitesConfiees.map((g) => (
-                    <Groupe key={g.person.id} titre={`${g.person.name}, fait`}>
+            <details className="flex flex-col gap-4" open={params.get("fait") === "1" || undefined} data-testid="assigned-completed">
+              <summary className="min-h-11 cursor-pointer py-2 font-bold text-brand-700">Voir ce qui est fait</summary>
+              <div className="mt-4 flex flex-col gap-6">
+                {faitesConfiees.length === 0 ? (
+                  <p className="m-0 text-sm text-loam-600" data-testid="assigned-completed-blank">
+                    {texte.trim() ? "Aucune tâche faite ne correspond à ce filtre." : "Rien de terminé pour l'instant."}
+                  </p>
+                ) : (
+                  faitesConfiees.map((g) => (
+                    <Groupe key={g.person.id} titre={`${g.person.name}, fait`} entete={<EnteteDePersonne nom={g.person.name} n={g.taches.length} fait />}>
                       {g.taches.map((t) => (
                         <LigneTache key={`t${t.id}`} ligne={{ kind: "tache", t }} date="" hub={nomDuHub(t.hub_id)} faite lectureSeule />
                       ))}
                     </Groupe>
-                  ))}
-                </div>
-              </details>
-            )}
+                  ))
+                )}
+              </div>
+            </details>
           </>
         )
       ) : terminees.isPending ? (
@@ -337,6 +372,9 @@ function EmailDuLundi({ annoncer }: { annoncer: (message: string) => void }) {
   );
 }
 
+// « 30 nov. » : la date d'achèvement d'une tâche faite, à Bruxelles.
+const jourCourtFr = (iso: string) => new Intl.DateTimeFormat("fr-BE", { day: "numeric", month: "short", timeZone: FUSEAU }).format(new Date(iso));
+
 // « cloture » trouve « Clôture », comme le filtre de la v1.
 const plat = (s: string) => s.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
 
@@ -419,16 +457,31 @@ function Sous({ titre, lignes, date, nomDuHub }: { titre: string; lignes: Ligne[
   );
 }
 
-function Groupe({ titre, children }: { titre: string; children: ReactNode }) {
+function Groupe({ titre, entete, children }: { titre: string; entete?: ReactNode; children: ReactNode }) {
   return (
     <section className={carte} aria-label={titre}>
-      <h2 className="m-0 pt-4 text-lg font-black text-brand-800">{titre}</h2>
+      <h2 className="m-0 pt-4 text-lg font-black text-brand-800">{entete ?? titre}</h2>
       <div className="pb-2">{children}</div>
     </section>
   );
 }
 
-function LigneTache({ ligne, date, hub, faite = false, lectureSeule = false }: { ligne: Ligne; date: string; hub: string | null; faite?: boolean; lectureSeule?: boolean }) {
+function LigneTache({
+  ligne,
+  date,
+  hub,
+  faite = false,
+  lectureSeule = false,
+  sansProjet = false,
+}: {
+  ligne: Ligne;
+  date: string;
+  hub: string | null;
+  faite?: boolean;
+  lectureSeule?: boolean;
+  // Le groupement par projet nomme déjà le projet et la liste : la ligne ne les répète pas.
+  sansProjet?: boolean;
+}) {
   const cocher = useCocher();
   const cocherRappel = useCocherRappel();
   const journee = useMaJournee();
@@ -436,9 +489,11 @@ function LigneTache({ ligne, date, hub, faite = false, lectureSeule = false }: {
   const due = echeanceDe(ligne);
   const enRetard = !faite && !!due && !!date && ecartEnJours(due, date) < 0;
   const enCours = cocher.isPending || cocherRappel.isPending;
-  const cochee = faite || (enCours && !cocher.isError && !cocherRappel.isError);
+  // Un rappel terminé se rouvre (la v1 le décoche depuis ses terminées) ; une tâche terminée ne se décoche pas d'ici.
+  const rouvrable = ligne.kind === "rappel" && faite;
+  const cochee = rouvrable ? !enCours || cocherRappel.isError : faite || (enCours && !cocher.isError && !cocherRappel.isError);
   const t = ligne.kind === "tache" ? ligne.t : null;
-  const peutCocher = !lectureSeule && (ligne.kind === "rappel" || !!t?.completable);
+  const peutCocher = rouvrable || (!lectureSeule && (ligne.kind === "rappel" || !!t?.completable));
   const echec = cocher.isError || cocherRappel.isError || journee.isError;
 
   const annoncer = useContext(Annonce);
@@ -463,12 +518,12 @@ function LigneTache({ ligne, date, hub, faite = false, lectureSeule = false }: {
   };
   const apresCocher = () => {
     focusApresDisparition();
-    annoncer(`« ${titre} » est faite.`);
+    annoncer(rouvrable ? `« ${titre} » est rouvert.` : `« ${titre} » est faite.`);
   };
 
   const surCocher = () => {
     if (ligne.kind === "tache") cocher.mutate({ id: ligne.t.id, hubId: ligne.t.hub_id, fait: true }, { onSuccess: apresCocher });
-    else cocherRappel.mutate({ id: ligne.r.id, hubId: ligne.r.hub_id, fait: true }, { onSuccess: apresCocher });
+    else cocherRappel.mutate({ id: ligne.r.id, hubId: ligne.r.hub_id, fait: !rouvrable }, { onSuccess: apresCocher });
   };
 
   return (
@@ -483,7 +538,7 @@ function LigneTache({ ligne, date, hub, faite = false, lectureSeule = false }: {
           type="button"
           onClick={surCocher}
           disabled={enCours}
-          aria-label={`Marquer « ${titre} » comme faite`}
+          aria-label={rouvrable ? `Rouvrir « ${titre} »` : `Marquer « ${titre} » comme faite`}
           className="-m-2.5 flex h-11 w-11 flex-none items-center justify-center"
         >
           <span aria-hidden="true" className={`h-5 w-5 rounded-md border-2 ${cochee ? "border-brand-600 bg-brand-600" : "border-loam-400"}`} />
@@ -494,7 +549,11 @@ function LigneTache({ ligne, date, hub, faite = false, lectureSeule = false }: {
       <div className="min-w-0 flex-1 basis-[calc(100%-2.25rem)] sm:basis-0">
         <p className={`m-0 font-bold ${cochee ? "text-loam-500 line-through" : ""}`}>
           {t ? (
-            t.in_todoset && t.project_id ? (
+            t.lien ? (
+              <Link to={t.lien} className="text-loam-900 no-underline hover:underline">
+                {titre}
+              </Link>
+            ) : t.in_todoset && t.project_id ? (
               <Link to={`/projets/${t.project_id}/todos/${t.id}`} className="text-loam-900 no-underline hover:underline">
                 {titre}
               </Link>
@@ -509,15 +568,26 @@ function LigneTache({ ligne, date, hub, faite = false, lectureSeule = false }: {
         </p>
         <p className={`${discret} flex min-w-0 flex-wrap items-center gap-x-1.5`}>
           {ligne.kind === "rappel" && <span className="flex-none rounded-full bg-humus-100 px-2 py-px text-xs font-bold text-humus-700">Rappel</span>}
-          {(t?.project || t?.list) && (
+          {!sansProjet && (t?.project || t?.list || t?.carte) && (
             <span className="min-w-0 max-w-full truncate">
               {t?.project && t.project_id && (
-                <a href={ouvrirProjet(t.project_id)} className="text-loam-500">
+                <a
+                  href={ouvrirProjet(t.project_id)}
+                  className={t.pole ? "inline-flex max-w-full items-center rounded-full px-2.5 py-0.5 text-xs font-semibold no-underline hover:underline" : "text-loam-500"}
+                  style={styleDuPole(t.pole)}
+                  data-testid="tache-projet"
+                  data-pole={t.pole?.key ?? "default"}
+                >
                   {t.project}
                 </a>
               )}
-              {t?.list ? ` · ${t.list}` : ""}
+              {t && (t.carte ? ` · ${sousGroupeDe(t)}` : t.list ? ` · ${t.list}` : "")}
             </span>
+          )}
+          {ligne.kind === "rappel" && ligne.r.saved_message_id && (
+            <a href={ouvrirMessageGarde(ligne.r.saved_message_id)} className="text-xs font-bold text-brand-700 hover:underline" data-testid="my-reminder-message">
+              Voir le message
+            </a>
           )}
           {hub && (
             <>
@@ -526,6 +596,18 @@ function LigneTache({ ligne, date, hub, faite = false, lectureSeule = false }: {
             </>
           )}
         </p>
+        {t && (t.assignees?.length ?? 0) > 0 && (
+          <ul aria-label="Assignée à" className="m-0 mt-1 flex list-none flex-wrap gap-1 p-0" data-testid="tache-assignes">
+            {t.assignees?.map((a) => (
+              <li key={a.id} className="inline-flex items-center gap-1 rounded-full bg-loam-100 py-0.5 pl-0.5 pr-2 text-xs text-loam-700" data-testid="my-task-assignee">
+                <span aria-hidden="true">
+                  <Avatar name={a.name} size={20} />
+                </span>
+                {a.short}
+              </li>
+            ))}
+          </ul>
+        )}
         {echec && (
           <p role="alert" className="m-0 text-sm text-danger-700">
             Ça n'a pas marché. Réessaie.
@@ -533,6 +615,12 @@ function LigneTache({ ligne, date, hub, faite = false, lectureSeule = false }: {
         )}
       </div>
       <div className="ml-9 flex flex-none items-center gap-3 sm:ml-0" data-testid="tache-gestes-ligne">
+      {faite && (t?.completed_at ?? (ligne.kind === "rappel" ? ligne.r.completed_at : null)) && (
+        <span className="flex-none text-sm text-loam-500" data-testid="tache-faite-le">
+          <span className="sr-only">Faite le </span>
+          {jourCourtFr(String(t?.completed_at ?? (ligne.kind === "rappel" ? ligne.r.completed_at : "")))}
+        </span>
+      )}
       {due && date && (
         <span className={`flex-none text-sm ${enRetard ? "font-bold text-danger-700" : "text-loam-500"}`}>
           {enRetard && <span className="sr-only">En retard : </span>}
@@ -585,6 +673,133 @@ function LigneTache({ ligne, date, hub, faite = false, lectureSeule = false }: {
     )}
     </div>
   );
+}
+
+// Ce que « Assignées par moi » montre : le périmètre annoncé (« Reste à faire ») et le total, comme le bandeau de la v1.
+function Perimetre({ total }: { total: number }) {
+  return (
+    <p className="m-0 flex items-center gap-3 text-xs font-bold uppercase tracking-[0.12em] text-loam-600" data-testid="assigned-scope">
+      Reste à faire
+      {total > 0 && (
+        <span className="font-semibold tabular-nums" data-testid="assigned-scope-count">
+          {total}
+        </span>
+      )}
+      <span aria-hidden="true" className="h-px flex-1 bg-loam-200" />
+    </p>
+  );
+}
+
+// Le titre d'un groupe de « Assignées par moi » : l'avatar, le nom et le compte de la personne.
+function EnteteDePersonne({ nom, n, fait = false }: { nom: string; n: number; fait?: boolean }) {
+  return (
+    <span className="inline-flex items-center gap-2">
+      <span aria-hidden="true">
+        <Avatar name={nom} size={24} />
+      </span>
+      <span data-testid="assigned-person">{fait ? `${nom}, fait` : nom}</span>
+      <span className="text-sm font-normal text-loam-600">
+        <span className="sr-only">, </span>({n})
+      </span>
+    </span>
+  );
+}
+
+// Le groupement de la v1 : projet (la pastille de son pôle), puis liste (ou « Table de cartes : colonne »), puis les lignes.
+// Un rappel n'a pas de projet : il a son bloc, avant le reste, comme dans la v1.
+function ParProjet({ lignes, date, nomDuHub }: { lignes: Ligne[]; date: string; nomDuHub: NomDuHub }) {
+  const taches = lignes.filter((l): l is Extract<Ligne, { kind: "tache" }> => l.kind === "tache");
+  const rappels = lignes.filter((l) => l.kind === "rappel");
+  const prioritaires = taches.filter((l) => l.t.prioritaire);
+  const reste = taches.filter((l) => !l.t.prioritaire);
+  if (lignes.length === 0) return <Vide>Aucune tâche ouverte ne correspond.</Vide>;
+  return (
+    <>
+      <Groupe titre="Tâches prioritaires">
+        {prioritaires.length === 0 ? (
+          <p className={`${discret} py-3`} data-testid="up-next-blank">
+            Étoile une tâche pour la placer dans tes tâches prioritaires.
+          </p>
+        ) : (
+          <GroupesDeProjets lignes={prioritaires} date={date} nomDuHub={nomDuHub} />
+        )}
+      </Groupe>
+      {rappels.length > 0 && (
+        <Groupe titre="Mes rappels">
+          {rappels.map((l) => (
+            <LigneTache key={cle(l)} ligne={l} date={date} hub={nomDuHub(hubDe(l))} />
+          ))}
+        </Groupe>
+      )}
+      {reste.length > 0 && (
+        <Groupe titre="Le reste de mes tâches">
+          <GroupesDeProjets lignes={reste} date={date} nomDuHub={nomDuHub} />
+        </Groupe>
+      )}
+    </>
+  );
+}
+
+const sousGroupeDe = (t: Tache) => (t.carte ? `Table de cartes : ${t.colonne ?? ""}`.trim() : (t.lieu?.title ?? t.list ?? "Sans liste"));
+const parNom = (a: string, b: string) => a.toLowerCase().localeCompare(b.toLowerCase(), "fr");
+const echeanceTriee = (a: Tache, b: Tache) => (a.due_on ?? "9999").localeCompare(b.due_on ?? "9999") || a.id - b.id;
+
+function GroupesDeProjets({ lignes, date, nomDuHub }: { lignes: Extract<Ligne, { kind: "tache" }>[]; date: string; nomDuHub: NomDuHub }) {
+  const projets = new Map<string, { nom: string; t: Tache; sous: Map<string, Tache[]> }>();
+  for (const { t } of lignes) {
+    const cleProjet = String(t.project_id ?? t.project ?? "");
+    const projet = projets.get(cleProjet) ?? { nom: t.project ?? "Sans projet", t, sous: new Map<string, Tache[]>() };
+    const sous = sousGroupeDe(t);
+    projet.sous.set(sous, [...(projet.sous.get(sous) ?? []), t]);
+    projets.set(cleProjet, projet);
+  }
+  return (
+    <>
+      {[...projets.values()]
+        .sort((a, b) => parNom(a.nom, b.nom))
+        .map((projet) => (
+          <div key={`${projet.t.project_id}-${projet.nom}`} className="mt-4 first:mt-2" data-testid="my-tasks-project">
+            {projet.t.project_id ? (
+              <a href={ouvrirProjet(projet.t.project_id)} className={`${pastillePole(projet.t.pole)} no-underline hover:underline`} style={styleDuPole(projet.t.pole)} data-testid="my-tasks-project-name" data-pole={projet.t.pole?.key ?? "default"}>
+                {projet.nom}
+              </a>
+            ) : (
+              <span className={pastillePole(projet.t.pole)}>{projet.nom}</span>
+            )}
+            {[...projet.sous.entries()]
+              .sort(([a], [b]) => parNom(a, b))
+              .map(([libelle, ts]) => {
+                const url = ts[0]?.lieu?.url;
+                return (
+                  <div key={libelle} className="mt-2">
+                    <h3 className="m-0 text-sm font-bold text-loam-800" data-testid="my-tasks-sublist">
+                      {url ? (
+                        <Link to={url} className="text-loam-800 hover:underline" data-testid="my-tasks-sublist-link">
+                          {libelle}
+                        </Link>
+                      ) : (
+                        libelle
+                      )}
+                    </h3>
+                    {[...ts].sort(echeanceTriee).map((t) => (
+                      <LigneTache key={`t${t.id}`} ligne={{ kind: "tache", t }} date={date} hub={nomDuHub(t.hub_id)} sansProjet />
+                    ))}
+                  </div>
+                );
+              })}
+          </div>
+        ))}
+    </>
+  );
+}
+
+// La pastille d'un projet prend la teinte de son pôle (fond à 12 %, encre calculée pour être lue) ; prune sans pôle.
+const pastillePole = (pole: PoleDeLigne | null | undefined) =>
+  `inline-flex max-w-full items-center rounded-full px-3 py-1 text-sm font-semibold ${pole ? "" : "bg-loam-100 text-loam-700"}`;
+const styleDuPole = (pole: PoleDeLigne | null | undefined) => (pole ? { background: fondDuPole(pole.color), color: pole.ink } : undefined);
+function fondDuPole(hex: string) {
+  const n = /^#[0-9a-f]{6}$/i.test(hex) ? hex : "#5b5781";
+  return `rgba(${parseInt(n.slice(1, 3), 16)},${parseInt(n.slice(3, 5), 16)},${parseInt(n.slice(5, 7), 16)},0.12)`;
 }
 
 function Chargement() {

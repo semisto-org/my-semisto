@@ -85,7 +85,7 @@ class LiveFilteringTest < ActionDispatch::IntegrationTest
                                    recordable: Todo.new, title: "Poser la clôture")
     Current.set(user: @user) { recording.recordable.assignees << @user }
 
-    get my_tasks_path(q: "cloture")
+    get my_tasks_path(ancienne: 1, q: "cloture")
     assert_response :success
     assert_filtre_vivant frame: "mes-taches-resultats", champ: "[data-testid=my-tasks-filter]"
     # « À suivre » vit DANS le frame : la laisser dehors la figerait à la frappe.
@@ -94,7 +94,7 @@ class LiveFilteringTest < ActionDispatch::IntegrationTest
 
     # L'onglet « Ce que j'ai confié » rend le MÊME frame : le partial des onglets
     # n'en nomme qu'un, chaque page rend le sien.
-    get my_assigned_tasks_path
+    get my_assigned_tasks_path(ancienne: 1)
     assert_response :success
     assert_filtre_vivant frame: "mes-taches-resultats", champ: "[data-testid=my-tasks-filter]"
   end

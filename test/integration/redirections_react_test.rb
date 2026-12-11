@@ -1393,6 +1393,25 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
     end
   end
 
+  # Mes tâches et « Ce que j'ai confié » : leur écran React (`/app/taches`) est à parité depuis la PR « Mes tâches ».
+  def lignes_taches
+    [
+      [ "my_tasks#index", my_tasks_path, "/app/taches" ],
+      [ "my_tasks#assigned", my_assigned_tasks_path, "/app/taches?vue=confiees" ]
+    ]
+  end
+
+  test "Mes tâches et « Ce que j'ai confié » de la v1 redirigent vers l'écran React, avec le filtre et le dépli des terminées" do
+    lignes_taches.each do |cle, v1, react|
+      get v1
+      assert_redirected_to react, "#{cle} (#{v1})"
+    end
+    get my_tasks_path(completed: "1", q: "  greffons  ")
+    assert_redirected_to "/app/taches?q=greffons&vue=terminees"
+    get my_assigned_tasks_path(completed: "1", q: "greffons")
+    assert_redirected_to "/app/taches?fait=1&q=greffons&vue=confiees"
+  end
+
   test "Réglages fin : « Créer la page » mène à la réunion ou à l'événement selon son mode, jamais selon la requête" do
     decor_reglages_fin
     get new_schedule_entry_page_path(@evenement, reunion: "false")
@@ -1577,10 +1596,9 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
     assert_redirected_to hub_settings_root_path
   end
 
-  test "Mes tâches, « Ce que j'ai confié », Tout > Fichiers et Tout > Commentaires ne redirigent pas : la page v1 est servie sans `ancienne`" do
+  test "Tout > Fichiers et Tout > Commentaires ne redirigent pas : la page v1 est servie sans `ancienne`" do
     decor_transverse
-    [ my_tasks_path, my_tasks_path(completed: "1", q: "greffons"), my_assigned_tasks_path, my_assigned_tasks_path(completed: "1"),
-      everything_files_path, everything_files_path(person_id: @collegue.id), everything_comments_path, everything_comments_path(person_id: @collegue.id) ].each do |chemin|
+    [ everything_files_path, everything_files_path(person_id: @collegue.id), everything_comments_path, everything_comments_path(person_id: @collegue.id) ].each do |chemin|
       get chemin
       assert_response :success, chemin
     end
@@ -1638,7 +1656,7 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
   end
 
   test "écrans transverses : sans connexion, la porte d'entrée, jamais l'écran React" do
-    chemins = lignes_transverses.map { |_, v1, _| v1 }
+    chemins = (lignes_transverses + lignes_taches).map { |_, v1, _| v1 }
     sign_out
     chemins.each do |chemin|
       get chemin
@@ -1649,7 +1667,7 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
   test "écrans transverses : sans hub choisi, le choix du hub, jamais l'écran React" do
     # Un compte sans hub courant garde la garde de la v1 (`require_hub`) : la redirection vient APRÈS elle.
     neuf = User.create!(email_address: "sans-hub-transverse@exemple.org", first_name: "Noa", last_name: "Sanshub", password: "secret-secret-1")
-    chemins = lignes_transverses.map { |_, v1, _| v1 }
+    chemins = (lignes_transverses + lignes_taches).map { |_, v1, _| v1 }
     sign_out
     sign_in_as neuf
     chemins.each do |chemin|
@@ -1662,7 +1680,7 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
     decor_transverse
     [ everything_path, everything_messages_path, everything_tasks_path,
       reports_path, upcoming_report_path, overdue_report_path, unassigned_report_path, throughput_report_path, timesheets_report_path,
-      my_activity_path, boosts_path, my_bookmarks_path, my_timesheets_path ].each do |chemin|
+      my_activity_path, boosts_path, my_bookmarks_path, my_timesheets_path, my_tasks_path, my_assigned_tasks_path ].each do |chemin|
       get chemin, params: { ancienne: 1 }
       assert_response :success, chemin
     end
@@ -1671,7 +1689,7 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
   test "écrans transverses : en prise d'identité, la page v1 reste servie (l'écran React ne s'ouvre pas au nom d'un autre)" do
     @user.update!(superadmin: true)
     post network_impersonations_path, params: { user_id: users(:two).id, hub_id: @hub.id }
-    [ everything_path, reports_path, my_activity_path, boosts_path, my_bookmarks_path, my_timesheets_path ].each do |chemin|
+    [ everything_path, reports_path, my_activity_path, boosts_path, my_bookmarks_path, my_timesheets_path, my_tasks_path, my_assigned_tasks_path ].each do |chemin|
       get chemin
       assert_response :success, chemin
       assert_select "[data-testid=impersonation-banner]"
@@ -1689,7 +1707,7 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
     decor_projets
     decor_reglages_fin
     decor_transverse
-    assert_equal (RedirectionReact::ENTREES.keys.reject { |cle| cle.start_with?("my_semisto/") } - [ "academio/experience_conversations#show" ]).sort, (lignes + lignes_reglages + lignes_projets + lignes_outils + lignes_pages_de_projet + lignes_gestes + lignes_evenements + lignes_transverses + lignes_reglages_fin).map(&:first).sort
+    assert_equal (RedirectionReact::ENTREES.keys.reject { |cle| cle.start_with?("my_semisto/") } - [ "academio/experience_conversations#show" ]).sort, (lignes + lignes_reglages + lignes_projets + lignes_outils + lignes_pages_de_projet + lignes_gestes + lignes_evenements + lignes_transverses + lignes_reglages_fin + lignes_taches).map(&:first).sort
   end
 
   test "le fil d'une conversation Experience : id du hub redirigé vers son fil React" do

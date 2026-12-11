@@ -129,7 +129,7 @@ class CadreEcransTest < ActionDispatch::IntegrationTest
 
   test "dans le cadre, le reste suit : Activité, Réglages du hub, rapports, Mes tâches" do
     # Les rapports et les réglages du hub sont des écrans React, comme Mes tâches : leur page v1 se lit en `?ancienne=1`, que mesurent les sondes.
-    [ activity_feed_path, hub_settings_root_path(ancienne: 1), reports_path(ancienne: 1), my_tasks_path ].each do |chemin|
+    [ activity_feed_path, hub_settings_root_path(ancienne: 1), reports_path(ancienne: 1), my_tasks_path(ancienne: 1) ].each do |chemin|
       get chemin
       follow_redirect! if response.redirect?
       assert_response :success, chemin
