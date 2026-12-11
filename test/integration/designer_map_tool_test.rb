@@ -50,6 +50,7 @@ class DesignerMapToolTest < ActionDispatch::IntegrationTest
       post project_tools_path(@project), params: { kind: "designer_map", url: "https://example.org/jardin" }
     end
     follow_redirect!
+    get edit_project_path(@project, ancienne: 1)
     assert_match "carte du Semisto Designer", response.body
   end
 

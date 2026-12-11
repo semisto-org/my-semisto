@@ -1012,7 +1012,7 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
     decor_projets
     simple = users(:two)
     Membership.find_by!(user: simple, hub: @hub).update!(role: "member")
-    @projet.project_memberships.find_or_create_by!(user: simple)
+    @projet.project_memberships.find_or_create_by!(user: simple).update!(role: "member")
     sign_out
     sign_in_as simple
     post switch_hub_path(@hub)

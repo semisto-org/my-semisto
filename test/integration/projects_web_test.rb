@@ -23,6 +23,7 @@ class ProjectsWebTest < ActionDispatch::IntegrationTest
       post project_tools_path(project), params: { kind: "message_board", name: "Annonces" }
     end
     follow_redirect!
+    get edit_project_path(project, ancienne: 1)
     assert_match "Annonces", response.body
   end
 
