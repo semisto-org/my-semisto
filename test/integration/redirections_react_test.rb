@@ -1662,7 +1662,7 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
     base = "/app/recherche?hub=#{@hub.id}"
     get search_path(q: "  pommiers  ", tool: "chats", sort: "most_recent", range: "all_time", person_id: @collegue.id,
                     hide_chats: "1", archived: "1", project_ids: [ @projet_transverse.id, @projet_transverse.id + 1 ])
-    assert_redirected_to "#{base}&archives=1&outil=chats&periode=all_time&personne=#{@collegue.id}&projets=#{@projet_transverse.id}%2C#{@projet_transverse.id + 1}&q=pommiers&sans_chats=1&tri=most_recent"
+    assert_redirected_to "/app/recherche?archives=1&hub=#{@hub.id}&outil=chats&periode=all_time&personne=#{@collegue.id}&projets=#{@projet_transverse.id}%2C#{@projet_transverse.id + 1}&q=pommiers&sans_chats=1&tri=most_recent"
 
     # Les valeurs par défaut ne voyagent pas ; une valeur forgée ou hors liste tombe.
     get search_path(q: "pommiers", tool: "tout-voir", sort: "best_match", range: "last_12_months", hide_chats: "0", archived: "oui",

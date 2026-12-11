@@ -217,7 +217,7 @@ class ApiMySearchTest < ActionDispatch::IntegrationTest
 
   def ligne_de_chat(projet, texte, auteur: @autre)
     chat = salon(projet)
-    chat.recordable.lines.create!(creator: auteur, body: texte)
+    Current.set(user: auteur, hub: projet.hub) { chat.recordable.lines.create!(creator: auteur, body: texte) }
   end
 
   def conversations(corps) = corps["conversations"].map { _1["extrait"].map { |m| m["texte"] }.join }
