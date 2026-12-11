@@ -94,7 +94,7 @@ class DocsWebTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select "[data-testid=vault-new-menu]", 1
     assert_select "[data-testid=vault-new-menu] [data-testid=vault-new-document][href=?]", new_vault_document_path(@vault)
-    assert_select "[data-testid=vault-new-menu] [data-testid=vault-new-cloud-link][href=?]", new_vault_cloud_link_path(@vault)
+    assert_select "[data-testid=vault-new-menu] [data-testid=vault-new-cloud-link][href=?]", new_vault_cloud_link_path(@vault, ancienne: 1)
     assert_select "[data-testid=vault-new-menu] [data-testid=vault-upload-form]", 1
     assert_select "[data-testid=vault-new-menu] [data-testid=vault-folder-form]", 1
   end

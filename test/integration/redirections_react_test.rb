@@ -2594,7 +2594,7 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
 
   test "Racines : Docs : la page v1 et ses gestes gardent la v1 quand elle est demandée en ?ancienne=1" do
     decor_projets
-    get vault_path(@coffre, ancienne: 1, sort: "name")
+    get vault_path(@coffre, ancienne: 1, sort: "name", q: "plan")
     assert_response :success
     assert_select "[data-testid=vault-filter][href*=?]", "ancienne=1"
     assert_select "[data-testid=vault-filter-q-clear][href*=?]", "ancienne=1"

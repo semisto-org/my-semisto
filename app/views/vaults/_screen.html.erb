@@ -140,7 +140,7 @@
 <div class="mt-5 flex flex-wrap items-center gap-3" data-testid="vault-toolbar">
   <%# 1069 — « Filter… », que Basecamp pose à côté du filtre par type et du tri.
       VIVANT (parité « live filtering ») : la frappe re-rend le frame de la liste. %>
-  <%= render "shared/list_filter", url: coffre_path(@vault), q: @q,
+  <%= render "shared/list_filter", url: coffre_path(@vault, ancienne: nil), q: @q,
         keep: { type: @type, sort: @sort, file_type: @file_type, ancienne: params[:ancienne].presence, **coffre_dossier_param },
         clear_url: coffre_path(@vault, type: @type, sort: @sort, file_type: @file_type),
         testid: "vault-filter-q", frame: "coffre-resultats" %>
