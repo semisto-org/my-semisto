@@ -49,7 +49,7 @@ class NettoyageEcrans1031Test < ActionDispatch::IntegrationTest
     assert_match extrait, response.body, "la page du projet porte toujours son descriptif"
 
     # 3. L'écran d'édition le sert.
-    get edit_project_path(@project)
+    get edit_project_path(@project, ancienne: 1)
     assert_response :success
     assert_match extrait, response.body, "l'écran « Nom et description » le sert toujours"
 

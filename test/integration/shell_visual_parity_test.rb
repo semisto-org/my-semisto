@@ -279,6 +279,7 @@ class ShellVisualParityTest < ActionDispatch::IntegrationTest
            @projet.install_tool!(kind: kind, creator: @user, url: (lien_outil(kind) if Tool::URL_KINDS.include?(kind)))
     # La racine de l'outil « Rétrospective » est la liste des rétros (2026-10-27).
     route_kind = { "plan" => "concept", "retrospective" => "retrospective_board" }.fetch(kind, kind)
-    send("#{route_kind}_path", tool.root_recording)
+    # `?ancienne=1` : la racine d'un outil est la page v1 que mesure cette sonde (l'outil a son écran React).
+    send("#{route_kind}_path", tool.root_recording, ancienne: 1)
   end
 end

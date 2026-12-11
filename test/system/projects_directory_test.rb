@@ -61,7 +61,7 @@ class ProjectsDirectoryTest < ApplicationSystemTestCase
   test "le bookmark, lui, passe — la seule écriture tolérée" do
     sign_in_as @lecteur
 
-    visit todo_path(@tache)
+    visit todo_path(@tache, ancienne: 1)
     assert_text "Réunion Academy du 9 septembre"
     # Ni composeur de commentaire, ni boost — la lecture seule ne propose rien.
     assert_no_selector "[data-testid=comment-form]"

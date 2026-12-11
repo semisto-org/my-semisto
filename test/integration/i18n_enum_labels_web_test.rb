@@ -60,7 +60,7 @@ class I18nEnumLabelsWebTest < ActionDispatch::IntegrationTest
     assert_match "Standard", response.body # eyebrow (le projet n'a pas de pôle)
     assert_no_match(/Cercle/, response.body)
     # 2026-10-28 — « Ajouter un outil » vit dans « Réglages du projet ».
-    get edit_project_path(@project)
+    get edit_project_path(@project, ancienne: 1)
     assert_select "option", text: "Tableau de messages"
     assert_select "option", text: "Docs et fichiers"
     # « Transferts d'e-mails » a quitté le sélecteur avec le masquage du

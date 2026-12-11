@@ -36,7 +36,7 @@ class RetrospectivesTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select "a[href=?]", retrospective_board_path(tableau)
 
-    get retrospective_board_path(tableau)
+    get retrospective_board_path(tableau, ancienne: 1)
     assert_response :success
     assert_select "[data-testid=retro-new][href=?]", new_retrospective_board_retrospective_path(tableau)
   end

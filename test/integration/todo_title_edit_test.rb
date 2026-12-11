@@ -25,7 +25,7 @@ class TodoTitleEditTest < ActionDispatch::IntegrationTest
   end
 
   test "la page offre un formulaire d'édition du titre, ouvert au clic sur le titre" do
-    get todo_path(@todo)
+    get todo_path(@todo, ancienne: 1)
     assert_response :success
 
     assert_select "[data-testid=todo-title-edit] > summary [data-testid=todo-title]", 1,
@@ -38,7 +38,7 @@ class TodoTitleEditTest < ActionDispatch::IntegrationTest
     # C'est la raison d'être du `<details>` : le geste survit à l'absence de JS.
     # Un contrôleur Stimulus qui irait chercher le formulaire au clic laisserait
     # un titre inerte le jour où le JS ne se charge pas.
-    get todo_path(@todo)
+    get todo_path(@todo, ancienne: 1)
     assert_select "[data-testid=todo-title-form][action=?]", todo_path(@todo)
   end
 

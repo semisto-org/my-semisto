@@ -31,7 +31,7 @@ class ProjectReportingFinancesTest < ActionDispatch::IntegrationTest
     expense(cents: 99_900, project: @autre)
     @hub.revenues.create!(name: "Autre", amount_excl_vat_cents: 88_800, date: Date.current, project: @autre)
 
-    get project_reporting_path(@project)
+    get project_reporting_path(@project, ancienne: 1)
     assert_response :success
     assert_select "[data-testid=reporting-expenses]", text: /120,00/
     assert_select "[data-testid=reporting-revenues]", text: /450,00/
@@ -46,12 +46,12 @@ class ProjectReportingFinancesTest < ActionDispatch::IntegrationTest
     e.allocations.create!(project: @project, amount_cents: 10_000)
     e.allocations.create!(project: @autre, amount_cents: 20_000)
 
-    get project_reporting_path(@project)
+    get project_reporting_path(@project, ancienne: 1)
     assert_select "[data-testid=reporting-expenses]", text: /100,00/
   end
 
   test "a project without entries shows zeros, not an unavailable notice" do
-    get project_reporting_path(@project)
+    get project_reporting_path(@project, ancienne: 1)
     assert_response :success
     assert_select "[data-testid=reporting-expenses]", text: /0,00/
     assert_select "[data-testid=reporting-revenues]", text: /0,00/

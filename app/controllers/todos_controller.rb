@@ -178,6 +178,10 @@ class TodosController < ApplicationController
   # Page tâche (design « Projet et homepage ») : détails éditables + sous-tâches + commentaires.
   def show
     @todo = visible_recording!("Todo", params[:id])
+    # La page d'une tâche vit dans l'app React (`RedirectionReact`), sauf pour une session Academy, une tâche que
+    # l'écran React ne lit pas (sous-tâche d'une carte, second outil Tâches), la prise d'identité et `?ancienne=1`.
+    return if redirige_outil_vers_react(@todo)
+
     @subtasks = @todo.children.where(recordable_type: "Todo").active.order(:position, :created_at)
     @comments = @todo.comments.includes(:recordable, :creator).order(:created_at)
     @members = @todo.bucket.people_candidates # #876 — jamais Nova, jamais vide

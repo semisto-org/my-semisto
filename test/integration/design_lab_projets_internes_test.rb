@@ -61,13 +61,13 @@ class DesignLabProjetsInternesTest < ActionDispatch::IntegrationTest
     post switch_hub_path(@hub)
     project = projet!("Jardins d'ici", hours: 3)
 
-    get project_reporting_path(project)
+    get project_reporting_path(project, ancienne: 1)
     assert_select "[data-testid=reporting-design-internal-toggle]:not([checked])"
 
     patch project_design_path(project, return_to: "reporting"), params: { project: { design_kind: "interne" } }
     assert_redirected_to project_reporting_path(project)
     assert project.reload.design_internal?
-    follow_redirect!
+    get project_reporting_path(project, ancienne: 1)
     assert_select "[data-testid=reporting-design-internal-toggle][checked]"
 
     patch project_design_path(project, return_to: "reporting"), params: { project: { design_kind: "client" } }

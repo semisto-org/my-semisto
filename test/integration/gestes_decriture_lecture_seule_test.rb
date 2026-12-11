@@ -255,7 +255,7 @@ class GestesDecritureLectureSeuleTest < ActionDispatch::IntegrationTest
         next unless racine
         next if LECTURE_NON_OUVERTE.include?(kind) || sauf.include?(kind)
 
-        [ "outil #{kind}", send(helper, racine) ]
+        [ "outil #{kind}", send(helper, racine, ancienne: 1) ]
       end
     end
 
@@ -276,8 +276,8 @@ class GestesDecritureLectureSeuleTest < ActionDispatch::IntegrationTest
     # geste offert à qui n'est pas membre) et le vitest `Document.test.tsx` (lecteur : tout se lit, aucun geste).
     def ecrans_delement
       {
-        "liste de tâches" => todolist_path(@todolist),
-        "tâche" => todo_path(@todo)
+        "liste de tâches" => todolist_path(@todolist, ancienne: 1),
+        "tâche" => todo_path(@todo, ancienne: 1)
       }.to_a
     end
 

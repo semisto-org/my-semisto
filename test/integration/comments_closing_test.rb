@@ -84,7 +84,7 @@ class CommentsClosingTest < ActionDispatch::IntegrationTest
     liste = Recording.compose!(bucket: @project, creator: @user, parent: set, recordable: Todolist.new, title: "Sprint")
     tache = Recording.compose!(bucket: @project, creator: @user, parent: liste, recordable: Todo.new, title: "Clôture")
     tache.close_comments!(by: @user)
-    get todo_path(tache)
+    get todo_path(tache, ancienne: 1)
     assert_select "[data-testid=recording-comments] form", 0
     assert_includes response.body, I18n.t("ui.commentaires_clos")
   end

@@ -39,7 +39,7 @@ class PeopleFieldAvatarsTest < ActionDispatch::IntegrationTest
     todo = Recording.compose!(bucket: @project, creator: @user, parent: @liste,
                               recordable: Todo.new, title: "Tailler")
     todo.recordable.assignees << @user
-    get todo_path(todo)
+    get todo_path(todo, ancienne: 1)
     assert_response :success
 
     assert_select "[data-token] img[src*='/rails/active_storage/']"

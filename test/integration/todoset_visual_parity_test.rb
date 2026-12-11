@@ -327,7 +327,7 @@ class TodosetVisualParityTest < ActionDispatch::IntegrationTest
   test "la page tâche et le formulaire de création rendent la MÊME rangée" do
     tache = @liste.children.where(recordable_type: "Todo").order(:created_at).first
 
-    get todo_path(tache)
+    get todo_path(tache, ancienne: 1)
     rangees_page = css_select("[data-testid=todo-field-row]")
     assert_operator rangees_page.size, :>=, 3,
       "la page tâche rend ses CHAMPS dans la grille — les sous-tâches n'en font " \
@@ -886,7 +886,7 @@ class TodosetVisualParityTest < ActionDispatch::IntegrationTest
   test "la page de liste : gabarit d'écran, fraction rendue, lignes à grip, accomplies sans pli" do
     accomplir("Déjà faite")
 
-    get todolist_path(@liste)
+    get todolist_path(@liste, ancienne: 1)
     assert_response :success
 
     h1 = css_select("h1").first
@@ -907,7 +907,7 @@ class TodosetVisualParityTest < ActionDispatch::IntegrationTest
   end
 
   test "une liste se commente — par la spine, comme n'importe quel recording" do
-    get todolist_path(@liste)
+    get todolist_path(@liste, ancienne: 1)
     form = css_select("[data-testid=recording-comments] form").first
     assert form, "le pied de page porte le composeur de commentaire (mesuré : comments-balloon)"
     assert_equal todolist_comments_path(@liste), form["action"]
@@ -916,7 +916,7 @@ class TodosetVisualParityTest < ActionDispatch::IntegrationTest
       post todolist_comments_path(@liste), params: { comment: { body: "<div>Belle liste.</div>" } }
     end
     assert_redirected_to todolist_path(@liste)
-    follow_redirect!
+    get todolist_path(@liste, ancienne: 1)
     assert_match "Belle liste", response.body
   end
 
@@ -1303,7 +1303,7 @@ class TodosetVisualParityTest < ActionDispatch::IntegrationTest
     Recording.compose!(bucket: @project, creator: @user, parent: tache,
                        recordable: Todo.new, title: "Étape une")
 
-    get todo_path(tache)
+    get todo_path(tache, ancienne: 1)
 
     section = css_select("[data-testid=todo-subtasks-section]").first
     assert section, "chez eux : section.steps, sous les champs, avant la discussion"

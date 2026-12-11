@@ -39,7 +39,7 @@ class PrenomNomTest < ApplicationSystemTestCase
   def capture(nom) = page.save_screenshot(Rails.root.join("tmp", "screenshots", "1063-#{nom}.png").to_s)
 
   test "un écran à avatars montre le prénom, la pastille garde deux initiales" do
-    visit todolist_path(@liste)
+    visit todolist_path(@liste, ancienne: 1)
     assert_selector "h1", text: "Taille d'hiver", wait: ATTENTE_SERVEUR
 
     # La pastille de l'assignée : les initiales du NOM COMPLET (« MV »), et le

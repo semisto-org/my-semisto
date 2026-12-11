@@ -103,7 +103,7 @@ class LooseTodosWebTest < ActionDispatch::IntegrationTest
     post todoset_todos_path(@todoset), params: { todo: { title: "Sans liste" } }
     tache = @todoset.loose_todolist.children.where(recordable_type: "Todo").first
 
-    get todo_path(tache)
+    get todo_path(tache, ancienne: 1)
 
     assert_response :success
     assert_no_match I18n.t("ui.taches_libres"), response.body,

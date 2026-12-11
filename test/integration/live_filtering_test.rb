@@ -120,7 +120,7 @@ class LiveFilteringTest < ActionDispatch::IntegrationTest
     post card_column_cards_path(triage), params: { card: { title: "Réparer la serre" } }
     post card_column_cards_path(triage), params: { card: { title: "Semer les courges" } }
 
-    get card_table_path(table, filter: "serre")
+    get card_table_path(table, filter: "serre", ancienne: 1)
     assert_response :success
     assert_filtre_vivant frame: "tableau-resultats", champ: "input[name=filter]"
     # Le tableau SURLIGNE le terme (<mark> autour de « serre ») : on vérifie le

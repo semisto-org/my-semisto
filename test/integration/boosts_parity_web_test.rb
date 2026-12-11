@@ -121,7 +121,7 @@ class BoostsParityWebTest < ActionDispatch::IntegrationTest
     surfaces = surfaces_boostables
 
     formes = surfaces.map do |nom, chemin, _rec|
-      get chemin
+      get chemin, params: { ancienne: 1 }
       assert_response :success
       bouton = css_select("[data-testid=boost-bar] [data-testid=boost-button]").first
       assert bouton, "#{nom} rend le bouton de la barre partagée"
@@ -152,7 +152,7 @@ class BoostsParityWebTest < ActionDispatch::IntegrationTest
   test "les testids existants sont CONSERVÉS sur toutes les surfaces unifiées" do
     surfaces_boostables.each do |nom, chemin, rec|
       rec.boost!(booster: @user, content: "🙌")
-      get chemin
+      get chemin, params: { ancienne: 1 }
       assert_response :success
       assert_select "[data-testid=boost-bar]", 1, "#{nom} : boost-bar"
       assert_select "[data-testid=boost-chip]", 1, "#{nom} : boost-chip"

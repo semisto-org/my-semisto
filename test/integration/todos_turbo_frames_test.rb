@@ -49,7 +49,7 @@ class TodosTurboFramesTest < ActionDispatch::IntegrationTest
     assert cadre(@autre.id)
     assert_equal 1, cadre.css("li").size, "le cadre au repos contient la ligne, rien d'autre"
 
-    get todolist_path(@liste)
+    get todolist_path(@liste, ancienne: 1)
     assert cadre, "la page de LISTE rend les MÊMES cadres — les gestes y marchent en place aussi"
   end
 

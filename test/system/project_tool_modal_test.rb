@@ -16,7 +16,7 @@ class ProjectToolModalTest < ApplicationSystemTestCase
 
   test "l'URL n'apparaît que pour un lien externe, et l'outil devient un onglet" do
     sign_in_as @user
-    visit edit_project_path(@project)
+    visit edit_project_path(@project, ancienne: 1)
 
     within "[data-testid=add-tool-form]" do
       assert_no_selector "[data-tool-form-target=urlRow] input", visible: :visible
@@ -27,6 +27,10 @@ class ProjectToolModalTest < ApplicationSystemTestCase
       fill_in "URL (lien externe)", with: "https://loomio.org"
       click_button I18n.t("ui.reglages_ajouter_bouton")
     end
+    # Ajouter l'outil renvoie aux réglages du projet, que l'app redirige vers l'écran React :
+    # on le constate, puis on relit les onglets sur la page v1 (`?ancienne=1`).
+    assert_current_path %r{\A/app/projets/#{@project.id}/reglages}, wait: ATTENTE_SERVEUR
+    visit edit_project_path(@project, ancienne: 1)
     assert_selector "[data-testid=project-tabs-settings] input[value=Loomio]"
 
     visit project_path(@project, ancienne: 1)
@@ -35,12 +39,15 @@ class ProjectToolModalTest < ApplicationSystemTestCase
 
   test "les flèches réordonnent les onglets, « Enregistrer » pose l'ordre" do
     sign_in_as @user
-    visit edit_project_path(@project)
+    visit edit_project_path(@project, ancienne: 1)
 
     find("[data-testid=tab-up-#{@todos.id}]").click
     click_button I18n.t("ui.enregistrer")
 
-    assert_current_path project_path(@project)
+    # L'enregistrement revient au projet, dont l'accueil est l'écran React : on le constate, puis
+    # on relit l'ordre des onglets sur la page v1 (`?ancienne=1`).
+    assert_current_path %r{\A/app/projets/#{@project.id}\z}, wait: ATTENTE_SERVEUR
+    visit project_path(@project, ancienne: 1)
     assert_selector "[data-testid=project-tabs] a[data-testid=project-tab-activity][aria-current=page]"
     onglets = all("[data-testid=project-tabs] a").map { |a| a["data-testid"] }
     assert_equal [ "project-tab-activity", "project-tab-#{@todos.id}", "project-tab-#{@board.id}" ], onglets

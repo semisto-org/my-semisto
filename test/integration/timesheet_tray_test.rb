@@ -294,7 +294,7 @@ class TimesheetTrayTest < ActionDispatch::IntegrationTest
     get my_timesheets_path
     assert_select "[data-testid=timesheet-row]", text: /Semisto Day/
 
-    get project_reporting_path(@project)
+    get project_reporting_path(@project, ancienne: 1)
     assert_select "div", text: /Semisto Day/
   end
 
@@ -650,7 +650,7 @@ class TimesheetTrayTest < ActionDispatch::IntegrationTest
     ts = pointer!(hours: 2, kilometers: 5, billable: true)
     avant_hier = Date.current - 2
 
-    get edit_timesheet_path(ts.recording)
+    get edit_timesheet_path(ts.recording, ancienne: 1)
     assert_response :success
     assert_select "[data-testid=timesheet-edit-form]", 1
 
@@ -683,7 +683,7 @@ class TimesheetTrayTest < ActionDispatch::IntegrationTest
   test "les heures d'autrui sont un 404, en lecture comme en écriture" do
     sienne = pointer!(user: @autre)
 
-    get edit_timesheet_path(sienne.recording)
+    get edit_timesheet_path(sienne.recording, ancienne: 1)
     assert_response :not_found
 
     patch timesheet_path(sienne.recording), params: { timesheet: { hours: "99" } }
@@ -698,7 +698,7 @@ class TimesheetTrayTest < ActionDispatch::IntegrationTest
       hub: @hub, user: @user, structure: structures(:semisto_asbl),
       period: Date.current.strftime("%Y-%m"), kilometers: 30, sequence_number: 1))
 
-    get edit_timesheet_path(ts.recording)
+    get edit_timesheet_path(ts.recording, ancienne: 1)
     assert_select "[data-testid=timesheet-km-locked]", 1
     assert_select "[data-testid=timesheet-edit-km][disabled]", 1
 
@@ -711,7 +711,7 @@ class TimesheetTrayTest < ActionDispatch::IntegrationTest
   test "la suppression passe par la corbeille de la spine, et se confirme" do
     ts = pointer!
 
-    get edit_timesheet_path(ts.recording)
+    get edit_timesheet_path(ts.recording, ancienne: 1)
     # `button_to ... form: { data: … }` pose les attributs sur le FORM, pas sur
     # le bouton — c'est le formulaire que Turbo intercepte pour confirmer.
     assert_select "form[data-testid=timesheet-delete][data-turbo-confirm]", 1
@@ -787,7 +787,7 @@ class TimesheetTrayTest < ActionDispatch::IntegrationTest
     assert_select "[data-testid=timesheet-row-edit]", 1
     assert_select "[data-testid=timesheet-row-delete]", 0
 
-    get edit_timesheet_path(ts.recording)
+    get edit_timesheet_path(ts.recording, ancienne: 1)
     assert_select "[data-testid=timesheet-delete]", 0
     assert_select "[data-testid=timesheet-delete-locked]", 1
 
@@ -855,7 +855,7 @@ class TimesheetTrayTest < ActionDispatch::IntegrationTest
     ts = pointer!(hours: 2, billable: true)
     ts.update!(beyond_package: true)
 
-    get edit_timesheet_path(ts.recording)
+    get edit_timesheet_path(ts.recording, ancienne: 1)
     assert_response :success
     assert_select "[data-testid=timesheet-edit-beyond][checked]", 1, "la case reflète l'enregistré"
 

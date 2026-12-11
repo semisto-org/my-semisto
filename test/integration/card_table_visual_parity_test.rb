@@ -31,7 +31,7 @@ class CardTableVisualParityTest < ActionDispatch::IntegrationTest
   # vérifier ici. Leur écran de tableau porte bien un H1 : « Card Table »,
   # **24 px / 800**. Le chat est l'exception, pas la règle.
   test "le titre est à leur échelle, pas plus gros et plus mou" do
-    get card_table_path(@table)
+    get card_table_path(@table, ancienne: 1)
 
     titre = css_select("h1").first
     assert titre, "leur écran de tableau porte un H1 — c'est le chat qui n'en a pas"
@@ -52,7 +52,7 @@ class CardTableVisualParityTest < ActionDispatch::IntegrationTest
   #   normal  → la couleur choisie, ou un gris neutre quand aucune ne l'est
   #   not_now → gris, non modifiable · done → vert, non modifiable
   test "une colonne de travail porte son liseré de 4 px et son fond teinté" do
-    get card_table_path(@table)
+    get card_table_path(@table, ancienne: 1)
 
     colonne = css_select("[data-testid=card-column]").find { |c| c["style"].to_s.include?("linear-gradient") }
     assert colonne, "une colonne de travail porte un dégradé : 4 px de liseré, puis le fond"
@@ -63,7 +63,7 @@ class CardTableVisualParityTest < ActionDispatch::IntegrationTest
   end
 
   test "une colonne sans couleur choisie prend le gris neutre, pas rien" do
-    get card_table_path(@table)
+    get card_table_path(@table, ancienne: 1)
 
     sans_couleur = @colonnes.find { |c| c.recordable.normal? && c.recordable.color.blank? }
     assert sans_couleur, "le tableau installe au moins une colonne de travail sans couleur"
@@ -73,7 +73,7 @@ class CardTableVisualParityTest < ActionDispatch::IntegrationTest
   end
 
   test "le triage n'a aucun fond" do
-    get card_table_path(@table)
+    get card_table_path(@table, ancienne: 1)
 
     triage = @colonnes.find { |c| c.recordable.triage? }
     colonne = css_select("[data-column-id='#{triage.id}']").first
@@ -82,7 +82,7 @@ class CardTableVisualParityTest < ActionDispatch::IntegrationTest
   end
 
   test "Pas maintenant est gris et Terminé vert, sans que la couleur soit modifiable" do
-    get card_table_path(@table)
+    get card_table_path(@table, ancienne: 1)
 
     not_now = @colonnes.find { |c| c.recordable.not_now? }
     done = @colonnes.find { |c| c.recordable.done? }
@@ -99,7 +99,7 @@ class CardTableVisualParityTest < ActionDispatch::IntegrationTest
   # Le nôtre criait en MAJUSCULES interlettrées. (La première lecture, à 16 px/400,
   # portait sur le conteneur `header` et non sur le `h2` du titre.)
   test "le titre de colonne parle au lieu de crier" do
-    get card_table_path(@table)
+    get card_table_path(@table, ancienne: 1)
 
     titre = css_select("[data-testid=card-column] h2, [data-testid=card-column] input[name='card_column[title]']").first
     assert titre, "la colonne doit porter un titre"
@@ -113,7 +113,7 @@ class CardTableVisualParityTest < ActionDispatch::IntegrationTest
   # Le compteur est une propriété du TITRE, pas un contrôle de plus à droite :
   # chez eux il vit entre parenthèses juste après lui.
   test "le compteur suit le titre, entre parenthèses" do
-    get card_table_path(@table)
+    get card_table_path(@table, ancienne: 1)
 
     compteur = css_select("[data-testid=column-count]").first
     assert compteur, "chaque colonne annonce son nombre de cartes"
@@ -123,7 +123,7 @@ class CardTableVisualParityTest < ActionDispatch::IntegrationTest
   # Mesurée : `padding 8px 12px`, `border-radius 4px`, `border 1px`, AUCUNE
   # ombre, titre en poids 400. La nôtre se présentait comme une tuile.
   test "la carte est un rectangle, pas une tuile" do
-    get card_table_path(@table)
+    get card_table_path(@table, ancienne: 1)
 
     carte = css_select("[data-card-drag-target=card]").first
     assert carte, "le tableau doit rendre au moins une carte"
@@ -143,7 +143,7 @@ class CardTableVisualParityTest < ActionDispatch::IntegrationTest
   # de composition, même contre une mesure. Idem pour « Personne ne suit »
   # (ISC-130). Les deux écarts avec Basecamp sont consignés, pas effacés.
   test "la colonne n'a ni bordure ni ombre" do
-    get card_table_path(@table)
+    get card_table_path(@table, ancienne: 1)
 
     colonne = css_select("[data-testid=card-column]").first
     assert_not_includes colonne["class"].to_s, "shadow-"
