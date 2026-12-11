@@ -78,7 +78,7 @@ class MyTasks884SystemTest < ApplicationSystemTestCase
 
   test "l'onglet confié montre le même gabarit de ligne" do
     sign_in_as @user
-    visit my_assigned_tasks_path(ancienne: 1)
+    visit my_assigned_tasks_path
     assert_selector "[data-testid=assigned-task]", wait: ATTENTE_SERVEUR
     assert_selector "[data-testid=assigned-task-project][data-pole=academy]"
     capture_ecran("884-onglet-confie")
@@ -86,7 +86,7 @@ class MyTasks884SystemTest < ApplicationSystemTestCase
 
   test "la page pleine montre les prioritaires détachées et les pastilles colorées" do
     sign_in_as @user
-    visit my_tasks_path(ancienne: 1)
+    visit my_tasks_path
     assert_selector "[data-testid=up-next]", wait: ATTENTE_SERVEUR
     assert_selector "[data-testid=my-tasks-others-title]"
     assert_selector "[data-testid=my-tasks-project-name][data-pole=academy]"

@@ -274,6 +274,21 @@ function EmailDuLundi({ annoncer }: { annoncer: (message: string) => void }) {
   const enregistrer = useSaveWeeklyTasksEmail();
   const [refus, setRefus] = useState("");
   const actif = compte.data?.account.notifications.weekly_tasks_email_enabled;
+  // Le réglage ne disparaît pas sans un mot : si le compte n'a pas pu être lu, on le dit et on propose de réessayer.
+  if (actif === undefined && compte.isError) {
+    return (
+      <div role="alert" className="flex flex-wrap items-center gap-2 text-sm font-bold text-danger-700" data-testid="weekly-tasks-echec">
+        <span>Le réglage de l'e-mail du lundi n'a pas pu être lu.</span>
+        <button
+          type="button"
+          onClick={() => void compte.refetch()}
+          className="inline-flex min-h-11 items-center rounded-lg px-3 text-brand-700 underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600"
+        >
+          Réessayer
+        </button>
+      </div>
+    );
+  }
   if (actif === undefined) return null;
   const basculer = () => {
     if (enregistrer.isPending) return;

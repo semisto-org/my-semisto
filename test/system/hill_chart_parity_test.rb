@@ -287,7 +287,7 @@ class HillChartParityTest < ApplicationSystemTestCase
     assert_current_path "/app/rapports", wait: ATTENTE_SERVEUR
     visit reports_path(ancienne: 1)
     assert_selector "[data-testid='hilltop-view']", wait: ATTENTE_SERVEUR
-    assert_current_path reports_path
+    assert_current_path reports_path(ancienne: 1)
 
     within "[data-testid='hilltop-view']" do
       assert_text(/Hilltop View/i)                                   # titre (majuscules CSS)

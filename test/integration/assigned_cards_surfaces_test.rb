@@ -35,7 +35,7 @@ class AssignedCardsSurfacesTest < ActionDispatch::IntegrationTest
     soon   = seed_card("À venir", due_on: Date.current + 5)
     undated = seed_card("Sans date")
 
-    get my_tasks_path(ancienne: 1)
+    get my_tasks_path
     assert_response :success
     assert_select "[data-testid=my-tasks-project-name]", text: @project.name
     assert_select "[data-testid=my-tasks-sublist]",
@@ -51,7 +51,7 @@ class AssignedCardsSurfacesTest < ActionDispatch::IntegrationTest
 
   test "une carte n'a pas de case à cocher, mais affiche sa colonne (ISC-122)" do
     card = seed_card("Sans case", due_on: Date.current)
-    get my_tasks_path(ancienne: 1)
+    get my_tasks_path
     assert_response :success
     assert_select "[data-testid=my-task][data-kind=card]" do
       assert_select "[data-testid=my-task-complete]", 0, "une carte ne se coche pas"
@@ -64,12 +64,12 @@ class AssignedCardsSurfacesTest < ActionDispatch::IntegrationTest
 
   test "une carte passée en colonne « Terminé » quitte « Mes tâches »" do
     card = seed_card("À finir", due_on: Date.current)
-    get my_tasks_path(ancienne: 1)
+    get my_tasks_path
     assert_select "a[href=?]", card_path(card)
 
     patch card_path(card), params: { card: { card_column_id: @done.id } }
     assert card.reload.recordable.done?
-    get my_tasks_path(ancienne: 1)
+    get my_tasks_path
     assert_response :success
     assert_select "a[href=?]", card_path(card), 0
   end
@@ -78,7 +78,7 @@ class AssignedCardsSurfacesTest < ActionDispatch::IntegrationTest
     other = users(:two)
     @project.project_memberships.create!(user: other)
     seed_card("Pas la mienne", due_on: Date.current, assignees: [ other ])
-    get my_tasks_path(ancienne: 1)
+    get my_tasks_path
     assert_response :success
     assert_select "[data-testid=my-task][data-kind=card]", 0
   end
@@ -86,7 +86,7 @@ class AssignedCardsSurfacesTest < ActionDispatch::IntegrationTest
   test "une carte à la corbeille quitte « Mes tâches »" do
     card = seed_card("Jetée", due_on: Date.current)
     card.trash!
-    get my_tasks_path(ancienne: 1)
+    get my_tasks_path
     assert_response :success
     assert_select "a[href=?]", card_path(card), 0
   end
@@ -102,7 +102,7 @@ class AssignedCardsSurfacesTest < ActionDispatch::IntegrationTest
                                  recordable: Card.new(due_on: Date.current), title: "Carte catalane")
     foreign.recordable.assignee_ids = [ @user.id ]
 
-    get my_tasks_path(ancienne: 1) # toujours dans le hub Wallonie
+    get my_tasks_path # toujours dans le hub Wallonie
     assert_response :success
     assert_select "a[href=?]", card_path(foreign), 0
     assert_not_includes response.body, "Carte catalane"

@@ -44,7 +44,7 @@ class TypographyTest < ApplicationSystemTestCase
   test "seul le grand titre de page est en serif, et aucun titre n'est en italique" do
     [ [ root_path(ancienne: 1), "accueil" ],
       [ project_path(@project), "projet" ],
-      [ my_tasks_path(ancienne: 1), "mes tâches" ],
+      [ my_tasks_path, "mes tâches" ],
       [ my_bookmarks_path(ancienne: 1), "mes bookmarks" ],
       [ my_activity_path(ancienne: 1), "mon activité" ] ].each do |chemin, nom|
       visit chemin

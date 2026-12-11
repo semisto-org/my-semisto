@@ -35,7 +35,7 @@ class MyAssigned1032SystemTest < ApplicationSystemTestCase
 
   test "le dépliant des terminées s'ouvre et se referme, et la page tient à 390 px" do
     sign_in_as @user
-    visit my_assigned_tasks_path(ancienne: 1)
+    visit my_assigned_tasks_path
     assert_selector "[data-testid=assigned-scope]", wait: 10
 
     # Ce qui reste : cinq lignes, et pas une terminée à l'écran.
@@ -56,7 +56,7 @@ class MyAssigned1032SystemTest < ApplicationSystemTestCase
 
   test "l'onglet ne déborde pas horizontalement à 390 px, déplié compris" do
     sign_in_as @user
-    visit my_assigned_tasks_path(ancienne: 1, completed: "1")
+    visit my_assigned_tasks_path(completed: "1")
     assert_selector "[data-testid=assigned-completed]", wait: 10
 
     en_mobile do |largeur|

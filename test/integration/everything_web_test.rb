@@ -68,10 +68,10 @@ class EverythingWebTest < ActionDispatch::IntegrationTest
     # faute de quoi passer de sept sections à quatre en aurait perdu un type.
     assert_match "Devis fournisseur", response.body
 
-    get everything_files_path(ancienne: 1)
+    get everything_files_path
     assert_match "Charte du jardin", response.body
 
-    get everything_comments_path(ancienne: 1)
+    get everything_comments_path
     assert_match "Bien noté", response.body
     # Idem pour la réponse de check-in.
     assert_match "Tout roule", response.body
@@ -163,8 +163,8 @@ class EverythingWebTest < ActionDispatch::IntegrationTest
   # Les quatre destinations. Une porte oubliée est une fuite : les tests d'accès
   # les parcourent toutes plutôt que d'en échantillonner une.
   def ecrans
-    [ everything_messages_path(ancienne: 1), everything_files_path(ancienne: 1),
-      everything_tasks_path(ancienne: 1), everything_comments_path(ancienne: 1) ]
+    [ everything_messages_path(ancienne: 1), everything_files_path,
+      everything_tasks_path(ancienne: 1), everything_comments_path ]
   end
 
   # Compose a recording with a controlled creation timestamp and (optional)

@@ -129,8 +129,7 @@ class MyTasksMoveTest < ActionDispatch::IntegrationTest
     patch move_my_task_path(@tache), params: { destination: "project:#{@pepiniere.id}" }
     assert @tache.reload.parent.recordable.loose?
     assert_equal @pepiniere, @tache.bucket
-    # Le retour est un écran React ; le message du geste se lit sur la page v1 (`?ancienne=1`), où il est affiché.
-    get my_tasks_path(ancienne: 1)
+    follow_redirect!
     assert_select "[data-testid=task-moved]", text: /Pépinière › Tâches libres/
   end
 

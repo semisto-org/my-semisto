@@ -23,10 +23,10 @@ class MyTasksFilterTest < ActionDispatch::IntegrationTest
   end
 
   test "le champ est là, sur les deux onglets" do
-    get my_tasks_path(ancienne: 1)
+    get my_tasks_path
     assert_select "[data-testid=my-tasks-filter]", 1
 
-    get my_assigned_tasks_path(ancienne: 1)
+    get my_assigned_tasks_path
     assert_select "[data-testid=my-tasks-filter]", 1
   end
 
@@ -34,7 +34,7 @@ class MyTasksFilterTest < ActionDispatch::IntegrationTest
     tache("Poser la clôture", @user)
     tache("Commander les greffons", @user)
 
-    get my_tasks_path(ancienne: 1), params: { q: "greffons" }
+    get my_tasks_path, params: { q: "greffons" }
     assert_select "[data-testid=my-task]", 1
     assert_match "Commander les greffons", response.body
     assert_no_match(/Poser la clôture/, response.body)
@@ -44,7 +44,7 @@ class MyTasksFilterTest < ActionDispatch::IntegrationTest
   test "les accents ne sont pas une condition d'entrée" do
     tache("Poser la clôture", @user)
 
-    get my_tasks_path(ancienne: 1), params: { q: "cloture" }
+    get my_tasks_path, params: { q: "cloture" }
     assert_select "[data-testid=my-task]", 1
   end
 
@@ -52,7 +52,7 @@ class MyTasksFilterTest < ActionDispatch::IntegrationTest
   test "filtrer sur le nom du projet" do
     tache("Poser la clôture", @user)
 
-    get my_tasks_path(ancienne: 1), params: { q: "verger du haut" }
+    get my_tasks_path, params: { q: "verger du haut" }
     assert_select "[data-testid=my-task]", 1
   end
 
@@ -62,7 +62,7 @@ class MyTasksFilterTest < ActionDispatch::IntegrationTest
     choisie = tache("Poser la clôture", @user)
     patch toggle_up_next_path(choisie)
 
-    get my_tasks_path(ancienne: 1), params: { q: "greffons" }
+    get my_tasks_path, params: { q: "greffons" }
     assert_select "[data-testid=up-next-item]", 0
   end
 
@@ -70,7 +70,7 @@ class MyTasksFilterTest < ActionDispatch::IntegrationTest
     confier("Poser la clôture", @autre)
     confier("Commander les greffons", @autre)
 
-    get my_assigned_tasks_path(ancienne: 1), params: { q: "greffons" }
+    get my_assigned_tasks_path, params: { q: "greffons" }
     assert_select "[data-testid=assigned-task]", 1
   end
 
@@ -79,7 +79,7 @@ class MyTasksFilterTest < ActionDispatch::IntegrationTest
   test "filtrer sur la personne à qui j'ai confié" do
     confier("Poser la clôture", @autre)
 
-    get my_assigned_tasks_path(ancienne: 1), params: { q: @autre.display_name.split.first.downcase }
+    get my_assigned_tasks_path, params: { q: @autre.display_name.split.first.downcase }
     assert_select "[data-testid=assigned-task]", 1
   end
 
@@ -87,10 +87,10 @@ class MyTasksFilterTest < ActionDispatch::IntegrationTest
     tache("Poser la clôture", @user)
     tache("Commander les greffons", @user)
 
-    get my_tasks_path(ancienne: 1), params: { q: "greffons" }
+    get my_tasks_path, params: { q: "greffons" }
     assert_select "[data-testid=my-tasks-filter-clear]", 1
 
-    get my_tasks_path(ancienne: 1)
+    get my_tasks_path
     assert_select "[data-testid=my-task]", 2
     assert_select "[data-testid=my-tasks-filter-clear]", 0
   end

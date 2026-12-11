@@ -1067,7 +1067,7 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
     assert_equal "Atelier taille 2", @evenement.reload.title
   end
 
-  # ── Les écrans transverses du hub : Tout, Rapports, Mes tâches, Mon activité, Boosts, Signets, Mes heures ──────────────
+  # ── Les écrans transverses du hub : Tout, Rapports, Mon activité, Boosts, Signets, Mes heures ──────────────
 
   def decor_transverse
     return if @projet_transverse
@@ -1086,9 +1086,7 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
     [
       [ "everything#index", everything_path, "/app/everything" ],
       [ "everything#messages", everything_messages_path(person_id: @collegue.id), "/app/everything/messages?person=#{@collegue.id}" ],
-      [ "everything#files", everything_files_path, "/app/everything/files" ],
       [ "everything#tasks", everything_tasks_path(person_id: @collegue.id), "/app/everything/tasks?person=#{@collegue.id}" ],
-      [ "everything#comments", everything_comments_path, "/app/everything/comments" ],
       [ "reports#index", reports_path, "/app/rapports" ],
       [ "reports#upcoming", upcoming_report_path, "/app/rapports/a-venir" ],
       [ "reports#overdue", overdue_report_path, "/app/rapports/retards" ],
@@ -1096,8 +1094,6 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
       [ "reports#throughput", throughput_report_path(days: 90, kind: "card"), "/app/rapports/debit?days=90&kind=card" ],
       [ "reports#timesheets", timesheets_report_path(from: "2026-01-01", to: "2026-03-31", person_id: @collegue.id, project_id: @projet_transverse.id),
         "/app/rapports/timesheets?from=2026-01-01&person_id=#{@collegue.id}&project_id=#{@projet_transverse.id}&to=2026-03-31" ],
-      [ "my_tasks#index", my_tasks_path, "/app/taches?vue=toutes" ],
-      [ "my_tasks#assigned", my_assigned_tasks_path(q: "greffons"), "/app/taches?q=greffons&vue=confiees" ],
       [ "my_activity#index", my_activity_path(q: "Plantation"), "/app/my/activity?q=Plantation" ],
       [ "boosts#index", boosts_path, "/app/boosts" ],
       [ "my_bookmarks#index", my_bookmarks_path, "/app/bookmarks" ],
@@ -1112,13 +1108,13 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
     end
   end
 
-  test "Mes tâches : « Mes tâches » et ses terminées, « Ce que j'ai confié » vont chacun à leur vue, le filtre s'emporte" do
-    get my_tasks_path(completed: "1", q: "greffons")
-    assert_redirected_to "/app/taches?q=greffons&vue=terminees"
-    get my_tasks_path(q: "clôture")
-    assert_redirected_to "/app/taches?#{{ q: "clôture", vue: "toutes" }.to_query}"
-    get my_assigned_tasks_path(completed: "1")
-    assert_redirected_to "/app/taches?vue=confiees"
+  test "Mes tâches, « Ce que j'ai confié », Tout > Fichiers et Tout > Commentaires ne redirigent pas : la page v1 est servie sans `ancienne`" do
+    decor_transverse
+    [ my_tasks_path, my_tasks_path(completed: "1", q: "greffons"), my_assigned_tasks_path, my_assigned_tasks_path(completed: "1"),
+      everything_files_path, everything_files_path(person_id: @collegue.id), everything_comments_path, everything_comments_path(person_id: @collegue.id) ].each do |chemin|
+      get chemin
+      assert_response :success, chemin
+    end
   end
 
   test "Mes heures : un preset connu s'emporte, un preset inconnu ou une date illisible tombent, le CSV reste servi" do
@@ -1154,10 +1150,6 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
     assert_redirected_to "/app/everything/messages"
     get everything_tasks_path(person_id: 0)
     assert_redirected_to "/app/everything/tasks"
-    get everything_files_path(person_id: [ @collegue.id ])
-    assert_redirected_to "/app/everything/files"
-    get everything_comments_path(person_id: { id: @collegue.id })
-    assert_redirected_to "/app/everything/comments"
 
     get timesheets_report_path(person_id: @etranger.id, project_id: @projet_etranger.id)
     assert_redirected_to "/app/rapports/timesheets"
@@ -1199,20 +1191,18 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
 
   test "écrans transverses : ?ancienne=1 garde la page v1 servie (bancs et sondes qui lisent la page connectée)" do
     decor_transverse
-    [ everything_path, everything_messages_path, everything_files_path, everything_tasks_path, everything_comments_path,
+    [ everything_path, everything_messages_path, everything_tasks_path,
       reports_path, upcoming_report_path, overdue_report_path, unassigned_report_path, throughput_report_path, timesheets_report_path,
-      my_tasks_path, my_assigned_tasks_path, my_activity_path, boosts_path, my_bookmarks_path, my_timesheets_path ].each do |chemin|
+      my_activity_path, boosts_path, my_bookmarks_path, my_timesheets_path ].each do |chemin|
       get chemin, params: { ancienne: 1 }
       assert_response :success, chemin
     end
-    get my_tasks_path(ancienne: 1)
-    assert_select "[data-testid=weekly-tasks-toggle]", 1
   end
 
   test "écrans transverses : en prise d'identité, la page v1 reste servie (l'écran React ne s'ouvre pas au nom d'un autre)" do
     @user.update!(superadmin: true)
     post network_impersonations_path, params: { user_id: users(:two).id, hub_id: @hub.id }
-    [ everything_path, reports_path, my_tasks_path, my_activity_path, boosts_path, my_bookmarks_path, my_timesheets_path ].each do |chemin|
+    [ everything_path, reports_path, my_activity_path, boosts_path, my_bookmarks_path, my_timesheets_path ].each do |chemin|
       get chemin
       assert_response :success, chemin
       assert_select "[data-testid=impersonation-banner]"
@@ -1224,22 +1214,6 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
       get chemin
       assert_response :success, chemin
     end
-  end
-
-  test "Mes tâches : le message d'une création rapide traverse la redirection et se lit dans l'app React" do
-    html_avant = SpaController.html_path
-    SpaController.html_path = file_fixture("spa.html")
-    post create_my_task_path, params: { quick_task: { title: "Tailler les pommiers", destination: "reminder" } }
-    assert_redirected_to my_tasks_path(quick_destination: "reminder")
-    message = flash[:notice]
-    assert_predicate message, :present?
-    follow_redirect!
-    assert_redirected_to "/app/taches?vue=toutes"
-    follow_redirect!
-    assert_response :success
-    assert_equal message, Nokogiri::HTML(response.body).at_css('meta[name="flash-notice"]')["content"]
-  ensure
-    SpaController.html_path = html_avant
   end
 
   test "la table RedirectionReact n'a pas d'entrée sans ligne ici, ni l'inverse (sauf les fils, testés à part)" do

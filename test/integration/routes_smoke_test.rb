@@ -225,7 +225,7 @@ class RoutesSmokeTest < ActionDispatch::IntegrationTest
       [ "account#notifications",   notifications_account_path ],
       [ "my_timesheets#index",     my_timesheets_path(ancienne: 1) ],
       [ "my_bookmarks#index",      my_bookmarks_path(ancienne: 1) ],
-      [ "my_tasks#index",          my_tasks_path(ancienne: 1) ],
+      [ "my_tasks#index",          my_tasks_path ],
       [ "notes#show",              my_notes_path(ancienne: 1) ],
       [ "drafts#index",            drafts_path(v1: 1) ],
       [ "boosts#index",            boosts_path(ancienne: 1) ],

@@ -24,12 +24,12 @@ class WeeklyTasksEmailTest < ActionDispatch::IntegrationTest
   # elle est active, ce qu'un submit_tag ne sait pas faire). Sur la page pleine
   # elle reste dans la barre permanente ; dans la popup, elle est en haut à droite.
   test "la bascule est dans la barre permanente, et son libellé dit l'état" do
-    get my_tasks_path(ancienne: 1)
+    get my_tasks_path
     assert_select "[data-testid=perma-toolbar] [data-testid=weekly-tasks-toggle]",
                   text: /#{Regexp.escape(I18n.t("ui.weekly_tasks_off"))}/
 
     @user.update!(weekly_tasks_email_enabled: true)
-    get my_tasks_path(ancienne: 1)
+    get my_tasks_path
     assert_select "[data-testid=weekly-tasks-toggle]", text: /#{Regexp.escape(I18n.t("ui.weekly_tasks_on"))}/
   end
 
@@ -202,7 +202,7 @@ class WeeklyTasksEmailTest < ActionDispatch::IntegrationTest
     tache("Tailler les pommiers")
     tache("Commander les greffons", due_on: Date.current + 3)
 
-    get my_tasks_path(ancienne: 1)
+    get my_tasks_path
     a_l_ecran = css_select("[data-testid=my-task]").size
     par_la_requete = MyTasksQuery.new(@user, @hub).open_recordings.size
 

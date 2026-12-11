@@ -2,9 +2,6 @@ class MyTasksController < ApplicationController
   before_action :require_hub
 
   def index
-    # L'écran React « Mes tâches » (vues Toutes, Terminées) ; `?ancienne=1` garde la page v1 (bancs, sondes).
-    return if redirige_ecran_du_hub_vers_react
-
     charger_mes_taches
   end
 
@@ -30,8 +27,6 @@ class MyTasksController < ApplicationController
   # confié. Sans cet écran, déléguer se termine par un oubli — rien ne rappelle
   # ce qui est parti chez quelqu'un d'autre.
   def assigned
-    return if redirige_ecran_du_hub_vers_react
-
     charger_confiees
   end
 

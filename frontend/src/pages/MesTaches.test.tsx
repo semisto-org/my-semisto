@@ -53,7 +53,7 @@ type Appel = { url: string; method: string; headers: Record<string, string>; bod
 let lundi = false;
 const compte = () => ({ account: { notifications: { weekly_tasks_email_enabled: lundi } }, choices: {}, timesheet_ratio: null });
 
-function stub({ ouvertes = OUVERTES, echec = false }: { ouvertes?: Ouvertes; echec?: boolean } = {}) {
+function stub({ ouvertes = OUVERTES, echec = false, compteEnEchec = false }: { ouvertes?: Ouvertes; echec?: boolean; compteEnEchec?: boolean } = {}) {
   const appels: Appel[] = [];
   vi.stubGlobal(
     "fetch",
@@ -67,7 +67,7 @@ function stub({ ouvertes = OUVERTES, echec = false }: { ouvertes?: Ouvertes; ech
       }
       if (method !== "GET") return json({});
       if (url.endsWith("/me")) return json(ME);
-      if (url.endsWith("/account")) return json(compte());
+      if (url.endsWith("/account")) return compteEnEchec ? json({ error: "boom" }, 500) : json(compte());
       if (echec) return json({ error: "boom" }, 500);
       if (url.endsWith("/my/tasks")) return json({ my_tasks: ouvertes });
       if (url.endsWith("/my/tasks/completed")) return json({ my_tasks: TERMINEES });
@@ -272,5 +272,13 @@ describe("Mes tâches", () => {
     const patch = appels.find((a) => a.method === "PATCH" && a.url.endsWith("/account/weekly_tasks_email"));
     expect(patch?.body).toEqual({ enabled: true });
     expect(await screen.findByText("Tu recevras tes tâches par e-mail chaque lundi.")).toBeInTheDocument();
+  });
+
+  it("si le compte ne se lit pas, le réglage de l'e-mail du lundi le dit au lieu de disparaître", async () => {
+    stub({ compteEnEchec: true });
+    renderPage();
+    const alerte = await screen.findByTestId("weekly-tasks-echec", undefined, { timeout: 5000 });
+    expect(alerte).toHaveTextContent("Le réglage de l'e-mail du lundi n'a pas pu être lu.");
+    expect(within(alerte).getByRole("button", { name: "Réessayer" })).toBeInTheDocument();
   });
 });

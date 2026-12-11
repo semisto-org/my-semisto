@@ -16,7 +16,7 @@ class MyTasksAndCalendarTest < ActionDispatch::IntegrationTest
     todo = Recording.compose!(bucket: @project, creator: @user, parent: list, recordable: Todo.new(due_on: Date.current), title: "Planter le pommier")
     todo.recordable.assignees << @user
 
-    get my_tasks_path(ancienne: 1)
+    get my_tasks_path
     assert_response :success
     assert_match "Planter le pommier", response.body
   end
@@ -38,7 +38,7 @@ class MyTasksAndCalendarTest < ActionDispatch::IntegrationTest
       rec.recordable.assignees << @user
     end
 
-    get my_tasks_path(ancienne: 1)
+    get my_tasks_path
     assert_response :success
     assert_select "[data-testid=my-tasks-project-name]", text: @project.name
     assert_select "[data-testid=my-tasks-sublist]", text: "Sprint"

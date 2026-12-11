@@ -112,7 +112,7 @@ class UploadPageNavigationTest < ActionDispatch::IntegrationTest
   test "depuis La totale, le titre d'un fichier mène à sa page et aucun aperçu mort ne traîne" do
     image = attach_upload("avatar.png", "image/png")
 
-    get everything_files_path(ancienne: 1)
+    get everything_files_path
     assert_response :success
     assert_select "a[href=?]", upload_path(image)
     assert_select "button[data-testid=vault-preview]", 0

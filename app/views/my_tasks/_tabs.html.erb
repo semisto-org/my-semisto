@@ -17,9 +17,8 @@
      [ [ :mine, t("my_bar.tasks"), my_tasks_popup_path(completed: completed) ],
        [ :assigned, t("ui.my_assigned_title"), my_tasks_popup_path(tab: "assigned") ] ]
    else
-     # `ancienne` suit : la page v1 lue en `?ancienne=1` reste v1 d'un onglet à l'autre (sinon la redirection vers l'écran React).
-     [ [ :mine, t("my_bar.tasks"), my_tasks_path(completed: completed, ancienne: params[:ancienne].presence) ],
-       [ :assigned, t("ui.my_assigned_title"), my_assigned_tasks_path(ancienne: params[:ancienne].presence) ] ]
+     [ [ :mine, t("my_bar.tasks"), my_tasks_path(completed: completed) ],
+       [ :assigned, t("ui.my_assigned_title"), my_assigned_tasks_path ] ]
    end %>
 <% ici = onglets.find { |cle, _, _| cle == courant }&.last %>
 <% unless popup %>
@@ -43,7 +42,7 @@
       poser dans la barre d'adresse donnerait une adresse qui, rechargée, rend
       la popup nue, hors de toute page (même piège que les panneaux de la barre). %>
   <%= render "shared/list_filter", url: ici, q: q, testid: "my-tasks-filter",
-        frame: frame, push_url: !popup, keep: (popup ? {} : { ancienne: params[:ancienne].presence }.compact) %>
+        frame: frame, push_url: !popup %>
   <%# 2026-10-27 — « Nouvelle tâche » ouvre la création rapide de l'onglet
       « Mes tâches » (`my_tasks/_quick_add`). À droite : la règle des boutons de
       création. Absent de l'onglet « Ce que j'ai confié », qui n'a pas ce bloc. %>
