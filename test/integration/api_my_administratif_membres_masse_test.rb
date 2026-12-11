@@ -131,6 +131,7 @@ class ApiMyAdministratifMembresMasseTest < ActionDispatch::IntegrationTest
     admin!
     ici = Contact.create!(hub: @hub, kind: "person", first_name: "Léa", last_name: "Exemple", email: "lea@exemple.org")
     sans_email = Contact.create!(hub: @hub, kind: "person", first_name: "Sans", last_name: "Adresse")
+    deja_membre = Contact.create!(hub: @hub, kind: "person", first_name: "Deja", last_name: "Membre", email: members(:one_member).email)
     ailleurs = Contact.create!(hub: @autre, kind: "person", first_name: "Nuria", last_name: "Exemple", email: "nuria@exemple.org")
 
     get "#{LISTE}/contacts"
@@ -138,7 +139,8 @@ class ApiMyAdministratifMembresMasseTest < ActionDispatch::IntegrationTest
     assert_equal true, corps["admin"]
     ids = corps["contacts"].map { _1["id"] }
     assert_includes ids, ici.id
-    assert_not_includes ids, sans_email.id
+    assert_not_includes ids, sans_email.id, "sans e-mail : pas promouvable"
+    assert_not_includes ids, deja_membre.id, "un contact dont l'e-mail est celui d'un membre du hub l'est déjà"
     assert_not_includes ids, ailleurs.id
     assert_equal({ "id" => ici.id, "nom" => "Léa EXEMPLE", "email" => "lea@exemple.org" }, corps["contacts"].find { _1["id"] == ici.id })
     assert_equal [ MembershipFeeCampaign::PERIOD_END, Date.current ].max.iso8601, corps["offerte_jusqu_au"]

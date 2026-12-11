@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { Link } from "react-router";
+import { Link, useNavigate, useSearchParams } from "react-router";
 import { euros, messageRefus, refusDe, type Refus } from "../../api/administratif";
 import { ajouterPeriode, supprimerPeriode, useBareme, type Bareme as DonneesBareme, type LigneBareme, type NouvellePeriode } from "../../api/administratifMembres";
 import { bouton, carte, focus } from "../academy/CadreAcademy";
@@ -36,7 +36,20 @@ export function Bareme() {
 function Contenu({ bareme: b }: { bareme: DonneesBareme }) {
   const client = useQueryClient();
   const titreId = useId();
-  const [ouvert, setOuvert] = useState(false);
+  const [params] = useSearchParams();
+  const naviguer = useNavigate();
+  // `?nouvelle=1` (l'ancienne page « Nouvelle période ») ouvre le formulaire, pour un·e admin seulement : pour les
+  // autres, la liste reste lisible sans formulaire.
+  const [ouvert, setOuvert] = useState(() => params.get("nouvelle") === "1" && b.admin);
+  // Le lien est pris à l'ouverture : il quitte l'adresse (remplacée), recharger la page ne rouvre pas le formulaire.
+  useEffect(() => {
+    if (!params.has("nouvelle")) return;
+    const p = new URLSearchParams(params);
+    p.delete("nouvelle");
+    naviguer(`/administratif/membres/bareme${p.toString() ? `?${p}` : ""}`, { replace: true });
+    // Une seule fois, à l'ouverture de la page.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const [aSupprimer, setASupprimer] = useState<number | null>(null);
   const [envoi, setEnvoi] = useState(false);
   const [annonce, setAnnonce] = useState("");

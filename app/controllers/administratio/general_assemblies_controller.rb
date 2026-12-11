@@ -31,7 +31,11 @@ class Administratio::GeneralAssembliesController < Administratio::BaseController
     render :new, status: :unprocessable_entity
   end
 
-  def edit; end
+  # « Modifier » est le tiroir de l'AG dans la liste React (`?piece=`), avec la structure de CETTE AG (la liste
+  # ne montre que celles de la structure choisie). Un échec de `update` rend toujours le formulaire v1.
+  def edit
+    redirige_vers_react(id: @assembly.id, structure_id: @assembly.structure_id)
+  end
 
   def update
     # `documents:` en param AJOUTE des fichiers (attach), il ne remplace pas ceux

@@ -122,7 +122,11 @@ class Administratio::MembersController < Administratio::BaseController
     render :new, status: :unprocessable_entity
   end
 
-  def edit_type; end
+  # Changer le type est le geste « Changer le type » du tiroir de la fiche React (`?geste=type`). Le panneau
+  # (Turbo Frame) reste servi, et un échec de `change_type` rend toujours ce formulaire v1.
+  def edit_type
+    redirige_vers_react(id: @enrollment.id) unless turbo_frame_request?
+  end
 
   # Changement de type daté — chemin canonique `change_type!` (journalisé, P1).
   def change_type
@@ -137,13 +141,20 @@ class Administratio::MembersController < Administratio::BaseController
 
   # Gouvernance (priorité 4) — ce que le registre des membres demande : le
   # domicile du membre, et la décision de sortie datée (démission, exclusion…).
-  def edit_registry; end
+  # Le domicile et la sortie sont le geste « Domicile et sortie » du tiroir (`?geste=registre`).
+  def edit_registry
+    redirige_vers_react(id: @enrollment.id) unless turbo_frame_request?
+  end
 
   # 2026-10-21 — les adresses du membre (voir `MemberEmail`) : une principale où
   # partent les notifications, des secondaires qui ouvrent la même porte. Chaque
   # secondaire ajoutée ici se confirme quand même depuis sa boîte : une faute de
   # frappe d'un admin ne doit pas donner l'accès à un inconnu.
-  def edit_emails; end
+  # La section « Adresses e-mail » du tiroir (`?geste=adresses`) ; la garde `garder_adresses` (admins du hub, jamais
+  # une personne qui a un compte) a déjà parlé. Un ajout refusé (`add_email`) rend toujours cette page v1.
+  def edit_emails
+    redirige_vers_react(id: @enrollment.id) unless turbo_frame_request?
+  end
 
   def add_email
     @new_email = add_member_email(@enrollment.member)
@@ -170,6 +181,10 @@ class Administratio::MembersController < Administratio::BaseController
 
   # Contacts du hub qui ne sont pas encore membres (email requis pour adhérer).
   def from_contacts
+    # La promotion est une page de l'écran React (`/app/administratif/membres/promouvoir`) : la garde des gestes de
+    # masse (admins du hub) a déjà parlé. Un refus d'envoi (`promote_contacts`) y revient avec son message.
+    return if !turbo_frame_request? && redirige_vers_react
+
     @contacts = promotable_contacts.order(:organisation_name, :last_name, :first_name)
   end
 
@@ -214,7 +229,13 @@ class Administratio::MembersController < Administratio::BaseController
   # unique MembershipFee#mark_paid!, source `paid_manual`.
   def edit_fee
     @fee = @enrollment.next_pending_fee
-    redirect_to administratio_members_path, alert: t("flash.administratio_members.no_pending_fee") if @fee.nil?
+    if @fee.nil?
+      redirect_to administratio_members_path, alert: t("flash.administratio_members.no_pending_fee")
+    elsif !turbo_frame_request?
+      # Le geste « Marquer payée » du tiroir (`?geste=payer`), qui n'est offert qu'avec une cotisation à régler : la
+      # même condition que cette page.
+      redirige_vers_react(id: @enrollment.id)
+    end
   end
 
   def mark_fee_paid

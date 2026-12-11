@@ -35,9 +35,12 @@
 # Le PDF d'une facture, son envoi, « Marquer comme envoyée », les gestes (POST, PATCH, DELETE), les panneaux (Turbo Frame) et les
 # fichiers restent servis. Le Rapprochement, les Mouvements et les formulaires « nouvelle » et « modifier » des dépenses et des
 # recettes redirigent aussi. L'Échéancier garde sa page v1 sur `?ancienne=1` : les sondes de la lentille Administratif (barre,
-# cadre, My Bar) la mesurent là. Restent aussi servis : la vente du comptoir (« nouvelle », « modifier »), le « modifier »
-# d'une AG et d'un produit (et le « nouveau » produit), le « nouveau » du barème et, pour un membre, la promotion de contacts,
-# le changement de type, la cotisation payée, le registre (domicile, sortie) et ses adresses.
+# cadre, My Bar) la mesurent là. La vente du comptoir (« nouvelle », « modifier » : le tiroir de Ventes), le « modifier »
+# d'une AG et d'un produit (et le « nouveau » produit), le « nouveau » du barème et, pour un membre, la promotion de contacts
+# (page React), le changement de type, la cotisation payée, le registre (domicile, sortie) et ses adresses (gestes du tiroir
+# du membre, `?geste=`) redirigent aussi. Restent servis les panneaux (Turbo Frame) de ces pages et, quand un formulaire v1
+# est refusé (échec de `create` ou de `update`), le formulaire qui le réaffiche avec son erreur : les pages d'Administratif
+# encore servies en GET sont l'Échéancier en `?ancienne=1` et ces panneaux.
 # Réglages du hub : les groupes, les outils, les projets, les congés scolaires, les types de
 # réunion (liste et fiche : l'écran React n'a pas de page par type), Nova (savoirs et dépôts), les
 # modèles de liste (liste et fiche), les débouchés Semos redirigent aussi. `nova_skills#new` et `#edit`
@@ -225,6 +228,24 @@ module RedirectionReact
     # (`piece`) sont ceux de l'écran React. Les panneaux (Turbo Frame), les gestes et les pages de promotion restent servis.
     "administratio/members#index" => ->(p, _id) { avec("#{ADMINISTRATIF}/membres", p, "structure_id", "membership_type", "fee_status", "piece") },
     "administratio/members#new" => ->(_p, _id) { "#{ADMINISTRATIF}/membres?piece=nouveau" },
+    # Les pages de geste d'un membre sont des gestes de son tiroir (`?geste=`), ouverts sur un membre du hub (la garde
+    # l'a retrouvé) : le type, la cotisation payée (offerte seulement s'il y en a une à régler), le registre (domicile,
+    # sortie) et la section des adresses. La promotion de contacts est la page React du même nom.
+    "administratio/members#edit_type" => ->(_p, id) { "#{ADMINISTRATIF}/membres?#{{ piece: id, geste: "type" }.to_query}" },
+    "administratio/members#edit_fee" => ->(_p, id) { "#{ADMINISTRATIF}/membres?#{{ piece: id, geste: "payer" }.to_query}" },
+    "administratio/members#edit_registry" => ->(_p, id) { "#{ADMINISTRATIF}/membres?#{{ piece: id, geste: "registre" }.to_query}" },
+    "administratio/members#edit_emails" => ->(_p, id) { "#{ADMINISTRATIF}/membres?#{{ piece: id, geste: "adresses" }.to_query}" },
+    "administratio/members#from_contacts" => ->(_p, _id) { "#{ADMINISTRATIF}/membres/promouvoir" },
+    # « Nouvelle période » ouvre le formulaire du barème.
+    "administratio/membership_fee_rates#new" => ->(_p, _id) { "#{ADMINISTRATIF}/membres/bareme?nouvelle=1" },
+    # Le comptoir : « nouvelle vente » est le tiroir `?piece=nouvelle`, « corriger » le mode `modifier` ; « nouveau » et
+    # « modifier » d'un produit et « modifier » d'une AG sont le tiroir de leur liste (la structure de l'AG est celle que
+    # la garde a retrouvée, jamais celle de la requête).
+    "administratio/sales#new" => ->(_p, _id) { "#{ADMINISTRATIF}/ventes?piece=nouvelle" },
+    "administratio/sales#edit" => ->(_p, id) { "#{ADMINISTRATIF}/ventes?#{{ piece: id, mode: "modifier" }.to_query}" },
+    "administratio/products#new" => ->(_p, _id) { "#{ADMINISTRATIF}/produits?piece=nouveau" },
+    "administratio/products#edit" => ->(_p, id) { "#{ADMINISTRATIF}/produits?#{{ piece: id }.to_query}" },
+    "administratio/general_assemblies#edit" => ->(p, id) { avec("#{ADMINISTRATIF}/assemblees", p.merge("piece" => id.to_s), "structure_id", "piece") },
     # La page TVA d'un trimestre : structure, exercice (ou `tous`) et trimestre sont ceux que la garde a retenus
     # (jamais ceux de la requête), l'onglet des pièces et le filtre « À corriger » sont ceux de la v1. Le fichier
     # Intervat, les gestes de dépôt et de régularisation restent servis par la v1 et par l'API.

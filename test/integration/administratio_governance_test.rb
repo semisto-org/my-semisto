@@ -81,7 +81,7 @@ class AdministratioGovernanceTest < ActionDispatch::IntegrationTest
   test "le registre des membres : domicile saisi sur sa fiche, sortie datée, PDF" do
     enrollment = MemberEnrollment.enroll!(hub: @hub, email: "zoe@example.org", name: "Zoé Effective", membership_type: "effectif")
     get edit_registry_administratio_member_path(enrollment)
-    assert_response :success
+    assert_redirected_to "/app/administratif/membres?geste=registre&piece=#{enrollment.id}"
     patch update_registry_administratio_member_path(enrollment),
           params: { member_enrollment: { address: "Rue des Sources 4\n5530 Yvoir", left_on: "", leave_reason: "" } }
     assert_equal "Rue des Sources 4\n5530 Yvoir", enrollment.member.reload.address

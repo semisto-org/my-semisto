@@ -53,7 +53,11 @@ class Administratio::SalesController < Administratio::BaseController
     load_revenues
   end
 
+  # « Nouvelle vente » est le tiroir de la liste React (`?piece=nouvelle`). Un échec de `create` rend toujours le
+  # formulaire v1.
   def new
+    return if !turbo_frame_request? && redirige_vers_react
+
     @sale = current_hub.shop_sales.new(sold_at: Date.current, payment_method: "cash")
   end
 
@@ -65,8 +69,12 @@ class Administratio::SalesController < Administratio::BaseController
     render :new, status: :unprocessable_entity
   end
 
+  # « Corriger » est le tiroir en mode `modifier`. Une vente d'un exercice clôturé n'a pas de formulaire : la
+  # fiche (elle aussi au tiroir) dit pourquoi.
   def edit
-    redirect_to(administratio_sale_path(@sale), alert: locked_message) if @sale.fiscal_locked?
+    return redirect_to(administratio_sale_path(@sale), alert: locked_message) if @sale.fiscal_locked?
+
+    redirige_vers_react(id: @sale.id) unless turbo_frame_request?
   end
 
   def update

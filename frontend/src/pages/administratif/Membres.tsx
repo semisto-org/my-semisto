@@ -59,7 +59,8 @@ const ECRAN: Ecran = {
   vide: "Ajoute un membre ou promeus des contacts existants pour démarrer le registre.",
   masculin: true,
 };
-const avec = (params: URLSearchParams, changements: Record<string, string | null>) => avecBase(ECRAN.base, params, changements);
+// Le geste d'un lien v1 (`geste=type`) ne vaut que pour la fiche qu'il ouvre : aucun autre lien ne le porte.
+const avec = (params: URLSearchParams, changements: Record<string, string | null>) => avecBase(ECRAN.base, params, { geste: null, ...changements });
 
 const TONS_COTISATION: Record<string, string> = {
   current: "bg-success-50 text-success-700",
@@ -190,7 +191,15 @@ export function Membres() {
             />
           )}
           {piece !== null && (
-            <TiroirMembre id={piece} liste={l} titre={l.lignes.find((d) => d.id === piece)?.member ?? null} onFermer={t.fermerTiroir} retour={t.retour} />
+            <TiroirMembre
+              id={piece}
+              liste={l}
+              titre={l.lignes.find((d) => d.id === piece)?.member ?? null}
+              gesteInitial={params.get("geste")}
+              onGesteUtilise={() => naviguer(avec(params, {}), { replace: true })}
+              onFermer={t.fermerTiroir}
+              retour={t.retour}
+            />
           )}
         </div>
       )}
@@ -331,12 +340,16 @@ function TiroirMembre({
   id,
   liste,
   titre,
+  gesteInitial,
+  onGesteUtilise,
   onFermer,
   retour,
 }: {
   id: number;
   liste: ListeMembres;
   titre: string | null;
+  gesteInitial: string | null;
+  onGesteUtilise: () => void;
   onFermer: () => void;
   retour: () => HTMLElement | null;
 }) {
@@ -345,7 +358,7 @@ function TiroirMembre({
   return (
     <Tiroir titreId={titreId} onFermer={onFermer} retour={retour}>
       {requete.data ? (
-        <Fiche key={requete.data.id} membre={requete.data} liste={liste} titreId={titreId} onFermer={onFermer} />
+        <Fiche key={requete.data.id} membre={requete.data} liste={liste} titreId={titreId} gesteInitial={gesteInitial} onGesteUtilise={onGesteUtilise} onFermer={onFermer} />
       ) : (
         <ChargementFiche titreId={titreId} titre={titre ?? "Membre"} erreur={requete.isError ? "Impossible de charger ce membre." : null} onFermer={onFermer} />
       )}
@@ -452,9 +465,35 @@ function TiroirNouveauMembre({
 
 type Geste = "type" | "payer" | "rappel" | "registre" | "compte";
 
-function Fiche({ membre: m, liste, titreId, onFermer }: { membre: FicheMembre; liste: ListeMembres; titreId: string; onFermer: () => void }) {
+function Fiche({
+  membre: m,
+  liste,
+  titreId,
+  gesteInitial,
+  onGesteUtilise,
+  onFermer,
+}: {
+  membre: FicheMembre;
+  liste: ListeMembres;
+  titreId: string;
+  gesteInitial: string | null;
+  onGesteUtilise: () => void;
+  onFermer: () => void;
+}) {
   const client = useQueryClient();
-  const [geste, setGeste] = useState<Geste | null>(null);
+  // `?geste=type`, `payer`, `registre` ou `adresses` (les anciennes pages « Changer le type », « Marquer payée »,
+  // « Domicile et sortie » et « Adresses ») ouvre le formulaire du geste, mais seulement si la fiche l'offre : sans
+  // cotisation à régler, « payer » laisse la fiche telle quelle, comme un lien partagé.
+  const [geste, setGeste] = useState<Geste | null>(() =>
+    gesteInitial === "type" ? "type" : gesteInitial === "registre" ? "registre" : gesteInitial === "payer" && m.a_regler ? "payer" : null,
+  );
+  // Le geste du lien est pris à l'ouverture : il quitte l'adresse (remplacée, sans nouvelle entrée d'historique),
+  // pour que recharger la page ne rouvre pas le formulaire.
+  useEffect(() => {
+    if (gesteInitial) onGesteUtilise();
+    // Une seule fois, à l'ouverture de la fiche.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const [envoi, setEnvoi] = useState(false);
   const [erreur, setErreur] = useState<string | null>(null);
   const [annonce, setAnnonce] = useState("");
@@ -702,7 +741,7 @@ function Fiche({ membre: m, liste, titreId, onFermer }: { membre: FicheMembre; l
           )}
         </section>
 
-        <Adresses membre={m} titreId={titreId} />
+        <Adresses membre={m} titreId={titreId} ouvrir={gesteInitial === "adresses"} />
       </div>
     </article>
   );
@@ -968,7 +1007,7 @@ function FormRegistre({
 // Une principale où partent les notifications, des secondaires qui ouvrent la
 // même porte une fois confirmées depuis leur boîte : une faute de frappe ne
 // doit pas donner l'accès à un inconnu.
-function Adresses({ membre: m, titreId }: { membre: FicheMembre; titreId: string }) {
+function Adresses({ membre: m, titreId, ouvrir }: { membre: FicheMembre; titreId: string; ouvrir: boolean }) {
   const client = useQueryClient();
   const uid = useId();
   const [saisie, setSaisie] = useState("");
@@ -981,6 +1020,14 @@ function Adresses({ membre: m, titreId }: { membre: FicheMembre; titreId: string
   const titre = useRef<HTMLHeadingElement>(null);
   const champAdresse = useRef<HTMLInputElement>(null);
   const declencheur = useRef<HTMLElement | null>(null);
+  // Le lien de l'ancienne page « Adresses » (`?geste=adresses`) amène la personne sur la section : titre visible et focalisé.
+  useEffect(() => {
+    if (!ouvrir) return;
+    titre.current?.scrollIntoView?.({ block: "start" });
+    titre.current?.focus();
+    // Une seule fois, à l'ouverture de la fiche.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   // Après un geste qui retire le bouton (retrait, principale), le focus va au
   // titre de la section ; une confirmation annulée le rend à son bouton.
   const [focusApres, setFocusApres] = useState<"titre" | "declencheur" | null>(null);
