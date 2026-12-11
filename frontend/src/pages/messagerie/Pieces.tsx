@@ -646,6 +646,10 @@ export function useDepot(ajouter: (f: File[]) => void, actif: boolean) {
 type Ouvrir = (id: number, declencheur: HTMLElement) => void;
 const VisionneuseCtx = createContext<Ouvrir | null>(null);
 
+// Ouvre la visionneuse du fournisseur le plus proche (nul hors d'un fournisseur) : les écrans qui
+// montrent des fichiers hors d'un message (« Tout » > Fichiers) y branchent leur déclencheur.
+export const useOuvrirVisionneuse = () => useContext(VisionneuseCtx);
+
 export function FichiersDuMessage({ fichiers }: { fichiers: Fichier[] }) {
   const ouvrir = useContext(VisionneuseCtx);
   if (fichiers.length === 0) return null;

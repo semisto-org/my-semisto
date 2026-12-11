@@ -1375,6 +1375,8 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
       [ "everything#index", everything_path, "/app/everything" ],
       [ "everything#messages", everything_messages_path(person_id: @collegue.id), "/app/everything/messages?person=#{@collegue.id}" ],
       [ "everything#tasks", everything_tasks_path(person_id: @collegue.id), "/app/everything/tasks?person=#{@collegue.id}" ],
+      [ "everything#files", everything_files_path(person_id: @collegue.id), "/app/everything/files?person=#{@collegue.id}" ],
+      [ "everything#comments", everything_comments_path(person_id: @collegue.id), "/app/everything/comments?person=#{@collegue.id}" ],
       [ "reports#index", reports_path, "/app/rapports" ],
       [ "reports#upcoming", upcoming_report_path, "/app/rapports/a-venir" ],
       [ "reports#overdue", overdue_report_path, "/app/rapports/retards" ],
@@ -1599,14 +1601,6 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
     assert_redirected_to hub_settings_root_path
   end
 
-  test "Tout > Fichiers et Tout > Commentaires ne redirigent pas : la page v1 est servie sans `ancienne`" do
-    decor_transverse
-    [ everything_files_path, everything_files_path(person_id: @collegue.id), everything_comments_path, everything_comments_path(person_id: @collegue.id) ].each do |chemin|
-      get chemin
-      assert_response :success, chemin
-    end
-  end
-
   test "Mes heures : un preset connu s'emporte, un preset inconnu ou une date illisible tombent, le CSV reste servi" do
     get my_timesheets_path(preset: "quarter")
     assert_redirected_to "/app/my/timesheets?preset=quarter"
@@ -1640,6 +1634,14 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
     assert_redirected_to "/app/everything/messages"
     get everything_tasks_path(person_id: 0)
     assert_redirected_to "/app/everything/tasks"
+    get everything_files_path(person_id: @etranger.id)
+    assert_redirected_to "/app/everything/files"
+    get everything_comments_path(person_id: @etranger.id)
+    assert_redirected_to "/app/everything/comments"
+    get everything_files_path(person_id: [ @collegue.id ])
+    assert_redirected_to "/app/everything/files"
+    get everything_comments_path(person_id: { x: 1 })
+    assert_redirected_to "/app/everything/comments"
 
     get timesheets_report_path(person_id: @etranger.id, project_id: @projet_etranger.id)
     assert_redirected_to "/app/rapports/timesheets"
@@ -1681,7 +1683,8 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
 
   test "écrans transverses : ?ancienne=1 garde la page v1 servie (bancs et sondes qui lisent la page connectée)" do
     decor_transverse
-    [ everything_path, everything_messages_path, everything_tasks_path,
+    [ everything_path, everything_messages_path, everything_tasks_path, everything_files_path, everything_comments_path,
+      everything_files_path(person_id: @collegue.id), everything_comments_path(person_id: @collegue.id),
       reports_path, upcoming_report_path, overdue_report_path, unassigned_report_path, throughput_report_path, timesheets_report_path,
       my_activity_path, boosts_path, my_bookmarks_path, my_timesheets_path, my_tasks_path, my_assigned_tasks_path ].each do |chemin|
       get chemin, params: { ancienne: 1 }
@@ -1692,7 +1695,7 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
   test "écrans transverses : en prise d'identité, la page v1 reste servie (l'écran React ne s'ouvre pas au nom d'un autre)" do
     @user.update!(superadmin: true)
     post network_impersonations_path, params: { user_id: users(:two).id, hub_id: @hub.id }
-    [ everything_path, reports_path, my_activity_path, boosts_path, my_bookmarks_path, my_timesheets_path, my_tasks_path, my_assigned_tasks_path ].each do |chemin|
+    [ everything_path, everything_files_path, everything_comments_path, reports_path, my_activity_path, boosts_path, my_bookmarks_path, my_timesheets_path, my_tasks_path, my_assigned_tasks_path ].each do |chemin|
       get chemin
       assert_response :success, chemin
       assert_select "[data-testid=impersonation-banner]"

@@ -68,6 +68,7 @@ export function CommentCard({
   onTrashed,
   sourceHtml,
   televerser,
+  permalien,
 }: {
   c: CommentMenuData;
   author: string;
@@ -92,6 +93,9 @@ export function CommentCard({
   // Present: the bar offers « Joindre un fichier » and pasted files are attached
   // (direct upload, resolved by the server with the files already attached).
   televerser?: (fichier: File) => Promise<string>;
+  // L'adresse à copier pour « Copier le lien », quand la page courante n'est pas
+  // celle du fil (« Tout » : le fil est ailleurs). Absente : la page courante.
+  permalien?: string;
 }) {
   const client = useQueryClient();
   const panneau = useId();
@@ -154,7 +158,7 @@ export function CommentCard({
     );
 
   const copier = async () => {
-    const lien = `${window.location.origin}${window.location.pathname}#comment-${c.id}`;
+    const lien = permalien ?? `${window.location.origin}${window.location.pathname}#comment-${c.id}`;
     try {
       await navigator.clipboard.writeText(lien);
       announce("Lien du commentaire copié.");

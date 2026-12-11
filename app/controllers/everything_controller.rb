@@ -161,9 +161,9 @@ class EverythingController < ApplicationController
     # en SQL (`LaTotale.items` passe par `visible_to`).
     @people    = LaTotale.people(current_hub)
     @person_id = LaTotale.person_id(current_hub, params[:person_id])
-    # L'écran React de la même carte, avec la personne que la garde a retenue (un id d'un autre hub tombe). Seuls
-    # « messages » et « tâches » sont à parité : « fichiers » et « commentaires » restent servis par la v1.
-    return if %w[messages tasks].include?(key) && redirige_ecran_du_hub_vers_react(person_id: @person_id)
+    # L'écran React de la même carte, avec la personne que la garde a retenue (un id d'un autre hub tombe).
+    # Les quatre écrans sont à parité ; la v1 reste servie en `?ancienne=1` (et pendant une prise d'identité).
+    return if redirige_ecran_du_hub_vers_react(person_id: @person_id)
 
     @items     = LaTotale.items(Current.user, current_hub, key, person_id: @person_id)
     render :screen

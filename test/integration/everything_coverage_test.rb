@@ -61,7 +61,7 @@ class EverythingCoverageTest < ActionDispatch::IntegrationTest
                        recordable: CloudLink.new(url: "https://drive.example/x", service: "other"),
                        title: "Tableur de suivi des arrosages")
 
-    get everything_files_path
+    get everything_files_path(ancienne: 1)
     assert_match "Tableur de suivi des arrosages", response.body,
       "leur « docs & files » couvre « links to other services »"
   end
@@ -83,7 +83,7 @@ class EverythingCoverageTest < ActionDispatch::IntegrationTest
     # Plus de commentaires que l'ancienne limite globale (50 × 7 sections).
     400.times { |i| message.comment!(creator: @user, body: "<div>Note #{i}</div>") }
 
-    get everything_files_path
+    get everything_files_path(ancienne: 1)
     assert_response :success
 
     assert_match "Charte du verger", response.body,
@@ -93,7 +93,7 @@ class EverythingCoverageTest < ActionDispatch::IntegrationTest
     # leur, jusqu'à SA propre limite. Une séparation qui perdrait l'un des deux
     # ne vaudrait rien. (On compte les lignes plutôt que de chercher un corps :
     # un commentaire n'a pas de titre, l'écran affiche donc son libellé de type.)
-    get everything_comments_path
+    get everything_comments_path(ancienne: 1)
     assert_select "[data-testid=everything-row]", EverythingController::PER_GROUP_LIMIT
   end
 
