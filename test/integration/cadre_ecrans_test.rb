@@ -70,10 +70,10 @@ class CadreEcransTest < ActionDispatch::IntegrationTest
     assert_select "[data-testid=cadre-services]", 1
   end
 
-  # Les Documents d'Academy restent servis par la v1 (le coffre du pôle) : la page porte le layout des lentilles.
+  # Les Documents d'Academy (le coffre du pôle) mènent à React ; leur page v1, lue en `?ancienne=1`, porte le layout des lentilles.
   test "dans le cadre, l'Academy (layout des lentilles) replie l'en-tête" do
     InterfaceGrant.find_or_create_by!(user: @michael, interface: "academio", hub: @hub)
-    get academio_documents_path
+    get academio_documents_path(ancienne: 1)
     assert_response :success
     assert_select "header[data-tn-entete=shell].lg\\:hidden", 1
     assert_select "[data-testid=cadre-services]", 1

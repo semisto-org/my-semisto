@@ -220,11 +220,26 @@ class MySemistoTrainerSpaceTest < ActionDispatch::IntegrationTest
     InterfaceGrant.create!(user: @user, interface: "academio", hub: @hub)
 
     assert_difference -> { root.children.where(recordable_type: "Vault").count }, 1 do
-      get academio_documents_path
-      get academio_documents_path
+      get academio_documents_path(ancienne: 1)
+      get academio_documents_path(ancienne: 1)
     end
     folder = MySemisto::TrainerResources.folder_for(@hub)
-    get academio_documents_path(dossier: folder.id)
+    get academio_documents_path(dossier: folder.id, ancienne: 1)
     assert_select "[data-testid=academio-documents-trainer-notice]"
+  end
+
+  # La page v1 redirige vers l'écran React, qui fait naître le dossier par son propre geste
+  # (POST /api/v1/my/academy/documents/dossier_formateurs, prouvé dans api_my_academy_lentille_test) : la redirection,
+  # elle, n'écrit rien.
+  test "la page v1 redirigée n'écrit pas : le dossier naît par le geste de l'écran React" do
+    root = academy_vault
+    sign_in_as @user
+    post switch_hub_path(@hub)
+    InterfaceGrant.create!(user: @user, interface: "academio", hub: @hub)
+
+    assert_no_difference -> { root.children.where(recordable_type: "Vault").count } do
+      get academio_documents_path
+    end
+    assert_redirected_to "/app/academy/documents"
   end
 end

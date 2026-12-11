@@ -31,7 +31,7 @@ class AcademioStripePaylinkTest < ApplicationSystemTestCase
 
   test "le paylink s'affiche sur la page d'édition d'une inscription" do
     sign_in_as @user
-    visit edit_participant_path(@recording)
+    visit edit_participant_path(@recording, ancienne: 1)
     assert_selector "[data-testid=paylink]"
     assert_selector "[data-testid=paylink-url]"
     assert_selector "[data-testid=paylink-send]"

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router";
 import { ApiError } from "../../api/client";
 import { tailleLisible } from "../../api/envoiDirect";
-import { lienDuDossier, useComposeurDocument, type ComposeurDocument } from "../../api/projectDocument";
+import { lienDuDossierOuDeLaLentille, useComposeurDocument, type ComposeurDocument } from "../../api/projectDocument";
 import { TAILLE_MAX_FICHIER_PROJET as TAILLE_MAX, useDeposerFichiers, type ResultatDepot } from "../../api/projectUpload";
 import { BarreEnvoi } from "./BarreEnvoi";
 import { aide, bouton, carte, champ, Chargement, Entete, etiquette, focus, Introuvable, lienDiscret, useAlerte } from "./ecriture";
@@ -33,7 +33,7 @@ export function EnvoyerFichiers() {
   const h1 = useRef<HTMLHeadingElement>(null);
   useEffect(() => h1.current?.focus(), []);
   const c = requete.data;
-  const retour = c ? lienDuDossier(projetId, c.vault.id) : `/projets/${projetId}/documents`;
+  const retour = c ? lienDuDossierOuDeLaLentille(projetId, c.vault.id, params) : `/projets/${projetId}/documents`;
   const refus = requete.error instanceof ApiError ? requete.error : null;
 
   return (

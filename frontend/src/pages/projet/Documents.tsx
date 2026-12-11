@@ -17,7 +17,7 @@ import {
   type Maillon,
 } from "../../api/documents";
 import { useMesProjets } from "../../api/myProjects";
-import { lienBrouillonDocument, lienDuDocument, lienNouveauDocument } from "../../api/projectDocument";
+import { avecRetourAcademy, lienBrouillonDocument, lienDuDocument, lienNouveauDocument } from "../../api/projectDocument";
 import { lienDuLienCloud, lienNouveauLienCloud } from "../../api/projectCloudLink";
 import { lienModifierDossier, lienNouveauDossier } from "../../api/projectFolder";
 import { lienDuFichier, lienEnvoyerFichiers } from "../../api/projectUpload";
@@ -480,14 +480,14 @@ export function Documents({ projetId: projetImpose, base, enTete, avis }: Docume
                   Sélectionner
                 </button>
               )}
-              <MenuNouveau projetId={projetId} dossierId={courant.id} />
+              <MenuNouveau projetId={projetId} dossierId={courant.id} dansLaLentille={base !== undefined} />
             </div>
           )}
         </div>
 
         {avis?.(courant.id)}
 
-        {miens.length > 0 && <ContinuerLaRedaction brouillons={miens} lien={(b) => lienBrouillonDocument(projetId, courant.id, b)} />}
+        {miens.length > 0 && <ContinuerLaRedaction brouillons={miens} lien={(b) => avecRetourAcademy(lienBrouillonDocument(projetId, courant.id, b), base !== undefined)} />}
 
         <div className="flex flex-wrap items-center gap-3">
           <label className="flex min-w-0 flex-1 basis-56 items-center">
@@ -689,7 +689,7 @@ export function Documents({ projetId: projetImpose, base, enTete, avis }: Docume
 // au-dessus, il flotte sous le bouton. Il se ferme à Échap (focus rendu au
 // bouton), à un clic dehors, et dès que le focus quitte le menu : il ne
 // recouvre jamais les contrôles qu'on atteint ensuite.
-function MenuNouveau({ projetId, dossierId }: { projetId: number; dossierId: number }) {
+function MenuNouveau({ projetId, dossierId, dansLaLentille }: { projetId: number; dossierId: number; dansLaLentille: boolean }) {
   const menu = useRef<HTMLDetailsElement>(null);
   const bascule = useRef<HTMLElement>(null);
   const entree =
@@ -726,22 +726,22 @@ function MenuNouveau({ projetId, dossierId }: { projetId: number; dossierId: num
       </summary>
       <ul className="static m-0 mt-2 w-full list-none rounded-xl border border-loam-900/10 bg-white p-2 shadow-lg sm:absolute sm:right-0 sm:top-full sm:z-20 sm:w-60">
         <li>
-          <Link to={lienNouveauDocument(projetId, dossierId)} className={entree}>
+          <Link to={avecRetourAcademy(lienNouveauDocument(projetId, dossierId), dansLaLentille)} className={entree}>
             Document
           </Link>
         </li>
         <li>
-          <Link to={lienEnvoyerFichiers(projetId, dossierId)} className={entree}>
+          <Link to={avecRetourAcademy(lienEnvoyerFichiers(projetId, dossierId), dansLaLentille)} className={entree}>
             Fichiers
           </Link>
         </li>
         <li>
-          <Link to={lienNouveauLienCloud(projetId, dossierId)} className={entree}>
+          <Link to={avecRetourAcademy(lienNouveauLienCloud(projetId, dossierId), dansLaLentille)} className={entree}>
             Lien cloud
           </Link>
         </li>
         <li>
-          <Link to={lienNouveauDossier(projetId, dossierId)} className={entree}>
+          <Link to={avecRetourAcademy(lienNouveauDossier(projetId, dossierId), dansLaLentille)} className={entree}>
             Dossier
           </Link>
         </li>
