@@ -388,6 +388,32 @@ describe("Recherche", () => {
     expect(screen.getByRole("combobox", { name: "Projet" })).toBeInTheDocument();
   });
 
+  it("ajouter le dernier projet disponible (réponses qui retiennent les projets) garde la liste et le focus", async () => {
+    const urls = stub([
+      REPONSE,
+      { ...REPONSE, projets: [{ id: 10, name: "Verger des Sources" }] },
+      { ...REPONSE, projets: [{ id: 10, name: "Verger des Sources" }, { id: 20, name: "Bosc" }] },
+    ]);
+    const router = renderPage("/recherche?q=pommiers");
+    await screen.findByText("Tailler les pommiers");
+    const liste = screen.getByRole("combobox", { name: "Projet" });
+    liste.focus();
+    fireEvent.click(liste);
+    fireEvent.click(screen.getByRole("option", { name: "Verger des Sources (Semisto Wallonie)" }));
+    await waitFor(() => expect(urls.length).toBe(2));
+    await screen.findByRole("button", { name: "Retirer le projet Verger des Sources" });
+    expect(document.activeElement).not.toBe(document.body);
+    const encore = screen.getByRole("combobox", { name: "Projet" });
+    encore.focus();
+    fireEvent.click(encore);
+    fireEvent.click(screen.getByRole("option", { name: /Bosc/ }));
+    await waitFor(() => expect(urls.length).toBe(3));
+    await screen.findByRole("button", { name: "Retirer le projet Bosc" });
+    await waitFor(() => expect(router.state.location.search).toBe("?q=pommiers&projets=10%2C20"));
+    expect(document.activeElement).not.toBe(document.body);
+    expect(screen.getByRole("combobox", { name: "Projet" })).toBeInTheDocument();
+  });
+
   it("les projets de l'URL sont bornés aux ids valides et ⌘ + Entrée cherche dans tous les projets", async () => {
     const urls = stub([{ ...REPONSE, projets: [{ id: 10, name: "Verger des Sources" }] }]);
     const router = renderPage("/recherche?q=pommiers&projets=10,x,<script>,20");
