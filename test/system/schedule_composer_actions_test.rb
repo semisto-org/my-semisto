@@ -69,7 +69,7 @@ class ScheduleComposerActionsTest < ApplicationSystemTestCase
 
   test "le composer général expose un dropdown de calendrier cible groupé" do
     sign_in_as @user
-    visit new_calendar_event_path
+    visit new_calendar_event_path(ancienne: 1)
 
     assert_selector "[data-testid='target-project-button']", wait: ATTENTE_SERVEUR
     within "[data-testid='target-project-select']", visible: :all do

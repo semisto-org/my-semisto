@@ -23,7 +23,11 @@ class CadreTiroirSystemTest < ApplicationSystemTestCase
         assert_selector "[data-testid=cadre-accueil][href='/']"
         find("[data-testid=cadre-agenda]").click
       end
-      assert_current_path "/calendar"
+      assert_current_path "/app/agenda"
+
+      # L'Agenda est un écran React, qui n'a pas ce tiroir : le reste du banc (le tiroir se referme à l'arrivée,
+      # se rouvre, Échap le referme) prouve le comportement partagé du cadre sur une page v1 servie.
+      visit root_path(ancienne: 1)
       assert_no_selector "[data-testid=cadre-tiroir]"
 
       find("[data-testid=cadre-tiroir-ouvrir]").click

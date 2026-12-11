@@ -35,11 +35,20 @@ class ProjectCalendarTabRemovedTest < ActionDispatch::IntegrationTest
   end
 
   test "l'adresse de l'ancien calendrier de projet mène au calendrier du hub, filtré sur le projet" do
+    # La v1 gardée (`?ancienne=1`) : le calendrier du hub v1, filtré sur le projet.
+    get schedule_path(@calendar.root_recording, ancienne: 1)
+    assert_redirected_to calendar_path(project_ids: [ @project.id ], ancienne: 1)
+
+    get schedule_path(@calendar.root_recording, start: "2026-07-14", ancienne: 1)
+    assert_redirected_to calendar_path(project_ids: [ @project.id ], month: "2026-07", ancienne: 1)
+  end
+
+  test "sans `ancienne`, elle mène à l'Agenda React, filtré sur le projet et au mois visé" do
     get schedule_path(@calendar.root_recording)
-    assert_redirected_to calendar_path(project_ids: [ @project.id ])
+    assert_redirected_to "/app/agenda?projets=#{@project.id}&vue=mois"
 
     get schedule_path(@calendar.root_recording, start: "2026-07-14")
-    assert_redirected_to calendar_path(project_ids: [ @project.id ], month: "2026-07")
+    assert_redirected_to "/app/agenda?date=2026-07-01&projets=#{@project.id}&vue=mois"
   end
 
   test "l'événement reste lié au projet : au calendrier du hub et dans l'Activité du projet" do
@@ -47,7 +56,7 @@ class ProjectCalendarTabRemovedTest < ActionDispatch::IntegrationTest
          params: { schedule_entry: { title: "Taille estivale", starts_at: "2026-07-14T10:00", all_day: "0" } }
     assert_equal @project, Recording.find_by!(title: "Taille estivale").bucket
 
-    get calendar_path(project_ids: [ @project.id ], month: "2026-07", view: "calendar")
+    get calendar_path(project_ids: [ @project.id ], month: "2026-07", view: "calendar", ancienne: 1)
     assert_response :success
     assert_includes response.body, "Taille estivale"
 

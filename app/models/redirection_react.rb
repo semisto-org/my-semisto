@@ -68,7 +68,7 @@
 # lentille : `return_to`, `training_type_id`) et l'annuaire des projets (la vue « Tous les projets » de l'écran, groupée par
 # dossier puis par type) redirigent aussi. La page d'un projet `projects#show` redirige vers son accueil React (barre permanente, étoile, Chat, ajout d'outil, gestes) sauf gabarit, session Academy,
 # prise d'identité et `?ancienne=1`. L'accueil `projects#index` (la racine `/`) redirige aussi, sauf prise d'identité et `?ancienne=1` (la page v1, que mesurent les sondes des lentilles et les bancs de la barre permanente). Restent servis : les composeurs d'événement dans la modale Turbo du calendrier
-# v1 (qui reste servi ; la page pleine `schedule_entries#new` et `#edit` redirige, voir plus bas), les racines des outils Docs et
+# v1 (`?ancienne=1` ; la page pleine `schedule_entries#new` et `#edit` redirige, voir plus bas), les racines des outils Docs et
 # Tâches (mesurées par les sondes de lentilles : barre permanente, état vide) et les fragments Turbo. La racine Messages (tri, filtre,
 # catégorie) et l'écran « Modifier les catégories… » redirigent aussi (racines d'outil, 1/3) ; `?ancienne=1` les garde servies. Les racines du tableau de cartes, de la
 # boîte de transferts et des rétrospectives, la page d'une liste et d'une tâche, les composeurs de colonne, de carte et de colline, le
@@ -83,10 +83,13 @@
 # table et colonne d'une carte, groupement projet puis liste avec la pastille du pôle, périmètre, total, comptes et date
 # d'achèvement sont à l'écran. Le compte rendu d'un geste v1 (`flash[:task_moved]`, `flash[:notice]`) traverse la redirection
 # (`SpaController#avec_metas`). La popup de la barre (`my_tasks#popup`) et les gestes restent servis. Restent servis aussi : le CSV de
-# Mes heures, les tiroirs et la popup de la barre permanente, tous les gestes, le calendrier v1 (`/calendar`,
-# `schedules#show`, `/my/events`, dont la modale « nouvel événement ») et la recherche (`search#index`) : l'écran React n'a pas
-# encore leurs filtres (couche des tâches datées, filtre par personne, « À venir », abonnement iCal, phrase de saison ;
-# personne, projets archivés, discussions, projets et contacts).
+# Mes heures, les tiroirs et la popup de la barre permanente, tous les gestes et la recherche (`search#index`) : l'écran React
+# n'a pas encore ses filtres (personne, projets archivés, discussions, projets et contacts).
+# Le calendrier du hub (`/calendar`, le calendrier d'un projet `/schedules/:id`, `/my/events`, et le composer en page pleine
+# `/calendar/new`) redirige vers l'Agenda React, qui porte la couche des tâches datées, le filtre par personne, le filtre texte,
+# les projets et les favoris, « À venir », l'abonnement iCal, « + Ajouter » sur chaque jour, la phrase de saison et les
+# événements en cours ; `?ancienne=1` et la prise d'identité gardent la page v1 (les bancs qui la lisent), comme la modale Turbo
+# du composer, le flux iCal et la création.
 # `test/integration/redirections_react_test.rb` parcourt cette table.
 module RedirectionReact
   ACADEMY = "/app/academy".freeze
@@ -106,6 +109,7 @@ module RedirectionReact
   TOUT = "/app/everything".freeze
   TACHES = "/app/taches".freeze
   RAPPORTS = "/app/rapports".freeze
+  AGENDA = "/app/agenda".freeze
   # Les paramètres d'une liste de pièces (Dépenses, Recettes), les mêmes des deux côtés ;
   # `filtres=aucun` dit « liste volontairement sans filtre » (la mémoire ne la remplace pas).
   LISTE_PIECES = %w[structure_id exercice status q quarter pole_id project_id justificatif montant_min montant_max piece filtres].freeze
@@ -283,6 +287,16 @@ module RedirectionReact
     # d'hébergement ou de repas qui porte une pièce jointe) gardent la page v1.
     "schedule_entries#new" => ->(p, _id) { avec("#{EVENEMENTS}/new", p, "hub", "date", "target_project_id", "retour") },
     "schedule_entries#edit" => ->(_p, id) { "#{EVENEMENTS}/#{id}/edit" },
+
+    # --- Le calendrier du hub : l'Agenda React ------------------------------------------
+    # `/calendar` : la vue, le mois, « ce qui me concerne », la personne du hub, les projets que la personne lit, les pôles
+    # (en clés de pastille), la recherche et « Événements / Tâches » sont ceux que la garde du contrôleur a RETENUS (jamais la
+    # valeur brute de la requête). `/schedules/:id` (le calendrier d'un projet) : l'Agenda filtré sur CE projet, au mois visé.
+    # `/calendar/new` en page pleine : le composer prérempli à ce jour, pour le hub courant. La modale Turbo, le flux iCal
+    # (`/calendar/feed`, `/schedules/:id/ical`) et la création (POST) restent servis ; `/my/events` mène à `/calendar`.
+    "calendar#index" => ->(p, _id) { avec(AGENDA, p, "vue", "date", "scope", "personne", "q", "projets", "favoris", "poles", "show") },
+    "calendar#new_event" => ->(p, _id) { avec("#{EVENEMENTS}/new", p, "hub", "date") },
+    "schedules#show" => ->(p, _id) { avec(AGENDA, p, "vue", "date", "projets") },
 
     # --- La page d'un projet -----------------------------------------------------------
     # L'accueil React du projet (jamais un gabarit ni une session Academy, jamais en prise d'identité :

@@ -57,7 +57,7 @@ class CadreEcransTest < ActionDispatch::IntegrationTest
   end
 
   test "dans le cadre, le calendrier du hub replie l'en-tête" do
-    get calendar_path
+    get calendar_path(ancienne: 1)
     assert_response :success
     assert_select "header[data-tn-entete=shell].lg\\:hidden", 1
     assert_select "[data-testid=cadre-services]", 1

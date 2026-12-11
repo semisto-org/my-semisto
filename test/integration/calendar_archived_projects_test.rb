@@ -79,7 +79,7 @@ class CalendarArchivedProjectsTest < ActionDispatch::IntegrationTest
   # ── ISC-1335 — l'événement d'un projet archivé revient, sans rien poser ──────
 
   test "ISC-1335 l'événement d'un projet archivé est dans la grille mensuelle" do
-    get calendar_path(view: "calendar")
+    get calendar_path(view: "calendar", ancienne: 1)
     assert_response :success
     assert_match "Bouturage de printemps", response.body
     assert_match "Chantier de plantation", response.body,
@@ -87,7 +87,7 @@ class CalendarArchivedProjectsTest < ActionDispatch::IntegrationTest
   end
 
   test "ISC-1335 l'événement d'un projet archivé est dans la vue Agenda" do
-    get calendar_path(view: "agenda")
+    get calendar_path(view: "agenda", ancienne: 1)
     assert_response :success
     assert_match "Chantier de plantation", response.body
     assert_select "[data-testid=agenda-event]", 2
@@ -98,7 +98,7 @@ class CalendarArchivedProjectsTest < ActionDispatch::IntegrationTest
     evenement(@archive, titre: "Semaine de chantier", starts_at: debut.to_time,
               ends_at: (debut + 2).to_time, all_day: true)
 
-    get calendar_path(view: "calendar", month: Date.current.strftime("%Y-%m"))
+    get calendar_path(view: "calendar", month: Date.current.strftime("%Y-%m"), ancienne: 1)
     assert_response :success
     assert_select "[data-testid=cal-event-span]", 1
     assert_match "Semaine de chantier", response.body
@@ -107,7 +107,7 @@ class CalendarArchivedProjectsTest < ActionDispatch::IntegrationTest
   # ── ISC-1336 — le projet revient dans la liste-filtre, dans son groupe ───────
 
   test "ISC-1336 le projet archivé est listé, après les actifs, sous « Projets archivés »" do
-    get calendar_path
+    get calendar_path(ancienne: 1)
     assert_response :success
 
     assert_select "[data-testid=calendar-project-filter]", text: /Pepiniere ecole/, count: 1
@@ -125,12 +125,12 @@ class CalendarArchivedProjectsTest < ActionDispatch::IntegrationTest
   end
 
   test "ISC-1336 décocher le projet archivé retire ses événements comme n'importe quel autre" do
-    get calendar_path(view: "calendar", project_ids: [ @actif.id ])
+    get calendar_path(view: "calendar", project_ids: [ @actif.id ], ancienne: 1)
     assert_response :success
     assert_match "Bouturage de printemps", response.body
     assert_no_match(/Chantier de plantation/, response.body)
 
-    get calendar_path(view: "calendar", project_ids: [ @archive.id ])
+    get calendar_path(view: "calendar", project_ids: [ @archive.id ], ancienne: 1)
     assert_response :success
     assert_match "Chantier de plantation", response.body
     assert_no_match(/Bouturage de printemps/, response.body)
@@ -139,13 +139,13 @@ class CalendarArchivedProjectsTest < ActionDispatch::IntegrationTest
   # ── ISC-1337 — le marqueur est posé UNE FOIS, par le contrôleur ──────────────
 
   test "ISC-1337 le drapeau archived est porté par l'item, pas recalculé en vue" do
-    get calendar_path(view: "calendar")
+    get calendar_path(view: "calendar", ancienne: 1)
     assert_equal true,  items.find { |i| i[:recording].id == @evt_archive.id }[:archived]
     assert_equal false, items.find { |i| i[:recording].id == @evt_actif.id }[:archived]
   end
 
   test "ISC-1337 la puce d'un événement archivé porte la pastille, l'autre non" do
-    get calendar_path(view: "calendar", month: Date.current.strftime("%Y-%m"))
+    get calendar_path(view: "calendar", month: Date.current.strftime("%Y-%m"), ancienne: 1)
     assert_response :success
     assert_select "[data-testid=cal-event]", 2
     # #1379 (ISC-1469) — la vue Calendrier porte aussi l'agenda du TÉLÉPHONE
@@ -155,7 +155,7 @@ class CalendarArchivedProjectsTest < ActionDispatch::IntegrationTest
   end
 
   test "ISC-1337 la ligne d'agenda d'un événement archivé porte la pastille" do
-    get calendar_path(view: "agenda")
+    get calendar_path(view: "agenda", ancienne: 1)
     assert_response :success
     assert_select "[data-testid=agenda-event] [data-testid=cal-event-archived]", 1
   end
@@ -165,7 +165,7 @@ class CalendarArchivedProjectsTest < ActionDispatch::IntegrationTest
     evenement(@archive, titre: "Semaine de chantier", starts_at: debut.to_time,
               ends_at: (debut + 2).to_time, all_day: true)
 
-    get calendar_path(view: "calendar", month: Date.current.strftime("%Y-%m"))
+    get calendar_path(view: "calendar", month: Date.current.strftime("%Y-%m"), ancienne: 1)
     assert_select "[data-testid=cal-event-span] [data-testid=cal-event-archived]", 1
   end
 
@@ -179,7 +179,7 @@ class CalendarArchivedProjectsTest < ActionDispatch::IntegrationTest
     gabarit = projet_avec_agenda("Projet gabarit", is_template: true)
     evenement(gabarit, titre: "Evenement gabarit")
 
-    get calendar_path(view: "calendar")
+    get calendar_path(view: "calendar", ancienne: 1)
     assert_response :success
     assert_no_match(/Evenement corbeille/, response.body)
     assert_no_match(/Evenement gabarit/,   response.body)
@@ -192,7 +192,7 @@ class CalendarArchivedProjectsTest < ActionDispatch::IntegrationTest
     evenement(corbeille, titre: "Evenement corbeille")
     corbeille.update!(status: "trashed")
 
-    get calendar_path(view: "calendar", project_ids: [ corbeille.id ])
+    get calendar_path(view: "calendar", project_ids: [ corbeille.id ], ancienne: 1)
     assert_response :success
     assert_no_match(/Evenement corbeille/, response.body)
     assert_select "[data-testid=calendar-project-filter]", text: /Projet corbeille/, count: 0
@@ -202,13 +202,13 @@ class CalendarArchivedProjectsTest < ActionDispatch::IntegrationTest
 
   test "ISC-1339 une tâche datée d'un projet archivé n'apparaît dans aucune lecture" do
     %w[tasks events_tasks].each do |mode|
-      get calendar_path(view: "calendar", show: mode)
+      get calendar_path(view: "calendar", show: mode, ancienne: 1)
       assert_response :success
       assert_no_match(/Commander les paillis/, response.body,
         "mode #{mode} : une tâche est un engagement EN COURS, pas une pièce d'archive")
     end
 
-    get calendar_path(view: "agenda", show: "events_tasks")
+    get calendar_path(view: "agenda", show: "events_tasks", ancienne: 1)
     assert_no_match(/Commander les paillis/, response.body)
   end
 
@@ -221,7 +221,7 @@ class CalendarArchivedProjectsTest < ActionDispatch::IntegrationTest
                        recordable: Todo.new(starts_on: debut, due_on: debut + 2),
                        title: "Plage archivee")
 
-    get calendar_path(view: "calendar", show: "events_tasks", month: Date.current.strftime("%Y-%m"))
+    get calendar_path(view: "calendar", show: "events_tasks", month: Date.current.strftime("%Y-%m"), ancienne: 1)
     assert_response :success
     assert_no_match(/Plage archivee/, response.body)
     assert_select "[data-testid=cal-band-todo]", 0
@@ -230,7 +230,7 @@ class CalendarArchivedProjectsTest < ActionDispatch::IntegrationTest
   # ── ISC-1340 — LE COMPOSER N'ÉCRIT PAS DANS UN PROJET RANGÉ ─────────────────
 
   test "ISC-1340 le composer ne propose aucun projet archivé en cible" do
-    get new_calendar_event_path
+    get new_calendar_event_path(ancienne: 1)
     assert_response :success
     assert_select "[data-testid=target-project-select] option[value='#{@actif.id}']", 1
     assert_select "[data-testid=target-project-select] option[value='#{@archive.id}']", 0
@@ -289,7 +289,7 @@ class CalendarArchivedProjectsTest < ActionDispatch::IntegrationTest
     eteint.tools.find_by(kind: "schedule").update!(enabled: false)
     eteint.archive!
 
-    get calendar_path(view: "calendar")
+    get calendar_path(view: "calendar", ancienne: 1)
     assert_response :success
     assert_no_match(/Evenement eteint/, response.body)
     assert_select "[data-testid=calendar-project-filter]", text: /Chantier eteint/, count: 0
@@ -306,14 +306,14 @@ class CalendarArchivedProjectsTest < ActionDispatch::IntegrationTest
     evenement(ailleurs, titre: "Reunio arxivada")
     ailleurs.archive!
 
-    get calendar_path(view: "calendar")
+    get calendar_path(view: "calendar", ancienne: 1)
     assert_response :success
     assert_no_match(/Reunio arxivada/, response.body)
     assert_select "[data-testid=calendar-project-filter]", text: /Projecte arxivat/, count: 0
 
     # Et le forçage par l'URL ne le ressuscite pas : l'intersection se fait sur
     # `readable_projects`, borné au hub courant.
-    get calendar_path(view: "calendar", project_ids: [ ailleurs.id ])
+    get calendar_path(view: "calendar", project_ids: [ ailleurs.id ], ancienne: 1)
     assert_response :success
     assert_no_match(/Reunio arxivada/, response.body)
 
@@ -328,7 +328,7 @@ class CalendarArchivedProjectsTest < ActionDispatch::IntegrationTest
   test "ISC-1344 un événement annulé dans un projet archivé porte SES DEUX pastilles" do
     @evt_archive.recordable.update!(cancelled_at: Time.current, cancelled_by: @patron)
 
-    get calendar_path(view: "calendar", month: Date.current.strftime("%Y-%m"))
+    get calendar_path(view: "calendar", month: Date.current.strftime("%Y-%m"), ancienne: 1)
     assert_response :success
     # #1379 (ISC-1469) — compté dans la grille : l'agenda du téléphone est là aussi.
     assert_select "[data-testid=calendar-grid] [data-testid=cal-event-archived]", 1
@@ -348,7 +348,7 @@ class CalendarArchivedProjectsTest < ActionDispatch::IntegrationTest
     cursus.update!(academy_status: "cancelled")
     cursus.archive!
 
-    get calendar_path(view: "calendar")
+    get calendar_path(view: "calendar", ancienne: 1)
     assert_response :success
     assert_no_match(/Seance annulee/, response.body)
   end
@@ -360,7 +360,7 @@ class CalendarArchivedProjectsTest < ActionDispatch::IntegrationTest
     assert_equal "Projets archivés", I18n.t("ui.projets_archives", locale: :fr)
     assert_no_match(/translation missing/i, I18n.t("ui.event_archived_pill_title", locale: :fr))
 
-    get calendar_path(view: "calendar")
+    get calendar_path(view: "calendar", ancienne: 1)
     assert_no_match(/translation missing/i, response.body)
   end
 end
