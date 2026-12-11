@@ -245,7 +245,7 @@ class RoutesSmokeTest < ActionDispatch::IntegrationTest
       [ "projects/people#show",    project_people_path(@project) ],
       [ "reporting#show",          project_reporting_path(@project) ],
 
-      [ "message_boards#show",     message_board_path(@board) ],
+      [ "message_boards#show",     message_board_path(@board, ancienne: 1) ],
       [ "messages#new",            new_message_board_message_path(@board) ],
       [ "messages#show",           message_path(@message) ],
       # Les pages v1 d'un message d'un projet ordinaire redirigent vers l'app React (#293) : celles d'une

@@ -68,8 +68,9 @@
 # lentille : `return_to`, `training_type_id`) et l'annuaire des projets (la vue « Tous les projets » de l'écran, groupée par
 # dossier puis par type) redirigent aussi. La page d'un projet `projects#show` redirige vers son accueil React (barre permanente, étoile, Chat, ajout d'outil, gestes) sauf gabarit, session Academy,
 # prise d'identité et `?ancienne=1`. L'accueil `projects#index` (la racine `/`) redirige aussi, sauf prise d'identité et `?ancienne=1` (la page v1, que mesurent les sondes des lentilles et les bancs de la barre permanente). Restent servis : les composeurs d'événement dans la modale Turbo du calendrier
-# v1 (qui reste servi ; la page pleine `schedule_entries#new` et `#edit` redirige, voir plus bas), les racines des outils Messages, Docs et
-# Tâches (mesurées par les sondes de lentilles : barre permanente, état vide) et les fragments Turbo. Les racines du tableau de cartes, de la
+# v1 (qui reste servi ; la page pleine `schedule_entries#new` et `#edit` redirige, voir plus bas), les racines des outils Docs et
+# Tâches (mesurées par les sondes de lentilles : barre permanente, état vide) et les fragments Turbo. La racine Messages (tri, filtre,
+# catégorie) et l'écran « Modifier les catégories… » redirigent aussi (racines d'outil, 1/3) ; `?ancienne=1` les garde servies. Les racines du tableau de cartes, de la
 # boîte de transferts et des rétrospectives, la page d'une liste et d'une tâche, les composeurs de colonne, de carte et de colline, le
 # reporting d'un projet, ses réglages (sauf une description que l'éditeur ne garde pas), et « Modifier mes heures » redirigent aussi (lot 6) ;
 # `?ancienne=1` garde ces pages v1 servies (sondes des lentilles et bancs), comme la prise d'identité et le cadre Turbo d'une modale. Voir le corps de la PR pour l'inventaire des lots suivants.
@@ -348,6 +349,13 @@ module RedirectionReact
     "inboxes#show" => ->(p, id) { "#{PROJETS}/#{p["projet"].to_i}/inboxes/#{id}" },
     "retrospective_boards#show" => ->(p, id) { "#{PROJETS}/#{p["projet"].to_i}/retrospectives?#{{ board: id }.to_query}" },
     "hill_charts#composer" => ->(p, _id) { "#{PROJETS}/#{p["projet"].to_i}/taches/hill-chart" },
+
+    # --- Racines d'outil : Messages (PR « racines d'outil, 1/3 ») ------------------------------------------------------
+    # Le tableau de messages : `id` est le tableau (l'écran React le lit en `?tableau=`), `sort` (le tri de la v1) devient
+    # `tri`, `category` (l'id de la catégorie) devient `categorie`, `q` voyage ; tous trois sont ceux que la garde a bornés.
+    # « Modifier les catégories… » est l'écran des catégories du même tableau.
+    "message_boards#show" => ->(p, id) { avec("#{PROJETS}/#{p["projet"].to_i}/messages", p.merge("tableau" => id.to_s), "tableau", "q", "tri" => "sort", "categorie" => "category") },
+    "message_categories#index" => ->(p, id) { "#{PROJETS}/#{p["projet"].to_i}/messages/categories?#{{ tableau: id }.to_query}" },
 
     # Les pages d'un PROJET (`id` est celui du projet que la garde a retrouvé dans le hub) : son reporting (heures,
     # finances, rapport de design) et ses réglages (nom, description, onglets, image ; la v1 reste servie pour une

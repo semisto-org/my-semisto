@@ -135,7 +135,7 @@ class ProjectTabsTest < ActionDispatch::IntegrationTest
     session.project_memberships.create!(user: @user)
     board = session.install_tool!(kind: "message_board", creator: @user)
 
-    get message_board_path(board.root_recording)
+    get message_board_path(board.root_recording, ancienne: 1)
     assert_response :success
     assert_select "[data-testid=project-tabs]", 0
   end

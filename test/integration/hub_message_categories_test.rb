@@ -108,7 +108,7 @@ class HubMessageCategoriesTest < ActionDispatch::IntegrationTest
     projet = Project.create!(hub: @hub.reload, name: "Verger #{rand(9999)}", kind: "circle", creator: @user)
     projet.project_memberships.create!(user: @user)
     board = projet.install_tool!(kind: "message_board", name: "Annonces", creator: @user).root_recording
-    get message_board_path(board)
+    get message_board_path(board, ancienne: 1)
     projet
   end
 end
