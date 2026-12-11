@@ -29,9 +29,12 @@ class TachesDuProjet
 
   # `q` : le « Filtrer… » de la v1 (`TodosetBoard`), un filtre de VUE (le titre ET le corps des tâches, accents
   # ignorés) : une liste dont le TITRE correspond reste entière, une liste sans correspondance disparaît.
-  def initialize(user, projet, q: nil)
+  # `gestes: false` : l'appelant n'offre ni abonnement à l'outil ni gestes groupés (la lentille Academy › Tâches, comme la v1) ;
+  # `abonne`, `personnes` et `cibles` ne sont alors pas calculés (faux et vides).
+  def initialize(user, projet, q: nil, gestes: true)
     @user = user
     @projet = projet
+    @gestes = gestes
     @q = q.is_a?(String) ? q.strip.presence : nil
   end
 
@@ -91,7 +94,7 @@ class TachesDuProjet
       # Le filtre en vigueur (v1 : sous un filtre, les listes terminées ne se replient plus, la recherche l'emporte).
       filtre: @q,
       # « Me notifier quand des tâches sont ajoutées » (v1 ISC-890) : l'abonnement de la personne à l'OUTIL.
-      abonne: todoset.subscribed?(user),
+      abonne: @gestes && todoset.subscribed?(user),
       # Les gestes groupés (v1 #791), pour qui écrit : les personnes à assigner (`assignable_users`, comme `members` de la v1)
       # et les conteneurs où ranger un lot (listes et groupes, jamais la liste système des tâches libres).
       personnes: personnes,
@@ -109,13 +112,13 @@ class TachesDuProjet
   end
 
   def personnes
-    return [] if projet.read_only_for?(user)
+    return [] if !@gestes || projet.read_only_for?(user)
 
     projet.assignable_users.map { |u| { id: u.id, name: u.display_name } }.sort_by { _1[:name].to_s.downcase }
   end
 
   def cibles(board, listes)
-    return [] if projet.read_only_for?(user)
+    return [] if !@gestes || projet.read_only_for?(user)
 
     titres = listes.to_h { [ _1.id, _1.title ] }
     board.bulk_targets.map do |c|

@@ -51,6 +51,8 @@ export function BarreGroupee({
   const [cible, setCible] = useState("");
   const [confirmer, setConfirmer] = useState(false);
   const [erreur, setErreur] = useState<string | null>(null);
+  // Le champ en faute (sa saisie manque) : il porte `aria-invalid` et `aria-describedby`, et reprend le focus.
+  const [enFaute, setEnFaute] = useState<"personne" | "echeance" | "jours" | "cible" | null>(null);
   const declencheurCorbeille = useRef<HTMLButtonElement>(null);
   const occupe = geste.isPending;
 
@@ -69,6 +71,7 @@ export function BarreGroupee({
   const lancer = (action: GesteGroupe, extra: { personne?: number; echeance?: string; jours?: number; cible?: number } = {}) => {
     if (occupe) return;
     setErreur(null);
+    setEnFaute(null);
     geste.mutate(
       { todosetId: todoset.id, hubId, action, ids, ...extra },
       {
@@ -87,8 +90,8 @@ export function BarreGroupee({
         },
         onError: (e) => {
           const dit = messageDErreur(e);
+          // Le role="alert" de la barre l'annonce : pas de seconde annonce.
           setErreur(dit);
-          annoncer(dit);
           if (action === "trash") setConfirmer(false);
         },
       },
@@ -96,10 +99,14 @@ export function BarreGroupee({
   };
 
   const erreurId = `${id}-erreur`;
-  const manque = (message: string) => {
+  const champId = (nom: string) => `${id}-${nom}`;
+  const manque = (champ: "personne" | "echeance" | "jours" | "cible", message: string) => {
     setErreur(message);
-    annoncer(message);
+    setEnFaute(champ);
+    document.getElementById(champId(champ))?.focus();
   };
+  const lie = (champ: "personne" | "echeance" | "jours" | "cible") =>
+    enFaute === champ && erreur ? ({ "aria-invalid": true, "aria-describedby": erreurId } as const) : {};
 
   return (
     <section
@@ -113,11 +120,16 @@ export function BarreGroupee({
 
       {personnes.length > 1 && (
         <div className="flex flex-wrap items-end gap-2">
-          <ListeCherchable etiquette="Assigner à" etiquetteVisible="text-xs font-bold text-loam-700" options={personnes} valeur={personne} onChoisir={setPersonne} className="w-56" />
+          <ListeCherchable etiquette="Assigner à" etiquetteVisible="text-xs font-bold text-loam-700" options={personnes} valeur={personne} onChoisir={setPersonne}
+            className="w-56"
+            inputId={champId("personne")}
+            invalid={enFaute === "personne" && !!erreur}
+            describedBy={enFaute === "personne" && erreur ? erreurId : undefined}
+          />
           <button
             type="button"
             aria-disabled={occupe}
-            onClick={() => (personne ? lancer("assign", { personne: Number(personne) }) : manque("Choisis d'abord une personne à assigner."))}
+            onClick={() => (personne ? lancer("assign", { personne: Number(personne) }) : manque("personne", "Choisis d'abord une personne à assigner."))}
             className={petit}
           >
             Assigner
@@ -128,12 +140,12 @@ export function BarreGroupee({
       <div className="flex flex-wrap items-end gap-2">
         <label className="flex flex-col gap-1 text-xs font-bold text-loam-700">
           Échéance
-          <input type="date" value={echeance} onChange={(e) => setEcheance(e.target.value)} className={`${champ} w-44`} />
+          <input id={champId("echeance")} type="date" value={echeance} onChange={(e) => setEcheance(e.target.value)} className={`${champ} w-44`} {...lie("echeance")} />
         </label>
         <button
           type="button"
           aria-disabled={occupe}
-          onClick={() => (echeance ? lancer("due", { echeance }) : manque("Choisis d'abord une date d'échéance."))}
+          onClick={() => (echeance ? lancer("due", { echeance }) : manque("echeance", "Choisis d'abord une date d'échéance."))}
           className={petit}
         >
           Poser l'échéance
@@ -143,14 +155,14 @@ export function BarreGroupee({
       <div className="flex flex-wrap items-end gap-2">
         <label className="flex flex-col gap-1 text-xs font-bold text-loam-700">
           Décaler de (jours)
-          <input type="number" step={1} value={jours} onChange={(e) => setJours(e.target.value)} className={`${champ} w-24`} />
+          <input id={champId("jours")} type="number" step={1} value={jours} onChange={(e) => setJours(e.target.value)} className={`${champ} w-24`} {...lie("jours")} />
         </label>
         <button
           type="button"
           aria-disabled={occupe}
           onClick={() => {
             const n = Number.parseInt(jours, 10);
-            if (!Number.isFinite(n) || n === 0) return manque("Indique un nombre de jours différent de zéro.");
+            if (!Number.isFinite(n) || n === 0) return manque("jours", "Indique un nombre de jours différent de zéro.");
             lancer("shift", { jours: n });
           }}
           className={petit}
@@ -161,11 +173,16 @@ export function BarreGroupee({
 
       {cibles.length > 1 && (
         <div className="flex flex-wrap items-end gap-2">
-          <ListeCherchable etiquette="Déplacer vers" etiquetteVisible="text-xs font-bold text-loam-700" options={cibles} valeur={cible} onChoisir={setCible} className="w-64" />
+          <ListeCherchable etiquette="Déplacer vers" etiquetteVisible="text-xs font-bold text-loam-700" options={cibles} valeur={cible} onChoisir={setCible}
+            className="w-64"
+            inputId={champId("cible")}
+            invalid={enFaute === "cible" && !!erreur}
+            describedBy={enFaute === "cible" && erreur ? erreurId : undefined}
+          />
           <button
             type="button"
             aria-disabled={occupe}
-            onClick={() => (cible ? lancer("move", { cible: Number(cible) }) : manque("Choisis d'abord la liste où ranger ces tâches."))}
+            onClick={() => (cible ? lancer("move", { cible: Number(cible) }) : manque("cible", "Choisis d'abord la liste où ranger ces tâches."))}
             className={petit}
           >
             Déplacer
@@ -203,7 +220,14 @@ export function BarreGroupee({
         )}
       </div>
 
-      <button type="button" onClick={onVider} className={`ml-auto inline-flex min-h-11 items-center px-2 text-sm text-loam-600 underline ${focus}`}>
+      <button
+        type="button"
+        onClick={() => {
+          onVider();
+          apres();
+        }}
+        className={`ml-auto inline-flex min-h-11 items-center px-2 text-sm text-loam-600 underline ${focus}`}
+      >
         Tout décocher
       </button>
 
