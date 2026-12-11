@@ -201,6 +201,26 @@ class ApiDirectUploadsMembreTest < ActionDispatch::IntegrationTest
     assert_equal TrainingDocument::MAX_FILE_BYTES, json.dig("error", "max_bytes")
   end
 
+  test "un membre qui ne forme aucune activité de ce hub ne réserve pas de document de formation" do
+    entrer
+    reserver(purpose: "training_document")
+    assert_response :unprocessable_content
+    assert_equal "invalid_purpose", code
+
+    # Il forme dans un autre hub : pas dans celui de la réservation.
+    autre_hub = hubs(:catalunya)
+    activite = Project.create!(hub: autre_hub, name: "Ailleurs", kind: "academy", creator: users(:one), academy_status: "confirmed")
+    contact = Contact.create!(hub: autre_hub, kind: "person", first_name: "Camille", last_name: "Envoi", email: @membre.email, member: @membre)
+    activite.update!(facilitator_ids: [ contact.id ])
+    reserver(purpose: "training_document")
+    assert_response :unprocessable_content
+    assert_equal "invalid_purpose", code
+
+    activite_dont_il_forme
+    reserver(purpose: "training_document")
+    assert_response :created
+  end
+
   test "la prise d'identité ne dépose aucun document de formation" do
     activite = activite_dont_il_forme
     get "/my/auth/verify", params: { token: MySemisto::Token.generate_impersonation_token(@membre) }
