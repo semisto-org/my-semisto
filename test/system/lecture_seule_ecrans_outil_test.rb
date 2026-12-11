@@ -81,7 +81,7 @@ class LectureSeuleEcransOutilTest < ApplicationSystemTestCase
     assert_selector "[data-testid=pt-bookmark]"
 
     # ── 3. DOCS & FILES ────────────────────────────────────────────────────────
-    visit vault_path(@vault)
+    visit vault_path(@vault, ancienne: 1)
     assert_text "Charte du verger", wait: ATTENTE_SERVEUR
     assert_no_selector "[data-testid=vault-new-menu]"
     assert_no_selector "[data-testid=vault-upload-form]"
@@ -99,7 +99,7 @@ class LectureSeuleEcransOutilTest < ApplicationSystemTestCase
     visit todoset_path(@todoset, ancienne: 1)
     assert_selector "[data-testid=todoset-new-list]", wait: ATTENTE_SERVEUR
 
-    visit vault_path(@vault)
+    visit vault_path(@vault, ancienne: 1)
     assert_selector "[data-testid=vault-new-menu]", wait: ATTENTE_SERVEUR
     assert_no_selector "[data-testid=pt-lecture-seule]"
   end

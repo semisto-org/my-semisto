@@ -172,13 +172,24 @@ class OuvrirTest < ActionDispatch::IntegrationTest
     projet, = projet_avec_tache(hub: @hub, createur: @moi, membres: [ @moi ], titre: "Ranger")
     coffre = coffre_de(projet, hub: @hub, createur: @moi)
     get "/ouvrir/recording/#{coffre.id}?geste=nouveau"
-    assert_redirected_to "/vaults/#{coffre.id}?nouveau=1"
+    assert_redirected_to "/vaults/#{coffre.id}?ancienne=1&nouveau=1"
     follow_redirect!
     assert_response :success
     assert_select "details[data-testid=vault-new-menu][open]"
 
-    get "/vaults/#{coffre.id}"
+    get "/vaults/#{coffre.id}?ancienne=1"
     assert_select "details[data-testid=vault-new-menu]:not([open])"
+  end
+
+  test "geste telecharger : la route v1 du zip, même sans droit d'écrire ; ailleurs que sur un dossier, ignoré" do
+    projet, tache = projet_avec_tache(hub: @hub, createur: @moi, membres: [ @moi ], titre: "Archiver")
+    coffre = coffre_de(projet, hub: @hub, createur: @moi)
+    get "/ouvrir/recording/#{coffre.id}?geste=telecharger"
+    assert_redirected_to "/vaults/#{coffre.id}/download"
+
+    get "/ouvrir/recording/#{tache.id}?geste=telecharger"
+    assert_response :redirect
+    assert_not_includes response.location, "/download"
   end
 
   test "un geste ailleurs que sur un dossier est ignoré : la page ordinaire s'ouvre" do

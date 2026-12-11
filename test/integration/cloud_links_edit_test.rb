@@ -88,7 +88,7 @@ class CloudLinksEditTest < ActionDispatch::IntegrationTest
     # Sur la carte du coffre, on vise le LIEN lui-même : le `data-testid` de
     # l'entrée « Modifier » du ••• arrive par une autre PR (#816), et l'ajouter
     # ici toucherait le même fichier pour rien.
-    get vault_path(@vault)
+    get vault_path(@vault, ancienne: 1)
     assert_response :success
     assert_select "a[href=?]", edit_cloud_link_path(@lien)
   end
@@ -147,7 +147,7 @@ class CloudLinksEditTest < ActionDispatch::IntegrationTest
   test "l'icône du service apparaît sur la carte du coffre" do
     @lien.recordable.update!(url: "https://drive.google.com/file/d/x")
 
-    get vault_path(@vault)
+    get vault_path(@vault, ancienne: 1)
     assert_response :success
     badge = css_select("[data-testid=cloud-service-badge]").sole
     assert_equal "google_drive", badge["data-service"]
@@ -155,7 +155,7 @@ class CloudLinksEditTest < ActionDispatch::IntegrationTest
   end
 
   test "un service inconnu ne pose aucune pastille" do
-    get vault_path(@vault) # URL exemple.test → rien à reconnaître
+    get vault_path(@vault, ancienne: 1) # URL exemple.test → rien à reconnaître
     assert_response :success
     assert_select "[data-testid=cloud-service-badge]", 0
   end

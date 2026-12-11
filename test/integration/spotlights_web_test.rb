@@ -63,7 +63,7 @@ class SpotlightsWebTest < ActionDispatch::IntegrationTest
     doc = Recording.compose!(bucket: @project, creator: @membre, parent: vault,
                              recordable: Document.new, title: "Guide de plantation")
 
-    get vault_path(vault)
+    get vault_path(vault, ancienne: 1)
     assert_response :success
     assert_select "form[action=?]", spotlight_recording_path(doc), 1,
                   "la ligne de document (mode compact) devrait porter le geste"

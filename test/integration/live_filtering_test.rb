@@ -58,7 +58,7 @@ class LiveFilteringTest < ActionDispatch::IntegrationTest
       rec.recordable.update!(body: "<div>texte</div>")
     end
 
-    get vault_path(vault, q: "plantation")
+    get vault_path(vault, q: "plantation", ancienne: 1)
     assert_response :success
     assert_filtre_vivant frame: "coffre-resultats", champ: "[data-testid=vault-filter-q]"
     assert_match "Plan de plantation", frame_html("coffre-resultats")

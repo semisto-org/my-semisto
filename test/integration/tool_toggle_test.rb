@@ -73,7 +73,7 @@ class ToolToggleTest < ActionDispatch::IntegrationTest
   test "l'écran d'un outil éteint reste joignable en lien direct" do
     @calendar.update!(enabled: false)
 
-    get vault_path(@calendar.root_recording)
+    get vault_path(@calendar.root_recording, ancienne: 1)
     assert_response :success
   end
 

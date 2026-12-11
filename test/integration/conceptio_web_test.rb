@@ -195,7 +195,7 @@ class ConceptioWebTest < ActionDispatch::IntegrationTest
 
     get todoset_path(todos.root_recording, ancienne: 1)
     assert_response :success
-    get vault_path(docs.root_recording)
+    get vault_path(docs.root_recording, ancienne: 1)
     assert_response :success
   end
 

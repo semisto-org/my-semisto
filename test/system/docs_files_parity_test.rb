@@ -39,7 +39,7 @@ class DocsFilesParityTest < ApplicationSystemTestCase
   # ---- helpers -------------------------------------------------------------
 
   def vault!
-    visit vault_path(@vault)
+    visit vault_path(@vault, ancienne: 1)
     assert_selector "h1", text: @vault.title, wait: ATTENTE_SERVEUR
   end
 
@@ -229,7 +229,7 @@ class DocsFilesParityTest < ApplicationSystemTestCase
     assert_no_selector "[data-testid='vault-new-menu'] input[type='color']"
     js_click :link, "Photos"
     assert_selector "h1", text: "Photos", wait: ATTENTE_SERVEUR
-    assert_current_path vault_path(folder)
+    assert_current_path vault_path(folder, ancienne: 1)
     screenshot_responsive "docsfiles-06-folder-open"
   end
 

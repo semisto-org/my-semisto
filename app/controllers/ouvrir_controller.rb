@@ -127,7 +127,14 @@ class OuvrirController < ApplicationController
   GESTES_DU_COFFRE = {
     "nouveau_document" => ->(h, r) { h.new_vault_document_path(r) },
     "nouveau_lien" => ->(h, r) { h.new_vault_cloud_link_path(r) },
-    "nouveau" => ->(h, r) { h.vault_path(r, nouveau: 1) }
+    "nouveau" => ->(h, r) { h.vault_path(r, nouveau: 1, ancienne: 1) }
+  }.freeze
+
+  # « Télécharger ce dossier » de l'écran React : le zip se fabrique par la route v1 (`vaults#download`, qui
+  # garde la lecture et ramène à l'écran React avec son message). Un geste de LECTURE : la porte pose le hub du
+  # dossier dans la session, puis le lecteur d'un projet en lecture seule peut aussi demander l'archive.
+  GESTES_DU_COFFRE_EN_LECTURE = {
+    "telecharger" => ->(h, r) { h.download_vault_path(r) }
   }.freeze
 
   # Une tâche ouvre sa liste, la ligne en édition, comme « Mes tâches » v1 ;
@@ -137,7 +144,10 @@ class OuvrirController < ApplicationController
   # le reste, sa page v1 ou à défaut son projet, comme la page « Tout ».
   def destination(recording)
     geste = GESTES_DU_COFFRE[params[:geste].to_s]
-    if geste && recording.recordable_type == "Vault" && recording.bucket&.writable_by?(Current.user)
+    lecture = GESTES_DU_COFFRE_EN_LECTURE[params[:geste].to_s]
+    if lecture && recording.recordable_type == "Vault"
+      lecture.call(helpers, recording)
+    elsif geste && recording.recordable_type == "Vault" && recording.bucket&.writable_by?(Current.user)
       geste.call(helpers, recording)
     elsif recording.recordable_type == "Retrospective" && (step = params[:step].to_s.presence_in(recording.recordable.steps))
       # La rétro React lit la même étape demandée (`?step=`).

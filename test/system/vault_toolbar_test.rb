@@ -16,7 +16,7 @@ class VaultToolbarTest < ApplicationSystemTestCase
 
   test "the vault shows the toolbar and a per-item ••• menu" do
     sign_in_as @user
-    visit vault_path(@vault)
+    visit vault_path(@vault, ancienne: 1)
     assert_selector "[data-testid=vault-toolbar]"
     assert_selector "[data-testid=vault-item]", minimum: 2
     assert_selector "[data-testid=overflow-trigger]", minimum: 2

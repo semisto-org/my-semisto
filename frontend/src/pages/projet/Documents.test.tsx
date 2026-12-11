@@ -3,7 +3,7 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-li
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { makeQueryClient, routes } from "../../app/App";
-import { remonter, type Brouillon, type ContenuDossier, type Dossier, type ElementCoffre, type FicheProjet, type Maillon } from "../../api/documents";
+import { remonter, type VueDuLecteur, type Brouillon, type ContenuDossier, type Dossier, type ElementCoffre, type FicheProjet, type Maillon } from "../../api/documents";
 import type { MesProjets } from "../../api/myProjects";
 import { genreDeFichier, taille, trier, type Tri } from "./Documents";
 import { attendreFocus } from "../../test/attentes";
@@ -88,7 +88,7 @@ const BROUILLONS: Brouillon[] = [
   { id: 43, kind: "message", title: "Un message", body: "<div>Non</div>", publish_at: null, scheduled: false, destination_id: 100 },
 ];
 
-type Options = { fiche?: Partial<FicheProjet>; tronque?: boolean; panne?: { fois: number }; refus?: string };
+type Options = { fiche?: Partial<FicheProjet>; tronque?: boolean; panne?: { fois: number }; refus?: string; vue?: VueDuLecteur; refusExpansion?: boolean };
 
 function stub(o: Options = {}) {
   const appels: { url: string; hub: string | null; method: string; body?: Record<string, unknown> }[] = [];
@@ -109,6 +109,10 @@ function stub(o: Options = {}) {
         const corps = JSON.parse(init.body as string) as { bulk_action: string; ids: number[] };
         return ok({ bulk_action: corps.bulk_action, count: corps.ids.length });
       }
+      if (/\/vaults\/\d+\/expansion$/.test(url) || url.endsWith("/vault_folders/keep_open")) {
+        if (o.refusExpansion) return Promise.resolve(new Response(JSON.stringify({ error: { code: "not_found" } }), { status: 404 }));
+        return Promise.resolve(new Response(url.endsWith("keep_open") ? JSON.stringify({ keep_folders_open: true }) : null, { status: url.endsWith("keep_open") ? 200 : 204 }));
+      }
       const v = /\/vaults\/(\d+)$/.exec(url);
       if (v) {
         if (o.panne && o.panne.fois > 0) {
@@ -116,7 +120,7 @@ function stub(o: Options = {}) {
           return Promise.resolve(new Response("{}", { status: 500 }));
         }
         const d = DOSSIERS[Number(v[1])];
-        return d ? ok({ vault: structuredClone(d), truncated: !!o.tronque }) : absent();
+        return d ? ok({ vault: structuredClone(d), truncated: !!o.tronque, ...(o.vue ? { view: structuredClone(o.vue) } : {}) }) : absent();
       }
       const r = /\/recordings\/(\d+)$/.exec(url);
       if (r && MAILLONS[Number(r[1])]) return ok({ recording: structuredClone(MAILLONS[Number(r[1])]) });
@@ -500,6 +504,129 @@ describe("gestes groupés d'un dossier", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent("Tu lis ce projet sans pouvoir y écrire.");
     expect(screen.queryByText("1 élément archivé.")).not.toBeInTheDocument();
     expect(bulk(appels)).toHaveLength(1);
+  });
+});
+
+const sansArchive: VueDuLecteur = { keep_folders_open: false, open_folder_ids: [], archive: { state: "none", file: null } };
+const patchs = (appels: ReturnType<typeof stub>) => appels.filter((a) => a.method === "PATCH");
+
+describe("filtres par type, archive et dossiers ouverts", () => {
+  afterEach(() => {
+    cleanup();
+    vi.unstubAllGlobals();
+  });
+
+  it("le type vient de l'URL : ?type=fichiers ne garde que les fichiers, et un bouton le change", async () => {
+    stub({ vue: sansArchive });
+    renderPage("/projets/7/documents?type=fichiers");
+    await dossierAffiche("Docs & fichiers");
+    expect(titres()).toEqual(["Bilan 2026.pdf", "Notes brutes"]);
+    expect(screen.getByRole("button", { name: "Fichiers" })).toHaveAttribute("aria-pressed", "true");
+    fireEvent.click(screen.getByRole("button", { name: "Dossiers" }));
+    await waitFor(() => expect(titres()).toEqual(["Plans", "Administratif"]));
+    fireEvent.click(screen.getByRole("button", { name: "Tout" }));
+    await waitFor(() => expect(titres()).toHaveLength(7));
+  });
+
+  it("le type de fichier : les extensions présentes seulement, ?fichier= filtre, une extension inconnue ne filtre rien", async () => {
+    stub({ vue: sansArchive });
+    renderPage("/projets/7/documents?fichier=pdf");
+    await dossierAffiche("Docs & fichiers");
+    const liste = screen.getByRole("combobox", { name: "Type de fichier" });
+    expect([...liste.querySelectorAll("option")].map((o) => o.textContent)).toEqual(["Tous les types", "PDF"]);
+    expect(titres()).toEqual(["Bilan 2026.pdf"]);
+    cleanup();
+    renderPage("/projets/7/documents?fichier=xyz");
+    await dossierAffiche("Docs & fichiers");
+    expect(titres()).toHaveLength(7);
+  });
+
+  it("filtre sans résultat : on le dit", async () => {
+    stub({ vue: sansArchive });
+    renderPage("/projets/7/documents/103?type=documents");
+    await dossierAffiche("Administratif");
+    expect(screen.getAllByText("Aucun élément ne correspond à ce filtre.").length).toBeGreaterThan(0);
+  });
+
+  it("zip : jamais demandé, le lien passe par la porte /ouvrir et ramène à l'écran React", async () => {
+    stub({ vue: sansArchive });
+    renderPage("/projets/7/documents");
+    await dossierAffiche("Docs & fichiers");
+    expect(screen.getByRole("link", { name: "Télécharger ce dossier" })).toHaveAttribute("href", "/ouvrir/recording/100?geste=telecharger");
+  });
+
+  it("zip : en préparation, on le dit ; prêt, le lien télécharge ; disparu, on le prépare à nouveau", async () => {
+    stub({ vue: { ...sansArchive, archive: { state: "preparing", file: null } } });
+    renderPage("/projets/7/documents");
+    await dossierAffiche("Docs & fichiers");
+    expect(screen.getByText("L'archive de ce dossier est en préparation…")).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Télécharger ce dossier" })).not.toBeInTheDocument();
+    cleanup();
+    stub({ vue: { ...sansArchive, archive: { state: "ready", file: { filename: "docs.zip", byte_size: 2048, download_url: "https://exemple.org/zip/signe" } } } });
+    renderPage("/projets/7/documents");
+    await dossierAffiche("Docs & fichiers");
+    expect(screen.getByRole("link", { name: "Télécharger l'archive (2 Ko)" })).toHaveAttribute("href", "https://exemple.org/zip/signe");
+    expect(screen.getByRole("link", { name: "Préparer une nouvelle archive" })).toHaveAttribute("href", "/ouvrir/recording/100?geste=telecharger");
+    cleanup();
+    stub({ vue: { ...sansArchive, archive: { state: "missing", file: null } } });
+    renderPage("/projets/7/documents");
+    await dossierAffiche("Docs & fichiers");
+    expect(screen.getByRole("link", { name: "Préparer à nouveau l'archive de ce dossier" })).toBeInTheDocument();
+  });
+
+  it("un dossier s'ouvre en place : son contenu se charge, l'ouverture est enregistrée, replier la défait", async () => {
+    const appels = stub({ vue: sansArchive });
+    renderPage("/projets/7/documents");
+    await dossierAffiche("Docs & fichiers");
+    const bouton = screen.getByRole("button", { name: "Ouvrir le dossier Plans" });
+    expect(bouton).toHaveAttribute("aria-expanded", "false");
+    fireEvent.click(bouton);
+    expect(await screen.findByText("Plan de plantation")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Replier le dossier Plans" })).toHaveAttribute("aria-expanded", "true");
+    await waitFor(() => expect(patchs(appels)).toHaveLength(1));
+    expect(patchs(appels)[0]).toMatchObject({ url: expect.stringContaining("/vaults/101/expansion"), hub: "2", body: { open: true } });
+    fireEvent.click(screen.getByRole("button", { name: "Replier le dossier Plans" }));
+    await waitFor(() => expect(screen.queryByText("Plan de plantation")).not.toBeInTheDocument());
+    await waitFor(() => expect(patchs(appels)[1]?.body).toEqual({ open: false }));
+  });
+
+  it("un dossier ouvert et vide le dit ; ceux que j'avais ouverts le restent au chargement", async () => {
+    stub({ vue: { ...sansArchive, open_folder_ids: [103] } });
+    renderPage("/projets/7/documents");
+    await dossierAffiche("Docs & fichiers");
+    expect(await screen.findByText("Ce dossier est vide.")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Replier le dossier Administratif" })).toHaveAttribute("aria-expanded", "true");
+  });
+
+  it("garder les dossiers ouverts : la case ouvre tout et part au serveur ; replier un dossier éteint le réglage", async () => {
+    const appels = stub({ vue: sansArchive });
+    renderPage("/projets/7/documents");
+    await dossierAffiche("Docs & fichiers");
+    const case_ = screen.getByRole("checkbox", { name: "Garder les dossiers ouverts" });
+    fireEvent.click(case_);
+    await waitFor(() => expect(screen.getByRole("button", { name: "Replier le dossier Plans" })).toBeInTheDocument());
+    expect(screen.getByRole("button", { name: "Replier le dossier Administratif" })).toBeInTheDocument();
+    await waitFor(() => expect(patchs(appels)[0]).toMatchObject({ url: expect.stringContaining("/vault_folders/keep_open"), body: { keep_open: true } }));
+    fireEvent.click(screen.getByRole("button", { name: "Replier le dossier Plans" }));
+    await waitFor(() => expect(screen.getByRole("checkbox", { name: "Garder les dossiers ouverts" })).not.toBeChecked());
+    expect(screen.getByRole("button", { name: "Replier le dossier Administratif" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Ouvrir le dossier Plans" })).toBeInTheDocument();
+  });
+
+  it("refus du serveur : le réglage revient à son état et l'erreur est dite", async () => {
+    stub({ vue: sansArchive, refusExpansion: true });
+    renderPage("/projets/7/documents");
+    await dossierAffiche("Docs & fichiers");
+    fireEvent.click(screen.getByRole("checkbox", { name: "Garder les dossiers ouverts" }));
+    await waitFor(() => expect(screen.getByRole("checkbox", { name: "Garder les dossiers ouverts" })).not.toBeChecked());
+    expect(screen.getByText("Impossible de changer ce réglage.")).toBeInTheDocument();
+  });
+
+  it("un dossier sans sous-dossier : pas de case « Garder les dossiers ouverts »", async () => {
+    stub({ vue: sansArchive });
+    renderPage("/projets/7/documents/103");
+    await dossierAffiche("Administratif");
+    expect(screen.queryByRole("checkbox", { name: "Garder les dossiers ouverts" })).not.toBeInTheDocument();
   });
 });
 

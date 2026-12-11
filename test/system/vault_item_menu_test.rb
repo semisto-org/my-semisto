@@ -24,7 +24,7 @@ class VaultItemMenuTest < ApplicationSystemTestCase
   end
 
   test "le ••• d'une ligne ouvre les gestes de la spine" do
-    visit vault_path(@vault)
+    visit vault_path(@vault, ancienne: 1)
     within "[data-testid=vault-item]", match: :first do
       js_click "[data-testid=overflow-trigger]"
     end

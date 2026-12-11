@@ -17,7 +17,9 @@ module VaultHelper
 
   # L'adresse d'un coffre (ou d'un de ses dossiers) À L'ÉCRAN COURANT.
   def coffre_path(vault, **opts)
-    return vault_path(vault, **opts) unless @coffre_lentille
+    # `?ancienne=1` (la page v1 que lisent les sondes et les bancs) se propage à ses propres liens : sans lui, un clic
+    # (dossier, tri, type, extension) quitterait la v1 pour l'écran React.
+    return vault_path(vault, **opts.reverse_merge(ancienne: params[:ancienne].presence)) unless @coffre_lentille
 
     academio_documents_path(**opts, **coffre_dossier_param(vault))
   end
@@ -32,10 +34,18 @@ module VaultHelper
 
   # Ce que portent les gestes du coffre pour revenir dans la lentille
   # (`ApplicationController#chemin_retour_coffre`).
-  def retour_coffre_param = @coffre_lentille ? { retour: "academio" } : {}
+  # La page v1 demandée en `?ancienne=1` (sondes, bancs) garde ses gestes dans la v1 : ils portent le paramètre, et
+  # `chemin_retour_coffre` y ramène ; sans lui, chaque geste finirait sur l'écran React.
+  def retour_coffre_param
+    return { retour: "academio" } if @coffre_lentille
+
+    params[:ancienne].present? ? { ancienne: 1 } : {}
+  end
 
   def champ_retour_coffre
-    hidden_field_tag(:retour, "academio", id: nil) if @coffre_lentille
+    return hidden_field_tag(:retour, "academio", id: nil) if @coffre_lentille
+
+    hidden_field_tag(:ancienne, 1, id: nil) if params[:ancienne].present?
   end
 
   # Les attributs de glisser d'une ligne du coffre.

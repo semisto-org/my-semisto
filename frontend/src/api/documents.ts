@@ -35,7 +35,15 @@ export type Dossier = Commun & { recordable_type: "Vault" };
 
 export type ContenuDossier = Dossier & { folders: Dossier[]; items: ElementCoffre[] };
 
-export type LectureDossier = { vault: ContenuDossier; truncated: boolean };
+// Ce que l'écran lit de MOI sur le dossier : « garder les dossiers ouverts »,
+// les sous-dossiers que j'ai ouverts, et le zip du dossier.
+export type ArchiveDossier = {
+  state: "none" | "preparing" | "ready" | "missing";
+  file: { filename: string; byte_size: number; download_url: string | null } | null;
+};
+export type VueDuLecteur = { keep_folders_open: boolean; open_folder_ids: number[]; archive: ArchiveDossier };
+
+export type LectureDossier = { vault: ContenuDossier; truncated: boolean; view?: VueDuLecteur };
 
 // Un maillon du fil d'Ariane, tel que le rend GET /recordings/:id.
 export type Maillon = Commun & { recordable_type: string };
@@ -62,11 +70,35 @@ export function useFicheProjet(id: number, hubId: number | null) {
   });
 }
 
-export function useDossier(id: number | null, hubId: number | null) {
+export function useDossier(id: number | null, hubId: number | null, interroger = false) {
   return useQuery<LectureDossier>({
     queryKey: ["coffre-dossier", id, hubId],
     queryFn: ({ signal }) => api<LectureDossier>(`/vaults/${id}`, { signal, hubId }),
     enabled: id !== null && hubId !== null,
+    // Le zip se prépare en arrière-plan : on relit tant qu'il n'est pas prêt.
+    refetchInterval: (q) => (interroger && q.state.data?.view?.archive.state === "preparing" ? 4000 : false),
+  });
+}
+
+// Ouvrir ou replier un sous-dossier en place, pour moi seul (PATCH
+// /vaults/:id/expansion). Replier alors que « garder les dossiers ouverts » est
+// actif fige les autres dossiers et éteint le réglage : on relit donc le parent.
+export function useExpansionDossier(hubId: number) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (v: { id: number; ouvert: boolean }) =>
+      api<void>(`/vaults/${v.id}/expansion`, { method: "PATCH", hubId, body: { open: v.ouvert } }),
+    onSettled: () => client.invalidateQueries({ queryKey: ["coffre-dossier"] }),
+  });
+}
+
+// « Garder les dossiers ouverts » : une préférence personnelle.
+export function useGarderOuverts(hubId: number) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (garder: boolean) =>
+      api<{ keep_folders_open: boolean }>("/vault_folders/keep_open", { method: "PATCH", hubId, body: { keep_open: garder } }),
+    onSettled: () => client.invalidateQueries({ queryKey: ["coffre-dossier"] }),
   });
 }
 

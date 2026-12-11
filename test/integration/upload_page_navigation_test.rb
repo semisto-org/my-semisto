@@ -21,7 +21,7 @@ class UploadPageNavigationTest < ActionDispatch::IntegrationTest
   test "le titre d'un fichier prévisualisable est un lien vers sa page, l'aperçu vit sur la vignette" do
     image = attach_upload("avatar.png", "image/png")
 
-    get vault_path(@vault)
+    get vault_path(@vault, ancienne: 1)
     assert_response :success
 
     # Le titre : un VRAI lien, pas un bouton de lightbox.
@@ -38,7 +38,7 @@ class UploadPageNavigationTest < ActionDispatch::IntegrationTest
   test "un fichier non prévisualisable garde son lien et n'ouvre aucun aperçu" do
     texte = attach_upload("sample.txt", "text/plain")
 
-    get vault_path(@vault)
+    get vault_path(@vault, ancienne: 1)
     assert_response :success
     assert_select "a[href=?]", upload_path(texte), text: "sample.txt"
     assert_select "button[data-testid=vault-preview]", 0
@@ -98,7 +98,7 @@ class UploadPageNavigationTest < ActionDispatch::IntegrationTest
   test "l'ordre des voisins suit l'ordre d'affichage du coffre" do
     trois = [ "avatar.png", "document.pdf", "sample.txt" ].map { |f| attach_upload(f, "application/octet-stream") }
 
-    get vault_path(@vault)
+    get vault_path(@vault, ancienne: 1)
     liste = css_select("a[data-testid=vault-item-title]").map { |a| a["href"] }
     assert_equal trois.map { |r| upload_path(r) }, liste
 

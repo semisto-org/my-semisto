@@ -22,7 +22,7 @@ class VaultThumbnailsTest < ActionDispatch::IntegrationTest
     image = attach_upload("avatar.png", "image/png")
     pdf   = attach_upload("document.pdf", "application/pdf")
 
-    get vault_path(@vault)
+    get vault_path(@vault, ancienne: 1)
     assert_response :success
 
     sources = css_select("img[data-testid='vault-thumbnail']").map { |img| img["src"] }
@@ -39,7 +39,7 @@ class VaultThumbnailsTest < ActionDispatch::IntegrationTest
   test "un type sans rendu possible garde l'icône de type" do
     attach_upload("sample.txt", "text/plain")
 
-    get vault_path(@vault)
+    get vault_path(@vault, ancienne: 1)
     assert_response :success
     assert_select "img[data-testid='vault-thumbnail']", 0
     assert_select "[data-testid='vault-thumbnail-fallback']", 1
@@ -54,7 +54,7 @@ class VaultThumbnailsTest < ActionDispatch::IntegrationTest
     blob.service.delete(blob.key)
     assert_not blob.service.exist?(blob.key)
 
-    get vault_path(@vault)
+    get vault_path(@vault, ancienne: 1)
     assert_response :success
     assert_select "img[data-testid='vault-thumbnail']", 0
     assert_select "[data-testid='vault-thumbnail-fallback']", 1
@@ -99,7 +99,7 @@ class VaultThumbnailsTest < ActionDispatch::IntegrationTest
     # Relit la vignette telle que la page la rend, plutôt que de la reconstruire —
     # le test suit ainsi ce que voit vraiment le navigateur.
     def thumbnail_src_for(upload)
-      get vault_path(@vault)
+      get vault_path(@vault, ancienne: 1)
       assert_response :success
       src = css_select("img[data-testid='vault-thumbnail']").first&.[]("src")
       assert src.present?, "aucune vignette rendue pour #{upload.title}"

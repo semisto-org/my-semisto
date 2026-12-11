@@ -70,7 +70,7 @@ class VaultDragMoveTest < ApplicationSystemTestCase
   # (a) Le tri par défaut — aucun réordonnancement n'y existe, donc survoler un
   # dossier suffit : pas de poussée à apprendre.
   test "un fichier glissé sur une ligne de dossier s'y range, dans le tri par défaut" do
-    visit vault_path(@vault)
+    visit vault_path(@vault, ancienne: 1)
     assert_selector ligne(@dossier)
 
     glisser ligne(@doc), ligne(@dossier)
@@ -96,7 +96,7 @@ class VaultDragMoveTest < ApplicationSystemTestCase
 
   test "un dossier se range dans un autre dossier" do
     autre = item!(Vault.new, "Photos")
-    visit vault_path(@vault)
+    visit vault_path(@vault, ancienne: 1)
 
     glisser ligne(autre), ligne(@dossier)
     assert_eventually(@dossier.id) { autre.reload.parent_id }
@@ -105,7 +105,7 @@ class VaultDragMoveTest < ApplicationSystemTestCase
   # ISC-1108 — le retour visuel pendant le geste, arrêté AU MILIEU : on part et
   # on survole, sans lâcher.
   test "pendant le glissement, la ligne saisie se soulève et le dossier s'allume" do
-    visit vault_path(@vault)
+    visit vault_path(@vault, ancienne: 1)
     # #1350 — les deux captures sont DANS le bloc de reprise. Le geste s'arrête
     # avant le lâcher : il ne dépose rien, donc un rejeu ne déplace rien deux fois.
     sur_le_noeud_vivant!("glissement arrêté au survol du dossier") do
@@ -124,7 +124,7 @@ class VaultDragMoveTest < ApplicationSystemTestCase
   test "dans un sous-dossier, la cible « Remonter dans … » sort le temps du geste" do
     dedans = Recording.compose!(bucket: @project, creator: @user, parent: @dossier,
                                 recordable: Document.new, title: "Devis clôture")
-    visit vault_path(@dossier)
+    visit vault_path(@dossier, ancienne: 1)
 
     # Au repos, le coffre ne gagne aucun rectangle permanent.
     assert_no_selector "[data-testid=vault-move-up-dropzone]", visible: true
@@ -141,7 +141,7 @@ class VaultDragMoveTest < ApplicationSystemTestCase
   test "la cible « Remonter dans … » se voit, allumée, pendant le geste" do
     dedans = Recording.compose!(bucket: @project, creator: @user, parent: @dossier,
                                 recordable: Document.new, title: "Devis clôture")
-    visit vault_path(@dossier)
+    visit vault_path(@dossier, ancienne: 1)
 
     page.execute_script(<<~JS, find(ligne(dedans)))
       const from = arguments[0]
@@ -160,7 +160,7 @@ class VaultDragMoveTest < ApplicationSystemTestCase
   end
 
   test "à la racine du coffre, il n'y a rien au-dessus où remonter" do
-    visit vault_path(@vault)
+    visit vault_path(@vault, ancienne: 1)
     assert_no_selector "[data-testid=vault-move-up-dropzone]", visible: :all
   end
 
@@ -169,7 +169,7 @@ class VaultDragMoveTest < ApplicationSystemTestCase
   # comme avant, et rien n'entre nulle part.
   test "en tri manuel, un glisser sans poussée réordonne et ne range rien dedans" do
     [ @dossier, @doc, @lien ].each_with_index { |r, i| r.update!(position: i) }
-    visit vault_path(@vault, sort: "manual")
+    visit vault_path(@vault, sort: "manual", ancienne: 1)
     assert_selector ligne(@lien)
 
     glisser ligne(@lien), ligne(@dossier), pousse: 0
@@ -182,7 +182,7 @@ class VaultDragMoveTest < ApplicationSystemTestCase
 
   test "en tri manuel, une poussée vers la droite range dans le dossier" do
     [ @dossier, @doc, @lien ].each_with_index { |r, i| r.update!(position: i) }
-    visit vault_path(@vault, sort: "manual")
+    visit vault_path(@vault, sort: "manual", ancienne: 1)
 
     glisser ligne(@lien), ligne(@dossier), pousse: 40
 
@@ -191,7 +191,7 @@ class VaultDragMoveTest < ApplicationSystemTestCase
 
   # Captures de la PR — l'écran au repos, desktop et mobile.
   test "le coffre au repos, desktop et mobile" do
-    visit vault_path(@vault)
+    visit vault_path(@vault, ancienne: 1)
     assert_selector ligne(@dossier)
     capture_ecran("1177-coffre")
   end

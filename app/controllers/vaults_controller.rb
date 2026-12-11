@@ -10,7 +10,16 @@ class VaultsController < ApplicationController
   # Docs & Files (art. 1069). Le chargement vit dans `VaultScreen`, que la
   # lentille Academy partage (`Academio::DocumentsController`).
   def show
-    charger_ecran_du_coffre(visible_recording!("Vault", params[:id]))
+    vault = visible_recording!("Vault", params[:id])
+    # PR « racines d'outil » : la racine d'un coffre et ses dossiers sont l'écran React ; la v1 reste servie en `?ancienne=1`
+    # (sondes, bancs), pour un dossier que l'écran React ne lit pas (corbeille, hors coffre visible), une session Academy,
+    # un gabarit, un outil éteint, la prise d'identité et un cadre Turbo (le filtre vivant, l'aperçu d'un dossier).
+    tri = VaultOrdering.normalize(params[:sort])
+    type = params[:type] if VaultScreen::TYPES.include?(params[:type])
+    extension = params[:file_type].to_s.downcase[/\A[a-z0-9]{1,12}\z/]
+    return if redirige_coffre_vers_react(vault, sort: (tri unless tri == VaultOrdering::DEFAULT), type: type, file_type: extension)
+
+    charger_ecran_du_coffre(vault)
   end
 
   # V4 — le contenu d'un dossier SANS quitter la liste.

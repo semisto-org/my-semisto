@@ -29,7 +29,24 @@ module Api
           @items_left = MAX_ITEMS
           @truncated = false
           node = vault_node(vault, recursive: bool(params[:recursive]), depth: 0)
-          render json: { vault: node, truncated: @truncated }
+          render json: { vault: node, truncated: @truncated, view: vue_du_lecteur(vault) }
+        end
+
+        # PATCH /vaults/{id}/expansion, #569 : ouvrir (`open: true`) ou replier un dossier EN PLACE, pour moi seul.
+        # La règle (replier un dossier alors que « garder les dossiers ouverts » est actif fige les autres) est celle
+        # de l'écran : `FolderExpansion.basculer!`. Une préférence de lecture : un lecteur d'un projet en lecture
+        # seule peut s'en servir.
+        def expansion
+          dossier = recording_of!("Vault", params[:id])
+          FolderExpansion.basculer!(dossier, Current.user, ouvert: bool(params[:open]))
+          head :no_content
+        end
+
+        # PATCH /vault_folders/keep_open : « garder les dossiers ouverts », une préférence PERSONNELLE : elle ouvre
+        # tout tant qu'elle est active et n'écrit aucune ligne d'expansion.
+        def keep_open
+          Current.user.update!(keep_folders_open: bool(params[:keep_open]))
+          render json: { keep_folders_open: Current.user.keep_folders_open? }
         end
 
         # POST /vaults/{id}/documents — `commit_action` : « draft » enregistre un
@@ -117,6 +134,25 @@ module Api
         end
 
         private
+
+        # Ce que l'écran lit de MOI sur ce dossier (jamais des autres) : « garder les dossiers ouverts », les
+        # sous-dossiers que j'ai ouverts, et l'archive zip du dossier (v1 `vaults/_archive` : prête, en préparation,
+        # disparue du disque, ou jamais demandée). Elle se demande par `GET /vaults/{id}/download` de l'écran.
+        def vue_du_lecteur(vault)
+          dossier = vault.recordable
+          sous_dossiers = vault.children.active.where(recordable_type: "Vault").pluck(:id)
+          ouverts = Current.user.keep_folders_open? ? sous_dossiers : FolderExpansion.where(user: Current.user, recording_id: sous_dossiers).pluck(:recording_id)
+          etat = if dossier.archive_ready? then "ready"
+                 elsif dossier.archive_missing? then "missing"
+                 elsif dossier.archive_preparing? then "preparing"
+                 else "none"
+                 end
+          {
+            keep_folders_open: Current.user.keep_folders_open?,
+            open_folder_ids: ouverts,
+            archive: { state: etat, file: (FileDownload.payload(dossier.archive.blob) if etat == "ready") }
+          }
+        end
 
         def vault_node(vault, recursive:, depth:)
           node = RecordingResource.new(vault).serializable_hash
