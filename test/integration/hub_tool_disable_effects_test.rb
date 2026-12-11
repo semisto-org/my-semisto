@@ -62,7 +62,7 @@ class HubToolDisableEffectsTest < ActionDispatch::IntegrationTest
   test "le menu des réglages du projet ne propose plus l'outil désactivé" do
     desactive "card_table"
 
-    get edit_project_path(@project)
+    get edit_project_path(@project, ancienne: 1)
     assert_select "[data-testid=?]", "tab-enabled-#{@table.id}", 0
     assert_select "[data-testid=?]", "tab-enabled-#{@board.id}", 1
   end
@@ -70,12 +70,12 @@ class HubToolDisableEffectsTest < ActionDispatch::IntegrationTest
   # ── L'effet « UNINSTALLABLE_KINDS » par hub : la porte d'entrée se ferme
 
   test "désactiver retire l'outil du sélecteur d'ajout" do
-    get edit_project_path(@project)
+    get edit_project_path(@project, ancienne: 1)
     assert_select "[data-testid=add-tool-form] option[value=card_table]", 1
 
     desactive "card_table"
 
-    get edit_project_path(@project)
+    get edit_project_path(@project, ancienne: 1)
     assert_select "[data-testid=add-tool-form] option[value=card_table]", 0
     assert_select "[data-testid=add-tool-form] option[value=message_board]", 1
   end
@@ -118,12 +118,12 @@ class HubToolDisableEffectsTest < ActionDispatch::IntegrationTest
   # ── L'URL directe
 
   test "l'URL directe d'un outil désactivé répond 404" do
-    get card_table_path(@table.root_recording)
+    get card_table_path(@table.root_recording, ancienne: 1)
     assert_response :success
 
     desactive "card_table"
 
-    get card_table_path(@table.root_recording)
+    get card_table_path(@table.root_recording, ancienne: 1)
     assert_response :not_found, "jamais une 500, jamais une page à moitié rendue"
   end
 
@@ -165,7 +165,7 @@ class HubToolDisableEffectsTest < ActionDispatch::IntegrationTest
 
     get project_path(@project, ancienne: 1)
     assert_select "[data-tool-kind=card_table]", 1
-    get card_table_path(apres.root_recording)
+    get card_table_path(apres.root_recording, ancienne: 1)
     assert_response :success
   end
 
@@ -183,7 +183,7 @@ class HubToolDisableEffectsTest < ActionDispatch::IntegrationTest
     get project_path(autre_projet, ancienne: 1)
     assert_response :success
     assert_select "[data-tool-kind=card_table]", 1, "aucune fuite inter-hubs"
-    get edit_project_path(autre_projet)
+    get edit_project_path(autre_projet, ancienne: 1)
     assert_select "[data-testid=add-tool-form] option[value=card_table]", 1
   end
 

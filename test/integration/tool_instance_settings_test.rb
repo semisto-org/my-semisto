@@ -66,7 +66,7 @@ class ToolInstanceSettingsTest < ActionDispatch::IntegrationTest
   end
 
   test "les réglages du projet mènent aux réglages de chaque instance" do
-    get edit_project_path(@project)
+    get edit_project_path(@project, ancienne: 1)
     assert_response :success
     lien = css_select("[data-testid=tool-settings-#{@board.id}]").sole
     assert_equal edit_project_tool_path(@project, @board), lien["href"]
@@ -160,7 +160,7 @@ class ToolInstanceSettingsTest < ActionDispatch::IntegrationTest
   test "la ligne d'un lien externe, dans les réglages, mène à ses réglages" do
     lien = @project.install_tool!(kind: "external_link", name: "Drive", url: "https://exemple.test/a", creator: @user)
 
-    get edit_project_path(@project)
+    get edit_project_path(@project, ancienne: 1)
     assert_response :success
     assert_select "[data-testid=tool-settings-#{lien.id}][href=?]", edit_project_tool_path(@project, lien)
   end

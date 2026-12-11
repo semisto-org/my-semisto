@@ -18,7 +18,7 @@ class TimesheetKilometersTest < ActionDispatch::IntegrationTest
 
   # ── La saisie ──────────────────────────────────────────────────────────
   test "le formulaire porte le champ kilomètres, et la saisie le persiste" do
-    get project_reporting_path(@projet)
+    get project_reporting_path(@projet, ancienne: 1)
     assert_response :success
     assert_select "[data-testid=timesheet-kilometers]"
 

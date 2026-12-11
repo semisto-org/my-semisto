@@ -31,7 +31,7 @@ class KeyboardTargetsTest < ActionDispatch::IntegrationTest
     ECRANS.each do |kind, attendu|
       recording = @project.install_tool!(kind: kind, name: kind.titleize, creator: @user).root_recording
 
-      get send(attendu[:path], recording)
+      get send(attendu[:path], recording, ancienne: 1)
       assert_response :success, "#{kind} : l'écran doit s'ouvrir"
 
       assert_select "[data-shortcut=new]", 1,

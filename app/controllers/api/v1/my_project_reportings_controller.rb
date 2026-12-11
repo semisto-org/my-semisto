@@ -2,7 +2,7 @@ module Api
   module V1
     # v2 : l'onglet « Reporting » d'un projet (`RapportDuProjet`), en lecture.
     # Les chiffres sont ceux de `ReportingController#show` (v1), calculés de la
-    # même façon ; la saisie de temps reste sur l'écran v1.
+    # même façon ; la saisie de temps se fait dans « Mes heures ».
     #
     # Le scope se juge d'abord, avant toute recherche (un jeton sans `projecto`
     # ne sonde rien), puis à nouveau dans le hub du PROJET. La porte est celle

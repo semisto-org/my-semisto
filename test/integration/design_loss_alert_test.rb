@@ -76,7 +76,7 @@ class DesignLossAlertTest < ActionDispatch::IntegrationTest
     get conceptio_reporting_path
     assert_select "[data-testid=financio-dl-row] [data-testid=financio-loss-badge][data-level=loss]", text: /En perte/
 
-    get project_reporting_path(@chapelle)
+    get project_reporting_path(@chapelle, ancienne: 1)
     assert_select "[data-testid=reporting-design-loss-alert][data-level=loss]", text: /dépassent l'offre/
   end
 
@@ -85,7 +85,7 @@ class DesignLossAlertTest < ActionDispatch::IntegrationTest
     post switch_hub_path(@hub)
     get conceptio_reporting_path
     assert_select "[data-testid=financio-loss-badge]", count: 0
-    get project_reporting_path(@chapelle)
+    get project_reporting_path(@chapelle, ancienne: 1)
     assert_select "[data-testid=reporting-design-loss-alert]", count: 0
   end
 end

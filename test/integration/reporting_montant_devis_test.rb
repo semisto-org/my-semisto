@@ -40,7 +40,7 @@ class ReportingMontantDevisTest < ActionDispatch::IntegrationTest
   end
 
   test "le Reporting du projet saisit le montant et y revient" do
-    get project_reporting_path(@project)
+    get project_reporting_path(@project, ancienne: 1)
     assert_select "[data-testid=reporting-design-quote]", text: /Aucune offre acceptée/
     assert_select "[data-testid=reporting-design-quote-form]"
 
@@ -48,7 +48,7 @@ class ReportingMontantDevisTest < ActionDispatch::IntegrationTest
     assert_redirected_to project_reporting_path(@project)
     assert_equal 600_000, @project.reload.design_quote_cents
 
-    follow_redirect!
+    get project_reporting_path(@project, ancienne: 1)
     assert_select "[data-testid=reporting-design-quote]", text: /6[[:space:]]000[[:space:]]€/
     assert_select "[data-testid=reporting-design-quote]", text: /saisi à la main/
   end
@@ -56,7 +56,7 @@ class ReportingMontantDevisTest < ActionDispatch::IntegrationTest
   test "un montant illisible rouvre le formulaire avec une explication" do
     patch project_design_path(@project, return_to: "reporting"), params: { project: { design_quote_euros: "beaucoup" } }
     assert_redirected_to project_reporting_path(@project)
-    follow_redirect!
+    get project_reporting_path(@project, ancienne: 1)
     assert_select "details[open][data-testid=reporting-design-quote-edit]", text: /ne se lit pas/
     assert_nil @project.reload.design_quote_cents
   end

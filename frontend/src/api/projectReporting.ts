@@ -29,7 +29,7 @@ export type ReportingDuProjet = {
   };
   onglets: { messages: boolean; taches: boolean; documents: boolean };
   heures: { total: number; dans_le_forfait: number; hors_forfait: number; benevoles: number };
-  // HT, ventilations par projet ; null sur un projet de design (son propre rapport reste en v1).
+  // HT, ventilations par projet ; null sur un projet de design (son rapport est `RapportDesign`).
   finances: { revenues_cents: number; expenses_cents: number } | null;
   academy: {
     participants: number;

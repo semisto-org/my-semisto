@@ -89,7 +89,7 @@ class EverythingReuseTest < ActionDispatch::IntegrationTest
     # qui rend la même ligne de commentaire.
     Recording.compose!(bucket: @projet, creator: @user, parent: @tache,
                        recordable: Comment.new(body: "À tailler en février"), title: "Comment")
-    get todo_path(@tache)
+    get todo_path(@tache, ancienne: 1)
     assert_match(/data-testid="comment"/, response.body, "outil")
 
     get everything_comments_path

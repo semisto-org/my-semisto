@@ -37,7 +37,7 @@ class DesignerMapToolTest < ActionDispatch::IntegrationTest
   end
 
   test "le sélecteur d'outils propose le Semisto Designer" do
-    get edit_project_path(@project)
+    get edit_project_path(@project, ancienne: 1)
 
     assert_response :success
     assert_select "select#kind option[value=designer_map]", count: 1
@@ -50,6 +50,7 @@ class DesignerMapToolTest < ActionDispatch::IntegrationTest
       post project_tools_path(@project), params: { kind: "designer_map", url: "https://example.org/jardin" }
     end
     follow_redirect!
+    get edit_project_path(@project, ancienne: 1)
     assert_match "carte du Semisto Designer", response.body
   end
 

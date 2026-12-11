@@ -34,6 +34,17 @@ module RedirigeVersReact
     redirige_vers_react(id: recording.id, projet: recording.bucket_id, **retenus)
   end
 
+  # Une page v1 d'un OUTIL de projet (la racine d'un outil, une liste, une tâche, un composeur) : même chose que
+  # `redirige_recording_vers_react`, avec les exceptions de la page d'un projet (`projects#show`) : la prise
+  # d'identité (l'écran React ne s'ouvre pas au nom de quelqu'un d'autre, #285), `?ancienne=1` (que lisent les
+  # sondes des lentilles et les bancs de la barre permanente) et un cadre Turbo (la modale d'un composeur v1 :
+  # une redirection y chargerait l'app React dans le cadre).
+  def redirige_outil_vers_react(recording, **retenus)
+    return false if params[:ancienne].present? || impersonating? || turbo_frame_request?
+
+    redirige_recording_vers_react(recording, **retenus)
+  end
+
   # Un élément du coffre « Docs & fichiers » (document, dossier) : l'écran React ne lit que ce qui
   # remonte, hors corbeille, jusqu'à la racine d'un coffre visible du projet (`CoffresDuProjet`) ;
   # le reste y répondrait 404, d'où la page v1 gardée. Même garde de session Academy et d'outil que

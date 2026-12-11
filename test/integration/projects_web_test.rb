@@ -23,6 +23,7 @@ class ProjectsWebTest < ActionDispatch::IntegrationTest
       post project_tools_path(project), params: { kind: "message_board", name: "Annonces" }
     end
     follow_redirect!
+    get edit_project_path(project, ancienne: 1)
     assert_match "Annonces", response.body
   end
 
@@ -92,7 +93,7 @@ class ProjectsWebTest < ActionDispatch::IntegrationTest
     project.project_memberships.create!(user: @user)
     project.install_tool!(kind: "message_board", creator: @user)
 
-    get edit_project_path(project)
+    get edit_project_path(project, ancienne: 1)
     assert_response :success
     assert_select "[data-testid=add-tool-form] form[action=?][data-controller~=tool-form]", project_tools_path(project) do
       assert_select "select[name=kind][data-tool-form-target=kind]", 1

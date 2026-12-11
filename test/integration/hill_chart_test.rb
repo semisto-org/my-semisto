@@ -35,7 +35,7 @@ class HillChartTest < ActionDispatch::IntegrationTest
   # ── A ──────────────────────────────────────────────────────────────────────
 
   test "les champs de position sont SOUMISSIBLES — hors du <svg>" do
-    get hill_chart_composer_path(@todoset)
+    get hill_chart_composer_path(@todoset, ancienne: 1)
     corps = response.body
     svg = corps[/<svg\b.*?<\/svg>/m]
     assert svg, "le composeur doit rendre la colline"

@@ -74,7 +74,7 @@ class PeopleFieldTest < ApplicationSystemTestCase
 
   test "« Assigné à » d'une tâche : le champ filtre à la frappe et pose des jetons" do
     sign_in_as @moi
-    visit todo_path(@todo)
+    visit todo_path(@todo, ancienne: 1)
     # Le repli est DÉPLIÉ tant que personne n'est assigné : le cas le plus
     # courant ne doit pas coûter un clic de découverte.
     assert_selector "[data-testid='todo-assignees-details'][open]"
@@ -105,7 +105,7 @@ class PeopleFieldTest < ApplicationSystemTestCase
   # filtrer sans accent, descendre sur l'option, valider avec Entrée pose le jeton.
   test "« Assigné à » : au clavier, ↓ puis Entrée choisit l'option filtrée" do
     sign_in_as @moi
-    visit todo_path(@todo)
+    visit todo_path(@todo, ancienne: 1)
     champ = find("[data-testid='todo-assignees-input']", wait: ATTENTE_SERVEUR)
     champ.click
     champ.send_keys("mailys")

@@ -188,7 +188,7 @@ class ConceptioWebTest < ActionDispatch::IntegrationTest
     assert_select "a[data-testid=project-vault-ancien][href=?]", vault_path(docs.root_recording),
                   text: /Docs et fichiers \(ancien\)/, count: 1
 
-    get edit_project_path(@design)
+    get edit_project_path(@design, ancienne: 1)
     assert_select "[data-testid=tab-enabled-#{todos.id}]", count: 0
     assert_select "[data-testid=tab-enabled-#{docs.id}]", count: 0
     assert_select "select[name=kind] option[value=todoset]", count: 0
@@ -203,7 +203,7 @@ class ConceptioWebTest < ActionDispatch::IntegrationTest
   # proposait un outil masqué du dock design : le POST le créait, la page ne le
   # montrait pas. Ce qu'on ne montre pas, on ne le propose ni ne l'installe.
   test "« Ajouter un outil » d'un design ne propose ni n'installe un outil masqué" do
-    get edit_project_path(@design)
+    get edit_project_path(@design, ancienne: 1)
 
     assert_response :success
     Project::DESIGN_HIDDEN_DOCK_TOOLS.each do |kind|
@@ -234,7 +234,7 @@ class ConceptioWebTest < ActionDispatch::IntegrationTest
   test "le ··· d'un projet design ne propose pas de bascule pour la Conception" do
     plan = @design.install_tool!(kind: "plan", creator: @user)
 
-    get edit_project_path(@design)
+    get edit_project_path(@design, ancienne: 1)
 
     assert_response :success
     assert_select "[data-testid=tab-enabled-#{plan.id}]", count: 0

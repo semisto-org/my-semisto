@@ -267,7 +267,7 @@ class TodoRecurrenceTest < ActionDispatch::IntegrationTest
     TodoSeries.new(serie.recordable).advance!(today: @lundi)
     occ = instances_of(serie).first
 
-    get todo_path(serie)
+    get todo_path(serie, ancienne: 1)
     assert_response :success
     assert_equal 1, css_select("[data-testid=todo-repeat-row]").size
     assert_equal 1, css_select("[data-testid=todo-series-instances]").size
@@ -275,7 +275,7 @@ class TodoRecurrenceTest < ActionDispatch::IntegrationTest
     assert_not_includes response.body, I18n.t("ui.marquer_accomplie"),
       "la page de la série ne doit pas offrir de la cocher — la liste ne l'offre pas non plus"
 
-    get todo_path(occ)
+    get todo_path(occ, ancienne: 1)
     assert_response :success
     assert_equal 1, css_select("[data-testid=todo-instance-series-link]").size
     assert_empty css_select("[data-testid=todo-repeat-row]"),

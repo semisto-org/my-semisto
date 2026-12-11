@@ -113,7 +113,7 @@ class CommentGesturesTest < ActionDispatch::IntegrationTest
 
   # ── Contrat DOM, sur les DEUX fils ─────────────────────────────────────
   test "fil de la spine (page de tâche) : la ligne porte ancre, menu, grille, gestes" do
-    get todo_path(@todo)
+    get todo_path(@todo, ancienne: 1)
     assert_response :success
     assert_select "div##{"comment_#{@comment.id}"}[data-testid=comment]"
     assert_select "button[data-testid=comment-menu]", count: 2 # le ··· est sur TOUTES les lignes
@@ -145,7 +145,7 @@ class CommentGesturesTest < ActionDispatch::IntegrationTest
   end
 
   test "la confirmation de corbeille annonce sa destination" do
-    get todo_path(@todo)
+    get todo_path(@todo, ancienne: 1)
     assert_response :success
     confirm = css_select("form[data-testid=comment-trash-form]").first["data-turbo-confirm"]
     assert_equal I18n.t("ui.corbeille_confirm_defaut"), confirm
@@ -155,7 +155,7 @@ class CommentGesturesTest < ActionDispatch::IntegrationTest
   test "les chips de boost portent l'avatar du booster et le retrait du sien" do
     @comment.boost!(booster: @user, content: "🎉")
     @comment.boost!(booster: @autre, content: "👏")
-    get todo_path(@todo)
+    get todo_path(@todo, ancienne: 1)
     assert_select "[data-testid=comment-boost-chip]", count: 2
     # Un seul retrait : le sien.
     assert_select "[data-testid=comment-boost-remove]", count: 1
@@ -199,7 +199,7 @@ class CommentGesturesTest < ActionDispatch::IntegrationTest
 
   test "après le geste, la page du porteur ne rend plus le corps du commentaire" do
     patch trash_recording_path(@comment)
-    get todo_path(@todo)
+    get todo_path(@todo, ancienne: 1)
     assert_response :success
     assert_select "div##{"comment_#{@comment.id}"}", count: 0
     assert_no_match(/Première version/, response.body)
@@ -236,7 +236,7 @@ class CommentGesturesTest < ActionDispatch::IntegrationTest
     @comment.trash!
     patch restore_recording_path(@comment)
     assert_equal "active", @comment.reload.status
-    get todo_path(@todo)
+    get todo_path(@todo, ancienne: 1)
     assert_select "div##{"comment_#{@comment.id}"}", count: 1
   end
 end

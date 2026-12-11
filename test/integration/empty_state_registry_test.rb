@@ -220,6 +220,7 @@ class EmptyStateRegistryTest < ActionDispatch::IntegrationTest
   # `<kind>_path(recording_racine)` — même convention que ShellVisualParityTest.
   def tool_screen_path(kind)
     tool = @projet.tools.find_by(kind: kind) || @projet.install_tool!(kind: kind, creator: @user)
-    send("#{kind}_path", tool.root_recording)
+    # `?ancienne=1` : la racine d'un outil est la page v1 que mesure cette sonde (l'outil a son écran React).
+    send("#{kind}_path", tool.root_recording, ancienne: 1)
   end
 end

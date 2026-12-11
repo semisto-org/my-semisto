@@ -108,7 +108,7 @@ class TodoReorderTest < ActionDispatch::IntegrationTest
   end
 
   test "contrat DOM de la page de liste : mêmes réceptacles" do
-    get todolist_path(@list_a)
+    get todolist_path(@list_a, ancienne: 1)
     assert_response :success
     assert_select "ul[data-todo-drag-container-id='#{@list_a.id}']"
     assert_select "ul[data-todo-drag-container-id='#{@group.id}']"

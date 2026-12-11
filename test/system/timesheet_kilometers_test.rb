@@ -19,7 +19,7 @@ class TimesheetKilometersTest < ApplicationSystemTestCase
 
   test "saisir des km, générer la note, la payer — le tour complet" do
     # 1. La saisie, sur le timesheet lui-même.
-    visit project_reporting_path(@projet)
+    visit project_reporting_path(@projet, ancienne: 1)
     assert_selector "[data-testid=timesheet-kilometers]"
     js_fill "timesheet[hours]", "3"
     js_fill "timesheet[kilometers]", "120"

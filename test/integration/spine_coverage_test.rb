@@ -186,7 +186,7 @@ class SpineCoverageTest < ActionDispatch::IntegrationTest
       recording, path = detail_page_for(type)
       recording.comment!(creator: @user, body: "<div>Empreinte #{type}</div>")
 
-      get path
+      get path, params: { ancienne: 1 }
       assert_response :success, "#{type} : la page de détail doit répondre"
       assert_includes response.body, "Empreinte #{type}",
         "#{type} : sa page de détail n'AFFICHE PAS les commentaires du recording — " \
@@ -213,7 +213,7 @@ class SpineCoverageTest < ActionDispatch::IntegrationTest
       recording, path = detail_page_for(type)
       source = message_liant(recording, "Voir #{type}")
 
-      get path
+      get path, params: { ancienne: 1 }
       assert_response :success, "#{type} : la page de détail doit répondre"
       assert css_select("[data-testid=recording-references]").any?,
         "#{type} : sa page n'affiche PAS ses références entrantes — le système est sur la " \
@@ -240,7 +240,7 @@ class SpineCoverageTest < ActionDispatch::IntegrationTest
 
     sign_in_as lecteur
     post switch_hub_path(@hub)
-    get path
+    get path, params: { ancienne: 1 }
     assert_response :success
     assert_not_includes response.body, "Fuite potentielle",
       "« You only see references from projects you have access to » : le filtrage est en SQL, " \
@@ -256,7 +256,7 @@ class SpineCoverageTest < ActionDispatch::IntegrationTest
 
     assert_not RecordingReference.exists?(source_recording: source, target_recording: recording),
       "une référence est un FAIT sur l'état actuel du corps, pas une trace de son histoire"
-    get path
+    get path, params: { ancienne: 1 }
     assert_not_includes response.body, "Mention passagère"
   end
 
@@ -301,7 +301,7 @@ class SpineCoverageTest < ActionDispatch::IntegrationTest
   test "les trois pages Docs & Files portent le ••• et le bloc d'abonnement (ISC-160)" do
     %w[Document Upload CloudLink].each do |type|
       recording, path = detail_page_for(type)
-      get path
+      get path, params: { ancienne: 1 }
       assert_response :success
       assert_select "[data-testid=subscribers-bar]", 1, "#{type} : bloc d'abonnement absent"
       assert_select "[data-testid=subscribe-toggle]", 1

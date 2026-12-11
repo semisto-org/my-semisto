@@ -5,6 +5,10 @@ class HillChartsController < ApplicationController
   # selector + "Save this update" / "Cancel". Rendered in a Turbo Frame.
   def composer
     @todoset = find_todoset
+    # Direct (hors cadre Turbo) : la page React de la colline, où « Mettre à jour » ouvre le même composeur
+    # (glisser ou régler les points, une note, « qui est prévenu »). Dans le cadre `hill_composer`, la v1 reste servie.
+    return if redirige_outil_vers_react(@todoset)
+
     @lists = tracked_lists(@todoset)
     @members = @todoset.bucket.assignable_users # ISC-140 "Everyone I select…"
   end

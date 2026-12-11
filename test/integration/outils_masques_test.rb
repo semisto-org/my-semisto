@@ -29,7 +29,7 @@ class OutilsMasquesTest < ActionDispatch::IntegrationTest
   MASQUES_DU_SELECTEUR = %w[questionnaire participant_list palette plan inbox].freeze
 
   test "le sélecteur « Ajouter un outil » n'offre plus les cinq types retirés" do
-    get edit_project_path(@project)
+    get edit_project_path(@project, ancienne: 1)
     assert_response :success
 
     valeurs = css_select("[data-testid=add-tool-form] select option").map { |o| o["value"] }.compact_blank
@@ -42,7 +42,7 @@ class OutilsMasquesTest < ActionDispatch::IntegrationTest
   end
 
   test "le sélecteur garde les outils de travail, et « Lien externe » en dernier" do
-    get edit_project_path(@project)
+    get edit_project_path(@project, ancienne: 1)
 
     valeurs = css_select("[data-testid=add-tool-form] select option").map { |o| o["value"] }.compact_blank
     %w[message_board todoset vault card_table reporting].each do |kind|

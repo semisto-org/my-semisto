@@ -551,6 +551,11 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
     @retros = @projet.install_tool!(kind: "retrospective", name: "Rétro", creator: @user).root_recording
     @retro = Retrospective.start!(@retros, creator: @user, title: "Bilan")
     @post_it = @retro.recordable.add_note!(kind: "keep", text: "Garder la serre", creator: @user)
+    # Lot 6 : une liste et une tâche du premier outil Tâches, une ligne de MES heures.
+    @liste = Recording.compose!(bucket: @projet, creator: @user, parent: @todoset, recordable: Todolist.new, title: "Préparer le terrain")
+    @tache = Recording.compose!(bucket: @projet, creator: @user, parent: @liste, recordable: Todo.new, title: "Bêcher")
+    @pointage = Recording.compose!(bucket: @projet, creator: @user, title: "Exemple, 2 h",
+                                   recordable: Timesheet.new(user: @user, worked_on: Date.current, hours: 2))
   end
 
   def fichier_dans(projet, coffre, notes: nil)
@@ -581,6 +586,30 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
       [ "retrospectives#new", new_retrospective_board_retrospective_path(@retros), "#{base}/retrospectives/new?board=#{@retros.id}" ],
       [ "retrospectives#show", retrospective_path(@retro), "#{base}/retrospectives/#{@retro.id}?board=#{@retros.id}" ],
       [ "retro_notes#show", retro_note_path(@post_it), "#{base}/retrospectives/#{@retro.id}?board=#{@retros.id}&step=kiss#retro_note_#{@post_it.id}" ]
+    ]
+  end
+
+  # Lot 6 : les pages d'OUTIL (recording retrouvé dans le hub, `projet` est celui du recording).
+  def lignes_outils
+    base = "/app/projets/#{@projet.id}"
+    [
+      [ "todolists#show", todolist_path(@liste), "#{base}/todolists/#{@liste.id}" ],
+      [ "todos#show", todo_path(@tache), "#{base}/todos/#{@tache.id}" ],
+      [ "card_tables#show", card_table_path(@cartes), "#{base}/tableaux/#{@cartes.id}" ],
+      [ "card_columns#new", new_card_table_card_column_path(@cartes), "#{base}/tableaux/#{@cartes.id}" ],
+      [ "cards#new", new_card_column_card_path(@colonne), "#{base}/tableaux/#{@cartes.id}/cartes/nouvelle?colonne=#{@colonne.id}" ],
+      [ "inboxes#show", inbox_path(@boite), "#{base}/inboxes/#{@boite.id}" ],
+      [ "retrospective_boards#show", retrospective_board_path(@retros), "#{base}/retrospectives?board=#{@retros.id}" ],
+      [ "hill_charts#composer", hill_chart_composer_path(@todoset), "#{base}/taches/hill-chart" ]
+    ]
+  end
+
+  # Lot 6 : les pages d'un PROJET (reporting, réglages) et de MES heures (modifier).
+  def lignes_pages_de_projet
+    [
+      [ "reporting#show", project_reporting_path(@projet), "/app/projets/#{@projet.id}/reporting" ],
+      [ "projects#edit", edit_project_path(@projet), "/app/projets/#{@projet.id}/reglages" ],
+      [ "timesheets#edit", edit_timesheet_path(@pointage), "/app/timesheets/#{@pointage.id}/edit" ]
     ]
   end
 
@@ -812,13 +841,212 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
     assert_redirected_to "/app/projets/#{@projet.id}/documents/liens/nouveau?dossier=#{@coffre.id}"
   end
 
-  test "Projets : ce qui reste en v1 reste servi (racines d'outil)" do
+  test "Projets : ce qui reste en v1 reste servi (racines d'outil : Docs, Messages, Tâches)" do
     decor_projets
-    [ vault_path(@coffre), message_board_path(@tableau), todoset_path(@todoset), card_table_path(@cartes),
-      inbox_path(@boite), retrospective_board_path(@retros) ].each do |chemin|
+    [ vault_path(@coffre), message_board_path(@tableau), todoset_path(@todoset) ].each do |chemin|
       get chemin
       assert_response :success, chemin
     end
+  end
+
+  test "Outils : les pages d'outil, de projet et de mes heures redirigent vers leur écran React, avec l'adresse exacte" do
+    decor_projets
+    (lignes_outils + lignes_pages_de_projet).each do |cle, v1, react|
+      get v1
+      assert_redirected_to react, "#{cle} (#{v1})"
+    end
+  end
+
+  test "Outils : le filtre du tableau de cartes voyage, le tableau de la carte est celui de sa colonne, `projet` celui du recording" do
+    decor_projets
+    autre = Project.create!(hub: @hub, name: "Potager", kind: "circle", creator: @user)
+    autre.project_memberships.create!(user: @user)
+    base = "/app/projets/#{@projet.id}"
+    get card_table_path(@cartes, filter: "plants", projet: autre.id)
+    assert_redirected_to "#{base}/tableaux/#{@cartes.id}?filter=plants"
+    get card_table_path(@cartes, filter: [ "x" ])
+    assert_redirected_to "#{base}/tableaux/#{@cartes.id}"
+    get new_card_column_card_path(@colonne, tableau: 0, projet: autre.id)
+    assert_redirected_to "#{base}/tableaux/#{@cartes.id}/cartes/nouvelle?colonne=#{@colonne.id}"
+    get todolist_path(@liste, projet: autre.id)
+    assert_redirected_to "#{base}/todolists/#{@liste.id}"
+    get todo_path(@tache, projet: autre.id)
+    assert_redirected_to "#{base}/todos/#{@tache.id}"
+    get retrospective_board_path(@retros, projet: autre.id, board: 0)
+    assert_redirected_to "#{base}/retrospectives?board=#{@retros.id}"
+  end
+
+  test "Outils : ?ancienne=1, un cadre Turbo et la prise d'identité gardent la page v1 servie" do
+    decor_projets
+    (lignes_outils + lignes_pages_de_projet).each do |cle, v1, _|
+      get v1, params: { ancienne: 1 }
+      assert_response :success, "#{cle} en ?ancienne=1"
+    end
+    # La modale d'un composeur v1 (cadre `card_modal`) et le composeur de la colline (cadre `hill_composer`).
+    get new_card_column_card_path(@colonne), headers: { "Turbo-Frame" => "card_modal" }
+    assert_response :success
+    get new_card_table_card_column_path(@cartes), headers: { "Turbo-Frame" => "card_modal" }
+    assert_response :success
+    get hill_chart_composer_path(@todoset), headers: { "Turbo-Frame" => "hill_composer" }
+    assert_response :success
+
+    cible = users(:two)
+    @user.update!(superadmin: true)
+    @projet.project_memberships.find_or_create_by!(user: cible)
+    post network_impersonations_path, params: { user_id: cible.id, hub_id: @hub.id }
+    (lignes_outils + lignes_pages_de_projet).each do |cle, v1, _|
+      get v1
+      assert_not_includes response.location.to_s, "/app/", "#{cle} en prise d'identité : jamais l'écran React"
+    end
+  end
+
+  test "Outils : un élément d'un autre hub, ou inconnu, reste un 404 sans Location" do
+    decor_projets
+    ailleurs = Project.create!(hub: @other_hub, name: "Ailleurs", kind: "circle", creator: @user)
+    todoset = ailleurs.install_tool!(kind: "todoset", name: "À faire", creator: @user).root_recording
+    liste = Recording.compose!(bucket: ailleurs, creator: @user, parent: todoset, recordable: Todolist.new, title: "Ailleurs")
+    tache = Recording.compose!(bucket: ailleurs, creator: @user, parent: liste, recordable: Todo.new, title: "Ailleurs")
+    cartes = ailleurs.install_tool!(kind: "card_table", name: "Tableau", creator: @user).root_recording
+    colonne = cartes.children.where(recordable_type: "CardColumn").order(:position).first
+    boite = ailleurs.install_tool!(kind: "inbox", name: "Transferts", creator: @user).root_recording
+    retros = ailleurs.install_tool!(kind: "retrospective", name: "Rétro", creator: @user).root_recording
+    pointage = Recording.compose!(bucket: ailleurs, creator: @user, title: "Ailleurs, 1 h",
+                                  recordable: Timesheet.new(user: @user, worked_on: Date.current, hours: 1))
+    [ todolist_path(liste), todo_path(tache), card_table_path(cartes), new_card_table_card_column_path(cartes),
+      new_card_column_card_path(colonne), inbox_path(boite), retrospective_board_path(retros),
+      hill_chart_composer_path(todoset), project_reporting_path(ailleurs), edit_project_path(ailleurs),
+      edit_timesheet_path(pointage),
+      todolist_path(id: 0), todo_path(id: 0), card_table_path(id: 0), new_card_table_card_column_path(card_table_id: 0),
+      new_card_column_card_path(card_column_id: 0), inbox_path(id: 0), retrospective_board_path(id: 0),
+      hill_chart_composer_path(todoset_id: 0), project_reporting_path(id: 0), edit_project_path(id: 0),
+      edit_timesheet_path(id: 0) ].each do |chemin|
+      get chemin
+      assert_response :not_found, chemin
+      assert_nil response.headers["Location"], "#{chemin} : un 404 ne dit pas que l'élément existe"
+    end
+  end
+
+  test "Outils : dans le MÊME hub, un membre « Ses projets » non membre d'un projet sur invitation reçoit un 404 sans Location" do
+    decor_projets
+    @projet.update!(access: "invite_only")
+    membre = users(:two)
+    Membership.find_by!(user: membre, hub: @hub).update!(role: "member", projects_access: "own")
+    sign_out
+    sign_in_as membre
+    post switch_hub_path(@hub)
+
+    (lignes_outils + lignes_pages_de_projet).each do |cle, v1, _|
+      get v1
+      assert_response :not_found, cle
+      assert_nil response.headers["Location"], "#{cle} : un 404 ne dit pas que l'élément existe"
+    end
+  end
+
+  test "Outils : sans connexion, la porte d'entrée, jamais l'écran React" do
+    decor_projets
+    sign_out
+    (lignes_outils + lignes_pages_de_projet).each do |cle, v1, _|
+      get v1
+      assert_redirected_to new_session_path, cle
+    end
+  end
+
+  test "Outils : « Modifier mes heures » n'est pas celui d'un autre, et le retour est l'événement que la garde a résolu" do
+    decor_projets
+    decor_evenements
+    autre = users(:two)
+    @projet.project_memberships.find_or_create_by!(user: autre)
+    a_lui = Recording.compose!(bucket: @projet, creator: autre, title: "Exemple, 1 h",
+                               recordable: Timesheet.new(user: autre, worked_on: Date.current, hours: 1))
+    get edit_timesheet_path(a_lui)
+    assert_response :not_found, "la ligne d'une autre personne n'est pas modifiable ici"
+    assert_nil response.headers["Location"]
+
+    get edit_timesheet_path(@pointage, retour: @evenement.id)
+    assert_redirected_to "/app/timesheets/#{@pointage.id}/edit?retour=#{@evenement.id}"
+    # Un retour illisible, ou d'un autre projet que je ne vois pas, ne voyage pas : jamais la valeur de la requête.
+    get edit_timesheet_path(@pointage, retour: "n'importe-quoi")
+    assert_redirected_to "/app/timesheets/#{@pointage.id}/edit"
+    get edit_timesheet_path(@pointage, retour: 0)
+    assert_redirected_to "/app/timesheets/#{@pointage.id}/edit"
+  end
+
+  test "Outils : une session Academy, un gabarit, un outil éteint ou un second outil Tâches gardent leur page v1" do
+    decor_projets
+    session = Project.create!(hub: @hub, name: "Session de taille", kind: "academy", creator: @user)
+    session.project_memberships.create!(user: @user)
+    todoset_a = session.install_tool!(kind: "todoset", name: "À faire", creator: @user).root_recording
+    liste_a = Recording.compose!(bucket: session, creator: @user, parent: todoset_a, recordable: Todolist.new, title: "Programme")
+    tache_a = Recording.compose!(bucket: session, creator: @user, parent: liste_a, recordable: Todo.new, title: "Réserver la salle")
+    cartes_a = session.install_tool!(kind: "card_table", name: "Tableau", creator: @user).root_recording
+    colonne_a = cartes_a.children.where(recordable_type: "CardColumn").order(:position).first
+    boite_a = session.install_tool!(kind: "inbox", name: "Transferts", creator: @user).root_recording
+    retros_a = session.install_tool!(kind: "retrospective", name: "Rétro", creator: @user).root_recording
+    modele = Project.create!(hub: @hub, name: "Modèle verger", kind: "circle", creator: @user, is_template: true)
+    modele.project_memberships.create!(user: @user)
+    [ todolist_path(liste_a), todo_path(tache_a), card_table_path(cartes_a), new_card_table_card_column_path(cartes_a),
+      new_card_column_card_path(colonne_a), inbox_path(boite_a), retrospective_board_path(retros_a),
+      hill_chart_composer_path(todoset_a), project_reporting_path(session), edit_project_path(modele) ].each do |chemin|
+      get chemin
+      assert_response :success, chemin
+    end
+
+    # Les pages React de tâches lisent LE premier outil Tâches du projet : un second reste en v1.
+    second = @projet.install_tool!(kind: "todoset", name: "À faire aussi", creator: @user).root_recording
+    liste_2 = Recording.compose!(bucket: @projet, creator: @user, parent: second, recordable: Todolist.new, title: "Autre liste")
+    tache_2 = Recording.compose!(bucket: @projet, creator: @user, parent: liste_2, recordable: Todo.new, title: "Autre tâche")
+    [ todolist_path(liste_2), todo_path(tache_2), hill_chart_composer_path(second) ].each do |chemin|
+      get chemin
+      assert_response :success, chemin
+    end
+
+    # Un outil éteint par le projet n'a pas d'onglet React : sa page v1 reste servie.
+    %w[card_table inbox retrospective todoset].each do |genre|
+      @projet.tools.find_by!(kind: genre).update!(enabled: false)
+    end
+    [ todolist_path(@liste), todo_path(@tache), card_table_path(@cartes), new_card_table_card_column_path(@cartes),
+      new_card_column_card_path(@colonne), inbox_path(@boite), retrospective_board_path(@retros),
+      hill_chart_composer_path(@todoset) ].each do |chemin|
+      get chemin
+      assert_response :success, chemin
+    end
+  end
+
+  test "Outils : « Réglages du projet » ne mène à l'écran React que pour une description que l'éditeur sait garder" do
+    decor_projets
+    get edit_project_path(@projet)
+    assert_redirected_to "/app/projets/#{@projet.id}/reglages"
+
+    # Une vidéo ou un cadre intégré : l'écran React la montre en lecture seule et ne la réécrit pas, la page v1 est la
+    # seule à l'éditer (et l'écran React y renvoie par « Modifier la description dans l'ancienne version »).
+    @projet.update!(description: "<div>Voir <iframe src=\"https://exemple.test/video\"></iframe></div>")
+    get edit_project_path(@projet)
+    assert_response :success
+    get edit_project_path(@projet, ancienne: 1)
+    assert_response :success
+  end
+
+  test "Outils : un refus de la page des réglages d'un projet (pas admin) reste le refus, jamais l'écran React" do
+    decor_projets
+    simple = users(:two)
+    Membership.find_by!(user: simple, hub: @hub).update!(role: "member")
+    @projet.project_memberships.find_or_create_by!(user: simple).update!(role: "member")
+    sign_out
+    sign_in_as simple
+    post switch_hub_path(@hub)
+    get edit_project_path(@projet)
+    assert_redirected_to project_path(@projet)
+  end
+
+  test "Outils : un pointage écrit par la v1 (POST) reste servi, et son retour au reporting mène à l'écran React" do
+    decor_projets
+    @projet.update!(time_tracking_enabled: true)
+    assert_difference -> { Timesheet.count }, 1 do
+      post project_timesheets_path(@projet), params: { timesheet: { worked_on: Date.current.to_s, hours: "1.5", description: "Bêchage", billable: "1" } }
+    end
+    assert_redirected_to project_reporting_path(@projet)
+    follow_redirect!
+    assert_redirected_to "/app/projets/#{@projet.id}/reporting"
   end
 
   test "Projets : un fichier que l'écran React ne lit pas (corbeille, dossier à la corbeille, pièce d'un document) garde sa page v1" do
@@ -1220,7 +1448,7 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
     decor_projets
     decor_evenements
     decor_transverse
-    assert_equal (RedirectionReact::ENTREES.keys.reject { |cle| cle.start_with?("my_semisto/") } - [ "academio/experience_conversations#show" ]).sort, (lignes + lignes_reglages + lignes_projets + lignes_gestes + lignes_evenements + lignes_transverses).map(&:first).sort
+    assert_equal (RedirectionReact::ENTREES.keys.reject { |cle| cle.start_with?("my_semisto/") } - [ "academio/experience_conversations#show" ]).sort, (lignes + lignes_reglages + lignes_projets + lignes_outils + lignes_pages_de_projet + lignes_gestes + lignes_evenements + lignes_transverses).map(&:first).sort
   end
 
   test "le fil d'une conversation Experience : id du hub redirigé vers son fil React" do

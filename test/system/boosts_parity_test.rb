@@ -52,7 +52,7 @@ class BoostsParityTest < ApplicationSystemTestCase
     todo = seed_todo
     todo.boost!(booster: @other, content: "👏") # un boost d'autrui déjà présent (cumul)
     sign_in_as @user
-    visit todo_path(todo)
+    visit todo_path(todo, ancienne: 1)
     assert_selector "h1", text: "Ma tâche", wait: ATTENTE_SERVEUR
 
     # ISC-187 — chips cumulables avatar + emoji : le boost d'autrui s'affiche avec avatar.

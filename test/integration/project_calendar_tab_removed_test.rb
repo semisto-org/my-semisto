@@ -27,7 +27,7 @@ class ProjectCalendarTabRemovedTest < ActionDispatch::IntegrationTest
   end
 
   test "les réglages du projet ne listent plus le Calendrier, ni ne le proposent à l'ajout" do
-    get edit_project_path(@project)
+    get edit_project_path(@project, ancienne: 1)
     assert_response :success
     assert_select "[data-testid=tab-enabled-#{@calendar.id}]", 0
     assert_select "[data-testid=tab-enabled-#{@board.id}]", 1

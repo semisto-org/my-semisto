@@ -46,7 +46,7 @@ class TodolistPermalinkTest < ActionDispatch::IntegrationTest
   end
 
   test "la page d'une liste n'offre AUCUN cadre du nom que Turbo chercherait" do
-    get todolist_path(@liste)
+    get todolist_path(@liste, ancienne: 1)
     assert_response :success
 
     assert_select "turbo-frame##{"todolist_#{@liste.id}"}", 0,

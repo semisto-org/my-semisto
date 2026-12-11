@@ -34,7 +34,7 @@ class CommentGesturesTest < ApplicationSystemTestCase
   end
 
   test "le ··· s'ouvre et porte les gestes relevés" do
-    visit todo_path(@todo)
+    visit todo_path(@todo, ancienne: 1)
     assert_selector "##{"comment_#{@comment.id}"}"
     open_comment_menu
     assert_selector "[data-testid=comment-menu-panel]", visible: true
@@ -50,7 +50,7 @@ class CommentGesturesTest < ApplicationSystemTestCase
   end
 
   test "corriger son commentaire depuis le menu — le corps change en base et à l'écran" do
-    visit todo_path(@todo)
+    visit todo_path(@todo, ancienne: 1)
     open_comment_menu
     assert_selector "[data-testid=comment-edit-field]", visible: true
     # Lexxy est un custom element bâti sur Lexical : sa valeur se pose par le
@@ -69,13 +69,18 @@ class CommentGesturesTest < ApplicationSystemTestCase
     # ait répondu, et la lecture en base qui suit perdait la course sous trois
     # workers (rouge intermittent relevé sur `main` le 2026-09-10). Le corps
     # rendu, lui, ne peut venir que du serveur — c'est le fait qu'on guette.
-    assert_selector "[data-testid=comment-body]", text: "Version corrigée au navigateur"
+    #
+    # L'enregistrement revient à la page de la tâche, que l'app redirige vers son écran React :
+    # on le constate, puis on relit le corps rendu sur la page v1 (`?ancienne=1`).
+    assert_current_path %r{\A/app/projets/#{@project.id}/todos/#{@todo.id}}, wait: ATTENTE_SERVEUR
     assert_includes @comment.reload.recordable.body.to_s, "Version corrigée au navigateur"
+    visit todo_path(@todo, ancienne: 1)
+    assert_selector "[data-testid=comment-body]", text: "Version corrigée au navigateur"
     screenshot_fullpage("739-comment-edited")
   end
 
   test "réagir depuis la grille pose une chip avec l'avatar du booster" do
-    visit todo_path(@todo)
+    visit todo_path(@todo, ancienne: 1)
     open_comment_menu
     # Le premier emoji de la grille — le jeu vient de Boost::QUICK_MENU, jamais
     # d'un littéral dans la vue.
@@ -92,7 +97,7 @@ class CommentGesturesTest < ApplicationSystemTestCase
   # commentaire jeté restait rendu, et la redirection quittait la page.
   test "mettre un commentaire à la corbeille le retire en place, sans changer d'URL" do
     autre = @todo.comment!(creator: @user, body: "<div>Celui qui reste</div>")
-    visit todo_path(@todo)
+    visit todo_path(@todo, ancienne: 1)
     assert_selector "#comment_#{@comment.id}"
     screenshot_fullpage("782-comment-thread-before")
 

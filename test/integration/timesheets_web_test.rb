@@ -18,7 +18,9 @@ class TimesheetsWebTest < ActionDispatch::IntegrationTest
     assert_difference -> { Timesheet.count }, 1 do
       post project_timesheets_path(@project), params: { timesheet: { worked_on: Date.current.to_s, hours: "2.5", description: "Plantation", billable: "1" } }
     end
-    follow_redirect!
+    # Le reporting du projet est l'écran React : la page v1, que ce banc lit, se demande en ?ancienne=1.
+    assert_redirected_to project_reporting_path(@project)
+    get project_reporting_path(@project, ancienne: 1)
     assert_response :success
     assert_match "Plantation", response.body
     assert_match "2.5", response.body
@@ -83,7 +85,7 @@ class TimesheetsWebTest < ActionDispatch::IntegrationTest
     post project_timesheets_path(@project),
          params: { timesheet: { worked_on: Date.current.to_s, hours: "1", billable: "0" } }
 
-    get project_reporting_path(@project)
+    get project_reporting_path(@project, ancienne: 1)
     assert_response :success
 
     assert_select "[data-testid=reporting-total-hours]", text: /4/
@@ -123,13 +125,13 @@ class TimesheetsWebTest < ActionDispatch::IntegrationTest
     assert_redirected_to project_reporting_path(@project)
     assert_equal I18n.t("flash.timesheets.disabled"), flash[:alert]
 
-    get project_reporting_path(@project)
+    get project_reporting_path(@project, ancienne: 1)
     assert_select "[data-testid=timesheet-entry-form]", 0
     assert_select "[data-testid=timesheet-disabled-note]"
   end
 
   test "with tracking enabled, the entry form is shown" do
-    get project_reporting_path(@project)
+    get project_reporting_path(@project, ancienne: 1)
     assert_select "[data-testid=timesheet-entry-form]"
   end
 

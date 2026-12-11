@@ -29,7 +29,7 @@ class SubscriptionBlockTest < ActionDispatch::IntegrationTest
   # ── La phrase, par type ────────────────────────────────────────────────
   test "la phrase d'une TÂCHE parle d'accomplir ; celle d'un message, non" do
     @todo.subscribe!(@user)
-    get todo_path(@todo)
+    get todo_path(@todo, ancienne: 1)
     assert_response :success
     phrase = css_select("[data-testid=subscription-sentence]").first.text
     assert_equal "1 personne sera prévenue quand quelqu'un accomplira ou commentera cette tâche.", phrase
@@ -49,7 +49,7 @@ class SubscriptionBlockTest < ActionDispatch::IntegrationTest
   end
 
   test "sans aucun abonné, la phrase le dit — elle ne disparaît pas" do
-    get todo_path(@todo)
+    get todo_path(@todo, ancienne: 1)
     assert_response :success
     assert_equal "Personne ne sera prévenu quand quelqu'un accomplira ou commentera cette tâche.",
                  css_select("[data-testid=subscription-sentence]").first.text
@@ -116,7 +116,7 @@ class SubscriptionBlockTest < ActionDispatch::IntegrationTest
   # ── Contrat DOM ────────────────────────────────────────────────────────
   test "contrat DOM : avatars, phrase, panneau des personnes, toggle sur soi" do
     @todo.subscribe!(@user)
-    get todo_path(@todo)
+    get todo_path(@todo, ancienne: 1)
     assert_response :success
     assert_select "[data-testid=subscription-block]"
     assert_select "[data-testid=subscription-avatar]", count: 1

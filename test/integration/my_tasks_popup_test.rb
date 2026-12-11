@@ -182,7 +182,7 @@ class MyTasksPopupTest < ActionDispatch::IntegrationTest
 
   test "la page pleine /my/tasks rend le même contenu que la popup" do
     tache("Partagée")
-    get my_tasks_path(ancienne: 1)
+    get my_tasks_path
     assert_response :success
     assert_select "[data-testid=my-tasks-project-name]", text: @projet.name
     assert_select "[data-testid=my-tasks-sublist]", text: "Plantation"
@@ -243,40 +243,49 @@ class MyTasksPopupTest < ActionDispatch::IntegrationTest
   test "la page pleine garde ces deux liens vivants" do
     tache("Paillage du verger")
 
-    get my_tasks_path(ancienne: 1)
+    get my_tasks_path
     assert_response :success
     rec = @liste.children.find_by(recordable_type: "Todo")
-    assert_select "[data-testid=my-task] a[href=?]", todolist_path(@liste, edition: rec.id, anchor: "edition-#{rec.id}")
+    assert_select "[data-testid=my-task] a[href=?]", "/app/projets/#{@projet.id}/todos/#{rec.id}"
   end
 
-  # --- 2026-11-27 (Michael) — cliquer une tâche ouvre SA ligne en édition rapide
+  # --- 2026-11-27 (Michael) : cliquer une tâche mène à l'endroit où elle se modifie.
+  # Avec l'écran React, c'est la page de la tâche (la liste React n'ouvre plus d'édition rapide).
 
-  test "le titre d'une tâche ouvre sa liste, la ligne en édition rapide" do
+  test "le titre d'une tâche ouvre sa page React" do
     rec = tache("Pailler les fruitiers")
 
     get my_tasks_popup_path
-    lien = todolist_path(@liste, edition: rec.id, anchor: "edition-#{rec.id}")
-    assert_select "[data-testid=my-task-open][href=?][data-turbo-frame=_top]", lien, text: "Pailler les fruitiers"
-
-    # La destination rend bien le formulaire d'édition À LA PLACE de la ligne.
-    get todolist_path(@liste, edition: rec.id)
-    assert_response :success
-    assert_select "li#edition-#{rec.id}[data-testid=todo-edit] textarea[name=?]", "todo[title]", text: "Pailler les fruitiers"
+    assert_select "[data-testid=my-task-open][href=?][data-turbo-frame=_top]", "/app/projets/#{@projet.id}/todos/#{rec.id}", text: "Pailler les fruitiers"
   end
 
-  test "une tâche libre ouvre l'outil Tâches, la ligne en édition rapide" do
+  test "une tâche libre ouvre aussi sa page React" do
     libres = @todoset.loose_todolist!(creator: @user)
     rec = Recording.compose!(bucket: @projet, creator: @user, parent: libres,
                              recordable: Todo.new, title: "Appeler la pépinière")
     rec.recordable.assignees << @user
 
     get my_tasks_popup_path
-    lien = todoset_path(@todoset, edition: rec.id, anchor: "edition-#{rec.id}")
-    assert_select "[data-testid=my-task-open][href=?]", lien
+    assert_select "[data-testid=my-task-open][href=?]", "/app/projets/#{@projet.id}/todos/#{rec.id}"
+  end
 
-    get todoset_path(@todoset, edition: rec.id)
+  test "sans écran React (second outil Tâches), le titre garde le lien v1 en édition rapide" do
+    second = @projet.install_tool!(kind: "todoset", name: "Tâches bis", creator: @user).root_recording
+    liste2 = Recording.compose!(bucket: @projet, creator: @user, parent: second,
+                                recordable: Todolist.new, title: "Bis")
+    rec = Recording.compose!(bucket: @projet, creator: @user, parent: liste2,
+                             recordable: Todo.new, title: "Tâche bis")
+    rec.recordable.assignees << @user
+    assert_nil LienV2.app_path(rec)
+
+    get my_tasks_popup_path
+    lien = todolist_path(liste2, edition: rec.id, anchor: "edition-#{rec.id}", ancienne: 1)
+    assert_select "[data-testid=my-task-open][href=?][data-turbo-frame=_top]", lien, text: "Tâche bis"
+
+    # La destination v1 rend bien le formulaire d'édition À LA PLACE de la ligne.
+    get todolist_path(liste2, edition: rec.id, ancienne: 1)
     assert_response :success
-    assert_select "li#edition-#{rec.id}[data-testid=todo-edit]", 1
+    assert_select "li#edition-#{rec.id}[data-testid=todo-edit] textarea[name=?]", "todo[title]", text: "Tâche bis"
   end
 
   test "une sous-tâche ou une tâche terminée ouvre la page de la tâche" do
@@ -287,8 +296,8 @@ class MyTasksPopupTest < ActionDispatch::IntegrationTest
     faite = tache("Tracer les lignes", completed: true)
 
     get my_tasks_popup_path(completed: "1")
-    assert_select "[data-testid=my-task-open][href=?]", todo_path(fille)
-    assert_select "[data-testid=my-task-open][href=?]", todo_path(faite)
+    assert_select "[data-testid=my-task-open][href=?]", "/app/projets/#{@projet.id}/todos/#{fille.id}"
+    assert_select "[data-testid=my-task-open][href=?]", "/app/projets/#{@projet.id}/todos/#{faite.id}"
   end
 
   test "une carte ouvre sa fiche" do
