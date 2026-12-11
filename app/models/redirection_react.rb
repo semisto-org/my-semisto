@@ -36,7 +36,8 @@
 # fichiers restent servis. Le Rapprochement, les Mouvements et les formulaires « nouvelle » et « modifier » des dépenses et des
 # recettes redirigent aussi. L'Échéancier garde sa page v1 sur `?ancienne=1` : les sondes de la lentille Administratif (barre,
 # cadre, My Bar) la mesurent là. Restent aussi servis : la vente du comptoir (« nouvelle », « modifier »), le « modifier »
-# d'une AG et d'un produit (et le « nouveau » produit), la gouvernance, le client d'une facture, les mandats et le « nouveau » du barème.
+# d'une AG et d'un produit (et le « nouveau » produit), le « nouveau » du barème et, pour un membre, la promotion de contacts,
+# le changement de type, la cotisation payée, le registre (domicile, sortie) et ses adresses.
 # Réglages du hub : les groupes, les outils, les projets, les congés scolaires, les types de
 # réunion (liste et fiche : l'écran React n'a pas de page par type), Nova (savoirs et dépôts), les
 # modèles de liste (liste et fiche), les débouchés Semos redirigent aussi. `nova_skills#new` et `#edit`
