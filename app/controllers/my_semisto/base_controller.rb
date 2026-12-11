@@ -113,6 +113,15 @@ module MySemisto
     # nom. La page v1 du membre, elle, porte le bandeau et refuse les gestes.
     def redirection_react_possible? = !on_dedicated_host? && !impersonating?
 
+    # Les pages dont l'écran React porte tous les gestes de la v1 (photo de profil, mission) : même
+    # renvoi, avec la sortie `?ancienne=1` qui garde la page v1 servie (les bancs qui la lisent,
+    # une sonde de lentille), comme pour les écrans transverses du hub.
+    def redirige_vers_react_sauf_ancienne(**retenus)
+      return false if params[:ancienne].present?
+
+      redirige_vers_react(**retenus)
+    end
+
     # Locale du portail : choix du membre → défaut app. Indépendant du tenancy hub.
     def switch_member_locale(&action)
       locale = Current.member&.locale.presence || I18n.default_locale

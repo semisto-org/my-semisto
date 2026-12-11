@@ -156,7 +156,7 @@ class InternshipsTest < ActionDispatch::IntegrationTest
     member = invite!
     assert_not member.asbl_member?
     sign_in_portal(member)
-    get "/my/profile"
+    get "/my/profile", params: { ancienne: 1 }
     assert_response :success
     assert_select "[data-testid=internship-card]"
     assert_select "[data-testid=internship-location-missing]"
@@ -165,7 +165,7 @@ class InternshipsTest < ActionDispatch::IntegrationTest
   test "une personne non invitée ne voit pas la section et ne peut pas l'activer" do
     member = members(:one_member)
     sign_in_portal(member)
-    get "/my/profile"
+    get "/my/profile", params: { ancienne: 1 }
     assert_select "[data-testid=internship-card]", count: 0
 
     patch "/my/profile/internship", params: { available: true }
@@ -201,7 +201,7 @@ class InternshipsTest < ActionDispatch::IntegrationTest
     assert_includes line.rich_body.to_s, "Namur"
     assert_includes line.rich_body.to_s, "/conceptio/interns"
 
-    get "/my/profile"
+    get "/my/profile", params: { ancienne: 1 }
     assert_select "[data-testid=internship-status]", text: /disponible pour un stage depuis/
 
     # Retirer sa disponibilité ne réveille personne.

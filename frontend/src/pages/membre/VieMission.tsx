@@ -8,7 +8,7 @@ import { ConfirmationEnLigne } from "../../ui/ConfirmationEnLigne";
 import type { EditeurHandle } from "../messagerie/EditeurRiche";
 import { texteDe } from "../messagerie/riche";
 import { champ, Corps } from "../projet/ecriture";
-import { focus, messageDe, NBSP, piluleClaire, piluleFoncee } from "./Missions";
+import { carte, focus, messageDe, NBSP, piluleClaire, piluleFoncee } from "./Missions";
 
 // La vie d'une mission (v1 `MySemisto::MissionLifeController` et
 // `HeroesTogetherController#thank`) : « Je continue », la pause, passer le
@@ -422,6 +422,80 @@ export function Accomplir({ m }: { m: Mission }) {
         </button>
       )}
       <Retour refus={vie.refus} id="mission-accomplir-refus" />
+    </div>
+  );
+}
+
+// `missions/_crest` : l'écusson de la mission pour tous ; pour un admin, le générer (ou le
+// refaire) avec Magnific. Sans clé, la page le dit en clair et rien ne part ; en cours, la page
+// se relit toute seule jusqu'à ce que l'image arrive.
+export function Ecusson({ m }: { m: Mission }) {
+  const vie = useVie(m);
+  const annoncer = useAnnonceVie();
+  const c = m.crest;
+  const enCours = c?.status === "pending";
+  // Le paragraphe « en cours » disparaît quand l'écusson arrive : si le focus y était, il
+  // tomberait sur BODY. Aucun `blur` ne part à la disparition d'un nœud : on note donc le focus
+  // au `focus`/`blur`, et on le rend au bouton (ou à l'image) à la sortie de l'attente.
+  const focusSurAttente = useRef(false);
+  const etaitEnCours = useRef(enCours);
+  useEffect(() => {
+    if (etaitEnCours.current && !enCours) {
+      if (c?.status === "failed") annoncer(c.error ?? "L'écusson n'a pas pu être créé.");
+      else if (m.crest_url) annoncer("L'écusson est prêt.");
+      if (focusSurAttente.current || document.activeElement === document.body) {
+        (document.getElementById("mission-crest-generer") ?? document.getElementById("mission-crest-image"))?.focus();
+      }
+      focusSurAttente.current = false;
+    }
+    etaitEnCours.current = enCours;
+  }, [enCours, annoncer, c, m.crest_url]);
+  if (!m.crest_url && !c) return null;
+  return (
+    <div className={`${carte} p-5`} data-testid="mission-crest">
+      <h2 className="m-0 text-xs font-bold uppercase tracking-wide text-loam-700">L'écusson</h2>
+      {m.crest_url && (
+        <>
+          <img id="mission-crest-image" tabIndex={-1} src={m.crest_url} alt={`Écusson de la mission ${m.title}`} className="mx-auto mt-3 block h-40 w-40 rounded-full object-cover shadow focus:outline-none" data-testid="mission-crest-image" />
+          <p className="m-0 mt-2 text-center text-xs text-loam-700">Les Heroes de la mission le collectionnent, et le reçoivent en vrai au Welcome Day.</p>
+        </>
+      )}
+      {c?.status === "pending" && (
+        <p
+          id="mission-crest-pending"
+          tabIndex={-1}
+          onFocus={() => (focusSurAttente.current = true)}
+          onBlur={() => (focusSurAttente.current = false)}
+          className="m-0 mt-3 text-sm text-loam-700 focus:outline-none" role="status" data-testid="mission-crest-pending">
+          Écusson en cours de création : il apparaît d'ici une minute.
+        </p>
+      )}
+      {c && c.status !== "pending" && (
+        <>
+          {c.status === "failed" && c.error && (
+            <p className="m-0 mt-3 rounded-lg bg-danger-50 px-3 py-2 text-xs text-danger-700" data-testid="mission-crest-error">
+              {c.error}
+            </p>
+          )}
+          {c.configured ? (
+            <button
+              type="button"
+              onClick={() => vie.lancer({ geste: "ecusson" }, "L'écusson n'a pas pu être lancé.", { apres: "mission-crest-pending" })}
+              aria-disabled={vie.geste.isPending || undefined}
+              id="mission-crest-generer"
+              className={`${piluleClaire} mt-3 w-full justify-center`}
+              data-testid="mission-crest-generate"
+            >
+              {vie.geste.isPending ? "Envoi…" : c.attached ? "Refaire l'écusson" : "Générer l'écusson"}
+            </button>
+          ) : (
+            <p className="m-0 mt-3 text-xs text-loam-700" data-testid="mission-crest-no-key">
+              La génération d'écussons attend sa clé : MAGNIFIC_API_KEY, à poser dans Coolify.
+            </p>
+          )}
+          <Retour refus={vie.refus} id="mission-crest-refus" />
+        </>
+      )}
     </div>
   );
 }

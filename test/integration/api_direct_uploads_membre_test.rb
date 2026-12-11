@@ -129,11 +129,104 @@ class ApiDirectUploadsMembreTest < ActionDispatch::IntegrationTest
 
   test "un usage qui n'est pas celui d'un membre, ou aucun usage, est refusé" do
     entrer
-    [ "training_document", "n_importe_quoi", nil ].each do |purpose|
+    [ "project_upload", "n_importe_quoi", nil ].each do |purpose|
       reserver(purpose: purpose)
       assert_response :unprocessable_content, purpose.inspect
       assert_equal "invalid_purpose", code
     end
+  end
+
+  # Un formateur « portail seul » : une fiche membre liée par son contact, aucun `User`.
+  def activite_dont_il_forme(membre = @membre, nom: "Taille douce")
+    activite = Project.create!(hub: @hub, name: nom, kind: "academy", creator: users(:one), academy_status: "confirmed",
+                               starts_on: Date.new(2027, 1, 20), ends_on: Date.new(2027, 1, 20))
+    contact = Contact.create!(hub: @hub, kind: "person", first_name: "Camille", last_name: "Envoi", email: membre.email, member: membre)
+    activite.update!(facilitator_ids: [ contact.id ])
+    activite
+  end
+
+  test "un formateur sans compte d'équipe dépose un document de formation : réserver, envoyer, déposer" do
+    assert_nil @membre.user
+    activite = activite_dont_il_forme
+    entrer
+    texte = "Programme fictif de la journée"
+    signed_id = envoyer(texte, purpose: "training_document", filename: "programme.txt")
+    assert_equal({ "member_id" => @membre.id, "hub_id" => @hub.id, "purpose" => "training_document" },
+                 ActiveStorage::Blob.find_signed(signed_id).metadata["api_upload"])
+
+    assert_difference -> { TrainingDocument.count }, 1 do
+      post "/api/v1/my/activities/#{activite.id}/documents", params: { files: [ signed_id ], name: "Programme" }, as: :json, headers: ORIGINE
+    end
+    assert_response :created, response.body
+    document = TrainingDocument.find_by!(name: "Programme")
+    assert_equal "trainer", document.uploaded_by
+    assert document.file.attached?
+  end
+
+  test "un document de formation réservé par un membre ne se rattache qu'à une activité qu'il forme, et lui seul" do
+    activite = activite_dont_il_forme
+    autre_activite = Project.create!(hub: @hub, name: "Pas la sienne", kind: "academy", creator: users(:one), academy_status: "confirmed")
+    entrer
+    signed_id = envoyer("Fichier fictif", purpose: "training_document", filename: "a.txt")
+
+    post "/api/v1/my/activities/#{autre_activite.id}/documents", params: { files: [ signed_id ] }, as: :json, headers: ORIGINE
+    assert_response :not_found, "il ne forme pas cette activité"
+    assert_equal 0, TrainingDocument.count
+
+    entrer(@autre)
+    post "/api/v1/my/activities/#{activite.id}/documents", params: { files: [ signed_id ] }, as: :json, headers: ORIGINE
+    assert_response :not_found, "l'autre membre ne forme pas non plus cette activité"
+
+    activite_dont_il_forme(@autre, nom: "Celle de Léa").then do |a_lea|
+      post "/api/v1/my/activities/#{a_lea.id}/documents", params: { files: [ signed_id ] }, as: :json, headers: ORIGINE
+      assert_response :unprocessable_content
+      assert_equal "invalid_signed_id", code, "le blob d'un autre membre ne s'attache pas, même à sa propre activité"
+    end
+    assert_equal 0, TrainingDocument.count
+  end
+
+  test "un document de formation réservé pour un autre usage ne se rattache pas, et la borne est celle de la v1 (200 Mo)" do
+    activite = activite_dont_il_forme
+    entrer
+    signed_id = envoyer(purpose: "expense_receipt")
+    post "/api/v1/my/activities/#{activite.id}/documents", params: { files: [ signed_id ] }, as: :json, headers: ORIGINE
+    assert_response :unprocessable_content
+    assert_equal "invalid_signed_id", code
+
+    reserver(purpose: "training_document", byte_size: TrainingDocument::MAX_FILE_BYTES)
+    assert_response :created
+    reserver(purpose: "training_document", byte_size: TrainingDocument::MAX_FILE_BYTES + 1)
+    assert_response :unprocessable_content
+    assert_equal "too_large", code
+    assert_equal TrainingDocument::MAX_FILE_BYTES, json.dig("error", "max_bytes")
+  end
+
+  test "un membre qui ne forme aucune activité de ce hub ne réserve pas de document de formation" do
+    entrer
+    reserver(purpose: "training_document")
+    assert_response :unprocessable_content
+    assert_equal "invalid_purpose", code
+
+    # Il forme dans un autre hub : pas dans celui de la réservation.
+    autre_hub = hubs(:catalunya)
+    activite = Project.create!(hub: autre_hub, name: "Ailleurs", kind: "academy", creator: users(:one), academy_status: "confirmed")
+    contact = Contact.create!(hub: autre_hub, kind: "person", first_name: "Camille", last_name: "Envoi", email: @membre.email, member: @membre)
+    activite.update!(facilitator_ids: [ contact.id ])
+    reserver(purpose: "training_document")
+    assert_response :unprocessable_content
+    assert_equal "invalid_purpose", code
+
+    activite_dont_il_forme
+    reserver(purpose: "training_document")
+    assert_response :created
+  end
+
+  test "la prise d'identité ne dépose aucun document de formation" do
+    activite = activite_dont_il_forme
+    get "/my/auth/verify", params: { token: MySemisto::Token.generate_impersonation_token(@membre) }
+    post "/api/v1/my/activities/#{activite.id}/documents", params: { files: [ "x" ] }, as: :json, headers: ORIGINE
+    assert_response :forbidden
+    assert_equal "impersonation_refused", code
   end
 
   test "la prise d'identité ne réserve rien" do

@@ -210,7 +210,7 @@ class CadreTest < ActionDispatch::IntegrationTest
   # est sur « Mon profil ».
   test "le pied de la barre vit hors de la zone qui défile, sans déconnexion" do
     sign_in_as @michael
-    get "/my/from-app", params: { retour: "/my/profile" }
+    get "/my/from-app", params: { retour: "/my/profile?ancienne=1" }
     follow_redirect!
     assert_select "[data-testid=cadre] [data-testid=cadre-defilement].overflow-y-auto nav"
     assert_select "[data-testid=cadre] [data-testid=cadre-defilement] [data-testid=cadre-pied]", 0

@@ -22,7 +22,7 @@ class MySemistoBridgeTest < ActionDispatch::IntegrationTest
     follow_redirect!
     assert_redirected_to "/app/member" # l'accueil du portail est l'écran React, par la session du portail
 
-    get "/my/profile" # une page v1 encore servie : la barre dit qui est connecté
+    get "/my/profile", params: { ancienne: 1 } # une page v1 encore servie : la barre dit qui est connecté
     assert_response :success
     assert_select "[data-testid=cadre-identity] .my-identity-name", text: @member.name
   end
@@ -85,7 +85,7 @@ class MySemistoBridgeTest < ActionDispatch::IntegrationTest
     # 2026-10-28 — l'interrupteur « Membre / Hub » fait le passage.
     assert_select "[data-testid=cadre] [data-testid=cadre-interrupteur-membre][href=?]", "/my"
 
-    get "/my/from-app", params: { retour: "/my/profile" }
+    get "/my/from-app", params: { retour: "/my/profile?ancienne=1" }
     follow_redirect!
     assert_select "[data-testid=cadre] [data-testid=cadre-interrupteur-hub][href=?]", "/"
   end
@@ -94,7 +94,7 @@ class MySemistoBridgeTest < ActionDispatch::IntegrationTest
     membre = Member.create!(email: "sans-compte@example.com", name: "Sans Compte", locale: "fr")
     MemberEnrollment.create!(member: membre, hub: @hub, status: "active")
     get "/my/auth/verify", params: { token: MySemisto::Token.login_link(membre) }
-    get "/my/profile"
+    get "/my/profile", params: { ancienne: 1 }
     assert_response :success
     assert_select "[data-testid=my-to-terranova]", 0
   end

@@ -58,6 +58,7 @@ const BASE: Mission = {
   referent: null,
   proposal: null,
   crest_url: null,
+  crest: null,
   team: { places: "1 sur 2 places", manage_href: null, heroes: [HERO], thanks_count: 0, thanks: [], past: [] },
   sown: null,
   interest: null,

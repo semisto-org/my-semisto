@@ -68,6 +68,7 @@ class RedirectionsPortailTest < ActionDispatch::IntegrationTest
     [ "/my/academy", "/app/member/activities" ],
     [ "/my/membership", "/app/member/membership" ],
     [ "/my/card", "/app/member/card" ],
+    [ "/my/profile", "/app/member/profile" ],
     [ "/my/herbarium", "/app/member/herbarium" ],
     [ "/my/missions", "/app/member/missions" ],
     [ "/my/missions?q=serre&category=Eau&inconnu=1", "/app/member/missions?category=Eau&q=serre" ],
@@ -108,6 +109,8 @@ class RedirectionsPortailTest < ActionDispatch::IntegrationTest
       "my_semisto/assemblies#show" => "/app/member/assemblies/12",
       "my_semisto/carnets#show" => "/app/member/notebooks/12",
       "my_semisto/mission_team#engagement" => "/app/member/missions/12/engagement",
+      "my_semisto/missions#show" => "/app/member/missions/12",
+      "my_semisto/missions#edit" => "/app/member/missions/12/edit",
       "my_semisto/experience#show" => "/app/member/experience/12",
       "my_semisto/experience#conversation" => "/app/member/experience/12/messages/4",
       "my_semisto/experience#attendance" => "/app/member/experience/12/presences",
@@ -171,6 +174,72 @@ class RedirectionsPortailTest < ActionDispatch::IntegrationTest
     assert_response :not_found
   end
 
+  test "la page d'une mission du hub renvoie vers son écran ; celle d'un autre hub ou inconnue reste un 404 ; ?ancienne=1 garde la page v1" do
+    entrer_par_le_portail
+    ici = Mission.create!(hub: @hub, title: "Tenir la grainothèque", places: 2)
+    la_bas = Mission.create!(hub: @autre_hub, title: "Mission du Pays catalan", places: 2)
+    get "/my/missions/#{ici.id}"
+    assert_redirected_to "/app/member/missions/#{ici.id}"
+    get "/my/missions/#{ici.id}", params: { ancienne: 1 }
+    assert_response :success
+    assert_select "[data-testid=mission-title]", text: "Tenir la grainothèque"
+    get "/my/missions/#{la_bas.id}"
+    assert_response :not_found
+    get "/my/missions/#{la_bas.id}", params: { ancienne: 1 }
+    assert_response :not_found
+    get "/my/missions/0"
+    assert_response :not_found
+  end
+
+  test "le formulaire d'une mission : l'admin du hub est renvoyé vers l'écran, un simple membre ou un autre hub gardent leur refus" do
+    admin = members(:one_member) # admin de Wallonie
+    simple = members(:two_member)
+    ici = Mission.create!(hub: @hub, title: "Tenir la grainothèque", places: 2)
+    # Un hub où ni l'admin de Wallonie ni personne d'ici n'adhère (l'admin adhère aussi au Pays catalan).
+    ailleurs = Hub.create!(name: "Hub d'ailleurs", slug: "ailleurs-#{SecureRandom.hex(3)}")
+    la_bas = Mission.create!(hub: ailleurs, title: "Mission d'ailleurs", places: 2)
+
+    entrer_par_le_portail(admin)
+    get "/my/missions/new"
+    assert_redirected_to "/app/member/missions/new"
+    get "/my/missions/#{ici.id}/edit"
+    assert_redirected_to "/app/member/missions/#{ici.id}/edit"
+    get "/my/missions/#{ici.id}/edit", params: { ancienne: 1 }
+    assert_response :success
+    assert_select "[data-testid=mission-form]"
+    get "/my/missions/#{la_bas.id}/edit"
+    assert_response :not_found
+
+    entrer_par_le_portail(simple)
+    get "/my/missions/new"
+    assert_response :not_found
+    get "/my/missions/#{ici.id}/edit"
+    assert_response :not_found
+  end
+
+  test "le profil renvoie vers son écran ; ?ancienne=1 et un formulaire refusé gardent la page v1" do
+    entrer_par_le_portail
+    get "/my/profile"
+    assert_redirected_to "/app/member/profile"
+    get "/my/profile", params: { ancienne: 1 }
+    assert_response :success
+    assert_select "[data-testid=profile-form]"
+
+    patch "/my/profile", params: { member: { email: members(:two_member).email } }
+    assert_response :unprocessable_content, "le formulaire v1 refusé se réaffiche avec son erreur, il ne redirige pas"
+    assert_select "[data-testid=profile-form]"
+  end
+
+  test "la prise d'identité garde la page v1 du profil et de la mission, jamais l'écran React" do
+    mission = Mission.create!(hub: @hub, title: "Tenir la grainothèque", places: 2)
+    sign_in_as users(:one)
+    entrer_par_prise_d_identite
+    get "/my/profile"
+    assert_response :success
+    get "/my/missions/#{mission.id}"
+    assert_response :success
+  end
+
   test "la marketplace filtrée par moyen de paiement ou validation reste servie : l'écran React n'a pas ces filtres" do
     entrer_par_le_portail
     get "/my/marketplace?pay=donation"
@@ -201,7 +270,8 @@ class RedirectionsPortailTest < ActionDispatch::IntegrationTest
     ENV["MY_SEMISTO_HOST"] = "my.semisto.example"
     host! "my.semisto.example"
     get "/auth/verify", params: { token: MySemisto::Token.login_link(@membre) }
-    %w[/directory /academy].each do |chemin|
+    mission = Mission.create!(hub: @hub, title: "Tenir la grainothèque", places: 2)
+    [ "/directory", "/academy", "/profile", "/missions/#{mission.id}" ].each do |chemin|
       get chemin
       assert_response :success, chemin
     end
