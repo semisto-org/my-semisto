@@ -46,6 +46,10 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
     @vente = @hub.shop_sales.create!(sold_at: Date.current, payment_method: "bank_card",
                                      items_attributes: [ { shop_product_id: @produit.id, quantity: 1 } ])
     @assemblee = @hub.general_assemblies.create!(held_on: Date.current, title: "AG ordinaire")
+    # Un membre sans compte, avec une cotisation à régler : les pages de geste de son tiroir (type, cotisation, registre, adresses).
+    @adhesion = MemberEnrollment.enroll!(hub: @hub, email: "carla@exemple.org", name: "Carla Exemple", membership_type: "adherent")
+    @adhesion.membership_fees.create!(hub: @hub, starts_on: Date.new(2026, 1, 1), ends_on: Date.new(2026, 12, 31),
+                                      amount_cents: 2000, source: "paid_online", status: "pending")
     @exercice = @hub.fiscal_years.create!(structure: @structure, starts_on: Date.new(2025, 1, 1), ends_on: Date.new(2025, 12, 31))
     @fournisseur = @hub.contacts.create!(kind: "organisation", organisation_name: "Pépinière Exemple")
     @caisse = CashAccount.caisse_for(@hub)
@@ -149,6 +153,20 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
                                                                   piece: member_enrollments(:one_wallonie).id, page: 2),
         "/app/administratif/membres?fee_status=pending&membership_type=effectif&piece=#{member_enrollments(:one_wallonie).id}&structure_id=#{@structure.id}" ],
       [ "administratio/members#new", new_administratio_member_path, "/app/administratif/membres?piece=nouveau" ],
+      # Les gestes d'un membre sont ceux de son tiroir ; la promotion de contacts est une page React ; le comptoir (vente,
+      # produit), l'AG et le barème ouvrent le tiroir ou le formulaire de leur liste.
+      [ "administratio/members#edit_type", edit_type_administratio_member_path(@adhesion), "/app/administratif/membres?geste=type&piece=#{@adhesion.id}" ],
+      [ "administratio/members#edit_fee", edit_fee_administratio_member_path(@adhesion), "/app/administratif/membres?geste=payer&piece=#{@adhesion.id}" ],
+      [ "administratio/members#edit_registry", edit_registry_administratio_member_path(@adhesion), "/app/administratif/membres?geste=registre&piece=#{@adhesion.id}" ],
+      [ "administratio/members#edit_emails", edit_emails_administratio_member_path(@adhesion), "/app/administratif/membres?geste=adresses&piece=#{@adhesion.id}" ],
+      [ "administratio/members#from_contacts", from_contacts_administratio_members_path, "/app/administratif/membres/promouvoir" ],
+      [ "administratio/membership_fee_rates#new", new_administratio_membership_fee_rate_path, "/app/administratif/membres/bareme?nouvelle=1" ],
+      [ "administratio/sales#new", new_administratio_sale_path, "/app/administratif/ventes?piece=nouvelle" ],
+      [ "administratio/sales#edit", edit_administratio_sale_path(@vente), "/app/administratif/ventes?mode=modifier&piece=#{@vente.id}" ],
+      [ "administratio/products#new", new_administratio_product_path, "/app/administratif/produits?piece=nouveau" ],
+      [ "administratio/products#edit", edit_administratio_product_path(@produit), "/app/administratif/produits?piece=#{@produit.id}" ],
+      [ "administratio/general_assemblies#edit", edit_administratio_general_assembly_path(@assemblee),
+        "/app/administratif/assemblees?piece=#{@assemblee.id}&structure_id=#{@structure.id}" ],
       [ "administratio/fiscal_years#show", administratio_fiscal_year_path(@exercice),
         "/app/administratif/exercices?fiche=#{@exercice.id}&structure_id=#{@structure.id}" ],
       [ "administratio/fiscal_years#annex", annexe_administratio_fiscal_year_path(@exercice),
@@ -1324,15 +1342,78 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
   test "Administratio, partie 2 : ce que l'écran React n'offre pas encore reste servi (pas de boucle)" do
     # Échéancier : `?ancienne=1`, la page de mesure des sondes de lentilles (la page n'est plus l'écran de tous les jours,
     # mais reste une page v1 d'Administratif).
-    [ administratio_deadlines_path(ancienne: 1),
-      new_administratio_sale_path, edit_administratio_sale_path(@vente),
-      edit_administratio_general_assembly_path(@assemblee), edit_administratio_product_path(@produit) ].each do |chemin|
-      get chemin
-      assert_response :success, chemin
-    end
+    get administratio_deadlines_path(ancienne: 1)
+    assert_response :success
     # La fiche d'une vente dans le panneau (Turbo Frame) reste servie.
     get administratio_sale_path(@vente), headers: { "Turbo-Frame" => "document_modal" }
     assert_response :success
+  end
+
+  test "Comptoir, AG, barème et gestes d'un membre : les panneaux (Turbo Frame) et les formulaires refusés restent servis, jamais de boucle" do
+    frame = { "Turbo-Frame" => "document_modal" }
+    [ new_administratio_sale_path, edit_administratio_sale_path(@vente), new_administratio_product_path, edit_administratio_product_path(@produit),
+      edit_type_administratio_member_path(@adhesion), edit_fee_administratio_member_path(@adhesion), edit_registry_administratio_member_path(@adhesion),
+      edit_emails_administratio_member_path(@adhesion), from_contacts_administratio_members_path ].each do |chemin|
+      get chemin, headers: frame
+      assert_response :success, chemin
+    end
+    # Un formulaire v1 refusé se réaffiche avec son erreur (la saisie n'est pas perdue dans une redirection).
+    post administratio_sales_path, params: { sale: { sold_at: Date.current, payment_method: "cash" } }
+    assert_response :unprocessable_entity
+    post administratio_general_assemblies_path, params: { general_assembly: { held_on: "", title: "Sans date" } }
+    assert_response :unprocessable_entity
+    patch update_registry_administratio_member_path(@adhesion), params: { member_enrollment: { left_on: Date.current, leave_reason: "" } }
+    assert_response :unprocessable_content
+  end
+
+  test "Comptoir, AG, barème et gestes d'un membre : un enregistrement d'un autre hub est un 404 sans Location, jamais une redirection" do
+    adhesion_ailleurs = member_enrollments(:one_catalunya)
+    produit_ailleurs = @other_hub.shop_products.create!(name: "Autre", price_euros: "1", vat_rate: "6")
+    vente_ailleurs = @other_hub.shop_sales.create!(sold_at: Date.current, payment_method: "bank_card",
+                                                   items_attributes: [ { shop_product_id: produit_ailleurs.id, quantity: 1 } ])
+    assemblee_ailleurs = @other_hub.general_assemblies.create!(held_on: Date.current)
+    [ edit_type_administratio_member_path(adhesion_ailleurs), edit_fee_administratio_member_path(adhesion_ailleurs),
+      edit_registry_administratio_member_path(adhesion_ailleurs), edit_emails_administratio_member_path(adhesion_ailleurs),
+      edit_administratio_sale_path(vente_ailleurs), edit_administratio_product_path(produit_ailleurs),
+      edit_administratio_general_assembly_path(assemblee_ailleurs) ].each do |chemin|
+      get chemin
+      assert_response :not_found, chemin
+      assert_nil response.location, chemin
+    end
+  end
+
+  test "Comptoir, AG et gestes d'un membre : l'adresse React ne reprend que ce que la garde a retrouvé, jamais ce que la requête forge" do
+    ailleurs = @other_hub.structures.create!(name: "Ailleurs ASBL")
+    adhesion_ailleurs = member_enrollments(:one_catalunya)
+    # L'AG est ouverte avec SA structure, pas celle de la requête.
+    get edit_administratio_general_assembly_path(@assemblee, structure_id: ailleurs.id)
+    assert_redirected_to "/app/administratif/assemblees?piece=#{@assemblee.id}&structure_id=#{@structure.id}"
+    # Le membre ouvert est celui de l'adresse, le geste celui de la page : ni `piece` ni `geste` de la requête.
+    get edit_type_administratio_member_path(@adhesion, piece: adhesion_ailleurs.id, geste: "payer")
+    assert_redirected_to "/app/administratif/membres?geste=type&piece=#{@adhesion.id}"
+    # « Nouvelle vente », « Nouveau produit » et « Nouvelle période » n'emportent rien de la requête.
+    get new_administratio_sale_path(piece: @vente.id, mode: "modifier", exercice: 2020)
+    assert_redirected_to "/app/administratif/ventes?piece=nouvelle"
+    get new_administratio_product_path(piece: @produit.id)
+    assert_redirected_to "/app/administratif/produits?piece=nouveau"
+    get new_administratio_membership_fee_rate_path(structure_id: ailleurs.id)
+    assert_redirected_to "/app/administratif/membres/bareme?nouvelle=1"
+  end
+
+  test "Promotion de contacts, barème et adresses d'un membre : sans être admin du hub, le refus reste un refus (jamais l'écran React)" do
+    Membership.find_by!(user: @user, hub: @hub).update_column(:role, "member")
+    get from_contacts_administratio_members_path
+    assert_redirected_to administratio_members_path
+    assert flash[:alert].present?
+    get new_administratio_membership_fee_rate_path
+    assert_redirected_to administratio_membership_fee_rates_path
+    assert flash[:alert].present?
+    get edit_emails_administratio_member_path(@adhesion)
+    assert_redirected_to administratio_members_path(piece: @adhesion.id)
+    assert flash[:alert].present?
+    # Le changement de type, la cotisation et le registre restent ouverts à la lentille : ils vont au tiroir.
+    get edit_type_administratio_member_path(@adhesion)
+    assert_redirected_to "/app/administratif/membres?geste=type&piece=#{@adhesion.id}"
   end
 
   test "Rapprochement, Mouvements et pièces : les panneaux (Turbo Frame) restent servis, jamais de boucle" do
@@ -1662,7 +1743,7 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
     get administratio_member_path(adhesion)
     assert_redirected_to administratio_members_path(piece: adhesion.id)
     get from_contacts_administratio_members_path
-    assert_response :success
+    assert_redirected_to "/app/administratif/membres/promouvoir"
     # Un geste qui revient à la liste y arrive avec son message, jusque dans l'écran React.
     get edit_fee_administratio_member_path(adhesion) # aucune cotisation à régler : retour à la liste avec une alerte
     assert_redirected_to administratio_members_path

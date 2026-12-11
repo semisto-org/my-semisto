@@ -337,6 +337,22 @@ describe("Administratif, Membres : gestes de masse", () => {
     await attendreFocus("heading", { name: "Périodes tarifaires" });
   });
 
+  // « Nouvelle période » de la v1 (`membership_fee_rates#new`) redirige ici avec `?nouvelle=1`.
+  it("?nouvelle=1 ouvre le formulaire d'une période pour un admin, puis quitte l'adresse", async () => {
+    stub();
+    const router = renderPage("/administratif/membres/bareme?nouvelle=1");
+    const form = await screen.findByRole("form", { name: "Nouvelle période tarifaire" });
+    expect(within(form).getByLabelText("Type d'adhésion")).toHaveFocus();
+    await waitFor(() => expect(router.state.location.search).toBe(""));
+  });
+
+  it("?nouvelle=1 sans être admin : la liste reste en lecture seule, sans formulaire", async () => {
+    stub({ bar: () => bareme({ admin: false }) });
+    renderPage("/administratif/membres/bareme?nouvelle=1");
+    await screen.findAllByTestId("periode");
+    expect(screen.queryByRole("form", { name: "Nouvelle période tarifaire" })).not.toBeInTheDocument();
+  });
+
   it("le barème sans être admin : lecture seule", async () => {
     stub({ bar: () => bareme({ admin: false }) });
     renderPage("/administratif/membres/bareme");
