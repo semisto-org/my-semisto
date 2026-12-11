@@ -19,12 +19,19 @@ class ParticipantListsController < ApplicationController
     return vers_ecran_react(@list, nil, garder: %i[collect]) if @activity.academy?
 
     # Un outil Participants posé sur un projet qui n'est pas une formation : la v2 ne sait plus le poser
-    # (`Tool::UNINSTALLABLE_KINDS`, `Project#participant_list_root` ne sert que les sessions Academy), et son écran
-    # n'a pas de jumeau React. Une liste VIDE n'a rien à montrer ni à perdre : on mène à l'accueil React du projet. Une
-    # liste qui porte des inscriptions, des tarifs ou des packs (données d'avant) garde la page v1, que seule elle lit ;
-    # `?ancienne=1` la garde servie aussi.
-    if @list.children.active.none? && !@activity.is_template? && !@activity.builder?
-      return if redirige_ecran_du_hub_vers_react(id: @list.id, projet: @activity.id)
+    # (`Tool::UNINSTALLABLE_KINDS`, `Project#participant_list_root` ne sert que les sessions Academy). Une liste VIDE
+    # n'a rien à montrer ni à perdre : on mène à l'accueil React du projet. Une liste qui porte des inscriptions, des
+    # tarifs ou des packs (données d'avant) mène à `/app/projets/:projet/participants/:liste`, l'écran React qui en
+    # porte tous les gestes (`donnees` le dit à la table `RedirectionReact`). Restent servis : `?ancienne=1`, la prise
+    # d'identité, un cadre Turbo, un gabarit, le projet du Builder et un outil éteint ou masqué par le hub (l'écran
+    # React y répondrait 404).
+    if !@activity.is_template? && !@activity.builder? && !turbo_frame_request?
+      vide = @list.children.active.none?
+      if vide || LienV2.page_de_participants(@list)
+        # `collect` (le lien « Encaisser » d'une ligne) ne voyage que s'il est un identifiant.
+        return if redirige_ecran_du_hub_vers_react(id: @list.id, projet: @activity.id, donnees: (vide ? nil : 1),
+                                                   collect: params[:collect].to_s[/\A\d+\z/])
+      end
     end
 
     @categories = @list.children.where(recordable_type: "ParticipantCategory").active.order(:created_at)

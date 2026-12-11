@@ -318,6 +318,9 @@ export const routes = [
       { path: "projets/:id/activite", element: <EssentielDuProjet /> },
       { path: "projets/:id/activite/fil", element: <ActiviteDuProjet /> },
       { path: "projets/:id/reporting", element: <ReportingDuProjet /> },
+      // Un ancien outil Participants posé sur un projet qui n'est pas une session Academy : sa liste et la fiche d'une inscription.
+      { path: "projets/:id/participants/:listeId", element: <AcademySession outil /> },
+      { path: "projets/:id/participants/:listeId/inscriptions/:registrationId", element: <AcademyRegistration outil /> },
       { path: "notifications", element: <PourToi /> },
       { path: "notifications/historique", element: <HistoriqueNotifications /> },
       { path: "my/timesheets", element: <MesHeures /> },

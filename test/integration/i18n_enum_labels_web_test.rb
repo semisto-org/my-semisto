@@ -79,7 +79,8 @@ class I18nEnumLabelsWebTest < ActionDispatch::IntegrationTest
     Recording.compose!(bucket: @project, creator: @admin, parent: list,
       recordable: Participant.new(contact: contact, status: "registered"), title: contact.display_name)
 
-    get participant_list_path(list)
+    # La liste d'un outil Participants hors formation est un écran React : `?ancienne=1` garde la page v1 (ses libellés).
+    get participant_list_path(list, ancienne: 1)
     assert_response :success
     assert_match "Inscrit", response.body
   end

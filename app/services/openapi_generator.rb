@@ -4268,6 +4268,24 @@ class OpenapiGenerator
         "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } },
                           { "name" => "registration_id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
       } },
+      # v2 : un outil Participants posé sur un projet qui n'est pas une session Academy (v1 participant_lists#show et participants#edit).
+      "/my/participant_lists/{id}" => { "get" => {
+        "summary" => "The list of a Participants tool put on a project that is NOT an Academy session (the old tool, no longer installable), as the v1 /participant_lists/{id} screen reads it " \
+                     "({id} = the ParticipantList recording). Same guard as that screen: projecto and a list the bearer can open (project membership, or a project open to the hub, read only), no academio lens; " \
+                     "404 otherwise, for an Academy session (its own screen, GET /my/academy/sessions/{id}), a template, the Builder project, or a tool the hub switched off or hides. " \
+                     "Same shape as GET /my/academy/sessions/{id}, plus outil {projet {id, nom}, titre}; what belongs to a session is neutral (parcours empty, onglets [], reglages null, " \
+                     "prix.modifier null, inscription_publique and emails_auto empty) and each line's fiche is /app/projets/{projet}/participants/{id}/inscriptions/{registration}. " \
+                     "The gestures go through the registration endpoints: POST /participant_lists/{id}/participants, PATCH /participants/{id}, POST /payments, POST /participants/{id}/remind_deposit, " \
+                     "the payment plan routes. Money gestures (payments, payment links, refunds) answer 403 impersonation_refused during an impersonation.",
+        "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
+      } },
+      "/my/participant_lists/{id}/registrations/{registration_id}" => { "get" => {
+        "summary" => "One registration of such a Participants tool, as the v1 registration form (participants#edit) reads it ({id} = the ParticipantList recording, {registration_id} = a Participant " \
+                     "recording of THIS list the person can open; 404 otherwise, same cases as GET /my/participant_lists/{id}). Same shape as GET /my/academy/sessions/{id}/registrations/{registration_id}, " \
+                     "with outil {projet {id, nom}, titre}, session.url the project list, and emails.journal_url null (only a session has the e-mail journal).",
+        "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } },
+                          { "name" => "registration_id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
+      } },
       # v2 : ajouter ou modifier une séance d'une session (le composer v1 sur un projet Academy).
       "/my/academy/sessions/{id}/seances/new" => { "get" => {
         "summary" => "A new seance of an Academy session ({id} = the ParticipantList recording), as the v1 composer opens it on the project calendar. " \

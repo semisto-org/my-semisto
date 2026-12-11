@@ -2043,12 +2043,82 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
     assert_not response.redirect? && response.location.to_s.include?("/app/"), response.location.to_s
   end
 
-  test "fiche d'inscription : une inscription hors session Academy garde la page v1 (l'écran React est clé par la session)" do
+  # Un ancien outil Participants posé sur un projet qui n'est pas une session Academy : sa fiche d'inscription et sa liste
+  # ont leur écran React (`/app/projets/:projet/participants/:liste`), avec les exceptions habituelles.
+  def decor_outil_participants
     decor_restes
-    hors = inscrire_restes!(@projet_restes, @liste_vide, "Hugo")
-    get edit_participant_path(hors)
+    @projet_outil = Project.create!(hub: @hub, name: "Cercle des inscrits", kind: "circle", creator: @user)
+    @projet_outil.project_memberships.create!(user: @user)
+    @outil = @projet_outil.install_tool!(kind: "participant_list", name: "Participants", creator: @user)
+    @liste_outil = @outil.root_recording
+    @hors = inscrire_restes!(@projet_outil, @liste_outil, "Hugo")
+    @base_outil = "/app/projets/#{@projet_outil.id}/participants/#{@liste_outil.id}"
+  end
+
+  test "fiche d'inscription : une inscription d'un outil Participants hors session mène à sa fiche React" do
+    decor_outil_participants
+    get edit_participant_path(@hors)
+    assert_redirected_to "#{@base_outil}/inscriptions/#{@hors.id}"
+    # Ni le projet ni la liste ne viennent de la requête.
+    get edit_participant_path(@hors, projet: 999_999, liste: 999_999)
+    assert_redirected_to "#{@base_outil}/inscriptions/#{@hors.id}"
+    # Un geste v1 posté sans `?ancienne=1` finit sur la fiche, qui mène à l'écran React avec son message.
+    post create_payment_participant_path(@hors)
+    assert_redirected_to edit_participant_path(@hors)
+    message = flash[:notice] || flash[:alert]
+    get edit_participant_path(@hors)
+    assert_redirected_to "#{@base_outil}/inscriptions/#{@hors.id}"
+    assert_equal message, flash[:notice] || flash[:alert], "le message survit à la redirection"
+  end
+
+  test "fiche d'inscription d'un outil Participants : `?ancienne=1`, le cadre Turbo et la prise d'identité gardent la page v1" do
+    decor_outil_participants
+    get edit_participant_path(@hors, ancienne: 1)
     assert_response :success
     assert_select "[data-testid=registration-form]"
+    get edit_participant_path(@hors), headers: { "Turbo-Frame" => "fiche" }
+    assert_response :success
+
+    @user.update!(superadmin: true)
+    @projet_outil.project_memberships.find_or_create_by!(user: @survivant)
+    post network_impersonations_path, params: { user_id: @survivant.id, hub_id: @hub.id }
+    get edit_participant_path(@hors)
+    assert_not response.redirect? && response.location.to_s.include?("/app/"), response.location.to_s
+  end
+
+  test "fiche d'inscription d'un outil Participants : un outil éteint ou un gabarit gardent la page v1" do
+    decor_outil_participants
+    @outil.update!(enabled: false)
+    get edit_participant_path(@hors)
+    assert_response :success
+    assert_select "[data-testid=registration-form]"
+    get participant_list_path(@liste_outil)
+    assert_not response.redirect? && response.location.to_s.include?("/app/projets/#{@projet_outil.id}/participants"), "un outil éteint garde la page v1"
+    @outil.update!(enabled: true)
+
+    @projet_outil.update_columns(is_template: true)
+    get edit_participant_path(@hors)
+    assert_response :success, "un gabarit n'a pas d'écran React"
+  end
+
+  test "fiche d'inscription d'un outil Participants : un autre hub reste un 404 sans Location, un projet fermé s'ouvre en lecture seule (vrais enregistrements)" do
+    decor_outil_participants
+    ailleurs = Project.create!(hub: @other_hub, name: "Cercle ailleurs", kind: "circle", creator: @user)
+    liste = Recording.compose!(bucket: ailleurs, creator: @user, recordable: ParticipantList.new, title: "Participants")
+    etrangere = inscrire_restes!(ailleurs, liste, "Zoé", hub: @other_hub)
+    [ edit_participant_path(etrangere), edit_participant_path(etrangere, ancienne: 1) ].each do |chemin|
+      get chemin
+      assert_response :not_found, chemin
+      assert_nil response.headers["Location"], "#{chemin} : un 404 ne dit pas que l'inscription existe"
+    end
+
+    # Un projet sur invitation reste ouvert en lecture seule aux autres membres du hub (#1170) : la v1 le sert, React aussi.
+    @projet_outil.update!(access: "invite_only")
+    sign_out
+    sign_in_as @survivant
+    post switch_hub_path(@hub)
+    get edit_participant_path(@hors)
+    assert_redirected_to "#{@base_outil}/inscriptions/#{@hors.id}"
   end
 
   test "fiche d'inscription : une inscription d'un autre hub, ou d'une session fermée, reste un 404 sans Location (vrais enregistrements)" do
@@ -2071,13 +2141,48 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
     assert_nil response.headers["Location"]
   end
 
-  test "restes : un outil Participants qui porte des inscriptions garde la page v1" do
-    decor_restes
-    categorie = Recording.compose!(bucket: @projet_restes, creator: @user, parent: @liste_vide,
+  test "un outil Participants qui porte des inscriptions, des tarifs ou des packs mène à son écran React (`?collect=` voyage)" do
+    decor_outil_participants
+    categorie = Recording.compose!(bucket: @projet_outil, creator: @user, parent: @liste_outil,
                                    recordable: ParticipantCategory.new(label: "Plein tarif", price_cents: 25000, quota: 8), title: "Plein tarif")
     assert categorie.persisted?
-    get participant_list_path(@liste_vide)
-    assert_not response.redirect? && response.location.to_s.include?("/app/"), response.location.to_s
+    base = @base_outil
+    get participant_list_path(@liste_outil)
+    assert_redirected_to base
+    get participant_list_path(@liste_outil, collect: categorie.id)
+    assert_redirected_to "#{base}?collect=#{categorie.id}"
+    get participant_list_path(@liste_outil, collect: "x<script>")
+    assert_redirected_to base, "`collect` ne voyage que s'il est un identifiant"
+    # Le projet et la marque « avec données » ne viennent jamais de la requête.
+    get participant_list_path(@liste_outil, projet: 999_999, donnees: 1)
+    assert_redirected_to base
+  end
+
+  test "un outil Participants vide mène toujours à l'accueil du projet, quoi que dise la requête" do
+    decor_restes
+    get participant_list_path(@liste_vide, donnees: 1, projet: 999_999)
+    assert_redirected_to "/app/projets/#{@projet_restes.id}"
+  end
+
+  test "un outil Participants qui porte des données garde la page v1 : `?ancienne=1`, le cadre Turbo, un gabarit, un outil éteint, la prise d'identité" do
+    decor_outil_participants
+    Recording.compose!(bucket: @projet_outil, creator: @user, parent: @liste_outil,
+                       recordable: ParticipantCategory.new(label: "Plein tarif", price_cents: 25000, quota: 8), title: "Plein tarif")
+    get participant_list_path(@liste_outil, ancienne: 1)
+    assert_response :success
+    get participant_list_path(@liste_outil), headers: { "Turbo-Frame" => "liste" }
+    assert_response :success
+
+    @outil.update!(enabled: false)
+    get participant_list_path(@liste_outil)
+    assert_response :success, "un outil éteint n'a pas d'onglet React"
+    @outil.update!(enabled: true)
+
+    @user.update!(superadmin: true)
+    @projet_outil.project_memberships.find_or_create_by!(user: @survivant)
+    post network_impersonations_path, params: { user_id: @survivant.id, hub_id: @hub.id }
+    get participant_list_path(@liste_outil)
+    assert_response :success, "en prise d'identité, la page v1 reste servie"
   end
 
   test "la table RedirectionReact n'a pas d'entrée sans ligne ici, ni l'inverse (sauf les fils, testés à part)" do

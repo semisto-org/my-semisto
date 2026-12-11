@@ -73,10 +73,10 @@ module LienV2
     # participants (`academy_session_v2_path`). Une liste, ses catégories, ses inscrit·es et ses
     # packs s'ouvrent sur la page de la session ; un outil Formation éteint (ou masqué par le hub)
     # répond 404 côté React, d'où la garde `outil_affiche?`.
-    "ParticipantList"     => ->(r) { page_de_session(r) },
-    "Participant"         => ->(r) { page_de_session(r) },
-    "ParticipantCategory" => ->(r) { page_de_session(r) },
-    "TrainingPack"        => ->(r) { page_de_session(r) }
+    "ParticipantList"     => ->(r) { page_de_session(r) || page_de_participants(r) },
+    "Participant"         => ->(r) { page_de_session(r) || page_de_participants(r) },
+    "ParticipantCategory" => ->(r) { page_de_session(r) || page_de_participants(r) },
+    "TrainingPack"        => ->(r) { page_de_session(r) || page_de_participants(r) }
   }.freeze
 
   # Les types à page v1 dédiée (`EverythingHelper::DEEP_LINKED_TYPES`) qui n'ont
@@ -97,6 +97,18 @@ module LienV2
     return nil unless racine.recordable_type == "ParticipantList" && recording.bucket.academy? && outil_affiche?(recording)
 
     "/academy/sessions/#{racine.id}"
+  end
+
+  # La page React d'un outil Participants posé sur un projet qui n'est PAS une session Academy (outil que la v2 ne
+  # sait plus poser, `Tool::UNINSTALLABLE_KINDS`, mais dont les inscriptions, tarifs et packs d'avant se lisent
+  # encore) : `/projets/:projet/participants/:liste`. Ni gabarit (`app_path` l'écarte) ni projet du Builder (pas de
+  # page de projet), ni outil éteint ou masqué : l'écran React y répondrait 404 et la page v1 reste servie.
+  def self.page_de_participants(recording)
+    racine = recording.root_recording
+    projet = recording.bucket
+    return nil unless racine.recordable_type == "ParticipantList" && projet.is_a?(Project) && !projet.academy? && !projet.builder? && !projet.is_template? && outil_affiche?(recording)
+
+    "/projets/#{projet.id}/participants/#{racine.id}"
   end
 
   # La fiche d'un contact range ses commentaires dans un onglet (`?onglet=commentaires`) : sans lui,

@@ -158,13 +158,28 @@ class LienV2Test < ActiveSupport::TestCase
     assert_equal "/contacts/99?onglet=commentaires#comment-26", LienV2.app_path(recording("Comment", id: 26, parent: fiche))
   end
 
-  test "Academy : la page de session suit l'outil Formation ; hors d'une activité Academy, v1" do
+  test "Academy : la page de session suit l'outil Formation ; un outil éteint garde la v1" do
     liste = recording("ParticipantList", id: 90, bucket: ACTIVITE)
     assert_equal "/academy/sessions/90", LienV2.app_path(liste)
     poser_contexte(racines: Set.new)
     assert_nil LienV2.app_path(liste), "outil éteint"
+  end
+
+  test "un outil Participants d'un projet ordinaire a son écran React : la liste (et ses inscriptions y mènent)" do
+    liste = recording("ParticipantList", id: 90)
+    assert_equal "/projets/7/participants/90", LienV2.app_path(liste)
+    inscription = recording("Participant", id: 91, parent: liste)
+    # Un élément de l'outil s'ouvre sur sa liste ; la fiche a son adresse propre.
+    assert_equal "/projets/7/participants/90", LienV2.app_path(inscription)
+  end
+
+  test "un outil Participants éteint, d'un gabarit ou du Builder garde sa page v1" do
+    liste = recording("ParticipantList", id: 90)
+    poser_contexte(racines: Set.new)
+    assert_nil LienV2.app_path(liste), "outil éteint"
     poser_contexte
-    assert_nil LienV2.app_path(recording("ParticipantList", id: 90)), "un outil Participants d'un projet ordinaire n'a pas d'écran React"
+    assert_nil LienV2.app_path(recording("ParticipantList", id: 90, bucket: Project.new(id: 7, name: "Gabarit", is_template: true)))
+    assert_nil LienV2.page_de_participants(recording("ParticipantList", id: 90, bucket: Project.new(id: 7, name: "Builder", kind: "builder")))
   end
 
   test "un groupe de tâches hors d'une liste : v1" do

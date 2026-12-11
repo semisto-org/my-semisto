@@ -22,14 +22,18 @@ class ParticipantsController < ApplicationController
   # inc. 5 — édition de l'inscription (statut, catégorie, covoiturage, départ,
   # consentement photo, note interne). Le participant est un recordable.
   def edit
-    # v2 (2026-12) : la fiche d'une inscription à une activité (session Academy) est l'écran React
-    # `/app/academy/sessions/:liste/registrations/:id`. Redirigée APRÈS la garde de la spine (`visible_recording!`, hub
-    # compris) : un autre hub ou un projet fermé reste un 404. `?ancienne=1`, un cadre Turbo et la prise d'identité gardent
-    # la page v1, comme une inscription d'un outil Participants posé sur un projet qui n'est pas une session Academy
-    # (l'écran React est clé par la session : `LienV2.page_de_session` dit nil).
+    # v2 (2026-12) : la fiche d'une inscription est un écran React : `/app/academy/sessions/:liste/registrations/:id`
+    # pour une activité (session Academy), `/app/projets/:projet/participants/:liste/inscriptions/:id` pour un outil
+    # Participants posé sur un autre projet (`LienV2.page_de_session` et `page_de_participants` le disent). Redirigée
+    # APRÈS la garde de la spine (`visible_recording!`, hub compris) : un autre hub ou un projet fermé reste un 404.
+    # `?ancienne=1`, un cadre Turbo et la prise d'identité gardent la page v1, comme un gabarit, le projet du Builder
+    # et un outil éteint ou masqué (l'écran React y répondrait 404).
     recording = visible_recording!("Participant", params[:id])
-    return if !turbo_frame_request? && LienV2.page_de_session(recording) &&
-              redirige_ecran_du_hub_vers_react(id: recording.id, liste: recording.root_recording.id)
+    if !turbo_frame_request? && (LienV2.page_de_session(recording) || LienV2.page_de_participants(recording))
+      # `projet` est toujours posé (ou retiré) ici : jamais celui de la requête.
+      return if redirige_ecran_du_hub_vers_react(id: recording.id, liste: recording.root_recording.id,
+                                                 projet: (recording.bucket.academy? ? nil : recording.bucket_id))
+    end
 
     load_registration!(params[:id])
   end

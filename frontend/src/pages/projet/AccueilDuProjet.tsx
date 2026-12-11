@@ -28,9 +28,10 @@ import { AjouterUnOutil } from "./ReglagesOnglets";
 // avec un aperçu (derniers messages, listes en cours, derniers documents,
 // colonnes d'un tableau), « Mis en avant » et les personnes du projet.
 // Messages, Tâches, Documents, Tableaux de cartes, Boîtes et Rétrospectives
-// s'ouvrent dans leurs onglets React ; les outils sans écran React (le plan, la
-// palette et les listes de participants hors Academy : `OUTILS_SANS_ECRAN`) ouvrent
-// leur page v1 par la porte /ouvrir/recording. Seuls les outils-onglets ont une
+// s'ouvrent dans leurs onglets React, comme l'outil Participants (`chemin`, posé par
+// le serveur : l'écran `/projets/:id/participants/:liste`) ; les outils sans écran React
+// (le plan, la palette, un outil Participants de gabarit ou éteint : `OUTILS_SANS_ECRAN`)
+// ouvrent leur page v1 par la porte /ouvrir/recording. Seuls les outils-onglets ont une
 // carte : ni le calendrier ni le chat (2026-12-02), que la barre du projet porte.
 // La barre permanente de la v1 (`projects/show`) : les personnes et l'accès du
 // projet, « Inviter », le bouton Chat, l'étoile du titre, « Ajouter un outil »,
@@ -274,6 +275,7 @@ type Cible = { to: string } | { href: string; externe: boolean } | { aucune: tru
 // /ouvrir/recording y mène, et ne ramène jamais à cette page). Hors de cette liste et des écrans
 // ci-dessous, une carte sans cible n'est PAS un lien (jamais /ouvrir/projet : la page du projet est
 // cet écran, le lien bouclerait sur lui-même).
+// `participant_list` y reste pour un projet sans écran (gabarit, outil éteint) : sa carte a alors `chemin` nul.
 export const OUTILS_SANS_ECRAN = ["plan", "palette", "participant_list", "schedule"] as const;
 
 // Où mène la carte : l'onglet React quand il existe (le premier outil de son
@@ -282,6 +284,7 @@ function cibleOutil(o: OutilAccueil, projetId: number, premier: boolean): Cible 
   const base = `/projets/${projetId}`;
   if (o.kind === "reporting") return { to: `${base}/reporting` };
   if (o.racine !== null) {
+    if (o.kind === "participant_list" && o.chemin) return { to: o.chemin };
     if (o.kind === "message_board") return { to: premier ? `${base}/messages` : `${base}/messages?tableau=${o.racine}` };
     if (o.kind === "vault") return { to: premier ? `${base}/documents` : `${base}/documents/${o.racine}` };
     if (o.kind === "todoset" && premier) return { to: `${base}/taches` };

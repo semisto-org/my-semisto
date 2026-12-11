@@ -135,6 +135,17 @@ describe("Accueil d'un projet", () => {
     expect(within(carte("Suivi")).getByText("2 cartes")).toBeInTheDocument();
   });
 
+  it("la carte d'un outil Participants mène à son écran quand le serveur donne son chemin, à la v1 sinon", async () => {
+    const donnees = structuredClone(DONNEES);
+    donnees.outils.push(outil(12, "participant_list", "Participants", { chemin: "/projets/7/participants/120" }));
+    donnees.outils.push(outil(13, "participant_list", "Participants d'un gabarit", { chemin: null }));
+    stub(donnees);
+    renderPage("/projets/7");
+    const outils = await screen.findByRole("region", { name: "Outils" });
+    expect(within(outils).getByRole("link", { name: /^Participants$/ })).toHaveAttribute("href", "/projets/7/participants/120");
+    expect(within(outils).getByRole("link", { name: /^Participants d'un gabarit/ })).toHaveAttribute("href", "/ouvrir/recording/130");
+  });
+
   it("Mis en avant et les personnes du projet", async () => {
     const donnees = structuredClone(DONNEES);
     donnees.mis_en_avant.push({ id: 301, title: null, type: "Fichier" });
