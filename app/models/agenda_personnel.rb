@@ -25,7 +25,9 @@
 #   · `a_venir` : cette semaine, la suivante, puis quatre plus tard, à partir
 #     d'AUJOURD'HUI et sous les mêmes filtres, sans les annulés ;
 #   · `abonnements` : le flux iCal de chaque hub, filtres compris (le jeton est
-#     celui que l'écran v1 montrait déjà).
+#     celui que l'écran v1 montrait déjà). Le jeton est permanent : il n'est rendu
+#     qu'à la session de l'écran, jamais à un jeton Bearer, et jamais pour un hub
+#     dont la personne filtrée n'est pas membre (le flux ignorerait le filtre).
 class AgendaPersonnel
   SCOPES = %w[tout moi].freeze
   SHOWS = %w[events tasks events_tasks].freeze
@@ -36,8 +38,10 @@ class AgendaPersonnel
 
   attr_reader :user, :debut, :fin, :scope, :show
 
-  def initialize(user, debut:, fin:, scope: "tout", show: nil, person_id: nil, q: nil, project_ids: nil, starred: false)
+  def initialize(user, debut:, fin:, scope: "tout", show: nil, person_id: nil, q: nil, project_ids: nil, starred: false, avec_abonnements: false)
     @user = user
+    # Le jeton iCal est PERMANENT : il ne sort que vers la session de l'écran, jamais vers un jeton Bearer.
+    @avec_abonnements = avec_abonnements
     @debut = debut
     @fin = [ fin, debut + MAX_JOURS ].min
     @show = SHOWS.include?(show) ? show : (user.view_preference("general").presence_in(SHOWS) || "events")
@@ -70,7 +74,7 @@ class AgendaPersonnel
       personne_id: @person_id, q: @q.presence, favoris: @starred,
       hubs: hubs.map { |h| { id: h.id, name: h.name } },
       poles: poles, evenements: evenements, taches: taches, conges: conges, anniversaires: anniversaires,
-      total: total, a_venir: a_venir, abonnements: abonnements
+      total: total, a_venir: a_venir, abonnements: (@avec_abonnements ? abonnements : [])
     }
   end
 
@@ -138,6 +142,9 @@ class AgendaPersonnel
     @abonnements ||= begin
       jeton = user.signed_id(purpose: :calendar_feed)
       hubs.filter_map do |hub|
+        # Le flux ignore une personne qui n'est pas membre du hub : il s'élargirait à tout le collectif.
+        next if @person_id && !Membership.exists?(hub_id: hub.id, user_id: @person_id)
+
         ids = selection(hub).pluck(:id) if @projets_demandes || @starred
         next if ids && ids.empty?
 

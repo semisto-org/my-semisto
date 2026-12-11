@@ -266,7 +266,7 @@ class CalendarController < ApplicationController
     ids = [ 0 ] if params[:project_ids].present? && ids.empty?
     mois = params[:month].present? ? parse_month(params[:month]) : nil
     redirige_ecran_du_hub_vers_react(
-      vue: (calendar_view == "agenda" ? nil : "mois"), # la grille du mois ; la liste « Agenda » est la semaine
+      vue: (calendar_view == "agenda" ? "semaine" : "mois"), # la grille du mois ; la liste « Agenda » est la semaine (le mois est le défaut de l'Agenda React, v1 #769)
       date: mois&.iso8601,
       scope: (params[:scope] == "mine" ? "moi" : nil),
       personne: filtered_person_id,

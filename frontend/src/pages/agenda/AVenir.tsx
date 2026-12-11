@@ -53,12 +53,17 @@ export function AVenir({
   couleurDe,
   nomDuHub,
   polesLits,
+  hubsEteints,
 }: {
   donnees: AgendaData;
   couleurDe: (cle: string) => string;
   nomDuHub: (id: number) => string | null;
   polesLits: string[] | null;
+  hubsEteints: Set<number>;
 }) {
+  // Un flux plus large que l'écran n'est pas proposé : jamais pour un hub éteint, ni pour un hub où aucune des
+  // pastilles de pôle allumées n'existe (le lien n'aurait alors aucun filtre de pôle et rendrait tous les pôles).
+  const abonnements = donnees.abonnements.filter((a) => !hubsEteints.has(a.hub_id) && (polesLits === null || polesLits.some((k) => a.poles[k])));
   const lien = (a: AgendaData["abonnements"][number]) => {
     const url = new URL(a.url, window.location.origin);
     if (polesLits) for (const k of polesLits) if (a.poles[k]) url.searchParams.append("poles[]", a.poles[k]);
@@ -93,16 +98,16 @@ export function AVenir({
             Dans ton agenda
           </h3>
           <p className="mb-2 mt-1 text-xs text-loam-600">Abonne ton agenda (Google, Apple, Outlook) à ce calendrier : il suit les filtres de l'écran.</p>
-          {donnees.abonnements.length === 0 ? (
+          {abonnements.length === 0 ? (
             <p className="m-0 text-xs text-loam-600">Aucun calendrier à suivre avec ces filtres.</p>
           ) : (
             <ul className="m-0 flex list-none flex-col p-0">
-              {donnees.abonnements.map((a) => (
+              {abonnements.map((a) => (
                 <li key={a.hub_id}>
                   <a href={lien(a)} className="inline-flex min-h-11 items-center text-sm font-bold text-brand-700 underline focus-visible:outline-2 focus-visible:outline-brand-600">
                     S'abonner…
-                    {donnees.abonnements.length > 1 && <span className="sr-only"> : {a.hub}</span>}
-                    {donnees.abonnements.length > 1 && (
+                    {abonnements.length > 1 && <span className="sr-only"> : {a.hub}</span>}
+                    {abonnements.length > 1 && (
                       <span aria-hidden="true" className="ml-1 font-normal">
                         ({a.hub})
                       </span>

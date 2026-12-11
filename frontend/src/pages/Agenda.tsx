@@ -21,7 +21,7 @@ import { phraseDeSaison } from "../lib/saisons";
 import { useAnnouncer } from "../lib/announce";
 import { AVenir } from "./agenda/AVenir";
 import { lireAdresse } from "./agenda/adresse";
-import { ChoixDePersonne, ChoixDeProjets, FiltreTexte } from "./agenda/Filtres";
+import { ChoixDePersonne, ChoixDeProjets, FiltreTexte, projetsConnus } from "./agenda/Filtres";
 import { useFocusALArrivee } from "./projet/annonceDArrivee";
 import "../styles/espace-membre.css";
 
@@ -118,22 +118,27 @@ export function Agenda() {
   }
   if (polesLits) filtresActifs.push(`Pôles : ${polesLits.map((k) => donnees?.poles.find((p) => p.key === k)?.label ?? k).join(", ")}`);
   if (filtres.favoris) filtresActifs.push("Projets favoris");
-  if (filtres.projets.length > 0) filtresActifs.push(`${filtres.projets.length} projets sur ${choix.data?.projets.length ?? "…"}`);
+  if (filtres.projets.length > 0) {
+    const n = projetsConnus(filtres.projets, choix.data);
+    filtresActifs.push(`${n} projet${n > 1 ? "s" : ""} sur ${choix.data?.projets.length ?? "…"}`);
+  }
   if (filtres.q) filtresActifs.push(`Recherche « ${filtres.q} »`);
   if (hubsEteints.size > 0) filtresActifs.push(`Hubs : ${(donnees?.hubs ?? []).filter((h) => !hubsEteints.has(h.id)).map((h) => h.name).join(", ") || "aucun"}`);
+  // Arrivée depuis le composer (créé, modifié, supprimé) ou par un lien : le
+  // bouton cliqué a disparu, le focus irait sur BODY ; le H1 le prend.
+  const h1 = useRef<HTMLHeadingElement>(null);
+  useFocusALArrivee(donnees ? "agenda" : null, h1);
+
   const masques = donnees ? Math.max(donnees.total - visibles.length, 0) : 0;
   const toutAfficher = () => {
     setHubsEteints(new Set());
     changer({ scope: null, personne: null, q: null, projets: null, favoris: null, poles: null });
     annoncer("Tous les événements sont affichés.");
+    // Le bandeau disparaît avec son bouton : le focus passe au titre, jamais sur BODY.
+    h1.current?.focus();
   };
 
   const choisirProjets = (projets: number[], favoris: boolean) => changer({ projets: projets.length > 0 ? projets.join(",") : null, favoris: favoris ? "1" : null });
-
-  // Arrivée depuis le composer (créé, modifié, supprimé) ou par un lien : le
-  // bouton cliqué a disparu, le focus irait sur BODY ; le H1 le prend.
-  const h1 = useRef<HTMLHeadingElement>(null);
-  useFocusALArrivee(donnees ? "agenda" : null, h1);
 
   // « Carnet de saison » : la saison du mois ou de la semaine affichés ; la période en cours lit le jour même.
   const refSaison = aujourdhui >= debutCompte && aujourdhui <= finCompte ? aujourdhui : vue === "mois" ? ajouterJours(premierDuMois(ancre), 14) : ajouterJours(debut, 3);
@@ -168,7 +173,7 @@ export function Agenda() {
                 ["mois", "Mois"],
               ]}
               valeur={vue}
-              surChoix={(v) => changer({ vue: v === "semaine" ? null : v })}
+              surChoix={(v) => changer({ vue: v === "mois" ? null : v })}
             />
             <Bascule<Affiche>
               nom="Afficher"
@@ -190,6 +195,17 @@ export function Agenda() {
               <button type="button" onClick={() => decaler(1)} aria-label={vue === "semaine" ? "Semaine suivante" : "Mois suivant"} className={`${bouton} w-11 border border-loam-900/15 bg-white text-loam-700`}>
                 <span aria-hidden="true">›</span>
               </button>
+              <label className="flex items-center gap-1.5 text-sm text-loam-600">
+                <span className="sr-only sm:not-sr-only">Aller au mois</span>
+                <input
+                  type="month"
+                  value={ancre.slice(0, 7)}
+                  onChange={(e) => {
+                    if (/^\d{4}-\d{2}$/.test(e.target.value)) changer({ date: `${e.target.value}-01` });
+                  }}
+                  className="min-h-11 rounded-lg border border-loam-900/15 bg-white px-2 text-[15px] text-loam-800 focus-visible:outline-2 focus-visible:outline-brand-600"
+                />
+              </label>
             </div>
           </div>
         </div>
@@ -264,7 +280,7 @@ export function Agenda() {
         <Mois ancre={ancre} jours={joursEntre(debut, fin)} donnees={donnees!} evenements={visibles} taches={tachesVisibles} aujourdhui={aujourdhui} nomDuHub={nomDuHub} />
       )}
 
-      {donnees && <AVenir donnees={donnees} couleurDe={couleurDe} nomDuHub={nomDuHub} polesLits={polesLits} />}
+      {donnees && <AVenir donnees={donnees} couleurDe={couleurDe} nomDuHub={nomDuHub} polesLits={polesLits} hubsEteints={hubsEteints} />}
     </div>
   );
 }
@@ -524,6 +540,8 @@ function LigneEvenement({ e, jour, couleur, pole, hub }: { e: Evenement; jour: s
         </p>
         <p className={`${discret} flex flex-wrap items-center gap-x-2`}>
           <span className="min-w-0 truncate">{[e.location, e.project].filter(Boolean).join(" · ")}</span>
+          {e.organizers.length > 0 && <span className="min-w-0 truncate">{`organisé par ${e.organizers.join(", ")}`}</span>}
+          {e.participants > 0 && <span className="flex-none">{e.participants === 1 ? "1 participant" : `${e.participants} participants`}</span>}
           <span className="sr-only">{`Pôle ${pole}.`}</span>
           {hub && <span className="flex-none rounded-full bg-loam-100 px-2 py-px text-xs font-bold text-loam-600">{hub}</span>}
           {enCours && <span className="flex-none rounded-full bg-feuille-500 px-2 py-px text-xs font-bold text-white">En cours</span>}
@@ -621,7 +639,7 @@ function Mois({ ancre, jours, donnees, evenements, taches, aujourdhui, nomDuHub 
                 </button>
                 <Link
                   to={`/events/new?date=${j}`}
-                  className="absolute bottom-1 right-1 inline-flex min-h-11 min-w-11 items-center justify-center rounded-md bg-white px-1.5 text-xs font-bold text-brand-700 no-underline opacity-0 ring-1 ring-brand-200 transition focus:opacity-100 group-hover:opacity-100"
+                  className="absolute bottom-1 right-1 hidden min-h-11 min-w-11 items-center justify-center sm:inline-flex rounded-md bg-white px-1.5 text-xs font-bold text-brand-700 no-underline opacity-0 ring-1 ring-brand-200 transition focus:opacity-100 group-hover:opacity-100"
                 >
                   <span aria-hidden="true">+</span>
                   <span className="sr-only">Ajouter un événement le {dateJour(j).toLowerCase()}</span>

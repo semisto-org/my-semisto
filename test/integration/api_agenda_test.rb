@@ -372,6 +372,27 @@ class ApiAgendaTest < ActionDispatch::IntegrationTest
     assert_empty sans["abonnements"]
   end
 
+  test "pas d'abonnement pour un hub dont la personne filtrée n'est pas membre" do
+    # users(:two) n'est que dans Wallonie ; moi, dans Wallonie et Catalunya.
+    assert_not Membership.exists?(user_id: @autre.id, hub_id: hubs(:catalunya).id)
+
+    corps = lire(person_id: @autre.id)
+    assert_equal @autre.id, corps["personne_id"]
+    assert_equal [ @hub.id ], corps["abonnements"].map { _1["hub_id"] }
+
+    assert_includes lire["abonnements"].map { _1["hub_id"] }, hubs(:catalunya).id
+  end
+
+  test "le jeton iCal permanent ne sort que pour la session de l'écran, jamais pour un jeton Bearer" do
+    assert_not_empty lire["abonnements"]
+
+    jeton = ApiToken.create!(user: @moi, hub: @hub, name: "cli")
+    get "/api/v1/agenda", params: { debut: @lundi.iso8601, fin: (@lundi + 6).iso8601 }, headers: { "Authorization" => "Bearer #{jeton.raw_token}" }
+    assert_response :success
+    assert_equal [], JSON.parse(response.body)["agenda"]["abonnements"]
+    assert_not_includes response.body, "calendar/feed"
+  end
+
   test "les clés de pôle de chaque hub, pour y poser les pastilles allumées dans le flux" do
     academy = @hub.poles.find_or_create_by!(canonical_key: "academy") { _1.label = "Academy" }
     academy.update!(enabled: true)

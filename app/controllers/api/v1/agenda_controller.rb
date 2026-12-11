@@ -14,7 +14,8 @@ module Api
 
         agenda = AgendaPersonnel.new(Current.user, debut: debut, fin: fin, scope: params[:scope].to_s, show: params[:show].to_s,
                                      person_id: params[:person_id].to_s, q: params[:q].to_s,
-                                     project_ids: params.permit(project_ids: [])[:project_ids].to_a.first(300), starred: params[:starred].present?)
+                                     project_ids: params.permit(project_ids: [])[:project_ids].to_a.first(300), starred: params[:starred].present?,
+                                     avec_abonnements: screen_session?)
         # Comme l'écran v1 : le choix Événements / Tâches se retient, par personne.
         Current.user.remember_view_preference!("general", agenda.show) if AgendaPersonnel::SHOWS.include?(params[:show].to_s)
         render json: { agenda: agenda.as_json }

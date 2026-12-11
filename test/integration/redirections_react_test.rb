@@ -1730,7 +1730,7 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
     assert_redirected_to "/app/agenda?date=2026-11-01&poles=academy%2Cpole-#{@pole_propre.id}%2Ctransversal&projets=#{@projet_agenda.id}&q=Taille&scope=moi&show=events_tasks&vue=mois"
 
     get calendar_path(person_id: @collegue_agenda.id, scope: "mine", starred: "1", view: "agenda")
-    assert_redirected_to "/app/agenda?favoris=1&personne=#{@collegue_agenda.id}&scope=moi"
+    assert_redirected_to "/app/agenda?favoris=1&personne=#{@collegue_agenda.id}&scope=moi&vue=semaine"
   end
 
   test "Calendrier : une personne, des projets et des pôles d'un autre hub ne sont jamais emportés (de vrais enregistrements)" do
