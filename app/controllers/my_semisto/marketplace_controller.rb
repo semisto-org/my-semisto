@@ -22,8 +22,7 @@ module MySemisto
     before_action :set_moderated_listing, only: %i[approve withdraw]
 
     def index
-      # Les filtres « moyen de paiement » et « validées » n'existent pas dans l'écran React.
-      return if params[:pay].blank? && params[:validated].blank? && redirige_vers_react
+      return if redirige_vers_react_sauf_ancienne
 
       @kind = params[:kind].presence_in(MarketplaceListing::KINDS)
       @mine = params[:filter] == "mine"

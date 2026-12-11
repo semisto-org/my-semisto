@@ -13,9 +13,3 @@ export const pageV1DuType = (id: number) => `/academio/types/${id}/edit`;
 // La page v1 des réglages d'un projet : elle reste servie quand sa description porte un élément que l'éditeur React
 // ne sait pas garder (vidéo, cadre intégré). `?ancienne=1` la garde servie quoi qu'il arrive : jamais de boucle.
 export const pageV1DuProjet = (id: number) => `/projects/${id}/edit?ancienne=1`;
-
-export const V1 = {
-  agenda: "/calendar",
-  // « Mes heures » v1 : la plage de dates et le ratio sur n'importe quelle période.
-  mesHeures: "/my/timesheets",
-} as const;

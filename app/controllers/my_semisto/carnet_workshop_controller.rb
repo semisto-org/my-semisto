@@ -16,9 +16,9 @@ module MySemisto
     before_action :set_carnet, except: :index
 
     def index
-      # « Publier » dépose le PDF du carnet (concepteur ou admin du hub) : un envoi de
-      # fichier, que la session du portail ne peut pas faire. L'atelier reste en v1 pour eux.
-      return if !publie_un_pdf? && redirige_vers_react
+      # « Publier » dépose le PDF du carnet par l'envoi direct du membre (`notebook_pdf`,
+      # `ApiDirectUpload::MEMBER_PURPOSES`) : l'écran React le porte pour tous les rôles.
+      return if redirige_vers_react_sauf_ancienne
 
       carnets = Carnet.where(hub_id: team_hub_ids).where.not(proposed_by_id: nil)
                       .in_stage(Carnet::Editorial::STAGES - %w[published declined])
@@ -66,10 +66,6 @@ module MySemisto
 
     def team_hub_ids = @team_hub_ids ||= CarnetTeamMember.workshop_hub_ids(current_member)
     def admin_hub_ids = @admin_hub_ids ||= CarnetTeamMember.admin_hub_ids(current_member)
-
-    def publie_un_pdf?
-      admin_hub_ids.any? || CarnetTeamMember.designers.exists?(member: current_member)
-    end
 
     def can?(role)
       admin_hub_ids.include?(@carnet.hub_id) || CarnetTeamMember.role?(@carnet.hub, current_member, role)

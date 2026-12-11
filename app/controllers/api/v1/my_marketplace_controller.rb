@@ -15,7 +15,8 @@ module Api
       def index
         member = current_member
         return render_error("not_a_member", :forbidden) unless member&.asbl_member?
-        marketplace = MarketplaceDuMembre.new(member, kind: params[:kind], filter: params[:filter], q: params[:q])
+        marketplace = MarketplaceDuMembre.new(member, kind: params[:kind], filter: params[:filter], q: params[:q],
+                                         pay: params[:pay], validated: params[:validated])
         render json: { my_marketplace: marketplace.as_json }
       end
     end

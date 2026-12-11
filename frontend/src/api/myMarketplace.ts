@@ -6,7 +6,8 @@ import type { SemosVoucher } from "./mySemosOutlet";
 // d'adhésion réunis (app/models/marketplace_du_membre.rb, d'après la v1
 // `MySemisto::MarketplaceController#index`). Une annonce s'ouvre, se publie et
 // se corrige en v2 (`myMarketplaceListing.ts`), un débouché aussi
-// (`mySemosOutlet.ts`) ; demander et modérer restent dans la v1, sous /my/marketplace.
+// (`mySemosOutlet.ts`), comme demander et modérer. Les filtres de la v1 (type, « Proposé par Semisto »,
+// « Mes annonces », recherche, mode de paiement `pay`, « validées seulement » `validated`) sont tous portés.
 
 export type GenreAnnonce = "product" | "service" | "rental";
 
@@ -37,8 +38,18 @@ export type Debouche = {
   details: string[];
 };
 
-// `mine` : « Mes annonces », les miennes dans tous leurs états.
-export type FiltresMarketplace = { kind: GenreAnnonce | null; semisto: boolean; mine?: boolean; q: string | null };
+export type PaiementAnnonce = "semos" | "donation";
+
+// `mine` : « Mes annonces », les miennes dans tous leurs états. `pay` : le mode de
+// paiement proposé, `validated` : « Validées seulement » (les filtres de la v1).
+export type FiltresMarketplace = {
+  kind: GenreAnnonce | null;
+  semisto: boolean;
+  mine?: boolean;
+  q: string | null;
+  pay?: PaiementAnnonce | null;
+  validated?: boolean;
+};
 
 export type MaMarketplace = {
   filtres: FiltresMarketplace;
@@ -56,6 +67,8 @@ export function useMaMarketplace(filtres: FiltresMarketplace) {
   else if (filtres.mine) params.set("filter", "mine");
   else if (filtres.kind) params.set("kind", filtres.kind);
   if (filtres.q) params.set("q", filtres.q);
+  if (filtres.pay) params.set("pay", filtres.pay);
+  if (filtres.validated) params.set("validated", "1");
   const query = params.toString();
   return useQuery<MaMarketplace>({
     queryKey: ["my-marketplace", query],

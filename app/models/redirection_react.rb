@@ -1,16 +1,25 @@
-# Les pages v1 (Hotwire) dont l'écran React existe déjà redirigent vers lui (Academio,
-# Contacto, Compte, Réglages du hub, portail My Semisto). Cette
-# table est LA liste : chaque entrée dit, pour une action v1 qui rend une PAGE
-# (GET), le chemin React équivalent et les paramètres qu'on emporte (id, filtres,
-# onglet). Les contrôleurs v1 appellent `redirige_vers_react` APRÈS leur garde
+# Les pages v1 (Hotwire) dont l'écran React existe déjà redirigent vers lui (Academio, Contacto,
+# Administratif, Compte, Réglages du hub, Projets et leurs outils, écrans transverses, calendrier,
+# recherche, Réseau, Playbook, portail My Semisto). Cette table est la liste des actions GET qui
+# redirigent par `redirige_vers_react` : chaque entrée dit, pour une action v1 qui rend une PAGE,
+# le chemin React équivalent et les paramètres qu'on emporte (id, filtres, onglet). Elle n'est PAS
+# la liste de toutes les redirections : environ 45 actions GET (45 comptées à l'audit du 2026-12-11) redirigent vers `/app` sans y passer, et
+# `redirections_react_test.rb` ne les parcourt donc pas (voir « Hors table » plus bas). Les
+# contrôleurs v1 appellent `redirige_vers_react` APRÈS leur garde
 # (grant de la lentille, recherche de l'élément dans le hub courant) : un refus
 # reste un refus, et un id inconnu ou d'un autre hub reste un 404, jamais une
 # redirection qui révélerait qu'il existe.
 #
 # Ne figurent PAS ici, et restent servies par la v1 : les écritures (POST, PATCH,
-# DELETE), les exports et fichiers, les fragments Turbo, les pages ouvertes depuis
-# un e-mail sans connexion, et les pages dont l'écran React renvoie lui-même vers
-# la v1 (texte riche avec pièces jointes). Academy : le carnet d'idées et les codes promo
+# DELETE), les exports et fichiers, les fragments Turbo et les pages ouvertes depuis
+# un e-mail sans connexion. Un contenu riche que l'éditeur de l'app ne sait pas relire (vidéo, cadre
+# intégré, filet, pièce qui n'est pas un fichier ; les fichiers joints, eux, traversent l'éditeur)
+# garde la page v1 servie, mais ces pages redirigent bel et bien, avec leur condition : dans la table
+# `types#edit`, `contacts#edit`, les modifications du Playbook, `carnets#edit` et `projects#edit`
+# (`EditeurRiche.relisible_avec_pieces?`) ; hors table `cards#edit`, `cloud_links#edit`,
+# `documents#edit`, `messages#edit` (`FilDuRecording.source_editable_avec_pieces?`, la note vocale de
+# `documents#edit` et de `messages#edit` garde aussi la v1) et `drafts#edit` (`EditeurRiche.relisible?`).
+# Academy : le carnet d'idées et les codes promo
 # (liste, « nouveau », fiche), le workflow d'un type, l'édition d'un contact de l'annuaire, le gabarit
 # d'un type (`types#edit`, sauf des notes que l'éditeur ne sait pas garder : vidéo, cadre intégré, la page v1 reste alors servie) et les tâches (`tasks#index`) sont ici, comme les Documents (`academio/documents#show`,
 # le coffre du projet « maison » du pôle : racine, dossier, tri, type et extension ; l'écran React fait naître le dossier « Espace formateur » par son
@@ -21,9 +30,20 @@
 # (`MemberApiToken`). Un envoi direct de fichier se réserve au nom du MEMBRE (`ApiDirectUpload`,
 # `MEMBER_PURPOSES`) : le profil (photo), la page d'une mission et son formulaire, les formulaires
 # d'annonce, la page d'activité du formateur (documents) et les justificatifs de frais redirigent donc,
-# avec `?ancienne=1` pour garder la page v1 servie (les bancs qui la lisent). Restent en v1 : la
-# pépinière, « Mon jardin », la base botanique, le manuscrit et le PDF des carnets et, sur
-# l'adresse dédiée du portail, tout (l'app n'y est pas servie).
+# avec `?ancienne=1` pour garder la page v1 servie (les bancs qui la lisent). Il en va de même de la
+# fiche d'une activité pour un formateur qui peut déposer (`academy#show`, `DepotDocuments`), de la
+# liste des carnets quand la personne a une proposition en brouillon (le manuscrit se dépose dans
+# `Carnets.tsx`, usage `notebook_manuscript`), de l'atelier des carnets pour qui peut publier (le PDF
+# se dépose par l'usage `notebook_pdf`, réservé à un admin de hub ou à un graphiste) et de la
+# marketplace filtrée par moyen de paiement (`pay`) ou « validées seulement » (`validated`), que
+# l'écran React et `MarketplaceDuMembre` portent comme la v1. Le téléchargement d'un manuscrit par
+# l'atelier (`carnet_workshop#manuscript`) est un fichier : il reste servi. Restent en v1 : la
+# pépinière, « Mon jardin », la base botanique et, sur l'adresse dédiée du portail, tout (l'app n'y
+# est pas servie). Pendant une prise d'identité, TOUT le portail garde sa page v1
+# (`redirection_react_possible?` : `!on_dedicated_host? && !impersonating?`), pour que le bandeau et
+# le refus des gestes en son nom restent ceux du membre ; `?ancienne=1` ne vaut que pour les pages
+# listées ci-dessus et pour `profile`, `missions#new`, `#show`, `#edit`, `marketplace#new` et `#edit`,
+# `trainer#show` et `experience#expenses`.
 # Administratif : les listes et les fiches (en page) de Dépenses et de Recettes sont ici, avec leur « nouveau »
 # (copie `dupliquer`, mouvement `depuis`, retour au Rapprochement) et leur « modifier » (le tiroir en mode `modifier`) ;
 # le Rapprochement (filtres, onglets, mouvement choisi) et les Mouvements (liste, fiche, « nouveau », « modifier ») aussi.
@@ -56,7 +76,7 @@
 # du Playbook redirige tant que le texte tient dans l'éditeur de l'app (`EditeurRiche.relisible_avec_pieces?`).
 # Les personnes (liste et étape « dans quels projets ? » après une invitation) redirigent aussi, de même que les
 # catégories financières du hub (un écran de hub aux seuls gestes de la v1, sans le grant `administratio`), la fusion de
-# personnes du hub (écran distinct de celui du réseau), le sélecteur de hub `/hubs`, les réglages d'un outil Chat ou Calendrier
+# personnes du hub (écran distinct de celui du réseau), le sélecteur de hub `/hubs` (sauf pour une personne sans aucun hub, que l'app ne sait pas lire, `?ancienne=1` et la prise d'identité), les réglages d'un outil Chat ou Calendrier
 # et un outil Participants vide hors formation. Reste en v1 un outil Participants qui porte des données (`?ancienne=1` aussi).
 # Projets et leurs outils (lots 1 à 5) : la page d'un lien cloud, d'un message, d'un document, d'un
 # fichier, d'une colonne, d'une carte, d'une rétrospective et d'un transfert d'e-mail, les composeurs
@@ -66,18 +86,20 @@
 # que le projet n'est pas une session Academy. Un document ou un dossier de coffre exige de plus
 # `redirige_recording_du_coffre_vers_react` : l'écran React ne lit que ce qui remonte, hors corbeille, jusqu'à
 # la racine d'un coffre visible (la page d'un événement, un document à la corbeille restent en v1). La page
-# d'un fichier (`uploads#show`) suit la même règle ; `?ancienne=1` la garde servie, et l'écran React y mène par
-# « Modifier dans l'ancienne version » pour deux gestes qu'il n'a pas : des notes qui portent une pièce que
-# l'éditeur de l'app ne garde pas, et le remplacement d'un fichier de plus de 100 Mo (borne de l'envoi direct).
-# `documents#edit` reste servi pour une note vocale ou une pièce non-fichier. « Nouveau projet » (sauf depuis une
+# d'un fichier (`uploads#show`) suit la même règle ; `?ancienne=1` la garde servie (les bancs), mais l'écran
+# React n'y mène plus : ses notes passent par l'éditeur et le remplacement d'un fichier par l'envoi direct
+# `project_upload`, jusqu'à 5 Go. `documents#edit` et `messages#edit` restent servis pour une note vocale
+# ou une pièce non-fichier. « Nouveau projet » (sauf depuis une
 # lentille : `return_to`, `training_type_id`) et l'annuaire des projets (la vue « Tous les projets » de l'écran, groupée par
 # dossier puis par type) redirigent aussi. La page d'un projet `projects#show` redirige vers son accueil React (barre permanente, étoile, Chat, ajout d'outil, gestes) sauf gabarit, session Academy,
 # prise d'identité et `?ancienne=1`. L'accueil `projects#index` (la racine `/`) redirige aussi, sauf prise d'identité et `?ancienne=1` (la page v1, que mesurent les sondes des lentilles et les bancs de la barre permanente). Restent servis : les composeurs d'événement dans la modale Turbo du calendrier
-# v1 (`?ancienne=1` ; la page pleine `schedule_entries#new` et `#edit` redirige, voir plus bas), les fragments Turbo. La racine Messages (tri, filtre,
+# v1 (`?ancienne=1`) et les fragments Turbo. La page pleine `schedule_entries#new` et `#edit` redirige
+# elle aussi, sauf pour un calendrier qui n'est pas une cible du composeur (projet archivé ou gabarit),
+# un événement que l'API ne lit pas, la prise d'identité, `?ancienne=1` et un cadre Turbo. La racine Messages (tri, filtre,
 # catégorie), l'écran « Modifier les catégories… » (racines d'outil, 1/3), la racine Tâches (filtre, racines d'outil, 2/3) et la racine Docs et ses dossiers (tri, type, extension, racines d'outil, 3/3) redirigent aussi ; `?ancienne=1` les garde servies. Les racines du tableau de cartes, de la
 # boîte de transferts et des rétrospectives, la page d'une liste et d'une tâche, les composeurs de colonne, de carte et de colline, le
 # reporting d'un projet, ses réglages (sauf une description que l'éditeur ne garde pas), et « Modifier mes heures » redirigent aussi (lot 6) ;
-# `?ancienne=1` garde ces pages v1 servies (sondes des lentilles et bancs), comme la prise d'identité et le cadre Turbo d'une modale. Voir le corps de la PR pour l'inventaire des lots suivants.
+# `?ancienne=1` garde ces pages v1 servies (sondes des lentilles et bancs), comme la prise d'identité et le cadre Turbo d'une modale.
 # Écrans transverses du hub : « Tout » (le lanceur et ses quatre écrans, Messages, Fichiers, Tâches et Commentaires, avec le filtre par personne), les Rapports
 # (accueil, à venir, en retard, non assignées, débit borné à 7, 30 ou 90 jours, heures), Mon activité, Mes boosts, Mes signets et
 # Mes heures (préréglage ou plage libre) redirigent via `redirige_ecran_du_hub_vers_react`, qui garde la page v1 servie sur
@@ -96,7 +118,23 @@
 # les projets et les favoris, « À venir », l'abonnement iCal, « + Ajouter » sur chaque jour, la phrase de saison et les
 # événements en cours ; `?ancienne=1` et la prise d'identité gardent la page v1 (les bancs qui la lisent), comme la modale Turbo
 # du composer, le flux iCal et la création.
-# `test/integration/redirections_react_test.rb` parcourt cette table.
+#
+# Hors table : ces actions GET redirigent vers `/app` sans passer par `ENTREES`, soit par `LienV2` ou
+# `vers_ecran_react` (`academy_session_v2_path`), soit par un `redirect_to` explicite :
+#   · Académie et sessions : `trainings#edit`, `training_documents#index` et les sous-pages de
+#     `participant_lists/*` (aperçu, retours, finances, workflow, messages, jour J, présences,
+#     réponses, e-mails, tâches : `vers_ecran_react`, `academy_session_v2_path`) ;
+#   · accueils et listes : `activity#index`, `administratio/home`, `overview`, `network/home`,
+#     `network/hubs` (3), `network/impersonations`, `network/nova_skills#index` et `#new`,
+#     `projects#archived`, `#archives`, `#trash`, `projects/people#show`, `projects/activity#show`,
+#     `governance#show`, `board_mandates#new` et `#edit` (`gouvernance_v2_path`) ;
+#   · fiches et éléments : `questionnaires#show`, `questions#show`, `schedule_entries#show`,
+#     `projections#show`, `transcripts#show` et `#voices`, `notes#show`, `drafts#index` et `#edit`,
+#     `cards#edit`, `cloud_links#edit`, `documents#edit`, `messages#edit`, `hill_chart_snapshots#show`
+#     (`LienV2`).
+# `test/integration/redirections_react_test.rb` parcourt toutes les clés de cette table, sauf les
+# `my_semisto/*` (testées par `redirections_portail_test.rb` et `redirections_portail_depots_test.rb`)
+# et `academio/experience_conversations#show` (testée à part), et aucune des actions « hors table ».
 module RedirectionReact
   ACADEMY = "/app/academy".freeze
   CONTACTS = "/app/contacts".freeze
@@ -592,7 +630,7 @@ module RedirectionReact
     # Le chapitre est celui que la garde a reconnu (`SemosGuide.chapter?`), jamais le brut de l'adresse.
     "my_semisto/semos_guide#show" => ->(p, _id) { "#{SEMOS}/guide/#{ERB::Util.url_encode(p["chapitre"])}" },
     "my_semisto/semos_outlets#show" => ->(_p, id) { "#{MARKETPLACE}/semisto/#{id}" },
-    "my_semisto/marketplace#index" => ->(p, _id) { avec(MARKETPLACE, p, "filter", "kind", "q") },
+    "my_semisto/marketplace#index" => ->(p, _id) { avec(MARKETPLACE, p, "filter", "kind", "q", "pay", "validated") },
     "my_semisto/marketplace#review" => ->(_p, _id) { "#{MARKETPLACE}/review" },
     "my_semisto/marketplace#new" => ->(p, _id) { avec("#{MARKETPLACE}/new", p, "kind") },
     "my_semisto/marketplace#edit" => ->(_p, id) { "#{MARKETPLACE}/#{id}/edit" },

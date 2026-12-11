@@ -44,10 +44,10 @@ class ApiDirectUploadsMembreTest < ActionDispatch::IntegrationTest
     assert cookies[:my_semisto_session].present?
   end
 
-  def reserver(octets = PNG, purpose: "member_avatar", filename: "photo.png", byte_size: nil)
+  def reserver(octets = PNG, purpose: "member_avatar", filename: "photo.png", byte_size: nil, content_type: "image/png")
     post "/api/v1/direct_uploads", as: :json, headers: ORIGINE,
          params: { filename: filename, byte_size: byte_size || octets.bytesize, checksum: Digest::MD5.base64digest(octets),
-                   content_type: "image/png", purpose: purpose }.compact
+                   content_type: content_type, purpose: purpose }.compact
   end
 
   def envoyer(octets = PNG, **options)
@@ -219,6 +219,84 @@ class ApiDirectUploadsMembreTest < ActionDispatch::IntegrationTest
     activite_dont_il_forme
     reserver(purpose: "training_document")
     assert_response :created
+  end
+
+  # L'atelier des carnets : le PDF mis en forme, réservé par qui la v1 laisse publier.
+  def carnet_en_mise_en_forme
+    carnet = Carnet.propose(member: @autre, hub: @hub, attributes: { title: "Les haies fruitières", description: "<div>Planter une haie.</div>" })
+    carnet.approve_topic!
+    carnet.submit_manuscript!(fixture_file_upload("document.pdf", "application/pdf"))
+    carnet.approve_manuscript!
+    assert_equal "in_design", carnet.reload.stage
+    carnet
+  end
+
+  def envoyer_un_pdf
+    envoyer(File.binread(file_fixture("document.pdf")), purpose: "notebook_pdf", filename: "document.pdf", content_type: "application/pdf")
+  end
+
+  test "un graphiste sans compte d'équipe publie le PDF d'un carnet : réserver notebook_pdf, puis publier" do
+    assert_nil @membre.user
+    carnet = carnet_en_mise_en_forme
+    CarnetTeamMember.assign!(@hub, :designer, [ @membre.id ])
+    entrer
+    signed_id = envoyer_un_pdf
+    assert_equal({ "member_id" => @membre.id, "hub_id" => @hub.id, "purpose" => "notebook_pdf" },
+                 ActiveStorage::Blob.find_signed(signed_id).metadata["api_upload"])
+
+    patch "/api/v1/my/notebooks/workshop/#{carnet.id}/publish", params: { pdf: signed_id }, as: :json, headers: ORIGINE
+    assert_response :success, response.body
+    assert carnet.reload.published?
+    assert carnet.pdf.attached?
+  end
+
+  test "le PDF d'atelier ne se réserve que pour qui publie (graphiste ou admin d'un hub), comme la v1" do
+    entrer
+    reserver(purpose: "notebook_pdf", content_type: "application/pdf")
+    assert_response :unprocessable_content
+    assert_equal "invalid_purpose", code
+
+    # Un relecteur ne publie pas : la v1 ne lui laisse pas déposer de PDF.
+    CarnetTeamMember.assign!(@hub, :reviewer, [ @membre.id ])
+    reserver(purpose: "notebook_pdf", content_type: "application/pdf")
+    assert_response :unprocessable_content
+    assert_equal "invalid_purpose", code
+
+    CarnetTeamMember.assign!(@hub, :designer, [ @membre.id ])
+    reserver(purpose: "notebook_pdf", content_type: "application/pdf")
+    assert_response :created
+  end
+
+  test "un admin de hub, en portail seul et sans être graphiste, réserve notebook_pdf comme en v1" do
+    admin = users(:one).member
+    admin.update!(portal_enabled: true)
+    MemberEnrollment.create!(member: admin, hub: @hub, structure: structures(:semisto_asbl), status: "active", joined_on: 1.year.ago.to_date) unless admin.member_enrollments.exists?(hub: @hub)
+    assert_not CarnetTeamMember.designers.exists?(member: admin)
+    entrer(admin)
+    reserver(purpose: "notebook_pdf", content_type: "application/pdf")
+    assert_response :created, response.body
+    assert_equal "notebook_pdf", ActiveStorage::Blob.find_signed(json["signed_id"]).metadata.dig("api_upload", "purpose")
+  end
+
+  test "un PDF d'atelier ne se rattache qu'à la publication, par le graphiste qui l'a réservé" do
+    carnet = carnet_en_mise_en_forme
+    CarnetTeamMember.assign!(@hub, :designer, [ @membre.id ])
+    entrer
+    signed_id = envoyer_un_pdf
+
+    # Un autre usage : le même blob ne sert pas d'avatar.
+    patch "/api/v1/my/profile", params: { avatar: signed_id }, as: :json, headers: ORIGINE
+    assert_response :unprocessable_content
+    assert_equal "invalid_signed_id", code
+
+    # Un autre membre, même graphiste, ne peut pas réclamer le blob de celui-ci.
+    tiers = membre!("noa.envoi@exemple.org", "Noa Envoi")
+    CarnetTeamMember.assign!(@hub, :designer, [ @membre.id, tiers.id ])
+    entrer(tiers)
+    patch "/api/v1/my/notebooks/workshop/#{carnet.id}/publish", params: { pdf: signed_id }, as: :json, headers: ORIGINE
+    assert_response :unprocessable_content
+    assert_equal "invalid_signed_id", code
+    assert_not carnet.reload.published?
   end
 
   test "la prise d'identité ne dépose aucun document de formation" do

@@ -30,6 +30,7 @@ export const TAILLES_PAR_USAGE = {
   mission_photo: TAILLE_MAX,
   expense_receipt: TAILLE_MAX,
   notebook_manuscript: TAILLE_MAX,
+  notebook_pdf: TAILLE_MAX,
 } as const;
 export type Usage = keyof typeof TAILLES_PAR_USAGE;
 
