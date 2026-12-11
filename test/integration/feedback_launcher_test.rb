@@ -75,7 +75,7 @@ class FeedbackLauncherTest < ActionDispatch::IntegrationTest
   test "aucun déclencheur dans My Semisto" do
     sign_in_as @user
     get "/my/auth/verify", params: { token: MySemisto::Token.login_link(@user.member) }
-    get "/my/profile" # l'accueil renvoie vers l'app : une page v1 du portail encore servie
+    get "/my/profile", params: { ancienne: 1 } # l'accueil renvoie vers l'app : une page v1 du portail encore servie
     assert_response :success
     assert_select "[data-testid=feedback-launcher]", false
   end

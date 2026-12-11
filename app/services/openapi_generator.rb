@@ -56,7 +56,8 @@ class OpenapiGenerator
                        "#{ApiDirectUpload::MEMBER_RESERVATIONS_PER_WINDOW} reservations per 10 minutes per member (429 rate_limited), 403 impersonation_refused " \
                        "while impersonating, 403 cross_origin from another origin. A member's signed_id attaches only for the same member, the same hub " \
                        "and the same purpose (avatar: PATCH /my/profile; listing photos: /my/marketplace/listings; mission news photo; " \
-                       "expense receipt: /my/experience; notebook manuscript)",
+                       "expense receipt: /my/experience; notebook manuscript; trainer document, up to #{ApiDirectUpload::PURPOSES.fetch("training_document") / 1.megabyte} MB: " \
+                       "POST /my/activities/{id}/documents, a trainer of that activity only). Reservations never attached are purged after #{ApiDirectUpload::UNATTACHED_RETENTION.inspect}",
           "requestBody" => {
             "required" => true,
             "content" => { "application/json" => { "schema" => {
@@ -1914,8 +1915,9 @@ class OpenapiGenerator
                      "v1_href, accomplished, assignment (my live assignment: state pending|active, engagement_href, manage_href, kit lines), photos [{url, caption, alt}], " \
                      "description_html, outcomes [{title, achieved}], indicators [{name, value, unit, percent}], updates {can_post, post_href, items}, " \
                      "details {duration, location, remote, places, envelope}, referent, proposal {by, vote, decision_note, can_decide} or null, crest_url, " \
+                     "crest {status pending|failed|null, error, configured (the Magnific key is set), attached} for an admin of the hub (not on a proposed idea), else null, " \
                      "team {places, manage_href, heroes, thanks_count, thanks, past} or null, sown or null, interest {open, can_act, mine {note} or null, items} or null}. " \
-                     "Writing news, thanks, the engagement and every admin gesture stay in v1 (the *_href links).",
+                     "The *_href links are the v1 pages, served only on the dedicated portal host.",
         "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
       } },
       "/my/missions/{id}/interest" => {
@@ -1996,6 +1998,12 @@ class OpenapiGenerator
       "/my/missions/{id}/complete" => { "post" => {
         "summary" => "A hub admin declares the mission accomplished (v1 MissionLifeController#complete): every Hero gets a thank-you email. Only an open or filled mission " \
                      "(422 mission_closed, 422 already_completed). Screen only. 404 for a non-admin. Returns member_mission and notice. 403 impersonation_refused while impersonating.",
+        "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
+      } },
+      "/my/missions/{id}/crest" => { "post" => {
+        "summary" => "A hub admin has the mission crest generated, or redone, with Magnific (v1 MissionLifeController#crest). 422 crest_no_key when the key is not set (nothing starts), " \
+                     "422 crest_failed (with the reason), 200 with the pending sentence when it is already being created. Screen only. 404 for a non-admin or a proposed idea. " \
+                     "Returns member_mission (crest.status becomes pending) and notice. 403 impersonation_refused while impersonating.",
         "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
       } },
       "/my/missions/{id}/thanks" => { "post" => {

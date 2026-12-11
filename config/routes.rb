@@ -2779,6 +2779,7 @@ end
       post "my/missions/:id/handover", to: "my_mission_life#handover"
       post "my/missions/:id/assignments/:assignment_id/remove", to: "my_mission_life#remove"
       post "my/missions/:id/complete", to: "my_mission_life#complete"
+      post "my/missions/:id/crest", to: "my_mission_life#crest"
       post "my/missions/:id/thanks", to: "my_mission_life#thank"
       # v2 : la coordination d'une mission (admins du hub, référent, Hero) :
       # créer et corriger, accepter ou décliner une idée, l'équipe.

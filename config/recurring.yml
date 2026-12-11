@@ -5,6 +5,9 @@ production:
   trash_purge: # SEQUENCING 1.8 — la corbeille purge à 30 jours
     class: TrashPurgeJob
     schedule: every day at 4am
+  direct_uploads_purge: # 2026-12-11 : les envois directs réservés et jamais rattachés partent après 3 jours
+    class: ApiDirectUploadPurgeJob
+    schedule: every day at 4:40am
   email_deliveries_purge: # 2026-10-27 — le journal des emails garde 180 jours
     class: EmailDeliveryPurgeJob
     schedule: every day at 4:20am

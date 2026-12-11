@@ -33,7 +33,12 @@ class ApiDirectUpload
   # Même borne que pour l'équipe (`MAX_BYTES`) ; la borne propre à chaque écran
   # (image, 15 Mo de justificatif…) se relit à l'attache, comme pour l'équipe.
   # Un blob réservé pour l'un d'eux ne s'attache qu'à cet usage.
-  MEMBER_PURPOSES = %w[member_avatar marketplace_photo mission_update_photo mission_photo expense_receipt notebook_manuscript].freeze
+  #
+  # `training_document` : le dépôt d'un FORMATEUR (≤ 200 Mo comme la v1, `PURPOSES`). Un
+  # formateur « portail seul » (sans `User`) y a droit ; le fichier ne s'attache qu'à
+  # `POST /my/activities/:id/documents`, qui exige de plus d'être formateur de CETTE
+  # activité (`ActivityRights#can_upload?`). `project_upload` reste réservé à l'équipe.
+  MEMBER_PURPOSES = %w[member_avatar marketplace_photo mission_update_photo mission_photo expense_receipt notebook_manuscript training_document].freeze
 
   # La clé de métadonnées qui prouve qu'un blob a été réservé par `reserve!`
   # (cadence, plafond, propriétaire). Le point d'entrée natif d'ActiveStorage
@@ -55,8 +60,27 @@ class ApiDirectUpload
   end
 
   def self.max_bytes(purpose = nil)
-    return MAX_BYTES if purpose.blank? || MEMBER_PURPOSES.include?(purpose.to_s)
-    PURPOSES.fetch(purpose.to_s)
+    return MAX_BYTES if purpose.blank?
+    PURPOSES.fetch(purpose.to_s, MAX_BYTES)
+  end
+
+  # Combien de temps un envoi réservé mais jamais rattaché (formulaire abandonné, onglet
+  # fermé) est gardé avant le nettoyage. Largement au-delà de la durée d'un formulaire.
+  UNATTACHED_RETENTION = 3.days
+
+  # Le nettoyage (`ApiDirectUploadPurgeJob`) : les blobs réservés par `reserve!` (ils portent
+  # `MARKER`) qui ne sont rattachés à rien depuis `UNATTACHED_RETENTION`. Un blob d'ailleurs
+  # (sans marqueur) n'est jamais touché. Rend le nombre de blobs supprimés.
+  def self.purge_unattached!(older_than: UNATTACHED_RETENTION)
+    purged = 0
+    ActiveStorage::Blob.unattached
+                       .where("active_storage_blobs.created_at < ?", older_than.ago)
+                       .where("active_storage_blobs.metadata LIKE ?", "%\"#{MARKER}\"%")
+                       .find_each do |blob|
+      blob.purge
+      purged += 1
+    end
+    purged
   end
 
   class Refused < StandardError

@@ -200,6 +200,68 @@ class ApiMyMissionLifeTest < ActionDispatch::IntegrationTest
     assert_equal "already_completed", json.dig("error", "code")
   end
 
+  test "l'écusson : l'admin voit l'état et lance la génération ; sans clé rien ne part ; un membre n'y touche pas" do
+    cle_avant = ENV["MAGNIFIC_API_KEY"]
+    get "/api/v1/my/missions/#{@mission.id}"
+    assert_nil json.dig("member_mission", "crest"), "un simple membre ne voit pas le geste"
+    post url("crest"), headers: ORIGINE
+    assert_response :not_found
+
+    sign_in_as @admin_user
+    ENV.delete("MAGNIFIC_API_KEY")
+    get "/api/v1/my/missions/#{@mission.id}"
+    assert_equal({ "status" => nil, "error" => nil, "configured" => false, "attached" => false }, json.dig("member_mission", "crest"))
+    post url("crest"), headers: ORIGINE
+    assert_response :unprocessable_content
+    assert_equal "crest_no_key", json.dig("error", "code")
+    assert_match "MAGNIFIC_API_KEY", json.dig("error", "message")
+    assert_nil @mission.reload.crest_status
+
+    ENV["MAGNIFIC_API_KEY"] = "test"
+    fake = Object.new
+    def fake.start(_prompt) = "task-7"
+    stub_singleton(Magnific::Client, :new, ->(**) { fake }) do
+      post url("crest"), headers: ORIGINE
+    end
+    assert_response :success
+    assert_equal I18n.t("missions.crest.started"), json["notice"]
+    assert_equal [ "pending", "task-7" ], [ @mission.reload.crest_status, @mission.crest_task_id ]
+    assert_equal "pending", json.dig("member_mission", "crest", "status")
+
+    assert_no_enqueued_jobs only: MissionCrestJob do
+      post url("crest"), headers: ORIGINE
+    end
+    assert_response :success
+    assert_equal I18n.t("missions.crest.pending"), json["notice"], "déjà en cours : rien ne repart"
+  ensure
+    cle_avant.nil? ? ENV.delete("MAGNIFIC_API_KEY") : ENV["MAGNIFIC_API_KEY"] = cle_avant
+  end
+
+  test "l'écusson : un échec se dit, et une idée proposée n'a pas le geste" do
+    cle_avant = ENV["MAGNIFIC_API_KEY"]
+    ENV["MAGNIFIC_API_KEY"] = "test"
+    sign_in_as @admin_user
+    refus = Object.new
+    def refus.start(_prompt) = raise(Magnific::Error, "quota atteint")
+    stub_singleton(Magnific::Client, :new, ->(**) { refus }) do
+      post url("crest"), headers: ORIGINE
+    end
+    assert_response :unprocessable_content
+    assert_equal "crest_failed", json.dig("error", "code")
+    assert_match "quota atteint", json.dig("error", "message")
+    get "/api/v1/my/missions/#{@mission.id}"
+    assert_equal "failed", json.dig("member_mission", "crest", "status")
+    assert_match "quota atteint", json.dig("member_mission", "crest", "error")
+
+    idee = Mission.create!(hub: @hub, title: "Une idée", places: 1, status: "proposed", created_by: @hero)
+    get "/api/v1/my/missions/#{idee.id}"
+    assert_nil json.dig("member_mission", "crest")
+    post "/api/v1/my/missions/#{idee.id}/crest", headers: ORIGINE
+    assert_response :not_found
+  ensure
+    cle_avant.nil? ? ENV.delete("MAGNIFIC_API_KEY") : ENV["MAGNIFIC_API_KEY"] = cle_avant
+  end
+
   test "la liste dit qui peut accomplir, remercier et retirer" do
     get "/api/v1/my/missions/#{@mission.id}"
     mission = json["member_mission"]
@@ -250,7 +312,7 @@ class ApiMyMissionLifeTest < ActionDispatch::IntegrationTest
   test "en prise d'identité, tous ces gestes sont refusés" do
     impersonate!
     [ [ :post, "updates", { body: "<p>Au nom du membre</p>" } ], [ :post, "pause", { until: (Date.current + 1.week).iso8601 } ],
-      [ :delete, "pause", {} ], [ :post, "renew", {} ], [ :post, "handover", {} ], [ :post, "complete", {} ],
+      [ :delete, "pause", {} ], [ :post, "renew", {} ], [ :post, "handover", {} ], [ :post, "complete", {} ], [ :post, "crest", {} ],
       [ :post, "assignments/#{@assignment.id}/remove", {} ], [ :post, "thanks", { to_member_id: @hero.id } ] ].each do |verbe, chemin, params|
       send(verbe, url(chemin), headers: ORIGINE, as: :json, params: params)
       assert_response :forbidden, "#{verbe} #{chemin}"

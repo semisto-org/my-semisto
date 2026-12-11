@@ -108,9 +108,22 @@ class MissionsMembre
       referent: mission.referent && person(mission.referent).merge(href: "/my/directory/#{mission.referent_id}"),
       proposal: mission.proposal? ? proposal_card(mission, admin) : nil,
       crest_url: mission.crest.attached? ? representation(mission.crest.variant(resize_to_limit: [ 320, 320 ])) : nil,
+      crest: admin && !mission.proposed? ? crest_gestures(mission) : nil,
       team: (admin && !mission.proposed?) || mission.assignments.any? ? team(mission, admin) : nil,
       sown: mission.project || (admin && !mission.proposed?) ? sown(mission, admin) : nil,
       interest: assignment || mission.proposed? ? nil : interest(mission)
+    }
+  end
+
+  # `missions/_crest`, la part de l'admin : générer (ou refaire) l'écusson avec Magnific. `status` :
+  # « pending » (en cours de création), « failed » (avec `error`), sinon nil ; `configured` : la
+  # clé Magnific est posée (sinon l'écran le dit en clair, rien ne part).
+  def crest_gestures(mission)
+    {
+      status: mission.crest_status.presence_in(%w[pending failed]),
+      error: mission.crest_status == "failed" ? t("missions.crest.failed", error: mission.crest_error) : nil,
+      configured: Magnific::Client.configured?,
+      attached: mission.crest.attached?
     }
   end
 

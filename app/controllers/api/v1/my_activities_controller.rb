@@ -101,7 +101,7 @@ module Api
       def create_documents
         # Un fichier envoyé ne porte qu'un document : les doublons du lot se fondent,
         # et un blob déjà attaché ailleurs est refusé (422 `upload_already_used`).
-        blobs = Array(params[:files]).compact_blank.map(&:to_s).uniq.map { |signed_id| ApiDirectUpload.blob_for!(signed_id, user: Current.user, hub: current_hub, purpose: "training_document") }
+        blobs = Array(params[:files]).compact_blank.map(&:to_s).uniq.map { |signed_id| ApiDirectUpload.blob_for!(signed_id, **upload_owner, hub: current_hub, purpose: "training_document") }
         return render_error("upload_already_used", :unprocessable_content) if ActiveStorage::Attachment.exists?(blob_id: blobs.map(&:id))
         result = MySemisto::DocumentDeposit.call(
           activity: @activity, member: @member, uploader: @rights.uploader_user,

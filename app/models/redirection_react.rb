@@ -15,11 +15,12 @@
 # d'un type (`types#edit`, sauf des notes que l'éditeur ne sait pas garder : vidéo, cadre intégré, la page v1 reste alors servie) et les tâches (`tasks#index`) sont ici ; il ne reste servi, côté Academy, que
 # `academio/documents` (le coffre du pôle), que mesurent désormais les sondes de la lentille.
 # Portail My Semisto (`my_semisto/*`) : l'écran React s'ouvre par la session du portail
-# (`MemberApiToken`). Restent en v1 : la pépinière, « Mon jardin », la base botanique, les
-# pages dont l'écran React dépose un fichier (une session du portail n'a pas de `User` pour
-# réserver un envoi direct : photo de profil, formulaires de mission et d'annonce, documents
-# d'un formateur, justificatifs de frais, manuscrit et PDF des carnets), la page d'une mission
-# (« Autres gestes dans le portail ») et, sur l'adresse dédiée du portail, tout (l'app n'y est pas servie).
+# (`MemberApiToken`). Un envoi direct de fichier se réserve au nom du MEMBRE (`ApiDirectUpload`,
+# `MEMBER_PURPOSES`) : le profil (photo), la page d'une mission et son formulaire redirigent donc,
+# avec `?ancienne=1` pour garder la page v1 servie (les bancs qui la lisent). Restent en v1 : la
+# pépinière, « Mon jardin », la base botanique, les formulaires d'annonce, la page d'activité du
+# formateur et les justificatifs de frais (lot suivant), le manuscrit et le PDF des carnets et, sur
+# l'adresse dédiée du portail, tout (l'app n'y est pas servie).
 # Administratif : les listes et les fiches (en page) de Dépenses et de Recettes sont ici, avec leur « nouveau »
 # (copie `dupliquer`, mouvement `depuis`, retour au Rapprochement) et leur « modifier » (le tiroir en mode `modifier`) ;
 # le Rapprochement (filtres, onglets, mouvement choisi) et les Mouvements (liste, fiche, « nouveau », « modifier ») aussi.
@@ -544,6 +545,7 @@ module RedirectionReact
 
     # --- Portail My Semisto (session du portail : membres, Semos, marketplace) --
     "my_semisto/dashboard#show" => ->(_p, _id) { MEMBRE },
+    "my_semisto/profile#show" => ->(_p, _id) { "#{MEMBRE}/profile" },
     "my_semisto/directory#show" => ->(_p, _id) { "#{MEMBRE}/directory" },
     "my_semisto/directory#member" => ->(_p, id) { "#{MEMBRE}/directory/#{id}" },
     "my_semisto/academy#index" => ->(_p, _id) { "#{MEMBRE}/activities" },
@@ -558,6 +560,9 @@ module RedirectionReact
     "my_semisto/carnet_proposals#new" => ->(_p, _id) { "#{MEMBRE}/notebooks/propose" },
     "my_semisto/carnet_requests#index" => ->(_p, _id) { "#{MEMBRE}/notebooks/requests" },
     "my_semisto/carnet_workshop#index" => ->(_p, _id) { "#{MEMBRE}/notebooks/workshop" },
+    "my_semisto/missions#show" => ->(_p, id) { "#{MEMBRE}/missions/#{id}" },
+    "my_semisto/missions#new" => ->(_p, _id) { "#{MEMBRE}/missions/new" },
+    "my_semisto/missions#edit" => ->(_p, id) { "#{MEMBRE}/missions/#{id}/edit" },
     "my_semisto/missions#index" => ->(p, _id) { avec("#{MEMBRE}/missions", p, "q", "category") },
     "my_semisto/mission_proposals#new" => ->(_p, _id) { "#{MEMBRE}/missions/propose" },
     "my_semisto/hero_profile#show" => ->(_p, _id) { "#{MEMBRE}/missions/positioning" },

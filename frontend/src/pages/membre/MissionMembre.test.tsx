@@ -30,6 +30,7 @@ const BASE: Mission = {
   referent: { id: 2, name: "Léa Martin", initials: "LM", avatar_url: null, href: "/my/directory/2" },
   proposal: null,
   crest_url: null,
+  crest: null,
   team: null,
   sown: null,
   interest: { open: true, can_act: true, mine: null, items: [{ id: 3, name: "Noé Dubois", initials: "ND", avatar_url: null, note: "Libre le samedi" }] },
@@ -145,16 +146,64 @@ describe("Une mission de l'Espace Membre", () => {
     expect(screen.getByTestId("mission-interest-item")).toBeInTheDocument();
   });
 
-  it("l'admin modifie et gère la mission ici, le reste va au portail ; une mission introuvable l'est", async () => {
+  it("l'admin modifie et gère la mission ici, sans renvoi vers le portail ; une mission introuvable l'est", async () => {
     stub({ ...BASE, admin: true });
     renderPage("/member/missions/7");
     expect(await screen.findByRole("link", { name: "Modifier la mission" })).toHaveAttribute("href", "/member/missions/7/edit");
     expect(screen.getByRole("link", { name: "Gérer l'équipe et les heures" })).toHaveAttribute("href", "/member/missions/7/manage");
-    expect(screen.getByRole("link", { name: "Autres gestes dans le portail" })).toHaveAttribute("href", "/my/missions/7");
+    expect(screen.queryByRole("link", { name: "Autres gestes dans le portail" })).toBeNull();
     cleanup();
     stub(BASE, { statut: 404 });
     renderPage("/member/missions/7");
     expect(await screen.findByRole("heading", { level: 1 })).not.toHaveTextContent("Tenir la grainothèque");
+  });
+
+  it("l'écusson : l'admin le génère (la page annonce le lancement), sans clé la page le dit et rien ne part", async () => {
+    const admin: Mission = { ...BASE, admin: true, crest: { status: null, error: null, configured: true, attached: false } };
+    const { calls } = stub(admin);
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockImplementation((url: string, init?: RequestInit) => {
+        const method = init?.method ?? "GET";
+        calls.push({ url, method });
+        const ok = (b: unknown, s = 200) => Promise.resolve(new Response(JSON.stringify(b), { status: s }));
+        if (url.endsWith("/me")) {
+          return ok({ me: { id: 1, name: "Léa Martin", first_name: "Léa", last_name: "Martin", email: "lea@exemple.org", kind: "member", current_hub: { id: 1, name: "Semisto Wallonie" }, hubs: [], grants: [] } });
+        }
+        const sommaire = repondreSommaireVide(url);
+        if (sommaire) return sommaire;
+        if (url === "/api/v1/my/missions/7/crest") {
+          return ok({ member_mission: { ...admin, crest: { status: "pending", error: null, configured: true, attached: false } }, notice: "L'écusson est en cours de création : il apparaît d'ici une minute." });
+        }
+        return ok({ member_mission: admin });
+      }),
+    );
+    renderPage("/member/missions/7");
+    const bouton = await screen.findByRole("button", { name: "Générer l'écusson" });
+    fireEvent.click(bouton);
+    await waitFor(() => expect(calls).toContainEqual({ url: "/api/v1/my/missions/7/crest", method: "POST" }));
+    expect(await screen.findByTestId("mission-crest-pending")).toHaveTextContent("Écusson en cours de création");
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByTestId("mission-crest-pending")));
+    expect(screen.queryByRole("button", { name: "Générer l'écusson" })).toBeNull();
+    cleanup();
+
+    stub({ ...admin, crest: { status: null, error: null, configured: false, attached: false } });
+    renderPage("/member/missions/7");
+    expect(await screen.findByTestId("mission-crest-no-key")).toHaveTextContent("MAGNIFIC_API_KEY");
+    expect(screen.queryByRole("button", { name: "Générer l'écusson" })).toBeNull();
+  });
+
+  it("l'écusson d'une mission accomplie se voit sans geste pour un membre ; un échec dit pourquoi", async () => {
+    stub({ ...BASE, crest_url: "/rails/ecusson.webp" });
+    renderPage("/member/missions/7");
+    expect(await screen.findByRole("img", { name: "Écusson de la mission Tenir la grainothèque" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /écusson/i })).toBeNull();
+    cleanup();
+
+    stub({ ...BASE, admin: true, crest: { status: "failed", error: "L'écusson n'a pas pu être créé (quota atteint).", configured: true, attached: true } });
+    renderPage("/member/missions/7");
+    expect(await screen.findByTestId("mission-crest-error")).toHaveTextContent("quota atteint");
+    expect(screen.getByRole("button", { name: "Refaire l'écusson" })).toBeInTheDocument();
   });
 
   it("hors de l'association, la mission le dit et mène aux designs, sans « Réessayer »", async () => {

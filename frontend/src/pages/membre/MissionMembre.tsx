@@ -8,7 +8,7 @@ import { RichText } from "../../components/RichText";
 import { useAnnouncer } from "../../lib/announce";
 import { ConfirmationEnLigne } from "../../ui/ConfirmationEnLigne";
 import { Introuvable } from "../Introuvable";
-import { Accomplir, EcrireUneNouvelle, GestesDuHero, SupprimerUneNouvelle, VieDuHero, ZoneDAnnonce, useAnnonceVie } from "./VieMission";
+import { Accomplir, EcrireUneNouvelle, Ecusson, GestesDuHero, SupprimerUneNouvelle, VieDuHero, ZoneDAnnonce, useAnnonceVie } from "./VieMission";
 import { useFocusALArrivee } from "../projet/annonceDArrivee";
 import { Barre, Echec, NBSP, refusMembre, Pastille, STATUTS, Soutenir, carte, focus, messageDe, piluleClaire, piluleFoncee, serif } from "./Missions";
 import "../../styles/espace-membre.css";
@@ -21,7 +21,8 @@ import "../../styles/espace-membre.css";
 // m'intéresse » avec son mot. Accepter son engagement, corriger la mission, la
 // gérer (équipe, projet, heures) et trancher une idée se font ici, comme la vie
 // d'une mission (nouvelles, mercis, pause, « Je continue », relais, « Mission
-// accomplie », retirer un Hero : VieMission.tsx).
+// accomplie », retirer un Hero, l'écusson : VieMission.tsx). Plus rien ne renvoie
+// vers la page v1, que l'adresse dédiée du portail (sans /app) est seule à servir.
 
 export function MissionMembre() {
   const { id = "" } = useParams();
@@ -51,9 +52,6 @@ export function MissionMembre() {
             <Link to={`/member/missions/${m.id}/manage`} className={piluleClaire} data-testid="mission-gerer">
               Gérer l'équipe et les heures
             </Link>
-            <a href={m.v1_href} className={piluleClaire} data-testid="mission-portail">
-              Autres gestes dans le portail
-            </a>
           </span>
         )}
       </nav>
@@ -168,13 +166,7 @@ function Contenu({ m, h1 }: { m: Mission; h1: React.RefObject<HTMLHeadingElement
           <aside className="flex min-w-0 flex-col gap-5 md:col-span-2" aria-label="La mission en bref">
             <EnBref m={m} />
             {m.proposal && <CarteIdee m={m} />}
-            {m.crest_url && (
-              <div className={`${carte} p-5`} data-testid="mission-crest">
-                <p className="m-0 text-xs font-bold uppercase tracking-wide text-loam-600">L'écusson</p>
-                <img src={m.crest_url} alt={`Écusson de la mission ${m.title}`} className="mx-auto mt-3 block h-40 w-40 rounded-full object-cover shadow" />
-                <p className="m-0 mt-2 text-center text-xs text-loam-600">Les Heroes de la mission le collectionnent, et le reçoivent en vrai au Welcome Day.</p>
-              </div>
-            )}
+            <Ecusson m={m} />
             {m.team && <Equipe m={m} t={m.team} />}
             {m.sown && <QuiASeme id={m.id} s={m.sown} />}
             {m.interest && <Interet m={m} i={m.interest} />}

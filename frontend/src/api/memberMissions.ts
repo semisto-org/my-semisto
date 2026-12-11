@@ -102,6 +102,8 @@ export type Mission = {
   referent: (Personne & { href: string }) | null;
   proposal: { by: string; vote: Soutien; decision_note: string | null; can_decide: boolean } | null;
   crest_url: string | null;
+  // La part de l'admin (`missions/_crest`) : l'état de la génération, la clé Magnific posée ou non.
+  crest: { status: "pending" | "failed" | null; error: string | null; configured: boolean; attached: boolean } | null;
   team: {
     places: string;
     manage_href: string | null;
@@ -142,6 +144,8 @@ export function useMissionMembre(id: string) {
   return useQuery<Mission>({
     queryKey: [...cle, "one", id],
     queryFn: ({ signal }) => api<{ member_mission: Mission }>(`/my/missions/${id}`, { signal }).then((r) => r.member_mission),
+    // L'écusson en cours de création apparaît d'ici une minute : la page le relit toute seule.
+    refetchInterval: (q) => (q.state.data?.crest?.status === "pending" ? 10_000 : false),
   });
 }
 

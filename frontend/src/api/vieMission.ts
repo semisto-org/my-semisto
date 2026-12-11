@@ -4,8 +4,8 @@ import type { Mission } from "./memberMissions";
 
 // La vie d'une mission des Food Forest Heroes, côté membre
 // (app/controllers/api/v1/my_mission_life_controller.rb) : les nouvelles, la
-// pause, « Je continue », le relais, le retrait d'un Hero et « Mission
-// accomplie » (admins), et les mercis. Chaque geste rend la mission relue comme
+// pause, « Je continue », le relais, le retrait d'un Hero, « Mission
+// accomplie » et l'écusson (admins), et les mercis. Chaque geste rend la mission relue comme
 // l'écran la lit (`member_mission`) et la phrase de la v1 (`notice`).
 
 export type GesteVie =
@@ -17,6 +17,7 @@ export type GesteVie =
   | { geste: "relais"; note: string }
   | { geste: "retirer"; assignmentId: number; reason: string }
   | { geste: "accomplir" }
+  | { geste: "ecusson" }
   | { geste: "remercier"; toMemberId: number; note: string };
 
 export type ReponseVie = { mission: Mission; notice: string };
@@ -40,6 +41,8 @@ function requete(id: number, g: GesteVie): { path: string; method: "POST" | "DEL
       return { path: `${base}/assignments/${g.assignmentId}/remove`, method: "POST", body: { reason: g.reason } };
     case "accomplir":
       return { path: `${base}/complete`, method: "POST" };
+    case "ecusson":
+      return { path: `${base}/crest`, method: "POST" };
     case "remercier":
       return { path: `${base}/thanks`, method: "POST", body: { to_member_id: g.toMemberId, note: g.note } };
   }
