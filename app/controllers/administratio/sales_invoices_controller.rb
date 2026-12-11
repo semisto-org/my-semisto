@@ -25,19 +25,7 @@ class Administratio::SalesInvoicesController < Administratio::BaseController
     @piece = current_hub.sales_invoices.find_by(id: params[:piece]) if params[:piece].present?
     # La liste est l'écran React (`/app/administratif/factures`) : mêmes onglets, même recherche, même facture
     # ouverte dans le tiroir. L'onglet est un onglet connu, la facture une facture du hub.
-    return if redirige_vers_react(status: @tab, q: @query, piece: @piece&.id)
-
-    base = current_hub.sales_invoices.search(@query)
-    @counts = base.group(:status).count
-    @count_all = @counts.values.sum
-    scope = @tab ? base.where(status: @tab) : base
-    # Les notes de crédit se retranchent.
-    @total_cents = scope.issued.sum(Arel.sql("CASE WHEN sales_invoices.kind = 'credit_note' THEN -total_incl_vat_cents ELSE total_incl_vat_cents END"))
-    # 2026-11-01 — plus de pagination : toutes les factures du filtre, totaux en pied.
-    @total_count = scope.count
-    @footer_ht = scope.sum(Arel.sql("#{SIGNE} * sales_invoices.amount_excl_vat_cents"))
-    @footer_ttc = scope.sum(Arel.sql("#{SIGNE} * sales_invoices.total_incl_vat_cents"))
-    @invoices = scope.recent.includes(:contact, :structure, :revenue, :pole)
+    redirige_vers_react(status: @tab, q: @query, piece: @piece&.id)
   end
 
   # 2026-12-01 : les acomptes qu'on peut déduire pour ce client (JSON pour le

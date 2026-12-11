@@ -39,37 +39,9 @@ class Administratio::MembersController < Administratio::BaseController
     # (une structure ou une adhésion d'ailleurs ne s'emporte pas), un type ou une cotisation inconnus tombent.
     set_structure_filter
     piece = (current_hub.member_enrollments.find_by(id: params[:piece])&.id if params[:piece].present?)
-    return if redirige_vers_react(structure_id: @filter_structure&.id, piece: piece,
-                                  membership_type: @membership_type.presence_in(MemberEnrollment::MEMBERSHIP_TYPES),
-                                  fee_status: @fee_status.presence_in(MemberEnrollment::FEE_STATUSES))
-    # P6 — demandes « devenir effectif » en attente : bandeau de décision en tête
-    # de liste (accepter à la date de l'AG / décliner).
-    @pending_requests = current_hub.effectif_requests.pending
-      .includes(member_enrollment: :member).order(:created_at)
-    @next_assembly = GeneralAssembly.next_for(current_hub)
-
-    # #405 — filtre par structure : on adhère à UNE structure du hub.
-    set_structure_filter
-    scope = current_hub.member_enrollments.includes({ member: :secondary_emails }, :membership_fees, :membership_type_changes)
-    scope = scope.where(membership_type: @membership_type) if @membership_type
-    scope = scope.where(structure_id: @filter_structure.id) if @filter_structure
-
-    all = scope.sort_by { |e| e.member.name.to_s.downcase }
-    all = all.select { |e| e.fee_status.to_s == @fee_status } if @fee_status
-
-    @counts_by_type = current_hub.member_enrollments.group(:membership_type).count
-    @counts_by_fee_status = MemberEnrollment.fee_status_counts(current_hub.member_enrollments)
-
-    # 2026-11-01 — plus de pagination : tous les membres du filtre.
-    @total_count = all.size
-    @enrollments = all
-    @fee_due_total = all.sum { |e| e.membership_fees.find { |f| f.status == "pending" }&.amount_cents.to_i }
-    @piece = current_hub.member_enrollments.find_by(id: params[:piece]) if params[:piece].present?
-
-    @users_by_member_id = User.where(member_id: all.map(&:member_id)).index_by(&:member_id)
-
-    # #413 — l'état de la campagne de conversion, pour libeller ses deux gestes.
-    @conversion = OfferedMembershipConversion.new(current_hub)
+    redirige_vers_react(structure_id: @filter_structure&.id, piece: piece,
+                        membership_type: @membership_type.presence_in(MemberEnrollment::MEMBERSHIP_TYPES),
+                        fee_status: @fee_status.presence_in(MemberEnrollment::FEE_STATUSES))
   end
 
   # La fiche d'un membre, dans le panneau latéral du tableau ; hors panneau, la
@@ -104,9 +76,7 @@ class Administratio::MembersController < Administratio::BaseController
   # « Ajouter un membre » est un tiroir de l'écran React (nom, e-mail, type, date : les
   # quatre champs de ce formulaire). Un échec de `create` rend `new` sans passer ici.
   def new
-    return if redirige_vers_react
-
-    @enrollment = current_hub.member_enrollments.new(membership_type: "adherent", joined_on: Date.current)
+    redirige_vers_react
   end
 
   # Ajout MANUEL d'un membre : nom + email → Member global (créé ou retrouvé) + adhésion.

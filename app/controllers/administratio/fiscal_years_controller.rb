@@ -11,9 +11,7 @@ class Administratio::FiscalYearsController < Administratio::BaseController
     @structure = @filter_structure
     # La liste est l'écran React (`/app/administratif/exercices`, qui crée à la demande les exercices
     # manquants comme ici) : la structure est celle du hub que la garde vient de retenir.
-    return if redirige_vers_react(structure_id: @structure&.id)
-
-    @fiscal_years = FiscalYear.ensure_for(@structure).reverse
+    redirige_vers_react(structure_id: @structure&.id)
   end
 
   def show
@@ -33,12 +31,7 @@ class Administratio::FiscalYearsController < Administratio::BaseController
     @filter_structure = @structure = @fiscal_year.structure
     # La fiche de l'exercice est un tiroir de l'écran React (bilan, contrôles, comptes annuels, approbation,
     # clôture) ; l'exercice est celui que la garde a retrouvé dans le hub, sa structure aussi.
-    return if redirige_vers_react(id: @fiscal_year.id, structure_id: @fiscal_year.structure_id)
-    @report = @fiscal_year.report
-    @bilan = @fiscal_year.closed? ? @fiscal_year.closing : @report.to_snapshot
-    @legal = @fiscal_year.legal
-    @previous_legal = @fiscal_year.previous&.legal
-    @assemblies = current_hub.general_assemblies.where(structure: @structure).where("held_on > ?", @fiscal_year.ends_on).order(:held_on)
+    redirige_vers_react(id: @fiscal_year.id, structure_id: @fiscal_year.structure_id)
   end
 
   # Priorité 3 — les comptes annuels en PDF : pour l'assemblée générale, puis
@@ -51,10 +44,7 @@ class Administratio::FiscalYearsController < Administratio::BaseController
   # L'annexe : ce que les pièces ne savent pas (biens durables, stocks, dettes
   # hors pièces, règles d'évaluation, droits et engagements).
   def annex
-    return if redirige_vers_react(id: @fiscal_year.id, structure_id: @fiscal_year.structure_id)
-    @filter_structures = current_hub.structures.ordered
-    @filter_structure = @structure = @fiscal_year.structure
-    @legal = @fiscal_year.legal
+    redirige_vers_react(id: @fiscal_year.id, structure_id: @fiscal_year.structure_id)
   end
 
   # Priorité 4 — l'AG qui a approuvé les comptes, la décharge, le dépôt au greffe.

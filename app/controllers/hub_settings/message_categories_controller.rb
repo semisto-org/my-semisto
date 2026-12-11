@@ -7,9 +7,7 @@ module HubSettings
   # message board.
   class MessageCategoriesController < BaseController
     def index
-      return redirige_vers_react
-      @categories = current_hub.seed_message_categories
-      @personnalise = current_hub.custom_message_categories?
+      redirige_vers_react
     end
 
     def update

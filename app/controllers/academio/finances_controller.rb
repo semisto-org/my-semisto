@@ -6,9 +6,7 @@ module Academio
     self.interface_key = "academio"
 
     def show
-      return redirige_vers_react # le bilan est en React (`/app/academy/reporting/finances`)
-
-      @report = Academio::FinancialReport.new(current_hub)
+      redirige_vers_react # le bilan est en React (`/app/academy/reporting/finances`)
     end
   end
 end

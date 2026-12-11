@@ -16,28 +16,18 @@ module HubSettings
     before_action :set_candidates, only: %i[new create edit update]
 
     def index
-      return redirige_vers_react
-      all = current_hub.carnets.recent_first.includes(:authors, :proposed_by, :rich_text_description).with_attached_pdf.to_a
-      @proposals = all.select(&:pending_proposal?)
-      @declined = all.select(&:declined?)
-      @carnets = all - @proposals - @declined
-      @stats = Carnet.read_stats(@carnets)
-      @open_requests_count = current_hub.carnet_requests.unresolved.count
+      redirige_vers_react
     end
 
     # L'écran React des carnets (`/app/hub/reglages/notebooks`) ouvre sur place le formulaire, le dépôt du PDF, les
     # auteurs et les lecteurs : « Nouveau », « Modifier » et les lecteurs d'un carnet y redirigent, après la garde admin
     # et la recherche du carnet dans le hub. « Modifier » reste servi pour un descriptif que l'éditeur ne sait pas garder.
     def show
-      return if redirige_vers_react
-
-      @readers = @carnet.readers_summary
+      redirige_vers_react
     end
 
     def new
-      return if redirige_vers_react
-
-      @carnet = current_hub.carnets.new
+      redirige_vers_react
     end
 
     def create

@@ -13,21 +13,7 @@ module HubSettings
     # La corbeille du hub est en React (`/app/hub/reglages/trash`) : projets entiers et éléments, restauration,
     # limite des 200 plus récents. La page v1 y redirige après la garde admin ; « Restaurer » un projet (PATCH) reste servi.
     def index
-      return if redirige_vers_react
-
-      @trashed = Recording.visible_to(Current.user, current_hub)
-                          .where(status: "trashed")
-                          .preload(:bucket, :creator, :recordable)
-                          .order(trashed_at: :desc, id: :desc)
-                          .limit(PER_PAGE)
-      # #807 — les PROJETS corbeillés. Ils ne peuvent pas passer par
-      # `Recording.visible_to` (un projet n'est pas un recording, et le scope les
-      # exclut désormais avec tout leur contenu) : c'est cet écran, et lui seul,
-      # qui les retrouve.
-      @trashed_projects = current_hub.projects.trashed
-                                     .includes(:pole, :folder)
-                                     .order(trashed_at: :desc, id: :desc)
-                                     .limit(PER_PAGE)
+      redirige_vers_react
     end
 
     # #807 — remettre un projet en service. `Project#restore!` rend le statut ET

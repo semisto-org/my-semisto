@@ -10,11 +10,7 @@ module HubSettings
   # différents (allumer, ou refaire le jeton).
   class GoogleCalendarController < BaseController
     def index
-      return redirige_vers_react
-      @enabled = GoogleCalendarSync.enabled?(current_hub)
-      @configured = GoogleCalendar::Config.available?
-      @missing = GoogleCalendar::Config.missing
-      @account = GoogleCalendar::Config.account
+      redirige_vers_react
     end
 
     def update

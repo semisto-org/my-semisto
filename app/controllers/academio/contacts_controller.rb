@@ -16,20 +16,7 @@ module Academio
     include Academio::ContactsDirectory
 
     def index
-      return redirige_vers_react # le Réseau Academy est en React (`/app/academy/annuaire/reseau`)
-
-      base = current_hub.contacts.etiquetes(Contact::ACADEMY_TAG)
-      @q = params[:q].to_s.strip
-      @tags = current_hub.tags.where(id: ContactTag.where(contact_id: base.select(:id)).select(:tag_id))
-                         .where.not("LOWER(tags.name) = ?", Contact::ACADEMY_TAG).order(:name)
-      @tag = @tags.find_by(id: params[:tag_id]) if params[:tag_id].present?
-
-      scope = base
-      scope = scope.recherche_complete(@q) if @q.present?
-      scope = scope.where(id: ContactTag.where(tag_id: @tag.id).select(:contact_id)) if @tag
-
-      paginate_contacts(scope.includes(:member, :tags).tries_par_nom_affiche)
-      chercher_hors_annuaire(base) if @q.present?
+      redirige_vers_react # le Réseau Academy est en React (`/app/academy/annuaire/reseau`)
     end
 
     # La fiche, vue depuis Academy, porte l'historique de la personne : les
@@ -37,28 +24,17 @@ module Academio
     def show
       # `set_contact` (hub courant, 404 sinon) a déjà tourné. La fiche est en React
       # (`/app/academy/contacts/:id`), et l'édition aussi (voir `edit`).
-      return redirige_vers_react(id: @contact.id)
-
-      super
-      @participations = people_history.participations([ @contact.id ])[@contact.id] || []
-      @facilitations = people_history.facilitations([ @contact.id ])[@contact.id] || []
+      redirige_vers_react(id: @contact.id)
     end
 
     # « Modifier le contact » est en React (`/app/academy/contacts/:id/edit`) : mêmes champs, notes dans
     # l'éditeur riche (pièces comprises). `set_contact` (hub courant, 404 sinon) a déjà tourné.
     def edit
-      return if redirige_vers_react(id: @contact.id)
-
-      super
+      redirige_vers_react(id: @contact.id)
     end
 
     def new
-      return redirige_vers_react # « Ajouter un contact » est en React (`/app/academy/contacts/new`)
-
-      super
-      @contact.tags = [ academy_tag ]
-      @contact.tags << facilitator_tag if facilitator_form?
-      preremplir(@contact, params[:q].to_s.strip)
+      redirige_vers_react # « Ajouter un contact » est en React (`/app/academy/contacts/new`)
     end
 
     # 2026-10-08 (Michael) — le contact cherché existe déjà dans le CRM, sans
@@ -81,34 +57,6 @@ module Academio
 
     private
 
-    # 2026-10-08 (Michael) — « on ne le trouve pas dans l'annuaire, on le crée…
-    # alors qu'il est peut-être déjà dans les contacts, sans l'étiquette ». La même
-    # frappe cherche donc AUSSI dans tout le CRM du hub, hors annuaire : de quoi
-    # reconnaître la personne (nom, e-mail ou téléphone) et la ranger en un clic.
-    AUTRES_CONTACTS_MAX = 20
-
-    def chercher_hors_annuaire(annuaire)
-      autres = current_hub.contacts.where.not(id: annuaire.select(:id)).recherche_complete(@q)
-      @autres_count = autres.count
-      @autres_contacts = autres.includes(:tags).tries_par_nom_affiche.limit(AUTRES_CONTACTS_MAX).to_a
-    end
-
-    # Ce qu'on a cherché sans le trouver devient le début de la fiche : un e-mail,
-    # un numéro, ou un « Prénom Nom ».
-    def preremplir(contact, texte)
-      return if texte.blank?
-
-      if texte.include?("@")
-        contact.email = texte
-      elsif Contact.chiffres_de_telephone(texte).present?
-        contact.phone = texte
-      else
-        prenom, nom = texte.split(/\s+/, 2)
-        contact.first_name = prenom
-        contact.last_name = nom
-      end
-    end
-
     # La fiche d'un contact s'ouvre depuis Academy s'il est de l'annuaire OU s'il
     # a participé à une activité (la liste des participants y mène aussi).
     def set_contact
@@ -128,11 +76,6 @@ module Academio
       params[:role] == "facilitator"
     end
     helper_method :facilitator_form?
-
-    def facilitator_tag
-      current_hub.tags.where("LOWER(name) = ?", Contact::FACILITATOR_TAG).first ||
-        current_hub.tags.create!(name: Contact::FACILITATOR_TAG)
-    end
 
     def academy_tag
       current_hub.tags.where("LOWER(name) = ?", Contact::ACADEMY_TAG).first ||

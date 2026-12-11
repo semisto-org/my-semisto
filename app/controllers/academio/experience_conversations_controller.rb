@@ -9,23 +9,12 @@ module Academio
     self.interface_key = "academio"
 
     def index
-      return redirige_vers_react # les fils sont en React (`/app/academy/experience/messages`)
-
-      latest = current_hub.experience_messages.group(:experience_relay_id).order("MAX(experience_messages.id) DESC")
-                          .limit(200).pluck(:experience_relay_id, Arel.sql("MAX(experience_messages.id)"), Arel.sql("COUNT(*)"))
-      relays = current_hub.experience_relays.includes(:project, participant: :contact).where(id: latest.map(&:first)).index_by(&:id)
-      last = ExperienceMessage.where(id: latest.map(&:second)).index_by(&:id)
-      @rows = latest.filter_map do |relay_id, last_id, count|
-        { relay: relays[relay_id], last: last[last_id], count: count } if relays[relay_id]
-      end
+      redirige_vers_react # les fils sont en React (`/app/academy/experience/messages`)
     end
 
     def show
       @relay = find_relay
-      return redirige_vers_react(id: @relay.id) # le fil est en React (`/app/academy/experience/messages/:id`)
-
-      @messages = @relay.experience_messages.chronological.includes(:author).last(200)
-      @message = ExperienceMessage.new
+      redirige_vers_react(id: @relay.id) # le fil est en React (`/app/academy/experience/messages/:id`)
     end
 
     def reply

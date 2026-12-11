@@ -9,22 +9,7 @@ class FoldersController < ApplicationController
 
   # Page dossier dédiée : liste les projets visibles du dossier (cartes riches).
   def show
-    return if redirige_vers_react(id: @folder.id, hub: current_hub.id)
-
-    @projects = @folder.projects.active.where(is_template: false)
-                       .includes(:pole, :members, :tools).order(:name)
-                       .select { |p| visible?(p) }
-    # H5 (1159) — « l'activité du dossier seul » : la spine Event, scopée aux
-    # projets du dossier VISIBLES par la personne. Un invite_only du dossier
-    # dont on n'est pas membre n'y fuit rien — la liste ci-dessus porte déjà
-    # la règle d'accès, le fil s'y adosse.
-    @activity = Event.where(bucket_id: @projects.map(&:id)).recent
-                     .includes(:actor, :bucket, :target).limit(12).to_a
-    # Les archivés du dossier gardent une porte ICI aussi (même motif que
-    # l'accueil : un lien discret, seulement quand il mène quelque part,
-    # compté selon la même règle de visibilité que la page qu'il ouvre).
-    @archived_count = Project.accessible_to(Current.user, current_hub)
-                             .where(folder_id: @folder.id, status: "archived", is_template: false).count
+    redirige_vers_react(id: @folder.id, hub: current_hub.id)
   end
 
   def update
@@ -62,9 +47,5 @@ class FoldersController < ApplicationController
 
   def reorder_params
     @reorder_params ||= params.permit(order: [ :id, :position ]).fetch(:order, []).map(&:to_h)
-  end
-
-  def visible?(project)
-    project.access == "all_access" || project.members.include?(Current.user) || current_membership&.admin?
   end
 end

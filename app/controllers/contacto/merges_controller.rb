@@ -14,33 +14,11 @@ module Contacto
   class MergesController < InterfaceController
     self.interface_key = "contacto"
 
-    PAR_PAGE = 60
-
     def new
       # La fusion est en React (`/app/contacts/fusion`). Le contact choisi se retrouve
       # d'abord dans le hub courant : celui d'un autre hub reste un 404.
       current_hub.contacts.find(params[:contact_id]) if params[:contact_id].present?
-      return redirige_vers_react
-
-      if params[:contact_id].blank?
-        scope = current_hub.contacts.hors_demo
-        scope = scope.recherche_complete(params[:q]) if params[:q].present?
-        @total = scope.count
-        @contacts = scope.tries_par_nom_affiche.limit(PAR_PAGE).to_a
-        @liens = ContactDoublons.liens_par_contact(@contacts.map(&:id))
-        @groupes_count = ContactDoublons.du_hub(current_hub).size
-        return
-      end
-
-      @loser = current_hub.contacts.find(params[:contact_id])
-      groupe = ContactDoublons.du_hub(current_hub).find { |g| g.fiches.any? { |f| f.contact.id == @loser.id } }
-      @suggestions = groupe ? groupe.fiches.map(&:contact).reject { |c| c.id == @loser.id } : []
-      # Candidats gagnants : même hub (par construction), même kind, hors le perdant.
-      @winners = current_hub.contacts.hors_demo
-                            .where(kind: @loser.kind)
-                            .where.not(id: [ @loser.id, *@suggestions.map(&:id) ])
-                            .tries_par_nom_affiche
-      @liens = ContactDoublons.liens_par_contact([ @loser.id, *@suggestions.map(&:id) ])
+      redirige_vers_react
     end
 
     def create

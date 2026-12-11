@@ -7,9 +7,7 @@ module HubSettings
     # La bibliothèque de modèles de liste (liste, ajout, modification, suppression) est en React
     # (`/app/hub/reglages/modeles-listes`) : les deux pages v1 y redirigent, les écritures v1 restent.
     def index
-      return if redirige_vers_react
-
-      @templates = current_hub.todolist_templates.ordered.includes(:items, :creator)
+      redirige_vers_react
     end
 
     def show

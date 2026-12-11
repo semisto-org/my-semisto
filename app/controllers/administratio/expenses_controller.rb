@@ -29,10 +29,7 @@ class Administratio::ExpensesController < Administratio::BaseController
     # 2026-10-22 — « Dupliquer » : le formulaire part d'une copie de la pièce.
     @source = current_hub.expenses.find(params[:dupliquer]) if params[:dupliquer].present?
     # Le formulaire est le tiroir React `?piece=nouvelle` : copie, mouvement de départ et Rapprochement de retour y voyagent.
-    return if redirige_vers_react(dupliquer: @source&.id, depuis: mouvement_de_depart&.id, retour: retour_react_du_rapprochement)
-
-    @expense = @source&.duplicata || current_hub.expenses.new(invoice_date: Date.current, status: "processing", vat_rate: current_hub.default_vat_rate)
-    prefill_from_transaction
+    redirige_vers_react(dupliquer: @source&.id, depuis: mouvement_de_depart&.id, retour: retour_react_du_rapprochement)
   end
 
   def create
@@ -120,21 +117,6 @@ class Administratio::ExpensesController < Administratio::BaseController
     { ex: expense, reconciled_count: reconciled_counts_for([ expense ])[expense.id],
       reconciled_accounts: reconciled_accounts_for([ expense ])[expense.id],
       poles: current_hub.poles.where(enabled: true).order(:position) }
-  end
-
-  # ── Modale TVA : créer la dépense depuis un mouvement bancaire ──────────────
-  # Pré-remplissage : libellés et dates du mouvement ; le TTC bancaire est saisi
-  # TVA comprise au taux par défaut du hub (ajustable dans le formulaire) — la TVA
-  # s'en déduit, le TTC reste celui du relevé au cent près.
-  def prefill_from_transaction
-    return unless (tx = reconcile_transaction)
-    ttc = tx.amount_cents.abs
-    @expense.assign_attributes(
-      name: tx.memo.presence || tx.counterpart.presence || "",
-      supplier: tx.counterpart.to_s, status: "paid", payment_type: "bank_transfer",
-      invoice_date: tx.date, payment_date: tx.date, vat_rate: current_hub.default_vat_rate,
-      vat_included: true, total_incl_vat_cents: ttc
-    )
   end
 
   def reconcile_transaction
