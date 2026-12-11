@@ -185,7 +185,7 @@ class AdminlandProjectsTest < ActionDispatch::IntegrationTest
   # v2 (C6, partie B) : la carte mène à l'écran React ; la page v1 reste en place.
   test "le tableau de bord de l'Adminland porte une carte vers la page" do
     connecte @admin
-    get hub_settings_root_path
+    get hub_settings_root_path(ancienne: 1)
     assert_response :success
     assert_select "[data-testid=?][href=?]", "hub-settings-projects-link", "/app/hub/reglages/projets"
   end

@@ -18,7 +18,7 @@ class AvatarFallbackWebTest < ActionDispatch::IntegrationTest
 
   test "an avatar image renders with the client-side fallback wiring" do
     attach_avatar!(@user)
-    get hub_settings_root_path
+    get hub_settings_root_path(ancienne: 1)
     assert_response :success
     assert_select "[data-controller~=avatar]"
     assert_select "[data-controller~=avatar] img[data-action*=?]", "avatar#failed"
@@ -30,7 +30,7 @@ class AvatarFallbackWebTest < ActionDispatch::IntegrationTest
     blob = @user.avatar.blob
     blob.service.delete(blob.key) # orphelin : blob en DB, fichier absent du disque
 
-    get hub_settings_root_path
+    get hub_settings_root_path(ancienne: 1)
     assert_response :success # plus de 500 au rendu
     # la pastille d'initiales est là pour prendre le relais si l'image échoue
     assert_select "[data-controller~=avatar] [data-avatar-target=fallback]"

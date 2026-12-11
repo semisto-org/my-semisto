@@ -269,19 +269,20 @@ class TrashPurgeTest < ActionDispatch::IntegrationTest
     inscrit = contact_a_la_corbeille(jours: 3, inscriptions: 2, prenom: "Inès")
     libre = contact_a_la_corbeille(jours: 3, prenom: "Luc")
 
+    # L'écran React lit cette corbeille sur l'API ; la page v1 n'est plus qu'une porte vers lui.
     get hub_settings_trash_path
-    assert_response :success
+    assert_redirected_to "/app/hub/reglages/trash"
 
-    assert_select "[data-testid=hub-trash-contact-kept]", 1 do |noeuds|
-      assert_equal I18n.t("ui.hub_trash_contact_kept", count: 2), noeuds.first.text.strip
-    end
+    get "/api/v1/my/hub/reglages/trash"
+    assert_response :success
+    items = JSON.parse(response.body).dig("hub_settings_trash", "items")
     assert_equal "conservé : lié à 2 inscriptions Academy", I18n.t("ui.hub_trash_contact_kept", count: 2)
     assert_equal "conservé : lié à 1 inscription Academy", I18n.t("ui.hub_trash_contact_kept", count: 1)
-    assert_select "[data-testid=hub-trash-row]", text: /#{inscrit.display_name}/ do
-      assert_select "[data-testid=hub-trash-contact-kept]", 1
-    end
-    assert_select "[data-testid=hub-trash-row]", text: /#{libre.display_name}/ do
-      assert_select "[data-testid=hub-trash-contact-kept]", 0
+    ids = { inscrit.recording.id => I18n.t("ui.hub_trash_contact_kept", count: 2), libre.recording.id => nil }
+    ids.each do |id, attendu|
+      ligne = items.find { |e| e["id"] == id }
+      assert ligne, "le contact ##{id} est à la corbeille du hub"
+      assert_equal attendu, ligne["kept"], "contact ##{id}"
     end
   end
 

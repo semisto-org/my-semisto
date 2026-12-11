@@ -33,7 +33,8 @@ class LexxyMigrationTest < ApplicationSystemTestCase
 
   def create_page_with_paste(payload)
     sign_in_as @user
-    visit new_schedule_entry_page_path(@entry)
+    # La page v1 redirige vers l'éditeur React de l'événement ; `?ancienne=1` garde le formulaire v1 servi, où se prouve l'éditeur Lexxy partagé.
+    visit new_schedule_entry_page_path(@entry, ancienne: 1)
     # #1042 — CAUSE NOMMÉE : attente implicite manquante, sur le nœud INTERNE.
     # On attendait `lexxy-editor`, le custom element ; le script, lui, saisit
     # `lexxy-editor [contenteditable]`, que le composant ne pose qu'après son

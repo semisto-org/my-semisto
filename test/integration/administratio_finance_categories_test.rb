@@ -99,11 +99,11 @@ class AdministratioFinanceCategoriesTest < ActionDispatch::IntegrationTest
     InterfaceGrant.where(user: admin, interface: "administratio").delete_all
     sign_in_as admin
     post switch_hub_path(@hub)
-    get "/hub_settings"
+    get "/hub_settings?ancienne=1"
     assert_select "a[data-testid=hub-settings-finance-categories-link][href=?]", hub_settings_finance_categories_path
 
     grant!(admin, :administratio, hub: @hub)
-    get "/hub_settings"
+    get "/hub_settings?ancienne=1"
     assert_select "a[data-testid=hub-settings-finance-categories-link][href='/app/administratif/categories']"
   end
 

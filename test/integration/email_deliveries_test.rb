@@ -121,7 +121,7 @@ class EmailDeliveriesTest < ActionDispatch::IntegrationTest
   test "la page d'accueil des Réglages mène au journal des emails" do
     sign_in_as(@admin)
     post switch_hub_path(@hub)
-    get hub_settings_root_path
+    get hub_settings_root_path(ancienne: 1)
     assert_select "[data-testid=hub-settings-email-deliveries-link]"
   end
 

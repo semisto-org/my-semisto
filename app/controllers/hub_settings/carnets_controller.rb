@@ -25,11 +25,18 @@ module HubSettings
       @open_requests_count = current_hub.carnet_requests.unresolved.count
     end
 
+    # L'écran React des carnets (`/app/hub/reglages/notebooks`) ouvre sur place le formulaire, le dépôt du PDF, les
+    # auteurs et les lecteurs : « Nouveau », « Modifier » et les lecteurs d'un carnet y redirigent, après la garde admin
+    # et la recherche du carnet dans le hub. « Modifier » reste servi pour un descriptif que l'éditeur ne sait pas garder.
     def show
+      return if redirige_vers_react
+
       @readers = @carnet.readers_summary
     end
 
     def new
+      return if redirige_vers_react
+
       @carnet = current_hub.carnets.new
     end
 
@@ -42,7 +49,9 @@ module HubSettings
       end
     end
 
-    def edit; end
+    def edit
+      redirige_vers_react if EditeurRiche.relisible_avec_pieces?(@carnet.description)
+    end
 
     def update
       if @carnet.apply(carnet_params, pdf: params.dig(:carnet, :pdf), author_ids: author_ids)

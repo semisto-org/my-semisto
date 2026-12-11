@@ -45,8 +45,7 @@ class CarnetsTest < ActionDispatch::IntegrationTest
   test "l'admin dépose un carnet et le met en ligne d'emblée" do
     sign_in_admin
     get new_hub_settings_carnet_path
-    assert_response :success
-    assert_select "[data-testid=carnet-form]"
+    assert_redirected_to "/app/hub/reglages/notebooks" # le formulaire de dépôt est en React
 
     assert_difference -> { @hub.carnets.count } do
       post hub_settings_carnets_path, params: { publish: "1", carnet: {
@@ -85,7 +84,7 @@ class CarnetsTest < ActionDispatch::IntegrationTest
     carnet = carnet!
     sign_in_admin
     get edit_hub_settings_carnet_path(carnet)
-    assert_response :success
+    assert_redirected_to "/app/hub/reglages/notebooks" # description relisible : l'éditeur React la garde
     patch hub_settings_carnet_path(carnet), params: { carnet: { title: "Nouveau titre", author_ids: [ "", @one.id ] } }
     assert_redirected_to hub_settings_carnets_path
     carnet.reload
@@ -195,8 +194,9 @@ class CarnetsTest < ActionDispatch::IntegrationTest
     ligne = response.parsed_body["hub_reglages_notebooks"]["carnets"].find { |c| c["id"] == online.id }
     assert_match(/\A2 lecteurs · 3 ouvertures · dernière le /, ligne["stats_label"])
     get hub_settings_carnet_path(online)
-    assert_response :success
-    assert_select "[data-testid=carnet-reader-row]", 2
+    assert_redirected_to "/app/hub/reglages/notebooks" # la liste des lecteurs est en React (API ci-dessous)
+    get "/api/v1/hub_settings/notebooks/#{online.id}", headers: bearer(@admin)
+    assert_equal %w[One Two], json.dig("carnet", "readers").map { _1["name"] }.sort, "deux lecteurs distincts"
   end
 
   # Le lien vers Réglages mène à l'app : l'adresse dédiée du portail ne le montre pas. La

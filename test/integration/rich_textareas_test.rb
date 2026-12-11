@@ -44,7 +44,7 @@ class RichTextareasTest < ActionDispatch::IntegrationTest
     contact = @hub.contacts.create!(kind: "person", first_name: "Alice", last_name: "Dupont",
                                     notes: "<div>Rencontrée aux <em>4 Sources</em></div>")
     InterfaceGrant.create!(user: @user, interface: "contacto", hub: @hub)
-    get edit_contacto_contact_path(contact)
+    get edit_contacto_contact_path(contact, ancienne: 1)
     assert_select "lexxy-editor#contact_notes", 1
 
     get contacto_contact_path(contact)

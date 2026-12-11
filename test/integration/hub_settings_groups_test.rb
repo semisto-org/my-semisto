@@ -35,7 +35,7 @@ class HubSettingsGroupsTest < ActionDispatch::IntegrationTest
   end
 
   test "le tableau de bord des Paramètres du hub y mène, celui d'Adminland non" do
-    get hub_settings_root_path
+    get hub_settings_root_path(ancienne: 1)
     assert_select "[data-testid=hub-settings-groups-link][href=?]", "/app/hub/reglages/groupes", 1
 
     # Adminland est en React et redirige : aucune carte Groupes n'y est servie par la v1.

@@ -173,7 +173,7 @@ class MarketplaceModerationTest < ActionDispatch::IntegrationTest
   test "Réglages : les admins désignent les modérateurs et fixent le plafond" do
     sign_in_as users(:one)
     post switch_hub_path(@hub)
-    get "/hub_settings"
+    get "/hub_settings?ancienne=1"
     assert_select "[data-testid=hub-settings-marketplace-link]"
     get "/hub_settings/marketplace"
     assert_redirected_to "/app/hub/reglages/marketplace"

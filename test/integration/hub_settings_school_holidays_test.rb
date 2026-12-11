@@ -19,7 +19,7 @@ class HubSettingsSchoolHolidaysTest < ActionDispatch::IntegrationTest
   test "la tuile des Paramètres du hub mène à la liste des congés scolaires" do
     @hub.training_holidays.create!(date: Date.current + 5, label: "Vacances de Pâques")
 
-    get hub_settings_root_path
+    get hub_settings_root_path(ancienne: 1)
     assert_select "[data-testid=hub-settings-school-holidays-link][href=?]", "/app/conges-scolaires"
 
     # La liste est en React : la page v1 y redirige, et l'API dit ce qu'elle affiche.

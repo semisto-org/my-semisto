@@ -212,7 +212,7 @@ class HubSettingsNovaSkillsTest < ActionDispatch::IntegrationTest
   # v2 (C7) : la carte ouvre l'écran Nova de l'app React.
   test "la carte « Savoirs de Nova » ouvre l'écran depuis les paramètres du hub" do
     connecter @admin
-    get hub_settings_root_path
+    get hub_settings_root_path(ancienne: 1)
     assert_response :success
     assert_select "[data-testid=hub-settings-nova-skills-link][href=?]", "/app/hub/settings/nova"
   end

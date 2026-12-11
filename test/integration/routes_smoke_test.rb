@@ -300,7 +300,7 @@ class RoutesSmokeTest < ActionDispatch::IntegrationTest
       [ "concepts#show",           concept_path(@plan) ],
 
       # ── Hub settings ──
-      [ "hub_settings/dashboard#index",       hub_settings_root_path ],
+      [ "hub_settings/dashboard#index",       hub_settings_root_path(ancienne: 1) ],
       [ "hub_settings/people#index",          hub_settings_people_path ],
       [ "hub_settings/poles#index",           hub_settings_poles_path ],
       [ "hub_settings/api_tokens#index",      hub_settings_api_tokens_path ],

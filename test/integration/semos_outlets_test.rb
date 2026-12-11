@@ -222,7 +222,7 @@ class SemosOutletsTest < ActionDispatch::IntegrationTest
     other = Semos::Purchase.buy!(member: @member, outlet: @plant, quantity: 2)
     sign_in_as @admin
     post switch_hub_path(@hub)
-    get "/hub_settings"
+    get "/hub_settings?ancienne=1"
     assert_select "[data-testid=hub-settings-semos-outlets-link]", text: /2 bons à remettre/
     get "/api/v1/my/hub/reglages/semos-outlets"
     assert_equal 2, JSON.parse(response.body)["hub_reglages_semos_outlets"]["pending"].size, "deux bons à remettre"

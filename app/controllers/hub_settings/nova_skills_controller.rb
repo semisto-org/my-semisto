@@ -16,14 +16,16 @@ module HubSettings
     before_action :set_skill, only: %i[edit update destroy toggle approve]
 
     # La liste, l'ajout et la modification (corps avec pièces jointes compris) sont en React
-    # (`/app/hub/settings/nova`) et l'écran React ne renvoie plus ici. `index` y redirige ; `new` et
-    # `edit` restent servis exprès : le banc système `hub_settings_nova_savoirs_test` prouve sur eux
-    # l'éditeur Lexxy partagé de la v1.
+    # (`/app/hub/settings/nova`) et l'écran React ne renvoie plus ici : `index`, `new` et `edit` y redirigent. `?ancienne=1`
+    # garde les deux formulaires v1 servis : le banc système `hub_settings_nova_savoirs_test` y prouve l'éditeur Lexxy
+    # partagé de la v1.
     def index
       redirige_vers_react
     end
 
     def new
+      return if params[:ancienne].blank? && redirige_vers_react
+
       @skill = current_hub.nova_skills.new(kind: params[:kind].presence_in(NovaSkill::KINDS) || NovaSkill::SAVOIR)
     end
 
@@ -34,7 +36,9 @@ module HubSettings
       redirect_to hub_settings_nova_skills_path, notice: t("flash.nova_skills.ajoute")
     end
 
-    def edit; end
+    def edit
+      redirige_vers_react if params[:ancienne].blank?
+    end
 
     def update
       return render :edit, status: :unprocessable_content unless @skill.update(skill_params)

@@ -30,7 +30,7 @@ class HubSettingsNovaSavoirsTest < ApplicationSystemTestCase
     sign_in_as @user
     bascule_sur_le_hub!
 
-    visit new_hub_settings_nova_skill_path
+    visit new_hub_settings_nova_skill_path(ancienne: 1)
     fill_in "nova_skill[title]", with: "Tarifs de la pépinière"
     fill_in "nova_skill[usage]", with: "quand on demande un prix"
     frapper_dans_lediteur!("[data-testid=nova-skill-body] [contenteditable]",

@@ -4,6 +4,8 @@ module ScheduleEntries
   # personnalisés, page de remerciement) et l'ouvrir ou le fermer au public.
   # Qui voit l'événement peut s'en occuper, comme pour « Modifier ».
   class RegistrationFormsController < ApplicationController
+    include RedirigeEvenementVersReact
+
     before_action :require_hub
     before_action :set_entry
 
@@ -14,7 +16,11 @@ module ScheduleEntries
                   notice: t("flash.event_registration_forms.opened")
     end
 
+    # L'éditeur est en React (`/app/events/:id/registration-form`) : la page v1 y redirige, après la garde
+    # d'écriture du projet (`set_entry`). Le formulaire absent s'y ouvre de même (valeurs par défaut).
     def edit
+      return if redirige_evenement_vers_react(@recording)
+
       @form = @entry.registration_form || @entry.build_registration_form(enabled: true)
     end
 

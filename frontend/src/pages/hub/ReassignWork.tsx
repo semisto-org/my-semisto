@@ -1,4 +1,5 @@
 import { useId, useRef, useState, type FormEvent } from "react";
+import { useSearchParams } from "react-router";
 import { ApiError } from "../../api/client";
 import { useApplyReassignment, useReassignment, type ReassignAction, type Reassignment } from "../../api/hubSettings";
 import { ConfirmationEnLigne } from "../../ui/ConfirmationEnLigne";
@@ -11,12 +12,16 @@ import { Announcement, useAnnouncement } from "./SimpleSettings";
 // dans un seul projet), puis combien, avant de choisir quoi en faire :
 // transférer, libérer ou ajouter quelqu'un à côté. Le décompte se dit avant
 // d'agir, et le geste se confirme dans la page : il ne s'annule pas.
-// Admins du hub.
+// Admins du hub. `?person_id=` et `?project_id=` (la page v1, qui redirige ici) préchoisissent la personne et le
+// projet : un id qui n'est pas un entier positif tombe, et l'API refuse (404) celui qui n'est pas du hub.
+
+const idDeLAdresse = (v: string | null) => (v && /^\d+$/.test(v) && Number(v) > 0 ? Number(v) : null);
 
 export function ReassignWork() {
   const admin = useAdminDuHub();
-  const [personId, setPersonId] = useState<number | null>(null);
-  const [projectId, setProjectId] = useState<number | null>(null);
+  const [adresse] = useSearchParams();
+  const [personId, setPersonId] = useState<number | null>(() => idDeLAdresse(adresse.get("person_id")));
+  const [projectId, setProjectId] = useState<number | null>(() => idDeLAdresse(adresse.get("project_id")));
   const query = useReassignment(personId, projectId, admin === true);
   return (
     <CadreReglages titre="Réassigner le travail de quelqu'un" ecran="reaffecter" admin={admin} requete={query}>

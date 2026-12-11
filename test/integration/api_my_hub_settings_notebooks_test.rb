@@ -39,7 +39,7 @@ class ApiMyHubSettingsNotebooksTest < ActionDispatch::IntegrationTest
     assert_equal [ "Carnets", "/app/hub/reglages/notebooks" ], entries["notebooks"]
     assert_equal [ "Équipe éditoriale", "/app/hub/reglages/notebook-team" ], entries["notebook_team"]
     assert_equal [ "Sujets demandés", "/app/hub/reglages/notebook-requests" ], entries["notebook_requests"]
-    get "/hub_settings"
+    get "/hub_settings?ancienne=1"
     assert_select "a[data-testid=hub-settings-carnets-link][href='/app/hub/reglages/notebooks']"
   end
 

@@ -85,7 +85,7 @@ class HubSettingsToolsTest < ActionDispatch::IntegrationTest
   end
 
   test "Adminland mène à l'écran" do
-    get hub_settings_root_path
+    get hub_settings_root_path(ancienne: 1)
     assert_select "[data-testid=hub-settings-tools-link]", 1 do |noeuds|
       assert_equal "/app/hub/reglages/outils", noeuds.first["href"]
     end

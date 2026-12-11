@@ -26,7 +26,8 @@ import { useFocusALArrivee } from "../projet/annonceDArrivee";
 // public et l'état du formulaire, « Copier les e-mails », l'export CSV, la
 // liste avec la présence (présent·e, excusé·e, absent·e) et « Désinscrire »,
 // les désinscriptions, puis le remerciement aux présent·es et aux excusé·es.
-// La configuration du formulaire s'ouvre encore dans la v1.
+// « Configurer le formulaire » ouvre l'éditeur React (/events/:eventId/registration-form) : les pages v1 des
+// inscriptions et du formulaire y redirigent (`RedirectionReact`).
 
 const focus = "focus-visible:outline-2 focus-visible:outline-brand-600";
 const cible = `inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl px-3 text-sm font-semibold no-underline aria-disabled:opacity-60 ${focus}`;

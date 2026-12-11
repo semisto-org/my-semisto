@@ -22,7 +22,7 @@ class HubSettingsTest < ActionDispatch::IntegrationTest
 
   test "un admin ouvre les Paramètres du hub" do
     sign_in_admin
-    get hub_settings_root_path
+    get hub_settings_root_path(ancienne: 1)
     assert_response :success
     assert_select "[data-testid=hub-settings-people-link]"
   end
@@ -31,7 +31,7 @@ class HubSettingsTest < ActionDispatch::IntegrationTest
     sign_in_as @member
     post switch_hub_path(@hub)
 
-    get hub_settings_root_path
+    get hub_settings_root_path(ancienne: 1)
     assert_redirected_to root_path
 
     get hub_settings_people_path

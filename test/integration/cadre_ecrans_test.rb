@@ -91,11 +91,11 @@ class CadreEcransTest < ActionDispatch::IntegrationTest
     # Réseau : la liste des savoirs est en React ; la page d'édition d'un savoir reste servie en v1, pour que la lentille ait une page à mesurer.
     savoir = NovaSkill.create!(hub: nil, title: "Savoir de sonde", body: "<p>Un savoir.</p>")
     contact = @hub.contacts.create!(kind: "person", first_name: "Léa", last_name: "Sonde")
-    [ edit_contacto_contact_path(contact), edit_network_nova_skill_path(savoir) ].each do |chemin|
+    [ edit_contacto_contact_path(contact, ancienne: 1), edit_network_nova_skill_path(savoir, ancienne: 1) ].each do |chemin|
       get chemin
       follow_redirect! if response.redirect?
       assert_response :success, chemin
-      assert request.path.start_with?(chemin), "#{chemin} → #{request.path}"
+      assert request.path.start_with?(chemin.split("?").first), "#{chemin} → #{request.path}"
       assert_select "header[data-tn-entete=shell].lg\\:hidden", 1
       assert_select "[data-testid=cadre-services]", 1
     end
@@ -121,18 +121,18 @@ class CadreEcransTest < ActionDispatch::IntegrationTest
       get chemin
       follow_redirect! if response.redirect?
       assert_response :success, chemin
-      assert request.path.start_with?(chemin), "#{chemin} → #{request.path}"
+      assert request.path.start_with?(chemin.split("?").first), "#{chemin} → #{request.path}"
       assert_select "header[data-tn-entete=shell].lg\\:hidden", 1
       assert_select "[data-testid=cadre-services]", 1
     end
   end
 
   test "dans le cadre, le reste suit : Activité, Réglages du hub, rapports, Mes tâches" do
-    [ activity_feed_path, hub_settings_root_path, reports_path, my_tasks_path ].each do |chemin|
+    [ activity_feed_path, hub_settings_root_path(ancienne: 1), reports_path, my_tasks_path ].each do |chemin|
       get chemin
       follow_redirect! if response.redirect?
       assert_response :success, chemin
-      assert request.path.start_with?(chemin), "#{chemin} → #{request.path}"
+      assert request.path.start_with?(chemin.split("?").first), "#{chemin} → #{request.path}"
       assert_select "header[data-tn-entete=shell].lg\\:hidden", 1
       assert_select "[data-testid=cadre-services]", 1
     end

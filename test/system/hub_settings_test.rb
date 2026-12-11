@@ -7,7 +7,7 @@ class HubSettingsSystemTest < ApplicationSystemTestCase
 
   test "hub settings dashboard renders; screenshot" do
     sign_in_as @user
-    visit hub_settings_root_path
+    visit hub_settings_root_path(ancienne: 1)
     assert_selector "body"
     screenshot_fullpage("hub-settings-dashboard")
   end

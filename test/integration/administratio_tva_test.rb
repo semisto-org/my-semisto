@@ -232,7 +232,7 @@ class AdministratioClientListingTest < ActionDispatch::IntegrationTest
   end
 
   test "le n° de TVA se saisit sur la fiche contact, contrôlé" do
-    get edit_contacto_contact_path(@asso)
+    get edit_contacto_contact_path(@asso, ancienne: 1)
     assert_select "[data-controller~=numero-tva] input[name='contact[vat_number]'][data-numero-tva-target=field]"
 
     patch contacto_contact_path(@asso), params: { contact: { vat_number: "BE0207.362.938" } }

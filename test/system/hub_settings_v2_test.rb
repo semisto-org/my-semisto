@@ -31,7 +31,7 @@ class HubSettingsV2Test < ApplicationSystemTestCase
   test "une admin écrit un savoir dans l'app, le voit et le coupe" do
     sign_in_as @user
     bascule_sur_le_hub!
-    visit hub_settings_root_path
+    visit hub_settings_root_path(ancienne: 1)
     js_click("[data-testid=hub-settings-nova-skills-link]")
     assert_selector "h1", text: "Nova", wait: ATTENTE_SERVEUR
     assert_selector "[data-testid=nova-proposal]"

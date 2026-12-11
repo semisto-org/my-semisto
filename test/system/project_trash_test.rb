@@ -34,13 +34,15 @@ class ProjectTrashTest < ApplicationSystemTestCase
     visit project_path(@project, ancienne: 1)
     assert_no_selector "h1", text: "Verger expérimental"
 
+    # La page v1 mène à l'écran React de la corbeille du hub : on y arrive par l'adresse v1, comme un signet.
     visit hub_settings_trash_path
-    assert_selector "[data-testid=hub-trash-project-row]", count: 1
+    assert_current_path "/app/hub/reglages/trash", ignore_query: false
+    assert_selector "[data-testid=trash-project]", count: 1
     assert_text "Verger expérimental"
     screenshot_fullpage("807-adminland-corbeille")
 
-    js_click "[data-testid=hub-trash-project-restore]"
-    assert_no_selector "[data-testid=hub-trash-project-row]"
+    click_button "Restaurer le projet Verger expérimental"
+    assert_no_selector "[data-testid=trash-project]"
     assert_equal "active", @project.reload.status
 
     visit project_path(@project, ancienne: 1)
