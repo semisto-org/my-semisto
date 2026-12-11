@@ -85,7 +85,7 @@ class TodoAddedNotificationsTest < ActionDispatch::IntegrationTest
   end
 
   test "le menu de la liste porte l'abonnement, nommé" do
-    get todoset_path(@todoset)
+    get todoset_path(@todoset, ancienne: 1)
     assert_response :success
     assert_select "[data-testid=todolist-menu-notify]", text: /Me prévenir des nouvelles tâches/
   end

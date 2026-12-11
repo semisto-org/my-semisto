@@ -107,7 +107,7 @@ class SubtasksWebTest < ActionDispatch::IntegrationTest
     post todo_subtasks_path(@todo), params: { todo: { title: "Libellé fautif" } }
     sub = @todo.children.where(recordable_type: "Todo").first
 
-    get todoset_path(@todo.ancestor_todoset, edition: @todo.id)
+    get todoset_path(@todo.ancestor_todoset, edition: @todo.id, ancienne: 1)
     assert_select "[data-testid=todo-edit-subtasks-existing]" do
       assert_select "input[name=?][value=?]", "todo[subtasks][#{sub.id}][title]", "Libellé fautif"
       assert_select "input[type=checkbox][name=?]", "todo[subtasks][#{sub.id}][completed]"

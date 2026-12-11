@@ -19,7 +19,7 @@ class TodoCompletionWatchersScreensTest < ApplicationSystemTestCase
 
   test "le formulaire de création porte la rangée « Quand c'est fait »" do
     sign_in_as @user
-    visit todoset_path(@set, nouvelle_tache: @liste.id)
+    visit todoset_path(@set, nouvelle_tache: @liste.id, ancienne: 1)
     assert_selector "[data-testid=todo-add-form] [data-testid=todo-add-watchers]"
     assert_text I18n.t("ui.quand_c_est_fait")
     screenshot_fullpage("600-formulaire-creation")

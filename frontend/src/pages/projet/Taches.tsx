@@ -1,9 +1,10 @@
 import { createContext, useContext, useEffect, useId, useRef, useState, type FormEvent, type ReactNode, type RefObject } from "react";
-import { Link, useLocation, useParams } from "react-router";
+import { Link, useLocation, useParams, useSearchParams } from "react-router";
 import { ApiError } from "../../api/client";
 import {
   useAjouterTache,
   useCocherTache,
+  useAbonnementOutil,
   useRetenirListesTerminees,
   useTachesDuProjet,
   type Conteneur,
@@ -20,14 +21,18 @@ import { ouvrirRecording } from "../../lib/v1";
 import { Avatar } from "../../ui/Avatar";
 import { type EditeurHandle } from "../messagerie/EditeurRiche";
 import { DEPUIS_ACADEMY } from "./depuisAcademy";
-import { Corps } from "./ecriture";
+import { Corps, champ } from "./ecriture";
+import { BarreGroupee } from "./TachesGestesGroupes";
 import { useFocusApres } from "./cartes";
+import { copierTexte } from "./GestesDeLElement";
 import { AjouterGroupe, ArchiverGroupe, BoutonsOrdre, DeplacerLesListes, RenommerGroupe } from "./OrganisationTaches";
 
 // L'onglet « Tâches » d'un projet v2 : son todoset, comme l'écran v1
 // (todosets/show) : les tâches libres en tête, puis les listes dans l'ordre v1,
 // leurs groupes, les accomplies repliées au pied de chaque liste, les listes
 // entièrement terminées repliées sous les autres.
+// « Filtrer les tâches » (?q=, fait au serveur), « Me notifier… », « Copier le lien » et les gestes groupés (cocher des
+// tâches : assigner, échéance, décaler, déplacer, archiver, corbeille) sont portés (racines d'outil, 2/3).
 // Gestes portés : cocher, décocher, ajouter une tâche (titre seul) en fin de
 // liste, de groupe ou en tâche libre, créer une liste ; chaque liste a sa page
 // (TodolistPage). Le Hill Chart et les modèles ont leur page ; déplacer ou copier une liste est sur sa page ; les groupes, l'ordre des listes et le déplacement de l'outil sont ici (onglet du projet).
@@ -58,6 +63,9 @@ type Ecran = {
   versListe: (id: number) => string;
   enReact: boolean;
   deplacerLOutil: boolean;
+  // Les tâches cochées pour un geste groupé (v1 #791) ; null quand l'écran n'en offre pas (lecture seule, Academy).
+  selection: number[] | null;
+  basculerSelection: (id: number) => void;
 };
 const EcranCtx = createContext<Ecran | null>(null);
 const useEcran = () => useContext(EcranCtx)!;
@@ -100,7 +108,28 @@ function atteignable(el: HTMLElement | null): el is HTMLElement {
 
 export function Taches() {
   const { id = "" } = useParams();
-  const requete = useTachesDuProjet(id);
+  // Le « Filtrer… » vit dans l'adresse (?q=) : on le partage, on y revient ; la frappe attend 300 ms.
+  const [params, setParams] = useSearchParams();
+  const q = (params.get("q") ?? "").trim();
+  const [saisie, setSaisie] = useState(params.get("q") ?? "");
+  useEffect(() => {
+    const t = window.setTimeout(() => {
+      const voulu = saisie.trim();
+      if (voulu === q) return;
+      setParams(
+        (p) => {
+          const n = new URLSearchParams(p);
+          if (voulu) n.set("q", voulu);
+          else n.delete("q");
+          return n;
+        },
+        { replace: true },
+      );
+    }, 300);
+    return () => window.clearTimeout(t);
+  }, [saisie, q, setParams]);
+  const requete = useTachesDuProjet(id, q);
+  const champFiltre = useRef<HTMLInputElement>(null);
   const titre = useRef<HTMLHeadingElement>(null);
   const donnees = requete.data;
   const introuvable = requete.error instanceof ApiError && requete.error.status === 404;
@@ -147,7 +176,35 @@ export function Taches() {
       ) : donnees.todoset === null ? (
         <p className="m-0 text-loam-700">Ce projet n'a pas d'outil Tâches.</p>
       ) : (
-        <OutilTaches donnees={donnees} projetId={id} titre={titre} pageTache />
+        <>
+          <div role="search" className="flex flex-wrap items-end gap-2">
+            <label className="flex min-w-0 flex-1 flex-col gap-1 text-sm font-bold text-loam-800 sm:max-w-sm">
+              Filtrer les tâches
+              <input
+                ref={champFiltre}
+                id="filtre-taches"
+                type="search"
+                value={saisie}
+                onChange={(e) => setSaisie(e.target.value)}
+                placeholder="Titre, liste ou notes"
+                className={champ}
+              />
+            </label>
+            {saisie && (
+              <button
+                type="button"
+                onClick={() => {
+                  setSaisie("");
+                  champFiltre.current?.focus();
+                }}
+                className={`${bouton} border border-loam-300 bg-white text-loam-800`}
+              >
+                Effacer le filtre
+              </button>
+            )}
+          </div>
+          <OutilTaches donnees={donnees} projetId={id} titre={titre} pageTache />
+        </>
       )}
       <div role="status" className="sr-only">
         {retour}
@@ -199,6 +256,27 @@ export function OutilTaches({
   const avantLeGeste = useRef<TachesDuProjet | null>(null);
   const minuteur = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const todosetId = donnees.todoset!.id;
+  // La sélection des gestes groupés : seulement sur l'onglet du projet, en écriture.
+  const groupes = pageTache && !pageListe && !donnees.projet.read_only;
+  const [selection, setSelection] = useState<number[]>([]);
+  // Une tâche qui a quitté l'écran (archivée, déplacée ailleurs, filtrée) n'est plus sélectionnée.
+  useEffect(() => {
+    const t = donnees.todoset!;
+    const presentes = new Set<number>();
+    const ajouter = (l: TacheProjet[]) => l.forEach((x) => presentes.add(x.id));
+    ajouter(t.libres.taches);
+    ajouter(t.libres.terminees);
+    for (const l of t.listes) {
+      ajouter(l.taches);
+      ajouter(l.terminees);
+      l.groupes.forEach((g) => ajouter(g.taches));
+    }
+    setSelection((s) => {
+      const reste = s.filter((i) => presentes.has(i));
+      return reste.length === s.length ? s : reste;
+    });
+  }, [donnees]);
+  const basculerSelection = (id: number) => setSelection((s) => (s.includes(id) ? s.filter((i) => i !== id) : [...s, id]));
 
   // Vider puis réécrire : un message identique au précédent est relu.
   const annoncer = (message: string) => {
@@ -268,12 +346,14 @@ export function OutilTaches({
         versListe: (liste: number) => `/projets/${projetId}/todolists/${liste}${depuisAcademy ? DEPUIS_ACADEMY : ""}`,
         enReact: pageTache,
         deplacerLOutil,
+        selection: groupes ? selection : null,
+        basculerSelection,
       }}
     >
       <p role="status" className="sr-only">
         {annonce}
       </p>
-      {pageListe ? <ListeSeule liste={donnees.todoset!.listes[0]!} /> : <Tableau donnees={donnees} />}
+      {pageListe ? <ListeSeule liste={donnees.todoset!.listes[0]!} /> : <Tableau donnees={donnees} onVider={() => setSelection([])} titre={titre} />}
     </EcranCtx.Provider>
   );
 }
@@ -320,7 +400,7 @@ function EnTete({ donnees, titre }: { donnees: TachesDuProjet | undefined; titre
   );
 }
 
-function Tableau({ donnees }: { donnees: TachesDuProjet }) {
+function Tableau({ donnees, onVider, titre }: { donnees: TachesDuProjet; onVider: () => void; titre: RefObject<HTMLElement | null> }) {
   const ecran = useEcran();
   const todoset = donnees.todoset!;
   // #792 : les listes entièrement terminées se replient ; l'état de départ est
@@ -347,11 +427,13 @@ function Tableau({ donnees }: { donnees: TachesDuProjet }) {
       },
     );
   };
-  const nbTerminees = todoset.listes.filter((l) => l.terminee).length;
-  const visibles = afficherTerminees ? todoset.listes : todoset.listes.filter((l) => !l.terminee);
+  // Sous un filtre, les listes terminées ne se replient plus (v1) : on montre ce qui correspond.
+  const filtre = !!todoset.filtre;
+  const nbTerminees = filtre ? 0 : todoset.listes.filter((l) => l.terminee).length;
+  const visibles = afficherTerminees || filtre ? todoset.listes : todoset.listes.filter((l) => !l.terminee);
   const libres = todoset.libres;
   const avecLibres = libres.taches.length > 0 || libres.terminees.length > 0;
-  const rien = todoset.listes.length === 0 && !avecLibres;
+  const rien = todoset.listes.length === 0 && !avecLibres && !filtre;
   // L'ordre des listes (v1 #738) : monter ou descendre parmi celles qu'on voit ;
   // les listes terminées repliées gardent leur place relative.
   const ordonner = useOrdonnerListes(ecran.projetId);
@@ -392,6 +474,23 @@ function Tableau({ donnees }: { donnees: TachesDuProjet }) {
           </Link>
         )}
       </div>
+      {ecran.enReact && <GestesDeLOutil todoset={todoset} />}
+      {ecran.selection && ecran.selection.length > 0 && (
+        <BarreGroupee
+          ids={ecran.selection}
+          todoset={todoset}
+          hubId={ecran.hubId}
+          projetId={ecran.projetId}
+          annoncer={ecran.annoncer}
+          onVider={onVider}
+          apres={() => window.setTimeout(() => titre.current?.focus())}
+        />
+      )}
+      {filtre && todoset.listes.length === 0 && !avecLibres && (
+        <p role="status" className="m-0 text-loam-700">
+          Aucune tâche ne correspond à « {todoset.filtre} ».
+        </p>
+      )}
       {ecran.enReact && ecran.deplacerLOutil && !ecran.lectureSeule && (
         <DeplacerLesListes
           todosetId={todoset.id}
@@ -453,6 +552,53 @@ function Tableau({ donnees }: { donnees: TachesDuProjet }) {
         <Liste key={l.id} liste={l} rang={i} sur={visibles.length} occupe={ordonner.isPending} onBouger={(vers) => bouger(l, vers)} />
       ))}
     </>
+  );
+}
+
+// « Me notifier quand des tâches sont ajoutées » (v1 ISC-890) et « Copier le lien » : les deux gestes du menu de l'outil.
+function GestesDeLOutil({ todoset }: { todoset: TodosetProjet }) {
+  const ecran = useEcran();
+  const suivre = useAbonnementOutil(ecran.projetId);
+  const [abonne, setAbonne] = useState(todoset.abonne ?? false);
+  const [erreur, setErreur] = useState<string | null>(null);
+  useEffect(() => setAbonne(todoset.abonne ?? false), [todoset.abonne]);
+  const basculer = () => {
+    if (suivre.isPending) return;
+    const voulu = !abonne;
+    setErreur(null);
+    suivre.mutate(
+      { todosetId: todoset.id, suivre: voulu, hubId: ecran.hubId },
+      {
+        onSuccess: () => {
+          setAbonne(voulu);
+          ecran.annoncer(voulu ? "Tu seras notifié·e quand des tâches sont ajoutées." : "Tu ne seras plus notifié·e quand des tâches sont ajoutées.");
+        },
+        onError: () => setErreur("Ton choix n'a pas pu être retenu. Réessaie."),
+      },
+    );
+  };
+  const lien = `inline-flex min-h-11 items-center font-bold text-brand-700 underline ${focusable}`;
+  return (
+    <div className="flex flex-wrap items-center gap-x-4 text-sm">
+      {!ecran.lectureSeule && (
+        <button type="button" aria-pressed={abonne} aria-disabled={suivre.isPending} onClick={basculer} className={`${lien} bg-transparent p-0`}>
+          {abonne ? "Ne plus me notifier quand des tâches sont ajoutées" : "Me notifier quand des tâches sont ajoutées"}
+        </button>
+      )}
+      {!ecran.lectureSeule && (
+        <Link to={`/projets/${ecran.projetId}/taches/hill-chart#colline-reglages`} className={lien}>
+          Paramètres du hill chart
+        </Link>
+      )}
+      <button type="button" onClick={() => copierTexte(window.location.href, ecran.annoncer)} className={`${lien} bg-transparent p-0`}>
+        Copier le lien
+      </button>
+      {erreur && (
+        <p role="alert" className="m-0 basis-full text-sm font-bold text-danger-700">
+          {erreur}
+        </p>
+      )}
+    </div>
   );
 }
 
@@ -858,6 +1004,17 @@ function Ligne({ t, voisines, replis, conteneurId }: { t: TacheProjet; voisines:
           </p>
         )}
       </div>
+      {ecran.selection && (
+        <label className="inline-flex h-11 w-11 flex-none cursor-pointer items-center justify-center">
+          <input
+            type="checkbox"
+            checked={ecran.selection.includes(t.id)}
+            onChange={() => ecran.basculerSelection(t.id)}
+            aria-label={`Sélectionner « ${t.title} »`}
+            className={`h-5 w-5 rounded border-loam-300 text-brand-600 ${focusable}`}
+          />
+        </label>
+      )}
       {peutInserer && (
         <button
           ref={declencheurInsertion}

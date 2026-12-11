@@ -53,7 +53,7 @@ class HillChartTest < ActionDispatch::IntegrationTest
 
     assert_equal 70, @liste.recordable.reload.hill_position
 
-    get todoset_path(@todoset)
+    get todoset_path(@todoset, ancienne: 1)
     assert_response :success
     # #1035 (ISC-891) — le point n'est plus un `<circle cx>` du viewBox : la
     # colline est étirée (`preserveAspectRatio="none"`) et ses points sont des
@@ -73,7 +73,7 @@ class HillChartTest < ActionDispatch::IntegrationTest
 
     sign_in_as autre
     post switch_hub_path(@hub)
-    get todoset_path(@todoset)
+    get todoset_path(@todoset, ancienne: 1)
     assert_match(/data-position="80"/, response.body, "une colline est une information d'ÉQUIPE")
   end
 
@@ -111,7 +111,7 @@ class HillChartTest < ActionDispatch::IntegrationTest
   end
 
   test "les libellés sont ceux décidés, en français" do
-    get todoset_path(@todoset)
+    get todoset_path(@todoset, ancienne: 1)
     assert_match(/On se prépare/, response.body)
     assert_match(/Devient réalité/, response.body)
     refute_match(/FIGURING THINGS OUT/i, response.body, "aucun anglais Basecamp verbatim")

@@ -193,7 +193,7 @@ class ConceptioWebTest < ActionDispatch::IntegrationTest
     assert_select "[data-testid=tab-enabled-#{docs.id}]", count: 0
     assert_select "select[name=kind] option[value=todoset]", count: 0
 
-    get todoset_path(todos.root_recording)
+    get todoset_path(todos.root_recording, ancienne: 1)
     assert_response :success
     get vault_path(docs.root_recording)
     assert_response :success

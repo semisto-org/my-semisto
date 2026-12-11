@@ -32,17 +32,17 @@ class TodosetCompletedListsTest < ActionDispatch::IntegrationTest
   end
 
   test "une liste toute cochée est absente par défaut, l'active reste" do
-    get todoset_path(@todoset)
+    get todoset_path(@todoset, ancienne: 1)
     assert_response :success
     assert_select "h2 a", text: "Printemps"
     assert_select "h2 a", text: "Hiver", count: 0
   end
 
   test "la bascule annonce le compte et fait revenir la liste" do
-    get todoset_path(@todoset)
+    get todoset_path(@todoset, ancienne: 1)
     assert_select "[data-testid=completed-lists-toggle]", text: /Afficher la liste terminée/
 
-    get todoset_path(@todoset, completed_lists: "1")
+    get todoset_path(@todoset, completed_lists: "1", ancienne: 1)
     assert_select "h2 a", text: "Hiver"
     assert_select "[data-testid=completed-lists-toggle]", text: /Masquer la liste terminée/
   end
@@ -51,14 +51,14 @@ class TodosetCompletedListsTest < ActionDispatch::IntegrationTest
     seconde = liste("Automne")
     tache(seconde, "Ramasser les feuilles", completed: true)
 
-    get todoset_path(@todoset)
+    get todoset_path(@todoset, ancienne: 1)
     assert_select "[data-testid=completed-lists-toggle]", text: /Afficher les 2 listes terminées/
   end
 
   # Le critère de persistance : la préférence tient d'une requête à l'autre.
   test "la préférence est retenue par personne et par outil" do
-    get todoset_path(@todoset, completed_lists: "1")
-    get todoset_path(@todoset)
+    get todoset_path(@todoset, completed_lists: "1", ancienne: 1)
+    get todoset_path(@todoset, ancienne: 1)
     assert_select "h2 a", { text: "Hiver", count: 1 }, "la préférence doit survivre à la requête suivante"
 
     autre_set = @project.install_tool!(kind: "todoset", name: "Autre", creator: @user).root_recording
@@ -68,7 +68,7 @@ class TodosetCompletedListsTest < ActionDispatch::IntegrationTest
                            recordable: Todo.new, title: "Fini")
     t.recordable.complete!(by: @user)
 
-    get todoset_path(autre_set)
+    get todoset_path(autre_set, ancienne: 1)
     assert_select "h2 a", text: "Ailleurs terminée", count: 0,
       message: "le réglage d'un todoset ne décide pas pour un autre"
   end
@@ -77,7 +77,7 @@ class TodosetCompletedListsTest < ActionDispatch::IntegrationTest
   # ferait disparaître celle qu'on vient de créer avant de la remplir.
   test "une liste vide reste visible" do
     vide = liste("Toute neuve")
-    get todoset_path(@todoset)
+    get todoset_path(@todoset, ancienne: 1)
     assert_select "h2 a", text: "Toute neuve"
     assert_not_nil vide
   end
@@ -86,14 +86,14 @@ class TodosetCompletedListsTest < ActionDispatch::IntegrationTest
     @terminee.recordable # la liste terminée existe ; on la vide de son achèvement
     Recording.where(parent: @terminee).each { |t| t.recordable.reopen! }
 
-    get todoset_path(@todoset)
+    get todoset_path(@todoset, ancienne: 1)
     assert_select "[data-testid=completed-lists-toggle]", count: 0
   end
 
   # Filtrer, c'est demander ces listes-là explicitement : les masquer répondrait
   # à côté de la question posée.
   test "la recherche l'emporte sur le repli" do
-    get todoset_path(@todoset, q: "Hiver")
+    get todoset_path(@todoset, q: "Hiver", ancienne: 1)
     assert_select "h2 a", text: "Hiver"
     assert_select "[data-testid=completed-lists-toggle]", count: 0
   end

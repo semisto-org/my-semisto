@@ -70,7 +70,7 @@ class CardtableHillchartGapsTest < ApplicationSystemTestCase
     list.recordable.update!(tracked_on_hill: true, hill_position: 30, hill_color: Todolist::HILL_COLORS[0])
 
     sign_in_as @user
-    visit todoset_path(set)
+    visit todoset_path(set, ancienne: 1)
     assert_selector "h1", text: set.title, wait: ATTENTE_SERVEUR
 
     # Ouvre le composer dans le turbo-frame (bouton « Mettre à jour », bas-gauche).

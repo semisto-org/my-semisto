@@ -954,9 +954,13 @@ class OpenapiGenerator
                                                                        "is the bearer's remembered « show completed lists » choice. destinations lists the projects the bearer " \
                                                                        "writes in (empty when read-only), the targets of POST /todosets/{id}/move ; groups are created, renamed " \
                                                                        "and reordered by POST /todolists/{id}/todo_groups, PATCH /todo_groups/{id} and PATCH /todolists/{id}/todo_groups/reorder, " \
-                                                                       "lists by PATCH /todosets/{id}/todolists/reorder.",
+                                                                       "lists by PATCH /todosets/{id}/todolists/reorder. q filters like the v1 « Filter… » (title AND body, accents ignored; a list whose title matches stays whole, " \
+                                                                       "a list with no match disappears; filtre echoes it). abonne is the bearer's subscription to the tool (POST/DELETE /recordings/{id}/subscription); personnes " \
+                                                                       "and cibles (people to assign, lists and groups to move to) feed POST /todosets/{id}/todos/bulk, both empty when read-only.",
                                                           "parameters" => [ { "name" => "project_id", "in" => "path", "required" => true,
-                                                                              "schema" => { "type" => "integer" } } ] },
+                                                                              "schema" => { "type" => "integer" } },
+                                                                            { "name" => "q", "in" => "query", "required" => false, "schema" => { "type" => "string" },
+                                                                              "description" => "The v1 « Filter… »: keeps the tasks whose title or body contains the text (accents ignored)." } ] },
                                                           "patch" => { "summary" => "Remember, for the bearer, whether this project's Tasks tool shows its completed lists (v1 #792, the key todoset:<id>:completed_lists is fixed server side, the project being taken like GET). Body {listes_terminees_affichees: boolean}; answers {project_todoset: {id, listes_terminees_affichees}}. 404 when the project cannot be opened (a closed session included), 422 invalid_value, 403 impersonation_refused during an impersonation. A display choice: a reader may make it. Scope projecto.",
                                                                        "parameters" => [ { "name" => "project_id", "in" => "path", "required" => true,
                                                                                            "schema" => { "type" => "integer" } } ] } },

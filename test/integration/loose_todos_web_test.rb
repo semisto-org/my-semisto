@@ -16,7 +16,7 @@ class LooseTodosWebTest < ActionDispatch::IntegrationTest
   end
 
   test "le bloc des tâches libres se rend en tête de l'outil, même sans aucune liste" do
-    get todoset_path(@todoset)
+    get todoset_path(@todoset, ancienne: 1)
 
     assert_response :success
     bloc = css_select("[data-testid=loose-todos]").first
@@ -40,7 +40,8 @@ class LooseTodosWebTest < ActionDispatch::IntegrationTest
     assert_equal "Appeler la commune", tache.title
     assert_redirected_to todoset_path(@todoset, tache_libre: 1)
 
-    follow_redirect!
+    # La racine des Tâches mène à React : la page v1 se lit en `?ancienne=1`.
+    get response.location, params: { ancienne: 1 }
     bloc = css_select("[data-testid=loose-todos]").first
     assert_includes bloc.text, "Appeler la commune", "la tâche libre se lit dans le bloc de tête"
     # Cachée EN TANT QUE liste : pas d'en-tête de liste « Tâches libres ».
@@ -65,7 +66,7 @@ class LooseTodosWebTest < ActionDispatch::IntegrationTest
     tache = Recording.compose!(bucket: @project, creator: @user, parent: sprint,
                                recordable: Todo.new, title: "Rangée")
 
-    get todoset_path(@todoset, deplacement: tache.id)
+    get todoset_path(@todoset, deplacement: tache.id, ancienne: 1)
 
     assert_select "h2 a", text: "Sprint"
     assert_select "h2 a", text: I18n.t("ui.taches_libres"), count: 0
@@ -89,12 +90,12 @@ class LooseTodosWebTest < ActionDispatch::IntegrationTest
     patch todo_path(tache)
     assert tache.recordable.reload.completed?
 
-    get todoset_path(@todoset)
+    get todoset_path(@todoset, ancienne: 1)
     bloc = css_select("[data-testid=loose-todos]").first
     assert bloc.css("[data-testid=loose-completed-toggle]").first, "la ligne repliée dit ce qu'elle cache"
     assert_not_includes bloc.css("ul").first&.text.to_s, "Vite fait"
 
-    get todoset_path(@todoset, completed: [ liste.id ])
+    get todoset_path(@todoset, completed: [ liste.id ], ancienne: 1)
     bloc = css_select("[data-testid=loose-todos]").first
     assert_includes bloc.text, "Vite fait", "dépliée, l'accomplie se relit"
   end

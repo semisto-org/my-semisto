@@ -115,7 +115,7 @@ class TodolistTemplatesTest < ActionDispatch::IntegrationTest
   end
 
   test "l'écran des tâches propose d'utiliser un modèle" do
-    get todoset_path(@todoset)
+    get todoset_path(@todoset, ancienne: 1)
     assert_select "[data-testid=todoset-use-template]", 1 do |noeuds|
       assert_equal new_todoset_template_copy_path(@todoset), noeuds.first["href"]
     end

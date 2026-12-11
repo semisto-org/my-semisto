@@ -54,7 +54,7 @@ class ProjectReadOnlyTest < ActionDispatch::IntegrationTest
     get message_path(@message)
     assert_redirected_to "/app/projets/#{@projet.id}/messages/#{@message.id}"
 
-    get todoset_path(@todoset)
+    get todoset_path(@todoset, ancienne: 1)
     assert_response :success
     assert_match "Réunion Academy", response.body
   end

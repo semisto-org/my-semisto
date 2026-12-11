@@ -27,9 +27,12 @@ class TachesDuProjet
     projet if projet && Project.openable_by(user, projet.hub).exists?(id: projet.id)
   end
 
-  def initialize(user, projet)
+  # `q` : le « Filtrer… » de la v1 (`TodosetBoard`), un filtre de VUE (le titre ET le corps des tâches, accents
+  # ignorés) : une liste dont le TITRE correspond reste entière, une liste sans correspondance disparaît.
+  def initialize(user, projet, q: nil)
     @user = user
     @projet = projet
+    @q = q.is_a?(String) ? q.strip.presence : nil
   end
 
   # L'outil Tâches du projet, s'il est installé, actif, et offert par le hub.
@@ -65,7 +68,9 @@ class TachesDuProjet
   end
 
   def tableau
-    board = TodosetBoard.new(todoset)
+    board = TodosetBoard.new(todoset, q: @q)
+    @filtre = board.todo_filter
+    @entieres = board.whole_list_ids
     listes = board.lists.to_a
     ActiveRecord::Associations::Preloader.new(records: listes, associations: { recordable: :rich_text_description }).call
     groupes = Recording.where(recordable_type: "TodoGroup", parent_id: listes.map(&:id)).active
@@ -83,6 +88,14 @@ class TachesDuProjet
       title: todoset.title,
       # #792 : « Afficher les listes terminées », retenu par personne et par outil.
       listes_terminees_affichees: user.view_preference("todoset:#{todoset.id}:completed_lists") == "1",
+      # Le filtre en vigueur (v1 : sous un filtre, les listes terminées ne se replient plus, la recherche l'emporte).
+      filtre: @q,
+      # « Me notifier quand des tâches sont ajoutées » (v1 ISC-890) : l'abonnement de la personne à l'OUTIL.
+      abonne: todoset.subscribed?(user),
+      # Les gestes groupés (v1 #791), pour qui écrit : les personnes à assigner (`assignable_users`, comme `members` de la v1)
+      # et les conteneurs où ranger un lot (listes et groupes, jamais la liste système des tâches libres).
+      personnes: personnes,
+      cibles: cibles(board, listes),
       # « Déplacer… » du ••• de la page (v1 `todosets#move`, ISC-889) : les projets
       # où l'on écrit, le même choix que `gestures` de la spine. Vide en lecture seule.
       destinations: destinations,
@@ -91,8 +104,23 @@ class TachesDuProjet
         taches: board.loose_todos.map { ligne(_1) },
         terminees: board.loose_done.map { ligne(_1) }
       },
-      listes: listes.map { |l| liste(l, groupes.fetch(l.id, []), taches, board.completed_list_ids.include?(l.id)) }
+      listes: listes.filter_map { |l| liste(l, groupes.fetch(l.id, []), taches, board.completed_list_ids.include?(l.id)) }
     }
+  end
+
+  def personnes
+    return [] if projet.read_only_for?(user)
+
+    projet.assignable_users.map { |u| { id: u.id, name: u.display_name } }.sort_by { _1[:name].to_s.downcase }
+  end
+
+  def cibles(board, listes)
+    return [] if projet.read_only_for?(user)
+
+    titres = listes.to_h { [ _1.id, _1.title ] }
+    board.bulk_targets.map do |c|
+      { id: c.id, title: c.title, liste: (titres[c.parent_id] if c.parent_id != todoset.id) }
+    end
   end
 
   def destinations
@@ -104,17 +132,29 @@ class TachesDuProjet
 
   def liste(recording, groupes, taches, terminee)
     toutes = taches.fetch(recording.id, []) + groupes.flat_map { taches.fetch(_1.id, []) }
-    en_cours = ->(ts) { ts.reject { _1.recordable.completed? } }
+    # Sous un filtre (v1 `todosets/_lists`) : seules les tâches retenues, sauf dans une liste trouvée par son titre ;
+    # une liste sans aucune tâche retenue (et dont le titre ne correspond pas) disparaît.
+    entiere = @filtre.nil? || @entieres.include?(recording.id)
+    garde = ->(ts) { entiere ? ts : ts.select { @filtre.include?(_1.id) } }
+    return nil unless entiere || garde.call(toutes).any?
+
+    en_cours = ->(ts) { garde.call(ts.reject { _1.recordable.completed? }) }
+    dans_groupes = groupes.filter_map do |g|
+      ts = en_cours.call(taches.fetch(g.id, []))
+      next if !entiere && garde.call(taches.fetch(g.id, [])).empty?
+
+      { id: g.id, title: g.title, taches: ts.map { ligne(_1) } }
+    end
     {
       id: recording.id,
       title: recording.title,
       description: recording.recordable.description.to_plain_text.to_s.squish.presence,
       terminee: terminee,
       taches: en_cours.call(taches.fetch(recording.id, [])).map { ligne(_1) },
-      groupes: groupes.map { |g| { id: g.id, title: g.title, taches: en_cours.call(taches.fetch(g.id, [])).map { ligne(_1) } } },
+      groupes: dans_groupes,
       # Comme la v1 : les accomplies de toute la liste (groupes compris), sous le
       # pli, dans l'ordre `position, created_at` de la liste entière (NULLS LAST).
-      terminees: toutes.select { _1.recordable.completed? }
+      terminees: garde.call(toutes).select { _1.recordable.completed? }
                        .sort_by { [ _1.position.nil? ? 1 : 0, _1.position.to_i, _1.created_at ] }
                        .map { ligne(_1) }
     }

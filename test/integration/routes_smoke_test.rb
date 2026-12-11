@@ -253,7 +253,7 @@ class RoutesSmokeTest < ActionDispatch::IntegrationTest
       [ "messages#new (Academy)",  new_message_board_message_path(@activity_board) ],
       [ "messages#show (Academy)", message_path(@activity_message) ],
 
-      [ "todosets#show",           todoset_path(@todoset) ],
+      [ "todosets#show",           todoset_path(@todoset, ancienne: 1) ],
       [ "hill_charts#composer",    hill_chart_composer_path(@todoset) ],
       [ "hill_charts#history",     hill_chart_history_path(@todoset) ],
       [ "hill_chart_snapshots#show", hill_chart_snapshot_path(@snapshot) ],

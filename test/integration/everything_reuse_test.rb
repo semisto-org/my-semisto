@@ -61,7 +61,7 @@ class EverythingReuseTest < ActionDispatch::IntegrationTest
   end
 
   test "une TÂCHE porte les mêmes badges que dans sa liste" do
-    get todoset_path(@todoset)
+    get todoset_path(@todoset, ancienne: 1)
     outil = response.body
     get everything_tasks_path(ancienne: 1)
     agrege = response.body

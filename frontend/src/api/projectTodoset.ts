@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "./client";
 import { homeQueryKey } from "./home";
 
@@ -42,6 +42,13 @@ export type TodosetProjet = {
   listes: ListeTaches[];
   // « Déplacer… » de la page : les projets où j'écris (vide en lecture seule).
   destinations?: { id: number; name: string; hq: boolean }[];
+  // Le « Filtrer… » en vigueur (v1 : sous un filtre, les listes terminées ne se replient plus).
+  filtre?: string | null;
+  // « Me notifier quand des tâches sont ajoutées » : mon abonnement à l'outil (v1 ISC-890).
+  abonne?: boolean;
+  // Les gestes groupés (v1 #791), vides en lecture seule : les personnes à assigner, les listes et groupes où ranger un lot.
+  personnes?: { id: number; name: string }[];
+  cibles?: { id: number; title: string; liste: string | null }[];
 };
 
 export type EnTeteProjet = {
@@ -57,11 +64,14 @@ export type TachesDuProjet = { date: string; projet: EnTeteProjet; todoset: Todo
 
 export const projectTodosetKey = (id: string | number) => ["project-todoset", String(id)] as const;
 
-export function useTachesDuProjet(id: string) {
-  return useQuery({
-    queryKey: projectTodosetKey(id),
+// `q` : le « Filtrer… » de la v1 (titre et corps des tâches, accents ignorés), fait au serveur ; changer de filtre garde l'écran monté.
+export function useTachesDuProjet(id: string, q = "") {
+  const filtre = q.trim();
+  return useQuery<TachesDuProjet>({
+    queryKey: [...projectTodosetKey(id), "filtre", filtre],
     queryFn: ({ signal }) =>
-      api<{ project_todoset: TachesDuProjet }>(`/my/projects/${encodeURIComponent(id)}/todoset`, { signal }).then((r) => r.project_todoset),
+      api<{ project_todoset: TachesDuProjet }>(`/my/projects/${encodeURIComponent(id)}/todoset${filtre ? `?q=${encodeURIComponent(filtre)}` : ""}`, { signal }).then((r) => r.project_todoset),
+    placeholderData: keepPreviousData,
   });
 }
 
@@ -177,4 +187,55 @@ export function deplacerDansLOrdre(tous: number[], visibles: number[], id: numbe
   const j = sans.indexOf(voisin);
   sans.splice(vers === "haut" ? j : j + 1, 0, id);
   return sans;
+}
+
+// ── Les gestes de l'outil : « Me notifier… » (v1 ISC-890) et les gestes groupés (v1 #791) ──────────────────────────
+//   · POST/DELETE /recordings/:todosetId/subscription : mon abonnement aux ajouts de l'outil ;
+//   · POST /todosets/:id/todos/bulk { bulk_action, ids, assignee_ids, due_on, days, target_id, confirmed }.
+
+export function useAbonnementOutil(projetId: string) {
+  return useGeste(projetId, (a: { todosetId: number; suivre: boolean; hubId: number }) =>
+    api(`/recordings/${a.todosetId}/subscription`, { method: a.suivre ? "POST" : "DELETE", hubId: a.hubId }),
+  );
+}
+
+export type GesteGroupe = "assign" | "due" | "shift" | "move" | "archive" | "trash";
+export type ResultatGroupe = { bulk_action: GesteGroupe; count: number; absent_assignees: { id: number; name: string; back_on: string | null }[] };
+
+export function useGesteGroupe(projetId: string) {
+  return useGeste(projetId, (a: { todosetId: number; hubId: number; action: GesteGroupe; ids: number[]; personne?: number; echeance?: string; jours?: number; cible?: number }) =>
+    api<ResultatGroupe>(`/todosets/${a.todosetId}/todos/bulk`, {
+      method: "POST",
+      hubId: a.hubId,
+      body: {
+        bulk_action: a.action,
+        ids: a.ids,
+        ...(a.personne ? { assignee_ids: [a.personne] } : {}),
+        ...(a.echeance ? { due_on: a.echeance } : {}),
+        ...(a.jours !== undefined ? { days: a.jours } : {}),
+        ...(a.cible ? { target_id: a.cible } : {}),
+        ...(a.action === "trash" ? { confirmed: true } : {}),
+      },
+    }),
+  );
+}
+
+// Le compte rendu de la v1 (`flash.todos.bulk_*`) : il dit COMBIEN de tâches ont bougé, un lot où certaines n'avaient pas
+// d'échéance en décale moins qu'on n'en avait cochées, et il faut le voir.
+export function compteRendu(action: GesteGroupe, n: number): string {
+  const s = n > 1 ? "s" : "";
+  switch (action) {
+    case "assign":
+      return n === 0 ? "Aucune tâche réassignée." : `${n} tâche${s} réassignée${s}.`;
+    case "due":
+      return n === 0 ? "Aucune échéance posée." : `Échéance posée sur ${n} tâche${s}.`;
+    case "shift":
+      return n === 0 ? "Aucune tâche décalée : les tâches sans échéance ne bougent pas." : `${n} tâche${s} décalée${s}.`;
+    case "move":
+      return n === 0 ? "Aucune tâche déplacée." : `${n} tâche${s} déplacée${s}.`;
+    case "archive":
+      return n === 0 ? "Aucune tâche archivée." : `${n} tâche${s} archivée${s}.`;
+    case "trash":
+      return n === 0 ? "Aucune tâche mise à la corbeille." : `${n} tâche${s} mise${s} à la corbeille.`;
+  }
 }

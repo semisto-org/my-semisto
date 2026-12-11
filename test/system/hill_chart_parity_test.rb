@@ -55,7 +55,7 @@ class HillChartParityTest < ApplicationSystemTestCase
   end
 
   def board!
-    visit todoset_path(@set)
+    visit todoset_path(@set, ancienne: 1)
     assert_selector "h1", text: @set.title, wait: ATTENTE_SERVEUR
   end
 
@@ -87,8 +87,11 @@ class HillChartParityTest < ApplicationSystemTestCase
 
     # Suivre la liste via le vrai bouton (ISC-136) → le chart apparaît.
     click_button "Suivre sur le Hill Chart"
+    # Le geste ramène à la racine des Tâches, que la v1 ne sert plus que sous `?ancienne=1` : on attend l'écriture,
+    # puis on relit la page v1.
+    attendre_en_base!("la liste n'est pas suivie") { list.recordable.reload.tracked_on_hill? }
+    board!
     assert_selector "[data-testid='hill-chart']", wait: ATTENTE_SERVEUR
-    assert list.recordable.reload.tracked_on_hill?
     assert_button "Ne plus suivre sur le Hill Chart"   # bascule
     within "[data-testid='hill-chart']" do
       assert_text "Conception"                          # ISC-138 label = nom de la liste

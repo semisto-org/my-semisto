@@ -24,7 +24,7 @@ class ProjectAccessVisibilityTest < ApplicationSystemTestCase
 
   test "un écran d'OUTIL porte le même libellé, dans son fil" do
     todoset = @project.install_tool!(kind: "todoset", name: "À faire", creator: @user).root_recording
-    visit todoset_path(todoset)
+    visit todoset_path(todoset, ancienne: 1)
     # Le badge suit les miettes mais vit DEHORS du <nav> : un fil d'Ariane est la
     # liste des ancêtres, et le mode d'accès n'en est pas un
     # (`chat_visual_parity_test` compte là-dessus).

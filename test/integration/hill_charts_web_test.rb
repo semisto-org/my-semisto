@@ -42,7 +42,7 @@ class HillChartsWebTest < ActionDispatch::IntegrationTest
 
   # ISC-136 — chart hidden until at least one list is tracked.
   test "the hill chart is hidden when no list is tracked" do
-    get todoset_path(@set)
+    get todoset_path(@set, ancienne: 1)
     assert_response :success
     assert_no_match "data-testid=\"hill-chart\"", response.body
     assert_match "Suivre sur le Hill Chart", response.body
@@ -58,7 +58,7 @@ class HillChartsWebTest < ActionDispatch::IntegrationTest
     assert_equal Todolist::HILL_START, @list.recordable.hill_position
     assert @list.recordable.hill_color.present?
 
-    get todoset_path(@set)
+    get todoset_path(@set, ancienne: 1)
     assert_match "data-testid=\"hill-chart\"", response.body
     assert_match "Conception", response.body
   end
@@ -80,7 +80,7 @@ class HillChartsWebTest < ActionDispatch::IntegrationTest
   # n'empêcherait une passe future de revenir au vocabulaire du dessin.
   test "the hill renders the FR slope labels" do
     post track_on_hill_todolist_path(@list)
-    get todoset_path(@set)
+    get todoset_path(@set, ancienne: 1)
     assert_match I18n.t("ui.hill_figuring"), response.body
     assert_match I18n.t("ui.hill_making"), response.body
     refute_match(/Montée|Descente/, response.body,
@@ -92,7 +92,7 @@ class HillChartsWebTest < ActionDispatch::IntegrationTest
     post track_on_hill_todolist_path(@list)
     delete untrack_on_hill_todolist_path(@list)
     refute @list.recordable.reload.tracked_on_hill?
-    get todoset_path(@set)
+    get todoset_path(@set, ancienne: 1)
     assert_no_match "data-testid=\"hill-chart\"", response.body
   end
 
@@ -122,7 +122,7 @@ class HillChartsWebTest < ActionDispatch::IntegrationTest
     assert_equal 72, snapshot.recordable.positions[@list.id.to_s]
     assert_equal "Bien avancé", snapshot.recordable.note.to_plain_text
 
-    get todoset_path(@set)
+    get todoset_path(@set, ancienne: 1)
     assert_match "Mis à jour", response.body
     assert_match "historique", response.body
   end
@@ -132,7 +132,7 @@ class HillChartsWebTest < ActionDispatch::IntegrationTest
     post track_on_hill_todolist_path(@list)
     post hill_chart_updates_path(@set), params: { positions: { @list.id.to_s => "30" }, notify: "none" }
     post hill_chart_updates_path(@set), params: { positions: { @list.id.to_s => "60" }, notify: "none" }
-    get todoset_path(@set)
+    get todoset_path(@set, ancienne: 1)
     assert_match "1/2", response.body
     # Par le DOM et par `~=`, pas par une chaîne brute : `data-controller` porte
     # une LISTE de mots, et un second contrôleur posé sur ce nœud ferait mentir

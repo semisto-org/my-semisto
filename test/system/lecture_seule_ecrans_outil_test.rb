@@ -69,7 +69,7 @@ class LectureSeuleEcransOutilTest < ApplicationSystemTestCase
     assert_selector "[data-testid=pt-lecture-seule]"
 
     # ── 2. TO-DOS ──────────────────────────────────────────────────────────────
-    visit todoset_path(@todoset)
+    visit todoset_path(@todoset, ancienne: 1)
     assert_text "Préparer le cursus", wait: ATTENTE_SERVEUR
     assert_text "Écrire le programme"
     assert_no_selector "[data-testid=todoset-new-list]"
@@ -96,7 +96,7 @@ class LectureSeuleEcransOutilTest < ApplicationSystemTestCase
     assert_selector "a[href$='/messages/new']", wait: ATTENTE_SERVEUR
     assert_selector "[data-testid=mb-edit-categories]"
 
-    visit todoset_path(@todoset)
+    visit todoset_path(@todoset, ancienne: 1)
     assert_selector "[data-testid=todoset-new-list]", wait: ATTENTE_SERVEUR
 
     visit vault_path(@vault)

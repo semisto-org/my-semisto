@@ -31,7 +31,7 @@ class TodosSingleDueDateTest < ActionDispatch::IntegrationTest
   end
 
   test "le formulaire n'a qu'UN champ de date sous « Échéance »" do
-    get todoset_path(@set, nouvelle_tache: @liste.id)
+    get todoset_path(@set, nouvelle_tache: @liste.id, ancienne: 1)
     form = css_select("[data-testid=todo-add-form]").first
     assert form.css("input[name='todo[due_on]']").one?
     assert_empty form.css("input[name='todo[starts_on]']"), "plus de champ « Du (facultatif) »"
@@ -59,7 +59,7 @@ class TodosSingleDueDateTest < ActionDispatch::IntegrationTest
 
   test "la ligne d'une ancienne tâche à plage ne montre que l'échéance" do
     compose_legacy_range
-    get todoset_path(@set)
+    get todoset_path(@set, ancienne: 1)
     pastille = css_select("[data-testid=todo-line-due]").first
     assert_equal (@lundi + 4).strftime("%d/%m"), pastille.text.strip
     assert_not_includes pastille.text, "→"

@@ -7,6 +7,8 @@ module Api
     #   · cocher : PATCH /recordings/:id { completed } ;
     #   · ajouter : POST /todolists/:id/todos (liste ou groupe),
     #               POST /todosets/:id/todos (tâche libre) ;
+    #   · « Filtrer… » : `?q=` (le titre ET le corps, accents ignorés ; une liste au titre trouvé reste entière) ;
+    #   · gestes groupés (v1 #791) : POST /todosets/:id/todos/bulk ; « Me notifier… » : POST/DELETE /recordings/:id/subscription ;
     #   · « Afficher les listes terminées » : PATCH …/todoset { listes_terminees_affichees },
     #     le choix retenu par personne et par outil (#792, clé fixée côté serveur).
     class MyProjectTodosetsController < BaseController
@@ -16,7 +18,7 @@ module Api
         require_scope!(:projecto)
         return if performed?
 
-        taches = TachesDuProjet.new(Current.user, projet)
+        taches = TachesDuProjet.new(Current.user, projet, q: params[:q])
         noter_la_visite(taches.todoset)
         render json: { project_todoset: taches.as_json }
       end

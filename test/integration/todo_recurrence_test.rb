@@ -238,7 +238,7 @@ class TodoRecurrenceTest < ActionDispatch::IntegrationTest
   # ── Les écrans ─────────────────────────────────────────────────────────────
 
   test "la rangée « Répéter » est masquée sans échéance et révélée avec" do
-    get todoset_path(@set, nouvelle_tache: @liste.id)
+    get todoset_path(@set, nouvelle_tache: @liste.id, ancienne: 1)
     rangee = css_select("[data-testid=todo-add-repeat-row]").first
     assert rangee, "la rangée existe au formulaire de création"
     assert rangee.attributes.key?("hidden"), "sans échéance, elle est masquée — comme chez eux"
@@ -246,7 +246,7 @@ class TodoRecurrenceTest < ActionDispatch::IntegrationTest
     # Une tâche datée en édition : la rangée est offerte d'emblée.
     datee = Recording.compose!(bucket: @project, creator: @user, parent: @liste,
                                recordable: Todo.new(due_on: @lundi), title: "Datée")
-    get todoset_path(@set, edition: datee.id)
+    get todoset_path(@set, edition: datee.id, ancienne: 1)
     rangee = css_select("[data-testid=todo-edit-repeat-row]").first
     assert_not rangee.attributes.key?("hidden"), "avec une échéance, la rangée est visible"
   end
@@ -255,7 +255,7 @@ class TodoRecurrenceTest < ActionDispatch::IntegrationTest
     serie = compose_series
     TodoSeries.new(serie.recordable).advance!(today: @lundi)
 
-    get todoset_path(@set)
+    get todoset_path(@set, ancienne: 1)
     assert_equal 1, css_select("[data-testid=todo-series-badge]").size
     assert_equal 1, css_select("[data-testid=todo-instance-badge]").size
     # La case de la série n'existe pas : son formulaire de bascule non plus.

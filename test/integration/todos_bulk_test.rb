@@ -33,7 +33,8 @@ class TodosBulkTest < ActionDispatch::IntegrationTest
     bulk("shift", days: 7)
     assert_equal [ Date.new(2026, 9, 8), Date.new(2026, 9, 9), Date.new(2026, 9, 10) ],
                  @taches.map { |t| t.recordable.reload.due_on }
-    follow_redirect!
+    # La racine des Tâches mène à React : la page v1 se lit en `?ancienne=1`.
+    get response.location, params: { ancienne: 1 }
     assert_match "3 tâches décalées", response.body
   end
 
@@ -43,7 +44,8 @@ class TodosBulkTest < ActionDispatch::IntegrationTest
                               recordable: Todo.new, title: "Sans date")
     post bulk_todoset_todos_path(@todoset), params: { bulk_action: "shift", days: 7, ids: [ sans.id ] }
     assert_nil sans.recordable.reload.due_on
-    follow_redirect!
+    # La racine des Tâches mène à React : la page v1 se lit en `?ancienne=1`.
+    get response.location, params: { ancienne: 1 }
     assert_match "Aucune tâche décalée", response.body
   end
 
@@ -81,7 +83,8 @@ class TodosBulkTest < ActionDispatch::IntegrationTest
   test "la corbeille sans confirmation est refusée" do
     bulk("trash")
     assert_equal [ "active" ] * 3, @taches.map { |t| t.reload.status }
-    follow_redirect!
+    # La racine des Tâches mène à React : la page v1 se lit en `?ancienne=1`.
+    get response.location, params: { ancienne: 1 }
     assert_match "demande une confirmation", response.body
   end
 
@@ -100,7 +103,8 @@ class TodosBulkTest < ActionDispatch::IntegrationTest
   test "un geste inconnu ou une sélection vide ne fait rien" do
     post bulk_todoset_todos_path(@todoset), params: { bulk_action: "exploser", ids: @taches.map(&:id) }
     assert_equal [ "active" ] * 3, @taches.map { |t| t.reload.status }
-    follow_redirect!
+    # La racine des Tâches mène à React : la page v1 se lit en `?ancienne=1`.
+    get response.location, params: { ancienne: 1 }
     assert_match "Aucune tâche sélectionnée", response.body
   end
 
@@ -121,7 +125,7 @@ class TodosBulkTest < ActionDispatch::IntegrationTest
   end
 
   test "la page porte les cases et la barre" do
-    get todoset_path(@todoset)
+    get todoset_path(@todoset, ancienne: 1)
     assert_response :success
     assert_select "[data-testid=todo-select-box]", 3
     assert_select "[data-testid=todos-bulk-bar]"
@@ -132,7 +136,7 @@ class TodosBulkTest < ActionDispatch::IntegrationTest
   # l'autre n'entre dans un lot.
   test "les accomplies et les séries n'ont pas de case" do
     @taches.first.recordable.complete!(by: @user)
-    get todoset_path(@todoset)
+    get todoset_path(@todoset, ancienne: 1)
     assert_select "[data-testid=todo-select-box]", 2
   end
 

@@ -597,7 +597,9 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
       [ "hill_charts#composer", hill_chart_composer_path(@todoset), "#{base}/taches/hill-chart" ],
       # Racines d'outil, 1/3 : Messages. `tableau` est celui de la page, jamais un autre.
       [ "message_boards#show", message_board_path(@tableau), "#{base}/messages?tableau=#{@tableau.id}" ],
-      [ "message_categories#index", message_board_categories_path(@tableau), "#{base}/messages/categories?tableau=#{@tableau.id}" ]
+      [ "message_categories#index", message_board_categories_path(@tableau), "#{base}/messages/categories?tableau=#{@tableau.id}" ],
+      # Racines d'outil, 2/3 : Tâches. Le premier outil Tâches du projet est celui que lit l'écran React.
+      [ "todosets#show", todoset_path(@todoset), "#{base}/taches" ]
     ]
   end
 
@@ -838,9 +840,9 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
     assert_redirected_to "/app/projets/#{@projet.id}/documents/liens/nouveau?dossier=#{@coffre.id}"
   end
 
-  test "Projets : ce qui reste en v1 reste servi (racines d'outil : Docs, Tâches)" do
+  test "Projets : ce qui reste en v1 reste servi (racine d'outil : Docs)" do
     decor_projets
-    [ vault_path(@coffre), todoset_path(@todoset) ].each do |chemin|
+    [ vault_path(@coffre) ].each do |chemin|
       get chemin
       assert_response :success, chemin
     end
@@ -2437,5 +2439,82 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
     assert_select "[data-testid=mb-cat-all][href*=?]", "ancienne=1"
     assert_select "[data-testid=mb-edit-categories][href*=?]", "ancienne=1"
     assert_select "form input[type=hidden][name=ancienne][value='1']"
+  end
+
+  # --- Racines d'outil, 2/3 : Tâches (todosets#show) ------------------------------------------------------------------
+  # Les lignes « adresse exacte », « ?ancienne=1 / cadre Turbo / prise d'identité », « sans connexion » et « même hub,
+  # non membre » viennent de `lignes_outils`. Ici : ce qui est propre au todoset.
+
+  test "Racines : Tâches : le filtre voyage, nettoyé par la garde ; les états de vue de la v1 ne voyagent pas" do
+    decor_projets
+    base = "/app/projets/#{@projet.id}/taches"
+    get todoset_path(@todoset, q: "  paillage ")
+    assert_redirected_to "#{base}?q=paillage"
+    get todoset_path(@todoset, q: "Hiver", completed: [ @liste.id ], display: "cards", completed_lists: "1")
+    assert_redirected_to "#{base}?q=Hiver"
+    [ { q: "   " }, { q: [ "x" ] }, {} ].each do |params|
+      get todoset_path(@todoset, **params)
+      assert_redirected_to base, params.inspect
+    end
+    # `projet` vient du recording, jamais de la requête.
+    autre = Project.create!(hub: @hub, name: "Potager", kind: "circle", creator: @user)
+    autre.project_memberships.create!(user: @user)
+    get todoset_path(@todoset, projet: autre.id)
+    assert_redirected_to base
+  end
+
+  test "Racines : Tâches : un second outil Tâches, une session Academy, un gabarit et un outil éteint gardent leur page v1" do
+    decor_projets
+    second = @projet.install_tool!(kind: "todoset", name: "Chantier", creator: @user).root_recording
+    session = Project.create!(hub: @hub, name: "Session de taille", kind: "academy", creator: @user)
+    session.project_memberships.create!(user: @user)
+    todoset_a = session.install_tool!(kind: "todoset", name: "À faire", creator: @user).root_recording
+    modele = Project.create!(hub: @hub, name: "Modèle verger", kind: "circle", creator: @user, is_template: true)
+    modele.project_memberships.create!(user: @user)
+    todoset_m = modele.install_tool!(kind: "todoset", name: "À faire", creator: @user).root_recording
+    [ todoset_path(second), todoset_path(todoset_a), todoset_path(todoset_m) ].each do |chemin|
+      get chemin
+      assert_response :success, chemin
+    end
+    @projet.tools.find_by!(kind: "todoset", root_recording_id: @todoset.id).update!(enabled: false)
+    get todoset_path(@todoset)
+    assert_response :success, "un outil éteint n'a pas d'écran React"
+  end
+
+  test "Racines : Tâches : un todoset d'un autre hub, ou inconnu, reste un 404 sans Location (vrais enregistrements)" do
+    decor_projets
+    ailleurs = Project.create!(hub: @other_hub, name: "Ailleurs", kind: "circle", creator: @user)
+    todoset = ailleurs.install_tool!(kind: "todoset", name: "À faire", creator: @user).root_recording
+    [ todoset_path(todoset), todoset_path(id: 0), todoset_path(todoset, ancienne: 1) ].each do |chemin|
+      get chemin
+      assert_response :not_found, chemin
+      assert_nil response.headers["Location"], "#{chemin} : un 404 ne dit pas que l'élément existe"
+    end
+  end
+
+  test "Racines : Tâches : un geste groupé de la v1 finit sur l'écran React, avec son message" do
+    decor_projets
+    html_avant = SpaController.html_path
+    SpaController.html_path = file_fixture("spa.html")
+    post bulk_todoset_todos_path(@todoset), params: { bulk_action: "archive", ids: [ @tache.id ] }
+    assert_redirected_to todoset_path(@todoset)
+    assert_equal "archived", @tache.reload.status
+    notice = flash[:notice]
+    assert notice.present?
+    follow_redirect!
+    assert_redirected_to "/app/projets/#{@projet.id}/taches"
+    follow_redirect!
+    assert_response :success
+    assert_equal notice, Nokogiri::HTML(response.body).at_css('meta[name="flash-notice"]')["content"]
+  ensure
+    SpaController.html_path = html_avant
+  end
+
+  test "Racines : Tâches : la page v1 garde ses liens et son filtre dans la v1 quand elle est demandée en ?ancienne=1" do
+    decor_projets
+    get todoset_path(@todoset, ancienne: 1, q: "Bêcher")
+    assert_response :success
+    assert_select "form input[type=hidden][name=ancienne][value='1']"
+    assert_select "[data-testid=todolist-menu-edit][href*=?]", "ancienne=1"
   end
 end
