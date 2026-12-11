@@ -577,7 +577,7 @@ class ConceptioCoordinationTest < ActionDispatch::IntegrationTest
 
     get projects_path(ancienne: 1)
     projecto = css_select("[data-testid=project-card], [data-testid=project-row]").map { |n| n["data-project-id"] }.compact
-    get search_path(q: "Beauvechain")
+    get search_path(ancienne: 1, q: "Beauvechain")
     recherche = response.body.scan(/Beauvechain/).size
     get everything_path(ancienne: 1)
     totale = response.body.scan(/Beauvechain/).size

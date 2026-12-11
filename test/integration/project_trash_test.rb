@@ -88,13 +88,13 @@ class ProjectTrashTest < ActionDispatch::IntegrationTest
   end
 
   test "le projet corbeillé quitte la recherche" do
-    get search_path(q: "Plan de plantation")
+    get search_path(ancienne: 1, q: "Plan de plantation")
     assert_response :success
     assert_select "[data-testid=search-result]", 1, "le message est trouvable tant que le projet vit"
 
     @project.trash!
 
-    get search_path(q: "Plan de plantation")
+    get search_path(ancienne: 1, q: "Plan de plantation")
     assert_response :success
     # Sur les RÉSULTATS, pas sur le corps : la page réaffiche la requête tapée
     # dans son champ de recherche — un `assert_no_match` sur le HTML entier

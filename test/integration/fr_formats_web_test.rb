@@ -36,7 +36,7 @@ class FrFormatsWebTest < ActionDispatch::IntegrationTest
   end
 
   test "search title uses a non-breaking thin space before the colon" do
-    get search_path(q: "jardin")
+    get search_path(ancienne: 1, q: "jardin")
     assert_response :success
     assert_includes response.body, "&#8239;: « jardin »"
   end

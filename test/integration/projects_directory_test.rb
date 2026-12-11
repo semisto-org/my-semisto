@@ -96,7 +96,7 @@ class ProjectsDirectoryTest < ActionDispatch::IntegrationTest
                          recordable: Message.new, title: "Chrysanthème partagé")
     end
 
-    get search_path(q: "Chrysanthème")
+    get search_path(ancienne: 1, q: "Chrysanthème")
     assert_response :success
     assert_match "Chrysanthème partagé", response.body
     assert_no_match(/Chrysanthème confidentiel/, response.body, "la recherche ne s'élargit pas — ISC-1073")

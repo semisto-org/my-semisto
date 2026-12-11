@@ -151,7 +151,7 @@ class ScheduleCancellationWebTest < ActionDispatch::IntegrationTest
 
   test "la RECHERCHE trouve toujours un événement annulé, et le montre barré" do
     @entry.cancel!(@user)
-    get search_path(q: "Semisto Day")
+    get search_path(ancienne: 1, q: "Semisto Day")
     assert_response :success
     assert_select "[data-testid=search-result]", minimum: 1
     assert_select "[data-testid=cal-event-cancelled]", minimum: 1

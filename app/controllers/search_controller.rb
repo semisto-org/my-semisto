@@ -20,6 +20,11 @@ class SearchController < ApplicationController
   def index
     @q = params[:q].to_s.strip
 
+    # L'écran React `/app/recherche` a toutes les facettes de cette page (outil, tri, période, personne,
+    # chats, archivés, projets, projet courant) et ses quatre sections. `?ancienne=1`, la prise d'identité
+    # et un cadre Turbo gardent la page v1 ; le panneau de saut (`mode=jump`, le ⌘J) reste servi.
+    return if params[:mode] != "jump" && !turbo_frame_request? && redirige_ecran_du_hub_vers_react(**parametres_pour_react)
+
     # Jump-to (ISC-174): the live quick-navigator. Always computed when typing —
     # cheap, scoped to what the user can see, capped small. Rendered as the panel
     # when `mode=jump` (the ⌘J overlay), and alongside results otherwise.
@@ -71,13 +76,43 @@ class SearchController < ApplicationController
     @facet_people   = current_hub.users.par_nom
   end
 
+  helper_method :chemin_recherche
+
+  # Un lien de la page v1 : `?ancienne=1` s'y propage, sinon le premier clic quitterait la v1 demandée.
+  def chemin_recherche(options = {})
+    search_path(params[:ancienne].present? ? options.merge(ancienne: 1) : options)
+  end
+
   private
 
-  def visible_projects
-    admin = current_membership&.admin?
-    current_hub.projects.active.where(is_template: false).order(:name).select do |p|
-      admin || p.access == "all_access" || p.member_ids.include?(Current.user&.id)
+  # Les paramètres de la page v1, BORNÉS, dans leurs noms v1 (la table `RedirectionReact` les renomme) : un
+  # terme de 200 signes, des valeurs connues, des ids entiers (20 projets au plus). `nil` retire la clé, donc
+  # les valeurs par défaut ne voyagent pas. `scope=current` + `project_id` devient la puce de ce projet, comme
+  # le fait `index`. Le hub de la session voyage quand on en a plusieurs : la v1 cherchait dans CE hub, l'écran
+  # React dans tous les miens, sauf demande contraire.
+  def parametres_pour_react
+    entier = ->(v) { v.to_s.match?(/\A\d{1,12}\z/) && v.to_i.positive? ? v.to_s : nil }
+    ids = if params[:scope] == "current" && entier.(params[:project_id])
+      [ params[:project_id].to_s ]
+    else
+      Array(params[:project_ids]).select { _1.is_a?(String) }.filter_map { entier.(_1) }.uniq.first(RecherchePersonnelle::PROJETS_MAX)
     end
+    {
+      q: (@q.first(RecherchePersonnelle::Q_MAX).presence if params[:q].is_a?(String)),
+      tool: (params[:tool] if TOOL_FACETS.key?(params[:tool].to_s)),
+      sort: ("most_recent" if params[:sort] == "most_recent"),
+      range: ("all_time" if params[:range] == "all_time"),
+      person_id: entier.(params[:person_id]),
+      hide_chats: ("1" if params[:hide_chats] == "1"),
+      archived: ("1" if params[:archived] == "1"),
+      project_ids: ids.presence&.join(","),
+      hub: (current_hub.id.to_s if Current.user&.hubs&.many?),
+      scope: nil, project_id: nil, mode: nil, ancienne: nil
+    }
+  end
+
+  def visible_projects
+    Project.consultables_en_recherche(Current.user, current_hub).to_a
   end
 
   def build_results

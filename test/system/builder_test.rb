@@ -60,7 +60,7 @@ class BuilderSystemTest < ApplicationSystemTestCase
     assert_text "Le calendrier saute une semaine"
 
     # ── ET PAR LA RECHERCHE GLOBALE ───────────────────────────────────────────
-    visit search_path(q: "calendrier saute")
+    visit search_path(ancienne: 1, q: "calendrier saute")
     assert_text "Le calendrier saute une semaine", wait: ATTENTE_SERVEUR
   end
 
