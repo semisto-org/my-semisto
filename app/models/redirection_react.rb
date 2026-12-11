@@ -74,7 +74,7 @@
 # boîte de transferts et des rétrospectives, la page d'une liste et d'une tâche, les composeurs de colonne, de carte et de colline, le
 # reporting d'un projet, ses réglages (sauf une description que l'éditeur ne garde pas), et « Modifier mes heures » redirigent aussi (lot 6) ;
 # `?ancienne=1` garde ces pages v1 servies (sondes des lentilles et bancs), comme la prise d'identité et le cadre Turbo d'une modale. Voir le corps de la PR pour l'inventaire des lots suivants.
-# Écrans transverses du hub : « Tout » (le lanceur, les écrans Messages et Tâches, avec le filtre par personne), les Rapports
+# Écrans transverses du hub : « Tout » (le lanceur et ses quatre écrans, Messages, Fichiers, Tâches et Commentaires, avec le filtre par personne), les Rapports
 # (accueil, à venir, en retard, non assignées, débit borné à 7, 30 ou 90 jours, heures), Mon activité, Mes boosts, Mes signets et
 # Mes heures (préréglage ou plage libre) redirigent via `redirige_ecran_du_hub_vers_react`, qui garde la page v1 servie sur
 # `?ancienne=1` et en prise d'identité (les bancs v1 la lisent là).
@@ -82,10 +82,7 @@
 # `/app/taches` : pastilles des assignés, « Voir le message » d'un rappel gardé de côté, réouverture d'un rappel terminé,
 # table et colonne d'une carte, groupement projet puis liste avec la pastille du pôle, périmètre, total, comptes et date
 # d'achèvement sont à l'écran. Le compte rendu d'un geste v1 (`flash[:task_moved]`, `flash[:notice]`) traverse la redirection
-# (`SpaController#avec_metas`). La popup de la barre (`my_tasks#popup`) et les gestes restent servis.
-# Restent servis, faute de parité de l'écran React : dans « Tout », les écrans
-# Commentaires (corps entier, note vocale, pièces jointes, boosts et retrait, menu réagir, modifier, signet, qui a été
-# prévenu, corbeille) et Fichiers (lightbox, menu ouvrir, modifier, télécharger, couleur). Restent servis aussi : le CSV de
+# (`SpaController#avec_metas`). La popup de la barre (`my_tasks#popup`) et les gestes restent servis. Restent servis aussi : le CSV de
 # Mes heures, les tiroirs et la popup de la barre permanente, tous les gestes et la recherche (`search#index`) : l'écran React
 # n'a pas encore ses filtres (personne, projets archivés, discussions, projets et contacts).
 # Le calendrier du hub (`/calendar`, le calendrier d'un projet `/schedules/:id`, `/my/events`, et le composer en page pleine
@@ -423,7 +420,7 @@ module RedirectionReact
     "playbook_pages#edit" => ->(_p, id) { "/app/playbook/pages/#{id}/modifier" },
 
     # --- Les écrans transverses du hub -------------------------------------------------
-    # Tout (le lanceur, Messages et Tâches), les Rapports, Mon activité, les Boosts, les Signets et Mes heures. La
+    # Tout (le lanceur, Messages, Fichiers, Tâches et Commentaires), les Rapports, Mon activité, les Boosts, les Signets et Mes heures. La
     # garde (hub courant) passe avant ; aucun id ne voyage, et ce que la requête porte est BORNÉ par le contrôleur : la personne
     # d'un filtre est un membre du hub (`person_id`), les dates sont des dates, le preset, la période et le type sont ceux que
     # l'écran offre. `?ancienne=1` et la prise d'identité gardent la page v1 (voir `redirige_ecran_du_hub_vers_react`) ; les
@@ -432,6 +429,8 @@ module RedirectionReact
     "everything#index" => ->(_p, _id) { TOUT },
     "everything#messages" => ->(p, _id) { avec("#{TOUT}/messages", p, "person" => "person_id") },
     "everything#tasks" => ->(p, _id) { avec("#{TOUT}/tasks", p, "person" => "person_id") },
+    "everything#files" => ->(p, _id) { avec("#{TOUT}/files", p, "person" => "person_id") },
+    "everything#comments" => ->(p, _id) { avec("#{TOUT}/comments", p, "person" => "person_id") },
     "reports#index" => ->(_p, _id) { RAPPORTS },
     "reports#upcoming" => ->(_p, _id) { "#{RAPPORTS}/a-venir" },
     "reports#overdue" => ->(_p, _id) { "#{RAPPORTS}/retards" },
