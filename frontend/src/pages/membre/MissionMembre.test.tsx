@@ -234,6 +234,47 @@ describe("Une mission de l'Espace Membre", () => {
     }
   });
 
+  it("l'écusson échoue pendant l'attente : la page annonce l'échec, pas « prêt », et le focus ne tombe pas sur BODY", async () => {
+    const admin: Mission = { ...BASE, admin: true, crest: { status: null, error: null, configured: true, attached: false } };
+    const enCours: Mission = { ...admin, crest: { status: "pending", error: null, configured: true, attached: false } };
+    const echoue: Mission = { ...admin, crest: { status: "failed", error: "Magnific n'a pas répondu à temps.", configured: true, attached: false } };
+    let etat: Mission = admin;
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockImplementation((url: string, init?: RequestInit) => {
+        const ok = (b: unknown, s = 200) => Promise.resolve(new Response(JSON.stringify(b), { status: s }));
+        if (url.endsWith("/me")) {
+          return ok({ me: { id: 1, name: "Léa Martin", first_name: "Léa", last_name: "Martin", email: "lea@exemple.org", kind: "member", current_hub: { id: 1, name: "Semisto Wallonie" }, hubs: [], grants: [] } });
+        }
+        const sommaire = repondreSommaireVide(url);
+        if (sommaire) return sommaire;
+        if (url === "/api/v1/my/missions/7/crest" && init?.method === "POST") {
+          etat = enCours;
+          return ok({ member_mission: enCours, notice: "L'écusson est en cours de création : il apparaît d'ici une minute." });
+        }
+        return ok({ member_mission: etat });
+      }),
+    );
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      renderPage("/member/missions/7");
+      fireEvent.click(await screen.findByRole("button", { name: "Générer l'écusson" }));
+      const attente = await screen.findByTestId("mission-crest-pending");
+      await waitFor(() => expect(document.activeElement).toBe(attente));
+
+      etat = echoue;
+      await vi.advanceTimersByTimeAsync(10_500);
+
+      await screen.findByTestId("mission-crest-error");
+      await waitFor(() => expect(screen.getByTestId("vie-annonce")).toHaveTextContent("Magnific n'a pas répondu à temps."));
+      expect(screen.getByTestId("vie-annonce")).not.toHaveTextContent("prêt");
+      await waitFor(() => expect(document.activeElement).not.toBe(document.body));
+      expect(document.activeElement?.id).toBe("mission-crest-generer");
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("un écusson refusé (crest_failed, 422) relit la mission : la carte montre l'échec", async () => {
     const admin: Mission = { ...BASE, admin: true, crest: { status: null, error: null, configured: true, attached: false } };
     const echec: Mission = { ...admin, crest: { status: "failed", error: "L'écusson n'a pas pu être créé (quota atteint).", configured: true, attached: false } };
