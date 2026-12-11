@@ -282,7 +282,7 @@ class TrashPurgeTest < ActionDispatch::IntegrationTest
     ids.each do |id, attendu|
       ligne = items.find { |e| e["id"] == id }
       assert ligne, "le contact ##{id} est à la corbeille du hub"
-      assert_equal attendu, ligne["kept"], "contact ##{id}"
+      attendu.nil? ? assert_nil(ligne["kept"], "contact ##{id}") : assert_equal(attendu, ligne["kept"], "contact ##{id}")
     end
   end
 

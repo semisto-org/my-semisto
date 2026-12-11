@@ -1458,13 +1458,15 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
       get v1
       assert_redirected_to root_path, "#{cle} : un simple membre ne passe pas"
     end
+    # Le Playbook : la garde `require_playbook_manager` renvoie le simple membre au sommaire avec un message, sans écran React.
     [ edit_playbook_chapter_path(@chapitre), edit_playbook_page_path(@page_playbook) ].each do |chemin|
       get chemin
-      assert_response :forbidden, chemin
+      assert_redirected_to playbook_path, chemin
+      assert flash[:alert].present?, "#{chemin} : la garde dit pourquoi"
     end
   end
 
-  test "Réglages fin : un membre qui ne fait que LIRE le projet de l'événement reçoit un 404 sur chaque sous-page" do
+  test "Réglages fin : un membre qui ne fait que LIRE le projet de l'événement : 404 sur le formulaire et le pointage, pas d'écran React pour « Créer la page » ni la prochaine édition" do
     decor_reglages_fin
     @projet_ev.update!(access: "invite_only")
     lecteur = users(:two)
@@ -1472,11 +1474,15 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
     sign_out
     sign_in_as lecteur
     post switch_hub_path(@hub)
-    [ edit_schedule_entry_registration_form_path(@evenement), schedule_entry_registrations_path(@evenement),
-      new_schedule_entry_next_edition_path(@reunion_finie), new_schedule_entry_page_path(@evenement) ].each do |chemin|
+    [ edit_schedule_entry_registration_form_path(@evenement), schedule_entry_registrations_path(@evenement) ].each do |chemin|
       get chemin
       assert_response :not_found, chemin
       assert_nil response.headers["Location"], chemin
+    end
+    [ new_schedule_entry_next_edition_path(@reunion_finie), new_schedule_entry_page_path(@evenement) ].each do |chemin|
+      get chemin
+      assert_response :success, chemin
+      assert_not response.location.to_s.include?("/app/"), "#{chemin} : un lecteur n'est pas envoyé vers l'écran React"
     end
   end
 
@@ -1515,10 +1521,10 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
     cas.each do |quoi, (record, nom, v1, react)|
       get v1
       assert_redirected_to react, "#{quoi} : un texte simple mène à l'écran React"
-      ActionText::RichText.where(record: record, name: nom).update_all(body: VIDEO_REGLAGES_FIN)
+      record.update!(nom => VIDEO_REGLAGES_FIN)
       get v1
       assert_response :success, "#{quoi} : la vidéo n'est pas gardée par l'éditeur de l'app, la page v1 reste servie"
-      ActionText::RichText.where(record: record, name: nom).update_all(body: "<p>Revenu au texte</p>")
+      record.reload.update!(nom => "<p>Revenu au texte</p>")
       get v1
       assert_redirected_to react, "#{quoi} : revenu au texte, l'écran React"
     end

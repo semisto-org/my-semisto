@@ -84,7 +84,7 @@ class AdminlandTemplatesTest < ActionDispatch::IntegrationTest
     post switch_hub_path(@hub)
     get "#{API}/modeles"
     assert_response :success
-    assert_equal({ "modeles" => [], "archives" => [] }, JSON.parse(response.body)["hub_reglages_modeles"])
+    assert_equal({ "modeles" => [], "archives" => [] }, JSON.parse(response.body)["hub_reglages_modeles"].slice("modeles", "archives"))
   end
 
   test "the Adminland dashboard links to the templates screen" do

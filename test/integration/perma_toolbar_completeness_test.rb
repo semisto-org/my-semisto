@@ -109,6 +109,7 @@ class PermaToolbarCompletenessTest < ActionDispatch::IntegrationTest
     hub_settings/reassignments/new
     hub_settings/templates/index
     hub_settings/templates/archived
+    hub_settings/finance_categories/index
   ].freeze
 
   test "chaque écran d'Adminland enfant porte la barre permanente" do
