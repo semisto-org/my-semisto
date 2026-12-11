@@ -29,7 +29,7 @@ class HomeDiscoverabilityTest < ActionDispatch::IntegrationTest
     assert_select "[data-testid=jump-menu-trigger] kbd[data-testid=jump-hint]", 1
     assert_not_includes response.body, "pour chercher ou sauter", "plus de phrase-rappel dans la page"
 
-    get calendar_path
+    get calendar_path(ancienne: 1)
     assert_select "[data-testid=jump-menu-trigger] kbd[data-testid=jump-hint]", 1
   end
 

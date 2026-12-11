@@ -67,7 +67,7 @@ class LinkAffordanceTest < ApplicationSystemTestCase
   test "l'affordance vaut sur plusieurs écrans" do
     [ [ root_path(ancienne: 1), "accueil" ],
       [ project_path(@project), "projet" ],
-      [ my_tasks_path, "mes tâches" ],
+      [ my_tasks_path(ancienne: 1), "mes tâches" ],
       [ my_activity_path(ancienne: 1), "mon activité" ],
       [ my_bookmarks_path(ancienne: 1), "mes bookmarks" ] ].each do |chemin, nom|
       visit chemin

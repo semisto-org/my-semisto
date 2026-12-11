@@ -2877,6 +2877,7 @@ end
       # v2 : « Mes brouillons », tous hubs fusionnés.
       get "my/drafts", to: "my_drafts#index"
       get "agenda", to: "agenda#index"
+      get "agenda/filtres", to: "agenda#filtres"
       # v2 : la liste des projets, tous hubs (« Mes projets » / « Tous les projets »).
       get "my/projects", to: "my_projects#index"
       # v2 : « Nouveau projet », ce que le formulaire propose dans le hub courant.

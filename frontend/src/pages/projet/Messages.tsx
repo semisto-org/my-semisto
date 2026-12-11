@@ -6,6 +6,7 @@ import { FUSEAU } from "../../lib/dates";
 import { Avatar } from "../../ui/Avatar";
 import { Icon } from "../../ui/Icon";
 import { useAnnonceDArrivee } from "./annonceDArrivee";
+import { GestesDeLOutil } from "./GestesDeLOutil";
 
 // L'onglet « Messages » d'un projet, d'après le tableau de messages v1
 // (message_boards/show) : les épinglés à part, en tête, puis les messages du
@@ -145,7 +146,7 @@ export function Messages() {
 
   return (
     <div className="flex max-w-[1120px] flex-col gap-5 pb-10">
-      <Entete donnees={donnees} titre={titre} />
+      <Entete donnees={donnees} titre={titre} annoncer={annoncerArrivee} />
 
       <p role="status" className="sr-only">
         {arrivee || annonce}
@@ -274,7 +275,7 @@ export function Messages() {
   );
 }
 
-function Entete({ donnees, titre }: { donnees: MessagesDuProjet | undefined; titre: React.RefObject<HTMLHeadingElement | null> }) {
+function Entete({ donnees, titre, annoncer }: { donnees: MessagesDuProjet | undefined; titre: React.RefObject<HTMLHeadingElement | null>; annoncer: (t: string) => void }) {
   const { id: projetId } = useParams();
   const outils = donnees?.outils;
   const tableau = donnees?.tableau ?? null;
@@ -302,6 +303,7 @@ function Entete({ donnees, titre }: { donnees: MessagesDuProjet | undefined; tit
           </Link>
         )}
       </div>
+      {donnees && tableau && <GestesDeLOutil recordingId={tableau.id} hubId={donnees.projet.hub_id} annoncer={annoncer} />}
       {donnees && (
         <nav aria-label="Outils du projet" className="flex flex-wrap items-end gap-1 border-b border-loam-900/10">
           <Link to={`/projets/${donnees.projet.id}`} className={`${onglet} border-transparent text-loam-600 hover:text-brand-800`}>

@@ -129,7 +129,8 @@ class MyTasksMoveTest < ActionDispatch::IntegrationTest
     patch move_my_task_path(@tache), params: { destination: "project:#{@pepiniere.id}" }
     assert @tache.reload.parent.recordable.loose?
     assert_equal @pepiniere, @tache.bucket
-    follow_redirect!
+    # Le geste de la page pleine revient sur `my_tasks_path` : la page v1, lue en `?ancienne=1` (sans elle, l'écran React).
+    get my_tasks_path(ancienne: 1)
     assert_select "[data-testid=task-moved]", text: /Pépinière › Tâches libres/
   end
 

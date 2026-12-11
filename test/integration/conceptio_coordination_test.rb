@@ -581,7 +581,7 @@ class ConceptioCoordinationTest < ActionDispatch::IntegrationTest
     recherche = response.body.scan(/Beauvechain/).size
     get everything_path(ancienne: 1)
     totale = response.body.scan(/Beauvechain/).size
-    get calendar_path
+    get calendar_path(ancienne: 1)
     calendrier = [ response.status, response.body.scan(/Beauvechain/).size ]
     get reports_path(ancienne: 1)
     rapports = [ response.status, response.body.scan(/Beauvechain/).size ]

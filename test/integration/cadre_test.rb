@@ -102,7 +102,7 @@ class CadreTest < ActionDispatch::IntegrationTest
     assert_select "[data-testid=cadre] [data-testid=cadre-directory]", 0
     assert_select "[data-testid=cadre-activite][aria-current=page]"
     # « Agenda » s'appelle « Calendrier ».
-    assert_select "[data-testid=cadre] [data-testid=cadre-agenda][href=?][data-cadre-libelle=?]", "/calendar", "Calendrier"
+    assert_select "[data-testid=cadre] [data-testid=cadre-agenda][href=?][data-cadre-libelle=?]", "/app/agenda", "Calendrier"
     # L'avatar ne vit que dans la barre de l'espace membre.
     assert_select "[data-testid=cadre] [data-testid=cadre-identity]", 0
   end
@@ -225,7 +225,7 @@ class CadreTest < ActionDispatch::IntegrationTest
   test "« Outils d'équipe » dans « Outils » pour tout membre de l'équipe" do
     sign_in_as @equipier
     post switch_hub_path(@hub)
-    get calendar_path
+    get calendar_path(ancienne: 1)
     # La page « Outils d'équipe » est en React : l'entrée y mène directement.
     assert_select "[data-testid=cadre] [data-testid=cadre-section-outils] a[data-testid=cadre-outils_equipe][href=?]", "/app/outils"
     assert_select "[data-testid=cadre] a[data-testid=cadre-sondages]", 0

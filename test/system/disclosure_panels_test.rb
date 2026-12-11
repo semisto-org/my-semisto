@@ -271,7 +271,7 @@ class DisclosurePanelsTest < ApplicationSystemTestCase
       # Une « Nouvelle liste » par session listée : aucune ne l'est ici, et le
       # formulaire partagé `todosets/_new_list_form` se mesure sur todosets#show.
       [ "academio/tasks — ajout", academio_tasks_path, 1 ],
-      [ "my_tasks#index — ajout rapide", my_tasks_path, 1 ]
+      [ "my_tasks#index — ajout rapide", my_tasks_path(ancienne: 1), 1 ]
     ]
 
     vus = []

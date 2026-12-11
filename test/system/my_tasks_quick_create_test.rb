@@ -22,7 +22,7 @@ class MyTasksQuickCreateTest < ApplicationSystemTestCase
   end
 
   def ouvrir_popup
-    visit calendar_path
+    visit calendar_path(ancienne: 1)
     find("[data-testid=tray-toggle-tasks]").click
     assert_selector "[data-testid=my-tasks-popup]", visible: true
     wait_for_stimulus("quick-task")

@@ -1400,6 +1400,25 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
     end
   end
 
+  # Mes tâches et « Ce que j'ai confié » : leur écran React (`/app/taches`) est à parité depuis la PR « Mes tâches ».
+  def lignes_taches
+    [
+      [ "my_tasks#index", my_tasks_path, "/app/taches?groupe=projet&vue=toutes" ],
+      [ "my_tasks#assigned", my_assigned_tasks_path, "/app/taches?vue=confiees" ]
+    ]
+  end
+
+  test "Mes tâches et « Ce que j'ai confié » de la v1 redirigent vers l'écran React, avec le filtre et le dépli des terminées" do
+    lignes_taches.each do |cle, v1, react|
+      get v1
+      assert_redirected_to react, "#{cle} (#{v1})"
+    end
+    get my_tasks_path(completed: "1", q: "  greffons  ")
+    assert_redirected_to "/app/taches?q=greffons&vue=terminees"
+    get my_assigned_tasks_path(completed: "1", q: "greffons")
+    assert_redirected_to "/app/taches?fait=1&q=greffons&vue=confiees"
+  end
+
   test "Réglages fin : « Créer la page » mène à la réunion ou à l'événement selon son mode, jamais selon la requête" do
     decor_reglages_fin
     get new_schedule_entry_page_path(@evenement, reunion: "false")
@@ -1584,10 +1603,9 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
     assert_redirected_to hub_settings_root_path
   end
 
-  test "Mes tâches, « Ce que j'ai confié », Tout > Fichiers et Tout > Commentaires ne redirigent pas : la page v1 est servie sans `ancienne`" do
+  test "Tout > Fichiers et Tout > Commentaires ne redirigent pas : la page v1 est servie sans `ancienne`" do
     decor_transverse
-    [ my_tasks_path, my_tasks_path(completed: "1", q: "greffons"), my_assigned_tasks_path, my_assigned_tasks_path(completed: "1"),
-      everything_files_path, everything_files_path(person_id: @collegue.id), everything_comments_path, everything_comments_path(person_id: @collegue.id) ].each do |chemin|
+    [ everything_files_path, everything_files_path(person_id: @collegue.id), everything_comments_path, everything_comments_path(person_id: @collegue.id) ].each do |chemin|
       get chemin
       assert_response :success, chemin
     end
@@ -1645,7 +1663,7 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
   end
 
   test "écrans transverses : sans connexion, la porte d'entrée, jamais l'écran React" do
-    chemins = lignes_transverses.map { |_, v1, _| v1 }
+    chemins = (lignes_transverses + lignes_taches).map { |_, v1, _| v1 }
     sign_out
     chemins.each do |chemin|
       get chemin
@@ -1656,7 +1674,7 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
   test "écrans transverses : sans hub choisi, le choix du hub, jamais l'écran React" do
     # Un compte sans hub courant garde la garde de la v1 (`require_hub`) : la redirection vient APRÈS elle.
     neuf = User.create!(email_address: "sans-hub-transverse@exemple.org", first_name: "Noa", last_name: "Sanshub", password: "secret-secret-1")
-    chemins = lignes_transverses.map { |_, v1, _| v1 }
+    chemins = (lignes_transverses + lignes_taches).map { |_, v1, _| v1 }
     sign_out
     sign_in_as neuf
     chemins.each do |chemin|
@@ -1669,7 +1687,7 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
     decor_transverse
     [ everything_path, everything_messages_path, everything_tasks_path,
       reports_path, upcoming_report_path, overdue_report_path, unassigned_report_path, throughput_report_path, timesheets_report_path,
-      my_activity_path, boosts_path, my_bookmarks_path, my_timesheets_path ].each do |chemin|
+      my_activity_path, boosts_path, my_bookmarks_path, my_timesheets_path, my_tasks_path, my_assigned_tasks_path ].each do |chemin|
       get chemin, params: { ancienne: 1 }
       assert_response :success, chemin
     end
@@ -1678,7 +1696,7 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
   test "écrans transverses : en prise d'identité, la page v1 reste servie (l'écran React ne s'ouvre pas au nom d'un autre)" do
     @user.update!(superadmin: true)
     post network_impersonations_path, params: { user_id: users(:two).id, hub_id: @hub.id }
-    [ everything_path, reports_path, my_activity_path, boosts_path, my_bookmarks_path, my_timesheets_path ].each do |chemin|
+    [ everything_path, reports_path, my_activity_path, boosts_path, my_bookmarks_path, my_timesheets_path, my_tasks_path, my_assigned_tasks_path ].each do |chemin|
       get chemin
       assert_response :success, chemin
       assert_select "[data-testid=impersonation-banner]"
@@ -1692,11 +1710,160 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
     end
   end
 
+  # ── Le calendrier du hub : l'Agenda React (`/calendar`, `/calendar/new`, `/schedules/:id`, `/my/events`) ─────
+
+  def decor_calendrier
+    return if @projet_agenda
+
+    @projet_agenda = Project.create!(hub: @hub, name: "Verger de Yvoir", kind: "circle", creator: @user)
+    @projet_agenda.project_memberships.create!(user: @user)
+    @calendrier_agenda = @projet_agenda.install_tool!(kind: "schedule", name: "Calendrier", creator: @user).root_recording
+    @pole_agenda = @hub.poles.find_or_create_by!(canonical_key: "academy") { |po| po.label = "Academy" }
+    @pole_agenda.update!(enabled: true)
+    @pole_propre = @hub.poles.create!(label: "Jardin des 4 Sources", enabled: true)
+    @collegue_agenda = users(:two) # membre de Wallonie
+    # De VRAIS enregistrements d'un autre hub : une personne qui n'est membre que de là-bas, son projet (avec calendrier) et son pôle.
+    @etranger_agenda = User.create!(email_address: "ailleurs-agenda@exemple.org", first_name: "Ève", last_name: "Ailleurs", password: "secret-secret-1")
+    @other_hub.memberships.create!(user: @etranger_agenda, role: "member")
+    @projet_etranger_agenda = Project.create!(hub: @other_hub, name: "Bosc Català", kind: "circle", creator: @etranger_agenda, access: "all_access")
+    @projet_etranger_agenda.project_memberships.create!(user: @etranger_agenda)
+    Current.set(user: @etranger_agenda, hub: @other_hub) { @projet_etranger_agenda.install_tool!(kind: "schedule", name: "Calendari", creator: @etranger_agenda) }
+    @pole_etranger = @other_hub.poles.create!(label: "Pol d'ailleurs", enabled: true)
+  end
+
+  # [clé de la table, route v1, chemin React attendu]
+  def lignes_calendrier
+    decor_calendrier
+    [
+      [ "calendar#index", calendar_path, "/app/agenda?vue=mois" ],
+      [ "calendar#new_event", new_calendar_event_path(date: "2026-12-03"), "/app/events/new?date=2026-12-03&hub=#{@hub.id}" ],
+      [ "schedules#show", schedule_path(@calendrier_agenda, start: "2026-07-14"), "/app/agenda?date=2026-07-01&projets=#{@projet_agenda.id}&vue=mois" ]
+    ]
+  end
+
+  test "Calendrier : chaque page v1 redirige vers l'Agenda ou le composer React, avec l'adresse exacte" do
+    lignes_calendrier.each do |cle, v1, react|
+      get v1
+      assert_redirected_to react, "#{cle} (#{v1})"
+    end
+  end
+
+  test "Calendrier : tous les filtres de la page v1 s'emportent, dans la langue de l'Agenda" do
+    decor_calendrier
+    get calendar_path(month: "2026-11", scope: "mine", q: "  Taille  ", show: "events_tasks", project_ids: [ @projet_agenda.id ],
+                      poles: [ @pole_agenda.id, @pole_propre.id, "none" ])
+    assert_redirected_to "/app/agenda?date=2026-11-01&poles=academy%2Cpole-#{@pole_propre.id}%2Ctransversal&projets=#{@projet_agenda.id}&q=Taille&scope=moi&show=events_tasks&vue=mois"
+
+    get calendar_path(person_id: @collegue_agenda.id, scope: "mine", starred: "1", view: "agenda")
+    assert_redirected_to "/app/agenda?favoris=1&personne=#{@collegue_agenda.id}&scope=moi&vue=semaine"
+  end
+
+  test "Calendrier : une personne, des projets et des pôles d'un autre hub ne sont jamais emportés (de vrais enregistrements)" do
+    decor_calendrier
+    # La personne n'est pas du hub : le filtre tombe, il ne devient pas celui d'un inconnu.
+    get calendar_path(person_id: @etranger_agenda.id)
+    assert_redirected_to "/app/agenda?vue=mois"
+    # Les pôles d'ailleurs tombent ; le pôle du hub reste.
+    get calendar_path(poles: [ @pole_etranger.id, @pole_agenda.id ])
+    assert_redirected_to "/app/agenda?poles=academy&vue=mois"
+    get calendar_path(poles: [ @pole_etranger.id ])
+    assert_redirected_to "/app/agenda?vue=mois"
+    # Un projet d'ailleurs ne s'emporte pas, et le filtre ne devient pas « tous les projets » : il ne retient rien.
+    get calendar_path(project_ids: [ @projet_etranger_agenda.id ])
+    assert_redirected_to "/app/agenda?projets=0&vue=mois"
+    get calendar_path(project_ids: [ @projet_etranger_agenda.id, @projet_agenda.id ])
+    assert_redirected_to "/app/agenda?projets=#{@projet_agenda.id}&vue=mois"
+  end
+
+  test "Calendrier : les paramètres sont bornés (mois, recherche, affichage, valeurs forgées)" do
+    decor_calendrier
+    get calendar_path(q: "x" * 400, show: "n_importe_quoi", scope: "tout")
+    assert_redirected_to "/app/agenda?q=#{'x' * 100}&vue=mois"
+    get calendar_path(month: "pas-un-mois")
+    assert_redirected_to(%r{/app/agenda\?date=\d{4}-\d{2}-01&vue=mois\z})
+    # Un tableau ou un hash là où l'on attend une valeur simple ne casse rien et ne s'emporte pas.
+    get calendar_path(person_id: [ @collegue_agenda.id ], q: [ "a" ], starred: "1", project_ids: { a: 1 }, poles: { a: 1 })
+    assert_redirected_to "/app/agenda?projets=0&vue=mois"
+  end
+
+  test "Calendrier : le calendrier d'un projet d'un autre hub reste un 404 sans Location, jamais une redirection" do
+    decor_calendrier
+    calendrier = @other_hub.projects.find_by!(name: "Bosc Català").tools.find_by!(kind: "schedule").root_recording
+    get schedule_path(calendrier)
+    assert_response :not_found
+    assert_nil response.headers["Location"]
+    get schedule_path(0)
+    assert_response :not_found
+  end
+
+  test "Calendrier : sans connexion la porte d'entrée, sans hub le choix du hub, jamais l'Agenda" do
+    chemins = lignes_calendrier.map { |_, v1, _| v1 }
+    sign_out
+    chemins.each do |chemin|
+      get chemin
+      assert_redirected_to new_session_path, chemin
+    end
+    neuf = User.create!(email_address: "sans-hub-agenda@exemple.org", first_name: "Noa", last_name: "Sanshub", password: "secret-secret-1")
+    sign_in_as neuf
+    chemins.each do |chemin|
+      get chemin
+      assert_redirected_to hubs_path, chemin
+    end
+  end
+
+  test "Calendrier : sans projet où écrire, « nouvel événement » garde son refus et ne mène pas au composer" do
+    decor_calendrier
+    seul = User.create!(email_address: "seul-agenda@exemple.org", first_name: "Sam", last_name: "Seul", password: "secret-secret-1")
+    @other_hub.memberships.create!(user: seul, role: "member")
+    sign_out
+    sign_in_as seul
+    post switch_hub_path(@other_hub)
+    Project.where(hub: @other_hub).update_all(access: "invite_only")
+    get new_calendar_event_path(date: "2026-12-03")
+    assert_redirected_to calendar_path
+    assert flash[:alert].present?, "la garde dit pourquoi"
+  end
+
+  test "Calendrier : ?ancienne=1 et la prise d'identité gardent la page v1, la modale Turbo et le flux iCal restent servis" do
+    decor_calendrier
+    get calendar_path(ancienne: 1)
+    assert_response :success
+    assert_select "[data-testid=calendar-toolbar-1]"
+    get new_calendar_event_path(ancienne: 1)
+    assert_response :success
+    get new_calendar_event_path(date: "2026-12-03"), headers: { "Turbo-Frame" => "schedule_modal" }
+    assert_response :success
+    get schedule_path(@calendrier_agenda, start: "2026-07-14", ancienne: 1)
+    assert_redirected_to calendar_path(project_ids: [ @projet_agenda.id ], month: "2026-07", ancienne: 1)
+
+    jeton = @user.signed_id(purpose: :calendar_feed)
+    get calendar_feed_path(token: jeton, hub_id: @hub.id)
+    assert_response :success
+    assert_equal "text/calendar", response.media_type
+
+    @user.update!(superadmin: true)
+    post network_impersonations_path, params: { user_id: users(:two).id, hub_id: @hub.id }
+    get calendar_path
+    assert_response :success
+    assert_select "[data-testid=impersonation-banner]"
+  end
+
+  test "Calendrier : la création depuis la modale v1 garde la page v1 d'arrivée, sinon elle mène à l'Agenda" do
+    decor_calendrier
+    params = { project_id: @projet_agenda.id, event: { title: "Visite", starts_at: Time.zone.parse("2026-11-12 10:00"), all_day: "0", recurrence: "none" } }
+    post calendar_events_path, params: params
+    assert_redirected_to calendar_path(month: "2026-11")
+    follow_redirect!
+    assert_redirected_to "/app/agenda?date=2026-11-01&vue=mois"
+    post calendar_events_path(ancienne: 1), params: params
+    assert_redirected_to calendar_path(month: "2026-11", ancienne: 1)
+  end
+
   test "la table RedirectionReact n'a pas d'entrée sans ligne ici, ni l'inverse (sauf les fils, testés à part)" do
     decor_projets
     decor_reglages_fin
     decor_transverse
-    assert_equal (RedirectionReact::ENTREES.keys.reject { |cle| cle.start_with?("my_semisto/") } - [ "academio/experience_conversations#show" ]).sort, (lignes + lignes_reglages + lignes_projets + lignes_outils + lignes_pages_de_projet + lignes_gestes + lignes_evenements + lignes_transverses + lignes_reglages_fin).map(&:first).sort
+    assert_equal (RedirectionReact::ENTREES.keys.reject { |cle| cle.start_with?("my_semisto/") } - [ "academio/experience_conversations#show" ]).sort, (lignes + lignes_reglages + lignes_projets + lignes_outils + lignes_pages_de_projet + lignes_gestes + lignes_evenements + lignes_transverses + lignes_reglages_fin + lignes_calendrier + lignes_taches).map(&:first).sort
   end
 
   test "le fil d'une conversation Experience : id du hub redirigé vers son fil React" do

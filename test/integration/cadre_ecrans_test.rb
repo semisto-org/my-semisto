@@ -57,7 +57,7 @@ class CadreEcransTest < ActionDispatch::IntegrationTest
   end
 
   test "dans le cadre, le calendrier du hub replie l'en-tête" do
-    get calendar_path
+    get calendar_path(ancienne: 1)
     assert_response :success
     assert_select "header[data-tn-entete=shell].lg\\:hidden", 1
     assert_select "[data-testid=cadre-services]", 1
@@ -129,7 +129,7 @@ class CadreEcransTest < ActionDispatch::IntegrationTest
 
   test "dans le cadre, le reste suit : Activité, Réglages du hub, rapports, Mes tâches" do
     # Les rapports et les réglages du hub sont des écrans React, comme Mes tâches : leur page v1 se lit en `?ancienne=1`, que mesurent les sondes.
-    [ activity_feed_path, hub_settings_root_path(ancienne: 1), reports_path(ancienne: 1), my_tasks_path ].each do |chemin|
+    [ activity_feed_path, hub_settings_root_path(ancienne: 1), reports_path(ancienne: 1), my_tasks_path(ancienne: 1) ].each do |chemin|
       get chemin
       follow_redirect! if response.redirect?
       assert_response :success, chemin

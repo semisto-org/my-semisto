@@ -12,6 +12,11 @@ module Api
       class MessageCategoriesController < BaseController
         before_action :load_board
 
+        # « Nouvelles du mois » au QG : réservée aux admins du hub (règle #1807), comme sa pose sur un message.
+        rescue_from MessageCategory::Reserved do
+          render_error("category_reserved", :forbidden)
+        end
+
         # GET /message_boards/{id}/categories
         def index
           MessageCategory.seed_defaults!(@board.bucket) if @board.bucket.writable_by?(Current.user)
@@ -21,7 +26,7 @@ module Api
         # POST /message_boards/{id}/categories — `name` (requis), `emoji`.
         def create
           exiger_ecriture!(@board.bucket)
-          category = MessageCategory.append(@board.bucket, category_params)
+          category = MessageCategory.append(@board.bucket, category_params, by: Current.user)
           return render_invalid_category(category) unless category.persisted?
 
           render json: { category: category_json(category) }, status: :created
@@ -31,7 +36,7 @@ module Api
         def update
           exiger_ecriture!(@board.bucket)
           category = scoped.find(params[:category_id])
-          return render_invalid_category(category) unless category.rename(category_params)
+          return render_invalid_category(category) unless category.rename(category_params, by: Current.user)
 
           render json: { category: category_json(category) }
         end
@@ -39,7 +44,7 @@ module Api
         # DELETE /message_boards/{id}/categories/{category_id}
         def destroy
           exiger_ecriture!(@board.bucket)
-          scoped.find(params[:category_id]).discard!
+          scoped.find(params[:category_id]).discard!(by: Current.user)
           head :no_content
         end
 

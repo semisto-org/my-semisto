@@ -168,7 +168,7 @@ describe("Projets : À lire, récents, raccourcis, teinte", () => {
     ]);
     const nav = screen.getByRole("navigation", { name: "Raccourcis" });
     expect(within(nav).getByRole("link", { name: "Activité" })).toHaveAttribute("href", "/activity");
-    expect(within(nav).getByRole("link", { name: "Calendrier" })).toHaveAttribute("href", "/calendar");
+    expect(within(nav).getByRole("link", { name: "Calendrier" })).toHaveAttribute("href", "/agenda");
     expect(within(nav).getByRole("link", { name: "Tous les projets" })).toHaveAttribute("href", "/projets?vue=tous");
   });
 

@@ -97,7 +97,7 @@ class FormsDs252Test < ActionDispatch::IntegrationTest
     project.project_memberships.create!(user: @user)
     project.install_tool!(kind: "schedule", name: "Calendrier", creator: @user)
 
-    get new_calendar_event_path
+    get new_calendar_event_path(ancienne: 1)
     assert_response :success
 
     # G1 — le calendrier général monte désormais le composer RICHE partagé
