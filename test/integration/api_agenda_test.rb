@@ -213,7 +213,7 @@ class ApiAgendaTest < ActionDispatch::IntegrationTest
     memberships(:one_wallonie).update_column(:role, "member")
     prive = Project.create!(hub: @hub, name: "Chez les autres", kind: "circle", creator: @autre, access: "invite_only")
     prive.project_memberships.create!(user: @autre)
-    tache("Pas la mienne", projet: prive, createur: @autre)
+    Current.set(user: @autre, hub: @hub) { tache("Pas la mienne", projet: prive, createur: @autre) }
     ranges = Project.create!(hub: @hub, name: "Rangé", kind: "circle", creator: @moi)
     ranges.project_memberships.create!(user: @moi)
     tache("Dans un projet rangé", projet: ranges)
