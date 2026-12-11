@@ -17,6 +17,6 @@ class BoostShortcutTest < ApplicationSystemTestCase
 
     # Shift+O → /boosts.
     find("body").send_keys([ :shift, "o" ])
-    assert_current_path "/boosts", wait: ATTENTE_SERVEUR
+    assert_current_path "/app/boosts", wait: ATTENTE_SERVEUR
   end
 end

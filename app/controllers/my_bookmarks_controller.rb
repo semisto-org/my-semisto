@@ -2,6 +2,8 @@ class MyBookmarksController < ApplicationController
   before_action :require_hub
 
   def index
+    return if redirige_ecran_du_hub_vers_react
+
     @recordings = bookmarked
   end
 

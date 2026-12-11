@@ -579,11 +579,11 @@ class ConceptioCoordinationTest < ActionDispatch::IntegrationTest
     projecto = css_select("[data-testid=project-card], [data-testid=project-row]").map { |n| n["data-project-id"] }.compact
     get search_path(q: "Beauvechain")
     recherche = response.body.scan(/Beauvechain/).size
-    get everything_path
+    get everything_path(ancienne: 1)
     totale = response.body.scan(/Beauvechain/).size
     get calendar_path
     calendrier = [ response.status, response.body.scan(/Beauvechain/).size ]
-    get reports_path
+    get reports_path(ancienne: 1)
     rapports = [ response.status, response.body.scan(/Beauvechain/).size ]
     get panneau_notifications_path
     notifications = [ response.status, response.body.scan(/Beauvechain/).size ]

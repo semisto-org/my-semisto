@@ -71,6 +71,20 @@
 # boîte de transferts et des rétrospectives, la page d'une liste et d'une tâche, les composeurs de colonne, de carte et de colline, le
 # reporting d'un projet, ses réglages (sauf une description que l'éditeur ne garde pas), et « Modifier mes heures » redirigent aussi (lot 6) ;
 # `?ancienne=1` garde ces pages v1 servies (sondes des lentilles et bancs), comme la prise d'identité et le cadre Turbo d'une modale. Voir le corps de la PR pour l'inventaire des lots suivants.
+# Écrans transverses du hub : « Tout » (le lanceur, les écrans Messages et Tâches, avec le filtre par personne), les Rapports
+# (accueil, à venir, en retard, non assignées, débit borné à 7, 30 ou 90 jours, heures), Mon activité, Mes boosts, Mes signets et
+# Mes heures (préréglage ou plage libre) redirigent via `redirige_ecran_du_hub_vers_react`, qui garde la page v1 servie sur
+# `?ancienne=1` et en prise d'identité (les bancs v1 la lisent là).
+# Restent servis, faute de parité de l'écran React : Mes tâches (`my_tasks#index`, ses « Terminées », et `my_tasks#assigned`,
+# « Ce que j'ai confié »), faute de pastilles des assignés par ligne, de « Voir le message » d'un rappel né d'un message gardé,
+# de réouverture d'un rappel terminé, de table et colonne d'une carte, du groupement projet puis liste avec pastille du pôle,
+# de date d'achèvement, de comptes et de périmètre annoncé dans « Ce que j'ai confié » ; et, dans « Tout », les écrans
+# Commentaires (corps entier, note vocale, pièces jointes, boosts et retrait, menu réagir, modifier, signet, qui a été
+# prévenu, corbeille) et Fichiers (lightbox, menu ouvrir, modifier, télécharger, couleur). Restent servis aussi : le CSV de
+# Mes heures, les tiroirs et la popup de la barre permanente, tous les gestes, le calendrier v1 (`/calendar`,
+# `schedules#show`, `/my/events`, dont la modale « nouvel événement ») et la recherche (`search#index`) : l'écran React n'a pas
+# encore leurs filtres (couche des tâches datées, filtre par personne, « À venir », abonnement iCal, phrase de saison ;
+# personne, projets archivés, discussions, projets et contacts).
 # `test/integration/redirections_react_test.rb` parcourt cette table.
 module RedirectionReact
   ACADEMY = "/app/academy".freeze
@@ -87,6 +101,8 @@ module RedirectionReact
   REUNIONS = "/app/meetings".freeze
   PROJETS = "/app/projets".freeze
   EVENEMENTS = "/app/events".freeze
+  TOUT = "/app/everything".freeze
+  RAPPORTS = "/app/rapports".freeze
   # Les paramètres d'une liste de pièces (Dépenses, Recettes), les mêmes des deux côtés ;
   # `filtres=aucun` dit « liste volontairement sans filtre » (la mémoire ne la remplace pas).
   LISTE_PIECES = %w[structure_id exercice status q quarter pole_id project_id justificatif montant_min montant_max piece filtres].freeze
@@ -338,6 +354,34 @@ module RedirectionReact
     "reporting#show" => ->(_p, id) { "#{PROJETS}/#{id}/reporting" },
     "projects#edit" => ->(_p, id) { "#{PROJETS}/#{id}/reglages" },
     "timesheets#edit" => ->(p, id) { avec("/app/timesheets/#{id}/edit", p, "retour") },
+
+    # --- Les écrans transverses du hub -------------------------------------------------
+    # Tout (le lanceur, Messages et Tâches), les Rapports, Mon activité, les Boosts, les Signets et Mes heures. La
+    # garde (hub courant) passe avant ; aucun id ne voyage, et ce que la requête porte est BORNÉ par le contrôleur : la personne
+    # d'un filtre est un membre du hub (`person_id`), les dates sont des dates, le preset, la période et le type sont ceux que
+    # l'écran offre. `?ancienne=1` et la prise d'identité gardent la page v1 (voir `redirige_ecran_du_hub_vers_react`) ; les
+    # exports (CSV), les panneaux de la barre (`tray`, `popup`), les gestes (POST, PATCH, DELETE) et le calendrier ne sont jamais
+    # redirigés par ces entrées.
+    "everything#index" => ->(_p, _id) { TOUT },
+    "everything#messages" => ->(p, _id) { avec("#{TOUT}/messages", p, "person" => "person_id") },
+    "everything#tasks" => ->(p, _id) { avec("#{TOUT}/tasks", p, "person" => "person_id") },
+    "reports#index" => ->(_p, _id) { RAPPORTS },
+    "reports#upcoming" => ->(_p, _id) { "#{RAPPORTS}/a-venir" },
+    "reports#overdue" => ->(_p, _id) { "#{RAPPORTS}/retards" },
+    "reports#unassigned" => ->(_p, _id) { "#{RAPPORTS}/non-assignes" },
+    # Le débit : l'écran React offre 7, 30 ou 90 jours (comme la v1) et les trois types ; le reste tombe.
+    "reports#throughput" => ->(p, _id) {
+      bornes = { "days" => (p["days"] if %w[7 30 90].include?(p["days"])), "kind" => (p["kind"] if %w[todo card].include?(p["kind"])) }.compact
+      avec("#{RAPPORTS}/debit", bornes, "days", "kind")
+    },
+    # Les feuilles de temps : dates, personne et projet sont ceux que la garde a retenus (personne du hub, projet actif du hub).
+    "reports#timesheets" => ->(p, _id) { avec("#{RAPPORTS}/timesheets", p, "from", "to", "person_id", "project_id") },
+    # Mes tâches (`my_tasks#index`, `#assigned`) ne figure PAS ici : l'écran React n'est pas à parité (voir l'en-tête).
+    "my_activity#index" => ->(p, _id) { avec("/app/my/activity", p, "q") },
+    "boosts#index" => ->(_p, _id) { "/app/boosts" },
+    "my_bookmarks#index" => ->(_p, _id) { "/app/bookmarks" },
+    # Mes heures : un preset connu, ou deux dates (lues par `MyTimesheetsReport.date`) qui priment. Le CSV reste servi.
+    "my_timesheets#index" => ->(p, _id) { avec("/app/my/timesheets", p, "preset", "from", "to") },
 
     # --- Compte ----------------------------------------------------------------
     "account#show" => ->(_p, _id) { COMPTE },

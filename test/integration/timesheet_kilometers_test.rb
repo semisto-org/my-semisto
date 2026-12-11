@@ -45,7 +45,7 @@ class TimesheetKilometersTest < ActionDispatch::IntegrationTest
   test "« Mes heures » affiche les kilomètres, et se tait quand il n'y en a pas" do
     ligne(km: 42)
     ligne(km: 0)
-    get my_timesheets_path
+    get my_timesheets_path(ancienne: 1)
     assert_response :success
     assert_select "[data-testid=timesheet-km]", 1
     assert_match "42 km", response.body

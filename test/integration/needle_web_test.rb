@@ -25,7 +25,7 @@ class NeedleWebTest < ActionDispatch::IntegrationTest
     assert_no_match(/Risque modéré/, response.body,
       "la santé du projet est masquée : son libellé ne doit plus paraître sur la page projet")
 
-    get reports_path
+    get reports_path(ancienne: 1)
     assert_no_match(/Risque modéré/, response.body,
       "Mission Control est masqué avec la jauge qui l'alimente")
     assert_select "[data-testid=mission-control]", 0

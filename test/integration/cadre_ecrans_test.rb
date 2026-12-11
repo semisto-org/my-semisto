@@ -64,7 +64,7 @@ class CadreEcransTest < ActionDispatch::IntegrationTest
   end
 
   test "dans le cadre, Mes heures replie l'en-tête" do
-    get my_timesheets_path
+    get my_timesheets_path(ancienne: 1)
     assert_response :success
     assert_select "header[data-tn-entete=shell].lg\\:hidden", 1
     assert_select "[data-testid=cadre-services]", 1
@@ -128,11 +128,12 @@ class CadreEcransTest < ActionDispatch::IntegrationTest
   end
 
   test "dans le cadre, le reste suit : Activité, Réglages du hub, rapports, Mes tâches" do
-    [ activity_feed_path, hub_settings_root_path, reports_path, my_tasks_path ].each do |chemin|
+    # Les rapports et Mes tâches sont des écrans React : leur page v1 se lit en `?ancienne=1`, que mesurent les sondes.
+    [ activity_feed_path, hub_settings_root_path, reports_path(ancienne: 1), my_tasks_path ].each do |chemin|
       get chemin
       follow_redirect! if response.redirect?
       assert_response :success, chemin
-      assert request.path.start_with?(chemin), "#{chemin} → #{request.path}"
+      assert request.path.start_with?(chemin.split("?").first), "#{chemin} → #{request.path}"
       assert_select "header[data-tn-entete=shell].lg\\:hidden", 1
       assert_select "[data-testid=cadre-services]", 1
     end

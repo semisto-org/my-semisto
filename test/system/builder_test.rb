@@ -51,7 +51,7 @@ class BuilderSystemTest < ApplicationSystemTestCase
     js_click "[data-testid=pt-bookmark]"
     assert_selector "[data-testid=pt-bookmark][data-state=on]", wait: ATTENTE_SERVEUR
 
-    visit my_bookmarks_path
+    visit my_bookmarks_path(ancienne: 1)
     assert_text "Le calendrier saute une semaine", wait: ATTENTE_SERVEUR
 
     # ── LA RETROUVER DANS « MES DEMANDES » ────────────────────────────────────

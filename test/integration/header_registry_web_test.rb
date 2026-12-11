@@ -34,11 +34,11 @@ class HeaderRegistryWebTest < ActionDispatch::IntegrationTest
     [
       new_project_path(return_to: "conceptio"), # sans return_to, la page est celle de l'app React
       document_path(@document),
-      reports_path,
-      my_timesheets_path,
+      reports_path(ancienne: 1),
+      my_timesheets_path(ancienne: 1),
       hub_settings_root_path,
       activity_feed_path,
-      everything_path,
+      everything_path(ancienne: 1),
       new_message_board_message_path(@board)
     ].each { |path| assert_canon_header(path) }
   end

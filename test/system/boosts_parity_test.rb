@@ -133,7 +133,7 @@ class BoostsParityTest < ApplicationSystemTestCase
     visit root_path(ancienne: 1)
     assert_selector "a[href='#{boosts_path}']", visible: :all
 
-    visit boosts_path
+    visit boosts_path(ancienne: 1)
     # ISC-188 — titre de la page.
     #
     # #1042 — CAUSE NOMMÉE : VRAI DÉFAUT, pas une instabilité. Le titre était

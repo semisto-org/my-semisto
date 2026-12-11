@@ -25,7 +25,7 @@ class TimesheetsWebTest < ActionDispatch::IntegrationTest
     assert_match "Plantation", response.body
     assert_match "2.5", response.body
 
-    get my_timesheets_path
+    get my_timesheets_path(ancienne: 1)
     assert_response :success
     assert_match "Jardin Dupont", response.body
     # #262 étendu (passe visuelle import 2026-07-07) : les heures de LIGNE aussi en
@@ -39,7 +39,7 @@ class TimesheetsWebTest < ActionDispatch::IntegrationTest
     post project_timesheets_path(@project), params: { timesheet: { worked_on: "2026-07-01", hours: "3.0", description: "Taille", billable: "1" } }
 
     # Le lien d'export est présent sur la page HTML.
-    get my_timesheets_path
+    get my_timesheets_path(ancienne: 1)
     assert_select "[data-testid=timesheets-csv]", 1
 
     # L'export CSV renvoie un fichier CSV avec en-tête + la ligne.
@@ -140,7 +140,7 @@ class TimesheetsWebTest < ActionDispatch::IntegrationTest
     post project_timesheets_path(@project), params: { timesheet: { worked_on: Date.current.to_s, hours: "4", description: "Défrichage", billable: "1" } }
     @project.update!(time_tracking_enabled: false)
 
-    get my_timesheets_path
+    get my_timesheets_path(ancienne: 1)
     assert_response :success
     # The logged entry (its description) no longer appears — it was excluded. The
     # project name itself can still show in navigation, so we assert on the entry.

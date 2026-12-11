@@ -109,7 +109,7 @@ class ProjectsDirectoryTest < ActionDispatch::IntegrationTest
                          recordable: Message.new, title: "Rhododendron confidentiel")
     end
 
-    get everything_path
+    get everything_path(ancienne: 1)
     assert_response :success
     assert_no_match(/Rhododendron confidentiel/, response.body)
   end
