@@ -3,4 +3,4 @@
 fr:
   academio:
     payments:
-      impersonation_refused: "En prise d'identité, tu regardes les paiements sans pouvoir encaisser, rembourser ni envoyer un lien au nom de la personne."
+      impersonation_refused: "En prise d'identité, tu regardes les paiements sans pouvoir encaisser, rembourser, envoyer un lien, relancer l'acompte ni poser, envoyer ou retirer l'échéancier au nom de la personne."

@@ -653,7 +653,7 @@ function messageErreur(e: unknown, outil = false): string {
   if (e instanceof ApiError) {
     if (e.code === "impersonation_refused") {
       const m = (e.details.error as { message?: string } | undefined)?.message;
-      return m || "En prise d'identité, tu regardes les paiements sans pouvoir encaisser, rembourser ni envoyer un lien au nom de la personne.";
+      return m || "En prise d'identité, tu regardes les paiements sans pouvoir encaisser, rembourser, envoyer un lien, relancer l'acompte ni poser, envoyer ou retirer l'échéancier au nom de la personne.";
     }
     if (e.code === "participant_already_registered") return `Cette personne est déjà inscrite à ${outil ? "la liste" : "la session"}.`;
     if (e.code === "read_only_project") return `Tu ne fais que lire ${outil ? "cette liste" : "cette session"} : ce geste ne t'est pas ouvert.`;
@@ -1053,6 +1053,7 @@ function Encaisser({ id, l, gestes }: { id: string; l: Inscription; gestes: Gest
         ccEmail={gestes.formulaire.plan_cc_email}
         announce={gestes.annoncer}
         focusAfterReread={(quoi, depuis) => gestes.viser({ inscription: l.id, quoi }, gestes.page, depuis)}
+        outil={!!gestes.page.outil}
       />
     </div>
   );

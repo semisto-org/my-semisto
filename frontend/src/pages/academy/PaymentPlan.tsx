@@ -40,16 +40,19 @@ const PILL: Record<string, string> = {
 const longDay = (iso: string) =>
   new Intl.DateTimeFormat("fr-BE", { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(`${iso.slice(0, 10)}T00:00:00Z`));
 
+const REFUS_PRISE_D_IDENTITE = "En prise d'identité, tu regardes les paiements sans pouvoir encaisser, rembourser, envoyer un lien, relancer l'acompte ni poser, envoyer ou retirer l'échéancier au nom de la personne.";
+
 // What the server says when it refuses, in words for the person.
-export function planErrorText(e: unknown): string {
+export function planErrorText(e: unknown, outil = false): string {
   if (e instanceof ApiError) {
     const message = (e.details as { error?: { message?: string } } | undefined)?.error?.message;
+    if (e.code === "impersonation_refused") return message || REFUS_PRISE_D_IDENTITE;
     if (e.code === "invalid_payment_plan" && message) return message;
     if (e.code === "no_email") return "Rien n'est parti : pas d'adresse e-mail, ou l'inscription est annulée.";
     if (e.code === "no_payment_plan") return "Cette inscription n'a plus d'échéancier.";
     if (e.code === "already_paid") return "Cette échéance est déjà payée.";
     if (e.code === "not_unmarkable") return message ?? "Seul un paiement coché à la main se décoche ici.";
-    if (e.code === "read_only_project") return "Tu ne fais que lire cette session : ce geste ne t'est pas ouvert.";
+    if (e.code === "read_only_project") return `Tu ne fais que lire ${outil ? "cette liste" : "cette session"} : ce geste ne t'est pas ouvert.`;
   }
   return "Ça n'a pas marché : réessaie.";
 }
@@ -67,9 +70,11 @@ export type PaymentPlanProps = {
   // Puts the focus on the row's plan (its heading, or the next box to tick)
   // once the page is read again, unless the person went elsewhere meanwhile.
   focusAfterReread: (what: "plan" | "echeance", from: Element | null) => void;
+  // Dans l'outil Participants d'un projet, on parle de « cette liste », pas de « cette session ».
+  outil?: boolean;
 };
 
-export function PaymentPlan({ registration: r, listId, reminderDays, ccEmail, announce, focusAfterReread }: PaymentPlanProps) {
+export function PaymentPlan({ registration: r, listId, reminderDays, ccEmail, announce, focusAfterReread, outil = false }: PaymentPlanProps) {
   const plan = r.echeancier;
   const markPaid = useEcheancePayee(listId);
   const unmark = useUnmarkInstallment(listId);
@@ -104,7 +109,7 @@ export function PaymentPlan({ registration: r, listId, reminderDays, ccEmail, an
         announce(said);
         focusAfterReread(what, from);
       },
-      (e) => setError(planErrorText(e)),
+      (e) => setError(planErrorText(e, outil)),
     );
   };
 
@@ -197,7 +202,7 @@ export function PaymentPlan({ registration: r, listId, reminderDays, ccEmail, an
                     },
                     (e) => {
                       setConfirming(false);
-                      setError(planErrorText(e));
+                      setError(planErrorText(e, outil));
                       focusAfter(`${prefix}-remove`);
                     },
                   );
@@ -227,7 +232,7 @@ export function PaymentPlan({ registration: r, listId, reminderDays, ccEmail, an
                   setError(null);
                   deliver.mutateAsync({ registrationId: r.id }).then(
                     (res) => announce(`Échéancier envoyé à ${res.sent_to}, copie à ${ccEmail}.`),
-                    (e) => setError(planErrorText(e)),
+                    (e) => setError(planErrorText(e, outil)),
                   );
                 }}
                 className={secondary}
@@ -275,6 +280,7 @@ export function PaymentPlan({ registration: r, listId, reminderDays, ccEmail, an
           registration={r}
           listId={listId}
           autoFocus={!!plan}
+          outil={outil}
           onSaved={(from) => {
             announce(`Échéancier de ${r.nom} enregistré.`);
             setEditing(false);
@@ -303,6 +309,7 @@ function PlanForm({
   registration: r,
   listId,
   autoFocus,
+  outil,
   onSaved,
   onCancel,
 }: {
@@ -311,6 +318,7 @@ function PlanForm({
   registration: Inscription;
   listId: number;
   autoFocus: boolean;
+  outil: boolean;
   onSaved: (from: Element | null) => void;
   onCancel?: () => void;
 }) {
@@ -364,8 +372,8 @@ function PlanForm({
         onError: (x) => {
           const field = x instanceof ApiError ? (x.details as { error?: { field?: string } } | undefined)?.error?.field : undefined;
           const match = field?.match(/^installments\.(\d+)\.(amount|due_on)$/);
-          if (match) refuse({ row: Number(match[1]), field: match[2] as "amount" | "due_on", text: planErrorText(x) });
-          else setServerError(planErrorText(x));
+          if (match) refuse({ row: Number(match[1]), field: match[2] as "amount" | "due_on", text: planErrorText(x, outil) });
+          else setServerError(planErrorText(x, outil));
         },
       },
     );

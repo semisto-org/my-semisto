@@ -50,7 +50,7 @@ function detailDe(e: unknown): Record<string, unknown> {
 
 // Le refus commun à tous les gestes de la fiche, sinon le repli du geste.
 // `outil` : dans l'outil d'un projet on parle de la liste, pas de la session.
-const REFUS_PRISE_D_IDENTITE = "En prise d'identité, tu regardes les paiements sans pouvoir encaisser, rembourser ni envoyer un lien au nom de la personne.";
+const REFUS_PRISE_D_IDENTITE = "En prise d'identité, tu regardes les paiements sans pouvoir encaisser, rembourser, envoyer un lien, relancer l'acompte ni poser, envoyer ou retirer l'échéancier au nom de la personne.";
 function messageCommun(e: unknown, repli: string, outil = false): string {
   const code = codeDe(e);
   if (code === "impersonation_refused") {

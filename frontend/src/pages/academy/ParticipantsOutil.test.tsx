@@ -70,7 +70,16 @@ const FICHE: Registration = {
   answers: { source: "manual", source_label: "Saisie à la main", membership_opt_in: false, newsletter_opt_in: false, terms_accepted_at: null, question: null, answer: null, fields: [], form_empty: true },
 };
 
-function stub() {
+const AVEC_ECHEANCIER: Inscription["echeancier"] = {
+  echeances: [
+    { id: 1, libelle: "Acompte", montant_cents: 10000, echeance: "2026-11-01", etat: "paid", payee: true, etat_libelle: "Payée", unmarkable: true },
+    { id: 2, libelle: "Solde", montant_cents: 20000, echeance: "2026-12-01", etat: "upcoming", payee: false, etat_libelle: "À venir", unmarkable: false },
+  ],
+  reste_cents: 20000,
+  total_cents: 30000,
+};
+
+function stub(page: PageSession = PAGE) {
   const appels: string[] = [];
   vi.stubGlobal(
     "fetch",
@@ -80,7 +89,7 @@ function stub() {
       if (url.endsWith("/me")) return ok(ME);
       const sommaire = repondreSommaireVide(url);
       if (sommaire) return sommaire;
-      if (url.endsWith("/my/participant_lists/4")) return ok({ academy_session: PAGE });
+      if (url.endsWith("/my/participant_lists/4")) return ok({ academy_session: page });
       if (url.endsWith("/my/participant_lists/4/registrations/101")) return ok({ registration: FICHE });
       return ok({ error: { code: "not_found" } }, 404);
     }),
@@ -187,7 +196,7 @@ describe("Participants d'un projet (ancien outil), liste", () => {
   });
 });
 
-const REFUS_IDENTITE = "En prise d'identité, tu regardes les paiements sans pouvoir encaisser, rembourser ni envoyer un lien au nom de la personne.";
+const REFUS_IDENTITE = "En prise d'identité, tu regardes les paiements sans pouvoir encaisser, rembourser, envoyer un lien, relancer l'acompte ni poser, envoyer ou retirer l'échéancier au nom de la personne.";
 
 // Toute écriture répond 403 `impersonation_refused` (avec ou sans le texte du serveur) ; les lectures passent par `stub()`.
 function refuserLesEcritures(message?: string) {
@@ -229,6 +238,54 @@ describe("Participants d'un projet (ancien outil), prise d'identité", () => {
     const alerte = await within(await screen.findByTestId("encaisser")).findByRole("alert");
     expect(alerte).toHaveTextContent(REFUS_IDENTITE);
     expect(alerte).not.toHaveTextContent("Réessaie");
+  });
+
+  it("l'échéancier : envoyer, retirer ou cocher une échéance refusé en prise d'identité dit le refus, sans « réessaie »", async () => {
+    const page: PageSession = { ...PAGE, inscriptions: [PAGE.inscriptions[0]!, { ...PAGE.inscriptions[1]!, echeancier: AVEC_ECHEANCIER }] };
+    for (const message of [REFUS_IDENTITE, undefined]) {
+      refuserLesEcritures(message);
+      // `refuserLesEcritures` rejoue `stub()` : on le rebranche sur la page à échéancier.
+      const refus = globalThis.fetch as unknown as ReturnType<typeof vi.fn>;
+      const lecture = stub(page) && (globalThis.fetch as unknown as ReturnType<typeof vi.fn>);
+      vi.stubGlobal(
+        "fetch",
+        vi.fn().mockImplementation((url: string, init?: RequestInit) => (init?.method && init.method !== "GET" ? refus(url, init) : lecture(url, init))),
+      );
+      renderPage("/projets/11/participants/4");
+      const bruno = (await screen.findAllByTestId("inscrit"))[1]!;
+      fireEvent.click(within(bruno).getByRole("button", { name: "Encaisser pour Bruno EXEMPLE" }));
+
+      fireEvent.click(within(bruno).getByRole("button", { name: "Envoyer l'échéancier" }));
+      await waitFor(() => expect(within(bruno).getByRole("alert")).toHaveTextContent(REFUS_IDENTITE));
+      expect(within(bruno).getByRole("alert")).not.toHaveTextContent(/réessaie/i);
+
+      fireEvent.click(within(bruno).getByRole("button", { name: /^Annuler le paiement coché de / }));
+      await waitFor(() => expect(within(bruno).getByRole("alert")).toHaveTextContent(REFUS_IDENTITE));
+      expect(within(bruno).getByRole("alert")).not.toHaveTextContent(/réessaie/i);
+
+      fireEvent.click(within(bruno).getByRole("button", { name: "Retirer l'échéancier de Bruno EXEMPLE" }));
+      fireEvent.click(within(bruno).getByRole("button", { name: "Retirer l'échéancier" }));
+      await waitFor(() => expect(within(bruno).getByRole("alert")).toHaveTextContent(REFUS_IDENTITE));
+      expect(within(bruno).getByRole("alert")).not.toHaveTextContent(/réessaie/i);
+      cleanup();
+    }
+  });
+
+  it("l'échéancier de l'outil dit « cette liste » quand la lecture seule le refuse, pas « cette session »", async () => {
+    const page: PageSession = { ...PAGE, inscriptions: [PAGE.inscriptions[0]!, { ...PAGE.inscriptions[1]!, echeancier: AVEC_ECHEANCIER }] };
+    stub(page);
+    const lecture = globalThis.fetch as unknown as ReturnType<typeof vi.fn>;
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockImplementation((url: string, init?: RequestInit) =>
+        init?.method && init.method !== "GET" ? Promise.resolve(new Response(JSON.stringify({ error: { code: "read_only_project" } }), { status: 403 })) : lecture(url, init),
+      ),
+    );
+    renderPage("/projets/11/participants/4");
+    const bruno = (await screen.findAllByTestId("inscrit"))[1]!;
+    fireEvent.click(within(bruno).getByRole("button", { name: "Encaisser pour Bruno EXEMPLE" }));
+    fireEvent.click(within(bruno).getByRole("button", { name: "Envoyer l'échéancier" }));
+    await waitFor(() => expect(within(bruno).getByRole("alert")).toHaveTextContent("Tu ne fais que lire cette liste"));
   });
 
   it("sur la fiche, « Créer un lien de paiement » refusé : le refus s'affiche dans la carte du lien", async () => {
