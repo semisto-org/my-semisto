@@ -441,14 +441,15 @@ export function Ecusson({ m }: { m: Mission }) {
   const etaitEnCours = useRef(enCours);
   useEffect(() => {
     if (etaitEnCours.current && !enCours) {
-      annoncer("L'écusson est prêt.");
-      if (focusSurAttente.current) {
+      if (c?.status === "failed") annoncer(c.error ?? "L'écusson n'a pas pu être créé.");
+      else if (m.crest_url) annoncer("L'écusson est prêt.");
+      if (focusSurAttente.current || document.activeElement === document.body) {
         (document.getElementById("mission-crest-generer") ?? document.getElementById("mission-crest-image"))?.focus();
       }
       focusSurAttente.current = false;
     }
     etaitEnCours.current = enCours;
-  }, [enCours, annoncer]);
+  }, [enCours, annoncer, c, m.crest_url]);
   if (!m.crest_url && !c) return null;
   return (
     <div className={`${carte} p-5`} data-testid="mission-crest">
