@@ -367,6 +367,27 @@ describe("Recherche", () => {
     expect(screen.getByRole("searchbox", { name: "Chercher dans tous tes hubs" })).toHaveFocus();
   });
 
+  it("ajouter le dernier projet disponible garde la liste en place et ne perd pas la première puce (deux choix rapides)", async () => {
+    // Les réponses restent « sans projet retenu » : seule l'URL fait foi pour construire la liste.
+    const urls = stub([REPONSE]);
+    const router = renderPage("/recherche?q=pommiers");
+    await screen.findByText("Tailler les pommiers");
+    const liste = screen.getByRole("combobox", { name: "Projet" });
+    liste.focus();
+    fireEvent.click(liste);
+    fireEvent.click(screen.getByRole("option", { name: "Verger des Sources (Semisto Wallonie)" }));
+    await waitFor(() => expect(router.state.location.search).toBe("?q=pommiers&projets=10"));
+    expect(document.activeElement).not.toBe(document.body);
+    const encore = screen.getByRole("combobox", { name: "Projet" });
+    encore.focus();
+    fireEvent.click(encore);
+    fireEvent.click(screen.getByRole("option", { name: /Bosc/ }));
+    await waitFor(() => expect(router.state.location.search).toBe("?q=pommiers&projets=10%2C20"));
+    await waitFor(() => expect(urls.at(-1)).toContain("projets=10%2C20"));
+    expect(document.activeElement).not.toBe(document.body);
+    expect(screen.getByRole("combobox", { name: "Projet" })).toBeInTheDocument();
+  });
+
   it("les projets de l'URL sont bornés aux ids valides et ⌘ + Entrée cherche dans tous les projets", async () => {
     const urls = stub([{ ...REPONSE, projets: [{ id: 10, name: "Verger des Sources" }] }]);
     const router = renderPage("/recherche?q=pommiers&projets=10,x,<script>,20");

@@ -17,11 +17,17 @@ module Api
                                                            personne: params[:personne], sans_chats: params[:sans_chats],
                                                            archives: params[:archives], projets: projets,
                                                            portee: params[:portee], projet: params[:projet],
-                                                           hub_id: params[:hub_id])
+                                                           hub_id: params[:hub_id], contacts: contacts_permis?)
         render json: { my_search: recherche.as_json }
       end
 
       private
+
+      # Les contacts sont la lentille `contacto` : un jeton Bearer `projecto` seul n'y
+      # lit rien. La session de l'écran garde la section, comme la v1.
+      def contacts_permis?
+        screen_session? || @current_api_token.scope?(:contacto, Current.hub)
+      end
 
       # `projets=1,2` ou `projets[]=1&projets[]=2` : des chaînes seulement, jamais un objet.
       def projets

@@ -276,7 +276,7 @@ export function Recherche() {
                     onChoisir={(v) => regler("hub", v || null)}
                   />
                 )}
-                {donnees.facettes.projets.length > 1 && optionsProjets.length > 0 && (
+                {donnees.facettes.projets.length > 1 && (
                   <ListeCherchable
                     etiquette="Projet"
                     etiquetteVisible="text-sm font-bold text-loam-700"
@@ -284,7 +284,7 @@ export function Recherche() {
                     testId="recherche-projet"
                     options={[{ valeur: "", libelle: retenus.length > 0 ? "Ajouter un projet" : "Tous les projets" }, ...optionsProjets]}
                     valeur=""
-                    onChoisir={(v) => v && regler("projets", [...retenus.map((p) => String(p.id)), v].join(","))}
+                    onChoisir={(v) => v && regler("projets", [...projets, v].join(","))}
                   />
                 )}
               </>

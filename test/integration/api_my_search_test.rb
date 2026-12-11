@@ -356,6 +356,16 @@ class ApiMySearchTest < ActionDispatch::IntegrationTest
     assert_equal [ "pomme@exemple.org" ], corps["contacts"].map { _1["email"] }
   end
 
+  test "contacts : un jeton Bearer projecto seul n'en lit aucun, la session de l'écran les garde" do
+    @hub.contacts.create!(kind: "person", first_name: "Pomme", last_name: "Exemple", email: "pomme@exemple.org")
+    assert_equal [ "pomme@exemple.org" ], chercher(q: "pomme")["contacts"].map { _1["email"] }
+
+    token = ApiToken.create!(user: @moi, hub: @hub, name: "test", scopes: [ "projecto" ])
+    get "/api/v1/my/search", params: { q: "pomme" }, headers: { "Authorization" => "Bearer #{token.raw_token}" }
+    assert_response :success
+    assert_equal [], JSON.parse(response.body)["my_search"]["contacts"]
+  end
+
   test "contacts : ceux de mes hubs, nom ou e-mail, jamais ceux d'un hub dont je ne suis pas ; au plus 20 par hub" do
     @hub.contacts.create!(kind: "person", first_name: "Léa", last_name: "Exemple", email: "lea@exemple.org")
     @hub.contacts.create!(kind: "organisation", organisation_name: "Pépinière Exemple")

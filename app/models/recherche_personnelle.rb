@@ -35,8 +35,9 @@ class RecherchePersonnelle
   # `scope=current&project_id=` de la v1 (Maj+Entrée), qui REMPLACE `projets` ; `hub_id` : un
   # seul de mes hubs. Tout ce qui est inconnu ou hors de mes hubs tombe sans bruit.
   def initialize(user, q:, outil: nil, tri: nil, periode: nil, personne: nil, sans_chats: false,
-                 archives: false, projets: nil, portee: nil, projet: nil, hub_id: nil)
+                 archives: false, projets: nil, portee: nil, projet: nil, hub_id: nil, contacts: true)
     @user = user
+    @contacts_permis = contacts
     @q = q.to_s.strip.first(Q_MAX)
     @outil = OUTILS.key?(outil.to_s) ? outil.to_s : nil
     @tri = TRIS.include?(tri.to_s) ? tri.to_s : "best_match"
@@ -159,7 +160,7 @@ class RecherchePersonnelle
   # La section « Contacts » : ceux du hub dont le nom, l'organisation ou l'e-mail contient le
   # terme, comme la v1 (20 au plus par hub, nom et e-mail, sans lien).
   def contacts
-    return [] if q.blank?
+    return [] if q.blank? || !@contacts_permis
 
     @contacts ||= begin
       like = "%#{Contact.sanitize_sql_like(q)}%"
