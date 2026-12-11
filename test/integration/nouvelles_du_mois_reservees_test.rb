@@ -16,8 +16,8 @@ class NouvellesDuMoisReserveesTest < ActionDispatch::IntegrationTest
     @board = (@qg.tools.find_by(kind: "message_board") ||
               @qg.install_tool!(kind: "message_board", name: "Fil", creator: @admin)).root_recording
     @nouvelles = MessageCategory.find_by(bucket: @qg, name: "Nouvelles du mois") ||
-                 MessageCategory.append(@qg, name: "Nouvelles du mois")
-    @annonce = MessageCategory.find_by(bucket: @qg, name: "Annonce") || MessageCategory.append(@qg, name: "Annonce")
+                 MessageCategory.append(@qg, { name: "Nouvelles du mois" }, by: MessageCategory::SYSTEME)
+    @annonce = MessageCategory.find_by(bucket: @qg, name: "Annonce") || MessageCategory.append(@qg, { name: "Annonce" }, by: MessageCategory::SYSTEME)
   end
 
   def auth_for(user)
@@ -57,7 +57,7 @@ class NouvellesDuMoisReserveesTest < ActionDispatch::IntegrationTest
     projet = Project.create!(hub: @hub, name: "Verger nord", kind: "circle", creator: @admin)
     projet.project_memberships.create!(user: @membre)
     board = projet.install_tool!(kind: "message_board", name: "Fil", creator: @admin).root_recording
-    cat = MessageCategory.append(projet, name: "Nouvelles du mois")
+    cat = MessageCategory.append(projet, { name: "Nouvelles du mois" }, by: MessageCategory::SYSTEME)
     recording = Message.post!(board, creator: @membre, title: "Interne", body: "<p>x</p>", category_id: cat.id, notify: "none")
     assert_equal cat, recording.recordable.message_category
   end
@@ -109,5 +109,90 @@ class NouvellesDuMoisReserveesTest < ActionDispatch::IntegrationTest
     categories = categories_proposees
     assert_equal [ true ], categories.select { _1["id"] == @nouvelles.id }.map { _1["news"] }
     assert_equal [ false ], categories.select { _1["id"] == @annonce.id }.map { _1["news"] }
+  end
+
+  # ── « Modifier les catégories… » : la réserve vaut aussi pour le référentiel (règle #1807). ──
+  # Un membre du QG écrit les catégories, mais ni ne pose le nom réservé, ni ne touche à la catégorie.
+
+  def categories_api = "/api/v1/message_boards/#{@board.id}/categories"
+
+  def refuse_reserve!
+    assert_response :forbidden
+    assert_equal "category_reserved", JSON.parse(response.body).dig("error", "code")
+  end
+
+  test "API : un membre ne crée pas « Nouvelles du mois » au QG, un admin si" do
+    @nouvelles.discard!(by: MessageCategory::SYSTEME)
+    post categories_api, params: { name: "Nouvelles du mois", emoji: "📰" }, headers: auth_for(@membre), as: :json
+    refuse_reserve!
+    assert_nil MessageCategory.find_by(bucket: @qg, name: "Nouvelles du mois")
+
+    post categories_api, params: { name: "Nouvelles du mois", emoji: "📰" }, headers: auth_for(@admin), as: :json
+    assert_response :created
+    assert MessageCategory.exists?(bucket: @qg, name: "Nouvelles du mois")
+  end
+
+  test "API : un membre ne renomme pas une catégorie en « Nouvelles du mois », un admin si" do
+    @nouvelles.discard!(by: MessageCategory::SYSTEME)
+    patch "#{categories_api}/#{@annonce.id}", params: { name: "Nouvelles du mois" }, headers: auth_for(@membre), as: :json
+    refuse_reserve!
+    assert_equal "Annonce", @annonce.reload.name
+
+    patch "#{categories_api}/#{@annonce.id}", params: { name: "nouvelles du mois" }, headers: auth_for(@membre), as: :json
+    refuse_reserve!
+
+    patch "#{categories_api}/#{@annonce.id}", params: { name: "Nouvelles du mois" }, headers: auth_for(@admin), as: :json
+    assert_response :success
+    assert_equal "Nouvelles du mois", @annonce.reload.name
+  end
+
+  test "API : un membre ne renomme ni ne supprime « Nouvelles du mois », un admin si" do
+    patch "#{categories_api}/#{@nouvelles.id}", params: { name: "Autre chose" }, headers: auth_for(@membre), as: :json
+    refuse_reserve!
+    delete "#{categories_api}/#{@nouvelles.id}", headers: auth_for(@membre), as: :json
+    refuse_reserve!
+    assert_equal "Nouvelles du mois", @nouvelles.reload.name
+
+    patch "#{categories_api}/#{@nouvelles.id}", params: { name: "Nouvelles du trimestre" }, headers: auth_for(@admin), as: :json
+    assert_response :success
+    delete "#{categories_api}/#{@nouvelles.id}", headers: auth_for(@admin), as: :json
+    assert_response :no_content
+    assert_not MessageCategory.exists?(@nouvelles.id)
+  end
+
+  test "API : une catégorie ordinaire du QG reste ouverte à un membre" do
+    patch "#{categories_api}/#{@annonce.id}", params: { name: "Avis" }, headers: auth_for(@membre), as: :json
+    assert_response :success
+    delete "#{categories_api}/#{@annonce.id}", headers: auth_for(@membre), as: :json
+    assert_response :no_content
+  end
+
+  test "écran v1 : mêmes refus pour un membre, avec le message de la réserve" do
+    connecter(@membre)
+    patch message_board_category_path(@board, @nouvelles), params: { message_category: { name: "Autre chose" } }
+    assert_redirected_to message_board_categories_path(@board)
+    assert_equal I18n.t("flash.message_categories.reserved"), flash[:alert]
+    delete message_board_category_path(@board, @nouvelles)
+    assert_equal I18n.t("flash.message_categories.reserved"), flash[:alert]
+    patch message_board_category_path(@board, @annonce), params: { message_category: { name: "Nouvelles du mois" } }
+    assert_equal I18n.t("flash.message_categories.reserved"), flash[:alert]
+    assert_equal [ "Nouvelles du mois", "Annonce" ].sort, MessageCategory.where(id: [ @nouvelles.id, @annonce.id ]).pluck(:name).sort
+
+    @nouvelles.discard!(by: MessageCategory::SYSTEME)
+    post message_board_categories_path(@board), params: { message_category: { name: "Nouvelles du mois" } }
+    assert_equal I18n.t("flash.message_categories.reserved"), flash[:alert]
+    assert_nil MessageCategory.find_by(bucket: @qg, name: "Nouvelles du mois")
+  end
+
+  test "modèle : la garde exige l'acteur et laisse passer un projet ordinaire" do
+    assert_raises(MessageCategory::Reserved) { @annonce.rename({ name: "Nouvelles du mois" }, by: @membre) }
+    assert_raises(MessageCategory::Reserved) { @nouvelles.discard!(by: @membre) }
+    assert_raises(ArgumentError) { @annonce.discard! }
+
+    projet = Project.create!(hub: @hub, name: "Verger sud", kind: "circle", creator: @admin)
+    libre = MessageCategory.append(projet, { name: "Nouvelles du mois" }, by: @membre)
+    assert libre.persisted?
+    assert libre.rename({ name: "Autre" }, by: @membre)
+    libre.discard!(by: @membre)
   end
 end

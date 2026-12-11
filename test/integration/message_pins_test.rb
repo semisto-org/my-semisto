@@ -30,7 +30,7 @@ class MessagePinsTest < ActionDispatch::IntegrationTest
     assert_redirected_to message_path(epingle)
     assert_not_nil epingle.recordable.reload.pinned_at
 
-    get message_board_path(@board)
+    get message_board_path(@board, ancienne: 1)
     assert_select "[data-testid=mb-pinned-section]" do
       assert_select "[data-testid=mb-pinned-row]", text: /Charte du cercle/
     end
@@ -45,7 +45,7 @@ class MessagePinsTest < ActionDispatch::IntegrationTest
     patch pin_message_path(m)
     assert_nil m.recordable.reload.pinned_at
 
-    get message_board_path(@board)
+    get message_board_path(@board, ancienne: 1)
     assert_select "[data-testid=mb-pinned-section]", 0
     assert_select "[data-testid=mb-message-row]", count: 1
   end

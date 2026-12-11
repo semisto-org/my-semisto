@@ -178,6 +178,7 @@ import { LienCloud } from "../pages/projet/LienCloud";
 import { BoiteDuProjetPage, TransfertDuProjetPage } from "../pages/projet/Transferts";
 import { NouveauLienCloud } from "../pages/projet/LienCloudEcrire";
 import { Messages as MessagesDuProjet } from "../pages/projet/Messages";
+import { CategoriesDeMessages } from "../pages/projet/CategoriesDeMessages";
 import { Message as MessageDuProjet } from "../pages/projet/Message";
 import { ModifierMessage, NouveauMessage } from "../pages/projet/MessageEcrire";
 import { TodoDetail } from "../pages/projet/TodoDetail";
@@ -287,6 +288,7 @@ export const routes = [
       { path: "projets/:id/taches/modeles", element: <ModelesDeListe /> },
       { path: "projets/:id/messages", element: <MessagesDuProjet /> },
       { path: "projets/:id/messages/nouveau", element: <NouveauMessage /> },
+      { path: "projets/:id/messages/categories", element: <CategoriesDeMessages /> },
       { path: "projets/:id/messages/:messageId", element: <MessageDuProjet /> },
       { path: "projets/:id/messages/:messageId/modifier", element: <ModifierMessage /> },
       { path: "projets/:id/todos/:todoId", element: <TodoDetail /> },

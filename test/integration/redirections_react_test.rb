@@ -594,7 +594,10 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
       [ "cards#new", new_card_column_card_path(@colonne), "#{base}/tableaux/#{@cartes.id}/cartes/nouvelle?colonne=#{@colonne.id}" ],
       [ "inboxes#show", inbox_path(@boite), "#{base}/inboxes/#{@boite.id}" ],
       [ "retrospective_boards#show", retrospective_board_path(@retros), "#{base}/retrospectives?board=#{@retros.id}" ],
-      [ "hill_charts#composer", hill_chart_composer_path(@todoset), "#{base}/taches/hill-chart" ]
+      [ "hill_charts#composer", hill_chart_composer_path(@todoset), "#{base}/taches/hill-chart" ],
+      # Racines d'outil, 1/3 : Messages. `tableau` est celui de la page, jamais un autre.
+      [ "message_boards#show", message_board_path(@tableau), "#{base}/messages?tableau=#{@tableau.id}" ],
+      [ "message_categories#index", message_board_categories_path(@tableau), "#{base}/messages/categories?tableau=#{@tableau.id}" ]
     ]
   end
 
@@ -835,9 +838,9 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
     assert_redirected_to "/app/projets/#{@projet.id}/documents/liens/nouveau?dossier=#{@coffre.id}"
   end
 
-  test "Projets : ce qui reste en v1 reste servi (racines d'outil : Docs, Messages, Tâches)" do
+  test "Projets : ce qui reste en v1 reste servi (racines d'outil : Docs, Tâches)" do
     decor_projets
-    [ vault_path(@coffre), message_board_path(@tableau), todoset_path(@todoset) ].each do |chemin|
+    [ vault_path(@coffre), todoset_path(@todoset) ].each do |chemin|
       get chemin
       assert_response :success, chemin
     end
@@ -2359,5 +2362,98 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
     participant = Recording.compose!(bucket: @activite_experience, creator: @user, parent: liste,
                                      recordable: Participant.new(contact: contact, status: "registered"), title: contact.display_name).recordable
     ExperienceRelay.for_participant(participant)
+  end
+
+  # --- Racines d'outil, 1/3 : Messages (message_boards#show, message_categories#index) ---------------------------
+  # Les lignes « adresse exacte », « ?ancienne=1 / cadre Turbo / prise d'identité », « sans connexion » et « même hub,
+  # non membre » viennent de `lignes_outils` (parcourue par les tests « Outils : … »). Ici : ce qui est propre au tableau.
+
+  test "Racines : le tri, le filtre et la catégorie voyagent, bornés par la garde ; ce qui n'est pas valable ne voyage pas" do
+    decor_projets
+    MessageCategory.seed_defaults!(@projet)
+    annonce = MessageCategory.where(bucket: @projet).ordered.first
+    base = "/app/projets/#{@projet.id}/messages"
+    get message_board_path(@tableau, sort: "latest_comment", q: "météo", category: annonce.id)
+    assert_redirected_to "#{base}?#{{ categorie: annonce.id, q: "météo", tableau: @tableau.id, tri: "latest_comment" }.to_query}"
+    get message_board_path(@tableau, sort: "alpha")
+    assert_redirected_to "#{base}?#{{ tableau: @tableau.id, tri: "alpha" }.to_query}"
+    # Le tri par défaut, un tri inconnu, un filtre vide : rien ne voyage.
+    [ { sort: "newest" }, { sort: "n-importe-quoi" }, { q: "   " } ].each do |params|
+      get message_board_path(@tableau, **params)
+      assert_redirected_to "#{base}?tableau=#{@tableau.id}", params.inspect
+    end
+    # Une catégorie d'un AUTRE projet n'est pas celle de ce tableau : elle ne voyage pas (le tableau React ne la connaît pas).
+    autre = Project.create!(hub: @hub, name: "Potager", kind: "circle", creator: @user)
+    autre.project_memberships.create!(user: @user)
+    MessageCategory.seed_defaults!(autre)
+    get message_board_path(@tableau, category: MessageCategory.where(bucket: autre).first.id, projet: autre.id)
+    assert_redirected_to "#{base}?tableau=#{@tableau.id}"
+  end
+
+  test "Racines : un second tableau de messages est lu par l'écran React (`tableau`), l'écran des catégories est celui du tableau" do
+    decor_projets
+    second = @projet.install_tool!(kind: "message_board", name: "Annonces bis", creator: @user).root_recording
+    get message_board_path(second)
+    assert_redirected_to "/app/projets/#{@projet.id}/messages?tableau=#{second.id}"
+    get message_board_categories_path(second)
+    assert_redirected_to "/app/projets/#{@projet.id}/messages/categories?tableau=#{second.id}"
+  end
+
+  test "Racines : le formulaire v1 des catégories finit sur l'écran React, avec son message" do
+    decor_projets
+    html_avant = SpaController.html_path
+    SpaController.html_path = file_fixture("spa.html")
+    post message_board_categories_path(@tableau), params: { message_category: { name: "Chantier", emoji: "🛠️" } }
+    assert_redirected_to message_board_categories_path(@tableau)
+    assert_equal I18n.t("flash.message_categories.created"), flash[:notice]
+    follow_redirect!
+    assert_redirected_to "/app/projets/#{@projet.id}/messages/categories?tableau=#{@tableau.id}"
+    follow_redirect!
+    assert_response :success
+    assert_equal I18n.t("flash.message_categories.created"), Nokogiri::HTML(response.body).at_css('meta[name="flash-notice"]')["content"]
+  ensure
+    SpaController.html_path = html_avant
+  end
+
+  test "Racines : Messages : un élément d'un autre hub, ou inconnu, reste un 404 sans Location (vrais enregistrements)" do
+    decor_projets
+    ailleurs = Project.create!(hub: @other_hub, name: "Ailleurs", kind: "circle", creator: @user)
+    tableau = ailleurs.install_tool!(kind: "message_board", name: "Annonces", creator: @user).root_recording
+    [ message_board_path(tableau), message_board_categories_path(tableau), message_board_path(id: 0), message_board_categories_path(message_board_id: 0),
+      message_board_path(tableau, ancienne: 1), message_board_categories_path(tableau, ancienne: 1) ].each do |chemin|
+      get chemin
+      assert_response :not_found, chemin
+      assert_nil response.headers["Location"], "#{chemin} : un 404 ne dit pas que l'élément existe"
+    end
+  end
+
+  test "Racines : Messages : une session Academy, un gabarit et un outil éteint gardent leur page v1" do
+    decor_projets
+    session = Project.create!(hub: @hub, name: "Session de taille", kind: "academy", creator: @user)
+    session.project_memberships.create!(user: @user)
+    tableau_a = session.install_tool!(kind: "message_board", name: "Annonces", creator: @user).root_recording
+    modele = Project.create!(hub: @hub, name: "Modèle verger", kind: "circle", creator: @user, is_template: true)
+    modele.project_memberships.create!(user: @user)
+    tableau_m = modele.install_tool!(kind: "message_board", name: "Annonces", creator: @user).root_recording
+    [ message_board_path(tableau_a), message_board_categories_path(tableau_a), message_board_path(tableau_m), message_board_categories_path(tableau_m) ].each do |chemin|
+      get chemin
+      assert_response :success, chemin
+    end
+    @projet.tools.find_by!(kind: "message_board").update!(enabled: false)
+    [ message_board_path(@tableau), message_board_categories_path(@tableau) ].each do |chemin|
+      get chemin
+      assert_response :success, "#{chemin} : un outil éteint n'a pas d'onglet React"
+    end
+  end
+
+  test "Racines : la page v1 de Messages garde ses liens dans la v1 quand elle est demandée en ?ancienne=1" do
+    decor_projets
+    get message_board_path(@tableau, ancienne: 1, sort: "alpha", q: "météo")
+    assert_response :success
+    assert_select "[data-testid=mb-sort-latest_comment][href*=?]", "ancienne=1"
+    assert_select "[data-testid=mb-filter-clear][href*=?]", "ancienne=1"
+    assert_select "[data-testid=mb-cat-all][href*=?]", "ancienne=1"
+    assert_select "[data-testid=mb-edit-categories][href*=?]", "ancienne=1"
+    assert_select "form input[type=hidden][name=ancienne][value='1']"
   end
 end

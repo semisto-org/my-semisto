@@ -106,7 +106,7 @@ class LiveFilteringTest < ActionDispatch::IntegrationTest
     epingle = Recording.where(recordable_type: "Message").order(:created_at).first
     epingle.recordable.update!(pinned_at: Time.current)
 
-    get message_board_path(board, q: "compte")
+    get message_board_path(board, ancienne: 1, q: "compte")
     assert_response :success
     assert_filtre_vivant frame: "messages-resultats", champ: "[data-testid=mb-filter]"
     # L'épinglé filtré vit DANS le frame — « filtrer, c'est filtrer tout l'écran ».

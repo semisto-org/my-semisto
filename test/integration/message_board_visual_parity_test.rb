@@ -28,7 +28,7 @@ class MessageBoardVisualParityTest < ActionDispatch::IntegrationTest
   end
 
   test "le titre de l'écran est à leur échelle" do
-    get message_board_path(@board)
+    get message_board_path(@board, ancienne: 1)
 
     classes = css_select("h1").first["class"].to_s
     assert_includes classes, "text-2xl"
@@ -36,7 +36,7 @@ class MessageBoardVisualParityTest < ActionDispatch::IntegrationTest
   end
 
   test "un message est une ligne de liste, pas une carte" do
-    get message_board_path(@board)
+    get message_board_path(@board, ancienne: 1)
 
     ligne = css_select("[data-testid=mb-message-row]").first
     assert ligne, "les messages se rendent en liste"
@@ -49,7 +49,7 @@ class MessageBoardVisualParityTest < ActionDispatch::IntegrationTest
 
   # C'est le sujet qu'on balaie : il passe avant la signature.
   test "le sujet précède la signature" do
-    get message_board_path(@board)
+    get message_board_path(@board, ancienne: 1)
 
     # On compare les deux BLOCS de texte, dans la ligne : l'avatar précède le
     # titre dans le DOM (c'est leur colonne de gauche, 40 px) et porte le nom
@@ -68,7 +68,7 @@ class MessageBoardVisualParityTest < ActionDispatch::IntegrationTest
   # Leur liste occupe toute la largeur du panneau. La nôtre s'arrêtait à
   # `max-w-3xl` (768 px) dans un panneau de 1120 : deux tiers perdus.
   test "la liste occupe la largeur du panneau" do
-    get message_board_path(@board)
+    get message_board_path(@board, ancienne: 1)
 
     liste = css_select("[data-testid=mb-message-list]").first
     assert liste
@@ -77,7 +77,7 @@ class MessageBoardVisualParityTest < ActionDispatch::IntegrationTest
 
   # L'avatar fait 40 px chez eux — c'est la même colonne que dans le chat.
   test "l'avatar fait 40 px, comme partout ailleurs chez eux" do
-    get message_board_path(@board)
+    get message_board_path(@board, ancienne: 1)
 
     assert_select "[data-testid=mb-message-row] .h-10", 1
   end

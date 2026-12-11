@@ -1054,7 +1054,11 @@ class OpenapiGenerator
                      "then newest) with category, auteur, created_at, extrait, commentaires (count), epingle, lu.",
         "parameters" => [ { "name" => "project_id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } },
                           { "name" => "tableau", "in" => "query", "required" => false, "schema" => { "type" => "integer" },
-                            "description" => "One of tableaux[].id (default: the first); any other id gives 404." } ]
+                            "description" => "One of tableaux[].id (default: the first); any other id gives 404." },
+                          { "name" => "q", "in" => "query", "required" => false, "schema" => { "type" => "string" },
+                            "description" => "The v1 « Filter… »: keeps the messages whose title or body contains the text (accents ignored), pinned ones included." },
+                          { "name" => "tri", "in" => "query", "required" => false, "schema" => { "type" => "string", "enum" => MessageBoardTri::TRIS, "default" => "newest" },
+                            "description" => "Order of the unpinned messages: newest post, latest comment (the most recently discussed thread first) or alpha (A-Z, accents ignored); any other value is newest." } ]
       },
         "post" => {
           "summary" => "Write on a project's message board, resolved like the board tab. commit_action publish (default) posts the " \
