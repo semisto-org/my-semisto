@@ -15,7 +15,11 @@ class Administratio::MembershipFeeRatesController < Administratio::BaseControlle
     redirige_vers_react
   end
 
+  # « Nouvelle période » ouvre le formulaire de la page React du barème (`?nouvelle=1`), réservé aux admins du hub :
+  # la garde `require_hub_admin!` a déjà parlé. Un échec de `create` rend toujours le formulaire v1.
   def new
+    return if redirige_vers_react
+
     @rate = current_hub.membership_fee_rates.new(membership_type: "adherent", valid_from: Date.current.beginning_of_year.next_year)
   end
 

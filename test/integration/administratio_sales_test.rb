@@ -67,10 +67,9 @@ class AdministratioSalesTest < ActionDispatch::IntegrationTest
     sale = sale!
     item = sale.items.first
     contact = @hub.contacts.create!(kind: "person", first_name: "Anne", last_name: "Lambert")
+    # Le formulaire de correction est le tiroir de la fiche (écran React, mode `modifier`).
     get edit_administratio_sale_path(sale)
-    assert_response :success
-    assert_select "[data-testid=sale-edit-form]"
-    assert_select "template"
+    assert_redirected_to "/app/administratif/ventes?mode=modifier&piece=#{sale.id}"
 
     patch administratio_sale_path(sale), params: { buyer: "contact", sale: {
       sold_at: Date.current, payment_method: "bank_card", contact_id: contact.id, customer_label: "ignoré",

@@ -100,8 +100,9 @@ class AdressesSecondairesTest < ActionDispatch::IntegrationTest
     membre = enrollment.member
     assert_nil User.find_by(member_id: membre.id)
 
+    # La page des adresses est la section « Adresses e-mail » du tiroir de la fiche (écran React).
     get edit_emails_administratio_member_path(enrollment)
-    assert_response :success
+    assert_redirected_to "/app/administratif/membres?geste=adresses&piece=#{enrollment.id}"
     perform_enqueued_jobs do
       post add_email_administratio_member_path(enrollment), params: { member_email: { email: "sans.compte.perso@exemple.org" } }
     end

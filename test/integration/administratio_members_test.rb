@@ -28,9 +28,6 @@ class AdministratioMembersTest < ActionDispatch::IntegrationTest
   test "changer le type journalise la transition à la date effective" do
     enrollment = member_enrollments(:one_wallonie)
 
-    get edit_type_administratio_member_path(enrollment)
-    assert_response :success
-
     assert_difference -> { enrollment.membership_type_changes.count }, 1 do
       patch change_type_administratio_member_path(enrollment), params: {
         member_enrollment: { membership_type: "effectif", effective_on: "2026-06-15" }
@@ -66,26 +63,9 @@ class AdministratioMembersTest < ActionDispatch::IntegrationTest
   end
 
   # ── Promotion de contacts ──────────────────────────────────────────────────
-  test "from_contacts liste les contacts avec email non encore membres" do
-    promotable = @hub.contacts.create!(first_name: "Rita", last_name: "Contact", email: "rita@example.com")
-    @hub.contacts.create!(first_name: "Sans", last_name: "Email")
-    deja_membre = @hub.contacts.create!(first_name: "Deja", last_name: "Membre", email: members(:one_member).email)
-
-    get from_contacts_administratio_members_path
-    assert_response :success
-
-    # #1257 — L'ORACLE EST LA TABLE, PLUS LE CORPS ENTIER. Depuis que la My Bar
-    # est rendue sur les lentilles, le menu du compte porte l'identité de la
-    # personne connectée — et `users(:one)` n'a pas de nom, donc `display_name`
-    # retombe sur son e-mail, qui est précisément `members(:one_member).email`.
-    # Chercher cet e-mail dans TOUTE la page ne disait donc plus rien sur la
-    # liste des contacts promouvables : le test aurait rougi pour un chrome, pas
-    # pour la règle qu'il défend. La règle, elle, ne bouge pas d'un pouce.
-    table = css_select("[data-testid=contacts-table]").first.to_s
-    assert_match promotable.email, table
-    assert_no_match deja_membre.email.to_s, table
-  end
-
+  # 2026-12-11 : la page « Promouvoir des contacts » est l'écran React (`/app/administratif/membres/promouvoir`) ; la règle
+  # « les contacts promouvables » (un e-mail, pas déjà membre, jamais d'un autre hub) est prouvée par
+  # `api_my_administratif_membres_masse_test.rb`, la redirection par `redirections_react_test.rb`.
   test "promotion en masse : adhésions + cotisations offertes + emails de bienvenue" do
     c1 = @hub.contacts.create!(first_name: "Rita", last_name: "Un", email: "rita@example.com")
     c2 = @hub.contacts.create!(first_name: "Sam", last_name: "Deux", email: "sam@example.com")
@@ -199,9 +179,6 @@ class AdministratioMembersTest < ActionDispatch::IntegrationTest
       hub: @hub, status: "active", joined_on: Date.current)
     fee = enrollment.membership_fees.create!(hub: @hub, starts_on: Date.new(2026, 1, 1), ends_on: Date.new(2026, 12, 31),
       amount_cents: 2000, source: "paid_online", status: "pending")
-
-    get edit_fee_administratio_member_path(enrollment)
-    assert_response :success
 
     assert_enqueued_emails 1 do
       patch mark_fee_paid_administratio_member_path(enrollment), params: { membership_fee: { paid_on: "2026-07-10" } }

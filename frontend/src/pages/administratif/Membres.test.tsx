@@ -121,6 +121,8 @@ function renderPage(entree: string) {
   return router;
 }
 
+// Les formulaires de geste de la fiche (la section des adresses a le sien, toujours là).
+const GESTES = /Changer le type|Marquer la cotisation payée|Domicile et sortie/;
 const entetes = () => within(screen.getByTestId("tableau")).getAllByRole("columnheader").map((h) => h.textContent);
 const ecritures = (appels: Appel[]) => appels.filter((a) => a.method !== "GET");
 
@@ -286,6 +288,56 @@ describe("Administratif, Membres", () => {
     await waitFor(() => expect(ecritures(appels)).toHaveLength(1));
     expect(ecritures(appels)[0]!.url).toBe("/api/v1/administratio/members/1/update_registry");
     expect(JSON.parse(ecritures(appels)[0]!.body!)).toEqual({ address: "Rue Exemple 1, 5000 Namur", left_on: "2026-11-30", leave_reason: "demission" });
+  });
+
+  // Les anciennes pages v1 de geste (`edit_type`, `edit_fee`, `edit_registry`, `edit_emails`) redirigent vers le tiroir du
+  // membre avec `?geste=` : le formulaire du geste s'ouvre, puis le geste quitte l'adresse (recharger ne le rouvre pas).
+  it("?geste=type ouvre « Changer le type » dans le tiroir du membre, puis quitte l'adresse", async () => {
+    const appels = stub();
+    const router = renderPage("/administratif/membres?geste=type&piece=1");
+    const f = await screen.findByTestId("fiche-membre");
+    expect(within(f).getByRole("form", { name: "Changer le type" })).toBeInTheDocument();
+    expect(within(f).getByRole("button", { name: "Changer le type", expanded: true })).toBeInTheDocument();
+    await waitFor(() => expect(router.state.location.search).toBe("?piece=1"));
+    expect(ecritures(appels)).toHaveLength(0);
+  });
+
+  it("?geste=payer ouvre « Marquer payée » quand une cotisation est à régler, et laisse la fiche telle quelle sinon", async () => {
+    stub();
+    renderPage("/administratif/membres?geste=payer&piece=1");
+    const f = await screen.findByTestId("fiche-membre");
+    expect(within(f).getByRole("form", { name: "Marquer la cotisation payée" })).toBeInTheDocument();
+    cleanup();
+    stub({ membre: fiche({ a_regler: null }) });
+    const router = renderPage("/administratif/membres?geste=payer&piece=1");
+    const g = await screen.findByTestId("fiche-membre");
+    expect(within(g).queryByRole("form", { name: "Marquer la cotisation payée" })).toBeNull();
+    expect(within(g).queryByRole("button", { name: "Marquer payée" })).toBeNull();
+    await waitFor(() => expect(router.state.location.search).toBe("?piece=1"));
+  });
+
+  it("?geste=registre ouvre « Domicile et sortie » avec le domicile du membre", async () => {
+    stub();
+    renderPage("/administratif/membres?geste=registre&piece=1");
+    const f = await screen.findByTestId("fiche-membre");
+    const form = within(f).getByRole("form", { name: "Domicile et sortie" });
+    expect(within(form).getByLabelText(/Domicile/)).toHaveValue("Rue Exemple 1, 5000 Namur");
+  });
+
+  it("?geste=adresses amène sur la section « Adresses e-mail » : son titre prend le focus", async () => {
+    stub();
+    renderPage("/administratif/membres?geste=adresses&piece=1");
+    const f = await screen.findByTestId("fiche-membre");
+    const titre = within(within(f).getByTestId("adresses")).getByRole("heading", { name: "Adresses e-mail" });
+    await waitFor(() => expect(titre).toHaveFocus());
+    expect(within(f).queryByRole("form", { name: GESTES })).toBeNull();
+  });
+
+  it("un geste inconnu de l'adresse n'ouvre rien", async () => {
+    stub();
+    renderPage("/administratif/membres?geste=supprimer&piece=1");
+    const f = await screen.findByTestId("fiche-membre");
+    expect(within(f).queryByRole("form", { name: GESTES })).toBeNull();
   });
 
   it("un geste refusé par le serveur : l'alerte prend le focus", async () => {

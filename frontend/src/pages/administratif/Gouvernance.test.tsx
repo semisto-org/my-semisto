@@ -343,6 +343,12 @@ describe("Administratif, Assemblées générales", () => {
     const appels = stub();
     renderPage("/administratif/assemblees?piece=3");
     const fiche = await screen.findByTestId("fiche-assemblee");
+    // La règle de la page v1 d'édition (bug du 23/07/2026) : « Enregistrer » est dans le formulaire de l'AG, les « Retirer »
+    // des documents n'y sont pas (un bouton de retrait dans le formulaire éjecterait ou déclencherait son envoi).
+    const formulaire = fiche.querySelector("form")!;
+    expect(within(formulaire).getByRole("button", { name: "Enregistrer" })).toBeInTheDocument();
+    expect(within(fiche).getByRole("button", { name: /^Retirer\s?convocation\.pdf$/ })).toBeInTheDocument();
+    expect(formulaire.contains(within(fiche).getByRole("button", { name: /^Retirer\s?convocation\.pdf$/ }))).toBe(false);
     fireEvent.click(within(fiche).getByRole("button", { name: /^Retirer\s?convocation\.pdf$/ }));
     fireEvent.click(within(within(fiche).getByRole("group", { name: "Retirer le document" })).getByRole("button", { name: "Retirer le document" }));
     await waitFor(() => expect(ecritures(appels)).toHaveLength(1));
