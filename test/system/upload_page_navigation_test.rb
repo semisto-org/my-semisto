@@ -82,7 +82,7 @@ class UploadPageNavigationTest < ApplicationSystemTestCase
 
     # L'écran React lit le hub de la session : on le choisit comme le fait la personne (`/hubs`).
     def choisir_le_hub
-      visit hubs_path
+      visit hubs_path(ancienne: 1)
       within("[data-testid=hub-list] li", text: @hub.name) { js_click("button", text: I18n.t("hubs.switch")) }
       assert_no_current_path hubs_path, wait: ATTENTE_SERVEUR
     end

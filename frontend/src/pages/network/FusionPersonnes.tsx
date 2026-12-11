@@ -1,13 +1,25 @@
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
-import { Link } from "react-router";
+import { Link, useSearchParams } from "react-router";
 import { ApiError } from "../../api/client";
-import { useApercuFusion, useFusionner, useRechercheFusion, type PersonneFusionnable, type RecapFusion } from "../../api/network";
+import {
+  useApercuFusion,
+  useFusionner,
+  usePersonnesFusionPrechoisies,
+  useRechercheFusion,
+  type PersonneFusionnable,
+  type PorteeFusion,
+  type RecapFusion,
+} from "../../api/network";
 import { useAlertText, useAnnouncer } from "../../lib/announce";
 import { bouton, carte, focus } from "../academy/CadreAcademy";
 import { useFocusALArrivee } from "../projet/annonceDArrivee";
 
-// « Fusionner des personnes » (v1 /adminland/people_merges, #549), réservé aux
-// superadmins. Un compte est GLOBAL : la fusion touche tous ses hubs. Le geste
+// « Fusionner des personnes » (v1 /adminland/people_merges, #549). Deux portées :
+// `reseau` (superadmins, toutes les personnes, `/app/network/people-merges`) et
+// `hub` (admins du hub, les humains de CE hub, `/app/hub/settings/people-merges` ;
+// un compte présent dans un autre hub exige un superadmin, comme en v1, et les
+// deux comptes choisis par la page v1 `?survivor_id=&absorbed_id=` sont repris).
+// Un compte est GLOBAL : la fusion touche tous ses hubs. Le geste
 // est DÉFINITIF : on choisit qui survit et qui est absorbé, l'écran dit COMBIEN
 // de choses passeront de l'un à l'autre, puis une confirmation nomme les deux
 // personnes avant d'envoyer. La fusion elle-même est celle du serveur (v1) ;
@@ -45,13 +57,15 @@ function phraseDe(err: unknown) {
 
 // Un refus (403) se dit au niveau de la page : réservé aux superadmins, ou
 // geste refusé pendant une prise d'identité (comme PrisesIdentite).
-const estRefus = (err: unknown): err is ApiError => err instanceof ApiError && err.status === 403 && err.code !== "same_person";
+// Un compte d'un autre hub (`needs_superadmin`) n'est pas un refus de page : il se dit sous le choix.
+const estRefus = (err: unknown): err is ApiError =>
+  err instanceof ApiError && err.status === 403 && err.code !== "same_person" && err.code !== "needs_superadmin";
 
-function phraseRefus(err: ApiError) {
+function phraseRefus(err: ApiError, portee: PorteeFusion) {
   const m = (err.details.error as { message?: unknown } | undefined)?.message;
   if (typeof m === "string") return m;
   if (err.code === "impersonation_refused") return "Pendant une prise d'identité, on ne fusionne pas de comptes.";
-  return "Cette page est réservée aux superadmins.";
+  return portee === "hub" ? "Cette page est réservée aux admins du hub." : "Cette page est réservée aux superadmins.";
 }
 
 function phraseRecherche(err: unknown) {
@@ -59,7 +73,10 @@ function phraseRecherche(err: unknown) {
   return typeof m === "string" ? m : "La recherche n'a pas abouti : réessaie dans un instant.";
 }
 
-const hubsDe = (p: PersonneFusionnable) => (p.hubs.length ? p.hubs.map((h) => h.name).join(", ") : "aucun hub");
+const hubsDe = (p: PersonneFusionnable) => {
+  const noms = p.hubs.length ? p.hubs.map((h) => h.name).join(", ") : "aucun hub";
+  return p.hors_portee ? `${noms}, et un autre hub : seul un superadmin la fusionne` : noms;
+};
 
 function Choix({
   etiquette,
@@ -70,7 +87,9 @@ function Choix({
   onChanger,
   onRefus,
   testId,
+  portee,
 }: {
+  portee: PorteeFusion;
   etiquette: string;
   aide: string;
   choisie: PersonneFusionnable | null;
@@ -83,7 +102,7 @@ function Choix({
   const uid = useId();
   const [saisie, setSaisie] = useState("");
   const [motif, setMotif] = useState("");
-  const requete = useRechercheFusion(motif);
+  const requete = useRechercheFusion(motif, portee);
   const champRef = useRef<HTMLInputElement>(null);
   const changerRef = useRef<HTMLButtonElement>(null);
   const focusApres = useRef<"changer" | "champ" | null>(null);
@@ -204,7 +223,7 @@ function Choix({
   );
 }
 
-export function FusionPersonnes() {
+export function FusionPersonnes({ portee = "reseau" }: { portee?: PorteeFusion }) {
   const [gardee, setGardee] = useState<PersonneFusionnable | null>(null);
   const [absorbee, setAbsorbee] = useState<PersonneFusionnable | null>(null);
   const [confirmer, setConfirmer] = useState(false);
@@ -212,14 +231,29 @@ export function FusionPersonnes() {
   const [erreur, setErreur, erreurN] = useAlertText();
   const [tour, setTour] = useState(0);
   const [refusRecherche, setRefusRecherche] = useState<ApiError | null>(null);
-  const apercu = useApercuFusion(gardee?.id ?? null, absorbee?.id ?? null);
-  const fusionner = useFusionner();
+  const apercu = useApercuFusion(gardee?.id ?? null, absorbee?.id ?? null, portee);
+  const fusionner = useFusionner(portee);
+
+  // La page v1 emportait deux comptes déjà choisis (`?survivor_id=&absorbed_id=`) : on les reprend, relus dans le hub.
+  const [params] = useSearchParams();
+  const prechoix = portee === "hub" ? [params.get("survivor_id"), params.get("absorbed_id")].map((v) => Number(v)).filter((n) => Number.isInteger(n) && n > 0) : [];
+  const prechoisies = usePersonnesFusionPrechoisies(prechoix);
+  const reprise = useRef(false);
+  useEffect(() => {
+    if (reprise.current || !prechoisies.data) return;
+    reprise.current = true;
+    const [survivant, absorbe] = [params.get("survivor_id"), params.get("absorbed_id")].map((v) => prechoisies.data.find((p) => String(p.id) === v) ?? null);
+    if (survivant) setGardee(survivant);
+    if (absorbe) setAbsorbee(absorbe);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [prechoisies.data]);
   const titre = useRef<HTMLHeadingElement>(null);
   const confirmation = useRef<HTMLDivElement>(null);
   const declencheur = useRef<HTMLButtonElement>(null);
   useFocusALArrivee("fusion-personnes", titre);
 
   const refus = estRefus(apercu.error) ? apercu.error : refusRecherche;
+  const hub = portee === "hub";
   const d = apercu.data;
 
   const demander = () => {
@@ -266,16 +300,18 @@ export function FusionPersonnes() {
     <div className="flex min-w-0 max-w-3xl flex-col gap-6" data-testid="fusion-personnes">
       <header className="flex flex-col gap-2">
         <nav aria-label="Fil d'Ariane" className="text-sm text-loam-600">
-          <Link to="/network/hubs" className={`inline-flex min-h-11 items-center font-bold text-brand-700 underline ${focus}`}>
-            Réseau des hubs
+          <Link to={hub ? "/hub/settings/adminland" : "/network/hubs"} className={`inline-flex min-h-11 items-center font-bold text-brand-700 underline ${focus}`}>
+            {hub ? "Adminland" : "Réseau des hubs"}
           </Link>
         </nav>
         <h1 ref={titre} tabIndex={-1} className="m-0 text-[clamp(2rem,6vw,2.9rem)] font-black leading-tight text-brand-800 focus:outline-none">
           Fusionner des personnes
         </h1>
         <p className="m-0 text-loam-700">
-          Pour réunir deux comptes en double. Un compte est global : la fusion touche tous les hubs de la personne absorbée. Elle est définitive et ne peut pas
-          être annulée.
+          {hub
+            ? "Pour réunir deux comptes en double de ce hub. Un compte est global : si l'une des deux personnes est aussi dans un autre hub, seul un superadmin peut les fusionner. "
+            : "Pour réunir deux comptes en double. Un compte est global : la fusion touche tous les hubs de la personne absorbée. "}
+          Elle est définitive et ne peut pas être annulée.
         </p>
       </header>
 
@@ -287,6 +323,7 @@ export function FusionPersonnes() {
 
       <Choix
         key={`gardee-${tour}`}
+        portee={portee}
         testId="fusion-gardee"
         etiquette="Personne conservée"
         aide="Son compte reste : il reçoit tout l'historique de l'autre."
@@ -298,6 +335,7 @@ export function FusionPersonnes() {
       />
       <Choix
         key={`absorbee-${tour}`}
+        portee={portee}
         testId="fusion-absorbee"
         etiquette="Personne absorbée"
         aide="Son compte disparaît : tout ce qu'elle a fait passe à la personne conservée."
@@ -316,7 +354,7 @@ export function FusionPersonnes() {
 
       {refus ? (
         <p role="alert" className="m-0 text-loam-800" data-testid="fusion-refus">
-          {phraseRefus(refus)}
+          {phraseRefus(refus, portee)}
         </p>
       ) : apercu.isError ? (
         <p role="alert" className="m-0 text-sm font-semibold text-red-700" data-testid="fusion-apercu-erreur">

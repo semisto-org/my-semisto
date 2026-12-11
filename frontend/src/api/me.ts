@@ -1,4 +1,4 @@
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "./client";
 
 export type Hub = { id: number; name: string; role: string; default: boolean };
@@ -56,5 +56,15 @@ export function useMe() {
     queryKey: meQueryKey,
     queryFn: ({ signal }) => api<{ me: Me }>("/me", { signal }).then((r) => r.me),
     staleTime: 5 * 60 * 1000,
+  });
+}
+
+// « Changer de hub » (v1 `POST /hubs/:id/switch`) : le hub de la session, que lisent les écrans d'un hub (Réglages
+// du hub, Administratif, Academy…). Tout ce qui est en cache vient de l'ancien hub : on le relit.
+export function useChoisirHub() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (hubId: number) => api<{ current_hub: { id: number; name: string } }>("/my/current_hub", { method: "PUT", body: { hub_id: hubId } }),
+    onSuccess: () => client.invalidateQueries(),
   });
 }

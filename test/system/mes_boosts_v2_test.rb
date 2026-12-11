@@ -21,7 +21,7 @@ class MesBoostsV2Test < ApplicationSystemTestCase
   end
 
   def bascule_sur_le_hub!
-    visit hubs_path
+    visit hubs_path(ancienne: 1)
     # js_click, pas click_button : un clic posé pendant que Turbo monte la page se perdait (la porte restait sur /hubs).
     within("[data-testid=hub-list] li", text: @hub.name) { js_click("button", text: I18n.t("hubs.switch")) }
     assert_no_current_path hubs_path, wait: ATTENTE_SERVEUR

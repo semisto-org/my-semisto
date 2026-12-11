@@ -146,6 +146,13 @@ class HubReglagesVue
   end
 
   # Les catégories que porteront les PROCHAINS projets, et les cinq d'origine.
+  # Les catégories des dépenses et des recettes (v1 `/hub_settings/finance_categories`) : la liste ordonnée du
+  # hub, avec le côté de chacune (dépenses, recettes, les deux). Les gestes passent par `/hub_settings/finance_categories`.
+  def categories_financieres
+    { categories: hub.finance_categories.ordered.map { |c| { id: c.id, libelle: c.label, cote: c.kind, actif: c.enabled } },
+      cotes: FinanceCategory::KINDS }
+  end
+
   def categories_messages
     { categories: hub.seed_message_categories, personnalisees: hub.custom_message_categories?,
       origine: MessageCategory.coded_defaults }
@@ -375,11 +382,11 @@ class HubReglagesVue
 
   def groupe(cle, entrees) = { cle: cle, libelle: I18n.t("hub_reglages.groupes.#{cle}"), entrees: entrees }
 
-  # Les catégories financières : l'écran React est celui de l'Administratif (lentille `administratio`). Un admin du hub
-  # SANS cette lentille garde la page v1 des réglages (`/hub_settings/finance_categories`), sans quoi le lien le mènerait
-  # à un refus ; la tuile fait alors un rechargement complet (URL hors `/app`).
+  # Les catégories financières : qui a la lentille `administratio` ouvre l'écran complet de l'Administratif (ordonner,
+  # supprimer, rattacher) ; tout autre admin du hub ouvre l'écran des Réglages, qui offre exactement ce que la page v1
+  # `/hub_settings/finance_categories` offrait (lister, ajouter, renommer, changer de côté, activer ou désactiver).
   def url_categories_financieres
-    lecteur&.granted?("administratio", hub: hub) ? "/app/administratif/categories" : "/hub_settings/finance_categories"
+    lecteur&.granted?("administratio", hub: hub) ? "/app/administratif/categories" : "/app/hub/reglages/categories-financieres"
   end
 
   def entree(cle, url) = { cle: cle, libelle: I18n.t("hub_reglages.entrees.#{cle}"), url: url }

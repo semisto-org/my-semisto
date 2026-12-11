@@ -10,7 +10,8 @@ import { aide, bouton, boutonSecondaire, carte, champ, etiquette, focus, useAler
 // l'outil dans CE projet (vidé, il reprend son nom par défaut dans le hub),
 // l'adresse d'un lien externe ou d'une carte du Designer, la phrase d'un lien
 // externe, les cases propres au type, et le retrait d'un outil vide. Réservé
-// aux admins du projet et du hub.
+// aux admins du projet et du hub. Les onglets, le Chat (chaque salon) et le
+// Calendrier ont ce même écran.
 
 const erreurDeChamp = "m-0 text-sm font-bold text-red-700";
 const ADRESSE_MANQUANTE = "Colle l'adresse du lien.";
@@ -40,7 +41,8 @@ export function ReglagesOutil() {
   const requete = useReglagesDuProjet(projetId);
   const h1 = useRef<HTMLHeadingElement>(null);
   const r = requete.data;
-  const outil = r?.outils.find((o) => o.id === toolId);
+  // Un onglet, ou le Chat et le Calendrier (hors des onglets, mêmes réglages d'instance).
+  const outil = r ? [...r.outils, ...r.outils_hors_onglets].find((o) => o.id === toolId) : undefined;
   const erreur = requete.error instanceof ApiError ? requete.error : null;
   const ferme = !valide || (erreur && [403, 404].includes(erreur.status)) || (r && !outil);
   const retour = valide ? `/projets/${projetId}/reglages` : "/projets";

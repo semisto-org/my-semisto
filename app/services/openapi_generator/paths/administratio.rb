@@ -868,8 +868,20 @@ class OpenapiGenerator
             "delete" => { "summary" => "Withdraw one's own planned expense while still planned (404 otherwise)" }
           },
           "/adminland/people_merges" => {
+            "get" => {
+              "summary" => "Find the human accounts of the CURRENT hub to merge (hub admin, scope projecto; v2 /app/hub/settings/people-merges, v1 /adminland/people_merges/new): " \
+                           "people_merges {query, results [{id, name, display_name, email, hubs [{id, name}] (the current hub only), hors_portee (the account is " \
+                           "also in another hub: only a superadmin merges it)}], truncated, results_max (50)}. q matches first name, last name or e-mail; " \
+                           "ids (1,2) re-reads precise accounts (the v1 survivor_id / absorbed_id prefill). Never a person of another hub.",
+              "parameters" => [
+                param("q", "string", "Name or e-mail fragment"),
+                param("ids", "string", "Comma-separated user ids (at most two), re-read as is")
+              ]
+            },
             "post" => {
-              "summary" => "Merge two duplicate human accounts of the hub (hub admin; superadmin when one account belongs to another hub). DEFINITIVE — dry_run=true returns the counts only",
+              "summary" => "Merge two duplicate human accounts of the hub (hub admin; superadmin when one account belongs to another hub). DEFINITIVE: dry_run=true returns the counts only " \
+                           "({preview, survivor, absorbed with alias_email}); the real merge answers {survivor_id, absorbed_id, merged, message}. 403 needs_superadmin {message}, " \
+                           "403 impersonation_refused during an impersonation, 422 same_person or merge_refused {messages}; 404 for a person outside the hub.",
               "parameters" => [
                 param("survivor_id", "integer", "The account that stays", required: true),
                 param("absorbed_id", "integer", "The account merged into the survivor", required: true),

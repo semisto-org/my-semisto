@@ -228,12 +228,36 @@ export function Onglets({ r, annoncer }: Section) {
           </div>
         </form>
       )}
+      {r.outils_hors_onglets.length > 0 && <OutilsHorsOnglets r={r} />}
       {r.ajoutables.length > 0 && <AjouterUnOutil r={r} annoncer={annoncer} rendreAuTitre={() => titre.current?.focus()} />}
       {alerte && (
         <p key={nAlerte} role="alert" className="m-0 rounded-lg bg-red-50 p-3 text-sm font-bold text-red-700">
           {alerte}
         </p>
       )}
+    </section>
+  );
+}
+
+// Le Chat (un lien par salon) et le Calendrier n'ont pas d'onglet : leurs réglages d'instance (nom, abonnement
+// d'office d'un salon, tâches datées d'un calendrier, retrait d'une instance vide) s'ouvrent d'ici.
+function OutilsHorsOnglets({ r }: { r: Donnees }) {
+  const id = useId();
+  return (
+    <section aria-labelledby={`${id}-titre`} className="flex flex-col gap-2 border-t border-loam-200 pt-4" data-testid="outils-hors-onglets">
+      <h3 id={`${id}-titre`} className="m-0 text-base font-black text-brand-800">
+        Chat et Calendrier
+      </h3>
+      <p className="m-0 text-sm text-loam-700">Ces outils n'ont pas d'onglet. Leurs réglages se changent ici : nom, options, retrait quand ils sont vides.</p>
+      <ul className="m-0 flex list-none flex-col gap-1 p-0">
+        {r.outils_hors_onglets.map((o) => (
+          <li key={o.id}>
+            <Link to={`/projets/${r.projet.id}/reglages/outils/${o.id}`} className={`inline-flex min-h-11 items-center px-2 text-sm font-bold text-brand-700 underline ${focus}`}>
+              {`Réglages de ${o.name}`}
+            </Link>
+          </li>
+        ))}
+      </ul>
     </section>
   );
 }

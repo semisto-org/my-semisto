@@ -2850,6 +2850,12 @@ class OpenapiGenerator
                      "categories [{emoji, name}], personnalisees, origine [{emoji, name}] (the five defaults)}. Write with PUT/DELETE /hub_settings/message_categories. " \
                      "Hub ADMINS only (403 forbidden)."
       } },
+      "/my/hub/reglages/categories-financieres" => { "get" => {
+        "summary" => "Hub settings, Finance categories (v2 /app/hub/reglages/categories-financieres, v1 /hub_settings/finance_categories): " \
+                     "hub_reglages_categories_financieres {hub, navigation, categories [{id, libelle, cote (expense|revenue|both), actif}] (in order), cotes}. " \
+                     "Write with /hub_settings/finance_categories (create, update: a rename moves the pieces). Hub ADMINS only (403 forbidden), scope projecto, " \
+                     "no `administratio` lens needed (that lens opens /administratio/categories, which also orders, deletes and merges)."
+      } },
       "/my/hub/reglages/types-reunion" => { "get" => {
         "summary" => "Hub settings, Meeting types (v1 /hub_settings/meeting_types): hub_reglages_types_reunion {hub, navigation, types [{id, nom, description, " \
                      "appel_sujets, rappel_organisateurs, reunions (meetings carrying the type), page, liens [{id, libelle, url, interne}] (in order)}]}. Write with " \
@@ -5346,6 +5352,12 @@ class OpenapiGenerator
         "delete" => { "summary" => "Stop the current impersonation and restore the superadmin's session (outside the superadmin guard: the " \
                                    "impersonated person can leave from any screen). Screen only (403 screen_only); 409 not_impersonating. " \
                                    "Answers {redirect, message}." }
+      },
+      "/my/current_hub" => {
+        "put" => { "summary" => "Choose the hub of the screen session (v1 POST /hubs/{id}/switch): hub_id, a hub the person belongs to (404 not_a_member, nothing is " \
+                                "set). The hub-scoped screens (Hub settings, Administratif, Academy) read it. Screen only: a Bearer token gets 403 screen_only " \
+                                "(its hub is its token's, or X-Hub-Id). Answers {current_hub {id, name}}.",
+                   "parameters" => [ { "name" => "hub_id", "in" => "query", "required" => true, "schema" => { "type" => "integer" } } ] }
       },
       "/impersonation/banner" => {
         "patch" => { "summary" => "Collapse or expand the impersonation banner (the same session state as v1). Screen only; 409 " \

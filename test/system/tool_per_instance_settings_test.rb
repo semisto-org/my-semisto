@@ -16,7 +16,7 @@ class ToolPerInstanceSettingsTest < ApplicationSystemTestCase
   end
 
   test "la section des réglages s'affiche et la case se décoche pour de bon" do
-    visit edit_project_tool_path(@project, @calendrier)
+    visit edit_project_tool_path(@project, @calendrier, ancienne: 1)
     assert_selector "[data-testid='tool-settings-fieldset']"
     assert_selector "[data-testid='tool-setting-show-dated-todos']"
     screenshot_fullpage("825-reglages-instance")

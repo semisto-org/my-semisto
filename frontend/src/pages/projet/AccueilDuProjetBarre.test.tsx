@@ -41,6 +41,7 @@ const BASE: AccueilDuProjet = {
 const REGLAGES = {
   projet: { id: 7, hub_id: 1, name: "Verger des Sources" },
   outils: [],
+  outils_hors_onglets: [],
   ajoutables: [
     { kind: "vault", label: "Docs et fichiers", url_required: false },
     { kind: "external_link", label: "Lien externe", url_required: true },

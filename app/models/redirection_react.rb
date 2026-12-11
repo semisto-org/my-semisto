@@ -50,9 +50,10 @@
 # édition, « Créer la page »). `?ancienne=1` garde servis le tableau de bord, les deux pages Nova et `network/nova_skills#edit`
 # (les sondes des lentilles et le banc Lexxy `hub_settings_nova_savoirs_test`). « Modifier » un contact, un chapitre ou une page
 # du Playbook redirige tant que le texte tient dans l'éditeur de l'app (`EditeurRiche.relisible_avec_pieces?`).
-# Les personnes (liste et étape « dans quels projets ? » après une invitation) redirigent aussi ; restent en v1 : les
-# catégories financières du hub (l'écran React exige le grant `administratio`, que l'admin du hub n'a pas forcément), la fusion
-# de personnes (l'écran React est réservé au réseau) et le sélecteur de hub `/hubs`.
+# Les personnes (liste et étape « dans quels projets ? » après une invitation) redirigent aussi, de même que les
+# catégories financières du hub (un écran de hub aux seuls gestes de la v1, sans le grant `administratio`), la fusion de
+# personnes du hub (écran distinct de celui du réseau), le sélecteur de hub `/hubs`, les réglages d'un outil Chat ou Calendrier
+# et un outil Participants vide hors formation. Reste en v1 un outil Participants qui porte des données (`?ancienne=1` aussi).
 # Projets et leurs outils (lots 1 à 5) : la page d'un lien cloud, d'un message, d'un document, d'un
 # fichier, d'une colonne, d'une carte, d'une rétrospective et d'un transfert d'e-mail, les composeurs
 # de message, de document, de lien cloud et de rétrospective, la colline (réglages, historique) et le
@@ -410,6 +411,19 @@ module RedirectionReact
     # ceux que la garde a retrouvés dans le hub), les carnets (la page React ouvre le formulaire et les lecteurs sur
     # place : « modifier » ne redirige que si le descriptif tient dans l'éditeur) et les savoirs de Nova (`new`, `edit` :
     # le formulaire s'ouvre dans la page React ; `?ancienne=1` garde la page v1, que prouve le banc Lexxy).
+    # « Réglages de l'outil » d'un projet (nom, cases propres au type, retrait) : `projet` est celui que la garde a
+    # retrouvé dans le hub, `id` l'outil. Les onglets, le Chat et le Calendrier ; `?ancienne=1` garde la page v1.
+    "tools#edit" => ->(p, id) { "#{PROJETS}/#{p["projet"].to_i}/reglages/outils/#{id}" },
+    # Le sélecteur de hub : l'écran « Mes hubs » de l'app. Une personne sans hub, `?ancienne=1` et la prise d'identité
+    # gardent la page v1 (`HubsController#index`).
+    "hubs#index" => ->(_p, _id) { "/app/hubs" },
+    # Les catégories financières du hub (admin du hub, sans la lentille `administratio`) et la fusion de personnes du hub
+    # (`survivor_id` et `absorbed_id` sont ceux que la garde a retrouvés dans le hub, jamais ceux de la requête).
+    "hub_settings/finance_categories#index" => ->(_p, _id) { "#{REGLAGES}/categories-financieres" },
+    "adminland/people_merges#new" => ->(p, _id) { avec("#{REGLAGES_SIMPLES}/people-merges", p, "survivor_id", "absorbed_id") },
+    # Un outil Participants vide posé sur un projet qui n'est pas une formation : l'accueil React du projet (la page d'une
+    # formation, elle, mène à `/app/academy/sessions/:id` hors de cette table).
+    "participant_lists#show" => ->(p, _id) { "#{PROJETS}/#{p["projet"].to_i}" },
     "hub_settings/dashboard#index" => ->(_p, _id) { REGLAGES_SIMPLES },
     "hub_settings/trash#index" => ->(_p, _id) { "#{REGLAGES}/trash" },
     "hub_settings/templates#index" => ->(_p, _id) { "#{REGLAGES}/modeles" },

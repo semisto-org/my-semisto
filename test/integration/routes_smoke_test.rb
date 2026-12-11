@@ -216,7 +216,7 @@ class RoutesSmokeTest < ActionDispatch::IntegrationTest
       [ "root",                    root_path(ancienne: 1) ],
       [ "projects#index",          projects_path(ancienne: 1) ],
       [ "projects#new",            new_project_path(return_to: "conceptio") ], # sans return_to, la page est celle de l'app React
-      [ "hubs#index",              hubs_path ],
+      [ "hubs#index",              hubs_path(ancienne: 1) ],
       [ "mentions#index",          mentions_path ],
       [ "account#show",            account_path ],
       [ "account#password",        password_account_path ],

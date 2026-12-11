@@ -136,13 +136,55 @@ class ToolPerInstanceSettingsTest < ActionDispatch::IntegrationTest
   test "le réglage d'un salon se coupe après coup, et l'écran le propose" do
     premier = @project.install_tool!(kind: "campfire", name: "Chat", creator: @user)
 
-    get edit_project_tool_path(@project, premier)
+    # La page v1 (`?ancienne=1`) : l'écran React lit les mêmes cases dans les réglages du projet (voir plus bas).
+    get edit_project_tool_path(@project, premier, ancienne: 1)
     assert_response :success
     assert_select "[data-testid=tool-settings-fieldset]", 1
     assert_select "[data-testid=tool-setting-auto-subscribe]", 1
 
     patch project_tool_path(@project, premier), params: { tool: { settings: { auto_subscribe: "0" } } }
     assert_not premier.reload.auto_subscribe?
+  end
+
+  # v2 : le Chat et le Calendrier n'ont pas d'onglet, mais leurs réglages d'instance vivent dans l'écran React
+  # « Réglages de l'outil » ; la page v1 y mène, et les réglages du projet les portent (avec leurs cases).
+  test "le Chat et le Calendrier : la page v1 des réglages mène à l'écran React, qui lit leurs cases" do
+    salon = @project.install_tool!(kind: "campfire", name: "Chat", creator: @user)
+    agenda = @project.install_tool!(kind: "schedule", name: "Agenda", creator: @user)
+
+    [ salon, agenda ].each do |outil|
+      get edit_project_tool_path(@project, outil)
+      assert_redirected_to "/app/projets/#{@project.id}/reglages/outils/#{outil.id}"
+    end
+
+    json = ReglagesDuProjet.new(@user, @project).as_json
+    assert_not json[:outils].any? { |o| o[:id].in?([ salon.id, agenda.id ]) }, "ils ne sont pas des onglets"
+    hors = json[:outils_hors_onglets].index_by { |o| o[:id] }
+    assert_equal %w[auto_subscribe], hors.fetch(salon.id)[:reglages].map { |r| r[:cle] }
+    assert_equal %w[show_dated_todos], hors.fetch(agenda.id)[:reglages].map { |r| r[:cle] }
+    assert_equal true, hors.fetch(salon.id)[:reglages].first[:actif]
+  end
+
+  test "la page v1 des réglages d'un outil reste servie sur ?ancienne=1 et dans un cadre Turbo" do
+    agenda = @project.install_tool!(kind: "schedule", name: "Agenda", creator: @user)
+
+    get edit_project_tool_path(@project, agenda, ancienne: 1)
+    assert_response :success
+    get edit_project_tool_path(@project, agenda), headers: { "Turbo-Frame" => "modal" }
+    assert_response :success
+  end
+
+  test "un outil d'un autre projet ou d'un autre hub reste un 404, jamais une redirection" do
+    autre_hub = hubs(:catalunya)
+    ailleurs = Project.create!(hub: autre_hub, name: "Ailleurs", kind: "circle", creator: @user)
+    outil = ailleurs.install_tool!(kind: "schedule", creator: @user)
+    get edit_project_tool_path(ailleurs, outil)
+    assert_response :not_found
+
+    autre = Project.create!(hub: @hub, name: "Autre", kind: "circle", creator: @user)
+    autre.project_memberships.find_or_create_by!(user: @user)
+    get edit_project_tool_path(@project, outil)
+    assert_response :not_found
   end
 
   test "un outil des onglets sans réglage : son écran est celui de React, sans section vide" do

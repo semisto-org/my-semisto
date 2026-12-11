@@ -44,7 +44,7 @@ export function Adminland() {
               </Lien>
             </li>
             <li className="min-w-0">
-              <Lien url="/adminland/people_merges/new" className={tuile} data-testid="adminland-people-merge-link">
+              <Lien url="/app/hub/settings/people-merges" className={tuile} data-testid="adminland-people-merge-link">
                 <span className="font-bold text-loam-900">Fusionner des personnes</span>
                 <span className="text-sm text-loam-600">Réunir deux comptes qui désignent la même personne.</span>
               </Lien>

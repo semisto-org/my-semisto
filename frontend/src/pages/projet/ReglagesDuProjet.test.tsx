@@ -33,6 +33,7 @@ const REGLAGES = (extra: Partial<ReglagesDuProjet> = {}, projet: Partial<Reglage
   dossiers: [],
   poles: [],
   ajoutables: [],
+  outils_hors_onglets: [],
   outils: [
     { id: 71, kind: "message_board", name: "Tableau de messages", enabled: true, custom_name: "", default_name: "Tableau de messages", url: null, removable: false, url_kind: false, description: null, reglages: [] },
     { id: 72, kind: "vault", name: "Docs et fichiers", enabled: false, custom_name: "", default_name: "Docs et fichiers", url: null, removable: false, url_kind: false, description: null, reglages: [] },

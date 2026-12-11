@@ -12,7 +12,7 @@ class HubSettingsFinanceCategoriesTest < ApplicationSystemTestCase
 
   test "ajouter une catégorie dans les réglages l'ajoute à la liste" do
     sign_in_as @user
-    visit hub_settings_finance_categories_path
+    visit hub_settings_finance_categories_path(ancienne: 1)
     # Le name finance_category[label] existe AUSSI sur chaque row d'edition —
     # cibler le champ d'AJOUT par son testid (#696).
     find("[data-testid=new-finance-category-label]").set("Semences et plants")

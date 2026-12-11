@@ -104,6 +104,8 @@ import { JetonsApi as CompteJetons, MotDePasse as CompteMotDePasse } from "../pa
 import { Langue as CompteLangue, Notifications as CompteNotifications, Preferences as ComptePreferences, Profil as CompteProfil } from "../pages/compte/Compte";
 import { Personnes as HubReglagesPersonnes } from "../pages/hub/Personnes";
 import { Categories as HubReglagesCategories } from "../pages/hub/Categories";
+import { ChoixDuHub } from "../pages/hub/ChoixDuHub";
+import { CategoriesFinancieres as HubReglagesCategoriesFinancieres } from "../pages/hub/CategoriesFinancieres";
 import { Groupes as HubReglagesGroupes } from "../pages/hub/Groupes";
 import { FinancesSettings, GoogleCalendarSettings, LanguageSettings, TaxSettings, WelcomeScreenSettings } from "../pages/hub/SimpleSettings";
 import { NovaSettings } from "../pages/hub/NovaSettings";
@@ -272,6 +274,7 @@ export const routes = [
       { path: "events/:eventId/registration-form", element: <FormulaireInscription /> },
       { path: "events/:id", element: <Meeting /> },
       { path: "events/:eventId/registrations", element: <InscriptionsEvenement /> },
+      { path: "hubs", element: <ChoixDuHub /> },
       { path: "projets", element: <Projets /> },
       { path: "projets/nouveau", element: <NouveauProjet /> },
       { path: "projets/archives", element: <ProjetsArchives /> },
@@ -413,6 +416,7 @@ export const routes = [
       { path: "outils/sondages", element: <Sondages /> },
       { path: "network/impersonations", element: <PrisesIdentite /> },
       { path: "network/people-merges", element: <FusionPersonnes /> },
+      { path: "hub/settings/people-merges", element: <FusionPersonnes portee="hub" /> },
       { path: "chats/:id/chatbots", element: <Chatbots /> },
       { path: "outils/sondages/nouveau", element: <NouveauSondage /> },
       { path: "outils/sondages/:id", element: <Sondage /> },
@@ -539,6 +543,7 @@ export const routes = [
       { path: "hub/reglages/poles", element: <HubReglagesPoles /> },
       { path: "hub/reglages/outils", element: <HubReglagesOutils /> },
       { path: "hub/reglages/categories-messages", element: <HubReglagesCategories /> },
+      { path: "hub/reglages/categories-financieres", element: <HubReglagesCategoriesFinancieres /> },
       { path: "hub/reglages/types-reunion", element: <HubReglagesTypesReunion /> },
       { path: "hub/reglages/projets", element: <HubReglagesProjets /> },
       { path: "hub/reglages/modeles", element: <HubReglagesModeles /> },

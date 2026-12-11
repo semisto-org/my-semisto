@@ -166,7 +166,7 @@ class AdminlandMultihubSplitTest < ActionDispatch::IntegrationTest
 
   test "people_merges reste dans Adminland — un User est GLOBAL" do
     connecte @admin
-    get adminland_new_people_merge_path
+    get adminland_new_people_merge_path(ancienne: 1)
     assert_response :success
     src = Rails.root.join("app/controllers/adminland/base_controller.rb").read
     assert_match(/people_merges/, src, "la raison de le garder ici doit être écrite")

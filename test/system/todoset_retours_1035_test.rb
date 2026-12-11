@@ -329,7 +329,7 @@ class TodosetRetours1035SystemTest < ApplicationSystemTestCase
   # `session[:hub_id]` décide du hub que lit l'app React : on le pose par l'écran des hubs, comme
   # `mes_boosts_v2_test`.
   def bascule_sur_le_hub!
-    visit hubs_path
+    visit hubs_path(ancienne: 1)
     within("[data-testid=hub-list] li", text: @hub.name) { js_click("button", text: I18n.t("hubs.switch")) }
     assert_no_current_path hubs_path, wait: ATTENTE_SERVEUR
   end
