@@ -69,7 +69,7 @@
 <div class="mt-6">
   <% if @completed %>
     <%= link_to t("ui.my_tasks_hide_completed"),
-          (popup ? my_tasks_popup_path(tab: params[:tab], q: @q.presence) : my_tasks_path(q: @q.presence)),
+          (popup ? my_tasks_popup_path(tab: params[:tab], q: @q.presence) : my_tasks_path(q: @q.presence, ancienne: params[:ancienne].presence)),
           class: "text-sm text-brand-700 underline", data: { testid: "my-tasks-hide-completed" } %>
     <div class="mt-2" data-testid="my-tasks-completed">
       <% if @completed.any? || @rappels_termines.any? %>
@@ -88,7 +88,7 @@
     </div>
   <% else %>
     <%= link_to t("ui.my_tasks_show_completed"),
-          (popup ? my_tasks_popup_path(tab: params[:tab], q: @q.presence, completed: "1") : my_tasks_path(q: @q.presence, completed: "1")),
+          (popup ? my_tasks_popup_path(tab: params[:tab], q: @q.presence, completed: "1") : my_tasks_path(q: @q.presence, completed: "1", ancienne: params[:ancienne].presence)),
           class: "text-sm text-brand-700 underline", data: { testid: "my-tasks-show-completed" } %>
   <% end %>
 </div>

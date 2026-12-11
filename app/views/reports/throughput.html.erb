@@ -7,6 +7,7 @@
 <%= render "reports/nav", current: :throughput %>
 
 <%= form_with url: throughput_report_path, method: :get, class: "mt-6 flex flex-wrap items-center gap-2" do %>
+  <%= hidden_field_tag :ancienne, params[:ancienne] if params[:ancienne].present? %>
   <%= select_tag :kind,
         options_for_select([ [ t("ui.report_kind_all"), "all" ], [ t("ui.report_kind_todo_plural"), "todo" ], [ t("ui.report_kind_card_plural"), "card" ] ], @kind),
         class: "select-sm", data: { testid: "kind-select" } %>

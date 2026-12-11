@@ -5,6 +5,8 @@
     tâche ou d'une carte, et des libellés français. %>
 <% filtre = capture do %>
   <%= form_with url: send("everything_#{@key}_path"), method: :get, class: "flex items-center gap-2" do %>
+    <%# `ancienne` suit : la page v1 lue en `?ancienne=1` le reste en filtrant (sinon la redirection vers l'écran React). %>
+    <%= hidden_field_tag :ancienne, params[:ancienne] if params[:ancienne].present? %>
     <label for="person_id" class="text-xs uppercase tracking-wide text-loam-400"><%= t("everything.filter_by_person") %></label>
     <select id="person_id" name="person_id" onchange="this.form.requestSubmit()"
             class="select-sm w-auto" data-testid="everything-person-filter">
@@ -18,7 +20,7 @@
 
 <%# La barre permanente porte l'ancêtre « La totale » : ces quatre écrans sont
     ses enfants, et on doit pouvoir y remonter d'un clic. %>
-<% perma_toolbar crumbs: [ [ t("nav.everything"), everything_path ],
+<% perma_toolbar crumbs: [ [ t("nav.everything"), everything_path(ancienne: params[:ancienne].presence) ],
                            [ t("everything.screens.#{@key}.title"), nil ] ] %>
 
 <%= render "shared/interface_header", eyebrow: t("interface.projecto"),

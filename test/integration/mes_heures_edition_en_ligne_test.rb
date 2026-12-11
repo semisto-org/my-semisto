@@ -29,7 +29,7 @@ class MesHeuresEditionEnLigneTest < ActionDispatch::IntegrationTest
     heure(hours: 1.5, billable: false, worked_on: Date.new(2026, 10, 20))
     heure(hours: 4, billable: true, worked_on: Date.new(2026, 9, 12))
 
-    get my_timesheets_path(preset: "all")
+    get my_timesheets_path(ancienne: 1, preset: "all")
     assert_select "[data-testid=mes-heures-mois]", 2
     # 2026-10-28 — le sous-total vit SOUS le mois : facturable, Semos, km.
     assert_select "[data-testid=mes-heures-mois] tr:last-child[data-testid=mes-heures-mois-sous-total]", 2
@@ -41,7 +41,7 @@ class MesHeuresEditionEnLigneTest < ActionDispatch::IntegrationTest
   end
 
   test "une seule colonne « Notes ou phase », actions visibles, sans titre ni total" do
-    get my_timesheets_path(preset: "all")
+    get my_timesheets_path(ancienne: 1, preset: "all")
     assert_select "#mes-heures-detail th", text: "Notes ou phase"
     assert_select "#mes-heures-detail th", text: "Phase", count: 0
     assert_select "[data-testid=timesheet-cell-phase]", 0
@@ -56,7 +56,7 @@ class MesHeuresEditionEnLigneTest < ActionDispatch::IntegrationTest
     autre.project_memberships.find_or_create_by!(user: @user)
     Recording.compose!(bucket: autre, creator: @user, parent: nil, title: "temps",
                        recordable: Timesheet.new(user: @user, hours: 1, billable: true, worked_on: Date.new(2026, 10, 3)))
-    get my_timesheets_path(preset: "all")
+    get my_timesheets_path(ancienne: 1, preset: "all")
     largeurs = css_select("[data-testid=projet-barre]").map { |n| n["style"][/width: ([\d.]+)%/, 1].to_f }
     assert_equal 100.0, largeurs.max
     assert_operator largeurs.min, :<, 100.0
@@ -121,7 +121,7 @@ class MesHeuresEditionEnLigneTest < ActionDispatch::IntegrationTest
     claim = @hub.mileage_claims.create!(user: @user, kilometers: 12, period: "10/2026")
     sheet.update_columns(mileage_claim_id: claim.id)
 
-    get my_timesheets_path(preset: "all")
+    get my_timesheets_path(ancienne: 1, preset: "all")
     assert_select "[data-testid=timesheet-cell-km][data-verrouillee=true]"
 
     champ(@ligne, "kilometers", "99")

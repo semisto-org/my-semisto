@@ -20,7 +20,7 @@
     locals : popup (bool) %>
 <%
   chemin = ->(**args) do
-    popup ? my_tasks_popup_path(tab: "assigned", **args) : my_assigned_tasks_path(**args)
+    popup ? my_tasks_popup_path(tab: "assigned", **args) : my_assigned_tasks_path(ancienne: params[:ancienne].presence, **args)
   end
 %>
 

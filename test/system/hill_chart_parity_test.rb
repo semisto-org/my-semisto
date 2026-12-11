@@ -283,6 +283,9 @@ class HillChartParityTest < ApplicationSystemTestCase
     page.execute_script(
       "document.dispatchEvent(new KeyboardEvent('keydown', {key:'3', bubbles:true}))"
     )
+    # Le raccourci mène désormais aux Rapports React ; la grille v1 reste lisible en `?ancienne=1`.
+    assert_current_path "/app/rapports", wait: ATTENTE_SERVEUR
+    visit reports_path(ancienne: 1)
     assert_selector "[data-testid='hilltop-view']", wait: ATTENTE_SERVEUR
     assert_current_path reports_path
 

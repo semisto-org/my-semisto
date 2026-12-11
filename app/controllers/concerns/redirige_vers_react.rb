@@ -55,6 +55,16 @@ module RedirigeVersReact
     LienV2.outil_affiche?(recording)
   end
 
+  # Un écran transverse du hub (Tout, Rapports, Mes tâches, Mon activité, Boosts, Signets, Mes heures) : l'écran
+  # React remplace la page v1, qui reste servie sur `?ancienne=1` (les bancs qui lisent la page v1 connectée, les sondes
+  # des lentilles) et en prise d'identité (l'écran React ne s'ouvre pas au nom de quelqu'un d'autre, #285). À appeler
+  # APRÈS la garde du hub et la lecture des paramètres bornés (`retenus`).
+  def redirige_ecran_du_hub_vers_react(id: nil, **retenus)
+    return false if params[:ancienne].present? || impersonating?
+
+    redirige_vers_react(id: id, **retenus)
+  end
+
   # Par défaut, toute page v1 peut renvoyer vers l'app. Un contrôleur dont l'hôte
   # ne sert pas l'app (le portail sur son adresse dédiée) le redéfinit.
   def redirection_react_possible? = true

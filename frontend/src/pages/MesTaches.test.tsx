@@ -1,7 +1,7 @@
 import { QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider } from "react-router";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { makeQueryClient, routes } from "../app/App";
 import type { Confiees, Ouvertes, Terminees } from "../api/myTasks";
 
@@ -49,6 +49,10 @@ const CONFIEES: Confiees = {
 
 type Appel = { url: string; method: string; headers: Record<string, string>; body: unknown };
 
+// L'e-mail du lundi, tel que l'API le dit (GET /account, puis la réponse du PATCH).
+let lundi = false;
+const compte = () => ({ account: { notifications: { weekly_tasks_email_enabled: lundi } }, choices: {}, timesheet_ratio: null });
+
 function stub({ ouvertes = OUVERTES, echec = false }: { ouvertes?: Ouvertes; echec?: boolean } = {}) {
   const appels: Appel[] = [];
   vi.stubGlobal(
@@ -57,8 +61,13 @@ function stub({ ouvertes = OUVERTES, echec = false }: { ouvertes?: Ouvertes; ech
       const method = init.method ?? "GET";
       appels.push({ url, method, headers: (init.headers ?? {}) as Record<string, string>, body: init.body ? JSON.parse(String(init.body)) : null });
       const json = (data: unknown, status = 200) => Promise.resolve(new Response(JSON.stringify(data), { status }));
+      if (url.endsWith("/account/weekly_tasks_email")) {
+        lundi = (JSON.parse(String(init.body)) as { enabled: boolean }).enabled;
+        return json(compte());
+      }
       if (method !== "GET") return json({});
       if (url.endsWith("/me")) return json(ME);
+      if (url.endsWith("/account")) return json(compte());
       if (echec) return json({ error: "boom" }, 500);
       if (url.endsWith("/my/tasks")) return json({ my_tasks: ouvertes });
       if (url.endsWith("/my/tasks/completed")) return json({ my_tasks: TERMINEES });
@@ -82,6 +91,9 @@ function renderPage(entree = "/taches") {
 const titres = (section: HTMLElement) => within(section).getAllByRole("heading", { level: 2 }).map((h) => h.textContent);
 
 describe("Mes tâches", () => {
+  beforeEach(() => {
+    lundi = false;
+  });
   // Démonter d'abord : une relecture lancée par un geste ne doit pas partir
   // vers le vrai fetch une fois le faux retiré.
   afterEach(() => {
@@ -231,5 +243,34 @@ describe("Mes tâches", () => {
     renderPage();
     await screen.findByRole("region", { name: "Ma journée" });
     for (const lien of screen.getAllByRole("link", { name: "Mes tâches" })) expect(lien).toHaveAttribute("href", "/taches");
+  });
+
+  it("le filtre `?q=` de l'ancienne adresse est lu, et filtre aussi les terminées", async () => {
+    stub();
+    renderPage("/taches?vue=terminees&q=zzz");
+    expect(await screen.findByText("Aucune tâche terminée ne correspond à ce filtre.")).toBeInTheDocument();
+    expect(screen.getByRole("searchbox", { name: "Filtrer" })).toHaveValue("zzz");
+    fireEvent.change(screen.getByRole("searchbox", { name: "Filtrer" }), { target: { value: "devis" } });
+    expect(await screen.findByText("Envoyer le devis")).toBeInTheDocument();
+  });
+
+  it("le filtre texte s'applique aux tâches assignées par moi", async () => {
+    stub();
+    renderPage("/taches?vue=confiees&q=prairie");
+    expect(await screen.findByText("Tondre la prairie")).toBeInTheDocument();
+    fireEvent.change(screen.getByRole("searchbox", { name: "Filtrer" }), { target: { value: "inconnu" } });
+    expect(await screen.findByText("Aucune tâche confiée ne correspond à ce filtre.")).toBeInTheDocument();
+  });
+
+  it("l'e-mail du lundi se règle d'ici, et c'est annoncé", async () => {
+    const appels = stub();
+    renderPage();
+    const bascule = await screen.findByRole("switch", { name: "Recevoir tes tâches par e-mail chaque lundi" });
+    expect(bascule).toHaveAttribute("aria-checked", "false");
+    fireEvent.click(bascule);
+    await waitFor(() => expect(screen.getByRole("switch", { name: "Tes tâches par e-mail chaque lundi" })).toHaveAttribute("aria-checked", "true"));
+    const patch = appels.find((a) => a.method === "PATCH" && a.url.endsWith("/account/weekly_tasks_email"));
+    expect(patch?.body).toEqual({ enabled: true });
+    expect(await screen.findByText("Tu recevras tes tâches par e-mail chaque lundi.")).toBeInTheDocument();
   });
 });

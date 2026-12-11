@@ -84,7 +84,7 @@ class ActivityScreenTest < ActionDispatch::IntegrationTest
 
   # Le MÊME partial sur les deux autres écrans de filtre recensés.
   test "les deux autres écrans de filtre rendent le même sélecteur" do
-    get timesheets_report_path
+    get timesheets_report_path(ancienne: 1)
     assert_response :success
     assert_select "[data-testid=project-field]", 1
     assert_select "select[name=project_id][data-testid=project-select]", 1

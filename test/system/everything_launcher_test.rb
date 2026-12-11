@@ -17,7 +17,7 @@ class EverythingLauncherSystemTest < ApplicationSystemTestCase
 
   test "le lanceur mène aux quatre écrans, et on en revient" do
     sign_in_as @user
-    visit everything_path
+    visit everything_path(ancienne: 1)
     assert_selector "[data-testid=everything-launcher] a", count: 4
 
     find("[data-testid=everything-card-messages]").click
@@ -33,7 +33,7 @@ class EverythingLauncherSystemTest < ApplicationSystemTestCase
 
   test "au téléphone, les quatre cartes se replient sans déborder" do
     sign_in_as @user
-    visit everything_path
+    visit everything_path(ancienne: 1)
 
     en_mobile do |viewport|
       assert_equal 390, viewport, "le viewport doit vraiment faire 390 px, sinon la mesure ment"

@@ -159,7 +159,7 @@ class ApiMyEverythingTest < ActionDispatch::IntegrationTest
     element(ailleurs, element(ailleurs, outil(ailleurs, "todoset"), Todolist.new, "L"), Todo.new, "Catalane")
 
     assert_equal [ "Visible" ], titres(ecran("tasks"))
-    get everything_tasks_path
+    get everything_tasks_path(ancienne: 1)
     assert_match "Visible", response.body
     assert_no_match "Fermée", response.body
   end
@@ -190,7 +190,7 @@ class ApiMyEverythingTest < ActionDispatch::IntegrationTest
       get "/api/v1/my/everything/tasks?#{requete}"
       assert_response :success, requete
       assert_nil JSON.parse(response.body).dig("everything_screen", "person_id")
-      get "/everything/tasks?#{requete}"
+      get "/everything/tasks?ancienne=1&#{requete}"
       assert_response :success, requete
       assert_match "La sienne", response.body
     end

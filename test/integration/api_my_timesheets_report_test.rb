@@ -161,7 +161,7 @@ class ApiMyTimesheetsReportTest < ActionDispatch::IntegrationTest
   end
 
   test "l'écran v1 ignore aussi une date de 300 caractères" do
-    get "/my/timesheets", params: { to: "2" * 300 }
+    get "/my/timesheets", params: { ancienne: 1, to: "2" * 300 }
     assert_response :success
   end
 

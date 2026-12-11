@@ -29,6 +29,7 @@ export type Account = {
     event_reminders: boolean;
     deadline_reminders: boolean;
     daily_digest_enabled: boolean;
+    weekly_tasks_email_enabled: boolean;
     quiet_hours_enabled: boolean;
     quiet_hours_start: string | null;
     quiet_hours_end: string | null;
@@ -192,3 +193,7 @@ export function useRevokeApiToken() {
     onSuccess: (r) => client.setQueryData<ApiTokens>(TOKENS, r),
   });
 }
+
+// L'e-mail du lundi (« Mes tâches »), réglé seul : la réponse est le compte.
+export const useSaveWeeklyTasksEmail = () =>
+  useAccountWrite((enabled: boolean) => api("/account/weekly_tasks_email", { method: "PATCH", body: { enabled } }));

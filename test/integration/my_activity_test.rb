@@ -32,7 +32,7 @@ class MyActivityTest < ActionDispatch::IntegrationTest
   test "le fil ne montre QUE mes événements" do
     evenement(actor: @user, target: @todo)
     evenement(actor: @autre, target: @list)
-    get my_activity_path
+    get my_activity_path(ancienne: 1)
     assert_response :success
     assert_select "[data-testid=my-activity-entry]", 1
     assert_match "Trier les graines", response.body
@@ -57,7 +57,7 @@ class MyActivityTest < ActionDispatch::IntegrationTest
     # Un événement dont JE suis l'acteur, dans un projet que je ne peux plus voir
     # (j'en ai été retiré) : `visible_to` prime sur `actor`.
     evenement(actor: @user, target: secret)
-    get my_activity_path
+    get my_activity_path(ancienne: 1)
     assert_response :success
     assert_no_match(/Secret défense/, response.body)
     assert_select "[data-testid=my-activity-entry]", 0
@@ -71,7 +71,7 @@ class MyActivityTest < ActionDispatch::IntegrationTest
     ailleurs = Recording.compose!(bucket: projet_cat, creator: @user, parent: set,
                                   recordable: Todolist.new, title: "Llista catalana")
     evenement(actor: @user, target: ailleurs)
-    get my_activity_path
+    get my_activity_path(ancienne: 1)
     assert_no_match(/Llista catalana/, response.body)
   end
 
@@ -82,12 +82,12 @@ class MyActivityTest < ActionDispatch::IntegrationTest
     evenement(actor: @user, target: @todo)
     evenement(actor: @user, target: autre_liste)
 
-    get my_activity_path(q: "Plantation")
+    get my_activity_path(ancienne: 1, q: "Plantation")
     assert_match "Plantation", response.body
     assert_no_match(/Trier les graines/, response.body)
 
     # Le nom du projet marche aussi — c'est ce qui est écrit sur la ligne.
-    get my_activity_path(q: "Chantier")
+    get my_activity_path(ancienne: 1, q: "Chantier")
     assert_select "[data-testid=my-activity-entry]", 2
   end
 
@@ -95,7 +95,7 @@ class MyActivityTest < ActionDispatch::IntegrationTest
   test "le silence entre deux jours est écrit" do
     evenement(actor: @user, target: @todo, at: 1.hour.ago)
     evenement(actor: @user, target: @list, at: 14.days.ago)
-    get my_activity_path
+    get my_activity_path(ancienne: 1)
     assert_select "[data-testid=my-activity-silence]"
     assert_match(/Aucune activité pendant/, response.body)
   end
@@ -104,7 +104,7 @@ class MyActivityTest < ActionDispatch::IntegrationTest
   test "l'extrait d'un commentaire montre son corps sous la phrase" do
     Event.delete_all
     @todo.comment!(creator: @user, body: "<div>Il faut trier avant la pluie de jeudi</div>")
-    get my_activity_path
+    get my_activity_path(ancienne: 1)
     assert_response :success
     assert_select "[data-testid=my-activity-excerpt]"
     assert_match "Il faut trier avant la pluie de jeudi", response.body
@@ -116,7 +116,7 @@ class MyActivityTest < ActionDispatch::IntegrationTest
   test "une tâche créée avec des notes riches donne un extrait, pas un 500" do
     @todo.recordable.update!(notes: "<div>Semer <strong>avant</strong> la lune montante</div>")
     evenement(actor: @user, target: @todo)
-    [ my_activity_path, my_activity_tray_path ].each do |chemin|
+    [ my_activity_path(ancienne: 1), my_activity_tray_path ].each do |chemin|
       get chemin
       assert_response :success
       assert_select "[data-testid=my-activity-excerpt]", text: "Semer avant la lune montante"
@@ -125,7 +125,7 @@ class MyActivityTest < ActionDispatch::IntegrationTest
 
   test "un geste sans contenu n'invente pas d'extrait" do
     evenement(actor: @user, target: @todo, action: "completed")
-    get my_activity_path
+    get my_activity_path(ancienne: 1)
     assert_select "[data-testid=my-activity-entry]", 1
     assert_select "[data-testid=my-activity-excerpt]", 0
   end
@@ -148,7 +148,7 @@ class MyActivityTest < ActionDispatch::IntegrationTest
     Event.delete_all
     trois.each_with_index { |r, i| evenement(actor: @user, target: r, at: (10 - i).minutes.ago) }
 
-    get my_activity_path
+    get my_activity_path(ancienne: 1)
     assert_response :success
     # UNE entrée pour les trois, et la liste dessous.
     assert_select "[data-testid=my-activity-entry]", 1
@@ -179,7 +179,7 @@ class MyActivityTest < ActionDispatch::IntegrationTest
   test "« Mon activité » garde sa frise, elle" do
     evenement(actor: @user, target: @todo)
 
-    get my_activity_path
+    get my_activity_path(ancienne: 1)
     assert_response :success
     assert_select "[data-testid=my-activity-timeline]", 1
     assert_select "[data-testid=my-activity-entry]", minimum: 1

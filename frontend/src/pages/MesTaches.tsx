@@ -11,6 +11,7 @@ import {
   type Rappel,
   type Tache,
 } from "../api/myTasks";
+import { useAccount, useSaveWeeklyTasksEmail } from "../api/account";
 import { useAnnouncer } from "../lib/announce";
 import { ecartEnJours, echeance } from "../lib/dates";
 import { ouvrirProjet, ouvrirRecording } from "../lib/v1";
@@ -51,7 +52,7 @@ const champ =
 export function MesTaches() {
   const [params, setParams] = useSearchParams();
   const vue = (VUES.find((v) => v.id === params.get("vue"))?.id ?? "jour") as Vue;
-  const [texte, setTexte] = useState("");
+  const [texte, setTexte] = useState(() => params.get("q") ?? "");
   const [hub, setHub] = useState<string>("");
   const [projet, setProjet] = useState("");
 
@@ -74,6 +75,16 @@ export function MesTaches() {
     };
   }, [texte, hub, projet]);
 
+  // Le texte seul : les vues « Assignées par moi » et « Terminées » ne portent ni hub ni projet.
+  const gardeTexte = useMemo(() => {
+    const q = plat(texte.trim());
+    return (l: Ligne) => {
+      if (!q) return true;
+      const t = l.kind === "tache" ? l.t : null;
+      return [titreDe(l), t?.project, t?.list].some((s) => plat(s ?? "").includes(q));
+    };
+  }, [texte]);
+
   const lignesOuvertes: Ligne[] = useMemo(
     () => [
       ...(ouvertes.data?.taches ?? []).map((t) => ({ kind: "tache" as const, t })),
@@ -83,6 +94,15 @@ export function MesTaches() {
   );
   const filtrees = lignesOuvertes.filter(garde);
   const duJour = filtrees.filter((l) => estDuJour(l, date));
+
+  const groupesConfies = useMemo(
+    () => (confiees.data?.groupes ?? []).map((g) => ({ ...g, taches: g.taches.filter((t) => gardeTexte({ kind: "tache", t })) })).filter((g) => g.taches.length > 0),
+    [confiees.data, gardeTexte],
+  );
+  const faitesConfiees = useMemo(
+    () => (confiees.data?.terminees ?? []).map((g) => ({ ...g, taches: g.taches.filter((t) => gardeTexte({ kind: "tache", t })) })).filter((g) => g.taches.length > 0),
+    [confiees.data, gardeTexte],
+  );
 
   const projets = useMemo(
     () => [...new Set((ouvertes.data?.taches ?? []).map((t) => t.project).filter((p): p is string => !!p))].sort((a, b) => a.localeCompare(b, "fr")),
@@ -150,13 +170,12 @@ export function MesTaches() {
         })}
       </div>
 
-      {(vue === "jour" || vue === "toutes") && (
-        <div className="flex flex-wrap gap-2" role="search">
+      <div className="flex flex-wrap gap-2" role="search">
           <label className="sr-only" htmlFor="filtre-texte">
             Filtrer
           </label>
           <input id="filtre-texte" type="search" placeholder="Filtrer" value={texte} onChange={(e) => setTexte(e.target.value)} className={`${champ} min-w-0 flex-1 basis-full sm:basis-0`} />
-          {hubs.length > 1 && (
+          {(vue === "jour" || vue === "toutes") && hubs.length > 1 && (
             <>
               <label className="sr-only" htmlFor="filtre-hub">
                 Hub
@@ -171,17 +190,22 @@ export function MesTaches() {
               </select>
             </>
           )}
-          <label className="sr-only" htmlFor="filtre-projet">
-            Projet
-          </label>
-          <input id="filtre-projet" list={listeProjets} placeholder="Tous les projets" value={projet} onChange={(e) => setProjet(e.target.value)} className={`${champ} min-w-0 flex-1 sm:max-w-xs`} />
-          <datalist id={listeProjets}>
-            {projets.map((p) => (
-              <option key={p} value={p} />
-            ))}
-          </datalist>
-        </div>
-      )}
+          {(vue === "jour" || vue === "toutes") && (
+            <>
+              <label className="sr-only" htmlFor="filtre-projet">
+                Projet
+              </label>
+              <input id="filtre-projet" list={listeProjets} placeholder="Tous les projets" value={projet} onChange={(e) => setProjet(e.target.value)} className={`${champ} min-w-0 flex-1 sm:max-w-xs`} />
+              <datalist id={listeProjets}>
+                {projets.map((p) => (
+                  <option key={p} value={p} />
+                ))}
+              </datalist>
+            </>
+          )}
+      </div>
+
+      <EmailDuLundi annoncer={setAnnonce} />
 
       {vue === "jour" || vue === "toutes" ? (
         ouvertes.isPending ? (
@@ -200,10 +224,10 @@ export function MesTaches() {
           <Echec onRetry={() => void confiees.refetch()} />
         ) : (
           <>
-            {confiees.data.groupes.length === 0 ? (
-              <Vide>Tu n'as confié aucune tâche en cours.</Vide>
+            {groupesConfies.length === 0 ? (
+              <Vide>{texte.trim() ? "Aucune tâche confiée ne correspond à ce filtre." : "Tu n'as confié aucune tâche en cours."}</Vide>
             ) : (
-              confiees.data.groupes.map((g) => (
+              groupesConfies.map((g) => (
                 <Groupe key={g.person.id} titre={g.person.name}>
                   {g.taches.map((t) => (
                     <LigneTache key={`t${t.id}`} ligne={{ kind: "tache", t }} date={confiees.data.date} hub={nomDuHub(t.hub_id)} lectureSeule />
@@ -211,11 +235,11 @@ export function MesTaches() {
                 </Groupe>
               ))
             )}
-            {confiees.data.terminees.length > 0 && (
+            {faitesConfiees.length > 0 && (
               <details className="flex flex-col gap-4">
                 <summary className="min-h-11 cursor-pointer py-2 font-bold text-brand-700">Voir ce qui est fait</summary>
                 <div className="mt-4 flex flex-col gap-6">
-                  {confiees.data.terminees.map((g) => (
+                  {faitesConfiees.map((g) => (
                     <Groupe key={g.person.id} titre={`${g.person.name}, fait`}>
                       {g.taches.map((t) => (
                         <LigneTache key={`t${t.id}`} ligne={{ kind: "tache", t }} date="" hub={nomDuHub(t.hub_id)} faite lectureSeule />
@@ -232,10 +256,59 @@ export function MesTaches() {
       ) : terminees.isError ? (
         <Echec onRetry={() => void terminees.refetch()} />
       ) : (
-        <Terminees taches={terminees.data.taches} rappels={terminees.data.rappels} nomDuHub={nomDuHub} />
+        <Terminees
+          taches={terminees.data.taches.filter((t) => gardeTexte({ kind: "tache", t }))}
+          rappels={terminees.data.rappels.filter((r) => gardeTexte({ kind: "rappel", r }))}
+          nomDuHub={nomDuHub}
+          filtre={texte.trim() !== ""}
+        />
       )}
     </div>
     </Annonce.Provider>
+  );
+}
+
+// L'e-mail du lundi : le réglage vit là où l'on regarde ce qu'on a à faire (comme en v1).
+function EmailDuLundi({ annoncer }: { annoncer: (message: string) => void }) {
+  const compte = useAccount();
+  const enregistrer = useSaveWeeklyTasksEmail();
+  const [refus, setRefus] = useState("");
+  const actif = compte.data?.account.notifications.weekly_tasks_email_enabled;
+  if (actif === undefined) return null;
+  const basculer = () => {
+    if (enregistrer.isPending) return;
+    const voulu = !actif;
+    enregistrer.mutate(voulu, {
+      onSuccess: () => {
+        setRefus("");
+        annoncer(voulu ? "Tu recevras tes tâches par e-mail chaque lundi." : "Tu ne recevras plus tes tâches par e-mail le lundi.");
+      },
+      onError: () => {
+        annoncer("");
+        setRefus("Le réglage n'a pas pu être changé. Réessaie dans un instant.");
+      },
+    });
+  };
+  return (
+    <div className="flex flex-col gap-1">
+      <button
+        type="button"
+        role="switch"
+        aria-checked={actif}
+        aria-disabled={enregistrer.isPending}
+        onClick={basculer}
+        data-testid="weekly-tasks-toggle"
+        className={`inline-flex min-h-11 items-center gap-2 self-start rounded-lg px-3 text-sm font-bold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 aria-disabled:opacity-60 ${actif ? "text-brand-700" : "text-loam-600 hover:text-brand-700"}`}
+      >
+        {actif && <span aria-hidden="true">✓</span>}
+        {actif ? "Tes tâches par e-mail chaque lundi" : "Recevoir tes tâches par e-mail chaque lundi"}
+      </button>
+      {refus && (
+        <p role="alert" className="m-0 text-sm font-bold text-danger-700">
+          {refus}
+        </p>
+      )}
+    </div>
   );
 }
 
@@ -295,11 +368,11 @@ function Toutes({ lignes, date, nomDuHub }: { lignes: Ligne[]; date: string; nom
   );
 }
 
-function Terminees({ taches, rappels, nomDuHub }: { taches: Tache[]; rappels: Rappel[]; nomDuHub: NomDuHub }) {
+function Terminees({ taches, rappels, nomDuHub, filtre }: { taches: Tache[]; rappels: Rappel[]; nomDuHub: NomDuHub; filtre: boolean }) {
   const lignes: Ligne[] = [...taches.map((t) => ({ kind: "tache" as const, t })), ...rappels.map((r) => ({ kind: "rappel" as const, r }))].sort((a, b) =>
     String((b.kind === "tache" ? b.t.completed_at : b.r.completed_at) ?? "").localeCompare(String((a.kind === "tache" ? a.t.completed_at : a.r.completed_at) ?? "")),
   );
-  if (lignes.length === 0) return <Vide>Aucune tâche terminée pour l'instant.</Vide>;
+  if (lignes.length === 0) return <Vide>{filtre ? "Aucune tâche terminée ne correspond à ce filtre." : "Aucune tâche terminée pour l'instant."}</Vide>;
   return (
     <Groupe titre="Les plus récentes">
       {lignes.map((l) => (
