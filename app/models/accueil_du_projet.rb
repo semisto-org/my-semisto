@@ -150,6 +150,9 @@ class AccueilDuProjet
       id: tool.id, kind: tool.kind, name: tool.display_name,
       description: tool.description.presence,
       racine: racine&.id, url: url,
+      # Où mène la carte d'un outil Participants : la page de la session (Academy) ou l'écran de l'outil, quand l'écran
+      # React existe (outil affiché, ni gabarit ni Builder) ; null sinon (la carte garde la porte v1).
+      chemin: (racine && tool.kind == "participant_list" ? LienV2.app_path(racine) : nil),
       apercu: racine ? apercu(tool.kind, racine) : []
     }
   end

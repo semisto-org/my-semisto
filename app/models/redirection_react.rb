@@ -16,7 +16,7 @@
 # le coffre du projet « maison » du pôle : racine, dossier, tri, type et extension ; l'écran React fait naître le dossier « Espace formateur » par son
 # propre geste, la redirection n'écrit rien) et la fiche d'une inscription à une session (`participants#edit`). Restent servis, côté Academy : `?ancienne=1`
 # (la page des Documents, que mesurent les sondes de la lentille, et la fiche d'inscription), un dossier des Documents que l'écran React ne lit pas
-# (corbeille, hors coffre visible) et une inscription d'un outil Participants posé hors session Academy (l'écran React est clé par la session).
+# (corbeille, hors coffre visible).
 # Portail My Semisto (`my_semisto/*`) : l'écran React s'ouvre par la session du portail
 # (`MemberApiToken`). Un envoi direct de fichier se réserve au nom du MEMBRE (`ApiDirectUpload`,
 # `MEMBER_PURPOSES`) : le profil (photo), la page d'une mission et son formulaire, les formulaires
@@ -57,7 +57,7 @@
 # Les personnes (liste et étape « dans quels projets ? » après une invitation) redirigent aussi, de même que les
 # catégories financières du hub (un écran de hub aux seuls gestes de la v1, sans le grant `administratio`), la fusion de
 # personnes du hub (écran distinct de celui du réseau), le sélecteur de hub `/hubs`, les réglages d'un outil Chat ou Calendrier
-# et un outil Participants vide hors formation. Reste en v1 un outil Participants qui porte des données (`?ancienne=1` aussi).
+# et un outil Participants vide hors formation (il ouvre l'accueil du projet). Un outil Participants qui porte des données et la fiche d'une de ses inscriptions ouvrent `/app/projets/:projet/participants/:liste` (et `.../inscriptions/:id`) ; restent en v1 `?ancienne=1`, la prise d'identité, le cadre Turbo, un gabarit, le Builder et un outil éteint.
 # Projets et leurs outils (lots 1 à 5) : la page d'un lien cloud, d'un message, d'un document, d'un
 # fichier, d'une colonne, d'une carte, d'une rétrospective et d'un transfert d'e-mail, les composeurs
 # de message, de document, de lien cloud et de rétrospective, la colline (réglages, historique) et le
@@ -140,8 +140,14 @@ module RedirectionReact
     # Les tâches d'Academy : `session_id` (la session que la garde a retrouvée parmi les projets ouverts) et `filtre=miennes`.
     "academio/tasks#index" => ->(p, _id) { avec("#{ACADEMY}/taches", p, "session_id", "filtre") },
     # La fiche d'une inscription à une session Academy : `id` est le participant que la garde a retrouvé, `liste` la racine
-    # de sa liste de participants (la clé de la session React). Une inscription d'un outil Participants hors session reste en v1.
-    "participants#edit" => ->(p, id) { "#{ACADEMY}/sessions/#{p["liste"].to_i}/registrations/#{id}" },
+    # de sa liste de participants (la clé de la session React). Hors session, `projet` désigne le projet de l'outil Participants et la fiche s'ouvre dans ce projet.
+    "participants#edit" => ->(p, id) do
+      if p["projet"].present?
+        "#{PROJETS}/#{p["projet"].to_i}/participants/#{p["liste"].to_i}/inscriptions/#{id}"
+      else
+        "#{ACADEMY}/sessions/#{p["liste"].to_i}/registrations/#{id}"
+      end
+    end,
     "academio/promo_codes#index" => ->(p, _id) { p["nouveau"].present? ? "#{ACADEMY}/reglages/codes-promo/nouveau" : "#{ACADEMY}/reglages/codes-promo" },
     "academio/promo_codes#edit" => ->(_p, id) { "#{ACADEMY}/reglages/codes-promo/#{id}" },
     "academio/ideas#index" => ->(p, _id) { p["nouveau"].present? ? "#{ACADEMY}/idees/nouvelle" : avec("#{ACADEMY}/idees", p, "q", "category", "tag") },
@@ -431,9 +437,13 @@ module RedirectionReact
     # (`survivor_id` et `absorbed_id` sont ceux que la garde a retrouvés dans le hub, jamais ceux de la requête).
     "hub_settings/finance_categories#index" => ->(_p, _id) { "#{REGLAGES}/categories-financieres" },
     "adminland/people_merges#new" => ->(p, _id) { avec("#{REGLAGES_SIMPLES}/people-merges", p, "survivor_id", "absorbed_id") },
-    # Un outil Participants vide posé sur un projet qui n'est pas une formation : l'accueil React du projet (la page d'une
-    # formation, elle, mène à `/app/academy/sessions/:id` hors de cette table).
-    "participant_lists#show" => ->(p, _id) { "#{PROJETS}/#{p["projet"].to_i}" },
+    # Un outil Participants posé sur un projet qui n'est pas une formation : vide, l'accueil React du projet ; avec des
+    # inscriptions, des tarifs ou des packs (`donnees`), son écran `/app/projets/:projet/participants/:liste`, où `?collect=`
+    # ouvre « Encaisser » sur une ligne (la page d'une formation, elle, mène à `/app/academy/sessions/:id` hors de cette table).
+    "participant_lists#show" => ->(p, id) do
+      projet = "#{PROJETS}/#{p["projet"].to_i}"
+      p["donnees"].present? ? avec("#{projet}/participants/#{id}", p, "collect") : projet
+    end,
     "hub_settings/dashboard#index" => ->(_p, _id) { REGLAGES_SIMPLES },
     "hub_settings/trash#index" => ->(_p, _id) { "#{REGLAGES}/trash" },
     "hub_settings/templates#index" => ->(_p, _id) { "#{REGLAGES}/modeles" },

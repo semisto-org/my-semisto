@@ -22,6 +22,7 @@ import { bouton, carte, focus } from "./CadreAcademy";
 import { Lien, euros } from "./EnteteSession";
 import { FilSession } from "./Presences";
 import { notesEditables } from "./TypeFiche";
+import { Breadcrumb } from "../meetings/Common";
 
 // La fiche d'une inscription, d'après l'écran v1 `participants#edit` : les
 // coordonnées du contact (celles du CRM), l'inscription (statut, tarif,
@@ -57,14 +58,30 @@ function messageCommun(e: unknown, repli: string): string {
   return repli;
 }
 
-export function Registration() {
-  const { id, registrationId } = useParams();
-  const fiche = useRegistration(id, registrationId);
+// `outil` : la fiche d'une inscription d'un ancien outil Participants posé sur un projet qui n'est pas une session
+// (`/projets/:id/participants/:listeId/inscriptions/:registrationId`). Mêmes cartes, mêmes gestes (ils passent par les
+// mêmes points d'API) ; seuls le fil d'Ariane et la lecture de la fiche changent.
+export function Registration({ outil = false }: { outil?: boolean }) {
+  const params = useParams();
+  const { registrationId } = params;
+  const id = outil ? params.listeId : params.id;
+  const fiche = useRegistration(id, registrationId, outil);
   const introuvable = fiche.error instanceof ApiError && (fiche.error.status === 404 || fiche.error.status === 403);
+  const page = fiche.data?.contact.name ?? "Inscription";
 
   return (
     <div className="flex max-w-[960px] flex-col gap-6">
-      <FilSession id={id} nom={fiche.data?.session.name} page={fiche.data?.contact.name ?? "Inscription"} />
+      {outil ? (
+        <Breadcrumb
+          steps={[
+            { label: fiche.data?.outil?.projet.nom ?? "Projet", to: `/projets/${params.id}` },
+            { label: fiche.data?.outil?.titre ?? "Participants", to: `/projets/${params.id}/participants/${id}` },
+          ]}
+          current={page}
+        />
+      ) : (
+        <FilSession id={id} nom={fiche.data?.session.name} page={page} />
+      )}
       {fiche.isPending && fiche.fetchStatus !== "idle" ? (
         <p role="status" className="m-0 text-loam-500">
           Chargement de l'inscription…

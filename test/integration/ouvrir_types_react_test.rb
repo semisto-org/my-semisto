@@ -73,14 +73,16 @@ class OuvrirTypesReactTest < ActionDispatch::IntegrationTest
     end
   end
 
-  test "un outil Participants d'un projet ordinaire n'a pas d'écran React : il garde sa v1" do
+  test "un outil Participants d'un projet ordinaire s'ouvre sur son écran React" do
     liste = nil
+    projet = nil
     monter_projet(hub: @hub, createur: @moi) do |p|
+      projet = p
       liste = p.install_tool!(kind: "participant_list", name: "Participants", creator: @moi).root_recording
     end
-    assert_nil LienV2.app_path(liste)
+    assert_equal "/projets/#{projet.id}/participants/#{liste.id}", LienV2.app_path(liste)
     get "/ouvrir/recording/#{liste.id}"
-    assert_redirected_to participant_list_path(liste)
+    assert_redirected_to "/app/projets/#{projet.id}/participants/#{liste.id}"
   end
 
   test "la fiche d'un contact est clée par l'id du contact, pas par celui du recording" do

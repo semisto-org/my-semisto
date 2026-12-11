@@ -13,6 +13,7 @@ import {
   type PageSession,
 } from "../../api/academySession";
 import { ConfirmationEnLigne } from "../../ui/ConfirmationEnLigne";
+import { Breadcrumb } from "../meetings/Common";
 import { EnteteSession, Lien, euros } from "./EnteteSession";
 import { PaymentPlan } from "./PaymentPlan";
 
@@ -33,6 +34,9 @@ export { dates, euros } from "./EnteteSession";
 // Après un geste, le focus va là où la ligne se trouve maintenant (elle change
 // de groupe avec son statut), jamais dans le vide.
 // Pas de texte d'intro sur les pages Academy.
+// Le même écran sert la liste d'un ancien outil Participants posé sur un projet qui n'est PAS une session
+// (`/projets/:id/participants/:liste`, `outil`) : son en-tête est celui du projet, sans parcours, onglets, prix, lien
+// d'inscription publique ni e-mails prévus (rien de cela n'existe pour lui), et ses fiches mènent à sa propre fiche.
 
 const focus = "focus-visible:outline-2 focus-visible:outline-brand-600";
 const bouton = `inline-flex min-h-11 items-center justify-center rounded-full px-4 text-[15px] font-bold no-underline ${focus}`;
@@ -69,47 +73,53 @@ const ECHEANCE: Record<string, string> = {
 };
 
 
-export function Session() {
-  const { id } = useParams();
-  const page = usePageSession(id);
+export function Session({ outil = false }: { outil?: boolean }) {
+  const params = useParams();
+  // Une session : `/academy/sessions/:id` ; un outil Participants : `/projets/:id/participants/:listeId`.
+  const id = outil ? params.listeId : params.id;
+  const page = usePageSession(id, outil);
   const titre = useRef<HTMLHeadingElement>(null);
   const introuvable = page.error instanceof ApiError && (page.error.status === 404 || page.error.status === 403);
   const nom = page.data?.session.nom;
 
   return (
     <div className="flex max-w-[1280px] flex-col gap-6">
-      <nav aria-label="Fil d'Ariane" className="text-sm text-loam-600">
-        <ol className="m-0 flex list-none flex-wrap items-center gap-x-2 p-0">
-          <li>
-            <Link to="/academy" className={`inline-flex min-h-11 items-center font-bold text-brand-700 underline ${focus}`}>
-              Academy
-            </Link>
-          </li>
-          {nom && (
-            <>
-              <li aria-hidden="true">›</li>
-              <li aria-current="page" className="min-w-0 break-words">
-                {nom}
-              </li>
-            </>
-          )}
-        </ol>
-      </nav>
+      {outil ? (
+        <Breadcrumb steps={[{ label: page.data?.outil?.projet.nom ?? "Projet", to: `/projets/${params.id}` }]} current={page.data?.outil?.titre ?? "Participants"} />
+      ) : (
+        <nav aria-label="Fil d'Ariane" className="text-sm text-loam-600">
+          <ol className="m-0 flex list-none flex-wrap items-center gap-x-2 p-0">
+            <li>
+              <Link to="/academy" className={`inline-flex min-h-11 items-center font-bold text-brand-700 underline ${focus}`}>
+                Academy
+              </Link>
+            </li>
+            {nom && (
+              <>
+                <li aria-hidden="true">›</li>
+                <li aria-current="page" className="min-w-0 break-words">
+                  {nom}
+                </li>
+              </>
+            )}
+          </ol>
+        </nav>
+      )}
 
       {page.isPending && page.fetchStatus !== "idle" ? (
         <p role="status" className="m-0 text-loam-500">
-          Chargement de la session…
+          {outil ? "Chargement de la liste…" : "Chargement de la session…"}
         </p>
       ) : introuvable || !page.data ? (
         page.isError && !introuvable ? (
           <div role="alert" className="flex flex-wrap items-center gap-3">
-            <p className="m-0">Impossible de charger la session.</p>
+            <p className="m-0">{outil ? "Impossible de charger la liste." : "Impossible de charger la session."}</p>
             <button type="button" onClick={() => void page.refetch().finally(() => titre.current?.focus())} className={`${bouton} bg-brand-600 text-white`}>
               Réessayer
             </button>
           </div>
         ) : (
-          <p className="m-0 text-loam-700">Cette session est introuvable, ou tu n'y as pas accès.</p>
+          <p className="m-0 text-loam-700">{outil ? "Cette liste est introuvable, ou tu n'y as pas accès." : "Cette session est introuvable, ou tu n'y as pas accès."}</p>
         )
       ) : (
         <Contenu page={page.data} titre={titre} />
@@ -190,20 +200,21 @@ function Contenu({ page, titre }: { page: PageSession; titre: RefObject<HTMLHead
       <p role="status" className="sr-only">
         {annonce}
       </p>
-      <EnteteSession entete={page} actif="inscrits" titre={titre}>
-        <div className="flex w-full flex-wrap gap-6 sm:w-auto" data-testid="jauges">
-          <Jauge
-            libelle={page.places.capacite ? `Places prises ${page.places.prises} / ${page.places.capacite}` : `Places prises ${page.places.prises} · illimitées`}
-            part={page.places.capacite ? page.places.prises / page.places.capacite : 0}
-            couleur="bg-brand-500"
-          />
-          <Jauge
-            libelle={`Encaissé ${euros(page.resume.encaisse_cents)} / ${euros(page.resume.attendu_cents)}`}
-            part={page.resume.attendu_cents ? page.resume.encaisse_cents / page.resume.attendu_cents : 0}
-            couleur="bg-success-500"
-          />
-        </div>
-      </EnteteSession>
+      {page.outil ? (
+        <header className="flex flex-wrap items-end justify-between gap-x-8 gap-y-4" data-testid="outil-entete">
+          <div className="min-w-0">
+            <h1 ref={titre} tabIndex={-1} className="m-0 break-words text-[clamp(1.75rem,5vw,2.5rem)] font-extrabold leading-tight tracking-tight text-encre outline-none">
+              {page.outil.titre}
+            </h1>
+            <p className="m-0 mt-1 text-loam-600">{page.outil.projet.nom}</p>
+          </div>
+          <Jauges page={page} />
+        </header>
+      ) : (
+        <EnteteSession entete={page} actif="inscrits" titre={titre}>
+          <Jauges page={page} />
+        </EnteteSession>
+      )}
 
       <section aria-labelledby="titre-inscrits" className={`${carte} flex flex-col gap-5 p-5 sm:p-6`}>
         <div className="flex flex-wrap items-start justify-between gap-3">
@@ -214,7 +225,7 @@ function Contenu({ page, titre }: { page: PageSession; titre: RefObject<HTMLHead
             <p className="m-0 mt-1 text-sm text-loam-600" data-testid="places">
               {sousTitre(page)}
             </p>
-            <Prix page={page} />
+            {!page.outil && <Prix page={page} />}
           </div>
           {gestes && (
             <button
@@ -242,7 +253,7 @@ function Contenu({ page, titre }: { page: PageSession; titre: RefObject<HTMLHead
         {total > 0 && <Resume page={page} />}
 
         <Groupe titre="Inscriptions" nombre={page.inscriptions.length} lignes={page.inscriptions} vide="Aucun participant pour l'instant." testid="inscriptions" />
-        <InscriptionPublique page={page} />
+        {!page.outil && <InscriptionPublique page={page} />}
       </section>
 
       {page.a_traiter.length > 0 && (
@@ -270,8 +281,25 @@ function Contenu({ page, titre }: { page: PageSession; titre: RefObject<HTMLHead
 
       {page.annulees.length > 0 && <Annulees lignes={page.annulees} />}
 
-      <EmailsAuto page={page} />
+      {!page.outil && <EmailsAuto page={page} />}
     </GestesContexte.Provider>
+  );
+}
+
+function Jauges({ page }: { page: PageSession }) {
+  return (
+    <div className="flex w-full flex-wrap gap-6 sm:w-auto" data-testid="jauges">
+      <Jauge
+        libelle={page.places.capacite ? `Places prises ${page.places.prises} / ${page.places.capacite}` : `Places prises ${page.places.prises} · illimitées`}
+        part={page.places.capacite ? page.places.prises / page.places.capacite : 0}
+        couleur="bg-brand-500"
+      />
+      <Jauge
+        libelle={`Encaissé ${euros(page.resume.encaisse_cents)} / ${euros(page.resume.attendu_cents)}`}
+        part={page.resume.attendu_cents ? page.resume.encaisse_cents / page.resume.attendu_cents : 0}
+        couleur="bg-success-500"
+      />
+    </div>
   );
 }
 

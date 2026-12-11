@@ -149,6 +149,14 @@ module Api
       # ou celle du portail (cookie de prise d'identité d'une session membre).
       def impersonating? = Current.impersonation.present? || (member_session? && @current_api_token.impersonation?)
 
+      # Un geste d'argent d'une inscription (encaisser, lien de paiement, remboursement) ne se fait pas « au nom de »
+      # quelqu'un : pendant une prise d'identité, 403 `impersonation_refused`, la lecture reste ouverte.
+      def refuse_impersonation_for_payments!
+        return if performed? || !impersonating?
+
+        render_error("impersonation_refused", :forbidden, message: I18n.t("academio.payments.impersonation_refused"))
+      end
+
       # Une session « de l'écran » (cookie, même origine), par opposition à un
       # jeton Bearer : celle de l'équipe ou celle du portail.
       def screen_session? = @current_api_token.is_a?(SessionApiToken) || member_session?

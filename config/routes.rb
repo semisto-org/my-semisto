@@ -3322,6 +3322,9 @@ end
       post "my/academy/sessions/:id/tasks", to: "my_academy_session_tasks#create"
       post "my/academy/sessions/:id/tasks/seed", to: "my_academy_session_tasks#seed"
       get "my/academy/sessions/:id/registrations/:registration_id", to: "my_academy_sessions#registration", constraints: { registration_id: /\d+/ }
+      # v2 : la liste d'un outil Participants posé sur un projet qui n'est pas une session Academy, et la fiche d'une inscription.
+      get "my/participant_lists/:id", to: "my_participant_lists#show", constraints: { id: /\d+/ }
+      get "my/participant_lists/:id/registrations/:registration_id", to: "my_participant_lists#registration", constraints: { id: /\d+/, registration_id: /\d+/ }
       get "my/academy/sessions/:id/seances/new", to: "my_academy_sessions#seance_nouvelle"
       get "my/academy/sessions/:id/seances/:seance_id", to: "my_academy_sessions#seance", constraints: { seance_id: /\d+/ }
       # v2 : l'onglet « Workflow » d'une session Academy.

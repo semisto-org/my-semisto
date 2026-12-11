@@ -21,6 +21,8 @@ export type OutilAccueil = {
   description: string | null;
   racine: number | null;
   url: string | null;
+  // Où mène la carte d'un outil Participants (page de la session ou écran de l'outil), null sans écran React.
+  chemin?: string | null;
   apercu: LigneApercu[];
 };
 

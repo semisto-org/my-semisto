@@ -13,6 +13,8 @@ module Api
     class ParticipantsController < TrainingToolController
       # L'argent ne part que depuis l'écran, et un email aux participant·es non plus : jamais un jeton Bearer.
       before_action :require_screen!, only: %i[refund_payment catch_up_messages]
+      # Ni argent ni lien de paiement « au nom de » quelqu'un : refusé en prise d'identité.
+      before_action :refuse_impersonation_for_payments!, only: %i[create_payment send_payment_link refund_payment]
       before_action { @recording = find_writable!("Participant", params[:id]) }
 
       # Les champs de `Participant::EDITABLE_ATTRIBUTES`. `participant_category_id`

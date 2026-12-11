@@ -264,7 +264,7 @@ class DisclosurePanelsTest < ApplicationSystemTestCase
       # (La page d'une formation est en React : l'écran v1 qui reste est celui d'un
       # outil Participants posé sur un projet ordinaire.)
       [ "participant_lists#show — inscription + 1 ligne + son échéancier",
-        participant_list_path(@liste_cercle), 3 ],
+        participant_list_path(@liste_cercle, ancienne: 1), 3 ],
       [ "todosets#show — nouvelle liste", todoset_path(@todoset, ancienne: 1), 1 ],
       [ "academio/experience_slots — nouveau créneau", academio_experience_slots_path, 1 ],
       [ "academio/experience_trainers — nouvel animateur", academio_experience_trainers_path, 1 ],

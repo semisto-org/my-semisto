@@ -46,6 +46,8 @@ export type RegistrationContact = {
 export type Registration = {
   id: number;
   session: { id: number; name: string; url: string };
+  // Un outil Participants posé sur un projet qui n'est pas une session Academy : son projet et son titre ; null pour une session.
+  outil?: { projet: { id: number; nom: string }; titre: string } | null;
   writable: boolean;
   contact: RegistrationContact;
   fields: RegistrationFields;
@@ -77,10 +79,12 @@ export type Registration = {
 
 const cle = (sessionId: string | number, registrationId: string | number) => ["academy", "registration", String(sessionId), String(registrationId)];
 
-export function useRegistration(sessionId: string | undefined, registrationId: string | undefined) {
+// `outil` : la fiche d'une inscription d'un outil Participants hors session (`/my/participant_lists/:id/registrations/:id`).
+export function useRegistration(sessionId: string | undefined, registrationId: string | undefined, outil = false) {
   return useQuery({
     queryKey: cle(sessionId ?? "", registrationId ?? ""),
-    queryFn: () => api<{ registration: Registration }>(`/my/academy/sessions/${sessionId}/registrations/${registrationId}`).then((r) => r.registration),
+    queryFn: () =>
+      api<{ registration: Registration }>(`/my/${outil ? "participant_lists" : "academy/sessions"}/${sessionId}/registrations/${registrationId}`).then((r) => r.registration),
     enabled: Boolean(sessionId && registrationId),
   });
 }
