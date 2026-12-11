@@ -19,10 +19,10 @@
 # (corbeille, hors coffre visible) et une inscription d'un outil Participants posé hors session Academy (l'écran React est clé par la session).
 # Portail My Semisto (`my_semisto/*`) : l'écran React s'ouvre par la session du portail
 # (`MemberApiToken`). Un envoi direct de fichier se réserve au nom du MEMBRE (`ApiDirectUpload`,
-# `MEMBER_PURPOSES`) : le profil (photo), la page d'une mission et son formulaire redirigent donc,
+# `MEMBER_PURPOSES`) : le profil (photo), la page d'une mission et son formulaire, les formulaires
+# d'annonce, la page d'activité du formateur (documents) et les justificatifs de frais redirigent donc,
 # avec `?ancienne=1` pour garder la page v1 servie (les bancs qui la lisent). Restent en v1 : la
-# pépinière, « Mon jardin », la base botanique, les formulaires d'annonce, la page d'activité du
-# formateur et les justificatifs de frais (lot suivant), le manuscrit et le PDF des carnets et, sur
+# pépinière, « Mon jardin », la base botanique, le manuscrit et le PDF des carnets et, sur
 # l'adresse dédiée du portail, tout (l'app n'y est pas servie).
 # Administratif : les listes et les fiches (en page) de Dépenses et de Recettes sont ici, avec leur « nouveau »
 # (copie `dupliquer`, mouvement `depuis`, retour au Rapprochement) et leur « modifier » (le tiroir en mode `modifier`) ;
@@ -577,10 +577,12 @@ module RedirectionReact
     "my_semisto/heroes_together#hero_month" => ->(p, _id) { avec("#{MEMBRE}/missions/hero-month", p, "hub_id") },
     "my_semisto/welcome_quest#index" => ->(p, _id) { avec("#{MEMBRE}/missions/welcome", p, "q") },
     "my_semisto/mission_team#engagement" => ->(_p, id) { "#{MEMBRE}/missions/#{id}/engagement" },
+    "my_semisto/trainer#show" => ->(_p, id) { "#{MEMBRE}/trainer/#{id}" },
     "my_semisto/trainer#index" => ->(_p, _id) { "#{MEMBRE}/trainer" },
     "my_semisto/experience#index" => ->(_p, _id) { "#{MEMBRE}/experience" },
     "my_semisto/experience#show" => ->(_p, id) { "#{MEMBRE}/experience/#{id}" },
     "my_semisto/experience#conversation" => ->(p, id) { "#{MEMBRE}/experience/#{id}/messages/#{p["relais"].to_i}" },
+    "my_semisto/experience#expenses" => ->(_p, id) { "#{MEMBRE}/experience/#{id}/expenses" },
     "my_semisto/experience#attendance" => ->(_p, id) { "#{MEMBRE}/experience/#{id}/presences" },
     "my_semisto/semos#show" => ->(_p, _id) { SEMOS },
     "my_semisto/semos#charter" => ->(_p, _id) { "#{SEMOS}/charter" },
@@ -592,6 +594,8 @@ module RedirectionReact
     "my_semisto/semos_outlets#show" => ->(_p, id) { "#{MARKETPLACE}/semisto/#{id}" },
     "my_semisto/marketplace#index" => ->(p, _id) { avec(MARKETPLACE, p, "filter", "kind", "q") },
     "my_semisto/marketplace#review" => ->(_p, _id) { "#{MARKETPLACE}/review" },
+    "my_semisto/marketplace#new" => ->(p, _id) { avec("#{MARKETPLACE}/new", p, "kind") },
+    "my_semisto/marketplace#edit" => ->(_p, id) { "#{MARKETPLACE}/#{id}/edit" },
     "my_semisto/marketplace#show" => ->(_p, id) { "#{MARKETPLACE}/#{id}" },
     "my_semisto/marketplace_orders#index" => ->(_p, _id) { "#{MARKETPLACE}/orders" },
     "my_semisto/marketplace_orders#show" => ->(p, id) { avec("#{MARKETPLACE}/orders/#{id}", p, "paid") }

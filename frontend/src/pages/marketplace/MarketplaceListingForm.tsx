@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
-import { Link, useNavigate, useParams } from "react-router";
+import { Link, useNavigate, useParams, useSearchParams } from "react-router";
 import { ApiError } from "../../api/client";
 import { envoyerFichier, tailleLisible } from "../../api/envoiDirect";
 import type { GenreAnnonce } from "../../api/myMarketplace";
@@ -100,7 +100,10 @@ function ListingFormBody({ id, d }: { id: number | null; d: ListingForm }) {
   const save = useSaveListing(id);
   const navigate = useNavigate();
   const [hubId, setHubId] = useState<number | null>(v?.hub_id ?? d.default_hub_id);
-  const [kind, setKind] = useState<GenreAnnonce>(v?.kind ?? "product");
+  // Comme la v1 (`/marketplace/new?kind=`) : un type de l'adresse choisit le type de départ.
+  const [params] = useSearchParams();
+  const kindDeLAdresse = d.kinds.find((k) => k.value === params.get("kind"))?.value;
+  const [kind, setKind] = useState<GenreAnnonce>(v?.kind ?? kindDeLAdresse ?? "product");
   const [titleText, setTitleText] = useState(v?.title ?? "");
   const description = useRef(v?.description_html ?? "");
   const [priceSemos, setPriceSemos] = useState(v?.price_semos ?? "");

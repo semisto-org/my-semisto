@@ -77,6 +77,8 @@ module MySemisto
     end
 
     def new
+      return if redirige_vers_react_sauf_ancienne
+
       @listing = MarketplaceListing.new(hub: default_hub, kind: params[:kind].presence_in(MarketplaceListing::KINDS) || "product")
     end
 
@@ -90,7 +92,9 @@ module MySemisto
       end
     end
 
-    def edit; end
+    def edit
+      redirige_vers_react_sauf_ancienne(id: @listing.id)
+    end
 
     def update
       @listing.assign_attributes(listing_params)
