@@ -45,8 +45,8 @@ class TypographyTest < ApplicationSystemTestCase
     [ [ root_path(ancienne: 1), "accueil" ],
       [ project_path(@project), "projet" ],
       [ my_tasks_path, "mes tâches" ],
-      [ my_bookmarks_path, "mes bookmarks" ],
-      [ my_activity_path, "mon activité" ] ].each do |chemin, nom|
+      [ my_bookmarks_path(ancienne: 1), "mes bookmarks" ],
+      [ my_activity_path(ancienne: 1), "mon activité" ] ].each do |chemin, nom|
       visit chemin
       titres = familles_des_titres
       assert_operator titres.size, :>=, 1, "#{nom} : aucun titre visible — l'écran est-il rendu ?"

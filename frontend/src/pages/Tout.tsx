@@ -9,6 +9,7 @@ import {
   type EverythingLink,
 } from "../api/everything";
 import { FUSEAU } from "../lib/dates";
+import { V1 } from "../lib/v1";
 import { Icon } from "../ui/Icon";
 import { ListeCherchable } from "../ui/ListeCherchable";
 import { carte, focus } from "./academy/CadreAcademy";
@@ -29,6 +30,9 @@ const ICONES: Record<EverythingKey, "messagerie" | "projets" | "taches" | "notes
   tasks: "taches",
   comments: "notes",
 };
+
+// Les cartes dont l'écran React n'est pas à parité mènent à la v1 (servie) : une adresse du site, hors de l'app React.
+const CARTES_V1: Partial<Record<EverythingKey, string>> = { files: V1.toutFichiers, comments: V1.toutCommentaires };
 
 export function Tout() {
   const requete = useEverything();
@@ -51,19 +55,30 @@ export function Tout() {
           <ul className="m-0 grid list-none grid-cols-1 gap-3 p-0 sm:grid-cols-2" data-testid="tout-lanceur">
             {requete.data.map((e) => (
               <li key={e.key} className="min-w-0">
-                <Link
-                  to={`/everything/${e.key}`}
-                  className={`${carte} flex min-h-11 min-w-0 items-start gap-3 p-4 no-underline hover:bg-loam-900/[.02] ${focus}`}
-                  data-testid={`tout-carte-${e.key}`}
-                >
-                  <span aria-hidden="true" className="flex h-11 w-11 flex-none items-center justify-center rounded-xl bg-brand-50 text-brand-600">
-                    <Icon name={ICONES[e.key]} size={22} />
-                  </span>
-                  <span className="flex min-w-0 flex-col gap-0.5">
-                    <span className="font-bold text-loam-900">{e.title}</span>
-                    <span className="text-sm text-loam-600">{e.subtitle}</span>
-                  </span>
-                </Link>
+                {(() => {
+                  const v1 = CARTES_V1[e.key as EverythingKey];
+                  const classe = `${carte} flex min-h-11 min-w-0 items-start gap-3 p-4 no-underline hover:bg-loam-900/[.02] ${focus}`;
+                  const contenu = (
+                    <>
+                      <span aria-hidden="true" className="flex h-11 w-11 flex-none items-center justify-center rounded-xl bg-brand-50 text-brand-600">
+                        <Icon name={ICONES[e.key]} size={22} />
+                      </span>
+                      <span className="flex min-w-0 flex-col gap-0.5">
+                        <span className="font-bold text-loam-900">{e.title}</span>
+                        <span className="text-sm text-loam-600">{e.subtitle}</span>
+                      </span>
+                    </>
+                  );
+                  return v1 ? (
+                    <a href={v1} className={classe} data-testid={`tout-carte-${e.key}`}>
+                      {contenu}
+                    </a>
+                  ) : (
+                    <Link to={`/everything/${e.key}`} className={classe} data-testid={`tout-carte-${e.key}`}>
+                      {contenu}
+                    </Link>
+                  );
+                })()}
               </li>
             ))}
           </ul>

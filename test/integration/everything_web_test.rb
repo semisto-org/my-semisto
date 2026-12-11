@@ -41,12 +41,12 @@ class EverythingWebTest < ActionDispatch::IntegrationTest
 
   # ── Le lanceur : quatre cartes, et rien du contenu ────────────────────────
   test "le lanceur rend exactement quatre cartes, sans contenu agrégé" do
-    get everything_path
+    get everything_path(ancienne: 1)
     assert_response :success
 
     assert_select "[data-testid=everything-launcher] a", 4
     %w[messages files tasks comments].each do |key|
-      assert_select "[data-testid=everything-card-#{key}][href=?]", send("everything_#{key}_path"), 1
+      assert_select "[data-testid=everything-card-#{key}][href=?]", send("everything_#{key}_path", ancienne: 1), 1
       # `assert_select` et non `assert_match` : « docs et fichiers » sort échappé
       # en `&amp;` dans le corps, et une comparaison de chaîne brute échouerait
       # sur un libellé parfaitement correct.
@@ -62,7 +62,7 @@ class EverythingWebTest < ActionDispatch::IntegrationTest
 
   # ── Le contenu a déménagé, il n'a pas disparu ─────────────────────────────
   test "chaque écran agrège son type, et rien ne s'est perdu en chemin" do
-    get everything_messages_path
+    get everything_messages_path(ancienne: 1)
     assert_match "Réunion budget", response.body
     # `InboxForward` n'avait pas de carte à lui : il se lit avec les messages,
     # faute de quoi passer de sept sections à quatre en aurait perdu un type.
@@ -82,7 +82,7 @@ class EverythingWebTest < ActionDispatch::IntegrationTest
     compose(Message.new, "Ancien message", parent: @board, at: 10.hours.ago)
     compose(Message.new, "Nouveau message", parent: @board, at: 1.minute.ago)
 
-    get everything_messages_path
+    get everything_messages_path(ancienne: 1)
     assert_response :success
 
     pos_newer = response.body.index("Nouveau message")
@@ -132,7 +132,7 @@ class EverythingWebTest < ActionDispatch::IntegrationTest
     open_board = open_project.install_tool!(kind: "message_board", name: "Annonces", creator: @admin).root_recording
     compose(Message.new, "Annonce publique", parent: open_board, at: 0.minutes.ago, bucket: open_project)
 
-    get everything_messages_path
+    get everything_messages_path(ancienne: 1)
     assert_response :success
     assert_match "Annonce publique", response.body
   end
@@ -147,12 +147,12 @@ class EverythingWebTest < ActionDispatch::IntegrationTest
 
     # Le filtre a suivi sur les écrans : sans lui, il aurait disparu avec la
     # page agrégée alors qu'il ne coûtait rien à emporter.
-    get everything_messages_path
+    get everything_messages_path(ancienne: 1)
     assert_match "Réunion budget", response.body
     assert_match "Message admin", response.body
     assert_select "[data-testid=everything-person-filter]", 1
 
-    get everything_messages_path(person_id: @user.id)
+    get everything_messages_path(ancienne: 1, person_id: @user.id)
     assert_response :success
     assert_match "Réunion budget", response.body
     assert_no_match "Message admin", response.body
@@ -163,8 +163,8 @@ class EverythingWebTest < ActionDispatch::IntegrationTest
   # Les quatre destinations. Une porte oubliée est une fuite : les tests d'accès
   # les parcourent toutes plutôt que d'en échantillonner une.
   def ecrans
-    [ everything_messages_path, everything_files_path,
-      everything_tasks_path, everything_comments_path ]
+    [ everything_messages_path(ancienne: 1), everything_files_path,
+      everything_tasks_path(ancienne: 1), everything_comments_path ]
   end
 
   # Compose a recording with a controlled creation timestamp and (optional)

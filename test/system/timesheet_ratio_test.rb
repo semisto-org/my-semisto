@@ -24,7 +24,7 @@ class TimesheetRatioTest < ApplicationSystemTestCase
   end
 
   test "« Mes heures » : le bloc, et un preset qui borne pour de bon" do
-    visit my_timesheets_path(preset: "month")
+    visit my_timesheets_path(ancienne: 1, preset: "month")
     assert_selector "[data-testid=timesheet-ratio]"
     assert_selector "[data-testid=ratio-share]", text: "80 % facturé"
     assert_selector "[data-testid=ratio-value]", text: /300/
@@ -40,7 +40,7 @@ class TimesheetRatioTest < ApplicationSystemTestCase
   end
 
   test "les champs libres du/au l'emportent sur le preset" do
-    visit my_timesheets_path(preset: "year")
+    visit my_timesheets_path(ancienne: 1, preset: "year")
     page.execute_script(<<~JS, 1.week.ago.to_date.to_s, Date.current.to_s)
       const [d, f] = [arguments[0], arguments[1]]
       document.querySelector("[data-testid=range-from]").value = d

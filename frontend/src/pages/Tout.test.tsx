@@ -83,6 +83,22 @@ describe("Tout", () => {
     expect(liens[2]).toHaveTextContent("Voir toutes les tâches et les cartes de tes projets.");
   });
 
+  it("les cartes Fichiers et Commentaires mènent à la v1 (hors de l'app React), les autres restent dans l'app", async () => {
+    stub({});
+    const router = renderPage("/everything");
+    await attendreFocus("heading", { level: 1, name: "Tout" });
+    const fichiers = screen.getByTestId("tout-carte-files");
+    const commentaires = screen.getByTestId("tout-carte-comments");
+    expect(fichiers).toHaveAttribute("href", "/everything/files");
+    expect(commentaires).toHaveAttribute("href", "/everything/comments");
+    // Une adresse du site (`<a>` brut) : le routeur de l'app ne la prend pas en charge.
+    fireEvent.click(fichiers);
+    fireEvent.click(commentaires);
+    expect(router.state.location.pathname).toBe("/everything");
+    fireEvent.click(screen.getByTestId("tout-carte-tasks"));
+    await waitFor(() => expect(router.state.location.pathname).toBe("/everything/tasks"));
+  });
+
   it("un écran : chaque ligne mène à l'élément, dit sa provenance et l'état d'une tâche", async () => {
     stub({
       "": [

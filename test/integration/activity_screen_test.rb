@@ -82,10 +82,10 @@ class ActivityScreenTest < ActionDispatch::IntegrationTest
     assert_select "[data-testid=activity-project-select] option[value=?]", secret.id.to_s, 0
   end
 
-  # Le MÊME partial sur l'autre écran de filtre encore servi par la v1 (les feuilles de temps). Le filtre de la
-  # réassignation est en React (liste cherchable, `ReassignWork.test.tsx`).
+  # Le MÊME partial sur l'autre écran de filtre encore servi par la v1 (les feuilles de temps, servi en `?ancienne=1`).
+  # Le filtre de la réassignation est en React (liste cherchable, `ReassignWork.test.tsx`).
   test "l'autre écran de filtre rend le même sélecteur" do
-    get timesheets_report_path
+    get timesheets_report_path(ancienne: 1)
     assert_response :success
     assert_select "[data-testid=project-field]", 1
     assert_select "select[name=project_id][data-testid=project-select]", 1

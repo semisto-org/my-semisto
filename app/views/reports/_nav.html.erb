@@ -2,16 +2,16 @@
     depuis chacun. `current` marque l'onglet actif (aria-current). %>
 <nav class="mt-4 flex flex-wrap items-center gap-1 text-sm" data-testid="reports-nav">
   <% [
-       [ :index, t("nav.reports"), reports_path ],
+       [ :index, t("nav.reports"), reports_path(ancienne: params[:ancienne].presence) ],
        [ :lineup, t("ui.report_lineup_title"), lineup_report_path ],
-       [ :upcoming, t("ui.report_upcoming_title"), upcoming_report_path ],
-       [ :overdue, t("ui.report_overdue_title"), overdue_report_path ],
-       [ :unassigned, t("ui.report_unassigned_title"), unassigned_report_path ],
+       [ :upcoming, t("ui.report_upcoming_title"), upcoming_report_path(ancienne: params[:ancienne].presence) ],
+       [ :overdue, t("ui.report_overdue_title"), overdue_report_path(ancienne: params[:ancienne].presence) ],
+       [ :unassigned, t("ui.report_unassigned_title"), unassigned_report_path(ancienne: params[:ancienne].presence) ],
        [ :assignments, t("ui.report_person_title"), person_assignments_report_path ],
        [ :activity, t("ui.report_activity_title"), person_activity_report_path ],
-       [ :throughput, t("ui.report_throughput_title"), throughput_report_path ],
+       [ :throughput, t("ui.report_throughput_title"), throughput_report_path(ancienne: params[:ancienne].presence) ],
        [ :finance, t("ui.report_finance_title"), finance_report_path ],
-       [ :timesheets, t("ui.report_timesheets_title"), timesheets_report_path ]
+       [ :timesheets, t("ui.report_timesheets_title"), timesheets_report_path(ancienne: params[:ancienne].presence) ]
      ].each do |key, label, path| %>
     <% active = (current == key) %>
     <%= link_to label, path,

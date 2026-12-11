@@ -36,7 +36,7 @@ class DemoReportingExclusionTest < ActionDispatch::IntegrationTest
     poser_heures(@vraie, 4.0)
     poser_heures(@demo, 11.0)
 
-    get timesheets_report_path(from: (Date.current - 30).to_s, to: Date.current.to_s)
+    get timesheets_report_path(ancienne: 1, from: (Date.current - 30).to_s, to: Date.current.to_s)
     assert_response :success
 
     assert_equal "4 h", css_select("[data-testid=total-hours]").first.text.strip,

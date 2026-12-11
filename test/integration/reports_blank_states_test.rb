@@ -36,7 +36,7 @@ class ReportsBlankStatesTest < ActionDispatch::IntegrationTest
     alerte = Project.create!(hub: @hub, name: "Zzz alerte", kind: "circle", creator: @user)
     alerte.needle_updates.create!(person: @user, status: "concerned")
 
-    get reports_path
+    get reports_path(ancienne: 1)
     assert_response :success
 
     assert_select "[data-testid=mission-control]", 0
@@ -50,7 +50,7 @@ class ReportsBlankStatesTest < ActionDispatch::IntegrationTest
   test "Hilltop vide dit POURQUOI il est vide, pas la légende de l'état plein" do
     Project.create!(hub: @hub, name: "Cercle IT", kind: "circle", creator: @user)
 
-    get reports_path
+    get reports_path(ancienne: 1)
 
     assert_select "[data-testid=hilltop-blank]", 1 do |noeuds|
       assert_equal I18n.t("ui.hilltop_blank"), noeuds.first.text.strip
@@ -69,7 +69,7 @@ class ReportsBlankStatesTest < ActionDispatch::IntegrationTest
     Recording.compose!(bucket: projet, creator: @user, parent: liste,
                        recordable: HillChartSnapshot.new(positions: { liste.id.to_s => 40 }), title: "Point")
 
-    get reports_path
+    get reports_path(ancienne: 1)
 
     assert_select "[data-testid=hilltop-card]", 1
     assert_select "[data-testid=hilltop-blank]", 0

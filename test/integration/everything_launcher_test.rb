@@ -22,12 +22,12 @@ class EverythingLauncherTest < ActionDispatch::IntegrationTest
     @projet.project_memberships.find_or_create_by!(user: @user)
   end
 
-  def chemins = ECRANS.map { |k| send("everything_#{k}_path") }
+  def chemins = ECRANS.map { |k| send("everything_#{k}_path", ancienne: 1) }
 
   # ── Le lanceur ─────────────────────────────────────────────────────────────
 
   test "la carte entière est un lien, focusable au clavier" do
-    get everything_path
+    get everything_path(ancienne: 1)
     assert_select "[data-testid=everything-launcher] > a.tn-launch-card", 4,
       "la carte EST le lien — pas une div avec un lien dedans"
     # Une icône par carte, et un titre.
@@ -38,7 +38,7 @@ class EverythingLauncherTest < ActionDispatch::IntegrationTest
   end
 
   test "la grille se replie au lieu de déborder" do
-    get everything_path
+    get everything_path(ancienne: 1)
     classes = css_select("[data-testid=everything-launcher]").first["class"].to_s
     assert_includes classes, "flex-wrap", "le relevé dit un flex qui SE REPLIE, pas une grille figée"
     assert_includes classes, "gap-2"
@@ -83,7 +83,7 @@ class EverythingLauncherTest < ActionDispatch::IntegrationTest
                          recordable: Message.new, title: "Message #{i}")
     end
 
-    get everything_messages_path
+    get everything_messages_path(ancienne: 1)
     assert_select "[data-testid=everything-row]", EverythingController::PER_GROUP_LIMIT,
       "la limite est celle de l'écran, appliquée à sa seule requête"
   end
@@ -134,7 +134,7 @@ class EverythingLauncherTest < ActionDispatch::IntegrationTest
   # `Comment` sur `message_board`. Quatre cartes dont deux se ressemblent, ce
   # n'est plus un lanceur. Même règle que la My Bar, même banc.
   test "un glyphe DISTINCT par carte du lanceur" do
-    get everything_path
+    get everything_path(ancienne: 1)
     glyphes = EverythingController::SCREENS.map(&:first).map do |key|
       css_select("[data-testid=everything-card-#{key}] .tn-launch-card__icon svg").sole.inner_html
     end
@@ -146,7 +146,7 @@ class EverythingLauncherTest < ActionDispatch::IntegrationTest
   test "chaque écran porte l'ancêtre « La totale »" do
     chemins.each do |chemin|
       get chemin
-      assert_select "[data-testid=perma-toolbar] a[href=?]", everything_path, { minimum: 1 },
+      assert_select "[data-testid=perma-toolbar] a[href=?]", everything_path(ancienne: 1), { minimum: 1 },
         "depuis #{chemin}, on doit pouvoir remonter au lanceur"
     end
   end

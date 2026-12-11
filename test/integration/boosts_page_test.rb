@@ -47,7 +47,7 @@ class BoostsPageTest < ActionDispatch::IntegrationTest
     message = seed_message("News boostée")
     message.boost!(booster: @other, content: "🎉")
 
-    get boosts_path
+    get boosts_path(ancienne: 1)
     assert_response :success
     assert_select "[data-testid=boost-card-link][href=?]", message_path(message)
 
@@ -60,7 +60,7 @@ class BoostsPageTest < ActionDispatch::IntegrationTest
     ligne = seed_chat_line
     ligne.boost!(booster: @other, content: "🔥")
 
-    get boosts_path
+    get boosts_path(ancienne: 1)
     assert_response :success
     # L'ANCRE compte autant que l'écran : un salon rend ses cent dernières
     # lignes, atterrir en haut laisserait chercher le message à la main.
@@ -73,7 +73,7 @@ class BoostsPageTest < ActionDispatch::IntegrationTest
     message = seed_ping_message
     message.boost!(booster: @other, content: "👏")
 
-    get boosts_path
+    get boosts_path(ancienne: 1)
     assert_response :success
     assert_select "[data-testid=boost-card-link][href=?]",
                   Messagerie::Liens.direct(@conversation, message: message.id)
@@ -84,7 +84,7 @@ class BoostsPageTest < ActionDispatch::IntegrationTest
     message.boost!(booster: @other, content: "💪")
     message.trash!
 
-    get boosts_path
+    get boosts_path(ancienne: 1)
     assert_response :success
     # La carte est toujours là — le boost a bien eu lieu — mais elle ne promet
     # plus une page qu'on ne montrera pas.
@@ -105,7 +105,7 @@ class BoostsPageTest < ActionDispatch::IntegrationTest
     message.boost!(booster: troisieme, content: "🔥")
     message.boost!(booster: @other, content: "👏")
 
-    get boosts_path
+    get boosts_path(ancienne: 1)
     assert_response :success
     assert_select "[data-testid=boost-card]", 1
     assert_select "[data-testid=boost-badge]", 3
@@ -118,7 +118,7 @@ class BoostsPageTest < ActionDispatch::IntegrationTest
     seed_message("Plantation d'automne", corps: "Rendez-vous samedi au verger haut avec les tuteurs.")
         .boost!(booster: @other, content: "🙌")
 
-    get boosts_path
+    get boosts_path(ancienne: 1)
     assert_response :success
     assert_select "[data-testid=boost-card-type]", text: I18n.t("activerecord.models.message")
     assert_select "[data-testid=boost-card-link]", text: /Plantation d'automne/
@@ -132,7 +132,7 @@ class BoostsPageTest < ActionDispatch::IntegrationTest
     vieux = ancien.boost!(booster: @other, content: "💪")
     vieux.update_column(:created_at, 3.days.ago)
 
-    get boosts_path
+    get boosts_path(ancienne: 1)
     assert_response :success
     assert_select "[data-testid=boost-date-group]", 2
     # L'ordre : la journée d'aujourd'hui d'abord.
@@ -147,7 +147,7 @@ class BoostsPageTest < ActionDispatch::IntegrationTest
     seed_message("<b>gras</b>", corps: "<div>&lt;script&gt;alert(1)&lt;/script&gt; du texte</div>")
         .boost!(booster: @other, content: "🙌")
 
-    get boosts_path
+    get boosts_path(ancienne: 1)
     assert_response :success
     # Le texte est PRÉSERVÉ (il n'est pas silencieusement effacé)…
     assert_select "[data-testid=boost-card-link]", text: /<b>gras<\/b>/
@@ -174,11 +174,11 @@ class BoostsPageTest < ActionDispatch::IntegrationTest
     }
 
     seed_message("Première").boost!(booster: @other, content: "🙌")
-    base = compter.call { get boosts_path }
+    base = compter.call { get boosts_path(ancienne: 1) }
     assert_response :success
 
     8.times { |i| seed_message("Message #{i}", corps: "Corps #{i}").boost!(booster: @other, content: "🔥") }
-    charge = compter.call { get boosts_path }
+    charge = compter.call { get boosts_path(ancienne: 1) }
     assert_response :success
     assert_select "[data-testid=boost-card]", 9
 
@@ -189,7 +189,7 @@ class BoostsPageTest < ActionDispatch::IntegrationTest
   # ---- Non-régression : l'état vide et la bascule 3 h ne bougent pas --------
 
   test "l'état vide et la bascule de notification tiennent" do
-    get boosts_path
+    get boosts_path(ancienne: 1)
     assert_response :success
     assert_select "[data-testid=boosts-empty]", text: I18n.t("ui.boosts_page_empty")
     assert_select "[data-testid=boost-notify-toggle]", 1

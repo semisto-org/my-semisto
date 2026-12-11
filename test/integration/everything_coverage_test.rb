@@ -37,7 +37,7 @@ class EverythingCoverageTest < ActionDispatch::IntegrationTest
                        recordable: Card.new, title: "Réparer la serre")
 
     # #772 — le contenu vit derrière le lanceur : l'écran des tâches.
-    get everything_tasks_path
+    get everything_tasks_path(ancienne: 1)
     assert_response :success
 
     assert_match "Commander les greffons", response.body,
@@ -135,7 +135,7 @@ class EverythingCoverageTest < ActionDispatch::IntegrationTest
     Recording.compose!(bucket: autre, creator: @user, parent: board,
                        recordable: Message.new, title: "Missatge catala")
 
-    get everything_path
+    get everything_path(ancienne: 1)
     assert_response :success
     assert_no_match "Missatge catala", response.body
   end

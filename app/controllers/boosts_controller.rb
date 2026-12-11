@@ -12,6 +12,8 @@ class BoostsController < ApplicationController
   # tient tout seul : `MesBoosts.recus` trie déjà en `created_at: :desc`
   # et `group_by` conserve l'ordre de première apparition.
   def index
+    return if redirige_ecran_du_hub_vers_react
+
     # Le calcul vit au modèle (`MesBoosts`), lu aussi par l'API de l'écran v2.
     @groups = MesBoosts.jours(Current.user, current_hub)
   end

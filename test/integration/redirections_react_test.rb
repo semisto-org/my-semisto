@@ -1352,6 +1352,47 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
     end
   end
 
+  # ── Les écrans transverses du hub : Tout, Rapports, Mon activité, Boosts, Signets, Mes heures ──────────────
+
+  def decor_transverse
+    return if @projet_transverse
+
+    @projet_transverse = Project.create!(hub: @hub, name: "Verger de Yvoir", kind: "circle", creator: @user)
+    @collegue = users(:two) # membre de Wallonie
+    # Un compte qui n'est membre QUE de l'autre hub, et un projet de l'autre hub : de vrais enregistrements d'ailleurs.
+    @etranger = User.create!(email_address: "ailleurs-transverse@exemple.org", first_name: "Ève", last_name: "Ailleurs", password: "secret-secret-1")
+    @other_hub.memberships.create!(user: @etranger, role: "member")
+    @projet_etranger = Project.create!(hub: @other_hub, name: "Bosc Català", kind: "circle", creator: users(:two))
+  end
+
+  # [clé de la table, route v1, chemin React attendu]
+  def lignes_transverses
+    decor_transverse
+    [
+      [ "everything#index", everything_path, "/app/everything" ],
+      [ "everything#messages", everything_messages_path(person_id: @collegue.id), "/app/everything/messages?person=#{@collegue.id}" ],
+      [ "everything#tasks", everything_tasks_path(person_id: @collegue.id), "/app/everything/tasks?person=#{@collegue.id}" ],
+      [ "reports#index", reports_path, "/app/rapports" ],
+      [ "reports#upcoming", upcoming_report_path, "/app/rapports/a-venir" ],
+      [ "reports#overdue", overdue_report_path, "/app/rapports/retards" ],
+      [ "reports#unassigned", unassigned_report_path, "/app/rapports/non-assignes" ],
+      [ "reports#throughput", throughput_report_path(days: 90, kind: "card"), "/app/rapports/debit?days=90&kind=card" ],
+      [ "reports#timesheets", timesheets_report_path(from: "2026-01-01", to: "2026-03-31", person_id: @collegue.id, project_id: @projet_transverse.id),
+        "/app/rapports/timesheets?from=2026-01-01&person_id=#{@collegue.id}&project_id=#{@projet_transverse.id}&to=2026-03-31" ],
+      [ "my_activity#index", my_activity_path(q: "Plantation"), "/app/my/activity?q=Plantation" ],
+      [ "boosts#index", boosts_path, "/app/boosts" ],
+      [ "my_bookmarks#index", my_bookmarks_path, "/app/bookmarks" ],
+      [ "my_timesheets#index", my_timesheets_path(from: "2026-01-01", to: "2026-03-31"), "/app/my/timesheets?from=2026-01-01&to=2026-03-31" ]
+    ]
+  end
+
+  test "chaque écran transverse du hub de la v1 redirige vers son écran React, avec ses filtres" do
+    lignes_transverses.each do |cle, v1, react|
+      get v1
+      assert_redirected_to react, "#{cle} (#{v1})"
+    end
+  end
+
   test "Réglages fin : « Créer la page » mène à la réunion ou à l'événement selon son mode, jamais selon la requête" do
     decor_reglages_fin
     get new_schedule_entry_page_path(@evenement, reunion: "false")
@@ -1529,10 +1570,119 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
     assert_redirected_to hub_settings_root_path
   end
 
+  test "Mes tâches, « Ce que j'ai confié », Tout > Fichiers et Tout > Commentaires ne redirigent pas : la page v1 est servie sans `ancienne`" do
+    decor_transverse
+    [ my_tasks_path, my_tasks_path(completed: "1", q: "greffons"), my_assigned_tasks_path, my_assigned_tasks_path(completed: "1"),
+      everything_files_path, everything_files_path(person_id: @collegue.id), everything_comments_path, everything_comments_path(person_id: @collegue.id) ].each do |chemin|
+      get chemin
+      assert_response :success, chemin
+    end
+  end
+
+  test "Mes heures : un preset connu s'emporte, un preset inconnu ou une date illisible tombent, le CSV reste servi" do
+    get my_timesheets_path(preset: "quarter")
+    assert_redirected_to "/app/my/timesheets?preset=quarter"
+    get my_timesheets_path(preset: "decennie", from: "pas-une-date", to: "42")
+    assert_redirected_to "/app/my/timesheets"
+    get my_timesheets_path(preset: [ "month" ], from: [ "2026-01-01" ])
+    assert_redirected_to "/app/my/timesheets"
+
+    get my_timesheets_path(format: :csv, preset: "month")
+    assert_response :success
+    assert_equal "text/csv", response.media_type
+  end
+
+  test "Rapports : le débit n'emporte que les périodes et les types que l'écran offre ; les feuilles de temps que des dates lues" do
+    get throughput_report_path(days: 45, kind: "tout-voir")
+    assert_redirected_to "/app/rapports/debit"
+    get throughput_report_path(days: "7", kind: "todo")
+    assert_redirected_to "/app/rapports/debit?days=7&kind=todo"
+    get throughput_report_path(days: [ "7" ], kind: { x: "card" })
+    assert_redirected_to "/app/rapports/debit"
+
+    get timesheets_report_path(from: "n'importe quoi", to: "2026-03-31")
+    assert_redirected_to "/app/rapports/timesheets?to=2026-03-31"
+    get timesheets_report_path
+    assert_redirected_to "/app/rapports/timesheets"
+  end
+
+  test "Tout et Rapports : une personne ou un projet d'un autre hub, ou inconnu, ne s'emporte pas" do
+    decor_transverse
+    get everything_messages_path(person_id: @etranger.id)
+    assert_redirected_to "/app/everything/messages"
+    get everything_tasks_path(person_id: 0)
+    assert_redirected_to "/app/everything/tasks"
+
+    get timesheets_report_path(person_id: @etranger.id, project_id: @projet_etranger.id)
+    assert_redirected_to "/app/rapports/timesheets"
+    get timesheets_report_path(person_id: @collegue.id, project_id: @projet_etranger.id)
+    assert_redirected_to "/app/rapports/timesheets?person_id=#{@collegue.id}"
+    get timesheets_report_path(person_id: 0, project_id: 0)
+    assert_redirected_to "/app/rapports/timesheets"
+  end
+
+  test "Mon activité : le filtre s'emporte nettoyé, un filtre vide ou forgé tombe" do
+    get my_activity_path(q: "  Chantier  ")
+    assert_redirected_to "/app/my/activity?q=Chantier"
+    get my_activity_path(q: "   ")
+    assert_redirected_to "/app/my/activity"
+    get my_activity_path(q: [ "a" ])
+    assert_redirected_to "/app/my/activity"
+  end
+
+  test "écrans transverses : sans connexion, la porte d'entrée, jamais l'écran React" do
+    chemins = lignes_transverses.map { |_, v1, _| v1 }
+    sign_out
+    chemins.each do |chemin|
+      get chemin
+      assert_redirected_to new_session_path, chemin
+    end
+  end
+
+  test "écrans transverses : sans hub choisi, le choix du hub, jamais l'écran React" do
+    # Un compte sans hub courant garde la garde de la v1 (`require_hub`) : la redirection vient APRÈS elle.
+    neuf = User.create!(email_address: "sans-hub-transverse@exemple.org", first_name: "Noa", last_name: "Sanshub", password: "secret-secret-1")
+    chemins = lignes_transverses.map { |_, v1, _| v1 }
+    sign_out
+    sign_in_as neuf
+    chemins.each do |chemin|
+      get chemin
+      assert_redirected_to hubs_path, chemin
+    end
+  end
+
+  test "écrans transverses : ?ancienne=1 garde la page v1 servie (bancs et sondes qui lisent la page connectée)" do
+    decor_transverse
+    [ everything_path, everything_messages_path, everything_tasks_path,
+      reports_path, upcoming_report_path, overdue_report_path, unassigned_report_path, throughput_report_path, timesheets_report_path,
+      my_activity_path, boosts_path, my_bookmarks_path, my_timesheets_path ].each do |chemin|
+      get chemin, params: { ancienne: 1 }
+      assert_response :success, chemin
+    end
+  end
+
+  test "écrans transverses : en prise d'identité, la page v1 reste servie (l'écran React ne s'ouvre pas au nom d'un autre)" do
+    @user.update!(superadmin: true)
+    post network_impersonations_path, params: { user_id: users(:two).id, hub_id: @hub.id }
+    [ everything_path, reports_path, my_activity_path, boosts_path, my_bookmarks_path, my_timesheets_path ].each do |chemin|
+      get chemin
+      assert_response :success, chemin
+      assert_select "[data-testid=impersonation-banner]"
+    end
+  end
+
+  test "écrans transverses : les panneaux de la barre, les gestes et le CSV ne redirigent jamais" do
+    [ my_tasks_popup_path, my_activity_tray_path, my_bookmarks_tray_path, my_timesheets_tray_path, "/my/events/tray" ].each do |chemin|
+      get chemin
+      assert_response :success, chemin
+    end
+  end
+
   test "la table RedirectionReact n'a pas d'entrée sans ligne ici, ni l'inverse (sauf les fils, testés à part)" do
     decor_projets
     decor_reglages_fin
-    assert_equal (RedirectionReact::ENTREES.keys.reject { |cle| cle.start_with?("my_semisto/") } - [ "academio/experience_conversations#show" ]).sort, (lignes + lignes_reglages + lignes_projets + lignes_outils + lignes_pages_de_projet + lignes_gestes + lignes_evenements + lignes_reglages_fin).map(&:first).sort
+    decor_transverse
+    assert_equal (RedirectionReact::ENTREES.keys.reject { |cle| cle.start_with?("my_semisto/") } - [ "academio/experience_conversations#show" ]).sort, (lignes + lignes_reglages + lignes_projets + lignes_outils + lignes_pages_de_projet + lignes_gestes + lignes_evenements + lignes_transverses + lignes_reglages_fin).map(&:first).sort
   end
 
   test "le fil d'une conversation Experience : id du hub redirigé vers son fil React" do

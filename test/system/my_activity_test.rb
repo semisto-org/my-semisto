@@ -73,13 +73,12 @@ class MyActivityTest < ApplicationSystemTestCase
     assert_no_match(%r{/my/activity/tray}, page.current_url)
   end
 
-  test "« Voir tout » mène à la page complète, qui rend la même frise" do
+  test "« Voir tout » mène à la page complète, désormais l'écran React" do
     visit root_path(ancienne: 1)
     ouvrir_le_panneau
     find("[data-testid=tray-see-all]").click
-    assert_current_path my_activity_path
-    assert_selector "[data-testid=my-activity-timeline]"
-    assert_text "Il faut trier avant la pluie de jeudi"
+    assert_current_path "/app/my/activity", wait: ATTENTE_SERVEUR
+    assert_text "Il faut trier avant la pluie de jeudi", wait: ATTENTE_SERVEUR
     screenshot_fullpage("742-page-mon-activite")
   end
 
