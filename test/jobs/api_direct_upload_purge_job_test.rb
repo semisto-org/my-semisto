@@ -74,6 +74,7 @@ class ApiDirectUploadPurgeJobTest < ActiveJob::TestCase
 
   test "le justificatif d'une dépense supprimée survit au nettoyage et se relit au journal" do
     depense, blob = depense_avec_justificatif!
+    depense.deletion_reason = "Doublon" # pièce numérotée : un motif est exigé
     depense.destroy!
 
     ApiDirectUploadPurgeJob.perform_now
