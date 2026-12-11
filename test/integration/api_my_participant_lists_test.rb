@@ -274,9 +274,12 @@ class ApiMyParticipantListsTest < ActionDispatch::IntegrationTest
     assert_equal "impersonation_refused", corps.dig("error", "code")
     assert_nil echeance.reload.marked_paid_at, "l'échéance n'est pas cochée au nom de quelqu'un"
     # Décocher une échéance cochée à la main est le même geste d'argent : refusé, et l'échéance reste cochée.
+    autre_rec = inscrire!("Kim")
+    autre_plan = PaymentPlan.define!(autre_rec.recordable, PaymentPlan.read_rows([ { label: "Solde", amount_euros: "100", due_on: 1.month.from_now.to_date.to_s } ]))
+    echeance = autre_plan.payment_installments.first
     echeance.mark_paid!
     assert echeance.reload.unmarkable?
-    post "/api/v1/participants/#{rec.recordable_id}/payment_plan/installments/#{echeance.id}/unmark_paid", headers: ORIGINE
+    post "/api/v1/participants/#{autre_rec.recordable_id}/payment_plan/installments/#{echeance.id}/unmark_paid", headers: ORIGINE
     assert_response :forbidden
     assert_equal "impersonation_refused", corps.dig("error", "code")
     assert_equal I18n.t("academio.payments.impersonation_refused"), corps.dig("error", "message")
