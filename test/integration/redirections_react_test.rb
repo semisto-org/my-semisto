@@ -1458,12 +1458,13 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
       get v1
       assert_redirected_to root_path, "#{cle} : un simple membre ne passe pas"
     end
-    # Le Playbook : la garde `require_playbook_manager` renvoie le simple membre au sommaire avec un message, sans écran React.
-    [ edit_playbook_chapter_path(@chapitre), edit_playbook_page_path(@page_playbook) ].each do |chemin|
-      get chemin
-      assert_redirected_to playbook_path, chemin
-      assert flash[:alert].present?, "#{chemin} : la garde dit pourquoi"
-    end
+    # Le Playbook : un chapitre passe par la garde `require_playbook_manager` (retour au sommaire avec son message) ;
+    # une page par `set_page_editable` (403, comme la v1), jamais par l'écran React.
+    get edit_playbook_chapter_path(@chapitre)
+    assert_redirected_to playbook_path
+    assert flash[:alert].present?, "la garde dit pourquoi"
+    get edit_playbook_page_path(@page_playbook)
+    assert_response :forbidden
   end
 
   test "Réglages fin : un membre qui ne fait que LIRE le projet de l'événement : 404 sur le formulaire et le pointage, pas d'écran React pour « Créer la page » ni la prochaine édition" do
