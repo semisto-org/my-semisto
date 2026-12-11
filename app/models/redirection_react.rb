@@ -43,14 +43,16 @@
 # encore servies en GET sont l'Échéancier en `?ancienne=1` et ces panneaux.
 # Réglages du hub : les groupes, les outils, les projets, les congés scolaires, les types de
 # réunion (liste et fiche : l'écran React n'a pas de page par type), Nova (savoirs et dépôts), les
-# modèles de liste (liste et fiche), les débouchés Semos redirigent aussi. `nova_skills#new` et `#edit`
-# restent servis (le banc système `hub_settings_nova_savoirs_test` y prouve l'éditeur Lexxy de la v1),
-# comme `network/nova_skills#edit` (la page que mesurent les sondes de la lentille Réseau). La page d'un type de réunion (`meeting_types#show`, hors réglages) va à la page React
-# du type. Les personnes (liste et étape « dans quels
-# projets ? » après une invitation) redirigent aussi ; restent en v1 : la corbeille, les modèles de projet, la réassignation
-# (préremplissage `person_id`/`project_id` absent de l'écran React), les catégories financières du
-# hub (l'écran React exige le grant `administratio`, que l'admin du hub n'a pas forcément) et le
-# tableau de bord (ses tuiles).
+# modèles de liste (liste et fiche), les débouchés Semos redirigent aussi, comme la corbeille, les modèles de projet
+# (actifs et archivés), la réassignation (`person_id` et `project_id` s'emportent, retrouvés dans le hub), les carnets
+# (`new`, `show`, et `edit` quand la description tient dans l'éditeur), `nova_skills#new` et `#edit`, le tableau de bord
+# (ses tuiles sont celles de l'écran React) et les sous-pages d'un événement (formulaire d'inscription, pointage, prochaine
+# édition, « Créer la page »). `?ancienne=1` garde servis le tableau de bord, les deux pages Nova et `network/nova_skills#edit`
+# (les sondes des lentilles et le banc Lexxy `hub_settings_nova_savoirs_test`). « Modifier » un contact, un chapitre ou une page
+# du Playbook redirige tant que le texte tient dans l'éditeur de l'app (`EditeurRiche.relisible_avec_pieces?`).
+# Les personnes (liste et étape « dans quels projets ? » après une invitation) redirigent aussi ; restent en v1 : les
+# catégories financières du hub (l'écran React exige le grant `administratio`, que l'admin du hub n'a pas forcément), la fusion
+# de personnes (l'écran React est réservé au réseau) et le sélecteur de hub `/hubs`.
 # Projets et leurs outils (lots 1 à 5) : la page d'un lien cloud, d'un message, d'un document, d'un
 # fichier, d'une colonne, d'une carte, d'une rétrospective et d'un transfert d'e-mail, les composeurs
 # de message, de document, de lien cloud et de rétrospective, la colline (réglages, historique) et le
@@ -354,6 +356,40 @@ module RedirectionReact
     "reporting#show" => ->(_p, id) { "#{PROJETS}/#{id}/reporting" },
     "projects#edit" => ->(_p, id) { "#{PROJETS}/#{id}/reglages" },
     "timesheets#edit" => ->(p, id) { avec("/app/timesheets/#{id}/edit", p, "retour") },
+
+    # --- Sous-pages d'un événement, réglages du hub, Réseau, Contacts, Playbook (« réglages fin ») ---------------
+    # Les sous-pages d'un événement (`id` est le recording de l'événement que la garde a retrouvé dans le hub, ouvert et
+    # écrit par la personne ; `hub` est celui de la garde) : l'éditeur du formulaire d'inscription, le pointage (le CSV
+    # reste servi), le composer de la prochaine édition (`next_from` est l'édition terminée ; `target_project_id` son
+    # projet, retenu par la garde quand c'est un calendrier cible de la personne) et « Créer la page » (la réunion ou
+    # l'événement, selon `reunion`, comme `schedule_entries#show`).
+    "schedule_entries/registration_forms#edit" => ->(p, id) { avec("#{EVENEMENTS}/#{id}/registration-form", p, "hub") },
+    "schedule_entries/registrations#index" => ->(p, id) { avec("#{EVENEMENTS}/#{id}/registrations", p, "hub") },
+    "schedule_entries/next_editions#new" => ->(p, id) { avec("#{EVENEMENTS}/new", p.merge("next_from" => id.to_s), "hub", "target_project_id", "next_from") },
+    "schedule_entries/pages#new" => ->(p, id) { p["reunion"] == "true" ? "#{REUNIONS}/#{id}" : "#{EVENEMENTS}/#{id}" },
+    # Les réglages du hub : le tableau de bord (`?ancienne=1` le garde servi, sonde des lentilles), la corbeille, les
+    # modèles de projet (actifs et archivés : une seule page React), la réassignation (la personne et le projet sont
+    # ceux que la garde a retrouvés dans le hub), les carnets (la page React ouvre le formulaire et les lecteurs sur
+    # place : « modifier » ne redirige que si le descriptif tient dans l'éditeur) et les savoirs de Nova (`new`, `edit` :
+    # le formulaire s'ouvre dans la page React ; `?ancienne=1` garde la page v1, que prouve le banc Lexxy).
+    "hub_settings/dashboard#index" => ->(_p, _id) { REGLAGES_SIMPLES },
+    "hub_settings/trash#index" => ->(_p, _id) { "#{REGLAGES}/trash" },
+    "hub_settings/templates#index" => ->(_p, _id) { "#{REGLAGES}/modeles" },
+    "hub_settings/templates#archived" => ->(_p, _id) { "#{REGLAGES}/modeles" },
+    "hub_settings/reassignments#new" => ->(p, _id) { avec("#{REGLAGES_SIMPLES}/reassign", p, "person_id", "project_id") },
+    "hub_settings/carnets#new" => ->(_p, _id) { "#{REGLAGES}/notebooks" },
+    "hub_settings/carnets#show" => ->(_p, _id) { "#{REGLAGES}/notebooks" },
+    "hub_settings/carnets#edit" => ->(_p, _id) { "#{REGLAGES}/notebooks" },
+    "hub_settings/nova_skills#new" => ->(_p, _id) { "#{REGLAGES_SIMPLES}/nova" },
+    "hub_settings/nova_skills#edit" => ->(_p, _id) { "#{REGLAGES_SIMPLES}/nova" },
+    # Réseau : l'édition d'un savoir global se fait dans la page React ; `?ancienne=1` garde la page v1 (sonde de la lentille).
+    "network/nova_skills#edit" => ->(_p, _id) { "/app/network/nova" },
+    # Contacts : « Modifier » mène au formulaire React quand les notes tiennent dans l'éditeur ; sinon, et en `?ancienne=1`
+    # (sonde de la lentille), la page v1 reste servie.
+    "contacto/contacts#edit" => ->(_p, id) { "#{CONTACTS}/#{id}/modifier" },
+    # Playbook : « Modifier » un chapitre ou une page mène au formulaire React quand le texte tient dans l'éditeur.
+    "playbook_chapters#edit" => ->(_p, id) { "/app/playbook/chapitres/#{id}/modifier" },
+    "playbook_pages#edit" => ->(_p, id) { "/app/playbook/pages/#{id}/modifier" },
 
     # --- Les écrans transverses du hub -------------------------------------------------
     # Tout (le lanceur, Messages et Tâches), les Rapports, Mon activité, les Boosts, les Signets et Mes heures. La

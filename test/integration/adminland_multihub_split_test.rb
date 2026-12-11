@@ -117,7 +117,7 @@ class AdminlandMultihubSplitTest < ActionDispatch::IntegrationTest
 
   test "le tableau de bord des Paramètres du hub mène à tout ce qui est descendu" do
     connecte @admin
-    get hub_settings_root_path
+    get hub_settings_root_path(ancienne: 1)
     assert_response :success
 
     { "hub-settings-projects-link" => "/app/hub/reglages/projets",
@@ -142,7 +142,7 @@ class AdminlandMultihubSplitTest < ActionDispatch::IntegrationTest
                    /adminland/message_categories /adminland/reassignments/new
                    /adminland/exports /adminland/groups /hub_settings/nova_usage]
 
-    [ root_path(ancienne: 1), hub_settings_root_path ].each do |page|
+    [ root_path(ancienne: 1), hub_settings_root_path(ancienne: 1) ].each do |page|
       get page
       assert_response :success
       disparues.each do |morte|

@@ -26,7 +26,7 @@ class HubReglagesVue
           entree("language", "/app/hub/settings/language"),
           entree("finances", "/app/hub/settings/finances"),
           entree("taxes", "/app/hub/settings/taxes"),
-          entree("finance_categories", "/app/administratif/categories"),
+          entree("finance_categories", url_categories_financieres),
           entree("poles", "/app/hub/reglages/poles"),
           entree("outils", "/app/hub/reglages/outils"),
           entree("categories_messages", "/app/hub/reglages/categories-messages"),
@@ -374,6 +374,13 @@ class HubReglagesVue
   end
 
   def groupe(cle, entrees) = { cle: cle, libelle: I18n.t("hub_reglages.groupes.#{cle}"), entrees: entrees }
+
+  # Les catégories financières : l'écran React est celui de l'Administratif (lentille `administratio`). Un admin du hub
+  # SANS cette lentille garde la page v1 des réglages (`/hub_settings/finance_categories`), sans quoi le lien le mènerait
+  # à un refus ; la tuile fait alors un rechargement complet (URL hors `/app`).
+  def url_categories_financieres
+    lecteur&.granted?("administratio", hub: hub) ? "/app/administratif/categories" : "/hub_settings/finance_categories"
+  end
 
   def entree(cle, url) = { cle: cle, libelle: I18n.t("hub_reglages.entrees.#{cle}"), url: url }
 

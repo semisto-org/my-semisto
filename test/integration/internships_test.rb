@@ -43,7 +43,7 @@ class InternshipsTest < ActionDispatch::IntegrationTest
   # ── La case, sur la fiche contact ─────────────────────────────────────────
   test "cocher la case depuis Contacto relie le contact à un membre, créé par son e-mail" do
     sign_in_app
-    get edit_contacto_contact_path(@contact)
+    get edit_contacto_contact_path(@contact, ancienne: 1)
     assert_select "[data-testid=contact-internship-invited]"
 
     assert_difference -> { Member.count }, 1 do

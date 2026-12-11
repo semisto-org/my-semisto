@@ -82,18 +82,13 @@ class ActivityScreenTest < ActionDispatch::IntegrationTest
     assert_select "[data-testid=activity-project-select] option[value=?]", secret.id.to_s, 0
   end
 
-  # Le MÊME partial sur les deux autres écrans de filtre recensés.
-  test "les deux autres écrans de filtre rendent le même sélecteur" do
+  # Le MÊME partial sur l'autre écran de filtre encore servi par la v1 (les feuilles de temps, servi en `?ancienne=1`).
+  # Le filtre de la réassignation est en React (liste cherchable, `ReassignWork.test.tsx`).
+  test "l'autre écran de filtre rend le même sélecteur" do
     get timesheets_report_path(ancienne: 1)
     assert_response :success
     assert_select "[data-testid=project-field]", 1
     assert_select "select[name=project_id][data-testid=project-select]", 1
-
-    Membership.find_or_create_by!(user: @user, hub: @hub).update!(role: "admin")
-    get hub_settings_new_reassignment_path
-    assert_response :success
-    assert_select "[data-testid=reassign-project-field]", 1
-    assert_select "select[name=project_id][data-testid=reassign-project-select]", 1
   end
 
   # ── ISC-870 — LE FILTRE PAR PERSONNE MONTRE LES VISAGES ────────────────────

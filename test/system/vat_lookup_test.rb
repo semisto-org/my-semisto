@@ -36,7 +36,7 @@ class VatLookupSystemTest < ApplicationSystemTestCase
     InterfaceGrant.create!(user: @user, interface: "contacto", hub: @hub)
 
     sign_in_as @user
-    visit edit_contacto_contact_path(contact)
+    visit edit_contacto_contact_path(contact, ancienne: 1)
     remplir!(find("[data-testid=contact-vat-number] input"), "BE0428643097")
 
     assert_selector "[data-testid=vat-lookup-peppol-yes]"

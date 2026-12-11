@@ -36,9 +36,9 @@ class EventRegistrationsTest < ActionDispatch::IntegrationTest
 
   test "l'éditeur enregistre titre, champs personnalisés dans l'ordre, et remerciement" do
     open_form!
+    # L'éditeur est en React : la page v1 y redirige (la palette des types se prouve par l'API, `api_my_event_registration_forms_test`).
     get edit_schedule_entry_registration_form_path(@recording)
-    assert_response :success
-    assert_select "[data-testid=form-builder-palette] button", EventRegistrationForm::KINDS.size
+    assert_redirected_to "/app/events/#{@recording.id}/registration-form?hub=#{@hub.id}"
 
     patch schedule_entry_registration_form_path(@recording), params: {
       event_registration_form: {

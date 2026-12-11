@@ -160,7 +160,7 @@ class CadreTest < ActionDispatch::IntegrationTest
     InterfaceGrant.create!(user: @michael, interface: "contacto", hub: @hub)
     sign_in_as @michael
     post switch_hub_path(@hub)
-    get edit_contacto_contact_path(@hub.contacts.create!(kind: "person", first_name: "Léa", last_name: "Sonde"))
+    get edit_contacto_contact_path(@hub.contacts.create!(kind: "person", first_name: "Léa", last_name: "Sonde"), ancienne: 1)
     assert_response :success
     assert_select "[data-testid=cadre-contacto][aria-current=page]"
   end

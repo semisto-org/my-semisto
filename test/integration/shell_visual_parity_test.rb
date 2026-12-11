@@ -204,7 +204,7 @@ class ShellVisualParityTest < ActionDispatch::IntegrationTest
   test "Contacto : l'édition d'une fiche, son seul écran v1, porte son retour et non la barre permanente" do
     InterfaceGrant.find_or_create_by!(user: @user, interface: "contacto", hub: @hub)
     contact = @hub.contacts.create!(kind: "person", first_name: "Léa", last_name: "Sonde")
-    atteindre edit_contacto_contact_path(contact)
+    atteindre edit_contacto_contact_path(contact, ancienne: 1)
     assert_response :success
     assert_select "[data-testid=perma-toolbar]", 0
     assert_select "a[href=?]", contacto_contact_path(contact), text: /Léa/
@@ -254,7 +254,7 @@ class ShellVisualParityTest < ActionDispatch::IntegrationTest
   # Academio : toutes ses pages de lecture mènent à React ; l'écran v1 encore
   # servi est celui des Documents (le coffre du pôle).
   def ecran_v1(key)
-    return edit_network_nova_skill_path(NovaSkill.create!(hub: nil, title: "Savoir de sonde", body: "<p>Un savoir.</p>")) if key == "network"
+    return edit_network_nova_skill_path(NovaSkill.create!(hub: nil, title: "Savoir de sonde", body: "<p>Un savoir.</p>"), ancienne: 1) if key == "network"
     return academio_documents_path if key == "academio"
 
     Interface.path(key)

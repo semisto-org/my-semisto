@@ -21,7 +21,7 @@ class AdminlandMultihubSplitSystemTest < ApplicationSystemTestCase
     assert_no_selector "[data-testid=adminland-trash-link]"
     screenshot_fullpage("875-adminland-reseau")
 
-    visit hub_settings_root_path
+    visit hub_settings_root_path(ancienne: 1)
     assert_selector "[data-testid=hub-settings-trash-link]"
     assert_selector "[data-testid=hub-settings-projects-link]"
     assert_selector "[data-testid=hub-settings-groups-link]"

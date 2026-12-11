@@ -229,6 +229,43 @@ class ApiMyHubDataTest < ActionDispatch::IntegrationTest
     assert_not_includes body_json.dig("hub_settings_trash", "items").map { |e| e["id"] }, message.id
   end
 
+  test "corbeille : un admin voit l'élément jeté par un membre dans un projet sur invitation dont il n'est pas membre" do
+    ferme = Project.create!(hub: @hub, name: "Cercle fermé", kind: "circle", access: "invite_only", creator: @membre)
+    ferme.project_memberships.find_or_create_by!(user: @membre)
+    secret = ecrire_en_tant_que(@membre) do
+      board = ferme.install_tool!(kind: "message_board", name: "Annonces", creator: @membre).root_recording
+      Recording.compose!(bucket: ferme, creator: @membre, parent: board,
+                         recordable: Message.new, title: "Secret du cercle fermé")
+    end
+    ecrire_en_tant_que(@membre) { secret.trash! }
+
+    get "#{BASE}/trash"
+    assert_response :success
+    item = body_json.dig("hub_settings_trash", "items").find { |e| e["id"] == secret.id }
+    assert item, "l'admin du hub voit toute la corbeille, même d'un cercle dont il n'est pas membre"
+    assert_equal "Cercle fermé", item.dig("project", "name"), "sans le projet, un titre ne dit pas d'où il vient"
+
+    post "/api/v1/recordings/#{secret.id}/restore", headers: MEME_ORIGINE
+    assert_response :success
+    assert_equal "active", secret.reload.status
+  end
+
+  test "corbeille : la liste est bornée aux plus récents et dit qu'elle est tronquée" do
+    projet, = project!(@hub, "Haie Exemple", "Premier")
+    board = projet.tools.find_by(kind: "message_board").root_recording
+    HubDataView::TRASH_LIMIT.times do |i|
+      Recording.compose!(bucket: projet, creator: @admin, parent: board,
+                         recordable: Message.new, title: "Jeté #{i}").trash!
+    end
+
+    get "#{BASE}/trash"
+    assert_response :success
+    trash = body_json["hub_settings_trash"]
+    assert_equal HubDataView::TRASH_LIMIT, trash["items"].size
+    assert trash["truncated"], "200 lignes sans le dire se liraient comme un total"
+    assert_equal 200, trash["limit"]
+  end
+
   test "journal des e-mails : les adresses du hub seulement, filtres, libellés du design" do
     EmailDelivery.create!(recipient: @membre.email_address.downcase, mailer: "MySemistoMailer", action: "login_link", status: "sent")
     EmailDelivery.create!(recipient: @membre.email_address.downcase, mailer: "AcademyMailer", action: "payment_link", status: "failed", error_message: "554 refus")

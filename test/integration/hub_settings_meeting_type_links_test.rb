@@ -28,7 +28,7 @@ class HubSettingsMeetingTypeLinksTest < ActionDispatch::IntegrationTest
     @hub.meeting_types.create!(name: "Semisto Day")
     connecter @admin
 
-    get hub_settings_root_path
+    get hub_settings_root_path(ancienne: 1)
     assert_select "[data-testid=hub-settings-meeting-types-link][href=?]", "/app/hub/reglages/types-reunion"
 
     # La liste est en React : la page v1 y redirige, et l'API dit ce qu'elle affiche.

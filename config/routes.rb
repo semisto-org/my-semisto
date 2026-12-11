@@ -640,9 +640,9 @@ Rails.application.routes.draw do
   # passent par `recordings#…`, gardés par les droits du Playbook.
   # 2026-12 — le Playbook est en React (v2, `/app/playbook`, API
   # `/api/v1/my/playbook`) : ses écrans v1 sont retirés, leurs adresses y
-  # mènent. Restent en v1 les formulaires `edit` d'un chapitre et d'une page,
-  # pour un texte qui porte des pièces jointes que l'éditeur de l'app ne garde
-  # pas, et les gestes qu'ils postent.
+  # mènent, `edit` d'un chapitre et d'une page compris tant que le texte tient
+  # dans l'éditeur de l'app. Restent en v1 ces formulaires pour un texte que
+  # l'éditeur ne garde pas (vidéo, cadre intégré), et les gestes qu'ils postent.
   get "playbook", to: redirect("/app/playbook"), as: :playbook
   # 2026-10-28 (Michael) — « Outils d'équipe » : la page qui range les outils
   # de toute l'équipe ; la barre latérale pointe vers elle. Les SONDAGES

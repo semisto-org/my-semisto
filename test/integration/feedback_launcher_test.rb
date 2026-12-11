@@ -45,7 +45,7 @@ class FeedbackLauncherTest < ActionDispatch::IntegrationTest
   test "AUCUNE page du shell ne parle à tally.so" do
     sign_in_as @user
     contact = @hub.contacts.create!(kind: "person", first_name: "Léa", email: "lea@exemple.org")
-    [ root_path(ancienne: 1), edit_contacto_contact_path(contact), builder_root_path, new_builder_request_path ].each do |chemin|
+    [ root_path(ancienne: 1), edit_contacto_contact_path(contact, ancienne: 1), builder_root_path, new_builder_request_path ].each do |chemin|
       get chemin
       follow_redirect! while response.redirect?
       assert_response :success, chemin
@@ -57,7 +57,7 @@ class FeedbackLauncherTest < ActionDispatch::IntegrationTest
   test "le déclencheur suit sur les autres shells connectés (lentilles comprises)" do
     sign_in_as @user
     contact = @hub.contacts.create!(kind: "person", first_name: "Léa", email: "lea@exemple.org")
-    get edit_contacto_contact_path(contact) # une page de lentille encore rendue par la v1
+    get edit_contacto_contact_path(contact, ancienne: 1) # une page de lentille encore rendue par la v1
     assert_response :success
     assert_select "[data-testid=feedback-launcher]"
   end

@@ -72,63 +72,37 @@ class TrashAccessTest < ActionDispatch::IntegrationTest
     assert_no_match "Secret du cercle fermé", response.body
   end
 
-  test "un admin du hub voit toute la corbeille, et peut restaurer" do
+  # Les règles de contenu de la corbeille du hub (un admin voit tout, l'origine
+  # de chaque élément, aucune fuite entre hubs, troncature à 200, restauration)
+  # se prouvent sur l'API que l'écran React lit : `api_my_hub_data_test.rb`
+  # (« corbeille : ... »). La page v1 n'est plus qu'une porte vers cet écran.
+  test "un admin du hub est mené à la corbeille React, après la garde admin" do
     Membership.find_by(user: @user, hub: @hub).update!(role: "admin")
     ecrire_en_tant_que(users(:two)) { @secret.trash! } # #1170 — écrit par son membre
 
     get hub_settings_trash_path
-    assert_response :success
-    assert_match "Secret du cercle fermé", response.body
+    assert_redirected_to "/app/hub/reglages/trash"
+    assert_no_match "Secret du cercle fermé", response.body
 
-    assert_select "[data-testid=hub-trash-restore]", 1
+    # Restaurer un élément reste un geste PATCH servi, rejouable depuis l'écran.
     patch restore_recording_path(@secret)
     assert_equal "active", @secret.reload.status
   end
 
-  test "la corbeille du hub dit d'où vient chaque élément" do
+  test "la page v1 de la corbeille ne passe pas un hub dans l'adresse" do
     Membership.find_by(user: @user, hub: @hub).update!(role: "admin")
-    ecrire_en_tant_que(users(:two)) { @secret.trash! } # #1170 — écrit par son membre
 
-    get hub_settings_trash_path
-    assert_select "[data-testid=hub-trash-project]", 1 do |noeuds|
-      assert_equal @ferme.name, noeuds.first.text.strip,
-        "sans le projet, un titre à la corbeille du hub ne dit pas d'où il vient"
-    end
-  end
-
-  test "aucune fuite entre hubs dans la corbeille du hub" do
-    Membership.find_by(user: @user, hub: @hub).update!(role: "admin")
-    cat = Project.create!(hub: hubs(:catalunya), name: "Cercle Cat", kind: "circle",
-                          access: "all_access", creator: @user)
-    board = cat.install_tool!(kind: "message_board", name: "Anuncis", creator: @user).root_recording
-    ailleurs = Recording.compose!(bucket: cat, creator: @user, parent: board,
-                                  recordable: Message.new, title: "Missatge esborrat")
-    ailleurs.trash!
-
-    get hub_settings_trash_path
-    assert_no_match "Missatge esborrat", response.body
+    get hub_settings_trash_path(hub: hubs(:catalunya).id, q: "x")
+    assert_redirected_to "/app/hub/reglages/trash"
   end
 
   test "Adminland mène à la corbeille du hub" do
     Membership.find_by(user: @user, hub: @hub).update!(role: "admin")
 
-    get hub_settings_root_path
+    get hub_settings_root_path(ancienne: 1)
     assert_select "[data-testid=hub-settings-trash-link]", 1 do |noeuds|
       assert_equal "/app/hub/reglages/trash", noeuds.first["href"],
         "un écran qu'aucun lien ne désigne n'existe que pour qui connaît son URL"
     end
-  end
-
-  # Une liste tronquée doit le DIRE : sinon les 200 lignes se lisent comme un total.
-  test "la troncature s'annonce" do
-    Membership.find_by(user: @user, hub: @hub).update!(role: "admin")
-    board = @ferme.tools.find_by(kind: "message_board").root_recording
-    (HubSettings::TrashController::PER_PAGE + 1).times do |i|
-      Recording.compose!(bucket: @ferme, creator: @user, parent: board,
-                         recordable: Message.new, title: "Jeté #{i}").trash!
-    end
-
-    get hub_settings_trash_path
-    assert_select "[data-testid=hub-trash-truncated]", 1
   end
 end

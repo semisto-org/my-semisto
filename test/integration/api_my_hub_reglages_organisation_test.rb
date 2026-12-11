@@ -36,6 +36,18 @@ class ApiMyHubReglagesOrganisationTest < ActionDispatch::IntegrationTest
     assert_equal "/app/hub/reglages/types-reunion", entrees["types_reunion"]
   end
 
+  test "la tuile des catégories financières : l'écran React avec la lentille administratio, la page v1 des réglages sans elle" do
+    InterfaceGrant.where(user: @admin, interface: "administratio", hub: @hub).delete_all
+    get "#{BASE}/poles"
+    entrees = corps["hub_reglages_poles"]["navigation"].flat_map { |g| g["entrees"] }.to_h { |e| [ e["cle"], e["url"] ] }
+    assert_equal "/hub_settings/finance_categories", entrees["finance_categories"]
+
+    InterfaceGrant.create!(user: @admin, interface: "administratio", hub: @hub, granted_by: @admin)
+    get "#{BASE}/poles"
+    entrees = corps["hub_reglages_poles"]["navigation"].flat_map { |g| g["entrees"] }.to_h { |e| [ e["cle"], e["url"] ] }
+    assert_equal "/app/administratif/categories", entrees["finance_categories"]
+  end
+
   test "Pôles : créés d'office, avec leurs règles et ce qui se retire" do
     get "#{BASE}/poles"
     assert_response :success

@@ -305,7 +305,7 @@ class CarnetsPhase2Test < ActionDispatch::IntegrationTest
   test "la tuile des Réglages compte les propositions en cours" do
     proposal!
     sign_in_admin
-    get hub_settings_root_path
+    get hub_settings_root_path(ancienne: 1)
     assert_select "[data-testid=hub-settings-carnets-link]", text: /1 proposition/
   end
 

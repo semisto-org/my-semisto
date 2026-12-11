@@ -76,6 +76,22 @@ describe("Réglages du hub : réassigner le travail de quelqu'un", () => {
     await waitFor(() => expect(screen.getByTestId("reassign-counts")).toHaveTextContent("dans Verger."));
   });
 
+  it("l'adresse de la v1 (?person_id=&project_id=) préchoisit la personne et le projet, et le décompte se lit d'emblée", async () => {
+    const { calls } = stubReassign();
+    renderPage("/hub/settings/reassign?person_id=7&project_id=3");
+    await waitFor(() => expect(screen.getByTestId("reassign-counts")).toHaveTextContent("1 tâches et 0 carte sont assignées à Tom Dupont dans Verger."));
+    expect(calls.map((a) => a.url)).toContain(`${BASE}?person_id=7&project_id=3`);
+    expect(calls.map((a) => a.url)).not.toContain(BASE);
+  });
+
+  it("une adresse forgée (id non numérique, zéro) ne préchoisit rien", async () => {
+    const { calls } = stubReassign();
+    renderPage("/hub/settings/reassign?person_id=abc&project_id=0");
+    await screen.findByRole("combobox", { name: "Le travail de qui ?" });
+    expect(screen.queryByTestId("reassign-step2")).toBeNull();
+    expect(calls.map((a) => a.url).filter((u) => u.startsWith(BASE))).toEqual([BASE]);
+  });
+
   it("nothing assigned: said, and no gesture offered", async () => {
     stubReassign();
     renderPage("/hub/settings/reassign");

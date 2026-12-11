@@ -104,15 +104,8 @@ class ProjectTrashTest < ActionDispatch::IntegrationTest
   end
 
   # ── La restauration ─────────────────────────────────────────────────────────
-  test "l'Adminland Corbeille liste les projets corbeillés" do
-    @project.trash!
-
-    get hub_settings_trash_path
-    assert_response :success
-    assert_select "[data-testid=hub-trash-project-row]", 1
-    assert_match "Verger expérimental", response.body
-  end
-
+  # « L'Adminland Corbeille liste les projets corbeillés » : règle prouvée sur l'API que lit l'écran React
+  # (`api_my_hub_data_test`, « corbeille : projets et éléments jetés du hub »).
   test "restaurer depuis l'Adminland rend le projet et son contenu" do
     @project.trash!
 
@@ -134,7 +127,7 @@ class ProjectTrashTest < ActionDispatch::IntegrationTest
     post switch_hub_path(@hub)
 
     get hub_settings_trash_path
-    assert_response :redirect
+    assert_redirected_to root_path
 
     patch hub_settings_restore_trashed_project_path(@project)
     assert_response :redirect

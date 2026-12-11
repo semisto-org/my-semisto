@@ -306,17 +306,11 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
   end
 
   test "Réglages du hub : ce que l'écran React ne couvre pas reste servi par la v1" do
-    [ hub_settings_trash_path, hub_settings_templates_path, archived_hub_settings_templates_path,
-      hub_settings_new_reassignment_path, hub_settings_finance_categories_path,
-      new_hub_settings_nova_skill_path ].each do |chemin|
-      get chemin
-      assert_response :success, chemin
-    end
-
-    # Le banc système `hub_settings_nova_savoirs_test` prouve l'éditeur Lexxy sur ces deux pages v1.
-    savoir = @hub.nova_skills.create!(title: "Tarifs", body: "x")
-    get edit_hub_settings_nova_skill_path(savoir)
-    assert_response :success, "nova_skills#edit reste servi"
+    # Les catégories financières (accord à l'admin du hub : à venir) et la fusion de personnes n'ont pas d'écran de hub.
+    get hub_settings_finance_categories_path
+    assert_response :success
+    get adminland_new_people_merge_path
+    assert_response :success
   end
 
   test "l'étape « dans quels projets ? » n'emporte que les membres du hub : un compte d'un autre hub tombe, jamais emporté" do
@@ -1295,6 +1289,69 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
     assert_equal "Atelier taille 2", @evenement.reload.title
   end
 
+  # ── « Réglages fin » : sous-pages d'événement, réglages du hub, Réseau, Contacts, Playbook ───────────────────
+  # Ce bloc est volontairement séparé des autres : la PR des écrans transverses (#319) touche la même table.
+
+  def decor_reglages_fin
+    decor_evenements
+    @user.update!(superadmin: true) # la page d'édition d'un savoir global est réservée au réseau
+    @formulaire = @evenement.recordable.create_registration_form!(enabled: true)
+    @reunion_finie = Recording.compose!(bucket: @projet_ev, creator: @user, parent: @calendrier, title: "Comité d'automne",
+                                        recordable: ScheduleEntry.new(starts_at: 3.days.ago.change(hour: 9), all_day: false,
+                                                                      meeting_type: @type_reunion))
+    @reunion_finie.recordable.update_columns(meeting_started_at: 3.days.ago.change(hour: 9), meeting_ended_at: 3.days.ago.change(hour: 11))
+    @carnet = @hub.carnets.new(created_by: @user)
+    @carnet.apply({ title: "La greffe pas à pas", description: "Tout sur la greffe en fente." },
+                  pdf: fixture_file_upload("document.pdf", "application/pdf"),
+                  author_ids: [ members(:two_member).id ], publish: true)
+    @savoir = @hub.nova_skills.create!(title: "Tarifs", body: "<p>Un scion : 12 €.</p>")
+    @savoir_global = NovaSkill.create!(hub: nil, title: "Savoir du réseau", body: "<p>Pour tous.</p>")
+    @hub.ensure_hq!(@user)
+    @chapitre = PlaybookChapter.compose!(hub: @hub, creator: @user, title: "Notre gouvernance")
+    @page_playbook = PlaybookPage.compose!(@chapitre, creator: @user, title: "Prise de décision",
+                                                       body: "<p>Par consentement.</p>", status: "published")
+  end
+
+  def lignes_reglages_fin
+    ev = @evenement.id
+    [
+      [ "schedule_entries/registration_forms#edit", edit_schedule_entry_registration_form_path(@evenement),
+        "/app/events/#{ev}/registration-form?hub=#{@hub.id}" ],
+      [ "schedule_entries/registrations#index", schedule_entry_registrations_path(@evenement),
+        "/app/events/#{ev}/registrations?hub=#{@hub.id}" ],
+      [ "schedule_entries/next_editions#new", new_schedule_entry_next_edition_path(@reunion_finie),
+        "/app/events/new?hub=#{@hub.id}&next_from=#{@reunion_finie.id}&target_project_id=#{@projet_ev.id}" ],
+      [ "schedule_entries/pages#new", new_schedule_entry_page_path(@evenement), "/app/meetings/#{ev}" ],
+      [ "hub_settings/dashboard#index", hub_settings_root_path, "/app/hub/settings" ],
+      [ "hub_settings/trash#index", hub_settings_trash_path, "/app/hub/reglages/trash" ],
+      [ "hub_settings/templates#index", hub_settings_templates_path(q: "Atelier"), "/app/hub/reglages/modeles" ],
+      [ "hub_settings/templates#archived", archived_hub_settings_templates_path, "/app/hub/reglages/modeles" ],
+      [ "hub_settings/reassignments#new", hub_settings_new_reassignment_path(person_id: users(:two).id, project_id: @projet_ev.id),
+        "/app/hub/settings/reassign?person_id=#{users(:two).id}&project_id=#{@projet_ev.id}" ],
+      [ "hub_settings/carnets#new", new_hub_settings_carnet_path, "/app/hub/reglages/notebooks" ],
+      [ "hub_settings/carnets#show", hub_settings_carnet_path(@carnet), "/app/hub/reglages/notebooks" ],
+      [ "hub_settings/carnets#edit", edit_hub_settings_carnet_path(@carnet), "/app/hub/reglages/notebooks" ],
+      [ "hub_settings/nova_skills#new", new_hub_settings_nova_skill_path, "/app/hub/settings/nova" ],
+      [ "hub_settings/nova_skills#edit", edit_hub_settings_nova_skill_path(@savoir), "/app/hub/settings/nova" ],
+      [ "network/nova_skills#edit", edit_network_nova_skill_path(@savoir_global), "/app/network/nova" ],
+      [ "contacto/contacts#edit", edit_contacto_contact_path(@contact), "/app/contacts/#{@contact.id}/modifier" ],
+      [ "playbook_chapters#edit", edit_playbook_chapter_path(@chapitre), "/app/playbook/chapitres/#{@chapitre.id}/modifier" ],
+      [ "playbook_pages#edit", edit_playbook_page_path(@page_playbook), "/app/playbook/pages/#{@page_playbook.id}/modifier" ]
+    ]
+  end
+
+  # Un texte riche que l'éditeur de l'app ne sait pas garder : le formulaire v1 reste servi, sans quoi l'écran React
+  # renverrait ici et ce serait une boucle.
+  VIDEO_REGLAGES_FIN = %(<p>Avant</p><video src="https://exemple.org/v.mp4"></video>).freeze
+
+  test "Réglages fin : chaque page v1 redirige vers son écran React, avec l'adresse exacte" do
+    decor_reglages_fin
+    lignes_reglages_fin.each do |cle, v1, react|
+      get v1
+      assert_redirected_to react, "#{cle} (#{v1})"
+    end
+  end
+
   # ── Les écrans transverses du hub : Tout, Rapports, Mon activité, Boosts, Signets, Mes heures ──────────────
 
   def decor_transverse
@@ -1334,6 +1391,190 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
       get v1
       assert_redirected_to react, "#{cle} (#{v1})"
     end
+  end
+
+  test "Réglages fin : « Créer la page » mène à la réunion ou à l'événement selon son mode, jamais selon la requête" do
+    decor_reglages_fin
+    get new_schedule_entry_page_path(@evenement, reunion: "false")
+    assert_redirected_to "/app/meetings/#{@evenement.id}"
+    @evenement.recordable.update_columns(meeting_mode: false)
+    get new_schedule_entry_page_path(@evenement, reunion: "true")
+    assert_redirected_to "/app/events/#{@evenement.id}"
+  end
+
+  test "Réglages fin : le hub, le calendrier cible et la personne sont ceux de la garde, jamais ceux de la requête" do
+    decor_reglages_fin
+    autre = Project.create!(hub: @hub, name: "Potager", kind: "circle", creator: @user)
+    autre.project_memberships.create!(user: @user)
+    ailleurs = Project.create!(hub: @other_hub, name: "Ailleurs", kind: "circle", creator: @user)
+    etranger = User.create!(email_address: "ailleurs-reassign@exemple.org", first_name: "Ève", last_name: "Ailleurs", password: "secret-secret-1")
+    @other_hub.memberships.create!(user: etranger, role: "member")
+
+    get edit_schedule_entry_registration_form_path(@evenement, hub: @other_hub.id)
+    assert_redirected_to "/app/events/#{@evenement.id}/registration-form?hub=#{@hub.id}"
+    get schedule_entry_registrations_path(@evenement, hub: "x")
+    assert_redirected_to "/app/events/#{@evenement.id}/registrations?hub=#{@hub.id}"
+    get new_schedule_entry_next_edition_path(@reunion_finie, target_project_id: autre.id, next_from: 0, hub: @other_hub.id)
+    assert_redirected_to "/app/events/new?hub=#{@hub.id}&next_from=#{@reunion_finie.id}&target_project_id=#{@projet_ev.id}"
+
+    get hub_settings_new_reassignment_path(person_id: etranger.id, project_id: ailleurs.id)
+    assert_redirected_to "/app/hub/settings/reassign"
+    get hub_settings_templates_path(hub: @other_hub.id)
+    assert_redirected_to "/app/hub/reglages/modeles"
+  end
+
+  test "Réglages fin : un enregistrement d'un autre hub reste un 404 sans Location, jamais une redirection" do
+    decor_reglages_fin
+    ailleurs = Project.create!(hub: @other_hub, name: "Ailleurs", kind: "circle", creator: @user)
+    calendrier = ailleurs.install_tool!(kind: "schedule", name: "Calendari", creator: @user).root_recording
+    evenement = Recording.compose!(bucket: ailleurs, creator: @user, parent: calendrier, title: "Ailleurs",
+                                   recordable: ScheduleEntry.new(starts_at: 3.days.ago.change(hour: 9), all_day: false, meeting_type: @other_hub.meeting_types.create!(name: "Comitat")))
+    evenement.recordable.update_columns(meeting_started_at: 3.days.ago, meeting_ended_at: 3.days.ago + 1.hour)
+    carnet = @other_hub.carnets.new(created_by: @user)
+    carnet.apply({ title: "Empelt", description: "Text." }, pdf: fixture_file_upload("document.pdf", "application/pdf"), author_ids: [], publish: false)
+    savoir = @other_hub.nova_skills.create!(title: "Preus", body: "<p>x</p>")
+    contact = @other_hub.contacts.create!(kind: "person", first_name: "Lia", last_name: "Ailleurs")
+    @other_hub.ensure_hq!(@user)
+    chapitre = PlaybookChapter.compose!(hub: @other_hub, creator: @user, title: "Governança")
+    page = PlaybookPage.compose!(chapitre, creator: @user, title: "Decisió", body: "<p>x</p>", status: "published")
+
+    [ edit_schedule_entry_registration_form_path(evenement), schedule_entry_registrations_path(evenement),
+      new_schedule_entry_next_edition_path(evenement), new_schedule_entry_page_path(evenement),
+      hub_settings_carnet_path(carnet), edit_hub_settings_carnet_path(carnet),
+      edit_hub_settings_nova_skill_path(savoir), edit_network_nova_skill_path(savoir),
+      edit_contacto_contact_path(contact), edit_playbook_chapter_path(chapitre), edit_playbook_page_path(page) ].each do |chemin|
+      get chemin
+      assert_response :not_found, chemin
+      assert_nil response.headers["Location"], "#{chemin} : un 404 ne dit pas que l'élément existe"
+    end
+  end
+
+  test "Réglages fin : un simple membre du hub garde son refus devant chaque page des réglages et du Playbook" do
+    decor_reglages_fin
+    sign_out
+    sign_in_as users(:two) # membre de Wallonie, sans le droit d'administrer
+    post switch_hub_path(@hub)
+    lignes_reglages_fin.select { |cle, _, _| cle.start_with?("hub_settings/") }.each do |cle, v1, _|
+      get v1
+      assert_redirected_to root_path, "#{cle} : un simple membre ne passe pas"
+    end
+    # Le Playbook : un chapitre passe par la garde `require_playbook_manager` (retour au sommaire avec son message) ;
+    # une page par `set_page_editable` (403, comme la v1), jamais par l'écran React.
+    get edit_playbook_chapter_path(@chapitre)
+    assert_redirected_to playbook_path
+    assert flash[:alert].present?, "la garde dit pourquoi"
+    get edit_playbook_page_path(@page_playbook)
+    assert_response :forbidden
+  end
+
+  test "Réglages fin : un membre qui ne fait que LIRE le projet de l'événement : 404 sur le formulaire et le pointage, pas d'écran React pour « Créer la page » ni la prochaine édition" do
+    decor_reglages_fin
+    @projet_ev.update!(access: "invite_only")
+    lecteur = users(:two)
+    assert_not @projet_ev.writable_by?(lecteur)
+    sign_out
+    sign_in_as lecteur
+    post switch_hub_path(@hub)
+    [ edit_schedule_entry_registration_form_path(@evenement), schedule_entry_registrations_path(@evenement) ].each do |chemin|
+      get chemin
+      assert_response :not_found, chemin
+      assert_nil response.headers["Location"], chemin
+    end
+    [ new_schedule_entry_next_edition_path(@reunion_finie), new_schedule_entry_page_path(@evenement) ].each do |chemin|
+      get chemin
+      assert_response :success, chemin
+      assert_not response.location.to_s.include?("/app/"), "#{chemin} : un lecteur n'est pas envoyé vers l'écran React"
+    end
+  end
+
+  test "Réglages fin : sans connexion, la porte d'entrée, jamais l'écran React" do
+    decor_reglages_fin
+    sign_out
+    lignes_reglages_fin.each do |cle, v1, _|
+      get v1
+      assert_redirected_to new_session_path, cle
+    end
+  end
+
+  test "Réglages fin : `?ancienne=1` garde la page v1 des sondes de lentille et du banc Lexxy" do
+    decor_reglages_fin
+    [ hub_settings_root_path(ancienne: 1), new_hub_settings_nova_skill_path(ancienne: 1),
+      edit_hub_settings_nova_skill_path(@savoir, ancienne: 1), edit_network_nova_skill_path(@savoir_global, ancienne: 1),
+      edit_contacto_contact_path(@contact, ancienne: 1), edit_playbook_chapter_path(@chapitre, ancienne: 1),
+      edit_playbook_page_path(@page_playbook, ancienne: 1), new_schedule_entry_page_path(@evenement, ancienne: 1) ].each do |chemin|
+      get chemin
+      assert_response :success, chemin
+    end
+    # La garde passe avant le paramètre : un id d'un autre hub reste un 404 avec lui aussi.
+    savoir = @other_hub.nova_skills.create!(title: "Preus", body: "<p>x</p>")
+    get edit_hub_settings_nova_skill_path(savoir, ancienne: 1)
+    assert_response :not_found
+  end
+
+  test "Réglages fin : un texte que l'éditeur de l'app ne sait pas garder laisse le formulaire v1 servi, sinon l'écran React" do
+    decor_reglages_fin
+    cas = {
+      "la note d'un contact" => [ @contact, "notes", edit_contacto_contact_path(@contact), "/app/contacts/#{@contact.id}/modifier" ],
+      "le descriptif d'un chapitre" => [ @chapitre.recordable, "description", edit_playbook_chapter_path(@chapitre), "/app/playbook/chapitres/#{@chapitre.id}/modifier" ],
+      "le corps d'une page" => [ @page_playbook.recordable, "body", edit_playbook_page_path(@page_playbook), "/app/playbook/pages/#{@page_playbook.id}/modifier" ],
+      "le descriptif d'un carnet" => [ @carnet, "description", edit_hub_settings_carnet_path(@carnet), "/app/hub/reglages/notebooks" ]
+    }
+    cas.each do |quoi, (record, nom, v1, react)|
+      get v1
+      assert_redirected_to react, "#{quoi} : un texte simple mène à l'écran React"
+      record.update!(nom => VIDEO_REGLAGES_FIN)
+      get v1
+      assert_response :success, "#{quoi} : la vidéo n'est pas gardée par l'éditeur de l'app, la page v1 reste servie"
+      record.reload.update!(nom => "<p>Revenu au texte</p>")
+      get v1
+      assert_redirected_to react, "#{quoi} : revenu au texte, l'écran React"
+    end
+  end
+
+  test "Réglages fin : la modale Turbo, la prise d'identité, la corbeille et le CSV gardent leur page v1" do
+    decor_reglages_fin
+    get edit_schedule_entry_registration_form_path(@evenement), headers: { "Turbo-Frame" => "modal" }
+    assert_not response.redirect?, "dans un cadre Turbo, une redirection chargerait l'app dans le cadre"
+    get schedule_entry_registrations_path(@evenement, format: :csv)
+    assert_response :success
+    assert_equal "text/csv", response.media_type, "le CSV est un fichier : jamais redirigé"
+
+    cible = users(:two)
+    @projet_ev.project_memberships.find_or_create_by!(user: cible)
+    post network_impersonations_path, params: { user_id: cible.id, hub_id: @hub.id }
+    get schedule_entry_registrations_path(@evenement)
+    assert_not response.redirect?, "en prise d'identité, l'écran React ne s'ouvre pas au nom de quelqu'un d'autre"
+    get new_schedule_entry_page_path(@evenement)
+    assert_not response.redirect?
+  end
+
+  test "Réglages fin : un événement à la corbeille ne mène pas à un écran React qui répondrait 404" do
+    decor_reglages_fin
+    @evenement.update!(status: "trashed", trashed_at: Time.current)
+    [ edit_schedule_entry_registration_form_path(@evenement), schedule_entry_registrations_path(@evenement),
+      new_schedule_entry_page_path(@evenement) ].each do |chemin|
+      get chemin
+      assert_not response.redirect? && response.location.to_s.include?("/app/"), "#{chemin} → #{response.location}"
+    end
+  end
+
+  test "Réglages fin : « Planifier la prochaine » ne part que d'une édition terminée ; sinon le message v1 reste" do
+    decor_reglages_fin
+    get new_schedule_entry_next_edition_path(@evenement) # sans type ni fin de réunion
+    assert_redirected_to schedule_entry_path(@evenement)
+    assert flash[:alert].present?
+  end
+
+  test "Réglages fin : les écritures de ces pages restent servies par la v1" do
+    decor_reglages_fin
+    patch schedule_entry_registration_form_path(@evenement, enabled: false)
+    assert_not @formulaire.reload.enabled?
+    projet = Project.create!(hub: @hub, name: "Vieux projet", kind: "circle", creator: @user)
+    projet.trash!
+    patch hub_settings_restore_trashed_project_path(projet)
+    assert_equal "active", projet.reload.status
+    post hub_settings_reassignments_path(person_id: @user.id, mass_action: "unassign")
+    assert_redirected_to hub_settings_root_path
   end
 
   test "Mes tâches, « Ce que j'ai confié », Tout > Fichiers et Tout > Commentaires ne redirigent pas : la page v1 est servie sans `ancienne`" do
@@ -1446,9 +1687,9 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
 
   test "la table RedirectionReact n'a pas d'entrée sans ligne ici, ni l'inverse (sauf les fils, testés à part)" do
     decor_projets
-    decor_evenements
+    decor_reglages_fin
     decor_transverse
-    assert_equal (RedirectionReact::ENTREES.keys.reject { |cle| cle.start_with?("my_semisto/") } - [ "academio/experience_conversations#show" ]).sort, (lignes + lignes_reglages + lignes_projets + lignes_outils + lignes_pages_de_projet + lignes_gestes + lignes_evenements + lignes_transverses).map(&:first).sort
+    assert_equal (RedirectionReact::ENTREES.keys.reject { |cle| cle.start_with?("my_semisto/") } - [ "academio/experience_conversations#show" ]).sort, (lignes + lignes_reglages + lignes_projets + lignes_outils + lignes_pages_de_projet + lignes_gestes + lignes_evenements + lignes_transverses + lignes_reglages_fin).map(&:first).sort
   end
 
   test "le fil d'une conversation Experience : id du hub redirigé vers son fil React" do
@@ -1801,7 +2042,9 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
   end
 
   test "ce que l'écran React renvoie lui-même vers la v1 reste servi (pas de boucle)" do
-    get edit_contacto_contact_path(@contact)
+    # « Modifier » un contact : l'écran React le porte quand les notes tiennent dans son éditeur (bloc « Réglages fin ») ;
+    # `?ancienne=1` garde la page v1, que mesurent les sondes de la lentille.
+    get edit_contacto_contact_path(@contact, ancienne: 1)
     assert_response :success
     # Les Documents d'Academy (le coffre du pôle) : l'écran React ouvre le coffre en v1, la page reste servie
     # et c'est elle que mesurent les sondes de la lentille.

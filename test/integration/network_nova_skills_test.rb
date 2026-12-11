@@ -47,7 +47,7 @@ class NetworkNovaSkillsTest < ActionDispatch::IntegrationTest
     repo = NovaSkillRepo.create!(hub: nil, repo_url: "https://github.com/semisto/nova-skills")
     connecter_admin_de_hub
 
-    [ network_nova_skills_path, new_network_nova_skill_path, edit_network_nova_skill_path(global) ].each do |chemin|
+    [ network_nova_skills_path, new_network_nova_skill_path, edit_network_nova_skill_path(global, ancienne: 1) ].each do |chemin|
       get chemin
       assert_redirected_to root_path, chemin
     end
@@ -102,7 +102,7 @@ class NetworkNovaSkillsTest < ActionDispatch::IntegrationTest
     get new_network_nova_skill_path
     assert_redirected_to "/app/network/nova"
 
-    get edit_network_nova_skill_path(skill)
+    get edit_network_nova_skill_path(skill, ancienne: 1)
     assert_response :success
     patch network_nova_skill_path(skill), params: { nova_skill: { title: "Version corrigée", enabled: "0" } }
     assert_redirected_to "/app/network/nova"
@@ -234,7 +234,7 @@ class NetworkNovaSkillsTest < ActionDispatch::IntegrationTest
     assert_response :not_found
     delete "/api/v1/network/nova_skills/#{du_hub.id}", headers: ecran
     assert_response :not_found
-    get edit_network_nova_skill_path(du_hub)
+    get edit_network_nova_skill_path(du_hub, ancienne: 1)
     assert_response :not_found
     assert_equal "Tarifs de la pépinière", du_hub.reload.title
   end

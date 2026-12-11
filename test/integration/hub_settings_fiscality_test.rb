@@ -38,7 +38,7 @@ class HubSettingsFiscalityTest < ActionDispatch::IntegrationTest
 
   test "le dashboard des Paramètres du hub expose la carte Fiscalité" do
     sign_in_admin
-    get hub_settings_root_path
+    get hub_settings_root_path(ancienne: 1)
     assert_select "[data-testid=hub-settings-fiscality-link]"
   end
 end

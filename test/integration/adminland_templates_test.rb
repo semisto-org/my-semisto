@@ -6,6 +6,8 @@ require "test_helper"
 # and reuses the existing from_template path to instantiate a project. Admin-only,
 # hub-scoped.
 class AdminlandTemplatesTest < ActionDispatch::IntegrationTest
+  API = "/api/v1/my/hub/reglages".freeze
+
   setup do
     @admin  = users(:one) # admin in wallonie
     @member = users(:two) # member in wallonie
@@ -25,14 +27,24 @@ class AdminlandTemplatesTest < ActionDispatch::IntegrationTest
     assert_redirected_to root_path
   end
 
-  test "lists only the current hub's templates as tiles (isolation)" do
+  # L'écran des modèles est en React (`/app/hub/reglages/modeles`) : la page v1 y mène après la garde admin,
+  # et ce qu'elle liste se prouve sur l'API qu'il lit.
+  test "the v1 templates pages lead to the React screen, after the admin guard" do
     sign_in_as @admin
     post switch_hub_path(@hub)
-    get hub_settings_templates_path
+    get hub_settings_templates_path, params: { q: "Atelier", hub: @other.id }
+    assert_redirected_to "/app/hub/reglages/modeles"
+    get archived_hub_settings_templates_path
+    assert_redirected_to "/app/hub/reglages/modeles"
+  end
+
+  test "lists only the current hub's templates (isolation)" do
+    sign_in_as @admin
+    post switch_hub_path(@hub)
+    get "#{API}/modeles"
     assert_response :success
-    assert_select "[data-testid=templates-index]"
-    assert_select "[data-testid=template-tile]", 1
-    assert_match "Type : Formation 2j", response.body
+    noms = JSON.parse(response.body).dig("hub_reglages_modeles", "modeles").map { |m| m["nom"] }
+    assert_equal [ "Type : Formation 2j" ], noms
     assert_no_match(/Plantilla Catalana/, response.body)
   end
 
@@ -66,37 +78,26 @@ class AdminlandTemplatesTest < ActionDispatch::IntegrationTest
     assert_equal "Formation Mars", project.name
   end
 
-  test "with no templates the grid still shows the New template card (#133)" do
+  test "with no templates the list is empty, not an error (the React screen keeps its New template card)" do
     @wal_template.destroy
     sign_in_as @admin
     post switch_hub_path(@hub)
-    get hub_settings_templates_path
+    get "#{API}/modeles"
     assert_response :success
-    assert_select "[data-testid=template-tile]", 0
-    assert_select "[data-testid=template-new-card]"
+    assert_equal({ "modeles" => [], "archives" => [] }, JSON.parse(response.body)["hub_reglages_modeles"].slice("modeles", "archives"))
   end
 
   test "the Adminland dashboard links to the templates screen" do
     sign_in_as @admin
     post switch_hub_path(@hub)
-    get hub_settings_root_path
+    get hub_settings_root_path(ancienne: 1)
     assert_select "[data-testid=hub-settings-templates-link]"
   end
 
   # ── #133 — gestion des cartes de template (menu •••, filtre, archivés) ──────
 
-  test "the grid shows a ••• menu with the management actions per card (#133)" do
-    sign_in_as @admin
-    post switch_hub_path(@hub)
-    get hub_settings_templates_path
-    assert_response :success
-    assert_select "[data-testid=template-menu-#{@wal_template.id}]"
-    assert_select "[data-testid=template-rename-#{@wal_template.id}]"
-    assert_select "[data-testid=template-duplicate-#{@wal_template.id}]"
-    assert_select "[data-testid=template-archive-#{@wal_template.id}]"
-    assert_select "[data-testid=template-delete-#{@wal_template.id}]"
-    assert_select "[data-testid=templates-archived-link]"
-  end
+  # « La grille porte un menu ••• par carte, avec Renommer, Dupliquer, Archiver, Supprimer » : c'est l'écran React
+  # (`ProjetsModeles.test.tsx` : renommer, mettre à la corbeille, focus) ; les gestes eux-mêmes sont rejoués ci-dessous.
 
   test "renaming a template via the ••• menu persists (#133)" do
     sign_in_as @admin
@@ -124,13 +125,10 @@ class AdminlandTemplatesTest < ActionDispatch::IntegrationTest
     assert_redirected_to hub_settings_templates_path
     assert @wal_template.reload.archived?
 
-    get hub_settings_templates_path
-    assert_select "[data-testid=template-tile]", 0
-
-    get archived_hub_settings_templates_path
-    assert_response :success
-    assert_select "[data-testid=template-archived-tile]", 1
-    assert_select "[data-testid=template-restore-#{@wal_template.id}]"
+    get "#{API}/modeles"
+    liste = JSON.parse(response.body)["hub_reglages_modeles"]
+    assert_equal [], liste["modeles"]
+    assert_equal [ @wal_template.id ], liste["archives"].map { |m| m["id"] }
   end
 
   test "restoring an archived template brings it back to the grid (#133)" do
@@ -139,8 +137,8 @@ class AdminlandTemplatesTest < ActionDispatch::IntegrationTest
     post switch_hub_path(@hub)
     patch restore_hub_settings_template_path(@wal_template)
     assert_equal "active", @wal_template.reload.status
-    get hub_settings_templates_path
-    assert_select "[data-testid=template-tile]", 1
+    get "#{API}/modeles"
+    assert_equal [ @wal_template.id ], JSON.parse(response.body).dig("hub_reglages_modeles", "modeles").map { |m| m["id"] }
   end
 
   test "deleting a template moves it to the trash (#133)" do
@@ -149,20 +147,11 @@ class AdminlandTemplatesTest < ActionDispatch::IntegrationTest
     delete hub_settings_template_path(@wal_template)
     assert_redirected_to hub_settings_templates_path
     assert @wal_template.reload.trashed?
-    get hub_settings_templates_path
-    assert_select "[data-testid=template-tile]", 0
+    get "#{API}/modeles"
+    assert_equal [], JSON.parse(response.body).dig("hub_reglages_modeles", "modeles")
   end
 
-  test "the filter narrows the grid by name (#133)" do
-    Project.create!(hub: @hub, name: "Type : Atelier taille", kind: "circle", creator: @admin, is_template: true)
-    sign_in_as @admin
-    post switch_hub_path(@hub)
-    get hub_settings_templates_path, params: { q: "Atelier" }
-    assert_response :success
-    assert_select "[data-testid=template-tile]", 1
-    assert_match "Atelier taille", response.body
-    assert_no_match(/Formation 2j/, response.body)
-  end
+  # Le filtre par nom se fait dans l'écran React (`ProjetsModeles.test.tsx`, « filtrer, renommer… »).
 
   test "an archived template no longer appears in Home's Create-from-template (#133)" do
     @wal_template.project_memberships.create!(user: @admin)

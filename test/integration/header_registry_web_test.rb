@@ -36,7 +36,7 @@ class HeaderRegistryWebTest < ActionDispatch::IntegrationTest
       document_path(@document),
       reports_path(ancienne: 1),
       my_timesheets_path(ancienne: 1),
-      hub_settings_root_path,
+      hub_settings_root_path(ancienne: 1),
       activity_feed_path,
       everything_path(ancienne: 1),
       new_message_board_message_path(@board)

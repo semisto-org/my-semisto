@@ -10,7 +10,11 @@ module HubSettings
   class TrashController < BaseController
     PER_PAGE = 200
 
+    # La corbeille du hub est en React (`/app/hub/reglages/trash`) : projets entiers et éléments, restauration,
+    # limite des 200 plus récents. La page v1 y redirige après la garde admin ; « Restaurer » un projet (PATCH) reste servi.
     def index
+      return if redirige_vers_react
+
       @trashed = Recording.visible_to(Current.user, current_hub)
                           .where(status: "trashed")
                           .preload(:bucket, :creator, :recordable)

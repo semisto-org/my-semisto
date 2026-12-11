@@ -151,19 +151,17 @@ class TodolistTemplatesTest < ActionDispatch::IntegrationTest
     assert_select "[data-testid=perma-crumbs] a[href=?]", todoset_path(todoset), 1
   end
 
-  # La bibliothèque des modèles de liste est en React (`/app/hub/reglages/modeles-listes`) : sa page v1
-  # y redirige. L'écran v1 des modèles de projet, lui, garde ses deux onglets, dont celui-ci.
-  test "la page v1 des modèles de projet porte les deux onglets, et celui des listes mène à l'écran React" do
+  # Les deux onglets (modèles de projet, modèles de liste) sont en React : les deux pages v1 y redirigent.
+  test "les pages v1 des deux onglets mènent à leur écran React" do
     get hub_settings_templates_path
-    assert_select "[data-testid=template-tabs] a[href=?]", hub_settings_templates_path, 1
-    assert_select "[data-testid=template-tabs] a[href=?]", hub_settings_todolist_templates_path, 1
+    assert_redirected_to "/app/hub/reglages/modeles"
 
     get hub_settings_todolist_templates_path
     assert_redirected_to "/app/hub/reglages/modeles-listes"
   end
 
   test "Adminland mène à la bibliothèque de modèles de liste" do
-    get hub_settings_root_path
+    get hub_settings_root_path(ancienne: 1)
     assert_select "[data-testid=hub-settings-todolist-templates-link]", 1
   end
 

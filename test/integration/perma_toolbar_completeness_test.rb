@@ -109,6 +109,7 @@ class PermaToolbarCompletenessTest < ActionDispatch::IntegrationTest
     hub_settings/reassignments/new
     hub_settings/templates/index
     hub_settings/templates/archived
+    hub_settings/finance_categories/index
   ].freeze
 
   test "chaque écran d'Adminland enfant porte la barre permanente" do
@@ -141,8 +142,9 @@ class PermaToolbarCompletenessTest < ActionDispatch::IntegrationTest
     post switch_hub_path(hub)
     Membership.find_by(user: user, hub: hub).update!(role: "admin")
 
-    [ hub_settings_trash_path, hub_settings_new_reassignment_path,
-      hub_settings_templates_path ].each do |chemin|
+    # La corbeille, la réassignation et les modèles mènent à leur écran React : on ne prouve la barre que
+    # sur les écrans descendus encore servis par la v1 (le gabarit et la barre sont ceux de tous).
+    [ hub_settings_finance_categories_path ].each do |chemin|
       get chemin
       assert_response :success, chemin
 

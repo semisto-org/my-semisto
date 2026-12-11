@@ -7,13 +7,19 @@ module HubSettings
   class TemplatesController < BaseController
     before_action :set_template, only: %i[update destroy duplicate archive restore]
 
+    # La bibliothèque des modèles est en React (`/app/hub/reglages/modeles`, actifs et archivés sur la même page) :
+    # les deux pages v1 y redirigent après la garde admin. Les gestes (POST, PATCH, DELETE) restent servis.
     def index
+      return if redirige_vers_react
+
       @query = params[:q].to_s.strip
       @templates = hub_templates.active.order(:name)
       @templates = @templates.where("name ILIKE ?", "%#{Project.sanitize_sql_like(@query)}%") if @query.present?
     end
 
     def archived
+      return if redirige_vers_react
+
       @templates = hub_templates.where(status: "archived").order(:name)
     end
 
