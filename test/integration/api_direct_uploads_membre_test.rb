@@ -267,6 +267,17 @@ class ApiDirectUploadsMembreTest < ActionDispatch::IntegrationTest
     assert_response :created
   end
 
+  test "un admin de hub, en portail seul et sans être graphiste, réserve notebook_pdf comme en v1" do
+    admin = users(:one).member
+    admin.update!(portal_enabled: true)
+    MemberEnrollment.create!(member: admin, hub: @hub, structure: structures(:semisto_asbl), status: "active", joined_on: 1.year.ago.to_date) unless admin.member_enrollments.exists?(hub: @hub)
+    assert_not CarnetTeamMember.designers.exists?(member: admin)
+    entrer(admin)
+    reserver(purpose: "notebook_pdf", content_type: "application/pdf")
+    assert_response :created, response.body
+    assert_equal "notebook_pdf", ActiveStorage::Blob.find_signed(json["signed_id"]).metadata.dig("api_upload", "purpose")
+  end
+
   test "un PDF d'atelier ne se rattache qu'à la publication, par le graphiste qui l'a réservé" do
     carnet = carnet_en_mise_en_forme
     CarnetTeamMember.assign!(@hub, :designer, [ @membre.id ])

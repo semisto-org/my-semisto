@@ -199,7 +199,7 @@ export function Marketplace() {
           <span className="sr-only">Mode de paiement</span>
           <select
             value={filtres.pay ?? ""}
-            onChange={(e) => changer({ pay: (PAIEMENTS.find(([p]) => p === e.target.value)?.[0] ?? null) as PaiementAnnonce | null })}
+            onChange={(e) => changer({ semisto: filtres.semisto, mine: filtres.mine, kind: filtres.kind, pay: (PAIEMENTS.find(([p]) => p === e.target.value)?.[0] ?? null) as PaiementAnnonce | null })}
             className="min-h-11 rounded-lg border border-loam-900/15 bg-white px-3 text-[15px] text-loam-900 focus-visible:outline-2 focus-visible:outline-brand-600"
           >
             <option value="">Tous les paiements</option>
@@ -214,7 +214,7 @@ export function Marketplace() {
           <input
             type="checkbox"
             checked={!!filtres.validated}
-            onChange={(e) => changer({ validated: e.target.checked })}
+            onChange={(e) => changer({ semisto: filtres.semisto, mine: filtres.mine, kind: filtres.kind, validated: e.target.checked })}
             className="h-5 w-5 accent-brand-600 focus-visible:outline-2 focus-visible:outline-brand-600"
           />
           Validées seulement

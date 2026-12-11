@@ -155,6 +155,25 @@ describe("Marketplace", () => {
     await waitFor(() => expect(appels.some((u) => u.endsWith("/my/marketplace?kind=rental&q=haie&validated=1"))).toBe(true));
   });
 
+  it("changer le paiement ou la validation garde l'onglet actif (genre, puis Mes annonces)", async () => {
+    const appels = stub();
+    renderPage("/marketplace?kind=rental");
+    await screen.findByRole("region", { name: "Annonces des membres" });
+    fireEvent.change(screen.getByRole("combobox", { name: "Mode de paiement" }), { target: { value: "donation" } });
+    await waitFor(() => expect(appels.some((u) => u.endsWith("/my/marketplace?kind=rental&pay=donation"))).toBe(true));
+    expect(window.location.search).toBe("?kind=rental&pay=donation");
+    expect(screen.getByRole("button", { name: "Locations" })).toHaveAttribute("aria-pressed", "true");
+    cleanup();
+
+    window.history.replaceState(null, "", "/");
+    renderPage("/marketplace?filter=mine");
+    await screen.findByRole("region", { name: "Annonces des membres" });
+    fireEvent.click(screen.getByRole("checkbox", { name: "Validées seulement" }));
+    await waitFor(() => expect(appels.some((u) => u.endsWith("/my/marketplace?filter=mine&validated=1"))).toBe(true));
+    expect(window.location.search).toBe("?filter=mine&validated=1");
+    expect(screen.getByRole("button", { name: "Mes annonces" })).toHaveAttribute("aria-pressed", "true");
+  });
+
   it("un paiement ou une validation inconnus dans l'adresse sont ignorés", async () => {
     const appels = stub();
     renderPage("/marketplace?pay=cheque&validated=peut-etre");
