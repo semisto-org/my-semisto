@@ -171,7 +171,7 @@ class CadreTest < ActionDispatch::IntegrationTest
     InterfaceGrant.create!(user: @michael, interface: "administratio", hub: @hub)
     sign_in_as @michael
     post switch_hub_path(@hub)
-    get "/administratio/deadlines"
+    get "/administratio/deadlines?ancienne=1"
     assert_response :success
     assert_select "[data-testid=administratio-barre]", minimum: 1
     assert_select "[data-testid=administratio-tab-deadlines][aria-current=page]", minimum: 1

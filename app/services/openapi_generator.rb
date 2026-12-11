@@ -3358,7 +3358,7 @@ class OpenapiGenerator
       "/my/administratif/exercices" => { "get" => {
         "summary" => "The fiscal years of one structure of the current hub, as the v1 /administratio/fiscal-years screen lists them (created on demand, calendar years); " \
                      "structure_id of another hub falls back to the hub's default structure. Requires administratio (403 insufficient_scope otherwise). " \
-                     "administratif_exercices {contexte, barre, structure {id, nom}, admin, exercices [{id, libelle, periode, annee, etat {cle (closed|to_close|current), libelle}, " \
+                     "administratif_exercices {contexte, barre, structure {id, nom}, sous_titre, aide, admin, exercices [{id, libelle, periode, annee, etat {cle (closed|to_close|current), libelle}, " \
                      "recettes_cents, depenses_cents, resultat_cents}]}.",
         "parameters" => %w[structure_id exercice].map { |nom| { "name" => nom, "in" => "query", "required" => false, "schema" => { "type" => "string" } } }
       } },
@@ -3974,6 +3974,12 @@ class OpenapiGenerator
                      "as <action-text-attachment sgid>, sent back by PATCH /my/academy/contacts/{id}), organisations [{id, nom}] and organisations_liees (ids) (people only, else empty), " \
                      "etiquettes_du_hub}. Write with PATCH /my/academy/contacts/{id}.",
         "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
+      } },
+      "/my/administratif/registre-tva" => { "get" => {
+        "summary" => "What a VAT number says about a company, to fill the client sheet of an invoice while typing (v1 /vat_lookup). Requires administratio " \
+                     "(not contacto). vat_lookup as GET /my/academy/contacts/tva. Public data, cached for a day. 422 invalid_vat_number; " \
+                     "429 rate_limited beyond 30 lookups a minute per person.",
+        "parameters" => [ { "name" => "numero", "in" => "query", "required" => true, "schema" => { "type" => "string" } } ]
       } },
       "/my/academy/contacts/tva" => { "get" => {
         "summary" => "What a VAT number says about a company, to fill an Academy contact form while typing (v1 /vat_lookup). Requires academio. " \

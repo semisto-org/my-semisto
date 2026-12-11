@@ -15,6 +15,7 @@ import {
   type ValeursFacture,
 } from "../../api/administratifFactures";
 import { focus } from "../academy/CadreAcademy";
+import { ChampTva } from "../../ui/ChampTva";
 import { ChoixCherche } from "./ChoixCherche";
 import { Choix, apresRetrait, champ, etiquette, secondaire } from "./FormulaireDepense";
 
@@ -484,10 +485,13 @@ function EditionClient({ acheteur, onFerme }: { acheteur: Acheteur; onFerme: (ma
   useEffect(() => {
     if (erreur) alerte.current?.focus();
   }, [erreur]);
-  const enregistrer = (e: FormEvent) => {
+  const poser = (cle: ChampContact, valeur: string) => setValeurs((avant) => ({ ...avant, [cle]: valeur }));
+  // Une personne (ni organisation, mais un prénom ou un nom) : le registre ne lui pose pas de nom d'entreprise.
+  const personne = valeurs.organisation_name.trim() === "" && (valeurs.first_name.trim() !== "" || valeurs.last_name.trim() !== "");
+  const enregistrer = (e?: FormEvent) => {
     // Un formulaire dans le formulaire de la facture : l'événement ne remonte pas.
-    e.preventDefault();
-    e.stopPropagation();
+    e?.preventDefault();
+    e?.stopPropagation();
     if (envoi) return;
     setEnvoi(true);
     setErreur(null);
@@ -518,6 +522,22 @@ function EditionClient({ acheteur, onFerme }: { acheteur: Acheteur; onFerme: (ma
       )}
       {CHAMPS_CONTACT.map((c, i) => {
         const messages = invalides[c];
+        // Le n° de TVA se contrôle à la saisie et va chercher le nom, l'adresse et Peppol au registre (v1 `numero-tva` + `vat-lookup`).
+        if (c === "vat_number")
+          return (
+            <ChampTva
+              key={c}
+              v={valeurs}
+              poser={poser}
+              erreurs={invalides}
+              personne={personne}
+              base="/my/administratif"
+              libelle={LIBELLES_CONTACT[c]}
+              aide="Le registre TVA européen remplit seulement les champs vides ; ce que tu as saisi reste."
+              classeChamp={champ}
+              onEntree={enregistrer}
+            />
+          );
         return (
           <label key={c} className={etiquette}>
             {LIBELLES_CONTACT[c]}

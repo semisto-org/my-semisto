@@ -4,6 +4,7 @@ import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { makeQueryClient, routes } from "../../app/App";
 import type { FicheFacture, FormulaireFacture, LigneFacture, ListeFactures } from "../../api/administratifFactures";
+import type { RegistreTva } from "../../api/academyContact";
 import { repondreSommaireVide } from "../../test/sommaireVide";
 
 const me = (grants: string[]) => ({
@@ -73,7 +74,12 @@ const FORMULAIRE: FormulaireFacture = {
 type Appel = { url: string; method: string; body?: string };
 type Ecriture = (url: string, init: RequestInit) => Promise<Response> | undefined;
 
-function stub({ grants = ["administratio"], fiches = { 1: BROUILLON, 2: EMISE } as Record<number, FicheFacture>, ecrire, formulaire = FORMULAIRE }: { grants?: string[]; fiches?: Record<number, FicheFacture>; ecrire?: Ecriture; formulaire?: FormulaireFacture } = {}) {
+const REGISTRE: RegistreTva = {
+  vat_number: "BE0790631657", found: true, name: "Exemple SRL", street: "Rue Exemple 1", postal_code: "5000", city: "Namur", country: "BE",
+  peppol: true, peppol_address: "0208:0790631657",
+};
+
+function stub({ grants = ["administratio"], fiches = { 1: BROUILLON, 2: EMISE } as Record<number, FicheFacture>, ecrire, formulaire = FORMULAIRE, registre = REGISTRE }: { grants?: string[]; fiches?: Record<number, FicheFacture>; ecrire?: Ecriture; formulaire?: FormulaireFacture; registre?: RegistreTva } = {}) {
   const appels: Appel[] = [];
   vi.stubGlobal(
     "fetch",
@@ -87,6 +93,7 @@ function stub({ grants = ["administratio"], fiches = { 1: BROUILLON, 2: EMISE } 
         const r = ecrire(url, init);
         if (r) return r;
       }
+      if (url.includes("/my/administratif/registre-tva")) return ok({ vat_lookup: registre });
       if (url.includes("/my/administratif/factures/formulaire")) return ok({ formulaire });
       if (url.includes("/my/administratif/factures/acheteurs/")) return ok({ acheteur: FICHE_BASE.acheteur });
       const m = url.match(/\/my\/administratif\/factures\/(\d+)$/);
@@ -122,6 +129,8 @@ describe("Administratif, Factures", () => {
     const [brouillon, emise, note] = within(tableau).getAllByTestId("rangee");
     expect(within(brouillon!).getByRole("button", { name: /modifier objet/i })).toBeInTheDocument();
     expect(within(emise!).queryByRole("button", { name: /modifier/i })).toBeNull();
+    // Le survol de l'objet d'une facture émise dit pourquoi il est figé (règle de la v1).
+    expect(within(emise!).getByTitle(/ne se corrige que par une note de crédit/)).toBeInTheDocument();
     expect(within(note!).getByText("-60,50 €")).toBeInTheDocument();
     const pied = within(tableau).getAllByRole("rowgroup").at(-1)!;
     expect(pied).toHaveTextContent("Total · 3 factures");
@@ -271,6 +280,69 @@ describe("Administratif, Factures", () => {
     await waitFor(() => expect(router.state.location.search).toBe("?piece=1"));
   });
 
+  // Règles portées des bancs système v1 (« monter, descendre une ligne et ajouter un séparateur », « retirer deux
+  // lignes d'un brouillon les supprime vraiment ») : l'ordre de l'écran est celui qui part, et une ligne enregistrée
+  // retirée part avec son id et `_destroy`.
+  const ligneSaisie = (id: number, description: string) => ({ id, kind: "item" as const, description, quantity: "1", unit_price_euros: "100,00", vat_rate: "21", advance_revenue_id: null });
+  const BROUILLON_LIGNES: FicheFacture = {
+    ...BROUILLON,
+    valeurs: { ...FICHE_BASE.valeurs, title: "Jardin", issue_date: null, due_date: null,
+      lignes: [ligneSaisie(11, "Plantation printemps"), ligneSaisie(12, "Visite de suivi"), ligneSaisie(13, "Plantation automne"), ligneSaisie(14, "Paillage")] },
+  };
+
+  it("un brouillon : monter une ligne, ajouter un séparateur, l'ordre de l'écran est celui qui part", async () => {
+    const envois: Record<string, unknown>[] = [];
+    stub({
+      fiches: { 1: BROUILLON_LIGNES },
+      ecrire: (_url, init) => {
+        envois.push(JSON.parse(init.body as string));
+        return Promise.resolve(new Response(JSON.stringify({ sales_invoice: { id: 1 } })));
+      },
+    });
+    renderPage("/administratif/factures?piece=1&mode=modifier");
+    const form = await screen.findByTestId("formulaire-facture");
+    expect(within(form).getByRole("button", { name: /^Monter\s*la ligne 1$/ })).toBeDisabled();
+    expect(within(form).getByRole("button", { name: /^Descendre\s*la ligne 4$/ })).toBeDisabled();
+    // « Plantation automne » (3e) remonte d'un cran : avant la visite.
+    fireEvent.click(within(form).getByRole("button", { name: /^Monter\s*la ligne 3$/ }));
+    fireEvent.click(within(form).getByRole("button", { name: "Ajouter un séparateur" }));
+    const titre = await within(form).findByRole("textbox", { name: /^Titre de la section/ });
+    fireEvent.change(titre, { target: { value: "Suivi" } });
+    // Le séparateur est en fin de liste : on le monte d'un cran, avant « Paillage ».
+    fireEvent.click(within(form).getByRole("button", { name: /^Monter\s*la ligne 5$/ }));
+    fireEvent.click(within(form).getByRole("button", { name: "Enregistrer le brouillon" }));
+    await waitFor(() => expect(envois).toHaveLength(1));
+    const lines = envois[0]!.lines as { id?: number; kind: string; description: string; position: number }[];
+    expect(lines.map((l) => [l.kind, l.description, l.position])).toEqual([
+      ["item", "Plantation printemps", 0],
+      ["item", "Plantation automne", 1],
+      ["item", "Visite de suivi", 2],
+      ["section", "Suivi", 3],
+      ["item", "Paillage", 4],
+    ]);
+  });
+
+  it("un brouillon : retirer deux lignes enregistrées les envoie avec leur id et _destroy, et l'écran ne les montre plus", async () => {
+    const envois: Record<string, unknown>[] = [];
+    stub({
+      fiches: { 1: BROUILLON_LIGNES },
+      ecrire: (_url, init) => {
+        envois.push(JSON.parse(init.body as string));
+        return Promise.resolve(new Response(JSON.stringify({ sales_invoice: { id: 1 } })));
+      },
+    });
+    renderPage("/administratif/factures?piece=1&mode=modifier");
+    const form = await screen.findByTestId("formulaire-facture");
+    fireEvent.click(within(form).getByRole("button", { name: /^Retirer la ligne\s*4$/ }));
+    fireEvent.click(within(form).getByRole("button", { name: /^Retirer la ligne\s*2$/ }));
+    expect(within(form).getAllByTestId("ligne-item")).toHaveLength(2);
+    fireEvent.click(within(form).getByRole("button", { name: "Enregistrer le brouillon" }));
+    await waitFor(() => expect(envois).toHaveLength(1));
+    const lines = envois[0]!.lines as { id?: number; _destroy?: boolean }[];
+    expect(lines.filter((l) => l._destroy).map((l) => l.id).sort()).toEqual([12, 14]);
+    expect(lines.filter((l) => !l._destroy).map((l) => l.id)).toEqual([11, 13]);
+  });
+
   it("un prix illisible refusé par le serveur : le message prend le focus, le champ est marqué", async () => {
     stub({
       ecrire: (url) =>
@@ -333,7 +405,61 @@ describe("Administratif, Factures", () => {
     expect(await within(edition).findByRole("alert")).toHaveTextContent("N° de TVA invalide");
     const tva = await within(edition).findByRole("textbox", { name: /TVA|entreprise/i });
     await waitFor(() => expect(tva).toHaveAttribute("aria-invalid", "true"));
-    expect(document.getElementById(tva.getAttribute("aria-describedby")!)).toHaveTextContent("n'est pas un n° de TVA valide");
+    // Le champ est relié à l'aide, au contrôle et à l'erreur du serveur (liste d'identifiants).
+    const reliees = tva.getAttribute("aria-describedby")!.split(" ").map((id) => document.getElementById(id)?.textContent ?? "");
+    expect(reliees.join(" ")).toContain("n'est pas un n° de TVA valide");
+  });
+
+  it("la fiche du client : le n° de TVA va au registre, dit Peppol, ne remplit que les champs vides, et « Reprendre » applique le registre", async () => {
+    const appels = stub();
+    renderPage("/administratif/factures?piece=nouvelle");
+    const form = await screen.findByTestId("formulaire-facture");
+    const client = within(form).getByRole("combobox", { name: "Client" });
+    fireEvent.focus(client);
+    fireEvent.change(client, { target: { value: "assoc" } });
+    fireEvent.click(await within(form).findByRole("option", { name: "Association Exemple" }));
+    await within(form).findByTestId("fiche-client");
+    fireEvent.click(within(form).getByRole("button", { name: "Modifier la fiche du client" }));
+    const edition = await within(form).findByTestId("edition-client");
+    const rue = within(edition).getByRole("textbox", { name: "Rue et numéro" }) as HTMLInputElement;
+    const ville = within(edition).getByRole("textbox", { name: "Ville" }) as HTMLInputElement;
+    // La ville est vide, la rue est saisie.
+    fireEvent.change(ville, { target: { value: "" } });
+    fireEvent.change(within(edition).getByRole("textbox", { name: /TVA|entreprise/i }), { target: { value: "BE0790.631.657" } });
+
+    // Peppol oui, lu sous la lentille Administratif (pas celle de Contacts ni d'Academy).
+    const etat = await within(edition).findByTestId("registre-tva", {}, { timeout: 3000 });
+    await waitFor(() => expect(etat).toHaveTextContent("Sur Peppol (0208:0790631657)"));
+    expect(etat).toHaveTextContent("Registre TVA : Exemple SRL");
+    expect(appels.some((a) => a.url.includes("/my/administratif/registre-tva?numero=BE0790631657"))).toBe(true);
+    expect(appels.some((a) => a.url.includes("/my/contacts/tva") || a.url.includes("/my/academy/contacts/tva"))).toBe(false);
+    // Seul le champ vide se remplit ; l'adresse saisie n'est pas écrasée.
+    await waitFor(() => expect(ville.value).toBe("Namur"));
+    expect(rue.value).toBe("Rue des Tilleuls 1");
+    expect((within(edition).getByRole("textbox", { name: "Organisation" }) as HTMLInputElement).value).toBe("Association Exemple");
+
+    // « Reprendre » applique le registre, et le focus ne tombe pas sur la page.
+    fireEvent.click(within(edition).getByRole("button", { name: "Reprendre les données du registre" }));
+    await waitFor(() => expect(rue.value).toBe("Rue Exemple 1"));
+    expect((within(edition).getByRole("textbox", { name: "Organisation" }) as HTMLInputElement).value).toBe("Exemple SRL");
+    expect(within(edition).queryByRole("button", { name: "Reprendre les données du registre" })).toBeNull();
+    expect(document.activeElement).toBe(within(edition).getByRole("textbox", { name: /TVA|entreprise/i }));
+  });
+
+  it("le n° de TVA d'une entreprise absente de Peppol le dit : « Pas sur Peppol »", async () => {
+    stub({ registre: { ...REGISTRE, peppol: false, peppol_address: null } });
+    renderPage("/administratif/factures?piece=nouvelle");
+    const form = await screen.findByTestId("formulaire-facture");
+    const client = within(form).getByRole("combobox", { name: "Client" });
+    fireEvent.focus(client);
+    fireEvent.change(client, { target: { value: "assoc" } });
+    fireEvent.click(await within(form).findByRole("option", { name: "Association Exemple" }));
+    await within(form).findByTestId("fiche-client");
+    fireEvent.click(within(form).getByRole("button", { name: "Modifier la fiche du client" }));
+    const edition = await within(form).findByTestId("edition-client");
+    fireEvent.change(within(edition).getByRole("textbox", { name: /TVA|entreprise/i }), { target: { value: "BE0790631657" } });
+    const etat = await within(edition).findByTestId("registre-tva", {}, { timeout: 3000 });
+    await waitFor(() => expect(etat).toHaveTextContent("Pas sur Peppol"));
   });
 
   it("depuis une recette : le brouillon est pré-rempli par la recette (paramètre recette) et le dit", async () => {

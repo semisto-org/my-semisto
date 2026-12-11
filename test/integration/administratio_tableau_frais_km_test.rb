@@ -24,15 +24,13 @@ class AdministratioTableauFraisKmTest < ActionDispatch::IntegrationTest
     @hub.mileage_claims.create!(user: user, kilometers: km, period: "01-03/2026", **attrs)
   end
 
-  test "colonnes, totaux en pied et colonnes retenues pour la personne" do
+  # Les totaux en pied (63,21 € et 150,5 km pour deux notes) sont prouvés par `api_my_administratif_frais_km_test.rb`
+  # (« le tableau : ... totaux du pied »). La liste v1 mène à l'écran React ; les colonnes retenues restent un geste v1.
+  test "colonnes retenues pour la personne ; la liste v1 mène à l'écran React" do
     note(km: 100)
-    note(km: 50.5)
     enter(@admin)
     get administratio_mileage_claims_path
-    assert_select "[data-testid=mileage-claims-table] thead th[data-col]", Administratio::TableColumns::TABLES["mileage_claims"][:columns].size
-    assert_select "[data-testid=mileage_claims-footer-amount]", text: "63,21 €"
-    assert_select "[data-testid=mileage_claims-footer-kilometers]", text: "150,5 km"
-    assert_select "[data-testid=mileage_claims-footer-label]", text: /2 notes/
+    assert_redirected_to "/app/administratif/frais-km?exercice=#{Date.current.year}"
 
     patch administratio_table_columns_path("mileage_claims"), params: { order: %w[period reference], hidden: %w[status reference] }, as: :json
     assert_response :no_content
@@ -84,8 +82,7 @@ class AdministratioTableauFraisKmTest < ActionDispatch::IntegrationTest
     claim = note
     claim.approve!(by: @admin)
     enter(@member)
-    get administratio_mileage_claims_path
-    assert_select "[data-testid=mileage-claim-cell-period][title]"
+    # (La cellule figée dit pourquoi au survol dans l'écran React : `FraisKm.test.tsx`.)
     patch champ_administratio_mileage_claim_path(claim), params: { field: "period", value: "x" }, headers: STREAM
     assert_response :unprocessable_entity
     assert_equal "01-03/2026", claim.reload.period

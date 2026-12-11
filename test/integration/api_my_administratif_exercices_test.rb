@@ -51,6 +51,9 @@ class ApiMyAdministratifExercicesTest < ActionDispatch::IntegrationTest
     assert l["barre"] && l["contexte"]
     assert_equal @structure.id, l.dig("structure", "id")
     assert l["admin"]
+    # Le sous-titre et la note de la liste v1 : les comptes de la structure, et la règle des exercices civils.
+    assert_equal "Les comptes de #{@structure.name}, exercice par exercice : on contrôle, puis on clôture.", l["sous_titre"]
+    assert_equal I18n.t("administratio.fiscal_years.index_hint"), l["aide"]
     ligne = l["exercices"].find { |e| e["annee"] == 2025 }
     assert_equal [ "Exercice 2025", "to_close", 10_000 ], [ ligne["libelle"], ligne.dig("etat", "cle"), ligne["depenses_cents"] ]
     assert_equal "current", l["exercices"].first.dig("etat", "cle")

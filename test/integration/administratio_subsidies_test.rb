@@ -19,11 +19,12 @@ class AdministratioSubsidiesTest < ActionDispatch::IntegrationTest
   end
 
   test "enregistrer, relier, détacher" do
+    # La liste (vide, puis remplie) et le formulaire sont l'écran React : les pages v1 y mènent
+    # (règle prouvée par `api_my_administratif_subsides_test.rb`, « la liste » et « créer, modifier »).
     get administratio_subsidies_path
-    assert_response :success
-    assert_select "[data-testid=subsidies-empty]"
+    assert_redirected_to "/app/administratif/subsides?structure_id=#{@structure.id}"
     get new_administratio_subsidy_path
-    assert_response :success
+    assert_redirected_to "/app/administratif/subsides?piece=nouveau&structure_id=#{@structure.id}"
 
     post administratio_subsidies_path, params: { subsidy: { title: "Haies 2026", funder_name: "SPW", status: "granted", granted: "5 000",
                                                             period_starts_on: Date.new(@year, 1, 1), period_ends_on: Date.new(@year, 12, 31),
@@ -31,19 +32,16 @@ class AdministratioSubsidiesTest < ActionDispatch::IntegrationTest
     subsidy = @hub.subsidies.last
     assert_equal 5_000_00, subsidy.granted_cents
     assert_redirected_to administratio_subsidy_path(subsidy)
-    follow_redirect!
-    assert_select "[data-testid=subsidy-link-revenues]", text: /Tranche SPW/
-    assert_select "[data-testid=subsidy-link-expenses]", text: /Plants subsidiés/
+    # Les pièces candidates à relier (tranche et dépense de la structure) sont celles de l'API (« la fiche »).
+    assert_includes subsidy.candidate_revenues.map(&:id), @tranche.id
+    assert_includes subsidy.candidate_expenses.map(&:id), @depense.id
 
     post link_administratio_subsidy_path(subsidy), params: { kind: "revenues", ids: [ @tranche.id ] }
     post link_administratio_subsidy_path(subsidy), params: { kind: "expenses", ids: [ @depense.id ] }
-    follow_redirect!
-    assert_select "[data-testid=subsidy-kpi-received]", text: /3 000,00/
-    assert_select "[data-testid=subsidy-kpi-to_receive]", text: /2 000,00/
-    assert_select "[data-testid=subsidy-kpi-justified]", text: /1 200,00/
-
-    get administratio_subsidies_path
-    assert_select "[data-testid=subsidy-row]", text: /Haies 2026/
+    subsidy.reload
+    assert_equal [ 3_000_00, 2_000_00, 1_200_00 ], [ subsidy.received_cents, subsidy.to_receive_cents, subsidy.justified_cents ]
+    get administratio_subsidy_path(subsidy)
+    assert_redirected_to "/app/administratif/subsides?piece=#{subsidy.id}&structure_id=#{@structure.id}"
 
     fy = FiscalYear.ensure_for(@structure).find { |y| y.starts_on.year == @year }
     # L'annexe est un tiroir de l'écran React : sa page v1 y mène, l'API donne le texte pré-rempli des subsides.

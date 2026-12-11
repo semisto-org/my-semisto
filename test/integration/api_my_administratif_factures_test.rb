@@ -94,6 +94,21 @@ class ApiMyAdministratifFacturesTest < ActionDispatch::IntegrationTest
     assert_not json["administratif_factures"]["aucune"]
   end
 
+  # Règle portée de la v1 (`administratio_tableau_factures_test.rb`) : toutes les factures sans pagination
+  # (55 lignes), le total en pied (55 x 12,10 = 665,50) et les colonnes dans l'ordre du tableau.
+  test "le tableau : 55 factures sans pagination, total en pied, colonnes dans l'ordre de la table" do
+    55.times do |i|
+      facture = @hub.sales_invoices.new(structure: @asbl, contact: @client, title: "Facture #{i}")
+      facture.lines.build(description: "Journée", quantity: 1, unit_price_cents: 10_00, vat_rate: "21")
+      facture.save!
+    end
+    get FACTURES
+    corps = json["administratif_factures"]
+    assert_equal [ 55, 55, false ], [ corps["lignes"].size, corps["total"], corps["tronque"] ]
+    assert_equal 665_50, corps["totaux"]["ttc_cents"]
+    assert_equal Administratio::TableColumns::TABLES["sales_invoices"][:columns], corps["colonnes"]["ordre"]
+  end
+
   test "la fiche : lignes, client figé, gestes permis, valeurs du formulaire ; un brouillon dit ce qui bloque l'émission" do
     facture = brouillon
     get "#{FACTURES}/#{facture.id}"
@@ -113,6 +128,17 @@ class ApiMyAdministratifFacturesTest < ActionDispatch::IntegrationTest
     get "#{FACTURES}/#{sans_client.id}"
     assert_includes json["facture"]["issue_blocker_codes"], "no_client"
     assert_not json["facture"]["actions"]["issue"]
+
+    # Règles portées de la v1 : chaque ligne enregistrée porte son id (le formulaire le renvoie pour modifier ou
+    # retirer), l'adresse n'est exigée que d'un client avec n° de TVA, un particulier s'émet sans adresse.
+    get "#{FACTURES}/#{facture.id}"
+    assert_equal facture.ordered_lines.map(&:id), json["facture"]["valeurs"]["lignes"].map { _1["id"] }
+    sans_adresse = @hub.contacts.create!(kind: "organisation", organisation_name: "Sans Adresse SRL", vat_number: "BE 0428.643.097")
+    get "#{FACTURES}/#{brouillon("Sans adresse", contact: sans_adresse).id}"
+    assert_includes json["facture"]["issue_blocker_codes"], "no_address"
+    particulier = @hub.contacts.create!(kind: "person", first_name: "Florence", last_name: "Exemple", email: "florence@exemple.org")
+    get "#{FACTURES}/#{brouillon("Particulier", contact: particulier).id}"
+    assert_not_includes json["facture"]["issue_blocker_codes"], "no_address"
   end
 
   test "émettre prend le numéro de la suite de la structure et crée la recette ; une émise est figée (cellule, modification, suppression)" do
@@ -162,6 +188,14 @@ class ApiMyAdministratifFacturesTest < ActionDispatch::IntegrationTest
     assert_equal 3_000, facture.total_incl_vat_cents
     assert_equal %w[section item], facture.ordered_lines.map(&:kind)
 
+    # Prix TVAC (règle du banc v1) : trois kits à 49 € font 147,00 € TVAC, soit 121,49 € HTVA.
+    ecrire(:post, FACTURES, title: "Kits de cartes", structure_id: @asbl.id, contact_id: @client.id, prices_include_vat: true,
+                            lines: [ { kind: "item", description: "Kit de cartes", quantity: "3", unit_price_euros: "49", vat_rate: "21", position: 0 } ])
+    assert_response :created
+    kits = @hub.sales_invoices.find(json.dig("sales_invoice", "id"))
+    assert kits.prices_include_vat?
+    assert_equal [ 14_700, 12_149 ], [ kits.total_incl_vat_cents, kits.amount_excl_vat_cents ]
+
     ecrire(:post, FACTURES, title: "Prix faux", structure_id: @asbl.id, lines: [ { kind: "item", description: "X", quantity: "1", unit_price_euros: "douze", vat_rate: "21" } ])
     assert_response :unprocessable_content
     assert_equal "montant_illisible", json.dig("error", "code")
@@ -197,6 +231,15 @@ class ApiMyAdministratifFacturesTest < ActionDispatch::IntegrationTest
     assert note.credit_note?
     assert note.draft?
     assert_equal facture.id, note.credited_invoice_id
+
+    # Liens croisés de la v1 : la note nomme la facture créditée, la facture liste ses notes, une note ne se crédite pas.
+    get "#{FACTURES}/#{note.id}"
+    assert_equal [ facture.id, facture.label ], json["facture"]["credited_invoice"].values_at("id", "label")
+    assert_not json["facture"]["actions"]["credit_note"]
+    note.issue!(@user)
+    get "#{FACTURES}/#{facture.id}"
+    assert_equal [ note.reload.label ], json["facture"]["credit_notes"].map { _1["label"] }
+    assert json["facture"]["actions"]["credit_note"]
 
     ecrire(:post, "#{FACTURES}/#{note.id}/dupliquer")
     assert_response :unprocessable_content
@@ -252,6 +295,16 @@ class ApiMyAdministratifFacturesTest < ActionDispatch::IntegrationTest
     assert_no_difference -> { ActionMailer::Base.deliveries.size } do
       ecrire(:post, "#{FACTURES}/#{autre.id}/envoyer")
     end
+    assert_response :unprocessable_content
+    assert_equal "not_sendable", json.dig("error", "code")
+  end
+
+  test "sans clés Recommand, l'envoi est refusé et la fiche dit pourquoi (la raison, en clair)" do
+    facture = emise
+    get "#{FACTURES}/#{facture.id}"
+    assert_includes json["facture"]["send_blocker_codes"], "not_configured"
+    assert_includes json.dig("facture", "send_blockers").join, "Recommand n'est pas configuré"
+    ecrire(:post, "#{FACTURES}/#{facture.id}/envoyer")
     assert_response :unprocessable_content
     assert_equal "not_sendable", json.dig("error", "code")
   end
@@ -346,6 +399,23 @@ class ApiMyAdministratifFacturesTest < ActionDispatch::IntegrationTest
 
     get "#{FACTURES}/formulaire", params: { recette: facture.revenue_id }
     assert_equal facture.revenue_id.to_s, json.dig("formulaire", "valeurs", "revenue_id")
+
+    # La facture d'une recette existante part de ses montants (140,50 HTVA), jamais d'une recette d'un autre hub.
+    recette = @hub.revenues.create!(name: "Inscription (exemple)", amount_excl_vat_cents: 14_050, vat_rate: "21", date: Date.new(2026, 10, 6),
+                                    status: "received", received_at: Date.new(2026, 10, 6), contact: @client)
+    get "#{FACTURES}/formulaire", params: { recette: recette.id }
+    assert_equal "140,50", json.dig("formulaire", "valeurs", "lignes", 0, "unit_price_euros")
+    ailleurs = hubs(:catalunya).revenues.create!(name: "Ailleurs (exemple)", amount_excl_vat_cents: 1_000, vat_rate: "21", date: Date.new(2026, 10, 6),
+                                                 status: "received", received_at: Date.new(2026, 10, 6))
+    get "#{FACTURES}/formulaire", params: { recette: ailleurs.id }
+    assert_response :not_found
+    etrangere = hubs(:catalunya).sales_invoices.create!(title: "Ailleurs (exemple)")
+    get "#{FACTURES}/formulaire", params: { dupliquer: etrangere.id }
+    assert_response :not_found
+    note = facture.build_credit_note(@user)
+    note.save!
+    get "#{FACTURES}/formulaire", params: { dupliquer: note.id }
+    assert_response :not_found, "une note de crédit ne se duplique pas"
 
     get "#{FACTURES}/acheteurs/#{@client.id}"
     assert_equal "Atelier Vert SRL", json.dig("acheteur", "nom")

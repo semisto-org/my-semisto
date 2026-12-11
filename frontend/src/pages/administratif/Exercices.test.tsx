@@ -20,6 +20,8 @@ const LISTE: ListeExercices = {
   contexte: { structures: [{ id: 1, nom: "Semisto ASBL" }], structure: { id: 1, nom: "Semisto ASBL" }, exercice: 2026, exercices: [{ annee: 2026, cloture: false }], admin: true },
   barre: { accueil: { cle: "overview", libelle: "Accueil", url: "/app/administratif" }, groupes: [], reglages: [] },
   structure: { id: 1, nom: "Semisto ASBL" },
+  sous_titre: "Les comptes de Semisto ASBL, exercice par exercice : on contrôle, puis on clôture.",
+  aide: "Les exercices suivent l'année civile. Un exercice clôturé garde les chiffres figés le jour de sa clôture.",
   admin: true,
   exercices: [
     { id: 8, libelle: "Exercice 2026", periode: "Du 1 janvier 2026 au 31 décembre 2026", annee: 2026, etat: { cle: "current", libelle: "En cours" }, recettes_cents: 0, depenses_cents: 0, resultat_cents: 0 },
@@ -133,6 +135,9 @@ describe("Administratif, exercices", () => {
     const router = renderPage("/administratif/exercices");
     const tableau = await screen.findByTestId("tableau");
     expect(within(tableau).getByText("À clôturer")).toBeInTheDocument();
+    // Le sous-titre et la note de la liste v1.
+    expect(screen.getByText(/exercice par exercice : on contrôle, puis on clôture/)).toBeInTheDocument();
+    expect(screen.getByTestId("aide-exercices")).toHaveTextContent("Les exercices suivent l'année civile");
     fireEvent.click(within(tableau).getByRole("link", { name: "Exercice 2025" }));
     await waitFor(() => expect(router.state.location.search).toBe("?fiche=7"));
     const fiche = await screen.findByTestId("fiche-exercice");
