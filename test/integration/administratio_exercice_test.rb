@@ -58,7 +58,9 @@ class AdministratioExerciceTest < ActionDispatch::IntegrationTest
 
   # Les Membres (écran React) le disent aussi : `Membres.test.tsx`, « la barre dit que l'exercice n'est pas lu ici ».
   test "un écran sans date le dit" do
-    get new_administratio_sale_path # une page v1 encore servie, qui ne lit pas l'exercice
+    # Un formulaire v1 refusé se réaffiche (la page de la vente : une page v1 encore servie, qui ne lit pas l'exercice).
+    post administratio_sales_path, params: { sale: { sold_at: Date.current, payment_method: "cash" } }
+    assert_response :unprocessable_entity
     assert_select "[data-testid=administratio-exercice]", text: /Non filtré ici/
   end
 

@@ -19,7 +19,11 @@ class Administratio::ProductsController < Administratio::BaseController
     redirige_vers_react(piece: current_hub.shop_products.find_by(id: params[:piece])&.id)
   end
 
+  # « Nouveau produit » est le tiroir de la liste React (`?piece=nouveau`). Un échec de `create` rend toujours le
+  # formulaire v1.
   def new
+    return if !turbo_frame_request? && redirige_vers_react
+
     @product = current_hub.shop_products.new(vat_rate: current_hub.default_vat_rate, active: true, stock_kind: "owned")
   end
 
@@ -31,7 +35,10 @@ class Administratio::ProductsController < Administratio::BaseController
     render :new, status: :unprocessable_entity
   end
 
-  def edit; end
+  # « Modifier » est le tiroir du produit (`?piece=`) ; le panneau (Turbo Frame) reste servi.
+  def edit
+    redirige_vers_react(id: @product.id) unless turbo_frame_request?
+  end
 
   def update
     @product.update!(product_params)
