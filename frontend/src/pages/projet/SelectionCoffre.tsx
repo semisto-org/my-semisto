@@ -1,13 +1,13 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { ApiError } from "../../api/client";
-import { useGesteGroupe, type GesteGroupe } from "../../api/documents";
+import { useArchiveSelection, useGesteGroupe, type GesteGroupe } from "../../api/documents";
 import { ConfirmationEnLigne } from "../../ui/ConfirmationEnLigne";
 import { ListeCherchable } from "../../ui/ListeCherchable";
 
 // Les gestes groupés d'un dossier « Docs & fichiers » (v1 `vault_items#bulk`,
 // ISC-154) : déplacer, copier, renommer (un seul élément), colorer (les dossiers
-// de la sélection), archiver, mettre à la corbeille. Le téléchargement du dossier
-// en zip reste dans l'ancienne version (il fabrique un fichier).
+// de la sélection), télécharger en zip (l'archive se prépare en arrière-plan,
+// son lien apparaît dans le dossier), archiver, mettre à la corbeille.
 
 const COULEURS: [string, string][] = [
   ["", "Aucune couleur"],
@@ -37,6 +37,7 @@ const RETOURS: Record<GesteGroupe, (c: number) => string> = {
 export type CibleDeDepot = { id: number; title: string };
 
 export function BarreSelection({
+  projetId,
   vaultId,
   hubId,
   ids,
@@ -50,6 +51,7 @@ export function BarreSelection({
   onAnnuler,
   annoncer,
 }: {
+  projetId: number;
   vaultId: number;
   hubId: number;
   ids: number[];
@@ -68,6 +70,7 @@ export function BarreSelection({
   annoncer: (phrase: string) => void;
 }) {
   const geste = useGesteGroupe();
+  const zip = useArchiveSelection(projetId);
   const id = useId();
   const [cible, setCible] = useState("");
   const [titre, setTitre] = useState("");
@@ -123,6 +126,34 @@ export function BarreSelection({
                 : code === "empty_selection"
                   ? "Ces éléments ne sont plus dans ce dossier. Recharge la page."
                   : "Le geste n'a pas pu être fait. Rien n'a été changé.",
+            champ: null,
+          });
+        },
+      },
+    );
+  };
+
+  // « Télécharger en zip » : ouvert à qui lit le projet. La préparation est
+  // dite tout de suite ; le lien signé arrive dans le dossier, relu jusqu'à ce
+  // que l'archive soit prête.
+  const telecharger = () => {
+    if (geste.isPending || zip.isPending) return;
+    if (vide) {
+      setErreur({ phrase: "Choisis au moins un élément.", champ: null });
+      return;
+    }
+    setErreur(null);
+    zip.mutate(
+      { vaultId, ids },
+      {
+        onSuccess: (r) => onFini(`${r.count === 1 ? "L'archive de 1 élément est" : `L'archive de ${r.count} éléments est`} en préparation : son lien apparaîtra dans ce dossier.`),
+        onError: (e) => {
+          const code = e instanceof ApiError ? e.code : "";
+          setErreur({
+            phrase:
+              code === "empty_selection"
+                ? "Ces éléments ne sont plus dans ce dossier. Recharge la page."
+                : "L'archive n'a pas pu être demandée. Réessaie.",
             champ: null,
           });
         },
@@ -212,6 +243,11 @@ export function BarreSelection({
       )}
 
       <div className="flex flex-wrap items-center gap-2">
+        {!confirmer && (
+          <button type="button" aria-disabled={zip.isPending || undefined} onClick={telecharger} className={bouton}>
+            {zip.isPending ? "Préparation de l'archive…" : "Télécharger en zip"}
+          </button>
+        )}
         {confirmer ? (
           <ConfirmationEnLigne
             texte="Mettre les éléments sélectionnés à la corbeille ?"

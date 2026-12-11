@@ -8,6 +8,7 @@ import {
   useExpansionDossier,
   useFilDAriane,
   useGarderOuverts,
+  useRangerCoffre,
   type ArchiveDossier,
   type Brouillon,
   type ContenuDossier,
@@ -23,6 +24,7 @@ import { lienDuFichier, lienEnvoyerFichiers } from "../../api/projectUpload";
 import { ouvrirRecording } from "../../lib/v1";
 import { dateLongue, heure, ilYa } from "../../lib/dates";
 import { useAnnonceDArrivee } from "./annonceDArrivee";
+import { DepotSurLaListe, TYPE_LIGNE } from "./DepotSurLaListe";
 import { DocumentsEnTete } from "./DocumentsEnTete";
 import { BarreSelection } from "./SelectionCoffre";
 
@@ -36,6 +38,9 @@ import { BarreSelection } from "./SelectionCoffre";
 // Le filtre par type (`?type=`) et par extension (`?fichier=`), « Garder les
 // dossiers ouverts » (avec l'ouverture des dossiers en place) et « Télécharger
 // ce dossier » (le zip, fabriqué par la route v1 puis rendu ici) en font partie.
+// « Rangés à la main » se range ici : glisser une ligne, ou « Monter » et
+// « Descendre » au clavier (v1 `reorder_vault_path`). Des fichiers déposés sur
+// la liste partent comme par « Envoyer des fichiers » (`DepotSurLaListe`).
 
 const bouton =
   "inline-flex min-h-11 items-center justify-center rounded-lg px-3 text-[15px] font-bold no-underline focus-visible:outline-2 focus-visible:outline-brand-600";
@@ -253,6 +258,66 @@ export function Documents({ projetId: projetImpose, base, enTete, avis }: Docume
     setOuverts(vueServeur?.open_folder_ids ?? []);
     setGarder(vueServeur?.keep_folders_open ?? false);
   }, [cleVue]);
+  // « Rangés à la main » : l'ordre complet du dossier (filtre ou non), et ce
+  // qui se glisse. Le focus revient sur le bouton pressé une fois la ligne déplacée.
+  const ranger = useRangerCoffre();
+  const glisse = useRef<number | null>(null);
+  const focusApres = useRef<string | null>(null);
+  useEffect(() => {
+    if (focusApres.current === null) return;
+    const bouton = cadre.current?.querySelector<HTMLElement>(`[data-rang="${focusApres.current}"]`);
+    focusApres.current = null;
+    bouton?.focus();
+  }, [lignes]);
+  const peutRanger = ecrivable && tri === "manuel" && hubId !== null && courant !== null;
+  const deplacer = (id: number, cibleId: number, bouton: string | null) => {
+    if (!peutRanger || !courant || id === cibleId || ranger.isPending) return;
+    const ordre = trier(toutes, "manuel").map((l) => l.r.id);
+    const de = ordre.indexOf(id);
+    const vers = ordre.indexOf(cibleId);
+    if (de < 0 || vers < 0) return;
+    ordre.splice(vers, 0, ...ordre.splice(de, 1));
+    const titre = toutes.find((l) => l.r.id === id)?.r.title ?? "";
+    const position = lignes.map((l) => l.r.id).indexOf(cibleId) + 1;
+    if (bouton) focusApres.current = bouton;
+    ranger.mutate(
+      { vaultId: courant.id, hubId: hubId as number, ids: ordre },
+      {
+        onSuccess: () => setRetourGeste(`« ${titre} » rangé en position ${position} sur ${lignes.length}.`),
+        onError: () => setRetourGeste(`Impossible de ranger « ${titre} ». L'ordre n'a pas changé.`),
+      },
+    );
+  };
+  const voisin = (id: number, sens: -1 | 1) => lignes[lignes.findIndex((l) => l.r.id === id) + sens]?.r.id ?? null;
+  const rangDe = (id: number): Rang | null =>
+    !peutRanger
+      ? null
+      : {
+          monter: () => {
+            const v = voisin(id, -1);
+            if (v !== null) deplacer(id, v, `${id}-monter`);
+          },
+          descendre: () => {
+            const v = voisin(id, 1);
+            if (v !== null) deplacer(id, v, `${id}-descendre`);
+          },
+          premier: voisin(id, -1) === null,
+          dernier: voisin(id, 1) === null,
+          glisse: {
+            debut: () => {
+              glisse.current = id;
+            },
+            fin: () => {
+              glisse.current = null;
+            },
+            survole: () => glisse.current !== null && glisse.current !== id,
+            depose: () => {
+              if (glisse.current !== null) deplacer(glisse.current, id, null);
+              glisse.current = null;
+            },
+          },
+        };
+
   const expansion = useExpansionDossier(hubId ?? 0);
   const garderOuverts = useGarderOuverts(hubId ?? 0);
   const basculer = (d: Dossier, ouvrir: boolean) => {
@@ -507,6 +572,7 @@ export function Documents({ projetId: projetImpose, base, enTete, avis }: Docume
         {selection !== null && ecrivable && hubId !== null && (
           <div ref={barreSelection} tabIndex={-1} className="focus:outline-none">
             <BarreSelection
+              projetId={projetId}
               vaultId={courant.id}
               hubId={hubId}
               ids={selection}
@@ -531,6 +597,7 @@ export function Documents({ projetId: projetImpose, base, enTete, avis }: Docume
           </div>
         )}
 
+        <DepotSurLaListe projetId={projetId} vaultId={courant.id} hubId={hubId ?? 0} actif={ecrivable && hubId !== null} annoncer={setRetourGeste}>
         {lignes.length === 0 ? (
           <p className="m-0 text-loam-700">
             {motif ? (
@@ -558,6 +625,7 @@ export function Documents({ projetId: projetImpose, base, enTete, avis }: Docume
                 onCocher={(v) => setSelection((cur) => (cur ?? []).filter((x) => x !== l.r.id).concat(v ? [l.r.id] : []))}
                 ouvert={l.type === "dossier" ? ouverts.includes(l.r.id) : null}
                 onBasculer={(o) => basculer(l.r as Dossier, o)}
+                rang={rangDe(l.r.id)}
                 apercu={
                   l.type === "dossier" && ouverts.includes(l.r.id) && hubId !== null ? (
                     <ApercuDossier
@@ -576,6 +644,7 @@ export function Documents({ projetId: projetImpose, base, enTete, avis }: Docume
                           onCocher={() => undefined}
                           ouvert={null}
                           onBasculer={() => undefined}
+                          rang={null}
                           apercu={null}
                         />
                       )}
@@ -586,7 +655,7 @@ export function Documents({ projetId: projetImpose, base, enTete, avis }: Docume
             ))}
           </ul>
         )}
-
+        </DepotSurLaListe>
       </section>
     );
   }
@@ -731,10 +800,20 @@ type PropsLigne = {
   // Un dossier se déplie en place : null pour tout autre élément.
   ouvert: boolean | null;
   onBasculer: (ouvrir: boolean) => void;
+  // « Rangés à la main » : monter, descendre, glisser (null hors de ce tri, ou en lecture seule).
+  rang: Rang | null;
   apercu: ReactNode;
 };
 
-function LigneCoffre({ ligne, lienDossier, lienDocument, lienFichier, lienLien, ouvrirDossier, coche, onCocher, ouvert, onBasculer, apercu }: PropsLigne) {
+type Rang = {
+  monter: () => void;
+  descendre: () => void;
+  premier: boolean;
+  dernier: boolean;
+  glisse: { debut: () => void; fin: () => void; survole: () => boolean; depose: () => void };
+};
+
+function LigneCoffre({ ligne, lienDossier, lienDocument, lienFichier, lienLien, ouvrirDossier, coche, onCocher, ouvert, onBasculer, rang, apercu }: PropsLigne) {
   const r = ligne.r;
   let genre: string;
   let detail: string | null = null;
@@ -756,7 +835,41 @@ function LigneCoffre({ ligne, lienDossier, lienDocument, lienFichier, lienLien, 
   }
 
   return (
-    <li className="relative flex min-h-16 flex-wrap items-center gap-x-3 gap-y-1 border-b border-loam-900/10 py-3 hover:bg-loam-50" data-type={r.recordable_type}>
+    <li
+      className="relative flex min-h-16 flex-wrap items-center gap-x-3 gap-y-1 border-b border-loam-900/10 py-3 hover:bg-loam-50"
+      data-type={r.recordable_type}
+      draggable={rang ? true : undefined}
+      onDragStart={
+        rang
+          ? (e) => {
+              e.dataTransfer.setData(TYPE_LIGNE, String(r.id));
+              e.dataTransfer.effectAllowed = "move";
+              rang.glisse.debut();
+            }
+          : undefined
+      }
+      onDragEnd={rang ? rang.glisse.fin : undefined}
+      onDragOver={
+        rang
+          ? (e) => {
+              if (rang.glisse.survole()) {
+                e.preventDefault();
+                e.dataTransfer.dropEffect = "move";
+              }
+            }
+          : undefined
+      }
+      onDrop={
+        rang
+          ? (e) => {
+              if (!rang.glisse.survole()) return;
+              e.preventDefault();
+              e.stopPropagation();
+              rang.glisse.depose();
+            }
+          : undefined
+      }
+    >
       {coche !== null && (
         <label className="relative z-10 inline-flex h-11 w-11 flex-none cursor-pointer items-center justify-center">
           <input
@@ -800,6 +913,30 @@ function LigneCoffre({ ligne, lienDossier, lienDocument, lienFichier, lienLien, 
         {legende && <p className="m-0 text-sm text-loam-700 [overflow-wrap:anywhere]">{legende}</p>}
       </div>
       <span className="hidden flex-none text-xs text-loam-600 sm:inline">Ajouté {ilYa(r.created_at)}</span>
+      {rang && (
+        <span className="relative z-10 flex flex-none items-center gap-1">
+          <button
+            type="button"
+            data-rang={`${r.id}-monter`}
+            aria-label={`Monter ${r.title}`}
+            aria-disabled={rang.premier || undefined}
+            onClick={rang.monter}
+            className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg border border-loam-900/15 bg-white text-loam-800 hover:bg-loam-100 aria-disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-brand-600"
+          >
+            <span aria-hidden="true">▲</span>
+          </button>
+          <button
+            type="button"
+            data-rang={`${r.id}-descendre`}
+            aria-label={`Descendre ${r.title}`}
+            aria-disabled={rang.dernier || undefined}
+            onClick={rang.descendre}
+            className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg border border-loam-900/15 bg-white text-loam-800 hover:bg-loam-100 aria-disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-brand-600"
+          >
+            <span aria-hidden="true">▼</span>
+          </button>
+        </span>
+      )}
       {lienExterne && (
         <a
           href={lienExterne.href}
@@ -824,7 +961,7 @@ function ApercuDossier({ id, hubId, rendre }: { id: number; hubId: number; rendr
   const v = q.data?.vault;
   const lignes: Ligne[] = v ? [...v.folders.map((r) => ({ type: "dossier" as const, r })), ...v.items.map((r) => ({ type: "element" as const, r }))] : [];
   return (
-    <div className="ml-6 basis-full border-l border-loam-900/10 pl-3">
+    <div className="relative ml-6 basis-full border-l border-loam-900/10 pl-3">
       {q.isPending ? (
         <p role="status" className="m-0 py-2 text-sm text-loam-500">
           Chargement du dossier…
@@ -849,11 +986,17 @@ function TelechargerLeDossier({ dossierId, archive }: { dossierId: number; archi
   if (!archive) return null;
   const lien = "inline-flex min-h-11 items-center rounded-lg px-2 text-[15px] font-bold text-brand-700 underline focus-visible:outline-2 focus-visible:outline-brand-600";
   const demande = `${ouvrirRecording(dossierId)}?geste=telecharger`;
+  // En préparation : l'état se dit, et « Télécharger ce dossier » reste là à côté (comme la v1).
   if (archive.state === "preparing")
     return (
-      <p role="status" className="m-0 inline-flex min-h-11 items-center text-[15px] text-loam-700">
-        L'archive de ce dossier est en préparation…
-      </p>
+      <span className="inline-flex flex-wrap items-center gap-2">
+        <span role="status" className="inline-flex min-h-11 items-center text-[15px] text-loam-700">
+          L'archive de ce dossier est en préparation…
+        </span>
+        <a href={demande} className={lien}>
+          Télécharger ce dossier
+        </a>
+      </span>
     );
   if (archive.state === "ready" && archive.file?.download_url)
     return (

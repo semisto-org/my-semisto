@@ -8,6 +8,13 @@ import type { MesProjets } from "../../api/myProjects";
 import { genreDeFichier, taille, trier, type Tri } from "./Documents";
 import { attendreFocus } from "../../test/attentes";
 
+// Les octets d'un fichier déposé ne partent pas dans ces tests : l'envoi direct
+// rend un `signed_id`, le reste du chemin (POST /my/projects/:id/uploads) est réel.
+vi.mock("../../api/envoiDirect", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../../api/envoiDirect")>()),
+  envoyerFichier: vi.fn(async () => "signe-1"),
+}));
+
 // Chaque vue s'ouvre par son URL (initialEntries) : jamais de navigation
 // React Router au clic dans ces tests (Node 24 + jsdom + undici).
 
@@ -88,11 +95,22 @@ const BROUILLONS: Brouillon[] = [
   { id: 43, kind: "message", title: "Un message", body: "<div>Non</div>", publish_at: null, scheduled: false, destination_id: 100 },
 ];
 
-type Options = { fiche?: Partial<FicheProjet>; tronque?: boolean; panne?: { fois: number }; refus?: string; vue?: VueDuLecteur; refusExpansion?: boolean };
+type Options = {
+  fiche?: Partial<FicheProjet>;
+  tronque?: boolean;
+  panne?: { fois: number };
+  refus?: string;
+  vue?: VueDuLecteur;
+  refusExpansion?: boolean;
+  refusZip?: boolean;
+  refusRangement?: boolean;
+};
 
 function stub(o: Options = {}) {
   const appels: { url: string; hub: string | null; method: string; body?: Record<string, unknown> }[] = [];
   const fiche = { ...structuredClone(FICHE), ...structuredClone(o.fiche ?? {}) };
+  // L'ordre rangé à la main, tenu comme le ferait le serveur.
+  const positions = new Map<number, number>();
   vi.stubGlobal(
     "fetch",
     vi.fn().mockImplementation((url: string, init: RequestInit = {}) => {
@@ -101,6 +119,17 @@ function stub(o: Options = {}) {
       const ok = (corps: unknown) => Promise.resolve(new Response(JSON.stringify(corps), { status: 200 }));
       const absent = () => Promise.resolve(new Response(JSON.stringify({ error: { code: "not_found" } }), { status: 404 }));
       if (url.endsWith("/me")) return ok(ME);
+      if (/\/my\/projects\/7\/vaults\/\d+\/archive$/.test(url)) {
+        if (o.refusZip) return Promise.resolve(new Response(JSON.stringify({ error: { code: "boom" } }), { status: 500 }));
+        const corps = JSON.parse(init.body as string) as { ids: number[] };
+        return Promise.resolve(new Response(JSON.stringify({ bulk_action: "download", count: corps.ids.length, archive: { state: "preparing" } }), { status: 202 }));
+      }
+      if (url.endsWith("/my/projects/7/uploads")) return ok({ uploads: [{ id: 900, title: "plan.pdf" }], failures: [] });
+      if (/\/vaults\/\d+\/reorder$/.test(url)) {
+        if (o.refusRangement) return Promise.resolve(new Response(JSON.stringify({ error: { code: "read_only_project" } }), { status: 403 }));
+        (JSON.parse(init.body as string) as { ids: number[] }).ids.forEach((id, i) => positions.set(id, i));
+        return Promise.resolve(new Response(null, { status: 204 }));
+      }
       if (url.includes("/my/projects")) return ok({ my_projects: structuredClone(PROJETS) });
       if (url.endsWith("/projects/7")) return ok({ project: fiche });
       if (url.endsWith("/drafts")) return ok({ drafts: structuredClone(BROUILLONS) });
@@ -120,7 +149,12 @@ function stub(o: Options = {}) {
           return Promise.resolve(new Response("{}", { status: 500 }));
         }
         const d = DOSSIERS[Number(v[1])];
-        return d ? ok({ vault: structuredClone(d), truncated: !!o.tronque, ...(o.vue ? { view: structuredClone(o.vue) } : {}) }) : absent();
+        const range = (x: ContenuDossier): ContenuDossier => ({
+          ...x,
+          folders: x.folders.map((f) => ({ ...f, position: positions.get(f.id) ?? f.position })),
+          items: x.items.map((f) => ({ ...f, position: positions.get(f.id) ?? f.position })),
+        });
+        return d ? ok({ vault: structuredClone(range(d)), truncated: !!o.tronque, ...(o.vue ? { view: structuredClone(o.vue) } : {}) }) : absent();
       }
       const r = /\/recordings\/(\d+)$/.exec(url);
       if (r && MAILLONS[Number(r[1])]) return ok({ recording: structuredClone(MAILLONS[Number(r[1])]) });
@@ -560,7 +594,8 @@ describe("filtres par type, archive et dossiers ouverts", () => {
     renderPage("/projets/7/documents");
     await dossierAffiche("Docs & fichiers");
     expect(screen.getByText("L'archive de ce dossier est en préparation…")).toBeInTheDocument();
-    expect(screen.queryByRole("link", { name: "Télécharger ce dossier" })).not.toBeInTheDocument();
+    // Comme en v1, « Télécharger ce dossier » reste visible à côté de l'état.
+    expect(screen.getByRole("link", { name: "Télécharger ce dossier" })).toHaveAttribute("href", "/ouvrir/recording/100?geste=telecharger");
     cleanup();
     stub({ vue: { ...sansArchive, archive: { state: "ready", file: { filename: "docs.zip", byte_size: 2048, download_url: "https://exemple.org/zip/signe" } } } });
     renderPage("/projets/7/documents");
@@ -653,5 +688,144 @@ describe("outils du coffre", () => {
     expect(await remonter(RACINE, [100], 7, lire)).toEqual({ racine: 100, ancetres: [] });
     expect(await remonter(DOSSIERS[700] as Maillon, [100], 7, lire)).toBeNull();
     expect(await remonter(DOSSIERS[600] as Maillon, [100], 7, lire)).toBeNull();
+  });
+});
+
+describe("zip d'une sélection, rangement à la main et dépôt de fichiers", () => {
+  afterEach(() => {
+    cleanup();
+    vi.unstubAllGlobals();
+  });
+
+  const ouvrirSelection = async (o: Options = {}) => {
+    const appels = stub(o);
+    renderPage("/projets/7/documents");
+    await dossierAffiche("Docs & fichiers");
+    fireEvent.click(screen.getByRole("button", { name: "Sélectionner" }));
+    await waitFor(() => expect(document.activeElement).not.toBe(document.body));
+    return appels;
+  };
+  const archives = (appels: { url: string; method: string; body?: Record<string, unknown> }[]) => appels.filter((a) => a.url.endsWith("/my/projects/7/vaults/100/archive"));
+  const rangements = (appels: { url: string; method: string; body?: Record<string, unknown> }[]) => appels.filter((a) => a.url.endsWith("/vaults/100/reorder"));
+
+  it("« Télécharger en zip » : la sélection part à l'API, la préparation est annoncée", async () => {
+    const appels = await ouvrirSelection();
+    fireEvent.click(screen.getByRole("checkbox", { name: "Sélectionner Bilan 2026.pdf" }));
+    fireEvent.click(screen.getByRole("checkbox", { name: "Sélectionner Notes brutes" }));
+    fireEvent.click(screen.getByRole("button", { name: "Télécharger en zip" }));
+    expect(await screen.findByText("L'archive de 2 éléments est en préparation : son lien apparaîtra dans ce dossier.")).toBeInTheDocument();
+    expect(archives(appels)[0]!).toMatchObject({ method: "POST", hub: null, body: { ids: [202, 205] } });
+  });
+
+  it("zip sans sélection : l'erreur est dite, rien ne part ; refus du serveur : en role=alert", async () => {
+    const appels = await ouvrirSelection({ refusZip: true });
+    fireEvent.click(screen.getByRole("button", { name: "Télécharger en zip" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("Choisis au moins un élément.");
+    expect(archives(appels)).toHaveLength(0);
+    fireEvent.click(screen.getByRole("checkbox", { name: "Sélectionner Bilan 2026.pdf" }));
+    fireEvent.click(screen.getByRole("button", { name: "Télécharger en zip" }));
+    await waitFor(() => expect(screen.getByRole("alert")).toHaveTextContent("L'archive n'a pas pu être demandée. Réessaie."));
+  });
+
+  it("rangés à la main : Descendre réordonne, part à l'API avec le hub, et le focus reste sur le bouton", async () => {
+    const appels = stub();
+    renderPage("/projets/7/documents?tri=manuel");
+    await dossierAffiche("Docs & fichiers");
+    const descendre = screen.getByRole("button", { name: "Descendre Bilan 2026.pdf" });
+    expect(descendre).toHaveClass("min-h-11");
+    descendre.focus();
+    fireEvent.click(descendre);
+    await waitFor(() => expect(titres()[0]).toBe("Compte rendu de visite"));
+    expect(titres().slice(0, 2)).toEqual(["Compte rendu de visite", "Bilan 2026.pdf"]);
+    expect(rangements(appels)[0]!).toMatchObject({ method: "PATCH", hub: "2", body: { ids: [201, 202, 101, 203, 205, 103, 204] } });
+    await waitFor(() => expect(screen.getByRole("button", { name: "Descendre Bilan 2026.pdf" })).toHaveFocus());
+    expect(await screen.findByText("« Bilan 2026.pdf » rangé en position 2 sur 7.")).toBeInTheDocument();
+
+    const monter = screen.getByRole("button", { name: "Monter Bilan 2026.pdf" });
+    monter.focus();
+    fireEvent.click(monter);
+    await waitFor(() => expect(titres()[0]).toBe("Bilan 2026.pdf"));
+    await waitFor(() => expect(screen.getByRole("button", { name: "Monter Bilan 2026.pdf" })).toHaveFocus());
+    expect(rangements(appels)).toHaveLength(2);
+  });
+
+  it("rangés à la main : la première ligne ne monte pas, rien ne part", async () => {
+    const appels = stub();
+    renderPage("/projets/7/documents?tri=manuel");
+    await dossierAffiche("Docs & fichiers");
+    const monter = screen.getByRole("button", { name: "Monter Bilan 2026.pdf" });
+    expect(monter).toHaveAttribute("aria-disabled", "true");
+    fireEvent.click(monter);
+    expect(rangements(appels)).toHaveLength(0);
+  });
+
+  it("rangés à la main : une ligne glissée sur une autre prend sa place", async () => {
+    const appels = stub();
+    renderPage("/projets/7/documents?tri=manuel");
+    await dossierAffiche("Docs & fichiers");
+    const lignes = () => [...document.querySelectorAll<HTMLElement>("li[data-type]")];
+    const transfert = { types: [] as string[], data: {} as Record<string, string>, setData(t: string, v: string) { this.types.push(t); this.data[t] = v; }, effectAllowed: "", dropEffect: "" };
+    const source = lignes().find((l) => l.textContent?.includes("Notes brutes"))!;
+    const cible = lignes().find((l) => l.textContent?.includes("Bilan 2026.pdf"))!;
+    fireEvent.dragStart(source, { dataTransfer: transfert });
+    fireEvent.dragOver(cible, { dataTransfer: transfert });
+    fireEvent.drop(cible, { dataTransfer: transfert });
+    await waitFor(() => expect(rangements(appels)).toHaveLength(1));
+    expect(rangements(appels)[0]!.body).toMatchObject({ ids: [205, 202, 201, 101, 203, 103, 204] });
+  });
+
+  it("rangement refusé : l'ordre revient et l'erreur est dite", async () => {
+    stub({ refusRangement: true });
+    renderPage("/projets/7/documents?tri=manuel");
+    await dossierAffiche("Docs & fichiers");
+    fireEvent.click(screen.getByRole("button", { name: "Descendre Bilan 2026.pdf" }));
+    expect(await screen.findByText("Impossible de ranger « Bilan 2026.pdf ». L'ordre n'a pas changé.")).toBeInTheDocument();
+    await waitFor(() => expect(titres()[0]).toBe("Bilan 2026.pdf"));
+  });
+
+  it("pas de boutons Monter / Descendre hors du tri « Rangés à la main »", async () => {
+    stub();
+    renderPage("/projets/7/documents");
+    await dossierAffiche("Docs & fichiers");
+    expect(screen.queryByRole("button", { name: /^Monter / })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^Descendre / })).not.toBeInTheDocument();
+  });
+
+  it("des fichiers déposés sur la liste partent comme « Envoyer des fichiers » (project_upload) ; la zone s'encadre au survol", async () => {
+    const appels = stub();
+    renderPage("/projets/7/documents");
+    await dossierAffiche("Docs & fichiers");
+    const zone = screen.getByTestId("depot-liste");
+    const fichier = new File(["x"], "plan.pdf", { type: "application/pdf" });
+    const transfert = { types: ["Files"], files: [fichier], dropEffect: "" };
+    fireEvent.dragEnter(zone, { dataTransfer: transfert });
+    expect(screen.getByText("Dépose les fichiers pour les envoyer dans ce dossier")).toBeInTheDocument();
+    fireEvent.drop(zone, { dataTransfer: transfert });
+    expect(screen.queryByText("Dépose les fichiers pour les envoyer dans ce dossier")).not.toBeInTheDocument();
+    expect(await screen.findByText("1 fichier ajouté.")).toBeInTheDocument();
+    const { envoyerFichier } = await import("../../api/envoiDirect");
+    expect(envoyerFichier).toHaveBeenCalledWith(fichier, expect.objectContaining({ hubId: 2, usage: "project_upload" }));
+    expect(appels.find((a) => a.url.endsWith("/my/projects/7/uploads"))!).toMatchObject({ method: "POST", body: { vault_id: 100, signed_ids: ["signe-1"] } });
+  });
+
+  it("un glissé qui n'est pas un fichier n'allume pas la zone", async () => {
+    stub();
+    renderPage("/projets/7/documents");
+    await dossierAffiche("Docs & fichiers");
+    fireEvent.dragEnter(screen.getByTestId("depot-liste"), { dataTransfer: { types: ["text/plain"] } });
+    expect(screen.queryByText("Dépose les fichiers pour les envoyer dans ce dossier")).not.toBeInTheDocument();
+  });
+
+  it("lecture seule : ni zip de sélection, ni Monter / Descendre, ni zone de dépôt", async () => {
+    const appels = stub({ fiche: { writable: false } });
+    renderPage("/projets/7/documents?tri=manuel");
+    await dossierAffiche("Docs & fichiers");
+    expect(screen.queryByRole("button", { name: "Sélectionner" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^Monter / })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^Descendre / })).not.toBeInTheDocument();
+    expect(screen.queryByTestId("depot-liste")).not.toBeInTheDocument();
+    const premiere = document.querySelector("li[data-type]")!;
+    fireEvent.drop(premiere, { dataTransfer: { types: ["Files"], files: [new File(["x"], "plan.pdf")] } });
+    expect(appels.filter((a) => a.url.endsWith("/uploads"))).toHaveLength(0);
   });
 });

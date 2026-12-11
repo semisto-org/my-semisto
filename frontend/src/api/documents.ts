@@ -104,7 +104,7 @@ export function useGarderOuverts(hubId: number) {
 
 // Les gestes groupés sur une sélection (v1 `vault_items#bulk`, ISC-154) :
 // POST /vaults/:id/bulk { bulk_action, ids, target_folder_id, title, color }.
-// « Télécharger » (le zip) est écarté de l'API : il fabrique un fichier.
+// « Télécharger » (le zip) a son propre geste : `useArchiveSelection`.
 export type GesteGroupe = "move" | "copy" | "rename" | "color" | "archive" | "trash";
 export type LotCoffre = { vaultId: number; hubId: number; action: GesteGroupe; ids: number[]; cible?: number | null; titre?: string; couleur?: string | null };
 
@@ -123,6 +123,50 @@ export function useGesteGroupe() {
           ...(l.action === "color" ? { color: l.couleur ?? null } : {}),
         },
       }),
+    onSettled: () => client.invalidateQueries({ queryKey: ["coffre-dossier"] }),
+  });
+}
+
+// « Télécharger en zip » sur une sélection (v1 `bulk_action=download`) :
+// POST /my/projects/:id/vaults/:id/archive { ids }. L'archive se prépare en
+// arrière-plan ; son lien signé se lit ensuite dans `view.archive` du dossier
+// (relu tant qu'elle se prépare). Ouvert à qui lit le projet.
+export function useArchiveSelection(projetId: number) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (l: { vaultId: number; ids: number[] }) =>
+      api<{ bulk_action: "download"; count: number; archive: { state: "preparing" } }>(`/my/projects/${projetId}/vaults/${l.vaultId}/archive`, {
+        method: "POST",
+        body: { ids: l.ids },
+      }),
+    onSettled: () => client.invalidateQueries({ queryKey: ["coffre-dossier"] }),
+  });
+}
+
+// « Rangés à la main » (v1 `reorder_vault_path`) : PATCH /vaults/:id/reorder
+// { ids } dans l'ordre voulu, tous types mêlés. L'ordre est posé tout de suite
+// dans la lecture du dossier (les positions suivent), et revient en arrière si
+// le serveur refuse.
+export type Rangement = { vaultId: number; hubId: number; ids: number[] };
+
+export function useRangerCoffre() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (r: Rangement) => api<void>(`/vaults/${r.vaultId}/reorder`, { method: "PATCH", hubId: r.hubId, body: { ids: r.ids } }),
+    onMutate: async (r) => {
+      const cle = ["coffre-dossier", r.vaultId, r.hubId];
+      await client.cancelQueries({ queryKey: cle });
+      const avant = client.getQueryData<LectureDossier>(cle);
+      if (avant) {
+        const rang = (id: number) => r.ids.indexOf(id);
+        const pose = <T extends { id: number; position: number | null }>(x: T): T => (rang(x.id) >= 0 ? { ...x, position: rang(x.id) } : x);
+        client.setQueryData<LectureDossier>(cle, { ...avant, vault: { ...avant.vault, folders: avant.vault.folders.map(pose), items: avant.vault.items.map(pose) } });
+      }
+      return { avant, cle };
+    },
+    onError: (_e, _r, contexte) => {
+      if (contexte?.avant) client.setQueryData(contexte.cle, contexte.avant);
+    },
     onSettled: () => client.invalidateQueries({ queryKey: ["coffre-dossier"] }),
   });
 }

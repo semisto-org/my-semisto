@@ -2943,6 +2943,8 @@ end
       patch "my/projects/:project_id/folders/:id", to: "my_project_folders#update"
       get "my/projects/:project_id/folders/:id/destinations", to: "my_project_folders#destinations"
       patch "my/projects/:project_id/folders/:id/move", to: "my_project_folders#move"
+      # v2 : « Télécharger en zip » sur une sélection du coffre (VaultBulk#download), ouvert à qui lit.
+      post "my/projects/:project_id/vaults/:id/archive", to: "my_project_vault_archives#create"
       # v2 : la page d'accueil d'un projet (en-tête, outils et aperçus, personnes).
       get "my/projects/:project_id/home", to: "my_project_homes#show"
       # v2 : « Les personnes du projet », résolues dans le hub du projet.
