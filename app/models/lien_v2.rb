@@ -111,12 +111,6 @@ module LienV2
     "/projets/#{projet.id}/participants/#{racine.id}"
   end
 
-  # La fiche d'une inscription d'un tel outil : `/projets/:projet/participants/:liste/inscriptions/:id`.
-  def self.fiche_de_participants(recording)
-    liste = page_de_participants(recording)
-    liste && recording.recordable_type == "Participant" ? "#{liste}/inscriptions/#{recording.id}" : nil
-  end
-
   # La fiche d'un contact range ses commentaires dans un onglet (`?onglet=commentaires`) : sans lui,
   # l'ancre viserait un onglet qui ne les montre pas.
   def self.ancrer_commentaire(chemin, commentaire)

@@ -973,12 +973,16 @@ class OpenapiGenerator
                                                      "With filter=semisto, semos {wallet {status, balance_cents, spendable_cents} or null, vouchers [the bearer's last 30 vouchers, " \
                                                      "as /my/semos/outlets/{id} lists them]}; semos is null otherwise. " \
                                                      "kind (product|service|rental), filter=semisto (outlets only) or filter=mine (the bearer's own listings in every status, " \
-                                                     "with status; no outlets) and q (every word, accents ignored). " \
+                                                     "with status; no outlets) and q (every word, accents ignored). pay (semos|donation) keeps the listings payable that way " \
+                                                     "(donation also hides the outlets, which sell in Semos only) and validated=1 (or true) keeps the validated ones, as v1's " \
+                                                     "« Mode de paiement » and « Validées seulement »; both are echoed in filtres. " \
                                                      "Requires the projecto scope. Every hub the bearer is an ASBL member of is merged; X-Hub-Id does not narrow it. " \
                                                      "At most 200 listings (tronque: true when more exist). 403 not_a_member without an ASBL membership.",
                                         "parameters" => [ { "name" => "kind", "in" => "query", "required" => false, "schema" => { "type" => "string", "enum" => MarketplaceListing::KINDS } },
                                                           { "name" => "filter", "in" => "query", "required" => false, "schema" => { "type" => "string", "enum" => %w[semisto mine] } },
-                                                          { "name" => "q", "in" => "query", "required" => false, "schema" => { "type" => "string" } } ] } },
+                                                          { "name" => "q", "in" => "query", "required" => false, "schema" => { "type" => "string" } },
+                                                          { "name" => "pay", "in" => "query", "required" => false, "schema" => { "type" => "string", "enum" => MarketplaceOrder::PAYMENT_KINDS } },
+                                                          { "name" => "validated", "in" => "query", "required" => false, "schema" => { "type" => "string", "enum" => %w[1 true] } } ] } },
       "/my/marketplace/listings/{id}" => {
         "get" => { "summary" => "A marketplace listing's page, as My Semisto shows it: kind and its label, status (published|archived|withdrawn), validated, title, " \
                                 "price { semos, donation } and the location and stock labels from v1, description_html, photos [{id, url}] (1200 px), author " \
@@ -1710,7 +1714,7 @@ class OpenapiGenerator
       } },
       "/my/notebooks/workshop/{id}/{step}" => { "patch" => {
         "summary" => "A workshop gesture. step: approve_topic, request_changes, approve_manuscript, decline (reviewers, with an optional note emailed to the author), " \
-                     "publish (designer, with pdf: the signed_id of a direct upload reserved by me for the request hub; required unless a PDF is already attached). " \
+                     "publish (designer, with pdf: the signed_id of a direct upload reserved by me for the request hub, with purpose notebook_pdf from a member session, which only a hub admin or a designer may reserve; required unless a PDF is already attached). " \
                      "Returns workshop and message. 403 not_your_role, not_in_team or impersonation_refused; 409 wrong_stage; 422 unknown_step, pdf_required, invalid, invalid_signed_id.",
         "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } },
                           { "name" => "step", "in" => "path", "required" => true, "schema" => { "type" => "string",

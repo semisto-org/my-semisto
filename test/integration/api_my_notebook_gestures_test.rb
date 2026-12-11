@@ -253,6 +253,13 @@ class ApiMyNotebookGesturesTest < ActionDispatch::IntegrationTest
     patch "/api/v1/my/notebooks/workshop/#{carnet.id}/publish", headers: h, as: :json
     assert_response :unprocessable_content
     assert_equal "pdf_required", code
+    # Les octets font foi : une image annoncée « PDF » est refusée, le carnet reste en mise en forme.
+    faux = ActiveStorage::Blob.create_and_upload!(io: file_fixture("avatar.png").open, filename: "carnet.pdf", content_type: "application/pdf",
+                                                  metadata: { "api_upload" => { "user_id" => @one.id, "hub_id" => @hub.id } }).signed_id
+    patch "/api/v1/my/notebooks/workshop/#{carnet.id}/publish", headers: h, as: :json, params: { pdf: faux }
+    assert_response :unprocessable_content
+    assert_equal "pdf_invalid", code
+    assert_equal "in_design", carnet.reload.stage
     patch "/api/v1/my/notebooks/workshop/#{carnet.id}/publish", headers: h, as: :json, params: { pdf: envoi!(@one, "document.pdf", "application/pdf") }
     assert_response :success
     assert_equal I18n.t("carnets.workshop.flash.published"), body["message"]

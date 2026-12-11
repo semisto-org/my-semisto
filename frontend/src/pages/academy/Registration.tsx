@@ -49,9 +49,15 @@ function detailDe(e: unknown): Record<string, unknown> {
 }
 
 // Le refus commun à tous les gestes de la fiche, sinon le repli du geste.
-function messageCommun(e: unknown, repli: string): string {
+// `outil` : dans l'outil d'un projet on parle de la liste, pas de la session.
+const REFUS_PRISE_D_IDENTITE = "En prise d'identité, tu regardes les paiements sans pouvoir encaisser, rembourser ni envoyer un lien au nom de la personne.";
+function messageCommun(e: unknown, repli: string, outil = false): string {
   const code = codeDe(e);
-  if (code === "read_only_project") return "Tu ne fais que lire cette session : rien ne se modifie d'ici.";
+  if (code === "impersonation_refused") {
+    const m = detailDe(e).message;
+    return typeof m === "string" && m ? m : REFUS_PRISE_D_IDENTITE;
+  }
+  if (code === "read_only_project") return `Tu ne fais que lire ${outil ? "cette liste" : "cette session"} : rien ne se modifie d'ici.`;
   if (e instanceof ApiError && e.status === 404) return "Cette inscription est introuvable, ou tu n'y as plus accès.";
   const messages = detailDe(e).messages;
   if (Array.isArray(messages) && messages.length > 0) return messages.join(" ");
@@ -68,14 +74,16 @@ export function Registration({ outil = false }: { outil?: boolean }) {
   const fiche = useRegistration(id, registrationId, outil);
   const introuvable = fiche.error instanceof ApiError && (fiche.error.status === 404 || fiche.error.status === 403);
   const page = fiche.data?.contact.name ?? "Inscription";
+  // Le projet vient de la réponse ; l'adresse ne sert que le temps du chargement.
+  const projetId = fiche.data?.outil?.projet.id ?? params.id;
 
   return (
     <div className="flex max-w-[960px] flex-col gap-6">
       {outil ? (
         <Breadcrumb
           steps={[
-            { label: fiche.data?.outil?.projet.nom ?? "Projet", to: `/projets/${params.id}` },
-            { label: fiche.data?.outil?.titre ?? "Participants", to: `/projets/${params.id}/participants/${id}` },
+            { label: fiche.data?.outil?.projet.nom ?? "Projet", to: `/projets/${projetId}` },
+            { label: fiche.data?.outil?.titre ?? "Participants", to: `/projets/${projetId}/participants/${id}` },
           ]}
           current={page}
         />
@@ -175,7 +183,7 @@ function Coordonnees({ fiche, ecrit, annoncer }: Section) {
       onError: (x) => {
         const twin = detailDe(x).duplicate_contact_id;
         setDoublon(Boolean(twin));
-        refus.poser(messageCommun(x, "Les coordonnées n'ont pas été enregistrées. Réessaie dans un instant."), twin ? "coord-email" : null);
+        refus.poser(messageCommun(x, "Les coordonnées n'ont pas été enregistrées. Réessaie dans un instant.", !!fiche.outil), twin ? "coord-email" : null);
       },
     });
   };
@@ -271,7 +279,7 @@ function Inscription({ fiche, ecrit, annoncer }: Section) {
       { ...v, ...(noteEditable ? { internal_note: note.current } : {}) },
       {
         onSuccess: () => annoncer("Inscription enregistrée."),
-        onError: (x) => refus.poser(messageCommun(x, "L'inscription n'a pas été enregistrée. Réessaie dans un instant.")),
+        onError: (x) => refus.poser(messageCommun(x, "L'inscription n'a pas été enregistrée. Réessaie dans un instant.", !!fiche.outil)),
       },
     );
   };
@@ -376,14 +384,14 @@ function Inscription({ fiche, ecrit, annoncer }: Section) {
 }
 
 // ── Paiements et remboursement (irréversible, confirmé dans la page) ────────
-export function refundErrorText(e: unknown): string {
+export function refundErrorText(e: unknown, outil = false): string {
   const code = codeDe(e);
   if (code === "amount_changed") return "Le montant de ce paiement a changé depuis l'ouverture de la fiche : relis-le avant de rembourser.";
   if (code === "not_refundable") {
     const m = detailDe(e).message;
     if (typeof m === "string" && m) return m;
   }
-  return messageCommun(e, "Le remboursement n'a pas été fait. Réessaie dans un instant.");
+  return messageCommun(e, "Le remboursement n'a pas été fait. Réessaie dans un instant.", outil);
 }
 
 function Paiements({ fiche, ecrit, annoncer }: Section) {
@@ -406,7 +414,7 @@ function Paiements({ fiche, ecrit, annoncer }: Section) {
         },
         onError: (x) => {
           setOuvert(null);
-          refus.poser(refundErrorText(x));
+          refus.poser(refundErrorText(x, !!fiche.outil));
         },
       },
     );
@@ -480,11 +488,13 @@ const REFUS_LIEN: Record<string, string> = {
   payment_plan_exists: "Cette inscription a un échéancier : chaque échéance a déjà son lien de paiement.",
   transfer_in_flight: "La personne a déjà lancé un virement par ce lien : les fonds peuvent encore arriver, le lien reste ouvert.",
   stripe_unreachable: "Stripe ne répond pas : le lien n'a pas été annulé. Réessaie dans un instant.",
-  installment_payment: "Ce lien porte une échéance : gère-le depuis l'échéancier de la session.",
   not_pending: "Ce lien n'est plus en attente : il a déjà été payé ou annulé.",
   checkout_in_progress: "La personne vient d'ouvrir ce lien pour payer : il n'a pas été annulé. Réessaie dans un instant.",
 };
-const messageLien = (x: unknown, defaut: string) => REFUS_LIEN[codeDe(x) ?? ""] ?? messageCommun(x, defaut);
+const messageLien = (x: unknown, defaut: string, outil = false) =>
+  codeDe(x) === "installment_payment"
+    ? `Ce lien porte une échéance : gère-le depuis l'échéancier de ${outil ? "la liste" : "la session"}.`
+    : (REFUS_LIEN[codeDe(x) ?? ""] ?? messageCommun(x, defaut, outil));
 
 // ── Le lien de paiement du solde ─────────────────────────────────────────────
 function LienPaiement({ fiche, ecrit, annoncer }: Section) {
@@ -562,7 +572,7 @@ function LienPaiement({ fiche, ecrit, annoncer }: Section) {
                       refus.poser(
                         codeDe(x) === "no_pending_payment"
                           ? "Rien à envoyer : aucun paiement en attente, ou pas d'adresse e-mail."
-                          : messageCommun(x, "Le lien n'est pas parti. Réessaie dans un instant."),
+                          : messageCommun(x, "Le lien n'est pas parti. Réessaie dans un instant.", !!fiche.outil),
                       ),
                   });
                 }}
@@ -595,7 +605,7 @@ function LienPaiement({ fiche, ecrit, annoncer }: Section) {
                       },
                       onError: (x) => {
                         setConfirmerAnnulation(false);
-                        refus.poser(messageLien(x, "Le lien n'a pas été annulé. Réessaie dans un instant."));
+                        refus.poser(messageLien(x, "Le lien n'a pas été annulé. Réessaie dans un instant.", !!fiche.outil));
                       },
                     });
                   }}
@@ -630,7 +640,7 @@ function LienPaiement({ fiche, ecrit, annoncer }: Section) {
                       setViserLien(true);
                     },
                     onError: (x) =>
-                      refus.poser(codeDe(x) === "nothing_due" ? "Rien à régler : l'inscription est à jour." : messageLien(x, "Le lien n'a pas été créé. Réessaie dans un instant.")),
+                      refus.poser(codeDe(x) === "nothing_due" ? "Rien à régler : l'inscription est à jour." : messageLien(x, "Le lien n'a pas été créé. Réessaie dans un instant.", !!fiche.outil)),
                   });
                 }}
                 className={secondaire}
@@ -715,7 +725,7 @@ function Emails({ fiche, ecrit, annoncer }: Section) {
                     refus.poser(
                       codeDe(x) === "no_email"
                         ? "Cette inscription n'a pas d'adresse e-mail : corrige les coordonnées avant d'envoyer."
-                        : messageCommun(x, "La confirmation n'est pas partie. Réessaie dans un instant."),
+                        : messageCommun(x, "La confirmation n'est pas partie. Réessaie dans un instant.", !!fiche.outil),
                     );
                   },
                 });

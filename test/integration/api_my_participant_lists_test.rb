@@ -172,12 +172,27 @@ class ApiMyParticipantListsTest < ActionDispatch::IntegrationTest
     # Un projet sur invitation dont je ne suis pas membre : tout projet actif du hub s'ouvre en lecture seule (#1170), comme en v1.
     ferme = cercle!("Cercle fermé", membre: @autre)
     liste_fermee = ferme.tools.find_by!(kind: "participant_list").root_recording
-    inscrire!("Secret", liste: liste_fermee)
+    rec_ferme = inscrire!("Secret", liste: liste_fermee)
     memberships(:one_wallonie).update_column(:role, "member")
     get "/api/v1/my/participant_lists/#{liste_fermee.id}"
     assert_response :success
     assert_equal true, corps.dig("academy_session", "lecture")
     assert_nil corps.dig("academy_session", "formulaire"), "un lecteur n'a aucun geste"
+
+    # La fiche se lit aussi, sans geste : `writable: false`.
+    get fiche(rec_ferme, liste_fermee)
+    assert_response :success
+    assert_equal false, corps.dig("registration", "writable"), "la fiche d'un lecteur n'a aucun geste"
+
+    # Et rien ne s'écrit par les points d'API des gestes : refus nommé sur la fiche, 404 sur l'argent (le lecteur ne voit pas l'inscription).
+    assert_no_difference -> { Payment.count } do
+      patch "/api/v1/participants/#{rec_ferme.id}", headers: ORIGINE, params: { status: "confirmed" }
+      assert_response :forbidden
+      assert_equal "read_only_project", corps.dig("error", "code")
+      post "/api/v1/payments", headers: ORIGINE, params: { participant_id: rec_ferme.recordable_id, amount_cents: 500, kind: "deposit", status: "paid" }
+      assert_response :not_found
+    end
+    assert_equal "registered", rec_ferme.recordable.reload.status, "la fiche d'un projet que je ne fais que lire ne bouge pas"
   end
 
   test "un jeton sans le scope projecto : 403" do
@@ -247,5 +262,26 @@ class ApiMyParticipantListsTest < ActionDispatch::IntegrationTest
     post "/api/v1/payments/#{paiement.id}/refund", headers: ORIGINE, params: { manual: true }
     assert_response :forbidden
     assert_equal "paid", paiement.reload.status
+
+    # Le périmètre du refus : la relance d'acompte et tout l'échéancier (poser, cocher, envoyer, retirer) en font partie.
+    post "/api/v1/participants/#{rec.id}/remind_deposit", headers: ORIGINE
+    assert_response :forbidden
+    assert_equal "impersonation_refused", corps.dig("error", "code")
+    plan = PaymentPlan.define!(rec.recordable, PaymentPlan.read_rows([ { label: "Solde", amount_euros: "100", due_on: 1.month.from_now.to_date.to_s } ]))
+    echeance = plan.payment_installments.first
+    post "/api/v1/participants/#{rec.recordable_id}/payment_plan/installments/#{echeance.id}/mark_paid", headers: ORIGINE
+    assert_response :forbidden
+    assert_equal "impersonation_refused", corps.dig("error", "code")
+    assert_nil echeance.reload.marked_paid_at, "l'échéance n'est pas cochée au nom de quelqu'un"
+    post "/api/v1/participants/#{rec.recordable_id}/payment_plan/deliver", headers: ORIGINE
+    assert_response :forbidden
+    assert_equal "impersonation_refused", corps.dig("error", "code")
+    post "/api/v1/participants/#{rec.recordable_id}/payment_plan", headers: ORIGINE, as: :json,
+         params: { installments: [ { amount_euros: "50", due_on: 2.months.from_now.to_date.to_s, label: "Autre" } ] }
+    assert_response :forbidden
+    delete "/api/v1/participants/#{rec.recordable_id}/payment_plan", headers: ORIGINE
+    assert_response :forbidden
+    assert_equal "impersonation_refused", corps.dig("error", "code")
+    assert Participant.find(rec.recordable_id).payment_plan, "l'échéancier n'est pas retiré au nom de quelqu'un"
   end
 end

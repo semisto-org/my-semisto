@@ -4,6 +4,8 @@ module Api
       # Parité — cocher une échéance « payée » (argent reçu hors de Terranova),
       # ou défaire ce clic. Jumeau de `PaymentInstallmentsController`.
       class PaymentInstallmentsController < TrainingToolController
+        # Cocher une échéance payée est un geste d'argent : refusé en prise d'identité.
+        before_action :refuse_impersonation_for_payments!, only: %i[mark_paid unmark_paid]
         before_action :load_installment
 
         def mark_paid

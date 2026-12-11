@@ -187,6 +187,60 @@ describe("Participants d'un projet (ancien outil), liste", () => {
   });
 });
 
+const REFUS_IDENTITE = "En prise d'identité, tu regardes les paiements sans pouvoir encaisser, rembourser ni envoyer un lien au nom de la personne.";
+
+// Toute écriture répond 403 `impersonation_refused` (avec ou sans le texte du serveur) ; les lectures passent par `stub()`.
+function refuserLesEcritures(message?: string) {
+  stub();
+  const base = globalThis.fetch as unknown as ReturnType<typeof vi.fn>;
+  vi.stubGlobal(
+    "fetch",
+    vi.fn().mockImplementation((url: string, init?: RequestInit) => {
+      if (init?.method && init.method !== "GET") {
+        return Promise.resolve(new Response(JSON.stringify({ error: { code: "impersonation_refused", ...(message ? { message } : {}) } }), { status: 403 }));
+      }
+      return base(url, init);
+    }),
+  );
+}
+
+describe("Participants d'un projet (ancien outil), prise d'identité", () => {
+  afterEach(() => {
+    cleanup();
+    vi.unstubAllGlobals();
+  });
+
+  it("« Encaisser » refusé en prise d'identité : le message du serveur est dit dans l'alerte du geste", async () => {
+    refuserLesEcritures(REFUS_IDENTITE);
+    renderPage("/projets/11/participants/4");
+    fireEvent.click(await screen.findByRole("button", { name: "Encaisser pour Alice EXEMPLE" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Enregistrer le paiement" }));
+    const encaisser = await screen.findByTestId("encaisser");
+    const alerte = await within(encaisser).findByRole("alert");
+    expect(alerte).toHaveTextContent(REFUS_IDENTITE);
+    expect(alerte).not.toHaveTextContent("Réessaie");
+  });
+
+  it("sans texte du serveur, le refus garde sa phrase en français, jamais « Réessaie dans un instant »", async () => {
+    refuserLesEcritures();
+    renderPage("/projets/11/participants/4");
+    fireEvent.click(await screen.findByRole("button", { name: "Encaisser pour Alice EXEMPLE" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Enregistrer le paiement" }));
+    const alerte = await within(await screen.findByTestId("encaisser")).findByRole("alert");
+    expect(alerte).toHaveTextContent(REFUS_IDENTITE);
+    expect(alerte).not.toHaveTextContent("Réessaie");
+  });
+
+  it("sur la fiche, « Créer un lien de paiement » refusé : le refus s'affiche dans la carte du lien", async () => {
+    refuserLesEcritures(REFUS_IDENTITE);
+    renderPage("/projets/11/participants/4/inscriptions/101");
+    fireEvent.click(await screen.findByRole("button", { name: "Créer un lien de paiement" }));
+    const carte = screen.getByTestId("lien-paiement");
+    await waitFor(() => expect(within(carte).getByRole("alert")).toHaveTextContent(REFUS_IDENTITE));
+    expect(within(carte).getByRole("alert")).not.toHaveTextContent("Réessaie");
+  });
+});
+
 describe("Participants d'un projet (ancien outil), fiche d'une inscription", () => {
   afterEach(() => {
     cleanup();

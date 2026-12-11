@@ -80,7 +80,9 @@ class RedirectionsPortailTest < ActionDispatch::IntegrationTest
     [ "/my/marketplace", "/app/marketplace" ],
     [ "/my/marketplace/new", "/app/marketplace/new" ],
     [ "/my/marketplace/new?kind=rental&inconnu=1", "/app/marketplace/new?kind=rental" ],
-    [ "/my/marketplace?filter=mine&kind=product&q=figuier", "/app/marketplace?filter=mine&kind=product&q=figuier" ]
+    [ "/my/marketplace?filter=mine&kind=product&q=figuier", "/app/marketplace?filter=mine&kind=product&q=figuier" ],
+    [ "/my/marketplace?pay=semos&validated=1&q=figuier&inconnu=1", "/app/marketplace?pay=semos&q=figuier&validated=1" ],
+    [ "/my/notebooks", "/app/member/notebooks" ]
   ].freeze
 
   test "chaque page v1 du portail sans identifiant renvoie vers son écran React, en gardant ses paramètres" do
@@ -245,12 +247,27 @@ class RedirectionsPortailTest < ActionDispatch::IntegrationTest
     assert_response :success
   end
 
-  test "la marketplace filtrée par moyen de paiement ou validation reste servie : l'écran React n'a pas ces filtres" do
+  test "la marketplace filtrée par moyen de paiement ou validation renvoie vers l'écran, qui porte ces filtres ; ?ancienne=1 garde la page v1" do
     entrer_par_le_portail
     get "/my/marketplace?pay=donation"
-    assert_response :success
+    assert_redirected_to "/app/marketplace?pay=donation"
     get "/my/marketplace?validated=1"
+    assert_redirected_to "/app/marketplace?validated=1"
+    get "/my/marketplace", params: { pay: "donation", ancienne: 1 }
     assert_response :success
+    get "/my/marketplace", params: { validated: "1", ancienne: 1 }
+    assert_response :success
+  end
+
+  test "la liste des carnets renvoie vers l'écran même avec une proposition en brouillon, qui y dépose son manuscrit ; ?ancienne=1 garde la page v1" do
+    entrer_par_le_portail
+    Carnet.propose(member: @membre, hub: @hub, attributes: { title: "Les haies fruitières", description: "<div>Planter une haie.</div>" })
+    assert Carnet.proposed_by_member(@membre).drafts.exists?
+    get "/my/notebooks"
+    assert_redirected_to "/app/member/notebooks"
+    get "/my/notebooks", params: { ancienne: 1 }
+    assert_response :success
+    assert_select "[data-testid=my-proposals]"
   end
 
   test "une écriture du portail ne se redirige jamais" do

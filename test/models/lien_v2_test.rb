@@ -165,14 +165,12 @@ class LienV2Test < ActiveSupport::TestCase
     assert_nil LienV2.app_path(liste), "outil éteint"
   end
 
-  test "un outil Participants d'un projet ordinaire a son écran React : la liste, et la fiche d'une inscription" do
+  test "un outil Participants d'un projet ordinaire a son écran React : la liste (et ses inscriptions y mènent)" do
     liste = recording("ParticipantList", id: 90)
     assert_equal "/projets/7/participants/90", LienV2.app_path(liste)
     inscription = recording("Participant", id: 91, parent: liste)
     # Un élément de l'outil s'ouvre sur sa liste ; la fiche a son adresse propre.
     assert_equal "/projets/7/participants/90", LienV2.app_path(inscription)
-    assert_equal "/projets/7/participants/90/inscriptions/91", LienV2.fiche_de_participants(inscription)
-    assert_nil LienV2.fiche_de_participants(liste), "la liste n'est pas une fiche"
   end
 
   test "un outil Participants éteint, d'un gabarit ou du Builder garde sa page v1" do

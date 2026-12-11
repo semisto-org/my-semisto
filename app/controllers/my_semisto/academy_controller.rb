@@ -31,11 +31,10 @@ module MySemisto
         return redirect_to(my_semisto_path("/trainer/#{activity.id}"))
       end
 
-      # Un formateur qui lit la fiche sans y être inscrit y dépose des documents : un
-      # envoi de fichier, que la session du portail ne peut pas faire. Sa fiche reste
-      # en v1.
-      deposant = rights.can_upload?
-      return if !deposant && redirige_vers_react(id: activity.id)
+      # Le dépôt de documents d'un formateur passe par l'envoi direct du membre
+      # (`training_document`, `ApiDirectUpload::MEMBER_PURPOSES`) : l'écran React
+      # (`DepotDocuments`) le porte, la fiche redirige pour lui aussi.
+      return if redirige_vers_react_sauf_ancienne(id: activity.id)
 
       load_fiche(activity)
     end

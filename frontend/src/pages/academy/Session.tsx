@@ -85,7 +85,7 @@ export function Session({ outil = false }: { outil?: boolean }) {
   return (
     <div className="flex max-w-[1280px] flex-col gap-6">
       {outil ? (
-        <Breadcrumb steps={[{ label: page.data?.outil?.projet.nom ?? "Projet", to: `/projets/${params.id}` }]} current={page.data?.outil?.titre ?? "Participants"} />
+        <Breadcrumb steps={[{ label: page.data?.outil?.projet.nom ?? "Projet", to: `/projets/${page.data?.outil?.projet.id ?? params.id}` }]} current={page.data?.outil?.titre ?? "Participants"} />
       ) : (
         <nav aria-label="Fil d'Ariane" className="text-sm text-loam-600">
           <ol className="m-0 flex list-none flex-wrap items-center gap-x-2 p-0">
@@ -648,10 +648,15 @@ function EmailsAuto({ page }: { page: PageSession }) {
 }
 
 // Le message d'un refus de l'API, en français. Les codes nommés d'abord.
-function messageErreur(e: unknown): string {
+// `outil` : dans l'outil Participants d'un projet on parle de la liste, pas de la session.
+function messageErreur(e: unknown, outil = false): string {
   if (e instanceof ApiError) {
-    if (e.code === "participant_already_registered") return "Cette personne est déjà inscrite à la session.";
-    if (e.code === "read_only_project") return "Tu ne fais que lire cette session : ce geste ne t'est pas ouvert.";
+    if (e.code === "impersonation_refused") {
+      const m = (e.details.error as { message?: string } | undefined)?.message;
+      return m || "En prise d'identité, tu regardes les paiements sans pouvoir encaisser, rembourser ni envoyer un lien au nom de la personne.";
+    }
+    if (e.code === "participant_already_registered") return `Cette personne est déjà inscrite à ${outil ? "la liste" : "la session"}.`;
+    if (e.code === "read_only_project") return `Tu ne fais que lire ${outil ? "cette liste" : "cette session"} : ce geste ne t'est pas ouvert.`;
     if (e.code === "already_paid") return "Cette échéance est déjà payée.";
     if (e.code === "nothing_to_remind") return "Rien à relancer : l'acompte est reçu, ou il n'y a pas d'adresse e-mail.";
     if (e.code === "deposit_reminder_already_today") return "Une relance est déjà partie aujourd'hui pour cette inscription.";
@@ -740,7 +745,7 @@ function FormulaireInscription({ gestes, fermer }: { gestes: Gestes; fermer: (no
       </div>
       {inscrire.isError && (
         <p role="alert" className="m-0 text-sm font-semibold text-danger-700">
-          {messageErreur(inscrire.error)}
+          {messageErreur(inscrire.error, !!gestes.page.outil)}
         </p>
       )}
       <div className="flex flex-wrap gap-2">
@@ -848,7 +853,7 @@ function ChoixStatut({ l, gestes }: { l: Inscription; gestes: Gestes }) {
       )}
       {changer.isError && (
         <span role="alert" className="mt-1 text-xs font-semibold text-danger-700">
-          {messageErreur(changer.error)}
+          {messageErreur(changer.error, !!gestes.page.outil)}
         </span>
       )}
     </span>
@@ -916,7 +921,7 @@ function LienOuvert({ l, lien, gestes }: { l: Inscription; lien: { id: number; m
       {annuler.isError && (
         // Une clé par envoi : un second refus identique se remonte et s'annonce.
         <p key={annuler.submittedAt} role="alert" className="m-0 text-sm font-semibold text-danger-700">
-          {messageErreur(annuler.error)}
+          {messageErreur(annuler.error, !!gestes.page.outil)}
         </p>
       )}
     </div>
@@ -1005,7 +1010,7 @@ function Encaisser({ id, l, gestes }: { id: string; l: Inscription; gestes: Gest
         )}
         {encaisser.isError && (
           <p role="alert" className="m-0 text-sm font-semibold text-danger-700">
-            {messageErreur(encaisser.error)}
+            {messageErreur(encaisser.error, !!gestes.page.outil)}
           </p>
         )}
         <button type="submit" data-enregistrer aria-disabled={encaisser.isPending || undefined} className={`${bouton} self-start bg-brand-600 text-white aria-disabled:opacity-60`}>
@@ -1033,7 +1038,7 @@ function Encaisser({ id, l, gestes }: { id: string; l: Inscription; gestes: Gest
             </button>
             {relancer.isError && (
               <p role="alert" className="m-0 text-sm font-semibold text-danger-700">
-                {messageErreur(relancer.error)}
+                {messageErreur(relancer.error, !!gestes.page.outil)}
               </p>
             )}
           </div>
