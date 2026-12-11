@@ -70,26 +70,13 @@ class AdministratioGeneralAssembliesTest < ActionDispatch::IntegrationTest
     assert_response :not_found
   end
 
+  # Bug Michael 2026-07-23 (« Enregistrer » dans le formulaire de l'AG, « Supprimer » d'un document hors du formulaire) :
+  # l'édition est le tiroir React, la règle est prouvée par `Gouvernance.test.tsx` (« retirer un document »).
+
   private
 
   # Fichier uploadable construit en mémoire (pas de fixture disque nécessaire).
   def fixture_file_upload_from_string(content, filename)
     Rack::Test::UploadedFile.new(StringIO.new(content), "text/plain", original_filename: filename)
-  end
-  # Bug Michael 2026-07-23 : avec des documents attachés, le bouton Enregistrer
-  # sortait du formulaire (chaque « Supprimer » est un form ; imbriqué, il éjecte
-  # le submit). La liste des documents doit vivre HORS du form de l'AG.
-  test "édition avec documents : Enregistrer dans le form, Supprimer hors du form" do
-    assembly = @hub.general_assemblies.create!(held_on: Date.current + 1.month)
-    assembly.documents.attach(io: StringIO.new("premier"), filename: "un.txt", content_type: "text/plain")
-
-    get edit_administratio_general_assembly_path(assembly)
-    assert_response :success
-    # Le submit est bien DANS le formulaire de l'AG.
-    assert_select "form[data-testid=assembly-form] input[type=submit]"
-    # Le « Supprimer » d'un document n'est PAS imbriqué dans ce formulaire…
-    assert_select "form[data-testid=assembly-form] [data-testid=purge-document]", count: 0
-    # …il vit dans la section documents, hors du form.
-    assert_select "[data-testid=attached-documents] [data-testid=purge-document]"
   end
 end
