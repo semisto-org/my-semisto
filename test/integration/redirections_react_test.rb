@@ -305,11 +305,10 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
     end
   end
 
-  test "Réglages du hub : ce que l'écran React ne couvre pas reste servi par la v1" do
-    # Les catégories financières (accord à l'admin du hub : à venir) et la fusion de personnes n'ont pas d'écran de hub.
-    get hub_settings_finance_categories_path
+  test "Réglages du hub : `?ancienne=1` garde les catégories financières et la fusion de personnes en v1" do
+    get hub_settings_finance_categories_path(ancienne: 1)
     assert_response :success
-    get adminland_new_people_merge_path
+    get adminland_new_people_merge_path(ancienne: 1)
     assert_response :success
   end
 
@@ -1905,11 +1904,116 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
     assert_redirected_to calendar_path(month: "2026-11", ancienne: 1)
   end
 
+  # Les dernières pages v1 servies faute de parité : leur écran React existe maintenant (PR « restes »).
+  def decor_restes
+    @projet_restes = Project.create!(hub: @hub, name: "Verger des restes", kind: "circle", creator: @user)
+    @projet_restes.project_memberships.create!(user: @user)
+    @salon = @projet_restes.install_tool!(kind: "campfire", name: "Chat", creator: @user)
+    @agenda = @projet_restes.install_tool!(kind: "schedule", creator: @user)
+    @liste_vide = Recording.compose!(bucket: @projet_restes, creator: @user, recordable: ParticipantList.new, title: "Participants")
+    @survivant = users(:two)
+    @absorbe = User.create!(email_address: "doublon@exemple.org", first_name: "Doublon", last_name: "Exemple", password: "secret-secret-1")
+    @hub.memberships.create!(user: @absorbe, role: "member")
+  end
+
+  def lignes_restes
+    base = "/app/projets/#{@projet_restes.id}"
+    [
+      [ "tools#edit", edit_project_tool_path(@projet_restes, @salon), "#{base}/reglages/outils/#{@salon.id}" ],
+      [ "hubs#index", hubs_path, "/app/hubs" ],
+      [ "hub_settings/finance_categories#index", hub_settings_finance_categories_path, "/app/hub/reglages/categories-financieres" ],
+      [ "adminland/people_merges#new", adminland_new_people_merge_path(survivor_id: @survivant.id, absorbed_id: @absorbe.id),
+        "/app/hub/settings/people-merges?absorbed_id=#{@absorbe.id}&survivor_id=#{@survivant.id}" ],
+      [ "participant_lists#show", participant_list_path(@liste_vide), base ]
+    ]
+  end
+
+  test "les derniers restes de la v1 redirigent vers leur écran React" do
+    decor_restes
+    lignes_restes.each do |cle, v1, react|
+      get v1
+      assert_redirected_to react, "#{cle} (#{v1})"
+    end
+    get edit_project_tool_path(@projet_restes, @agenda)
+    assert_redirected_to "/app/projets/#{@projet_restes.id}/reglages/outils/#{@agenda.id}"
+  end
+
+  test "restes : `?ancienne=1`, le cadre Turbo et la prise d'identité gardent la page v1" do
+    decor_restes
+    [ edit_project_tool_path(@projet_restes, @salon), hubs_path, hub_settings_finance_categories_path,
+      adminland_new_people_merge_path(survivor_id: @survivant.id, absorbed_id: @absorbe.id), participant_list_path(@liste_vide) ].each do |chemin|
+      get chemin, params: { ancienne: 1 }
+      assert_not response.redirect?, "#{chemin} ?ancienne=1 → #{response.location}"
+    end
+    get edit_project_tool_path(@projet_restes, @salon), headers: { "Turbo-Frame" => "tool_edit" }
+    assert_not response.redirect?, "un cadre Turbo n'est jamais redirigé"
+
+    @user.update!(superadmin: true)
+    @projet_restes.project_memberships.find_or_create_by!(user: @survivant)
+    post network_impersonations_path, params: { user_id: @survivant.id, hub_id: @hub.id }
+    [ hubs_path, hub_settings_finance_categories_path ].each do |chemin|
+      get chemin
+      assert_not response.redirect? && response.location.to_s.include?("/app/"), "#{chemin} en prise d'identité → #{response.location}"
+    end
+  end
+
+  test "restes : sans droit le refus reste un refus, sans connexion la porte d'entrée" do
+    decor_restes
+    sign_out
+    lignes_restes.each do |cle, v1, _|
+      get v1
+      assert_redirected_to new_session_path, cle
+    end
+    sign_in_as @survivant
+    post switch_hub_path(@hub)
+    [ hub_settings_finance_categories_path, adminland_new_people_merge_path ].each do |chemin|
+      get chemin
+      assert_redirected_to root_path, "#{chemin} : un simple membre ne passe pas"
+    end
+  end
+
+  test "restes : un outil ou un projet d'un autre hub reste un 404, jamais une redirection" do
+    decor_restes
+    etranger = Project.create!(hub: @other_hub, name: "Ailleurs", kind: "circle", creator: @user)
+    salon = etranger.install_tool!(kind: "campfire", name: "Chat", creator: @user)
+    liste = Recording.compose!(bucket: etranger, creator: @user, recordable: ParticipantList.new, title: "Participants")
+    [ edit_project_tool_path(etranger, salon), participant_list_path(liste), edit_project_tool_path(@projet_restes, 0) ].each do |chemin|
+      get chemin
+      assert_response :not_found, chemin
+    end
+  end
+
+  test "restes : la fusion n'emporte dans l'adresse que des membres du hub" do
+    decor_restes
+    etranger = User.create!(email_address: "ailleurs-fusion@exemple.org", first_name: "Ève", last_name: "Ailleurs", password: "secret-secret-1")
+    @other_hub.memberships.create!(user: etranger, role: "member")
+    get adminland_new_people_merge_path(survivor_id: @survivant.id, absorbed_id: etranger.id)
+    assert_not_includes response.location.to_s, etranger.id.to_s
+  end
+
+  test "restes : sans hub, `/hubs` garde la page v1 « Aucun hub »" do
+    sign_out
+    seul = User.create!(email_address: "sans-hub@exemple.org", first_name: "Sans", last_name: "Hub", password: "secret-secret-1")
+    sign_in_as seul
+    get hubs_path
+    assert_not response.redirect? && response.location.to_s.include?("/app/"), response.location.to_s
+  end
+
+  test "restes : un outil Participants qui porte des inscriptions garde la page v1" do
+    decor_restes
+    categorie = Recording.compose!(bucket: @projet_restes, creator: @user, parent: @liste_vide,
+                                   recordable: ParticipantCategory.new(label: "Plein tarif", price_cents: 25000, quota: 8), title: "Plein tarif")
+    assert categorie.persisted?
+    get participant_list_path(@liste_vide)
+    assert_not response.redirect? && response.location.to_s.include?("/app/"), response.location.to_s
+  end
+
   test "la table RedirectionReact n'a pas d'entrée sans ligne ici, ni l'inverse (sauf les fils, testés à part)" do
     decor_projets
     decor_reglages_fin
     decor_transverse
-    assert_equal (RedirectionReact::ENTREES.keys.reject { |cle| cle.start_with?("my_semisto/") } - [ "academio/experience_conversations#show" ]).sort, (lignes + lignes_reglages + lignes_projets + lignes_outils + lignes_pages_de_projet + lignes_gestes + lignes_evenements + lignes_transverses + lignes_reglages_fin + lignes_calendrier + lignes_taches).map(&:first).sort
+    decor_restes
+    assert_equal (RedirectionReact::ENTREES.keys.reject { |cle| cle.start_with?("my_semisto/") } - [ "academio/experience_conversations#show" ]).sort, (lignes + lignes_reglages + lignes_projets + lignes_outils + lignes_pages_de_projet + lignes_gestes + lignes_evenements + lignes_transverses + lignes_reglages_fin + lignes_calendrier + lignes_taches + lignes_restes).map(&:first).sort
   end
 
   test "le fil d'une conversation Experience : id du hub redirigé vers son fil React" do

@@ -3149,6 +3149,7 @@ end
       get "my/hub/reglages/poles", to: "my_hub_reglages#poles"
       get "my/hub/reglages/outils", to: "my_hub_reglages#outils"
       get "my/hub/reglages/categories-messages", to: "my_hub_reglages#categories_messages"
+      get "my/hub/reglages/categories-financieres", to: "my_hub_reglages#categories_financieres"
       get "my/hub/reglages/types-reunion", to: "my_hub_reglages#types_reunion"
       get "my/hub/reglages/projets", to: "my_hub_reglages#projets"
       get "my/hub/reglages/modeles", to: "my_hub_reglages#modeles"
@@ -3487,6 +3488,8 @@ end
       # personne impersonée doit pouvoir sortir depuis n'importe quel écran.
       resource :impersonation, only: :destroy
       patch "impersonation/banner", to: "impersonations#banner", as: :impersonation_banner
+      # v2 : « Changer de hub » (v1 `POST /hubs/:id/switch`) : le hub de la session, que lisent les écrans d'un hub.
+      put "my/current_hub", to: "my_current_hub#update"
       # Phase 7 — catalogue botanique GLOBAL (Planto), lecture ouverte. Hors
       # isolation par hub (donnée globale). `species` est incomptable → chemins
       # /plant/species et /plant/species/:id.

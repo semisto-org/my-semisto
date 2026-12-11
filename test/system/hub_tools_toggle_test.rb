@@ -22,7 +22,7 @@ class HubToolsToggleTest < ApplicationSystemTestCase
   # « la première adhésion » : on choisit explicitement, par le vrai sélecteur de
   # hub, sinon le projet du test serait cherché dans le mauvais tenant.
   def bascule_sur_le_hub!
-    visit hubs_path
+    visit hubs_path(ancienne: 1)
     within("[data-testid=hub-list] li", text: @hub.name) { click_button I18n.t("hubs.switch") }
     assert_no_current_path hubs_path, wait: ATTENTE_SERVEUR
   end

@@ -84,6 +84,7 @@ describe("App", () => {
         "Outils d'équipe",
         "Academy",
         "Contacts",
+        "Changer de hub",
         "Pour toi",
         "Tout",
         "Signets",

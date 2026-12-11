@@ -10,7 +10,7 @@ class HubInvitationsTest < ApplicationSystemTestCase
     Membership.find_or_create_by!(user: @user, hub: @hub).update!(role: "admin")
     @projet = Project.create!(hub: @hub, name: "Verger nord", kind: "circle", creator: @user)
     sign_in_as @user
-    visit hubs_path
+    visit hubs_path(ancienne: 1)
     within("[data-testid=hub-list] li", text: @hub.name) { click_button I18n.t("hubs.switch") }
     assert_no_current_path hubs_path, wait: ATTENTE_SERVEUR
   end

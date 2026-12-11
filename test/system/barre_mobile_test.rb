@@ -39,7 +39,7 @@ class BarreMobileTest < ApplicationSystemTestCase
 
   test "à 320 et 390 px, la barre tient dans l'écran et « Plus » garde des cibles de 44 px" do
     sign_in_as @user
-    visit hubs_path
+    visit hubs_path(ancienne: 1)
     within("[data-testid=hub-list] li", text: @hub.name) { click_button I18n.t("hubs.switch") }
     assert_no_current_path hubs_path, wait: ATTENTE_SERVEUR
 

@@ -1,5 +1,5 @@
 import { QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { makeQueryClient, routes } from "../../app/App";
@@ -19,18 +19,20 @@ const LIEN: Outil = { id: 72, kind: "external_link", name: "Drive", enabled: tru
 const CARTE: Outil = { id: 74, kind: "designer_map", name: "Carte", enabled: true, custom_name: "Carte", default_name: "Semisto Designer", url: "https://designer.semisto.org/maps/42", removable: true, url_kind: true, description: null, reglages: [] };
 const AVEC_CASE: Outil = { ...BASE, id: 73, kind: "campfire", name: "Salon", reglages: [{ cle: "auto_subscribe", actif: true, libelle: "Abonner les membres du projet", aide: "Décoché, personne n'est abonné d'office." }] };
 
-const REGLAGES = (outils: Outil[]): ReglagesDuProjet => ({
+const CALENDRIER: Outil = { ...BASE, id: 75, kind: "schedule", name: "Agenda des visites", custom_name: "Agenda des visites", default_name: "Calendrier", reglages: [{ cle: "show_dated_todos", actif: true, libelle: "Afficher les tâches datées", aide: "Décoché, l'instance ne montre que des événements." }] };
+
+const REGLAGES = (outils: Outil[], horsOnglets: Outil[] = []): ReglagesDuProjet => ({
   projet: {
     id: 7, name: "Verger des Sources", hub_id: 2, kind: "Standard", access: "invite_only", hq: false, archived: false,
     description_editable: true, description_html: null, starts_on: null, ends_on: null, nova_watch: false, pole_id: null, folder_id: null, image_url: null,
   },
   dossiers: [],
-  poles: [], outils, ajoutables: [], peut_archiver: true, peut_jeter: false, corbeille_jours: 30,
+  poles: [], outils, outils_hors_onglets: horsOnglets, ajoutables: [], peut_archiver: true, peut_jeter: false, corbeille_jours: 30,
 });
 
 type Appel = { url: string; method: string; body?: Record<string, unknown>; hub: string | null };
 
-function stub(outils: Outil[], refus: Record<string, [unknown, number]> = {}) {
+function stub(outils: Outil[], refus: Record<string, [unknown, number]> = {}, horsOnglets: Outil[] = []) {
   const appels: Appel[] = [];
   vi.stubGlobal(
     "fetch",
@@ -43,7 +45,7 @@ function stub(outils: Outil[], refus: Record<string, [unknown, number]> = {}) {
       if (url.endsWith("/me")) return json(ME);
       const r = refus[`${method} ${url.replace(/^.*\/api\/v1/, "")}`];
       if (r) return json(...r);
-      if (url.endsWith("/my/projects/7/settings")) return json({ project_settings: REGLAGES(outils) });
+      if (url.endsWith("/my/projects/7/settings")) return json({ project_settings: REGLAGES(outils, horsOnglets) });
       if (method === "PATCH" || method === "DELETE") return method === "DELETE" ? Promise.resolve(new Response(null, { status: 204 })) : json({ tool: { id: 1 } });
       if (url.includes("/my/projects?vue=")) return json({ my_projects: { vue: "miens", hubs: [], projets: [] } });
       return json({}, 404);
@@ -173,5 +175,28 @@ describe("Réglages d'un outil", () => {
     renderPage("/projets/7/reglages");
     expect(await screen.findByRole("link", { name: "Réglages de Drive" })).toHaveAttribute("href", "/projets/7/reglages/outils/72");
     expect(screen.getByRole("link", { name: "Réglages de Tableau de messages" })).toHaveAttribute("href", "/projets/7/reglages/outils/71");
+  });
+
+  it("le Chat et le Calendrier n'ont pas d'onglet : la liste des onglets y mène, et leurs réglages sont les mêmes", async () => {
+    const appels = stub([BASE], {}, [AVEC_CASE, CALENDRIER]);
+    renderPage("/projets/7/reglages");
+    const section = await screen.findByTestId("outils-hors-onglets");
+    expect(within(section).getByRole("link", { name: "Réglages de Salon" })).toHaveAttribute("href", "/projets/7/reglages/outils/73");
+    expect(within(section).getByRole("link", { name: "Réglages de Agenda des visites" })).toHaveAttribute("href", "/projets/7/reglages/outils/75");
+    cleanup();
+
+    renderPage("/projets/7/reglages/outils/75");
+    const afficher = await screen.findByRole("checkbox", { name: /Afficher les tâches datées/ });
+    expect(afficher).toBeChecked();
+    fireEvent.click(afficher);
+    fireEvent.click(screen.getByRole("button", { name: "Enregistrer" }));
+    await waitFor(() => expect(appels.filter((a) => a.method === "PATCH").at(-1)?.body).toEqual({ name: "Agenda des visites", settings: { show_dated_todos: false } }));
+  });
+
+  it("un projet sans Chat ni Calendrier n'affiche pas la section", async () => {
+    stub([BASE]);
+    renderPage("/projets/7/reglages");
+    await screen.findByRole("link", { name: "Réglages de Tableau de messages" });
+    expect(screen.queryByTestId("outils-hors-onglets")).toBeNull();
   });
 });

@@ -54,6 +54,9 @@ export type ReglagesDuProjet = {
   dossiers: { id: number; name: string }[];
   poles: { id: number; label: string }[];
   outils: Outil[];
+  // Le Chat (ses salons) et le Calendrier : hors des onglets, mais leurs réglages d'instance (nom, case propre au type,
+  // retrait d'une instance vide) sont ceux de n'importe quel outil (`tools#edit` en v1).
+  outils_hors_onglets: Outil[];
   // Les outils qu'on peut encore ajouter : messages, tâches, documents (un
   // seul chacun) et les liens externes (autant qu'on veut).
   ajoutables: { kind: string; label: string; url_required: boolean }[];

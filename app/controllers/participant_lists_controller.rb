@@ -18,6 +18,15 @@ class ParticipantListsController < ApplicationController
     # outil Participants posé sur un projet qui n'est pas une formation.
     return vers_ecran_react(@list, nil, garder: %i[collect]) if @activity.academy?
 
+    # Un outil Participants posé sur un projet qui n'est pas une formation : la v2 ne sait plus le poser
+    # (`Tool::UNINSTALLABLE_KINDS`, `Project#participant_list_root` ne sert que les sessions Academy), et son écran
+    # n'a pas de jumeau React. Une liste VIDE n'a rien à montrer ni à perdre : on mène à l'accueil React du projet. Une
+    # liste qui porte des inscriptions, des tarifs ou des packs (données d'avant) garde la page v1, que seule elle lit ;
+    # `?ancienne=1` la garde servie aussi.
+    if @list.children.active.none? && !@activity.is_template? && !@activity.builder?
+      return if redirige_ecran_du_hub_vers_react(id: @list.id, projet: @activity.id)
+    end
+
     @categories = @list.children.where(recordable_type: "ParticipantCategory").active.order(:created_at)
 
     recs = @list.children.where(recordable_type: "Participant").active

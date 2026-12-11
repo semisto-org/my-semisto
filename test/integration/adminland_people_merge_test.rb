@@ -23,7 +23,7 @@ class AdminlandPeopleMergeTest < ActionDispatch::IntegrationTest
     Recording.compose!(bucket: projet, creator: @absorbed, parent: board,
                        recordable: Message.new, title: "Un message")
 
-    get adminland_new_people_merge_path(survivor_id: @survivor.id, absorbed_id: @absorbed.id)
+    get adminland_new_people_merge_path(survivor_id: @survivor.id, absorbed_id: @absorbed.id, ancienne: 1)
     assert_response :success
     assert_select "[data-testid=merge-step2]"
     assert_select "[data-testid=merge-counts]" do |noeuds|
@@ -49,7 +49,7 @@ class AdminlandPeopleMergeTest < ActionDispatch::IntegrationTest
   test "un compte multi-hub bloque l'admin, pas le superadmin" do
     Membership.create!(user: @absorbed, hub: hubs(:catalunya), role: "member")
 
-    get adminland_new_people_merge_path(survivor_id: @survivor.id, absorbed_id: @absorbed.id)
+    get adminland_new_people_merge_path(survivor_id: @survivor.id, absorbed_id: @absorbed.id, ancienne: 1)
     assert_select "[data-testid=merge-blocked]"
     assert_select "[data-testid=merge-step2]", count: 0
 
@@ -64,7 +64,7 @@ class AdminlandPeopleMergeTest < ActionDispatch::IntegrationTest
   end
 
   test "deux fois la même personne : refusé" do
-    get adminland_new_people_merge_path(survivor_id: @survivor.id, absorbed_id: @survivor.id)
+    get adminland_new_people_merge_path(survivor_id: @survivor.id, absorbed_id: @survivor.id, ancienne: 1)
     assert_select "[data-testid=merge-blocked]"
     assert_select "[data-testid=merge-step2]", count: 0
   end

@@ -42,6 +42,9 @@ const RAPPORTS: Entry = { label: "Rapports", icon: "sondages", to: "/rapports" }
 // « Prendre l'identité » : aux seuls superadmins (v1 : le menu de saut).
 const PRISE_IDENTITE: Entry = { label: "Prendre l'identité", icon: "espaceMembre", to: "/network/impersonations" };
 
+// « Changer de hub » : le sélecteur de la v1 (`/hubs`, lien du menu de saut pour qui a plusieurs hubs).
+const CHANGER_DE_HUB: Entry = { label: "Changer de hub", icon: "tout", to: "/hubs" };
+
 // « Espace membre » : comme l'interrupteur « Membre / Hub » du bas de la barre
 // v1, seulement pour qui a une porte sur le portail membre (`me.espace_membre`).
 const ESPACE_MEMBRE: Entry = { label: "Espace membre", icon: "espaceMembre", to: "/member" };
@@ -108,6 +111,7 @@ function ShellEquipe() {
     ...(me.data?.grants.includes("contacto") ? [CONTACTS] : []),
     ...(me.data?.apercu_rapports ? [RAPPORTS] : []),
     ...(me.data?.superadmin ? [PRISE_IDENTITE] : []),
+    ...(me.data && me.data.hubs.length > 1 ? [CHANGER_DE_HUB] : []),
   ];
   // Les lentilles se rangent juste avant « Pour toi ».
   const coupe = ENTRIES.findIndex((e) => e.label === "Pour toi");

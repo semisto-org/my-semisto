@@ -144,7 +144,7 @@ class PermaToolbarCompletenessTest < ActionDispatch::IntegrationTest
 
     # La corbeille, la réassignation et les modèles mènent à leur écran React : on ne prouve la barre que
     # sur les écrans descendus encore servis par la v1 (le gabarit et la barre sont ceux de tous).
-    [ hub_settings_finance_categories_path ].each do |chemin|
+    [ hub_settings_finance_categories_path(ancienne: 1) ].each do |chemin|
       get chemin
       assert_response :success, chemin
 

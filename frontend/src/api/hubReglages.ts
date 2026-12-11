@@ -169,6 +169,20 @@ function lecture<T>(ecran: string, cle: string, enabled: boolean) {
   };
 }
 
+// Les catégories des dépenses et des recettes (v1 `/hub_settings/finance_categories`).
+export type CoteCategorie = "expense" | "revenue" | "both";
+export type CategorieFinanciere = { id: number; libelle: string; cote: CoteCategorie; actif: boolean };
+export type ReglagesCategoriesFinancieres = CadreReglages & { categories: CategorieFinanciere[]; cotes: CoteCategorie[] };
+
+export const useReglagesCategoriesFinancieres = (enabled = true) =>
+  useQuery(lecture<ReglagesCategoriesFinancieres>("categories-financieres", "hub_reglages_categories_financieres", enabled));
+export const useCreerCategorieFinanciere = () =>
+  useEcriture<{ label: string; kind: CoteCategorie }, unknown>((v) => api("/hub_settings/finance_categories", { method: "POST", body: v }));
+export const useModifierCategorieFinanciere = () =>
+  useEcriture<{ id: number; label?: string; kind?: CoteCategorie; enabled?: boolean }, unknown>(({ id, ...v }) =>
+    api(`/hub_settings/finance_categories/${id}`, { method: "PATCH", body: v }),
+  );
+
 export const useReglagesPoles = (enabled = true) => useQuery(lecture<ReglagesPoles>("poles", "hub_reglages_poles", enabled));
 export const useReglagesOutils = (enabled = true) => useQuery(lecture<ReglagesOutils>("outils", "hub_reglages_outils", enabled));
 export const useReglagesCategories = (enabled = true) => useQuery(lecture<ReglagesCategories>("categories-messages", "hub_reglages_categories", enabled));

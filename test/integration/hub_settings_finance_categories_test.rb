@@ -24,7 +24,7 @@ class HubSettingsFinanceCategoriesTest < ActionDispatch::IntegrationTest
     patch hub_settings_finance_category_path(category), params: { finance_category: { enabled: false } }
     assert_not category.reload.enabled?
 
-    get hub_settings_finance_categories_path
+    get hub_settings_finance_categories_path(ancienne: 1)
     assert_response :success
     assert_match "Matériel &amp; outillage", response.body
   end

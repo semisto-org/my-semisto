@@ -52,7 +52,7 @@ class DocsFilesPagesTest < ApplicationSystemTestCase
       title: "Doc partagé")
 
     sign_in_as @user
-    visit hubs_path
+    visit hubs_path(ancienne: 1)
     within("[data-testid=hub-list] li", text: @hub.name) { js_click("button", text: I18n.t("hubs.switch")) }
     assert_no_current_path hubs_path, wait: ATTENTE_SERVEUR
 
