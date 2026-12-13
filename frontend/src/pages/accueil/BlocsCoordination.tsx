@@ -1,7 +1,7 @@
 import { useAccueilAcademy, type SessionAcademy } from "../../api/academy";
 import { euros, useAccueilAdministratif, type LigneATraiter } from "../../api/administratif";
 import { useMe } from "../../api/me";
-import { moisCourt, numeroDuJour } from "../../lib/dates";
+import { jourDe, moisCourt, numeroDuJour, plageCourte } from "../../lib/dates";
 import { Lien } from "../academy/CadreAcademy";
 
 // Les blocs de coordination de l'accueil, d'après la maquette « 4 · Coordination » :
@@ -26,14 +26,24 @@ export function BlocsCoordination() {
   const academy = useAccueilAcademy(null, grants.includes("academio"));
   const administratif = useAccueilAdministratif({}, grants.includes("administratio"));
 
-  const sessions = (academy.data?.a_venir ?? []).filter((s) => !s.annulee).slice(0, SESSIONS_MAX);
-  const lignes = (administratif.data?.a_traiter?.lignes ?? []).slice(0, LIGNES_MAX);
+  // « À venir » côté serveur veut dire « ni terminée ni annulée » : une session
+  // passée qu'on n'a pas clôturée y reste. L'accueil ne garde que celles qui
+  // finissent aujourd'hui ou plus tard ; les sessions sans date viennent après.
+  const aujourdhui = jourDe(new Date());
+  const toutes = (academy.data?.a_venir ?? []).filter((s) => !s.annulee);
+  const sessions = [...toutes.filter((s) => s.du && (s.au ?? s.du) >= aujourdhui), ...toutes.filter((s) => !s.du)].slice(0, SESSIONS_MAX);
+  // Le serveur range les lignes dans l'ordre du geste ; l'accueil met l'urgent
+  // en tête pour ne jamais le couper, et compte ce qu'il ne montre pas.
+  const toutesLignes = administratif.data?.a_traiter?.lignes ?? [];
+  const rangees = [...toutesLignes.filter((l) => l.ton === "urgent"), ...toutesLignes.filter((l) => l.ton !== "urgent")];
+  const lignes = rangees.slice(0, LIGNES_MAX);
+  const autres = rangees.length - lignes.length;
   if (sessions.length === 0 && lignes.length === 0) return null;
 
   return (
     <div className="grid gap-5 lg:grid-cols-2">
       {sessions.length > 0 && <SessionsAVenir sessions={sessions} />}
-      {lignes.length > 0 && <AdministratifATraiter lignes={lignes} />}
+      {lignes.length > 0 && <AdministratifATraiter lignes={lignes} autres={autres} />}
     </div>
   );
 }
@@ -62,6 +72,7 @@ function SessionsAVenir({ sessions }: { sessions: SessionAcademy[] }) {
                 <span aria-hidden="true" className="size-12 flex-none rounded-xl bg-loam-100" />
               )}
               <span className="min-w-0 flex-1">
+                {s.du && <span className="sr-only">{plageCourte(s.du, s.au)} : </span>}
                 <b className="block truncate text-[15px] font-black">{s.nom}</b>
                 <span className="block truncate text-sm text-loam-600">{s.lieu ?? "Lieu à préciser"}</span>
                 {s.capacite ? <Remplissage inscrits={s.inscrits} capacite={s.capacite} /> : null}
@@ -87,12 +98,12 @@ function Remplissage({ inscrits, capacite }: { inscrits: number; capacite: numbe
 }
 
 const TON: Record<LigneATraiter["ton"], string> = {
-  urgent: "bg-red-100 text-red-800",
-  a_faire: "bg-amber-100 text-amber-900",
+  urgent: "bg-danger-100 text-danger-700",
+  a_faire: "bg-humus-100 text-humus-700",
   association: "bg-brand-100 text-brand-800",
 };
 
-function AdministratifATraiter({ lignes }: { lignes: LigneATraiter[] }) {
+function AdministratifATraiter({ lignes, autres }: { lignes: LigneATraiter[]; autres: number }) {
   return (
     <section aria-labelledby="t-administratif" className={carte}>
       <div className={tete}>
@@ -100,7 +111,7 @@ function AdministratifATraiter({ lignes }: { lignes: LigneATraiter[] }) {
           Administratif à traiter
         </h2>
         <Lien url="/app/administratif" className={lienTete}>
-          Ouvrir
+          Tout l'Administratif
         </Lien>
       </div>
       <ul className="m-0 list-none p-0">
@@ -118,6 +129,11 @@ function AdministratifATraiter({ lignes }: { lignes: LigneATraiter[] }) {
           </li>
         ))}
       </ul>
+      {autres > 0 && (
+        <p className="m-0 mt-2 text-sm text-loam-600">
+          Et {autres} autre{autres > 1 ? "s" : ""} chose{autres > 1 ? "s" : ""} à traiter dans l'Administratif.
+        </p>
+      )}
     </section>
   );
 }

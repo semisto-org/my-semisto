@@ -210,7 +210,7 @@ describe("Accueil", () => {
 
   it("coordination : sessions Academy et Administratif à traiter, seulement avec la lentille", async () => {
     const meLentilles = { me: { ...ME.me, grants: ["academio", "administratio"] } };
-    const session = { id: 4, nom: "Taille des fruitiers", url: "/app/academy/sessions/4", type: null, couleur: "#b01a19", du: "2026-12-05", au: "2026-12-05", statut: null, annulee: false, lieu: "Les 4 Sources", inscrits: 14, capacite: 16, workflow: null };
+    const session = { id: 4, nom: "Taille des fruitiers", url: "/app/academy/sessions/4", type: null, couleur: "#b01a19", du: "2099-01-05", au: "2099-01-05", statut: null, annulee: false, lieu: "Les 4 Sources", inscrits: 14, capacite: 16, workflow: null };
     const ligne = { cle: "depenses", libelle: "Dépenses sans justificatif", indice: null, ton: "a_faire", nombre: 7, montant_cents: 125000, url: "/app/administratif/depenses" };
     vi.stubGlobal(
       "fetch",
@@ -223,9 +223,9 @@ describe("Accueil", () => {
                 : url.includes("/agenda?")
                   ? { agenda: agenda([]) }
                   : url.includes("/my/academy/activities")
-                    ? { academy_activities: { a_venir: [session, { ...session, id: 5, annulee: true, nom: "Annulée" }], passees: [] } }
+                    ? { academy_activities: { a_venir: [{ ...session, id: 6, nom: "Octobre jamais clôturée", du: "2026-10-01", au: "2026-10-01" }, session, { ...session, id: 5, annulee: true, nom: "Annulée" }], passees: [] } }
                     : url.includes("/my/administratif/accueil")
-                      ? { administratif_accueil: { a_traiter: { total: 7, lignes: [ligne] } } }
+                      ? { administratif_accueil: { a_traiter: { total: 13, lignes: [ligne, { ...ligne, cle: "a" }, { ...ligne, cle: "b" }, { ...ligne, cle: "c" }, { ...ligne, cle: "d" }, { ...ligne, cle: "cotisations", ton: "urgent", libelle: "Cotisations en retard", nombre: 2, montant_cents: null }] } } }
                       : meLentilles,
             ),
             { status: 200 },
@@ -237,8 +237,13 @@ describe("Accueil", () => {
     const sessions = (await screen.findByRole("heading", { name: "Sessions Academy à venir" })).closest("section")!;
     expect(within(sessions).getByRole("link", { name: /Taille des fruitiers.*14 sur 16 places/ })).toHaveAttribute("href", "/academy/sessions/4");
     expect(within(sessions).queryByText("Annulée")).not.toBeInTheDocument();
+    expect(within(sessions).queryByText("Octobre jamais clôturée")).not.toBeInTheDocument();
     const admin = (await screen.findByRole("heading", { name: "Administratif à traiter" })).closest("section")!;
-    expect(within(admin).getByRole("link", { name: /^7 Dépenses sans justificatif/ })).toHaveTextContent("1 250,00 €");
+    const liens = within(admin).getAllByRole("link").filter((l) => l.getAttribute("href") !== "/administratif");
+    expect(liens[0]).toHaveAccessibleName(/^2 Cotisations en retard/);
+    expect(liens).toHaveLength(4);
+    expect(within(admin).getByText("Et 2 autres choses à traiter dans l'Administratif.")).toBeInTheDocument();
+    expect(within(admin).getAllByRole("link", { name: /^7 Dépenses sans justificatif/ })[0]).toHaveTextContent("1 250,00 €");
   });
 
   it("coordination : sans lentille, aucun bloc ni requête", async () => {
