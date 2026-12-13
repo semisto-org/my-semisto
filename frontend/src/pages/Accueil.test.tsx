@@ -208,6 +208,48 @@ describe("Accueil", () => {
     expect(within(semaine).getByRole("link", { name: /Ouvrir l'agenda/ })).toHaveAttribute("href", "/agenda?vue=semaine&date=2026-11-30&scope=moi");
   });
 
+  it("coordination : sessions Academy et Administratif à traiter, seulement avec la lentille", async () => {
+    const meLentilles = { me: { ...ME.me, grants: ["academio", "administratio"] } };
+    const session = { id: 4, nom: "Taille des fruitiers", url: "/app/academy/sessions/4", type: null, couleur: "#b01a19", du: "2026-12-05", au: "2026-12-05", statut: null, annulee: false, lieu: "Les 4 Sources", inscrits: 14, capacite: 16, workflow: null };
+    const ligne = { cle: "depenses", libelle: "Dépenses sans justificatif", indice: null, ton: "a_faire", nombre: 7, montant_cents: 125000, url: "/app/administratif/depenses" };
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockImplementation((url: string) =>
+        Promise.resolve(
+          new Response(
+            JSON.stringify(
+              url.endsWith("/home")
+                ? { home: PLEIN }
+                : url.includes("/agenda?")
+                  ? { agenda: agenda([]) }
+                  : url.includes("/my/academy/activities")
+                    ? { academy_activities: { a_venir: [session, { ...session, id: 5, annulee: true, nom: "Annulée" }], passees: [] } }
+                    : url.includes("/my/administratif/accueil")
+                      ? { administratif_accueil: { a_traiter: { total: 7, lignes: [ligne] } } }
+                      : meLentilles,
+            ),
+            { status: 200 },
+          ),
+        ),
+      ),
+    );
+    renderAccueil();
+    const sessions = (await screen.findByRole("heading", { name: "Sessions Academy à venir" })).closest("section")!;
+    expect(within(sessions).getByRole("link", { name: /Taille des fruitiers.*14 sur 16 places/ })).toHaveAttribute("href", "/academy/sessions/4");
+    expect(within(sessions).queryByText("Annulée")).not.toBeInTheDocument();
+    const admin = (await screen.findByRole("heading", { name: "Administratif à traiter" })).closest("section")!;
+    expect(within(admin).getByRole("link", { name: /^7 Dépenses sans justificatif/ })).toHaveTextContent("1 250,00 €");
+  });
+
+  it("coordination : sans lentille, aucun bloc ni requête", async () => {
+    const fetch = stub(PLEIN);
+    renderAccueil();
+    await screen.findByRole("heading", { name: "Agenda" });
+    expect(screen.queryByRole("heading", { name: "Sessions Academy à venir" })).not.toBeInTheDocument();
+    expect(fetch).not.toHaveBeenCalledWith(expect.stringContaining("/my/academy"), expect.anything());
+    expect(fetch).not.toHaveBeenCalledWith(expect.stringContaining("/my/administratif"), expect.anything());
+  });
+
   it("dit quand l'accueil ne charge pas", async () => {
     vi.stubGlobal(
       "fetch",

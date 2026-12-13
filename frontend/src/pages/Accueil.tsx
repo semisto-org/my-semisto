@@ -5,6 +5,7 @@ import { useMe } from "../api/me";
 import { dateLongue, echeance, ecartEnJours, ilYa, semos } from "../lib/dates";
 import { ouvrirMention, ouvrirRecording } from "../lib/v1";
 import { Avatar } from "../ui/Avatar";
+import { BlocsCoordination } from "./accueil/BlocsCoordination";
 import { CalendrierDeLaSemaine } from "./accueil/CalendrierDeLaSemaine";
 import { FeteDArrivee, TITRE_ACCUEIL } from "./bienvenue/Bienvenue";
 
@@ -71,6 +72,8 @@ function AccueilCorps() {
       <Agir home={h} nomDuHub={nomDuHub} />
 
       <CalendrierDeLaSemaine aujourdhui={h.date} />
+
+      <BlocsCoordination />
 
       {h.projets && <Projets home={h} nomDuHub={nomDuHub} />}
 
