@@ -1,38 +1,9 @@
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useRef, useState } from "react";
 import type { Agenda as AgendaData, FiltresAgenda, FiltresChoix, ProjetFiltre } from "../../api/agenda";
 import { Dialogue } from "../academy/carnet/Dialogue";
 
 const bouton =
   "inline-flex min-h-11 items-center justify-center rounded-lg px-3 text-[15px] font-bold focus-visible:outline-2 focus-visible:outline-brand-600";
-
-// Le filtre texte : le titre contient. On valide à l'Entrée ou au bouton, comme en v1.
-export function FiltreTexte({ valeur, surChoix }: { valeur: string | null; surChoix: (q: string | null) => void }) {
-  // Le champ garde son nœud (donc le focus) à la validation ; il ne se resynchronise que si l'adresse change
-  // d'ailleurs (« Tout afficher », retour arrière).
-  const [texte, setTexte] = useState(valeur ?? "");
-  useEffect(() => setTexte(valeur ?? ""), [valeur]);
-  const envoyer = (e: FormEvent) => {
-    e.preventDefault();
-    surChoix(texte.trim() || null);
-  };
-  return (
-    <form role="search" aria-label="Filtrer l'agenda" onSubmit={envoyer} className="flex items-center gap-1">
-      <input
-        type="search"
-        name="q"
-        value={texte}
-        onChange={(e) => setTexte(e.target.value)}
-        maxLength={100}
-        aria-label="Filtrer par titre"
-        placeholder="Filtrer…"
-        className="min-h-11 w-40 rounded-lg border border-loam-900/20 bg-white px-3 text-[15px] focus-visible:outline-2 focus-visible:outline-brand-600"
-      />
-      <button type="submit" className={`${bouton} border border-loam-900/20 bg-white text-loam-800`}>
-        Filtrer
-      </button>
-    </form>
-  );
-}
 
 // Les projets d'un filtre qu'on connaît : un identifiant inconnu (la sentinelle `projets=0` d'un filtre qui ne
 // retient rien) ne compte pas.

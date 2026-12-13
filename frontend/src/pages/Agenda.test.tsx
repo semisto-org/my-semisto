@@ -225,20 +225,6 @@ describe("Agenda", () => {
     expect(await screen.findByText("Aucune tâche datée cette semaine.")).toBeInTheDocument();
   });
 
-  it("le filtre texte part dans la requête, se dit dans le bandeau, et « Tout afficher » remet tout", async () => {
-    const urls = stub({ ...SEMAINE, q: "taille", evenements: [SEMAINE.evenements[1]!], total: 5 });
-    renderPage("/agenda?vue=semaine&date=2026-12-02");
-    fireEvent.change(await screen.findByRole("searchbox", { name: "Filtrer par titre" }), { target: { value: "taille" } });
-    fireEvent.click(screen.getByRole("button", { name: "Filtrer" }));
-    const bandeau = await screen.findByTestId("agenda-filtre");
-    expect(bandeau).toHaveTextContent("Recherche « taille »");
-    expect(bandeau).toHaveTextContent("4 événements masqués");
-    expect(urls.some((u) => u.includes("q=taille"))).toBe(true);
-    fireEvent.click(within(bandeau).getByRole("button", { name: "Tout afficher" }));
-    expect(screen.queryByTestId("agenda-filtre")).not.toBeInTheDocument();
-    expect(screen.getByRole("searchbox", { name: "Filtrer par titre" })).toHaveValue("");
-  });
-
   it("les projets : la liste se coche par projet et par pôle, et les favoris se choisissent à part", async () => {
     const urls = stub();
     renderPage("/agenda?vue=semaine&date=2026-12-02");
@@ -308,19 +294,6 @@ describe("Agenda", () => {
     const jeudi = screen.getByRole("region", { name: "Jeudi 3 décembre" });
     expect(within(jeudi).getByText("1 participant")).toBeInTheDocument();
     expect(within(jeudi).queryByText(/organisé par/)).not.toBeInTheDocument();
-  });
-
-  it("le champ « Filtrer par titre » garde le focus quand on valide", async () => {
-    stub({ ...SEMAINE, q: "taille" });
-    renderPage("/agenda?vue=semaine&date=2026-12-02");
-    const champ = await screen.findByRole("searchbox", { name: "Filtrer par titre" });
-    champ.focus();
-    fireEvent.change(champ, { target: { value: "taille" } });
-    fireEvent.submit(champ.closest("form")!);
-    await screen.findByTestId("agenda-filtre");
-    expect(screen.getByRole("searchbox", { name: "Filtrer par titre" })).toBe(champ);
-    expect(champ).toHaveFocus();
-    expect(champ).toHaveValue("taille");
   });
 
   it("« Tout afficher » fait disparaître le bandeau : le focus passe au titre, pas à BODY", async () => {
