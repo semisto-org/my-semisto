@@ -37,9 +37,9 @@ export function FiltreTexte({ valeur, surChoix }: { valeur: string | null; surCh
         maxLength={100}
         aria-label="Filtrer par titre"
         placeholder="Filtrer…"
-        className="min-h-11 w-40 rounded-champ border border-filet-champ bg-surface px-3 text-corps focus-visible:outline-2 focus-visible:outline-prune"
+        className="min-h-11 w-40 rounded-champ border border-filet-champ bg-surface px-3 text-corps focus-visible:outline-2 focus-visible:outline-prune md:min-h-10"
       />
-      <button type="submit" className={`${bouton} border border-filet-champ bg-white text-encre-douce`}>
+      <button type="submit" className={`${bouton} border border-filet-champ bg-surface text-encre-douce`}>
         Filtrer
       </button>
     </form>
@@ -143,7 +143,7 @@ export function ChoixDeProjets({
                 value={recherche}
                 onChange={(e) => setRecherche(e.target.value)}
                 maxLength={100}
-                className="min-h-11 rounded-champ border border-filet-champ bg-surface px-3 text-corps font-normal focus-visible:outline-2 focus-visible:outline-prune"
+                className="min-h-11 rounded-champ border border-filet-champ bg-surface px-3 text-corps font-normal focus-visible:outline-2 focus-visible:outline-prune md:min-h-10"
               />
             </label>
             {choix === undefined && <p className="m-0 text-sm text-texte-discret">Chargement des projets…</p>}

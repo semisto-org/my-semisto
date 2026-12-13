@@ -45,7 +45,9 @@ type Scope = "tout" | "moi";
 const bouton =
   "inline-flex min-h-11 items-center justify-center rounded-full px-3 text-secondaire font-bold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-prune md:min-h-[30px]";
 const boutonBlanc = `${bouton} bg-surface text-encre ring-1 ring-inset ring-encre/14 hover:bg-canevas`;
-const carte = "rounded-carte bg-surface shadow-carte-douce";
+// No background in `carte`: each use sets its own (bg-surface, or the warm card on a school holiday), so two
+// background utilities never compete on one element.
+const carte = "rounded-carte shadow-carte-douce";
 const discret = "m-0 text-sm text-texte-discret";
 
 export function Agenda() {
@@ -165,10 +167,10 @@ export function Agenda() {
 
       <div className="flex flex-col gap-1">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 className="m-0 text-[20px] font-black text-encre" aria-live="polite">
+          <h2 className="m-0 text-h2 font-black text-encre" aria-live="polite">
             {vue === "semaine" ? plage(debut, fin) : moisAnnee(ancre)}
           </h2>
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2">
             <Bascule
               nom="Vue"
               options={[
@@ -188,7 +190,7 @@ export function Agenda() {
               valeur={donnees?.show ?? filtres.show ?? "events"}
               surChoix={(v) => changer({ show: v })}
             />
-            <div role="group" aria-label="Période" className="flex items-center gap-1">
+            <div role="group" aria-label="Période" className="flex flex-wrap items-center gap-1">
               <button type="button" onClick={() => decaler(-1)} aria-label={vue === "semaine" ? "Semaine précédente" : "Mois précédent"} className={`${boutonBlanc} w-11 px-0 md:w-[30px]`}>
                 <span aria-hidden="true">‹</span>
               </button>
@@ -312,6 +314,9 @@ function Legende({
   if (donnees.poles.length === 0 && !plusieursHubs) return null;
   const pastille = (allumee: boolean) =>
     `inline-flex min-h-11 items-center gap-1.5 rounded-full px-2.5 text-pastille font-bold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-prune md:min-h-[26px] ${allumee ? "bg-surface text-encre ring-1 ring-inset ring-encre/14" : "border border-dashed border-filet-champ bg-transparent text-texte-discret line-through"}`;
+  // A lit pole is tinted with its own colour, as in the mockup; the label stays in ink (pole colours such as the
+  // orange of the nursery would fail contrast as text), and the pill keeps 26 px for a 24 px minimum target.
+  const teinte = (couleur: string, allumee: boolean) => (allumee ? { background: `color-mix(in srgb, ${couleur} 16%, white)`, boxShadow: "none" } : undefined);
   return (
     <>
       {plusieursHubs && (
@@ -337,6 +342,7 @@ function Legende({
                 onClick={() => basculerPole(p.key)}
                 title={`${p.label} : ${n} événement${n > 1 ? "s" : ""}`}
                 className={pastille(estLit(p.key))}
+                style={teinte(p.color, estLit(p.key))}
               >
                 <span aria-hidden="true" className="h-2.5 w-2.5 rounded-full" style={{ background: p.color }} />
                 {p.label}
@@ -396,7 +402,7 @@ function Semaine({ jours, donnees, evenements, taches, aujourdhui, nomDuHub }: {
   return (
     <div className="flex flex-col gap-3">
       {vide && (
-        <p className={`${carte} m-0 px-6 py-5 text-texte-discret`}>
+        <p className={`${carte} m-0 bg-surface px-6 py-5 text-texte-discret`}>
           {donnees.scope === "moi" ? "Rien à ton agenda cette semaine." : rien}
         </p>
       )}
@@ -430,7 +436,7 @@ function Jour({
   const estAujourdhui = jour === aujourdhui;
   const rien = evenements.length === 0 && taches.length === 0 && anniversaires.length === 0;
   return (
-    <section aria-label={dateLongue(jour)} className={`${carte} px-6 py-4 ${conge ? "bg-carte-journee" : ""} ${estAujourdhui ? "ring-2 ring-prune" : ""}`}>
+    <section aria-label={dateLongue(jour)} className={`${carte} px-6 py-4 ${conge ? "bg-carte-journee" : "bg-surface"} ${estAujourdhui ? "ring-2 ring-prune" : ""}`}>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h3 className="m-0 flex flex-wrap items-baseline gap-2 text-h2 font-black text-encre">
           {dateLongue(jour)}
@@ -589,10 +595,10 @@ function Mois({ ancre, jours, donnees, evenements, taches, aujourdhui, nomDuHub 
   const dateJour = (j: string) => dateLongue(j);
   return (
     <div className="flex flex-col gap-4">
-      <div className={`${carte} overflow-hidden`} data-testid="agenda-grille">
+      <div className={`${carte} overflow-hidden bg-surface`} data-testid="agenda-grille">
         <div className="grid grid-cols-7 border-b border-encre/8 bg-canevas/60" aria-hidden="true">
           {jours.slice(0, 7).map((j, i) => (
-            <span key={j} className={`px-1.5 py-2.5 text-left text-xs font-bold sm:px-2.5 sm:text-[13px] ${aujourdhui.slice(0, 7) === mois && jours.indexOf(aujourdhui) % 7 === i ? "text-prune" : "text-encre-douce"}`}>
+            <span key={j} className={`px-1.5 py-2.5 text-left text-xs font-bold sm:px-2.5 sm:text-secondaire ${aujourdhui.slice(0, 7) === mois && jours.indexOf(aujourdhui) % 7 === i ? "text-prune" : "text-encre-douce"}`}>
               {jourSemaineCourt(j)}
             </span>
           ))}
@@ -608,25 +614,27 @@ function Mois({ ancre, jours, donnees, evenements, taches, aujourdhui, nomDuHub 
             const passe = !horsMois && j < aujourdhui;
             const weekEnd = rang % 7 >= 5;
             const total = evenementsDuJour.length;
-            const nom = `${dateJour(j)}, ${total === 0 ? "rien de prévu" : `${total} événement${total > 1 ? "s" : ""}`}${tachesDuJour.length > 0 ? `, ${tachesDuJour.length} tâche${tachesDuJour.length > 1 ? "s" : ""}` : ""}${conge ? ", congé scolaire" : ""}${anniv ? ", anniversaire" : ""}`;
+            const nom = `${dateJour(j)}${estAujourdhui ? ", aujourd'hui" : ""}, ${total === 0 ? "rien de prévu" : `${total} événement${total > 1 ? "s" : ""}`}${tachesDuJour.length > 0 ? `, ${tachesDuJour.length} tâche${tachesDuJour.length > 1 ? "s" : ""}` : ""}${conge ? ", congé scolaire" : ""}${anniv ? ", anniversaire" : ""}`;
             const lignes = [...evenementsDuJour.map((e) => ({ cle: `e${e.id}`, e, t: null as TacheDatee | null })), ...tachesDuJour.map((t) => ({ cle: `t${t.id}`, e: null as Evenement | null, t }))];
-            // Today is marked on its number (an ink disc), as in the mockup; the cell keeps the plain background.
-            const fond = horsMois || weekEnd ? "bg-case-weekend" : "bg-surface";
+            // As in the mockup: today gets a light prune tint and an ink disc on its number; only weekends are off-white,
+            // days outside the month just have a paler number.
+            // On a phone the holiday band is hidden, so the cell itself carries the holiday colour.
+            const fond = `${estAujourdhui ? "bg-prune/7" : weekEnd ? "bg-case-weekend" : "bg-surface"} ${conge ? "max-sm:bg-bande-conge" : ""}`;
             // Le premier jour d'un congé, et chaque lundi : le libellé de la bande.
             const veille = congeDu(donnees, ajouterJours(j, -1));
             const debutDeBande = conge && (rang % 7 === 0 || !veille || veille.label !== conge.label);
             return (
-              <div key={j} className={`group relative min-h-16 border-encre/7 sm:min-h-[132px] ${rang % 7 > 0 ? "border-l" : ""} ${rang >= 7 ? "border-t" : ""} ${fond} ${j === jourChoisi ? "outline-2 -outline-offset-2 outline-prune" : ""}`}>
+              <div key={j} className={`group relative min-h-16 border-encre/7 sm:min-h-[147px] ${rang % 7 > 0 ? "border-l" : ""} ${rang >= 7 ? "border-t" : ""} ${fond} ${j === jourChoisi ? "outline-2 -outline-offset-2 outline-prune" : ""}`}>
                 <button
                   type="button"
                   onClick={() => setChoisi(j)}
                   aria-pressed={j === jourChoisi}
                   aria-label={nom}
-                  className="flex h-full min-h-16 w-full flex-col items-stretch gap-1 p-1 text-left align-top hover:bg-canevas/60 focus-visible:outline-4 focus-visible:-outline-offset-4 focus-visible:outline-point-miel sm:min-h-[132px] sm:p-1.5"
+                  aria-current={estAujourdhui ? "date" : undefined}
+                  className="flex h-full min-h-16 w-full flex-col items-stretch gap-1 p-1 text-left align-top hover:bg-canevas/60 focus-visible:outline-4 focus-visible:-outline-offset-4 focus-visible:outline-point-miel sm:min-h-[147px] sm:p-1.5"
                 >
                   <span className="flex h-6 items-center gap-1.5">
-                    <span className={`inline-flex h-6 min-w-6 items-center justify-center rounded-full px-1 text-[13px] font-black leading-none tabular-nums sm:text-[15px] ${estAujourdhui ? "bg-encre text-white" : horsMois ? "text-texte-discret/70" : "text-encre"}`}>{numeroDuJour(j)}</span>
-                    {estAujourdhui && <span className="sr-only">Aujourd'hui</span>}
+                    <span className={`inline-flex h-6 min-w-6 items-center justify-center rounded-full px-1 text-[13px] font-black leading-none tabular-nums sm:text-[15px] ${estAujourdhui ? "bg-encre text-white" : horsMois ? "text-texte-discret" : "text-encre"}`}>{numeroDuJour(j)}</span>
                   </span>
                   {conge && (
                     <span aria-hidden="true" className="-mx-1 hidden h-5 items-center gap-1 overflow-hidden bg-bande-conge px-1.5 text-xs leading-none text-encre-douce sm:flex sm:rounded-md sm:px-2">
@@ -639,13 +647,14 @@ function Mois({ ancre, jours, donnees, evenements, taches, aujourdhui, nomDuHub 
                       <span key={l.cle} className="h-1.5 w-1.5 rounded-full" style={{ background: l.e ? couleurDe(donnees, l.e) : "#3d7d42" }} />
                     ))}
                   </span>
-                  <span aria-hidden="true" className={`hidden flex-col gap-0.5 sm:flex ${passe ? "opacity-60" : ""}`}>
+                  <span aria-hidden="true" className="hidden flex-col gap-0.5 sm:flex">
                     {lignes.slice(0, MAX_PAR_CASE).map((l) =>
                       l.e ? (
-                        <span key={l.cle} className={`flex items-start gap-1.5 rounded px-0.5 text-xs ${l.e.cancelled ? "line-through opacity-60" : ""} ${l.e.en_cours && !l.e.cancelled ? "ring-1 ring-vert-action" : ""}`}>
-                          <span className="mt-[5px] h-1.5 w-1.5 flex-none rounded-full" style={{ background: couleurDe(donnees, l.e) }} />
+                        <span key={l.cle} className={`flex items-start gap-1.5 rounded-md px-1 py-[3px] text-[12.5px] ${l.e.cancelled ? "line-through opacity-60" : ""} ${l.e.en_cours && !l.e.cancelled ? "ring-1 ring-vert-action" : ""}`}>
+                          {/* A past event dims its dot only: DESIGN.md never dims text. */}
+                          <span className={`mt-1 h-2 w-2 flex-none rounded-full ${passe ? "opacity-50" : ""}`} style={{ background: couleurDe(donnees, l.e) }} />
                           <span className="min-w-0">
-                            {!l.e.all_day && jourDe(l.e.starts_at) === j && <span className="block text-[11px] leading-tight text-texte-discret">{heure(l.e.starts_at)}</span>}
+                            {!l.e.all_day && jourDe(l.e.starts_at) === j && <span className="block text-[11.5px] leading-tight text-texte-discret">{heure(l.e.starts_at)}</span>}
                             <span className="block truncate font-bold leading-tight text-encre">{l.e.title}</span>
                           </span>
                         </span>

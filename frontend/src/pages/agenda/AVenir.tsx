@@ -74,7 +74,7 @@ export function AVenir({
       <h2 id="agenda-a-venir" className="m-0 text-pastille font-bold uppercase tracking-[.12em] text-texte-discret">
         À venir
       </h2>
-      <div className="grid items-start gap-x-8 gap-y-5 md:grid-cols-2 xl:grid-cols-4">
+      <div className="grid grid-cols-1 items-start gap-x-8 gap-y-5 md:grid-cols-2 xl:grid-cols-4">
         {GROUPES.map(([cle, titre]) => (
           <section key={cle} aria-labelledby={`a-venir-${cle}`} data-testid={`a-venir-${cle}`}>
             <h3 id={`a-venir-${cle}`} className="m-0 mb-1.5 text-xs font-bold uppercase text-texte-discret">
