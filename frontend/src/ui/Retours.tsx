@@ -126,8 +126,9 @@ export function Skeleton({ lignes = 3, label }: { lignes?: number; label: string
     return () => window.clearTimeout(t);
   }, [label]);
   return (
-    <div aria-busy="true" className="flex flex-col gap-[9px]">
+    <>
       <span role="status" aria-live="polite" className="sr-only">{annonce}</span>
+      <div aria-busy="true" className="flex flex-col gap-[9px]">
       {Array.from({ length: lignes }, (_, i) => (
         <i
           key={i}
@@ -137,5 +138,6 @@ export function Skeleton({ lignes = 3, label }: { lignes?: number; label: string
         />
       ))}
     </div>
+    </>
   );
 }

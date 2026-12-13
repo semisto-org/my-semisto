@@ -113,7 +113,7 @@ function Contenu() {
       {(Object.keys(POLES) as Pole[]).map((p) => (
         <li key={p} className="flex items-center gap-4">
           <span className="w-[120px]"><PoleChip pole={p} /></span>
-          <span className="rounded-ligne px-2.5 py-1 text-secondaire font-bold" style={{ background: `var(--color-pole-${p}-teinte)`, color: `var(--color-pole-${p}-texte)` }}>Atelier greffe</span>
+          <span className="rounded-ligne px-2.5 py-1 text-secondaire font-bold" style={{ background: `var(--color-pole-${p}-teinte)`, color: `var(--color-pole-${p}-texte)`, boxShadow: `inset 0 0 0 1px var(--color-pole-${p}-fort)` }}>Atelier greffe</span>
           <span aria-hidden="true" className="block h-2 w-40 rounded-full" style={{ background: `var(--color-pole-${p}-fort)` }} />
         </li>
       ))}
@@ -131,7 +131,7 @@ function Contenu() {
     </div>
   ))}
   <dt><code className="text-sur-titre font-semibold text-prune">editorial · EB Garamond</code></dt>
-  <dd className="m-0 font-editorial text-[28px] font-medium text-encre-editoriale">Greffer ses fruitiers</dd>
+  <dd className="m-0 font-editorial text-editorial font-medium text-encre-editoriale">Greffer ses fruitiers</dd>
 </dl>
 <p className="m-0 text-secondaire text-texte-discret">Majuscule en début de phrase seulement. Jamais de tiret cadratin. On écrit « forêt comestible », jamais « forêt » seul.</p>
       </Section>

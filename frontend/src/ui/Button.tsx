@@ -124,7 +124,7 @@ export function IconButton({ label, compteur, className = "", children, type = "
         aria-hidden="true"
         className={`absolute left-1/2 top-full z-50 -translate-x-1/2 pt-2 ${masquee ? "hidden" : "hidden group-hover:block group-focus-visible:block"}`}
       >
-        <span className="block whitespace-nowrap rounded-md bg-encre px-[9px] py-1.5 text-xs font-bold leading-tight text-white shadow-infobulle">{label}</span>
+        <span className="block whitespace-nowrap rounded-md bg-encre px-[9px] py-1.5 text-pastille font-bold leading-tight text-white shadow-infobulle">{label}</span>
       </span>
     </button>
   );

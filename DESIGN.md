@@ -419,7 +419,7 @@ Chaque pièce porte le nom qu'elle a dans `frontend/src/ui`.
 - **`IconButton`** : 29 px (au-dessus des 24 px de WCAG 2.5.8), rayon 8, blanc, filet, icône prune 13 px. Toujours un nom, affiché en infobulle au survol et au focus ; l'infobulle reste tant qu'on la survole et se ferme par Échap. Pas de zone de clic élargie, qui chevaucherait le bouton voisin.
 - **`Button variant="create"`** : vert action, rayon 8, « + » devant le libellé. Le geste de création de l'en-tête.
 - **`PageHeaderActions`** : la barre d'actions de l'en-tête ; tout bouton qui y entre prend la taille 29 px.
-- **`Link`** : texte prune souligné, pour une action légère dans une carte (« + Demander un sujet »).
+- **`TextLink`** : texte prune souligné, pour une action légère dans une carte (« + Demander un sujet »).
 
 ### Chips
 **`Chip`** dit un état ou une catégorie, jamais une action : pilule, 12 px 700, lavande par défaut ; tons `success` (pousse et ton succès), `warning` (blé et ton attention), `danger` (rose et ton erreur). **`PoleChip`** prend le trio de son pôle. **`CountBadge`** : pastille alerte de 18 px, chiffre blanc 900, sur une icône de navigation ; le lecteur d'écran entend ce qu'il compte. **`Dot`** : point miel (`#e8b93a`) de 9 px, « quelque chose approche » ; anneau blanc sur fond encre, anneau encre de 1,5 px sur fond clair (le miel seul n'y fait que 1,8:1), toujours doublé d'un texte pour les lecteurs d'écran.
@@ -433,7 +433,7 @@ Chaque pièce porte le nom qu'elle a dans `frontend/src/ui`.
 - **`HighlightCard`** : carte encre, sur-titre et légende en texte sur encre, chiffre 900 28 px blanc. Une seule par écran.
 
 ### Inputs
-- **`TextField`** : libellé 900 12,5 px au-dessus, toujours visible ; champ blanc 40 px (44 px sur téléphone, écart voulu : voir les Do), rayon 12, filet de champ. Au focus, anneau prune de 2 px. Texte indicatif en texte discret, jamais porteur d'une information nécessaire. En erreur, `aria-invalid`, contour alerte et message alerte sous le champ, relié par `aria-describedby`.
+- **`TextField`** : libellé 900 12,5 px au-dessus, toujours visible ; champ blanc 40 px (44 px sur téléphone, écart voulu : voir les Do), rayon 12, filet de champ. Au focus, anneau prune de 2 px (contour et outline de 1 px chacun). Texte indicatif en texte discret, jamais porteur d'une information nécessaire. En erreur, `aria-invalid`, contour alerte et message alerte sous le champ, relié par `aria-describedby`.
 - **`SearchSelect`** : toute liste de données (projets, contacts, sessions) est un menu déroulant AVEC recherche, jamais un `<select>` natif. Motif combobox ARIA 1.2 : `role="combobox"`, `aria-expanded`, `aria-controls` vers un `listbox` d'`option`, `aria-activedescendant` ; clavier ↑ ↓ Entrée Échap ; « Aucun résultat » dit quand rien ne correspond. Loupe dans le champ, menu blanc rayon 14, ligne active sur survol liste en 700 avec une barre prune de 3 px à gauche (le fond seul ne se distingue qu'à 1,12:1).
 - **`SearchInput`** : champ pilule avec loupe, pour filtrer une liste ; son nom se lit même sans libellé visible.
 - **`Switch`** : 36 × 22, vert action quand il est actif ; inactif, piste `piste-switch` et pouce cerclés du filet de champ. Le libellé à côté fait partie de la cible.

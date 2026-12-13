@@ -12,7 +12,7 @@ const TONS: Record<TonPastille, string> = {
 };
 
 export function Chip({ tone = "neutral", children, className = "" }: { tone?: TonPastille; children: ReactNode; className?: string }) {
-  return <span className={`inline-flex items-center gap-[5px] rounded-full px-2.5 py-1 text-xs font-bold ${TONS[tone]} ${className}`}>{children}</span>;
+  return <span className={`inline-flex items-center gap-[5px] rounded-full px-2.5 py-1 text-pastille font-bold ${TONS[tone]} ${className}`}>{children}</span>;
 }
 
 // Le compteur rouge posé sur une icône de navigation. `label` dit ce qu'il compte.
