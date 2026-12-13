@@ -6,6 +6,7 @@ import { Avatar } from "../ui/Avatar";
 import { Icon, type IconName } from "../ui/Icon";
 import { BandeauPriseIdentite } from "./BandeauPriseIdentite";
 import { InfobulleDeBarre } from "./InfobulleDeBarre";
+import { MyBar } from "./MyBar";
 import { AnnonceEcritEntree, EntreeMessagerie, PanneauMessagerie, useBarreMessagerie } from "../pages/messagerie/PanneauMessagerie";
 
 // Les écrans pas encore refaits en React ouvrent la v1 (rechargement complet) :
@@ -254,10 +255,13 @@ function ShellEquipe() {
           ref={bulle}
           data-shell-fond=""
           inert={barre.ouvert || undefined}
-          className={`fixed right-6 bottom-6 z-20 hidden print:hidden ${barre.surLaMessagerie ? "" : "md:block"} ${barre.ouvert ? "invisible" : ""}`}
+          className={`fixed right-6 bottom-3.5 z-20 hidden print:hidden ${barre.surLaMessagerie ? "" : "md:block"} ${barre.ouvert ? "invisible" : ""}`}
         >
           <EntreeMessagerie barre={barre} className={bulleMessagerie} actif="" taille={24} />
         </div>
+
+      {/* My Bar : la barre personnelle du bas (à partir de md). */}
+      {me.data && !barre.surLaMessagerie && <MyBar decale={barre.ouvert} />}
 
       <AnnonceEcritEntree barre={barre} />
       <PanneauMessagerie barre={barre} />
