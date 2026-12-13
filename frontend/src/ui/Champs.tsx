@@ -1,0 +1,110 @@
+import { useId, type InputHTMLAttributes, type ReactNode } from "react";
+
+// Les champs du guide de style (DESIGN.md, « Inputs ») : libellé au-dessus,
+// toujours visible ; contour du filet de champ (3,48:1) ; anneau prune au focus ;
+// en erreur, `aria-invalid`, contour alerte et le message sous le champ.
+
+export const CLASSES_CHAMP =
+  "h-11 w-full rounded-champ border border-filet-champ bg-white px-3 text-[14px] text-encre placeholder:text-texte-discret focus:border-brand-600 focus:outline-2 focus:outline-offset-0 focus:outline-brand-600 aria-[invalid=true]:border-alerte md:h-10";
+
+type PropsChamp = Omit<InputHTMLAttributes<HTMLInputElement>, "id"> & { label: string; erreur?: string; aide?: ReactNode; id?: string };
+
+export function TextField({ label, erreur, aide, id, className = "", ...reste }: PropsChamp) {
+  const auto = useId();
+  const champId = id ?? auto;
+  const aideId = `${champId}-aide`;
+  const erreurId = `${champId}-erreur`;
+  const decrit = [aide ? aideId : null, erreur ? erreurId : null].filter(Boolean).join(" ") || undefined;
+  return (
+    <div className={`flex flex-col gap-1.5 ${className}`}>
+      <label htmlFor={champId} className="text-[12.5px] font-black text-encre">
+        {label}
+      </label>
+      <input id={champId} aria-invalid={erreur ? true : undefined} aria-describedby={decrit} className={CLASSES_CHAMP} {...reste} />
+      {aide && <p id={aideId} className="m-0 text-[13px] text-texte-discret">{aide}</p>}
+      {erreur && <p id={erreurId} className="m-0 text-[13px] font-bold text-alerte">{erreur}</p>}
+    </div>
+  );
+}
+
+const LOUPE = (
+  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <circle cx="11" cy="11" r="7" />
+    <path d="m21 21-4.3-4.3" />
+  </svg>
+);
+
+// Filtrer une liste : champ pilule avec loupe. Le nom se lit même sans libellé visible.
+export function SearchInput({ label, className = "", ...reste }: Omit<InputHTMLAttributes<HTMLInputElement>, "type"> & { label: string }) {
+  return (
+    <span className={`relative inline-flex items-center ${className}`}>
+      <span className="pointer-events-none absolute left-3 text-texte-discret">{LOUPE}</span>
+      <input type="search" aria-label={label} className={`${CLASSES_CHAMP} rounded-full pl-9`} {...reste} />
+    </span>
+  );
+}
+
+export function Switch({ label, checked, onChange, disabled }: { label: string; checked: boolean; onChange: (v: boolean) => void; disabled?: boolean }) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={checked}
+      disabled={disabled}
+      onClick={() => onChange(!checked)}
+      className="inline-flex min-h-11 items-center gap-2 text-[13.5px] font-bold text-encre focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 disabled:opacity-50"
+    >
+      <span
+        aria-hidden="true"
+        className={`relative inline-block h-[22px] w-9 shrink-0 rounded-full transition-colors ${checked ? "bg-vert-action" : "bg-piste-switch shadow-[inset_0_0_0_1px_var(--color-filet-champ)]"}`}
+      >
+        <span className={`absolute top-[3px] h-4 w-4 rounded-full bg-white transition-[left] ${checked ? "left-[17px]" : "left-[3px] shadow-[0_0_0_1px_var(--color-filet-champ)]"}`} />
+      </span>
+      {label}
+    </button>
+  );
+}
+
+export type Choix<T extends string> = { valeur: T; libelle: ReactNode };
+
+// Un choix exclusif de vue. Le segment actif est en prune plein.
+export function SegmentedControl<T extends string>({ label, choix, valeur, onChange }: { label: string; choix: Choix<T>[]; valeur: T; onChange: (v: T) => void }) {
+  return (
+    <div role="group" aria-label={label} className="inline-flex gap-0.5 rounded-full bg-white p-[3px] shadow-[0_0_0_1px_rgba(43,40,64,.14)]">
+      {choix.map((c) => (
+        <button
+          key={c.valeur}
+          type="button"
+          aria-pressed={c.valeur === valeur}
+          onClick={() => onChange(c.valeur)}
+          className={`inline-flex h-[30px] items-center rounded-full px-[13px] text-[13px] font-bold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 ${
+            c.valeur === valeur ? "bg-brand-600 text-white" : "text-texte-discret hover:text-encre"
+          }`}
+        >
+          {c.libelle}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+// Les filtres d'une liste ; la pastille active est en encre pleine.
+export function FilterChips<T extends string>({ label, choix, valeur, onChange }: { label: string; choix: Choix<T>[]; valeur: T; onChange: (v: T) => void }) {
+  return (
+    <div role="group" aria-label={label} className="flex flex-wrap gap-1.5">
+      {choix.map((c) => (
+        <button
+          key={c.valeur}
+          type="button"
+          aria-pressed={c.valeur === valeur}
+          onClick={() => onChange(c.valeur)}
+          className={`inline-flex h-8 items-center rounded-full px-[13px] text-[13px] font-bold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 ${
+            c.valeur === valeur ? "bg-encre text-white" : "bg-white text-encre-douce shadow-[0_0_0_1px_rgba(43,40,64,.12)] hover:bg-canevas"
+          }`}
+        >
+          {c.libelle}
+        </button>
+      ))}
+    </div>
+  );
+}

@@ -126,9 +126,12 @@ export function ListeCherchable({
         }}
         onKeyDown={touche}
         onBlur={() => window.setTimeout(fermer, 120)}
-        className="min-h-11 w-full rounded-full border border-loam-900/20 bg-white py-2 pl-4 pr-9 text-[15px] text-loam-800 focus:outline-2 focus:outline-brand-600"
+        className="h-11 w-full rounded-champ border border-filet-champ bg-white py-2 pl-9 pr-9 text-[14px] text-encre focus:border-brand-600 focus:outline-2 focus:outline-brand-600 aria-[invalid=true]:border-alerte md:h-10"
       />
-      <span aria-hidden="true" className="pointer-events-none absolute bottom-0 right-3 flex h-11 items-center text-loam-500">
+      <span aria-hidden="true" className="pointer-events-none absolute bottom-0 left-3 flex h-11 items-center text-texte-discret md:h-10">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round"><circle cx="11" cy="11" r="7" /><path d="m21 21-4.3-4.3" /></svg>
+      </span>
+      <span aria-hidden="true" className="pointer-events-none absolute bottom-0 right-3 flex h-11 items-center text-texte-discret md:h-10">
         ▾
       </span>
       <ul
@@ -136,7 +139,7 @@ export function ListeCherchable({
         role="listbox"
         aria-label={etiquette}
         hidden={!ouverte}
-        className="absolute left-0 right-0 top-full z-20 m-0 mt-1 max-h-72 list-none overflow-y-auto rounded-2xl border border-loam-900/10 bg-white p-1 shadow-[0_8px_24px_rgba(43,40,64,.12)]"
+        className="absolute left-0 right-0 top-full z-20 m-0 mt-1 max-h-72 list-none overflow-y-auto rounded-menu bg-white p-1.5 shadow-menu"
       >
         {filtrees.map((o, i) => (
           <li
@@ -147,14 +150,14 @@ export function ListeCherchable({
             onMouseDown={(e) => e.preventDefault()}
             onClick={() => choisir(o)}
             onMouseEnter={() => setActive(i)}
-            className={`flex min-h-11 cursor-pointer items-center rounded-xl px-3 text-[15px] ${i === active ? "bg-loam-900/5" : ""} ${
-              o.valeur === valeur ? "font-bold text-loam-900" : "text-loam-700"
+            className={`flex min-h-11 cursor-pointer items-center rounded-[9px] px-2.5 text-[13.5px] text-encre md:min-h-9 ${i === active ? "bg-survol-liste shadow-[inset_3px_0_0_var(--color-brand-600)]" : ""} ${
+              o.valeur === valeur ? "font-bold" : ""
             }`}
           >
             {o.libelle}
           </li>
         ))}
-        {filtrees.length === 0 && <li role="option" aria-disabled="true" aria-selected={false} className="flex min-h-11 items-center px-3 text-[15px] text-loam-600">Aucun résultat</li>}
+        {filtrees.length === 0 && <li role="option" aria-disabled="true" aria-selected={false} className="flex min-h-11 items-center px-2.5 text-[13.5px] text-texte-discret">Aucun résultat</li>}
       </ul>
     </div>
   );

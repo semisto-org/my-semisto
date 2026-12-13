@@ -9,14 +9,56 @@ export function initials(name: string | null | undefined): string {
   return (first + last).toUpperCase();
 }
 
-export function Avatar({ name, size = 36 }: { name: string; size?: number }) {
+// La couleur d'une personne (DESIGN.md, « Avatars ») : toujours la même pour un
+// même nom, tirée des teintes des maquettes ; toutes portent le blanc à 4,5:1 au moins.
+const COULEURS = ["#5b5781", "#234766", "#2f6b4f", "#b01a19", "#7a7a2a", "#8a5a14", "#2b2840"] as const;
+
+export function couleurDe(name: string): string {
+  let h = 0;
+  for (const c of name) h = (h * 31 + c.charCodeAt(0)) >>> 0;
+  return COULEURS[h % COULEURS.length] ?? COULEURS[0];
+}
+
+// Initiales sur la couleur de la personne, jamais carré. `present` ajoute
+// l'anneau vert (en ligne).
+export function Avatar({ name, size = 36, color, present = false }: { name: string; size?: number; color?: string; present?: boolean }) {
   return (
     <span
-      className="inline-flex items-center justify-center rounded-full bg-brand-600 font-bold text-white ring-2 ring-white/70"
-      style={{ width: size, height: size, fontSize: size * 0.36 }}
+      className="inline-flex shrink-0 items-center justify-center rounded-full font-black tracking-normal text-white"
+      style={{
+        width: size,
+        height: size,
+        fontSize: Math.round(size * 0.38),
+        background: color ?? couleurDe(name),
+        boxShadow: present ? "0 0 0 2px #fff, 0 0 0 4px var(--color-vert-action)" : "0 0 0 2px #fff",
+      }}
       title={name}
     >
       {initials(name)}
+    </span>
+  );
+}
+
+// Trois visages, puis « +N ». Le nombre total se lit en entier.
+export function AvatarStack({ names, max = 3, size = 26 }: { names: string[]; max?: number; size?: number }) {
+  const visibles = names.slice(0, max);
+  const reste = names.length - visibles.length;
+  return (
+    <span className="inline-flex" role="img" aria-label={names.join(", ")}>
+      {visibles.map((n, i) => (
+        <span key={`${n}-${i}`} className={i > 0 ? "-ml-[3px]" : ""} aria-hidden="true">
+          <Avatar name={n} size={size} />
+        </span>
+      ))}
+      {reste > 0 && (
+        <span
+          aria-hidden="true"
+          className="-ml-[3px] inline-flex items-center justify-center rounded-full bg-encre font-black text-white"
+          style={{ width: size, height: size, fontSize: Math.round(size * 0.38), boxShadow: "0 0 0 2px #fff" }}
+        >
+          +{reste}
+        </span>
+      )}
     </span>
   );
 }
