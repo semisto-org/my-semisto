@@ -5,7 +5,7 @@ import { ajouterJours, FUSEAU, heure, jourDe, jourSemaineCourt, joursEntre, lund
 import { ouvrirRecording } from "../../lib/v1";
 import { initials } from "../../ui/Avatar";
 
-// « Ta semaine » de l'accueil, d'après la maquette « 4 · Coordination » : la
+// « Cette semaine chez Semisto » de l'accueil, d'après la maquette « 4 · Coordination » : la
 // semaine en grille horaire (lundi à dimanche), tous les hubs réunis, chaque
 // événement à sa place et à sa durée, la ligne rouge de l'heure qu'il est.
 // Couleur = le pôle, comme dans l'Agenda. Un événement auquel la personne ne
@@ -199,7 +199,7 @@ export function CalendrierDeLaSemaine({ aujourdhui }: { aujourdhui: string }) {
 
   return (
     <section aria-labelledby="t-semaine" className={carte}>
-      <p className="mb-2.5 text-[13px] font-bold uppercase tracking-[.12em] text-brand-600">Ta semaine</p>
+      <p className="mb-2.5 text-[13px] font-bold uppercase tracking-[.12em] text-brand-600">Cette semaine chez Semisto</p>
       <div className="mb-3.5 flex flex-wrap items-center gap-2">
         <h2 id="t-semaine" className="m-0 mr-3 text-[30px] font-black leading-tight text-brand-800">
           Agenda
