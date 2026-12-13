@@ -122,10 +122,12 @@ function ShellEquipe() {
   const coupe = ENTRIES.findIndex((e) => e.label === "Pour toi");
   const entrees = [...ENTRIES.slice(0, coupe), ...lentilles, ...ENTRIES.slice(coupe)];
   const rail = useRef<HTMLElement>(null);
+  const bulle = useRef<HTMLDivElement>(null);
 
   return (
     <div className="flex min-h-full">
       <InfobulleDeBarre barre={rail} />
+      <InfobulleDeBarre barre={bulle} cote="gauche" />
       <a
         data-shell-fond=""
         href="#contenu"
@@ -244,8 +246,15 @@ function ShellEquipe() {
       {/* La Messagerie, en bouton rond flottant en bas à droite sur tous les écrans
           (à partir de md ; la barre mobile du bas la garde). Le panneau, quand il
           s'ouvre, le recouvre ; sur la pleine page Messagerie, il n'a pas lieu d'être. */}
+      {/* Panneau ouvert, le bouton est dessous : inerte et invisible, jamais
+          un focus caché (WCAG 2.4.11) ; derrière la modale, inerte comme le fond. */}
       {!barre.surLaMessagerie && (
-        <div className="fixed right-6 bottom-6 z-20 hidden md:block print:hidden">
+        <div
+          ref={bulle}
+          data-shell-fond=""
+          inert={barre.ouvert || undefined}
+          className={`fixed right-6 bottom-6 z-20 hidden md:block print:hidden ${barre.ouvert ? "invisible" : ""}`}
+        >
           <EntreeMessagerie barre={barre} className={bulleMessagerie} actif="" taille={24} />
         </div>
       )}
