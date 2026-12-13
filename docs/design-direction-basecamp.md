@@ -1,5 +1,7 @@
 # Direction design de Terranova — l'école 37signals
 
+> **Historique, ne fait plus foi (2026-12-13).** La lignée « Basecamp 5 pour Semisto » n'est plus la position produit de My Semisto v2. Elle est remplacée par le modèle Semisto clonable par hub, décrit dans [`PRODUCT.md`](../PRODUCT.md). Ce document reste comme trace des choix de la v1.
+
 > **Statut** : manifeste de direction (parti pris de la Direction Artistique). Ce document
 > énonce les principes de design que **nous imposons** à Terranova, puis audite chaque écran
 > face au standard Basecamp 5. Il est prescriptif, pas descriptif : c'est la barre.
