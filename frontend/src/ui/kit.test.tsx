@@ -104,6 +104,28 @@ describe("Champs", () => {
     fireEvent.click(screen.getByRole("button", { name: "Jour" }));
     expect(onChange).toHaveBeenCalledWith("jour");
   });
+
+  it("le contrôle segmenté qui déborde fond son bord coupé et montre le choix actif", () => {
+    // jsdom has no layout: give the group a 200 px viewport on 400 px of segments, the active one at 300 px.
+    const sizes = vi.spyOn(HTMLElement.prototype, "scrollWidth", "get").mockReturnValue(400);
+    const client = vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(200);
+    const offset = vi.spyOn(HTMLElement.prototype, "offsetLeft", "get").mockImplementation(function (this: HTMLElement) {
+      return this.getAttribute("aria-pressed") === "true" ? 300 : 0;
+    });
+    const width = vi.spyOn(HTMLElement.prototype, "offsetWidth", "get").mockReturnValue(80);
+    try {
+      render(<SegmentedControl label="Vues" valeur="c" onChange={() => {}} choix={[{ valeur: "a", libelle: "Un" }, { valeur: "b", libelle: "Deux" }, { valeur: "c", libelle: "Trois" }]} />);
+      const groupe = screen.getByRole("group", { name: "Vues" });
+      expect(groupe.scrollLeft).toBe(192);
+      expect(groupe).toHaveAttribute("data-overflow");
+      expect(groupe.style.maskImage).toContain("transparent");
+    } finally {
+      sizes.mockRestore();
+      client.mockRestore();
+      offset.mockRestore();
+      width.mockRestore();
+    }
+  });
 });
 
 describe("Navigation", () => {
