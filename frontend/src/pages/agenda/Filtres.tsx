@@ -1,21 +1,9 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import type { Agenda as AgendaData, FiltresAgenda, FiltresChoix, ProjetFiltre } from "../../api/agenda";
-import { ListeCherchable } from "../../ui/ListeCherchable";
 import { Dialogue } from "../academy/carnet/Dialogue";
 
 const bouton =
   "inline-flex min-h-11 items-center justify-center rounded-lg px-3 text-[15px] font-bold focus-visible:outline-2 focus-visible:outline-brand-600";
-
-// « Voir l'agenda de… » : une liste avec recherche (les gens de mes hubs). Choisir quelqu'un remplace
-// « Ce qui me concerne ».
-export function ChoixDePersonne({ choix, valeur, surChoix }: { choix: FiltresChoix | undefined; valeur: string | null; surChoix: (id: string | null) => void }) {
-  const options = [{ valeur: "", libelle: "Voir l'agenda de…" }, ...(choix?.personnes ?? []).map((p) => ({ valeur: String(p.id), libelle: p.name }))];
-  return (
-    <div className="w-60 max-w-full" data-testid="agenda-personne">
-      <ListeCherchable etiquette="Voir l'agenda de" options={options} valeur={valeur ?? ""} onChoisir={(v) => surChoix(v || null)} />
-    </div>
-  );
-}
 
 // Le filtre texte : le titre contient. On valide à l'Entrée ou au bouton, comme en v1.
 export function FiltreTexte({ valeur, surChoix }: { valeur: string | null; surChoix: (q: string | null) => void }) {

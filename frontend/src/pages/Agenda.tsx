@@ -21,15 +21,15 @@ import { phraseDeSaison } from "../lib/saisons";
 import { useAnnouncer } from "../lib/announce";
 import { AVenir } from "./agenda/AVenir";
 import { lireAdresse } from "./agenda/adresse";
-import { ChoixDePersonne, ChoixDeProjets, FiltreTexte, projetsConnus } from "./agenda/Filtres";
+import { ChoixDeProjets, FiltreTexte, projetsConnus } from "./agenda/Filtres";
 import { useFocusALArrivee } from "./projet/annonceDArrivee";
 import "../styles/espace-membre.css";
 
 // L'Agenda v2, d'après la maquette : tous les hubs réunis, deux vues (semaine
 // et mois), « Tout le collectif » (le défaut) ou « Ce qui me concerne », les
 // congés scolaires et les anniversaires. Il porte tout ce que le calendrier v1
-// savait faire : la couche des tâches datées, « Voir l'agenda de… » (une
-// personne), le filtre texte, les projets et les favoris, les pastilles de pôle
+// savait faire, sauf « Voir l'agenda de… » (retiré à la demande) : la couche
+// des tâches datées, le filtre texte, les projets et les favoris, les pastilles de pôle
 // avec leur compteur, le bandeau « Vue filtrée », « À venir » avec l'abonnement
 // iCal, l'événement en cours mis en avant, « + Ajouter » sur chaque jour, et la
 // phrase de saison (« Carnet de saison »). Les pôles et les hubs se
@@ -226,7 +226,6 @@ export function Agenda() {
             basculerHub={(id) => setHubsEteints((s) => bascule(s, id))}
           />
         )}
-        <ChoixDePersonne choix={choix.data} valeur={filtres.personne} surChoix={(id) => changer({ personne: id, scope: null })} />
         <FiltreTexte valeur={filtres.q} surChoix={(q) => changer({ q })} />
         <ChoixDeProjets choix={choix.data} donnees={donnees} filtres={filtres} plusieursHubs={plusieursHubs} nomDuHub={nomDuHub} surChoix={choisirProjets} />
       </div>

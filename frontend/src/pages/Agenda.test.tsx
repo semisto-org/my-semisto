@@ -225,19 +225,6 @@ describe("Agenda", () => {
     expect(await screen.findByText("Aucune tâche datée cette semaine.")).toBeInTheDocument();
   });
 
-  it("« Voir l'agenda de… » : une liste avec recherche, la personne part dans la requête et remplace « Ce qui me concerne »", async () => {
-    const urls = stub({ ...SEMAINE, personne_id: 7 });
-    renderPage("/agenda?vue=semaine&date=2026-12-02&scope=moi");
-    const champ = await screen.findByRole("combobox", { name: "Voir l'agenda de" });
-    fireEvent.focus(champ);
-    fireEvent.change(champ, { target: { value: "lou" } });
-    fireEvent.click(await screen.findByRole("option", { name: "Louis Berger" }));
-    expect(await screen.findByTestId("agenda-filtre")).toHaveTextContent("Agenda de Louis Berger");
-    expect(urls.some((u) => u.includes("person_id=7"))).toBe(true);
-    expect(screen.getByRole("button", { name: "Ce qui me concerne" })).toHaveAttribute("aria-pressed", "false");
-    expect(screen.getByRole("button", { name: "Tout le collectif" })).toHaveAttribute("aria-pressed", "false");
-  });
-
   it("le filtre texte part dans la requête, se dit dans le bandeau, et « Tout afficher » remet tout", async () => {
     const urls = stub({ ...SEMAINE, q: "taille", evenements: [SEMAINE.evenements[1]!], total: 5 });
     renderPage("/agenda?vue=semaine&date=2026-12-02");
