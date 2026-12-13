@@ -144,8 +144,9 @@ export function Agenda() {
   return (
     <div className="flex max-w-[1280px] flex-col gap-5 pb-10">
       <header className="flex flex-wrap items-center justify-between gap-3">
-        <h1 ref={h1} tabIndex={-1} className="m-0 text-[clamp(2rem,6vw,2.9rem)] font-black leading-tight text-brand-600 focus:outline-none">
-          Agenda
+        {/* Le titre est la période affichée ; « Agenda » reste le nom de la page (onglet, menu). */}
+        <h1 ref={h1} tabIndex={-1} aria-live="polite" className="m-0 text-[clamp(2rem,6vw,2.9rem)] font-black leading-tight text-brand-600 focus:outline-none">
+          {vue === "semaine" ? plage(debut, fin) : moisAnnee(ancre)}
         </h1>
         <div className="flex flex-wrap items-center gap-2">
           <Link to="/meetings" className={`${bouton} border border-loam-900/20 bg-white px-4 text-loam-900 no-underline`}>
@@ -159,9 +160,6 @@ export function Agenda() {
 
       <div className="flex flex-col gap-1">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 className="m-0 text-2xl font-black text-brand-800" aria-live="polite">
-            {vue === "semaine" ? plage(debut, fin) : moisAnnee(ancre)}
-          </h2>
           <div className="flex flex-wrap items-center gap-2">
             <Bascule
               nom="Vue"
