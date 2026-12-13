@@ -20,8 +20,9 @@ export function couleurDe(name: string): string {
 }
 
 // Initiales sur la couleur de la personne, jamais carré. `present` ajoute
-// l'anneau vert (en ligne).
-export function Avatar({ name, size = 36, color, present = false }: { name: string; size?: number; color?: string; present?: boolean }) {
+// l'anneau vert (en ligne). Décoratif par défaut : le nom est presque toujours écrit
+// à côté. `annoncer` le fait lire (role img) quand l'avatar est seul.
+export function Avatar({ name, size = 36, color, present = false, annoncer = false }: { name: string; size?: number; color?: string; present?: boolean; annoncer?: boolean }) {
   return (
     <span
       className="inline-flex shrink-0 items-center justify-center rounded-full font-black tracking-normal text-white"
@@ -32,12 +33,10 @@ export function Avatar({ name, size = 36, color, present = false }: { name: stri
         background: color ?? couleurDe(name),
         boxShadow: present ? "0 0 0 2px var(--color-surface), 0 0 0 4px var(--color-vert-action)" : "0 0 0 2px var(--color-surface)",
       }}
-      role="img"
-      aria-label={name}
+      {...(annoncer ? { role: "img", "aria-label": name } : { "aria-hidden": true })}
       title={name}
     >
-      <span aria-hidden="true">
-      {initials(name)}</span>
+      {initials(name)}
     </span>
   );
 }

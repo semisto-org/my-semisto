@@ -56,7 +56,7 @@ describe("Pastilles", () => {
 describe("Avatar", () => {
   it("donne toujours la même couleur au même nom", () => {
     expect(couleurDe("Camille Delvaux")).toBe(couleurDe("Camille Delvaux"));
-    render(<Avatar name="Camille Delvaux" />);
+    render(<Avatar name="Camille Delvaux" annoncer />);
     expect(screen.getByRole("img", { name: "Camille Delvaux" }).getAttribute("style")).toContain("var(--color-avatar-");
   });
 

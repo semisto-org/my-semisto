@@ -171,7 +171,7 @@ function Contenu() {
       </Section>
 
       <Section numero="05" titre="Avatars" description="Initiales sur la couleur de la personne. Jamais d'avatar carré.">
-        <Piece nom="Avatar size=22"><Avatar name="Margot Lenoir" size={22} /></Piece>
+        <Piece nom="Avatar size=22"><Avatar name="Margot Lenoir" size={22} annoncer /></Piece>
         <Piece nom="Avatar size=26"><Avatar name="Youssef Benali" size={26} /></Piece>
         <Piece nom="Avatar size=36"><Avatar name="Camille Delvaux" size={36} /></Piece>
         <Piece nom="Avatar present" note="Présent·e, en ligne."><Avatar name="Camille Delvaux" size={30} present /></Piece>
