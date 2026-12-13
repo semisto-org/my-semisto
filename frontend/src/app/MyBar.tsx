@@ -148,7 +148,6 @@ function TitrePanneau({ icone, titre, vers, lien }: { icone: "taches" | "agenda"
 }
 
 function PanneauTaches({ id, taches, aujourdhui, chargement }: { id: string; taches: Tache[]; aujourdhui: string; chargement: boolean }) {
-  const [segment, setSegment] = useState<Segment>("jour");
   const cocher = useCocher();
   const [annonce, annoncer] = useAnnouncer();
 
@@ -158,6 +157,10 @@ function PanneauTaches({ id, taches, aujourdhui, chargement }: { id: string; tac
     retard: taches.filter((t) => ecart(t) < 0),
     semaine: taches.filter((t) => ecart(t) >= 0 && ecart(t) <= 6),
   };
+  // Le panneau s'ouvre sur le premier segment qui a quelque chose à montrer.
+  const [segment, setSegment] = useState<Segment>(() =>
+    parSegment.jour.length ? "jour" : parSegment.retard.length ? "retard" : "semaine",
+  );
   const lignes = [...parSegment[segment]].sort((a, b) => a.due_on!.localeCompare(b.due_on!));
   const segments: { cle: Segment; libelle: string }[] = [
     { cle: "jour", libelle: "Pour aujourd'hui" },
