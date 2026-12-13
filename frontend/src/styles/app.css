@@ -7,6 +7,8 @@
 /* Lato, auto-hébergée (licence OFL, styles/fonts). */
 @font-face { font-family: "Lato"; font-weight: 400; font-style: normal; font-display: swap; src: url("./fonts/lato-normal.woff2") format("woff2"); }
 @font-face { font-family: "Lato"; font-weight: 700; font-style: normal; font-display: swap; src: url("./fonts/lato-bold.woff2") format("woff2"); }
+/* 900 : les titres des maquettes v2 (h1 44, h2 19, h3 17, chiffres clés). Sous-ensemble latin de Google Fonts, celui que chargent les maquettes. */
+@font-face { font-family: "Lato"; font-weight: 900; font-style: normal; font-display: swap; src: url("./fonts/lato-black.woff2") format("woff2"); }
 
 /* Jetons du Semisto Design System (docs/design-tokens.json). */
 @theme static {
@@ -92,6 +94,7 @@
   --color-danger-50:  #fdf2f0;
   --color-danger-100: #fae0db;
   --color-danger-500: #c03c28;
+  --color-danger-600: #a8321f;
   --color-danger-700: #7a2518;
 
   /* Radii */
@@ -136,6 +139,52 @@
 
   --color-encre: #2b2840;
   --color-canevas: #f6f2ea;
+
+  /* Maquettes v2 (DESIGN.md) : les jetons du guide de style. Une couleur, un rôle.
+     Anciens noms à ne plus écrire dans un nouveau code (table dans DESIGN.md,
+     « Anciens jetons ») : plum, brand-*, canvas, loam-*, success-*, danger-*,
+     pole-design/academy/nursery/heroes sans suffixe, feuille-*. */
+  --color-prune: #5b5781;
+  --color-surface: #ffffff;
+  --color-texte-sur-encre: #cfcbe0;
+  --color-piste-switch: #d9d6e4;
+  --color-point-miel: #e8b93a;
+  --color-halo-lilas: #efe4f3;
+  --color-halo-peche: #f6e6d6;
+  --color-encre-editoriale: #2f4a33;
+  --radius-icone: 8px;
+  --radius-vide: 18px;
+  --radius-pilule: 999px;
+  --spacing-page-x: 56px;
+  --spacing-page-haut: 32px;
+  --spacing-sections: 26px;
+  --spacing-carte-x: 22px;
+  --spacing-carte-y: 20px;
+  --spacing-reserve-bas: 110px;
+  --container-page: 1180px;
+  --color-encre-douce: #3c3956;
+  --color-texte-discret: #6b6880;
+  --color-bourgeon: #dfe8b8;
+  --color-filet-champ: #8a879c;
+  --color-vert-action: #3d7d42;
+  --color-vert-action-fort: #264f2b;
+  --color-tuile-lavande: #e6e3f3;
+  --color-tuile-ble: #fbe9b7;
+  --color-tuile-rose: #f6d9d6;
+  --color-tuile-pousse: #e2ebc9;
+  --color-terre: #efe2cf;
+  --color-ton-succes: #264f2b;
+  --color-ton-attention: #6b4f00;
+  --color-ton-erreur: #8a1f1d;
+  --color-alerte: #b01a19;
+  --color-survol-liste: #f3f1fa;
+  --color-fond-vide: #fbf9f4;
+  --radius-carte: 22px;
+  --radius-champ: 12px;
+  --radius-menu: 14px;
+  --shadow-carte-douce: 0 1px 2px rgba(43, 40, 64, 0.05), 0 8px 24px rgba(43, 40, 64, 0.06);
+  --shadow-menu: 0 12px 30px rgba(43, 40, 64, 0.16), 0 0 0 1px rgba(43, 40, 64, 0.08);
+  --shadow-toast: 0 12px 30px rgba(0, 0, 0, 0.2);
 }
 
 html, body, #root { height: 100%; }
