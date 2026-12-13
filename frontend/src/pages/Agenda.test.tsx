@@ -182,11 +182,11 @@ describe("Agenda", () => {
 
   // ── La parité du calendrier v1 ─────────────────────────────────────────────
 
-  it("« Tout le collectif » est le défaut, et la phrase de saison est dite sous le titre", async () => {
+  it("« Tout le collectif » est le défaut, sans phrase de saison", async () => {
     stub();
     renderPage("/agenda?vue=semaine&date=2026-12-02");
     expect(await screen.findByRole("button", { name: "Tout le collectif" })).toHaveAttribute("aria-pressed", "true");
-    expect(screen.getByTestId("agenda-saison")).toHaveTextContent("Automne · la saison des plantations commence");
+    expect(screen.queryByTestId("agenda-saison")).not.toBeInTheDocument();
     // Aucun filtre : pas de bandeau « Vue filtrée ».
     expect(screen.queryByTestId("agenda-filtre")).not.toBeInTheDocument();
   });

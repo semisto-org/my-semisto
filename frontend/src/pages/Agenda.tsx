@@ -17,7 +17,6 @@ import {
   premierDuMois,
 } from "../lib/dates";
 import { ouvrirRecording } from "../lib/v1";
-import { phraseDeSaison } from "../lib/saisons";
 import { useAnnouncer } from "../lib/announce";
 import { AVenir } from "./agenda/AVenir";
 import { lireAdresse } from "./agenda/adresse";
@@ -140,8 +139,6 @@ export function Agenda() {
 
   const choisirProjets = (projets: number[], favoris: boolean) => changer({ projets: projets.length > 0 ? projets.join(",") : null, favoris: favoris ? "1" : null });
 
-  // « Carnet de saison » : la saison du mois ou de la semaine affichés ; la période en cours lit le jour même.
-  const refSaison = aujourdhui >= debutCompte && aujourdhui <= finCompte ? aujourdhui : vue === "mois" ? ajouterJours(premierDuMois(ancre), 14) : ajouterJours(debut, 3);
   const couleurDe = (cle: string) => donnees?.poles.find((p) => p.key === cle)?.color ?? "#5b5781";
 
   return (
@@ -199,10 +196,6 @@ export function Agenda() {
             </div>
           </div>
         </div>
-        <p className="m-0 flex items-center gap-1.5 text-sm text-loam-600" data-testid="agenda-saison">
-          <span aria-hidden="true" className="text-humus-500">❦</span>
-          {phraseDeSaison(refSaison)}
-        </p>
       </div>
 
       <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Filtres de l'agenda">
