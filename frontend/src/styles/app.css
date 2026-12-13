@@ -140,7 +140,28 @@
   --color-encre: #2b2840;
   --color-canevas: #f6f2ea;
 
-  /* Maquettes v2 (DESIGN.md) : les jetons du guide de style. Une couleur, un rôle. */
+  /* Maquettes v2 (DESIGN.md) : les jetons du guide de style. Une couleur, un rôle.
+     Anciens noms à ne plus écrire dans un nouveau code (table dans DESIGN.md,
+     « Anciens jetons ») : plum, brand-*, canvas, loam-*, success-*, danger-*,
+     pole-design/academy/nursery/heroes sans suffixe, feuille-*. */
+  --color-prune: #5b5781;
+  --color-surface: #ffffff;
+  --color-texte-sur-encre: #cfcbe0;
+  --color-piste-switch: #d9d6e4;
+  --color-point-miel: #e8b93a;
+  --color-halo-lilas: #efe4f3;
+  --color-halo-peche: #f6e6d6;
+  --color-encre-editoriale: #2f4a33;
+  --radius-icone: 8px;
+  --radius-vide: 18px;
+  --radius-pilule: 999px;
+  --spacing-page-x: 56px;
+  --spacing-page-haut: 32px;
+  --spacing-sections: 26px;
+  --spacing-carte-x: 22px;
+  --spacing-carte-y: 20px;
+  --spacing-reserve-bas: 110px;
+  --container-page: 1180px;
   --color-encre-douce: #3c3956;
   --color-texte-discret: #6b6880;
   --color-bourgeon: #dfe8b8;
