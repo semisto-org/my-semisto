@@ -25,18 +25,33 @@ export function InfobulleDeBarre({ barre }: { barre: RefObject<HTMLElement | nul
       if (e.target instanceof HTMLElement && e.target.matches(":focus-visible")) montrer(e.target);
     };
     const cacher = () => setBulle(null);
+    // Tab vers une entrée hors de vue fait défiler la barre : la bulle suit
+    // l'entrée focalisée au clavier au lieu de disparaître.
+    const surDefilement = () => {
+      const a = document.activeElement;
+      if (a instanceof HTMLElement && nav.contains(a) && a.matches(":focus-visible")) montrer(a);
+      else cacher();
+    };
+    // WCAG 1.4.13 : Échap la fait disparaître sans bouger ni souris ni focus.
+    const echap = (e: KeyboardEvent) => {
+      if (e.key === "Escape") cacher();
+    };
     nav.addEventListener("mouseover", surSurvol);
     nav.addEventListener("mouseleave", cacher);
     nav.addEventListener("focusin", surFocus);
     nav.addEventListener("focusout", cacher);
-    nav.addEventListener("scroll", cacher);
+    nav.addEventListener("scroll", surDefilement);
+    document.addEventListener("keydown", echap);
+    window.addEventListener("resize", cacher);
     nav.addEventListener("click", cacher);
     return () => {
       nav.removeEventListener("mouseover", surSurvol);
       nav.removeEventListener("mouseleave", cacher);
       nav.removeEventListener("focusin", surFocus);
       nav.removeEventListener("focusout", cacher);
-      nav.removeEventListener("scroll", cacher);
+      nav.removeEventListener("scroll", surDefilement);
+      document.removeEventListener("keydown", echap);
+      window.removeEventListener("resize", cacher);
       nav.removeEventListener("click", cacher);
     };
   }, [barre]);
