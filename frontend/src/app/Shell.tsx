@@ -128,6 +128,7 @@ function ShellEquipe() {
       </a>
       <nav
         data-shell-fond=""
+        data-rail=""
         aria-label="Navigation principale"
         className="fixed inset-y-4 left-4 z-10 hidden w-14 flex-col items-center gap-2 rounded-[28px] bg-encre py-3 md:flex print:hidden"
       >
@@ -142,12 +143,12 @@ function ShellEquipe() {
               end
               className={({ isActive }) => `${itemClass} ${isActive ? actif : ""}`}
               aria-label={entry.label}
-              title={entry.label}
+              data-tip={entry.label}
             >
               <Icon name={entry.icon} />
             </NavLink>
           ) : (
-            <a key={entry.label} href={entry.href} className={itemClass} aria-label={entry.label} title={entry.label}>
+            <a key={entry.label} href={entry.href} className={itemClass} aria-label={entry.label} data-tip={entry.label}>
               <Icon name={entry.icon} />
             </a>
           ),
@@ -158,7 +159,7 @@ function ShellEquipe() {
             to="/member"
             className={({ isActive }) => `${itemClass} mt-auto ${isActive ? actif : ""}`}
             aria-label={ESPACE_MEMBRE.label}
-            title={ESPACE_MEMBRE.label}
+            data-tip={ESPACE_MEMBRE.label}
           >
             <Icon name={ESPACE_MEMBRE.icon} />
           </NavLink>
@@ -168,7 +169,7 @@ function ShellEquipe() {
             to="/member/trainer"
             className={({ isActive }) => `${itemClass} ${isActive ? actif : ""}`}
             aria-label={ESPACE_FORMATEUR.label}
-            title={ESPACE_FORMATEUR.label}
+            data-tip={ESPACE_FORMATEUR.label}
           >
             <Icon name={ESPACE_FORMATEUR.icon} />
           </NavLink>
@@ -178,7 +179,7 @@ function ShellEquipe() {
             to="/member/experience"
             className={({ isActive }) => `${itemClass} ${isActive ? actif : ""}`}
             aria-label={ESPACE_EXPERIENCE.label}
-            title={ESPACE_EXPERIENCE.label}
+            data-tip={ESPACE_EXPERIENCE.label}
           >
             <Icon name={ESPACE_EXPERIENCE.icon} />
           </NavLink>
@@ -189,7 +190,7 @@ function ShellEquipe() {
             to="/account"
             className={({ isActive }) => `${itemClass} ${me.data.espace_membre ? "" : "mt-auto"} ${isActive ? actif : ""}`}
             aria-label="Compte et réglages"
-            title="Compte et réglages"
+            data-tip="Compte et réglages"
           >
             <Avatar name={me.data.name} />
           </NavLink>

@@ -213,7 +213,7 @@ describe("Panneau Messagerie de la barre de navigation", () => {
     expect(screen.queryByTestId("entree-ecrit")).toBeNull();
     act(() => rappels!.recu({ type: "ecrit", lieu: "direct", id: 9, qui: { id: 2, name: "Julie Exemple" } }));
     expect(screen.getAllByTestId("entree-ecrit")).toHaveLength(2);
-    expect((await entree("Messagerie, 5 non lus")).getAttribute("title")).toBe("Messagerie, 5 non lus (Julie Exemple écrit…)");
+    expect((await entree("Messagerie, 5 non lus")).getAttribute("data-tip")).toBe("Messagerie, 5 non lus (Julie Exemple écrit…)");
     await waitFor(() => expect(screen.getByTestId("annonce-ecrit-entree")).toHaveTextContent("Julie Exemple écrit un message."));
   });
 });
