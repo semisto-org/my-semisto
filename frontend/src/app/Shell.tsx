@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from "react";
+import { Fragment, useEffect, useId, useRef, useState } from "react";
 import { NavLink, Outlet, useLocation, useNavigate } from "react-router";
 import { estSessionMembreSeule, useMe } from "../api/me";
 import { ShellMembre } from "./ShellMembre";
@@ -74,12 +74,26 @@ const PERSONNELLES: Entry[] = [
 // La barre mobile garde quatre entrées et « Plus » : cinq cibles de 44 px
 // tiennent à 320 px sans défiler. Le reste (lentilles comprises), les signets,
 // mon activité et « Mon compte » vivent dans la feuille « Plus ».
-const PRIMAIRES_MOBILE = ["/", "/messagerie", "/taches", "/projets"];
+const PRIMAIRES_MOBILE = ["/", "/agenda", "/taches", "/messagerie"];
 const estPrimaire = (e: Entry) => "to" in e && PRIMAIRES_MOBILE.includes(e.to);
+// Short captions for the mobile tab bar.
+const MOBILE_LABELS: Record<string, string> = { "/taches": "Tâches" };
 
-// Des cibles de 44 px.
+// Desktop rail (DESIGN.md, « Layout ») : 36 px items on the floating ink pill,
+// the current page on a white square.
+const railItem =
+  "group relative flex h-9 w-9 flex-none items-center justify-center rounded-[11px] text-texte-rail hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-bourgeon";
+// `!` wins over the idle colours of railItem, which share the same specificity.
+const railActive = "bg-white! text-encre! shadow-rail-actif";
+
+// Mobile tab bar (DESIGN.md, « Téléphone ») : white, 44 px targets, a caption
+// under each icon; the current page has its icon on an ink square.
 const itemClass =
-  "group relative flex h-11 w-11 flex-none items-center justify-center rounded-xl text-white/70 hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-white";
+  "group relative flex min-h-11 min-w-11 flex-1 flex-col items-center justify-center gap-0.5 rounded-xl text-[10px] font-black text-texte-discret focus-visible:outline-2 focus-visible:outline-prune [&_svg]:box-content [&_svg]:rounded-[9px] [&_svg]:p-[3px]";
+const mobileActive = "text-encre! [&_svg]:bg-encre [&_svg]:text-white";
+
+// The rail groups: personal tools, then the team's, then the lenses.
+const TEAM_START = "/projets";
 
 // Le choix de la barre : une session du portail (membre seulement) n'a que celle
 // de l'espace membre. Le serveur le dit dans le HTML (`session-kind`), donc avant
@@ -103,7 +117,6 @@ function ShellEquipe() {
   }, [teinte]);
   // L'entrée Messagerie ouvre son panneau sur place, sur tous les écrans v2.
   const barre = useBarreMessagerie();
-  const actif = "bg-white/15 text-white";
   const lentilles = [
     ...(me.data?.grants.includes("academio") ? [ACADEMY] : []),
     ...(me.data?.grants.includes("administratio") ? [ADMINISTRATIF] : []),
@@ -129,74 +142,86 @@ function ShellEquipe() {
       <nav
         data-shell-fond=""
         aria-label="Navigation principale"
-        className="fixed inset-y-4 left-4 z-10 hidden w-14 flex-col items-center gap-2 rounded-[28px] bg-encre py-3 md:flex print:hidden"
+        className="fixed left-4 top-4 z-10 hidden max-h-[calc(100vh-2rem)] w-14 flex-col items-center gap-0.5 overflow-y-auto rounded-[28px] bg-encre py-2.5 shadow-rail [scrollbar-width:none] md:flex print:hidden"
       >
-        <span aria-hidden="true" className="mb-2 flex h-9 w-9 items-center justify-center rounded-full bg-white text-lg font-bold text-encre">S</span>
-        {entrees.map((entry) =>
-          "to" in entry && entry.to === "/messagerie" ? (
-            <EntreeMessagerie key={entry.label} barre={barre} className={itemClass} actif={actif} />
-          ) : "to" in entry ? (
-            <NavLink
-              key={entry.label}
-              to={entry.to}
-              end
-              className={({ isActive }) => `${itemClass} ${isActive ? actif : ""}`}
-              aria-label={entry.label}
-              title={entry.label}
-            >
-              <Icon name={entry.icon} />
-            </NavLink>
-          ) : (
-            <a key={entry.label} href={entry.href} className={itemClass} aria-label={entry.label} title={entry.label}>
-              <Icon name={entry.icon} />
-            </a>
-          ),
-        )}
+        <span aria-hidden="true" className="mb-2 flex h-9 w-9 flex-none items-center justify-center rounded-full bg-canevas font-editorial text-[22px] font-semibold leading-none text-prune">S</span>
+        {entrees.map((entry, i) => (
+          <Fragment key={entry.label}>
+            {/* A short rule between groups: before the team's tools, then before the lenses. */}
+            {(("to" in entry && entry.to === TEAM_START) || (lentilles.length > 0 && entry === lentilles[0])) && i > 0 && (
+              <span aria-hidden="true" className="my-1.5 block w-5 flex-none border-t border-white/20" />
+            )}
+            {"to" in entry && entry.to === "/messagerie" ? (
+              <EntreeMessagerie barre={barre} className={railItem} actif={railActive} taille={16} />
+            ) : "to" in entry ? (
+              <NavLink
+                to={entry.to}
+                end
+                className={({ isActive }) => `${railItem} ${isActive ? railActive : ""}`}
+                aria-label={entry.label}
+                title={entry.label}
+              >
+                <Icon name={entry.icon} size={16} />
+              </NavLink>
+            ) : (
+              <a href={entry.href} className={railItem} aria-label={entry.label} title={entry.label}>
+                <Icon name={entry.icon} size={16} />
+              </a>
+            )}
+          </Fragment>
+        ))}
         {/* L'Espace membre, en bas comme l'interrupteur de la v1, juste au-dessus de l'avatar. */}
         {me.data?.espace_membre && (
           <NavLink
             to="/member"
-            className={({ isActive }) => `${itemClass} mt-auto ${isActive ? actif : ""}`}
+            className={({ isActive }) => `${railItem} mt-auto ${isActive ? railActive : ""}`}
             aria-label={ESPACE_MEMBRE.label}
             title={ESPACE_MEMBRE.label}
           >
-            <Icon name={ESPACE_MEMBRE.icon} />
+            <Icon name={ESPACE_MEMBRE.icon} size={16} />
           </NavLink>
         )}
         {me.data?.espace_membre && me.data.espace_formateur && (
           <NavLink
             to="/member/trainer"
-            className={({ isActive }) => `${itemClass} ${isActive ? actif : ""}`}
+            className={({ isActive }) => `${railItem} ${isActive ? railActive : ""}`}
             aria-label={ESPACE_FORMATEUR.label}
             title={ESPACE_FORMATEUR.label}
           >
-            <Icon name={ESPACE_FORMATEUR.icon} />
+            <Icon name={ESPACE_FORMATEUR.icon} size={16} />
           </NavLink>
         )}
         {me.data?.espace_membre && me.data.espace_experience && (
           <NavLink
             to="/member/experience"
-            className={({ isActive }) => `${itemClass} ${isActive ? actif : ""}`}
+            className={({ isActive }) => `${railItem} ${isActive ? railActive : ""}`}
             aria-label={ESPACE_EXPERIENCE.label}
             title={ESPACE_EXPERIENCE.label}
           >
-            <Icon name={ESPACE_EXPERIENCE.icon} />
+            <Icon name={ESPACE_EXPERIENCE.icon} size={16} />
           </NavLink>
         )}
         {/* L'avatar mène à « Compte et réglages », comme le menu perso de la v1. */}
         {me.data && (
           <NavLink
             to="/account"
-            className={({ isActive }) => `${itemClass} ${me.data.espace_membre ? "" : "mt-auto"} ${isActive ? actif : ""}`}
+            className={({ isActive }) =>
+              `mt-2 flex h-9 w-9 flex-none items-center justify-center rounded-full shadow-[0_6px_16px_rgba(0,0,0,.3)] ring-2 ring-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-bourgeon ${me.data.espace_membre ? "" : "mt-auto"} ${isActive ? "ring-bourgeon" : ""}`
+            }
             aria-label="Compte et réglages"
             title="Compte et réglages"
           >
-            <Avatar name={me.data.name} />
+            <Avatar name={me.data.name} size={32} />
           </NavLink>
         )}
       </nav>
 
-      <main data-shell-fond="" id="contenu" tabIndex={-1} className={`w-full px-4 pb-[calc(6rem+env(safe-area-inset-bottom))] pt-6 md:pl-28 md:pr-10 print:p-0 ${barre.ouvert ? "lg:pr-[28.5rem]" : ""}`}>
+      <main
+        data-shell-fond=""
+        id="contenu"
+        tabIndex={-1}
+        className={`w-full px-4 pb-[calc(6rem+env(safe-area-inset-bottom))] pt-6 md:pb-reserve-bas md:pl-[calc(72px+var(--spacing-page-x))] md:pr-10 md:pt-page-haut print:p-0 ${barre.ouvert ? "lg:pr-[28.5rem]" : ""}`}
+      >
         {me.data?.impersonation && <BandeauPriseIdentite prise={me.data.impersonation} />}
         <MessageDeNavigation />
         <Outlet />
@@ -205,30 +230,34 @@ function ShellEquipe() {
       <nav
         data-shell-fond=""
         aria-label="Navigation principale"
-        className="fixed inset-x-1.5 bottom-[calc(0.75rem+env(safe-area-inset-bottom))] z-10 flex justify-around rounded-2xl bg-encre px-1 py-1.5 sm:inset-x-3 sm:px-2 md:hidden print:hidden"
+        className="fixed inset-x-0 bottom-0 z-10 flex justify-around border-t border-encre/8 bg-white px-1.5 pb-[calc(0.5rem+env(safe-area-inset-bottom))] pt-2 md:hidden print:hidden"
       >
-        {entrees.filter(estPrimaire).map((entry) =>
-          "to" in entry && entry.to === "/messagerie" ? (
-            <EntreeMessagerie key={entry.label} barre={barre} className={itemClass} actif={actif} taille={20} />
-          ) : "to" in entry ? (
-            <NavLink
-              key={entry.label}
-              to={entry.to}
-              end
-              className={({ isActive }) => `${itemClass} ${isActive ? actif : ""}`}
-              aria-label={entry.label}
-            >
-              <Icon name={entry.icon} size={20} />
-            </NavLink>
-          ) : null,
-        )}
+        {entrees
+          .filter(estPrimaire)
+          .sort((a, b) => PRIMAIRES_MOBILE.indexOf("to" in a ? a.to : "") - PRIMAIRES_MOBILE.indexOf("to" in b ? b.to : ""))
+          .map((entry) =>
+            "to" in entry && entry.to === "/messagerie" ? (
+              <EntreeMessagerie key={entry.label} barre={barre} className={itemClass} actif={mobileActive} taille={20} label="Messagerie" onLight />
+            ) : "to" in entry ? (
+              <NavLink
+                key={entry.label}
+                to={entry.to}
+                end
+                className={({ isActive }) => `${itemClass} ${isActive ? mobileActive : ""}`}
+                aria-label={entry.label}
+              >
+                <Icon name={entry.icon} size={20} />
+                <span aria-hidden="true">{MOBILE_LABELS[entry.to] ?? entry.label}</span>
+              </NavLink>
+            ) : null,
+          )}
         <MenuPlus
           entrees={[...entrees.filter((e) => !estPrimaire(e)), ...PERSONNELLES, ...(me.data?.espace_membre ? [ESPACE_MEMBRE] : []),
             ...(me.data?.espace_membre && me.data.espace_formateur ? [ESPACE_FORMATEUR] : []),
             ...(me.data?.espace_membre && me.data.espace_experience ? [ESPACE_EXPERIENCE] : []),
             COMPTE,
           ]}
-          actif={actif}
+          actif={mobileActive}
         />
       </nav>
 
@@ -301,6 +330,7 @@ function MenuPlus({ entrees, actif }: { entrees: Entry[]; actif: string }) {
         className={`${itemClass} ${ouvert || dedans ? actif : ""}`}
       >
         <Icon name="plus" size={20} />
+        <span aria-hidden="true">Plus</span>
       </button>
       {ouvert && (
         <div

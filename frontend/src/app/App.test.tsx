@@ -67,7 +67,7 @@ describe("App", () => {
       const barre = barreMobile();
       expect(barre.className).not.toContain("overflow-x-auto");
       await waitFor(() => expect(screen.getAllByRole("link", { name: "Academy" })).toHaveLength(1));
-      expect(within(barre).getAllByRole("link").map((l) => l.getAttribute("href"))).toEqual(["/", "/messagerie", "/taches", "/projets"]);
+      expect(within(barre).getAllByRole("link").map((l) => l.getAttribute("href"))).toEqual(["/", "/agenda", "/taches", "/messagerie"]);
       const plus = within(barre).getByRole("button", { name: "Plus" });
       expect(plus).toHaveAttribute("aria-expanded", "false");
       expect(within(barre).queryByRole("link", { name: "Outils d'équipe" })).toBeNull();
@@ -78,8 +78,8 @@ describe("App", () => {
       expect(plus).toHaveAttribute("aria-controls", feuille.id);
       expect(within(feuille).getAllByRole("link").map((l) => l.textContent)).toEqual([
         "Recherche",
-        "Agenda",
         "Mes notes",
+        "Projets",
         "Playbook",
         "Outils d'équipe",
         "Academy",
@@ -126,7 +126,7 @@ describe("App", () => {
       await waitFor(() => expect(within(barre).queryByRole("dialog")).toBeNull());
       // Le lien suivi a disparu avec la feuille : le focus va à la page, jamais à BODY.
       await waitFor(() => expect(document.getElementById("contenu")!.contains(document.activeElement)).toBe(true));
-      expect(plus.className).toContain("bg-white/15");
+      expect(plus.className).toContain("text-encre");
       expect(plus).toHaveAccessibleName("Plus (page en cours : Outils d'équipe)");
 
       fireEvent.click(plus);
@@ -175,7 +175,7 @@ describe("App", () => {
 
       // Maj+Tab depuis « Plus » : le focus arrive sur l'entrée d'avant, la feuille se referme.
       fireEvent.click(plus);
-      within(barre).getByRole("link", { name: "Projets" }).focus();
+      within(barre).getByRole("link", { name: /Messagerie/ }).focus();
       await waitFor(() => expect(within(barre).queryByRole("dialog")).toBeNull());
     });
   });

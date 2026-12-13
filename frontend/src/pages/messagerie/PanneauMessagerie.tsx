@@ -122,7 +122,8 @@ export type Barre = ReturnType<typeof useBarreMessagerie>;
 
 // L'entrée Messagerie de la barre de navigation. Un lien vers /messagerie dont
 // le clic simple ouvre le panneau : ⌘-clic et clic molette gardent l'onglet.
-export function EntreeMessagerie({ barre, className, actif, taille }: { barre: Barre; className: string; actif: string; taille?: number }) {
+// `label`: the visible caption under the icon (white mobile tab bar); `onLight`: badge ring for a light background.
+export function EntreeMessagerie({ barre, className, actif, taille, label, onLight = false }: { barre: Barre; className: string; actif: string; taille?: number; label?: string; onLight?: boolean }) {
   const ecrivent = useEcriventPartout();
   const etiquette = etiquetteEntree(barre.total);
   const ecrit = ecrivent.length > 0 ? phraseEcrit(ecrivent) : "";
@@ -149,7 +150,7 @@ export function EntreeMessagerie({ barre, className, actif, taille }: { barre: B
           <span
             aria-hidden="true"
             data-testid="entree-non-lus"
-            className="absolute -right-2.5 -top-2 min-w-[1.125rem] rounded-full bg-danger-500 px-1 text-center text-[11px] font-bold leading-[1.125rem] text-white ring-2 ring-encre"
+            className={`absolute -right-2.5 -top-2 min-w-[1.125rem] rounded-full bg-danger-500 px-1 text-center text-[11px] font-bold leading-[1.125rem] text-white ring-2 ${onLight ? "ring-white" : "ring-encre"}`}
           >
             {barre.total > 99 ? "99+" : barre.total}
           </span>
@@ -158,10 +159,11 @@ export function EntreeMessagerie({ barre, className, actif, taille }: { barre: B
           <span
             aria-hidden="true"
             data-testid="entree-ecrit"
-            className="absolute -bottom-1 -right-1.5 h-2.5 w-2.5 animate-pulse rounded-full bg-humus-400 ring-2 ring-encre motion-reduce:animate-none"
+            className={`absolute -bottom-1 -right-1.5 h-2.5 w-2.5 animate-pulse rounded-full bg-humus-400 ring-2 ${onLight ? "ring-white" : "ring-encre"} motion-reduce:animate-none`}
           />
         )}
       </span>
+      {label && <span aria-hidden="true">{label}</span>}
     </NavLink>
   );
 }
