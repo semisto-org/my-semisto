@@ -110,6 +110,16 @@ describe("Accueil", () => {
     expect(titres).toEqual(["Ce qui t'attend", "Agenda", "Ce qui a bougé", "La vie du hub", "Ton espace"]);
   });
 
+  it("numbers the sections shown, without a gap when one is missing", async () => {
+    stub({ ...PLEIN, semaine: null });
+    renderAccueil();
+    await screen.findByRole("heading", { name: "Ce qui t'attend" });
+    for (const surtitre of ["1 · Agir", "2 · Tes projets", "3 · S'informer", "4 · Toi chez Semisto"]) {
+      expect(screen.getByText(surtitre)).toBeInTheDocument();
+    }
+    expect(screen.queryByText(/· Ta semaine/)).not.toBeInTheDocument();
+  });
+
   it("ta journée : tuiles, tâches avec échéance, et le reste compté vers Mes tâches", async () => {
     stub(PLEIN);
     renderAccueil();

@@ -37,6 +37,9 @@ export default defineConfig({
   build: { outDir: "../public/app", emptyOutDir: true },
   server: {
     port: 5173,
+    // The self-hosted fonts live in the Rails app (app/assets/fonts), outside this folder:
+    // without this, dev refuses the EB Garamond file that app.css imports.
+    fs: { allow: [".", resolve(fileURLToPath(new URL(".", import.meta.url)), "../app/assets/fonts")] },
     proxy: {
       "/api": "http://localhost:3000",
       "/session": "http://localhost:3000",
