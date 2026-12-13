@@ -56,9 +56,9 @@ typography:
     letterSpacing: -0.02em
   h1-mobile:
     fontFamily: Lato
-    fontSize: 20px
+    fontSize: 18px
     fontWeight: 900
-    lineHeight: 1.15
+    lineHeight: 1.1
   h2:
     fontFamily: Lato
     fontSize: 19px
@@ -373,7 +373,7 @@ Ils restent dans `app.css` tant que des écrans les utilisent ; un nouveau code 
 **Caractère :** des titres noirs et serrés qui donnent l'aplomb, un corps en 15 px très lisible, et la hiérarchie portée par la taille et la graisse 900 plutôt que par la couleur.
 
 ### Hierarchy
-- **h1** (900, 44 px, interligne 1,08, approche -0,02em) : le titre de la page, un seul par écran. Sur téléphone, 20 px.
+- **h1** (900, 44 px, interligne 1,08, approche -0,02em) : le titre de la page, un seul par écran. Sur téléphone, 18 px (interligne 1,1).
 - **h2** (900, 19 px) : le titre d'une section de page (« Cette semaine »).
 - **h3 carte** (900, 17 px) : le titre d'une carte, avec son compteur discret à droite (« Participants · 3 oui »).
 - **Corps** (400, 15 px) : le texte courant d'un contenu. **Courant** (400, 14 px) : champs, tableaux, onglets, fil d'Ariane.
@@ -386,13 +386,13 @@ Majuscule au premier mot seulement. Jamais de tiret cadratin. « forêt comestib
 
 ## Layout
 
-**Bureau.** La page est une colonne de 1180 px au plus, à 56 px du rail, 32 px du haut, avec 26 px entre les sections. Le rail est une pilule encre flottante de 56 px de large, rayon 28, à 16 px du bord, collante, avec son ombre (`0 18px 40px rgba(43,40,64,.35)`). En bas flotte **My Bar**, la barre personnelle (toi, Mes tâches, Agenda, Signets, Mes notes, Mes heures, l'événement qui arrive) : pilule encre de 56 px, repliée par défaut. La page réserve 110 px en bas pour elle, et `scroll-padding-bottom: 110px` empêche qu'un élément atteint au clavier passe dessous.
+**Bureau.** La page est une colonne de 1180 px au plus (`max-w-page`, jeton `--container-page`), à 56 px du rail, 32 px du haut, avec 26 px entre les sections. Le rail est une pilule encre flottante de 56 px de large, rayon 28, à 16 px du bord, collante, avec son ombre (`0 18px 40px rgba(43,40,64,.35)`). En bas flotte **My Bar**, la barre personnelle (toi, Mes tâches, Agenda, Signets, Mes notes, Mes heures, l'événement qui arrive) : pilule encre de 56 px, repliée par défaut. La page réserve 110 px en bas pour elle, et `scroll-padding-bottom: 110px` empêche qu'un élément atteint au clavier passe dessous.
 
 **En-tête de page.** Le h1 à gauche, la barre d'actions (`PageHeaderActions`) à droite ; elle passe sous le titre quand la place manque. Dans cette barre, **tous les boutons font 29 px**, la hauteur des boutons icône : secondaire, principal, création, visio, terminer. Ailleurs, **tous les boutons d'une même ligne font 38 px**. L'en-tête n'est pas collant.
 
 **Filtres.** Les filtres d'une liste vivent sur la ligne des onglets (contrôle segmenté à gauche, recherche et menus à droite), jamais sur une ligne de champs pleine largeur.
 
-**Téléphone (moins de 768 px, la PWA).** Le rail et My Bar laissent place à une barre d'onglets blanche en bas, filet encre à 8 % au-dessus : Accueil, Agenda, Tâches, Messagerie, Plus. Icône active sur un carré encre rayon 9, libellé encre ; les autres en texte discret ; compteurs `CountBadge` sur les icônes. Marges de page 16 px, h1 20 px avec la recherche et les notifications en boutons ronds à droite. La création se fait par un bouton rond encre flottant « + » au-dessus de la barre. Les tâches se cochent aussi en glissant vers la droite. Le panneau de Messagerie devient une feuille plein écran.
+**Téléphone (moins de 768 px, la PWA).** Le rail et My Bar laissent place à une barre d'onglets blanche en bas, filet encre à 8 % au-dessus : Accueil, Agenda, Tâches, Messagerie, Plus. Icône active sur un carré encre rayon 9, libellé encre ; les autres en texte discret ; compteurs `CountBadge` sur les icônes. Marges de page 12 px, h1 18 px avec la recherche et les notifications en boutons ronds à droite. La création se fait par un bouton flottant au-dessus de la barre : carré arrondi de 46 px, rayon 16, encre, « + » en bourgeon. Les tâches se cochent aussi en glissant vers la droite. Le panneau de Messagerie devient une feuille plein écran.
 
 ## Elevation & Depth
 
@@ -433,7 +433,7 @@ Chaque pièce porte le nom qu'elle a dans `frontend/src/ui`.
 - **`HighlightCard`** : carte encre, sur-titre et légende en texte sur encre, chiffre 900 28 px blanc. Une seule par écran.
 
 ### Inputs
-- **`TextField`** : libellé 900 12,5 px au-dessus, toujours visible ; champ blanc 40 px (44 px sur téléphone), rayon 12, filet de champ. Au focus, anneau prune de 2 px. Texte indicatif en texte discret, jamais porteur d'une information nécessaire. En erreur, `aria-invalid`, contour alerte et message alerte sous le champ, relié par `aria-describedby`.
+- **`TextField`** : libellé 900 12,5 px au-dessus, toujours visible ; champ blanc 40 px (44 px sur téléphone, écart voulu : voir les Do), rayon 12, filet de champ. Au focus, anneau prune de 2 px. Texte indicatif en texte discret, jamais porteur d'une information nécessaire. En erreur, `aria-invalid`, contour alerte et message alerte sous le champ, relié par `aria-describedby`.
 - **`SearchSelect`** : toute liste de données (projets, contacts, sessions) est un menu déroulant AVEC recherche, jamais un `<select>` natif. Motif combobox ARIA 1.2 : `role="combobox"`, `aria-expanded`, `aria-controls` vers un `listbox` d'`option`, `aria-activedescendant` ; clavier ↑ ↓ Entrée Échap ; « Aucun résultat » dit quand rien ne correspond. Loupe dans le champ, menu blanc rayon 14, ligne active sur survol liste en 700 avec une barre prune de 3 px à gauche (le fond seul ne se distingue qu'à 1,12:1).
 - **`SearchInput`** : champ pilule avec loupe, pour filtrer une liste ; son nom se lit même sans libellé visible.
 - **`Switch`** : 36 × 22, vert action quand il est actif ; inactif, piste `piste-switch` et pouce cerclés du filet de champ. Le libellé à côté fait partie de la cible.
@@ -457,7 +457,7 @@ Une seule famille de pièces pour les vues Jour, Semaine, Mois et Année : la co
 - **`AgendaToolbar`** : la période à gauche, les vues (`SegmentedControl` Jour, Semaine, Mois, Année) puis la navigation (précédent, « Aujourd'hui », suivant) tout à droite.
 - **`AgendaEvent`** : hauteur = durée, teinte du pôle avec contour fin fort, avatars dès 68 px. `compact` : titre et heure. `ongoing` : anneau vert qui respire deux cycles de 2,4 s puis reste fixe, absent sous `prefers-reduced-motion`. `past` : on atténue la teinte et le contour, jamais le texte. `cancelled` : titre barré sur fond uni, hachures hors de la zone du titre ; reste visible, et le survol dit qui a annulé et pourquoi.
 - **`MonthGrid`** : une case par jour, événements en ligne, barres pour plusieurs jours, congés en bande terre.
-- **`Timeline`** : une pièce, deux échelles. Par jour sur l'année (`YearTimeline`, couleur par pôle, libellé à côté des barres courtes) et par mois sur dix mois glissants (la frise Academy, couleur par hub, libellés tronqués) ; la barre d'aujourd'hui en jaune.
+- **`Timeline`** : une pièce, deux échelles. Par jour sur l'année (`YearTimeline`, couleur par pôle, libellé à côté des barres courtes) et par mois sur dix mois glissants (la frise Academy, couleur par hub, libellés tronqués) ; la barre d'aujourd'hui en `point-miel` cerclé d'encre de 1 px.
 
 ## Do's and Don'ts
 
@@ -466,7 +466,7 @@ Une seule famille de pièces pour les vues Jour, Semaine, Mois et Année : la co
 - **Do** n'écrire que des jetons : aucune couleur, taille ou ombre en dur.
 - **Do** garder un seul bouton principal (encre et bourgeon) par zone, et la même hauteur pour tous les boutons d'une ligne (38 px, ou 29 px dans l'en-tête).
 - **Do** donner à chaque liste un état vide qui invite à agir, à chaque chargement un squelette, à chaque geste un toast.
-- **Do** contourner les champs du filet de champ (3,48:1) : le filet à 16 % des maquettes ne se voit pas assez (1,36:1, WCAG 1.4.11). C'est un écart voulu aux maquettes, comme le texte indicatif en texte discret (les maquettes : `#9a97ad`, 2,84:1) et les libellés des onglets mobiles en texte discret (les maquettes : `#8a879c` en 9,5 px).
+- **Do** contourner les champs du filet de champ (3,48:1) : le filet à 16 % des maquettes ne se voit pas assez (1,36:1, WCAG 1.4.11). C'est un écart voulu aux maquettes, comme le texte indicatif en texte discret (les maquettes : `#9a97ad`, 2,84:1) et les libellés des onglets mobiles en texte discret (les maquettes : `#8a879c` en 9,5 px). Les autres écarts voulus, tous pour WCAG 2.2 AA : le toast avec « Annuler » reste jusqu'à sa fermeture (maquettes : 5 s) ; l'anneau `ongoing` respire deux cycles puis reste fixe (maquettes : sans fin) ; un événement `past` atténue sa teinte et pas son texte, un `cancelled` garde son titre sur fond uni (maquettes : opacité et hachures sur tout l'événement) ; le `Dot` est cerclé d'encre sur fond clair (maquettes : blanc) ; la ligne active de `SearchSelect` porte une barre prune (maquettes : fond seul) ; les barres de graphique portent leur valeur ou un contour encre ; les champs font 44 px sur téléphone (le seul champ mobile des maquettes, sur un formulaire public, fait 46 px).
 - **Do** doubler d'un libellé ou d'une valeur toute couleur de pôle forte ou de donnée.
 
 ### Don't:
