@@ -295,8 +295,9 @@ export function CalendrierDeLaSemaine({ aujourdhui }: { aujourdhui: string }) {
               {jours.map((j, i) => (
                 <ul key={j} aria-label={`Événements du ${jourSemaineCourt(j).toLowerCase()} ${numeroDuJour(j)}`} className="relative row-start-1 m-0 list-none p-0" style={{ gridColumn: i + 2 }}>
                   {parJour.get(j)!.map((p) => {
-                    const top = Math.max(0, y(p.debut));
-                    const h = Math.max(HAUTEUR_MIN, y(p.fin) - top);
+                    const h = Math.max(HAUTEUR_MIN, y(p.fin) - Math.max(0, y(p.debut)));
+                    // Un bloc court tard le soir remonte pour rester dans la grille.
+                    const top = Math.min(Math.max(0, y(p.debut)), hauteur - h);
                     const largeur = 100 / p.colonnes;
                     const grand = h >= 56;
                     return (
