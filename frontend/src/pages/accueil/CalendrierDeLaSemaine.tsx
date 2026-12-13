@@ -17,6 +17,10 @@ const HEURE_PX = 40;
 const DEBUT_DEFAUT = 8;
 const FIN_DEFAUT = 19;
 const HAUTEUR_MIN = 30;
+// La durée la plus courte qu'on dessine : celle de HAUTEUR_MIN, pour que deux
+// blocs qui se touchent (9:00-9:30 puis 9:30-10:00) ne se recouvrent jamais.
+const DUREE_MIN = (HAUTEUR_MIN / HEURE_PX) * 60;
+const MINUIT = 24 * 60;
 
 const carte = "rounded-2xl border border-loam-900/10 bg-white p-6 shadow-sm";
 const rond =
@@ -34,7 +38,7 @@ function minutesDe(iso: string): number {
 
 // Un lien de visio en guise de lieu se dit « visio », comme dans la maquette.
 function lieu(e: Evenement): string | null {
-  if (!e.location) return null;
+  if (!e.location) return e.project || null;
   return /^https?:\/\//i.test(e.location.trim()) ? "visio" : e.location;
 }
 
@@ -57,7 +61,7 @@ function placer(evenements: Evenement[]): Place[] {
   const places: Place[] = evenements
     .map((e) => {
       const debut = minutesDe(e.starts_at);
-      const fin = e.ends_at ? Math.max(minutesDe(e.ends_at), debut + 30) : debut + 60;
+      const fin = Math.min(MINUIT, e.ends_at ? Math.max(minutesDe(e.ends_at), debut + DUREE_MIN) : debut + 60);
       return { e, debut, fin, colonne: 0, colonnes: 1 };
     })
     .sort((a, b) => a.debut - b.debut || b.fin - a.fin);
@@ -107,9 +111,24 @@ function LienEvenement({ e, className, style, children, label }: { e: Evenement;
   );
 }
 
+// Le contraste WCAG d'une couleur de pôle avec le blanc : sous 4,5:1 (la mangue,
+// par exemple), le texte passe à l'encre, en plein comme en contour.
+function luminance(hex: string): number {
+  const n = hex.replace("#", "");
+  const canal = (i: number) => {
+    const c = parseInt(n.slice(i, i + 2), 16) / 255;
+    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  };
+  return 0.2126 * canal(0) + 0.7152 * canal(2) + 0.0722 * canal(4);
+}
+const ENCRE = "#1a1a1a";
+const lisibleSurBlanc = (hex: string) => /^#[0-9a-f]{6}$/i.test(hex) && 1.05 / (luminance(hex) + 0.05) >= 4.5;
+
 function styleDe(couleur: string, e: Evenement): CSSProperties {
-  if (e.cancelled) return { background: "#fff", border: `2px dashed ${couleur}`, color: couleur };
-  return e.mine ? { background: couleur, color: "#fff" } : { background: "#fff", border: `2px solid ${couleur}`, color: couleur };
+  const texte = lisibleSurBlanc(couleur) ? couleur : ENCRE;
+  if (e.cancelled) return { background: "#fff", border: `2px dashed ${couleur}`, color: texte };
+  if (e.mine) return { background: couleur, color: lisibleSurBlanc(couleur) ? "#fff" : ENCRE };
+  return { background: "#fff", border: `2px solid ${couleur}`, color: texte };
 }
 
 function Organisateurs({ e }: { e: Evenement }) {
@@ -191,7 +210,7 @@ export function CalendrierDeLaSemaine({ aujourdhui }: { aujourdhui: string }) {
               <polyline points="15 18 9 12 15 6" />
             </svg>
           </button>
-          <button type="button" className={pilule} onClick={() => setLundi(lundiDe(aujourdhui))} aria-pressed={lundi === lundiDe(aujourdhui)}>
+          <button type="button" className={pilule} onClick={() => setLundi(lundiDe(aujourdhui))}>
             Aujourd'hui
           </button>
           <button type="button" className={rond} aria-label="Semaine suivante" onClick={() => setLundi(ajouterJours(lundi, 7))}>
@@ -203,7 +222,7 @@ export function CalendrierDeLaSemaine({ aujourdhui }: { aujourdhui: string }) {
         <span className="ml-1 text-sm font-black text-loam-900" aria-live="polite">
           {plage(lundi, dimanche)}
         </span>
-        <Link to={`/agenda?vue=semaine&date=${lundi}`} className="ml-auto inline-flex min-h-11 items-center text-[13px] font-bold text-brand-600 no-underline hover:underline focus-visible:outline-2 focus-visible:outline-brand-600">
+        <Link to={`/agenda?vue=semaine&date=${lundi}${seulementMoi ? "&scope=moi" : ""}`} className="ml-auto inline-flex min-h-11 items-center text-[13px] font-bold text-brand-600 no-underline hover:underline focus-visible:outline-2 focus-visible:outline-brand-600">
           Ouvrir l'agenda <span aria-hidden="true">&nbsp;→</span>
         </Link>
       </div>
@@ -220,7 +239,7 @@ export function CalendrierDeLaSemaine({ aujourdhui }: { aujourdhui: string }) {
           Chargement de ta semaine…
         </p>
       ) : (
-        <div className="-mx-2 overflow-x-auto px-2 pb-1">
+        <div tabIndex={0} role="region" aria-label="Grille de la semaine" className="-mx-2 overflow-x-auto px-2 pb-1 focus-visible:outline-2 focus-visible:outline-brand-600">
           <div className="min-w-[640px]" aria-busy={agenda.isFetching}>
             {/* En-tête des jours */}
             <div className="grid grid-cols-[34px_repeat(7,1fr)] gap-x-1">
@@ -228,7 +247,7 @@ export function CalendrierDeLaSemaine({ aujourdhui }: { aujourdhui: string }) {
               {jours.map((j) => (
                 <span key={j} className="pb-2 pl-1.5 text-xs font-bold text-loam-500">
                   {jourSemaineCourt(j)}{" "}
-                  <b className={j === aujourdhui ? "rounded-full bg-loam-900 px-[7px] py-px text-white" : "text-loam-900"}>{numeroDuJour(j) === 1 ? "1er" : numeroDuJour(j)}</b>
+                  <b aria-current={j === aujourdhui ? "date" : undefined} className={j === aujourdhui ? "rounded-full bg-loam-900 px-[7px] py-px text-white" : "text-loam-900"}>{numeroDuJour(j) === 1 ? "1er" : numeroDuJour(j)}</b>
                 </span>
               ))}
             </div>
@@ -245,9 +264,10 @@ export function CalendrierDeLaSemaine({ aujourdhui }: { aujourdhui: string }) {
                       <LienEvenement
                         e={e}
                         label={libelle(e, nomDuHub)}
-                        className={`block truncate rounded-lg px-2 py-1 text-[11.5px] font-black no-underline hover:brightness-105 ${e.cancelled ? "line-through" : ""}`}
+                        className={`block truncate rounded-lg px-2 py-1 text-[11.5px] font-black no-underline hover:brightness-105 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-brand-600 ${e.cancelled ? "line-through" : ""}`}
                         style={styleDe(couleurDe(donnees, e), e)}
                       >
+                        {!e.all_day && jourDe(e.starts_at) >= lundi && <span className="font-bold">{heure(e.starts_at)} · </span>}
                         {e.title}
                       </LienEvenement>
                     </li>
@@ -288,7 +308,7 @@ export function CalendrierDeLaSemaine({ aujourdhui }: { aujourdhui: string }) {
                           style={styleDe(couleurDe(donnees, p.e), p.e)}
                         >
                           <b className={`block truncate text-[11.5px] font-black ${p.e.cancelled ? "line-through" : ""}`}>{p.e.title}</b>
-                          <span className="block truncate opacity-85">
+                          <span className="block truncate">
                             {heure(p.e.starts_at)}
                             {lieu(p.e) ? ` · ${lieu(p.e)}` : ""}
                           </span>

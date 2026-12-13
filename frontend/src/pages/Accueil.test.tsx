@@ -184,6 +184,30 @@ describe("Accueil", () => {
     await vi.waitFor(() => expect(fetch).toHaveBeenCalledWith(expect.stringContaining("scope=moi"), expect.anything()));
   });
 
+  it("la semaine : « Ouvrir l'agenda » garde le filtre, et une couleur pâle passe le texte à l'encre", async () => {
+    const fetch = stub(PLEIN, [{ ...REUNION, pole: "p2", mine: false }]);
+    vi.mocked(fetch).mockImplementation((url: string) =>
+      Promise.resolve(
+        new Response(
+          JSON.stringify(
+            url.endsWith("/home")
+              ? { home: PLEIN }
+              : url.includes("/agenda?")
+                ? { agenda: { ...agenda([{ ...REUNION, pole: "p2", mine: false }], PLEIN.hubs), poles: [{ key: "p2", label: "Pépinière", color: "#ef9b0d" }] } }
+                : ME,
+          ),
+          { status: 200 },
+        ),
+      ),
+    );
+    renderAccueil();
+    const semaine = (await screen.findByRole("heading", { name: "Agenda" })).closest("section")!;
+    const evenement = await within(semaine).findByRole("link", { name: /Réunion des bénévoles/ });
+    expect(evenement).toHaveStyle({ color: "#1a1a1a" });
+    fireEvent.click(within(semaine).getByRole("checkbox", { name: "Seulement tes événements" }));
+    expect(within(semaine).getByRole("link", { name: /Ouvrir l'agenda/ })).toHaveAttribute("href", "/agenda?vue=semaine&date=2026-11-30&scope=moi");
+  });
+
   it("dit quand l'accueil ne charge pas", async () => {
     vi.stubGlobal(
       "fetch",
