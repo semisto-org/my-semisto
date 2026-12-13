@@ -82,6 +82,10 @@ const estPrimaire = (e: Entry) => "to" in e && PRIMAIRES_MOBILE.includes(e.to);
 const itemClass =
   "group relative flex h-11 w-11 flex-none items-center justify-center rounded-xl text-white/70 hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-white";
 
+// Le bouton rond flottant de la Messagerie : 56 px, l'encre de la barre.
+const bulleMessagerie =
+  "flex size-14 items-center justify-center rounded-full bg-encre text-white shadow-[0_14px_36px_rgb(43_40_64/0.32)] hover:bg-brand-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600";
+
 // Le choix de la barre : une session du portail (membre seulement) n'a que celle
 // de l'espace membre. Le serveur le dit dans le HTML (`session-kind`), donc avant
 // même que /me ne réponde : les menus d'équipe ne s'affichent pas une seconde.
@@ -138,10 +142,9 @@ function ShellEquipe() {
         className="fixed inset-y-4 left-4 z-10 hidden w-14 flex-col items-center gap-2 overflow-y-auto overscroll-contain rounded-[28px] bg-encre py-3 [scrollbar-width:none] md:flex print:hidden [&::-webkit-scrollbar]:hidden"
       >
         <span aria-hidden="true" className="mb-2 flex h-9 w-9 items-center justify-center rounded-full bg-white text-lg font-bold text-encre">S</span>
+        {/* La Messagerie a quitté la barre : c'est le bouton rond flottant, en bas à droite. */}
         {entrees.map((entry) =>
-          "to" in entry && entry.to === "/messagerie" ? (
-            <EntreeMessagerie key={entry.label} barre={barre} className={itemClass} actif={actif} />
-          ) : "to" in entry ? (
+          "to" in entry && entry.to === "/messagerie" ? null : "to" in entry ? (
             <NavLink
               key={entry.label}
               to={entry.to}
@@ -237,6 +240,15 @@ function ShellEquipe() {
           actif={actif}
         />
       </nav>
+
+      {/* La Messagerie, en bouton rond flottant en bas à droite sur tous les écrans
+          (à partir de md ; la barre mobile du bas la garde). Le panneau, quand il
+          s'ouvre, le recouvre ; sur la pleine page Messagerie, il n'a pas lieu d'être. */}
+      {!barre.surLaMessagerie && (
+        <div className="fixed right-6 bottom-6 z-20 hidden md:block print:hidden">
+          <EntreeMessagerie barre={barre} className={bulleMessagerie} actif="" taille={24} />
+        </div>
+      )}
 
       <AnnonceEcritEntree barre={barre} />
       <PanneauMessagerie barre={barre} />
