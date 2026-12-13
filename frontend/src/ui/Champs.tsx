@@ -1,4 +1,4 @@
-import { useId, type InputHTMLAttributes, type ReactNode } from "react";
+import { useCallback, useEffect, useId, useRef, useState, type InputHTMLAttributes, type ReactNode } from "react";
 
 // Les champs du guide de style (DESIGN.md, « Inputs ») : libellé au-dessus,
 // toujours visible ; contour du filet de champ (3,48:1) ; anneau prune au focus ;
@@ -65,19 +65,66 @@ export function Switch({ label, checked, onChange, disabled }: { label: string; 
   );
 }
 
-export type Choix<T extends string> = { valeur: T; libelle: ReactNode };
+// `ariaLabel`: the accessible name when the visible label carries a count (« Toutes 8 » read as « Toutes, 8 tâches »).
+export type Choix<T extends string> = { valeur: T; libelle: ReactNode; ariaLabel?: string };
 
-// Un choix exclusif de vue. Le segment actif est en prune plein.
+// Un choix exclusif de vue. Le segment actif est en prune plein. On a phone each segment is 44 px high and the
+// control scrolls sideways instead of wrapping a lone segment onto a second line. When it overflows, the cut
+// edge fades out so the hidden segments are discoverable, and the current segment is scrolled into view.
 export function SegmentedControl<T extends string>({ label, choix, valeur, onChange }: { label: string; choix: Choix<T>[]; valeur: T; onChange: (v: T) => void }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [edges, setEdges] = useState({ start: false, end: false });
+  const measure = useCallback(() => {
+    const el = ref.current;
+    if (!el) return;
+    const start = el.scrollLeft > 1;
+    const end = el.scrollLeft + el.clientWidth < el.scrollWidth - 1;
+    setEdges((e) => (e.start === start && e.end === end ? e : { start, end }));
+  }, []);
+  const reveal = useCallback(() => {
+    const el = ref.current;
+    const active = el?.querySelector<HTMLElement>("[aria-pressed=true]");
+    if (el && active && el.scrollWidth > el.clientWidth) {
+      // Horizontal only: scrollIntoView would also scroll the page vertically. The group is `relative`, so
+      // offsetLeft is already measured from it. 12 px keeps the segment clear of the fade.
+      const left = active.offsetLeft;
+      const right = left + active.offsetWidth;
+      if (left < el.scrollLeft) el.scrollLeft = left - 12;
+      else if (right > el.scrollLeft + el.clientWidth) el.scrollLeft = right - el.clientWidth + 12;
+    }
+    measure();
+  }, [measure]);
+  useEffect(reveal, [valeur, reveal]);
+  // Labels can widen after the first paint (a count that loads late): watch the segments too.
+  useEffect(() => {
+    const el = ref.current;
+    if (typeof ResizeObserver === "undefined" || !el) return;
+    const ro = new ResizeObserver(reveal);
+    ro.observe(el);
+    for (const child of el.children) ro.observe(child);
+    return () => ro.disconnect();
+  }, [reveal, choix.length]);
+  const fade = edges.start || edges.end
+    ? `linear-gradient(to right, ${edges.start ? "transparent, #000 28px" : "#000"}, ${edges.end ? "#000 calc(100% - 28px), transparent" : "#000"})`
+    : undefined;
   return (
-    <div role="group" aria-label={label} className="inline-flex gap-0.5 rounded-full bg-white p-[3px] ring-1 ring-encre/14">
+    <div
+      ref={ref}
+      role="group"
+      aria-label={label}
+      onScroll={measure}
+      data-overflow={edges.end ? "end" : edges.start ? "start" : undefined}
+      style={fade ? { maskImage: fade, WebkitMaskImage: fade } : undefined}
+      className="relative inline-flex max-w-full gap-0.5 overflow-x-auto rounded-full bg-white p-1 ring-1 ring-inset ring-encre/14 [scrollbar-width:none] md:overflow-visible md:p-[3px]"
+    >
       {choix.map((c) => (
         <button
           key={c.valeur}
           type="button"
           aria-pressed={c.valeur === valeur}
+          aria-label={c.ariaLabel}
           onClick={() => onChange(c.valeur)}
-          className={`inline-flex h-[30px] items-center rounded-full px-[13px] text-secondaire font-bold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-prune ${
+          className={`inline-flex h-11 flex-none items-center whitespace-nowrap rounded-full px-[13px] text-secondaire font-bold md:h-[30px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-prune ${
             c.valeur === valeur ? "bg-prune text-white" : "text-texte-discret hover:text-encre"
           }`}
         >
