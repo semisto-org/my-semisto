@@ -29,7 +29,7 @@ La lignée « Basecamp 5 pour Semisto » (`docs/design-direction-basecamp.md`) n
 - Travail de bureau, sur ordinateur, en journée ; consultation sur téléphone (PWA).
 - L'équipe est francophone ; les e-mails et les pages publiques ouvertes depuis un e-mail restent rendus par Rails.
 - Outils et flux qui entrent dans l'app : relevés bancaires CODA, Stripe, factures Peppol, déclarations TVA belges, agenda (flux iCal), e-mails entrants (Action Mailbox).
-- L'API `/api/v1` (OpenAPI) et les agents externes (MCP) agissent avec le jeton de la personne connectée, jamais avec plus de droits que son écran. Nova, l'agente intégrée, agit en son propre nom (`User.nova`), avec ses propres droits : elle est membre de chaque projet et porte un grant `builder` global, posé automatiquement au provisioning d'un hub.
+- L'API `/api/v1` (OpenAPI) et les agents externes (MCP) agissent avec le jeton de la personne connectée, jamais avec plus de droits que son écran. Nova, l'agente intégrée, agit en son propre nom (`User.nova`), avec ses propres droits : elle est membre de chaque projet et porte un grant `builder` global, posé une seule fois, automatiquement, avec le hub produit (`Hub.product!`).
 
 ## Capabilities and Constraints
 
