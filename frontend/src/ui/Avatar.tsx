@@ -22,7 +22,8 @@ export function couleurDe(name: string): string {
 // Initiales sur la couleur de la personne, jamais carré. `present` ajoute
 // l'anneau vert (en ligne). Décoratif par défaut : le nom est presque toujours écrit
 // à côté. `annoncer` le fait lire (role img) quand l'avatar est seul.
-export function Avatar({ name, size = 36, color, present = false, annoncer = false }: { name: string; size?: number; color?: string; present?: boolean; annoncer?: boolean }) {
+// `outline`: the 2 px surface ring around the disc; off where the host draws its own border (the rail).
+export function Avatar({ name, size = 36, color, present = false, annoncer = false, outline = true }: { name: string; size?: number; color?: string; present?: boolean; annoncer?: boolean; outline?: boolean }) {
   return (
     <span
       className="inline-flex shrink-0 items-center justify-center rounded-full font-black tracking-normal text-white"
@@ -31,7 +32,7 @@ export function Avatar({ name, size = 36, color, present = false, annoncer = fal
         height: size,
         fontSize: Math.round(size * 0.38),
         background: color ?? couleurDe(name),
-        boxShadow: present ? "0 0 0 2px var(--color-surface), 0 0 0 4px var(--color-vert-action)" : "0 0 0 2px var(--color-surface)",
+        boxShadow: present ? "0 0 0 2px var(--color-surface), 0 0 0 4px var(--color-vert-action)" : outline ? "0 0 0 2px var(--color-surface)" : undefined,
       }}
       {...(annoncer ? { role: "img", "aria-label": name } : { "aria-hidden": true })}
       title={name}

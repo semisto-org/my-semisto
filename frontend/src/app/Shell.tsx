@@ -89,7 +89,7 @@ const railActive = "bg-white! text-encre! shadow-rail-actif";
 // Mobile tab bar (DESIGN.md, « Téléphone ») : white, 44 px targets, a caption
 // under each icon; the current page has its icon on an ink square.
 const itemClass =
-  "group relative flex min-h-11 min-w-11 flex-1 flex-col items-center justify-center gap-0.5 rounded-xl text-[10px] font-black text-texte-discret focus-visible:outline-2 focus-visible:outline-prune [&_svg]:box-content [&_svg]:rounded-[9px] [&_svg]:p-[3px]";
+  "group relative flex min-h-11 min-w-11 flex-1 flex-col items-center justify-center gap-0.5 rounded-xl text-[10px] font-extrabold text-texte-discret focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-prune [&_svg]:box-content [&_svg]:rounded-[9px] [&_svg]:p-[3px]";
 const mobileActive = "text-encre! [&_svg]:bg-encre [&_svg]:text-white";
 
 // The rail groups: personal tools, then the team's, then the lenses.
@@ -142,17 +142,17 @@ function ShellEquipe() {
       <nav
         data-shell-fond=""
         aria-label="Navigation principale"
-        className="fixed left-4 top-4 z-10 hidden max-h-[calc(100vh-2rem)] w-14 flex-col items-center gap-0.5 overflow-y-auto rounded-[28px] bg-encre py-2.5 shadow-rail [scrollbar-width:none] md:flex print:hidden"
+        className="fixed left-4 top-4 z-10 hidden max-h-[calc(100vh-2rem)] w-14 flex-col items-center gap-0.5 scroll-py-2 overflow-y-auto rounded-[28px] bg-encre py-2.5 shadow-rail [scrollbar-color:rgb(255_255_255/.25)_transparent] [scrollbar-width:thin] md:flex print:hidden"
       >
         <span aria-hidden="true" className="mb-2 flex h-9 w-9 flex-none items-center justify-center rounded-full bg-canevas font-editorial text-[22px] font-semibold leading-none text-prune">S</span>
         {entrees.map((entry, i) => (
           <Fragment key={entry.label}>
             {/* A short rule between groups: before the team's tools, then before the lenses. */}
             {(("to" in entry && entry.to === TEAM_START) || (lentilles.length > 0 && entry === lentilles[0])) && i > 0 && (
-              <span aria-hidden="true" className="my-1.5 block w-5 flex-none border-t border-white/20" />
+              <span aria-hidden="true" className="my-1.5 block w-5 flex-none border-t border-white/[.18]" />
             )}
             {"to" in entry && entry.to === "/messagerie" ? (
-              <EntreeMessagerie barre={barre} className={railItem} actif={railActive} taille={16} />
+              <EntreeMessagerie barre={barre} className={railItem} actif={railActive} taille={15} dense />
             ) : "to" in entry ? (
               <NavLink
                 to={entry.to}
@@ -161,11 +161,11 @@ function ShellEquipe() {
                 aria-label={entry.label}
                 title={entry.label}
               >
-                <Icon name={entry.icon} size={16} />
+                <Icon name={entry.icon} size={15} />
               </NavLink>
             ) : (
               <a href={entry.href} className={railItem} aria-label={entry.label} title={entry.label}>
-                <Icon name={entry.icon} size={16} />
+                <Icon name={entry.icon} size={15} />
               </a>
             )}
           </Fragment>
@@ -178,7 +178,7 @@ function ShellEquipe() {
             aria-label={ESPACE_MEMBRE.label}
             title={ESPACE_MEMBRE.label}
           >
-            <Icon name={ESPACE_MEMBRE.icon} size={16} />
+            <Icon name={ESPACE_MEMBRE.icon} size={15} />
           </NavLink>
         )}
         {me.data?.espace_membre && me.data.espace_formateur && (
@@ -188,7 +188,7 @@ function ShellEquipe() {
             aria-label={ESPACE_FORMATEUR.label}
             title={ESPACE_FORMATEUR.label}
           >
-            <Icon name={ESPACE_FORMATEUR.icon} size={16} />
+            <Icon name={ESPACE_FORMATEUR.icon} size={15} />
           </NavLink>
         )}
         {me.data?.espace_membre && me.data.espace_experience && (
@@ -198,20 +198,28 @@ function ShellEquipe() {
             aria-label={ESPACE_EXPERIENCE.label}
             title={ESPACE_EXPERIENCE.label}
           >
-            <Icon name={ESPACE_EXPERIENCE.icon} size={16} />
+            <Icon name={ESPACE_EXPERIENCE.icon} size={15} />
           </NavLink>
         )}
         {/* L'avatar mène à « Compte et réglages », comme le menu perso de la v1. */}
         {me.data && (
           <NavLink
             to="/account"
-            className={({ isActive }) =>
-              `mt-2 flex h-9 w-9 flex-none items-center justify-center rounded-full shadow-[0_6px_16px_rgba(0,0,0,.3)] ring-2 ring-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-bourgeon ${me.data.espace_membre ? "" : "mt-auto"} ${isActive ? "ring-bourgeon" : ""}`
-            }
+            className={`relative flex h-9 w-9 flex-none items-center justify-center rounded-full shadow-rail-actif focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-bourgeon ${me.data.espace_membre ? "mt-2" : "mt-auto"}`}
             aria-label="Compte et réglages"
             title="Compte et réglages"
           >
-            <Avatar name={me.data.name} size={32} />
+            {({ isActive }) => (
+              <>
+                <Avatar name={me.data.name} size={36} outline={false} />
+                {/* The mockup draws a 2 px white border inside the 36 px disc; bourgeon on the account pages. */}
+                <span
+                  aria-hidden="true"
+                  data-testid="rail-avatar-ring"
+                  className={`pointer-events-none absolute inset-0 rounded-full border-2 ${isActive ? "border-bourgeon" : "border-white"}`}
+                />
+              </>
+            )}
           </NavLink>
         )}
       </nav>
@@ -220,7 +228,7 @@ function ShellEquipe() {
         data-shell-fond=""
         id="contenu"
         tabIndex={-1}
-        className={`w-full px-4 pb-[calc(6rem+env(safe-area-inset-bottom))] pt-6 md:pb-reserve-bas md:pl-[calc(72px+var(--spacing-page-x))] md:pr-10 md:pt-page-haut print:p-0 ${barre.ouvert ? "lg:pr-[28.5rem]" : ""}`}
+        className={`w-full px-3 pb-[calc(6rem+env(safe-area-inset-bottom))] pt-6 md:pb-reserve-bas md:pl-[calc(72px+var(--spacing-page-x))] md:pr-page-x md:pt-page-haut print:p-0 ${barre.ouvert ? "lg:pr-[28.5rem]" : ""}`}
       >
         {me.data?.impersonation && <BandeauPriseIdentite prise={me.data.impersonation} />}
         <MessageDeNavigation />
@@ -232,12 +240,11 @@ function ShellEquipe() {
         aria-label="Navigation principale"
         className="fixed inset-x-0 bottom-0 z-10 flex justify-around border-t border-encre/8 bg-white px-1.5 pb-[calc(0.5rem+env(safe-area-inset-bottom))] pt-2 md:hidden print:hidden"
       >
-        {entrees
-          .filter(estPrimaire)
-          .sort((a, b) => PRIMAIRES_MOBILE.indexOf("to" in a ? a.to : "") - PRIMAIRES_MOBILE.indexOf("to" in b ? b.to : ""))
+        {PRIMAIRES_MOBILE.map((to) => entrees.find((e) => "to" in e && e.to === to))
+          .filter((e): e is Entry => e !== undefined)
           .map((entry) =>
             "to" in entry && entry.to === "/messagerie" ? (
-              <EntreeMessagerie key={entry.label} barre={barre} className={itemClass} actif={mobileActive} taille={20} label="Messagerie" onLight />
+              <EntreeMessagerie key={entry.label} barre={barre} className={itemClass} actif={mobileActive} taille={20} label={MOBILE_LABELS[entry.to] ?? entry.label} dense onLight />
             ) : "to" in entry ? (
               <NavLink
                 key={entry.label}

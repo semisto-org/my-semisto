@@ -35,6 +35,20 @@ describe("App", () => {
     expect(screen.getAllByRole("link", { name: "Recherche" })[0]?.getAttribute("href")).toBe("/recherche");
   });
 
+  it("the rail avatar ring is white, and bourgeon on the account pages", async () => {
+    // Only /me answers: the account page then shows its own error, and the shell stays.
+    vi.stubGlobal("fetch", vi.fn().mockImplementation((url: string) =>
+      Promise.resolve(String(url).endsWith("/me") ? new Response(JSON.stringify(ME), { status: 200 }) : new Response("{}", { status: 404 })),
+    ));
+    const router = renderAt("/nulle-part");
+    const ring = await screen.findByTestId("rail-avatar-ring");
+    expect(ring.className).toContain("border-white");
+    expect(ring.className).not.toContain("border-bourgeon");
+    await act(() => router.navigate("/account"));
+    await waitFor(() => expect(screen.getByTestId("rail-avatar-ring").className).toContain("border-bourgeon"));
+    expect(screen.getByTestId("rail-avatar-ring").className).not.toContain("border-white");
+  });
+
   it("dit quand une page n'existe pas", () => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(JSON.stringify(ME), { status: 200 })));
     renderAt("/nulle-part");
