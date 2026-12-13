@@ -16,8 +16,9 @@ type Panneau = "taches" | "agenda" | null;
 type Segment = "jour" | "retard" | "semaine";
 
 const onglet =
-  "relative inline-flex h-10 items-center gap-2 rounded-full px-3 text-[13px] font-bold whitespace-nowrap text-brand-100 hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white";
-const ongletActif = "bg-white !text-brand-900 hover:bg-white";
+  "relative inline-flex h-10 items-center gap-2 rounded-full px-3 text-[13px] font-bold whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white";
+const ongletInactif = "text-brand-100 hover:bg-white/10";
+const ongletActif = "bg-white text-brand-900";
 
 export function MyBar({ decale }: { decale: boolean }) {
   const [ouvert, setOuvert] = useState<Panneau>(null);
@@ -78,7 +79,7 @@ export function MyBar({ decale }: { decale: boolean }) {
           aria-expanded={ouvert === "taches"}
           aria-controls={`${base}-panneau-taches`}
           onClick={() => basculer("taches")}
-          className={`${onglet} ${ouvert === "taches" ? ongletActif : ""}`}
+          className={`${onglet} ${ouvert === "taches" ? ongletActif : ongletInactif}`}
         >
           <Icon name="taches" size={18} />
           Tâches
@@ -95,20 +96,20 @@ export function MyBar({ decale }: { decale: boolean }) {
           aria-expanded={ouvert === "agenda"}
           aria-controls={`${base}-panneau-agenda`}
           onClick={() => basculer("agenda")}
-          className={`${onglet} ${ouvert === "agenda" ? ongletActif : ""}`}
+          className={`${onglet} ${ouvert === "agenda" ? ongletActif : ongletInactif}`}
         >
           <Icon name="agenda" size={18} />
           Agenda
         </button>
-        <NavLink to="/bookmarks" className={({ isActive }) => `${onglet} ${isActive ? ongletActif : ""}`}>
+        <NavLink to="/bookmarks" className={({ isActive }) => `${onglet} ${isActive ? ongletActif : ongletInactif}`}>
           <Icon name="signets" size={18} />
           Signets
         </NavLink>
-        <NavLink to="/notes" className={({ isActive }) => `${onglet} ${isActive ? ongletActif : ""}`}>
+        <NavLink to="/notes" className={({ isActive }) => `${onglet} ${isActive ? ongletActif : ongletInactif}`}>
           <Icon name="notes" size={18} />
           Notes
         </NavLink>
-        <NavLink to="/my/timesheets" className={({ isActive }) => `${onglet} ${isActive ? ongletActif : ""}`}>
+        <NavLink to="/my/timesheets" className={({ isActive }) => `${onglet} ${isActive ? ongletActif : ongletInactif}`}>
           <Icon name="heures" size={18} />
           Heures
         </NavLink>
