@@ -17,6 +17,7 @@ import { useAnnouncer } from "../lib/announce";
 import { ecartEnJours, echeance, FUSEAU } from "../lib/dates";
 import { ouvrirMessageGarde, ouvrirProjet, ouvrirRecording } from "../lib/v1";
 import { Avatar } from "../ui/Avatar";
+import { CLASSES_CHAMP, SearchInput, SegmentedControl } from "../ui/Champs";
 import { Echec as EchecPartage, echecInitial } from "../ui/Echec";
 import { GestesDeLigne, NouvelleTache } from "./MesTachesGestes";
 
@@ -50,15 +51,10 @@ const hubDe = (l: Ligne) => (l.kind === "tache" ? l.t.hub_id : l.r.hub_id);
 const cle = (l: Ligne) => (l.kind === "tache" ? `t${l.t.id}` : `r${l.r.id}`);
 
 // Styles from the « Mes tâches » mockup (DESIGN.md). « Ma journée » sits on the warm card, the other groups on white.
-const carte = "rounded-carte bg-surface px-6 py-2 shadow-carte-douce";
+const carte = "rounded-carte bg-surface px-6 pb-2 pt-3 shadow-carte-douce";
 const carteJournee = "rounded-carte bg-carte-journee px-6 pb-2 pt-3 shadow-carte-douce";
 const discret = "m-0 text-courant text-texte-discret";
-const champ =
-  "min-h-11 rounded-champ border border-filet-champ bg-surface px-3 text-corps text-encre focus-visible:outline-2 focus-visible:outline-prune md:min-h-10";
-// The segmented control of the mockup: white, thin ink border, the current view in prune.
-const segment = "inline-flex flex-wrap gap-1 self-start rounded-[10px] border border-encre/18 bg-surface p-1";
-const segmentItem = (on: boolean) =>
-  `min-h-11 rounded-[7px] px-3.5 text-courant font-bold md:min-h-9 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-prune ${on ? "bg-prune text-white" : "text-texte-discret hover:text-encre"}`;
+
 
 export function MesTaches() {
   const [params, setParams] = useSearchParams();
@@ -143,6 +139,7 @@ export function MesTaches() {
 
   return (
     <Annonce.Provider value={setAnnonce}>
+    {/* 1068 px: the content width of the mockup (its 1180 px page minus 56 px on each side). */}
     <div className="flex max-w-[1068px] flex-col gap-6 pb-10">
       <p role="status" className="sr-only">
         {annonce}
@@ -155,7 +152,7 @@ export function MesTaches() {
           aria-expanded={creation}
           aria-controls={creation ? formulaire : undefined}
           onClick={() => setCreation((x) => !x)}
-          className="inline-flex min-h-11 items-center gap-1.5 rounded-icone bg-vert-action px-3 text-[13px] font-bold text-white hover:bg-vert-action-fort focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-prune md:min-h-[29px]"
+          className="inline-flex min-h-11 items-center gap-1.5 rounded-icone bg-vert-action px-3 text-secondaire font-bold text-white hover:bg-vert-action-fort focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-prune md:min-h-[29px]"
         >
           <span aria-hidden="true">+</span>Nouvelle tâche
         </button>
@@ -172,36 +169,33 @@ export function MesTaches() {
       )}
 
       <div className="flex flex-wrap items-center justify-between gap-3">
-      <div role="group" aria-label="Vues de mes tâches" className={segment}>
-        {VUES.map((v) => {
+      <SegmentedControl
+        label="Vues de mes tâches"
+        valeur={vue}
+        onChange={(id) => setParams(id === "jour" ? {} : { vue: id }, { replace: true })}
+        choix={VUES.map((v) => {
           const n = !ouvertes.data ? null : v.id === "jour" ? lignesOuvertes.filter((l) => estDuJour(l, date)).length : v.id === "toutes" ? lignesOuvertes.length : null;
-          return (
-            <button
-              key={v.id}
-              type="button"
-              aria-pressed={vue === v.id}
-              aria-label={n === null ? undefined : `${v.label}, ${n} ${n > 1 ? "tâches" : "tâche"}`}
-              onClick={() => setParams(v.id === "jour" ? {} : { vue: v.id }, { replace: true })}
-              className={segmentItem(vue === v.id)}
-            >
-              {v.label}
-              {n !== null && <span className="ml-2 font-normal opacity-80">{n}</span>}
-            </button>
-          );
+          return {
+            valeur: v.id,
+            ariaLabel: n === null ? undefined : `${v.label}, ${n} ${n > 1 ? "tâches" : "tâche"}`,
+            libelle: (
+              <>
+                {v.label}
+                {n !== null && <span className="ml-1.5 font-normal">{n}</span>}
+              </>
+            ),
+          };
         })}
-      </div>
+      />
 
-      <div className="flex flex-1 flex-wrap gap-2.5 md:justify-end" role="search">
-          <label className="sr-only" htmlFor="filtre-texte">
-            Filtrer
-          </label>
-          <input id="filtre-texte" type="search" placeholder="Filtrer" value={texte} onChange={(e) => setTexte(e.target.value)} className={`${champ} min-w-0 flex-1 basis-full sm:max-w-56 sm:basis-0`} />
+      <div className="flex flex-1 flex-wrap items-center gap-2.5 md:justify-end" role="search">
+          <SearchInput id="filtre-texte" label="Filtrer" placeholder="Filtrer" value={texte} onChange={(e) => setTexte(e.target.value)} className="min-w-0 flex-1 basis-full sm:max-w-48 sm:basis-0" />
           {(vue === "jour" || vue === "toutes") && hubs.length > 1 && (
             <>
               <label className="sr-only" htmlFor="filtre-hub">
                 Hub
               </label>
-              <select id="filtre-hub" value={hub} onChange={(e) => setHub(e.target.value)} className={`${champ} min-w-0 flex-1 sm:flex-none`}>
+              <select id="filtre-hub" value={hub} onChange={(e) => setHub(e.target.value)} className={`${CLASSES_CHAMP} min-w-0 flex-1 sm:w-auto sm:flex-none`}>
                 <option value="">Tous mes hubs</option>
                 {hubs.map((h) => (
                   <option key={h.id} value={h.id}>
@@ -212,26 +206,22 @@ export function MesTaches() {
             </>
           )}
           {vue === "toutes" && (
-            <div role="group" aria-label="Grouper les tâches" className={segment}>
-              {([["echeance", "Par échéance"], ["projet", "Par projet"]] as const).map(([id, libelle]) => (
-                <button
-                  key={id}
-                  type="button"
-                  aria-pressed={(id === "projet") === parProjet}
-                  onClick={() => setParams(id === "projet" ? { vue: "toutes", groupe: "projet" } : { vue: "toutes" }, { replace: true })}
-                  className={segmentItem((id === "projet") === parProjet)}
-                >
-                  {libelle}
-                </button>
-              ))}
-            </div>
+            <SegmentedControl
+              label="Grouper les tâches"
+              valeur={parProjet ? "projet" : "echeance"}
+              onChange={(id) => setParams(id === "projet" ? { vue: "toutes", groupe: "projet" } : { vue: "toutes" }, { replace: true })}
+              choix={[
+                { valeur: "echeance", libelle: "Par échéance" },
+                { valeur: "projet", libelle: "Par projet" },
+              ]}
+            />
           )}
           {(vue === "jour" || vue === "toutes") && (
             <>
               <label className="sr-only" htmlFor="filtre-projet">
                 Projet
               </label>
-              <input id="filtre-projet" list={listeProjets} placeholder="Tous les projets" value={projet} onChange={(e) => setProjet(e.target.value)} className={`${champ} min-w-0 flex-1 sm:max-w-xs`} />
+              <input id="filtre-projet" list={listeProjets} placeholder="Tous les projets" value={projet} onChange={(e) => setProjet(e.target.value)} className={`${CLASSES_CHAMP} min-w-0 flex-1 basis-full sm:max-w-56 sm:basis-0`} />
               <datalist id={listeProjets}>
                 {projets.map((p) => (
                   <option key={p} value={p} />
@@ -463,8 +453,8 @@ function Terminees({ taches, rappels, nomDuHub, filtre }: { taches: Tache[]; rap
 function Sous({ titre, lignes, date, nomDuHub }: { titre: string; lignes: Ligne[]; date: string; nomDuHub: NomDuHub }) {
   if (lignes.length === 0) return null;
   return (
-    <div className="py-2">
-      <h2 className="m-0 pb-1 pt-3 text-h2 font-black text-encre">{titre}</h2>
+    <div>
+      <h2 className="m-0 mt-2 text-h2 font-black leading-normal text-encre">{titre}</h2>
       {lignes.map((l) => (
         <LigneTache key={cle(l)} ligne={l} date={date} hub={nomDuHub(hubDe(l))} />
       ))}
@@ -475,7 +465,7 @@ function Sous({ titre, lignes, date, nomDuHub }: { titre: string; lignes: Ligne[
 function Groupe({ titre, entete, children }: { titre: string; entete?: ReactNode; children: ReactNode }) {
   return (
     <section className={carte} aria-label={titre}>
-      <h2 className="m-0 pb-1 pt-4 text-h2 font-black text-encre">{entete ?? titre}</h2>
+      <h2 className="m-0 mt-2 text-h2 font-black leading-normal text-encre">{entete ?? titre}</h2>
       <div className="pb-2">{children}</div>
     </section>
   );
@@ -562,7 +552,7 @@ function LigneTache({
         <span aria-hidden="true" className={`h-5 w-5 flex-none rounded-md border-2 ${faite ? "border-prune bg-prune" : "border-dashed border-filet-champ"}`} />
       )}
       <div className="min-w-0 flex-1 basis-[calc(100%-2.25rem)] sm:basis-0">
-        <p className={`m-0 text-[17px] ${cochee ? "text-texte-discret line-through" : ""}`}>
+        <p className={`m-0 text-base ${cochee ? "text-texte-discret line-through" : ""}`}>
           {t ? (
             t.lien ? (
               <Link to={t.lien} className="text-encre no-underline hover:underline">
@@ -650,7 +640,7 @@ function LigneTache({
           aria-pressed={t.prioritaire}
           aria-label={t.prioritaire ? `Retirer « ${titre} » de ma journée` : `Ajouter « ${titre} » à ma journée`}
           title={t.prioritaire ? "Retirer de ma journée" : "Ajouter à ma journée"}
-          className={`-m-2 flex h-11 w-11 flex-none items-center justify-center text-xl ${t.prioritaire ? "text-point-miel" : "text-filet-champ hover:text-point-miel"}`}
+          className={`-m-2 flex h-11 w-11 flex-none items-center justify-center text-lg ${t.prioritaire ? "text-point-miel [-webkit-text-stroke:1px_var(--color-encre)]" : "text-filet-champ hover:text-encre"}`}
         >
           <span aria-hidden="true">{t.prioritaire ? "★" : "☆"}</span>
         </button>

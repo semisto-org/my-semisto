@@ -65,19 +65,22 @@ export function Switch({ label, checked, onChange, disabled }: { label: string; 
   );
 }
 
-export type Choix<T extends string> = { valeur: T; libelle: ReactNode };
+// `ariaLabel`: the accessible name when the visible label carries a count (« Toutes 8 » read as « Toutes, 8 tâches »).
+export type Choix<T extends string> = { valeur: T; libelle: ReactNode; ariaLabel?: string };
 
-// Un choix exclusif de vue. Le segment actif est en prune plein.
+// Un choix exclusif de vue. Le segment actif est en prune plein. On a phone each segment is 44 px high and the
+// control scrolls sideways instead of wrapping a lone segment onto a second line.
 export function SegmentedControl<T extends string>({ label, choix, valeur, onChange }: { label: string; choix: Choix<T>[]; valeur: T; onChange: (v: T) => void }) {
   return (
-    <div role="group" aria-label={label} className="inline-flex gap-0.5 rounded-full bg-white p-[3px] ring-1 ring-encre/14">
+    <div role="group" aria-label={label} className="inline-flex max-w-full gap-0.5 overflow-x-auto rounded-full bg-white p-[3px] ring-1 ring-encre/14 [scrollbar-width:none]">
       {choix.map((c) => (
         <button
           key={c.valeur}
           type="button"
           aria-pressed={c.valeur === valeur}
+          aria-label={c.ariaLabel}
           onClick={() => onChange(c.valeur)}
-          className={`inline-flex h-[30px] items-center rounded-full px-[13px] text-secondaire font-bold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-prune ${
+          className={`inline-flex h-11 flex-none items-center whitespace-nowrap rounded-full px-[13px] text-secondaire font-bold md:h-[30px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-prune ${
             c.valeur === valeur ? "bg-prune text-white" : "text-texte-discret hover:text-encre"
           }`}
         >
