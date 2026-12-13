@@ -3,6 +3,7 @@ import { fireEvent, render, screen, within } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { makeQueryClient, routes } from "../app/App";
+import type { Agenda, Evenement } from "../api/agenda";
 import type { Home } from "../api/home";
 
 const ME = {
@@ -42,13 +43,28 @@ const PLEIN: Home = {
   toi: { semos_cents: 2750 },
 };
 
-function stub(home: Home) {
-  vi.stubGlobal(
-    "fetch",
-    vi.fn().mockImplementation((url: string) =>
-      Promise.resolve(new Response(JSON.stringify(url.endsWith("/home") ? { home } : ME), { status: 200 })),
+const REUNION: Evenement = {
+  id: 21, title: "Réunion des bénévoles", starts_at: "2026-12-02T17:00:00Z", ends_at: "2026-12-02T18:30:00Z", all_day: false, location: "Les 4 Sources",
+  cancelled: false, project: "Bénévoles", project_id: 5, archived: false, hub_id: 1, pole: "p1", organizers: ["Julie Collin"], participants: 4,
+  mine: true, organizes: false, openable: true, website_url: null, en_cours: false,
+};
+
+function agenda(evenements: Evenement[], hubs = [{ id: 1, name: "Semisto Wallonie" }]): Agenda {
+  return {
+    debut: "2026-11-30", fin: "2026-12-06", scope: "tout", show: "events", date: "2026-11-30", personne_id: null, q: null, favoris: false,
+    hubs, poles: [{ key: "p1", label: "Academy", color: "#b01a19" }], evenements, taches: [], conges: [], anniversaires: [],
+    total: evenements.length, a_venir: { cette_semaine: [], semaine_prochaine: [], plus_tard: [] }, abonnements: [],
+  };
+}
+
+function stub(home: Home, evenements: Evenement[] = [REUNION]) {
+  const fetch = vi.fn().mockImplementation((url: string) =>
+    Promise.resolve(
+      new Response(JSON.stringify(url.endsWith("/home") ? { home } : url.includes("/agenda?") ? { agenda: agenda(evenements, home.hubs) } : ME), { status: 200 }),
     ),
   );
+  vi.stubGlobal("fetch", fetch);
+  return fetch;
 }
 
 function renderAccueil() {
@@ -97,7 +113,7 @@ describe("Accueil", () => {
     stub(VIDE);
     renderAccueil();
     expect(await screen.findByText(/Rien d'urgent/)).toBeInTheDocument();
-    for (const titre of ["Agenda", "Ce qui a bougé", "La vie du hub", "Ton espace"]) {
+    for (const titre of ["Ce qui a bougé", "La vie du hub", "Ton espace"]) {
       expect(screen.queryByRole("heading", { name: titre })).not.toBeInTheDocument();
     }
   });
@@ -141,16 +157,31 @@ describe("Accueil", () => {
     stub(PLEIN);
     renderAccueil();
     expect(await screen.findByRole("link", { name: /Chantier participatif.*A bougé/ })).toHaveAttribute("href", "/projets/5");
-    expect(screen.getByRole("link", { name: /Réunion des bénévoles/ })).toHaveAttribute("href", "/ouvrir/recording/21");
+    expect(await screen.findByRole("link", { name: /Réunion des bénévoles/ })).toHaveAttribute("href", "/ouvrir/recording/21");
     expect(screen.getByRole("link", { name: "Lire la suite : Nouvelles de novembre" })).toHaveAttribute("href", "/news/50");
     expect(screen.getByRole("link", { name: /Julie Collin t'a mentionné/ })).toHaveAttribute("href", "/ouvrir/notification/7");
     expect(screen.getByRole("link", { name: /Mes Semos.*27,5 Semos/ })).toHaveAttribute("href", "/semos");
   });
 
   it("un événement annulé reste visible, barré et nommé annulé", async () => {
-    stub({ ...PLEIN, semaine: [{ ...PLEIN.semaine![0]!, cancelled: true }] });
+    stub(PLEIN, [{ ...REUNION, cancelled: true }]);
     renderAccueil();
     expect(await screen.findByRole("link", { name: /Annulé : Réunion des bénévoles/ })).toBeInTheDocument();
+  });
+
+  it("la semaine en grille : l'événement à son jour, et la navigation d'une semaine à l'autre", async () => {
+    const fetch = stub(PLEIN, [REUNION, { ...REUNION, id: 22, title: "Visite d'une forêt comestible", mine: false, starts_at: "2026-12-04T09:00:00Z", ends_at: "2026-12-04T11:00:00Z" }]);
+    renderAccueil();
+    const semaine = (await screen.findByRole("heading", { name: "Agenda" })).closest("section")!;
+    const mercredi = await within(semaine).findByRole("list", { name: "Événements du mer. 2" });
+    expect(within(mercredi).getByRole("link", { name: /Réunion des bénévoles, 18:00 à 19:30, Les 4 Sources/ })).toHaveAttribute("href", "/ouvrir/recording/21");
+    expect(within(semaine).getByRole("link", { name: /Visite d'une forêt comestible.*tu n'y participes pas/ })).toBeInTheDocument();
+    expect(within(semaine).getByText("30 novembre au 6 décembre 2026")).toBeInTheDocument();
+    fireEvent.click(within(semaine).getByRole("button", { name: "Semaine suivante" }));
+    expect(await within(semaine).findByText("7 au 13 décembre 2026")).toBeInTheDocument();
+    expect(fetch).toHaveBeenCalledWith(expect.stringContaining("/agenda?debut=2026-12-07&fin=2026-12-13&scope=tout"), expect.anything());
+    fireEvent.click(within(semaine).getByRole("checkbox", { name: "Seulement tes événements" }));
+    await vi.waitFor(() => expect(fetch).toHaveBeenCalledWith(expect.stringContaining("scope=moi"), expect.anything()));
   });
 
   it("dit quand l'accueil ne charge pas", async () => {

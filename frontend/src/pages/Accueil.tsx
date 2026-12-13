@@ -2,9 +2,10 @@ import { type ReactNode } from "react";
 import { Link } from "react-router";
 import { useHome, type Home, type HomeTask } from "../api/home";
 import { useMe } from "../api/me";
-import { dateLongue, echeance, ecartEnJours, heure, ilYa, jourCourt, semos } from "../lib/dates";
+import { dateLongue, echeance, ecartEnJours, ilYa, semos } from "../lib/dates";
 import { ouvrirMention, ouvrirRecording } from "../lib/v1";
 import { Avatar } from "../ui/Avatar";
+import { CalendrierDeLaSemaine } from "./accueil/CalendrierDeLaSemaine";
 import { FeteDArrivee, TITRE_ACCUEIL } from "./bienvenue/Bienvenue";
 
 // L'accueil unique de My Semisto (décision 2026-11-30) : une page pour tout le
@@ -69,12 +70,9 @@ function AccueilCorps() {
 
       <Agir home={h} nomDuHub={nomDuHub} />
 
-      {(h.semaine || h.projets) && (
-        <div className="grid gap-5 lg:grid-cols-2">
-          {h.semaine && <Semaine home={h} nomDuHub={nomDuHub} />}
-          {h.projets && <Projets home={h} nomDuHub={nomDuHub} />}
-        </div>
-      )}
+      <CalendrierDeLaSemaine aujourdhui={h.date} />
+
+      {h.projets && <Projets home={h} nomDuHub={nomDuHub} />}
 
       {h.hub && <VieDuHub home={h} nomDuHub={nomDuHub} />}
       {h.toi && <Toi home={h} />}
@@ -246,32 +244,6 @@ function LigneTache({ tache, aujourdhui, hub }: { tache: HomeTask; aujourdhui: s
 }
 
 // ── 2. Ta semaine ───────────────────────────────────────────────────────────
-function Semaine({ home, nomDuHub }: { home: Home; nomDuHub: NomDuHub }) {
-  return (
-    <Section id="t-semaine" eyebrow="Ta semaine" titre="Agenda" className={carte}>
-      {(home.semaine ?? []).map((e) => (
-        <a key={e.id} href={ouvrirRecording(e.id)} className={ligne}>
-          <span className="w-16 flex-none text-sm font-black text-brand-800">
-            {jourCourt(e.starts_at, home.date)}
-            <br />
-            {e.all_day ? "Journée" : heure(e.starts_at)}
-          </span>
-          <div className="min-w-0 flex-1">
-            <p className={`m-0 text-[17px] font-bold ${e.cancelled ? "text-loam-500 line-through" : ""}`}>
-              {e.cancelled ? `Annulé : ${e.title}` : e.title}
-              <HubPill nom={nomDuHub(e.hub_id)} />
-            </p>
-            {(e.location || e.project) && <p className={`${discret} truncate`}>{e.location || e.project}</p>}
-          </div>
-        </a>
-      ))}
-      <Link to="/agenda" className={lienFort}>
-        Tout l'agenda
-      </Link>
-    </Section>
-  );
-}
-
 // ── 3. Tes projets ──────────────────────────────────────────────────────────
 function Projets({ home, nomDuHub }: { home: Home; nomDuHub: NomDuHub }) {
   const p = home.projets;
