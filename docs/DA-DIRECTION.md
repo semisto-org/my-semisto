@@ -1,7 +1,7 @@
 # Direction Artistique — Terranova v2.0
 ## Studio Super Génial · juin 2026
 
-> **Historique, ne fait plus foi pour la v2 (2026-12-13).** Ce document date de l'interface v1 Hotwire et s'adosse à la structure Basecamp ; « Terranova v2.0 » désigne ici une refonte de la v1, pas My Semisto v2, qui n'est plus la position produit (voir [`PRODUCT.md`](../PRODUCT.md) et [`design-direction-basecamp.md`](design-direction-basecamp.md)).
+> **Historique, ne fait plus foi pour la v2 (2026-12-13).** Ce document date de l'interface v1 Hotwire et s'adosse à la structure Basecamp, qui n'est plus la position produit. « Terranova v2.0 » y désigne une refonte de la v1, pas My Semisto v2 (voir [`PRODUCT.md`](../PRODUCT.md) et [`design-direction-basecamp.md`](design-direction-basecamp.md)).
 
 ---
 
