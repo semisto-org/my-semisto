@@ -122,10 +122,14 @@ export type Barre = ReturnType<typeof useBarreMessagerie>;
 
 // L'entrée Messagerie de la barre de navigation. Un lien vers /messagerie dont
 // le clic simple ouvre le panneau : ⌘-clic et clic molette gardent l'onglet.
-export function EntreeMessagerie({ barre, className, actif, taille }: { barre: Barre; className: string; actif: string; taille?: number }) {
+// `label`: the visible caption under the icon (white mobile tab bar); `onLight`: badge ring for a light background;
+// `dense`: the small badge of the mockups (14 px); on the rail (dark) it sits in the corner of the entry, on the mobile bar (light) next to the icon.
+export function EntreeMessagerie({ barre, className, actif, taille, label, onLight = false, dense = false }: { barre: Barre; className: string; actif: string; taille?: number; label?: string; onLight?: boolean; dense?: boolean }) {
   const ecrivent = useEcriventPartout();
   const etiquette = etiquetteEntree(barre.total);
   const ecrit = ecrivent.length > 0 ? phraseEcrit(ecrivent) : "";
+  const pinnedToEntry = dense && !onLight;
+  const badgePlace = pinnedToEntry ? "right-px top-px" : dense ? "-right-2.5 -top-1" : "-right-2.5 -top-2";
   const surClic = (e: MouseEvent<HTMLAnchorElement>) => {
     if (barre.surLaMessagerie || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
     e.preventDefault();
@@ -143,13 +147,13 @@ export function EntreeMessagerie({ barre, className, actif, taille }: { barre: B
       aria-controls={barre.surLaMessagerie || !barre.ouvert ? undefined : ID_PANNEAU}
       className={({ isActive }) => `${className} ${isActive || barre.ouvert ? actif : ""}`}
     >
-      <span className="relative inline-flex">
+      <span className={`${pinnedToEntry ? "" : "relative "}inline-flex`}>
         <Icon name="messagerie" size={taille} />
         {barre.total > 0 && (
           <span
             aria-hidden="true"
             data-testid="entree-non-lus"
-            className="absolute -right-2.5 -top-2 min-w-[1.125rem] rounded-full bg-danger-500 px-1 text-center text-[11px] font-bold leading-[1.125rem] text-white ring-2 ring-encre"
+            className={`absolute rounded-full bg-danger-500 text-center font-bold text-white ${badgePlace} ${dense ? "min-w-3.5 px-[3px] text-[9px] leading-3.5" : "min-w-[1.125rem] px-1 text-[11px] leading-[1.125rem]"} ring-2 ${onLight ? "ring-white" : "ring-encre"}`}
           >
             {barre.total > 99 ? "99+" : barre.total}
           </span>
@@ -158,10 +162,11 @@ export function EntreeMessagerie({ barre, className, actif, taille }: { barre: B
           <span
             aria-hidden="true"
             data-testid="entree-ecrit"
-            className="absolute -bottom-1 -right-1.5 h-2.5 w-2.5 animate-pulse rounded-full bg-humus-400 ring-2 ring-encre motion-reduce:animate-none"
+            className={`absolute -bottom-1 -right-1.5 h-2.5 w-2.5 animate-pulse rounded-full bg-humus-400 ring-2 ${onLight ? "ring-white" : "ring-encre"} motion-reduce:animate-none`}
           />
         )}
       </span>
+      {label && <span aria-hidden="true">{label}</span>}
     </NavLink>
   );
 }

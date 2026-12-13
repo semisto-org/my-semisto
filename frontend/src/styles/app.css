@@ -213,6 +213,9 @@
   --text-h2: 19px;
   --text-corps: 15px;
   --text-editorial: 30px;
+  --color-texte-rail: #d9d7e6;
+  --shadow-rail: 0 18px 40px rgba(43, 40, 64, 0.35);
+  --shadow-rail-actif: 0 6px 16px rgba(0, 0, 0, 0.25);
   --font-editorial: "EB Garamond", Georgia, "Times New Roman", serif;
 }
 
@@ -223,7 +226,12 @@
 html, body, #root { height: 100%; }
 body {
   margin: 0;
-  background: var(--color-canevas);
+  /* The two canvas halos of the mockups, lilac top right and peach top left. */
+  background:
+    radial-gradient(1200px 600px at 85% -10%, var(--color-halo-lilas) 0%, transparent 60%),
+    radial-gradient(900px 500px at 30% 0%, var(--color-halo-peche) 0%, transparent 55%),
+    var(--color-canevas);
+  background-repeat: no-repeat;
   color: var(--color-encre);
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
