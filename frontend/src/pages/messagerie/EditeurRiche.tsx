@@ -2,7 +2,7 @@ import { forwardRef, useEffect, useImperativeHandle, useLayoutEffect, useRef, us
 import type { Mentionnable } from "../../api/messagerie";
 import { ApiError } from "../../api/client";
 import { assainir, corpsVide, plier } from "./riche";
-import { contenuDeLEditeur, depouiller, habillerTout, nomDeLaPiece, nouvellePiece, SELECTEUR_PIECE } from "./pieces";
+import { contenuDeLEditeur, depouiller, habillerTout, nomDeLaPiece, nouvellePiece, SELECTEUR_PIECE } from "./piecesEditeur";
 
 // L'éditeur riche de la Messagerie, l'équivalent du composer Lexxy de la v1 :
 // la barre de mise en forme repliée derrière « A » (Gras, Italique, Barré,
