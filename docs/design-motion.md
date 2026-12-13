@@ -1,6 +1,8 @@
 # Mouvement et manipulation — le contrat de Terranova
 
-> **Statut** : prescriptif, comme [`design-direction-basecamp.md`](design-direction-basecamp.md), dont ce document est la suite manquante. Celui-là dit à quoi Terranova ressemble ; celui-ci dit comment il **bouge**, et comment on **manipule** ce qu'il montre.
+> **Historique, ne fait plus foi pour la v2 (2026-12-13).** Ce document date de l'interface v1 Hotwire et s'adosse à la lignée Basecamp, qui n'est plus la position produit (voir [`PRODUCT.md`](../PRODUCT.md) et [`design-direction-basecamp.md`](design-direction-basecamp.md)).
+
+> **Statut** (v1) : prescriptif, comme [`design-direction-basecamp.md`](design-direction-basecamp.md), dont ce document est la suite manquante. Celui-là dit à quoi Terranova ressemble ; celui-ci dit comment il **bouge**, et comment on **manipule** ce qu'il montre.
 >
 > **Origine** : passe du 2026-08-28, demandée par Michael avant la feature « glisser une tâche dans une autre ». Cinq sources examinées à sa demande : [beautifului.dev](https://beautifului.dev), [beui.dev](https://beui.dev), [rareui.com](https://rareui.com), [transitions.dev](https://transitions.dev), [ui.shadcn.com](https://ui.shadcn.com).
 
