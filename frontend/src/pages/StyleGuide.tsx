@@ -4,9 +4,9 @@ import { Button, IconButton, PageHeaderActions } from "../ui/Button";
 import { Card, HighlightCard, StatTile } from "../ui/Card";
 import { FilterChips, SearchInput, SegmentedControl, Switch, TextField } from "../ui/Champs";
 import { Chip, CountBadge, Dot } from "../ui/Chip";
-import { Breadcrumb, DataTable, Tabs } from "../ui/Navigation";
+import { Breadcrumb, DataTable, Tabs, TextLink } from "../ui/Navigation";
 import { PoleChip, POLES, type Pole } from "../ui/PoleChip";
-import { EmptyState, Skeleton, ToastProvider, useToast } from "../ui/Retours";
+import { EmptyState, Skeleton, ToastProvider, ToastVisible, useToast } from "../ui/Retours";
 import { SearchSelect } from "../ui/SearchSelect";
 
 // Le guide de style vivant (DESIGN.md) : les vraies pièces de `frontend/src/ui`,
@@ -16,11 +16,11 @@ import { SearchSelect } from "../ui/SearchSelect";
 function Section({ numero, titre, description, children }: { numero: string; titre: string; description?: string; children: ReactNode }) {
   return (
     <section className="rounded-carte bg-white px-6 py-[22px] shadow-carte-douce">
-      <h2 className="m-0 mb-1 flex items-baseline gap-2.5 text-[19px] font-black text-encre">
+      <h2 className="m-0 mb-1 flex items-baseline gap-2.5 text-h2 font-black text-encre">
         <span className="text-xs font-black tracking-[.08em] text-texte-discret">{numero}</span>
         {titre}
       </h2>
-      {description && <p className="m-0 mb-4 text-[13.5px] text-texte-discret">{description}</p>}
+      {description && <p className="m-0 mb-4 text-bouton text-texte-discret">{description}</p>}
       <div className="flex flex-wrap items-start gap-6">{children}</div>
     </section>
   );
@@ -30,8 +30,8 @@ function Piece({ nom, note, large = false, children }: { nom: string; note?: str
   return (
     <div className={`flex flex-col items-start gap-2 ${large ? "" : "max-w-[300px]"}`}>
       {children}
-      <code className="rounded-md bg-tuile-lavande px-1.5 py-0.5 text-[11.5px] font-bold text-encre-douce">{nom}</code>
-      {note && <small className="text-[12px] text-texte-discret">{note}</small>}
+      <code className="rounded-md bg-survol-liste px-1.5 py-0.5 text-sur-titre font-semibold text-prune">{nom}</code>
+      {note && <small className="text-pastille text-texte-discret">{note}</small>}
     </div>
   );
 }
@@ -48,6 +48,33 @@ const AGENDA = (
     <path d="M16 2v4M8 2v4M3 10h18" />
   </svg>
 );
+
+// Un nuancier : la pastille du jeton, son nom, sa valeur lue dans app.css.
+function Nuancier({ titre, jetons }: { titre: string; jetons: string[] }) {
+  return (
+    <div className="flex flex-col gap-2">
+      <h3 className="m-0 text-sur-titre font-black uppercase tracking-[.12em] text-texte-discret">{titre}</h3>
+      <ul className="m-0 flex list-none flex-wrap gap-3 p-0">
+        {jetons.map((j) => (
+          <li key={j} className="flex w-[92px] flex-col gap-1">
+            <span className="block h-10 rounded-champ ring-1 ring-encre/12" style={{ background: `var(--color-${j})` }} />
+            <code className="text-sur-titre font-semibold text-encre-douce">{j}</code>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+const TYPO = [
+  { jeton: "h1 · 44 / 900", classe: "text-h1 font-black leading-[1.08] tracking-[-.02em]", texte: "Mes projets" },
+  { jeton: "h2 · 19 / 900", classe: "text-h2 font-black", texte: "Cette semaine" },
+  { jeton: "h3-carte · 17 / 900", classe: "text-h3-carte font-black", texte: "Participants" },
+  { jeton: "corps · 15 / 400", classe: "text-corps", texte: "On plante samedi à Beauvechain, viens avec tes bottes." },
+  { jeton: "secondaire · 13 / 400", classe: "text-secondaire text-texte-discret", texte: "Ajouté par Camille · il y a 2 h" },
+  { jeton: "sur-titre · 11 / 900", classe: "text-sur-titre font-black uppercase tracking-[.12em] text-texte-discret", texte: "Nouveau · paru le 24 novembre" },
+  { jeton: "chiffre · 30 / 900", classe: "text-chiffre font-black tabular-nums", texte: "1 284,50 €" },
+];
 
 const PROJETS = [
   { valeur: "", libelle: "Tous les projets" },
@@ -69,30 +96,44 @@ function Contenu() {
   const [dates, setDates] = useState(true);
 
   return (
-    <div className="mx-auto flex max-w-[1180px] flex-col gap-[26px] px-4 pb-28 pt-8 md:px-0">
+    <div className="flex max-w-page flex-col gap-sections pb-reserve-bas pt-page-haut">
       <header>
-        <h1 className="m-0 text-[clamp(2rem,6vw,44px)] font-black leading-[1.08] tracking-[-.02em] text-encre">Style guide</h1>
-        <p className="m-0 mt-2 text-[15px] text-texte-discret">Les pièces de My Semisto. Une feature se construit avec elles, sans en inventer de nouvelles.</p>
+        <h1 className="m-0 text-h1-mobile font-black leading-[1.1] text-encre md:text-h1 md:leading-[1.08] md:tracking-[-.02em]">Guide de style</h1>
+        <p className="m-0 mt-2 text-corps text-texte-discret">Les pièces de My Semisto. Une feature se construit avec elles, sans en inventer de nouvelles.</p>
       </header>
 
       <Section numero="01" titre="Couleurs" description="Une couleur sert toujours le même rôle. Aucune autre valeur dans le code : uniquement ces jetons.">
-        {(Object.keys(POLES) as Pole[]).map((p) => (
-          <Piece key={p} nom={`PoleChip pole="${p}"`}>
-            <PoleChip pole={p} />
-          </Piece>
-        ))}
+<div className="flex w-full flex-col gap-5">
+  <Nuancier titre="Chrome" jetons={["encre", "encre-douce", "prune", "texte-discret", "canevas", "surface", "bourgeon", "vert-action", "alerte"]} />
+  <Nuancier titre="Tuiles" jetons={["tuile-lavande", "tuile-ble", "tuile-rose", "tuile-pousse", "terre"]} />
+  <Nuancier titre="Données" jetons={["data-recettes", "data-depenses", "data-prevu"]} />
+  <div className="flex flex-col gap-2">
+    <h3 className="m-0 text-sur-titre font-black uppercase tracking-[.12em] text-texte-discret">Pôles : puce, événement, barre</h3>
+    <ul className="m-0 flex list-none flex-col gap-2 p-0">
+      {(Object.keys(POLES) as Pole[]).map((p) => (
+        <li key={p} className="flex items-center gap-4">
+          <span className="w-[120px]"><PoleChip pole={p} /></span>
+          <span className="rounded-ligne px-2.5 py-1 text-secondaire font-bold" style={{ background: `var(--color-pole-${p}-teinte)`, color: `var(--color-pole-${p}-texte)` }}>Atelier greffe</span>
+          <span aria-hidden="true" className="block h-2 w-40 rounded-full" style={{ background: `var(--color-pole-${p}-fort)` }} />
+        </li>
+      ))}
+    </ul>
+  </div>
+</div>
       </Section>
 
       <Section numero="02" titre="Typographie" description="Lato partout ; le serif est réservé aux contenus éditoriaux.">
-        <div className="flex flex-col gap-2">
-          <span className="text-[44px] font-black leading-[1.08] tracking-[-.02em] text-encre">Mes projets</span>
-          <span className="text-[19px] font-black text-encre">Cette semaine</span>
-          <span className="text-[17px] font-black text-encre">Participants</span>
-          <span className="text-[15px] text-encre">On plante samedi à Beauvechain, viens avec tes bottes.</span>
-          <span className="text-[13px] text-texte-discret">Ajouté par Camille · il y a 2 h</span>
-          <span className="text-[11px] font-black uppercase tracking-[.12em] text-texte-discret">Nouveau · paru le 24 novembre</span>
-          <span className="text-[30px] font-black tabular-nums text-encre">1 284,50 €</span>
-        </div>
+<dl className="m-0 grid w-full grid-cols-1 items-baseline gap-x-6 gap-y-2 md:grid-cols-[180px_1fr]">
+  {TYPO.map((t) => (
+    <div key={t.jeton} className="contents">
+      <dt><code className="text-sur-titre font-semibold text-prune">{t.jeton}</code></dt>
+      <dd className={`m-0 text-encre ${t.classe}`}>{t.texte}</dd>
+    </div>
+  ))}
+  <dt><code className="text-sur-titre font-semibold text-prune">editorial · EB Garamond</code></dt>
+  <dd className="m-0 font-editorial text-[28px] font-medium text-encre-editoriale">Greffer ses fruitiers</dd>
+</dl>
+<p className="m-0 text-secondaire text-texte-discret">Majuscule en début de phrase seulement. Jamais de tiret cadratin. On écrit « forêt comestible », jamais « forêt » seul.</p>
       </Section>
 
       <Section numero="03" titre="Boutons" description="Un seul bouton principal par zone. Tous les boutons d'une ligne font 38 px ; dans l'en-tête de page, 29 px.">
@@ -105,14 +146,17 @@ function Contenu() {
         <Piece nom="IconButton" note="Toujours un nom, affiché en infobulle.">
           <IconButton label="Modifier">{CRAYON}</IconButton>
         </Piece>
+        <Piece nom="TextLink" note="Prune souligné, dans le texte.">
+          <TextLink to="/styleguide">+ Demander un sujet</TextLink>
+        </Piece>
         <Piece nom='Button variant="danger"' note="Clore ou supprimer ; confirmation si irréversible.">
           <Button variant="danger">Terminer la réunion</Button>
         </Piece>
         <Piece large nom="PageHeaderActions" note="En-tête de page : tout à 29 px.">
           <PageHeaderActions>
-            <Button enTete icone={AGENDA}>Ajouter à mon agenda</Button>
-            <IconButton label="Modifier">{CRAYON}</IconButton>
-            <Button variant="create" enTete>Nouvelle tâche</Button>
+            <Button icone={AGENDA}>Ajouter à mon agenda</Button>
+            <IconButton label="Messages" compteur={{ nombre: 4, libelle: "non lus" }}>{CRAYON}</IconButton>
+            <Button variant="create">Nouvelle tâche</Button>
           </PageHeaderActions>
         </Piece>
       </Section>
@@ -138,9 +182,9 @@ function Contenu() {
 
       <Section numero="06" titre="Cartes et tuiles" description="La carte blanche porte une section. Les tuiles pastel un chiffre clé. La carte sombre, un seul point fort par écran.">
         <Piece nom="Card" note="Rayon 22, ombre douce, sans bordure.">
-          <div className="w-[260px] rounded-carte bg-canevas p-3">
-            <Card titre="Participants" compteur="3 oui">
-              <p className="m-0 text-[13px] text-texte-discret">Contenu de la section.</p>
+          <div className="w-[260px]">
+            <Card titre="Participants" compteur="3 oui" niveau={3}>
+              <p className="m-0 text-secondaire text-texte-discret">Contenu de la section.</p>
             </Card>
           </div>
         </Piece>
@@ -158,7 +202,7 @@ function Contenu() {
         <Piece nom="TextField"><TextField label="Titre" defaultValue="Visite chantier" className="w-[240px]" /></Piece>
         <Piece nom="TextField erreur"><TextField label="Date" defaultValue="31/02" erreur="Cette date n'existe pas." className="w-[240px]" /></Piece>
         <Piece nom="SearchSelect" note="Jamais un select natif sur des données.">
-          <SearchSelect etiquette="Projet" etiquetteVisible="text-[12.5px] font-black text-encre" options={PROJETS} valeur={projet} onChoisir={setProjet} className="w-[260px]" />
+          <SearchSelect etiquette="Projet" etiquetteVisible="text-libelle font-black text-encre" options={PROJETS} valeur={projet} onChoisir={setProjet} className="w-[260px]" />
         </Piece>
         <Piece nom="SearchInput"><SearchInput label="Chercher un carnet" placeholder="Chercher un carnet…" className="w-[240px]" /></Piece>
         <Piece nom="Switch"><Switch label="Dates réelles" checked={dates} onChange={setDates} /></Piece>
@@ -196,6 +240,9 @@ function Contenu() {
 
       <Section numero="09" titre="Retours et états" description="Chaque geste a une réponse visible. Chaque liste a un état vide qui invite à agir.">
         <Piece nom="Toast" note="5 s ; avec Annuler, il reste jusqu'à sa fermeture.">
+          <div className="sur-encre flex flex-col items-start gap-2">
+            <ToastVisible toast={{ id: 0, message: "Événement déplacé à 10:30", annuler: () => toast("Déplacement annulé") }} onFin={() => toast("Message fermé")} />
+          </div>
           <Button onClick={() => toast("Événement déplacé à 10:30", () => toast("Déplacement annulé"))}>Montrer un toast</Button>
         </Piece>
         <Piece nom="EmptyState" note="Ton « Viens, on te montre ».">

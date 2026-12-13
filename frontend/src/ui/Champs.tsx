@@ -5,7 +5,7 @@ import { useId, type InputHTMLAttributes, type ReactNode } from "react";
 // en erreur, `aria-invalid`, contour alerte et le message sous le champ.
 
 export const CLASSES_CHAMP =
-  "h-11 w-full rounded-champ border border-filet-champ bg-white px-3 text-[14px] text-encre placeholder:text-texte-discret focus:border-brand-600 focus:outline-2 focus:outline-offset-0 focus:outline-brand-600 aria-[invalid=true]:border-alerte md:h-10";
+  "h-11 w-full rounded-champ border border-filet-champ bg-white px-3 text-courant text-encre placeholder:text-texte-discret focus:border-prune focus:outline-1 focus:outline-offset-0 focus:outline-prune aria-[invalid=true]:border-alerte md:h-10";
 
 type PropsChamp = Omit<InputHTMLAttributes<HTMLInputElement>, "id"> & { label: string; erreur?: string; aide?: ReactNode; id?: string };
 
@@ -17,12 +17,12 @@ export function TextField({ label, erreur, aide, id, className = "", ...reste }:
   const decrit = [aide ? aideId : null, erreur ? erreurId : null].filter(Boolean).join(" ") || undefined;
   return (
     <div className={`flex flex-col gap-1.5 ${className}`}>
-      <label htmlFor={champId} className="text-[12.5px] font-black text-encre">
+      <label htmlFor={champId} className="text-libelle font-black text-encre">
         {label}
       </label>
       <input id={champId} aria-invalid={erreur ? true : undefined} aria-describedby={decrit} className={CLASSES_CHAMP} {...reste} />
-      {aide && <p id={aideId} className="m-0 text-[13px] text-texte-discret">{aide}</p>}
-      {erreur && <p id={erreurId} className="m-0 text-[13px] font-bold text-alerte">{erreur}</p>}
+      {aide && <p id={aideId} className="m-0 text-secondaire text-texte-discret">{aide}</p>}
+      {erreur && <p id={erreurId} className="m-0 text-secondaire font-bold text-alerte">{erreur}</p>}
     </div>
   );
 }
@@ -52,13 +52,13 @@ export function Switch({ label, checked, onChange, disabled }: { label: string; 
       aria-checked={checked}
       disabled={disabled}
       onClick={() => onChange(!checked)}
-      className="inline-flex min-h-11 items-center gap-2 text-[13.5px] font-bold text-encre focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 disabled:opacity-50"
+      className="inline-flex min-h-11 items-center gap-2 text-bouton font-bold text-encre focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-prune disabled:opacity-50"
     >
       <span
         aria-hidden="true"
-        className={`relative inline-block h-[22px] w-9 shrink-0 rounded-full transition-colors ${checked ? "bg-vert-action" : "bg-piste-switch shadow-[inset_0_0_0_1px_var(--color-filet-champ)]"}`}
+        className={`relative inline-block h-[22px] w-9 shrink-0 rounded-full transition-colors motion-reduce:transition-none ${checked ? "bg-vert-action" : "bg-piste-switch shadow-[inset_0_0_0_1px_var(--color-filet-champ)]"}`}
       >
-        <span className={`absolute top-[3px] h-4 w-4 rounded-full bg-white transition-[left] ${checked ? "left-[17px]" : "left-[3px] shadow-[0_0_0_1px_var(--color-filet-champ)]"}`} />
+        <span className={`absolute top-[3px] h-4 w-4 rounded-full bg-white transition-[left] motion-reduce:transition-none ${checked ? "left-[17px]" : "left-[3px] shadow-[0_0_0_1px_var(--color-filet-champ)]"}`} />
       </span>
       {label}
     </button>
@@ -70,15 +70,15 @@ export type Choix<T extends string> = { valeur: T; libelle: ReactNode };
 // Un choix exclusif de vue. Le segment actif est en prune plein.
 export function SegmentedControl<T extends string>({ label, choix, valeur, onChange }: { label: string; choix: Choix<T>[]; valeur: T; onChange: (v: T) => void }) {
   return (
-    <div role="group" aria-label={label} className="inline-flex gap-0.5 rounded-full bg-white p-[3px] shadow-[0_0_0_1px_rgba(43,40,64,.14)]">
+    <div role="group" aria-label={label} className="inline-flex gap-0.5 rounded-full bg-white p-[3px] ring-1 ring-encre/14">
       {choix.map((c) => (
         <button
           key={c.valeur}
           type="button"
           aria-pressed={c.valeur === valeur}
           onClick={() => onChange(c.valeur)}
-          className={`inline-flex h-[30px] items-center rounded-full px-[13px] text-[13px] font-bold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 ${
-            c.valeur === valeur ? "bg-brand-600 text-white" : "text-texte-discret hover:text-encre"
+          className={`inline-flex h-[30px] items-center rounded-full px-[13px] text-secondaire font-bold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-prune ${
+            c.valeur === valeur ? "bg-prune text-white" : "text-texte-discret hover:text-encre"
           }`}
         >
           {c.libelle}
@@ -98,8 +98,8 @@ export function FilterChips<T extends string>({ label, choix, valeur, onChange }
           type="button"
           aria-pressed={c.valeur === valeur}
           onClick={() => onChange(c.valeur)}
-          className={`inline-flex h-8 items-center rounded-full px-[13px] text-[13px] font-bold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 ${
-            c.valeur === valeur ? "bg-encre text-white" : "bg-white text-encre-douce shadow-[0_0_0_1px_rgba(43,40,64,.12)] hover:bg-canevas"
+          className={`inline-flex h-8 items-center rounded-full px-[13px] text-secondaire font-bold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-prune ${
+            c.valeur === valeur ? "bg-encre text-white" : "bg-white text-encre-douce ring-1 ring-encre/12 hover:bg-canevas"
           }`}
         >
           {c.libelle}

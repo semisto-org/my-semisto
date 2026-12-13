@@ -19,7 +19,7 @@ export function Chip({ tone = "neutral", children, className = "" }: { tone?: To
 export function CountBadge({ count, label }: { count: number; label: string }) {
   if (count <= 0) return null;
   return (
-    <span className="inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-alerte px-[5px] text-[10.5px] font-black text-white">
+    <span className="inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-alerte px-[5px] text-compteur font-black text-white">
       <span aria-hidden="true">{count > 99 ? "99+" : count}</span>
       <span className="sr-only">{`${count} ${label}`}</span>
     </span>
@@ -33,7 +33,7 @@ export function Dot({ label, surFonce = false }: { label: string; surFonce?: boo
     <span className="inline-flex">
       <span
         aria-hidden="true"
-        className={`inline-block h-[9px] w-[9px] rounded-full bg-point-miel ${surFonce ? "shadow-[0_0_0_2px_#fff]" : "shadow-[0_0_0_1.5px_var(--color-encre)]"}`}
+        className={`inline-block h-[9px] w-[9px] rounded-full bg-point-miel ${surFonce ? "shadow-[0_0_0_2px_var(--color-surface)]" : "shadow-[0_0_0_1.5px_var(--color-encre)]"}`}
       />
       <span className="sr-only">{label}</span>
     </span>

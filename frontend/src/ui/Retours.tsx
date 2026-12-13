@@ -18,7 +18,16 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   const suivant = useRef(1);
   const annoncer = useCallback<Annoncer>((message, annuler) => {
     const id = suivant.current++;
-    setToasts((t) => [...t.slice(-2), { id, message, annuler }]);
+    // Trois au plus ; on n'évince jamais un toast qui porte « Annuler » (2.2.1).
+    setToasts((t) => {
+      const suite = [...t, { id, message, annuler }];
+      while (suite.length > 3) {
+        const i = suite.findIndex((x) => !x.annuler && x.id !== id);
+        if (i < 0) break;
+        suite.splice(i, 1);
+      }
+      return suite;
+    });
   }, []);
   const retirer = useCallback((id: number) => setToasts((t) => t.filter((x) => x.id !== id)), []);
   return (
@@ -26,27 +35,29 @@ export function ToastProvider({ children }: { children: ReactNode }) {
       {children}
       <div role="status" aria-live="polite" className="pointer-events-none fixed inset-x-0 bottom-24 z-50 flex flex-col items-center gap-2 px-4">
         {toasts.map((t) => (
-          <ToastVisible key={t.id} toast={t} onFin={() => retirer(t.id)} />
+          <ToastVisible key={t.id} toast={t} onFin={retirer} />
         ))}
       </div>
     </ContexteToast.Provider>
   );
 }
 
-function ToastVisible({ toast, onFin }: { toast: Toast; onFin: () => void }) {
+// `onFin` est stable (useCallback) : ajouter un toast ne relance pas le minuteur des autres.
+export function ToastVisible({ toast, onFin }: { toast: Toast; onFin: (id: number) => void }) {
+  const fin = () => onFin(toast.id);
   const [pause, setPause] = useState(false);
   useEffect(() => {
     if (pause || toast.annuler) return;
-    const t = window.setTimeout(onFin, DUREE);
+    const t = window.setTimeout(() => onFin(toast.id), DUREE);
     return () => window.clearTimeout(t);
-  }, [pause, onFin, toast.annuler]);
+  }, [pause, onFin, toast.id, toast.annuler]);
   return (
     <div
       onMouseEnter={() => setPause(true)}
       onMouseLeave={() => setPause(false)}
       onFocus={() => setPause(true)}
       onBlur={() => setPause(false)}
-      className="pointer-events-auto inline-flex items-center gap-3.5 rounded-menu bg-encre px-4 py-3 text-[13.5px] text-white shadow-toast"
+      className="sur-encre pointer-events-auto inline-flex items-center gap-3.5 rounded-menu bg-encre px-4 py-3 text-bouton text-white shadow-toast"
     >
       <span>{toast.message}</span>
       {toast.annuler && (
@@ -54,7 +65,7 @@ function ToastVisible({ toast, onFin }: { toast: Toast; onFin: () => void }) {
           type="button"
           onClick={() => {
             toast.annuler?.();
-            onFin();
+            fin();
           }}
           className="min-h-6 font-black text-bourgeon focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-bourgeon"
         >
@@ -64,7 +75,7 @@ function ToastVisible({ toast, onFin }: { toast: Toast; onFin: () => void }) {
       {toast.annuler && (
         <button
           type="button"
-          onClick={onFin}
+          onClick={fin}
           aria-label="Fermer le message"
           className="inline-flex h-6 w-6 items-center justify-center rounded-full text-texte-sur-encre hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-bourgeon"
         >
@@ -92,9 +103,9 @@ const POUSSE = (
 export function EmptyState({ titre, phrase, action, icone = POUSSE }: { titre: string; phrase: ReactNode; action?: { libelle: string; onClick: () => void }; icone?: ReactNode }) {
   return (
     <div className="rounded-vide bg-fond-vide p-[22px] text-center">
-      <span className="inline-flex h-[46px] w-[46px] items-center justify-center rounded-full bg-tuile-lavande text-brand-600">{icone}</span>
+      <span className="inline-flex h-[46px] w-[46px] items-center justify-center rounded-full bg-tuile-lavande text-prune">{icone}</span>
       <p className="mb-1 mt-2.5 font-black text-encre">{titre}</p>
-      <p className="m-0 mb-3 text-[13px] text-texte-discret">{phrase}</p>
+      <p className="m-0 mb-3 text-secondaire text-texte-discret">{phrase}</p>
       {action && (
         <button type="button" onClick={action.onClick} className={classesBouton("primary")}>
           <ContenuBouton variante="primary">{action.libelle}</ContenuBouton>
@@ -104,17 +115,24 @@ export function EmptyState({ titre, phrase, action, icone = POUSSE }: { titre: s
   );
 }
 
-// Des barres pâles pendant un chargement ; le lecteur d'écran entend `label`.
-export function Skeleton({ lignes = 3, label = "Chargement…" }: { lignes?: number; label?: string }) {
+// Des barres pâles pendant un chargement. `label` dit quoi (« Chargement des
+// carnets ») ; la région vivante est montée vide puis remplie, sinon les
+// lecteurs d'écran ne l'annoncent pas. La zone porte `aria-busy`.
+export function Skeleton({ lignes = 3, label }: { lignes?: number; label: string }) {
   const largeurs = ["60%", "100%", "80%", "90%", "70%"];
+  const [annonce, setAnnonce] = useState("");
+  useEffect(() => {
+    const t = window.setTimeout(() => setAnnonce(label), 50);
+    return () => window.clearTimeout(t);
+  }, [label]);
   return (
-    <div role="status" aria-live="polite" className="flex flex-col gap-[9px]">
-      <span className="sr-only">{label}</span>
+    <div aria-busy="true" className="flex flex-col gap-[9px]">
+      <span role="status" aria-live="polite" className="sr-only">{annonce}</span>
       {Array.from({ length: lignes }, (_, i) => (
         <i
           key={i}
           aria-hidden="true"
-          className="block h-3 rounded-[9px] bg-[linear-gradient(90deg,#efedf5,#f7f6fa,#efedf5)]"
+          className="block h-3 rounded-ligne bg-[linear-gradient(90deg,var(--color-squelette),var(--color-squelette-clair),var(--color-squelette))]"
           style={{ width: largeurs[i % largeurs.length] }}
         />
       ))}

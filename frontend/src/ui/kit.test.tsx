@@ -1,13 +1,15 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { Avatar, AvatarStack, couleurDe } from "./Avatar";
-import { Button, IconButton } from "./Button";
+import { Button, IconButton, PageHeaderActions } from "./Button";
 import { HighlightCard, StatTile } from "./Card";
 import { SegmentedControl, Switch, TextField } from "./Champs";
 import { CountBadge, Dot } from "./Chip";
 import { Breadcrumb, DataTable } from "./Navigation";
 import { EmptyState, Skeleton, ToastProvider, useToast } from "./Retours";
+
+afterEach(() => vi.useRealTimers());
 
 describe("Button", () => {
   it("le principal porte la pastille flèche, cachée au lecteur d'écran", () => {
@@ -46,7 +48,7 @@ describe("Pastilles", () => {
     const { container, rerender } = render(<Dot label="Une échéance approche" />);
     expect(container.querySelector('[aria-hidden="true"]')?.className).toContain("var(--color-encre)");
     rerender(<Dot label="Une échéance approche" surFonce />);
-    expect(container.querySelector('[aria-hidden="true"]')?.className).toContain("#fff");
+    expect(container.querySelector('[aria-hidden="true"]')?.className).toContain("var(--color-surface)");
     expect(screen.getByText("Une échéance approche")).toHaveClass("sr-only");
   });
 });
@@ -55,7 +57,7 @@ describe("Avatar", () => {
   it("donne toujours la même couleur au même nom", () => {
     expect(couleurDe("Camille Delvaux")).toBe(couleurDe("Camille Delvaux"));
     render(<Avatar name="Camille Delvaux" />);
-    expect(screen.getByText("CD").getAttribute("style")).toContain("background");
+    expect(screen.getByRole("img", { name: "Camille Delvaux" }).getAttribute("style")).toContain("var(--color-avatar-");
   });
 
   it("montre trois visages puis +N, et se lit comme la liste des noms", () => {
@@ -127,6 +129,11 @@ function Declencheur({ annuler }: { annuler?: () => void }) {
   return <button onClick={() => toast("Événement déplacé", annuler)}>Déplacer</button>;
 }
 
+function Declencheur2() {
+  const toast = useToast();
+  return <button onClick={() => toast("Enregistré")}>Enregistrer</button>;
+}
+
 describe("Retours", () => {
   it("un toast sans action part après 5 s", () => {
     vi.useFakeTimers();
@@ -166,9 +173,62 @@ describe("Retours", () => {
     expect(onClick).toHaveBeenCalled();
   });
 
-  it("le squelette se dit au lecteur d'écran, ses barres non", () => {
+  it("un nouveau toast ne relance pas le minuteur des autres", () => {
+    vi.useFakeTimers();
+    render(
+      <ToastProvider>
+        <Declencheur />
+      </ToastProvider>,
+    );
+    fireEvent.click(screen.getByText("Déplacer"));
+    act(() => vi.advanceTimersByTime(4000));
+    fireEvent.click(screen.getByText("Déplacer"));
+    act(() => vi.advanceTimersByTime(1200));
+    expect(screen.getAllByText("Événement déplacé")).toHaveLength(1);
+  });
+
+  it("un toast avec « Annuler » n'est jamais évincé par les suivants", () => {
+    render(
+      <ToastProvider>
+        <Declencheur annuler={() => {}} />
+        <Declencheur2 />
+      </ToastProvider>,
+    );
+    fireEvent.click(screen.getByText("Déplacer"));
+    for (let i = 0; i < 4; i++) fireEvent.click(screen.getByText("Enregistrer"));
+    expect(screen.getByRole("button", { name: "Annuler" })).toBeInTheDocument();
+    expect(screen.getAllByText("Enregistré")).toHaveLength(2);
+  });
+
+  it("le squelette se dit au lecteur d'écran, ses barres non, et sa zone est occupée", async () => {
     const { container } = render(<Skeleton label="Chargement des carnets" />);
+    expect(await screen.findByText("Chargement des carnets")).toBeInTheDocument();
     expect(screen.getByRole("status")).toHaveTextContent("Chargement des carnets");
+    expect(container.querySelector('[aria-busy="true"]')).not.toBeNull();
     expect(container.querySelectorAll('i[aria-hidden="true"]')).toHaveLength(3);
+  });
+});
+
+describe("Boutons d'en-tête et infobulle", () => {
+  it("PageHeaderActions met tout bouton à 29 px", () => {
+    render(
+      <PageHeaderActions>
+        <Button>Ajouter</Button>
+      </PageHeaderActions>,
+    );
+    expect(screen.getByRole("button", { name: "Ajouter" }).className).toContain("h-[29px]");
+  });
+
+  it("Échap ferme l'infobulle ; le compteur entre dans le nom", () => {
+    render(
+      <IconButton label="Messages" compteur={{ nombre: 4, libelle: "non lus" }}>
+        ✎
+      </IconButton>,
+    );
+    const bouton = screen.getByRole("button", { name: "Messages, 4 non lus" });
+    const bulle = screen.getByText("Messages").parentElement!;
+    expect(bulle.className).toContain("group-hover:block");
+    fireEvent.keyDown(bouton, { key: "Escape" });
+    expect(bulle.className).not.toContain("group-hover:block");
   });
 });

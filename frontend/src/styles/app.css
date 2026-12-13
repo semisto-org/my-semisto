@@ -185,7 +185,39 @@
   --shadow-carte-douce: 0 1px 2px rgba(43, 40, 64, 0.05), 0 8px 24px rgba(43, 40, 64, 0.06);
   --shadow-menu: 0 12px 30px rgba(43, 40, 64, 0.16), 0 0 0 1px rgba(43, 40, 64, 0.08);
   --shadow-toast: 0 12px 30px rgba(0, 0, 0, 0.2);
+  --shadow-infobulle: 0 4px 12px rgba(43, 40, 64, 0.2);
+  --radius-ligne: 9px;
+  --color-squelette: #efedf5;
+  --color-squelette-clair: #f7f6fa;
+  /* Les couleurs de personne (Avatar) : toutes portent le blanc à 4,5:1 au moins. */
+  --color-avatar-1: #5b5781;
+  --color-avatar-2: #234766;
+  --color-avatar-3: #2f6b4f;
+  --color-avatar-4: #b01a19;
+  --color-avatar-5: #7a7a2a;
+  --color-avatar-6: #8a5a14;
+  --color-avatar-7: #2b2840;
+  /* Les tailles des rôles de DESIGN.md (la hauteur de ligne reste au composant). */
+  --text-sur-titre: 11px;
+  --text-compteur: 10.5px;
+  --text-pastille: 12px;
+  --text-libelle: 12.5px;
+  --text-secondaire: 13px;
+  --text-bouton: 13.5px;
+  --text-courant: 14px;
+  --text-h3-carte: 17px;
+  --text-chiffre-sombre: 28px;
+  --text-chiffre: 30px;
+  --text-h1: 44px;
+  --text-h1-mobile: 18px;
+  --text-h2: 19px;
+  --text-corps: 15px;
+  --font-editorial: "EB Garamond", Georgia, "Times New Roman", serif;
 }
+
+/* Sur fond encre (carte sombre, toast, rail, My Bar), l'anneau de focus passe
+   au bourgeon : le prune n'y fait que 2,1:1 (DESIGN.md, « États communs »). */
+.sur-encre :focus-visible { outline-color: var(--color-bourgeon) !important; }
 
 html, body, #root { height: 100%; }
 body {
@@ -206,4 +238,13 @@ body {
    de l'écran ; l'élément qui reçoit le focus ne passe jamais dessous. */
 @media (width >= 48rem) {
   html:has([data-testid="prise-identite-bandeau"]) { scroll-padding-top: 5rem; }
+}
+
+/* EB Garamond, police éditoriale (OFL), la seule graisse auto-hébergée. */
+@font-face {
+  font-family: "EB Garamond";
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url("../../../app/assets/fonts/eb-garamond/eb-garamond-500.woff2") format("woff2");
 }

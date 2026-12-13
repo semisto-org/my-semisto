@@ -126,7 +126,7 @@ export function ListeCherchable({
         }}
         onKeyDown={touche}
         onBlur={() => window.setTimeout(fermer, 120)}
-        className="h-11 w-full rounded-champ border border-filet-champ bg-white py-2 pl-9 pr-9 text-[14px] text-encre focus:border-brand-600 focus:outline-2 focus:outline-brand-600 aria-[invalid=true]:border-alerte md:h-10"
+        className="min-h-11 w-full rounded-champ border border-filet-champ bg-white py-2 pl-9 pr-9 text-courant text-encre focus:border-prune focus:outline-1 focus:outline-prune aria-[invalid=true]:border-alerte"
       />
       <span aria-hidden="true" className="pointer-events-none absolute bottom-0 left-3 flex h-11 items-center text-texte-discret md:h-10">
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round"><circle cx="11" cy="11" r="7" /><path d="m21 21-4.3-4.3" /></svg>
@@ -150,14 +150,14 @@ export function ListeCherchable({
             onMouseDown={(e) => e.preventDefault()}
             onClick={() => choisir(o)}
             onMouseEnter={() => setActive(i)}
-            className={`flex min-h-11 cursor-pointer items-center rounded-[9px] px-2.5 text-[13.5px] text-encre md:min-h-9 ${i === active ? "bg-survol-liste shadow-[inset_3px_0_0_var(--color-brand-600)]" : ""} ${
-              o.valeur === valeur ? "font-bold" : ""
+            className={`flex min-h-11 cursor-pointer items-center rounded-ligne px-2.5 text-bouton text-encre md:min-h-9 ${i === active ? "bg-survol-liste shadow-[inset_3px_0_0_var(--color-prune)]" : ""} ${
+              i === active || o.valeur === valeur ? "font-bold" : ""
             }`}
           >
             {o.libelle}
           </li>
         ))}
-        {filtrees.length === 0 && <li role="option" aria-disabled="true" aria-selected={false} className="flex min-h-11 items-center px-2.5 text-[13.5px] text-texte-discret">Aucun résultat</li>}
+        {filtrees.length === 0 && <li role="option" aria-disabled="true" aria-selected={false} className="flex min-h-11 items-center px-2.5 text-bouton text-texte-discret">Aucun résultat</li>}
       </ul>
     </div>
   );

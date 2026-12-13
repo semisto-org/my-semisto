@@ -368,7 +368,7 @@ Ils restent dans `app.css` tant que des écrans les utilisent ; un nouveau code 
 ## Typography
 
 **Police :** Lato partout dans l'application, en 400, 700 et 900 (auto-hébergée, `frontend/src/styles/fonts`). Les maquettes écrivent parfois 800 ; elles ne chargent pas cette graisse et l'affichent en 900 : on écrit 900.
-**Police éditoriale :** EB Garamond 700, en encre éditoriale, réservée aux contenus éditoriaux (couvertures de Carnets, citations). Jamais d'italique sur le serif.
+**Police éditoriale :** EB Garamond (jeton `font-editorial` ; seule la graisse 500 est auto-hébergée, la 700 reste à ajouter), en encre éditoriale, réservée aux contenus éditoriaux (couvertures de Carnets, citations). Jamais d'italique sur le serif.
 
 **Caractère :** des titres noirs et serrés qui donnent l'aplomb, un corps en 15 px très lisible, et la hiérarchie portée par la taille et la graisse 900 plutôt que par la couleur.
 
@@ -425,7 +425,7 @@ Chaque pièce porte le nom qu'elle a dans `frontend/src/ui`.
 **`Chip`** dit un état ou une catégorie, jamais une action : pilule, 12 px 700, lavande par défaut ; tons `success` (pousse et ton succès), `warning` (blé et ton attention), `danger` (rose et ton erreur). **`PoleChip`** prend le trio de son pôle. **`CountBadge`** : pastille alerte de 18 px, chiffre blanc 900, sur une icône de navigation ; le lecteur d'écran entend ce qu'il compte. **`Dot`** : point miel (`#e8b93a`) de 9 px, « quelque chose approche » ; anneau blanc sur fond encre, anneau encre de 1,5 px sur fond clair (le miel seul n'y fait que 1,8:1), toujours doublé d'un texte pour les lecteurs d'écran.
 
 ### Avatars
-**`Avatar`** : initiales blanches 900 sur la couleur de la personne (toujours 4,5:1 au moins sous le blanc), rond, tailles 22, 26 et 36, anneau blanc de 2 px ; `present` ajoute l'anneau vert action. **`AvatarStack`** : trois visages chevauchés puis « +N » sur encre ; le groupe se lit comme la liste des noms.
+**`Avatar`** : initiales blanches 900 sur la couleur de la personne (jetons `avatar-1` à `avatar-7`, toujours 4,5:1 au moins sous le blanc), rond, tailles 22, 26 et 36, anneau blanc de 2 px ; `present` ajoute l'anneau vert action. **`AvatarStack`** : trois visages chevauchés puis « +N » sur encre ; le groupe se lit comme la liste des noms.
 
 ### Cards
 - **`Card`** : blanche, rayon 22, ombre douce, sans bordure, sans liseré coloré, marge 20 × 22. Titre h3 900 17 px, compteur discret à droite.
