@@ -3,10 +3,10 @@ require "hexapdf"
 # 2026-12-09, LE BON-CADEAU ACADEMY À IMPRIMER OU À TRANSFÉRER.
 # 2026-12-10 : visuel retravaillé à la demande de Michael.
 #
-# Une carte A5 paysage sur papier crème. À gauche, un panneau coloré montre une
-# forêt comestible en strates (canopée, arbres fruitiers, arbustes, couvre-sol)
-# et l'ornement de l'illustration choisie : une guirlande (fête), des fruits
-# mûrs (anniversaire), des fleurs et un soleil (printemps). À droite, ce que le
+# Une carte A5 paysage sur papier crème. À gauche, l'illustration choisie,
+# dessinée à l'encre (Magnific, 2026-12-13) : un arbre fruitier et sa guirlande
+# (fête), un pommier chargé et son panier (anniversaire), un arbre en fleurs
+# (printemps). À droite, ce que le
 # bon offre et à qui, le mot personnel, puis un « ticket » qui porte le code à
 # taper à l'inscription et sa date d'échéance. EB Garamond donne la voix, Lato
 # l'information, comme la facture (`SalesInvoicePdf`).
@@ -17,7 +17,9 @@ class GiftVoucherPdf
   PAGE_W = 595.0
   PAGE_H = 420.0
   PANEL_W = 214.0
-  PAPER = "faf6ef"
+  PAPER = "f7f3ec" # le papier des illustrations
+  RULE = "dcd3c4"
+  ILLUSTRATIONS = Rails.root.join("app/assets/images/gift_vouchers")
   INK = "1d1a16"
   MUTED = "6e6355"
   TEXT_X = PANEL_W + 36
@@ -25,12 +27,11 @@ class GiftVoucherPdf
   TICKET_H = 92.0
   TICKET_Y = 34.0
 
-  # Une palette par illustration : fond du panneau, trois tons de feuillage
-  # (du plus loin au plus proche), clair (motifs), accent (fruits, fleurs).
+  # Les couleurs du texte, accordées à l'illustration : encre du code, accent.
   PALETTES = {
-    "fete" => { fond: "4f4a77", loin: "625d8c", milieu: "77729f", proche: "8f8ab4", clair: "efe9f6", accent: "f2a93b" },
-    "anniversaire" => { fond: "9e1b1a", loin: "b0302c", milieu: "c24a42", proche: "d4675c", clair: "fbe9e6", accent: "f5b83d" },
-    "printemps" => { fond: "2f5d33", loin: "3f7043", milieu: "538556", proche: "6c9c6a", clair: "eef3e4", accent: "f3c64a" }
+    "fete" => { fond: "5b5781", accent: "e0a83a" },
+    "anniversaire" => { fond: "b01a19", accent: "e0a83a" },
+    "printemps" => { fond: "2f6334", accent: "e0a83a" }
   }.freeze
 
   def initialize(voucher)
@@ -144,116 +145,20 @@ class GiftVoucherPdf
 
   # ── Le panneau illustré ───────────────────────────────────────────────────
 
+  # L'illustration de l'occasion (Magnific, 2026-12-13, style encre des
+  # illustrations de semisto.org), à pleine hauteur, recadrée au centre.
   def panel(canvas)
-    p = @palette
-    canvas.fill_color(p[:fond]).rectangle(0, 0, PANEL_W, PAGE_H).fill
-
+    path = ILLUSTRATIONS.join("#{@voucher.illustration}.jpg")
+    path = ILLUSTRATIONS.join("fete.jpg") unless path.exist?
+    image = @doc.images.add(path.to_s)
+    width = PAGE_H * image.width / image.height.to_f
     canvas.save_graphics_state do
       canvas.rectangle(0, 0, PANEL_W, PAGE_H).clip_path.end_path
-      illustration(canvas)
+      canvas.image(image, at: [ (PANEL_W - width) / 2, 0 ], width: width, height: PAGE_H)
     end
-
-    canvas.font("Garamond", size: 19).fill_color(p[:clair])
-    canvas.text("Semisto Academy", at: [ 22, 22 ])
+    canvas.stroke_color(RULE).line_width(0.6).line(PANEL_W, 28, PANEL_W, PAGE_H - 28).stroke
   end
 
-  def illustration(canvas)
-    case @voucher.illustration
-    when "printemps" then soleil(canvas)
-    when "anniversaire" then etoiles(canvas, [ [ 40, 360 ], [ 170, 330 ], [ 120, 385 ], [ 70, 300 ], [ 185, 260 ] ])
-    else guirlande(canvas)
-    end
-
-    foret(canvas)
-    fruits(canvas) if @voucher.illustration == "anniversaire"
-    fleurs(canvas) if @voucher.illustration == "printemps"
-  end
-
-  # La forêt comestible en strates, du fond vers l'avant.
-  def foret(canvas)
-    p = @palette
-    # Canopée lointaine.
-    [ [ 20, 175, 40 ], [ 78, 190, 46 ], [ 140, 182, 42 ], [ 195, 170, 38 ] ].each do |x, y, r|
-      tronc(canvas, x, 60, y - r * 0.6, p[:loin], 5)
-      canvas.fill_color(p[:loin]).circle(x, y, r).fill
-      canvas.fill_color(p[:loin]).circle(x - r * 0.55, y - r * 0.35, r * 0.7).fill
-    end
-    # Arbres fruitiers.
-    [ [ 50, 140, 30 ], [ 118, 148, 33 ], [ 180, 132, 27 ] ].each do |x, y, r|
-      tronc(canvas, x, 55, y - r * 0.5, p[:milieu], 4)
-      canvas.fill_color(p[:milieu]).circle(x, y, r).fill
-      canvas.fill_color(p[:milieu]).circle(x + r * 0.6, y - r * 0.3, r * 0.65).fill
-    end
-    # Arbustes.
-    [ [ 15, 92, 20 ], [ 62, 86, 18 ], [ 100, 95, 22 ], [ 150, 88, 19 ], [ 200, 94, 21 ] ].each do |x, y, r|
-      canvas.fill_color(p[:proche]).circle(x, y, r).fill
-    end
-    # Couvre-sol et terre.
-    canvas.fill_color(p[:fond]).rectangle(0, 0, PANEL_W, 62).fill
-    canvas.fill_color(p[:proche])
-    0.step(PANEL_W, 14) { |x| canvas.circle(x, 64, 9).fill }
-    canvas.fill_color(p[:fond]).rectangle(0, 0, PANEL_W, 58).fill
-    canvas.stroke_color(p[:clair]).line_width(0.6).line(22, 46, PANEL_W - 22, 46).stroke
-  end
-
-  def tronc(canvas, x, bottom, top, color, w)
-    canvas.fill_color(color).rectangle(x - w / 2.0, bottom, w, top - bottom).fill
-  end
-
-  # Fête : une guirlande de fanions et de feuilles en travers du ciel.
-  def guirlande(canvas)
-    p = @palette
-    canvas.stroke_color(p[:clair]).line_width(0.9)
-    canvas.move_to(-4, 370).curve_to(PANEL_W + 4, 360, p1: [ 70, 315 ], p2: [ 150, 312 ]).stroke
-    9.times do |i|
-      t = (i + 0.5) / 9.0
-      x = bezier(-4, 70, 150, PANEL_W + 4, t)
-      y = bezier(370, 315, 312, 360, t)
-      color = i.even? ? p[:accent] : p[:clair]
-      canvas.fill_color(color).polygon(x - 7, y, x + 7, y, x, y - 15).fill
-    end
-    etoiles(canvas, [ [ 36, 290 ], [ 170, 285 ], [ 105, 395 ], [ 190, 400 ] ])
-  end
-
-  # Anniversaire : des fruits mûrs dans les arbres fruitiers.
-  def fruits(canvas)
-    [ [ 40, 135 ], [ 58, 150 ], [ 110, 140 ], [ 128, 158 ], [ 186, 128 ], [ 172, 142 ], [ 75, 185 ], [ 150, 190 ] ].each do |x, y|
-      canvas.fill_color(@palette[:accent]).circle(x, y, 4.5).fill
-      canvas.fill_color(@palette[:clair]).circle(x - 1.3, y + 1.3, 1.2).fill
-    end
-  end
-
-  # Printemps : un soleil qui se lève derrière la canopée.
-  def soleil(canvas)
-    p = @palette
-    canvas.fill_color(p[:accent]).circle(150, 300, 30).fill
-    canvas.stroke_color(p[:accent]).line_width(1.4)
-    12.times do |i|
-      a = i * Math::PI / 6
-      canvas.line(150 + 38 * Math.cos(a), 300 + 38 * Math.sin(a), 150 + 48 * Math.cos(a), 300 + 48 * Math.sin(a)).stroke
-    end
-    etoiles(canvas, [ [ 40, 370 ], [ 70, 320 ] ])
-  end
-
-  def fleurs(canvas)
-    [ [ 20, 100 ], [ 66, 92 ], [ 104, 104 ], [ 152, 95 ], [ 196, 102 ], [ 40, 70 ], [ 128, 72 ], [ 178, 68 ] ].each do |x, y|
-      5.times do |i|
-        a = i * 2 * Math::PI / 5
-        canvas.fill_color(@palette[:clair]).circle(x + 3.6 * Math.cos(a), y + 3.6 * Math.sin(a), 2.6).fill
-      end
-      canvas.fill_color(@palette[:accent]).circle(x, y, 2).fill
-    end
-  end
-
-  def etoiles(canvas, points)
-    canvas.stroke_color(@palette[:clair]).line_width(0.9)
-    points.each do |x, y|
-      canvas.line(x - 4, y, x + 4, y).stroke
-      canvas.line(x, y - 4, x, y + 4).stroke
-    end
-  end
-
-  def bezier(a, b, c, d, t) = ((1 - t)**3 * a) + (3 * (1 - t)**2 * t * b) + (3 * (1 - t) * t**2 * c) + (t**3 * d)
 
   def caps(text) = clean(text.to_s.upcase)
   def t(key, **args) = clean(I18n.t("gift_vouchers.pdf.#{key}", **args))
