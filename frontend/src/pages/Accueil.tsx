@@ -17,14 +17,18 @@ import { FeteDArrivee, TITRE_ACCUEIL } from "./bienvenue/Bienvenue";
 
 // Styles from the « Bénévole actif » mockup (DESIGN.md, « Cards » and « Typography »).
 const carte = "rounded-carte bg-surface p-6 shadow-carte-douce";
-const surtitre = "m-0 mb-2.5 text-[13px] font-black uppercase tracking-[.08em] text-vert-action";
+// Green eyebrow: vert-action on a white card, vert-action-fort on the canvas, where #3d7d42 falls under 4.5:1 (DESIGN.md, Do).
+const surtitre = "m-0 mb-2.5 text-[13px] font-black uppercase tracking-[.08em]";
+const surtitreCarte = `${surtitre} text-vert-action`;
+const surtitreCanevas = `${surtitre} text-vert-action-fort`;
 const titreSection = "m-0 mb-4 text-h2 font-black leading-tight text-encre";
-const ligne =
-  "flex items-center gap-3.5 border-t border-encre/10 py-3 text-encre no-underline first:border-t-0 hover:bg-canevas focus-visible:outline-2 focus-visible:outline-prune";
+const ligneBase =
+  "flex items-center gap-3.5 border-t border-encre/10 py-3 text-encre no-underline first:border-t-0 focus-visible:outline-2 focus-visible:outline-prune";
+const ligne = `${ligneBase} hover:bg-canevas`;
 const discret = "m-0 text-courant text-texte-discret";
 const lienFort = "mt-2.5 inline-flex min-h-11 items-center text-corps font-bold text-prune underline underline-offset-2 hover:text-encre";
-// The four pastel tiles, in the mockup order.
-const TUILES = ["bg-tuile-lavande", "bg-tuile-ble", "bg-tuile-rose", "bg-tuile-pousse"] as const;
+// The pastel tiles, in the mockup order.
+const TUILES = { messages: "bg-tuile-lavande", taches: "bg-tuile-ble", mentions: "bg-tuile-rose" } as const;
 
 // La fête d'arrivée (fin de la visite d'accueil) passe avant le chargement : elle
 // ne dépend d'aucune donnée.
@@ -70,7 +74,7 @@ function AccueilCorps() {
         <h1 id={TITRE_ACCUEIL} tabIndex={-1} className="m-0 text-[clamp(2rem,6vw,2.75rem)] font-black leading-[1.08] tracking-[-.02em] text-encre focus:outline-none">
           {prenom ? `Bonjour ${prenom}` : "Bonjour"}
         </h1>
-        <p className="m-0 mt-1.5 text-corps text-texte-discret">{dateLongue(h.date)}</p>
+        <p className="m-0 mt-1.5 text-corps text-encre-douce">{dateLongue(h.date)}</p>
       </header>
 
       <Agir home={h} nomDuHub={nomDuHub} rang={rang("agir")} />
@@ -106,11 +110,14 @@ function HubPill({ nom }: { nom: string | null }) {
   );
 }
 
-function Section({ id, rang, eyebrow, titre, children, className = "" }: { id: string; rang: number; eyebrow: string; titre: string; children: ReactNode; className?: string }) {
+// `onCard`: the section is itself a white card (its eyebrow keeps the lighter green).
+function Section({ id, rang, eyebrow, titre, children, className = "", onCard = false }: { id: string; rang: number; eyebrow: string; titre: string; children: ReactNode; className?: string; onCard?: boolean }) {
   return (
     <section aria-labelledby={id} className={className}>
-      <p className={surtitre}>
-        {rang} · {eyebrow}
+      <p className={onCard ? surtitreCarte : surtitreCanevas}>
+        {/* The number is visual pacing only: screen readers navigate by headings. */}
+        <span aria-hidden="true">{rang} · </span>
+        {eyebrow}
       </p>
       <h2 id={id} className={titreSection}>
         {titre}
@@ -120,11 +127,11 @@ function Section({ id, rang, eyebrow, titre, children, className = "" }: { id: s
   );
 }
 
-function Tuile({ href, nombre, libelle, detail, rang }: { href: string; nombre: number; libelle: string; detail?: string | null; rang: number }) {
+function Tuile({ href, nombre, libelle, detail, teinte }: { href: string; nombre: number; libelle: string; detail?: string | null; teinte: (typeof TUILES)[keyof typeof TUILES] }) {
   const props = {
     "aria-label": [nombre, libelle, detail].filter(Boolean).join(" "),
     className:
-      `flex min-w-0 flex-col gap-1 rounded-carte px-3 py-3 text-encre no-underline hover:shadow-carte-douce focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-prune sm:px-5 sm:py-[18px] ${TUILES[rang % TUILES.length]}`,
+      `flex min-w-0 flex-col gap-1 rounded-carte px-3 py-3 text-encre no-underline hover:shadow-carte-douce focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-prune sm:px-5 sm:py-[18px] ${teinte}`,
   };
   const contenu = (
     <>
@@ -166,7 +173,7 @@ function Agir({ home, nomDuHub, rang }: { home: Home; nomDuHub: NomDuHub; rang: 
           {a.messages_non_lus > 0 && (
             <Tuile
               href="/app/messagerie"
-              rang={0}
+              teinte={TUILES.messages}
               nombre={a.messages_non_lus}
               libelle={pluriel(a.messages_non_lus, "message non lu", "messages non lus")}
               detail={a.messages_directs > 0 ? `dont ${a.messages_directs} ${pluriel(a.messages_directs, "message direct", "messages directs")}` : null}
@@ -175,7 +182,7 @@ function Agir({ home, nomDuHub, rang }: { home: Home; nomDuHub: NomDuHub; rang: 
           {a.taches_pour_aujourdhui > 0 && (
             <Tuile
               href="/app/taches"
-              rang={1}
+              teinte={TUILES.taches}
               nombre={a.taches_pour_aujourdhui}
               libelle={pluriel(a.taches_pour_aujourdhui, "tâche pour aujourd'hui", "tâches pour aujourd'hui")}
               detail={a.taches_en_retard > 0 ? `${a.taches_en_retard} en retard` : null}
@@ -183,7 +190,7 @@ function Agir({ home, nomDuHub, rang }: { home: Home; nomDuHub: NomDuHub; rang: 
           )}
           {a.mentions_non_lues > 0 && (
             <Tuile
-              rang={2}
+              teinte={TUILES.mentions}
               href={a.mentions_non_lues === 1 && premiereMention ? ouvrirMention(premiereMention.id) : "/app/notifications"}
               nombre={a.mentions_non_lues}
               libelle={pluriel(a.mentions_non_lues, "mention", "mentions")}
@@ -217,12 +224,12 @@ function Agir({ home, nomDuHub, rang }: { home: Home; nomDuHub: NomDuHub; rang: 
               {contenu}
             </a>
           ) : (
-            <div key={`m${m.id}`} className={ligne.replace("hover:bg-canevas ", "")}>
+            <div key={`m${m.id}`} className={ligneBase}>
               {contenu}
             </div>
           );
         })}
-        <p className={`${discret} border-t border-encre/10 py-3`}>
+        <p className={`${discret} flex flex-wrap items-center gap-x-1 border-t border-encre/10`}>
           {a.autres_taches > 0 ? `Et ${a.autres_taches} ${pluriel(a.autres_taches, "autre tâche ouverte", "autres tâches ouvertes")} · ` : ""}
           <Link to="/taches" className="inline-flex min-h-11 items-center font-bold text-prune underline underline-offset-2 hover:text-encre">
             Mes tâches
@@ -247,7 +254,7 @@ function LigneTache({ tache, aujourdhui, hub }: { tache: HomeTask; aujourdhui: s
         {tache.project && <p className={`${discret} truncate`}>{tache.project}</p>}
       </div>
       <span
-        className={`flex-none rounded-full px-2 py-0.5 text-[13px] font-bold ${enRetard ? "bg-tag-retard text-encre-douce" : "bg-tuile-pousse text-ton-succes"}`}
+        className={`flex-none rounded-full px-2 py-0.5 text-[13px] font-bold ${enRetard ? "bg-tag-retard text-ton-succes" : "bg-tuile-pousse text-ton-succes"}`}
       >
         {enRetard && <span className="sr-only">En retard : </span>}
         {etiquette}
@@ -259,7 +266,7 @@ function LigneTache({ tache, aujourdhui, hub }: { tache: HomeTask; aujourdhui: s
 // ── 2. Ta semaine ───────────────────────────────────────────────────────────
 function Semaine({ home, nomDuHub, rang }: { home: Home; nomDuHub: NomDuHub; rang: number }) {
   return (
-    <Section id="t-semaine" rang={rang} eyebrow="Ta semaine" titre="Agenda" className={carte}>
+    <Section id="t-semaine" rang={rang} eyebrow="Ta semaine" titre="Agenda" className={carte} onCard>
       {(home.semaine ?? []).map((e) => (
         <a key={e.id} href={ouvrirRecording(e.id)} className={ligne}>
           <span className="w-16 flex-none text-courant font-black text-encre-douce">
@@ -288,8 +295,8 @@ function Projets({ home, nomDuHub, rang }: { home: Home; nomDuHub: NomDuHub; ran
   const p = home.projets;
   if (!p) return null;
   return (
-    <Section id="t-projets" rang={rang} eyebrow="Tes projets" titre="Ce qui a bougé" className={carte}>
-      {p.a_bouge.length === 0 && <p className="m-0 text-texte-discret">Rien de neuf cette semaine dans tes projets.</p>}
+    <Section id="t-projets" rang={rang} eyebrow="Tes projets" titre="Ce qui a bougé" className={carte} onCard>
+      {p.a_bouge.length === 0 && <p className={discret}>Rien de neuf cette semaine dans tes projets.</p>}
       {p.a_bouge.map((projet) => (
         <Link key={projet.id} to={`/projets/${projet.id}`} className={ligne}>
           <span aria-hidden="true" style={{ background: couleurDe(projet.name) }} className="inline-flex h-9 w-9 flex-none items-center justify-center rounded-[10px] text-[13px] font-black text-white">
@@ -318,7 +325,7 @@ function VieDuHub({ home, nomDuHub, rang }: { home: Home; nomDuHub: NomDuHub; ra
   return (
     <Section id="t-hub" rang={rang} eyebrow="S'informer" titre="La vie du hub">
       <article className={`${carte} flex max-w-xl flex-col gap-2`}>
-        <h3 className="m-0 text-[26px] font-black leading-tight tracking-[-.015em] text-encre">
+        <h3 className="m-0 text-2xl font-black leading-tight tracking-[-.015em] text-encre-douce">
           {n.titre}
           <HubPill nom={nomDuHub(n.hub_id)} />
         </h3>
@@ -340,7 +347,10 @@ function Toi({ home, rang }: { home: Home; rang: number }) {
   if (!t) return null;
   return (
     <section aria-labelledby="t-toi" className={carte}>
-      <p className={surtitre}>{rang} · Toi chez Semisto</p>
+      <p className={surtitreCarte}>
+        <span aria-hidden="true">{rang} · </span>
+        Toi chez Semisto
+      </p>
       <div className="flex flex-wrap items-center gap-7">
         <h2 id="t-toi" className="m-0 flex-[1_1_200px] text-h2 font-black text-encre">
           Ton espace

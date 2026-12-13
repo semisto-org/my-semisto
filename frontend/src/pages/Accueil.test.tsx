@@ -115,7 +115,8 @@ describe("Accueil", () => {
     renderAccueil();
     await screen.findByRole("heading", { name: "Ce qui t'attend" });
     for (const surtitre of ["1 · Agir", "2 · Tes projets", "3 · S'informer", "4 · Toi chez Semisto"]) {
-      expect(screen.getByText(surtitre)).toBeInTheDocument();
+      // The number is an aria-hidden span inside the eyebrow paragraph.
+      expect(screen.getByText((_, el) => el?.tagName === "P" && el.textContent === surtitre)).toBeInTheDocument();
     }
     expect(screen.queryByText(/· Ta semaine/)).not.toBeInTheDocument();
   });
