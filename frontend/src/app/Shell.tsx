@@ -6,11 +6,18 @@ import { Avatar } from "../ui/Avatar";
 import { Icon, type IconName } from "../ui/Icon";
 import { BandeauPriseIdentite } from "./BandeauPriseIdentite";
 import { InfobulleDeBarre } from "./InfobulleDeBarre";
-import { AnnonceEcritEntree, EntreeMessagerie, PanneauMessagerie, useBarreMessagerie } from "../pages/messagerie/PanneauMessagerie";
+import {
+  AnnonceEcritEntree,
+  EntreeMessagerie,
+  PanneauMessagerie,
+  useBarreMessagerie,
+} from "../pages/messagerie/PanneauMessagerie";
 
 // Les écrans pas encore refaits en React ouvrent la v1 (rechargement complet) :
 // on remplace l'interface écran par écran, sans jamais perdre une fonction.
-type Entry = { label: string; icon: IconName } & ({ to: string } | { href: string });
+type Entry = { label: string; icon: IconName } & (
+  { to: string } | { href: string }
+);
 
 const ENTRIES: Entry[] = [
   { label: "Accueil", icon: "accueil", to: "/" },
@@ -32,28 +39,64 @@ const ENTRIES: Entry[] = [
 // règle que l'écran v1 et que l'API, qui refuse sans elle).
 const ACADEMY: Entry = { label: "Academy", icon: "academy", to: "/academy" };
 // Administratif, de même, à qui a la lentille `administratio` dans ce hub.
-const ADMINISTRATIF: Entry = { label: "Administratif", icon: "administratif", to: "/administratif" };
+const ADMINISTRATIF: Entry = {
+  label: "Administratif",
+  icon: "administratif",
+  to: "/administratif",
+};
 // Finances, de même, à qui a le droit `financio` dans ce hub.
-const FINANCES: Entry = { label: "Finances", icon: "finances", to: "/finances" };
+const FINANCES: Entry = {
+  label: "Finances",
+  icon: "finances",
+  to: "/finances",
+};
 
 // Contacts, de même, à qui a la lentille `contacto` dans ce hub.
-const CONTACTS: Entry = { label: "Contacts", icon: "contacts", to: "/contacts" };
+const CONTACTS: Entry = {
+  label: "Contacts",
+  icon: "contacts",
+  to: "/contacts",
+};
 // « Rapports » : l'aperçu du menu v1, réservé aux mêmes comptes (`me.apercu_rapports`).
-const RAPPORTS: Entry = { label: "Rapports", icon: "sondages", to: "/rapports" };
+const RAPPORTS: Entry = {
+  label: "Rapports",
+  icon: "sondages",
+  to: "/rapports",
+};
 // « Prendre l'identité » : aux seuls superadmins (v1 : le menu de saut).
-const PRISE_IDENTITE: Entry = { label: "Prendre l'identité", icon: "espaceMembre", to: "/network/impersonations" };
+const PRISE_IDENTITE: Entry = {
+  label: "Prendre l'identité",
+  icon: "espaceMembre",
+  to: "/network/impersonations",
+};
 
 // « Changer de hub » : le sélecteur de la v1 (`/hubs`, lien du menu de saut pour qui a plusieurs hubs).
-const CHANGER_DE_HUB: Entry = { label: "Changer de hub", icon: "tout", to: "/hubs" };
+const CHANGER_DE_HUB: Entry = {
+  label: "Changer de hub",
+  icon: "tout",
+  to: "/hubs",
+};
 
 // « Espace membre » : comme l'interrupteur « Membre / Hub » du bas de la barre
 // v1, seulement pour qui a une porte sur le portail membre (`me.espace_membre`).
-const ESPACE_MEMBRE: Entry = { label: "Espace membre", icon: "espaceMembre", to: "/member" };
+const ESPACE_MEMBRE: Entry = {
+  label: "Espace membre",
+  icon: "espaceMembre",
+  to: "/member",
+};
 // « Espace formateur » : l'entrée permanente du menu membre de la v1, pour qui
 // anime une activité Academy (`me.espace_formateur`).
-const ESPACE_FORMATEUR: Entry = { label: "Espace formateur", icon: "espaceFormateur", to: "/member/trainer" };
+const ESPACE_FORMATEUR: Entry = {
+  label: "Espace formateur",
+  icon: "espaceFormateur",
+  to: "/member/trainer",
+};
 // « Semisto Experience » : de même, pour un·e formateur·rice Experience invité·e (`me.espace_experience`).
-const ESPACE_EXPERIENCE: Entry = { label: "Semisto Experience", icon: "espaceExperience", to: "/member/experience" };
+const ESPACE_EXPERIENCE: Entry = {
+  label: "Semisto Experience",
+  icon: "espaceExperience",
+  to: "/member/experience",
+};
 
 // « Mon compte » : l'écran v2 « Compte et réglages ».
 const COMPTE: Entry = { label: "Mon compte", icon: "compte", to: "/account" };
@@ -120,7 +163,11 @@ function ShellEquipe() {
   ];
   // Les lentilles se rangent juste avant « Pour toi ».
   const coupe = ENTRIES.findIndex((e) => e.label === "Pour toi");
-  const entrees = [...ENTRIES.slice(0, coupe), ...lentilles, ...ENTRIES.slice(coupe)];
+  const entrees = [
+    ...ENTRIES.slice(0, coupe),
+    ...lentilles,
+    ...ENTRIES.slice(coupe),
+  ];
   const rail = useRef<HTMLElement>(null);
   const bulle = useRef<HTMLDivElement>(null);
 
@@ -143,7 +190,12 @@ function ShellEquipe() {
         aria-label="Navigation principale"
         className="fixed inset-y-4 left-4 z-10 hidden w-14 flex-col items-center gap-2 overflow-y-auto overscroll-contain rounded-[28px] bg-encre py-3 [scrollbar-width:none] md:flex print:hidden [&::-webkit-scrollbar]:hidden"
       >
-        <span aria-hidden="true" className="mb-2 flex h-9 w-9 items-center justify-center rounded-full bg-white text-lg font-bold text-encre">S</span>
+        <span
+          aria-hidden="true"
+          className="mb-2 flex h-9 w-9 items-center justify-center rounded-full bg-white text-lg font-bold text-encre"
+        >
+          S
+        </span>
         {/* La Messagerie a quitté la barre : c'est le bouton rond flottant, en bas à droite. */}
         {entrees.map((entry) =>
           "to" in entry && entry.to === "/messagerie" ? null : "to" in entry ? (
@@ -151,14 +203,22 @@ function ShellEquipe() {
               key={entry.label}
               to={entry.to}
               end
-              className={({ isActive }) => `${itemClass} ${isActive ? actif : ""}`}
+              className={({ isActive }) =>
+                `${itemClass} ${isActive ? actif : ""}`
+              }
               aria-label={entry.label}
               data-tip={entry.label}
             >
               <Icon name={entry.icon} />
             </NavLink>
           ) : (
-            <a key={entry.label} href={entry.href} className={itemClass} aria-label={entry.label} data-tip={entry.label}>
+            <a
+              key={entry.label}
+              href={entry.href}
+              className={itemClass}
+              aria-label={entry.label}
+              data-tip={entry.label}
+            >
               <Icon name={entry.icon} />
             </a>
           ),
@@ -167,7 +227,9 @@ function ShellEquipe() {
         {me.data?.espace_membre && (
           <NavLink
             to="/member"
-            className={({ isActive }) => `${itemClass} mt-auto ${isActive ? actif : ""}`}
+            className={({ isActive }) =>
+              `${itemClass} mt-auto ${isActive ? actif : ""}`
+            }
             aria-label={ESPACE_MEMBRE.label}
             data-tip={ESPACE_MEMBRE.label}
           >
@@ -177,7 +239,9 @@ function ShellEquipe() {
         {me.data?.espace_membre && me.data.espace_formateur && (
           <NavLink
             to="/member/trainer"
-            className={({ isActive }) => `${itemClass} ${isActive ? actif : ""}`}
+            className={({ isActive }) =>
+              `${itemClass} ${isActive ? actif : ""}`
+            }
             aria-label={ESPACE_FORMATEUR.label}
             data-tip={ESPACE_FORMATEUR.label}
           >
@@ -187,7 +251,9 @@ function ShellEquipe() {
         {me.data?.espace_membre && me.data.espace_experience && (
           <NavLink
             to="/member/experience"
-            className={({ isActive }) => `${itemClass} ${isActive ? actif : ""}`}
+            className={({ isActive }) =>
+              `${itemClass} ${isActive ? actif : ""}`
+            }
             aria-label={ESPACE_EXPERIENCE.label}
             data-tip={ESPACE_EXPERIENCE.label}
           >
@@ -198,7 +264,9 @@ function ShellEquipe() {
         {me.data && (
           <NavLink
             to="/account"
-            className={({ isActive }) => `${itemClass} ${me.data.espace_membre ? "" : "mt-auto"} ${isActive ? actif : ""}`}
+            className={({ isActive }) =>
+              `${itemClass} ${me.data.espace_membre ? "" : "mt-auto"} ${isActive ? actif : ""}`
+            }
             aria-label="Compte et réglages"
             data-tip="Compte et réglages"
           >
@@ -207,8 +275,15 @@ function ShellEquipe() {
         )}
       </nav>
 
-      <main data-shell-fond="" id="contenu" tabIndex={-1} className={`w-full px-4 pb-[calc(6rem+env(safe-area-inset-bottom))] pt-6 md:pl-28 md:pr-10 print:p-0 ${barre.ouvert ? "lg:pr-[28.5rem]" : ""}`}>
-        {me.data?.impersonation && <BandeauPriseIdentite prise={me.data.impersonation} />}
+      <main
+        data-shell-fond=""
+        id="contenu"
+        tabIndex={-1}
+        className={`w-full px-4 pb-[calc(6rem+env(safe-area-inset-bottom))] pt-6 md:pl-28 md:pr-10 print:p-0 ${barre.ouvert ? "lg:pr-[28.5rem]" : ""}`}
+      >
+        {me.data?.impersonation && (
+          <BandeauPriseIdentite prise={me.data.impersonation} />
+        )}
         <MessageDeNavigation />
         <Outlet />
       </main>
@@ -220,13 +295,21 @@ function ShellEquipe() {
       >
         {entrees.filter(estPrimaire).map((entry) =>
           "to" in entry && entry.to === "/messagerie" ? (
-            <EntreeMessagerie key={entry.label} barre={barre} className={itemClass} actif={actif} taille={20} />
+            <EntreeMessagerie
+              key={entry.label}
+              barre={barre}
+              className={itemClass}
+              actif={actif}
+              taille={20}
+            />
           ) : "to" in entry ? (
             <NavLink
               key={entry.label}
               to={entry.to}
               end
-              className={({ isActive }) => `${itemClass} ${isActive ? actif : ""}`}
+              className={({ isActive }) =>
+                `${itemClass} ${isActive ? actif : ""}`
+              }
               aria-label={entry.label}
             >
               <Icon name={entry.icon} size={20} />
@@ -234,9 +317,16 @@ function ShellEquipe() {
           ) : null,
         )}
         <MenuPlus
-          entrees={[...entrees.filter((e) => !estPrimaire(e)), ...PERSONNELLES, ...(me.data?.espace_membre ? [ESPACE_MEMBRE] : []),
-            ...(me.data?.espace_membre && me.data.espace_formateur ? [ESPACE_FORMATEUR] : []),
-            ...(me.data?.espace_membre && me.data.espace_experience ? [ESPACE_EXPERIENCE] : []),
+          entrees={[
+            ...entrees.filter((e) => !estPrimaire(e)),
+            ...PERSONNELLES,
+            ...(me.data?.espace_membre ? [ESPACE_MEMBRE] : []),
+            ...(me.data?.espace_membre && me.data.espace_formateur
+              ? [ESPACE_FORMATEUR]
+              : []),
+            ...(me.data?.espace_membre && me.data.espace_experience
+              ? [ESPACE_EXPERIENCE]
+              : []),
             COMPTE,
           ]}
           actif={actif}
@@ -248,16 +338,21 @@ function ShellEquipe() {
           s'ouvre, le recouvre ; sur la pleine page Messagerie, il n'a pas lieu d'être. */}
       {/* Panneau ouvert, le bouton est dessous : inerte et invisible, jamais
           un focus caché (WCAG 2.4.11) ; derrière la modale, inerte comme le fond. */}
-      {!barre.surLaMessagerie && (
-        <div
-          ref={bulle}
-          data-shell-fond=""
-          inert={barre.ouvert || undefined}
-          className={`fixed right-6 bottom-6 z-20 hidden md:block print:hidden ${barre.ouvert ? "invisible" : ""}`}
-        >
-          <EntreeMessagerie barre={barre} className={bulleMessagerie} actif="" taille={24} />
-        </div>
-      )}
+      {/* Toujours rendu (caché sur la pleine page Messagerie) : l'infobulle
+          s'attache une fois pour toutes à ce nœud. */}
+      <div
+        ref={bulle}
+        data-shell-fond=""
+        inert={barre.ouvert || undefined}
+        className={`fixed right-6 bottom-6 z-20 hidden print:hidden ${barre.surLaMessagerie ? "" : "md:block"} ${barre.ouvert ? "invisible" : ""}`}
+      >
+        <EntreeMessagerie
+          barre={barre}
+          className={bulleMessagerie}
+          actif=""
+          taille={24}
+        />
+      </div>
 
       <AnnonceEcritEntree barre={barre} />
       <PanneauMessagerie barre={barre} />
@@ -275,7 +370,12 @@ function MenuPlus({ entrees, actif }: { entrees: Entry[]; actif: string }) {
   const feuille = useRef<HTMLDivElement>(null);
   const id = useId();
   const location = useLocation();
-  const courante = entrees.find((e) => "to" in e && (e.to === location.pathname || (e.to !== "/" && location.pathname.startsWith(`${e.to}/`))));
+  const courante = entrees.find(
+    (e) =>
+      "to" in e &&
+      (e.to === location.pathname ||
+        (e.to !== "/" && location.pathname.startsWith(`${e.to}/`))),
+  );
   const dedans = !!courante;
 
   const fermer = (rendre: boolean) => {
@@ -297,13 +397,15 @@ function MenuPlus({ entrees, actif }: { entrees: Entry[]; actif: string }) {
     };
     const pointe = (e: PointerEvent) => {
       const t = e.target as Node;
-      if (!feuille.current?.contains(t) && !bouton.current?.contains(t)) fermer(false);
+      if (!feuille.current?.contains(t) && !bouton.current?.contains(t))
+        fermer(false);
     };
     // Le focus qui sort au clavier (Tab après « Fermer », Maj+Tab depuis
     // « Plus ») referme la feuille.
     const entre = (e: FocusEvent) => {
       const t = e.target as Node | null;
-      if (t && !feuille.current?.contains(t) && !bouton.current?.contains(t)) setOuvert(false);
+      if (t && !feuille.current?.contains(t) && !bouton.current?.contains(t))
+        setOuvert(false);
     };
     document.addEventListener("keydown", touche);
     document.addEventListener("pointerdown", pointe);
@@ -315,7 +417,8 @@ function MenuPlus({ entrees, actif }: { entrees: Entry[]; actif: string }) {
     };
   }, [ouvert]);
 
-  const ligne = "flex min-h-11 w-full items-center gap-3 rounded-xl px-3 text-[15px] font-semibold text-white/90 hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-white";
+  const ligne =
+    "flex min-h-11 w-full items-center gap-3 rounded-xl px-3 text-[15px] font-semibold text-white/90 hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-white";
   return (
     <>
       <button
@@ -323,7 +426,9 @@ function MenuPlus({ entrees, actif }: { entrees: Entry[]; actif: string }) {
         type="button"
         aria-expanded={ouvert}
         aria-controls={id}
-        aria-label={courante ? `Plus (page en cours : ${courante.label})` : "Plus"}
+        aria-label={
+          courante ? `Plus (page en cours : ${courante.label})` : "Plus"
+        }
         onClick={() => setOuvert((o) => !o)}
         className={`${itemClass} ${ouvert || dedans ? actif : ""}`}
       >
@@ -339,7 +444,11 @@ function MenuPlus({ entrees, actif }: { entrees: Entry[]; actif: string }) {
           onBlur={(e) => {
             // Sans destination (Tab hors de la page, fenêtre quittée), elle se referme aussi.
             const vers = e.relatedTarget as Node | null;
-            if (!vers || (!feuille.current?.contains(vers) && vers !== bouton.current)) setOuvert(false);
+            if (
+              !vers ||
+              (!feuille.current?.contains(vers) && vers !== bouton.current)
+            )
+              setOuvert(false);
           }}
           className="absolute inset-x-0 bottom-[calc(100%+0.5rem)] max-h-[70vh] overflow-y-auto rounded-2xl bg-encre p-2 shadow-xl"
         >
@@ -354,7 +463,10 @@ function MenuPlus({ entrees, actif }: { entrees: Entry[]; actif: string }) {
                       donnerLeFocusALaPage();
                       setOuvert(false);
                     }}
-                    className={({ isActive }) => `${ligne} ${isActive ? "bg-white/15 text-white" : ""}`}>
+                    className={({ isActive }) =>
+                      `${ligne} ${isActive ? "bg-white/15 text-white" : ""}`
+                    }
+                  >
                     <Icon name={entry.icon} size={20} />
                     {entry.label}
                   </NavLink>
@@ -367,7 +479,11 @@ function MenuPlus({ entrees, actif }: { entrees: Entry[]; actif: string }) {
               </li>
             ))}
           </ul>
-          <button type="button" onClick={() => fermer(true)} className={`${ligne} mt-1 justify-center border border-white/20`}>
+          <button
+            type="button"
+            onClick={() => fermer(true)}
+            className={`${ligne} mt-1 justify-center border border-white/20`}
+          >
             Fermer
           </button>
         </div>
@@ -389,7 +505,14 @@ function donnerLeFocusALaPage() {
     const ici = document.activeElement;
     const main = document.getElementById("contenu");
     const surCible = !!cible && ici === cible && cible.isConnected;
-    if (ici && ici !== document.body && ici !== lien && ici !== main && !surCible) return;
+    if (
+      ici &&
+      ici !== document.body &&
+      ici !== lien &&
+      ici !== main &&
+      !surCible
+    )
+      return;
     if (!(ici === lien && lien?.isConnected) && !surCible) {
       const h1 = main?.querySelector<HTMLElement>("h1") ?? null;
       if (h1) {
@@ -411,12 +534,23 @@ export function MessageDeNavigation() {
   const location = useLocation();
   const naviguer = useNavigate();
   const recu = (location.state as { message?: unknown } | null)?.message;
-  const [message, setMessage] = useState<{ texte: string; chemin: string; alerte?: boolean } | null>(null);
+  const [message, setMessage] = useState<{
+    texte: string;
+    chemin: string;
+    alerte?: boolean;
+  } | null>(null);
   useEffect(() => {
     if (typeof recu === "string" && recu) {
       // La région existe déjà (vide) : la remplir suffit à l'annoncer.
       setMessage({ texte: recu, chemin: location.pathname });
-      naviguer({ pathname: location.pathname, search: location.search, hash: location.hash }, { replace: true, state: null });
+      naviguer(
+        {
+          pathname: location.pathname,
+          search: location.search,
+          hash: location.hash,
+        },
+        { replace: true, state: null },
+      );
     }
   }, [recu, location.key]); // eslint-disable-line react-hooks/exhaustive-deps
   // Le message laissé par le serveur à cette page (flash de la v1, après un
@@ -430,14 +564,21 @@ export function MessageDeNavigation() {
     alerte?.remove();
     notice?.remove();
     // Un refus l'emporte sur une notice : c'est lui que la personne doit lire.
-    if (texteAlerte) setMessage({ texte: texteAlerte, chemin: location.pathname, alerte: true });
-    else if (texteNotice) setMessage({ texte: texteNotice, chemin: location.pathname });
+    if (texteAlerte)
+      setMessage({
+        texte: texteAlerte,
+        chemin: location.pathname,
+        alerte: true,
+      });
+    else if (texteNotice)
+      setMessage({ texte: texteNotice, chemin: location.pathname });
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   // Quitter la page efface le message : y revenir ne le remontre ni ne le redit.
   useEffect(() => {
     setMessage((m) => (m && m.chemin !== location.pathname ? null : m));
   }, [location.pathname]);
-  const courant = message && message.chemin === location.pathname ? message : null;
+  const courant =
+    message && message.chemin === location.pathname ? message : null;
   const visible = courant ? courant.texte : "";
   return (
     // `aria-live` et non `role="status"` : la région vit sur toutes les pages,
