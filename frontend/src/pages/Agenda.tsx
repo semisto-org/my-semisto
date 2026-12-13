@@ -334,7 +334,6 @@ function Legende({
       )}
       {donnees.poles.length > 0 && (
         <div role="group" aria-label="Pôles affichés" className="flex flex-wrap items-center gap-2" data-testid="agenda-poles">
-          <span className="text-sm font-bold text-loam-600">Pôles</span>
           {donnees.poles.map((p) => {
             const n = compteurs.get(p.key) ?? 0;
             return (
