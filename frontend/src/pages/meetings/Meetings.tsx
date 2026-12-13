@@ -10,9 +10,9 @@ export function Meetings() {
   const types = useMeetingTypes();
   return (
     <div className="flex max-w-[960px] flex-col gap-6 pb-10">
-      <Breadcrumb steps={[{ label: "Agenda", to: "/agenda" }]} current="Réunions" />
+      <Breadcrumb steps={[{ label: "Agenda", to: "/agenda" }]} current="Types de réunions" />
       <header>
-        <h1 className="m-0 text-[clamp(2rem,6vw,2.9rem)] font-black leading-tight text-brand-600">Réunions</h1>
+        <h1 className="m-0 text-[clamp(2rem,6vw,2.9rem)] font-black leading-tight text-brand-600">Types de réunions</h1>
         <p className="m-0 mt-1 max-w-2xl text-loam-600">Les réunions récurrentes du hub. Chaque type garde ses éditions et le registre de ses décisions.</p>
       </header>
       <LoadState query={types} what="Cette page">

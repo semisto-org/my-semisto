@@ -127,7 +127,7 @@ describe("La fiche d'un événement (v2)", () => {
     expect(await screen.findByRole("heading", { level: 1, name: "Chantier participatif" })).toBeInTheDocument();
     const ariane = screen.getByRole("navigation", { name: /fil d'ariane/i });
     expect(ariane).toHaveTextContent("Agenda");
-    expect(ariane).not.toHaveTextContent("Réunions");
+    expect(ariane).not.toHaveTextContent("Types de réunions");
     expect(screen.getByRole("link", { name: "Ajouter à mon agenda (.ics)" })).toHaveAttribute("href", "/schedule_entries/40/ical");
     expect(screen.getByTestId("event-google-sync")).toHaveTextContent("Google Agenda : Dans Google Agenda");
     expect(screen.getByTestId("event-registrations")).toHaveTextContent("Inscriptions ouvertes · 3 inscriptions");

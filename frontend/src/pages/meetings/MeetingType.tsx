@@ -17,7 +17,7 @@ export function MeetingType() {
       <Breadcrumb
         steps={[
           { label: "Agenda", to: "/agenda" },
-          { label: "Réunions", to: "/meetings" },
+          { label: "Types de réunions", to: "/meetings" },
         ]}
         current={type.data?.name ?? "Type de réunion"}
       />

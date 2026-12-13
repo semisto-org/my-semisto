@@ -152,7 +152,7 @@ export function Agenda() {
         </h1>
         <div className="flex flex-wrap items-center gap-2">
           <Link to="/meetings" className={`${bouton} border border-loam-900/20 bg-white px-4 text-loam-900 no-underline`}>
-            Réunions
+            Types de réunions
           </Link>
           <Link to="/events/new" className={`${bouton} gap-2 bg-brand-600 px-4 text-white no-underline`}>
             <span aria-hidden="true">+</span>Nouvel événement

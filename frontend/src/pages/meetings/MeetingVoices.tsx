@@ -48,7 +48,7 @@ export function MeetingVoices() {
       <Breadcrumb
         steps={[
           { label: "Agenda", to: "/agenda" },
-          { label: "Réunions", to: "/meetings" },
+          { label: "Types de réunions", to: "/meetings" },
           { label: titre, to: `/meetings/${id}` },
         ]}
         current="Attribuer les voix"
