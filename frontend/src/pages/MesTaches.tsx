@@ -49,10 +49,16 @@ const echeanceDe = (l: Ligne) => (l.kind === "tache" ? l.t.due_on : l.r.due_on);
 const hubDe = (l: Ligne) => (l.kind === "tache" ? l.t.hub_id : l.r.hub_id);
 const cle = (l: Ligne) => (l.kind === "tache" ? `t${l.t.id}` : `r${l.r.id}`);
 
-const carte = "rounded-2xl border border-loam-900/10 bg-white px-6 py-2 shadow-sm";
-const discret = "m-0 text-sm text-loam-500";
+// Styles from the « Mes tâches » mockup (DESIGN.md). « Ma journée » sits on the warm card, the other groups on white.
+const carte = "rounded-carte bg-surface px-6 py-2 shadow-carte-douce";
+const carteJournee = "rounded-carte bg-carte-journee px-6 pb-2 pt-3 shadow-carte-douce";
+const discret = "m-0 text-courant text-texte-discret";
 const champ =
-  "min-h-11 rounded-lg border border-loam-900/15 bg-white px-3 text-[15px] text-loam-900 focus-visible:outline-2 focus-visible:outline-brand-600";
+  "min-h-11 rounded-champ border border-filet-champ bg-surface px-3 text-corps text-encre focus-visible:outline-2 focus-visible:outline-prune md:min-h-10";
+// The segmented control of the mockup: white, thin ink border, the current view in prune.
+const segment = "inline-flex flex-wrap gap-1 self-start rounded-[10px] border border-encre/18 bg-surface p-1";
+const segmentItem = (on: boolean) =>
+  `min-h-11 rounded-[7px] px-3.5 text-courant font-bold md:min-h-9 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-prune ${on ? "bg-prune text-white" : "text-texte-discret hover:text-encre"}`;
 
 export function MesTaches() {
   const [params, setParams] = useSearchParams();
@@ -137,19 +143,19 @@ export function MesTaches() {
 
   return (
     <Annonce.Provider value={setAnnonce}>
-    <div className="flex max-w-[1120px] flex-col gap-6 pb-10">
+    <div className="flex max-w-[1068px] flex-col gap-6 pb-10">
       <p role="status" className="sr-only">
         {annonce}
       </p>
-      <header className="flex flex-wrap items-center justify-between gap-3">
-        <h1 id="titre-taches" tabIndex={-1} className="m-0 text-[clamp(2rem,6vw,2.9rem)] font-black leading-tight text-brand-600">Mes tâches</h1>
+      <header className="flex flex-wrap items-end justify-between gap-4">
+        <h1 id="titre-taches" tabIndex={-1} className="m-0 text-[clamp(2rem,6vw,2.75rem)] font-black leading-[1.08] tracking-[-.02em] text-encre focus:outline-none">Mes tâches</h1>
         <button
           ref={boutonNouvelle}
           type="button"
           aria-expanded={creation}
           aria-controls={creation ? formulaire : undefined}
           onClick={() => setCreation((x) => !x)}
-          className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-brand-600 px-4 font-bold text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600"
+          className="inline-flex min-h-11 items-center gap-1.5 rounded-icone bg-vert-action px-3 text-[13px] font-bold text-white hover:bg-vert-action-fort focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-prune md:min-h-[29px]"
         >
           <span aria-hidden="true">+</span>Nouvelle tâche
         </button>
@@ -165,7 +171,8 @@ export function MesTaches() {
         />
       )}
 
-      <div role="group" aria-label="Vues de mes tâches" className="flex flex-wrap gap-1 rounded-xl bg-loam-100 p-1">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+      <div role="group" aria-label="Vues de mes tâches" className={segment}>
         {VUES.map((v) => {
           const n = !ouvertes.data ? null : v.id === "jour" ? lignesOuvertes.filter((l) => estDuJour(l, date)).length : v.id === "toutes" ? lignesOuvertes.length : null;
           return (
@@ -175,20 +182,20 @@ export function MesTaches() {
               aria-pressed={vue === v.id}
               aria-label={n === null ? undefined : `${v.label}, ${n} ${n > 1 ? "tâches" : "tâche"}`}
               onClick={() => setParams(v.id === "jour" ? {} : { vue: v.id }, { replace: true })}
-              className={`min-h-11 rounded-lg px-4 text-[15px] font-bold ${vue === v.id ? "bg-white text-brand-800 shadow-sm" : "text-loam-600 hover:text-brand-800"}`}
+              className={segmentItem(vue === v.id)}
             >
               {v.label}
-              {n !== null && <span className="ml-1.5 text-loam-500">{n}</span>}
+              {n !== null && <span className="ml-2 font-normal opacity-80">{n}</span>}
             </button>
           );
         })}
       </div>
 
-      <div className="flex flex-wrap gap-2" role="search">
+      <div className="flex flex-1 flex-wrap gap-2.5 md:justify-end" role="search">
           <label className="sr-only" htmlFor="filtre-texte">
             Filtrer
           </label>
-          <input id="filtre-texte" type="search" placeholder="Filtrer" value={texte} onChange={(e) => setTexte(e.target.value)} className={`${champ} min-w-0 flex-1 basis-full sm:basis-0`} />
+          <input id="filtre-texte" type="search" placeholder="Filtrer" value={texte} onChange={(e) => setTexte(e.target.value)} className={`${champ} min-w-0 flex-1 basis-full sm:max-w-56 sm:basis-0`} />
           {(vue === "jour" || vue === "toutes") && hubs.length > 1 && (
             <>
               <label className="sr-only" htmlFor="filtre-hub">
@@ -205,14 +212,14 @@ export function MesTaches() {
             </>
           )}
           {vue === "toutes" && (
-            <div role="group" aria-label="Grouper les tâches" className="flex gap-1 rounded-xl bg-loam-100 p-1">
+            <div role="group" aria-label="Grouper les tâches" className={segment}>
               {([["echeance", "Par échéance"], ["projet", "Par projet"]] as const).map(([id, libelle]) => (
                 <button
                   key={id}
                   type="button"
                   aria-pressed={(id === "projet") === parProjet}
                   onClick={() => setParams(id === "projet" ? { vue: "toutes", groupe: "projet" } : { vue: "toutes" }, { replace: true })}
-                  className={`min-h-11 rounded-lg px-3 text-sm font-bold ${(id === "projet") === parProjet ? "bg-white text-brand-800 shadow-sm" : "text-loam-600 hover:text-brand-800"}`}
+                  className={segmentItem((id === "projet") === parProjet)}
                 >
                   {libelle}
                 </button>
@@ -232,6 +239,7 @@ export function MesTaches() {
               </datalist>
             </>
           )}
+      </div>
       </div>
 
       <EmailDuLundi annoncer={setAnnonce} />
@@ -260,9 +268,9 @@ export function MesTaches() {
               texte.trim() ? (
                 <Vide>Aucune tâche confiée ne correspond à ce filtre.</Vide>
               ) : (
-                <div className="rounded-2xl border border-dashed border-loam-300 px-5 py-6" data-testid="assigned-blank">
-                  <p className="m-0 font-bold text-loam-800">Rien en attente</p>
-                  <p className="m-0 mt-1 text-sm text-loam-600">Les tâches et les cartes que tu confies à quelqu'un d'autre apparaissent ici tant qu'elles ne sont pas faites.</p>
+                <div className="rounded-vide border border-dashed border-filet-champ px-5 py-6" data-testid="assigned-blank">
+                  <p className="m-0 font-bold text-encre-douce">Rien en attente</p>
+                  <p className="m-0 mt-1 text-sm text-texte-discret">Les tâches et les cartes que tu confies à quelqu'un d'autre apparaissent ici tant qu'elles ne sont pas faites.</p>
                 </div>
               )
             ) : (
@@ -275,10 +283,10 @@ export function MesTaches() {
               ))
             )}
             <details className="flex flex-col gap-4" open={params.get("fait") === "1" || undefined} data-testid="assigned-completed">
-              <summary className="min-h-11 cursor-pointer py-2 font-bold text-brand-700">Voir ce qui est fait</summary>
+              <summary className="min-h-11 cursor-pointer py-2 font-bold text-prune">Voir ce qui est fait</summary>
               <div className="mt-4 flex flex-col gap-6">
                 {faitesConfiees.length === 0 ? (
-                  <p className="m-0 text-sm text-loam-600" data-testid="assigned-completed-blank">
+                  <p className="m-0 text-sm text-texte-discret" data-testid="assigned-completed-blank">
                     {texte.trim() ? "Aucune tâche faite ne correspond à ce filtre." : "Rien de terminé pour l'instant."}
                   </p>
                 ) : (
@@ -365,13 +373,13 @@ function EmailDuLundi({ annoncer }: { annoncer: (message: string) => void }) {
         aria-disabled={enregistrer.isPending}
         onClick={basculer}
         data-testid="weekly-tasks-toggle"
-        className={`inline-flex min-h-11 items-center gap-2 self-start rounded-lg px-3 text-sm font-bold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 aria-disabled:opacity-60 ${actif ? "text-brand-700" : "text-loam-600 hover:text-brand-700"}`}
+        className={`inline-flex min-h-11 items-center gap-2 self-start rounded-lg px-3 text-sm font-bold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-prune aria-disabled:opacity-60 ${actif ? "text-prune" : "text-texte-discret hover:text-prune"}`}
       >
         {actif && <span aria-hidden="true">✓</span>}
         {actif ? "Tes tâches par e-mail chaque lundi" : "Recevoir tes tâches par e-mail chaque lundi"}
       </button>
       {refus && (
-        <p role="alert" className="m-0 text-sm font-bold text-danger-700">
+        <p role="alert" className="m-0 text-sm font-bold text-alerte">
           {refus}
         </p>
       )}
@@ -405,7 +413,7 @@ function MaJournee({ lignes, date, nomDuHub, total }: { lignes: Ligne[]; date: s
     );
   }
   return (
-    <section className={carte} aria-label="Ma journée">
+    <section className={carteJournee} aria-label="Ma journée">
       <Sous titre="En retard" lignes={enRetard} date={date} nomDuHub={nomDuHub} />
       <Sous titre="Aujourd'hui" lignes={aujourdhui} date={date} nomDuHub={nomDuHub} />
       <Sous titre="Étoilées pour aujourd'hui" lignes={etoilees} date={date} nomDuHub={nomDuHub} />
@@ -456,7 +464,7 @@ function Sous({ titre, lignes, date, nomDuHub }: { titre: string; lignes: Ligne[
   if (lignes.length === 0) return null;
   return (
     <div className="py-2">
-      <h2 className="m-0 pt-3 text-lg font-black text-brand-800">{titre}</h2>
+      <h2 className="m-0 pb-1 pt-3 text-h2 font-black text-encre">{titre}</h2>
       {lignes.map((l) => (
         <LigneTache key={cle(l)} ligne={l} date={date} hub={nomDuHub(hubDe(l))} />
       ))}
@@ -467,7 +475,7 @@ function Sous({ titre, lignes, date, nomDuHub }: { titre: string; lignes: Ligne[
 function Groupe({ titre, entete, children }: { titre: string; entete?: ReactNode; children: ReactNode }) {
   return (
     <section className={carte} aria-label={titre}>
-      <h2 className="m-0 pt-4 text-lg font-black text-brand-800">{entete ?? titre}</h2>
+      <h2 className="m-0 pb-1 pt-4 text-h2 font-black text-encre">{entete ?? titre}</h2>
       <div className="pb-2">{children}</div>
     </section>
   );
@@ -534,10 +542,10 @@ function LigneTache({
   };
 
   return (
-    <div className="border-t border-loam-900/10 first:border-t-0 [h2+&]:border-t-0">
+    <div className="border-t border-encre/10">
     {/* Sous sm, l'échéance et les gestes passent sous le titre : à 320 px, le
         titre gardait sinon une colonne de 39 px. */}
-    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2.5 sm:flex-nowrap">
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 py-3.5 sm:flex-nowrap">
       {peutCocher ? (
         <button
           ref={caseRef}
@@ -548,24 +556,24 @@ function LigneTache({
           aria-label={rouvrable ? `Rouvrir « ${titre} »` : `Marquer « ${titre} » comme faite`}
           className="-m-2.5 flex h-11 w-11 flex-none items-center justify-center"
         >
-          <span aria-hidden="true" className={`h-5 w-5 rounded-md border-2 ${cochee ? "border-brand-600 bg-brand-600" : "border-loam-400"}`} />
+          <span aria-hidden="true" className={`h-5 w-5 rounded-md border-2 ${cochee ? "border-prune bg-prune" : "border-filet-champ"}`} />
         </button>
       ) : (
-        <span aria-hidden="true" className={`h-5 w-5 flex-none rounded-md border-2 ${faite ? "border-brand-600 bg-brand-600" : "border-loam-300 border-dashed"}`} />
+        <span aria-hidden="true" className={`h-5 w-5 flex-none rounded-md border-2 ${faite ? "border-prune bg-prune" : "border-dashed border-filet-champ"}`} />
       )}
       <div className="min-w-0 flex-1 basis-[calc(100%-2.25rem)] sm:basis-0">
-        <p className={`m-0 font-bold ${cochee ? "text-loam-500 line-through" : ""}`}>
+        <p className={`m-0 text-[17px] ${cochee ? "text-texte-discret line-through" : ""}`}>
           {t ? (
             t.lien ? (
-              <Link to={t.lien} className="text-loam-900 no-underline hover:underline">
+              <Link to={t.lien} className="text-encre no-underline hover:underline">
                 {titre}
               </Link>
             ) : t.in_todoset && t.project_id ? (
-              <Link to={`/projets/${t.project_id}/todos/${t.id}`} className="text-loam-900 no-underline hover:underline">
+              <Link to={`/projets/${t.project_id}/todos/${t.id}`} className="text-encre no-underline hover:underline">
                 {titre}
               </Link>
             ) : (
-              <a href={ouvrirRecording(t.id)} className="text-loam-900 no-underline hover:underline">
+              <a href={ouvrirRecording(t.id)} className="text-encre no-underline hover:underline">
                 {titre}
               </a>
             )
@@ -574,13 +582,13 @@ function LigneTache({
           )}
         </p>
         <p className={`${discret} flex min-w-0 flex-wrap items-center gap-x-1.5`}>
-          {ligne.kind === "rappel" && <span className="flex-none rounded-full bg-humus-100 px-2 py-px text-xs font-bold text-humus-700">Rappel</span>}
+          {ligne.kind === "rappel" && <span className="flex-none rounded-full bg-tuile-ble px-2 py-px text-xs font-bold text-ton-attention">Rappel</span>}
           {!sansProjet && (t?.project || t?.list || t?.carte) && (
             <span className="min-w-0 max-w-full truncate">
               {t?.project && t.project_id && (
                 <a
                   href={ouvrirProjet(t.project_id)}
-                  className={t.pole ? "inline-flex max-w-full items-center rounded-full px-2.5 py-0.5 text-xs font-semibold no-underline hover:underline" : "text-loam-500"}
+                  className={t.pole ? "inline-flex max-w-full items-center rounded-full px-2.5 py-0.5 text-xs font-semibold no-underline hover:underline" : "text-texte-discret"}
                   style={styleDuPole(t.pole)}
                   data-testid="tache-projet"
                   data-pole={t.pole?.key ?? "default"}
@@ -592,21 +600,21 @@ function LigneTache({
             </span>
           )}
           {ligne.kind === "rappel" && ligne.r.saved_message_id && (
-            <a href={ouvrirMessageGarde(ligne.r.saved_message_id)} className="inline-flex min-h-11 items-center text-xs font-bold text-brand-700 hover:underline" data-testid="my-reminder-message">
+            <a href={ouvrirMessageGarde(ligne.r.saved_message_id)} className="inline-flex min-h-11 items-center text-xs font-bold text-prune hover:underline" data-testid="my-reminder-message">
               Voir le message
             </a>
           )}
           {hub && (
             <>
               {" "}
-              <span className="flex-none rounded-full bg-loam-100 px-2 py-px text-xs font-bold text-loam-600">{hub}</span>
+              <span className="flex-none rounded-full bg-vertpale px-2 py-px text-pastille font-bold text-encre-douce">{hub}</span>
             </>
           )}
         </p>
         {t && (t.assignees?.length ?? 0) > 0 && (
           <ul aria-label="Assignée à" className="m-0 mt-1 flex list-none flex-wrap gap-1 p-0" data-testid="tache-assignes">
             {t.assignees?.map((a) => (
-              <li key={a.id} className="inline-flex items-center gap-1 rounded-full bg-loam-100 py-0.5 pl-0.5 pr-2 text-xs text-loam-700" data-testid="my-task-assignee">
+              <li key={a.id} className="inline-flex items-center gap-1 rounded-full bg-tuile-lavande py-0.5 pl-0.5 pr-2 text-xs text-encre-douce" data-testid="my-task-assignee">
                 <span aria-hidden="true">
                   <Avatar name={a.name} size={20} />
                 </span>
@@ -616,20 +624,20 @@ function LigneTache({
           </ul>
         )}
         {echec && (
-          <p role="alert" className="m-0 text-sm text-danger-700">
+          <p role="alert" className="m-0 text-sm text-alerte">
             Ça n'a pas marché. Réessaie.
           </p>
         )}
       </div>
       <div className="ml-9 flex flex-none items-center gap-3 sm:ml-0" data-testid="tache-gestes-ligne">
       {faite && (t?.completed_at ?? (ligne.kind === "rappel" ? ligne.r.completed_at : null)) && (
-        <span className="flex-none text-sm text-loam-500" data-testid="tache-faite-le">
+        <span className="flex-none text-courant text-texte-discret" data-testid="tache-faite-le">
           <span className="sr-only">Faite le </span>
           {jourCourtFr(String(t?.completed_at ?? (ligne.kind === "rappel" ? ligne.r.completed_at : "")))}
         </span>
       )}
       {due && date && (
-        <span className={`flex-none text-sm ${enRetard ? "font-bold text-danger-700" : "text-loam-500"}`}>
+        <span className={`flex-none text-courant ${enRetard ? "font-bold text-alerte" : "text-texte-discret"}`}>
           {enRetard && <span className="sr-only">En retard : </span>}
           {echeance(due, date)}
         </span>
@@ -642,7 +650,7 @@ function LigneTache({
           aria-pressed={t.prioritaire}
           aria-label={t.prioritaire ? `Retirer « ${titre} » de ma journée` : `Ajouter « ${titre} » à ma journée`}
           title={t.prioritaire ? "Retirer de ma journée" : "Ajouter à ma journée"}
-          className={`-m-2 flex h-11 w-11 flex-none items-center justify-center text-xl ${t.prioritaire ? "text-humus-500" : "text-loam-400 hover:text-humus-500"}`}
+          className={`-m-2 flex h-11 w-11 flex-none items-center justify-center text-xl ${t.prioritaire ? "text-point-miel" : "text-filet-champ hover:text-point-miel"}`}
         >
           <span aria-hidden="true">{t.prioritaire ? "★" : "☆"}</span>
         </button>
@@ -655,7 +663,7 @@ function LigneTache({
           aria-controls={gestes ? gestesId : undefined}
           aria-label={`Autres gestes pour « ${titre} »`}
           onClick={() => setGestes((x) => !x)}
-          className="-m-2 flex h-11 w-11 flex-none items-center justify-center text-xl text-loam-500 hover:text-brand-700"
+          className="-m-2 flex h-11 w-11 flex-none items-center justify-center text-xl text-texte-discret hover:text-encre"
         >
           <span aria-hidden="true">⋯</span>
         </button>
@@ -685,14 +693,14 @@ function LigneTache({
 // Ce que « Assignées par moi » montre : le périmètre annoncé (« Reste à faire ») et le total, comme le bandeau de la v1.
 function Perimetre({ total }: { total: number }) {
   return (
-    <p className="m-0 flex items-center gap-3 text-xs font-bold uppercase tracking-[0.12em] text-loam-600" data-testid="assigned-scope">
+    <p className="m-0 flex items-center gap-3 text-xs font-bold uppercase tracking-[0.12em] text-texte-discret" data-testid="assigned-scope">
       Reste à faire
       {total > 0 && (
         <span className="font-semibold tabular-nums" data-testid="assigned-scope-count">
           {total}
         </span>
       )}
-      <span aria-hidden="true" className="h-px flex-1 bg-loam-200" />
+      <span aria-hidden="true" className="h-px flex-1 bg-encre/10" />
     </p>
   );
 }
@@ -705,7 +713,7 @@ function EnteteDePersonne({ nom, n, fait = false }: { nom: string; n: number; fa
         <Avatar name={nom} size={24} />
       </span>
       <span data-testid="assigned-person">{fait ? `${nom}, fait` : nom}</span>
-      <span className="text-sm font-normal text-loam-600">
+      <span className="text-sm font-normal text-texte-discret">
         <span className="sr-only">, </span>({n})
       </span>
     </span>
@@ -779,9 +787,9 @@ function GroupesDeProjets({ lignes, date, nomDuHub }: { lignes: Extract<Ligne, {
                 const url = ts[0]?.lieu?.url;
                 return (
                   <div key={libelle} className="mt-2">
-                    <h3 className="m-0 text-sm font-bold text-loam-800" data-testid="my-tasks-sublist">
+                    <h3 className="m-0 text-sm font-bold text-encre-douce" data-testid="my-tasks-sublist">
                       {url ? (
-                        <Link to={url} className="text-loam-800 hover:underline" data-testid="my-tasks-sublist-link">
+                        <Link to={url} className="text-encre-douce hover:underline" data-testid="my-tasks-sublist-link">
                           {libelle}
                         </Link>
                       ) : (
@@ -802,7 +810,7 @@ function GroupesDeProjets({ lignes, date, nomDuHub }: { lignes: Extract<Ligne, {
 
 // La pastille d'un projet prend la teinte de son pôle (fond à 12 %, encre calculée pour être lue) ; prune sans pôle.
 const pastillePole = (pole: PoleDeLigne | null | undefined) =>
-  `inline-flex max-w-full items-center rounded-full px-3 py-1 text-sm font-semibold ${pole ? "" : "bg-loam-100 text-loam-700"}`;
+  `inline-flex max-w-full items-center rounded-full px-3 py-1 text-sm font-semibold ${pole ? "" : "bg-tuile-lavande text-encre-douce"}`;
 const styleDuPole = (pole: PoleDeLigne | null | undefined) => (pole ? { background: fondDuPole(pole.color), color: pole.ink } : undefined);
 function fondDuPole(hex: string) {
   const n = /^#[0-9a-f]{6}$/i.test(hex) ? hex : "#5b5781";
@@ -811,7 +819,7 @@ function fondDuPole(hex: string) {
 
 function Chargement() {
   return (
-    <p role="status" className="text-loam-500">
+    <p role="status" className="text-texte-discret">
       Chargement de tes tâches…
     </p>
   );
@@ -821,7 +829,7 @@ function Echec({ onRetry }: { onRetry: () => void }) {
   return (
     <div role="alert" className="flex flex-wrap items-center gap-3">
       <p className="m-0">Impossible de charger tes tâches.</p>
-      <button type="button" onClick={onRetry} className="min-h-11 rounded-lg bg-brand-600 px-4 font-bold text-white">
+      <button type="button" onClick={onRetry} className="min-h-11 rounded-full bg-encre px-4 font-bold text-white">
         Réessayer
       </button>
     </div>
@@ -829,5 +837,5 @@ function Echec({ onRetry }: { onRetry: () => void }) {
 }
 
 function Vide({ children }: { children: ReactNode }) {
-  return <p className={`${carte} m-0 py-5 text-loam-600`}>{children}</p>;
+  return <p className={`${carte} m-0 py-5 text-texte-discret`}>{children}</p>;
 }
