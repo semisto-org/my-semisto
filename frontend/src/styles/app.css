@@ -159,26 +159,3 @@ body {
   html:has([data-testid="prise-identite-bandeau"]) { scroll-padding-top: 5rem; }
 }
 
-/* L'infobulle de la barre latérale (maquettes v2) : le nom de l'entrée, à
-   droite de l'icône, dès le survol et au focus clavier, sans le délai du
-   `title` natif. Le nom accessible reste l'aria-label de l'entrée. */
-[data-rail] [data-tip] { position: relative; }
-[data-rail] [data-tip]:hover::after,
-[data-rail] [data-tip]:focus-visible::after {
-  content: attr(data-tip);
-  position: absolute;
-  left: calc(100% + 12px);
-  top: 50%;
-  transform: translateY(-50%);
-  white-space: nowrap;
-  background: #1a1a1a;
-  color: #fff;
-  font-size: 13px;
-  font-weight: 700;
-  line-height: 1.2;
-  padding: 6px 10px;
-  border-radius: 6px;
-  box-shadow: 0 4px 12px rgb(0 0 0 / 0.25);
-  z-index: 30;
-  pointer-events: none;
-}

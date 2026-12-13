@@ -5,6 +5,7 @@ import { ShellMembre } from "./ShellMembre";
 import { Avatar } from "../ui/Avatar";
 import { Icon, type IconName } from "../ui/Icon";
 import { BandeauPriseIdentite } from "./BandeauPriseIdentite";
+import { InfobulleDeBarre } from "./InfobulleDeBarre";
 import { AnnonceEcritEntree, EntreeMessagerie, PanneauMessagerie, useBarreMessagerie } from "../pages/messagerie/PanneauMessagerie";
 
 // Les écrans pas encore refaits en React ouvrent la v1 (rechargement complet) :
@@ -116,9 +117,11 @@ function ShellEquipe() {
   // Les lentilles se rangent juste avant « Pour toi ».
   const coupe = ENTRIES.findIndex((e) => e.label === "Pour toi");
   const entrees = [...ENTRIES.slice(0, coupe), ...lentilles, ...ENTRIES.slice(coupe)];
+  const rail = useRef<HTMLElement>(null);
 
   return (
     <div className="flex min-h-full">
+      <InfobulleDeBarre barre={rail} />
       <a
         data-shell-fond=""
         href="#contenu"
@@ -126,11 +129,13 @@ function ShellEquipe() {
       >
         Aller au contenu
       </a>
+      {/* Plus haute que l'écran (lentilles nombreuses, petit portable), la barre défile. */}
       <nav
+        ref={rail}
         data-shell-fond=""
         data-rail=""
         aria-label="Navigation principale"
-        className="fixed inset-y-4 left-4 z-10 hidden w-14 flex-col items-center gap-2 rounded-[28px] bg-encre py-3 md:flex print:hidden"
+        className="fixed inset-y-4 left-4 z-10 hidden w-14 flex-col items-center gap-2 overflow-y-auto overscroll-contain rounded-[28px] bg-encre py-3 [scrollbar-width:none] md:flex print:hidden [&::-webkit-scrollbar]:hidden"
       >
         <span aria-hidden="true" className="mb-2 flex h-9 w-9 items-center justify-center rounded-full bg-white text-lg font-bold text-encre">S</span>
         {entrees.map((entry) =>
