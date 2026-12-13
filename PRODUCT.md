@@ -29,7 +29,7 @@ La lignée « Basecamp 5 pour Semisto » (`docs/design-direction-basecamp.md`) n
 - Travail de bureau, sur ordinateur, en journée ; consultation sur téléphone (PWA).
 - L'équipe est francophone ; les e-mails et les pages publiques ouvertes depuis un e-mail restent rendus par Rails.
 - Outils et flux qui entrent dans l'app : relevés bancaires CODA, Stripe, factures Peppol, déclarations TVA belges, agenda (flux iCal), e-mails entrants (Action Mailbox).
-- L'API `/api/v1` (OpenAPI) et les agents externes (MCP) agissent avec le jeton de la personne connectée, jamais avec plus de droits que son écran. Nova, l'agente intégrée, agit en son propre nom (`User.nova`), avec ses propres droits : elle est membre de chaque projet et porte un grant `builder` global, posé une seule fois, automatiquement, avec le hub produit (`Hub.product!`).
+- L'API `/api/v1` (OpenAPI) et les agents externes (MCP) agissent avec le jeton de la personne connectée, jamais avec plus de droits que son écran. Nova, l'agente intégrée, agit en son propre nom (`User.nova`), avec ses propres droits : elle est membre de chaque projet et porte un grant `builder` global, posé une seule fois, automatiquement, avec le hub produit (`Hub.product!`) ; dans chaque hub, elle atteint en plus les interfaces que l'Adminland lui accorde.
 
 ## Capabilities and Constraints
 
@@ -62,7 +62,7 @@ La lignée « Basecamp 5 pour Semisto » (`docs/design-direction-basecamp.md`) n
 1. **Le noyau d'abord.** Quand un besoin du noyau opérationnel entre en conflit avec celui d'une audience secondaire, le noyau l'emporte.
 2. **Clonable par construction.** Toute fonction doit marcher pour n'importe quel hub sans adaptation propre à la Wallonie ; ce qui est spécifique se règle par hub, pas dans le code. Exception connue : la banque et la fiscalité belges de l'Administratif (décision ouverte ci-dessus).
 3. **Un seul outil pour le métier.** Le travail quotidien de l'association ne doit pas exiger d'outil à côté.
-4. **Jamais plus que l'écran.** Une personne, son API et les agents qui agissent avec son jeton ont les mêmes droits. Un agent qui agit en son propre nom, comme Nova, a ses droits à lui, déclarés dans le code et visibles ; il ne les emprunte jamais à la personne qui lui parle.
+4. **Jamais plus que l'écran.** Une personne, son API et les agents qui agissent avec son jeton ont les mêmes droits. Un agent qui agit en son propre nom, comme Nova, a ses droits à lui, posés par le code ou par l'Adminland et visibles ; il ne les emprunte jamais à la personne qui lui parle.
 5. **Parité avant nouveauté.** La v2 remplace la v1 écran par écran sans rien perdre de ce que la v1 permettait.
 
 ## Accessibility & Inclusion
