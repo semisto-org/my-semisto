@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState, type RefObject } from "react";
+import { useCallback, useId, useRef, useState, type RefObject } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { ApiError } from "../../api/client";
 import { useMe } from "../../api/me";
@@ -48,8 +48,8 @@ const onglet =
 // The quiet management links under the tabs (settings, trash, archived items).
 // The colour is kept apart so a destructive gesture can take its own without two text utilities competing.
 const lienDeGestionForme =
-  "inline-flex min-h-11 items-center px-2 text-secondaire font-bold underline decoration-filet-champ underline-offset-2 hover:text-encre focus-visible:outline-2 focus-visible:outline-prune md:min-h-8";
-const lienDeGestion = `${lienDeGestionForme} text-texte-discret`;
+  "inline-flex min-h-11 items-center px-2 text-secondaire font-bold underline decoration-filet-champ underline-offset-2 focus-visible:outline-2 focus-visible:outline-prune md:min-h-8";
+const lienDeGestion = `${lienDeGestionForme} text-texte-discret hover:text-encre`;
 const lienSouligne = "font-bold underline focus-visible:outline-2 focus-visible:outline-prune";
 // Poser le focus sur un élément qui n'est pas encore monté (la réponse du serveur arrive, l'écran se redessine) :
 // quelques images pour l'attendre, jamais le laisser sur BODY.
@@ -100,6 +100,10 @@ export function AccueilDuProjet() {
   // « Projet créé. » : l'écran « Nouveau projet » le laisse ; il est dit à
   // l'arrivée, le focus posé sur le nom du projet.
   const [arrivee, setArrivee] = useState("");
+  // On a phone the management links and gestures fold behind « Plus d'actions » so the tool cards start on the
+  // first screen; from md up they are always shown.
+  const [actionsOuvertes, setActionsOuvertes] = useState(false);
+  const actionsId = useId();
   const annoncerArrivee = useCallback((t: string) => setArrivee(t), []);
   useAnnonceDArrivee(Boolean(donnees), titre, annoncerArrivee);
   // 403 ou 404 : rien à réessayer, le projet est fermé ou n'existe pas.
@@ -142,7 +146,18 @@ export function AccueilDuProjet() {
         {/* One wrapping row for every management link and project gesture (the mockup goes straight from the tabs
             to the cards); confirmations open below it at full width. */}
         {donnees && (
-          <div className="flex flex-wrap items-start justify-end gap-x-2">
+          <button
+            type="button"
+            aria-expanded={actionsOuvertes}
+            aria-controls={actionsId}
+            onClick={() => setActionsOuvertes((o) => !o)}
+            className={`${lienDeGestion} self-end md:hidden`}
+          >
+            {actionsOuvertes ? "Moins d'actions" : "Plus d'actions"}
+          </button>
+        )}
+        {donnees && (
+          <div id={actionsId} className={`${actionsOuvertes ? "flex" : "max-md:hidden"} flex flex-wrap items-start justify-end gap-x-2`}>
           <p className="m-0 flex flex-wrap justify-end gap-x-2">
             {donnees.projet.gerer && (
               <Link
