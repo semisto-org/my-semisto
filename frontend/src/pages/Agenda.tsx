@@ -1,5 +1,6 @@
 import { useMemo, useRef, useState, type ReactNode } from "react";
 import { Link, useSearchParams } from "react-router";
+import { SegmentedControl } from "../ui/Champs";
 import { useAgenda, useFiltresAgenda, type Affiche, type Agenda as AgendaData, type Evenement, type TacheDatee } from "../api/agenda";
 import {
   ajouterJours,
@@ -40,11 +41,12 @@ import "../styles/espace-membre.css";
 
 type Scope = "tout" | "moi";
 
+// Styles from the Agenda mockups (DESIGN.md): compact white pills for the period controls, cards at 22 px.
 const bouton =
-  "inline-flex min-h-11 items-center justify-center rounded-lg px-3 text-[15px] font-bold focus-visible:outline-2 focus-visible:outline-brand-600";
-const carte = "rounded-2xl border border-loam-900/10 bg-white shadow-sm";
-const discret = "m-0 text-sm text-loam-500";
-const garamond = "font-[family-name:var(--font-display)]";
+  "inline-flex min-h-11 items-center justify-center rounded-full px-3 text-secondaire font-bold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-prune md:min-h-[30px]";
+const boutonBlanc = `${bouton} bg-surface text-encre ring-1 ring-inset ring-encre/14 hover:bg-canevas`;
+const carte = "rounded-carte bg-surface shadow-carte-douce";
+const discret = "m-0 text-sm text-texte-discret";
 
 export function Agenda() {
   const [params, setParams] = useSearchParams();
@@ -144,17 +146,18 @@ export function Agenda() {
   const refSaison = aujourdhui >= debutCompte && aujourdhui <= finCompte ? aujourdhui : vue === "mois" ? ajouterJours(premierDuMois(ancre), 14) : ajouterJours(debut, 3);
   const couleurDe = (cle: string) => donnees?.poles.find((p) => p.key === cle)?.color ?? "#5b5781";
 
+  // 1068 px: the content width of the mockups (their 1180 px page minus 56 px on each side).
   return (
-    <div className="flex max-w-[1280px] flex-col gap-5 pb-10">
-      <header className="flex flex-wrap items-center justify-between gap-3">
-        <h1 ref={h1} tabIndex={-1} className="m-0 text-[clamp(2rem,6vw,2.9rem)] font-black leading-tight text-brand-600 focus:outline-none">
+    <div className="flex max-w-[1068px] flex-col gap-5 pb-10">
+      <header className="flex flex-wrap items-end justify-between gap-4">
+        <h1 ref={h1} tabIndex={-1} className="m-0 text-[clamp(2rem,6vw,2.75rem)] font-black leading-[1.08] tracking-[-.02em] text-encre focus:outline-none">
           Agenda
         </h1>
         <div className="flex flex-wrap items-center gap-2">
-          <Link to="/meetings" className={`${bouton} border border-loam-900/20 bg-white px-4 text-loam-900 no-underline`}>
+          <Link to="/meetings" className={`${boutonBlanc} no-underline`}>
             Réunions
           </Link>
-          <Link to="/events/new" className={`${bouton} gap-2 bg-brand-600 px-4 text-white no-underline`}>
+          <Link to="/events/new" className="inline-flex min-h-11 items-center gap-1.5 rounded-icone bg-vert-action px-3 text-secondaire font-bold text-white no-underline hover:bg-vert-action-fort focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-prune md:min-h-[29px]">
             <span aria-hidden="true">+</span>Nouvel événement
           </Link>
         </div>
@@ -162,7 +165,7 @@ export function Agenda() {
 
       <div className="flex flex-col gap-1">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 className="m-0 text-2xl font-black text-brand-800" aria-live="polite">
+          <h2 className="m-0 text-[20px] font-black text-encre" aria-live="polite">
             {vue === "semaine" ? plage(debut, fin) : moisAnnee(ancre)}
           </h2>
           <div className="flex flex-wrap items-center gap-2">
@@ -186,21 +189,21 @@ export function Agenda() {
               surChoix={(v) => changer({ show: v })}
             />
             <div role="group" aria-label="Période" className="flex items-center gap-1">
-              <button type="button" onClick={() => decaler(-1)} aria-label={vue === "semaine" ? "Semaine précédente" : "Mois précédent"} className={`${bouton} w-11 border border-loam-900/15 bg-white text-loam-700`}>
+              <button type="button" onClick={() => decaler(-1)} aria-label={vue === "semaine" ? "Semaine précédente" : "Mois précédent"} className={`${boutonBlanc} w-11 px-0 md:w-[30px]`}>
                 <span aria-hidden="true">‹</span>
               </button>
-              <button type="button" onClick={() => changer({ date: null })} className={`${bouton} border border-loam-900/15 bg-white text-loam-700`}>
+              <button type="button" onClick={() => changer({ date: null })} className={boutonBlanc}>
                 Aujourd'hui
               </button>
-              <button type="button" onClick={() => decaler(1)} aria-label={vue === "semaine" ? "Semaine suivante" : "Mois suivant"} className={`${bouton} w-11 border border-loam-900/15 bg-white text-loam-700`}>
+              <button type="button" onClick={() => decaler(1)} aria-label={vue === "semaine" ? "Semaine suivante" : "Mois suivant"} className={`${boutonBlanc} w-11 px-0 md:w-[30px]`}>
                 <span aria-hidden="true">›</span>
               </button>
               <AllerAuMois ancre={ancre} surChoix={(date) => changer({ date })} />
             </div>
           </div>
         </div>
-        <p className="m-0 flex items-center gap-1.5 text-sm text-loam-600" data-testid="agenda-saison">
-          <span aria-hidden="true" className="text-humus-500">❦</span>
+        <p className="m-0 flex items-center gap-1.5 text-sm text-texte-discret" data-testid="agenda-saison">
+          <span aria-hidden="true" className="text-point-miel">❦</span>
           {phraseDeSaison(refSaison)}
         </p>
       </div>
@@ -234,7 +237,7 @@ export function Agenda() {
         {annonce}
       </p>
       {filtresActifs.length > 0 && (
-        <p role="status" data-testid="agenda-filtre" className="m-0 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl border border-humus-300 bg-humus-100 px-4 py-2 text-sm text-humus-700">
+        <p role="status" data-testid="agenda-filtre" className="m-0 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl border border-filet-champ bg-tuile-ble px-4 py-2 text-sm text-ton-attention">
           <span className="font-bold">Vue filtrée</span>
           <span>{filtresActifs.join(" · ")}</span>
           {afficheEvenements && donnees && (
@@ -247,20 +250,20 @@ export function Agenda() {
       )}
 
       {donnees?.conges.map((c) => (
-        <p key={`${c.hub_id}-${c.du}`} className="m-0 rounded-xl bg-brand-50 px-4 py-2 text-sm font-bold text-brand-800">
+        <p key={`${c.hub_id}-${c.du}`} className="m-0 rounded-xl bg-tuile-lavande px-4 py-2 text-sm font-bold text-prune">
           {c.label ?? "Congé scolaire"}, {c.du === c.au ? `le ${dateLongue(c.du).toLowerCase()}` : `du ${plage(c.du, c.au)}`}
           {nomDuHub(c.hub_id) && <span className="font-normal"> ({nomDuHub(c.hub_id)})</span>}
         </p>
       ))}
 
       {agenda.isPending ? (
-        <p role="status" className="text-loam-500">
+        <p role="status" className="text-texte-discret">
           Chargement de l'agenda…
         </p>
       ) : agenda.isError ? (
         <div role="alert" className="flex flex-wrap items-center gap-3">
           <p className="m-0">Impossible de charger l'agenda.</p>
-          <button type="button" onClick={() => void agenda.refetch()} className={`${bouton} bg-brand-600 px-4 text-white`}>
+          <button type="button" onClick={() => void agenda.refetch()} className={`${bouton} bg-prune px-4 text-white`}>
             Réessayer
           </button>
         </div>
@@ -282,22 +285,9 @@ function bascule<T>(s: Set<T>, v: T): Set<T> {
   return n;
 }
 
+// A view or scope switch: the kit's segmented control. `valeur` may be null (a person's agenda is shown): no segment is pressed.
 function Bascule<T extends string>({ nom, options, valeur, surChoix }: { nom: string; options: [T, string][]; valeur: T | null; surChoix: (v: T) => void }) {
-  return (
-    <div role="group" aria-label={nom} className="flex flex-wrap gap-1 rounded-xl bg-loam-100 p-1">
-      {options.map(([v, libelle]) => (
-        <button
-          key={v}
-          type="button"
-          aria-pressed={valeur === v}
-          onClick={() => surChoix(v)}
-          className={`${bouton} ${valeur === v ? "bg-white text-brand-800 shadow-sm" : "text-loam-600 hover:text-brand-800"}`}
-        >
-          {libelle}
-        </button>
-      ))}
-    </div>
-  );
+  return <SegmentedControl label={nom} valeur={valeur as T} onChange={surChoix} choix={options.map(([v, libelle]) => ({ valeur: v, libelle }))} />;
 }
 
 // Hubs et pôles : des pastilles qui filtrent. Pleine = allumée, pointillée = éteinte ; le compteur d'un pôle dit
@@ -321,12 +311,12 @@ function Legende({
 }) {
   if (donnees.poles.length === 0 && !plusieursHubs) return null;
   const pastille = (allumee: boolean) =>
-    `inline-flex min-h-11 items-center gap-2 rounded-full border px-3 text-sm font-bold ${allumee ? "border-loam-900/15 bg-white text-loam-800" : "border-dashed border-loam-400 bg-transparent text-loam-600 line-through"}`;
+    `inline-flex min-h-11 items-center gap-1.5 rounded-full px-2.5 text-pastille font-bold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-prune md:min-h-[26px] ${allumee ? "bg-surface text-encre ring-1 ring-inset ring-encre/14" : "border border-dashed border-filet-champ bg-transparent text-texte-discret line-through"}`;
   return (
     <>
       {plusieursHubs && (
         <div role="group" aria-label="Hubs affichés" className="flex flex-wrap items-center gap-2">
-          <span className="text-sm font-bold text-loam-600">Hubs</span>
+          <span className="text-pastille font-bold uppercase tracking-[.12em] text-texte-discret">Hubs</span>
           {donnees.hubs.map((h) => (
             <button key={h.id} type="button" aria-pressed={!hubsEteints.has(h.id)} onClick={() => basculerHub(h.id)} className={pastille(!hubsEteints.has(h.id))}>
               {h.name}
@@ -336,7 +326,7 @@ function Legende({
       )}
       {donnees.poles.length > 0 && (
         <div role="group" aria-label="Pôles affichés" className="flex flex-wrap items-center gap-2" data-testid="agenda-poles">
-          <span className="text-sm font-bold text-loam-600">Pôles</span>
+          <span className="text-pastille font-bold uppercase tracking-[.12em] text-texte-discret">Pôles</span>
           {donnees.poles.map((p) => {
             const n = compteurs.get(p.key) ?? 0;
             return (
@@ -350,7 +340,7 @@ function Legende({
               >
                 <span aria-hidden="true" className="h-2.5 w-2.5 rounded-full" style={{ background: p.color }} />
                 {p.label}
-                <span className="font-normal text-loam-600" data-testid="agenda-pole-compte">
+                <span className="font-normal text-texte-discret" data-testid="agenda-pole-compte">
                   {n}
                 </span>
               </button>
@@ -406,7 +396,7 @@ function Semaine({ jours, donnees, evenements, taches, aujourdhui, nomDuHub }: {
   return (
     <div className="flex flex-col gap-3">
       {vide && (
-        <p className={`${carte} m-0 px-6 py-5 text-loam-600`}>
+        <p className={`${carte} m-0 px-6 py-5 text-texte-discret`}>
           {donnees.scope === "moi" ? "Rien à ton agenda cette semaine." : rien}
         </p>
       )}
@@ -440,14 +430,14 @@ function Jour({
   const estAujourdhui = jour === aujourdhui;
   const rien = evenements.length === 0 && taches.length === 0 && anniversaires.length === 0;
   return (
-    <section aria-label={dateLongue(jour)} className={`${carte} px-5 py-3 ${conge ? "bg-brand-50/60" : ""} ${estAujourdhui ? "ring-2 ring-brand-600" : ""}`}>
+    <section aria-label={dateLongue(jour)} className={`${carte} px-6 py-4 ${conge ? "bg-carte-journee" : ""} ${estAujourdhui ? "ring-2 ring-prune" : ""}`}>
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 className="m-0 flex flex-wrap items-baseline gap-2 text-base font-black text-brand-800">
+        <h3 className="m-0 flex flex-wrap items-baseline gap-2 text-h2 font-black text-encre">
           {dateLongue(jour)}
-          {estAujourdhui && <span className="rounded-full bg-brand-600 px-2 py-px text-xs font-bold text-white">Aujourd'hui</span>}
-          {conge && <span className="text-xs font-bold text-brand-700">{conge.label ? `Congé scolaire : ${conge.label}` : "Congé scolaire"}</span>}
+          {estAujourdhui && <span className="rounded-full bg-prune px-2 py-px text-pastille font-bold text-white">Aujourd'hui</span>}
+          {conge && <span className="text-xs font-bold text-prune">{conge.label ? `Congé scolaire : ${conge.label}` : "Congé scolaire"}</span>}
         </h3>
-        <Link to={`/events/new?date=${jour}`} className="inline-flex min-h-11 items-center px-2 text-sm font-bold text-brand-700 no-underline hover:underline focus-visible:outline-2 focus-visible:outline-brand-600">
+        <Link to={`/events/new?date=${jour}`} className="inline-flex min-h-11 items-center px-2 text-sm font-bold text-prune no-underline hover:underline focus-visible:outline-2 focus-visible:outline-prune">
           <span aria-hidden="true">+&nbsp;</span>Ajouter<span className="sr-only"> un événement le {dateLongue(jour).toLowerCase()}</span>
         </Link>
       </div>
@@ -500,16 +490,16 @@ function LienEvenement({ e, children, className }: { e: Evenement; children: Rea
 // Une tâche datée garde son registre propre (feuille et coche) : ce n'est pas un rendez-vous.
 function LigneTache({ t, hub }: { t: TacheDatee; hub: string | null }) {
   return (
-    <li className="flex items-center gap-3 border-t border-loam-900/10 bg-feuille-50 px-2 py-2 first:border-t-0" data-testid="agenda-tache">
-      <span aria-hidden="true" className="w-24 flex-none pl-1 text-feuille-700">
+    <li className="flex items-center gap-3 border-t border-encre/10 bg-feuille-50 px-2 py-2 first:border-t-0" data-testid="agenda-tache">
+      <span aria-hidden="true" className="w-24 flex-none pl-1 text-ton-succes">
         ✓
       </span>
-      <a href={ouvrirRecording(t.id)} className="min-w-0 flex-1 truncate font-bold text-feuille-700 no-underline hover:underline focus-visible:outline-2 focus-visible:outline-brand-600">
+      <a href={ouvrirRecording(t.id)} className="min-w-0 flex-1 truncate font-bold text-ton-succes no-underline hover:underline focus-visible:outline-2 focus-visible:outline-prune">
         <span className="sr-only">Tâche : </span>
         {t.title}
       </a>
-      <span className="flex-none truncate text-xs text-loam-600">{t.project}</span>
-      {hub && <span className="flex-none rounded-full bg-loam-100 px-2 py-px text-xs font-bold text-loam-600">{hub}</span>}
+      <span className="flex-none truncate text-xs text-texte-discret">{t.project}</span>
+      {hub && <span className="flex-none rounded-full bg-tuile-lavande px-2 py-px text-xs font-bold text-texte-discret">{hub}</span>}
     </li>
   );
 }
@@ -518,13 +508,13 @@ function LigneEvenement({ e, jour, couleur, pole, hub }: { e: Evenement; jour: s
   // L'événement EN COURS ressort : fond feuille, anneau, mention (jamais la couleur seule).
   const enCours = e.en_cours && !e.cancelled;
   return (
-    <li className={`flex items-start gap-3 border-t border-loam-900/10 py-2.5 first:border-t-0 ${enCours ? "rounded-lg bg-feuille-50 px-2 ring-1 ring-feuille-500" : ""}`} data-ongoing={enCours ? "true" : undefined}>
-      <span className="w-24 flex-none pt-0.5 text-sm font-bold text-loam-600 tabular-nums">{horaire(e, jour)}</span>
+    <li className={`flex items-start gap-3 border-t border-encre/10 py-2.5 first:border-t-0 ${enCours ? "rounded-lg bg-feuille-50 px-2 ring-1 ring-vert-action" : ""}`} data-ongoing={enCours ? "true" : undefined}>
+      <span className="w-24 flex-none pt-0.5 text-sm font-bold text-texte-discret tabular-nums">{horaire(e, jour)}</span>
       <span aria-hidden="true" className="mt-1.5 h-2.5 w-2.5 flex-none rounded-full" style={{ background: couleur }} />
       <div className="min-w-0 flex-1">
-        <p className={`m-0 font-bold ${e.cancelled ? "text-loam-500 line-through" : e.archived ? "text-loam-600" : ""}`}>
+        <p className={`m-0 font-bold ${e.cancelled ? "text-texte-discret line-through" : e.archived ? "text-texte-discret" : ""}`}>
           {e.cancelled && <span className="sr-only">Annulé : </span>}
-          <LienEvenement e={e} className={`${e.archived && !e.cancelled ? "text-loam-600" : e.cancelled ? "text-loam-500" : "text-loam-900"} no-underline hover:underline`}>
+          <LienEvenement e={e} className={`${e.archived && !e.cancelled ? "text-texte-discret" : e.cancelled ? "text-texte-discret" : "text-encre"} no-underline hover:underline`}>
             {e.title}
           </LienEvenement>
         </p>
@@ -533,12 +523,12 @@ function LigneEvenement({ e, jour, couleur, pole, hub }: { e: Evenement; jour: s
           {e.organizers.length > 0 && <span className="min-w-0 truncate">{`organisé par ${e.organizers.join(", ")}`}</span>}
           {e.participants > 0 && <span className="flex-none">{e.participants === 1 ? "1 participant" : `${e.participants} participants`}</span>}
           <span className="sr-only">{`Pôle ${pole}.`}</span>
-          {hub && <span className="flex-none rounded-full bg-loam-100 px-2 py-px text-xs font-bold text-loam-600">{hub}</span>}
-          {enCours && <span className="flex-none rounded-full bg-feuille-500 px-2 py-px text-xs font-bold text-white">En cours</span>}
-          {e.cancelled && <span aria-hidden="true" className="flex-none rounded-full bg-danger-100 px-2 py-px text-xs font-bold text-danger-700">Annulé</span>}
-          {e.archived && <span className="flex-none rounded-full bg-loam-100 px-2 py-px text-xs font-bold text-loam-700">Projet archivé</span>}
-          {e.mine && !e.cancelled && <span className="flex-none rounded-full bg-brand-100 px-2 py-px text-xs font-bold text-brand-800">Tu y participes</span>}
-          {e.organizes && !e.mine && <span className="flex-none rounded-full bg-brand-100 px-2 py-px text-xs font-bold text-brand-800">Tu organises</span>}
+          {hub && <span className="flex-none rounded-full bg-tuile-lavande px-2 py-px text-xs font-bold text-texte-discret">{hub}</span>}
+          {enCours && <span className="flex-none rounded-full bg-vert-action px-2 py-px text-xs font-bold text-white">En cours</span>}
+          {e.cancelled && <span aria-hidden="true" className="flex-none rounded-full bg-tuile-rose px-2 py-px text-xs font-bold text-alerte">Annulé</span>}
+          {e.archived && <span className="flex-none rounded-full bg-tuile-lavande px-2 py-px text-xs font-bold text-encre-douce">Projet archivé</span>}
+          {e.mine && !e.cancelled && <span className="flex-none rounded-full bg-tuile-lavande px-2 py-px text-xs font-bold text-prune">Tu y participes</span>}
+          {e.organizes && !e.mine && <span className="flex-none rounded-full bg-tuile-lavande px-2 py-px text-xs font-bold text-prune">Tu organises</span>}
         </p>
       </div>
     </li>
@@ -562,10 +552,10 @@ function AllerAuMois({ ancre, surChoix }: { ancre: string; surChoix: (date: stri
   const annees = Array.from({ length: 11 }, (_, i) => courante - 5 + i);
   if (!annees.includes(annee)) annees.push(annee);
   annees.sort((x, y) => x - y);
-  const classe = "min-h-11 rounded-lg border border-loam-900/15 bg-white px-2 text-[15px] text-loam-800 focus-visible:outline-2 focus-visible:outline-brand-600";
+  const classe = "min-h-11 rounded-full border border-filet-champ bg-surface px-2.5 text-secondaire font-bold text-encre md:min-h-[30px] focus-visible:outline-2 focus-visible:outline-prune";
   const aller = (a: number, m: number) => surChoix(`${String(a).padStart(4, "0")}-${String(m).padStart(2, "0")}-01`);
   return (
-    <div role="group" aria-label="Aller au mois" className="flex items-center gap-1.5 text-sm text-loam-600">
+    <div role="group" aria-label="Aller au mois" className="flex items-center gap-1.5 text-sm text-texte-discret">
       <label className="flex items-center gap-1.5">
         <span className="sr-only">Mois</span>
         <select value={mois} onChange={(e) => aller(annee, Number(e.target.value))} className={classe}>
@@ -599,15 +589,15 @@ function Mois({ ancre, jours, donnees, evenements, taches, aujourdhui, nomDuHub 
   const dateJour = (j: string) => dateLongue(j);
   return (
     <div className="flex flex-col gap-4">
-      <div className="rounded-2xl bg-loam-100/70 p-2" data-testid="agenda-grille">
-        <div className="grid grid-cols-7 gap-1 pb-1.5 pt-0.5 sm:gap-2" aria-hidden="true">
+      <div className={`${carte} overflow-hidden`} data-testid="agenda-grille">
+        <div className="grid grid-cols-7 border-b border-encre/8 bg-canevas/60" aria-hidden="true">
           {jours.slice(0, 7).map((j, i) => (
-            <span key={j} className={`px-1 text-left text-xs font-bold uppercase tracking-widest sm:px-2 ${aujourdhui.slice(0, 7) === mois && jours.indexOf(aujourdhui) % 7 === i ? "text-brand-600" : "text-loam-500"}`}>
+            <span key={j} className={`px-1.5 py-2.5 text-left text-xs font-bold sm:px-2.5 sm:text-[13px] ${aujourdhui.slice(0, 7) === mois && jours.indexOf(aujourdhui) % 7 === i ? "text-prune" : "text-encre-douce"}`}>
               {jourSemaineCourt(j)}
             </span>
           ))}
         </div>
-        <div className="grid grid-cols-7 gap-1 sm:gap-2">
+        <div className="grid grid-cols-7">
           {jours.map((j, rang) => {
             const evenementsDuJour = map.get(j)!;
             const tachesDuJour = parTache.get(j)!;
@@ -620,25 +610,26 @@ function Mois({ ancre, jours, donnees, evenements, taches, aujourdhui, nomDuHub 
             const total = evenementsDuJour.length;
             const nom = `${dateJour(j)}, ${total === 0 ? "rien de prévu" : `${total} événement${total > 1 ? "s" : ""}`}${tachesDuJour.length > 0 ? `, ${tachesDuJour.length} tâche${tachesDuJour.length > 1 ? "s" : ""}` : ""}${conge ? ", congé scolaire" : ""}${anniv ? ", anniversaire" : ""}`;
             const lignes = [...evenementsDuJour.map((e) => ({ cle: `e${e.id}`, e, t: null as TacheDatee | null })), ...tachesDuJour.map((t) => ({ cle: `t${t.id}`, e: null as Evenement | null, t }))];
-            const fond = estAujourdhui ? "bg-brand-800 text-white" : horsMois ? "bg-white/40" : conge ? "bg-humus-50 ring-1 ring-inset ring-humus-200" : weekEnd ? "bg-loam-50" : passe ? "bg-white/70" : "bg-white";
+            // Today is marked on its number (an ink disc), as in the mockup; the cell keeps the plain background.
+            const fond = horsMois || weekEnd ? "bg-case-weekend" : "bg-surface";
             // Le premier jour d'un congé, et chaque lundi : le libellé de la bande.
             const veille = congeDu(donnees, ajouterJours(j, -1));
             const debutDeBande = conge && (rang % 7 === 0 || !veille || veille.label !== conge.label);
             return (
-              <div key={j} className={`group relative min-h-16 rounded-xl shadow-xs transition hover:shadow-md sm:min-h-28 ${fond} ${j === jourChoisi ? "outline-2 -outline-offset-2 outline-brand-600" : ""}`}>
+              <div key={j} className={`group relative min-h-16 border-encre/7 sm:min-h-[132px] ${rang % 7 > 0 ? "border-l" : ""} ${rang >= 7 ? "border-t" : ""} ${fond} ${j === jourChoisi ? "outline-2 -outline-offset-2 outline-prune" : ""}`}>
                 <button
                   type="button"
                   onClick={() => setChoisi(j)}
                   aria-pressed={j === jourChoisi}
                   aria-label={nom}
-                  className="flex h-full min-h-16 w-full flex-col items-stretch gap-0.5 rounded-xl p-1 text-left align-top focus-visible:outline-4 focus-visible:-outline-offset-4 focus-visible:outline-humus-500 sm:min-h-28 sm:p-1.5"
+                  className="flex h-full min-h-16 w-full flex-col items-stretch gap-1 p-1 text-left align-top hover:bg-canevas/60 focus-visible:outline-4 focus-visible:-outline-offset-4 focus-visible:outline-point-miel sm:min-h-[132px] sm:p-1.5"
                 >
                   <span className="flex h-6 items-center gap-1.5">
-                    <span className={`pl-1 ${garamond} text-xl leading-none tabular-nums sm:text-2xl ${estAujourdhui ? "text-white" : passe || horsMois ? "text-loam-400" : "text-loam-900"}`}>{numeroDuJour(j)}</span>
-                    {estAujourdhui && <span className="hidden text-xs font-bold text-brand-200 sm:inline">Aujourd'hui</span>}
+                    <span className={`inline-flex h-6 min-w-6 items-center justify-center rounded-full px-1 text-[13px] font-black leading-none tabular-nums sm:text-[15px] ${estAujourdhui ? "bg-encre text-white" : horsMois ? "text-texte-discret/70" : "text-encre"}`}>{numeroDuJour(j)}</span>
+                    {estAujourdhui && <span className="sr-only">Aujourd'hui</span>}
                   </span>
                   {conge && (
-                    <span aria-hidden="true" className="-mx-1 hidden h-5 items-center gap-1 overflow-hidden bg-humus-100 px-1.5 text-xs leading-none text-humus-800 sm:flex sm:-mx-1.5">
+                    <span aria-hidden="true" className="-mx-1 hidden h-5 items-center gap-1 overflow-hidden bg-bande-conge px-1.5 text-xs leading-none text-encre-douce sm:flex sm:rounded-md sm:px-2">
                       {debutDeBande && <span className="truncate">{conge.label ?? "Congé scolaire"}</span>}
                     </span>
                   )}
@@ -651,25 +642,25 @@ function Mois({ ancre, jours, donnees, evenements, taches, aujourdhui, nomDuHub 
                   <span aria-hidden="true" className={`hidden flex-col gap-0.5 sm:flex ${passe ? "opacity-60" : ""}`}>
                     {lignes.slice(0, MAX_PAR_CASE).map((l) =>
                       l.e ? (
-                        <span key={l.cle} className={`flex items-center gap-1 truncate rounded px-1 text-xs ${estAujourdhui ? "bg-white/15" : ""} ${l.e.cancelled ? "line-through opacity-60" : ""} ${l.e.en_cours && !l.e.cancelled ? "ring-1 ring-feuille-500" : ""}`} style={estAujourdhui ? undefined : { background: `${couleurDe(donnees, l.e)}1f` }}>
-                          <span className="h-1.5 w-1.5 flex-none rounded-full" style={{ background: couleurDe(donnees, l.e) }} />
-                          <span className="truncate">
-                            {!l.e.all_day && jourDe(l.e.starts_at) === j && <span className="font-bold">{heure(l.e.starts_at)} </span>}
-                            {l.e.title}
+                        <span key={l.cle} className={`flex items-start gap-1.5 rounded px-0.5 text-xs ${l.e.cancelled ? "line-through opacity-60" : ""} ${l.e.en_cours && !l.e.cancelled ? "ring-1 ring-vert-action" : ""}`}>
+                          <span className="mt-[5px] h-1.5 w-1.5 flex-none rounded-full" style={{ background: couleurDe(donnees, l.e) }} />
+                          <span className="min-w-0">
+                            {!l.e.all_day && jourDe(l.e.starts_at) === j && <span className="block text-[11px] leading-tight text-texte-discret">{heure(l.e.starts_at)}</span>}
+                            <span className="block truncate font-bold leading-tight text-encre">{l.e.title}</span>
                           </span>
                         </span>
                       ) : (
-                        <span key={l.cle} className={`truncate rounded px-1 text-xs ${estAujourdhui ? "bg-white/15" : "bg-feuille-50 text-feuille-700"}`}>
+                        <span key={l.cle} className="truncate rounded px-1 text-xs bg-feuille-50 text-ton-succes">
                           ✓ {l.t!.title}
                         </span>
                       ),
                     )}
-                    {lignes.length > MAX_PAR_CASE && <span className="px-1 text-xs font-bold opacity-80">+{lignes.length - MAX_PAR_CASE}</span>}
+                    {lignes.length > MAX_PAR_CASE && <span className="px-1 text-xs font-bold text-texte-discret">+{lignes.length - MAX_PAR_CASE}</span>}
                   </span>
                 </button>
                 <Link
                   to={`/events/new?date=${j}`}
-                  className="absolute bottom-1 right-1 hidden min-h-11 min-w-11 items-center justify-center sm:inline-flex rounded-md bg-white px-1.5 text-xs font-bold text-brand-700 no-underline opacity-0 ring-1 ring-brand-200 transition focus:opacity-100 group-hover:opacity-100"
+                  className="absolute bottom-1 right-1 hidden min-h-11 min-w-11 items-center justify-center rounded-full bg-surface px-1.5 text-xs font-bold text-prune no-underline opacity-0 ring-1 ring-encre/14 transition focus:opacity-100 group-hover:opacity-100 sm:inline-flex"
                 >
                   <span aria-hidden="true">+</span>
                   <span className="sr-only">Ajouter un événement le {dateJour(j).toLowerCase()}</span>

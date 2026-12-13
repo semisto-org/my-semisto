@@ -176,6 +176,9 @@
   --color-tag-retard: #f3b58a;
   /* The warm card of « Ma journée » (Mes tâches mockup). */
   --color-carte-journee: #fffaf0;
+  /* Agenda mockups: school-holiday band and weekend cells. */
+  --color-bande-conge: #f1ece2;
+  --color-case-weekend: #fdfcf8;
   --color-terre: #efe2cf;
   --color-ton-succes: #264f2b;
   --color-ton-attention: #6b4f00;
