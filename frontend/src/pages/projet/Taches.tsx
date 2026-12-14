@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useId, useRef, useState, type FormEvent, type ReactNode, type RefObject } from "react";
 import { Link, useLocation, useParams, useSearchParams } from "react-router";
+import { Breadcrumb } from "../../ui/Navigation";
 import { ApiError } from "../../api/client";
 import {
   useAjouterTache,
@@ -38,10 +39,10 @@ import { AjouterGroupe, ArchiverGroupe, BoutonsOrdre, DeplacerLesListes, Renomme
 // (TodolistPage). Le Hill Chart et les modèles ont leur page ; déplacer ou copier une liste est sur sa page ; les groupes, l'ordre des listes et le déplacement de l'outil sont ici (onglet du projet).
 
 const bouton =
-  "inline-flex min-h-11 items-center justify-center rounded-lg px-3 text-[15px] font-bold focus-visible:outline-2 focus-visible:outline-brand-600";
-const focusable = "focus-visible:outline-2 focus-visible:outline-brand-600";
+  "inline-flex min-h-11 items-center justify-center rounded-full px-4 text-bouton font-bold focus-visible:outline-2 focus-visible:outline-prune";
+const focusable = "focus-visible:outline-2 focus-visible:outline-prune";
 // Un titre qui reçoit le focus par le code le montre, clavier ou pas.
-const titreFocus = "rounded focus:outline-2 focus:outline-offset-2 focus:outline-brand-600";
+const titreFocus = "rounded focus:outline-2 focus:outline-offset-2 focus:outline-prune";
 
 // Ce qui touche à l'écran entier, partagé par les lignes et les champs d'ajout.
 type Ecran = {
@@ -147,17 +148,17 @@ export function Taches() {
   }, [lieu.key, lieu.state]);
 
   return (
-    <div className="flex max-w-[960px] flex-col gap-5 pb-10">
+    <div className="flex max-w-[1008px] flex-col gap-5 pb-10">
       <EnTete donnees={donnees} titre={titre} />
 
       {requete.isPending ? (
-        <p role="status" className="m-0 text-loam-500">
+        <p role="status" className="m-0 text-texte-discret">
           Chargement des tâches…
         </p>
       ) : introuvable ? (
-        <p className="m-0 text-loam-700">
+        <p className="m-0 text-encre-douce">
           Ce projet est introuvable, ou tu n'y as pas accès.{" "}
-          <Link to="/projets" className={`font-bold text-brand-700 underline ${focusable}`}>
+          <Link to="/projets" className={`font-bold text-prune underline ${focusable}`}>
             Voir mes projets
           </Link>
         </p>
@@ -170,17 +171,17 @@ export function Taches() {
               titre.current?.focus();
               void requete.refetch();
             }}
-            className={`${bouton} bg-brand-600 px-4 text-white focus-visible:outline-offset-2`}
+            className={`${bouton} bg-vert-action px-4 text-white focus-visible:outline-offset-2`}
           >
             Réessayer
           </button>
         </div>
       ) : donnees.todoset === null ? (
-        <p className="m-0 text-loam-700">Ce projet n'a pas d'outil Tâches.</p>
+        <p className="m-0 text-encre-douce">Ce projet n'a pas d'outil Tâches.</p>
       ) : (
         <>
           <div role="search" className="flex flex-wrap items-end gap-2">
-            <label className="flex min-w-0 flex-1 flex-col gap-1 text-sm font-bold text-loam-800 sm:max-w-sm">
+            <label className="flex min-w-0 flex-1 flex-col gap-1 text-sm font-bold text-encre sm:max-w-sm">
               Filtrer les tâches
               <input
                 ref={champFiltre}
@@ -199,7 +200,7 @@ export function Taches() {
                   setSaisie("");
                   champFiltre.current?.focus();
                 }}
-                className={`${bouton} border border-loam-300 bg-white text-loam-800`}
+                className={`${bouton} border border-encre/20 bg-white text-encre`}
               >
                 Effacer le filtre
               </button>
@@ -363,37 +364,36 @@ export function OutilTaches({
 
 function EnTete({ donnees, titre }: { donnees: TachesDuProjet | undefined; titre: RefObject<HTMLHeadingElement | null> }) {
   const p = donnees?.projet;
-  const onglet = `${bouton} min-h-11 rounded-none border-b-2 px-3 no-underline`;
+  const onglet =
+    "-mb-px inline-flex min-h-11 items-center border-b-[3px] px-0 text-corps font-bold no-underline [overflow-wrap:anywhere] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-prune";
   return (
     <header className="flex flex-col gap-3">
-      <Link to="/projets" className={`inline-flex min-h-11 items-center gap-1 self-start text-sm font-bold text-brand-700 no-underline hover:underline ${focusable}`}>
-        <span aria-hidden="true">‹</span> Projets
-      </Link>
+      <Breadcrumb items={[{ libelle: "Projets", to: "/projets" }, ...(p ? [{ libelle: p.name, to: `/projets/${p.id}` }] : [])]} />
       <div className="flex flex-wrap items-center gap-3">
-        <h1 id="titre-projet" ref={titre} tabIndex={-1} className={`m-0 min-w-0 text-[clamp(1.75rem,5vw,2.5rem)] font-black leading-tight text-brand-600 [overflow-wrap:anywhere] ${titreFocus}`}>
+        <h1 id="titre-projet" ref={titre} tabIndex={-1} className={`m-0 min-w-0 text-[clamp(2rem,6vw,2.75rem)] font-black leading-[1.08] tracking-[-.02em] text-encre [overflow-wrap:anywhere] ${titreFocus}`}>
           {p?.name ?? "Tâches"}
         </h1>
-        {p?.read_only && <span className="rounded-full bg-humus-100 px-2 py-0.5 text-xs font-bold text-humus-700">Lecture seule</span>}
-        {p?.archived && <span className="rounded-full bg-loam-100 px-2 py-0.5 text-xs font-bold text-loam-700">Archivé</span>}
+        {p?.read_only && <span className="rounded-full bg-tuile-ble px-2.5 py-0.5 text-pastille font-bold text-ton-attention">Lecture seule</span>}
+        {p?.archived && <span className="rounded-full bg-tuile-lavande px-2.5 py-0.5 text-pastille font-bold text-encre-douce">Archivé</span>}
       </div>
       {p && (
-        <nav aria-label="Onglets du projet" className="flex flex-wrap items-end gap-1 border-b border-loam-900/10">
-          <Link to={`/projets/${p.id}`} className={`${onglet} border-transparent text-loam-600 hover:text-brand-800`}>
+        <nav aria-label="Onglets du projet" className="mt-2 flex flex-wrap items-end gap-x-7 border-b border-encre/12">
+          <Link to={`/projets/${p.id}`} className={`${onglet} border-transparent text-texte-discret hover:text-encre`}>
             Accueil du projet
           </Link>
-          <Link to={`/projets/${p.id}/activite`} className={`${onglet} border-transparent text-loam-600 hover:text-brand-800`}>
+          <Link to={`/projets/${p.id}/activite`} className={`${onglet} border-transparent text-texte-discret hover:text-encre`}>
             Activité
           </Link>
           {p.outils.messages && (
-            <Link to={`/projets/${p.id}/messages`} className={`${onglet} border-transparent text-loam-600 hover:text-brand-800`}>
+            <Link to={`/projets/${p.id}/messages`} className={`${onglet} border-transparent text-texte-discret hover:text-encre`}>
               Messages
             </Link>
           )}
-          <Link to={`/projets/${p.id}/taches`} aria-current="page" className={`${onglet} border-brand-600 text-brand-800`}>
+          <Link to={`/projets/${p.id}/taches`} aria-current="page" className={`${onglet} border-prune text-encre`}>
             Tâches
           </Link>
           {p.outils.documents && (
-            <Link to={`/projets/${p.id}/documents`} className={`${onglet} border-transparent text-loam-600 hover:text-brand-800`}>
+            <Link to={`/projets/${p.id}/documents`} className={`${onglet} border-transparent text-texte-discret hover:text-encre`}>
               Documents
             </Link>
           )}
@@ -468,11 +468,11 @@ function Tableau({ donnees, onVider, titre }: { donnees: TachesDuProjet; onVider
   return (
     <>
       <div className="flex flex-wrap items-center gap-x-4 text-sm">
-        <Link to={`/projets/${ecran.projetId}/taches/hill-chart`} className={`inline-flex min-h-11 items-center font-bold text-brand-700 underline ${focusable}`}>
+        <Link to={`/projets/${ecran.projetId}/taches/hill-chart`} className={`inline-flex min-h-11 items-center font-bold text-prune underline ${focusable}`}>
           Hill Chart
         </Link>
         {!ecran.lectureSeule && (
-          <Link to={`/projets/${ecran.projetId}/taches/modeles`} className={`inline-flex min-h-11 items-center font-bold text-brand-700 underline ${focusable}`}>
+          <Link to={`/projets/${ecran.projetId}/taches/modeles`} className={`inline-flex min-h-11 items-center font-bold text-prune underline ${focusable}`}>
             Utiliser un modèle de liste
           </Link>
         )}
@@ -490,7 +490,7 @@ function Tableau({ donnees, onVider, titre }: { donnees: TachesDuProjet; onVider
         />
       )}
       {filtre && todoset.listes.length === 0 && !avecLibres && (
-        <p role="status" className="m-0 text-loam-700">
+        <p role="status" className="m-0 text-encre-douce">
           Aucune tâche ne correspond à « {todoset.filtre} ».
         </p>
       )}
@@ -505,7 +505,7 @@ function Tableau({ donnees, onVider, titre }: { donnees: TachesDuProjet; onVider
         />
       )}
       {erreurOrdre && (
-        <p role="alert" className="m-0 text-sm font-bold text-danger-700">
+        <p role="alert" className="m-0 text-sm font-bold text-ton-erreur">
           {erreurOrdre}
         </p>
       )}
@@ -520,7 +520,7 @@ function Tableau({ donnees, onVider, titre }: { donnees: TachesDuProjet; onVider
       {!ecran.lectureSeule && <Ajout conteneur={{ kind: "libre", todosetId: todoset.id }} nom="les tâches libres" />}
 
       {rien && (
-        <p className="m-0 text-loam-700">
+        <p className="m-0 text-encre-douce">
           {ecran.lectureSeule ? "Aucune tâche dans ce projet." : "Aucune liste pour l'instant. Tu peux créer une liste, ou jeter une tâche ci-dessus."}
         </p>
       )}
@@ -533,7 +533,7 @@ function Tableau({ donnees, onVider, titre }: { donnees: TachesDuProjet; onVider
             aria-expanded={afficherTerminees}
             aria-describedby={erreurTerminees ? `erreur-terminees-${todoset.id}` : undefined}
             onClick={basculerTerminees}
-            className={`${bouton} rounded-full border border-loam-900/15 bg-white text-sm font-normal text-loam-700 hover:text-brand-700`}
+            className={`${bouton} rounded-full border border-encre/14 bg-white text-sm font-normal text-encre-douce hover:text-encre`}
           >
             {afficherTerminees
               ? nbTerminees > 1
@@ -544,7 +544,7 @@ function Tableau({ donnees, onVider, titre }: { donnees: TachesDuProjet; onVider
                 : "Afficher la liste terminée"}
           </button>
           {erreurTerminees && (
-            <p id={`erreur-terminees-${todoset.id}`} role="alert" className="m-0 text-sm font-bold text-danger-700">
+            <p id={`erreur-terminees-${todoset.id}`} role="alert" className="m-0 text-sm font-bold text-ton-erreur">
               {erreurTerminees}
             </p>
           )}
@@ -580,7 +580,7 @@ function GestesDeLOutil({ todoset }: { todoset: TodosetProjet }) {
       },
     );
   };
-  const lien = `inline-flex min-h-11 items-center font-bold text-brand-700 underline ${focusable}`;
+  const lien = `inline-flex min-h-11 items-center font-bold text-prune underline ${focusable}`;
   return (
     <div className="flex flex-wrap items-center gap-x-4 text-sm">
       {!ecran.lectureSeule && (
@@ -597,7 +597,7 @@ function GestesDeLOutil({ todoset }: { todoset: TodosetProjet }) {
         Copier le lien
       </button>
       {erreur && (
-        <p role="alert" className="m-0 basis-full text-sm font-bold text-danger-700">
+        <p role="alert" className="m-0 basis-full text-sm font-bold text-ton-erreur">
           {erreur}
         </p>
       )}
@@ -650,22 +650,22 @@ function Liste({
   const TitreListe = ecran.niveau === 3 ? "h3" : "h2";
   const TitreGroupe = ecran.niveau === 3 ? "h4" : "h3";
   return (
-    <section aria-labelledby={titreId} className="flex flex-col rounded-2xl border border-loam-900/10 bg-white px-4 py-3 shadow-sm sm:px-6">
-      <TitreListe id={titreId} tabIndex={-1} className={`m-0 text-xl font-black text-brand-800 [overflow-wrap:anywhere] ${titreFocus}`}>
+    <section aria-labelledby={titreId} className="flex flex-col rounded-2xl border border-encre/10 bg-white px-4 py-3 shadow-sm sm:px-6">
+      <TitreListe id={titreId} tabIndex={-1} className={`m-0 text-xl font-black text-encre [overflow-wrap:anywhere] ${titreFocus}`}>
         {ecran.enReact ? (
-          <Link to={ecran.versListe(liste.id)} className={`inline-flex min-h-11 items-center text-brand-800 no-underline hover:underline ${focusable}`}>
+          <Link to={ecran.versListe(liste.id)} className={`inline-flex min-h-11 items-center text-encre no-underline hover:underline ${focusable}`}>
             {liste.title}
           </Link>
         ) : (
-          <a href={ouvrirRecording(liste.id)} className={`inline-flex min-h-11 items-center text-brand-800 no-underline hover:underline ${focusable}`}>
+          <a href={ouvrirRecording(liste.id)} className={`inline-flex min-h-11 items-center text-encre no-underline hover:underline ${focusable}`}>
             {liste.title}
           </a>
         )}
       </TitreListe>
-      {liste.description && <p className="m-0 mt-1 text-sm text-loam-600 [overflow-wrap:anywhere]">{liste.description}</p>}
+      {liste.description && <p className="m-0 mt-1 text-sm text-texte-discret [overflow-wrap:anywhere]">{liste.description}</p>}
       {ecran.enReact && !ecran.lectureSeule && (
         <p className="m-0 text-sm">
-          <Link to={`${ecran.versListe(liste.id)}#gestes-de-l-element`} className={`inline-flex min-h-11 items-center font-bold text-brand-700 underline ${focusable}`}>
+          <Link to={`${ecran.versListe(liste.id)}#gestes-de-l-element`} className={`inline-flex min-h-11 items-center font-bold text-prune underline ${focusable}`}>
             Déplacer ou copier <span className="sr-only">la liste {liste.title}</span>
           </Link>
         </p>
@@ -677,7 +677,7 @@ function Liste({
             type="button"
             aria-expanded={enTete}
             onClick={() => setEnTete((v) => !v)}
-            className={`${bouton} border border-loam-900/15 bg-white text-loam-700 hover:text-brand-700`}
+            className={`${bouton} border border-encre/14 bg-white text-encre-douce hover:text-encre`}
           >
             Insérer une tâche en tête <span className="sr-only">de la liste {liste.title}</span>
           </button>
@@ -707,7 +707,7 @@ function Liste({
       {avecGroupes && ajout}
       {liste.groupes.map((g) => (
         <div key={g.id} className="mt-3 flex flex-col">
-          <TitreGroupe id={`groupe-${g.id}`} tabIndex={-1} className={`m-0 text-base font-bold text-loam-800 [overflow-wrap:anywhere] ${titreFocus}`}>
+          <TitreGroupe id={`groupe-${g.id}`} tabIndex={-1} className={`m-0 text-base font-bold text-encre [overflow-wrap:anywhere] ${titreFocus}`}>
             {g.title}
           </TitreGroupe>
           {organiser && (
@@ -730,7 +730,7 @@ function Liste({
         </div>
       ))}
       {erreurGroupes && (
-        <p role="alert" className="m-0 text-sm font-bold text-danger-700">
+        <p role="alert" className="m-0 text-sm font-bold text-ton-erreur">
           {erreurGroupes}
         </p>
       )}
@@ -752,7 +752,7 @@ function ListeSeule({ liste }: { liste: ListeTaches }) {
       {avecGroupes && ajout}
       {liste.groupes.map((g) => (
         <section key={g.id} aria-labelledby={`groupe-${g.id}`} className="mt-3 flex flex-col">
-          <h2 id={`groupe-${g.id}`} tabIndex={-1} className={`m-0 text-base font-bold text-loam-800 [overflow-wrap:anywhere] ${titreFocus}`}>
+          <h2 id={`groupe-${g.id}`} tabIndex={-1} className={`m-0 text-base font-bold text-encre [overflow-wrap:anywhere] ${titreFocus}`}>
             {g.title}
           </h2>
           <Lignes taches={g.taches} replis={[`ajout-${g.id}`, `ajout-${liste.id}`, `groupe-${g.id}`]} conteneurId={g.id} />
@@ -851,7 +851,7 @@ function NouvelleListe({ donnees }: { donnees: TodosetProjet }) {
           ref={declencheur}
           type="button"
           onClick={() => setOuvert(true)}
-          className={`${bouton} bg-brand-600 px-4 text-white focus-visible:outline-offset-2`}
+          className={`${bouton} bg-vert-action px-4 text-white focus-visible:outline-offset-2`}
         >
           Nouvelle liste
         </button>
@@ -870,10 +870,10 @@ function NouvelleListe({ donnees }: { donnees: TodosetProjet }) {
         }
       }}
       aria-label="Nouvelle liste"
-      className="flex flex-col gap-4 rounded-2xl border border-loam-900/10 bg-white px-4 py-4 shadow-sm sm:px-6"
+      className="flex flex-col gap-4 rounded-2xl border border-encre/10 bg-white px-4 py-4 shadow-sm sm:px-6"
     >
       <div className="flex flex-col gap-1">
-        <label htmlFor={`${ids}-nom`} className="text-sm font-bold text-loam-800">
+        <label htmlFor={`${ids}-nom`} className="text-sm font-bold text-encre">
           Nom de la liste
         </label>
         <input
@@ -887,10 +887,10 @@ function NouvelleListe({ donnees }: { donnees: TodosetProjet }) {
           aria-invalid={erreur ? true : undefined}
           aria-describedby={erreur ? `${ids}-erreur` : undefined}
           onChange={(e) => setNom(e.target.value)}
-          className={`min-h-11 w-full min-w-0 rounded-lg border border-loam-400 bg-white px-3 text-base font-bold text-loam-900 sm:text-[15px] ${focusable}`}
+          className={`min-h-11 w-full min-w-0 rounded-lg border border-loam-400 bg-white px-3 text-base font-bold text-encre sm:text-[15px] ${focusable}`}
         />
         {erreur && (
-          <p key={nErreur} id={`${ids}-erreur`} role="alert" className="m-0 text-sm font-bold text-danger-700">
+          <p key={nErreur} id={`${ids}-erreur`} role="alert" className="m-0 text-sm font-bold text-ton-erreur">
             {erreur}
           </p>
         )}
@@ -900,11 +900,11 @@ function NouvelleListe({ donnees }: { donnees: TodosetProjet }) {
         <button
           type="submit"
           aria-disabled={creer.isPending || undefined}
-          className={`${bouton} bg-brand-600 px-4 text-white focus-visible:outline-offset-2 aria-disabled:cursor-wait aria-disabled:opacity-70`}
+          className={`${bouton} bg-vert-action px-4 text-white focus-visible:outline-offset-2 aria-disabled:cursor-wait aria-disabled:opacity-70`}
         >
           {creer.isPending ? "Création…" : "Créer la liste"}
         </button>
-        <button type="button" onClick={fermer} className={`${bouton} border border-loam-900/15 bg-white text-loam-700`}>
+        <button type="button" onClick={fermer} className={`${bouton} border border-encre/14 bg-white text-encre-douce`}>
           Annuler
         </button>
       </div>
@@ -932,7 +932,7 @@ function Accomplies({ bloc, taches, replis }: { bloc: string; taches: TacheProje
   const compte = taches.length > 1 ? `les ${taches.length} accomplies` : "l'accomplie";
   return (
     <details className="group mt-1" open={ouvert} onToggle={(e) => setOuvert(e.currentTarget.open)}>
-      <summary id={`pli-${bloc}`} className={`inline-flex min-h-11 cursor-pointer items-center gap-2 text-loam-600 hover:text-loam-800 ${focusable}`}>
+      <summary id={`pli-${bloc}`} className={`inline-flex min-h-11 cursor-pointer items-center gap-2 text-texte-discret hover:text-encre ${focusable}`}>
         <span aria-hidden="true" className="inline-flex w-11 justify-center text-feuille-600 transition-transform group-open:rotate-90">
           ›
         </span>
@@ -988,7 +988,7 @@ function Ligne({ t, voisines, replis, conteneurId }: { t: TacheProjet; voisines:
           role="img"
           aria-label={t.recurrence?.label ?? "Tâche récurrente"}
           title={t.recurrence?.label ?? "Tâche récurrente"}
-          className="-ml-3 flex h-11 w-11 flex-none items-center justify-center text-lg text-brand-600"
+          className="-ml-3 flex h-11 w-11 flex-none items-center justify-center text-lg text-encre"
         >
           ↻
         </span>
@@ -996,13 +996,13 @@ function Ligne({ t, voisines, replis, conteneurId }: { t: TacheProjet; voisines:
       <div className="flex min-w-0 flex-1 flex-col gap-x-2 pb-1 sm:flex-row sm:flex-wrap sm:items-center sm:pb-0">
         <LienTache
           id={t.id}
-          className={`inline-flex min-h-11 min-w-0 items-center py-1 leading-snug [overflow-wrap:anywhere] hover:underline ${t.completed ? "text-loam-500" : "text-loam-900"} no-underline ${focusable}`}
+          className={`inline-flex min-h-11 min-w-0 items-center py-1 leading-snug [overflow-wrap:anywhere] hover:underline ${t.completed ? "text-texte-discret" : "text-encre"} no-underline ${focusable}`}
         >
           {t.title}
         </LienTache>
         <Badges t={t} enRetard={enRetard} />
         {ecran.echec === t.id && (
-          <p id={`erreur-${t.id}`} className="m-0 basis-full text-sm text-danger-700">
+          <p id={`erreur-${t.id}`} className="m-0 basis-full text-sm text-ton-erreur">
             Ça n'a pas marché. Réessaie.
           </p>
         )}
@@ -1014,7 +1014,7 @@ function Ligne({ t, voisines, replis, conteneurId }: { t: TacheProjet; voisines:
             checked={ecran.selection.includes(t.id)}
             onChange={() => ecran.basculerSelection(t.id)}
             aria-label={`Sélectionner « ${t.title} »`}
-            className={`h-5 w-5 rounded border-loam-300 text-brand-600 ${focusable}`}
+            className={`h-5 w-5 rounded border-encre/20 text-encre ${focusable}`}
           />
         </label>
       )}
@@ -1025,7 +1025,7 @@ function Ligne({ t, voisines, replis, conteneurId }: { t: TacheProjet; voisines:
           aria-expanded={insertion}
           onClick={() => setInsertion((v) => !v)}
           title="Insérer une tâche dessous"
-          className={`inline-flex h-11 w-11 flex-none items-center justify-center rounded-lg text-lg font-bold text-loam-500 hover:text-brand-700 ${focusable}`}
+          className={`inline-flex h-11 w-11 flex-none items-center justify-center rounded-lg text-lg font-bold text-texte-discret hover:text-encre ${focusable}`}
         >
           <span aria-hidden="true">+</span>
           <span className="sr-only">Insérer une tâche sous « {t.title} »</span>
@@ -1076,14 +1076,14 @@ function Badges({ t, enRetard }: { t: TacheProjet; enRetard: boolean }) {
         <LienTache
           id={occurrence.series_id!}
           title="Voir la série"
-          className={`inline-flex min-h-11 min-w-11 items-center justify-center rounded text-sm text-loam-500 no-underline hover:text-brand-700 ${focusable}`}
+          className={`inline-flex min-h-11 min-w-11 items-center justify-center rounded text-sm text-texte-discret no-underline hover:text-encre ${focusable}`}
         >
           <span aria-hidden="true">↻</span>
           <span className="sr-only">Voir la série{occurrence.label ? ` (${occurrence.label})` : ""}</span>
         </LienTache>
       )}
       {t.commentaires > 0 && (
-        <span className="rounded-full bg-brand-600 px-1.5 font-bold leading-5 text-white">
+        <span className="rounded-full bg-vert-action px-1.5 font-bold leading-5 text-white">
           <span aria-hidden="true">{t.commentaires}</span>
           <span className="sr-only">
             {t.commentaires} commentaire{t.commentaires > 1 ? "s" : ""}
@@ -1091,7 +1091,7 @@ function Badges({ t, enRetard }: { t: TacheProjet; enRetard: boolean }) {
         </span>
       )}
       {t.notes && (
-        <span role="img" aria-label="A des notes" title="A des notes" className="inline-flex text-loam-500">
+        <span role="img" aria-label="A des notes" title="A des notes" className="inline-flex text-texte-discret">
           <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
             <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
             <path d="M14 2v6h6" />
@@ -1105,18 +1105,18 @@ function Badges({ t, enRetard }: { t: TacheProjet; enRetard: boolean }) {
               <Avatar key={a.id} name={a.name} size={22} />
             ))}
           </span>
-          {reste > 0 && <span className="font-bold text-loam-600">+{reste}</span>}
+          {reste > 0 && <span className="font-bold text-texte-discret">+{reste}</span>}
         </span>
       )}
       {t.due_on && (
-        <span className={`rounded px-1.5 py-0.5 font-bold ${enRetard ? "bg-danger-100 text-danger-700" : "bg-humus-100 text-humus-700"}`}>
+        <span className={`rounded px-1.5 py-0.5 font-bold ${enRetard ? "bg-tuile-rose text-ton-erreur" : "bg-tuile-ble text-ton-attention"}`}>
           <span className="sr-only">{enRetard ? "En retard, échéance : " : "Échéance : "}</span>
           {/* Une accomplie garde sa date telle quelle (jj/mm, comme la v1), sans « il y a ». */}
           {t.completed ? jjmm(t.due_on) : echeance(t.due_on, ecran.date)}
         </span>
       )}
       {t.sous_taches && (
-        <span className="rounded-full bg-loam-100 px-2 py-0.5 tabular-nums text-loam-700">
+        <span className="rounded-full bg-tuile-lavande px-2 py-0.5 tabular-nums text-encre-douce">
           <span aria-hidden="true">
             ✓ {t.sous_taches.done}/{t.sous_taches.total}
           </span>
@@ -1153,10 +1153,10 @@ function Ajout({ conteneur, nom }: { conteneur: Conteneur; nom: string }) {
           type="button"
           onClick={() => setOuvert(true)}
           aria-label={`Ajouter une tâche dans ${nom}`}
-          className={`-ml-3 inline-flex min-h-11 items-center gap-2 rounded-lg pr-3 text-[15px] text-brand-700 underline ${focusable}`}
+          className={`-ml-3 inline-flex min-h-11 items-center gap-2 rounded-lg pr-3 text-[15px] text-prune underline ${focusable}`}
         >
           <span aria-hidden="true" className="flex h-11 w-11 items-center justify-center">
-            <span className="h-5 w-5 rounded-md border-2 border-dashed border-loam-300" />
+            <span className="h-5 w-5 rounded-md border-2 border-dashed border-encre/20" />
           </span>
           Ajouter une tâche
         </button>
@@ -1237,7 +1237,7 @@ function FormulaireAjout({
       className="flex flex-col gap-1 py-1"
     >
       {/* Le libellé visible est court ; le nom accessible garde la liste visée. */}
-      <label htmlFor={champId} className="text-sm font-bold text-loam-700">
+      <label htmlFor={champId} className="text-sm font-bold text-encre-douce">
         Nouvelle tâche
       </label>
       <div className="flex flex-wrap items-center gap-2">
@@ -1253,21 +1253,21 @@ function FormulaireAjout({
           aria-describedby={erreur ? `${champId}-erreur` : undefined}
           placeholder="Une tâche à ne pas oublier…"
           onChange={(e) => setTitre(e.target.value)}
-          className={`min-h-11 min-w-0 flex-1 basis-56 rounded-lg border border-loam-400 bg-white px-3 text-[15px] text-loam-900 placeholder:text-loam-500 ${focusable}`}
+          className={`min-h-11 min-w-0 flex-1 basis-56 rounded-lg border border-loam-400 bg-white px-3 text-[15px] text-encre placeholder:text-texte-discret ${focusable}`}
         />
         <button
           type="submit"
           aria-disabled={ajouter.isPending}
-          className={`${bouton} bg-brand-600 px-4 text-white focus-visible:outline-offset-2 aria-disabled:cursor-wait aria-disabled:opacity-70`}
+          className={`${bouton} bg-vert-action px-4 text-white focus-visible:outline-offset-2 aria-disabled:cursor-wait aria-disabled:opacity-70`}
         >
           Ajouter
         </button>
-        <button type="button" onClick={() => onFermer()} className={`${bouton} border border-loam-900/15 bg-white text-loam-700`}>
+        <button type="button" onClick={() => onFermer()} className={`${bouton} border border-encre/14 bg-white text-encre-douce`}>
           Annuler
         </button>
       </div>
       {erreur && (
-        <p id={`${champId}-erreur`} className="m-0 text-sm text-danger-700">
+        <p id={`${champId}-erreur`} className="m-0 text-sm text-ton-erreur">
           La tâche n'a pas pu être ajoutée. Réessaie.
         </p>
       )}

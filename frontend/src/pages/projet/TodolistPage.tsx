@@ -19,7 +19,7 @@ import { ConfirmationEnLigne } from "../../ui/ConfirmationEnLigne";
 // abonnés, les tâches avec leurs gestes (cocher, ajouter), les groupes, les
 // accomplies visibles, archiver, puis le fil de commentaires.
 
-const bouton = "inline-flex min-h-11 items-center justify-center rounded-lg px-4 text-[15px] font-bold focus-visible:outline-2 focus-visible:outline-brand-600";
+const bouton = "inline-flex min-h-11 items-center justify-center rounded-full px-4 text-bouton font-bold focus-visible:outline-2 focus-visible:outline-prune";
 const READ_ONLY = "Tu lis ce projet sans pouvoir y écrire.";
 
 export function TodolistPage() {
@@ -61,12 +61,12 @@ export function TodolistPage() {
       <nav aria-label="Fil d'Ariane" className="flex flex-wrap items-center gap-x-2 text-sm">
         <Link
           to={valide || depuisAcademy ? retour : "/projets"}
-          className="inline-flex min-h-11 items-center gap-1 font-bold text-brand-700 no-underline hover:underline focus-visible:outline-2 focus-visible:outline-brand-600"
+          className="inline-flex min-h-11 items-center gap-1 font-bold text-prune no-underline hover:underline focus-visible:outline-2 focus-visible:outline-prune"
         >
           <span aria-hidden="true">←</span>
           {depuisAcademy ? "Academy › Tâches" : donnees ? donnees.todoset.title : "Tâches"}
         </Link>
-        {donnees && <span className="min-w-0 text-loam-600 [overflow-wrap:anywhere]">{donnees.projet.name}</span>}
+        {donnees && <span className="min-w-0 text-texte-discret [overflow-wrap:anywhere]">{donnees.projet.name}</span>}
       </nav>
 
       <p role="status" className="sr-only">
@@ -75,14 +75,14 @@ export function TodolistPage() {
 
       {introuvable ? (
         <>
-          <h1 ref={titre} tabIndex={-1} className="m-0 text-2xl font-black text-brand-600 focus:outline-none">
+          <h1 ref={titre} tabIndex={-1} className="m-0 text-2xl font-black text-encre focus:outline-none">
             Liste introuvable
           </h1>
-          <p className="m-0 text-loam-700">
+          <p className="m-0 text-encre-douce">
             Cette liste est introuvable, ou tu n'y as pas accès.{" "}
             <Link
               to={valide || depuisAcademy ? retour : "/projets"}
-              className="font-bold text-brand-700 underline focus-visible:outline-2 focus-visible:outline-brand-600"
+              className="font-bold text-prune underline focus-visible:outline-2 focus-visible:outline-prune"
             >
               {depuisAcademy ? "Voir les tâches d'Academy" : valide ? "Voir les tâches du projet" : "Voir les projets"}
             </Link>
@@ -92,18 +92,18 @@ export function TodolistPage() {
         <Page donnees={donnees} projetId={id} titre={titre} annoncer={annoncer} texte={texte} setTexte={setTexte} depuisAcademy={depuisAcademy} />
       ) : requete.isError ? (
         <>
-          <h1 ref={titre} tabIndex={-1} className="m-0 text-2xl font-black text-brand-600 focus:outline-none">
+          <h1 ref={titre} tabIndex={-1} className="m-0 text-2xl font-black text-encre focus:outline-none">
             Liste de tâches
           </h1>
           <div role="alert" className="flex flex-wrap items-center gap-3">
             <p className="m-0">Impossible de charger la liste.</p>
-            <button type="button" onClick={() => void requete.refetch().finally(() => titre.current?.focus())} className={`${bouton} bg-brand-600 text-white`}>
+            <button type="button" onClick={() => void requete.refetch().finally(() => titre.current?.focus())} className={`${bouton} bg-vert-action text-white`}>
               Réessayer
             </button>
           </div>
         </>
       ) : (
-        <p role="status" className="text-loam-500">
+        <p role="status" className="text-texte-discret">
           Chargement de la liste…
         </p>
       )}
@@ -151,7 +151,7 @@ function Page({ donnees, projetId, titre, annoncer, texte, setTexte, depuisAcade
   return (
     <>
       <article className="rounded-2xl border border-loam-200/70 bg-white p-5 shadow-sm sm:p-7">
-        {archivee && <span className="rounded-full bg-loam-100 px-2 py-0.5 text-xs font-bold text-loam-700">Archivée</span>}
+        {archivee && <span className="rounded-full bg-tuile-lavande px-2 py-0.5 text-xs font-bold text-encre-douce">Archivée</span>}
         {edition ? (
           <>
             <h1 ref={titre} tabIndex={-1} className="sr-only">
@@ -172,7 +172,7 @@ function Page({ donnees, projetId, titre, annoncer, texte, setTexte, depuisAcade
             <h1
               ref={titre}
               tabIndex={-1}
-              className="m-0 mt-2 text-[clamp(1.5rem,4.5vw,2rem)] font-black leading-tight text-loam-900 [overflow-wrap:anywhere] focus:outline-none"
+              className="m-0 mt-2 text-[clamp(1.5rem,4.5vw,2rem)] font-black leading-tight text-encre [overflow-wrap:anywhere] focus:outline-none"
             >
               {liste.title}
             </h1>
@@ -191,7 +191,7 @@ function Page({ donnees, projetId, titre, annoncer, texte, setTexte, depuisAcade
         <Abonnes cible={cible} annoncer={annoncer} />
       </article>
 
-      <section aria-label="Tâches de la liste" className="rounded-2xl border border-loam-900/10 bg-white px-4 py-3 shadow-sm sm:px-6">
+      <section aria-label="Tâches de la liste" className="rounded-2xl border border-encre/10 bg-white px-4 py-3 shadow-sm sm:px-6">
         <OutilTaches donnees={outil} projetId={projetId} titre={titre} pageTache pageListe depuisAcademy={depuisAcademy} />
       </section>
 
@@ -208,7 +208,7 @@ function Page({ donnees, projetId, titre, annoncer, texte, setTexte, depuisAcade
 function Fraction({ done, total }: { done: number; total: number }) {
   const angle = total > 0 ? Math.round((done * 360) / total) : 0;
   return (
-    <p className="m-0 mt-3 flex items-center gap-2 text-sm text-loam-600">
+    <p className="m-0 mt-3 flex items-center gap-2 text-sm text-texte-discret">
       <span
         aria-hidden="true"
         className="relative h-5 w-5 flex-none rounded-full"
@@ -301,7 +301,7 @@ function Edition({ donnees, projetId, annoncer, fermer }: { donnees: ProjectTodo
           className={`${champ} font-bold`}
         />
         {erreur && (
-          <p key={nErreur} id={`${ids}-erreur`} role="alert" className="m-0 text-sm font-bold text-danger-700">
+          <p key={nErreur} id={`${ids}-erreur`} role="alert" className="m-0 text-sm font-bold text-ton-erreur">
             {erreur}
           </p>
         )}
@@ -317,7 +317,7 @@ function Edition({ donnees, projetId, annoncer, fermer }: { donnees: ProjectTodo
           televerser={(f) => envoyerFichier(f, { hubId: projet.hub_id })}
         />
       ) : (
-        <p className="m-0 text-sm text-loam-700">
+        <p className="m-0 text-sm text-encre-douce">
           La description porte un élément que cet écran ne sait pas garder (une vidéo ou un cadre intégré) : elle reste telle quelle.
         </p>
       )}
@@ -325,7 +325,7 @@ function Edition({ donnees, projetId, annoncer, fermer }: { donnees: ProjectTodo
         <button
           type="submit"
           aria-disabled={enregistrer.isPending || undefined}
-          className={`${bouton} bg-brand-600 text-white focus-visible:outline-offset-2 aria-disabled:cursor-wait aria-disabled:opacity-70`}
+          className={`${bouton} bg-vert-action text-white focus-visible:outline-offset-2 aria-disabled:cursor-wait aria-disabled:opacity-70`}
         >
           {enregistrer.isPending ? "Enregistrement…" : "Enregistrer"}
         </button>
