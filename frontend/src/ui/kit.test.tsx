@@ -116,9 +116,13 @@ describe("Champs", () => {
     try {
       render(<SegmentedControl label="Vues" valeur="c" onChange={() => {}} choix={[{ valeur: "a", libelle: "Un" }, { valeur: "b", libelle: "Deux" }, { valeur: "c", libelle: "Trois" }]} />);
       const groupe = screen.getByRole("group", { name: "Vues" });
-      expect(groupe.scrollLeft).toBe(192);
+      expect(groupe.scrollLeft).toBe(212);
       expect(groupe).toHaveAttribute("data-overflow");
       expect(groupe.style.maskImage).toContain("transparent");
+      // A segment reached by keyboard comes out from under the fade too.
+      groupe.scrollLeft = 0;
+      fireEvent.focus(screen.getByRole("button", { name: "Trois" }));
+      expect(groupe.scrollLeft).toBe(212);
     } finally {
       sizes.mockRestore();
       client.mockRestore();
