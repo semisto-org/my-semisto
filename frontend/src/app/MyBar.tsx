@@ -1,0 +1,335 @@
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
+import { useLocation } from "react-router";
+import type { Evenement } from "../api/agenda";
+import { useMe } from "../api/me";
+import { useMyBar, type MyBarSummary } from "../api/myBar";
+import { ouvrirRecording } from "../lib/v1";
+import { Avatar } from "../ui/Avatar";
+import { CountBadge } from "../ui/Chip";
+import { Icon, type IconName } from "../ui/Icon";
+import { AgendaPanel } from "./myBar/AgendaPanel";
+import { BookmarksPanel } from "./myBar/BookmarksPanel";
+import { HoursPanel } from "./myBar/HoursPanel";
+import { NotesPanel } from "./myBar/NotesPanel";
+import { Panel } from "./myBar/Panel";
+import { TasksPanel } from "./myBar/TasksPanel";
+import { clock, isOngoing, nextEvent, startsSoon } from "./myBar/time";
+
+// « My Bar », the personal bar floating at the bottom of every team screen, from
+// `md` up (mockups MyBarTaches, MyBarAgenda, and `.mybar/.mbf/.mbt` in Projet).
+// Rules of the canvas, issue #380:
+//   · collapsed by default (decision 2026-12-14), the choice kept per device:
+//     the avatar, today's task count and a dot when an event starts within the
+//     hour; a click on the avatar unfolds it, the chevron at its end folds it;
+//   · unfolded: the avatar, Tâches (with its count), Agenda, Signets, Notes,
+//     Heures, and the pill of the next event (« Bientôt », then « En cours »,
+//     with the video button);
+//   · each button opens its panel above the bar without leaving the page, one at
+//     a time; Escape, a click elsewhere or a second click closes it, and focus
+//     goes back to the button;
+//   · the Messagerie and the notifications stay in the rail, never here; when
+//     the Messagerie is docked on the right, the bar stops at its left;
+//   · on a phone the tab bar of the Shell is the only bottom bar: this one is
+//     not rendered at all below `md` (and asks nothing of the server there).
+
+export const EXPANDED_KEY = "my-bar-expanded";
+const DESKTOP = "(min-width: 768px)";
+// The panel's left edge never goes under the rail (16 px + 56 px + a gap).
+const LEFT = 88;
+
+type PanelKey = "tasks" | "agenda" | "bookmarks" | "notes" | "hours";
+const BUTTONS: { key: PanelKey; label: string; icon: IconName }[] = [
+  { key: "tasks", label: "Tâches", icon: "taches" },
+  { key: "agenda", label: "Agenda", icon: "agenda" },
+  { key: "bookmarks", label: "Signets", icon: "signets" },
+  { key: "notes", label: "Notes", icon: "notes" },
+  { key: "hours", label: "Heures", icon: "heures" },
+];
+const PANELS: Record<PanelKey, { title: string; more: { to: string; label: string }; wide?: boolean }> = {
+  tasks: { title: "Tâches", more: { to: "/taches", label: "Tout voir" } },
+  agenda: { title: "Agenda", more: { to: "/agenda", label: "Ouvrir l'agenda" } },
+  bookmarks: { title: "Signets", more: { to: "/bookmarks", label: "Tous mes signets" } },
+  notes: { title: "Mes notes", more: { to: "/notes", label: "Ouvrir mes notes" }, wide: true },
+  hours: { title: "Mes heures", more: { to: "/my/timesheets", label: "Mes heures" } },
+};
+
+function useMediaQuery(query: string) {
+  const [matches, setMatches] = useState(() => typeof window.matchMedia === "function" && window.matchMedia(query).matches);
+  useEffect(() => {
+    if (typeof window.matchMedia !== "function") return;
+    const mq = window.matchMedia(query);
+    const follow = () => setMatches(mq.matches);
+    follow();
+    mq.addEventListener?.("change", follow);
+    return () => mq.removeEventListener?.("change", follow);
+  }, [query]);
+  return matches;
+}
+
+// The clock the pill follows: « Bientôt » turns into « En cours » without a refetch.
+export function useNow(every = 30_000) {
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => {
+    const t = window.setInterval(() => setNow(new Date()), every);
+    return () => window.clearInterval(t);
+  }, [every]);
+  return now;
+}
+
+const readExpanded = () => {
+  try {
+    return window.localStorage.getItem(EXPANDED_KEY) === "1";
+  } catch {
+    return false;
+  }
+};
+const writeExpanded = (v: boolean) => {
+  try {
+    window.localStorage.setItem(EXPANDED_KEY, v ? "1" : "0");
+  } catch {
+    // A private window: the bar simply starts collapsed next time.
+  }
+};
+
+export function MyBar({ docked = false }: { docked?: boolean }) {
+  const desktop = useMediaQuery(DESKTOP);
+  if (!desktop) return null;
+  return <DesktopBar docked={docked} />;
+}
+
+function DesktopBar({ docked }: { docked: boolean }) {
+  const me = useMe();
+  const summary = useMyBar(true);
+  const now = useNow();
+  const location = useLocation();
+  const [expanded, setExpandedState] = useState(readExpanded);
+  const [open, setOpen] = useState<PanelKey | null>(null);
+  const [panelStyle, setPanelStyle] = useState<CSSProperties>({});
+  const buttons = useRef<Partial<Record<PanelKey, HTMLButtonElement | null>>>({});
+  const unfold = useRef<HTMLButtonElement>(null);
+  const firstButton = useRef<HTMLButtonElement | null>(null);
+  const panel = useRef<HTMLDivElement>(null);
+  const focusAfter = useRef<"unfold" | "first" | null>(null);
+
+  const setExpanded = (v: boolean) => {
+    writeExpanded(v);
+    setOpen(null);
+    focusAfter.current = v ? "first" : "unfold";
+    setExpandedState(v);
+  };
+  useEffect(() => {
+    if (focusAfter.current === "unfold") unfold.current?.focus();
+    if (focusAfter.current === "first") firstButton.current?.focus();
+    focusAfter.current = null;
+  }, [expanded]);
+
+  const close = useCallback((giveBack: boolean) => {
+    setOpen((current) => {
+      if (giveBack && current) window.setTimeout(() => buttons.current[current]?.focus(), 0);
+      return null;
+    });
+  }, []);
+
+  // Another page: the panel closes (its links lead there).
+  useEffect(() => setOpen(null), [location.pathname]);
+
+  // Placed over its button, never under the rail nor past the right edge.
+  useLayoutEffect(() => {
+    if (!open) return;
+    const rect = buttons.current[open]?.getBoundingClientRect();
+    const width = PANELS[open].wide ? 540 : 440;
+    const left = Math.max(LEFT, Math.min((rect?.left ?? LEFT) - 20, window.innerWidth - width - 16));
+    setPanelStyle({ left });
+  }, [open]);
+
+  useEffect(() => {
+    if (!open) return;
+    panel.current?.querySelector<HTMLElement>("h2")?.focus({ preventScroll: true });
+    const key = (e: KeyboardEvent) => {
+      if (e.key !== "Escape" || e.defaultPrevented) return;
+      e.preventDefault();
+      close(true);
+    };
+    const toggle = () => buttons.current[open];
+    const pointer = (e: PointerEvent) => {
+      const t = e.target as Node;
+      if (panel.current?.contains(t)) return;
+      // Another button of the bar switches panels itself (its click).
+      if (Object.values(buttons.current).some((b) => b?.contains(t))) return;
+      close(false);
+      // Nothing took the focus (a click on the page's background): it goes back to the button.
+      window.setTimeout(() => {
+        if (!document.activeElement || document.activeElement === document.body) toggle()?.focus();
+      }, 0);
+    };
+    // Focus that leaves by the keyboard (Tab past the panel) closes it.
+    const focus = (e: FocusEvent) => {
+      const t = e.target as Node | null;
+      if (!t || panel.current?.contains(t) || toggle()?.contains(t)) return;
+      setOpen(null);
+    };
+    document.addEventListener("keydown", key);
+    document.addEventListener("pointerdown", pointer);
+    document.addEventListener("focusin", focus);
+    return () => {
+      document.removeEventListener("keydown", key);
+      document.removeEventListener("pointerdown", pointer);
+      document.removeEventListener("focusin", focus);
+    };
+  }, [open, close]);
+
+  const data = summary.data;
+  const todayCount = data?.tasks.today ?? 0;
+  const next = data ? nextEvent(data.events, data.date, now) : null;
+  const soon = !!next && startsSoon(next, now);
+  const name = me.data?.name ?? "";
+  const shell = `sur-encre fixed bottom-[14px] z-20 hidden items-center rounded-full bg-encre text-white shadow-[0_14px_36px_rgba(43,40,64,0.32)] md:flex print:hidden`;
+
+  if (!expanded) {
+    const parts = [todayCount > 0 ? `${todayCount} tâche${todayCount > 1 ? "s" : ""} pour aujourd'hui` : null, soon && next ? `${next.title} à ${clock(next.starts_at)}` : null].filter(Boolean);
+    return (
+      <nav aria-label="My Bar" data-testid="my-bar" data-state="collapsed" className={`${shell} left-[88px] p-0`}>
+        <button
+          ref={unfold}
+          type="button"
+          aria-expanded={false}
+          aria-label={`Dérouler My Bar${parts.length ? `, ${parts.join(", ")}` : ""}`}
+          title="Dérouler My Bar"
+          onClick={() => setExpanded(true)}
+          className="relative inline-flex h-11 items-center gap-2 rounded-full pl-[7px] pr-3 hover:bg-white/8"
+        >
+          <span className="relative inline-flex rounded-full shadow-[0_0_0_2px_var(--color-bourgeon)]">
+            <Avatar name={name || "?"} size={30} outline={false} />
+          </span>
+          {todayCount > 0 && (
+            <span aria-hidden="true" className="-ml-3.5 -mt-5 rounded-full bg-alerte px-1 text-[9.5px] font-black text-white">
+              {todayCount > 99 ? "99+" : todayCount}
+            </span>
+          )}
+          {soon && <span aria-hidden="true" data-testid="my-bar-dot" className="h-[7px] w-[7px] rounded-full bg-bourgeon shadow-[0_0_0_3px_rgba(223,232,184,0.25)]" />}
+          <span aria-hidden="true" className="inline-flex rotate-180 text-texte-sur-encre">
+            <Icon name="chevronBas" size={16} />
+          </span>
+        </button>
+      </nav>
+    );
+  }
+
+  const label = docked ? "sr-only" : "sr-only lg:not-sr-only";
+  return (
+    <>
+      <nav
+        aria-label="My Bar"
+        data-testid="my-bar"
+        data-state="expanded"
+        data-docked={docked ? "" : undefined}
+        className={`${shell} left-[88px] h-[60px] gap-1 px-2 ${docked ? "right-[calc(26rem+2.5rem)]" : "right-6"}`}
+      >
+        <span className={`flex h-11 min-w-0 flex-none items-center gap-2.5 pl-1 pr-3 ${docked ? "" : "lg:mr-1.5 lg:border-r lg:border-white/14 lg:pr-3.5"}`}>
+          <span className="inline-flex rounded-full shadow-[0_0_0_2px_var(--color-bourgeon)]">
+            <Avatar name={name || "?"} size={32} outline={false} />
+          </span>
+          <b className={`${docked ? "sr-only" : "hidden max-w-40 truncate text-bouton lg:block"}`}>{me.data?.first_name || name}</b>
+        </span>
+        {BUTTONS.map((b, i) => (
+          <button
+            key={b.key}
+            ref={(el) => {
+              buttons.current[b.key] = el;
+              if (i === 0) firstButton.current = el;
+            }}
+            type="button"
+            aria-expanded={open === b.key}
+            aria-controls={open === b.key ? `my-bar-${b.key}` : undefined}
+            title={b.label}
+            onClick={() => setOpen((o) => (o === b.key ? null : b.key))}
+            className={`relative inline-flex h-11 min-w-11 flex-none items-center justify-center gap-[7px] whitespace-nowrap rounded-full px-2.5 text-secondaire font-bold ${
+              open === b.key ? "bg-white text-encre" : "text-texte-rail hover:bg-white/8"
+            }`}
+          >
+            <Icon name={b.icon} size={17} />
+            <span className={label}>{b.label}</span>
+            {b.key === "tasks" && <CountBadge count={todayCount} label="pour aujourd'hui" />}
+          </button>
+        ))}
+        <span className="flex-1" />
+        {next && <EventPill next={next} now={now} compact={docked} />}
+        <button
+          type="button"
+          aria-label="Replier My Bar"
+          title="Replier My Bar"
+          onClick={() => setExpanded(false)}
+          className="ml-1 inline-flex h-11 w-11 flex-none items-center justify-center rounded-full text-texte-sur-encre hover:bg-white/10 hover:text-white"
+        >
+          <Icon name="chevronBas" size={18} />
+        </button>
+      </nav>
+      {open && (
+        <Panel ref={panel} id={`my-bar-${open}`} title={PANELS[open].title} icon={BUTTONS.find((b) => b.key === open)!.icon} more={PANELS[open].more} wide={PANELS[open].wide} style={panelStyle}>
+          <PanelBody which={open} summary={data} now={now} onNavigate={() => setOpen(null)} giveFocusBack={() => panel.current?.querySelector<HTMLElement>("h2")?.focus()} />
+        </Panel>
+      )}
+    </>
+  );
+}
+
+function PanelBody({ which, summary, now, onNavigate, giveFocusBack }: { which: PanelKey; summary: MyBarSummary | undefined; now: Date; onNavigate: () => void; giveFocusBack: () => void }) {
+  switch (which) {
+    case "tasks":
+      // A ticked line leaves the list: focus stays in the panel, on its title.
+      return <TasksPanel onDone={() => window.setTimeout(() => {
+        if (!document.activeElement || document.activeElement === document.body) giveFocusBack();
+      }, 0)} />;
+    case "agenda":
+      return <AgendaPanel summary={summary} now={now} />;
+    case "bookmarks":
+      return <BookmarksPanel />;
+    case "notes":
+      return <NotesPanel />;
+    case "hours":
+      return <HoursPanel total={summary?.hours_today} onNavigate={onNavigate} />;
+  }
+}
+
+// The pill of the next event (`.evp`): « 14:00 · <title> », its state, and the
+// video button. Absent without an event still to come today.
+function EventPill({ next, now, compact }: { next: Evenement; now: Date; compact: boolean }) {
+  const ongoing = isOngoing(next, now);
+  const state = ongoing ? "En cours" : "Bientôt";
+  const text = (
+    <>
+      <span className="text-[11px] font-black uppercase tracking-[0.05em]">{state}</span>
+      <span className={compact ? "sr-only" : "min-w-0 truncate"}>
+        {clock(next.starts_at)} · {next.title}
+      </span>
+    </>
+  );
+  const pill = "inline-flex h-11 min-w-0 items-center gap-2 rounded-full pl-3 pr-3 text-secondaire font-bold text-bourgeon no-underline";
+  return (
+    <span
+      data-testid="my-bar-event-pill"
+      data-state={ongoing ? "ongoing" : "soon"}
+      className={`inline-flex min-w-0 max-w-[320px] items-center rounded-full border-[1.5px] border-dashed border-bourgeon/70 ${compact ? "max-w-[140px]" : ""}`}
+    >
+      {next.openable ? (
+        <a href={ouvrirRecording(next.id)} className={`${pill} hover:bg-white/8`} title={`${clock(next.starts_at)} · ${next.title}`}>
+          {text}
+        </a>
+      ) : (
+        <span className={pill}>{text}</span>
+      )}
+      {next.video_url && (
+        <a
+          href={next.video_url}
+          target="_blank"
+          rel="noreferrer noopener"
+          title="Rejoindre la visio"
+          className="-my-px -mr-px inline-flex h-11 flex-none items-center gap-1.5 rounded-full bg-vert-action px-3 text-xs font-bold text-white no-underline hover:bg-vert-action-fort"
+        >
+          <Icon name="visio" size={15} />
+          <span className="sr-only">Rejoindre la visio « {next.title} »</span>
+        </a>
+      )}
+    </span>
+  );
+}

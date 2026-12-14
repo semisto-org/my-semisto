@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "./client";
 import { homeQueryKey } from "./home";
+import { myBarQueryKey } from "./myBar";
 
 // « Mes tâches », tous hubs fusionnés (app/models/mes_taches.rb). Les gestes
 // passent par la spine, avec le hub de la ligne en X-Hub-Id.
@@ -87,6 +88,7 @@ function useGeste<V, R = unknown>(appel: (v: V) => Promise<R>) {
     onSettled: () => {
       void client.invalidateQueries({ queryKey: base });
       void client.invalidateQueries({ queryKey: homeQueryKey });
+      void client.invalidateQueries({ queryKey: myBarQueryKey });
     },
   });
 }

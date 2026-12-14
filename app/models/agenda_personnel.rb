@@ -157,6 +157,10 @@ class AgendaPersonnel
     end
   end
 
+  # The pole keys met so far (events and tasks already read), with label and
+  # colour: the legend of what was returned, without reading every project.
+  def poles_seen = (@libelles || {}).values
+
   private
 
   def projets_lisibles(hub)
@@ -195,7 +199,7 @@ class AgendaPersonnel
                    .where("se.recurrence_role != 'series'")
                    .where("se.starts_at <= :fin AND COALESCE(se.ends_at, se.starts_at) >= :debut",
                           fin: fenetre.last.end_of_day, debut: fenetre.first.beginning_of_day)
-                   .preload(bucket: [ :pole, :training_type ], recordable: [ :organizers, :participants ])
+                   .preload(bucket: [ :pole, :training_type ], recordable: [ :organizers, :participants, :rich_text_notes ])
     return rel unless filtre
 
     if filtre_personne_id
@@ -251,9 +255,15 @@ class AgendaPersonnel
       organizers: organisateurs.map(&:display_name),
       participants: e.participants.size,
       en_cours: e.ongoing?,
+      # Marked over before its planned end (« Terminer la réunion »).
+      ended: e.meeting_ended?,
       mine: e.participants.any? { _1.id == user.id },
       organizes: organisateurs.any? { _1.id == user.id },
-      openable: ouvrable, website_url: (ouvrable ? nil : site)
+      openable: ouvrable, website_url: (ouvrable ? nil : site),
+      # The video link of the meeting page (`MeetingPageResource#video_url`): only
+      # while the meeting can still be joined, and only for an event whose page
+      # the reader may open (its notes, where the link may live, are on that page).
+      video_url: (e.meeting_url if ouvrable && e.joinable?)
     }
   end
 

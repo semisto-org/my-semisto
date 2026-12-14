@@ -255,6 +255,12 @@ body {
   html { scroll-padding-bottom: calc(6rem + env(safe-area-inset-bottom)); }
 }
 
+/* WCAG 2.4.11: from md up, the floating My Bar never hides the element that
+   receives focus; the same height as the reserve under <main>. */
+@media (width >= 48rem) {
+  html { scroll-padding-bottom: var(--spacing-reserve-bas); }
+}
+
 /* WCAG 2.4.11 : à partir de md, le bandeau de prise d'identité colle en haut
    de l'écran ; l'élément qui reçoit le focus ne passe jamais dessous. */
 @media (width >= 48rem) {
