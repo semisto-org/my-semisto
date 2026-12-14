@@ -296,4 +296,3 @@ class ApiMyProjectCloudLinksTest < ActionDispatch::IntegrationTest
     assert_no_match(/<iframe|<video/, l.recordable.reload.notes.body.to_html)
   end
 end
-end
