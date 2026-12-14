@@ -98,12 +98,13 @@ class ApiMyAcademySeanceTest < ActionDispatch::IntegrationTest
     assert_not_includes champs["repas"], "<iframe"
 
     patch "/api/v1/recordings/#{rec.id}/schedule_entry", headers: ORIGINE, as: :json,
-          params: { schedule_entry: { accommodation_info: champs["hebergement"].sub("Gîte", "Gîte revu"), meals_info: %(<p>Neuf</p>#{cadre}) } }
+          params: { schedule_entry: { accommodation_info: champs["hebergement"].sub("Gîte", "Gîte revu"), meals_info: %(<p>Neuf</p>#{cadre}#{cadre}<iframe src="https://exemple.org/etranger"></iframe>) } }
     assert_response :success
     entree = rec.recordable.reload
     assert_includes entree.accommodation_info.body.to_html, "Gîte revu"
     assert_includes entree.accommodation_info.body.to_html, video, "la vidéo stockée revient telle quelle"
-    assert_no_match(/<iframe/, entree.meals_info.body.to_html, "un cadre brut du client n'est jamais écrit")
+    assert_equal 1, entree.meals_info.body.to_html.scan(cadre).size, "le cadre stocké reste, une seule fois"
+    assert_not_includes entree.meals_info.body.to_html, "etranger", "un cadre brut venu d'ailleurs n'est jamais écrit"
     assert_includes entree.meals_info.body.to_html, "Neuf"
   end
 

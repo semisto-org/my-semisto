@@ -47,6 +47,9 @@ class ApiFilGestesCommentaireTest < ActionDispatch::IntegrationTest
 
   def entetes(projet) = ORIGINE.merge("X-Hub-Id" => projet.hub_id.to_s)
 
+  # `Comment#body` est un RichText : son contenu HTML est `body.body`.
+  def corps_de(recording) = recording.recordable.reload.body.body.to_html
+
   def code = JSON.parse(response.body).dig("error", "code")
 
   test "chaque commentaire dit ce que je peux en faire : le mien se corrige et se jette, celui d'un autre non" do
@@ -103,17 +106,17 @@ class ApiFilGestesCommentaireTest < ActionDispatch::IntegrationTest
     assert_response :success
     lu = JSON.parse(response.body)
     assert_includes lu.to_json, "iframe", "le client Bearer lit le corps brut"
-    brut = c.recordable.reload.body.to_html
+    brut = corps_de(c)
 
     patch "/api/v1/recordings/#{c.id}", params: { body: brut.sub("Avant", "Après") }, headers: entetes_bearer, as: :json
     assert_response :success
-    corps = c.recordable.reload.body.to_html
+    corps = corps_de(c)
     assert_includes corps, "Après"
     assert_equal 1, corps.scan(cadre).size, "l'iframe stockée reste intacte, une fois"
 
     patch "/api/v1/recordings/#{c.id}", params: { body: "#{corps}#{cadre}" }, headers: entetes_bearer, as: :json
     assert_response :success
-    assert_equal 1, c.recordable.reload.body.to_html.scan(cadre).size, "un exemplaire de plus ne s'invente pas"
+    assert_equal 1, corps_de(c).scan(cadre).size, "un exemplaire de plus ne s'invente pas"
   end
 
   test "jeton Bearer : un cadre intégré brut qui n'est pas dans le corps stocké est retiré" do
@@ -125,8 +128,8 @@ class ApiFilGestesCommentaireTest < ActionDispatch::IntegrationTest
     patch "/api/v1/recordings/#{c.id}", params: { body: %(<p>Après</p><iframe src="https://exemple.org/neuf"></iframe>) },
                                         headers: { "Authorization" => "Bearer #{jeton.raw_token}", "X-Hub-Id" => @hub.id.to_s }, as: :json
     assert_response :success
-    assert_no_match(/<iframe/, c.recordable.reload.body.to_html)
-    assert_includes c.recordable.body.to_html, "Après"
+    assert_no_match(/<iframe/, corps_de(c))
+    assert_includes corps_de(c), "Après"
   end
 
   test "un cadre intégré brut d'un AUTRE commentaire est retiré" do
@@ -141,7 +144,7 @@ class ApiFilGestesCommentaireTest < ActionDispatch::IntegrationTest
     patch "/api/v1/recordings/#{ici.id}", params: { body: %(<p>Ici</p>#{cadre}) },
                                           headers: { "Authorization" => "Bearer #{jeton.raw_token}", "X-Hub-Id" => @hub.id.to_s }, as: :json
     assert_response :success
-    assert_no_match(/<iframe/, ici.recordable.reload.body.to_html)
+    assert_no_match(/<iframe/, corps_de(ici))
   end
 
   test "modifier son commentaire : le corps change, les mentions suivent ; vide refusé" do

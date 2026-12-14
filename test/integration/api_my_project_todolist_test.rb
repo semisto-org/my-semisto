@@ -229,9 +229,13 @@ class ApiMyProjectTodolistTest < ActionDispatch::IntegrationTest
     assert_includes l.recordable.reload.description.body.to_html, "Après"
     assert_includes l.recordable.description.body.to_html, video
 
-    ecrire :patch, "/api/v1/todolists/#{l.id}", { description: %(<p>Neuf</p>#{video}) }
+    # Le bloc brut STOCKÉ revient (client Bearer qui a relu le corps), une seule fois ; une autre vidéo brute jamais.
+    autre = %(<video src="https://exemple.org/autre.mp4"></video>)
+    ecrire :patch, "/api/v1/todolists/#{l.id}", { description: %(<p>Neuf</p>#{video}#{video}#{autre}) }
     assert_response :success
-    assert_not_includes l.recordable.reload.description.body.to_html, "<video", "une vidéo brute du client n'est jamais écrite"
+    corps = l.recordable.reload.description.body.to_html
+    assert_equal 1, corps.scan(video).size, "le bloc stocké brut reste, une seule fois"
+    assert_not_includes corps, "autre.mp4", "une vidéo brute du client n'est jamais écrite"
   end
 
   def en_bearer(verbe, chemin, params)
