@@ -355,7 +355,7 @@ function SaisieDuDevis({ d }: { d: Donnees }) {
             <button
               type="submit"
               aria-disabled={ecrire.isPending || undefined}
-              className={`inline-flex min-h-11 items-center rounded-full bg-feuille-700 px-3 font-semibold text-white hover:bg-feuille-600 ${focus}`}
+              className={`inline-flex min-h-11 items-center rounded-full bg-encre px-4 font-bold text-white hover:bg-encre-douce ${focus}`}
             >
               Enregistrer
             </button>

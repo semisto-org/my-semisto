@@ -331,7 +331,7 @@ export function NouveauDirect({ hubId, lien }: { hubId: number | null; lien: (id
         type="button"
         onClick={() => setOuvert(true)}
         aria-haspopup="dialog"
-        className={`inline-flex min-h-11 items-center gap-1 rounded-full px-2 text-xs font-bold text-brand-700 hover:bg-brand-50 ${focus}`}
+        className={`inline-flex min-h-11 items-center gap-1 rounded-lg px-2 text-xs font-bold text-brand-700 hover:bg-brand-50 ${focus}`}
       >
         <span aria-hidden="true" className="text-base leading-none">
           +
@@ -414,7 +414,7 @@ export function NouveauCanal({ hubId, lien }: { hubId: number | null; lien: (id:
         type="button"
         onClick={() => setOuvert(true)}
         aria-haspopup="dialog"
-        className={`inline-flex min-h-11 items-center gap-1 rounded-full px-2 text-xs font-bold text-brand-700 hover:bg-brand-50 ${focus}`}
+        className={`inline-flex min-h-11 items-center gap-1 rounded-lg px-2 text-xs font-bold text-brand-700 hover:bg-brand-50 ${focus}`}
       >
         <span aria-hidden="true" className="text-base leading-none">
           +
