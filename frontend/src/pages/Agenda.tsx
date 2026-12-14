@@ -175,7 +175,7 @@ export function Agenda() {
           </h1>
           <div className="flex flex-wrap items-center gap-2">
             <Link to="/meetings" className={`${boutonBlanc} no-underline`}>
-              Réunions
+              Types de réunions
             </Link>
             <Link to="/events/new" className="inline-flex min-h-11 items-center gap-1.5 rounded-icone bg-vert-action px-3 text-secondaire font-bold text-white no-underline hover:bg-vert-action-fort focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-prune md:min-h-[29px]">
               <span aria-hidden="true">+</span>Nouvel événement
