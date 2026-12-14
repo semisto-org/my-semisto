@@ -222,7 +222,7 @@ function Note({ page, outils }: { page: PageApercu; outils: Outils }) {
         )}
       </div>
       {page.note ? (
-        <p className="m-0 mt-2 whitespace-pre-line rounded-xl bg-tuile-ble px-4 py-3 text-sm text-encre ring-1 ring-inset ring-ton-attention/20/60 [overflow-wrap:anywhere]">{page.note}</p>
+        <p className="m-0 mt-2 whitespace-pre-line rounded-xl bg-tuile-ble px-4 py-3 text-sm text-encre ring-1 ring-inset ring-ton-attention/20 [overflow-wrap:anywhere]">{page.note}</p>
       ) : (
         <p className="m-0 mt-2 text-sm text-texte-discret">Aucune note pour l'instant. Une ligne pour l'équipe : ce qu'il ne faut pas oublier.</p>
       )}
