@@ -42,10 +42,11 @@ export function Avatar({ name, size = 36, color, present = false, annoncer = fal
   );
 }
 
-// Trois visages, puis « +N ». Le nombre total se lit en entier.
-export function AvatarStack({ names, max = 3, size = 26 }: { names: string[]; max?: number; size?: number }) {
+// Trois visages, puis « +N ». Le nombre total se lit en entier. `total`: everyone involved when only some names
+// are known (an agenda event knows its organizers by name and counts its participants).
+export function AvatarStack({ names, max = 3, size = 26, total }: { names: string[]; max?: number; size?: number; total?: number }) {
   const visibles = names.slice(0, max);
-  const reste = names.length - visibles.length;
+  const reste = Math.max(names.length, total ?? 0) - visibles.length;
   return (
     <span className="inline-flex" role="img" aria-label={names.join(", ")}>
       {visibles.map((n, i) => (

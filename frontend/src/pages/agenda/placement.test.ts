@@ -1,0 +1,61 @@
+import { describe, expect, it } from "vitest";
+import { enTete, minutesDe, placer, plageHoraire } from "./placement";
+
+// Instants written in UTC; Brussels is UTC+1 in winter, UTC+2 in summer.
+const ev = (id: number, starts_at: string, ends_at: string | null, all_day = false) => ({ id, starts_at, ends_at, all_day });
+
+describe("placement de la grille de la semaine", () => {
+  it("lit les heures à Bruxelles, été comme hiver", () => {
+    expect(minutesDe("2026-12-02T08:30:00Z")).toBe(9 * 60 + 30);
+    expect(minutesDe("2026-07-02T08:30:00Z")).toBe(10 * 60 + 30);
+  });
+
+  it("un seul événement prend toute la colonne", () => {
+    const [p] = placer([ev(1, "2026-12-02T08:00:00Z", "2026-12-02T10:00:00Z")]);
+    expect(p).toMatchObject({ debut: 9 * 60, fin: 11 * 60, colonne: 0, colonnes: 1 });
+  });
+
+  it("deux événements simultanés se partagent la largeur sans se recouvrir", () => {
+    const places = placer([ev(1, "2026-12-02T08:00:00Z", "2026-12-02T10:00:00Z"), ev(2, "2026-12-02T09:00:00Z", "2026-12-02T11:00:00Z")]);
+    expect(places.map((p) => [p.e.id, p.colonne, p.colonnes])).toEqual([
+      [1, 0, 2],
+      [2, 1, 2],
+    ]);
+  });
+
+  it("une chaîne de chevauchements reste un groupe, et une colonne libérée se réutilise", () => {
+    const places = placer([
+      ev(1, "2026-12-02T08:00:00Z", "2026-12-02T09:00:00Z"),
+      ev(2, "2026-12-02T08:30:00Z", "2026-12-02T10:00:00Z"),
+      ev(3, "2026-12-02T09:00:00Z", "2026-12-02T09:30:00Z"),
+    ]);
+    const par = Object.fromEntries(places.map((p) => [p.e.id, p]));
+    expect(par[1]).toMatchObject({ colonne: 0, colonnes: 2 });
+    expect(par[2]).toMatchObject({ colonne: 1, colonnes: 2 });
+    expect(par[3]).toMatchObject({ colonne: 0, colonnes: 2 });
+  });
+
+  it("deux événements qui se touchent ne se partagent pas la colonne", () => {
+    const places = placer([ev(1, "2026-12-02T08:00:00Z", "2026-12-02T08:30:00Z"), ev(2, "2026-12-02T08:30:00Z", "2026-12-02T09:00:00Z")]);
+    expect(places.every((p) => p.colonnes === 1 && p.colonne === 0)).toBe(true);
+  });
+
+  it("un événement sans fin dure une heure, un très court une demi-heure", () => {
+    expect(placer([ev(1, "2026-12-02T08:00:00Z", null)])[0]).toMatchObject({ debut: 540, fin: 600 });
+    expect(placer([ev(1, "2026-12-02T08:00:00Z", "2026-12-02T08:05:00Z")])[0]).toMatchObject({ debut: 540, fin: 570 });
+  });
+
+  it("journée entière et événement sur deux jours vont en tête ; finir à minuit reste dans la journée", () => {
+    expect(enTete(ev(1, "2026-12-02T00:00:00Z", "2026-12-02T00:00:00Z", true))).toBe(true);
+    expect(enTete(ev(2, "2026-12-02T16:00:00Z", "2026-12-03T09:00:00Z"))).toBe(true);
+    expect(enTete(ev(3, "2026-12-02T08:00:00Z", "2026-12-02T10:00:00Z"))).toBe(false);
+    // 21:00 to midnight, Brussels time.
+    expect(enTete(ev(4, "2026-12-02T20:00:00Z", "2026-12-02T23:00:00Z"))).toBe(false);
+    expect(placer([ev(4, "2026-12-02T20:00:00Z", "2026-12-02T23:00:00Z")])[0]).toMatchObject({ debut: 21 * 60, fin: 24 * 60 });
+  });
+
+  it("la plage est 8 h à 19 h, élargie pour ne rien couper", () => {
+    expect(plageHoraire([])).toEqual([8, 19]);
+    expect(plageHoraire([{ debut: 7 * 60 + 30, fin: 9 * 60 }, { debut: 20 * 60, fin: 21 * 60 + 15 }])).toEqual([7, 22]);
+  });
+});

@@ -22,6 +22,7 @@ import { phraseDeSaison } from "../lib/saisons";
 import { useAnnouncer } from "../lib/announce";
 import { AVenir } from "./agenda/AVenir";
 import { lireAdresse } from "./agenda/adresse";
+import { GrilleSemaine } from "./agenda/GrilleSemaine";
 import { ChoixDePersonne, ChoixDeProjets, FiltreTexte, projetsConnus } from "./agenda/Filtres";
 import { useFocusALArrivee } from "./projet/annonceDArrivee";
 import "../styles/espace-membre.css";
@@ -62,6 +63,7 @@ export function Agenda() {
   const agenda = useAgenda(debut, fin, filtres);
   const choix = useFiltresAgenda();
   const [annonce, annoncer] = useAnnouncer();
+  const ecranLarge = useEcranLarge();
 
   const [hubsEteints, setHubsEteints] = useState<Set<number>>(new Set());
 
@@ -279,6 +281,8 @@ export function Agenda() {
             Réessayer
           </button>
         </div>
+      ) : vue === "semaine" && ecranLarge ? (
+        <GrilleSemaine jours={joursEntre(debut, fin)} donnees={donnees!} evenements={visibles} taches={tachesVisibles} aujourdhui={aujourdhui} nomDuHub={nomDuHub} />
       ) : vue === "semaine" ? (
         <Semaine jours={joursEntre(debut, fin)} donnees={donnees!} evenements={visibles} taches={tachesVisibles} aujourdhui={aujourdhui} nomDuHub={nomDuHub} />
       ) : (
@@ -288,6 +292,21 @@ export function Agenda() {
       {donnees && <AVenir donnees={donnees} couleurDe={couleurDe} nomDuHub={nomDuHub} polesLits={polesLits} hubsEteints={hubsEteints} />}
     </div>
   );
+}
+
+// From md up the week is an hourly grid; on a phone it stays a list by day (#381, as the mobile mockup).
+const ECRAN_LARGE = "(min-width: 48rem)";
+function useEcranLarge(): boolean {
+  const lire = () => typeof window.matchMedia === "function" && window.matchMedia(ECRAN_LARGE).matches;
+  const [large, setLarge] = useState(lire);
+  useEffect(() => {
+    if (typeof window.matchMedia !== "function") return;
+    const requete = window.matchMedia(ECRAN_LARGE);
+    const suivre = () => setLarge(requete.matches);
+    requete.addEventListener("change", suivre);
+    return () => requete.removeEventListener("change", suivre);
+  }, []);
+  return large;
 }
 
 function bascule<T>(s: Set<T>, v: T): Set<T> {
