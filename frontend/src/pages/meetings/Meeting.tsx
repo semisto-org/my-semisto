@@ -42,7 +42,7 @@ const lien = `underline ${focus}`;
 
 // The same page serves an event (`/events/:id`, where Agenda, Accueil and Tout
 // lead) and a meeting (`/meetings/:id`): outside meeting mode, the wording is
-// the event's, and the breadcrumb skips « Réunions ».
+// the event's, and the breadcrumb skips « Types de réunions ».
 export function Meeting() {
   const { id } = useParams();
   const parEvenement = useMatch("/events/:id") !== null;
@@ -51,7 +51,7 @@ export function Meeting() {
   const reunion = m ? m.meeting_mode : !parEvenement;
   const steps = [
     { label: "Agenda", to: "/agenda" },
-    ...(reunion ? [{ label: "Réunions", to: "/meetings" }] : []),
+    ...(reunion ? [{ label: "Types de réunions", to: "/meetings" }] : []),
     ...(m?.type && reunion ? [{ label: m.type.name, to: m.type.url.replace(/^\/app/, "") }] : []),
   ];
   return (

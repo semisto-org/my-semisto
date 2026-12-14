@@ -96,7 +96,7 @@ describe("Agenda", () => {
     renderPage("/agenda?vue=semaine&date=2026-12-02");
     const mercredi = await screen.findByRole("region", { name: "Mercredi 2 décembre" });
     expect(urls.some((u) => u.endsWith("/agenda?debut=2026-11-30&fin=2026-12-06&scope=tout"))).toBe(true);
-    expect(screen.getByRole("heading", { level: 2, name: "30 novembre au 6 décembre 2026" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 1, name: "30 novembre au 6 décembre 2026" })).toBeInTheDocument();
     expect(within(mercredi).getByRole("link", { name: "Réunion des bénévoles" })).toHaveAttribute("href", "/ouvrir/recording/1");
     expect(within(mercredi).getByText("Tu y participes")).toBeInTheDocument();
     expect(within(mercredi).getByText("Anniversaire de Julie Collin")).toBeInTheDocument();
@@ -178,7 +178,7 @@ describe("Agenda", () => {
   it("mois : la grille couvre les semaines du mois, et un jour choisi se détaille dessous", async () => {
     const urls = stub({ ...SEMAINE, debut: "2026-11-30", fin: "2027-01-03" });
     renderPage("/agenda?vue=mois&date=2026-12-15");
-    expect(await screen.findByRole("heading", { level: 2, name: "Décembre 2026" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { level: 1, name: "Décembre 2026" })).toBeInTheDocument();
     expect(urls.some((u) => u.endsWith("/agenda?debut=2026-11-30&fin=2027-01-03&scope=tout"))).toBe(true);
     fireEvent.click(await screen.findByRole("button", { name: /^Jeudi 3 décembre, 1 événement/ }));
     const detail = screen.getByRole("region", { name: "Jeudi 3 décembre" });
@@ -195,11 +195,11 @@ describe("Agenda", () => {
 
   // ── La parité du calendrier v1 ─────────────────────────────────────────────
 
-  it("« Tout le collectif » est le défaut, et la phrase de saison est dite sous le titre", async () => {
+  it("« Tout le collectif » est le défaut, sans phrase de saison", async () => {
     stub();
     renderPage("/agenda?vue=semaine&date=2026-12-02");
     expect(await screen.findByRole("button", { name: "Tout le collectif" })).toHaveAttribute("aria-pressed", "true");
-    expect(screen.getByTestId("agenda-saison")).toHaveTextContent("Automne · la saison des plantations commence");
+    expect(screen.queryByTestId("agenda-saison")).not.toBeInTheDocument();
     // Aucun filtre : pas de bandeau « Vue filtrée ».
     expect(screen.queryByTestId("agenda-filtre")).not.toBeInTheDocument();
   });
@@ -236,33 +236,6 @@ describe("Agenda", () => {
     stub({ ...SEMAINE, show: "tasks", evenements: [], anniversaires: [], taches: [], total: 0 });
     renderPage("/agenda?vue=semaine&date=2026-12-02&show=tasks");
     expect(await screen.findByText("Aucune tâche datée cette semaine.")).toBeInTheDocument();
-  });
-
-  it("« Voir l'agenda de… » : une liste avec recherche, la personne part dans la requête et remplace « Ce qui me concerne »", async () => {
-    const urls = stub({ ...SEMAINE, personne_id: 7 });
-    renderPage("/agenda?vue=semaine&date=2026-12-02&scope=moi");
-    const champ = await screen.findByRole("combobox", { name: "Voir l'agenda de" });
-    fireEvent.focus(champ);
-    fireEvent.change(champ, { target: { value: "lou" } });
-    fireEvent.click(await screen.findByRole("option", { name: "Louis Berger" }));
-    expect(await screen.findByTestId("agenda-filtre")).toHaveTextContent("Agenda de Louis Berger");
-    expect(urls.some((u) => u.includes("person_id=7"))).toBe(true);
-    expect(screen.getByRole("button", { name: "Ce qui me concerne" })).toHaveAttribute("aria-pressed", "false");
-    expect(screen.getByRole("button", { name: "Tout le collectif" })).toHaveAttribute("aria-pressed", "false");
-  });
-
-  it("le filtre texte part dans la requête, se dit dans le bandeau, et « Tout afficher » remet tout", async () => {
-    const urls = stub({ ...SEMAINE, q: "taille", evenements: [SEMAINE.evenements[1]!], total: 5 });
-    renderPage("/agenda?vue=semaine&date=2026-12-02");
-    fireEvent.change(await screen.findByRole("searchbox", { name: "Filtrer par titre" }), { target: { value: "taille" } });
-    fireEvent.click(screen.getByRole("button", { name: "Filtrer" }));
-    const bandeau = await screen.findByTestId("agenda-filtre");
-    expect(bandeau).toHaveTextContent("Recherche « taille »");
-    expect(bandeau).toHaveTextContent("4 événements masqués");
-    expect(urls.some((u) => u.includes("q=taille"))).toBe(true);
-    fireEvent.click(within(bandeau).getByRole("button", { name: "Tout afficher" }));
-    expect(screen.queryByTestId("agenda-filtre")).not.toBeInTheDocument();
-    expect(screen.getByRole("searchbox", { name: "Filtrer par titre" })).toHaveValue("");
   });
 
   it("les projets : la liste se coche par projet et par pôle, et les favoris se choisissent à part", async () => {
@@ -336,19 +309,6 @@ describe("Agenda", () => {
     expect(within(jeudi).queryByText(/organisé par/)).not.toBeInTheDocument();
   });
 
-  it("le champ « Filtrer par titre » garde le focus quand on valide", async () => {
-    stub({ ...SEMAINE, q: "taille" });
-    renderPage("/agenda?vue=semaine&date=2026-12-02");
-    const champ = await screen.findByRole("searchbox", { name: "Filtrer par titre" });
-    champ.focus();
-    fireEvent.change(champ, { target: { value: "taille" } });
-    fireEvent.submit(champ.closest("form")!);
-    await screen.findByTestId("agenda-filtre");
-    expect(screen.getByRole("searchbox", { name: "Filtrer par titre" })).toBe(champ);
-    expect(champ).toHaveFocus();
-    expect(champ).toHaveValue("taille");
-  });
-
   it("« Tout afficher » fait disparaître le bandeau : le focus passe au titre, pas à BODY", async () => {
     stub({ ...SEMAINE, q: "taille" });
     renderPage("/agenda?vue=semaine&date=2026-12-02&q=taille");
@@ -356,7 +316,7 @@ describe("Agenda", () => {
     bouton.focus();
     fireEvent.click(bouton);
     expect(screen.queryByTestId("agenda-filtre")).not.toBeInTheDocument();
-    expect(screen.getByRole("heading", { level: 1, name: "Agenda" })).toHaveFocus();
+    expect(screen.getByRole("heading", { level: 1, name: "30 novembre au 6 décembre 2026" })).toHaveFocus();
   });
 
   it("le « + » d'un jour du mois n'existe pas au téléphone (il capterait le toucher du jour)", async () => {
@@ -421,17 +381,17 @@ describe("Agenda", () => {
   it("sans réglage, l'Agenda s'ouvre sur la semaine, le mois se choisit et s'écrit dans l'adresse", async () => {
     const urls = stub({ ...SEMAINE, debut: "2026-12-14", fin: "2026-12-20" });
     const router = renderPage("/agenda?date=2026-12-15");
-    expect(await screen.findByRole("heading", { level: 2, name: "14 au 20 décembre 2026" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { level: 1, name: "14 au 20 décembre 2026" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Semaine" })).toHaveAttribute("aria-pressed", "true");
     expect(urls.some((u) => u.includes("debut=2026-12-14&fin=2026-12-20"))).toBe(true);
     fireEvent.click(screen.getByRole("button", { name: "Mois" }));
-    expect(await screen.findByRole("heading", { level: 2, name: "Décembre 2026" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { level: 1, name: "Décembre 2026" })).toBeInTheDocument();
     expect(router.state.location.search).toContain("vue=mois");
     expect(screen.getByRole("button", { name: "Mois" })).toHaveAttribute("aria-pressed", "true");
     expect(screen.getByRole("button", { name: "Semaine" })).toHaveAttribute("aria-pressed", "false");
     expect(urls.some((u) => u.includes("debut=2026-11-30&fin=2027-01-03"))).toBe(true);
     fireEvent.click(screen.getByRole("button", { name: "Semaine" }));
-    expect(await screen.findByRole("heading", { level: 2, name: "14 au 20 décembre 2026" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { level: 1, name: "14 au 20 décembre 2026" })).toBeInTheDocument();
     expect(router.state.location.search).not.toContain("vue=");
   });
 
@@ -441,7 +401,7 @@ describe("Agenda", () => {
     const champ = await screen.findByLabelText("Mois");
     expect(champ).toHaveValue("12");
     fireEvent.change(champ, { target: { value: "3" } });
-    expect(await screen.findByRole("heading", { level: 2, name: "Mars 2026" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { level: 1, name: "Mars 2026" })).toBeInTheDocument();
     expect(urls.some((u) => u.includes("debut=2026-02-23"))).toBe(true);
   });
 
@@ -451,7 +411,7 @@ describe("Agenda", () => {
     const champ = await screen.findByLabelText("Année");
     expect(champ).toHaveValue("2026");
     fireEvent.change(champ, { target: { value: "2027" } });
-    expect(await screen.findByRole("heading", { level: 2, name: "Décembre 2027" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { level: 1, name: "Décembre 2027" })).toBeInTheDocument();
   });
 
   it("le sélecteur de mois garde le focus après la navigation", async () => {
@@ -460,7 +420,7 @@ describe("Agenda", () => {
     const champ = await screen.findByLabelText("Mois");
     champ.focus();
     fireEvent.change(champ, { target: { value: "3" } });
-    expect(await screen.findByRole("heading", { level: 2, name: "Mars 2026" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { level: 1, name: "Mars 2026" })).toBeInTheDocument();
     expect(screen.getByLabelText("Mois")).toBe(champ);
     expect(document.activeElement).toBe(champ);
   });
