@@ -32,6 +32,7 @@
     "neutral": {
       "_name": "Loam",
       "_concept": "Brun-gris chaud tiré de la terre humide — remplace le stone froid de Tailwind. Donne de la chaleur organique aux surfaces, évoque les carnets de terrain.",
+      "_react": "Front React v2 (frontend/src/styles/app.css) : les crans 400 à 950 pointent sur la famille encre (400 #65627a, 500 #534f6b, 600 #45415f, 700 #3c3956, 800 #312e4a, 900 #2b2840, 950 #1d1b2c), voir DESIGN.md « Anciens jetons ». Les valeurs ci-dessous restent celles de Rails (app/assets/tailwind/application.css) et des e-mails.",
       "50":  "#f7f5f2",
       "100": "#ede9e3",
       "200": "#dbd3c9",

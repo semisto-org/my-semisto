@@ -27,11 +27,11 @@ export function RecettesDepenses() {
 const TOTAL_TONS = { revenues: "text-feuille-700", expenses: "text-danger-700" } as const;
 const NUANCES = {
   revenues: ["bg-feuille-600 text-white", "bg-feuille-400 text-loam-900", "bg-feuille-200 text-loam-900"],
-  expenses: ["bg-loam-600 text-white", "bg-loam-400 text-loam-900", "bg-loam-200 text-loam-900"],
+  expenses: ["bg-humus-600 text-white", "bg-humus-400 text-loam-900", "bg-humus-200 text-loam-900"],
 } as const;
 const PASTILLES = {
   revenues: ["bg-feuille-600", "bg-feuille-400", "bg-feuille-200"],
-  expenses: ["bg-loam-600", "bg-loam-400", "bg-loam-200"],
+  expenses: ["bg-humus-600", "bg-humus-400", "bg-humus-200"],
 } as const;
 const DELTA_TONS = { good: "text-feuille-700", bad: "text-danger-700", neutral: "text-loam-600" } as const;
 
