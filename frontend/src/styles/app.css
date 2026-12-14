@@ -228,6 +228,9 @@
   --color-texte-rail: #d9d7e6;
   --shadow-rail: 0 18px 40px rgba(43, 40, 64, 0.35);
   --shadow-rail-actif: 0 6px 16px rgba(0, 0, 0, 0.25);
+  /* My Bar (DESIGN.md, « Elevation & Depth »): the floating ink pill, and its panels above it. */
+  --shadow-my-bar: 0 14px 36px rgba(43, 40, 64, 0.32);
+  --shadow-my-bar-panel: 0 24px 60px rgba(43, 40, 64, 0.3), 0 0 0 1px rgba(43, 40, 64, 0.06);
   --font-editorial: "EB Garamond", Georgia, "Times New Roman", serif;
 }
 

@@ -25,7 +25,10 @@ const BAR = {
   my_bar: {
     date: "2026-12-01",
     tasks: { today: 3, overdue: 1, week: 1 },
-    next_event: null,
+    next_event: {
+      id: 11, title: "Coordination Academy", starts_at: "2026-12-01T14:00:00+01:00", ends_at: "2026-12-01T15:00:00+01:00",
+      location: null, video_url: "https://meet.exemple.org/abc", openable: true, hub_id: 1, state: "soon",
+    },
     poles: [{ key: "transversal", label: "Transversal", color: "#5b5781" }],
     events: [
       event(10, "Réunion de coordination", "2026-12-01T09:00:00+01:00", "2026-12-01T10:00:00+01:00"),
@@ -219,6 +222,32 @@ describe("the My Bar", () => {
     await waitFor(() => expect(calls.some((c) => c.url.endsWith("/my/bar"))).toBe(true));
     await act(async () => {});
     expect(screen.queryByTestId("my-bar-event-pill")).toBeNull();
+  });
+
+  it("the pill follows the server's next event only (one source)", async () => {
+    const sansSuivant = { my_bar: { ...BAR.my_bar, next_event: null } };
+    vi.stubGlobal("fetch", vi.fn().mockImplementation((url: string) =>
+      Promise.resolve(new Response(JSON.stringify(String(url).endsWith("/me") ? ME : String(url).endsWith("/my/bar") ? sansSuivant : {}), { status: 200 })),
+    ));
+    window.localStorage.setItem(EXPANDED_KEY, "1");
+    renderBar();
+    await bar();
+    await act(async () => {});
+    expect(screen.queryByTestId("my-bar-event-pill")).toBeNull();
+  });
+
+  it("a cancelled event is announced as cancelled, its text keeps its contrast", async () => {
+    const annule = { my_bar: { ...BAR.my_bar, events: [event(20, "Atelier annulé", "2026-12-01T16:00:00+01:00", null, { cancelled: true })] } };
+    vi.stubGlobal("fetch", vi.fn().mockImplementation((url: string) =>
+      Promise.resolve(new Response(JSON.stringify(String(url).endsWith("/me") ? ME : String(url).endsWith("/my/bar") ? annule : {}), { status: 200 })),
+    ));
+    window.localStorage.setItem(EXPANDED_KEY, "1");
+    renderBar();
+    fireEvent.click(within(await bar()).getByRole("button", { name: "Agenda" }));
+    const row = await screen.findByTestId("my-bar-event");
+    expect(row).toHaveTextContent("(annulé)");
+    expect(row).not.toHaveTextContent("(terminé)");
+    expect(row.className).not.toContain("opacity");
   });
 
   it("the Agenda panel strikes a finished event and highlights the next one with « Rejoindre »", async () => {

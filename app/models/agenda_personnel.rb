@@ -38,10 +38,13 @@ class AgendaPersonnel
 
   attr_reader :user, :debut, :fin, :scope, :show
 
-  def initialize(user, debut:, fin:, scope: "tout", show: nil, person_id: nil, q: nil, project_ids: nil, starred: false, avec_abonnements: false)
+  def initialize(user, debut:, fin:, scope: "tout", show: nil, person_id: nil, q: nil, project_ids: nil, starred: false, avec_abonnements: false, visio_notes: false)
     @user = user
     # Le jeton iCal est PERMANENT : il ne sort que vers la session de l'écran, jamais vers un jeton Bearer.
     @avec_abonnements = avec_abonnements
+    # The notes of an event (where a video link may live) are read on the meeting
+    # page, which requires projecto: without it, only the location gives a link.
+    @visio_notes = visio_notes
     @debut = debut
     @fin = [ fin, debut + MAX_JOURS ].min
     @show = SHOWS.include?(show) ? show : (user.view_preference("general").presence_in(SHOWS) || "events")
@@ -157,6 +160,14 @@ class AgendaPersonnel
     end
   end
 
+  # The link to join: the location's, or the notes' when the reader may read
+  # them (`ScheduleEntry#meeting_url`), and only while it can still be joined.
+  def lien_visio(entry)
+    return nil if entry.cancelled? || entry.meeting_ended?
+
+    @visio_notes ? entry.meeting_url : entry.location.to_s[%r{https?://[^\s]+}]
+  end
+
   # The pole keys met so far (events and tasks already read), with label and
   # colour: the legend of what was returned, without reading every project.
   def poles_seen = (@libelles || {}).values
@@ -262,8 +273,8 @@ class AgendaPersonnel
       openable: ouvrable, website_url: (ouvrable ? nil : site),
       # The video link of the meeting page (`MeetingPageResource#video_url`): only
       # while the meeting can still be joined, and only for an event whose page
-      # the reader may open (its notes, where the link may live, are on that page).
-      video_url: (e.meeting_url if ouvrable && e.joinable?)
+      # the reader may open. Read in the notes only for a projecto reader.
+      video_url: (lien_visio(e) if ouvrable)
     }
   end
 

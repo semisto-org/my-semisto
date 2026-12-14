@@ -1,8 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import { useLocation } from "react-router";
-import type { Evenement } from "../api/agenda";
 import { useMe } from "../api/me";
-import { useMyBar, type MyBarSummary } from "../api/myBar";
+import { useMyBar, type MyBarSummary, type NextEvent } from "../api/myBar";
 import { ouvrirRecording } from "../lib/v1";
 import { Avatar } from "../ui/Avatar";
 import { CountBadge } from "../ui/Chip";
@@ -13,7 +12,7 @@ import { HoursPanel } from "./myBar/HoursPanel";
 import { NotesPanel } from "./myBar/NotesPanel";
 import { Panel } from "./myBar/Panel";
 import { TasksPanel } from "./myBar/TasksPanel";
-import { clock, isOngoing, nextEvent, startsSoon } from "./myBar/time";
+import { clock, isOngoing, liveNext, startsSoon } from "./myBar/time";
 
 // « My Bar », the personal bar floating at the bottom of every team screen, from
 // `md` up (mockups MyBarTaches, MyBarAgenda, and `.mybar/.mbf/.mbt` in Projet).
@@ -180,10 +179,17 @@ function DesktopBar({ docked }: { docked: boolean }) {
 
   const data = summary.data;
   const todayCount = data?.tasks.today ?? 0;
-  const next = data ? nextEvent(data.events, data.date, now) : null;
+  // One source: the server's next event; the clock only retires it once over,
+  // and the summary is read again for the following one.
+  const next = liveNext(data?.next_event, now);
+  const retired = !!data?.next_event && !next;
+  const { refetch } = summary;
+  useEffect(() => {
+    if (retired) void refetch();
+  }, [retired, data?.next_event?.id, refetch]);
   const soon = !!next && startsSoon(next, now);
   const name = me.data?.name ?? "";
-  const shell = `sur-encre fixed bottom-[14px] z-20 hidden items-center rounded-full bg-encre text-white shadow-[0_14px_36px_rgba(43,40,64,0.32)] md:flex print:hidden`;
+  const shell = `sur-encre fixed bottom-[14px] z-20 hidden items-center rounded-full bg-encre text-white shadow-my-bar md:flex print:hidden`;
 
   if (!expanded) {
     const parts = [todayCount > 0 ? `${todayCount} tâche${todayCount > 1 ? "s" : ""} pour aujourd'hui` : null, soon && next ? `${next.title} à ${clock(next.starts_at)}` : null].filter(Boolean);
@@ -202,11 +208,11 @@ function DesktopBar({ docked }: { docked: boolean }) {
             <Avatar name={name || "?"} size={30} outline={false} />
           </span>
           {todayCount > 0 && (
-            <span aria-hidden="true" className="-ml-3.5 -mt-5 rounded-full bg-alerte px-1 text-[9.5px] font-black text-white">
+            <span aria-hidden="true" className="-ml-3.5 -mt-5 rounded-full bg-alerte px-1 text-compteur font-black text-white">
               {todayCount > 99 ? "99+" : todayCount}
             </span>
           )}
-          {soon && <span aria-hidden="true" data-testid="my-bar-dot" className="h-[7px] w-[7px] rounded-full bg-bourgeon shadow-[0_0_0_3px_rgba(223,232,184,0.25)]" />}
+          {soon && <span aria-hidden="true" data-testid="my-bar-dot" className="h-[7px] w-[7px] rounded-full bg-bourgeon ring-[3px] ring-bourgeon/25" />}
           <span aria-hidden="true" className="inline-flex rotate-180 text-texte-sur-encre">
             <Icon name="chevronBas" size={16} />
           </span>
@@ -223,7 +229,7 @@ function DesktopBar({ docked }: { docked: boolean }) {
         data-testid="my-bar"
         data-state="expanded"
         data-docked={docked ? "" : undefined}
-        className={`${shell} left-[88px] h-[60px] gap-1 px-2 ${docked ? "right-[calc(26rem+2.5rem)]" : "right-6"}`}
+        className={`${shell} left-[88px] h-14 gap-1 px-2 ${docked ? "right-[calc(26rem+2.5rem)]" : "right-6"}`}
       >
         <span className={`flex h-11 min-w-0 flex-none items-center gap-2.5 pl-1 pr-3 ${docked ? "" : "lg:mr-1.5 lg:border-r lg:border-white/14 lg:pr-3.5"}`}>
           <span className="inline-flex rounded-full shadow-[0_0_0_2px_var(--color-bourgeon)]">
@@ -293,12 +299,12 @@ function PanelBody({ which, summary, now, onNavigate, giveFocusBack }: { which: 
 
 // The pill of the next event (`.evp`): « 14:00 · <title> », its state, and the
 // video button. Absent without an event still to come today.
-function EventPill({ next, now, compact }: { next: Evenement; now: Date; compact: boolean }) {
-  const ongoing = isOngoing(next, now);
+function EventPill({ next, now, compact }: { next: NextEvent; now: Date; compact: boolean }) {
+  const ongoing = isOngoing({ ...next, all_day: false, cancelled: false }, now);
   const state = ongoing ? "En cours" : "Bientôt";
   const text = (
     <>
-      <span className="text-[11px] font-black uppercase tracking-[0.05em]">{state}</span>
+      <span className="text-sur-titre font-black uppercase tracking-[0.05em]">{state}</span>
       <span className={compact ? "sr-only" : "min-w-0 truncate"}>
         {clock(next.starts_at)} · {next.title}
       </span>

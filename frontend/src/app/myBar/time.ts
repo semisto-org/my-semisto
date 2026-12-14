@@ -1,5 +1,5 @@
 import type { Evenement } from "../../api/agenda";
-import { ajouterJours, ecartEnJours, echeance, FUSEAU, jourDe } from "../../lib/dates";
+import { ajouterJours, ecartEnJours, echeance, FUSEAU } from "../../lib/dates";
 
 // The clock rules of the My Bar, in one place: the bar, its pill and the
 // Agenda panel read the same answers. The server says the same at request
@@ -25,13 +25,16 @@ export function isOver(e: Timed, now: Date): boolean {
   return timed(e) && (!!e.ended || eventEnd(e) <= now);
 }
 
-// Today's first event still to come or under way.
-export function nextEvent<E extends Timed>(events: E[], today: string, now: Date): E | null {
-  return events.find((e) => timed(e) && jourDe(e.starts_at) === today && !isOver(e, now)) ?? null;
+// The server says which event comes next (`next_event` of GET /my/bar); the
+// clock only says when it is over, until the next read brings the following one.
+export function liveNext<E extends Pick<Evenement, "starts_at" | "ends_at">>(next: E | null | undefined, now: Date): E | null {
+  if (!next) return null;
+  return isOver({ ...next, all_day: false, cancelled: false }, now) ? null : next;
 }
 
-export function startsSoon(e: Timed, now: Date): boolean {
-  return isOngoing(e, now) || (timed(e) && new Date(e.starts_at).getTime() - now.getTime() <= SOON && !isOver(e, now));
+export function startsSoon(e: Pick<Evenement, "starts_at" | "ends_at">, now: Date): boolean {
+  const t = { ...e, all_day: false, cancelled: false };
+  return isOngoing(t, now) || (new Date(e.starts_at).getTime() - now.getTime() <= SOON && !isOver(t, now));
 }
 
 // « Dans 2 h 45 », « Dans 20 min », « Dans 1 h ».

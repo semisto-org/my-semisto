@@ -5,7 +5,7 @@ import { ouvrirRecording } from "../../lib/v1";
 import { AvatarStack } from "../../ui/Avatar";
 import { Icon } from "../../ui/Icon";
 import { groupHeading, meta } from "./Panel";
-import { clock, dayHeading, inHowLong, isOngoing, isOver, nextEvent } from "./time";
+import { clock, dayHeading, inHowLong, isOngoing, isOver, liveNext } from "./time";
 
 // « Agenda » of the My Bar (mockup MyBarAgenda): « Mon agenda » from today for
 // seven days (the events of GET /my/bar). A finished event is greyed and struck
@@ -15,7 +15,7 @@ import { clock, dayHeading, inHowLong, isOngoing, isOver, nextEvent } from "./ti
 export function AgendaPanel({ summary, now }: { summary: MyBarSummary | undefined; now: Date }) {
   if (!summary) return <p className={`${meta} mt-3`}>Chargement…</p>;
   const today = summary.date;
-  const next = nextEvent(summary.events, today, now);
+  const next = liveNext(summary.next_event, now);
   // An event begun before today and still on is announced today.
   const days = new Map<string, Evenement[]>();
   for (const e of summary.events) {
@@ -61,10 +61,11 @@ function EventRow({ e, now, next, poles }: { e: Evenement; now: Date; next: bool
     <li
       data-testid="my-bar-event"
       data-state={over ? "over" : next ? "next" : "later"}
-      className={`flex min-h-11 items-center gap-3 rounded-[14px] px-2.5 py-2 ${next ? "bg-tuile-pousse/60" : ""} ${over ? "opacity-60" : ""}`}
+      className={`flex min-h-11 items-center gap-3 rounded-menu px-2.5 py-2 ${next ? "bg-tuile-pousse/60" : ""}`}
     >
       <span className="w-[46px] flex-none text-secondaire font-black tabular-nums">{e.all_day ? "" : clock(e.starts_at)}</span>
-      <span aria-hidden="true" className="w-1 flex-none self-stretch rounded" style={{ background: color }} />
+      {/* A past or cancelled event dims its tint, never its text (DESIGN.md, « Agenda »). */}
+      <span aria-hidden="true" className={`w-1 flex-none self-stretch rounded ${over ? "opacity-35" : ""}`} style={{ background: color }} />
       <span className="min-w-0 flex-1">
         {href ? (
           <a
@@ -77,7 +78,7 @@ function EventRow({ e, now, next, poles }: { e: Evenement; now: Date; next: bool
         ) : (
           <b className={`block truncate text-courant font-bold ${over ? "line-through" : ""}`}>{e.title}</b>
         )}
-        {over && <span className="sr-only">(terminé)</span>}
+        {over && <span className="sr-only">{e.cancelled ? "(annulé)" : "(terminé)"}</span>}
         {status && <small className={meta}>{status}</small>}
       </span>
       {next && e.video_url && (

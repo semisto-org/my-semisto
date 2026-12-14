@@ -6,7 +6,7 @@ module Api
     # session (member only) is refused, like every team surface.
     class MyBarController < BaseController
       def show
-        render json: { my_bar: MyBar.new(Current.user, Current.hub, hours: @current_api_token.scope?(:projecto, Current.hub)).as_json }
+        render json: { my_bar: MyBar.new(Current.user, Current.hub, projecto: @current_api_token.scope?(:projecto, Current.hub)).as_json }
       end
     end
   end

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { dayHeading, dueLabel, inHowLong, isOngoing, isOver, nextEvent, startsSoon } from "./time";
+import { dayHeading, dueLabel, inHowLong, isOngoing, isOver, liveNext, startsSoon } from "./time";
 
 const ev = (id: number, starts: string, ends: string | null, extra: Partial<{ all_day: boolean; cancelled: boolean; ended: boolean }> = {}) => ({
   id,
@@ -28,16 +28,11 @@ describe("the clock of the My Bar", () => {
     expect(isOver(ev(1, "2026-12-01T11:00:00+01:00", "2026-12-01T13:00:00+01:00", { ended: true }), NOW)).toBe(true);
   });
 
-  it("the next event is today's first not over, never all-day, cancelled or tomorrow's", () => {
-    const events = [
-      ev(1, "2026-12-01T09:00:00+01:00", "2026-12-01T10:00:00+01:00"),
-      ev(2, "2026-12-01T00:00:00+01:00", null, { all_day: true }),
-      ev(3, "2026-12-01T13:00:00+01:00", null, { cancelled: true }),
-      ev(4, "2026-12-01T14:00:00+01:00", "2026-12-01T15:00:00+01:00"),
-      ev(5, "2026-12-02T09:00:00+01:00", null),
-    ];
-    expect(nextEvent(events, TODAY, NOW)?.id).toBe(4);
-    expect(nextEvent(events.slice(4), TODAY, NOW)).toBeNull();
+  it("the server's next event stays until the clock says it is over", () => {
+    const next = ev(4, "2026-12-01T14:00:00+01:00", "2026-12-01T15:00:00+01:00");
+    expect(liveNext(next, NOW)?.id).toBe(4);
+    expect(liveNext(next, new Date("2026-12-01T14:00:00Z"))).toBeNull();
+    expect(liveNext(null, NOW)).toBeNull();
   });
 
   it("the dot lights within the hour before the start, and during the event", () => {

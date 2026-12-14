@@ -10,7 +10,8 @@
 #     that is not over (all-day and cancelled events never count);
 #   · `hours_today` is the sum of my timesheets of today in the current hub
 #     (`MyTimesheetsReport.todays_timesheets`, the « Nouveau timesheet » form),
-#     nil when the reader may not log time (no projecto scope).
+#     nil when the reader may not log time (no projecto scope);
+#   · a video link is read in an event's notes only with projecto too.
 class MyBar
   DAYS = 7
   # An event without an end lasts an hour (`ScheduleEntry#ongoing?`).
@@ -18,10 +19,12 @@ class MyBar
 
   attr_reader :user, :hub, :today
 
-  def initialize(user, hub, hours: true, now: Time.current)
+  # `projecto`: the reader carries it here. Without it, no hours and no video
+  # link read in an event's notes (the meeting page requires it).
+  def initialize(user, hub, projecto: true, now: Time.current)
     @user = user
     @hub = hub
-    @hours = hours
+    @projecto = projecto
     @now = now.in_time_zone
     @today = @now.to_date
   end
@@ -60,7 +63,7 @@ class MyBar
   end
 
   def hours_today
-    return nil unless @hours
+    return nil unless @projecto
 
     MyTimesheetsReport.todays_timesheets(user, hub).sum { |t| t.hours.to_f }
   end
@@ -68,7 +71,7 @@ class MyBar
   private
 
   def agenda
-    @agenda ||= AgendaPersonnel.new(user, debut: today, fin: today + (DAYS - 1), scope: "moi", show: "events")
+    @agenda ||= AgendaPersonnel.new(user, debut: today, fin: today + (DAYS - 1), scope: "moi", show: "events", visio_notes: @projecto)
   end
 
   def countable?(event) = !event[:all_day] && !event[:cancelled]

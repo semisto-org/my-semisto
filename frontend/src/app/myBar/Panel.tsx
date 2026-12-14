@@ -26,7 +26,7 @@ export const Panel = forwardRef<HTMLDivElement, PanelProps>(function Panel({ id,
       aria-labelledby={`${id}-title`}
       data-testid="my-bar-panel"
       style={style}
-      className={`fixed bottom-[84px] z-20 flex max-h-[min(600px,calc(100vh-120px))] max-w-[calc(100vw-2rem)] flex-col overflow-y-auto rounded-[24px] bg-surface px-5 pb-4 pt-[18px] text-encre shadow-[0_24px_60px_rgba(43,40,64,0.3),0_0_0_1px_rgba(43,40,64,0.06)] print:hidden ${wide ? "w-[540px]" : "w-[440px]"}`}
+      className={`fixed bottom-[84px] z-20 flex max-h-[min(600px,calc(100vh-120px))] max-w-[calc(100vw-2rem)] flex-col overflow-y-auto rounded-carte bg-surface px-5 pb-4 pt-[18px] text-encre shadow-my-bar-panel print:hidden ${wide ? "w-[540px]" : "w-[440px]"}`}
     >
       <div className="flex items-center gap-2">
         <h2 id={`${id}-title`} tabIndex={-1} className="m-0 flex items-center gap-2 text-h2 font-black leading-tight focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-prune">
@@ -46,8 +46,8 @@ export const Panel = forwardRef<HTMLDivElement, PanelProps>(function Panel({ id,
 });
 
 // The small grey line under a row title.
-export const meta = "m-0 block text-[12.5px] text-texte-discret";
+export const meta = "m-0 block text-libelle text-texte-discret";
 // A row of a panel: 44 px at least, the hover of the lists.
-export const row = "flex min-h-11 items-center gap-3 rounded-[14px] px-2.5 py-2 text-encre no-underline hover:bg-survol-liste focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-prune";
+export const row = "flex min-h-11 items-center gap-3 rounded-menu px-2.5 py-2 text-encre no-underline hover:bg-survol-liste focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-prune";
 // The day or group heading (`.dl`).
-export const groupHeading = "m-0 mb-1.5 mt-3.5 text-[11.5px] font-black uppercase tracking-[0.07em] text-texte-discret";
+export const groupHeading = "m-0 mb-1.5 mt-3.5 text-sur-titre font-black uppercase tracking-[0.07em] text-texte-discret";

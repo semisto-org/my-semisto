@@ -386,7 +386,7 @@ Majuscule au premier mot seulement. Jamais de tiret cadratin. « forêt comestib
 
 ## Layout
 
-**Bureau.** La page est une colonne de 1180 px au plus (`max-w-page`, jeton `--container-page`), à 56 px du rail, 32 px du haut, avec 26 px entre les sections. Le rail est une pilule encre flottante de 56 px de large, rayon 28, à 16 px du bord, collante, avec son ombre (`0 18px 40px rgba(43,40,64,.35)`). En bas flotte **My Bar**, la barre personnelle (toi, Mes tâches, Agenda, Signets, Mes notes, Mes heures, l'événement qui arrive) : pilule encre de 56 px, repliée par défaut. La page réserve 110 px en bas pour elle, et `scroll-padding-bottom: 110px` empêche qu'un élément atteint au clavier passe dessous.
+**Bureau.** La page est une colonne de 1180 px au plus (`max-w-page`, jeton `--container-page`), à 56 px du rail, 32 px du haut, avec 26 px entre les sections. Le rail est une pilule encre flottante de 56 px de large, rayon 28, à 16 px du bord, collante, avec son ombre (`0 18px 40px rgba(43,40,64,.35)`). En bas flotte **My Bar**, la barre personnelle (toi, Mes tâches, Agenda, Signets, Mes notes, Mes heures, l'événement qui arrive) : pilule encre de 56 px (ses boutons de 44 px y tiennent avec 6 px de marge), repliée par défaut. La page réserve 110 px en bas pour elle, et `scroll-padding-bottom: 110px` empêche qu'un élément atteint au clavier passe dessous.
 
 **En-tête de page.** Le h1 à gauche, la barre d'actions (`PageHeaderActions`) à droite ; elle passe sous le titre quand la place manque. Dans cette barre, **tous les boutons font 29 px**, la hauteur des boutons icône : secondaire, principal, création, visio, terminer. Ailleurs, **tous les boutons d'une même ligne font 38 px**. L'en-tête n'est pas collant.
 
@@ -396,7 +396,7 @@ Majuscule au premier mot seulement. Jamais de tiret cadratin. « forêt comestib
 
 ## Elevation & Depth
 
-Presque plat. Une seule ombre pour les surfaces posées, l'ombre douce de carte (`0 1px 2px rgba(43,40,64,.05), 0 8px 24px rgba(43,40,64,.06)`). Les menus déroulants ont une ombre plus nette (`0 12px 30px rgba(43,40,64,.16)` plus un filet de 1 px à 8 %). Le toast a la plus forte (`0 12px 30px rgba(0,0,0,.2)`), seule ombre noire, parce qu'il flotte au-dessus de tout. Aucune carte n'a de bordure : c'est l'ombre et le contraste blanc sur crème qui la détachent.
+Presque plat. Une seule ombre pour les surfaces posées, l'ombre douce de carte (`0 1px 2px rgba(43,40,64,.05), 0 8px 24px rgba(43,40,64,.06)`). Les menus déroulants ont une ombre plus nette (`0 12px 30px rgba(43,40,64,.16)` plus un filet de 1 px à 8 %). Le toast a la plus forte (`0 12px 30px rgba(0,0,0,.2)`), seule ombre noire, parce qu'il flotte au-dessus de tout. My Bar flotte comme le rail : la pilule encre porte `--shadow-my-bar` (`0 14px 36px rgba(43,40,64,.32)`), ses panneaux (cartes blanches rayon 22, au-dessus de la barre) `--shadow-my-bar-panel` (`0 24px 60px rgba(43,40,64,.3)` plus un filet de 1 px à 6 %). Aucune carte n'a de bordure : c'est l'ombre et le contraste blanc sur crème qui la détachent.
 
 ## Shapes
 

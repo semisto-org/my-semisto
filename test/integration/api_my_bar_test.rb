@@ -166,6 +166,34 @@ class ApiMyBarTest < ActionDispatch::IntegrationTest
     assert_nil lire.dig("next_event", "video_url")
   end
 
+  test "a video link in the notes only for a projecto reader, on /my/bar and /agenda" do
+    evenement("Visio dans les notes", debut: a(14), fin: a(15), location: "Les 4 Sources",
+              notes: "<p>Lien : https://meet.exemple.org/notes-xyz</p>")
+    agenda = lambda do |headers|
+      get "/api/v1/agenda", params: { debut: Date.current.iso8601, fin: Date.current.iso8601 }, headers: headers
+      assert_response :success
+      JSON.parse(response.body).dig("agenda", "evenements").find { _1["title"] == "Visio dans les notes" }
+    end
+
+    # The screen session carries projecto: it reads the notes, like the meeting page.
+    assert_equal "https://meet.exemple.org/notes-xyz", lire.dig("next_event", "video_url")
+    assert_equal "https://meet.exemple.org/notes-xyz", agenda.call({})["video_url"]
+
+    jeton = ApiToken.create!(user: @moi, hub: @hub, name: "test sans projecto", scopes: [ "academio" ])
+    sans = { "Authorization" => "Bearer #{jeton.raw_token}" }
+    corps = lire(headers: sans)
+    assert_equal "Visio dans les notes", corps.dig("next_event", "title")
+    assert_nil corps.dig("next_event", "video_url")
+    assert_nil corps["events"].find { _1["title"] == "Visio dans les notes" }["video_url"]
+    assert_nil agenda.call(sans)["video_url"]
+  end
+
+  test "without projecto, a link in the location still shows" do
+    evenement("Visio au lieu", debut: a(14), fin: a(15), location: "https://meet.exemple.org/lieu")
+    jeton = ApiToken.create!(user: @moi, hub: @hub, name: "test sans projecto", scopes: [ "academio" ])
+    assert_equal "https://meet.exemple.org/lieu", lire(headers: { "Authorization" => "Bearer #{jeton.raw_token}" }).dig("next_event", "video_url")
+  end
+
   test "hours_today: my hours of today in the current hub; null without projecto" do
     [ [ 2.5, Date.current ], [ 1, Date.current ], [ 4, Date.current - 1 ] ].each do |heures, jour|
       Recording.compose!(bucket: @projet, creator: @moi, parent: nil, title: "temps",

@@ -65,7 +65,7 @@ export function TasksPanel({ onDone }: { onDone: () => void }) {
           >
             {x.label}
             {x.id === "overdue" && counts.overdue > 0 && (
-              <span className="rounded-full bg-alerte px-1.5 text-[11px] font-black text-white">
+              <span className="rounded-full bg-alerte px-1.5 text-sur-titre font-black text-white">
                 {counts.overdue}
                 <span className="sr-only"> en retard</span>
               </span>
@@ -218,7 +218,7 @@ function QuickAdd({ today, dueToday, announce }: { today: string; dueToday: bool
       </div>
       {options.length > 0 && (
         <div className="flex items-center gap-2">
-          <label htmlFor={`${ids}-where`} className="m-0 flex-none text-[11.5px] font-black uppercase tracking-[0.07em] text-texte-discret">
+          <label htmlFor={`${ids}-where`} className="m-0 flex-none text-sur-titre font-black uppercase tracking-[0.07em] text-texte-discret">
             Dans
           </label>
           <select id={`${ids}-where`} value={chosen} onChange={(e) => setWhere(e.target.value)} className={`${CLASSES_CHAMP} h-11! min-w-0 flex-1`}>
