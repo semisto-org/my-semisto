@@ -1,0 +1,7 @@
+<%= t("gift_vouchers.mailer.reminder.heading", name: @voucher.holder_name) %>
+
+<%= t("gift_vouchers.mailer.reminder.intro", count: @voucher.remaining_places, kind: @voucher.kind.name, date: l(@voucher.expires_on, format: :long)) %>
+
+<%= t("gift_vouchers.mailer.code_label") %> : <%= @voucher.code %>
+
+<%= render "sessions", sessions: @sessions %>

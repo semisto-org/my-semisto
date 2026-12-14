@@ -4721,6 +4721,14 @@ class OpenapiGenerator
                      "etat_libelle, activites (names), libelle, validite (sentence or null), utilisations (registrations not cancelled), utilisations_libelle, modifier (React url)}], " \
                      "active first, then latest created."
       } },
+      "/my/academy/gift-vouchers" => { "get" => {
+        "summary" => "The Academy gift vouchers of the current hub (scope academio). onglets, sous_onglets, lien_public (the public purchase page to share), " \
+                     "types_activite [{id, nom}], taux_tva, types [{id, nom, description, type_activite_id, type_activite, prix_cents (one place, VAT incl.), prix_duo_cents (both places, VAT incl., null without duo), taux_tva, duo, actif, position}], " \
+                     "totaux {vendus, montant_cents, places, places_utilisees}, bons [{id, code, type, places, places_utilisees, montant_cents, " \
+                     "etat (pending|scheduled|valid|used|expired|cancelled), etat_libelle, acheteur, acheteur_email, beneficiaire, beneficiaire_email, " \
+                     "envoi (now|scheduled|buyer), envoi_le, livre_le, expire_le, achete_le}], newest first. Gestures: /academio/gift_voucher_kinds, " \
+                     "POST /academio/gift_vouchers/{id}/deliver and /cancel."
+      } },
       "/my/academy/codes-promo/nouveau" => { "get" => {
         "summary" => "The form of a new Academy promo code, for the React screen. Requires academio (403 insufficient_scope otherwise). " \
                      "onglets, sous_onglets, retour (React url of the list), utilisations (0), activites_proposables [{id, nom}] (the active sessions of the hub), code (null). " \
