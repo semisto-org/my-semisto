@@ -62,12 +62,12 @@ export function useErreur() {
   };
   const sous = (nom: string) =>
     erreur?.champs[nom]?.length ? (
-      <span id={`${id}-${nom}`} className="text-xs font-bold text-ton-erreur">
+      <span id={`${id}-${nom}`} className="text-xs font-bold text-alerte">
         {erreur.champs[nom].join(" ")}
       </span>
     ) : null;
   const bloc = erreur ? (
-    <p key={erreur.tour} ref={message} tabIndex={-1} role="alert" className="m-0 text-sm font-bold text-ton-erreur focus:outline-none" data-testid="erreur">
+    <p key={erreur.tour} ref={message} tabIndex={-1} role="alert" className="m-0 text-sm font-bold text-alerte focus:outline-none" data-testid="erreur">
       {erreur.texte}
     </p>
   ) : null;

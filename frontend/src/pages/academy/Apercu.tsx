@@ -150,7 +150,7 @@ function EmailsAuto({ page }: { page: PageApercu }) {
 function Refus({ message }: { message: string | null }) {
   if (!message) return null;
   return (
-    <p role="alert" className="m-0 w-full text-sm font-semibold text-ton-erreur">
+    <p role="alert" className="m-0 w-full text-sm font-semibold text-alerte">
       {message}
     </p>
   );
@@ -528,7 +528,7 @@ function FormulaireLigne({
             className={champ}
           />
           {vide && (
-            <span id={`${id}-vide`} className="font-semibold text-ton-erreur">
+            <span id={`${id}-vide`} className="font-semibold text-alerte">
               Donne un nom à la session.
             </span>
           )}
@@ -570,7 +570,7 @@ function FormulaireLigne({
             0 = sans limite (ou la somme des quotas des tarifs).
           </span>
           {placesInvalides && (
-            <span id={`${id}-places-erreur`} className="font-semibold text-ton-erreur">
+            <span id={`${id}-places-erreur`} className="font-semibold text-alerte">
               Écris un nombre entier de places, sans virgule.
             </span>
           )}

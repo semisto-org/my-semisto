@@ -144,7 +144,7 @@ function Selection({ contacts: tous, jusquAu }: { contacts: { id: number; nom: s
         )}
       </p>
       {erreur && (
-        <p id={idErreur} ref={alerte} role="alert" tabIndex={-1} className="m-0 text-sm font-bold text-ton-erreur focus:outline-none">
+        <p id={idErreur} ref={alerte} role="alert" tabIndex={-1} className="m-0 text-sm font-bold text-alerte focus:outline-none">
           {erreur}
         </p>
       )}

@@ -164,7 +164,7 @@ function Contenu({ page }: { page: PageReglages }) {
 function Refus({ message, className = "" }: { message: string | null; className?: string }) {
   if (!message) return null;
   return (
-    <p role="alert" className={`m-0 text-sm font-semibold text-ton-erreur ${className}`}>
+    <p role="alert" className={`m-0 text-sm font-semibold text-alerte ${className}`}>
       {message}
     </p>
   );

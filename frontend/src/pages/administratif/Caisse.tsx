@@ -351,7 +351,7 @@ function Saisie({ caisse, onEnregistre }: { caisse: DonneesCaisse; onEnregistre:
 
   const aide = (cle: "amount_euros" | "date") =>
     erreurs[cle] ? (
-      <span id={`${id}-${cle}`} className="font-normal text-ton-erreur">
+      <span id={`${id}-${cle}`} className="font-normal text-alerte">
         {erreurs[cle]}
       </span>
     ) : null;
@@ -419,7 +419,7 @@ function Saisie({ caisse, onEnregistre }: { caisse: DonneesCaisse; onEnregistre:
         ))}
       </datalist>
       {erreurs.general && (
-        <p ref={alerte} role="alert" tabIndex={-1} className="m-0 text-sm font-bold text-ton-erreur focus:outline-none">
+        <p ref={alerte} role="alert" tabIndex={-1} className="m-0 text-sm font-bold text-alerte focus:outline-none">
           {erreurs.general}
         </p>
       )}
@@ -876,12 +876,12 @@ function FormModification({
         </label>
       </div>
       {erreurs.amount_euros && (
-        <span id={`${id}-amount_euros`} className="text-xs text-ton-erreur">
+        <span id={`${id}-amount_euros`} className="text-xs text-alerte">
           {erreurs.amount_euros}
         </span>
       )}
       {erreurs.date && (
-        <span id={`${id}-date`} className="text-xs text-ton-erreur">
+        <span id={`${id}-date`} className="text-xs text-alerte">
           {erreurs.date}
         </span>
       )}
@@ -909,7 +909,7 @@ function FormModification({
         ))}
       </datalist>
       {erreurs.general && (
-        <p ref={alerte} role="alert" tabIndex={-1} className="m-0 text-sm font-bold text-ton-erreur focus:outline-none">
+        <p ref={alerte} role="alert" tabIndex={-1} className="m-0 text-sm font-bold text-alerte focus:outline-none">
           {erreurs.general}
         </p>
       )}
@@ -968,13 +968,13 @@ function FormSuppression({ m, onAnnuler, onSupprime }: { m: LigneMouvement; onAn
           className={`${champ} py-2`}
         />
         {manque && (
-          <span id={`${id}-motif`} className="font-normal text-ton-erreur">
+          <span id={`${id}-motif`} className="font-normal text-alerte">
             {MOTIF_MANQUANT}
           </span>
         )}
       </label>
       {erreur && (
-        <p ref={alerte} role="alert" tabIndex={-1} className="m-0 text-sm font-bold text-ton-erreur focus:outline-none">
+        <p ref={alerte} role="alert" tabIndex={-1} className="m-0 text-sm font-bold text-alerte focus:outline-none">
           {erreur}
         </p>
       )}

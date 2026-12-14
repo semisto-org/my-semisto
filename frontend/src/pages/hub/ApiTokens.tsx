@@ -16,13 +16,13 @@ export function ApiTokens() {
     <CadreReglages titre="Jetons API" ecran="jetons" admin={admin} requete={query}>
       {(d) => (
         <>
-          <p className="m-0 max-w-2xl text-loam-700">
+          <p className="m-0 max-w-2xl text-encre-douce">
             Les jetons qui ouvrent l'API sur ce hub. Chacun n'accorde que les droits de la personne qui l'a émis ; le révoquer coupe tout de suite ce qui s'en
             sert.
           </p>
           <Announcement message={message} alertRef={alertRef} />
           {d.tokens.length === 0 ? (
-            <p className="m-0 rounded-xl border border-dashed border-loam-900/20 px-4 py-6 text-center text-loam-700">Aucun jeton sur ce hub.</p>
+            <p className="m-0 rounded-xl border border-dashed border-encre/20 px-4 py-6 text-center text-encre-douce">Aucun jeton sur ce hub.</p>
           ) : (
             <ul className={`${carte} m-0 flex list-none flex-col divide-y divide-loam-900/10 p-0`} aria-label="Jetons du hub" data-testid="api-tokens-list">
               {d.tokens.map((t) => (
@@ -58,18 +58,18 @@ function TokenRow({ token, announce }: { token: ApiToken; announce: (text: strin
     <li className="flex flex-col gap-3 px-4 py-3" data-testid="api-token" data-token-id={token.id}>
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0 flex-1">
-          <p className="m-0 break-words font-bold text-loam-900">
+          <p className="m-0 break-words font-bold text-encre">
             {token.name}
-            {token.owner && <span className="font-normal text-loam-700"> · {token.owner}</span>}
+            {token.owner && <span className="font-normal text-encre-douce"> · {token.owner}</span>}
           </p>
           <p className="m-0 mt-1 flex flex-wrap gap-1.5" aria-label="Interfaces ouvertes">
             {token.scopes.map((s) => (
-              <span key={s} className="rounded-full bg-loam-900/5 px-2 py-0.5 text-xs font-semibold text-loam-700">
+              <span key={s} className="rounded-full bg-loam-900/5 px-2 py-0.5 text-xs font-semibold text-encre-douce">
                 {s}
               </span>
             ))}
           </p>
-          <p className="m-0 mt-1 text-sm text-loam-600">
+          <p className="m-0 mt-1 text-sm text-texte-discret">
             {token.last_used} ·{" "}
             <span ref={state} tabIndex={-1} className="focus:outline-none" data-testid="api-token-state">
               {token.revoked ? "Révoqué" : token.expired ? "Expiré" : "Actif"}
@@ -81,7 +81,7 @@ function TokenRow({ token, announce }: { token: ApiToken; announce: (text: strin
             ref={trigger}
             type="button"
             onClick={() => setConfirming(true)}
-            className={`${bouton} flex-none border border-danger-500/40 text-danger-700`}
+            className={`${bouton} flex-none border border-danger-500/40 text-ton-erreur`}
             aria-label={`Révoquer le jeton « ${token.name} »`}
             data-testid="api-token-revoke"
           >
@@ -99,10 +99,10 @@ function TokenRow({ token, announce }: { token: ApiToken; announce: (text: strin
               close();
             }
           }}
-          className="rounded-2xl border-2 border-danger-500/40 bg-danger-50 p-4"
+          className="rounded-2xl border-2 border-danger-500/40 bg-tuile-rose p-4"
           data-testid="api-token-confirmation"
         >
-          <p id={`api-token-${token.id}-question`} ref={question} tabIndex={-1} className="m-0 break-words font-bold text-danger-700 focus:outline-none">
+          <p id={`api-token-${token.id}-question`} ref={question} tabIndex={-1} className="m-0 break-words font-bold text-alerte focus:outline-none">
             Révoquer « {token.name} » ? Ce qui s'en sert perd l'accès tout de suite. C'est définitif.
           </p>
           <div className="mt-3 flex flex-wrap gap-2">
@@ -128,7 +128,7 @@ function TokenRow({ token, announce }: { token: ApiToken; announce: (text: strin
             >
               {revoke.isPending ? "Révocation…" : "Révoquer le jeton"}
             </button>
-            <button type="button" onClick={close} className={`${bouton} border border-loam-900/20 text-loam-900 ${focus}`}>
+            <button type="button" onClick={close} className={`${bouton} border border-encre/20 text-encre ${focus}`}>
               Annuler
             </button>
           </div>

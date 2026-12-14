@@ -254,7 +254,7 @@ function Formulaire({ f, sessionId, repartir, viserAuMontage }: { f: FormulaireM
       )}
 
       {erreur && (
-        <p key={erreur.n} id={idErreur} ref={alerte} role="alert" tabIndex={-1} className="m-0 rounded-xl bg-tuile-rose px-4 py-3 font-bold text-ton-erreur focus:outline-none" data-testid="ecrire-erreur">
+        <p key={erreur.n} id={idErreur} ref={alerte} role="alert" tabIndex={-1} className="m-0 rounded-xl bg-tuile-rose px-4 py-3 font-bold text-alerte focus:outline-none" data-testid="ecrire-erreur">
           {erreur.texte}
         </p>
       )}
@@ -383,7 +383,7 @@ function Formulaire({ f, sessionId, repartir, viserAuMontage }: { f: FormulaireM
 
       <fieldset className={`${carte} m-0 flex min-w-0 flex-col gap-3 border-0 p-5`} data-testid="message-files" aria-describedby={`${ids}-poids`}>
         <legend className={`${legende} float-left w-full`}>Pièces jointes</legend>
-        <p id={`${ids}-poids`} className={`${aide} ${tropLourd ? "font-bold text-ton-erreur" : ""}`} aria-live="polite">
+        <p id={`${ids}-poids`} className={`${aide} ${tropLourd ? "font-bold text-alerte" : ""}`} aria-live="polite">
           {poids > 0 ? `${tailleLisible(poids)} sur ${tailleLisible(f.max_bytes)} au plus.` : f.files_hint}
         </p>
         <label className="flex flex-col gap-1">

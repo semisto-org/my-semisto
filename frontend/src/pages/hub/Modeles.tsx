@@ -35,14 +35,14 @@ export function Modeles() {
         const modeles = q ? d.modeles.filter((m) => sansAccents(m.nom).includes(q)) : d.modeles;
         return (
           <>
-            <p role="status" className="m-0 font-bold text-loam-800 empty:sr-only">
+            <p role="status" className="m-0 font-bold text-encre empty:sr-only">
               {annonce}
             </p>
-            <p className="m-0 text-sm text-loam-600">Crée des modèles réutilisables et lance de nouveaux projets à partir d'eux.</p>
+            <p className="m-0 text-sm text-texte-discret">Crée des modèles réutilisables et lance de nouveaux projets à partir d'eux.</p>
             <NouveauModele annoncer={setAnnonce} />
             <section aria-labelledby="modeles-liste" className="flex flex-col gap-3">
-              <h2 id="modeles-liste" tabIndex={-1} className="m-0 text-lg font-bold text-loam-900 focus:outline-none">
-                Modèles actifs <span className="font-normal text-loam-600">({d.modeles.length})</span>
+              <h2 id="modeles-liste" tabIndex={-1} className="m-0 text-lg font-bold text-encre focus:outline-none">
+                Modèles actifs <span className="font-normal text-texte-discret">({d.modeles.length})</span>
               </h2>
               <div className="flex max-w-md flex-col gap-1">
                 <label htmlFor="modeles-filtre" className={etiquette}>
@@ -51,9 +51,9 @@ export function Modeles() {
                 <input id="modeles-filtre" type="search" value={filtre} onChange={(e) => setFiltre(e.target.value)} className={champ} />
               </div>
               {d.modeles.length === 0 ? (
-                <p className={`${carte} m-0 px-4 py-3 text-sm text-loam-600`}>Aucun modèle pour l'instant. Crée le premier.</p>
+                <p className={`${carte} m-0 px-4 py-3 text-sm text-texte-discret`}>Aucun modèle pour l'instant. Crée le premier.</p>
               ) : modeles.length === 0 ? (
-                <p role="status" className="m-0 text-sm text-loam-600">
+                <p role="status" className="m-0 text-sm text-texte-discret">
                   Aucun modèle ne correspond au filtre.
                 </p>
               ) : (
@@ -99,7 +99,7 @@ function NouveauModele({ annoncer }: { annoncer: (t: string) => void }) {
 
   return (
     <section aria-labelledby="modele-nouveau" className={`${carte} p-4 sm:p-5`}>
-      <h2 id="modele-nouveau" className="m-0 mb-3 text-lg font-bold text-loam-900">
+      <h2 id="modele-nouveau" className="m-0 mb-3 text-lg font-bold text-encre">
         Nouveau modèle
       </h2>
       <form onSubmit={envoyer} noValidate aria-labelledby="modele-nouveau" className="flex flex-wrap items-end gap-3">
@@ -119,7 +119,7 @@ function NouveauModele({ annoncer }: { annoncer: (t: string) => void }) {
             className={champ}
           />
         </div>
-        <button type="submit" aria-disabled={creer.isPending || undefined} className={`${bouton} bg-brand-600 text-white aria-disabled:opacity-60`}>
+        <button type="submit" aria-disabled={creer.isPending || undefined} className={`${bouton} bg-encre text-white aria-disabled:opacity-60`}>
           {creer.isPending ? "Création…" : "Créer le modèle"}
         </button>
         {refus.message}
@@ -224,11 +224,11 @@ function CarteModele({ modele, voisin, annoncer }: { modele: ModeleProjet; voisi
     <li className={`${carte} flex flex-col gap-3 p-4`} aria-labelledby={idT}>
       <div className="flex flex-col gap-1">
         <h3 id={idT} tabIndex={-1} className="m-0 break-words text-lg font-bold focus:outline-none">
-          <Lien url={modele.page} className={`inline-flex min-h-11 min-w-11 items-center text-loam-900 underline ${focus}`}>
+          <Lien url={modele.page} className={`inline-flex min-h-11 min-w-11 items-center text-encre underline ${focus}`}>
             {modele.nom}
           </Lien>
         </h3>
-        {modele.outils.length > 0 && <p className="m-0 text-sm text-loam-600">Outils : {modele.outils.join(", ")}</p>}
+        {modele.outils.length > 0 && <p className="m-0 text-sm text-texte-discret">Outils : {modele.outils.join(", ")}</p>}
       </div>
 
       {mode === "renommer" ? (
@@ -248,7 +248,7 @@ function CarteModele({ modele, voisin, annoncer }: { modele: ModeleProjet; voisi
               className={champ}
             />
           </div>
-          <button type="submit" aria-disabled={renommer.isPending || undefined} className={`${bouton} bg-brand-600 text-white aria-disabled:opacity-60`}>
+          <button type="submit" aria-disabled={renommer.isPending || undefined} className={`${bouton} bg-encre text-white aria-disabled:opacity-60`}>
             Enregistrer
           </button>
           <button
@@ -266,7 +266,7 @@ function CarteModele({ modele, voisin, annoncer }: { modele: ModeleProjet; voisi
         </form>
       ) : (
         <div className="flex flex-wrap items-center gap-1">
-          <button id={`modele-${modele.id}-renommer`} type="button" onClick={() => setMode("renommer")} aria-label={`Renommer ${modele.nom}`} className={`${bouton} px-3 text-brand-700 hover:bg-loam-900/5`}>
+          <button id={`modele-${modele.id}-renommer`} type="button" onClick={() => setMode("renommer")} aria-label={`Renommer ${modele.nom}`} className={`${bouton} px-3 text-prune hover:bg-loam-900/5`}>
             Renommer
           </button>
           <button
@@ -274,13 +274,13 @@ function CarteModele({ modele, voisin, annoncer }: { modele: ModeleProjet; voisi
             onClick={lancerDuplication}
             aria-disabled={dupliquer.isPending || undefined}
             aria-label={`Dupliquer ${modele.nom}`}
-            className={`${bouton} px-3 text-brand-700 hover:bg-loam-900/5 aria-disabled:opacity-60`}
+            className={`${bouton} px-3 text-prune hover:bg-loam-900/5 aria-disabled:opacity-60`}
           >
             {dupliquer.isPending ? "Duplication…" : "Dupliquer"}
           </button>
           {mode === "lecture" && (
             <>
-              <button id={`modele-${modele.id}-archiver`} type="button" onClick={() => setMode("archiver")} aria-label={`Archiver ${modele.nom}`} className={`${bouton} px-3 text-loam-700 hover:bg-loam-900/5`}>
+              <button id={`modele-${modele.id}-archiver`} type="button" onClick={() => setMode("archiver")} aria-label={`Archiver ${modele.nom}`} className={`${bouton} px-3 text-encre-douce hover:bg-loam-900/5`}>
                 Archiver
               </button>
               <button
@@ -288,7 +288,7 @@ function CarteModele({ modele, voisin, annoncer }: { modele: ModeleProjet; voisi
                 type="button"
                 onClick={() => setMode("jeter")}
                 aria-label={`Mettre ${modele.nom} à la corbeille`}
-                className={`${bouton} px-3 text-danger-700 hover:bg-danger-50`}
+                className={`${bouton} px-3 text-ton-erreur hover:bg-danger-50`}
               >
                 Mettre à la corbeille
               </button>
@@ -298,8 +298,8 @@ function CarteModele({ modele, voisin, annoncer }: { modele: ModeleProjet; voisi
       )}
 
       {(mode === "archiver" || mode === "jeter") && (
-        <div className="flex flex-wrap items-center gap-3 rounded-xl bg-loam-50 p-3">
-          <p ref={question} tabIndex={-1} className="m-0 basis-full text-sm font-bold text-loam-900 focus:outline-none">
+        <div className="flex flex-wrap items-center gap-3 rounded-xl bg-fond-vide p-3">
+          <p ref={question} tabIndex={-1} className="m-0 basis-full text-sm font-bold text-encre focus:outline-none">
             {mode === "archiver"
               ? "Archiver ce modèle ? Il sortira de la liste et de « Créer depuis un modèle »."
               : "Mettre ce modèle à la corbeille ? Il se restaure depuis la corbeille du hub."}
@@ -308,7 +308,7 @@ function CarteModele({ modele, voisin, annoncer }: { modele: ModeleProjet; voisi
             type="button"
             onClick={confirmerDepart}
             aria-disabled={archiver.isPending || jeter.isPending || undefined}
-            className={`${bouton} bg-brand-600 text-white aria-disabled:opacity-60`}
+            className={`${bouton} bg-encre text-white aria-disabled:opacity-60`}
           >
             {mode === "archiver" ? "Archiver le modèle" : "Mettre à la corbeille"}
           </button>
@@ -326,7 +326,7 @@ function CarteModele({ modele, voisin, annoncer }: { modele: ModeleProjet; voisi
         </div>
       )}
 
-      <form onSubmit={creerProjet} noValidate aria-label={`Lancer un projet depuis ${modele.nom}`} className="mt-auto flex flex-wrap items-end gap-2 border-t border-loam-900/10 pt-3">
+      <form onSubmit={creerProjet} noValidate aria-label={`Lancer un projet depuis ${modele.nom}`} className="mt-auto flex flex-wrap items-end gap-2 border-t border-encre/10 pt-3">
         <div className="flex min-w-0 flex-1 basis-40 flex-col gap-1">
           <label htmlFor={`modele-${modele.id}-projet`} className={etiquette}>
             Nom du nouveau projet
@@ -339,7 +339,7 @@ function CarteModele({ modele, voisin, annoncer }: { modele: ModeleProjet; voisi
             className={champ}
           />
         </div>
-        <button type="submit" aria-disabled={lancer.isPending || undefined} className={`${bouton} border border-loam-200 text-brand-700 hover:bg-loam-900/5 aria-disabled:opacity-60`}>
+        <button type="submit" aria-disabled={lancer.isPending || undefined} className={`${bouton} border border-encre/10 text-prune hover:bg-loam-900/5 aria-disabled:opacity-60`}>
           {lancer.isPending ? "Création…" : "Lancer le projet"}
         </button>
       </form>
@@ -352,13 +352,13 @@ function Archives({ archives, annoncer }: { archives: ModeleProjet[]; annoncer: 
   return (
     <section aria-labelledby="modeles-archives" className="flex flex-col gap-3">
       <div className="flex flex-col gap-1">
-        <h2 id="modeles-archives" tabIndex={-1} className="m-0 text-lg font-bold text-loam-900 focus:outline-none">
-          Modèles archivés <span className="font-normal text-loam-600">({archives.length})</span>
+        <h2 id="modeles-archives" tabIndex={-1} className="m-0 text-lg font-bold text-encre focus:outline-none">
+          Modèles archivés <span className="font-normal text-texte-discret">({archives.length})</span>
         </h2>
-        <p className="m-0 text-sm text-loam-600">Les modèles archivés n'apparaissent plus dans la liste ni dans « Créer depuis un modèle ».</p>
+        <p className="m-0 text-sm text-texte-discret">Les modèles archivés n'apparaissent plus dans la liste ni dans « Créer depuis un modèle ».</p>
       </div>
       {archives.length === 0 ? (
-        <p className={`${carte} m-0 px-4 py-3 text-sm text-loam-600`}>Aucun modèle archivé.</p>
+        <p className={`${carte} m-0 px-4 py-3 text-sm text-texte-discret`}>Aucun modèle archivé.</p>
       ) : (
         <ul className="m-0 flex list-none flex-col gap-2 p-0">
           {archives.map((m, i) => (
@@ -390,14 +390,14 @@ function LigneArchive({ modele, voisin, annoncer }: { modele: ModeleProjet; vois
   return (
     <li className={`${carte} flex flex-col gap-2 px-4 py-2`}>
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className="min-w-0 break-words text-loam-800">{modele.nom}</span>
+        <span className="min-w-0 break-words text-encre">{modele.nom}</span>
         <button
           id={`archive-${modele.id}-restaurer`}
           type="button"
           onClick={lancer}
           aria-disabled={restaurer.isPending || undefined}
           aria-label={`Restaurer ${modele.nom}`}
-          className={`${bouton} border border-loam-200 px-3 text-sm text-loam-800 hover:bg-loam-900/5 aria-disabled:opacity-60`}
+          className={`${bouton} border border-encre/10 px-3 text-sm text-encre hover:bg-loam-900/5 aria-disabled:opacity-60`}
         >
           {restaurer.isPending ? "Envoi…" : "Restaurer"}
         </button>

@@ -490,7 +490,7 @@ function Refus({ id, message }: { id: string; message: string | null }) {
   }, [message]);
   if (!message) return null;
   return (
-    <p ref={ref} id={id} role="alert" tabIndex={-1} className="m-0 text-sm font-bold text-ton-erreur focus:outline-none">
+    <p ref={ref} id={id} role="alert" tabIndex={-1} className="m-0 text-sm font-bold text-alerte focus:outline-none">
       {message}
     </p>
   );
@@ -539,7 +539,7 @@ function Cloturer({ fiche, reussi }: { fiche: FicheExercice; reussi: (r: Resulta
             Clôturer {fiche.libelle.replace(/^Exercice/, "l'exercice")}
           </button>
           {bloque && (
-            <p id={`${id}-bloque`} className="m-0 mt-2 text-xs font-bold text-ton-erreur">
+            <p id={`${id}-bloque`} className="m-0 mt-2 text-xs font-bold text-alerte">
               Règle d'abord les contrôles bloquants ci-dessus.
             </p>
           )}

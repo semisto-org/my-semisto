@@ -60,7 +60,7 @@ export function Groupes() {
     <CadreReglages titre="Groupes" ecran="groupes" admin={admin} requete={requete}>
       {(donnees) => (
         <>
-          <p role="status" className="m-0 font-bold text-loam-800 empty:sr-only">
+          <p role="status" className="m-0 font-bold text-encre empty:sr-only">
             {annonce}
           </p>
           <Creer
@@ -73,8 +73,8 @@ export function Groupes() {
           />
           <section aria-labelledby="groupes-liste" className="flex flex-col gap-3">
             <div className="flex flex-wrap items-end justify-between gap-3">
-              <h2 id="groupes-liste" tabIndex={-1} className="m-0 text-lg font-bold text-loam-900 focus:outline-none">
-                Groupes du hub <span className="font-normal text-loam-600">({donnees.groupes.length})</span>
+              <h2 id="groupes-liste" tabIndex={-1} className="m-0 text-lg font-bold text-encre focus:outline-none">
+                Groupes du hub <span className="font-normal text-texte-discret">({donnees.groupes.length})</span>
               </h2>
               {donnees.groupes.length > 0 && (
                 <div className="flex w-full min-w-0 flex-col gap-1 sm:w-72">
@@ -86,11 +86,11 @@ export function Groupes() {
               )}
             </div>
             {donnees.groupes.length === 0 ? (
-              <p className="m-0 rounded-xl border border-dashed border-loam-900/20 px-4 py-6 text-center text-loam-700">
+              <p className="m-0 rounded-xl border border-dashed border-encre/20 px-4 py-6 text-center text-encre-douce">
                 Aucun groupe pour l'instant. Un groupe rassemble des personnes du hub pour les mentionner et les inviter ensemble.
               </p>
             ) : visibles.length === 0 ? (
-              <p className="m-0 rounded-xl border border-dashed border-loam-900/20 px-4 py-6 text-center text-loam-700">Aucun groupe ne correspond à « {recherche.trim()} ».</p>
+              <p className="m-0 rounded-xl border border-dashed border-encre/20 px-4 py-6 text-center text-encre-douce">Aucun groupe ne correspond à « {recherche.trim()} ».</p>
             ) : (
               <ul className="m-0 flex list-none flex-col gap-4 p-0">
                 {visibles.map((g, index) => (
@@ -165,7 +165,7 @@ function Creer({ creee, annoncer }: { creee: (id: number, nom: string) => void; 
 
   return (
     <section aria-labelledby="groupe-creer" className={`${carte} p-4 sm:p-5`}>
-      <h2 id="groupe-creer" className="m-0 mb-3 text-lg font-bold text-loam-900">
+      <h2 id="groupe-creer" className="m-0 mb-3 text-lg font-bold text-encre">
         Nouveau groupe
       </h2>
       <form onSubmit={envoyer} noValidate aria-labelledby="groupe-creer" className="flex flex-wrap items-end gap-3">
@@ -188,16 +188,16 @@ function Creer({ creee, annoncer }: { creee: (id: number, nom: string) => void; 
             className={champ}
           />
           {erreur?.champ && (
-            <p key={erreur.n} id="groupe-creer-erreur" role="alert" className="m-0 text-sm font-bold text-brand-700">
+            <p key={erreur.n} id="groupe-creer-erreur" role="alert" className="m-0 text-sm font-bold text-alerte">
               {erreur.message}
             </p>
           )}
         </div>
-        <button type="submit" aria-disabled={creer.isPending || undefined} className={`${bouton} bg-brand-600 text-white aria-disabled:opacity-60`}>
+        <button type="submit" aria-disabled={creer.isPending || undefined} className={`${bouton} bg-encre text-white aria-disabled:opacity-60`}>
           {creer.isPending ? "Création…" : "Créer le groupe"}
         </button>
         {erreur && !erreur.champ && (
-          <p key={erreur.n} ref={alerte} role="alert" tabIndex={-1} className="m-0 basis-full font-bold text-brand-800 focus:outline-none">
+          <p key={erreur.n} ref={alerte} role="alert" tabIndex={-1} className="m-0 basis-full font-bold text-encre focus:outline-none">
             {erreur.message}
           </p>
         )}
@@ -278,13 +278,13 @@ function CarteGroupe({
     <li className={`${carte} flex flex-col gap-4 p-4 sm:p-5`} aria-labelledby={idT}>
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="flex min-w-0 flex-col">
-          <h3 ref={titre} id={idT} tabIndex={-1} className="m-0 break-words text-lg font-bold text-loam-900 focus:outline-none">
+          <h3 ref={titre} id={idT} tabIndex={-1} className="m-0 break-words text-lg font-bold text-encre focus:outline-none">
             {g.nom}
           </h3>
-          <span className="break-all text-sm text-loam-600">
+          <span className="break-all text-sm text-texte-discret">
             Mention : <code>@{g.handle}</code>
           </span>
-          {g.projets.length > 0 && <span className="text-sm text-loam-600">Projets liés : {g.projets.map((p) => p.nom).join(", ")}</span>}
+          {g.projets.length > 0 && <span className="text-sm text-texte-discret">Projets liés : {g.projets.map((p) => p.nom).join(", ")}</span>}
         </div>
         {!modeRenommer && !confirmer && (
           <div className="flex flex-wrap gap-1">
@@ -297,7 +297,7 @@ function CarteGroupe({
                 setModeRenommer(true);
               }}
               aria-label={`Renommer ${g.nom}`}
-              className={`${bouton} px-3 text-loam-700 hover:bg-loam-900/5`}
+              className={`${bouton} px-3 text-encre-douce hover:bg-loam-900/5`}
             >
               Renommer
             </button>
@@ -309,7 +309,7 @@ function CarteGroupe({
                 setConfirmer(true);
               }}
               aria-label={`Supprimer ${g.nom}`}
-              className={`${bouton} px-3 text-loam-700 hover:bg-loam-900/5`}
+              className={`${bouton} px-3 text-encre-douce hover:bg-loam-900/5`}
             >
               Supprimer
             </button>
@@ -338,7 +338,7 @@ function CarteGroupe({
               className={champ}
             />
           </div>
-          <button type="submit" aria-disabled={renommer.isPending || undefined} className={`${bouton} bg-brand-600 text-white aria-disabled:opacity-60`}>
+          <button type="submit" aria-disabled={renommer.isPending || undefined} className={`${bouton} bg-encre text-white aria-disabled:opacity-60`}>
             {renommer.isPending ? "Enregistrement…" : "Renommer"}
           </button>
           <button
@@ -356,11 +356,11 @@ function CarteGroupe({
       )}
 
       {confirmer && (
-        <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-loam-900/15 bg-loam-50 px-4 py-3">
-          <p ref={question} tabIndex={-1} className="m-0 basis-full font-bold text-loam-900 focus:outline-none">
+        <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-encre/14 bg-fond-vide px-4 py-3">
+          <p ref={question} tabIndex={-1} className="m-0 basis-full font-bold text-encre focus:outline-none">
             Supprimer le groupe « {g.nom} » ? Ses membres restent dans le hub ; la mention @{g.handle} ne les touchera plus.
           </p>
-          <button type="button" onClick={lancerSuppression} aria-disabled={supprimer.isPending || undefined} className={`${bouton} bg-brand-600 text-white`}>
+          <button type="button" onClick={lancerSuppression} aria-disabled={supprimer.isPending || undefined} className={`${bouton} bg-encre text-white`}>
             {supprimer.isPending ? "Suppression…" : "Supprimer le groupe"}
           </button>
           <button
@@ -377,7 +377,7 @@ function CarteGroupe({
       )}
 
       {erreur && (
-        <p key={erreur.n} ref={alerte} role="alert" tabIndex={-1} className="m-0 font-bold text-brand-800 focus:outline-none">
+        <p key={erreur.n} ref={alerte} role="alert" tabIndex={-1} className="m-0 font-bold text-encre focus:outline-none">
           {erreur.texte}
         </p>
       )}
@@ -431,16 +431,16 @@ function Membres({ g, annoncer, retourFocus }: { g: Groupe; annoncer: (t: string
 
   return (
     <div className="flex flex-col gap-2">
-      <h4 id={idListe} className="m-0 text-sm font-bold text-loam-700">
+      <h4 id={idListe} className="m-0 text-sm font-bold text-encre-douce">
         Membres ({g.membres.length})
       </h4>
       {g.membres.length === 0 ? (
-        <p className="m-0 text-sm text-loam-600">Personne dans ce groupe pour l'instant.</p>
+        <p className="m-0 text-sm text-texte-discret">Personne dans ce groupe pour l'instant.</p>
       ) : (
         <ul aria-labelledby={idListe} className="m-0 flex list-none flex-wrap gap-2 p-0">
           {g.membres.map((m) => (
-            <li key={m.user_id} className="inline-flex min-w-0 max-w-full items-center gap-1 rounded-full bg-loam-100 pl-3">
-              <span className="min-w-0 truncate text-sm text-loam-900">{m.nom}</span>
+            <li key={m.user_id} className="inline-flex min-w-0 max-w-full items-center gap-1 rounded-full bg-tuile-lavande pl-3">
+              <span className="min-w-0 truncate text-sm text-encre">{m.nom}</span>
               <button
                 id={`retirer-${g.id}-${m.user_id}`}
                 type="button"
@@ -448,7 +448,7 @@ function Membres({ g, annoncer, retourFocus }: { g: Groupe; annoncer: (t: string
                   setErreur(null);
                   setAConfirmer(m);
                 }}
-                className={`inline-flex h-11 w-11 flex-none items-center justify-center rounded-full text-loam-600 hover:bg-loam-900/10 ${focus}`}
+                className={`inline-flex h-11 w-11 flex-none items-center justify-center rounded-full text-texte-discret hover:bg-loam-900/10 ${focus}`}
               >
                 <span aria-hidden="true">✕</span>
                 <span className="sr-only">Retirer {m.nom} du groupe</span>
@@ -458,11 +458,11 @@ function Membres({ g, annoncer, retourFocus }: { g: Groupe; annoncer: (t: string
         </ul>
       )}
       {aConfirmer && (
-        <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-loam-900/15 bg-loam-50 px-4 py-3">
-          <p ref={question} tabIndex={-1} className="m-0 basis-full font-bold text-loam-900 focus:outline-none">
+        <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-encre/14 bg-fond-vide px-4 py-3">
+          <p ref={question} tabIndex={-1} className="m-0 basis-full font-bold text-encre focus:outline-none">
             Retirer {aConfirmer.nom} du groupe « {g.nom} » ? Cette personne perdra ce que le groupe lui donne.
           </p>
-          <button type="button" onClick={lancer} aria-disabled={retirer.isPending || undefined} className={`${bouton} bg-brand-600 text-white`}>
+          <button type="button" onClick={lancer} aria-disabled={retirer.isPending || undefined} className={`${bouton} bg-encre text-white`}>
             {retirer.isPending ? "Retrait…" : "Retirer du groupe"}
           </button>
           <button
@@ -479,7 +479,7 @@ function Membres({ g, annoncer, retourFocus }: { g: Groupe; annoncer: (t: string
         </div>
       )}
       {erreur && (
-        <p key={erreur.n} ref={alerte} role="alert" tabIndex={-1} className="m-0 font-bold text-brand-800 focus:outline-none">
+        <p key={erreur.n} ref={alerte} role="alert" tabIndex={-1} className="m-0 font-bold text-encre focus:outline-none">
           {erreur.texte}
         </p>
       )}
@@ -535,7 +535,7 @@ function AjouterMembres({ g, personnes, annoncer }: { g: Groupe; personnes: Pers
     );
   };
 
-  if (candidats.length === 0) return <p className="m-0 text-sm text-loam-600">Toutes les personnes du hub sont dans ce groupe.</p>;
+  if (candidats.length === 0) return <p className="m-0 text-sm text-texte-discret">Toutes les personnes du hub sont dans ce groupe.</p>;
 
   if (!ouvert) {
     return (
@@ -545,7 +545,7 @@ function AjouterMembres({ g, personnes, annoncer }: { g: Groupe; personnes: Pers
           type="button"
           onClick={() => setOuvert(true)}
           aria-label={`Ajouter des personnes au groupe ${g.nom}`}
-          className={`${bouton} border border-loam-200 text-brand-700 hover:bg-loam-900/5`}
+          className={`${bouton} border border-encre/10 text-prune hover:bg-loam-900/5`}
         >
           + Ajouter des personnes
         </button>
@@ -558,7 +558,7 @@ function AjouterMembres({ g, personnes, annoncer }: { g: Groupe; personnes: Pers
       onSubmit={envoyer}
       noValidate
       aria-labelledby={idT}
-      className="flex flex-col gap-3 rounded-2xl border border-loam-200 p-3"
+      className="flex flex-col gap-3 rounded-2xl border border-encre/10 p-3"
       onKeyDown={(e) => {
         if (e.key === "Escape") {
           e.stopPropagation();
@@ -566,7 +566,7 @@ function AjouterMembres({ g, personnes, annoncer }: { g: Groupe; personnes: Pers
         }
       }}
     >
-      <h4 id={idT} className="m-0 text-sm font-bold text-loam-800">
+      <h4 id={idT} className="m-0 text-sm font-bold text-encre">
         Ajouter au groupe « {g.nom} »
       </h4>
       <div className="flex flex-col gap-1 sm:w-80">
@@ -577,7 +577,7 @@ function AjouterMembres({ g, personnes, annoncer }: { g: Groupe; personnes: Pers
       </div>
       <fieldset className="m-0 min-w-0 border-0 p-0">
         <legend className="sr-only">Personnes du hub hors du groupe</legend>
-        <ul className="m-0 flex max-h-64 list-none flex-col gap-0.5 overflow-y-auto rounded-xl border border-loam-200 p-1">
+        <ul className="m-0 flex max-h-64 list-none flex-col gap-0.5 overflow-y-auto rounded-xl border border-encre/10 p-1">
           {visibles.map((p) => (
             <li key={p.user_id}>
               <label className="flex min-h-11 cursor-pointer items-center gap-3 rounded-lg px-3 hover:bg-loam-900/5 focus-within:outline-2 focus-within:outline-brand-600">
@@ -591,17 +591,17 @@ function AjouterMembres({ g, personnes, annoncer }: { g: Groupe; personnes: Pers
                   className="h-4 w-4 flex-none focus:outline-none"
                 />
                 <span className="flex min-w-0 flex-col">
-                  <span className="break-words text-loam-900">{p.nom}</span>
-                  <span className="break-all text-xs text-loam-600">{p.email}</span>
+                  <span className="break-words text-encre">{p.nom}</span>
+                  <span className="break-all text-xs text-texte-discret">{p.email}</span>
                 </span>
               </label>
             </li>
           ))}
-          {visibles.length === 0 && <li className="px-3 py-2 text-loam-600">Personne ne correspond.</li>}
+          {visibles.length === 0 && <li className="px-3 py-2 text-texte-discret">Personne ne correspond.</li>}
         </ul>
       </fieldset>
       <div className="flex flex-wrap items-center gap-3">
-        <button type="submit" aria-disabled={ajouter.isPending || undefined} className={`${bouton} bg-brand-600 text-white aria-disabled:opacity-60`}>
+        <button type="submit" aria-disabled={ajouter.isPending || undefined} className={`${bouton} bg-encre text-white aria-disabled:opacity-60`}>
           {ajouter.isPending ? "Ajout…" : choisis.length > 1 ? `Ajouter ${choisis.length} personnes` : "Ajouter au groupe"}
         </button>
         <button type="button" onClick={fermer} className={lienDiscret}>
@@ -609,7 +609,7 @@ function AjouterMembres({ g, personnes, annoncer }: { g: Groupe; personnes: Pers
         </button>
       </div>
       {erreur && (
-        <p key={erreur.n} ref={alerte} role="alert" tabIndex={-1} className="m-0 font-bold text-brand-800 focus:outline-none">
+        <p key={erreur.n} ref={alerte} role="alert" tabIndex={-1} className="m-0 font-bold text-encre focus:outline-none">
           {erreur.texte}
         </p>
       )}

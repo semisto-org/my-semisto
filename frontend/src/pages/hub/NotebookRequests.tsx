@@ -16,7 +16,7 @@ export function NotebookRequests() {
     <CadreReglages titre="Sujets demandés" ecran="notebook_requests" admin={admin} requete={query}>
       {(d) => (
         <>
-          <p role="status" className="m-0 font-bold text-loam-800 empty:sr-only">
+          <p role="status" className="m-0 font-bold text-encre empty:sr-only">
             {announcement}
           </p>
           <OpenRequests settings={d} announce={setAnnouncement} />
@@ -33,11 +33,11 @@ function OpenRequests({ settings, announce }: { settings: NotebookRequestsSettin
   const focusAfter = useFocusApres();
   return (
     <section aria-labelledby="requests-open" className="flex flex-col gap-3">
-      <h2 id="requests-open" tabIndex={-1} className="m-0 text-lg font-bold text-loam-900 focus:outline-none">
-        Demandes ouvertes <span className="font-normal text-loam-600">({settings.open.length})</span>
+      <h2 id="requests-open" tabIndex={-1} className="m-0 text-lg font-bold text-encre focus:outline-none">
+        Demandes ouvertes <span className="font-normal text-texte-discret">({settings.open.length})</span>
       </h2>
       {settings.open.length === 0 ? (
-        <p className={`${carte} m-0 px-4 py-3 text-sm text-loam-600`}>Aucune demande ouverte.</p>
+        <p className={`${carte} m-0 px-4 py-3 text-sm text-texte-discret`}>Aucune demande ouverte.</p>
       ) : (
         <ul className="m-0 flex list-none flex-col gap-3 p-0">
           {settings.open.map((r, i) => {
@@ -107,7 +107,7 @@ function OpenRequest({
   return (
     <li aria-labelledby={`${prefix}-title`} className={`${carte} flex flex-col gap-2 px-4 py-3`}>
       <div className="flex items-start gap-3">
-        <span className="flex w-14 flex-none flex-col items-center rounded-xl bg-brand-50 py-1 text-brand-800">
+        <span className="flex w-14 flex-none flex-col items-center rounded-xl bg-tuile-lavande py-1 text-encre">
           <span aria-hidden="true" className="text-lg font-bold leading-tight">
             {request.votes}
           </span>
@@ -117,23 +117,23 @@ function OpenRequest({
           <span className="sr-only">{request.votes_label}</span>
         </span>
         <div className="flex min-w-0 flex-1 flex-col gap-1">
-          <h3 id={`${prefix}-title`} tabIndex={-1} className="m-0 break-words text-base font-bold text-loam-900 focus:outline-none">
+          <h3 id={`${prefix}-title`} tabIndex={-1} className="m-0 break-words text-base font-bold text-encre focus:outline-none">
             {request.title}
           </h3>
-          <p className="m-0 text-sm text-loam-600">{request.asked_label}</p>
-          {request.description_text && <p className="m-0 line-clamp-3 text-sm text-loam-700">{request.description_text}</p>}
+          <p className="m-0 text-sm text-texte-discret">{request.asked_label}</p>
+          {request.description_text && <p className="m-0 line-clamp-3 text-sm text-encre-douce">{request.description_text}</p>}
         </div>
       </div>
       {confirming ? (
-        <div className="flex flex-wrap items-center gap-3 rounded-xl bg-loam-50 p-3">
-          <p ref={question} tabIndex={-1} className="m-0 basis-full text-sm font-bold text-loam-900 focus:outline-none">
+        <div className="flex flex-wrap items-center gap-3 rounded-xl bg-fond-vide p-3">
+          <p ref={question} tabIndex={-1} className="m-0 basis-full text-sm font-bold text-encre focus:outline-none">
             Supprimer la demande « {request.title} » et ses votes ?
           </p>
           <button
             type="button"
             onClick={() => run("delete", "Demande supprimée.")}
             aria-disabled={act.isPending || undefined}
-            className={`${bouton} bg-brand-600 text-white aria-disabled:opacity-60`}
+            className={`${bouton} bg-encre text-white aria-disabled:opacity-60`}
           >
             {act.isPending ? "Suppression…" : "Supprimer la demande"}
           </button>
@@ -163,7 +163,7 @@ function OpenRequest({
                   describedBy={refusal.fautif(`${prefix}-carnet`) ? `${prefix}-error` : undefined}
                 />
               </div>
-              <button type="submit" aria-disabled={act.isPending || undefined} className={`${bouton} px-3 text-brand-700 hover:bg-loam-900/5 aria-disabled:opacity-60`}>
+              <button type="submit" aria-disabled={act.isPending || undefined} className={`${bouton} px-3 text-prune hover:bg-loam-900/5 aria-disabled:opacity-60`}>
                 Marquer réalisée
               </button>
             </form>
@@ -173,7 +173,7 @@ function OpenRequest({
             onClick={() => run("close", "Demande close.")}
             aria-disabled={act.isPending || undefined}
             aria-label={`Clore ${request.title}`}
-            className={`${bouton} px-3 text-loam-700 hover:bg-loam-900/5 aria-disabled:opacity-60`}
+            className={`${bouton} px-3 text-encre-douce hover:bg-loam-900/5 aria-disabled:opacity-60`}
           >
             Clore
           </button>
@@ -185,7 +185,7 @@ function OpenRequest({
               setConfirming(true);
             }}
             aria-label={`Supprimer ${request.title}`}
-            className={`${bouton} px-3 text-loam-700 hover:bg-loam-900/5`}
+            className={`${bouton} px-3 text-encre-douce hover:bg-loam-900/5`}
           >
             Supprimer
           </button>
@@ -217,21 +217,21 @@ function ResolvedRequests({ settings, announce }: { settings: NotebookRequestsSe
 
   return (
     <section aria-labelledby="requests-resolved" className="flex flex-col gap-3">
-      <h2 id="requests-resolved" className="m-0 text-lg font-bold text-loam-900">
+      <h2 id="requests-resolved" className="m-0 text-lg font-bold text-encre">
         Résolues
       </h2>
-      <ul className={`${carte} m-0 flex list-none flex-col divide-y divide-loam-100 p-0`}>
+      <ul className={`${carte} m-0 flex list-none flex-col divide-y divide-encre/7 p-0`}>
         {settings.resolved.map((r) => (
-          <li key={r.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-2 text-sm text-loam-700">
+          <li key={r.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-2 text-sm text-encre-douce">
             <span className="min-w-0 flex-1 break-words">
-              <span className="font-bold text-loam-900">{r.title}</span> · {r.state_label}
+              <span className="font-bold text-encre">{r.title}</span> · {r.state_label}
             </span>
             <button
               type="button"
               onClick={() => reopen(r.id)}
               aria-disabled={act.isPending || undefined}
               aria-label={`Rouvrir ${r.title}`}
-              className={`${bouton} px-3 text-brand-700 hover:bg-loam-900/5 aria-disabled:opacity-60`}
+              className={`${bouton} px-3 text-prune hover:bg-loam-900/5 aria-disabled:opacity-60`}
             >
               Rouvrir
             </button>

@@ -310,7 +310,7 @@ export function Formulaire({ fiche, onCree, retour }: { fiche: GabaritType; onCr
             className={champ}
           />
           {erreurNom && (
-            <p id="type-nom-erreur" className="m-0 text-sm font-bold text-ton-erreur">
+            <p id="type-nom-erreur" className="m-0 text-sm font-bold text-alerte">
               Le nom est obligatoire.
             </p>
           )}

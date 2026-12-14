@@ -246,7 +246,7 @@ export function BlocCalcul({
   });
   const erreur = (id: string, className = "") =>
     erreurs[`${ids}-${id}`] ? (
-      <p id={`${ids}-${id}-erreur`} className={`m-0 text-sm font-semibold text-ton-erreur ${className}`}>
+      <p id={`${ids}-${id}-erreur`} className={`m-0 text-sm font-semibold text-alerte ${className}`}>
         {erreurs[`${ids}-${id}`]}
       </p>
     ) : null;
@@ -272,7 +272,7 @@ export function BlocCalcul({
       )}
       {confirmeRepartir && (
         <div className="flex flex-wrap items-center gap-3 rounded-lg bg-tuile-rose p-3">
-          <p id={`${ids}-question`} tabIndex={-1} className="m-0 min-w-0 text-sm font-semibold text-ton-erreur outline-none">
+          <p id={`${ids}-question`} tabIndex={-1} className="m-0 min-w-0 text-sm font-semibold text-alerte outline-none">
             Oublier le calcul de cette session et repartir du modèle de coûts du type ?
           </p>
           <div className="flex flex-wrap gap-2">

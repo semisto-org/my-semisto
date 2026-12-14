@@ -662,7 +662,7 @@ function FormulaireEtape({ workflow, etape, phase: phaseDepart, apres, fermer, a
           className={champ}
         />
         {erreurTitre && (
-          <p id={`${prefixe}-titre-erreur`} className="m-0 text-sm font-bold text-ton-erreur">
+          <p id={`${prefixe}-titre-erreur`} className="m-0 text-sm font-bold text-alerte">
             Le nom de l'étape est obligatoire.
           </p>
         )}

@@ -263,7 +263,7 @@ function Formulaire({ page }: { page: PageSeance }) {
           className={`${champ} text-lg`}
         />
         {erreurs.titre && (
-          <span id={`${ident}-titre`} className="font-semibold text-ton-erreur">
+          <span id={`${ident}-titre`} className="font-semibold text-alerte">
             {erreurs.titre}
           </span>
         )}
@@ -286,7 +286,7 @@ function Formulaire({ page }: { page: PageSeance }) {
               className={champ}
             />
             {erreurs.debut && (
-              <span id={`${ident}-debut`} className="font-semibold text-ton-erreur">
+              <span id={`${ident}-debut`} className="font-semibold text-alerte">
                 {erreurs.debut}
               </span>
             )}
@@ -384,7 +384,7 @@ function Formulaire({ page }: { page: PageSeance }) {
       )}
 
       {refus && (
-        <p ref={zoneRefus} tabIndex={-1} role="alert" className="m-0 text-sm font-semibold text-ton-erreur outline-none">
+        <p ref={zoneRefus} tabIndex={-1} role="alert" className="m-0 text-sm font-semibold text-alerte outline-none">
           {refus}
         </p>
       )}
@@ -500,7 +500,7 @@ function Gestes({ page, id, annoncer }: { page: PageSeance; id: number; annoncer
       </h4>
       {corps}
       {refus && (
-        <p role="alert" className="m-0 text-sm font-semibold text-ton-erreur">
+        <p role="alert" className="m-0 text-sm font-semibold text-alerte">
           {refus}
         </p>
       )}

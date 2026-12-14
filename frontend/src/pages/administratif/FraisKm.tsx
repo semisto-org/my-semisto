@@ -521,7 +521,7 @@ function Fiche({
           {annonce}
         </p>
         {erreur && (
-          <p id={`${titreId}-erreur`} ref={alerte} role="alert" tabIndex={-1} className="m-0 mt-2 text-sm font-bold text-ton-erreur focus:outline-none">
+          <p id={`${titreId}-erreur`} ref={alerte} role="alert" tabIndex={-1} className="m-0 mt-2 text-sm font-bold text-alerte focus:outline-none">
             {erreur}
           </p>
         )}
@@ -756,7 +756,7 @@ function FormSuppression({
               className={`${champ} py-2`}
             />
             {manque && (
-              <span id={`${id}-motif`} className="font-normal text-ton-erreur">
+              <span id={`${id}-motif`} className="font-normal text-alerte">
                 Indique le motif de la suppression : le journal des pièces le garde avec la note.
               </span>
             )}
@@ -821,7 +821,7 @@ function FormCorrection({
 
   const aide = (cle: "period" | "kilometers" | "rate") =>
     erreurs[cle] ? (
-      <span id={`${id}-${cle}-erreur`} className="font-normal text-ton-erreur">
+      <span id={`${id}-${cle}-erreur`} className="font-normal text-alerte">
         {erreurs[cle]}
       </span>
     ) : null;

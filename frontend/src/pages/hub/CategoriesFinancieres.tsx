@@ -33,19 +33,19 @@ export function CategoriesFinancieres() {
     <CadreReglages titre="Catégories comptables" ecran="finance_categories" admin={admin} requete={requete}>
       {(d) => (
         <>
-          <p role="status" className="m-0 font-bold text-loam-800 empty:sr-only">
+          <p role="status" className="m-0 font-bold text-encre empty:sr-only">
             {annonce}
           </p>
           <section aria-labelledby="categories-financieres-liste" className="flex flex-col gap-3">
-            <h2 id="categories-financieres-liste" tabIndex={-1} className="m-0 text-lg font-bold text-loam-900 focus:outline-none">
-              Catégories du hub <span className="font-normal text-loam-600">({d.categories.length})</span>
+            <h2 id="categories-financieres-liste" tabIndex={-1} className="m-0 text-lg font-bold text-encre focus:outline-none">
+              Catégories du hub <span className="font-normal text-texte-discret">({d.categories.length})</span>
             </h2>
-            <p className="m-0 text-sm text-loam-600">
+            <p className="m-0 text-sm text-texte-discret">
               Le référentiel des catégories des dépenses et des recettes du hub. Il alimente la saisie : une catégorie hors liste reste possible. Renommer une
               catégorie renomme aussi les pièces qui la portent.
             </p>
             {d.categories.length === 0 ? (
-              <p className="m-0 text-loam-700" data-testid="categories-financieres-vide">
+              <p className="m-0 text-encre-douce" data-testid="categories-financieres-vide">
                 Aucune catégorie pour l'instant. Ajoute la première ci-dessous.
               </p>
             ) : (
@@ -121,15 +121,15 @@ function Ligne({ categorie, annoncer }: { categorie: CategorieFinanciere; annonc
     <li className={`${carte} flex flex-col gap-3 p-4`} data-testid="finance-category-row">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex min-w-0 flex-col">
-          <span className="break-words text-lg font-bold text-loam-900">{categorie.libelle}</span>
-          <span className={`text-sm font-bold ${categorie.actif ? "text-feuille-700" : "text-loam-600"}`}>{categorie.actif ? "Activée" : "Désactivée"}</span>
+          <span className="break-words text-lg font-bold text-encre">{categorie.libelle}</span>
+          <span className={`text-sm font-bold ${categorie.actif ? "text-feuille-700" : "text-texte-discret"}`}>{categorie.actif ? "Activée" : "Désactivée"}</span>
         </div>
         <button
           type="button"
           onClick={basculer}
           aria-disabled={modifier.isPending || undefined}
           aria-label={`${categorie.actif ? "Désactiver" : "Activer"} la catégorie ${categorie.libelle}`}
-          className={`${bouton} border border-loam-200 text-loam-800 hover:bg-loam-900/5`}
+          className={`${bouton} border border-encre/10 text-encre hover:bg-loam-900/5`}
         >
           {categorie.actif ? "Désactiver" : "Activer"}
         </button>
@@ -145,7 +145,7 @@ function Ligne({ categorie, annoncer }: { categorie: CategorieFinanciere; annonc
           type="submit"
           aria-disabled={modifier.isPending || undefined}
           aria-label={`Renommer la catégorie ${categorie.libelle}`}
-          className={`${bouton} border border-loam-200 text-brand-700 hover:bg-loam-900/5`}
+          className={`${bouton} border border-encre/10 text-prune hover:bg-loam-900/5`}
         >
           Renommer
         </button>
@@ -200,7 +200,7 @@ function Ajouter({ annoncer }: { annoncer: (t: string) => void }) {
 
   return (
     <form onSubmit={envoyer} noValidate aria-labelledby="categorie-nouvelle-titre" className={`${carte} flex flex-wrap items-end gap-3 p-4`}>
-      <h2 id="categorie-nouvelle-titre" className="m-0 basis-full text-lg font-bold text-loam-900">
+      <h2 id="categorie-nouvelle-titre" className="m-0 basis-full text-lg font-bold text-encre">
         Ajouter une catégorie
       </h2>
       <div className="flex min-w-0 flex-1 basis-56 flex-col gap-1">
@@ -230,7 +230,7 @@ function Ajouter({ annoncer }: { annoncer: (t: string) => void }) {
           ))}
         </select>
       </div>
-      <button type="submit" aria-disabled={creer.isPending || undefined} className={`${bouton} bg-brand-600 text-white aria-disabled:opacity-60`} data-testid="add-finance-category">
+      <button type="submit" aria-disabled={creer.isPending || undefined} className={`${bouton} bg-encre text-white aria-disabled:opacity-60`} data-testid="add-finance-category">
         {creer.isPending ? "Ajout…" : "Ajouter"}
       </button>
       {message}

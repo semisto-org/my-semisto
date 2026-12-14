@@ -634,7 +634,7 @@ function TiroirForfait({
   });
   const message = (c: Champ) =>
     erreurs[c] ? (
-      <span id={`${id}-${c}-erreur`} className="text-xs font-normal text-ton-erreur">
+      <span id={`${id}-${c}-erreur`} className="text-xs font-normal text-alerte">
         {erreurs[c]}
       </span>
     ) : null;

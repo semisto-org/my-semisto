@@ -18,7 +18,7 @@ export function Categories() {
     <CadreReglages titre="Catégories de messages" ecran="categories_messages" admin={admin} requete={requete}>
       {(d) => (
         <>
-          <p role="status" className="m-0 font-bold text-loam-800 empty:sr-only">
+          <p role="status" className="m-0 font-bold text-encre empty:sr-only">
             {annonce}
           </p>
           <Liste d={d} annoncer={setAnnonce} />
@@ -87,17 +87,17 @@ function Liste({ d, annoncer }: { d: ReglagesCategories; annoncer: (t: string) =
   return (
     <section aria-labelledby="categories-titre" className={`${carte} flex flex-col gap-4 p-4 sm:p-5`}>
       <div className="flex flex-col gap-1">
-        <h2 id="categories-titre" tabIndex={-1} className="m-0 text-lg font-bold text-loam-900 focus:outline-none">
+        <h2 id="categories-titre" tabIndex={-1} className="m-0 text-lg font-bold text-encre focus:outline-none">
           Catégories des prochains projets
         </h2>
-        <p className="m-0 text-sm text-loam-600">
+        <p className="m-0 text-sm text-texte-discret">
           Chaque projet peut ensuite ajouter les siennes depuis son tableau de messages. Les projets existants et les modèles gardent leurs catégories : ce qui
           est écrit ici ne vaut que pour la suite.
         </p>
-        {!d.personnalisees && <p className="m-0 text-sm font-bold text-loam-700">Ce hub utilise les catégories d'origine.</p>}
+        {!d.personnalisees && <p className="m-0 text-sm font-bold text-encre-douce">Ce hub utilise les catégories d'origine.</p>}
       </div>
       <form onSubmit={envoyer} noValidate aria-labelledby="categories-titre" className="flex flex-col gap-3">
-        <div aria-hidden="true" className="flex gap-2 text-sm font-bold text-loam-800">
+        <div aria-hidden="true" className="flex gap-2 text-sm font-bold text-encre">
           <span className="w-16 flex-none text-center">Emoji</span>
           <span>Nom</span>
         </div>
@@ -127,7 +127,7 @@ function Liste({ d, annoncer }: { d: ReglagesCategories; annoncer: (t: string) =
                 type="button"
                 onClick={() => retirer(i)}
                 aria-label={`Retirer la catégorie ${l.name.trim() || i + 1}`}
-                className={`${bouton} flex-none px-3 text-loam-700 hover:bg-loam-900/5`}
+                className={`${bouton} flex-none px-3 text-encre-douce hover:bg-loam-900/5`}
               >
                 Retirer
               </button>
@@ -135,13 +135,13 @@ function Liste({ d, annoncer }: { d: ReglagesCategories; annoncer: (t: string) =
           ))}
         </ol>
         <div>
-          <button id="categories-ajouter" type="button" onClick={ajouter} className={`${bouton} border border-loam-200 text-brand-700 hover:bg-loam-900/5`}>
+          <button id="categories-ajouter" type="button" onClick={ajouter} className={`${bouton} border border-encre/10 text-prune hover:bg-loam-900/5`}>
             + Une autre catégorie
           </button>
         </div>
         {message}
         <div>
-          <button type="submit" aria-disabled={enregistrer.isPending || undefined} className={`${bouton} bg-brand-600 text-white aria-disabled:opacity-60`}>
+          <button type="submit" aria-disabled={enregistrer.isPending || undefined} className={`${bouton} bg-encre text-white aria-disabled:opacity-60`}>
             {enregistrer.isPending ? "Enregistrement…" : "Enregistrer les catégories"}
           </button>
         </div>
@@ -179,12 +179,12 @@ function Origine({ d, annoncer }: { d: ReglagesCategories; annoncer: (t: string)
 
   return (
     <section aria-labelledby="categories-origine" className={`${carte} flex flex-col gap-3 p-4 sm:p-5`}>
-      <h2 id="categories-origine" className="m-0 text-lg font-bold text-loam-900">
+      <h2 id="categories-origine" className="m-0 text-lg font-bold text-encre">
         Catégories d'origine
       </h2>
       <ul aria-label="Les cinq catégories d'origine" className="m-0 flex list-none flex-wrap gap-2 p-0">
         {d.origine.map((c) => (
-          <li key={c.name} className="rounded-full bg-loam-50 px-3 py-1 text-sm text-loam-800">
+          <li key={c.name} className="rounded-full bg-fond-vide px-3 py-1 text-sm text-encre">
             {c.emoji ? `${c.emoji} ` : ""}
             {c.name}
           </li>
@@ -192,16 +192,16 @@ function Origine({ d, annoncer }: { d: ReglagesCategories; annoncer: (t: string)
       </ul>
       {!confirmer ? (
         <div>
-          <button ref={declencheur} type="button" onClick={() => setConfirmer(true)} className={`${bouton} border border-loam-200 text-loam-800 hover:bg-loam-900/5`}>
+          <button ref={declencheur} type="button" onClick={() => setConfirmer(true)} className={`${bouton} border border-encre/10 text-encre hover:bg-loam-900/5`}>
             Revenir aux catégories d'origine
           </button>
         </div>
       ) : (
         <div className="flex flex-wrap items-center gap-3">
-          <p ref={question} tabIndex={-1} className="m-0 basis-full text-sm font-bold text-loam-900 focus:outline-none">
+          <p ref={question} tabIndex={-1} className="m-0 basis-full text-sm font-bold text-encre focus:outline-none">
             Revenir aux cinq catégories d'origine ? La liste personnalisée sera oubliée ; les projets existants gardent leurs catégories.
           </p>
-          <button type="button" onClick={lancer} aria-disabled={revenir.isPending || undefined} className={`${bouton} bg-brand-600 text-white aria-disabled:opacity-60`}>
+          <button type="button" onClick={lancer} aria-disabled={revenir.isPending || undefined} className={`${bouton} bg-encre text-white aria-disabled:opacity-60`}>
             {revenir.isPending ? "Retour…" : "Revenir à l'origine"}
           </button>
           <button

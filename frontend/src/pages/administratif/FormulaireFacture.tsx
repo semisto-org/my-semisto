@@ -217,7 +217,7 @@ function Champs({
   return (
     <form onSubmit={enregistrer} noValidate className="flex flex-col gap-5 px-6 pb-[max(2rem,env(safe-area-inset-bottom))] pt-5" data-testid="formulaire-facture">
       {texte && (
-        <div id={`${uid}-refus`} ref={alerte} tabIndex={-1} role="alert" className="rounded-xl bg-tuile-rose px-4 py-3 text-sm font-bold text-ton-erreur focus:outline-none">
+        <div id={`${uid}-refus`} ref={alerte} tabIndex={-1} role="alert" className="rounded-xl bg-tuile-rose px-4 py-3 text-sm font-bold text-alerte focus:outline-none">
           {texte}
         </div>
       )}
@@ -516,7 +516,7 @@ function EditionClient({ acheteur, onFerme }: { acheteur: Acheteur; onFerme: (ma
     // Ni <form> imbriqué ni envoi de la facture : un groupe, et un bouton qui enregistre la fiche.
     <div role="group" aria-label="Fiche du client" className="flex flex-col gap-2" data-testid="edition-client">
       {erreur && (
-        <div ref={alerte} tabIndex={-1} role="alert" className="rounded-xl bg-tuile-rose px-3 py-2 text-sm font-bold text-ton-erreur focus:outline-none">
+        <div ref={alerte} tabIndex={-1} role="alert" className="rounded-xl bg-tuile-rose px-3 py-2 text-sm font-bold text-alerte focus:outline-none">
           {erreur}
         </div>
       )}
@@ -553,7 +553,7 @@ function EditionClient({ acheteur, onFerme }: { acheteur: Acheteur; onFerme: (ma
               className={champ}
             />
             {messages?.length ? (
-              <span id={`${idErreurs}-${c}`} className="font-normal text-ton-erreur">
+              <span id={`${idErreurs}-${c}`} className="font-normal text-alerte">
                 {messages.join(" ")}
               </span>
             ) : null}
@@ -632,7 +632,7 @@ function Acomptes({
           {!contactId ? (
             <p className="m-0 text-sm text-encre-douce">Choisis d'abord le client de la facture.</p>
           ) : erreur ? (
-            <p role="alert" className="m-0 text-sm text-ton-erreur">
+            <p role="alert" className="m-0 text-sm text-alerte">
               Impossible de charger les acomptes.
             </p>
           ) : liste === null ? (

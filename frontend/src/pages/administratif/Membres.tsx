@@ -427,7 +427,7 @@ function TiroirNouveauMembre({
         </header>
         <form onSubmit={envoyer} aria-labelledby={titreId} className="flex flex-col gap-4 px-6 pb-[max(2rem,env(safe-area-inset-bottom))] pt-5" noValidate data-testid="nouveau-membre">
           {erreur && (
-            <p ref={alerte} id={`${uid}-erreur`} role="alert" tabIndex={-1} className="m-0 rounded-xl bg-tuile-rose px-3 py-2 text-sm text-ton-erreur focus:outline-none">
+            <p ref={alerte} id={`${uid}-erreur`} role="alert" tabIndex={-1} className="m-0 rounded-xl bg-tuile-rose px-3 py-2 text-sm text-alerte focus:outline-none">
               {erreur}
             </p>
           )}
@@ -590,7 +590,7 @@ function Fiche({
           {annonce}
         </p>
         {erreur && (
-          <p id={`${titreId}-erreur`} ref={alerte} role="alert" tabIndex={-1} className="m-0 mt-2 text-sm font-bold text-ton-erreur focus:outline-none">
+          <p id={`${titreId}-erreur`} ref={alerte} role="alert" tabIndex={-1} className="m-0 mt-2 text-sm font-bold text-alerte focus:outline-none">
             {erreur}
           </p>
         )}
@@ -989,7 +989,7 @@ function FormRegistre({
               </option>
             ))}
           </select>
-          <span id={`${id}-decision`} role="alert" className="font-normal text-ton-erreur">
+          <span id={`${id}-decision`} role="alert" className="font-normal text-alerte">
             {manque ? "Indique la décision de sortie : le registre la garde avec sa date." : ""}
           </span>
         </label>
@@ -1172,7 +1172,7 @@ function Adresses({ membre: m, titreId, ouvrir }: { membre: FicheMembre; titreId
           />
         </label>
         {refus && (
-          <p id={`${uid}-refus`} role="alert" className="m-0 text-sm font-bold text-ton-erreur">
+          <p id={`${uid}-refus`} role="alert" className="m-0 text-sm font-bold text-alerte">
             {refus.texte}
           </p>
         )}

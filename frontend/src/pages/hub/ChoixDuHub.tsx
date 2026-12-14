@@ -54,14 +54,14 @@ export function ChoixDuHub() {
 
   return (
     <div className="flex min-w-0 max-w-3xl flex-col gap-5">
-      <h1 ref={titre} tabIndex={-1} className="m-0 text-[clamp(1.75rem,6vw,2.6rem)] font-black leading-tight text-brand-800 focus:outline-none">
+      <h1 ref={titre} tabIndex={-1} className="m-0 text-[clamp(1.75rem,6vw,2.6rem)] font-black leading-tight text-encre focus:outline-none">
         Mes hubs
       </h1>
-      <p className="m-0 text-loam-700">
+      <p className="m-0 text-encre-douce">
         Le hub courant est celui que lisent les écrans d'un hub : Réglages du hub, Administratif, Academy, Contacts. Tes projets, tes tâches et ton agenda réunissent
         déjà tous tes hubs.
       </p>
-      <p role="status" className="m-0 font-bold text-loam-800 empty:sr-only">
+      <p role="status" className="m-0 font-bold text-encre empty:sr-only">
         {annonce}
       </p>
       {erreur && (
@@ -70,18 +70,18 @@ export function ChoixDuHub() {
         </p>
       )}
       {me.isPending ? (
-        <p role="status" className="m-0 text-loam-600">
+        <p role="status" className="m-0 text-texte-discret">
           Chargement…
         </p>
       ) : me.isError ? (
         <div role="alert" className="flex flex-wrap items-center gap-3">
           <p className="m-0">Impossible de charger tes hubs.</p>
-          <button type="button" onClick={() => void me.refetch()} className={`${bouton} bg-brand-600 text-white`}>
+          <button type="button" onClick={() => void me.refetch()} className={`${bouton} bg-encre text-white`}>
             Réessayer
           </button>
         </div>
       ) : hubs.length === 0 ? (
-        <p className="m-0 text-loam-700">Aucun hub</p>
+        <p className="m-0 text-encre-douce">Aucun hub</p>
       ) : (
         <ul className="m-0 flex list-none flex-col gap-3 p-0" data-testid="hub-list">
           {hubs
@@ -90,9 +90,9 @@ export function ChoixDuHub() {
             .map((h) => (
               <li key={h.id} className={`${carte} flex flex-wrap items-center justify-between gap-3 px-4 py-3`}>
                 <span className="flex min-w-0 flex-wrap items-center gap-2">
-                  <span className="break-words font-bold text-loam-900">{h.name}</span>
+                  <span className="break-words font-bold text-encre">{h.name}</span>
                   {h.id === courant && (
-                    <span className="rounded-full bg-brand-50 px-2 py-0.5 text-xs font-bold text-brand-700 ring-1 ring-inset ring-brand-200">Hub courant</span>
+                    <span className="rounded-full bg-tuile-lavande px-2 py-0.5 text-xs font-bold text-prune ring-1 ring-inset ring-prune/20">Hub courant</span>
                   )}
                 </span>
                 {h.id !== courant && (
@@ -101,7 +101,7 @@ export function ChoixDuHub() {
                     onClick={() => changer(h.id, h.name)}
                     aria-disabled={choisir.isPending || undefined}
                     aria-label={`Choisir le hub ${h.name}`}
-                    className={`${bouton} border border-loam-300 bg-white text-loam-800`}
+                    className={`${bouton} border border-encre/20 bg-white text-encre`}
                   >
                     {enCours === h.id ? "Changement…" : "Choisir"}
                   </button>
@@ -111,7 +111,7 @@ export function ChoixDuHub() {
         </ul>
       )}
       <p className="m-0">
-        <Link to="/projets" className={`inline-flex min-h-11 items-center font-bold text-brand-700 underline ${focus}`}>
+        <Link to="/projets" className={`inline-flex min-h-11 items-center font-bold text-prune underline ${focus}`}>
           Voir mes projets
         </Link>
       </p>

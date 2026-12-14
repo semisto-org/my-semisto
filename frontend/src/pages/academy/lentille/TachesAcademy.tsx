@@ -427,7 +427,7 @@ function NouvelleTache({
           testId="nouvelle-tache-pour"
         />
         {erreur && (
-          <p id="erreur-tache-academy" role="alert" className="m-0 text-sm text-ton-erreur sm:col-span-2 lg:col-span-4">
+          <p id="erreur-tache-academy" role="alert" className="m-0 text-sm text-alerte sm:col-span-2 lg:col-span-4">
             {erreur}
           </p>
         )}

@@ -228,7 +228,7 @@ function Editeur({
   return (
     <form onSubmit={enregistrer} noValidate className="flex flex-col gap-5 px-6 pb-[max(2rem,env(safe-area-inset-bottom))] pt-5" data-testid="edition-modele">
       {erreur && (
-        <div ref={alerte} tabIndex={-1} role="alert" className="rounded-xl bg-tuile-rose px-4 py-3 text-sm font-bold text-ton-erreur focus:outline-none">
+        <div ref={alerte} tabIndex={-1} role="alert" className="rounded-xl bg-tuile-rose px-4 py-3 text-sm font-bold text-alerte focus:outline-none">
           {erreur}
         </div>
       )}
@@ -243,7 +243,7 @@ function Editeur({
           className={champ}
         />
         {invalides.subject?.length ? (
-          <span id={`${uid}-objet-erreur`} className="font-normal text-ton-erreur">
+          <span id={`${uid}-objet-erreur`} className="font-normal text-alerte">
             {invalides.subject.join(" ")}
           </span>
         ) : null}

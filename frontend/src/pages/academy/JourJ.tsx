@@ -216,7 +216,7 @@ function Personnes({ page, visibles, id }: { page: PageJourJ; visibles: Personne
         {annonce}
       </p>
       {erreur && (
-        <p role="alert" className="m-0 rounded-xl bg-tuile-rose px-3 py-2 text-sm font-semibold text-ton-erreur">
+        <p role="alert" className="m-0 rounded-xl bg-tuile-rose px-3 py-2 text-sm font-semibold text-alerte">
           {erreur}
         </p>
       )}

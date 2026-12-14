@@ -44,7 +44,7 @@ function Contenu({ d, onFilter }: { d: Usage; onFilter: (start: string, end: str
 
   return (
     <>
-      <p className="m-0 max-w-2xl text-loam-700" data-testid="nova-usage-rate">
+      <p className="m-0 max-w-2xl text-encre-douce" data-testid="nova-usage-rate">
         Coûts affichés en € au taux {String(d.eur_per_usd).replace(".", ",")} €/$ (tarifs Claude maintenus à la main). Seule la consommation de ce hub est comptée.
       </p>
       <p role="status" className="m-0 font-bold text-lichen-700 empty:sr-only">
@@ -93,7 +93,7 @@ function Filtre({ d, onFilter }: { d: Usage; onFilter: (start: string, end: stri
         </label>
         <input id={idFin} type="date" value={fin} onChange={(e) => setFin(e.target.value)} className={champ} data-testid="nova-usage-end" />
       </div>
-      <button type="submit" className={`${bouton} bg-brand-600 text-white`} data-testid="nova-usage-submit">
+      <button type="submit" className={`${bouton} bg-encre text-white`} data-testid="nova-usage-submit">
         Filtrer
       </button>
     </form>
@@ -105,16 +105,16 @@ function Totaux({ total }: { total: NovaUsageRow }) {
   return (
     <section aria-label="Totaux" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4" data-testid="nova-usage-totals">
       <div className={tuile}>
-        <p className="m-0 text-2xl font-black text-loam-900">{euros(total.cost_eur)}</p>
-        <p className="m-0 mt-1 text-sm text-loam-600">Coût total</p>
+        <p className="m-0 text-2xl font-black text-encre">{euros(total.cost_eur)}</p>
+        <p className="m-0 mt-1 text-sm text-texte-discret">Coût total</p>
       </div>
       <div className={tuile}>
-        <p className="m-0 text-2xl font-black text-loam-900">{nombre(total.total_tokens)}</p>
-        <p className="m-0 mt-1 text-sm text-loam-600">Total tokens</p>
+        <p className="m-0 text-2xl font-black text-encre">{nombre(total.total_tokens)}</p>
+        <p className="m-0 mt-1 text-sm text-texte-discret">Total tokens</p>
       </div>
       <div className={tuile}>
-        <p className="m-0 text-2xl font-black text-loam-900">{nombre(total.count)}</p>
-        <p className="m-0 mt-1 text-sm text-loam-600">Interactions</p>
+        <p className="m-0 text-2xl font-black text-encre">{nombre(total.count)}</p>
+        <p className="m-0 mt-1 text-sm text-texte-discret">Interactions</p>
       </div>
       <dl className={`${tuile} m-0 flex flex-col gap-1 text-sm`}>
         {(
@@ -126,12 +126,12 @@ function Totaux({ total }: { total: NovaUsageRow }) {
           ] as const
         ).map(([nom, n]) => (
           <div key={nom} className="flex justify-between gap-2">
-            <dt className="text-loam-600">{nom}</dt>
+            <dt className="text-texte-discret">{nom}</dt>
             <dd className="m-0 font-bold">{nombre(n)}</dd>
           </div>
         ))}
-        <div className="mt-1 flex justify-between gap-2 border-t border-loam-900/10 pt-1">
-          <dt className="text-loam-600">Recherches web</dt>
+        <div className="mt-1 flex justify-between gap-2 border-t border-encre/10 pt-1">
+          <dt className="text-texte-discret">Recherches web</dt>
           <dd className="m-0 font-bold">{nombre(total.web_search)}</dd>
         </div>
       </dl>
@@ -149,7 +149,7 @@ function Tendance({ d }: { d: Usage }) {
     : `Tendance par jour du ${jour(d.start_date)} au ${jour(d.end_date)}. Aucune consommation.`;
   return (
     <section aria-labelledby={id} className="flex flex-col gap-2">
-      <h2 id={id} className="m-0 text-lg font-bold text-loam-900">
+      <h2 id={id} className="m-0 text-lg font-bold text-encre">
         Tendance par jour
       </h2>
       <div role="img" aria-label={resume} className={`${carte} flex h-36 items-end gap-0.5 overflow-x-auto p-4`} data-testid="nova-usage-trend">
@@ -162,7 +162,7 @@ function Tendance({ d }: { d: Usage }) {
           />
         ))}
       </div>
-      <p className="m-0 text-xs text-loam-600">
+      <p className="m-0 text-xs text-texte-discret">
         {jour(d.start_date)} → {jour(d.end_date)}
       </p>
     </section>
@@ -174,12 +174,12 @@ function Tableau({ id, titre, colonne, lignes }: { id: string; titre: string; co
   const num = "px-4 py-2 text-right";
   return (
     <section id={id} aria-labelledby={idTitre} className="flex flex-col gap-2">
-      <h2 id={idTitre} className="m-0 text-lg font-bold text-loam-900">
+      <h2 id={idTitre} className="m-0 text-lg font-bold text-encre">
         {titre}
       </h2>
       <div className={`${carte} overflow-x-auto`}>
         <table className="w-full text-sm">
-          <thead className="bg-loam-900/5 text-left text-xs text-loam-700">
+          <thead className="bg-loam-900/5 text-left text-xs text-encre-douce">
             <tr>
               <th scope="col" className="px-4 py-2">
                 {colonne}
@@ -207,14 +207,14 @@ function Tableau({ id, titre, colonne, lignes }: { id: string; titre: string; co
           <tbody>
             {lignes.length === 0 ? (
               <tr>
-                <td colSpan={7} className="px-4 py-3 text-loam-600">
+                <td colSpan={7} className="px-4 py-3 text-texte-discret">
                   Aucune consommation sur cette plage.
                 </td>
               </tr>
             ) : (
               lignes.map((l) => (
-                <tr key={String(l.key)} className="border-t border-loam-900/10">
-                  <th scope="row" className="px-4 py-2 text-left font-bold text-loam-900">
+                <tr key={String(l.key)} className="border-t border-encre/10">
+                  <th scope="row" className="px-4 py-2 text-left font-bold text-encre">
                     {l.label ?? "(inconnu)"}
                   </th>
                   <td className={num}>{nombre(l.count)}</td>

@@ -414,7 +414,7 @@ function Fiche({
 
       <div className="flex flex-col gap-6 px-6 pb-[max(2rem,env(safe-area-inset-bottom))] pt-5">
         {refus && (
-          <div ref={alerte} tabIndex={-1} role="alert" className="rounded-xl bg-tuile-rose px-4 py-3 text-sm font-bold text-ton-erreur focus:outline-none" data-testid="refus">
+          <div ref={alerte} tabIndex={-1} role="alert" className="rounded-xl bg-tuile-rose px-4 py-3 text-sm font-bold text-alerte focus:outline-none" data-testid="refus">
             {refus}
           </div>
         )}
@@ -719,7 +719,7 @@ function Envoi({
       )}
 
       {fiche.delivery_error && (
-        <div className="rounded-lg bg-tuile-rose px-3 py-2 text-xs text-ton-erreur" data-testid="erreur-envoi">
+        <div className="rounded-lg bg-tuile-rose px-3 py-2 text-xs text-alerte" data-testid="erreur-envoi">
           <p className="m-0 font-bold">Dernière erreur d'envoi</p>
           <p className="m-0 whitespace-pre-line">{fiche.delivery_error}</p>
         </div>

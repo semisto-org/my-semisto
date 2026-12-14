@@ -15,7 +15,7 @@ import {
 import { ListeCherchable } from "../../ui/ListeCherchable";
 import { Lien } from "../academy/CadreAcademy";
 import { EditeurRiche, type EditeurHandle } from "../messagerie/EditeurRiche";
-import { bouton, CadreReglages, carte, champ, etiquette, lienDiscret, raison, useAdminDuHub, useFocusApres, useRefus } from "./CadreReglages";
+import { bouton, boutonCreer, CadreReglages, carte, champ, etiquette, lienDiscret, raison, useAdminDuHub, useFocusApres, useRefus } from "./CadreReglages";
 
 type FocusAfter = ReturnType<typeof useFocusApres>;
 
@@ -39,7 +39,7 @@ export function Notebooks() {
     <CadreReglages titre="Carnets" ecran="notebooks" admin={admin} requete={query}>
       {(d) => (
         <>
-          <p role="status" className="m-0 font-bold text-loam-800 empty:sr-only">
+          <p role="status" className="m-0 font-bold text-encre empty:sr-only">
             {announcement}
           </p>
           <nav aria-label="Autour des carnets" className="flex flex-wrap gap-x-4">
@@ -52,7 +52,7 @@ export function Notebooks() {
           </nav>
           {d.proposals.length > 0 && (
             <section aria-labelledby="notebooks-proposals" className="flex flex-col gap-3">
-              <h2 id="notebooks-proposals" className="m-0 text-lg font-bold text-loam-900">
+              <h2 id="notebooks-proposals" className="m-0 text-lg font-bold text-encre">
                 {d.proposals.length === 1 ? "1 proposition de membre en cours" : `${d.proposals.length} propositions de membres en cours`}
               </h2>
               <ul className="m-0 flex list-none flex-col gap-3 p-0">
@@ -63,11 +63,11 @@ export function Notebooks() {
             </section>
           )}
           <section aria-labelledby="notebooks-list" className="flex flex-col gap-3">
-            <h2 id="notebooks-list" tabIndex={-1} className="m-0 text-lg font-bold text-loam-900 focus:outline-none">
-              Carnets du hub <span className="font-normal text-loam-600">({d.carnets.length})</span>
+            <h2 id="notebooks-list" tabIndex={-1} className="m-0 text-lg font-bold text-encre focus:outline-none">
+              Carnets du hub <span className="font-normal text-texte-discret">({d.carnets.length})</span>
             </h2>
             {d.carnets.length === 0 ? (
-              <p className={`${carte} m-0 px-4 py-3 text-sm text-loam-600`}>Aucun carnet pour l'instant. Dépose le premier avec « Nouveau carnet ».</p>
+              <p className={`${carte} m-0 px-4 py-3 text-sm text-texte-discret`}>Aucun carnet pour l'instant. Dépose le premier avec « Nouveau carnet ».</p>
             ) : (
               <ul className="m-0 flex list-none flex-col gap-3 p-0">
                 {d.carnets.map((c, i) => (
@@ -96,7 +96,7 @@ function PdfLink({ notebook }: { notebook: Notebook }) {
   return (
     <a href={notebook.pdf.download_url} className={`${lienDiscret} break-all`}>
       {notebook.pdf.filename}
-      <span className="ml-1 whitespace-nowrap text-loam-600 no-underline">({notebook.pdf.size_label})</span>
+      <span className="ml-1 whitespace-nowrap text-texte-discret no-underline">({notebook.pdf.size_label})</span>
     </a>
   );
 }
@@ -105,16 +105,16 @@ function ProposalCard({ notebook }: { notebook: Notebook }) {
   return (
     <li aria-labelledby={`proposal-${notebook.id}-title`} className={`${carte} flex flex-col gap-2 px-4 py-3`}>
       <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-        <h3 id={`proposal-${notebook.id}-title`} className="m-0 min-w-0 break-words text-base font-bold text-loam-900">
+        <h3 id={`proposal-${notebook.id}-title`} className="m-0 min-w-0 break-words text-base font-bold text-encre">
           {notebook.title}
         </h3>
-        <span className="rounded-full bg-brand-50 px-2 py-0.5 text-sm font-bold text-brand-800">{notebook.stage_label}</span>
+        <span className="rounded-full bg-tuile-lavande px-2 py-0.5 text-sm font-bold text-encre">{notebook.stage_label}</span>
       </div>
-      <p className="m-0 text-sm text-loam-600">{notebook.proposed_label}</p>
+      <p className="m-0 text-sm text-texte-discret">{notebook.proposed_label}</p>
       <PdfLink notebook={notebook} />
-      {notebook.description_text && <p className="m-0 line-clamp-3 text-sm text-loam-700">{notebook.description_text}</p>}
+      {notebook.description_text && <p className="m-0 line-clamp-3 text-sm text-encre-douce">{notebook.description_text}</p>}
       <div>
-        <a href={notebook.workshop_url} aria-label={`Ouvrir l'atelier pour ${notebook.title}`} className={`${bouton} border border-loam-200 text-brand-700 hover:bg-loam-900/5`}>
+        <a href={notebook.workshop_url} aria-label={`Ouvrir l'atelier pour ${notebook.title}`} className={`${bouton} border border-encre/10 text-prune hover:bg-loam-900/5`}>
           Ouvrir l'atelier
         </a>
       </div>
@@ -184,19 +184,19 @@ function NotebookCard({
   return (
     <li aria-labelledby={`${prefix}-title`} className={`${carte} flex flex-col gap-2 px-4 py-3`}>
       <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-        <h3 id={`${prefix}-title`} tabIndex={-1} className="m-0 min-w-0 break-words text-base font-bold text-loam-900 focus:outline-none">
+        <h3 id={`${prefix}-title`} tabIndex={-1} className="m-0 min-w-0 break-words text-base font-bold text-encre focus:outline-none">
           {notebook.title}
         </h3>
-        <span className={`rounded-full px-2 py-0.5 text-sm font-bold ${notebook.published ? "bg-feuille-100 text-feuille-800" : "bg-loam-100 text-loam-700"}`}>
+        <span className={`rounded-full px-2 py-0.5 text-sm font-bold ${notebook.published ? "bg-feuille-100 text-feuille-800" : "bg-encre/7 text-encre-douce"}`}>
           {notebook.state_label}
         </span>
       </div>
-      <p className="m-0 text-sm text-loam-600">{notebook.authors_label}</p>
+      <p className="m-0 text-sm text-texte-discret">{notebook.authors_label}</p>
       <PdfLink notebook={notebook} />
-      {mode !== "edit" && notebook.description_text && <p className="m-0 line-clamp-2 text-sm text-loam-700">{notebook.description_text}</p>}
+      {mode !== "edit" && notebook.description_text && <p className="m-0 line-clamp-2 text-sm text-encre-douce">{notebook.description_text}</p>}
       {notebook.published && notebook.stats_label && (
         <div className="flex flex-col gap-1">
-          <p className="m-0 text-sm text-loam-600">{notebook.stats_label}</p>
+          <p className="m-0 text-sm text-texte-discret">{notebook.stats_label}</p>
           {notebook.stats_label !== "Pas encore lu." && (
             <div>
               <button
@@ -204,7 +204,7 @@ function NotebookCard({
                 aria-expanded={readersOpen}
                 aria-controls={`${prefix}-readers`}
                 onClick={() => setReadersOpen((o) => !o)}
-                className={`${bouton} px-3 text-brand-700 hover:bg-loam-900/5`}
+                className={`${bouton} px-3 text-prune hover:bg-loam-900/5`}
               >
                 {readersOpen ? "Masquer les lecteurs" : "Voir les lecteurs"}
               </button>
@@ -224,11 +224,11 @@ function NotebookCard({
           }}
         />
       ) : mode === "delete" ? (
-        <div className="flex flex-wrap items-center gap-3 rounded-xl bg-loam-50 p-3">
-          <p ref={question} tabIndex={-1} className="m-0 basis-full text-sm font-bold text-loam-900 focus:outline-none">
+        <div className="flex flex-wrap items-center gap-3 rounded-xl bg-fond-vide p-3">
+          <p ref={question} tabIndex={-1} className="m-0 basis-full text-sm font-bold text-encre focus:outline-none">
             Supprimer le carnet « {notebook.title} », son PDF et ses statistiques de lecture ? Les membres ne pourront plus le lire.
           </p>
-          <button type="button" onClick={confirmDelete} aria-disabled={busy || undefined} className={`${bouton} bg-brand-600 text-white aria-disabled:opacity-60`}>
+          <button type="button" onClick={confirmDelete} aria-disabled={busy || undefined} className={`${bouton} bg-encre text-white aria-disabled:opacity-60`}>
             {remove.isPending ? "Suppression…" : "Supprimer le carnet"}
           </button>
           <button
@@ -250,7 +250,7 @@ function NotebookCard({
             onClick={togglePublished}
             aria-disabled={busy || undefined}
             aria-label={`${notebook.published ? "Retirer" : "Mettre en ligne"} ${notebook.title}`}
-            className={`${bouton} ${notebook.published ? "px-3 text-loam-700 hover:bg-loam-900/5" : "bg-brand-600 text-white"} aria-disabled:opacity-60`}
+            className={`${bouton} ${notebook.published ? "px-3 text-encre-douce hover:bg-loam-900/5" : "bg-encre text-white"} aria-disabled:opacity-60`}
           >
             {publish.isPending ? "Envoi…" : notebook.published ? "Retirer" : "Mettre en ligne"}
           </button>
@@ -262,7 +262,7 @@ function NotebookCard({
               setMode("edit");
             }}
             aria-label={`Modifier ${notebook.title}`}
-            className={`${bouton} px-3 text-brand-700 hover:bg-loam-900/5`}
+            className={`${bouton} px-3 text-prune hover:bg-loam-900/5`}
           >
             Modifier
           </button>
@@ -274,7 +274,7 @@ function NotebookCard({
               setMode("delete");
             }}
             aria-label={`Supprimer ${notebook.title}`}
-            className={`${bouton} px-3 text-loam-700 hover:bg-loam-900/5`}
+            className={`${bouton} px-3 text-encre-douce hover:bg-loam-900/5`}
           >
             Supprimer
           </button>
@@ -289,16 +289,16 @@ const dateTime = new Intl.DateTimeFormat("fr-BE", { day: "numeric", month: "shor
 
 function Readers({ id, title }: { id: number; title: string }) {
   const readers = useNotebookReaders(id, true);
-  if (readers.isPending) return <p className="m-0 text-sm text-loam-600">Chargement des lecteurs…</p>;
-  if (readers.isError) return <p className="m-0 text-sm font-bold text-brand-800">Les lecteurs n'ont pas pu être lus : réessaie.</p>;
-  if (readers.data.length === 0) return <p className="m-0 text-sm text-loam-600">Personne n'a encore ouvert ce carnet.</p>;
+  if (readers.isPending) return <p className="m-0 text-sm text-texte-discret">Chargement des lecteurs…</p>;
+  if (readers.isError) return <p className="m-0 text-sm font-bold text-encre">Les lecteurs n'ont pas pu être lus : réessaie.</p>;
+  if (readers.data.length === 0) return <p className="m-0 text-sm text-texte-discret">Personne n'a encore ouvert ce carnet.</p>;
   return (
     // A list rather than a table: at 320 px the three columns of v1 would
     // scroll sideways; each reader reads as one line instead.
-    <ul aria-label={`Lecteurs de « ${title} »`} className="m-0 flex list-none flex-col divide-y divide-loam-100 p-0 text-sm">
+    <ul aria-label={`Lecteurs de « ${title} »`} className="m-0 flex list-none flex-col divide-y divide-encre/7 p-0 text-sm">
       {readers.data.map((r) => (
-        <li key={r.member_id} className="flex flex-wrap gap-x-2 py-2 text-loam-700">
-          <span className="break-words font-bold text-loam-900">{r.name}</span>
+        <li key={r.member_id} className="flex flex-wrap gap-x-2 py-2 text-encre-douce">
+          <span className="break-words font-bold text-encre">{r.name}</span>
           <span>
             {r.opens} {r.opens > 1 ? "ouvertures" : "ouverture"} · dernière le {dateTime.format(new Date(r.last_read_at))}
           </span>
@@ -330,7 +330,7 @@ function NewNotebook({ candidates, announce }: { candidates: MemberCandidate[]; 
 
   return (
     <section aria-labelledby="notebook-new-heading" className="flex flex-col gap-3">
-      <h2 id="notebook-new-heading" className="m-0 text-lg font-bold text-loam-900">
+      <h2 id="notebook-new-heading" className="m-0 text-lg font-bold text-encre">
         Nouveau carnet
       </h2>
       {open ? (
@@ -354,7 +354,7 @@ function NewNotebook({ candidates, announce }: { candidates: MemberCandidate[]; 
         </div>
       ) : (
         <div>
-          <button id="notebook-new-open" type="button" onClick={() => setOpen(true)} className={`${bouton} bg-brand-600 text-white`}>
+          <button id="notebook-new-open" type="button" onClick={() => setOpen(true)} className={boutonCreer}>
             + Nouveau carnet
           </button>
         </div>
@@ -395,18 +395,18 @@ function AuthorPicker({
   return (
     <fieldset className="m-0 flex min-w-0 flex-col gap-2 border-0 p-0" aria-describedby={`${prefix}-authors-hint`}>
       <legend className={`${etiquette} mb-1 p-0`}>Auteurs</legend>
-      <p id={`${prefix}-authors-hint`} className="m-0 text-sm text-loam-600">
+      <p id={`${prefix}-authors-hint`} className="m-0 text-sm text-texte-discret">
         Des membres de Semisto, dans l'ordre où ils signent.
       </p>
       {chosen.length === 0 ? (
-        <p className="m-0 text-sm text-loam-700">Aucun auteur</p>
+        <p className="m-0 text-sm text-encre-douce">Aucun auteur</p>
       ) : (
         <ol className="m-0 flex list-none flex-col gap-1 p-0">
           {chosen.map((id, i) => {
             const c = byId.get(id)!;
             return (
-              <li key={id} className="flex flex-wrap items-center gap-x-2 rounded-xl bg-loam-50 px-3 py-1">
-                <span className="min-w-0 flex-1 break-words text-loam-900">
+              <li key={id} className="flex flex-wrap items-center gap-x-2 rounded-xl bg-fond-vide px-3 py-1">
+                <span className="min-w-0 flex-1 break-words text-encre">
                   {i + 1}. {c.name}
                 </span>
                 <span className="flex">
@@ -416,7 +416,7 @@ function AuthorPicker({
                     onClick={() => i > 0 && move(i, -1)}
                     aria-disabled={i === 0 || undefined}
                     aria-label={`Monter ${c.name}`}
-                    className={`${bouton} min-w-11 px-2 text-loam-700 hover:bg-loam-900/5 aria-disabled:opacity-40`}
+                    className={`${bouton} min-w-11 px-2 text-encre-douce hover:bg-loam-900/5 aria-disabled:opacity-40`}
                   >
                     ↑
                   </button>
@@ -426,7 +426,7 @@ function AuthorPicker({
                     onClick={() => i < chosen.length - 1 && move(i, 1)}
                     aria-disabled={i === chosen.length - 1 || undefined}
                     aria-label={`Descendre ${c.name}`}
-                    className={`${bouton} min-w-11 px-2 text-loam-700 hover:bg-loam-900/5 aria-disabled:opacity-40`}
+                    className={`${bouton} min-w-11 px-2 text-encre-douce hover:bg-loam-900/5 aria-disabled:opacity-40`}
                   >
                     ↓
                   </button>
@@ -441,7 +441,7 @@ function AuthorPicker({
                     }}
                     id={`${prefix}-author-${id}-remove`}
                     aria-label={`Retirer ${c.name} des auteurs`}
-                    className={`${bouton} px-3 text-loam-700 hover:bg-loam-900/5`}
+                    className={`${bouton} px-3 text-encre-douce hover:bg-loam-900/5`}
                   >
                     Retirer
                   </button>
@@ -563,10 +563,10 @@ function NotebookForm({
         <span id={id("description-label")} className={etiquette}>
           Descriptif
         </span>
-        <span id={id("description-hint")} className="text-sm text-loam-600">
+        <span id={id("description-hint")} className="text-sm text-texte-discret">
           Ce que le carnet raconte, en quelques lignes. Les membres le lisent avant d'ouvrir le carnet.
         </span>
-        <div className="rounded-lg border border-loam-300 bg-white">
+        <div className="rounded-lg border border-encre/20 bg-white">
           <EditeurRiche ref={editor} id={id("description")} label="Descriptif" labelledBy={id("description-label")} describedBy={id("description-hint")} initial={start?.description ?? ""} />
         </div>
       </div>
@@ -576,7 +576,7 @@ function NotebookForm({
           Fichier PDF
         </label>
         {start?.pdf && (
-          <p className="m-0 text-sm text-loam-700">
+          <p className="m-0 text-sm text-encre-douce">
             Actuel : <PdfLink notebook={start} />
           </p>
         )}
@@ -590,28 +590,28 @@ function NotebookForm({
           }}
           {...refusal.marque(id("pdf"))}
           aria-describedby={refusal.fautif(id("pdf")) ? `${prefix}-error` : id("pdf-hint")}
-          className={`block min-h-11 w-full text-sm text-loam-700 file:mr-3 file:min-h-11 file:rounded-full file:border-0 file:bg-brand-50 file:px-4 file:font-bold file:text-brand-800 focus-visible:outline-2 focus-visible:outline-brand-600`}
+          className={`block min-h-11 w-full text-sm text-encre-douce file:mr-3 file:min-h-11 file:rounded-full file:border-0 file:bg-tuile-lavande file:px-4 file:font-bold file:text-brand-800 focus-visible:outline-2 focus-visible:outline-prune`}
         />
-        <span id={id("pdf-hint")} className="text-sm text-loam-600">
+        <span id={id("pdf-hint")} className="text-sm text-texte-discret">
           {start ? "Choisis un fichier seulement pour remplacer le PDF actuel (100 Mo maximum)." : "100 Mo maximum."}
         </span>
         {progress !== null && (
-          <p role="status" className="m-0 text-sm font-bold text-loam-800">
+          <p role="status" className="m-0 text-sm font-bold text-encre">
             Envoi du PDF… {progress} %
           </p>
         )}
       </div>
       <div className="flex flex-wrap items-center gap-3">
         {start ? (
-          <button type="submit" aria-disabled={busy || undefined} className={`${bouton} bg-brand-600 text-white aria-disabled:opacity-60`}>
+          <button type="submit" aria-disabled={busy || undefined} className={`${bouton} bg-encre text-white aria-disabled:opacity-60`}>
             {busy ? "Envoi…" : "Enregistrer"}
           </button>
         ) : (
           <>
-            <button type="button" onClick={() => void send(true)} aria-disabled={busy || undefined} className={`${bouton} bg-brand-600 text-white aria-disabled:opacity-60`}>
+            <button type="button" onClick={() => void send(true)} aria-disabled={busy || undefined} className={`${bouton} bg-encre text-white aria-disabled:opacity-60`}>
               {busy ? "Envoi…" : "Mettre en ligne"}
             </button>
-            <button type="submit" aria-disabled={busy || undefined} className={`${bouton} px-3 text-brand-700 hover:bg-loam-900/5 aria-disabled:opacity-60`}>
+            <button type="submit" aria-disabled={busy || undefined} className={`${bouton} px-3 text-prune hover:bg-loam-900/5 aria-disabled:opacity-60`}>
               Enregistrer le brouillon
             </button>
           </>
@@ -629,13 +629,13 @@ function Declined({ notebooks, announce, focus }: { notebooks: Notebook[]; annou
   const [open, setOpen] = useState(false);
   return (
     <section aria-labelledby="notebooks-declined" className="flex flex-col gap-3">
-      <h2 id="notebooks-declined" className="m-0 text-lg font-bold text-loam-900">
+      <h2 id="notebooks-declined" className="m-0 text-lg font-bold text-encre">
         <button
           type="button"
           aria-expanded={open}
           aria-controls="notebooks-declined-list"
           onClick={() => setOpen((o) => !o)}
-          className={`${bouton} px-0 text-left text-lg text-loam-800 hover:underline`}
+          className={`${bouton} px-0 text-left text-lg text-encre hover:underline`}
         >
           {notebooks.length === 1 ? "1 proposition non retenue" : `${notebooks.length} propositions non retenues`}
         </button>
@@ -691,18 +691,18 @@ function DeclinedItem({ notebook, announce, focus }: { notebook: Notebook; annou
   };
 
   return (
-    <li aria-labelledby={`${prefix}-title`} className="flex flex-col gap-1 rounded-xl px-4 py-2 text-sm text-loam-700">
-      <h3 id={`${prefix}-title`} className="m-0 break-words text-[15px] font-bold text-loam-900">
+    <li aria-labelledby={`${prefix}-title`} className="flex flex-col gap-1 rounded-xl px-4 py-2 text-sm text-encre-douce">
+      <h3 id={`${prefix}-title`} className="m-0 break-words text-[15px] font-bold text-encre">
         {notebook.title}
       </h3>
       <p className="m-0">{notebook.proposed_label}</p>
       {notebook.decline_note && <p className="m-0 italic">« {notebook.decline_note} »</p>}
       {confirming ? (
-        <div className="flex flex-wrap items-center gap-3 rounded-xl bg-loam-50 p-3">
-          <p ref={question} tabIndex={-1} className="m-0 basis-full font-bold text-loam-900 focus:outline-none">
+        <div className="flex flex-wrap items-center gap-3 rounded-xl bg-fond-vide p-3">
+          <p ref={question} tabIndex={-1} className="m-0 basis-full font-bold text-encre focus:outline-none">
             Supprimer le carnet « {notebook.title} », son PDF et ses statistiques de lecture ? Les membres ne pourront plus le lire.
           </p>
-          <button type="button" onClick={confirmDelete} aria-disabled={busy || undefined} className={`${bouton} bg-brand-600 text-white aria-disabled:opacity-60`}>
+          <button type="button" onClick={confirmDelete} aria-disabled={busy || undefined} className={`${bouton} bg-encre text-white aria-disabled:opacity-60`}>
             {remove.isPending ? "Suppression…" : "Supprimer le carnet"}
           </button>
           <button
@@ -718,7 +718,7 @@ function DeclinedItem({ notebook, announce, focus }: { notebook: Notebook; annou
         </div>
       ) : (
         <div className="flex flex-wrap items-center gap-2">
-          <button type="button" onClick={putOnline} aria-disabled={busy || undefined} aria-label={`Mettre en ligne ${notebook.title}`} className={`${bouton} px-3 text-brand-700 hover:bg-loam-900/5 aria-disabled:opacity-60`}>
+          <button type="button" onClick={putOnline} aria-disabled={busy || undefined} aria-label={`Mettre en ligne ${notebook.title}`} className={`${bouton} px-3 text-prune hover:bg-loam-900/5 aria-disabled:opacity-60`}>
             {publish.isPending ? "Envoi…" : "Mettre en ligne"}
           </button>
           <button
@@ -726,7 +726,7 @@ function DeclinedItem({ notebook, announce, focus }: { notebook: Notebook; annou
             type="button"
             onClick={() => setConfirming(true)}
             aria-label={`Supprimer ${notebook.title}`}
-            className={`${bouton} px-3 text-loam-700 hover:bg-loam-900/5`}
+            className={`${bouton} px-3 text-encre-douce hover:bg-loam-900/5`}
           >
             Supprimer
           </button>

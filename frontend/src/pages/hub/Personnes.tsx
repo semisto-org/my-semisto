@@ -74,13 +74,13 @@ export function Personnes() {
     <CadreReglages titre="Personnes et rôles" ecran="personnes" admin={admin} requete={requete} h1={h1}>
       {(donnees) => (
         <>
-          <p role="status" className="m-0 font-bold text-loam-800 empty:sr-only">
+          <p role="status" className="m-0 font-bold text-encre empty:sr-only">
             {annonce}
           </p>
           <section aria-labelledby="personnes-liste" className="flex flex-col gap-3">
             <div className="flex flex-wrap items-end justify-between gap-3">
-              <h2 id="personnes-liste" tabIndex={-1} className="m-0 text-lg font-bold text-loam-900 focus:outline-none">
-                Personnes du hub <span className="font-normal text-loam-600">({donnees.personnes.length})</span>
+              <h2 id="personnes-liste" tabIndex={-1} className="m-0 text-lg font-bold text-encre focus:outline-none">
+                Personnes du hub <span className="font-normal text-texte-discret">({donnees.personnes.length})</span>
               </h2>
               <div className="flex w-full min-w-0 flex-col gap-1 sm:w-72">
                 <label htmlFor="personnes-recherche" className={etiquette}>
@@ -98,7 +98,7 @@ export function Personnes() {
             </div>
             <NoteLentilles lentilles={donnees.lentilles} />
             {visibles.length === 0 ? (
-              <p className="m-0 rounded-xl border border-dashed border-loam-900/20 px-4 py-6 text-center text-loam-700">Personne ne correspond à « {recherche.trim()} ».</p>
+              <p className="m-0 rounded-xl border border-dashed border-encre/20 px-4 py-6 text-center text-encre-douce">Personne ne correspond à « {recherche.trim()} ».</p>
             ) : (
               <ul className={`${carte} m-0 list-none divide-y divide-loam-900/10 p-0`}>
                 {visibles.map((p, index) => (
@@ -131,7 +131,7 @@ function NoteLentilles({ lentilles }: { lentilles: Lentille[] }) {
   const design = lentilles.find((l) => l.cle === "conceptio");
   if (!design) return null;
   return (
-    <p className="m-0 rounded-xl border border-loam-200 bg-loam-50 px-4 py-3 text-sm text-loam-700">
+    <p className="m-0 rounded-xl border border-encre/10 bg-fond-vide px-4 py-3 text-sm text-encre-douce">
       L'accès « {design.libelle} » est le droit de coordination de l'équipe design : la personne voit et coordonne tous les chantiers design du hub, même
       ceux dont elle n'est pas membre (noter la prochaine étape, faire passer une phase). Un étudiant du cursus n'en a pas besoin : son exercice s'ouvre par son
       projet.
@@ -144,7 +144,7 @@ function Pastille({ p }: { p: Personne }) {
   const [cassee, setCassee] = useState(false);
   if (p.avatar_url && !cassee) return <img src={p.avatar_url} alt="" onError={() => setCassee(true)} className="h-11 w-11 flex-none rounded-full object-cover" />;
   return (
-    <span aria-hidden="true" className="inline-flex h-11 w-11 flex-none items-center justify-center rounded-full bg-brand-600 text-sm font-bold text-white">
+    <span aria-hidden="true" className="inline-flex h-11 w-11 flex-none items-center justify-center rounded-full bg-encre text-sm font-bold text-white">
       {initials(p.nom)}
     </span>
   );
@@ -294,20 +294,20 @@ function Ligne({
         <span className="flex min-w-0 flex-1 basis-56 items-center gap-3">
           <Pastille p={p} />
           <span className="flex min-w-0 flex-col">
-            <span className="break-words font-bold text-loam-900">
+            <span className="break-words font-bold text-encre">
               {p.nom}
-              {p.moi && <span className="font-normal text-loam-600"> (toi)</span>}
+              {p.moi && <span className="font-normal text-texte-discret"> (toi)</span>}
             </span>
-            <span className="break-all text-sm text-loam-600">
-              <span className="text-loam-500">Connexion : </span>
+            <span className="break-all text-sm text-texte-discret">
+              <span className="text-texte-discret">Connexion : </span>
               {p.email}
             </span>
-            <span className="text-sm text-loam-600">{p.vu}</span>
+            <span className="text-sm text-texte-discret">{p.vu}</span>
           </span>
         </span>
         <div className="flex min-w-0 flex-wrap items-end gap-x-3 gap-y-2">
           <div className="flex flex-col gap-0.5">
-            <label htmlFor={`role-${p.membership_id}`} className="text-xs font-bold text-loam-600">
+            <label htmlFor={`role-${p.membership_id}`} className="text-xs font-bold text-texte-discret">
               Rôle <span className="sr-only">de {p.nom}</span>
             </label>
             <select
@@ -329,19 +329,19 @@ function Ligne({
           </div>
           {/* C0 : le niveau Projets, en boutons radio comme sur la maquette. */}
           <fieldset className="m-0 flex min-w-0 flex-col gap-0.5 border-0 p-0" data-testid="projects-access" aria-disabled={setProjectsAccess.isPending || undefined}>
-            <legend className="mb-0.5 p-0 text-xs font-bold text-loam-600">
+            <legend className="mb-0.5 p-0 text-xs font-bold text-texte-discret">
               Niveau Projets <span className="sr-only">de {p.nom}</span>
             </legend>
             <div className="flex flex-wrap gap-x-3">
               {(["own", "all"] as const).map((level) => (
-                <label key={level} className="inline-flex min-h-11 items-center gap-2 text-sm text-loam-800">
+                <label key={level} className="inline-flex min-h-11 items-center gap-2 text-sm text-encre">
                   <input
                     type="radio"
                     name={`projects-access-${p.membership_id}`}
                     value={level}
                     checked={p.projects_access === level}
                     onChange={() => changeProjectsAccess(level)}
-                    className="h-4 w-4 accent-brand-600"
+                    className="h-4 w-4 accent-prune"
                   />
                   {PROJECTS_ACCESS_LABELS[level]}
                 </label>
@@ -367,15 +367,15 @@ function Ligne({
               aria-expanded={menu}
               aria-controls={idMenu}
               onClick={() => setMenu((m) => !m)}
-              className={`${bouton} border border-loam-200 px-3 text-loam-800 hover:bg-loam-900/5`}
+              className={`${bouton} border border-encre/10 px-3 text-encre hover:bg-loam-900/5`}
             >
               <span aria-hidden="true">···</span>
               <span className="sr-only">Actions pour {p.nom}</span>
             </button>
             {menu && (
-              <ul id={idMenu} className="absolute left-4 right-4 z-10 m-0 mt-1 flex list-none sm:left-auto sm:w-64 flex-col gap-0.5 rounded-xl border border-loam-200 bg-white p-1 shadow-lg">
+              <ul id={idMenu} className="absolute left-4 right-4 z-10 m-0 mt-1 flex list-none sm:left-auto sm:w-64 flex-col gap-0.5 rounded-xl border border-encre/10 bg-white p-1 shadow-lg">
                 <li>
-                  <button type="button" onClick={envoyerLien} className={`flex min-h-11 w-full items-center rounded-lg px-3 text-left text-[15px] text-loam-800 hover:bg-loam-900/5 ${focus}`}>
+                  <button type="button" onClick={envoyerLien} className={`flex min-h-11 w-full items-center rounded-lg px-3 text-left text-[15px] text-encre hover:bg-loam-900/5 ${focus}`}>
                     Envoyer un lien de connexion
                   </button>
                 </li>
@@ -386,7 +386,7 @@ function Ligne({
                       fermerMenu(false);
                       affecter();
                     }}
-                    className={`flex min-h-11 w-full items-center rounded-lg px-3 text-left text-[15px] text-loam-800 hover:bg-loam-900/5 ${focus}`}
+                    className={`flex min-h-11 w-full items-center rounded-lg px-3 text-left text-[15px] text-encre hover:bg-loam-900/5 ${focus}`}
                   >
                     Mettre dans des projets
                   </button>
@@ -398,7 +398,7 @@ function Ligne({
                       fermerMenu();
                       fichier.current?.click();
                     }}
-                    className={`flex min-h-11 w-full items-center rounded-lg px-3 text-left text-[15px] text-loam-800 hover:bg-loam-900/5 ${focus}`}
+                    className={`flex min-h-11 w-full items-center rounded-lg px-3 text-left text-[15px] text-encre hover:bg-loam-900/5 ${focus}`}
                   >
                     {p.avatar_url ? "Changer l'avatar" : "Ajouter un avatar"}
                   </button>
@@ -411,7 +411,7 @@ function Ligne({
                         fermerMenu(false);
                         setConfirmer("avatar");
                       }}
-                      className={`flex min-h-11 w-full items-center rounded-lg px-3 text-left text-[15px] text-brand-800 hover:bg-loam-900/5 ${focus}`}
+                      className={`flex min-h-11 w-full items-center rounded-lg px-3 text-left text-[15px] text-encre hover:bg-loam-900/5 ${focus}`}
                     >
                       Retirer l'avatar
                     </button>
@@ -424,7 +424,7 @@ function Ligne({
                       fermerMenu(false);
                       setConfirmer("retirer");
                     }}
-                    className={`flex min-h-11 w-full items-center rounded-lg px-3 text-left text-[15px] text-brand-800 hover:bg-loam-900/5 ${focus}`}
+                    className={`flex min-h-11 w-full items-center rounded-lg px-3 text-left text-[15px] text-encre hover:bg-loam-900/5 ${focus}`}
                   >
                     Retirer du hub
                   </button>
@@ -444,19 +444,19 @@ function Ligne({
         </div>
       </div>
       {p.seul_admin && (
-        <p id={`seul-admin-${p.membership_id}`} className="m-0 text-sm text-loam-600">
+        <p id={`seul-admin-${p.membership_id}`} className="m-0 text-sm text-texte-discret">
           Seul·e admin du hub : ce rôle reste tant qu'il n'y a pas d'autre admin.
         </p>
       )}
       {envoiAvatar && (
-        <p role="status" className="m-0 text-sm text-loam-600">
+        <p role="status" className="m-0 text-sm text-texte-discret">
           Envoi de l'avatar…
         </p>
       )}
       <AccesLentilles membershipId={p.membership_id} nom={p.nom} accordees={p.lentilles} lentilles={lentilles} annoncer={annoncer} />
       {confirmer && (
-        <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-loam-900/15 bg-loam-50 px-4 py-3">
-          <p ref={question} tabIndex={-1} className="m-0 basis-full font-bold text-loam-900 focus:outline-none">
+        <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-encre/14 bg-fond-vide px-4 py-3">
+          <p ref={question} tabIndex={-1} className="m-0 basis-full font-bold text-encre focus:outline-none">
             {confirmer === "retirer"
               ? `Retirer ${p.nom} de ce hub ? Ses accès au hub et à ses projets sont coupés ; son compte et ce qu'elle a écrit restent.`
               : confirmer === "avatar"
@@ -467,7 +467,7 @@ function Ligne({
             type="button"
             onClick={confirmer === "retirer" ? lancerRetrait : confirmer === "avatar" ? lancerRetraitAvatar : () => role("member")}
             aria-disabled={occupe || undefined}
-            className={`${bouton} bg-brand-600 text-white`}
+            className={`${bouton} bg-encre text-white`}
           >
             {confirmer === "retirer" ? (retirer.isPending ? "Retrait…" : "Retirer du hub") : confirmer === "avatar" ? (retirerAvatar.isPending ? "Retrait…" : "Retirer l'avatar") : changerRole.isPending ? "Changement…" : "Redevenir membre"}
           </button>
@@ -477,7 +477,7 @@ function Ligne({
         </div>
       )}
       {erreur && (
-        <p ref={alerte} role="alert" tabIndex={-1} className="m-0 font-bold text-brand-800 focus:outline-none">
+        <p ref={alerte} role="alert" tabIndex={-1} className="m-0 font-bold text-encre focus:outline-none">
           {erreur}
         </p>
       )}
@@ -527,7 +527,7 @@ export function AccesLentilles({
 
   return (
     <fieldset className="m-0 flex min-w-0 flex-wrap items-center gap-x-1 gap-y-1 border-0 p-0">
-      <legend id={idTitre} aria-label={`Accès de ${nom}`} className="float-left mr-2 p-0 text-sm font-bold text-loam-700">
+      <legend id={idTitre} aria-label={`Accès de ${nom}`} className="float-left mr-2 p-0 text-sm font-bold text-encre-douce">
         Accès
       </legend>
       {lentilles.map((l) => {
@@ -537,7 +537,7 @@ export function AccesLentilles({
           <label
             key={l.cle}
             className={`inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-full border px-3 text-sm font-bold focus-within:outline-2 focus-within:outline-brand-600 ${
-              coche ? "border-feuille-600 bg-feuille-50 text-feuille-700" : "border-dashed border-loam-300 text-loam-700"
+              coche ? "border-feuille-600 bg-feuille-50 text-feuille-700" : "border-dashed border-encre/20 text-encre-douce"
             }`}
           >
             <input
@@ -553,7 +553,7 @@ export function AccesLentilles({
         );
       })}
       {erreur && (
-        <p ref={alerte} role="alert" tabIndex={-1} className="m-0 basis-full text-sm font-bold text-brand-800 focus:outline-none">
+        <p ref={alerte} role="alert" tabIndex={-1} className="m-0 basis-full text-sm font-bold text-encre focus:outline-none">
           {erreur}
         </p>
       )}
@@ -688,7 +688,7 @@ function Inviter({ projets, personnes, periodeCalme, annoncer }: { projets: Proj
 
   return (
     <section aria-labelledby="inviter-titre" className={`${carte} flex flex-col gap-4 p-4 sm:p-5`}>
-      <h2 ref={titre} id="inviter-titre" tabIndex={-1} className="m-0 text-lg font-bold text-loam-900 focus:outline-none">
+      <h2 ref={titre} id="inviter-titre" tabIndex={-1} className="m-0 text-lg font-bold text-encre focus:outline-none">
         Ajouter des personnes au hub
       </h2>
       <form onSubmit={envoyer} noValidate aria-labelledby="inviter-titre" className="flex flex-col gap-4">
@@ -727,13 +727,13 @@ function Inviter({ projets, personnes, periodeCalme, annoncer }: { projets: Proj
                     className={champ}
                   />
                   {enErreur && (
-                    <p key={erreur?.n} id={`${id}-erreur`} role="alert" className="m-0 text-sm font-bold text-brand-700">
+                    <p key={erreur?.n} id={`${id}-erreur`} role="alert" className="m-0 text-sm font-bold text-alerte">
                       {erreur?.message}
                     </p>
                   )}
                 </div>
                 {rangees.length > 1 ? (
-                  <button type="button" onClick={() => retirerRangee(i)} aria-label={`Retirer la personne ${i + 1}`} className={`${bouton} px-3 text-loam-700 hover:bg-loam-900/5`}>
+                  <button type="button" onClick={() => retirerRangee(i)} aria-label={`Retirer la personne ${i + 1}`} className={`${bouton} px-3 text-encre-douce hover:bg-loam-900/5`}>
                     Retirer
                   </button>
                 ) : (
@@ -744,7 +744,7 @@ function Inviter({ projets, personnes, periodeCalme, annoncer }: { projets: Proj
           })}
         </ol>
         <div>
-          <button type="button" onClick={ajouterRangee} className={`${bouton} border border-loam-200 text-brand-700 hover:bg-loam-900/5`}>
+          <button type="button" onClick={ajouterRangee} className={`${bouton} border border-encre/10 text-prune hover:bg-loam-900/5`}>
             + Une autre personne
           </button>
         </div>
@@ -753,7 +753,7 @@ function Inviter({ projets, personnes, periodeCalme, annoncer }: { projets: Proj
             Un mot d'accompagnement
           </label>
           <textarea id="inviter-note" rows={3} value={note} onChange={(e) => setNote(e.target.value)} aria-describedby="inviter-note-aide" className={`${champ} py-2`} />
-          <p id="inviter-note-aide" className="m-0 text-sm text-loam-600">
+          <p id="inviter-note-aide" className="m-0 text-sm text-texte-discret">
             Facultatif. Repris tel quel dans l'e-mail d'invitation : c'est ce qui fait la différence avec un e-mail automatique.
           </p>
         </div>
@@ -767,17 +767,17 @@ function Inviter({ projets, personnes, periodeCalme, annoncer }: { projets: Proj
               <option value="admin">Admin</option>
             </select>
           </div>
-          <button type="submit" aria-disabled={inviter.isPending || undefined} className={`${bouton} bg-brand-600 text-white aria-disabled:opacity-60`}>
+          <button type="submit" aria-disabled={inviter.isPending || undefined} className={`${bouton} bg-encre text-white aria-disabled:opacity-60`}>
             {inviter.isPending ? "Ajout…" : "Ajouter au hub"}
           </button>
         </div>
-        <p className="m-0 text-sm text-loam-600">
+        <p className="m-0 text-sm text-texte-discret">
           {periodeCalme
             ? "Période calme : les comptes sont créés mais aucun e-mail ne part. Utilise « Envoyer un lien de connexion » (menu ··· d'une personne) pour prévenir quelqu'un tout de suite."
             : "Chaque nouvelle personne reçoit une invitation avec un lien pour choisir son mot de passe. Un compte qui existe déjà est simplement ajouté au hub."}
         </p>
         {erreur && erreur.cle === null && (
-          <p key={erreur.n} ref={alerte} role="alert" tabIndex={-1} className="m-0 font-bold text-brand-800 focus:outline-none">
+          <p key={erreur.n} ref={alerte} role="alert" tabIndex={-1} className="m-0 font-bold text-encre focus:outline-none">
             {erreur.message}
           </p>
         )}
@@ -823,10 +823,10 @@ function EtapeProjets({ etape, projets, fin }: { etape: { ids: number[]; noms: s
     <section aria-labelledby="projets-titre" className={`${carte} flex flex-col gap-4 p-4 sm:p-5`}>
       <div className="flex flex-col gap-1">
         <p className="m-0 font-bold text-feuille-700">{etape.resume}</p>
-        <h2 ref={titre} id="projets-titre" tabIndex={-1} className="m-0 text-lg font-bold text-loam-900 focus:outline-none">
+        <h2 ref={titre} id="projets-titre" tabIndex={-1} className="m-0 text-lg font-bold text-encre focus:outline-none">
           Et maintenant, dans quels projets ?
         </h2>
-        <p className="m-0 text-sm text-loam-600">Coche les projets où mettre {qui}. Tu peux aussi passer cette étape.</p>
+        <p className="m-0 text-sm text-texte-discret">Coche les projets où mettre {qui}. Tu peux aussi passer cette étape.</p>
       </div>
       <form onSubmit={valider} aria-labelledby="projets-titre" className="flex flex-col gap-3">
         {projets.length > 0 ? (
@@ -839,7 +839,7 @@ function EtapeProjets({ etape, projets, fin }: { etape: { ids: number[]; noms: s
             </div>
             <fieldset className="m-0 min-w-0 border-0 p-0">
               <legend className="sr-only">Projets actifs du hub</legend>
-              <ul className="m-0 flex max-h-80 list-none flex-col gap-0.5 overflow-y-auto rounded-xl border border-loam-200 p-1">
+              <ul className="m-0 flex max-h-80 list-none flex-col gap-0.5 overflow-y-auto rounded-xl border border-encre/10 p-1">
                 {visibles.map((p) => (
                   <li key={p.id}>
                     <label className={`flex min-h-11 cursor-pointer items-center gap-3 rounded-lg px-3 hover:bg-loam-900/5 focus-within:outline-2 focus-within:outline-brand-600`}>
@@ -854,19 +854,19 @@ function EtapeProjets({ etape, projets, fin }: { etape: { ids: number[]; noms: s
                     </label>
                   </li>
                 ))}
-                {visibles.length === 0 && <li className="px-3 py-2 text-loam-600">Aucun projet ne correspond.</li>}
+                {visibles.length === 0 && <li className="px-3 py-2 text-texte-discret">Aucun projet ne correspond.</li>}
               </ul>
             </fieldset>
-            <p className="m-0 text-sm text-loam-600" aria-live="polite">
+            <p className="m-0 text-sm text-texte-discret" aria-live="polite">
               {choisis.length === 0 ? "Aucun projet coché." : choisis.length === 1 ? "1 projet coché." : `${choisis.length} projets cochés.`}
             </p>
           </>
         ) : (
-          <p className="m-0 text-loam-700">Le hub n'a pas de projet actif pour l'instant.</p>
+          <p className="m-0 text-encre-douce">Le hub n'a pas de projet actif pour l'instant.</p>
         )}
         <div className="flex flex-wrap items-center gap-3">
           {projets.length > 0 && (
-            <button type="submit" aria-disabled={affecter.isPending || undefined} className={`${bouton} bg-brand-600 text-white aria-disabled:opacity-60`}>
+            <button type="submit" aria-disabled={affecter.isPending || undefined} className={`${bouton} bg-encre text-white aria-disabled:opacity-60`}>
               {affecter.isPending ? "Enregistrement…" : "Ajouter aux projets"}
             </button>
           )}
@@ -875,7 +875,7 @@ function EtapeProjets({ etape, projets, fin }: { etape: { ids: number[]; noms: s
           </button>
         </div>
         {erreur && (
-          <p ref={alerte} role="alert" tabIndex={-1} className="m-0 font-bold text-brand-800 focus:outline-none">
+          <p ref={alerte} role="alert" tabIndex={-1} className="m-0 font-bold text-encre focus:outline-none">
             {erreur}
           </p>
         )}

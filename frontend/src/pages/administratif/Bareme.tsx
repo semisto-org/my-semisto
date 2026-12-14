@@ -160,7 +160,7 @@ function Contenu({ bareme: b }: { bareme: DonneesBareme }) {
         {annonce}
       </p>
       {refus && (
-        <p id={`${titreId}-erreur`} ref={alerte} role="alert" tabIndex={-1} className="m-0 text-sm font-bold text-ton-erreur focus:outline-none">
+        <p id={`${titreId}-erreur`} ref={alerte} role="alert" tabIndex={-1} className="m-0 text-sm font-bold text-alerte focus:outline-none">
           {refus.message}
         </p>
       )}
