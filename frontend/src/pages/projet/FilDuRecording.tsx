@@ -600,7 +600,7 @@ function Commentaire({
       meta={
         <>
           <time dateTime={c.created_at}>{dateEtHeure(c.created_at)}</time>
-          {c.nature === "inbound" && <span className="ml-2 rounded bg-brand-100 px-1.5 py-0.5 font-bold text-prune">Réponse reçue par e-mail</span>}
+          {c.nature === "inbound" && <span className="ml-2 rounded bg-tuile-lavande px-1.5 py-0.5 font-bold text-prune">Réponse reçue par e-mail</span>}
           {c.nature === "reply" && <span className="ml-2 rounded bg-tuile-ble px-1.5 py-0.5 font-bold text-ton-attention">Envoyé par e-mail</span>}
         </>
       }

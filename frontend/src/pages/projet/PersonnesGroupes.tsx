@@ -240,7 +240,7 @@ export function Groupes({ d, annoncer }: Section) {
                   key={g.id}
                   data-testid="groupe-du-projet"
                   data-lie={g.lie}
-                  className={`flex flex-col gap-2 rounded-xl border p-3 ${g.lie ? "border-brand-300 bg-tuile-lavande/50" : "border-encre/10 bg-white"}`}
+                  className={`flex flex-col gap-2 rounded-xl border p-3 ${g.lie ? "border-prune/30 bg-tuile-lavande/50" : "border-encre/10 bg-white"}`}
                 >
                   <div className="flex items-center justify-between gap-2">
                     <span className="min-w-0 font-bold text-encre [overflow-wrap:anywhere]">{g.name}</span>
@@ -252,7 +252,7 @@ export function Groupes({ d, annoncer }: Section) {
                   <p className="m-0 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
                     {g.lie ? (
                       <>
-                        <span className="rounded-full bg-brand-100 px-2 py-0.5 font-bold text-prune">Dans ce projet</span>
+                        <span className="rounded-full bg-tuile-lavande px-2 py-0.5 font-bold text-prune">Dans ce projet</span>
                         <span className="text-encre-douce">{g.derives_ici < 2 ? `${g.derives_ici} personne ici par ce groupe` : `${g.derives_ici} personnes ici par ce groupe`}</span>
                       </>
                     ) : (

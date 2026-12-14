@@ -517,7 +517,7 @@ export function Documents({ projetId: projetImpose, base, enTete, avis }: Docume
               <select
                 value={fichier ?? ""}
                 onChange={(e) => changerParam("fichier", e.target.value || null)}
-                className="min-h-11 rounded-lg border border-encre/14 bg-white px-3 text-[15px] font-normal text-encre focus-visible:outline-2 focus-visible:outline-prune"
+                className="min-h-11 rounded-lg border border-filet-champ bg-white px-3 text-[15px] font-normal text-encre focus-visible:outline-2 focus-visible:outline-prune"
               >
                 <option value="">Tous les types</option>
                 {extensions.map((e) => (
