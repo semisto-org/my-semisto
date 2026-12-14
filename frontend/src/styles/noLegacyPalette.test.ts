@@ -6,7 +6,11 @@ import { describe, expect, it } from "vitest";
 // Tailwind ramps. This guard keeps them from coming back: a new screen must use
 // the design tokens (DESIGN.md), not loam-500 or brand-600.
 const SRC = join(__dirname, "..");
-const LEGACY = /(?<![\w-])(?:[a-z-]+:)*(?:bg|text|border|ring|divide|outline|decoration|fill|stroke|from|to|via|accent|placeholder)(?:-[lrtbxy])?-(?:loam|brand|humus|danger|feuille|lichen|success|red|amber|green|emerald)-\d{2,3}\b/;
+const RAMPS = "loam|brand|humus|danger|feuille|lichen|success|gray|slate|stone|zinc|neutral|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose";
+// Legacy ramps and raw Tailwind palettes (any step), plus the legacy unnumbered names.
+const LEGACY = new RegExp(
+  `(?<![\\w-])(?:[a-z0-9\\[\\]=:&_.-]+:)*(?:bg|text|border|ring|divide|outline|decoration|fill|stroke|from|to|via|accent|placeholder|caret|shadow)(?:-[lrtbxy])?-(?:(?:${RAMPS})-\\d{2,3}|plum(?:-ink|-soft)?|canvas|pole-[a-z]+)\\b`,
+);
 
 function sources(dir: string): string[] {
   return readdirSync(dir).flatMap((name) => {
