@@ -11,9 +11,9 @@ import { CadreFinances, useLentilleFinances } from "./CadreFinances";
 // contrôle nocturne a retenu se relit ici : valider (créditée la nuit
 // suivante) ou écarter avec un mot que la personne reçoit par email.
 
-const section = "min-w-0 rounded-2xl border border-loam-200/70 bg-white p-5 sm:p-6";
-const titre2 = "m-0 text-lg font-semibold text-loam-900";
-const etiquette = "text-xs font-semibold uppercase tracking-[0.12em] text-loam-600";
+const section = "min-w-0 rounded-2xl border border-encre/10 bg-white p-5 sm:p-6";
+const titre2 = "m-0 text-lg font-semibold text-encre";
+const etiquette = "text-xs font-semibold uppercase tracking-[0.12em] text-texte-discret";
 const geste = `inline-flex min-h-11 items-center justify-center rounded-full px-4 text-sm font-semibold ${focus}`;
 
 export function Semos() {
@@ -30,7 +30,7 @@ export function Semos() {
 function Contenu({ page }: { page: FinancesSemos }) {
   if (!page.open)
     return (
-      <p className="m-0 rounded-2xl border border-dashed border-loam-200 px-4 py-8 text-center text-sm text-loam-600" data-testid="finances-semos-not-open">
+      <p className="m-0 rounded-2xl border border-dashed border-encre/10 px-4 py-8 text-center text-sm text-texte-discret" data-testid="finances-semos-not-open">
         {page.not_open}
       </p>
     );
@@ -40,16 +40,16 @@ function Contenu({ page }: { page: FinancesSemos }) {
     <>
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {kpis.map((k) => (
-          <div key={k.key} className="flex min-w-0 flex-col gap-1.5 rounded-2xl border border-loam-200/70 bg-white p-5" data-testid={`finances-semos-${k.key}`}>
+          <div key={k.key} className="flex min-w-0 flex-col gap-1.5 rounded-2xl border border-encre/10 bg-white p-5" data-testid={`finances-semos-${k.key}`}>
             <span className={etiquette}>{k.label}</span>
-            <span className={`text-3xl font-semibold tracking-tight tabular-nums ${k.good ? "text-feuille-700" : "text-loam-900"}`}>{k.value}</span>
-            {k.sub && <span className="text-sm leading-snug text-loam-600">{k.sub}</span>}
+            <span className={`text-3xl font-semibold tracking-tight tabular-nums ${k.good ? "text-ton-succes" : "text-encre"}`}>{k.value}</span>
+            {k.sub && <span className="text-sm leading-snug text-texte-discret">{k.sub}</span>}
           </div>
         ))}
       </div>
 
-      <p className={`m-0 inline-flex items-center gap-2 text-sm ${chain.ok ? "text-loam-600" : "font-semibold text-danger-700"}`} data-testid="finances-semos-chain">
-        <span aria-hidden="true" className={`h-2 w-2 flex-none rounded-full ${chain.ok ? "bg-feuille-500" : "bg-danger-700"}`} />
+      <p className={`m-0 inline-flex items-center gap-2 text-sm ${chain.ok ? "text-texte-discret" : "font-semibold text-ton-erreur"}`} data-testid="finances-semos-chain">
+        <span aria-hidden="true" className={`h-2 w-2 flex-none rounded-full ${chain.ok ? "bg-ton-succes" : "bg-alerte"}`} />
         {chain.text}
       </p>
 
@@ -59,11 +59,11 @@ function Contenu({ page }: { page: FinancesSemos }) {
         <h2 id="finances-semos-months-title" className={titre2}>
           {months.title}
         </h2>
-        <p className="mb-0 mt-1 max-w-3xl text-sm leading-relaxed text-loam-600">{months.hint}</p>
+        <p className="mb-0 mt-1 max-w-3xl text-sm leading-relaxed text-texte-discret">{months.hint}</p>
         <div role="region" aria-label={`Tableau : ${months.title}`} tabIndex={0} className={`relative mt-4 overflow-x-auto ${focus}`}>
           <table className="w-full min-w-[640px] border-collapse text-sm">
             <thead>
-              <tr className="border-b border-loam-200 text-left text-xs font-semibold uppercase tracking-[0.12em] text-loam-600">
+              <tr className="border-b border-encre/10 text-left text-xs font-semibold uppercase tracking-[0.12em] text-texte-discret">
                 <th scope="col" className="sticky left-0 z-[1] bg-white py-2 pr-4">
                   {months.columns.month}
                 </th>
@@ -74,25 +74,25 @@ function Contenu({ page }: { page: FinancesSemos }) {
                 ))}
               </tr>
             </thead>
-            <tbody className="divide-y divide-loam-100">
+            <tbody className="divide-y divide-encre/7">
               {months.rows.map((m) => (
                 <tr key={m.month} data-testid="finances-semos-month">
-                  <th scope="row" className="sticky left-0 z-[1] bg-white py-3 pr-4 text-left align-top font-semibold text-loam-800">
+                  <th scope="row" className="sticky left-0 z-[1] bg-white py-3 pr-4 text-left align-top font-semibold text-encre">
                     {m.month}
                   </th>
                   <td className="py-3 pr-4 text-right align-top tabular-nums">
-                    <span className="font-semibold text-loam-900">{m.created}</span>
-                    {m.created_parts && <span className="block text-xs text-loam-600">{m.created_parts}</span>}
+                    <span className="font-semibold text-encre">{m.created}</span>
+                    {m.created_parts && <span className="block text-xs text-texte-discret">{m.created_parts}</span>}
                   </td>
-                  <td className="py-3 pr-4 text-right align-top tabular-nums text-loam-700">{m.exchanged}</td>
-                  <td className="py-3 pr-4 text-right align-top tabular-nums text-loam-700">{m.melted}</td>
-                  <td className="py-3 pr-4 text-right align-top tabular-nums text-loam-700">{m.absorbed}</td>
-                  <td className="py-3 text-right align-top tabular-nums text-loam-700">{m.ratio}</td>
+                  <td className="py-3 pr-4 text-right align-top tabular-nums text-encre-douce">{m.exchanged}</td>
+                  <td className="py-3 pr-4 text-right align-top tabular-nums text-encre-douce">{m.melted}</td>
+                  <td className="py-3 pr-4 text-right align-top tabular-nums text-encre-douce">{m.absorbed}</td>
+                  <td className="py-3 text-right align-top tabular-nums text-encre-douce">{m.ratio}</td>
                 </tr>
               ))}
             </tbody>
             <tfoot>
-              <tr className="border-t border-loam-200 font-semibold text-loam-900" data-testid="finances-semos-total">
+              <tr className="border-t border-encre/10 font-semibold text-encre" data-testid="finances-semos-total">
                 <th scope="row" className="sticky left-0 z-[1] bg-white py-3 pr-4 text-left">
                   {months.total.label}
                 </th>
@@ -112,16 +112,16 @@ function Contenu({ page }: { page: FinancesSemos }) {
           {poles.title}
         </h2>
         {poles.items.length === 0 ? (
-          <p className="mb-0 mt-2 text-sm text-loam-600">{poles.empty}</p>
+          <p className="mb-0 mt-2 text-sm text-texte-discret">{poles.empty}</p>
         ) : (
-          <ul className="m-0 mt-3 list-none divide-y divide-loam-100 p-0">
+          <ul className="m-0 mt-3 list-none divide-y divide-encre/7 p-0">
             {poles.items.map((p) => (
               <li key={p.label} className="flex items-center justify-between gap-4 py-2.5 text-sm">
-                <span className="inline-flex items-center gap-2 text-loam-800">
+                <span className="inline-flex items-center gap-2 text-encre">
                   <span aria-hidden="true" className="h-2.5 w-2.5 rounded-sm" style={{ background: p.color }} />
                   {p.label}
                 </span>
-                <span className="font-semibold tabular-nums text-loam-900">{p.value}</span>
+                <span className="font-semibold tabular-nums text-encre">{p.value}</span>
               </li>
             ))}
           </ul>
@@ -133,13 +133,13 @@ function Contenu({ page }: { page: FinancesSemos }) {
           <h2 id="finances-semos-history-title" className={titre2}>
             {history.title}
           </h2>
-          <p className="mb-0 mt-1 max-w-3xl text-sm leading-relaxed text-loam-600">{history.hint}</p>
+          <p className="mb-0 mt-1 max-w-3xl text-sm leading-relaxed text-texte-discret">{history.hint}</p>
           <dl className="m-0 mt-4 grid grid-cols-1 gap-4 min-[360px]:grid-cols-2 lg:grid-cols-4">
             {history.items.map((h) => (
               <div key={h.label} className="min-w-0">
                 <dt className={etiquette}>{h.label}</dt>
-                <dd className="m-0 mt-1 text-xl font-semibold tabular-nums text-loam-900">{h.value}</dd>
-                {h.sub && <dd className="m-0 text-xs text-loam-600">{h.sub}</dd>}
+                <dd className="m-0 mt-1 text-xl font-semibold tabular-nums text-encre">{h.value}</dd>
+                {h.sub && <dd className="m-0 text-xs text-texte-discret">{h.sub}</dd>}
               </div>
             ))}
           </dl>
@@ -201,21 +201,21 @@ function Relecture({ flags }: { flags: NonNullable<FinancesSemos["flags"]> }) {
   return (
     <section
       id="semos-flags"
-      className={`min-w-0 scroll-mt-24 rounded-2xl border p-5 sm:p-6 ${aRelire ? "border-amber-300 bg-amber-50/50" : "border-loam-200/70 bg-white"}`}
+      className={`min-w-0 scroll-mt-24 rounded-2xl border p-5 sm:p-6 ${aRelire ? "border-amber-300 bg-amber-50/50" : "border-encre/10 bg-white"}`}
       aria-labelledby={`${id}-titre`}
       data-testid="finances-semos-flags"
     >
       <h2 id={`${id}-titre`} ref={h2} tabIndex={-1} className={`${titre2} focus:outline-none`}>
         {L.title}
       </h2>
-      <p className="mb-0 mt-1 max-w-3xl text-sm leading-relaxed text-loam-600">{L.hint}</p>
+      <p className="mb-0 mt-1 max-w-3xl text-sm leading-relaxed text-texte-discret">{L.hint}</p>
       {refus && (
-        <p key={refusCle} ref={prendFocus} role="alert" tabIndex={-1} className="mb-0 mt-3 rounded-lg bg-danger-50 px-3 py-2 text-sm text-danger-700 focus:outline-none">
+        <p key={refusCle} ref={prendFocus} role="alert" tabIndex={-1} className="mb-0 mt-3 rounded-lg bg-tuile-rose px-3 py-2 text-sm text-ton-erreur focus:outline-none">
           {refus}
         </p>
       )}
       {!aRelire ? (
-        <p className="mb-0 mt-3 text-sm text-loam-600" data-testid="finances-semos-flags-empty">
+        <p className="mb-0 mt-3 text-sm text-texte-discret" data-testid="finances-semos-flags-empty">
           {L.empty}
         </p>
       ) : (
@@ -223,16 +223,16 @@ function Relecture({ flags }: { flags: NonNullable<FinancesSemos["flags"]> }) {
           {flags.to_review.map((f) => {
             const erreur = manque === f.id;
             return (
-              <li key={f.id} className="min-w-0 rounded-xl border border-loam-200/70 bg-white p-4" data-testid="finances-semos-flag">
+              <li key={f.id} className="min-w-0 rounded-xl border border-encre/10 bg-white p-4" data-testid="finances-semos-flag">
                 <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-                  <span className="font-semibold text-loam-900">{f.user}</span>
-                  <span className="text-sm tabular-nums text-loam-600">{f.line}</span>
+                  <span className="font-semibold text-encre">{f.user}</span>
+                  <span className="text-sm tabular-nums text-texte-discret">{f.line}</span>
                 </div>
-                <p className="mb-0 mt-1 text-sm text-loam-700">{f.reason}</p>
+                <p className="mb-0 mt-1 text-sm text-encre-douce">{f.reason}</p>
                 {f.own ? (
                   // Personne ne relit ses propres heures : pas de geste, la raison
                   // à la place (rien qui prenne le focus pour rien).
-                  <p className="mb-0 mt-3 text-sm font-medium text-loam-700" data-testid="finances-semos-flag-own">
+                  <p className="mb-0 mt-3 text-sm font-medium text-encre-douce" data-testid="finances-semos-flag-own">
                     {f.alone ? L.own_alone : L.own}
                   </p>
                 ) : (
@@ -243,7 +243,7 @@ function Relecture({ flags }: { flags: NonNullable<FinancesSemos["flags"]> }) {
                       onClick={() => {
                         if (!relire.isPending) valider(f.id);
                       }}
-                      className={`${geste} bg-feuille-600 text-white hover:bg-feuille-700 aria-disabled:opacity-60`}
+                      className={`${geste} bg-vert-action text-white hover:bg-vert-action-fort aria-disabled:opacity-60`}
                       data-testid="finances-semos-flag-clear"
                     >
                       {L.clear}
@@ -265,7 +265,7 @@ function Relecture({ flags }: { flags: NonNullable<FinancesSemos["flags"]> }) {
                         setOuvert(ouvert === f.id ? null : f.id);
                         aOuvrir.current = ouvert === f.id ? null : f.id;
                       }}
-                      className={`${geste} border border-loam-300 text-loam-700 hover:bg-loam-50`}
+                      className={`${geste} border border-encre/20 text-encre-douce hover:bg-survol-liste`}
                       data-testid="finances-semos-flag-reject"
                     >
                       {L.reject}
@@ -289,7 +289,7 @@ function Relecture({ flags }: { flags: NonNullable<FinancesSemos["flags"]> }) {
                     }}
                     className="mt-3 flex flex-col gap-2"
                   >
-                    <label htmlFor={`${id}-mot-${f.id}`} className="text-sm font-medium text-loam-700">
+                    <label htmlFor={`${id}-mot-${f.id}`} className="text-sm font-medium text-encre-douce">
                       {L.note_label}
                     </label>
                     <textarea
@@ -307,13 +307,13 @@ function Relecture({ flags }: { flags: NonNullable<FinancesSemos["flags"]> }) {
                       onChange={(e) => setMots({ ...mots, [f.id]: e.target.value })}
                       aria-invalid={erreur || undefined}
                       aria-describedby={[erreur ? `${id}-mot-${f.id}-erreur` : null, `${id}-mot-${f.id}-aide`].filter(Boolean).join(" ")}
-                      className={`block w-full rounded-lg border px-3 py-2 text-sm text-loam-900 ${focus} ${erreur ? "border-danger-700" : "border-loam-300"}`}
+                      className={`block w-full rounded-lg border px-3 py-2 text-sm text-encre ${focus} ${erreur ? "border-alerte" : "border-encre/20"}`}
                     />
-                    <span id={`${id}-mot-${f.id}-aide`} className="text-xs text-loam-600">
+                    <span id={`${id}-mot-${f.id}-aide`} className="text-xs text-texte-discret">
                       {L.note_placeholder}
                     </span>
                     {erreur && (
-                      <span key={refusMot} id={`${id}-mot-${f.id}-erreur`} role="alert" className="text-sm text-danger-700">
+                      <span key={refusMot} id={`${id}-mot-${f.id}-erreur`} role="alert" className="text-sm text-alerte">
                         {flags.note_required}
                       </span>
                     )}
@@ -321,7 +321,7 @@ function Relecture({ flags }: { flags: NonNullable<FinancesSemos["flags"]> }) {
                       <button
                         type="submit"
                         aria-disabled={relire.isPending || undefined}
-                        className={`${geste} bg-loam-800 text-white hover:bg-loam-900 aria-disabled:opacity-60`}
+                        className={`${geste} bg-encre-douce text-white hover:bg-encre aria-disabled:opacity-60`}
                         data-testid="finances-semos-flag-reject-submit"
                       >
                         {L.reject_submit}
@@ -337,13 +337,13 @@ function Relecture({ flags }: { flags: NonNullable<FinancesSemos["flags"]> }) {
       {flags.reviewed.length > 0 && (
         <>
           <h3 className={`mb-0 mt-5 ${etiquette}`}>{L.reviewed_title}</h3>
-          <ul className="m-0 mt-2 list-none divide-y divide-loam-100 p-0">
+          <ul className="m-0 mt-2 list-none divide-y divide-encre/7 p-0">
             {flags.reviewed.map((f) => (
               <li key={f.id} className="flex flex-col gap-0.5 py-2 text-sm sm:flex-row sm:items-baseline sm:justify-between sm:gap-4" data-testid="finances-semos-flag-reviewed">
-                <span className="min-w-0 text-loam-800">
-                  {f.user} · <span className="tabular-nums text-loam-600">{f.line}</span>
+                <span className="min-w-0 text-encre">
+                  {f.user} · <span className="tabular-nums text-texte-discret">{f.line}</span>
                 </span>
-                <span className={`flex-none text-xs ${f.cleared ? "text-feuille-700" : "text-loam-600"}`}>{f.decision}</span>
+                <span className={`flex-none text-xs ${f.cleared ? "text-ton-succes" : "text-texte-discret"}`}>{f.decision}</span>
               </li>
             ))}
           </ul>

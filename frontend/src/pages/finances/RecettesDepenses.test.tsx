@@ -139,7 +139,7 @@ describe("Finances, Recettes et dépenses", () => {
     expect(screen.getByText("Rien à montrer sur cette période.")).toBeInTheDocument();
     const va = screen.getByRole("region", { name: "Où va l'argent" });
     expect(within(va).getByRole("link", { name: "Plants" })).toHaveAttribute("href", "/finances/pieces?category=Plants&kind=expenses&period=ytd&structure_id=1");
-    expect(within(va).getByText("+20 %")).toHaveClass("text-danger-700");
+    expect(within(va).getByText("+20 %")).toHaveClass("text-ton-erreur");
     expect(within(va).getByRole("link", { name: "Toutes les pièces" })).toBeInTheDocument();
     const equipe = screen.getByRole("table");
     expect(within(equipe).getByRole("rowheader", { name: "Tom Exemple" })).toBeInTheDocument();

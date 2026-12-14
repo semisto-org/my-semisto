@@ -8,12 +8,12 @@ import { CalculPopover } from "./CalculPopover";
 // missions du hub, par mois et par pôle, par mission, par personne, et les
 // jours où plusieurs voitures sont allées au même endroit.
 
-const section = "min-w-0 rounded-2xl border border-loam-200/70 bg-white p-5 sm:p-6";
-const titre2 = "m-0 text-lg font-semibold text-loam-900";
-const entete = "py-2 text-xs font-semibold uppercase tracking-[0.1em] text-loam-600";
-const TONS = { plus: "text-feuille-700", minus: "text-danger-700" } as const;
+const section = "min-w-0 rounded-2xl border border-encre/10 bg-white p-5 sm:p-6";
+const titre2 = "m-0 text-lg font-semibold text-encre";
+const entete = "py-2 text-xs font-semibold uppercase tracking-[0.1em] text-texte-discret";
+const TONS = { plus: "text-ton-succes", minus: "text-ton-erreur" } as const;
 // Sans pôle : la couleur du design system, pas une couleur de pôle.
-const SANS_POLE = "var(--color-brand-200)";
+const SANS_POLE = "var(--color-data-prevu)";
 
 export function Kilometres() {
   const lentille = useLentilleFinances();
@@ -32,19 +32,19 @@ function Contenu({ page }: { page: FinancesMileage }) {
     <>
       <Periodes periods={page.periods} />
       {page.empty || !kpis || !months || !missions || !drivers || !shared ? (
-        <p className="m-0 rounded-2xl border border-dashed border-loam-200 px-4 py-8 text-center text-sm text-loam-600" data-testid="finances-km-empty">
+        <p className="m-0 rounded-2xl border border-dashed border-encre/10 px-4 py-8 text-center text-sm text-texte-discret" data-testid="finances-km-empty">
           {page.empty}
         </p>
       ) : (
         <>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
             {kpis.map((k) => (
-              <div key={k.key} className="flex min-w-0 flex-col gap-1.5 rounded-2xl border border-loam-200/70 bg-white p-5" data-testid={`finances-km-${k.key}`}>
-                <span className="text-xs font-semibold uppercase tracking-[0.12em] text-loam-600">{k.label}</span>
-                <span className={`text-3xl font-semibold tracking-tight tabular-nums ${k.tone ? TONS[k.tone] : "text-loam-900"}`}>
+              <div key={k.key} className="flex min-w-0 flex-col gap-1.5 rounded-2xl border border-encre/10 bg-white p-5" data-testid={`finances-km-${k.key}`}>
+                <span className="text-xs font-semibold uppercase tracking-[0.12em] text-texte-discret">{k.label}</span>
+                <span className={`text-3xl font-semibold tracking-tight tabular-nums ${k.tone ? TONS[k.tone] : "text-encre"}`}>
                   <CalculPopover calcul={k.calcul} value={k.value} align="left" />
                 </span>
-                <span className="text-sm leading-snug text-loam-600">{k.sub}</span>
+                <span className="text-sm leading-snug text-texte-discret">{k.sub}</span>
               </div>
             ))}
           </div>
@@ -58,7 +58,7 @@ function Contenu({ page }: { page: FinancesMileage }) {
             <div role="region" aria-label={`Tableau : ${missions.title}`} tabIndex={0} className={`relative mt-4 overflow-x-auto ${focus}`}>
               <table className="w-full min-w-[720px] border-collapse text-sm">
                 <thead>
-                  <tr className="border-b border-loam-200 text-left">
+                  <tr className="border-b border-encre/10 text-left">
                     <th scope="col" className={`sticky left-0 z-[1] bg-white pr-3 ${entete}`}>
                       {missions.columns.mission}
                     </th>
@@ -75,27 +75,27 @@ function Contenu({ page }: { page: FinancesMileage }) {
                     </th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-loam-100">
+                <tbody className="divide-y divide-encre/7">
                   {missions.rows.map((m, i) => (
                     <tr key={i} data-testid="finances-km-mission">
-                      <th scope="row" className="sticky left-0 z-[1] bg-white py-2.5 pr-3 text-left font-semibold text-loam-900">
+                      <th scope="row" className="sticky left-0 z-[1] bg-white py-2.5 pr-3 text-left font-semibold text-encre">
                         {m.name}
                       </th>
-                      <td className="px-3 py-2.5 text-loam-700">{m.pole}</td>
-                      <td className="px-3 py-2.5 text-right font-semibold tabular-nums text-loam-900">{m.km}</td>
-                      <td className="px-3 py-2.5 text-right tabular-nums text-loam-700">{m.trips}</td>
-                      <td className="px-3 py-2.5 text-right tabular-nums text-loam-700">{m.per_trip}</td>
-                      <td className="px-3 py-2.5 text-right tabular-nums text-loam-700">{m.hours}</td>
+                      <td className="px-3 py-2.5 text-encre-douce">{m.pole}</td>
+                      <td className="px-3 py-2.5 text-right font-semibold tabular-nums text-encre">{m.km}</td>
+                      <td className="px-3 py-2.5 text-right tabular-nums text-encre-douce">{m.trips}</td>
+                      <td className="px-3 py-2.5 text-right tabular-nums text-encre-douce">{m.per_trip}</td>
+                      <td className="px-3 py-2.5 text-right tabular-nums text-encre-douce">{m.hours}</td>
                       <td className="py-2.5 pl-3">
                         {m.per_hour ? (
                           <div className="flex items-center gap-2">
-                            <div aria-hidden="true" className="h-2 flex-1 overflow-hidden rounded-full bg-loam-100">
-                              <div className="h-2 bg-brand-300" style={{ width: `${m.per_hour_bar}%` }} />
+                            <div aria-hidden="true" className="h-2 flex-1 overflow-hidden rounded-full bg-tuile-lavande">
+                              <div className="h-2 bg-data-recettes" style={{ width: `${m.per_hour_bar}%` }} />
                             </div>
-                            <span className="w-14 text-right text-sm font-bold tabular-nums text-loam-900">{m.per_hour}</span>
+                            <span className="w-14 text-right text-sm font-bold tabular-nums text-encre">{m.per_hour}</span>
                           </div>
                         ) : (
-                          <span className="text-xs text-loam-600">{missions.no_hours}</span>
+                          <span className="text-xs text-texte-discret">{missions.no_hours}</span>
                         )}
                       </td>
                     </tr>
@@ -112,34 +112,34 @@ function Contenu({ page }: { page: FinancesMileage }) {
                   {drivers.title}
                 </h2>
                 <div className="flex-1" />
-                <span className="text-sm text-loam-600">{drivers.rate}</span>
+                <span className="text-sm text-texte-discret">{drivers.rate}</span>
               </div>
               <ul className="m-0 mt-4 flex list-none flex-col gap-3 p-0">
                 {drivers.items.map((d, i) => (
                   <li key={i}>
                     <div className="flex flex-wrap items-baseline gap-x-2 text-sm">
-                      <span className="font-semibold text-loam-900">{d.name}</span>
-                      <span className="text-loam-600">{d.trips}</span>
+                      <span className="font-semibold text-encre">{d.name}</span>
+                      <span className="text-texte-discret">{d.trips}</span>
                       <span className="flex-1" />
-                      <span className="font-semibold tabular-nums text-loam-900">{d.km}</span>
-                      <span className="w-20 text-right tabular-nums text-loam-600">{d.amount}</span>
+                      <span className="font-semibold tabular-nums text-encre">{d.km}</span>
+                      <span className="w-20 text-right tabular-nums text-texte-discret">{d.amount}</span>
                     </div>
-                    <div aria-hidden="true" className="mt-1 h-1.5 rounded-full bg-brand-300" style={{ width: `${d.bar}%` }} />
+                    <div aria-hidden="true" className="mt-1 h-1.5 rounded-full bg-data-recettes" style={{ width: `${d.bar}%` }} />
                   </li>
                 ))}
               </ul>
-              <p className="mb-0 mt-4 text-sm leading-relaxed text-loam-600">{drivers.hint}</p>
+              <p className="mb-0 mt-4 text-sm leading-relaxed text-texte-discret">{drivers.hint}</p>
             </section>
 
             <section className={section} aria-labelledby="finances-km-shared-title" data-testid="finances-km-shared-days">
               <h2 id="finances-km-shared-title" className={titre2}>
                 {shared.title}
               </h2>
-              <p className="mb-0 mt-1 text-sm leading-relaxed text-loam-600">{shared.hint}</p>
+              <p className="mb-0 mt-1 text-sm leading-relaxed text-texte-discret">{shared.hint}</p>
               {shared.items.length > 0 && (
                 <table className="mt-3 w-full border-collapse text-sm">
                   <thead>
-                    <tr className="border-b border-loam-200 text-left">
+                    <tr className="border-b border-encre/10 text-left">
                       <th scope="col" className={`pr-2 ${entete}`}>
                         {shared.columns.day}
                       </th>
@@ -151,15 +151,15 @@ function Contenu({ page }: { page: FinancesMileage }) {
                       </th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-loam-100">
+                  <tbody className="divide-y divide-encre/7">
                     {shared.items.map((d, i) => (
                       <tr key={i} data-testid="finances-km-shared-day">
-                        <td className="whitespace-nowrap py-2 pr-2 align-top text-loam-600">{d.day}</td>
+                        <td className="whitespace-nowrap py-2 pr-2 align-top text-texte-discret">{d.day}</td>
                         <th scope="row" className="px-2 py-2 text-left align-top font-normal">
-                          <span className="block text-loam-900">{d.mission}</span>
-                          <span className="block text-xs text-loam-600">{d.cars}</span>
+                          <span className="block text-encre">{d.mission}</span>
+                          <span className="block text-xs text-texte-discret">{d.cars}</span>
                         </th>
-                        <td className="whitespace-nowrap py-2 pl-2 text-right align-top font-bold tabular-nums text-feuille-700">{d.avoidable}</td>
+                        <td className="whitespace-nowrap py-2 pl-2 text-right align-top font-bold tabular-nums text-ton-succes">{d.avoidable}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -168,7 +168,7 @@ function Contenu({ page }: { page: FinancesMileage }) {
             </section>
           </div>
 
-          {page.coverage && <p className="m-0 rounded-lg bg-humus-50 px-3 py-2 text-sm leading-snug text-humus-700">{page.coverage}</p>}
+          {page.coverage && <p className="m-0 rounded-lg bg-tuile-ble px-3 py-2 text-sm leading-snug text-ton-attention">{page.coverage}</p>}
         </>
       )}
     </>
@@ -188,7 +188,7 @@ function Mois({ months }: { months: NonNullable<FinancesMileage["months"]> }) {
         <div className="flex-1" />
         <ul className="m-0 flex list-none flex-wrap gap-x-4 gap-y-1 p-0" aria-label="Légende">
           {months.legend.map((l) => (
-            <li key={l.label} className="inline-flex items-center gap-1.5 text-xs text-loam-600">
+            <li key={l.label} className="inline-flex items-center gap-1.5 text-xs text-texte-discret">
               <span aria-hidden="true" className="h-2.5 w-2.5 rounded-sm" style={{ background: l.color ?? SANS_POLE }} />
               {l.label}
             </li>
@@ -203,25 +203,25 @@ function Mois({ months }: { months: NonNullable<FinancesMileage["months"]> }) {
                 {m.label} : {m.km ?? "0 km"}
                 {m.per_hour ? `, ${m.per_hour}` : ""}
               </span>
-              <div aria-hidden="true" className="flex h-48 w-full flex-col items-center justify-end gap-1 border-b border-loam-200">
-                <span className="text-xs font-semibold tabular-nums text-loam-800">{m.km ?? ""}</span>
+              <div aria-hidden="true" className="flex h-48 w-full flex-col items-center justify-end gap-1 border-b border-encre/10">
+                <span className="text-xs font-semibold tabular-nums text-encre">{m.km ?? ""}</span>
                 <div className="flex w-full max-w-14 flex-col overflow-hidden rounded-t">
                   {m.parts.map((p) => (
                     <div key={p.label} style={{ height: p.height, background: p.color ?? SANS_POLE }} />
                   ))}
                 </div>
               </div>
-              <span aria-hidden="true" className="mt-1.5 text-xs font-semibold text-loam-700">
+              <span aria-hidden="true" className="mt-1.5 text-xs font-semibold text-encre-douce">
                 {m.month}
               </span>
-              <span aria-hidden="true" className="text-xs tabular-nums text-loam-600">
+              <span aria-hidden="true" className="text-xs tabular-nums text-texte-discret">
                 {m.per_hour ?? ""}
               </span>
             </li>
           ))}
         </ol>
       </div>
-      <p className="mb-0 mt-4 max-w-3xl text-sm leading-relaxed text-loam-600">{months.hint}</p>
+      <p className="mb-0 mt-4 max-w-3xl text-sm leading-relaxed text-texte-discret">{months.hint}</p>
     </section>
   );
 }

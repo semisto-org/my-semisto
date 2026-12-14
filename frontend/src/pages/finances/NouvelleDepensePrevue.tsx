@@ -15,8 +15,8 @@ import { CadreFinances, useLentilleFinances } from "./CadreFinances";
 
 type Champ = "name" | "amount" | "date";
 const ORDRE: Champ[] = ["name", "amount", "date"];
-const champ = `min-h-11 w-full rounded-xl border bg-white px-3 text-[15px] text-loam-900 ${focus}`;
-const etiquette = "block text-sm font-semibold text-loam-900";
+const champ = `min-h-11 w-full rounded-xl border bg-white px-3 text-[15px] text-encre ${focus}`;
+const etiquette = "block text-sm font-semibold text-encre";
 
 export function NouvelleDepensePrevue() {
   const lentille = useLentilleFinances();
@@ -96,11 +96,11 @@ function Formulaire({ page }: { page: PlannedExpenseForm }) {
     },
     "aria-invalid": erreurs[c] ? true : undefined,
     "aria-describedby": [erreurs[c] ? `${id}-${c}-erreur` : null, aide].filter(Boolean).join(" ") || undefined,
-    className: `${champ} ${erreurs[c] ? "border-danger-700" : "border-loam-200"}`,
+    className: `${champ} ${erreurs[c] ? "border-alerte" : "border-encre/10"}`,
   });
   const message = (c: Champ) =>
     erreurs[c] ? (
-      <span key={refus} id={`${id}-${c}-erreur`} role="alert" className="block text-sm text-danger-700">
+      <span key={refus} id={`${id}-${c}-erreur`} role="alert" className="block text-sm text-alerte">
         {erreurs[c]}
       </span>
     ) : null;
@@ -114,11 +114,11 @@ function Formulaire({ page }: { page: PlannedExpenseForm }) {
     <form
       noValidate
       onSubmit={envoyer}
-      className="flex max-w-xl flex-col gap-5 rounded-2xl border border-loam-200/70 bg-white p-5 sm:p-6"
+      className="flex max-w-xl flex-col gap-5 rounded-2xl border border-encre/10 bg-white p-5 sm:p-6"
       data-testid="finances-planned-form"
     >
       {general && (
-        <p key={refus} ref={resume} role="alert" tabIndex={-1} className="m-0 rounded-lg bg-danger-50 px-3 py-2 text-sm text-danger-700 focus:outline-none">
+        <p key={refus} ref={resume} role="alert" tabIndex={-1} className="m-0 rounded-lg bg-tuile-rose px-3 py-2 text-sm text-ton-erreur focus:outline-none">
           {general}
         </p>
       )}
@@ -142,7 +142,7 @@ function Formulaire({ page }: { page: PlannedExpenseForm }) {
             onChange={(e) => change("amount", e.target.value)}
             {...proprietes("amount", `${id}-amount-aide`)}
           />
-          <span id={`${id}-amount-aide`} className="text-xs text-loam-600">
+          <span id={`${id}-amount-aide`} className="text-xs text-texte-discret">
             {L.amount_hint}
           </span>
           {message("amount")}
@@ -189,12 +189,12 @@ function Formulaire({ page }: { page: PlannedExpenseForm }) {
           testId="finances-planned-category"
         />
       </div>
-      <p className="m-0 text-sm leading-relaxed text-loam-600">{L.explain}</p>
+      <p className="m-0 text-sm leading-relaxed text-texte-discret">{L.explain}</p>
       <div className="flex flex-wrap items-center gap-3">
-        <button type="submit" aria-disabled={creer.isPending || undefined} className={`${bouton} bg-brand-600 text-white aria-disabled:opacity-60`}>
+        <button type="submit" aria-disabled={creer.isPending || undefined} className={`${bouton} bg-encre text-white aria-disabled:opacity-60`}>
           {creer.isPending ? "En cours…" : L.submit}
         </button>
-        <Link to={retour} className={`${bouton} text-loam-700 hover:text-loam-900`}>
+        <Link to={retour} className={`${bouton} text-encre-douce hover:text-encre`}>
           {L.cancel}
         </Link>
       </div>

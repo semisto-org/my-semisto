@@ -130,7 +130,7 @@ export function CalculPopover({
           setHover(false);
           setPoseBulle(null);
         }}
-        className={`inline-flex min-h-11 min-w-11 items-center ${align === "left" ? "justify-start" : "justify-end"} cursor-pointer rounded-sm text-left underline decoration-loam-300 decoration-dotted underline-offset-4 hover:decoration-brand-500 ${focus} ${className}`}
+        className={`inline-flex min-h-11 min-w-11 items-center ${align === "left" ? "justify-start" : "justify-end"} cursor-pointer rounded-sm text-left underline decoration-filet-champ decoration-dotted underline-offset-4 hover:decoration-prune ${focus} ${className}`}
       >
         {value}
         <span className="sr-only">, {calcul.open_label}</span>
@@ -141,10 +141,10 @@ export function CalculPopover({
           ref={bulle}
           aria-hidden="true"
           style={poseBulle ?? { left: 0, top: 0, visibility: "hidden" }}
-          className="pointer-events-none fixed z-50 block overflow-hidden rounded-lg border border-loam-200 bg-white p-3 text-left text-xs font-normal normal-case leading-snug tracking-normal text-loam-700 shadow-lg"
+          className="pointer-events-none fixed z-50 block overflow-hidden rounded-lg border border-encre/10 bg-white p-3 text-left text-xs font-normal normal-case leading-snug tracking-normal text-encre-douce shadow-lg"
           data-testid="finances-calcul-bulle"
         >
-          <span className="block font-semibold text-loam-900">{calcul.title}</span>
+          <span className="block font-semibold text-encre">{calcul.title}</span>
           {calcul.lines.length > 0 && (
             <span className="mt-2 grid grid-cols-[auto_minmax(0,1fr)_auto] gap-x-1.5 gap-y-1">
               {calcul.lines.slice(0, calcul.hover_count).map((line, i) => (
@@ -152,13 +152,13 @@ export function CalculPopover({
               ))}
             </span>
           )}
-          {calcul.hover_more_text && <span className="mt-1 block pl-4 text-loam-600">{calcul.hover_more_text}</span>}
+          {calcul.hover_more_text && <span className="mt-1 block pl-4 text-texte-discret">{calcul.hover_more_text}</span>}
           {calcul.result && (
-            <span className="mt-1.5 grid grid-cols-[auto_minmax(0,1fr)_auto] gap-x-1.5 border-t border-loam-100 pt-1.5 font-semibold text-loam-900">
+            <span className="mt-1.5 grid grid-cols-[auto_minmax(0,1fr)_auto] gap-x-1.5 border-t border-encre/7 pt-1.5 font-semibold text-encre">
               <Ligne line={calcul.result} compact />
             </span>
           )}
-          <span className="mt-2 block text-loam-600">{calcul.click_hint}</span>
+          <span className="mt-2 block text-texte-discret">{calcul.click_hint}</span>
         </span>
       )}
 
@@ -170,10 +170,10 @@ export function CalculPopover({
           aria-label={calcul.title}
           tabIndex={-1}
           style={pose ?? { left: 0, top: 0, visibility: "hidden" }}
-          className="fixed z-40 cursor-auto overflow-y-auto rounded-xl border border-loam-200 bg-white p-4 text-left text-sm font-normal normal-case leading-snug tracking-normal text-loam-700 shadow-xl focus:outline-none"
+          className="fixed z-40 cursor-auto overflow-y-auto rounded-xl border border-encre/10 bg-white p-4 text-left text-sm font-normal normal-case leading-snug tracking-normal text-encre-douce shadow-xl focus:outline-none"
           data-testid="finances-calcul-panel"
         >
-          <p className="m-0 text-base font-semibold text-loam-900">{calcul.title}</p>
+          <p className="m-0 text-base font-semibold text-encre">{calcul.title}</p>
           {calcul.lines.length > 0 && (
             <div className="mt-3 grid grid-cols-[auto_minmax(0,1fr)_auto] gap-x-2 gap-y-1.5">
               {calcul.lines.map((line, i) => (
@@ -181,20 +181,20 @@ export function CalculPopover({
               ))}
             </div>
           )}
-          {calcul.more_text && <p className="m-0 mt-1.5 pl-5 text-xs text-loam-600">{calcul.more_text}</p>}
+          {calcul.more_text && <p className="m-0 mt-1.5 pl-5 text-xs text-texte-discret">{calcul.more_text}</p>}
           {calcul.result && (
-            <div className="mt-2 grid grid-cols-[auto_minmax(0,1fr)_auto] gap-x-2 border-t border-loam-200 pt-2 font-semibold text-loam-900" data-testid="finances-calcul-result">
+            <div className="mt-2 grid grid-cols-[auto_minmax(0,1fr)_auto] gap-x-2 border-t border-encre/10 pt-2 font-semibold text-encre" data-testid="finances-calcul-result">
               <Ligne line={calcul.result} />
             </div>
           )}
-          {calcul.note && <p className="m-0 mt-3 text-xs leading-relaxed text-loam-600">{calcul.note}</p>}
+          {calcul.note && <p className="m-0 mt-3 text-xs leading-relaxed text-texte-discret">{calcul.note}</p>}
           <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1">
             {calcul.links.map((link) => (
-              <Lien key={link.url} url={link.url} className={`inline-flex min-h-11 items-center text-sm font-semibold text-brand-700 hover:text-brand-900 ${focus}`}>
+              <Lien key={link.url} url={link.url} className={`inline-flex min-h-11 items-center text-sm font-semibold text-prune hover:text-encre ${focus}`}>
                 {link.label}
               </Lien>
             ))}
-            <button type="button" onClick={() => close(true)} className={`ml-auto inline-flex min-h-11 items-center rounded-full px-3 text-sm font-semibold text-loam-700 hover:bg-loam-900/5 ${focus}`}>
+            <button type="button" onClick={() => close(true)} className={`ml-auto inline-flex min-h-11 items-center rounded-full px-3 text-sm font-semibold text-encre-douce hover:bg-survol-liste ${focus}`}>
               Fermer
             </button>
           </div>
@@ -208,20 +208,20 @@ export function CalculPopover({
 function Ligne({ line, compact = false }: { line: CalculLine; compact?: boolean }) {
   return (
     <>
-      <span className="w-3 text-loam-600" aria-hidden={line.op ? undefined : true}>
+      <span className="w-3 text-texte-discret" aria-hidden={line.op ? undefined : true}>
         {line.op}
       </span>
       <span className={`min-w-0 ${compact ? "truncate" : "break-words"}`}>
         {line.url && !compact ? (
-          <Lien url={line.url} className={`inline-flex min-h-11 items-center text-loam-800 underline decoration-loam-300 underline-offset-2 hover:text-brand-700 ${focus}`}>
+          <Lien url={line.url} className={`inline-flex min-h-11 items-center text-encre underline decoration-filet-champ underline-offset-2 hover:text-encre ${focus}`}>
             {line.label}
           </Lien>
         ) : (
           line.label
         )}
-        {line.hint && !compact && <span className="block text-xs text-loam-600">{line.hint}</span>}
+        {line.hint && !compact && <span className="block text-xs text-texte-discret">{line.hint}</span>}
       </span>
-      <span className="whitespace-nowrap pl-3 text-right font-medium tabular-nums text-loam-900">{line.value}</span>
+      <span className="whitespace-nowrap pl-3 text-right font-medium tabular-nums text-encre">{line.value}</span>
     </>
   );
 }

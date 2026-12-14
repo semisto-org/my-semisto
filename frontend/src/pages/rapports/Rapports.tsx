@@ -17,24 +17,24 @@ export function Rapports() {
       ) : !d ? null : (
         <>
           <p className={`m-0 flex flex-col ${carte} p-5`}>
-            <span className="text-3xl font-black text-loam-900" data-testid="rapports-total">
+            <span className="text-3xl font-black text-encre" data-testid="rapports-total">
               {heures(d.total_hours)}
             </span>
-            <span className="text-sm text-loam-600">Heures enregistrées, tous projets</span>
+            <span className="text-sm text-texte-discret">Heures enregistrées, tous projets</span>
           </p>
-          <h2 className="m-0 text-lg font-black text-loam-900">Par projet</h2>
+          <h2 className="m-0 text-lg font-black text-encre">Par projet</h2>
           {d.projects.length === 0 ? (
-            <p className="m-0 text-loam-700" data-testid="rapports-aucun-projet">
+            <p className="m-0 text-encre-douce" data-testid="rapports-aucun-projet">
               Aucun projet.
             </p>
           ) : (
-            <ul className={`m-0 list-none p-0 ${carte} divide-y divide-loam-900/10`} aria-label="Heures par projet">
+            <ul className={`m-0 list-none p-0 ${carte} divide-y divide-encre/10`} aria-label="Heures par projet">
               {d.projects.map((p) => (
                 <li key={p.id} className="flex min-w-0 items-center justify-between gap-3 px-4" data-testid="rapports-projet">
-                  <Link to={`/projets/${p.id}/reporting`} className="inline-flex min-h-11 items-center font-bold text-loam-900 hover:underline focus-visible:outline-2 focus-visible:outline-brand-600 [overflow-wrap:anywhere]">
+                  <Link to={`/projets/${p.id}/reporting`} className="inline-flex min-h-11 items-center font-bold text-encre hover:underline focus-visible:outline-2 focus-visible:outline-prune [overflow-wrap:anywhere]">
                     {p.name}
                   </Link>
-                  <span className="text-loam-700">{heures(p.hours)}</span>
+                  <span className="text-encre-douce">{heures(p.hours)}</span>
                 </li>
               ))}
             </ul>
@@ -77,8 +77,8 @@ export function RapportEnRetard() {
       ) : (
         TRANCHES.filter(([k]) => d.buckets[k].length > 0).map(([k, libelle]) => (
           <section key={k} className="flex flex-col gap-2" data-testid={`retard-${k}`}>
-            <h2 className="m-0 text-lg font-black text-loam-900">
-              {libelle} <span className="font-bold text-loam-600">({d.buckets[k].length})</span>
+            <h2 className="m-0 text-lg font-black text-encre">
+              {libelle} <span className="font-bold text-texte-discret">({d.buckets[k].length})</span>
             </h2>
             <ListeTravail items={d.buckets[k]} vide="" nom={libelle} />
           </section>
