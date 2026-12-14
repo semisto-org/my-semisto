@@ -17,10 +17,10 @@ import { useAnnonceDArrivee } from "./projet/annonceDArrivee";
 // du dossier seul. Le hub est celui de l'adresse (`?hub=`), comme « Projets
 // archivés » : un dossier appartient à UN hub.
 
-const focus = "focus-visible:outline-2 focus-visible:outline-brand-600";
+const focus = "focus-visible:outline-2 focus-visible:outline-prune";
 const bouton = `inline-flex min-h-11 items-center justify-center rounded-full px-4 text-[15px] font-bold no-underline ${focus}`;
-const champ = `min-h-11 w-full min-w-0 rounded-lg border border-loam-400 bg-white px-3 text-base text-loam-900 sm:text-[15px] ${focus}`;
-const etiquette = "text-sm font-bold text-loam-800";
+const champ = `min-h-11 w-full min-w-0 rounded-lg border border-filet-champ bg-white px-3 text-base text-encre sm:text-[15px] ${focus}`;
+const etiquette = "text-sm font-bold text-encre";
 
 const nombreDeProjets = (n: number) => `${n} projet${n > 1 ? "s" : ""}`;
 const jourLong = (iso: string) => new Intl.DateTimeFormat("fr-BE", { day: "numeric", month: "long", year: "numeric", timeZone: "Europe/Brussels" }).format(new Date(iso));
@@ -43,14 +43,14 @@ export function DossierDeProjets() {
   return (
     <div className="flex max-w-[1280px] flex-col gap-5 pb-10">
       <nav aria-label="Fil d'Ariane" className="flex flex-wrap items-center gap-x-2 text-sm">
-        <Link to="/projets" className={`inline-flex min-h-11 items-center gap-1 font-bold text-brand-700 no-underline hover:underline ${focus}`}>
+        <Link to="/projets" className={`inline-flex min-h-11 items-center gap-1 font-bold text-prune no-underline hover:underline ${focus}`}>
           <span aria-hidden="true">←</span>
           Projets
         </Link>
         {d && (
           <>
-            <span aria-hidden="true" className="text-loam-400">›</span>
-            <span aria-current="page" className="inline-flex min-h-11 items-center gap-1.5 font-bold text-loam-800" data-testid="dossier-courant">
+            <span aria-hidden="true" className="text-texte-discret">›</span>
+            <span aria-current="page" className="inline-flex min-h-11 items-center gap-1.5 font-bold text-encre" data-testid="dossier-courant">
               <Glyphe dossier={d.dossier} petit />
               {d.dossier.name}
             </span>
@@ -65,9 +65,9 @@ export function DossierDeProjets() {
           <h1 ref={h1} tabIndex={-1} className="m-0 text-[clamp(1.5rem,4.5vw,2rem)] font-black leading-tight text-encre focus:outline-none">
             Dossier introuvable
           </h1>
-          <p className="m-0 text-loam-700">
+          <p className="m-0 text-encre-douce">
             Ce dossier est introuvable, ou tu n'y as pas accès.{" "}
-            <Link to="/projets" className={`font-bold text-brand-700 underline ${focus}`}>
+            <Link to="/projets" className={`font-bold text-prune underline ${focus}`}>
               Voir les projets
             </Link>
           </p>
@@ -75,7 +75,7 @@ export function DossierDeProjets() {
       ) : requete.isError ? (
         <div role="alert" className="flex flex-wrap items-center gap-3">
           <p className="m-0">Impossible de charger ce dossier.</p>
-          <button type="button" onClick={() => void requete.refetch().finally(() => h1.current?.focus())} className={`${bouton} bg-brand-600 text-white`}>
+          <button type="button" onClick={() => void requete.refetch().finally(() => h1.current?.focus())} className={`${bouton} bg-encre text-white`}>
             Réessayer
           </button>
         </div>
@@ -84,7 +84,7 @@ export function DossierDeProjets() {
           <h1 ref={h1} tabIndex={-1} className="sr-only focus:outline-none">
             Dossier
           </h1>
-          <p role="status" className="text-loam-500">
+          <p role="status" className="text-texte-discret">
             Chargement du dossier…
           </p>
         </>
@@ -158,14 +158,14 @@ function Page({ d, h1, annoncer }: { d: Donnees; h1: React.RefObject<HTMLHeading
 
   return (
     <>
-      <header className="flex flex-wrap items-end justify-between gap-4 border-b border-loam-200/60 pb-6">
+      <header className="flex flex-wrap items-end justify-between gap-4 border-b border-encre/10 pb-6">
         <div className="flex items-center gap-3.5">
           <Glyphe dossier={d.dossier} />
           <div className="min-w-0">
             <h1 ref={h1} tabIndex={-1} className="m-0 break-words text-[clamp(1.6rem,5vw,2.1rem)] font-black leading-tight text-encre [overflow-wrap:anywhere] focus:outline-none">
               {d.dossier.name}
             </h1>
-            <p className="m-0 mt-1 text-sm text-loam-600">
+            <p className="m-0 mt-1 text-sm text-texte-discret">
               {nombreDeProjets(d.projets.length)} · {d.hub.name}
             </p>
           </div>
@@ -177,7 +177,7 @@ function Page({ d, h1, annoncer }: { d: Donnees; h1: React.RefObject<HTMLHeading
               type="button"
               aria-expanded={false}
               onClick={() => setMode("renommer")}
-              className={`${bouton} border border-loam-900/20 bg-white text-loam-800`}
+              className={`${bouton} border border-encre/20 bg-white text-encre`}
             >
               Renommer
             </button>
@@ -185,7 +185,7 @@ function Page({ d, h1, annoncer }: { d: Donnees; h1: React.RefObject<HTMLHeading
               ref={declencheurSupprimer}
               type="button"
               onClick={() => setMode("supprimer")}
-              className={`${bouton} border border-red-700/30 bg-white text-red-800`}
+              className={`${bouton} border border-alerte/30 bg-white text-alerte`}
             >
               Supprimer
             </button>
@@ -194,7 +194,7 @@ function Page({ d, h1, annoncer }: { d: Donnees; h1: React.RefObject<HTMLHeading
       </header>
 
       {alerte && (
-        <p key={nAlerte} role="alert" className="m-0 text-sm font-bold text-red-700">
+        <p key={nAlerte} role="alert" className="m-0 text-sm font-bold text-alerte">
           {alerte}
         </p>
       )}
@@ -223,14 +223,14 @@ function Page({ d, h1, annoncer }: { d: Donnees; h1: React.RefObject<HTMLHeading
               occupe={epingler.isPending}
             />
           ) : (
-            <p className="m-0 rounded-2xl border border-loam-200/70 bg-white p-5 text-loam-700">Dossier vide.</p>
+            <p className="m-0 rounded-2xl border border-encre/10 bg-white p-5 text-encre-douce">Dossier vide.</p>
           )}
           {d.archives_total > 0 && (
             <p className="mt-8">
               <Link
                 to={`/projets/archives?dossier=${d.dossier.id}&hub=${d.hub.id}`}
                 data-testid="folder-archived-link"
-                className={`inline-flex min-h-11 items-center text-sm font-bold text-brand-700 underline ${focus}`}
+                className={`inline-flex min-h-11 items-center text-sm font-bold text-prune underline ${focus}`}
               >
                 {d.archives_total > 1 ? `Voir les projets archivés (${d.archives_total})` : "Voir le projet archivé (1)"}
               </Link>
@@ -238,7 +238,7 @@ function Page({ d, h1, annoncer }: { d: Donnees; h1: React.RefObject<HTMLHeading
           )}
         </div>
         <aside aria-labelledby="dossier-activite" className="w-full flex-none lg:w-[330px]">
-          <h2 id="dossier-activite" className="m-0 mb-3.5 text-xs font-bold uppercase tracking-[0.12em] text-loam-600">
+          <h2 id="dossier-activite" className="m-0 mb-3.5 text-xs font-bold uppercase tracking-[0.12em] text-texte-discret">
             Activité du dossier
           </h2>
           <Activite lignes={d.activite} />
@@ -291,7 +291,7 @@ function Renommer({ d, onFini, onAnnuler }: { d: Donnees; onFini: (annonce: stri
           onAnnuler();
         }
       }}
-      className="flex max-w-xl flex-col gap-4 rounded-2xl border border-loam-200 bg-white p-4 shadow-sm"
+      className="flex max-w-xl flex-col gap-4 rounded-2xl border border-encre/10 bg-white p-4 shadow-sm"
     >
       <div className="flex flex-col gap-1">
         <label htmlFor={`${ids}-nom`} className={etiquette}>
@@ -310,7 +310,7 @@ function Renommer({ d, onFini, onAnnuler }: { d: Donnees; onFini: (annonce: stri
           className={champ}
         />
         {erreur && (
-          <p key={nErreur} id={`${ids}-erreur`} role="alert" className="m-0 text-sm font-bold text-red-700">
+          <p key={nErreur} id={`${ids}-erreur`} role="alert" className="m-0 text-sm font-bold text-alerte">
             {erreur}
           </p>
         )}
@@ -320,7 +320,7 @@ function Renommer({ d, onFini, onAnnuler }: { d: Donnees; onFini: (annonce: stri
           <label htmlFor={`${ids}-couleur`} className={etiquette}>
             Couleur
           </label>
-          <input id={`${ids}-couleur`} type="color" value={couleur} onChange={(e) => setCouleur(e.target.value)} className={`h-11 w-16 cursor-pointer rounded-lg border border-loam-400 bg-white p-1 ${focus}`} />
+          <input id={`${ids}-couleur`} type="color" value={couleur} onChange={(e) => setCouleur(e.target.value)} className={`h-11 w-16 cursor-pointer rounded-lg border border-filet-champ bg-white p-1 ${focus}`} />
         </div>
         <div className="flex flex-col gap-1">
           <label htmlFor={`${ids}-icone`} className={etiquette}>
@@ -339,10 +339,10 @@ function Renommer({ d, onFini, onAnnuler }: { d: Donnees; onFini: (annonce: stri
         </div>
       </div>
       <div className="flex flex-wrap items-center gap-2">
-        <button type="submit" aria-disabled={modifier.isPending || undefined} className={`${bouton} bg-brand-600 text-white aria-disabled:cursor-wait aria-disabled:opacity-70`}>
+        <button type="submit" aria-disabled={modifier.isPending || undefined} className={`${bouton} bg-encre text-white aria-disabled:cursor-wait aria-disabled:opacity-70`}>
           {modifier.isPending ? "Enregistrement…" : "Enregistrer"}
         </button>
-        <button type="button" onClick={onAnnuler} className={`${bouton} border border-loam-900/15 bg-white text-loam-700`}>
+        <button type="button" onClick={onAnnuler} className={`${bouton} border border-encre/14 bg-white text-encre-douce`}>
           Annuler
         </button>
       </div>
@@ -352,7 +352,7 @@ function Renommer({ d, onFini, onAnnuler }: { d: Donnees; onFini: (annonce: stri
 
 function Activite({ lignes }: { lignes: ActiviteDuDossier[] }) {
   if (lignes.length === 0) {
-    return <p className="m-0 rounded-2xl border border-loam-200/50 bg-loam-50/60 px-4 py-8 text-center text-loam-600">Rien de récent pour l'instant.</p>;
+    return <p className="m-0 rounded-2xl border border-encre/7 bg-fond-vide/60 px-4 py-8 text-center text-texte-discret">Rien de récent pour l'instant.</p>;
   }
   const jours: { jour: string; lignes: ActiviteDuDossier[] }[] = [];
   for (const l of lignes) {
@@ -362,10 +362,10 @@ function Activite({ lignes }: { lignes: ActiviteDuDossier[] }) {
     else jours.push({ jour, lignes: [l] });
   }
   return (
-    <div className="flex flex-col gap-2 rounded-2xl border border-loam-200/50 bg-loam-50/60 px-3.5 pb-3.5 pt-1.5" data-testid="folder-activity">
+    <div className="flex flex-col gap-2 rounded-2xl border border-encre/7 bg-fond-vide/60 px-3.5 pb-3.5 pt-1.5" data-testid="folder-activity">
       {jours.map((j) => (
         <section key={j.jour} aria-label={jourLong(j.lignes[0]!.le)}>
-          <h3 className="m-0 px-1 pb-1 pt-3.5 text-xs font-bold uppercase tracking-[0.08em] text-loam-600">{jourLong(j.lignes[0]!.le)}</h3>
+          <h3 className="m-0 px-1 pb-1 pt-3.5 text-xs font-bold uppercase tracking-[0.08em] text-texte-discret">{jourLong(j.lignes[0]!.le)}</h3>
           <ul className="m-0 flex list-none flex-col p-0">
             {j.lignes.map((l) => (
               <li key={l.id}>
@@ -384,10 +384,10 @@ function Ligne({ l }: { l: ActiviteDuDossier }) {
     <>
       <Avatar name={l.acteur ?? "?"} size={28} />
       <span className="min-w-0 flex-1">
-        <span className="block text-xs leading-snug text-loam-700">
+        <span className="block text-xs leading-snug text-encre-douce">
           <span className="font-bold">{l.acteur ?? "Quelqu'un"}</span> {l.texte}
         </span>
-        <span className="mt-0.5 flex items-center gap-1.5 text-xs text-loam-600">
+        <span className="mt-0.5 flex items-center gap-1.5 text-xs text-texte-discret">
           <span className="min-w-0 truncate">{l.contexte}</span>
           <span className="ml-auto flex-none">{ilYa(l.le)}</span>
         </span>

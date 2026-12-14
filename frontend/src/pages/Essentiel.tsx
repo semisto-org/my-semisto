@@ -79,12 +79,12 @@ export function Essentiel() {
         <h1 ref={titre} tabIndex={-1} className="m-0 text-[clamp(2rem,6vw,2.9rem)] font-black leading-tight text-encre focus:outline-none">
           Activité
         </h1>
-        <p className="m-0 text-sm text-loam-600">L'essentiel de la période : ce qui a été publié, ce qui a eu lieu, ce qui est terminé, les heures prestées.</p>
+        <p className="m-0 text-sm text-texte-discret">L'essentiel de la période : ce qui a été publié, ce qui a eu lieu, ce qui est terminé, les heures prestées.</p>
         <form role="search" aria-label="Filtrer l'essentiel" onSubmit={(e) => e.preventDefault()} className="flex flex-wrap items-end gap-3">
           <div className="flex min-w-52 flex-1 flex-col gap-1 sm:max-w-xs">
             <ListeCherchable
               etiquette="Projet"
-              etiquetteVisible="text-sm font-bold text-loam-700"
+              etiquetteVisible="text-sm font-bold text-encre-douce"
               options={projets}
               valeur={projet}
               onChoisir={(v) => regler("project_id", v || null)}
@@ -94,7 +94,7 @@ export function Essentiel() {
           <div className="flex min-w-52 flex-1 flex-col gap-1 sm:max-w-xs">
             <ListeCherchable
               etiquette="Personne"
-              etiquetteVisible="text-sm font-bold text-loam-700"
+              etiquetteVisible="text-sm font-bold text-encre-douce"
               options={personnes}
               valeur={personne}
               onChoisir={(v) => regler("person_id", v || null)}
@@ -105,7 +105,7 @@ export function Essentiel() {
             <button
               type="button"
               onClick={effacer}
-              className="inline-flex min-h-11 items-center rounded-lg px-3 text-[15px] font-bold text-brand-700 underline focus-visible:outline-2 focus-visible:outline-brand-600"
+              className="inline-flex min-h-11 items-center rounded-lg px-3 text-[15px] font-bold text-prune underline focus-visible:outline-2 focus-visible:outline-prune"
             >
               Retirer les filtres
             </button>
@@ -116,7 +116,7 @@ export function Essentiel() {
       {echecInitial(requete) ? (
         <Echec quoi="l'essentiel" requete={requete} testId="essentiel-echec" />
       ) : !donnees ? (
-        <p role="status" className="text-loam-500">
+        <p role="status" className="text-texte-discret">
           Chargement de l'essentiel…
         </p>
       ) : (

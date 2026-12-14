@@ -51,7 +51,7 @@ export function BrouillonLibre() {
       return (
         <div className="flex min-w-0 max-w-3xl flex-col gap-3">
           {entete}
-          <p className="m-0 text-loam-700" data-testid="brouillon-introuvable">
+          <p className="m-0 text-encre-douce" data-testid="brouillon-introuvable">
             Ce brouillon est introuvable : il a peut-être déjà été publié ou supprimé.
           </p>
         </div>
@@ -63,11 +63,11 @@ export function BrouillonLibre() {
         <div className="flex min-w-0 max-w-3xl flex-col gap-3">
           {entete}
           <div className={`${carte} flex flex-col gap-3`} data-testid="brouillon-lecture">
-            <p id="brouillon-lecture-pourquoi" className="m-0 rounded-lg bg-loam-50 px-3 py-2 text-sm text-loam-800">
+            <p id="brouillon-lecture-pourquoi" className="m-0 rounded-lg bg-fond-vide px-3 py-2 text-sm text-encre">
               Ce brouillon contient un élément que l'éditeur ne sait pas garder (une vidéo ou un cadre intégré) : tu le lis ici et il
               reste tel quel.
             </p>
-            {requete.data.title && <h2 className="m-0 text-lg font-bold text-loam-900">{requete.data.title}</h2>}
+            {requete.data.title && <h2 className="m-0 text-lg font-bold text-encre">{requete.data.title}</h2>}
             <RichText html={requete.data.body} level={3} data-testid="brouillon-lecture-corps" />
           </div>
         </div>
@@ -77,7 +77,7 @@ export function BrouillonLibre() {
       return (
         <div className="flex min-w-0 max-w-3xl flex-col gap-3">
           {entete}
-          <p role="status" className="m-0 text-loam-600">
+          <p role="status" className="m-0 text-texte-discret">
             Chargement…
           </p>
         </div>
@@ -87,7 +87,7 @@ export function BrouillonLibre() {
     return (
       <div className="flex min-w-0 max-w-3xl flex-col gap-3">
         {entete}
-        <p role="status" className="m-0 text-loam-600">
+        <p role="status" className="m-0 text-texte-discret">
           Chargement…
         </p>
       </div>
@@ -166,7 +166,7 @@ function Formulaire({
 
   return (
     <form noValidate onSubmit={envoyer} className={`${carte} flex flex-col gap-5`} data-testid="brouillon-libre">
-      <p className="m-0 text-sm text-loam-700">
+      <p className="m-0 text-sm text-encre-douce">
         {brouillon
           ? "Ce brouillon n'a pas encore de projet. Enregistre tes corrections, puis choisis où le publier."
           : "Écris maintenant, choisis où le publier plus tard : ce brouillon n'a pas de destination."}
@@ -175,7 +175,7 @@ function Formulaire({
         <div className="flex flex-col gap-1">
           <ListeCherchable
             etiquette="Hub du brouillon"
-            etiquetteVisible="text-sm font-bold text-loam-800"
+            etiquetteVisible="text-sm font-bold text-encre"
             inputId={`${ids}-hub`}
             options={[{ valeur: "", libelle: "Choisir un hub" }, ...hubs.map((h) => ({ valeur: String(h.id), libelle: h.name }))]}
             valeur={hubId === null ? "" : String(hubId)}
@@ -184,7 +184,7 @@ function Formulaire({
             describedBy={erreurHub ? `${ids}-hub-erreur` : undefined}
           />
           {erreurHub && (
-            <p key={nErreurs} id={`${ids}-hub-erreur`} role="alert" className="m-0 text-sm font-bold text-red-700">
+            <p key={nErreurs} id={`${ids}-hub-erreur`} role="alert" className="m-0 text-sm font-bold text-alerte">
               {erreurHub}
             </p>
           )}
@@ -202,14 +202,14 @@ function Formulaire({
         televerser={hubId === null ? undefined : (f) => envoyerFichier(f, { hubId })}
       />
       <div className="flex flex-wrap items-center gap-3">
-        <button type="submit" aria-disabled={occupe || undefined} className={`${bouton} bg-brand-600 text-white aria-disabled:opacity-60`}>
+        <button type="submit" aria-disabled={occupe || undefined} className={`${bouton} bg-encre text-white aria-disabled:opacity-60`}>
           {occupe ? "Enregistrement…" : "Enregistrer le brouillon"}
         </button>
         <Link to="/brouillons" className={lienDiscret}>
           Annuler
         </Link>
         {brouillon && hubId !== null && !confirmer && (
-          <button type="button" onClick={() => setConfirmer(true)} className={`${boutonSecondaire} text-red-700`}>
+          <button type="button" onClick={() => setConfirmer(true)} className={`${boutonSecondaire} text-alerte`}>
             Supprimer
           </button>
         )}
@@ -237,7 +237,7 @@ function Formulaire({
         />
       )}
       {alerte && (
-        <p key={nAlerte} role="alert" className="m-0 text-sm font-bold text-red-700">
+        <p key={nAlerte} role="alert" className="m-0 text-sm font-bold text-alerte">
           {alerte}
         </p>
       )}
@@ -254,14 +254,14 @@ function Destination({ brouillonId, hubId }: { brouillonId: number; hubId: numbe
   const [projet, setProjet] = useState("");
   const options = (projets.data?.projets ?? []).filter((p) => p.hub_id === hubId && !p.archived && !p.read_only);
   return (
-    <section aria-labelledby="destination-titre" className="flex flex-col gap-2 border-t border-loam-200 pt-4" data-testid="brouillon-destination">
-      <h2 id="destination-titre" className="m-0 text-lg font-bold text-loam-900">
+    <section aria-labelledby="destination-titre" className="flex flex-col gap-2 border-t border-encre/10 pt-4" data-testid="brouillon-destination">
+      <h2 id="destination-titre" className="m-0 text-lg font-bold text-encre">
         Où le publier
       </h2>
-      <p className="m-0 text-sm text-loam-700">Enregistre d'abord tes corrections ci-dessus. Le projet choisi rouvre ce brouillon dans son composeur de messages.</p>
+      <p className="m-0 text-sm text-encre-douce">Enregistre d'abord tes corrections ci-dessus. Le projet choisi rouvre ce brouillon dans son composeur de messages.</p>
       <ListeCherchable
         etiquette="Projet de destination"
-        etiquetteVisible="text-sm font-bold text-loam-800"
+        etiquetteVisible="text-sm font-bold text-encre"
         options={[{ valeur: "", libelle: "Choisir un projet" }, ...options.map((p) => ({ valeur: String(p.id), libelle: p.name }))]}
         valeur={projet}
         onChoisir={setProjet}

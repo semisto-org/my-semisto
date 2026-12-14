@@ -48,7 +48,7 @@ export function Tout() {
       {requete.errorUpdateCount > 0 && !requete.data ? (
         <Echec quoi="le contenu du hub" relire={() => requete.refetch()} enCours={requete.isFetching} essai={requete.errorUpdateCount} />
       ) : requete.isPending || !requete.data ? (
-        <p role="status" className="m-0 text-loam-600">
+        <p role="status" className="m-0 text-texte-discret">
           Chargement…
         </p>
       ) : (
@@ -58,15 +58,15 @@ export function Tout() {
               <li key={e.key} className="min-w-0">
                 <Link
                   to={`/everything/${e.key}`}
-                  className={`${carte} flex min-h-11 min-w-0 items-start gap-3 p-4 no-underline hover:bg-loam-900/[.02] ${focus}`}
+                  className={`${carte} flex min-h-11 min-w-0 items-start gap-3 p-4 no-underline hover:bg-survol-liste ${focus}`}
                   data-testid={`tout-carte-${e.key}`}
                 >
-                  <span aria-hidden="true" className="flex h-11 w-11 flex-none items-center justify-center rounded-xl bg-brand-50 text-brand-600">
+                  <span aria-hidden="true" className="flex h-11 w-11 flex-none items-center justify-center rounded-xl bg-tuile-lavande text-encre">
                     <Icon name={ICONES[e.key]} size={22} />
                   </span>
                   <span className="flex min-w-0 flex-col gap-0.5">
-                    <span className="font-bold text-loam-900">{e.title}</span>
-                    <span className="text-sm text-loam-600">{e.subtitle}</span>
+                    <span className="font-bold text-encre">{e.title}</span>
+                    <span className="text-sm text-texte-discret">{e.subtitle}</span>
                   </span>
                 </Link>
               </li>
@@ -118,7 +118,7 @@ function Ecran({ cle }: { cle: EverythingKey }) {
   return (
     <div className="flex min-w-0 max-w-3xl flex-col gap-5">
       <nav aria-label="Fil d'Ariane" className="text-sm">
-        <Link to="/everything" className={`inline-flex min-h-11 min-w-11 items-center font-bold text-brand-700 no-underline hover:underline ${focus}`}>
+        <Link to="/everything" className={`inline-flex min-h-11 min-w-11 items-center font-bold text-prune no-underline hover:underline ${focus}`}>
           Tout
         </Link>
       </nav>
@@ -126,13 +126,13 @@ function Ecran({ cle }: { cle: EverythingKey }) {
         <h1 ref={h1} tabIndex={-1} className={titre}>
           {ecran?.title ?? "Tout"}
         </h1>
-        {ecran && <p className="m-0 text-loam-600">{ecran.subtitle}</p>}
+        {ecran && <p className="m-0 text-texte-discret">{ecran.subtitle}</p>}
       </div>
 
       {requete.errorUpdateCount > 0 && !ecran ? (
         <Echec quoi="cette liste" relire={() => requete.refetch()} enCours={requete.isFetching} essai={requete.errorUpdateCount} />
       ) : requete.isPending || !ecran ? (
-        <p role="status" className="m-0 text-loam-600">
+        <p role="status" className="m-0 text-texte-discret">
           Chargement…
         </p>
       ) : (
@@ -140,18 +140,18 @@ function Ecran({ cle }: { cle: EverythingKey }) {
           <div className="flex min-w-0 max-w-sm flex-col gap-1">
             <ListeCherchable
               etiquette="Filtrer par personne"
-              etiquetteVisible="text-sm font-bold text-loam-800"
+              etiquetteVisible="text-sm font-bold text-encre"
               options={[{ valeur: "", libelle: "Tout le monde" }, ...ecran.people.map((p) => ({ valeur: String(p.id), libelle: p.name }))]}
               valeur={ecran.person_id ? String(ecran.person_id) : ""}
               onChoisir={choisir}
               testId="tout-personne"
             />
           </div>
-          <p className="m-0 text-sm text-loam-600" aria-live="polite" data-testid="tout-compte">
+          <p className="m-0 text-sm text-texte-discret" aria-live="polite" data-testid="tout-compte">
             {requete.isFetching && requete.isPlaceholderData ? "Chargement…" : compte(ecran.items.length, ecran.limit, nomPersonne)}
           </p>
           {ecran.items.length === 0 ? (
-            <p className={`${carte} m-0 p-5 text-loam-700`} data-testid="tout-vide">
+            <p className={`${carte} m-0 p-5 text-encre-douce`} data-testid="tout-vide">
               Rien à afficher pour l'instant.
             </p>
           ) : (
@@ -206,11 +206,11 @@ function Ligne({ item }: { item: EverythingItem }) {
   const nom = item.title?.trim() || item.type_label;
   const fini = item.completed === true;
   return (
-    <li className="min-w-0 border-b border-loam-900/5 last:border-0" data-testid="tout-ligne" data-type={item.type}>
-      <Lien lien={item.lien} className={`flex min-h-11 min-w-0 gap-3 rounded-xl px-3 py-2 no-underline hover:bg-loam-900/5 ${focus}`}>
+    <li className="min-w-0 border-b border-encre/5 last:border-0" data-testid="tout-ligne" data-type={item.type}>
+      <Lien lien={item.lien} className={`flex min-h-11 min-w-0 gap-3 rounded-xl px-3 py-2 no-underline hover:bg-survol-liste ${focus}`}>
         {item.completed !== null && (
           <span
-            className={`mt-0.5 flex h-5 w-5 flex-none items-center justify-center rounded border-2 ${fini ? "border-lichen-600 bg-lichen-600 text-white" : "border-loam-300"}`}
+            className={`mt-0.5 flex h-5 w-5 flex-none items-center justify-center rounded border-2 ${fini ? "border-vert-action bg-vert-action text-white" : "border-filet-champ"}`}
             data-testid="tout-etat"
           >
             {fini && (
@@ -222,12 +222,12 @@ function Ligne({ item }: { item: EverythingItem }) {
           </span>
         )}
         <span className="flex min-w-0 flex-col gap-0.5">
-          <span className={`font-bold [overflow-wrap:anywhere] ${fini ? "text-loam-600 line-through" : "text-loam-900"}`}>
+          <span className={`font-bold [overflow-wrap:anywhere] ${fini ? "text-texte-discret line-through" : "text-encre"}`}>
             {nom}
           </span>
-          {item.excerpt && <span className="text-sm text-loam-700 [overflow-wrap:anywhere]">{item.excerpt}</span>}
+          {item.excerpt && <span className="text-sm text-encre-douce [overflow-wrap:anywhere]">{item.excerpt}</span>}
           <Details item={item} />
-          <span className="text-sm text-loam-600 [overflow-wrap:anywhere]" data-testid="tout-provenance">
+          <span className="text-sm text-texte-discret [overflow-wrap:anywhere]" data-testid="tout-provenance">
             {[item.title?.trim() ? item.type_label : null, item.project.name, item.holder, item.creator.name, date(item.created_at)].filter(Boolean).join(" · ")}
           </span>
         </span>
@@ -244,29 +244,29 @@ const echeance = (iso: string) => new Intl.DateTimeFormat("fr-BE", { day: "numer
 // ses commentaires.
 function Details({ item }: { item: EverythingItem }) {
   const morceaux: ReactNode[] = [];
-  if (item.category) morceaux.push(<span key="cat" className={`${pastille} bg-brand-50 text-brand-700`}>{item.category}</span>);
+  if (item.category) morceaux.push(<span key="cat" className={`${pastille} bg-tuile-lavande text-prune`}>{item.category}</span>);
   const assignes = (item.assignees ?? []).map((a) => a.name).filter(Boolean);
   if (assignes.length > 0)
     morceaux.push(
-      <span key="ass" className={`${pastille} bg-loam-900/5 text-loam-700`} data-testid="tout-assignes">
+      <span key="ass" className={`${pastille} bg-encre/5 text-encre-douce`} data-testid="tout-assignes">
         {assignes.length > 2 ? `${assignes.slice(0, 2).join(", ")} +${assignes.length - 2}` : assignes.join(", ")}
       </span>,
     );
   if (item.due_on)
     morceaux.push(
-      <span key="due" className={`${pastille} bg-humus-50 text-humus-700`} data-testid="tout-echeance">
+      <span key="due" className={`${pastille} bg-tuile-ble text-ton-attention`} data-testid="tout-echeance">
         Échéance : {echeance(item.due_on)}
       </span>,
     );
   if (item.subtasks && item.subtasks.total > 0)
     morceaux.push(
-      <span key="st" className={`${pastille} bg-loam-900/5 text-loam-700`} data-testid="tout-sous-taches">
+      <span key="st" className={`${pastille} bg-encre/5 text-encre-douce`} data-testid="tout-sous-taches">
         {item.subtasks.done}/{item.subtasks.total} sous-tâche{item.subtasks.total > 1 ? "s" : ""}
       </span>,
     );
   if (item.comments_count)
     morceaux.push(
-      <span key="com" className={`${pastille} bg-loam-900/5 text-loam-700`} data-testid="tout-commentaires">
+      <span key="com" className={`${pastille} bg-encre/5 text-encre-douce`} data-testid="tout-commentaires">
         {item.comments_count} commentaire{item.comments_count > 1 ? "s" : ""}
       </span>,
     );
@@ -296,7 +296,7 @@ function Echec({ quoi, relire, enCours, essai }: { quoi: string; relire: () => P
         type="button"
         onClick={relancer}
         aria-disabled={enCours}
-        className={`inline-flex min-h-11 items-center rounded-full bg-brand-600 px-4 font-bold text-white aria-disabled:opacity-60 ${focus}`}
+        className={`inline-flex min-h-11 items-center rounded-full bg-encre px-4 font-bold text-white aria-disabled:opacity-60 ${focus}`}
       >
         {enCours ? "Nouvel essai…" : "Réessayer"}
       </button>

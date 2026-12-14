@@ -12,10 +12,10 @@ import { Echec, echecInitial } from "../ui/Echec";
 // notifications » désabonne du fil, « Tout marquer lu » vide le hub ou un projet.
 // La Messagerie a sa place (son badge) : elle n'est pas dans cette liste.
 
-const focus = "focus-visible:outline-2 focus-visible:outline-brand-600";
+const focus = "focus-visible:outline-2 focus-visible:outline-prune";
 const bouton = `inline-flex min-h-11 items-center justify-center rounded-full px-3 text-[15px] font-bold ${focus}`;
-const secondaire = `${bouton} border border-loam-900/15 bg-white text-loam-800 hover:bg-loam-100 aria-disabled:cursor-wait`;
-const carte = "rounded-2xl border border-loam-900/10 bg-white shadow-sm";
+const secondaire = `${bouton} border border-encre/14 bg-white text-encre hover:bg-survol-liste aria-disabled:cursor-wait`;
+const carte = "rounded-2xl border border-encre/10 bg-white shadow-sm";
 
 // « Julie », « Julie et Tom », « Julie, Tom et 2 autres ».
 function qui(l: LigneHistorique) {
@@ -62,15 +62,15 @@ export function HistoriqueNotifications() {
         <h1 ref={h1} tabIndex={-1} className="m-0 text-[clamp(2rem,6vw,2.9rem)] font-black leading-tight text-encre focus:outline-none">
           Historique des notifications
         </h1>
-        {d && <p className="m-0 text-loam-700">Ce qui t'a été signalé dans {d.hub.name}.</p>}
+        {d && <p className="m-0 text-encre-douce">Ce qui t'a été signalé dans {d.hub.name}.</p>}
         <nav aria-label="Autres écrans de notifications" className="flex flex-wrap gap-x-4">
-          <Link to="/notifications" className={`inline-flex min-h-11 items-center text-sm font-bold text-brand-700 underline ${focus}`}>
+          <Link to="/notifications" className={`inline-flex min-h-11 items-center text-sm font-bold text-prune underline ${focus}`}>
             Retour à « Pour toi »
           </Link>
-          <Link to="/messagerie" className={`inline-flex min-h-11 items-center text-sm font-bold text-brand-700 underline ${focus}`}>
+          <Link to="/messagerie" className={`inline-flex min-h-11 items-center text-sm font-bold text-prune underline ${focus}`}>
             Tes conversations (Messagerie)
           </Link>
-          <Link to="/account/notifications" className={`inline-flex min-h-11 items-center text-sm font-bold text-brand-700 underline ${focus}`}>
+          <Link to="/account/notifications" className={`inline-flex min-h-11 items-center text-sm font-bold text-prune underline ${focus}`}>
             Activer les notifications sur cet appareil
           </Link>
         </nav>
@@ -83,14 +83,14 @@ export function HistoriqueNotifications() {
       {echecInitial(requete) ? (
         <Echec quoi="l'historique" requete={requete} testId="historique-echec" />
       ) : !d ? (
-        <p role="status" className="m-0 text-loam-500">
+        <p role="status" className="m-0 text-texte-discret">
           Chargement…
         </p>
       ) : (
         <>
           <section aria-labelledby="h-nouveautes" className="flex flex-col gap-3" data-testid="historique-nouveautes">
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <h2 id="h-nouveautes" ref={titreNouveautes} tabIndex={-1} className="m-0 text-xl font-black text-brand-800 focus:outline-none">
+              <h2 id="h-nouveautes" ref={titreNouveautes} tabIndex={-1} className="m-0 text-xl font-black text-encre focus:outline-none">
                 Nouveautés pour toi
               </h2>
               {d.nouveautes.length > 0 && (
@@ -106,13 +106,13 @@ export function HistoriqueNotifications() {
               )}
             </div>
             {d.nouveautes.length === 0 ? (
-              <p className="m-0 text-loam-700">Tu es à jour.</p>
+              <p className="m-0 text-encre-douce">Tu es à jour.</p>
             ) : (
               [...groupes.entries()].map(([cle, g]) => (
                 <div key={cle} className={`${carte} overflow-hidden`} data-testid="historique-groupe">
-                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-loam-900/10 bg-loam-50 px-4">
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-encre/10 bg-fond-vide px-4">
                     <div className="flex flex-wrap items-center gap-x-2">
-                      <h3 className="m-0 text-sm font-black uppercase tracking-wide text-loam-700">
+                      <h3 className="m-0 text-sm font-black uppercase tracking-wide text-encre-douce">
                         {g.nom && /^\d+$/.test(cle) ? (
                           <a href={ouvrirProjet(Number(cle))} className={`inline-flex min-h-11 items-center text-inherit no-underline hover:underline ${focus}`}>
                             {g.nom}
@@ -121,7 +121,7 @@ export function HistoriqueNotifications() {
                           (g.nom ?? "Sans projet")
                         )}
                       </h3>
-                      <span className="text-sm text-loam-600" data-testid="historique-groupe-compte">
+                      <span className="text-sm text-texte-discret" data-testid="historique-groupe-compte">
                         {g.lignes.length} notification{g.lignes.length > 1 ? "s" : ""}
                       </span>
                     </div>
@@ -130,7 +130,7 @@ export function HistoriqueNotifications() {
                         type="button"
                         aria-disabled={geste.isPending}
                         onClick={() => faire({ geste: "tout", groupe: cle }, titreNouveautes, `Le groupe ${g.nom ?? "sans projet"} est marqué comme lu.`, "Impossible de marquer ce groupe comme lu.")}
-                        className={`${bouton} text-brand-700 underline aria-disabled:cursor-wait`}
+                        className={`${bouton} text-prune underline aria-disabled:cursor-wait`}
                       >
                         Tout marquer lu<span className="sr-only"> : {g.nom ?? "sans projet"}</span>
                       </button>
@@ -149,11 +149,11 @@ export function HistoriqueNotifications() {
           </section>
 
           <section aria-labelledby="h-precedentes" className="flex flex-col gap-3" data-testid="historique-precedentes">
-            <h2 id="h-precedentes" ref={titrePrecedentes} tabIndex={-1} className="m-0 text-xl font-black text-brand-800 focus:outline-none">
+            <h2 id="h-precedentes" ref={titrePrecedentes} tabIndex={-1} className="m-0 text-xl font-black text-encre focus:outline-none">
               Précédentes
             </h2>
             {d.precedentes.length === 0 ? (
-              <p className="m-0 text-loam-700">Rien de plus ancien.</p>
+              <p className="m-0 text-encre-douce">Rien de plus ancien.</p>
             ) : (
               <ul className={`${carte} m-0 list-none p-0`}>
                 {d.precedentes.map((l) => (
@@ -179,9 +179,9 @@ function Ligne({ l, dansGroupe, children }: { l: LigneHistorique; dansGroupe: bo
     </>
   );
   return (
-    <li className="relative flex flex-wrap items-start gap-2 border-t border-loam-900/10 px-4 py-3 first:border-t-0 sm:flex-nowrap" data-testid="historique-ligne">
+    <li className="relative flex flex-wrap items-start gap-2 border-t border-encre/10 px-4 py-3 first:border-t-0 sm:flex-nowrap" data-testid="historique-ligne">
       <div className="min-w-0 flex-1">
-        <p className={`m-0 text-[15px] leading-snug [overflow-wrap:anywhere] ${l.lue ? "text-loam-700" : "text-loam-900"}`}>
+        <p className={`m-0 text-[15px] leading-snug [overflow-wrap:anywhere] ${l.lue ? "text-encre-douce" : "text-encre"}`}>
           {l.recording_id ? (
             // `/ouvrir/notification/:id` marque la ligne lue puis mène à ce dont elle parle.
             <a href={ouvrirMention(l.id)} className={`inline-flex min-h-11 items-center text-inherit no-underline hover:underline ${focus}`}>
@@ -192,20 +192,20 @@ function Ligne({ l, dansGroupe, children }: { l: LigneHistorique; dansGroupe: bo
           )}
         </p>
         {l.indice && (
-          <p className="m-0 text-sm text-loam-600" data-testid="historique-indice">
+          <p className="m-0 text-sm text-texte-discret" data-testid="historique-indice">
             {l.indice}
           </p>
         )}
-        <p className="m-0 flex flex-wrap items-center gap-x-2 text-sm text-loam-600">
-          {!dansGroupe && l.project && <span className="font-bold text-loam-700">{l.project}</span>}
+        <p className="m-0 flex flex-wrap items-center gap-x-2 text-sm text-texte-discret">
+          {!dansGroupe && l.project && <span className="font-bold text-encre-douce">{l.project}</span>}
           <span>{ilYa(l.created_at)}</span>
-          {!l.lue && <span className="rounded-full bg-loam-100 px-2 text-xs font-bold text-loam-800">Non lue</span>}
+          {!l.lue && <span className="rounded-full bg-tuile-lavande px-2 text-xs font-bold text-encre">Non lue</span>}
         </p>
         {l.brief && (
           // Hors du lien de la ligne : un lien dans un lien n'est pas du HTML.
-          <div className="text-sm text-loam-600" data-testid="historique-brief">
+          <div className="text-sm text-texte-discret" data-testid="historique-brief">
             <p className="m-0">{l.brief.phrase}</p>
-            <a href={l.brief.url} className={`inline-flex min-h-11 items-center font-bold text-brand-700 underline ${focus}`}>
+            <a href={l.brief.url} className={`inline-flex min-h-11 items-center font-bold text-prune underline ${focus}`}>
               Préparer l'ordre du jour
             </a>
           </div>
@@ -254,7 +254,7 @@ function Actions({
           type="button"
           aria-disabled={occupe}
           onClick={() => faire({ geste: "arreter", recording_id: l.recording_id! }, retour, "Tu ne seras plus prévenu·e pour ce fil.", "Impossible d'arrêter les notifications de ce fil.")}
-          className={`${bouton} text-danger-700 underline aria-disabled:cursor-wait`}
+          className={`${bouton} text-encre underline aria-disabled:cursor-wait`}
         >
           Arrêter les notifications<span className="sr-only"> : {nom}</span>
         </button>
