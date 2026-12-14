@@ -2878,6 +2878,8 @@ end
       # v2 : « Mes brouillons », tous hubs fusionnés.
       get "my/drafts", to: "my_drafts#index"
       get "agenda", to: "agenda#index"
+      # v2 « My Bar »: the bottom personal bar (counts, event pill, days of its Agenda panel).
+      get "my/bar", to: "my_bar#show"
       get "agenda/filtres", to: "agenda#filtres"
       # v2 : la liste des projets, tous hubs (« Mes projets » / « Tous les projets »).
       get "my/projects", to: "my_projects#index"

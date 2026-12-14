@@ -38,10 +38,13 @@ class AgendaPersonnel
 
   attr_reader :user, :debut, :fin, :scope, :show
 
-  def initialize(user, debut:, fin:, scope: "tout", show: nil, person_id: nil, q: nil, project_ids: nil, starred: false, avec_abonnements: false)
+  def initialize(user, debut:, fin:, scope: "tout", show: nil, person_id: nil, q: nil, project_ids: nil, starred: false, avec_abonnements: false, visio_notes: false)
     @user = user
     # Le jeton iCal est PERMANENT : il ne sort que vers la session de l'écran, jamais vers un jeton Bearer.
     @avec_abonnements = avec_abonnements
+    # The notes of an event (where a video link may live) are read on the meeting
+    # page, which requires projecto: without it, only the location gives a link.
+    @visio_notes = visio_notes
     @debut = debut
     @fin = [ fin, debut + MAX_JOURS ].min
     @show = SHOWS.include?(show) ? show : (user.view_preference("general").presence_in(SHOWS) || "events")
@@ -175,6 +178,18 @@ class AgendaPersonnel
     end
   end
 
+  # The link to join: the location's, or the notes' when the reader may read
+  # them (`ScheduleEntry#meeting_url`), and only while it can still be joined.
+  def lien_visio(entry)
+    return nil if entry.cancelled? || entry.meeting_ended?
+
+    @visio_notes ? entry.meeting_url : entry.location.to_s[%r{https?://[^\s]+}]
+  end
+
+  # The pole keys met so far (events and tasks already read), with label and
+  # colour: the legend of what was returned, without reading every project.
+  def poles_seen = (@libelles || {}).values
+
   private
 
   def projets_lisibles(hub)
@@ -213,7 +228,7 @@ class AgendaPersonnel
                    .where("se.recurrence_role != 'series'")
                    .where("se.starts_at <= :fin AND COALESCE(se.ends_at, se.starts_at) >= :debut",
                           fin: fenetre.last.end_of_day, debut: fenetre.first.beginning_of_day)
-                   .preload(bucket: [ :pole, :training_type ], recordable: [ :organizers, :participants ])
+                   .preload(bucket: [ :pole, :training_type ], recordable: [ :organizers, :participants, :rich_text_notes ])
     return rel unless filtre
 
     if filtre_personne_id
@@ -269,9 +284,15 @@ class AgendaPersonnel
       organizers: organisateurs.map(&:display_name),
       participants: e.participants.size,
       en_cours: e.ongoing?,
+      # Marked over before its planned end (« Terminer la réunion »).
+      ended: e.meeting_ended?,
       mine: e.participants.any? { _1.id == user.id },
       organizes: organisateurs.any? { _1.id == user.id },
-      openable: ouvrable, website_url: (ouvrable ? nil : site)
+      openable: ouvrable, website_url: (ouvrable ? nil : site),
+      # The video link of the meeting page (`MeetingPageResource#video_url`): only
+      # while the meeting can still be joined, and only for an event whose page
+      # the reader may open. Read in the notes only for a projecto reader.
+      video_url: (lien_visio(e) if ouvrable)
     }
   end
 

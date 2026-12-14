@@ -3,6 +3,7 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-li
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { makeQueryClient, routes } from "../../app/App";
+import { projectHomeKey, type AccueilDuProjet, type OutilAccueil } from "../../api/projectHome";
 import { texteEnHtml, type MessageDuProjet } from "../../api/projectMessage";
 
 const ME = {
@@ -79,10 +80,10 @@ function stub(depart: MessageDuProjet | number = DONNEES, { refusEcriture = null
   return Object.assign(appels, { controle });
 }
 
-function renderPage(entree: string) {
+function renderPage(entree: string, client = makeQueryClient()) {
   const router = createMemoryRouter(routes, { initialEntries: [entree] });
   render(
-    <QueryClientProvider client={makeQueryClient()}>
+    <QueryClientProvider client={client}>
       <RouterProvider router={router} />
     </QueryClientProvider>,
   );
@@ -122,6 +123,27 @@ describe("Page d'un message", () => {
     expect(within(fil).getByText("21 nov. 2026 à 09:30")).toBeInTheDocument();
 
     await waitFor(() => expect(appels.some((a) => a.url.endsWith("/recordings/101/read") && a.method === "POST" && a.hub === "3")).toBe(true));
+  });
+
+  it("l'accueil du projet déjà lu perd la pastille « nouveau » du message ouvert, sans attendre de se relire", async () => {
+    const appels = stub();
+    const client = makeQueryClient();
+    const ligne = (id: number, read: boolean) => ({ id, title: `Message ${id}`, read });
+    const outil = (id: number, kind: string, apercu: OutilAccueil["apercu"]): OutilAccueil =>
+      ({ id, kind, name: kind, description: null, racine: id, url: null, apercu });
+    const accueil = {
+      outils: [outil(72, "message_board", [ligne(101, false), ligne(102, false)]), outil(73, "todoset", [ligne(101, false)])],
+    } as unknown as AccueilDuProjet;
+    client.setQueryData(projectHomeKey(7), accueil);
+
+    renderPage("/projets/7/messages/101", client);
+    await waitFor(() => expect(appels.some((a) => a.url.endsWith("/recordings/101/read") && a.method === "POST")).toBe(true));
+    await waitFor(() => expect(client.getQueryData<AccueilDuProjet>(projectHomeKey(7))?.outils[0]?.apercu[0]?.read).toBe(true));
+    const apres = client.getQueryData<AccueilDuProjet>(projectHomeKey(7))!;
+    // Only the opened message, only in a Messages card; the home is due for a re-read.
+    expect(apres.outils[0]!.apercu[1]!.read).toBe(false);
+    expect(apres.outils[1]!.apercu[0]!.read).toBe(false);
+    expect(client.getQueryState(projectHomeKey(7))?.isInvalidated).toBe(true);
   });
 
   it("commenter : HTML échappé, hub du projet, le commentaire publié prend le focus", async () => {

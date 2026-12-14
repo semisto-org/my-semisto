@@ -32,7 +32,7 @@ const DELAY = 800;
 const LAST_TAB = "my-notes-tab";
 const TITLE_MAX = 60;
 
-const remembered = () => {
+export const remembered = () => {
   try {
     return Number(window.localStorage.getItem(LAST_TAB)) || null;
   } catch {
@@ -429,7 +429,8 @@ export function withCheckMarks(html: string): string {
 // style or a class on an element…): it is read here and left as it is. No editor, so
 // nothing is ever saved. Checklists, attachments of any kind, tables, highlights,
 // superscripts and headings down to h6 are NOT in this case: the editor keeps them.
-function ReadOnlyPad({ tab }: { tab: NoteTab }) {
+// Exported for the Notes panel of the My Bar (`height` there is shorter).
+export function ReadOnlyPad({ tab, height = "min-h-[50vh]" }: { tab: NoteTab; height?: string }) {
   return (
     <div className="flex min-w-0 flex-col gap-3 p-4" data-testid="notes-readonly">
       <p className="m-0 rounded-lg bg-fond-vide px-3 py-2 text-sm text-encre" id={`note-${tab.id}-why`}>
@@ -437,7 +438,7 @@ function ReadOnlyPad({ tab }: { tab: NoteTab }) {
         propre) : tu la lis ici et elle reste telle quelle. Les cases à cocher, pièces jointes, tableaux, surlignage et exposants se
         modifient ici.
       </p>
-      <RichText html={withCheckMarks(tab.html ?? tab.body)} className="min-h-[50vh]" data-testid="notes-readonly-body" />
+      <RichText html={withCheckMarks(tab.html ?? tab.body)} className={height} data-testid="notes-readonly-body" />
     </div>
   );
 }
@@ -445,7 +446,11 @@ function ReadOnlyPad({ tab }: { tab: NoteTab }) {
 // The editor of one tab. It saves after a pause, and when it closes (another
 // tab, another page) whatever was still due leaves with `keepalive`, unless the
 // tab is being deleted.
-function Pad({ tab, discarded }: { tab: NoteTab; discarded: MutableRefObject<number | null> }) {
+// `inPanel`: the My Bar panel, where no tab names the editor (its title does) and
+// the ids must not meet those of the « Mes notes » page.
+export function Pad({ tab, discarded, height = "min-h-[50vh]", inPanel = false }: { tab: NoteTab; discarded: MutableRefObject<number | null>; height?: string; inPanel?: boolean }) {
+  const editorId = `${inPanel ? "my-bar-note" : "note"}-${tab.id}`;
+  const errorId = inPanel ? "my-bar-note-save-error" : "note-save-error";
   const save = useSaveNoteBody();
   const keep = useKeepBody();
   const initial = useRef(tab.body);
@@ -494,15 +499,15 @@ function Pad({ tab, discarded }: { tab: NoteTab; discarded: MutableRefObject<num
   return (
     <div className="flex min-w-0 flex-col" data-testid="notes-pad">
       <EditeurRiche
-        id={`note-${tab.id}`}
+        id={editorId}
         label={tab.title}
-        labelledBy={tabId(tab.id)}
+        labelledBy={inPanel ? undefined : tabId(tab.id)}
         placeholder="Note quelque chose…"
-        hauteur="min-h-[50vh]"
+        hauteur={height}
         avance
         televerser={(f) => envoyerFichier(f, { hubId: null })}
         initial={initial.current}
-        describedBy={error ? "note-save-error" : undefined}
+        describedBy={error ? errorId : undefined}
         onChange={(html) => {
           current.current = html;
           window.clearTimeout(timer.current);
@@ -510,7 +515,7 @@ function Pad({ tab, discarded }: { tab: NoteTab; discarded: MutableRefObject<num
         }}
       />
       {error && (
-        <p key={errorKey} id="note-save-error" role="alert" className="m-0 border-t border-alerte/20 bg-tuile-rose px-4 py-2 text-sm text-ton-erreur" data-testid="notes-save-error">
+        <p key={errorKey} id={errorId} role="alert" className="m-0 border-t border-alerte/20 bg-tuile-rose px-4 py-2 text-sm text-ton-erreur" data-testid="notes-save-error">
           {error}
         </p>
       )}

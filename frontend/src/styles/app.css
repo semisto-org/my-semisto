@@ -228,6 +228,9 @@
   --color-texte-rail: #d9d7e6;
   --shadow-rail: 0 18px 40px rgba(43, 40, 64, 0.35);
   --shadow-rail-actif: 0 6px 16px rgba(0, 0, 0, 0.25);
+  /* My Bar (DESIGN.md, « Elevation & Depth »): the floating ink pill, and its panels above it. */
+  --shadow-my-bar: 0 14px 36px rgba(43, 40, 64, 0.32);
+  --shadow-my-bar-panel: 0 24px 60px rgba(43, 40, 64, 0.3), 0 0 0 1px rgba(43, 40, 64, 0.06);
   --font-editorial: "EB Garamond", Georgia, "Times New Roman", serif;
 }
 
@@ -253,6 +256,12 @@ body {
    l'élément qui reçoit le focus ; même hauteur que la réserve de <main>. */
 @media (width < 48rem) {
   html { scroll-padding-bottom: calc(6rem + env(safe-area-inset-bottom)); }
+}
+
+/* WCAG 2.4.11: from md up, the floating My Bar never hides the element that
+   receives focus; the same height as the reserve under <main>. */
+@media (width >= 48rem) {
+  html { scroll-padding-bottom: var(--spacing-reserve-bas); }
 }
 
 /* WCAG 2.4.11 : à partir de md, le bandeau de prise d'identité colle en haut
