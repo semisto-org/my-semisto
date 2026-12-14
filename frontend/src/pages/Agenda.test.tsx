@@ -82,6 +82,7 @@ function renderPage(entree: string) {
       <RouterProvider router={router} />
     </QueryClientProvider>,
   );
+  return router;
 }
 
 describe("Agenda", () => {
@@ -417,14 +418,18 @@ describe("Agenda", () => {
     expect(within(seul).getByRole("link", { name: /S'abonner/ }).getAttribute("href")).toContain("hub_id=1");
   });
 
-  it("sans réglage, l'Agenda s'ouvre sur le mois (comme la v1), la semaine se choisit", async () => {
-    const urls = stub({ ...SEMAINE, debut: "2026-11-30", fin: "2027-01-03" });
-    renderPage("/agenda?date=2026-12-15");
+  it("sans réglage, l'Agenda s'ouvre sur la semaine, le mois se choisit et s'écrit dans l'adresse", async () => {
+    const urls = stub({ ...SEMAINE, debut: "2026-12-14", fin: "2026-12-20" });
+    const router = renderPage("/agenda?date=2026-12-15");
+    expect(await screen.findByRole("heading", { level: 2, name: "14 au 20 décembre 2026" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Semaine" })).toHaveAttribute("aria-pressed", "true");
+    expect(urls.some((u) => u.includes("debut=2026-12-14&fin=2026-12-20"))).toBe(true);
+    fireEvent.click(screen.getByRole("button", { name: "Mois" }));
     expect(await screen.findByRole("heading", { level: 2, name: "Décembre 2026" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Mois" })).toHaveAttribute("aria-pressed", "true");
-    expect(urls.some((u) => u.includes("debut=2026-11-30&fin=2027-01-03"))).toBe(true);
+    expect(router.state.location.search).toContain("vue=mois");
     fireEvent.click(screen.getByRole("button", { name: "Semaine" }));
     expect(await screen.findByRole("heading", { level: 2, name: "14 au 20 décembre 2026" })).toBeInTheDocument();
+    expect(router.state.location.search).not.toContain("vue=");
   });
 
   it("le sélecteur de mois mène à un autre mois", async () => {
