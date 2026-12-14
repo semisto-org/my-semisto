@@ -39,7 +39,7 @@ export function Relecture() {
         </Link>
       </p>
       <header className="flex flex-col gap-1">
-        <h1 ref={titre} tabIndex={-1} className="m-0 text-[clamp(1.9rem,5vw,2.5rem)] font-black leading-tight text-brand-600 focus:outline-none">
+        <h1 ref={titre} tabIndex={-1} className="m-0 text-[clamp(1.9rem,5vw,2.5rem)] font-black leading-tight text-encre focus:outline-none">
           {d?.title ?? "Annonces à relire"}
         </h1>
         {d && <p className="m-0 max-w-2xl text-sm text-loam-700">{d.hint}</p>}

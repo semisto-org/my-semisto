@@ -33,7 +33,7 @@ export function GererMission() {
       <Link to={`/member/missions/${id}`} className="inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-loam-600 hover:text-brand-700 focus-visible:outline-2 focus-visible:outline-brand-600">
         <span aria-hidden="true">‹</span> {e ? e.mission.title : "Retour à la mission"}
       </Link>
-      <h1 ref={h1} tabIndex={-1} className="m-0 text-[clamp(1.9rem,5vw,2.5rem)] font-black leading-tight text-brand-600 focus:outline-none">
+      <h1 ref={h1} tabIndex={-1} className="m-0 text-[clamp(1.9rem,5vw,2.5rem)] font-black leading-tight text-encre focus:outline-none">
         Gérer la mission
       </h1>
       {e ? (

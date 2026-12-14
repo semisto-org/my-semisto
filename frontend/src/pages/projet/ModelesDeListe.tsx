@@ -59,7 +59,7 @@ export function ModelesDeListe() {
         </Link>
         {donnees && <span className="min-w-0 text-loam-600 [overflow-wrap:anywhere]">{donnees.projet.name}</span>}
       </nav>
-      <h1 ref={titre} tabIndex={-1} className="m-0 text-2xl font-black text-brand-600 focus:outline-none">
+      <h1 ref={titre} tabIndex={-1} className="m-0 text-2xl font-black text-encre focus:outline-none">
         {introuvable ? "Modèles introuvables" : "Modèles de listes de tâches"}
       </h1>
       {introuvable ? (

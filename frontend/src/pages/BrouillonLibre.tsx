@@ -40,7 +40,7 @@ export function BrouillonLibre() {
       <Link to="/brouillons" className={lienDiscret}>
         Mes brouillons
       </Link>
-      <h1 ref={h1} tabIndex={-1} className="m-0 text-[clamp(1.6rem,5vw,2.4rem)] font-black leading-tight text-brand-600 focus:outline-none">
+      <h1 ref={h1} tabIndex={-1} className="m-0 text-[clamp(1.6rem,5vw,2.4rem)] font-black leading-tight text-encre focus:outline-none">
         {titre}
       </h1>
     </>

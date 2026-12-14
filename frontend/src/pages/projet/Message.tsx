@@ -28,7 +28,7 @@ import { Abonnes, Boosts, Commentaires, Lecteurs, corpsRiche, dateEtHeure, type 
 // corbeille). Booster, clore les commentaires et enregistrer une note vocale viennent du fil.
 
 const bouton =
-  "inline-flex min-h-11 items-center justify-center rounded-lg px-4 text-[15px] font-bold focus-visible:outline-2 focus-visible:outline-brand-600";
+  "inline-flex min-h-11 items-center justify-center rounded-full px-4 text-[15px] font-bold focus-visible:outline-2 focus-visible:outline-brand-600";
 
 // Le HTML rendu par ActionText, à la typographie de l'app. Ses titres arrivent
 // déjà abaissés sous ceux de la page (h2 dans le corps, h3 dans un commentaire).
@@ -93,7 +93,7 @@ export function Message() {
 
       {introuvable ? (
         <>
-          <h1 ref={titre} tabIndex={-1} className="m-0 text-2xl font-black text-brand-600 focus:outline-none">
+          <h1 ref={titre} tabIndex={-1} className="m-0 text-2xl font-black text-encre focus:outline-none">
             Message introuvable
           </h1>
           <p className="m-0 text-loam-700">
@@ -111,7 +111,7 @@ export function Message() {
         <Page donnees={donnees} titre={titre} annoncer={annoncer} texte={texte} setTexte={setTexte} />
       ) : requete.isError ? (
         <>
-          <h1 ref={titre} tabIndex={-1} className="m-0 text-2xl font-black text-brand-600 focus:outline-none">
+          <h1 ref={titre} tabIndex={-1} className="m-0 text-2xl font-black text-encre focus:outline-none">
             Message
           </h1>
           <div role="alert" className="flex flex-wrap items-center gap-3">

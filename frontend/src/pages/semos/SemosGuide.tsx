@@ -15,7 +15,7 @@ import { Articles } from "./SemosCharter";
 // vigueur.
 
 const bouton =
-  "inline-flex min-h-11 items-center justify-center rounded-lg px-4 text-[15px] font-bold focus-visible:outline-2 focus-visible:outline-brand-600";
+  "inline-flex min-h-11 items-center justify-center rounded-full px-4 text-[15px] font-bold focus-visible:outline-2 focus-visible:outline-brand-600";
 const carte = "rounded-2xl border border-loam-900/10 bg-white p-5 shadow-sm";
 const lien = "inline-flex min-h-11 items-center font-bold text-brand-700 underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-brand-600";
 const champ =
@@ -81,7 +81,7 @@ export function SemosGuide() {
         </Link>
       </p>
       <header className="flex flex-col gap-1">
-        <h1 ref={titre} tabIndex={-1} className="m-0 text-[clamp(2rem,6vw,2.9rem)] font-black leading-tight text-brand-600 focus:outline-none">
+        <h1 ref={titre} tabIndex={-1} className="m-0 text-[clamp(2rem,6vw,2.9rem)] font-black leading-tight text-encre focus:outline-none">
           Le guide des Semos
         </h1>
         <p className="m-0 text-loam-700">
@@ -197,7 +197,7 @@ export function SemosGuideChapter() {
         </p>
       ) : !c && code === "not_found" ? (
         <>
-          <h1 ref={titre} tabIndex={-1} className="m-0 text-[clamp(2rem,6vw,2.9rem)] font-black leading-tight text-brand-600 focus:outline-none">
+          <h1 ref={titre} tabIndex={-1} className="m-0 text-[clamp(2rem,6vw,2.9rem)] font-black leading-tight text-encre focus:outline-none">
             Chapitre introuvable
           </h1>
           <p className="m-0">
@@ -208,7 +208,7 @@ export function SemosGuideChapter() {
         </>
       ) : !c ? (
         <>
-          <h1 ref={titre} tabIndex={-1} className="m-0 text-[clamp(2rem,6vw,2.9rem)] font-black leading-tight text-brand-600 focus:outline-none">
+          <h1 ref={titre} tabIndex={-1} className="m-0 text-[clamp(2rem,6vw,2.9rem)] font-black leading-tight text-encre focus:outline-none">
             Le guide des Semos
           </h1>
           <Indisponible code={code} quoi="ce chapitre" requete={requete} />
@@ -217,7 +217,7 @@ export function SemosGuideChapter() {
         <article className="flex flex-col gap-5" data-testid="semos-guide-chapter">
           <header className="flex flex-col gap-1">
             <p className="m-0 text-[13px] font-bold uppercase tracking-[.12em] text-loam-600">Chapitre {c.number}</p>
-            <h1 ref={titre} tabIndex={-1} className="m-0 text-[clamp(2rem,6vw,2.9rem)] font-black leading-tight text-brand-600 focus:outline-none">
+            <h1 ref={titre} tabIndex={-1} className="m-0 text-[clamp(2rem,6vw,2.9rem)] font-black leading-tight text-encre focus:outline-none">
               {c.title}
             </h1>
             <p className="m-0 text-loam-700">{c.summary}</p>

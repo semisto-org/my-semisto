@@ -51,7 +51,7 @@ export const correspond = (requete: string) => typeof window.matchMedia === "fun
 export const auTelephone = () => correspond("(max-width: 767px)");
 
 const bouton =
-  "inline-flex min-h-11 items-center justify-center rounded-lg px-4 text-[15px] font-bold focus-visible:outline-2 focus-visible:outline-brand-600";
+  "inline-flex min-h-11 items-center justify-center rounded-full px-4 text-[15px] font-bold focus-visible:outline-2 focus-visible:outline-brand-600";
 const lien = "font-bold text-brand-700 underline focus-visible:outline-2 focus-visible:outline-brand-600";
 
 const parOrdre = (a: Message, b: Message) => a.created_at.localeCompare(b.created_at) || a.id - b.id;

@@ -60,7 +60,7 @@ function useFocusAfterRender() {
 }
 
 const focus = "focus-visible:outline-2 focus-visible:outline-prune";
-const button = `inline-flex min-h-11 items-center justify-center rounded-lg px-4 text-[15px] font-bold ${focus}`;
+const button = `inline-flex min-h-11 items-center justify-center rounded-full px-4 text-[15px] font-bold ${focus}`;
 const primary = `${button} bg-vert-action text-white aria-disabled:opacity-60`;
 const secondary = `${button} bg-white text-encre ring-1 ring-inset ring-prune/40 aria-disabled:opacity-60`;
 const quiet = `inline-flex min-h-11 items-center px-2 text-sm text-texte-discret underline ${focus}`;

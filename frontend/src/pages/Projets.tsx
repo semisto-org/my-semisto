@@ -19,7 +19,7 @@ import { GoutteDeTeinte } from "./projet/Teinte";
 // Pas de fil d'Ariane (page principale), pas de compte à côté des titres.
 
 const bouton =
-  "inline-flex min-h-11 items-center justify-center rounded-lg px-3 text-[15px] font-bold focus-visible:outline-2 focus-visible:outline-brand-600";
+  "inline-flex min-h-11 items-center justify-center rounded-full px-3 text-[15px] font-bold focus-visible:outline-2 focus-visible:outline-brand-600";
 const discret = "m-0 text-sm text-loam-600";
 const raccourci =
   "inline-flex min-h-11 items-center rounded-full px-3 text-sm font-medium text-loam-700 no-underline hover:bg-white hover:text-brand-700 focus-visible:outline-2 focus-visible:outline-brand-600";
@@ -220,7 +220,7 @@ export function Projets() {
   return (
     <div className="flex max-w-[1280px] flex-col gap-5 pb-10">
       <header className="flex flex-wrap items-center justify-between gap-3">
-        <h1 ref={titre} tabIndex={-1} className="m-0 text-[clamp(2rem,6vw,2.9rem)] font-black leading-tight text-brand-600 focus:outline-none">
+        <h1 ref={titre} tabIndex={-1} className="m-0 text-[clamp(2rem,6vw,2.9rem)] font-black leading-tight text-encre focus:outline-none">
           Projets
         </h1>
         <div className="flex flex-wrap items-center gap-2">

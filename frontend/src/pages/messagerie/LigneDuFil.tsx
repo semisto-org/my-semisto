@@ -19,7 +19,7 @@ import { FichiersDuMessage, LecteurNoteVocale } from "./Pieces";
 
 const lien = "font-bold text-brand-700 underline focus-visible:outline-2 focus-visible:outline-brand-600";
 const focus = "focus-visible:outline-2 focus-visible:outline-brand-600";
-const bouton = `inline-flex min-h-11 items-center justify-center rounded-lg px-4 text-[15px] font-bold ${focus}`;
+const bouton = `inline-flex min-h-11 items-center justify-center rounded-full px-4 text-[15px] font-bold ${focus}`;
 // Le corps rendu par le serveur (`chat_rich_body` / `chat_body` de la v1, donc
 // assaini) : mise en forme, liens qui s'ouvrent à côté, mentions surlignées.
 const corpsRiche =

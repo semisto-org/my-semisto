@@ -76,7 +76,7 @@ export function Essentiel() {
   return (
     <div className="flex max-w-[1120px] flex-col gap-6 pb-10">
       <header className="flex flex-col gap-3">
-        <h1 ref={titre} tabIndex={-1} className="m-0 text-[clamp(2rem,6vw,2.9rem)] font-black leading-tight text-brand-600 focus:outline-none">
+        <h1 ref={titre} tabIndex={-1} className="m-0 text-[clamp(2rem,6vw,2.9rem)] font-black leading-tight text-encre focus:outline-none">
           Activité
         </h1>
         <p className="m-0 text-sm text-loam-600">L'essentiel de la période : ce qui a été publié, ce qui a eu lieu, ce qui est terminé, les heures prestées.</p>

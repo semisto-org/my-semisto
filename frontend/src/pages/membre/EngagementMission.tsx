@@ -32,7 +32,7 @@ export function EngagementMission() {
         <span aria-hidden="true">‹</span> {e ? e.mission.title : "Retour à la mission"}
       </Link>
       <header className="flex flex-col gap-1">
-        <h1 ref={h1} tabIndex={-1} className="m-0 text-[clamp(1.9rem,5vw,2.5rem)] font-black leading-tight text-brand-600 focus:outline-none">
+        <h1 ref={h1} tabIndex={-1} className="m-0 text-[clamp(1.9rem,5vw,2.5rem)] font-black leading-tight text-encre focus:outline-none">
           {e?.title ?? "Mon engagement"}
         </h1>
         {e && <p className="m-0 text-loam-700">{e.intro}</p>}

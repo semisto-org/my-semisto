@@ -55,7 +55,7 @@ export function CadreRapport({ titre, intro, pret, cle, occupe = false, children
       <p role="status" className="sr-only" data-testid="rapport-annonce">
         {annonce}
       </p>
-      <h1 ref={h1} tabIndex={-1} className="m-0 text-[clamp(2rem,6vw,2.9rem)] font-black leading-tight text-brand-600 focus:outline-none">
+      <h1 ref={h1} tabIndex={-1} className="m-0 text-[clamp(2rem,6vw,2.9rem)] font-black leading-tight text-encre focus:outline-none">
         {titre}
       </h1>
       <p className="m-0 text-loam-700">{intro}</p>

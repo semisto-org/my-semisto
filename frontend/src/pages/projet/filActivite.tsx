@@ -14,7 +14,7 @@ export type JourDuFil = JourActivite | JourDuHub;
 type JourCommun = { date: string; suite: boolean };
 
 export const bouton =
-  "inline-flex min-h-11 items-center justify-center rounded-lg px-4 text-[15px] font-bold focus-visible:outline-2 focus-visible:outline-brand-600";
+  "inline-flex min-h-11 items-center justify-center rounded-full px-4 text-[15px] font-bold focus-visible:outline-2 focus-visible:outline-brand-600";
 const lienLigne =
   "flex min-h-11 min-w-0 flex-col justify-center rounded-lg px-2 py-1.5 no-underline hover:bg-loam-50 focus-visible:outline-2 focus-visible:outline-brand-600";
 

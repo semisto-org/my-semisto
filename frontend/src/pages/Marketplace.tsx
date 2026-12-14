@@ -14,7 +14,7 @@ import { Vouchers } from "./semos/Vouchers";
 // bons sous « Proposé par Semisto » ; la modération des annonces aussi (`/marketplace/review`).
 
 const bouton =
-  "inline-flex min-h-11 items-center justify-center rounded-lg px-3 text-[15px] font-bold no-underline focus-visible:outline-2 focus-visible:outline-brand-600";
+  "inline-flex min-h-11 items-center justify-center rounded-full px-3 text-[15px] font-bold no-underline focus-visible:outline-2 focus-visible:outline-brand-600";
 const pastille = "rounded-full px-2 py-0.5 text-xs font-bold";
 const lienEtire =
   "text-loam-900 no-underline after:absolute after:inset-0 after:rounded-2xl after:content-[''] hover:underline focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-brand-600";
@@ -155,7 +155,7 @@ export function Marketplace() {
     <div className="flex max-w-[1280px] flex-col gap-5 pb-10">
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0 flex-1 basis-72">
-          <h1 ref={titre} tabIndex={-1} className="m-0 text-[clamp(2rem,6vw,2.9rem)] font-black leading-tight text-brand-600 focus:outline-none">
+          <h1 ref={titre} tabIndex={-1} className="m-0 text-[clamp(2rem,6vw,2.9rem)] font-black leading-tight text-encre focus:outline-none">
             Marketplace
           </h1>
           <p className="m-0 mt-1 max-w-2xl text-loam-700">

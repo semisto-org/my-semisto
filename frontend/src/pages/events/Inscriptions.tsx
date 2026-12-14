@@ -57,7 +57,7 @@ export function InscriptionsEvenement() {
           <span className="[overflow-wrap:anywhere]">{d.event.title}</span>
         </a>
       )}
-      <h1 ref={h1} tabIndex={-1} className="m-0 font-display text-[clamp(1.75rem,5vw,2.25rem)] font-extrabold leading-tight text-brand-600 outline-none">
+      <h1 ref={h1} tabIndex={-1} className="m-0 font-display text-[clamp(1.75rem,5vw,2.25rem)] font-extrabold leading-tight text-encre outline-none">
         Inscriptions
         {d && <span className="sr-only">, {d.event.title}</span>}
       </h1>

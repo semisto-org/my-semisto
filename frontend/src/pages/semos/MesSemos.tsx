@@ -16,7 +16,7 @@ import { dateLigne, dateSemos, lendemain, montant } from "../../lib/semos";
 const INSECABLE = "\u00a0";
 
 const bouton =
-  "inline-flex min-h-11 items-center justify-center rounded-lg px-4 text-[15px] font-bold focus-visible:outline-2 focus-visible:outline-brand-600";
+  "inline-flex min-h-11 items-center justify-center rounded-full px-4 text-[15px] font-bold focus-visible:outline-2 focus-visible:outline-brand-600";
 const carte = "rounded-2xl border border-loam-900/10 bg-white p-5 shadow-sm";
 const lien = "inline-flex min-h-11 items-center font-bold text-brand-700 underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-brand-600";
 const titreSection = "m-0 text-xl font-black text-brand-800";
@@ -39,7 +39,7 @@ export function MesSemos() {
     <div className="flex max-w-2xl flex-col gap-5 pb-10">
       <header className="flex flex-col gap-1">
         <p className="m-0 text-[13px] font-bold uppercase tracking-[.12em] text-brand-600">La monnaie de la communauté</p>
-        <h1 ref={titre} tabIndex={-1} className="m-0 text-[clamp(2rem,6vw,2.9rem)] font-black leading-tight text-brand-600 focus:outline-none">
+        <h1 ref={titre} tabIndex={-1} className="m-0 text-[clamp(2rem,6vw,2.9rem)] font-black leading-tight text-encre focus:outline-none">
           {activation ? "Activer mon portefeuille" : "Mes Semos"}
         </h1>
         <p className="m-0 text-loam-700">

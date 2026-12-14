@@ -12,7 +12,7 @@ import { EditeurRiche, type EditeurHandle } from "../messagerie/EditeurRiche";
 // tentative refusée, au clic comme à Entrée.
 
 export const focus = "focus-visible:outline-2 focus-visible:outline-brand-600";
-export const bouton = `inline-flex min-h-11 items-center justify-center rounded-lg px-4 text-[15px] font-bold no-underline ${focus}`;
+export const bouton = `inline-flex min-h-11 items-center justify-center rounded-full px-4 text-[15px] font-bold no-underline ${focus}`;
 export const boutonSecondaire = `${bouton} bg-white text-brand-800 ring-1 ring-inset ring-brand-300 aria-disabled:opacity-60`;
 export const etiquette = "text-sm font-bold text-loam-800";
 export const champ = `min-h-11 w-full min-w-0 rounded-lg border border-loam-400 bg-white px-3 text-base text-loam-900 sm:text-[15px] ${focus}`;
@@ -128,7 +128,7 @@ export function Entete({
       <h1
         ref={h1}
         tabIndex={-1}
-        className="m-0 text-[clamp(1.5rem,4.5vw,2rem)] font-black leading-tight text-brand-600 [overflow-wrap:anywhere] focus:outline-none"
+        className="m-0 text-[clamp(1.5rem,4.5vw,2rem)] font-black leading-tight text-encre [overflow-wrap:anywhere] focus:outline-none"
       >
         {titre}
       </h1>
@@ -149,7 +149,7 @@ export function Introuvable({
 }) {
   return (
     <>
-      <h1 ref={h1} tabIndex={-1} className="m-0 text-2xl font-black text-brand-600 focus:outline-none">
+      <h1 ref={h1} tabIndex={-1} className="m-0 text-2xl font-black text-encre focus:outline-none">
         Écriture impossible
       </h1>
       <p className="m-0 text-loam-700">

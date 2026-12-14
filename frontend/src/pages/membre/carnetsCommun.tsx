@@ -52,7 +52,7 @@ export function RetourAuxCarnets() {
 export function TitreDeCarnets({ titre, h1, intro }: { titre: string; h1: RefObject<HTMLHeadingElement | null>; intro?: string }) {
   return (
     <header className="mt-2 flex flex-col gap-1">
-      <h1 ref={h1} tabIndex={-1} className="m-0 text-[clamp(2rem,6vw,2.9rem)] font-black leading-tight text-brand-600 focus:outline-none">
+      <h1 ref={h1} tabIndex={-1} className="m-0 text-[clamp(2rem,6vw,2.9rem)] font-black leading-tight text-encre focus:outline-none">
         {titre}
       </h1>
       {intro && <p className="m-0 text-loam-700">{intro}</p>}

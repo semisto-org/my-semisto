@@ -13,7 +13,7 @@ import { Dialogue } from "./Gestion";
 // Gestion importe ce fichier : rien de lui n'est lu au chargement du module
 // (seulement au rendu), sinon le paquet de production tombe sur un cycle.
 const focus = "focus-visible:outline-2 focus-visible:outline-brand-600";
-const bouton = `inline-flex min-h-11 items-center justify-center rounded-lg px-4 text-[15px] font-bold ${focus}`;
+const bouton = `inline-flex min-h-11 items-center justify-center rounded-full px-4 text-[15px] font-bold ${focus}`;
 // Ce que la v1 sait réduire en visage (`variant`), donc ce que le serveur accepte.
 const IMAGES = "image/png,image/jpeg,image/gif,image/webp";
 

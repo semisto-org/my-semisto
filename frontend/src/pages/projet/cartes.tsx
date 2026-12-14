@@ -8,7 +8,7 @@ import { Avatar } from "../../ui/Avatar";
 // serveur et les avatars d'une carte.
 
 export const focus = "focus-visible:outline-2 focus-visible:outline-brand-600";
-export const bouton = `inline-flex min-h-11 items-center justify-center rounded-lg px-4 text-[15px] font-bold no-underline ${focus}`;
+export const bouton = `inline-flex min-h-11 items-center justify-center rounded-full px-4 text-[15px] font-bold no-underline ${focus}`;
 export const principal = `${bouton} bg-brand-600 text-white aria-disabled:opacity-60`;
 export const secondaire = `${bouton} bg-white text-brand-800 ring-1 ring-inset ring-brand-300 aria-disabled:opacity-60`;
 export const discret = `inline-flex min-h-11 items-center px-2 text-sm text-loam-700 underline ${focus}`;

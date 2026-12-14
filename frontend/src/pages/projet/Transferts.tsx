@@ -58,7 +58,7 @@ function Ariane({ vers, libelle, projet }: { vers: string; libelle: string; proj
 function Introuvable({ titre, h1, phrase, projetId }: { titre: React.RefObject<HTMLHeadingElement | null>; h1: string; phrase: string; projetId: number | null }) {
   return (
     <>
-      <h1 ref={titre} tabIndex={-1} className="m-0 text-2xl font-black text-brand-600 focus:outline-none">
+      <h1 ref={titre} tabIndex={-1} className="m-0 text-2xl font-black text-encre focus:outline-none">
         {h1}
       </h1>
       <p className="m-0 text-loam-700">
@@ -103,7 +103,7 @@ export function BoiteDuProjetPage() {
         <Boite donnees={donnees} titre={titre} annoncer={annoncer} />
       ) : echec ? (
         <>
-          <h1 ref={titre} tabIndex={-1} className="m-0 text-2xl font-black text-brand-600 focus:outline-none">
+          <h1 ref={titre} tabIndex={-1} className="m-0 text-2xl font-black text-encre focus:outline-none">
             Transferts d'e-mails
           </h1>
           <Echec quoi="les e-mails transférés" requete={requete} testId="inbox-echec" />
@@ -236,7 +236,7 @@ export function TransfertDuProjetPage() {
         <Lecteur donnees={donnees} titre={titre} annoncer={annoncer} texte={texte} setTexte={setTexte} />
       ) : echec ? (
         <>
-          <h1 ref={titre} tabIndex={-1} className="m-0 text-2xl font-black text-brand-600 focus:outline-none">
+          <h1 ref={titre} tabIndex={-1} className="m-0 text-2xl font-black text-encre focus:outline-none">
             E-mail transféré
           </h1>
           <Echec quoi="l'e-mail" requete={requete} testId="forward-echec" />

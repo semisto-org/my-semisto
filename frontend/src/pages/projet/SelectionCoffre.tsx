@@ -22,7 +22,7 @@ const COULEURS: [string, string][] = [
 ];
 
 const focus = "focus-visible:outline-2 focus-visible:outline-brand-600";
-const bouton = `inline-flex min-h-11 items-center justify-center rounded-lg border border-loam-900/15 bg-white px-3 text-[15px] font-bold text-loam-800 hover:bg-loam-50 aria-disabled:opacity-60 ${focus}`;
+const bouton = `inline-flex min-h-11 items-center justify-center rounded-full border border-loam-900/15 bg-white px-3 text-[15px] font-bold text-loam-800 hover:bg-loam-50 aria-disabled:opacity-60 ${focus}`;
 
 const n = (count: number, un: string, plusieurs: string, zero: string) => (count === 0 ? zero : count === 1 ? un : plusieurs.replace("%", String(count)));
 const RETOURS: Record<GesteGroupe, (c: number) => string> = {

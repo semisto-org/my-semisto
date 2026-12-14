@@ -43,7 +43,7 @@ export function NouveauProjet() {
           Projets
         </Link>
       </nav>
-      <h1 ref={h1} tabIndex={-1} className="m-0 text-[clamp(1.5rem,4.5vw,2rem)] font-black leading-tight text-brand-600 focus:outline-none">
+      <h1 ref={h1} tabIndex={-1} className="m-0 text-[clamp(1.5rem,4.5vw,2rem)] font-black leading-tight text-encre focus:outline-none">
         Nouveau projet
       </h1>
       {f ? (

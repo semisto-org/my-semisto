@@ -55,7 +55,7 @@ export function FormulaireMission() {
         <span aria-hidden="true">‹</span> {id ? "Retour à la mission" : "Toutes les missions"}
       </Link>
       <header className="flex flex-col gap-1">
-        <h1 ref={h1} tabIndex={-1} className="m-0 text-[clamp(1.9rem,5vw,2.5rem)] font-black leading-tight text-brand-600 focus:outline-none">
+        <h1 ref={h1} tabIndex={-1} className="m-0 text-[clamp(1.9rem,5vw,2.5rem)] font-black leading-tight text-encre focus:outline-none">
           {titre}
         </h1>
         <p className="m-0 text-loam-700">

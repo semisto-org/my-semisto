@@ -72,7 +72,7 @@ export function ProjetsArchives() {
           </>
         )}
       </nav>
-      <h1 ref={h1} tabIndex={-1} className="m-0 text-[clamp(1.5rem,4.5vw,2rem)] font-black leading-tight text-brand-600 focus:outline-none">
+      <h1 ref={h1} tabIndex={-1} className="m-0 text-[clamp(1.5rem,4.5vw,2rem)] font-black leading-tight text-encre focus:outline-none">
         Projets archivés
       </h1>
       {d && <p className="m-0 text-sm font-bold text-loam-700">{d.hub.name}</p>}

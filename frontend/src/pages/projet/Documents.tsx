@@ -43,7 +43,7 @@ import { BarreSelection } from "./SelectionCoffre";
 // la liste partent comme par « Envoyer des fichiers » (`DepotSurLaListe`).
 
 const bouton =
-  "inline-flex min-h-11 items-center justify-center rounded-lg px-3 text-[15px] font-bold no-underline focus-visible:outline-2 focus-visible:outline-brand-600";
+  "inline-flex min-h-11 items-center justify-center rounded-full px-3 text-[15px] font-bold no-underline focus-visible:outline-2 focus-visible:outline-brand-600";
 
 export type Tri = "type" | "nom" | "recents" | "manuel";
 const TRIS: [Tri, string][] = [

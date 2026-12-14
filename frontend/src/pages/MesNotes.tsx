@@ -343,7 +343,7 @@ function Page({ children }: { children: ReactNode }) {
   useFocusALArrivee("notes", h1);
   return (
     <div className="flex min-w-0 max-w-4xl flex-col gap-5">
-      <h1 ref={h1} tabIndex={-1} className="m-0 text-[clamp(2rem,6vw,2.9rem)] font-black leading-tight text-brand-600 focus:outline-none">
+      <h1 ref={h1} tabIndex={-1} className="m-0 text-[clamp(2rem,6vw,2.9rem)] font-black leading-tight text-encre focus:outline-none">
         Mes notes
       </h1>
       {children}

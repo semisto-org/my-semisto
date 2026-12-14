@@ -28,7 +28,7 @@ import { DialogueCouverture, DialogueFichiers } from "./GestesDirects";
 //   créer dans un projet dont on est membre, renommer, supprimer.
 
 export const focus = "focus-visible:outline-2 focus-visible:outline-brand-600";
-const bouton = `inline-flex min-h-11 items-center justify-center rounded-lg px-4 text-[15px] font-bold ${focus}`;
+const bouton = `inline-flex min-h-11 items-center justify-center rounded-full px-4 text-[15px] font-bold ${focus}`;
 export const champ = `min-h-11 w-full rounded-lg border border-loam-900/15 bg-white px-3 text-[15px] text-loam-900 placeholder:text-loam-500 ${focus}`;
 const plat = (s: string) => s.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
 const PETIT_ECRAN = "(max-width: 639px)";
