@@ -112,6 +112,56 @@ describe("Agenda, panneau d'un événement", () => {
     expect(within(pied).getByRole("button", { name: "Supprimer" })).toBeInTheDocument();
   });
 
+  it("avec un lieu de formation géolocalisé : son nom, son adresse, la carte et le lien vers la carte complète", async () => {
+    const lieu = { name: "Verger des Tilleuls", address: "Rue du Verger 12, 5000 Namur", latitude: 50.4669, longitude: 4.8675 };
+    // Le lieu saisi diffère du lieu de formation : les deux restent écrits, la carte montre le lieu de formation.
+    stub({ 1: page(1, { location: "Salle polyvalente", training_location: lieu }), 2: page(2) });
+    renderPage();
+    fireEvent.click(await screen.findByRole("link", { name: /^Réunion des bénévoles/ }));
+    const panneau = await screen.findByRole("dialog", { name: "Réunion des bénévoles" });
+    const carte = await within(panneau).findByRole("region", { name: "Lieu de formation" });
+    expect(within(carte).getByText("Verger des Tilleuls")).toBeInTheDocument();
+    expect(within(carte).getByText("Rue du Verger 12, 5000 Namur")).toBeInTheDocument();
+    expect(within(carte).getByRole("group", { name: "Carte : Verger des Tilleuls" })).toBeInTheDocument();
+    const itineraire = within(carte).getByRole("link", { name: "Itinéraire vers Verger des Tilleuls sur Google Maps (nouvel onglet)" });
+    expect(itineraire).toHaveAttribute("href", "https://www.google.com/maps/dir/?api=1&destination=50.466900,4.867500");
+    expect(itineraire).toHaveAttribute("target", "_blank");
+    expect(itineraire).toHaveAttribute("rel", "noreferrer noopener");
+    expect(within(panneau).getByText("Salle polyvalente")).toBeInTheDocument();
+  });
+
+  it("la carte Leaflet se monte dans le panneau, sans préfixe d'attribution, et disparaît à la fermeture", async () => {
+    stub({ 1: page(1, { training_location: { name: "Verger des Tilleuls", address: null, latitude: 50.4669, longitude: 4.8675 } }), 2: page(2) });
+    renderPage();
+    fireEvent.click(await screen.findByRole("link", { name: /^Réunion des bénévoles/ }));
+    const panneau = await screen.findByRole("dialog", { name: "Réunion des bénévoles" });
+    const toile = await within(panneau).findByTestId("panneau-carte-toile");
+    await waitFor(() => expect(toile).toHaveClass("leaflet-container"));
+    expect(toile.querySelectorAll(".leaflet-control-zoom a")).toHaveLength(2);
+    const osm = toile.querySelector<HTMLAnchorElement>(".leaflet-control-attribution a");
+    expect(osm).toHaveAttribute("target", "_blank");
+    expect(osm).toHaveAttribute("rel", "noreferrer noopener");
+    expect(toile.querySelector(".leaflet-control-attribution")?.textContent).toBe("© OpenStreetMap");
+    fireEvent.click(within(panneau).getByTestId("panneau-fermer"));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(document.querySelector(".leaflet-container")).toBeNull();
+  });
+
+  it("sans lieu de formation géolocalisé : pas de carte, le lieu reste du texte ; sans adresse, pas de ligne vide", async () => {
+    stub({ 1: page(1, { training_location: null }), 2: page(2, { training_location: { name: "Mas des Oliviers", address: null, latitude: 41.4, longitude: 2.17 } }) });
+    renderPage();
+    fireEvent.click(await screen.findByRole("link", { name: /^Réunion des bénévoles/ }));
+    let panneau = await screen.findByRole("dialog", { name: "Réunion des bénévoles" });
+    await within(panneau).findByText("Apporter des gants.");
+    expect(within(panneau).getByText("Les 4 Sources")).toBeInTheDocument();
+    expect(within(panneau).queryByTestId("panneau-carte")).toBeNull();
+    fireEvent.click(within(panneau).getByTestId("panneau-fermer"));
+    fireEvent.click(await screen.findByRole("link", { name: /^Coordination Europe/ }));
+    panneau = await screen.findByRole("dialog", { name: "Coordination Europe" });
+    expect(await within(panneau).findByTestId("panneau-carte-nom")).toHaveTextContent("Mas des Oliviers");
+    expect(within(panneau).queryByTestId("panneau-carte-adresse")).toBeNull();
+  });
+
   it("la page est lue dans le hub de l'événement ; ailleurs que le hub courant, ni « Modifier » ni « Ajouter à mon agenda »", async () => {
     stub();
     renderPage();
