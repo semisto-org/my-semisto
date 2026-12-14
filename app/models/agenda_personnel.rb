@@ -135,6 +135,24 @@ class AgendaPersonnel
     end
   end
 
+  # #376, the hub page: the next events of ONE of my hubs, from today, under
+  # none of the screen's filters and never a cancelled one. Same reading rule
+  # and same door (`openable`, `website_url`) as « À venir ». Each event names
+  # its pole ({key, label}), or nil for « Transversal ».
+  def prochains_du(hub, limite)
+    return [] unless hubs.any? { _1.id == hub.id }
+
+    aujourdhui = Date.current
+    coordination = Project.accessible_to(user, hub).pluck(:id).to_set
+    base_evenements(hub, projets_lisibles(hub), fenetre: aujourdhui..(aujourdhui + 1.year), filtre: false)
+      .where("se.cancelled_at IS NULL")
+      .reorder("se.starts_at ASC", "recordings.id ASC").limit(limite)
+      .map do |r|
+        e = evenement(r, hub, coordination)
+        e.merge(pole: (e[:pole] == TRANSVERSAL ? nil : @libelles[e[:pole]].slice(:key, :label)))
+      end
+  end
+
   # Le flux iCal de chaque hub, sous les filtres de l'écran. `poles` dit, pour
   # chaque clé de pastille, l'identifiant du pôle chez CE hub (le flux le lit tel
   # quel) : l'écran y ajoute les pastilles allumées.

@@ -2344,6 +2344,17 @@ class OpenapiGenerator
                      "otherwise. Requires projecto. Read only.",
         "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
       } },
+      "/my/hubs/{id}/page" => { "get" => {
+        "summary" => "The hub page (#376) of one of the bearer's hubs (any team membership, not only the session's hub): hub_page {id, name, " \
+                     "news {id, title, published_on, month (its month, in words), lead (plain-text opening)} or null (the latest « Nouvelle du mois » " \
+                     "of the hub, under the rule of GET /my/news/{id}), upcoming [{id, title, starts_at, all_day, pole {key, label} or null, openable, " \
+                     "website_url}] or null (at most 4 next events of the hub the bearer's Agenda shows, never a cancelled one), newcomers " \
+                     "[{id, name, role, commune}] or null (at most 3 people who joined the hub in the last " \
+                     "#{MySemisto::Home::NEWCOMERS_WINDOW.inspect} and opted in to the member directory, only for a viewer the directory lets in; " \
+                     "the commune, never the address), admins [{id, name, me}] or null (the hub's admins, human accounts)}. 404 not_found for a hub " \
+                     "the bearer is not a member of. Requires projecto for that hub. Team sessions only (403 member_session_only). Read only.",
+        "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
+      } },
       "/my/welcome" => { "get" => {
         "summary" => "The welcome tour of a newcomer (v1 /welcome/projects and /welcome/tour/{step}), read from the bearer's current hub: " \
                      "person {id, name, first_name}, projects [{id, name, pole {label, color} or null}] (the ones open to the bearer), " \

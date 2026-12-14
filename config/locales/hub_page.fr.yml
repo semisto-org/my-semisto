@@ -1,0 +1,5 @@
+fr:
+  hub_page:
+    # #376 : la ligne sous le nom d'un nouveau membre. L'annuaire ne dit pas le
+    # type d'adhésion (adhérent, effectif) : la page du hub non plus.
+    newcomer_role: Membre

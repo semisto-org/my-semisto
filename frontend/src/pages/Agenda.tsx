@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Link, useSearchParams } from "react-router";
 import { SegmentedControl } from "../ui/Champs";
 import { useAgenda, useFiltresAgenda, type Affiche, type Agenda as AgendaData, type Evenement, type TacheDatee } from "../api/agenda";
@@ -77,6 +77,16 @@ export function Agenda() {
     changer({ date: vue === "semaine" ? ajouterJours(lundiDe(ancre), 7 * sens) : ajouterMois(ancre, sens) });
 
   const donnees = agenda.data;
+  // #376 : « Agenda » sur la page d'un hub ouvre l'agenda sur CE hub (`?hub=`). Les autres hubs s'éteignent une
+  // fois, à l'arrivée, et se rallument comme d'habitude ; un hub qui n'est pas le mien est ignoré.
+  const hubDemande = /^\d{1,12}$/.test(params.get("hub") ?? "") ? Number(params.get("hub")) : null;
+  const hubApplique = useRef(false);
+  useEffect(() => {
+    if (hubApplique.current || hubDemande === null || !donnees) return;
+    hubApplique.current = true;
+    if (donnees.hubs.length > 1 && donnees.hubs.some((h) => h.id === hubDemande))
+      setHubsEteints(new Set(donnees.hubs.filter((h) => h.id !== hubDemande).map((h) => h.id)));
+  }, [donnees, hubDemande]);
   const toutesLesCles = useMemo(() => (donnees?.poles ?? []).map((p) => p.key), [donnees]);
   const estLit = (cle: string) => polesLits === null || polesLits.includes(cle);
   const basculerPole = (cle: string) => {
