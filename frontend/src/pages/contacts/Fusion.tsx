@@ -63,22 +63,22 @@ export function Fusion() {
         />
       ) : introuvable ? (
         <div role="alert" className={`${carte} p-6`}>
-          <h2 id="fusion-introuvable" tabIndex={-1} className="m-0 text-xl font-black text-loam-900 focus:outline-none">
+          <h2 id="fusion-introuvable" tabIndex={-1} className="m-0 text-xl font-black text-encre focus:outline-none">
             Fiche introuvable
           </h2>
-          <p className="mb-3 mt-2 text-loam-700">Cette fiche n'existe pas, ou plus, dans ce hub.</p>
-          <Link to="/contacts/fusion" className={`${bouton} border border-loam-900/20 text-loam-900`}>
+          <p className="mb-3 mt-2 text-encre-douce">Cette fiche n'existe pas, ou plus, dans ce hub.</p>
+          <Link to="/contacts/fusion" className={`${bouton} border border-encre/20 text-encre`}>
             Choisir une autre fiche
           </Link>
         </div>
       ) : requete.isPending ? (
-        <p role="status" className="m-0 text-loam-600">
+        <p role="status" className="m-0 text-texte-discret">
           Chargement des fiches…
         </p>
       ) : requete.isError && !d ? (
         <div role="alert" className="flex flex-wrap items-center gap-3">
           <p className="m-0">Impossible de charger les fiches.</p>
-          <button type="button" onClick={() => void requete.refetch().then(() => titre.current?.focus())} className={`${bouton} bg-brand-600 text-white`}>
+          <button type="button" onClick={() => void requete.refetch().then(() => titre.current?.focus())} className={`${bouton} bg-encre text-white`}>
             Réessayer
           </button>
         </div>
@@ -87,7 +87,7 @@ export function Fusion() {
           {d.groupes_doublons > 0 && !d.perdant && (
             <Link
               to="/contacts/doublons"
-              className={`flex min-h-11 items-center gap-3 rounded-2xl border border-brand-200 px-4 py-3 text-sm font-semibold text-brand-800 no-underline hover:border-brand-400 ${focus}`}
+              className={`flex min-h-11 items-center gap-3 rounded-2xl border border-prune/20 px-4 py-3 text-sm font-semibold text-encre no-underline hover:border-prune/40 ${focus}`}
               data-testid="fusion-vers-doublons"
             >
               {d.groupes_doublons === 1
@@ -111,7 +111,7 @@ function Fait({ r, onAutre }: { r: ResultatFusion; onAutre: () => void }) {
   useEffect(() => message.current?.focus(), []);
   return (
     <div className={`${carte} flex flex-col gap-3 p-6`}>
-      <p ref={message} tabIndex={-1} role="status" className="m-0 font-semibold text-lichen-700 [overflow-wrap:anywhere] focus:outline-none" data-testid="fusion-faite">
+      <p ref={message} tabIndex={-1} role="status" className="m-0 font-semibold text-ton-succes [overflow-wrap:anywhere] focus:outline-none" data-testid="fusion-faite">
         {r.message}
       </p>
       <FicheResume fiche={r.gardee} />
@@ -119,7 +119,7 @@ function Fait({ r, onAutre }: { r: ResultatFusion; onAutre: () => void }) {
         <Lien url={r.gardee.url} className={`${bouton} bg-encre text-white`}>
           Ouvrir la fiche gardée
         </Lien>
-        <button type="button" onClick={onAutre} className={`${bouton} border border-loam-900/20 text-loam-900`} data-testid="fusion-autre">
+        <button type="button" onClick={onAutre} className={`${bouton} border border-encre/20 text-encre`} data-testid="fusion-autre">
           Fusionner d'autres fiches
         </button>
       </div>
@@ -139,7 +139,7 @@ function Choisir({ d, poser, params, chargement }: { d: Comparaison; poser: (c: 
     <>
       <div className="flex flex-col gap-2">
         <Recherche onChercher={(v) => poser("q", v)} testId="fusion-recherche" />
-        <p role="status" aria-busy={chargement} className="m-0 text-sm text-loam-600" data-testid="fusion-compte">
+        <p role="status" aria-busy={chargement} className="m-0 text-sm text-texte-discret" data-testid="fusion-compte">
           {d.total > d.candidats.length
             ? `Les ${d.candidats.length} premières fiches sur ${d.total} : affine la recherche.`
             : pluriel(d.total, "fiche", "fiches", "Aucune fiche")}
@@ -153,7 +153,7 @@ function Choisir({ d, poser, params, chargement }: { d: Comparaison; poser: (c: 
             <li key={f.id}>
               <Link
                 to={vers(f.id)}
-                className={`${carte} flex min-h-11 items-center gap-3 px-4 py-3 text-loam-900 no-underline hover:shadow-md ${focus}`}
+                className={`${carte} flex min-h-11 items-center gap-3 px-4 py-3 text-encre no-underline hover:shadow-md ${focus}`}
                 data-testid="fusion-candidat"
               >
                 <FicheResume fiche={f} lien={false} />
@@ -208,7 +208,7 @@ function Comparer({ d, onFait, poser, chargement }: { d: Comparaison; onFait: (r
 
   const option = (f: FicheFusion) => (
     <li key={f.id}>
-      <label className={`flex min-h-11 cursor-pointer items-start gap-3 rounded-2xl border px-4 py-3 ${gagnant === f.id ? "border-brand-600 bg-brand-50" : "border-loam-900/15 bg-white"}`}>
+      <label className={`flex min-h-11 cursor-pointer items-start gap-3 rounded-2xl border px-4 py-3 ${gagnant === f.id ? "border-prune bg-tuile-lavande" : "border-encre/14 bg-white"}`}>
         <input
           type="radio"
           name="gagnant"
@@ -218,7 +218,7 @@ function Comparer({ d, onFait, poser, chargement }: { d: Comparaison; onFait: (r
             setConfirmer(false);
             setErreur(null);
           }}
-          className={`mt-3 h-5 w-5 flex-none accent-brand-600 ${focus}`}
+          className={`mt-3 h-5 w-5 flex-none accent-prune ${focus}`}
           data-testid="fusion-gagnant"
         />
         <FicheResume fiche={f} lien={false} />
@@ -228,40 +228,40 @@ function Comparer({ d, onFait, poser, chargement }: { d: Comparaison; onFait: (r
 
   return (
     <>
-      <section aria-labelledby="perdant-titre" className="rounded-[22px] border-2 border-danger-500/30 bg-danger-50 p-4 sm:p-5" data-testid="fusion-perdant">
-        <h2 id="perdant-titre" tabIndex={-1} className="m-0 text-xs font-bold uppercase tracking-wider text-danger-700 focus:outline-none">
+      <section aria-labelledby="perdant-titre" className="rounded-[22px] border-2 border-alerte/30 bg-tuile-rose p-4 sm:p-5" data-testid="fusion-perdant">
+        <h2 id="perdant-titre" tabIndex={-1} className="m-0 text-xs font-bold uppercase tracking-wider text-alerte focus:outline-none">
           Fiche fusionnée puis supprimée : <span className="normal-case [overflow-wrap:anywhere]">{perdant.nom}</span>
         </h2>
         <div className="mt-2 flex">
           <FicheResume fiche={perdant} />
         </div>
-        <ul className="m-0 mt-2 list-none p-0 text-sm text-loam-800">
+        <ul className="m-0 mt-2 list-none p-0 text-sm text-encre">
           <li>{pluriel(t.inscriptions, "inscription passe", "inscriptions passent", "Aucune inscription à reprendre")}{t.inscriptions ? " sur la fiche gardée" : ""}</li>
           <li>{pluriel(t.etiquettes, "étiquette passe", "étiquettes passent", "Aucune étiquette à reprendre")}{t.etiquettes ? " sur la fiche gardée" : ""}</li>
           <li>{pluriel(t.liens, "lien passe", "liens passent", "Aucun lien à reprendre")}{t.liens ? " sur la fiche gardée" : ""}</li>
         </ul>
-        <p className="mb-0 mt-2 text-sm text-loam-700">
+        <p className="mb-0 mt-2 text-sm text-encre-douce">
           Ses recettes, dépenses, ventes, factures, subsides, designs, rôles Academy et commentaires suivent aussi. Une adresse, un téléphone ou un membre différents passent aux notes de la fiche gardée.
         </p>
-        <Link to="/contacts/fusion" className={`mt-2 inline-flex min-h-11 items-center text-sm font-semibold text-brand-700 underline underline-offset-2 ${focus}`}>
+        <Link to="/contacts/fusion" className={`mt-2 inline-flex min-h-11 items-center text-sm font-semibold text-prune underline underline-offset-2 ${focus}`}>
           Choisir une autre fiche à fusionner
         </Link>
       </section>
 
       <fieldset className="m-0 flex min-w-0 flex-col gap-4 border-0 p-0">
-        <legend className="mb-2 text-lg font-black text-loam-900">Fiche à garder</legend>
+        <legend className="mb-2 text-lg font-black text-encre">Fiche à garder</legend>
         {d.suggestions.length > 0 && (
           <div>
-            <h3 className="m-0 mb-2 text-xs font-bold uppercase tracking-wider text-loam-600">Doublons probables</h3>
+            <h3 className="m-0 mb-2 text-xs font-bold uppercase tracking-wider text-texte-discret">Doublons probables</h3>
             <ul className="m-0 flex list-none flex-col gap-2 p-0" data-testid="fusion-suggestions">
               {d.suggestions.map(option)}
             </ul>
           </div>
         )}
         <div className="flex flex-col gap-2">
-          <h3 className="m-0 text-xs font-bold uppercase tracking-wider text-loam-600">{d.suggestions.length > 0 ? "Ou une autre fiche" : "Les fiches du même type"}</h3>
+          <h3 className="m-0 text-xs font-bold uppercase tracking-wider text-texte-discret">{d.suggestions.length > 0 ? "Ou une autre fiche" : "Les fiches du même type"}</h3>
           <Recherche onChercher={(v) => poser("q", v)} testId="fusion-recherche" />
-          <p role="status" aria-busy={chargement} className="m-0 text-sm text-loam-600">
+          <p role="status" aria-busy={chargement} className="m-0 text-sm text-texte-discret">
             {d.total > d.candidats.length ? `Les ${d.candidats.length} premières fiches sur ${d.total} : affine la recherche.` : pluriel(d.total, "fiche", "fiches", "Aucune autre fiche")}
           </p>
           {d.candidats.length > 0 && (
@@ -273,7 +273,7 @@ function Comparer({ d, onFait, poser, chargement }: { d: Comparaison; onFait: (r
       </fieldset>
 
       {erreur && (
-        <p key={erreur.n} ref={alerte} tabIndex={-1} role="alert" className="m-0 text-sm font-semibold text-danger-700 focus:outline-none" data-testid="fusion-erreur">
+        <p key={erreur.n} ref={alerte} tabIndex={-1} role="alert" className="m-0 text-sm font-semibold text-alerte focus:outline-none" data-testid="fusion-erreur">
           {erreur.texte}
         </p>
       )}

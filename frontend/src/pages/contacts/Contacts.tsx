@@ -70,26 +70,26 @@ export function Contacts() {
     <div className="flex min-w-0 max-w-[1280px] flex-col gap-6">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div className="min-w-0">
-          <p className="m-0 text-xs font-bold uppercase tracking-wider text-brand-700">Contacts</p>
-          <h1 ref={titre} tabIndex={-1} className="m-0 text-[clamp(2rem,6vw,2.9rem)] font-black leading-tight text-loam-900 focus:outline-none">
+          <p className="m-0 text-xs font-bold uppercase tracking-wider text-prune">Contacts</p>
+          <h1 ref={titre} tabIndex={-1} className="m-0 text-[clamp(2rem,6vw,2.9rem)] font-black leading-tight text-encre focus:outline-none">
             Contacts (CRM)
           </h1>
         </div>
         {d && !refuse && (
           <div className="flex flex-wrap items-center gap-2">
             {d.total <= d.export_max ? (
-              <a href={urlExport(params)} download className={`${bouton} border border-loam-900/20 text-loam-900`} data-testid="contacts-export">
+              <a href={urlExport(params)} download className={`${bouton} border border-encre/20 text-encre`} data-testid="contacts-export">
                 Exporter en CSV
               </a>
             ) : (
-              <p className="m-0 max-w-xs text-xs text-loam-600" data-testid="contacts-export-limite">
+              <p className="m-0 max-w-xs text-xs text-texte-discret" data-testid="contacts-export-limite">
                 L'export CSV est limité à {d.export_max.toLocaleString("fr-BE")} contacts : affine la recherche ou les filtres pour exporter.
               </p>
             )}
-            <Lien url={d.liens.doublons} className={`${bouton} border border-loam-900/20 text-loam-900`}>
+            <Lien url={d.liens.doublons} className={`${bouton} border border-encre/20 text-encre`}>
               Doublons
             </Lien>
-            <Lien url={d.liens.fusion} className={`${bouton} border border-loam-900/20 text-loam-900`}>
+            <Lien url={d.liens.fusion} className={`${bouton} border border-encre/20 text-encre`}>
               Fusionner
             </Lien>
             <Lien url={d.liens.nouveau} className={`${bouton} bg-encre text-white`} data-testid="contacts-nouveau">
@@ -101,11 +101,11 @@ export function Contacts() {
 
       {refuse ? (
         <div role="alert" className={`${carte} p-6`}>
-          <h2 className="m-0 text-xl font-black text-brand-800">Accès réservé</h2>
-          <p className="mb-0 mt-2 text-loam-700">Les Contacts sont réservés aux personnes qui en ont l'accès dans ce hub. Demande-le à un·e admin du hub.</p>
+          <h2 className="m-0 text-xl font-black text-encre">Accès réservé</h2>
+          <p className="mb-0 mt-2 text-encre-douce">Les Contacts sont réservés aux personnes qui en ont l'accès dans ce hub. Demande-le à un·e admin du hub.</p>
         </div>
       ) : requete.isPending ? (
-        <p role="status" className="m-0 text-loam-600">
+        <p role="status" className="m-0 text-texte-discret">
           Chargement des contacts…
         </p>
       ) : requete.isError && !d ? (
@@ -116,7 +116,7 @@ export function Contacts() {
             onClick={() => {
               void requete.refetch().then(() => titre.current?.focus());
             }}
-            className={`${bouton} bg-brand-600 text-white`}
+            className={`${bouton} bg-encre text-white`}
           >
             Réessayer
           </button>
@@ -228,7 +228,7 @@ function Contenu({
     return (
       <Link
         to={t.url}
-        className={`inline-flex min-h-11 items-center gap-1 uppercase no-underline hover:text-brand-700 ${t.actif ? "text-brand-700" : ""} ${focus}`}
+        className={`inline-flex min-h-11 items-center gap-1 uppercase no-underline hover:text-encre ${t.actif ? "text-prune" : ""} ${focus}`}
         data-testid={`contacts-tri-${cle}`}
       >
         {libelle}
@@ -251,7 +251,7 @@ function Contenu({
   return (
     <>
       <nav aria-label="Type de contact" className="-mt-2">
-        <ul className="m-0 inline-flex list-none gap-1 rounded-full bg-loam-900/5 p-1">
+        <ul className="m-0 inline-flex list-none gap-1 rounded-full bg-encre/5 p-1">
           {(
             [
               ["person", "Personnes"],
@@ -263,7 +263,7 @@ function Contenu({
                 to={avec(params, { type: type === "person" ? null : type, acces: null })}
                 aria-current={d.type === type ? "page" : undefined}
                 className={`inline-flex min-h-11 items-center rounded-full px-4 text-[15px] no-underline ${focus} ${
-                  d.type === type ? "bg-encre font-bold text-white" : "text-loam-700 hover:bg-loam-900/5"
+                  d.type === type ? "bg-encre font-bold text-white" : "text-encre-douce hover:bg-survol-liste"
                 }`}
                 data-testid={`contacts-type-${type}`}
               >
@@ -301,14 +301,14 @@ function Contenu({
       </BarreFiltres>
 
       <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
-        <p role="status" className="m-0 text-sm text-loam-600" aria-busy={chargement} data-testid="contacts-compte">
+        <p role="status" className="m-0 text-sm text-texte-discret" aria-busy={chargement} data-testid="contacts-compte">
           {personnes ? pluriel(d.total, "personne", "personnes", "Aucune personne") : pluriel(d.total, "organisation", "organisations", "Aucune organisation")}
         </p>
         {d.autre_famille ? (
           <Link
             to={avec(params, { type: autre === "person" ? null : autre, acces: null })}
             state={{ famille: autre }}
-            className={`inline-flex min-h-11 items-center text-sm text-brand-700 underline underline-offset-2 ${focus}`}
+            className={`inline-flex min-h-11 items-center text-sm text-prune underline underline-offset-2 ${focus}`}
             data-testid="contacts-autre-famille"
           >
             {autre === "organisation"
@@ -325,7 +325,7 @@ function Contenu({
         ref={statut}
         tabIndex={-1}
         role="status"
-        className={`m-0 text-sm font-semibold text-lichen-700 focus:outline-none ${annonce ? "" : "sr-only"}`}
+        className={`m-0 text-sm font-semibold text-ton-succes focus:outline-none ${annonce ? "" : "sr-only"}`}
         data-testid="contacts-annonce"
       >
         {annonce}
@@ -336,7 +336,7 @@ function Contenu({
           ref={alerte}
           tabIndex={-1}
           role="alert"
-          className="m-0 text-sm font-semibold text-brand-800 focus:outline-none"
+          className="m-0 text-sm font-semibold text-encre focus:outline-none"
           data-testid="contacts-erreur"
         >
           {erreur.texte}
@@ -353,7 +353,7 @@ function Contenu({
                   action={<PreviewButton name={c.nom} onClick={() => onApercu(c.id)} className="flex-none sm:hidden" testId="contact-apercu-mobile" />}
                 />
                 {personnes && (
-                  <td className="px-3 py-2 align-top text-sm text-loam-700" data-testid="contact-organisations">
+                  <td className="px-3 py-2 align-top text-sm text-encre-douce" data-testid="contact-organisations">
                     {c.organisations.length > 0 ? c.organisations.join(", ") : <Aucun />}
                   </td>
                 )}
@@ -377,18 +377,18 @@ function Contenu({
                     </td>
                     <td className="whitespace-nowrap px-3 py-2 align-top text-xs" data-testid="contact-connexion">
                       {c.derniere_visite ? (
-                        <time dateTime={c.derniere_visite} className="text-loam-700">
+                        <time dateTime={c.derniere_visite} className="text-encre-douce">
                           {depuis(c.derniere_visite)}
                         </time>
                       ) : c.jamais_venu ? (
-                        <span className="text-loam-600">Jamais</span>
+                        <span className="text-texte-discret">Jamais</span>
                       ) : (
                         <Aucun dit="pas d'accès" />
                       )}
                     </td>
                   </>
                 )}
-                <td className="whitespace-nowrap px-3 py-2 text-right align-top text-xs text-loam-600" data-testid="contact-maj">
+                <td className="whitespace-nowrap px-3 py-2 text-right align-top text-xs text-texte-discret" data-testid="contact-maj">
                   <time dateTime={c.mis_a_jour}>{depuis(c.mis_a_jour)}</time>
                 </td>
                 <td className="px-1 py-1 text-right align-top">
@@ -415,7 +415,7 @@ function Contenu({
 function Aucun({ dit = "aucune" }: { dit?: string }) {
   return (
     <>
-      <span aria-hidden="true" className="text-loam-500">
+      <span aria-hidden="true" className="text-texte-discret">
         -
       </span>
       <span className="sr-only">{dit}</span>
@@ -431,13 +431,13 @@ function Etiquettes({ noms }: { noms: string[] }) {
   return (
     <span className="flex flex-wrap items-center gap-1">
       {noms.slice(0, 2).map((e) => (
-        <span key={e} className="rounded-full bg-loam-900/5 px-2 py-0.5 text-xs text-loam-700">
+        <span key={e} className="rounded-full bg-encre/5 px-2 py-0.5 text-xs text-encre-douce">
           {e}
         </span>
       ))}
       {reste.length > 0 && (
         <>
-          <span aria-hidden="true" className="text-xs text-loam-600">
+          <span aria-hidden="true" className="text-xs text-texte-discret">
             +{reste.length}
           </span>
           <span className="sr-only">, {reste.join(", ")}</span>
@@ -466,8 +466,8 @@ function Acces({
 }) {
   if (c.acces === "membre") {
     return (
-      <span className="inline-flex items-center gap-1.5 rounded-full border border-lichen-200 bg-lichen-100 px-2.5 py-0.5 text-xs font-semibold text-lichen-700">
-        <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-lichen-700" />
+      <span className="inline-flex items-center gap-1.5 rounded-full border border-ton-succes/20 bg-tuile-pousse px-2.5 py-0.5 text-xs font-semibold text-ton-succes">
+        <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-ton-succes" />
         Membre ASBL
       </span>
     );
@@ -475,8 +475,8 @@ function Acces({
   if (c.acces === "sans_email") {
     return (
       <span className="inline-flex flex-col">
-        <span className="text-xs text-loam-600">Pas d'e-mail</span>
-        <span className="text-xs text-loam-500">Ajoute un e-mail au contact pour ouvrir l'accès.</span>
+        <span className="text-xs text-texte-discret">Pas d'e-mail</span>
+        <span className="text-xs text-texte-discret">Ajoute un e-mail au contact pour ouvrir l'accès.</span>
       </span>
     );
   }
@@ -491,10 +491,10 @@ function Acces({
           onClick={() => {
             if (enCours == null) onOuvrir();
           }}
-          className={`inline-flex min-h-11 items-center gap-1.5 whitespace-nowrap rounded-full border border-loam-900/20 px-3 text-xs font-semibold text-loam-700 hover:border-brand-600 hover:text-brand-700 aria-disabled:opacity-60 ${focus}`}
+          className={`inline-flex min-h-11 items-center gap-1.5 whitespace-nowrap rounded-full border border-encre/20 px-3 text-xs font-semibold text-encre-douce hover:border-prune hover:text-encre aria-disabled:opacity-60 ${focus}`}
           data-testid="contact-promouvoir"
         >
-          <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-loam-500" />
+          <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-texte-discret" />
           {pendant ? "Promotion…" : "Promouvoir en membre"}
           <span className="sr-only"> : {c.nom}</span>
         </button>
@@ -526,17 +526,17 @@ function Apercu({ id, onFermer }: { id: number; onFermer: () => void }) {
       <article className="flex flex-col gap-4 px-6 pb-6 pt-[max(1rem,env(safe-area-inset-top))]" data-testid="contacts-apercu">
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
-            <p className="m-0 text-xs font-semibold uppercase tracking-[0.13em] text-loam-600">
+            <p className="m-0 text-xs font-semibold uppercase tracking-[0.13em] text-texte-discret">
               {d ? (d.contact.organisation ? "Organisation" : "Personne") : "Aperçu"}
             </p>
-            <h2 id={titreId} className="m-0 text-xl font-black text-loam-900 [overflow-wrap:anywhere]">
+            <h2 id={titreId} className="m-0 text-xl font-black text-encre [overflow-wrap:anywhere]">
               {d?.contact.nom ?? "Aperçu du contact"}
             </h2>
           </div>
           <button
             type="button"
             onClick={onFermer}
-            className={`inline-flex min-h-11 min-w-11 flex-none items-center justify-center rounded-full border border-loam-900/20 text-loam-900 ${focus}`}
+            className={`inline-flex min-h-11 min-w-11 flex-none items-center justify-center rounded-full border border-encre/20 text-encre ${focus}`}
             data-testid="contacts-apercu-fermer"
           >
             <span aria-hidden="true">×</span>
@@ -544,17 +544,17 @@ function Apercu({ id, onFermer }: { id: number; onFermer: () => void }) {
           </button>
         </div>
         {introuvable ? (
-          <p role="alert" className="m-0 text-loam-700">
+          <p role="alert" className="m-0 text-encre-douce">
             Ce contact n'existe pas, ou plus, dans ce hub.
           </p>
         ) : requete.isPending ? (
-          <p role="status" className="m-0 text-loam-600">
+          <p role="status" className="m-0 text-texte-discret">
             Chargement de l'aperçu…
           </p>
         ) : !d ? (
           <div role="alert" className="flex flex-wrap items-center gap-3">
             <p className="m-0">Impossible de charger l'aperçu.</p>
-            <button type="button" onClick={() => void requete.refetch()} className={`${bouton} bg-brand-600 text-white`}>
+            <button type="button" onClick={() => void requete.refetch()} className={`${bouton} bg-encre text-white`}>
               Réessayer
             </button>
           </div>
@@ -567,7 +567,7 @@ function Apercu({ id, onFermer }: { id: number; onFermer: () => void }) {
               <Lien url={`/app/contacts/${d.contact.id}`} className={`${bouton} bg-encre text-white`} data-testid="contacts-apercu-fiche">
                 Ouvrir la fiche
               </Lien>
-              <Lien url={d.liens.modifier} className={`${bouton} border border-loam-900/20 text-loam-900`}>
+              <Lien url={d.liens.modifier} className={`${bouton} border border-encre/20 text-encre`}>
                 Modifier
               </Lien>
             </div>
@@ -588,7 +588,7 @@ function PreviewButton({ name, onClick, className, testId }: { name: string; onC
       onClick={onClick}
       aria-label={`Aperçu de ${name}`}
       title="Aperçu"
-      className={`inline-flex min-h-11 min-w-11 items-center justify-center rounded-full text-loam-600 hover:bg-loam-900/5 hover:text-brand-700 ${focus} ${className}`}
+      className={`inline-flex min-h-11 min-w-11 items-center justify-center rounded-full text-texte-discret hover:bg-survol-liste hover:text-encre ${focus} ${className}`}
       data-testid={testId}
     >
       <Icon name="oeil" />

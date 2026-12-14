@@ -14,22 +14,22 @@ export function FicheResume({ fiche, lien = true }: { fiche: FicheFusion; lien?:
     <span className="flex min-w-0 flex-1 items-start gap-3">
       <span
         aria-hidden="true"
-        className={`flex h-10 w-10 flex-none items-center justify-center rounded-xl text-xs font-bold text-white ${fiche.organisation ? "bg-humus-600" : "bg-brand-600"}`}
+        className={`flex h-10 w-10 flex-none items-center justify-center rounded-xl text-xs font-bold text-white ${fiche.organisation ? "bg-prune" : "bg-encre"}`}
       >
         {fiche.initiales}
       </span>
       <span className="min-w-0 flex-1">
         {lien ? (
-          <Lien url={fiche.url} className={`inline-flex min-h-11 max-w-full items-center font-bold [overflow-wrap:anywhere] text-loam-900 no-underline hover:underline ${focus}`} data-testid="fiche-nom">
+          <Lien url={fiche.url} className={`inline-flex min-h-11 max-w-full items-center font-bold [overflow-wrap:anywhere] text-encre no-underline hover:underline ${focus}`} data-testid="fiche-nom">
             {fiche.nom}
           </Lien>
         ) : (
-          <span className="block font-bold text-loam-900 [overflow-wrap:anywhere]" data-testid="fiche-nom">
+          <span className="block font-bold text-encre [overflow-wrap:anywhere]" data-testid="fiche-nom">
             {fiche.nom}
           </span>
         )}
-        <span className="block break-all text-sm text-loam-600">{coordonnees}</span>
-        <span className="block text-xs text-loam-600" data-testid="fiche-porte">
+        <span className="block break-all text-sm text-texte-discret">{coordonnees}</span>
+        <span className="block text-xs text-texte-discret" data-testid="fiche-porte">
           créée le {jour(fiche.cree_le)} · {fiche.porte.length > 0 ? fiche.porte.join(" · ") : "rien de rattaché"}
         </span>
       </span>
@@ -68,11 +68,11 @@ export function Confirmation({
           onAnnuler();
         }
       }}
-      className="rounded-2xl border-2 border-danger-500/40 bg-danger-50 p-4" data-testid={testId}>
-      <h3 id={`${testId}-titre`} ref={question} tabIndex={-1} className="m-0 text-base font-black text-danger-700 [overflow-wrap:anywhere] focus:outline-none">
+      className="rounded-2xl border-2 border-alerte/40 bg-tuile-rose p-4" data-testid={testId}>
+      <h3 id={`${testId}-titre`} ref={question} tabIndex={-1} className="m-0 text-base font-black text-alerte [overflow-wrap:anywhere] focus:outline-none">
         {titre}
       </h3>
-      <div className="mt-1 text-sm text-loam-800 [overflow-wrap:anywhere]">{children}</div>
+      <div className="mt-1 text-sm text-encre [overflow-wrap:anywhere]">{children}</div>
       <div className="mt-3 flex flex-wrap gap-2">
         <button
           type="button"
@@ -80,12 +80,12 @@ export function Confirmation({
           onClick={() => {
             if (!enCours) onConfirmer();
           }}
-          className={`${bouton} bg-danger-700 text-white aria-disabled:opacity-60`}
+          className={`${bouton} bg-alerte text-white aria-disabled:opacity-60`}
           data-testid={`${testId}-oui`}
         >
           {enCours ? "Fusion…" : "Confirmer la fusion"}
         </button>
-        <button type="button" onClick={onAnnuler} className={`${bouton} border border-loam-900/20 text-loam-900`} data-testid={`${testId}-non`}>
+        <button type="button" onClick={onAnnuler} className={`${bouton} border border-encre/20 text-encre`} data-testid={`${testId}-non`}>
           Annuler
         </button>
       </div>
@@ -98,14 +98,14 @@ export function EnTete({ titre, sousTitre, titreRef, actions }: { titre: string;
   return (
     <header className="flex flex-wrap items-end justify-between gap-4">
       <div className="min-w-0">
-        <p className="m-0 text-xs font-bold uppercase tracking-wider text-brand-700">Contacts</p>
-        <h1 ref={titreRef} tabIndex={-1} className="m-0 text-[clamp(2rem,6vw,2.9rem)] font-black leading-tight text-loam-900 focus:outline-none">
+        <p className="m-0 text-xs font-bold uppercase tracking-wider text-prune">Contacts</p>
+        <h1 ref={titreRef} tabIndex={-1} className="m-0 text-[clamp(2rem,6vw,2.9rem)] font-black leading-tight text-encre focus:outline-none">
           {titre}
         </h1>
-        {sousTitre && <p className="m-0 mt-1 text-loam-600">{sousTitre}</p>}
+        {sousTitre && <p className="m-0 mt-1 text-texte-discret">{sousTitre}</p>}
       </div>
       <div className="flex flex-wrap items-center gap-2">
-        <Lien url="/app/contacts" className={`${bouton} border border-loam-900/20 text-loam-900`}>
+        <Lien url="/app/contacts" className={`${bouton} border border-encre/20 text-encre`}>
           Contacts
         </Lien>
         {actions}
@@ -117,8 +117,8 @@ export function EnTete({ titre, sousTitre, titreRef, actions }: { titre: string;
 export function Refus() {
   return (
     <div role="alert" className="rounded-[22px] bg-white p-6">
-      <h2 className="m-0 text-xl font-black text-brand-800">Accès réservé</h2>
-      <p className="mb-0 mt-2 text-loam-700">Les Contacts sont réservés aux personnes qui en ont l'accès dans ce hub. Demande-le à un·e admin du hub.</p>
+      <h2 className="m-0 text-xl font-black text-encre">Accès réservé</h2>
+      <p className="mb-0 mt-2 text-encre-douce">Les Contacts sont réservés aux personnes qui en ont l'accès dans ce hub. Demande-le à un·e admin du hub.</p>
     </div>
   );
 }

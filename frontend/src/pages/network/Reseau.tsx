@@ -13,9 +13,9 @@ import { taille } from "../projet/Documents";
 // clé-en-main (projet HQ, pôles par défaut, admin initial invité par e-mail).
 // Agrégats seulement : jamais le contenu d'un hub (ISC-241).
 
-const titreH1 = "m-0 text-[clamp(2rem,6vw,2.9rem)] font-black leading-tight text-brand-800 focus:outline-none";
-const lien = `font-bold text-brand-700 underline ${focus}`;
-const champ = `block min-h-11 w-full min-w-0 rounded-lg border border-loam-300 bg-white px-3 py-2 text-[15px] text-loam-800 aria-[invalid=true]:border-red-600 ${focus}`;
+const titreH1 = "m-0 text-[clamp(2rem,6vw,2.9rem)] font-black leading-tight text-encre focus:outline-none";
+const lien = `font-bold text-prune underline ${focus}`;
+const champ = `block min-h-11 w-full min-w-0 rounded-lg border border-filet-champ bg-white px-3 py-2 text-[15px] text-encre aria-[invalid=true]:border-alerte ${focus}`;
 const nombre = new Intl.NumberFormat("fr-BE");
 
 const STATS: { cle: keyof StatsDuHub; libelle: string; testId: string; valeur: (n: number) => string }[] = [
@@ -30,7 +30,7 @@ const refusSuperadmin = (err: unknown) => err instanceof ApiError && err.status 
 
 function Refus() {
   return (
-    <p role="alert" className="m-0 text-loam-800" data-testid="reseau-refus">
+    <p role="alert" className="m-0 text-encre" data-testid="reseau-refus">
       Cette page est réservée aux superadmins.
     </p>
   );
@@ -38,7 +38,7 @@ function Refus() {
 
 function Chargement() {
   return (
-    <p role="status" className="m-0 text-loam-600">
+    <p role="status" className="m-0 text-texte-discret">
       Chargement…
     </p>
   );
@@ -46,7 +46,7 @@ function Chargement() {
 
 function Ariane({ ici }: { ici?: string }) {
   return (
-    <nav aria-label="Fil d'Ariane" className="text-sm text-loam-600">
+    <nav aria-label="Fil d'Ariane" className="text-sm text-texte-discret">
       <ol className="m-0 flex list-none flex-wrap items-center gap-x-2 p-0">
         <li className="flex items-center gap-x-2">
           {ici ? (
@@ -86,12 +86,12 @@ export function ReseauHubs() {
             Réseau des hubs
           </h1>
           {d && (
-            <Link to="/network/hubs/new" className={`${bouton} bg-brand-600 text-white`} data-testid="new-hub">
+            <Link to="/network/hubs/new" className={`${bouton} bg-encre text-white`} data-testid="new-hub">
               Nouveau hub
             </Link>
           )}
         </div>
-        <p className="m-0 text-loam-700">Vue d'ensemble des hubs et de leur activité : agrégats uniquement.</p>
+        <p className="m-0 text-encre-douce">Vue d'ensemble des hubs et de leur activité : agrégats uniquement.</p>
       </header>
 
       {refuse ? (
@@ -116,19 +116,19 @@ export function ReseauHubs() {
 
           {/* ISC-1173 : si le jeton GitHub est posé et sur quel dépôt il pointe, jamais sa valeur. */}
           <section className={`${carte} px-5 py-4`} aria-labelledby={`${uid}-gh`} data-testid="network-builder-github">
-            <h2 id={`${uid}-gh`} className="m-0 text-sm font-semibold uppercase tracking-[0.12em] text-loam-600">
+            <h2 id={`${uid}-gh`} className="m-0 text-sm font-semibold uppercase tracking-[0.12em] text-texte-discret">
               Fabrication (GitHub)
             </h2>
-            <p className="m-0 mt-1 flex flex-wrap items-baseline gap-x-2 text-sm text-loam-700">
-              <strong className={d.github.configured ? "text-brand-700" : "text-loam-600"} data-testid="github-state">
+            <p className="m-0 mt-1 flex flex-wrap items-baseline gap-x-2 text-sm text-encre-douce">
+              <strong className={d.github.configured ? "text-prune" : "text-texte-discret"} data-testid="github-state">
                 {d.github.configured ? "GitHub : configuré" : "GitHub : non configuré"}
               </strong>
               <span aria-hidden="true">·</span>
-              <code className="break-all text-xs text-loam-600" data-testid="github-repo">
+              <code className="break-all text-xs text-texte-discret" data-testid="github-repo">
                 {d.github.repo}
               </code>
             </p>
-            <p className="m-0 mt-1 text-xs text-loam-600">
+            <p className="m-0 mt-1 text-xs text-texte-discret">
               Réglé par les variables d'environnement BUILDER_GITHUB_REPO et BUILDER_GITHUB_TOKEN. Le jeton n'est jamais stocké en base ni affiché ici.
             </p>
           </section>
@@ -145,7 +145,7 @@ export function ReseauHubs() {
                 Hubs du réseau et leurs agrégats
               </caption>
               <thead>
-                <tr className="text-left text-xs font-semibold uppercase tracking-wide text-loam-600">
+                <tr className="text-left text-xs font-semibold uppercase tracking-wide text-texte-discret">
                   <th scope="col" className="px-4 py-3">
                     Hub
                   </th>
@@ -158,12 +158,12 @@ export function ReseauHubs() {
               </thead>
               <tbody>
                 {d.hubs.map((hub) => (
-                  <tr key={hub.id} className="border-t border-loam-100" data-testid="hub-row" data-hub-id={hub.id}>
+                  <tr key={hub.id} className="border-t border-encre/7" data-testid="hub-row" data-hub-id={hub.id}>
                     <th scope="row" className="px-4 py-3 text-left font-normal">
                       <Link to={`/network/hubs/${hub.id}`} className={`inline-flex min-h-11 items-center ${lien}`} data-testid="hub-link">
                         {hub.name}
                       </Link>{" "}
-                      <span className="text-xs text-loam-600">{hub.slug}</span>
+                      <span className="text-xs text-texte-discret">{hub.slug}</span>
                     </th>
                     {STATS.map((s) => (
                       <td key={s.cle} className="whitespace-nowrap px-4 py-3 text-right tabular-nums" data-testid={s.testId}>
@@ -201,14 +201,14 @@ export function FicheHub() {
           <h1 ref={titre} tabIndex={-1} className={titreH1} data-testid="hub-name">
             {hub?.name ?? "Hub"}
           </h1>
-          {hub && <span className="rounded-full bg-loam-50 px-2.5 py-0.5 text-xs font-medium text-loam-600 ring-1 ring-inset ring-loam-200">{hub.slug}</span>}
+          {hub && <span className="rounded-full bg-fond-vide px-2.5 py-0.5 text-xs font-medium text-texte-discret ring-1 ring-inset ring-encre/10">{hub.slug}</span>}
         </div>
       </header>
 
       {refuse ? (
         <Refus />
       ) : absent ? (
-        <p role="alert" className="m-0 text-loam-800" data-testid="hub-absent">
+        <p role="alert" className="m-0 text-encre" data-testid="hub-absent">
           Ce hub n'existe pas.
         </p>
       ) : echec ? (
@@ -217,24 +217,24 @@ export function FicheHub() {
         <Chargement />
       ) : hub ? (
         <>
-          <dl className="m-0 flex flex-wrap gap-x-6 gap-y-1 text-sm text-loam-700">
+          <dl className="m-0 flex flex-wrap gap-x-6 gap-y-1 text-sm text-encre-douce">
             <div>
-              <dt className="inline font-semibold text-loam-600">Langue :</dt>{" "}
+              <dt className="inline font-semibold text-texte-discret">Langue :</dt>{" "}
               <dd className="inline">{LANGUES.find((l) => l.valeur === hub.default_locale)?.libelle ?? hub.default_locale}</dd>
             </div>
             <div>
-              <dt className="inline font-semibold text-loam-600">Pays :</dt> <dd className="inline">{hub.country || "non renseigné"}</dd>
+              <dt className="inline font-semibold text-texte-discret">Pays :</dt> <dd className="inline">{hub.country || "non renseigné"}</dd>
             </div>
             <div>
-              <dt className="inline font-semibold text-loam-600">Devise :</dt> <dd className="inline">{hub.currency}</dd>
+              <dt className="inline font-semibold text-texte-discret">Devise :</dt> <dd className="inline">{hub.currency}</dd>
             </div>
           </dl>
 
           <ul className="m-0 grid list-none grid-cols-2 gap-4 p-0 sm:grid-cols-3 lg:grid-cols-5">
             {STATS.map((s) => (
               <li key={s.cle} className={`${carte} p-4`} data-testid={s.testId}>
-                <p className="m-0 text-xs font-semibold uppercase tracking-wide text-loam-600">{s.libelle}</p>
-                <p className="m-0 mt-1 text-2xl font-semibold tabular-nums text-loam-900">{s.valeur(hub.stats[s.cle])}</p>
+                <p className="m-0 text-xs font-semibold uppercase tracking-wide text-texte-discret">{s.libelle}</p>
+                <p className="m-0 mt-1 text-2xl font-semibold tabular-nums text-encre">{s.valeur(hub.stats[s.cle])}</p>
               </li>
             ))}
           </ul>
@@ -244,7 +244,7 @@ export function FicheHub() {
               Prendre l'identité d'un utilisateur
             </Link>
           </p>
-          <p className="m-0 text-xs text-loam-600">Cette interface n'affiche que des agrégats : jamais le contenu d'un hub.</p>
+          <p className="m-0 text-xs text-texte-discret">Cette interface n'affiche que des agrégats : jamais le contenu d'un hub.</p>
         </>
       ) : null}
       <p role="status" className="sr-only" data-testid="hub-annonce">
@@ -335,9 +335,9 @@ export function NouveauHubPage() {
     className: champ,
   });
   const etiquette = (c: keyof NouveauHub, texte: string, requis = false) => (
-    <label htmlFor={`${uid}-${c}`} className="mb-1 block text-sm font-semibold text-loam-800">
+    <label htmlFor={`${uid}-${c}`} className="mb-1 block text-sm font-semibold text-encre">
       {texte}
-      {requis && <span className="font-normal text-loam-600"> (obligatoire)</span>}
+      {requis && <span className="font-normal text-texte-discret"> (obligatoire)</span>}
     </label>
   );
 
@@ -348,7 +348,7 @@ export function NouveauHubPage() {
         <h1 ref={titre} tabIndex={-1} className={titreH1}>
           Nouveau hub
         </h1>
-        <p className="m-0 text-loam-700">Un hub clé-en-main : projet HQ, pôles par défaut et un admin invité par e-mail.</p>
+        <p className="m-0 text-encre-douce">Un hub clé-en-main : projet HQ, pôles par défaut et un admin invité par e-mail.</p>
       </header>
 
       <form noValidate onSubmit={soumettre} className={`${carte} flex flex-col gap-4 p-5`}>
@@ -359,7 +359,7 @@ export function NouveauHubPage() {
         <div>
           {etiquette("slug", "Identifiant (slug)")}
           <input type="text" autoComplete="off" {...attributs("slug")} />
-          <p id={`${uid}-slug-aide`} className="m-0 mt-1 text-xs text-loam-600">
+          <p id={`${uid}-slug-aide`} className="m-0 mt-1 text-xs text-texte-discret">
             Laisser vide pour le dériver automatiquement du nom.
           </p>
         </div>
@@ -383,11 +383,11 @@ export function NouveauHubPage() {
             <input type="text" autoComplete="off" {...attributs("currency")} />
           </div>
         </div>
-        <hr className="m-0 border-loam-100" />
+        <hr className="m-0 border-encre/7" />
         <div>
           {etiquette("admin_email", "E-mail de l'admin initial", true)}
           <input type="email" autoComplete="off" {...attributs("admin_email")} />
-          <p id={`${uid}-admin_email-aide`} className="m-0 mt-1 text-xs text-loam-600">
+          <p id={`${uid}-admin_email-aide`} className="m-0 mt-1 text-xs text-texte-discret">
             Cette personne reçoit une invitation pour poser son mot de passe et devient admin du hub.
           </p>
         </div>
@@ -396,7 +396,7 @@ export function NouveauHubPage() {
           <input type="text" autoComplete="off" {...attributs("admin_name")} />
         </div>
         {erreur && (
-          <p key={erreurN} id={`${uid}-erreur`} role="alert" className="m-0 text-sm font-semibold text-red-700">
+          <p key={erreurN} id={`${uid}-erreur`} role="alert" className="m-0 text-sm font-semibold text-alerte">
             {erreur}
           </p>
         )}
@@ -405,7 +405,7 @@ export function NouveauHubPage() {
             ref={envoyer}
             type="submit"
             aria-disabled={creer.isPending || undefined}
-            className={`${bouton} bg-brand-600 text-white aria-disabled:opacity-60`}
+            className={`${bouton} bg-encre text-white aria-disabled:opacity-60`}
             data-testid="submit-hub"
           >
             {creer.isPending ? "Création…" : "Créer le hub"}

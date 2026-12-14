@@ -16,9 +16,9 @@ import { RequestForm } from "./RequestForm";
 // A moderator of the hub validates or withdraws it here too.
 
 const button =
-  "inline-flex min-h-11 items-center justify-center rounded-full px-4 text-sm font-bold no-underline focus-visible:outline-2 focus-visible:outline-brand-600";
-const card = "rounded-2xl border border-loam-900/10 bg-white p-5 shadow-sm";
-const link = "inline-flex min-h-11 items-center font-bold text-brand-700 underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-brand-600";
+  "inline-flex min-h-11 items-center justify-center rounded-full px-4 text-sm font-bold no-underline focus-visible:outline-2 focus-visible:outline-prune";
+const card = "rounded-2xl border border-encre/10 bg-white p-5 shadow-sm";
+const link = "inline-flex min-h-11 items-center font-bold text-prune underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-prune";
 const pill = "rounded-full px-2 py-0.5 text-xs font-bold";
 
 export function MarketplaceListing() {
@@ -47,20 +47,20 @@ export function MarketplaceListing() {
         </Link>
       </p>
       {query.isPending ? (
-        <p role="status" className="m-0 text-loam-600">
+        <p role="status" className="m-0 text-texte-discret">
           Chargement de l'annonce…
         </p>
       ) : notMember ? (
-        <p className={`${card} m-0 text-loam-700`}>La marketplace est réservée aux membres de l'association.</p>
+        <p className={`${card} m-0 text-encre-douce`}>La marketplace est réservée aux membres de l'association.</p>
       ) : notFound ? (
         <section className={`${card} flex flex-col gap-2`} data-testid="marketplace-listing-not-found">
-          <h1 className="m-0 text-2xl font-black text-brand-700">Annonce introuvable</h1>
-          <p className="m-0 text-loam-700">Elle a été retirée, ou elle n'est pas d'un hub où tu es membre.</p>
+          <h1 className="m-0 text-2xl font-black text-prune">Annonce introuvable</h1>
+          <p className="m-0 text-encre-douce">Elle a été retirée, ou elle n'est pas d'un hub où tu es membre.</p>
         </section>
       ) : query.isError || !data ? (
         <div role="alert" className="flex flex-wrap items-center gap-3">
           <p className="m-0">Impossible de charger l'annonce.</p>
-          <button type="button" onClick={() => void query.refetch()} className={`${button} bg-brand-600 text-white`}>
+          <button type="button" onClick={() => void query.refetch()} className={`${button} bg-encre text-white`}>
             Réessayer
           </button>
         </div>
@@ -72,16 +72,16 @@ export function MarketplaceListing() {
 }
 
 function StatusPill({ l }: { l: ListingPage }) {
-  if (l.status === "withdrawn") return <span className={`${pill} bg-danger-50 text-danger-700`}>Retirée par la modération</span>;
-  if (l.status === "archived") return <span className={`${pill} bg-loam-100 text-loam-700`}>Retirée</span>;
-  if (l.validated) return <span className={`${pill} bg-feuille-50 text-feuille-700`}>Validée</span>;
-  return <span className={`${pill} bg-humus-100 text-humus-700`}>Pas encore validée</span>;
+  if (l.status === "withdrawn") return <span className={`${pill} bg-tuile-rose text-ton-erreur`}>Retirée par la modération</span>;
+  if (l.status === "archived") return <span className={`${pill} bg-encre/7 text-encre-douce`}>Retirée</span>;
+  if (l.validated) return <span className={`${pill} bg-tuile-pousse text-ton-succes`}>Validée</span>;
+  return <span className={`${pill} bg-tuile-ble text-ton-attention`}>Pas encore validée</span>;
 }
 
 function Notice({ l }: { l: ListingPage }) {
   if (l.status === "withdrawn")
     return (
-      <div className="rounded-xl bg-danger-50 px-4 py-3 text-sm text-danger-700" data-testid="marketplace-withdrawn-notice">
+      <div className="rounded-xl bg-tuile-rose px-4 py-3 text-sm text-ton-erreur" data-testid="marketplace-withdrawn-notice">
         <p className="m-0">
           <strong>Retirée par la modération.</strong>{" "}
           {l.mine
@@ -95,13 +95,13 @@ function Notice({ l }: { l: ListingPage }) {
     );
   if (l.status === "archived")
     return (
-      <p className="m-0 rounded-xl bg-loam-100 px-4 py-3 text-sm text-loam-700" data-testid="marketplace-archived-notice">
+      <p className="m-0 rounded-xl bg-tuile-lavande px-4 py-3 text-sm text-encre-douce" data-testid="marketplace-archived-notice">
         Cette annonce n'est plus sur la marketplace. Toi seul la vois encore.
       </p>
     );
   if (!l.validated)
     return (
-      <p className="m-0 rounded-xl bg-humus-50 px-4 py-3 text-sm text-humus-800" data-testid="marketplace-pending-notice">
+      <p className="m-0 rounded-xl bg-tuile-ble px-4 py-3 text-sm text-ton-attention" data-testid="marketplace-pending-notice">
         <strong>Pas encore validée.</strong> Cette annonce est en ligne mais la modération ne l'a pas encore relue. Elle vérifie que l'annonce est bien en lien avec le
         jardin-forêt.
       </p>
@@ -116,7 +116,7 @@ function Listing({ l, titleRef }: { l: ListingPage; titleRef: RefObject<HTMLHead
   return (
     <>
       <Notice l={l} />
-      <p role="status" className={message ? "m-0 rounded-xl bg-brand-50 px-4 py-3 text-sm font-semibold text-success-700" : "sr-only"} data-testid="marketplace-moderation-message">
+      <p role="status" className={message ? "m-0 rounded-xl bg-tuile-lavande px-4 py-3 text-sm font-semibold text-ton-succes" : "sr-only"} data-testid="marketplace-moderation-message">
         {message}
       </p>
       <article className="grid gap-6 md:grid-cols-5" data-testid="marketplace-listing">
@@ -129,14 +129,14 @@ function Listing({ l, titleRef }: { l: ListingPage; titleRef: RefObject<HTMLHead
                     src={p.url}
                     alt={`Photo ${i + 1} de l'annonce`}
                     loading={i === 0 ? "eager" : "lazy"}
-                    className="w-full rounded-xl border border-loam-200 object-cover"
+                    className="w-full rounded-xl border border-encre/10 object-cover"
                     data-testid="marketplace-photo"
                   />
                 </li>
               ))}
             </ul>
           ) : (
-            <div aria-hidden="true" className="flex aspect-[4/3] items-center justify-center rounded-xl bg-brand-50 text-5xl text-brand-300">
+            <div aria-hidden="true" className="flex aspect-[4/3] items-center justify-center rounded-xl bg-tuile-lavande text-5xl text-prune/40">
               ❦
             </div>
           )}
@@ -145,39 +145,39 @@ function Listing({ l, titleRef }: { l: ListingPage; titleRef: RefObject<HTMLHead
         <div className="flex min-w-0 flex-col gap-4 md:order-none md:col-span-2 max-md:order-first">
           <div className="flex flex-col gap-2">
             <p className="m-0 flex flex-wrap items-center gap-2">
-              <span className={`${pill} bg-loam-100 text-loam-700`}>{l.kind_label}</span>
+              <span className={`${pill} bg-encre/7 text-encre-douce`}>{l.kind_label}</span>
               <StatusPill l={l} />
-              {l.hub && <span className={`${pill} bg-brand-50 text-brand-700`}>{l.hub.name}</span>}
+              {l.hub && <span className={`${pill} bg-tuile-lavande text-prune`}>{l.hub.name}</span>}
             </p>
-            <h1 ref={titleRef} tabIndex={-1} className="m-0 text-[clamp(1.8rem,5vw,2.4rem)] font-black leading-tight text-brand-700 [overflow-wrap:anywhere] focus:outline-none">
+            <h1 ref={titleRef} tabIndex={-1} className="m-0 text-[clamp(1.8rem,5vw,2.4rem)] font-black leading-tight text-prune [overflow-wrap:anywhere] focus:outline-none">
               {l.title}
             </h1>
           </div>
 
-          <p className="m-0 text-xl font-bold tabular-nums text-brand-700 [overflow-wrap:anywhere]" data-testid="marketplace-price">
+          <p className="m-0 text-xl font-bold tabular-nums text-prune [overflow-wrap:anywhere]" data-testid="marketplace-price">
             {l.price.semos}
             {l.price.semos && l.price.donation ? (
-              <span className="block text-base font-semibold text-loam-700">ou {l.price.donation}</span>
+              <span className="block text-base font-semibold text-encre-douce">ou {l.price.donation}</span>
             ) : (
               l.price.donation
             )}
           </p>
 
-          <ul className="m-0 flex list-none flex-col gap-1 p-0 text-sm text-loam-700 [overflow-wrap:anywhere]" data-testid="marketplace-details">
+          <ul className="m-0 flex list-none flex-col gap-1 p-0 text-sm text-encre-douce [overflow-wrap:anywhere]" data-testid="marketplace-details">
             <li>{l.location}</li>
             <li>{l.stock}</li>
           </ul>
 
           <section aria-labelledby="marketplace-author-label" className={card}>
-            <h2 id="marketplace-author-label" className="m-0 text-xs font-bold uppercase tracking-wide text-loam-600">
+            <h2 id="marketplace-author-label" className="m-0 text-xs font-bold uppercase tracking-wide text-texte-discret">
               Proposé par
             </h2>
             <div className="mt-2 flex items-center gap-3">
-              <span aria-hidden="true" className="flex h-10 w-10 flex-none items-center justify-center overflow-hidden rounded-full bg-brand-100 text-sm font-bold text-brand-700">
+              <span aria-hidden="true" className="flex h-10 w-10 flex-none items-center justify-center overflow-hidden rounded-full bg-tuile-lavande text-sm font-bold text-prune">
                 {l.author.avatar_url ? <img src={l.author.avatar_url} alt="" className="h-full w-full object-cover" /> : l.author.initials}
               </span>
               <div className="min-w-0">
-                <p className="m-0 font-bold text-loam-900 [overflow-wrap:anywhere]" data-testid="marketplace-author">
+                <p className="m-0 font-bold text-encre [overflow-wrap:anywhere]" data-testid="marketplace-author">
                   {l.author.name}
                 </p>
                 {!l.mine && (
@@ -192,7 +192,7 @@ function Listing({ l, titleRef }: { l: ListingPage; titleRef: RefObject<HTMLHead
           {l.request && <RequestForm listingId={l.id} r={l.request} />}
 
           {l.reward && (
-            <p className="m-0 text-sm text-loam-700" data-testid="marketplace-reward">
+            <p className="m-0 text-sm text-encre-douce" data-testid="marketplace-reward">
               {l.reward}
             </p>
           )}
@@ -213,7 +213,7 @@ function Listing({ l, titleRef }: { l: ListingPage; titleRef: RefObject<HTMLHead
 
       {l.description_html && (
         <section aria-labelledby="marketplace-description-label" className={card} data-testid="marketplace-description">
-          <h2 id="marketplace-description-label" className="m-0 text-xl font-black text-brand-800">
+          <h2 id="marketplace-description-label" className="m-0 text-xl font-black text-encre">
             Description
           </h2>
           <RichText html={l.description_html} className="mt-3" />
@@ -278,7 +278,7 @@ function OwnerActions({ l }: { l: ListingPage }) {
   return (
     <div className="flex flex-col gap-3" data-testid="marketplace-owner-actions">
       <div className="flex flex-wrap items-center gap-2">
-        <Link to={`/marketplace/${l.id}/edit`} className={`${button} bg-brand-600 text-white`}>
+        <Link to={`/marketplace/${l.id}/edit`} className={`${button} bg-encre text-white`}>
           Modifier
         </Link>
         {l.status === "published" ? (
@@ -287,7 +287,7 @@ function OwnerActions({ l }: { l: ListingPage }) {
             type="button"
             aria-expanded={confirming}
             onClick={() => setConfirming(true)}
-            className={`${button} border border-loam-900/15 bg-white text-loam-800`}
+            className={`${button} border border-encre/14 bg-white text-encre`}
           >
             Retirer de la marketplace
           </button>
@@ -297,7 +297,7 @@ function OwnerActions({ l }: { l: ListingPage }) {
             type="button"
             aria-disabled={status.isPending || undefined}
             onClick={() => run("republish")}
-            className={`${button} border border-loam-900/15 bg-white text-loam-800 aria-disabled:cursor-wait aria-disabled:opacity-60`}
+            className={`${button} border border-encre/14 bg-white text-encre aria-disabled:cursor-wait aria-disabled:opacity-60`}
           >
             {status.isPending ? "En cours…" : "Remettre en ligne"}
           </button>
@@ -317,11 +317,11 @@ function OwnerActions({ l }: { l: ListingPage }) {
         />
       )}
       {error && (
-        <p key={errorKey} ref={errorRef} tabIndex={-1} role="alert" className="m-0 text-sm font-semibold text-danger-700 focus:outline-none">
+        <p key={errorKey} ref={errorRef} tabIndex={-1} role="alert" className="m-0 text-sm font-semibold text-alerte focus:outline-none">
           {error}
         </p>
       )}
-      <p role="status" className={message ? "m-0 text-sm font-semibold text-success-700" : "sr-only"} data-testid="marketplace-status-message">
+      <p role="status" className={message ? "m-0 text-sm font-semibold text-ton-succes" : "sr-only"} data-testid="marketplace-status-message">
         {message}
       </p>
     </div>

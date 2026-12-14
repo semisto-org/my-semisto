@@ -13,14 +13,14 @@ import { useAlertText } from "../../lib/announce";
 // sentence, next to the quantity or the dates when it is about them.
 
 const button =
-  "inline-flex min-h-11 items-center justify-center rounded-full px-4 text-sm font-bold no-underline focus-visible:outline-2 focus-visible:outline-brand-600";
-const card = "rounded-2xl border border-loam-900/10 bg-white p-5 shadow-sm";
+  "inline-flex min-h-11 items-center justify-center rounded-full px-4 text-sm font-bold no-underline focus-visible:outline-2 focus-visible:outline-prune";
+const card = "rounded-2xl border border-encre/10 bg-white p-5 shadow-sm";
 const input =
-  "min-h-11 w-full min-w-0 rounded-lg border border-loam-400 bg-white px-3 text-[15px] text-loam-900 placeholder:text-loam-500 focus-visible:outline-2 focus-visible:outline-brand-600";
-const label = "text-sm font-bold text-loam-800";
-const fieldError = "m-0 mt-1 text-sm font-semibold text-danger-700";
+  "min-h-11 w-full min-w-0 rounded-lg border border-filet-champ bg-white px-3 text-[15px] text-encre placeholder:text-texte-discret focus-visible:outline-2 focus-visible:outline-prune";
+const label = "text-sm font-bold text-encre";
+const fieldError = "m-0 mt-1 text-sm font-semibold text-ton-erreur";
 const link =
-  "inline-flex min-h-11 items-center font-bold text-brand-700 underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-brand-600";
+  "inline-flex min-h-11 items-center font-bold text-prune underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-prune";
 
 export function RequestForm({ listingId, r }: { listingId: number; r: ListingRequest }) {
   const send = useRequestOrder(listingId);
@@ -88,13 +88,13 @@ export function RequestForm({ listingId, r }: { listingId: number; r: ListingReq
 
   return (
     <section aria-labelledby="marketplace-request-label" className={`${card} flex flex-col gap-3`} data-testid="marketplace-request">
-      <h2 id="marketplace-request-label" className="m-0 text-lg font-black text-brand-800">
+      <h2 id="marketplace-request-label" className="m-0 text-lg font-black text-encre">
         Je prends
       </h2>
       {r.booked.length > 0 && (
         <div data-testid="marketplace-booked">
-          <h3 className="m-0 text-xs font-bold uppercase tracking-wide text-loam-600">Déjà réservé</h3>
-          <ul className="m-0 mt-1 list-none p-0 text-sm text-loam-700">
+          <h3 className="m-0 text-xs font-bold uppercase tracking-wide text-texte-discret">Déjà réservé</h3>
+          <ul className="m-0 mt-1 list-none p-0 text-sm text-encre-douce">
             {r.booked.map((b) => (
               <li key={b}>{b}</li>
             ))}
@@ -103,7 +103,7 @@ export function RequestForm({ listingId, r }: { listingId: number; r: ListingReq
       )}
       {r.open_order ? (
         <>
-          <p className="m-0 text-sm text-loam-700">{r.open_order.text}</p>
+          <p className="m-0 text-sm text-encre-douce">{r.open_order.text}</p>
           <p className="m-0">
             <Link to={`/marketplace/orders/${r.open_order.id}`} className={link} data-testid="marketplace-open-order">
               Voir ma demande
@@ -111,7 +111,7 @@ export function RequestForm({ listingId, r }: { listingId: number; r: ListingReq
           </p>
         </>
       ) : r.sold_out ? (
-        <p className="m-0 text-sm text-loam-700">Il n'en reste plus.</p>
+        <p className="m-0 text-sm text-encre-douce">Il n'en reste plus.</p>
       ) : (
         <form noValidate onSubmit={submit} className="flex flex-col gap-3">
           {alert && (
@@ -120,7 +120,7 @@ export function RequestForm({ listingId, r }: { listingId: number; r: ListingReq
               ref={alertRef}
               tabIndex={-1}
               role="alert"
-              className="m-0 rounded-xl bg-danger-50 px-3 py-2 text-sm font-semibold text-danger-700 focus:outline-none"
+              className="m-0 rounded-xl bg-tuile-rose px-3 py-2 text-sm font-semibold text-ton-erreur focus:outline-none"
             >
               {alert}
             </p>
@@ -160,7 +160,7 @@ export function RequestForm({ listingId, r }: { listingId: number; r: ListingReq
                   />
                 </div>
               </div>
-              <p id="order-dates-hint" className="m-0 text-xs text-loam-600">
+              <p id="order-dates-hint" className="m-0 text-xs text-texte-discret">
                 Une seule journée ? Mets la même date deux fois.
               </p>
               {datesErr && (
@@ -200,14 +200,14 @@ export function RequestForm({ listingId, r }: { listingId: number; r: ListingReq
             <fieldset className="m-0 min-w-0 border-0 p-0">
               <legend className={label}>Je paie</legend>
               {r.payment_kinds.map((p) => (
-                <label key={p.value} className="mt-1 flex min-h-11 items-center gap-3 text-sm text-loam-800">
+                <label key={p.value} className="mt-1 flex min-h-11 items-center gap-3 text-sm text-encre">
                   <input
                     type="radio"
                     name="payment_kind"
                     value={p.value}
                     checked={kind === p.value}
                     onChange={() => setKind(p.value)}
-                    className="h-5 w-5 accent-brand-600"
+                    className="h-5 w-5 accent-prune"
                   />
                   {p.label}
                 </label>
@@ -228,7 +228,7 @@ export function RequestForm({ listingId, r }: { listingId: number; r: ListingReq
               className={`${input} mt-1 py-2`}
             />
           </div>
-          <p id="order-hint" className="m-0 text-xs text-loam-600">
+          <p id="order-hint" className="m-0 text-xs text-texte-discret">
             {r.hint}
           </p>
           <p role="status" className="sr-only">
@@ -239,7 +239,7 @@ export function RequestForm({ listingId, r }: { listingId: number; r: ListingReq
               type="submit"
               aria-describedby="order-hint"
               aria-disabled={send.isPending || undefined}
-              className={`${button} bg-brand-600 text-white aria-disabled:cursor-wait aria-disabled:opacity-70`}
+              className={`${button} bg-encre text-white aria-disabled:cursor-wait aria-disabled:opacity-70`}
             >
               {send.isPending ? "Envoi…" : "Envoyer ma demande"}
             </button>
