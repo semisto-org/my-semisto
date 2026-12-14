@@ -327,7 +327,7 @@ function Ligne({ d, refLien }: { d: DateDuCalendrier; refLien: (el: HTMLAnchorEl
         .filter(Boolean)
         .join(" ")}
       className={`flex min-h-11 items-center gap-x-4 px-4 py-3 text-encre no-underline sm:px-5 ${focus} ${
-        attribuee ? "bg-success-50 hover:bg-success-100" : "hover:bg-loam-900/5"
+        attribuee ? "bg-tuile-pousse hover:bg-tuile-pousse" : "hover:bg-survol-liste"
       } ${eteinte ? "text-texte-discret" : ""}`}
     >
       {/* Le nom de la ligne reste court (le jour et son état) ; les heures, le thème,
@@ -339,13 +339,13 @@ function Ligne({ d, refLien }: { d: DateDuCalendrier; refLien: (el: HTMLAnchorEl
           <span
             id={`date-${d.id}-etat`}
             className={`rounded-full px-2 py-0.5 text-xs font-bold ring-1 ring-inset ${
-              attribuee ? "bg-success-100 text-success-700 ring-success-500/20" : "bg-encre/7 text-encre-douce ring-loam-900/10"
+              attribuee ? "bg-tuile-pousse text-ton-succes ring-ton-succes/20" : "bg-encre/7 text-encre-douce ring-encre/10"
             }`}
           >
             {d.etat_libelle}
           </span>
           {d.propositions > 0 && (
-            <span id={`date-${d.id}-propositions`} className="rounded-full bg-tuile-lavande px-2 py-0.5 text-xs font-bold text-prune ring-1 ring-inset ring-brand-100">
+            <span id={`date-${d.id}-propositions`} className="rounded-full bg-tuile-lavande px-2 py-0.5 text-xs font-bold text-prune ring-1 ring-inset ring-prune/15">
               {d.propositions > 1 ? `${d.propositions} propositions` : "1 proposition"}
             </span>
           )}
@@ -360,7 +360,7 @@ function Ligne({ d, refLien }: { d: DateDuCalendrier; refLien: (el: HTMLAnchorEl
           <p id={`date-${d.id}-suite`} className="m-0 mt-0.5 text-xs tabular-nums text-texte-discret">propositions jusqu'au {jourCourt(d.date_limite)}</p>
         ) : null}
       </div>
-      <span aria-hidden="true" className="flex-none text-loam-400">
+      <span aria-hidden="true" className="flex-none text-texte-discret">
         ›
       </span>
     </Link>

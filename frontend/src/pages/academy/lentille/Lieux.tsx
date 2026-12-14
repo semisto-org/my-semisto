@@ -140,7 +140,7 @@ function Ligne({ lieu: l }: { lieu: LieuAcademy }) {
         <ul aria-label={`Fiche de ${l.nom}`} className="m-0 flex list-none flex-wrap items-center gap-1.5 p-0 text-xs text-encre-douce">
           {l.type && <li className="rounded-full bg-tuile-lavande px-2 py-0.5">{l.type}</li>}
           {l.capacite !== null && <li className="rounded-full bg-tuile-lavande px-2 py-0.5">{`${l.capacite} places`}</li>}
-          {l.hebergement && <li className="rounded-full bg-feuille-50 px-2 py-0.5 text-feuille-700">hébergement</li>}
+          {l.hebergement && <li className="rounded-full bg-tuile-pousse px-2 py-0.5 text-ton-succes">hébergement</li>}
         </ul>
       )}
     </li>

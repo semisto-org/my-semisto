@@ -286,7 +286,7 @@ function Phase({ phase, numero, workflow, ouvert, ouvrir, annoncer, focaliser, c
         </div>
 
         {phase.cle === "publish" && (
-          <div className="mt-3 rounded-xl border border-success-100 bg-success-50 px-3.5 py-3 text-sm text-success-700">
+          <div className="mt-3 rounded-xl border border-ton-succes/20 bg-tuile-pousse px-3.5 py-3 text-sm text-ton-succes">
             <p className="m-0 font-bold">Prête à publier</p>
             <p className="m-0">Une session ne se publie que si ses animateur·rices, ses lieux, les dates de ses séances et ses prix sont renseignés.</p>
           </div>
@@ -448,7 +448,7 @@ function Etape({ etape, premier, dernier, occupe, modifier, bouger, cible }: Pro
 function Automatique({ typeId, email, annoncer, cible }: { typeId: number; email: DejaEnPlace; annoncer: (s: string) => void; cible: (cle: string) => (el: HTMLElement | null) => void }) {
   const basculer = useEmailDejaEnPlace(typeId);
   return (
-    <li data-testid={`automatique-${email.cle}`} className={`rounded-xl border border-dashed border-loam-900/25 p-3 ${email.actif ? "" : "bg-fond-vide"}`}>
+    <li data-testid={`automatique-${email.cle}`} className={`rounded-xl border border-dashed border-encre/25 p-3 ${email.actif ? "" : "bg-fond-vide"}`}>
       <p className="m-0 text-xs font-bold uppercase tracking-[0.08em] text-texte-discret">Déjà en place</p>
       <div className="flex flex-wrap items-start gap-x-3 gap-y-1">
         <p className="m-0 min-w-0 flex-1 font-bold text-encre">{email.libelle}</p>
@@ -475,8 +475,8 @@ function Automatique({ typeId, email, annoncer, cible }: { typeId: number; email
         }}
         className={`${petitBouton} mt-2 gap-1.5`}
       >
-        <span aria-hidden="true" className={`h-2 w-2 rounded-full ${email.actif ? "bg-success-500" : "bg-loam-300"}`} />
-        <span className={email.actif ? "text-success-700" : "text-encre-douce"}>{email.actif ? "Activé" : "Désactivé"}</span>
+        <span aria-hidden="true" className={`h-2 w-2 rounded-full ${email.actif ? "bg-vert-action" : "bg-piste-switch"}`} />
+        <span className={email.actif ? "text-ton-succes" : "text-encre-douce"}>{email.actif ? "Activé" : "Désactivé"}</span>
         <span className="sr-only">{`, ${email.libelle}`}</span>
       </button>
     </li>
@@ -750,7 +750,7 @@ function FormulaireEtape({ workflow, etape, phase: phaseDepart, apres, fermer, a
       </section>
 
       {erreurs.length > 0 && (
-        <div role="alert" className="rounded-xl border border-brand-600/30 bg-tuile-lavande p-3 text-encre">
+        <div role="alert" className="rounded-xl border border-alerte/30 bg-tuile-rose p-3 text-ton-erreur">
           <p className="m-0 font-bold">L'étape n'est pas enregistrée.</p>
           <ul className="mb-0 mt-1 pl-5">
             {erreurs.map((m) => (
@@ -774,7 +774,7 @@ function FormulaireEtape({ workflow, etape, phase: phaseDepart, apres, fermer, a
               setConfirmer(true);
               window.requestAnimationFrame(() => titreConfirmation.current?.focus());
             }}
-            className={`${petitBouton} ml-auto border-brand-600/40 text-prune`}
+            className={`${petitBouton} ml-auto border-2 border-alerte bg-white text-alerte`}
           >
             Supprimer l'étape
           </button>
@@ -782,7 +782,7 @@ function FormulaireEtape({ workflow, etape, phase: phaseDepart, apres, fermer, a
       </div>
 
       {etape && confirmer && (
-        <section aria-labelledby={`${prefixe}-confirmer`} className="rounded-xl border border-brand-600/30 bg-tuile-lavande p-3">
+        <section aria-labelledby={`${prefixe}-confirmer`} className="rounded-xl border border-alerte/30 bg-tuile-rose p-3">
           <h4 id={`${prefixe}-confirmer`} ref={titreConfirmation} tabIndex={-1} className="m-0 break-words text-base font-black text-encre focus:outline-none">
             Supprimer « {etape.titre} » ?
           </h4>
@@ -794,7 +794,7 @@ function FormulaireEtape({ workflow, etape, phase: phaseDepart, apres, fermer, a
                 : `Les ${etape.actions.length} choses qu'elle crée disparaissent avec elle, pour les sessions à venir.`}
           </p>
           <div className="flex flex-wrap gap-2">
-            <button type="button" onClick={supprimerEtape} aria-disabled={supprimer.isPending || undefined} className={`${bouton} bg-encre text-white aria-disabled:opacity-60`}>
+            <button type="button" onClick={supprimerEtape} aria-disabled={supprimer.isPending || undefined} className={`${bouton} border-2 border-alerte bg-white text-alerte aria-disabled:opacity-60`}>
               {supprimer.isPending ? "Suppression…" : "Supprimer l'étape"}
             </button>
             <button

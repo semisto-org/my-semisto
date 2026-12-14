@@ -29,22 +29,22 @@ export function CodesPromo() {
             <p className="m-0 text-sm text-texte-discret" data-testid="codes-compte">
               {d.codes.length > 1 ? `${d.codes.length} codes` : "1 code"}
             </p>
-            <ul className={`${carte} m-0 list-none divide-y divide-loam-900/5 overflow-hidden p-0`} data-testid="codes">
+            <ul className={`${carte} m-0 list-none divide-y divide-encre/7 overflow-hidden p-0`} data-testid="codes">
               {d.codes.map((c) => {
                 const valide = c.etat === "valid";
                 return (
                   <li key={c.id} data-testid="code">
-                    <Lien url={c.modifier} className={`flex flex-wrap items-center gap-x-4 gap-y-1 px-5 py-3.5 text-encre no-underline hover:bg-loam-900/[.03] ${focus}`}>
+                    <Lien url={c.modifier} className={`flex flex-wrap items-center gap-x-4 gap-y-1 px-5 py-3.5 text-encre no-underline hover:bg-survol-liste ${focus}`}>
                       <span className="min-w-0 flex-1 basis-56">
                         <span className="flex flex-wrap items-center gap-2">
                           <span className={`break-all font-mono text-sm font-semibold tracking-wide ${valide ? "" : "text-texte-discret"}`} data-testid="code-code">
                             {c.code}
                           </span>
-                          <span className="rounded-full bg-feuille-50 px-2 py-0.5 text-xs font-semibold text-feuille-700 ring-1 ring-inset ring-feuille-200" data-testid="code-reduction">
+                          <span className="rounded-full bg-tuile-pousse px-2 py-0.5 text-xs font-semibold text-ton-succes ring-1 ring-inset ring-ton-succes/20" data-testid="code-reduction">
                             {c.reduction}
                           </span>
                           <span
-                            className={`rounded-full px-2 py-0.5 text-xs font-semibold ring-1 ring-inset ${valide ? "bg-success-50 text-success-700 ring-success-100" : "bg-encre/7 text-encre-douce ring-encre/10"}`}
+                            className={`rounded-full px-2 py-0.5 text-xs font-semibold ring-1 ring-inset ${valide ? "bg-tuile-pousse text-ton-succes ring-ton-succes/20" : "bg-encre/7 text-encre-douce ring-encre/10"}`}
                             data-testid="code-etat"
                           >
                             {c.etat_libelle}

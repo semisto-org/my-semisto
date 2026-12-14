@@ -245,7 +245,7 @@ function Comptes({ g }: { g: Tenue }) {
               >
                 <span className="font-bold text-encre">{y.titre}</span>
                 {" "}
-                <span className={y.en_retard ? "font-bold text-ton-erreur" : y.etape === "filed" ? "text-lichen-700" : "text-encre-douce"}>
+                <span className={y.en_retard ? "font-bold text-ton-erreur" : y.etape === "filed" ? "text-ton-succes" : "text-encre-douce"}>
                   {y.en_retard && <span className="sr-only">En retard : </span>}
                   {y.texte}
                 </span>
@@ -298,7 +298,7 @@ function Ubo({ g, annoncer }: { g: Tenue; annoncer: (t: string) => void }) {
       </h2>
       <div className={`${carte} flex flex-col gap-4 p-4 lg:flex-row lg:items-start lg:justify-between`}>
         <div className="max-w-2xl">
-          <p className={`m-0 text-sm font-bold ${ok ? "text-lichen-700" : "text-ton-erreur"}`} data-testid="ubo-texte">
+          <p className={`m-0 text-sm font-bold ${ok ? "text-ton-succes" : "text-ton-erreur"}`} data-testid="ubo-texte">
             {g.ubo.texte}
           </p>
           <p className="m-0 mt-1 text-sm text-texte-discret">
@@ -675,7 +675,7 @@ function Confirmation({ texte, libelle, envoi, onAnnuler, onConfirmer }: { texte
     <div role="group" aria-label={libelle} className="flex flex-col gap-2 rounded-xl border border-encre/10 bg-fond-vide/60 p-3">
       <p className="m-0 text-sm text-encre-douce">{texte}</p>
       <div className="flex flex-wrap gap-2">
-        <button ref={ref} type="button" aria-disabled={envoi || undefined} onClick={() => !envoi && onConfirmer()} className={`${bouton} bg-danger-700 text-white aria-disabled:opacity-60`}>
+        <button ref={ref} type="button" aria-disabled={envoi || undefined} onClick={() => !envoi && onConfirmer()} className={`${bouton} bg-alerte text-white aria-disabled:opacity-60`}>
           {envoi ? "Envoi…" : libelle}
         </button>
         <button type="button" onClick={onAnnuler} className={secondaire}>

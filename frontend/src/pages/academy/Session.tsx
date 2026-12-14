@@ -50,15 +50,15 @@ const jourCourt = (iso: string) => new Intl.DateTimeFormat("fr-BE", { day: "nume
 const pluriel = (n: number, un: string, plusieurs: string) => `${n} ${n > 1 ? plusieurs : un}`;
 
 const STATUT: Record<string, string> = {
-  confirmed: "bg-success-50 text-success-700 ring-success-100",
+  confirmed: "bg-tuile-pousse text-ton-succes ring-ton-succes/20",
   registered: "bg-tuile-lavande text-encre ring-prune/20",
   waitlist: "bg-tuile-ble text-ton-attention ring-ton-attention/20",
   cancelled: "bg-encre/7 text-encre-douce ring-encre/10",
 };
 
 const PAIEMENT: Record<string, string> = {
-  settled: "bg-success-50 text-success-700 ring-success-100",
-  covered: "bg-success-50 text-success-700 ring-success-100",
+  settled: "bg-tuile-pousse text-ton-succes ring-ton-succes/20",
+  covered: "bg-tuile-pousse text-ton-succes ring-ton-succes/20",
   partial: "bg-tuile-ble text-ton-attention ring-ton-attention/20",
   unpaid: "bg-tuile-rose text-ton-erreur ring-ton-erreur/15",
   refund_due: "bg-tuile-rose text-ton-erreur ring-ton-erreur/15",
@@ -66,7 +66,7 @@ const PAIEMENT: Record<string, string> = {
 };
 
 const ECHEANCE: Record<string, string> = {
-  paid: "bg-success-50 text-success-700 ring-success-100",
+  paid: "bg-tuile-pousse text-ton-succes ring-ton-succes/20",
   overdue: "bg-tuile-rose text-ton-erreur ring-ton-erreur/15",
   partial: "bg-tuile-ble text-ton-attention ring-ton-attention/20",
   upcoming: "bg-fond-vide text-texte-discret ring-encre/10",
@@ -259,8 +259,8 @@ function Contenu({ page, titre }: { page: PageSession; titre: RefObject<HTMLHead
       {page.a_traiter.length > 0 && (
         <section aria-labelledby="titre-a-traiter" className={`${carte} flex flex-col gap-3 p-5 sm:p-6`}>
           <div>
-            <h2 id="titre-a-traiter" className="m-0 text-lg font-extrabold text-ton-erreur">
-              À traiter <span className="font-semibold text-danger-500">{page.a_traiter.length}</span>
+            <h2 id="titre-a-traiter" className="m-0 text-lg font-extrabold text-alerte">
+              À traiter <span className="font-semibold text-alerte">{page.a_traiter.length}</span>
             </h2>
             <p className="m-0 mt-1 text-sm text-texte-discret">
               Rien reçu depuis plus de {page.jours_a_traiter} jours : une dernière relance, ou l'annulation depuis la fiche.
@@ -273,7 +273,7 @@ function Contenu({ page, titre }: { page: PageSession; titre: RefObject<HTMLHead
       {page.liste_attente.length > 0 && (
         <section aria-labelledby="titre-attente" className={`${carte} flex flex-col gap-3 p-5 sm:p-6`}>
           <h2 id="titre-attente" className="m-0 text-lg font-extrabold text-ton-attention">
-            Liste d'attente <span className="font-semibold text-humus-500">{page.liste_attente.length}</span>
+            Liste d'attente <span className="font-semibold text-ton-attention">{page.liste_attente.length}</span>
           </h2>
           <Lignes lignes={page.liste_attente} testid="liste-attente" />
         </section>
@@ -297,7 +297,7 @@ function Jauges({ page }: { page: PageSession }) {
       <Jauge
         libelle={`Encaissé ${euros(page.resume.encaisse_cents)} / ${euros(page.resume.attendu_cents)}`}
         part={page.resume.attendu_cents ? page.resume.encaisse_cents / page.resume.attendu_cents : 0}
-        couleur="bg-success-500"
+        couleur="bg-vert-action"
       />
     </div>
   );
@@ -362,7 +362,7 @@ function Resume({ page }: { page: PageSession }) {
   const cellule = "flex flex-col gap-1 bg-white px-5 py-4";
   const etiquette = "text-xs font-bold uppercase tracking-[0.08em] text-texte-discret";
   return (
-    <div className="grid gap-px overflow-hidden rounded-2xl border border-encre/10 bg-loam-200/60 sm:grid-cols-3" data-testid="resume">
+    <div className="grid gap-px overflow-hidden rounded-2xl border border-encre/10 bg-encre/7 sm:grid-cols-3" data-testid="resume">
       <div className={cellule}>
         <span className={etiquette}>Confirmé·es</span>
         <span className="flex flex-wrap items-baseline gap-2">
@@ -383,7 +383,7 @@ function Resume({ page }: { page: PageSession }) {
         {page.session.annulee ? (
           <>
             {/* La v1 met un tiret cadratin ; pas de tiret cadratin en v2 : un tiret demi-cadratin, tu le lis « rien ». */}
-            <span className="text-2xl font-bold text-loam-400">
+            <span className="text-2xl font-bold text-texte-discret">
               <span aria-hidden="true">–</span>
               <span className="sr-only">Rien</span>
             </span>
@@ -396,7 +396,7 @@ function Resume({ page }: { page: PageSession }) {
           </>
         ) : (
           <>
-            <span className="text-2xl font-bold text-success-700" aria-hidden="true">
+            <span className="text-2xl font-bold text-ton-succes" aria-hidden="true">
               ✓
             </span>
             <span className="text-xs text-texte-discret">Tout le monde a soldé</span>
@@ -411,7 +411,7 @@ function Groupe({ titre, nombre, lignes, vide, testid }: { titre: string; nombre
   return (
     <div className="flex flex-col gap-2">
       <h3 className="m-0 text-sm font-bold uppercase tracking-wide text-texte-discret">
-        {titre} <span className="font-normal text-loam-400">{nombre}</span>
+        {titre} <span className="font-normal text-texte-discret">{nombre}</span>
       </h3>
       {lignes.length === 0 ? <p className="m-0 text-texte-discret">{vide}</p> : <Lignes lignes={lignes} testid={testid} />}
     </div>
@@ -524,7 +524,7 @@ function Ligne({ l }: { l: Inscription }) {
         <div className="w-full flex-none text-left text-sm tabular-nums sm:w-32 sm:text-right" data-testid="montants">
           {(p.du_cents > 0 || p.paye_cents > 0) && (
             <>
-              <span className={`font-bold ${p.etat === "settled" ? "text-success-700" : "text-encre"}`}>{euros(p.paye_cents)}</span>
+              <span className={`font-bold ${p.etat === "settled" ? "text-encre" : "text-encre"}`}>{euros(p.paye_cents)}</span>
               {p.du_cents > 0 && <span className="text-texte-discret"> / {euros(p.du_cents)}</span>}
             </>
           )}
@@ -585,7 +585,7 @@ function InscriptionPublique({ page }: { page: PageSession }) {
     <div className="flex flex-col gap-2 rounded-2xl bg-fond-vide px-4 py-3" data-testid="inscription-publique">
       <div className="flex flex-wrap items-center gap-2">
         <span className="text-sm font-bold text-encre-douce">Lien d'inscription</span>
-        <span className={`${pastille} ${i.mode === "open" ? "bg-success-50 text-success-700 ring-success-100" : "bg-encre/7 text-encre-douce ring-encre/10"}`}>{i.mode_libelle}</span>
+        <span className={`${pastille} ${i.mode === "open" ? "bg-tuile-pousse text-ton-succes ring-ton-succes/20" : "bg-encre/7 text-encre-douce ring-encre/10"}`}>{i.mode_libelle}</span>
       </div>
       {i.lien && i.apercu ? (
         <div className="flex flex-wrap items-center gap-2">
@@ -835,7 +835,7 @@ function ChoixStatut({ l, gestes }: { l: Inscription; gestes: Gestes }) {
       {confirmer && (
         <span role="group" aria-label={`Annuler l'inscription de ${l.nom}`} className="flex flex-wrap items-center justify-end gap-1.5 text-sm text-encre-douce">
           <span>Annuler l'inscription de {l.nom} ?</span>
-          <button ref={oui} type="button" onClick={appliquer} className={`${bouton} bg-danger-700 px-3 text-sm text-white`}>
+          <button ref={oui} type="button" onClick={appliquer} className={`${bouton} bg-alerte px-3 text-sm text-white`}>
             Oui, annuler
           </button>
           <button

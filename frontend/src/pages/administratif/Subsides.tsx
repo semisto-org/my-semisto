@@ -64,12 +64,12 @@ const saisi = (cents: number) => (cents / 100).toFixed(2).replace(".", ",").repl
 
 const STATUTS: Record<string, string> = {
   requested: "bg-tuile-ble text-ton-attention",
-  granted: "bg-lichen-100 text-lichen-700",
+  granted: "bg-tuile-pousse text-ton-succes",
   refused: "bg-encre/7 text-encre-douce",
   closed: "bg-tuile-lavande text-prune",
 };
 const RAPPORTS: Record<string, string> = {
-  done: "text-lichen-700",
+  done: "text-ton-succes",
   late: "font-bold text-ton-erreur",
   soon: "font-bold text-ton-attention",
   later: "text-encre-douce",
@@ -213,7 +213,7 @@ function definitions(
         (d) => (
           <Link
             to={avec(params, { piece: String(d.id), mode: null })}
-            className={`inline-flex min-h-11 min-w-11 items-center font-bold text-encre underline decoration-loam-300 underline-offset-2 hover:decoration-[var(--color-pole-heroes)] ${focus}`}
+            className={`inline-flex min-h-11 min-w-11 items-center font-bold text-encre underline decoration-encre/30 underline-offset-2 hover:decoration-[var(--color-pole-heroes)] ${focus}`}
           >
             {d.title}
           </Link>
@@ -567,7 +567,7 @@ function PiecesReliees({ fiche, sorte, annoncer }: { fiche: FicheSubside; sorte:
                         setErreur(null);
                         setGeste(p.id);
                       }}
-                      className={`inline-flex h-11 w-11 items-center justify-center rounded-lg text-texte-discret hover:bg-danger-50 hover:text-danger-700 ${focus}`}
+                      className={`inline-flex h-11 w-11 items-center justify-center rounded-lg text-texte-discret hover:bg-tuile-rose hover:text-alerte ${focus}`}
                     >
                       <span aria-hidden="true" className="text-lg leading-none">
                         ×
@@ -585,7 +585,7 @@ function PiecesReliees({ fiche, sorte, annoncer }: { fiche: FicheSubside; sorte:
                       type="button"
                       aria-disabled={envoi || undefined}
                       onClick={() => void agir(p.id, () => detacherPiece(fiche.id, sorte, p.id))}
-                      className={`${bouton} bg-danger-700 text-white aria-disabled:opacity-60`}
+                      className={`${bouton} bg-alerte text-white aria-disabled:opacity-60`}
                     >
                       {envoi ? "Détachement…" : "Détacher"}
                     </button>
@@ -762,7 +762,7 @@ function Formulaire({
     onChange: (e: { target: { value: string } }) => poser(c, e.target.value),
     "aria-invalid": erreurs[c] ? true : undefined,
     "aria-describedby": erreurs[c] ? `${id}-${c}` : undefined,
-    className: `${champ} ${erreurs[c] ? "border-danger-700" : "border-filet-champ"}`,
+    className: `${champ} ${erreurs[c] ? "border-alerte" : "border-filet-champ"}`,
   });
   const message = (c: ChampForm) =>
     erreurs[c] ? (
@@ -791,7 +791,7 @@ function Formulaire({
         {annonce}
       </p>
       {general && (
-        <p ref={resume} tabIndex={-1} className="m-0 rounded-xl bg-tuile-rose px-4 py-3 text-sm text-alerte focus:outline-none" data-testid="erreur-subside">
+        <p ref={resume} tabIndex={-1} className="m-0 rounded-xl bg-tuile-rose px-4 py-3 text-sm text-ton-erreur focus:outline-none" data-testid="erreur-subside">
           {general}
         </p>
       )}

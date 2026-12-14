@@ -194,7 +194,7 @@ function Champs({
   const retirerLigne = (i: number) => poser("lines", v.lines.map((l, j) => (j === i ? { ...l, _destroy: true } : l)));
   const changerVentilation = (i: number, a: Partial<VentilationSaisie>) => poser("allocations", v.allocations.map((x, j) => (j === i ? { ...x, ...a } : x)));
   const retirerVentilation = (i: number) => poser("allocations", v.allocations.map((x, j) => (j === i ? { ...x, _destroy: true } : x)));
-  const grise = "disabled:bg-fond-vide disabled:text-loam-600";
+  const grise = "disabled:bg-fond-vide disabled:text-texte-discret";
 
   return (
     <form onSubmit={envoyer} noValidate className="flex flex-col gap-5 px-6 pb-[max(2rem,env(safe-area-inset-bottom))] pt-5" data-testid="formulaire-recette">
@@ -213,7 +213,7 @@ function Champs({
         </p>
       )}
       {refus && (
-        <div id={`${uid}-refus`} ref={alerte} tabIndex={-1} role="alert" className="rounded-xl bg-tuile-rose px-4 py-3 text-sm font-bold text-alerte focus:outline-none">
+        <div id={`${uid}-refus`} ref={alerte} tabIndex={-1} role="alert" className="rounded-xl bg-tuile-rose px-4 py-3 text-sm font-bold text-ton-erreur focus:outline-none">
           {messageRefus(refus)}
         </div>
       )}

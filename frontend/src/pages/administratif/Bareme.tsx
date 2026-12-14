@@ -156,7 +156,7 @@ function Contenu({ bareme: b }: { bareme: DonneesBareme }) {
           </button>
         )}
       </div>
-      <p role="status" className="m-0 text-sm text-success-700 empty:hidden">
+      <p role="status" className="m-0 text-sm text-ton-succes empty:hidden">
         {annonce}
       </p>
       {refus && (

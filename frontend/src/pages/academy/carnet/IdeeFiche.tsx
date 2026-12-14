@@ -93,7 +93,7 @@ function Formulaire({ d }: { d: FicheIdee }) {
   return (
     <form onSubmit={envoyer} noValidate aria-label={idee ? "Modifier l'idée" : "Noter une idée"} className={`${carte} flex max-w-2xl flex-col gap-5 p-4 sm:p-6`}>
       {erreurs.length > 0 && (
-        <div ref={refErreurs} tabIndex={-1} role="alert" className={`rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800 ${focus}`}>
+        <div ref={refErreurs} tabIndex={-1} role="alert" className={`rounded-lg border border-alerte/30 bg-tuile-rose p-3 text-sm text-ton-erreur ${focus}`}>
           <p className="m-0 font-bold">L'idée n'est pas enregistrée.</p>
           <ul className="m-0 mt-1 pl-5">
             {erreurs.map((m) => (
@@ -123,7 +123,7 @@ function Formulaire({ d }: { d: FicheIdee }) {
           className={champ}
         />
         {erreurTitre && (
-          <p id="idee-titre-erreur" className="m-0 text-sm font-bold text-red-700">
+          <p id="idee-titre-erreur" className="m-0 text-sm font-bold text-alerte">
             Donne un titre à l'idée.
           </p>
         )}

@@ -76,7 +76,7 @@ export function ExperienceFormateurs() {
               )}
             </section>
           ) : (
-            <ul aria-label="Formateur·rices invité·es" className={`${carte} m-0 list-none divide-y divide-loam-900/10 p-0`}>
+            <ul aria-label="Formateur·rices invité·es" className={`${carte} m-0 list-none divide-y divide-encre/10 p-0`}>
               {p.formateurs.map((f) => (
                 <Ligne key={f.id} f={f} annoncer={setAnnonce} focaliser={focaliser} />
               ))}
@@ -233,9 +233,9 @@ function Inviter({ candidats, fermer, invite }: { candidats: { id: number; nom: 
 }
 
 const PASTILLE: Record<Formateur["adhesion"]["cle"], string> = {
-  member: "bg-success-50 text-success-700 ring-success-100",
-  requested: "bg-amber-50 text-amber-800 ring-amber-200",
-  none: "bg-amber-50 text-amber-800 ring-amber-200",
+  member: "bg-tuile-pousse text-ton-succes ring-ton-succes/20",
+  requested: "bg-tuile-ble text-ton-attention ring-ton-attention/20",
+  none: "bg-tuile-ble text-ton-attention ring-ton-attention/20",
 };
 
 function Ligne({ f, annoncer, focaliser }: { f: Formateur; annoncer: (s: string) => void; focaliser: (id: string) => void }) {
@@ -336,7 +336,7 @@ function Ligne({ f, annoncer, focaliser }: { f: Formateur; annoncer: (s: string)
               window.requestAnimationFrame(() => question.current?.focus());
             }}
             aria-label={`Nouveau lien pour ${f.nom}`}
-            className={`${bouton} text-texte-discret hover:bg-loam-900/5`}
+            className={`${bouton} text-texte-discret hover:bg-survol-liste`}
           >
             Nouveau lien
           </button>

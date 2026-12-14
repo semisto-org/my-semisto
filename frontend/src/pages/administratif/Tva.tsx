@@ -197,7 +197,7 @@ function Trimestres({ tva }: { tva: DonneesTva }) {
                 to={avec(params, { quarter: q.cle, piece: null })}
                 aria-current={courant ? "page" : undefined}
                 className={`inline-flex min-h-11 items-center whitespace-nowrap rounded-full px-4 text-[15px] no-underline ${focus} ${
-                  courant ? "bg-encre font-bold text-white" : "text-encre-douce hover:bg-loam-900/5"
+                  courant ? "bg-encre font-bold text-white" : "text-encre-douce hover:bg-survol-liste"
                 }`}
               >
                 {q.libelle}
@@ -224,7 +224,7 @@ function Synthese({ tva }: { tva: DonneesTva }) {
       <dl className="m-0 grid gap-3 sm:grid-cols-2 xl:grid-cols-4" data-testid="synthese">
         <div className={`${carte} ${kpi}`}>
           <dt className={etiquette}>Recettes HT</dt>
-          <dd className="m-0 text-2xl font-black tabular-nums text-lichen-700">{euros(s.recettes_ht)}</dd>
+          <dd className="m-0 text-2xl font-black tabular-nums text-encre">{euros(s.recettes_ht)}</dd>
           <dd className="m-0 text-xs tabular-nums text-texte-discret">{euros(s.recettes_ttc)} TTC</dd>
         </div>
         <div className={`${carte} ${kpi}`}>
@@ -237,7 +237,7 @@ function Synthese({ tva }: { tva: DonneesTva }) {
           <dd className={`m-0 text-2xl font-black tabular-nums ${s.resultat_ht < 0 ? "text-ton-erreur" : "text-encre"}`}>{euros(s.resultat_ht)}</dd>
           <dd className="m-0 text-xs text-texte-discret">Recettes moins dépenses</dd>
         </div>
-        <div className={`${kpi} rounded-[22px] border ${s.sens === "a_payer" ? "border-ton-attention/20 bg-tuile-ble" : "border-lichen-200 bg-lichen-50"}`} data-testid="solde">
+        <div className={`${kpi} rounded-[22px] border ${s.sens === "a_payer" ? "border-ton-attention/20 bg-tuile-ble" : "border-ton-succes/20 bg-tuile-pousse"}`} data-testid="solde">
           <dt className="text-xs font-bold text-encre-douce">{s.solde_libelle}</dt>
           <dd className="m-0 text-2xl font-black tabular-nums text-encre">{euros(Math.abs(s.solde))}</dd>
           <dd className="m-0 text-xs text-encre-douce">Grilles 54 + 55 + 56 moins 59</dd>
@@ -255,7 +255,7 @@ function Completude({ tva }: { tva: DonneesTva }) {
         Complétude de la déclaration
       </h2>
       {c.prete ? (
-        <p className="m-0 rounded-xl border border-lichen-200 bg-lichen-50 px-4 py-3 text-sm font-bold text-lichen-800" data-testid="prete">
+        <p className="m-0 rounded-xl border border-ton-succes/20 bg-tuile-pousse px-4 py-3 text-sm font-bold text-ton-succes" data-testid="prete">
           {c.message}
         </p>
       ) : (
@@ -323,7 +323,7 @@ function Pieces({ tva, ctx }: { tva: DonneesTva; ctx: Contexte }) {
                     to={avec(params, { onglet: o.cle === "depenses" ? null : o.cle, piece: null })}
                     aria-current={courant ? "page" : undefined}
                     className={`inline-flex min-h-11 items-center gap-2 whitespace-nowrap rounded-full px-3 text-[15px] no-underline ${focus} ${
-                      courant ? "bg-encre font-bold text-white" : "text-encre-douce hover:bg-loam-900/5"
+                      courant ? "bg-encre font-bold text-white" : "text-encre-douce hover:bg-survol-liste"
                     }`}
                   >
                     {o.libelle}
@@ -342,13 +342,13 @@ function Pieces({ tva, ctx }: { tva: DonneesTva; ctx: Contexte }) {
         <Link
           to={avec(params, { a_corriger: p.a_corriger ? null : "1", piece: null })}
           aria-current={p.a_corriger ? "true" : undefined}
-          className={`${bouton} border ${p.a_corriger ? "border-danger-500/40 bg-tuile-rose text-ton-erreur" : "border-encre/10 bg-white text-encre"}`}
+          className={`${bouton} border ${p.a_corriger ? "border-alerte/40 bg-tuile-rose text-ton-erreur" : "border-encre/10 bg-white text-encre"}`}
         >
           À corriger seulement
         </Link>
       </div>
       {ctx.erreur && (
-        <p role="alert" className="m-0 rounded-xl border border-danger-500/30 bg-tuile-rose px-4 py-3 text-sm text-alerte" data-testid="erreur">
+        <p role="alert" className="m-0 rounded-xl border border-alerte/30 bg-tuile-rose px-4 py-3 text-sm text-ton-erreur" data-testid="erreur">
           <strong>
             {ctx.erreur.piece}, {ctx.erreur.champ} :
           </strong>{" "}
@@ -401,7 +401,7 @@ function Pieces({ tva, ctx }: { tva: DonneesTva; ctx: Contexte }) {
           <Link
             to={avec(params, { piece: clePiece(l) })}
             data-ouvre-tiroir=""
-            className={`inline-flex min-h-11 items-center font-bold text-encre underline decoration-loam-300 underline-offset-2 hover:decoration-[var(--color-pole-heroes)] ${focus}`}
+            className={`inline-flex min-h-11 items-center font-bold text-encre underline decoration-encre/30 underline-offset-2 hover:decoration-[var(--color-pole-heroes)] ${focus}`}
           >
             {l.libelle || "Sans libellé"}
           </Link>
@@ -440,7 +440,7 @@ function Pieces({ tva, ctx }: { tva: DonneesTva; ctx: Contexte }) {
 // Ce qui manque à la pièce : le premier manque en mots, et combien d'autres.
 function Repere({ piece }: { piece: Piece }) {
   const m = piece.manques;
-  if (m.length === 0) return <span className="text-xs font-bold text-lichen-700">Complète</span>;
+  if (m.length === 0) return <span className="text-xs font-bold text-ton-succes">Complète</span>;
   const bloque = m.some((x) => x.niveau === "bloque");
   return (
     <span className={`rounded-md px-1.5 text-xs font-bold leading-5 ${bloque ? "bg-tuile-rose text-ton-erreur" : "bg-tuile-ble text-ton-attention"}`} data-testid="repere">
@@ -455,7 +455,7 @@ function Justificatif({ piece }: { piece: Piece }) {
   const docs = piece.documents;
   if (docs.length)
     return (
-      <a href={docs[0]!.url} target="_blank" rel="noopener" className={`inline-flex min-h-11 items-center text-xs font-bold text-lichen-700 underline ${focus}`}>
+      <a href={docs[0]!.url} target="_blank" rel="noopener" className={`inline-flex min-h-11 items-center text-xs font-bold text-ton-succes underline ${focus}`}>
         {docs.length > 1 ? `${docs.length} justificatifs` : "Justificatif"}
         <span className="sr-only"> (nouvel onglet)</span>
       </a>
@@ -587,7 +587,7 @@ function affichage(p: Piece, champ: string): ReactNode {
       return d?.poles.length ? (
         <span className="flex gap-1">
           {d.poles.map((x) => (
-            <span key={x.id} className="rounded-md bg-lichen-100 px-1.5 text-xs font-bold leading-5 text-lichen-700">
+            <span key={x.id} className="rounded-md bg-tuile-pousse px-1.5 text-xs font-bold leading-5 text-ton-succes">
               {x.libelle}
             </span>
           ))}
@@ -658,7 +658,7 @@ function Cellule({ piece, champ, ctx }: { piece: Piece; champ: string; ctx: Cont
       onClick={() => setEdition(true)}
       aria-describedby={enErreur ? errId : undefined}
       data-champ={champ}
-      className={`inline-flex min-h-11 min-w-11 max-w-full items-center gap-1 rounded-md px-1 text-left hover:bg-loam-900/5 ${enErreur ? "ring-2 ring-danger-500" : ""} ${focus}`}
+      className={`inline-flex min-h-11 min-w-11 max-w-full items-center gap-1 rounded-md px-1 text-left hover:bg-survol-liste ${enErreur ? "ring-2 ring-alerte" : ""} ${focus}`}
     >
       {contenu}
       <span className="sr-only">
@@ -791,7 +791,7 @@ function Controle({
 function TiroirPiece({ piece, ctx, onFermer }: { piece: Piece | null; ctx: Contexte; onFermer: () => void }) {
   const titreId = useId();
   const fermer = (
-    <button type="button" onClick={onFermer} className={`inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl text-encre-douce hover:bg-loam-900/5 ${focus}`}>
+    <button type="button" onClick={onFermer} className={`inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl text-encre-douce hover:bg-survol-liste ${focus}`}>
       <span aria-hidden="true" className="text-xl leading-none">
         ×
       </span>
@@ -851,7 +851,7 @@ function TiroirPiece({ piece, ctx, onFermer }: { piece: Piece | null; ctx: Conte
                 ))}
               </ul>
             ) : (
-              <p className="m-0 text-sm text-lichen-700">Rien ne manque.</p>
+              <p className="m-0 text-sm text-ton-succes">Rien ne manque.</p>
             )}
           </section>
           <section className="grid gap-4 sm:grid-cols-2" aria-label="Champs de la déclaration">
@@ -965,7 +965,7 @@ function Grilles({ tva }: { tva: DonneesTva }) {
         Déclaration périodique
       </h2>
       {s.verdict && (
-        <div className={`rounded-xl border px-4 py-3 text-sm ${s.sens === "a_payer" ? "border-ton-attention/20 bg-tuile-ble text-ton-attention" : "border-lichen-200 bg-lichen-50 text-lichen-800"}`} data-testid="verdict">
+        <div className={`rounded-xl border px-4 py-3 text-sm ${s.sens === "a_payer" ? "border-ton-attention/20 bg-tuile-ble text-ton-attention" : "border-ton-succes/20 bg-tuile-pousse text-ton-succes"}`} data-testid="verdict">
           <p className="m-0 font-bold">{s.verdict.texte}</p>
           <p className="m-0 mt-1">{s.sens === "a_payer" ? "Solde en faveur de l'État (grille 71), à payer avec la déclaration." : "Solde en ta faveur (grille 72) : l'État te doit ce montant, en restitution ou en report."}</p>
           {s.verdict.compte && <p className="m-0 mt-2 rounded-lg bg-white/70 px-3 py-2">{s.verdict.compte}</p>}
@@ -1081,7 +1081,7 @@ function Regularisations({ tva }: { tva: DonneesTva }) {
                       data-confirmer={l.id}
                       onClick={() => void retirer(l.id)}
                       aria-label={`Confirmer le retrait de la régularisation « ${l.motif} » (${euros(l.montant)}, grille ${l.grille})`}
-                      className={`${bouton} bg-danger-600 text-white`}
+                      className={`${bouton} border-2 border-alerte bg-white text-alerte`}
                     >
                       Confirmer le retrait
                     </button>
@@ -1107,7 +1107,7 @@ function Regularisations({ tva }: { tva: DonneesTva }) {
       {r.modifiables && (
         <form onSubmit={ajouter} noValidate className="grid items-start gap-3 sm:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] xl:grid-cols-[minmax(0,1.4fr)_9rem_minmax(0,2fr)_auto]" aria-label="Ajouter une régularisation">
           {erreurs.serveur && (
-            <p role="alert" className="m-0 rounded-xl bg-tuile-rose px-3 py-2 text-sm text-alerte sm:col-span-2 xl:col-span-4">
+            <p role="alert" className="m-0 rounded-xl bg-tuile-rose px-3 py-2 text-sm text-ton-erreur sm:col-span-2 xl:col-span-4">
               {erreurs.serveur}
             </p>
           )}
@@ -1132,7 +1132,7 @@ function Regularisations({ tva }: { tva: DonneesTva }) {
               onChange={(e) => setMontant(e.target.value)}
               aria-invalid={erreurs.montant ? true : undefined}
               aria-describedby={erreurs.montant ? `${id}-montant` : undefined}
-              className={`${champ} text-right tabular-nums ${erreurs.montant ? "border-danger-500" : "border-filet-champ"}`}
+              className={`${champ} text-right tabular-nums ${erreurs.montant ? "border-alerte" : "border-filet-champ"}`}
             />
             {erreurs.montant && (
               <span id={`${id}-montant`} className="font-normal text-alerte">
@@ -1150,7 +1150,7 @@ function Regularisations({ tva }: { tva: DonneesTva }) {
               placeholder="Ex. : écart du T2 après dépôt"
               aria-invalid={erreurs.motif ? true : undefined}
               aria-describedby={erreurs.motif ? `${id}-motif` : undefined}
-              className={`${champ} ${erreurs.motif ? "border-danger-500" : "border-filet-champ"}`}
+              className={`${champ} ${erreurs.motif ? "border-alerte" : "border-filet-champ"}`}
             />
             {erreurs.motif && (
               <span id={`${id}-motif`} className="font-normal text-alerte">
@@ -1249,7 +1249,7 @@ function Depot({ tva }: { tva: DonneesTva }) {
       <div className={`${carte} flex flex-col gap-3 p-4 text-sm`} data-testid="depot">
         {decl ? (
           <>
-            <p className={`m-0 font-bold ${decl.en_retard ? "text-ton-erreur" : "text-lichen-700"}`}>
+            <p className={`m-0 font-bold ${decl.en_retard ? "text-ton-erreur" : "text-ton-succes"}`}>
               Déposée le {jourLong(decl.filed_on)}, {decl.en_retard ? `après l'échéance du ${jourLong(decl.due_on)}` : `dans les délais (échéance le ${jourLong(decl.due_on)})`}.
             </p>
             <p className="m-0 text-encre-douce">
@@ -1395,7 +1395,7 @@ function GestesDepot({ tva, restitution }: { tva: DonneesTva; restitution: boole
       </p>
       <form onSubmit={envoyer} aria-label={decl ? "Suivre le dépôt" : "Inscrire le dépôt"} noValidate className="grid items-end gap-4 sm:grid-cols-3">
         {erreur && (
-          <p ref={alerte} id={`${id}-erreur`} role="alert" tabIndex={-1} className="m-0 rounded-xl bg-tuile-rose px-3 py-2 text-sm font-bold text-alerte focus:outline-none sm:col-span-3">
+          <p ref={alerte} id={`${id}-erreur`} role="alert" tabIndex={-1} className="m-0 rounded-xl bg-tuile-rose px-3 py-2 text-sm font-bold text-ton-erreur focus:outline-none sm:col-span-3">
             {erreur}
           </p>
         )}
@@ -1420,7 +1420,7 @@ function GestesDepot({ tva, restitution }: { tva: DonneesTva; restitution: boole
         (retrait ? (
           <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Retirer l'inscription du dépôt">
             <span className="text-sm text-encre">Retirer l'inscription du dépôt du {tva.filtres.trimestre.libelle} ? Les grilles figées sont perdues.</span>
-            <button type="button" onClick={() => void agir(() => retirerDepot(decl.id), "Inscription du dépôt retirée.", "L'inscription n'a pas pu être retirée. Réessaie.")} className={`${bouton} bg-danger-600 text-white`}>
+            <button type="button" onClick={() => void agir(() => retirerDepot(decl.id), "Inscription du dépôt retirée.", "L'inscription n'a pas pu être retirée. Réessaie.")} className={`${bouton} border-2 border-alerte bg-white text-alerte`}>
               Confirmer le retrait
             </button>
             <button type="button" onClick={() => setRetrait(false)} className={`${bouton} border border-encre/10 bg-white text-encre`}>

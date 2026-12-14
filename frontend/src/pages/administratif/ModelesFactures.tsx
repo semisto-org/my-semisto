@@ -228,7 +228,7 @@ function Editeur({
   return (
     <form onSubmit={enregistrer} noValidate className="flex flex-col gap-5 px-6 pb-[max(2rem,env(safe-area-inset-bottom))] pt-5" data-testid="edition-modele">
       {erreur && (
-        <div ref={alerte} tabIndex={-1} role="alert" className="rounded-xl bg-tuile-rose px-4 py-3 text-sm font-bold text-alerte focus:outline-none">
+        <div ref={alerte} tabIndex={-1} role="alert" className="rounded-xl bg-tuile-rose px-4 py-3 text-sm font-bold text-ton-erreur focus:outline-none">
           {erreur}
         </div>
       )}
@@ -252,7 +252,7 @@ function Editeur({
         <span id={`${uid}-corps`} className="text-xs font-bold text-texte-discret">
           Message
         </span>
-        <div className="rounded-lg border border-encre/20 bg-white">
+        <div className="rounded-lg border border-filet-champ bg-white">
           <EditeurRiche id={`${uid}-editeur`} label="Message" labelledBy={`${uid}-corps`} initial={modele.body} onChange={(html) => (corps.current = html)} />
         </div>
       </div>

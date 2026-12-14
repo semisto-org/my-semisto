@@ -207,12 +207,12 @@ function Remplissage({
         )}
       </div>
       {confirmer && (
-        <div className="flex flex-col gap-2 rounded-xl border border-brand-600/30 bg-tuile-lavande p-3">
+        <div className="flex flex-col gap-2 rounded-xl border border-alerte/30 bg-tuile-rose p-3">
           <p ref={question} tabIndex={-1} className="m-0 font-bold text-encre focus:outline-none">
             Annuler la session ? {inscrits === 0 ? "Aucune inscription à annuler" : inscrits === 1 ? "L'inscription est annulée" : `Les ${inscrits} inscriptions sont annulées`}, les paiements en ligne remboursés, et chacun est prévenu par email.
           </p>
           <div className="flex flex-wrap gap-2">
-            <button type="button" onClick={() => annuler(() => setConfirmer(false))} aria-disabled={occupe || undefined} className={`${bouton} bg-encre text-white`}>
+            <button type="button" onClick={() => annuler(() => setConfirmer(false))} aria-disabled={occupe || undefined} className={`${bouton} border-2 border-alerte bg-white text-alerte`}>
               {occupe ? "Annulation…" : "Annuler la session"}
             </button>
             <button
@@ -257,7 +257,7 @@ function CarteProposition({ x, titreRef, occupe, agir, annoncer }: PropsCarte) {
             <span>{x.formateur}</span>
             <span
               className={`rounded-full px-2 py-0.5 text-xs font-bold ring-1 ring-inset ${
-                membre ? "bg-success-50 text-success-700 ring-success-100" : "bg-tuile-ble text-ton-attention ring-humus-700/20"
+                membre ? "bg-tuile-pousse text-ton-succes ring-ton-succes/20" : "bg-tuile-ble text-ton-attention ring-ton-attention/20"
               }`}
             >
               {x.adhesion.libelle}
@@ -507,7 +507,7 @@ function Suppression({ page: p }: { page: PageDate }) {
   return (
     <section aria-labelledby="date-supprimer" className="flex max-w-2xl flex-col gap-2">
       {confirmer ? (
-        <div className="flex flex-col gap-2 rounded-2xl border border-brand-600/30 bg-tuile-lavande p-4">
+        <div className="flex flex-col gap-2 rounded-2xl border border-alerte/30 bg-tuile-rose p-4">
           <h2 id="date-supprimer" ref={question} tabIndex={-1} className="m-0 text-lg font-black text-encre focus:outline-none">
             Supprimer cette date ?
           </h2>
@@ -537,7 +537,7 @@ function Suppression({ page: p }: { page: PageDate }) {
                     ),
                 });
               }}
-              className={`${bouton} bg-encre text-white`}
+              className={`${bouton} border-2 border-alerte bg-white text-alerte`}
             >
               {supprimer.isPending ? "Suppression…" : "Supprimer la date"}
             </button>
@@ -565,7 +565,7 @@ function Suppression({ page: p }: { page: PageDate }) {
               setConfirmer(true);
               window.requestAnimationFrame(() => question.current?.focus());
             }}
-            className={`${petitBouton} self-start border-brand-600/40 text-prune`}
+            className={`${petitBouton} self-start border-2 border-alerte bg-white text-alerte`}
           >
             Supprimer la date
           </button>

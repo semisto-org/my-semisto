@@ -62,7 +62,7 @@ function Taux({ valeur, borne }: { valeur: number | null; borne: boolean }) {
   const largeur = Math.round((borne ? Math.min(valeur, 1) : valeur) * 100);
   return (
     <span className="inline-flex items-center gap-2 md:justify-end">
-      <span aria-hidden="true" className="inline-block h-1.5 w-12 overflow-hidden rounded-full bg-loam-900/10">
+      <span aria-hidden="true" className="inline-block h-1.5 w-12 overflow-hidden rounded-full bg-encre/10">
         <span className="block h-full rounded-full bg-encre" style={{ width: `${largeur}%` }} />
       </span>
       <span className="font-bold tabular-nums text-encre">{taux(valeur)}</span>
@@ -106,7 +106,7 @@ function Groupe({ g }: { g: GroupeRemplissage }) {
   const nom = g.type?.nom ?? "Sans type";
   return (
     <section aria-labelledby={`groupe-${g.type?.id ?? "sans-type"}`} className={`${carte} overflow-hidden`} data-testid="groupe">
-      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-encre/10 bg-loam-900/[.03] px-5 py-3">
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-encre/10 bg-encre/[.03] px-5 py-3">
         <h2 id={`groupe-${g.type?.id ?? "sans-type"}`} className="m-0 flex min-w-0 items-center gap-2 text-lg font-black text-encre">
           <Pastille couleur={g.type?.couleur ?? null} />
           <span className="[overflow-wrap:anywhere]">{nom}</span>
@@ -148,7 +148,7 @@ function Groupe({ g }: { g: GroupeRemplissage }) {
 
 function Ligne({ l }: { l: LigneRemplissage }) {
   return (
-    <li className={`border-b border-encre/10 px-5 py-3 last:border-0 ${l.annulee ? "bg-loam-900/[.03]" : ""}`} data-testid="ligne" data-annulee={l.annulee || undefined}>
+    <li className={`border-b border-encre/10 px-5 py-3 last:border-0 ${l.annulee ? "bg-encre/[.03]" : ""}`} data-testid="ligne" data-annulee={l.annulee || undefined}>
       <dl className={`m-0 ${colonnes}`}>
         <div className="col-span-2 min-w-0 md:col-span-1">
           <dt className="sr-only">Activité</dt>
@@ -156,12 +156,12 @@ function Ligne({ l }: { l: LigneRemplissage }) {
             <Lien
               url={l.url}
               className={`inline-flex min-h-11 items-center font-bold underline-offset-2 hover:underline [overflow-wrap:anywhere] ${focus} ${
-                l.annulee ? "text-texte-discret line-through decoration-loam-400" : "text-encre"
+                l.annulee ? "text-texte-discret line-through decoration-encre/40" : "text-encre"
               }`}
             >
               {l.nom}
             </Lien>
-            {l.annulee && <span className="whitespace-nowrap rounded-full bg-loam-900/10 px-2 py-0.5 text-xs font-bold text-encre-douce">Annulée</span>}
+            {l.annulee && <span className="whitespace-nowrap rounded-full bg-encre/10 px-2 py-0.5 text-xs font-bold text-encre-douce">Annulée</span>}
           </dd>
         </div>
         <Cellule libelle="Dates">{l.dates ?? <span className="text-texte-discret">Pas de date</span>}</Cellule>

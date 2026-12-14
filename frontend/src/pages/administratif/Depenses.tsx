@@ -69,7 +69,7 @@ const STATUTS: Record<string, string> = {
   planned: "bg-encre/7 text-encre-douce",
   processing: "bg-tuile-ble text-ton-attention",
   ready_for_payment: "bg-tuile-lavande text-prune",
-  paid: "bg-success-50 text-success-700",
+  paid: "bg-tuile-pousse text-ton-succes",
 };
 
 export function Depenses() {
@@ -184,7 +184,7 @@ function definitions(liste: ListeDepenses, params: URLSearchParams, cellule: Cel
     d.supplier || d.especes ? (
       <span className="flex min-w-0 items-center gap-1.5">
         {d.supplier && (
-          <Lien url={d.supplier.url} className={`inline-flex min-h-11 min-w-0 items-center truncate text-encre underline decoration-loam-300 underline-offset-2 ${focus}`}>
+          <Lien url={d.supplier.url} className={`inline-flex min-h-11 min-w-0 items-center truncate text-encre underline decoration-encre/30 underline-offset-2 ${focus}`}>
             {d.supplier.nom}
           </Lien>
         )}
@@ -195,7 +195,7 @@ function definitions(liste: ListeDepenses, params: URLSearchParams, cellule: Cel
     d.poles.length ? (
       <span className="flex gap-1">
         {d.poles.map((p) => (
-          <span key={p.id} className="rounded-md bg-lichen-100 px-1.5 text-xs font-bold leading-5 text-lichen-700">
+          <span key={p.id} className="rounded-md bg-tuile-pousse px-1.5 text-xs font-bold leading-5 text-ton-succes">
             {p.nom}
           </span>
         ))}

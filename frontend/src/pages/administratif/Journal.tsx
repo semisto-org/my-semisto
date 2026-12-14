@@ -191,7 +191,7 @@ function Evenement({ ev }: { ev: EvenementPiece }) {
         <ul className="m-0 mt-1 flex list-none flex-col gap-0.5 p-0 text-xs text-encre-douce">
           {ev.changements.map((c, i) => (
             <li key={i}>
-              <span className="text-texte-discret">{c.champ} :</span> <del className="decoration-loam-400">{c.avant}</del> <span aria-hidden="true">→ </span>
+              <span className="text-texte-discret">{c.champ} :</span> <del className="decoration-encre/40">{c.avant}</del> <span aria-hidden="true">→ </span>
               <span className="sr-only">devient </span>
               <ins className="font-bold text-encre no-underline">{c.apres}</ins>
             </li>

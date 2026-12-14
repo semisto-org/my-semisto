@@ -39,7 +39,7 @@ export function Dialogue({ titre, onFermer, children }: { titre: string; onFerme
 
   return createPortal(
     <div
-      className="fixed inset-0 z-[60] flex items-center justify-center bg-loam-900/40 p-4"
+      className="fixed inset-0 z-[60] flex items-center justify-center bg-encre/40 p-4"
       onMouseDown={(e) => {
         if (e.target === e.currentTarget) onFermer();
       }}

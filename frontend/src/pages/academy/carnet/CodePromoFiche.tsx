@@ -70,7 +70,7 @@ function Champ({ id, libelle, indice, erreur, children }: { id: string; libelle:
         </p>
       )}
       {erreur && (
-        <p id={`${id}-erreur`} className="m-0 text-sm font-bold text-red-700">
+        <p id={`${id}-erreur`} className="m-0 text-sm font-bold text-alerte">
           {erreur}
         </p>
       )}
@@ -145,7 +145,7 @@ function Formulaire({ d }: { d: FicheCodePromo }) {
   return (
     <form onSubmit={envoyer} noValidate aria-label={c ? "Modifier le code promo" : "Nouveau code promo"} className={`${carte} flex max-w-2xl flex-col gap-5 p-4 sm:p-6`}>
       {erreurs.length > 0 && (
-        <div ref={refErreurs} tabIndex={-1} role="alert" className={`rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800 ${focus}`}>
+        <div ref={refErreurs} tabIndex={-1} role="alert" className={`rounded-lg border border-alerte/30 bg-tuile-rose p-3 text-sm text-ton-erreur ${focus}`}>
           <p className="m-0 font-bold">Le code n'est pas enregistré.</p>
           <ul className="m-0 mt-1 pl-5">
             {erreurs.map((m) => (
@@ -341,23 +341,23 @@ function Suppression({ d }: { d: FicheCodePromo }) {
             setOuvert(true);
             window.requestAnimationFrame(() => titre.current?.focus());
           }}
-          className={`${bouton} border border-brand-600/40 text-prune`}
+          className={`${bouton} border-2 border-alerte bg-white text-alerte`}
         >
           Supprimer
         </button>
       ) : (
-        <section aria-labelledby="supprimer-code-titre" className="w-full rounded-xl border border-brand-600/30 bg-tuile-lavande p-4">
+        <section aria-labelledby="supprimer-code-titre" className="w-full rounded-xl border border-alerte/30 bg-tuile-rose p-4">
           <h2 id="supprimer-code-titre" ref={titre} tabIndex={-1} className="m-0 break-words text-lg font-black text-encre focus:outline-none">
             Supprimer le code « {c.code} » ?
           </h2>
           <p className="mb-3 mt-1 text-encre">Le code n'a jamais servi. Il ne pourra pas être récupéré.</p>
           {erreur && (
-            <p role="alert" className="mb-3 mt-0 font-bold text-encre">
+            <p role="alert" className="mb-3 mt-0 font-bold text-ton-erreur">
               {erreur}
             </p>
           )}
           <div className="flex flex-wrap gap-2">
-            <button type="button" onClick={confirmer} aria-disabled={supprimer.isPending || undefined} className={`${bouton} bg-encre text-white aria-disabled:opacity-60`}>
+            <button type="button" onClick={confirmer} aria-disabled={supprimer.isPending || undefined} className={`${bouton} border-2 border-alerte bg-white text-alerte aria-disabled:opacity-60`}>
               {supprimer.isPending ? "Suppression…" : "Supprimer le code"}
             </button>
             <button

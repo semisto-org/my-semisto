@@ -158,7 +158,7 @@ function definitions(liste: ListeVentes, params: URLSearchParams, cellule: Cellu
     buyer: {
       rendu: (d) =>
         d.buyer.url ? (
-          <Lien url={d.buyer.url} className={`inline-flex min-h-11 min-w-0 items-center truncate text-encre underline decoration-loam-300 underline-offset-2 ${focus}`}>
+          <Lien url={d.buyer.url} className={`inline-flex min-h-11 min-w-0 items-center truncate text-encre underline decoration-encre/30 underline-offset-2 ${focus}`}>
             {d.buyer.nom}
           </Lien>
         ) : (
@@ -363,7 +363,7 @@ function Fiche({
                       {r.numero ?? "Sans numéro"}
                     </Link>
                     <span className="text-xs text-encre-douce">TVA {r.taux}</span>
-                    {r.rapprochee && <span className="rounded-md bg-success-50 px-1.5 text-xs font-bold text-success-700">Rapprochée</span>}
+                    {r.rapprochee && <span className="rounded-md bg-tuile-pousse px-1.5 text-xs font-bold text-ton-succes">Rapprochée</span>}
                   </span>
                   <span className="tabular-nums">{euros(r.total_cents)}</span>
                 </li>

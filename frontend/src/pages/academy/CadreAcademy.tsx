@@ -137,7 +137,7 @@ function Onglets({ onglets, actif, sous, sousActif, rubrique }: { onglets: Ongle
             aria-current={courant ? "page" : undefined}
             className={`inline-flex min-h-11 items-center whitespace-nowrap rounded-full px-3 no-underline ${focus} ${
               petit ? "text-sm" : "text-[15px]"
-            } ${courant ? "bg-encre font-bold text-white" : "text-encre-douce hover:bg-loam-900/5"}`}
+            } ${courant ? "bg-encre font-bold text-white" : "text-encre-douce hover:bg-survol-liste"}`}
           >
             {o.libelle}
           </Lien>

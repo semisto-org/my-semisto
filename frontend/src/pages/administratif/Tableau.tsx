@@ -222,7 +222,7 @@ function MenuColonnes({ colonnes, onColonnes }: { colonnes: Colonnes; onColonnes
     changer(ordre, colonnes.masquees);
   };
 
-  const petit = `inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg text-encre-douce hover:bg-loam-900/5 aria-disabled:opacity-40 ${focus}`;
+  const petit = `inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg text-encre-douce hover:bg-survol-liste aria-disabled:opacity-40 ${focus}`;
 
   return (
     <div

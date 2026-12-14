@@ -21,8 +21,8 @@ const secondaire = `${bouton} border border-encre/20 bg-white text-encre`;
 
 export const pastilleStatut: Record<string, string> = {
   sending: "bg-fond-vide text-encre-douce ring-encre/10",
-  sent: "bg-feuille-50 text-feuille-700 ring-feuille-200",
-  failed: "bg-tuile-rose text-ton-erreur ring-danger-200",
+  sent: "bg-tuile-pousse text-ton-succes ring-ton-succes/20",
+  failed: "bg-tuile-rose text-ton-erreur ring-alerte/30",
 };
 
 export function Emails() {
@@ -161,12 +161,12 @@ function Ecrits({ page, annoncer }: { page: PageEmails; annoncer: (t: string) =>
       )}
 
       {page.catch_ups.length > 0 && (
-        <div className="rounded-2xl border border-ton-attention/20 bg-humus-50/70 p-4" data-testid="rattrapages">
+        <div className="rounded-2xl border border-ton-attention/20 bg-tuile-ble/70 p-4" data-testid="rattrapages">
           <h4 className="m-0 text-[15px] font-bold text-ton-attention">À rattraper</h4>
           <p className="m-0 mt-0.5 text-sm text-ton-attention">
             Ces personnes se sont inscrites après un envoi : elles n'ont pas reçu ces e-mails. Chacun leur est renvoyé à elles seules.
           </p>
-          <ul className="m-0 mt-3 flex list-none flex-col divide-y divide-humus-100 p-0">
+          <ul className="m-0 mt-3 flex list-none flex-col divide-y divide-ton-attention/10 p-0">
             {page.catch_ups.map((c) => (
               <li key={c.registration_id} className="flex flex-wrap items-center justify-between gap-2 py-2" data-testid="rattrapage">
                 <p className="m-0 min-w-0 text-[15px] [overflow-wrap:anywhere]">
@@ -393,7 +393,7 @@ function Matrice({ page }: { page: PageEmails }) {
                 {r.cells.map((c, i) => (
                   <td key={page.matrix.kinds[i]?.value ?? i} className="px-3 py-1.5 text-center" data-kind={page.matrix.kinds[i]?.value}>
                     {c ? (
-                      <span title={`Envoyé le ${c.label}`} className="relative inline-block rounded-md bg-feuille-50 px-2 py-1 font-semibold text-feuille-700">
+                      <span title={`Envoyé le ${c.label}`} className="relative inline-block rounded-md bg-tuile-pousse px-2 py-1 font-semibold text-ton-succes">
                         <span aria-hidden="true">✓</span>
                         <span className="sr-only">Envoyé le {c.label}</span>
                       </span>
@@ -441,7 +441,7 @@ function AVenir({ page }: { page: PageEmails }) {
               key={s.kind}
               data-testid="reglage"
               data-enabled={s.enabled}
-              className={`rounded-full px-3 py-1 text-sm font-semibold ring-1 ring-inset ${s.enabled ? "bg-feuille-50 text-feuille-700 ring-feuille-200" : "bg-fond-vide text-texte-discret ring-encre/10"}`}
+              className={`rounded-full px-3 py-1 text-sm font-semibold ring-1 ring-inset ${s.enabled ? "bg-tuile-pousse text-ton-succes ring-ton-succes/20" : "bg-fond-vide text-texte-discret ring-encre/10"}`}
             >
               {s.label}
               {!s.enabled && s.off && <span className="font-normal">, {s.off}</span>}

@@ -89,7 +89,7 @@ export function DemandesEffectif({ liste }: { liste: ListeMembres }) {
   };
 
   return (
-    <section aria-labelledby={titreId} className={`${carte} flex flex-col gap-3 border border-lichen-200 p-5`} data-testid="demandes-effectif">
+    <section aria-labelledby={titreId} className={`${carte} flex flex-col gap-3 border border-ton-succes/20 p-5`} data-testid="demandes-effectif">
       <h2 id={titreId} ref={titre} tabIndex={-1} className="m-0 text-base font-black text-encre focus:outline-none">
         {demandes.length === 0
           ? "Demandes pour devenir membre effectif"
@@ -97,7 +97,7 @@ export function DemandesEffectif({ liste }: { liste: ListeMembres }) {
             ? "1 demande pour devenir membre effectif"
             : `${demandes.length} demandes pour devenir membre effectif`}
       </h2>
-      <p role="status" className="m-0 text-sm text-success-700 empty:hidden">
+      <p role="status" className="m-0 text-sm text-ton-succes empty:hidden">
         {annonce}
       </p>
       {erreur && (
@@ -351,7 +351,7 @@ export function EnvoisGroupes({ liste }: { liste: ListeMembres }) {
           <span aria-hidden="true">{ouvert ? "▴" : "▾"}</span>
         </button>
       </h2>
-      <p role="status" className="m-0 text-sm text-success-700 empty:hidden">
+      <p role="status" className="m-0 text-sm text-ton-succes empty:hidden">
         {annonce}
       </p>
       {erreur && (

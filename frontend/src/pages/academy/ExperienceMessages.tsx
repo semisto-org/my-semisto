@@ -30,7 +30,7 @@ export function ExperienceMessages() {
         (p.fils.length === 0 ? (
           <p className={`${carte} m-0 p-6 text-encre-douce`}>Aucun message échangé pour l'instant.</p>
         ) : (
-          <ul aria-label="Fils de messages" className={`${carte} m-0 list-none divide-y divide-loam-900/10 p-0`}>
+          <ul aria-label="Fils de messages" className={`${carte} m-0 list-none divide-y divide-encre/10 p-0`}>
             {p.fils.map((f) => (
               <li key={f.id}>
                 <Link
@@ -49,7 +49,7 @@ export function ExperienceMessages() {
                     <span className="break-words text-sm text-encre-douce">{f.extrait}</span>
                   </span>
                   <span className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-texte-discret">
-                    {f.a_repondre && <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-bold text-amber-800">À répondre</span>}
+                    {f.a_repondre && <span className="rounded-full bg-tuile-ble px-2 py-0.5 text-xs font-bold text-ton-attention">À répondre</span>}
                     <span>{f.messages_libelle}</span>
                     <span>{dateEtHeure(f.dernier_le)}</span>
                   </span>

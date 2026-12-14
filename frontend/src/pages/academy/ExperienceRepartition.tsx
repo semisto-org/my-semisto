@@ -117,7 +117,7 @@ function Repartition({ p, publiee }: { p: PageRepartition; publiee: (libelle: st
   return (
     <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
       <section aria-labelledby="repartition-nouvelle" className={`${carte} flex min-w-0 flex-col gap-5 p-4 sm:p-6`}>
-        <p className={`m-0 text-sm ${p.en_vigueur ? "text-encre-douce" : "font-bold text-amber-800"}`}>
+        <p className={`m-0 text-sm ${p.en_vigueur ? "text-encre-douce" : "font-bold text-ton-attention"}`}>
           {p.en_vigueur
             ? `En vigueur : ${p.en_vigueur.libelle} depuis le ${jourLong(p.en_vigueur.depuis)} (pot du projet : ${p.en_vigueur.pot}).`
             : "Aucune répartition publiée : le décompte des sessions ne peut pas encore se calculer."}

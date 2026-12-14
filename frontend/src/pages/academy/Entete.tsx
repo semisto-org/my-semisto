@@ -63,7 +63,7 @@ export function OngletsAcademy({ onglets, sous }: { onglets: Onglet[]; sous: Ong
             aria-current={actif ? "page" : undefined}
             className={`inline-flex min-h-11 items-center whitespace-nowrap rounded-full px-3 no-underline ${focus} ${
               petit ? "text-sm" : "text-[15px]"
-            } ${actif ? "bg-encre font-bold text-white" : "text-encre-douce hover:bg-loam-900/5"}`}
+            } ${actif ? "bg-encre font-bold text-white" : "text-encre-douce hover:bg-survol-liste"}`}
           >
             {o.libelle}
           </Lien>

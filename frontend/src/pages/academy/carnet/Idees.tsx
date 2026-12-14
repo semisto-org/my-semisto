@@ -67,7 +67,7 @@ export function surligner(texte: string, mots: string[]): ReactNode {
       const bout = lettres.slice(debut, i).join("");
       morceaux.push(
         marque[debut] ? (
-          <mark key={debut} className="rounded-sm bg-humus-200 text-encre">
+          <mark key={debut} className="rounded-sm bg-tuile-ble text-encre">
             {bout}
           </mark>
         ) : (
@@ -151,7 +151,7 @@ function Carnet({ d, chargement }: { d: DonneesIdees; chargement: boolean }) {
       <p role="status" aria-busy={chargement} className="m-0 text-sm text-texte-discret empty:sr-only" data-testid="idees-compte">
         {filtre ? compte(d.idees.length, d.total) : ""}
       </p>
-      <p ref={statut} tabIndex={-1} role="status" className="m-0 text-sm font-semibold text-lichen-700 focus:outline-none empty:sr-only" data-testid="idees-annonce">
+      <p ref={statut} tabIndex={-1} role="status" className="m-0 text-sm font-semibold text-ton-succes focus:outline-none empty:sr-only" data-testid="idees-annonce">
         {annonce}
       </p>
 
@@ -238,7 +238,7 @@ function Carte({ idee, mots, activite, onSupprimee }: { idee: Idee; mots: string
         </h2>
         {idee.categorie && (
           <Link to={filtrer("category", idee.categorie)} className={`${puce} shrink-0`} data-testid="idee-categorie">
-            <span className="rounded-full bg-tuile-lavande px-2 py-0.5 text-xs font-semibold text-prune hover:bg-brand-100">
+            <span className="rounded-full bg-tuile-lavande px-2 py-0.5 text-xs font-semibold text-prune hover:bg-tuile-lavande">
               <span className="sr-only">Voir les idées </span>
               {idee.categorie}
             </span>
@@ -251,7 +251,7 @@ function Carte({ idee, mots, activite, onSupprimee }: { idee: Idee; mots: string
           {idee.tags.map((t) => (
             <li key={t}>
               <Link to={filtrer("tag", t)} className={puce} data-testid="idee-tag">
-                <span className="rounded-full bg-loam-900/5 px-2 py-0.5 text-xs text-encre-douce hover:bg-loam-900/10">
+                <span className="rounded-full bg-encre/5 px-2 py-0.5 text-xs text-encre-douce hover:bg-encre/10">
                   <span className="sr-only">Voir les idées </span>#{t}
                 </span>
               </Link>
@@ -259,13 +259,13 @@ function Carte({ idee, mots, activite, onSupprimee }: { idee: Idee; mots: string
           ))}
         </ul>
       )}
-      <div className="mt-auto flex flex-wrap items-center justify-between gap-x-3 border-t border-loam-900/5 pt-1 text-sm">
+      <div className="mt-auto flex flex-wrap items-center justify-between gap-x-3 border-t border-encre/5 pt-1 text-sm">
         <button
           ref={promouvoirBtn}
           type="button"
           aria-haspopup="dialog"
           onClick={() => setOuvert("promouvoir")}
-          className={`inline-flex min-h-11 items-center font-semibold text-feuille-700 hover:text-feuille-800 ${focus}`}
+          className={`inline-flex min-h-11 items-center font-semibold text-ton-succes hover:text-ton-succes ${focus}`}
           data-testid="idee-promouvoir"
         >
           En faire une activité
@@ -279,7 +279,7 @@ function Carte({ idee, mots, activite, onSupprimee }: { idee: Idee; mots: string
             type="button"
             aria-haspopup="dialog"
             onClick={() => setOuvert("supprimer")}
-            className={`inline-flex min-h-11 items-center text-texte-discret hover:text-danger-600 ${focus}`}
+            className={`inline-flex min-h-11 items-center text-texte-discret hover:text-alerte ${focus}`}
             data-testid="idee-supprimer"
           >
             Supprimer<span className="sr-only"> « {idee.titre} »</span>
@@ -367,7 +367,7 @@ function Promouvoir({ idee, activite, onFermer }: { idee: Idee; activite: string
           <button type="submit" aria-disabled={promouvoir.isPending} className={`${bouton} bg-encre text-white aria-disabled:opacity-60`} data-testid="idee-promouvoir-confirmer">
             {promouvoir.isPending ? "Création…" : "Créer l'activité"}
           </button>
-          <button type="button" onClick={onFermer} className={`${bouton} text-encre-douce hover:bg-loam-900/5`}>
+          <button type="button" onClick={onFermer} className={`${bouton} text-encre-douce hover:bg-survol-liste`}>
             Annuler
           </button>
         </div>
@@ -393,12 +393,12 @@ function Supprimer({ idee, onFermer, onSupprimee }: { idee: Idee; onFermer: () =
           onClick={() => {
             if (!supprimer.isPending) supprimer.mutate(idee.id, { onSuccess: onSupprimee });
           }}
-          className={`${bouton} bg-danger-600 text-white aria-disabled:opacity-60`}
+          className={`${bouton} border-2 border-alerte bg-white text-alerte aria-disabled:opacity-60`}
           data-testid="idee-supprimer-confirmer"
         >
           {supprimer.isPending ? "Suppression…" : "Supprimer"}
         </button>
-        <button type="button" onClick={onFermer} className={`${bouton} text-encre-douce hover:bg-loam-900/5`}>
+        <button type="button" onClick={onFermer} className={`${bouton} text-encre-douce hover:bg-survol-liste`}>
           Annuler
         </button>
       </div>

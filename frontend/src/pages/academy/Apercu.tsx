@@ -293,7 +293,7 @@ function LigneSeance({ s }: { s: SeanceApercu }) {
         {s.annulee ? (
           <span className="mt-0.5 inline-block rounded-full bg-tuile-rose px-2 py-0.5 text-xs font-bold text-ton-erreur">Annulée</span>
         ) : (
-          s.logistique && <span className="mt-0.5 inline-block rounded-full bg-feuille-50 px-2 py-0.5 text-xs font-bold text-feuille-700">Logistique</span>
+          s.logistique && <span className="mt-0.5 inline-block rounded-full bg-tuile-pousse px-2 py-0.5 text-xs font-bold text-ton-succes">Logistique</span>
         )}
       </span>
       <span className="flex-none text-right">

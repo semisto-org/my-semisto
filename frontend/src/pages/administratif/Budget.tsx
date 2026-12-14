@@ -311,7 +311,7 @@ function BudgetExistant({
         data-testid="etat"
       >
         <div
-          className={`flex flex-col gap-1 rounded-2xl p-4 text-sm ${approuve ? "bg-lichen-100/60 text-lichen-700" : "bg-fond-vide text-encre-douce"}`}
+          className={`flex flex-col gap-1 rounded-2xl p-4 text-sm ${approuve ? "bg-tuile-pousse/60 text-ton-succes" : "bg-fond-vide text-encre-douce"}`}
           data-testid="bandeau"
         >
           <h2
@@ -588,7 +588,7 @@ function Rangee({
           </button>
         )}
         {confirmer && (
-          <div className="mt-2 flex flex-col gap-2 rounded-xl border border-danger-500/30 bg-tuile-rose p-2">
+          <div className="mt-2 flex flex-col gap-2 rounded-xl border border-alerte/30 bg-tuile-rose p-2">
             <p id={`${id}-confirmation`} className="m-0 text-xs text-encre">
               {r.confirmation_retrait}
             </p>
@@ -599,7 +599,7 @@ function Rangee({
                 aria-disabled={envoi || undefined}
                 aria-describedby={`${id}-confirmation`}
                 onClick={() => lancer(() => retirerLigne(r.ligne_id!), retiree)}
-                className={`${bouton} bg-danger-700 text-white`}
+                className={`${bouton} bg-alerte text-white`}
               >
                 Oui, retirer
               </button>
@@ -673,7 +673,7 @@ function Rangee({
         {montant(r.realise_cents)}
       </td>
       <td
-        className={`hidden whitespace-nowrap px-3 py-2 text-right sm:table-cell ${r.ecart_cents === 0 ? "text-texte-discret" : ecartDefavorable ? "text-ton-erreur" : "text-lichen-700"}`}
+        className={`hidden whitespace-nowrap px-3 py-2 text-right sm:table-cell ${r.ecart_cents === 0 ? "text-texte-discret" : ecartDefavorable ? "text-ton-erreur" : "text-ton-succes"}`}
       >
         {euros(r.ecart_cents)}
         {r.ecart_cents !== 0 && (
@@ -690,11 +690,11 @@ function Rangee({
               aria-hidden="true"
             >
               <div
-                className={`absolute inset-y-0 left-0 rounded-full ${r.defavorable && r.pourcent > 100 ? "bg-danger-500" : "bg-prune"}`}
+                className={`absolute inset-y-0 left-0 rounded-full ${r.defavorable && r.pourcent > 100 ? "bg-alerte" : "bg-prune"}`}
                 style={{ width: `${Math.min(r.pourcent, 100)}%` }}
               />
               <div
-                className="absolute inset-y-0 w-px bg-loam-500"
+                className="absolute inset-y-0 w-px bg-encre-douce"
                 style={{ left: `${budget.ecoule_pourcent}%` }}
               />
             </div>
@@ -935,13 +935,13 @@ function Approbation({
               ref={declencheur}
               type="button"
               onClick={() => setConfirmer(true)}
-              className={`${bouton} border border-danger-500/40 bg-white text-ton-erreur`}
+              className={`${bouton} border border-alerte/40 bg-white text-ton-erreur`}
             >
               Retirer l'approbation
             </button>
           </div>
         ) : (
-          <div className="flex flex-col gap-2 rounded-xl border border-danger-500/30 bg-tuile-rose p-3">
+          <div className="flex flex-col gap-2 rounded-xl border border-alerte/30 bg-tuile-rose p-3">
             <p id={`${id}-confirmation`} className="m-0 text-sm text-encre">
               {budget.confirmations.retirer}
             </p>
@@ -960,7 +960,7 @@ function Approbation({
                 onClick={() =>
                   lancer(() => retirerApprobation(budget.id), fait)
                 }
-                className={`${bouton} bg-danger-700 text-white`}
+                className={`${bouton} bg-alerte text-white`}
               >
                 Oui, retirer l'approbation
               </button>
@@ -1066,7 +1066,7 @@ function Notes({
             </button>
           </div>
         ) : (
-          <div className="flex flex-col gap-2 rounded-xl border border-danger-500/30 bg-tuile-rose p-3">
+          <div className="flex flex-col gap-2 rounded-xl border border-alerte/30 bg-tuile-rose p-3">
             <p id={`${id}-confirmation`} className="m-0 text-sm text-encre">
               {budget.confirmations.preremplir}
             </p>
@@ -1087,7 +1087,7 @@ function Notes({
                     poser(r, { focusEtat: true });
                   })
                 }
-                className={`${bouton} bg-danger-700 text-white`}
+                className={`${bouton} bg-alerte text-white`}
               >
                 Oui, remplacer les lignes
               </button>

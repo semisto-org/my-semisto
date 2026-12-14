@@ -211,7 +211,7 @@ function Champs({
         </p>
       )}
       {refus && (
-        <div id={`${uid}-refus`} ref={alerte} tabIndex={-1} role="alert" className="rounded-xl bg-tuile-rose px-4 py-3 text-sm font-bold text-alerte focus:outline-none">
+        <div id={`${uid}-refus`} ref={alerte} tabIndex={-1} role="alert" className="rounded-xl bg-tuile-rose px-4 py-3 text-sm font-bold text-ton-erreur focus:outline-none">
           {messageRefus(refus)}
         </div>
       )}
@@ -294,7 +294,7 @@ function Champs({
             value={v.amount_euros}
             onChange={(e) => poser("amount_euros", e.target.value)}
             disabled={lignes.length > 0}
-            className={`${champ} tabular-nums disabled:bg-fond-vide disabled:text-loam-600`}
+            className={`${champ} tabular-nums disabled:bg-fond-vide disabled:text-texte-discret`}
             {...aria("amount_euros", "amount_excl_vat_euros")}
           />
           {lignes.length > 0 && <span className="font-normal text-texte-discret">Avec des lignes, ce sont elles qui font le montant.</span>}

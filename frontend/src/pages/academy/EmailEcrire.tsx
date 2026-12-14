@@ -19,7 +19,7 @@ import { FilSession } from "./Presences";
 const legende = "m-0 p-0 text-[15px] font-extrabold text-encre";
 const aide = "m-0 text-sm text-texte-discret";
 const champ = `min-h-11 w-full rounded-xl border border-filet-champ bg-white px-3 text-[15px] text-encre ${focus}`;
-const caseACocher = `mt-0.5 size-5 shrink-0 accent-brand-700 ${focus}`;
+const caseACocher = `mt-0.5 size-5 shrink-0 accent-prune ${focus}`;
 const ligneCase = "flex min-h-11 items-start gap-3 py-1.5";
 const secondaire = `${bouton} border border-encre/20 bg-white text-encre`;
 
@@ -254,7 +254,7 @@ function Formulaire({ f, sessionId, repartir, viserAuMontage }: { f: FormulaireM
       )}
 
       {erreur && (
-        <p key={erreur.n} id={idErreur} ref={alerte} role="alert" tabIndex={-1} className="m-0 rounded-xl bg-tuile-rose px-4 py-3 font-bold text-alerte focus:outline-none" data-testid="ecrire-erreur">
+        <p key={erreur.n} id={idErreur} ref={alerte} role="alert" tabIndex={-1} className="m-0 rounded-xl bg-tuile-rose px-4 py-3 font-bold text-ton-erreur focus:outline-none" data-testid="ecrire-erreur">
           {erreur.texte}
         </p>
       )}
@@ -399,7 +399,7 @@ function Formulaire({ f, sessionId, repartir, viserAuMontage }: { f: FormulaireM
               if (choisis.length) setFichiers((l) => [...l, ...choisis]);
               e.target.value = "";
             }}
-            className={`min-h-11 text-[15px] text-encre-douce file:mr-3 file:min-h-11 file:rounded-full file:border file:border-loam-900/20 file:bg-white file:px-4 file:font-bold ${focus}`}
+            className={`min-h-11 text-[15px] text-encre-douce file:mr-3 file:min-h-11 file:rounded-full file:border file:border-encre/20 file:bg-white file:px-4 file:font-bold ${focus}`}
             data-testid="message-files-input"
           />
         </label>

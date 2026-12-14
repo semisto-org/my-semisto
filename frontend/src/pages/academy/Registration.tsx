@@ -354,7 +354,7 @@ function Inscription({ fiche, ecrit, annoncer }: Section) {
               Note interne
             </span>
             {ecrit && noteEditable ? (
-              <div className="rounded-lg border border-loam-400 bg-white">
+              <div className="rounded-lg border border-filet-champ bg-white">
                 <EditeurRiche id="reg-note" label="Note interne" labelledBy="reg-note-libelle" initial={f.internal_note_html} onChange={(h) => (note.current = h)} />
               </div>
             ) : (

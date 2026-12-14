@@ -63,13 +63,13 @@ const ECRAN: Ecran = {
 const avec = (params: URLSearchParams, changements: Record<string, string | null>) => avecBase(ECRAN.base, params, { geste: null, ...changements });
 
 const TONS_COTISATION: Record<string, string> = {
-  current: "bg-success-50 text-success-700",
+  current: "bg-tuile-pousse text-ton-succes",
   offered: "bg-tuile-lavande text-prune",
   pending: "bg-tuile-ble text-ton-attention",
   overdue: "bg-tuile-rose text-ton-erreur",
   none: "bg-encre/7 text-encre-douce",
 };
-const TONS_TYPE: Record<string, string> = { effectif: "bg-lichen-50 text-lichen-700" };
+const TONS_TYPE: Record<string, string> = { effectif: "bg-tuile-pousse text-ton-succes" };
 const tonType = (cle: string) => TONS_TYPE[cle] ?? "bg-encre/7 text-encre-douce";
 const tonCotisation = (cle: string) => TONS_COTISATION[cle] ?? "bg-encre/7 text-encre-douce";
 
@@ -262,7 +262,7 @@ function Filtre({
                 to={avec(params, { [cle]: o.cle, piece: null })}
                 aria-current={actif ? "page" : undefined}
                 className={`inline-flex min-h-11 items-center gap-2 whitespace-nowrap rounded-full px-3 text-[15px] no-underline ${focus} ${
-                  actif ? "bg-encre font-bold text-white" : "text-encre-douce hover:bg-loam-900/5"
+                  actif ? "bg-encre font-bold text-white" : "text-encre-douce hover:bg-survol-liste"
                 }`}
               >
                 {o.libelle}
@@ -427,7 +427,7 @@ function TiroirNouveauMembre({
         </header>
         <form onSubmit={envoyer} aria-labelledby={titreId} className="flex flex-col gap-4 px-6 pb-[max(2rem,env(safe-area-inset-bottom))] pt-5" noValidate data-testid="nouveau-membre">
           {erreur && (
-            <p ref={alerte} id={`${uid}-erreur`} role="alert" tabIndex={-1} className="m-0 rounded-xl bg-tuile-rose px-3 py-2 text-sm text-alerte focus:outline-none">
+            <p ref={alerte} id={`${uid}-erreur`} role="alert" tabIndex={-1} className="m-0 rounded-xl bg-tuile-rose px-3 py-2 text-sm text-ton-erreur focus:outline-none">
               {erreur}
             </p>
           )}
@@ -586,7 +586,7 @@ function Fiche({
           {r?.rappel_possible && ouvreur("rappel", "Envoyer un rappel")}
           {!m.compte && ouvreur("compte", "Créer le compte")}
         </div>
-        <p role="status" className="m-0 mt-2 text-sm text-success-700 empty:hidden">
+        <p role="status" className="m-0 mt-2 text-sm text-ton-succes empty:hidden">
           {annonce}
         </p>
         {erreur && (
@@ -1085,7 +1085,7 @@ function Adresses({ membre: m, titreId, ouvrir }: { membre: FicheMembre; titreId
       <h3 id={`${titreId}-adresses`} ref={titre} tabIndex={-1} className="m-0 mb-2 text-sm font-black text-encre focus:outline-none">
         Adresses e-mail
       </h3>
-      <p role="status" className="m-0 mb-2 text-sm text-success-700 empty:hidden">
+      <p role="status" className="m-0 mb-2 text-sm text-ton-succes empty:hidden">
         {annonce}
       </p>
       {m.adresses.refus && (
@@ -1104,7 +1104,7 @@ function Adresses({ membre: m, titreId, ouvrir }: { membre: FicheMembre; titreId
           <li key={a.id} className="flex flex-col gap-2 py-2">
             <div className="flex flex-wrap items-center gap-2">
               <span className="min-w-0 break-all text-encre">{a.email}</span>
-              {a.confirmee ? <Pastille ton="bg-success-50 text-success-700">Confirmée</Pastille> : <Pastille ton="bg-tuile-ble text-ton-attention">En attente de confirmation</Pastille>}
+              {a.confirmee ? <Pastille ton="bg-tuile-pousse text-ton-succes">Confirmée</Pastille> : <Pastille ton="bg-tuile-ble text-ton-attention">En attente de confirmation</Pastille>}
             </div>
             {!m.adresses.refus && (
             <div className="flex flex-wrap gap-2">

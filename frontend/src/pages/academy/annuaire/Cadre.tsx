@@ -125,7 +125,7 @@ function Onglets({ onglets, sous, sousOnglet }: { onglets: Onglet[]; sous: Ongle
             aria-current={actif ? "page" : undefined}
             className={`inline-flex min-h-11 items-center whitespace-nowrap rounded-full px-3 no-underline ${focus} ${
               petit ? "text-sm" : "text-[15px]"
-            } ${actif ? "bg-encre font-bold text-white" : "text-encre-douce hover:bg-loam-900/5"}`}
+            } ${actif ? "bg-encre font-bold text-white" : "text-encre-douce hover:bg-survol-liste"}`}
           >
             {o.libelle}
           </Lien>
@@ -162,7 +162,7 @@ export function CelluleContact({ contact, action }: { contact: Identite; action?
       <div className="flex items-center gap-3">
         <span
           aria-hidden="true"
-          className={`flex h-9 w-9 flex-none items-center justify-center rounded-xl text-xs font-bold text-white ${contact.organisation ? "bg-humus-600" : "bg-encre"}`}
+          className={`flex h-9 w-9 flex-none items-center justify-center rounded-xl text-xs font-bold text-white ${contact.organisation ? "bg-prune" : "bg-encre"}`}
         >
           {contact.initiales}
         </span>
@@ -184,8 +184,8 @@ export function CellulesIndicateurs({ membre, visite }: { membre: boolean; visit
     <>
       <td className="px-3 py-2 align-top" data-testid="contact-asbl">
         {membre ? (
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-lichen-200 bg-lichen-100 px-2.5 py-0.5 text-xs font-semibold text-lichen-700">
-            <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-lichen-700" />
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-ton-succes/20 bg-tuile-pousse px-2.5 py-0.5 text-xs font-semibold text-ton-succes">
+            <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-ton-succes" />
             Membre
           </span>
         ) : (
@@ -253,7 +253,7 @@ export function Tableau({
   );
 }
 
-export const ligneTableau = "border-b border-loam-900/5 last:border-0";
+export const ligneTableau = "border-b border-encre/5 last:border-0";
 
 export function Vide({ titre, texte }: { titre: string; texte: string }) {
   return (

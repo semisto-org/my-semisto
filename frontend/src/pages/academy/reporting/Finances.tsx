@@ -28,7 +28,7 @@ function Contenu({ f }: { f: FinancesAcademy }) {
           Où en est l'argent
         </h2>
         <dl className="m-0 grid gap-3 sm:grid-cols-3" data-testid="statut">
-          <Tuile libelle="Encaissé" valeur={euros(statut.encaisse_cents)} teinte="text-feuille-600" />
+          <Tuile libelle="Encaissé" valeur={euros(statut.encaisse_cents)} teinte="text-encre" />
           <Tuile libelle="Attendu" valeur={euros(statut.attendu_cents)} teinte={teinteMontant(statut.attendu_cents, "text-encre")} aide="Pas encore exigible." />
           <Tuile
             libelle="En retard"
@@ -49,7 +49,7 @@ function Contenu({ f }: { f: FinancesAcademy }) {
           Bilan du hub
         </h2>
         <dl className="m-0 grid gap-3 sm:grid-cols-3" data-testid="totaux">
-          <Tuile libelle="Recettes" valeur={euros(totaux.recettes_cents)} teinte="text-feuille-600" />
+          <Tuile libelle="Recettes" valeur={euros(totaux.recettes_cents)} teinte="text-encre" />
           <Tuile libelle="Dépenses" valeur={euros(totaux.depenses_cents)} teinte="text-encre" />
           <Tuile libelle="Solde net" valeur={euros(totaux.solde_cents)} teinte={teinteSolde(totaux.solde_cents)} testid="solde" />
         </dl>
@@ -119,7 +119,7 @@ function ResteAEncaisser({ f }: { f: FinancesAcademy }) {
 function LigneResteAEncaisser({ r }: { r: LigneReste }) {
   return (
     <li className="border-b border-encre/10 last:border-0">
-      <Lien url={r.url} className={`flex min-h-11 flex-col gap-1 px-4 py-3 text-encre sm:flex-row sm:items-center sm:gap-3 no-underline hover:bg-loam-900/5 ${focus}`} data-testid="reste-ligne">
+      <Lien url={r.url} className={`flex min-h-11 flex-col gap-1 px-4 py-3 text-encre sm:flex-row sm:items-center sm:gap-3 no-underline hover:bg-survol-liste ${focus}`} data-testid="reste-ligne">
         <span className="min-w-0 flex-1">
           <span className="block font-bold [overflow-wrap:anywhere]">{r.nom}</span>
           <span className="block text-sm text-texte-discret">
@@ -187,7 +187,7 @@ function ParType({ groupes }: { groupes: BilanType[] }) {
                 <Montant libelle="Activités" className="text-encre-douce">
                   {g.activites}
                 </Montant>
-                <Montant libelle="Recettes" className={teinteMontant(g.recettes_cents, "text-feuille-600")}>
+                <Montant libelle="Recettes" className={teinteMontant(g.recettes_cents, "text-encre")}>
                   {euros(g.recettes_cents)}
                 </Montant>
                 <Montant libelle="Dépenses" className={teinteMontant(g.depenses_cents, "text-encre")}>
@@ -226,7 +226,7 @@ function ParActivite({ lignes }: { lignes: BilanActivite[] }) {
                     {r.type && <span className="block text-sm text-texte-discret">{r.type}</span>}
                   </dd>
                 </div>
-                <Montant libelle="Inscriptions" className={teinteMontant(r.inscriptions_cents, "text-feuille-600")}>
+                <Montant libelle="Inscriptions" className={teinteMontant(r.inscriptions_cents, "text-encre")}>
                   {euros(r.inscriptions_cents)}
                   {r.en_attente_cents > 0 && <span className="block text-sm text-ton-attention">+ {euros(r.en_attente_cents)} en attente</span>}
                 </Montant>

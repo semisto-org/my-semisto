@@ -38,7 +38,7 @@ const lien = `font-bold text-[var(--color-pole-heroes)] underline ${focus}`;
 const STATUTS: Record<string, string> = {
   submitted: "bg-tuile-ble text-ton-attention",
   approved: "bg-tuile-lavande text-prune",
-  paid: "bg-success-50 text-success-700",
+  paid: "bg-tuile-pousse text-ton-succes",
   rejected: "bg-tuile-rose text-ton-erreur",
 };
 const LIBELLES_STATUT: Record<string, string> = { submitted: "À valider", approved: "Approuvée", paid: "Payée", rejected: "Refusée" };
@@ -210,7 +210,7 @@ function Onglets({ liste }: { liste: ListeFraisKm }) {
                 to={avec(params, { status: o.cle, piece: null })}
                 aria-current={courant ? "page" : undefined}
                 className={`inline-flex min-h-11 items-center gap-2 whitespace-nowrap rounded-full px-3 text-[15px] no-underline ${focus} ${
-                  courant ? "bg-encre font-bold text-white" : "text-encre-douce hover:bg-loam-900/5"
+                  courant ? "bg-encre font-bold text-white" : "text-encre-douce hover:bg-survol-liste"
                 }`}
               >
                 {o.libelle} <span className={`text-xs tabular-nums ${courant ? "text-white/80" : "text-texte-discret"}`}>{o.nombre}</span>
@@ -263,7 +263,7 @@ function definitions(liste: ListeFraisKm, params: URLSearchParams, cellule: Cell
         <Link
           to={avec(params, { piece: String(n.id) })}
           data-ouvre-tiroir=""
-          className={`inline-flex min-h-11 items-center font-bold text-encre underline decoration-loam-300 underline-offset-2 hover:decoration-[var(--color-pole-heroes)] ${focus}`}
+          className={`inline-flex min-h-11 items-center font-bold text-encre underline decoration-encre/30 underline-offset-2 hover:decoration-[var(--color-pole-heroes)] ${focus}`}
         >
           {n.reference}
         </Link>
@@ -337,7 +337,7 @@ function TiroirNote({
 
 function Fermer({ onFermer }: { onFermer: () => void }) {
   return (
-    <button type="button" onClick={onFermer} className={`inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl text-encre-douce hover:bg-loam-900/5 ${focus}`}>
+    <button type="button" onClick={onFermer} className={`inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl text-encre-douce hover:bg-survol-liste ${focus}`}>
       <span aria-hidden="true" className="text-xl leading-none">
         ×
       </span>
@@ -511,13 +511,13 @@ function Fiche({
               type="button"
               aria-expanded={geste === "supprimer"}
               onClick={() => basculer("supprimer")}
-              className={`${bouton} border border-danger-200 bg-white text-ton-erreur`}
+              className={`${bouton} border border-alerte/20 bg-white text-ton-erreur`}
             >
               Supprimer
             </button>
           )}
         </div>
-        <p role="status" className="m-0 mt-2 text-sm text-success-700 empty:hidden">
+        <p role="status" className="m-0 mt-2 text-sm text-ton-succes empty:hidden">
           {annonce}
         </p>
         {erreur && (

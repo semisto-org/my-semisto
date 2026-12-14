@@ -31,7 +31,7 @@ const input = `min-h-11 w-full rounded-xl border border-filet-champ bg-white px-
 const fieldLabel = "flex min-w-0 flex-col gap-1 text-sm font-semibold text-encre-douce";
 
 const PILL: Record<string, string> = {
-  paid: "bg-success-50 text-success-700 ring-success-100",
+  paid: "bg-tuile-pousse text-ton-succes ring-ton-succes/20",
   overdue: "bg-tuile-rose text-ton-erreur ring-ton-erreur/15",
   partial: "bg-tuile-ble text-ton-attention ring-ton-attention/20",
   upcoming: "bg-fond-vide text-texte-discret ring-encre/10",
@@ -164,7 +164,7 @@ export function PaymentPlan({ registration: r, listId, reminderDays, ccEmail, an
                         "echeance",
                       )
                     }
-                    className={`${button} text-sm text-texte-discret hover:bg-loam-900/5 aria-disabled:opacity-60`}
+                    className={`${button} text-sm text-texte-discret hover:bg-survol-liste aria-disabled:opacity-60`}
                   >
                     Annuler
                   </button>
@@ -257,7 +257,7 @@ export function PaymentPlan({ registration: r, listId, reminderDays, ccEmail, an
                   setConfirming(true);
                 }}
                 aria-label={`Retirer l'échéancier de ${r.nom}`}
-                className={`${button} text-sm text-encre-douce hover:bg-loam-900/5`}
+                className={`${button} text-sm text-encre-douce hover:bg-survol-liste`}
               >
                 Retirer
               </button>
@@ -416,7 +416,7 @@ function PlanForm({
                     setFault(null);
                     focusAfter(fieldId(Math.min(i, rows.length - 2), "amount"));
                   }}
-                  className={`${button} min-w-11 px-2 text-texte-discret hover:bg-loam-900/5`}
+                  className={`${button} min-w-11 px-2 text-texte-discret hover:bg-survol-liste`}
                 >
                   <span aria-hidden="true">×</span>
                 </button>

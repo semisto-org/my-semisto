@@ -32,7 +32,7 @@ import { Tiroir } from "./Tiroir";
 // est signalée avant l'envoi (le serveur la refuserait de toute façon).
 
 const lien = `font-bold text-[var(--color-pole-heroes)] underline ${focus}`;
-const champ = `min-h-11 w-full rounded-xl border border-filet-champ bg-white px-3 text-[15px] text-encre disabled:bg-fond-vide disabled:text-loam-600 ${focus}`;
+const champ = `min-h-11 w-full rounded-xl border border-filet-champ bg-white px-3 text-[15px] text-encre disabled:bg-fond-vide disabled:text-texte-discret ${focus}`;
 const etiquette = "flex min-w-0 flex-col gap-1 text-xs font-bold text-texte-discret";
 
 const versDate = (iso: string) => {
@@ -276,7 +276,7 @@ function Solde({ caisse }: { caisse: DonneesCaisse }) {
       <dl className="m-0 mt-3 flex flex-col gap-1.5 border-t border-encre/7 pt-3 text-sm">
         <div className="flex items-center justify-between gap-3">
           <dt className="text-texte-discret">Total des entrées</dt>
-          <dd className="m-0 font-bold tabular-nums text-success-700">{euros(s.entrees)}</dd>
+          <dd className="m-0 font-bold tabular-nums text-encre">{euros(s.entrees)}</dd>
         </div>
         <div className="flex items-center justify-between gap-3">
           <dt className="text-texte-discret">Total des sorties</dt>
@@ -502,7 +502,7 @@ function definitions(c: DonneesCaisse, params: URLSearchParams, cellule: Cellule
     };
   const montant = (sens: "in" | "out") => (m: LigneMouvement) =>
     m.direction === sens ? (
-      <span className={`font-bold ${sens === "in" ? "text-success-700" : "text-ton-erreur"}`}>{euros(Math.abs(m.amount_cents))}</span>
+      <span className={`font-bold ${sens === "in" ? "text-encre" : "text-ton-erreur"}`}>{euros(Math.abs(m.amount_cents))}</span>
     ) : null;
   return {
     date: {
@@ -520,7 +520,7 @@ function definitions(c: DonneesCaisse, params: URLSearchParams, cellule: Cellule
           <Link
             to={avec(params, { mouvement: String(m.id) })}
             data-ouvre-tiroir=""
-            className={`inline-flex min-h-11 items-center font-bold text-encre underline decoration-loam-300 underline-offset-2 hover:decoration-[var(--color-pole-heroes)] ${focus}`}
+            className={`inline-flex min-h-11 items-center font-bold text-encre underline decoration-encre/30 underline-offset-2 hover:decoration-[var(--color-pole-heroes)] ${focus}`}
           >
             {m.counterpart || m.memo || "Sans tiers"}
           </Link>
@@ -568,7 +568,7 @@ function Fermer({ onFermer }: { onFermer: () => void }) {
     <button
       type="button"
       onClick={onFermer}
-      className={`inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl text-encre-douce hover:bg-loam-900/5 ${focus}`}
+      className={`inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl text-encre-douce hover:bg-survol-liste ${focus}`}
     >
       <span aria-hidden="true" className="text-xl leading-none">
         ×
@@ -636,7 +636,7 @@ function TiroirMouvement({
       <article className="flex flex-col" data-testid="fiche-mouvement">
         <header className="sticky top-0 z-10 border-b border-encre/7 bg-white px-6 pb-4 pt-[max(1rem,env(safe-area-inset-top))]">
           <div className="flex flex-wrap items-center gap-2 text-xs text-encre-douce">
-            <span className={`rounded-full px-2 py-0.5 font-bold ${m.direction === "in" ? "bg-success-50 text-success-700" : "bg-tuile-rose text-ton-erreur"}`}>
+            <span className={`rounded-full px-2 py-0.5 font-bold ${m.direction === "in" ? "bg-tuile-pousse text-ton-succes" : "bg-tuile-rose text-ton-erreur"}`}>
               {m.direction === "in" ? "Entrée" : "Sortie"}
             </span>
             <span>{jour(m.date)}</span>
@@ -670,13 +670,13 @@ function TiroirMouvement({
                 type="button"
                 aria-expanded={geste === "supprimer"}
                 onClick={() => (geste === "supprimer" ? refermer("supprimer") : setGeste("supprimer"))}
-                className={`${bouton} border border-danger-200 bg-white text-ton-erreur`}
+                className={`${bouton} border border-alerte/20 bg-white text-ton-erreur`}
               >
                 Supprimer
               </button>
             )}
           </div>
-          <p role="status" className="m-0 mt-2 text-sm text-success-700 empty:hidden">
+          <p role="status" className="m-0 mt-2 text-sm text-ton-succes empty:hidden">
             {annonce}
           </p>
         </header>

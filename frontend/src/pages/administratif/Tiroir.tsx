@@ -88,7 +88,7 @@ export function Tiroir({
         // Un clic sur le voile (hors du panneau) ferme.
         if (e.target === ref.current) fermer.current();
       }}
-      className="m-0 ml-auto h-dvh max-h-none w-full max-w-[34rem] overflow-y-auto bg-white p-0 shadow-[var(--shadow-modal)] backdrop:bg-loam-900/30 focus:outline-none"
+      className="m-0 ml-auto h-dvh max-h-none w-full max-w-[34rem] overflow-y-auto bg-white p-0 shadow-[var(--shadow-modal)] backdrop:bg-encre/30 focus:outline-none"
     >
       {children}
     </dialog>

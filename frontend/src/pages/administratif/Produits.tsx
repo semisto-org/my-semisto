@@ -118,7 +118,7 @@ function definitions(liste: ListeProduits, params: URLSearchParams, cellule: Cel
   const editable = editables<LigneProduit>(liste.colonnes.libelles, cellule);
   const fiche = (d: LigneProduit) => avec(params, { piece: String(d.id) });
   const etat = (d: LigneProduit) => (
-    <span className={`rounded-full px-2 py-0.5 text-xs font-bold ${d.active ? "bg-success-50 text-success-700" : "bg-encre/7 text-encre-douce"}`}>{d.active ? "Actif" : "Inactif"}</span>
+    <span className={`rounded-full px-2 py-0.5 text-xs font-bold ${d.active ? "bg-tuile-pousse text-ton-succes" : "bg-encre/7 text-encre-douce"}`}>{d.active ? "Actif" : "Inactif"}</span>
   );
   return {
     name: { rendu: editable("name", "name", (d) => <LibelleOuvrant to={fiche(d)} nom={d.name} />, (d) => d.valeurs.name, { type: "texte" }, { declencheur: "crayon" }) },
@@ -260,7 +260,7 @@ function FormulaireProduit({
       </header>
       <form onSubmit={envoyer} noValidate className="flex flex-col gap-5 px-6 pb-[max(2rem,env(safe-area-inset-bottom))] pt-5" data-testid="formulaire-produit">
         {refus && (
-          <div id={`${uid}-refus`} ref={alerte} tabIndex={-1} role="alert" className="rounded-xl bg-tuile-rose px-4 py-3 text-sm font-bold text-alerte focus:outline-none">
+          <div id={`${uid}-refus`} ref={alerte} tabIndex={-1} role="alert" className="rounded-xl bg-tuile-rose px-4 py-3 text-sm font-bold text-ton-erreur focus:outline-none">
             {messageRefus(refus)}
           </div>
         )}

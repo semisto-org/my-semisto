@@ -406,7 +406,7 @@ export function Formulaire({ fiche, onCree, retour }: { fiche: GabaritType; onCr
               />
               <span
                 aria-hidden="true"
-                className="block h-7 w-7 rounded-full ring-1 ring-inset ring-black/10 peer-checked:ring-2 peer-checked:ring-loam-900 peer-checked:ring-offset-2 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-brand-600"
+                className="block h-7 w-7 rounded-full ring-1 ring-inset ring-black/10 peer-checked:ring-2 peer-checked:ring-encre peer-checked:ring-offset-2 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-prune"
                 style={{ background: c.hex }}
               />
             </label>
@@ -602,7 +602,7 @@ export function Formulaire({ fiche, onCree, retour }: { fiche: GabaritType; onCr
       </Bloc>
 
       {erreurs.length > 0 && (
-        <div role="alert" className="rounded-xl border border-brand-600/30 bg-tuile-lavande p-3 text-encre">
+        <div role="alert" className="rounded-xl border border-alerte/30 bg-tuile-rose p-3 text-ton-erreur">
           <p className="m-0 font-bold">Le type d'activité n'est pas enregistré.</p>
           <ul className="mb-0 mt-1 pl-5">
             {erreurs.map((m) => (
@@ -708,23 +708,23 @@ function Suppression({ fiche }: { fiche: FicheType }) {
             setOuvert(true);
             window.requestAnimationFrame(() => titre.current?.focus());
           }}
-          className={`${bouton} border border-brand-600/40 text-prune`}
+          className={`${bouton} border-2 border-alerte bg-white text-alerte`}
         >
           Supprimer
         </button>
       ) : (
-        <section aria-labelledby="supprimer-titre" className="w-full rounded-xl border border-brand-600/30 bg-tuile-lavande p-4">
+        <section aria-labelledby="supprimer-titre" className="w-full rounded-xl border border-alerte/30 bg-tuile-rose p-4">
           <h2 id="supprimer-titre" ref={titre} tabIndex={-1} className="m-0 break-words text-lg font-black text-encre focus:outline-none">
             Supprimer « {fiche.nom} » ?
           </h2>
           <p className="mb-3 mt-1 text-encre">{impact}</p>
           {erreur && (
-            <p role="alert" className="mb-3 mt-0 font-bold text-encre">
+            <p role="alert" className="mb-3 mt-0 font-bold text-ton-erreur">
               {erreur}
             </p>
           )}
           <div className="flex flex-wrap gap-2">
-            <button type="button" onClick={confirmer} aria-disabled={supprimer.isPending || undefined} className={`${bouton} bg-encre text-white aria-disabled:opacity-60`}>
+            <button type="button" onClick={confirmer} aria-disabled={supprimer.isPending || undefined} className={`${bouton} border-2 border-alerte bg-white text-alerte aria-disabled:opacity-60`}>
               {supprimer.isPending ? "Suppression…" : "Supprimer le type"}
             </button>
             <button

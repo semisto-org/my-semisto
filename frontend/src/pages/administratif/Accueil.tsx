@@ -70,7 +70,7 @@ function ChoixPeriode({ accueil }: { accueil: AccueilAdministratif }) {
     { libelle: `Exercice ${annee}`, url: vers(null), courant: actif === "exercice" },
   ];
   return (
-    <nav aria-label="Période des indicateurs" className="inline-flex rounded-full bg-loam-900/5 p-1">
+    <nav aria-label="Période des indicateurs" className="inline-flex rounded-full bg-encre/5 p-1">
       <ul className="m-0 flex list-none gap-1 p-0">
         {options.map((o) => (
           <li key={o.libelle}>
@@ -193,7 +193,7 @@ function Ecart({ pct, annee, inverse = false }: { pct: number | null; annee: num
   if (pct === null) return null;
   const bon = inverse ? pct <= 0 : pct >= 0;
   return (
-    <p className={`mb-0 mt-1 text-xs font-bold ${bon ? "text-feuille-700" : "text-ton-erreur"}`}>
+    <p className={`mb-0 mt-1 text-xs font-bold ${bon ? "text-encre" : "text-ton-erreur"}`}>
       {pct < 0 ? "−" : "+"}
       {Math.abs(pct)} % vs {annee} à date
     </p>
@@ -251,7 +251,7 @@ function EnSuspens({ bloc, testid }: { bloc: BlocEnSuspens; testid: string }) {
             {bloc.pieces.map((p) => (
               <li key={p.id}>
                 <Lien url={p.url} data-testid="piece-en-suspens" className={`flex min-h-11 items-center gap-3 px-5 py-2.5 no-underline hover:bg-survol-liste ${focus}`}>
-                  <span className={`h-2 w-2 flex-none rounded-full ${p.jours_de_retard !== null ? "bg-danger-500" : "bg-loam-200"}`} aria-hidden="true" />
+                  <span className={`h-2 w-2 flex-none rounded-full ${p.jours_de_retard !== null ? "bg-alerte" : "bg-encre/20"}`} aria-hidden="true" />
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-sm font-bold text-encre">{p.libelle}</span>
                     {(p.detail || p.en_traitement) && (
@@ -283,7 +283,7 @@ function EnSuspens({ bloc, testid }: { bloc: BlocEnSuspens; testid: string }) {
 
 // ── À traiter ────────────────────────────────────────────────────────────────
 
-const TONS: Record<LigneATraiter["ton"], string> = { urgent: "bg-danger-500", a_faire: "bg-humus-400", association: "bg-brand-400" };
+const TONS: Record<LigneATraiter["ton"], string> = { urgent: "bg-alerte", a_faire: "bg-point-miel ring-[1.5px] ring-encre", association: "bg-prune" };
 
 function ATraiter({ total, lignes }: { total: number; lignes: LigneATraiter[] }) {
   return (

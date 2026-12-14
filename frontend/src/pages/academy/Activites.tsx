@@ -127,7 +127,7 @@ function Onglets({ onglets, sous }: { onglets: Onglet[]; sous: Onglet[] }) {
             aria-current={actif ? "page" : undefined}
             className={`inline-flex min-h-11 items-center whitespace-nowrap rounded-full px-3 no-underline ${focus} ${
               petit ? "text-sm" : "text-[15px]"
-            } ${actif ? "bg-encre font-bold text-white" : "text-encre-douce hover:bg-loam-900/5"}`}
+            } ${actif ? "bg-encre font-bold text-white" : "text-encre-douce hover:bg-survol-liste"}`}
           >
             {o.libelle}
           </Lien>
@@ -255,7 +255,7 @@ function FriseSaison({ frise, chargement }: { frise: Frise; chargement: boolean 
                 <Lien url={ligne.url} title={ligne.nom} className={`flex min-h-11 items-center truncate font-bold text-encre no-underline hover:underline ${focus}`}>
                   <span className="truncate">{ligne.nom}</span>
                 </Lien>
-                <ul className="relative m-0 h-11 list-none rounded bg-loam-100/70 p-0">
+                <ul className="relative m-0 h-11 list-none rounded bg-encre/7 p-0">
                   {ligne.seances.map((s) => {
                     const dates = plageCourte(s.du, s.au);
                     const ouverte = bulle?.seance.id === s.id;
@@ -270,7 +270,7 @@ function FriseSaison({ frise, chargement }: { frise: Frise; chargement: boolean 
                           onMouseLeave={fermerBientot}
                           onFocus={(e: FocusEvent<HTMLElement>) => montrer(s, e.currentTarget)}
                           onBlur={() => setBulle(null)}
-                          className={`block h-full rounded-sm hover:opacity-80 ${focus} ${s.conflits.length ? "ring-2 ring-danger-500 ring-offset-1" : ""}`}
+                          className={`block h-full rounded-sm hover:opacity-80 ${focus} ${s.conflits.length ? "ring-2 ring-alerte ring-offset-1" : ""}`}
                           style={{ background: s.couleur }}
                         >
                           <span className="sr-only">
@@ -288,9 +288,9 @@ function FriseSaison({ frise, chargement }: { frise: Frise; chargement: boolean 
 
           <div className={grille} data-testid="frise-conges">
             <span className="text-texte-discret">Congés scolaires</span>
-            <ul className="relative m-0 h-7 list-none rounded bg-loam-100/40 p-0">
+            <ul className="relative m-0 h-7 list-none rounded bg-encre/5 p-0">
               {frise.conges.map((c) => (
-                <li key={c.du} className="absolute inset-y-1 rounded-sm bg-humus-200/80" style={place(c.du, c.au)} title={[c.libelle, plageCourte(c.du, c.au)].filter(Boolean).join(", ")}>
+                <li key={c.du} className="absolute inset-y-1 rounded-sm bg-tuile-ble" style={place(c.du, c.au)} title={[c.libelle, plageCourte(c.du, c.au)].filter(Boolean).join(", ")}>
                   <span className="sr-only">{[c.libelle ?? "Congés scolaires", plageCourte(c.du, c.au)].join(", ")}</span>
                 </li>
               ))}
@@ -301,7 +301,7 @@ function FriseSaison({ frise, chargement }: { frise: Frise; chargement: boolean 
             <div className={`${grille} pointer-events-none absolute inset-0`} aria-hidden="true">
               <span />
               <div className="relative h-full">
-                <span className="absolute inset-y-0 w-0.5 rounded bg-humus-400" style={{ left: place(aujourdhui, aujourdhui).left }} title="Aujourd'hui" />
+                <span className="absolute inset-y-0 w-0.5 rounded bg-point-miel ring-1 ring-encre" style={{ left: place(aujourdhui, aujourdhui).left }} title="Aujourd'hui" />
               </div>
             </div>
           )}
@@ -310,16 +310,16 @@ function FriseSaison({ frise, chargement }: { frise: Frise; chargement: boolean 
 
       <p className="mb-0 mt-4 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-texte-discret">
         <span className="inline-flex items-center gap-1.5">
-          <span aria-hidden="true" className="h-3 w-4 rounded-sm ring-2 ring-danger-500 ring-offset-1" />
+          <span aria-hidden="true" className="h-3 w-4 rounded-sm ring-2 ring-alerte ring-offset-1" />
           Séance en conflit{enConflit.length > 0 ? " (détail ci-dessous)" : ""}
         </span>
         <span className="inline-flex items-center gap-1.5">
-          <span aria-hidden="true" className="h-3 w-4 rounded-sm bg-humus-200/80" />
+          <span aria-hidden="true" className="h-3 w-4 rounded-sm bg-tuile-ble" />
           Congés scolaires
         </span>
         {avecAujourdhui && (
           <span className="inline-flex items-center gap-1.5">
-            <span aria-hidden="true" className="h-3 w-0.5 bg-humus-400" />
+            <span aria-hidden="true" className="h-3 w-0.5 bg-point-miel ring-1 ring-encre" />
             Aujourd'hui
           </span>
         )}
@@ -422,7 +422,7 @@ function resumeWorkflow(w: EtapeWorkflow) {
 
 // Les couleurs des états d'un run, reprises de la v1 (`AcademioHelper::WORKFLOW_RUN_BADGES`).
 const PASTILLES_RUN: Record<string, string> = {
-  done: "bg-success-50 text-success-700",
+  done: "bg-tuile-pousse text-ton-succes",
   review: "bg-tuile-ble text-ton-attention",
   blocked: "bg-tuile-rose text-ton-erreur",
   failed: "bg-tuile-rose text-ton-erreur",
@@ -515,7 +515,7 @@ function Sessions({ aVenir, passees, ajouter }: { aVenir: SessionAcademy[]; pass
 export function ListeSessions({ sessions }: { sessions: SessionAcademy[] }) {
   return (
     <div className={`${carte} overflow-hidden`}>
-      <div aria-hidden="true" className={`hidden gap-x-4 border-b border-encre/10 bg-loam-50/80 px-4 py-2 text-xs font-bold uppercase tracking-wide text-texte-discret lg:grid ${GRILLE}`}>
+      <div aria-hidden="true" className={`hidden gap-x-4 border-b border-encre/10 bg-fond-vide/80 px-4 py-2 text-xs font-bold uppercase tracking-wide text-texte-discret lg:grid ${GRILLE}`}>
         <span>Dates</span>
         <span>Activité</span>
         <span>Inscrits</span>
@@ -589,14 +589,14 @@ function EtapeDuWorkflow({ w }: { w: EtapeWorkflow }) {
     <span className="block min-w-0 text-xs" data-testid="workflow">
       <span aria-hidden="true" className="flex gap-0.5">
         {PHASES.map((p, i) => (
-          <span key={p} className={`h-1.5 w-6 rounded-full ${i < courante ? "bg-success-500" : i === courante ? "bg-loam-700" : "bg-tuile-lavande"}`} />
+          <span key={p} className={`h-1.5 w-6 rounded-full ${i < courante ? "bg-vert-action" : i === courante ? "bg-encre" : "bg-tuile-lavande"}`} />
         ))}
       </span>
       <span className="mt-1.5 flex min-w-0 flex-wrap items-baseline gap-x-1.5">
         {w.etat === "a_lancer" ? (
           <span className="text-texte-discret">Workflow à lancer</span>
         ) : w.etat === "termine" ? (
-          <span className="text-success-700">Workflow terminé</span>
+          <span className="text-ton-succes">Workflow terminé</span>
         ) : (
           <>
             <span className="flex-none font-bold text-encre">{w.phase_libelle}</span>

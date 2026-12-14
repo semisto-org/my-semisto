@@ -67,7 +67,7 @@ function Contenu({ d, poser, chargement }: { d: DonneesReseau; poser: (cle: stri
       <p role="status" className="m-0 text-sm text-texte-discret" aria-busy={chargement} data-testid="reseau-compte">
         {pluriel(d.total, "contact", "contacts", "Aucun contact")}
       </p>
-      <p ref={statut} tabIndex={-1} role="status" className={`m-0 text-sm font-semibold text-lichen-700 focus:outline-none ${annonce ? "" : "sr-only"}`} data-testid="reseau-annonce">
+      <p ref={statut} tabIndex={-1} role="status" className={`m-0 text-sm font-semibold text-ton-succes focus:outline-none ${annonce ? "" : "sr-only"}`} data-testid="reseau-annonce">
         {annonce}
       </p>
 
@@ -91,7 +91,7 @@ function Contenu({ d, poser, chargement }: { d: DonneesReseau; poser: (cle: stri
                   {c.etiquettes.length > 0 ? (
                     <ul className="m-0 flex list-none flex-wrap gap-1 p-0">
                       {c.etiquettes.map((e) => (
-                        <li key={e} className="rounded-full bg-loam-900/5 px-2 py-0.5 text-xs text-encre-douce">
+                        <li key={e} className="rounded-full bg-encre/5 px-2 py-0.5 text-xs text-encre-douce">
                           {e}
                         </li>
                       ))}
@@ -167,14 +167,14 @@ function Ailleurs({
         </p>
       )}
       {ailleurs.contacts.length > 0 ? (
-        <ul className={`${carte} m-0 list-none divide-y divide-loam-900/5 p-0`}>
+        <ul className={`${carte} m-0 list-none divide-y divide-encre/7 p-0`}>
           {ailleurs.contacts.map((c) => {
             const pendant = enCours === c.id;
             return (
               <li key={c.id} className="flex flex-wrap items-center gap-3 px-3 py-2" data-testid="hors-annuaire-contact">
                 <span
                   aria-hidden="true"
-                  className={`flex h-9 w-9 flex-none items-center justify-center rounded-xl text-xs font-bold text-white ${c.organisation ? "bg-humus-600" : "bg-encre"}`}
+                  className={`flex h-9 w-9 flex-none items-center justify-center rounded-xl text-xs font-bold text-white ${c.organisation ? "bg-prune" : "bg-encre"}`}
                 >
                   {c.initiales}
                 </span>
@@ -184,7 +184,7 @@ function Ailleurs({
                   {c.etiquettes.length > 0 && (
                     <span className="mt-0.5 flex flex-wrap gap-1">
                       {c.etiquettes.map((e) => (
-                        <span key={e} className="rounded-full bg-loam-900/5 px-2 py-0.5 text-xs text-encre-douce">
+                        <span key={e} className="rounded-full bg-encre/5 px-2 py-0.5 text-xs text-encre-douce">
                           {e}
                         </span>
                       ))}

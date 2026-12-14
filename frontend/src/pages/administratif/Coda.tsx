@@ -191,7 +191,7 @@ function Depot({ vue, annoncer }: { vue: VueCoda; annoncer: (t: string) => void 
                 type="file"
                 accept=".cod,.coda,.txt,text/plain"
                 onChange={(ev) => setFichier(ev.target.files?.[0] ?? null)}
-                className={`${champ} border-filet-champ file:mr-3 file:rounded-lg file:border-0 file:bg-tuile-lavande file:px-3 file:py-2 file:text-sm file:font-bold file:text-loam-800`}
+                className={`${champ} border-filet-champ file:mr-3 file:rounded-lg file:border-0 file:bg-tuile-lavande file:px-3 file:py-2 file:text-sm file:font-bold file:text-encre-douce`}
                 data-testid="fichier"
               />
               {e.sous("file")}
@@ -272,7 +272,7 @@ const soldeOuTiret = (cents: number | null) => (cents === null ? <Empty /> : eur
 function PastilleControle({ c }: { c: Controle | null }) {
   if (!c || c.etat === "inconnu") return <Empty label="pas de contrôle" className="text-texte-discret" />;
   return c.etat === "ok" ? (
-    <span className="rounded-full bg-feuille-50 px-2 py-0.5 text-xs font-bold text-feuille-700">Tombe juste</span>
+    <span className="rounded-full bg-tuile-pousse px-2 py-0.5 text-xs font-bold text-ton-succes">Tombe juste</span>
   ) : (
     <span className="rounded-full bg-tuile-rose px-2 py-0.5 text-xs font-bold text-ton-erreur">Écart {euros(c.ecart_cents ?? 0)}</span>
   );
@@ -377,7 +377,7 @@ function Mouvements({ legende, lignes }: { legende: string; lignes: LigneMvt[] }
                 )}
                 {m.memo && <span className="block text-xs text-texte-discret">{m.memo}</span>}
               </td>
-              <td className={`whitespace-nowrap px-3 py-2 text-right tabular-nums ${m.montant < 0 ? "text-ton-erreur" : "text-feuille-700"}`}>
+              <td className={`whitespace-nowrap px-3 py-2 text-right tabular-nums ${m.montant < 0 ? "text-ton-erreur" : "text-encre"}`}>
                 {euros(m.montant)}
               </td>
               <td className="px-3 py-2 text-encre-douce">{m.etat}</td>
@@ -479,7 +479,7 @@ function ControleSolde({ f }: { f: FicheImport }) {
   const ok = c?.etat === "ok";
   return (
     <section
-      className={`flex flex-col gap-1 rounded-[22px] border p-4 ${c?.etat === "ecart" ? "border-danger-500/40 bg-tuile-rose" : "border-feuille-200 bg-feuille-50"}`}
+      className={`flex flex-col gap-1 rounded-[22px] border p-4 ${c?.etat === "ecart" ? "border-alerte/40 bg-tuile-rose" : "border-ton-succes/20 bg-tuile-pousse"}`}
       aria-labelledby="fiche-import-controle"
       data-testid="controle"
     >
@@ -489,7 +489,7 @@ function ControleSolde({ f }: { f: FicheImport }) {
       {!c || c.etat === "inconnu" ? (
         <p className="m-0 text-sm text-encre-douce">L'extrait ne donne pas de nouveau solde : rien à comparer.</p>
       ) : ok ? (
-        <p className="m-0 text-sm text-feuille-800">
+        <p className="m-0 text-sm text-ton-succes">
           Le grand livre tombe juste : {soldeOuTiret(f.soldes.nouveau_cents)} au {periode(f.soldes.nouveau_le, null)}, comme la banque.
         </p>
       ) : (
@@ -533,14 +533,14 @@ function Defaire({ f, annoncer, titre }: { f: FicheImport; annoncer: (t: string)
           ref={ouvrir}
           type="button"
           onClick={() => setOuvert(true)}
-          className={`inline-flex min-h-11 items-center rounded-full border border-danger-500/40 bg-white px-4 text-sm font-bold text-ton-erreur ${focus}`}
+          className={`inline-flex min-h-11 items-center rounded-full border border-alerte/40 bg-white px-4 text-sm font-bold text-ton-erreur ${focus}`}
         >
           Défaire cet import
         </button>
       </div>
     );
   return (
-    <div className="flex flex-col gap-2 rounded-xl border border-danger-500/30 bg-tuile-rose p-3">
+    <div className="flex flex-col gap-2 rounded-xl border border-alerte/30 bg-tuile-rose p-3">
       <p className="m-0 text-sm text-encre">
         Défaire cet import ? {f.cree === 1 ? "Le mouvement qu'il a créé est retiré" : `Les ${f.cree} mouvements qu'il a créés sont retirés`} du grand livre
         (avec le motif au journal), les mouvements reconnus restent.
