@@ -49,8 +49,8 @@ export function FormulaireFacture({
   const titre = fiche ? (fiche.kind === "credit_note" ? "Modifier la note de crédit" : "Modifier le brouillon") : source.dupliquer ? "Dupliquer une facture" : "Nouvelle facture";
   return (
     <div className="flex flex-col">
-      <header className="sticky top-0 z-10 flex items-center justify-between gap-2 border-b border-loam-100 bg-white px-6 pb-3 pt-[max(1rem,env(safe-area-inset-top))]">
-        <h2 id={titreId} tabIndex={-1} className="m-0 text-lg font-black text-loam-900 focus:outline-none">
+      <header className="sticky top-0 z-10 flex items-center justify-between gap-2 border-b border-encre/7 bg-white px-6 pb-3 pt-[max(1rem,env(safe-area-inset-top))]">
+        <h2 id={titreId} tabIndex={-1} className="m-0 text-lg font-black text-encre focus:outline-none">
           {titre}
         </h2>
         {entete}
@@ -72,7 +72,7 @@ export function FormulaireFacture({
           {messageRefus(refusDe(requete.error), "Impossible de charger le formulaire.")}
         </p>
       ) : (
-        <p role="status" className="m-0 px-6 py-5 text-loam-600">
+        <p role="status" className="m-0 px-6 py-5 text-texte-discret">
           Chargement…
         </p>
       )}
@@ -212,27 +212,27 @@ function Champs({
   };
 
   const section = "m-0 flex flex-col gap-3 border-0 p-0";
-  const legende = "mb-1 p-0 text-sm font-black text-loam-900";
+  const legende = "mb-1 p-0 text-sm font-black text-encre";
 
   return (
     <form onSubmit={enregistrer} noValidate className="flex flex-col gap-5 px-6 pb-[max(2rem,env(safe-area-inset-bottom))] pt-5" data-testid="formulaire-facture">
       {texte && (
-        <div id={`${uid}-refus`} ref={alerte} tabIndex={-1} role="alert" className="rounded-xl bg-danger-50 px-4 py-3 text-sm font-bold text-danger-700 focus:outline-none">
+        <div id={`${uid}-refus`} ref={alerte} tabIndex={-1} role="alert" className="rounded-xl bg-tuile-rose px-4 py-3 text-sm font-bold text-ton-erreur focus:outline-none">
           {texte}
         </div>
       )}
       {recette && initial.revenue && (
-        <p className="m-0 rounded-xl bg-brand-50 px-4 py-3 text-sm text-brand-700" data-testid="indice-recette">
+        <p className="m-0 rounded-xl bg-tuile-lavande px-4 py-3 text-sm text-prune" data-testid="indice-recette">
           <strong>Recette : {initial.revenue}.</strong> Cette facture justifie une recette déjà en compta : à l'émission, son PDF s'y attache et ses montants ne bougent pas.
         </p>
       )}
       {duplication && (
-        <p className="m-0 rounded-xl bg-brand-50 px-4 py-3 text-sm text-brand-700" data-testid="indice-duplication">
+        <p className="m-0 rounded-xl bg-tuile-lavande px-4 py-3 text-sm text-prune" data-testid="indice-duplication">
           Le client, l'objet et les lignes (prix compris) sont repris : adapte ce qui change. Le numéro et les dates seront posés à l'émission ; une nouvelle recette suivra.
         </p>
       )}
       {note && fiche?.credited_invoice && (
-        <p className="m-0 rounded-xl bg-brand-50 px-4 py-3 text-sm text-brand-700" data-testid="indice-credit">
+        <p className="m-0 rounded-xl bg-tuile-lavande px-4 py-3 text-sm text-prune" data-testid="indice-credit">
           <strong>Annule la facture : {fiche.credited_invoice.label}.</strong>
           {fiche.creditable_cents !== null && fiche.creditable_cents !== undefined ? ` Reste à créditer : ${(fiche.creditable_cents / 100).toLocaleString("fr-BE", { style: "currency", currency: "EUR" })}.` : ""}
         </p>
@@ -267,7 +267,7 @@ function Champs({
 
       <fieldset className={section}>
         <legend className={legende}>Lignes</legend>
-        <div role="radiogroup" aria-label="Prix saisis" className="flex flex-wrap items-center gap-2 text-xs font-bold text-loam-600">
+        <div role="radiogroup" aria-label="Prix saisis" className="flex flex-wrap items-center gap-2 text-xs font-bold text-texte-discret">
           <span aria-hidden="true">Prix saisis</span>
           {(
             [
@@ -275,20 +275,20 @@ function Champs({
               [true, "TVAC", "Le prix unitaire est TVA comprise : le total TVAC reste au cent près (un kit à 49 € fait 49,00 €)."],
             ] as const
           ).map(([valeur, libelle, aide]) => (
-            <label key={libelle} title={aide} className="inline-flex min-h-11 items-center gap-2 rounded-full border border-loam-200 px-3 text-sm text-loam-800 has-[:checked]:border-[var(--color-pole-heroes)] has-[:checked]:font-bold">
+            <label key={libelle} title={aide} className="inline-flex min-h-11 items-center gap-2 rounded-full border border-encre/10 px-3 text-sm text-encre has-[:checked]:border-[var(--color-pole-heroes)] has-[:checked]:font-bold">
               <input type="radio" name={`${uid}-prix`} checked={v.prices_include_vat === valeur} onChange={() => setV({ ...v, prices_include_vat: valeur })} className="h-4 w-4 accent-[var(--color-pole-heroes)]" />
               {libelle}
             </label>
           ))}
         </div>
 
-        {visibles.length === 0 && <p className="m-0 text-sm text-loam-700">Aucune ligne. Ajoute une ligne, un séparateur ou un acompte déduit.</p>}
+        {visibles.length === 0 && <p className="m-0 text-sm text-encre-douce">Aucune ligne. Ajoute une ligne, un séparateur ou un acompte déduit.</p>}
         {lignes.map((l) => {
           if (l._destroy) return null;
           const n = visibles.indexOf(l) + 1;
           const sfx = visibles.length > 1 ? `, ligne ${n}` : "";
           return (
-            <div key={l.cle} data-rangee="" data-ligne={l.cle} className="grid gap-2 rounded-xl border border-loam-100 p-3 sm:grid-cols-[2fr_1fr_1fr]" data-testid={`ligne-${l.kind}`}>
+            <div key={l.cle} data-rangee="" data-ligne={l.cle} className="grid gap-2 rounded-xl border border-encre/7 p-3 sm:grid-cols-[2fr_1fr_1fr]" data-testid={`ligne-${l.kind}`}>
               {l.kind === "section" ? (
                 <label className={`${etiquette} sm:col-span-3`}>
                   Titre de la section{sfx}
@@ -373,19 +373,19 @@ function Champs({
         <label className={etiquette}>
           Date de la facture
           <input type="date" value={v.issue_date} onChange={(e) => setV({ ...v, issue_date: e.target.value })} className={champ} {...aria("issue_date")} />
-          <span className="font-normal text-loam-700">Vide : le jour de l'émission.</span>
+          <span className="font-normal text-encre-douce">Vide : le jour de l'émission.</span>
         </label>
         {!note && (
           <label className={etiquette}>
             Échéance
             <input type="date" value={v.due_date} onChange={(e) => setV({ ...v, due_date: e.target.value })} className={champ} {...aria("due_date")} />
-            <span className="font-normal text-loam-700">Vide : 30 jours après la facture.</span>
+            <span className="font-normal text-encre-douce">Vide : 30 jours après la facture.</span>
           </label>
         )}
         <label className={`${etiquette} sm:col-span-2`}>
           Référence du client
           <input value={v.buyer_reference} onChange={(e) => setV({ ...v, buyer_reference: e.target.value })} className={champ} />
-          <span className="font-normal text-loam-700">Le bon de commande ou la référence que le client demande de citer.</span>
+          <span className="font-normal text-encre-douce">Le bon de commande ou la référence que le client demande de citer.</span>
         </label>
         <label className={`${etiquette} sm:col-span-2`}>
           Note sur la facture
@@ -424,7 +424,7 @@ function FicheClient({ acheteur, onChange }: { acheteur: Acheteur | null; onChan
   const declencheur = useRef<HTMLButtonElement>(null);
   if (!acheteur) {
     return (
-      <p role="status" className="m-0 text-sm text-loam-600">
+      <p role="status" className="m-0 text-sm text-texte-discret">
         Chargement de la fiche du client…
       </p>
     );
@@ -441,12 +441,12 @@ function FicheClient({ acheteur, onChange }: { acheteur: Acheteur | null; onChan
     ["Courriel", !!acheteur.email, acheteur.email || "aucun : nécessaire pour un envoi par courriel"],
   ];
   return (
-    <div className="flex flex-col gap-2 rounded-xl bg-loam-50 px-3 py-2.5 text-sm" data-testid="fiche-client">
+    <div className="flex flex-col gap-2 rounded-xl bg-fond-vide px-3 py-2.5 text-sm" data-testid="fiche-client">
       <ul className="m-0 flex list-none flex-col gap-1 p-0">
         {lignes.map(([nom, ok, texte]) => (
-          <li key={nom} className={`flex flex-wrap items-baseline gap-2 ${ok ? "text-loam-800" : "text-warning-800"}`} data-ok={ok}>
+          <li key={nom} className={`flex flex-wrap items-baseline gap-2 ${ok ? "text-encre" : "text-warning-800"}`} data-ok={ok}>
             <span aria-hidden="true">{ok ? "✓" : "⚠"}</span>
-            <span className="text-xs text-loam-700">{nom}</span>
+            <span className="text-xs text-encre-douce">{nom}</span>
             <span className="min-w-0 break-words">{texte}</span>
             <span className="sr-only">{ok ? " (renseigné)" : " (à compléter)"}</span>
           </li>
@@ -516,7 +516,7 @@ function EditionClient({ acheteur, onFerme }: { acheteur: Acheteur; onFerme: (ma
     // Ni <form> imbriqué ni envoi de la facture : un groupe, et un bouton qui enregistre la fiche.
     <div role="group" aria-label="Fiche du client" className="flex flex-col gap-2" data-testid="edition-client">
       {erreur && (
-        <div ref={alerte} tabIndex={-1} role="alert" className="rounded-xl bg-danger-50 px-3 py-2 text-sm font-bold text-danger-700 focus:outline-none">
+        <div ref={alerte} tabIndex={-1} role="alert" className="rounded-xl bg-tuile-rose px-3 py-2 text-sm font-bold text-ton-erreur focus:outline-none">
           {erreur}
         </div>
       )}
@@ -553,14 +553,14 @@ function EditionClient({ acheteur, onFerme }: { acheteur: Acheteur; onFerme: (ma
               className={champ}
             />
             {messages?.length ? (
-              <span id={`${idErreurs}-${c}`} className="font-normal text-danger-700">
+              <span id={`${idErreurs}-${c}`} className="font-normal text-ton-erreur">
                 {messages.join(" ")}
               </span>
             ) : null}
           </label>
         );
       })}
-      <p className="m-0 text-xs text-loam-700">Le n° d'entreprise sert d'adresse Peppol ; vide pour un particulier. Le courriel reçoit la facture quand le client n'est pas sur Peppol.</p>
+      <p className="m-0 text-xs text-encre-douce">Le n° d'entreprise sert d'adresse Peppol ; vide pour un particulier. Le courriel reçoit la facture quand le client n'est pas sur Peppol.</p>
       <div className="flex gap-2">
         <button type="button" onClick={(e) => enregistrer(e as unknown as FormEvent)} aria-disabled={envoi || undefined} className={`inline-flex min-h-11 items-center rounded-full bg-encre px-4 text-sm font-bold text-white ${focus}`}>
           {envoi ? "Enregistrement…" : "Enregistrer la fiche"}
@@ -627,16 +627,16 @@ function Acomptes({
         Déduire un acompte
       </button>
       {ouvert && (
-        <div id={id} role="group" aria-label="Quel acompte déduire ?" className="flex flex-col gap-2 rounded-xl border border-loam-200 bg-white p-3" data-testid="panneau-acomptes">
-          <p className="m-0 text-xs text-loam-700">Les recettes déjà enregistrées pour ce client (facture d'acompte, paiement). Le montant est retranché à son taux de TVA.</p>
+        <div id={id} role="group" aria-label="Quel acompte déduire ?" className="flex flex-col gap-2 rounded-xl border border-encre/10 bg-white p-3" data-testid="panneau-acomptes">
+          <p className="m-0 text-xs text-encre-douce">Les recettes déjà enregistrées pour ce client (facture d'acompte, paiement). Le montant est retranché à son taux de TVA.</p>
           {!contactId ? (
-            <p className="m-0 text-sm text-loam-700">Choisis d'abord le client de la facture.</p>
+            <p className="m-0 text-sm text-encre-douce">Choisis d'abord le client de la facture.</p>
           ) : erreur ? (
-            <p role="alert" className="m-0 text-sm text-danger-700">
+            <p role="alert" className="m-0 text-sm text-ton-erreur">
               Impossible de charger les acomptes.
             </p>
           ) : liste === null ? (
-            <p role="status" className="m-0 text-sm text-loam-600">
+            <p role="status" className="m-0 text-sm text-texte-discret">
               Chargement…
             </p>
           ) : (
@@ -646,16 +646,16 @@ function Acomptes({
                 <input type="search" value={q} onChange={(e) => setQ(e.target.value)} className={champ} />
               </label>
               {filtre.length === 0 ? (
-                <p className="m-0 text-sm text-loam-700">Aucune recette trouvée pour ce client.</p>
+                <p className="m-0 text-sm text-encre-douce">Aucune recette trouvée pour ce client.</p>
               ) : (
-                <ul className="m-0 flex max-h-64 list-none flex-col divide-y divide-loam-100 overflow-y-auto p-0">
+                <ul className="m-0 flex max-h-64 list-none flex-col divide-y divide-encre/7 overflow-y-auto p-0">
                   {filtre.map((a) => {
                     const prise = a.lines.some((l) => deja.includes(String(l.advance_revenue_id)));
                     return (
                       <li key={a.id} className="flex flex-wrap items-center justify-between gap-2 py-1">
                         <span className="min-w-0 break-words text-sm">
                           {a.name}
-                          <span className="block text-xs text-loam-700">
+                          <span className="block text-xs text-encre-douce">
                             {a.date ? new Date(a.date).toLocaleDateString("fr-BE") : ""} · {(a.total_incl_vat_cents / 100).toLocaleString("fr-BE", { style: "currency", currency: "EUR" })}
                           </span>
                         </span>

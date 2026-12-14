@@ -92,13 +92,13 @@ export function Ventes() {
             </p>
             {l.lignes.length === 0 ? (
               <div className={`${carte} p-6`} data-testid="liste-vide">
-                <h2 className="m-0 text-lg font-black text-loam-900">Aucune vente</h2>
-                <p className="mb-0 mt-1 text-loam-700">{l.aucune ? ECRAN.vide : "Aucune vente sur cet exercice."}</p>
+                <h2 className="m-0 text-lg font-black text-encre">Aucune vente</h2>
+                <p className="mb-0 mt-1 text-encre-douce">{l.aucune ? ECRAN.vide : "Aucune vente sur cet exercice."}</p>
               </div>
             ) : (
               <>
                 {l.tronque && (
-                  <p className="m-0 rounded-xl bg-humus-50 px-4 py-3 text-sm text-humus-700" data-testid="plafond">
+                  <p className="m-0 rounded-xl bg-tuile-ble px-4 py-3 text-sm text-ton-attention" data-testid="plafond">
                     Les {l.plafond.toLocaleString("fr-BE")} ventes les plus récentes sont affichées, sur {l.total.toLocaleString("fr-BE")}. Le total porte sur tout l'exercice.
                   </p>
                 )}
@@ -151,18 +151,18 @@ function definitions(liste: ListeVentes, params: URLSearchParams, cellule: Cellu
           <span className="min-w-0 truncate">
             <LibelleOuvrant to={fiche(d)} nom={d.articles} />
           </span>
-          {d.figee && <span className="flex-none rounded-md bg-loam-100 px-1.5 text-xs font-bold leading-5 text-loam-700">Exercice clôturé</span>}
+          {d.figee && <span className="flex-none rounded-md bg-tuile-lavande px-1.5 text-xs font-bold leading-5 text-encre-douce">Exercice clôturé</span>}
         </span>
       ),
     },
     buyer: {
       rendu: (d) =>
         d.buyer.url ? (
-          <Lien url={d.buyer.url} className={`inline-flex min-h-11 min-w-0 items-center truncate text-loam-800 underline decoration-loam-300 underline-offset-2 ${focus}`}>
+          <Lien url={d.buyer.url} className={`inline-flex min-h-11 min-w-0 items-center truncate text-encre underline decoration-loam-300 underline-offset-2 ${focus}`}>
             {d.buyer.nom}
           </Lien>
         ) : (
-          <span className="text-loam-700">{d.buyer.nom}</span>
+          <span className="text-encre-douce">{d.buyer.nom}</span>
         ),
     },
     payment_method: { rendu: editable("payment_method", "payment_method", (d) => d.payment_method, (d) => d.valeurs.payment_method, o && { type: "choix", options: o.paiements }, { figee }) },
@@ -238,12 +238,12 @@ function Fiche({
   onSupprimee: () => void;
 }) {
   const titre = useTitreFiche();
-  const dt = "text-xs text-loam-600";
-  const th = "px-3 py-2 text-left text-xs font-bold text-loam-600";
+  const dt = "text-xs text-texte-discret";
+  const th = "px-3 py-2 text-left text-xs font-bold text-texte-discret";
   return (
     <article className="flex flex-col" data-testid="fiche-vente">
-      <header className="sticky top-0 z-10 border-b border-loam-100 bg-white px-6 pb-4 pt-[max(1rem,env(safe-area-inset-top))]">
-        <div className="flex flex-wrap items-center gap-2 text-xs text-loam-700">
+      <header className="sticky top-0 z-10 border-b border-encre/7 bg-white px-6 pb-4 pt-[max(1rem,env(safe-area-inset-top))]">
+        <div className="flex flex-wrap items-center gap-2 text-xs text-encre-douce">
           <span>{fiche.paiement.libelle}</span>
           {fiche.acheteur.url ? (
             <Lien url={fiche.acheteur.url} className={`inline-flex min-h-11 min-w-0 items-center truncate underline ${focus}`}>
@@ -256,12 +256,12 @@ function Fiche({
             <Fermer onFermer={onFermer} />
           </span>
         </div>
-        <h2 id={titreId} ref={titre} tabIndex={-1} className="m-0 mt-1 text-lg font-black text-loam-900 focus:outline-none">
+        <h2 id={titreId} ref={titre} tabIndex={-1} className="m-0 mt-1 text-lg font-black text-encre focus:outline-none">
           {fiche.date ? `Vente du ${jour(fiche.date)}` : "Vente"}
         </h2>
-        <p className="m-0 mt-2 text-2xl font-black tabular-nums text-loam-900">{euros(fiche.total_cents)}</p>
+        <p className="m-0 mt-2 text-2xl font-black tabular-nums text-encre">{euros(fiche.total_cents)}</p>
         {fiche.exercice_cloture ? (
-          <p className="m-0 mt-2 rounded-xl bg-loam-50 px-3 py-2 text-sm text-loam-700" data-testid="exercice-cloture">
+          <p className="m-0 mt-2 rounded-xl bg-fond-vide px-3 py-2 text-sm text-encre-douce" data-testid="exercice-cloture">
             {fiche.exercice_cloture}
           </p>
         ) : (
@@ -275,13 +275,13 @@ function Fiche({
 
       <div className="flex flex-col gap-6 px-6 pb-[max(2rem,env(safe-area-inset-bottom))] pt-5">
         <section>
-          <h3 className="m-0 mb-2 text-sm font-black text-loam-900">Articles</h3>
-          <ul className="m-0 list-none divide-y divide-loam-100 rounded-xl border border-loam-100 p-0 text-sm">
+          <h3 className="m-0 mb-2 text-sm font-black text-encre">Articles</h3>
+          <ul className="m-0 list-none divide-y divide-encre/7 rounded-xl border border-encre/7 p-0 text-sm">
             {fiche.lignes.map((l) => (
               <li key={l.id} className="flex flex-wrap justify-between gap-x-3 gap-y-1 px-3 py-2">
                 <span className="min-w-0 break-words">
                   {l.produit}
-                  <span className="block text-xs text-loam-700">
+                  <span className="block text-xs text-encre-douce">
                     {l.quantite} × {euros(l.prix_cents)} · TVA {l.taux}
                   </span>
                 </span>
@@ -293,10 +293,10 @@ function Fiche({
 
         {fiche.ventilation.length > 0 && (
           <section>
-            <h3 className="m-0 mb-2 text-sm font-black text-loam-900">TVA par taux</h3>
-            <div className="overflow-x-auto rounded-xl border border-loam-100">
+            <h3 className="m-0 mb-2 text-sm font-black text-encre">TVA par taux</h3>
+            <div className="overflow-x-auto rounded-xl border border-encre/7">
               <table className="min-w-full text-sm tabular-nums">
-                <thead className="bg-loam-50">
+                <thead className="bg-fond-vide">
                   <tr>
                     <th scope="col" className={th}>
                       Taux
@@ -312,7 +312,7 @@ function Fiche({
                     </th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-loam-100">
+                <tbody className="divide-y divide-encre/7">
                   {fiche.ventilation.map((v) => (
                     <tr key={v.taux}>
                       <th scope="row" className="px-3 py-2 text-left font-normal">
@@ -351,9 +351,9 @@ function Fiche({
         </dl>
 
         <section>
-          <h3 className="m-0 mb-2 text-sm font-black text-loam-900">Recettes liées</h3>
+          <h3 className="m-0 mb-2 text-sm font-black text-encre">Recettes liées</h3>
           {fiche.recettes.length === 0 ? (
-            <p className="m-0 text-sm text-loam-700">Aucune recette liée à cette vente.</p>
+            <p className="m-0 text-sm text-encre-douce">Aucune recette liée à cette vente.</p>
           ) : (
             <ul className="m-0 flex list-none flex-col gap-1 p-0 text-sm">
               {fiche.recettes.map((r) => (
@@ -362,7 +362,7 @@ function Fiche({
                     <Link to={`/administratif/recettes?piece=${r.id}`} className={`inline-flex min-h-11 items-center ${lien}`}>
                       {r.numero ?? "Sans numéro"}
                     </Link>
-                    <span className="text-xs text-loam-700">TVA {r.taux}</span>
+                    <span className="text-xs text-encre-douce">TVA {r.taux}</span>
                     {r.rapprochee && <span className="rounded-md bg-success-50 px-1.5 text-xs font-bold text-success-700">Rapprochée</span>}
                   </span>
                   <span className="tabular-nums">{euros(r.total_cents)}</span>

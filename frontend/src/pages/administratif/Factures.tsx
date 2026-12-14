@@ -68,7 +68,7 @@ const pastille = "inline-flex items-center rounded-full px-2 py-0.5 text-xs font
 
 export function Statut({ f }: { f: Pick<LigneFacture, "status" | "sent"> }) {
   const texte = f.status === "issued" ? (f.sent ? "Envoyée" : "Émise") : "Brouillon";
-  const ton = f.status === "issued" ? "bg-success-50 text-success-700 ring-success-200" : "bg-loam-50 text-loam-700 ring-loam-200";
+  const ton = f.status === "issued" ? "bg-success-50 text-success-700 ring-success-200" : "bg-fond-vide text-encre-douce ring-encre/10";
   return <span className={`${pastille} ${ton}`}>{texte}</span>;
 }
 
@@ -95,7 +95,7 @@ export function Factures() {
       sousTitre={() => "Les factures de vente, écrites et émises ici. Le numéro est attribué à l'émission ; la recette suit."}
       actions={() => (
         <>
-          <Link to="/administratif/modeles-factures" className={`${bouton} border border-loam-200 bg-white text-loam-800`}>
+          <Link to="/administratif/modeles-factures" className={`${bouton} border border-encre/10 bg-white text-encre`}>
             Message des factures
           </Link>
           <Link to={avec(params, { piece: "nouvelle", mode: null, recette: null, dupliquer: null })} className={`${bouton} bg-[var(--color-pole-heroes)] text-white`}>
@@ -118,13 +118,13 @@ export function Factures() {
             <Recherche valeur={l.filtres.q ?? ""} emis={l.totaux.emis_ttc_cents} />
             {l.lignes.length === 0 ? (
               <div className={`${carte} p-6`} data-testid="liste-vide">
-                <h2 className="m-0 text-lg font-black text-loam-900">Aucune facture</h2>
-                <p className="mb-0 mt-1 text-loam-700">{l.aucune ? ECRAN.vide : "Aucune facture ne correspond à ce filtre."}</p>
+                <h2 className="m-0 text-lg font-black text-encre">Aucune facture</h2>
+                <p className="mb-0 mt-1 text-encre-douce">{l.aucune ? ECRAN.vide : "Aucune facture ne correspond à ce filtre."}</p>
               </div>
             ) : (
               <>
                 {l.tronque && (
-                  <p className="m-0 rounded-xl bg-humus-50 px-4 py-3 text-sm text-humus-700" data-testid="plafond">
+                  <p className="m-0 rounded-xl bg-tuile-ble px-4 py-3 text-sm text-ton-attention" data-testid="plafond">
                     Les {l.plafond.toLocaleString("fr-BE")} factures les plus récentes sont affichées, sur {l.total.toLocaleString("fr-BE")}. Les totaux portent sur tout le filtre.
                   </p>
                 )}
@@ -186,7 +186,7 @@ function Recherche({ valeur, emis }: { valeur: string; emis: number }) {
         value={q}
         onChange={(e) => setQ(e.target.value)}
         placeholder={ECRAN.recherche}
-        className={`min-h-11 min-w-0 flex-[1_1_16rem] rounded-xl border border-loam-200 bg-white px-3 text-[15px] text-loam-900 ${focus}`}
+        className={`min-h-11 min-w-0 flex-[1_1_16rem] rounded-xl border border-filet-champ bg-white px-3 text-[15px] text-encre ${focus}`}
       />
       <button type="submit" className={`${bouton} bg-encre text-white`}>
         Rechercher
@@ -196,8 +196,8 @@ function Recherche({ valeur, emis }: { valeur: string; emis: number }) {
           Effacer la recherche
         </Link>
       )}
-      <span className="ml-auto text-xs text-loam-700">
-        Émis : <strong className="tabular-nums text-loam-900" data-testid="total-emis">{euros(emis)}</strong>
+      <span className="ml-auto text-xs text-encre-douce">
+        Émis : <strong className="tabular-nums text-encre" data-testid="total-emis">{euros(emis)}</strong>
       </span>
     </form>
   );
@@ -219,7 +219,7 @@ function definitions(liste: ListeFactures, params: URLSearchParams, cellule: Cel
     </span>
   );
   return {
-    number: { rendu: (d) => <span className="font-mono text-xs text-loam-700">{d.reference ?? "–"}</span> },
+    number: { rendu: (d) => <span className="font-mono text-xs text-encre-douce">{d.reference ?? "–"}</span> },
     date: { rendu: (d) => <span className="tabular-nums">{jour(d.issue_date)}</span> },
     client: { rendu: (d) => <span className="block max-w-52 truncate">{d.buyer_name}</span> },
     title: { rendu: (d) => (d.status === "draft" ? editable("title", "title", objet, (x) => x.title, { type: "texte" }, { declencheur: "crayon" })(d) : <span title={FIGEE}>{objet(d)}</span>) },
@@ -240,14 +240,14 @@ function definitions(liste: ListeFactures, params: URLSearchParams, cellule: Cel
 function Livraison({ f }: { f: LigneFacture }) {
   if (f.delivery_channel === "manual") return <span className={`${pastille} bg-success-50 text-success-700 ring-success-200`}>{CANAUX.manual}</span>;
   if (f.delivery_status) {
-    const ton = f.delivery_status === "delivered" ? "bg-success-50 text-success-700 ring-success-200" : f.delivery_status === "failed" ? "bg-danger-50 text-danger-700 ring-danger-200" : "bg-loam-50 text-loam-700 ring-loam-200";
+    const ton = f.delivery_status === "delivered" ? "bg-success-50 text-success-700 ring-success-200" : f.delivery_status === "failed" ? "bg-tuile-rose text-ton-erreur ring-danger-200" : "bg-fond-vide text-encre-douce ring-encre/10";
     return (
       <span className={`${pastille} ${ton}`}>
         {CANAUX[f.delivery_channel ?? ""] ?? f.delivery_channel} · {LIVRAISON[f.delivery_status] ?? f.delivery_status}
       </span>
     );
   }
-  return f.status === "issued" ? <span className="text-loam-600">Pas encore envoyée</span> : null;
+  return f.status === "issued" ? <span className="text-texte-discret">Pas encore envoyée</span> : null;
 }
 
 // ── Le tiroir ────────────────────────────────────────────────────────────────
@@ -331,7 +331,7 @@ function Fiche({
   const a = fiche.actions;
   const brouillon = fiche.status === "draft";
   const note = fiche.kind === "credit_note";
-  const dt = "text-xs text-loam-600";
+  const dt = "text-xs text-texte-discret";
 
   const relire = () => client.invalidateQueries({ queryKey: ["administratif"] });
   const demander = (d: Demande) => (e: { currentTarget: HTMLElement }) => {
@@ -379,22 +379,22 @@ function Fiche({
   };
 
   const principal = `${bouton} bg-[var(--color-pole-heroes)] text-white aria-disabled:opacity-50`;
-  const secondaire = `${bouton} border border-loam-200 bg-white text-loam-800`;
+  const secondaire = `${bouton} border border-encre/10 bg-white text-encre`;
 
   return (
     <article className="flex flex-col" data-testid="fiche-facture">
-      <header className="sticky top-0 z-10 border-b border-loam-100 bg-white px-6 pb-4 pt-[max(1rem,env(safe-area-inset-top))]">
-        <div className="flex flex-wrap items-center gap-2 text-xs text-loam-700">
+      <header className="sticky top-0 z-10 border-b border-encre/7 bg-white px-6 pb-4 pt-[max(1rem,env(safe-area-inset-top))]">
+        <div className="flex flex-wrap items-center gap-2 text-xs text-encre-douce">
           {fiche.reference && <span className="font-mono">{fiche.reference}</span>}
           <Statut f={{ status: fiche.status, sent: !!fiche.sent_at }} />
           <span className="ml-auto">
             <Fermer onFermer={onFermer} />
           </span>
         </div>
-        <h2 id={titreId} ref={titre} tabIndex={-1} className="m-0 mt-1 text-lg font-black text-loam-900 focus:outline-none">
+        <h2 id={titreId} ref={titre} tabIndex={-1} className="m-0 mt-1 text-lg font-black text-encre focus:outline-none">
           {fiche.label}
         </h2>
-        <p className="m-0 mt-2 text-2xl font-black tabular-nums text-loam-900">{euros(note ? -fiche.total_incl_vat_cents : fiche.total_incl_vat_cents)}</p>
+        <p className="m-0 mt-2 text-2xl font-black tabular-nums text-encre">{euros(note ? -fiche.total_incl_vat_cents : fiche.total_incl_vat_cents)}</p>
         <div className="mt-3 flex flex-wrap gap-2">
           <a href={fiche.pdf_path} target="_blank" rel="noopener" className={secondaire}>
             Voir le PDF<span className="sr-only"> (nouvel onglet)</span>
@@ -414,7 +414,7 @@ function Fiche({
 
       <div className="flex flex-col gap-6 px-6 pb-[max(2rem,env(safe-area-inset-bottom))] pt-5">
         {refus && (
-          <div ref={alerte} tabIndex={-1} role="alert" className="rounded-xl bg-danger-50 px-4 py-3 text-sm font-bold text-danger-700 focus:outline-none" data-testid="refus">
+          <div ref={alerte} tabIndex={-1} role="alert" className="rounded-xl bg-tuile-rose px-4 py-3 text-sm font-bold text-ton-erreur focus:outline-none" data-testid="refus">
             {refus}
           </div>
         )}
@@ -456,7 +456,7 @@ function Fiche({
 
         {!brouillon && a.credit_note && (
           <section aria-label="Note de crédit" className="flex flex-col gap-2">
-            {fiche.creditable_cents !== null && <p className="m-0 text-sm text-loam-700">Reste à créditer : {euros(fiche.creditable_cents)}</p>}
+            {fiche.creditable_cents !== null && <p className="m-0 text-sm text-encre-douce">Reste à créditer : {euros(fiche.creditable_cents)}</p>}
             {demande === "note-de-credit" ? (
               <ConfirmationEnLigne
                 texte="Créer un brouillon de note de crédit pour cette facture ? Il reprend toutes ses lignes ; tu pourras les ajuster avant de l'émettre."
@@ -475,9 +475,9 @@ function Fiche({
         )}
 
         <section>
-          <h3 className="m-0 mb-2 text-sm font-black text-loam-900">Facturé à</h3>
+          <h3 className="m-0 mb-2 text-sm font-black text-encre">Facturé à</h3>
           {fiche.buyer.name ? (
-            <p className="m-0 text-sm text-loam-900">
+            <p className="m-0 text-sm text-encre">
               <strong>{fiche.buyer.name}</strong>
               <br />
               {fiche.buyer.street}
@@ -486,14 +486,14 @@ function Fiche({
               {fiche.buyer.vat_number && (
                 <>
                   <br />
-                  <span className="text-loam-700">{fiche.buyer.vat_number}</span>
+                  <span className="text-encre-douce">{fiche.buyer.vat_number}</span>
                 </>
               )}
             </p>
           ) : (
-            <p className="m-0 text-sm text-loam-700">Choisis un client.</p>
+            <p className="m-0 text-sm text-encre-douce">Choisis un client.</p>
           )}
-          {!brouillon && <p className="m-0 mt-1 text-xs text-loam-700">Coordonnées figées à l'émission.</p>}
+          {!brouillon && <p className="m-0 mt-1 text-xs text-encre-douce">Coordonnées figées à l'émission.</p>}
         </section>
 
         <dl className="m-0 grid grid-cols-2 gap-x-6 gap-y-3 text-sm">
@@ -538,19 +538,19 @@ function Fiche({
         </dl>
 
         <section>
-          <h3 className="m-0 mb-2 text-sm font-black text-loam-900">Lignes</h3>
-          <ul className="m-0 list-none divide-y divide-loam-100 rounded-xl border border-loam-100 p-0 text-sm">
+          <h3 className="m-0 mb-2 text-sm font-black text-encre">Lignes</h3>
+          <ul className="m-0 list-none divide-y divide-encre/7 rounded-xl border border-encre/7 p-0 text-sm">
             {fiche.lines.map((l) =>
               l.kind === "section" ? (
-                <li key={l.id} className="bg-loam-50 px-3 py-2 font-bold text-loam-900">
+                <li key={l.id} className="bg-fond-vide px-3 py-2 font-bold text-encre">
                   {l.description}
                 </li>
               ) : (
                 <li key={l.id} className="flex flex-wrap justify-between gap-x-3 gap-y-1 px-3 py-2">
                   <span className="min-w-0 break-words">
-                    {l.kind === "advance" && <span className={`${pastille} mr-2 bg-brand-50 text-brand-700 ring-brand-200`}>Acompte</span>}
+                    {l.kind === "advance" && <span className={`${pastille} mr-2 bg-tuile-lavande text-prune ring-brand-200`}>Acompte</span>}
                     {l.description}
-                    <span className="block text-xs text-loam-700">
+                    <span className="block text-xs text-encre-douce">
                       {l.kind === "advance" ? "" : `${l.quantity.replace(".", ",")} × ${euros(l.unit_price_cents)} · `}TVA {l.vat_rate} %
                     </span>
                   </span>
@@ -559,14 +559,14 @@ function Fiche({
               ),
             )}
           </ul>
-          <dl className="m-0 mt-3 flex flex-col gap-1 border-t border-loam-100 pt-3 text-sm tabular-nums">
+          <dl className="m-0 mt-3 flex flex-col gap-1 border-t border-encre/7 pt-3 text-sm tabular-nums">
             <div className="flex justify-between">
-              <dt className="text-loam-700">Total HTVA</dt>
+              <dt className="text-encre-douce">Total HTVA</dt>
               <dd className="m-0">{euros(fiche.amount_excl_vat_cents)}</dd>
             </div>
             {fiche.vat_breakdown.map((g) => (
               <div key={g.rate} className="flex justify-between">
-                <dt className="text-loam-700">TVA {g.rate} %</dt>
+                <dt className="text-encre-douce">TVA {g.rate} %</dt>
                 <dd className="m-0">{euros(g.vat_cents)}</dd>
               </div>
             ))}
@@ -589,14 +589,14 @@ function Fiche({
             )}
             {fiche.credit_notes.length > 0 && (
               <div data-testid="notes-de-credit">
-                <h3 className="m-0 mb-1 text-sm font-black text-loam-900">Notes de crédit</h3>
+                <h3 className="m-0 mb-1 text-sm font-black text-encre">Notes de crédit</h3>
                 <ul className="m-0 flex list-none flex-col p-0">
                   {fiche.credit_notes.map((n) => (
                     <li key={n.id} className="flex flex-wrap items-center justify-between gap-2">
                       <Link to={`/administratif/factures?piece=${n.id}`} className={`inline-flex min-h-11 items-center ${lien}`}>
                         {n.label}
                       </Link>
-                      <span className="tabular-nums text-loam-700">{n.status === "draft" ? "Brouillon" : euros(-n.total_incl_vat_cents)}</span>
+                      <span className="tabular-nums text-encre-douce">{n.status === "draft" ? "Brouillon" : euros(-n.total_incl_vat_cents)}</span>
                     </li>
                   ))}
                 </ul>
@@ -638,7 +638,7 @@ function Fiche({
                 testId="confirmer-suppression"
               />
             ) : (
-              <button type="button" onClick={demander("supprimer")} className={`inline-flex min-h-11 items-center text-sm font-bold text-danger-700 underline ${focus}`}>
+              <button type="button" onClick={demander("supprimer")} className={`inline-flex min-h-11 items-center text-sm font-bold text-ton-erreur underline ${focus}`}>
                 Supprimer le brouillon
               </button>
             )}
@@ -674,37 +674,37 @@ function Envoi({
   const [formulaire, setFormulaire] = useState(false);
   const declencheur = useRef<HTMLButtonElement>(null);
   const principal = `${bouton} bg-[var(--color-pole-heroes)] text-white aria-disabled:opacity-50`;
-  const secondaire = `${bouton} border border-loam-200 bg-white text-loam-800`;
+  const secondaire = `${bouton} border border-encre/10 bg-white text-encre`;
   const echec = fiche.deliveries?.map((d) => d.failure?.message).find(Boolean);
   const texteEnvoi = fiche.direct_email
     ? `Envoyer la facture par courriel à ${courriel} ?`
     : courriel
       ? `Envoyer la facture au client ? Par Peppol s'il y est inscrit, sinon par courriel à ${courriel}.`
       : "Envoyer la facture au client par Peppol ?";
-  const ton = fiche.delivery_status === "delivered" ? "bg-success-50 text-success-700 ring-success-200" : fiche.delivery_status === "failed" ? "bg-danger-50 text-danger-700 ring-danger-200" : "bg-loam-50 text-loam-700 ring-loam-200";
+  const ton = fiche.delivery_status === "delivered" ? "bg-success-50 text-success-700 ring-success-200" : fiche.delivery_status === "failed" ? "bg-tuile-rose text-ton-erreur ring-danger-200" : "bg-fond-vide text-encre-douce ring-encre/10";
 
   return (
-    <section aria-labelledby="envoi-titre" className="flex flex-col gap-3 rounded-xl border border-loam-100 p-4 text-sm" data-testid="envoi">
+    <section aria-labelledby="envoi-titre" className="flex flex-col gap-3 rounded-xl border border-encre/7 p-4 text-sm" data-testid="envoi">
       <div className="flex items-center justify-between gap-2">
-        <h3 id="envoi-titre" className="m-0 text-sm font-black text-loam-900">
+        <h3 id="envoi-titre" className="m-0 text-sm font-black text-encre">
           Envoi au client
         </h3>
         {fiche.delivery_status && <span className={`${pastille} ${ton}`}>{LIVRAISON[fiche.delivery_status] ?? fiche.delivery_status}</span>}
       </div>
 
       {manuel && fiche.sent_at ? (
-        <p className="m-0 text-loam-800" data-testid="envoyee-hors">
+        <p className="m-0 text-encre" data-testid="envoyee-hors">
           Envoyée le {jour(fiche.sent_at.slice(0, 10))} en dehors de My Semisto.
-          {fiche.sent_by && <span className="block text-xs text-loam-700">Indiqué par {fiche.sent_by.name}.</span>}
+          {fiche.sent_by && <span className="block text-xs text-encre-douce">Indiqué par {fiche.sent_by.name}.</span>}
         </p>
       ) : envoyee ? (
-        <div className="text-loam-800">
+        <div className="text-encre">
           <p className="m-0">
             Envoyée le {jour(fiche.sent_at!.slice(0, 10))} par {CANAUX[fiche.delivery_channel ?? ""] ?? fiche.delivery_channel}
             {fiche.delivery_address ? ` à ${fiche.delivery_address}` : ""}.
           </p>
           {fiche.deliveries && fiche.deliveries.length > 1 && (
-            <ul className="mb-0 mt-2 list-none p-0 text-xs text-loam-700">
+            <ul className="mb-0 mt-2 list-none p-0 text-xs text-encre-douce">
               {fiche.deliveries.map((d, i) => (
                 <li key={i}>
                   {CANAUX[d.channel ?? ""] ?? d.channel} · {d.address} : {LIVRAISON[d.status ?? ""] ?? d.status}
@@ -712,14 +712,14 @@ function Envoi({
               ))}
             </ul>
           )}
-          {echec && <p className="mb-0 mt-2 text-xs text-danger-700">{echec}</p>}
+          {echec && <p className="mb-0 mt-2 text-xs text-ton-erreur">{echec}</p>}
         </div>
       ) : (
-        <p className="m-0 text-loam-700">Pas encore envoyée.</p>
+        <p className="m-0 text-encre-douce">Pas encore envoyée.</p>
       )}
 
       {fiche.delivery_error && (
-        <div className="rounded-lg bg-danger-50 px-3 py-2 text-xs text-danger-800" data-testid="erreur-envoi">
+        <div className="rounded-lg bg-tuile-rose px-3 py-2 text-xs text-ton-erreur" data-testid="erreur-envoi">
           <p className="m-0 font-bold">Dernière erreur d'envoi</p>
           <p className="m-0 whitespace-pre-line">{fiche.delivery_error}</p>
         </div>
@@ -753,7 +753,7 @@ function Envoi({
             </button>
           )}
           {a.refresh_delivery && (
-            <button type="button" onClick={() => faire("actualiser-envoi", "Suivi de livraison actualisé.")} className={`${secondaire} border-0 text-loam-700`}>
+            <button type="button" onClick={() => faire("actualiser-envoi", "Suivi de livraison actualisé.")} className={`${secondaire} border-0 text-encre-douce`}>
               Actualiser le suivi
             </button>
           )}
@@ -767,11 +767,11 @@ function Envoi({
             faire("marquer-envoyee", `Facture marquée comme envoyée le ${jour(date)}.`, { sent_on: date });
             setFormulaire(false);
           }}
-          className="flex flex-col gap-2 rounded-xl border border-loam-200 bg-loam-50/60 p-3"
+          className="flex flex-col gap-2 rounded-xl border border-encre/10 bg-fond-vide/60 p-3"
           data-testid="marquer-envoyee"
         >
-          <p className="m-0 text-xs text-loam-700">Tu l'as envoyée au client par un autre moyen (ton courriel, en main propre) : note-le ici, rien ne part.</p>
-          <label className="flex flex-col gap-1 text-xs font-bold text-loam-600">
+          <p className="m-0 text-xs text-encre-douce">Tu l'as envoyée au client par un autre moyen (ton courriel, en main propre) : note-le ici, rien ne part.</p>
+          <label className="flex flex-col gap-1 text-xs font-bold text-texte-discret">
             Date d'envoi
             <input
               type="date"
@@ -780,7 +780,7 @@ function Envoi({
               min={fiche.issue_date ?? undefined}
               max={aujourdhuiLocal()}
               onChange={(e) => setDate(e.target.value)}
-              className={`min-h-11 rounded-xl border border-loam-200 bg-white px-3 text-[15px] text-loam-900 ${focus}`}
+              className={`min-h-11 rounded-xl border border-filet-champ bg-white px-3 text-[15px] text-encre ${focus}`}
             />
           </label>
           <div className="flex gap-2">
@@ -805,7 +805,7 @@ function Envoi({
             testId="confirmer-retrait"
           />
         ) : (
-          <button type="button" onClick={demander("retirer-mention")} className={`inline-flex min-h-11 items-center self-start text-xs font-bold text-loam-700 underline ${focus}`}>
+          <button type="button" onClick={demander("retirer-mention")} className={`inline-flex min-h-11 items-center self-start text-xs font-bold text-encre-douce underline ${focus}`}>
             Retirer la mention « envoyée »
           </button>
         ))}

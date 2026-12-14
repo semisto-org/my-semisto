@@ -43,8 +43,8 @@ type Tenue = DonneesGouvernance & {
   registre: NonNullable<DonneesGouvernance["registre"]>;
 };
 
-const TONS_ALERTE: Record<string, string> = { expiring: "bg-humus-50 text-humus-700" };
-const tonAlerte = (cle: string) => TONS_ALERTE[cle] ?? "bg-danger-50 text-danger-700";
+const TONS_ALERTE: Record<string, string> = { expiring: "bg-tuile-ble text-ton-attention" };
+const tonAlerte = (cle: string) => TONS_ALERTE[cle] ?? "bg-tuile-rose text-ton-erreur";
 
 // Rend le focus au lien d'un mandat, où qu'il soit passé (en fonction ou dans
 // l'historique, qu'on déplie alors).
@@ -89,8 +89,8 @@ export function Gouvernance() {
         if (!g.structure || !g.ubo || !g.registre)
           return (
             <div className={`${carte} p-6`} data-testid="sans-structure">
-              <h2 className="m-0 text-xl font-black text-loam-900">Aucune structure pour l'instant</h2>
-              <p className="mb-0 mt-2 text-loam-700">La gouvernance se tient par structure : son conseil, son registre UBO et son registre des membres.</p>
+              <h2 className="m-0 text-xl font-black text-encre">Aucune structure pour l'instant</h2>
+              <p className="mb-0 mt-2 text-encre-douce">La gouvernance se tient par structure : son conseil, son registre UBO et son registre des membres.</p>
             </div>
           );
         const donnees = { ...g, structure: g.structure, ubo: g.ubo, registre: g.registre };
@@ -145,15 +145,15 @@ function Conseil({ g, params }: { g: DonneesGouvernance; params: URLSearchParams
   return (
     <section aria-labelledby="gouv-conseil" className="flex flex-col gap-3" data-testid="conseil">
       <div>
-        <h2 id="gouv-conseil" className="m-0 text-lg font-black text-loam-900">
+        <h2 id="gouv-conseil" className="m-0 text-lg font-black text-encre">
           Conseil d'administration
         </h2>
-        <p className="m-0 mt-1 max-w-3xl text-sm text-loam-600">
+        <p className="m-0 mt-1 max-w-3xl text-sm text-texte-discret">
           Chaque nomination et chaque fin de mandat se déposent au greffe pour publication aux annexes du Moniteur belge, dans le mois.
         </p>
       </div>
       {en_fonction.length === 0 ? (
-        <p className={`${carte} m-0 p-4 text-sm text-loam-700`} data-testid="conseil-vide">
+        <p className={`${carte} m-0 p-4 text-sm text-encre-douce`} data-testid="conseil-vide">
           Aucun mandat en cours n'est encore inscrit.
         </p>
       ) : (
@@ -162,18 +162,18 @@ function Conseil({ g, params }: { g: DonneesGouvernance; params: URLSearchParams
             <li key={m.id} data-cle={m.id} className={`${carte} flex flex-col gap-2 p-4 sm:flex-row sm:items-start sm:justify-between`}>
               <div className="flex min-w-0 flex-col gap-1">
                 <p className="m-0 flex flex-wrap items-baseline gap-x-2">
-                  <span className="break-words font-bold text-loam-900">{m.full_name}</span>
-                  <span className="text-sm text-loam-700">{m.role.libelle}</span>
+                  <span className="break-words font-bold text-encre">{m.full_name}</span>
+                  <span className="text-sm text-encre-douce">{m.role.libelle}</span>
                 </p>
-                <dl className="m-0 grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5 text-sm text-loam-700">
-                  <dt className="text-loam-600">Depuis le</dt>
+                <dl className="m-0 grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5 text-sm text-encre-douce">
+                  <dt className="text-texte-discret">Depuis le</dt>
                   <dd className="m-0 tabular-nums">
                     {jour(m.starts_on)}
-                    {m.nomme_par && <span className="block text-xs text-loam-600">{m.nomme_par}</span>}
+                    {m.nomme_par && <span className="block text-xs text-texte-discret">{m.nomme_par}</span>}
                   </dd>
-                  <dt className="text-loam-600">Jusqu'au</dt>
+                  <dt className="text-texte-discret">Jusqu'au</dt>
                   <dd className="m-0 tabular-nums">{m.ends_on ? jour(m.ends_on) : "Durée indéterminée"}</dd>
-                  <dt className="text-loam-600">Publié au Moniteur</dt>
+                  <dt className="text-texte-discret">Publié au Moniteur</dt>
                   <dd className="m-0 tabular-nums">{m.published_on ? jour(m.published_on) : "Pas encore"}</dd>
                 </dl>
               </div>
@@ -199,8 +199,8 @@ function Conseil({ g, params }: { g: DonneesGouvernance; params: URLSearchParams
       )}
       {termines.length > 0 && (
         <details className="text-sm" data-testid="mandats-termines">
-          <summary className={`inline-flex min-h-11 cursor-pointer items-center rounded-lg font-bold text-loam-700 ${focus}`}>{mandatsTermines(termines.length)}</summary>
-          <ul className="m-0 mt-1 flex list-none flex-col gap-1 p-0 text-loam-700">
+          <summary className={`inline-flex min-h-11 cursor-pointer items-center rounded-lg font-bold text-encre-douce ${focus}`}>{mandatsTermines(termines.length)}</summary>
+          <ul className="m-0 mt-1 flex list-none flex-col gap-1 p-0 text-encre-douce">
             {termines.map((m) => (
               <li key={m.id} data-cle={m.id} className="flex flex-wrap items-center gap-x-2">
                 <span className="break-words">
@@ -229,23 +229,23 @@ function Conseil({ g, params }: { g: DonneesGouvernance; params: URLSearchParams
 function Comptes({ g }: { g: Tenue }) {
   return (
     <section aria-labelledby="gouv-comptes" className="flex flex-col gap-3" data-testid="comptes">
-      <h2 id="gouv-comptes" className="m-0 text-lg font-black text-loam-900">
+      <h2 id="gouv-comptes" className="m-0 text-lg font-black text-encre">
         Approbation des comptes
       </h2>
       {g.comptes.length === 0 ? (
-        <p className={`${carte} m-0 p-4 text-sm text-loam-700`}>Aucun exercice terminé pour l'instant.</p>
+        <p className={`${carte} m-0 p-4 text-sm text-encre-douce`}>Aucun exercice terminé pour l'instant.</p>
       ) : (
-        <ul className={`${carte} m-0 flex list-none flex-col divide-y divide-loam-100 p-0`}>
+        <ul className={`${carte} m-0 flex list-none flex-col divide-y divide-encre/7 p-0`}>
           {g.comptes.map((y) => (
             <li key={y.id}>
               <Lien
                 url={y.url}
                 data-etape={y.etape}
-                className={`flex min-h-11 flex-wrap items-center justify-between gap-2 px-4 py-3 text-sm no-underline hover:bg-loam-50 ${focus}`}
+                className={`flex min-h-11 flex-wrap items-center justify-between gap-2 px-4 py-3 text-sm no-underline hover:bg-survol-liste ${focus}`}
               >
-                <span className="font-bold text-loam-900">{y.titre}</span>
+                <span className="font-bold text-encre">{y.titre}</span>
                 {" "}
-                <span className={y.en_retard ? "font-bold text-danger-700" : y.etape === "filed" ? "text-lichen-700" : "text-loam-700"}>
+                <span className={y.en_retard ? "font-bold text-ton-erreur" : y.etape === "filed" ? "text-lichen-700" : "text-encre-douce"}>
                   {y.en_retard && <span className="sr-only">En retard : </span>}
                   {y.texte}
                 </span>
@@ -293,15 +293,15 @@ function Ubo({ g, annoncer }: { g: Tenue; annoncer: (t: string) => void }) {
   const ok = g.ubo.statut === "ok";
   return (
     <section aria-labelledby="gouv-ubo" className="flex flex-col gap-3" data-testid="ubo" data-statut={g.ubo.statut}>
-      <h2 id="gouv-ubo" className="m-0 text-lg font-black text-loam-900">
+      <h2 id="gouv-ubo" className="m-0 text-lg font-black text-encre">
         Registre UBO
       </h2>
       <div className={`${carte} flex flex-col gap-4 p-4 lg:flex-row lg:items-start lg:justify-between`}>
         <div className="max-w-2xl">
-          <p className={`m-0 text-sm font-bold ${ok ? "text-lichen-700" : "text-danger-700"}`} data-testid="ubo-texte">
+          <p className={`m-0 text-sm font-bold ${ok ? "text-lichen-700" : "text-ton-erreur"}`} data-testid="ubo-texte">
             {g.ubo.texte}
           </p>
-          <p className="m-0 mt-1 text-sm text-loam-600">
+          <p className="m-0 mt-1 text-sm text-texte-discret">
             Les bénéficiaires effectifs d'une ASBL sont ses administrateurs et ses représentants. Le registre se confirme chaque année sur MyMinfin et se met à jour dans
             le mois de tout changement au conseil.
           </p>
@@ -319,14 +319,14 @@ function Ubo({ g, annoncer }: { g: Tenue; annoncer: (t: string) => void }) {
                   onChange={(e) => setDate(e.target.value)}
                   aria-invalid={erreur ? true : undefined}
                   aria-describedby={`${uid}-erreur`}
-                  className={`${champ} border-loam-200`}
+                  className={`${champ} border-filet-champ`}
                 />
               </label>
               <button type="submit" aria-disabled={envoi || undefined} className={`${bouton} whitespace-nowrap bg-encre text-white aria-disabled:opacity-60`}>
                 {envoi ? "Inscription…" : "Inscrire la confirmation"}
               </button>
             </div>
-            <p id={`${uid}-erreur`} role="alert" className="m-0 text-sm font-bold text-danger-700 empty:hidden">
+            <p id={`${uid}-erreur`} role="alert" className="m-0 text-sm font-bold text-ton-erreur empty:hidden">
               {erreur ?? ""}
             </p>
           </form>
@@ -342,14 +342,14 @@ function Registre({ g }: { g: Tenue }) {
   const manque = g.registre.sans_domicile;
   return (
     <section aria-labelledby="gouv-registre" className="flex flex-col gap-3" data-testid="registre">
-      <h2 id="gouv-registre" className="m-0 text-lg font-black text-loam-900">
+      <h2 id="gouv-registre" className="m-0 text-lg font-black text-encre">
         Registre des membres
       </h2>
       <div className={`${carte} flex flex-col gap-3 p-4`}>
         <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
           <div className="max-w-2xl">
-            <p className="m-0 text-sm font-bold text-loam-900">{effectifs(g.registre.effectifs)}</p>
-            <p className="m-0 mt-1 text-sm text-loam-600">
+            <p className="m-0 text-sm font-bold text-encre">{effectifs(g.registre.effectifs)}</p>
+            <p className="m-0 mt-1 text-sm text-texte-discret">
               Les membres effectifs avec leur domicile, leur date d'admission et, s'ils sont sortis, la décision et sa date. Le registre se tient au siège et se montre à
               tout membre qui le demande.
             </p>
@@ -359,8 +359,8 @@ function Registre({ g }: { g: Tenue }) {
           </a>
         </div>
         {manque.length > 0 && (
-          <div className="border-t border-loam-100 pt-3" data-testid="sans-domicile">
-            <p className="m-0 text-sm font-bold text-danger-700" id="gouv-sans-domicile">
+          <div className="border-t border-encre/7 pt-3" data-testid="sans-domicile">
+            <p className="m-0 text-sm font-bold text-ton-erreur" id="gouv-sans-domicile">
               {sansDomicile(manque.length)}
             </p>
             <ul className="m-0 flex list-none flex-wrap gap-x-3 p-0 text-sm" aria-labelledby="gouv-sans-domicile">
@@ -491,15 +491,15 @@ function TiroirMandat({
   return (
     <Tiroir titreId={titreId} onFermer={onFermer} retour={retour}>
       <article className="flex flex-col" data-testid="fiche-mandat">
-        <header className="sticky top-0 z-10 border-b border-loam-100 bg-white px-6 pb-4 pt-[max(1rem,env(safe-area-inset-top))]">
+        <header className="sticky top-0 z-10 border-b border-encre/7 bg-white px-6 pb-4 pt-[max(1rem,env(safe-area-inset-top))]">
           <div className="flex justify-end">
             <Fermer onFermer={onFermer} />
           </div>
-          <h2 id={titreId} ref={titre} tabIndex={-1} className="m-0 text-lg font-black text-loam-900 focus:outline-none">
+          <h2 id={titreId} ref={titre} tabIndex={-1} className="m-0 text-lg font-black text-encre focus:outline-none">
             {mandat ? `Modifier le mandat de ${mandat.full_name}` : "Inscrire un mandat"}
           </h2>
           {erreur && (
-            <p id={`${titreId}-erreur`} ref={alerte} role="alert" tabIndex={-1} className="m-0 mt-2 text-sm font-bold text-danger-700 focus:outline-none">
+            <p id={`${titreId}-erreur`} ref={alerte} role="alert" tabIndex={-1} className="m-0 mt-2 text-sm font-bold text-ton-erreur focus:outline-none">
               {erreur.texte}
             </p>
           )}
@@ -528,13 +528,13 @@ function TiroirMandat({
                   onChange={(e) => setV({ ...v, full_name: e.target.value })}
                   placeholder="Repris du membre s'il est vide"
                   autoComplete="off"
-                  className={`${champ} border-loam-200`}
+                  className={`${champ} border-filet-champ`}
                   {...invalide("full_name")}
                 />
               </label>
               <label className={etiquette}>
                 Fonction
-                <select value={v.role} onChange={(e) => setV({ ...v, role: e.target.value })} className={`${champ} border-loam-200`} {...invalide("role")}>
+                <select value={v.role} onChange={(e) => setV({ ...v, role: e.target.value })} className={`${champ} border-filet-champ`} {...invalide("role")}>
                   {options.roles.map((o) => (
                     <option key={o.cle} value={o.cle}>
                       {o.libelle}
@@ -548,7 +548,7 @@ function TiroirMandat({
                   <select
                     value={v.structure_id}
                     onChange={(e) => setV({ ...v, structure_id: e.target.value, appointed_by_assembly_id: "" })}
-                    className={`${champ} border-loam-200`}
+                    className={`${champ} border-filet-champ`}
                     {...invalide("structure")}
                   >
                     {options.structures.map((o) => (
@@ -561,14 +561,14 @@ function TiroirMandat({
               )}
               <label className={etiquette}>
                 Début du mandat
-                <input type="date" required value={v.starts_on} onChange={(e) => setV({ ...v, starts_on: e.target.value })} className={`${champ} border-loam-200`} {...invalide("starts_on")} />
+                <input type="date" required value={v.starts_on} onChange={(e) => setV({ ...v, starts_on: e.target.value })} className={`${champ} border-filet-champ`} {...invalide("starts_on")} />
               </label>
               <div className="flex flex-col gap-1">
                 <label className={etiquette}>
                   Fin prévue
-                  <input type="date" value={v.ends_on} onChange={(e) => setV({ ...v, ends_on: e.target.value })} className={`${champ} border-loam-200`} {...aide("fin", "ends_on")} />
+                  <input type="date" value={v.ends_on} onChange={(e) => setV({ ...v, ends_on: e.target.value })} className={`${champ} border-filet-champ`} {...aide("fin", "ends_on")} />
                 </label>
-                <span id={`${uid}-fin`} className="text-sm text-loam-600">
+                <span id={`${uid}-fin`} className="text-sm text-texte-discret">
                   Selon les statuts ou la décision de l'AG. Vide pour une durée indéterminée.
                 </span>
               </div>
@@ -593,26 +593,26 @@ function TiroirMandat({
                     type="date"
                     value={v.published_on}
                     onChange={(e) => setV({ ...v, published_on: e.target.value })}
-                    className={`${champ} border-loam-200`}
+                    className={`${champ} border-filet-champ`}
                     {...aide("publie", "published_on")}
                   />
                 </label>
-                <span id={`${uid}-publie`} className="text-sm text-loam-600">
+                <span id={`${uid}-publie`} className="text-sm text-texte-discret">
                   Date de publication aux annexes. Vide tant que ce n'est pas fait.
                 </span>
               </div>
               <div className="flex flex-col gap-1">
                 <label className={etiquette}>
                   Fin effective
-                  <input type="date" value={v.ended_on} onChange={(e) => setV({ ...v, ended_on: e.target.value })} className={`${champ} border-loam-200`} {...aide("finie", "ended_on")} />
+                  <input type="date" value={v.ended_on} onChange={(e) => setV({ ...v, ended_on: e.target.value })} className={`${champ} border-filet-champ`} {...aide("finie", "ended_on")} />
                 </label>
-                <span id={`${uid}-finie`} className="text-sm text-loam-600">
+                <span id={`${uid}-finie`} className="text-sm text-texte-discret">
                   Démission, révocation ou fin anticipée. Le mandat passe alors dans l'historique.
                 </span>
               </div>
               <label className={`${etiquette} sm:col-span-2`}>
                 Notes
-                <textarea value={v.notes} onChange={(e) => setV({ ...v, notes: e.target.value })} rows={2} className={`${champ} border-loam-200 py-2`} />
+                <textarea value={v.notes} onChange={(e) => setV({ ...v, notes: e.target.value })} rows={2} className={`${champ} border-filet-champ py-2`} />
               </label>
             </div>
             <div className="flex flex-wrap gap-2">
@@ -626,11 +626,11 @@ function TiroirMandat({
           </form>
 
           {mandat && (
-            <section aria-labelledby={`${uid}-suppression`} className="flex flex-col gap-2 border-t border-loam-100 pt-4">
-              <h3 id={`${uid}-suppression`} className="m-0 text-sm font-black text-loam-900">
+            <section aria-labelledby={`${uid}-suppression`} className="flex flex-col gap-2 border-t border-encre/7 pt-4">
+              <h3 id={`${uid}-suppression`} className="m-0 text-sm font-black text-encre">
                 Supprimer ce mandat
               </h3>
-              <p className="m-0 text-sm text-loam-700" id={`${uid}-suppression-aide`}>
+              <p className="m-0 text-sm text-encre-douce" id={`${uid}-suppression-aide`}>
                 Seulement pour une erreur de saisie. Un mandat qui prend fin garde sa trace : indique plutôt sa fin effective.
               </p>
               {confirmer ? (
@@ -654,7 +654,7 @@ function TiroirMandat({
                       setErreur(null);
                       setConfirmer(true);
                     }}
-                    className={`${secondaire} text-danger-700`}
+                    className={`${secondaire} text-ton-erreur`}
                   >
                     Supprimer ce mandat
                   </button>
@@ -672,8 +672,8 @@ function Confirmation({ texte, libelle, envoi, onAnnuler, onConfirmer }: { texte
   const ref = useRef<HTMLButtonElement>(null);
   useEffect(() => ref.current?.focus(), []);
   return (
-    <div role="group" aria-label={libelle} className="flex flex-col gap-2 rounded-xl border border-loam-200 bg-loam-50/60 p-3">
-      <p className="m-0 text-sm text-loam-700">{texte}</p>
+    <div role="group" aria-label={libelle} className="flex flex-col gap-2 rounded-xl border border-encre/10 bg-fond-vide/60 p-3">
+      <p className="m-0 text-sm text-encre-douce">{texte}</p>
       <div className="flex flex-wrap gap-2">
         <button ref={ref} type="button" aria-disabled={envoi || undefined} onClick={() => !envoi && onConfirmer()} className={`${bouton} bg-danger-700 text-white aria-disabled:opacity-60`}>
           {envoi ? "Envoi…" : libelle}

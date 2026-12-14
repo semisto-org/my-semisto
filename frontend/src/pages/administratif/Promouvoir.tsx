@@ -41,8 +41,8 @@ export function Promouvoir() {
           </Link>
           {p.contacts === null ? (
             <div className={`${carte} p-6`} data-testid="reserve">
-              <h2 className="m-0 text-xl font-black text-loam-900">Réservé aux admins du hub</h2>
-              <p className="mb-0 mt-2 text-loam-700">Promouvoir des contacts ouvre des adhésions et peut leur écrire : demande-le à un·e admin du hub.</p>
+              <h2 className="m-0 text-xl font-black text-encre">Réservé aux admins du hub</h2>
+              <p className="mb-0 mt-2 text-encre-douce">Promouvoir des contacts ouvre des adhésions et peut leur écrire : demande-le à un·e admin du hub.</p>
             </div>
           ) : (
             <Selection contacts={p.contacts} jusquAu={p.offerte_jusqu_au} />
@@ -131,7 +131,7 @@ function Selection({ contacts: tous, jusquAu }: { contacts: { id: number; nom: s
 
   return (
     <section aria-labelledby={`${idRecherche}-titre`} className={`${carte} flex min-w-0 flex-col gap-4 p-5`}>
-      <h2 id={`${idRecherche}-titre`} ref={titre} tabIndex={-1} className="m-0 text-base font-black text-loam-900 focus:outline-none">
+      <h2 id={`${idRecherche}-titre`} ref={titre} tabIndex={-1} className="m-0 text-base font-black text-encre focus:outline-none">
         Contacts à promouvoir
       </h2>
       <p role="status" className="m-0 text-sm text-success-700 empty:hidden">
@@ -144,14 +144,14 @@ function Selection({ contacts: tous, jusquAu }: { contacts: { id: number; nom: s
         )}
       </p>
       {erreur && (
-        <p id={idErreur} ref={alerte} role="alert" tabIndex={-1} className="m-0 text-sm font-bold text-danger-700 focus:outline-none">
+        <p id={idErreur} ref={alerte} role="alert" tabIndex={-1} className="m-0 text-sm font-bold text-ton-erreur focus:outline-none">
           {erreur}
         </p>
       )}
       {tous.length === 0 ? (
         <div data-testid="aucun-contact">
-          <h3 className="m-0 text-lg font-black text-loam-900">Aucun contact à promouvoir</h3>
-          <p className="mb-0 mt-1 text-loam-700">Tous les contacts du hub qui ont un e-mail sont déjà membres.</p>
+          <h3 className="m-0 text-lg font-black text-encre">Aucun contact à promouvoir</h3>
+          <p className="mb-0 mt-1 text-encre-douce">Tous les contacts du hub qui ont un e-mail sont déjà membres.</p>
         </div>
       ) : (
         <form
@@ -164,25 +164,25 @@ function Selection({ contacts: tous, jusquAu }: { contacts: { id: number; nom: s
         >
           <label htmlFor={idRecherche} className={etiquette}>
             Chercher un contact (nom ou e-mail)
-            <input id={idRecherche} type="search" value={recherche} onChange={(e) => setRecherche(e.target.value)} className={`${champ} border-loam-200`} />
+            <input id={idRecherche} type="search" value={recherche} onChange={(e) => setRecherche(e.target.value)} className={`${champ} border-filet-champ`} />
           </label>
           <fieldset className="m-0 flex min-w-0 flex-col gap-1 border-0 p-0" aria-describedby={erreur ? idErreur : undefined}>
             <legend className="sr-only">Contacts</legend>
-            <label className={`flex min-h-11 items-center gap-3 rounded-xl px-2 text-sm font-bold text-loam-800 hover:bg-loam-900/5 ${focus}`}>
+            <label className={`flex min-h-11 items-center gap-3 rounded-xl px-2 text-sm font-bold text-encre hover:bg-loam-900/5 ${focus}`}>
               <input type="checkbox" checked={tousVisiblesChoisis} onChange={basculerVisibles} disabled={visibles.length === 0} className="h-5 w-5 flex-none" />
               {q ? `Tout sélectionner parmi les contacts affichés (${visibles.length})` : `Tout sélectionner (${visibles.length})`}
             </label>
             {visibles.length === 0 ? (
-              <p className="m-0 px-2 text-sm text-loam-700">Aucun contact ne correspond à cette recherche.</p>
+              <p className="m-0 px-2 text-sm text-encre-douce">Aucun contact ne correspond à cette recherche.</p>
             ) : (
-              <ul className="m-0 flex list-none flex-col divide-y divide-loam-100 p-0" data-testid="contacts">
+              <ul className="m-0 flex list-none flex-col divide-y divide-encre/7 p-0" data-testid="contacts">
                 {visibles.map((c) => (
                   <li key={c.id}>
                     <label className="flex min-h-11 min-w-0 items-center gap-3 px-2 py-1.5 hover:bg-loam-900/5">
                       <input type="checkbox" checked={choisis.has(c.id)} onChange={() => basculer(c.id)} className="h-5 w-5 flex-none" />
                       <span className="flex min-w-0 flex-col">
-                        <span className="break-words font-bold text-loam-900">{c.nom}</span>
-                        <span className="break-all text-sm text-loam-600">{c.email}</span>
+                        <span className="break-words font-bold text-encre">{c.nom}</span>
+                        <span className="break-all text-sm text-texte-discret">{c.email}</span>
                       </span>
                     </label>
                   </li>
@@ -190,7 +190,7 @@ function Selection({ contacts: tous, jusquAu }: { contacts: { id: number; nom: s
               </ul>
             )}
           </fieldset>
-          <label className="flex min-h-11 items-center gap-3 px-2 text-sm text-loam-800">
+          <label className="flex min-h-11 items-center gap-3 px-2 text-sm text-encre">
             <input type="checkbox" checked={bienvenue} onChange={(e) => setBienvenue(e.target.checked)} className="h-5 w-5 flex-none" />
             Envoyer l'e-mail de bienvenue
           </label>
@@ -198,11 +198,11 @@ function Selection({ contacts: tous, jusquAu }: { contacts: { id: number; nom: s
             <button type="submit" aria-disabled={envoi || undefined} className={`${bouton} bg-encre text-white aria-disabled:opacity-60`}>
               {envoi ? "Promotion…" : "Promouvoir en membres adhérents"}
             </button>
-            <span className="text-sm tabular-nums text-loam-700" aria-live="polite" data-testid="compte">
+            <span className="text-sm tabular-nums text-encre-douce" aria-live="polite" data-testid="compte">
               {selection.length === 0 ? "Aucun contact sélectionné" : selection.length === 1 ? "1 contact sélectionné" : `${selection.length} contacts sélectionnés`}
             </span>
           </div>
-          <p className="m-0 text-xs text-loam-600">
+          <p className="m-0 text-xs text-texte-discret">
             Chaque contact promu devient membre adhérent, avec une cotisation offerte (0 €) valable jusqu'au {jour(jusquAu)}.
           </p>
         </form>

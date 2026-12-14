@@ -132,8 +132,8 @@ describe("Administratif, accueil", () => {
     expect(screen.getByTestId("kpi-recettes").textContent).toMatch(/12\s?500,00\s?€/);
     expect(screen.getByText("+12 % vs 2025 à date")).toHaveClass("text-feuille-700");
     // Des dépenses en hausse : une mauvaise nouvelle.
-    expect(screen.getByText("+8 % vs 2025 à date")).toHaveClass("text-danger-700");
-    expect(screen.getByTestId("kpi-resultat")).toHaveClass("text-danger-700");
+    expect(screen.getByText("+8 % vs 2025 à date")).toHaveClass("text-ton-erreur");
+    expect(screen.getByTestId("kpi-resultat")).toHaveClass("text-ton-erreur");
     expect(screen.getByText(/dont pot commun 200,00/)).toBeInTheDocument();
     expect(screen.getByTestId("kpi-caisse").closest("a")).toHaveAttribute("href", "/administratif/caisse?exercice=2026");
   });

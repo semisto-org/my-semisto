@@ -63,7 +63,7 @@ export function Categories() {
             aide="Dans cet ordre dans les listes de saisie. Les flèches montent ou descendent une catégorie ; « Modifier » la renomme, l'archive ou la supprime."
           >
             {v.actives.length === 0 ? (
-              <p className={`${carte} m-0 p-4 text-sm text-loam-700`}>Aucune catégorie pour l'instant. Ajoute la première ci-dessus.</p>
+              <p className={`${carte} m-0 p-4 text-sm text-encre-douce`}>Aucune catégorie pour l'instant. Ajoute la première ci-dessus.</p>
             ) : (
               <ol className="m-0 flex list-none flex-col gap-2 p-0" data-testid="actives">
                 {v.actives.map((c) => (
@@ -112,7 +112,7 @@ export function Categories() {
   );
 }
 
-const TONS: Record<string, string> = { expense: "bg-danger-50 text-danger-700", revenue: "bg-lichen-100 text-lichen-700" };
+const TONS: Record<string, string> = { expense: "bg-tuile-rose text-ton-erreur", revenue: "bg-lichen-100 text-lichen-700" };
 
 function Fleche({ haut }: { haut: boolean }) {
   return (
@@ -151,7 +151,7 @@ function LigneCategorie({ c, vue, ouverte, gestes }: { c: Categorie; vue: VueCat
       },
     );
   };
-  const petit = `inline-flex min-h-11 min-w-11 items-center justify-center rounded-full text-loam-600 hover:bg-loam-50 aria-disabled:opacity-30 ${focus}`;
+  const petit = `inline-flex min-h-11 min-w-11 items-center justify-center rounded-full text-texte-discret hover:bg-survol-liste aria-disabled:opacity-30 ${focus}`;
 
   return (
     <article className={`${carte} flex flex-col gap-3 p-3`} data-testid="categorie" data-label={c.label}>
@@ -181,12 +181,12 @@ function LigneCategorie({ c, vue, ouverte, gestes }: { c: Categorie; vue: VueCat
           </span>
         )}
         <div className="min-w-0 flex-1 basis-44">
-          <h3 className={`m-0 flex flex-wrap items-center gap-2 text-[15px] font-black ${c.enabled ? "text-loam-900" : "text-loam-600"}`}>
+          <h3 className={`m-0 flex flex-wrap items-center gap-2 text-[15px] font-black ${c.enabled ? "text-encre" : "text-texte-discret"}`}>
             <span className="min-w-0 break-words">{c.label}</span>
-            <span className={`rounded-full px-2 py-0.5 text-xs font-bold ${TONS[c.kind.cle] ?? "bg-loam-100 text-loam-700"}`}>{c.kind.libelle}</span>
-            {c.system && <span className="rounded-full bg-loam-100 px-2 py-0.5 text-xs font-bold text-loam-700">Automatique</span>}
+            <span className={`rounded-full px-2 py-0.5 text-xs font-bold ${TONS[c.kind.cle] ?? "bg-encre/7 text-encre-douce"}`}>{c.kind.libelle}</span>
+            {c.system && <span className="rounded-full bg-tuile-lavande px-2 py-0.5 text-xs font-bold text-encre-douce">Automatique</span>}
           </h3>
-          <p className="m-0 mt-0.5 text-xs text-loam-600">{usage(c.depenses, c.recettes)}</p>
+          <p className="m-0 mt-0.5 text-xs text-texte-discret">{usage(c.depenses, c.recettes)}</p>
         </div>
         <button
           id={`modifier-categorie-${c.id}`}
@@ -201,9 +201,9 @@ function LigneCategorie({ c, vue, ouverte, gestes }: { c: Categorie; vue: VueCat
         </button>
       </div>
       {ouverte && (
-        <div id={panneau} className="flex flex-col gap-4 border-t border-loam-100 pt-3">
+        <div id={panneau} className="flex flex-col gap-4 border-t border-encre/7 pt-3">
           <Renommer c={c} cotes={vue.cotes} gestes={gestes} />
-          <div className="flex flex-wrap items-start justify-between gap-3 border-t border-loam-100 pt-3">
+          <div className="flex flex-wrap items-start justify-between gap-3 border-t border-encre/7 pt-3">
             <Archiver c={c} gestes={gestes} />
             {!c.system && <Supprimer c={c} autres={vue.actives.filter((x) => x.id !== c.id)} gestes={gestes} />}
           </div>
@@ -259,13 +259,13 @@ function Renommer({ c, cotes, gestes }: { c: Categorie; cotes: Option[]; gestes:
             value={label}
             readOnly={c.system}
             onChange={(ev) => setLabel(ev.target.value)}
-            className={`${champ} border-loam-200 ${c.system ? "bg-loam-50 text-loam-600" : ""}`}
+            className={`${champ} border-filet-champ ${c.system ? "bg-fond-vide text-texte-discret" : ""}`}
           />
           {e.sous("label")}
         </label>
         <label className={etiquette}>
           S'applique aux
-          <select {...e.attributs("kind")} value={kind} onChange={(ev) => setKind(ev.target.value)} className={`${champ} border-loam-200`}>
+          <select {...e.attributs("kind")} value={kind} onChange={(ev) => setKind(ev.target.value)} className={`${champ} border-filet-champ`}>
             {cotes.map((o) => (
               <option key={o.cle} value={o.cle}>
                 {o.libelle}
@@ -275,7 +275,7 @@ function Renommer({ c, cotes, gestes }: { c: Categorie; cotes: Option[]; gestes:
           {e.sous("kind")}
         </label>
       </div>
-      <p className="m-0 text-xs text-loam-600">
+      <p className="m-0 text-xs text-texte-discret">
         {c.system
           ? AUTOMATIQUE
           : pieces === 0
@@ -341,7 +341,7 @@ function Supprimer({ c, autres, gestes }: { c: Categorie; autres: Categorie[]; g
 
   if (pieces > 0 && autres.length === 0)
     return (
-      <p className="m-0 max-w-sm text-xs text-loam-600">Des pièces la portent et aucune autre catégorie active ne peut les recevoir : archive-la plutôt.</p>
+      <p className="m-0 max-w-sm text-xs text-texte-discret">Des pièces la portent et aucune autre catégorie active ne peut les recevoir : archive-la plutôt.</p>
     );
 
   const confirmer = () => {
@@ -367,13 +367,13 @@ function Supprimer({ c, autres, gestes }: { c: Categorie; autres: Categorie[]; g
         id={`${id}-ouvrir`}
         type="button"
         onClick={() => setOuvert(true)}
-        className={`inline-flex min-h-11 items-center rounded-full border border-danger-500/40 bg-white px-4 text-sm font-bold text-danger-700 ${focus}`}
+        className={`inline-flex min-h-11 items-center rounded-full border border-danger-500/40 bg-white px-4 text-sm font-bold text-ton-erreur ${focus}`}
       >
         Supprimer
       </button>
     );
   return (
-    <div className="flex w-full flex-col gap-2 rounded-xl border border-danger-500/30 bg-danger-50 p-3">
+    <div className="flex w-full flex-col gap-2 rounded-xl border border-danger-500/30 bg-tuile-rose p-3">
       {pieces ? (
         <label className={etiquette}>
           Supprimer « {c.label} » et déplacer {pieces === 1 ? "sa pièce" : `ses ${pieces} pièces`} vers
@@ -388,7 +388,7 @@ function Supprimer({ c, autres, gestes }: { c: Categorie; autres: Categorie[]; g
           </div>
         </label>
       ) : (
-        <p className="m-0 text-sm text-loam-800">Supprimer la catégorie « {c.label} » ?</p>
+        <p className="m-0 text-sm text-encre">Supprimer la catégorie « {c.label} » ?</p>
       )}
       {e.bloc}
       <div className="flex flex-wrap gap-2">
@@ -435,8 +435,8 @@ function LigneHorsListe({ h, actives, gestes }: { h: HorsListe; actives: Categor
     <article className={`${carte} flex flex-col gap-2 p-3`} data-testid="hors-liste-ligne">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="min-w-0">
-          <h3 className="m-0 break-words text-[15px] font-black text-loam-900">{h.libelle}</h3>
-          <p className="m-0 mt-0.5 text-xs text-loam-600">{usage(h.depenses, h.recettes)}</p>
+          <h3 className="m-0 break-words text-[15px] font-black text-encre">{h.libelle}</h3>
+          <p className="m-0 mt-0.5 text-xs text-texte-discret">{usage(h.depenses, h.recettes)}</p>
         </div>
         <div className="flex flex-wrap items-end gap-2">
           <button
@@ -513,13 +513,13 @@ function Ajout({ cotes, annoncer }: { cotes: Option[]; annoncer: (t: string) => 
             value={label}
             placeholder="ex. Matériel de pépinière"
             onChange={(ev) => setLabel(ev.target.value)}
-            className={`${champ} border-loam-200`}
+            className={`${champ} border-filet-champ`}
           />
           {e.sous("label")}
         </label>
         <label className={etiquette}>
           S'applique aux
-          <select value={kind} onChange={(ev) => setKind(ev.target.value)} className={`${champ} border-loam-200`}>
+          <select value={kind} onChange={(ev) => setKind(ev.target.value)} className={`${champ} border-filet-champ`}>
             {cotes.map((o) => (
               <option key={o.cle} value={o.cle}>
                 {o.libelle}

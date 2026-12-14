@@ -32,8 +32,8 @@ import { Tiroir } from "./Tiroir";
 // est signalée avant l'envoi (le serveur la refuserait de toute façon).
 
 const lien = `font-bold text-[var(--color-pole-heroes)] underline ${focus}`;
-const champ = `min-h-11 w-full rounded-xl border border-loam-200 bg-white px-3 text-[15px] text-loam-900 disabled:bg-loam-50 disabled:text-loam-600 ${focus}`;
-const etiquette = "flex min-w-0 flex-col gap-1 text-xs font-bold text-loam-600";
+const champ = `min-h-11 w-full rounded-xl border border-filet-champ bg-white px-3 text-[15px] text-encre disabled:bg-fond-vide disabled:text-loam-600 ${focus}`;
+const etiquette = "flex min-w-0 flex-col gap-1 text-xs font-bold text-texte-discret";
 
 const versDate = (iso: string) => {
   const [y, m, d] = iso.slice(0, 10).split("-").map(Number);
@@ -122,7 +122,7 @@ export function Caisse() {
       requete={requete}
       sousTitre={(c) => [c.caisse.nom, c.contexte.exercice ? `Exercice ${c.contexte.exercice}` : "Tous les exercices"].join(" · ")}
       actions={(c) => (
-        <Lien url={c.grand_livre_url} className={`${bouton} border border-loam-200 bg-white text-loam-800`}>
+        <Lien url={c.grand_livre_url} className={`${bouton} border border-encre/10 bg-white text-encre`}>
           Voir dans le grand livre
         </Lien>
       )}
@@ -147,13 +147,13 @@ export function Caisse() {
           </div>
 
           <section aria-labelledby="titre-mouvements" className="flex min-w-0 flex-col gap-3">
-            <h2 id="titre-mouvements" className="m-0 text-xl font-black text-loam-900">
-              Mouvements <span className="text-base font-bold text-loam-600">{c.totaux.nombre.toLocaleString("fr-BE")}</span>
+            <h2 id="titre-mouvements" className="m-0 text-xl font-black text-encre">
+              Mouvements <span className="text-base font-bold text-texte-discret">{c.totaux.nombre.toLocaleString("fr-BE")}</span>
             </h2>
             {c.lignes.length === 0 ? (
               <div className={`${carte} p-6`} data-testid="liste-vide">
-                <h3 className="m-0 text-lg font-black text-loam-900">Aucun mouvement de caisse</h3>
-                <p className="mb-0 mt-2 text-loam-700">
+                <h3 className="m-0 text-lg font-black text-encre">Aucun mouvement de caisse</h3>
+                <p className="mb-0 mt-2 text-encre-douce">
                   {c.periode ? "Aucun mouvement sur l'exercice. " : ""}
                   Enregistre ici les entrées et sorties d'espèces du hub.
                 </p>
@@ -161,7 +161,7 @@ export function Caisse() {
             ) : (
               <>
                 {c.tronque && (
-                  <p className="m-0 rounded-xl bg-humus-50 px-4 py-3 text-sm text-humus-700" data-testid="plafond">
+                  <p className="m-0 rounded-xl bg-tuile-ble px-4 py-3 text-sm text-ton-attention" data-testid="plafond">
                     Les {c.plafond.toLocaleString("fr-BE")} mouvements les plus récents sont affichés, sur {c.totaux.nombre.toLocaleString("fr-BE")}. Les totaux
                     portent sur tout l'exercice.
                   </p>
@@ -263,24 +263,24 @@ function Solde({ caisse }: { caisse: DonneesCaisse }) {
   const s = caisse.solde;
   return (
     <section aria-labelledby="titre-solde" className={`${carte} flex flex-col gap-1 p-5`} data-testid="solde">
-      <h2 id="titre-solde" className="m-0 text-sm font-bold text-loam-600">
+      <h2 id="titre-solde" className="m-0 text-sm font-bold text-texte-discret">
         {caisse.caisse.nom}
       </h2>
-      <p className={`m-0 text-4xl font-black tabular-nums ${s.negatif ? "text-danger-700" : "text-loam-900"}`}>{euros(s.cents)}</p>
-      <p className="m-0 text-sm text-loam-600">Solde en caisse, toutes dates</p>
+      <p className={`m-0 text-4xl font-black tabular-nums ${s.negatif ? "text-ton-erreur" : "text-encre"}`}>{euros(s.cents)}</p>
+      <p className="m-0 text-sm text-texte-discret">Solde en caisse, toutes dates</p>
       {s.negatif && (
-        <p className="m-0 mt-2 rounded-lg bg-danger-50 px-3 py-2 text-xs font-bold text-danger-700">
+        <p className="m-0 mt-2 rounded-lg bg-tuile-rose px-3 py-2 text-xs font-bold text-ton-erreur">
           Le solde de la caisse est négatif : un mouvement a-t-il été oublié ?
         </p>
       )}
-      <dl className="m-0 mt-3 flex flex-col gap-1.5 border-t border-loam-100 pt-3 text-sm">
+      <dl className="m-0 mt-3 flex flex-col gap-1.5 border-t border-encre/7 pt-3 text-sm">
         <div className="flex items-center justify-between gap-3">
-          <dt className="text-loam-600">Total des entrées</dt>
+          <dt className="text-texte-discret">Total des entrées</dt>
           <dd className="m-0 font-bold tabular-nums text-success-700">{euros(s.entrees)}</dd>
         </div>
         <div className="flex items-center justify-between gap-3">
-          <dt className="text-loam-600">Total des sorties</dt>
-          <dd className="m-0 font-bold tabular-nums text-danger-700">{euros(s.sorties)}</dd>
+          <dt className="text-texte-discret">Total des sorties</dt>
+          <dd className="m-0 font-bold tabular-nums text-ton-erreur">{euros(s.sorties)}</dd>
         </div>
       </dl>
     </section>
@@ -351,7 +351,7 @@ function Saisie({ caisse, onEnregistre }: { caisse: DonneesCaisse; onEnregistre:
 
   const aide = (cle: "amount_euros" | "date") =>
     erreurs[cle] ? (
-      <span id={`${id}-${cle}`} className="font-normal text-danger-700">
+      <span id={`${id}-${cle}`} className="font-normal text-ton-erreur">
         {erreurs[cle]}
       </span>
     ) : null;
@@ -359,7 +359,7 @@ function Saisie({ caisse, onEnregistre }: { caisse: DonneesCaisse; onEnregistre:
   return (
     <form onSubmit={envoyer} aria-labelledby={`${id}-titre`} noValidate className={`${carte} flex flex-col gap-3 p-5`} data-testid="saisie">
       {annonce}
-      <h2 id={`${id}-titre`} className="m-0 text-base font-black text-loam-900">
+      <h2 id={`${id}-titre`} className="m-0 text-base font-black text-encre">
         Enregistrer un mouvement
       </h2>
       <div className="grid gap-3 sm:grid-cols-[9rem_9rem_11rem]">
@@ -419,7 +419,7 @@ function Saisie({ caisse, onEnregistre }: { caisse: DonneesCaisse; onEnregistre:
         ))}
       </datalist>
       {erreurs.general && (
-        <p ref={alerte} role="alert" tabIndex={-1} className="m-0 text-sm font-bold text-danger-700 focus:outline-none">
+        <p ref={alerte} role="alert" tabIndex={-1} className="m-0 text-sm font-bold text-ton-erreur focus:outline-none">
           {erreurs.general}
         </p>
       )}
@@ -442,7 +442,7 @@ type Cellules = {
 };
 
 function Rapprochement({ m }: { m: LigneMouvement }) {
-  if (m.source_kind === "cash") return <span className="rounded-full bg-humus-50 px-2 py-0.5 text-xs font-bold text-humus-700">Pièce en espèces</span>;
+  if (m.source_kind === "cash") return <span className="rounded-full bg-tuile-ble px-2 py-0.5 text-xs font-bold text-ton-attention">Pièce en espèces</span>;
   const doc = m.reconciled_document;
   if (doc) {
     const complet = doc.name || "Pièce";
@@ -466,7 +466,7 @@ function Rapprochement({ m }: { m: LigneMouvement }) {
         </span>
       </Lien>
     ) : (
-      <span className="text-xs text-loam-700">
+      <span className="text-xs text-encre-douce">
         <span>
           Rapproché · <span aria-hidden="true">{nom}</span>
           <span className="sr-only">{complet}</span>
@@ -474,7 +474,7 @@ function Rapprochement({ m }: { m: LigneMouvement }) {
       </span>
     );
   }
-  if (m.status === "ignored") return <span className="rounded-full bg-loam-100 px-2 py-0.5 text-xs font-bold text-loam-600">Écarté</span>;
+  if (m.status === "ignored") return <span className="rounded-full bg-encre/7 px-2 py-0.5 text-xs font-bold text-encre-douce">Écarté</span>;
   return null;
 }
 
@@ -502,7 +502,7 @@ function definitions(c: DonneesCaisse, params: URLSearchParams, cellule: Cellule
     };
   const montant = (sens: "in" | "out") => (m: LigneMouvement) =>
     m.direction === sens ? (
-      <span className={`font-bold ${sens === "in" ? "text-success-700" : "text-danger-700"}`}>{euros(Math.abs(m.amount_cents))}</span>
+      <span className={`font-bold ${sens === "in" ? "text-success-700" : "text-ton-erreur"}`}>{euros(Math.abs(m.amount_cents))}</span>
     ) : null;
   return {
     date: {
@@ -520,7 +520,7 @@ function definitions(c: DonneesCaisse, params: URLSearchParams, cellule: Cellule
           <Link
             to={avec(params, { mouvement: String(m.id) })}
             data-ouvre-tiroir=""
-            className={`inline-flex min-h-11 items-center font-bold text-loam-900 underline decoration-loam-300 underline-offset-2 hover:decoration-[var(--color-pole-heroes)] ${focus}`}
+            className={`inline-flex min-h-11 items-center font-bold text-encre underline decoration-loam-300 underline-offset-2 hover:decoration-[var(--color-pole-heroes)] ${focus}`}
           >
             {m.counterpart || m.memo || "Sans tiers"}
           </Link>
@@ -568,7 +568,7 @@ function Fermer({ onFermer }: { onFermer: () => void }) {
     <button
       type="button"
       onClick={onFermer}
-      className={`inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl text-loam-700 hover:bg-loam-900/5 ${focus}`}
+      className={`inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl text-encre-douce hover:bg-loam-900/5 ${focus}`}
     >
       <span aria-hidden="true" className="text-xl leading-none">
         ×
@@ -599,7 +599,7 @@ function TiroirMouvement({
   const [geste, setGeste] = useState<Geste>(null);
   const [annonce, setAnnonce] = useState("");
   const titre = useRef<HTMLHeadingElement>(null);
-  const dt = "text-xs text-loam-600";
+  const dt = "text-xs text-texte-discret";
   // Les boutons des gestes : quand un formulaire se ferme, le focus va, après
   // le rendu, à son bouton (Annuler) ou au titre (enregistré). Jamais à la page.
   const boutons = useRef<Partial<Record<"modifier" | "supprimer", HTMLButtonElement | null>>>({});
@@ -622,10 +622,10 @@ function TiroirMouvement({
           <div className="flex justify-end">
             <Fermer onFermer={onFermer} />
           </div>
-          <h2 id={titreId} tabIndex={-1} className="m-0 text-lg font-black text-loam-900 focus:outline-none">
+          <h2 id={titreId} tabIndex={-1} className="m-0 text-lg font-black text-encre focus:outline-none">
             Mouvement
           </h2>
-          <p className="m-0 text-loam-700">Ce mouvement n'est pas dans l'exercice affiché, ou n'existe plus.</p>
+          <p className="m-0 text-encre-douce">Ce mouvement n'est pas dans l'exercice affiché, ou n'existe plus.</p>
         </div>
       </Tiroir>
     );
@@ -634,9 +634,9 @@ function TiroirMouvement({
   return (
     <Tiroir titreId={titreId} onFermer={onFermer} retour={retour}>
       <article className="flex flex-col" data-testid="fiche-mouvement">
-        <header className="sticky top-0 z-10 border-b border-loam-100 bg-white px-6 pb-4 pt-[max(1rem,env(safe-area-inset-top))]">
-          <div className="flex flex-wrap items-center gap-2 text-xs text-loam-700">
-            <span className={`rounded-full px-2 py-0.5 font-bold ${m.direction === "in" ? "bg-success-50 text-success-700" : "bg-danger-50 text-danger-700"}`}>
+        <header className="sticky top-0 z-10 border-b border-encre/7 bg-white px-6 pb-4 pt-[max(1rem,env(safe-area-inset-top))]">
+          <div className="flex flex-wrap items-center gap-2 text-xs text-encre-douce">
+            <span className={`rounded-full px-2 py-0.5 font-bold ${m.direction === "in" ? "bg-success-50 text-success-700" : "bg-tuile-rose text-ton-erreur"}`}>
               {m.direction === "in" ? "Entrée" : "Sortie"}
             </span>
             <span>{jour(m.date)}</span>
@@ -644,10 +644,10 @@ function TiroirMouvement({
               <Fermer onFermer={onFermer} />
             </span>
           </div>
-          <h2 id={titreId} ref={titre} tabIndex={-1} className="m-0 mt-1 text-lg font-black text-loam-900 focus:outline-none">
+          <h2 id={titreId} ref={titre} tabIndex={-1} className="m-0 mt-1 text-lg font-black text-encre focus:outline-none">
             {m.counterpart || m.memo || "Mouvement de caisse"}
           </h2>
-          <p className="m-0 mt-2 text-2xl font-black tabular-nums text-loam-900">{euros(Math.abs(m.amount_cents))}</p>
+          <p className="m-0 mt-2 text-2xl font-black tabular-nums text-encre">{euros(Math.abs(m.amount_cents))}</p>
           <div className="mt-3 flex flex-wrap gap-2">
             {peutModifier && (
               <button
@@ -657,7 +657,7 @@ function TiroirMouvement({
                 type="button"
                 aria-expanded={geste === "modifier"}
                 onClick={() => (geste === "modifier" ? refermer("modifier") : setGeste("modifier"))}
-                className={`${bouton} border border-loam-200 bg-white text-loam-800`}
+                className={`${bouton} border border-encre/10 bg-white text-encre`}
               >
                 Modifier
               </button>
@@ -670,7 +670,7 @@ function TiroirMouvement({
                 type="button"
                 aria-expanded={geste === "supprimer"}
                 onClick={() => (geste === "supprimer" ? refermer("supprimer") : setGeste("supprimer"))}
-                className={`${bouton} border border-danger-200 bg-white text-danger-700`}
+                className={`${bouton} border border-danger-200 bg-white text-ton-erreur`}
               >
                 Supprimer
               </button>
@@ -699,15 +699,15 @@ function TiroirMouvement({
           <dl className="m-0 grid gap-3 text-sm sm:grid-cols-2">
             <div>
               <dt className={dt}>Libellé</dt>
-              <dd className="m-0 text-loam-900">{m.memo || "Aucun"}</dd>
+              <dd className="m-0 text-encre">{m.memo || "Aucun"}</dd>
             </div>
             <div>
               <dt className={dt}>Catégorie</dt>
-              <dd className="m-0 text-loam-900">{m.category || "Aucune"}</dd>
+              <dd className="m-0 text-encre">{m.category || "Aucune"}</dd>
             </div>
             <div>
               <dt className={dt}>Origine</dt>
-              <dd className="m-0 text-loam-900">{ORIGINES[m.source_kind]}</dd>
+              <dd className="m-0 text-encre">{ORIGINES[m.source_kind]}</dd>
             </div>
             {(m.reconciled_document || m.source_kind === "cash" || m.status === "ignored") && (
               <div>
@@ -719,11 +719,11 @@ function TiroirMouvement({
             )}
           </dl>
           {m.fiscal_locked && (
-            <p className="m-0 rounded-xl bg-loam-50 px-4 py-3 text-sm text-loam-700">
+            <p className="m-0 rounded-xl bg-fond-vide px-4 py-3 text-sm text-encre-douce">
               Ce mouvement est dans un exercice clôturé : seul son libellé se modifie encore, et il ne se supprime plus.
             </p>
           )}
-          {!m.fiscal_locked && m.frozen && <p className="m-0 rounded-xl bg-loam-50 px-4 py-3 text-sm text-loam-700">{FIGES[m.frozen]}</p>}
+          {!m.fiscal_locked && m.frozen && <p className="m-0 rounded-xl bg-fond-vide px-4 py-3 text-sm text-encre-douce">{FIGES[m.frozen]}</p>}
         </div>
       </article>
     </Tiroir>
@@ -735,8 +735,8 @@ function Formulaire({ titre, onSubmit, children }: { titre: string; onSubmit: (e
   // Le formulaire ouvert reçoit le focus sur son premier champ modifiable.
   useEffect(() => ref.current?.querySelector<HTMLElement>("input:not([disabled]), select:not([disabled]), textarea")?.focus(), []);
   return (
-    <form ref={ref} onSubmit={onSubmit} aria-label={titre} className="flex flex-col gap-3 rounded-xl border border-loam-200 bg-loam-50/60 p-4" noValidate>
-      <h3 className="m-0 text-sm font-black text-loam-900">{titre}</h3>
+    <form ref={ref} onSubmit={onSubmit} aria-label={titre} className="flex flex-col gap-3 rounded-xl border border-encre/10 bg-fond-vide/60 p-4" noValidate>
+      <h3 className="m-0 text-sm font-black text-encre">{titre}</h3>
       {children}
     </form>
   );
@@ -748,7 +748,7 @@ function Boutons({ envoi, libelle, onAnnuler }: { envoi: boolean; libelle: strin
       <button type="submit" aria-disabled={envoi || undefined} className={`${bouton} bg-encre text-white aria-disabled:opacity-60`}>
         {envoi ? "Enregistrement…" : libelle}
       </button>
-      <button type="button" onClick={onAnnuler} className={`${bouton} border border-loam-200 bg-white text-loam-800`}>
+      <button type="button" onClick={onAnnuler} className={`${bouton} border border-encre/10 bg-white text-encre`}>
         Annuler
       </button>
     </div>
@@ -876,12 +876,12 @@ function FormModification({
         </label>
       </div>
       {erreurs.amount_euros && (
-        <span id={`${id}-amount_euros`} className="text-xs text-danger-700">
+        <span id={`${id}-amount_euros`} className="text-xs text-ton-erreur">
           {erreurs.amount_euros}
         </span>
       )}
       {erreurs.date && (
-        <span id={`${id}-date`} className="text-xs text-danger-700">
+        <span id={`${id}-date`} className="text-xs text-ton-erreur">
           {erreurs.date}
         </span>
       )}
@@ -909,7 +909,7 @@ function FormModification({
         ))}
       </datalist>
       {erreurs.general && (
-        <p ref={alerte} role="alert" tabIndex={-1} className="m-0 text-sm font-bold text-danger-700 focus:outline-none">
+        <p ref={alerte} role="alert" tabIndex={-1} className="m-0 text-sm font-bold text-ton-erreur focus:outline-none">
           {erreurs.general}
         </p>
       )}
@@ -954,7 +954,7 @@ function FormSuppression({ m, onAnnuler, onSupprime }: { m: LigneMouvement; onAn
       }}
     >
       {annonce}
-      <p className="m-0 text-sm text-loam-700">Le mouvement quitte la caisse mais reste au journal des pièces, avec le motif donné ici.</p>
+      <p className="m-0 text-sm text-encre-douce">Le mouvement quitte la caisse mais reste au journal des pièces, avec le motif donné ici.</p>
       <label className={etiquette}>
         Motif de la suppression
         <textarea
@@ -968,13 +968,13 @@ function FormSuppression({ m, onAnnuler, onSupprime }: { m: LigneMouvement; onAn
           className={`${champ} py-2`}
         />
         {manque && (
-          <span id={`${id}-motif`} className="font-normal text-danger-700">
+          <span id={`${id}-motif`} className="font-normal text-ton-erreur">
             {MOTIF_MANQUANT}
           </span>
         )}
       </label>
       {erreur && (
-        <p ref={alerte} role="alert" tabIndex={-1} className="m-0 text-sm font-bold text-danger-700 focus:outline-none">
+        <p ref={alerte} role="alert" tabIndex={-1} className="m-0 text-sm font-bold text-ton-erreur focus:outline-none">
           {erreur}
         </p>
       )}

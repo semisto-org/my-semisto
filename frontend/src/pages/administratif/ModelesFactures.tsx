@@ -68,7 +68,7 @@ export function ModelesFactures() {
       nonFiltre
       sousTitre={() => "Le message qui accompagne une facture envoyée par courriel (client hors Peppol). Un pôle peut avoir le sien ; sinon, celui de la structure ; sinon, le texte par défaut."}
       actions={() => (
-        <Link to="/administratif/factures" className={`${bouton} border border-loam-200 bg-white text-loam-800`}>
+        <Link to="/administratif/factures" className={`${bouton} border border-encre/10 bg-white text-encre`}>
           Toutes les factures
         </Link>
       )}
@@ -80,10 +80,10 @@ export function ModelesFactures() {
           </p>
           {l.structures.map((s) => (
             <section key={s.id} aria-labelledby={`structure-${s.id}`} className={`${carte} p-4`}>
-              <h2 id={`structure-${s.id}`} className="m-0 mb-2 text-base font-black text-loam-900">
+              <h2 id={`structure-${s.id}`} className="m-0 mb-2 text-base font-black text-encre">
                 {s.nom}
               </h2>
-              <ul className="m-0 flex list-none flex-col divide-y divide-loam-100 p-0">
+              <ul className="m-0 flex list-none flex-col divide-y divide-encre/7 p-0">
                 <Ligne libelle={`Toutes les factures de ${s.nom}`} etat={s.modele ? "Message propre" : "Texte par défaut"} vers={avec(params, { structure: String(s.id), pole: null })} nom={s.nom} />
                 {s.poles.map((p) => (
                   <Ligne
@@ -116,9 +116,9 @@ export function ModelesFactures() {
 function Ligne({ libelle, etat, vers, nom }: { libelle: string; etat: string; vers: string; nom: string }) {
   return (
     <li className="flex flex-wrap items-center justify-between gap-2 py-1">
-      <span className="min-w-0 text-[15px] text-loam-900">{libelle}</span>
+      <span className="min-w-0 text-[15px] text-encre">{libelle}</span>
       <span className="flex items-center gap-2">
-        <span className="rounded-full bg-loam-50 px-2 py-0.5 text-xs font-bold text-loam-700">{etat}</span>
+        <span className="rounded-full bg-fond-vide px-2 py-0.5 text-xs font-bold text-encre-douce">{etat}</span>
         <OuvrirDetail to={vers} nom={`message de ${nom}`} />
       </span>
     </li>
@@ -138,8 +138,8 @@ function TiroirModele({ liste, structure, pole, annoncer, onFermer }: { liste: L
   return (
     <Tiroir titreId={titreId} onFermer={onFermer}>
       <div className="flex flex-col">
-        <header className="sticky top-0 z-10 flex items-center justify-between gap-2 border-b border-loam-100 bg-white px-6 pb-3 pt-[max(1rem,env(safe-area-inset-top))]">
-          <h2 id={titreId} tabIndex={-1} className="m-0 text-lg font-black text-loam-900 focus:outline-none">
+        <header className="sticky top-0 z-10 flex items-center justify-between gap-2 border-b border-encre/7 bg-white px-6 pb-3 pt-[max(1rem,env(safe-area-inset-top))]">
+          <h2 id={titreId} tabIndex={-1} className="m-0 text-lg font-black text-encre focus:outline-none">
             Message : {nom}
           </h2>
           <Fermer onFermer={onFermer} />
@@ -147,7 +147,7 @@ function TiroirModele({ liste, structure, pole, annoncer, onFermer }: { liste: L
         {requete.data ? (
           <Editeur modele={requete.data} liste={liste} structure={structure} pole={pole} annoncer={annoncer} onFermer={onFermer} />
         ) : (
-          <p role={requete.isError ? "alert" : "status"} className="m-0 px-6 py-5 text-loam-600">
+          <p role={requete.isError ? "alert" : "status"} className="m-0 px-6 py-5 text-texte-discret">
             {requete.isError ? "Impossible de charger ce message." : "Chargement…"}
           </p>
         )}
@@ -228,7 +228,7 @@ function Editeur({
   return (
     <form onSubmit={enregistrer} noValidate className="flex flex-col gap-5 px-6 pb-[max(2rem,env(safe-area-inset-bottom))] pt-5" data-testid="edition-modele">
       {erreur && (
-        <div ref={alerte} tabIndex={-1} role="alert" className="rounded-xl bg-danger-50 px-4 py-3 text-sm font-bold text-danger-700 focus:outline-none">
+        <div ref={alerte} tabIndex={-1} role="alert" className="rounded-xl bg-tuile-rose px-4 py-3 text-sm font-bold text-ton-erreur focus:outline-none">
           {erreur}
         </div>
       )}
@@ -243,41 +243,41 @@ function Editeur({
           className={champ}
         />
         {invalides.subject?.length ? (
-          <span id={`${uid}-objet-erreur`} className="font-normal text-danger-700">
+          <span id={`${uid}-objet-erreur`} className="font-normal text-ton-erreur">
             {invalides.subject.join(" ")}
           </span>
         ) : null}
       </label>
       <div className="flex flex-col gap-1">
-        <span id={`${uid}-corps`} className="text-xs font-bold text-loam-600">
+        <span id={`${uid}-corps`} className="text-xs font-bold text-texte-discret">
           Message
         </span>
-        <div className="rounded-lg border border-loam-300 bg-white">
+        <div className="rounded-lg border border-encre/20 bg-white">
           <EditeurRiche id={`${uid}-editeur`} label="Message" labelledBy={`${uid}-corps`} initial={modele.body} onChange={(html) => (corps.current = html)} />
         </div>
       </div>
-      <details className="rounded-xl border border-loam-100 p-3 text-sm">
-        <summary className={`inline-flex min-h-11 cursor-pointer items-center font-bold text-loam-900 ${focus}`}>Variables</summary>
-        <p className="mb-2 mt-1 text-xs text-loam-700">Écris-les entre accolades : elles sont remplacées à l'envoi.</p>
+      <details className="rounded-xl border border-encre/7 p-3 text-sm">
+        <summary className={`inline-flex min-h-11 cursor-pointer items-center font-bold text-encre ${focus}`}>Variables</summary>
+        <p className="mb-2 mt-1 text-xs text-encre-douce">Écris-les entre accolades : elles sont remplacées à l'envoi.</p>
         <dl className="m-0 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1">
           {liste.variables.map((v) => (
             <div key={v} className="contents">
-              <dt className="font-mono text-xs text-loam-900">{`{${v}}`}</dt>
-              <dd className="m-0 text-xs text-loam-700">{VARIABLES[v] ?? ""}</dd>
+              <dt className="font-mono text-xs text-encre">{`{${v}}`}</dt>
+              <dd className="m-0 text-xs text-encre-douce">{VARIABLES[v] ?? ""}</dd>
             </div>
           ))}
         </dl>
       </details>
-      <section aria-labelledby={`${uid}-apercu`} className="flex flex-col gap-2 rounded-xl bg-loam-50 p-4" data-testid="apercu">
+      <section aria-labelledby={`${uid}-apercu`} className="flex flex-col gap-2 rounded-xl bg-fond-vide p-4" data-testid="apercu">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h3 id={`${uid}-apercu`} className="m-0 text-sm font-black text-loam-900">
+          <h3 id={`${uid}-apercu`} className="m-0 text-sm font-black text-encre">
             Aperçu
           </h3>
           <button type="button" onClick={actualiser} className={secondaire}>
             Actualiser l'aperçu
           </button>
         </div>
-        <p className="m-0 text-xs text-loam-700">{apercu.facture ? `Avec ${apercu.facture}.` : "Avec la dernière facture émise de ce périmètre, ou une facture fictive."}</p>
+        <p className="m-0 text-xs text-encre-douce">{apercu.facture ? `Avec ${apercu.facture}.` : "Avec la dernière facture émise de ce périmètre, ou une facture fictive."}</p>
         <p className="m-0 text-sm">
           <strong>Objet : </strong>
           <span data-testid="apercu-objet">{apercu.subject}</span>
@@ -307,7 +307,7 @@ function Editeur({
             testId="confirmer-reinitialisation"
           />
         ) : (
-          <button ref={reinitBouton} type="button" onClick={() => setReinit(true)} className={`inline-flex min-h-11 items-center self-start text-sm font-bold text-danger-700 underline ${focus}`}>
+          <button ref={reinitBouton} type="button" onClick={() => setReinit(true)} className={`inline-flex min-h-11 items-center self-start text-sm font-bold text-ton-erreur underline ${focus}`}>
             Revenir au message par défaut
           </button>
         ))}

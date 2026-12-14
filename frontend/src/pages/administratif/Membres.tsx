@@ -64,14 +64,14 @@ const avec = (params: URLSearchParams, changements: Record<string, string | null
 
 const TONS_COTISATION: Record<string, string> = {
   current: "bg-success-50 text-success-700",
-  offered: "bg-brand-50 text-brand-700",
-  pending: "bg-humus-50 text-humus-700",
-  overdue: "bg-danger-50 text-danger-700",
-  none: "bg-loam-100 text-loam-700",
+  offered: "bg-tuile-lavande text-prune",
+  pending: "bg-tuile-ble text-ton-attention",
+  overdue: "bg-tuile-rose text-ton-erreur",
+  none: "bg-encre/7 text-encre-douce",
 };
 const TONS_TYPE: Record<string, string> = { effectif: "bg-lichen-50 text-lichen-700" };
-const tonType = (cle: string) => TONS_TYPE[cle] ?? "bg-loam-100 text-loam-700";
-const tonCotisation = (cle: string) => TONS_COTISATION[cle] ?? "bg-loam-100 text-loam-700";
+const tonType = (cle: string) => TONS_TYPE[cle] ?? "bg-encre/7 text-encre-douce";
+const tonCotisation = (cle: string) => TONS_COTISATION[cle] ?? "bg-encre/7 text-encre-douce";
 
 const ADRESSE_FICHE = "ce domicile tient sur plusieurs lignes, corrige-le dans la fiche";
 
@@ -152,11 +152,11 @@ export function Membres() {
             <div className={`${carte} p-6`} data-testid="liste-vide">
               {l.aucun ? (
                 <>
-                  <h2 className="m-0 text-xl font-black text-loam-900">Aucun membre pour l'instant</h2>
-                  <p className="mb-0 mt-2 text-loam-700">{ECRAN.vide}</p>
+                  <h2 className="m-0 text-xl font-black text-encre">Aucun membre pour l'instant</h2>
+                  <p className="mb-0 mt-2 text-encre-douce">{ECRAN.vide}</p>
                 </>
               ) : (
-                <p className="m-0 text-loam-700">
+                <p className="m-0 text-encre-douce">
                   Aucun membre ne correspond à ces filtres.{" "}
                   <Link
                     to={avec(params, { membership_type: null, fee_status: null, piece: null })}
@@ -252,7 +252,7 @@ function Filtre({
   const entrees = [{ cle: null as string | null, libelle: tous.libelle, nombre: tous.nombre }, ...options];
   return (
     <nav aria-label={`Filtrer par ${nom.toLowerCase()}`} className="-mx-1 flex min-w-0 items-center gap-2 overflow-x-auto px-1">
-      <span className="flex-none text-xs font-bold text-loam-600">{nom}</span>
+      <span className="flex-none text-xs font-bold text-texte-discret">{nom}</span>
       <ul className="m-0 flex list-none gap-1 p-0">
         {entrees.map((o) => {
           const actif = (o.cle ?? null) === (courant ?? null);
@@ -262,12 +262,12 @@ function Filtre({
                 to={avec(params, { [cle]: o.cle, piece: null })}
                 aria-current={actif ? "page" : undefined}
                 className={`inline-flex min-h-11 items-center gap-2 whitespace-nowrap rounded-full px-3 text-[15px] no-underline ${focus} ${
-                  actif ? "bg-encre font-bold text-white" : "text-loam-700 hover:bg-loam-900/5"
+                  actif ? "bg-encre font-bold text-white" : "text-encre-douce hover:bg-loam-900/5"
                 }`}
               >
                 {o.libelle}
                 {o.nombre !== null && o.nombre > 0 && " "}
-                {o.nombre !== null && o.nombre > 0 && <span className={`text-xs tabular-nums ${actif ? "text-white/80" : "text-loam-600"}`}>{o.nombre}</span>}
+                {o.nombre !== null && o.nombre > 0 && <span className={`text-xs tabular-nums ${actif ? "text-white/80" : "text-texte-discret"}`}>{o.nombre}</span>}
               </Link>
             </li>
           );
@@ -297,12 +297,12 @@ function definitions(liste: ListeMembres, params: URLSearchParams, cellule: Retu
         <span className="flex min-w-0 flex-col">
           <LibelleOuvrant to={avec(params, { piece: String(d.id) })} nom={d.member} />
           {d.autres_adresses > 0 && (
-            <span className="text-xs text-loam-600">{d.autres_adresses === 1 ? "+ 1 autre adresse" : `+ ${d.autres_adresses} autres adresses`}</span>
+            <span className="text-xs text-texte-discret">{d.autres_adresses === 1 ? "+ 1 autre adresse" : `+ ${d.autres_adresses} autres adresses`}</span>
           )}
         </span>
       ),
     },
-    email: { rendu: (d) => d.email && <span className="block max-w-64 truncate text-loam-700">{d.email}</span> },
+    email: { rendu: (d) => d.email && <span className="block max-w-64 truncate text-encre-douce">{d.email}</span> },
     type: { rendu: (d) => <Pastille ton={tonType(d.type.cle)}>{d.type.libelle}</Pastille> },
     joined_on: { rendu: editable("joined_on", "joined_on", (d) => jour(d.joined_on), (d) => d.valeurs.joined_on ?? "", { type: "date" }) },
     effectif_since: { rendu: (d) => jour(d.effectif_since) },
@@ -311,14 +311,14 @@ function definitions(liste: ListeMembres, params: URLSearchParams, cellule: Retu
         <span className="flex min-w-0 flex-col gap-0.5">
           <Pastille ton={tonCotisation(d.fee.cle)}>{d.fee.libelle}</Pastille>
           {suivi(d.fee).map((s) => (
-            <span key={s} className="whitespace-nowrap text-xs text-loam-600">
+            <span key={s} className="whitespace-nowrap text-xs text-texte-discret">
               {s}
             </span>
           ))}
         </span>
       ),
     },
-    fee_due: { droite: true, rendu: (d) => (d.fee_due ? <span className="font-bold tabular-nums text-loam-900">{euros(d.fee_due)}</span> : null), total: euros(liste.totaux.fee_due) },
+    fee_due: { droite: true, rendu: (d) => (d.fee_due ? <span className="font-bold tabular-nums text-encre">{euros(d.fee_due)}</span> : null), total: euros(liste.totaux.fee_due) },
     account: { rendu: (d) => (d.account ? "Oui" : null) },
     address: {
       rendu: editable(
@@ -419,30 +419,30 @@ function TiroirNouveauMembre({
   return (
     <Tiroir titreId={titreId} onFermer={onFermer} retour={retour}>
       <div className="flex flex-col">
-        <header className="sticky top-0 z-10 flex items-center justify-between gap-2 border-b border-loam-100 bg-white px-6 pb-3 pt-[max(1rem,env(safe-area-inset-top))]">
-          <h2 id={titreId} tabIndex={-1} className="m-0 text-lg font-black text-loam-900 focus:outline-none">
+        <header className="sticky top-0 z-10 flex items-center justify-between gap-2 border-b border-encre/7 bg-white px-6 pb-3 pt-[max(1rem,env(safe-area-inset-top))]">
+          <h2 id={titreId} tabIndex={-1} className="m-0 text-lg font-black text-encre focus:outline-none">
             Ajouter un membre
           </h2>
           <Fermer onFermer={onFermer} />
         </header>
         <form onSubmit={envoyer} aria-labelledby={titreId} className="flex flex-col gap-4 px-6 pb-[max(2rem,env(safe-area-inset-bottom))] pt-5" noValidate data-testid="nouveau-membre">
           {erreur && (
-            <p ref={alerte} id={`${uid}-erreur`} role="alert" tabIndex={-1} className="m-0 rounded-xl bg-danger-50 px-3 py-2 text-sm text-danger-700 focus:outline-none">
+            <p ref={alerte} id={`${uid}-erreur`} role="alert" tabIndex={-1} className="m-0 rounded-xl bg-tuile-rose px-3 py-2 text-sm text-ton-erreur focus:outline-none">
               {erreur}
             </p>
           )}
           <label className={etiquette}>
             Nom
-            <input ref={premier} required value={nom} onChange={(e) => setNom(e.target.value)} autoComplete="off" className={`${champ} border-loam-200`} {...aria} />
+            <input ref={premier} required value={nom} onChange={(e) => setNom(e.target.value)} autoComplete="off" className={`${champ} border-filet-champ`} {...aria} />
           </label>
           <label className={etiquette}>
             Adresse e-mail
-            <input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="off" className={`${champ} border-loam-200`} {...aria} />
+            <input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="off" className={`${champ} border-filet-champ`} {...aria} />
           </label>
           <div className="grid gap-3 sm:grid-cols-2">
             <label className={etiquette}>
               Type d'adhésion
-              <select value={type} onChange={(e) => setType(e.target.value)} className={`${champ} border-loam-200`}>
+              <select value={type} onChange={(e) => setType(e.target.value)} className={`${champ} border-filet-champ`}>
                 {liste.options.types.map((o) => (
                   <option key={o.cle} value={o.cle}>
                     {o.libelle}
@@ -452,10 +452,10 @@ function TiroirNouveauMembre({
             </label>
             <label className={etiquette}>
               Membre depuis le
-              <input type="date" value={date} onChange={(e) => setDate(e.target.value)} className={`${champ} border-loam-200`} />
+              <input type="date" value={date} onChange={(e) => setDate(e.target.value)} className={`${champ} border-filet-champ`} />
             </label>
           </div>
-          <p className="m-0 text-xs text-loam-600">Si cette adresse e-mail est déjà connue (un autre hub, un compte), la personne est retrouvée et seule son adhésion à ce hub est créée.</p>
+          <p className="m-0 text-xs text-texte-discret">Si cette adresse e-mail est déjà connue (un autre hub, un compte), la personne est retrouvée et seule son adhésion à ce hub est créée.</p>
           <Boutons envoi={envoi} libelle="Ajouter le membre" onAnnuler={onFermer} />
         </form>
       </div>
@@ -563,11 +563,11 @@ function Fiche({
     </button>
   );
 
-  const dt = "text-xs text-loam-600";
+  const dt = "text-xs text-texte-discret";
   const r = m.a_regler;
   return (
     <article className="flex flex-col" data-testid="fiche-membre">
-      <header className="sticky top-0 z-10 border-b border-loam-100 bg-white px-6 pb-4 pt-[max(1rem,env(safe-area-inset-top))]">
+      <header className="sticky top-0 z-10 border-b border-encre/7 bg-white px-6 pb-4 pt-[max(1rem,env(safe-area-inset-top))]">
         <div className="flex flex-wrap items-center gap-2">
           <Pastille ton={tonType(m.type.cle)}>{m.type.libelle}</Pastille>
           <Pastille ton={tonCotisation(m.cotisation.cle)}>{m.cotisation.libelle}</Pastille>
@@ -575,10 +575,10 @@ function Fiche({
             <Fermer onFermer={onFermer} />
           </span>
         </div>
-        <h2 id={titreId} ref={titre} tabIndex={-1} className="m-0 mt-1 break-words text-lg font-black text-loam-900 focus:outline-none">
+        <h2 id={titreId} ref={titre} tabIndex={-1} className="m-0 mt-1 break-words text-lg font-black text-encre focus:outline-none">
           {m.nom}
         </h2>
-        {m.email && <p className="m-0 break-all text-sm text-loam-600">{m.email}</p>}
+        {m.email && <p className="m-0 break-all text-sm text-texte-discret">{m.email}</p>}
         <div className="mt-3 flex flex-wrap gap-2">
           {r && ouvreur("payer", "Marquer payée", true)}
           {ouvreur("type", "Changer le type")}
@@ -590,7 +590,7 @@ function Fiche({
           {annonce}
         </p>
         {erreur && (
-          <p id={`${titreId}-erreur`} ref={alerte} role="alert" tabIndex={-1} className="m-0 mt-2 text-sm font-bold text-danger-700 focus:outline-none">
+          <p id={`${titreId}-erreur`} ref={alerte} role="alert" tabIndex={-1} className="m-0 mt-2 text-sm font-bold text-ton-erreur focus:outline-none">
             {erreur}
           </p>
         )}
@@ -684,12 +684,12 @@ function Fiche({
           </Fait>
           <div className="sm:col-span-2">
             <dt className={dt}>Domicile</dt>
-            <dd className="m-0 whitespace-pre-line text-loam-900">{m.registre.address || "Non renseigné"}</dd>
+            <dd className="m-0 whitespace-pre-line text-encre">{m.registre.address || "Non renseigné"}</dd>
           </div>
           {m.registre.left_on && (
             <div className="sm:col-span-2">
               <dt className={dt}>Date de sortie</dt>
-              <dd className="m-0 text-loam-900">
+              <dd className="m-0 text-encre">
                 {jour(m.registre.left_on)}
                 {m.registre.raison && ` · ${m.registre.raison}`}
               </dd>
@@ -698,17 +698,17 @@ function Fiche({
         </dl>
 
         <section aria-labelledby={`${titreId}-journal`}>
-          <h3 id={`${titreId}-journal`} className="m-0 mb-2 text-sm font-black text-loam-900">
+          <h3 id={`${titreId}-journal`} className="m-0 mb-2 text-sm font-black text-encre">
             Journal des types
           </h3>
           {m.journal_types.length === 0 ? (
-            <p className="m-0 text-sm text-loam-600">Aucun changement de type inscrit.</p>
+            <p className="m-0 text-sm text-texte-discret">Aucun changement de type inscrit.</p>
           ) : (
             <ol className="m-0 flex list-none flex-col gap-1 p-0 text-sm" data-testid="journal-types">
               {m.journal_types.map((c, i) => (
                 <li key={`${c.effective_on}-${i}`} className="flex flex-wrap gap-x-2">
-                  <span className="font-bold text-loam-900">{c.type}</span>
-                  <span className="text-loam-700">à partir du {jour(c.effective_on)}</span>
+                  <span className="font-bold text-encre">{c.type}</span>
+                  <span className="text-encre-douce">à partir du {jour(c.effective_on)}</span>
                 </li>
               ))}
             </ol>
@@ -716,21 +716,21 @@ function Fiche({
         </section>
 
         <section aria-labelledby={`${titreId}-cotisations`}>
-          <h3 id={`${titreId}-cotisations`} className="m-0 mb-2 text-sm font-black text-loam-900">
+          <h3 id={`${titreId}-cotisations`} className="m-0 mb-2 text-sm font-black text-encre">
             Cotisations
           </h3>
           {m.cotisations.length === 0 ? (
-            <p className="m-0 text-sm text-loam-600">Aucune cotisation enregistrée.</p>
+            <p className="m-0 text-sm text-texte-discret">Aucune cotisation enregistrée.</p>
           ) : (
-            <ul className="m-0 flex list-none flex-col divide-y divide-loam-100 p-0 text-sm" data-testid="cotisations">
+            <ul className="m-0 flex list-none flex-col divide-y divide-encre/7 p-0 text-sm" data-testid="cotisations">
               {m.cotisations.map((f) => (
                 <li key={f.id} className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 py-2">
-                  <span className="text-loam-800">
+                  <span className="text-encre">
                     Du {jour(f.du)} au {jour(f.au)}
                   </span>
                   <span className="flex flex-wrap items-baseline gap-x-2">
-                    <span className="font-bold tabular-nums text-loam-900">{euros(f.montant_cents)}</span>
-                    <span className="text-loam-700">
+                    <span className="font-bold tabular-nums text-encre">{euros(f.montant_cents)}</span>
+                    <span className="text-encre-douce">
                       {f.statut}
                       {f.payee_le && ` le ${jour(f.payee_le)}`}
                     </span>
@@ -751,7 +751,7 @@ function Fait({ dt, terme, children }: { dt: string; terme: string; children: Re
   return (
     <div>
       <dt className={dt}>{terme}</dt>
-      <dd className="m-0 text-loam-900">{children}</dd>
+      <dd className="m-0 text-encre">{children}</dd>
     </div>
   );
 }
@@ -777,8 +777,8 @@ function Formulaire({ titre, onSubmit, children }: { titre: string; onSubmit: (e
   // bouton d'envoi (une simple confirmation).
   useEffect(() => ref.current?.querySelector<HTMLElement>("input, select, textarea, button[type=submit]")?.focus(), []);
   return (
-    <form ref={ref} onSubmit={onSubmit} aria-label={titre} className="flex flex-col gap-3 rounded-xl border border-loam-200 bg-loam-50/60 p-4" noValidate>
-      <h3 className="m-0 text-sm font-black text-loam-900">{titre}</h3>
+    <form ref={ref} onSubmit={onSubmit} aria-label={titre} className="flex flex-col gap-3 rounded-xl border border-encre/10 bg-fond-vide/60 p-4" noValidate>
+      <h3 className="m-0 text-sm font-black text-encre">{titre}</h3>
       {children}
     </form>
   );
@@ -807,7 +807,7 @@ function Confirmation({
         if (!envoi) onConfirmer();
       }}
     >
-      <p className="m-0 text-sm text-loam-700">{children}</p>
+      <p className="m-0 text-sm text-encre-douce">{children}</p>
       <div className="flex flex-wrap gap-2">
         <button type="submit" aria-disabled={envoi || undefined} className={`${bouton} bg-encre text-white aria-disabled:opacity-60`}>
           {envoi ? "Envoi…" : libelle}
@@ -852,7 +852,7 @@ function FormType({
       <div className="grid gap-3 sm:grid-cols-2">
         <label className={etiquette}>
           Type d'adhésion
-          <select value={type} onChange={(e) => setType(e.target.value)} className={`${champ} border-loam-200`}>
+          <select value={type} onChange={(e) => setType(e.target.value)} className={`${champ} border-filet-champ`}>
             {types.map((o) => (
               <option key={o.cle} value={o.cle}>
                 {o.libelle}
@@ -862,10 +862,10 @@ function FormType({
         </label>
         <label className={etiquette}>
           Date effective
-          <input type="date" required value={date} onChange={(e) => setDate(e.target.value)} className={`${champ} border-loam-200`} {...aria} />
+          <input type="date" required value={date} onChange={(e) => setDate(e.target.value)} className={`${champ} border-filet-champ`} {...aria} />
         </label>
       </div>
-      <p className="m-0 text-xs text-loam-600">Le changement s'ajoute au journal des types à cette date ; les lignes déjà inscrites restent.</p>
+      <p className="m-0 text-xs text-texte-discret">Le changement s'ajoute au journal des types à cette date ; les lignes déjà inscrites restent.</p>
       <Boutons envoi={envoi} libelle="Changer le type" onAnnuler={onAnnuler} />
     </Formulaire>
   );
@@ -893,7 +893,7 @@ function FormPaiement({
         if (!envoi) onEnvoyer(date);
       }}
     >
-      <p className="m-0 text-sm text-loam-700">
+      <p className="m-0 text-sm text-encre-douce">
         Cotisation de {euros(r.montant_cents)}, période du {jour(r.du)} au {jour(r.au)}.
       </p>
       <label className={etiquette}>
@@ -905,7 +905,7 @@ function FormPaiement({
           onChange={(e) => setDate(e.target.value)}
           aria-invalid={erreurId ? true : undefined}
           aria-describedby={erreurId ?? undefined}
-          className={`${champ} border-loam-200`}
+          className={`${champ} border-filet-champ`}
         />
       </label>
       <Boutons envoi={envoi} libelle="Marquer comme payée" onAnnuler={onAnnuler} />
@@ -961,16 +961,16 @@ function FormRegistre({
           rows={3}
           placeholder={"Rue, numéro\nCode postal et localité"}
           aria-describedby={`${id}-domicile`}
-          className={`${champ} border-loam-200 py-2`}
+          className={`${champ} border-filet-champ py-2`}
         />
-        <span id={`${id}-domicile`} className="font-normal text-loam-600">
+        <span id={`${id}-domicile`} className="font-normal text-texte-discret">
           Le registre des membres garde le domicile de chaque membre effectif (art. 9:3 du Code des sociétés et des associations).
         </span>
       </label>
       <div className="grid gap-3 sm:grid-cols-2">
         <label className={etiquette}>
           Date de sortie
-          <input type="date" value={v.left_on} onChange={(e) => setV({ ...v, left_on: e.target.value })} aria-describedby={`${id}-sortie`} className={`${champ} border-loam-200`} />
+          <input type="date" value={v.left_on} onChange={(e) => setV({ ...v, left_on: e.target.value })} aria-describedby={`${id}-sortie`} className={`${champ} border-filet-champ`} />
         </label>
         <label className={etiquette}>
           Décision
@@ -980,7 +980,7 @@ function FormRegistre({
             onChange={(e) => setV({ ...v, leave_reason: e.target.value })}
             aria-invalid={manque || undefined}
             aria-describedby={manque ? `${id}-decision ${id}-sortie` : `${id}-sortie`}
-            className={`${champ} border-loam-200`}
+            className={`${champ} border-filet-champ`}
           >
             <option value="">Aucune</option>
             {sorties.map((o) => (
@@ -989,12 +989,12 @@ function FormRegistre({
               </option>
             ))}
           </select>
-          <span id={`${id}-decision`} role="alert" className="font-normal text-danger-700">
+          <span id={`${id}-decision`} role="alert" className="font-normal text-ton-erreur">
             {manque ? "Indique la décision de sortie : le registre la garde avec sa date." : ""}
           </span>
         </label>
       </div>
-      <p id={`${id}-sortie`} className="m-0 text-xs text-loam-600">
+      <p id={`${id}-sortie`} className="m-0 text-xs text-texte-discret">
         Laisser vide tant que la personne est membre. La sortie reste inscrite au registre avec sa date.
       </p>
       <Boutons envoi={envoi} libelle="Enregistrer" onAnnuler={onAnnuler} />
@@ -1082,29 +1082,29 @@ function Adresses({ membre: m, titreId, ouvrir }: { membre: FicheMembre; titreId
 
   return (
     <section aria-labelledby={`${titreId}-adresses`} data-testid="adresses">
-      <h3 id={`${titreId}-adresses`} ref={titre} tabIndex={-1} className="m-0 mb-2 text-sm font-black text-loam-900 focus:outline-none">
+      <h3 id={`${titreId}-adresses`} ref={titre} tabIndex={-1} className="m-0 mb-2 text-sm font-black text-encre focus:outline-none">
         Adresses e-mail
       </h3>
       <p role="status" className="m-0 mb-2 text-sm text-success-700 empty:hidden">
         {annonce}
       </p>
       {m.adresses.refus && (
-        <p className="m-0 mb-2 text-sm text-loam-700" data-testid="adresses-refus">
+        <p className="m-0 mb-2 text-sm text-encre-douce" data-testid="adresses-refus">
           {m.adresses.refus.message}
         </p>
       )}
-      <ul className="m-0 flex list-none flex-col divide-y divide-loam-100 p-0 text-sm">
+      <ul className="m-0 flex list-none flex-col divide-y divide-encre/7 p-0 text-sm">
         {m.adresses.principale && (
           <li className="flex flex-wrap items-center gap-2 py-2">
-            <span className="min-w-0 break-all text-loam-900">{m.adresses.principale}</span>
-            <Pastille ton="bg-brand-50 text-brand-700">Principale</Pastille>
+            <span className="min-w-0 break-all text-encre">{m.adresses.principale}</span>
+            <Pastille ton="bg-tuile-lavande text-prune">Principale</Pastille>
           </li>
         )}
         {m.adresses.secondaires.map((a) => (
           <li key={a.id} className="flex flex-col gap-2 py-2">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="min-w-0 break-all text-loam-900">{a.email}</span>
-              {a.confirmee ? <Pastille ton="bg-success-50 text-success-700">Confirmée</Pastille> : <Pastille ton="bg-humus-50 text-humus-700">En attente de confirmation</Pastille>}
+              <span className="min-w-0 break-all text-encre">{a.email}</span>
+              {a.confirmee ? <Pastille ton="bg-success-50 text-success-700">Confirmée</Pastille> : <Pastille ton="bg-tuile-ble text-ton-attention">En attente de confirmation</Pastille>}
             </div>
             {!m.adresses.refus && (
             <div className="flex flex-wrap gap-2">
@@ -1126,7 +1126,7 @@ function Adresses({ membre: m, titreId, ouvrir }: { membre: FicheMembre; titreId
                 type="button"
                 aria-expanded={confirmer?.id === a.id && confirmer.geste === "retirer"}
                 onClick={(e) => demander(a.id, "retirer", e.currentTarget)}
-                className={`${secondaire} text-danger-700`}
+                className={`${secondaire} text-ton-erreur`}
               >
                 Retirer<span className="sr-only"> {a.email}</span>
               </button>
@@ -1168,15 +1168,15 @@ function Adresses({ membre: m, titreId, ouvrir }: { membre: FicheMembre; titreId
             placeholder="autre.adresse@exemple.org"
             aria-invalid={refus?.champ || undefined}
             aria-describedby={refus?.champ ? `${uid}-refus ${uid}-aide` : `${uid}-aide`}
-            className={`${champ} border-loam-200`}
+            className={`${champ} border-filet-champ`}
           />
         </label>
         {refus && (
-          <p id={`${uid}-refus`} role="alert" className="m-0 text-sm font-bold text-danger-700">
+          <p id={`${uid}-refus`} role="alert" className="m-0 text-sm font-bold text-ton-erreur">
             {refus.texte}
           </p>
         )}
-        <p id={`${uid}-aide`} className="m-0 text-xs text-loam-600">
+        <p id={`${uid}-aide`} className="m-0 text-xs text-texte-discret">
           Un lien de confirmation part à l'adresse ajoutée ; elle sert dès qu'on l'a suivi.
         </p>
         <div>
@@ -1194,8 +1194,8 @@ function ConfirmationAdresse({ texte, libelle, envoi, onAnnuler, onConfirmer }: 
   const ref = useRef<HTMLButtonElement>(null);
   useEffect(() => ref.current?.focus(), []);
   return (
-    <div role="group" aria-label={libelle} className="flex flex-col gap-2 rounded-xl border border-loam-200 bg-loam-50/60 p-3">
-      <p className="m-0 text-sm text-loam-700">{texte}</p>
+    <div role="group" aria-label={libelle} className="flex flex-col gap-2 rounded-xl border border-encre/10 bg-fond-vide/60 p-3">
+      <p className="m-0 text-sm text-encre-douce">{texte}</p>
       <div className="flex flex-wrap gap-2">
         <button ref={ref} type="button" aria-disabled={envoi || undefined} onClick={() => !envoi && onConfirmer()} className={`${bouton} bg-encre text-white aria-disabled:opacity-60`}>
           {envoi ? "Envoi…" : libelle}
