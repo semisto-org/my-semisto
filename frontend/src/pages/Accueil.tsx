@@ -16,6 +16,7 @@ import { Icon } from "../ui/Icon";
 import { TextLink } from "../ui/Navigation";
 import { Skeleton } from "../ui/Retours";
 import { useEcranLarge } from "../lib/ecranLarge";
+import { BlocsCoordination } from "./accueil/BlocsCoordination";
 import { CalendrierDeLaSemaine } from "./accueil/CalendrierDeLaSemaine";
 import { lienMessagerie } from "./messagerie/Fil";
 import { FeteDArrivee, TITRE_ACCUEIL } from "./bienvenue/Bienvenue";
@@ -103,6 +104,8 @@ function AccueilCorps() {
           }
         />
       )}
+
+      <BlocsCoordination />
 
       {((!grille && h.semaine) || h.projets) && (
         <div className={`grid items-start gap-5 ${!grille && h.semaine && h.projets ? "lg:grid-cols-2" : ""}`}>
