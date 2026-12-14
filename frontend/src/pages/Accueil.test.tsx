@@ -366,3 +366,51 @@ describe("Accueil : « Cette semaine chez Semisto » en grille horaire (à parti
     expect(within(carte).getByRole("link", { name: "Ouvrir l'agenda" })).toHaveAttribute("href", "/agenda?date=2026-12-07&scope=moi");
   });
 });
+
+describe("Accueil : blocs de coordination (maquette « 4 · Coordination »)", () => {
+  it("sessions Academy et Administratif à traiter, seulement avec la lentille", async () => {
+    const meLentilles = { me: { ...ME.me, grants: ["academio", "administratio"] } };
+    const session = { id: 4, nom: "Taille des fruitiers", url: "/app/academy/sessions/4", type: null, couleur: "#b01a19", du: "2099-01-05", au: "2099-01-05", statut: null, annulee: false, lieu: "Les 4 Sources", inscrits: 14, capacite: 16, workflow: null };
+    const ligne = { cle: "depenses", libelle: "Dépenses sans justificatif", indice: null, ton: "a_faire", nombre: 7, montant_cents: 125000, url: "/app/administratif/depenses" };
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockImplementation((url: string) =>
+        Promise.resolve(
+          new Response(
+            JSON.stringify(
+              url.endsWith("/home")
+                ? { home: PLEIN }
+                : url.includes("/my/academy/activities")
+                  ? { academy_activities: { a_venir: [{ ...session, id: 6, nom: "Octobre jamais clôturée", du: "2026-10-01", au: "2026-10-01" }, session, { ...session, id: 5, annulee: true, nom: "Annulée" }], passees: [] } }
+                  : url.includes("/my/administratif/accueil")
+                    ? { administratif_accueil: { a_traiter: { total: 13, lignes: [ligne, { ...ligne, cle: "a" }, { ...ligne, cle: "b" }, { ...ligne, cle: "c" }, { ...ligne, cle: "d" }, { ...ligne, cle: "cotisations", ton: "urgent", libelle: "Cotisations en retard", nombre: 2, montant_cents: null }] } } }
+                    : meLentilles,
+            ),
+            { status: 200 },
+          ),
+        ),
+      ),
+    );
+    renderAccueil();
+    const sessions = (await screen.findByRole("heading", { name: "Sessions Academy à venir" })).closest("section")!;
+    expect(within(sessions).getByRole("link", { name: /Taille des fruitiers.*14 sur 16 places/ })).toHaveAttribute("href", "/academy/sessions/4");
+    expect(within(sessions).queryByText("Annulée")).not.toBeInTheDocument();
+    expect(within(sessions).queryByText("Octobre jamais clôturée")).not.toBeInTheDocument();
+    const admin = (await screen.findByRole("heading", { name: "Administratif à traiter" })).closest("section")!;
+    const liens = within(admin).getAllByRole("link").filter((l) => l.getAttribute("href") !== "/administratif");
+    expect(liens[0]).toHaveAccessibleName(/^2 Cotisations en retard/);
+    expect(liens).toHaveLength(4);
+    expect(within(admin).getByText("Et 2 autres choses à traiter dans l'Administratif.")).toBeInTheDocument();
+    expect(within(admin).getAllByRole("link", { name: /^7 Dépenses sans justificatif/ })[0]).toHaveTextContent("1 250,00 €");
+  });
+
+  it("sans lentille, aucun bloc ni requête", async () => {
+    stub(PLEIN);
+    renderAccueil();
+    await screen.findByRole("heading", { name: "Agenda" });
+    expect(screen.queryByRole("heading", { name: "Sessions Academy à venir" })).not.toBeInTheDocument();
+    const appels = (fetch as unknown as { mock: { calls: unknown[][] } }).mock.calls.map((c) => String(c[0]));
+    expect(appels.some((u) => u.includes("/my/academy"))).toBe(false);
+    expect(appels.some((u) => u.includes("/my/administratif"))).toBe(false);
+  });
+});
