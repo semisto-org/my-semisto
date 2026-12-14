@@ -254,7 +254,7 @@ function Actions({
           type="button"
           aria-disabled={occupe}
           onClick={() => faire({ geste: "arreter", recording_id: l.recording_id! }, retour, "Tu ne seras plus prévenu·e pour ce fil.", "Impossible d'arrêter les notifications de ce fil.")}
-          className={`${bouton} text-ton-erreur underline aria-disabled:cursor-wait`}
+          className={`${bouton} text-encre underline aria-disabled:cursor-wait`}
         >
           Arrêter les notifications<span className="sr-only"> : {nom}</span>
         </button>

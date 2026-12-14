@@ -173,7 +173,7 @@ export function Marketplace() {
           <Link to="/marketplace/orders" className={`${bouton} border border-encre/14 bg-white text-prune`}>
             Mes échanges
           </Link>
-          <Link to="/marketplace/new" className={`${bouton} gap-2 bg-encre px-4 text-white`}>
+          <Link to="/marketplace/new" className={`${bouton.replace("rounded-full", "rounded-icone")} gap-2 bg-vert-action px-4 text-white hover:bg-vert-action-fort`}>
             <span aria-hidden="true">+</span>Proposer une annonce
           </Link>
         </nav>

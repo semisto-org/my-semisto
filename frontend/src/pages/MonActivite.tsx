@@ -309,7 +309,7 @@ function Jour({ jour }: { jour: JourMonActivite }) {
       <ul className="m-0 flex min-w-0 list-none flex-col gap-2 p-0">
         {jour.entrees.map((e) => (
           <li key={e.id} className="flex min-w-0 gap-2" data-testid="mon-activite-entree">
-            <span aria-hidden="true" className="mt-3 flex h-5 w-5 flex-none items-center justify-center rounded-full bg-success-500 text-white">
+            <span aria-hidden="true" className="mt-3 flex h-5 w-5 flex-none items-center justify-center rounded-full bg-vert-action text-white">
               <Coche />
             </span>
             <Entree entree={e} />
@@ -366,7 +366,7 @@ function Entree({ entree }: { entree: EntreeActivite }) {
           {entree.elements.map((el) => {
             const contenu = (
               <span className="flex min-w-0 items-center gap-2">
-                <span aria-hidden="true" className="flex h-4 w-4 flex-none items-center justify-center rounded border border-encre/30 text-success-700">
+                <span aria-hidden="true" className="flex h-4 w-4 flex-none items-center justify-center rounded border border-encre/30 text-ton-succes">
                   {el.coche && <Coche />}
                 </span>
                 <span className="text-sm text-encre [overflow-wrap:anywhere]">{el.titre}</span>

@@ -510,7 +510,7 @@ function Pad({ tab, discarded }: { tab: NoteTab; discarded: MutableRefObject<num
         }}
       />
       {error && (
-        <p key={errorKey} id="note-save-error" role="alert" className="m-0 border-t border-prune/20 bg-tuile-lavande px-4 py-2 text-sm text-encre" data-testid="notes-save-error">
+        <p key={errorKey} id="note-save-error" role="alert" className="m-0 border-t border-alerte/20 bg-tuile-rose px-4 py-2 text-sm text-ton-erreur" data-testid="notes-save-error">
           {error}
         </p>
       )}

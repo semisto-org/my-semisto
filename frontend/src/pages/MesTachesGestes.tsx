@@ -300,7 +300,7 @@ export function NouvelleTache({ id, annoncer, onFermer }: { id: string; annoncer
             </p>
           )}
           {fait && (
-            <p className="m-0 text-sm font-semibold text-success-700" data-testid="tache-ajoutee">
+            <p className="m-0 text-sm font-semibold text-ton-succes" data-testid="tache-ajoutee">
               {fait.message}
               {fait.url && (
                 <>

@@ -373,7 +373,7 @@ export function Recherche() {
                 >
                   {p.name}
                 </a>
-                {nomDuHub(p.hub_id) && <span className={`${pastille} bg-tuile-pousse text-ton-succes`}>{nomDuHub(p.hub_id)}</span>}
+                {nomDuHub(p.hub_id) && <span className={`${pastille} bg-tuile-lavande text-prune`}>{nomDuHub(p.hub_id)}</span>}
               </li>
             ))}
           </Section>
@@ -398,7 +398,7 @@ export function Recherche() {
               <li key={`${c.hub_id}-${c.id}`} className="flex min-h-11 flex-wrap items-center gap-x-2 gap-y-1 rounded-xl border border-encre/10 bg-white px-4 py-2 text-sm shadow-sm">
                 <span className="font-bold text-encre [overflow-wrap:anywhere]">{c.nom}</span>
                 {c.email && <span className="text-encre-douce [overflow-wrap:anywhere]">{c.email}</span>}
-                {nomDuHub(c.hub_id) && <span className={`${pastille} bg-tuile-pousse text-ton-succes`}>{nomDuHub(c.hub_id)}</span>}
+                {nomDuHub(c.hub_id) && <span className={`${pastille} bg-tuile-lavande text-prune`}>{nomDuHub(c.hub_id)}</span>}
               </li>
             ))}
           </Section>
@@ -454,7 +454,7 @@ function LigneConversation({ c, hub }: { c: Conversation; hub: string | null }) 
     <li className="relative flex flex-col gap-1 rounded-xl border border-encre/10 bg-white px-4 py-3 shadow-sm">
       <p className="m-0 flex flex-wrap items-center gap-2">
         <span className={`${pastille} bg-encre/7 text-encre-douce`}>{c.label}</span>
-        {hub && <span className={`${pastille} bg-tuile-pousse text-ton-succes`}>{hub}</span>}
+        {hub && <span className={`${pastille} bg-tuile-lavande text-prune`}>{hub}</span>}
       </p>
       <h3 className="m-0 text-base font-bold leading-snug [overflow-wrap:anywhere]">
         <Link
@@ -487,7 +487,7 @@ function Ligne({ r, hub }: { r: Resultat; hub: string | null }) {
     <li className="relative flex flex-col gap-1 rounded-xl border border-encre/10 bg-white px-4 py-3 shadow-sm">
       <p className="m-0 flex flex-wrap items-center gap-2">
         <span className={`${pastille} bg-encre/7 text-encre-douce`}>{r.type_label}</span>
-        {hub && <span className={`${pastille} bg-tuile-pousse text-ton-succes`}>{hub}</span>}
+        {hub && <span className={`${pastille} bg-tuile-lavande text-prune`}>{hub}</span>}
         {r.annule && <span className={`${pastille} bg-encre/7 uppercase tracking-wide text-encre-douce`}>Annulé</span>}
       </p>
       <h3 className="m-0 text-base font-bold leading-snug [overflow-wrap:anywhere]">

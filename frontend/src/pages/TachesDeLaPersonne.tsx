@@ -93,7 +93,7 @@ function Travail({ travail: t, personId }: { travail: TravailAssigne; personId: 
       </p>
       <p className="m-0 flex flex-wrap gap-x-3 text-sm">
         {t.due_on ? (
-          <span className={enRetard ? "font-bold text-ton-erreur" : "text-encre-douce"} data-testid="taches-personne-echeance">
+          <span className={enRetard ? "font-bold text-alerte" : "text-encre-douce"} data-testid="taches-personne-echeance">
             {enRetard ? `En retard, pour le ${dateLongue(t.due_on)}` : `Pour le ${dateLongue(t.due_on)}`}
           </span>
         ) : (
