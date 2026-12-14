@@ -153,7 +153,7 @@ export function EntreeMessagerie({ barre, className, actif, taille, label, onLig
           <span
             aria-hidden="true"
             data-testid="entree-non-lus"
-            className={`absolute rounded-full bg-danger-500 text-center font-bold text-white ${badgePlace} ${dense ? "min-w-3.5 px-[3px] text-[9px] leading-3.5" : "min-w-[1.125rem] px-1 text-[11px] leading-[1.125rem]"} ring-2 ${onLight ? "ring-white" : "ring-encre"}`}
+            className={`absolute rounded-full bg-alerte text-center font-bold text-white ${badgePlace} ${dense ? "min-w-3.5 px-[3px] text-[9px] leading-3.5" : "min-w-[1.125rem] px-1 text-[11px] leading-[1.125rem]"} ring-2 ${onLight ? "ring-white" : "ring-encre"}`}
           >
             {barre.total > 99 ? "99+" : barre.total}
           </span>
@@ -162,7 +162,7 @@ export function EntreeMessagerie({ barre, className, actif, taille, label, onLig
           <span
             aria-hidden="true"
             data-testid="entree-ecrit"
-            className={`absolute -bottom-1 -right-1.5 h-2.5 w-2.5 animate-pulse rounded-full bg-humus-400 ring-2 ${onLight ? "ring-white" : "ring-encre"} motion-reduce:animate-none`}
+            className={`absolute -bottom-1 -right-1.5 h-2.5 w-2.5 animate-pulse rounded-full bg-point-miel ring-2 ${onLight ? "ring-encre" : "ring-white"} motion-reduce:animate-none`}
           />
         )}
       </span>
@@ -186,7 +186,7 @@ export function AnnonceEcritEntree({ barre }: { barre: Barre }) {
   );
 }
 
-const focus = "focus-visible:outline-2 focus-visible:outline-brand-600";
+const focus = "focus-visible:outline-2 focus-visible:outline-prune";
 
 export function PanneauMessagerie({ barre }: { barre: Barre }) {
   if (!barre.ouvert) return null;
@@ -278,17 +278,17 @@ function Panneau({ barre }: { barre: Barre }) {
       data-mode={modal ? "plein-ecran" : "cote"}
       className={
         modal
-          ? "fixed inset-0 z-30 flex flex-col bg-loam-50 pb-[env(safe-area-inset-bottom)] print:hidden"
-          : "fixed inset-y-4 right-4 z-30 flex w-[26rem] max-w-[calc(100vw-8rem)] flex-col overflow-hidden rounded-[28px] border border-loam-900/10 bg-loam-50 shadow-2xl print:hidden"
+          ? "fixed inset-0 z-30 flex flex-col bg-fond-vide pb-[env(safe-area-inset-bottom)] print:hidden"
+          : "fixed inset-y-4 right-4 z-30 flex w-[26rem] max-w-[calc(100vw-8rem)] flex-col overflow-hidden rounded-[28px] border border-encre/10 bg-fond-vide shadow-2xl print:hidden"
       }
     >
-      <div className="flex flex-none items-center gap-1 border-b border-loam-900/10 py-1 pl-4 pr-1">
-        <h2 id="panneau-messagerie-titre" ref={titre} tabIndex={-1} className="m-0 min-w-0 flex-1 truncate text-lg font-black text-brand-800 focus:outline-none">
+      <div className="flex flex-none items-center gap-1 border-b border-encre/10 py-1 pl-4 pr-1">
+        <h2 id="panneau-messagerie-titre" ref={titre} tabIndex={-1} className="m-0 min-w-0 flex-1 truncate text-lg font-black text-encre focus:outline-none">
           Messagerie
         </h2>
         <Link
           to={lienMessagerie(ouverte?.lieu ?? null, ouverte?.id ?? null, null)}
-          className={`inline-flex min-h-11 flex-none items-center rounded-lg px-2 text-sm font-bold text-brand-700 underline ${focus}`}
+          className={`inline-flex min-h-11 flex-none items-center rounded-lg px-2 text-sm font-bold text-prune underline ${focus}`}
         >
           Ouvrir en grand
         </Link>
@@ -297,7 +297,7 @@ function Panneau({ barre }: { barre: Barre }) {
           onClick={() => fermer()}
           aria-label="Fermer la Messagerie"
           title="Fermer la Messagerie"
-          className={`inline-flex h-11 w-11 flex-none items-center justify-center rounded-lg text-loam-600 hover:bg-loam-900/5 ${focus}`}
+          className={`inline-flex h-11 w-11 flex-none items-center justify-center rounded-lg text-texte-discret hover:bg-survol-liste ${focus}`}
         >
           <span aria-hidden="true">✕</span>
         </button>
@@ -310,7 +310,7 @@ function Panneau({ barre }: { barre: Barre }) {
           userId !== null ? (
             <Fil key={`${ouverte.lieu}-${ouverte.id}`} hubId={null} userId={userId} lieu={ouverte.lieu} id={ouverte.id} panneau={{ retour, partir }} />
           ) : (
-            <p role="status" className="m-0 text-loam-500">
+            <p role="status" className="m-0 text-texte-discret">
               Chargement de la conversation…
             </p>
           )
@@ -323,7 +323,7 @@ function Panneau({ barre }: { barre: Barre }) {
             className="-mx-1 min-h-0 flex-1 overflow-y-auto px-1"
           >
             {sommaire.isPending ? (
-              <p role="status" className="m-0 text-loam-500">
+              <p role="status" className="m-0 text-texte-discret">
                 Chargement des conversations…
               </p>
             ) : sommaire.isError && !sommaire.data ? (
