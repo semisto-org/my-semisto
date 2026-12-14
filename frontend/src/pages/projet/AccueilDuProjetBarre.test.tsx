@@ -134,6 +134,34 @@ describe("Accueil d'un projet : la barre permanente", () => {
     await waitFor(() => expect(appels.some((a) => a.url.endsWith("/projects/7/star") && a.method === "DELETE")).toBe(true));
   });
 
+  it("l'étoile qui échoue le dit à l'écran, sous le titre, et le message part quand un nouvel essai réussit (#375)", async () => {
+    let refus = true;
+    const appels = stub(BASE, "member", (url, methode) =>
+      url.endsWith("/projects/7/star") && methode === "PATCH" && refus
+        ? new Response(JSON.stringify({ error: { code: "cross_origin" } }), { status: 403 })
+        : undefined,
+    );
+    renderPage();
+    const etoile = await screen.findByRole("button", { name: "Ajouter aux favoris" });
+    fireEvent.click(etoile);
+    const erreur = await screen.findByTestId("project-header-star-error");
+    expect(erreur).toBeVisible();
+    expect(erreur).toHaveAttribute("role", "alert");
+    expect(erreur).toHaveTextContent("Le projet n'a pas pu être ajouté aux favoris. Réessaie.");
+    // Le bouton n'a pas changé d'état, et il est décrit par le message.
+    expect(screen.getByRole("button", { name: "Ajouter aux favoris" })).toBe(etoile);
+    expect(etoile).toHaveAttribute("aria-describedby", erreur.id);
+    // Une seule annonce : l'alerte ; la région d'état de l'écran reste vide.
+    expect(screen.getByRole("status")).toHaveTextContent("");
+
+    refus = false;
+    fireEvent.click(etoile);
+    await screen.findByRole("button", { name: "Retirer des favoris" });
+    expect(screen.queryByTestId("project-header-star-error")).not.toBeInTheDocument();
+    expect(etoile).not.toHaveAttribute("aria-describedby");
+    expect(appels.filter((a) => a.url.endsWith("/projects/7/star") && a.method === "PATCH")).toHaveLength(2);
+  });
+
   it("le Chat allumé : un lien vers le salon dans la Messagerie du hub, avec son non-lu ; plusieurs salons, un lien chacun", async () => {
     const donnees = structuredClone(BASE);
     donnees.chat.salons = [{ id: 500, nom: "Général", non_lus: 3 }, { id: 501, nom: "Chantier", non_lus: 0 }];

@@ -35,9 +35,24 @@ export type HomeEvent = {
   project: string | null;
   project_id: number | null;
   hub_id: number;
+  // The video link (location, or notes with projecto); null when cancelled or marked over. The screen decides when to offer « Rejoindre ».
+  video_url: string | null;
+  // Null for an all-day event or one without an end.
+  duration_minutes: number | null;
+  // Registered through the event's form.
+  registered: boolean;
 };
 
-export type HomeProject = { id: number; name: string; hub_id: number; evenements: number; dernier: string | null };
+// What moved in a project in the last 7 days, by others: at most two items.
+export type HomeProjectMove = { kind: "messages" | "todos" | "documents"; count: number; by?: string | null };
+
+export type HomeProject = { id: number; name: string; hub_id: number; evenements: number; dernier: string | null; detail: HomeProjectMove[] };
+
+export type HomeNews = { recording_id: number; titre: string; auteur: string | null; publie_le: string; hub_id: number | null };
+export type HomeNewcomer = { id: number; name: string; first_name: string; hub_id: number };
+export type HomeThanks = { note: string; from: string | null; mission_id: number; at: string; hub_id: number };
+export type HomePlaybookPage = { recording_id: number; title: string; hub_id: number };
+export type HomeActivity = { id: number; name: string; day: string | null };
 
 export type Home = {
   date: string;
@@ -55,8 +70,10 @@ export type Home = {
   } | null;
   semaine: HomeEvent[] | null;
   projets: { a_bouge: HomeProject[]; total: number } | null;
-  hub: { recording_id: number; titre: string; auteur: string | null; publie_le: string; hub_id: number | null } | null;
-  toi: { semos_cents: number } | null;
+  hub: { news: HomeNews | null; welcome: HomeNewcomer[] | null; thanks: HomeThanks | null; playbook: HomePlaybookPage | null } | null;
+  toi: { semos_cents: number | null; next_activity: HomeActivity | null; marketplace_new: number | null } | null;
+  // Whom « Écris-nous » writes to, from which hub (null when nobody can be written to).
+  feedback: { user_id: number; hub_id: number } | null;
 };
 
 export const homeQueryKey = ["home"] as const;

@@ -140,6 +140,16 @@ class PlaybookVue
     }
   end
 
+  # The key pages this person has not read yet (« à lire »); also read by the
+  # volunteer home (`Accueil::Personnel#playbook`).
+  def a_lire
+    @a_lire ||= Playbook.recordings(hub, "PlaybookPage").active
+                        .joins("INNER JOIN playbook_pages ON playbook_pages.id = recordings.recordable_id")
+                        .where(playbook_pages: { key_page: true, status: "published" })
+                        .where.not(recordable_id: PlaybookRead.where(user: user).select(:playbook_page_id))
+                        .order(:id).to_a
+  end
+
   private
 
   def chapitres = @chapitres ||= Playbook.chapitres(hub).to_a
@@ -161,14 +171,6 @@ class PlaybookVue
       end,
       gestion: gestionnaire?
     }
-  end
-
-  def a_lire
-    @a_lire ||= Playbook.recordings(hub, "PlaybookPage").active
-                        .joins("INNER JOIN playbook_pages ON playbook_pages.id = recordings.recordable_id")
-                        .where(playbook_pages: { key_page: true, status: "published" })
-                        .where.not(recordable_id: PlaybookRead.where(user: user).select(:playbook_page_id))
-                        .order(:id).to_a
   end
 
   def corps(page)

@@ -1,0 +1,15 @@
+<%= @voucher.to_buyer? ? t("gift_vouchers.mailer.delivery.heading_buyer") : t("gift_vouchers.mailer.delivery.heading", name: @voucher.recipient_name) %>
+
+<%= @voucher.to_buyer? ? t("gift_vouchers.mailer.delivery.intro_buyer", kind: @voucher.kind.name, count: @voucher.places) : t("gift_vouchers.mailer.delivery.intro", buyer: @voucher.buyer_name, kind: @voucher.kind.name, count: @voucher.places) %>
+<% if @voucher.message.present? && !@voucher.to_buyer? %>
+
+« <%= @voucher.message %> »
+<% end %>
+
+<%= t("gift_vouchers.mailer.code_label") %> : <%= @voucher.code %>
+
+<%= t("gift_vouchers.mailer.how", count: @voucher.places, date: l(@voucher.expires_on, format: :long)) %>
+
+<%= render "sessions", sessions: @sessions %>
+
+<%= t("gift_vouchers.mailer.delivery.pdf") %>

@@ -16,6 +16,7 @@ class AcademyActivitiesResource
     locations: "/app/academy/reglages/lieux",
     ideas: "/app/academy/idees",
     promo_codes: "/app/academy/reglages/codes-promo",
+    gift_vouchers: "/app/academy/gift-vouchers",
     experience: "/app/academy/experience",
     # L'Annuaire (A7) : participant·es, formateur·rices, lieux, Réseau Academy.
     contacts: "/app/academy/annuaire",

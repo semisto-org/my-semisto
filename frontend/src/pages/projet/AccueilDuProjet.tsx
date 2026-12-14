@@ -659,31 +659,48 @@ const gesteBouton =
 
 // L'étoile du titre (v1 `projects/_header`) : ajouter le projet à mes favoris, ou l'en retirer. Absente en lecture seule
 // (épingler est un geste de membre) ; la même épingle que celle de la liste des projets.
+// Un échec reste écrit sous le titre (#375), pas seulement annoncé : le bouton ne change pas d'état, la personne doit
+// voir que son clic n'a pas pris. Le message part au clic suivant ; sa clé suit le nombre d'échecs pour être redit.
 function Etoile({ projet, annoncer }: { projet: Donnees["projet"]; annoncer: (t: string) => void }) {
   const etoile = useEtoileDuProjet(projet.id, projet.hub_id);
+  const [echecs, setEchecs] = useState(0);
+  const [enEchec, setEnEchec] = useState(false);
+  const erreurId = useId();
   if (projet.read_only) return null;
   const libelle = projet.etoile ? "Retirer des favoris" : "Ajouter aux favoris";
   return (
-    <button
-      type="button"
-      aria-label={libelle}
-      title={libelle}
-      data-testid="project-header-star-button"
-      aria-disabled={etoile.isPending || undefined}
-      onClick={() => {
-        if (etoile.isPending) return;
-        etoile.mutate(!projet.etoile, {
-          onSuccess: () => annoncer(projet.etoile ? `${projet.name} retiré des favoris.` : `${projet.name} ajouté aux favoris.`),
-          onError: () => annoncer("L'épingle n'a pas pu être modifiée. Réessaie."),
-        });
-      }}
-      className={`inline-flex min-h-11 min-w-11 items-center justify-center rounded-full focus-visible:outline-2 focus-visible:outline-prune ${projet.etoile ? "text-point-miel" : "text-texte-discret hover:bg-canevas"}`}
-    >
-      {/* Starred: honey fill outlined in ink, the outline carries the 3:1 contrast (DESIGN.md). */}
-      <svg viewBox="0 0 24 24" className="size-6" fill={projet.etoile ? "currentColor" : "none"} stroke={projet.etoile ? "var(--color-encre)" : "currentColor"} strokeWidth={projet.etoile ? 1.5 : 2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-        <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
-      </svg>
-    </button>
+    <>
+      <button
+        type="button"
+        aria-label={libelle}
+        aria-describedby={enEchec ? erreurId : undefined}
+        title={libelle}
+        data-testid="project-header-star-button"
+        aria-disabled={etoile.isPending || undefined}
+        onClick={() => {
+          if (etoile.isPending) return;
+          setEnEchec(false);
+          etoile.mutate(!projet.etoile, {
+            onSuccess: () => annoncer(projet.etoile ? `${projet.name} retiré des favoris.` : `${projet.name} ajouté aux favoris.`),
+            onError: () => {
+              setEchecs((n) => n + 1);
+              setEnEchec(true);
+            },
+          });
+        }}
+        className={`inline-flex min-h-11 min-w-11 items-center justify-center rounded-full focus-visible:outline-2 focus-visible:outline-prune ${projet.etoile ? "text-point-miel" : "text-texte-discret hover:bg-canevas"}`}
+      >
+        {/* Starred: honey fill outlined in ink, the outline carries the 3:1 contrast (DESIGN.md). */}
+        <svg viewBox="0 0 24 24" className="size-6" fill={projet.etoile ? "currentColor" : "none"} stroke={projet.etoile ? "var(--color-encre)" : "currentColor"} strokeWidth={projet.etoile ? 1.5 : 2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
+        </svg>
+      </button>
+      {enEchec && (
+        <p key={echecs} id={erreurId} role="alert" data-testid="project-header-star-error" className="order-last m-0 basis-full text-sm font-bold text-alerte">
+          {projet.etoile ? "Le projet n'a pas pu être retiré des favoris." : "Le projet n'a pas pu être ajouté aux favoris."} Réessaie.
+        </p>
+      )}
+    </>
   );
 }
 

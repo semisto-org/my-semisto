@@ -1,0 +1,5 @@
+<h1 style="<%= tn_mail(:titre) %>"><%= t("gift_vouchers.mailer.reminder.heading", name: @voucher.holder_name) %></h1>
+<p style="<%= tn_mail(:intro) %>"><%= t("gift_vouchers.mailer.reminder.intro", count: @voucher.remaining_places, kind: @voucher.kind.name, date: l(@voucher.expires_on, format: :long)) %></p>
+<p style="<%= tn_mail(:section) %>"><%= t("gift_vouchers.mailer.code_label") %></p>
+<p style="<%= tn_mail(:intro) %>"><strong style="font-size:20px;letter-spacing:2px;"><%= @voucher.code %></strong></p>
+<%= render "sessions", sessions: @sessions %>
