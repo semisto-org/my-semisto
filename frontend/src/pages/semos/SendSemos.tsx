@@ -326,7 +326,7 @@ function RecipientCard({
 }) {
   return (
     <label
-      className="flex min-h-11 cursor-pointer items-center gap-3 rounded-xl border border-encre/10 bg-white p-3 has-[:checked]:border-feuille-500 has-[:checked]:bg-feuille-50 has-[:checked]:ring-1 has-[:checked]:ring-inset has-[:checked]:ring-feuille-500 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-brand-600"
+      className="flex min-h-11 cursor-pointer items-center gap-3 rounded-xl border border-encre/10 bg-white p-3 has-[:checked]:border-prune has-[:checked]:bg-tuile-lavande has-[:checked]:ring-1 has-[:checked]:ring-inset has-[:checked]:ring-prune has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-prune"
       data-testid="semos-transfer-recipient"
     >
       <input

@@ -10,10 +10,10 @@ import { assainir } from "../pages/messagerie/riche";
 
 export const richTextClass =
   "min-w-0 break-words leading-relaxed [overflow-wrap:anywhere] " +
-  "[&_a]:font-bold [&_a]:text-brand-700 [&_a]:underline [&_a:focus-visible]:outline-2 [&_a:focus-visible]:outline-brand-600 " +
-  "[&_blockquote]:border-l-4 [&_blockquote]:border-loam-200 [&_blockquote]:pl-3 " +
+  "[&_a]:font-bold [&_a]:text-prune [&_a]:underline [&_a:focus-visible]:outline-2 [&_a:focus-visible]:outline-prune " +
+  "[&_blockquote]:border-l-4 [&_blockquote]:border-encre/10 [&_blockquote]:pl-3 " +
   "[&_h3]:mt-3 [&_h3]:text-lg [&_h3]:font-extrabold [&_h4]:mt-3 [&_h4]:font-extrabold [&_h5]:mt-2 [&_h5]:font-bold [&_h6]:mt-2 [&_h6]:font-bold " +
-  "[&_li]:my-0.5 [&_ol]:list-decimal [&_ol]:pl-6 [&_p]:my-2 [&_pre]:overflow-x-auto [&_pre]:whitespace-pre-wrap [&_pre]:rounded-lg [&_pre]:bg-loam-50 [&_pre]:p-3 [&_ul]:list-disc [&_ul]:pl-6";
+  "[&_li]:my-0.5 [&_ol]:list-decimal [&_ol]:pl-6 [&_p]:my-2 [&_pre]:overflow-x-auto [&_pre]:whitespace-pre-wrap [&_pre]:rounded-lg [&_pre]:bg-fond-vide [&_pre]:p-3 [&_ul]:list-disc [&_ul]:pl-6";
 
 export function demoteHeadings(html: string, level: number): string {
   const doc = new DOMParser().parseFromString(`<body>${html}</body>`, "text/html");

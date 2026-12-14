@@ -18,12 +18,12 @@ export function BandeauQG({ projet: p, nomDuHub }: { projet: Projet; nomDuHub: N
     <Link
       to={`/projets/${p.id}`}
       data-testid="home-hq-band"
-      className={`group relative flex flex-wrap items-center gap-x-5 gap-y-3 overflow-hidden rounded-2xl bg-gradient-to-br from-brand-600 to-brand-800 px-6 py-5 text-white no-underline ring-1 ring-inset ring-brand-500/40 ${focus}`}
+      className={`group relative flex flex-wrap items-center gap-x-5 gap-y-3 overflow-hidden rounded-2xl bg-gradient-to-br from-prune to-encre px-6 py-5 text-white no-underline ring-1 ring-inset ring-prune/40 ${focus}`}
     >
-      <span aria-hidden="true" className="pointer-events-none absolute inset-y-0 left-0 w-1 bg-humus-300" />
+      <span aria-hidden="true" className="pointer-events-none absolute inset-y-0 left-0 w-1 bg-point-miel" />
       <div className="min-w-0 flex-1 basis-56 pl-1.5">
         <span className="block text-xl font-bold [overflow-wrap:anywhere]">{p.name}</span>
-        <span className="block text-sm text-brand-100">
+        <span className="block text-sm text-white/80">
           Accessible à toutes et tous{hub ? ` · ${hub}` : ""}
         </span>
       </div>
@@ -32,7 +32,7 @@ export function BandeauQG({ projet: p, nomDuHub }: { projet: Projet; nomDuHub: N
           {p.membres.map((m) => (
             <Avatar key={m.id} name={m.name} size={28} />
           ))}
-          {reste > 0 && <span className="pl-3 text-xs text-brand-100">+{reste}</span>}
+          {reste > 0 && <span className="pl-3 text-xs text-white/80">+{reste}</span>}
         </span>
       )}
     </Link>
@@ -146,7 +146,7 @@ export function RecemmentVisites({ projets, nomDuHub }: { projets: AccueilDesPro
             <li key={`${p.hub_id}-${p.id}`}>
               <Link
                 to={`/projets/${p.id}`}
-                className={`inline-flex min-h-11 items-center gap-2 rounded-full border border-encre/14 bg-white px-4 text-sm font-bold text-encre no-underline hover:border-loam-900/30 ${focus}`}
+                className={`inline-flex min-h-11 items-center gap-2 rounded-full border border-encre/14 bg-white px-4 text-sm font-bold text-encre no-underline hover:border-encre/30 ${focus}`}
               >
                 <span className="[overflow-wrap:anywhere]">{p.name}</span>
                 {hub && <span className="text-xs font-normal text-texte-discret">{hub}</span>}

@@ -254,7 +254,7 @@ function Formulaire({ projetId, hubId, outil, retour }: { projetId: number; hubI
       </form>
 
       {alerte && (
-        <p key={nAlerte} role="alert" className="m-0 rounded-lg bg-red-50 p-3 text-sm font-bold text-alerte">
+        <p key={nAlerte} role="alert" className="m-0 rounded-lg bg-tuile-rose p-3 text-sm font-bold text-ton-erreur">
           {alerte}
         </p>
       )}
@@ -283,7 +283,7 @@ function Formulaire({ projetId, hubId, outil, retour }: { projetId: number; hubI
               />
             ) : (
               <div>
-                <button ref={boutonRetirer} type="button" aria-expanded={false} onClick={() => setConfirmer(true)} className={`${bouton} bg-white text-red-800 ring-1 ring-inset ring-red-200`}>
+                <button ref={boutonRetirer} type="button" aria-expanded={false} onClick={() => setConfirmer(true)} className={`${bouton} bg-white text-alerte ring-2 ring-inset ring-alerte`}>
                   {`Retirer ${outil.name}`}
                 </button>
               </div>

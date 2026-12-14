@@ -26,7 +26,7 @@ export const Vouchers = forwardRef<HTMLHeadingElement, Props>(function Vouchers(
           {vouchers.map((b) => (
             <li
               key={b.code}
-              className={`flex items-start gap-3 border-b border-encre/10 py-3 last:border-b-0 ${b.code === highlight ? "-mx-2 rounded-lg bg-feuille-50 px-2" : ""}`}
+              className={`flex items-start gap-3 border-b border-encre/10 py-3 last:border-b-0 ${b.code === highlight ? "-mx-2 rounded-lg bg-tuile-pousse px-2" : ""}`}
               data-testid="semos-redemption"
             >
               <div className="min-w-0 flex-1">

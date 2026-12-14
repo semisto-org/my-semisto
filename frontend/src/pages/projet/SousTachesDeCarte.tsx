@@ -308,7 +308,7 @@ function EditionDeSousTache({
           },
         );
       }}
-      className="my-2 flex w-full flex-col gap-2 rounded-xl border border-encre/10 bg-loam-50/50 p-3"
+      className="my-2 flex w-full flex-col gap-2 rounded-xl border border-encre/10 bg-fond-vide/50 p-3"
     >
       <div className="flex flex-wrap items-end gap-2">
         <div className="flex min-w-48 flex-1 flex-col gap-1">

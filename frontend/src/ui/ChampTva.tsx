@@ -2,8 +2,8 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useRegistreTva, type BaseRegistreTva, type RegistreTva } from "../api/academyContact";
 import { erreurTva, normaliserTva } from "../lib/numeroTva";
 
-const focus = "focus-visible:outline-2 focus-visible:outline-brand-600";
-const entree = `min-h-11 w-full min-w-0 rounded-lg border border-loam-300 bg-white px-3 py-2 text-base sm:text-[15px] aria-[invalid=true]:border-red-600 ${focus}`;
+const focus = "focus-visible:outline-2 focus-visible:outline-prune";
+const entree = `min-h-11 w-full min-w-0 rounded-lg border border-filet-champ bg-white px-3 py-2 text-base sm:text-[15px] aria-[invalid=true]:border-alerte ${focus}`;
 
 // ── Le n° de TVA et le registre (v1 `numero_tva` + `vat_lookup`) ──────────────
 //
@@ -122,24 +122,24 @@ export function ChampTva({
   const decrit = ["aide-vat_number", "controle-vat_number", fautes.length > 0 && "erreur-vat_number"].filter(Boolean).join(" ");
 
   let etat: ReactNode = null;
-  if (recherche && (registre.isFetching || enAttente || (!r && !registre.isError))) etat = <span className="text-loam-600">Recherche dans le registre TVA européen…</span>;
+  if (recherche && (registre.isFetching || enAttente || (!r && !registre.isError))) etat = <span className="text-texte-discret">Recherche dans le registre TVA européen…</span>;
   else if (r?.found === true)
     etat = (
       <>
-        <span className="text-loam-800">Registre TVA : {r.name || r.vat_number}</span>
+        <span className="text-encre">Registre TVA : {r.name || r.vat_number}</span>
         {repris ? (
-          <span className="text-loam-600"> · Données du registre reprises.</span>
+          <span className="text-texte-discret"> · Données du registre reprises.</span>
         ) : (
-          remplis && <span className="text-loam-600"> · champs vides remplis</span>
+          remplis && <span className="text-texte-discret"> · champs vides remplis</span>
         )}
       </>
     );
-  else if (r?.found === false) etat = <span className="text-red-700">Ce numéro n'existe pas dans le registre TVA européen (VIES).</span>;
-  else if (r || (recherche && registre.isError)) etat = <span className="text-loam-600">Registre TVA injoignable pour l'instant : remplis l'adresse à la main.</span>;
+  else if (r?.found === false) etat = <span className="text-alerte">Ce numéro n'existe pas dans le registre TVA européen (VIES).</span>;
+  else if (r || (recherche && registre.isError)) etat = <span className="text-texte-discret">Registre TVA injoignable pour l'instant : remplis l'adresse à la main.</span>;
 
   return (
     <div className="flex min-w-0 flex-col gap-1">
-      <label htmlFor="contact-vat_number" className="text-sm font-bold text-loam-800">
+      <label htmlFor="contact-vat_number" className="text-sm font-bold text-encre">
         {libelle}
       </label>
       <input
@@ -169,14 +169,14 @@ export function ChampTva({
         } : undefined}
         className={classeChamp ?? entree}
       />
-      <p id="aide-vat_number" className="m-0 text-xs text-loam-600">
+      <p id="aide-vat_number" className="m-0 text-xs text-texte-discret">
         {aide}
       </p>
-      <p id="controle-vat_number" className={`m-0 text-sm ${erreurLocale ? "font-bold text-red-700" : "text-lichen-700"}`}>
+      <p id="controle-vat_number" className={`m-0 text-sm ${erreurLocale ? "font-bold text-alerte" : "text-ton-succes"}`}>
         {erreurLocale ?? (valable ? `Numéro valable : ${valable}` : "")}
       </p>
       {fautes.length > 0 && (
-        <p id="erreur-vat_number" className="m-0 text-sm font-bold text-red-700">
+        <p id="erreur-vat_number" className="m-0 text-sm font-bold text-alerte">
           {fautes.join(" ")}
         </p>
       )}
@@ -187,7 +187,7 @@ export function ChampTva({
           {r?.peppol === true && !enAttente && (
             <>
               <span className="sr-only"> · </span>
-              <span className="ml-2 inline-flex items-center rounded-full bg-lichen-100 px-2 py-0.5 font-semibold text-lichen-700">
+              <span className="ml-2 inline-flex items-center rounded-full bg-tuile-pousse px-2 py-0.5 font-semibold text-ton-succes">
                 Sur Peppol{r.peppol_address ? ` (${r.peppol_address})` : ""}
               </span>
             </>
@@ -195,7 +195,7 @@ export function ChampTva({
           {r?.peppol === false && (
             <>
               <span className="sr-only"> · </span>
-              <span className="ml-2 inline-flex items-center rounded-full bg-loam-100 px-2 py-0.5 font-semibold text-loam-700">Pas sur Peppol</span>
+              <span className="ml-2 inline-flex items-center rounded-full bg-tuile-lavande px-2 py-0.5 font-semibold text-encre-douce">Pas sur Peppol</span>
             </>
           )}
         </p>
@@ -210,7 +210,7 @@ export function ChampTva({
               // revient au n° de TVA au lieu de tomber sur la page.
               champTva.current?.focus();
             }}
-            className={`inline-flex min-h-11 items-center font-bold text-brand-700 underline ${focus}`}
+            className={`inline-flex min-h-11 items-center font-bold text-prune underline ${focus}`}
           >
             Reprendre les données du registre
           </button>

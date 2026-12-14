@@ -97,12 +97,12 @@ export function ShellMembre() {
 
       <main data-shell-fond="" id="contenu" tabIndex={-1} className="w-full px-4 pb-[calc(6rem+env(safe-area-inset-bottom))] pt-6 md:pl-28 md:pr-10 print:p-0">
         {me.data?.portal_impersonation && (
-          <p role="status" data-testid="bandeau-lecture-seule" className="mx-auto mb-4 max-w-[1280px] rounded-xl bg-amber-50 px-4 py-3 text-sm font-semibold text-amber-900">
+          <p role="status" data-testid="bandeau-lecture-seule" className="mx-auto mb-4 max-w-[1280px] rounded-xl bg-tuile-ble px-4 py-3 text-sm font-semibold text-ton-attention">
             Tu consultes l'espace de {me.data.name}, en lecture seule. Aucun geste ne se fait à sa place. Pour quitter, déconnecte-toi.
           </p>
         )}
         {refus && (
-          <p role="alert" className="mx-auto mb-4 max-w-[1280px] rounded-xl bg-danger-50 px-4 py-3 text-sm font-semibold text-danger-700">
+          <p role="alert" className="mx-auto mb-4 max-w-[1280px] rounded-xl bg-tuile-rose px-4 py-3 text-sm font-semibold text-ton-erreur">
             La déconnexion n'a pas abouti. Réessaie dans un instant.
           </p>
         )}

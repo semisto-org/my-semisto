@@ -176,7 +176,7 @@ function Jour({ jour }: { jour: JourDuFil }) {
                   <span aria-hidden="true" className="h-2.5 w-2.5 flex-none rounded-full" style={{ background: p.pole?.color ?? "#5b5781" }} />
                   {p.starred && (
                     <>
-                      <span aria-hidden="true" className="flex-none text-humus-500">★</span>
+                      <span aria-hidden="true" className="flex-none text-ton-attention">★</span>
                       <span className="sr-only">Projet étoilé</span>
                     </>
                   )}
@@ -210,7 +210,7 @@ function Lignes({ lignes }: { lignes: LigneActivite[] }) {
 
 function Pointage({ pointage }: { pointage: PointageDuJour }) {
   return (
-    <div className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-2xl border border-humus-200/70 bg-tuile-ble/60 px-4 py-3">
+    <div className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-2xl border border-ton-attention/20 bg-tuile-ble/60 px-4 py-3">
       <span className="text-xs font-bold uppercase tracking-[0.12em] text-ton-attention">Pointage</span>
       <ul className="m-0 flex list-none flex-wrap gap-2 p-0">
         {pointage.lignes.map((l) => (

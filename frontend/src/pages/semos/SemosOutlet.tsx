@@ -111,7 +111,7 @@ function Page({ d, titre }: { d: Debouche; titre: RefObject<HTMLHeadingElement |
           </p>
         </div>
         <div className="md:order-1 md:col-span-3">
-          <div aria-hidden="true" className="flex aspect-[4/3] items-center justify-center rounded-xl bg-tuile-lavande text-6xl text-brand-300">
+          <div aria-hidden="true" className="flex aspect-[4/3] items-center justify-center rounded-xl bg-tuile-lavande text-6xl text-prune/40">
             ❦
           </div>
           {d.description && (
@@ -137,7 +137,7 @@ function Achat({ d, onBought, achete }: { d: Debouche; onBought: (r: { code: str
         Acheter
       </h2>
       {/* Toujours montée : le message de l'achat y est lu dès qu'il arrive. */}
-      <p role="status" className={achete ? "m-0 rounded-xl bg-feuille-50 px-4 py-3 text-sm font-semibold text-feuille-800" : "sr-only"} data-testid="semos-outlet-bought">
+      <p role="status" className={achete ? "m-0 rounded-xl bg-tuile-pousse px-4 py-3 text-sm font-semibold text-ton-succes" : "sr-only"} data-testid="semos-outlet-bought">
         {achete?.message ?? ""}
       </p>
       {p.state === "no_wallet" ? (
@@ -262,7 +262,7 @@ function Formulaire({ d, onBought }: { d: Debouche; onBought: (r: { code: string
           onChange={(e) => setQuantite(e.target.value)}
           aria-invalid={probleme?.champ === "quantite" || undefined}
           aria-describedby={decrit("quantite")}
-          className="min-h-11 w-20 rounded-lg border border-loam-400 bg-white px-3 text-[15px] tabular-nums text-encre focus-visible:outline-2 focus-visible:outline-prune aria-[invalid=true]:border-alerte"
+          className="min-h-11 w-20 rounded-lg border border-filet-champ bg-white px-3 text-[15px] tabular-nums text-encre focus-visible:outline-2 focus-visible:outline-prune aria-[invalid=true]:border-alerte"
           data-testid="semos-outlet-quantity"
         />
         <button type="submit" aria-disabled={achat.isPending || undefined} className={`${bouton} bg-encre text-white aria-disabled:cursor-wait aria-disabled:opacity-70`} data-testid="semos-outlet-buy">

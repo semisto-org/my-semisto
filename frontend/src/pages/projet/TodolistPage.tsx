@@ -212,7 +212,7 @@ function Fraction({ done, total }: { done: number; total: number }) {
       <span
         aria-hidden="true"
         className="relative h-5 w-5 flex-none rounded-full"
-        style={{ background: `conic-gradient(var(--color-feuille-600) ${angle}deg, var(--color-loam-200) 0deg)` }}
+        style={{ background: `conic-gradient(var(--color-vert-action) ${angle}deg, var(--color-piste-switch) 0deg)` }}
       >
         <span className="absolute inset-[3px] rounded-full bg-white" />
       </span>
@@ -402,7 +402,7 @@ function Gestes({
             type="button"
             aria-expanded={confirmer}
             onClick={() => setConfirmer(true)}
-            className={`${bouton} bg-white text-red-800 ring-1 ring-inset ring-red-200`}
+            className={`${bouton} bg-white text-alerte ring-2 ring-inset ring-alerte`}
           >
             Mettre à la corbeille
           </button>

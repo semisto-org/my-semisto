@@ -283,7 +283,7 @@ function Gestes({ donnees, titre, annoncer }: { donnees: DocumentDuProjet; titre
             type="button"
             aria-expanded={confirmer}
             onClick={() => setConfirmer(true)}
-            className={`${bouton} bg-white text-red-800 ring-1 ring-inset ring-red-200`}
+            className={`${bouton} bg-white text-alerte ring-2 ring-inset ring-alerte`}
           >
             Mettre à la corbeille
           </button>

@@ -123,7 +123,7 @@ export function TranscriptionDuFichier({
             {courante?.status === "ready" && courante.document_recording_id ? (
               <Link
                 to={lienDuDocument(projetId, courante.document_recording_id)}
-                className={`inline-flex min-h-11 items-center gap-2 rounded-xl border border-encre/10 px-3.5 text-sm text-encre hover:border-loam-300 ${focus}`}
+                className={`inline-flex min-h-11 items-center gap-2 rounded-xl border border-encre/10 px-3.5 text-sm text-encre hover:border-encre/30 ${focus}`}
               >
                 Transcription : voir le document
                 <span className="text-xs text-texte-discret">{etat(courante)}</span>

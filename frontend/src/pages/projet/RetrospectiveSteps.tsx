@@ -221,7 +221,7 @@ export function Timeline({ data, autosave, feedback }: StepProps) {
       </ol>
       <div className="grid min-w-0 gap-4 md:grid-cols-2">
         <Column data={data} kind="high" label="Moments forts" tone="text-ton-succes" feedback={feedback} />
-        <Column data={data} kind="low" label="Moments difficiles" tone="text-ton-erreur" feedback={feedback} />
+        <Column data={data} kind="low" label="Moments difficiles" tone="text-ton-attention" feedback={feedback} />
       </div>
       <div className="grid min-w-0 gap-3 md:grid-cols-2">
         <TextField id="retro-key-moments" label="Les 2 ou 3 moments clés du projet" value={r.key_moments} rows={4} field={(v) => ({ key_moments: v })} autosave={autosave} />

@@ -235,7 +235,7 @@ function ActionForm({ data, feedback, refocus }: { data: RetrospectivePage; feed
                     setMissing((m) => (m ? { ...m, title: false } : m));
                     refocus("retro-action-title");
                   }}
-                  className={`${focus} inline-flex min-h-11 max-w-full items-center gap-1 rounded-full bg-white px-3 text-left text-sm font-semibold text-encre ring-1 ring-inset ring-encre/10 hover:ring-brand-400`}
+                  className={`${focus} inline-flex min-h-11 max-w-full items-center gap-1 rounded-full bg-white px-3 text-left text-sm font-semibold text-encre ring-1 ring-inset ring-encre/10 hover:ring-prune`}
                 >
                   <span className="[overflow-wrap:anywhere]">{n.text}</span>
                   <span className="shrink-0 text-texte-discret">

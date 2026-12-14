@@ -84,7 +84,7 @@ export function DepotSurLaListe({
   return (
     <div
       data-testid="depot-liste"
-      className={`relative flex flex-col gap-3 rounded-xl ${survol ? "outline-2 outline-dashed outline-offset-4 outline-brand-600" : ""}`}
+      className={`relative flex flex-col gap-3 rounded-xl ${survol ? "outline-2 outline-dashed outline-offset-4 outline-prune" : ""}`}
       onDragEnter={(e) => {
         if (!porteDesFichiers(e)) return;
         profondeur.current += 1;

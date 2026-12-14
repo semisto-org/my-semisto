@@ -290,7 +290,7 @@ export function ChoixNotification({
   setChoisis: (ids: number[]) => void;
 }) {
   return (
-    <fieldset className="m-0 flex min-w-0 flex-col gap-2 rounded-xl border border-encre/10 bg-loam-50/40 p-3">
+    <fieldset className="m-0 flex min-w-0 flex-col gap-2 rounded-xl border border-encre/10 bg-fond-vide/40 p-3">
       <legend className="px-1 text-sm font-bold text-encre">En publiant, prévenir…</legend>
       <label className="flex min-h-11 items-start gap-2 py-2 text-[15px] text-encre">
         <input

@@ -140,7 +140,7 @@ export function Confirm({ text, yes, pending, onYes, onNo, testId }: { text: str
           onClick={() => {
             if (!pending) onYes();
           }}
-          className={`${bouton} bg-danger-700 text-white aria-disabled:opacity-60`}
+          className={`${bouton} border-2 border-alerte bg-white text-alerte aria-disabled:opacity-60`}
           data-testid={`${testId}-yes`}
         >
           {yes}

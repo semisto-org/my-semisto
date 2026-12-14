@@ -734,7 +734,7 @@ function GestesDuProjet({
               setAlerte(null);
               setConfirmation("quitter");
             }}
-            className={`${lienDeGestionForme} text-ton-erreur aria-disabled:opacity-60`}
+            className={`${lienDeGestionForme} text-alerte aria-disabled:opacity-60`}
           >
             Quitter ce projet
           </button>

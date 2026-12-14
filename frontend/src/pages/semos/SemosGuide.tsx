@@ -159,13 +159,13 @@ function Sommaire({ chapitres, ordonne }: { chapitres: GuideChapterLink[]; ordon
           {c.number}
         </span>
         <span className="min-w-0 flex-1">
-          <span className="block font-bold text-encre group-hover:text-brand-700">
+          <span className="block font-bold text-encre group-hover:text-prune">
             <span className="sr-only">Chapitre {c.number} : </span>
             {c.title}
           </span>
           <span className="mt-0.5 block text-sm text-texte-discret">{c.summary}</span>
         </span>
-        <span aria-hidden="true" className="mt-1 flex-none text-loam-400 group-hover:text-brand-700">
+        <span aria-hidden="true" className="mt-1 flex-none text-texte-discret group-hover:text-prune">
           ›
         </span>
       </Link>

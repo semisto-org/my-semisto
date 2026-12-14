@@ -70,7 +70,7 @@ const label = "text-sm font-bold text-encre-douce";
 // ActionText's rendered HTML, in the app's typography. Its headings already
 // arrive below the page's (h2 in the notes, h3 in a comment).
 const richText =
-  "min-w-0 text-[15px] leading-relaxed text-encre [overflow-wrap:anywhere] [&_a]:font-bold [&_a]:text-prune [&_a]:underline [&_blockquote]:border-l-4 [&_blockquote]:border-loam-200 [&_blockquote]:pl-3 [&_h2]:text-lg [&_h2]:font-bold [&_h3]:font-bold [&_img]:h-auto [&_img]:max-w-full [&_li]:my-0.5 [&_ol]:list-decimal [&_ol]:pl-6 [&_p]:my-2 [&_pre]:overflow-x-auto [&_pre]:rounded-lg [&_pre]:bg-loam-50 [&_pre]:p-3 [&_ul]:list-disc [&_ul]:pl-6";
+  "min-w-0 text-[15px] leading-relaxed text-encre [overflow-wrap:anywhere] [&_a]:font-bold [&_a]:text-prune [&_a]:underline [&_blockquote]:border-l-4 [&_blockquote]:border-encre/10 [&_blockquote]:pl-3 [&_h2]:text-lg [&_h2]:font-bold [&_h3]:font-bold [&_img]:h-auto [&_img]:max-w-full [&_li]:my-0.5 [&_ol]:list-decimal [&_ol]:pl-6 [&_p]:my-2 [&_pre]:overflow-x-auto [&_pre]:rounded-lg [&_pre]:bg-fond-vide [&_pre]:p-3 [&_ul]:list-disc [&_ul]:pl-6";
 
 // « 19 juil. 2026 à 14:05 », in Brussels like the rest of the app.
 const dateAndTime = (iso: string) => {
@@ -452,7 +452,7 @@ function Completion({ ctx }: { ctx: Ctx }) {
   const box = (
     <span
       aria-hidden="true"
-      className={`flex h-5 w-5 items-center justify-center rounded border-2 text-xs font-black ${todo.completed ? "border-ton-succes/40 bg-feuille-500 text-white" : "border-loam-400"}`}
+      className={`flex h-5 w-5 items-center justify-center rounded border-2 text-xs font-black ${todo.completed ? "border-ton-succes/40 bg-ton-succes text-white" : "border-filet-champ"}`}
     >
       {todo.completed ? "✓" : ""}
     </span>
@@ -563,7 +563,7 @@ function PeopleField({ ctx, kind }: { ctx: Ctx; kind: "assignees" | "completion_
       )}
       {ctx.writable &&
         (editing ? (
-          <div ref={zone} className="flex w-full flex-col gap-2 rounded-xl border border-encre/10 bg-loam-50/50 p-3">
+          <div ref={zone} className="flex w-full flex-col gap-2 rounded-xl border border-encre/10 bg-fond-vide/50 p-3">
             <ChoixPersonnes
               titre={words.term}
               aideTexte={words.help}
@@ -1076,7 +1076,7 @@ function SubtaskBox({ done }: { done: boolean }) {
   return (
     <span
       aria-hidden="true"
-      className={`flex h-5 w-5 items-center justify-center rounded-full border-2 text-xs font-black ${done ? "border-ton-succes/40 bg-feuille-500 text-white" : "border-loam-400"}`}
+      className={`flex h-5 w-5 items-center justify-center rounded-full border-2 text-xs font-black ${done ? "border-ton-succes/40 bg-ton-succes text-white" : "border-filet-champ"}`}
     >
       {done ? "✓" : ""}
     </span>
