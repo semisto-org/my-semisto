@@ -41,10 +41,13 @@ export default defineConfig({
     // without this, dev refuses the EB Garamond file that app.css imports.
     fs: { allow: [".", resolve(fileURLToPath(new URL(".", import.meta.url)), "../app/assets/fonts")] },
     proxy: {
-      "/api": "http://localhost:3000",
-      "/session": "http://localhost:3000",
-      "/rails": "http://localhost:3000",
-      "/cable": { target: "ws://localhost:3000", ws: true },
+      // Keep the browser Host (localhost:5173): the API refuses cookie writes whose
+      // Origin differs from the request base URL (#375). The string shorthand would
+      // set changeOrigin and rewrite Host to localhost:3000.
+      "/api": { target: "http://localhost:3000", changeOrigin: false },
+      "/session": { target: "http://localhost:3000", changeOrigin: false },
+      "/rails": { target: "http://localhost:3000", changeOrigin: false },
+      "/cable": { target: "ws://localhost:3000", ws: true, changeOrigin: false },
     },
   },
   test: {
