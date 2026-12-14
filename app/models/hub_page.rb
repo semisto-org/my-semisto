@@ -6,7 +6,7 @@
 # it leads to:
 #   · news: `MySemisto::NouvellesDuMois` restricted to this hub, the very rule
 #     of `GET /my/news/:id`, so « Lire les nouvelles » never meets a 404;
-#   · upcoming: `AgendaPersonnel#prochains_du`, what the Agenda shows of this
+#   · upcoming: `AgendaPersonnel#upcoming_for`, what the Agenda shows of this
 #     hub to the same person (private projects stay out);
 #   · newcomers: the member directory (`AnnuaireMembres`): only people who
 #     opted in (`visible_in_directory`), only for a viewer the directory lets
@@ -40,7 +40,7 @@ class HubPage
   def member = @member ||= MemberActor.of(user)
 
   def news
-    recording = member && MySemisto::NouvellesDuMois.new(member).derniere_du(hub)
+    recording = member && MySemisto::NouvellesDuMois.new(member).latest_for(hub)
     return nil unless recording
 
     published_on = recording.created_at.to_date
@@ -54,7 +54,7 @@ class HubPage
   end
 
   def upcoming
-    AgendaPersonnel.new(user, debut: @today, fin: @today).prochains_du(hub, UPCOMING).map do |e|
+    AgendaPersonnel.new(user, debut: @today, fin: @today).upcoming_for(hub, UPCOMING).map do |e|
       e.slice(:id, :title, :starts_at, :all_day, :pole, :openable, :website_url)
     end
   end

@@ -139,17 +139,17 @@ class AgendaPersonnel
   # none of the screen's filters and never a cancelled one. Same reading rule
   # and same door (`openable`, `website_url`) as « À venir ». Each event names
   # its pole ({key, label}), or nil for « Transversal ».
-  def prochains_du(hub, limite)
+  def upcoming_for(hub, limit)
     return [] unless hubs.any? { _1.id == hub.id }
 
-    aujourdhui = Date.current
+    today = Date.current
     coordination = Project.accessible_to(user, hub).pluck(:id).to_set
-    base_evenements(hub, projets_lisibles(hub), fenetre: aujourdhui..(aujourdhui + 1.year), filtre: false)
+    base_evenements(hub, projets_lisibles(hub), fenetre: today..(today + 1.year), filtre: false)
       .where("se.cancelled_at IS NULL")
-      .reorder("se.starts_at ASC", "recordings.id ASC").limit(limite)
+      .reorder("se.starts_at ASC", "recordings.id ASC").limit(limit)
       .map do |r|
-        e = evenement(r, hub, coordination)
-        e.merge(pole: (e[:pole] == TRANSVERSAL ? nil : @libelles[e[:pole]].slice(:key, :label)))
+        event = evenement(r, hub, coordination)
+        event.merge(pole: (event[:pole] == TRANSVERSAL ? nil : @libelles[event[:pole]].slice(:key, :label)))
       end
   end
 

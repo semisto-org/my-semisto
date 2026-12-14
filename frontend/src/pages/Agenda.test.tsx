@@ -138,7 +138,7 @@ describe("Agenda", () => {
     expect(within(vendredi).getByText("Semisto Catalunya")).toBeInTheDocument();
   });
 
-  it("« Agenda » de la page d'un hub (?hub=) ouvre l'agenda sur ce hub seul, qu'on peut rallumer", async () => {
+  it("« Agenda » on a hub page (?hub=) opens the agenda on that hub alone, and the others can be switched back on", async () => {
     stub();
     renderPage("/agenda?vue=semaine&date=2026-12-02&hub=1");
     const hubs = await screen.findByRole("group", { name: "Hubs affichés" });

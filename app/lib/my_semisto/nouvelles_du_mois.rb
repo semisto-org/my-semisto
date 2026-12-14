@@ -26,7 +26,7 @@ module MySemisto
 
     # #376, the hub page: the latest news of ONE hub, under the same rule as
     # `trouver` (so « Lire les nouvelles » never leads to a 404), or nil.
-    def derniere_du(hub) = toutes.where(bucket_id: Project.where(hub_id: hub.id, kind: "hq").select(:id)).first
+    def latest_for(hub) = toutes.where(bucket_id: Project.where(hub_id: hub.id, kind: "hq").select(:id)).first
 
     # La copie par e-mail (Michael, 2026-10-20) : à la publication, la nouvelle
     # part à TOUS les membres du hub — en ordre de cotisation ou non, c'est un

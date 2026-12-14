@@ -3495,7 +3495,7 @@ end
       patch "impersonation/banner", to: "impersonations#banner", as: :impersonation_banner
       # v2 : « Changer de hub » (v1 `POST /hubs/:id/switch`) : le hub de la session, que lisent les écrans d'un hub.
       put "my/current_hub", to: "my_current_hub#update"
-      # v2 (#376) : la page d'un de mes hubs (nouvelles, agenda, nouveaux membres, admins).
+      # v2 (#376): the page of one of my hubs (news, upcoming events, newcomers, admins).
       get "my/hubs/:id/page", to: "my_hub_pages#show"
       # Phase 7 — catalogue botanique GLOBAL (Planto), lecture ouverte. Hors
       # isolation par hub (donnée globale). `species` est incomptable → chemins
