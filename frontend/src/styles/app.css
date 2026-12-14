@@ -35,10 +35,12 @@
   --color-plum-ink:  #3c3956;
   --color-plum-soft: #9189b8;
 
-  /* Neutral — Loam (remplace stone). Legacy ramp still written by ~360 screens. Its text steps (400 and up)
-     point to the ink family of Humus & Prune (DESIGN.md, "Anciens jetons": loam text becomes encre, encre-douce
-     or texte-discret), each at about the luminance of the brown it replaces so no contrast drops; borders written
-     as loam-900/10 become ink at 10 %. The warm surface steps (50 to 300) stay: they sit with the canevas. */
+  /* Neutral: Loam, the legacy ramp still written by ~360 React screens. Its text steps (400 and up) point to the
+     ink family of Humus & Prune (DESIGN.md, "Anciens jetons": loam text becomes encre, encre-douce or
+     texte-discret), darkest last; every pairing stays above the WCAG AA level it met with the brown (400 keeps its
+     luminance, the darker steps lose some contrast but stay far above 4.5:1). Borders written as loam-900/10 become
+     ink at 10 %. The warm surface steps (50 to 300) stay with the canevas. Rails views and e-mails keep their own
+     brown ramp in app/assets/tailwind/application.css. */
   --color-loam-50:  #f7f5f2;
   --color-loam-100: #ede9e3;
   --color-loam-200: #dbd3c9;

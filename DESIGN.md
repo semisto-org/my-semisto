@@ -339,7 +339,7 @@ Une couleur sert toujours le même rôle. Aucune autre valeur dans le code : uni
 - **Encre éditoriale** (`#2f4a33`) : titres serif des contenus éditoriaux.
 
 ### Anciens jetons
-Ils restent dans `app.css` tant que des écrans les utilisent ; un nouveau code ne les écrit plus. En attendant, les crans de texte de `loam` (400 à 950) pointent déjà sur la famille encre, chacun à la luminance du brun qu'il remplace : un écran pas encore migré n'écrit plus de texte brun, sans qu'aucun contraste ne baisse sous ce qu'il était. Les crans de surface (50 à 300) restent chauds, avec le canevas.
+Ils restent dans `app.css` tant que des écrans les utilisent ; un nouveau code ne les écrit plus. En attendant, dans le front React, les crans de texte de `loam` (400 à 950) pointent déjà sur la famille encre : un écran React pas encore migré n'écrit plus de texte brun, et chaque couple reste au-dessus du niveau AA qu'il atteignait (le cran 400 garde sa luminance, les plus sombres perdent un peu de contraste mais restent loin au-dessus de 4,5:1). Les vues Rails et les e-mails gardent leur rampe brune. Les crans de surface (50 à 300) restent chauds, avec le canevas.
 
 | Ancien | Devient |
 |---|---|
