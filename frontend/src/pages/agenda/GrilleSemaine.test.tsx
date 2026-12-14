@@ -21,7 +21,7 @@ const ME = {
 const ev = (id: number, title: string, extra: Partial<Evenement> = {}): Evenement => ({
   id, title, starts_at: "2026-12-02T09:00:00Z", ends_at: "2026-12-02T11:00:00Z", all_day: false, location: "Les 4 Sources",
   cancelled: false, project: "Chantier participatif", project_id: 5, archived: false, hub_id: 1, pole: "transversal",
-  organizers: ["Julie Collin"], participants: 4, mine: false, organizes: false, openable: true, website_url: null, en_cours: false, ...extra,
+  organizers: ["Julie Collin"], participants: 4, people_count: 5, mine: false, organizes: false, openable: true, website_url: null, en_cours: false, ...extra,
 });
 
 const SEMAINE: Agenda = {
@@ -32,8 +32,8 @@ const SEMAINE: Agenda = {
     { key: "transversal", label: "Transversal", color: "#5b5781" },
   ],
   evenements: [
-    ev(1, "Réunion des bénévoles", { mine: true, organizers: ["Julie Collin", "Louis Berger", "Nina Petit", "Paul Renard"], participants: 6 }),
-    ev(2, "Taille d'hiver", { pole: "academy", starts_at: "2026-12-02T10:00:00Z", ends_at: "2026-12-02T12:00:00Z" }),
+    ev(1, "Réunion des bénévoles", { mine: true, organizers: ["Julie Collin", "Louis Berger", "Nina Petit", "Paul Renard"], participants: 6, people_count: 8 }),
+    ev(2, "Taille d'hiver", { pole: "academy", organizers: ["Sarah Lambert", "Tom Exemple"], participants: 5, people_count: 7, archived: true, starts_at: "2026-12-02T10:00:00Z", ends_at: "2026-12-02T12:00:00Z" }),
     ev(3, "Café matinal", { starts_at: "2026-12-03T05:30:00Z", ends_at: "2026-12-03T06:15:00Z", location: "https://meet.exemple.org/abc" }),
     ev(4, "Stage de trois jours", { all_day: true, starts_at: "2026-12-04T00:00:00Z", ends_at: "2026-12-06T00:00:00Z" }),
     ev(5, "Chantier annulé", { cancelled: true, starts_at: "2026-12-05T08:00:00Z", ends_at: "2026-12-05T09:00:00Z" }),
@@ -112,12 +112,39 @@ describe("Agenda, vue Semaine en grille horaire", () => {
     const reunion = screen.getByRole("link", { name: /^Réunion des bénévoles/ });
     expect(reunion).toHaveTextContent("Réunion des bénévoles");
     expect(reunion).toHaveTextContent("10:00 à 12:00 · Les 4 Sources");
-    expect(within(reunion).getByText("+3")).toBeInTheDocument();
+    expect(within(reunion).getByText("+5")).toBeInTheDocument();
     expect(within(reunion).getByText("JC")).toBeInTheDocument();
     const cafe = screen.getByRole("link", { name: /^Café matinal, jeudi 3 décembre, 06:30 à 07:15, visio/ });
     expect(cafe).toHaveTextContent("Café matinal");
     expect(cafe).toHaveTextContent("06:30");
     expect(within(cafe).queryByText("JC")).toBeNull();
+  });
+
+  it("« +N » compte les personnes distinctes (2 organisateurs, 5 participants dont aucun n'organise : +5) ; le nom dit qui organise, combien viennent, et l'archivé", async () => {
+    stub();
+    renderPage("/agenda?vue=semaine&date=2026-12-02");
+    const taille = await screen.findByRole("link", { name: /^Taille d'hiver/ });
+    expect(within(taille).getByText("SL")).toBeInTheDocument();
+    expect(within(taille).getByText("+5")).toBeInTheDocument();
+    expect(taille).toHaveAccessibleName(expect.stringContaining("projet archivé, organisé par Sarah Lambert, Tom Exemple, 5 participants"));
+    expect(taille).toHaveTextContent("Projet archivé");
+    expect(taille).toHaveAttribute("data-archived", "true");
+  });
+
+  it("la rangée de tête se parcourt au clavier dans l'ordre des colonnes", async () => {
+    stub({ ...SEMAINE, evenements: [...SEMAINE.evenements, ev(7, "Séminaire du lundi", { all_day: true, starts_at: "2026-11-30T00:00:00Z", ends_at: "2026-11-30T00:00:00Z" })] });
+    renderPage("/agenda?vue=semaine&date=2026-12-02");
+    const enTete = await screen.findByRole("list", { name: "Journées, congés et tâches" });
+    const colonnes = within(enTete).getAllByRole("listitem").map((li) => parseInt(li.style.gridColumn, 10));
+    expect(colonnes).toEqual([...colonnes].sort((a, b) => a - b));
+    expect(within(enTete).getAllByRole("link")[0]).toHaveAccessibleName(expect.stringMatching(/^Séminaire du lundi/));
+  });
+
+  it("une semaine vide le dit, aussi en grille, y compris en « Tâches »", async () => {
+    stub({ ...SEMAINE, evenements: [], conges: [], show: "tasks" });
+    renderPage("/agenda?vue=semaine&date=2026-12-02");
+    const grille = await screen.findByRole("region", { name: /^Semaine du/ });
+    expect(within(grille).getByText("Aucune tâche datée cette semaine.")).toBeInTheDocument();
   });
 
   it("journée entière et congé scolaire en tête des jours concernés ; annulé reste visible et nommé ; l'événement en cours est cerclé", async () => {

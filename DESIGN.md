@@ -455,7 +455,7 @@ Chaque pièce porte le nom qu'elle a dans `frontend/src/ui`.
 ### Agenda
 Une seule famille de pièces pour les vues Jour, Semaine, Mois et Année : la couleur dit le pôle, les avatars disent qui vient.
 - **`AgendaToolbar`** : la période à gauche, les vues (`SegmentedControl` Jour, Semaine, Mois, Année) puis la navigation (précédent, « Aujourd'hui », suivant) tout à droite.
-- **`AgendaEvent`** : hauteur = durée, teinte du pôle avec contour fin fort, avatars dès 68 px. `compact` : titre et heure. `ongoing` : anneau vert qui respire deux cycles de 2,4 s puis reste fixe, absent sous `prefers-reduced-motion`. `past` : on atténue la teinte et le contour, jamais le texte. `cancelled` : titre barré sur fond uni, hachures hors de la zone du titre ; reste visible, et le survol dit qui a annulé et pourquoi.
+- **`AgendaEvent`** : hauteur = durée, teinte du pôle avec contour fin fort, avatars dès 68 px. `compact` : titre et heure. `ongoing` : anneau vert qui respire deux cycles de 2,4 s puis reste fixe, absent sous `prefers-reduced-motion`. `past` : on atténue la teinte et le contour, jamais le texte. `cancelled` : titre barré sur fond uni, hachures hors de la zone du titre ; reste visible, et le survol dit qui a annulé et pourquoi. `archived` (projet archivé) : atténué comme `past`, et le dit en toutes lettres (« Projet archivé », « · archivé » en `compact`).
 - **`MonthGrid`** : une case par jour, événements en ligne, barres pour plusieurs jours, congés en bande terre.
 - **`Timeline`** : une pièce, deux échelles. Par jour sur l'année (`YearTimeline`, couleur par pôle, libellé à côté des barres courtes) et par mois sur dix mois glissants (la frise Academy, couleur par hub, libellés tronqués) ; la barre d'aujourd'hui en `point-miel` cerclé d'encre de 1 px.
 

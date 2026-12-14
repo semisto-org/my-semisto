@@ -6,6 +6,7 @@ import { ouvrirRecording } from "../../lib/v1";
 import { AgendaEvent, type TailleEvenement } from "../../ui/AgendaEvent";
 import { poleFromKey } from "../../ui/PoleChip";
 import { enTete, joursDe, minutesDe, placer, plageHoraire } from "./placement";
+import { messageSemaineVide, semaineVide } from "./vide";
 
 // The week view of the Agenda as an hourly grid (#381, maquette « Agenda · vue Semaine »): seven columns, one line
 // per hour from 8 h to 19 h (widened when an event falls outside), each event at its start and as tall as it lasts,
@@ -53,6 +54,9 @@ export function nomAccessible(e: Evenement, jour: string, nomDuHub: (id: number)
     horaireDuJour(e, jour),
     lieuLisible(e),
     e.project,
+    e.archived ? "projet archivé" : null,
+    e.organizers.length > 0 ? `organisé par ${e.organizers.join(", ")}` : null,
+    e.participants > 0 ? (e.participants === 1 ? "1 participant" : `${e.participants} participants`) : null,
     nomDuHub(e.hub_id),
     pole ? `pôle ${pole}` : null,
     e.en_cours && !e.cancelled ? "en cours" : null,
@@ -103,20 +107,21 @@ export function GrilleSemaine({ jours, donnees, evenements, taches, aujourdhui, 
   const minuteCourante = minutesDe(maintenant);
   const ligneMaintenant = colonneDuJour >= 0 && minuteCourante >= debutH * 60 && minuteCourante <= finH * 60;
 
-  // The row above the hours: one item per span, laid out by the grid (holidays first, then events, then the rest).
+  // The row above the hours: one item per span, laid out by the grid. The DOM (and so the Tab order) follows the
+  // columns, left to right; on one day, holidays first, then events, birthdays and tasks.
   const colonneDe = (du: string, au: string) => {
     const a = jours.indexOf(du < lundi ? lundi : du);
     const b = jours.indexOf(au > dimanche ? dimanche : au);
     return `${a + 2} / ${b + 3}`;
   };
-  const rangee: { cle: string; colonne: string; contenu: ReactNode }[] = [
+  const rangee: { cle: string; colonne: string; contenu: ReactNode }[] = ([
     ...donnees.conges
       .filter((c) => c.au >= lundi && c.du <= dimanche)
       .map((c) => ({
         cle: `c${c.hub_id}-${c.du}`,
         colonne: colonneDe(c.du, c.au),
         contenu: (
-          <span className="block truncate rounded-md bg-bande-conge px-2 py-0.5 text-pastille text-encre-douce" data-testid="grille-conge">
+          <span className="block truncate rounded-icone bg-bande-conge px-2 py-0.5 text-pastille text-encre-douce" data-testid="grille-conge">
             {c.label ?? "Congé scolaire"}
             {nomDuHub(c.hub_id) && ` (${nomDuHub(c.hub_id)})`}
           </span>
@@ -138,6 +143,7 @@ export function GrilleSemaine({ jours, donnees, evenements, taches, aujourdhui, 
               ongoing={e.en_cours}
               past={estPasse(e, maintenant)}
               cancelled={e.cancelled}
+              archived={e.archived}
               label={nomAccessible(e, jour, nomDuHub, libelleDuPole(e.pole), maintenant)}
               {...lien(e)}
             />
@@ -159,7 +165,7 @@ export function GrilleSemaine({ jours, donnees, evenements, taches, aujourdhui, 
         <a
           href={ouvrirRecording(t.id)}
           data-testid="agenda-tache"
-          className="block truncate rounded-md bg-tuile-pousse px-2 py-0.5 text-pastille font-bold text-ton-succes no-underline hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-prune"
+          className="block truncate rounded-icone bg-tuile-pousse px-2 py-0.5 text-pastille font-bold text-ton-succes no-underline hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-prune"
         >
           <span aria-hidden="true">✓ </span>
           <span className="sr-only">Tâche : </span>
@@ -168,12 +174,15 @@ export function GrilleSemaine({ jours, donnees, evenements, taches, aujourdhui, 
         </a>
       ),
     })),
-  ];
+  ] as { cle: string; colonne: string; contenu: ReactNode }[])
+    .map((r, ordre) => ({ ...r, ordre }))
+    .sort((a, b) => parseInt(a.colonne, 10) - parseInt(b.colonne, 10) || a.ordre - b.ordre);
 
   const taille = (hauteur: number): TailleEvenement => (hauteur >= GRAND_REM ? "grand" : hauteur < COMPACT_REM ? "compact" : "normal");
 
   return (
     <section aria-label={`Semaine du ${plage(lundi, dimanche)}`} className="overflow-hidden rounded-carte bg-surface shadow-carte-douce" data-testid="agenda-grille-semaine">
+      {semaineVide(donnees, evenements, taches) && <p className="m-0 bg-fond-vide px-6 py-4 text-texte-discret">{messageSemaineVide(donnees)}</p>}
       <div className="overflow-x-auto">
         <div className="min-w-[45rem]">
           <div className={`${colonnes} border-b border-encre/10 bg-fond-vide`}>
@@ -184,7 +193,7 @@ export function GrilleSemaine({ jours, donnees, evenements, taches, aujourdhui, 
                 <div key={j} className={`flex items-center justify-between gap-1 px-2 py-2 ${estAujourdhui ? "bg-prune/7" : ""}`}>
                   <span className="text-courant font-bold text-encre-douce" aria-current={estAujourdhui ? "date" : undefined}>
                     <span className="sr-only">{dateLongue(j)}</span>
-                    <span aria-hidden="true" className={estAujourdhui ? "rounded-md bg-encre px-2 py-0.5 text-white" : ""}>
+                    <span aria-hidden="true" className={estAujourdhui ? "rounded-icone bg-encre-douce px-2 py-0.5 text-surface" : ""}>
                       {jourSemaineCourt(j)} {numeroDuJour(j)}
                     </span>
                   </span>
@@ -245,10 +254,11 @@ export function GrilleSemaine({ jours, donnees, evenements, taches, aujourdhui, 
                             pole={poleFromKey(e.pole)}
                             taille={taille(hauteur)}
                             personnes={e.organizers}
-                            total={Math.max(e.organizers.length, e.participants)}
+                            total={e.people_count}
                             ongoing={e.en_cours}
                             past={estPasse(e, maintenant)}
                             cancelled={e.cancelled}
+                            archived={e.archived}
                             label={nomAccessible(e, j, nomDuHub, libelleDuPole(e.pole), maintenant)}
                             {...lien(e)}
                           />
