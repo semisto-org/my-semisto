@@ -10,7 +10,7 @@ import { refusal, type Feedback } from "./Common";
 // dans un éditeur, puis « Enregistrer la note » : une réécriture, la dernière
 // gagne (la v1 la fusionne en direct entre plusieurs mains, pas cet écran).
 
-const secondaire = `${bouton} border border-loam-900/15 bg-white text-loam-800`;
+const secondaire = `${bouton} border border-encre/14 bg-white text-encre`;
 
 export function PointNote({ m, point, feedback, onClose }: { m: MeetingPage; point: AgendaPoint; feedback: Feedback; onClose: () => void }) {
   const save = useSavePointNote(m.id);
@@ -51,10 +51,10 @@ export function PointNote({ m, point, feedback, onClose }: { m: MeetingPage; poi
         }
       }}
     >
-      <h4 id={`${id}-label`} className="m-0 text-xs font-bold uppercase tracking-[0.1em] text-loam-600">
+      <h4 id={`${id}-label`} className="m-0 text-xs font-bold uppercase tracking-[0.1em] text-texte-discret">
         Note du point
       </h4>
-      <div className="min-w-0 rounded-lg border border-loam-300 bg-white">
+      <div className="min-w-0 rounded-lg border border-encre/20 bg-white">
         <EditeurRiche
           ref={editeur}
           id={`${id}-input`}
@@ -67,18 +67,18 @@ export function PointNote({ m, point, feedback, onClose }: { m: MeetingPage; poi
         />
       </div>
       {erreur && (
-        <p id={`${id}-error`} key={cle} role="alert" className="m-0 text-sm font-bold text-danger-700">
+        <p id={`${id}-error`} key={cle} role="alert" className="m-0 text-sm font-bold text-alerte">
           {erreur}
         </p>
       )}
       <div className="flex flex-wrap items-center gap-2">
-        <button type="button" data-focus={`${point.id}-note-save`} aria-disabled={save.isPending || undefined} onClick={enregistrer} className={`${bouton} bg-brand-600 text-white aria-disabled:cursor-wait aria-disabled:opacity-70`}>
+        <button type="button" data-focus={`${point.id}-note-save`} aria-disabled={save.isPending || undefined} onClick={enregistrer} className={`${bouton} bg-encre text-white aria-disabled:cursor-wait aria-disabled:opacity-70`}>
           {save.isPending ? "Enregistrement…" : "Enregistrer la note"}
         </button>
         <button type="button" onClick={onClose} className={secondaire}>
           {modifie ? "Fermer sans enregistrer" : "Fermer"}
         </button>
-        <span className="text-sm text-loam-600">Visible par les participants.</span>
+        <span className="text-sm text-texte-discret">Visible par les participants.</span>
       </div>
     </div>
   );

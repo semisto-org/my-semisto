@@ -30,7 +30,7 @@ export function MeetingProjection() {
     return (
       <main className="mx-auto flex min-h-dvh max-w-6xl flex-col justify-center px-8 py-8">
         <Prise />
-        <p role={q.error ? "alert" : "status"} className="m-0 text-3xl text-loam-600">
+        <p role={q.error ? "alert" : "status"} className="m-0 text-3xl text-texte-discret">
           {status === 404 || status === 403 ? "Cette réunion est introuvable, ou tu n'y as pas accès." : q.error ? "Impossible de charger la réunion." : "Chargement…"}
         </p>
       </main>
@@ -40,7 +40,7 @@ export function MeetingProjection() {
     return (
       <main className="mx-auto flex min-h-dvh max-w-6xl flex-col justify-center px-8 py-8">
         <Prise />
-        <p className="m-0 text-3xl text-loam-600" data-testid="projection-not-meeting">
+        <p className="m-0 text-3xl text-texte-discret" data-testid="projection-not-meeting">
           Cet événement n'est pas une réunion : il n'y a rien à projeter.
         </p>
       </main>
@@ -62,20 +62,20 @@ function Wall({ m }: { m: MeetingPage }) {
   return (
     <main className="mx-auto flex min-h-dvh max-w-6xl flex-col px-8 py-8" data-testid="meeting-projection">
       <Prise />
-      <header className="flex flex-wrap items-baseline justify-between gap-x-8 gap-y-2 border-b border-loam-200 pb-5">
+      <header className="flex flex-wrap items-baseline justify-between gap-x-8 gap-y-2 border-b border-encre/10 pb-5">
         <h1 className="m-0 text-3xl font-semibold tracking-tight text-encre md:text-4xl" data-testid="projection-title">
           {m.title}
         </h1>
         {running && m.started_at ? (
-          <p className="m-0 text-2xl font-medium text-loam-600 md:text-3xl" data-testid="projection-elapsed">
+          <p className="m-0 text-2xl font-medium text-texte-discret md:text-3xl" data-testid="projection-elapsed">
             <RunningSince since={m.started_at} planned={null} />
           </p>
         ) : m.status === "ended" ? (
-          <p className="m-0 text-2xl font-medium text-loam-600 md:text-3xl" data-testid="projection-ended">
+          <p className="m-0 text-2xl font-medium text-texte-discret md:text-3xl" data-testid="projection-ended">
             Réunion terminée
           </p>
         ) : (
-          <p className="m-0 text-2xl font-medium text-loam-600 md:text-3xl" data-testid="projection-upcoming">
+          <p className="m-0 text-2xl font-medium text-texte-discret md:text-3xl" data-testid="projection-upcoming">
             Pas encore commencée
           </p>
         )}
@@ -84,72 +84,72 @@ function Wall({ m }: { m: MeetingPage }) {
       <section aria-label="Point en cours" className="flex flex-1 flex-col justify-center py-10" data-testid="projection-current">
         {courant ? (
           <>
-            <p className="m-0 text-2xl font-semibold uppercase tracking-wide text-loam-600 md:text-3xl" data-testid="projection-position">
+            <p className="m-0 text-2xl font-semibold uppercase tracking-wide text-texte-discret md:text-3xl" data-testid="projection-position">
               {courant.kind === "pause" ? "Pause" : `Point ${points.indexOf(courant) + 1} sur ${points.length}`}
               {courant.current_since && <span className="ml-4 normal-case">{minutesLabel(minutesSince(courant.current_since))}{courant.duration_minutes ? ` / ${minutesLabel(courant.duration_minutes, true)}` : ""}</span>}
             </p>
-            <p className="m-0 mt-4 text-6xl font-semibold leading-tight tracking-tight text-loam-900 md:text-8xl" data-testid="projection-current-title">
+            <p className="m-0 mt-4 text-6xl font-semibold leading-tight tracking-tight text-encre md:text-8xl" data-testid="projection-current-title">
               {courant.title}
             </p>
-            {courant.kind === "point" && courant.owner && <p className="m-0 mt-4 text-3xl text-loam-600">{courant.owner}</p>}
+            {courant.kind === "point" && courant.owner && <p className="m-0 mt-4 text-3xl text-texte-discret">{courant.owner}</p>}
             {courant.kind === "point" && courant.description_html && (
-              <div className="mt-8 max-w-5xl text-3xl leading-snug text-loam-700 md:text-4xl" data-testid="projection-current-description" dangerouslySetInnerHTML={{ __html: courant.description_html }} />
+              <div className="mt-8 max-w-5xl text-3xl leading-snug text-encre-douce md:text-4xl" data-testid="projection-current-description" dangerouslySetInnerHTML={{ __html: courant.description_html }} />
             )}
             {note && (
-              <p className="m-0 mt-8 max-w-5xl text-3xl leading-snug text-loam-600 md:text-4xl" data-testid="projection-current-note">
+              <p className="m-0 mt-8 max-w-5xl text-3xl leading-snug text-texte-discret md:text-4xl" data-testid="projection-current-note">
                 {note}
               </p>
             )}
           </>
         ) : (
-          <p className="m-0 text-4xl font-semibold leading-tight tracking-tight text-loam-600 md:text-6xl" data-testid="projection-no-current">
+          <p className="m-0 text-4xl font-semibold leading-tight tracking-tight text-texte-discret md:text-6xl" data-testid="projection-no-current">
             {m.status === "ended" ? "Réunion terminée" : "Aucun point en cours"}
           </p>
         )}
       </section>
 
-      <div className="grid gap-10 border-t border-loam-200 pt-6 lg:grid-cols-2">
+      <div className="grid gap-10 border-t border-encre/10 pt-6 lg:grid-cols-2">
         <section aria-labelledby="projection-suite" data-testid="projection-agenda">
-          <h2 id="projection-suite" className="m-0 text-xl font-semibold uppercase tracking-wide text-loam-600">
+          <h2 id="projection-suite" className="m-0 text-xl font-semibold uppercase tracking-wide text-texte-discret">
             Ensuite
           </h2>
           <ol className="m-0 mt-3 flex list-none flex-col gap-2 p-0 text-2xl md:text-3xl">
             {suite.map((a) => (
               <li
                 key={a.id}
-                className={`flex items-baseline justify-between gap-6 ${a.kind === "pause" ? "italic text-loam-600" : a.state === "covered" ? "text-loam-600 line-through" : "text-loam-800"}`}
+                className={`flex items-baseline justify-between gap-6 ${a.kind === "pause" ? "italic text-texte-discret" : a.state === "covered" ? "text-texte-discret line-through" : "text-encre"}`}
                 data-testid="projection-agenda-item"
                 data-covered={a.state === "covered"}
               >
                 <span>{a.title}</span>
-                {a.duration_minutes != null && <span className="flex-none text-loam-600">{minutesLabel(a.duration_minutes, true)}</span>}
+                {a.duration_minutes != null && <span className="flex-none text-texte-discret">{minutesLabel(a.duration_minutes, true)}</span>}
               </li>
             ))}
             {suite.length === 0 && (
-              <li className="text-loam-600" data-testid="projection-agenda-empty">
+              <li className="text-texte-discret" data-testid="projection-agenda-empty">
                 Plus rien après ce point
               </li>
             )}
           </ol>
         </section>
         <section aria-labelledby="projection-actions" data-testid="projection-actions">
-          <h2 id="projection-actions" className="m-0 text-xl font-semibold uppercase tracking-wide text-loam-600">
+          <h2 id="projection-actions" className="m-0 text-xl font-semibold uppercase tracking-wide text-texte-discret">
             Actions
           </h2>
           <ol className="m-0 mt-3 flex list-none flex-col gap-2 p-0 text-2xl md:text-3xl">
             {actions.map((a) => (
-              <li key={a.id} className="flex items-baseline gap-4 text-loam-800" data-testid="projection-action">
-                <span className="flex-none text-feuille-600" aria-hidden="true">
+              <li key={a.id} className="flex items-baseline gap-4 text-encre" data-testid="projection-action">
+                <span className="flex-none text-ton-succes" aria-hidden="true">
                   •
                 </span>
                 <span>
                   {a.body}
-                  {a.assignees.length > 0 && <span className="text-loam-600"> ({a.assignees.join(", ")})</span>}
+                  {a.assignees.length > 0 && <span className="text-texte-discret"> ({a.assignees.join(", ")})</span>}
                 </span>
               </li>
             ))}
             {actions.length === 0 && (
-              <li className="text-loam-600" data-testid="projection-actions-empty">
+              <li className="text-texte-discret" data-testid="projection-actions-empty">
                 Aucune action pour l'instant
               </li>
             )}

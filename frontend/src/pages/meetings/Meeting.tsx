@@ -33,9 +33,9 @@ import { MeetingTranscript } from "./MeetingTranscript";
 // and the projection wall (`/meetings/:id/projection`). Nothing is left on v1.
 
 const STATUS: Record<string, { label: string; className: string }> = {
-  upcoming: { label: "À venir", className: "bg-loam-100 text-loam-700" },
-  running: { label: "En cours", className: "bg-success-50 text-success-700" },
-  ended: { label: "Terminée", className: "bg-humus-50 text-humus-700" },
+  upcoming: { label: "À venir", className: "bg-encre/7 text-encre-douce" },
+  running: { label: "En cours", className: "bg-tuile-pousse text-ton-succes" },
+  ended: { label: "Terminée", className: "bg-tuile-ble text-ton-attention" },
 };
 
 const lien = `underline ${focus}`;
@@ -71,12 +71,12 @@ function Page({ m }: { m: MeetingPage }) {
     <>
       {regions}
       {m.event.archived && (
-        <p className="m-0 rounded-xl bg-loam-100 px-4 py-3 font-bold text-loam-800" data-testid="meeting-archived">
+        <p className="m-0 rounded-xl bg-tuile-lavande px-4 py-3 font-bold text-encre" data-testid="meeting-archived">
           {m.meeting_mode ? "Cette réunion est archivée." : "Cet événement est archivé."}
         </p>
       )}
       {m.cancelled && (
-        <div className="rounded-2xl border border-danger-100 bg-danger-50 px-5 py-4 text-danger-700" data-testid="meeting-cancelled">
+        <div className="rounded-2xl border border-alerte/20 bg-tuile-rose px-5 py-4 text-ton-erreur" data-testid="meeting-cancelled">
           <p className="m-0 font-bold">{m.meeting_mode ? "Cette réunion est annulée." : "Cet événement est annulé."}</p>
           {(m.cancelled.reason || m.cancelled.by) && (
             <p className="m-0 mt-1">{[m.cancelled.reason, m.cancelled.by && `${m.meeting_mode ? "Annulée" : "Annulé"} par ${m.cancelled.by}.`].filter(Boolean).join(" ")}</p>
@@ -87,7 +87,7 @@ function Page({ m }: { m: MeetingPage }) {
       <header className="flex flex-col gap-2">
         <div className="flex flex-wrap items-center gap-2">
           {m.type && (
-            <Link to={m.type.url.replace(/^\/app/, "")} className={`inline-flex min-h-11 min-w-11 items-center text-xs font-bold uppercase tracking-[0.13em] text-loam-600 no-underline hover:text-brand-700 ${focus}`}>
+            <Link to={m.type.url.replace(/^\/app/, "")} className={`inline-flex min-h-11 min-w-11 items-center text-xs font-bold uppercase tracking-[0.13em] text-texte-discret no-underline hover:text-encre ${focus}`}>
               {m.type.name}
             </Link>
           )}
@@ -96,40 +96,40 @@ function Page({ m }: { m: MeetingPage }) {
         </div>
         <h1 id="meeting-title" data-focus="meeting-title" tabIndex={-1} className={`m-0 break-words outline-none text-[clamp(1.75rem,5vw,2.5rem)] font-extrabold leading-tight text-encre ${m.cancelled ? "line-through decoration-2" : ""}`}>{m.title}</h1>
         {(m.creator || m.recurrence_label) && (
-          <p className="m-0 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-loam-600" data-testid="meeting-byline">
+          <p className="m-0 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-texte-discret" data-testid="meeting-byline">
             {m.creator && <span>Ajouté par {m.creator}</span>}
             {m.recurrence_label && (
-              <span className="rounded-full bg-loam-100 px-2.5 py-0.5 text-xs text-loam-700">
+              <span className="rounded-full bg-tuile-lavande px-2.5 py-0.5 text-xs text-encre-douce">
                 <span aria-hidden="true">↻ </span>
                 <span className="sr-only">Récurrence :</span> {m.recurrence_label}
               </span>
             )}
           </p>
         )}
-        {m.ended_times && <p className="m-0 text-xs text-loam-600">{m.ended_times}</p>}
+        {m.ended_times && <p className="m-0 text-xs text-texte-discret">{m.ended_times}</p>}
         {m.can_write && (
           <div>
-            <Link to={`/events/${m.id}/edit`} className={`${bouton} border border-loam-900/15 bg-white text-loam-800`} data-testid="meeting-edit">
+            <Link to={`/events/${m.id}/edit`} className={`${bouton} border border-encre/14 bg-white text-encre`} data-testid="meeting-edit">
               Modifier
             </Link>
           </div>
         )}
         {m.next_edition?.known && (
-          <p className="m-0 text-sm text-loam-700" data-testid="meeting-next-edition-known">
+          <p className="m-0 text-sm text-encre-douce" data-testid="meeting-next-edition-known">
             Prochaine édition déjà planifiée :{" "}
-            <Link to={m.next_edition.known.url.replace(/^\/app/, "")} className={`inline-flex min-h-11 items-center font-bold text-brand-700 ${lien}`} data-testid="meeting-next-edition-existing">
+            <Link to={m.next_edition.known.url.replace(/^\/app/, "")} className={`inline-flex min-h-11 items-center font-bold text-prune ${lien}`} data-testid="meeting-next-edition-existing">
               {m.next_edition.known.date_label}
             </Link>
           </p>
         )}
         {m.next_edition && !m.next_edition.known && (
           <div className="flex flex-col items-start gap-2">
-            <p className="m-0 text-sm text-loam-700" data-testid="meeting-next-edition-hint">
+            <p className="m-0 text-sm text-encre-douce" data-testid="meeting-next-edition-hint">
               {m.next_edition.hint}
             </p>
             <Link
               to={`/events/new?hub=${m.next_edition.hub_id}&target_project_id=${m.next_edition.project_id}&next_from=${m.id}`}
-              className={`${bouton} border-2 border-brand-600 bg-white text-brand-700`}
+              className={`${bouton} border-2 border-prune bg-white text-prune`}
               data-testid="meeting-next-edition"
             >
               Planifier la prochaine
@@ -146,7 +146,7 @@ function Page({ m }: { m: MeetingPage }) {
             href={`/app/meetings/${m.id}/projection`}
             target="_blank"
             rel="noopener noreferrer"
-            className={`${bouton} border-2 border-brand-600 bg-white text-brand-700`}
+            className={`${bouton} border-2 border-prune bg-white text-prune`}
             data-testid="meeting-projection-link"
           >
             Mode projection<span className="sr-only"> (s'ouvre dans un nouvel onglet)</span>
@@ -163,7 +163,7 @@ function Page({ m }: { m: MeetingPage }) {
         )}
         {m.project && (
           <Fact label="Projet">
-            <Link to={m.project.url.replace(/^\/app/, "")} className={`inline-flex min-h-11 items-center font-bold text-brand-700 ${lien}`}>
+            <Link to={m.project.url.replace(/^\/app/, "")} className={`inline-flex min-h-11 items-center font-bold text-prune ${lien}`}>
               {m.project.name}
             </Link>
           </Fact>
@@ -178,7 +178,7 @@ function Page({ m }: { m: MeetingPage }) {
       {(m.previous || m.next) && (
         <nav aria-label="Éditions voisines" className="flex flex-wrap justify-between gap-3 text-sm">
           {m.previous ? (
-            <Link to={m.previous.url.replace(/^\/app/, "")} className={`inline-flex min-h-11 items-center font-bold text-brand-700 ${lien}`}>
+            <Link to={m.previous.url.replace(/^\/app/, "")} className={`inline-flex min-h-11 items-center font-bold text-prune ${lien}`}>
               <span aria-hidden="true">←&nbsp;</span>Édition précédente : {m.previous.title}
               {m.previous.date_label && `, ${m.previous.date_label}`}
             </Link>
@@ -186,7 +186,7 @@ function Page({ m }: { m: MeetingPage }) {
             <span />
           )}
           {m.next && (
-            <Link to={m.next.url.replace(/^\/app/, "")} className={`inline-flex min-h-11 items-center font-bold text-brand-700 ${lien}`}>
+            <Link to={m.next.url.replace(/^\/app/, "")} className={`inline-flex min-h-11 items-center font-bold text-prune ${lien}`}>
               Édition suivante : {m.next.title}
               {m.next.date_label && `, ${m.next.date_label}`}
               <span aria-hidden="true">&nbsp;→</span>
@@ -248,7 +248,7 @@ function Lieu({ m, feedback }: { m: MeetingPage; feedback: Feedback }) {
       {m.location && <span className="[overflow-wrap:anywhere]">{m.location}</span>}
       {m.video_url && (
         <span className="flex min-w-0 flex-wrap items-center gap-2">
-          <a href={m.video_url} target="_blank" rel="noopener noreferrer" data-focus="meeting-join" className={`${bouton} bg-brand-600 text-white`}>
+          <a href={m.video_url} target="_blank" rel="noopener noreferrer" data-focus="meeting-join" className={`${bouton} bg-encre text-white`}>
             Rejoindre<span className="sr-only"> la visio (s'ouvre dans un nouvel onglet)</span>
           </a>
           <CopierLeLien url={m.video_url} quoi="de la visio" feedback={feedback} testId="meeting-copy-join" />
@@ -261,14 +261,14 @@ function Lieu({ m, feedback }: { m: MeetingPage; feedback: Feedback }) {
           data-focus="meeting-link"
           aria-disabled={creer.isPending || undefined}
           onClick={obtenir}
-          className={`${bouton} border-2 border-brand-600 bg-white text-brand-700 aria-disabled:cursor-wait aria-disabled:opacity-70`}
+          className={`${bouton} border-2 border-prune bg-white text-prune aria-disabled:cursor-wait aria-disabled:opacity-70`}
           data-testid="meeting-link-create"
         >
           {creer.isPending ? "Création du lien…" : "Obtenir un lien Google Meet"}
         </button>
       )}
       {offre && !offre.available && (
-        <span className="text-sm text-loam-600" data-testid="meeting-link-unavailable">
+        <span className="text-sm text-texte-discret" data-testid="meeting-link-unavailable">
           Visio Google pas encore branchée : colle ton lien de visio dans le champ Lieu, il s'affichera pareil.
         </span>
       )}
@@ -283,11 +283,11 @@ function EnLigne({ id }: { id: number }) {
   if (!n || n <= 0) return null;
   return (
     <span
-      className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-feuille-50 px-2.5 py-0.5 text-sm font-bold text-feuille-700 ring-1 ring-inset ring-feuille-200"
+      className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-tuile-pousse px-2.5 py-0.5 text-sm font-bold text-ton-succes ring-1 ring-inset ring-ton-succes/20"
       title="Personnes dans la visio Google Meet en ce moment (mis à jour toutes les 30 secondes)"
       data-testid="meet-presence-count"
     >
-      <span className="h-2 w-2 rounded-full bg-feuille-500" aria-hidden="true" />
+      <span className="h-2 w-2 rounded-full bg-ton-succes" aria-hidden="true" />
       {n} en ligne<span className="sr-only"> dans la visio Google Meet</span>
     </span>
   );
@@ -326,7 +326,7 @@ function MeetingState({ m, feedback }: { m: MeetingPage; feedback: Feedback }) {
   if (m.status === "upcoming")
     return (
       <div>
-        <button type="button" data-focus="meeting-start" aria-disabled={busy || undefined} onClick={demarrer} className={`${bouton} bg-brand-600 text-white aria-disabled:cursor-wait aria-disabled:opacity-70`}>
+        <button type="button" data-focus="meeting-start" aria-disabled={busy || undefined} onClick={demarrer} className={`${bouton} bg-encre text-white aria-disabled:cursor-wait aria-disabled:opacity-70`}>
           {start.isPending ? "Démarrage…" : "Démarrer la réunion"}
         </button>
       </div>
@@ -342,7 +342,7 @@ function MeetingState({ m, feedback }: { m: MeetingPage; feedback: Feedback }) {
             setConfirm(true);
             refocus("meeting-end-yes");
           }}
-          className={`${bouton} border-2 border-brand-600 bg-white text-brand-700`}
+          className={`${bouton} border-2 border-prune bg-white text-prune`}
         >
           Terminer la réunion
         </button>
@@ -352,7 +352,7 @@ function MeetingState({ m, feedback }: { m: MeetingPage; feedback: Feedback }) {
     <div
       role="group"
       aria-labelledby="meeting-end-q"
-      className="flex flex-col gap-2 rounded-xl bg-loam-50 px-4 py-3"
+      className="flex flex-col gap-2 rounded-xl bg-fond-vide px-4 py-3"
       data-testid="meeting-end-confirm"
       onKeyDown={(e) => {
         if (e.key === "Escape") {
@@ -362,12 +362,12 @@ function MeetingState({ m, feedback }: { m: MeetingPage; feedback: Feedback }) {
         }
       }}
     >
-      <p id="meeting-end-q" className="m-0 font-bold text-loam-900">
+      <p id="meeting-end-q" className="m-0 font-bold text-encre">
         Terminer la réunion ?
       </p>
-      <p className="m-0 text-sm text-loam-700">La page repasse en mode normal : place au compte rendu et au tri des tâches. Les notes et les tâches restent telles quelles.</p>
+      <p className="m-0 text-sm text-encre-douce">La page repasse en mode normal : place au compte rendu et au tri des tâches. Les notes et les tâches restent telles quelles.</p>
       <div className="flex flex-wrap gap-2">
-        <button type="button" data-focus="meeting-end-yes" aria-disabled={busy || undefined} onClick={terminer} className={`${bouton} bg-brand-600 text-white aria-disabled:cursor-wait aria-disabled:opacity-70`}>
+        <button type="button" data-focus="meeting-end-yes" aria-disabled={busy || undefined} onClick={terminer} className={`${bouton} bg-encre text-white aria-disabled:cursor-wait aria-disabled:opacity-70`}>
           {end.isPending ? "Fin en cours…" : "Oui, terminer"}
         </button>
         <button
@@ -376,7 +376,7 @@ function MeetingState({ m, feedback }: { m: MeetingPage; feedback: Feedback }) {
             setConfirm(false);
             refocus("meeting-end");
           }}
-          className={`${bouton} border border-loam-900/15 bg-white text-loam-700`}
+          className={`${bouton} border border-encre/14 bg-white text-encre-douce`}
         >
           Annuler
         </button>
@@ -388,8 +388,8 @@ function MeetingState({ m, feedback }: { m: MeetingPage; feedback: Feedback }) {
 function Fact({ label, children }: { label: string; children: ReactNode }) {
   return (
     <>
-      <dt className="font-bold text-loam-800">{label}</dt>
-      <dd className="m-0 min-w-0 break-words text-loam-800">{children}</dd>
+      <dt className="font-bold text-encre">{label}</dt>
+      <dd className="m-0 min-w-0 break-words text-encre">{children}</dd>
     </>
   );
 }
@@ -398,10 +398,10 @@ function Section({ id, title, count, children }: { id: string; title: string; co
   return (
     <section aria-labelledby={id} className="flex flex-col gap-3">
       <div className="flex flex-wrap items-baseline gap-x-3">
-        <h2 id={id} className="m-0 text-xl font-extrabold text-loam-800">
+        <h2 id={id} className="m-0 text-xl font-extrabold text-encre">
           {title}
         </h2>
-        {count && <span className="text-sm text-loam-600">{count}</span>}
+        {count && <span className="text-sm text-texte-discret">{count}</span>}
       </div>
       {children}
     </section>

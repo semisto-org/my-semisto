@@ -29,12 +29,12 @@ import { useFocusALArrivee } from "../projet/annonceDArrivee";
 // « Configurer le formulaire » ouvre l'éditeur React (/events/:eventId/registration-form) : les pages v1 des
 // inscriptions et du formulaire y redirigent (`RedirectionReact`).
 
-const focus = "focus-visible:outline-2 focus-visible:outline-brand-600";
+const focus = "focus-visible:outline-2 focus-visible:outline-prune";
 const cible = `inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl px-3 text-sm font-semibold no-underline aria-disabled:opacity-60 ${focus}`;
-const clair = `${cible} text-brand-700 ring-1 ring-inset ring-loam-900/15 hover:bg-loam-900/5`;
-const plein = `${cible} bg-brand-600 px-5 text-white hover:bg-brand-700`;
-const carte = "rounded-2xl border border-loam-900/10 bg-white p-4 shadow-sm sm:p-5";
-const champ = `mt-1 w-full rounded-xl border bg-white px-3 py-2 text-base text-loam-900 ${focus}`;
+const clair = `${cible} text-prune ring-1 ring-inset ring-encre/15 hover:bg-survol-liste`;
+const plein = `${cible} bg-encre px-5 text-white hover:bg-encre-douce`;
+const carte = "rounded-2xl border border-encre/10 bg-white p-4 shadow-sm sm:p-5";
+const champ = `mt-1 w-full rounded-xl border bg-white px-3 py-2 text-base text-encre ${focus}`;
 
 type Cle = "liste" | "statut" | "sujet" | "texte";
 
@@ -52,7 +52,7 @@ export function InscriptionsEvenement() {
   return (
     <div className="mx-auto flex w-full min-w-0 max-w-3xl flex-col gap-5 pb-10" data-testid="event-registrations-page">
       {d && (
-        <a href={d.event.url} className={`inline-flex min-h-11 items-center gap-1.5 self-start text-sm font-medium text-loam-600 hover:text-brand-700 ${focus}`}>
+        <a href={d.event.url} className={`inline-flex min-h-11 items-center gap-1.5 self-start text-sm font-medium text-texte-discret hover:text-encre ${focus}`}>
           <span aria-hidden="true">‹</span>
           <span className="[overflow-wrap:anywhere]">{d.event.title}</span>
         </a>
@@ -63,12 +63,12 @@ export function InscriptionsEvenement() {
       </h1>
       {echec ? (
         introuvable ? (
-          <p className="m-0 text-loam-700">Cet événement est introuvable, ou tu n'y as pas accès.</p>
+          <p className="m-0 text-encre-douce">Cet événement est introuvable, ou tu n'y as pas accès.</p>
         ) : (
           <Echec quoi="les inscriptions" requete={requete} testId="event-registrations-echec" />
         )
       ) : !d ? (
-        <p role="status" className="m-0 text-loam-600">
+        <p role="status" className="m-0 text-texte-discret">
           Chargement des inscriptions…
         </p>
       ) : (
@@ -84,11 +84,11 @@ function Page({ d, eventId, hubId }: { d: EventRegistrations; eventId: string; h
   const gestes = !d.impersonation;
   return (
     <>
-      <p role="status" className={annonce ? "m-0 rounded-xl bg-brand-50 px-3 py-2 text-sm font-semibold text-brand-700 [overflow-wrap:anywhere]" : "sr-only"} data-testid="event-registrations-notice">
+      <p role="status" className={annonce ? "m-0 rounded-xl bg-tuile-lavande px-3 py-2 text-sm font-semibold text-prune [overflow-wrap:anywhere]" : "sr-only"} data-testid="event-registrations-notice">
         {annonce}
       </p>
       {d.impersonation && (
-        <p className="m-0 rounded-xl bg-humus-50 px-3 py-2 text-sm text-humus-700" data-testid="event-registrations-impersonation">
+        <p className="m-0 rounded-xl bg-tuile-ble px-3 py-2 text-sm text-ton-attention" data-testid="event-registrations-impersonation">
           En prise d'identité, les inscriptions se lisent mais aucun geste ne se fait au nom de la personne.
         </p>
       )}
@@ -97,7 +97,7 @@ function Page({ d, eventId, hubId }: { d: EventRegistrations; eventId: string; h
         <>
           <Liste d={d} eventId={eventId} hubId={hubId} gestes={gestes} annoncer={annoncer} lier={lier} focaliser={focaliser} />
           {d.cancelled.length > 0 && (
-            <details className="text-sm text-loam-600" data-testid="event-registrations-cancelled">
+            <details className="text-sm text-texte-discret" data-testid="event-registrations-cancelled">
               <summary className={`inline-flex min-h-11 cursor-pointer items-center ${focus}`}>
                 {d.cancelled.length === 1 ? "1 désinscription" : `${d.cancelled.length} désinscriptions`}
               </summary>
@@ -135,7 +135,7 @@ function useRefus() {
   }, [refus]);
   const dire = (texte: string | null) => setRefus((r) => (texte === null ? null : { texte, n: (r?.n ?? 0) + 1 }));
   const alerte = refus && (
-    <p key={refus.n} ref={ref} tabIndex={-1} role="alert" className="m-0 text-sm font-semibold text-danger-700 [overflow-wrap:anywhere] focus:outline-none" data-testid="event-registrations-error">
+    <p key={refus.n} ref={ref} tabIndex={-1} role="alert" className="m-0 text-sm font-semibold text-alerte [overflow-wrap:anywhere] focus:outline-none" data-testid="event-registrations-error">
       {refus.texte}
     </p>
   );
@@ -165,12 +165,12 @@ function Statut({ d, eventId, hubId, gestes, annoncer, lier, focaliser }: Commun
 
   return (
     <section className={carte} aria-labelledby={titre} data-testid="event-registrations-status">
-      <h2 ref={lier("statut")} tabIndex={-1} id={titre} className="m-0 text-lg font-semibold text-loam-900 focus:outline-none">
+      <h2 ref={lier("statut")} tabIndex={-1} id={titre} className="m-0 text-lg font-semibold text-encre focus:outline-none">
         Le formulaire public
       </h2>
       {!form ? (
         <div className="mt-2 flex flex-col items-start gap-3">
-          <p className="m-0 text-sm text-loam-700">
+          <p className="m-0 text-sm text-encre-douce">
             {d.can_open
               ? "Les inscriptions publiques ne sont pas ouvertes : un formulaire à partager pour les chantiers participatifs et les journées bénévoles."
               : "Événement annulé : les inscriptions publiques ne s'ouvrent pas."}
@@ -199,8 +199,8 @@ function Statut({ d, eventId, hubId, gestes, annoncer, lier, focaliser }: Commun
         </div>
       ) : (
         <div className="mt-2 flex flex-col gap-3">
-          <p className={`m-0 inline-flex items-center gap-1.5 text-sm font-semibold ${form.open ? "text-feuille-700" : "text-loam-600"}`} data-testid="event-registrations-state">
-            <span aria-hidden="true" className={`h-2 w-2 flex-none rounded-full ${form.open ? "bg-feuille-500" : "bg-loam-400"}`} />
+          <p className={`m-0 inline-flex items-center gap-1.5 text-sm font-semibold ${form.open ? "text-ton-succes" : "text-texte-discret"}`} data-testid="event-registrations-state">
+            <span aria-hidden="true" className={`h-2 w-2 flex-none rounded-full ${form.open ? "bg-ton-succes" : "bg-texte-discret"}`} />
             {form.status_label}
           </p>
           {form.open && (
@@ -209,7 +209,7 @@ function Statut({ d, eventId, hubId, gestes, annoncer, lier, focaliser }: Commun
                 href={form.public_url}
                 target="_blank"
                 rel="noopener"
-                className={`inline-flex min-h-11 min-w-0 max-w-full items-center break-all py-2 text-sm text-brand-700 underline ${focus}`}
+                className={`inline-flex min-h-11 min-w-0 max-w-full items-center break-all py-2 text-sm text-prune underline ${focus}`}
                 data-testid="event-registrations-public-link"
               >
                 {form.public_url}
@@ -220,7 +220,7 @@ function Statut({ d, eventId, hubId, gestes, annoncer, lier, focaliser }: Commun
               </button>
             </div>
           )}
-          <p role="status" className="m-0 text-sm font-semibold text-lichen-700 empty:sr-only">
+          <p role="status" className="m-0 text-sm font-semibold text-ton-succes empty:sr-only">
             {copie}
           </p>
           <div className="flex flex-wrap gap-2">
@@ -281,14 +281,14 @@ function Liste({ d, eventId, hubId, gestes, annoncer, lier, focaliser }: Commun 
     <section aria-labelledby={titre} className="flex flex-col gap-3" data-testid="event-registrations">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div className="min-w-0">
-          <h2 ref={lier("liste")} tabIndex={-1} id={titre} className="m-0 text-lg font-semibold text-loam-900 focus:outline-none">
+          <h2 ref={lier("liste")} tabIndex={-1} id={titre} className="m-0 text-lg font-semibold text-encre focus:outline-none">
             Présences{" "}
-            <span className="ml-1 rounded-full bg-loam-100 px-2 py-0.5 text-sm font-medium text-loam-600" data-testid="event-registrations-count">
+            <span className="ml-1 rounded-full bg-encre/7 px-2 py-0.5 text-sm font-medium text-encre-douce" data-testid="event-registrations-count">
               {total}
             </span>
           </h2>
-          <p className="m-0 mt-1 text-sm text-loam-600" data-testid="check-in-counter">
-            <span className="font-semibold text-feuille-700">{present}</span> présent·es sur {total} inscrit·es
+          <p className="m-0 mt-1 text-sm text-texte-discret" data-testid="check-in-counter">
+            <span className="font-semibold text-ton-succes">{present}</span> présent·es sur {total} inscrit·es
             {excused > 0 && ` · ${excused === 1 ? "1 excusé·e" : `${excused} excusé·es`}`}
           </p>
         </div>
@@ -303,16 +303,16 @@ function Liste({ d, eventId, hubId, gestes, annoncer, lier, focaliser }: Commun 
           </div>
         )}
       </div>
-      <p role="status" className="m-0 text-sm font-semibold text-lichen-700 empty:sr-only" data-testid="event-registrations-copied">
+      <p role="status" className="m-0 text-sm font-semibold text-ton-succes empty:sr-only" data-testid="event-registrations-copied">
         {copie}
       </p>
       {csv.etat === "echec" && (
-        <p key={csv.n} role="alert" className="m-0 text-sm font-semibold text-danger-700">
+        <p key={csv.n} role="alert" className="m-0 text-sm font-semibold text-alerte">
           L'export n'a pas abouti. Réessaie.
         </p>
       )}
       {total === 0 ? (
-        <p className="m-0 rounded-xl border border-dashed border-loam-200 px-4 py-6 text-center text-sm text-loam-600" data-testid="event-registrations-empty">
+        <p className="m-0 rounded-xl border border-dashed border-encre/10 px-4 py-6 text-center text-sm text-texte-discret" data-testid="event-registrations-empty">
           Personne ne s'est encore inscrit. Partage le lien public ci-dessus.
         </p>
       ) : (
@@ -362,18 +362,18 @@ function Ligne({
   const etat = present ? `Présent·e · ${r.checked_in_label ?? ""}` : excuse ? "Excusé·e" : "Pas encore là";
   return (
     <li
-      className={`rounded-2xl border p-3 sm:p-4 ${present ? "border-feuille-300 bg-feuille-50" : excuse ? "border-humus-200 bg-humus-50" : "border-loam-200 bg-white"}`}
+      className={`rounded-2xl border p-3 sm:p-4 ${present ? "border-ton-succes/20 bg-tuile-pousse" : excuse ? "border-ton-attention/20 bg-tuile-ble" : "border-encre/10 bg-white"}`}
       data-testid="check-in-row"
       data-attendance={r.attendance}
     >
       <div className="flex min-w-0 flex-wrap items-start justify-between gap-x-3 gap-y-1">
-        <h3 className="m-0 min-w-0 text-base font-semibold text-loam-900 [overflow-wrap:anywhere]">{r.full_name}</h3>
-        <span className={`text-sm font-medium ${present ? "text-feuille-700" : excuse ? "text-humus-700" : "text-loam-600"}`} data-testid="check-in-status">
+        <h3 className="m-0 min-w-0 text-base font-semibold text-encre [overflow-wrap:anywhere]">{r.full_name}</h3>
+        <span className={`text-sm font-medium ${present ? "text-ton-succes" : excuse ? "text-ton-attention" : "text-texte-discret"}`} data-testid="check-in-status">
           {etat}
         </span>
       </div>
-      <p className="m-0 mt-0.5 flex min-w-0 flex-wrap items-center gap-x-1 text-sm text-loam-600 [overflow-wrap:anywhere]">
-        <a href={`mailto:${r.email}`} className={`inline-flex min-h-11 max-w-full items-center break-all py-2 text-brand-700 underline ${focus}`}>
+      <p className="m-0 mt-0.5 flex min-w-0 flex-wrap items-center gap-x-1 text-sm text-texte-discret [overflow-wrap:anywhere]">
+        <a href={`mailto:${r.email}`} className={`inline-flex min-h-11 max-w-full items-center break-all py-2 text-prune underline ${focus}`}>
           {r.email}
         </a>
         {r.phone && <span>· {r.phone}</span>}
@@ -384,13 +384,13 @@ function Ligne({
             .filter((a) => a.text)
             .map((a) => (
               <div key={a.field_id} className="contents">
-                <dt className="font-medium text-loam-700 [overflow-wrap:anywhere]">{a.label}</dt>
-                <dd className="m-0 text-loam-600 [overflow-wrap:anywhere]">{a.text}</dd>
+                <dt className="font-medium text-encre-douce [overflow-wrap:anywhere]">{a.label}</dt>
+                <dd className="m-0 text-texte-discret [overflow-wrap:anywhere]">{a.text}</dd>
               </div>
             ))}
         </dl>
       )}
-      <p className="m-0 mt-1 text-xs text-loam-600">Inscrit·e le {r.registered_label}</p>
+      <p className="m-0 mt-1 text-xs text-texte-discret">Inscrit·e le {r.registered_label}</p>
       {gestes && (
         <div className="mt-3 flex flex-wrap gap-2">
           <button
@@ -398,7 +398,7 @@ function Ligne({
             aria-pressed={present}
             aria-disabled={pointer.isPending || undefined}
             onClick={() => poser(present ? "absent" : "present")}
-            className={`${cible} ${present ? "bg-feuille-600 text-white" : "text-loam-800 ring-1 ring-inset ring-loam-900/15 hover:bg-loam-900/5"}`}
+            className={`${cible} ${present ? "bg-vert-action text-white" : "text-encre ring-1 ring-inset ring-encre/15 hover:bg-survol-liste"}`}
             data-testid="check-in-toggle"
           >
             <span aria-hidden="true">{present ? "✓" : "○"}</span> Présent·e<span className="sr-only">, {r.full_name}</span>
@@ -409,7 +409,7 @@ function Ligne({
             aria-disabled={pointer.isPending || undefined}
             onClick={() => poser(excuse ? "absent" : "excused")}
             title={excuse ? "Retirer l'excuse" : "Absent·e mais a prévenu : reçoit le remerciement comme les présent·es"}
-            className={`${cible} ${excuse ? "bg-humus-100 text-humus-700 ring-1 ring-inset ring-humus-300" : "text-loam-800 ring-1 ring-inset ring-loam-900/15 hover:bg-loam-900/5"}`}
+            className={`${cible} ${excuse ? "bg-tuile-ble text-ton-attention ring-1 ring-inset ring-ton-attention/20" : "text-encre ring-1 ring-inset ring-encre/15 hover:bg-survol-liste"}`}
             data-testid="check-in-excuse"
           >
             Excusé·e<span className="sr-only">, {r.full_name}</span>
@@ -420,7 +420,7 @@ function Ligne({
             aria-label={`Désinscrire ${r.full_name}`}
             aria-expanded={confirmer}
             onClick={() => setConfirmer((c) => !c)}
-            className={`${cible} text-loam-600 hover:text-danger-700`}
+            className={`${cible} text-texte-discret hover:text-alerte`}
             data-testid="event-registration-remove"
           >
             Désinscrire
@@ -489,10 +489,10 @@ function Remercier({ d, eventId, hubId, annoncer, lier, focaliser }: Commun) {
   const erreurChamp = "Le message de remerciement a besoin d'un objet et d'un texte.";
   return (
     <section id="remercier" className={carte} aria-labelledby={`${id}-titre`} data-testid="thank-attendees">
-      <h2 id={`${id}-titre`} className="m-0 text-lg font-semibold text-loam-900">
+      <h2 id={`${id}-titre`} className="m-0 text-lg font-semibold text-encre">
         Remercier les présent·es et les excusé·es
       </h2>
-      <p className="m-0 mt-1 text-sm text-loam-600" id={`${id}-aide`}>
+      <p className="m-0 mt-1 text-sm text-texte-discret" id={`${id}-aide`}>
         {n === 0
           ? "Pointe les présent·es et les excusé·es ci-dessus : le message part à chacun·e, une seule fois."
           : n === 1
@@ -501,7 +501,7 @@ function Remercier({ d, eventId, hubId, annoncer, lier, focaliser }: Commun) {
       </p>
       <form onSubmit={demander} noValidate className="mt-4 flex flex-col gap-4" data-testid="thank-form">
         <div>
-          <label htmlFor={`${id}-sujet`} className="block text-sm font-medium text-loam-700">
+          <label htmlFor={`${id}-sujet`} className="block text-sm font-medium text-encre-douce">
             Objet
           </label>
           <input
@@ -512,17 +512,17 @@ function Remercier({ d, eventId, hubId, annoncer, lier, focaliser }: Commun) {
             onChange={(e) => setSujet(e.target.value)}
             aria-invalid={manque?.subject || undefined}
             aria-describedby={manque?.subject ? `${id}-sujet-erreur` : undefined}
-            className={`${champ} min-h-11 ${manque?.subject ? "border-danger-700" : "border-loam-900/15"}`}
+            className={`${champ} min-h-11 ${manque?.subject ? "border-alerte" : "border-filet-champ"}`}
             data-testid="thank-subject"
           />
           {manque?.subject && (
-            <p id={`${id}-sujet-erreur`} className="m-0 mt-1 text-sm font-semibold text-danger-700">
+            <p id={`${id}-sujet-erreur`} className="m-0 mt-1 text-sm font-semibold text-alerte">
               {erreurChamp}
             </p>
           )}
         </div>
         <div>
-          <label htmlFor={`${id}-texte`} className="block text-sm font-medium text-loam-700">
+          <label htmlFor={`${id}-texte`} className="block text-sm font-medium text-encre-douce">
             Message
           </label>
           <textarea
@@ -534,11 +534,11 @@ function Remercier({ d, eventId, hubId, annoncer, lier, focaliser }: Commun) {
             onChange={(e) => setTexte(e.target.value)}
             aria-invalid={manque?.body || undefined}
             aria-describedby={manque?.body ? `${id}-texte-erreur` : undefined}
-            className={`${champ} ${manque?.body ? "border-danger-700" : "border-loam-900/15"}`}
+            className={`${champ} ${manque?.body ? "border-alerte" : "border-filet-champ"}`}
             data-testid="thank-body"
           />
           {manque?.body && (
-            <p id={`${id}-texte-erreur`} className="m-0 mt-1 text-sm font-semibold text-danger-700">
+            <p id={`${id}-texte-erreur`} className="m-0 mt-1 text-sm font-semibold text-alerte">
               {erreurChamp}
             </p>
           )}

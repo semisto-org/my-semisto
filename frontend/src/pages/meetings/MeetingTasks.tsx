@@ -15,12 +15,12 @@ import { TaskDetail, TaskDetailLecture } from "./TaskDetail";
 // confirmation that names the task going to the trash, and add one. Once the
 // meeting has ended, the section becomes « Le tri des tâches ».
 
-const petit = `inline-flex min-h-11 min-w-11 items-center justify-center rounded-full border border-loam-900/15 bg-white px-3 text-sm font-bold text-loam-800 aria-disabled:cursor-not-allowed aria-disabled:opacity-50 ${focus}`;
-const champ = `min-h-11 w-full min-w-0 rounded-lg border border-loam-400 bg-white px-3 text-[15px] text-loam-900 placeholder:text-loam-500 ${focus}`;
-const etiquette = "flex min-w-0 flex-col gap-1 text-sm font-bold text-loam-700";
+const petit = `inline-flex min-h-11 min-w-11 items-center justify-center rounded-full border border-encre/14 bg-white px-3 text-sm font-bold text-encre aria-disabled:cursor-not-allowed aria-disabled:opacity-50 ${focus}`;
+const champ = `min-h-11 w-full min-w-0 rounded-lg border border-filet-champ bg-white px-3 text-[15px] text-encre placeholder:text-texte-discret ${focus}`;
+const etiquette = "flex min-w-0 flex-col gap-1 text-sm font-bold text-encre-douce";
 const lien = `underline ${focus}`;
-const primaire = `${bouton} bg-brand-600 text-white aria-disabled:cursor-wait aria-disabled:opacity-70`;
-const secondaire = `${bouton} border border-loam-900/15 bg-white text-loam-700`;
+const primaire = `${bouton} bg-encre text-white aria-disabled:cursor-wait aria-disabled:opacity-70`;
+const secondaire = `${bouton} border border-encre/14 bg-white text-encre-douce`;
 
 const settled = (a: MeetingAction) => a.state === "done_inline" || a.state === "todo_done";
 
@@ -73,23 +73,23 @@ export function MeetingTasks({ m, feedback }: { m: MeetingPage; feedback: Feedba
     <section aria-labelledby="meeting-tasks" className="flex flex-col gap-3">
       <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-2">
         <div className="flex flex-wrap items-baseline gap-x-3">
-          <h2 id="meeting-tasks" ref={titre} tabIndex={-1} className="m-0 text-xl font-extrabold text-loam-800 outline-none">
+          <h2 id="meeting-tasks" ref={titre} tabIndex={-1} className="m-0 text-xl font-extrabold text-encre outline-none">
             {ended ? "Le tri des tâches" : "Tâches"}
           </h2>
-          {n > 0 && <span className="text-sm text-loam-600">{`${n} ${n > 1 ? "tâches" : "tâche"}`}</span>}
+          {n > 0 && <span className="text-sm text-texte-discret">{`${n} ${n > 1 ? "tâches" : "tâche"}`}</span>}
         </div>
         {m.can_write && !ajout && (
-          <button type="button" data-focus="add-task" onClick={() => setAjout(true)} className={`${bouton} bg-brand-600 text-white`}>
+          <button type="button" data-focus="add-task" onClick={() => setAjout(true)} className={`${bouton} bg-encre text-white`}>
             Ajouter une tâche
           </button>
         )}
       </div>
-      {ended && m.can_write && n > 0 && <p className="m-0 text-loam-700">Range chaque tâche dans le bon projet, ou marque « Réglé » ce qui s'est fait en séance.</p>}
+      {ended && m.can_write && n > 0 && <p className="m-0 text-encre-douce">Range chaque tâche dans le bon projet, ou marque « Réglé » ce qui s'est fait en séance.</p>}
 
       {n === 0 ? (
-        <p className="m-0 italic text-loam-600">Pas encore de tâche.</p>
+        <p className="m-0 italic text-texte-discret">Pas encore de tâche.</p>
       ) : (
-        <ul className={`${carte} m-0 list-none divide-y divide-loam-100 p-0`} data-testid="meeting-tasks">
+        <ul className={`${carte} m-0 list-none divide-y divide-encre/7 p-0`} data-testid="meeting-tasks">
           {m.actions.map((a) => (
             <li key={a.id} className="flex min-w-0 flex-col gap-2 px-4 py-3 sm:px-5" data-testid="meeting-task">
               {mode?.id === a.id && mode.kind === "edit" ? (
@@ -104,7 +104,7 @@ export function MeetingTasks({ m, feedback }: { m: MeetingPage; feedback: Feedba
                     <div
                       role="group"
                       aria-labelledby={`task-${a.id}-remove-q`}
-                      className="flex flex-col gap-2 rounded-xl bg-loam-50 px-4 py-3"
+                      className="flex flex-col gap-2 rounded-xl bg-fond-vide px-4 py-3"
                       data-testid="task-remove-confirm"
                       onKeyDown={(e) => {
                         if (e.key === "Escape") {
@@ -113,17 +113,17 @@ export function MeetingTasks({ m, feedback }: { m: MeetingPage; feedback: Feedba
                         }
                       }}
                     >
-                      <p id={`task-${a.id}-remove-q`} className="m-0 font-bold text-loam-900">
+                      <p id={`task-${a.id}-remove-q`} className="m-0 font-bold text-encre">
                         Supprimer cette tâche ?
                       </p>
-                      {a.todo?.location && <p className="m-0 text-sm text-loam-700">La tâche créée dans {a.todo.location} sera mise à la corbeille.</p>}
+                      {a.todo?.location && <p className="m-0 text-sm text-encre-douce">La tâche créée dans {a.todo.location} sera mise à la corbeille.</p>}
                       <div className="flex flex-wrap gap-2">
                         <button
                           type="button"
                           data-focus={`${a.id}-remove-yes`}
                           aria-disabled={occupe || undefined}
                           onClick={() => supprimer(a)}
-                          className={`${petit} border-danger-700 text-danger-700`}
+                          className={`${petit} border-alerte text-alerte`}
                         >
                           Oui, supprimer <span className="sr-only">« {a.body} »</span>
                         </button>
@@ -224,14 +224,14 @@ function Facts({ a }: { a: MeetingAction }) {
     );
   return (
     <>
-      <p className={`m-0 break-words ${settled(a) ? "text-loam-600 line-through" : "text-loam-900"}`}>{a.body}</p>
-      <p className="m-0 flex flex-wrap items-center gap-x-3 text-sm text-loam-600">
+      <p className={`m-0 break-words ${settled(a) ? "text-texte-discret line-through" : "text-encre"}`}>{a.body}</p>
+      <p className="m-0 flex flex-wrap items-center gap-x-3 text-sm text-texte-discret">
         <span>{a.assignees.length > 0 ? a.assignees.join(", ") : "porteur à définir"}</span>
         <span>{etat}</span>
         {a.carried && <span>Reprise de la dernière fois</span>}
         {a.added_by && <span>ajoutée par {a.added_by}</span>}
       </p>
-      {a.no_access && <p className="m-0 text-sm font-bold text-humus-700">{a.no_access}</p>}
+      {a.no_access && <p className="m-0 text-sm font-bold text-ton-attention">{a.no_access}</p>}
     </>
   );
 }
@@ -243,7 +243,7 @@ function useFieldError() {
   const props = (id: string) => (texte ? { "aria-invalid": true as const, "aria-describedby": `${id}-erreur` } : {});
   const message = (id: string) =>
     texte ? (
-      <span key={cle} id={`${id}-erreur`} role="alert" className="text-sm font-bold text-danger-700">
+      <span key={cle} id={`${id}-erreur`} role="alert" className="text-sm font-bold text-alerte">
         {texte}
       </span>
     ) : null;
@@ -418,13 +418,13 @@ function EditForm({ m, a, feedback, onDone }: { m: MeetingPage; a: MeetingAction
         {erreur.message(`${ident}-body`)}
       </div>
       <fieldset className="m-0 flex min-w-0 flex-col gap-2 border-0 p-0">
-        <legend className="mb-1 p-0 text-sm font-bold text-loam-700">Assignée à</legend>
+        <legend className="mb-1 p-0 text-sm font-bold text-encre-douce">Assignée à</legend>
         {ids.length === 0 ? (
-          <p className="m-0 text-sm text-loam-600">Personne pour l'instant.</p>
+          <p className="m-0 text-sm text-texte-discret">Personne pour l'instant.</p>
         ) : (
           <ul className="m-0 flex list-none flex-wrap gap-2 p-0">
             {ids.map((id, i) => (
-              <li key={id} className="inline-flex min-w-0 items-center gap-1 rounded-full bg-loam-100 pl-3 text-sm text-loam-800">
+              <li key={id} className="inline-flex min-w-0 items-center gap-1 rounded-full bg-tuile-lavande pl-3 text-sm text-encre">
                 <span className="min-w-0 break-words">{nom(id)}</span>
                 <button
                   type="button"
@@ -436,7 +436,7 @@ function EditForm({ m, a, feedback, onDone }: { m: MeetingPage; a: MeetingAction
                     const suivant = reste[i] ?? reste[i - 1];
                     refocus(suivant ? `${ident}-person-${suivant}` : `${ident}-add-person`);
                   }}
-                  className={`inline-flex min-h-11 min-w-11 items-center justify-center rounded-full font-bold text-loam-700 ${focus}`}
+                  className={`inline-flex min-h-11 min-w-11 items-center justify-center rounded-full font-bold text-encre-douce ${focus}`}
                 >
                   <span aria-hidden="true">×</span>
                   <span className="sr-only">Retirer {nom(id)}</span>
@@ -496,8 +496,8 @@ function FileForm({ m, a, feedback, onDone }: { m: MeetingPage; a: MeetingAction
 
   if (t.lists.length === 0 && t.list_projects.length === 0)
     return (
-      <div className="flex flex-col gap-2 rounded-xl bg-loam-50 px-4 py-3">
-        <p className="m-0 text-loam-700">Aucun projet avec des tâches ne t'est accessible.</p>
+      <div className="flex flex-col gap-2 rounded-xl bg-fond-vide px-4 py-3">
+        <p className="m-0 text-encre-douce">Aucun projet avec des tâches ne t'est accessible.</p>
         <div>
           <button type="button" data-focus={`${a.id}-file-first`} onClick={onDone} className={secondaire}>
             Fermer
@@ -562,23 +562,23 @@ function FileForm({ m, a, feedback, onDone }: { m: MeetingPage; a: MeetingAction
         }
       }}
       aria-label={`${naissance ? "En faire une tâche" : "Ranger la tâche"} : « ${a.body} »`}
-      className="flex flex-col gap-3 rounded-xl bg-loam-50 px-4 py-3"
+      className="flex flex-col gap-3 rounded-xl bg-fond-vide px-4 py-3"
       data-testid="task-file-form"
     >
-      {a.todo?.location && <p className="m-0 text-sm text-loam-700">Aujourd'hui dans {a.todo.location}.</p>}
+      {a.todo?.location && <p className="m-0 text-sm text-encre-douce">Aujourd'hui dans {a.todo.location}.</p>}
       {t.lists.length > 0 && (
         <fieldset className="m-0 flex min-w-0 flex-wrap items-center gap-x-4 border-0 p-0">
-          <legend className="mb-1 p-0 text-sm font-bold text-loam-700">Où la ranger ?</legend>
+          <legend className="mb-1 p-0 text-sm font-bold text-encre-douce">Où la ranger ?</legend>
           {t.list_projects.length > 0 &&
             [false, true].map((v) => (
-              <label key={String(v)} className="inline-flex min-h-11 items-center gap-2 text-[15px] text-loam-800">
+              <label key={String(v)} className="inline-flex min-h-11 items-center gap-2 text-[15px] text-encre">
                 <input
                   type="radio"
                   name={`${ident}-where`}
                   checked={neuve === v}
                   onChange={() => setNeuve(v)}
                   data-focus={v ? undefined : `${a.id}-file-first`}
-                  className={`h-5 w-5 accent-brand-600 ${focus}`}
+                  className={`h-5 w-5 accent-prune ${focus}`}
                 />
                 {v ? "Dans une nouvelle liste" : "Dans une liste existante"}
               </label>
@@ -600,7 +600,7 @@ function FileForm({ m, a, feedback, onDone }: { m: MeetingPage; a: MeetingAction
               testId="task-file-list"
             />
           </div>
-          <span className="text-xs font-normal text-loam-600">Seulement les projets auxquels tu as accès.</span>
+          <span className="text-xs font-normal text-texte-discret">Seulement les projets auxquels tu as accès.</span>
         </div>
       ) : (
         <div className="grid gap-3 sm:grid-cols-2">

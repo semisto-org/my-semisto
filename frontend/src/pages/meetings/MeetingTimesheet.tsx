@@ -13,9 +13,9 @@ import { refusal, useRefocus, type Feedback } from "./Common";
 // same form corrects it: the people already logged are ticked, and unticking
 // one trashes their line (reversible). The day is the meeting's, not editable.
 
-const champ = `min-h-11 w-full min-w-0 rounded-lg border border-loam-400 bg-white px-3 text-[15px] text-loam-900 placeholder:text-loam-500 ${focus}`;
-const primaire = `${bouton} bg-brand-600 text-white aria-disabled:cursor-wait aria-disabled:opacity-70`;
-const neutre = `${bouton} border border-loam-900/15 bg-white text-loam-700`;
+const champ = `min-h-11 w-full min-w-0 rounded-lg border border-filet-champ bg-white px-3 text-[15px] text-encre placeholder:text-texte-discret ${focus}`;
+const primaire = `${bouton} bg-encre text-white aria-disabled:cursor-wait aria-disabled:opacity-70`;
+const neutre = `${bouton} border border-encre/14 bg-white text-encre-douce`;
 
 type Ligne = { checked: boolean; km: string; billable: boolean; beyond: boolean };
 
@@ -28,11 +28,11 @@ export function MeetingTimesheet({ m, feedback }: { m: MeetingPage; feedback: Fe
   if (!t) return null;
   return (
     <section aria-labelledby="meeting-timesheet-title" className="flex flex-col gap-3" data-testid="group-timesheets">
-      <h2 id="meeting-timesheet-title" className="m-0 text-xl font-extrabold text-loam-800">
+      <h2 id="meeting-timesheet-title" className="m-0 text-xl font-extrabold text-encre">
         Heures de la réunion
       </h2>
       {confirmation && (
-        <p className="m-0 rounded-lg bg-brand-50 px-3 py-2 text-sm font-bold text-brand-700" data-testid="group-timesheets-confirmation">
+        <p className="m-0 rounded-lg bg-tuile-lavande px-3 py-2 text-sm font-bold text-prune" data-testid="group-timesheets-confirmation">
           {confirmation}
         </p>
       )}
@@ -42,7 +42,7 @@ export function MeetingTimesheet({ m, feedback }: { m: MeetingPage; feedback: Fe
               setConfirmation("");
               setOuvert(true);
               refocus("timesheet-form");
-            }} className={`${bouton} border-2 border-brand-600 bg-white text-brand-700`} data-testid="group-timesheets-open">
+            }} className={`${bouton} border-2 border-prune bg-white text-prune`} data-testid="group-timesheets-open">
             {t.correction ? "Corriger les heures" : "Remplir les timesheets"}
           </button>
         </div>
@@ -96,9 +96,9 @@ function Formulaire({ m, t, feedback, onClose }: { m: MeetingPage; t: GroupTimes
   if (!t.tracking_enabled)
     return (
       <div className={`${carte} flex flex-col items-start gap-3 p-4`} data-testid="group-timesheets-tracking-off">
-        <p data-focus="timesheet-form" tabIndex={-1} className="m-0 text-loam-800 outline-none">Le suivi du temps est désactivé sur « {t.project_name} » : rien ne peut être pointé ici.</p>
+        <p data-focus="timesheet-form" tabIndex={-1} className="m-0 text-encre outline-none">Le suivi du temps est désactivé sur « {t.project_name} » : rien ne peut être pointé ici.</p>
         {t.can_open_settings && m.project && (
-          <Link to={m.project.url.replace(/^\/app/, "")} className={`inline-flex min-h-11 items-center font-bold text-brand-700 underline ${focus}`}>
+          <Link to={m.project.url.replace(/^\/app/, "")} className={`inline-flex min-h-11 items-center font-bold text-prune underline ${focus}`}>
             Ouvrir les réglages du projet
           </Link>
         )}
@@ -162,25 +162,25 @@ function Formulaire({ m, t, feedback, onClose }: { m: MeetingPage; t: GroupTimes
   return (
     <form onSubmit={soumettre} noValidate className={`${carte} flex flex-col gap-4 p-4`} aria-labelledby={`${id}-titre`} data-testid="group-timesheets-form">
       <div>
-        <h3 id={`${id}-titre`} data-focus="timesheet-form" tabIndex={-1} className="m-0 text-lg font-extrabold text-loam-900 outline-none">
+        <h3 id={`${id}-titre`} data-focus="timesheet-form" tabIndex={-1} className="m-0 text-lg font-extrabold text-encre outline-none">
           {t.correction ? "Corriger les heures de la réunion" : "Remplir les timesheets de la réunion"}
         </h3>
-        <p className="m-0 mt-1 text-sm text-loam-600" data-testid="group-timesheets-day">
+        <p className="m-0 mt-1 text-sm text-texte-discret" data-testid="group-timesheets-day">
           Journée du {t.day_label} : les heures s'inscrivent à cette date.
         </p>
         {t.correction && (
-          <p className="m-0 mt-2 text-sm text-loam-700" data-testid="group-timesheets-correction-hint">
+          <p className="m-0 mt-2 text-sm text-encre-douce" data-testid="group-timesheets-correction-hint">
             Les lignes déjà pointées sont reprises ci-dessous : corrige-les, ajoute quelqu'un, ou décoche une personne pour mettre sa ligne à la corbeille.
           </p>
         )}
       </div>
       {erreur?.champ === "server" && (
-        <p ref={alerte} role="alert" tabIndex={-1} className="m-0 rounded-lg bg-danger-50 px-3 py-2 text-sm font-bold text-danger-700 outline-none" data-testid="group-timesheets-error">
+        <p ref={alerte} role="alert" tabIndex={-1} className="m-0 rounded-lg bg-tuile-rose px-3 py-2 text-sm font-bold text-alerte outline-none" data-testid="group-timesheets-error">
           {erreur.texte}
         </p>
       )}
       <div className="grid gap-4 sm:grid-cols-[9rem_1fr]">
-        <label className="flex min-w-0 flex-col gap-1 text-sm font-bold text-loam-700">
+        <label className="flex min-w-0 flex-col gap-1 text-sm font-bold text-encre-douce">
           Durée (h), pour tout le monde
           <input
             ref={champHeures}
@@ -194,30 +194,30 @@ function Formulaire({ m, t, feedback, onClose }: { m: MeetingPage; t: GroupTimes
             data-testid="group-timesheets-hours"
           />
           {erreurHeures && (
-            <span id={`${id}-heures-err`} className="font-bold text-danger-700">
+            <span id={`${id}-heures-err`} className="font-bold text-alerte">
               {erreurHeures}
             </span>
           )}
         </label>
-        <label className="flex min-w-0 flex-col gap-1 text-sm font-bold text-loam-700">
+        <label className="flex min-w-0 flex-col gap-1 text-sm font-bold text-encre-douce">
           Note
           <input value={note} onChange={(c) => setNote(c.target.value)} maxLength={t.note_max} autoComplete="off" className={champ} data-testid="group-timesheets-note" />
         </label>
       </div>
 
       <fieldset className="m-0 flex min-w-0 flex-col gap-1 border-0 p-0" aria-describedby={erreurPersonnes ? `${id}-people-err` : undefined}>
-        <legend className="p-0 text-xs font-bold uppercase tracking-[0.1em] text-loam-600">Qui pointe</legend>
+        <legend className="p-0 text-xs font-bold uppercase tracking-[0.1em] text-texte-discret">Qui pointe</legend>
         {erreurPersonnes && (
-          <p id={`${id}-people-err`} role="alert" className="m-0 text-sm font-bold text-danger-700">
+          <p id={`${id}-people-err`} role="alert" className="m-0 text-sm font-bold text-alerte">
             {erreurPersonnes}
           </p>
         )}
         {t.people.length === 0 && (
-          <p className="m-0 rounded-lg bg-loam-50 px-3 py-2.5 text-sm text-loam-600" data-testid="group-timesheets-empty">
+          <p className="m-0 rounded-lg bg-fond-vide px-3 py-2.5 text-sm text-texte-discret" data-testid="group-timesheets-empty">
             Ni invité ni présent relevé sur cette réunion : il n'y a personne à pointer.
           </p>
         )}
-        <ul className="m-0 flex list-none flex-col divide-y divide-loam-100 p-0" data-testid="group-timesheets-people">
+        <ul className="m-0 flex list-none flex-col divide-y divide-encre/7 p-0" data-testid="group-timesheets-people">
           {t.people.map((p, i) => {
             const l = lignes[p.id]!;
             return (
@@ -231,17 +231,17 @@ function Formulaire({ m, t, feedback, onClose }: { m: MeetingPage; t: GroupTimes
                     className="h-5 w-5 flex-none"
                     data-testid={`group-timesheets-check-${p.id}`}
                   />
-                  <span className="min-w-0 flex-1 break-words text-sm font-bold text-loam-900" data-testid="group-timesheets-name">
+                  <span className="min-w-0 flex-1 break-words text-sm font-bold text-encre" data-testid="group-timesheets-name">
                     {p.name}
                   </span>
                   {p.logged && (
-                    <span className="flex-none rounded-full bg-loam-100 px-2 py-0.5 text-xs font-medium text-loam-600" data-testid="group-timesheets-already">
+                    <span className="flex-none rounded-full bg-encre/7 px-2 py-0.5 text-xs font-medium text-encre-douce" data-testid="group-timesheets-already">
                       déjà pointé
                     </span>
                   )}
                 </label>
                 <div className="flex flex-wrap items-center gap-x-4 gap-y-2 pl-7">
-                  <label className="flex items-center gap-1.5 text-xs font-medium text-loam-600">
+                  <label className="flex items-center gap-1.5 text-xs font-medium text-texte-discret">
                     Trajet · km
                     <input
                       type="text"
@@ -259,7 +259,7 @@ function Formulaire({ m, t, feedback, onClose }: { m: MeetingPage; t: GroupTimes
                       [true, "Facturable"],
                       [false, "Semos"],
                     ].map(([valeur, libelle]) => (
-                      <label key={String(valeur)} className={`inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center rounded-full border px-3 text-xs font-bold has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-brand-600 ${l.billable === valeur ? "border-encre bg-encre text-white" : "border-loam-300 text-loam-700"}`}>
+                      <label key={String(valeur)} className={`inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center rounded-full border px-3 text-xs font-bold has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-prune ${l.billable === valeur ? "border-encre bg-encre text-white" : "border-encre/20 text-encre-douce"}`}>
                         <input
                           type="radio"
                           name={`${id}-nature-${p.id}`}
@@ -273,7 +273,7 @@ function Formulaire({ m, t, feedback, onClose }: { m: MeetingPage; t: GroupTimes
                     ))}
                   </fieldset>
                   {l.billable && (
-                    <label className="inline-flex min-h-11 items-center gap-2 text-xs text-loam-700">
+                    <label className="inline-flex min-h-11 items-center gap-2 text-xs text-encre-douce">
                       <input type="checkbox" checked={l.beyond} onChange={(c) => maj(p.id, { beyond: c.target.checked })} className="h-5 w-5 flex-none" data-testid={`group-timesheets-beyond-${p.id}`} />
                       Heures hors forfait client
                     </label>
@@ -284,7 +284,7 @@ function Formulaire({ m, t, feedback, onClose }: { m: MeetingPage; t: GroupTimes
           })}
         </ul>
         {t.people.length > 0 && (
-          <p className="m-0 text-xs text-loam-600" data-testid="group-timesheets-km-help">
+          <p className="m-0 text-xs text-texte-discret" data-testid="group-timesheets-km-help">
             Kilomètres aller-retour, pas des heures : la durée se règle une fois, en haut, pour tout le monde.
           </p>
         )}

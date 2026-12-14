@@ -28,25 +28,25 @@ export function MeetingNotes({ m, feedback }: { m: MeetingPage; feedback: Feedba
   return (
     <section aria-labelledby="meeting-notes" className="flex flex-col gap-3">
       <div className="flex flex-wrap items-baseline gap-x-3">
-        <h2 id="meeting-notes" className="m-0 text-xl font-extrabold text-loam-800">
+        <h2 id="meeting-notes" className="m-0 text-xl font-extrabold text-encre">
           Notes de séance
         </h2>
-        {n > 0 && <span className="text-sm text-loam-600">{`${n} ${n > 1 ? "prises de notes" : "prise de notes"}`}</span>}
+        {n > 0 && <span className="text-sm text-texte-discret">{`${n} ${n > 1 ? "prises de notes" : "prise de notes"}`}</span>}
       </div>
       {m.can_write && <MyNote m={m} feedback={feedback} />}
-      {m.can_write && autres.length > 0 && <h3 className="m-0 mt-2 text-base font-extrabold text-loam-800">Autres prises de notes</h3>}
+      {m.can_write && autres.length > 0 && <h3 className="m-0 mt-2 text-base font-extrabold text-encre">Autres prises de notes</h3>}
       {autres.length === 0 ? (
-        !m.can_write && <p className="m-0 italic text-loam-600">Rien encore.</p>
+        !m.can_write && <p className="m-0 italic text-texte-discret">Rien encore.</p>
       ) : (
         <div className="grid grid-cols-1 gap-3 md:grid-cols-2" data-testid="meeting-notes-others">
           {autres.map((x) => {
             const Titre = m.can_write ? "h4" : "h3";
             return (
               <article key={x.id} aria-labelledby={`note-${x.id}`} className={`${carte} min-w-0 p-4`}>
-                <Titre id={`note-${x.id}`} className="m-0 text-base font-extrabold text-loam-800">
+                <Titre id={`note-${x.id}`} className="m-0 text-base font-extrabold text-encre">
                   Notes de {x.author}
                 </Titre>
-                <p className="m-0 text-xs text-loam-600">{x.updated_label}</p>
+                <p className="m-0 text-xs text-texte-discret">{x.updated_label}</p>
                 <RichText html={x.html} level={m.can_write ? 5 : 4} className="mt-2" />
               </article>
             );
@@ -181,10 +181,10 @@ function MyNote({ m, feedback }: { m: MeetingPage; feedback: Feedback }) {
 
   return (
     <div className="flex flex-col gap-2" data-testid="meeting-note-mine">
-      <h3 id="my-note-label" className="m-0 text-base font-extrabold text-loam-800">
+      <h3 id="my-note-label" className="m-0 text-base font-extrabold text-encre">
         Mes notes
       </h3>
-      <div className="min-w-0 rounded-lg border border-loam-300 bg-white">
+      <div className="min-w-0 rounded-lg border border-encre/20 bg-white">
         <EditeurRiche
           key={version}
           ref={editeur}
@@ -203,20 +203,20 @@ function MyNote({ m, feedback }: { m: MeetingPage; feedback: Feedback }) {
           }}
         />
       </div>
-      <fieldset className="m-0 flex min-w-0 flex-col gap-2 rounded-lg border border-loam-200 px-3 py-2" data-testid="meeting-note-import">
-        <legend className="px-1 text-sm font-bold text-loam-700">Importer depuis Word</legend>
+      <fieldset className="m-0 flex min-w-0 flex-col gap-2 rounded-lg border border-encre/10 px-3 py-2" data-testid="meeting-note-import">
+        <legend className="px-1 text-sm font-bold text-encre-douce">Importer depuis Word</legend>
         {contenu && (
-          <div className="flex flex-wrap items-center gap-x-5 gap-y-1 text-sm text-loam-800">
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-1 text-sm text-encre">
             <label className="inline-flex min-h-11 items-center gap-2">
-              <input type="radio" name="word-mode" checked={mode === "append"} onChange={() => setMode("append")} className="h-4 w-4 accent-brand-600" />À la suite de mes notes
+              <input type="radio" name="word-mode" checked={mode === "append"} onChange={() => setMode("append")} className="h-4 w-4 accent-prune" />À la suite de mes notes
             </label>
             <label className="inline-flex min-h-11 items-center gap-2">
-              <input type="radio" name="word-mode" checked={mode === "replace"} onChange={() => setMode("replace")} className="h-4 w-4 accent-brand-600" />
+              <input type="radio" name="word-mode" checked={mode === "replace"} onChange={() => setMode("replace")} className="h-4 w-4 accent-prune" />
               Remplacer mes notes
             </label>
           </div>
         )}
-        <label className="flex min-w-0 flex-col gap-1 text-sm font-bold text-loam-700">
+        <label className="flex min-w-0 flex-col gap-1 text-sm font-bold text-encre-douce">
           Document Word (.docx)
           <input
             ref={fichier}
@@ -233,7 +233,7 @@ function MyNote({ m, feedback }: { m: MeetingPage; feedback: Feedback }) {
                 setErreurImport(false);
               }
             }}
-            className="min-h-11 w-full min-w-0 text-sm font-normal text-loam-800"
+            className="min-h-11 w-full min-w-0 text-sm font-normal text-encre"
             data-testid="meeting-note-import-file"
           />
         </label>
@@ -241,18 +241,18 @@ function MyNote({ m, feedback }: { m: MeetingPage; feedback: Feedback }) {
           type="button"
           aria-disabled={importer.isPending || undefined}
           onClick={lancerImport}
-          className={`${bouton} self-start border border-loam-900/15 bg-white text-loam-800 aria-disabled:cursor-wait aria-disabled:opacity-70`}
+          className={`${bouton} self-start border border-encre/14 bg-white text-encre aria-disabled:cursor-wait aria-disabled:opacity-70`}
           data-testid="meeting-note-import-submit"
         >
           Importer
         </button>
         {importer.isPending && (
-          <p role="status" className="m-0 text-sm text-loam-600">
+          <p role="status" className="m-0 text-sm text-texte-discret">
             Import en cours…
           </p>
         )}
         {avertissements.length > 0 && (
-          <ul className="m-0 list-disc pl-5 text-sm text-humus-700" data-testid="meeting-note-import-warnings">
+          <ul className="m-0 list-disc pl-5 text-sm text-ton-attention" data-testid="meeting-note-import-warnings">
             {avertissements.map((w) => (
               <li key={w}>{w}</li>
             ))}
@@ -260,11 +260,11 @@ function MyNote({ m, feedback }: { m: MeetingPage; feedback: Feedback }) {
         )}
       </fieldset>
       {erreur && (
-        <p id="my-note-error" key={cle} role="alert" className="m-0 text-sm font-bold text-danger-700" data-testid="meeting-note-error">
+        <p id="my-note-error" key={cle} role="alert" className="m-0 text-sm font-bold text-alerte" data-testid="meeting-note-error">
           {erreur}
         </p>
       )}
-      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-sm text-loam-600">
+      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-sm text-texte-discret">
         <span id="my-note-status" data-testid="meeting-note-status">
           {statut} Visible par les participants.
         </span>
@@ -273,7 +273,7 @@ function MyNote({ m, feedback }: { m: MeetingPage; feedback: Feedback }) {
           data-focus="my-note-save"
           aria-disabled={etat === "envoi" || undefined}
           onClick={() => (etat === "envoi" ? undefined : envoyer(true))}
-          className={`${bouton} border border-loam-900/15 bg-white text-loam-800 aria-disabled:cursor-wait aria-disabled:opacity-70`}
+          className={`${bouton} border border-encre/14 bg-white text-encre aria-disabled:cursor-wait aria-disabled:opacity-70`}
         >
           Enregistrer maintenant
         </button>

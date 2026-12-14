@@ -17,8 +17,8 @@ import { aDesGestesDeRangement, MeetingRangement, PersonnesPrevenues } from "./M
 
 type Scope = "this" | "following" | "all";
 
-const neutre = `${bouton} border border-loam-900/15 bg-white text-loam-800`;
-const danger = `${bouton} border border-danger-700 bg-white text-danger-700`;
+const neutre = `${bouton} border border-encre/14 bg-white text-encre`;
+const danger = `${bouton} border border-2 border-alerte bg-white text-alerte`;
 
 export function MeetingManage({ m, feedback }: { m: MeetingPage; feedback: Feedback }) {
   const e = m.event;
@@ -74,8 +74,8 @@ export function MeetingManage({ m, feedback }: { m: MeetingPage; feedback: Feedb
 
   return (
     <>
-    <section aria-labelledby="meeting-manage-title" className="flex flex-col gap-3 border-t border-loam-900/10 pt-5" data-testid="meeting-manage">
-      <h2 id="meeting-manage-title" className="m-0 text-xl font-extrabold text-loam-800">
+    <section aria-labelledby="meeting-manage-title" className="flex flex-col gap-3 border-t border-encre/10 pt-5" data-testid="meeting-manage">
+      <h2 id="meeting-manage-title" className="m-0 text-xl font-extrabold text-encre">
         {reunion ? "Gérer la réunion" : "Gérer l'événement"}
       </h2>
       <ul className="m-0 flex list-none flex-wrap items-center gap-2 p-0">
