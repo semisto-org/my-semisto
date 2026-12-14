@@ -99,7 +99,15 @@ class GiftVoucherPdf
       canvas.stroke_color(@palette[:fond]).line_width(0.9).line_dash_pattern([ 3, 2.5 ])
       canvas.rectangle(x, y, w, TICKET_H, radius: 8).stroke
     end
-    [ x, x + w ].each { |cx| canvas.fill_color(PAPER).circle(cx, y + TICKET_H / 2, 7).fill }
+    # Les encoches : un demi-cercle découpé dans chaque bord, cerné comme le cadre.
+    cy = y + TICKET_H / 2
+    [ [ x, -90, 90 ], [ x + w, 90, 270 ] ].each do |cx, from, to|
+      canvas.fill_color(PAPER).circle(cx, cy, 10).fill
+      canvas.save_graphics_state do
+        canvas.stroke_color(@palette[:fond]).line_width(0.9).line_dash_pattern([ 3, 2.5 ])
+        canvas.arc(cx, cy, a: 10, start_angle: from, end_angle: to).stroke
+      end
+    end
 
     inner = x + 22
     top = y + TICKET_H - 16
