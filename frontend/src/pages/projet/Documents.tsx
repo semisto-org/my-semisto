@@ -44,7 +44,7 @@ import { BarreSelection } from "./SelectionCoffre";
 // la liste partent comme par « Envoyer des fichiers » (`DepotSurLaListe`).
 
 const bouton =
-  "inline-flex min-h-11 items-center justify-center rounded-full px-4 text-bouton font-bold no-underline focus-visible:outline-2 focus-visible:outline-prune";
+  "inline-flex min-h-11 items-center justify-center rounded-full px-4 text-bouton font-bold no-underline focus-visible:outline-2 focus-visible:outline-prune md:min-h-9";
 
 export type Tri = "type" | "nom" | "recents" | "manuel";
 const TRIS: [Tri, string][] = [
@@ -407,7 +407,7 @@ export function Documents({ projetId: projetImpose, base, enTete, avis }: Docume
       <div className="flex flex-wrap items-center gap-3">
         <p className="m-0 text-encre-douce">Ce dossier est introuvable, ou tu n'y as pas accès.</p>
         {defaut !== null && (
-          <Link to={lienDocuments} onClick={viderFiltre} className={`${bouton} border border-encre/14 bg-white text-prune`}>
+          <Link to={lienDocuments} onClick={viderFiltre} className={`${bouton} border border-encre/14 bg-white text-encre`}>
             Revenir aux documents
           </Link>
         )}
@@ -457,7 +457,7 @@ export function Documents({ projetId: projetImpose, base, enTete, avis }: Docume
           {ecrivable && (
             <div className="flex w-full flex-wrap items-start gap-2 sm:w-auto">
               {!racines.includes(courant.id) && (
-                <Link to={lienModifierDossier(projetId, courant.id)} className={`${bouton} border border-encre/14 bg-white text-prune`}>
+                <Link to={lienModifierDossier(projetId, courant.id)} className={`${bouton} border border-encre/14 bg-white text-encre`}>
                   Renommer ou déplacer <span className="sr-only">ce dossier</span>
                 </Link>
               )}
@@ -476,7 +476,7 @@ export function Documents({ projetId: projetImpose, base, enTete, avis }: Docume
                       setRetourGeste("Sélection fermée.");
                     }
                   }}
-                  className={`${bouton} border border-encre/14 bg-white text-prune`}
+                  className={`${bouton} border border-encre/14 bg-white text-encre`}
                 >
                   Sélectionner
                 </button>
