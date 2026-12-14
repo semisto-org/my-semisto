@@ -233,12 +233,12 @@ function CarteListe({ modele, voisin, annoncer }: { modele: ModeleListe; voisin?
         </div>
         <div className="flex flex-wrap items-center gap-1">
           {mode !== "modifier" && (
-            <button id={`liste-${modele.id}-modifier`} type="button" onClick={() => setMode("modifier")} aria-label={`Modifier ${modele.nom}`} className={`${bouton} px-3 text-prune hover:bg-loam-900/5`}>
+            <button id={`liste-${modele.id}-modifier`} type="button" onClick={() => setMode("modifier")} aria-label={`Modifier ${modele.nom}`} className={`${bouton} px-3 text-prune hover:bg-survol-liste`}>
               Modifier
             </button>
           )}
           {mode !== "supprimer" && (
-            <button id={`liste-${modele.id}-supprimer`} type="button" onClick={() => setMode("supprimer")} aria-label={`Supprimer ${modele.nom}`} className={`${bouton} px-3 text-ton-erreur hover:bg-danger-50`}>
+            <button id={`liste-${modele.id}-supprimer`} type="button" onClick={() => setMode("supprimer")} aria-label={`Supprimer ${modele.nom}`} className={`${bouton} px-3 text-ton-erreur hover:bg-tuile-rose`}>
               Supprimer
             </button>
           )}

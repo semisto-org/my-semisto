@@ -47,7 +47,7 @@ function Contenu({ d, onFilter }: { d: Usage; onFilter: (start: string, end: str
       <p className="m-0 max-w-2xl text-encre-douce" data-testid="nova-usage-rate">
         Coûts affichés en € au taux {String(d.eur_per_usd).replace(".", ",")} €/$ (tarifs Claude maintenus à la main). Seule la consommation de ce hub est comptée.
       </p>
-      <p role="status" className="m-0 font-bold text-lichen-700 empty:sr-only">
+      <p role="status" className="m-0 font-bold text-ton-succes empty:sr-only">
         {annonce}
       </p>
       <Filtre d={d} onFilter={onFilter} />

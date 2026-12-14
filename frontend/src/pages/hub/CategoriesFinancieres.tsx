@@ -122,14 +122,14 @@ function Ligne({ categorie, annoncer }: { categorie: CategorieFinanciere; annonc
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex min-w-0 flex-col">
           <span className="break-words text-lg font-bold text-encre">{categorie.libelle}</span>
-          <span className={`text-sm font-bold ${categorie.actif ? "text-feuille-700" : "text-texte-discret"}`}>{categorie.actif ? "Activée" : "Désactivée"}</span>
+          <span className={`text-sm font-bold ${categorie.actif ? "text-ton-succes" : "text-texte-discret"}`}>{categorie.actif ? "Activée" : "Désactivée"}</span>
         </div>
         <button
           type="button"
           onClick={basculer}
           aria-disabled={modifier.isPending || undefined}
           aria-label={`${categorie.actif ? "Désactiver" : "Activer"} la catégorie ${categorie.libelle}`}
-          className={`${bouton} border border-encre/10 text-encre hover:bg-loam-900/5`}
+          className={`${bouton} border border-encre/10 text-encre hover:bg-survol-liste`}
         >
           {categorie.actif ? "Désactiver" : "Activer"}
         </button>
@@ -145,7 +145,7 @@ function Ligne({ categorie, annoncer }: { categorie: CategorieFinanciere; annonc
           type="submit"
           aria-disabled={modifier.isPending || undefined}
           aria-label={`Renommer la catégorie ${categorie.libelle}`}
-          className={`${bouton} border border-encre/10 text-prune hover:bg-loam-900/5`}
+          className={`${bouton} border border-encre/10 text-prune hover:bg-survol-liste`}
         >
           Renommer
         </button>

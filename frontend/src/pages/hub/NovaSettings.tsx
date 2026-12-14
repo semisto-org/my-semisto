@@ -127,10 +127,10 @@ export function Confirm({ text, yes, pending, onYes, onNo, testId }: { text: str
           onNo();
         }
       }}
-      className="rounded-2xl border-2 border-danger-500/40 bg-tuile-rose p-4"
+      className="rounded-2xl border-2 border-alerte/40 bg-tuile-rose p-4"
       data-testid={testId}
     >
-      <p ref={ref} tabIndex={-1} className="m-0 break-words font-bold text-ton-erreur focus:outline-none">
+      <p ref={ref} tabIndex={-1} className="m-0 break-words font-bold text-alerte focus:outline-none">
         {text}
       </p>
       <div className="mt-3 flex flex-wrap gap-2">
@@ -447,7 +447,7 @@ function SkillForm({ d, editing, announce, close }: { d: NovaData; editing: NonN
             <p className="m-0 text-sm text-texte-discret">Ce texte porte un élément que l'éditeur ne sait pas garder (une vidéo ou un cadre intégré) : il reste tel quel.</p>
           </>
         ) : (
-          <div className="rounded-xl border border-encre/20 bg-white">
+          <div className="rounded-xl border border-filet-champ bg-white">
             <EditeurRiche
               ref={editeur}
               id="nova-body"
@@ -502,7 +502,7 @@ function SkillForm({ d, editing, announce, close }: { d: NovaData; editing: NonN
             Annuler
           </button>
           {s && (
-            <button type="button" onClick={() => setConfirming(true)} className={`${bouton} ml-auto text-ton-erreur`} data-testid="nova-delete-open">
+            <button type="button" onClick={() => setConfirming(true)} className={`${bouton} ml-auto text-alerte`} data-testid="nova-delete-open">
               Retirer
             </button>
           )}

@@ -81,7 +81,7 @@ function TokenRow({ token, announce }: { token: ApiToken; announce: (text: strin
             ref={trigger}
             type="button"
             onClick={() => setConfirming(true)}
-            className={`${bouton} flex-none border border-danger-500/40 text-ton-erreur`}
+            className={`${bouton} flex-none border border-alerte/40 text-alerte`}
             aria-label={`Révoquer le jeton « ${token.name} »`}
             data-testid="api-token-revoke"
           >
@@ -99,7 +99,7 @@ function TokenRow({ token, announce }: { token: ApiToken; announce: (text: strin
               close();
             }
           }}
-          className="rounded-2xl border-2 border-danger-500/40 bg-tuile-rose p-4"
+          className="rounded-2xl border-2 border-alerte/40 bg-tuile-rose p-4"
           data-testid="api-token-confirmation"
         >
           <p id={`api-token-${token.id}-question`} ref={question} tabIndex={-1} className="m-0 break-words font-bold text-alerte focus:outline-none">

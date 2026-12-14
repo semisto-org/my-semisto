@@ -266,7 +266,7 @@ function CarteModele({ modele, voisin, annoncer }: { modele: ModeleProjet; voisi
         </form>
       ) : (
         <div className="flex flex-wrap items-center gap-1">
-          <button id={`modele-${modele.id}-renommer`} type="button" onClick={() => setMode("renommer")} aria-label={`Renommer ${modele.nom}`} className={`${bouton} px-3 text-prune hover:bg-loam-900/5`}>
+          <button id={`modele-${modele.id}-renommer`} type="button" onClick={() => setMode("renommer")} aria-label={`Renommer ${modele.nom}`} className={`${bouton} px-3 text-prune hover:bg-survol-liste`}>
             Renommer
           </button>
           <button
@@ -274,13 +274,13 @@ function CarteModele({ modele, voisin, annoncer }: { modele: ModeleProjet; voisi
             onClick={lancerDuplication}
             aria-disabled={dupliquer.isPending || undefined}
             aria-label={`Dupliquer ${modele.nom}`}
-            className={`${bouton} px-3 text-prune hover:bg-loam-900/5 aria-disabled:opacity-60`}
+            className={`${bouton} px-3 text-prune hover:bg-survol-liste aria-disabled:opacity-60`}
           >
             {dupliquer.isPending ? "Duplication…" : "Dupliquer"}
           </button>
           {mode === "lecture" && (
             <>
-              <button id={`modele-${modele.id}-archiver`} type="button" onClick={() => setMode("archiver")} aria-label={`Archiver ${modele.nom}`} className={`${bouton} px-3 text-encre-douce hover:bg-loam-900/5`}>
+              <button id={`modele-${modele.id}-archiver`} type="button" onClick={() => setMode("archiver")} aria-label={`Archiver ${modele.nom}`} className={`${bouton} px-3 text-encre-douce hover:bg-survol-liste`}>
                 Archiver
               </button>
               <button
@@ -288,7 +288,7 @@ function CarteModele({ modele, voisin, annoncer }: { modele: ModeleProjet; voisi
                 type="button"
                 onClick={() => setMode("jeter")}
                 aria-label={`Mettre ${modele.nom} à la corbeille`}
-                className={`${bouton} px-3 text-ton-erreur hover:bg-danger-50`}
+                className={`${bouton} px-3 text-ton-erreur hover:bg-tuile-rose`}
               >
                 Mettre à la corbeille
               </button>
@@ -339,7 +339,7 @@ function CarteModele({ modele, voisin, annoncer }: { modele: ModeleProjet; voisi
             className={champ}
           />
         </div>
-        <button type="submit" aria-disabled={lancer.isPending || undefined} className={`${bouton} border border-encre/10 text-prune hover:bg-loam-900/5 aria-disabled:opacity-60`}>
+        <button type="submit" aria-disabled={lancer.isPending || undefined} className={`${bouton} border border-encre/10 text-prune hover:bg-survol-liste aria-disabled:opacity-60`}>
           {lancer.isPending ? "Création…" : "Lancer le projet"}
         </button>
       </form>
@@ -397,7 +397,7 @@ function LigneArchive({ modele, voisin, annoncer }: { modele: ModeleProjet; vois
           onClick={lancer}
           aria-disabled={restaurer.isPending || undefined}
           aria-label={`Restaurer ${modele.nom}`}
-          className={`${bouton} border border-encre/10 px-3 text-sm text-encre hover:bg-loam-900/5 aria-disabled:opacity-60`}
+          className={`${bouton} border border-encre/10 px-3 text-sm text-encre hover:bg-survol-liste aria-disabled:opacity-60`}
         >
           {restaurer.isPending ? "Envoi…" : "Restaurer"}
         </button>

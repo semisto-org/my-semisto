@@ -367,7 +367,7 @@ function Ligne({
               aria-expanded={menu}
               aria-controls={idMenu}
               onClick={() => setMenu((m) => !m)}
-              className={`${bouton} border border-encre/10 px-3 text-encre hover:bg-loam-900/5`}
+              className={`${bouton} border border-encre/10 px-3 text-encre hover:bg-survol-liste`}
             >
               <span aria-hidden="true">···</span>
               <span className="sr-only">Actions pour {p.nom}</span>
@@ -375,7 +375,7 @@ function Ligne({
             {menu && (
               <ul id={idMenu} className="absolute left-4 right-4 z-10 m-0 mt-1 flex list-none sm:left-auto sm:w-64 flex-col gap-0.5 rounded-xl border border-encre/10 bg-white p-1 shadow-lg">
                 <li>
-                  <button type="button" onClick={envoyerLien} className={`flex min-h-11 w-full items-center rounded-lg px-3 text-left text-[15px] text-encre hover:bg-loam-900/5 ${focus}`}>
+                  <button type="button" onClick={envoyerLien} className={`flex min-h-11 w-full items-center rounded-lg px-3 text-left text-[15px] text-encre hover:bg-survol-liste ${focus}`}>
                     Envoyer un lien de connexion
                   </button>
                 </li>
@@ -386,7 +386,7 @@ function Ligne({
                       fermerMenu(false);
                       affecter();
                     }}
-                    className={`flex min-h-11 w-full items-center rounded-lg px-3 text-left text-[15px] text-encre hover:bg-loam-900/5 ${focus}`}
+                    className={`flex min-h-11 w-full items-center rounded-lg px-3 text-left text-[15px] text-encre hover:bg-survol-liste ${focus}`}
                   >
                     Mettre dans des projets
                   </button>
@@ -398,7 +398,7 @@ function Ligne({
                       fermerMenu();
                       fichier.current?.click();
                     }}
-                    className={`flex min-h-11 w-full items-center rounded-lg px-3 text-left text-[15px] text-encre hover:bg-loam-900/5 ${focus}`}
+                    className={`flex min-h-11 w-full items-center rounded-lg px-3 text-left text-[15px] text-encre hover:bg-survol-liste ${focus}`}
                   >
                     {p.avatar_url ? "Changer l'avatar" : "Ajouter un avatar"}
                   </button>
@@ -411,7 +411,7 @@ function Ligne({
                         fermerMenu(false);
                         setConfirmer("avatar");
                       }}
-                      className={`flex min-h-11 w-full items-center rounded-lg px-3 text-left text-[15px] text-encre hover:bg-loam-900/5 ${focus}`}
+                      className={`flex min-h-11 w-full items-center rounded-lg px-3 text-left text-[15px] text-encre hover:bg-survol-liste ${focus}`}
                     >
                       Retirer l'avatar
                     </button>
@@ -424,7 +424,7 @@ function Ligne({
                       fermerMenu(false);
                       setConfirmer("retirer");
                     }}
-                    className={`flex min-h-11 w-full items-center rounded-lg px-3 text-left text-[15px] text-encre hover:bg-loam-900/5 ${focus}`}
+                    className={`flex min-h-11 w-full items-center rounded-lg px-3 text-left text-[15px] text-encre hover:bg-survol-liste ${focus}`}
                   >
                     Retirer du hub
                   </button>
@@ -536,8 +536,8 @@ export function AccesLentilles({
         return (
           <label
             key={l.cle}
-            className={`inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-full border px-3 text-sm font-bold focus-within:outline-2 focus-within:outline-brand-600 ${
-              coche ? "border-feuille-600 bg-feuille-50 text-feuille-700" : "border-dashed border-encre/20 text-encre-douce"
+            className={`inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-full border px-3 text-sm font-bold focus-within:outline-2 focus-within:outline-prune ${
+              coche ? "border-ton-succes/30 bg-tuile-pousse text-ton-succes" : "border-dashed border-encre/20 text-encre-douce"
             }`}
           >
             <input
@@ -545,7 +545,7 @@ export function AccesLentilles({
               checked={coche}
               aria-disabled={enCours !== null || undefined}
               onChange={(e) => changer(l, e.target.checked)}
-              className="h-4 w-4 accent-feuille-600 focus:outline-none"
+              className="h-4 w-4 accent-vert-action focus:outline-none"
             />
             {l.libelle}
             {enCours === l.cle && <span className="sr-only">(en cours)</span>}
@@ -733,7 +733,7 @@ function Inviter({ projets, personnes, periodeCalme, annoncer }: { projets: Proj
                   )}
                 </div>
                 {rangees.length > 1 ? (
-                  <button type="button" onClick={() => retirerRangee(i)} aria-label={`Retirer la personne ${i + 1}`} className={`${bouton} px-3 text-encre-douce hover:bg-loam-900/5`}>
+                  <button type="button" onClick={() => retirerRangee(i)} aria-label={`Retirer la personne ${i + 1}`} className={`${bouton} px-3 text-encre-douce hover:bg-survol-liste`}>
                     Retirer
                   </button>
                 ) : (
@@ -744,7 +744,7 @@ function Inviter({ projets, personnes, periodeCalme, annoncer }: { projets: Proj
           })}
         </ol>
         <div>
-          <button type="button" onClick={ajouterRangee} className={`${bouton} border border-encre/10 text-prune hover:bg-loam-900/5`}>
+          <button type="button" onClick={ajouterRangee} className={`${bouton} border border-encre/10 text-prune hover:bg-survol-liste`}>
             + Une autre personne
           </button>
         </div>
@@ -822,7 +822,7 @@ function EtapeProjets({ etape, projets, fin }: { etape: { ids: number[]; noms: s
   return (
     <section aria-labelledby="projets-titre" className={`${carte} flex flex-col gap-4 p-4 sm:p-5`}>
       <div className="flex flex-col gap-1">
-        <p className="m-0 font-bold text-feuille-700">{etape.resume}</p>
+        <p className="m-0 font-bold text-ton-succes">{etape.resume}</p>
         <h2 ref={titre} id="projets-titre" tabIndex={-1} className="m-0 text-lg font-bold text-encre focus:outline-none">
           Et maintenant, dans quels projets ?
         </h2>
@@ -842,7 +842,7 @@ function EtapeProjets({ etape, projets, fin }: { etape: { ids: number[]; noms: s
               <ul className="m-0 flex max-h-80 list-none flex-col gap-0.5 overflow-y-auto rounded-xl border border-encre/10 p-1">
                 {visibles.map((p) => (
                   <li key={p.id}>
-                    <label className={`flex min-h-11 cursor-pointer items-center gap-3 rounded-lg px-3 hover:bg-loam-900/5 focus-within:outline-2 focus-within:outline-brand-600`}>
+                    <label className={`flex min-h-11 cursor-pointer items-center gap-3 rounded-lg px-3 hover:bg-survol-liste focus-within:outline-2 focus-within:outline-prune`}>
                       <input
                         type="checkbox"
                         checked={choisis.includes(p.id)}

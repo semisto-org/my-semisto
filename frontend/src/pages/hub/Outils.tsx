@@ -116,7 +116,7 @@ function LigneOutil({ outil, annoncer }: { outil: Outil; annoncer: (t: string) =
         </div>
         {outil.basculable && (
           <div className="flex items-center gap-3">
-            <span className={`text-sm font-bold ${outil.actif ? "text-feuille-700" : "text-ton-attention"}`}>{outil.actif ? "Actif" : "Désactivé"}</span>
+            <span className={`text-sm font-bold ${outil.actif ? "text-ton-succes" : "text-ton-attention"}`}>{outil.actif ? "Actif" : "Désactivé"}</span>
             {!confirmer && (
               <button
                 ref={declencheur}
@@ -124,7 +124,7 @@ function LigneOutil({ outil, annoncer }: { outil: Outil; annoncer: (t: string) =
                 onClick={() => (outil.actif ? setConfirmer(true) : lancerBascule())}
                 aria-disabled={basculer.isPending || undefined}
                 aria-label={`${outil.actif ? "Désactiver" : "Réactiver"} ${outil.nom}`}
-                className={`${bouton} ${outil.actif ? "border border-encre/10 text-encre hover:bg-loam-900/5" : "bg-encre text-white"} aria-disabled:opacity-60`}
+                className={`${bouton} ${outil.actif ? "border border-encre/10 text-encre hover:bg-survol-liste" : "bg-encre text-white"} aria-disabled:opacity-60`}
               >
                 {outil.actif ? "Désactiver" : basculer.isPending ? "Réactivation…" : "Réactiver"}
               </button>
@@ -170,7 +170,7 @@ function LigneOutil({ outil, annoncer }: { outil: Outil; annoncer: (t: string) =
           type="submit"
           aria-disabled={nommer.isPending || undefined}
           aria-label={`Enregistrer le nom de ${outil.nom}`}
-          className={`${bouton} border border-encre/10 text-prune hover:bg-loam-900/5 aria-disabled:opacity-60`}
+          className={`${bouton} border border-encre/10 text-prune hover:bg-survol-liste aria-disabled:opacity-60`}
         >
           {nommer.isPending ? "Envoi…" : "Enregistrer"}
         </button>

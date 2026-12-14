@@ -93,14 +93,14 @@ function CartePole({ pole, annoncer }: { pole: Pole; annoncer: (t: string) => vo
             {pole.libelle}
           </h3>
           {pole.cle && <span className="text-sm text-texte-discret">Clé : {pole.cle}</span>}
-          <span className={`text-sm font-bold ${pole.actif ? "text-feuille-700" : "text-texte-discret"}`}>{pole.actif ? "Activé" : "Désactivé"}</span>
+          <span className={`text-sm font-bold ${pole.actif ? "text-ton-succes" : "text-texte-discret"}`}>{pole.actif ? "Activé" : "Désactivé"}</span>
         </div>
         <button
           type="button"
           onClick={basculer}
           aria-disabled={modifier.isPending || undefined}
           aria-label={`${pole.actif ? "Désactiver" : "Activer"} le pôle ${pole.libelle}`}
-          className={`${bouton} border border-encre/10 text-encre hover:bg-loam-900/5`}
+          className={`${bouton} border border-encre/10 text-encre hover:bg-survol-liste`}
         >
           {pole.actif ? "Désactiver" : "Activer"}
         </button>
@@ -112,7 +112,7 @@ function CartePole({ pole, annoncer }: { pole: Pole; annoncer: (t: string) => vo
           </label>
           <input id={idNom} value={nom} onChange={(e) => setNom(e.target.value)} aria-required="true" {...marque(idNom)} className={champ} />
         </div>
-        <button type="submit" aria-disabled={modifier.isPending || undefined} aria-label={`Renommer le pôle ${pole.libelle}`} className={`${bouton} border border-encre/10 text-prune hover:bg-loam-900/5`}>
+        <button type="submit" aria-disabled={modifier.isPending || undefined} aria-label={`Renommer le pôle ${pole.libelle}`} className={`${bouton} border border-encre/10 text-prune hover:bg-survol-liste`}>
           Renommer
         </button>
         {message}
@@ -255,7 +255,7 @@ function LigneRegle({ pole, regle, annoncer }: { pole: Pole; regle: Regle; annon
               type="button"
               onClick={() => setConfirmer(true)}
               aria-label={`Retirer la règle : ${texte}`}
-              className={`${bouton} px-3 text-encre-douce hover:bg-loam-900/5`}
+              className={`${bouton} px-3 text-encre-douce hover:bg-survol-liste`}
             >
               Retirer
             </button>

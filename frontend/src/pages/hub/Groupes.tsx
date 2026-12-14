@@ -297,7 +297,7 @@ function CarteGroupe({
                 setModeRenommer(true);
               }}
               aria-label={`Renommer ${g.nom}`}
-              className={`${bouton} px-3 text-encre-douce hover:bg-loam-900/5`}
+              className={`${bouton} px-3 text-encre-douce hover:bg-survol-liste`}
             >
               Renommer
             </button>
@@ -309,7 +309,7 @@ function CarteGroupe({
                 setConfirmer(true);
               }}
               aria-label={`Supprimer ${g.nom}`}
-              className={`${bouton} px-3 text-encre-douce hover:bg-loam-900/5`}
+              className={`${bouton} px-3 text-encre-douce hover:bg-survol-liste`}
             >
               Supprimer
             </button>
@@ -448,7 +448,7 @@ function Membres({ g, annoncer, retourFocus }: { g: Groupe; annoncer: (t: string
                   setErreur(null);
                   setAConfirmer(m);
                 }}
-                className={`inline-flex h-11 w-11 flex-none items-center justify-center rounded-full text-texte-discret hover:bg-loam-900/10 ${focus}`}
+                className={`inline-flex h-11 w-11 flex-none items-center justify-center rounded-full text-encre-douce hover:bg-encre/10 ${focus}`}
               >
                 <span aria-hidden="true">✕</span>
                 <span className="sr-only">Retirer {m.nom} du groupe</span>
@@ -545,7 +545,7 @@ function AjouterMembres({ g, personnes, annoncer }: { g: Groupe; personnes: Pers
           type="button"
           onClick={() => setOuvert(true)}
           aria-label={`Ajouter des personnes au groupe ${g.nom}`}
-          className={`${bouton} border border-encre/10 text-prune hover:bg-loam-900/5`}
+          className={`${bouton} border border-encre/10 text-prune hover:bg-survol-liste`}
         >
           + Ajouter des personnes
         </button>
@@ -580,7 +580,7 @@ function AjouterMembres({ g, personnes, annoncer }: { g: Groupe; personnes: Pers
         <ul className="m-0 flex max-h-64 list-none flex-col gap-0.5 overflow-y-auto rounded-xl border border-encre/10 p-1">
           {visibles.map((p) => (
             <li key={p.user_id}>
-              <label className="flex min-h-11 cursor-pointer items-center gap-3 rounded-lg px-3 hover:bg-loam-900/5 focus-within:outline-2 focus-within:outline-brand-600">
+              <label className="flex min-h-11 cursor-pointer items-center gap-3 rounded-lg px-3 hover:bg-survol-liste focus-within:outline-2 focus-within:outline-prune">
                 <input
                   type="checkbox"
                   checked={choisis.includes(p.user_id)}

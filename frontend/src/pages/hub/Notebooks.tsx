@@ -114,7 +114,7 @@ function ProposalCard({ notebook }: { notebook: Notebook }) {
       <PdfLink notebook={notebook} />
       {notebook.description_text && <p className="m-0 line-clamp-3 text-sm text-encre-douce">{notebook.description_text}</p>}
       <div>
-        <a href={notebook.workshop_url} aria-label={`Ouvrir l'atelier pour ${notebook.title}`} className={`${bouton} border border-encre/10 text-prune hover:bg-loam-900/5`}>
+        <a href={notebook.workshop_url} aria-label={`Ouvrir l'atelier pour ${notebook.title}`} className={`${bouton} border border-encre/10 text-prune hover:bg-survol-liste`}>
           Ouvrir l'atelier
         </a>
       </div>
@@ -187,7 +187,7 @@ function NotebookCard({
         <h3 id={`${prefix}-title`} tabIndex={-1} className="m-0 min-w-0 break-words text-base font-bold text-encre focus:outline-none">
           {notebook.title}
         </h3>
-        <span className={`rounded-full px-2 py-0.5 text-sm font-bold ${notebook.published ? "bg-feuille-100 text-feuille-800" : "bg-encre/7 text-encre-douce"}`}>
+        <span className={`rounded-full px-2 py-0.5 text-sm font-bold ${notebook.published ? "bg-tuile-pousse text-ton-succes" : "bg-encre/7 text-encre-douce"}`}>
           {notebook.state_label}
         </span>
       </div>
@@ -204,7 +204,7 @@ function NotebookCard({
                 aria-expanded={readersOpen}
                 aria-controls={`${prefix}-readers`}
                 onClick={() => setReadersOpen((o) => !o)}
-                className={`${bouton} px-3 text-prune hover:bg-loam-900/5`}
+                className={`${bouton} px-3 text-prune hover:bg-survol-liste`}
               >
                 {readersOpen ? "Masquer les lecteurs" : "Voir les lecteurs"}
               </button>
@@ -250,7 +250,7 @@ function NotebookCard({
             onClick={togglePublished}
             aria-disabled={busy || undefined}
             aria-label={`${notebook.published ? "Retirer" : "Mettre en ligne"} ${notebook.title}`}
-            className={`${bouton} ${notebook.published ? "px-3 text-encre-douce hover:bg-loam-900/5" : "bg-encre text-white"} aria-disabled:opacity-60`}
+            className={`${bouton} ${notebook.published ? "px-3 text-encre-douce hover:bg-survol-liste" : "bg-encre text-white"} aria-disabled:opacity-60`}
           >
             {publish.isPending ? "Envoi…" : notebook.published ? "Retirer" : "Mettre en ligne"}
           </button>
@@ -262,7 +262,7 @@ function NotebookCard({
               setMode("edit");
             }}
             aria-label={`Modifier ${notebook.title}`}
-            className={`${bouton} px-3 text-prune hover:bg-loam-900/5`}
+            className={`${bouton} px-3 text-prune hover:bg-survol-liste`}
           >
             Modifier
           </button>
@@ -274,7 +274,7 @@ function NotebookCard({
               setMode("delete");
             }}
             aria-label={`Supprimer ${notebook.title}`}
-            className={`${bouton} px-3 text-encre-douce hover:bg-loam-900/5`}
+            className={`${bouton} px-3 text-encre-douce hover:bg-survol-liste`}
           >
             Supprimer
           </button>
@@ -416,7 +416,7 @@ function AuthorPicker({
                     onClick={() => i > 0 && move(i, -1)}
                     aria-disabled={i === 0 || undefined}
                     aria-label={`Monter ${c.name}`}
-                    className={`${bouton} min-w-11 px-2 text-encre-douce hover:bg-loam-900/5 aria-disabled:opacity-40`}
+                    className={`${bouton} min-w-11 px-2 text-encre-douce hover:bg-survol-liste aria-disabled:opacity-40`}
                   >
                     ↑
                   </button>
@@ -426,7 +426,7 @@ function AuthorPicker({
                     onClick={() => i < chosen.length - 1 && move(i, 1)}
                     aria-disabled={i === chosen.length - 1 || undefined}
                     aria-label={`Descendre ${c.name}`}
-                    className={`${bouton} min-w-11 px-2 text-encre-douce hover:bg-loam-900/5 aria-disabled:opacity-40`}
+                    className={`${bouton} min-w-11 px-2 text-encre-douce hover:bg-survol-liste aria-disabled:opacity-40`}
                   >
                     ↓
                   </button>
@@ -441,7 +441,7 @@ function AuthorPicker({
                     }}
                     id={`${prefix}-author-${id}-remove`}
                     aria-label={`Retirer ${c.name} des auteurs`}
-                    className={`${bouton} px-3 text-encre-douce hover:bg-loam-900/5`}
+                    className={`${bouton} px-3 text-encre-douce hover:bg-survol-liste`}
                   >
                     Retirer
                   </button>
@@ -566,7 +566,7 @@ function NotebookForm({
         <span id={id("description-hint")} className="text-sm text-texte-discret">
           Ce que le carnet raconte, en quelques lignes. Les membres le lisent avant d'ouvrir le carnet.
         </span>
-        <div className="rounded-lg border border-encre/20 bg-white">
+        <div className="rounded-lg border border-filet-champ bg-white">
           <EditeurRiche ref={editor} id={id("description")} label="Descriptif" labelledBy={id("description-label")} describedBy={id("description-hint")} initial={start?.description ?? ""} />
         </div>
       </div>
@@ -590,7 +590,7 @@ function NotebookForm({
           }}
           {...refusal.marque(id("pdf"))}
           aria-describedby={refusal.fautif(id("pdf")) ? `${prefix}-error` : id("pdf-hint")}
-          className={`block min-h-11 w-full text-sm text-encre-douce file:mr-3 file:min-h-11 file:rounded-full file:border-0 file:bg-tuile-lavande file:px-4 file:font-bold file:text-brand-800 focus-visible:outline-2 focus-visible:outline-prune`}
+          className={`block min-h-11 w-full text-sm text-encre-douce file:mr-3 file:min-h-11 file:rounded-full file:border-0 file:bg-tuile-lavande file:px-4 file:font-bold file:text-encre focus-visible:outline-2 focus-visible:outline-prune`}
         />
         <span id={id("pdf-hint")} className="text-sm text-texte-discret">
           {start ? "Choisis un fichier seulement pour remplacer le PDF actuel (100 Mo maximum)." : "100 Mo maximum."}
@@ -611,7 +611,7 @@ function NotebookForm({
             <button type="button" onClick={() => void send(true)} aria-disabled={busy || undefined} className={`${bouton} bg-encre text-white aria-disabled:opacity-60`}>
               {busy ? "Envoi…" : "Mettre en ligne"}
             </button>
-            <button type="submit" aria-disabled={busy || undefined} className={`${bouton} px-3 text-prune hover:bg-loam-900/5 aria-disabled:opacity-60`}>
+            <button type="submit" aria-disabled={busy || undefined} className={`${bouton} px-3 text-prune hover:bg-survol-liste aria-disabled:opacity-60`}>
               Enregistrer le brouillon
             </button>
           </>
@@ -718,7 +718,7 @@ function DeclinedItem({ notebook, announce, focus }: { notebook: Notebook; annou
         </div>
       ) : (
         <div className="flex flex-wrap items-center gap-2">
-          <button type="button" onClick={putOnline} aria-disabled={busy || undefined} aria-label={`Mettre en ligne ${notebook.title}`} className={`${bouton} px-3 text-prune hover:bg-loam-900/5 aria-disabled:opacity-60`}>
+          <button type="button" onClick={putOnline} aria-disabled={busy || undefined} aria-label={`Mettre en ligne ${notebook.title}`} className={`${bouton} px-3 text-prune hover:bg-survol-liste aria-disabled:opacity-60`}>
             {publish.isPending ? "Envoi…" : "Mettre en ligne"}
           </button>
           <button
@@ -726,7 +726,7 @@ function DeclinedItem({ notebook, announce, focus }: { notebook: Notebook; annou
             type="button"
             onClick={() => setConfirming(true)}
             aria-label={`Supprimer ${notebook.title}`}
-            className={`${bouton} px-3 text-encre-douce hover:bg-loam-900/5`}
+            className={`${bouton} px-3 text-encre-douce hover:bg-survol-liste`}
           >
             Supprimer
           </button>

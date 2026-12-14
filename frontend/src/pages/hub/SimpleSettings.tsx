@@ -51,7 +51,7 @@ export function useAnnouncement(): [Message, (text: string, refused?: boolean) =
 export function Announcement({ message, alertRef }: { message: Message; alertRef: RefObject<HTMLParagraphElement | null> }) {
   return (
     <>
-      <p role="status" className="m-0 break-words font-bold text-lichen-700 empty:sr-only [overflow-wrap:anywhere]" data-testid="settings-announcement">
+      <p role="status" className="m-0 break-words font-bold text-ton-succes empty:sr-only [overflow-wrap:anywhere]" data-testid="settings-announcement">
         {message && !message.refused ? `${message.text}${message.n % 2 ? "\u00a0" : ""}` : ""}
       </p>
       {message?.refused && (
@@ -271,7 +271,7 @@ function TaxForm({ d }: { d: SimpleSettings }) {
           <>
             Copié dans chaque note de frais à sa soumission : le changer ne modifie pas les notes existantes.
             {t.mileage_ceiling && (
-              <span className={`mt-1 block ${t.above_ceiling ? "font-bold text-ton-erreur" : ""}`} data-testid="taxes-ceiling">
+              <span className={`mt-1 block ${t.above_ceiling ? "font-bold text-alerte" : ""}`} data-testid="taxes-ceiling">
                 {t.above_ceiling
                   ? `Au-dessus du plafond légal de ${t.mileage_ceiling} € par km : l'excédent devient un revenu imposable pour la personne remboursée.`
                   : `Plafond légal en vigueur : ${t.mileage_ceiling} € par km (indemnité de la fonction publique fédérale, qui plafonne aussi les frais réels des volontaires).`}
@@ -328,10 +328,10 @@ function Toggle({
         <div className="min-w-0 flex-1">
           <p id={stateId} className="m-0">
             <span
-              className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-sm font-bold ${on ? "bg-lichen-100 text-lichen-700" : "bg-loam-900/5 text-encre-douce"}`}
+              className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-sm font-bold ${on ? "bg-tuile-pousse text-ton-succes" : "bg-loam-900/5 text-encre-douce"}`}
               data-testid={`${testId}-state`}
             >
-              <span aria-hidden="true" className={`h-2 w-2 rounded-full ${on ? "bg-lichen-700" : "bg-loam-600"}`} />
+              <span aria-hidden="true" className={`h-2 w-2 rounded-full ${on ? "bg-ton-succes" : "bg-texte-discret"}`} />
               {on ? states[0] : states[1]}
             </span>
           </p>
@@ -458,12 +458,12 @@ function GoogleCalendarPanel({ d }: { d: SimpleSettings }) {
         <div className="border-t border-encre/10 pt-4">
           <p className="m-0 text-xs font-bold uppercase tracking-wide text-texte-discret">Configuration</p>
           {g.configured ? (
-            <p className="m-0 mt-1 text-lichen-700" data-testid="google-calendar-config">
+            <p className="m-0 mt-1 text-ton-succes" data-testid="google-calendar-config">
               Les identifiants Google sont en place.
             </p>
           ) : (
             <>
-              <p className="m-0 mt-1 font-bold text-ton-erreur" data-testid="google-calendar-config">
+              <p className="m-0 mt-1 font-bold text-alerte" data-testid="google-calendar-config">
                 Les identifiants Google ne sont pas en place : rien ne partira, même allumée.
               </p>
               {g.missing.length > 0 && (

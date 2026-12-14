@@ -194,7 +194,7 @@ function CarteProjet({ projet, voisin, section, annoncer }: { projet: ProjetHub;
           {projet.pole && <span className="text-sm text-texte-discret">Pôle : {projet.pole}</span>}
         </div>
         <span className="flex flex-wrap items-center gap-2 text-sm">
-          <span className={`rounded-full px-2 font-bold ${ouvert ? "bg-feuille-50 text-feuille-700" : "bg-tuile-ble text-ton-attention"}`}>
+          <span className={`rounded-full px-2 font-bold ${ouvert ? "bg-tuile-pousse text-ton-succes" : "bg-tuile-ble text-ton-attention"}`}>
             {ouvert ? "Ouvert à tout le hub" : "Sur invitation"}
           </span>
           <span className="text-texte-discret">{membres(projet.membres.length)}</span>
@@ -232,7 +232,7 @@ function CarteProjet({ projet, voisin, section, annoncer }: { projet: ProjetHub;
             aria-pressed={r.actif}
             aria-disabled={regler.isPending || undefined}
             onClick={() => basculer(r.cle, r.reglage, `${r.libelle} ${r.actif ? "coupé" : "activé"} pour « ${projet.nom} ».`)}
-            className={`${bouton} border px-3 text-sm ${r.actif ? "border-prune bg-encre text-white" : "border-encre/10 text-encre-douce hover:bg-loam-900/5"} aria-disabled:opacity-60`}
+            className={`${bouton} border px-3 text-sm ${r.actif ? "border-prune bg-encre text-white" : "border-encre/10 text-encre-douce hover:bg-survol-liste"} aria-disabled:opacity-60`}
           >
             {r.actif && <span aria-hidden="true">✓ </span>}
             {r.libelle}
@@ -249,7 +249,7 @@ function CarteProjet({ projet, voisin, section, annoncer }: { projet: ProjetHub;
               ouvert ? `« ${projet.nom} » passe sur invitation.` : `« ${projet.nom} » est ouvert à tout le hub.`,
             )
           }
-          className={`${bouton} border border-encre/10 px-3 text-sm text-encre hover:bg-loam-900/5 aria-disabled:opacity-60`}
+          className={`${bouton} border border-encre/10 px-3 text-sm text-encre hover:bg-survol-liste aria-disabled:opacity-60`}
         >
           {ouvert ? "Passer sur invitation" : "Ouvrir à tout le hub"}
         </button>
@@ -262,7 +262,7 @@ function CarteProjet({ projet, voisin, section, annoncer }: { projet: ProjetHub;
             type="button"
             onClick={() => setConfirmer(true)}
             aria-label={`Archiver ${projet.nom}`}
-            className={`${bouton} px-3 text-sm text-ton-erreur hover:bg-danger-50 sm:ml-auto`}
+            className={`${bouton} px-3 text-sm text-ton-erreur hover:bg-tuile-rose sm:ml-auto`}
           >
             Archiver
           </button>
@@ -328,7 +328,7 @@ function LigneArchive({ projet, voisin, annoncer }: { projet: ProjetArchive; voi
           onClick={lancer}
           aria-disabled={desarchiver.isPending || undefined}
           aria-label={`Désarchiver ${projet.nom}`}
-          className={`${bouton} border border-encre/10 px-3 text-sm text-encre hover:bg-loam-900/5 aria-disabled:opacity-60`}
+          className={`${bouton} border border-encre/10 px-3 text-sm text-encre hover:bg-survol-liste aria-disabled:opacity-60`}
         >
           {desarchiver.isPending ? "Envoi…" : "Désarchiver"}
         </button>

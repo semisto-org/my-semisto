@@ -207,7 +207,7 @@ function PendingVoucher({
             }}
             aria-disabled={busy || undefined}
             aria-label={`Annuler le bon ${voucher.code}`}
-            className={`${bouton} px-3 text-encre-douce hover:bg-loam-900/5 aria-disabled:opacity-60`}
+            className={`${bouton} px-3 text-encre-douce hover:bg-survol-liste aria-disabled:opacity-60`}
           >
             Annuler le bon
           </button>
@@ -261,7 +261,7 @@ function Catalogue({ settings, announce }: { settings: SemosOutletsSettings; ann
               type="button"
               onClick={seedRatified}
               aria-disabled={seed.isPending || undefined}
-              className={`${bouton} border border-encre/10 text-prune hover:bg-loam-900/5 aria-disabled:opacity-60`}
+              className={`${bouton} border border-encre/10 text-prune hover:bg-survol-liste aria-disabled:opacity-60`}
             >
               {seed.isPending ? "Envoi…" : "Poser le catalogue ratifié"}
             </button>
@@ -318,7 +318,7 @@ function OutletCard({ outlet, settings, announce }: { outlet: SemosOutlet; setti
           {outlet.title}
         </h4>
         <span className="font-bold tabular-nums text-encre">{outlet.price_label}</span>
-        <span className={`rounded-full px-2 py-0.5 text-sm ${outlet.sale === "on_sale" ? "bg-feuille-100 text-feuille-800" : "bg-encre/7 text-encre-douce"}`}>
+        <span className={`rounded-full px-2 py-0.5 text-sm ${outlet.sale === "on_sale" ? "bg-tuile-pousse text-ton-succes" : "bg-encre/7 text-encre-douce"}`}>
           {outlet.sale_label}
         </span>
       </div>
@@ -348,7 +348,7 @@ function OutletCard({ outlet, settings, announce }: { outlet: SemosOutlet; setti
             type="button"
             onClick={() => setEditing(true)}
             aria-label={`Modifier ${outlet.title}`}
-            className={`${bouton} px-3 text-prune hover:bg-loam-900/5`}
+            className={`${bouton} px-3 text-prune hover:bg-survol-liste`}
           >
             Modifier
           </button>
@@ -431,7 +431,7 @@ function AddOutlet({ settings, announce }: { settings: SemosOutletsSettings; ann
             id="outlet-new-open"
             type="button"
             onClick={() => setOpen(true)}
-            className={`${bouton} border border-encre/10 text-prune hover:bg-loam-900/5`}
+            className={`${bouton} border border-encre/10 text-prune hover:bg-survol-liste`}
           >
             + Ajouter un débouché
           </button>

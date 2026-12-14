@@ -163,7 +163,7 @@ function OpenRequest({
                   describedBy={refusal.fautif(`${prefix}-carnet`) ? `${prefix}-error` : undefined}
                 />
               </div>
-              <button type="submit" aria-disabled={act.isPending || undefined} className={`${bouton} px-3 text-prune hover:bg-loam-900/5 aria-disabled:opacity-60`}>
+              <button type="submit" aria-disabled={act.isPending || undefined} className={`${bouton} px-3 text-prune hover:bg-survol-liste aria-disabled:opacity-60`}>
                 Marquer réalisée
               </button>
             </form>
@@ -173,7 +173,7 @@ function OpenRequest({
             onClick={() => run("close", "Demande close.")}
             aria-disabled={act.isPending || undefined}
             aria-label={`Clore ${request.title}`}
-            className={`${bouton} px-3 text-encre-douce hover:bg-loam-900/5 aria-disabled:opacity-60`}
+            className={`${bouton} px-3 text-encre-douce hover:bg-survol-liste aria-disabled:opacity-60`}
           >
             Clore
           </button>
@@ -185,7 +185,7 @@ function OpenRequest({
               setConfirming(true);
             }}
             aria-label={`Supprimer ${request.title}`}
-            className={`${bouton} px-3 text-encre-douce hover:bg-loam-900/5`}
+            className={`${bouton} px-3 text-encre-douce hover:bg-survol-liste`}
           >
             Supprimer
           </button>
@@ -231,7 +231,7 @@ function ResolvedRequests({ settings, announce }: { settings: NotebookRequestsSe
               onClick={() => reopen(r.id)}
               aria-disabled={act.isPending || undefined}
               aria-label={`Rouvrir ${r.title}`}
-              className={`${bouton} px-3 text-prune hover:bg-loam-900/5 aria-disabled:opacity-60`}
+              className={`${bouton} px-3 text-prune hover:bg-survol-liste aria-disabled:opacity-60`}
             >
               Rouvrir
             </button>

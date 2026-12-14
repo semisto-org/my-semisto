@@ -280,8 +280,8 @@ function CarteType({ type, suivant, annoncer }: { type: TypeReunion; suivant?: T
           {type.description && <p className="m-0 whitespace-pre-line break-words text-sm text-encre-douce">{type.description}</p>}
           <p className="m-0 flex flex-wrap gap-2 text-sm text-texte-discret">
             <span>{reunions(type.reunions)}</span>
-            {type.appel_sujets && <span className="rounded-full bg-feuille-50 px-2 text-feuille-700">Appel à sujets</span>}
-            {type.rappel_organisateurs && <span className="rounded-full bg-feuille-50 px-2 text-feuille-700">Rappel organisateurs</span>}
+            {type.appel_sujets && <span className="rounded-full bg-tuile-pousse px-2 text-ton-succes">Appel à sujets</span>}
+            {type.rappel_organisateurs && <span className="rounded-full bg-tuile-pousse px-2 text-ton-succes">Rappel organisateurs</span>}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-1">
@@ -294,7 +294,7 @@ function CarteType({ type, suivant, annoncer }: { type: TypeReunion; suivant?: T
               type="button"
               onClick={() => setMode("modifier")}
               aria-label={`Modifier le type ${type.nom}`}
-              className={`${bouton} px-3 text-prune hover:bg-loam-900/5`}
+              className={`${bouton} px-3 text-prune hover:bg-survol-liste`}
             >
               Modifier
             </button>
@@ -305,7 +305,7 @@ function CarteType({ type, suivant, annoncer }: { type: TypeReunion; suivant?: T
               type="button"
               onClick={() => setMode("supprimer")}
               aria-label={`Supprimer le type ${type.nom}`}
-              className={`${bouton} px-3 text-ton-erreur hover:bg-danger-50`}
+              className={`${bouton} px-3 text-ton-erreur hover:bg-tuile-rose`}
             >
               Supprimer
             </button>
@@ -605,7 +605,7 @@ function LigneLien({ type, lien, rang, annoncer }: { type: TypeReunion; lien: Li
         onClick={() => bouger(direction)}
         aria-disabled={bout || deplacer.isPending || undefined}
         aria-label={nom}
-        className={`${bouton} w-11 px-0 text-encre-douce hover:bg-loam-900/5 aria-disabled:opacity-40`}
+        className={`${bouton} w-11 px-0 text-encre-douce hover:bg-survol-liste aria-disabled:opacity-40`}
       >
         <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
           <path d={direction === "up" ? "M6 15l6-6 6 6" : "M6 9l6 6 6-6"} />
@@ -627,7 +627,7 @@ function LigneLien({ type, lien, rang, annoncer }: { type: TypeReunion; lien: Li
             {!lien.interne && <span className="sr-only"> (s'ouvre dans un nouvel onglet)</span>}
           </a>
           <span className="flex min-w-0 items-center gap-2 text-sm text-texte-discret">
-            <span className={`flex-none rounded-full px-2 ${lien.interne ? "bg-encre/7 text-encre-douce" : "bg-feuille-50 text-feuille-700"}`}>
+            <span className={`flex-none rounded-full px-2 ${lien.interne ? "bg-encre/7 text-encre-douce" : "bg-tuile-pousse text-ton-succes"}`}>
               {lien.interne ? "interne" : "externe"}
             </span>
             <span className="min-w-0 break-all">{lien.url}</span>
@@ -641,7 +641,7 @@ function LigneLien({ type, lien, rang, annoncer }: { type: TypeReunion; lien: Li
             type="button"
             onClick={() => setMode("modifier")}
             aria-label={`Modifier le lien ${lien.libelle}`}
-            className={`${bouton} px-3 text-prune hover:bg-loam-900/5`}
+            className={`${bouton} px-3 text-prune hover:bg-survol-liste`}
           >
             Modifier
           </button>
@@ -651,7 +651,7 @@ function LigneLien({ type, lien, rang, annoncer }: { type: TypeReunion; lien: Li
               type="button"
               onClick={() => setMode("supprimer")}
               aria-label={`Retirer le lien ${lien.libelle}`}
-              className={`${bouton} px-3 text-ton-erreur hover:bg-danger-50`}
+              className={`${bouton} px-3 text-ton-erreur hover:bg-tuile-rose`}
             >
               Retirer
             </button>

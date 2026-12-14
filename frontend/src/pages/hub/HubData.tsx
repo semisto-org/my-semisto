@@ -67,7 +67,7 @@ function Announcement({ text }: { text: string }) {
 const EXPORT_TINT: Record<ExportStatus, string> = {
   pending: "bg-tuile-lavande text-encre",
   running: "bg-tuile-lavande text-encre",
-  ready: "bg-feuille-50 text-feuille-700",
+  ready: "bg-tuile-pousse text-ton-succes",
   failed: "bg-tuile-lavande text-encre",
 };
 
@@ -359,7 +359,7 @@ export function Trash() {
 // ── Journal des e-mails ───────────────────────────────────────────────────────
 
 const EMAIL_TINT: Record<EmailRow["status"], string> = {
-  sent: "bg-feuille-50 text-feuille-700",
+  sent: "bg-tuile-pousse text-ton-succes",
   failed: "bg-tuile-lavande text-encre",
   skipped: "bg-tuile-ble text-ton-attention",
 };

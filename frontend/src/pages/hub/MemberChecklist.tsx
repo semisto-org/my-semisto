@@ -57,7 +57,7 @@ export function MemberChecklist({
       <ul className="m-0 flex max-h-64 list-none flex-col gap-0.5 overflow-y-auto rounded-xl border border-encre/10 p-1">
         {visible.map((c) => (
           <li key={c.id}>
-            <label className="flex min-h-11 cursor-pointer items-center gap-3 rounded-lg px-3 hover:bg-loam-900/5 focus-within:outline-2 focus-within:outline-brand-600">
+            <label className="flex min-h-11 cursor-pointer items-center gap-3 rounded-lg px-3 hover:bg-survol-liste focus-within:outline-2 focus-within:outline-prune">
               <input
                 type="checkbox"
                 checked={selected.includes(c.id)}

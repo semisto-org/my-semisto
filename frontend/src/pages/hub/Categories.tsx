@@ -127,7 +127,7 @@ function Liste({ d, annoncer }: { d: ReglagesCategories; annoncer: (t: string) =
                 type="button"
                 onClick={() => retirer(i)}
                 aria-label={`Retirer la catégorie ${l.name.trim() || i + 1}`}
-                className={`${bouton} flex-none px-3 text-encre-douce hover:bg-loam-900/5`}
+                className={`${bouton} flex-none px-3 text-encre-douce hover:bg-survol-liste`}
               >
                 Retirer
               </button>
@@ -135,7 +135,7 @@ function Liste({ d, annoncer }: { d: ReglagesCategories; annoncer: (t: string) =
           ))}
         </ol>
         <div>
-          <button id="categories-ajouter" type="button" onClick={ajouter} className={`${bouton} border border-encre/10 text-prune hover:bg-loam-900/5`}>
+          <button id="categories-ajouter" type="button" onClick={ajouter} className={`${bouton} border border-encre/10 text-prune hover:bg-survol-liste`}>
             + Une autre catégorie
           </button>
         </div>
@@ -192,7 +192,7 @@ function Origine({ d, annoncer }: { d: ReglagesCategories; annoncer: (t: string)
       </ul>
       {!confirmer ? (
         <div>
-          <button ref={declencheur} type="button" onClick={() => setConfirmer(true)} className={`${bouton} border border-encre/10 text-encre hover:bg-loam-900/5`}>
+          <button ref={declencheur} type="button" onClick={() => setConfirmer(true)} className={`${bouton} border border-encre/10 text-encre hover:bg-survol-liste`}>
             Revenir aux catégories d'origine
           </button>
         </div>

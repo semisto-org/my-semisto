@@ -214,7 +214,7 @@ function Entree({ entree, actif }: { entree: EntreeReglages; actif: boolean }) {
       aria-current={actif ? "page" : undefined}
       data-testid={`entree-${entree.cle}`}
       className={`flex min-h-11 items-center rounded-xl px-3 text-[15px] no-underline ${focus} ${
-        actif ? "bg-tuile-lavande font-bold text-encre" : "text-encre hover:bg-loam-900/5"
+        actif ? "bg-tuile-lavande font-bold text-encre" : "text-encre hover:bg-survol-liste"
       }`}
     >
       <span className="min-w-0 flex-1 truncate">{entree.libelle}</span>
