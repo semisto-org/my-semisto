@@ -339,7 +339,7 @@ Une couleur sert toujours le même rôle. Aucune autre valeur dans le code : uni
 - **Encre éditoriale** (`#2f4a33`) : titres serif des contenus éditoriaux.
 
 ### Anciens jetons
-Ils restent dans `app.css` tant que des écrans les utilisent ; un nouveau code ne les écrit plus.
+Ils restent dans `app.css` tant que des écrans les utilisent ; un nouveau code ne les écrit plus. En attendant, les crans de texte de `loam` (400 à 950) pointent déjà sur la famille encre, chacun à la luminance du brun qu'il remplace : un écran pas encore migré n'écrit plus de texte brun, sans qu'aucun contraste ne baisse sous ce qu'il était. Les crans de surface (50 à 300) restent chauds, avec le canevas.
 
 | Ancien | Devient |
 |---|---|

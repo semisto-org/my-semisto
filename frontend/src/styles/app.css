@@ -35,18 +35,21 @@
   --color-plum-ink:  #3c3956;
   --color-plum-soft: #9189b8;
 
-  /* Neutral — Loam (remplace stone) */
+  /* Neutral — Loam (remplace stone). Legacy ramp still written by ~360 screens. Its text steps (400 and up)
+     point to the ink family of Humus & Prune (DESIGN.md, "Anciens jetons": loam text becomes encre, encre-douce
+     or texte-discret), each at about the luminance of the brown it replaces so no contrast drops; borders written
+     as loam-900/10 become ink at 10 %. The warm surface steps (50 to 300) stay: they sit with the canevas. */
   --color-loam-50:  #f7f5f2;
   --color-loam-100: #ede9e3;
   --color-loam-200: #dbd3c9;
   --color-loam-300: #c3b8aa;
-  --color-loam-400: #6e6355;
-  --color-loam-500: #554c3f;
-  --color-loam-600: #423a30;
-  --color-loam-700: #332d25;
-  --color-loam-800: #262119;
-  --color-loam-900: #1b1712;
-  --color-loam-950: #12100c;
+  --color-loam-400: #65627a;
+  --color-loam-500: #534f6b;
+  --color-loam-600: #45415f;
+  --color-loam-700: #3c3956;
+  --color-loam-800: #312e4a;
+  --color-loam-900: #2b2840;
+  --color-loam-950: #1d1b2c;
 
   /* Accent — Feuille (vert forêt pour success et pôle design) */
   --color-feuille-50:  #f0f5f0;
