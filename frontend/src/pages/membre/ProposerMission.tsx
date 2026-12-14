@@ -18,7 +18,7 @@ import { champ, Corps, etiquette } from "../projet/ecriture";
 export const carteMembre = "min-w-0 rounded-2xl border border-loam-900/10 bg-white p-5 sm:p-6";
 export const lienRetour =
   "inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-loam-600 hover:text-brand-700 focus-visible:outline-2 focus-visible:outline-brand-600";
-export const titreH1 = "m-0 text-[clamp(2rem,6vw,2.9rem)] font-black leading-tight text-brand-600 focus:outline-none";
+export const titreH1 = "m-0 text-[clamp(2rem,6vw,2.9rem)] font-black leading-tight text-encre focus:outline-none";
 export const boutonPlein =
   "inline-flex min-h-11 items-center rounded-full bg-brand-600 px-5 text-sm font-semibold text-white hover:bg-brand-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 aria-disabled:opacity-60";
 export const alerteMembre = "m-0 rounded-xl bg-danger-50 px-4 py-3 text-sm font-semibold text-danger-700 focus:outline-none";

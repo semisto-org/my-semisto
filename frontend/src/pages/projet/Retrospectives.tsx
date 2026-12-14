@@ -15,7 +15,7 @@ import { GestesDeLOutil } from "./GestesDeLOutil";
 
 export const primaire = `${bouton} bg-brand-600 text-white aria-disabled:cursor-wait aria-disabled:opacity-70`;
 export const lien = `inline-flex min-h-11 items-center font-bold text-brand-700 underline ${focus}`;
-export const titre = "m-0 min-w-0 text-2xl font-black text-brand-600 outline-none [overflow-wrap:anywhere]";
+export const titre = "m-0 min-w-0 text-2xl font-black text-encre outline-none [overflow-wrap:anywhere]";
 
 export const retrosPath = (projectId: number | string, boardId: number | null, rest = "") =>
   `/projets/${projectId}/retrospectives${rest}${boardId ? `?board=${boardId}` : ""}`;

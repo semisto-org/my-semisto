@@ -216,7 +216,7 @@ function Corps({ gestes, recordingId, hubId, annoncer, nom, apresDeplacement }: 
       )}
 
       {panneau === "historique" && (
-        <div role="region" aria-labelledby="historique-titre" className="rounded-xl border border-loam-200/70 bg-white p-4">
+        <div role="region" aria-labelledby="historique-titre" className="rounded-xl border border-encre/10 bg-white p-4">
           <h2 id="historique-titre" ref={titrePanneau} tabIndex={-1} className="m-0 text-base font-black text-encre focus:outline-none">
             Historique des modifications
           </h2>
@@ -281,7 +281,7 @@ function Destination({
   return (
     <form
       aria-labelledby={`${id}-titre`}
-      className="flex flex-col gap-3 rounded-xl border border-loam-200/70 bg-white p-4"
+      className="flex flex-col gap-3 rounded-xl border border-encre/10 bg-white p-4"
       onSubmit={(e) => {
         e.preventDefault();
         if (enCours) return;
@@ -323,7 +323,7 @@ function Destination({
       )}
       <div className="flex flex-wrap gap-2">
         {gestes.destinations.length > 0 && (
-          <button type="submit" aria-disabled={enCours || undefined} className="inline-flex min-h-11 items-center justify-center rounded-full bg-vert-action px-4 text-[15px] font-bold text-white focus-visible:outline-2 focus-visible:outline-prune">
+          <button type="submit" aria-disabled={enCours || undefined} className="inline-flex min-h-11 items-center justify-center rounded-full bg-encre px-4 text-[15px] font-bold text-white focus-visible:outline-2 focus-visible:outline-prune">
             {verbe}
           </button>
         )}
@@ -396,7 +396,7 @@ function LienPublic({
     if (lien) copierTexte(lien.url, annoncer);
   };
   return (
-    <div role="region" aria-labelledby={`${id}-titre`} className="flex flex-col gap-3 rounded-xl border border-loam-200/70 bg-white p-4">
+    <div role="region" aria-labelledby={`${id}-titre`} className="flex flex-col gap-3 rounded-xl border border-encre/10 bg-white p-4">
       <h2 id={`${id}-titre`} ref={titre} tabIndex={-1} className="m-0 text-base font-black text-encre focus:outline-none">
         Lien public
       </h2>

@@ -6,6 +6,7 @@ import { useCreerDossier, useMesDossiers, useOrdonnerDossiers, useRanger, type D
 import { ilYa } from "../lib/dates";
 import { Avatar } from "../ui/Avatar";
 import { ListeCherchable } from "../ui/ListeCherchable";
+import { SegmentedControl } from "../ui/Champs";
 import { useAnnonceDArrivee } from "./projet/annonceDArrivee";
 import { ALire } from "./projet/ALire";
 import { BandeauQG, DepuisUnModele, MisEnAvant, PersonnesActives, RecemmentVisites } from "./projet/BandeauxAccueil";
@@ -20,6 +21,9 @@ import { GoutteDeTeinte } from "./projet/Teinte";
 
 const bouton =
   "inline-flex min-h-11 items-center justify-center rounded-full px-3 text-[15px] font-bold focus-visible:outline-2 focus-visible:outline-brand-600";
+// The create gesture keeps the 8 px radius of the design system (DESIGN.md, Button variant="create"), not the pill.
+const boutonCreer =
+  "inline-flex min-h-11 items-center justify-center rounded-icone px-4 text-bouton font-bold focus-visible:outline-2 focus-visible:outline-prune md:min-h-[29px]";
 const discret = "m-0 text-sm text-loam-600";
 const raccourci =
   "inline-flex min-h-11 items-center rounded-full px-3 text-sm font-medium text-loam-700 no-underline hover:bg-white hover:text-brand-700 focus-visible:outline-2 focus-visible:outline-brand-600";
@@ -231,12 +235,12 @@ export function Projets() {
               aria-expanded={dossierOuvert}
               aria-controls="nouveau-dossier"
               onClick={() => setDossierOuvert((o) => !o)}
-              className={`${bouton} gap-2 border border-loam-900/20 bg-white px-4 text-loam-800`}
+              className={`${boutonCreer} gap-2 border border-encre/14 bg-white text-encre`}
             >
               <span aria-hidden="true">+</span>Nouveau dossier
             </button>
           )}
-          <Link to="/projets/nouveau" className={`${bouton} gap-2 bg-brand-600 px-4 text-white no-underline`}>
+          <Link to="/projets/nouveau" className={`${boutonCreer} gap-2 bg-vert-action text-white no-underline hover:bg-vert-action-fort`}>
             <span aria-hidden="true">+</span>Nouveau projet
           </Link>
           <GoutteDeTeinte onAnnonce={setAnnonce} />
@@ -276,24 +280,15 @@ export function Projets() {
       </p>
 
       <div className="flex flex-wrap items-center gap-3">
-        <div role="group" aria-label="Projets affichés" className="flex gap-1 rounded-xl bg-loam-100 p-1">
-          {(
-            [
-              ["miens", "Mes projets"],
-              ["tous", "Tous les projets"],
-            ] as [VueProjets, string][]
-          ).map(([v, libelle]) => (
-            <button
-              key={v}
-              type="button"
-              aria-pressed={vue === v}
-              onClick={() => choisirVue(v)}
-              className={`${bouton} min-h-10 ${vue === v ? "bg-white text-brand-800 shadow-sm" : "text-loam-600 hover:text-brand-800"}`}
-            >
-              {libelle}
-            </button>
-          ))}
-        </div>
+        <SegmentedControl<VueProjets>
+          label="Projets affichés"
+          valeur={vue}
+          onChange={choisirVue}
+          choix={[
+            { valeur: "miens", libelle: "Mes projets" },
+            { valeur: "tous", libelle: "Tous les projets" },
+          ]}
+        />
         <label className="flex min-w-0 flex-1 basis-56 items-center">
           <span className="sr-only">Chercher un projet</span>
           <input
@@ -512,7 +507,7 @@ function Vide({ vue, recherche, voirTous }: { vue: VueProjets; recherche: string
         Un projet, c'est là que vit le travail d'un chantier, d'une formation ou d'une saison. Crée le premier et invite ton monde.
       </p>
       <div className="flex flex-wrap items-center gap-3">
-        <Link to="/projets/nouveau" className={`${bouton} gap-2 bg-brand-600 px-4 text-white no-underline`}>
+        <Link to="/projets/nouveau" className={`${boutonCreer} gap-2 bg-vert-action text-white no-underline hover:bg-vert-action-fort`}>
           <span aria-hidden="true">+</span>Nouveau projet
         </Link>
         <button type="button" onClick={voirTous} className={`${bouton} border border-loam-900/15 bg-white text-brand-700`}>
