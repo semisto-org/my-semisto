@@ -201,7 +201,7 @@ function Relecture({ flags }: { flags: NonNullable<FinancesSemos["flags"]> }) {
   return (
     <section
       id="semos-flags"
-      className={`min-w-0 scroll-mt-24 rounded-2xl border p-5 sm:p-6 ${aRelire ? "border-amber-300 bg-amber-50/50" : "border-encre/10 bg-white"}`}
+      className={`min-w-0 scroll-mt-24 rounded-2xl border p-5 sm:p-6 ${aRelire ? "border-ton-attention/20 bg-tuile-ble" : "border-encre/10 bg-white"}`}
       aria-labelledby={`${id}-titre`}
       data-testid="finances-semos-flags"
     >
@@ -307,7 +307,7 @@ function Relecture({ flags }: { flags: NonNullable<FinancesSemos["flags"]> }) {
                       onChange={(e) => setMots({ ...mots, [f.id]: e.target.value })}
                       aria-invalid={erreur || undefined}
                       aria-describedby={[erreur ? `${id}-mot-${f.id}-erreur` : null, `${id}-mot-${f.id}-aide`].filter(Boolean).join(" ")}
-                      className={`block w-full rounded-lg border px-3 py-2 text-sm text-encre ${focus} ${erreur ? "border-alerte" : "border-encre/20"}`}
+                      className={`block w-full rounded-lg border px-3 py-2 text-sm text-encre ${focus} ${erreur ? "border-alerte" : "border-filet-champ"}`}
                     />
                     <span id={`${id}-mot-${f.id}-aide`} className="text-xs text-texte-discret">
                       {L.note_placeholder}

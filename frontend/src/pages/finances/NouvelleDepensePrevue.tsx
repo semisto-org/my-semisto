@@ -96,7 +96,7 @@ function Formulaire({ page }: { page: PlannedExpenseForm }) {
     },
     "aria-invalid": erreurs[c] ? true : undefined,
     "aria-describedby": [erreurs[c] ? `${id}-${c}-erreur` : null, aide].filter(Boolean).join(" ") || undefined,
-    className: `${champ} ${erreurs[c] ? "border-alerte" : "border-encre/10"}`,
+    className: `${champ} ${erreurs[c] ? "border-alerte" : "border-filet-champ"}`,
   });
   const message = (c: Champ) =>
     erreurs[c] ? (

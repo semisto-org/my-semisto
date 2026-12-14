@@ -171,7 +171,7 @@ function Brouillon({ simulator: s }: { simulator: NonNullable<FinancesDecide["si
             data-state={ok ? "ok" : "below"}
             data-testid="finances-simulator-margin"
           >
-            <span id={`${id}-marge`} className="text-xs font-bold uppercase tracking-[0.1em] text-texte-discret">
+            <span id={`${id}-marge`} className="text-xs font-bold uppercase tracking-[0.1em] text-encre-douce">
               {s.margin}
             </span>
             <output htmlFor={`${id}-spend ${id}-extra`} aria-labelledby={`${id}-marge`} className="mt-1 block text-3xl font-semibold tabular-nums text-encre">

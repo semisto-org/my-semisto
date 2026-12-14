@@ -45,7 +45,7 @@ function Contenu({ page }: { page: FinancesPoles }) {
   );
 }
 
-const TON_BARRE = { pole: "bg-data-recettes", outside: "bg-data-recettes/60", common: "bg-tuile-rose", result: "bg-encre" } as const;
+const TON_BARRE = { pole: "bg-data-recettes", outside: "bg-data-recettes/60", common: "bg-data-depenses", result: "bg-encre" } as const;
 
 function Cascade({ waterfall }: { waterfall: NonNullable<FinancesPoles["waterfall"]> }) {
   // La zone de dessin : la hauteur de l'échelle et la place du montant au-dessus
@@ -65,8 +65,8 @@ function Cascade({ waterfall }: { waterfall: NonNullable<FinancesPoles["waterfal
       <div role="region" aria-label={`Graphique : ${waterfall.title}`} tabIndex={0} className={`relative mt-4 overflow-x-auto ${focus}`}>
         <ol className="m-0 flex min-w-[560px] list-none gap-3 p-0">
           {waterfall.bars.map((bar) => {
-            const ton = bar.kind === "result" ? TON_BARRE.result : bar.negative ? "bg-tuile-rose" : TON_BARRE[bar.kind];
-            const texte = bar.kind === "result" ? "text-encre" : bar.negative ? "text-ton-erreur" : "text-ton-succes";
+            const ton = bar.kind === "result" ? TON_BARRE.result : bar.negative ? "bg-data-depenses" : TON_BARRE[bar.kind];
+            const texte = bar.kind === "result" ? "text-encre" : bar.negative ? "text-ton-erreur" : "text-encre";
             return (
               <li key={`${bar.kind}-${bar.label}`} className="flex min-w-0 flex-1 flex-col" data-testid={bar.kind === "result" ? "finances-step-result" : "finances-step"}>
                 {/* Le nom de la marche se lit avant son montant ; il s'affiche dessous. */}
@@ -131,7 +131,7 @@ function Carte({ carte }: { carte: NonNullable<FinancesPoles["cards"]>[number] }
               <span className="text-texte-discret">{carte.hours.split}</span>
             </div>
             <div aria-hidden="true" className="mt-1.5 flex h-2.5 overflow-hidden rounded-full bg-tuile-lavande">
-              <div className="bg-ton-succes" style={{ width: `${carte.hours.billable_bar}%` }} />
+              <div className="bg-data-recettes" style={{ width: `${carte.hours.billable_bar}%` }} />
               <div className="bg-data-depenses" style={{ width: `${carte.hours.semos_bar}%` }} />
             </div>
           </div>

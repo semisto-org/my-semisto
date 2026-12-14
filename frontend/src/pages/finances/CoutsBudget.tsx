@@ -73,10 +73,10 @@ function Contenu({ page }: { page: FinancesUnitCosts }) {
                     <td className="relative px-3 py-2 text-right align-top tabular-nums text-encre-douce">
                       <Valeur value={r.participants} calcul={null} />
                     </td>
-                    <td className="relative px-3 py-2 text-right align-top tabular-nums text-ton-succes">
+                    <td className="relative px-3 py-2 text-right align-top tabular-nums text-encre">
                       <Valeur {...r.revenue_pp} />
                     </td>
-                    <td className="relative px-3 py-2 text-right align-top tabular-nums text-ton-erreur">
+                    <td className="relative px-3 py-2 text-right align-top tabular-nums text-encre">
                       <Valeur {...r.cost_pp} />
                     </td>
                     <td className={`relative py-2 pl-3 text-right align-top font-bold tabular-nums ${r.margin_pp.negative ? "text-ton-erreur" : "text-encre"}`}>
@@ -163,14 +163,14 @@ function Contenu({ page }: { page: FinancesUnitCosts }) {
                   </span>
                   <span className="font-semibold text-encre">{p.label}</span>
                   <span className="flex-1" />
-                  <span className="text-sm tabular-nums text-ton-succes">{p.revenues}</span>
-                  <span className="text-sm tabular-nums text-ton-erreur">{p.expenses}</span>
+                  <span className="text-sm tabular-nums text-encre">{p.revenues}</span>
+                  <span className="text-sm tabular-nums text-encre">{p.expenses}</span>
                   <span className={`text-sm font-bold tabular-nums ${p.negative ? "text-ton-erreur" : "text-encre"}`}>{p.result}</span>
                 </summary>
                 <ul className="m-0 list-none divide-y divide-encre/7 border-t border-encre/7 px-4 py-0">
                   {p.lines.map((l, i) => (
                     <li key={i} className="flex items-baseline gap-3 py-2 text-sm">
-                      <span className={`w-20 flex-none text-xs font-semibold uppercase tracking-[0.08em] ${l.kind === "revenue" ? "text-ton-succes" : "text-ton-erreur"}`}>
+                      <span className={`w-20 flex-none text-xs font-semibold uppercase tracking-[0.08em] text-encre-douce`}>
                         {l.kind_label}
                       </span>
                       <span className="min-w-0 flex-1 break-words text-encre">{l.category}</span>

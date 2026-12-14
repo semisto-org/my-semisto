@@ -83,7 +83,7 @@ function Contenu({ page }: { page: FinancesOverview }) {
         <div className={tuile} data-testid="kpi-outstanding">
           <span className={etiquette}>{kpis.outstanding.label}</span>
           {[
-            { k: kpis.outstanding.to_collect, ton: "text-ton-succes" },
+            { k: kpis.outstanding.to_collect, ton: "text-encre" },
             { k: kpis.outstanding.to_pay, ton: "text-ton-erreur" },
           ].map(({ k, ton }) => (
             <div key={k.label} className="flex flex-wrap items-baseline justify-between gap-x-2">
@@ -108,7 +108,7 @@ function Contenu({ page }: { page: FinancesOverview }) {
             <ul className="m-0 mt-3 list-none divide-y divide-encre/7 p-0">
               {moves.items.map((m, i) => (
                 <li key={i} className="flex items-baseline gap-4 py-2.5">
-                  <span className={`w-24 flex-none text-right font-semibold tabular-nums sm:w-28 ${m.positive ? "text-ton-succes" : "text-ton-erreur"}`}>{m.amount}</span>
+                  <span className={`w-24 flex-none text-right font-semibold tabular-nums sm:w-28 ${m.positive ? "text-encre" : "text-ton-erreur"}`}>{m.amount}</span>
                   <span className="min-w-0 break-words text-sm leading-snug text-encre">{m.label}</span>
                 </li>
               ))}
@@ -137,7 +137,7 @@ function Contenu({ page }: { page: FinancesOverview }) {
         <dl className="m-0 mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {trust.items.map((item) => (
             <div key={item.label} className="flex flex-col-reverse">
-              <dt className="text-sm text-texte-discret">{item.label}</dt>
+              <dt className="text-sm text-encre-douce">{item.label}</dt>
               <dd className="m-0 text-2xl font-semibold tabular-nums text-encre">{item.value}</dd>
             </div>
           ))}
@@ -179,7 +179,7 @@ function Courbe({ chart }: { chart: NonNullable<FinancesOverview["chart"]> }) {
           <line x1={0} x2={chart.width} y1={chart.threshold_y} y2={chart.threshold_y} className="stroke-alerte" strokeWidth={1.5} strokeDasharray="5 5" />
         )}
         {chart.line && <path d={chart.line} fill="none" className="stroke-prune" strokeWidth={2.5} strokeLinejoin="round" strokeLinecap="round" />}
-        {chart.projection && <path d={chart.projection} fill="none" className="stroke-prune/60" strokeWidth={2.5} strokeDasharray="7 6" strokeLinecap="round" />}
+        {chart.projection && <path d={chart.projection} fill="none" className="stroke-prune" strokeWidth={2.5} strokeDasharray="7 6" strokeLinecap="round" />}
         {chart.now && <circle cx={chart.now.x} cy={chart.now.y} r={5} className="fill-prune stroke-white" strokeWidth={2} />}
         {chart.labels.map((label, i) => (
           <text key={i} x={label.x} y={chart.height + 26} textAnchor="middle" fontSize={13} className={label.projected ? "fill-prune" : "fill-texte-discret"}>
@@ -201,11 +201,11 @@ function Barres({ bars }: { bars: NonNullable<FinancesOverview["bars"]> }) {
         </h2>
         <div className="flex-1" />
         <span className="inline-flex items-center gap-1.5 text-sm text-texte-discret">
-          <span aria-hidden="true" className="h-2.5 w-2.5 rounded-sm bg-ton-succes" />
+          <span aria-hidden="true" className="h-2.5 w-2.5 rounded-sm bg-data-recettes" />
           {bars.revenues}
         </span>
         <span className="inline-flex items-center gap-1.5 text-sm text-texte-discret">
-          <span aria-hidden="true" className="h-2.5 w-2.5 rounded-sm bg-tuile-rose" />
+          <span aria-hidden="true" className="h-2.5 w-2.5 rounded-sm bg-data-depenses ring-1 ring-encre" />
           {bars.expenses}
         </span>
       </div>
@@ -213,8 +213,8 @@ function Barres({ bars }: { bars: NonNullable<FinancesOverview["bars"]> }) {
         {bars.items.map((bar, i) => (
           <li key={i} className="flex h-full min-w-0 flex-1 items-end justify-center gap-0.5" title={bar.tip}>
             <span className="sr-only">{bar.tip}</span>
-            <span aria-hidden="true" className="w-2 rounded-t bg-ton-succes sm:w-3" style={{ height: bar.revenues_px }} />
-            <span aria-hidden="true" className="w-2 rounded-t bg-tuile-rose sm:w-3" style={{ height: bar.expenses_px }} />
+            <span aria-hidden="true" className="w-2 rounded-t bg-data-recettes sm:w-3" style={{ height: bar.revenues_px }} />
+            <span aria-hidden="true" className="w-2 rounded-t bg-data-depenses ring-1 ring-encre sm:w-3" style={{ height: bar.expenses_px }} />
           </li>
         ))}
       </ul>

@@ -9,7 +9,7 @@ import { useFocusALArrivee } from "../projet/annonceDArrivee";
 
 export const focus = "focus-visible:outline-2 focus-visible:outline-prune";
 export const carte = "rounded-[22px] bg-white shadow-[0_1px_2px_rgba(26,26,26,.04),0_8px_24px_rgba(43,40,64,.06)]";
-export const saisie = `min-h-11 min-w-0 rounded-xl border border-encre/20 bg-white px-3 text-[15px] text-encre ${focus}`;
+export const saisie = `min-h-11 min-w-0 rounded-xl border border-filet-champ bg-white px-3 text-[15px] text-encre ${focus}`;
 export const bouton = `inline-flex min-h-11 items-center justify-center rounded-full bg-encre px-4 text-[15px] font-bold text-white hover:bg-encre-douce ${focus}`;
 const lien = `inline-flex min-h-11 items-center ${focus}`;
 

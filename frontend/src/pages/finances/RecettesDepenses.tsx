@@ -48,7 +48,7 @@ function Contenu({ page }: { page: FinancesLedger }) {
             <span className={etiquette}>{t.label}</span>
             <div
               className={`text-3xl font-semibold tracking-tight tabular-nums ${
-                t.key === "result" ? (t.negative ? "text-ton-erreur" : "text-ton-succes") : TOTAL_TONS[t.key]
+                t.key === "result" ? (t.negative ? "text-ton-erreur" : "text-encre") : TOTAL_TONS[t.key]
               }`}
             >
               <CalculPopover calcul={t.calcul} value={t.value} align="left" />
@@ -110,7 +110,7 @@ function Contenu({ page }: { page: FinancesLedger }) {
 
 function Categories({ lignes }: { lignes: NonNullable<FinancesLedger["lines"]>[number] }) {
   const id = `finances-lines-${lignes.key}-title`;
-  const barre = lignes.key === "revenues" ? "bg-ton-succes" : "bg-tuile-rose";
+  const barre = lignes.key === "revenues" ? "bg-data-recettes" : "bg-data-depenses ring-1 ring-encre";
   return (
     <section className={section} aria-labelledby={id} data-testid={`finances-lines-${lignes.key}`}>
       <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
