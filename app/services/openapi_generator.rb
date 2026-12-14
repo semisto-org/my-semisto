@@ -931,9 +931,20 @@ class OpenapiGenerator
                                                       "[{id, type, type_label (the type's name in the bearer's language), title (may be null), project, project_id}]" } },
       # v2 — l'accueil unique.
       "/home" => { "get" => { "summary" => "The v2 home for the bearer, all hubs merged: agir (unread messages, today's and overdue " \
-                                           "tasks, unread mentions), semaine (own events in the next 7 days), projets (own projects " \
-                                           "others touched in the last 7 days), hub (latest « Nouvelles du mois »), toi (Semos balance). " \
-                                           "An empty block is null. Every line carries hub_id." } },
+                                           "tasks, unread mentions), semaine (events I take part in or registered to through their form, " \
+                                           "in the next 7 days; each with video_url (the agenda's rule: the first link of the location, or of " \
+                                           "the notes with projecto; null for a cancelled event or a meeting marked over; the screen decides " \
+                                           "when to offer « Rejoindre »), duration_minutes (null all day or without an end) and registered), " \
+                                           "projets (own projects others touched in the last 7 days; each with detail, at most two of " \
+                                           "{kind messages|todos|documents, count, by (documents: who last edited)}, among recordings I can read), " \
+                                           "hub {news (latest « Nouvelles du mois », projecto), welcome (at most 3 directory newcomers of my hubs, projecto: " \
+                                           "{id, name, first_name, hub_id}), thanks (the latest mission thank with a note addressed to me, 14 days, projecto: " \
+                                           "{note, from, mission_id, at, hub_id}), playbook (a key page I have not read, projecto only: " \
+                                           "{recording_id, title, hub_id})}, toi {semos_cents (projecto in the wallet's hub), next_activity (my next Academy activity as a " \
+                                           "participant, projecto: {id, name, day}), marketplace_new (listings others published in my hubs in the last " \
+                                           "7 days; ASBL members with projecto)} and feedback ({user_id, hub_id} of the feedback recipient " \
+                                           "when I may write to them). Every field without content is null, a block without any is null. " \
+                                           "Every line carries hub_id." } },
       "/my/tasks" => { "post" => { "summary" => "Quick create from « Mes tâches » (QuickTask), in the hub of X-Hub-Id: title, destination project|meeting|reminder, due_on (project and reminder), project_id or schedule_entry_id. A project gets a to-do in its loose to-dos, assigned to me; a meeting gets an agenda point when I organize it, a proposal otherwise; a reminder is mine. 201 with the message the screen says; 422 invalid with messages. Scope projecto." },
                        "get" => { "summary" => "My open tasks, all hubs merged: assigned to-dos and cards, plus « ma journée » " \
                                                "(Up Next, flagged prioritaire), and open personal reminders. Every line carries hub_id." } },

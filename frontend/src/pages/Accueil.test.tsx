@@ -14,7 +14,7 @@ const ME = {
   },
 };
 
-const VIDE: Home = { date: "2026-11-30", hubs: [{ id: 1, name: "Semisto Wallonie" }], agir: null, semaine: null, projets: null, hub: null, toi: null };
+const VIDE: Home = { date: "2026-11-30", hubs: [{ id: 1, name: "Semisto Wallonie" }], agir: null, semaine: null, projets: null, hub: null, toi: null, feedback: null };
 
 const PLEIN: Home = {
   date: "2026-11-30",
@@ -31,22 +31,34 @@ const PLEIN: Home = {
     taches_en_retard: 1,
     taches_ouvertes: 40,
     autres_taches: 37,
-    mentions: [{ id: 7, actor: "Julie Collin", recording_id: 99, title: "Remorque", created_at: "2026-11-30T09:42:00Z", hub_id: 1 }],
+    mentions: [{ id: 7, actor: "Romane Collin", recording_id: 99, title: "Remorque", created_at: "2026-11-30T09:42:00Z", hub_id: 1 }],
     mentions_non_lues: 1,
   },
   semaine: [
-    { id: 21, title: "Réunion des bénévoles", starts_at: "2026-12-02T17:00:00Z", ends_at: null, all_day: false, cancelled: false, location: "Les 4 Sources", project: null, project_id: null, hub_id: 1 },
+    { id: 21, title: "Réunion des bénévoles", starts_at: "2026-12-02T17:00:00Z", ends_at: null, all_day: false, cancelled: false, location: "Les 4 Sources", project: null, project_id: null, hub_id: 1, video_url: null, duration_minutes: null, registered: false },
   ],
-  projets: { a_bouge: [{ id: 5, name: "Chantier participatif", hub_id: 1, evenements: 4, dernier: "2026-11-30T08:00:00Z" }], total: 3 },
-  hub: { recording_id: 50, titre: "Nouvelles de novembre", auteur: "Michael", publie_le: "2026-11-27T10:00:00Z", hub_id: 1 },
-  toi: { semos_cents: 2750 },
+  projets: { a_bouge: [{ id: 5, name: "Chantier participatif", hub_id: 1, evenements: 4, dernier: "2026-11-30T08:00:00Z", detail: [] }], total: 3 },
+  hub: { news: { recording_id: 50, titre: "Nouvelles de novembre", auteur: "Hector Fictif", publie_le: "2026-11-27T10:00:00Z", hub_id: 1 }, welcome: null, thanks: null, playbook: null },
+  toi: { semos_cents: 2750, next_activity: null, marketplace_new: null },
+  feedback: null,
 };
+
+const NOW = new Date("2026-11-30T11:15:00Z");
+const VISIO: Home["semaine"] = [
+  { id: 31, title: "Les midis de Semisto", starts_at: "2026-11-30T11:30:00Z", ends_at: "2026-11-30T12:15:00Z", all_day: false, cancelled: false, location: null, project: null, project_id: null, hub_id: 1, video_url: "https://meet.google.com/abc-defg-hij", duration_minutes: 45, registered: false },
+  { id: 32, title: "Chantier participatif", starts_at: "2026-12-05T08:00:00Z", ends_at: "2026-12-05T12:00:00Z", all_day: false, cancelled: false, location: "Beauvechain", project: null, project_id: null, hub_id: 1, video_url: null, duration_minutes: 240, registered: true },
+  { id: 33, title: "Visio de jeudi", starts_at: "2026-12-03T11:30:00Z", ends_at: null, all_day: false, cancelled: false, location: null, project: null, project_id: null, hub_id: 1, video_url: "https://meet.google.com/xyz-abcd-efg", duration_minutes: null, registered: false },
+];
 
 function stub(home: Home) {
   vi.stubGlobal(
     "fetch",
     vi.fn().mockImplementation((url: string) =>
-      Promise.resolve(new Response(JSON.stringify(url.endsWith("/home") ? { home } : ME), { status: 200 })),
+      Promise.resolve(
+        url.endsWith("/home") || url.endsWith("/me")
+          ? new Response(JSON.stringify(url.endsWith("/home") ? { home } : ME), { status: 200 })
+          : new Response(JSON.stringify({ error: { code: "not_found" } }), { status: 404 }),
+      ),
     ),
   );
 }
@@ -60,7 +72,13 @@ function renderAccueil() {
   );
 }
 
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.useRealTimers();
+});
+
+// Only Date is faked: React Query and the router keep their real timers.
+const figerLHeure = (at: Date) => vi.useFakeTimers({ now: at, toFake: ["Date"] });
 
 describe("Accueil", () => {
   it("la fête d'arrivée piège Tab, puis « Commencer » rend le focus au titre « Bonjour Léa »", async () => {
@@ -154,7 +172,7 @@ describe("Accueil", () => {
     expect(await screen.findByRole("link", { name: /Chantier participatif.*A bougé/ })).toHaveAttribute("href", "/projets/5");
     expect(screen.getByRole("link", { name: /Réunion des bénévoles/ })).toHaveAttribute("href", "/ouvrir/recording/21");
     expect(screen.getByRole("link", { name: "Lire la suite : Nouvelles de novembre" })).toHaveAttribute("href", "/news/50");
-    expect(screen.getByRole("link", { name: /Julie Collin t'a mentionné/ })).toHaveAttribute("href", "/ouvrir/notification/7");
+    expect(screen.getByRole("link", { name: /Romane Collin t'a mentionné/ })).toHaveAttribute("href", "/ouvrir/notification/7");
     expect(screen.getByRole("link", { name: /Mes Semos.*27,5 Semos/ })).toHaveAttribute("href", "/semos");
   });
 
@@ -174,5 +192,125 @@ describe("Accueil", () => {
     renderAccueil();
     expect(await screen.findByRole("alert")).toHaveTextContent("Impossible de charger ton accueil");
     expect(screen.getByRole("button", { name: "Réessayer" })).toBeInTheDocument();
+  });
+  it("ta semaine : « Visio · 45 min », « Rejoindre » within the hour, « tu es inscrit·e »", async () => {
+    figerLHeure(NOW);
+    stub({ ...PLEIN, semaine: VISIO });
+    renderAccueil();
+    const semaine = (await screen.findByRole("heading", { name: "Agenda" })).closest("section")!;
+    expect(within(semaine).getByRole("link", { name: /^Auj.*Les midis de Semisto/ })).toHaveTextContent("Visio · 45 min");
+    const rejoindre = within(semaine).getByRole("link", { name: "Rejoindre la visio « Les midis de Semisto »" });
+    expect(rejoindre).toHaveAttribute("href", "https://meet.google.com/abc-defg-hij");
+    expect(rejoindre).toHaveAttribute("target", "_blank");
+    expect(within(semaine).getByRole("link", { name: /^(?!Rejoindre).*Chantier participatif/ })).toHaveTextContent("Beauvechain · tu es inscrit·e");
+    // Another day: the video link waits for its day.
+    expect(within(semaine).getByRole("link", { name: /^(?!Rejoindre).*Visio de jeudi/ })).toHaveTextContent("Visio");
+    expect(within(semaine).queryByRole("link", { name: /Rejoindre la visio « Visio de jeudi »/ })).not.toBeInTheDocument();
+  });
+
+  it("ta semaine : no « Rejoindre » more than an hour before", async () => {
+    figerLHeure(new Date("2026-11-30T08:00:00Z"));
+    stub({ ...PLEIN, semaine: VISIO });
+    renderAccueil();
+    await screen.findByRole("heading", { name: "Agenda" });
+    expect(screen.queryByRole("link", { name: /Rejoindre la visio/ })).not.toBeInTheDocument();
+  });
+
+  it("maintenant : the event under way opens the page, with « Rejoindre »", async () => {
+    figerLHeure(new Date("2026-11-30T11:45:00Z"));
+    stub({ ...PLEIN, semaine: VISIO });
+    renderAccueil();
+    const maintenant = await screen.findByRole("region", { name: "Maintenant" });
+    expect(maintenant).toHaveTextContent(/Maintenant · jusqu'à 13:15/);
+    expect(within(maintenant).getByRole("link", { name: "Rejoindre la visio « Les midis de Semisto »" })).toBeInTheDocument();
+  });
+
+  it("maintenant : absent when nothing is under way", async () => {
+    figerLHeure(NOW);
+    stub({ ...PLEIN, semaine: VISIO });
+    renderAccueil();
+    await screen.findByRole("heading", { name: "Agenda" });
+    expect(screen.queryByRole("region", { name: "Maintenant" })).not.toBeInTheDocument();
+  });
+
+  it("ce qui a bougé : what moved, instead of « A bougé »", async () => {
+    stub({
+      ...PLEIN,
+      projets: { a_bouge: [{ ...PLEIN.projets!.a_bouge[0]!, detail: [{ kind: "messages", count: 2 }, { kind: "documents", count: 1, by: "Hector" }] }], total: 3 },
+    });
+    renderAccueil();
+    const lien = await screen.findByRole("link", { name: /Chantier participatif.*nouveaux messages/ });
+    expect(lien).toHaveTextContent("2 nouveaux messages · 1 document modifié par Hector");
+    expect(lien).not.toHaveTextContent("A bougé");
+  });
+
+  it("la vie du hub : bienvenue, merci et Playbook, each only with content", async () => {
+    stub({
+      ...PLEIN,
+      hub: {
+        news: null,
+        welcome: [
+          { id: 1, name: "Ondine Fictive", first_name: "Ondine", hub_id: 1 },
+          { id: 2, name: "Basile Fictif", first_name: "Basile", hub_id: 1 },
+          { id: 3, name: "Capucine Fictive", first_name: "Capucine", hub_id: 1 },
+        ],
+        thanks: { note: "Merci pour l'accueil de samedi.", from: "Gaspard", mission_id: 8, at: "2026-11-29T10:00:00Z", hub_id: 1 },
+        playbook: { recording_id: 70, title: "Accueillir un nouveau bénévole", hub_id: 1 },
+      },
+    });
+    renderAccueil();
+    await screen.findByRole("heading", { name: "La vie du hub" });
+    expect(screen.queryByRole("link", { name: /Lire la suite/ })).not.toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 3, name: "Bienvenue à" }).closest("section")).toHaveTextContent("Ondine, Basile et Capucine ont rejoint le hub");
+    const merci = screen.getByRole("heading", { level: 3, name: "Un merci pour toi" }).closest("section")!;
+    expect(merci).toHaveTextContent("« Merci pour l'accueil de samedi. »");
+    expect(merci).toHaveTextContent("De Gaspard");
+    expect(screen.getByRole("link", { name: "Lire la page : Accueillir un nouveau bénévole" })).toHaveAttribute("href", "/ouvrir/recording/70");
+  });
+
+  it("la vie du hub : a single newcomer « a rejoint », no empty card", async () => {
+    stub({ ...PLEIN, hub: { ...PLEIN.hub!, welcome: [{ id: 1, name: "Ondine Fictive", first_name: "Ondine", hub_id: 1 }] } });
+    renderAccueil();
+    expect(await screen.findByText("Ondine a rejoint le hub")).toBeInTheDocument();
+    for (const titre of ["Un merci pour toi", "Playbook · à lire"]) expect(screen.queryByRole("heading", { name: titre })).not.toBeInTheDocument();
+  });
+
+  it("ton espace : next activity and marketplace, hidden without content", async () => {
+    stub({ ...PLEIN, toi: { semos_cents: null, next_activity: { id: 9, name: "Greffe en fente", day: "2027-01-09" }, marketplace_new: 2 } });
+    renderAccueil();
+    await screen.findByRole("heading", { name: "Ton espace" });
+    expect(screen.getByRole("link", { name: /Prochaine activité.*Greffe en fente · sam\. 9 janv\./ })).toHaveAttribute("href", "/member/activities/9");
+    expect(screen.getByRole("link", { name: /Marketplace.*2 nouvelles annonces/ })).toHaveAttribute("href", "/marketplace");
+    expect(screen.queryByText("Mes Semos")).not.toBeInTheDocument();
+  });
+
+  it("écris-nous : opens the direct conversation with the feedback recipient", async () => {
+    const appels: string[] = [];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockImplementation((url: string, init?: RequestInit) => {
+        appels.push(`${init?.method ?? "GET"} ${url}`);
+        if (url.endsWith("/my/messaging/pings")) return Promise.resolve(new Response(JSON.stringify({ conversation: { lieu: "direct", id: 44 } }), { status: 201 }));
+        if (url.endsWith("/home")) return Promise.resolve(new Response(JSON.stringify({ home: { ...PLEIN, feedback: { user_id: 3, hub_id: 1 } } }), { status: 200 }));
+        if (url.endsWith("/me")) return Promise.resolve(new Response(JSON.stringify(ME), { status: 200 }));
+        return Promise.resolve(new Response(JSON.stringify({ error: { code: "not_found" } }), { status: 404 }));
+      }),
+    );
+    const router = createMemoryRouter(routes, { initialEntries: ["/"] });
+    render(
+      <QueryClientProvider client={makeQueryClient()}>
+        <RouterProvider router={router} />
+      </QueryClientProvider>,
+    );
+    fireEvent.click(await screen.findByRole("button", { name: "Écris-nous." }));
+    await vi.waitFor(() => expect(router.state.location.pathname).toMatch(/messagerie/));
+    expect(appels).toContain("POST /api/v1/my/messaging/pings");
+  });
+
+  it("écris-nous : absent without a recipient", async () => {
+    stub(PLEIN);
+    renderAccueil();
+    await screen.findByRole("heading", { name: "Ce qui t'attend" });
+    expect(screen.queryByRole("button", { name: "Écris-nous." })).not.toBeInTheDocument();
   });
 });
