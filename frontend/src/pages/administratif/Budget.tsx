@@ -1033,7 +1033,7 @@ function Notes({
             aria-describedby={
               enregistrement.erreur ? `${id}-erreur` : undefined
             }
-            className={`max-w-3xl rounded-xl border border-encre/10 bg-white px-3 py-2 text-[15px] font-normal text-encre read-only:bg-fond-vide ${focus}`}
+            className={`max-w-3xl rounded-xl border border-filet-champ bg-white px-3 py-2 text-[15px] font-normal text-encre read-only:bg-fond-vide ${focus}`}
           />
         </label>
         <Refus

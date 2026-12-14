@@ -186,7 +186,7 @@ function Recherche({ valeur, emis }: { valeur: string; emis: number }) {
         value={q}
         onChange={(e) => setQ(e.target.value)}
         placeholder={ECRAN.recherche}
-        className={`min-h-11 min-w-0 flex-[1_1_16rem] rounded-xl border border-encre/10 bg-white px-3 text-[15px] text-encre ${focus}`}
+        className={`min-h-11 min-w-0 flex-[1_1_16rem] rounded-xl border border-filet-champ bg-white px-3 text-[15px] text-encre ${focus}`}
       />
       <button type="submit" className={`${bouton} bg-encre text-white`}>
         Rechercher
@@ -780,7 +780,7 @@ function Envoi({
               min={fiche.issue_date ?? undefined}
               max={aujourdhuiLocal()}
               onChange={(e) => setDate(e.target.value)}
-              className={`min-h-11 rounded-xl border border-encre/10 bg-white px-3 text-[15px] text-encre ${focus}`}
+              className={`min-h-11 rounded-xl border border-filet-champ bg-white px-3 text-[15px] text-encre ${focus}`}
             />
           </label>
           <div className="flex gap-2">

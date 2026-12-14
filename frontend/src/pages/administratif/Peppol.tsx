@@ -798,7 +798,7 @@ function Recherche({
             value={texte}
             onChange={(e) => setTexte(e.target.value)}
             placeholder="Nom, fournisseur, référence ou montant"
-            className={`min-h-11 w-full rounded-xl border border-encre/10 bg-white px-3 text-[15px] text-encre ${focus}`}
+            className={`min-h-11 w-full rounded-xl border border-filet-champ bg-white px-3 text-[15px] text-encre ${focus}`}
           />
         </label>
         <button type="submit" className={secondaire}>

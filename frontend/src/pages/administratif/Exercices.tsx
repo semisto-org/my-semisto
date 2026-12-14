@@ -633,7 +633,7 @@ function Rouvrir({ fiche, reussi }: { fiche: FicheExercice; reussi: (r: Resultat
               aria-required="true"
               aria-invalid={erreur ? true : undefined}
               aria-describedby={erreur ? `${id}-erreur` : undefined}
-              className={`rounded-xl border border-encre/10 bg-white px-3 py-2 text-[15px] font-normal text-encre ${focus}`}
+              className={`rounded-xl border border-filet-champ bg-white px-3 py-2 text-[15px] font-normal text-encre ${focus}`}
             />
           </label>
           <Refus id={`${id}-erreur`} message={erreur} />
@@ -725,7 +725,7 @@ function Approbation({ fiche, poser }: { fiche: FicheExercice; poser: (r: Result
               type="date"
               value={depot}
               onChange={(e) => setDepot(e.target.value)}
-              className={`min-h-11 rounded-xl border border-encre/10 bg-white px-3 text-[15px] font-normal text-encre ${focus}`}
+              className={`min-h-11 rounded-xl border border-filet-champ bg-white px-3 text-[15px] font-normal text-encre ${focus}`}
             />
           </label>
           <label className="flex min-h-11 items-center gap-2 text-sm text-encre">
@@ -812,7 +812,7 @@ function Annexe({ fiche, titreId, aller, annoncer, onFermer }: { fiche: FicheExe
                   value={postes[p.cle] ?? ""}
                   readOnly={!modifiable}
                   onChange={(e) => setPostes((v) => ({ ...v, [p.cle]: e.target.value }))}
-                  className={`min-h-11 w-36 rounded-xl border border-encre/10 bg-white px-3 text-right tabular-nums text-[15px] read-only:bg-fond-vide ${focus}`}
+                  className={`min-h-11 w-36 rounded-xl border border-filet-champ bg-white px-3 text-right tabular-nums text-[15px] read-only:bg-fond-vide ${focus}`}
                 />
               </label>
             ),
@@ -828,7 +828,7 @@ function Annexe({ fiche, titreId, aller, annoncer, onFermer }: { fiche: FicheExe
             onChange={(e) => setTextes((v) => ({ ...v, [t.cle]: e.target.value }))}
             rows={t.cle === "regles_evaluation" ? 6 : 3}
             aria-describedby={t.aide ? `${id}-${t.cle}` : undefined}
-            className={`rounded-xl border border-encre/10 bg-white px-3 py-2 text-[15px] font-normal text-encre read-only:bg-fond-vide ${focus}`}
+            className={`rounded-xl border border-filet-champ bg-white px-3 py-2 text-[15px] font-normal text-encre read-only:bg-fond-vide ${focus}`}
           />
           {t.aide && (
             <span id={`${id}-${t.cle}`} className="font-normal text-texte-discret">

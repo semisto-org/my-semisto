@@ -967,7 +967,7 @@ export function Suppression({
                 rows={2}
                 aria-invalid={erreur ? true : undefined}
                 aria-describedby={erreur ? `${id}-erreur` : undefined}
-                className={`rounded-xl border border-encre/10 bg-white px-3 py-2 text-[15px] font-normal text-encre ${focus}`}
+                className={`rounded-xl border border-filet-champ bg-white px-3 py-2 text-[15px] font-normal text-encre ${focus}`}
               />
             </label>
           )}

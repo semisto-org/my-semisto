@@ -61,7 +61,7 @@ function Contenu({ listing: l }: { listing: ListingClients }) {
           <select
             value={String(l.year)}
             onChange={(e) => changerAnnee(e.target.value)}
-            className={`min-h-11 rounded-xl border border-encre/10 bg-white px-3 text-[15px] text-encre ${focus}`}
+            className={`min-h-11 rounded-xl border border-filet-champ bg-white px-3 text-[15px] text-encre ${focus}`}
             data-testid="listing-annee"
           >
             {l.years.map((a) => (
