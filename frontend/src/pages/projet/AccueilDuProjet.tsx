@@ -124,7 +124,7 @@ export function AccueilDuProjet() {
           </h1>
           {donnees && <Etoile projet={donnees.projet} annoncer={annoncerArrivee} />}
           {donnees?.projet.read_only && <span className={`${pastille} bg-tuile-ble text-ton-attention`}>Lecture seule</span>}
-          {donnees?.projet.archived && <span className={`${pastille} bg-tuile-lavande text-encre-douce`}>Archivé</span>}
+          {donnees?.projet.archived && <span className={`${pastille} bg-encre/7 text-encre-douce`}>Archivé</span>}
           {donnees?.projet.archived && donnees.projet.gerer && !donnees.projet.read_only && (
             <Desarchiver projet={donnees.projet} annoncer={annoncerArrivee} titre={titre} />
           )}
@@ -599,7 +599,7 @@ function AjouterUnOutilDeLaPage({ projet, annoncer }: { projet: Donnees["projet"
               Chargement des outils…
             </p>
           ) : reglages.isError || !reglages.data ? (
-            <p role="alert" className="m-0 text-sm font-bold text-ton-erreur">
+            <p role="alert" className="m-0 text-sm font-bold text-alerte">
               Impossible de charger les outils.
             </p>
           ) : reglages.data.ajoutables.length === 0 ? (
@@ -816,7 +816,7 @@ function GestesDuProjet({
         </p>
       )}
       {alerte && (
-        <p role="alert" className="m-0 text-sm font-bold text-ton-erreur">
+        <p role="alert" className="m-0 text-sm font-bold text-alerte">
           {alerte}
         </p>
       )}
@@ -851,7 +851,7 @@ function Desarchiver({ projet, annoncer, titre }: { projet: Donnees["projet"]; a
         Désarchiver
       </button>
       {alerte && (
-        <span role="alert" className="text-sm font-bold text-ton-erreur">
+        <span role="alert" className="text-sm font-bold text-alerte">
           Le projet n'a pas pu être désarchivé. Réessaie.
         </span>
       )}

@@ -44,7 +44,7 @@ export const enPhrase = (noms: string[]) => (noms.length < 2 ? (noms[0] ?? "") :
 //     accès porté par un groupe) est dit d'avance, à la place du bouton ;
 //   · qui n'est pas admin du hub lit à qui demander.
 
-const titreCarte = "m-0 text-lg font-black text-brand-800";
+const titreCarte = "m-0 text-lg font-black text-encre";
 const pastille = "rounded-full px-2 py-0.5 text-xs font-bold";
 const ROLES: Record<RoleProjet, string> = { admin: "Admin du projet", member: "Membre" };
 
@@ -103,7 +103,7 @@ export function PersonnesDuProjet() {
       <nav aria-label="Fil d'Ariane" className="flex flex-wrap items-center gap-x-2 text-sm">
         <Link
           to={valide ? `/projets/${projetId}` : "/projets"}
-          className={`inline-flex min-h-11 min-w-0 items-center gap-1 font-bold text-brand-700 no-underline [overflow-wrap:anywhere] hover:underline ${focus}`}
+          className={`inline-flex min-h-11 min-w-0 items-center gap-1 font-bold text-prune no-underline [overflow-wrap:anywhere] hover:underline ${focus}`}
         >
           <span aria-hidden="true">←</span>
           {d?.projet.name ?? (valide ? "Le projet" : "Projets")}
@@ -113,9 +113,9 @@ export function PersonnesDuProjet() {
         Personnes du projet
       </h1>
       {ferme ? (
-        <p className="m-0 text-loam-700">
+        <p className="m-0 text-encre-douce">
           Ce projet est introuvable, ou tu n'y as pas accès.{" "}
-          <Link to="/projets" className={`font-bold text-brand-700 underline ${focus}`}>
+          <Link to="/projets" className={`font-bold text-prune underline ${focus}`}>
             Voir les projets
           </Link>
         </p>
@@ -124,12 +124,12 @@ export function PersonnesDuProjet() {
       ) : requete.isError ? (
         <div role="alert" className="flex flex-wrap items-center gap-3">
           <p className="m-0">Impossible de charger les personnes du projet.</p>
-          <button type="button" onClick={() => void requete.refetch().finally(() => h1.current?.focus())} className={`${bouton} bg-brand-600 text-white`}>
+          <button type="button" onClick={() => void requete.refetch().finally(() => h1.current?.focus())} className={`${bouton} bg-encre text-white`}>
             Réessayer
           </button>
         </div>
       ) : (
-        <p role="status" className="text-loam-500">
+        <p role="status" className="text-texte-discret">
           Chargement des personnes…
         </p>
       )}
@@ -150,7 +150,7 @@ function Contenu({ d }: { d: Donnees }) {
       {d.peut_ajouter && <Ajouter d={d} annoncer={annoncer} />}
       <Groupes d={d} annoncer={annoncer} />
       {!d.admin_du_hub && d.admins_du_hub.length > 0 && (
-        <p className="m-0 text-sm text-loam-700">
+        <p className="m-0 text-sm text-encre-douce">
           Seuls les admins du hub ajoutent ou retirent quelqu'un ici. Être propriétaire du projet n'y donne pas droit. Pour un changement, demande
           à {enPhrase(d.admins_du_hub.map((a) => a.name))}.
         </p>
@@ -248,7 +248,7 @@ function Membres({ d, annoncer }: Section) {
         Membres du projet
       </h2>
       {d.membres.length === 0 ? (
-        <p className="m-0 text-loam-700">Personne n'est encore membre de ce projet.</p>
+        <p className="m-0 text-encre-douce">Personne n'est encore membre de ce projet.</p>
       ) : (
         <ul className="m-0 flex list-none flex-col divide-y divide-loam-200 p-0">
           {d.membres.map((m) => {
@@ -263,15 +263,15 @@ function Membres({ d, annoncer }: Section) {
                   <span aria-hidden="true" className="flex-none">
                     <Avatar name={m.name} size={36} />
                   </span>
-                  <span className="min-w-0 flex-1 basis-40 font-bold text-loam-900 [overflow-wrap:anywhere]">
-                    <NomDePersonne id={m.id} name={m.name} hubId={d.projet.hub_id} className="inline-flex min-h-11 items-center text-loam-900" />
-                    {m.moi && <span className="font-normal text-loam-600"> (toi)</span>}
-                    {m.email && <span className="block text-sm font-normal text-loam-700 [overflow-wrap:anywhere]">{m.email}</span>}
+                  <span className="min-w-0 flex-1 basis-40 font-bold text-encre [overflow-wrap:anywhere]">
+                    <NomDePersonne id={m.id} name={m.name} hubId={d.projet.hub_id} className="inline-flex min-h-11 items-center text-encre" />
+                    {m.moi && <span className="font-normal text-texte-discret"> (toi)</span>}
+                    {m.email && <span className="block text-sm font-normal text-encre-douce [overflow-wrap:anywhere]">{m.email}</span>}
                   </span>
                   <span className="flex flex-wrap gap-1.5">
-                    {m.createur && <span className={`${pastille} bg-humus-100 text-humus-700`}>Propriétaire</span>}
+                    {m.createur && <span className={`${pastille} bg-tuile-ble text-ton-attention`}>Propriétaire</span>}
                     {!choixRole && (
-                      <span className={`${pastille} ${m.role === "admin" ? "bg-brand-50 text-brand-700" : "bg-loam-100 text-loam-700"}`}>{ROLES[m.role]}</span>
+                      <span className={`${pastille} ${m.role === "admin" ? "bg-tuile-lavande text-prune" : "bg-encre/7 text-encre-douce"}`}>{ROLES[m.role]}</span>
                     )}
                     {m.admin_hub && <span className={`${pastille} bg-loam-800 text-white`}>Admin du hub</span>}
                   </span>
@@ -341,7 +341,7 @@ function Membres({ d, annoncer }: Section) {
                         {m.moi ? "Quitter ce projet" : <span>Retirer<span className="sr-only"> {m.name}</span> du projet</span>}
                       </button>
                     )}
-                    {motif && <p className="m-0 text-sm text-loam-700">{motif}</p>}
+                    {motif && <p className="m-0 text-sm text-encre-douce">{motif}</p>}
                   </div>
                 )}
                 {confirmer === m.id && (
@@ -364,14 +364,14 @@ function Membres({ d, annoncer }: Section) {
         </ul>
       )}
       {alerte && (
-        <p key={nAlerte} role="alert" className="m-0 rounded-lg bg-red-50 p-3 text-sm font-bold text-red-700">
+        <p key={nAlerte} role="alert" className="m-0 rounded-lg bg-red-50 p-3 text-sm font-bold text-alerte">
           {alerte}
         </p>
       )}
       {d.admin_du_hub && (
         <p className={aide}>
           Le rôle choisi ici est celui du projet.{" "}
-          <Link to="/hub/reglages/personnes" className={`inline-flex min-h-11 items-center font-bold text-brand-700 underline ${focus}`}>
+          <Link to="/hub/reglages/personnes" className={`inline-flex min-h-11 items-center font-bold text-prune underline ${focus}`}>
             Changer le rôle dans le hub
           </Link>
         </p>
@@ -403,7 +403,7 @@ function MesNotifications({ d, annoncer }: Section) {
               onSuccess: (n) => annoncer(n ? "Notifications activées pour ce projet." : "Notifications désactivées pour ce projet."),
             });
           }}
-          className={`${bouton} ${actives ? "bg-brand-600 text-white" : "bg-white text-loam-800 ring-1 ring-inset ring-loam-300"}`}
+          className={`${bouton} ${actives ? "bg-encre text-white" : "bg-white text-encre ring-1 ring-inset ring-encre/14"}`}
         >
           {/* Le nom reste constant ; l'état se lit par aria-checked. */}
           <span aria-hidden="true">{actives ? "Notifications activées" : "Notifications désactivées"}</span>
@@ -413,7 +413,7 @@ function MesNotifications({ d, annoncer }: Section) {
         </p>
       </div>
       {basculer.isError && (
-        <p key={basculer.submittedAt} role="alert" className="m-0 text-sm font-bold text-red-700">
+        <p key={basculer.submittedAt} role="alert" className="m-0 text-sm font-bold text-alerte">
           Le réglage n'a pas pu être changé. Réessaie dans un instant.
         </p>
       )}
@@ -493,7 +493,7 @@ function Ajouter({ d, annoncer }: Section) {
             onChange={(x) => (setChoisis(x), setErreur(null))}
           />
         ) : (
-          <p className="m-0 text-sm text-loam-700">Toutes les personnes du hub font déjà partie du projet.</p>
+          <p className="m-0 text-sm text-encre-douce">Toutes les personnes du hub font déjà partie du projet.</p>
         )}
         {d.admin_du_hub && (
           <>
@@ -528,17 +528,17 @@ function Ajouter({ d, annoncer }: Section) {
           </>
         )}
         {erreur && (
-          <p key={nErreurs} role="alert" className="m-0 text-sm font-bold text-red-700">
+          <p key={nErreurs} role="alert" className="m-0 text-sm font-bold text-alerte">
             {erreur}
           </p>
         )}
         {alerte && (
-          <p key={nAlerte} role="alert" className="m-0 rounded-lg bg-red-50 p-3 text-sm font-bold text-red-700">
+          <p key={nAlerte} role="alert" className="m-0 rounded-lg bg-red-50 p-3 text-sm font-bold text-alerte">
             {alerte}
           </p>
         )}
         <div>
-          <button type="submit" aria-disabled={occupe || undefined} className={`${bouton} bg-brand-600 text-white aria-disabled:opacity-60`}>
+          <button type="submit" aria-disabled={occupe || undefined} className={`${bouton} bg-encre text-white aria-disabled:opacity-60`}>
             {occupe ? "Ajout…" : "Ajouter au projet"}
           </button>
         </div>

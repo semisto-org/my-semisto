@@ -171,7 +171,7 @@ export function Taches() {
               titre.current?.focus();
               void requete.refetch();
             }}
-            className={`${bouton} bg-vert-action px-4 text-white focus-visible:outline-offset-2`}
+            className={`${bouton} bg-encre px-4 text-white hover:bg-encre-douce focus-visible:outline-offset-2`}
           >
             Réessayer
           </button>
@@ -505,7 +505,7 @@ function Tableau({ donnees, onVider, titre }: { donnees: TachesDuProjet; onVider
         />
       )}
       {erreurOrdre && (
-        <p role="alert" className="m-0 text-sm font-bold text-ton-erreur">
+        <p role="alert" className="m-0 text-sm font-bold text-alerte">
           {erreurOrdre}
         </p>
       )}
@@ -544,7 +544,7 @@ function Tableau({ donnees, onVider, titre }: { donnees: TachesDuProjet; onVider
                 : "Afficher la liste terminée"}
           </button>
           {erreurTerminees && (
-            <p id={`erreur-terminees-${todoset.id}`} role="alert" className="m-0 text-sm font-bold text-ton-erreur">
+            <p id={`erreur-terminees-${todoset.id}`} role="alert" className="m-0 text-sm font-bold text-alerte">
               {erreurTerminees}
             </p>
           )}
@@ -597,7 +597,7 @@ function GestesDeLOutil({ todoset }: { todoset: TodosetProjet }) {
         Copier le lien
       </button>
       {erreur && (
-        <p role="alert" className="m-0 basis-full text-sm font-bold text-ton-erreur">
+        <p role="alert" className="m-0 basis-full text-sm font-bold text-alerte">
           {erreur}
         </p>
       )}
@@ -730,7 +730,7 @@ function Liste({
         </div>
       ))}
       {erreurGroupes && (
-        <p role="alert" className="m-0 text-sm font-bold text-ton-erreur">
+        <p role="alert" className="m-0 text-sm font-bold text-alerte">
           {erreurGroupes}
         </p>
       )}
@@ -762,7 +762,7 @@ function ListeSeule({ liste }: { liste: ListeTaches }) {
       {!avecGroupes && ajout}
       {liste.terminees.length > 0 && (
         <section aria-labelledby={`accomplies-${liste.id}`} className="mt-4 flex flex-col">
-          <h2 id={`accomplies-${liste.id}`} tabIndex={-1} className={`m-0 text-sm font-bold uppercase tracking-wide text-feuille-700 ${titreFocus}`}>
+          <h2 id={`accomplies-${liste.id}`} tabIndex={-1} className={`m-0 text-sm font-bold uppercase tracking-wide text-ton-succes ${titreFocus}`}>
             Accomplies
           </h2>
           <Lignes taches={liste.terminees} replis={[`accomplies-${liste.id}`, `ajout-${liste.id}`]} />
@@ -851,7 +851,7 @@ function NouvelleListe({ donnees }: { donnees: TodosetProjet }) {
           ref={declencheur}
           type="button"
           onClick={() => setOuvert(true)}
-          className={`${bouton} bg-vert-action px-4 text-white focus-visible:outline-offset-2`}
+          className={`${bouton.replace("rounded-full", "rounded-icone")} bg-vert-action px-4 text-white hover:bg-vert-action-fort focus-visible:outline-offset-2`}
         >
           Nouvelle liste
         </button>
@@ -887,10 +887,10 @@ function NouvelleListe({ donnees }: { donnees: TodosetProjet }) {
           aria-invalid={erreur ? true : undefined}
           aria-describedby={erreur ? `${ids}-erreur` : undefined}
           onChange={(e) => setNom(e.target.value)}
-          className={`min-h-11 w-full min-w-0 rounded-lg border border-loam-400 bg-white px-3 text-base font-bold text-encre sm:text-[15px] ${focusable}`}
+          className={`min-h-11 w-full min-w-0 rounded-lg border border-filet-champ bg-white px-3 text-base font-bold text-encre sm:text-[15px] ${focusable}`}
         />
         {erreur && (
-          <p key={nErreur} id={`${ids}-erreur`} role="alert" className="m-0 text-sm font-bold text-ton-erreur">
+          <p key={nErreur} id={`${ids}-erreur`} role="alert" className="m-0 text-sm font-bold text-alerte">
             {erreur}
           </p>
         )}
@@ -956,7 +956,7 @@ function Ligne({ t, voisines, replis, conteneurId }: { t: TacheProjet; voisines:
   const boite = (
     <span
       aria-hidden="true"
-      className={`flex h-5 w-5 items-center justify-center rounded-md border-2 text-xs font-black ${cochee ? "border-feuille-500 bg-feuille-500 text-white" : "border-loam-400"}`}
+      className={`flex h-5 w-5 items-center justify-center rounded-md border-2 text-xs font-black ${cochee ? "border-ton-succes/40 bg-feuille-500 text-white" : "border-loam-400"}`}
     >
       {cochee ? "✓" : ""}
     </span>
@@ -1002,7 +1002,7 @@ function Ligne({ t, voisines, replis, conteneurId }: { t: TacheProjet; voisines:
         </LienTache>
         <Badges t={t} enRetard={enRetard} />
         {ecran.echec === t.id && (
-          <p id={`erreur-${t.id}`} className="m-0 basis-full text-sm text-ton-erreur">
+          <p id={`erreur-${t.id}`} className="m-0 basis-full text-sm text-alerte">
             Ça n'a pas marché. Réessaie.
           </p>
         )}
@@ -1267,7 +1267,7 @@ function FormulaireAjout({
         </button>
       </div>
       {erreur && (
-        <p id={`${champId}-erreur`} className="m-0 text-sm text-ton-erreur">
+        <p id={`${champId}-erreur`} className="m-0 text-sm text-alerte">
           La tâche n'a pas pu être ajoutée. Réessaie.
         </p>
       )}

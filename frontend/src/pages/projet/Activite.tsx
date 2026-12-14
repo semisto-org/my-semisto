@@ -101,7 +101,7 @@ export function EnTeteActivite({
       >
         {premiere?.projet.name ?? "Projet"}
       </h1>
-      {premiere?.projet.archived && <span className={`${pastille} bg-tuile-lavande text-encre-douce`}>Archivé</span>}
+      {premiere?.projet.archived && <span className={`${pastille} bg-encre/7 text-encre-douce`}>Archivé</span>}
     </div>
     {premiere && <Onglets donnees={premiere} />}
     {premiere && retourEssentiel && (

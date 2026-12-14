@@ -7,13 +7,13 @@ import { Avatar } from "../../ui/Avatar";
 // colonne, une carte) : les teintes de colonne, les dates, les refus du
 // serveur et les avatars d'une carte.
 
-export const focus = "focus-visible:outline-2 focus-visible:outline-brand-600";
+export const focus = "focus-visible:outline-2 focus-visible:outline-prune";
 export const bouton = `inline-flex min-h-11 items-center justify-center rounded-full px-4 text-[15px] font-bold no-underline ${focus}`;
-export const principal = `${bouton} bg-brand-600 text-white aria-disabled:opacity-60`;
-export const secondaire = `${bouton} bg-white text-brand-800 ring-1 ring-inset ring-brand-300 aria-disabled:opacity-60`;
-export const discret = `inline-flex min-h-11 items-center px-2 text-sm text-loam-700 underline ${focus}`;
-export const champ = `min-h-11 w-full min-w-0 rounded-lg border border-loam-400 bg-white px-3 text-base text-loam-900 sm:text-[15px] ${focus}`;
-export const etiquette = "text-sm font-bold text-loam-800";
+export const principal = `${bouton} bg-encre text-white aria-disabled:opacity-60`;
+export const secondaire = `${bouton} bg-white text-encre ring-1 ring-inset ring-prune/40 aria-disabled:opacity-60`;
+export const discret = `inline-flex min-h-11 items-center px-2 text-sm text-encre-douce underline ${focus}`;
+export const champ = `min-h-11 w-full min-w-0 rounded-lg border border-filet-champ bg-white px-3 text-base text-encre sm:text-[15px] ${focus}`;
+export const etiquette = "text-sm font-bold text-encre";
 
 // Les teintes de la palette de colonne, comme la v1 (ApplicationHelper#COLUMN_HEX).
 const TEINTES: Record<string, string> = {
@@ -87,7 +87,7 @@ export function Assignes({ personnes, max = 3 }: { personnes: Personne[]; max?: 
         {personnes.slice(0, max).map((p, i) => (
           <Avatar key={p.id ?? i} name={p.name} size={22} />
         ))}
-        {personnes.length > max && <span className="ml-2 self-center text-xs text-loam-700">+{personnes.length - max}</span>}
+        {personnes.length > max && <span className="ml-2 self-center text-xs text-encre-douce">+{personnes.length - max}</span>}
       </span>
     </span>
   );

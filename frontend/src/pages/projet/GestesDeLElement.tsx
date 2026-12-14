@@ -250,7 +250,7 @@ function Corps({ gestes, recordingId, hubId, annoncer, nom, apresDeplacement }: 
       )}
 
       {erreur && (
-        <p key={nErreur} role="alert" className="m-0 text-sm font-bold text-red-700">
+        <p key={nErreur} role="alert" className="m-0 text-sm font-bold text-alerte">
           {erreur}
         </p>
       )}
@@ -315,7 +315,7 @@ function Destination({
             describedBy={manque ? `${id}-manque` : undefined}
           />
           {manque && (
-            <p id={`${id}-manque`} className="m-0 text-sm font-bold text-red-700">
+            <p id={`${id}-manque`} className="m-0 text-sm font-bold text-alerte">
               Choisis le projet de destination.
             </p>
           )}
@@ -427,7 +427,7 @@ function LienPublic({
           </p>
           <label className="flex flex-col gap-1 text-sm font-bold text-encre">
             Adresse du lien
-            <input ref={adresse} type="text" readOnly value={lien.url} onFocus={(e) => e.currentTarget.select()} className="min-h-11 w-full max-w-xl rounded-lg border border-encre/10 bg-fond-vide px-3 text-sm font-normal text-encre-douce" />
+            <input ref={adresse} type="text" readOnly value={lien.url} onFocus={(e) => e.currentTarget.select()} className="min-h-11 w-full max-w-xl rounded-lg border border-filet-champ bg-fond-vide px-3 text-sm font-normal text-encre-douce" />
           </label>
           <div className="flex flex-wrap gap-2">
             <button type="button" onClick={copier} className={bouton}>

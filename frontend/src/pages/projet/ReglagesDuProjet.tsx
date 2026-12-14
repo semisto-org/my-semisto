@@ -29,8 +29,8 @@ import { aide, bouton, boutonSecondaire, carte, champ, Corps, etiquette, focus, 
 // les réglages propres à chaque outil ont leur écran (`ReglagesOutil`). Le dossier
 // du projet se choisit avec le pôle (le select « Dossier » du menu v1).
 
-const erreurDeChamp = "m-0 text-sm font-bold text-red-700";
-const titreCarte = "m-0 text-lg font-black text-brand-800";
+const erreurDeChamp = "m-0 text-sm font-bold text-alerte";
+const titreCarte = "m-0 text-lg font-black text-encre";
 
 // Un refus du serveur, dit dans la langue de l'écran.
 const refus = (e: unknown, defaut: string) => {
@@ -73,7 +73,7 @@ export function ReglagesDuProjet() {
       <nav aria-label="Fil d'Ariane" className="flex flex-wrap items-center gap-x-2 text-sm">
         <Link
           to={valide ? `/projets/${projetId}` : "/projets"}
-          className={`inline-flex min-h-11 min-w-0 items-center gap-1 font-bold text-brand-700 no-underline [overflow-wrap:anywhere] hover:underline ${focus}`}
+          className={`inline-flex min-h-11 min-w-0 items-center gap-1 font-bold text-prune no-underline [overflow-wrap:anywhere] hover:underline ${focus}`}
         >
           <span aria-hidden="true">←</span>
           {r?.projet.name ?? (valide ? "Le projet" : "Projets")}
@@ -83,11 +83,11 @@ export function ReglagesDuProjet() {
         Réglages du projet
       </h1>
       {ferme ? (
-        <p className="m-0 text-loam-700">
+        <p className="m-0 text-encre-douce">
           {erreur?.code === "project_admins_only"
             ? "Seuls les admins du projet, ou du hub, ouvrent ses réglages."
             : "Ce projet est introuvable, ou tu n'y as pas accès."}{" "}
-          <Link to={valide && erreur?.status === 403 ? `/projets/${projetId}` : "/projets"} className={`font-bold text-brand-700 underline ${focus}`}>
+          <Link to={valide && erreur?.status === 403 ? `/projets/${projetId}` : "/projets"} className={`font-bold text-prune underline ${focus}`}>
             {valide && erreur?.status === 403 ? "Revenir au projet" : "Voir les projets"}
           </Link>
         </p>
@@ -96,12 +96,12 @@ export function ReglagesDuProjet() {
       ) : requete.isError ? (
         <div role="alert" className="flex flex-wrap items-center gap-3">
           <p className="m-0">Impossible de charger les réglages.</p>
-          <button type="button" onClick={() => void requete.refetch().finally(() => h1.current?.focus())} className={`${bouton} bg-brand-600 text-white`}>
+          <button type="button" onClick={() => void requete.refetch().finally(() => h1.current?.focus())} className={`${bouton} bg-encre text-white`}>
             Réessayer
           </button>
         </div>
       ) : (
-        <p role="status" className="text-loam-500">
+        <p role="status" className="text-texte-discret">
           Chargement des réglages…
         </p>
       )}
@@ -206,7 +206,7 @@ function ImageDuProjet({ r, annoncer }: Section) {
         {avec ? (
           <img src={r.projet.image_url ?? undefined} alt="" onError={() => setCassee(true)} className="h-16 w-16 flex-none rounded-xl object-cover" data-testid="project-icon-image" />
         ) : (
-          <span aria-hidden="true" className="inline-flex h-16 w-16 flex-none items-center justify-center rounded-xl bg-brand-600 text-2xl font-bold text-white" data-testid="project-icon-fallback">
+          <span aria-hidden="true" className="inline-flex h-16 w-16 flex-none items-center justify-center rounded-xl bg-encre text-2xl font-bold text-white" data-testid="project-icon-fallback">
             {r.projet.name.trim().charAt(0).toUpperCase()}
           </span>
         )}
@@ -233,7 +233,7 @@ function ImageDuProjet({ r, annoncer }: Section) {
       </div>
       <p className={aide}>Sans image, la pastille d'initiale reste. PNG, JPEG, WebP ou GIF, 5 Mo au plus.</p>
       {alerte && (
-        <p key={nAlerte} role="alert" className="m-0 rounded-lg bg-red-50 p-3 text-sm font-bold text-red-700">
+        <p key={nAlerte} role="alert" className="m-0 rounded-lg bg-red-50 p-3 text-sm font-bold text-alerte">
           {alerte}
         </p>
       )}
@@ -358,7 +358,7 @@ function NomEtDescription({ r, annoncer }: Section) {
           />
         ) : (
           <div className="flex flex-col gap-1">
-            <p className="m-0 text-sm text-loam-700">La description porte un élément que cet écran ne sait pas garder (une vidéo ou un cadre intégré) : elle reste telle quelle.</p>
+            <p className="m-0 text-sm text-encre-douce">La description porte un élément que cet écran ne sait pas garder (une vidéo ou un cadre intégré) : elle reste telle quelle.</p>
             {r.projet.description_html && <RichText html={r.projet.description_html} data-testid="description-lecture" />}
             <a href={pageV1DuProjet(r.projet.id)} className={`${lienDiscret} inline-flex min-h-11 items-center self-start`}>
               Modifier la description dans l'ancienne version
@@ -414,20 +414,20 @@ function NomEtDescription({ r, annoncer }: Section) {
             )}
           </div>
         </div>
-        <label className="flex min-h-11 cursor-pointer items-start gap-3 rounded-lg border border-loam-900/15 px-3 py-2 text-[15px] text-loam-800">
-          <input type="checkbox" checked={veille} onChange={(e) => setVeille(e.target.checked)} className="mt-1 h-5 w-5 flex-none accent-brand-600" />
+        <label className="flex min-h-11 cursor-pointer items-start gap-3 rounded-lg border border-encre/14 px-3 py-2 text-[15px] text-encre">
+          <input type="checkbox" checked={veille} onChange={(e) => setVeille(e.target.checked)} className="mt-1 h-5 w-5 flex-none accent-prune" />
           <span>
             <strong>Veille de Nova</strong>
-            <span className="block text-sm text-loam-700">Chaque lundi, Nova relit le projet et ne parle que si quelque chose coince. Elle reste en lecture seule.</span>
+            <span className="block text-sm text-encre-douce">Chaque lundi, Nova relit le projet et ne parle que si quelque chose coince. Elle reste en lecture seule.</span>
           </span>
         </label>
         {alerte && (
-          <p key={nAlerte} role="alert" className="m-0 rounded-lg bg-red-50 p-3 text-sm font-bold text-red-700">
+          <p key={nAlerte} role="alert" className="m-0 rounded-lg bg-red-50 p-3 text-sm font-bold text-alerte">
             {alerte}
           </p>
         )}
         <div className="flex flex-wrap items-center gap-3">
-          <button type="submit" aria-disabled={occupe || undefined} className={`${bouton} bg-brand-600 text-white aria-disabled:opacity-60`}>
+          <button type="submit" aria-disabled={occupe || undefined} className={`${bouton} bg-encre text-white aria-disabled:opacity-60`}>
             {occupe ? "Enregistrement…" : "Enregistrer"}
           </button>
           <Link to={`/projets/${r.projet.id}`} className={lienDiscret}>
@@ -462,7 +462,7 @@ function Acces({ r, annoncer }: Section) {
       <h2 id={`${ids}-titre`} className={titreCarte}>
         Accès
       </h2>
-      <p className="m-0 text-[15px] text-loam-800">
+      <p className="m-0 text-[15px] text-encre">
         Ce projet est <strong>{ouvert ? "accessible à tout le hub" : "sur invitation"}</strong>.{" "}
         {ouvert ? "Tous les membres du hub y ont accès." : "Seules les personnes du projet y ont accès."}
       </p>
@@ -477,7 +477,7 @@ function Acces({ r, annoncer }: Section) {
         </div>
       )}
       {alerte && (
-        <p key={nAlerte} role="alert" className="m-0 rounded-lg bg-red-50 p-3 text-sm font-bold text-red-700">
+        <p key={nAlerte} role="alert" className="m-0 rounded-lg bg-red-50 p-3 text-sm font-bold text-alerte">
           {alerte}
         </p>
       )}
@@ -544,7 +544,7 @@ function FinDeVie({ r, annoncer }: Section) {
       </h2>
       {r.peut_archiver && (
         <div className="flex flex-col gap-2">
-          <p className="m-0 text-sm text-loam-700">
+          <p className="m-0 text-sm text-encre-douce">
             {r.projet.archived
               ? "Ce projet est archivé : il sort des listes du quotidien et reste lisible."
               : "Un projet archivé sort des listes du quotidien. Il reste lisible et se désarchive à tout moment."}
@@ -580,7 +580,7 @@ function FinDeVie({ r, annoncer }: Section) {
         </div>
       )}
       {r.peut_jeter && (
-        <div className="flex flex-col gap-2 border-t border-loam-200 pt-4">
+        <div className="flex flex-col gap-2 border-t border-encre/10 pt-4">
           {confirmer === "jeter" ? (
             <ConfirmationEnLigne
               texte={`Tout ce que contient ce projet quitte l'application pour toute l'équipe. Un admin pourra le restaurer depuis l'Adminland pendant ${r.corbeille_jours} jours ; après quoi il sera supprimé pour de bon.`}
@@ -601,7 +601,7 @@ function FinDeVie({ r, annoncer }: Section) {
         </div>
       )}
       {alerte && (
-        <p key={nAlerte} role="alert" className="m-0 rounded-lg bg-red-50 p-3 text-sm font-bold text-red-700">
+        <p key={nAlerte} role="alert" className="m-0 rounded-lg bg-red-50 p-3 text-sm font-bold text-alerte">
           {alerte}
         </p>
       )}

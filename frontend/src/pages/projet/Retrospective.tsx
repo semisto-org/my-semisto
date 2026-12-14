@@ -154,12 +154,12 @@ function Session({ data, feedback }: { data: RetrospectivePage; feedback: Feedba
     <>
       <header className="flex flex-col gap-1">
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-          <span className="rounded-full bg-brand-50 px-2 py-0.5 text-xs font-semibold text-brand-700">{r.kind_label}</span>
-          <span className="text-sm text-loam-600 [overflow-wrap:anywhere]">
+          <span className="rounded-full bg-tuile-lavande px-2 py-0.5 text-xs font-semibold text-prune">{r.kind_label}</span>
+          <span className="text-sm text-texte-discret [overflow-wrap:anywhere]">
             Séance : {r.held_on_label ?? "date à fixer"} · Facilitation : {r.facilitator?.name ?? "à désigner"}
           </span>
           {!autosave.readOnly && (
-            <span className="ml-auto text-sm text-loam-600" data-testid="retro-save-state">
+            <span className="ml-auto text-sm text-texte-discret" data-testid="retro-save-state">
               {/* Only the outcome is announced; « Enregistrement… » is for the eye. */}
               {state === "saving" && <span aria-hidden="true">Enregistrement…</span>}
               <span role="status">{state === "failed" ? "Non enregistré" : state === "saved" ? "Enregistré" : ""}</span>
@@ -169,7 +169,7 @@ function Session({ data, feedback }: { data: RetrospectivePage; feedback: Feedba
         <h1 ref={h1} tabIndex={-1} className={titre}>
           {r.title}
         </h1>
-        {autosave.readOnly && <p className="m-0 text-sm text-loam-700">Tu lis ce projet sans pouvoir y écrire : la rétro se lit, sans se modifier.</p>}
+        {autosave.readOnly && <p className="m-0 text-sm text-encre-douce">Tu lis ce projet sans pouvoir y écrire : la rétro se lit, sans se modifier.</p>}
       </header>
 
       <nav aria-label="Étapes de la rétrospective" data-testid="retro-steps">
@@ -185,10 +185,10 @@ function Session({ data, feedback }: { data: RetrospectivePage; feedback: Feedba
                 aria-current={s === step ? "step" : undefined}
                 className={`inline-flex min-h-11 items-center rounded-full border px-3 text-sm font-semibold no-underline ${focus} ${
                   s === step
-                    ? "border-brand-600 bg-brand-600 text-white"
+                    ? "border-prune bg-encre text-white"
                     : i < index
-                      ? "border-brand-200 bg-brand-50 text-brand-700"
-                      : "border-loam-200 bg-white text-loam-700"
+                      ? "border-prune/20 bg-tuile-lavande text-prune"
+                      : "border-encre/10 bg-white text-encre-douce"
                 }`}
               >
                 {stepLabel(s)}
@@ -198,8 +198,8 @@ function Session({ data, feedback }: { data: RetrospectivePage; feedback: Feedba
         </ol>
       </nav>
 
-      <section aria-labelledby="retro-step-heading" className="flex min-w-0 flex-col gap-4 rounded-xl border border-loam-200 bg-white p-4 sm:p-5">
-        <h2 id="retro-step-heading" ref={stepHeading} tabIndex={-1} className="m-0 text-xl font-extrabold text-loam-900 outline-none">
+      <section aria-labelledby="retro-step-heading" className="flex min-w-0 flex-col gap-4 rounded-xl border border-encre/10 bg-white p-4 sm:p-5">
+        <h2 id="retro-step-heading" ref={stepHeading} tabIndex={-1} className="m-0 text-xl font-extrabold text-encre outline-none">
           {stepLabel(step)}
         </h2>
         {step === "prep" ? (
@@ -234,7 +234,7 @@ function Session({ data, feedback }: { data: RetrospectivePage; feedback: Feedba
         ) : (
           <span />
         )}
-        <span className="text-sm text-loam-600">
+        <span className="text-sm text-texte-discret">
           Étape {index + 1} sur {r.steps.length}
         </span>
         {following ? (
@@ -302,7 +302,7 @@ const AGENDA: [RetroStep, number][] = [
 ];
 
 function Sub({ children }: { children: ReactNode }) {
-  return <h3 className="m-0 mt-2 text-base font-extrabold text-loam-800">{children}</h3>;
+  return <h3 className="m-0 mt-2 text-base font-extrabold text-encre">{children}</h3>;
 }
 
 function Prep({ data, autosave, href, go }: { data: RetrospectivePage; autosave: Autosave; href: (s: RetroStep) => string; go: (s: RetroStep) => void }) {
@@ -318,12 +318,12 @@ function Prep({ data, autosave, href, go }: { data: RetrospectivePage; autosave:
 
   return (
     <>
-      <p className="m-0 max-w-3xl text-loam-700">
+      <p className="m-0 max-w-3xl text-encre-douce">
         Une séance de 1 h 30, 1 à 2 semaines après la remise, avec toute l'équipe projet. On comprend d'abord ce qui s'est passé, puis on décide ; on
         termine avec 3 tâches maximum.
       </p>
       <div className="grid min-w-0 gap-4 lg:grid-cols-2">
-        <div className="flex min-w-0 flex-col gap-2 text-[15px] text-loam-700">
+        <div className="flex min-w-0 flex-col gap-2 text-[15px] text-encre-douce">
           <Sub>Mode d'emploi</Sub>
           <p className="m-0">Qui : toutes les personnes qui ont travaillé sur le projet (stagiaires compris).</p>
           <p className="m-0">Matériel : post-it de 3 couleurs, un grand mur ou un tableau, cette page ouverte.</p>
@@ -338,7 +338,7 @@ function Prep({ data, autosave, href, go }: { data: RetrospectivePage; autosave:
           <Sub>Déroulé</Sub>
           <ol className="m-0 mt-2 list-none p-0">
             {AGENDA.map(([s, min]) => (
-              <li key={s} className="flex items-center justify-between gap-2 border-b border-loam-100">
+              <li key={s} className="flex items-center justify-between gap-2 border-b border-encre/7">
                 <Link
                   to={href(s)}
                   onClick={(e) => {
@@ -349,7 +349,7 @@ function Prep({ data, autosave, href, go }: { data: RetrospectivePage; autosave:
                 >
                   {stepLabel(s)}
                 </Link>
-                <span className="text-sm text-loam-600">{min} min</span>
+                <span className="text-sm text-texte-discret">{min} min</span>
               </li>
             ))}
           </ol>
@@ -379,7 +379,7 @@ function Prep({ data, autosave, href, go }: { data: RetrospectivePage; autosave:
             className={`${champ} min-h-11`}
           />
           {titleError > 0 && (
-            <p key={titleError} id="retro-title-error" role="alert" className="m-0 text-sm font-bold text-danger-700">
+            <p key={titleError} id="retro-title-error" role="alert" className="m-0 text-sm font-bold text-alerte">
               Une rétro garde un titre : celui d'avant reste enregistré.
             </p>
           )}
@@ -402,7 +402,7 @@ function Prep({ data, autosave, href, go }: { data: RetrospectivePage; autosave:
             Facilitateur·rice
           </span>
           {autosave.readOnly ? (
-            <p className="m-0 min-h-11 py-2 text-[15px] text-loam-800">{r.facilitator?.name ?? "À désigner"}</p>
+            <p className="m-0 min-h-11 py-2 text-[15px] text-encre">{r.facilitator?.name ?? "À désigner"}</p>
           ) : (
             <ListeCherchable
               etiquette="Facilitateur·rice"
@@ -420,14 +420,14 @@ function Prep({ data, autosave, href, go }: { data: RetrospectivePage; autosave:
       </div>
 
       <Sub>Fiche projet</Sub>
-      <p className="m-0 text-sm text-loam-700">
+      <p className="m-0 text-sm text-encre-douce">
         À remplir par la ou le Project Manager avant la séance : ce sont les faits sur lesquels l'équipe s'appuie. My Semisto a prérempli ce qu'il
         sait du projet.
       </p>
       <div className="flex min-w-0 flex-col gap-3" data-testid="retro-sheet">
         {SHEET_ROWS.map(([row, label]) => (
-          <fieldset key={row} className="m-0 grid min-w-0 gap-2 border-0 border-b border-loam-100 p-0 pb-3 sm:grid-cols-2">
-            <legend className="mb-1 p-0 text-[15px] font-semibold text-loam-800 [overflow-wrap:anywhere]">{label}</legend>
+          <fieldset key={row} className="m-0 grid min-w-0 gap-2 border-0 border-b border-encre/7 p-0 pb-3 sm:grid-cols-2">
+            <legend className="mb-1 p-0 text-[15px] font-semibold text-encre [overflow-wrap:anywhere]">{label}</legend>
             {(["planned", "actual"] as const).map((col) => (
               <TextField
                 key={col}
@@ -445,7 +445,7 @@ function Prep({ data, autosave, href, go }: { data: RetrospectivePage; autosave:
       </div>
 
       <Sub>Feedback client</Sub>
-      <p className="m-0 text-sm text-loam-700">Le résumé du formulaire de feedback.</p>
+      <p className="m-0 text-sm text-encre-douce">Le résumé du formulaire de feedback.</p>
       <div className="grid min-w-0 gap-3 lg:grid-cols-3">
         <TextField id="retro-client-rating" label="Note globale" value={r.client_rating} field={(v) => ({ client_rating: v })} autosave={autosave} />
         <TextField id="retro-client-liked" label="Ce qu'il a apprécié" value={r.client_liked} rows={3} field={(v) => ({ client_liked: v })} autosave={autosave} />

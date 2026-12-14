@@ -517,7 +517,7 @@ export function Documents({ projetId: projetImpose, base, enTete, avis }: Docume
               <select
                 value={fichier ?? ""}
                 onChange={(e) => changerParam("fichier", e.target.value || null)}
-                className="min-h-11 rounded-lg border border-encre/14 bg-white px-3 text-[15px] font-normal text-encre focus-visible:outline-2 focus-visible:outline-prune"
+                className="min-h-11 rounded-lg border border-filet-champ bg-white px-3 text-[15px] font-normal text-encre focus-visible:outline-2 focus-visible:outline-prune"
               >
                 <option value="">Tous les types</option>
                 {extensions.map((e) => (
@@ -544,7 +544,7 @@ export function Documents({ projetId: projetImpose, base, enTete, avis }: Docume
         </div>
 
         {dossier.data?.truncated && (
-          <div className="rounded-lg bg-humus-50 px-3 py-2 text-sm text-encre">
+          <div className="rounded-lg bg-tuile-ble px-3 py-2 text-sm text-encre">
             <p className="m-0">La liste est coupée : ce dossier compte plus d'éléments que cet écran n'en affiche.</p>
           </div>
         )}
@@ -696,7 +696,7 @@ function MenuNouveau({ projetId, dossierId, dansLaLentille }: { projetId: number
         if (menu.current?.open && !e.currentTarget.contains(e.relatedTarget as Node | null)) menu.current.open = false;
       }}
     >
-      <summary ref={bascule} className={`${bouton} cursor-pointer list-none bg-vert-action px-4 text-white [&::-webkit-details-marker]:hidden`}>
+      <summary ref={bascule} className={`${bouton.replace("rounded-full", "rounded-icone")} cursor-pointer list-none bg-vert-action px-4 text-white hover:bg-vert-action-fort [&::-webkit-details-marker]:hidden`}>
         <span aria-hidden="true" className="mr-1">
           +
         </span>

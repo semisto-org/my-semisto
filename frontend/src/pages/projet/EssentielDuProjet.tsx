@@ -47,16 +47,16 @@ export function EssentielDuProjet() {
       <EnTeteActivite premiere={donnees} titre={titre} />
 
       {introuvable ? (
-        <p className="m-0 text-loam-700">
+        <p className="m-0 text-encre-douce">
           Ce projet est introuvable, ou tu n'as pas accès à son activité.{" "}
-          <Link to="/projets" className="font-bold text-brand-700 underline focus-visible:outline-2 focus-visible:outline-brand-600">
+          <Link to="/projets" className="font-bold text-prune underline focus-visible:outline-2 focus-visible:outline-prune">
             Voir les projets
           </Link>
         </p>
       ) : echecInitial(requete) ? (
         <Echec quoi="l'essentiel" requete={requete} testId="essentiel-echec" />
       ) : !donnees ? (
-        <p role="status" className="text-loam-500">
+        <p role="status" className="text-texte-discret">
           Chargement de l'essentiel…
         </p>
       ) : (

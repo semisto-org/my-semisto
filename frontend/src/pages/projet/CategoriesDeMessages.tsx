@@ -50,11 +50,11 @@ export function CategoriesDeMessages() {
   return (
     <div className="flex max-w-[760px] flex-col gap-5 pb-10">
       <nav aria-label="Fil d'Ariane" className="flex flex-wrap items-center gap-x-2 text-sm">
-        <Link to={valide ? retour : "/projets"} className={`inline-flex min-h-11 items-center gap-1 font-bold text-brand-700 no-underline hover:underline ${focus}`}>
+        <Link to={valide ? retour : "/projets"} className={`inline-flex min-h-11 items-center gap-1 font-bold text-prune no-underline hover:underline ${focus}`}>
           <span aria-hidden="true">←</span>
           {tableau?.title ?? "Messages"}
         </Link>
-        {donnees && <span className="min-w-0 text-loam-600 [overflow-wrap:anywhere]">{donnees.projet.name}</span>}
+        {donnees && <span className="min-w-0 text-texte-discret [overflow-wrap:anywhere]">{donnees.projet.name}</span>}
       </nav>
       <h1 ref={titre} tabIndex={-1} className="m-0 text-[clamp(1.5rem,4.5vw,2rem)] font-black leading-tight text-encre focus:outline-none">
         Modifier les catégories
@@ -64,25 +64,25 @@ export function CategoriesDeMessages() {
       </p>
 
       {introuvable ? (
-        <p className="m-0 text-loam-700">
+        <p className="m-0 text-encre-douce">
           Ce projet est introuvable, ou tu n'y as pas accès.{" "}
-          <Link to="/projets" className="font-bold text-brand-700 underline">
+          <Link to="/projets" className="font-bold text-prune underline">
             Voir les projets
           </Link>
         </p>
       ) : messages.isPending || (tableau && requete.isPending) ? (
-        <p role="status" className="text-loam-500">
+        <p role="status" className="text-texte-discret">
           Chargement des catégories…
         </p>
       ) : messages.isError || requete.isError || !donnees ? (
         <div role="alert" className="flex flex-wrap items-center gap-3">
           <p className="m-0">Impossible de charger les catégories.</p>
-          <button type="button" onClick={() => void Promise.all([messages.refetch(), requete.refetch()])} className={`${bouton} bg-brand-600 text-white`}>
+          <button type="button" onClick={() => void Promise.all([messages.refetch(), requete.refetch()])} className={`${bouton} bg-encre text-white`}>
             Réessayer
           </button>
         </div>
       ) : !tableau || !requete.data ? (
-        <p className="m-0 text-loam-700">Ce projet n'a pas de tableau de messages.</p>
+        <p className="m-0 text-encre-douce">Ce projet n'a pas de tableau de messages.</p>
       ) : (
         <Liste categories={requete.data} tableauId={tableau.id} hubId={donnees.projet.hub_id} projetId={projetId} ecrire={ecrire} annoncer={annoncer} />
       )}
@@ -124,12 +124,12 @@ function Liste({
 
   return (
     <section aria-labelledby="categories-liste" className={`${carte} flex flex-col gap-4`}>
-      <h2 id="categories-liste" className="m-0 text-lg font-bold text-loam-900">
+      <h2 id="categories-liste" className="m-0 text-lg font-bold text-encre">
         Catégories du projet
       </h2>
-      {!ecrire && <p className="m-0 text-sm text-loam-700">Tu lis ce projet sans pouvoir y écrire : les catégories ne se modifient pas.</p>}
+      {!ecrire && <p className="m-0 text-sm text-encre-douce">Tu lis ce projet sans pouvoir y écrire : les catégories ne se modifient pas.</p>}
       {categories.length === 0 ? (
-        <p className="m-0 text-sm text-loam-600">Aucune catégorie pour l'instant.</p>
+        <p className="m-0 text-sm text-texte-discret">Aucune catégorie pour l'instant.</p>
       ) : (
         <ul className="m-0 flex list-none flex-col gap-3 p-0" data-testid="category-list">
           {categories.map((c) => (
@@ -265,7 +265,7 @@ function Ligne({
               aria-expanded={confirme}
               aria-describedby={refusSuppression ? idErreurSuppression : undefined}
               onClick={demanderSuppression}
-              className={`${bouton} text-red-700 hover:bg-red-50`}
+              className={`${bouton} text-alerte hover:bg-red-50`}
             >
               Supprimer
             </button>
@@ -273,12 +273,12 @@ function Ligne({
         )}
       </form>
       {refus && (
-        <p id={idErreur} role="alert" className="m-0 text-sm font-bold text-red-700">
+        <p id={idErreur} role="alert" className="m-0 text-sm font-bold text-alerte">
           {refus}
         </p>
       )}
       {refusSuppression && (
-        <p id={idErreurSuppression} role="alert" className="m-0 text-sm font-bold text-red-700">
+        <p id={idErreurSuppression} role="alert" className="m-0 text-sm font-bold text-alerte">
           {refusSuppression}
         </p>
       )}
@@ -317,7 +317,7 @@ function Ajout({ envoi, refus, ajouter }: { envoi: boolean; refus: string | null
   };
   const message = vide ? "Écris le nom de la catégorie." : refus;
   return (
-    <form onSubmit={envoyer} noValidate aria-label="Ajouter une catégorie" className="flex flex-col gap-2 border-t border-loam-200 pt-4">
+    <form onSubmit={envoyer} noValidate aria-label="Ajouter une catégorie" className="flex flex-col gap-2 border-t border-encre/10 pt-4">
       <div className="flex flex-wrap items-center gap-2">
         <label htmlFor="nouvelle-categorie-emoji" className="sr-only">
           Emoji de la nouvelle catégorie
@@ -335,12 +335,12 @@ function Ajout({ envoi, refus, ajouter }: { envoi: boolean; refus: string | null
           aria-describedby={message ? idErreur : undefined}
           className={`${champ} flex-1 basis-40`}
         />
-        <button type="submit" aria-disabled={envoi || undefined} className={`${bouton} bg-brand-600 text-white aria-disabled:opacity-60`}>
+        <button type="submit" aria-disabled={envoi || undefined} className={`${bouton} bg-encre text-white aria-disabled:opacity-60`}>
           Ajouter
         </button>
       </div>
       {message && (
-        <p id={idErreur} role="alert" className="m-0 text-sm font-bold text-red-700">
+        <p id={idErreur} role="alert" className="m-0 text-sm font-bold text-alerte">
           {message}
         </p>
       )}

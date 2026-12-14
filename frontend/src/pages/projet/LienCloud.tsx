@@ -64,11 +64,11 @@ export function LienCloud() {
   return (
     <div className="flex max-w-[860px] flex-col gap-5 pb-10">
       <nav aria-label="Fil d'Ariane" className="flex flex-wrap items-center gap-x-2 text-sm print:hidden">
-        <Link to={retour} className={`inline-flex min-h-11 items-center gap-1 font-bold text-brand-700 no-underline hover:underline ${focus}`}>
+        <Link to={retour} className={`inline-flex min-h-11 items-center gap-1 font-bold text-prune no-underline hover:underline ${focus}`}>
           <span aria-hidden="true">←</span>
           <span className="[overflow-wrap:anywhere]">{donnees ? donnees.dossier.title : "Documents"}</span>
         </Link>
-        {donnees && <span className="min-w-0 text-loam-600 [overflow-wrap:anywhere]">{donnees.projet.name}</span>}
+        {donnees && <span className="min-w-0 text-texte-discret [overflow-wrap:anywhere]">{donnees.projet.name}</span>}
       </nav>
 
       <p role="status" className="sr-only">
@@ -80,9 +80,9 @@ export function LienCloud() {
           <h1 ref={titre} tabIndex={-1} className="m-0 text-2xl font-black text-encre focus:outline-none">
             Lien introuvable
           </h1>
-          <p className="m-0 text-loam-700">
+          <p className="m-0 text-encre-douce">
             Ce lien est introuvable, ou tu n'y as pas accès.{" "}
-            <Link to={valide ? `/projets/${projetId}/documents` : "/projets"} className={`font-bold text-brand-700 underline ${focus}`}>
+            <Link to={valide ? `/projets/${projetId}/documents` : "/projets"} className={`font-bold text-prune underline ${focus}`}>
               {valide ? "Voir les documents du projet" : "Voir les projets"}
             </Link>
           </p>
@@ -96,13 +96,13 @@ export function LienCloud() {
           </h1>
           <div role="alert" className="flex flex-wrap items-center gap-3">
             <p className="m-0">Impossible de charger le lien.</p>
-            <button type="button" onClick={() => void requete.refetch().finally(() => titre.current?.focus())} className={`${bouton} bg-brand-600 text-white`}>
+            <button type="button" onClick={() => void requete.refetch().finally(() => titre.current?.focus())} className={`${bouton} bg-encre text-white`}>
               Réessayer
             </button>
           </div>
         </>
       ) : (
-        <p role="status" className="text-loam-500">
+        <p role="status" className="text-texte-discret">
           Chargement du lien…
         </p>
       )}
@@ -124,31 +124,31 @@ function Page({ donnees, titre, annoncer, texte, setTexte }: PropsPage) {
   const cible: Cible = { ...donnees, genre: "lien", recordingId: lien.id, cles: [projectCloudLinkKey(projet.id, lien.id), ...LISTES_DOCUMENTS] };
   return (
     <>
-      <article className="rounded-2xl border border-loam-200/70 bg-white p-5 shadow-sm sm:p-7">
+      <article className="rounded-2xl border border-encre/10 bg-white p-5 shadow-sm sm:p-7">
         <p className="m-0 mb-2 flex flex-wrap gap-2">
-          <span className="rounded-full bg-brand-50 px-2 py-0.5 text-xs font-bold text-brand-700">Lien cloud</span>
-          {lien.status === "archived" && <span className="rounded-full bg-loam-100 px-2 py-0.5 text-xs font-bold text-loam-700">Archivé</span>}
+          <span className="rounded-full bg-tuile-lavande px-2 py-0.5 text-xs font-bold text-prune">Lien cloud</span>
+          {lien.status === "archived" && <span className="rounded-full bg-tuile-lavande px-2 py-0.5 text-xs font-bold text-encre-douce">Archivé</span>}
         </p>
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0 flex-1 basis-60">
             <h1
               ref={titre}
               tabIndex={-1}
-              className="m-0 text-[clamp(1.5rem,4.5vw,2rem)] font-black leading-tight text-loam-900 [overflow-wrap:anywhere] focus:outline-none"
+              className="m-0 text-[clamp(1.5rem,4.5vw,2rem)] font-black leading-tight text-encre [overflow-wrap:anywhere] focus:outline-none"
             >
               {lien.title}
             </h1>
-            <p className="m-0 mt-2 flex flex-wrap items-center gap-2 text-sm text-loam-600">
+            <p className="m-0 mt-2 flex flex-wrap items-center gap-2 text-sm text-texte-discret">
               <span aria-hidden="true">
                 <Avatar name={auteur} size={28} />
               </span>
               <span className="[overflow-wrap:anywhere]">
-                Ajouté par <span className="font-bold text-loam-800">{auteur}</span> · <time dateTime={lien.created_at}>{dateEtHeure(lien.created_at)}</time>
+                Ajouté par <span className="font-bold text-encre">{auteur}</span> · <time dateTime={lien.created_at}>{dateEtHeure(lien.created_at)}</time>
               </span>
             </p>
           </div>
           {lien.url_sure && (
-            <a href={lien.url_sure} target="_blank" rel="noopener noreferrer" className={`${bouton} bg-brand-600 text-white`}>
+            <a href={lien.url_sure} target="_blank" rel="noopener noreferrer" className={`${bouton} bg-encre text-white`}>
               Ouvrir le lien <span className="sr-only">(nouvel onglet)</span>
             </a>
           )}
@@ -156,20 +156,20 @@ function Page({ donnees, titre, annoncer, texte, setTexte }: PropsPage) {
 
         <dl className="m-0 mt-4 grid grid-cols-1 text-sm">
           {lien.service_libelle && (
-            <div className="flex justify-between gap-2 border-b border-loam-100 py-2">
-              <dt className="text-loam-600">Service</dt>
-              <dd className="m-0 font-bold text-loam-800">{lien.service_libelle}</dd>
+            <div className="flex justify-between gap-2 border-b border-encre/7 py-2">
+              <dt className="text-texte-discret">Service</dt>
+              <dd className="m-0 font-bold text-encre">{lien.service_libelle}</dd>
             </div>
           )}
-          <div className="flex flex-wrap justify-between gap-2 border-b border-loam-100 py-2">
-            <dt className="text-loam-600">Adresse</dt>
-            <dd className="m-0 min-w-0 font-bold text-brand-700 [overflow-wrap:anywhere]">
+          <div className="flex flex-wrap justify-between gap-2 border-b border-encre/7 py-2">
+            <dt className="text-texte-discret">Adresse</dt>
+            <dd className="m-0 min-w-0 font-bold text-prune [overflow-wrap:anywhere]">
               {lien.url_sure ? (
                 <a href={lien.url_sure} target="_blank" rel="noopener noreferrer" className={`underline ${focus}`}>
                   {lien.url} <span className="sr-only">(nouvel onglet)</span>
                 </a>
               ) : (
-                <span className="text-loam-800">{lien.url}</span>
+                <span className="text-encre">{lien.url}</span>
               )}
             </dd>
           </div>
@@ -274,7 +274,7 @@ function Modifier({ donnees, edit, annoncer }: { donnees: LienCloudDuProjet; edi
           </button>
         </p>
       ) : (
-        <form noValidate onSubmit={enregistrer} className="flex flex-col gap-4 rounded-2xl border border-loam-200/70 bg-white p-5 shadow-sm sm:p-7">
+        <form noValidate onSubmit={enregistrer} className="flex flex-col gap-4 rounded-2xl border border-encre/10 bg-white p-5 shadow-sm sm:p-7">
           <ChampsDuLien
             ids={ids}
             valeurs={valeurs}
@@ -288,7 +288,7 @@ function Modifier({ donnees, edit, annoncer }: { donnees: LienCloudDuProjet; edi
             televerser={(f) => envoyerFichier(f, { hubId: projet.hub_id })}
           />
           <div className="flex flex-wrap items-center gap-3">
-            <button type="submit" aria-disabled={occupe || undefined} className={`${bouton} bg-brand-600 text-white aria-disabled:opacity-60`}>
+            <button type="submit" aria-disabled={occupe || undefined} className={`${bouton} bg-encre text-white aria-disabled:opacity-60`}>
               {occupe ? "Enregistrement…" : "Enregistrer"}
             </button>
             <button type="button" onClick={fermer} className={lienDiscret}>
@@ -296,7 +296,7 @@ function Modifier({ donnees, edit, annoncer }: { donnees: LienCloudDuProjet; edi
             </button>
           </div>
           {alerte && (
-            <p key={nAlerte} role="alert" className="m-0 text-sm font-bold text-red-700">
+            <p key={nAlerte} role="alert" className="m-0 text-sm font-bold text-alerte">
               {alerte}
             </p>
           )}
@@ -393,7 +393,7 @@ function Gestes({ donnees, titre, annoncer }: { donnees: LienCloudDuProjet; titr
         />
       )}
       {erreur && (
-        <p key={nErreur} role="alert" className="m-0 text-sm font-bold text-red-700">
+        <p key={nErreur} role="alert" className="m-0 text-sm font-bold text-alerte">
           {erreur}
         </p>
       )}

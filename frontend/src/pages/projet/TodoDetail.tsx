@@ -61,10 +61,10 @@ function useFocusAfterRender() {
 
 const focus = "focus-visible:outline-2 focus-visible:outline-prune";
 const button = `inline-flex min-h-11 items-center justify-center rounded-full px-4 text-bouton font-bold md:min-h-9 ${focus}`;
-const primary = `${button} bg-vert-action text-white aria-disabled:opacity-60`;
+const primary = `${button} bg-encre text-white hover:bg-encre-douce aria-disabled:opacity-60`;
 const secondary = `${button} bg-white text-encre ring-1 ring-inset ring-encre/14 aria-disabled:opacity-60`;
 const quiet = `inline-flex min-h-11 items-center px-2 text-sm text-texte-discret underline ${focus}`;
-const field = `min-h-11 w-full min-w-0 rounded-lg border border-loam-400 bg-white px-3 text-base text-encre sm:text-[15px] ${focus}`;
+const field = `min-h-11 w-full min-w-0 rounded-lg border border-filet-champ bg-white px-3 text-base text-encre sm:text-[15px] ${focus}`;
 const label = "text-sm font-bold text-encre-douce";
 
 // ActionText's rendered HTML, in the app's typography. Its headings already
@@ -224,7 +224,7 @@ function Page({
   const creator = todo.creator?.name ?? "Quelqu'un";
   return (
     <>
-      <article className="rounded-2xl border border-loam-200/70 bg-white p-5 shadow-sm sm:p-7">
+      <article className="rounded-2xl border border-encre/10 bg-white p-5 shadow-sm sm:p-7">
         <div className="flex flex-wrap items-center gap-2 text-sm">
           {todo.status === "archived" && <span className="rounded-full bg-tuile-lavande px-2 py-0.5 text-xs font-bold text-encre-douce">Archivée</span>}
           {data.parent_todo && (
@@ -294,7 +294,7 @@ function Page({
                     {o.title}
                   </Link>
                   {o.due_on && <span className="text-sm text-texte-discret">{dateLongue(o.due_on)}</span>}
-                  {o.completed && <span className="text-sm text-feuille-700">accomplie</span>}
+                  {o.completed && <span className="text-sm text-ton-succes">accomplie</span>}
                 </li>
               ))}
             </ul>
@@ -397,7 +397,7 @@ function Title({ ctx, heading }: { ctx: Ctx; heading: React.RefObject<HTMLHeadin
           className={`${field} text-lg font-bold`}
         />
         {error && (
-          <p id="todo-title-error" key={alertKey} role="alert" className="m-0 text-sm font-bold text-red-700">
+          <p id="todo-title-error" key={alertKey} role="alert" className="m-0 text-sm font-bold text-alerte">
             {error}
           </p>
         )}
@@ -452,12 +452,12 @@ function Completion({ ctx }: { ctx: Ctx }) {
   const box = (
     <span
       aria-hidden="true"
-      className={`flex h-5 w-5 items-center justify-center rounded border-2 text-xs font-black ${todo.completed ? "border-feuille-500 bg-feuille-500 text-white" : "border-loam-400"}`}
+      className={`flex h-5 w-5 items-center justify-center rounded border-2 text-xs font-black ${todo.completed ? "border-ton-succes/40 bg-feuille-500 text-white" : "border-loam-400"}`}
     >
       {todo.completed ? "✓" : ""}
     </span>
   );
-  const pill = `inline-flex min-h-11 items-center gap-2 rounded-xl border px-3.5 font-bold ${todo.completed ? "border-feuille-500 bg-feuille-50 text-feuille-700" : "border-encre/20 text-encre-douce"}`;
+  const pill = `inline-flex min-h-11 items-center gap-2 rounded-xl border px-3.5 font-bold ${todo.completed ? "border-ton-succes/40 bg-tuile-pousse text-ton-succes" : "border-encre/20 text-encre-douce"}`;
 
   // A series is the schedule, not the work: it does not tick (v1 #601).
   if (todo.recurrence?.role === "series") {
@@ -495,7 +495,7 @@ function Completion({ ctx }: { ctx: Ctx }) {
         {todo.completed ? "Tâche accomplie" : "Marquer comme accomplie"}
       </button>
       {error && (
-        <span id="todo-completion-error" key={alertKey} role="alert" className="text-sm font-bold text-red-700">
+        <span id="todo-completion-error" key={alertKey} role="alert" className="text-sm font-bold text-alerte">
           {error}
         </span>
       )}
@@ -572,7 +572,7 @@ function PeopleField({ ctx, kind }: { ctx: Ctx; kind: "assignees" | "completion_
               onChange={setChosen}
             />
             {error && (
-              <p key={alertKey} role="alert" className="m-0 text-sm font-bold text-red-700">
+              <p key={alertKey} role="alert" className="m-0 text-sm font-bold text-alerte">
                 {error}
               </p>
             )}
@@ -681,7 +681,7 @@ function DueDate({ ctx }: { ctx: Ctx }) {
               Annuler
             </button>
             {error && (
-              <p key={alertKey} role="alert" className="m-0 basis-full text-sm font-bold text-red-700">
+              <p key={alertKey} role="alert" className="m-0 basis-full text-sm font-bold text-alerte">
                 {error}
               </p>
             )}
@@ -824,7 +824,7 @@ function Repeat({ ctx }: { ctx: Ctx }) {
               Annuler
             </button>
             {error && (
-              <p key={alertKey} role="alert" className="m-0 basis-full text-sm font-bold text-red-700">
+              <p key={alertKey} role="alert" className="m-0 basis-full text-sm font-bold text-alerte">
                 {error}
               </p>
             )}
@@ -868,7 +868,7 @@ function Notes({ ctx }: { ctx: Ctx }) {
           <span id="todo-notes-label" className="sr-only">
             Notes de la tâche
           </span>
-          <div className="w-full rounded-lg border border-encre/20 bg-white">
+          <div className="w-full rounded-lg border border-filet-champ bg-white">
             <EditeurRiche
               ref={editor}
               id="todo-notes"
@@ -885,7 +885,7 @@ function Notes({ ctx }: { ctx: Ctx }) {
             />
           </div>
           {error && (
-            <p id="todo-notes-error" key={alertKey} role="alert" className="m-0 text-sm font-bold text-red-700">
+            <p id="todo-notes-error" key={alertKey} role="alert" className="m-0 text-sm font-bold text-alerte">
               {error}
             </p>
           )}
@@ -1036,7 +1036,7 @@ function Subtasks({ ctx }: { ctx: Ctx }) {
                 </button>
               )}
               {failed === s.id && (
-                <p id={`subtask-error-${s.id}`} role="alert" className="m-0 basis-full text-sm font-bold text-red-700">
+                <p id={`subtask-error-${s.id}`} role="alert" className="m-0 basis-full text-sm font-bold text-alerte">
                   Ça n'a pas marché. Réessaie.
                 </p>
               )}
@@ -1062,7 +1062,7 @@ function Subtasks({ ctx }: { ctx: Ctx }) {
             Ajouter
           </button>
           {error && (
-            <p id="subtask-add-error" key={alertKey} role="alert" className="m-0 basis-full text-sm font-bold text-red-700">
+            <p id="subtask-add-error" key={alertKey} role="alert" className="m-0 basis-full text-sm font-bold text-alerte">
               {error}
             </p>
           )}
@@ -1076,7 +1076,7 @@ function SubtaskBox({ done }: { done: boolean }) {
   return (
     <span
       aria-hidden="true"
-      className={`flex h-5 w-5 items-center justify-center rounded-full border-2 text-xs font-black ${done ? "border-feuille-500 bg-feuille-500 text-white" : "border-loam-400"}`}
+      className={`flex h-5 w-5 items-center justify-center rounded-full border-2 text-xs font-black ${done ? "border-ton-succes/40 bg-feuille-500 text-white" : "border-loam-400"}`}
     >
       {done ? "✓" : ""}
     </span>
@@ -1127,7 +1127,7 @@ function Subscribers({ ctx }: { ctx: Ctx }) {
         </details>
       )}
       {error && (
-        <p key={alertKey} role="alert" className="m-0 text-sm font-bold text-red-700">
+        <p key={alertKey} role="alert" className="m-0 text-sm font-bold text-alerte">
           {error}
         </p>
       )}
@@ -1284,7 +1284,7 @@ function Gestures({ ctx }: { ctx: Ctx }) {
         />
       )}
       {error && (
-        <p id={errorId} key={alertKey} role="alert" className="m-0 text-sm font-bold text-red-700">
+        <p id={errorId} key={alertKey} role="alert" className="m-0 text-sm font-bold text-alerte">
           {error}
         </p>
       )}
@@ -1351,7 +1351,7 @@ function Ranger({ ctx, onClose, onDone }: { ctx: Ctx; onClose: () => void; onDon
         testId="todo-nest-hote"
       />
       {error && (
-        <p id={`${id}-erreur`} key={alertKey} role="alert" className="m-0 text-sm font-bold text-red-700">
+        <p id={`${id}-erreur`} key={alertKey} role="alert" className="m-0 text-sm font-bold text-alerte">
           {error}
         </p>
       )}
@@ -1419,7 +1419,7 @@ function Destination({ ctx, mode, onClose }: { ctx: Ctx; mode: "move" | "copy"; 
           Chargement des listes…
         </p>
       ) : query.isError ? (
-        <p role="alert" className="m-0 font-bold text-red-700">
+        <p role="alert" className="m-0 font-bold text-alerte">
           Les listes n'ont pas pu être chargées.
         </p>
       ) : groups.length === 0 ? (
@@ -1458,7 +1458,7 @@ function Destination({ ctx, mode, onClose }: { ctx: Ctx; mode: "move" | "copy"; 
         </>
       )}
       {error && (
-        <p id={`${id}-error`} key={alertKey} role="alert" className="m-0 text-sm font-bold text-red-700">
+        <p id={`${id}-error`} key={alertKey} role="alert" className="m-0 text-sm font-bold text-alerte">
           {error}
         </p>
       )}
@@ -1568,7 +1568,7 @@ function Comments({ ctx }: { ctx: Ctx }) {
           <span id="todo-comment-label" className="text-sm font-bold text-encre">
             Ajouter un commentaire
           </span>
-          <div className="rounded-lg border border-encre/20 bg-white">
+          <div className="rounded-lg border border-filet-champ bg-white">
             <EditeurRiche
               ref={editor}
               id="todo-comment"
@@ -1579,7 +1579,7 @@ function Comments({ ctx }: { ctx: Ctx }) {
             />
           </div>
           {error && (
-            <p id="todo-comment-error" key={alertKey} role="alert" className="m-0 text-sm font-bold text-red-700">
+            <p id="todo-comment-error" key={alertKey} role="alert" className="m-0 text-sm font-bold text-alerte">
               {error}
             </p>
           )}
@@ -1589,7 +1589,7 @@ function Comments({ ctx }: { ctx: Ctx }) {
               {comment.isPending ? "Publication…" : "Commenter"}
             </button>
             {note.possible && note.etat === "repos" && (
-              <button ref={note.refs.micro} type="button" onClick={() => void note.demarrer()} className={`${button} gap-2 bg-white text-encre ring-1 ring-inset ring-loam-300`}>
+              <button ref={note.refs.micro} type="button" onClick={() => void note.demarrer()} className={`${button} gap-2 bg-white text-encre ring-1 ring-inset ring-encre/14`}>
                 <span aria-hidden="true">🎙</span>
                 Enregistrer une note vocale
               </button>

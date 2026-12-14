@@ -104,14 +104,14 @@ export function TranscriptionDuFichier({
         : "Transcrire ce fichier audio";
 
   return (
-    <section aria-labelledby={`transcription-${uploadId}`} className="mt-4 flex flex-col gap-2 border-t border-loam-100 pt-3" data-testid="upload-transcription">
-      <h2 id={`transcription-${uploadId}`} className="m-0 text-base font-black text-loam-900">
+    <section aria-labelledby={`transcription-${uploadId}`} className="mt-4 flex flex-col gap-2 border-t border-encre/7 pt-3" data-testid="upload-transcription">
+      <h2 id={`transcription-${uploadId}`} className="m-0 text-base font-black text-encre">
         Transcription
       </h2>
       {requete.isPending ? (
-        <p className="m-0 text-sm text-loam-600">Chargement de la transcription…</p>
+        <p className="m-0 text-sm text-texte-discret">Chargement de la transcription…</p>
       ) : requete.isError ? (
-        <p role="alert" className="m-0 flex flex-wrap items-center gap-2 text-sm font-bold text-red-700">
+        <p role="alert" className="m-0 flex flex-wrap items-center gap-2 text-sm font-bold text-alerte">
           La transcription n'a pas pu être lue.
           <button type="button" onClick={() => void requete.refetch()} className={boutonSecondaire}>
             Réessayer
@@ -123,14 +123,14 @@ export function TranscriptionDuFichier({
             {courante?.status === "ready" && courante.document_recording_id ? (
               <Link
                 to={lienDuDocument(projetId, courante.document_recording_id)}
-                className={`inline-flex min-h-11 items-center gap-2 rounded-xl border border-loam-200 px-3.5 text-sm text-loam-800 hover:border-loam-300 ${focus}`}
+                className={`inline-flex min-h-11 items-center gap-2 rounded-xl border border-encre/10 px-3.5 text-sm text-encre hover:border-loam-300 ${focus}`}
               >
                 Transcription : voir le document
-                <span className="text-xs text-loam-600">{etat(courante)}</span>
+                <span className="text-xs text-texte-discret">{etat(courante)}</span>
               </Link>
             ) : (
               courante && (
-                <p ref={etatRef} tabIndex={-1} data-testid="upload-transcript-status" className={`m-0 inline-flex min-h-11 items-center rounded-xl border border-loam-200 px-3.5 text-sm text-loam-700 ${focus}`}>
+                <p ref={etatRef} tabIndex={-1} data-testid="upload-transcript-status" className={`m-0 inline-flex min-h-11 items-center rounded-xl border border-encre/10 px-3.5 text-sm text-encre-douce ${focus}`}>
                   {etat(courante)}
                 </p>
               )
@@ -149,31 +149,31 @@ export function TranscriptionDuFichier({
           </div>
 
           {courante?.status === "processing" && courante.processing_elapsed_seconds !== null && (
-            <p id={`transcription-${uploadId}-attente`} className="m-0 text-sm text-loam-600">
+            <p id={`transcription-${uploadId}-attente`} className="m-0 text-sm text-texte-discret">
               En cours depuis {duree(courante.processing_elapsed_seconds)}. La page se met à jour toute seule à mesure que le serveur avance.
             </p>
           )}
           {courante?.status === "pending" && (
-            <p id={`transcription-${uploadId}-attente`} className="m-0 text-sm text-loam-600">
+            <p id={`transcription-${uploadId}-attente`} className="m-0 text-sm text-texte-discret">
               Le serveur va s'en occuper : la page se met à jour toute seule.
             </p>
           )}
           {courante?.status === "unavailable" && (
-            <p className="m-0 text-sm text-loam-600">La chaîne de transcription n'est pas installée sur ce serveur. Relance quand elle le sera : le fichier reste là.</p>
+            <p className="m-0 text-sm text-texte-discret">La chaîne de transcription n'est pas installée sur ce serveur. Relance quand elle le sera : le fichier reste là.</p>
           )}
           {courante?.status === "failed" && courante.failure_message && (
-            <p data-testid="upload-transcript-failed-reason" className="m-0 text-sm text-loam-700">
+            <p data-testid="upload-transcript-failed-reason" className="m-0 text-sm text-encre-douce">
               {courante.failure_message}
             </p>
           )}
-          {!courante && writable && <p className="m-0 text-sm text-loam-600">Ce fichier n'a pas encore été transcrit.</p>}
-          {!courante && !writable && <p className="m-0 text-sm text-loam-600">Ce fichier n'a pas été transcrit.</p>}
+          {!courante && writable && <p className="m-0 text-sm text-texte-discret">Ce fichier n'a pas encore été transcrit.</p>}
+          {!courante && !writable && <p className="m-0 text-sm text-texte-discret">Ce fichier n'a pas été transcrit.</p>}
 
           {documents.length > 1 && (
             <ul aria-label="Transcriptions prêtes" className="m-0 flex list-none flex-col gap-0.5 p-0 text-sm">
               {documents.map((d) => (
                 <li key={d.id}>
-                  <Link to={lienDuDocument(projetId, d.document_recording_id)} className={`inline-flex min-h-11 items-center text-brand-700 underline ${focus}`}>
+                  <Link to={lienDuDocument(projetId, d.document_recording_id)} className={`inline-flex min-h-11 items-center text-prune underline ${focus}`}>
                     Transcription du <time dateTime={d.created_at}>{dateEtHeure(d.created_at)}</time>
                   </Link>
                 </li>
@@ -182,7 +182,7 @@ export function TranscriptionDuFichier({
           )}
         </>
       )}
-      <div role="alert" className={alerte ? "m-0 text-sm font-bold text-red-700" : "sr-only"}>
+      <div role="alert" className={alerte ? "m-0 text-sm font-bold text-alerte" : "sr-only"}>
         {alerte}
       </div>
     </section>
