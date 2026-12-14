@@ -38,7 +38,7 @@ module Api
         paginate_contacts(scope.includes(:member).tries_par_nom_affiche)
 
         rows = inscriptions.where(contact_id: @contacts.map(&:id))
-                           .joins("JOIN projects ON projects.id = recordings.bucket_id")
+                           .joins("JOIN projects ON projects.id = recordings.bucket_id AND recordings.bucket_type = 'Project'")
                            .order(Arel.sql("projects.starts_on DESC NULLS LAST, projects.name"))
                            .pluck("participants.contact_id", "projects.id")
         projets = Project.where(id: rows.map(&:second)).includes(tools: :root_recording).index_by(&:id)

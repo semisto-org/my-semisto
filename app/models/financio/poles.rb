@@ -101,7 +101,7 @@ module Financio
 
     def hours_by_pole
       scope.timesheets.where(worked_on: range)
-           .joins("INNER JOIN projects ON projects.id = recordings.bucket_id")
+           .joins("INNER JOIN projects ON projects.id = recordings.bucket_id AND recordings.bucket_type = 'Project'")
            .where.not(projects: { pole_id: nil })
            .group("projects.pole_id", :billable).sum(:hours)
            .each_with_object({}) do |((pole_id, billable), hours), acc|

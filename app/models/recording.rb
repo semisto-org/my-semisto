@@ -50,16 +50,24 @@ class Recording < ApplicationRecord
   # d'erreur ici est le geste qui le rend public.
   ERROR_CODES = %i[participant_already_registered card_column_system_kind_taken].freeze
 
-  belongs_to :bucket, class_name: "Project"
+  # Seau : Project (outil d'un projet) OU Library (Bibliothèque du collectif).
+  # Un document de la Bibliothèque n'appartient à aucun projet.
+  belongs_to :bucket, polymorphic: true
 
   # ISC-1072 (#1170) — le projet dont l'appartenance gouverne cette écriture.
   # Sur un DÉPLACEMENT, les deux côtés comptent : sortir un élément d'un projet
   # qu'on ne fait que lire est une écriture sur CE projet, même si la cible nous
   # est ouverte. On rend donc le côté le plus fermé des deux.
   def projet_garde_ecriture
+    # Library buckets use the same write guard via Library#writable_by?.
     return bucket unless persisted? && bucket_id_changed? && bucket_id_was
 
-    ancien = Project.find_by(id: bucket_id_was)
+    ancien =
+      if bucket_type_was == "Library"
+        Library.find_by(id: bucket_id_was)
+      else
+        Project.find_by(id: bucket_id_was)
+      end
     acteur = Current.user
     return ancien if ancien && acteur && !ProjectWriteGuarded.writable?(ancien, acteur)
 
@@ -248,11 +256,20 @@ class Recording < ApplicationRecord
   after_create :sync_design_phase, if: -> { recordable_type == "PhaseTransition" }
 
   scope :active, -> { where(status: "active") }
-  scope :in_hub, ->(hub) { joins(:bucket).where(projects: { hub_id: hub }) }
+  # Hub via Project OU Library — pas de joins(:bucket) (seau polymorphe).
+  scope :in_hub, ->(hub) {
+    where(bucket_type: "Project", bucket_id: Project.where(hub_id: hub).select(:id))
+      .or(where(bucket_type: "Library", bucket_id: Library.where(hub_id: hub).select(:id)))
+  }
+  scope :in_projects, -> { where(bucket_type: "Project") }
+  scope :in_libraries, -> { where(bucket_type: "Library") }
   # #893 — tout ce qui n'est pas posé dans un projet de démonstration. Les
   # agrégats métier bâtis sur la spine (heures pointées, présences) passent par
-  # ici ; les écrans de consultation, non.
-  scope :hors_demo, -> { where.not(bucket_id: Project.demos.select(:id)) }
+  # ici ; les écrans de consultation, non. Les lignes de Bibliothèque passent.
+  scope :hors_demo, -> {
+    where(bucket_type: "Library")
+      .or(where(bucket_type: "Project").where.not(bucket_id: Project.demos.select(:id)))
+  }
   # #995 — le point de passage UNIQUE des listes de séances : tout ce qui n'est
   # pas posé dans une activité Academy annulée. Une séance annulée ne se voit
   # plus (widget, Planning, calendrier du hub, iCal, « Mes événements ») et ne
@@ -260,7 +277,10 @@ class Recording < ApplicationRecord
   # La seule surface qui les garde est la fiche de l'activité elle-même : on
   # doit pouvoir consulter ce qui a été annulé. Filtrer, jamais supprimer —
   # repasser l'activité en `confirmed` fait tout réapparaître.
-  scope :not_in_cancelled_activity, -> { where.not(bucket_id: Project.academy_cancelled.select(:id)) }
+  scope :not_in_cancelled_activity, -> {
+    where(bucket_type: "Library")
+      .or(where(bucket_type: "Project").where.not(bucket_id: Project.academy_cancelled.select(:id)))
+  }
 
   # ISC-1038 (#1161) — le point de passage UNIQUE du SILENCE d'un événement
   # annulé. Même mécanique que `not_in_cancelled_activity` (une définition SQL,
@@ -475,19 +495,20 @@ class Recording < ApplicationRecord
   #
   # `user` nul (visiteur non connecté, jeton sans porteur) n'ouvre rien.
   scope :visible_to, ->(user, hub) {
-    dans_le_hub = joins(:bucket).where(projects: { hub_id: hub })
-                                .where(projects: { id: Project.accessible_to(user, hub).select(:id) })
+    dans_projets = where(bucket_type: "Project", bucket_id: Project.accessible_to(user, hub).select(:id))
+    # Bibliothèque : tout le seau du hub pour un membre actif. Les dossiers
+    # restreints se filtrent ensuite (`Bibliotheque.peut_voir?`) à l'ouverture
+    # et dans les listes de la Bibliothèque — pas ici, pour ne pas ralentir
+    # chaque agrégat de la spine.
+    dans_bibliotheque =
+      if user && Bibliotheque.membre_actif?(user, hub)
+        where(bucket_type: "Library", bucket_id: Library.where(hub_id: hub).select(:id))
+      else
+        none
+      end
+    dans_le_hub = dans_projets.or(dans_bibliotheque)
     next dans_le_hub unless user
 
-    # Ce que l'exception N'OUVRE PAS : la corbeille. Le projet builder étant
-    # ouvert à tout le réseau, une demande jetée y resterait lisible de tous —
-    # or on la jette précisément pour qu'elle cesse d'être là. Les bâtisseurs,
-    # eux, gardent la vue complète : ce sont eux qui restaurent.
-    #
-    # Le projet et le grant sont des SOUS-REQUÊTES, jamais deux `pick` : ce
-    # scope est sur le chemin de rendu de presque chaque écran, et deux
-    # allers-retours de plus par appel s'y mesurent (le banc ISC-884 compte les
-    # requêtes du résumé de pointage, et les a vus).
     dans_le_hub.or(exception_builder(user))
   }
 
@@ -510,8 +531,8 @@ class Recording < ApplicationRecord
     next none if user.nil?
 
     grant = InterfaceGrant.where(user_id: user.id, interface: "builder", hub_id: nil).select(1).to_sql
-    joins(:bucket).where(projects: { kind: "builder" })
-                  .where("recordings.status = 'active' OR EXISTS (#{grant})")
+    where(bucket_type: "Project", bucket_id: Project.where(kind: "builder").select(:id))
+      .where("recordings.status = 'active' OR EXISTS (#{grant})")
   }
 
   # #1059 (ISC-948/949) — LA LECTURE DES ÉCRANS DU DESIGN.
@@ -527,7 +548,8 @@ class Recording < ApplicationRecord
   # L'isolation est garantie par le scope de PROJETS lui-même (hub ∩ design ∩
   # actif) — jamais par un post-filtrage Ruby.
   scope :readable_with_design_coordination, ->(user, hub) {
-    in_hub(hub).where(projects: { id: Project.readable_with_design_coordination(user, hub).select(:id) })
+    where(bucket_type: "Project",
+          bucket_id: Project.readable_with_design_coordination(user, hub).select(:id))
   }
 
   # #1170 (ISC-1071) — CE QU'ON A LE DROIT D'OUVRIR, depuis le 2026-09-09.
@@ -547,7 +569,14 @@ class Recording < ApplicationRecord
   # qu'on la lisait depuis un autre hub que le hub produit, le projet singleton
   # étant par construction hors `in_hub(hub)`.
   scope :openable_by, ->(user, hub) {
-    dans_le_hub = in_hub(hub).where(projects: { id: Project.openable_by(user, hub).select(:id) })
+    dans_projets = where(bucket_type: "Project", bucket_id: Project.openable_by(user, hub).select(:id))
+    dans_bibliotheque =
+      if user && Bibliotheque.membre_actif?(user, hub)
+        where(bucket_type: "Library", bucket_id: Library.where(hub_id: hub).select(:id))
+      else
+        none
+      end
+    dans_le_hub = dans_projets.or(dans_bibliotheque)
     next dans_le_hub if user.nil?
 
     dans_le_hub.or(exception_builder(user))
@@ -559,7 +588,7 @@ class Recording < ApplicationRecord
   # `openable_by` : le lien vers la séance rend 404 à un non-membre.
   scope :on_hub_calendar_for, ->(user, hub) {
     openable_by(user, hub)
-      .or(in_hub(hub).where(projects: { id: Project.academy_vitrine_in_hub(hub).select(:id) }))
+      .or(where(bucket_type: "Project", bucket_id: Project.academy_vitrine_in_hub(hub).select(:id)))
   }
 
   # Free-text match on title or ActionText body. Insensible à la casse ET aux
@@ -1454,7 +1483,7 @@ class Recording < ApplicationRecord
   # Le bucket suit sur toute la descendance : sinon les enfants restent visibles
   # aux membres de l'ancien projet.
   def reassign_bucket_to!(target)
-    update_columns(bucket_id: target.id)
+    update_columns(bucket_id: target.id, bucket_type: target.class.name)
     children.each { |child| child.reassign_bucket_to!(target) }
   end
 

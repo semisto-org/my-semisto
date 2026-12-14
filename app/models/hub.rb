@@ -398,6 +398,11 @@ class Hub < ApplicationRecord
 
   def hq_project = projects.find_by(kind: "hq")
 
+  # Bibliothèque du collectif (hors hub produit). Idempotent.
+  def ensure_library!(creator) = Library.ensure_for!(self, creator: creator)
+
+  def library = Library.find_by(hub_id: id)
+
   validates :name, presence: true
   validates :slug, presence: true, uniqueness: true
   validates :currency, presence: true

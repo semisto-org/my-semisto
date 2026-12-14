@@ -181,7 +181,9 @@ class SearchController < ApplicationController
     lignes = lignes.where(creator_id: @person_id) if @person_id
     lignes = lignes.where("campfire_lines.created_at >= ?", 12.months.ago) if @time_range == "last_12_months"
     if @project_ids.any?
-      salons = Campfire.joins(recording: :bucket).where(projects: { id: @project_ids }).select(:id)
+      salons = Campfire.joins(:recording)
+                       .where(recordings: { bucket_type: "Project", bucket_id: @project_ids })
+                       .select(:id)
       lignes = lignes.where(campfire_id: salons)
     end
 
