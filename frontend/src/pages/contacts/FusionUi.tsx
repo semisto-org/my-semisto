@@ -69,7 +69,7 @@ export function Confirmation({
         }
       }}
       className="rounded-2xl border-2 border-alerte/40 bg-tuile-rose p-4" data-testid={testId}>
-      <h3 id={`${testId}-titre`} ref={question} tabIndex={-1} className="m-0 text-base font-black text-alerte [overflow-wrap:anywhere] focus:outline-none">
+      <h3 id={`${testId}-titre`} ref={question} tabIndex={-1} className="m-0 text-base font-black text-ton-erreur [overflow-wrap:anywhere] focus:outline-none">
         {titre}
       </h3>
       <div className="mt-1 text-sm text-encre [overflow-wrap:anywhere]">{children}</div>
@@ -80,7 +80,7 @@ export function Confirmation({
           onClick={() => {
             if (!enCours) onConfirmer();
           }}
-          className={`${bouton} bg-alerte text-white aria-disabled:opacity-60`}
+          className={`${bouton} border-2 border-alerte bg-white text-alerte aria-disabled:opacity-60`}
           data-testid={`${testId}-oui`}
         >
           {enCours ? "Fusion…" : "Confirmer la fusion"}

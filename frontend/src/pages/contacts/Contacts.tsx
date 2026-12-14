@@ -9,6 +9,7 @@ import { Icon } from "../../ui/Icon";
 import { ListeCherchable } from "../../ui/ListeCherchable";
 import { Tiroir } from "../administratif/Tiroir";
 import { Coordonnees, Etiquettes as EtiquettesFiche, Liees } from "./Fiche";
+import { boutonCreer } from "../academy/CadreAcademy";
 import { bouton, carte, CelluleContact, focus, Lien, ligneTableau, Pagination, pluriel, Tableau, Vide } from "../academy/annuaire/Cadre";
 import { BarreFiltres, Recherche, useFiltres } from "../academy/annuaire/Filtres";
 
@@ -92,7 +93,7 @@ export function Contacts() {
             <Lien url={d.liens.fusion} className={`${bouton} border border-encre/20 text-encre`}>
               Fusionner
             </Lien>
-            <Lien url={d.liens.nouveau} className={`${bouton} bg-encre text-white`} data-testid="contacts-nouveau">
+            <Lien url={d.liens.nouveau} className={boutonCreer} data-testid="contacts-nouveau">
               Nouveau contact
             </Lien>
           </div>

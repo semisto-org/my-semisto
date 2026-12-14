@@ -4,7 +4,7 @@ import { ApiError } from "../../api/client";
 import { useCreerHub, useHubDuReseau, useReseau, type NouveauHub, type StatsDuHub } from "../../api/hubs";
 import { useAlertText, useAnnouncer } from "../../lib/announce";
 import { Echec, echecInitial } from "../../ui/Echec";
-import { bouton, carte, focus } from "../academy/CadreAcademy";
+import { bouton, boutonCreer, carte, focus } from "../academy/CadreAcademy";
 import { useAnnonceDArrivee, useFocusALArrivee } from "../projet/annonceDArrivee";
 import { taille } from "../projet/Documents";
 
@@ -86,7 +86,7 @@ export function ReseauHubs() {
             Réseau des hubs
           </h1>
           {d && (
-            <Link to="/network/hubs/new" className={`${bouton} bg-encre text-white`} data-testid="new-hub">
+            <Link to="/network/hubs/new" className={boutonCreer} data-testid="new-hub">
               Nouveau hub
             </Link>
           )}

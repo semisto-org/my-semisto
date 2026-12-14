@@ -330,7 +330,7 @@ function ListingFormBody({ id, d }: { id: number | null; d: ListingForm }) {
         <p id="marketplace-description-hint" className={hint}>
           Ce que c'est, comment c'est fait, ce qu'il faut savoir avant de le prendre.
         </p>
-        <div className="mt-2 rounded-lg border border-encre/20 bg-white">
+        <div className="mt-2 rounded-lg border border-filet-champ bg-white">
           <EditeurRiche
             id="marketplace-description"
             label="Description"

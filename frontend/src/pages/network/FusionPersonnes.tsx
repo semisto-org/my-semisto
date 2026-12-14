@@ -398,7 +398,7 @@ export function FusionPersonnes({ portee = "reseau" }: { portee?: PorteeFusion }
               className="flex flex-col gap-3 rounded-xl border-2 border-alerte/30 bg-tuile-rose p-4 focus:outline-none"
               data-testid="fusion-confirmation"
             >
-              <p id="fusion-confirme-t" className="m-0 text-sm font-semibold text-alerte">
+              <p id="fusion-confirme-t" className="m-0 text-sm font-semibold text-ton-erreur">
                 Fusionner {absorbee.name} dans {gardee.name} ? Le compte de {absorbee.name} disparaîtra et tout ce qui est listé ci-dessus passera à {gardee.name}.
                 C'est définitif.
               </p>

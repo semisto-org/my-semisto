@@ -116,7 +116,7 @@ function Listing({ l, titleRef }: { l: ListingPage; titleRef: RefObject<HTMLHead
   return (
     <>
       <Notice l={l} />
-      <p role="status" className={message ? "m-0 rounded-xl bg-tuile-lavande px-4 py-3 text-sm font-semibold text-ton-succes" : "sr-only"} data-testid="marketplace-moderation-message">
+      <p role="status" className={message ? "m-0 rounded-xl bg-tuile-pousse px-4 py-3 text-sm font-semibold text-ton-succes" : "sr-only"} data-testid="marketplace-moderation-message">
         {message}
       </p>
       <article className="grid gap-6 md:grid-cols-5" data-testid="marketplace-listing">

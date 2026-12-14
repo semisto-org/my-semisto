@@ -12,7 +12,7 @@ import {
   type SavoirReseau,
 } from "../../api/networkNova";
 import { Echec, echecInitial } from "../../ui/Echec";
-import { bouton, carte, champ, etiquette, focus, useFocusApres, useRefus } from "../hub/CadreReglages";
+import { bouton, boutonCreer, carte, champ, etiquette, focus, useFocusApres, useRefus } from "../hub/CadreReglages";
 import { Confirm } from "../hub/NovaSettings";
 import { Announcement, errorReason, useAnnouncement } from "../hub/SimpleSettings";
 import { envoyerFichier } from "../../api/envoiDirect";
@@ -91,7 +91,7 @@ export function NovaReseau() {
             <button
               type="button"
               onClick={(e) => setEdition({ savoir: null, retour: e.currentTarget })}
-              className={`${bouton} self-start bg-encre text-white`}
+              className={`${boutonCreer} self-start`}
               data-testid="network-nova-skill-new"
             >
               Ajouter un savoir global
@@ -236,7 +236,7 @@ function FormulaireSavoir({
             <p className="m-0 text-sm text-texte-discret">Ce texte porte un élément que l'éditeur ne sait pas garder (une vidéo ou un cadre intégré) : il reste tel quel.</p>
           </>
         ) : (
-          <div className="rounded-xl border border-encre/20 bg-white" data-testid="network-nova-skill-body">
+          <div className="rounded-xl border border-filet-champ bg-white" data-testid="network-nova-skill-body">
             <EditeurRiche
               ref={editeur}
               id="network-nova-body"
@@ -294,7 +294,7 @@ function FormulaireSavoir({
             Annuler
           </button>
           {s && (
-            <button type="button" onClick={() => setConfirmer(true)} className={`${bouton} ml-auto text-ton-erreur`} data-testid="network-nova-skill-remove">
+            <button type="button" onClick={() => setConfirmer(true)} className={`${bouton} ml-auto text-alerte`} data-testid="network-nova-skill-remove">
               Retirer
             </button>
           )}
