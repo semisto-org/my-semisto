@@ -1,13 +1,22 @@
-import type { ReactNode } from "react";
+import type { HTMLAttributes, ReactNode } from "react";
 
 // Cartes et tuiles (DESIGN.md, « Cards ») : la carte blanche porte une section,
 // la tuile pastel un chiffre clé, la carte sombre le seul point fort de l'écran.
 
 // `niveau` suit la hiérarchie de l'écran (h2 sous le h1 de la page par défaut).
-export function Card({ titre, compteur, niveau = 2, children, className = "" }: { titre?: ReactNode; compteur?: ReactNode; niveau?: 2 | 3 | 4; children: ReactNode; className?: string }) {
+// Other attributes (id, aria-*, data-*) pass to the section; `as` makes it an article or a list item.
+type CardProps = Omit<HTMLAttributes<HTMLElement>, "title"> & {
+  titre?: ReactNode;
+  compteur?: ReactNode;
+  niveau?: 2 | 3 | 4;
+  as?: "section" | "article" | "li";
+  children: ReactNode;
+};
+
+export function Card({ titre, compteur, niveau = 2, as: Tag = "section", children, className = "", ...rest }: CardProps) {
   const Titre = `h${niveau}` as "h2" | "h3" | "h4";
   return (
-    <section className={`rounded-carte bg-white px-carte-x py-carte-y shadow-carte-douce ${className}`}>
+    <Tag className={`rounded-carte bg-white px-carte-x py-carte-y shadow-carte-douce ${className}`} {...rest}>
       {titre && (
         <Titre className="m-0 mb-3 flex items-center gap-2 text-h3-carte font-black leading-[1.2] text-encre">
           {titre}
@@ -15,7 +24,7 @@ export function Card({ titre, compteur, niveau = 2, children, className = "" }: 
         </Titre>
       )}
       {children}
-    </section>
+    </Tag>
   );
 }
 

@@ -3,6 +3,7 @@ import { Link, useParams, useNavigate } from "react-router";
 import { ApiError } from "../../api/client";
 import { useFicheActivite, type DocumentActivite, type InfosPratiques, type SessionFrise } from "../../api/memberActivities";
 import { RichText } from "../../components/RichText";
+import { useDefilerVersLeHash } from "../../lib/defilerVersLeHash";
 import { Echec, echecInitial } from "../../ui/Echec";
 import { Introuvable } from "../Introuvable";
 import { useFocusALArrivee } from "../projet/annonceDArrivee";
@@ -54,6 +55,8 @@ export function MemberActivity() {
     if (f?.trainer_space) navigate(f.trainer_space.replace(/^\/app/, ""), { replace: true });
   }, [f?.trainer_space, navigate]);
   useFocusALArrivee(f && !f.trainer_space ? `activite-${id}` : refus?.status === 403 ? "reserve" : requete.isError ? "erreur" : null, titre);
+  // The member home opens « #covoiturage » and « #documents » (#377): after the title's focus, the anchor wins.
+  useDefilerVersLeHash(Boolean(f && !f.trainer_space));
 
   if (refus?.status === 404 && refus.code !== "no_member" && !f) return <Introuvable />;
 
@@ -213,7 +216,7 @@ export function MemberActivity() {
           </section>
         )}
 
-        <section aria-labelledby="activite-documents-titre" className="flex flex-col gap-4" data-testid="activite-documents">
+        <section id="documents" aria-labelledby="activite-documents-titre" className="flex scroll-mt-6 flex-col gap-4" data-testid="activite-documents">
           {/* Le titre de la section : « Ajouter un document » (h3) se range dessous. */}
           <h2 id="activite-documents-titre" className="sr-only">
             Documents

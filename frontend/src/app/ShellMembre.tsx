@@ -2,6 +2,8 @@ import { useState } from "react";
 import { Navigate, NavLink, Outlet, useLocation } from "react-router";
 import { useMe } from "../api/me";
 import { seDeconnecter } from "../api/memberProfile";
+import { useMesSemos } from "../api/mySemos";
+import { montant } from "../lib/semos";
 import { Avatar } from "../ui/Avatar";
 import { Icon, type IconName } from "../ui/Icon";
 import { MessageDeNavigation } from "./Shell";
@@ -12,19 +14,26 @@ import { MessageDeNavigation } from "./Shell";
 // marketplace et les nouvelles du mois : ni projets, ni messagerie, ni Academy,
 // ni Administratif, ni réglages. Ce n'est qu'un confort : le serveur refuse
 // toute autre API (403 `member_session_only`), quoi qu'affiche cette barre.
+// #377, the « Membre » profile of the mockup: Accueil, Mes activités, Carnets,
+// Annuaire, then the avatar, which names the Semos balance. The Semos and the
+// marketplace open from the home's « Mes Semos » card.
 export const ECRANS_MEMBRE = ["member", "semos", "marketplace", "news"] as const;
 
 type Entree = { label: string; icon: IconName; to: string };
 
 const ENTREES: Entree[] = [
-  { label: "Espace membre", icon: "espaceMembre", to: "/member" },
-  { label: "Mes Semos", icon: "finances", to: "/semos" },
-  { label: "Marketplace", icon: "tout", to: "/marketplace" },
+  { label: "Accueil", icon: "accueil", to: "/member" },
+  { label: "Mes activités", icon: "academy", to: "/member/activities" },
+  { label: "Carnets", icon: "playbook", to: "/member/notebooks" },
+  { label: "Annuaire", icon: "contacts", to: "/member/directory" },
 ];
 
 const ITEM =
   "group relative flex h-11 w-11 flex-none items-center justify-center rounded-xl text-white/70 hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-white";
 const ACTIF = "bg-white/15 text-white";
+// The profile with its balance: taller than an icon, never under 44 px.
+const PROFILE_ITEM =
+  "group relative flex min-h-11 w-12 flex-none flex-col items-center justify-center gap-0.5 rounded-xl py-1 text-white/70 hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-white";
 
 export function estEcranMembre(chemin: string) {
   const premier = chemin.split("/").filter(Boolean)[0];
@@ -33,6 +42,7 @@ export function estEcranMembre(chemin: string) {
 
 export function ShellMembre() {
   const me = useMe();
+  const semos = useMesSemos();
   const { pathname } = useLocation();
   const [envoi, setEnvoi] = useState(false);
   const [refus, setRefus] = useState(false);
@@ -54,13 +64,29 @@ export function ShellMembre() {
   };
 
   const liens = ENTREES.map((e) => (
-    <NavLink key={e.to} to={e.to} className={({ isActive }) => `${ITEM} ${isActive ? ACTIF : ""}`} aria-label={e.label} title={e.label}>
+    // « Accueil » is /member itself: it lights up there only, not under every /member/… screen.
+    <NavLink key={e.to} to={e.to} end={e.to === "/member"} className={({ isActive }) => `${ITEM} ${isActive ? ACTIF : ""}`} aria-label={e.label} title={e.label}>
       <Icon name={e.icon} />
     </NavLink>
   ));
+  // The avatar says the Semos balance, written under it as the mockup does.
+  const balance = semos.data?.portefeuille ? montant(semos.data.portefeuille.balance_cents) : null;
+  const profileName = balance ? `Mon profil · ${balance} Semos` : "Mon profil";
   const profil = (
-    <NavLink to="/member/profile" className={({ isActive }) => `${ITEM} ${isActive ? ACTIF : ""}`} aria-label="Mon profil" title="Mon profil">
-      {me.data ? <Avatar name={me.data.name} /> : <Icon name="compte" />}
+    <NavLink
+      to="/member/profile"
+      className={({ isActive }) => `${balance ? PROFILE_ITEM : ITEM} ${isActive ? ACTIF : ""}`}
+      aria-label={profileName}
+      title={profileName}
+      data-testid="shell-membre-profile"
+    >
+      {me.data ? <Avatar name={me.data.name} size={balance ? 26 : 36} /> : <Icon name="compte" />}
+      {balance && (
+        <span aria-hidden="true" className="flex flex-col items-center text-compteur font-bold leading-tight text-texte-sur-encre" data-testid="shell-membre-semos">
+          <span className="tabular-nums text-white">{balance}</span>
+          <span>Semos</span>
+        </span>
+      )}
     </NavLink>
   );
   const sortir = (
