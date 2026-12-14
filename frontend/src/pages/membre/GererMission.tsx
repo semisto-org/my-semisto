@@ -100,7 +100,7 @@ function Contenu({ id, e }: { id: string; e: EquipeDeMission }) {
         {annonce}
       </span>
       {alerte && (
-        <p key={cleAlerte} role="alert" className="m-0 rounded-xl bg-tuile-rose px-4 py-3 text-sm font-semibold text-alerte" data-testid="gerer-alerte">
+        <p key={cleAlerte} role="alert" className="m-0 rounded-xl bg-tuile-rose px-4 py-3 text-sm font-semibold text-ton-erreur" data-testid="gerer-alerte">
           {alerte}
         </p>
       )}
@@ -149,7 +149,7 @@ function Equipe({ e, faire, enCours }: { e: EquipeDeMission; faire: Faire; enCou
             <li key={a.id} className="flex flex-wrap items-center gap-3">
               <div className="min-w-0 flex-1">
                 <p className="m-0 font-semibold text-encre">{a.member.name}</p>
-                <p className={`m-0 text-xs ${a.status === "active" ? "text-prune" : "text-amber-800"}`}>{a.status === "active" ? "Hero" : "Appelé·e, en attente de son engagement"}</p>
+                <p className={`m-0 text-xs ${a.status === "active" ? "text-prune" : "text-ton-attention"}`}>{a.status === "active" ? "Hero" : "Appelé·e, en attente de son engagement"}</p>
               </div>
               {a.status === "pending" &&
                 (retrait === a.id ? (
@@ -311,13 +311,13 @@ function Heures({ e, faire, enCours }: { e: EquipeDeMission; faire: Faire; enCou
   return (
     <Bloc id="heures" titre="Les heures">
       {nombre > 0 ? (
-        <div className="rounded-xl bg-amber-50 p-3" data-testid="mission-flags">
-          <p className="m-0 text-sm font-semibold text-amber-900">
+        <div className="rounded-xl bg-tuile-ble p-3" data-testid="mission-flags">
+          <p className="m-0 text-sm font-semibold text-ton-attention">
             {nombre === 1 ? "1 ligne d'heures dépasse le temps prévu et attend ton ok" : `${nombre} lignes d'heures dépassent le temps prévu et attendent ton ok`}
           </p>
           <ul className="m-0 mt-2 flex list-none flex-col gap-2 p-0">
             {h.flags.map((f) => (
-              <li key={f.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-amber-900" data-testid="mission-flag">
+              <li key={f.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-ton-attention" data-testid="mission-flag">
                 <span className="min-w-[8rem] flex-1">
                   {f.who} · {f.line}
                 </span>

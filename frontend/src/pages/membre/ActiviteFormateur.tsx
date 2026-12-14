@@ -90,7 +90,7 @@ function Entete({ a, titre }: { a: Donnees; titre: React.RefObject<HTMLHeadingEl
             {a.type && <p className="m-0 mt-0.5 text-xs font-semibold uppercase tracking-[0.13em] text-texte-discret">{a.type}</p>}
           </div>
         </div>
-        <span className="inline-flex flex-none items-center gap-1.5 rounded-full bg-loam-100/70 px-2.5 py-1 text-xs font-medium text-encre-douce">
+        <span className="inline-flex flex-none items-center gap-1.5 rounded-full bg-encre/7 px-2.5 py-1 text-xs font-medium text-encre-douce">
           <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full" style={{ background: a.status.color }} />
           {a.status.label}
         </span>

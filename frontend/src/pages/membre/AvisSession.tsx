@@ -40,7 +40,7 @@ export function AvisSession({ activityId, sessionId, avis }: { activityId: numbe
   if (!avis) return null;
   if (avis.state === "done")
     return (
-      <div ref={merci} tabIndex={-1} className="mt-4 rounded-xl border border-brand-600/20 bg-brand-600/5 p-4 focus:outline-none" data-testid="avis-donne">
+      <div ref={merci} tabIndex={-1} className="mt-4 rounded-xl border border-prune/20 bg-tuile-lavande/50 p-4 focus:outline-none" data-testid="avis-donne">
         <p className="m-0 text-sm font-semibold text-encre">Merci pour ton avis</p>
         <p className="m-0 mt-2 flex items-center gap-0.5" role="img" aria-label={`${avis.rating} sur 5`}>
           {[1, 2, 3, 4, 5].map((i) => (

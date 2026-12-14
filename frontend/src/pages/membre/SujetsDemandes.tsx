@@ -52,12 +52,12 @@ export function SujetsDemandes() {
             </Link>
           </p>
           {succes && (
-            <p className="m-0 rounded-xl bg-success-50 px-4 py-3 text-sm font-semibold text-success-700" data-testid="carnet-request-sent">
+            <p className="m-0 rounded-xl bg-tuile-pousse px-4 py-3 text-sm font-semibold text-ton-succes" data-testid="carnet-request-sent">
               {succes}
             </p>
           )}
           {alerte && (
-            <p key={cleAlerte} role="alert" className="m-0 rounded-xl bg-tuile-rose px-4 py-3 text-sm font-semibold text-alerte">
+            <p key={cleAlerte} role="alert" className="m-0 rounded-xl bg-tuile-rose px-4 py-3 text-sm font-semibold text-ton-erreur">
               {alerte}
             </p>
           )}

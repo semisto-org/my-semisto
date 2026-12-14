@@ -537,7 +537,7 @@ function Competences({
                 type="button"
                 onClick={() => retirer(i)}
                 aria-label={`Retirer ${c}`}
-                className={`inline-flex h-11 w-11 flex-none items-center justify-center rounded-full hover:bg-brand-100 ${focus}`}
+                className={`inline-flex h-11 w-11 flex-none items-center justify-center rounded-full hover:bg-tuile-lavande ${focus}`}
               >
                 <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round">
                   <path d="M18 6 6 18M6 6l12 12" />
@@ -661,7 +661,7 @@ function Photo({ p }: { p: MemberProfile }) {
             className="peer sr-only"
             data-testid="profile-avatar-file"
           />
-          <label htmlFor={idFichier} className={`${boutonClair} cursor-pointer peer-focus-visible:outline-2 peer-focus-visible:outline-brand-600`}>
+          <label htmlFor={idFichier} className={`${boutonClair} cursor-pointer peer-focus-visible:outline-2 peer-focus-visible:outline-prune`}>
             {envoi || enregistrer.isPending ? "Envoi…" : "Changer la photo"}
           </label>
           {p.avatar.url && !confirmer && (

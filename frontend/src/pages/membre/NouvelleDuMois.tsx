@@ -48,7 +48,7 @@ export function NouvelleDuMois() {
         </>
       ) : (
         <article className="flex flex-col gap-1 rounded-2xl border border-encre/10 bg-white p-6 shadow-sm sm:p-8" data-testid="nouvelle">
-          <p className="m-0 text-xs font-bold uppercase tracking-[.13em] text-feuille-700">Les nouvelles du mois</p>
+          <p className="m-0 text-xs font-bold uppercase tracking-[.13em] text-ton-succes">Les nouvelles du mois</p>
           <h1 ref={titre} tabIndex={-1} className={titreClasse}>
             {n.title}
           </h1>

@@ -70,7 +70,7 @@ export function MemberActivities() {
               Les activités sont réservées aux membres de l'association.{" "}
               <a
                 href="/my/designs"
-                className={`mt-3 inline-flex min-h-11 items-center rounded-full px-4 text-sm font-bold text-encre-douce no-underline ring-1 ring-inset ring-loam-900/15 hover:text-encre hover:ring-brand-600 ${focus}`}
+                className={`mt-3 inline-flex min-h-11 items-center rounded-full px-4 text-sm font-bold text-encre-douce no-underline ring-1 ring-inset ring-encre/15 hover:text-encre hover:ring-prune ${focus}`}
               >
                 Voir mes designs
               </a>
@@ -150,7 +150,7 @@ function Carte({ a }: { a: CarteActivite }) {
           </h3>
           {a.type && <p className="m-0 mt-0.5 text-xs font-medium uppercase tracking-wide text-texte-discret">{a.type}</p>}
         </div>
-        <span className="inline-flex flex-none items-center gap-1.5 rounded-full bg-loam-100/70 px-2.5 py-1 text-xs font-medium text-encre-douce">
+        <span className="inline-flex flex-none items-center gap-1.5 rounded-full bg-encre/7 px-2.5 py-1 text-xs font-medium text-encre-douce">
           <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full" style={{ background: a.status.color }} />
           {a.status.label}
         </span>

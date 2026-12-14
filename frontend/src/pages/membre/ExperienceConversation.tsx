@@ -196,7 +196,7 @@ function Ecrire({ f }: { f: FilExperience }) {
             />
           </div>
           {erreur && (
-            <p key={erreurN} id={`${uid}-erreur`} role="alert" className="m-0 text-sm font-semibold text-red-700">
+            <p key={erreurN} id={`${uid}-erreur`} role="alert" className="m-0 text-sm font-semibold text-alerte">
               {erreur}
             </p>
           )}

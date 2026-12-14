@@ -22,7 +22,7 @@ export const titreH1 = "m-0 text-[clamp(2rem,6vw,2.9rem)] font-black leading-tig
 export const boutonPlein =
   "inline-flex min-h-11 items-center rounded-full bg-encre px-5 text-sm font-semibold text-white hover:bg-encre-douce focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-prune aria-disabled:opacity-60";
 export const alerteMembre = "m-0 rounded-xl bg-tuile-rose px-4 py-3 text-sm font-semibold text-ton-erreur focus:outline-none";
-const erreurDeChamp = "m-0 text-sm font-bold text-red-700";
+const erreurDeChamp = "m-0 text-sm font-bold text-alerte";
 
 // Les refus qui ne sont pas d'un champ : l'écran les dit à la place du formulaire.
 export function Refus({ requete, quoi, testId, prise }: { requete: RequeteRelancable & { error: unknown }; quoi: string; testId: string; prise?: string }) {

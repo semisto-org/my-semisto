@@ -275,7 +275,7 @@ function Avis({ f }: { f: NonNullable<SessionExperience["feedbacks"]> }) {
           <li key={a.id} className="border-b border-encre/7 py-2.5 last:border-0" data-testid="experience-un-avis">
             <span aria-hidden="true">
               <span className="text-[#B01A19]">{"★".repeat(a.rating)}</span>
-              <span className="text-loam-300">{"★".repeat(Math.max(f.max - a.rating, 0))}</span>
+              <span className="text-filet-champ">{"★".repeat(Math.max(f.max - a.rating, 0))}</span>
             </span>
             <span className="sr-only">
               {a.rating} sur {f.max}
@@ -388,7 +388,7 @@ function EmailGroupe({ s }: { s: SessionExperience }) {
           />
         </div>
         {erreur && (
-          <p key={erreurN} id={`${uid}-erreur`} role="alert" className="m-0 text-sm font-semibold text-red-700">
+          <p key={erreurN} id={`${uid}-erreur`} role="alert" className="m-0 text-sm font-semibold text-alerte">
             {erreur}
           </p>
         )}

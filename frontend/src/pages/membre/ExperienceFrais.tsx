@@ -140,7 +140,7 @@ function MesFrais({ f, annoncer }: { f: FraisExperience; annoncer: (t: string) =
         </p>
       </div>
       {erreur && (
-        <p key={erreurN} role="alert" className="m-0 mt-3 text-sm font-semibold text-red-700">
+        <p key={erreurN} role="alert" className="m-0 mt-3 text-sm font-semibold text-alerte">
           {erreur}
         </p>
       )}
@@ -374,12 +374,12 @@ function Encoder({ f, annoncer }: { f: FraisExperience; annoncer: (t: string) =>
             onChange={(e) => setFichier(e.target.files?.[0] ?? null)}
             aria-invalid={invalides.includes("document") || undefined}
             aria-describedby={decrit("document")}
-            className={`mt-1.5 block min-h-11 w-full rounded-lg text-sm text-encre-douce file:mr-3 file:min-h-11 file:cursor-pointer file:rounded-lg file:border-0 file:bg-tuile-lavande file:px-4 file:font-semibold file:text-loam-800 ${focus}`}
+            className={`mt-1.5 block min-h-11 w-full rounded-lg text-sm text-encre-douce file:mr-3 file:min-h-11 file:cursor-pointer file:rounded-lg file:border-0 file:bg-tuile-lavande file:px-4 file:font-semibold file:text-encre-douce ${focus}`}
           />
         </div>
         <p className="m-0 text-xs text-texte-discret">{form.unplanned_hint}</p>
         {erreur && (
-          <p key={erreurN} id={`${uid}-erreur`} role="alert" className="m-0 text-sm font-semibold text-red-700">
+          <p key={erreurN} id={`${uid}-erreur`} role="alert" className="m-0 text-sm font-semibold text-alerte">
             {erreur}
           </p>
         )}

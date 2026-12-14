@@ -13,10 +13,10 @@ import { Avatar } from "../../ui/Avatar";
 const jourCourt = (iso: string) => new Date(`${iso}T12:00:00`).toLocaleDateString("fr-BE", { day: "numeric", month: "short" });
 const jourLong = (iso: string) => new Date(`${iso}T12:00:00`).toLocaleDateString("fr-BE", { day: "numeric", month: "long", year: "numeric" });
 
-const carte = "rounded-2xl border border-loam-200/70 bg-white";
+const carte = "rounded-2xl border border-encre/10 bg-white";
 const ligneLien =
-  "flex min-h-11 gap-3.5 px-4 py-3 text-loam-900 no-underline transition hover:bg-loam-50 focus-visible:outline-2 focus-visible:outline-brand-600";
-const lienSouligne = "font-bold underline focus-visible:outline-2 focus-visible:outline-brand-600";
+  "flex min-h-11 gap-3.5 px-4 py-3 text-encre no-underline transition hover:bg-survol-liste focus-visible:outline-2 focus-visible:outline-prune";
+const lienSouligne = "font-bold underline focus-visible:outline-2 focus-visible:outline-prune";
 
 function Lien({ lien, className, children }: { lien: LienActivite; className: string; children: ReactNode }) {
   return "app" in lien ? (
@@ -34,7 +34,7 @@ function Lien({ lien, className, children }: { lien: LienActivite; className: st
 // DANS une ligne déjà cliquable (un lien dans un lien est du HTML invalide).
 function Pastille({ projet }: { projet: PastilleProjet }) {
   return (
-    <span className="inline-flex max-w-52 items-center gap-1.5 rounded-full bg-loam-50 px-2 py-0.5 text-xs font-semibold text-loam-700 ring-1 ring-inset ring-loam-200/70">
+    <span className="inline-flex max-w-52 items-center gap-1.5 rounded-full bg-fond-vide px-2 py-0.5 text-xs font-semibold text-encre-douce ring-1 ring-inset ring-encre/10">
       <span aria-hidden="true" className="h-2 w-2 flex-none rounded-full" style={{ background: projet.pole?.color ?? "#5b5781" }} />
       <span className="truncate">{projet.name}</span>
     </span>
@@ -44,9 +44,9 @@ function Pastille({ projet }: { projet: PastilleProjet }) {
 function Section({ id, titre, compte, children }: { id: string; titre: string; compte: ReactNode; children: ReactNode }) {
   return (
     <section id={`essentiel-${id}`} aria-labelledby={`essentiel-${id}-titre`} className="flex scroll-mt-24 flex-col gap-3" data-testid={`essentiel-${id}`}>
-      <h2 id={`essentiel-${id}-titre`} tabIndex={-1} className="m-0 flex items-baseline gap-2 text-lg font-bold text-loam-900 focus-visible:outline-2 focus-visible:outline-brand-600">
+      <h2 id={`essentiel-${id}-titre`} tabIndex={-1} className="m-0 flex items-baseline gap-2 text-lg font-bold text-encre focus-visible:outline-2 focus-visible:outline-prune">
         {titre}
-        <span className="text-sm font-semibold text-loam-500">{compte}</span>
+        <span className="text-sm font-semibold text-texte-discret">{compte}</span>
       </h2>
       {children}
     </section>
@@ -77,7 +77,7 @@ export function ContenuEssentiel({
   return (
     <div className="flex flex-col gap-8" data-testid="essentiel">
       <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
-        <nav aria-label="Période" className="inline-flex rounded-lg bg-loam-100/70 p-0.5" data-testid="essentiel-periodes">
+        <nav aria-label="Période" className="inline-flex rounded-lg bg-encre/7 p-0.5" data-testid="essentiel-periodes">
           {donnees.periodes.map((jours) => {
             const courant = jours === donnees.periode;
             return (
@@ -86,8 +86,8 @@ export function ContenuEssentiel({
                 to={lienPeriode(jours)}
                 replace
                 aria-current={courant ? "true" : undefined}
-                className={`inline-flex min-h-11 items-center rounded-md px-3 text-sm no-underline transition focus-visible:outline-2 focus-visible:outline-brand-600 ${
-                  courant ? "bg-white font-semibold text-loam-900 shadow-xs" : "text-loam-600 hover:text-loam-900"
+                className={`inline-flex min-h-11 items-center rounded-md px-3 text-sm no-underline transition focus-visible:outline-2 focus-visible:outline-prune ${
+                  courant ? "bg-white font-semibold text-encre shadow-xs" : "text-texte-discret hover:text-encre"
                 }`}
               >
                 {jours} jours
@@ -95,18 +95,18 @@ export function ContenuEssentiel({
             );
           })}
         </nav>
-        <span className="text-sm text-loam-500" data-testid="essentiel-intervalle">
+        <span className="text-sm text-texte-discret" data-testid="essentiel-intervalle">
           Du {jourLong(donnees.du)} au {jourLong(donnees.au)}
         </span>
-        <Link to={lienFil} className={`${lienSouligne} ml-auto inline-flex min-h-11 items-center text-brand-700`} title="Le fil complet garde tout le reste : créations, déplacements, réglages, commentaires.">
+        <Link to={lienFil} className={`${lienSouligne} ml-auto inline-flex min-h-11 items-center text-prune`} title="Le fil complet garde tout le reste : créations, déplacements, réglages, commentaires.">
           Voir tout le fil
         </Link>
       </div>
 
       {donnees.vide ? (
         <section aria-label="Rien de marquant" className={`${carte} px-5 py-6`} data-testid="essentiel-vide">
-          <h2 className="m-0 text-base font-bold text-loam-900">Rien de marquant sur cette période</h2>
-          <p className="m-0 mt-1 text-sm text-loam-600">Aucun message, événement, tâche terminée ni heure prestée. Élargis la période, ou ouvre tout le fil pour voir le détail.</p>
+          <h2 className="m-0 text-base font-bold text-encre">Rien de marquant sur cette période</h2>
+          <p className="m-0 mt-1 text-sm text-texte-discret">Aucun message, événement, tâche terminée ni heure prestée. Élargis la période, ou ouvre tout le fil pour voir le détail.</p>
         </section>
       ) : (
         <>
@@ -115,8 +115,8 @@ export function ContenuEssentiel({
               <li key={t.cle}>
                 {t.vide ? (
                   <div className={`${carte} flex h-full min-h-11 flex-col justify-center px-4 py-3.5 opacity-70`}>
-                    <span className="text-2xl font-bold leading-none tabular-nums text-loam-900">{t.valeur}</span>{" "}
-                    <span className="mt-1 text-sm leading-tight text-loam-600">{t.libelle}</span>
+                    <span className="text-2xl font-bold leading-none tabular-nums text-encre">{t.valeur}</span>{" "}
+                    <span className="mt-1 text-sm leading-tight text-texte-discret">{t.libelle}</span>
                   </div>
                 ) : (
                   <a
@@ -129,10 +129,10 @@ export function ContenuEssentiel({
                       titre.scrollIntoView?.({ block: "start" });
                       titre.focus();
                     }}
-                    className={`${carte} flex h-full min-h-11 flex-col justify-center px-4 py-3.5 text-loam-900 no-underline transition hover:bg-loam-50 focus-visible:outline-2 focus-visible:outline-brand-600`}
+                    className={`${carte} flex h-full min-h-11 flex-col justify-center px-4 py-3.5 text-encre no-underline transition hover:bg-survol-liste focus-visible:outline-2 focus-visible:outline-prune`}
                   >
                     <span className="text-2xl font-bold leading-none tabular-nums">{t.valeur}</span>{" "}
-                    <span className="mt-1 text-sm leading-tight text-loam-600">{t.libelle}</span>
+                    <span className="mt-1 text-sm leading-tight text-texte-discret">{t.libelle}</span>
                   </a>
                 )}
               </li>
@@ -141,7 +141,7 @@ export function ContenuEssentiel({
 
           {donnees.messages.length > 0 && (
             <Section id="messages" titre="Messages publiés" compte={donnees.messages.length}>
-              <ul className={`${carte} m-0 list-none divide-y divide-loam-100 overflow-hidden p-0`}>
+              <ul className={`${carte} m-0 list-none divide-y divide-encre/7 overflow-hidden p-0`}>
                 {donnees.messages.map((m) => (
                   <li key={m.recording_id}>
                     <LigneMessage message={m} avecProjets={avecProjets} />
@@ -153,7 +153,7 @@ export function ContenuEssentiel({
 
           {donnees.evenements.length > 0 && (
             <Section id="evenements" titre="Événements qui ont eu lieu" compte={donnees.evenements.length}>
-              <ul className={`${carte} m-0 list-none divide-y divide-loam-100 overflow-hidden p-0`}>
+              <ul className={`${carte} m-0 list-none divide-y divide-encre/7 overflow-hidden p-0`}>
                 {donnees.evenements.map((e) => (
                   <li key={e.recording_id}>
                     <LigneEvenement evenement={e} avecProjets={avecProjets} />
@@ -194,16 +194,16 @@ function LigneMessage({ message: m, avecProjets }: { message: MessagePublie; ave
       )}
       <span className="flex min-w-0 flex-1 flex-col">
         <span className="font-semibold [overflow-wrap:anywhere]">{m.titre}</span>
-        <span className="mt-0.5 text-sm text-loam-500">
+        <span className="mt-0.5 text-sm text-texte-discret">
           {m.auteur ? `Par ${m.auteur.name} · ` : ""}
           {jourCourt(m.date)}
         </span>
-        {m.extrait && <span className="mt-1.5 line-clamp-2 text-sm leading-relaxed text-loam-700 [overflow-wrap:anywhere]">{m.extrait}</span>}
+        {m.extrait && <span className="mt-1.5 line-clamp-2 text-sm leading-relaxed text-encre-douce [overflow-wrap:anywhere]">{m.extrait}</span>}
       </span>
       <span className="flex flex-none flex-col items-end gap-2">
         {avecProjets && <Pastille projet={m.projet} />}
         {m.commentaires > 0 && (
-          <span className="text-xs text-loam-500">
+          <span className="text-xs text-texte-discret">
             {m.commentaires} {pluriel(m.commentaires, "commentaire", "commentaires")}
           </span>
         )}
@@ -216,13 +216,13 @@ function LigneEvenement({ evenement: e, avecProjets }: { evenement: EvenementTen
   const quand = e.toute_la_journee ? "Toute la journée" : [e.debut, e.fin].filter(Boolean).join(" à ");
   return (
     <Lien lien={e.lien} className={`${ligneLien} items-center`}>
-      <span aria-hidden="true" className="flex w-12 flex-none flex-col items-center rounded-lg bg-brand-50 py-1 text-brand-700">
+      <span aria-hidden="true" className="flex w-12 flex-none flex-col items-center rounded-lg bg-tuile-lavande py-1 text-prune">
         <span className="text-lg font-bold leading-none">{new Date(`${e.date}T12:00:00`).getDate()}</span>
         <span className="text-xs uppercase">{new Date(`${e.date}T12:00:00`).toLocaleDateString("fr-BE", { month: "short" })}</span>
       </span>
       <span className="flex min-w-0 flex-1 flex-col">
         <span className="font-semibold [overflow-wrap:anywhere]">{e.titre}</span>
-        <span className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-loam-500">
+        <span className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-texte-discret">
           <span className="sr-only">{jourLong(e.date)}. </span>
           <span>{quand}</span>
           {e.lieu && <span className="[overflow-wrap:anywhere]">· {e.lieu}</span>}
@@ -237,7 +237,7 @@ function LigneEvenement({ evenement: e, avecProjets }: { evenement: EvenementTen
                 <Avatar key={p.id} name={p.name} size={28} />
               ))}
             </span>
-            <span className="text-xs text-loam-500" title={e.personnes.map((p) => p.name).join(", ")}>
+            <span className="text-xs text-texte-discret" title={e.personnes.map((p) => p.name).join(", ")}>
               {e.personnes.length} {e.presents ? pluriel(e.personnes.length, "présent", "présents") : pluriel(e.personnes.length, "invité", "invités")}
             </span>
             <ul className="sr-only" aria-label={e.presents ? "Présents" : "Invités"}>
@@ -247,7 +247,7 @@ function LigneEvenement({ evenement: e, avecProjets }: { evenement: EvenementTen
             </ul>
           </>
         ) : (
-          <span className="text-xs text-loam-500">Personne n'était inscrit</span>
+          <span className="text-xs text-texte-discret">Personne n'était inscrit</span>
         )}
       </span>
     </Lien>
@@ -261,10 +261,10 @@ function GroupeTaches({ groupe, max, avecProjets }: { groupe: { projet: Pastille
     <div className={`${carte} px-4 py-3`} data-testid="essentiel-taches-projet">
       {avecProjets && (
         <p className="m-0 mb-2 flex items-center gap-2">
-          <Link to={`/projets/${groupe.projet.id}`} className="inline-flex min-h-11 items-center no-underline focus-visible:outline-2 focus-visible:outline-brand-600">
+          <Link to={`/projets/${groupe.projet.id}`} className="inline-flex min-h-11 items-center no-underline focus-visible:outline-2 focus-visible:outline-prune">
             <Pastille projet={groupe.projet} />
           </Link>
-          <span className="text-xs tabular-nums text-loam-500">{groupe.taches.length}</span>
+          <span className="text-xs tabular-nums text-texte-discret">{groupe.taches.length}</span>
         </p>
       )}
       <ul className="m-0 list-none p-0">
@@ -274,7 +274,7 @@ function GroupeTaches({ groupe, max, avecProjets }: { groupe: { projet: Pastille
       </ul>
       {reste.length > 0 && (
         <details className="group">
-          <summary className="inline-flex min-h-11 cursor-pointer list-none items-center gap-2 px-1.5 text-sm font-bold text-brand-700 focus-visible:outline-2 focus-visible:outline-brand-600">
+          <summary className="inline-flex min-h-11 cursor-pointer list-none items-center gap-2 px-1.5 text-sm font-bold text-prune focus-visible:outline-2 focus-visible:outline-prune">
             <span aria-hidden="true" className="transition-transform group-open:rotate-90">›</span>
             <span className="group-open:hidden">{reste.length === 1 ? "Voir l'autre tâche" : `Voir les ${reste.length} autres`}</span>
             <span className="hidden group-open:inline">Masquer</span>
@@ -293,12 +293,12 @@ function GroupeTaches({ groupe, max, avecProjets }: { groupe: { projet: Pastille
 function LigneTache({ tache: t }: { tache: TacheTerminee }) {
   return (
     <li>
-      <Lien lien={t.lien} className="flex min-h-11 items-start gap-2.5 rounded-lg px-1.5 py-1.5 text-loam-800 no-underline transition hover:bg-loam-50 focus-visible:outline-2 focus-visible:outline-brand-600">
-        <span aria-hidden="true" className="mt-0.5 flex h-4 w-4 flex-none items-center justify-center rounded bg-brand-600 text-xs text-white">
+      <Lien lien={t.lien} className="flex min-h-11 items-start gap-2.5 rounded-lg px-1.5 py-1.5 text-encre no-underline transition hover:bg-survol-liste focus-visible:outline-2 focus-visible:outline-prune">
+        <span aria-hidden="true" className="mt-0.5 flex h-4 w-4 flex-none items-center justify-center rounded bg-encre text-xs text-white">
           ✓
         </span>
         <span className="min-w-0 flex-1 text-sm leading-snug [overflow-wrap:anywhere]">{t.titre}</span>
-        <span className="flex-none text-xs text-loam-500">
+        <span className="flex-none text-xs text-texte-discret">
           <span className="sr-only">Terminée {t.par ? `par ${t.par.name}, ` : ""}le </span>
           {jourCourt(t.terminee_le)}
           {t.par && <span className="sr-only">.</span>}
@@ -316,37 +316,37 @@ function LigneTache({ tache: t }: { tache: TacheTerminee }) {
 function HeuresParPersonne({ heures, total, avecProjets }: { heures: HeuresDeLaPersonne[]; total: string; avecProjets: boolean }) {
   const max = heures[0]?.heures || 1;
   return (
-    <ul className={`${carte} m-0 list-none divide-y divide-loam-100 overflow-hidden p-0`}>
+    <ul className={`${carte} m-0 list-none divide-y divide-encre/7 overflow-hidden p-0`}>
       {heures.map((l) => (
         <li key={l.personne.id} className="flex flex-col gap-2 px-4 py-2.5 lg:flex-row lg:items-center lg:gap-4" data-testid="essentiel-heures-personne">
           <span className="flex min-w-0 items-center gap-2.5 lg:w-48 lg:flex-none">
             <span aria-hidden="true">
               <Avatar name={l.personne.name} size={28} />
             </span>
-            <span className="truncate text-sm font-medium text-loam-800">{l.personne.name}</span>
+            <span className="truncate text-sm font-medium text-encre">{l.personne.name}</span>
           </span>
           <span className="flex min-w-0 flex-1 items-center gap-3">
-            <span aria-hidden="true" className="h-2 flex-1 overflow-hidden rounded-full bg-humus-50">
-              <span className="block h-full rounded-full bg-humus-400" style={{ width: `${Math.round((l.heures / max) * 1000) / 10}%` }} />
+            <span aria-hidden="true" className="h-2 flex-1 overflow-hidden rounded-full bg-tuile-ble">
+              <span className="block h-full rounded-full bg-data-recettes" style={{ width: `${Math.round((l.heures / max) * 1000) / 10}%` }} />
             </span>
-            <span className="w-20 flex-none text-right text-sm font-bold tabular-nums text-humus-700">{l.heures_label}</span>
+            <span className="w-20 flex-none text-right text-sm font-bold tabular-nums text-ton-attention">{l.heures_label}</span>
           </span>
           {avecProjets && (
             <span className="flex flex-wrap gap-1.5 lg:w-96 lg:flex-none">
               {l.projets.slice(0, 3).map((p) => (
-                <span key={p.id} className="inline-flex items-center gap-1 rounded-full bg-loam-50 px-2 py-0.5 text-xs text-loam-600 ring-1 ring-inset ring-loam-200/70">
+                <span key={p.id} className="inline-flex items-center gap-1 rounded-full bg-fond-vide px-2 py-0.5 text-xs text-texte-discret ring-1 ring-inset ring-encre/10">
                   <span className="max-w-40 truncate">{p.name}</span>
-                  <span className="font-semibold tabular-nums text-loam-700">{p.heures_label}</span>
+                  <span className="font-semibold tabular-nums text-encre-douce">{p.heures_label}</span>
                 </span>
               ))}
-              {l.projets.length > 3 && <span className="self-center text-xs text-loam-500">+{l.projets.length - 3}</span>}
+              {l.projets.length > 3 && <span className="self-center text-xs text-texte-discret">+{l.projets.length - 3}</span>}
             </span>
           )}
         </li>
       ))}
-      <li className="flex items-baseline justify-end gap-1.5 bg-humus-50/50 px-4 py-2.5" data-testid="essentiel-heures-total">
-        <span className="text-lg font-bold tabular-nums text-humus-700">{total}</span>
-        <span className="text-xs font-semibold uppercase tracking-[0.1em] text-loam-500">au total</span>
+      <li className="flex items-baseline justify-end gap-1.5 bg-tuile-ble/50 px-4 py-2.5" data-testid="essentiel-heures-total">
+        <span className="text-lg font-bold tabular-nums text-ton-attention">{total}</span>
+        <span className="text-xs font-semibold uppercase tracking-[0.1em] text-texte-discret">au total</span>
       </li>
     </ul>
   );

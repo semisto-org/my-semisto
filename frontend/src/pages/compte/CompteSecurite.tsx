@@ -22,7 +22,7 @@ import { aide, Bloc, CadreCompte, caseACocher, Enregistrer, ligneChoix, useErreu
 // (profil, mot de passe, jetons API). Le serveur les réserve à l'écran et les
 // refuse sous impersonation (AccountSecurityController) ; la page dit son refus.
 
-const secondaire = `${bouton} bg-white text-loam-800 ring-1 ring-inset ring-loam-900/15 hover:bg-loam-900/5 aria-disabled:opacity-60`;
+const secondaire = `${bouton} bg-white text-encre ring-1 ring-inset ring-encre/15 hover:bg-survol-liste aria-disabled:opacity-60`;
 
 // Le champ fautif d'un refus 422 (`field`), pour y porter le focus et le message.
 function champFautif(x: unknown): string | null {
@@ -166,10 +166,10 @@ export function EmailsBloc({ a }: { a: Account }) {
       {a.secondary_emails.length > 0 && (
         <ul className="m-0 flex list-none flex-col gap-3 p-0" aria-label="Autres adresses" data-testid="compte-secondaires">
           {a.secondary_emails.map((e) => (
-            <li key={e.id} className="flex min-w-0 flex-col gap-2 rounded-xl bg-loam-900/5 p-3">
+            <li key={e.id} className="flex min-w-0 flex-col gap-2 rounded-xl bg-encre/5 p-3">
               <p className="m-0 flex min-w-0 flex-wrap items-center gap-x-2 text-[15px]">
-                <span className="break-all font-bold text-loam-900">{e.email}</span>
-                <span className="text-sm text-loam-600">{e.confirmed ? "Confirmée" : "En attente de confirmation"}</span>
+                <span className="break-all font-bold text-encre">{e.email}</span>
+                <span className="text-sm text-texte-discret">{e.confirmed ? "Confirmée" : "En attente de confirmation"}</span>
               </p>
               <div className="flex flex-wrap gap-2">
                 {e.confirmed ? (
@@ -203,7 +203,7 @@ export function EmailsBloc({ a }: { a: Account }) {
                   type="button"
                   aria-expanded={confirme?.id === e.id && confirme.geste === "remove"}
                   onClick={() => setConfirme({ id: e.id, geste: "remove" })}
-                  className={`${secondaire} text-danger-700`}
+                  className={`${secondaire} text-ton-erreur`}
                 >
                   Retirer
                 </button>
@@ -364,14 +364,14 @@ function JetonsContenu() {
 
   if (requete.isPending) {
     return (
-      <p role="status" className="m-0 text-loam-600">
+      <p role="status" className="m-0 text-texte-discret">
         Chargement…
       </p>
     );
   }
   if (!requete.data) {
     return (
-      <p role="alert" className="m-0 font-bold text-danger-700">
+      <p role="alert" className="m-0 font-bold text-alerte">
         {raison(requete.error, "Impossible de charger tes jetons.")}
       </p>
     );
@@ -428,7 +428,7 @@ function JetonsContenu() {
 
   return (
     <>
-      <p className="m-0 max-w-2xl text-loam-700">
+      <p className="m-0 max-w-2xl text-encre-douce">
         Un jeton te laisse piloter My Semisto depuis un script, un agent ou la ligne de commande, avec exactement les droits que tu as ici. Il s'affiche une seule fois
         à sa création : copie-le tout de suite.
       </p>
@@ -438,12 +438,12 @@ function JetonsContenu() {
           Ajoute un connecteur personnalisé avec cette adresse. My Semisto te demandera ton accord, puis le jeton de l'assistant apparaîtra dans la liste ci-dessous, où
           tu pourras le révoquer.
         </p>
-        <code className="block break-all rounded-xl bg-loam-900/5 px-3 py-2 text-sm text-loam-900">{mcp}</code>
+        <code className="block break-all rounded-xl bg-encre/5 px-3 py-2 text-sm text-encre">{mcp}</code>
       </Bloc>
 
       {secret && (
-        <section aria-labelledby={`${id}-secret-titre`} className="flex min-w-0 flex-col gap-3 rounded-[22px] bg-success-50 p-5 ring-1 ring-inset ring-success-100 sm:p-6" data-testid="compte-jeton-secret">
-          <h3 id={`${id}-secret-titre`} className="m-0 text-lg font-black text-loam-900">
+        <section aria-labelledby={`${id}-secret-titre`} className="flex min-w-0 flex-col gap-3 rounded-[22px] bg-tuile-pousse p-5 ring-1 ring-inset ring-ton-succes/20 sm:p-6" data-testid="compte-jeton-secret">
+          <h3 id={`${id}-secret-titre`} className="m-0 text-lg font-black text-encre">
             Ton jeton « {secret.nom} »
           </h3>
           <p className={aide}>Copie-le maintenant : il ne sera plus jamais affiché. Si tu le perds, révoque-le et crée-en un autre.</p>
@@ -460,7 +460,7 @@ function JetonsContenu() {
             data-testid="compte-jeton-valeur"
           />
           <div className="flex flex-wrap gap-2">
-            <button type="button" onClick={() => void copier()} className={`${bouton} bg-brand-600 text-white`}>
+            <button type="button" onClick={() => void copier()} className={`${bouton} bg-encre text-white`}>
               {copie ? "Copié" : "Copier le jeton"}
             </button>
             <button type="button" onClick={() => (setSecret(null), focusApres(idNom))} className={secondaire}>
@@ -476,15 +476,15 @@ function JetonsContenu() {
         ) : (
           <ul className="m-0 flex list-none flex-col gap-3 p-0">
             {d.tokens.map((t) => (
-              <li key={t.id} className="flex min-w-0 flex-col gap-2 rounded-xl bg-loam-900/5 p-3" data-testid={`compte-jeton-${t.id}`}>
+              <li key={t.id} className="flex min-w-0 flex-col gap-2 rounded-xl bg-encre/5 p-3" data-testid={`compte-jeton-${t.id}`}>
                 <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
-                  <span id={`${id}-jeton-${t.id}`} tabIndex={-1} className="break-all rounded font-bold text-loam-900 focus:outline-2 focus:outline-offset-2 focus:outline-brand-600">
+                  <span id={`${id}-jeton-${t.id}`} tabIndex={-1} className="break-all rounded font-bold text-encre focus:outline-2 focus:outline-offset-2 focus:outline-prune">
                     {t.name}
                   </span>
-                  <span className="text-sm text-loam-700">{t.revoked ? "révoqué" : "actif"}</span>
-                  <span className="text-sm text-loam-600">{t.last_used}</span>
+                  <span className="text-sm text-encre-douce">{t.revoked ? "révoqué" : "actif"}</span>
+                  <span className="text-sm text-texte-discret">{t.last_used}</span>
                 </div>
-                <p className="m-0 text-sm text-loam-700">Accès : {t.scopes.join(", ")}</p>
+                <p className="m-0 text-sm text-encre-douce">Accès : {t.scopes.join(", ")}</p>
                 {!t.revoked &&
                   (revocation === t.id ? (
                     <ConfirmationEnLigne
@@ -505,7 +505,7 @@ function JetonsContenu() {
                       type="button"
                       onClick={() => setRevocation(t.id)}
                       aria-label={`Révoquer « ${t.name} »`}
-                      className={`${secondaire} self-start text-danger-700`}
+                      className={`${secondaire} self-start text-ton-erreur`}
                     >
                       Révoquer
                     </button>

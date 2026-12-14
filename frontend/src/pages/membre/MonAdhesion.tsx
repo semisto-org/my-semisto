@@ -244,7 +244,7 @@ function DevenirEffectif({
               placeholder="Un mot pour l'AG : pourquoi as-tu envie de t'impliquer ?"
               aria-describedby={erreurMotivation ? `${id}-compte ${id}-erreur` : `${id}-compte`}
               aria-invalid={erreurMotivation ? true : undefined}
-              className={`${champ} ${erreurMotivation ? "border-danger-700" : "border-encre/14"}`}
+              className={`${champ} ${erreurMotivation ? "border-alerte" : "border-filet-champ"}`}
               data-testid="effectif-motivation"
             />
             <p id={`${id}-compte`} className="m-0 mt-1.5 text-xs text-texte-discret">
@@ -294,7 +294,7 @@ function Assemblees({ liste }: { liste: Assemblee[] }) {
           <p className="m-0 mt-0.5 text-sm text-texte-discret">Les AG de tes périodes de membre effectif : ouvre-les pour voir le PV et les documents.</p>
         </div>
       </div>
-      <ul className="m-0 mt-4 list-none divide-y divide-loam-900/10 p-0">
+      <ul className="m-0 mt-4 list-none divide-y divide-encre/10 p-0">
         {liste.map((a) => (
           <li key={a.id} data-testid="assembly-item">
             <Link to={`/member/assemblies/${a.id}`} className={`-mx-2 flex min-h-11 items-center gap-3 rounded-xl px-2 py-3 no-underline hover:bg-[#2D6A4F]/[0.04] ${focus}`} data-testid="assembly-link">
@@ -311,7 +311,7 @@ function Assemblees({ liste }: { liste: Assemblee[] }) {
                   </span>
                 )}
               </span>
-              <svg aria-hidden="true" className="flex-none text-loam-400" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+              <svg aria-hidden="true" className="flex-none text-texte-discret" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
                 <path d="m9 6 6 6-6 6" />
               </svg>
             </Link>

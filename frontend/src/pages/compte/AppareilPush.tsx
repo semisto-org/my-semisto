@@ -23,8 +23,8 @@ const TEXTES: Record<Etat, string> = {
   not_configured: "Les notifications push ne sont pas encore configurées sur le serveur.",
 };
 
-const bouton2 = `${bouton} bg-white text-brand-700 ring-1 ring-inset ring-loam-900/15 hover:bg-loam-900/5 aria-disabled:opacity-60`;
-const bouton1 = `${bouton} bg-brand-600 text-white aria-disabled:opacity-60`;
+const bouton2 = `${bouton} bg-white text-prune ring-1 ring-inset ring-encre/15 hover:bg-survol-liste aria-disabled:opacity-60`;
+const bouton1 = `${bouton} bg-encre text-white aria-disabled:opacity-60`;
 
 export function AppareilPush({ canalActif }: { canalActif: boolean }) {
   const serveur = useEtatPush();
@@ -117,7 +117,7 @@ export function AppareilPush({ canalActif }: { canalActif: boolean }) {
 
   if (serveur.isPending) {
     return (
-      <p role="status" className="m-0 text-loam-600">
+      <p role="status" className="m-0 text-texte-discret">
         Chargement…
       </p>
     );
@@ -137,7 +137,7 @@ export function AppareilPush({ canalActif }: { canalActif: boolean }) {
     <div className="flex min-w-0 flex-col gap-4">
       <Announcement message={message} alertRef={alertRef} />
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <p ref={etatRef} tabIndex={-1} role="status" className="m-0 font-bold text-loam-800 focus:outline-none" data-testid="appareil-etat" data-etat={etat}>
+        <p ref={etatRef} tabIndex={-1} role="status" className="m-0 font-bold text-encre focus:outline-none" data-testid="appareil-etat" data-etat={etat}>
           {TEXTES[etat]}
         </p>
         <div className="flex flex-wrap gap-2">
@@ -159,19 +159,19 @@ export function AppareilPush({ canalActif }: { canalActif: boolean }) {
         </div>
       </div>
       {etat === "active" && !canalActif && (
-        <p className="m-0 text-sm text-loam-700" data-testid="appareil-canal-coupe">
+        <p className="m-0 text-sm text-encre-douce" data-testid="appareil-canal-coupe">
           La case « Notifications push du navigateur » ci-dessous est décochée : rien ne sera envoyé tant qu'elle l'est.
         </p>
       )}
       {!installe && (
-        <div className="flex flex-col gap-2 border-t border-loam-900/10 pt-4" data-testid="appareil-installer">
-          <h4 className="m-0 text-base font-bold text-loam-900">Installer My Semisto comme une app</h4>
-          <ul className="m-0 flex list-disc flex-col gap-1 pl-5 text-sm text-loam-700">
+        <div className="flex flex-col gap-2 border-t border-encre/10 pt-4" data-testid="appareil-installer">
+          <h4 className="m-0 text-base font-bold text-encre">Installer My Semisto comme une app</h4>
+          <ul className="m-0 flex list-disc flex-col gap-1 pl-5 text-sm text-encre-douce">
             <li>Mac ou PC, avec Chrome : clique sur l'icône « Installer » au bout de la barre d'adresse, puis sur « Installer ».</li>
             <li>Mac, avec Safari : menu Fichier, puis « Ajouter au Dock ».</li>
             <li>iPhone ou iPad, avec Safari : bouton Partager, puis « Sur l'écran d'accueil ».</li>
           </ul>
-          <p className="m-0 text-sm text-loam-600">Ouvre ensuite My Semisto depuis le Dock ou l'écran d'accueil et reviens ici pour activer les notifications.</p>
+          <p className="m-0 text-sm text-texte-discret">Ouvre ensuite My Semisto depuis le Dock ou l'écran d'accueil et reviens ici pour activer les notifications.</p>
         </div>
       )}
     </div>

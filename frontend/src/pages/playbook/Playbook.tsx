@@ -34,10 +34,10 @@ import { Abonnes, Boosts, Commentaires, corpsRiche, type Cible } from "../projet
 // La phrase d'un refus du serveur (prise d'identité, droits), s'il en a une.
 export const messageDuRefus = (e: unknown) => (e instanceof ApiError ? (e.details as { error?: { message?: string } } | undefined)?.error?.message : undefined);
 
-const lienGestion = `inline-flex min-h-11 items-center rounded-lg px-3 text-sm font-bold text-brand-700 underline ${focus}`;
-export const surtitre = "m-0 text-xs font-bold uppercase tracking-wide text-loam-600";
-export const titreH1 = "m-0 text-[clamp(1.5rem,4.5vw,2rem)] font-black leading-tight text-loam-900 [overflow-wrap:anywhere] focus:outline-none";
-export const carte = "rounded-2xl border border-loam-200/70 bg-white p-5 shadow-sm sm:p-7";
+const lienGestion = `inline-flex min-h-11 items-center rounded-lg px-3 text-sm font-bold text-prune underline ${focus}`;
+export const surtitre = "m-0 text-xs font-bold uppercase tracking-wide text-texte-discret";
+export const titreH1 = "m-0 text-[clamp(1.5rem,4.5vw,2rem)] font-black leading-tight text-encre [overflow-wrap:anywhere] focus:outline-none";
+export const carte = "rounded-2xl border border-encre/10 bg-white p-5 shadow-sm sm:p-7";
 const corpsPlaybook = `${corpsRiche} [&_.playbook-video]:my-3 [&_.playbook-video_iframe]:aspect-video [&_.playbook-video_iframe]:h-auto [&_.playbook-video_iframe]:w-full [&_.playbook-video_iframe]:rounded-lg`;
 
 // Le HTML riche du serveur, repassé par la liste blanche de l'écran.
@@ -63,7 +63,7 @@ export function Lien({ url, className, children, ...reste }: { url: string; clas
 
 export function Pastille({ statut }: { statut: Statut }) {
   return (
-    <span className={`rounded-full px-2 py-0.5 text-xs font-bold ${statut.cle === "draft" ? "bg-loam-100 text-loam-700" : "bg-humus-100 text-humus-700"}`}>
+    <span className={`rounded-full px-2 py-0.5 text-xs font-bold ${statut.cle === "draft" ? "bg-encre/7 text-encre-douce" : "bg-tuile-ble text-ton-attention"}`}>
       {statut.libelle}
     </span>
   );
@@ -77,7 +77,7 @@ function Auteurs({ personnes }: { personnes: Personne[] }) {
           <span aria-hidden="true">
             {p.avatar_url ? <img src={p.avatar_url} alt="" width={28} height={28} className="h-7 w-7 rounded-full object-cover" /> : <Avatar name={p.nom} size={28} />}
           </span>
-          <span className="font-bold text-loam-800 [overflow-wrap:anywhere]">{p.nom}</span>
+          <span className="font-bold text-encre [overflow-wrap:anywhere]">{p.nom}</span>
         </li>
       ))}
     </ul>
@@ -90,23 +90,23 @@ function ColonneSommaire({ sommaire, courant }: { sommaire: Sommaire; courant: s
   const actif = (lien: string) => (lien === courant ? { "aria-current": "page" as const } : {});
   return (
     <nav aria-label="Sommaire du Playbook" className="flex flex-col gap-2 text-sm">
-      <Link to="/playbook" className={`inline-flex min-h-11 items-center font-black text-brand-800 no-underline hover:underline ${focus}`} {...actif("/app/playbook")}>
+      <Link to="/playbook" className={`inline-flex min-h-11 items-center font-black text-encre no-underline hover:underline ${focus}`} {...actif("/app/playbook")}>
         Playbook
       </Link>
       {sommaire.chapitres.length > 0 && (
         <ol className="m-0 flex list-none flex-col gap-2 p-0">
           {sommaire.chapitres.map((c) => (
             <li key={c.id}>
-              <Lien url={c.lien} className={`inline-flex min-h-11 items-center font-bold text-loam-900 no-underline hover:underline aria-[current=page]:text-brand-700 ${focus}`} {...actif(c.lien)}>
+              <Lien url={c.lien} className={`inline-flex min-h-11 items-center font-bold text-encre no-underline hover:underline aria-[current=page]:text-prune ${focus}`} {...actif(c.lien)}>
                 <span className="[overflow-wrap:anywhere]">{c.titre}</span>
               </Lien>
               {c.pages.length > 0 && (
-                <ol className="m-0 flex list-none flex-col border-l border-loam-200 p-0 pl-3">
+                <ol className="m-0 flex list-none flex-col border-l border-encre/10 p-0 pl-3">
                   {c.pages.map((p) => (
                     <li key={p.id}>
                       <Lien
                         url={p.lien}
-                        className={`inline-flex min-h-11 items-center gap-2 text-loam-700 no-underline hover:underline aria-[current=page]:font-bold aria-[current=page]:text-brand-700 ${focus}`}
+                        className={`inline-flex min-h-11 items-center gap-2 text-encre-douce no-underline hover:underline aria-[current=page]:font-bold aria-[current=page]:text-prune ${focus}`}
                         {...actif(p.lien)}
                       >
                         <span className="[overflow-wrap:anywhere]">{p.titre}</span>
@@ -162,9 +162,9 @@ export function Attente({ requete, quoi, titre, introuvable, h1 }: { requete: Re
         <h1 ref={h1} tabIndex={-1} className={titreH1}>
           {titre}
         </h1>
-        <p className="m-0 text-loam-700">
+        <p className="m-0 text-encre-douce">
           {introuvable}{" "}
-          <Link to="/playbook" className={`font-bold text-brand-700 underline ${focus}`}>
+          <Link to="/playbook" className={`font-bold text-prune underline ${focus}`}>
             Revenir au Playbook
           </Link>
         </p>
@@ -180,7 +180,7 @@ export function Attente({ requete, quoi, titre, introuvable, h1 }: { requete: Re
       </>
     );
   return (
-    <p role="status" className="m-0 text-loam-600">
+    <p role="status" className="m-0 text-texte-discret">
       Chargement…
     </p>
   );
@@ -189,7 +189,7 @@ export function Attente({ requete, quoi, titre, introuvable, h1 }: { requete: Re
 export function Ariane({ children }: { children?: ReactNode }) {
   return (
     <nav aria-label="Fil d'Ariane" className="flex flex-wrap items-center gap-x-2 text-sm">
-      <Link to="/playbook" className={`inline-flex min-h-11 items-center gap-1 font-bold text-brand-700 no-underline hover:underline ${focus}`}>
+      <Link to="/playbook" className={`inline-flex min-h-11 items-center gap-1 font-bold text-prune no-underline hover:underline ${focus}`}>
         <span aria-hidden="true">←</span> Playbook
       </Link>
       {children}
@@ -228,21 +228,21 @@ export function PlaybookAccueil() {
         <h1 ref={h1} tabIndex={-1} className={titreH1}>
           Playbook
         </h1>
-        <p className="m-0 max-w-[65ch] text-loam-700">
+        <p className="m-0 max-w-[65ch] text-encre-douce">
           Notre vision, notre façon de travailler, notre stratégie et notre gouvernance : tout ce qu'il faut savoir pour agir chez Semisto. Une page t'interpelle ?
           Commente-la pour proposer une modification.
         </p>
       </header>
 
       {d.a_lire.length > 0 && (
-        <section aria-labelledby="t-a-lire" className="rounded-2xl border border-humus-200 bg-humus-50 p-5" data-testid="playbook-a-lire">
-          <h2 id="t-a-lire" className="m-0 text-lg font-black text-loam-900">
+        <section aria-labelledby="t-a-lire" className="rounded-2xl border border-ton-attention/20 bg-tuile-ble p-5" data-testid="playbook-a-lire">
+          <h2 id="t-a-lire" className="m-0 text-lg font-black text-encre">
             {d.a_lire_titre}
           </h2>
           <ul className="m-0 mt-2 flex list-none flex-col p-0">
             {d.a_lire.map((p) => (
               <li key={p.id}>
-                <Lien url={p.lien} className={`inline-flex min-h-11 items-center font-bold text-brand-700 underline ${focus}`}>
+                <Lien url={p.lien} className={`inline-flex min-h-11 items-center font-bold text-prune underline ${focus}`}>
                   {p.titre}
                 </Lien>
               </li>
@@ -252,20 +252,20 @@ export function PlaybookAccueil() {
       )}
 
       {d.sommaire.chapitres.length === 0 ? (
-        <p className="m-0 text-loam-600">Le Playbook n'a pas encore de chapitre.</p>
+        <p className="m-0 text-texte-discret">Le Playbook n'a pas encore de chapitre.</p>
       ) : (
         <ul className="m-0 grid list-none gap-4 p-0 sm:grid-cols-2">
           {d.sommaire.chapitres.map((c) => (
             <li key={c.id} className={`${carte} flex flex-col gap-2`} data-testid="playbook-chapitre">
-              <h2 className="m-0 text-lg font-black text-loam-900">
-                <Lien url={c.lien} className={`inline-flex min-h-11 items-center text-loam-900 no-underline hover:underline ${focus}`}>
+              <h2 className="m-0 text-lg font-black text-encre">
+                <Lien url={c.lien} className={`inline-flex min-h-11 items-center text-encre no-underline hover:underline ${focus}`}>
                   {c.titre}
                 </Lien>
               </h2>
               {c.pages.length === 0 ? (
-                <p className="m-0 text-sm text-loam-600">Aucune page pour l'instant.</p>
+                <p className="m-0 text-sm text-texte-discret">Aucune page pour l'instant.</p>
               ) : (
-                <p className="m-0 text-sm text-loam-700">{c.pages.length === 1 ? "Une page" : `${c.pages.length} pages`}</p>
+                <p className="m-0 text-sm text-encre-douce">{c.pages.length === 1 ? "Une page" : `${c.pages.length} pages`}</p>
               )}
             </li>
           ))}
@@ -312,7 +312,7 @@ export function PlaybookChapitre() {
         </h1>
         {d.description_html && <HtmlPlaybook html={d.description_html} />}
         {d.coauteurs.length > 0 && (
-          <div className="flex flex-wrap items-center gap-2 text-sm text-loam-700">
+          <div className="flex flex-wrap items-center gap-2 text-sm text-encre-douce">
             <span>Co-auteurs du chapitre :</span>
             <Auteurs personnes={d.coauteurs} />
           </div>
@@ -320,7 +320,7 @@ export function PlaybookChapitre() {
         {(d.gestes.ecrire || d.gestes.modifier) && (
           <p className="m-0 flex flex-wrap gap-2">
             {d.gestes.ecrire && (
-              <Link to={`/playbook/chapitres/${d.id}/pages/nouvelle`} className={`${bouton} bg-brand-600 text-white`}>
+              <Link to={`/playbook/chapitres/${d.id}/pages/nouvelle`} className={`${bouton} bg-encre text-white`}>
                 Nouvelle page
               </Link>
             )}
@@ -334,7 +334,7 @@ export function PlaybookChapitre() {
       </header>
 
       {d.pages.length === 0 ? (
-        <p className="m-0 text-loam-600">Aucune page pour l'instant.</p>
+        <p className="m-0 text-texte-discret">Aucune page pour l'instant.</p>
       ) : (
         <PagesDuChapitre chapitre={d} annoncer={annoncer} />
       )}
@@ -382,14 +382,14 @@ function PagesDuChapitre({ chapitre, annoncer }: { chapitre: ChapitrePlaybook; a
     <>
       <ol ref={liste} className="m-0 flex list-none flex-col gap-3 p-0">
         {chapitre.pages.map((p, i) => (
-          <li key={p.id} className="flex items-center gap-2 rounded-xl border border-loam-200 bg-white px-4 py-2" data-testid="playbook-page">
+          <li key={p.id} className="flex items-center gap-2 rounded-xl border border-encre/10 bg-white px-4 py-2" data-testid="playbook-page">
             <div className="min-w-0 flex-1">
               <h2 className="m-0 flex flex-wrap items-center gap-2 text-base font-bold">
-                <Lien url={p.lien} className={`inline-flex min-h-11 items-center text-brand-700 underline ${focus}`}>
+                <Lien url={p.lien} className={`inline-flex min-h-11 items-center text-prune underline ${focus}`}>
                   {p.titre}
                 </Lien>
                 {p.cle && (
-                  <span className="rounded-full bg-brand-50 px-2 py-0.5 text-xs font-bold text-brand-800">
+                  <span className="rounded-full bg-tuile-lavande px-2 py-0.5 text-xs font-bold text-encre">
                     <span className="sr-only"> · </span>Page clé
                   </span>
                 )}
@@ -400,7 +400,7 @@ function PagesDuChapitre({ chapitre, annoncer }: { chapitre: ChapitrePlaybook; a
                   </>
                 )}
               </h2>
-              {p.auteurs && <p className="m-0 pb-1 text-sm text-loam-600">{p.auteurs}</p>}
+              {p.auteurs && <p className="m-0 pb-1 text-sm text-texte-discret">{p.auteurs}</p>}
             </div>
             {chapitre.gestes.ecrire && n > 1 && (
               <div className="flex flex-none gap-1">
@@ -411,7 +411,7 @@ function PagesDuChapitre({ chapitre, annoncer }: { chapitre: ChapitrePlaybook; a
                     aria-label={`Monter « ${p.titre} »`}
                     aria-disabled={deplacer.isPending || undefined}
                     onClick={() => bouger(p.id, "up")}
-                    className={`inline-flex h-11 w-11 items-center justify-center rounded-lg text-loam-700 ring-1 ring-inset ring-loam-200 hover:bg-loam-50 ${focus}`}
+                    className={`inline-flex h-11 w-11 items-center justify-center rounded-lg text-encre-douce ring-1 ring-inset ring-encre/10 hover:bg-survol-liste ${focus}`}
                   >
                     <span aria-hidden="true">↑</span>
                   </button>
@@ -423,7 +423,7 @@ function PagesDuChapitre({ chapitre, annoncer }: { chapitre: ChapitrePlaybook; a
                     aria-label={`Descendre « ${p.titre} »`}
                     aria-disabled={deplacer.isPending || undefined}
                     onClick={() => bouger(p.id, "down")}
-                    className={`inline-flex h-11 w-11 items-center justify-center rounded-lg text-loam-700 ring-1 ring-inset ring-loam-200 hover:bg-loam-50 ${focus}`}
+                    className={`inline-flex h-11 w-11 items-center justify-center rounded-lg text-encre-douce ring-1 ring-inset ring-encre/10 hover:bg-survol-liste ${focus}`}
                   >
                     <span aria-hidden="true">↓</span>
                   </button>
@@ -434,7 +434,7 @@ function PagesDuChapitre({ chapitre, annoncer }: { chapitre: ChapitrePlaybook; a
         ))}
       </ol>
       {alerte && (
-        <p key={nAlerte} ref={alerteRef} tabIndex={-1} role="alert" className="m-0 text-sm font-bold text-red-700 focus:outline-none">
+        <p key={nAlerte} ref={alerteRef} tabIndex={-1} role="alert" className="m-0 text-sm font-bold text-alerte focus:outline-none">
           {alerte}
         </p>
       )}
@@ -479,7 +479,7 @@ export function PlaybookPage() {
   return (
     <Cadre sommaire={d.sommaire} courant={courant}>
       <Ariane>
-        <Lien url={d.chapitre.lien} className={`inline-flex min-h-11 items-center text-loam-700 underline ${focus}`}>
+        <Lien url={d.chapitre.lien} className={`inline-flex min-h-11 items-center text-encre-douce underline ${focus}`}>
           {d.chapitre.titre}
         </Lien>
       </Ariane>
@@ -497,7 +497,7 @@ export function PlaybookPage() {
           <h1 ref={h1} tabIndex={-1} className={titreH1}>
             {d.titre}
           </h1>
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-loam-600" data-testid="playbook-auteurs">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-texte-discret" data-testid="playbook-auteurs">
             <span className="sr-only">Auteurs :</span>
             <Auteurs personnes={d.auteurs} />
             <span>{d.mis_a_jour}</span>
@@ -507,7 +507,7 @@ export function PlaybookPage() {
               </Lien>
             )}
           </div>
-          {d.revision && <p className={`m-0 text-sm font-bold ${d.revision.echue ? "text-red-700" : "text-loam-700"}`}>{d.revision.texte}</p>}
+          {d.revision && <p className={`m-0 text-sm font-bold ${d.revision.echue ? "text-alerte" : "text-encre-douce"}`}>{d.revision.texte}</p>}
           {d.gestes.modifier && (
             <p className="m-0">
               <Link to={`/playbook/pages/${d.id}/modifier`} className={boutonSecondaire}>
@@ -520,7 +520,7 @@ export function PlaybookPage() {
         {d.corps_html ? (
           <HtmlPlaybook html={d.corps_html} />
         ) : (
-          <p className="m-0 italic text-loam-600">Cette page n'a pas encore de contenu.</p>
+          <p className="m-0 italic text-texte-discret">Cette page n'a pas encore de contenu.</p>
         )}
 
         {d.page_cle && <PageCle page={d} annoncer={annoncer} />}
@@ -549,10 +549,10 @@ export function PlaybookPage() {
       )}
 
       <section aria-labelledby="t-discussion" className="flex flex-col gap-3">
-        <h2 id="t-discussion" className="m-0 text-xl font-black text-brand-800">
+        <h2 id="t-discussion" className="m-0 text-xl font-black text-encre">
           Discussion
         </h2>
-        <p className="m-0 text-loam-700" data-testid="playbook-invite-commentaire">
+        <p className="m-0 text-encre-douce" data-testid="playbook-invite-commentaire">
           {d.invite_commentaire}
         </p>
         <Commentaires cible={cible} annoncer={annoncer} texte={texte} setTexte={setTexte} />
@@ -594,28 +594,28 @@ function PageCle({ page, annoncer }: { page: PagePlaybook; annoncer: (t: string)
   };
 
   return (
-    <section aria-label="Page clé" className="flex flex-col gap-2 rounded-xl border border-brand-200 bg-brand-50 p-4" data-testid="playbook-page-cle">
+    <section aria-label="Page clé" className="flex flex-col gap-2 rounded-xl border border-prune/20 bg-tuile-lavande p-4" data-testid="playbook-page-cle">
       {cle.lue ? (
-        <p ref={phraseLue} tabIndex={-1} className="m-0 font-bold text-brand-800 focus:outline-none">
+        <p ref={phraseLue} tabIndex={-1} className="m-0 font-bold text-encre focus:outline-none">
           {cle.lue}
         </p>
       ) : (
         <>
-          <p className="m-0 text-loam-800">{cle.invite}</p>
+          <p className="m-0 text-encre">{cle.invite}</p>
           <div>
-            <button type="button" onClick={confirmer} aria-disabled={lu.isPending || undefined} className={`${bouton} bg-brand-600 text-white aria-disabled:opacity-60`}>
+            <button type="button" onClick={confirmer} aria-disabled={lu.isPending || undefined} className={`${bouton} bg-encre text-white aria-disabled:opacity-60`}>
               {lu.isPending ? "Enregistrement…" : "J'ai lu"}
             </button>
           </div>
         </>
       )}
       {alerte && (
-        <p key={nAlerte} ref={alerteRef} tabIndex={-1} role="alert" className="m-0 text-sm font-bold text-red-700 focus:outline-none">
+        <p key={nAlerte} ref={alerteRef} tabIndex={-1} role="alert" className="m-0 text-sm font-bold text-alerte focus:outline-none">
           {alerte}
         </p>
       )}
       {cle.lecteurs && (
-        <details className="text-sm text-loam-700">
+        <details className="text-sm text-encre-douce">
           <summary className={`inline-flex min-h-11 cursor-pointer items-center font-bold ${focus}`}>{cle.lecteurs.titre}</summary>
           {cle.lecteurs.noms && <p className="m-0">{cle.lecteurs.noms}</p>}
         </details>
@@ -649,7 +649,7 @@ export function PlaybookHistorique() {
   return (
     <Cadre sommaire={d.sommaire} courant={courant}>
       <nav aria-label="Fil d'Ariane" className="flex flex-wrap items-center gap-x-2 text-sm">
-        <Lien url={d.lien} className={`inline-flex min-h-11 items-center gap-1 font-bold text-brand-700 no-underline hover:underline ${focus}`}>
+        <Lien url={d.lien} className={`inline-flex min-h-11 items-center gap-1 font-bold text-prune no-underline hover:underline ${focus}`}>
           <span aria-hidden="true">←</span> <span className="[overflow-wrap:anywhere]">{d.titre}</span>
         </Lien>
       </nav>
@@ -657,35 +657,35 @@ export function PlaybookHistorique() {
         <h1 ref={h1} tabIndex={-1} className={titreH1}>
           Historique des versions
         </h1>
-        <p className="m-0 max-w-[65ch] text-loam-700">{d.intro}</p>
+        <p className="m-0 max-w-[65ch] text-encre-douce">{d.intro}</p>
       </header>
       {d.versions.length === 0 ? (
-        <p className="m-0 text-loam-600">{d.vide}</p>
+        <p className="m-0 text-texte-discret">{d.vide}</p>
       ) : (
         <ol className="m-0 flex list-none flex-col gap-4 p-0">
           {d.versions.map((v, i) => (
             <li key={i} className={`${carte} flex flex-col gap-3`} data-testid="playbook-version">
-              <h2 className="m-0 flex flex-wrap items-center gap-2 text-base font-bold text-loam-900">
+              <h2 className="m-0 flex flex-wrap items-center gap-2 text-base font-bold text-encre">
                 <span aria-hidden="true">{v.auteur.avatar_url ? <img src={v.auteur.avatar_url} alt="" className="h-7 w-7 rounded-full object-cover" /> : <Avatar name={v.auteur.nom} size={28} />}</span>
                 <span className="[overflow-wrap:anywhere]">{v.libelle}</span>
               </h2>
               {v.titre && (
                 <p className="m-0 text-sm">
-                  Titre : <del className="bg-red-50 text-red-800">{v.titre.avant}</del> <span aria-hidden="true">→</span>
-                  <span className="sr-only">devient</span> <ins className="bg-brand-50 text-brand-800 no-underline">{v.titre.apres}</ins>
+                  Titre : <del className="bg-tuile-rose text-alerte">{v.titre.avant}</del> <span aria-hidden="true">→</span>
+                  <span className="sr-only">devient</span> <ins className="bg-tuile-lavande text-encre no-underline">{v.titre.apres}</ins>
                 </p>
               )}
               {v.morceaux.length > 0 && (
-                <p className="m-0 whitespace-pre-wrap text-[15px] leading-relaxed text-loam-800 [overflow-wrap:anywhere]">
+                <p className="m-0 whitespace-pre-wrap text-[15px] leading-relaxed text-encre [overflow-wrap:anywhere]">
                   {v.morceaux.map((m, j) =>
                     m.genre === "retire" ? (
-                      <del key={j} className="bg-red-50 text-red-800">
+                      <del key={j} className="bg-tuile-rose text-alerte">
                         <span className="sr-only">[retiré : </span>
                         {m.texte}
                         <span className="sr-only">]</span>
                       </del>
                     ) : m.genre === "ajoute" ? (
-                      <ins key={j} className="bg-brand-50 text-brand-800 no-underline">
+                      <ins key={j} className="bg-tuile-lavande text-encre no-underline">
                         <span className="sr-only">[ajouté : </span>
                         {m.texte}
                         <span className="sr-only">]</span>
