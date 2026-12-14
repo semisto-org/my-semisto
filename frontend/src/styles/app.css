@@ -257,11 +257,10 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
-/* WCAG 2.4.11 : sous md, la barre fixe du bas (Shell) ne cache jamais
-   l'élément qui reçoit le focus ; même hauteur que la réserve de <main>. */
-@media (width < 48rem) {
-  html { scroll-padding-bottom: calc(6rem + env(safe-area-inset-bottom)); }
-}
+/* WCAG 2.4.11 : la barre fixe du bas (sous md) et le bouton rond de la
+   Messagerie (à partir de md) ne cachent jamais l'élément qui reçoit le
+   focus ; même hauteur que la réserve de <main>. */
+html { scroll-padding-bottom: calc(6rem + env(safe-area-inset-bottom)); }
 
 /* WCAG 2.4.11: from md up, the floating My Bar never hides the element that
    receives focus; the same height as the reserve under <main>. */

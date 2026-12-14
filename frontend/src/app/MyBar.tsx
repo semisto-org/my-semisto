@@ -90,13 +90,13 @@ const writeExpanded = (v: boolean) => {
   }
 };
 
-export function MyBar({ docked = false }: { docked?: boolean }) {
+export function MyBar({ docked = false, bouton = false }: { docked?: boolean; bouton?: boolean }) {
   const desktop = useMediaQuery(DESKTOP);
   if (!desktop) return null;
-  return <DesktopBar docked={docked} />;
+  return <DesktopBar docked={docked} bouton={bouton} />;
 }
 
-function DesktopBar({ docked }: { docked: boolean }) {
+function DesktopBar({ docked, bouton }: { docked: boolean; bouton: boolean }) {
   const me = useMe();
   const summary = useMyBar(true);
   const now = useNow();
@@ -229,7 +229,7 @@ function DesktopBar({ docked }: { docked: boolean }) {
         data-testid="my-bar"
         data-state="expanded"
         data-docked={docked ? "" : undefined}
-        className={`${shell} left-[88px] h-14 gap-1 px-2 ${docked ? "right-[calc(26rem+2.5rem)]" : "right-6"}`}
+        className={`${shell} left-[88px] h-14 gap-1 px-2 ${docked ? "right-[calc(26rem+2.5rem)]" : bouton ? "right-[92px]" : "right-6"}`}
       >
         <span className={`flex h-11 min-w-0 flex-none items-center gap-2.5 pl-1 pr-3 ${docked ? "" : "lg:mr-1.5 lg:border-r lg:border-white/14 lg:pr-3.5"}`}>
           <span className="inline-flex rounded-full shadow-[0_0_0_2px_var(--color-bourgeon)]">

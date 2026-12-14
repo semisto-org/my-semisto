@@ -116,6 +116,10 @@ const mobileActive = "text-encre! [&_svg]:bg-encre [&_svg]:text-white";
 // The rail groups: personal tools, then the team's, then the lenses.
 const TEAM_START = "/projets";
 
+// Le bouton rond flottant de la Messagerie : 56 px, l'encre de la barre.
+const bulleMessagerie =
+  "flex size-14 items-center justify-center rounded-full bg-encre text-white shadow-my-bar hover:bg-encre/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-prune";
+
 // Le choix de la barre : une session du portail (membre seulement) n'a que celle
 // de l'espace membre. Le serveur le dit dans le HTML (`session-kind`), donc avant
 // même que /me ne réponde : les menus d'équipe ne s'affichent pas une seconde.
@@ -152,10 +156,12 @@ function ShellEquipe() {
   const coupe = ENTRIES.findIndex((e) => e.label === "Pour toi");
   const entrees = [...ENTRIES.slice(0, coupe), ...lentilles, ...ENTRIES.slice(coupe)];
   const rail = useRef<HTMLElement>(null);
+  const bulle = useRef<HTMLDivElement>(null);
 
   return (
     <div className="flex min-h-full">
       <InfobulleDeBarre barre={rail} />
+      <InfobulleDeBarre barre={bulle} cote="gauche" />
       <a
         data-shell-fond=""
         href="#contenu"
@@ -198,9 +204,8 @@ function ShellEquipe() {
             {(("to" in entry && entry.to === TEAM_START) || (lentilles.length > 0 && entry === lentilles[0])) && i > 0 && (
               <span aria-hidden="true" className="my-1.5 block w-5 flex-none border-t border-white/[.18]" />
             )}
-            {"to" in entry && entry.to === "/messagerie" ? (
-              <EntreeMessagerie barre={barre} className={railItem} actif={railActive} taille={15} dense />
-            ) : "to" in entry ? (
+            {/* La Messagerie a quitté le rail : c'est le bouton rond flottant, en bas à droite. */}
+            {"to" in entry && entry.to === "/messagerie" ? null : "to" in entry ? (
               <NavLink
                 to={entry.to}
                 end
@@ -316,8 +321,26 @@ function ShellEquipe() {
         />
       </nav>
 
-      {/* The personal bar at the bottom, from md up; it stops at the left of the docked Messagerie. */}
-      <MyBar docked={barre.ouvert && barre.large} />
+      {/* The personal bar at the bottom, from md up; it stops at the left of the docked Messagerie,
+          and otherwise at the left of the Messagerie's round button. */}
+      <MyBar docked={barre.ouvert && barre.large} bouton={!barre.surLaMessagerie} />
+
+      {/* La Messagerie, en bouton rond flottant en bas à droite, au bout de My Bar
+          (à partir de md ; la barre mobile du bas la garde). Le panneau, quand il
+          s'ouvre, le recouvre ; sur la pleine page Messagerie, il n'a pas lieu d'être. */}
+      {/* Panneau ouvert, le bouton est dessous : inerte et invisible, jamais
+          un focus caché (WCAG 2.4.11) ; derrière la modale, inerte comme le fond. */}
+      {/* Toujours rendu (caché sur la pleine page Messagerie) : l'infobulle
+          s'attache une fois pour toutes à ce nœud. */}
+      <div
+        ref={bulle}
+        data-shell-fond=""
+        inert={barre.ouvert || undefined}
+        className={`fixed right-6 bottom-[14px] z-20 hidden print:hidden ${barre.surLaMessagerie ? "" : "md:block"} ${barre.ouvert ? "invisible" : ""}`}
+      >
+        <EntreeMessagerie barre={barre} className={bulleMessagerie} actif="" taille={22} />
+      </div>
+
       <AnnonceEcritEntree barre={barre} />
       <PanneauMessagerie barre={barre} />
     </div>

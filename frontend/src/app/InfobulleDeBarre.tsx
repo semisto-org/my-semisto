@@ -8,7 +8,9 @@ import { useEffect, useState, type RefObject } from "react";
 // reste l'aria-label de chaque entrée.
 type Bulle = { texte: string; x: number; y: number };
 
-export function InfobulleDeBarre({ barre }: { barre: RefObject<HTMLElement | null> }) {
+// `cote` : à droite de l'entrée (la barre latérale) ou à gauche (le bouton rond
+// de la Messagerie, collé au bord droit de l'écran).
+export function InfobulleDeBarre({ barre, cote = "droite" }: { barre: RefObject<HTMLElement | null>; cote?: "droite" | "gauche" }) {
   const [bulle, setBulle] = useState<Bulle | null>(null);
 
   useEffect(() => {
@@ -18,7 +20,7 @@ export function InfobulleDeBarre({ barre }: { barre: RefObject<HTMLElement | nul
       const el = cible instanceof Element ? cible.closest<HTMLElement>("[data-tip]") : null;
       if (!el || !nav.contains(el)) return setBulle(null);
       const r = el.getBoundingClientRect();
-      setBulle({ texte: el.dataset.tip ?? "", x: r.right + 12, y: r.top + r.height / 2 });
+      setBulle({ texte: el.dataset.tip ?? "", x: cote === "droite" ? r.right + 12 : r.left - 12, y: r.top + r.height / 2 });
     };
     const surSurvol = (e: MouseEvent) => montrer(e.target);
     const surFocus = (e: FocusEvent) => {
@@ -54,14 +56,14 @@ export function InfobulleDeBarre({ barre }: { barre: RefObject<HTMLElement | nul
       window.removeEventListener("resize", cacher);
       nav.removeEventListener("click", cacher);
     };
-  }, [barre]);
+  }, [barre, cote]);
 
   if (!bulle?.texte) return null;
   return (
     <span
       aria-hidden="true"
       data-testid="infobulle-barre"
-      className="pointer-events-none fixed z-40 -translate-y-1/2 whitespace-nowrap rounded-md bg-[#1a1a1a] px-2.5 py-1.5 text-[13px] leading-tight font-bold text-white shadow-[0_4px_12px_rgb(0_0_0/0.25)] print:hidden"
+      className={`pointer-events-none fixed z-40 -translate-y-1/2 ${cote === "gauche" ? "-translate-x-full" : ""} whitespace-nowrap rounded-md bg-[#1a1a1a] px-2.5 py-1.5 text-[13px] leading-tight font-bold text-white shadow-[0_4px_12px_rgb(0_0_0/0.25)] print:hidden`}
       style={{ left: bulle.x, top: bulle.y }}
     >
       {bulle.texte}
