@@ -1262,7 +1262,14 @@ class Recording < ApplicationRecord
   end
 
   def record_event!(actor:, action:, details: {})
-    Event.create!(bucket: bucket, target: self, actor: actor, action: action, details: details)
+    # Event.bucket is still project-only; library activity carries the library id in details.
+    attrs = { target: self, actor: actor, action: action, details: details }
+    if bucket.is_a?(Project)
+      attrs[:bucket] = bucket
+    elsif bucket.is_a?(Library)
+      attrs[:details] = details.merge("library_id" => bucket.id)
+    end
+    Event.create!(attrs)
   end
 
   # ISC-46 — scan this recording's body for links to other recordings (same hub)
