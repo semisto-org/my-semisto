@@ -5,13 +5,14 @@ require "test_helper"
 # `CorpsRicheAvecPieces`). Le serveur n'accepte JAMAIS une telle balise venue du client :
 # seul un bloc déjà stocké dans CE corps revient, par un jeton opaque.
 class BlocsGardesTest < ActiveSupport::TestCase
-  VIDEO = %(<video src="https://exemple.org/v.mp4" controls></video>).freeze
+  VIDEO = %(<video src="https://exemple.org/v.mp4"></video>).freeze
   CADRE = %(<iframe src="https://exemple.org/carte"></iframe>).freeze
   DEPLIABLE = %(<details><summary>Plus</summary><p>Le détail</p></details>).freeze
 
   def riche(html) = ActionText::RichText.new(name: "body", body: html)
 
-  def source(rich_text) = CorpsRicheAvecPieces.source_html(rich_text)
+  # `to_str` : le sérialiseur rend un SafeBuffer, dont le `+` échapperait ce qu'on lui colle.
+  def source(rich_text) = CorpsRicheAvecPieces.source_html(rich_text).to_str
 
   def retour(html, rich_text)
     CorpsRicheAvecPieces.resoudre(html, user: nil, hub: nil, existants: CorpsRicheAvecPieces.sgids_de(rich_text))
@@ -19,7 +20,8 @@ class BlocsGardesTest < ActiveSupport::TestCase
 
   def jetons(html) = Nokogiri::HTML5.fragment(html).css(BlocsGardes::TAG)
 
-  def balises_refusees(html) = Nokogiri::HTML5.fragment(html).css(EditeurRiche::REFUSEES.join(","))
+  # Les blocs refusés de premier niveau (un `summary` dans un `details` n'est pas un bloc de plus).
+  def balises_refusees(html) = BlocsGardes.exterieurs(Nokogiri::HTML5.fragment(html))
 
   test "à l'aller, chaque bloc refusé de premier niveau devient un jeton opaque, jamais la balise" do
     html = source(riche("<p>Avant</p>#{VIDEO}<p>Milieu</p>#{CADRE}#{DEPLIABLE}"))
