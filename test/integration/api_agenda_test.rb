@@ -54,6 +54,20 @@ class ApiAgendaTest < ActionDispatch::IntegrationTest
     assert_equal e["pole"], corps["poles"].first["key"]
   end
 
+  test "people_count : organisateurs et participants sans doublon (le « +N » des avatars, #381)" do
+    r = evenement("Chantier collectif")
+    entry = r.recordable
+    gens = (1..6).map { |i| User.create!(email_address: "personne#{i}@exemple.org", password: "secret-123456", first_name: "P#{i}", last_name: "Exemple") }
+    entry.organizers << gens[0] << gens[1]
+    # Cinq participants, dont l'un est aussi organisateur.
+    [ gens[1], gens[2], gens[3], gens[4], gens[5] ].each { entry.schedule_entry_participants.create!(user: _1) }
+
+    e = lire["evenements"].find { _1["title"] == "Chantier collectif" }
+    assert_equal 2, e["organizers"].size
+    assert_equal 5, e["participants"]
+    assert_equal 6, e["people_count"]
+  end
+
   test "pôles : clé canonique partagée, pôle propre au hub avec sa pastille, sinon Transversal" do
     academy = @hub.poles.find_or_create_by!(canonical_key: "academy") { _1.label = "Academy" }
     academy.update!(enabled: true)

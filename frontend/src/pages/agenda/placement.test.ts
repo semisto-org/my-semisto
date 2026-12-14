@@ -10,6 +10,15 @@ describe("placement de la grille de la semaine", () => {
     expect(minutesDe("2026-07-02T08:30:00Z")).toBe(10 * 60 + 30);
   });
 
+  it("un jour de changement d'heure, l'événement est placé à l'heure affichée à Bruxelles", () => {
+    // Dimanche 29 mars 2026, 2 h devient 3 h : 00:30Z est 1:30 (heure d'hiver), 02:00Z est 4:00 (heure d'été).
+    const [printemps] = placer([ev(1, "2026-03-29T00:30:00Z", "2026-03-29T02:00:00Z")]);
+    expect(printemps).toMatchObject({ debut: 90, fin: 240 });
+    // Dimanche 25 octobre 2026, 3 h redevient 2 h : 08:00Z est 9:00, une réunion de deux heures finit à 11:00.
+    const [automne] = placer([ev(2, "2026-10-25T08:00:00Z", "2026-10-25T10:00:00Z")]);
+    expect(automne).toMatchObject({ debut: 9 * 60, fin: 11 * 60 });
+  });
+
   it("un seul événement prend toute la colonne", () => {
     const [p] = placer([ev(1, "2026-12-02T08:00:00Z", "2026-12-02T10:00:00Z")]);
     expect(p).toMatchObject({ debut: 9 * 60, fin: 11 * 60, colonne: 0, colonnes: 1 });

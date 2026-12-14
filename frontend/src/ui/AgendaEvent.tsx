@@ -7,7 +7,8 @@ import type { Pole } from "./PoleChip";
 // `compact` the title and the hour on one line, `normal` title, hour and place, `grand` (68 px and up) the faces too.
 // `ongoing`: a green ring that breathes two cycles then stays (no breathing under prefers-reduced-motion).
 // `past`: the tint and outline fade, never the text. `cancelled`: the title struck through on a plain background,
-// hatching outside the title. The accessible name (`label`) carries what the colour and the layout say.
+// hatching outside the title. `archived` (its project is archived): faded like `past`, and says so in words.
+// The accessible name (`label`) carries what the colour and the layout say.
 
 export type TailleEvenement = "compact" | "normal" | "grand";
 
@@ -23,6 +24,7 @@ type Props = {
   ongoing?: boolean;
   past?: boolean;
   cancelled?: boolean;
+  archived?: boolean;
   label: string;
   href?: string;
   target?: string;
@@ -44,6 +46,7 @@ export function AgendaEvent({
   ongoing = false,
   past = false,
   cancelled = false,
+  archived = false,
   label,
   href,
   target,
@@ -60,6 +63,7 @@ export function AgendaEvent({
             {titre}
           </b>
           <span className="flex-none tabular-nums text-encre-douce">{heure}</span>
+          {archived && <span className="flex-none text-encre-douce">· archivé</span>}
         </span>
       ) : (
         <>
@@ -70,6 +74,7 @@ export function AgendaEvent({
             <span className="tabular-nums">{heure}</span>
             {lieu ? ` · ${lieu}` : ""}
           </span>
+          {archived && <span className="block truncate text-encre-douce">Projet archivé</span>}
         </>
       )}
       {taille === "grand" && personnes.length > 0 && (
@@ -84,7 +89,8 @@ export function AgendaEvent({
     className: classes,
     "aria-label": label,
     "data-ongoing": ongoing && !cancelled ? "true" : undefined,
-    "data-past": past ? "true" : undefined,
+    "data-past": past || archived ? "true" : undefined,
+    "data-archived": archived ? "true" : undefined,
     "data-cancelled": cancelled ? "true" : undefined,
     style: { "--teinte": `var(--color-pole-${pole}-teinte)`, "--contour": `var(--color-pole-${pole}-fort)`, ...style } as CSSProperties,
   };

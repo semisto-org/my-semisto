@@ -283,6 +283,8 @@ class AgendaPersonnel
       pole: cle_de_pole(projet.pole, hub),
       organizers: organisateurs.map(&:display_name),
       participants: e.participants.size,
+      # Organisateurs et participants sont deux listes : les personnes distinctes, pour le « +N » des avatars (#381).
+      people_count: (organisateurs.map(&:id) | e.participants.map(&:id)).size,
       en_cours: e.ongoing?,
       # Marked over before its planned end (« Terminer la réunion »).
       ended: e.meeting_ended?,

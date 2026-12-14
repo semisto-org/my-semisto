@@ -21,7 +21,7 @@ const ME = {
 const ev = (id: number, title: string, extra: Partial<Evenement> = {}): Evenement => ({
   id, title, starts_at: "2026-12-02T09:00:00Z", ends_at: "2026-12-02T11:00:00Z", all_day: false, location: "Les 4 Sources",
   cancelled: false, project: "Chantier participatif", project_id: 5, archived: false, hub_id: 1, pole: "transversal",
-  organizers: ["Julie Collin"], participants: 2, mine: false, organizes: false, openable: true, website_url: null, en_cours: false, ...extra,
+  organizers: ["Julie Collin"], participants: 2, people_count: 2, mine: false, organizes: false, openable: true, website_url: null, en_cours: false, ...extra,
 });
 
 const AGENDA: Agenda = {
