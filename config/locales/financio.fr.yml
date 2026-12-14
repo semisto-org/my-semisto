@@ -7,8 +7,6 @@ fr:
       unclassified: "Non classé"
       without_pole: "Sans pôle"
       no_data: "Rien à montrer sur cette période."
-    header:
-      ask: "Poser une question"
     settings:
       title: "Finances"
       desc: "Les deux réglages de la lentille Finances. Ils ne changent aucune pièce : seulement la façon dont les écrans les lisent."
@@ -34,10 +32,7 @@ fr:
       unit_costs: "Coûts et budget"
       method: "Méthode"
     structures:
-      label: "Structure"
       all: "Toutes les structures"
-      empty_badge: "vide"
-      empty_hint: "Pas encore de comptes dans My Semisto pour cette structure."
     freshness:
       fresh: "Chiffres à jour : dernier mouvement bancaire le %{date}."
       stale_title: "Les chiffres s'arrêtent au %{date}."
