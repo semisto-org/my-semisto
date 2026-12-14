@@ -331,7 +331,7 @@ function Fiche({ p }: { p: MemberProfile }) {
           <span id={`${id}-bio-libelle`} className={libelle}>
             Bio
           </span>
-          <div className={`rounded-xl border bg-white p-2 ${err("bio") ? "border-danger-600" : "border-encre/10"}`} data-testid="profile-bio">
+          <div className={`rounded-xl border bg-white p-2 ${err("bio") ? "border-alerte" : "border-filet-champ"}`} data-testid="profile-bio">
             <EditeurRiche
               ref={editeur}
               id={`${id}-bio`}
@@ -562,7 +562,7 @@ function Competences({
           placeholder="Ajoute une compétence et appuie sur Entrée..."
           aria-invalid={erreur ? true : undefined}
           aria-describedby={[erreur ? `${id}-expertise-erreur` : null, `${id}-expertise-aide`].filter(Boolean).join(" ")}
-          className={`${champ} min-w-0 flex-1 ${erreur ? "border-danger-600" : "border-encre/10"}`}
+          className={`${champ} min-w-0 flex-1 ${erreur ? "border-alerte" : "border-filet-champ"}`}
           data-testid="profile-expertise"
         />
         <button type="button" onClick={ajouter} className={`${boutonClair} flex-none`}>

@@ -10,7 +10,7 @@ const pilule =
   "inline-flex min-h-11 items-center justify-center gap-1.5 rounded-full border px-4 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-prune aria-disabled:opacity-60";
 export const pilulePleine = `${pilule} border-encre bg-encre text-white hover:bg-encre-douce`;
 export const piluleClaire = `${pilule} border-encre/10 bg-white text-encre-douce hover:border-prune hover:text-encre`;
-export const piluleFeuille = `${pilule} border-feuille-600 bg-feuille-600 text-white hover:bg-feuille-700`;
+export const piluleFeuille = `${pilule} border-vert-action bg-vert-action text-white hover:bg-vert-action-fort`;
 export const lienDiscret =
   "inline-flex min-h-11 items-center px-2 text-sm font-medium text-texte-discret hover:text-danger-700 focus-visible:outline-2 focus-visible:outline-prune";
 export const champ =
