@@ -79,7 +79,7 @@ export function AssembleeMembre() {
               Documents
             </h2>
             {a.documents.length > 0 ? (
-              <ul className="m-0 mt-3 list-none divide-y divide-loam-900/10 p-0">
+              <ul className="m-0 mt-3 list-none divide-y divide-encre/10 p-0">
                 {a.documents.map((d) => (
                   <li key={d.id}>
                     <a

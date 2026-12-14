@@ -12,7 +12,7 @@ export const pilulePleine = `${pilule} border-encre bg-encre text-white hover:bg
 export const piluleClaire = `${pilule} border-encre/10 bg-white text-encre-douce hover:border-prune hover:text-encre`;
 export const piluleFeuille = `${pilule} border-vert-action bg-vert-action text-white hover:bg-vert-action-fort`;
 export const lienDiscret =
-  "inline-flex min-h-11 items-center px-2 text-sm font-medium text-texte-discret hover:text-danger-700 focus-visible:outline-2 focus-visible:outline-prune";
+  "inline-flex min-h-11 items-center px-2 text-sm font-medium text-texte-discret hover:text-alerte focus-visible:outline-2 focus-visible:outline-prune";
 export const champ =
   "block min-h-11 w-full rounded-xl border border-filet-champ bg-white px-3 py-2 text-encre focus-visible:outline-2 focus-visible:outline-prune aria-[invalid=true]:border-alerte";
 export const erreurDeChamp = "m-0 mt-1 text-sm font-semibold text-alerte";

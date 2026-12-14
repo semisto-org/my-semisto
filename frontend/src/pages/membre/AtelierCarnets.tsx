@@ -55,7 +55,7 @@ export function AtelierCarnets() {
           ref={lierSucces("succes")}
           tabIndex={-1}
           role="status"
-          className="m-0 rounded-xl bg-success-50 px-4 py-3 text-sm font-semibold text-success-700 focus:outline-none"
+          className="m-0 rounded-xl bg-tuile-pousse px-4 py-3 text-sm font-semibold text-ton-succes focus:outline-none"
           data-testid="workshop-done-message"
         >
           {succes.texte}

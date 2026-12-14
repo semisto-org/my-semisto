@@ -27,8 +27,8 @@ const serif = "font-[family-name:var(--font-display)] font-medium text-encre";
 const etiquette = "m-0 text-xs font-semibold uppercase tracking-wide text-texte-discret";
 
 const TEINTES: Record<string, string> = {
-  settled: "bg-success-50 text-success-700 ring-success-100",
-  covered: "bg-success-50 text-success-700 ring-success-100",
+  settled: "bg-tuile-pousse text-ton-succes ring-ton-succes/20",
+  covered: "bg-tuile-pousse text-ton-succes ring-ton-succes/20",
   partial: "bg-tuile-ble text-ton-attention ring-ton-attention/20",
   unpaid: "bg-tuile-rose text-ton-erreur ring-ton-erreur/15",
   refund_due: "bg-tuile-rose text-ton-erreur ring-ton-erreur/15",
@@ -118,7 +118,7 @@ export function MemberActivity() {
                       <span>{f.progress.percent} %</span>
                     </div>
                     <div
-                      className="mt-1.5 h-2 w-full overflow-hidden rounded-full bg-loam-900/10"
+                      className="mt-1.5 h-2 w-full overflow-hidden rounded-full bg-encre/10"
                       role="progressbar"
                       aria-label={f.progress.label}
                       aria-valuemin={0}

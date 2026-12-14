@@ -166,7 +166,7 @@ function Stage({ stage }: { stage: NonNullable<MemberProfile["internship"]> }) {
         disponibilité à tout moment.
       </p>
       {stage.location_missing && (
-        <p className="m-0 mt-2 text-sm font-semibold text-ton-erreur" data-testid="internship-location-missing">
+        <p className="m-0 mt-2 text-sm font-semibold text-alerte" data-testid="internship-location-missing">
           Ta localisation est obligatoire pour te rendre disponible. Indique ta ville ci-dessous et enregistre ton profil.
         </p>
       )}
@@ -537,7 +537,7 @@ function Competences({
                 type="button"
                 onClick={() => retirer(i)}
                 aria-label={`Retirer ${c}`}
-                className={`inline-flex h-11 w-11 flex-none items-center justify-center rounded-full hover:bg-brand-100 ${focus}`}
+                className={`inline-flex h-11 w-11 flex-none items-center justify-center rounded-full hover:bg-tuile-lavande ${focus}`}
               >
                 <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round">
                   <path d="M18 6 6 18M6 6l12 12" />
@@ -661,7 +661,7 @@ function Photo({ p }: { p: MemberProfile }) {
             className="peer sr-only"
             data-testid="profile-avatar-file"
           />
-          <label htmlFor={idFichier} className={`${boutonClair} cursor-pointer peer-focus-visible:outline-2 peer-focus-visible:outline-brand-600`}>
+          <label htmlFor={idFichier} className={`${boutonClair} cursor-pointer peer-focus-visible:outline-2 peer-focus-visible:outline-prune`}>
             {envoi || enregistrer.isPending ? "Envoi…" : "Changer la photo"}
           </label>
           {p.avatar.url && !confirmer && (
@@ -670,7 +670,7 @@ function Photo({ p }: { p: MemberProfile }) {
               type="button"
               onClick={() => setConfirmer(true)}
               aria-disabled={occupe || undefined}
-              className={`${boutonClair} text-ton-erreur`}
+              className={`${boutonClair} text-alerte`}
               data-testid="profile-avatar-remove"
             >
               Supprimer

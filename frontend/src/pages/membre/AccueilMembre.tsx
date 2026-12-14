@@ -286,7 +286,7 @@ function Attend({ d }: { d: Donnees }) {
       )}
 
       {d.sondages.length > 0 && (
-        <div className="mt-6 rounded-2xl border border-brand-100 bg-brand-50/60 px-5 py-4" data-testid="polls-awaiting">
+        <div className="mt-6 rounded-2xl border border-prune/15 bg-tuile-lavande/60 px-5 py-4" data-testid="polls-awaiting">
           <p className="m-0 text-sm font-semibold text-encre">
             {d.sondages.length === 1 ? "Un sondage attend ta réponse" : `${d.sondages.length} sondages attendent ta réponse`}
           </p>
@@ -531,7 +531,7 @@ function Bocal({ d }: { d: Donnees }) {
         ref={dialogue}
         aria-labelledby="bocal-titre"
         onClick={(e) => e.target === e.currentTarget && dialogue.current?.close()}
-        className="m-auto w-[min(28rem,calc(100vw-2rem))] rounded-2xl p-0 backdrop:bg-loam-900/40"
+        className="m-auto w-[min(28rem,calc(100vw-2rem))] rounded-2xl p-0 backdrop:bg-encre/40"
       >
         <div className="h-1.5 w-full bg-encre" />
         <div className="p-6">

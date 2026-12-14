@@ -15,9 +15,9 @@ import { Ariane, lienAriane, versApp } from "./Sondages";
 // questions, la date limite et les membres invités. La sorte ne change plus
 // ensuite. Rien ne part avant « Créer le sondage » / « Enregistrer ».
 
-const champ = `min-h-11 w-full min-w-0 rounded-xl border border-loam-900/25 bg-white px-3 text-[16px] text-loam-900 ${focus}`;
-const etiquette = "font-bold text-loam-900";
-const aide = "m-0 text-sm text-loam-700";
+const champ = `min-h-11 w-full min-w-0 rounded-xl border border-filet-champ bg-white px-3 text-[16px] text-encre ${focus}`;
+const etiquette = "font-bold text-encre";
+const aide = "m-0 text-sm text-encre-douce";
 
 export function NouveauSondage() {
   const [params] = useSearchParams();
@@ -49,26 +49,26 @@ function Page({ titre, requete }: { titre: string; requete: ReturnType<typeof us
           <span aria-current="page">{titre}</span>
         </li>
       </Ariane>
-      <h1 ref={h1} tabIndex={-1} className="m-0 text-[clamp(1.75rem,5vw,2.5rem)] font-black leading-tight text-brand-800 [overflow-wrap:anywhere] focus:outline-none">
+      <h1 ref={h1} tabIndex={-1} className="m-0 text-[clamp(1.75rem,5vw,2.5rem)] font-black leading-tight text-encre [overflow-wrap:anywhere] focus:outline-none">
         {titre}
       </h1>
 
       {erreur?.status === 404 ? (
         <div role="alert" className={`${carte} p-6`}>
-          <p className="m-0 text-loam-700">Ce sondage est introuvable. Il a peut-être été supprimé, ou il appartient à un autre hub.</p>
+          <p className="m-0 text-encre-douce">Ce sondage est introuvable. Il a peut-être été supprimé, ou il appartient à un autre hub.</p>
         </div>
       ) : erreur?.status === 403 ? (
         <div role="alert" className={`${carte} p-6`} data-testid="formulaire-refuse">
-          <p className="m-0 text-loam-700">Seuls l'auteur du sondage, les admins du hub et la coordination Academy peuvent le modifier.</p>
+          <p className="m-0 text-encre-douce">Seuls l'auteur du sondage, les admins du hub et la coordination Academy peuvent le modifier.</p>
         </div>
       ) : requete.isPending ? (
-        <p role="status" className="m-0 text-loam-600">
+        <p role="status" className="m-0 text-texte-discret">
           Chargement…
         </p>
       ) : requete.isError || !d ? (
         <div role="alert" className="flex flex-wrap items-center gap-3">
           <p className="m-0">Impossible de charger le formulaire.</p>
-          <button type="button" onClick={() => void requete.refetch().then(() => h1.current?.focus())} className={`${bouton} bg-brand-600 text-white`}>
+          <button type="button" onClick={() => void requete.refetch().then(() => h1.current?.focus())} className={`${bouton} bg-encre text-white`}>
             Réessayer
           </button>
         </div>
@@ -85,18 +85,18 @@ function Page({ titre, requete }: { titre: string; requete: ReturnType<typeof us
 function ChoixSorte({ d }: { d: Formulaire }) {
   return (
     <section aria-labelledby="choix-sorte" className="flex flex-col gap-4">
-      <h2 id="choix-sorte" className="m-0 text-lg font-bold text-loam-900">
+      <h2 id="choix-sorte" className="m-0 text-lg font-bold text-encre">
         Que veux-tu demander ?
       </h2>
       <ul className="m-0 grid list-none gap-4 p-0 sm:grid-cols-2" data-testid="choix-sorte">
         {d.sortes.map((s) => (
-          <li key={s.cle} className={`${carte} relative flex flex-col gap-2 p-5 hover:bg-loam-900/[.02]`}>
-            <span aria-hidden="true" className="flex size-11 items-center justify-center rounded-xl bg-brand-50 text-brand-700">
+          <li key={s.cle} className={`${carte} relative flex flex-col gap-2 p-5 hover:bg-survol-liste`}>
+            <span aria-hidden="true" className="flex size-11 items-center justify-center rounded-xl bg-tuile-lavande text-prune">
               <Icon name={s.cle === "dates" ? "agenda" : "messagerie"} size={22} />
             </span>
             <Link
               to={`?sorte=${s.cle}`}
-              className="text-lg font-bold text-loam-900 no-underline after:absolute after:inset-0 after:rounded-[22px] after:content-[''] hover:underline focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-brand-600"
+              className="text-lg font-bold text-encre no-underline after:absolute after:inset-0 after:rounded-[22px] after:content-[''] hover:underline focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-prune"
               data-testid={`sorte-${s.cle}`}
             >
               {s.libelle}
@@ -202,14 +202,14 @@ function FormulaireSondage({ d, sorte, h1 }: { d: Formulaire; sorte: Sorte; h1: 
 
   return (
     <form noValidate onSubmit={envoyer} className={`${carte} flex max-w-3xl flex-col gap-6 p-5 sm:p-6`} data-testid="formulaire-sondage">
-      <p className="m-0 text-xs font-semibold uppercase tracking-[0.12em] text-loam-600">{d.sorte_libelle}</p>
+      <p className="m-0 text-xs font-semibold uppercase tracking-[0.12em] text-texte-discret">{d.sorte_libelle}</p>
       {d.avertissement && (
-        <p className="m-0 rounded-xl bg-humus-50 px-4 py-3 text-sm text-humus-700" data-testid="avertissement">
+        <p className="m-0 rounded-xl bg-tuile-ble px-4 py-3 text-sm text-ton-attention" data-testid="avertissement">
           {d.avertissement}
         </p>
       )}
       {erreurs.length > 0 && (
-        <div ref={alerte} tabIndex={-1} role="alert" className="rounded-2xl bg-danger-50 p-4 text-danger-700 focus:outline-2 focus:outline-danger-500" data-testid="erreurs">
+        <div ref={alerte} tabIndex={-1} role="alert" className="rounded-2xl bg-tuile-rose p-4 text-ton-erreur focus:outline-2 focus:outline-alerte" data-testid="erreurs">
           <p className="m-0 font-bold">Le sondage n'est pas enregistré :</p>
           <ul className="m-0 mt-1 pl-5">
             {erreurs.map((m) => (
@@ -240,7 +240,7 @@ function FormulaireSondage({ d, sorte, h1 }: { d: Formulaire; sorte: Sorte; h1: 
           data-testid="champ-titre"
         />
         {titreVide && (
-          <p id="sondage-titre-erreur" className="m-0 text-sm font-semibold text-danger-700" data-testid="titre-erreur">
+          <p id="sondage-titre-erreur" className="m-0 text-sm font-semibold text-alerte" data-testid="titre-erreur">
             {TITRE_VIDE}
           </p>
         )}
@@ -270,13 +270,13 @@ function FormulaireSondage({ d, sorte, h1 }: { d: Formulaire; sorte: Sorte; h1: 
         </p>
         <ol className="m-0 flex list-none flex-col gap-3 p-0" data-testid="lignes">
           {lignes.map((l, i) => (
-            <li key={l.cle} className="rounded-xl bg-loam-50 p-3" data-testid="ligne">
+            <li key={l.cle} className="rounded-xl bg-fond-vide p-3" data-testid="ligne">
               <fieldset className="m-0 grid min-w-0 grid-cols-2 items-end gap-2 border-0 p-0 sm:grid-cols-[minmax(0,1fr)_8rem_8rem_auto]">
                 <legend className="sr-only">{dates ? `Date ${i + 1}` : `Question ${i + 1}`}</legend>
                 {dates ? (
                   <>
                     <label className="col-span-2 flex min-w-0 flex-col gap-1 sm:col-span-1">
-                      <span className="text-sm text-loam-700">Date</span>
+                      <span className="text-sm text-encre-douce">Date</span>
                       <input
                         ref={(el) => {
                           if (el) premiers.current.set(l.cle, el);
@@ -290,17 +290,17 @@ function FormulaireSondage({ d, sorte, h1 }: { d: Formulaire; sorte: Sorte; h1: 
                       />
                     </label>
                     <label className="flex min-w-0 flex-col gap-1">
-                      <span className="text-sm text-loam-700">De</span>
+                      <span className="text-sm text-encre-douce">De</span>
                       <input type="time" value={l.debut} onChange={(e) => maj(l.cle, "debut", e.target.value)} className={champ} data-testid="ligne-debut" />
                     </label>
                     <label className="flex min-w-0 flex-col gap-1">
-                      <span className="text-sm text-loam-700">À</span>
+                      <span className="text-sm text-encre-douce">À</span>
                       <input type="time" value={l.fin} onChange={(e) => maj(l.cle, "fin", e.target.value)} className={champ} data-testid="ligne-fin" />
                     </label>
                   </>
                 ) : (
                   <label className="col-span-2 flex min-w-0 flex-col gap-1 sm:col-span-3">
-                    <span className="text-sm text-loam-700">Question</span>
+                    <span className="text-sm text-encre-douce">Question</span>
                     <input
                       ref={(el) => {
                         if (el) premiers.current.set(l.cle, el);
@@ -318,7 +318,7 @@ function FormulaireSondage({ d, sorte, h1 }: { d: Formulaire; sorte: Sorte; h1: 
                 <button
                   type="button"
                   onClick={() => retirer(i)}
-                  className={`col-span-2 inline-flex min-h-11 items-center justify-center rounded-full px-3 text-sm font-bold text-loam-700 hover:bg-loam-900/5 sm:col-span-1 ${focus}`}
+                  className={`col-span-2 inline-flex min-h-11 items-center justify-center rounded-full px-3 text-sm font-bold text-encre-douce hover:bg-survol-liste sm:col-span-1 ${focus}`}
                   aria-label={dates ? `Retirer la date ${i + 1}` : `Retirer la question ${i + 1}`}
                   data-testid="ligne-retirer"
                 >
@@ -332,7 +332,7 @@ function FormulaireSondage({ d, sorte, h1 }: { d: Formulaire; sorte: Sorte; h1: 
           ref={ajouterRef}
           type="button"
           onClick={ajouter}
-          className={`inline-flex min-h-11 items-center self-start rounded-full border border-dashed border-loam-900/30 px-4 font-bold text-loam-800 hover:bg-loam-900/5 ${focus}`}
+          className={`inline-flex min-h-11 items-center self-start rounded-full border border-dashed border-encre/30 px-4 font-bold text-encre hover:bg-survol-liste ${focus}`}
           data-testid="ligne-ajouter"
         >
           + {t.ajouter}
@@ -375,7 +375,7 @@ function FormulaireSondage({ d, sorte, h1 }: { d: Formulaire; sorte: Sorte; h1: 
         >
           {enregistrer.isPending ? "Enregistrement…" : d.id ? "Enregistrer" : "Créer le sondage"}
         </button>
-        <Link to={versApp(d.liens.retour)} className={`${bouton} border border-loam-900/20 text-loam-900`}>
+        <Link to={versApp(d.liens.retour)} className={`${bouton} border border-encre/20 text-encre`}>
           Annuler
         </Link>
       </div>

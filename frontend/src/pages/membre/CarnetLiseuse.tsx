@@ -324,7 +324,7 @@ function PiedMerci({ c }: { c: Liseuse }) {
       data-testid="carnet-thanks"
     >
       {m.etat === "fait" ? (
-        <p ref={fait} tabIndex={-1} className="m-0 text-sm font-medium text-feuille-700 focus:outline-none" data-testid="carnet-thanked">
+        <p ref={fait} tabIndex={-1} className="m-0 text-sm font-medium text-ton-succes focus:outline-none" data-testid="carnet-thanked">
           {m.texte}
         </p>
       ) : m.etat === "sans_portefeuille" ? (

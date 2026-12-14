@@ -88,7 +88,7 @@ export function Carnets() {
               <Link to="/member/notebooks/workshop" className={piluleClaire} data-testid="carnets-workshop">
                 Atelier des carnets
                 {d.atelier > 0 && (
-                  <span className="rounded-full bg-feuille-50 px-2 py-0.5 text-xs text-feuille-700">
+                  <span className="rounded-full bg-tuile-pousse px-2 py-0.5 text-xs text-ton-succes">
                     {d.atelier}
                     <span className="sr-only"> en attente</span>
                   </span>
@@ -256,7 +256,7 @@ function PropositionDuMembre({ p, annoncer, apresRetrait }: { p: Proposition; an
         <ol className="m-0 mt-3 flex list-none flex-wrap items-center gap-x-2 gap-y-1 p-0 text-xs" aria-label="Les étapes" data-testid="my-proposal-steps">
           {p.etapes.map((e, i) => (
             <li key={e} className="flex items-center gap-2" aria-current={i === p.atteinte ? "step" : undefined}>
-              <span className={`flex items-center gap-1.5 ${i <= p.atteinte! ? "font-semibold text-feuille-700" : "text-texte-discret"}`}>
+              <span className={`flex items-center gap-1.5 ${i <= p.atteinte! ? "font-semibold text-ton-succes" : "text-texte-discret"}`}>
                 <span
                   aria-hidden="true"
                   className={`h-2 w-2 rounded-full ${i < p.atteinte! ? "bg-encre" : i === p.atteinte ? "bg-prune" : "bg-piste-switch"}`}
@@ -265,7 +265,7 @@ function PropositionDuMembre({ p, annoncer, apresRetrait }: { p: Proposition; an
                 {i < p.atteinte! && <span className="sr-only"> (faite)</span>}
               </span>
               {i < p.etapes!.length - 1 && (
-                <span aria-hidden="true" className="text-loam-300">
+                <span aria-hidden="true" className="text-filet-champ">
                   ·
                 </span>
               )}
@@ -279,7 +279,7 @@ function PropositionDuMembre({ p, annoncer, apresRetrait }: { p: Proposition; an
         </p>
       )}
       {alerte && (
-        <p key={cleAlerte} ref={lier("alerte")} tabIndex={-1} role="alert" className="m-0 mt-3 rounded-xl bg-tuile-rose px-4 py-3 text-sm font-semibold text-alerte focus:outline-none">
+        <p key={cleAlerte} ref={lier("alerte")} tabIndex={-1} role="alert" className="m-0 mt-3 rounded-xl bg-tuile-rose px-4 py-3 text-sm font-semibold text-ton-erreur focus:outline-none">
           {alerte}
         </p>
       )}
@@ -324,7 +324,7 @@ function PropositionDuMembre({ p, annoncer, apresRetrait }: { p: Proposition; an
             </button>
           </div>
           {envoye && (
-            <p className="m-0 text-sm font-semibold text-success-700" data-testid="my-proposal-manuscript-sent">
+            <p className="m-0 text-sm font-semibold text-ton-succes" data-testid="my-proposal-manuscript-sent">
               {envoye}
             </p>
           )}
@@ -351,7 +351,7 @@ function PropositionDuMembre({ p, annoncer, apresRetrait }: { p: Proposition; an
             ref={lier("retirer")}
             type="button"
             onClick={() => setConfirmer(true)}
-            className="mt-2 inline-flex min-h-11 items-center text-sm font-medium text-texte-discret hover:text-danger-700 focus-visible:outline-2 focus-visible:outline-prune"
+            className="mt-2 inline-flex min-h-11 items-center text-sm font-medium text-texte-discret hover:text-alerte focus-visible:outline-2 focus-visible:outline-prune"
             data-testid="my-proposal-withdraw"
           >
             Retirer<span className="sr-only"> la proposition « {p.titre} »</span>

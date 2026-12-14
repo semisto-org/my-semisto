@@ -254,7 +254,7 @@ function MaSemaine({ semaine }: { semaine: Parcours["semaine"] }) {
         }}
       >
         {alerte && (
-          <p key={cleAlerte} id={`${id}-alerte`} role="alert" className="m-0 rounded-xl bg-tuile-rose px-4 py-3 text-sm font-semibold text-alerte">
+          <p key={cleAlerte} id={`${id}-alerte`} role="alert" className="m-0 rounded-xl bg-tuile-rose px-4 py-3 text-sm font-semibold text-ton-erreur">
             {alerte}
           </p>
         )}
@@ -288,7 +288,7 @@ function MaSemaine({ semaine }: { semaine: Parcours["semaine"] }) {
             {enregistrer.isPending ? "Enregistrement…" : "Enregistrer"}
           </button>
         </div>
-        <p role="status" className="m-0 text-sm font-semibold text-success-700" data-testid="journey-week-saved">
+        <p role="status" className="m-0 text-sm font-semibold text-ton-succes" data-testid="journey-week-saved">
           {annonce}
         </p>
       </form>

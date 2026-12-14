@@ -11,7 +11,7 @@ import "../../styles/profil-membre.css";
 
 export const focus = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-prune";
 export const boutonPlein = `inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-encre px-5 font-semibold text-white hover:bg-encre-douce aria-disabled:opacity-60 ${focus}`;
-export const boutonClair = `inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl px-3 font-semibold text-prune ring-1 ring-inset ring-loam-900/15 hover:bg-loam-900/5 aria-disabled:opacity-60 ${focus}`;
+export const boutonClair = `inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl px-3 font-semibold text-prune ring-1 ring-inset ring-encre/15 hover:bg-survol-liste aria-disabled:opacity-60 ${focus}`;
 export const champ = `min-h-11 w-full rounded-xl border bg-white px-3 py-2 text-base text-encre ${focus}`;
 
 type Onglet = "profile" | "membership" | "card";

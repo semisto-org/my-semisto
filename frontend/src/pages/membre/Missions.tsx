@@ -19,13 +19,13 @@ export const focus = "focus-visible:outline-2 focus-visible:outline-offset-2 foc
 export const carte = "rounded-[22px] bg-white shadow-[0_1px_2px_rgba(26,26,26,.04),0_8px_24px_rgba(43,40,64,.06)]";
 export const serif = "font-[family-name:var(--font-display)] font-medium text-encre";
 const pilule = `inline-flex min-h-11 items-center gap-1.5 rounded-full px-4 text-sm font-bold no-underline ${focus}`;
-export const piluleClaire = `${pilule} text-encre-douce ring-1 ring-inset ring-loam-900/15 hover:text-encre hover:ring-brand-600`;
+export const piluleClaire = `${pilule} text-encre-douce ring-1 ring-inset ring-encre/15 hover:text-encre hover:ring-prune`;
 export const piluleFoncee = `${pilule} bg-encre text-white hover:bg-encre-douce`;
 
 export const STATUTS: Record<string, string> = {
   proposed: "bg-sky-50 text-sky-800",
   open: "bg-tuile-lavande text-prune",
-  filled: "bg-amber-50 text-amber-900",
+  filled: "bg-tuile-ble text-ton-attention",
   completed: "bg-emerald-50 text-emerald-800",
   archived: "bg-encre/7 text-encre-douce",
 };
@@ -159,7 +159,7 @@ export function Missions() {
                         to={`/member/missions${s ? `?${s}` : ""}`}
                         aria-current={actif ? "page" : undefined}
                         className={`inline-flex min-h-11 items-center rounded-full px-3 text-sm font-semibold no-underline ${focus} ${
-                          actif ? "bg-encre text-white" : "text-encre-douce ring-1 ring-inset ring-loam-900/15 hover:text-encre hover:ring-brand-600"
+                          actif ? "bg-encre text-white" : "text-encre-douce ring-1 ring-inset ring-encre/15 hover:text-encre hover:ring-prune"
                         }`}
                       >
                         {c.label}
@@ -308,7 +308,7 @@ function Carte({ mission: m }: { mission: CarteMission }) {
         {m.cover ? (
           <img src={m.cover.url} alt={m.cover.alt} loading="lazy" className="h-full w-full object-cover" />
         ) : (
-          <span aria-hidden="true" className="flex h-full w-full items-center justify-center text-brand-300">
+          <span aria-hidden="true" className="flex h-full w-full items-center justify-center text-prune/40">
             <Pousse size={44} />
           </span>
         )}
@@ -511,7 +511,7 @@ function Semaine({ semaine }: { semaine: MissionsMembre["week"] }) {
 export function Barre({ valeur, nom, alerte = false }: { valeur: number; nom: string; alerte?: boolean }) {
   return (
     <div role="progressbar" aria-label={nom} aria-valuenow={valeur} aria-valuemin={0} aria-valuemax={100} className="mt-3 h-2.5 overflow-hidden rounded-full bg-tuile-lavande">
-      <div className={`h-full rounded-full ${alerte ? "bg-amber-500" : "bg-encre"}`} style={{ width: `${Math.min(100, Math.max(0, valeur))}%` }} />
+      <div className={`h-full rounded-full ${alerte ? "bg-ton-attention" : "bg-encre"}`} style={{ width: `${Math.min(100, Math.max(0, valeur))}%` }} />
     </div>
   );
 }
@@ -585,7 +585,7 @@ export function Soutenir({ missionId, soutien, titre }: { missionId: number; sou
         aria-pressed={soutien.voted}
         aria-disabled={geste.isPending}
         aria-label={`Je soutiens « ${titre} », ${soutien.label}`}
-        className={`${base} ${focus} aria-disabled:opacity-60 ${soutien.voted ? "bg-encre text-white" : "text-encre-douce ring-1 ring-inset ring-encre/10 hover:text-encre hover:ring-brand-600"}`}
+        className={`${base} ${focus} aria-disabled:opacity-60 ${soutien.voted ? "bg-encre text-white" : "text-encre-douce ring-1 ring-inset ring-encre/10 hover:text-encre hover:ring-prune"}`}
         data-testid="mission-vote"
       >
         <span aria-hidden="true">+1</span>

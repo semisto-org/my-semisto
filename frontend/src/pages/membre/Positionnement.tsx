@@ -16,7 +16,7 @@ import { alerteMembre, boutonPlein, carteMembre, lienRetour, Refus, titreH1 } fr
 const choixCarte =
   "flex min-h-11 cursor-pointer items-start gap-2 rounded-xl border border-encre/14 px-3 py-2 text-sm text-encre hover:border-prune has-[:checked]:border-prune has-[:checked]:bg-tuile-lavande has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-prune";
 const legende = "p-0 text-sm font-bold text-encre";
-const erreurDeChamp = "m-0 text-sm font-bold text-red-700";
+const erreurDeChamp = "m-0 text-sm font-bold text-alerte";
 
 export function Positionnement() {
   const requete = usePositionnement();

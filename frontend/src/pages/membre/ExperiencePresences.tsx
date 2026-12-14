@@ -175,7 +175,7 @@ function Grille({ p }: { p: PresencesExperience }) {
         <>
           {p.count && <p className="m-0 mt-4 text-sm text-texte-discret">{p.count}</p>}
           {erreur && (
-            <p key={erreurN} id={`${uid}-erreur`} role="alert" className="m-0 mt-3 text-sm font-semibold text-red-700">
+            <p key={erreurN} id={`${uid}-erreur`} role="alert" className="m-0 mt-3 text-sm font-semibold text-alerte">
               {erreur}
             </p>
           )}

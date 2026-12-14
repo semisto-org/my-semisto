@@ -191,7 +191,7 @@ function Bloc({ titre, testId, children }: { titre: string; testId: string; chil
 
 export function Visage({ p, size = 36 }: { p: Pick<Personne, "name" | "initials" | "avatar_url">; size?: number }) {
   return (
-    <span aria-hidden="true" className="flex flex-none items-center justify-center overflow-hidden rounded-full bg-brand-100 text-xs font-bold text-prune" style={{ width: size, height: size }}>
+    <span aria-hidden="true" className="flex flex-none items-center justify-center overflow-hidden rounded-full bg-tuile-lavande text-xs font-bold text-prune" style={{ width: size, height: size }}>
       {p.avatar_url ? <img src={p.avatar_url} alt="" className="h-full w-full object-cover" /> : p.initials}
     </span>
   );
@@ -203,7 +203,7 @@ function MaMission({ m, a }: { m: Mission; a: NonNullable<Mission["assignment"]>
   const id = m.id;
   if (a.state === "pending") {
     return (
-      <div className="flex flex-wrap items-center gap-3 rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-900" data-testid="mission-engagement-callout">
+      <div className="flex flex-wrap items-center gap-3 rounded-xl bg-tuile-ble px-4 py-3 text-sm text-ton-attention" data-testid="mission-engagement-callout">
         <p className="m-0 min-w-48 flex-1">
           <strong>Cette mission t'est confiée.</strong> Lis la note d'organisation et accepte ton engagement pour devenir Hero.
         </p>
@@ -346,7 +346,7 @@ function Equipe({ m, t }: { m: Mission; t: NonNullable<Mission["team"]> }) {
               <Visage p={h} />
               <div className="min-w-0">
                 <p className="m-0 text-sm font-bold text-encre">{h.name}</p>
-                <p className={`m-0 text-xs ${h.active ? "text-prune" : "text-amber-800"}`} data-testid="mission-hero-status">
+                <p className={`m-0 text-xs ${h.active ? "text-prune" : "text-ton-attention"}`} data-testid="mission-hero-status">
                   {h.status}
                 </p>
                 {h.mentor && <p className="m-0 text-xs text-texte-discret">{h.mentor}</p>}
@@ -585,7 +585,7 @@ function Interet({ m, i }: { m: Mission; i: NonNullable<Mission["interest"]> }) 
                 ref={retirerRef}
                 type="button"
                 onClick={() => setConfirmer(true)}
-                className={`mt-2 inline-flex min-h-11 w-full items-center justify-center text-sm font-semibold text-encre-douce hover:text-danger-700 ${focus}`}
+                className={`mt-2 inline-flex min-h-11 w-full items-center justify-center text-sm font-semibold text-encre-douce hover:text-alerte ${focus}`}
                 data-testid="mission-interest-withdraw"
               >
                 Je retire mon intérêt
