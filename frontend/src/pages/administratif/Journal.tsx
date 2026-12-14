@@ -117,7 +117,7 @@ function Filtres({ v, aller }: { v: VueJournal; aller: (c: Record<string, string
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <label className={etiquette}>
           Pièce
-          <select value={f.type} onChange={(e) => setF({ ...f, type: e.target.value })} className={`${champ} border-encre/10`}>
+          <select value={f.type} onChange={(e) => setF({ ...f, type: e.target.value })} className={`${champ} border-filet-champ`}>
             <option value="">Toutes les pièces</option>
             {v.options.types.map((o) => (
               <option key={o.cle} value={o.cle}>
@@ -128,7 +128,7 @@ function Filtres({ v, aller }: { v: VueJournal; aller: (c: Record<string, string
         </label>
         <label className={etiquette}>
           Geste
-          <select value={f.geste} onChange={(e) => setF({ ...f, geste: e.target.value })} className={`${champ} border-encre/10`}>
+          <select value={f.geste} onChange={(e) => setF({ ...f, geste: e.target.value })} className={`${champ} border-filet-champ`}>
             <option value="">Tous les gestes</option>
             {v.options.gestes.map((o) => (
               <option key={o.cle} value={o.cle}>
@@ -139,11 +139,11 @@ function Filtres({ v, aller }: { v: VueJournal; aller: (c: Record<string, string
         </label>
         <label className={etiquette}>
           Du
-          <input type="date" value={f.du} onChange={(e) => setF({ ...f, du: e.target.value })} className={`${champ} border-encre/10`} />
+          <input type="date" value={f.du} onChange={(e) => setF({ ...f, du: e.target.value })} className={`${champ} border-filet-champ`} />
         </label>
         <label className={etiquette}>
           Au
-          <input type="date" value={f.au} onChange={(e) => setF({ ...f, au: e.target.value })} className={`${champ} border-encre/10`} />
+          <input type="date" value={f.au} onChange={(e) => setF({ ...f, au: e.target.value })} className={`${champ} border-filet-champ`} />
         </label>
       </div>
       <div className="flex flex-wrap gap-2">

@@ -231,7 +231,7 @@ export function ChoixCherche({
         onClick={() => (ouverte ? undefined : ouvrir())}
         onKeyDown={touche}
         onBlur={() => window.setTimeout(fermer, 120)}
-        className={`min-h-11 w-full rounded-xl border bg-white py-2 pl-3 pr-9 text-[15px] font-normal text-encre disabled:bg-loam-50 disabled:text-loam-500 ${
+        className={`min-h-11 w-full rounded-xl border bg-white py-2 pl-3 pr-9 text-[15px] font-normal text-encre disabled:bg-fond-vide disabled:text-loam-500 ${
           invalide ? "border-danger-500" : "border-encre/10"
         } ${focus}`}
       />

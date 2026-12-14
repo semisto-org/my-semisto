@@ -98,7 +98,7 @@ export function Ventes() {
             ) : (
               <>
                 {l.tronque && (
-                  <p className="m-0 rounded-xl bg-tuile-ble/50 px-4 py-3 text-sm text-ton-attention" data-testid="plafond">
+                  <p className="m-0 rounded-xl bg-tuile-ble px-4 py-3 text-sm text-ton-attention" data-testid="plafond">
                     Les {l.plafond.toLocaleString("fr-BE")} ventes les plus récentes sont affichées, sur {l.total.toLocaleString("fr-BE")}. Le total porte sur tout l'exercice.
                   </p>
                 )}

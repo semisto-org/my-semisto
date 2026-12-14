@@ -44,7 +44,7 @@ const aujourdhui = () => new Date().toISOString().slice(0, 10);
 
 const TONS: Record<Controle["ton"], string> = {
   alerte: "bg-tuile-rose text-ton-erreur",
-  attention: "bg-tuile-ble/50 text-ton-attention",
+  attention: "bg-tuile-ble text-ton-attention",
   ok: "bg-feuille-50 text-feuille-700",
 };
 
@@ -630,7 +630,7 @@ function TiroirForfait({
     },
     "aria-invalid": erreurs[c] ? true : undefined,
     "aria-describedby": [erreurs[c] ? `${id}-${c}-erreur` : null, aide].filter(Boolean).join(" ") || undefined,
-    className: `${champ} ${erreurs[c] ? "border-danger-700" : "border-encre/10"}`,
+    className: `${champ} ${erreurs[c] ? "border-danger-700" : "border-filet-champ"}`,
   });
   const message = (c: Champ) =>
     erreurs[c] ? (
@@ -706,7 +706,7 @@ function TiroirForfait({
         {formulaire.structures.length > 1 && (
           <label className={etiquette}>
             Structure
-            <select value={v.structure_id} onChange={(e) => setV({ ...v, structure_id: e.target.value })} className={`${champ} border-encre/10`}>
+            <select value={v.structure_id} onChange={(e) => setV({ ...v, structure_id: e.target.value })} className={`${champ} border-filet-champ`}>
               {formulaire.structures.map((s) => (
                 <option key={s.id} value={String(s.id)}>
                   {s.nom}
@@ -746,7 +746,7 @@ function TiroirForfait({
         )}
         <label className={etiquette}>
           Pour quoi (chantier, animation…)
-          <input type="text" value={v.purpose} onChange={(e) => setV({ ...v, purpose: e.target.value })} className={`${champ} border-encre/10`} />
+          <input type="text" value={v.purpose} onChange={(e) => setV({ ...v, purpose: e.target.value })} className={`${champ} border-filet-champ`} />
         </label>
         <label className="flex min-h-11 items-start gap-3 text-sm text-encre-douce">
           <input

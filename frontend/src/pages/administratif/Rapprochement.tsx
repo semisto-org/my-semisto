@@ -189,7 +189,7 @@ function Filtres({ liste }: { liste: FileRapprochement }) {
     e.preventDefault();
     naviguer(avec(params, { ...v, page: null, piece: null }));
   };
-  const c = `${champ} border-encre/10`;
+  const c = `${champ} border-filet-champ`;
   return (
     <form role="search" aria-label="Filtrer les mouvements" onSubmit={envoyer} className={`${carte} grid gap-3 p-4 sm:grid-cols-2 xl:grid-cols-[minmax(0,1fr)_repeat(3,minmax(10.5rem,auto))_auto]`}>
       <label className={etiquette}>
@@ -269,8 +269,8 @@ function Pages({ liste }: { liste: FileRapprochement }) {
 
 const INDICES: Record<string, string> = {
   sur: "bg-lichen-100 text-lichen-700",
-  piste: "bg-tuile-ble/50 text-ton-attention",
-  faible: "bg-tuile-lavande text-encre-douce",
+  piste: "bg-tuile-ble text-ton-attention",
+  faible: "bg-encre/7 text-encre-douce",
   aucune: "bg-fond-vide text-texte-discret",
 };
 const indice = (m: MouvementARapprocher) => {
@@ -662,7 +662,7 @@ function Chercher({ mouvement, envoi, verrou, onRapprocher }: { mouvement: Mouve
         <form role="search" aria-label="Chercher une autre pièce" onSubmit={envoyer} className="flex flex-wrap items-end gap-2">
           <label className={`${etiquette} min-w-0 flex-[1_1_14rem]`}>
             Nom, fournisseur, client, référence, montant
-            <input type="search" value={q} onChange={(e) => setQ(e.target.value)} className={`${champ} border-encre/10`} />
+            <input type="search" value={q} onChange={(e) => setQ(e.target.value)} className={`${champ} border-filet-champ`} />
           </label>
           <button type="submit" aria-disabled={cherche || undefined} className={`${bouton} bg-encre text-white aria-disabled:opacity-50`}>
             Chercher

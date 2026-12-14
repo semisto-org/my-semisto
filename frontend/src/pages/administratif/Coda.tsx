@@ -172,7 +172,7 @@ function Depot({ vue, annoncer }: { vue: VueCoda; annoncer: (t: string) => void 
           <div className="grid gap-3 sm:grid-cols-2">
             <label className={etiquette}>
               Compte bancaire
-              <select value={compte} onChange={(ev) => setCompte(Number(ev.target.value))} className={`${champ} border-encre/10`}>
+              <select value={compte} onChange={(ev) => setCompte(Number(ev.target.value))} className={`${champ} border-filet-champ`}>
                 {vue.comptes.map((c) => (
                   <option key={c.id} value={c.id}>
                     {c.iban ? `${c.nom} (${c.iban})` : c.nom}
@@ -191,7 +191,7 @@ function Depot({ vue, annoncer }: { vue: VueCoda; annoncer: (t: string) => void 
                 type="file"
                 accept=".cod,.coda,.txt,text/plain"
                 onChange={(ev) => setFichier(ev.target.files?.[0] ?? null)}
-                className={`${champ} border-encre/10 file:mr-3 file:rounded-lg file:border-0 file:bg-loam-100 file:px-3 file:py-2 file:text-sm file:font-bold file:text-loam-800`}
+                className={`${champ} border-filet-champ file:mr-3 file:rounded-lg file:border-0 file:bg-tuile-lavande file:px-3 file:py-2 file:text-sm file:font-bold file:text-loam-800`}
                 data-testid="fichier"
               />
               {e.sous("file")}

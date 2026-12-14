@@ -229,7 +229,7 @@ function Synthese({ tva }: { tva: DonneesTva }) {
         </div>
         <div className={`${carte} ${kpi}`}>
           <dt className={etiquette}>Dépenses HT</dt>
-          <dd className="m-0 text-2xl font-black tabular-nums text-ton-erreur">{euros(s.depenses_ht)}</dd>
+          <dd className="m-0 text-2xl font-black tabular-nums text-encre">{euros(s.depenses_ht)}</dd>
           <dd className="m-0 text-xs tabular-nums text-texte-discret">{euros(s.depenses_ttc)} TTC</dd>
         </div>
         <div className={`${carte} ${kpi}`}>
@@ -237,10 +237,10 @@ function Synthese({ tva }: { tva: DonneesTva }) {
           <dd className={`m-0 text-2xl font-black tabular-nums ${s.resultat_ht < 0 ? "text-ton-erreur" : "text-encre"}`}>{euros(s.resultat_ht)}</dd>
           <dd className="m-0 text-xs text-texte-discret">Recettes moins dépenses</dd>
         </div>
-        <div className={`${kpi} rounded-[22px] border ${s.sens === "a_payer" ? "border-ton-attention/20 bg-tuile-ble/50" : "border-lichen-200 bg-lichen-50"}`} data-testid="solde">
-          <dt className={etiquette}>{s.solde_libelle}</dt>
+        <div className={`${kpi} rounded-[22px] border ${s.sens === "a_payer" ? "border-ton-attention/20 bg-tuile-ble" : "border-lichen-200 bg-lichen-50"}`} data-testid="solde">
+          <dt className="text-xs font-bold text-encre-douce">{s.solde_libelle}</dt>
           <dd className="m-0 text-2xl font-black tabular-nums text-encre">{euros(Math.abs(s.solde))}</dd>
-          <dd className="m-0 text-xs text-texte-discret">Grilles 54 + 55 + 56 moins 59</dd>
+          <dd className="m-0 text-xs text-encre-douce">Grilles 54 + 55 + 56 moins 59</dd>
         </div>
       </dl>
     </section>
@@ -443,7 +443,7 @@ function Repere({ piece }: { piece: Piece }) {
   if (m.length === 0) return <span className="text-xs font-bold text-lichen-700">Complète</span>;
   const bloque = m.some((x) => x.niveau === "bloque");
   return (
-    <span className={`rounded-md px-1.5 text-xs font-bold leading-5 ${bloque ? "bg-tuile-rose text-ton-erreur" : "bg-tuile-ble/50 text-ton-attention"}`} data-testid="repere">
+    <span className={`rounded-md px-1.5 text-xs font-bold leading-5 ${bloque ? "bg-tuile-rose text-ton-erreur" : "bg-tuile-ble text-ton-attention"}`} data-testid="repere">
       {m[0]!.libelle}
       {m.length > 1 && ` +${m.length - 1}`}
     </span>
@@ -845,7 +845,7 @@ function TiroirPiece({ piece, ctx, onFermer }: { piece: Piece | null; ctx: Conte
             {piece.manques.length ? (
               <ul className="m-0 flex list-none flex-col gap-2 p-0" data-testid="manques">
                 {piece.manques.map((m) => (
-                  <li key={m.cle} className={`rounded-xl px-3 py-2 text-sm ${m.niveau === "bloque" ? "bg-tuile-rose text-ton-erreur" : "bg-tuile-ble/50 text-ton-attention"}`}>
+                  <li key={m.cle} className={`rounded-xl px-3 py-2 text-sm ${m.niveau === "bloque" ? "bg-tuile-rose text-ton-erreur" : "bg-tuile-ble text-ton-attention"}`}>
                     <strong>{m.libelle}.</strong> {m.aide}
                   </li>
                 ))}
@@ -965,7 +965,7 @@ function Grilles({ tva }: { tva: DonneesTva }) {
         Déclaration périodique
       </h2>
       {s.verdict && (
-        <div className={`rounded-xl border px-4 py-3 text-sm ${s.sens === "a_payer" ? "border-ton-attention/20 bg-tuile-ble/50 text-ton-attention" : "border-lichen-200 bg-lichen-50 text-lichen-800"}`} data-testid="verdict">
+        <div className={`rounded-xl border px-4 py-3 text-sm ${s.sens === "a_payer" ? "border-ton-attention/20 bg-tuile-ble text-ton-attention" : "border-lichen-200 bg-lichen-50 text-lichen-800"}`} data-testid="verdict">
           <p className="m-0 font-bold">{s.verdict.texte}</p>
           <p className="m-0 mt-1">{s.sens === "a_payer" ? "Solde en faveur de l'État (grille 71), à payer avec la déclaration." : "Solde en ta faveur (grille 72) : l'État te doit ce montant, en restitution ou en report."}</p>
           {s.verdict.compte && <p className="m-0 mt-2 rounded-lg bg-white/70 px-3 py-2">{s.verdict.compte}</p>}
@@ -1113,7 +1113,7 @@ function Regularisations({ tva }: { tva: DonneesTva }) {
           )}
           <label className="flex min-w-0 flex-col gap-1 text-xs font-bold text-texte-discret">
             Grille
-            <select value={grille} onChange={(e) => setGrille(e.target.value)} className={`${champ} border-encre/10`}>
+            <select value={grille} onChange={(e) => setGrille(e.target.value)} className={`${champ} border-filet-champ`}>
               {r.grilles.map((g) => (
                 <option key={g.code} value={g.code}>
                   [{g.code}] {g.libelle}
@@ -1132,7 +1132,7 @@ function Regularisations({ tva }: { tva: DonneesTva }) {
               onChange={(e) => setMontant(e.target.value)}
               aria-invalid={erreurs.montant ? true : undefined}
               aria-describedby={erreurs.montant ? `${id}-montant` : undefined}
-              className={`${champ} text-right tabular-nums ${erreurs.montant ? "border-danger-500" : "border-encre/10"}`}
+              className={`${champ} text-right tabular-nums ${erreurs.montant ? "border-danger-500" : "border-filet-champ"}`}
             />
             {erreurs.montant && (
               <span id={`${id}-montant`} className="font-normal text-ton-erreur">
@@ -1150,7 +1150,7 @@ function Regularisations({ tva }: { tva: DonneesTva }) {
               placeholder="Ex. : écart du T2 après dépôt"
               aria-invalid={erreurs.motif ? true : undefined}
               aria-describedby={erreurs.motif ? `${id}-motif` : undefined}
-              className={`${champ} ${erreurs.motif ? "border-danger-500" : "border-encre/10"}`}
+              className={`${champ} ${erreurs.motif ? "border-danger-500" : "border-filet-champ"}`}
             />
             {erreurs.motif && (
               <span id={`${id}-motif`} className="font-normal text-ton-erreur">
@@ -1258,7 +1258,7 @@ function Depot({ tva }: { tva: DonneesTva }) {
               {decl.a_payer && (decl.payee && decl.paid_on ? ` · payée le ${jourLong(decl.paid_on)}` : " · paiement pas encore inscrit")}
             </p>
             {decl.ecarts.length > 0 && (
-              <div className="rounded-xl border border-ton-attention/20 bg-tuile-ble/50 p-3 text-ton-attention" data-testid="ecarts">
+              <div className="rounded-xl border border-ton-attention/20 bg-tuile-ble p-3 text-ton-attention" data-testid="ecarts">
                 <p className="m-0 font-bold">Des pièces ont changé depuis le dépôt</p>
                 <ul className="m-0 mt-1 list-none p-0">
                   {decl.ecarts.map((e) => (
@@ -1348,7 +1348,7 @@ function GestesDepot({ tva, restitution }: { tva: DonneesTva; restitution: boole
     if (erreur) alerte.current?.focus();
   }, [erreur]);
   const aria = erreur ? { "aria-invalid": true as const, "aria-describedby": `${id}-erreur` } : {};
-  const champ = `min-h-11 w-full rounded-xl border border-encre/10 bg-white px-3 text-[15px] text-encre ${focus}`;
+  const champ = `min-h-11 w-full rounded-xl border border-filet-champ bg-white px-3 text-[15px] text-encre ${focus}`;
   const etiquette = "flex min-w-0 flex-col gap-1 text-xs font-bold text-texte-discret";
   // Le formulaire change de nature avec le dépôt (il s'inscrit, puis se suit) : le focus
   // va au titre de la section, jamais au BODY.

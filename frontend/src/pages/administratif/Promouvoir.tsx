@@ -164,7 +164,7 @@ function Selection({ contacts: tous, jusquAu }: { contacts: { id: number; nom: s
         >
           <label htmlFor={idRecherche} className={etiquette}>
             Chercher un contact (nom ou e-mail)
-            <input id={idRecherche} type="search" value={recherche} onChange={(e) => setRecherche(e.target.value)} className={`${champ} border-encre/10`} />
+            <input id={idRecherche} type="search" value={recherche} onChange={(e) => setRecherche(e.target.value)} className={`${champ} border-filet-champ`} />
           </label>
           <fieldset className="m-0 flex min-w-0 flex-col gap-1 border-0 p-0" aria-describedby={erreur ? idErreur : undefined}>
             <legend className="sr-only">Contacts</legend>

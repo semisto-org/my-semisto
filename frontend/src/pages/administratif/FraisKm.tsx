@@ -36,7 +36,7 @@ import { Tiroir } from "./Tiroir";
 const lien = `font-bold text-[var(--color-pole-heroes)] underline ${focus}`;
 
 const STATUTS: Record<string, string> = {
-  submitted: "bg-tuile-ble/50 text-ton-attention",
+  submitted: "bg-tuile-ble text-ton-attention",
   approved: "bg-tuile-lavande text-prune",
   paid: "bg-success-50 text-success-700",
   rejected: "bg-tuile-rose text-ton-erreur",
@@ -135,7 +135,7 @@ export function FraisKm() {
           ) : (
             <>
               {l.tronque && (
-                <p className="m-0 rounded-xl bg-tuile-ble/50 px-4 py-3 text-sm text-ton-attention" data-testid="plafond">
+                <p className="m-0 rounded-xl bg-tuile-ble px-4 py-3 text-sm text-ton-attention" data-testid="plafond">
                   Les {l.plafond.toLocaleString("fr-BE")} notes les plus récentes sont affichées, sur {l.total.toLocaleString("fr-BE")}. Les totaux portent sur tout le filtre.
                 </p>
               )}
@@ -617,7 +617,7 @@ function Fiche({
   );
 }
 
-const champ = `min-h-11 w-full rounded-xl border border-encre/10 bg-white px-3 text-[15px] text-encre ${focus}`;
+const champ = `min-h-11 w-full rounded-xl border border-filet-champ bg-white px-3 text-[15px] text-encre ${focus}`;
 const etiquette = "flex min-w-0 flex-col gap-1 text-xs font-bold text-texte-discret";
 
 function Boutons({ envoi, libelle, onAnnuler }: { envoi: boolean; libelle: string; onAnnuler: () => void }) {

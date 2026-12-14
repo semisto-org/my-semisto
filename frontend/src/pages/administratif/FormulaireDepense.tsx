@@ -201,7 +201,7 @@ function Champs({
         {annonce}
       </p>
       {initial.verrouillee && (
-        <p className="m-0 rounded-xl bg-tuile-ble/50 px-4 py-3 text-sm text-ton-attention">
+        <p className="m-0 rounded-xl bg-tuile-ble px-4 py-3 text-sm text-ton-attention">
           Cette pièce est dans un exercice clôturé : seuls le suivi du paiement et l'affectation (pôles, projets) se modifient encore.
         </p>
       )}
@@ -294,7 +294,7 @@ function Champs({
             value={v.amount_euros}
             onChange={(e) => poser("amount_euros", e.target.value)}
             disabled={lignes.length > 0}
-            className={`${champ} tabular-nums disabled:bg-loam-50 disabled:text-loam-600`}
+            className={`${champ} tabular-nums disabled:bg-fond-vide disabled:text-loam-600`}
             {...aria("amount_euros", "amount_excl_vat_euros")}
           />
           {lignes.length > 0 && <span className="font-normal text-texte-discret">Avec des lignes, ce sont elles qui font le montant.</span>}

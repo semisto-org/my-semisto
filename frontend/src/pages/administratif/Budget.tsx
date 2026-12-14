@@ -54,7 +54,7 @@ const BASE = "/administratif/budget";
 const bouton = `inline-flex min-h-11 items-center justify-center rounded-full px-4 text-sm font-bold aria-disabled:cursor-not-allowed aria-disabled:opacity-50 ${focus}`;
 const primaire = `${bouton} bg-[var(--color-pole-heroes)] text-white`;
 const secondaire = `${bouton} border border-encre/10 bg-white text-encre`;
-const champ = `min-h-11 rounded-xl border border-encre/10 bg-white px-3 text-[15px] text-encre ${focus}`;
+const champ = `min-h-11 rounded-xl border border-filet-champ bg-white px-3 text-[15px] text-encre ${focus}`;
 
 const montant = (cents: number, defavorable = false) => (
   <span
@@ -1033,7 +1033,7 @@ function Notes({
             aria-describedby={
               enregistrement.erreur ? `${id}-erreur` : undefined
             }
-            className={`max-w-3xl rounded-xl border border-encre/10 bg-white px-3 py-2 text-[15px] font-normal text-encre read-only:bg-loam-50 ${focus}`}
+            className={`max-w-3xl rounded-xl border border-encre/10 bg-white px-3 py-2 text-[15px] font-normal text-encre read-only:bg-fond-vide ${focus}`}
           />
         </label>
         <Refus

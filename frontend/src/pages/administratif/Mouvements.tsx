@@ -135,7 +135,7 @@ export function Mouvements() {
           ) : (
             <>
               {l.tronque && l.plafond && (
-                <p className="m-0 rounded-xl bg-tuile-ble/50 px-4 py-3 text-sm text-ton-attention" data-testid="plafond">
+                <p className="m-0 rounded-xl bg-tuile-ble px-4 py-3 text-sm text-ton-attention" data-testid="plafond">
                   Les {l.plafond.toLocaleString("fr-BE")} mouvements les plus récents sont affichés, sur {l.totaux.count.toLocaleString("fr-BE")}. Affine les filtres pour voir les autres. Les totaux portent sur tout le filtre.
                 </p>
               )}
@@ -202,12 +202,12 @@ function Filtres({ liste }: { liste: ListeMouvements }) {
     <form role="search" aria-label="Filtrer les mouvements" onSubmit={envoyer} className={`${carte} grid gap-3 p-4 sm:grid-cols-[2fr_1fr_auto]`}>
       <label className={etiquette}>
         Recherche
-        <input ref={recherche} type="search" value={v.q} onChange={(e) => setV({ ...v, q: e.target.value })} placeholder={ECRAN.recherche} className={`${champ} border-encre/10`} />
+        <input ref={recherche} type="search" value={v.q} onChange={(e) => setV({ ...v, q: e.target.value })} placeholder={ECRAN.recherche} className={`${champ} border-filet-champ`} />
       </label>
       {liste.comptes.length > 1 ? (
         <label className={etiquette}>
           Compte
-          <select value={v.cash_account_id} onChange={(e) => setV({ ...v, cash_account_id: e.target.value })} className={`${champ} border-encre/10`}>
+          <select value={v.cash_account_id} onChange={(e) => setV({ ...v, cash_account_id: e.target.value })} className={`${champ} border-filet-champ`}>
             <option value="">Tous les comptes</option>
             {liste.comptes.map((c) => (
               <option key={c.id} value={String(c.id)}>
@@ -336,7 +336,7 @@ function definitions(liste: ListeMouvements, params: URLSearchParams, cellule: C
 // La pièce rapprochée (un lien), écarté, ou né d'une pièce en espèces. Un
 // mouvement à rapprocher n'est pas signalé ici : il a son onglet.
 function Rapprochement({ ligne }: { ligne: LigneMouvement }) {
-  if (ligne.source_kind === "cash") return <span className="rounded-full bg-tuile-ble/50 px-1.5 py-0.5 text-xs font-bold text-ton-attention">Espèces</span>;
+  if (ligne.source_kind === "cash") return <span className="rounded-full bg-tuile-ble px-1.5 py-0.5 text-xs font-bold text-ton-attention">Espèces</span>;
   const doc = ligne.reconciled_document;
   if (doc)
     return doc.url ? (
@@ -422,7 +422,7 @@ function ChampsMouvement({
 }) {
   const invalide = (...cles: string[]) => cles.some((c) => (refus?.champs?.[c]?.length ?? 0) > 0);
   const aria = (...cles: string[]) => (invalide(...cles) ? { "aria-invalid": true as const, "aria-describedby": `${uid}-refus` } : {});
-  const grise = "border-encre/10 disabled:bg-loam-50 disabled:text-loam-600";
+  const grise = "border-encre/10 disabled:bg-fond-vide disabled:text-loam-600";
   return (
     <div className="grid gap-4 sm:grid-cols-2">
       {liste.comptes.length > 1 && (
@@ -667,7 +667,7 @@ function Fiche({
 
       <div className="flex flex-col gap-6 px-6 pb-[max(2rem,env(safe-area-inset-bottom))] pt-5">
         {fiche.exercice_cloture ? (
-          <p className="m-0 rounded-xl bg-tuile-ble/50 px-4 py-3 text-sm text-ton-attention">Exercice clôturé ({fiche.exercice_cloture}) : seul le libellé se corrige encore.</p>
+          <p className="m-0 rounded-xl bg-tuile-ble px-4 py-3 text-sm text-ton-attention">Exercice clôturé ({fiche.exercice_cloture}) : seul le libellé se corrige encore.</p>
         ) : (
           fiche.frozen && <p className="m-0 rounded-xl bg-fond-vide px-4 py-3 text-sm text-encre-douce">Ce mouvement est {GEL[fiche.frozen]}.</p>
         )}

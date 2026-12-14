@@ -194,7 +194,7 @@ function Champs({
   const retirerLigne = (i: number) => poser("lines", v.lines.map((l, j) => (j === i ? { ...l, _destroy: true } : l)));
   const changerVentilation = (i: number, a: Partial<VentilationSaisie>) => poser("allocations", v.allocations.map((x, j) => (j === i ? { ...x, ...a } : x)));
   const retirerVentilation = (i: number) => poser("allocations", v.allocations.map((x, j) => (j === i ? { ...x, _destroy: true } : x)));
-  const grise = "disabled:bg-loam-50 disabled:text-loam-600";
+  const grise = "disabled:bg-fond-vide disabled:text-loam-600";
 
   return (
     <form onSubmit={envoyer} noValidate className="flex flex-col gap-5 px-6 pb-[max(2rem,env(safe-area-inset-bottom))] pt-5" data-testid="formulaire-recette">
@@ -202,7 +202,7 @@ function Champs({
         {annonce}
       </p>
       {figee && (
-        <p className="m-0 rounded-xl bg-tuile-ble/50 px-4 py-3 text-sm text-ton-attention">
+        <p className="m-0 rounded-xl bg-tuile-ble px-4 py-3 text-sm text-ton-attention">
           Cette pièce est dans un exercice clôturé : seuls l'encaissement, le pôle, la contribution et la ventilation par projet se modifient encore.
         </p>
       )}

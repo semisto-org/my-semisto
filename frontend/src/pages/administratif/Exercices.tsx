@@ -35,7 +35,7 @@ const avec = (params: URLSearchParams, changements: Record<string, string | null
 const TONS: Record<LigneExercice["etat"]["cle"], string> = {
   closed: "bg-lichen-100 text-lichen-700",
   to_close: "bg-tuile-ble text-ton-attention",
-  current: "bg-tuile-lavande text-encre-douce",
+  current: "bg-encre/7 text-encre-douce",
 };
 
 const montant = (cents: number) => <span className={`tabular-nums ${cents < 0 ? "text-ton-erreur" : ""}`}>{euros(cents)}</span>;
@@ -88,7 +88,7 @@ export function Exercices() {
               </thead>
               <tbody>
                 {l.exercices.map((e) => (
-                  <tr key={e.id} data-cle={e.id} aria-current={fiche === e.id || undefined} className="border-b border-encre/5 last:border-0 aria-[current]:bg-loam-50">
+                  <tr key={e.id} data-cle={e.id} aria-current={fiche === e.id || undefined} className="border-b border-encre/5 last:border-0 aria-[current]:bg-survol-liste">
                     <th scope="row" className="px-4 py-1.5 text-left font-normal">
                       <Link to={avec(params, { fiche: String(e.id), mode: null })} data-ouvre-tiroir="" className={`inline-flex min-h-11 flex-col justify-center ${lien}`}>
                         {e.libelle}
@@ -812,7 +812,7 @@ function Annexe({ fiche, titreId, aller, annoncer, onFermer }: { fiche: FicheExe
                   value={postes[p.cle] ?? ""}
                   readOnly={!modifiable}
                   onChange={(e) => setPostes((v) => ({ ...v, [p.cle]: e.target.value }))}
-                  className={`min-h-11 w-36 rounded-xl border border-encre/10 bg-white px-3 text-right tabular-nums text-[15px] read-only:bg-loam-50 ${focus}`}
+                  className={`min-h-11 w-36 rounded-xl border border-encre/10 bg-white px-3 text-right tabular-nums text-[15px] read-only:bg-fond-vide ${focus}`}
                 />
               </label>
             ),
@@ -828,7 +828,7 @@ function Annexe({ fiche, titreId, aller, annoncer, onFermer }: { fiche: FicheExe
             onChange={(e) => setTextes((v) => ({ ...v, [t.cle]: e.target.value }))}
             rows={t.cle === "regles_evaluation" ? 6 : 3}
             aria-describedby={t.aide ? `${id}-${t.cle}` : undefined}
-            className={`rounded-xl border border-encre/10 bg-white px-3 py-2 text-[15px] font-normal text-encre read-only:bg-loam-50 ${focus}`}
+            className={`rounded-xl border border-encre/10 bg-white px-3 py-2 text-[15px] font-normal text-encre read-only:bg-fond-vide ${focus}`}
           />
           {t.aide && (
             <span id={`${id}-${t.cle}`} className="font-normal text-texte-discret">

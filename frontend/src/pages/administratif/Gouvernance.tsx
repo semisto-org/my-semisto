@@ -43,7 +43,7 @@ type Tenue = DonneesGouvernance & {
   registre: NonNullable<DonneesGouvernance["registre"]>;
 };
 
-const TONS_ALERTE: Record<string, string> = { expiring: "bg-tuile-ble/50 text-ton-attention" };
+const TONS_ALERTE: Record<string, string> = { expiring: "bg-tuile-ble text-ton-attention" };
 const tonAlerte = (cle: string) => TONS_ALERTE[cle] ?? "bg-tuile-rose text-ton-erreur";
 
 // Rend le focus au lien d'un mandat, où qu'il soit passé (en fonction ou dans
@@ -319,7 +319,7 @@ function Ubo({ g, annoncer }: { g: Tenue; annoncer: (t: string) => void }) {
                   onChange={(e) => setDate(e.target.value)}
                   aria-invalid={erreur ? true : undefined}
                   aria-describedby={`${uid}-erreur`}
-                  className={`${champ} border-encre/10`}
+                  className={`${champ} border-filet-champ`}
                 />
               </label>
               <button type="submit" aria-disabled={envoi || undefined} className={`${bouton} whitespace-nowrap bg-encre text-white aria-disabled:opacity-60`}>
@@ -528,13 +528,13 @@ function TiroirMandat({
                   onChange={(e) => setV({ ...v, full_name: e.target.value })}
                   placeholder="Repris du membre s'il est vide"
                   autoComplete="off"
-                  className={`${champ} border-encre/10`}
+                  className={`${champ} border-filet-champ`}
                   {...invalide("full_name")}
                 />
               </label>
               <label className={etiquette}>
                 Fonction
-                <select value={v.role} onChange={(e) => setV({ ...v, role: e.target.value })} className={`${champ} border-encre/10`} {...invalide("role")}>
+                <select value={v.role} onChange={(e) => setV({ ...v, role: e.target.value })} className={`${champ} border-filet-champ`} {...invalide("role")}>
                   {options.roles.map((o) => (
                     <option key={o.cle} value={o.cle}>
                       {o.libelle}
@@ -548,7 +548,7 @@ function TiroirMandat({
                   <select
                     value={v.structure_id}
                     onChange={(e) => setV({ ...v, structure_id: e.target.value, appointed_by_assembly_id: "" })}
-                    className={`${champ} border-encre/10`}
+                    className={`${champ} border-filet-champ`}
                     {...invalide("structure")}
                   >
                     {options.structures.map((o) => (
@@ -561,12 +561,12 @@ function TiroirMandat({
               )}
               <label className={etiquette}>
                 Début du mandat
-                <input type="date" required value={v.starts_on} onChange={(e) => setV({ ...v, starts_on: e.target.value })} className={`${champ} border-encre/10`} {...invalide("starts_on")} />
+                <input type="date" required value={v.starts_on} onChange={(e) => setV({ ...v, starts_on: e.target.value })} className={`${champ} border-filet-champ`} {...invalide("starts_on")} />
               </label>
               <div className="flex flex-col gap-1">
                 <label className={etiquette}>
                   Fin prévue
-                  <input type="date" value={v.ends_on} onChange={(e) => setV({ ...v, ends_on: e.target.value })} className={`${champ} border-encre/10`} {...aide("fin", "ends_on")} />
+                  <input type="date" value={v.ends_on} onChange={(e) => setV({ ...v, ends_on: e.target.value })} className={`${champ} border-filet-champ`} {...aide("fin", "ends_on")} />
                 </label>
                 <span id={`${uid}-fin`} className="text-sm text-texte-discret">
                   Selon les statuts ou la décision de l'AG. Vide pour une durée indéterminée.
@@ -593,7 +593,7 @@ function TiroirMandat({
                     type="date"
                     value={v.published_on}
                     onChange={(e) => setV({ ...v, published_on: e.target.value })}
-                    className={`${champ} border-encre/10`}
+                    className={`${champ} border-filet-champ`}
                     {...aide("publie", "published_on")}
                   />
                 </label>
@@ -604,7 +604,7 @@ function TiroirMandat({
               <div className="flex flex-col gap-1">
                 <label className={etiquette}>
                   Fin effective
-                  <input type="date" value={v.ended_on} onChange={(e) => setV({ ...v, ended_on: e.target.value })} className={`${champ} border-encre/10`} {...aide("finie", "ended_on")} />
+                  <input type="date" value={v.ended_on} onChange={(e) => setV({ ...v, ended_on: e.target.value })} className={`${champ} border-filet-champ`} {...aide("finie", "ended_on")} />
                 </label>
                 <span id={`${uid}-finie`} className="text-sm text-texte-discret">
                   Démission, révocation ou fin anticipée. Le mandat passe alors dans l'historique.
@@ -612,7 +612,7 @@ function TiroirMandat({
               </div>
               <label className={`${etiquette} sm:col-span-2`}>
                 Notes
-                <textarea value={v.notes} onChange={(e) => setV({ ...v, notes: e.target.value })} rows={2} className={`${champ} border-encre/10 py-2`} />
+                <textarea value={v.notes} onChange={(e) => setV({ ...v, notes: e.target.value })} rows={2} className={`${champ} border-filet-champ py-2`} />
               </label>
             </div>
             <div className="flex flex-wrap gap-2">

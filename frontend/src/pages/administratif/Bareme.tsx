@@ -292,7 +292,7 @@ function FormPeriode({
       <div className="grid min-w-0 gap-3 sm:grid-cols-2">
         <label className={etiquette}>
           Type d'adhésion
-          <select value={p.membership_type} onChange={poser("membership_type")} className={`${champ} border-encre/10`} {...fautif("membership_type")}>
+          <select value={p.membership_type} onChange={poser("membership_type")} className={`${champ} border-filet-champ`} {...fautif("membership_type")}>
             {b.options.types.map((o) => (
               <option key={o.cle} value={o.cle}>
                 {o.libelle}
@@ -303,7 +303,7 @@ function FormPeriode({
         {multi && (
           <label className={etiquette}>
             Structure
-            <select value={p.structure_id} onChange={poser("structure_id")} className={`${champ} border-encre/10`} {...fautif("structure")}>
+            <select value={p.structure_id} onChange={poser("structure_id")} className={`${champ} border-filet-champ`} {...fautif("structure")}>
               {b.options.structures.map((o) => (
                 <option key={o.cle} value={o.cle}>
                   {o.libelle}
@@ -322,7 +322,7 @@ function FormPeriode({
               required
               value={p.amount_euros}
               onChange={poser("amount_euros")}
-              className={`${champ} border-encre/10 tabular-nums`}
+              className={`${champ} border-filet-champ tabular-nums`}
               {...fautif("amount")}
               aria-describedby={fautif("amount")["aria-describedby"] ? `${erreur!.id} ${idAide}` : idAide}
             />
@@ -333,11 +333,11 @@ function FormPeriode({
         </div>
         <label className={etiquette}>
           Valable du
-          <input type="date" required value={p.valid_from} onChange={poser("valid_from")} className={`${champ} border-encre/10`} {...fautif("valid_from")} />
+          <input type="date" required value={p.valid_from} onChange={poser("valid_from")} className={`${champ} border-filet-champ`} {...fautif("valid_from")} />
         </label>
         <label className={etiquette}>
           Valable jusqu'au (facultatif)
-          <input type="date" value={p.valid_until} onChange={poser("valid_until")} className={`${champ} border-encre/10`} {...fautif("valid_until")} />
+          <input type="date" value={p.valid_until} onChange={poser("valid_until")} className={`${champ} border-filet-champ`} {...fautif("valid_until")} />
         </label>
       </div>
       <div className="flex flex-wrap gap-2">

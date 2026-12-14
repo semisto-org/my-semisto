@@ -65,7 +65,7 @@ const saisi = (cents: number) => (cents / 100).toFixed(2).replace(".", ",").repl
 const STATUTS: Record<string, string> = {
   requested: "bg-tuile-ble text-ton-attention",
   granted: "bg-lichen-100 text-lichen-700",
-  refused: "bg-tuile-lavande text-encre-douce",
+  refused: "bg-encre/7 text-encre-douce",
   closed: "bg-tuile-lavande text-prune",
 };
 const RAPPORTS: Record<string, string> = {
@@ -762,7 +762,7 @@ function Formulaire({
     onChange: (e: { target: { value: string } }) => poser(c, e.target.value),
     "aria-invalid": erreurs[c] ? true : undefined,
     "aria-describedby": erreurs[c] ? `${id}-${c}` : undefined,
-    className: `${champ} ${erreurs[c] ? "border-danger-700" : "border-encre/10"}`,
+    className: `${champ} ${erreurs[c] ? "border-danger-700" : "border-filet-champ"}`,
   });
   const message = (c: ChampForm) =>
     erreurs[c] ? (
@@ -817,7 +817,7 @@ function Formulaire({
       {!v.funder_id && (
         <label className={etiquette}>
           Nom du pouvoir subsidiant (s'il n'est pas dans les contacts)
-          <input type="text" value={v.funder_name} onChange={(e) => poser("funder_name", e.target.value)} className={`${champ} border-encre/10`} />
+          <input type="text" value={v.funder_name} onChange={(e) => poser("funder_name", e.target.value)} className={`${champ} border-filet-champ`} />
         </label>
       )}
       <div className="grid gap-4 sm:grid-cols-2">
@@ -828,13 +828,13 @@ function Formulaire({
             value={v.reference}
             placeholder="ex. SPW-ARNE/2026/123"
             onChange={(e) => poser("reference", e.target.value)}
-            className={`${champ} border-encre/10`}
+            className={`${champ} border-filet-champ`}
           />
         </label>
         {liste.options.structures.length > 1 && (
           <label className={etiquette}>
             Structure
-            <select value={v.structure_id} onChange={(e) => poser("structure_id", e.target.value)} className={`${champ} border-encre/10`}>
+            <select value={v.structure_id} onChange={(e) => poser("structure_id", e.target.value)} className={`${champ} border-filet-champ`}>
               {liste.options.structures.map((s) => (
                 <option key={s.id} value={String(s.id)}>
                   {s.nom}
@@ -845,7 +845,7 @@ function Formulaire({
         )}
         <label className={etiquette}>
           État
-          <select value={v.status} onChange={(e) => poser("status", e.target.value)} className={`${champ} border-encre/10`}>
+          <select value={v.status} onChange={(e) => poser("status", e.target.value)} className={`${champ} border-filet-champ`}>
             {liste.options.statuts.map((o) => (
               <option key={o.cle} value={o.cle}>
                 {o.libelle}
@@ -880,7 +880,7 @@ function Formulaire({
       </div>
       <label className={etiquette}>
         Pôle
-        <select value={v.pole_id} onChange={(e) => poser("pole_id", e.target.value)} className={`${champ} border-encre/10`}>
+        <select value={v.pole_id} onChange={(e) => poser("pole_id", e.target.value)} className={`${champ} border-filet-champ`}>
           <option value="">Aucun</option>
           {liste.options.poles.map((o) => (
             <option key={o.cle} value={o.cle}>

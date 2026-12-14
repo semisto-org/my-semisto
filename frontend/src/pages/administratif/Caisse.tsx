@@ -32,7 +32,7 @@ import { Tiroir } from "./Tiroir";
 // est signalée avant l'envoi (le serveur la refuserait de toute façon).
 
 const lien = `font-bold text-[var(--color-pole-heroes)] underline ${focus}`;
-const champ = `min-h-11 w-full rounded-xl border border-encre/10 bg-white px-3 text-[15px] text-encre disabled:bg-loam-50 disabled:text-loam-600 ${focus}`;
+const champ = `min-h-11 w-full rounded-xl border border-filet-champ bg-white px-3 text-[15px] text-encre disabled:bg-fond-vide disabled:text-loam-600 ${focus}`;
 const etiquette = "flex min-w-0 flex-col gap-1 text-xs font-bold text-texte-discret";
 
 const versDate = (iso: string) => {
@@ -161,7 +161,7 @@ export function Caisse() {
             ) : (
               <>
                 {c.tronque && (
-                  <p className="m-0 rounded-xl bg-tuile-ble/50 px-4 py-3 text-sm text-ton-attention" data-testid="plafond">
+                  <p className="m-0 rounded-xl bg-tuile-ble px-4 py-3 text-sm text-ton-attention" data-testid="plafond">
                     Les {c.plafond.toLocaleString("fr-BE")} mouvements les plus récents sont affichés, sur {c.totaux.nombre.toLocaleString("fr-BE")}. Les totaux
                     portent sur tout l'exercice.
                   </p>
@@ -442,7 +442,7 @@ type Cellules = {
 };
 
 function Rapprochement({ m }: { m: LigneMouvement }) {
-  if (m.source_kind === "cash") return <span className="rounded-full bg-tuile-ble/50 px-2 py-0.5 text-xs font-bold text-ton-attention">Pièce en espèces</span>;
+  if (m.source_kind === "cash") return <span className="rounded-full bg-tuile-ble px-2 py-0.5 text-xs font-bold text-ton-attention">Pièce en espèces</span>;
   const doc = m.reconciled_document;
   if (doc) {
     const complet = doc.name || "Pièce";
@@ -474,7 +474,7 @@ function Rapprochement({ m }: { m: LigneMouvement }) {
       </span>
     );
   }
-  if (m.status === "ignored") return <span className="rounded-full bg-tuile-lavande px-2 py-0.5 text-xs font-bold text-texte-discret">Écarté</span>;
+  if (m.status === "ignored") return <span className="rounded-full bg-encre/7 px-2 py-0.5 text-xs font-bold text-encre-douce">Écarté</span>;
   return null;
 }
 

@@ -337,10 +337,10 @@ function Echeances({ echeances }: { echeances: Echeance[] }) {
             <li key={`${e.cle}-${e.date}`}>
               <Lien url={e.url} data-testid={`echeance-${e.cle}`} className={`flex min-h-11 items-center gap-3 px-4 py-3 no-underline hover:bg-survol-liste ${focus}`}>
                 <span
-                  className={`flex h-11 w-11 flex-none flex-col items-center justify-center rounded-lg border ${proche ? "border-ton-attention/20 bg-tuile-ble/50" : "border-encre/7 bg-fond-vide"}`}
+                  className={`flex h-11 w-11 flex-none flex-col items-center justify-center rounded-lg border ${proche ? "border-ton-attention/20 bg-tuile-ble" : "border-encre/7 bg-fond-vide"}`}
                 >
                   <span className="text-base font-black leading-none text-encre">{versDate(e.date).getUTCDate()}</span>
-                  <span className="text-xs text-texte-discret">{new Intl.DateTimeFormat("fr-BE", { month: "short", timeZone: "UTC" }).format(versDate(e.date)).replace(".", "")}</span>
+                  <span className="text-xs text-encre-douce">{new Intl.DateTimeFormat("fr-BE", { month: "short", timeZone: "UTC" }).format(versDate(e.date)).replace(".", "")}</span>
                 </span>
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-sm font-bold text-encre">{e.titre}</span>

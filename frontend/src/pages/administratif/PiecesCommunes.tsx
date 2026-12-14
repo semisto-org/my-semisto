@@ -439,7 +439,7 @@ export function Filtres({ ecran, liste }: { ecran: Ecran; liste: ListePieces<unk
     const { projet: _libelle, ...filtres } = v; // eslint-disable-line @typescript-eslint/no-unused-vars
     naviguer(avecFiltres(ecran, params, { ...filtres, piece: null }));
   };
-  const champ = `min-h-11 w-full rounded-xl border border-encre/10 bg-white px-3 text-[15px] text-encre ${focus}`;
+  const champ = `min-h-11 w-full rounded-xl border border-filet-champ bg-white px-3 text-[15px] text-encre ${focus}`;
   const etiquette = "flex min-w-0 flex-col gap-1 text-xs font-bold text-texte-discret";
   const reinitialiser = avecFiltres(ecran, params, { ...SANS_FILTRES, piece: null });
 
@@ -784,7 +784,7 @@ export function Mouvements({ fiche }: { fiche: FichePiece }) {
           )}
         </h3>
         {fiche.mouvements.length > 0 && (
-          <span className={`rounded-full px-2 py-0.5 text-xs font-bold ${fiche.soldee ? "bg-lichen-100 text-lichen-700" : "bg-tuile-ble/50 text-ton-attention"}`}>
+          <span className={`rounded-full px-2 py-0.5 text-xs font-bold ${fiche.soldee ? "bg-lichen-100 text-lichen-700" : "bg-tuile-ble text-ton-attention"}`}>
             {fiche.soldee ? "Soldée" : "Partiellement rapprochée"}
           </span>
         )}

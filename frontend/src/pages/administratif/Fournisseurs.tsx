@@ -34,7 +34,7 @@ import { Tiroir } from "./Tiroir";
 const lien = `font-bold text-[var(--color-pole-heroes)] underline ${focus}`;
 
 const ROLES: Record<string, string> = {
-  fournisseur: "bg-tuile-lavande text-encre-douce",
+  fournisseur: "bg-encre/7 text-encre-douce",
   client: "bg-lichen-100 text-lichen-700",
   les_deux: "bg-tuile-lavande text-prune",
 };
@@ -125,7 +125,7 @@ export function Fournisseurs() {
             ) : (
               <>
                 {l.tronque && (
-                  <p className="m-0 rounded-xl bg-tuile-ble/50 px-4 py-3 text-sm text-ton-attention" data-testid="plafond">
+                  <p className="m-0 rounded-xl bg-tuile-ble px-4 py-3 text-sm text-ton-attention" data-testid="plafond">
                     Les {l.plafond.toLocaleString("fr-BE")} premiers fournisseurs sont affichés, sur {l.total.toLocaleString("fr-BE")}. Affine la recherche pour voir les autres. Les totaux portent sur tout le filtre.
                   </p>
                 )}
@@ -187,7 +187,7 @@ function Filtres({ liste, reinitialise }: { liste: ListeFournisseurs; reinitiali
     naviguer(avec(params, { q: v.q, "roles[]": v.roles, tri: v.tri, sens: v.tri ? v.sens : null, contact: null, nom: null }));
   };
   const basculer = (r: string) => setV({ ...v, roles: v.roles.includes(r) ? v.roles.filter((x) => x !== r) : [...v.roles, r] });
-  const champ = `min-h-11 w-full rounded-xl border border-encre/10 bg-white px-3 text-[15px] text-encre ${focus}`;
+  const champ = `min-h-11 w-full rounded-xl border border-filet-champ bg-white px-3 text-[15px] text-encre ${focus}`;
   const etiquette = "flex min-w-0 flex-col gap-1 text-xs font-bold text-texte-discret";
   const reinitialiser = avec(params, { q: null, "roles[]": null, contact: null, nom: null });
 
@@ -872,7 +872,7 @@ function FormFacturation({
     }
   };
 
-  const champ = `min-h-11 w-full rounded-xl border border-encre/10 bg-white px-3 text-[15px] text-encre aria-[invalid=true]:border-danger-500 ${focus}`;
+  const champ = `min-h-11 w-full rounded-xl border border-filet-champ bg-white px-3 text-[15px] text-encre aria-[invalid=true]:border-danger-500 ${focus}`;
   return (
     <form onSubmit={envoyer} aria-label="Modifier la fiche de facturation" noValidate className="flex flex-col gap-3 rounded-xl border border-encre/10 bg-fond-vide/60 p-4">
       <h3 className="m-0 text-sm font-black text-encre">Fiche de facturation</h3>

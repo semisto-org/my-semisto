@@ -217,7 +217,7 @@ function Demande({
               onChange={(e) => setDate(e.target.value)}
               aria-invalid={erreurDate ? true : undefined}
               aria-describedby={erreurDate ?? undefined}
-              className={`${champ} border-encre/10`}
+              className={`${champ} border-filet-champ`}
             />
           </label>
           <button type="submit" aria-disabled={envoi || undefined} className={`${bouton} bg-encre text-white aria-disabled:opacity-60`}>

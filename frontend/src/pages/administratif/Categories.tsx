@@ -183,7 +183,7 @@ function LigneCategorie({ c, vue, ouverte, gestes }: { c: Categorie; vue: VueCat
         <div className="min-w-0 flex-1 basis-44">
           <h3 className={`m-0 flex flex-wrap items-center gap-2 text-[15px] font-black ${c.enabled ? "text-encre" : "text-texte-discret"}`}>
             <span className="min-w-0 break-words">{c.label}</span>
-            <span className={`rounded-full px-2 py-0.5 text-xs font-bold ${TONS[c.kind.cle] ?? "bg-tuile-lavande text-encre-douce"}`}>{c.kind.libelle}</span>
+            <span className={`rounded-full px-2 py-0.5 text-xs font-bold ${TONS[c.kind.cle] ?? "bg-encre/7 text-encre-douce"}`}>{c.kind.libelle}</span>
             {c.system && <span className="rounded-full bg-tuile-lavande px-2 py-0.5 text-xs font-bold text-encre-douce">Automatique</span>}
           </h3>
           <p className="m-0 mt-0.5 text-xs text-texte-discret">{usage(c.depenses, c.recettes)}</p>
@@ -259,13 +259,13 @@ function Renommer({ c, cotes, gestes }: { c: Categorie; cotes: Option[]; gestes:
             value={label}
             readOnly={c.system}
             onChange={(ev) => setLabel(ev.target.value)}
-            className={`${champ} border-encre/10 ${c.system ? "bg-fond-vide text-texte-discret" : ""}`}
+            className={`${champ} border-filet-champ ${c.system ? "bg-fond-vide text-texte-discret" : ""}`}
           />
           {e.sous("label")}
         </label>
         <label className={etiquette}>
           S'applique aux
-          <select {...e.attributs("kind")} value={kind} onChange={(ev) => setKind(ev.target.value)} className={`${champ} border-encre/10`}>
+          <select {...e.attributs("kind")} value={kind} onChange={(ev) => setKind(ev.target.value)} className={`${champ} border-filet-champ`}>
             {cotes.map((o) => (
               <option key={o.cle} value={o.cle}>
                 {o.libelle}
@@ -513,13 +513,13 @@ function Ajout({ cotes, annoncer }: { cotes: Option[]; annoncer: (t: string) => 
             value={label}
             placeholder="ex. Matériel de pépinière"
             onChange={(ev) => setLabel(ev.target.value)}
-            className={`${champ} border-encre/10`}
+            className={`${champ} border-filet-champ`}
           />
           {e.sous("label")}
         </label>
         <label className={etiquette}>
           S'applique aux
-          <select value={kind} onChange={(ev) => setKind(ev.target.value)} className={`${champ} border-encre/10`}>
+          <select value={kind} onChange={(ev) => setKind(ev.target.value)} className={`${champ} border-filet-champ`}>
             {cotes.map((o) => (
               <option key={o.cle} value={o.cle}>
                 {o.libelle}

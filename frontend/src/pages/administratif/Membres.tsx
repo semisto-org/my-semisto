@@ -65,13 +65,13 @@ const avec = (params: URLSearchParams, changements: Record<string, string | null
 const TONS_COTISATION: Record<string, string> = {
   current: "bg-success-50 text-success-700",
   offered: "bg-tuile-lavande text-prune",
-  pending: "bg-tuile-ble/50 text-ton-attention",
+  pending: "bg-tuile-ble text-ton-attention",
   overdue: "bg-tuile-rose text-ton-erreur",
-  none: "bg-tuile-lavande text-encre-douce",
+  none: "bg-encre/7 text-encre-douce",
 };
 const TONS_TYPE: Record<string, string> = { effectif: "bg-lichen-50 text-lichen-700" };
-const tonType = (cle: string) => TONS_TYPE[cle] ?? "bg-tuile-lavande text-encre-douce";
-const tonCotisation = (cle: string) => TONS_COTISATION[cle] ?? "bg-tuile-lavande text-encre-douce";
+const tonType = (cle: string) => TONS_TYPE[cle] ?? "bg-encre/7 text-encre-douce";
+const tonCotisation = (cle: string) => TONS_COTISATION[cle] ?? "bg-encre/7 text-encre-douce";
 
 const ADRESSE_FICHE = "ce domicile tient sur plusieurs lignes, corrige-le dans la fiche";
 
@@ -433,16 +433,16 @@ function TiroirNouveauMembre({
           )}
           <label className={etiquette}>
             Nom
-            <input ref={premier} required value={nom} onChange={(e) => setNom(e.target.value)} autoComplete="off" className={`${champ} border-encre/10`} {...aria} />
+            <input ref={premier} required value={nom} onChange={(e) => setNom(e.target.value)} autoComplete="off" className={`${champ} border-filet-champ`} {...aria} />
           </label>
           <label className={etiquette}>
             Adresse e-mail
-            <input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="off" className={`${champ} border-encre/10`} {...aria} />
+            <input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="off" className={`${champ} border-filet-champ`} {...aria} />
           </label>
           <div className="grid gap-3 sm:grid-cols-2">
             <label className={etiquette}>
               Type d'adhésion
-              <select value={type} onChange={(e) => setType(e.target.value)} className={`${champ} border-encre/10`}>
+              <select value={type} onChange={(e) => setType(e.target.value)} className={`${champ} border-filet-champ`}>
                 {liste.options.types.map((o) => (
                   <option key={o.cle} value={o.cle}>
                     {o.libelle}
@@ -452,7 +452,7 @@ function TiroirNouveauMembre({
             </label>
             <label className={etiquette}>
               Membre depuis le
-              <input type="date" value={date} onChange={(e) => setDate(e.target.value)} className={`${champ} border-encre/10`} />
+              <input type="date" value={date} onChange={(e) => setDate(e.target.value)} className={`${champ} border-filet-champ`} />
             </label>
           </div>
           <p className="m-0 text-xs text-texte-discret">Si cette adresse e-mail est déjà connue (un autre hub, un compte), la personne est retrouvée et seule son adhésion à ce hub est créée.</p>
@@ -852,7 +852,7 @@ function FormType({
       <div className="grid gap-3 sm:grid-cols-2">
         <label className={etiquette}>
           Type d'adhésion
-          <select value={type} onChange={(e) => setType(e.target.value)} className={`${champ} border-encre/10`}>
+          <select value={type} onChange={(e) => setType(e.target.value)} className={`${champ} border-filet-champ`}>
             {types.map((o) => (
               <option key={o.cle} value={o.cle}>
                 {o.libelle}
@@ -862,7 +862,7 @@ function FormType({
         </label>
         <label className={etiquette}>
           Date effective
-          <input type="date" required value={date} onChange={(e) => setDate(e.target.value)} className={`${champ} border-encre/10`} {...aria} />
+          <input type="date" required value={date} onChange={(e) => setDate(e.target.value)} className={`${champ} border-filet-champ`} {...aria} />
         </label>
       </div>
       <p className="m-0 text-xs text-texte-discret">Le changement s'ajoute au journal des types à cette date ; les lignes déjà inscrites restent.</p>
@@ -905,7 +905,7 @@ function FormPaiement({
           onChange={(e) => setDate(e.target.value)}
           aria-invalid={erreurId ? true : undefined}
           aria-describedby={erreurId ?? undefined}
-          className={`${champ} border-encre/10`}
+          className={`${champ} border-filet-champ`}
         />
       </label>
       <Boutons envoi={envoi} libelle="Marquer comme payée" onAnnuler={onAnnuler} />
@@ -961,7 +961,7 @@ function FormRegistre({
           rows={3}
           placeholder={"Rue, numéro\nCode postal et localité"}
           aria-describedby={`${id}-domicile`}
-          className={`${champ} border-encre/10 py-2`}
+          className={`${champ} border-filet-champ py-2`}
         />
         <span id={`${id}-domicile`} className="font-normal text-texte-discret">
           Le registre des membres garde le domicile de chaque membre effectif (art. 9:3 du Code des sociétés et des associations).
@@ -970,7 +970,7 @@ function FormRegistre({
       <div className="grid gap-3 sm:grid-cols-2">
         <label className={etiquette}>
           Date de sortie
-          <input type="date" value={v.left_on} onChange={(e) => setV({ ...v, left_on: e.target.value })} aria-describedby={`${id}-sortie`} className={`${champ} border-encre/10`} />
+          <input type="date" value={v.left_on} onChange={(e) => setV({ ...v, left_on: e.target.value })} aria-describedby={`${id}-sortie`} className={`${champ} border-filet-champ`} />
         </label>
         <label className={etiquette}>
           Décision
@@ -980,7 +980,7 @@ function FormRegistre({
             onChange={(e) => setV({ ...v, leave_reason: e.target.value })}
             aria-invalid={manque || undefined}
             aria-describedby={manque ? `${id}-decision ${id}-sortie` : `${id}-sortie`}
-            className={`${champ} border-encre/10`}
+            className={`${champ} border-filet-champ`}
           >
             <option value="">Aucune</option>
             {sorties.map((o) => (
@@ -1104,7 +1104,7 @@ function Adresses({ membre: m, titreId, ouvrir }: { membre: FicheMembre; titreId
           <li key={a.id} className="flex flex-col gap-2 py-2">
             <div className="flex flex-wrap items-center gap-2">
               <span className="min-w-0 break-all text-encre">{a.email}</span>
-              {a.confirmee ? <Pastille ton="bg-success-50 text-success-700">Confirmée</Pastille> : <Pastille ton="bg-tuile-ble/50 text-ton-attention">En attente de confirmation</Pastille>}
+              {a.confirmee ? <Pastille ton="bg-success-50 text-success-700">Confirmée</Pastille> : <Pastille ton="bg-tuile-ble text-ton-attention">En attente de confirmation</Pastille>}
             </div>
             {!m.adresses.refus && (
             <div className="flex flex-wrap gap-2">
@@ -1168,7 +1168,7 @@ function Adresses({ membre: m, titreId, ouvrir }: { membre: FicheMembre; titreId
             placeholder="autre.adresse@exemple.org"
             aria-invalid={refus?.champ || undefined}
             aria-describedby={refus?.champ ? `${uid}-refus ${uid}-aide` : `${uid}-aide`}
-            className={`${champ} border-encre/10`}
+            className={`${champ} border-filet-champ`}
           />
         </label>
         {refus && (

@@ -106,7 +106,7 @@ export function Peppol() {
           ) : (
             <>
               {l.tronque && (
-                <p className="m-0 rounded-xl bg-tuile-ble/50 px-4 py-3 text-sm text-ton-attention" data-testid="plafond">
+                <p className="m-0 rounded-xl bg-tuile-ble px-4 py-3 text-sm text-ton-attention" data-testid="plafond">
                   Les {l.plafond.toLocaleString("fr-BE")} factures les plus récentes sont affichées, sur {l.total.toLocaleString("fr-BE")}. Le total porte sur toutes.
                 </p>
               )}
@@ -298,7 +298,7 @@ function definitionsATraiter(l: ListePeppol, params: URLSearchParams): Record<st
     numero: { rendu: (f) => f.numero },
     objet: { rendu: (f) => f.objet },
     paiement: {
-      rendu: (f) => <span className={`${pastille} ${f.paiement.payee ? "bg-success-50 text-success-700" : "bg-tuile-lavande text-encre-douce"}`}>{f.paiement.libelle}</span>,
+      rendu: (f) => <span className={`${pastille} ${f.paiement.payee ? "bg-success-50 text-success-700" : "bg-encre/7 text-encre-douce"}`}>{f.paiement.libelle}</span>,
     },
     pdf: { rendu: (f) => (f.pdf ? "Oui" : "Sans PDF") },
     ttc: { droite: true, rendu: (f) => euros(f.ttc_cents), total: euros(l.totaux.ttc_cents) },
@@ -529,7 +529,7 @@ function Fiche({
           </span>
           {fiche.recue && <span className={`${pastille} bg-[var(--color-pole-heroes-teinte)] text-[var(--color-pole-heroes)]`}>{fiche.recue}</span>}
           {fiche.note_de_credit && <span className={`${pastille} bg-tuile-ble text-ton-attention`}>Note de crédit</span>}
-          <span className={`${pastille} ${fiche.paiement.payee ? "bg-success-50 text-success-700" : "bg-tuile-lavande text-encre-douce"}`}>{fiche.paiement.libelle}</span>
+          <span className={`${pastille} ${fiche.paiement.payee ? "bg-success-50 text-success-700" : "bg-encre/7 text-encre-douce"}`}>{fiche.paiement.libelle}</span>
         </div>
       </header>
 

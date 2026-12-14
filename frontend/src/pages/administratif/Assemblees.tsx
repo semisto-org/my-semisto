@@ -168,7 +168,7 @@ function Documents({ documents }: { documents: Assemblee["documents"] }) {
     <ul className="m-0 flex min-w-0 max-w-full list-none flex-wrap gap-2 p-0" aria-label="Documents">
       {documents.map((d) => (
         <li key={d.id} className="min-w-0 max-w-full">
-          <a href={d.url} className={`inline-flex min-h-11 max-w-full items-center rounded-2xl bg-tuile-lavande px-3 py-1 text-xs font-bold text-encre hover:bg-brand-50 ${focus}`}>
+          <a href={d.url} className={`inline-flex min-h-11 max-w-full items-center rounded-2xl bg-tuile-lavande px-3 py-1 text-xs font-bold text-encre hover:bg-survol-liste ${focus}`}>
             <span className="break-all">{d.nom}</span>
           </a>
         </li>
@@ -334,16 +334,16 @@ function TiroirAssemblee({
             <div className="grid gap-3 sm:grid-cols-2">
               <label className={etiquette}>
                 Date de l'AG
-                <input type="date" required value={v.held_on} onChange={(e) => setV({ ...v, held_on: e.target.value })} className={`${champ} border-encre/10`} {...invalide("held_on")} />
+                <input type="date" required value={v.held_on} onChange={(e) => setV({ ...v, held_on: e.target.value })} className={`${champ} border-filet-champ`} {...invalide("held_on")} />
               </label>
               <label className={etiquette}>
                 Titre (optionnel)
-                <input value={v.title} onChange={(e) => setV({ ...v, title: e.target.value })} placeholder="ex. AG ordinaire de printemps" className={`${champ} border-encre/10`} {...invalide("title")} />
+                <input value={v.title} onChange={(e) => setV({ ...v, title: e.target.value })} placeholder="ex. AG ordinaire de printemps" className={`${champ} border-filet-champ`} {...invalide("title")} />
               </label>
               {liste.structures.length > 1 && (
                 <label className={`${etiquette} sm:col-span-2`}>
                   Structure
-                  <select value={v.structure_id} onChange={(e) => setV({ ...v, structure_id: e.target.value })} className={`${champ} border-encre/10`} {...invalide("structure")}>
+                  <select value={v.structure_id} onChange={(e) => setV({ ...v, structure_id: e.target.value })} className={`${champ} border-filet-champ`} {...invalide("structure")}>
                     {liste.structures.map((s) => (
                       <option key={s.id} value={String(s.id)}>
                         {s.nom}
@@ -354,7 +354,7 @@ function TiroirAssemblee({
               )}
               <label className={`${etiquette} sm:col-span-2`}>
                 Notes (optionnel)
-                <textarea value={v.notes} onChange={(e) => setV({ ...v, notes: e.target.value })} rows={4} className={`${champ} border-encre/10 py-2`} />
+                <textarea value={v.notes} onChange={(e) => setV({ ...v, notes: e.target.value })} rows={4} className={`${champ} border-filet-champ py-2`} />
               </label>
               <label className={`${etiquette} sm:col-span-2`}>
                 {ag ? "Ajouter des documents" : "Documents"}
@@ -364,7 +364,7 @@ function TiroirAssemblee({
                   multiple
                   onChange={(e) => setFichiers(Array.from(e.target.files ?? []))}
                   aria-describedby={`${uid}-docs`}
-                  className={`min-h-11 w-full text-sm text-encre-douce file:mr-3 file:min-h-11 file:rounded-full file:border-0 file:bg-brand-50 file:px-4 file:font-bold file:text-brand-700 ${focus}`}
+                  className={`min-h-11 w-full text-sm text-encre-douce file:mr-3 file:min-h-11 file:rounded-full file:border-0 file:bg-tuile-lavande file:px-4 file:font-bold file:text-prune ${focus}`}
                 />
                 <span id={`${uid}-docs`} className="font-normal text-texte-discret">
                   Convocation, procès-verbal, comptes… Plusieurs fichiers possibles{ag ? " ; ils s'ajoutent à ceux déjà attachés." : "."}

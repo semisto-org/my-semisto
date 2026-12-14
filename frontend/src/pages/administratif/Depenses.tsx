@@ -66,8 +66,8 @@ const ECRAN: Ecran = {
 const avec = (params: URLSearchParams, changements: Record<string, string | null>) => avecBase(ECRAN.base, params, changements);
 
 const STATUTS: Record<string, string> = {
-  planned: "bg-tuile-lavande text-encre-douce",
-  processing: "bg-tuile-ble/50 text-ton-attention",
+  planned: "bg-encre/7 text-encre-douce",
+  processing: "bg-tuile-ble text-ton-attention",
   ready_for_payment: "bg-tuile-lavande text-prune",
   paid: "bg-success-50 text-success-700",
 };
@@ -134,7 +134,7 @@ export function Depenses() {
           ) : (
             <>
               {l.tronque && (
-                <p className="m-0 rounded-xl bg-tuile-ble/50 px-4 py-3 text-sm text-ton-attention" data-testid="plafond">
+                <p className="m-0 rounded-xl bg-tuile-ble px-4 py-3 text-sm text-ton-attention" data-testid="plafond">
                   Les {l.plafond.toLocaleString("fr-BE")} dépenses les plus récentes sont affichées, sur {l.total.toLocaleString("fr-BE")}. Affine les filtres pour voir les autres. Les totaux portent sur tout le filtre.
                 </p>
               )}
@@ -188,7 +188,7 @@ function definitions(liste: ListeDepenses, params: URLSearchParams, cellule: Cel
             {d.supplier.nom}
           </Lien>
         )}
-        {d.especes && <span className="flex-none rounded-md bg-tuile-ble/50 px-1.5 text-xs font-bold text-ton-attention">Espèces</span>}
+        {d.especes && <span className="flex-none rounded-md bg-tuile-ble px-1.5 text-xs font-bold text-ton-attention">Espèces</span>}
       </span>
     ) : null;
   const poles = (d: LigneDepense) =>
@@ -358,7 +358,7 @@ function Fiche({
               {fiche.fournisseur.nom}
             </Lien>
           )}
-          {fiche.especes && <span className="rounded-md bg-tuile-ble/50 px-1.5 font-bold text-ton-attention">Espèces</span>}
+          {fiche.especes && <span className="rounded-md bg-tuile-ble px-1.5 font-bold text-ton-attention">Espèces</span>}
           <span className="ml-auto">
             <Fermer onFermer={onFermer} />
           </span>

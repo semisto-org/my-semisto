@@ -38,7 +38,7 @@ import { Tiroir } from "./Tiroir";
 const BASE = "/administratif/echeancier";
 const titreSection = "m-0 text-lg font-black text-encre";
 const etiquette = "flex flex-col gap-1 text-sm font-bold text-encre";
-const champ = `min-h-11 rounded-xl border border-encre/10 bg-white px-3 text-[15px] font-normal text-encre aria-[invalid=true]:border-danger-500 ${focus}`;
+const champ = `min-h-11 rounded-xl border border-filet-champ bg-white px-3 text-[15px] font-normal text-encre aria-[invalid=true]:border-danger-500 ${focus}`;
 const secondaire = `${bouton} border border-encre/10 bg-white text-encre hover:bg-survol-liste aria-disabled:opacity-60`;
 const principal = `${bouton} bg-encre text-white aria-disabled:opacity-60`;
 
@@ -46,7 +46,7 @@ const TONS: Record<EtatEcheance, string> = {
   done: "bg-lichen-100 text-lichen-700",
   late: "bg-tuile-rose text-ton-erreur",
   soon: "bg-tuile-ble text-ton-attention",
-  todo: "bg-tuile-lavande text-encre-douce",
+  todo: "bg-encre/7 text-encre-douce",
   not_applicable: "bg-fond-vide text-texte-discret",
 };
 

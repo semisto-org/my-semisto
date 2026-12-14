@@ -68,7 +68,7 @@ const avec = (params: URLSearchParams, changements: Record<string, string | null
 
 // Les couleurs de statut de la v1 (`REVENUE_STATUS_BADGE`).
 const STATUTS: Record<string, string> = {
-  draft: "bg-tuile-lavande text-encre-douce",
+  draft: "bg-encre/7 text-encre-douce",
   confirmed: "bg-tuile-lavande text-prune",
   received: "bg-success-50 text-success-700",
 };
@@ -117,7 +117,7 @@ export function Recettes() {
           ) : (
             <>
               {l.tronque && (
-                <p className="m-0 rounded-xl bg-tuile-ble/50 px-4 py-3 text-sm text-ton-attention" data-testid="plafond">
+                <p className="m-0 rounded-xl bg-tuile-ble px-4 py-3 text-sm text-ton-attention" data-testid="plafond">
                   Les {l.plafond.toLocaleString("fr-BE")} recettes les plus récentes sont affichées, sur {l.total.toLocaleString("fr-BE")}. Affine les filtres pour voir les autres. Les totaux portent sur tout le filtre.
                 </p>
               )}
@@ -171,7 +171,7 @@ function definitions(liste: ListeRecettes, params: URLSearchParams, cellule: Cel
             {d.client.nom}
           </Lien>
         )}
-        {d.especes && <span className="flex-none rounded-md bg-tuile-ble/50 px-1.5 text-xs font-bold text-ton-attention">Espèces</span>}
+        {d.especes && <span className="flex-none rounded-md bg-tuile-ble px-1.5 text-xs font-bold text-ton-attention">Espèces</span>}
       </span>
     ) : null;
   const pole = (d: LigneRecette) => d.pole && <span className="rounded-md bg-lichen-100 px-1.5 text-xs font-bold leading-5 text-lichen-700">{d.pole.nom}</span>;
@@ -338,7 +338,7 @@ function Fiche({
               {fiche.client.nom}
             </Lien>
           )}
-          {fiche.especes && <span className="rounded-md bg-tuile-ble/50 px-1.5 font-bold text-ton-attention">Espèces</span>}
+          {fiche.especes && <span className="rounded-md bg-tuile-ble px-1.5 font-bold text-ton-attention">Espèces</span>}
           <span className="ml-auto">
             <Fermer onFermer={onFermer} />
           </span>

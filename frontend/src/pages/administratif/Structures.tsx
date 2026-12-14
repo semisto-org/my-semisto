@@ -109,7 +109,7 @@ function CarteStructure({
             <span className="min-w-0 break-words">{s.name}</span>
             {s.default && <span className="rounded-full bg-tuile-lavande px-2 py-0.5 text-xs font-bold text-prune">Par défaut</span>}
             <span
-              className={`rounded-full px-2 py-0.5 text-xs font-bold ${s.vat_regime.cle === "franchise" ? "bg-tuile-ble/50 text-ton-attention" : "bg-lichen-100 text-lichen-700"}`}
+              className={`rounded-full px-2 py-0.5 text-xs font-bold ${s.vat_regime.cle === "franchise" ? "bg-tuile-ble text-ton-attention" : "bg-lichen-100 text-lichen-700"}`}
             >
               {s.vat_regime.libelle}
             </span>
@@ -174,7 +174,7 @@ function FormulaireStructure({ s, vue, fermer }: { s: Structure; vue: VueStructu
         type="text"
         value={String(v[nom])}
         onChange={(ev) => setV({ ...v, [nom]: ev.target.value })}
-        className={`${champ} border-encre/10`}
+        className={`${champ} border-filet-champ`}
         {...extra}
       />
       {e.sous(nom)}
@@ -213,7 +213,7 @@ function FormulaireStructure({ s, vue, fermer }: { s: Structure; vue: VueStructu
             type="text"
             value={v.name}
             onChange={(ev) => setV({ ...v, name: ev.target.value })}
-            className={`${champ} border-encre/10`}
+            className={`${champ} border-filet-champ`}
           />
           {e.sous("name")}
         </label>
@@ -224,7 +224,7 @@ function FormulaireStructure({ s, vue, fermer }: { s: Structure; vue: VueStructu
             {...e.attributs("vat_regime")}
             value={v.vat_regime}
             onChange={(ev) => setV({ ...v, vat_regime: ev.target.value })}
-            className={`${champ} border-encre/10`}
+            className={`${champ} border-filet-champ`}
           >
             {vue.regimes.map((r) => (
               <option key={r.cle} value={r.cle}>
@@ -250,7 +250,7 @@ function FormulaireStructure({ s, vue, fermer }: { s: Structure; vue: VueStructu
               rows={3}
               value={v.address}
               onChange={(ev) => setV({ ...v, address: ev.target.value })}
-              className={`${champ} border-encre/10`}
+              className={`${champ} border-filet-champ`}
             />
             {e.sous("address")}
           </label>
@@ -267,7 +267,7 @@ function FormulaireStructure({ s, vue, fermer }: { s: Structure; vue: VueStructu
               inputMode="numeric"
               value={v.next_invoice_number}
               onChange={(ev) => setV({ ...v, next_invoice_number: ev.target.value })}
-              className={`${champ} border-encre/10`}
+              className={`${champ} border-filet-champ`}
             />
             <span className="text-xs font-normal text-texte-discret">Il ne peut pas redescendre sous une facture déjà émise.</span>
             {e.sous("next_invoice_number")}
@@ -280,7 +280,7 @@ function FormulaireStructure({ s, vue, fermer }: { s: Structure; vue: VueStructu
               value={v.recommand_company_id}
               onChange={(ev) => setV({ ...v, recommand_company_id: ev.target.value })}
               placeholder="c_…"
-              className={`${champ} border-encre/10 font-mono`}
+              className={`${champ} border-filet-champ font-mono`}
             />
             <span className="text-xs font-normal text-texte-discret">
               Pour envoyer ses factures par Peppol. Vide : celui de la configuration, pour la structure par défaut.
@@ -406,7 +406,7 @@ function Ajout({ vue, annoncer }: { vue: VueStructures; annoncer: (t: string) =>
             value={v.name}
             placeholder="ex. Asso Exemple"
             onChange={(ev) => setV({ ...v, name: ev.target.value })}
-            className={`${champ} border-encre/10`}
+            className={`${champ} border-filet-champ`}
           />
           {e.sous("name")}
         </label>
@@ -418,13 +418,13 @@ function Ajout({ vue, annoncer }: { vue: VueStructures; annoncer: (t: string) =>
             value={v.enterprise_number}
             placeholder="0000.000.000"
             onChange={(ev) => setV({ ...v, enterprise_number: ev.target.value })}
-            className={`${champ} border-encre/10`}
+            className={`${champ} border-filet-champ`}
           />
           {e.sous("enterprise_number")}
         </label>
         <label className={etiquette}>
           Régime TVA
-          <select value={v.vat_regime} onChange={(ev) => setV({ ...v, vat_regime: ev.target.value })} className={`${champ} border-encre/10`}>
+          <select value={v.vat_regime} onChange={(ev) => setV({ ...v, vat_regime: ev.target.value })} className={`${champ} border-filet-champ`}>
             {vue.regimes.map((r) => (
               <option key={r.cle} value={r.cle}>
                 {r.libelle}
