@@ -15,6 +15,26 @@ module Api
       before_action :exiger_ecran!, only: :modifier_fournisseur
       before_action :refuser_prise_d_identite!, only: :modifier_fournisseur
 
+      # Chaque n° valable part au registre (VIES, Recommand) : au-delà de 30
+      # recherches par minute et par personne, c'est un script, pas une frappe.
+      rate_limit to: 30, within: 1.minute, only: :registre_tva, store: VatLookup::Cadence, name: "tva",
+                 by: -> { Current.user&.id || request.remote_ip },
+                 with: -> { render_error("rate_limited", :too_many_requests) }
+
+      # GET /my/administratif/registre-tva?numero=… : `VatLookupsController#show`
+      # lu avec la seule lentille administratio (la fiche client d'une facture
+      # n'ouvre pas la lentille Contacts). Même réponse que
+      # `/my/academy/contacts/tva` : VIES pour le nom et l'adresse du siège,
+      # Recommand pour Peppol. Données publiques, en lecture seule, mises en
+      # cache une journée (`VatLookup`) ; rien du hub n'y entre. Un numéro mal
+      # formé est un 422 `invalid_vat_number`.
+      def registre_tva
+        data = VatLookup.call(params[:numero])
+        return render_error("invalid_vat_number", :unprocessable_content) unless data
+
+        render json: { vat_lookup: data }
+      end
+
       # L'accueil : indicateurs, argent en suspens, « À traiter », échéances,
       # pièces récentes, et la coquille (barre, structures, exercices).
       def accueil
@@ -93,7 +113,11 @@ module Api
       def formulaire_depense
         expense = current_hub.expenses.find(params[:id]) if params[:id].present?
         source = current_hub.expenses.find(params[:dupliquer]) if params[:dupliquer].present?
-        render json: { formulaire: ::Administratio::DepenseFormulaire.new(hub: current_hub, expense: expense, source: source).as_json }
+        # `from_transaction` : une pièce neuve préremplie d'un mouvement du hub (un mouvement d'ailleurs est ignoré).
+        # Un mouvement que l'écran ne rapprocherait pas est refusé (422 nommé), pas prérempli.
+        mouvement, refuse = mouvement_a_preremplir("out") unless expense || source
+        return if refuse
+        render json: { formulaire: ::Administratio::DepenseFormulaire.new(hub: current_hub, expense: expense, source: source, transaction: mouvement).as_json }
       end
 
       # Nouvelle dépense, ou copie d'une autre : les champs du formulaire v1
@@ -112,7 +136,7 @@ module Api
       def modifier_depense
         expense = current_hub.expenses.find(params[:id])
         documents = piece_documents_param
-        expense.update!(depense_params)
+        expense.update!(depense_params(expense))
         documents.each { |file| expense.documents.attach(file) }
         render json: { depense: fiche(expense.reload) }
       rescue ActiveRecord::RecordInvalid => e
@@ -198,11 +222,11 @@ module Api
 
       # Les champs du formulaire v1 (`Administratio::ExpensesController#expense_params`).
       # Un identifiant d'un autre hub ne s'accroche à rien : 404.
-      def depense_params
+      def depense_params(expense = nil)
         attrs = params.permit(
           :name, :supplier, :supplier_contact_id, :structure_id, :amount_euros, :vat_included, :vat_rate,
           :billing_zone, :expense_type, :category, :status, :payment_type,
-          :invoice_date, :payment_date, :reimbursed, :eu_vat_rate, :supply_nature, :notes,
+          :invoice_date, :payment_date, :reimbursed, :eu_vat_rate, :supply_nature, :notes, :notes_html,
           pole_ids: [],
           lines_attributes: %i[id label amount_euros vat_rate _destroy],
           allocations_attributes: %i[id project_id amount_euros note _destroy]
@@ -210,7 +234,7 @@ module Api
         current_hub.contacts.find(attrs["supplier_contact_id"]) if attrs["supplier_contact_id"].present?
         current_hub.structures.find(attrs["structure_id"]) if attrs["structure_id"].present?
         attrs["pole_ids"] = current_hub.poles.where(id: attrs["pole_ids"].compact_blank).pluck(:id) if attrs.key?("pole_ids")
-        attrs["notes"] = texte_en_html(attrs["notes"]) if attrs.key?("notes")
+        notes_en_html!(attrs, expense)
         attrs
       end
 

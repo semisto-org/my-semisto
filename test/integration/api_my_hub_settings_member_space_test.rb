@@ -52,7 +52,7 @@ class ApiMyHubSettingsMemberSpaceTest < ActionDispatch::IntegrationTest
     assert_equal "/app/hub/reglages/semos-outlets", entries["debouches"]
     assert_equal "/app/hub/reglages/marketplace", entries["marketplace"]
 
-    get "/hub_settings"
+    get "/hub_settings?ancienne=1"
     assert_select "a[data-testid=hub-settings-semos-outlets-link][href='/app/hub/reglages/semos-outlets']"
     assert_select "a[data-testid=hub-settings-marketplace-link][href='/app/hub/reglages/marketplace']"
   end

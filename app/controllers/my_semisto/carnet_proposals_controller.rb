@@ -13,6 +13,8 @@ module MySemisto
     before_action :set_hubs, only: %i[new create]
 
     def new
+      return if redirige_vers_react
+
       @carnet = Carnet.new(hub: @hubs.first)
     end
 

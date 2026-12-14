@@ -17,7 +17,7 @@ class ProjectChatButtonSystemTest < ApplicationSystemTestCase
   end
 
   test "plusieurs salons : le menu s'ouvre et ses salons mènent à la Messagerie" do
-    visit project_path(@projet)
+    visit project_path(@projet, ancienne: 1)
     assert_no_selector ".tn-tools-grid", text: "general"
     find("[data-testid='project-chat-menu-trigger']").click
     assert_selector "[data-testid='project-chat-panel']", visible: true
@@ -31,7 +31,7 @@ class ProjectChatButtonSystemTest < ApplicationSystemTestCase
 
   test "à 390 px, le bouton et son menu restent dans l'écran" do
     en_mobile do
-      visit project_path(@projet)
+      visit project_path(@projet, ancienne: 1)
       find("[data-testid='project-chat-menu-trigger']").click
       find("[data-testid='project-chat-panel']", visible: true)
       boite = page.evaluate_script("(() => { const r = document.querySelector('[data-testid=project-chat-panel]').getBoundingClientRect(); return [r.left, r.right] })()")
@@ -43,7 +43,7 @@ class ProjectChatButtonSystemTest < ApplicationSystemTestCase
 
   test "désactivé : la pastille l'annonce et l'active d'un clic" do
     @projet.disable_chat!
-    visit project_path(@projet)
+    visit project_path(@projet, ancienne: 1)
     page.save_screenshot(Rails.root.join("tmp/screenshots/chat-projet-desactive.png").to_s)
     find("[data-testid='project-chat'][data-state='off']").click
     assert_selector "[data-testid='project-chat'][data-state='on']"

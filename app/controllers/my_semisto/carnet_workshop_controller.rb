@@ -16,6 +16,10 @@ module MySemisto
     before_action :set_carnet, except: :index
 
     def index
+      # « Publier » dépose le PDF du carnet par l'envoi direct du membre (`notebook_pdf`,
+      # `ApiDirectUpload::MEMBER_PURPOSES`) : l'écran React le porte pour tous les rôles.
+      return if redirige_vers_react_sauf_ancienne
+
       carnets = Carnet.where(hub_id: team_hub_ids).where.not(proposed_by_id: nil)
                       .in_stage(Carnet::Editorial::STAGES - %w[published declined])
                       .order(:stage_changed_at, :id)

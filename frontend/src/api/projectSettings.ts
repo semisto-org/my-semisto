@@ -40,15 +40,23 @@ export type ReglagesDuProjet = {
     archived: boolean;
     description_editable: boolean;
     description_html: string | null;
+    // Le même corps avec ses fichiers joints (`<action-text-attachment sgid>`) : ce que l'éditeur reprend.
+    description_source_html?: string | null;
     starts_on: string | null;
     ends_on: string | null;
     nova_watch: boolean;
     pole_id: number | null;
+    folder_id: number | null;
     // La variante carrée de l'image du projet, ou null : la pastille d'initiale reste le défaut.
     image_url: string | null;
   };
+  // Les dossiers de projets du hub, dans l'ordre posé à la main (le select « Dossier » de la v1).
+  dossiers: { id: number; name: string }[];
   poles: { id: number; label: string }[];
   outils: Outil[];
+  // Le Chat (ses salons) et le Calendrier : hors des onglets, mais leurs réglages d'instance (nom, case propre au type,
+  // retrait d'une instance vide) sont ceux de n'importe quel outil (`tools#edit` en v1).
+  outils_hors_onglets: Outil[];
   // Les outils qu'on peut encore ajouter : messages, tâches, documents (un
   // seul chacun) et les liens externes (autant qu'on veut).
   ajoutables: { kind: string; label: string; url_required: boolean }[];
@@ -59,11 +67,11 @@ export type ReglagesDuProjet = {
 
 const cle = (id: number) => ["project-settings", id] as const;
 
-export function useReglagesDuProjet(id: number) {
+export function useReglagesDuProjet(id: number, actif = true) {
   return useQuery<ReglagesDuProjet>({
     queryKey: cle(id),
     queryFn: ({ signal }) => api<{ project_settings: ReglagesDuProjet }>(`/my/projects/${id}/settings`, { signal }).then((r) => r.project_settings),
-    enabled: Number.isInteger(id) && id > 0,
+    enabled: actif && Number.isInteger(id) && id > 0,
     retry: false,
   });
 }
@@ -76,6 +84,7 @@ function useRelire(id: number) {
       client.invalidateQueries({ queryKey: cle(id) }),
       client.invalidateQueries({ queryKey: ["project-home", id] }),
       client.invalidateQueries({ queryKey: ["my-projects"] }),
+      client.invalidateQueries({ queryKey: ["project-folders"] }),
     ]);
 }
 
@@ -88,6 +97,7 @@ export type ChampsProjet = {
   ends_on?: string;
   nova_watch?: boolean;
   pole_id?: number | null;
+  folder_id?: number | null;
 };
 
 export function useModifierProjet(id: number, hubId: number) {

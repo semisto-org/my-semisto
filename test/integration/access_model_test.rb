@@ -303,7 +303,7 @@ class AccessModelTest < ActionDispatch::IntegrationTest
     assert_equal "Verger Exemple", project.reload.name
 
     # The settings menu of a « Membre » has no empty block of toggles.
-    get project_path(project)
+    get project_path(project, ancienne: 1)
     assert_response :success
     assert_select "[data-testid=project-settings-menu] [data-testid=overflow-panel] div.py-1" do |blocks|
       blocks.each { |b| assert b.children.any? { |c| c.element? }, "an empty menu block is rendered" }
@@ -335,13 +335,13 @@ class AccessModelTest < ActionDispatch::IntegrationTest
 
     sign_in_as @member
     post switch_hub_path(@hub)
-    get project_path(project)
+    get project_path(project, ancienne: 1)
     assert_select "[data-testid=project-archived-banner]"
     assert_select "[data-testid=project-archived-banner-unarchive]", count: 0
 
     sign_in_as lea
     post switch_hub_path(@hub)
-    get project_path(project)
+    get project_path(project, ancienne: 1)
     assert_select "[data-testid=project-archived-banner-unarchive]"
   end
 
@@ -414,7 +414,7 @@ class AccessModelTest < ActionDispatch::IntegrationTest
 
     sign_in_as @member
     post switch_hub_path(@hub)
-    get project_path(project)
+    get project_path(project, ancienne: 1)
     assert_response :success
     assert_select "[data-testid=project-rename]", count: 0
     assert_select "[data-testid=project-save-as-template]", count: 0
@@ -440,7 +440,7 @@ class AccessModelTest < ActionDispatch::IntegrationTest
 
     sign_in_as lea
     post switch_hub_path(@hub)
-    get project_path(project)
+    get project_path(project, ancienne: 1)
     assert_select "[data-testid=project-rename]"
   end
 

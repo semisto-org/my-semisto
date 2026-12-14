@@ -48,7 +48,7 @@ class AcademyCalendarVitrineTest < ActionDispatch::IntegrationTest
   test "un membre non invité voit la séance d'une session, avec le lien vers la page de l'activité" do
     sign_in_as @lecteur
     post switch_hub_path(@hub)
-    get calendar_path(view: "calendar", month: "2026-10")
+    get calendar_path(view: "calendar", month: "2026-10", ancienne: 1)
     assert_response :success
 
     bulle = bulle_de(@seance)
@@ -78,9 +78,9 @@ class AcademyCalendarVitrineTest < ActionDispatch::IntegrationTest
 
     sign_in_as @lecteur
     post switch_hub_path(@hub)
-    get project_path(@session)
+    get project_path(@session, ancienne: 1)
     assert_response :not_found
-    get project_path(@cercle)
+    get project_path(@cercle, ancienne: 1)
     assert_response :success
   end
 
@@ -93,12 +93,12 @@ class AcademyCalendarVitrineTest < ActionDispatch::IntegrationTest
     sign_in_as @lecteur
     post switch_hub_path(@hub)
 
-    get calendar_path(view: "calendar", month: "2026-10")
+    get calendar_path(view: "calendar", month: "2026-10", ancienne: 1)
     assert_select "a[href='#{schedule_entry_path(@seance)}']", count: 0
     assert_select "a[href='#{schedule_entry_path(@reunion)}']"
     assert_select "[data-testid=cal-event][href=?]", PAGE
 
-    get calendar_path(view: "agenda", month: "2026-10")
+    get calendar_path(view: "agenda", month: "2026-10", ancienne: 1)
     assert_select "a[href='#{schedule_entry_path(@seance)}']", count: 0
     assert_select "[data-testid=agenda-event][href=?]", PAGE
   end
@@ -106,7 +106,7 @@ class AcademyCalendarVitrineTest < ActionDispatch::IntegrationTest
   test "la coordination garde « Ouvrir » sur ses propres séances" do
     sign_in_as @patron
     post switch_hub_path(@hub)
-    get calendar_path(view: "calendar", month: "2026-10")
+    get calendar_path(view: "calendar", month: "2026-10", ancienne: 1)
     bulle = bulle_de(@seance)
     assert bulle.css("[data-testid=bubble-open]").any?
     assert bulle.css("[data-testid=bubble-website]").any?
@@ -116,7 +116,7 @@ class AcademyCalendarVitrineTest < ActionDispatch::IntegrationTest
     @type.update!(website_url: "")
     sign_in_as @lecteur
     post switch_hub_path(@hub)
-    get calendar_path(view: "calendar", month: "2026-10")
+    get calendar_path(view: "calendar", month: "2026-10", ancienne: 1)
     assert_empty bulle_de(@seance).css("[data-testid=bubble-website]")
   end
 
@@ -127,7 +127,7 @@ class AcademyCalendarVitrineTest < ActionDispatch::IntegrationTest
     TrainingType.where(id: @type.id).update_all([ "website_url = ?", "javascript:alert(1)" ])
     sign_in_as @lecteur
     post switch_hub_path(@hub)
-    get calendar_path(view: "calendar", month: "2026-10")
+    get calendar_path(view: "calendar", month: "2026-10", ancienne: 1)
     assert_empty bulle_de(@seance).css("[data-testid=bubble-website]")
     assert_no_match(/javascript:alert/, response.body)
 
@@ -135,18 +135,13 @@ class AcademyCalendarVitrineTest < ActionDispatch::IntegrationTest
     sign_in_as @patron
     post switch_hub_path(@hub)
     get academio_activity_path(@type)
-    assert_response :success
-    assert_select "a[href^='javascript']", 0
-    assert_select "a", text: I18n.t("academio.catalogue.website"), count: 0
+    assert_redirected_to "/app/academy/types/#{@type.id}/sessions" # le site hors http(s) n'est pas un lien : api_my_academy_type_sessions_test
   end
 
   test "la page web se règle sur l'activité, et seule une adresse http(s) est acceptée" do
     InterfaceGrant.create!(user: @patron, interface: "academio", hub: @hub)
     sign_in_as @patron
     post switch_hub_path(@hub)
-
-    get edit_academio_type_path(@type)
-    assert_select "[data-testid=type-website-url][value=?]", PAGE
 
     patch academio_type_path(@type), params: { training_type: { name: @type.name, website_url: "  https://semisto.org/greffe  " } }
     assert_equal "https://semisto.org/greffe", @type.reload.website_url

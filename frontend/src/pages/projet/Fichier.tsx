@@ -5,7 +5,7 @@ import { lienDuDossier, LISTES_DOCUMENTS, useMarquerDocumentLu } from "../../api
 import {
   lienDuFichier,
   projectUploadKey,
-  TAILLE_MAX,
+  TAILLE_MAX_FICHIER_PROJET,
   useFichierDuProjet,
   useModifierFichier,
   useRemplacerFichier,
@@ -13,7 +13,7 @@ import {
 } from "../../api/projectUpload";
 import { useArchiverRecording, useCorbeilleRecording } from "../../api/recordingThread";
 import { tailleLisible } from "../../api/envoiDirect";
-import { ouvrirRecording } from "../../lib/v1";
+import { LienCorbeille } from "./LienCorbeille";
 import { Avatar } from "../../ui/Avatar";
 import { ConfirmationEnLigne } from "../../ui/ConfirmationEnLigne";
 import { type EditeurHandle } from "../messagerie/EditeurRiche";
@@ -22,6 +22,8 @@ import { useAnnonceDArrivee } from "./annonceDArrivee";
 import { useFocusApres } from "../hub/CadreReglages";
 import { aide, bouton, boutonSecondaire, champ, ChampTitre, Corps, etiquette, focus, lienDiscret, useAlerte } from "./ecriture";
 import { GestesDeLElement } from "./GestesDeLElement";
+import { BarreEnvoi } from "./BarreEnvoi";
+import { TranscriptionDuFichier } from "./TranscriptionDuFichier";
 import { Abonnes, Boosts, Commentaires, corpsRiche, dateEtHeure, type Annoncer, type Cible } from "./FilDuRecording";
 
 // La page d'un fichier d'un coffre « Docs & fichiers », d'après la v1
@@ -31,8 +33,8 @@ import { Abonnes, Boosts, Commentaires, corpsRiche, dateEtHeure, type Annoncer, 
 // une nouvelle version », les versions d'avant, les boosts, les abonnés et le
 // fil. Les liens de fichier sont signés et expirent : la page les relit.
 // Chaque commentaire a son menu ••• (modifier, réagir, signet, lien, corbeille).
-// La transcription d'un fichier audio et les notes vocales restent dans l'ancienne
-// version ; booster et clore les commentaires viennent du fil (déplacer, copier,
+// La transcription d'un fichier audio (lancer, suivre, relancer, retranscrire) a son
+// bloc ; booster et clore les commentaires viennent du fil (déplacer, copier,
 // lien public et historique, de `GestesDeLElement`).
 
 const NOM_MANQUANT = "Donne un nom à ce fichier.";
@@ -44,9 +46,9 @@ const refusFichier = (e: unknown, defaut: string) => {
     case "title_required":
       return NOM_MANQUANT;
     case "notes_not_editable":
-      return "Les notes de ce fichier portent des pièces jointes : modifie-les dans l'ancienne version.";
+      return "Les notes de ce fichier portent un élément que cet éditeur ne sait pas garder (une vidéo ou un cadre intégré) : elles restent telles quelles.";
     case "too_large":
-      return `Ce fichier dépasse ${tailleLisible(TAILLE_MAX)} : envoie-le dans l'ancienne version.`;
+      return `Ce fichier dépasse ${tailleLisible(TAILLE_MAX_FICHIER_PROJET)}, le maximum pour un fichier du projet. Choisis-en un plus léger.`;
     case "upload_failed":
     case "upload_incomplete":
       return "L'envoi du fichier a échoué. Réessaie.";
@@ -99,12 +101,12 @@ export function Fichier() {
 
   return (
     <div className="flex max-w-[860px] flex-col gap-5 pb-10">
-      <nav aria-label="Fil d'Ariane" className="flex flex-wrap items-center gap-x-2 text-sm">
-        <Link to={retour} className={`inline-flex min-h-11 items-center gap-1 font-bold text-brand-700 no-underline hover:underline ${focus}`}>
+      <nav aria-label="Fil d'Ariane" className="flex flex-wrap items-center gap-x-2 text-sm print:hidden">
+        <Link to={retour} className={`inline-flex min-h-11 items-center gap-1 font-bold text-prune no-underline hover:underline ${focus}`}>
           <span aria-hidden="true">←</span>
           <span className="[overflow-wrap:anywhere]">{donnees ? donnees.dossier.title : "Documents"}</span>
         </Link>
-        {donnees && <span className="min-w-0 text-loam-600 [overflow-wrap:anywhere]">{donnees.projet.name}</span>}
+        {donnees && <span className="min-w-0 text-texte-discret [overflow-wrap:anywhere]">{donnees.projet.name}</span>}
       </nav>
 
       <p role="status" className="sr-only">
@@ -113,39 +115,33 @@ export function Fichier() {
 
       {introuvable ? (
         <>
-          <h1 ref={titre} tabIndex={-1} className="m-0 text-2xl font-black text-brand-600 focus:outline-none">
+          <h1 ref={titre} tabIndex={-1} className="m-0 text-2xl font-black text-encre focus:outline-none">
             Fichier introuvable
           </h1>
-          <p className="m-0 text-loam-700">
+          <p className="m-0 text-encre-douce">
             Ce fichier est introuvable, ou tu n'y as pas accès.{" "}
-            <Link to={valide ? `/projets/${projetId}/documents` : "/projets"} className={`font-bold text-brand-700 underline ${focus}`}>
+            <Link to={valide ? `/projets/${projetId}/documents` : "/projets"} className={`font-bold text-prune underline ${focus}`}>
               {valide ? "Voir les documents du projet" : "Voir les projets"}
             </Link>
           </p>
-          {valide && (
-            <p className="m-0">
-              <a href={ouvrirRecording(fichierId)} className={lienDiscret}>
-                Ouvrir dans l'ancienne version
-              </a>
-            </p>
-          )}
+          {valide && <LienCorbeille projetId={projetId} classe={`font-bold text-prune underline ${focus}`} />}
         </>
       ) : donnees ? (
         <Page key={donnees.fichier.id} donnees={donnees} titre={titre} annoncer={annoncer} texte={texte} setTexte={setTexte} />
       ) : requete.isError ? (
         <>
-          <h1 ref={titre} tabIndex={-1} className="m-0 text-2xl font-black text-brand-600 focus:outline-none">
+          <h1 ref={titre} tabIndex={-1} className="m-0 text-2xl font-black text-encre focus:outline-none">
             Fichier
           </h1>
           <div role="alert" className="flex flex-wrap items-center gap-3">
             <p className="m-0">Impossible de charger le fichier.</p>
-            <button type="button" onClick={() => void requete.refetch().finally(() => titre.current?.focus())} className={`${bouton} bg-brand-600 text-white`}>
+            <button type="button" onClick={() => void requete.refetch().finally(() => titre.current?.focus())} className={`${bouton} bg-encre text-white`}>
               Réessayer
             </button>
           </div>
         </>
       ) : (
-        <p role="status" className="text-loam-500">
+        <p role="status" className="text-texte-discret">
           Chargement du fichier…
         </p>
       )}
@@ -177,11 +173,11 @@ function Page({ donnees, titre, annoncer, texte, setTexte }: PropsPage) {
           {voisins.precedent ? (
             <Link
               to={lienDuFichier(projet.id, voisins.precedent.id)}
-              className={`inline-flex min-h-11 min-w-0 items-center gap-1 text-loam-700 hover:text-brand-700 ${focus}`}
+              className={`inline-flex min-h-11 min-w-0 items-center gap-1 text-encre-douce hover:text-encre ${focus}`}
             >
               <span aria-hidden="true">‹</span>
               <span className="font-bold">Précédent</span>
-              <span className="min-w-0 truncate text-loam-600">{voisins.precedent.title}</span>
+              <span className="min-w-0 truncate text-texte-discret">{voisins.precedent.title}</span>
             </Link>
           ) : (
             <span />
@@ -189,9 +185,9 @@ function Page({ donnees, titre, annoncer, texte, setTexte }: PropsPage) {
           {voisins.suivant && (
             <Link
               to={lienDuFichier(projet.id, voisins.suivant.id)}
-              className={`inline-flex min-h-11 min-w-0 items-center gap-1 text-loam-700 hover:text-brand-700 ${focus}`}
+              className={`inline-flex min-h-11 min-w-0 items-center gap-1 text-encre-douce hover:text-encre ${focus}`}
             >
-              <span className="min-w-0 truncate text-loam-600">{voisins.suivant.title}</span>
+              <span className="min-w-0 truncate text-texte-discret">{voisins.suivant.title}</span>
               <span className="font-bold">Suivant</span>
               <span aria-hidden="true">›</span>
             </Link>
@@ -199,10 +195,10 @@ function Page({ donnees, titre, annoncer, texte, setTexte }: PropsPage) {
         </nav>
       )}
 
-      <article className="rounded-2xl border border-loam-200/70 bg-white p-5 shadow-sm sm:p-7">
+      <article className="rounded-2xl border border-encre/10 bg-white p-5 shadow-sm sm:p-7">
         {fichier.status === "archived" && (
           <p className="m-0 mb-2">
-            <span className="rounded-full bg-loam-100 px-2 py-0.5 text-xs font-bold text-loam-700">Archivé</span>
+            <span className="rounded-full bg-tuile-lavande px-2 py-0.5 text-xs font-bold text-encre-douce">Archivé</span>
           </p>
         )}
         <div className="flex flex-wrap items-start justify-between gap-3">
@@ -210,22 +206,22 @@ function Page({ donnees, titre, annoncer, texte, setTexte }: PropsPage) {
             <h1
               ref={titre}
               tabIndex={-1}
-              className="m-0 text-[clamp(1.5rem,4.5vw,2rem)] font-black leading-tight text-loam-900 [overflow-wrap:anywhere] focus:outline-none"
+              className="m-0 text-[clamp(1.5rem,4.5vw,2rem)] font-black leading-tight text-encre [overflow-wrap:anywhere] focus:outline-none"
             >
               {fichier.title}
             </h1>
-            <p className="m-0 mt-2 flex flex-wrap items-center gap-2 text-sm text-loam-600">
+            <p className="m-0 mt-2 flex flex-wrap items-center gap-2 text-sm text-texte-discret">
               <span aria-hidden="true">
                 <Avatar name={auteur} size={28} />
               </span>
               <span className="[overflow-wrap:anywhere]">
-                Envoyé par <span className="font-bold text-loam-800">{auteur}</span> ·{" "}
+                Envoyé par <span className="font-bold text-encre">{auteur}</span> ·{" "}
                 <time dateTime={fichier.created_at}>{dateEtHeure(fichier.created_at)}</time>
               </span>
             </p>
           </div>
           {fichier.file?.download_url && (
-            <a href={fichier.file.download_url} download={fichier.file.filename} className={`${bouton} bg-brand-600 text-white`}>
+            <a href={fichier.file.download_url} download={fichier.file.filename} className={`${bouton} bg-encre text-white`}>
               Télécharger <span className="sr-only">{fichier.file.filename}</span>
             </a>
           )}
@@ -235,18 +231,18 @@ function Page({ donnees, titre, annoncer, texte, setTexte }: PropsPage) {
 
         {fichier.file && (
           <dl className="m-0 mt-4 grid grid-cols-1 gap-x-6 text-sm sm:grid-cols-2">
-            <div className="flex justify-between gap-2 border-b border-loam-100 py-2">
-              <dt className="text-loam-600">Type</dt>
-              <dd className="m-0 min-w-0 font-bold text-loam-800 [overflow-wrap:anywhere]">{fichier.file.content_type}</dd>
+            <div className="flex justify-between gap-2 border-b border-encre/7 py-2">
+              <dt className="text-texte-discret">Type</dt>
+              <dd className="m-0 min-w-0 font-bold text-encre [overflow-wrap:anywhere]">{fichier.file.content_type}</dd>
             </div>
-            <div className="flex justify-between gap-2 border-b border-loam-100 py-2">
-              <dt className="text-loam-600">Taille</dt>
-              <dd className="m-0 font-bold text-loam-800">{tailleLisible(fichier.file.byte_size)}</dd>
+            <div className="flex justify-between gap-2 border-b border-encre/7 py-2">
+              <dt className="text-texte-discret">Taille</dt>
+              <dd className="m-0 font-bold text-encre">{tailleLisible(fichier.file.byte_size)}</dd>
             </div>
             {fichier.caption && (
-              <div className="flex justify-between gap-2 border-b border-loam-100 py-2 sm:col-span-2">
-                <dt className="text-loam-600">Légende</dt>
-                <dd className="m-0 min-w-0 font-bold text-loam-800 [overflow-wrap:anywhere]">{fichier.caption}</dd>
+              <div className="flex justify-between gap-2 border-b border-encre/7 py-2 sm:col-span-2">
+                <dt className="text-texte-discret">Légende</dt>
+                <dd className="m-0 min-w-0 font-bold text-encre [overflow-wrap:anywhere]">{fichier.caption}</dd>
               </div>
             )}
           </dl>
@@ -255,13 +251,7 @@ function Page({ donnees, titre, annoncer, texte, setTexte }: PropsPage) {
         {fichier.notes_html && <div className={`${corpsRiche} mt-4`} dangerouslySetInnerHTML={{ __html: fichier.notes_html }} />}
 
         {fichier.transcribable && (
-          <p className="m-0 mt-3 text-sm text-loam-700">
-            Pour transcrire ce fichier audio,{" "}
-            <a href={ouvrirRecording(fichier.id)} className={`font-bold text-brand-700 underline ${focus}`}>
-              ouvre-le dans l'ancienne version
-            </a>
-            .
-          </p>
+          <TranscriptionDuFichier projetId={projet.id} uploadId={fichier.id} hubId={projet.hub_id} writable={projet.writable} annoncer={annoncer} />
         )}
 
         <Boosts boosts={donnees.boosts} cible={cible} annoncer={annoncer} />
@@ -279,12 +269,6 @@ function Page({ donnees, titre, annoncer, texte, setTexte }: PropsPage) {
 
       <GestesDeLElement recordingId={fichier.id} hubId={projet.hub_id} annoncer={annoncer} nom="ce fichier" />
 
-      <p className="m-0 flex justify-end">
-        <a href={ouvrirRecording(fichier.id)} className={lienDiscret}>
-          Ouvrir dans l'ancienne version : modifier ou retirer un commentaire, y réagir, notes vocales, références
-        </a>
-      </p>
-
       <Commentaires cible={cible} annoncer={annoncer} texte={texte} setTexte={setTexte} />
     </>
   );
@@ -293,12 +277,12 @@ function Page({ donnees, titre, annoncer, texte, setTexte }: PropsPage) {
 // L'aperçu de la v1 : une image, un PDF, un lecteur audio ou vidéo ; sinon
 // « Aperçu indisponible ». Le lien inline est signé comme le téléchargement.
 function Apercu({ fichier }: { fichier: FichierDuProjet["fichier"] }) {
-  const cadre = "mt-5 flex min-h-48 items-center justify-center overflow-hidden rounded-xl border border-loam-200 bg-loam-50 p-3";
+  const cadre = "mt-5 flex min-h-48 items-center justify-center overflow-hidden rounded-xl border border-encre/10 bg-fond-vide p-3";
   const f = fichier.file;
   const src = f?.preview_url ?? null;
   const type = f?.content_type ?? "";
-  if (!f) return <p className={`${cadre} m-0 text-loam-600`}>Aucun fichier.</p>;
-  if (!src) return <p className={`${cadre} m-0 text-loam-600`}>Aperçu indisponible.</p>;
+  if (!f) return <p className={`${cadre} m-0 text-texte-discret`}>Aucun fichier.</p>;
+  if (!src) return <p className={`${cadre} m-0 text-texte-discret`}>Aperçu indisponible.</p>;
   if (type.startsWith("image/"))
     return (
       <div className={cadre}>
@@ -311,19 +295,90 @@ function Apercu({ fichier }: { fichier: FichierDuProjet["fichier"] }) {
         <embed src={src} type="application/pdf" title={fichier.title} className="h-[32rem] w-full" />
       </div>
     );
-  if (type.startsWith("audio/"))
+  if (type.startsWith("audio/") || type.startsWith("video/"))
     return (
       <div className={cadre}>
-        <audio controls preload="metadata" src={src} aria-label={`Écouter ${fichier.title}`} className="w-full" />
+        <LecteurMedia genre={type.startsWith("audio/") ? "audio" : "video"} src={src} titre={fichier.title} />
       </div>
     );
-  if (type.startsWith("video/"))
-    return (
-      <div className={cadre}>
-        <video controls preload="metadata" src={src} aria-label={`Regarder ${fichier.title}`} className="max-h-[32rem] w-full rounded-lg" />
+  return <p className={`${cadre} m-0 text-texte-discret`}>Aperçu indisponible.</p>;
+}
+
+// La vitesse de lecture de la v1 (#1260) : ×1, ×1,5 ou ×2, posée sur l'élément vivant sans couper le son,
+// et gardée pour toute l'app (une seule clé : qui écoute ses notes vocales à ×2 les écoute toutes à ×2).
+// `localStorage` est toujours sous try/catch : en navigation privée, il peut jeter.
+const CLE_VITESSE = "terranova:playback-rate";
+const VITESSES = [
+  { taux: 1, libelle: "×1", nom: "Vitesse 1 fois" },
+  { taux: 1.5, libelle: "×1,5", nom: "Vitesse 1,5 fois" },
+  { taux: 2, libelle: "×2", nom: "Vitesse 2 fois" },
+];
+function vitesseMemorisee(): number {
+  try {
+    const taux = parseFloat(window.localStorage.getItem(CLE_VITESSE) ?? "");
+    return VITESSES.some((v) => v.taux === taux) ? taux : 1;
+  } catch {
+    return 1;
+  }
+}
+
+function LecteurMedia({ genre, src, titre }: { genre: "audio" | "video"; src: string; titre: string }) {
+  const media = useRef<HTMLMediaElement>(null);
+  const [taux, setTaux] = useState(vitesseMemorisee);
+  useEffect(() => {
+    if (!media.current) return;
+    media.current.playbackRate = taux;
+    // `defaultPlaybackRate` tient le cap si le navigateur recharge la source.
+    media.current.defaultPlaybackRate = taux;
+  }, [taux, src]);
+  const choisir = (t: number) => {
+    setTaux(t);
+    try {
+      window.localStorage.setItem(CLE_VITESSE, String(t));
+    } catch {
+      // Navigation privée : la vitesse vaut pour cette page, et c'est tout.
+    }
+  };
+  return (
+    <div className="w-full">
+      {genre === "audio" ? (
+        <audio ref={media as React.RefObject<HTMLAudioElement>} controls preload="metadata" src={src} aria-label={`Écouter ${titre}`} className="w-full" />
+      ) : (
+        <video
+          ref={media as React.RefObject<HTMLVideoElement>}
+          controls
+          playsInline
+          preload="metadata"
+          src={src}
+          aria-label={`Regarder ${titre}`}
+          className="mx-auto max-h-[32rem] w-full rounded-lg bg-black"
+        />
+      )}
+      <div role="group" aria-label="Vitesse de lecture" className="mt-3 flex flex-wrap items-center justify-center gap-2 print:hidden">
+        <span className="text-sm text-texte-discret" aria-hidden="true">
+          Vitesse de lecture
+        </span>
+        <div className="inline-flex items-center overflow-hidden rounded-full border border-encre/10 bg-white">
+          {VITESSES.map((v) => (
+            <button
+              key={v.taux}
+              type="button"
+              aria-pressed={taux === v.taux}
+              aria-label={v.nom}
+              onClick={() => choisir(v.taux)}
+              className={`inline-flex min-h-11 min-w-11 items-center justify-center px-3 text-sm font-semibold hover:bg-survol-liste focus-visible:outline-offset-[-3px] ${
+                taux === v.taux
+                  ? "bg-encre text-white hover:bg-encre-douce focus-visible:outline-2 focus-visible:outline-white"
+                  : `text-encre-douce ${focus}`
+              }`}
+            >
+              {v.libelle}
+            </button>
+          ))}
+        </div>
       </div>
-    );
-  return <p className={`${cadre} m-0 text-loam-600`}>Aperçu indisponible.</p>;
+    </div>
+  );
 }
 
 // « Renommer ou annoter » : le nom, la légende et les notes, en place. Le
@@ -388,7 +443,7 @@ function Annoter({ donnees, edit, annoncer }: { donnees: FichierDuProjet; edit: 
   };
 
   return (
-    <section aria-labelledby={`${ids}-t`} className="flex flex-col gap-3">
+    <section aria-labelledby={`${ids}-t`} className="flex flex-col gap-3 print:hidden">
       <h2 id={`${ids}-t`} className="sr-only">
         Renommer ou annoter
       </h2>
@@ -399,7 +454,7 @@ function Annoter({ donnees, edit, annoncer }: { donnees: FichierDuProjet; edit: 
           </button>
         </p>
       ) : (
-        <form noValidate onSubmit={enregistrer} className="flex flex-col gap-4 rounded-2xl border border-loam-200/70 bg-white p-5 shadow-sm sm:p-7">
+        <form noValidate onSubmit={enregistrer} className="flex flex-col gap-4 rounded-2xl border border-encre/10 bg-white p-5 shadow-sm sm:p-7">
           <ChampTitre ids={ids} libelle="Nom" titre={nom} setTitre={setNom} erreur={erreur} cle={nErreur} occupe={occupe} champTitre={champNom} />
           <div className="flex flex-col gap-1">
             <label htmlFor={`${ids}-legende`} className={etiquette}>
@@ -410,12 +465,12 @@ function Annoter({ donnees, edit, annoncer }: { donnees: FichierDuProjet; edit: 
           {edit.notes_editable ? (
             <Corps ids={ids} editeur={editeur} initial={initial} libelle="Notes" />
           ) : (
-            <p className="m-0 rounded-xl border border-loam-200 bg-loam-50 px-4 py-3 text-sm text-loam-700">
-              Les notes de ce fichier portent des pièces jointes : elles se modifient dans l'ancienne version, pour ne pas les perdre.
+            <p className="m-0 rounded-xl border border-encre/10 bg-fond-vide px-4 py-3 text-sm text-encre-douce">
+              Les notes de ce fichier portent un élément que cet éditeur ne sait pas garder (une vidéo ou un cadre intégré) : elles restent telles quelles.
             </p>
           )}
           <div className="flex flex-wrap items-center gap-3">
-            <button type="submit" aria-disabled={occupe || undefined} className={`${bouton} bg-brand-600 text-white aria-disabled:opacity-60`}>
+            <button type="submit" aria-disabled={occupe || undefined} className={`${bouton} bg-encre text-white aria-disabled:opacity-60`}>
               {occupe ? "Enregistrement…" : "Enregistrer"}
             </button>
             <button type="button" onClick={fermer} className={lienDiscret}>
@@ -423,7 +478,7 @@ function Annoter({ donnees, edit, annoncer }: { donnees: FichierDuProjet; edit: 
             </button>
           </div>
           {alerte && (
-            <p key={nAlerte} role="alert" className="m-0 text-sm font-bold text-red-700">
+            <p key={nAlerte} role="alert" className="m-0 text-sm font-bold text-alerte">
               {alerte}
             </p>
           )}
@@ -442,6 +497,8 @@ function Remplacer({ donnees, annoncer }: { donnees: FichierDuProjet; annoncer: 
   const champFichier = useRef<HTMLInputElement>(null);
   const [choisi, setChoisi] = useState<File | null>(null);
   const [progres, setProgres] = useState(0);
+  const [preparation, setPreparation] = useState(false);
+  const arret = useRef<AbortController | null>(null);
   const [erreur, setErreur] = useState<string | null>(null);
   // Le champ n'est marqué invalide que quand le refus le vise (aucun fichier
   // choisi, fichier trop lourd), pas pour une panne d'envoi ou du serveur.
@@ -461,30 +518,39 @@ function Remplacer({ donnees, annoncer }: { donnees: FichierDuProjet; annoncer: 
     e.preventDefault();
     if (occupe) return;
     if (!choisi) return echouer("Choisis le fichier qui remplace celui-ci.", true);
-    if (choisi.size > TAILLE_MAX) return echouer(refusFichier(new ApiError(422, "too_large"), ""), true);
+    if (choisi.size > TAILLE_MAX_FICHIER_PROJET) return echouer(refusFichier(new ApiError(422, "too_large"), ""), true);
     setErreur(null);
     setInvalide(false);
     setProgres(0);
+    setPreparation(true);
+    const controle = new AbortController();
+    arret.current = controle;
     remplacer.mutate(
-      { fichier: choisi, hubId: projet.hub_id, progres: setProgres },
+      { fichier: choisi, hubId: projet.hub_id, progres: setProgres, etape: (t) => setPreparation(t === "empreinte"), signal: controle.signal },
       {
         onSuccess: () => {
           setChoisi(null);
           if (champFichier.current) champFichier.current.value = "";
           annoncer("Nouvelle version enregistrée. L'ancienne est gardée dans les versions.");
         },
-        onError: (err) => echouer(refusFichier(err, "La nouvelle version n'a pas pu être enregistrée."), err instanceof ApiError && err.code === "too_large"),
+        onError: (err) => {
+          if (controle.signal.aborted) {
+            annoncer("Envoi annulé. Le fichier actuel n'a pas changé.");
+            return rendreFocus(() => champFichier.current);
+          }
+          echouer(refusFichier(err, "La nouvelle version n'a pas pu être enregistrée."), err instanceof ApiError && err.code === "too_large");
+        },
       },
     );
   };
 
   return (
-    <section aria-labelledby={`${ids}-t`} className="flex flex-col gap-2 rounded-2xl border border-loam-200/70 bg-white p-5 shadow-sm sm:p-7">
-      <h2 id={`${ids}-t`} className="m-0 text-lg font-black text-brand-800">
+    <section aria-labelledby={`${ids}-t`} className="flex flex-col gap-2 print:hidden rounded-2xl border border-encre/10 bg-white p-5 shadow-sm sm:p-7">
+      <h2 id={`${ids}-t`} className="m-0 text-lg font-black text-encre">
         Remplacer par une nouvelle version
       </h2>
       <p id={`${ids}-aide`} className={aide}>
-        Le fichier actuel reste téléchargeable dans les versions. {tailleLisible(TAILLE_MAX)} au plus.
+        Le fichier actuel reste téléchargeable dans les versions. {tailleLisible(TAILLE_MAX_FICHIER_PROJET)} au plus.
       </p>
       <form noValidate onSubmit={envoyer} className="flex flex-wrap items-center gap-3">
         <label htmlFor={`${ids}-fichier`} className="sr-only">
@@ -514,10 +580,15 @@ function Remplacer({ donnees, annoncer }: { donnees: FichierDuProjet; annoncer: 
         <button type="submit" aria-disabled={occupe || undefined} className={boutonSecondaire}>
           {occupe ? "Envoi…" : "Remplacer"}
         </button>
+        {occupe && (
+          <button type="button" onClick={() => arret.current?.abort()} className={boutonSecondaire}>
+            Annuler l'envoi
+          </button>
+        )}
       </form>
-      {occupe && <progress value={progres} max={1} aria-label="Envoi de la nouvelle version" className="w-full" />}
+      {occupe && choisi && <BarreEnvoi nom={choisi.name} fraction={progres} preparation={preparation} annoncer={annoncer} />}
       {erreur && (
-        <p key={nErreur} id={`${ids}-erreur`} role="alert" className="m-0 text-sm font-bold text-red-700">
+        <p key={nErreur} id={`${ids}-erreur`} role="alert" className="m-0 text-sm font-bold text-alerte">
           {erreur}
         </p>
       )}
@@ -528,24 +599,24 @@ function Remplacer({ donnees, annoncer }: { donnees: FichierDuProjet; annoncer: 
 function Versions({ versions }: { versions: FichierDuProjet["versions"] }) {
   return (
     <section aria-labelledby="t-versions" className="flex flex-col gap-2">
-      <h2 id="t-versions" className="m-0 text-lg font-black text-brand-800">
+      <h2 id="t-versions" className="m-0 text-lg font-black text-encre">
         Versions d'avant ({versions.length})
       </h2>
       {versions.length === 0 ? (
-        <p className="m-0 text-sm text-loam-600">Aucune version antérieure.</p>
+        <p className="m-0 text-sm text-texte-discret">Aucune version antérieure.</p>
       ) : (
         <ul className="m-0 flex list-none flex-col gap-2 p-0">
           {versions.map((v) => (
-            <li key={v.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-loam-200 bg-white px-4 py-2 text-sm">
-              <span className="min-w-0 text-loam-700 [overflow-wrap:anywhere]">
-                <span className="font-bold text-loam-800">{v.filename ?? "Sans nom"}</span> · {v.auteur?.name ?? "quelqu'un"} ·{" "}
+            <li key={v.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-encre/10 bg-white px-4 py-2 text-sm">
+              <span className="min-w-0 text-encre-douce [overflow-wrap:anywhere]">
+                <span className="font-bold text-encre">{v.filename ?? "Sans nom"}</span> · {v.auteur?.name ?? "quelqu'un"} ·{" "}
                 <time dateTime={v.created_at}>{dateEtHeure(v.created_at)}</time>
               </span>
               {v.file?.download_url && (
                 <a
                   href={v.file.download_url}
                   download={v.file.filename}
-                  className={`inline-flex min-h-11 items-center font-bold text-brand-700 underline ${focus}`}
+                  className={`inline-flex min-h-11 items-center font-bold text-prune underline ${focus}`}
                 >
                   Télécharger <span className="sr-only">la version {v.filename}</span>
                 </a>
@@ -585,7 +656,7 @@ function Gestes({ donnees, titre, annoncer }: { donnees: FichierDuProjet; titre:
 
   return (
     <div className="flex flex-col gap-2">
-      <ul aria-label="Gestes sur le fichier" className="m-0 flex list-none flex-wrap items-center gap-2 p-0">
+      <ul aria-label="Gestes sur le fichier" className="print:hidden m-0 flex list-none flex-wrap items-center gap-2 p-0">
         <li>
           <button
             type="button"
@@ -614,7 +685,7 @@ function Gestes({ donnees, titre, annoncer }: { donnees: FichierDuProjet; titre:
             type="button"
             aria-expanded={confirmer}
             onClick={() => setConfirmer(true)}
-            className={`${bouton} bg-white text-red-800 ring-1 ring-inset ring-red-200`}
+            className={`${bouton} bg-white text-alerte ring-2 ring-inset ring-alerte`}
           >
             Mettre à la corbeille
           </button>
@@ -644,7 +715,7 @@ function Gestes({ donnees, titre, annoncer }: { donnees: FichierDuProjet; titre:
         />
       )}
       {erreur && (
-        <p key={nErreur} role="alert" className="m-0 text-sm font-bold text-red-700">
+        <p key={nErreur} role="alert" className="m-0 text-sm font-bold text-alerte">
           {erreur}
         </p>
       )}

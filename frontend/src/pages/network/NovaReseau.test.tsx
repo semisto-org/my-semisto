@@ -5,7 +5,14 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { makeQueryClient, routes } from "../../app/App";
 import type { NovaReseau } from "../../api/networkNova";
 import { attendreFocus } from "../../test/attentes";
+import { envoyerFichier } from "../../api/envoiDirect";
 import { repondreSommaireVide } from "../../test/sommaireVide";
+
+// L'envoi direct : les octets ne partent pas en test. « attente… » ne finit jamais (un fichier encore en route).
+vi.mock("../../api/envoiDirect", async (original) => ({
+  ...(await original<typeof import("../../api/envoiDirect")>()),
+  envoyerFichier: vi.fn((file: File) => (file.name.startsWith("attente") ? new Promise<string>(() => {}) : Promise.resolve(`signed-${file.name}`))),
+}));
 
 const me = {
   me: {
@@ -30,7 +37,7 @@ const DONNEES: NovaReseau = {
       enabled: true,
       updated_on: "2026-11-30",
       body_html: "<p>Tout est un Recording.</p>",
-      v1_edit_url: null,
+      body_source_html: "<p>Tout est un Recording.</p>",
     },
     {
       id: 2,
@@ -39,7 +46,7 @@ const DONNEES: NovaReseau = {
       enabled: false,
       updated_on: "2026-11-02",
       body_html: "<p>Repos.</p>",
-      v1_edit_url: "/network/nova_skills/2/edit",
+      body_source_html: null,
     },
   ],
   repos: [{ id: 5, url: "https://github.com/semisto/nova-skills", enabled: true, has_token: true }],
@@ -83,7 +90,7 @@ afterEach(() => {
 });
 
 describe("Les savoirs de Nova du réseau", () => {
-  it("les savoirs (état, usage, date), un corps avec pièce jointe renvoie à la v1, les dépôts disent s'ils ont un jeton sans le montrer", async () => {
+  it("les savoirs (état, usage, date), un corps que l'éditeur ne garde pas se lit sans se réécrire, les dépôts disent s'ils ont un jeton sans le montrer", async () => {
     stub();
     renderPage();
     await waitFor(() => expect(document.activeElement?.textContent).toBe("Savoirs de Nova"));
@@ -93,9 +100,8 @@ describe("Les savoirs de Nova du réseau", () => {
     expect(premier!.textContent).toContain("Pour se repérer");
     expect(premier!.textContent).toContain("Modifié le 30 novembre 2026");
     expect(within(second!).getByTestId("network-nova-skill-state").textContent).toBe("Désactivé");
-    expect(within(second!).getByRole("link", { name: "Modifier « Savoir en pause » dans l'ancienne interface" }).getAttribute("href")).toBe(
-      "/network/nova_skills/2/edit",
-    );
+    expect(within(second!).getByRole("button", { name: "Modifier « Savoir en pause »" })).toBeInTheDocument();
+    expect(document.querySelector('a[href*="nova_skills"]')).toBeNull();
     const depot = screen.getByTestId("network-nova-repo");
     expect(depot.textContent).toContain("https://github.com/semisto/nova-skills");
     expect(depot.textContent).toContain("(avec jeton)");
@@ -126,6 +132,21 @@ describe("Les savoirs de Nova du réseau", () => {
       { url: "/api/v1/network/nova_skills", method: "POST", body: { nova_skill: { title: "Semisto en bref", usage: "Toujours", enabled: true, body: "" } } },
     ]);
     await attendreFocus("button", { name: "Ajouter un savoir global" });
+  });
+
+  it("un fichier se joint au savoir du réseau (envoi direct dans le hub de la session) ; encore en route, rien ne part", async () => {
+    const appels = stub({ ecrire: { status: 201, json: { nova_skill: { id: 9 } } } });
+    renderPage();
+    fireEvent.click(await screen.findByRole("button", { name: "Ajouter un savoir global" }));
+    await attendreFocus("heading", { name: "Nouveau savoir du réseau" });
+    fireEvent.change(screen.getByLabelText("Titre"), { target: { value: "Plan du réseau" } });
+    fireEvent.change(screen.getByTestId("joindre-fichier"), { target: { files: [new File(["x"], "plan.png", { type: "image/png" })] } });
+    await waitFor(() => expect(envoyerFichier).toHaveBeenCalledWith(expect.objectContaining({ name: "plan.png" }), { hubId: null }));
+
+    fireEvent.change(screen.getByTestId("joindre-fichier"), { target: { files: [new File(["x"], "attente.png", { type: "image/png" })] } });
+    fireEvent.click(within(screen.getByRole("form", { name: "Nouveau savoir du réseau" })).getByRole("button", { name: "Ajouter" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("Un fichier est encore en cours d'envoi : attends qu'il soit joint avant d'enregistrer.");
+    expect(appels).toHaveLength(0);
   });
 
   it("modifier puis retirer un savoir : la question se pose dans la page, le retrait vaut pour tous les hubs", async () => {

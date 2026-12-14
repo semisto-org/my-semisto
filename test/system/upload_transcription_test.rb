@@ -30,7 +30,7 @@ class UploadTranscriptionTest < ApplicationSystemTestCase
   end
 
   test "l'action est là sur un fichier audio, absente sur une image, et au-dessus de l'édition" do
-    visit upload_path(@audio)
+    visit upload_path(@audio, ancienne: 1)
     assert_selector "[data-testid=upload-transcribe]", text: "Transcrire ce fichier audio"
 
     # AU-DESSUS de « Renommer ou annoter ce fichier » — la demande de Michael
@@ -41,12 +41,12 @@ class UploadTranscriptionTest < ApplicationSystemTestCase
       "document.querySelector('[data-testid=upload-edit]').getBoundingClientRect().top")
     assert haut_action < haut_edition, "l'action se lit avant le bloc d'édition"
 
-    visit upload_path(@image)
+    visit upload_path(@image, ancienne: 1)
     assert_no_selector "[data-testid=upload-transcription]"
   end
 
   test "le clic pose la pastille d'attente, puis la transcription prête arrive SANS rechargement" do
-    visit upload_path(@audio)
+    visit upload_path(@audio, ancienne: 1)
     js_click "[data-testid=upload-transcribe]"
 
     assert_selector "[data-testid=upload-transcript-status]", text: "en attente de transcription"
@@ -75,7 +75,7 @@ class UploadTranscriptionTest < ApplicationSystemTestCase
     UploadTranscription.lancer!(upload: @audio.recordable, by: @user)
       .mark_ready!(lines: [ { "speaker" => "s0", "text" => "Note pour demain." } ])
 
-    visit upload_path(@audio)
+    visit upload_path(@audio, ancienne: 1)
     assert_selector "[data-testid=upload-transcript-document]"
 
     en_mobile do |largeur|

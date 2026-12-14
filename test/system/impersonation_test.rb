@@ -84,7 +84,7 @@ class ImpersonationSystemTest < ApplicationSystemTestCase
     en_mobile { assert_languette_au_dessus_du_titre "390 px" }
     en_mobile(largeur: 320) { assert_languette_au_dessus_du_titre "320 px" }
     # La v1 lit le même état de session : la languette, pas le bandeau complet.
-    visit root_path
+    visit root_path(ancienne: 1)
     assert_selector "[data-testid=impersonation-tab]"
 
     visit "/app/outils/sondages"
@@ -197,7 +197,7 @@ class ImpersonationSystemTest < ApplicationSystemTestCase
 
     test "l'état replié survit à la navigation, et la languette ne fait pas déborder le mobile" do
       prendre_lidentite_de_gaetan!
-      visit root_path
+      visit root_path(ancienne: 1)
       js_click "[data-testid=impersonation-collapse]"
       assert_selector "[data-testid=impersonation-tab]"
 

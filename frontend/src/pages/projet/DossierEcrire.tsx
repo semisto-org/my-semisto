@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router";
 import { ApiError } from "../../api/client";
-import { lienDuDossier, useComposeurDocument } from "../../api/projectDocument";
+import { lienDuDossier, lienDuDossierOuDeLaLentille, useComposeurDocument } from "../../api/projectDocument";
 import { useCreerDossier, useDeplacerDossier, useDestinationsDuDossier, useRenommerDossier, type Destinations } from "../../api/projectFolder";
 import { useFocusApres } from "../hub/CadreReglages";
 import { bouton, carte, Chargement, ChampTitre, Entete, etiquette, focus, Introuvable, lienDiscret, useAlerte } from "./ecriture";
@@ -37,7 +37,7 @@ export function NouveauDossier() {
   const h1 = useRef<HTMLHeadingElement>(null);
   useEffect(() => h1.current?.focus(), []);
   const c = requete.data;
-  const retour = c ? lienDuDossier(projetId, c.vault.id) : `/projets/${projetId}/documents`;
+  const retour = c ? lienDuDossierOuDeLaLentille(projetId, c.vault.id, params) : `/projets/${projetId}/documents`;
   const refus = requete.error instanceof ApiError ? requete.error : null;
 
   return (
@@ -131,7 +131,7 @@ function Boutons({
   return (
     <div className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center gap-3">
-        <button type="submit" aria-disabled={occupe || undefined} className={`${bouton} bg-brand-600 text-white aria-disabled:opacity-60`}>
+        <button type="submit" aria-disabled={occupe || undefined} className={`${bouton} bg-encre text-white aria-disabled:opacity-60`}>
           {occupe ? enCours : libelle}
         </button>
         {retour && (
@@ -141,7 +141,7 @@ function Boutons({
         )}
       </div>
       {alerte && (
-        <p key={nAlerte} role="alert" className="m-0 text-sm font-bold text-red-700">
+        <p key={nAlerte} role="alert" className="m-0 text-sm font-bold text-alerte">
           {alerte}
         </p>
       )}
@@ -228,7 +228,7 @@ function Renommer({ projetId, donnees, retour }: { projetId: number; donnees: De
 
   return (
     <section aria-labelledby={`${ids}-t`} className={`${carte} flex flex-col gap-4`}>
-      <h2 id={`${ids}-t`} className="m-0 text-lg font-black text-brand-800">
+      <h2 id={`${ids}-t`} className="m-0 text-lg font-black text-encre">
         Renommer
       </h2>
       <form noValidate onSubmit={envoyer} className="flex flex-col gap-4">
@@ -272,13 +272,13 @@ function Deplacer({ projetId, donnees, retour }: { projetId: number; donnees: De
 
   return (
     <section aria-labelledby={`${ids}-t`} className={`${carte} flex flex-col gap-4`}>
-      <h2 id={`${ids}-t`} className="m-0 text-lg font-black text-brand-800">
+      <h2 id={`${ids}-t`} className="m-0 text-lg font-black text-encre">
         Déplacer
       </h2>
       {destinations.length === 0 ? (
-        <p className="m-0 text-loam-700">
+        <p className="m-0 text-encre-douce">
           Aucun autre dossier où le ranger : il n'a pas de dossier voisin.{" "}
-          <Link to={retour} className={`font-bold text-brand-700 underline ${focus}`}>
+          <Link to={retour} className={`font-bold text-prune underline ${focus}`}>
             Revenir au dossier
           </Link>
         </p>
@@ -292,7 +292,7 @@ function Deplacer({ projetId, donnees, retour }: { projetId: number; donnees: De
           >
             <legend className={`${etiquette} mb-1`}>Déplacer « {folder.title} » dans</legend>
             {destinations.map((x) => (
-              <label key={x.id} className="flex min-h-11 items-center gap-2 text-[15px] text-loam-800">
+              <label key={x.id} className="flex min-h-11 items-center gap-2 text-[15px] text-encre">
                 <input
                   type="radio"
                   name={`${ids}-cible`}
@@ -307,14 +307,14 @@ function Deplacer({ projetId, donnees, retour }: { projetId: number; donnees: De
                   {x.plus_haut && (
                     <>
                       {" "}
-                      <span className="text-loam-600">(un cran plus haut)</span>
+                      <span className="text-texte-discret">(un cran plus haut)</span>
                     </>
                   )}
                 </span>
               </label>
             ))}
             {erreur && (
-              <p key={nErreur} id={`${ids}-erreur`} role="alert" className="m-0 text-sm font-bold text-red-700">
+              <p key={nErreur} id={`${ids}-erreur`} role="alert" className="m-0 text-sm font-bold text-alerte">
                 {erreur}
               </p>
             )}

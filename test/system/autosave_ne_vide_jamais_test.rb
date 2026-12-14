@@ -65,7 +65,7 @@ class AutosaveNeVideJamaisTest < ApplicationSystemTestCase
     Current.user = nil
     Current.hub = nil
 
-    visit root_path
+    visit root_path(ancienne: 1)
     ouvrir_le_tiroir! "[data-testid=tray-notes]"
     assert_selector "[data-testid=notes-pad] lexxy-editor", text: /coopérative de Ciney/, wait: ATTENTE_SERVEUR
     wait_for_stimulus("notes-pad")

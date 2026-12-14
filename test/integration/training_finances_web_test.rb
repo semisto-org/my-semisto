@@ -159,7 +159,7 @@ class TrainingFinancesWebTest < ActionDispatch::IntegrationTest
     get participant_list_finances_path(liste)
     assert_response :not_found
     # …et sa page d'outil ne porte pas la porte non plus.
-    get participant_list_path(liste)
+    get participant_list_path(liste, ancienne: 1)
     assert_response :success
     assert_select "[data-testid=open-finances]", 0
   end

@@ -6,6 +6,12 @@ module Api
       # et PROMOUVOIR — l'idée devient une activité du catalogue (`IdeaNote#promote!`,
       # le même geste que l'écran : un TrainingType, l'idée quitte le carnet). Même garde que l'écran : le grant `academio`.
       class IdeasController < BaseController
+        # Les notes gardent leurs fichiers joints (l'éditeur de l'écran) : gardés,
+        # neufs (envoi direct) ou retirés, comme les notes d'un type d'activité.
+        rescue_from ApiDirectUpload::Refused do |e|
+          render_error(e.code, :unprocessable_content, field: "notes")
+        end
+
         def index
           # 2026-10-07 — mêmes recherche et filtres que l'écran.
           ideas = Current.hub.idea_notes
@@ -23,7 +29,8 @@ module Api
 
         def update
           idea = find_idea
-          idea.update!(idea_params)
+          exiger_corps_relisible!("notes_not_editable", "notes", params.key?(:notes), idea.notes)
+          idea.update!(idea_params(idea))
           render json: { idea: serialize(idea) }
         end
 
@@ -44,7 +51,14 @@ module Api
         def find_idea = Current.hub.idea_notes.find(params[:id])
 
         # `tags` : un texte « a, b, c » (comme le formulaire) ou un tableau.
-        def idea_params = params.permit(*IdeaNote::EDITABLE_ATTRIBUTES, tags: [])
+        def idea_params(idea = nil)
+          attributs = params.permit(*IdeaNote::EDITABLE_ATTRIBUTES, tags: [])
+          if attributs[:notes].present?
+            attributs[:notes] = CorpsRicheAvecPieces.resoudre(attributs[:notes].to_s, user: Current.user, hub: Current.hub,
+                                                              existants: CorpsRicheAvecPieces.sgids_de(idea&.notes))
+          end
+          attributs
+        end
 
         def serialize(idea)
           {

@@ -5,6 +5,8 @@ require "test_helper"
 # graphiste ; chacun prévenu par email), et DEMANDENT des sujets, pour
 # lesquels les autres votent.
 class CarnetsPhase2Test < ActionDispatch::IntegrationTest
+  include PortailSurHoteDedie
+
   include ActionMailer::TestHelper
 
   setup do
@@ -62,7 +64,7 @@ class CarnetsPhase2Test < ActionDispatch::IntegrationTest
   test "un membre propose un SUJET, sans document : à son nom, relecteurs prévenus, suivi dans « Mes propositions »" do
     sign_in_portal(@two)
     get "/my/notebooks"
-    assert_select "a[data-testid=carnets-propose][href=?]", "/my/notebooks/propose"
+    assert_select "a[data-testid=carnets-propose][href=?]", "/notebooks/propose"
     assert_select "[data-testid=carnets-workshop]", 0 # pas de l'équipe
     get "/my/notebooks/propose"
     assert_response :success
@@ -129,7 +131,7 @@ class CarnetsPhase2Test < ActionDispatch::IntegrationTest
     # Le relecteur ouvre l'atelier depuis les Carnets, voit le sujet et de quoi joindre l'auteur.
     sign_in_portal(reviewer)
     get "/my/notebooks"
-    assert_select "a[data-testid=carnets-workshop][href=?]", "/my/notebooks/workshop"
+    assert_select "a[data-testid=carnets-workshop][href=?]", "/notebooks/workshop"
     get "/my/notebooks/workshop"
     assert_response :success
     assert_select "[data-testid=workshop-group-review] [data-testid=workshop-item][data-stage=topic_proposed]", 1
@@ -265,8 +267,6 @@ class CarnetsPhase2Test < ActionDispatch::IntegrationTest
     patrick = team_member!("reviewer", name: "Patrick")
     CarnetTeamMember.where(hub: @hub).delete_all
     sign_in_admin
-    get hub_settings_carnet_team_path
-    assert_response :success
     patch hub_settings_carnet_team_path, params: { reviewer_ids: [ "", patrick.id, @one.id ], designer_ids: [ "", @one.id ] }
     assert_redirected_to hub_settings_carnet_team_path
     assert_equal [ @one, patrick ].map(&:id).sort, CarnetTeamMember.members_for(@hub, "reviewer").pluck(:id).sort
@@ -297,9 +297,6 @@ class CarnetsPhase2Test < ActionDispatch::IntegrationTest
   test "l'admin ne publie pas depuis les Réglages une proposition sans carnet mis en forme" do
     carnet = proposal!
     sign_in_admin
-    get hub_settings_carnets_path
-    assert_select "[data-testid=carnet-proposal][data-carnet-id=?]", carnet.id.to_s
-    assert_select "[data-testid=carnets-admin-list] [data-carnet-id=?]", carnet.id.to_s, 0
     patch publish_hub_settings_carnet_path(carnet)
     assert_redirected_to hub_settings_carnets_path
     assert_not carnet.reload.published?
@@ -308,7 +305,7 @@ class CarnetsPhase2Test < ActionDispatch::IntegrationTest
   test "la tuile des Réglages compte les propositions en cours" do
     proposal!
     sign_in_admin
-    get hub_settings_root_path
+    get hub_settings_root_path(ancienne: 1)
     assert_select "[data-testid=hub-settings-carnets-link]", text: /1 proposition/
   end
 
@@ -378,17 +375,13 @@ class CarnetsPhase2Test < ActionDispatch::IntegrationTest
     carnet = published_carnet!
     request = CarnetRequest.create!(hub: @hub, member: @two, title: "La greffe en fente")
     sign_in_admin
-    get hub_settings_carnet_requests_path
-    assert_response :success
-    assert_select "[data-testid=admin-carnet-request][data-request-id=?]", request.id.to_s
-
     patch fulfill_hub_settings_carnet_request_path(request), params: { carnet_id: carnet.id }
     assert request.reload.fulfilled?
     assert_equal carnet, request.carnet
 
     sign_in_portal(@two)
     get "/my/notebooks/requests"
-    assert_select "[data-testid=carnet-requests-fulfilled] a[href=?]", "/my/notebooks/#{carnet.id}"
+    assert_select "[data-testid=carnet-requests-fulfilled] a[href=?]", "/notebooks/#{carnet.id}"
     # Une demande résolue ne prend plus de votes.
     post "/my/notebooks/requests/#{request.id}/vote"
     assert_equal 1, request.reload.votes_count

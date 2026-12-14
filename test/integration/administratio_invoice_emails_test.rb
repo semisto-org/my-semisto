@@ -1,6 +1,7 @@
 require "test_helper"
 
-# 2026-10-29 — l'écran et l'API du message des factures envoyées par e-mail.
+# 2026-10-29, les gestes v1 et l'API du message des factures envoyées par e-mail (l'écran est en React :
+# ses règles de lecture, d'aperçu et d'héritage se prouvent dans `api_my_administratif_factures_test.rb`).
 class AdministratioInvoiceEmailsTest < ActionDispatch::IntegrationTest
   setup do
     @user = users(:one)
@@ -18,35 +19,16 @@ class AdministratioInvoiceEmailsTest < ActionDispatch::IntegrationTest
     { "Authorization" => "Bearer #{token.raw_token}" }
   end
 
-  test "une ligne par structure et par pôle ; éditer crée le message du pôle, revenir le supprime" do
-    get administratio_invoice_emails_path
-    assert_response :success
-    assert_select "[data-testid=invoice-email-row]", minimum: 2
-
-    get administratio_edit_invoice_email_path(@structure, @pole)
-    assert_response :success
-    assert_select "[data-testid=invoice-email-subject][value=?]", "{document} · {structure}"
-    assert_select "[data-testid=invoice-email-preview]", text: /Facture 39/
-    assert_select "[data-testid=invoice-email-variables]", text: /\{paiement\}/
-
+  test "écrire un message de pôle depuis la v1 le crée, revenir au défaut le supprime (les deux gestes redirigent vers l'écran React)" do
     patch administratio_invoice_email_path(@structure, @pole),
           params: { invoice_email_template: { subject: "Votre plan {numero}", body: "<p>Bonjour {client}</p>" } }
     assert_redirected_to administratio_edit_invoice_email_path(@structure, @pole)
     template = @hub.invoice_email_templates.find_by!(structure: @structure, pole: @pole)
     assert_equal "Votre plan {numero}", template.subject
 
-    follow_redirect!
-    assert_select "[data-testid=invoice-email-preview]", text: /Votre plan 39/
-
     delete administratio_invoice_email_path(@structure, @pole)
     assert_redirected_to administratio_invoice_emails_path
     refute InvoiceEmailTemplate.exists?(template.id)
-  end
-
-  test "un pôle sans message propre part du message de la structure" do
-    @hub.invoice_email_templates.create!(structure: @structure, subject: "Structure {numero}", body: "<p>Général</p>")
-    get administratio_edit_invoice_email_path(@structure, @pole)
-    assert_select "[data-testid=invoice-email-subject][value=?]", "Structure {numero}"
   end
 
   test "l'API lit, écrit et supprime un message, et refuse une structure d'un autre hub" do

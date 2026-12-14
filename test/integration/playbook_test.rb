@@ -40,7 +40,7 @@ class PlaybookTest < ActionDispatch::IntegrationTest
 
   test "l'entrée Playbook de la barre du cadre mène à l'app" do
     connecter @admin
-    get edit_playbook_page_path(@publiee)
+    get edit_playbook_page_path(@publiee, ancienne: 1)
     assert_response :success
     assert_select "a[href='/app/playbook']"
   end

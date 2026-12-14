@@ -15,6 +15,8 @@ module MySemisto
         return redirect_to(my_semisto_path("/trainer"))
       end
 
+      return if redirige_vers_react
+
       @activities = accessible.all
       ids = @activities.map(&:id)
       @session_counts = MySemisto::AcademySessions.counts_for(ids)
@@ -24,9 +26,15 @@ module MySemisto
 
     def show
       activity = accessible.find(params[:id]) or raise ActiveRecord::RecordNotFound
-      if MySemisto::ActivityRights.for(current_member, activity).trainer_only?
+      rights = MySemisto::ActivityRights.for(current_member, activity)
+      if rights.trainer_only?
         return redirect_to(my_semisto_path("/trainer/#{activity.id}"))
       end
+
+      # Le dépôt de documents d'un formateur passe par l'envoi direct du membre
+      # (`training_document`, `ApiDirectUpload::MEMBER_PURPOSES`) : l'écran React
+      # (`DepotDocuments`) le porte, la fiche redirige pour lui aussi.
+      return if redirige_vers_react_sauf_ancienne(id: activity.id)
 
       load_fiche(activity)
     end

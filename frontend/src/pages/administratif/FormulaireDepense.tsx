@@ -1,10 +1,13 @@
 import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import {
-  chercherContacts,
+  chercherContacts, creerContact,
   chercherProjets,
   enregistrerDepense,
   messageRefus,
+  messageRefusMouvement,
+  messageRefusRapprochement,
+  rapprocherPiece,
   refusDe,
   retirerJustificatif,
   useFormulaireDepense,
@@ -16,6 +19,7 @@ import {
 } from "../../api/administratif";
 import { envoyerFichier } from "../../api/envoiDirect";
 import { focus } from "../academy/CadreAcademy";
+import { EditeurRiche } from "../messagerie/EditeurRiche";
 import { ChoixCherche } from "./ChoixCherche";
 
 // Le formulaire d'une dépense dans le tiroir (v1 `administratio/expenses/_form`) :
@@ -24,13 +28,14 @@ import { ChoixCherche } from "./ChoixCherche";
 // (« 1 234,56 », « 12.345,67 ») ; les lignes multi-taux, la ventilation par
 // projet et les justificatifs suivent. Rien ne part avant « Enregistrer ».
 
-export const champ = `min-h-11 w-full rounded-xl border bg-white px-3 text-[15px] text-loam-900 ${focus}`;
-export const etiquette = "flex min-w-0 flex-col gap-1 text-xs font-bold text-loam-600";
-export const secondaire = `inline-flex min-h-11 items-center rounded-full border border-loam-200 bg-white px-4 text-sm font-bold text-loam-800 ${focus}`;
+export const champ = `min-h-11 w-full rounded-xl border bg-white px-3 text-[15px] text-encre ${focus}`;
+export const etiquette = "flex min-w-0 flex-col gap-1 text-xs font-bold text-texte-discret";
+export const secondaire = `inline-flex min-h-11 items-center rounded-full border border-encre/10 bg-white px-4 text-sm font-bold text-encre ${focus}`;
 
 export function FormulaireDepense({
   id,
   dupliquer,
+  depuis = null,
   titreId,
   entete,
   onEnregistree,
@@ -38,29 +43,31 @@ export function FormulaireDepense({
 }: {
   id: number | null;
   dupliquer: number | null;
+  // Le mouvement dont on crée la dépense (Rapprochement) : la pièce s'y rapproche à l'enregistrement.
+  depuis?: number | null;
   titreId: string;
   entete: ReactNode;
-  onEnregistree: (fiche: FicheDepense, creee: boolean) => void;
+  onEnregistree: (fiche: FicheDepense, creee: boolean, rapprochement?: Rapprochee) => void;
   onAnnuler: () => void;
 }) {
-  const requete = useFormulaireDepense({ id, dupliquer });
-  const titre = id ? "Modifier la dépense" : dupliquer ? "Dupliquer la dépense" : "Nouvelle dépense";
+  const requete = useFormulaireDepense({ id, dupliquer, depuis });
+  const titre = id ? "Modifier la dépense" : dupliquer ? "Dupliquer la dépense" : depuis ? "Nouvelle dépense depuis un mouvement" : "Nouvelle dépense";
   return (
     <div className="flex flex-col">
-      <header className="sticky top-0 z-10 flex items-center justify-between gap-2 border-b border-loam-100 bg-white px-6 pb-3 pt-[max(1rem,env(safe-area-inset-top))]">
-        <h2 id={titreId} tabIndex={-1} className="m-0 text-lg font-black text-loam-900 focus:outline-none">
+      <header className="sticky top-0 z-10 flex items-center justify-between gap-2 border-b border-encre/7 bg-white px-6 pb-3 pt-[max(1rem,env(safe-area-inset-top))]">
+        <h2 id={titreId} tabIndex={-1} className="m-0 text-lg font-black text-encre focus:outline-none">
           {titre}
         </h2>
         {entete}
       </header>
       {requete.data ? (
-        <Champs key={`${id}-${dupliquer}`} id={id} initial={requete.data.valeurs} options={requete.data.options} onEnregistree={onEnregistree} onAnnuler={onAnnuler} />
+        <Champs key={`${id}-${dupliquer}-${depuis}`} id={id} depuis={id || dupliquer ? null : depuis} initial={requete.data.valeurs} options={requete.data.options} onEnregistree={onEnregistree} onAnnuler={onAnnuler} />
       ) : requete.isError ? (
         <p role="alert" className="m-0 px-6 py-5">
-          {messageRefus(refusDe(requete.error), "Impossible de charger le formulaire.")}
+          {messageRefusMouvement(refusDe(requete.error), "Impossible de charger le formulaire.")}
         </p>
       ) : (
-        <p role="status" className="m-0 px-6 py-5 text-loam-600">
+        <p role="status" className="m-0 px-6 py-5 text-texte-discret">
           Chargement…
         </p>
       )}
@@ -70,17 +77,22 @@ export function FormulaireDepense({
 
 type Options = NonNullable<ReturnType<typeof useFormulaireDepense>["data"]>["options"];
 
+// Le sort du rapprochement quand la pièce naît d'un mouvement.
+export type Rapprochee = { fait: true } | { fait: false; message: string };
+
 function Champs({
   id,
+  depuis,
   initial,
   options,
   onEnregistree,
   onAnnuler,
 }: {
   id: number | null;
+  depuis: number | null;
   initial: ValeursDepense;
   options: Options;
-  onEnregistree: (fiche: FicheDepense, creee: boolean) => void;
+  onEnregistree: (fiche: FicheDepense, creee: boolean, rapprochement?: Rapprochee) => void;
   onAnnuler: () => void;
 }) {
   const uid = useId();
@@ -135,11 +147,22 @@ function Champs({
         lines_attributes: v.lines.filter((l) => l.id || !l._destroy).map(({ id: lid, label, amount_euros, vat_rate, _destroy }) => ({ id: lid ?? undefined, label, amount_euros, vat_rate, _destroy: _destroy || undefined })),
         allocations_attributes: v.allocations.filter((a) => a.id || !a._destroy).map(({ id: aid, project_id, amount_euros, note, _destroy }) => ({ id: aid ?? undefined, project_id, amount_euros, note, _destroy: _destroy || undefined })),
       };
-      if (v.notes !== initial.notes) corps.notes = v.notes;
+      if (v.notes_editable !== false && v.notes_html !== initial.notes_html) corps.notes_html = v.notes_html;
       if (documents.length) corps.documents = documents;
       const fiche = await enregistrerDepense(id, corps);
+      // Née d'un mouvement : la pièce s'y rapproche tout de suite. Si le rapprochement
+      // est refusé, la dépense existe : on le dit, sans la recréer.
+      let rapprochement: Rapprochee | undefined;
+      if (depuis && id === null) {
+        try {
+          await rapprocherPiece(depuis, "Expense", fiche.id);
+          rapprochement = { fait: true };
+        } catch (err) {
+          rapprochement = { fait: false, message: messageRefusRapprochement(refusDe(err)) };
+        }
+      }
       client.invalidateQueries({ queryKey: ["administratif"] });
-      onEnregistree(fiche, id === null);
+      onEnregistree(fiche, id === null, rapprochement);
     } catch (err) {
       setEnvoi(false);
       setRefus(refusDe(err));
@@ -178,12 +201,17 @@ function Champs({
         {annonce}
       </p>
       {initial.verrouillee && (
-        <p className="m-0 rounded-xl bg-humus-50 px-4 py-3 text-sm text-humus-700">
+        <p className="m-0 rounded-xl bg-tuile-ble px-4 py-3 text-sm text-ton-attention">
           Cette pièce est dans un exercice clôturé : seuls le suivi du paiement et l'affectation (pôles, projets) se modifient encore.
         </p>
       )}
+      {depuis && (
+        <p className="m-0 rounded-xl bg-fond-vide px-4 py-3 text-sm text-encre-douce" data-testid="depuis-mouvement">
+          La dépense part des libellés, de la date et du montant du mouvement ; elle y sera rapprochée à l'enregistrement.
+        </p>
+      )}
       {refus && (
-        <div id={`${uid}-refus`} ref={alerte} tabIndex={-1} role="alert" className="rounded-xl bg-danger-50 px-4 py-3 text-sm font-bold text-danger-700 focus:outline-none">
+        <div id={`${uid}-refus`} ref={alerte} tabIndex={-1} role="alert" className="rounded-xl bg-tuile-rose px-4 py-3 text-sm font-bold text-ton-erreur focus:outline-none">
           {messageRefus(refus)}
         </div>
       )}
@@ -225,6 +253,7 @@ function Champs({
             valeur={v.supplier_contact_id}
             libelle={v.supplier_contact}
             chercher={chercherContacts}
+            creer={creerContact}
             vide="Aucun contact"
             etiquette="Contact fournisseur"
             invalide={invalide("supplier_contact")}
@@ -238,9 +267,9 @@ function Champs({
       </div>
 
       <fieldset className="m-0 grid gap-4 border-0 p-0 sm:grid-cols-2">
-        <legend className="mb-2 p-0 text-sm font-black text-loam-900">Montant</legend>
+        <legend className="mb-2 p-0 text-sm font-black text-encre">Montant</legend>
         <div className="flex flex-col gap-1 sm:col-span-2">
-          <span className="text-xs font-bold text-loam-600" id={`${uid}-mode`}>
+          <span className="text-xs font-bold text-texte-discret" id={`${uid}-mode`}>
             Le montant saisi est
           </span>
           <div role="radiogroup" aria-labelledby={`${uid}-mode`} className="flex flex-wrap gap-2">
@@ -248,7 +277,7 @@ function Champs({
               [false, "Hors TVA"],
               [true, "TVA comprise"],
             ].map(([valeur, libelle]) => (
-              <label key={String(valeur)} className="inline-flex min-h-11 items-center gap-2 rounded-full border border-loam-200 px-3 text-sm text-loam-800 has-[:checked]:border-[var(--color-pole-heroes)] has-[:checked]:font-bold">
+              <label key={String(valeur)} className="inline-flex min-h-11 items-center gap-2 rounded-full border border-encre/10 px-3 text-sm text-encre has-[:checked]:border-[var(--color-pole-heroes)] has-[:checked]:font-bold">
                 <input type="radio" name={`${uid}-tvac`} checked={v.vat_included === valeur} onChange={() => poser("vat_included", valeur as boolean)} className="h-4 w-4 accent-[var(--color-pole-heroes)]" />
                 {libelle as string}
               </label>
@@ -265,10 +294,10 @@ function Champs({
             value={v.amount_euros}
             onChange={(e) => poser("amount_euros", e.target.value)}
             disabled={lignes.length > 0}
-            className={`${champ} tabular-nums disabled:bg-loam-50 disabled:text-loam-600`}
+            className={`${champ} tabular-nums disabled:bg-fond-vide disabled:text-texte-discret`}
             {...aria("amount_euros", "amount_excl_vat_euros")}
           />
-          {lignes.length > 0 && <span className="font-normal text-loam-600">Avec des lignes, ce sont elles qui font le montant.</span>}
+          {lignes.length > 0 && <span className="font-normal text-texte-discret">Avec des lignes, ce sont elles qui font le montant.</span>}
         </label>
         <Choix libelle="Taux de TVA" valeur={v.vat_rate} options={options.taux} onChange={(x) => poser("vat_rate", x)} />
         <Choix libelle="Zone de facturation" valeur={v.billing_zone} options={options.zones} onChange={(x) => poser("billing_zone", x)} />
@@ -277,11 +306,11 @@ function Champs({
       </fieldset>
 
       <fieldset className="m-0 flex flex-col gap-2 border-0 p-0">
-        <legend className="mb-2 p-0 text-sm font-black text-loam-900">Lignes à plusieurs taux</legend>
-        {lignes.length === 0 && <p className="m-0 text-sm text-loam-700">Une seule ligne : le montant et le taux ci-dessus.</p>}
+        <legend className="mb-2 p-0 text-sm font-black text-encre">Lignes à plusieurs taux</legend>
+        {lignes.length === 0 && <p className="m-0 text-sm text-encre-douce">Une seule ligne : le montant et le taux ci-dessus.</p>}
         {v.lines.map((l, i) =>
           l._destroy ? null : (
-            <div key={l.id ?? `n${i}`} data-rangee="" className="grid gap-2 rounded-xl border border-loam-100 p-3 sm:grid-cols-[2fr_1fr_1fr_auto]">
+            <div key={l.id ?? `n${i}`} data-rangee="" className="grid gap-2 rounded-xl border border-encre/7 p-3 sm:grid-cols-[2fr_1fr_1fr_auto]">
               <label className={etiquette}>
                 Libellé de la ligne
                 <input value={l.label} onChange={(e) => changerLigne(i, { label: e.target.value })} className={champ} />
@@ -317,12 +346,12 @@ function Champs({
 
       {options.poles.length > 0 && (
         <fieldset className="m-0 border-0 p-0">
-          <legend className="mb-1 p-0 text-sm font-black text-loam-900">Pôles</legend>
+          <legend className="mb-1 p-0 text-sm font-black text-encre">Pôles</legend>
           <div className="flex flex-wrap gap-x-4">
             {options.poles.map((p) => {
               const coche = v.pole_ids.includes(p.cle);
               return (
-                <label key={p.cle} className="inline-flex min-h-11 items-center gap-2 text-sm text-loam-800">
+                <label key={p.cle} className="inline-flex min-h-11 items-center gap-2 text-sm text-encre">
                   <input
                     type="checkbox"
                     checked={coche}
@@ -338,11 +367,11 @@ function Champs({
       )}
 
       <fieldset className="m-0 flex flex-col gap-2 border-0 p-0">
-        <legend className="mb-2 p-0 text-sm font-black text-loam-900">Ventilation par projet</legend>
-        {ventilations.length === 0 && <p className="m-0 text-sm text-loam-700">Aucun projet.</p>}
+        <legend className="mb-2 p-0 text-sm font-black text-encre">Ventilation par projet</legend>
+        {ventilations.length === 0 && <p className="m-0 text-sm text-encre-douce">Aucun projet.</p>}
         {v.allocations.map((a, i) =>
           a._destroy ? null : (
-            <div key={a.id ?? `n${i}`} data-rangee="" className="grid gap-2 rounded-xl border border-loam-100 p-3 sm:grid-cols-[2fr_1fr_auto]">
+            <div key={a.id ?? `n${i}`} data-rangee="" className="grid gap-2 rounded-xl border border-encre/7 p-3 sm:grid-cols-[2fr_1fr_auto]">
               <ChoixProjet ventilation={a} ligne={ventilations.length > 1 ? ventilations.indexOf(a) + 1 : undefined} onChoisir={(project_id, projet) => changerVentilation(i, { project_id, projet })} />
               <label className={etiquette}>
                 Montant HT
@@ -360,7 +389,7 @@ function Champs({
       </fieldset>
 
       <fieldset className="m-0 grid gap-4 border-0 p-0 sm:grid-cols-2">
-        <legend className="mb-2 p-0 text-sm font-black text-loam-900">Paiement</legend>
+        <legend className="mb-2 p-0 text-sm font-black text-encre">Paiement</legend>
         <Choix libelle="Mode de paiement" valeur={v.payment_type} options={options.paiements} onChange={(x) => poser("payment_type", x)} />
         <label className={etiquette}>
           Date de facture
@@ -370,14 +399,14 @@ function Champs({
           Date de paiement
           <input type="date" value={v.payment_date ?? ""} onChange={(e) => poser("payment_date", e.target.value || null)} className={champ} {...aria("payment_date")} />
         </label>
-        <label className="inline-flex min-h-11 items-center gap-2 self-end text-sm text-loam-800">
+        <label className="inline-flex min-h-11 items-center gap-2 self-end text-sm text-encre">
           <input type="checkbox" checked={v.reimbursed} onChange={(e) => poser("reimbursed", e.target.checked)} className="h-5 w-5 accent-[var(--color-pole-heroes)]" />
           Remboursée
         </label>
       </fieldset>
 
       <fieldset className="m-0 flex flex-col gap-2 border-0 p-0">
-        <legend className="mb-2 p-0 text-sm font-black text-loam-900">Justificatifs</legend>
+        <legend className="mb-2 p-0 text-sm font-black text-encre">Justificatifs</legend>
         {v.justificatifs.length > 0 && (
           <ul className="m-0 flex list-none flex-col gap-1 p-0">
             {v.justificatifs.map((j) => (
@@ -392,19 +421,25 @@ function Champs({
         )}
         <label className={etiquette}>
           Ajouter des justificatifs
-          <input type="file" data-ajouter="" multiple onChange={(e) => setFichiers(Array.from(e.target.files ?? []))} className={`min-h-11 text-sm text-loam-800 ${focus}`} />
+          <input type="file" data-ajouter="" multiple onChange={(e) => setFichiers(Array.from(e.target.files ?? []))} className={`min-h-11 text-sm text-encre ${focus}`} />
         </label>
         {fichiers.length > 0 && (
-          <p className="m-0 text-xs text-loam-600">{fichiers.length === 1 ? `1 fichier sera joint : ${fichiers[0]!.name}` : `${fichiers.length} fichiers seront joints.`}</p>
+          <p className="m-0 text-xs text-texte-discret">{fichiers.length === 1 ? `1 fichier sera joint : ${fichiers[0]!.name}` : `${fichiers.length} fichiers seront joints.`}</p>
         )}
       </fieldset>
 
-      <label className={etiquette}>
-        Notes
-        <textarea value={v.notes} onChange={(e) => poser("notes", e.target.value)} rows={4} className={`${champ} py-2`} />
-      </label>
+      <div className="flex flex-col gap-1">
+        <span id={`${uid}-notes`} className="text-xs font-bold text-texte-discret">Notes</span>
+        {v.notes_editable === false ? (
+          <p className="m-0 rounded-xl border border-encre/10 bg-fond-vide px-4 py-3 text-sm text-encre-douce">
+            Les notes de cette pièce portent un élément que cet éditeur ne sait pas garder (une vidéo ou un cadre intégré) : elles restent telles quelles.
+          </p>
+        ) : (
+          <EditeurRiche id={`${uid}-notes-editeur`} label="Notes" labelledBy={`${uid}-notes`} avance initial={v.notes_html ?? ""} onChange={(html) => poser("notes_html", html)} />
+        )}
+      </div>
 
-      <div className="sticky bottom-0 -mx-6 flex flex-wrap gap-2 border-t border-loam-100 bg-white px-6 py-3">
+      <div className="sticky bottom-0 -mx-6 flex flex-wrap gap-2 border-t border-encre/7 bg-white px-6 py-3">
         <button type="submit" aria-disabled={envoi || undefined} className={`inline-flex min-h-11 items-center rounded-full bg-[var(--color-pole-heroes)] px-5 text-sm font-bold text-white aria-disabled:opacity-50 ${focus}`}>
           {envoi ? "Enregistrement…" : "Enregistrer"}
         </button>

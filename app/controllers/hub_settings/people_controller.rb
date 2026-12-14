@@ -9,9 +9,10 @@ module HubSettings
     # garde : on retire la pastille, pas la fonctionnalité.
     MANAGEABLE_INTERFACES = InterfaceGrant::GERABLES_DEPUIS_LE_HUB
 
+    # La liste est en React (`/app/hub/reglages/personnes`) ; les gestes (POST, PATCH, DELETE) restent ici.
+    # La vue v1 reste en place : plus aucune route GET ne la rend, ses gestes redirigent vers l'écran React.
     def index
-      @memberships = current_hub.memberships.includes(user: :interface_grants).order("users.first_name", "users.last_name")
-      @manageable_interfaces = MANAGEABLE_INTERFACES
+      redirige_vers_react
     end
 
     # #812 — on invite PLUSIEURS personnes d'un coup, avec un mot d'accompagnement,

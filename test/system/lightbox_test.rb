@@ -16,7 +16,7 @@ class LightboxTest < ApplicationSystemTestCase
 
   test "clicking an image opens the lightbox preview" do
     sign_in_as @user
-    visit vault_path(@vault)
+    visit vault_path(@vault, ancienne: 1)
     assert_selector "[data-testid=vault-preview]", count: 2
     assert_no_selector "[data-testid=lightbox-modal]:not([hidden])"
 
@@ -32,7 +32,7 @@ class LightboxTest < ApplicationSystemTestCase
 
   test "arrows walk through the previewable files and report the position" do
     sign_in_as @user
-    visit vault_path(@vault)
+    visit vault_path(@vault, ancienne: 1)
     first("[data-testid=vault-preview]").click
     assert_selector "[data-testid=lightbox-modal]:not([hidden])", wait: ATTENTE_SERVEUR
 
@@ -61,7 +61,7 @@ class LightboxTest < ApplicationSystemTestCase
 
   test "the preview offers full size and download for the file on screen" do
     sign_in_as @user
-    visit vault_path(@vault)
+    visit vault_path(@vault, ancienne: 1)
     first("[data-testid=vault-preview]").click
     assert_selector "[data-testid=lightbox-modal]:not([hidden])", wait: ATTENTE_SERVEUR
 
@@ -82,7 +82,7 @@ class LightboxTest < ApplicationSystemTestCase
     @pdf.recordable.file.purge
     @pdf.destroy!
     sign_in_as @user
-    visit vault_path(@vault)
+    visit vault_path(@vault, ancienne: 1)
     first("[data-testid=vault-preview]").click
     assert_selector "[data-testid=lightbox-modal]:not([hidden])", wait: ATTENTE_SERVEUR
 

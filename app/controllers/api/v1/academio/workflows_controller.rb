@@ -10,6 +10,12 @@ module Api
       class WorkflowsController < BaseController
         before_action :set_type
 
+        # Le message d'un email garde ses fichiers joints (l'éditeur de l'écran) :
+        # gardés, neufs (envoi direct) ou retirés, comme un message de projet.
+        rescue_from ApiDirectUpload::Refused do |e|
+          render_error(e.code, :unprocessable_content, field: "body")
+        end
+
         def show
           render json: { workflow: serialize_workflow }
         end
@@ -27,14 +33,23 @@ module Api
 
         def create_step
           step = @type.workflow_steps.new(step_params)
-          step.position = (@type.workflow_steps.where(phase: step.phase).maximum(:position) || -1) + 1
-          step.save!
+          after = nil
+          if params[:insert_after_id].present?
+            # Le « + » entre deux étapes (v1 `place_new_step`) : l'étape d'avant doit
+            # être de CE type (donc de ce hub) ; sinon 422, jamais une fuite.
+            after = @type.workflow_steps.find_by(id: params[:insert_after_id])
+            return render_error("invalid_insert_after", :unprocessable_content, field: "insert_after_id") unless after
+          end
+          WorkflowStep.transaction do
+            place_new_step(step, after)
+            step.save!
+          end
           render json: { step: serialize_step(step) }, status: :created
         end
 
         def update_step
           step = find_step
-          step.update!(step_params)
+          step.update!(step_params(step))
           render json: { step: serialize_step(step.reload) }
         end
 
@@ -74,14 +89,46 @@ module Api
 
         private
 
+        # La neuve se glisse juste après `after` si elle est dans la même phase ;
+        # sinon, en fin de phase. Les positions de la phase sont renumérotées.
+        def place_new_step(step, after)
+          siblings = @type.workflow_steps.where(phase: step.phase).order(:position, :id).to_a
+          index = after && siblings.include?(after) ? siblings.index(after) + 1 : siblings.size
+          siblings.insert(index, step)
+          siblings.each_with_index do |s, i|
+            s.persisted? ? (s.update_column(:position, i) unless s.position == i) : s.position = i
+          end
+        end
+
         def set_type = @type = Current.hub.training_types.find(params[:type_id])
         def find_step = @type.workflow_steps.find(params[:id])
 
-        def step_params
+        def step_params(step = nil)
           params.permit(:title, :phase, :anchor, :offset_days, :at_time,
                         actions: [ :id, :_destroy, :kind, :position, :title, :assignee_role, :due_offset_days,
                                    :auto_check, :subject, :body, :send_mode, :catch_up, :duration_minutes, { recipients: [] } ])
                 .tap { |p| p[:actions_attributes] = p.delete(:actions) if p.key?(:actions) }
+                .tap { |p| p[:actions_attributes] = actions_normalisees(p[:actions_attributes]).map { |a| corps_avec_pieces(a, step) } if p.key?(:actions_attributes) }
+        end
+
+        # Les actions arrivent en tableau ou en forme indexée ({ "0" => {...} }) :
+        # on les ramène toujours à un tableau pour que la garde des pièces
+        # s'applique aux deux formes.
+        def actions_normalisees(brut)
+          liste = brut.respond_to?(:values) ? brut.values : Array(brut)
+          liste.select { |a| a.respond_to?(:key?) }
+        end
+
+        # Le message d'une action : ses pièces gardées (celles de CETTE action),
+        # neuves ou retirées.
+        def corps_avec_pieces(action, step)
+          gardee = step && action[:id].present? ? step.actions.find_by(id: action[:id]) : nil
+          exiger_corps_relisible!("body_not_editable", "body", action.key?(:body), gardee&.body) if gardee
+          return action unless action[:body].present?
+
+          action[:body] = CorpsRicheAvecPieces.resoudre(action[:body].to_s, user: Current.user, hub: Current.hub,
+                                                        existants: CorpsRicheAvecPieces.sgids_de(gardee&.body))
+          action
         end
 
         def serialize_workflow

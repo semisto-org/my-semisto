@@ -18,29 +18,29 @@ class ProjectIconWebTest < ActionDispatch::IntegrationTest
   end
 
   test "sans image, la carte et le menu de saut gardent leur pastille, l'en-tête rien" do
-    get projects_path
+    get projects_path(ancienne: 1)
     assert_response :success
     # La carte ET le menu de saut passent par le registre — au moins deux replis,
     # aucune image.
     assert_select "[data-testid=project-icon-fallback]", minimum: 2
     assert_select "[data-testid=project-icon-image]", 0
 
-    get project_path(@project)
+    get project_path(@project, ancienne: 1)
     assert_response :success
     assert_select "[data-testid=project-header-icon]", 0
   end
 
   # 2026-10-28 — l'image quitte le ··· pour « Réglages du projet ».
   test "les réglages du projet offrent l'upload, et le retrait seulement s'il y a une image" do
-    get project_path(@project)
+    get project_path(@project, ancienne: 1)
     assert_select "[data-testid=project-icon-input]", 0
 
-    get edit_project_path(@project)
+    get edit_project_path(@project, ancienne: 1)
     assert_select "form[enctype='multipart/form-data'] [data-testid=project-icon-input]", 1
     assert_select "[data-testid=project-icon-remove]", 0
 
     @project.icon.attach(io: file_fixture("avatar.png").open, filename: "logo.png", content_type: "image/png")
-    get edit_project_path(@project)
+    get edit_project_path(@project, ancienne: 1)
     assert_select "[data-testid=project-icon-input]", 1
     assert_select "input[type=checkbox][name='project[remove_icon]'][data-testid=project-icon-remove]", 1
   end
@@ -58,13 +58,13 @@ class ProjectIconWebTest < ActionDispatch::IntegrationTest
     assert_redirected_to project_path(@project)
     assert @project.reload.icon.attached?, "l'image doit être attachée au projet"
 
-    get projects_path
+    get projects_path(ancienne: 1)
     assert_response :success
     # Carte + menu de saut : l'image du registre, avec son repli rendu en dessous
     # (révélé par avatar_controller si le chargement échoue côté client).
     assert_select "[data-testid=project-icon-image]", minimum: 2
 
-    get project_path(@project)
+    get project_path(@project, ancienne: 1)
     assert_response :success
     assert_select "[data-testid=project-header-icon]", 1
     assert_select "[data-testid=project-header-icon] img[alt=?]", "Verger"
@@ -77,7 +77,7 @@ class ProjectIconWebTest < ActionDispatch::IntegrationTest
     assert_response :redirect
     assert_not @project.reload.icon.attached?, "l'image doit être purgée"
 
-    get projects_path
+    get projects_path(ancienne: 1)
     assert_select "[data-testid=project-icon-image]", 0
     assert_select "[data-testid=project-icon-fallback]", minimum: 2
   end

@@ -49,14 +49,11 @@ class AcademioEmailsTest < ActionDispatch::IntegrationTest
     assert_not AcademyEmailDelivery.record_once!(participant: participant, kind: "confirmation")
   end
 
-  test "les cases d'emails du type se règlent depuis l'écran gabarit" do
+  # Les cases se lisent sur la fiche React (api_my_academy_types_test : `emails`) ; l'écriture v1 reste servie.
+  test "les cases d'emails du type se règlent par l'écriture du gabarit" do
     sign_in_as @user
     post switch_hub_path(@hub)
     InterfaceGrant.create!(user: @user, interface: "academio", hub: @hub)
-    get edit_academio_type_path(@type)
-    assert_response :success
-    assert_select "[data-testid=tt-emails]"
-    assert_select "[data-testid=email-confirmation]"
 
     patch academio_type_path(@type), params: { training_type: {
       name: @type.name, email_settings: { confirmation: "1", reminder: "0", balance: "1", feedback: "0" }

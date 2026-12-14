@@ -17,7 +17,7 @@ class TodolistTitleEditTest < ApplicationSystemTestCase
   end
 
   test "double-cliquer le nom l'ouvre en édition, et le champ REMPLACE le nom" do
-    visit todolist_path(@liste)
+    visit todolist_path(@liste, ancienne: 1)
     assert_selector "[data-testid=todolist-title]", text: "Semis"
     assert_no_selector "[data-testid=todolist-title-field]", visible: true
 
@@ -28,14 +28,17 @@ class TodolistTitleEditTest < ApplicationSystemTestCase
   end
 
   test "renommer et enregistrer : on reste sur la page de la liste, avec le nouveau nom" do
-    visit todolist_path(@liste)
+    visit todolist_path(@liste, ancienne: 1)
     find("[data-testid=todolist-title]").double_click
 
     find("[data-testid=todolist-title-field]").fill_in with: "Semis d'automne"
     find("[data-testid=todolist-title-submit]").click
 
-    assert_selector "[data-testid=todolist-title]", text: "Semis d'automne"
-    assert_current_path todolist_path(@liste)
+    # « On reste sur la page de la liste » : celle de l'écran React, vers laquelle l'app redirige
+    # la page v1 de la liste. Le nom neuf se relit ensuite sur la page v1 (`?ancienne=1`).
+    assert_current_path %r{\A/app/projets/#{@project.id}/todolists/#{@liste.id}}, wait: ATTENTE_SERVEUR
     assert_eventually("Semis d'automne") { @liste.reload.title }
+    visit todolist_path(@liste, ancienne: 1)
+    assert_selector "[data-testid=todolist-title]", text: "Semis d'automne"
   end
 end

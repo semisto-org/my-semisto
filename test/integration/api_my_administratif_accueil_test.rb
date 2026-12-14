@@ -108,6 +108,23 @@ class ApiMyAdministratifAccueilTest < ActionDispatch::IntegrationTest
     assert_match "quarter=", tva["url"]
   end
 
+  test "aucun lien de l'accueil ne mène à une page v1 : un exercice à clôturer et une recette à encaisser s'ouvrent en React" do
+    ancien = @hub.fiscal_years.create!(structure: @asbl, starts_on: Date.new(2019, 1, 1), ends_on: Date.new(2019, 12, 31))
+    encaisser = recette("Atelier", 500, status: "confirmed")
+    a = lire
+    cloture = a.dig("a_traiter", "lignes").find { |l| l["cle"] == "exercices_a_cloturer" }
+    assert_match %r{\A/app/administratif/exercices\?}, cloture["url"]
+    assert_match "fiche=#{ancien.id}", cloture["url"]
+    piece = a.dig("en_suspens", "a_encaisser", "pieces").find { |p| p["id"] == encaisser.id }
+    assert_match %r{\A/app/administratif/recettes\?}, piece["url"]
+    assert_match "piece=#{encaisser.id}", piece["url"]
+    urls = []
+    collecter = ->(n) { n.is_a?(Hash) ? n.each { |k, v| k == "url" && v.is_a?(String) ? urls << v : collecter.(v) } : (n.is_a?(Array) && n.each { |x| collecter.(x) }) }
+    collecter.(a)
+    assert_not_empty urls
+    assert urls.none? { |u| u.start_with?("/administratio") }, urls.grep(%r{\A/administratio}).inspect
+  end
+
   test "une structure choisie restreint chaque chiffre ; celle d'un autre hub ne sélectionne rien" do
     recette("Asbl", 100, status: "confirmed")
     recette("Yggdrasil", 300, status: "confirmed", structure: @yggdrasil)
@@ -142,7 +159,7 @@ class ApiMyAdministratifAccueilTest < ActionDispatch::IntegrationTest
     get administratio_overview_path(structure_id: @yggdrasil.id)
     assert_redirected_to "/app/administratif?structure_id=#{@yggdrasil.id}"
     # La barre v1 mène à l'accueil v2, la structure regardée avec.
-    get administratio_caisse_path(structure_id: @yggdrasil.id)
+    get administratio_deadlines_path(structure_id: @yggdrasil.id, ancienne: 1)
     assert_select "[data-testid=administratio-barre] a[href='/app/administratif?structure_id=#{@yggdrasil.id}']"
 
     tous = lire(exercice: "tous")

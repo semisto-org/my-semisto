@@ -17,7 +17,7 @@ class NotifLineTest < ApplicationSystemTestCase
 
   test "a notification line shows the actor avatar and a ••• menu" do
     sign_in_as @one
-    visit root_path
+    visit root_path(ancienne: 1)
     # Ouvrir la sidebar via l'événement réel (celui de Shift+S / du bouton opener) —
     # le clic Capybara sur le bouton fixe n'est pas fiable sous selenium.
     page.execute_script("document.dispatchEvent(new CustomEvent('notifications-sidebar:toggle'))")

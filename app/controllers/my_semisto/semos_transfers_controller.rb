@@ -13,6 +13,8 @@ module MySemisto
 
     def new
       return redirect_to(my_semisto_semos_path) unless @wallet
+      return if redirige_vers_react
+
       @recipient_id = params[:a].to_i if params[:a].present?
     end
 

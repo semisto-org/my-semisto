@@ -21,7 +21,10 @@ class AcademyRegistrationResource
       {
         registration: {
           id: recording.id,
-          session: { id: list.id, name: recording.bucket.name, url: "/app/academy/sessions/#{list.id}" },
+          # Pour un outil Participants hors session, `url` est la liste du projet (`outil` dit le projet).
+          session: { id: list.id, name: recording.bucket.name,
+                     url: recording.bucket.academy? ? "/app/academy/sessions/#{list.id}" : "/app/projets/#{recording.bucket_id}/participants/#{list.id}" },
+          outil: recording.bucket.academy? ? nil : { projet: { id: recording.bucket_id, nom: recording.bucket.name }, titre: list.title.presence || I18n.t("academio.participants_title") },
           writable: writable,
           contact: {
             id: contact.id,

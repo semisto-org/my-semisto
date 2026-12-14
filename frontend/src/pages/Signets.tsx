@@ -76,20 +76,20 @@ export function Signets() {
 
   return (
     <div className="flex min-w-0 max-w-3xl flex-col gap-5">
-      <h1 ref={h1} tabIndex={-1} className="m-0 text-[clamp(2rem,6vw,2.9rem)] font-black leading-tight text-brand-600 focus:outline-none">
+      <h1 ref={h1} tabIndex={-1} className="m-0 text-[clamp(2rem,6vw,2.9rem)] font-black leading-tight text-encre focus:outline-none">
         Signets
       </h1>
-      <p role="status" className="m-0 text-[15px] font-bold text-lichen-700 empty:sr-only" data-testid="signets-annonce">
+      <p role="status" className="m-0 text-[15px] font-bold text-ton-succes empty:sr-only" data-testid="signets-annonce">
         {annonce}
       </p>
       {refus && (
-        <p key={refusKey} role="alert" className="m-0 font-bold text-danger-700">
+        <p key={refusKey} role="alert" className="m-0 font-bold text-alerte">
           {refus}
         </p>
       )}
 
       {requete.isPending ? (
-        <p role="status" className="m-0 text-loam-600">
+        <p role="status" className="m-0 text-texte-discret">
           Chargement…
         </p>
       ) : !signets ? (
@@ -98,20 +98,20 @@ export function Signets() {
           <button
             type="button"
             onClick={() => void requete.refetch()}
-            className={`inline-flex min-h-11 items-center rounded-full bg-brand-600 px-4 font-bold text-white ${focus}`}
+            className={`inline-flex min-h-11 items-center rounded-full bg-encre px-4 font-bold text-white ${focus}`}
           >
             Réessayer
           </button>
         </div>
       ) : signets.length === 0 ? (
-        <p className={`${carte} m-0 p-5 text-loam-700`} data-testid="signets-vide">
+        <p className={`${carte} m-0 p-5 text-encre-douce`} data-testid="signets-vide">
           Aucun signet. Pose-en un depuis le menu ••• d'un message, d'une tâche ou d'un commentaire : il t'attendra ici.
         </p>
       ) : (
         <>
           {signets.length > 1 && (
             <div className="flex min-w-0 flex-col gap-1">
-              <label htmlFor={idFiltre} className="text-sm font-bold text-loam-800">
+              <label htmlFor={idFiltre} className="text-sm font-bold text-encre">
                 Chercher dans mes signets
               </label>
               <input
@@ -120,34 +120,34 @@ export function Signets() {
                 value={texte}
                 onChange={(e) => setTexte(e.target.value)}
                 aria-describedby={`${idFiltre}-compte`}
-                className={`min-h-11 w-full rounded-xl border border-loam-900/20 bg-white px-3 text-[15px] text-loam-900 ${focus}`}
+                className={`min-h-11 w-full rounded-xl border border-filet-champ bg-white px-3 text-[15px] text-encre ${focus}`}
                 data-testid="signets-filtre"
               />
-              <p id={`${idFiltre}-compte`} className="m-0 text-sm text-loam-600" aria-live="polite">
+              <p id={`${idFiltre}-compte`} className="m-0 text-sm text-texte-discret" aria-live="polite">
                 {texte.trim() ? `${visibles.length} signet${visibles.length > 1 ? "s" : ""} sur ${signets.length}` : `${signets.length} signets`}
               </p>
             </div>
           )}
           {visibles.length === 0 ? (
-            <p className="m-0 text-loam-700">Aucun signet ne correspond à « {texte.trim()} ».</p>
+            <p className="m-0 text-encre-douce">Aucun signet ne correspond à « {texte.trim()} ».</p>
           ) : (
             <ul className={`${carte} m-0 flex list-none flex-col p-1`} aria-label="Mes signets" data-testid="signets-liste">
               {visibles.map((b) => (
-                <li key={b.id} className="flex min-w-0 items-center gap-2 border-b border-loam-900/5 px-2 py-1 last:border-0" data-testid="signet">
+                <li key={b.id} className="flex min-w-0 items-center gap-2 border-b border-encre/5 px-2 py-1 last:border-0" data-testid="signet">
                   <a
                     id={lien(b)}
                     href={ouvrirRecording(b.id)}
-                    className={`flex min-h-11 min-w-0 flex-1 flex-col justify-center rounded-xl px-2 py-1 no-underline hover:bg-loam-900/5 ${focus}`}
+                    className={`flex min-h-11 min-w-0 flex-1 flex-col justify-center rounded-xl px-2 py-1 no-underline hover:bg-survol-liste ${focus}`}
                   >
-                    <span className="break-words font-bold text-loam-900">{nom(b)}</span>
-                    <span className="text-sm text-loam-600">{[b.title?.trim() ? b.type_label : null, b.project].filter(Boolean).join(" · ")}</span>
+                    <span className="break-words font-bold text-encre">{nom(b)}</span>
+                    <span className="text-sm text-texte-discret">{[b.title?.trim() ? b.type_label : null, b.project].filter(Boolean).join(" · ")}</span>
                   </a>
                   <button
                     type="button"
                     onClick={() => retirerSignet(b)}
                     aria-disabled={retirer.isPending}
                     aria-label={`Retirer « ${nom(b)} » des signets`}
-                    className={`inline-flex h-11 min-w-11 flex-none items-center justify-center rounded-full px-3 text-sm font-bold text-loam-700 ring-1 ring-inset ring-loam-900/15 hover:bg-loam-900/5 hover:text-danger-700 aria-disabled:opacity-60 ${focus}`}
+                    className={`inline-flex h-11 min-w-11 flex-none items-center justify-center rounded-full px-3 text-sm font-bold text-encre-douce ring-1 ring-inset ring-encre/15 hover:bg-survol-liste hover:text-alerte aria-disabled:opacity-60 ${focus}`}
                   >
                     Retirer
                   </button>

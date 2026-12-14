@@ -3,7 +3,9 @@
 # aucun taux pays en dur dans les modèles (Expense/Revenue lisent le hub).
 module HubSettings
   class FiscalityController < BaseController
-    def show; end
+    def show
+      redirige_vers_react
+    end
 
     def update
       if current_hub.update(fiscality_params)

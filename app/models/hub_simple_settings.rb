@@ -118,9 +118,9 @@ class HubSimpleSettings
       proposed_on: skill.created_at.to_date.iso8601,
       updated_on: skill.updated_at.to_date.iso8601,
       body_html: body ? body.to_html : "",
-      # Une pièce jointe dans le corps : cet écran ne sait pas la garder, on
-      # l'édite alors dans l'ancienne interface.
-      v1_edit_url: body && body.attachables.any? ? ROUTES.edit_hub_settings_nova_skill_path(skill) : nil
+      # Le corps tel que l'éditeur le reprend, pièces jointes décrites. Nil quand il porte un
+      # élément que l'éditeur ne sait pas garder : il se lit alors tel quel, sans se réécrire.
+      body_source_html: (CorpsRicheAvecPieces.source_html(skill.body) if EditeurRiche.relisible_avec_pieces?(skill.body))
     }
   end
 

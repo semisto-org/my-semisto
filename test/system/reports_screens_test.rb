@@ -69,19 +69,19 @@ class ReportsScreensTest < ApplicationSystemTestCase
 
   test "every report screen renders with real content" do
     sign_in_as @user
-    visit reports_path
+    visit reports_path(ancienne: 1)
 
     # Les rapports « par personne » aussi (`/app/rapports/taches` et `/activite`).
     # La Frise et le rapport Finances vivent en React (`/app/rapports/frise`,
     # `/app/rapports/finances`) : leurs anciennes adresses redirigent, leurs
     # chiffres sont prouvés par l'API et par vitest.
     {
-      "reports-index" => reports_path,
-      "upcoming" => upcoming_report_path,
-      "overdue" => overdue_report_path,
-      "unassigned" => unassigned_report_path,
-      "throughput" => throughput_report_path,
-      "timesheets" => timesheets_report_path
+      "reports-index" => reports_path(ancienne: 1),
+      "upcoming" => upcoming_report_path(ancienne: 1),
+      "overdue" => overdue_report_path(ancienne: 1),
+      "unassigned" => unassigned_report_path(ancienne: 1),
+      "throughput" => throughput_report_path(ancienne: 1),
+      "timesheets" => timesheets_report_path(ancienne: 1)
     }.each do |name, path|
       visit path
       # La barre de rapports est le fil conducteur : sa présence prouve que
@@ -96,7 +96,7 @@ class ReportsScreensTest < ApplicationSystemTestCase
 
   test "the timesheets screen splits billable from volunteer" do
     sign_in_as @user
-    visit timesheets_report_path
+    visit timesheets_report_path(ancienne: 1)
 
     assert_selector "[data-testid=total-hours]", text: /15,75|15.75/
     assert_selector "[data-testid=billable-hours]", text: /10,75|10.75/

@@ -15,13 +15,13 @@ export function SettingsHome() {
     <CadreReglages titre="Général" ecran="general" admin={admin} requete={query}>
       {(d) => (
         <>
-          <p className="m-0 max-w-2xl text-loam-700">Tout ce qui ne concerne que ce hub, rangé par thème. Choisis une section pour la régler.</p>
+          <p className="m-0 max-w-2xl text-encre-douce">Tout ce qui ne concerne que ce hub, rangé par thème. Choisis une section pour la régler.</p>
           {d.navigation.map((group) => {
             const entries = group.entrees.filter((e) => e.cle !== "general");
             if (entries.length === 0) return null;
             return (
               <section key={group.cle} aria-labelledby={`settings-home-${group.cle}`} className="flex min-w-0 flex-col gap-3" data-testid={`settings-home-${group.cle}`}>
-                <h2 id={`settings-home-${group.cle}`} className="m-0 text-lg font-black text-loam-900">
+                <h2 id={`settings-home-${group.cle}`} className="m-0 text-lg font-black text-encre">
                   {group.libelle}
                 </h2>
                 <ul className="m-0 grid list-none gap-3 p-0 sm:grid-cols-2 xl:grid-cols-3">
@@ -36,9 +36,9 @@ export function SettingsHome() {
                           aria-label={state ? `${e.libelle}, ${state.text}` : undefined}
                           className={`${carte} flex min-h-16 min-w-0 flex-col justify-center gap-0.5 px-4 py-3 no-underline hover:shadow ${focus}`}
                         >
-                          <span className="break-words font-bold text-loam-900">{e.libelle}</span>
+                          <span className="break-words font-bold text-encre">{e.libelle}</span>
                           {state && (
-                            <span className={`break-words text-sm ${state.attention ? "font-bold text-brand-700" : "text-loam-600"}`} data-testid={`state-${e.cle}`}>
+                            <span className={`break-words text-sm ${state.attention ? "font-bold text-prune" : "text-texte-discret"}`} data-testid={`state-${e.cle}`}>
                               {state.text}
                             </span>
                           )}

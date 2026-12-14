@@ -36,7 +36,7 @@ const nouvelleCle = () => `ligne-${++compteur}`;
 const enChaine = (n: number | null | undefined) => (n === null || n === undefined ? "" : String(n).replace(".", ","));
 
 const pastille =
-  "inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-full border border-loam-200 px-4 text-sm text-loam-700 has-[:checked]:border-brand-600 has-[:checked]:bg-brand-50 has-[:checked]:text-brand-700 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-brand-600";
+  "inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-full border border-encre/10 px-4 text-sm text-encre-douce has-[:checked]:border-prune has-[:checked]:bg-tuile-lavande has-[:checked]:text-encre has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-prune";
 
 export function FormulaireMission() {
   const { id = null } = useParams();
@@ -50,28 +50,28 @@ export function FormulaireMission() {
     <div className="mx-auto flex min-w-0 max-w-3xl flex-col gap-4 pb-10" data-testid="mission-formulaire">
       <Link
         to={id ? `/member/missions/${id}` : "/member/missions"}
-        className="inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-loam-600 hover:text-brand-700 focus-visible:outline-2 focus-visible:outline-brand-600"
+        className="inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-texte-discret hover:text-encre focus-visible:outline-2 focus-visible:outline-prune"
       >
         <span aria-hidden="true">‹</span> {id ? "Retour à la mission" : "Toutes les missions"}
       </Link>
       <header className="flex flex-col gap-1">
-        <h1 ref={h1} tabIndex={-1} className="m-0 text-[clamp(1.9rem,5vw,2.5rem)] font-black leading-tight text-brand-600 focus:outline-none">
+        <h1 ref={h1} tabIndex={-1} className="m-0 text-[clamp(1.9rem,5vw,2.5rem)] font-black leading-tight text-encre focus:outline-none">
           {titre}
         </h1>
-        <p className="m-0 text-loam-700">
+        <p className="m-0 text-encre-douce">
           Une mission claire donne envie : un titre parlant, ce qu'on attend, le temps que ça demande, et une ou deux photos.
         </p>
       </header>
       {requete.data ? (
         <Corps key={requete.data.mission.id ?? "new"} f={requete.data} id={id} />
       ) : requete.error instanceof ApiError && requete.error.status === 404 && code !== "no_member" ? (
-        <p className="m-0 rounded-2xl border border-loam-900/10 bg-white p-5 text-loam-700" data-testid="mission-formulaire-refus">
+        <p className="m-0 rounded-2xl border border-encre/10 bg-white p-5 text-encre-douce" data-testid="mission-formulaire-refus">
           Seuls les admins du hub peuvent publier ou corriger une mission.
         </p>
       ) : echecInitial(requete) ? (
         (refusMembre(code) ?? <Echec quoi="le formulaire" relire={() => requete.refetch()} enCours={requete.isFetching} essai={requete.errorUpdateCount} />)
       ) : (
-        <p role="status" className="m-0 text-loam-600">
+        <p role="status" className="m-0 text-texte-discret">
           Chargement du formulaire…
         </p>
       )}
@@ -143,7 +143,7 @@ function Corps({ f, id }: { f: Formulaire; id: string | null }) {
     if (!fichier) return;
     setPhotos((l) => l.map((p) => (p.cle === cle ? { ...p, url: URL.createObjectURL(fichier), envoi: "en_cours" } : p)));
     try {
-      const signedId = await envoyerFichier(fichier, { hubId: hub });
+      const signedId = await envoyerFichier(fichier, { hubId: hub, usage: "mission_photo" });
       setPhotos((l) => l.map((p) => (p.cle === cle ? { ...p, signedId, envoi: undefined } : p)));
     } catch {
       setPhotos((l) => l.map((p) => (p.cle === cle ? { ...p, signedId: undefined, envoi: "echec" } : p)));
@@ -218,7 +218,7 @@ function Corps({ f, id }: { f: Formulaire; id: string | null }) {
   return (
     <form
       noValidate
-      className="flex min-w-0 flex-col gap-6 rounded-2xl border border-loam-900/10 bg-white p-5 md:p-6"
+      className="flex min-w-0 flex-col gap-6 rounded-2xl border border-encre/10 bg-white p-5 md:p-6"
       data-testid="mission-form"
       onSubmit={(e) => {
         e.preventDefault();
@@ -226,7 +226,7 @@ function Corps({ f, id }: { f: Formulaire; id: string | null }) {
       }}
     >
       {alerte && (
-        <p key={cleAlerte} ref={lier("alerte")} tabIndex={-1} role="alert" className="m-0 rounded-xl bg-danger-50 px-4 py-3 text-sm font-semibold text-danger-700 focus:outline-none" data-testid="mission-errors">
+        <p key={cleAlerte} ref={lier("alerte")} tabIndex={-1} role="alert" className="m-0 rounded-xl bg-tuile-rose px-4 py-3 text-sm font-semibold text-ton-erreur focus:outline-none" data-testid="mission-errors">
           {alerte}
         </p>
       )}
@@ -234,7 +234,7 @@ function Corps({ f, id }: { f: Formulaire; id: string | null }) {
       {!id && f.hubs.length > 1 && (
         <ListeCherchable
           etiquette="Hub"
-          etiquetteVisible="text-sm font-semibold text-loam-800"
+          etiquetteVisible="text-sm font-semibold text-encre"
           options={hubs}
           valeur={String(hub)}
           onChoisir={changerHub}
@@ -244,7 +244,7 @@ function Corps({ f, id }: { f: Formulaire; id: string | null }) {
       )}
 
       <div>
-        <label htmlFor={`${uid}-title`} className="mb-1 block text-sm font-semibold text-loam-800">
+        <label htmlFor={`${uid}-title`} className="mb-1 block text-sm font-semibold text-encre">
           Titre <span aria-hidden="true">*</span>
         </label>
         <input
@@ -263,7 +263,7 @@ function Corps({ f, id }: { f: Formulaire; id: string | null }) {
       </div>
 
       <div>
-        <p id={`${uid}-description-libelle`} className="m-0 mb-1 text-sm font-semibold text-loam-800">
+        <p id={`${uid}-description-libelle`} className="m-0 mb-1 text-sm font-semibold text-encre">
           Description
         </p>
         <EditeurRiche
@@ -278,7 +278,7 @@ function Corps({ f, id }: { f: Formulaire; id: string | null }) {
             description.current = html;
           }}
         />
-        <p id={`${uid}-description-aide`} className="m-0 mt-1 text-xs text-loam-600">
+        <p id={`${uid}-description-aide`} className="m-0 mt-1 text-xs text-texte-discret">
           Le contexte, ce que fera la personne, avec qui, ce qu'elle y gagnera.
         </p>
         {erreur("description")}
@@ -286,7 +286,7 @@ function Corps({ f, id }: { f: Formulaire; id: string | null }) {
 
       <div className="grid gap-4 sm:grid-cols-2">
         <div>
-          <label htmlFor={`${uid}-category`} className="mb-1 block text-sm font-semibold text-loam-800">
+          <label htmlFor={`${uid}-category`} className="mb-1 block text-sm font-semibold text-encre">
             Chantier
           </label>
           <select id={`${uid}-category`} className={champ} value={categorie} aria-invalid={champErreur("category") ? true : undefined} aria-describedby={decrit("category")} onChange={(e) => setCategorie(e.target.value)} data-testid="mission-category-input">
@@ -300,7 +300,7 @@ function Corps({ f, id }: { f: Formulaire; id: string | null }) {
           {erreur("category")}
         </div>
         <div>
-          <label htmlFor={`${uid}-status`} className="mb-1 block text-sm font-semibold text-loam-800">
+          <label htmlFor={`${uid}-status`} className="mb-1 block text-sm font-semibold text-encre">
             Statut
           </label>
           <select id={`${uid}-status`} className={champ} value={statut} aria-invalid={champErreur("status") ? true : undefined} aria-describedby={decrit("status")} onChange={(e) => setStatut(e.target.value)} data-testid="mission-status-input">
@@ -315,7 +315,7 @@ function Corps({ f, id }: { f: Formulaire; id: string | null }) {
       </div>
 
       <fieldset className="m-0 min-w-0 border-0 p-0">
-        <legend className="mb-2 p-0 text-sm font-semibold text-loam-800">Durée</legend>
+        <legend className="mb-2 p-0 text-sm font-semibold text-encre">Durée</legend>
         <div className="flex flex-wrap gap-2" data-testid="mission-duration-kind">
           {f.duration_kinds.map((k) => (
             <label key={k.key} className={pastille}>
@@ -326,18 +326,18 @@ function Corps({ f, id }: { f: Formulaire; id: string | null }) {
         </div>
         <div className="mt-3 grid gap-4 sm:grid-cols-2">
           <div>
-            <label htmlFor={`${uid}-starts_on`} className="mb-1 block text-sm font-semibold text-loam-800">
+            <label htmlFor={`${uid}-starts_on`} className="mb-1 block text-sm font-semibold text-encre">
               Début
             </label>
             <input id={`${uid}-starts_on`} type="date" className={champ} value={debut} aria-invalid={champErreur("starts_on") ? true : undefined} aria-describedby={decrit("starts_on")} onChange={(e) => setDebut(e.target.value)} />
             {erreur("starts_on")}
           </div>
           <div>
-            <label htmlFor={`${uid}-ends_on`} className="mb-1 block text-sm font-semibold text-loam-800">
+            <label htmlFor={`${uid}-ends_on`} className="mb-1 block text-sm font-semibold text-encre">
               Fin
             </label>
             <input id={`${uid}-ends_on`} type="date" className={champ} value={fin} aria-invalid={champErreur("ends_on") ? true : undefined} aria-describedby={decrit("ends_on", true)} onChange={(e) => setFin(e.target.value)} />
-            <p id={`${uid}-ends_on-aide`} className="m-0 mt-1 text-xs text-loam-600">
+            <p id={`${uid}-ends_on-aide`} className="m-0 mt-1 text-xs text-texte-discret">
               Facultatif pour un rôle au long cours.
             </p>
             {erreur("ends_on")}
@@ -347,21 +347,21 @@ function Corps({ f, id }: { f: Formulaire; id: string | null }) {
 
       <div className="grid gap-4 sm:grid-cols-2">
         <div>
-          <label htmlFor={`${uid}-places`} className="mb-1 block text-sm font-semibold text-loam-800">
+          <label htmlFor={`${uid}-places`} className="mb-1 block text-sm font-semibold text-encre">
             Nombre de places
           </label>
           <input id={`${uid}-places`} type="number" min={1} max={f.limits.places} className={champ} value={places} aria-invalid={champErreur("places") ? true : undefined} aria-describedby={decrit("places", true)} onChange={(e) => setPlaces(e.target.value)} data-testid="mission-places-input" />
-          <p id={`${uid}-places-aide`} className="m-0 mt-1 text-xs text-loam-600">
+          <p id={`${uid}-places-aide`} className="m-0 mt-1 text-xs text-texte-discret">
             Combien de personnes peuvent porter la mission ensemble.
           </p>
           {erreur("places")}
         </div>
         <div>
-          <label htmlFor={`${uid}-hours_envelope`} className="mb-1 block text-sm font-semibold text-loam-800">
+          <label htmlFor={`${uid}-hours_envelope`} className="mb-1 block text-sm font-semibold text-encre">
             Temps prévu (heures)
           </label>
           <input id={`${uid}-hours_envelope`} inputMode="decimal" className={champ} value={enveloppe} aria-invalid={champErreur("hours_envelope") ? true : undefined} aria-describedby={decrit("hours_envelope", true)} onChange={(e) => setEnveloppe(e.target.value)} data-testid="mission-envelope-input" />
-          <p id={`${uid}-hours_envelope-aide`} className="m-0 mt-1 text-xs text-loam-600">
+          <p id={`${uid}-hours_envelope-aide`} className="m-0 mt-1 text-xs text-texte-discret">
             Par mois pour un rôle, au total pour une mission ponctuelle. Se partage entre les personnes assignées.
           </p>
           {erreur("hours_envelope")}
@@ -369,7 +369,7 @@ function Corps({ f, id }: { f: Formulaire; id: string | null }) {
       </div>
 
       <fieldset className="m-0 min-w-0 border-0 p-0">
-        <legend className="mb-2 p-0 text-sm font-semibold text-loam-800">Lieu</legend>
+        <legend className="mb-2 p-0 text-sm font-semibold text-encre">Lieu</legend>
         <div className="flex flex-wrap gap-2">
           {f.location_kinds.map((k) => (
             <label key={k.key} className={pastille}>
@@ -379,7 +379,7 @@ function Corps({ f, id }: { f: Formulaire; id: string | null }) {
           ))}
         </div>
         <div className="mt-3">
-          <label htmlFor={`${uid}-location`} className="mb-1 block text-sm font-semibold text-loam-800">
+          <label htmlFor={`${uid}-location`} className="mb-1 block text-sm font-semibold text-encre">
             Où ?
           </label>
           <input id={`${uid}-location`} className={champ} value={lieu} maxLength={120} placeholder="Ex. Jardins d'ici, Namur" aria-invalid={champErreur("location") ? true : undefined} aria-describedby={decrit("location")} onChange={(e) => setLieu(e.target.value)} data-testid="mission-location-input" />
@@ -390,7 +390,7 @@ function Corps({ f, id }: { f: Formulaire; id: string | null }) {
       <div className="flex flex-col gap-2">
         <ListeCherchable
           etiquette="Référent"
-          etiquetteVisible="text-sm font-semibold text-loam-800"
+          etiquetteVisible="text-sm font-semibold text-encre"
           options={referents}
           valeur={referent ? String(referent) : ""}
           onChoisir={(v) => setReferent(v ? Number(v) : null)}
@@ -399,23 +399,23 @@ function Corps({ f, id }: { f: Formulaire; id: string | null }) {
           describedBy={decrit("referent_id", true)}
           testId="mission-referent"
         />
-        <p id={`${uid}-referent_id-aide`} className="m-0 text-xs text-loam-600" data-testid="mission-referent-hint">
+        <p id={`${uid}-referent_id-aide`} className="m-0 text-xs text-texte-discret" data-testid="mission-referent-hint">
           {parDefaut
             ? `La personne qui accompagne les Heroes de cette mission et reçoit les « Ça m'intéresse ». Sans choix, c'est ${parDefaut.name}, le référent par défaut du hub.`
             : "La personne qui accompagne les Heroes de cette mission et reçoit les « Ça m'intéresse »."}
         </p>
         {erreur("referent_id")}
-        <label className="inline-flex min-h-11 items-center gap-2 text-sm text-loam-800">
+        <label className="inline-flex min-h-11 items-center gap-2 text-sm text-encre">
           <input type="checkbox" className="size-5" checked={referentParDefaut} onChange={(e) => setReferentParDefaut(e.target.checked)} data-testid="mission-default-referent-input" />
           Référent par défaut des missions du hub
         </label>
       </div>
 
-      <label className="inline-flex min-h-11 items-start gap-2 text-sm text-loam-800">
+      <label className="inline-flex min-h-11 items-start gap-2 text-sm text-encre">
         <input type="checkbox" className="mt-0.5 size-5" checked={premierPas} onChange={(e) => setPremierPas(e.target.checked)} data-testid="mission-first-step-input" />
         <span>
           <span className="block font-semibold">Premier pas</span>
-          <span className="block text-xs text-loam-600">Une mission simple, idéale pour une première expérience. Elle apparaît en tête de liste.</span>
+          <span className="block text-xs text-texte-discret">Une mission simple, idéale pour une première expérience. Elle apparaît en tête de liste.</span>
         </span>
       </label>
 
@@ -435,7 +435,7 @@ function Corps({ f, id }: { f: Formulaire; id: string | null }) {
               <span className="sr-only">Résultat {i + 1}</span>
               <input className={champ} value={l.title} maxLength={200} placeholder="Ex. 3 visites guidées par mois" onChange={(e) => maj({ title: e.target.value })} data-testid="mission-outcome-title" />
             </label>
-            <label className="inline-flex min-h-11 items-center gap-2 text-sm text-loam-800">
+            <label className="inline-flex min-h-11 items-center gap-2 text-sm text-encre">
               <input type="checkbox" className="size-5" checked={l.achieved} onChange={(e) => maj({ achieved: e.target.checked })} data-testid="mission-outcome-achieved-box" />
               Atteint
             </label>
@@ -479,29 +479,29 @@ function Corps({ f, id }: { f: Formulaire; id: string | null }) {
             {l.url ? (
               <img src={l.url} alt="" className="size-16 flex-none rounded-lg object-cover" />
             ) : (
-              <span className="size-16 flex-none rounded-lg bg-brand-50" aria-hidden="true" />
+              <span className="size-16 flex-none rounded-lg bg-tuile-lavande" aria-hidden="true" />
             )}
             {!l.id && (
-              <label className={`${piluleClaire} cursor-pointer has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-brand-600`}>
+              <label className={`${piluleClaire} cursor-pointer has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-prune`}>
                 {l.url ? "Changer la photo" : "Choisir une photo"}
                 <input type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif" className="sr-only" onChange={(e) => void photoChoisie(l.cle, e)} data-testid="mission-photo-file" />
               </label>
             )}
             <label className="min-w-0 flex-1 basis-48">
-              <span className="block text-xs text-loam-600">Légende de la photo {i + 1}</span>
+              <span className="block text-xs text-texte-discret">Légende de la photo {i + 1}</span>
               <input className={champ} value={l.caption} maxLength={200} placeholder="Ex. La grainothèque des Jardins d'ici" onChange={(e) => maj({ caption: e.target.value })} data-testid="mission-photo-caption-input" />
             </label>
             {l.envoi === "en_cours" && (
-              <span role="status" className="text-xs text-loam-600">
+              <span role="status" className="text-xs text-texte-discret">
                 Envoi en cours…
               </span>
             )}
-            {l.envoi === "echec" && <span className="text-xs font-semibold text-danger-700">Cette photo n'est pas partie.</span>}
+            {l.envoi === "echec" && <span className="text-xs font-semibold text-alerte">Cette photo n'est pas partie.</span>}
           </>
         )}
       </Rangees>
 
-      <div className="flex flex-wrap items-center gap-3 border-t border-loam-100 pt-5">
+      <div className="flex flex-wrap items-center gap-3 border-t border-encre/7 pt-5">
         <button type="submit" aria-disabled={enregistrer.isPending || undefined} className={pilulePleine} data-testid="mission-submit">
           {enregistrer.isPending ? "Enregistrement…" : id ? "Enregistrer" : "Publier la mission"}
         </button>
@@ -530,7 +530,7 @@ const CHAMPS: Record<string, string> = {
 function IndicateurChamp({ libelle, valeur, exemple, onChange, large = false, decimal = false }: { libelle: string; valeur: string; exemple?: string; onChange: (v: string) => void; large?: boolean; decimal?: boolean }) {
   return (
     <label className={`min-w-0 ${large ? "flex-1 basis-48" : "basis-28"}`}>
-      <span className="block text-xs text-loam-600">{libelle}</span>
+      <span className="block text-xs text-texte-discret">{libelle}</span>
       <input className={champ} value={valeur} placeholder={exemple} inputMode={decimal ? "decimal" : undefined} onChange={(e) => onChange(e.target.value)} />
     </label>
   );
@@ -563,7 +563,7 @@ function Rangees<T extends { cle: string }>({
 }) {
   const [annonce, setAnnonce] = useState("");
   const conteneur = useRef<HTMLDivElement>(null);
-  const bouton = "inline-flex min-h-11 min-w-11 items-center justify-center rounded-full border border-loam-200 px-3 text-sm font-semibold text-loam-700 hover:border-brand-600 hover:text-brand-700 focus-visible:outline-2 focus-visible:outline-brand-600 aria-disabled:opacity-40";
+  const bouton = "inline-flex min-h-11 min-w-11 items-center justify-center rounded-full border border-encre/10 px-3 text-sm font-semibold text-encre-douce hover:border-prune hover:text-encre focus-visible:outline-2 focus-visible:outline-prune aria-disabled:opacity-40";
   const ajouterBouton = useRef<HTMLButtonElement>(null);
   // Le focus ne reste jamais sur un bouton démonté : la même flèche de la ligne
   // à sa nouvelle place (elle reste focalisable, `aria-disabled`), la ligne
@@ -595,11 +595,11 @@ function Rangees<T extends { cle: string }>({
 
   return (
     <fieldset className="m-0 min-w-0 border-0 p-0" data-testid={testId}>
-      <legend className="p-0 text-sm font-semibold text-loam-800">{legende}</legend>
-      <p className="m-0 mb-3 mt-1 text-xs text-loam-600">{aide}</p>
+      <legend className="p-0 text-sm font-semibold text-encre">{legende}</legend>
+      <p className="m-0 mb-3 mt-1 text-xs text-texte-discret">{aide}</p>
       <div ref={conteneur} className="flex flex-col gap-3">
         {lignes.map((l, i) => (
-          <div key={l.cle} data-ligne className="flex flex-wrap items-end gap-2 rounded-xl border border-loam-200 p-2">
+          <div key={l.cle} data-ligne className="flex flex-wrap items-end gap-2 rounded-xl border border-encre/10 p-2">
             {children(l, (p) => setLignes((tout) => tout.map((x) => (x.cle === l.cle ? { ...x, ...p } : x))), i)}
             <span className="ml-auto inline-flex flex-wrap gap-1">
               <button type="button" className={bouton} data-geste="monter" aria-disabled={i === 0 || undefined} aria-label={`Monter : ${nom(l, i)}`} onClick={() => deplacer(i, -1)}>

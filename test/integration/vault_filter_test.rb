@@ -33,7 +33,7 @@ class VaultFilterTest < ActionDispatch::IntegrationTest
     document("Plan de plantation 2026")
     lien("Tableur de suivi des arrosages")
 
-    get vault_path(@vault, q: "plantation")
+    get vault_path(@vault, q: "plantation", ancienne: 1)
 
     assert_match "Plan de plantation 2026", response.body
     assert_no_match "Tableur de suivi", response.body
@@ -41,7 +41,7 @@ class VaultFilterTest < ActionDispatch::IntegrationTest
 
   test "le filtre ignore les accents" do
     document("Devis clôture définitive")
-    get vault_path(@vault, q: "cloture")
+    get vault_path(@vault, q: "cloture", ancienne: 1)
     assert_match "Devis clôture", response.body,
       "personne ne tape les accents dans un champ de filtre"
   end
@@ -50,7 +50,7 @@ class VaultFilterTest < ActionDispatch::IntegrationTest
     document("Note de chantier", corps: "<div>Commande de paillage chez Bruns</div>")
     document("Autre note", corps: "<div>Rien à voir</div>")
 
-    get vault_path(@vault, q: "paillage")
+    get vault_path(@vault, q: "paillage", ancienne: 1)
 
     assert_match "Note de chantier", response.body
     assert_no_match "Autre note", response.body
@@ -59,7 +59,7 @@ class VaultFilterTest < ActionDispatch::IntegrationTest
   test "filtre, type et tri se composent au lieu de s'effacer" do
     document("Plan de plantation 2026")
 
-    get vault_path(@vault, q: "plantation", type: "documents", sort: "name")
+    get vault_path(@vault, q: "plantation", type: "documents", sort: "name", ancienne: 1)
 
     assert_response :success
     assert_match "Plan de plantation 2026", response.body

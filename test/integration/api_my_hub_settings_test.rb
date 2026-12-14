@@ -49,7 +49,8 @@ class ApiMyHubSettingsTest < ActionDispatch::IntegrationTest
     assert_equal "/app/hub/settings/nova", entrees["nova"]
     assert_equal "/app/hub/settings/api-tokens", entrees["jetons"]
     assert_equal "/app/conges-scolaires", entrees["conges"]
-    assert_equal "/app/administratif/categories", entrees["finance_categories"]
+    # Sans la lentille administratio, la tuile mène à l'écran de hub (voir `HubReglagesVue#url_categories_financieres`).
+    assert_equal "/app/hub/reglages/categories-financieres", entrees["finance_categories"]
 
     assert_equal "fr", s["language"]["current"]
     assert_includes s["language"]["choices"].map { |c| c["key"] }, "fr"
@@ -237,6 +238,17 @@ class ApiMyHubSettingsTest < ActionDispatch::IntegrationTest
     delete "#{BASE}/api_tokens/#{ailleurs.id}", headers: MEME_ORIGINE
     assert_response :not_found
     assert_nil ailleurs.reload.revoked_at
+  end
+
+  test "api_tokens : dit quand chaque jeton a servi pour la dernière fois, ou qu'il n'a jamais servi" do
+    servi = ApiToken.create!(user: @membre, hub: @hub, name: "Script", scopes: %w[projecto])
+    servi.update_column(:last_used_at, 3.hours.ago)
+    jamais = ApiToken.create!(user: @membre, hub: @hub, name: "Jamais", scopes: %w[projecto])
+
+    get "#{BASE}/api_tokens"
+    lignes = corps["hub_api_tokens"]["tokens"].index_by { |x| x["id"] }
+    assert_match(/Dernière utilisation : il y a environ 3 heures/, lignes[servi.id]["last_used"])
+    assert_equal "Jamais utilisé", lignes[jamais.id]["last_used"]
   end
 
   test "révoquer : une requête d'une autre origine avec le cookie est refusée" do

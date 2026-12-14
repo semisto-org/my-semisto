@@ -7,9 +7,12 @@ class AccountController < ApplicationController
 
   # --- Profil (nom, e-mail, fuseau) -------------------------------------------
 
+  # Les six pages (profil, mot de passe, langue, préférences, notifications, jetons
+  # API) sont en React (`/app/account/…`) : ces adresses y redirigent. Les envois
+  # (PATCH, POST, DELETE) restent ici, et l'échec d'un envoi rend toujours son
+  # formulaire v1 (422).
   def show
-    @section = :profile
-    load_timesheet_ratio
+    redirige_vers_react
   end
 
   def update
@@ -48,6 +51,7 @@ class AccountController < ApplicationController
   # --- Changer de mot de passe (connecté) -------------------------------------
 
   def password
+    redirige_vers_react
   end
 
   def update_password
@@ -75,6 +79,7 @@ class AccountController < ApplicationController
   # --- Langue (locale) --------------------------------------------------------
 
   def language
+    redirige_vers_react
   end
 
   def update_language
@@ -126,6 +131,7 @@ class AccountController < ApplicationController
   # --- Préférences d'affichage ------------------------------------------------
 
   def preferences
+    redirige_vers_react
   end
 
   def update_preferences
@@ -158,7 +164,7 @@ class AccountController < ApplicationController
   # --- Notifications (« Work Can Wait », #108) --------------------------------
 
   def notifications
-    @section = :notifications
+    redirige_vers_react
   end
 
   # La bascule du résumé quotidien, SEULE. Elle ne passe pas par
@@ -216,6 +222,11 @@ class AccountController < ApplicationController
   # inatteignable au commun des membres — et donc l'API avec elle.
 
   def api_tokens
+    # Un jeton qu'un envoi v1 vient de créer ne se lit qu'ici, une fois (le message
+    # du flash porte le secret) : on ne le perd pas dans la redirection. Seule la
+    # clé dédiée au secret le dit ; n'importe quel autre flash redirige.
+    return redirige_vers_react unless flash[:api_token_secret]
+
     @section = :api_tokens
     @tokens = Current.user.api_tokens.order(created_at: :desc)
     @grantable_scopes = grantable_scopes
@@ -239,7 +250,8 @@ class AccountController < ApplicationController
     )
     # Le secret n'est lisible qu'ici, une fois : il n'est stocké qu'en empreinte.
     redirect_to api_tokens_account_path,
-                notice: t("flash.api_tokens.created", token: token.raw_token)
+                notice: t("flash.api_tokens.created", token: token.raw_token),
+                flash: { api_token_secret: true }
   end
 
   def revoke_api_token

@@ -8,6 +8,7 @@ require "test_helper"
 class ApiMyAdministratifChoixTest < ActionDispatch::IntegrationTest
   CONTACTS = "/api/v1/my/administratif/contacts".freeze
   PROJETS = "/api/v1/my/administratif/projets".freeze
+  MEME_ORIGINE = { "Origin" => "http://www.example.com" }.freeze
 
   setup do
     @user = users(:one)
@@ -25,6 +26,28 @@ class ApiMyAdministratifChoixTest < ActionDispatch::IntegrationTest
     assert_response :forbidden
     get PROJETS
     assert_response :forbidden
+    assert_no_difference -> { Contact.count } do
+      post CONTACTS, params: { label: "Fournisseur Exemple" }, as: :json, headers: MEME_ORIGINE
+    end
+    assert_response :forbidden
+  end
+
+  test "créer un fournisseur à la volée : une organisation du hub courant, 422 si le nom est vide" do
+    assert_difference -> { @hub.contacts.count }, 1 do
+      assert_no_difference -> { hubs(:catalunya).contacts.count } do
+        post CONTACTS, params: { label: "  Fournisseur   Exemple " }, as: :json, headers: MEME_ORIGINE
+      end
+    end
+    assert_response :created
+    cree = @hub.contacts.find(response.parsed_body.dig("contact", "cle"))
+    assert_equal "organisation", cree.kind
+    assert_equal "Fournisseur Exemple", response.parsed_body.dig("contact", "libelle")
+
+    assert_no_difference -> { Contact.count } do
+      post CONTACTS, params: { label: "  " }, as: :json, headers: MEME_ORIGINE
+    end
+    assert_response :unprocessable_entity
+    assert_equal "invalid", response.parsed_body.dig("error", "code")
   end
 
   test "les contacts : ce que l'on tape, dans ce hub seulement, vingt au plus" do

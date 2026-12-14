@@ -1,178 +1,164 @@
-# v2 : l'accueil de l'Espace Membre (« l'accueil vivant », refonte « forêt
-# comestible »), comme l'écran My Semisto (`MySemisto::DashboardController#show`
-# et sa vue `my_semisto/dashboard/show`).
+# v2, #377: the member space home (`/member`), the « Membre » profile of the
+# single home. The calm home of the v2 mockup replaced « l'accueil vivant »
+# (scene, sky, jar, tickets) by owner decision (2026-12-14); the directory
+# invitation and the thank-yous stay. Polls and the welcome quest left the home.
 #
-# Aucune règle n'est réécrite ici : tout vient des objets de la v1.
-#   · les données de la personne : `MySemisto::Home` (moment, strates, racines,
-#     billets, mercis, nouveaux visages), `MySemisto::Herbarium` (le bandeau de
-#     l'herbier), `WelcomeQuest`, `Poll.awaiting`, `MySemisto::NouvellesDuMois` ;
-#   · les phrases qui dépendent des données (compte à rebours, heures, détail
-#     d'une strate, « Samedi, on se retrouve pour… ») sont celles des helpers de
-#     l'écran v1 (`MySemistoHomeHelper`), dans les clés i18n de la v1 ;
-#   · les visages ne montrent que des membres visibles dans l'annuaire, comme la
-#     v1 (`MySemisto::Home#newcomers`, `#participants_by_project`).
-# La commande pépinière n'y figure pas : la v1 la tait tant que la pépinière est
-# gelée (`Nursery::Gel`), ce qui est le cas.
+# Blocks, each nil (or empty) when it has nothing to show, never an empty card:
+#   · the header: first name, today, « membre depuis » (the earliest association
+#     enrollment, `MySemisto::Home#root`);
+#   · news: the latest « Nouvelles du mois » of my hubs (`MySemisto::NouvellesDuMois`);
+#   · activity: my next Academy activity where I am registered (a real
+#     participation, never a trainer or granted access), its carpooling door and
+#     its document count;
+#   · semos: activate my wallet, or its balance, what I earned this month and why;
+#   · notebooks: the two latest notebooks I can read (`Carnet.visible_to`),
+#     association members only, as the Carnets screen;
+#   · herbarium: my lived activities and their latest stamps;
+#   · mercis: the thank-yous of the week, faces from the directory only.
 #
-# Les liens vers un écran pas encore porté en v2 mènent au portail v1 (/my/…),
-# comme `frontend/src/lib/v1.ts`. Rien ne s'écrit ici.
+# No rule is rewritten here: everything comes from the v1 objects. Nothing is written.
 class AccueilMembre
   include MySemistoHelper
-  include MySemistoHomeHelper
+
+  NOTEBOOKS = 2
+  STAMPS = 5
+  LEAD_LENGTH = 240
 
   attr_reader :user, :member
 
-  def initialize(user, now: Time.current, moment: nil, impersonation: false)
-    @user = user
+  def initialize(user, now: Time.current, impersonation: false)
+    @user = MemberActor.user_of(user)
     @impersonation = impersonation
-    @member = user.member
+    @member = MemberActor.of(user)
     @now = now
-    @moment = moment || MySemisto::Home.moment(now)
   end
 
-  # Pas de fiche membre (compte IA, compte d'équipe sans adhésion) : rien à montrer.
+  # No member record (AI account, team account without membership): nothing to show.
   def introuvable? = member.nil?
 
   def impersonation? = @impersonation
 
   def home
-    @home ||= MySemisto::Home.new(member, activities: MySemisto::AccessibleActivities.for(member).all, today: @now.to_date, now: @now)
+    @home ||= MySemisto::Home.new(member, activities: MySemisto::AccessibleActivities.for(member).participations, today: today, now: @now)
   end
 
   def as_json(*)
     {
-      moment: @moment.to_s,
-      scene: scene,
-      billets: billets,
-      sondages: sondages,
-      # Comme la v1 (`DashboardController#show`), une prise d'identité ne voit ni
-      # l'invitation à l'annuaire ni la quête : ce sont des gestes du membre.
+      first_name: my_semisto_first_name(member),
+      today: today.iso8601,
+      member_since: home.root.since&.iso8601,
+      # As v1 (`DashboardController#show`), an impersonation never sees the
+      # directory invitation: it is the member's own gesture.
       invitation_annuaire: !impersonation? && member.directory_invite?,
-      # `DashboardController#redirect_holder_home` : un porteur de jardin qui
-      # n'est pas membre de l'association va sur ses designs (sauf en prise d'identité).
+      # `DashboardController#redirect_holder_home`: a garden holder who is not an
+      # association member goes to their designs (except while impersonating).
       vers_designs: !impersonation? && !member.asbl_member? && member.design_holder?,
-      quete: impersonation? ? nil : quete,
-      activites: entree_activites?,
-      herbier: herbier,
-      bocal: bocal,
-      mercis: mercis,
-      nouvelles: nouvelles,
-      nouveaux: home.newcomers.map { visage(_1).merge(ville: _1.city.presence) }
+      news: news,
+      activity: activity,
+      semos: semos,
+      notebooks: notebooks,
+      herbarium: herbarium,
+      mercis: mercis
     }
   end
 
   private
 
-  # Les helpers v1 parlent `t` et `l` comme une vue.
   def t(...) = I18n.t(...)
   def l(...) = I18n.l(...)
 
   def today = @now.to_date
 
-  # ── La scène ─────────────────────────────────────────────────────────────
-  def scene
-    racines = home.root
-    premier = home.tickets.first
+  # ── The hub card: the latest news of the month ───────────────────────────
+  def news
+    recording = MySemisto::NouvellesDuMois.pour(member)
+    return nil unless recording
+
     {
-      date: l(today, format: "%A %-d %B").capitalize,
-      salut: t("my_semisto.home.greeting.#{@moment}", name: my_semisto_first_name(member)),
-      saison: t("my_semisto.home.seasons.m#{today.month}"),
-      prochain: (my_semisto_home_next_line(premier) if premier&.starts_at && premier.starts_at.to_date <= today + 7),
-      strates: home.strates.map { |s| { cle: s.key.to_s, nom: t("my_semisto.home.strates.#{s.key}.name"), detail: my_semisto_home_strate_detail(s), lien: lien_strate(s) } },
-      heures_de_jour: MySemisto::Home::DAYLIGHT_HOURS,
-      mois: today.month,
-      etoiles: @moment == :nuit ? my_semisto_home_stars : [],
-      racines: {
-        principal: racines.since ? t("my_semisto.home.roots.since", date: l(racines.since, format: "%B %Y")) : t("my_semisto.home.roots.member"),
-        details: [ (t("my_semisto.home.roots.effectif") if racines.effectif), (t("my_semisto.home.roots.charter") if racines.charter), racines.city ].compact,
-        carte: member.asbl_member?
-      }
+      id: recording.id,
+      hub: recording.bucket.hub&.name,
+      title: recording.title,
+      author: recording.creator&.display_name,
+      published_at: recording.created_at.iso8601,
+      lead: recording.recordable.body.to_plain_text.squish.truncate(LEAD_LENGTH, separator: " ", omission: "…").presence,
+      url: "/app/news/#{recording.id}"
     }
   end
 
-  # Comme `my_semisto_home_strate_path` : ce qui fait pousser chaque strate.
-  def lien_strate(strate)
-    case strate.key
-    when :canopee then formateur? ? "/app/member/trainer" : "/app/member/notebooks"
-    when :arbustes then "/app/member/missions"
-    when :herbacees then "/app/member/herbarium"
-    else "/app/member/activities"
-    end
+  # ── Academy: the next activity I am registered to ────────────────────────
+  def activity
+    ticket = home.tickets.find { MySemisto::MemberParticipant.for(member, _1.activity)&.alive? }
+    return nil unless ticket
+
+    project = ticket.activity
+    {
+      id: project.id,
+      name: project.name,
+      dates: my_semisto_date_range(project.academy_first_day, project.academy_last_day),
+      place: ticket.place,
+      # The activity screen's own rule (`MemberActivityScreen#carpooling`): a
+      # registered participant, while the activity is not past. An activity
+      # marked done (#995) is past even before its last day.
+      carpooling: my_semisto_activity_bucket(project, today) != :past,
+      documents: MySemisto::ActivityDocuments.counts_for([ project.id ]).fetch(project.id, 0),
+      url: "/app/member/activities/#{project.id}"
+    }
   end
 
-  def formateur?
-    return @formateur if defined?(@formateur)
-    @formateur = MySemisto::TrainerActivities.for(member).any?
-  end
+  # ── My Semos, in the three states of the v1 jar (`dashboard/_jar`) ───────
+  #   nil: Semos are not open in any of my hubs (nothing to act on);
+  #   activate: open, but my wallet is not (the charter opens it);
+  #   wallet: my balance, this month's gain and its reason.
+  def semos
+    return nil unless Semos::Wallet.hub_for(member, on: today)
 
-  # « Toutes mes activités » et le bouton de l'herbier vide : pour les
-  # participant·es (`my_semisto_trainings_entry?`).
-  def entree_activites? = !formateur? || MySemisto::AccessibleActivities.for(member).beyond_training_any?
-
-  # ── Ce qui t'attend ──────────────────────────────────────────────────────
-  def billets
-    home.tickets.map do |ticket|
-      activite = ticket.activity
-      jour = (ticket.starts_at || activite.academy_first_day)&.to_date
-      {
-        activite_id: activite.id,
-        nom: activite.name,
-        jour: jour&.iso8601,
-        heures: my_semisto_home_hours(ticket),
-        lieu: ticket.place,
-        visages: ticket.faces.map { visage(_1) },
-        autres: ticket.others,
-        inscrits: ticket.faces.size + ticket.others,
-        compte_a_rebours: my_semisto_home_countdown(ticket),
-        lien: "/app/member/activities/#{activite.id}"
-      }
-    end
-  end
-
-  def sondages
-    Poll.awaiting(member).map do |poll|
-      { id: poll.id, titre: poll.title, jusqu_au: poll.closes_on&.iso8601, lien: Rails.application.routes.url_helpers.public_poll_path(poll.token) }
-    end
-  end
-
-  # La quête du Welcome Day, pour un membre de l'association : en cours, ou
-  # gagnée depuis moins de quatorze jours (`missions/_quest`).
-  def quete
-    WelcomeQuest.new(member).summary(liens: { "profile" => "/app/member/profile", "interest" => "/app/member/missions" }, now: @now)
-  end
-
-
-  # ── Mon herbier ──────────────────────────────────────────────────────────
-  def herbier
-    herbarium = home.herbarium
-    return { vide: true, tampons: [] } if herbarium.empty?
-
-    tampons = herbarium.strip.map { HerbierMembre.tampon(_1, today: today) }
-    { vide: false, tampons: tampons }
-  end
-
-  # ── Le bocal de Semos ────────────────────────────────────────────────────
-  def bocal
-    return { ouvert: false } unless Semos::Wallet.hub_for(member).present?
     wallet = SemosAccount.wallet_of(member)
-    return { ouvert: true, portefeuille: false } unless wallet
+    return { state: "activate" } unless wallet
 
+    month = today.all_month
+    gains = Semos::Wallet.statement(wallet).select { _1.amount_cents.positive? && month.cover?(_1.entry.occurred_on) }
+    latest = gains.first # the statement reads newest first
     {
-      ouvert: true,
-      portefeuille: true,
-      solde_cents: wallet.balance_cents,
-      graines: my_semisto_home_seeds(wallet.balance_cents),
-      lignes: Semos::Wallet.statement(wallet).first(2).map { { libelle: [ _1.label, _1.detail.presence ].compact.join(" · "), montant_cents: _1.amount_cents } }
+      state: "wallet",
+      balance_cents: wallet.balance_cents,
+      month_gain_cents: gains.sum(&:amount_cents),
+      month_gain_reason: latest && [ latest.label, latest.detail.presence ].compact.join(" · ")
     }
   end
 
-  # ── Les mercis de la semaine ─────────────────────────────────────────────
+  # ── New notebooks: reserved to association members, as the Carnets screen ─
+  def notebooks
+    return [] unless impersonation? || member.asbl_member?
+
+    Carnet.visible_to(member).recent_first.includes(:authors).with_attached_pdf.limit(NOTEBOOKS).map do |carnet|
+      {
+        id: carnet.id,
+        title: carnet.title,
+        authors: carnet.authors.any? ? t("carnets.by", names: carnet.author_names.to_sentence) : nil,
+        cover: carnet.cover_available? ? "/my/notebooks/#{carnet.id}/cover" : nil,
+        url: "/app/member/notebooks/#{carnet.id}"
+      }
+    end
+  end
+
+  # ── My herbarium: the lived activities and their latest stamps ───────────
+  def herbarium
+    herbarium = home.herbarium
+    return nil if herbarium.collected.empty?
+
+    {
+      lived: herbarium.collected.size,
+      stamps: herbarium.strip(collected_count: STAMPS, to_collect_count: 0).map { HerbierMembre.tampon(_1, today: today) }
+    }
+  end
+
+  # ── The thank-yous of the week ───────────────────────────────────────────
   def mercis
     home.thanks.map do |merci|
       {
         de: visage(merci.from),
-        # La v1 ne montre du destinataire que son prénom : il peut ne pas figurer
-        # dans l'annuaire, son nom complet et sa photo ne sortent donc pas.
+        # As v1, only the recipient's first name: they may not be in the
+        # directory, so neither their full name nor their photo goes out.
         a: merci.to.id == member.id ? nil : { prenom: my_semisto_first_name(merci.to) },
         note: merci.note,
         mission: { id: merci.href_mission.id, titre: merci.href_mission.title, lien: "/app/member/missions/#{merci.href_mission.id}" }
@@ -180,30 +166,14 @@ class AccueilMembre
     end
   end
 
-  # ── Les nouvelles du mois ────────────────────────────────────────────────
-  def nouvelles
-    recording = MySemisto::NouvellesDuMois.pour(member)
-    return nil unless recording
-    {
-      recording_id: recording.id,
-      titre: recording.title,
-      par: t("accueils.membre.nouvelles.par", date: l(recording.created_at.to_date, format: "%-d %B %Y"), auteur: recording.creator&.display_name),
-      corps_html: recording.recordable.body.to_s,
-      longue: MySemisto::NouvellesDuMois.longue?(recording),
-      lien: "/app/news/#{recording.id}"
-    }
-  end
-
-  # Un visage : son prénom, ses initiales sur sa couleur stable, sa photo.
+  # A face: name, first name, photo (the screen draws initials on the name's color).
   def visage(m)
     {
       id: m.id,
       nom: m.name,
       prenom: my_semisto_first_name(m),
-      initiales: my_semisto_initials(m),
-      couleur: my_semisto_avatar_color(m),
       avatar_url: m.avatar_image.attached? ? Rails.application.routes.url_helpers.rails_blob_path(m.avatar_image, only_path: true) : nil,
-      # La fiche n'existe que pour un membre de l'annuaire (la v1 répond 404).
+      # The profile exists only for a directory member (v1 answers 404).
       lien: m.visible_in_directory? ? "/app/member/directory/#{m.id}" : nil
     }
   end

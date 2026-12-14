@@ -34,34 +34,14 @@ class Administratio::MembersController < Administratio::BaseController
   def index
     @membership_type = params[:membership_type].presence
     @fee_status      = params[:fee_status].presence
-    # P6 — demandes « devenir effectif » en attente : bandeau de décision en tête
-    # de liste (accepter à la date de l'AG / décliner).
-    @pending_requests = current_hub.effectif_requests.pending
-      .includes(member_enrollment: :member).order(:created_at)
-    @next_assembly = GeneralAssembly.next_for(current_hub)
-
-    # #405 — filtre par structure : on adhère à UNE structure du hub.
+    # La liste est en React (`/app/administratif/membres`, API `my/administratif/membres`) : mêmes
+    # filtres, mêmes noms de paramètres. La structure et le membre ouvert sont ceux que le HUB connaît
+    # (une structure ou une adhésion d'ailleurs ne s'emporte pas), un type ou une cotisation inconnus tombent.
     set_structure_filter
-    scope = current_hub.member_enrollments.includes({ member: :secondary_emails }, :membership_fees, :membership_type_changes)
-    scope = scope.where(membership_type: @membership_type) if @membership_type
-    scope = scope.where(structure_id: @filter_structure.id) if @filter_structure
-
-    all = scope.sort_by { |e| e.member.name.to_s.downcase }
-    all = all.select { |e| e.fee_status.to_s == @fee_status } if @fee_status
-
-    @counts_by_type = current_hub.member_enrollments.group(:membership_type).count
-    @counts_by_fee_status = MemberEnrollment.fee_status_counts(current_hub.member_enrollments)
-
-    # 2026-11-01 — plus de pagination : tous les membres du filtre.
-    @total_count = all.size
-    @enrollments = all
-    @fee_due_total = all.sum { |e| e.membership_fees.find { |f| f.status == "pending" }&.amount_cents.to_i }
-    @piece = current_hub.member_enrollments.find_by(id: params[:piece]) if params[:piece].present?
-
-    @users_by_member_id = User.where(member_id: all.map(&:member_id)).index_by(&:member_id)
-
-    # #413 — l'état de la campagne de conversion, pour libeller ses deux gestes.
-    @conversion = OfferedMembershipConversion.new(current_hub)
+    piece = (current_hub.member_enrollments.find_by(id: params[:piece])&.id if params[:piece].present?)
+    redirige_vers_react(structure_id: @filter_structure&.id, piece: piece,
+                        membership_type: @membership_type.presence_in(MemberEnrollment::MEMBERSHIP_TYPES),
+                        fee_status: @fee_status.presence_in(MemberEnrollment::FEE_STATUSES))
   end
 
   # La fiche d'un membre, dans le panneau latéral du tableau ; hors panneau, la
@@ -93,8 +73,10 @@ class Administratio::MembersController < Administratio::BaseController
     render turbo_stream: flux, status: (erreur ? :unprocessable_entity : :ok)
   end
 
+  # « Ajouter un membre » est un tiroir de l'écran React (nom, e-mail, type, date : les
+  # quatre champs de ce formulaire). Un échec de `create` rend `new` sans passer ici.
   def new
-    @enrollment = current_hub.member_enrollments.new(membership_type: "adherent", joined_on: Date.current)
+    redirige_vers_react
   end
 
   # Ajout MANUEL d'un membre : nom + email → Member global (créé ou retrouvé) + adhésion.
@@ -110,7 +92,11 @@ class Administratio::MembersController < Administratio::BaseController
     render :new, status: :unprocessable_entity
   end
 
-  def edit_type; end
+  # Changer le type est le geste « Changer le type » du tiroir de la fiche React (`?geste=type`). Le panneau
+  # (Turbo Frame) reste servi, et un échec de `change_type` rend toujours ce formulaire v1.
+  def edit_type
+    redirige_vers_react(id: @enrollment.id) unless turbo_frame_request?
+  end
 
   # Changement de type daté — chemin canonique `change_type!` (journalisé, P1).
   def change_type
@@ -125,13 +111,20 @@ class Administratio::MembersController < Administratio::BaseController
 
   # Gouvernance (priorité 4) — ce que le registre des membres demande : le
   # domicile du membre, et la décision de sortie datée (démission, exclusion…).
-  def edit_registry; end
+  # Le domicile et la sortie sont le geste « Domicile et sortie » du tiroir (`?geste=registre`).
+  def edit_registry
+    redirige_vers_react(id: @enrollment.id) unless turbo_frame_request?
+  end
 
   # 2026-10-21 — les adresses du membre (voir `MemberEmail`) : une principale où
   # partent les notifications, des secondaires qui ouvrent la même porte. Chaque
   # secondaire ajoutée ici se confirme quand même depuis sa boîte : une faute de
   # frappe d'un admin ne doit pas donner l'accès à un inconnu.
-  def edit_emails; end
+  # La section « Adresses e-mail » du tiroir (`?geste=adresses`) ; la garde `garder_adresses` (admins du hub, jamais
+  # une personne qui a un compte) a déjà parlé. Un ajout refusé (`add_email`) rend toujours cette page v1.
+  def edit_emails
+    redirige_vers_react(id: @enrollment.id) unless turbo_frame_request?
+  end
 
   def add_email
     @new_email = add_member_email(@enrollment.member)
@@ -158,6 +151,10 @@ class Administratio::MembersController < Administratio::BaseController
 
   # Contacts du hub qui ne sont pas encore membres (email requis pour adhérer).
   def from_contacts
+    # La promotion est une page de l'écran React (`/app/administratif/membres/promouvoir`) : la garde des gestes de
+    # masse (admins du hub) a déjà parlé. Un refus d'envoi (`promote_contacts`) y revient avec son message.
+    return if !turbo_frame_request? && redirige_vers_react
+
     @contacts = promotable_contacts.order(:organisation_name, :last_name, :first_name)
   end
 
@@ -202,7 +199,13 @@ class Administratio::MembersController < Administratio::BaseController
   # unique MembershipFee#mark_paid!, source `paid_manual`.
   def edit_fee
     @fee = @enrollment.next_pending_fee
-    redirect_to administratio_members_path, alert: t("flash.administratio_members.no_pending_fee") if @fee.nil?
+    if @fee.nil?
+      redirect_to administratio_members_path, alert: t("flash.administratio_members.no_pending_fee")
+    elsif !turbo_frame_request?
+      # Le geste « Marquer payée » du tiroir (`?geste=payer`), qui n'est offert qu'avec une cotisation à régler : la
+      # même condition que cette page.
+      redirige_vers_react(id: @enrollment.id)
+    end
   end
 
   def mark_fee_paid

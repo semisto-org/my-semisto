@@ -42,7 +42,7 @@ class HubLocaleTest < ActionDispatch::IntegrationTest
   end
 
   test "the dashboard shows the locale card with the current value selected" do
-    get hub_settings_root_path
+    get hub_settings_root_path(ancienne: 1)
     assert_select "[data-testid=hub-locale-card]" do
       assert_select "select[name='hub[default_locale]'] option[selected][value=fr]"
     end

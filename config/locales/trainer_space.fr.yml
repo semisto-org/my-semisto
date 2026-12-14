@@ -45,3 +45,4 @@ fr:
   academio:
     documents:
       trainer_folder_notice: "Ce dossier est partagé avec les formateur·rices : il·elles en voient les fichiers et les liens dans My Semisto, Espace formateur."
+      impersonation_refused: "Pendant une prise d'identité, on ne crée pas le dossier des formateur·rices : fais-le en ton nom propre."

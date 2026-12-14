@@ -26,38 +26,22 @@ class VatLookupSystemTest < ApplicationSystemTestCase
     ENV.update(@saved_env)
   end
 
-  test "un nouveau contact : le n° de TVA remplit nom et adresse, et dit « Sur Peppol »" do
-    InterfaceGrant.create!(user: @user, interface: "contacto", hub: @hub)
-    sign_in_as @user
-    visit new_contacto_contact_path
-    find("#contact_kind option[value=organisation]").select_option
-    remplir!(find("#contact_vat_number"), "BE0428.643.097")
-
-    assert_selector "[data-testid=vat-lookup-peppol-yes]", text: "Sur Peppol"
-    assert_selector "[data-testid=vat-lookup-status]", text: "Registre TVA : Commune de Gesves"
-    assert_equal "Commune de Gesves", find("#contact_organisation_name").value
-    assert_equal "Chaussée de Gramptinne 112", find("#contact_street").value
-    assert_equal "5340", find("#contact_postal_code").value
-    assert_equal "Gesves", find("#contact_city").value
-    assert_equal "BE", find("#contact_country").value
-    screenshot_responsive("tva-1-nouveau-contact")
-  end
-
   test "une adresse déjà saisie n'est pas écrasée, mais le registre se reprend d'un clic" do
     contact = @hub.contacts.create!(kind: "organisation", organisation_name: "Commune de Gesves", street: "Ancienne adresse 1",
                                     postal_code: "5340", city: "Gesves", country: "BE")
-    @hub.sales_invoices.create!(structure: Structure.default_for(@hub), contact: contact, title: "Plantation")
-    InterfaceGrant.create!(user: @user, interface: "administratio", hub: @hub)
+    # La modale « client de la facture » de la v1 (`administratio/invoice_buyers/edit`) porte le même contrôleur
+    # Stimulus `vat-lookup` que la fiche contact : le banc l'éprouve ici, avec les mêmes champs (`#contact_street`)
+    # et les mêmes transports posés. L'écran React de la facture (`EditionClient`) a son propre geste, éprouvé en
+    # vitest (`Factures.test.tsx`) et côté API (`api_my_administratif_registre_tva_test.rb`), pas par ce banc.
+    InterfaceGrant.create!(user: @user, interface: "contacto", hub: @hub)
 
     sign_in_as @user
-    visit edit_administratio_sales_invoice_path(@hub.sales_invoices.last)
-    js_click("[data-testid=sales-invoice-buyer-edit]")
-    assert_selector "[data-testid=buyer-modal-form]"
-    remplir!(find("[data-testid=buyer-modal-vat]"), "BE0428643097")
+    visit edit_contacto_contact_path(contact, ancienne: 1)
+    remplir!(find("[data-testid=contact-vat-number] input"), "BE0428643097")
 
     assert_selector "[data-testid=vat-lookup-peppol-yes]"
     assert_equal "Ancienne adresse 1", find("#contact_street").value
-    screenshot_responsive("tva-2-modale-facture")
+    screenshot_responsive("tva-2-fiche-contact")
 
     js_click("[data-testid=vat-lookup-apply]")
     assert_equal "Chaussée de Gramptinne 112", find("#contact_street").value

@@ -20,11 +20,11 @@ module Api
 
       private
 
-      def impersonation? = Current.impersonation.present?
+      def impersonation? = impersonating?
 
       def load_missions
         return if performed?
-        member = Current.user.member
+        member = current_member
         return render_error("no_member", :not_found) unless member
         return render_error("not_a_member", :forbidden) unless impersonation? || member.asbl_member?
         @missions = MissionsMembre.new(member, impersonation: impersonation?)

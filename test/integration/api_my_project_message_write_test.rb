@@ -252,18 +252,77 @@ class ApiMyProjectMessageWriteTest < ActionDispatch::IntegrationTest
     assert_nil piece.node["content"]
   end
 
-  test "une pièce qui n'est pas un fichier garde le corps à la v1 : 422 body_not_editable" do
+  FILET = %(<action-text-attachment content-type="application/vnd.actiontext.horizontal-divider" content="&lt;hr&gt;"></action-text-attachment>)
+
+  test "un contenu de l'éditeur v1 (filet) se reprend dans l'éditeur et ressort intact après la correction d'un mot" do
     memberships(:one_wallonie).update_column(:role, "admin")
     p = projet("Verger")
     m = poster(p, "Filet")
-    # Un corps déjà stocké (écrit avant le tri des pièces) : posé sous la garde, sans valider.
-    ActionText::RichText.where(record: m.recordable).update_all(body: %(<p>Avant</p><action-text-attachment content-type="application/vnd.actiontext.horizontal-divider" content="&lt;hr&gt;"></action-text-attachment>))
-    m.recordable.body.body.attachments.each { |a| assert_not a.attachable.is_a?(ActiveStorage::Blob) }
+    # Un corps déjà stocké (écrit avant le tri des pièces) : posé sans valider.
+    ActionText::RichText.where(record: m.recordable).update_all(body: "<p>Avant</p>#{FILET}")
+    get "#{base(p)}/#{m.id}"
+    edit = JSON.parse(response.body).dig("project_message", "edit")
+    assert edit["body_editable"]
+    source = Nokogiri::HTML5.fragment(edit["body_source_html"]).at_css("action-text-attachment")
+    assert_equal "application/vnd.actiontext.horizontal-divider", source["content-type"]
+    assert_equal "<hr>", source["content"]
+
+    patch "#{base(p)}/#{m.id}", params: { body: edit["body_source_html"].sub("Avant", "Après") }, headers: ORIGINE, as: :json
+    assert_response :success
+    corps = m.recordable.reload.body.body
+    assert_includes corps.to_html, "Après"
+    assert_equal 1, corps.attachments.size
+    assert_equal "application/vnd.actiontext.horizontal-divider", corps.attachments.first.node["content-type"]
+  end
+
+  test "un contenu sans sgid inventé par l'appelant n'est jamais gardé, seul celui que le corps portait déjà l'est" do
+    memberships(:one_wallonie).update_column(:role, "admin")
+    p = projet("Verger")
+    m = poster(p, "Sans filet")
+    patch "#{base(p)}/#{m.id}", params: { body: "<p>Texte</p>#{FILET}" }, headers: ORIGINE, as: :json
+    assert_response :success
+    assert_equal 0, m.recordable.reload.body.body.attachments.size
+  end
+
+  test "un sgid d'un fichier d'un autre hub, glissé dans un corps, ne s'attache jamais" do
+    memberships(:one_wallonie).update_column(:role, "admin")
+    p = projet("Verger")
+    m = poster(p, "Sans intrus")
+    etranger = ActiveStorage::Blob.create_and_upload!(io: StringIO.new("secret"), filename: "secret.txt", content_type: "text/plain")
+    patch "#{base(p)}/#{m.id}", params: { body: %(<p>ok</p><action-text-attachment sgid="#{etranger.attachable_sgid}"></action-text-attachment>) }, headers: ORIGINE, as: :json
+    assert_response :success
+    assert_equal [], pieces(m)
+  end
+
+  test "un corps avec une vidéo brute reste en lecture : 422 body_not_editable" do
+    memberships(:one_wallonie).update_column(:role, "admin")
+    p = projet("Verger")
+    m = poster(p, "Vidéo")
+    ActionText::RichText.where(record: m.recordable).update_all(body: %(<p>Avant</p><video src="https://exemple.org/v.mp4"></video>))
     get "#{base(p)}/#{m.id}"
     assert_equal false, JSON.parse(response.body).dig("project_message", "edit", "body_editable")
     patch "#{base(p)}/#{m.id}", params: { body: "<p>Écrasé</p>" }, headers: ORIGINE, as: :json
     assert_response :unprocessable_content
     assert_equal "body_not_editable", erreur
+  end
+
+  test "un corps dont une pièce serait supprimée à l'enregistrement reste en lecture : 422 body_not_editable" do
+    memberships(:one_wallonie).update_column(:role, "admin")
+    p = projet("Verger")
+    {
+      "filet text/html" => %(<p>Avant</p><action-text-attachment content-type="text/html" content="&lt;hr&gt;"></action-text-attachment>),
+      "image distante sans type image" => %(<p>Avant</p><action-text-attachment url="https://exemple.org/pomme.png" content-type="image"></action-text-attachment>),
+      "image distante sans type" => %(<p>Avant</p><action-text-attachment url="https://exemple.org/pomme.png"></action-text-attachment>),
+      "img relative" => %(<p>Avant</p><img src="pomme.png">)
+    }.each do |cas, html|
+      m = poster(p, "Pièce #{cas}")
+      ActionText::RichText.where(record: m.recordable).update_all(body: html)
+      get "#{base(p)}/#{m.id}"
+      assert_equal false, JSON.parse(response.body).dig("project_message", "edit", "body_editable"), cas
+      patch "#{base(p)}/#{m.id}", params: { body: "<p>Écrasé</p>" }, headers: ORIGINE, as: :json
+      assert_response :unprocessable_content, cas
+      assert_equal "body_not_editable", erreur, cas
+    end
   end
 
   test "épingler et désépingler, dix au plus par tableau" do
@@ -330,5 +389,108 @@ class ApiMyProjectMessageWriteTest < ActionDispatch::IntegrationTest
     reset!
     get "#{base(p)}/new"
     assert_response :unauthorized
+  end
+
+  # ── La note vocale du corps (v1 `shared/_voice_recorder`) ────────────────────
+
+  def note_vocale(nom = "voice-note.webm", octets: "OggS audio", type: "audio/webm", user: @moi, hub: @hub)
+    blob = ApiDirectUpload.reserve!(user: user, hub: hub, filename: nom, byte_size: octets.bytesize,
+                                    checksum: OpenSSL::Digest::MD5.base64digest(octets), content_type: type)
+    blob.upload(StringIO.new(octets))
+    blob.signed_id
+  end
+
+  test "publier avec une note vocale : elle s'attache, la page la rend, la correction la remplace puis la retire" do
+    p = projet("Verger")
+    post base(p), params: { title: "Parlé", body: "<p>Écoute.</p>", notify: "none", voice_note: note_vocale }, headers: ORIGINE, as: :json
+    assert_response :created
+    r = Recording.find(JSON.parse(response.body).dig("message", "id"))
+    assert r.recordable.voice_note.attached?
+    get "#{base(p)}/#{r.id}"
+    assert_not_nil JSON.parse(response.body).dig("project_message", "message", "note_vocale")
+
+    ancienne = r.recordable.voice_note.blob.id
+    patch "#{base(p)}/#{r.id}", params: { voice_note: note_vocale("autre.webm", octets: "OggS autre") }, headers: ORIGINE, as: :json
+    assert_response :success
+    assert_not_equal ancienne, r.recordable.reload.voice_note.blob.id, "une nouvelle note remplace l'ancienne"
+
+    patch "#{base(p)}/#{r.id}", params: { title: "Parlé encore" }, headers: ORIGINE, as: :json
+    assert r.recordable.reload.voice_note.attached?, "sans clé de note, elle ne bouge pas"
+
+    blob_retire = r.recordable.reload.voice_note.blob
+    # Retirer la note se fait dans la transaction de la correction : le blob se purge APRÈS elle
+    # (`purge_later`), pas dedans (une transaction annulée ne détruirait pas un fichier).
+    assert_enqueued_with(job: ActiveStorage::PurgeJob) do
+      patch "#{base(p)}/#{r.id}", params: { remove_voice_note: true }, headers: ORIGINE, as: :json
+    end
+    assert_response :success
+    assert_not r.recordable.reload.voice_note.attached?
+    assert ActiveStorage::Blob.exists?(blob_retire.id), "le fichier n'est pas détruit dans la transaction : la file s'en charge"
+    assert_nil JSON.parse(response.body).dig("project_message", "message", "note_vocale")
+  end
+
+  test "une note vocale refusée ne publie rien : pas un son, trop grosse, celle d'un autre, brouillon" do
+    p = projet("Verger")
+    {
+      note_vocale("plan.txt", octets: "Le plan de plantation.", type: "text/plain") => "invalid_voice_note",
+      note_vocale(user: @autre) => "invalid_signed_id",
+      note_vocale(hub: hubs(:catalunya)) => "invalid_signed_id",
+      "n-importe-quoi" => "invalid_signed_id"
+    }.each do |signed_id, code|
+      assert_no_difference -> { Recording.where(recordable_type: "Message").count } do
+        post base(p), params: { title: "Refusé", body: "<p>x</p>", voice_note: signed_id }, headers: ORIGINE, as: :json
+      end
+      assert_response :unprocessable_content
+      assert_equal code, erreur
+      assert_equal "voice_note", JSON.parse(response.body).dig("error", "field")
+    end
+
+    gros = note_vocale
+    ActiveStorage::Blob.find_signed(gros).update_columns(byte_size: 26.megabytes)
+    post base(p), params: { title: "Trop gros", body: "<p>x</p>", voice_note: gros }, headers: ORIGINE, as: :json
+    assert_equal "voice_note_too_large", erreur
+
+    %w[draft schedule].each do |action|
+      assert_no_difference [ -> { Draft.count }, -> { Recording.where(recordable_type: "Message").count } ] do
+        post base(p), params: { commit_action: action, title: "Brouillon", body: "<p>x</p>", publish_at: 2.days.from_now.iso8601, voice_note: note_vocale },
+                      headers: ORIGINE, as: :json
+      end
+      assert_equal "voice_note_publish_only", erreur
+    end
+  end
+
+  test "des octets de PDF annoncés audio/webm et nommés .webm : refusés par le contenu, à la publication comme à la correction, sans rien écrire" do
+    p = projet("Verger")
+    pdf = "%PDF-1.4\n1 0 obj\n<< /Type /Catalog >>\nendobj\n"
+    faux = -> { note_vocale("voice-note.webm", octets: pdf, type: "audio/webm") }
+
+    assert_no_difference -> { Recording.where(recordable_type: "Message").count } do
+      post base(p), params: { title: "Faux son", body: "<p>x</p>", notify: "none", voice_note: faux.call }, headers: ORIGINE, as: :json
+    end
+    assert_response :unprocessable_content
+    assert_equal "invalid_voice_note", erreur
+    assert_equal "voice_note", JSON.parse(response.body).dig("error", "field")
+
+    post base(p), params: { title: "Vrai message", body: "<p>Avant.</p>", notify: "none" }, headers: ORIGINE, as: :json
+    assert_response :created
+    m = Recording.find(JSON.parse(response.body).dig("message", "id"))
+    assert_no_difference -> { Recording.count } do
+      patch "#{base(p)}/#{m.id}", params: { body: "<p>Après.</p>", voice_note: faux.call }, headers: ORIGINE, as: :json
+    end
+    assert_response :unprocessable_content
+    assert_equal "invalid_voice_note", erreur
+    assert_equal "voice_note", JSON.parse(response.body).dig("error", "field")
+    assert_includes m.recordable.reload.body.to_s, "Avant."
+    assert_not_includes m.recordable.body.to_s, "Après."
+    assert_not m.recordable.voice_note.attached?
+  end
+
+  test "la note vocale d'un message se corrige comme le texte : un autre membre que l'auteur est refusé" do
+    p = projet("Verger")
+    m = poster(p, "Sujet")
+    patch "#{base(p)}/#{m.id}", params: { voice_note: note_vocale }, headers: ORIGINE, as: :json
+    assert_response :forbidden
+    assert_equal "not_editable", erreur
+    assert_not m.recordable.reload.voice_note.attached?
   end
 end

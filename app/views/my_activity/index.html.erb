@@ -6,8 +6,10 @@
     parle que de moi et n'a donc pas de sélecteur de personne — un filtre à une
     seule valeur serait du mobilier. %>
 <% actions = capture do %>
-  <%= render "shared/list_filter", url: my_activity_path, q: @q,
-        clear_url: my_activity_path, testid: "my-activity-filter", frame: "mon-activite-resultats" %>
+  <%# `ancienne` suit : la page v1 lue en `?ancienne=1` le reste en filtrant (sinon la redirection vers l'écran React). %>
+  <%= render "shared/list_filter", url: my_activity_path(ancienne: params[:ancienne].presence), q: @q,
+        clear_url: my_activity_path(ancienne: params[:ancienne].presence), testid: "my-activity-filter", frame: "mon-activite-resultats",
+        keep: { ancienne: params[:ancienne].presence }.compact %>
 <% end %>
 <%= render "shared/interface_header", eyebrow: t("interface.projecto"), accent: projecto_accent,
       title: t("ui.my_activity_title"), actions: actions %>

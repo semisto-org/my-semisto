@@ -37,6 +37,9 @@ module Api
             unspotlightable: recording.spotlighted? && recording.spotlight_manageable_by?(Current.user),
             shareable: writable && recording.status == "active" && Current.impersonation.nil? && Public::RecordingsController.shareable?(recording),
             minutes_only: recording.recordable_type == "ScheduleEntry",
+            # Le « Signet » de la barre de la v1 : mon marque-page sur cet élément. Il reste
+            # offert en lecture seule (la seule trace que la v1 tolère sur un projet qu'on lit).
+            bookmarked: recording.bookmarked?(Current.user),
             public_link: link && public_link_json(link)[:public_link],
             destinations: movable ? gesture_destinations(recording) : [],
             events: gesture_events(recording),

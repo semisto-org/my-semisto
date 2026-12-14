@@ -31,13 +31,13 @@ class MyBarNotesVeilTest < ApplicationSystemTestCase
 
   test "ISC-942/943 — ouvrir le pad assombrit la page, la My Bar reste claire (1440)" do
     sign_in_as @user
-    visit root_path
+    visit root_path(ancienne: 1)
     mesurer_les_deux_etats!("1440")
   end
 
   test "ISC-942/943 — ouvrir le pad assombrit la page, la My Bar reste claire (390)" do
     sign_in_as @user
-    visit root_path
+    visit root_path(ancienne: 1)
     # #1358 — `en_mobile` remplace la pose locale : même 390 × 844, mais la
     # barrière du socle (attente du `resize`) et le retour au bureau en
     # `ensure`. La lecture de pixels reste juste au dPR du socle (2) : l'échelle
@@ -47,7 +47,7 @@ class MyBarNotesVeilTest < ApplicationSystemTestCase
 
   test "ISC-944 — un panneau ancré ordinaire n'assombrit rien" do
     sign_in_as @user
-    visit root_path
+    visit root_path(ancienne: 1)
 
     reference = couleur_du_point(*point_de_page_par_defaut)
 
@@ -65,7 +65,7 @@ class MyBarNotesVeilTest < ApplicationSystemTestCase
 
   test "les trois chemins de fermeture retirent le voile" do
     sign_in_as @user
-    visit root_path
+    visit root_path(ancienne: 1)
 
     # 1. Second clic sur l'onglet.
     ouvrir_le_pad!

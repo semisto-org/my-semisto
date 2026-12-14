@@ -118,7 +118,7 @@ class ApiMyBoostsTest < ActionDispatch::IntegrationTest
     annonce = un_message("Annonce du verger")
     booster(annonce)
     titres = lire["days"].flat_map { |j| j["cards"].map { |c| c["title"] } }
-    get boosts_path
+    get boosts_path(ancienne: 1)
     assert_select "[data-testid=boost-card]", count: titres.size
     titres.each { |t| assert_select "[data-testid=boost-card-link]", text: t }
   end

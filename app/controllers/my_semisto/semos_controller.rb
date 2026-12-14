@@ -15,6 +15,8 @@ module MySemisto
     before_action :refuse_impersonation!, only: %i[activate accept]
 
     def show
+      return if redirige_vers_react
+
       return unless @wallet
       @balance_cents = @wallet.balance_cents
       @floor_cents = @wallet.floor_cents
@@ -29,6 +31,7 @@ module MySemisto
 
     def charter
       return redirect_to(my_semisto_semos_path) unless @charter
+      return if redirige_vers_react
       @acceptance = SemosCharterAcceptance.latest_for(current_member)
     end
 

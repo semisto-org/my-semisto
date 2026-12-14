@@ -108,6 +108,19 @@ afterEach(() => {
 });
 
 describe("La fiche d'un événement (v2)", () => {
+  it("lien direct #comment-<id> (LienV2) : défilement et focus sur le commentaire du fil", async () => {
+    const defile = vi.fn();
+    Element.prototype.scrollIntoView = defile;
+    const commentaire = (id: number, author: string) => ({
+      id, body_html: "<div>Bravo</div>", boosts: [], can_boost: false, can_edit: false, can_trash: false, bookmarked: false, notified: [],
+      author, created_at: "2026-12-01T10:00:00Z", created_label: "1 déc.", voice_note: false,
+    });
+    stub({ ...EVENT, comments: [commentaire(501, "Julie Exemple"), commentaire(502, "Léa Martin")] });
+    renderPage("/events/40#comment-502");
+    await waitFor(() => expect(document.activeElement?.id).toBe("comment-502"));
+    expect(defile).toHaveBeenCalledTimes(1);
+  });
+
   it("se lit comme un événement : fil d'Ariane, .ics, Google Agenda, inscriptions", async () => {
     stub(EVENT);
     renderPage("/events/40");

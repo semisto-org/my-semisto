@@ -17,7 +17,7 @@ class CardTableParityTest < ApplicationSystemTestCase
     # Le hub que le contrôleur choisira par défaut (première membership) — robuste.
     @hub = @user.memberships.order(:created_at, :id).first.hub
 
-    @project = Project.create!(hub: @hub, name: "Cercle IT", kind: "circle", creator: @user)
+    @project = Project.create!(hub: @hub, name: "Cercle IT", kind: "academy", creator: @user) # session Academy : la page v1 d'une carte ou d'une colonne n'y est pas redirigée vers React (#292)
     @project.project_memberships.create!(user: @user)
     @project.project_memberships.create!(user: @other)
 
@@ -53,7 +53,7 @@ class CardTableParityTest < ApplicationSystemTestCase
   end
 
   def board!
-    visit card_table_path(@table)
+    visit card_table_path(@table, ancienne: 1)
     assert_selector "h1", text: "Tableau", wait: ATTENTE_SERVEUR
   end
 
@@ -114,7 +114,7 @@ class CardTableParityTest < ApplicationSystemTestCase
 
   test "new-card form: Title, Assign(multi), Due, Notes + Save / Save-and-add-another / Never mind (ISC-124)" do
     sign_in_as @user
-    visit new_card_column_card_path(@triage)
+    visit new_card_column_card_path(@triage, ancienne: 1)
     assert_selector "h1", text: "Ajouter une carte à Triage"
 
     # Champs du formulaire.
@@ -154,7 +154,7 @@ class CardTableParityTest < ApplicationSystemTestCase
     assert_selector "h1", text: "Tableau"
 
     # Troisième carte pour tenir l'exigence « 3 entrées » de la mission.
-    visit new_card_column_card_path(@triage)
+    visit new_card_column_card_path(@triage, ancienne: 1)
     fill_in "card[title]", with: "Charlie"
     click_button "Enregistrer la carte"
     assert_text "Charlie"

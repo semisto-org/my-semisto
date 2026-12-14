@@ -53,7 +53,7 @@ class HomeALireSystemTest < ApplicationSystemTestCase
   test "cliquer une ligne de ping ouvre la conversation dans la Messagerie, et la ligne s'en va" do
     pinguer!
     sign_in_as @un
-    visit root_path
+    visit root_path(ancienne: 1)
 
     assert_selector "[data-testid=home-a-lire]"
     assert_selector "[data-testid=a-lire-ping]", text: "Devis serre"
@@ -65,7 +65,7 @@ class HomeALireSystemTest < ApplicationSystemTestCase
     assert_current_path Messagerie::Liens.direct(@conversation), wait: ATTENTE_SERVEUR
 
     # Et au rechargement, elle ne revient pas.
-    visit root_path
+    visit root_path(ancienne: 1)
     assert_no_selector "[data-testid=home-a-lire]"
   end
 
@@ -74,7 +74,7 @@ class HomeALireSystemTest < ApplicationSystemTestCase
   test "cliquer une ligne de salon ouvre le salon ; au retour, elle a disparu" do
     2.times { |i| bavarder!("Ligne #{i}") }
     sign_in_as @un
-    visit root_path
+    visit root_path(ancienne: 1)
 
     assert_selector "[data-testid=a-lire-campfire]", text: "Verger nord"
     assert_selector "[data-testid=a-lire-campfire-count]", text: "2 nouveaux"
@@ -82,7 +82,7 @@ class HomeALireSystemTest < ApplicationSystemTestCase
     js_click("[data-testid=a-lire-campfire]")
     assert_current_path Messagerie::Liens.salon(@chat), wait: ATTENTE_SERVEUR
 
-    visit root_path
+    visit root_path(ancienne: 1)
     assert_no_selector "[data-testid=a-lire-campfire]"
     # Plus rien à lire : la section n'existe plus du tout.
     assert_no_selector "[data-testid=home-a-lire]"
@@ -94,12 +94,12 @@ class HomeALireSystemTest < ApplicationSystemTestCase
     pinguer!
     2.times { |i| bavarder!("Ligne #{i}") }
     sign_in_as @un
-    visit root_path
+    visit root_path(ancienne: 1)
     assert_selector "[data-testid=home-a-lire]"
 
     en_mobile do |largeur|
       assert_equal 390, largeur, "prémisse : la page est bien composée à 390 px"
-      visit root_path
+      visit root_path(ancienne: 1)
       assert_selector "[data-testid=a-lire-ping]"
       assert_selector "[data-testid=a-lire-campfire]"
 
@@ -131,7 +131,7 @@ class HomeALireSystemTest < ApplicationSystemTestCase
     pinguer!
     2.times { |i| bavarder!("Ligne #{i}") }
     sign_in_as @un
-    visit root_path
+    visit root_path(ancienne: 1)
     assert_selector "[data-testid=home-a-lire]"
     assert_selector "[data-testid=a-lire-ping]"
     assert_selector "[data-testid=a-lire-campfire]"

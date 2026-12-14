@@ -640,9 +640,9 @@ Rails.application.routes.draw do
   # passent par `recordings#…`, gardés par les droits du Playbook.
   # 2026-12 — le Playbook est en React (v2, `/app/playbook`, API
   # `/api/v1/my/playbook`) : ses écrans v1 sont retirés, leurs adresses y
-  # mènent. Restent en v1 les formulaires `edit` d'un chapitre et d'une page,
-  # pour un texte qui porte des pièces jointes que l'éditeur de l'app ne garde
-  # pas, et les gestes qu'ils postent.
+  # mènent, `edit` d'un chapitre et d'une page compris tant que le texte tient
+  # dans l'éditeur de l'app. Restent en v1 ces formulaires pour un texte que
+  # l'éditeur ne garde pas (vidéo, cadre intégré), et les gestes qu'ils postent.
   get "playbook", to: redirect("/app/playbook"), as: :playbook
   # 2026-10-28 (Michael) — « Outils d'équipe » : la page qui range les outils
   # de toute l'équipe ; la barre latérale pointe vers elle. Les SONDAGES
@@ -1937,7 +1937,9 @@ end
         post :conversion_invitations  # #413 — envoi n°2 : invitation volontaire (+ lien de paiement)
       end
       member do
-        get   :show, path: ""       # 2026-11-01 — la fiche, dans le panneau latéral du tableau
+        # La fiche, dans le panneau latéral du tableau. L'id est un nombre : sans cela, `/members/new`
+        # (« Ajouter un membre ») était pris pour la fiche d'un membre « new » et répondait 404.
+        get   :show, path: "", constraints: { id: /\d+/ } # 2026-11-01
         patch :champ, path: "field" # 2026-11-01 — une cellule du tableau
         get   :edit_type            # formulaire « changer le type » (adhérent↔effectif, daté)
         patch :change_type
@@ -2772,6 +2774,11 @@ end
       post "my/missions/proposals", to: "my_missions#propose"
       get "my/missions/positioning", to: "my_missions#positioning"
       patch "my/missions/positioning", to: "my_missions#update_positioning"
+      # v2 : voter pour le Hero du mois, pointer la quête du Welcome Day (avant `:id`).
+      get "my/missions/hero-month", to: "my_hero_month#show"
+      post "my/missions/hero-month", to: "my_hero_month#vote"
+      get "my/missions/welcome", to: "my_welcome_day#show"
+      post "my/missions/welcome/:member_id/met", to: "my_welcome_day#met", constraints: { member_id: /\d+/ }
       get "my/missions/:id", to: "my_missions#show"
       post "my/missions/:id/interest", to: "my_missions#interest"
       delete "my/missions/:id/interest", to: "my_missions#withdraw_interest"
@@ -2786,6 +2793,7 @@ end
       post "my/missions/:id/handover", to: "my_mission_life#handover"
       post "my/missions/:id/assignments/:assignment_id/remove", to: "my_mission_life#remove"
       post "my/missions/:id/complete", to: "my_mission_life#complete"
+      post "my/missions/:id/crest", to: "my_mission_life#crest"
       post "my/missions/:id/thanks", to: "my_mission_life#thank"
       # v2 : la coordination d'une mission (admins du hub, référent, Hero) :
       # créer et corriger, accepter ou décliner une idée, l'équipe.
@@ -2884,14 +2892,21 @@ end
       # v2 : « Mes brouillons », tous hubs fusionnés.
       get "my/drafts", to: "my_drafts#index"
       get "agenda", to: "agenda#index"
+      # v2 « My Bar »: the bottom personal bar (counts, event pill, days of its Agenda panel).
+      get "my/bar", to: "my_bar#show"
+      get "agenda/filtres", to: "agenda#filtres"
       # v2 : la liste des projets, tous hubs (« Mes projets » / « Tous les projets »).
       get "my/projects", to: "my_projects#index"
       # v2 : « Nouveau projet », ce que le formulaire propose dans le hub courant.
       get "my/projects/new", to: "my_projects#new"
       # v2 : « Projets archivés » du hub (désarchiver : PATCH /projects/{id}).
       get "my/project_archives", to: "my_project_archives#index"
+      # v2 : les dossiers de projets (la rangée de l'accueil v1, la page d'un dossier).
+      get "my/folders", to: "my_folders#index"
+      get "my/folders/:id", to: "my_folders#show", constraints: { id: /\d+/ }
       # v2 : l'onglet « Tâches » d'un projet (son todoset), le projet pris dans mes hubs.
       get "my/projects/:project_id/todoset", to: "my_project_todosets#show"
+      patch "my/projects/:project_id/todoset", to: "my_project_todosets#update"
       # v2 : le Hill Chart d'un projet (colline, mise à jour, suivi des listes).
       get "my/projects/:project_id/hill_chart", to: "my_project_hill_charts#show"
       post "my/projects/:project_id/hill_chart/updates", to: "my_project_hill_charts#create"
@@ -2945,6 +2960,8 @@ end
       patch "my/projects/:project_id/folders/:id", to: "my_project_folders#update"
       get "my/projects/:project_id/folders/:id/destinations", to: "my_project_folders#destinations"
       patch "my/projects/:project_id/folders/:id/move", to: "my_project_folders#move"
+      # v2 : « Télécharger en zip » sur une sélection du coffre (VaultBulk#download), demande le droit d'écrire (403 read_only_project pour un lecteur).
+      post "my/projects/:project_id/vaults/:id/archive", to: "my_project_vault_archives#create"
       # v2 : la page d'accueil d'un projet (en-tête, outils et aperçus, personnes).
       get "my/projects/:project_id/home", to: "my_project_homes#show"
       # v2 : « Les personnes du projet », résolues dans le hub du projet.
@@ -2996,6 +3013,10 @@ end
       patch "my/marketplace/listings/:id/archive", to: "my_marketplace_listings#archive", constraints: { id: /\d+/ }
       patch "my/marketplace/listings/:id/republish", to: "my_marketplace_listings#republish", constraints: { id: /\d+/ }
       # v2 : les échanges (« Je prends », « Mes échanges », accepter, refuser, annuler, « Reçu »).
+      # v2 : la modération des annonces (modérateurs et admins du hub).
+      get "my/marketplace/review", to: "my_marketplace_review#index"
+      patch "my/marketplace/review/:id/approve", to: "my_marketplace_review#approve", constraints: { id: /\d+/ }
+      patch "my/marketplace/review/:id/withdraw", to: "my_marketplace_review#withdraw", constraints: { id: /\d+/ }
       get "my/marketplace/exchanges", to: "my_marketplace_orders#index"
       get "my/marketplace/exchanges/:id", to: "my_marketplace_orders#show", constraints: { id: /\d+/ }
       post "my/marketplace/listings/:listing_id/exchanges", to: "my_marketplace_orders#create", constraints: { listing_id: /\d+/ }
@@ -3009,6 +3030,8 @@ end
       # l'auteur, les admins et la coordination Academy clôturent, rouvrent, suppriment).
       # v2 : la TVA du trimestre d'Administratif (A13), lentille administratio.
       get "my/administratif/tva", to: "my_administratif_tva#show"
+      get "my/administratif/registre-tva", to: "my_administratif#registre_tva" # n° de TVA → VIES + Peppol (fiche client d'une facture)
+      get "my/administratif/tva/listing", to: "my_administratif_tva#listing"
       # v2 : les Volontaires d'Administratif (A19), lentille administratio.
       get "my/administratif/volontaires", to: "my_administratif_volontaires#index"
       get "my/administratif/volontaires/personne", to: "my_administratif_volontaires#personne"
@@ -3057,6 +3080,8 @@ end
       post "my/administratif/subsides/:id/pieces", to: "my_administratif_subsides#relier", constraints: { id: /\d+/ }
       delete "my/administratif/subsides/:id/pieces/:sorte/:piece_id", to: "my_administratif_subsides#detacher",
                                                                        constraints: { id: /\d+/, sorte: /tranches|depenses/, piece_id: /\d+/ }
+      get "my/administratif/filtres/:liste", to: "my_administratif_filtres#show"
+      put "my/administratif/filtres/:liste", to: "my_administratif_filtres#update"
       get "my/administratif/accueil", to: "my_administratif#accueil"
       get "my/administratif/depenses", to: "my_administratif#depenses"
       get "my/administratif/depenses/formulaire", to: "my_administratif#formulaire_depense"
@@ -3141,6 +3166,7 @@ end
       get "my/hub/reglages/poles", to: "my_hub_reglages#poles"
       get "my/hub/reglages/outils", to: "my_hub_reglages#outils"
       get "my/hub/reglages/categories-messages", to: "my_hub_reglages#categories_messages"
+      get "my/hub/reglages/categories-financieres", to: "my_hub_reglages#categories_financieres"
       get "my/hub/reglages/types-reunion", to: "my_hub_reglages#types_reunion"
       get "my/hub/reglages/projets", to: "my_hub_reglages#projets"
       get "my/hub/reglages/modeles", to: "my_hub_reglages#modeles"
@@ -3182,6 +3208,7 @@ end
       post "my/administratif/gouvernance/ubo", to: "my_administratif_gouvernance#confirmer_ubo"
       # Les listes cherchées (client, fournisseur, projet) des Dépenses et des Recettes.
       get "my/administratif/contacts", to: "my_administratif_choix#contacts"
+      post "my/administratif/contacts", to: "my_administratif_choix#creer_contact"
       get "my/administratif/projets", to: "my_administratif_choix#projets"
       # v2 (A7) : la Caisse d'une structure, son solde et ses mouvements.
       get "my/administratif/caisse", to: "my_administratif#caisse"
@@ -3241,9 +3268,13 @@ end
       get "my/academy/activities", to: "my_academy#activities"
       # v2 : « Idées » et « Réglages › Codes promo » de l'Academy (lentille `academio`).
       get "my/academy/idees", to: "my_academy_idees#index"
+      get "my/academy/idees/nouvelle", to: "my_academy_idees#nouvelle"
+      get "my/academy/idees/:id", to: "my_academy_idees#show", constraints: { id: /\d+/ }
       get "my/academy/codes-promo", to: "my_academy_codes_promo#index"
       # 2026-12-09 : v2 : « Bons-cadeaux » de l'Academy (lentille `academio`).
       get "my/academy/gift-vouchers", to: "my_academy_gift_vouchers#index"
+      get "my/academy/codes-promo/nouveau", to: "my_academy_codes_promo#nouveau"
+      get "my/academy/codes-promo/:id", to: "my_academy_codes_promo#show", constraints: { id: /\d+/ }
       # v2 : « Ajouter une activité », le formulaire d'une nouvelle session.
       get "my/academy/nouvelle", to: "my_academy_nouvelle#show"
       post "my/academy/nouvelle", to: "my_academy_nouvelle#create"
@@ -3309,6 +3340,9 @@ end
       post "my/academy/sessions/:id/tasks", to: "my_academy_session_tasks#create"
       post "my/academy/sessions/:id/tasks/seed", to: "my_academy_session_tasks#seed"
       get "my/academy/sessions/:id/registrations/:registration_id", to: "my_academy_sessions#registration", constraints: { registration_id: /\d+/ }
+      # v2 : la liste d'un outil Participants posé sur un projet qui n'est pas une session Academy, et la fiche d'une inscription.
+      get "my/participant_lists/:id", to: "my_participant_lists#show", constraints: { id: /\d+/ }
+      get "my/participant_lists/:id/registrations/:registration_id", to: "my_participant_lists#registration", constraints: { id: /\d+/, registration_id: /\d+/ }
       get "my/academy/sessions/:id/seances/new", to: "my_academy_sessions#seance_nouvelle"
       get "my/academy/sessions/:id/seances/:seance_id", to: "my_academy_sessions#seance", constraints: { seance_id: /\d+/ }
       # v2 : l'onglet « Workflow » d'une session Academy.
@@ -3325,7 +3359,9 @@ end
       # v2 : les onglets « Tâches » et « Documents », et Réglages › Lieux, de l'Academy.
       get "my/academy/tasks", to: "my_academy_tasks#index"
       post "my/academy/tasks", to: "my_academy_tasks#create"
+      post "my/academy/tasks/lists", to: "my_academy_tasks#create_list"
       get "my/academy/documents", to: "my_academy_documents#show"
+      post "my/academy/documents/dossier_formateurs", to: "my_academy_documents#dossier_formateurs"
       get "my/academy/settings/locations", to: "my_academy_locations#index"
       get "my/academy/settings/locations/:id", to: "my_academy_locations#show", constraints: { id: /\d+/ }
       # v2 : Semisto Experience de l'Academy (calendrier, page d'une date), lentille `academio`.
@@ -3339,6 +3375,8 @@ end
       get "my/academy/experience/:id", to: "my_academy_experience#show", constraints: { id: /\d+/ }
       # v2 : la Messagerie (colonne, salons et messages directs du hub courant).
       get "my/messaging", to: "my_messaging#index"
+      # v2 : « À lire » de l'accueil des projets (pings et salons non lus), dans le hub de X-Hub-Id.
+      get "my/reading-queue", to: "my_reading_queue#show"
       get "my/messaging/channels/:id", to: "my_messaging#salon"
       post "my/messaging/channels/:id/messages", to: "my_messaging#ecrire_salon"
       post "my/messaging/channels/:id/read", to: "my_messaging#lire_salon"
@@ -3473,6 +3511,10 @@ end
       # personne impersonée doit pouvoir sortir depuis n'importe quel écran.
       resource :impersonation, only: :destroy
       patch "impersonation/banner", to: "impersonations#banner", as: :impersonation_banner
+      # v2 : « Changer de hub » (v1 `POST /hubs/:id/switch`) : le hub de la session, que lisent les écrans d'un hub.
+      put "my/current_hub", to: "my_current_hub#update"
+      # v2 (#376): the page of one of my hubs (news, upcoming events, newcomers, admins).
+      get "my/hubs/:id/page", to: "my_hub_pages#show"
       # Phase 7 — catalogue botanique GLOBAL (Planto), lecture ouverte. Hors
       # isolation par hub (donnée globale). `species` est incomptable → chemins
       # /plant/species et /plant/species/:id.

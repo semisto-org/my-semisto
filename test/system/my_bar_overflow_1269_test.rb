@@ -80,7 +80,7 @@ class MyBarOverflow1269Test < ApplicationSystemTestCase
   # mesuré : celle d'un fichier du coffre.
   test "à 390 px la page d'un fichier ne déborde pas et la My Bar tient dans l'écran" do
     sign_in_as @user
-    visit upload_path(@image)
+    visit upload_path(@image, ancienne: 1)
     assert_selector "[data-testid=upload-replace]", wait: ATTENTE_SERVEUR
 
     en_mobile do |largeur|
@@ -104,7 +104,7 @@ class MyBarOverflow1269Test < ApplicationSystemTestCase
   # et pas seulement regardé.
   test "à 390 px le panneau d'un tiroir ouvert tient entièrement dans l'écran" do
     sign_in_as @user
-    visit upload_path(@image)
+    visit upload_path(@image, ancienne: 1)
     assert_selector "[data-testid=tray-toggle-timesheets]", wait: ATTENTE_SERVEUR
 
     en_mobile do |largeur|
@@ -132,7 +132,7 @@ class MyBarOverflow1269Test < ApplicationSystemTestCase
   # centré, plus large que les 320 px d'avant.
   test "au bureau le pointage s'ouvre en modale centrée" do
     sign_in_as @user
-    visit upload_path(@image)
+    visit upload_path(@image, ancienne: 1)
 
     ouvrir_le_tiroir_des_heures
     assert_selector "[data-testid=tray-panel-timesheets]:modal", wait: ATTENTE_SERVEUR
@@ -151,7 +151,7 @@ class MyBarOverflow1269Test < ApplicationSystemTestCase
   # chose en photographiant l'autre.
   test "captures — la My Bar, tiroir fermé puis ouvert" do
     sign_in_as @user
-    visit upload_path(@image)
+    visit upload_path(@image, ancienne: 1)
     assert_selector "[data-testid=tray-toggle-timesheets]", wait: ATTENTE_SERVEUR
 
     screenshot_responsive "1269-my-bar-tiroir-ferme"

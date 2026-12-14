@@ -19,6 +19,7 @@ import {
   type TableauDeCartes as Tableau,
 } from "../../api/projectCardTable";
 import { useAnnouncer } from "../../lib/announce";
+import { GestesDeLOutil } from "./GestesDeLOutil";
 import { useAnnonceDArrivee } from "./annonceDArrivee";
 import { Avatar } from "../../ui/Avatar";
 import { ConfirmationEnLigne } from "../../ui/ConfirmationEnLigne";
@@ -105,7 +106,7 @@ export function TableauDeCartes() {
   return (
     <div className="flex flex-col gap-5 pb-10">
       <nav aria-label="Fil d'Ariane" className="flex flex-wrap items-center gap-x-2 text-sm">
-        <Link to={valide ? `/projets/${id}` : "/projets"} className={`inline-flex min-h-11 items-center gap-1 font-bold text-brand-700 no-underline hover:underline ${focus}`}>
+        <Link to={valide ? `/projets/${id}` : "/projets"} className={`inline-flex min-h-11 items-center gap-1 font-bold text-prune no-underline hover:underline ${focus}`}>
           <span aria-hidden="true">←</span>
           {donnees ? donnees.projet.name : "Projet"}
         </Link>
@@ -115,12 +116,12 @@ export function TableauDeCartes() {
       </p>
       {introuvable ? (
         <>
-          <h1 ref={titre} tabIndex={-1} className="m-0 text-2xl font-black text-brand-600 focus:outline-none">
+          <h1 ref={titre} tabIndex={-1} className="m-0 text-2xl font-black text-encre focus:outline-none">
             Tableau introuvable
           </h1>
-          <p className="m-0 text-loam-700">
+          <p className="m-0 text-encre-douce">
             Ce tableau est introuvable, ou tu n'y as pas accès.{" "}
-            <Link to="/projets" className={`font-bold text-brand-700 underline ${focus}`}>
+            <Link to="/projets" className={`font-bold text-prune underline ${focus}`}>
               Voir les projets
             </Link>
           </p>
@@ -130,7 +131,7 @@ export function TableauDeCartes() {
       ) : echecInitial(requete) ? (
         <Echec quoi="le tableau" requete={requete} />
       ) : (
-        <p role="status" className="text-loam-500">
+        <p role="status" className="text-texte-discret">
           Chargement du tableau…
         </p>
       )}
@@ -162,9 +163,9 @@ function ColonnesArchivees({ ctx }: { ctx: Ctx }) {
       {ouvert && (
         <ul id={`${id}-liste`} aria-label="Colonnes archivées" className="m-0 flex list-none flex-col gap-2 p-0">
           {liste.map((c) => (
-            <li key={c.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl border border-loam-200 bg-white px-3 py-1">
-              <span className="min-w-0 break-words font-bold text-loam-900 [overflow-wrap:anywhere]">{c.name}</span>
-              <span className="text-sm text-loam-600">{c.cartes === 0 ? "Aucune carte" : c.cartes === 1 ? "1 carte" : `${c.cartes} cartes`}</span>
+            <li key={c.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl border border-encre/10 bg-white px-3 py-1">
+              <span className="min-w-0 break-words font-bold text-encre [overflow-wrap:anywhere]">{c.name}</span>
+              <span className="text-sm text-texte-discret">{c.cartes === 0 ? "Aucune carte" : c.cartes === 1 ? "1 carte" : `${c.cartes} cartes`}</span>
               {writable && (
                 <button
                   type="button"
@@ -309,11 +310,12 @@ function Page({ donnees, projetId, titre, annoncer }: { donnees: Tableau; projet
   return (
     <>
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-        <h1 ref={titre} tabIndex={-1} className="m-0 text-[clamp(1.5rem,4.5vw,2rem)] font-black text-brand-800 focus:outline-none">
+        <h1 ref={titre} tabIndex={-1} className="m-0 text-[clamp(1.5rem,4.5vw,2rem)] font-black text-encre focus:outline-none">
           {donnees.tableau.title}
         </h1>
-        {donnees.projet.archived && <span className="rounded-full bg-loam-100 px-2 py-0.5 text-xs font-bold text-loam-700">Projet archivé</span>}
+        {donnees.projet.archived && <span className="rounded-full bg-tuile-lavande px-2 py-0.5 text-xs font-bold text-encre-douce">Projet archivé</span>}
       </div>
+      <GestesDeLOutil recordingId={donnees.tableau.id} hubId={donnees.projet.hub_id} annoncer={annoncer} />
 
       <div className="flex flex-wrap items-end gap-3">
         <div className="flex flex-col gap-1">
@@ -345,12 +347,12 @@ function Page({ donnees, projetId, titre, annoncer }: { donnees: Tableau; projet
       </div>
 
       {ctx.filtre !== "" && (
-        <p role="status" className="m-0 text-sm text-loam-700">
+        <p role="status" className="m-0 text-sm text-encre-douce">
           {trouvees === 0 ? "Aucune carte ne correspond." : `${trouvees} carte${trouvees > 1 ? "s" : ""} sur ${total}.`}
         </p>
       )}
       {erreur && (
-        <p key={nErreur} role="alert" className="m-0 text-sm font-bold text-red-700">
+        <p key={nErreur} role="alert" className="m-0 text-sm font-bold text-alerte">
           {erreur}
         </p>
       )}
@@ -364,7 +366,7 @@ function Page({ donnees, projetId, titre, annoncer }: { donnees: Tableau; projet
             ))}
             {writable && ctx.filtre === "" && <AjouterColonne ctx={ctx} />}
           </div>
-          {travail.length === 0 && ctx.filtre === "" && !writable && <p className="m-0 text-loam-600">Aucune colonne de travail pour l'instant.</p>}
+          {travail.length === 0 && ctx.filtre === "" && !writable && <p className="m-0 text-texte-discret">Aucune colonne de travail pour l'instant.</p>}
         </div>
         {(visible(pasMaintenant) || visible(termine)) && (
           <div className="flex shrink-0 flex-row gap-4 lg:w-16 lg:flex-col">
@@ -404,7 +406,7 @@ function Rail({ ctx, colonne }: { ctx: Ctx; colonne: Colonne }) {
         ctx.setGlisse(null);
         if (carte) ctx.deplacer(carte, { colonneId: colonne.id, enAttente: false }, colonne.name);
       }}
-      className={`group flex min-h-11 flex-1 flex-row items-center justify-center gap-3 rounded px-3 py-3 text-loam-800 no-underline hover:brightness-95 lg:min-h-32 lg:flex-col lg:px-0 lg:py-4 ${focus} ${survol ? "ring-2 ring-brand-500" : ""}`}
+      className={`group flex min-h-11 flex-1 flex-row items-center justify-center gap-3 rounded px-3 py-3 text-encre no-underline hover:brightness-95 lg:min-h-32 lg:flex-col lg:px-0 lg:py-4 ${focus} ${survol ? "ring-2 ring-prune" : ""}`}
     >
       <span className="text-xs font-bold" aria-hidden="true">
         {n}
@@ -468,7 +470,7 @@ function AjouterColonne({ ctx }: { ctx: Ctx }) {
     );
   }
   return (
-    <form onSubmit={envoyer} noValidate className="flex w-full shrink-0 flex-col gap-2 rounded-lg border border-loam-200 bg-white p-3 lg:w-64" onKeyDown={(e) => e.key === "Escape" && fermer()}>
+    <form onSubmit={envoyer} noValidate className="flex w-full shrink-0 flex-col gap-2 rounded-lg border border-encre/10 bg-white p-3 lg:w-64" onKeyDown={(e) => e.key === "Escape" && fermer()}>
       <label htmlFor={idChamp} className={etiquette}>
         Nom de la colonne
       </label>
@@ -483,7 +485,7 @@ function AjouterColonne({ ctx }: { ctx: Ctx }) {
         className={champ}
       />
       {erreur && (
-        <p id={`${idChamp}-erreur`} role="alert" className="m-0 text-sm font-bold text-red-700">
+        <p id={`${idChamp}-erreur`} role="alert" className="m-0 text-sm font-bold text-alerte">
           {erreur}
         </p>
       )}
@@ -577,7 +579,7 @@ function ColonneVue({ ctx, colonne, horizontale = false, rang }: { ctx: Ctx; col
       <section aria-labelledby={idTitre} style={surface(colonne)} className={`${largeur} rounded p-3`} data-testid="colonne" {...surColonne}>
         <div className="flex flex-row items-center gap-2 lg:flex-col">
           <BasculeRepli ref={bascule} colonne={colonne} replie onClick={basculer} writable={writable} />
-          <h2 id={idTitre} className="m-0 text-xs font-semibold uppercase tracking-[0.18em] text-loam-700 lg:[transform:rotate(180deg)] lg:[writing-mode:vertical-rl]">
+          <h2 id={idTitre} className="m-0 text-xs font-semibold uppercase tracking-[0.18em] text-encre-douce lg:[transform:rotate(180deg)] lg:[writing-mode:vertical-rl]">
             {colonne.name}
             <span className="sr-only">, repliée, {colonne.cartes.length} carte{colonne.cartes.length > 1 ? "s" : ""}</span>
           </h2>
@@ -590,10 +592,10 @@ function ColonneVue({ ctx, colonne, horizontale = false, rang }: { ctx: Ctx; col
     <section aria-labelledby={idTitre} style={surface(colonne)} className={`${largeur} rounded p-3`} data-testid="colonne" {...(writable ? { ...surColonne } : {})}>
       <div className="flex items-center justify-between gap-2">
         <div className="flex min-w-0 items-baseline gap-1.5">
-          <h2 id={idTitre} className={`m-0 min-w-0 truncate text-sm font-semibold tracking-tight ${colonne.kind === "done" ? "text-feuille-700" : "text-loam-800"}`}>
+          <h2 id={idTitre} className={`m-0 min-w-0 truncate text-sm font-semibold tracking-tight ${colonne.kind === "done" ? "text-ton-succes" : "text-encre"}`}>
             {colonne.name}
           </h2>
-          <span className="shrink-0 text-sm font-semibold text-loam-700" data-testid="compteur">
+          <span className="shrink-0 text-sm font-semibold text-encre-douce" data-testid="compteur">
             <span aria-hidden="true">({cartes.length})</span>
             <span className="sr-only">
               , {cartes.length} carte{cartes.length > 1 ? "s" : ""}
@@ -611,7 +613,7 @@ function ColonneVue({ ctx, colonne, horizontale = false, rang }: { ctx: Ctx; col
                 e.dataTransfer.effectAllowed = "move";
               }}
               onDragEnd={() => ctx.setColonneGlissee(null)}
-              className="hidden cursor-grab px-1 text-loam-500 lg:inline"
+              className="hidden cursor-grab px-1 text-texte-discret lg:inline"
               data-testid="poignee"
               aria-hidden="true"
             >
@@ -627,7 +629,7 @@ function ColonneVue({ ctx, colonne, horizontale = false, rang }: { ctx: Ctx; col
 
       <div
         {...(writable ? zoneProps("actives") : {})}
-        className={`mt-3 min-h-8 rounded ${horizontale ? "" : ""} ${survol === "actives" ? "ring-2 ring-brand-500" : ""}`}
+        className={`mt-3 min-h-8 rounded ${horizontale ? "" : ""} ${survol === "actives" ? "ring-2 ring-prune" : ""}`}
         data-testid="zone-actives"
       >
         {actives.length > 0 ? (
@@ -637,14 +639,14 @@ function ColonneVue({ ctx, colonne, horizontale = false, rang }: { ctx: Ctx; col
             ))}
           </ul>
         ) : (
-          <p className="m-0 py-1 text-sm text-loam-600">{ctx.filtre ? "Aucune carte ne correspond." : "Aucune carte."}</p>
+          <p className="m-0 py-1 text-sm text-texte-discret">{ctx.filtre ? "Aucune carte ne correspond." : "Aucune carte."}</p>
         )}
       </div>
 
       {colonne.on_hold_enabled && (
         <div className="mt-3" data-testid="zone-attente-bloc">
-          <h3 className="m-0 border-t border-dashed border-loam-400 pt-2 text-xs font-semibold uppercase tracking-[0.12em] text-loam-700">En attente</h3>
-          <div {...(writable ? zoneProps("attente") : {})} className={`mt-2 min-h-8 rounded ${survol === "attente" ? "ring-2 ring-brand-500" : ""}`} data-testid="zone-attente">
+          <h3 className="m-0 border-t border-dashed border-filet-champ pt-2 text-xs font-semibold uppercase tracking-[0.12em] text-encre-douce">En attente</h3>
+          <div {...(writable ? zoneProps("attente") : {})} className={`mt-2 min-h-8 rounded ${survol === "attente" ? "ring-2 ring-prune" : ""}`} data-testid="zone-attente">
             {enAttente.length > 0 ? (
               <ul aria-label={`Cartes en attente de la colonne ${colonne.name}`} className={`m-0 list-none gap-2 p-0 ${horizontale ? "flex flex-wrap" : "flex flex-col"}`}>
                 {enAttente.map((c) => (
@@ -652,7 +654,7 @@ function ColonneVue({ ctx, colonne, horizontale = false, rang }: { ctx: Ctx; col
                 ))}
               </ul>
             ) : (
-              <p className="m-0 text-sm text-loam-600">Rien en attente.</p>
+              <p className="m-0 text-sm text-texte-discret">Rien en attente.</p>
             )}
           </div>
         </div>
@@ -661,7 +663,7 @@ function ColonneVue({ ctx, colonne, horizontale = false, rang }: { ctx: Ctx; col
       {writable && (
         <Link
           to={`/projets/${ctx.projetId}/tableaux/${ctx.donnees.tableau.id}/cartes/nouvelle?colonne=${colonne.id}`}
-          className={`mt-3 flex min-h-11 items-center justify-center rounded-lg border border-dashed border-loam-400 px-3 text-sm text-loam-800 no-underline hover:border-brand-400 hover:bg-brand-50 ${focus}`}
+          className={`mt-3 flex min-h-11 items-center justify-center rounded-lg border border-dashed border-filet-champ px-3 text-sm text-encre no-underline hover:border-prune/40 hover:bg-survol-liste ${focus}`}
         >
           Ajouter une carte
           {" "}<span className="sr-only">dans {colonne.name}</span>
@@ -685,7 +687,7 @@ const BasculeRepli = forwardRef<HTMLButtonElement, { colonne: Colonne; replie: b
       onClick={onClick}
       aria-expanded={!replie}
       data-bascule-colonne={colonne.id}
-      className={`inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg text-loam-700 hover:bg-loam-100 ${focus}`}
+      className={`inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg text-encre-douce hover:bg-survol-liste ${focus}`}
     >
       <span aria-hidden="true">{replie ? "⤢" : "⤡"}</span>
       <span className="sr-only">{replie ? `Déplier la colonne ${colonne.name}` : `Replier la colonne ${colonne.name}`}</span>
@@ -695,7 +697,7 @@ const BasculeRepli = forwardRef<HTMLButtonElement, { colonne: Colonne; replie: b
 
 function Guetteurs({ colonne }: { colonne: Colonne }) {
   return (
-    <div className="mt-2 flex flex-wrap items-center gap-1.5 text-xs text-loam-700">
+    <div className="mt-2 flex flex-wrap items-center gap-1.5 text-xs text-encre-douce">
       {colonne.guetteurs.length > 0 ? (
         <>
           <span>Suivi par</span>
@@ -736,26 +738,26 @@ function CarteVue({ ctx, carte, colonne, tint, horizontale }: { ctx: Ctx; carte:
       }}
       onDragEnd={() => ctx.setGlisse(null)}
       style={tint ? { backgroundColor: `color-mix(in srgb, ${tint} 7%, white)` } : undefined}
-      className={`rounded border border-loam-200 px-3 py-2 ${tint ? "" : "bg-white"} ${ctx.glisse === carte.id ? "opacity-50" : ""} ${horizontale ? "w-64 shrink-0" : ""}`}
+      className={`rounded border border-encre/10 px-3 py-2 ${tint ? "" : "bg-white"} ${ctx.glisse === carte.id ? "opacity-50" : ""} ${horizontale ? "w-64 shrink-0" : ""}`}
     >
       <Link
         to={`/projets/${ctx.projetId}/cartes/${carte.id}`}
         data-carte-lien={carte.id}
         draggable={false}
-        className={`inline-flex min-h-11 w-full items-center text-sm leading-snug [overflow-wrap:anywhere] ${termine ? "text-loam-600 line-through" : "text-loam-900"} hover:underline ${focus}`}
+        className={`inline-flex min-h-11 w-full items-center text-sm leading-snug [overflow-wrap:anywhere] ${termine ? "text-texte-discret line-through" : "text-encre"} hover:underline ${focus}`}
       >
         {carte.title}
       </Link>
-      <div className="flex flex-wrap items-center gap-2 text-xs text-loam-700">
+      <div className="flex flex-wrap items-center gap-2 text-xs text-encre-douce">
         {carte.due_on && (
-          <span className={retard ? "font-bold text-red-700" : ""}>
+          <span className={retard ? "font-bold text-alerte" : ""}>
             <span className="sr-only">Échéance le </span>
             <time dateTime={carte.due_on}>{echeanceCourte(carte.due_on)}</time>
             {retard && <span className="sr-only"> (en retard)</span>}
           </span>
         )}
         {sous && (
-          <span className="rounded-full bg-loam-100 px-1.5" title="Sous-tâches">
+          <span className="rounded-full bg-tuile-lavande px-1.5" title="Sous-tâches">
             <span aria-hidden="true">
               {sous.done}/{sous.total}
             </span>
@@ -771,7 +773,7 @@ function CarteVue({ ctx, carte, colonne, tint, horizontale }: { ctx: Ctx; carte:
             type="button"
             aria-expanded={deplace}
             onClick={() => setDeplace((v) => !v)}
-            className={`ml-auto inline-flex min-h-11 items-center px-2 text-sm text-loam-800 underline ${focus}`}
+            className={`ml-auto inline-flex min-h-11 items-center px-2 text-sm text-encre underline ${focus}`}
           >
             Déplacer{" "}<span className="sr-only">la carte {carte.title}</span>
           </button>
@@ -822,7 +824,7 @@ function PanneauDeplacer({ ctx, carte, colonne, onFermer }: { ctx: Ctx; carte: C
   };
 
   return (
-    <form onSubmit={envoyer} onKeyDown={(e) => e.key === "Escape" && (e.preventDefault(), onFermer())} className="mt-2 flex flex-col gap-2 rounded-lg border border-loam-200 bg-white p-3" aria-label={`Déplacer la carte ${carte.title}`}>
+    <form onSubmit={envoyer} onKeyDown={(e) => e.key === "Escape" && (e.preventDefault(), onFermer())} className="mt-2 flex flex-col gap-2 rounded-lg border border-encre/10 bg-white p-3" aria-label={`Déplacer la carte ${carte.title}`}>
       <label htmlFor={`${id}-vers`} className={etiquette}>
         Déplacer vers
       </label>
@@ -905,7 +907,7 @@ function MenuColonne({ ctx, colonne, rang }: { ctx: Ctx; colonne: Colonne; rang?
     ctx.focusPage(...(avant ? [`[data-menu-colonne="${avant.id}"]`] : []), "[data-ajouter-colonne]");
   };
 
-  const item = `flex min-h-11 w-full items-center rounded px-2 text-left text-sm text-loam-800 hover:bg-loam-50 ${focus}`;
+  const item = `flex min-h-11 w-full items-center rounded px-2 text-left text-sm text-encre hover:bg-survol-liste ${focus}`;
 
   return (
     <div className="relative">
@@ -916,7 +918,7 @@ function MenuColonne({ ctx, colonne, rang }: { ctx: Ctx; colonne: Colonne; rang?
         aria-controls={ouvert ? idMenu : undefined}
         data-menu-colonne={colonne.id}
         onClick={() => (ouvert ? fermer() : setOuvert(true))}
-        className={`inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg text-loam-700 hover:bg-loam-100 ${focus}`}
+        className={`inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg text-encre-douce hover:bg-survol-liste ${focus}`}
       >
         <span aria-hidden="true">•••</span>
         <span className="sr-only">Actions de la colonne {colonne.name}</span>
@@ -927,10 +929,10 @@ function MenuColonne({ ctx, colonne, rang }: { ctx: Ctx; colonne: Colonne; rang?
           role="group"
           aria-label={`Actions de la colonne ${colonne.name}`}
           onKeyDown={(e) => e.key === "Escape" && (e.preventDefault(), fermer())}
-          className="absolute right-0 z-10 mt-1 flex w-64 max-w-[85vw] flex-col gap-1 rounded-lg border border-loam-200 bg-white p-2 shadow-lg"
+          className="absolute right-0 z-10 mt-1 flex w-64 max-w-[85vw] flex-col gap-1 rounded-lg border border-encre/10 bg-white p-2 shadow-lg"
         >
           {erreur && (
-            <p role="alert" className="m-0 px-2 text-sm font-bold text-red-700">
+            <p role="alert" className="m-0 px-2 text-sm font-bold text-alerte">
               {erreur}
             </p>
           )}
@@ -967,7 +969,7 @@ function MenuColonne({ ctx, colonne, rang }: { ctx: Ctx; colonne: Colonne; rang?
                   className={champ}
                 />
                 {erreurNom && (
-                  <p id={`${idMenu}-nom-erreur`} role="alert" className="m-0 text-sm font-bold text-red-700">
+                  <p id={`${idMenu}-nom-erreur`} role="alert" className="m-0 text-sm font-bold text-alerte">
                     {erreurNom}
                   </p>
                 )}
@@ -1008,7 +1010,7 @@ function MenuColonne({ ctx, colonne, rang }: { ctx: Ctx; colonne: Colonne; rang?
 
           {colonne.renamable && (
             <fieldset className="m-0 border-0 px-2 py-1">
-              <legend className="p-0 text-sm font-bold text-loam-800">Couleur</legend>
+              <legend className="p-0 text-sm font-bold text-encre">Couleur</legend>
               <div className="mt-1 flex flex-wrap gap-1">
                 {[...ctx.donnees.couleurs, null].map((c) => (
                   <button
@@ -1017,7 +1019,7 @@ function MenuColonne({ ctx, colonne, rang }: { ctx: Ctx; colonne: Colonne; rang?
                     aria-pressed={colonne.color === c}
                     onClick={() => reglerEtDire({ color: c }, c ? `Couleur : ${NOMS_DE_COULEUR[c]?.toLowerCase() ?? c}.` : "Couleur retirée.")}
                     style={c ? { backgroundColor: teinte(c) } : undefined}
-                    className={`inline-flex h-11 w-11 items-center justify-center rounded-full border-2 text-sm ${colonne.color === c ? "border-loam-900" : "border-loam-300"} ${focus}`}
+                    className={`inline-flex h-11 w-11 items-center justify-center rounded-full border-2 text-sm ${colonne.color === c ? "border-encre" : "border-encre/20"} ${focus}`}
                   >
                     <span aria-hidden="true">{c === null ? "✕" : colonne.color === c ? "✓" : ""}</span>
                     <span className="sr-only">{c ? NOMS_DE_COULEUR[c] : "Aucune couleur"}</span>
@@ -1063,7 +1065,7 @@ function MenuColonne({ ctx, colonne, rang }: { ctx: Ctx; colonne: Colonne; rang?
           </button>
 
           {colonne.removable && (
-            <div className="mt-1 flex flex-col gap-1 border-t border-loam-200 pt-2">
+            <div className="mt-1 flex flex-col gap-1 border-t border-encre/10 pt-2">
               {mode === "archiver" ? (
                 <ConfirmationEnLigne
                   texte={`Archiver la colonne « ${colonne.name} » avec ses cartes ?`}
@@ -1109,7 +1111,7 @@ function MenuColonne({ ctx, colonne, rang }: { ctx: Ctx; colonne: Colonne; rang?
                   onAnnuler={() => setMode(null)}
                 />
               ) : (
-                <button type="button" onClick={() => setMode("jeter")} className={`${item} text-red-700`}>
+                <button type="button" onClick={() => setMode("jeter")} className={`${item} text-alerte`}>
                   Mettre à la corbeille
                 </button>
               )}

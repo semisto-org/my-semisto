@@ -48,7 +48,7 @@ class PlantGelTest < ActionDispatch::IntegrationTest
   test "la base quitte le sélecteur et la barre du cadre ; son adresse reste" do
     sign_in_as @user
     post switch_hub_path(@hub)
-    get root_path
+    get root_path(ancienne: 1)
     assert_select "[data-testid=cadre-planto]", 0
     assert_select "[data-testid=cadre-database]", 0
     assert_not_includes Interface.accessible_for(@user), "planto"

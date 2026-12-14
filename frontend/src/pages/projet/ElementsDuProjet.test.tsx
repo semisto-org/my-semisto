@@ -197,13 +197,13 @@ describe("Projets archivés du hub", () => {
     await attendreFocus("heading", { level: 1, name: "Projets archivés" });
   });
 
-  it("dit quand un projet a été jeté, et rend le dossier au fil d'Ariane", async () => {
+  it("dit quand un projet a été jeté, et nomme le dossier au fil d'Ariane sans renvoyer vers la v1", async () => {
     stub(ARCHIVES({ dossier: { id: 5, name: "Vergers" } }));
     renderPage("/projets/archives?dossier=5");
     await screen.findByText("Projet jeté");
     expect(screen.getByText(/jeté le/).textContent).toContain("1 décembre 2026");
-    const lien = screen.getByRole("link", { name: "Vergers" });
-    expect(lien.getAttribute("href")).toBe("/folders/5");
+    expect(screen.getByTestId("archives-dossier")).toHaveTextContent("Dossier : Vergers");
+    expect(document.querySelector('a[href^="/folders"]')).toBeNull();
   });
 
   it("lit ?hub= : archives de ce hub, nom du hub, et pas de corbeille à ouvrir depuis un autre hub", async () => {

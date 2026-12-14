@@ -18,7 +18,7 @@ require "application_system_test_case"
 class ScreenshotViewportTest < ApplicationSystemTestCase
   setup do
     sign_in_as users(:one)
-    visit root_path
+    visit root_path(ancienne: 1)
     assert_selector "body", wait: ATTENTE_SERVEUR
   end
 

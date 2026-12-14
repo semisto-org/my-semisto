@@ -27,9 +27,17 @@ class PublicLinkShareTest < ActionDispatch::IntegrationTest
     # dans `minutes.public_link` (événement ordinaire), jamais dans une vue v1.
     (Public::RecordingsController::VIEWABLE_TYPES - [ "ScheduleEntry" ]).each do |type|
       recording = recording_of(type)
-      get detail_path_for(recording)
-      assert_response :success
-      assert_select "[data-testid='public-link-control']", 1, "#{type} doit proposer le partage"
+      if %w[Message Document].include?(type)
+        # La page d'un message ou d'un document est celle de l'app React (#293, #294) : elle offre le partage
+        # quand la page des gestes de l'élément dit `shareable` (`GestesDeLElement.test.tsx` lit ce champ).
+        get "/api/v1/recordings/#{recording.id}/gestures"
+        assert_response :success
+        assert JSON.parse(response.body)["shareable"], "#{type} doit proposer le partage"
+      else
+        get detail_path_for(recording)
+        assert_response :success
+        assert_select "[data-testid='public-link-control']", 1, "#{type} doit proposer le partage"
+      end
 
       post public_links_path, params: { recording_id: recording.id }
       token = recording.reload.public_link.token
@@ -49,7 +57,7 @@ class PublicLinkShareTest < ActionDispatch::IntegrationTest
                                   filename: "avatar.png", content_type: "image/png")
     assert_not_includes Public::RecordingsController::VIEWABLE_TYPES, "Upload"
 
-    get upload_path(upload)
+    get upload_path(upload, ancienne: 1)
     assert_response :success
     assert_select "[data-testid='public-link-control']", 0,
                   "offrir le partage ici enverrait un lien qui répond 404 chez le destinataire"
@@ -98,7 +106,12 @@ class PublicLinkShareTest < ActionDispatch::IntegrationTest
   # ── L'entrée de partage doit aussi vivre dans le ··· , comme chez Basecamp.
 
   test "le ··· d'une page de détail mène au partage" do
-    document = document!
+    # Session Academy : la page v1 d'un document d'un projet ordinaire est celle de l'app React (#294), dont
+    # l'entrée de partage est `shareable` des gestes de l'élément (test ci-dessus).
+    session = session_academy!(hub: @hub, user: @user)
+    coffre = session.install_tool!(kind: "vault", name: "Docs", creator: @user).root_recording
+    document = Recording.compose!(bucket: session, creator: @user, parent: coffre,
+                                  recordable: Document.new, title: "Charte")
 
     get document_path(document)
     assert_response :success
@@ -151,7 +164,6 @@ class PublicLinkShareTest < ActionDispatch::IntegrationTest
     def detail_path_for(recording)
       case recording.recordable_type
       when "Document" then document_path(recording)
-      when "Message" then message_path(recording)
       when "ScheduleEntry" then schedule_entry_path(recording)
       end
     end

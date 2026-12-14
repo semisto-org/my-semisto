@@ -17,7 +17,7 @@ class ApiMyAdministratifFournisseursTest < ActionDispatch::IntegrationTest
     InterfaceGrant.create!(user: @user, interface: "administratio", hub: @hub)
     @asbl = structures(:semisto_asbl)
     @brico = @hub.contacts.create!(kind: "organisation", organisation_name: "Brico Exemple", email: "compta@brico.exemple.org",
-                                   vat_number: "BE0123456749", street: "Rue des Saules 4", postal_code: "4000", city: "Liège", country: "BE")
+                                   vat_number: "BE0123456749", phone: "+32 4 000 00 00", street: "Rue des Saules 4", postal_code: "4000", city: "Liège", country: "BE")
   end
 
   teardown { Administratio::FournisseursVue.plafond = Administratio::FournisseursVue::PLAFOND }
@@ -132,7 +132,7 @@ class ApiMyAdministratifFournisseursTest < ActionDispatch::IntegrationTest
     f = JSON.parse(response.body)["fournisseur"]
     assert_equal [ @brico.id, "Brico Exemple", "les_deux" ], [ f["contact_id"], f["nom"], f.dig("role", "cle") ]
     assert_equal [ 12_100, 1, 5_000, 1, 12_100 ], f["chiffres"].values_at("depenses_ttc", "depenses_nb", "recettes_ttc", "recettes_nb", "a_payer")
-    assert_equal({ "vat_number" => "BE0123456749", "email" => "compta@brico.exemple.org", "adresse" => "Rue des Saules 4, 4000 Liège, BE" }, f["facturation"])
+    assert_equal({ "vat_number" => "BE0123456749", "email" => "compta@brico.exemple.org", "phone" => "+32 4 000 00 00", "adresse" => "Rue des Saules 4, 4000 Liège, BE" }, f["facturation"])
     assert_equal %w[recette depense], f["pieces"].map { _1["type"] }
     assert_match %r{\A/app/administratif/depenses\?piece=\d+\z}, f["pieces"].last["url"]
     assert_match %r{\A/app/administratif/recettes\?piece=\d+\z}, f["pieces"].first["url"], "une recette s'ouvre dans le tiroir des Recettes v2"
@@ -153,6 +153,154 @@ class ApiMyAdministratifFournisseursTest < ActionDispatch::IntegrationTest
 
     get "#{URL}/par-nom", params: { nom: " " }
     assert_response :unprocessable_content
+  end
+
+  # ── Ce que montrait la page v1 d'un fournisseur (`administratio/suppliers#show`, redirigée vers le tiroir) ──
+
+  def fiche(chemin, params = {})
+    get "#{URL}/#{chemin}", params: params
+    assert_response :success
+    JSON.parse(response.body)["fournisseur"]
+  end
+
+  def recette(contact:, euros: 50, date: Date.new(2026, 4, 2), status: "received")
+    @hub.revenues.create!(name: "Remboursement", contact: contact, amount_excl_vat_euros: euros.to_s, vat_rate: "0", status: status, date: date, structure: @asbl)
+  end
+
+  test "la fiche rassemble les dépenses du contact ET celles de son nom tapé, avec ses recettes, par année" do
+    depense(contact: @brico, euros: 100, date: Date.new(2026, 3, 10))
+    depense(supplier: "brico exemple ", euros: 100, date: Date.new(2025, 6, 1))
+    depense(supplier: "Google", euros: 7)
+    recette(contact: @brico)
+
+    f = fiche(@brico.id, exercice: "tous")
+    assert_equal "les_deux", f.dig("role", "cle")
+    assert_equal [ 24_200, 2, 5_000, 1 ], f["chiffres"].values_at("depenses_ttc", "depenses_nb", "recettes_ttc", "recettes_nb")
+    assert_equal({ "depenses" => 2, "recettes" => 1 }, f["pieces_total"])
+    assert_equal %w[depense depense recette].sort, f["pieces"].map { _1["type"] }.sort
+    assert_equal 3, f["pieces"].size, "la pièce d'un autre fournisseur n'entre pas"
+    p = f["par_periode"]
+    assert_equal [ "annee", nil, %w[2026 2025] ], [ p["mode"], p["annee"], p["lignes"].map { _1["periode"] } ]
+    assert_equal [ 2026, 2025 ], f["annees"]
+    ligne_2026 = p["lignes"].first
+    assert_equal [ 10_000, 2_100, 12_100, 1, 5_000 ], ligne_2026.values_at("depenses_ht", "depenses_tva", "depenses_ttc", "depenses_nb", "recettes_ttc")
+    assert_equal [ 20_000, 4_200, 24_200, 5_000, 3 ], p["total"].values_at("depenses_ht", "depenses_tva", "depenses_ttc", "recettes_ttc", "pieces")
+  end
+
+  test "un exercice choisi restreint les chiffres et passe au détail par trimestre" do
+    depense(contact: @brico, euros: 100, date: Date.new(2026, 3, 10))
+    depense(contact: @brico, euros: 40, date: Date.new(2026, 8, 10))
+    depense(contact: @brico, euros: 100, date: Date.new(2025, 6, 1))
+
+    f = fiche(@brico.id, exercice: 2026)
+    assert_equal 2, f["pieces"].size
+    assert_equal [ "trimestre", 2026, %w[T3 T1] ], [ f.dig("par_periode", "mode"), f.dig("par_periode", "annee"), f.dig("par_periode", "lignes").map { _1["periode"] } ]
+    assert_equal [ 2026, 2025 ], f["annees"], "les années du fournisseur restent toutes proposées"
+  end
+
+  test "à payer compte toutes les périodes, et les pièces sans justificatif se comptent" do
+    depense(contact: @brico, euros: 100, status: "ready_for_payment", date: Date.new(2024, 1, 5))
+    f = fiche(@brico.id, exercice: 2026)
+    assert_equal [ 12_100, 1 ], f["chiffres"].values_at("a_payer", "sans_justificatif")
+    assert_equal 0, f["chiffres"]["depenses_nb"], "la période choisie ne porte aucune pièce"
+    assert_empty f["pieces"]
+  end
+
+  test "les indicateurs d'aujourd'hui ont leur nombre et leur lien vers la liste, sur toutes les périodes" do
+    depense(contact: @brico, euros: 100, status: "ready_for_payment", date: Date.new(2024, 1, 5))
+    depense(contact: @brico, euros: 50, status: "paid", date: Date.new(2026, 2, 5))
+    f = fiche(@brico.id, exercice: 2026)
+    assert_equal 1, f["chiffres"]["a_payer_nb"]
+    a_payer = URI.parse(f.dig("liens", "a_payer"))
+    assert_equal "/app/administratif/depenses", a_payer.path
+    q = Rack::Utils.parse_query(a_payer.query)
+    assert_equal [ "Brico Exemple", "tous", "ready_for_payment" ], q.values_at("q", "exercice", "status")
+    sans = Rack::Utils.parse_query(URI.parse(f.dig("liens", "sans_justificatif")).query)
+    assert_equal [ "Brico Exemple", "tous", "manquant" ], sans.values_at("q", "exercice", "justificatif")
+  end
+
+  test "les chiffres de la période portent aussi le HT des dépenses et des recettes (pour « dont TVA » et « HTVA »)" do
+    depense(contact: @brico, euros: 100, date: Date.new(2026, 3, 10))
+    recette(contact: @brico, euros: 50, date: Date.new(2026, 4, 2))
+    f = fiche(@brico.id, exercice: 2026)
+    assert_equal 10_000, f["chiffres"]["depenses_ht"]
+    assert_equal [ 5_000, 5_000 ], f["chiffres"].values_at("recettes_ht", "recettes_ttc")
+    assert_equal 2_100, f["chiffres"]["depenses_ttc"] - f["chiffres"]["depenses_ht"], "« dont TVA » se déduit du TTC et du HT"
+  end
+
+  test "un contact sans téléphone : la facturation le rend nul" do
+    @brico.update!(phone: "")
+    assert_nil fiche(@brico.id).dig("facturation", "phone")
+  end
+
+  test "la répartition HTVA : par pôle (une dépense sur deux pôles se partage), par catégorie" do
+    academy = @hub.poles.create!(label: "Academy", canonical_key: "academy", position: 0, enabled: true)
+    design = @hub.poles.create!(label: "Design", canonical_key: "design", position: 1, enabled: true)
+    @hub.expenses.create!(name: "Partagée", supplier_contact: @brico, amount_excl_vat_euros: "100", vat_rate: "21", status: "paid", payment_type: "bank_transfer",
+                          invoice_date: Date.new(2026, 3, 1), category: "Logiciels", pole_ids: [ academy.id, design.id ], structure: @asbl)
+    depense(contact: @brico, euros: 30, date: Date.new(2026, 3, 2)) # sans pôle ni catégorie
+
+    r = fiche(@brico.id, exercice: "tous")["repartition"]
+    assert_equal({ "Academy" => [ 5_000, 1 ], "Design" => [ 5_000, 1 ], "Sans pôle" => [ 3_000, 1 ] },
+                 r["par_pole"].to_h { [ _1["libelle"], _1.values_at("cents", "nb") ] })
+    assert_equal "Sans pôle", r["par_pole"].last["libelle"], "le plus léger en dernier"
+    assert_nil r["par_pole"].find { _1["libelle"] == "Sans pôle" }["pole_id"]
+    assert_match(/\A#[0-9a-f]{6}\z/, r["par_pole"].first["couleur"])
+    assert_equal [ [ "Logiciels", 10_000, 1 ], [ "Sans catégorie", 3_000, 1 ] ], r["par_categorie"].map { _1.values_at("libelle", "cents", "nb") }
+  end
+
+  test "la répartition par catégorie ne garde que les six plus lourdes, comme la page v1" do
+    8.times { |i| @hub.expenses.create!(name: "P#{i}", supplier_contact: @brico, amount_excl_vat_euros: (10 + i).to_s, vat_rate: "0", status: "paid", payment_type: "bank_transfer",
+                                        invoice_date: Date.new(2026, 3, 1), category: "Catégorie #{i}", structure: @asbl) }
+    cats = fiche(@brico.id, exercice: "tous").dig("repartition", "par_categorie")
+    assert_equal 6, cats.size
+    assert_equal "Catégorie 7", cats.first["libelle"]
+  end
+
+  test "toutes les pièces sont portées (jusqu'à 100 par sorte, comme la page v1), le lien mène à la liste filtrée" do
+    9.times { |i| depense(contact: @brico, euros: 1 + i, date: Date.new(2026, 1, 1) + i) }
+    f = fiche(@brico.id, exercice: "tous")
+    assert_equal 9, f["pieces"].size, "plus seulement les 8 dernières"
+    assert_equal 9, f.dig("pieces_total", "depenses")
+    assert_match %r{\A/app/administratif/depenses\?.*q=Brico\+Exemple}, f.dig("liens", "depenses")
+    assert_match(/exercice=tous/, f.dig("liens", "depenses"))
+  end
+
+  test "les mouvements à son nom qui attendent une pièce sont proposés au rapprochement, ceux qui soldent ses pièces sont rapprochés" do
+    compte = @hub.cash_accounts.create!(name: "Triodos", kind: "bank")
+    a = compte.transactions.create!(date: Date.new(2026, 3, 11), amount_cents: -12_100, counterpart: "BRICO EXEMPLE, SPRL", memo: "Facture 12", source: "manual", status: "unmatched")
+    compte.transactions.create!(date: Date.new(2026, 3, 11), amount_cents: -500, counterpart: "Boulangerie", source: "manual", status: "unmatched")
+    depense(contact: @brico, date: Date.new(2026, 3, 10))
+
+    m = fiche(@brico.id, exercice: "tous")["mouvements"]
+    assert_equal 1, m.dig("a_rapprocher", "total")
+    ligne = m.dig("a_rapprocher", "lignes").sole
+    assert_equal [ a.id, "2026-03-11", "BRICO EXEMPLE, SPRL", "Facture 12", "Triodos", -12_100 ],
+                 ligne.values_at("id", "date", "contrepartie", "libelle", "compte", "montant_cents")
+    assert_match %r{\A/app/administratif/rapprochement\?.*piece=#{a.id}}, ligne["url"]
+    assert_equal 0, m.dig("rapproches", "total")
+
+    # Rapproché : le mouvement qui solde une pièce de la période passe dans l'autre colonne.
+    ex = @hub.expenses.order(:id).last
+    soldant = compte.transactions.create!(date: Date.new(2026, 3, 12), amount_cents: -12_100, counterpart: "Virement", source: "manual", status: "unmatched")
+    soldant.update_columns(status: "matched", reconciled_document_type: "Expense", reconciled_document_id: ex.id)
+    m = fiche(@brico.id, exercice: "tous")["mouvements"]
+    assert_equal [ soldant.id ], m.dig("rapproches", "lignes").map { _1["id"] }
+  end
+
+  test "les mouvements d'un autre hub ne se montrent jamais" do
+    compte = @other_hub.cash_accounts.create!(name: "Ailleurs", kind: "bank")
+    compte.transactions.create!(date: Date.new(2026, 3, 11), amount_cents: -100, counterpart: "BRICO EXEMPLE", source: "manual", status: "unmatched")
+    depense(contact: @brico)
+    assert_equal 0, fiche(@brico.id, exercice: "tous").dig("mouvements", "a_rapprocher", "total")
+  end
+
+  test "un nom tapé sans contact : fiche sans facturation, répartition et mouvements portés aussi" do
+    depense(supplier: "SNCB", euros: 20)
+    f = fiche("par-nom", nom: "sncb", exercice: "tous")
+    assert_nil f["facturation"]
+    assert_equal [ 1, 1 ], [ f["pieces"].size, f.dig("par_periode", "lignes").size ]
+    assert_equal 2_000, f.dig("repartition", "par_pole").sole["cents"]
   end
 
   MEME_ORIGINE = { "Origin" => "http://www.example.com" }.freeze
@@ -210,6 +358,94 @@ class ApiMyAdministratifFournisseursTest < ActionDispatch::IntegrationTest
     assert_response :forbidden
     assert_equal "impersonation_refused", response.parsed_body.dig("error", "code")
     assert_equal "Liège", @brico.reload.city
+  end
+
+  # ── Règles de la page v1 `administratio/suppliers#index` (retirée au profit de l'écran React) ──
+  # Le test d'intégration de la v1 lisait le HTML ; chaque règle est prouvée ici sur la donnée que l'écran lit.
+
+  def recette(contact:, euros: 50, date: Date.new(2026, 4, 2))
+    @hub.revenues.create!(name: "Vente", contact: contact, amount_excl_vat_euros: euros.to_s, vat_rate: "0", status: "received", date: date, structure: @asbl)
+  end
+
+  test "le répertoire regroupe le contact et son nom tapé, le plus lourd en tête, et la recherche le filtre" do
+    notion = @hub.contacts.create!(kind: "organisation", organisation_name: "Notion Labs")
+    depense(contact: notion, euros: 10)
+    depense(supplier: "Notion Labs", euros: 10)
+    depense(supplier: "Google", euros: 5)
+    l = lire(exercice: "tous")
+    assert_equal [ "Notion Labs", "Google" ], l["lignes"].map { _1["name"] }
+    assert_equal [ 2_000, 500 ], l["lignes"].map { _1["depenses"] }, "montants HTVA, les deux pièces de Notion sur une seule ligne"
+    assert_equal [ "Google" ], lire(exercice: "tous", q: "goog")["lignes"].map { _1["name"] }
+  end
+
+  test "montants HTVA, pied de totaux, et chaque tri de colonne (depenses, recettes, a_payer, derniere)" do
+    ana = @hub.contacts.create!(kind: "person", first_name: "Ana", last_name: "Client")
+    notion = @hub.contacts.create!(kind: "organisation", organisation_name: "Notion Labs")
+    depense(contact: notion, euros: 100, date: Date.new(2026, 3, 10)) # 121 TTC
+    depense(supplier: "Google", euros: 30, status: "ready_for_payment", date: Date.new(2026, 5, 1))
+    recette(contact: ana, euros: 60, date: Date.new(2026, 6, 1))
+
+    l = lire(exercice: "tous")
+    assert_equal "Notion Labs", l["lignes"].first["name"]
+    assert_equal 10_000, l["lignes"].first["depenses"], "HTVA, jamais le TTC"
+    assert_equal({ "depenses" => 13_000, "recettes" => 6_000, "a_payer" => 3_630 }, l["totaux"])
+    noms = ->(**filtres) { lire(exercice: "tous", **filtres)["lignes"].map { _1["name"] } }
+    assert_equal [ "Ana Client", "Google", "Notion Labs" ], noms.call(tri: "depenses", sens: "asc")
+    assert_equal "Ana Client", noms.call(tri: "recettes").first
+    assert_equal "Google", noms.call(tri: "a_payer").first
+    assert_equal [ "Ana Client", "Google", "Notion Labs" ], noms.call(tri: "derniere")
+    assert_equal [ "Notion Labs", "Google", "Ana Client" ], noms.call(tri: "derniere", sens: "asc")
+    assert_equal [ "derniere", "desc" ], lire(exercice: "tous", tri: "derniere")["filtres"].values_at("tri", "sens")
+  end
+
+  test "le filtre rôles accepte plusieurs rôles à la fois, un rôle inconnu ne filtre rien" do
+    ana = @hub.contacts.create!(kind: "person", first_name: "Ana", last_name: "Client")
+    notion = @hub.contacts.create!(kind: "organisation", organisation_name: "Notion Labs")
+    depense(supplier: "Google")
+    recette(contact: ana)
+    depense(contact: notion)
+    recette(contact: notion)
+    assert_equal [ "Ana Client" ], lire(exercice: "tous", roles: [ "client" ])["lignes"].map { _1["name"] }
+    l = lire(exercice: "tous", roles: %w[client les_deux])
+    assert_equal 2, l["total"]
+    assert_equal %w[client les_deux], l.dig("filtres", "roles")
+    assert_equal 3, lire(exercice: "tous", roles: [ "inconnu" ])["total"]
+  end
+
+  test "membre cotisant et portefeuille Semos, lus pour chaque contact" do
+    membre = members(:one_member)
+    ana = @hub.contacts.create!(kind: "person", first_name: "Ana", last_name: "Membre", email: " #{membre.email.upcase} ")
+    notion = @hub.contacts.create!(kind: "organisation", organisation_name: "Notion Labs")
+    recette(contact: ana)
+    depense(contact: notion)
+    adhesion = @hub.member_enrollments.find_by(member: membre) || @hub.member_enrollments.create!(member: membre, status: "active")
+    fin = Date.current + 300
+    adhesion.membership_fees.create!(hub: @hub, starts_on: Date.current - 30, ends_on: fin, amount_cents: 2000, source: "paid_manual", status: "paid")
+    @hub.semos_policies.create!(SemosPolicy::RATIFIED_2026_09_20.merge(effective_from: Date.new(2026, 1, 1)))
+    portefeuille = SemosAccount.wallet_of(membre) || SemosAccount.create!(hub: @hub, kind: "member", member: membre)
+    Semos::Ledger.post!(debit: SemosAccount.system!(@hub, :emission), credit: portefeuille, amount_cents: 750, kind: "volunteer_grant")
+
+    lignes = -> { lire(exercice: "tous")["lignes"].index_by { _1["name"] } }
+    assert_equal [ { "etat" => "en_ordre", "jusquau" => fin.iso8601 }, 750 ], lignes.call["Ana Membre"].values_at("membre", "semos")
+    assert_equal [ nil, nil ], lignes.call["Notion Labs"].values_at("membre", "semos")
+
+    adhesion.membership_fees.update_all(ends_on: Date.current - 1)
+    assert_equal "echue", lignes.call["Ana Membre"].dig("membre", "etat")
+  end
+
+  test "sans pagination : tout le répertoire, totaux en pied, colonnes choisies par personne" do
+    depense(contact: @brico, euros: 100, status: "ready_for_payment")
+    105.times { |i| depense(supplier: "Fournisseur #{i}", euros: 1) }
+    l = lire(exercice: "tous")
+    assert_equal [ 106, 106, false ], [ l["total"], l["lignes"].size, l["tronque"] ]
+    assert_equal({ "depenses" => 20_500, "recettes" => 0, "a_payer" => 12_100 }, l["totaux"])
+
+    ordre = %w[vat_number name] + (Administratio::TableColumns::TABLES["suppliers"][:columns] - %w[vat_number name])
+    patch "/api/v1/my/administratif/colonnes/suppliers", params: { order: ordre, hidden: %w[name semos] }, as: :json, headers: { "Origin" => "http://www.example.com" }
+    assert_response :success
+    c = lire(exercice: "tous")["colonnes"]
+    assert_equal ordre, c["ordre"]
+    assert_equal [ "semos" ], c["masquees"], "le libellé ne se masque pas"
   end
 
   test "l'OpenAPI décrit le répertoire et la fiche" do

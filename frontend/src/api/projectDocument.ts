@@ -1,4 +1,5 @@
 import type { BrouillonRepris } from "./projectMessage";
+import type { NoteVocale } from "./messagerie";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "./client";
 import type { FilDuRecording, Personne } from "./recordingThread";
@@ -22,7 +23,7 @@ export type DocumentDuProjet = FilDuRecording & {
     auteur: Personne | null;
     created_at: string;
     body_html: string | null;
-    note_vocale: boolean;
+    note_vocale: NoteVocale | null;
   };
   versions: { id: number; auteur: Personne | null; created_at: string; body_html: string }[];
   // « Modifier » : null quand je n'écris pas dans le projet. Le corps ne se
@@ -43,6 +44,13 @@ export type ComposeurDocument = {
 export const lienDuDocument = (projetId: number, documentId: number) => `/projets/${projetId}/documents/document/${documentId}`;
 export const lienDuDossier = (projetId: number, dossierId: number) => `/projets/${projetId}/documents/${dossierId}`;
 export const lienNouveauDocument = (projetId: number, dossierId: number) => `/projets/${projetId}/documents/nouveau?dossier=${dossierId}`;
+// Les Documents d'Academy montent le coffre du projet du pôle dans la lentille (`/academy/documents`) : les gestes qui
+// quittent la liste (nouveau document, fichiers, lien cloud, dossier) y reviennent par `?retour=academy`, comme le
+// `retour=academio` de la v1. Le paramètre ne choisit qu'une page de l'app, jamais une adresse libre.
+export const RETOUR_ACADEMY = "academy";
+export const avecRetourAcademy = (lien: string, actif: boolean) => (actif ? `${lien}${lien.includes("?") ? "&" : "?"}retour=${RETOUR_ACADEMY}` : lien);
+export const lienDuDossierOuDeLaLentille = (projetId: number, dossierId: number, params: URLSearchParams) =>
+  params.get("retour") === RETOUR_ACADEMY ? `/academy/documents/${dossierId}` : lienDuDossier(projetId, dossierId);
 // Reprendre mon brouillon de ce dossier dans le composeur.
 export const lienBrouillonDocument = (projetId: number, dossierId: number, brouillonId: number) =>
   `${lienNouveauDocument(projetId, dossierId)}&brouillon=${brouillonId}`;
@@ -88,6 +96,8 @@ export type NouveauDocument = {
   publishAt?: string;
   // Reprendre ce brouillon plutôt qu'en créer un.
   draftId?: number;
+  // La note vocale du corps (`signed_id` d'un envoi direct) : à la publication seulement.
+  noteVocale?: string | null;
 };
 
 export function useEcrireDocument(projetId: number) {
@@ -105,6 +115,7 @@ export function useEcrireDocument(projetId: number) {
           commit_action: d.action,
           publish_at: d.action === "schedule" ? d.publishAt : undefined,
           draft_id: d.draftId,
+          voice_note: d.noteVocale ?? undefined,
         },
       }),
     onSuccess: () => Promise.all(LISTES_DOCUMENTS.map((queryKey) => client.invalidateQueries({ queryKey }))),
@@ -114,10 +125,14 @@ export function useEcrireDocument(projetId: number) {
 export function useModifierDocument(projetId: number, documentId: number) {
   const client = useQueryClient();
   return useMutation({
-    mutationFn: (d: { title: string; body?: string }) =>
+    mutationFn: (d: { title: string; body?: string; noteVocale?: string | null; retirerNote?: boolean }) =>
       api(`/my/projects/${projetId}/documents/${documentId}`, {
         method: "PATCH",
-        body: { title: d.title, ...(d.body === undefined ? {} : { body: d.body }) },
+        body: {
+          title: d.title,
+          ...(d.body === undefined ? {} : { body: d.body }),
+          ...(d.noteVocale ? { voice_note: d.noteVocale } : d.retirerNote ? { remove_voice_note: true } : {}),
+        },
       }),
     onSettled: () => Promise.all([projectDocumentKey(projetId, documentId), ...LISTES_DOCUMENTS].map((queryKey) => client.invalidateQueries({ queryKey }))),
   });

@@ -21,23 +21,24 @@ class AdministratioFiscalYearsTest < ActionDispatch::IntegrationTest
 
   def y2025 = FiscalYear.find_by!(structure: @structure, starts_on: Date.new(2025, 1, 1))
 
-  test "la liste crée les exercices depuis la première pièce et donne leur état" do
+  # La liste (exercices créés depuis la première pièce, état « à clôturer ») est prouvée par
+  # `api_my_administratif_exercices_test.rb` (« la liste ... créés à la demande »).
+  test "la liste v1 mène à l'écran React, structure emportée ; un autre hub reste introuvable" do
     expense!
-    get administratio_fiscal_years_path
-    assert_response :success
-    labels = css_select("[data-testid=fiscal-year-row]").map(&:text)
-    assert(labels.any? { |t| t.include?("Exercice 2025") })
-    assert(labels.any? { |t| t.include?("Exercice #{Date.current.year}") })
-    assert_select "[data-testid=fiscal-year-status][data-state=to_close]"
+    get administratio_fiscal_years_path(structure_id: @structure.id)
+    assert_redirected_to "/app/administratif/exercices?structure_id=#{@structure.id}"
+    other_hub = Hub.where.not(id: @hub.id).first
+    other = other_hub.structures.first || other_hub.structures.create!(name: "Autre")
+    get administratio_fiscal_years_path(structure_id: other.id)
+    assert_redirected_to "/app/administratif/exercices?structure_id=#{@structure.id}", "la structure d'un autre hub n'est jamais emportée"
   end
 
-  test "le bilan montre les contrôles bloquants et refuse la clôture" do
+  # La page d'un exercice est celle de l'écran React (tiroir `?fiche=`) : ce que ces tests y lisaient (contrôles,
+  # bouton, chiffres, rubriques, annexe, approbation) est prouvé par `api_my_administratif_exercices_test.rb` et par
+  # `Exercices.test.tsx`. Ici restent les gestes v1 (POST), qui servent encore l'API et les anciens formulaires.
+  test "la clôture v1 est refusée par un contrôle bloquant" do
     expense!(status: "planned", name: "Pelle prévue")
-    get administratio_fiscal_years_path
-    get administratio_fiscal_year_path(y2025)
-    assert_response :success
-    assert_select "[data-testid=fiscal-year-check][data-check=planned_expenses][data-level=blocking]", text: /Pelle prévue/
-    assert_select "[data-testid=fiscal-year-close-button][disabled]"
+    FiscalYear.ensure_for(@structure)
 
     post close_administratio_fiscal_year_path(y2025)
     assert_redirected_to administratio_fiscal_year_path(y2025)
@@ -46,19 +47,13 @@ class AdministratioFiscalYearsTest < ActionDispatch::IntegrationTest
 
   test "un admin clôture puis rouvre ; la pièce affiche le verrou" do
     piece = expense!
-    get administratio_fiscal_years_path
-    get administratio_fiscal_year_path(y2025)
-    assert_select "[data-testid=fiscal-year-check][data-check=missing_documents_expenses][data-level=warning]"
-    assert_select "[data-testid=fiscal-year-close-button]:not([disabled])"
+    FiscalYear.ensure_for(@structure)
 
     post close_administratio_fiscal_year_path(y2025)
     assert_redirected_to administratio_fiscal_year_path(y2025)
     assert y2025.reload.closed?
-    follow_redirect!
-    assert_select "[data-testid=fiscal-year-closed]"
-    assert_select "[data-testid=fiscal-year-kpi-expenses]", text: /100,00/
 
-    get administratio_expense_path(piece)
+    get administratio_expense_path(piece), headers: { "Turbo-Frame" => "document_modal" }
     assert_select "[data-testid=piece-deletion-locked][data-reason=fiscal-year]"
 
     delete administratio_expense_path(piece), params: { deletion_reason: "doublon" }
@@ -76,9 +71,7 @@ class AdministratioFiscalYearsTest < ActionDispatch::IntegrationTest
   test "seul un admin du hub clôture" do
     expense!
     Membership.find_by!(user: @user, hub: @hub).update_column(:role, "member")
-    get administratio_fiscal_years_path
-    get administratio_fiscal_year_path(y2025)
-    assert_select "[data-testid=fiscal-year-close]", count: 0
+    FiscalYear.ensure_for(@structure)
     post close_administratio_fiscal_year_path(y2025)
     assert y2025.reload.open?
   end
@@ -89,21 +82,24 @@ class AdministratioFiscalYearsTest < ActionDispatch::IntegrationTest
                                            starts_on: Date.new(2025, 1, 1), ends_on: Date.new(2025, 12, 31))
     get administratio_fiscal_year_path(other)
     assert_response :not_found
+    get annexe_administratio_fiscal_year_path(other)
+    assert_response :not_found
+  end
+
+  test "la page d'un exercice et son annexe mènent à l'écran React, structure de l'exercice emportée" do
+    expense!
+    FiscalYear.ensure_for(@structure)
+    get administratio_fiscal_year_path(y2025)
+    assert_redirected_to "/app/administratif/exercices?fiche=#{y2025.id}&structure_id=#{@structure.id}"
+    get annexe_administratio_fiscal_year_path(y2025)
+    assert_redirected_to "/app/administratif/exercices?fiche=#{y2025.id}&mode=annexe&structure_id=#{@structure.id}"
   end
 
   # ── Priorité 3 — comptes annuels ─────────────────────────────────────
 
-  test "le bilan montre les comptes annuels au modèle légal et le PDF se télécharge" do
+  test "le PDF des comptes annuels se télécharge" do
     expense!(expense_type: "merchandise")
-    @hub.revenues.create!(name: "Cotisations 2025", category: "Cotisations", amount_excl_vat_cents: 30_000, vat_rate: "0",
-                          status: "received", date: Date.new(2025, 2, 1), received_at: Date.new(2025, 2, 1))
-    get administratio_fiscal_years_path
-    get administratio_fiscal_year_path(y2025)
-    assert_response :success
-    assert_select "[data-testid=fiscal-year-legal-expenses] [data-rubric=marchandises]", text: /100,00/
-    assert_select "[data-testid=fiscal-year-legal-revenues] [data-rubric=cotisations]", text: /300,00/
-    assert_select "[data-testid=fiscal-year-accounts-pdf]", text: /projet de comptes/
-    assert_select "[data-testid=fiscal-year-edit-annex]"
+    FiscalYear.ensure_for(@structure)
 
     get comptes_administratio_fiscal_year_path(y2025)
     assert_response :success
@@ -112,35 +108,27 @@ class AdministratioFiscalYearsTest < ActionDispatch::IntegrationTest
     assert_match "comptes-annuels-", response.headers["Content-Disposition"]
   end
 
-  test "l'annexe se complète en euros, va au journal et nourrit l'état du patrimoine" do
+  test "l'annexe v1 enregistrée en euros revient à l'écran React" do
     expense!
-    get administratio_fiscal_years_path
-    get annexe_administratio_fiscal_year_path(y2025)
-    assert_response :success
-    assert_select "[data-testid=annex-computed-dettes_fournisseurs]", text: /121,00/
-    assert_select "input[data-testid=annex-liquidites]", count: 0
+    FiscalYear.ensure_for(@structure)
 
     patch annexe_administratio_fiscal_year_path(y2025),
           params: { annex: { patrimoine: { stocks: "1 500,00", machines: "" }, droits_engagements: "Subside promis : 5 000 €" } }
     assert_redirected_to administratio_fiscal_year_path(y2025, anchor: "comptes-annuels")
     assert_equal 150_000, y2025.annex.dig("patrimoine", "stocks")
     assert_equal "Subside promis : 5 000 €", y2025.legal["droits_engagements"]
-    follow_redirect!
-    assert_select "[data-testid=fiscal-year-patrimoine]", text: /Stocks/
   end
 
-  test "un membre non admin voit l'annexe sans pouvoir l'enregistrer" do
+  test "un membre non admin ne peut pas enregistrer l'annexe" do
     expense!
     Membership.find_by!(user: @user, hub: @hub).update_column(:role, "member")
-    get administratio_fiscal_years_path
+    FiscalYear.ensure_for(@structure)
     patch annexe_administratio_fiscal_year_path(y2025), params: { annex: { informations: "x" } }
     assert_redirected_to administratio_fiscal_year_path(y2025)
     assert_equal({}, y2025.annex)
   end
 
   test "la recette choisit sa rubrique des comptes annuels" do
-    get new_administratio_revenue_path
-    assert_select "select[data-testid=revenue-legal-rubric] option[value=subsides]"
     post administratio_revenues_path, params: { revenue: { name: "Don Fondation", category: "Formations", legal_rubric: "dons_legs",
                                                            amount_excl_vat_euros: "100", vat_rate: "0", status: "received",
                                                            date: Date.current, structure_id: @structure.id } }
@@ -151,13 +139,9 @@ class AdministratioFiscalYearsTest < ActionDispatch::IntegrationTest
 
   test "un exercice clôturé s'approuve en AG, puis se dépose ; la gouvernance le suit" do
     expense!
-    get administratio_fiscal_years_path
+    FiscalYear.ensure_for(@structure)
     y2025.close!(by: @user)
     assembly = @hub.general_assemblies.create!(structure: @structure, held_on: Date.new(2026, 6, 13), title: "AG ordinaire 2026")
-
-    get administratio_fiscal_year_path(y2025)
-    assert_select "[data-testid=fiscal-year-approval][data-stage=to_approve]"
-    assert_select "select[data-testid=approval-assembly] option", text: "AG ordinaire 2026"
 
     patch approbation_administratio_fiscal_year_path(y2025),
           params: { approval: { approved_by_assembly_id: assembly.id, discharge_granted: "1", filed_on: "" } }
@@ -170,7 +154,7 @@ class AdministratioFiscalYearsTest < ActionDispatch::IntegrationTest
     assert comptes.any? { |c| c["etape"] == "to_file" && c["titre"].include?("2025") }, "la gouvernance suit l'approbation : à déposer"
 
     patch approbation_administratio_fiscal_year_path(y2025), params: { approval: { approved_by_assembly_id: assembly.id, discharge_granted: "1", filed_on: "2026-05-01" } }
-    follow_redirect!
+    assert_redirected_to administratio_fiscal_year_path(y2025, anchor: "approbation")
     assert_match "précéder", flash[:alert].to_s
     assert_nil y2025.filed_on
   end

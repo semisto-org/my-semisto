@@ -20,6 +20,9 @@ module Api
     #     marketplace) s'écrivent dans la même transaction, et un rejeu rend le
     #     premier bon sans rien écrire.
     class MySemosOutletsController < BaseController
+      # v2 : ouvert à la session du portail (espace membre), voir BaseController.
+      serves_member_session!
+
       before_action -> { require_scope!(:projecto) }
       before_action :load_screen
 
@@ -30,7 +33,7 @@ module Api
       def buy
         require_screen!
         return if performed?
-        return render_error("impersonation_refused", :forbidden, message: t("impersonation_refused")) if Current.impersonation
+        return render_error("impersonation_refused", :forbidden, message: t("impersonation_refused")) if impersonating?
         return render_error("confirm_required", :unprocessable_content, message: t("confirm_required")) unless ActiveModel::Type::Boolean.new.cast(params[:confirm])
         key = request.headers["Idempotency-Key"].to_s
         unless key.match?(SemosTransferRequest::KEY_FORMAT)
@@ -57,7 +60,7 @@ module Api
 
       def load_screen
         return if performed?
-        @member = Current.user.member
+        @member = current_member
         return render_error("asbl_members_only", :forbidden) unless @member&.asbl_member?
         @screen = SemosOutletScreen.new(@member, params[:id])
         render_error("not_found", :not_found) unless @screen.found?

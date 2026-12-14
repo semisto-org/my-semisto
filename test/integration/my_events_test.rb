@@ -84,7 +84,7 @@ class MyEventsTest < ActionDispatch::IntegrationTest
     # Parité Basecamp (2026-08-01) : leur « My Events » n'est pas un lien mais un
     # panneau qui s'ouvre au-dessus de la barre ; la page complète est derrière
     # « Voir tout », dans le panneau.
-    get root_path
+    get root_path(ancienne: 1)
     assert_select "[data-testid=tray-events] turbo-frame#tray-events"
 
     get my_events_tray_path
@@ -97,9 +97,11 @@ class MyEventsTest < ActionDispatch::IntegrationTest
   test "/my/events mène au calendrier, que la barre latérale ouvre directement" do
     get "/my/events"
     assert_redirected_to "/calendar"
+    follow_redirect!
+    assert_redirected_to "/app/agenda?vue=mois"
 
-    get calendar_path
+    get calendar_path(ancienne: 1)
     assert_response :success
-    assert_select "[data-testid=cadre-agenda][href=?]", "/calendar"
+    assert_select "[data-testid=cadre-agenda][href=?]", "/app/agenda"
   end
 end

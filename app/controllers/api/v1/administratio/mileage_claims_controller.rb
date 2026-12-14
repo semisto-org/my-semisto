@@ -189,6 +189,8 @@ module Api
               decided_by_name: claim.decided_by&.display_name,
               decided_by_system: claim.decided_at.present? && claim.decided_by_id.nil?,
               amount_locked: claim.amount_locked?,
+              # Le journal de la note (v1 `_piece_journal` de sa fiche) : chaque geste, qui, quand, ce qui a changé.
+              journal: ::Administratio::JournalDePiece.lignes(claim),
               expense: claim.expense && { id: claim.expense.id, name: claim.expense.name,
                                           total_incl_vat_cents: claim.expense.total_incl_vat_cents, status: claim.expense.status },
               can: { edit: claim.editable_by?(moi, hub_admin: admin), decide: claim.decidable_by?(moi),

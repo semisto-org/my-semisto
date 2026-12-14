@@ -93,7 +93,7 @@ class TodoReorderTest < ActionDispatch::IntegrationTest
 
   test "contrat DOM de l'écran To-dos : lignes saisissables, réceptacles, lien bleu, Échap câblé" do
     @t1.recordable.complete!(by: @user)
-    get todoset_path(@todoset)
+    get todoset_path(@todoset, ancienne: 1)
     assert_response :success
     # Les ACTIVES se saisissent, l'accomplie non.
     assert_select "li[draggable=true][data-todo-drag-id='#{@t2.id}']"
@@ -108,7 +108,7 @@ class TodoReorderTest < ActionDispatch::IntegrationTest
   end
 
   test "contrat DOM de la page de liste : mêmes réceptacles" do
-    get todolist_path(@list_a)
+    get todolist_path(@list_a, ancienne: 1)
     assert_response :success
     assert_select "ul[data-todo-drag-container-id='#{@list_a.id}']"
     assert_select "ul[data-todo-drag-container-id='#{@group.id}']"

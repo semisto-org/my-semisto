@@ -170,7 +170,7 @@ class ActivityPointageTest < ActionDispatch::IntegrationTest
     pointer!(@user, 5.0, 1.day.ago.to_date)
     evenement!("Point météo", @user, 1.day.ago)
 
-    get my_activity_path
+    get my_activity_path(ancienne: 1)
     assert_response :success
     assert_select "[data-testid=activity-pointage]", 0, "la page complète reste telle quelle"
 

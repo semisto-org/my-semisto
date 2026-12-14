@@ -9,7 +9,6 @@
 class AcademySessionWorkflowResource
   include Alba::Resource
 
-  CHEMINS = Rails.application.routes.url_helpers
   WF = "academio.workflow".freeze
 
   root_key :academy_session_workflow
@@ -27,7 +26,7 @@ class AcademySessionWorkflowResource
 
   attribute :type do |h|
     type = h[:activity].training_type
-    type && { nom: type.name, workflow_url: CHEMINS.academio_type_workflow_path(type),
+    type && { nom: type.name, workflow_url: Academio::LiensReact.type_workflow(type.id),
               sous_titre: I18n.t("#{WF}.session.subtitle", type: type.name) }
   end
 

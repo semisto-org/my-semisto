@@ -13,7 +13,7 @@ import { plageCourte } from "../../../lib/dates";
 // d'intro (v1, 2026-10-28). Plus les cellules partagées des listes : l'identité
 // d'un contact (`_identity`), ses indicateurs (`_indicators`), la pagination.
 
-export const focus = "focus-visible:outline-2 focus-visible:outline-brand-600";
+export const focus = "focus-visible:outline-2 focus-visible:outline-prune";
 export const bouton = `inline-flex min-h-11 items-center justify-center rounded-full px-4 text-[15px] font-bold no-underline ${focus}`;
 export const carte = "rounded-[22px] bg-white shadow-[0_1px_2px_rgba(26,26,26,.04),0_8px_24px_rgba(43,40,64,.06)]";
 const ACCENT = "var(--color-pole-academy)";
@@ -61,10 +61,10 @@ export function Cadre<T extends Donnees>({
 
   return (
     <div className="flex min-w-0 max-w-[1280px] flex-col gap-6">
-      <nav aria-label="Fil d'Ariane" className="text-sm text-loam-600">
+      <nav aria-label="Fil d'Ariane" className="text-sm text-texte-discret">
         <ol className="m-0 flex list-none flex-wrap items-center gap-x-2 p-0">
           <li>
-            <Link to="/academy" className={`inline-flex min-h-11 items-center font-bold text-brand-700 underline ${focus}`}>
+            <Link to="/academy" className={`inline-flex min-h-11 items-center font-bold text-prune underline ${focus}`}>
               Academy
             </Link>
           </li>
@@ -84,11 +84,11 @@ export function Cadre<T extends Donnees>({
 
       {refuse ? (
         <div role="alert" className={`${carte} p-6`}>
-          <h2 className="m-0 text-xl font-black text-brand-800">Accès réservé</h2>
-          <p className="mb-0 mt-2 text-loam-700">L'Academy est réservée aux personnes qui en ont l'accès dans ce hub. Demande-le à un·e admin du hub.</p>
+          <h2 className="m-0 text-xl font-black text-encre">Accès réservé</h2>
+          <p className="mb-0 mt-2 text-encre-douce">L'Academy est réservée aux personnes qui en ont l'accès dans ce hub. Demande-le à un·e admin du hub.</p>
         </div>
       ) : requete.isPending ? (
-        <p role="status" className="m-0 text-loam-600">
+        <p role="status" className="m-0 text-texte-discret">
           Chargement de l'Annuaire…
         </p>
       ) : requete.isError && !donnees ? (
@@ -99,7 +99,7 @@ export function Cadre<T extends Donnees>({
             onClick={() => {
               void requete.refetch().then(() => titre.current?.focus());
             }}
-            className={`${bouton} bg-brand-600 text-white`}
+            className={`${bouton} bg-encre text-white`}
           >
             Réessayer
           </button>
@@ -125,7 +125,7 @@ function Onglets({ onglets, sous, sousOnglet }: { onglets: Onglet[]; sous: Ongle
             aria-current={actif ? "page" : undefined}
             className={`inline-flex min-h-11 items-center whitespace-nowrap rounded-full px-3 no-underline ${focus} ${
               petit ? "text-sm" : "text-[15px]"
-            } ${actif ? "bg-encre font-bold text-white" : "text-loam-700 hover:bg-loam-900/5"}`}
+            } ${actif ? "bg-encre font-bold text-white" : "text-encre-douce hover:bg-survol-liste"}`}
           >
             {o.libelle}
           </Lien>
@@ -138,7 +138,7 @@ function Onglets({ onglets, sous, sousOnglet }: { onglets: Onglet[]; sous: Ongle
         <ul className="m-0 flex list-none gap-1 p-0">{ligne(onglets, "contacts", false)}</ul>
       </nav>
       <nav aria-label="Annuaire" className="-mx-1 overflow-x-auto px-1">
-        <ul className="m-0 flex list-none gap-1 border-t border-loam-900/10 p-0 pt-1">{ligne(sous, sousOnglet, true)}</ul>
+        <ul className="m-0 flex list-none gap-1 border-t border-encre/10 p-0 pt-1">{ligne(sous, sousOnglet, true)}</ul>
       </nav>
     </div>
   );
@@ -162,15 +162,15 @@ export function CelluleContact({ contact, action }: { contact: Identite; action?
       <div className="flex items-center gap-3">
         <span
           aria-hidden="true"
-          className={`flex h-9 w-9 flex-none items-center justify-center rounded-xl text-xs font-bold text-white ${contact.organisation ? "bg-humus-600" : "bg-brand-600"}`}
+          className={`flex h-9 w-9 flex-none items-center justify-center rounded-xl text-xs font-bold text-white ${contact.organisation ? "bg-prune" : "bg-encre"}`}
         >
           {contact.initiales}
         </span>
         <span className="min-w-0">
-          <Lien url={contact.url} data-testid="contact-nom" className={`flex min-h-11 items-end break-words font-bold text-loam-900 no-underline hover:underline ${focus}`}>
+          <Lien url={contact.url} data-testid="contact-nom" className={`flex min-h-11 items-end break-words font-bold text-encre no-underline hover:underline ${focus}`}>
             {contact.nom}
           </Lien>
-          {contact.ligne && <span className="block break-all text-xs text-loam-600">{contact.ligne}</span>}
+          {contact.ligne && <span className="block break-all text-xs text-texte-discret">{contact.ligne}</span>}
         </span>
         {action}
       </div>
@@ -184,16 +184,16 @@ export function CellulesIndicateurs({ membre, visite }: { membre: boolean; visit
     <>
       <td className="px-3 py-2 align-top" data-testid="contact-asbl">
         {membre ? (
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-lichen-200 bg-lichen-100 px-2.5 py-0.5 text-xs font-semibold text-lichen-700">
-            <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-lichen-700" />
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-ton-succes/20 bg-tuile-pousse px-2.5 py-0.5 text-xs font-semibold text-ton-succes">
+            <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-ton-succes" />
             Membre
           </span>
         ) : (
-          <span className="text-xs text-loam-600">Non</span>
+          <span className="text-xs text-texte-discret">Non</span>
         )}
       </td>
       <td className="whitespace-nowrap px-3 py-2 align-top text-xs" data-testid="contact-my-semisto">
-        {visite ? <span className="text-loam-700">{plageCourte(visite, null)}</span> : <span className="text-loam-600">Jamais connecté·e</span>}
+        {visite ? <span className="text-encre-douce">{plageCourte(visite, null)}</span> : <span className="text-texte-discret">Jamais connecté·e</span>}
       </td>
     </>
   );
@@ -205,13 +205,13 @@ export function CelluleProchaine({ prochaine, testId }: { prochaine: { nom: stri
     <td className="px-3 py-2 align-top" data-testid={testId}>
       {prochaine ? (
         <>
-          <a href={prochaine.url} className={`flex min-h-11 items-end font-medium text-loam-800 no-underline hover:underline ${focus}`}>
+          <Lien url={prochaine.url} className={`flex min-h-11 items-end font-medium text-encre no-underline hover:underline ${focus}`}>
             {prochaine.nom}
-          </a>
-          <span className="block text-xs text-loam-600">{plageCourte(prochaine.du, prochaine.au) ?? "date à fixer"}</span>
+          </Lien>
+          <span className="block text-xs text-texte-discret">{plageCourte(prochaine.du, prochaine.au) ?? "date à fixer"}</span>
         </>
       ) : (
-        <span className="text-xs text-loam-600">Aucune à venir</span>
+        <span className="text-xs text-texte-discret">Aucune à venir</span>
       )}
     </td>
   );
@@ -239,7 +239,7 @@ export function Tableau({
       <table className="w-full min-w-[40rem] border-collapse text-sm" data-testid={testId}>
         <caption className="sr-only">{nom}</caption>
         <thead>
-          <tr className="border-b border-loam-900/10 text-left text-xs font-semibold uppercase tracking-wide text-loam-600">
+          <tr className="border-b border-encre/10 text-left text-xs font-semibold uppercase tracking-wide text-texte-discret">
             {entetes.map((e, i) => (
               <th key={i} scope="col" aria-sort={e.tri} className={`px-3 py-2 ${e.droite ? "text-right" : ""}`}>
                 {e.libelle}
@@ -253,13 +253,13 @@ export function Tableau({
   );
 }
 
-export const ligneTableau = "border-b border-loam-900/5 last:border-0";
+export const ligneTableau = "border-b border-encre/5 last:border-0";
 
 export function Vide({ titre, texte }: { titre: string; texte: string }) {
   return (
     <div className={`${carte} p-6`}>
-      <h2 className="m-0 text-lg font-black text-loam-900">{titre}</h2>
-      <p className="mb-0 mt-2 text-loam-700">{texte}</p>
+      <h2 className="m-0 text-lg font-black text-encre">{titre}</h2>
+      <p className="mb-0 mt-2 text-encre-douce">{texte}</p>
     </div>
   );
 }
@@ -288,7 +288,7 @@ export function Pagination({ page, pages }: { page: number; pages: number }) {
     const s = p.toString();
     return s ? `?${s}` : "?";
   };
-  const lien = `${bouton} border border-loam-900/20 text-loam-900`;
+  const lien = `${bouton} border border-encre/20 text-encre`;
   const geste = (n: number, libelle: string, rel: string, possible: boolean) =>
     possible ? (
       <Link to={vers(n)} rel={rel} className={lien} onClick={() => setDemandee(n)}>
@@ -302,7 +302,7 @@ export function Pagination({ page, pages }: { page: number; pages: number }) {
   return (
     <nav ref={nav} aria-label="Pagination" className="flex flex-wrap items-center justify-center gap-2 text-sm">
       {geste(page - 1, "Précédent", "prev", page > 1)}
-      <span className="text-loam-700">
+      <span className="text-encre-douce">
         Page {page} / {pages}
       </span>
       {geste(page + 1, "Suivant", "next", page < pages)}

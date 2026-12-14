@@ -17,11 +17,9 @@ class Administratio::SalesController < Administratio::BaseController
   before_action :set_contacts, only: %i[new create edit update]
 
   def index
-    ventes = par_exercice(current_hub.shop_sales, :sold_at) # 2026-10-22 — l'exercice de la barre
-    @sales = ventes.recent.includes(:items, :contact)
-    @count = ventes.count
-    @total_cents = ventes.sum(:total_cents)
-    @piece = current_hub.shop_sales.find_by(id: params[:piece]) if params[:piece].present?
+    # La liste est en React (`/app/administratif/ventes`) : l'exercice est retenu par la
+    # session (concern `Exercice`), la vente ouverte est une vente du hub.
+    redirige_vers_react(piece: current_hub.shop_sales.find_by(id: params[:piece])&.id)
   end
 
   # La date, le moyen de paiement ou la note, depuis sa cellule. Mêmes règles que
@@ -48,11 +46,18 @@ class Administratio::SalesController < Administratio::BaseController
     render turbo_stream: flux, status: (erreur ? :unprocessable_entity : :ok)
   end
 
+  # La fiche d'une vente est le tiroir React (`/app/administratif/ventes?piece=`) ; le
+  # panneau (Turbo Frame) reste servi.
   def show
+    return redirige_vers_react(id: @sale.id) unless turbo_frame_request?
     load_revenues
   end
 
+  # « Nouvelle vente » est le tiroir de la liste React (`?piece=nouvelle`). Un échec de `create` rend toujours le
+  # formulaire v1.
   def new
+    return if !turbo_frame_request? && redirige_vers_react
+
     @sale = current_hub.shop_sales.new(sold_at: Date.current, payment_method: "cash")
   end
 
@@ -64,8 +69,12 @@ class Administratio::SalesController < Administratio::BaseController
     render :new, status: :unprocessable_entity
   end
 
+  # « Corriger » est le tiroir en mode `modifier`. Une vente d'un exercice clôturé n'a pas de formulaire : la
+  # fiche (elle aussi au tiroir) dit pourquoi.
   def edit
-    redirect_to(administratio_sale_path(@sale), alert: locked_message) if @sale.fiscal_locked?
+    return redirect_to(administratio_sale_path(@sale), alert: locked_message) if @sale.fiscal_locked?
+
+    redirige_vers_react(id: @sale.id) unless turbo_frame_request?
   end
 
   def update

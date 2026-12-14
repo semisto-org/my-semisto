@@ -47,7 +47,7 @@ export function ProposerCarnet() {
       ) : echecInitial(requete) ? (
         <CarnetsFermes requete={requete} quoi="le formulaire" />
       ) : (
-        <p role="status" className="m-0 text-loam-600">
+        <p role="status" className="m-0 text-texte-discret">
           Chargement du formulaire…
         </p>
       )}

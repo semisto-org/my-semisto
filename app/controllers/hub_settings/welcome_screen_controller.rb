@@ -9,8 +9,7 @@ module HubSettings
   # présentation.
   class WelcomeScreenController < BaseController
     def show
-      @enabled = WelcomeScreen.enabled?(current_hub)
-      @people = WelcomeScreen.pending(current_hub).to_a
+      redirige_vers_react
     end
 
     def update

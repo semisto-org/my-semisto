@@ -11,8 +11,6 @@
 # et journal d'activité. Ni l'adresse de facturation (la v1 ne l'affiche pas sur
 # la fiche), ni les gestes réservés à Contacto.
 class AcademyContactResource
-  CHEMINS = Rails.application.routes.url_helpers
-
   class << self
     include ActionView::Helpers::DateHelper
 
@@ -117,10 +115,14 @@ class AcademyContactResource
             send_internship_invitation: false
           },
           notes_html: contact.notes&.body&.to_html.to_s,
+          # L'éditeur garde les fichiers joints : le corps avec ses pièces
+          # (`<action-text-attachment sgid>`) ; autre chose qu'un fichier, et
+          # les notes se modifient en v1.
+          notes_editable: EditeurRiche.relisible_avec_pieces?(contact.notes),
+          notes_source_html: (CorpsRicheAvecPieces.source_html(contact.notes) if EditeurRiche.relisible_avec_pieces?(contact.notes)),
           organisations: personne ? organisations.map { |o| { id: o.id, nom: o.display_name } } : [],
           organisations_liees: personne ? contact.linked_organisations.pluck(:id) : [],
-          etiquettes_du_hub: etiquettes_du_hub,
-          edition_v1: CHEMINS.edit_academio_contact_path(contact)
+          etiquettes_du_hub: etiquettes_du_hub
         }
       }
     end
@@ -171,9 +173,9 @@ class AcademyContactResource
     # `AcademioHelper#academio_collect_path`.
     def encaisser_url(pa)
       racine = pa.project.training_root
-      return CHEMINS.project_path(pa.project) unless racine
+      return Academio::LiensReact.projet(pa.project.id) unless racine
 
-      "/app/academy/sessions/#{racine.id}?collect=#{pa.recording.id}"
+      Academio::LiensReact.session(racine.id) + "?collect=#{pa.recording.id}"
     end
 
     def evenement(e)

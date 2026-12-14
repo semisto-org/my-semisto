@@ -6,6 +6,8 @@ require "action_mailbox/test_helper"
 # du formateur ; le formateur reçoit une copie cachée et retrouve la réponse
 # dans son fil My Semisto.
 class ExperienceCoordinationMessagesTest < ActionDispatch::IntegrationTest
+  include PortailSurHoteDedie
+
   include ActionMailbox::TestHelper
   include ActionMailer::TestHelper
 
@@ -38,20 +40,6 @@ class ExperienceCoordinationMessagesTest < ActionDispatch::IntegrationTest
   teardown do
     travel_back
     MySemisto::AuthThrottle.reset!
-  end
-
-  test "la coordination voit le fil dans Academio, marqué « À répondre »" do
-    connecte!(@user)
-    get academio_experience_conversations_path
-    assert_response :success
-    assert_select "[data-testid=experience-conversation-row]", 1
-    assert_select "[data-testid=conversation-awaiting]", text: "À répondre"
-    assert_includes response.body, "Faut-il des gants ?"
-
-    get academio_experience_conversation_path(@relay)
-    assert_response :success
-    assert_select "[data-testid=experience-message][data-direction=to_trainer]", 1
-    assert_no_match "lou@example.com", response.body
   end
 
   test "la coordination répond : l'inscrit reçoit au nom de la coordination, le formateur en copie cachée" do

@@ -18,20 +18,20 @@
     <div data-testid="calendar-composer-form">
       <%= render "schedule_entries/form",
             entry: @entry, recording: nil,
-            url: calendar_events_path, method: :post,
+            url: calendar_events_path(ancienne: params[:ancienne].presence), method: :post,
             members: @members, submit_label: t("ui.ajouter_l_evenement"),
             target_selector: true, projects: @projects, modal: true %>
     </div>
   <% end %>
 <% else %>
-  <%= link_to "← #{t("ui.cal_open_calendar")}", calendar_path, class: "text-sm text-loam-400 hover:underline" %>
+  <%= link_to "← #{t("ui.cal_open_calendar")}", calendar_path(ancienne: params[:ancienne].presence), class: "text-sm text-loam-400 hover:underline" %>
   <h1 class="mt-2 font-sans text-2xl font-semibold tracking-tight text-brand-600"><%= t("ui.ajouter_l_evenement") %></h1>
 
   <div class="mt-6 max-w-xl" data-testid="calendar-composer-form">
     <%= render "schedule_entries/form",
           entry: @entry, recording: nil,
-          url: calendar_events_path, method: :post,
+          url: calendar_events_path(ancienne: params[:ancienne].presence), method: :post,
           members: @members, submit_label: t("ui.ajouter_l_evenement"),
-          target_selector: true, projects: @projects, cancel_url: calendar_path %>
+          target_selector: true, projects: @projects, cancel_url: calendar_path(ancienne: params[:ancienne].presence) %>
   </div>
 <% end %>

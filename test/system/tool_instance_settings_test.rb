@@ -40,7 +40,7 @@ class ToolInstanceSettingsTest < ApplicationSystemTestCase
     assert wait_until(timeout: ATTENTE_SERVEUR) { @lien.reload.name == "Drive Semisto" }, "le nom est enregistré"
     assert_equal "Les devis 2026.", @lien.description
 
-    visit project_path(@project)
+    visit project_path(@project, ancienne: 1)
     assert_selector "a[data-testid=project-tab-#{@lien.id}][title='Les devis 2026.']", text: "Drive Semisto"
   end
 
@@ -53,7 +53,7 @@ class ToolInstanceSettingsTest < ApplicationSystemTestCase
     click_button "Enregistrer"
 
     assert wait_until(timeout: ATTENTE_SERVEUR) { tableau.reload.name == "Les annonces du verger" }, "le nom est enregistré"
-    visit project_path(@project)
+    visit project_path(@project, ancienne: 1)
     assert_selector "a[data-testid=project-tab-#{tableau.id}]", text: "Les annonces du verger"
   end
 end

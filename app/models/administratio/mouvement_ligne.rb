@@ -53,11 +53,6 @@ class Administratio::MouvementLigne
 
   # Le lien de la pièce rapprochée, même cible que la v1.
   def self.lien_piece(doc)
-    routes = Rails.application.routes.url_helpers
-    case doc
-    when ::Expense then routes.edit_administratio_expense_path(doc)
-    when ::Revenue then routes.edit_administratio_revenue_path(doc)
-    when ::VatDeclaration then routes.administratio_tva_path(quarter: doc.period.key, structure_id: doc.structure_id)
-    end
+    Administratio::LiensReact.piece_rapprochee(doc)
   end
 end

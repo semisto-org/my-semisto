@@ -24,7 +24,7 @@ class AcademioDocumentsTest < ApplicationSystemTestCase
 
   test "poser un lien cloud depuis la lentille, le retrouver dans le projet" do
     sign_in_as @user
-    visit academio_documents_path
+    visit academio_documents_path(ancienne: 1)
     assert_selector "[data-testid=academio-tab-documents][aria-current=page]"
     assert_text "Suivi des inscriptions 2027"
     assert_text "Conventions formateurs"
@@ -39,7 +39,7 @@ class AcademioDocumentsTest < ApplicationSystemTestCase
     assert_selector "[data-testid=academio-tab-documents][aria-current=page]"
     assert_text "Budget Academy 2027"
 
-    visit vault_path(@coffre)
+    visit vault_path(@coffre, ancienne: 1)
     assert_text "Budget Academy 2027"
   end
 end

@@ -176,17 +176,15 @@ class HubExportTest < ActionDispatch::IntegrationTest
   end
 
   # ── L'écran ─────────────────────────────────────────────────────────────────
-  test "l'écran lance un export et l'affiche" do
+  test "le lancement d'un export met son job en file ; l'écran React le lit par l'API" do
     assert_difference -> { HubExport.count }, 1 do
       post hub_settings_exports_path
     end
     assert_redirected_to hub_settings_exports_path
     assert_enqueued_jobs 1, only: HubExportJob
 
-    get hub_settings_exports_path
-    assert_response :success
-    assert_select "[data-testid=export-row]", 1
-    assert_select "[data-testid=export-start]"
+    get "/api/v1/my/hub/reglages/exports"
+    assert_equal 1, response.parsed_body["hub_settings_exports"]["exports"].size
   end
 
   test "on ne lance pas deux exports à la fois" do
@@ -199,7 +197,7 @@ class HubExportTest < ActionDispatch::IntegrationTest
   end
 
   test "l'Adminland porte la carte de l'export" do
-    get hub_settings_root_path
+    get hub_settings_root_path(ancienne: 1)
     assert_response :success
     assert_select "[data-testid=hub-settings-exports-link][href=?]", "/app/hub/reglages/exports"
   end
@@ -210,7 +208,7 @@ class HubExportTest < ActionDispatch::IntegrationTest
     post switch_hub_path(@hub)
 
     get hub_settings_exports_path
-    assert_response :redirect
+    assert_redirected_to root_path
 
     assert_no_difference -> { HubExport.count } do
       post hub_settings_exports_path

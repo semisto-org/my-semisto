@@ -18,7 +18,7 @@ class VaultThumbnailsTest < ApplicationSystemTestCase
 
   test "le coffre montre la vignette des fichiers rendables et l'icône des autres" do
     sign_in_as @user
-    visit vault_path(@vault)
+    visit vault_path(@vault, ancienne: 1)
 
     assert_selector "[data-testid=vault-item]", count: 3
     thumbnails = all("img[data-testid=vault-thumbnail]")

@@ -20,14 +20,12 @@ class AdministratioTableauSubsidesTest < ActionDispatch::IntegrationTest
     @hub.subsidies.create!(structure: @structure, title: titre, funder_name: "SPW", status: status, granted_cents: granted)
   end
 
-  test "colonnes, totaux en pied et colonnes retenues" do
+  # Les totaux en pied (accordé 7 000, reste à recevoir 5 000) sont prouvés par
+  # `api_my_administratif_subsides_test.rb` (« les totaux du pied »). La liste v1 mène à l'écran React.
+  test "colonnes retenues par personne ; la liste v1 mène à l'écran React" do
     subside
-    subside("Vergers", granted: 2_000_00, status: "requested")
     get administratio_subsidies_path
-    assert_select "[data-testid=subsidy-row]", 2
-    assert_select "[data-testid=subsidies-footer-granted]", text: "7 000,00 €"
-    assert_select "[data-testid=subsidies-footer-to_receive]", text: "5 000,00 €"
-    assert_select "[data-testid=subsidies-kpi-granted]", text: /5 000,00/
+    assert_redirected_to "/app/administratif/subsides?structure_id=#{@structure.id}"
 
     patch administratio_table_columns_path("subsidies"), params: { order: %w[granted title], hidden: %w[title funder] }, as: :json
     assert_response :no_content

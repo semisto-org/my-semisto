@@ -36,7 +36,7 @@ class NotifSidebarSansRechargementTest < ApplicationSystemTestCase
   end
 
   def ouvrir_la_sidebar
-    visit root_path
+    visit root_path(ancienne: 1)
     # L'événement RÉEL (celui de ⇧S et du lanceur) : le clic Capybara sur un
     # bouton fixe n'est pas fiable sous selenium.
     page.execute_script("document.dispatchEvent(new CustomEvent('notifications-sidebar:toggle'))")

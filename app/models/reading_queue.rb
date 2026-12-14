@@ -89,7 +89,43 @@ class ReadingQueue
   def pings_extra = ping_counts.size - pings.size
   def chats_extra = chat_counts.size - chats.size
 
+  # v2 (`GET /api/v1/my/reading-queue`) : la même file, en JSON, pour le bloc « À lire » de l'écran
+  # Projets React. Rien n'est recompté : ce sont les lignes et les compteurs de la v1, avec les mêmes
+  # règles (sourdine retirée à la source, huit lignes par liste, extrait de 90 caractères sans jamais le
+  # contenu d'une pièce jointe). `id` d'une conversation = celui de la conversation ; `id` d'un salon =
+  # celui de son RECORDING, les deux que la Messagerie React attend.
+  def as_json(*)
+    {
+      hub: hub && { id: hub.id, name: hub.name },
+      total: count,
+      conversations: pings.map { |l| ligne_conversation(l) },
+      conversations_autres: pings_extra,
+      salons: chats.map { |l| ligne_salon(l) },
+      salons_autres: chats_extra
+    }
+  end
+
   private
+
+  def ligne_conversation(ligne)
+    conv = ligne.conversation
+    { id: conv.id, nom: conv.title_for(user), groupe: conv.group?,
+      participants: (conv.participants - [ user ]).map { |u| { id: u.id, name: u.full_name } },
+      couverture: couverture(conv), non_lus: ligne.count,
+      auteur: ligne.author&.display_name, extrait: ligne.excerpt, at: ligne.at.iso8601 }
+  end
+
+  def ligne_salon(ligne)
+    { id: ligne.recording.id, projet: { id: ligne.project.id, name: ligne.project.name }, non_lus: ligne.count,
+      auteur: ligne.author&.display_name, extrait: ligne.excerpt, at: ligne.at.iso8601 }
+  end
+
+  # L'image d'un groupe, réduite comme le visage de la v1 (même règle que la Messagerie).
+  def couverture(conversation)
+    return nil unless conversation.cover.attached? && conversation.cover.variable?
+
+    Rails.application.routes.url_helpers.rails_representation_path(conversation.cover.variant(resize_to_fill: [ 96, 96 ]), only_path: true)
+  end
 
   # ── Les pings ───────────────────────────────────────────────────────────────
   #

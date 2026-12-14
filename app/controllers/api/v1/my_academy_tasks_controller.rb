@@ -32,8 +32,28 @@ module Api
 
         racine = ::Academio::SessionTasks.todoset!(projet, creator: Current.user)
         liste = racine.loose_todolist!(creator: Current.user)
-        tache = TodoComposer.add!(liste, creator: Current.user, attrs: attributs_de_la_tache)
+        tache = TodoComposer.add!(liste, creator: Current.user, attrs: attributs_de_la_tache, borner: false)
         render json: { tache: { id: tache.id, title: tache.title, project_id: projet.id } }, status: :created
+      end
+
+      # « Nouvelle liste » : comme `academio/tasks#create_list` en v1. Une session
+      # sans outil Tâches le reçoit ici (`SessionTasks.todoset!`, qui crée l'outil
+      # et la liste en un geste) ; la liste naît par `Todolist.add_to!`, la même
+      # porte que l'écran To-dos et l'API. Le projet est l'un de ceux de l'onglet
+      # (jamais un id libre) : sinon 404 ; sans droit d'écriture, 403.
+      def create_list
+        projet = projets_de_la_lentille.find { |p| p.id == params[:project_id].to_i } or return render_not_found
+        return render_error("read_only_project", :forbidden) unless projet.writable_by?(Current.user)
+        return render_error("title_required", :unprocessable_content, field: "title") if params[:title].to_s.squish.empty?
+
+        description = params[:description].presence
+        description = CorpsRicheAvecPieces.resoudre(description.to_s, user: Current.user, hub: Current.hub) if description
+        todoset = ::Academio::SessionTasks.todoset!(projet, creator: Current.user)
+        liste = Todolist.add_to!(todoset, creator: Current.user, title: params[:title].to_s.strip, description: description,
+                                          track_on_hill: ActiveModel::Type::Boolean.new.cast(params[:track_on_hill]) || false)
+        render json: { liste: { id: liste.id, title: liste.title, project_id: projet.id, todoset_id: todoset.id } }, status: :created
+      rescue ApiDirectUpload::Refused => e
+        render_error(e.code, :unprocessable_content, field: "description")
       end
 
       private
@@ -54,7 +74,7 @@ module Api
       # (aucune liste, ou aucune tâche à soi sous « Les miennes ») ne prend pas de
       # place ; la session choisie se montre toujours, outil absent compris.
       def bloc(projet, choisi:, miennes:)
-        taches = TachesDuProjet.new(Current.user, projet).as_json
+        taches = TachesDuProjet.new(Current.user, projet, gestes: false).as_json
         todoset = taches[:todoset]
         return (choisi ? [ projet, taches ] : nil) unless todoset
 

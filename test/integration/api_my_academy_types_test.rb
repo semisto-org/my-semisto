@@ -96,7 +96,7 @@ class ApiMyAcademyTypesTest < ActionDispatch::IntegrationTest
     assert_equal false, f.dig("modele_couts", "renseigne")
     assert_equal 2, f["sessions_rattachees"], "les sessions actives du hub qui portent le type, comme la confirmation v1"
     assert_equal "/app/academy/types/#{@type.id}/couts", f.dig("liens", "modele_couts")
-    assert_equal "/academio/types/#{@type.id}/edit", f.dig("liens", "edition_v1")
+    assert_not f.fetch("liens").key?("edition_v1"), "plus de renvoi vers l'écran v1"
   end
 
   test "le workflow : six phases, les étapes et leurs actions, les emails déjà en place" do
@@ -114,7 +114,7 @@ class ApiMyAcademyTypesTest < ActionDispatch::IntegrationTest
     assert_equal "7 jours avant la 1re journée, à 9h", etape["moment_phrase"]
     assert_equal [ { "id" => step.actions.first.id, "genre" => "email", "genre_libelle" => "Email", "titre" => "Infos" } ],
                  etape["actions"].map { |a| a.slice("id", "genre", "genre_libelle", "titre") }
-    assert_equal "/academio/types/#{@type.id}/workflow?step=#{step.id}", etape["url_v1"]
+    assert_not etape.key?("url_v1"), "plus de renvoi vers l'éditeur v1"
     solde = avant["deja_en_place"].find { |e| e["cle"] == "balance" }
     assert_equal false, solde["actif"]
     rappel = avant["deja_en_place"].find { |e| e["cle"] == "reminder" }
@@ -136,6 +136,71 @@ class ApiMyAcademyTypesTest < ActionDispatch::IntegrationTest
     assert_empty @type.default_packs
     assert_empty @type.trainer_ids, "zéro formateur se pose (le champ caché v1)"
     assert_not @type.email_enabled?("feedback")
+  end
+
+  # Les règles que prouvait la page v1 `academio/types#edit` (aujourd'hui redirigée vers cette fiche) :
+  # ce que l'écran écrit, il le relit tel quel.
+  test "le gabarit complet s'enregistre et se relit : catégories, packs, formateur·rices, prix en centimes" do
+    formatrice = @hub.contacts.create!(kind: "person", first_name: "Iris", last_name: "Exemple", email: "iris@exemple.org")
+    patch "/api/v1/academio/types/#{@type.id}", headers: ORIGINE, as: :json, params: {
+      name: "Stage d'initiation", default_categories: "Adulte | 120 | 30 | 12\nEnfant | 60 | 15 | 8",
+      default_packs: "Week-end | 240 | 60", trainer_ids: [ formatrice.id ]
+    }
+    assert_response :success
+    @type.reload
+    assert_equal 2, @type.default_categories.size
+    assert_equal 12_000, @type.default_categories.first[:price_cents]
+    assert_equal 24_000, @type.default_packs.first[:price_cents]
+    assert_equal [ formatrice.id ], @type.trainer_ids
+
+    f = lire("/api/v1/my/academy/types/#{@type.id}", "academy_type")
+    assert_equal [ 12_000, 6000 ], f["tarifs"].map { |t| t["prix_cents"] }
+    assert_equal [ 8, 12 ].sort, f["tarifs"].filter_map { |t| t["places"] }.sort
+    assert_equal [ { "nom" => "Week-end", "prix_cents" => 24_000, "acompte_cents" => 6000 } ], f["packs"]
+    assert_equal [ formatrice.id ], f["formateurs"]
+  end
+
+  test "les quatre emails automatiques du type se règlent un par un et se relisent" do
+    patch "/api/v1/academio/types/#{@type.id}", headers: ORIGINE, as: :json,
+          params: { name: @type.name, email_settings: { confirmation: true, reminder: false, balance: true, feedback: false } }
+    assert_response :success
+    @type.reload
+    assert @type.email_enabled?("confirmation")
+    assert_not @type.email_enabled?("reminder")
+    assert @type.email_enabled?("balance")
+    assert_not @type.email_enabled?("feedback")
+    actifs = lire("/api/v1/my/academy/types/#{@type.id}", "academy_type")["emails"].to_h { |e| [ e["cle"], e["actif"] ] }
+    assert_equal({ "confirmation" => true, "reminder" => false, "balance" => true, "feedback" => false }, actifs.slice(*%w[confirmation reminder balance feedback]))
+  end
+
+  test "la question libre de l'inscription se normalise (espaces) et se relit, obligatoire ou non" do
+    patch "/api/v1/academio/types/#{@type.id}", headers: ORIGINE, as: :json,
+          params: { registration_question: "  Ton   métier ?  ", registration_question_required: true }
+    assert_response :success
+    @type.reload
+    assert_equal "Ton métier ?", @type.registration_question
+    assert @type.registration_question_required
+    assert_equal({ "texte" => "Ton métier ?", "obligatoire" => true }, lire("/api/v1/my/academy/types/#{@type.id}", "academy_type")["question"])
+  end
+
+  test "la page web du type s'enregistre sans ses espaces, et seule une adresse http(s) est acceptée" do
+    patch "/api/v1/academio/types/#{@type.id}", headers: ORIGINE, as: :json, params: { website_url: "  https://semisto.org/greffe  " }
+    assert_response :success
+    assert_equal "https://semisto.org/greffe", @type.reload.website_url
+    assert_equal "https://semisto.org/greffe", lire("/api/v1/my/academy/types/#{@type.id}", "academy_type")["site_web"]
+
+    [ "javascript:alert(1)", "semisto.org" ].each do |refusee|
+      patch "/api/v1/academio/types/#{@type.id}", headers: ORIGINE, as: :json, params: { website_url: refusee }
+      assert_response :unprocessable_content, refusee
+      assert_equal "https://semisto.org/greffe", @type.reload.website_url
+    end
+  end
+
+  test "les notes du type s'enregistrent en texte riche et se relisent" do
+    patch "/api/v1/academio/types/#{@type.id}", headers: ORIGINE, as: :json, params: { notes: "<p>Prévoir des <strong>bottes</strong> si pluie.</p>" }
+    assert_response :success
+    assert_includes @type.reload.notes.body.to_html, "<strong>bottes</strong>"
+    assert_includes lire("/api/v1/my/academy/types/#{@type.id}", "academy_type")["notes"], "bottes"
   end
 
   test "ajouter un type : le formulaire vide de l'écran v1 new, la première couleur libre, les formateur·rices du hub" do

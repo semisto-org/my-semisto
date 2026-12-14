@@ -10,11 +10,15 @@ class Administratio::MembershipFeeRatesController < Administratio::BaseControlle
   before_action :require_hub_admin!, only: %i[new create destroy]
 
   def index
-    @rates = current_hub.membership_fee_rates.includes(:structure).order(valid_from: :desc, membership_type: :asc)
+    # Le barème est en React (`/app/administratif/membres/bareme`) : lisible par la
+    # lentille, ses gestes (ajouter, retirer) sont ceux de l'API.
+    redirige_vers_react
   end
 
+  # « Nouvelle période » ouvre le formulaire de la page React du barème (`?nouvelle=1`), réservé aux admins du hub :
+  # la garde `require_hub_admin!` a déjà parlé. Un échec de `create` rend toujours le formulaire v1.
   def new
-    @rate = current_hub.membership_fee_rates.new(membership_type: "adherent", valid_from: Date.current.beginning_of_year.next_year)
+    redirige_vers_react
   end
 
   def create

@@ -27,7 +27,7 @@ module Api
           transcription = upload.transcriptions.first
           return render_error("transcript_not_found", :not_found) if transcription.nil?
 
-          render json: { transcript: serialize(transcription) }
+          render json: { transcript: serialize(transcription), documents: documents_prets }
         end
 
         def create
@@ -64,6 +64,14 @@ module Api
                                          .find(params[:upload_id]).recordable
         end
 
+        # D4 : un fichier peut porter plusieurs transcriptions ; celles qui ont
+        # produit un document se listent, la plus récente en premier (v1
+        # `uploads/transcripts/_stream`).
+        def documents_prets
+          upload.transcriptions.select { |t| t.ready? && t.document&.recording }
+                .map { |t| { id: t.id, document_recording_id: t.document.recording.id, created_at: t.created_at } }
+        end
+
         def serialize(transcription)
           {
             id: transcription.id,
@@ -74,6 +82,10 @@ module Api
             # réunions : c'est une information de serveur. La clé existe
             # toujours, sa valeur est gardée.
             error_detail: (transcription.error_detail if admin_du_hub?),
+            # La phrase de l'écran pour un échec (le détail technique, lui, reste
+            # réservé aux admins), et depuis quand une transcription tourne.
+            failure_message: (I18n.t(transcription.failure_key) if transcription.failed?),
+            processing_elapsed_seconds: transcription.processing_elapsed_seconds,
             duration_seconds: transcription.duration_seconds,
             processing_seconds: transcription.processing_seconds,
             slices_done: transcription.slices_done_count,

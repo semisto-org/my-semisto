@@ -36,7 +36,7 @@ class MesHeuresParProjetTest < ActionDispatch::IntegrationTest
     heure(@chantier, hours: 1.5, billable: false)
     heure(@autre, hours: 3, billable: true)
 
-    get my_timesheets_path
+    get my_timesheets_path(ancienne: 1)
     assert_response :success
 
     assert_select "[data-testid=mes-heures-projet]", 2
@@ -57,17 +57,17 @@ class MesHeuresParProjetTest < ActionDispatch::IntegrationTest
   test "chaque projet mène à son Reporting, que le freelance peut ouvrir" do
     heure(@chantier, hours: 4, billable: true)
 
-    get my_timesheets_path
+    get my_timesheets_path(ancienne: 1)
     assert_equal project_reporting_path(@chantier), ligne(@chantier).at_css("[data-testid=projet-reporting]")["href"]
 
-    get project_reporting_path(@chantier)
+    get project_reporting_path(@chantier, ancienne: 1)
     assert_response :success
   end
 
   test "le Reporting ne s'ouvre plus sur une session Academy dont on n'est pas" do
     session = Project.create!(hub: @hub, name: "CFC", kind: "academy", creator: users(:one), access: "invite_only")
 
-    get project_reporting_path(session)
+    get project_reporting_path(session, ancienne: 1)
     assert_response :not_found
   end
 
@@ -78,12 +78,12 @@ class MesHeuresParProjetTest < ActionDispatch::IntegrationTest
     heure(gabarit, hours: 2, billable: false)
     gabarit.update_columns(is_template: true)
 
-    get my_timesheets_path
+    get my_timesheets_path(ancienne: 1)
     assert_empty ligne(gabarit).css("[data-testid=projet-reporting]")
   end
 
   test "sans heure, pas de tableau par projet" do
-    get my_timesheets_path
+    get my_timesheets_path(ancienne: 1)
     assert_select "[data-testid=mes-heures-par-projet]", 0
     assert_select "[data-testid=ratio-empty]"
   end

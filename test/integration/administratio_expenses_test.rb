@@ -11,13 +11,6 @@ class AdministratioExpensesTest < ActionDispatch::IntegrationTest
     InterfaceGrant.create!(user: @user, interface: "administratio", hub: @hub)
   end
 
-  test "la liste des dépenses rend l'en-tête et les totaux" do
-    get administratio_expenses_path
-    assert_response :success
-    assert_select "h1", text: I18n.t("administratio.expenses.title")
-    assert_select "[data-testid=expenses-totals]", false # résumé retiré le 2026-11-02 : le pied du tableau totalise
-  end
-
   test "créer une dépense calcule la TVA et le TTC" do
     assert_difference -> { @hub.expenses.count }, 1 do
       post administratio_expenses_path, params: { expense: {
@@ -64,34 +57,11 @@ class AdministratioExpensesTest < ActionDispatch::IntegrationTest
     assert_equal 0, CashAccount.caisse_for(@hub).balance_cents
   end
 
-  test "filtrer par statut" do
-    @hub.expenses.create!(name: "Payée", amount_excl_vat_euros: "10", vat_rate: "0", status: "paid", payment_type: "bank_transfer")
-    @hub.expenses.create!(name: "En cours", amount_excl_vat_euros: "10", vat_rate: "0", status: "processing", payment_type: "bank_transfer")
-    get administratio_expenses_path(status: "paid")
-    assert_response :success
-    assert_match "Payée", response.body
-    assert_no_match "En cours", response.body
-  end
-
   test "supprimer une dépense retire aussi son mouvement de caisse" do
     ex = @hub.expenses.create!(name: "Cash", amount_excl_vat_euros: "10", vat_rate: "0", payment_type: "cash", status: "paid")
     assert_equal(-1000, CashAccount.caisse_for(@hub).balance_cents)
     delete administratio_expense_path(ex), params: { deletion_reason: "Saisie en double" }
     assert_equal 0, CashAccount.caisse_for(@hub).transactions.count
-  end
-
-  # 2026-11-01 (Michael) : plus de pagination ; le pied de tableau totalise le filtre.
-  test "la liste montre toutes les dépenses et le pied totalise le filtre" do
-    105.times { |i| @hub.expenses.create!(name: "Dépense #{i}", amount_excl_vat_euros: "10", vat_rate: "0", payment_type: "bank_transfer", status: "processing") }
-    @hub.expenses.create!(name: "Payée", amount_excl_vat_euros: "7", vat_rate: "0", payment_type: "bank_transfer", status: "paid")
-    get administratio_expenses_path
-    assert_response :success
-    assert_select "[data-testid=pagination]", false
-    assert_select "[data-testid=expense-row]", count: 106
-    assert_select "tfoot [data-testid=expenses-footer-total_incl_vat]", text: /1\u00a0?\s?057,00/
-    get administratio_expenses_path(status: "processing")
-    assert_select "[data-testid=expense-row]", count: 105
-    assert_select "tfoot [data-testid=expenses-footer-total_incl_vat]", text: /1\u00a0?\s?050,00/
   end
 
   test "isolation hub : dépense d'un autre hub → 404" do

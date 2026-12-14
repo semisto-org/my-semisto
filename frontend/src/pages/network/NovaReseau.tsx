@@ -12,10 +12,12 @@ import {
   type SavoirReseau,
 } from "../../api/networkNova";
 import { Echec, echecInitial } from "../../ui/Echec";
-import { bouton, carte, champ, etiquette, focus, lienDiscret, useFocusApres, useRefus } from "../hub/CadreReglages";
+import { bouton, boutonCreer, carte, champ, etiquette, focus, useFocusApres, useRefus } from "../hub/CadreReglages";
 import { Confirm } from "../hub/NovaSettings";
 import { Announcement, errorReason, useAnnouncement } from "../hub/SimpleSettings";
-import { EditeurRiche } from "../messagerie/EditeurRiche";
+import { envoyerFichier } from "../../api/envoiDirect";
+import { EditeurRiche, type EditeurHandle } from "../messagerie/EditeurRiche";
+import { assainir } from "../messagerie/riche";
 import { useFocusALArrivee } from "../projet/annonceDArrivee";
 
 // Les savoirs GLOBAUX de Nova (v1 /network/nova_skills), réservés aux
@@ -48,10 +50,10 @@ export function NovaReseau() {
   return (
     <div className="flex min-w-0 max-w-4xl flex-col gap-6" data-testid="network-nova-skills">
       <header className="flex flex-col gap-2">
-        <nav aria-label="Fil d'Ariane" className="text-sm text-loam-600">
+        <nav aria-label="Fil d'Ariane" className="text-sm text-texte-discret">
           <ol className="m-0 flex list-none flex-wrap items-center gap-x-2 p-0">
             <li className="flex items-center gap-x-2">
-              <Link to="/network/hubs" className={`inline-flex min-h-11 items-center font-bold text-brand-700 underline ${focus}`}>
+              <Link to="/network/hubs" className={`inline-flex min-h-11 items-center font-bold text-prune underline ${focus}`}>
                 Réseau des hubs
               </Link>
               <span aria-hidden="true">›</span>
@@ -61,23 +63,23 @@ export function NovaReseau() {
             </li>
           </ol>
         </nav>
-        <h1 ref={titre} tabIndex={-1} className="m-0 text-[clamp(2rem,6vw,2.9rem)] font-black leading-tight text-brand-800 focus:outline-none">
+        <h1 ref={titre} tabIndex={-1} className="m-0 text-[clamp(2rem,6vw,2.9rem)] font-black leading-tight text-encre focus:outline-none">
           Savoirs de Nova
         </h1>
-        <p className="m-0 max-w-2xl text-loam-700">
+        <p className="m-0 max-w-2xl text-encre-douce">
           Ce que Nova sait dans TOUS les hubs du réseau. Un savoir écrit ici part avec elle dans chaque conversation, partout : un hub peut le nuancer chez lui,
           jamais le réécrire d'ici.
         </p>
       </header>
 
       {refuse ? (
-        <p role="alert" className="m-0 text-loam-800" data-testid="network-nova-refus">
+        <p role="alert" className="m-0 text-encre" data-testid="network-nova-refus">
           Cette page est réservée aux superadmins.
         </p>
       ) : echec ? (
         <Echec quoi="les savoirs du réseau" requete={requete} testId="network-nova-echec" />
       ) : requete.isPending ? (
-        <p role="status" className="m-0 text-loam-600">
+        <p role="status" className="m-0 text-texte-discret">
           Chargement…
         </p>
       ) : d ? (
@@ -89,7 +91,7 @@ export function NovaReseau() {
             <button
               type="button"
               onClick={(e) => setEdition({ savoir: null, retour: e.currentTarget })}
-              className={`${bouton} self-start bg-brand-600 text-white`}
+              className={`${boutonCreer} self-start`}
               data-testid="network-nova-skill-new"
             >
               Ajouter un savoir global
@@ -106,11 +108,11 @@ export function NovaReseau() {
 function Savoirs({ d, ouvrir }: { d: Donnees; ouvrir: (s: SavoirReseau, retour: HTMLElement) => void }) {
   return (
     <section aria-labelledby="network-nova-savoirs" className="flex flex-col gap-2">
-      <h2 id="network-nova-savoirs" className="m-0 text-lg font-bold text-loam-900">
+      <h2 id="network-nova-savoirs" className="m-0 text-lg font-bold text-encre">
         Savoirs du réseau
       </h2>
       {d.skills.length === 0 ? (
-        <p className="m-0 rounded-xl border border-dashed border-loam-900/20 px-4 py-6 text-center text-loam-700" data-testid="network-nova-skills-empty">
+        <p className="m-0 rounded-xl border border-dashed border-encre/20 px-4 py-6 text-center text-encre-douce" data-testid="network-nova-skills-empty">
           Aucun savoir global : chaque hub n'a que les siens.
         </p>
       ) : (
@@ -118,30 +120,24 @@ function Savoirs({ d, ouvrir }: { d: Donnees; ouvrir: (s: SavoirReseau, retour: 
           {d.skills.map((s) => (
             <li key={s.id} className={`${carte} flex flex-wrap items-center justify-between gap-3 px-4 py-3`} data-testid="network-nova-skill">
               <div className="min-w-0 flex-1">
-                <p className="m-0 break-words font-bold text-loam-900">
+                <p className="m-0 break-words font-bold text-encre">
                   {s.title}{" "}
-                  <span className={`text-sm font-normal ${s.enabled ? "text-loam-600" : "text-danger-700"}`} data-testid="network-nova-skill-state">
+                  <span className={`text-sm font-normal ${s.enabled ? "text-texte-discret" : "text-ton-erreur"}`} data-testid="network-nova-skill-state">
                     {s.enabled ? "Actif" : "Désactivé"}
                   </span>
                 </p>
-                {s.usage && <p className="m-0 break-words text-sm text-loam-700">{s.usage}</p>}
-                <p className="m-0 text-sm text-loam-600">Modifié le {jour(s.updated_on)}</p>
+                {s.usage && <p className="m-0 break-words text-sm text-encre-douce">{s.usage}</p>}
+                <p className="m-0 text-sm text-texte-discret">Modifié le {jour(s.updated_on)}</p>
               </div>
-              {s.v1_edit_url ? (
-                <a href={s.v1_edit_url} className={lienDiscret} aria-label={`Modifier « ${s.title} » dans l'ancienne interface`}>
-                  Modifier (ancienne interface)
-                </a>
-              ) : (
-                <button
-                  type="button"
-                  onClick={(e) => ouvrir(s, e.currentTarget)}
-                  className={`${bouton} border border-loam-900/20 text-loam-900`}
-                  aria-label={`Modifier « ${s.title} »`}
-                  data-testid="network-nova-skill-edit"
-                >
-                  Modifier
-                </button>
-              )}
+              <button
+                type="button"
+                onClick={(e) => ouvrir(s, e.currentTarget)}
+                className={`${bouton} border border-encre/20 text-encre`}
+                aria-label={`Modifier « ${s.title} »`}
+                data-testid="network-nova-skill-edit"
+              >
+                Modifier
+              </button>
             </li>
           ))}
         </ul>
@@ -165,7 +161,10 @@ function FormulaireSavoir({
   const [titre, setTitre] = useState(s?.title ?? "");
   const [usage, setUsage] = useState(s?.usage ?? "");
   const [actif, setActif] = useState(s ? s.enabled : true);
-  const corps = useRef(s?.body_html ?? "");
+  // Un corps que l'éditeur ne sait pas garder (une vidéo, un cadre) reste tel quel : il ne se réécrit pas.
+  const corpsEnLecture = Boolean(s) && s?.body_source_html == null;
+  const corps = useRef(s?.body_source_html ?? "");
+  const editeur = useRef<EditeurHandle>(null);
   const [confirmer, setConfirmer] = useState(false);
   const enregistrer = useEnregistrerSavoirReseau();
   const retirer = useRetirerSavoirReseau();
@@ -178,9 +177,10 @@ function FormulaireSavoir({
     e.preventDefault();
     if (enregistrer.isPending) return;
     if (!titre.trim()) return refus.poser("Donne un titre.", "network-nova-title");
+    if (editeur.current?.enCours()) return refus.poser("Un fichier est encore en cours d'envoi : attends qu'il soit joint avant d'enregistrer.");
     refus.poser(null);
     enregistrer.mutate(
-      { id: s?.id ?? null, fields: { title: titre.trim(), usage: usage.trim(), enabled: actif, body: corps.current } },
+      { id: s?.id ?? null, fields: { title: titre.trim(), usage: usage.trim(), enabled: actif, ...(corpsEnLecture ? {} : { body: corps.current }) } },
       {
         onSuccess: () => {
           annoncer(s ? `« ${titre.trim()} » enregistré.` : `Savoir « ${titre.trim()} » ajouté pour tout le réseau.`);
@@ -199,10 +199,10 @@ function FormulaireSavoir({
       noValidate
       data-testid="network-nova-form"
     >
-      <h2 id="network-nova-form-heading" ref={entete} tabIndex={-1} className="m-0 break-words text-lg font-bold text-loam-900 focus:outline-none">
+      <h2 id="network-nova-form-heading" ref={entete} tabIndex={-1} className="m-0 break-words text-lg font-bold text-encre focus:outline-none">
         {s ? `Modifier « ${s.title} »` : "Nouveau savoir du réseau"}
       </h2>
-      <p className="m-0 text-sm text-loam-700">Ce savoir vaudra pour tous les hubs.</p>
+      <p className="m-0 text-sm text-encre-douce">Ce savoir vaudra pour tous les hubs.</p>
       <div className="flex flex-col gap-1">
         <label htmlFor="network-nova-title" className={etiquette}>
           Titre
@@ -227,24 +227,33 @@ function FormulaireSavoir({
         <span id="network-nova-body-label" className={etiquette}>
           Le savoir
         </span>
-        <p id="network-nova-body-help" className="m-0 text-sm text-loam-600">
+        <p id="network-nova-body-help" className="m-0 text-sm text-texte-discret">
           {d.max_body.toLocaleString("fr-BE")} caractères au plus ; au-delà, découpe en plusieurs savoirs.
         </p>
-        <div className="rounded-xl border border-loam-900/20 bg-white" data-testid="network-nova-skill-body">
-          <EditeurRiche
-            id="network-nova-body"
-            label="Le savoir"
-            labelledBy="network-nova-body-label"
-            describedBy="network-nova-body-help"
-            initial={s?.body_html ?? ""}
-            onChange={(html) => {
-              corps.current = html;
-            }}
-          />
-        </div>
+        {corpsEnLecture && s ? (
+          <>
+            <div className="break-words rounded-xl border border-encre/20 bg-fond-vide p-3 text-encre" data-testid="network-nova-body-readonly" dangerouslySetInnerHTML={{ __html: assainir(s.body_html) }} />
+            <p className="m-0 text-sm text-texte-discret">Ce texte porte un élément que l'éditeur ne sait pas garder (une vidéo ou un cadre intégré) : il reste tel quel.</p>
+          </>
+        ) : (
+          <div className="rounded-xl border border-filet-champ bg-white" data-testid="network-nova-skill-body">
+            <EditeurRiche
+              ref={editeur}
+              id="network-nova-body"
+              label="Le savoir"
+              labelledBy="network-nova-body-label"
+              describedBy="network-nova-body-help"
+              initial={s?.body_source_html ?? ""}
+              televerser={(f) => envoyerFichier(f, { hubId: null })}
+              onChange={(html) => {
+                corps.current = html;
+              }}
+            />
+          </div>
+        )}
       </div>
-      <label className="inline-flex min-h-11 items-center gap-2 self-start text-loam-800">
-        <input type="checkbox" checked={actif} onChange={(e) => setActif(e.target.checked)} className={`h-5 w-5 accent-brand-600 ${focus}`} />
+      <label className="inline-flex min-h-11 items-center gap-2 self-start text-encre">
+        <input type="checkbox" checked={actif} onChange={(e) => setActif(e.target.checked)} className={`h-5 w-5 accent-prune ${focus}`} />
         Actif
       </label>
       {refus.refus && !refus.refus.champ && <div data-testid="network-nova-error">{refus.message}</div>}
@@ -276,16 +285,16 @@ function FormulaireSavoir({
           <button
             type="submit"
             aria-disabled={enregistrer.isPending}
-            className={`${bouton} bg-brand-600 text-white aria-disabled:opacity-60`}
+            className={`${bouton} bg-encre text-white aria-disabled:opacity-60`}
             data-testid="network-nova-skill-submit"
           >
             {enregistrer.isPending ? "Enregistrement…" : s ? "Enregistrer" : "Ajouter"}
           </button>
-          <button type="button" onClick={() => fermer()} className={`${bouton} border border-loam-900/20 text-loam-900`}>
+          <button type="button" onClick={() => fermer()} className={`${bouton} border border-encre/20 text-encre`}>
             Annuler
           </button>
           {s && (
-            <button type="button" onClick={() => setConfirmer(true)} className={`${bouton} ml-auto text-danger-700`} data-testid="network-nova-skill-remove">
+            <button type="button" onClick={() => setConfirmer(true)} className={`${bouton} ml-auto text-alerte`} data-testid="network-nova-skill-remove">
               Retirer
             </button>
           )}
@@ -326,14 +335,14 @@ function Depots({ d, annoncer }: { d: Donnees; annoncer: Annoncer }) {
   };
   return (
     <section aria-labelledby="network-nova-repos" className="flex flex-col gap-3">
-      <h2 id="network-nova-repos" tabIndex={-1} className="m-0 text-lg font-bold text-loam-900 focus:outline-none">
+      <h2 id="network-nova-repos" tabIndex={-1} className="m-0 text-lg font-bold text-encre focus:outline-none">
         Dépôts GitHub du réseau
       </h2>
-      <p className="m-0 text-sm text-loam-600">
+      <p className="m-0 text-sm text-texte-discret">
         Des savoirs chargés depuis un dépôt, après ceux écrits ci-dessus. Un dépôt ajouté ici apparaît dans la section « Globaux réseau » de chaque hub.
       </p>
       {d.repos.length === 0 ? (
-        <p className="m-0 text-loam-700" data-testid="network-nova-repos-empty">
+        <p className="m-0 text-encre-douce" data-testid="network-nova-repos-empty">
           Aucun dépôt global.
         </p>
       ) : (
@@ -377,7 +386,7 @@ function Depots({ d, annoncer }: { d: Donnees; annoncer: Annoncer }) {
         <button
           type="submit"
           aria-disabled={ajouter.isPending}
-          className={`${bouton} bg-brand-600 text-white aria-disabled:opacity-60`}
+          className={`${bouton} bg-encre text-white aria-disabled:opacity-60`}
           data-testid="network-nova-repo-add"
         >
           Ajouter
@@ -394,17 +403,17 @@ function LigneDepot({ depot: r, annoncer, focusApres }: { depot: DepotReseau; an
   return (
     <li className={`${carte} flex flex-col gap-2 px-4 py-3`} data-testid="network-nova-repo">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="m-0 min-w-0 flex-1 break-all text-loam-800">
+        <p className="m-0 min-w-0 flex-1 break-all text-encre">
           {r.url}
-          {!r.enabled && <span className="ml-2 text-sm text-loam-600">(désactivé)</span>}
-          {r.has_token && <span className="ml-2 text-sm text-loam-600">(avec jeton)</span>}
+          {!r.enabled && <span className="ml-2 text-sm text-texte-discret">(désactivé)</span>}
+          {r.has_token && <span className="ml-2 text-sm text-texte-discret">(avec jeton)</span>}
         </p>
         {!confirmer && (
           <button
             ref={declencheur}
             type="button"
             onClick={() => setConfirmer(true)}
-            className={`${bouton} border border-loam-900/20 text-loam-900`}
+            className={`${bouton} border border-encre/20 text-encre`}
             aria-label={`Retirer le dépôt ${r.url}`}
             data-testid="network-nova-repo-remove"
           >

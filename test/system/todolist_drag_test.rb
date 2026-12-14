@@ -62,7 +62,7 @@ class TodolistDragTest < ApplicationSystemTestCase
   end
 
   test "une LISTE se saisit par son en-tête et son ordre survit au rechargement" do
-    visit todoset_path(@todoset)
+    visit todoset_path(@todoset, ancienne: 1)
     assert_selector "[data-todolist-drag-list-id='#{@a.id}']"
     screenshot_fullpage("738-todoset-avant")
 
@@ -73,7 +73,7 @@ class TodolistDragTest < ApplicationSystemTestCase
     assert_eventually([ "Récolte", "Semis", "Plantation" ]) { list_order }
 
     # Puis la preuve du rechargement : l'écran rend le nouvel ordre.
-    visit todoset_path(@todoset)
+    visit todoset_path(@todoset, ancienne: 1)
     rendu = all("[data-todolist-drag-list-id]").map { |el| el["data-todolist-drag-list-id"].to_i }
     assert_equal [ @c.id, @a.id, @b.id ], rendu
     screenshot_fullpage("738-todoset-apres")
@@ -83,7 +83,7 @@ class TodolistDragTest < ApplicationSystemTestCase
   # Le lâcher n'était accepté que sur la bande de 32 px de l'EN-TÊTE voisin ;
   # lâchée sur ses TÂCHES, là où l'œil vise, la liste revenait sans rien dire.
   test "une LISTE lâchée sur les TÂCHES d'une autre liste s'y range" do
-    visit todoset_path(@todoset)
+    visit todoset_path(@todoset, ancienne: 1)
     tache = @b.children.where(recordable_type: "Todo").first
     # « Récolte » se dépose sur la tâche de « Plantation » — sa première ligne,
     # dans la moitié haute du bloc, donc AVANT lui.
@@ -95,17 +95,17 @@ class TodolistDragTest < ApplicationSystemTestCase
   end
 
   test "un GROUPE se réordonne dans SA liste" do
-    visit todoset_path(@todoset)
+    visit todoset_path(@todoset, ancienne: 1)
     drag "[data-testid='todo-group-drag-handle-#{@g2.id}']", "[data-testid='todo-group-drag-handle-#{@g1.id}']"
     assert_eventually([ "Mettre en terre", "Préparer le sol" ]) { @a.todo_groups.map(&:title) }
 
-    visit todoset_path(@todoset)
+    visit todoset_path(@todoset, ancienne: 1)
     rendu = all("[data-todolist-drag-group-id]").map { |el| el["data-todolist-drag-group-id"].to_i }
     assert_equal [ @g2.id, @g1.id ], rendu
   end
 
   test "déposer un groupe sur une AUTRE liste ne le déplace pas" do
-    visit todoset_path(@todoset)
+    visit todoset_path(@todoset, ancienne: 1)
     ordre_initial = @a.todo_groups.map(&:title)
     # Le groupe est traîné jusqu'à l'en-tête d'une AUTRE liste : refus propre —
     # rien ne bouge, ni au DOM ni en base.
@@ -117,7 +117,7 @@ class TodolistDragTest < ApplicationSystemTestCase
   end
 
   test "le drag des TÂCHES (ISC-613) ne régresse pas — les deux gestes cohabitent" do
-    visit todoset_path(@todoset)
+    visit todoset_path(@todoset, ancienne: 1)
     tache = @b.children.where(recordable_type: "Todo").first
     # La tâche de « Plantation » se dépose dans « Semis » : c'est le geste
     # ISC-613, inchangé, sur un écran qui porte désormais AUSSI le drag de listes.

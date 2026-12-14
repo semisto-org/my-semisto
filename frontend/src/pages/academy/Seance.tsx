@@ -4,7 +4,7 @@ import { useGesteSeance, useSeance, type GesteSeance, type PageSeance, type Port
 import { ApiError } from "../../api/client";
 import { assainir } from "../messagerie/riche";
 import { EditeurRiche } from "../messagerie/EditeurRiche";
-import { EnteteSession } from "./EnteteSession";
+import { EnteteSession, Lien } from "./EnteteSession";
 import { FilSession } from "./Presences";
 import { ChoixPersonnes } from "./Reglages";
 import { notesEditables } from "./TypeFiche";
@@ -14,22 +14,22 @@ import { notesEditables } from "./TypeFiche";
 // entière, sur plusieurs jours, la logistique (point de rendez-vous,
 // hébergement, repas, à emporter, animateurs) et, sur une série, la portée de
 // la modification. La répétition, le mode et le type de réunion, les
-// organisateurs et les participants restent dans le composer v1 (« Plus
-// d'options »). Une séance existante s'annule (avec un motif), se rétablit et
+// organisateurs et les participants restent dans le composer de l'agenda
+// (`/events/:id/edit`, « Plus d'options »). Une séance existante s'annule (avec un motif), se rétablit et
 // se supprime, comme depuis le ··· de la fiche v1.
 // Rien ne s'enregistre au changement d'un champ : « Enregistrer » le fait.
 
-const focus = "focus-visible:outline-2 focus-visible:outline-brand-600";
+const focus = "focus-visible:outline-2 focus-visible:outline-prune";
 const bouton = `inline-flex min-h-11 items-center justify-center rounded-full px-4 text-[15px] font-bold no-underline ${focus}`;
-const principal = `${bouton} bg-brand-600 text-white aria-disabled:cursor-wait aria-disabled:opacity-70`;
-const secondaire = `${bouton} border border-loam-900/20 bg-white text-loam-900 aria-disabled:cursor-wait aria-disabled:opacity-70`;
-const danger = `${bouton} bg-danger-700 text-white aria-disabled:cursor-wait aria-disabled:opacity-70`;
-const lien = `inline-flex min-h-11 items-center font-bold text-brand-700 underline ${focus}`;
+const principal = `${bouton} bg-encre text-white aria-disabled:cursor-wait aria-disabled:opacity-70`;
+const secondaire = `${bouton} border border-encre/20 bg-white text-encre aria-disabled:cursor-wait aria-disabled:opacity-70`;
+const danger = `${bouton} border-2 border-alerte bg-white text-alerte aria-disabled:cursor-wait aria-disabled:opacity-70`;
+const lien = `inline-flex min-h-11 items-center font-bold text-prune underline ${focus}`;
 const carte = "rounded-[22px] bg-white p-4 shadow-[0_1px_2px_rgba(26,26,26,.04),0_8px_24px_rgba(43,40,64,.06)] sm:p-6";
-const champ = `min-h-11 w-full min-w-0 rounded-lg border border-loam-400 bg-white px-3 text-[15px] font-normal text-loam-900 ${focus}`;
-const etiquette = "flex min-w-0 flex-col gap-1 text-sm font-bold text-loam-800";
-const aide = "m-0 text-sm font-normal text-loam-600";
-const titreSection = "m-0 text-[19px] font-black text-loam-900";
+const champ = `min-h-11 w-full min-w-0 rounded-lg border border-filet-champ bg-white px-3 text-[15px] font-normal text-encre ${focus}`;
+const etiquette = "flex min-w-0 flex-col gap-1 text-sm font-bold text-encre";
+const aide = "m-0 text-sm font-normal text-texte-discret";
+const titreSection = "m-0 text-[19px] font-black text-encre";
 
 export const ANNONCES = { ajoutee: "Séance ajoutée.", modifiee: "Séance mise à jour.", supprimee: "Séance supprimée." } as const;
 
@@ -61,19 +61,19 @@ export function Seance() {
     <div className="flex max-w-[1280px] flex-col gap-6 pb-10">
       <FilSession id={id} nom={page.data?.entete.session.nom} page={titrePage} parent={{ libelle: "Aperçu", vers: `/academy/sessions/${id}/apercu` }} />
       {page.isPending && page.fetchStatus !== "idle" ? (
-        <p role="status" className="m-0 text-loam-500">
+        <p role="status" className="m-0 text-texte-discret">
           Chargement de la séance…
         </p>
       ) : introuvable || !page.data ? (
         page.isError && !introuvable ? (
           <div role="alert" className="flex flex-wrap items-center gap-3">
             <p className="m-0">Impossible de charger la séance.</p>
-            <button type="button" onClick={() => void page.refetch()} className={`${bouton} bg-brand-600 text-white`}>
+            <button type="button" onClick={() => void page.refetch()} className={`${bouton} bg-encre text-white`}>
               Réessayer
             </button>
           </div>
         ) : (
-          <p className="m-0 text-loam-700">
+          <p className="m-0 text-encre-douce">
             Cette séance est introuvable, ou tu n'y as pas accès.{" "}
             <Link to={`/academy/sessions/${id}/apercu`} className={lien}>
               Revenir à l'aperçu
@@ -122,20 +122,20 @@ function Contenu({ page, titrePage }: { page: PageSeance; titrePage: string }) {
       <p role="status" className="sr-only">
         {annonce}
       </p>
-      <h2 className="m-0 text-[clamp(1.4rem,4vw,1.75rem)] font-black text-loam-900">{titrePage}</h2>
+      <h2 className="m-0 text-[clamp(1.4rem,4vw,1.75rem)] font-black text-encre">{titrePage}</h2>
       {page.annulation?.annulee && (
-        <div className="rounded-xl bg-danger-50 px-4 py-3 text-sm text-danger-800 ring-1 ring-inset ring-danger-200" data-testid="seance-annulee">
+        <div className="rounded-xl bg-tuile-rose px-4 py-3 text-sm text-ton-erreur ring-1 ring-inset ring-alerte/30" data-testid="seance-annulee">
           <p className="m-0 font-bold">Cette séance est annulée.</p>
           {page.annulation.motif && <p className="m-0 mt-1 [overflow-wrap:anywhere]">Motif : {page.annulation.motif}</p>}
         </div>
       )}
       {page.lecture ? (
-        <p className="m-0 text-loam-700">
+        <p className="m-0 text-encre-douce">
           Tu ne fais que lire cette session : ses séances ne se changent pas d'ici.{" "}
           {page.liens.fiche && (
-            <a href={page.liens.fiche} className={lien}>
+            <Lien url={page.liens.fiche} className={lien}>
               Voir la séance dans le Calendrier
-            </a>
+            </Lien>
           )}
         </p>
       ) : (
@@ -170,6 +170,8 @@ function Formulaire({ page }: { page: PageSeance }) {
   const repas = useRef(c.repas);
   const hebergementEditable = useMemo(() => notesEditables(c.hebergement), [c.hebergement]);
   const repasEditable = useMemo(() => notesEditables(c.repas), [c.repas]);
+  // Un texte que l'éditeur ne garde pas se modifie dans la page v1 de la séance, en UN saut (pas par le composer React).
+  const plusOptions = hebergementEditable && repasEditable ? page.liens.plus_options : (page.liens.ancienne ?? page.liens.plus_options);
   const [portee, setPortee] = useState<Portee>(page.regle ? "all" : "this");
   const [erreurs, setErreurs] = useState<{ titre?: string; debut?: string }>({});
   const [refus, setRefus] = useState<string | null>(null);
@@ -261,14 +263,14 @@ function Formulaire({ page }: { page: PageSeance }) {
           className={`${champ} text-lg`}
         />
         {erreurs.titre && (
-          <span id={`${ident}-titre`} className="font-semibold text-danger-700">
+          <span id={`${ident}-titre`} className="font-semibold text-alerte">
             {erreurs.titre}
           </span>
         )}
       </div>
 
       <fieldset className="m-0 flex min-w-0 flex-col gap-3 border-0 p-0">
-        <legend className="mb-1 p-0 text-sm font-bold text-loam-800">Quand</legend>
+        <legend className="mb-1 p-0 text-sm font-bold text-encre">Quand</legend>
         <div className="grid grid-cols-1 gap-3 min-[400px]:grid-cols-2">
           <div className={etiquette}>
             <label htmlFor={`${ident}-debut-champ`}>Début</label>
@@ -284,7 +286,7 @@ function Formulaire({ page }: { page: PageSeance }) {
               className={champ}
             />
             {erreurs.debut && (
-              <span id={`${ident}-debut`} className="font-semibold text-danger-700">
+              <span id={`${ident}-debut`} className="font-semibold text-alerte">
                 {erreurs.debut}
               </span>
             )}
@@ -309,8 +311,8 @@ function Formulaire({ page }: { page: PageSeance }) {
           )}
         </div>
         <div className="flex flex-wrap items-center gap-x-5 gap-y-1">
-          <label className="inline-flex min-h-11 items-center gap-2 text-[15px] text-loam-800">
-            <input type="checkbox" checked={journee} onChange={(e) => setJournee(e.target.checked)} className="h-5 w-5 accent-brand-600" />
+          <label className="inline-flex min-h-11 items-center gap-2 text-[15px] text-encre">
+            <input type="checkbox" checked={journee} onChange={(e) => setJournee(e.target.checked)} className="h-5 w-5 accent-prune" />
             Toute la journée
           </label>
           {!plusieursJours && (
@@ -321,7 +323,7 @@ function Formulaire({ page }: { page: PageSeance }) {
                 setPlusieursJours(true);
                 requestAnimationFrame(() => champFinDate.current?.focus());
               }}
-              className={`inline-flex min-h-11 items-center text-[15px] text-brand-700 underline ${focus}`}
+              className={`inline-flex min-h-11 items-center text-[15px] text-prune underline ${focus}`}
             >
               + Sur plusieurs jours
             </button>
@@ -329,15 +331,15 @@ function Formulaire({ page }: { page: PageSeance }) {
         </div>
       </fieldset>
 
-      <fieldset className="m-0 flex min-w-0 flex-col gap-4 rounded-xl border border-loam-200 p-3 sm:p-4">
-        <legend className="px-1 text-sm font-bold text-loam-800">Logistique (facultatif)</legend>
+      <fieldset className="m-0 flex min-w-0 flex-col gap-4 rounded-xl border border-encre/10 p-3 sm:p-4">
+        <legend className="px-1 text-sm font-bold text-encre">Logistique (facultatif)</legend>
         <label className={etiquette}>
           Point de rendez-vous
           <input value={pointRdv} onChange={(e) => setPointRdv(e.target.value)} placeholder="ex. 8h30 au parking de la ferme" className={champ} />
         </label>
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-          <Riche id={`${ident}-hebergement`} libelle="Hébergement" initial={c.hebergement} editable={hebergementEditable} plusOptions={page.liens.plus_options} onChange={(h) => (hebergement.current = h)} />
-          <Riche id={`${ident}-repas`} libelle="Repas" initial={c.repas} editable={repasEditable} plusOptions={page.liens.plus_options} onChange={(h) => (repas.current = h)} />
+          <Riche id={`${ident}-hebergement`} libelle="Hébergement" initial={c.hebergement} editable={hebergementEditable} plusOptions={plusOptions} onChange={(h) => (hebergement.current = h)} />
+          <Riche id={`${ident}-repas`} libelle="Repas" initial={c.repas} editable={repasEditable} plusOptions={plusOptions} onChange={(h) => (repas.current = h)} />
         </div>
         <div className={etiquette}>
           <label htmlFor={`${ident}-a-emporter`}>À emporter</label>
@@ -364,8 +366,8 @@ function Formulaire({ page }: { page: PageSeance }) {
       </fieldset>
 
       {page.id !== null && page.serie && (
-        <fieldset className="m-0 flex min-w-0 flex-col gap-1 rounded-xl border border-brand-200 bg-brand-50/50 p-3">
-          <legend className="px-1 text-sm font-bold text-brand-800">Appliquer la modification à</legend>
+        <fieldset className="m-0 flex min-w-0 flex-col gap-1 rounded-xl border border-prune/20 bg-tuile-lavande/50 p-3">
+          <legend className="px-1 text-sm font-bold text-encre">Appliquer la modification à</legend>
           {(
             [
               ["this", "Cet événement"],
@@ -373,8 +375,8 @@ function Formulaire({ page }: { page: PageSeance }) {
               ["all", "Toute la série"],
             ] as [Portee, string][]
           ).map(([valeur, libelle]) => (
-            <label key={valeur} className="inline-flex min-h-11 items-center gap-2 text-[15px] text-loam-800">
-              <input type="radio" name={`${ident}-portee`} value={valeur} checked={portee === valeur} onChange={() => setPortee(valeur)} className="h-5 w-5 accent-brand-600" />
+            <label key={valeur} className="inline-flex min-h-11 items-center gap-2 text-[15px] text-encre">
+              <input type="radio" name={`${ident}-portee`} value={valeur} checked={portee === valeur} onChange={() => setPortee(valeur)} className="h-5 w-5 accent-prune" />
               {libelle}
             </label>
           ))}
@@ -382,7 +384,7 @@ function Formulaire({ page }: { page: PageSeance }) {
       )}
 
       {refus && (
-        <p ref={zoneRefus} tabIndex={-1} role="alert" className="m-0 text-sm font-semibold text-danger-700 outline-none">
+        <p ref={zoneRefus} tabIndex={-1} role="alert" className="m-0 text-sm font-semibold text-alerte outline-none">
           {refus}
         </p>
       )}
@@ -394,10 +396,10 @@ function Formulaire({ page }: { page: PageSeance }) {
         <Link to={page.retour.replace(/^\/app/, "")} className={secondaire}>
           Annuler
         </Link>
-        <a href={page.liens.plus_options} className={`${lien} sm:ml-auto`}>
+        <Lien url={plusOptions} className={`${lien} sm:ml-auto`}>
           Plus d'options{" "}
           <span className="sr-only">: répétition, réunion, organisateurs et participants, dans le Calendrier</span>
-        </a>
+        </Lien>
       </div>
     </form>
   );
@@ -405,8 +407,8 @@ function Formulaire({ page }: { page: PageSeance }) {
 
 // L'hébergement et les repas sont du texte riche. L'éditeur ne garde ni pièce
 // jointe, ni image, ni tableau : un texte qui en porte se lit ici et se modifie
-// dans le composer v1, sans repartir dans l'enregistrement.
-function Riche({
+// dans le composer de l'agenda, sans repartir dans l'enregistrement.
+export function Riche({
   id,
   libelle,
   initial,
@@ -423,11 +425,11 @@ function Riche({
 }) {
   return (
     <div className="flex min-w-0 flex-col gap-1">
-      <span id={`${id}-libelle`} className="text-sm font-bold text-loam-800">
+      <span id={`${id}-libelle`} className="text-sm font-bold text-encre">
         {libelle}
       </span>
       {editable ? (
-        <div className="rounded-lg border border-loam-400 bg-white">
+        <div className="rounded-lg border border-filet-champ bg-white">
           <EditeurRiche id={id} label={libelle} labelledBy={`${id}-libelle`} initial={initial} onChange={onChange} />
         </div>
       ) : (
@@ -435,14 +437,14 @@ function Riche({
           <div
             role="group"
             aria-labelledby={`${id}-libelle`}
-            className="break-words rounded-lg border border-loam-900/10 bg-loam-50/60 px-3 py-2 text-[15px] text-loam-900"
+            className="break-words rounded-lg border border-encre/10 bg-fond-vide/60 px-3 py-2 text-[15px] text-encre"
             dangerouslySetInnerHTML={{ __html: assainir(initial) }}
           />
           <p className={aide}>
             Ce texte porte des pièces jointes, des images ou des tableaux que cet écran ne sait pas encore garder.{" "}
-            <a href={plusOptions} className={lien}>
+            <Lien url={plusOptions} className={lien}>
               Le modifier dans le Calendrier
-            </a>
+            </Lien>
           </p>
         </>
       )}
@@ -492,13 +494,13 @@ function Gestes({ page, id, annoncer }: { page: PageSeance; id: number; annoncer
   const occupe = geste.isPending;
 
   const panneau = (p: Exclude<Panneau, null>, titre: string, corps: ReactNode, oui: string, faire: () => void, style = danger) => (
-    <div id={`${ident}-${p}`} role="group" aria-labelledby={`${ident}-${p}-titre`} className="flex flex-col gap-3 rounded-xl bg-loam-50 p-3 ring-1 ring-inset ring-loam-200">
-      <h4 id={`${ident}-${p}-titre`} className="m-0 text-[15px] font-bold text-loam-900">
+    <div id={`${ident}-${p}`} role="group" aria-labelledby={`${ident}-${p}-titre`} className="flex flex-col gap-3 rounded-xl bg-fond-vide p-3 ring-1 ring-inset ring-encre/10">
+      <h4 id={`${ident}-${p}-titre`} className="m-0 text-[15px] font-bold text-encre">
         {titre}
       </h4>
       {corps}
       {refus && (
-        <p role="alert" className="m-0 text-sm font-semibold text-danger-700">
+        <p role="alert" className="m-0 text-sm font-semibold text-alerte">
           {refus}
         </p>
       )}
@@ -540,7 +542,7 @@ function Gestes({ page, id, annoncer }: { page: PageSeance; id: number; annoncer
               "annuler",
               "Annuler cette séance ?",
               <>
-                <p className="m-0 text-sm text-loam-700">
+                <p className="m-0 text-sm text-encre-douce">
                   La séance reste au calendrier, marquée annulée. Les rappels se taisent, les participants et les organisateurs sont prévenus. On peut la rétablir à
                   tout moment.
                 </p>
@@ -566,7 +568,7 @@ function Gestes({ page, id, annoncer }: { page: PageSeance; id: number; annoncer
             panneau(
               "retablir",
               "Rétablir cette séance ?",
-              <p className="m-0 text-sm text-loam-700">Les rappels repartiront.</p>,
+              <p className="m-0 text-sm text-encre-douce">Les rappels repartiront.</p>,
               "Oui, rétablir",
               () =>
                 agir({ geste: "retablir", id }, () => {
@@ -574,19 +576,19 @@ function Gestes({ page, id, annoncer }: { page: PageSeance; id: number; annoncer
                   annoncer("Séance rétablie.");
                   setFocusSur("annuler");
                 }),
-              `${bouton} bg-brand-600 text-white aria-disabled:cursor-wait aria-disabled:opacity-70`,
+              `${bouton} bg-encre text-white aria-disabled:cursor-wait aria-disabled:opacity-70`,
             )}
         </div>
       )}
       <div className="flex flex-col gap-2">
-        <div>{declencheur("supprimer", "Supprimer la séance…", `${bouton} border border-danger-700/40 bg-white text-danger-700`)}</div>
+        <div>{declencheur("supprimer", "Supprimer la séance…", `${bouton} border-2 border-alerte bg-white text-alerte`)}</div>
         {ouvert === "supprimer" &&
           panneau(
             "supprimer",
             page.serie && porteeSuppression === "all" ? "Supprimer toute la série ?" : "Supprimer cette séance ?",
             page.serie ? (
               <fieldset className="m-0 flex min-w-0 flex-col gap-1 border-0 p-0">
-                <legend className="mb-1 p-0 text-sm font-bold text-loam-800">Supprimer</legend>
+                <legend className="mb-1 p-0 text-sm font-bold text-encre">Supprimer</legend>
                 {(
                   [
                     ["this", "Cet événement"],
@@ -594,21 +596,21 @@ function Gestes({ page, id, annoncer }: { page: PageSeance; id: number; annoncer
                     ["all", "Toute la série"],
                   ] as [Portee, string][]
                 ).map(([valeur, libelle]) => (
-                  <label key={valeur} className="inline-flex min-h-11 items-center gap-2 text-[15px] text-loam-800">
+                  <label key={valeur} className="inline-flex min-h-11 items-center gap-2 text-[15px] text-encre">
                     <input
                       type="radio"
                       name={`${ident}-suppression`}
                       value={valeur}
                       checked={porteeSuppression === valeur}
                       onChange={() => setPorteeSuppression(valeur)}
-                      className="h-5 w-5 accent-brand-600"
+                      className="h-5 w-5 accent-prune"
                     />
                     {libelle}
                   </label>
                 ))}
               </fieldset>
             ) : (
-              <p className="m-0 text-sm text-loam-700">Elle part à la corbeille du projet.</p>
+              <p className="m-0 text-sm text-encre-douce">Elle part à la corbeille du projet.</p>
             ),
             "Oui, supprimer",
             () =>

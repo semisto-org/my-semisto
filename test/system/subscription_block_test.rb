@@ -32,7 +32,7 @@ class SubscriptionBlockTest < ApplicationSystemTestCase
   end
 
   test "le bloc dit qui sera prévenu, et le panneau abonne une personne d'un clic" do
-    visit todo_path(@todo)
+    visit todo_path(@todo, ancienne: 1)
     assert_selector "[data-testid=subscription-block]"
     assert_text "1 personne sera prévenue quand quelqu'un accomplira ou commentera cette tâche."
     screenshot_fullpage("740-bloc-abonnes")
@@ -47,7 +47,7 @@ class SubscriptionBlockTest < ApplicationSystemTestCase
   end
 
   test "« Ne pas me notifier » retire sa propre souscription et le bouton change de mot" do
-    visit todo_path(@todo)
+    visit todo_path(@todo, ancienne: 1)
     assert_selector "[data-testid=subscription-self-toggle][data-state=on]"
     scroll_and_click "[data-testid=subscription-self-toggle]"
     assert_selector "[data-testid=subscription-self-toggle][data-state=off]"

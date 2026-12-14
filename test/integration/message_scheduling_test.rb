@@ -17,12 +17,10 @@ class MessageSchedulingTest < ActionDispatch::IntegrationTest
     @board = @project.install_tool!(kind: "message_board", name: "Annonces", creator: @user).root_recording
   end
 
-  test "le composeur de message offre une date et un bouton Programmer" do
-    get new_message_board_message_path(@board)
-    assert_response :success
-    assert_select "[data-testid='publish-at']", 1
-    assert_select "[data-testid='schedule-publication']", 1
-  end
+  # Le composeur offre une date et un bouton « Programmer la publication » : l'écran de rédaction est
+  # celui de l'app React (#293), et ce que le serveur en fait se prouve ici, dans les tests suivants et
+  # dans `api_my_project_message_write_test` ; l'écran lui-même, dans `MessageEcrire.test.tsx` (programmer :
+  # la date est exigée, une date passée se dit sur le champ).
 
   test "programmer crée un brouillon daté qui retient son tableau, sans publier" do
     assert_no_difference -> { Message.count } do

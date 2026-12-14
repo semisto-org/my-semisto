@@ -33,7 +33,8 @@ class LexxyMigrationTest < ApplicationSystemTestCase
 
   def create_page_with_paste(payload)
     sign_in_as @user
-    visit new_schedule_entry_page_path(@entry)
+    # La page v1 redirige vers l'éditeur React de l'événement ; `?ancienne=1` garde le formulaire v1 servi, où se prouve l'éditeur Lexxy partagé.
+    visit new_schedule_entry_page_path(@entry, ancienne: 1)
     # #1042 — CAUSE NOMMÉE : attente implicite manquante, sur le nœud INTERNE.
     # On attendait `lexxy-editor`, le custom element ; le script, lui, saisit
     # `lexxy-editor [contenteditable]`, que le composant ne pose qu'après son
@@ -94,26 +95,13 @@ class LexxyMigrationTest < ApplicationSystemTestCase
     assert_operator body.scan(/<p[ >]/).size, :>=, 2
   end
 
-  test "legacy Trix HTML re-reads as-is on a migrated screen (expense notes)" do
-    grant!(@user, :administratio, hub: @hub)
-    expense = @hub.expenses.create!(name: "Paillage", supplier: "Ecosem", vat_rate: "21",
-                                    amount_excl_vat_cents: 10_000, invoice_date: Date.current)
-    expense.update!(notes: "<h1>Contexte</h1><div>Livré <strong>en vrac</strong>.</div><ul><li>big bag</li></ul>")
-
-    sign_in_as @user
-    visit edit_administratio_expense_path(expense)
-    assert_selector "lexxy-editor", wait: ATTENTE_SERVEUR
-    within "lexxy-editor" do
-      assert_text "Contexte"
-      assert_text "Livré en vrac"
-      assert_text "big bag"
-    end
-  end
-
   test "the card composer and the portal comments run on Lexxy too" do
-    board = @project.install_tool!(kind: "card_table", creator: @user).root_recording
+    # Session Academy : la page v1 d'une carte n'y est pas redirigée vers React (#292).
+    session = Project.create!(hub: @hub, name: "Session éditeur", kind: "academy", creator: @user)
+    session.project_memberships.create!(user: @user)
+    board = session.install_tool!(kind: "card_table", creator: @user).root_recording
     colonne = board.children.find_by(recordable_type: "CardColumn")
-    carte = Recording.compose!(bucket: @project, creator: @user, parent: colonne,
+    carte = Recording.compose!(bucket: session, creator: @user, parent: colonne,
                                recordable: Card.new, title: "Carte à noter")
 
     sign_in_as @user

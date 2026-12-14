@@ -12,10 +12,15 @@ class DocumentEditorTest < ActionDispatch::IntegrationTest
     @project = Project.create!(hub: @hub, name: "Cercle IT", kind: "circle", creator: @user)
     @project.project_memberships.create!(user: @user)
     @vault = @project.install_tool!(kind: "vault", name: "Docs & Files", creator: @user).root_recording
+    # Le composeur d'un projet ordinaire est celui de l'app React (#294) : `Document.test.tsx` (titre nommé,
+    # éditeur nommé, brouillon, programmation) et `api_my_project_documents_test` (le composeur). Le composeur v1,
+    # encore servi pour une session Academy, garde ses sondes de structure ci-dessous.
+    @session = session_academy!(hub: @hub, user: @user)
+    @vault_academy = @session.install_tool!(kind: "vault", name: "Docs", creator: @user).root_recording
   end
 
   test "le champ titre n'a ni étiquette ni bordure, et porte un texte d'attente" do
-    get new_vault_document_path(@vault)
+    get new_vault_document_path(@vault_academy)
     assert_response :success
 
     field = css_select("[data-testid='document-title']").first
@@ -35,7 +40,7 @@ class DocumentEditorTest < ActionDispatch::IntegrationTest
   # eux, DOIVENT rester dans leur label (c'est ce qui rend le libellé
   # cliquable), donc on ne balaie pas tout le formulaire.
   test "ni l'éditeur ni le titre ne sont enveloppés dans un label" do
-    get new_vault_document_path(@vault)
+    get new_vault_document_path(@vault_academy)
     assert_select "label lexxy-editor", 0
     assert_select "label [data-testid='document-title']", 0
   end
@@ -44,8 +49,12 @@ class DocumentEditorTest < ActionDispatch::IntegrationTest
     assert_difference -> { Document.count }, 1 do
       post vault_documents_path(@vault), params: { document: { title: "Charte du cercle", body: "<div>Les règles</div>" } }
     end
-    follow_redirect!
-    assert_select "h1", text: "Charte du cercle"
+    # La page du document est celle de l'app React (#294) : `Document.test.tsx` (titre en h1, focus, annonce).
+    document = Recording.where(recordable_type: "Document").order(:created_at).last
+    assert_equal "Charte du cercle", document.title
+    assert_redirected_to document_path(document)
+    get document_path(document)
+    assert_redirected_to "/app/projets/#{@project.id}/documents/document/#{document.id}"
   end
 
   test "l'écran de modification est celui de l'app React" do
@@ -61,7 +70,7 @@ class DocumentEditorTest < ActionDispatch::IntegrationTest
   # sa barre est rendue PAR LE SERVEUR (shared/_editor_toolbar), en FRÈRE posé
   # avant lui — une probe d'intégration peut donc enfin l'épingler.
   test "l'éditeur est monté avec son texte d'attente et sa barre complète" do
-    get new_vault_document_path(@vault)
+    get new_vault_document_path(@vault_academy)
     assert_select "lexxy-editor[toolbar=document_body_toolbar]", 1
     assert_select "lexxy-editor[placeholder=?]", "Écris ton document ici…"
     assert_select "lexxy-toolbar#document_body_toolbar" do

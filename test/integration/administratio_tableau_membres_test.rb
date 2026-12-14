@@ -26,15 +26,10 @@ class AdministratioTableauMembresTest < ActionDispatch::IntegrationTest
     enrollment
   end
 
-  test "tous les membres, cotisations à régler en pied, colonnes retenues" do
+  # Les membres, les cotisations à régler en pied et l'absence de pagination : `api_my_administratif_membres_test.rb`
+  # (« la liste : triée par nom… », « la liste ne porte que les adhésions du hub, sans pagination »).
+  test "les colonnes retenues par personne se gardent" do
     membre("anna@example.com", montant: 20_00)
-    membre("bob@example.com", montant: 35_00)
-    get administratio_members_path
-    assert_response :success
-    assert_select "[data-testid=members-table] [data-testid=member-row]", @hub.member_enrollments.count
-    assert_select "[data-testid=members-footer-fee_due]", text: /55,00/
-    assert_select "nav[aria-label=pagination], [data-testid=pagination]", count: 0
-
     patch administratio_table_columns_path("members"), params: { order: %w[fee member], hidden: %w[member type] }, as: :json
     assert_response :no_content
     assert_equal %w[type], @user.reload.view_preference("administratio:columns:members")["hidden"]

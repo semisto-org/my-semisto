@@ -156,7 +156,7 @@ class TodoNestingTest < ActionDispatch::IntegrationTest
     porteuse = tache("Porte déjà des sous-tâches")
     post todo_subtasks_path(porteuse), params: { todo: { title: "Une" } }
 
-    get todoset_path(@set)
+    get todoset_path(@set, ancienne: 1)
 
     ligne = css_select("li[data-todo-drag-id='#{@tache.id}']").first
     assert_equal "true", ligne["data-todo-host"]
@@ -170,10 +170,10 @@ class TodoNestingTest < ActionDispatch::IntegrationTest
   # Au doigt, le drag HTML5 n'existe pas : un geste réservé à la souris n'est pas
   # un geste. Le menu ··· porte donc le même service.
   test "le menu ··· porte le jumeau du glisser, et l'offre seulement quand il marche" do
-    get todoset_path(@set)
+    get todoset_path(@set, ancienne: 1)
     assert_select "a[data-testid=todo-line-nest]", minimum: 1
 
-    get todoset_path(@set, imbrication: @tache.id)
+    get todoset_path(@set, imbrication: @tache.id, ancienne: 1)
     assert_select "[data-testid=todo-nest-card]" do
       assert_select "form[action=?]", nest_todo_path(@tache)
       assert_select "select[name=host_id] option", text: "Réparer la clôture"

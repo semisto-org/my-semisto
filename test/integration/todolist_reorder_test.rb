@@ -46,7 +46,7 @@ class TodolistReorderTest < ActionDispatch::IntegrationTest
     assert_equal [ 0, 1, 2 ], [ @c, @a, @b ].map { |l| l.reload.position }
 
     # Et l'écran rend bien ce nouvel ordre — la preuve du « survit au rechargement ».
-    get todoset_path(@todoset)
+    get todoset_path(@todoset, ancienne: 1)
     assert_response :success
     rendu = css_select("[data-todolist-drag-list-id]").map { |el| el["data-todolist-drag-list-id"].to_i }
     assert_equal [ @c.id, @a.id, @b.id ], rendu
@@ -102,7 +102,7 @@ class TodolistReorderTest < ActionDispatch::IntegrationTest
     patch reorder_todoset_todolists_path(@todoset), as: :json,
           params: { order: [ { id: @b.id, position: 0 }, { id: @c.id, position: 1 }, { id: @a.id, position: 2 } ] }
     assert_response :no_content
-    get todoset_path(@todoset, display: "cards")
+    get todoset_path(@todoset, display: "cards", ancienne: 1)
     assert_response :success
     assert_select "[data-testid=todoset-cards]", 0
     titres = css_select("[data-testid=todolist-permalink]").map { |el| el.text.strip }
@@ -112,7 +112,7 @@ class TodolistReorderTest < ActionDispatch::IntegrationTest
   test "contrat DOM : en-têtes saisissables, blocs identifiés, drag des tâches intact" do
     todo = Recording.compose!(bucket: @project, creator: @user, parent: @a,
                               recordable: Todo.new, title: "Une tâche")
-    get todoset_path(@todoset)
+    get todoset_path(@todoset, ancienne: 1)
     assert_response :success
     # Le conteneur des listes porte les DEUX contrôleurs : les gestes cohabitent.
     # `~=` prend UN mot à la fois : deux contrôleurs = deux clauses. Écrire

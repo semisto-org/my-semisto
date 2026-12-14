@@ -11,13 +11,13 @@ import { ConfirmationEnLigne } from "../ui/ConfirmationEnLigne";
 // Le message v1 sur les heures de design (elles se pointent dans Terranova) suit
 // le formulaire.
 
-const focus = "focus-visible:outline-2 focus-visible:outline-brand-600";
+const focus = "focus-visible:outline-2 focus-visible:outline-prune";
 const carte = "rounded-[22px] bg-white shadow-[0_1px_2px_rgba(26,26,26,.04),0_8px_24px_rgba(43,40,64,.06)]";
 const bouton = `inline-flex min-h-11 items-center justify-center rounded-full px-4 text-[15px] font-bold no-underline ${focus}`;
-const primaire = `${bouton} bg-brand-600 text-white hover:bg-brand-700 aria-disabled:opacity-60`;
-const secondaire = `${bouton} bg-white text-brand-700 ring-1 ring-inset ring-loam-900/15 hover:bg-loam-900/5`;
-const saisie = `min-h-11 w-full min-w-0 rounded-xl border border-loam-900/20 bg-white px-3 text-[15px] text-loam-900 aria-[invalid=true]:border-danger-600 ${focus}`;
-const etiquette = "text-sm font-bold text-loam-800";
+const primaire = `${bouton} bg-encre text-white hover:bg-encre-douce aria-disabled:opacity-60`;
+const secondaire = `${bouton} bg-white text-prune ring-1 ring-inset ring-encre/15 hover:bg-survol-liste`;
+const saisie = `min-h-11 w-full min-w-0 rounded-xl border border-filet-champ bg-white px-3 text-[15px] text-encre aria-[invalid=true]:border-alerte ${focus}`;
+const etiquette = "text-sm font-bold text-encre";
 
 const NATURES: Record<Nature, string> = { billable: "Facturable", beyond_package: "Facturable · hors forfait", volunteer: "Bénévole (Semos)" };
 const KM_VERROU = "Déjà remboursés dans une note de frais : ils ne peuvent plus être modifiés.";
@@ -39,11 +39,11 @@ export function ModifierTimesheet() {
 
   return (
     <div className="flex min-w-0 max-w-2xl flex-col gap-5 pb-10">
-      <h1 ref={h1} tabIndex={-1} className="m-0 text-[clamp(2rem,6vw,2.9rem)] font-black leading-tight text-brand-600 focus:outline-none">
+      <h1 ref={h1} tabIndex={-1} className="m-0 text-[clamp(2rem,6vw,2.9rem)] font-black leading-tight text-encre focus:outline-none">
         Modifier mes heures
       </h1>
       {requete.isPending ? (
-        <p role="status" className="m-0 text-loam-600">
+        <p role="status" className="m-0 text-texte-discret">
           Chargement…
         </p>
       ) : !l ? (
@@ -142,7 +142,7 @@ function Formulaire({ l, retour }: { l: TimesheetLine; retour: string }) {
       </label>
       {input}
       {erreur?.champ === ids[cle] && (
-        <p key={erreur.n} id={`${ids[cle]}-erreur`} role="alert" className="m-0 text-sm font-bold text-danger-700">
+        <p key={erreur.n} id={`${ids[cle]}-erreur`} role="alert" className="m-0 text-sm font-bold text-alerte">
           {erreur.texte}
         </p>
       )}
@@ -151,8 +151,8 @@ function Formulaire({ l, retour }: { l: TimesheetLine; retour: string }) {
 
   return (
     <>
-      <p className="m-0 text-loam-700" data-testid="timesheet-projet">
-        Projet : <strong className="text-loam-900">{l.project?.name ?? "sans projet"}</strong>. Le projet ne se change pas ici : pour déplacer ces heures, supprime la ligne et saisis-la de nouveau.
+      <p className="m-0 text-encre-douce" data-testid="timesheet-projet">
+        Projet : <strong className="text-encre">{l.project?.name ?? "sans projet"}</strong>. Le projet ne se change pas ici : pour déplacer ces heures, supprime la ligne et saisis-la de nouveau.
       </p>
       <form onSubmit={envoyer} noValidate aria-label="Modifier mes heures" className={`${carte} grid min-w-0 gap-4 p-5 sm:grid-cols-2 sm:p-6`} data-testid="timesheet-edit-form">
         {champ("worked_on", "Date", <input id={ids.worked_on} type="date" value={v.worked_on} onChange={(e) => changer("worked_on", e.target.value)} {...decrit(ids.worked_on)} className={saisie} />)}
@@ -170,10 +170,10 @@ function Formulaire({ l, retour }: { l: TimesheetLine; retour: string }) {
               readOnly={l.kilometers_locked}
               onChange={(e) => changer("kilometers", e.target.value)}
               {...decrit(ids.kilometers, l.kilometers_locked ? `${ids.kilometers}-verrou` : undefined)}
-              className={`${saisie} read-only:bg-loam-100 read-only:text-loam-600`}
+              className={`${saisie} read-only:bg-fond-vide read-only:text-encre-douce`}
             />
             {l.kilometers_locked && (
-              <p id={`${ids.kilometers}-verrou`} className="m-0 text-sm text-loam-600" data-testid="timesheet-km-verrou">
+              <p id={`${ids.kilometers}-verrou`} className="m-0 text-sm text-texte-discret" data-testid="timesheet-km-verrou">
                 {KM_VERROU}
               </p>
             )}
@@ -190,13 +190,13 @@ function Formulaire({ l, retour }: { l: TimesheetLine; retour: string }) {
             ))}
           </select>,
         )}
-        <p id={`${ids.nature}-aide`} className="m-0 text-sm text-loam-600 sm:col-span-2">
+        <p id={`${ids.nature}-aide`} className="m-0 text-sm text-texte-discret sm:col-span-2">
           « Hors forfait » : des heures que je ne facturerai pas car tout le forfait est épuisé.
         </p>
         <div className="sm:col-span-2">{champ("description", "Notes", <input id={ids.description} type="text" value={v.description} onChange={(e) => changer("description", e.target.value)} {...decrit(ids.description)} className={saisie} />)}</div>
         <div className="sm:col-span-2">{champ("phase", "Phase", <input id={ids.phase} type="text" value={v.phase} onChange={(e) => changer("phase", e.target.value)} {...decrit(ids.phase)} className={saisie} />)}</div>
         {general && (
-          <p key={general.n} ref={alerte} tabIndex={-1} role="alert" className="m-0 text-sm font-bold text-danger-700 focus:outline-none sm:col-span-2">
+          <p key={general.n} ref={alerte} tabIndex={-1} role="alert" className="m-0 text-sm font-bold text-alerte focus:outline-none sm:col-span-2">
             {general.texte}
           </p>
         )}
@@ -211,16 +211,16 @@ function Formulaire({ l, retour }: { l: TimesheetLine; retour: string }) {
       </form>
 
       {designer && (
-        <div role="note" className="rounded-xl bg-loam-50 p-3 text-sm" data-testid="timesheet-terranova">
-          <p className="m-0 font-bold text-loam-800">Projets de design</p>
-          <p className="m-0 text-loam-700">Les heures prestées sur les projets de design peuvent désormais être enregistrées directement dans Terranova.</p>
-          <a href={designer} target="_blank" rel="noopener" className={`inline-flex min-h-11 items-center font-bold text-brand-700 underline ${focus}`}>
+        <div role="note" className="rounded-xl bg-fond-vide p-3 text-sm" data-testid="timesheet-terranova">
+          <p className="m-0 font-bold text-encre">Projets de design</p>
+          <p className="m-0 text-encre-douce">Les heures prestées sur les projets de design peuvent désormais être enregistrées directement dans Terranova.</p>
+          <a href={designer} target="_blank" rel="noopener" className={`inline-flex min-h-11 items-center font-bold text-prune underline ${focus}`}>
             Pointer dans Terranova<span className="sr-only"> (nouvel onglet)</span>
           </a>
         </div>
       )}
 
-      <div className="flex flex-col gap-2 border-t border-loam-900/10 pt-4">
+      <div className="flex flex-col gap-2 border-t border-encre/10 pt-4">
         {l.trashable ? (
           <>
             <button ref={supprimer} type="button" aria-expanded={suppression} onClick={() => setSuppression((o) => !o)} className={`${secondaire} w-fit`} data-testid="timesheet-delete">
@@ -250,7 +250,7 @@ function Formulaire({ l, retour }: { l: TimesheetLine; retour: string }) {
             )}
           </>
         ) : (
-          <p className="m-0 text-sm text-loam-600" data-testid="timesheet-delete-locked">
+          <p className="m-0 text-sm text-texte-discret" data-testid="timesheet-delete-locked">
             Ces heures sont reprises dans une note de frais : elles ne peuvent plus être supprimées.
           </p>
         )}

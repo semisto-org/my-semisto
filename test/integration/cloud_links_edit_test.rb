@@ -64,9 +64,16 @@ class CloudLinksEditTest < ActionDispatch::IntegrationTest
     assert_redirected_to "/app/projets/#{@projet.id}/documents/lien/#{@lien.id}"
   end
 
-  test "des notes à pièce non-fichier (filet) se modifient encore en v1 : pas de renvoi vers React" do
+  test "des notes à pièce non-fichier (filet) se modifient dans l'app React" do
     @lien.recordable.update!(notes: "<p>Avant</p>")
     ActionText::RichText.where(record: @lien.recordable).update_all(body: FILET) # corps déjà stocké, hors tri
+    get edit_cloud_link_path(@lien)
+    assert_redirected_to "/app/projets/#{@projet.id}/documents/lien/#{@lien.id}"
+  end
+
+  test "des notes avec une vidéo brute se modifient encore en v1 : pas de renvoi vers React" do
+    @lien.recordable.update!(notes: "<p>Avant</p>")
+    ActionText::RichText.where(record: @lien.recordable).update_all(body: %(<p>Avant</p><video src="https://exemple.org/v.mp4"></video>))
     get edit_cloud_link_path(@lien)
     assert_response :success
     assert_equal "https://exemple.test/faute", css_select("[data-testid=cloud-link-url]").sole["value"]
@@ -74,15 +81,14 @@ class CloudLinksEditTest < ActionDispatch::IntegrationTest
     assert_select "[data-testid=cloud-link-service]", 1
   end
 
-  test "la page du lien et la carte du coffre mènent à l'édition" do
-    get cloud_link_path(@lien)
-    assert_response :success
-    assert_select "[data-testid=cloud-link-edit][href=?]", edit_cloud_link_path(@lien)
-
+  # La page du lien est celle de l'app React, qui porte son propre « Modifier ce lien »
+  # (`LienCloud.test.tsx`) : la v1 y redirige. La carte du coffre, elle, mène toujours au
+  # formulaire d'édition.
+  test "la carte du coffre mène à l'édition" do
     # Sur la carte du coffre, on vise le LIEN lui-même : le `data-testid` de
     # l'entrée « Modifier » du ••• arrive par une autre PR (#816), et l'ajouter
     # ici toucherait le même fichier pour rien.
-    get vault_path(@vault)
+    get vault_path(@vault, ancienne: 1)
     assert_response :success
     assert_select "a[href=?]", edit_cloud_link_path(@lien)
   end
@@ -137,29 +143,25 @@ class CloudLinksEditTest < ActionDispatch::IntegrationTest
     assert_equal "Google Drive", @lien.recordable.service_label
   end
 
-  test "l'icône du service apparaît sur la carte du coffre et sur la page du lien" do
+  # Sur la page du lien (l'app React, la v1 y redirige), le service s'affiche : `LienCloud.test.tsx`.
+  test "l'icône du service apparaît sur la carte du coffre" do
     @lien.recordable.update!(url: "https://drive.google.com/file/d/x")
 
-    get vault_path(@vault)
+    get vault_path(@vault, ancienne: 1)
     assert_response :success
     badge = css_select("[data-testid=cloud-service-badge]").sole
     assert_equal "google_drive", badge["data-service"]
     assert_equal "Google Drive", badge["title"]
-
-    get cloud_link_path(@lien)
-    assert_response :success
-    assert_select "[data-testid=cloud-service-badge]", minimum: 1
-    assert_match "Google Drive", response.body
   end
 
   test "un service inconnu ne pose aucune pastille" do
-    get vault_path(@vault) # URL exemple.test → rien à reconnaître
+    get vault_path(@vault, ancienne: 1) # URL exemple.test → rien à reconnaître
     assert_response :success
     assert_select "[data-testid=cloud-service-badge]", 0
   end
 
   test "le formulaire de création porte lui aussi le choix du service" do
-    get new_vault_cloud_link_path(@vault)
+    get new_vault_cloud_link_path(@vault, retour: "academio") # le composeur v1 ; sans `retour`, React le sert
     assert_response :success
     assert_select "[data-testid=cloud-link-service]", 1
     assert_select "[data-testid=cloud-link-url]", 1

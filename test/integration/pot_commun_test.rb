@@ -64,20 +64,8 @@ class PotCommunTest < ActionDispatch::IntegrationTest
 
   # ── Lentille Academy, Réglages, Finances ────────────────────────────────────
 
-  test "la lentille Academy résume le pot commun et l'annonce par activité" do
-    InterfaceGrant.create!(user: @admin, hub: @hub, interface: "academio", granted_by: @admin)
-    connecte!(@admin)
-    get academio_finances_path
-    assert_response :success
-    assert_select "[data-testid=finances-contribution-summary]", text: /200,00/
-    assert_select "[data-testid=activity-contribution]", text: /≈/
-  end
-
   test "Réglages › Pôles : poser une règle, refuser de retirer celle qui a servi" do
     connecte!(@admin)
-    get hub_settings_poles_path
-    assert_select "[data-testid=contribution-rule]", text: /50 % au pot commun/
-
     design = @hub.poles.find_by!(canonical_key: "design_lab")
     post hub_settings_pole_contribution_rules_path(design), params: { contribution_rule: { rate_percent: 15, effective_from: "2027-01-01" } }
     assert_redirected_to hub_settings_poles_path

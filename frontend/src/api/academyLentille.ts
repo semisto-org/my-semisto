@@ -16,7 +16,6 @@ export type BlocTaches = TachesDuProjet & {
   du: string | null;
   au: string | null;
   ouvrir: { libelle: string; url: string } | null;
-  nouvelle_liste: string | null;
 };
 
 export type TachesAcademy = {
@@ -58,6 +57,24 @@ export function useAjouterTacheAcademy() {
   });
 }
 
+// « Nouvelle liste » d'un projet sans outil Tâches (POST /my/academy/tasks/lists) :
+// l'outil et la liste naissent en un geste, comme `academio/tasks#create_list` en v1.
+export type NouvelleListeAcademy = { project_id: number; title: string; description?: string; track_on_hill?: boolean };
+
+export function useNouvelleListeAcademy() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (corps: NouvelleListeAcademy) =>
+      api<{ liste: { id: number; title: string; project_id: number; todoset_id: number } }>("/my/academy/tasks/lists", { method: "POST", body: corps }).then(
+        (r) => r.liste,
+      ),
+    onSettled: () => {
+      void client.invalidateQueries({ queryKey: ["my-tasks"] });
+      return client.invalidateQueries({ queryKey: academyTasksKey });
+    },
+  });
+}
+
 // ── Documents : GET /my/academy/documents ───────────────────────────────────
 
 export type DocumentsAcademy = {
@@ -65,6 +82,7 @@ export type DocumentsAcademy = {
   projet: { id: number; nom: string } | null;
   racine_id: number | null;
   dossier_formateurs_id: number | null;
+  peut_ecrire: boolean;
   avis_formateurs: string;
   absence: { cle: "no_project" | "no_vault" | "no_access"; titre: string; texte: string } | null;
 };
@@ -74,6 +92,19 @@ export function useDocumentsAcademy(enabled = true) {
     queryKey: ["academy", "documents"],
     queryFn: ({ signal }) => api<{ academy_documents: DocumentsAcademy }>("/my/academy/documents", { signal }).then((r) => r.academy_documents),
     enabled,
+  });
+}
+
+// « Espace formateur » : le dossier partagé avec les formateur·rices naît à l'ouverture de l'onglet par quelqu'un qui peut
+// écrire dans le projet (la v1 le créait en rendant la page). Idempotent côté serveur.
+export function useDossierFormateurs() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: () => api<{ dossier_formateurs_id: number }>("/my/academy/documents/dossier_formateurs", { method: "POST" }),
+    onSettled: () => {
+      void client.invalidateQueries({ queryKey: ["coffre-dossier"] });
+      return client.invalidateQueries({ queryKey: ["academy", "documents"] });
+    },
   });
 }
 

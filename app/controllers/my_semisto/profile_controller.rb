@@ -12,6 +12,7 @@ module MySemisto
   class ProfileController < BaseController
     def show
       @member = current_member
+      redirige_vers_react_sauf_ancienne
     end
 
     def update

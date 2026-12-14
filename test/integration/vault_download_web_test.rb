@@ -24,14 +24,14 @@ class VaultDownloadWebTest < ActionDispatch::IntegrationTest
   end
 
   test "the vault page exposes the Télécharger ce dossier entry" do
-    get vault_path(@vault)
+    get vault_path(@vault, ancienne: 1)
     assert_response :success
-    assert_select "a[href=?][data-testid=vault-download-folder]", download_vault_path(@vault)
+    assert_select "a[href=?][data-testid=vault-download-folder]", download_vault_path(@vault, ancienne: 1)
   end
 
   test "once the archive is attached, the vault shows the download link" do
     @vault.recordable.archive.attach(io: StringIO.new("zip"), filename: "Docs.zip", content_type: "application/zip")
-    get vault_path(@vault)
+    get vault_path(@vault, ancienne: 1)
     assert_response :success
     assert_select "[data-testid=vault-archive-download]"
   end

@@ -128,8 +128,6 @@ class GestesDecritureLectureSeuleTest < ActionDispatch::IntegrationTest
     @todolist = composer(@racines["todoset"], Todolist.new, "Préparer le cursus")
     @todo = composer(@todolist, Todo.new, "Écrire le programme")
     @document = composer(@racines["vault"], Document.new, "Charte du verger")
-    colonne = @racines["card_table"].children.where(recordable_type: "CardColumn").first
-    @carte = composer(colonne, Card.new, "Trouver un lieu")
     @evenement = composer(@racines["schedule"],
                           ScheduleEntry.new(starts_at: 2.days.from_now, ends_at: 2.days.from_now + 1.hour),
                           "Journée de terrain")
@@ -149,7 +147,11 @@ class GestesDecritureLectureSeuleTest < ActionDispatch::IntegrationTest
 
   test "aucun geste d'écriture sur la page du projet lui-même" do
     connecter(@lecteur)
-    assert_ecran_sans_geste("page du projet", project_path(@projet))
+    # La page v1 reste servie en `?ancienne=1` ; la page ordinaire est l'accueil React (la même règle y est
+    # prouvée par `AccueilDuProjet.test.tsx` : lecture seule, rien qui écrive).
+    assert_ecran_sans_geste("page du projet", project_path(@projet, ancienne: 1))
+    get project_path(@projet)
+    assert_redirected_to "/app/projets/#{@projet.id}"
   end
 
   # ── LA RÉCIPROQUE : LA CORRECTION NE RETIRE RIEN À QUI A LE DROIT ───────────
@@ -190,7 +192,7 @@ class GestesDecritureLectureSeuleTest < ActionDispatch::IntegrationTest
 
   test "la barre d'un écran d'outil offre « Demander l'accès » là où vivaient ses actions" do
     connecter(@lecteur)
-    get message_board_path(@racines["message_board"])
+    get message_board_path(@racines["message_board"], ancienne: 1)
     assert_response :success
     assert_select "[data-testid=pt-lecture-seule]", 1
     assert_select "[data-testid=pt-demander-acces]", 1
@@ -198,7 +200,7 @@ class GestesDecritureLectureSeuleTest < ActionDispatch::IntegrationTest
 
   test "un membre ne voit jamais la pastille de lecture seule" do
     connecter(@proprio)
-    get message_board_path(@racines["message_board"])
+    get message_board_path(@racines["message_board"], ancienne: 1)
     assert_select "[data-testid=pt-lecture-seule]", 0
   end
 
@@ -253,17 +255,29 @@ class GestesDecritureLectureSeuleTest < ActionDispatch::IntegrationTest
         next unless racine
         next if LECTURE_NON_OUVERTE.include?(kind) || sauf.include?(kind)
 
-        [ "outil #{kind}", send(helper, racine) ]
+        [ "outil #{kind}", send(helper, racine, ancienne: 1) ]
       end
     end
 
+    # La carte n'est plus ici : sa page v1 n'est servie qu'à une session Academy, que seul un membre lit
+    # (`Project.readable_in_hub`). La carte en lecture seule d'un projet ordinaire vit en React, et sa règle se
+    # prouve dans `api_my_project_card_table_test` (lecteur d'un projet invite_only : aucune écriture),
+    # `api_gestes_de_l_element_test` (le signet seul reste permis) et le vitest `TableauDeCartes.test.tsx`
+    # (Page d'une carte, lecture seule).
+    #
+    # Le message non plus (#293) : sa page v1 redirige vers l'app React, y compris pour un lecteur. Sa règle se
+    # prouve dans `api_my_project_message_write_test` (lecteur : 403 `read_only_project` partout), `project_read_only_test`
+    # (`edit` absent de la page d'un message pour un lecteur), `api_my_project_message_test` (lecteur : lit, mais ne commente ni ne suit) et le vitest
+    # `Message.test.tsx` (projet en lecture seule : ni composeur, ni Suivre, ni gestes, ni Modifier).
+    #
+    # Le document non plus (#294) : sa page v1 redirige vers l'app React, y compris pour un lecteur. Sa règle se
+    # prouve dans `api_my_project_documents_test` (lecteur : lit, `edit` nul, 403 `read_only_project` au composeur,
+    # à la publication et à la correction), `api_gestes_de_l_element_test` (le signet seul reste permis, aucun autre
+    # geste offert à qui n'est pas membre) et le vitest `Document.test.tsx` (lecteur : tout se lit, aucun geste).
     def ecrans_delement
       {
-        "message" => message_path(@message),
-        "liste de tâches" => todolist_path(@todolist),
-        "tâche" => todo_path(@todo),
-        "document" => document_path(@document),
-        "carte" => card_path(@carte)
+        "liste de tâches" => todolist_path(@todolist, ancienne: 1),
+        "tâche" => todo_path(@todo, ancienne: 1)
       }.to_a
     end
 

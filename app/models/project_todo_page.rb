@@ -52,12 +52,16 @@ class ProjectTodoPage
         created_at: todo.created_at.iso8601,
         due_on: t.due_on&.iso8601,
         notes_html: html(t.notes, "h1" => "h2"),
-        # Notes holding attachments (files, images) are edited in v1: the React
-        # editor works on rendered HTML and would drop the attachments.
-        notes_editable: t.notes.blank? || t.notes.body.attachments.none?,
+        # The notes the editor can keep (every attachment kind, see `EditeurRiche`) are edited
+        # on this page, from their source (attachments described); the others stay as they are.
+        notes_editable: editable_notes?(t),
+        notes_source_html: (CorpsRicheAvecPieces.source_html(t.notes) if editable_notes?(t) && writable),
         assignees: t.assignees.map { person(_1) },
         completion_watchers: t.completion_watchers.map { person(_1) },
-        recurrence: recurrence(t)
+        recurrence: recurrence(t),
+        repeat: repeat(t, writable),
+        up_next: up_next(t, writable),
+        nest_hosts: nest_hosts(t, writable)
       },
       subtasks: subtasks,
       comments: comments,
@@ -65,6 +69,7 @@ class ProjectTodoPage
       comments_closed: todo.comments_closed?,
       subscribers: todo.subscriptions.includes(:user).order(:created_at).filter_map { |s| person(s.user) },
       subscribed: todo.subscribed?(user),
+      references: FilDuRecording.references(todo, user),
       # Who can be assigned or told: the people of the project (v1 `people_candidates`,
       # never Nova), bounded to whom the API accepts (`assignable_users`).
       people: writable ? people : []
@@ -90,6 +95,39 @@ class ProjectTodoPage
     return nil if list.nil? || list.recordable.try(:loose)
 
     { id: list.id, title: list.title }
+  end
+
+  def editable_notes?(t) = t.notes.blank? || EditeurRiche.relisible_avec_pieces?(t.notes)
+
+  # The « Répéter » field (v1 todos/show): offered on a to-do with a due date that is not an
+  # occurrence (the schedule belongs to the series), to whoever can write. `rule` is the stored
+  # key, `options` the v1 palette in its order, `until` the optional last date.
+  def repeat(t, writable)
+    return nil unless writable && !t.instance? && t.due_on
+
+    { rule: t.recurrence.presence || "none",
+      until: t.recurrence_until&.iso8601,
+      options: Todo::RECURRENCES.map { |key| { value: key, label: Todo.recurrence_label(key) } } }
+  end
+
+  # « Tâche prioritaire » (v1 `_todo_line_menu`) : offerte à qui écrit, sur une tâche ni
+  # cochée ni série ; `on` dit si elle est dans la liste de la personne. Hors offre : nil.
+  def up_next(t, writable)
+    return nil unless writable && !t.completed? && !t.series?
+
+    { on: UpNextItem.exists?(user: user, recording_id: todo.id) }
+  end
+
+  # « Ranger sous une tâche » (v1 `nest_hosts_for`, `_todo_line`) : les tâches voisines (celles
+  # du même conteneur) qui peuvent accueillir celle-ci. Vide si la tâche n'est pas de liste,
+  # est une série ou une occurrence, porte déjà des sous-tâches, ou ne peut pas écrire.
+  def nest_hosts(t, writable)
+    return [] unless writable && Recording::TODO_CONTAINER_TYPES.include?(todo.parent&.recordable_type)
+    return [] if t.series? || t.instance?
+    return [] if todo.children.where(recordable_type: "Todo").active.exists?
+
+    todo.parent.children.where(recordable_type: "Todo").active.where.not(id: todo.id)
+        .order(:position, :created_at).map { { id: _1.id, title: _1.title } }
   end
 
   def recurrence(t)
@@ -124,7 +162,7 @@ class ProjectTodoPage
         author: comment.inbound? ? { id: nil, name: comment.author_label } : person(c.creator),
         created_at: c.created_at.iso8601(3),
         body_html: html(comment.body, "h1" => "h3", "h2" => "h3"),
-        voice_note: comment.voice_note.attached?
+        voice_note: FilDuRecording.note_vocale(comment.voice_note)
       }.merge(menu.for(c))
     end
   end

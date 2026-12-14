@@ -47,8 +47,17 @@ class OpenapiGenerator
                        "exactly (no token; `curl` is ready to run), and pass `signed_id` in `documents` of an expense or revenue " \
                        "(POST/PATCH /administratio/expenses|revenues). 422 invalid_upload | invalid_purpose | too_large (#{ApiDirectUpload::MAX_BYTES / 1.megabyte} MB, " \
                        "#{ApiDirectUpload::PURPOSES.map { |k, v| "#{v / 1.megabyte} MB for purpose #{k}" }.join(", ")}); " \
-                       "a file reserved with a purpose attaches only to that use (training_document: POST /my/activities/{id}/documents); " \
-                       "on the piece, 422 invalid_signed_id (not reserved by you for this hub) | upload_incomplete (bytes not PUT yet)",
+                       "a file reserved with a purpose attaches only to that use (training_document: POST /my/activities/{id}/documents; " \
+                       "project_upload, team only, up to the v1 cap: POST /my/projects/{id}/uploads and .../uploads/{id}/replace); " \
+                       "on the piece, 422 invalid_signed_id (not reserved by you for this hub) | upload_incomplete (bytes not PUT yet). " \
+                       "The member-space session (portal magic link, often with NO user) reserves too, in the name of the MEMBER and only with a `purpose` " \
+                       "of the member list (#{ApiDirectUpload::MEMBER_PURPOSES.join(", ")}; 422 invalid_purpose otherwise, none included), " \
+                       "same size cap (#{ApiDirectUpload::MAX_BYTES / 1.megabyte} MB, then the screen's own limit when it attaches), " \
+                       "#{ApiDirectUpload::MEMBER_RESERVATIONS_PER_WINDOW} reservations per 10 minutes per member (429 rate_limited), 403 impersonation_refused " \
+                       "while impersonating, 403 cross_origin from another origin. A member's signed_id attaches only for the same member, the same hub " \
+                       "and the same purpose (avatar: PATCH /my/profile; listing photos: /my/marketplace/listings; mission news photo; " \
+                       "expense receipt: /my/experience; notebook manuscript; trainer document, up to #{ApiDirectUpload::PURPOSES.fetch("training_document") / 1.megabyte} MB: " \
+                       "POST /my/activities/{id}/documents, a trainer of that activity only). Reservations never attached are purged after #{ApiDirectUpload::UNATTACHED_RETENTION.inspect}",
           "requestBody" => {
             "required" => true,
             "content" => { "application/json" => { "schema" => {
@@ -58,7 +67,8 @@ class OpenapiGenerator
                 "byte_size" => { "type" => "integer", "description" => "Exact size in bytes (wc -c < file)" },
                 "checksum" => { "type" => "string", "description" => "Base64 MD5 of the file (openssl md5 -binary file | base64)" },
                 "content_type" => { "type" => "string", "description" => "MIME type; guessed from the filename when absent" },
-                "purpose" => { "type" => "string", "enum" => ApiDirectUpload::PURPOSES.keys, "description" => "Optional use of the file; raises the size cap for it" }
+                "purpose" => { "type" => "string", "enum" => ApiDirectUpload::PURPOSES.keys + ApiDirectUpload::MEMBER_PURPOSES,
+                               "description" => "Optional use of the file (raises the size cap for training_document and project_upload); REQUIRED, from the member list, for a member-space session" }
               }
             } } }
           }
@@ -69,7 +79,8 @@ class OpenapiGenerator
           "summary" => "Identity of the token bearer: hubs and role per hub, interface grants, " \
                        "and the token's effective scopes (carried ∩ bearer's real rights). " \
                        "`name` is the FULL name (« Prénom Nom »); `first_name` and `last_name` sit beside it. `espace_membre`: the person has a way into the member space (association member, garden holder or invited intern), like the v1 « Membre / Hub » switch. " \
-                       "`superadmin`: the bearer is a superadmin. `impersonation`: {target_name, hub_name, collapsed} while the screen session impersonates someone, else null."
+                       "`superadmin`: the bearer is a superadmin. `impersonation`: {target_name, hub_name, collapsed} while the screen session impersonates someone, else null. " \
+                       "`teinte` (my background tint key or null), `teinte_couleur` (its hex) and `teintes` [{cle, nom, couleur}] (the closed palette; set it with PATCH /account/background_tint)."
         }
       },
       "/recordings" => {
@@ -258,8 +269,10 @@ class OpenapiGenerator
       # étaient routés et testés sans être documentés ici : un spec qui tait dix
       # routes n'est pas un spec complet.
       "/recordings/{id}/comments" => { "post" => {
-        "summary" => "Comment the recording (body: HTML)",
+        "summary" => "Comment the recording (body: HTML). voice_note (optional): the signed_id of a file sent through POST /direct_uploads by the bearer for this hub, " \
+                     "an audio recording of at most 25 MB that may stand in for the text (422 invalid_signed_id, upload_incomplete, voice_note_too_large, or invalid when it is not audio)",
         "parameters" => [
+          { "name" => "voice_note", "in" => "query", "required" => false, "schema" => { "type" => "string" } },
           { "name" => "kind", "in" => "query", "schema" => { "type" => "string", "enum" => %w[internal reply] },
             "description" => "reply also emails the original sender of a forward; anything else is internal" }
         ]
@@ -535,7 +548,9 @@ class OpenapiGenerator
         "get" => {
           "summary" => "State of the file's most recent server transcription — status " \
                        "(pending/processing/ready/failed/unavailable), slice progress, and, once ready, " \
-                       "`document_id` / `document_recording_id` of the Document it produced. " \
+                       "`document_id` / `document_recording_id` of the Document it produced, failure_message (the sentence " \
+                       "the screen shows for a failed one) and processing_elapsed_seconds. `documents` lists every ready " \
+                       "transcription's Document, newest first. " \
                        "Errors: 404 transcript_not_found (never transcribed), 404 outside your hub."
         },
         "post" => {
@@ -927,8 +942,16 @@ class OpenapiGenerator
       "/my/tasks/choices" => { "get" => { "summary" => "What quick create and « Déplacer » offer, hub by hub: projects where a to-do can be born (QuickTask#projects), upcoming meetings where I can add or propose a point (organizes says which), and move destinations (TaskMove#destinations: « project:<id> » for the project's loose to-dos, « list:<recording id> » for a list or group)." } },
       "/my/tasks/{id}/move" => { "patch" => { "summary" => "Move one of my to-dos (TaskMove#move_todo!) to a destination offered by /my/tasks/choices, in the hub of X-Hub-Id. 422 move_refused otherwise. Scope projecto." } },
       "/my/tasks/delegated" => { "get" => { "summary" => "Tasks I assigned to others, grouped by person, all hubs merged: open ones (groupes) and the 50 most recently completed (terminees)." } },
-      "/agenda" => { "get" => { "summary" => "Personal agenda, all hubs merged: events between debut and fin (YYYY-MM-DD, at most 62 days), scope tout|moi, pole legend, school holidays and birthdays." } },
-      "/my/projects" => { "get" => { "summary" => "Projects list, all hubs merged: vue miens (member, default) or tous (everything readable, read_only flagged), with pole, pin, last activity and news dot." } },
+      "/agenda" => { "get" => { "summary" => "Personal agenda, all hubs merged: events between debut and fin (YYYY-MM-DD, at most 62 days), scope tout|moi, pole legend, school holidays and birthdays. Filters of the v1 calendar: show (events|tasks|events_tasks, remembered per person; dated to-dos come back as taches), person_id (a member of my hubs; replaces scope moi), q (title contains), project_ids[] and starred (only projects I can read). Also total (events the filters hide are total minus evenements), a_venir {cette_semaine, semaine_prochaine, plus_tard} (from today, same filters, no cancelled event) and abonnements (the iCal feed of each hub under the same filters; the permanent token is only returned to the screen session, an empty list for a Bearer token). Each event carries en_cours, ended (marked over before its planned end) and video_url (the meeting's video link, only while it can be joined and only for an event the reader may open; read in the event's notes only with the projecto scope, else from its location alone; null otherwise)." } },
+      "/my/bar" => { "get" => { "summary" => "The « My Bar » summary, the personal bar at the bottom of the team screens: date, tasks {today, overdue, week} " \
+                                             "(the buckets of « Mes tâches », all hubs merged: today is « Ma journée », overdue, due today or starred), " \
+                                             "events (« Mon agenda », scope moi, events only, today and the next 6 days, all hubs merged, same rows as /agenda), " \
+                                             "poles (the legend of those events), next_event (today's first event not over, never all-day nor cancelled: " \
+                                             "{id, title, starts_at, ends_at, location, video_url, openable, hub_id, state soon|ongoing}, or null) and " \
+                                             "hours_today (my hours logged today in the current hub; null without the projecto scope). " \
+                                             "The portal session is refused (member_session_only)." } },
+      "/agenda/filtres" => { "get" => { "summary" => "The choices of the agenda filters: personnes (members of my hubs) and projets (the projects I can read, with hub, pole key, archived, favori)." } },
+      "/my/projects" => { "get" => { "summary" => "Projects list, all hubs merged: vue miens (member, default) or tous (everything readable, read_only flagged), with pole, pin, last activity and news dot; kind_key and featured per row; `types` (Project::KINDS order, for the directory groups) and `accueil` {qg, mis_en_avant, actifs, modeles, recents} (the v1 home bands, hub by hub, on the accessible_to rule; recents = up to ten projects I opened, newest first, not pinned, not the HQ nor featured: {id, name, hub_id})." } },
       "/my/projects/new" => { "get" => { "summary" => "The « Nouveau projet » form of the current hub (v1 projects#new): hub {id, name}, plusieurs_hubs, types [{value, label}] " \
                                                    "(Project::FORM_KINDS), type_par_defaut, types_avec_timesheets (kinds born with time tracking ticked), outils " \
                                                    "[{kind, label}] (the picker, all ticked by default), outils_toujours (kinds always sent, never offered), modeles " \
@@ -937,9 +960,19 @@ class OpenapiGenerator
                                                                        "(hub_id, read_only, archived, v1 tool roots), then its todoset (null without the tool): loose tasks, lists in v1 order with " \
                                                                        "their groups, open tasks and completed ones (folded). Gestures stay on PATCH /recordings/{id}, POST /todolists/{id}/todos " \
                                                                        "and POST /todosets/{id}/todos, with the project's hub in X-Hub-Id. listes_terminees_affichees " \
-                                                                       "is the bearer's remembered « show completed lists » choice.",
+                                                                       "is the bearer's remembered « show completed lists » choice. destinations lists the projects the bearer " \
+                                                                       "writes in (empty when read-only), the targets of POST /todosets/{id}/move ; groups are created, renamed " \
+                                                                       "and reordered by POST /todolists/{id}/todo_groups, PATCH /todo_groups/{id} and PATCH /todolists/{id}/todo_groups/reorder, " \
+                                                                       "lists by PATCH /todosets/{id}/todolists/reorder. q filters like the v1 « Filter… » (title AND body, accents ignored; a list whose title matches stays whole, " \
+                                                                       "a list with no match disappears; filtre echoes it). abonne is the bearer's subscription to the tool (POST/DELETE /recordings/{id}/subscription); personnes " \
+                                                                       "and cibles (people to assign, lists and groups to move to) feed POST /todosets/{id}/todos/bulk, both empty when read-only.",
                                                           "parameters" => [ { "name" => "project_id", "in" => "path", "required" => true,
-                                                                              "schema" => { "type" => "integer" } } ] } },
+                                                                              "schema" => { "type" => "integer" } },
+                                                                            { "name" => "q", "in" => "query", "required" => false, "schema" => { "type" => "string" },
+                                                                              "description" => "The v1 « Filter… »: keeps the tasks whose title or body contains the text (accents ignored)." } ] },
+                                                          "patch" => { "summary" => "Remember, for the bearer, whether this project's Tasks tool shows its completed lists (v1 #792, the key todoset:<id>:completed_lists is fixed server side, the project being taken like GET). Body {listes_terminees_affichees: boolean}; answers {project_todoset: {id, listes_terminees_affichees}}. 404 when the project cannot be opened (a closed session included), 422 invalid_value, 403 impersonation_refused during an impersonation. A display choice: a reader may make it. Scope projecto.",
+                                                                       "parameters" => [ { "name" => "project_id", "in" => "path", "required" => true,
+                                                                                           "schema" => { "type" => "integer" } } ] } },
       "/my/marketplace" => { "get" => { "summary" => "The members' marketplace screen, every hub the bearer is an ASBL member of merged, as My Semisto shows it: " \
                                                      "published listings (unvalidated ones included, flagged validated=false; archived and withdrawn ones never), " \
                                                      "newest first, with v1's price, stock and place labels and a photo; « Proposé par Semisto » outlets on sale " \
@@ -947,12 +980,16 @@ class OpenapiGenerator
                                                      "With filter=semisto, semos {wallet {status, balance_cents, spendable_cents} or null, vouchers [the bearer's last 30 vouchers, " \
                                                      "as /my/semos/outlets/{id} lists them]}; semos is null otherwise. " \
                                                      "kind (product|service|rental), filter=semisto (outlets only) or filter=mine (the bearer's own listings in every status, " \
-                                                     "with status; no outlets) and q (every word, accents ignored). " \
+                                                     "with status; no outlets) and q (every word, accents ignored). pay (semos|donation) keeps the listings payable that way " \
+                                                     "(donation also hides the outlets, which sell in Semos only) and validated=1 (or true) keeps the validated ones, as v1's " \
+                                                     "« Mode de paiement » and « Validées seulement »; both are echoed in filtres. " \
                                                      "Requires the projecto scope. Every hub the bearer is an ASBL member of is merged; X-Hub-Id does not narrow it. " \
                                                      "At most 200 listings (tronque: true when more exist). 403 not_a_member without an ASBL membership.",
                                         "parameters" => [ { "name" => "kind", "in" => "query", "required" => false, "schema" => { "type" => "string", "enum" => MarketplaceListing::KINDS } },
                                                           { "name" => "filter", "in" => "query", "required" => false, "schema" => { "type" => "string", "enum" => %w[semisto mine] } },
-                                                          { "name" => "q", "in" => "query", "required" => false, "schema" => { "type" => "string" } } ] } },
+                                                          { "name" => "q", "in" => "query", "required" => false, "schema" => { "type" => "string" } },
+                                                          { "name" => "pay", "in" => "query", "required" => false, "schema" => { "type" => "string", "enum" => MarketplaceOrder::PAYMENT_KINDS } },
+                                                          { "name" => "validated", "in" => "query", "required" => false, "schema" => { "type" => "string", "enum" => %w[1 true] } } ] } },
       "/my/marketplace/listings/{id}" => {
         "get" => { "summary" => "A marketplace listing's page, as My Semisto shows it: kind and its label, status (published|archived|withdrawn), validated, title, " \
                                 "price { semos, donation } and the location and stock labels from v1, description_html, photos [{id, url}] (1200 px), author " \
@@ -1034,7 +1071,11 @@ class OpenapiGenerator
                      "then newest) with category, auteur, created_at, extrait, commentaires (count), epingle, lu.",
         "parameters" => [ { "name" => "project_id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } },
                           { "name" => "tableau", "in" => "query", "required" => false, "schema" => { "type" => "integer" },
-                            "description" => "One of tableaux[].id (default: the first); any other id gives 404." } ]
+                            "description" => "One of tableaux[].id (default: the first); any other id gives 404." },
+                          { "name" => "q", "in" => "query", "required" => false, "schema" => { "type" => "string" },
+                            "description" => "The v1 « Filter… »: keeps the messages whose title or body contains the text (accents ignored), pinned ones included." },
+                          { "name" => "tri", "in" => "query", "required" => false, "schema" => { "type" => "string", "enum" => MessageBoardTri::TRIS, "default" => "newest" },
+                            "description" => "Order of the unpinned messages: newest post, latest comment (the most recently discussed thread first) or alpha (A-Z, accents ignored); any other value is newest." } ]
       },
         "post" => {
           "summary" => "Write on a project's message board, resolved like the board tab. commit_action publish (default) posts the " \
@@ -1059,7 +1100,8 @@ class OpenapiGenerator
               "notify" => { "type" => "string", "enum" => Draft::NOTIFY_MODES, "default" => "subscribers" },
               "notify_user_ids" => { "type" => "array", "items" => { "type" => "integer" } },
               "commit_action" => { "type" => "string", "enum" => %w[publish draft schedule], "default" => "publish" },
-              "publish_at" => { "type" => "string", "description" => "schedule only: date and time, in the hub's time zone." }
+              "publish_at" => { "type" => "string", "description" => "schedule only: date and time, in the hub's time zone." },
+              "voice_note" => { "type" => "string", "description" => "The body's voice note (v1 shared/_voice_recorder): the signed_id of an audio file from POST /direct_uploads, 25 MB at most (422 voice_note_too_large, invalid_voice_note, invalid_signed_id, upload_incomplete, with field voice_note). Publish only: with draft or schedule, 422 voice_note_publish_only (a draft keeps title and body, as v1)." }
             }
           } } } }
         } },
@@ -1087,13 +1129,13 @@ class OpenapiGenerator
         "summary" => "One message of a project's message board (the v1 message page), resolved like the board tab (404 when the " \
                      "project cannot be opened, or when the message is trashed or outside its visible boards): projet {id, name, " \
                      "hub_id, archived, writable}, tableau {id, title, premier}, message {id, title, status, category, auteur, " \
-                     "created_at, body_html (rendered by ActionText, sanitized), epingle, note_vocale}, commentaires [{id, auteur, " \
-                     "created_at, body_html, nature, boosts [{id, content, author, mine}], can_boost, can_edit, can_trash, bookmarked, notified [names], " \
+                     "created_at, body_html (rendered by ActionText, sanitized), epingle, note_vocale ({url, type, taille} or null)}, commentaires [{id, auteur, " \
+                     "created_at, body_html, nature, note_vocale ({url, type, taille} or null), boosts [{id, content, author, mine}], can_boost, can_edit, can_trash, bookmarked, notified [names], " \
                      "source_html (sanitized source with attached files, or null: only when I may edit it and every attachment is a file)}], " \
-                     "commentaires_clos, boosts [{id, content, auteur, mine (my own, removable)}], abonnes [{id, name}], abonne (the bearer), " \
+                     "commentaires_clos, boosts [{id, content, auteur, mine (my own, removable)}], abonnes [{id, name}], abonne (the bearer), references [{id, titre, genre, projet}] (where this record is linked, only from projects the bearer can open), " \
                      "lecteurs {vus [{id, name, first_seen_at}], pas_vus [{id, name}]} (who read the message, author and Nova excluded, as the v1 \"Vu par\"), " \
                      "edit (null unless I may edit it: author or hub admin, in a project I can write; else {body_editable (false only when " \
-                     "the body carries a non-file attachment, kept in v1), body_source_html (sanitized, attached files kept as " \
+                     "the body carries an element the editor cannot keep, which stays as is), body_source_html (sanitized, attached files kept as " \
                      "<action-text-attachment sgid filename ...>, or null), categories " \
                      "[{id, label, news}]}). Gestures stay on POST /recordings/{id}/comments, /read, /subscription, /archive, /restore and " \
                      "DELETE /recordings/{id} (trash), with the project's hub in X-Hub-Id.",
@@ -1103,7 +1145,7 @@ class OpenapiGenerator
         "patch" => {
           "summary" => "Edit a message (v1 messages#update, Message#revise!): only the keys sent change. Author or hub admin only " \
                        "(403 not_editable); 403 read_only_project, 403 category_reserved, 422 title_required for an empty title, " \
-                       "422 body_not_editable when body is sent for a message whose body carries a non-file attachment (edit.body_editable false). " \
+                       "422 body_not_editable when body is sent for a message whose body carries an element the editor cannot keep, such as a raw video, an embedded frame or an attachment it would drop (edit.body_editable false). " \
                        "The body keeps its attached files (<action-text-attachment sgid>), takes new ones (<action-text-attachment " \
                        "signed-id> from POST /direct_uploads; 422 invalid_signed_id / upload_incomplete if not the bearer's in this hub) " \
                        "and drops the ones it no longer carries. " \
@@ -1113,7 +1155,9 @@ class OpenapiGenerator
           "requestBody" => { "required" => true, "content" => { "application/json" => { "schema" => {
             "type" => "object",
             "properties" => { "title" => { "type" => "string" }, "body" => { "type" => "string" },
-                              "category_id" => { "type" => "integer", "nullable" => true } }
+                              "category_id" => { "type" => "integer", "nullable" => true },
+                              "voice_note" => { "type" => "string", "description" => "The body's voice note (v1 shared/_voice_recorder): the signed_id of an audio file from POST /direct_uploads, 25 MB at most (422 voice_note_too_large, invalid_voice_note, invalid_signed_id, upload_incomplete, with field voice_note). Publish only: with draft or schedule, 422 voice_note_publish_only (a draft keeps title and body, as v1)." },
+                              "remove_voice_note" => { "type" => "boolean", "description" => "Remove the voice note; a new voice_note in the same call wins." } }
           } } } }
         } },
       "/my/projects/{project_id}/todolists/{id}" => { "get" => {
@@ -1200,7 +1244,7 @@ class OpenapiGenerator
       } },
       "/my/projects/{project_id}/cards/{id}" => { "get" => {
         "summary" => "One card (the v1 card page): carte {id, title, due_on, on_hold, done, completed_at, auteur, assignees, content_html " \
-                     "(rendered by ActionText, sanitized), content_editable (false only when the notes carry a non-file attachment), content_source_html " \
+                     "(rendered by ActionText, sanitized), content_editable (false only when the notes carry an element the editor cannot keep), content_source_html " \
                      "(attached files kept as <action-text-attachment sgid filename ...>)}, colonne, destinations (columns and On hold " \
                      "zones to move to), position, sous_taches, evenements (dated moves), the thread, personnes (empty when read only). " \
                      "Gestures stay on PATCH /cards/{id} (content keeps, takes via <action-text-attachment signed-id> and drops attached files; 422 invalid_signed_id / upload_incomplete), PATCH /recordings/{id}/column, /recordings/{id}/subtasks, PATCH /todos/{id}, " \
@@ -1214,11 +1258,15 @@ class OpenapiGenerator
                      "tool: card subtasks and retrospective actions included). Requires projecto, checked in the project's hub. " \
                      "project {id, name, hub_id, archived, writable}, todoset {id, title}, list {id, title} or null (loose to-dos), " \
                      "group and parent_todo ({id, title} or null), todo {id, title, status, completed, completed_at, completer, creator, " \
-                     "created_at, due_on, notes_html (rendered by ActionText, sanitized), notes_editable (false when the notes hold " \
-                     "attachments), assignees, completion_watchers, recurrence {role, label, series, instances} or null}, subtasks " \
-                     "[{id, title, completed, due_on, assignees}], comments [{id, author, created_at, body_html, voice_note}], comments_closed, " \
-                     "boosts [{id, content, author, mine}], subscribers, subscribed (the bearer), people (who can be assigned; empty when read only). Gestures stay on " \
-                     "PATCH /todos/{id}, /recordings/{id}/subtasks, /comments, /subscription, /move, /copy and DELETE /recordings/{id}, " \
+                     "created_at, due_on, notes_html (rendered by ActionText, sanitized), notes_editable (false only when the notes hold " \
+                     "an element the editor cannot keep), notes_source_html (the source with attached files described, for the editor; null " \
+                     "unless I can write and the notes are editable), assignees, completion_watchers, recurrence {role, label, series, instances} or null, " \
+                     "repeat {rule, until, options [{value, label}]} or null (the « Repeat » field: only to a writer, on a to-do with a due date that is not an occurrence), " \
+                     "up_next {on} or null (« Tâche prioritaire »: offered to a writer on a to-do neither completed nor a series; on says whether it is in the bearer's list; POST|DELETE /recordings/{id}/up_next), " \
+                     "nest_hosts [{id, title}] (« Ranger sous une tâche »: the sibling to-dos that can host this one, empty for a series, an occurrence, a to-do with subtasks, a subtask or a reader; POST /todos/{id}/nest {host_id})}, subtasks " \
+                     "[{id, title, completed, due_on, assignees}], comments [{id, author, created_at, body_html, voice_note ({url, type, taille} or null)}], comments_closed, " \
+                     "boosts [{id, content, author, mine}], subscribers, subscribed (the bearer), references [{id, titre, genre, projet}] (where this record is linked, only from projects the bearer can open), people (who can be assigned; empty when read only). Gestures stay on " \
+                     "PATCH /todos/{id} (notes keep their attached files; a screen session writing notes the editor cannot keep gets 422 notes_not_editable; recurrence and recurrence_until set the rule), /recordings/{id}/subtasks, /comments, /subscription, /move, /copy and DELETE /recordings/{id}, " \
                      "with the project's hub in X-Hub-Id.",
         "parameters" => [ { "name" => "project_id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } },
                           { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
@@ -1278,7 +1326,8 @@ class OpenapiGenerator
             "notify" => { "type" => "string", "enum" => Draft::NOTIFY_MODES, "default" => "subscribers" },
             "notify_user_ids" => { "type" => "array", "items" => { "type" => "integer" } },
             "commit_action" => { "type" => "string", "enum" => %w[publish draft schedule], "default" => "publish" },
-            "publish_at" => { "type" => "string", "description" => "schedule only: date and time, in the hub's time zone." }
+            "publish_at" => { "type" => "string", "description" => "schedule only: date and time, in the hub's time zone." },
+            "voice_note" => { "type" => "string", "description" => "The body's voice note (v1 shared/_voice_recorder): the signed_id of an audio file from POST /direct_uploads, 25 MB at most (422 voice_note_too_large, invalid_voice_note, invalid_signed_id, upload_incomplete, with field voice_note). Publish only: with draft or schedule, 422 voice_note_publish_only (a draft keeps title and body, as v1)." }
           }
         } } } }
       } },
@@ -1297,9 +1346,9 @@ class OpenapiGenerator
           "summary" => "One document of a project's vault (the v1 document page), resolved like the other project tabs (404 when " \
                        "the project cannot be opened, or when the document is trashed or outside the project's visible vaults): projet " \
                        "{id, name, hub_id, archived, writable}, dossier {id, title} (its folder), document {id, title, status, auteur, " \
-                       "created_at, body_html (rendered by ActionText, sanitized), note_vocale}, versions [{id, auteur, created_at, " \
-                       "body_html}] (newest first), commentaires, commentaires_clos, boosts, abonnes, abonne, edit (null unless I can " \
-                       "write in the project; else {body_editable (false only when the body carries a non-file attachment), body_source_html (attached files kept " \
+                       "created_at, body_html (rendered by ActionText, sanitized), note_vocale ({url, type, taille} or null)}, versions [{id, auteur, created_at, " \
+                       "body_html}] (newest first), commentaires, commentaires_clos, boosts, abonnes, abonne, references [{id, titre, genre, projet}] (where this record is linked, only from projects the bearer can open), edit (null unless I can " \
+                       "write in the project; else {body_editable (false only when the body carries an element the editor cannot keep), body_source_html (attached files kept " \
                        "as <action-text-attachment sgid ...>)}). " \
                        "Gestures stay on POST /recordings/{id}/comments, /read, /subscription, /archive, /restore and DELETE " \
                        "/recordings/{id}, with the project's hub in X-Hub-Id.",
@@ -1308,14 +1357,16 @@ class OpenapiGenerator
         "patch" => {
           "summary" => "Edit a document (v1 documents#update, Document#revise!: the previous version is kept). 403 " \
                        "read_only_project, 422 title_required for an empty title, 422 body_not_editable when body is sent for a document " \
-                       "whose body carries a non-file attachment. The body keeps its attached files (<action-text-attachment sgid>), " \
+                       "whose body carries an element the editor cannot keep. The body keeps its attached files (<action-text-attachment sgid>), " \
                        "takes new ones (<action-text-attachment signed-id> from POST /direct_uploads; 422 invalid_signed_id / " \
                        "upload_incomplete if not the bearer's in this hub) and drops the ones it no longer carries. " \
                        "Answers the document page, as GET.",
           "parameters" => [ { "name" => "project_id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } }, { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ],
           "requestBody" => { "required" => true, "content" => { "application/json" => { "schema" => {
             "type" => "object",
-            "properties" => { "title" => { "type" => "string" }, "body" => { "type" => "string" } }
+            "properties" => { "title" => { "type" => "string" }, "body" => { "type" => "string" },
+                              "voice_note" => { "type" => "string", "description" => "The body's voice note (v1 shared/_voice_recorder): the signed_id of an audio file from POST /direct_uploads, 25 MB at most (422 voice_note_too_large, invalid_voice_note, invalid_signed_id, upload_incomplete, with field voice_note). Publish only: with draft or schedule, 422 voice_note_publish_only (a draft keeps title and body, as v1)." },
+                              "remove_voice_note" => { "type" => "boolean", "description" => "Remove the voice note; a new voice_note in the same call wins." } }
           } } } }
         }
       },
@@ -1441,7 +1492,7 @@ class OpenapiGenerator
                        "their value. The notes keep their attached files (<action-text-attachment sgid>), take new ones (<action-text-attachment " \
                        "signed-id> from POST /direct_uploads; 422 invalid_signed_id / upload_incomplete if not the bearer's in this hub) and drop the " \
                        "ones they no longer carry. 403 read_only_project; 422 url_required, url_invalid, invalid (service), notes_not_editable " \
-                       "(notes with a non-file attachment, kept in v1). Answers the link page, as GET.",
+                       "(notes with an element the editor cannot keep, which stay as they are). Answers the link page, as GET.",
           "parameters" => [ { "name" => "project_id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } }, { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ],
           "requestBody" => { "required" => true, "content" => { "application/json" => { "schema" => {
             "type" => "object",
@@ -1479,15 +1530,32 @@ class OpenapiGenerator
           "type" => "object", "required" => [ "target_id" ], "properties" => { "target_id" => { "type" => "integer" } }
         } } } }
       } },
+      "/my/projects/{project_id}/vaults/{id}/archive" => { "post" => {
+        "summary" => "Prepare a zip of a selection of a project's vault folder (the v1 selection bar's « Télécharger », VaultBulk#download). " \
+                     "Requires write access, 403 read_only_project for a reader (v1 hides the selection from readers and guards the download); the selection is read from the folder's active children, so an id " \
+                     "of another folder, project or hub never joins it. 202 {bulk_action, count, archive {state: preparing}}: the archive is built " \
+                     "in the background and its signed link is read in GET /vaults/{id} (view.archive). 404 for a folder outside the project's " \
+                     "visible vaults; 422 empty_selection.",
+        "parameters" => [ { "name" => "project_id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } }, { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ],
+        "requestBody" => { "required" => true, "content" => { "application/json" => { "schema" => {
+          "type" => "object", "required" => [ "ids" ], "properties" => { "ids" => { "type" => "array", "items" => { "type" => "integer" } } }
+        } } } }
+      } },
       "/my/projects/{project_id}/home" => { "get" => {
         "summary" => "The home page of a project, resolved in the project's own hub (one of mine; 404 otherwise, and for " \
                      "anything not openable there: closed Academy session, trash, template, the Builder project). Requires projecto, " \
                      "checked before the lookup. projet {id, name, hub_id, kind, pole, description (plain text), archived, read_only, " \
                      "access, demande_acces (v1's access-request mailto when read only, else null), gerer (Project#manageable_by?: " \
-                     "the settings screen is open)}, outils (the v1 tabs only, in " \
+                     "the settings screen is open), etoile (my pin), membre, moi (my user id), peut_quitter (member and not the last human), " \
+                     "peut_modele (manageable, never the HQ), hq, nova_partage (shared to the Nova network; POST|DELETE /projects/{id}/nova_sharing, hub admins), " \
+                     "design, conception_url (design projects only), outils_anciens [{nom, url}] (design projects: the moved tools' v1 pages)}, chat {offert (the hub offers Chat), actif (a room is on), " \
+                     "peut_gerer (switch it with PATCH /projects/{id}/chat), salons [{id (recording id), nom, non_lus}]}, outils (the v1 tabs only, in " \
                      "order; no schedule nor chat): id, kind, name, description, racine (root recording id or null), " \
                      "url (external links, http/https only), apercu (latest messages, unfinished todo lists with faites/total, latest vault items, " \
-                     "card columns with total). mis_en_avant (spotlighted recordings: id, title, type), membres (human members, by name).",
+                     "card columns with total; a message row adds author {id, name}, excerpt (plain text), comments_count, read (a Read of mine, or my own " \
+                     "message) and created_at; a vault row adds updated_at, edited_by (actor of its latest created/updated event, else its creator), " \
+                     "file_kind (pdf|image|file, uploads) and items_count (active items, folders)); a todoset adds for_me [{id, title, due_on}] (up to " \
+                     "three incomplete to-dos assigned to me in its lists, groups and loose to-dos, soonest due first, undated last). mis_en_avant (spotlighted recordings: id, title, type), membres (human members, by name).",
         "parameters" => [ { "name" => "project_id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
       } },
       "/my/projects/{project_id}/people" => { "get" => {
@@ -1528,11 +1596,24 @@ class OpenapiGenerator
                      "corbeille: trashed projects, hub admins only (restored from the hub trash).",
         "parameters" => [ { "name" => "folder_id", "in" => "query", "required" => false, "schema" => { "type" => "integer" } } ]
       } },
+      "/my/folders" => { "get" => {
+        "summary" => "The project folders of each of my hubs (the « Dossiers » row of the v1 projects home), in the order set by hand. " \
+                     "dossiers [{id, hub_id, name, icon (an emoji or null), color (hex), projets_total (the active non-template projects I can open in it)}]. " \
+                     "A folder that has projects but none I can open is left out (ISC-909); an empty folder stays, as a place to file into. " \
+                     "Create, rename and delete go through POST|PATCH|DELETE /folders; filing a project goes through PATCH /projects/{id} (folder_id)."
+      } },
+      "/my/folders/{id}" => { "get" => {
+        "summary" => "A folder page (v1 folders#show) in the hub chosen by X-Hub-Id; a folder of another hub is a 404. dossier {id, hub_id, name, icon, color, projets_total}, " \
+                     "hub {id, name}, projets (the lines of GET /my/projects: the active non-template projects of the folder I can open, by name), " \
+                     "activite [{id, acteur, texte, contexte, le, lien {app|v1} or null}] (the 12 latest events of those projects only), " \
+                     "archives_total (the archived projects of the folder I can open; open them with GET /my/project_archives?folder_id=).",
+        "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
+      } },
       "/my/projects/{project_id}/settings" => { "get" => {
         "summary" => "The « Réglages du projet » screen (v1 projects#edit and the ··· toggles), resolved like the project home. " \
                      "Project admins and hub admins only (Project#manageable_by?), 403 project_admins_only otherwise. projet {id, name, " \
-                     "hub_id, kind, access, hq (its access never changes), archived, description_editable (false when the description carries attachments), " \
-                     "description_html (the source the editor takes, or null)}, outils (the v1 tabs, Project#settings_tools: id, kind, " \
+                     "hub_id, kind, access, hq (its access never changes), archived, description_editable (false when the description carries something other than files), " \
+                     "description_html (the source the editor takes, or null), description_source_html (the same with its attached files as <action-text-attachment sgid>, sent back by PATCH /projects/{id})}, outils (the v1 tabs, Project#settings_tools: id, kind, " \
                      "name, enabled), peut_archiver (never the HQ), peut_jeter (hub admin, never the HQ), corbeille_jours. Gestures: " \
                      "PATCH /projects/{id} (name, description, access, status), PATCH /projects/{project_id}/tools/{id} (enabled), " \
                      "POST /projects/{project_id}/trash, with the project's hub in X-Hub-Id.",
@@ -1643,7 +1724,7 @@ class OpenapiGenerator
       } },
       "/my/notebooks/workshop/{id}/{step}" => { "patch" => {
         "summary" => "A workshop gesture. step: approve_topic, request_changes, approve_manuscript, decline (reviewers, with an optional note emailed to the author), " \
-                     "publish (designer, with pdf: the signed_id of a direct upload reserved by me for the request hub; required unless a PDF is already attached). " \
+                     "publish (designer, with pdf: the signed_id of a direct upload reserved by me for the request hub, with purpose notebook_pdf from a member session, which only a hub admin or a designer may reserve; required unless a PDF is already attached). " \
                      "Returns workshop and message. 403 not_your_role, not_in_team or impersonation_refused; 409 wrong_stage; 422 unknown_step, pdf_required, invalid, invalid_signed_id.",
         "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } },
                           { "name" => "step", "in" => "path", "required" => true, "schema" => { "type" => "string",
@@ -1652,15 +1733,17 @@ class OpenapiGenerator
           "note" => { "type" => "string" }, "pdf" => { "type" => "string" } } } } } }
       } },
       "/my/member_home" => { "get" => {
-        "summary" => "The member space home (« l'accueil vivant », v1 /my), as MySemisto::Home reads it for MY member record, all hubs. " \
-                     "404 no_member without one. Read only. member_home {moment (matin|journee|soir|nuit), scene {date, salut, saison, prochain or null, " \
-                     "strates [{cle, nom, detail, lien}], heures_de_jour [12], mois, etoiles [[x, y, delay]], racines {principal, details [], carte}}, " \
-                     "billets [{activite_id, nom, jour, heures, lieu, visages [face], autres, inscrits, compte_a_rebours, lien}], " \
-                     "sondages [{id, titre, jusqu_au, lien}], invitation_annuaire (false while impersonating), vers_designs (a garden holder who is not an association member: v1 sends them to /my/designs), quete null (also while impersonating) or {etat: en_cours|gagnee, faits, total, pas [{cle, titre, aide, fait, action {libelle, lien} or null}]}, " \
-                     "activites, herbier {vide, tampons [{cle, pole, titre, date, annee, plante, inclinaison, a_cueillir, lien}]}, " \
-                     "bocal {ouvert, portefeuille, solde_cents, graines [[x, y, rotation, tint]], lignes [{libelle, montant_cents}]}, " \
-                     "mercis [{de face, a {prenom} or null (me), note, mission {id, titre, lien}}], nouvelles {recording_id, titre, par, corps_html, longue, lien} or null, " \
-                     "nouveaux [face + ville]}. A face is {id, nom, prenom, initiales, couleur, avatar_url, lien (null unless the member is in the directory)}."
+        "summary" => "The member space home (#377, the « Membre » profile of the single home) for MY member record, all hubs. " \
+                     "404 no_member without one. Read only. Every block is null (or []) when it has nothing to show. " \
+                     "member_home {first_name, today (date), member_since (date of the earliest association enrollment) or null, " \
+                     "invitation_annuaire (false while impersonating), vers_designs (a garden holder who is not an association member: v1 sends them to /my/designs), " \
+                     "news {id, hub, title, author, published_at, lead, url} or null (the latest « Nouvelles du mois » of my hubs), " \
+                     "activity {id, name, dates, place, carpooling (false once the activity is past or done), documents, url} or null (my next Academy activity where I am registered, never a trainer or granted access), " \
+                     "semos null (Semos not open in my hubs) or {state: activate} (no wallet yet) or {state: wallet, balance_cents, month_gain_cents, month_gain_reason}, " \
+                     "notebooks [{id, title, authors, cover, url}] (at most 2, readable by me, association members only), " \
+                     "herbarium {lived, stamps [{cle, pole, titre, date, annee, plante, inclinaison, a_cueillir, lien}]} or null, " \
+                     "mercis [{de face, a {prenom} or null (me), note, mission {id, titre, lien}}]}. " \
+                     "A face is {id, nom, prenom, avatar_url, lien (null unless the member is in the directory)}."
       } },
       "/my/playbook" => { "get" => {
         "summary" => "The Playbook of the current hub (v1 /playbook), as PlaybookVue reads it: 404 unless I am a reader (a member of the hub, and the hub has an HQ project). " \
@@ -1848,8 +1931,9 @@ class OpenapiGenerator
                      "v1_href, accomplished, assignment (my live assignment: state pending|active, engagement_href, manage_href, kit lines), photos [{url, caption, alt}], " \
                      "description_html, outcomes [{title, achieved}], indicators [{name, value, unit, percent}], updates {can_post, post_href, items}, " \
                      "details {duration, location, remote, places, envelope}, referent, proposal {by, vote, decision_note, can_decide} or null, crest_url, " \
+                     "crest {status pending|failed|null, error, configured (the Magnific key is set), attached} for an admin of the hub (not on a proposed idea), else null, " \
                      "team {places, manage_href, heroes, thanks_count, thanks, past} or null, sown or null, interest {open, can_act, mine {note} or null, items} or null}. " \
-                     "Writing news, thanks, the engagement and every admin gesture stay in v1 (the *_href links).",
+                     "The *_href links are the v1 pages, served only on the dedicated portal host.",
         "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
       } },
       "/my/missions/{id}/interest" => {
@@ -1930,6 +2014,12 @@ class OpenapiGenerator
       "/my/missions/{id}/complete" => { "post" => {
         "summary" => "A hub admin declares the mission accomplished (v1 MissionLifeController#complete): every Hero gets a thank-you email. Only an open or filled mission " \
                      "(422 mission_closed, 422 already_completed). Screen only. 404 for a non-admin. Returns member_mission and notice. 403 impersonation_refused while impersonating.",
+        "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
+      } },
+      "/my/missions/{id}/crest" => { "post" => {
+        "summary" => "A hub admin has the mission crest generated, or redone, with Magnific (v1 MissionLifeController#crest). 422 crest_no_key when the key is not set (nothing starts), " \
+                     "422 crest_failed (with the reason), 200 with the pending sentence when it is already being created. Screen only. 404 for a non-admin or a proposed idea. " \
+                     "Returns member_mission (crest.status becomes pending) and notice. 403 impersonation_refused while impersonating.",
         "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
       } },
       "/my/missions/{id}/thanks" => { "post" => {
@@ -2263,6 +2353,17 @@ class OpenapiGenerator
                      "otherwise. Requires projecto. Read only.",
         "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
       } },
+      "/my/hubs/{id}/page" => { "get" => {
+        "summary" => "The hub page (#376) of one of the bearer's hubs (any team membership, not only the session's hub): hub_page {id, name, " \
+                     "news {id, title, published_on, month (its month, in words), lead (plain-text opening)} or null (the latest « Nouvelle du mois » " \
+                     "of the hub, under the rule of GET /my/news/{id}), upcoming [{id, title, starts_at, all_day, pole {key, label} or null, openable, " \
+                     "website_url}] or null (at most 4 next events of the hub the bearer's Agenda shows, never a cancelled one), newcomers " \
+                     "[{id, name, role, commune}] or null (at most 3 people who joined the hub in the last " \
+                     "#{MySemisto::Home::NEWCOMERS_WINDOW.inspect} and opted in to the member directory, only for a viewer the directory lets in; " \
+                     "the commune, never the address), admins [{id, name, me}] or null (the hub's admins, human accounts)}. 404 not_found for a hub " \
+                     "the bearer is not a member of. Requires projecto for that hub. Team sessions only (403 member_session_only). Read only.",
+        "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
+      } },
       "/my/welcome" => { "get" => {
         "summary" => "The welcome tour of a newcomer (v1 /welcome/projects and /welcome/tour/{step}), read from the bearer's current hub: " \
                      "person {id, name, first_name}, projects [{id, name, pole {label, color} or null}] (the ones open to the bearer), " \
@@ -2405,15 +2506,29 @@ class OpenapiGenerator
       "/my/notifications/history" => { "get" => { "summary" => "The notification history of the current hub (v1 notifications#index): notifications_history {hub {id, name}, nouveautes (unread), precedentes (read), 100 each, newest first; one line per notification {id, ids, kind, phrase, complement, acteurs, acteurs_total, title, recording_id, project, hub_id, created_at, lue, groupe (project key), arretable, indice (small text under the line: transcript cause or gesture, meeting topics invite, builder note; null otherwise), brief ({phrase, url} of the J-5 meeting reminder, url = the event agenda anchor; null otherwise)}}. Mine only, this hub only (plus hub-less builder ones), messaging left out. Gestures: POST /notifications/{id}/read (read=0 to mark unread), POST /notifications/read_all (group=<key> for one project), DELETE /recordings/{id}/subscription (stop)." } },
       "/my/search" => {
         "get" => {
-          "summary" => "Search, all hubs merged: same index and same access rule as the v1 screen, hub by hub (visible_to, active, " \
-                       "no builder_notes). Facets outil, tri (best_match|most_recent), periode (last_12_months|all_time). " \
-                       "Every line carries hub_id, plus evenement (start, all day) and tache (done, assignees); tronque when over 100. " \
-                       "Requires projecto; q capped at 200 chars; an empty q returns no line.",
+          "summary" => "Search, all hubs merged (or one, hub_id): same index and same access rule as the v1 screen, hub by hub (visible_to, active, " \
+                       "no builder_notes). Facets outil (messages|todos|cards|files|events|checkins|chats|comments), tri (best_match|most_recent), " \
+                       "periode (last_12_months|all_time), personne (an author among the people of the searched hubs; unknown: ignored, personne_ignoree), " \
+                       "sans_chats (hide chats and direct messages), archives (include archived items), projets (project ids, comma separated or repeated, " \
+                       "20 at most; portee=current with projet=<id> is the v1 current-project scope and replaces projets). " \
+                       "Returns my_search {q, outil, tri, periode, personne, personne_ignoree, sans_chats, archives, hub_id, projets [{id, name}] (the retained project filter), hubs, outils, " \
+                       "resultats (every line carries hub_id, plus evenement (start, all day) and tache (done, assignees); 100 at most, tronque beyond), " \
+                       "projets_trouves [{id, name, hub_id}] (visible projects whose name contains q), conversations [{kind (chat|ping), label, extrait (segments), auteur, date, lieu, url (the Messagerie), hub_id}] " \
+                       "(chat lines and direct messages I can read, 50 at most, newest first; none with sans_chats, with an outil other than chats, and no direct message when projets is set), " \
+                       "contacts [{id, nom, email, hub_id}] (20 per hub), facettes {personnes [{id, name}], projets [{id, name, hub_id}]}}. " \
+                       "Projects and contacts ignore the other filters, as in v1. Requires projecto; q capped at 200 chars; an empty q returns no line.",
           "parameters" => [
             { "name" => "q", "in" => "query", "schema" => { "type" => "string" } },
             { "name" => "outil", "in" => "query", "schema" => { "type" => "string", "enum" => SearchController::TOOL_FACETS.keys } },
             { "name" => "tri", "in" => "query", "schema" => { "type" => "string", "enum" => SearchController::SORTS } },
-            { "name" => "periode", "in" => "query", "schema" => { "type" => "string", "enum" => SearchController::TIME_RANGES } }
+            { "name" => "periode", "in" => "query", "schema" => { "type" => "string", "enum" => SearchController::TIME_RANGES } },
+            { "name" => "personne", "in" => "query", "schema" => { "type" => "integer" } },
+            { "name" => "sans_chats", "in" => "query", "schema" => { "type" => "boolean" } },
+            { "name" => "archives", "in" => "query", "schema" => { "type" => "boolean" } },
+            { "name" => "projets", "in" => "query", "schema" => { "type" => "string" } },
+            { "name" => "portee", "in" => "query", "schema" => { "type" => "string", "enum" => %w[current] } },
+            { "name" => "projet", "in" => "query", "schema" => { "type" => "integer" } },
+            { "name" => "hub_id", "in" => "query", "schema" => { "type" => "integer" } }
           ]
         }
       },
@@ -2482,7 +2597,8 @@ class OpenapiGenerator
       "/my/contacts/{id}/modifier" => { "get" => {
         "summary" => "The edit form of a contact (v1 /contacto/contacts/{id}/edit). Requires contacto; 404 for another hub. contacts_formulaire {titre, retour {libelle, url}, " \
                      "contact_id, valeurs {kind, organisation_name, first_name, last_name, email, phone, tag_list, vat_number, street, postal_code, city, country, " \
-                     "linkedin_url, region, internship_invited, send_internship_invitation (false)}, notes_html, organisations [{id, nom}] and organisations_liees (people only), " \
+                     "linkedin_url, region, internship_invited, send_internship_invitation (false)}, notes_html, notes_editable (false when the notes hold something other than files), notes_source_html " \
+                     "(the notes with their files as <action-text-attachment sgid>, sent back by PATCH /my/contacts/{id}), organisations [{id, nom}] and organisations_liees (people only), " \
                      "etiquettes_du_hub, edition_v1}.",
         "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
       } },
@@ -2639,7 +2755,24 @@ class OpenapiGenerator
         "summary" => "Search the contacts of the current hub for a Client or Fournisseur field (v1 contact typeahead: names and e-mail, display-name order). " \
                      "Requires administratio. contacts [{cle, libelle}], at most 20; an empty q gives the first 20.",
         "parameters" => [ { "name" => "q", "in" => "query", "required" => false, "schema" => { "type" => "string" } } ]
-      } },
+      },
+        "post" => {
+          "summary" => "Create an organisation contact on the fly from a Client or Fournisseur field (v1 « créer un fournisseur à la volée »): body {label}. " \
+                       "Requires administratio, creates in the current hub only. 201 contact {cle, libelle}; 422 {error {code invalid, messages}} for a blank label."
+        } },
+      "/my/administratif/filtres/{liste}" => { "get" => {
+        "summary" => "The filters REMEMBERED for the expenses or revenues list (liste = depenses|recettes) in the current hub: the same memory as the v1 lists " \
+                     "(browser session, per hub and per list). Requires administratio. filtres {q, quarter, pole_id, project_id, justificatif, montant_min, montant_max, status} " \
+                     "(only those set; {} when nothing is remembered). 404 for another list name.",
+        "parameters" => [ { "name" => "liste", "in" => "path", "required" => true, "schema" => { "type" => "string", "enum" => %w[depenses recettes] } } ]
+      },
+        "put" => {
+          "summary" => "Remember the filters of the expenses or revenues list (replaces the memory of that list; an empty filtres forgets it). Requires administratio. " \
+                       "Only the known keys and non-empty strings are kept. Returns filtres as stored.",
+          "parameters" => [ { "name" => "liste", "in" => "path", "required" => true, "schema" => { "type" => "string", "enum" => %w[depenses recettes] } } ],
+          "requestBody" => { "required" => true, "content" => { "application/json" => { "schema" => { "type" => "object",
+                             "properties" => { "filtres" => { "type" => "object", "additionalProperties" => { "type" => "string" } } } } } } }
+        } },
       "/my/administratif/projets" => { "get" => {
         "summary" => "Search the projects of the current hub for a Projet field, grouped by project type then sorted by name, accents folded (v1 shared/_project_field " \
                      "group_by: :kind). Requires administratio. groupes [{libelle, options [{cle, libelle}]}]. Active non-template projects; ventiles=depenses|recettes: " \
@@ -2649,11 +2782,12 @@ class OpenapiGenerator
       "/my/administratif/depenses/formulaire" => { "get" => {
         "summary" => "The expense form of the drawer (v1 administratio/expenses/_form) in the current hub. Requires administratio. formulaire {valeurs {id (null for a new one), " \
                      "name, structure_id, status, supplier, supplier_contact_id, supplier_contact (its name or null), vat_included, amount_euros (as typed, « 1234,50 »), vat_rate, billing_zone, eu_vat_rate, " \
-                     "supply_nature, expense_type, category, pole_ids, payment_type, invoice_date, payment_date, reimbursed, notes (plain text), lines [{id, label, amount_euros, vat_rate}], " \
+                     "supply_nature, expense_type, category, pole_ids, payment_type, invoice_date, payment_date, reimbursed, notes (plain text) or notes_html (rich text, wins over notes), lines [{id, label, amount_euros, vat_rate}], " \
                      "allocations [{id, project_id, projet (its name), amount_euros, note}], justificatifs [{id, nom}], verrouillee}, options {structures, statuts, taux, zones, taux_autoliquidation, " \
                      "natures, types, paiements, categories, poles} (each [{cle, libelle}], this hub only; contacts and projects are searched at /my/administratif/contacts and /projets)}. id: that expense; dupliquer: its copy " \
-                     "(amounts empty, today's date); neither: a new expense with the v1 defaults. 404 for another hub.",
-        "parameters" => %w[id dupliquer].map { |nom| { "name" => nom, "in" => "query", "required" => false, "schema" => { "type" => "integer" } } }
+                     "(amounts empty, today's date); neither: a new expense with the v1 defaults; from_transaction: a new expense prefilled from a movement of this hub (label, supplier, dates, " \
+                     "bank transfer, paid, its amount including VAT; another hub's movement is ignored). 404 for another hub.",
+        "parameters" => %w[id dupliquer from_transaction].map { |nom| { "name" => nom, "in" => "query", "required" => false, "schema" => { "type" => "integer" } } }
       } },
       "/my/administratif/depenses/{id}/champ" => { "patch" => {
         "summary" => "Inline edit of ONE cell of the expenses table (v1 PATCH /administratio/expenses/:id/champ, same whitelist and gestures): field in category, status, " \
@@ -2706,9 +2840,13 @@ class OpenapiGenerator
       } },
       "/my/administratif/fournisseurs/{id}" => { "get" => {
         "summary" => "One supplier (a contact of the current hub; 404 otherwise) for the directory drawer (v1 suppliers/tiroir), on the chosen exercice and structure. " \
-                     "Requires administratio. fournisseur {contact_id, nom, role, premiere_piece, derniere_piece, chiffres {depenses_ttc, depenses_nb, recettes_ttc, " \
-                     "recettes_nb (the period), a_payer, a_encaisser (all periods), sans_justificatif}, facturation {vat_number, email, adresse} or null, contact {kind, organisation_name, first_name, last_name, vat_number, email, street, " \
-                     "postal_code, city, country} or null, pieces [{type (depense|recette), id, date, libelle, montant_cents, url}] (8 latest), liens {page}}.",
+                     "Requires administratio. fournisseur {contact_id, nom, role, premiere_piece, derniere_piece, chiffres {depenses_ttc, depenses_ht, depenses_nb, recettes_ttc, " \
+                     "recettes_ht, recettes_nb (the period), a_payer, a_payer_nb, a_encaisser (all periods), sans_justificatif}, facturation {vat_number, email, phone, adresse} or null, contact {kind, organisation_name, first_name, last_name, vat_number, email, street, " \
+                     "postal_code, city, country} or null, pieces [{type (depense|recette), id, date, libelle, montant_cents, url}] (all of the period, 100 of each kind at most), pieces_total {depenses, recettes}, " \
+                     "par_periode {mode (annee|trimestre), annee, lignes [{periode, annee, depenses_ht, depenses_tva, depenses_ttc, depenses_nb, recettes_ttc, recettes_nb}], total or null}, " \
+                     "repartition {par_pole [{pole_id, libelle, couleur, cents, nb}], par_categorie [{libelle, cents, nb}] (6 heaviest)} (excl. VAT), " \
+                     "mouvements {a_rapprocher, rapproches} each {total, lignes [{id, date, contrepartie, libelle, compte, montant_cents, url}] (20 first)}, annees [years with a piece], " \
+                     "liens {page, depenses, recettes, a_payer (unpaid expenses, all periods), sans_justificatif (expenses missing a receipt, all periods)}}.",
         "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ] +
                         %w[structure_id exercice].map { |nom| { "name" => nom, "in" => "query", "required" => false, "schema" => { "type" => "string" } } }
       },
@@ -2737,7 +2875,7 @@ class OpenapiGenerator
                      "navigation [{cle, libelle, entrees [{cle, libelle, url}]}], personnes [{membership_id, user_id, nom, email, role (admin|member), " \
                      "projects_access (own: « Ses projets », reads only the projects they can write; all: « Tous les projets », reads every project of the hub), seul_admin, " \
                      "moi, avatar_url or null, vu, lentilles [cle]}], lentilles [{cle, libelle}] (financio administratio contacto conceptio academio), " \
-                     "projets [{id, nom}] (active, non-template: the « in which projects? » step), periode_calme}. Hub ADMINS only (403 forbidden), scope projecto."
+                     "projets [{id, nom, couleur}] (active, non-template: the « in which projects? » step; couleur = the hex of the project's pole, the dot before its name), periode_calme}. Hub ADMINS only (403 forbidden), scope projecto."
       } },
       "/my/hub/reglages/groupes" => { "get" => {
         "summary" => "Hub settings, Groups (v2 /app/hub/reglages/groupes, v1 /hub_settings/groups): hub_reglages_groupes {hub, navigation, groupes [{id, nom, " \
@@ -2761,6 +2899,12 @@ class OpenapiGenerator
                      "categories [{emoji, name}], personnalisees, origine [{emoji, name}] (the five defaults)}. Write with PUT/DELETE /hub_settings/message_categories. " \
                      "Hub ADMINS only (403 forbidden)."
       } },
+      "/my/hub/reglages/categories-financieres" => { "get" => {
+        "summary" => "Hub settings, Finance categories (v2 /app/hub/reglages/categories-financieres, v1 /hub_settings/finance_categories): " \
+                     "hub_reglages_categories_financieres {hub, navigation, categories [{id, libelle, cote (expense|revenue|both), actif}] (in order), cotes}. " \
+                     "Write with /hub_settings/finance_categories (create, update: a rename moves the pieces). Hub ADMINS only (403 forbidden), scope projecto, " \
+                     "no `administratio` lens needed (that lens opens /administratio/categories, which also orders, deletes and merges)."
+      } },
       "/my/hub/reglages/types-reunion" => { "get" => {
         "summary" => "Hub settings, Meeting types (v1 /hub_settings/meeting_types): hub_reglages_types_reunion {hub, navigation, types [{id, nom, description, " \
                      "appel_sujets, rappel_organisateurs, reunions (meetings carrying the type), page, liens [{id, libelle, url, interne}] (in order)}]}. Write with " \
@@ -2768,14 +2912,18 @@ class OpenapiGenerator
       } },
       "/my/hub/reglages/projets" => { "get" => {
         "summary" => "Hub settings, Projects of the hub (v1 /hub_settings/projects): hub_reglages_projets {hub, navigation, ouverts and invitation " \
-                     "[{id, nom, page, reglages_url, pole or null, acces (all_access|invite_only), membres [{id, nom, role (admin|member)}] (humans only), nova_watch, " \
+                     "[{id, nom, page, reglages_url (the React project settings page), pole or null, acces (all_access|invite_only), membres [{id, nom, role (admin|member)}] (humans only), nova_watch, " \
                      "suivi_temps, mis_en_avant (null for the HQ), archivable (false for the HQ and the Builder)}], archives [{id, nom, page, pole}]}. " \
                      "Never templates. Write with /hub_settings/projects/{id} (archive, unarchive). Hub ADMINS only (403 forbidden)."
       } },
       "/my/hub/reglages/modeles" => { "get" => {
         "summary" => "Hub settings, Project templates (v1 /hub_settings/templates): hub_reglages_modeles {hub, navigation, modeles and archives " \
                      "[{id, nom, page, outils [name]}]}. Write with /hub_settings/templates; create a project from one with POST /projects/from_template. " \
-                     "Hub ADMINS only (403 forbidden)."
+                     "`page` is the React page of the template (/app/hub/reglages/modeles/{id}), read with GET /hub_settings/templates/{id} " \
+                     "(template {id, name, status, tools, description_html, description_editable, description_source_html, todoset_id, listes [{id, title, todos [{id, title}]}]}; " \
+                     "a project that is not a template, or a template of another hub, is a 404). PATCH /hub_settings/templates/{id} takes name and/or description; " \
+                     "lists and tasks of a template are written with POST /todosets/{todoset_id}/todolists and POST /todolists/{id}/todos. " \
+                     "A template never appears among the projects (lists, search, my tasks). Hub ADMINS only (403 forbidden)."
       } },
       "/my/hub/reglages/modeles-listes" => { "get" => {
         "summary" => "Hub settings, To-do list templates (v1 /hub_settings/todolist_templates): hub_reglages_modeles_listes {hub, navigation, " \
@@ -2874,8 +3022,8 @@ class OpenapiGenerator
       "/my/hub/settings/nova" => { "get" => {
         "summary" => "Nova for the v2 screen (as v1 /hub_settings/nova_skills and nova_skill_repos): hub_nova_settings {hub, navigation, proposals " \
                      "(knowledge Nova proposed, waiting for approval), skills (approved knowledge), templates (meeting minutes templates), each " \
-                     "{id, title, usage, kind, meeting_type {id, name} or null, enabled, pending, proposed_by, proposed_on, updated_on, body_html, v1_edit_url " \
-                     "(the v1 edit address when the body holds attachments, else null)}, network_skills [{id, title, usage}] (network knowledge, read only), " \
+                     "{id, title, usage, kind, meeting_type {id, name} or null, enabled, pending, proposed_by, proposed_on, updated_on, body_html, body_source_html " \
+                     "(the source with attached files described, for the editor; null when the body holds an element the editor cannot keep, which then stays as it is)}, network_skills [{id, title, usage}] (network knowledge, read only), " \
                      "repos and network_repos [{id, url, enabled, has_token (whether an access token is stored; never the token)}], meeting_types [{id, name}], " \
                      "max_body}. Write with /hub_settings/nova_skills (create, update, toggle, approve, destroy) and /hub_settings/nova_skill_repos. " \
                      "Hub ADMINS only."
@@ -3289,7 +3437,7 @@ class OpenapiGenerator
       "/my/administratif/exercices" => { "get" => {
         "summary" => "The fiscal years of one structure of the current hub, as the v1 /administratio/fiscal-years screen lists them (created on demand, calendar years); " \
                      "structure_id of another hub falls back to the hub's default structure. Requires administratio (403 insufficient_scope otherwise). " \
-                     "administratif_exercices {contexte, barre, structure {id, nom}, admin, exercices [{id, libelle, periode, annee, etat {cle (closed|to_close|current), libelle}, " \
+                     "administratif_exercices {contexte, barre, structure {id, nom}, sous_titre, aide, admin, exercices [{id, libelle, periode, annee, etat {cle (closed|to_close|current), libelle}, " \
                      "recettes_cents, depenses_cents, resultat_cents}]}.",
         "parameters" => %w[structure_id exercice].map { |nom| { "name" => nom, "in" => "query", "required" => false, "schema" => { "type" => "string" } } }
       } },
@@ -3519,11 +3667,12 @@ class OpenapiGenerator
       "/my/administratif/recettes/formulaire" => { "get" => {
         "summary" => "The revenue form of the drawer (v1 administratio/revenues/_form) in the current hub. Requires administratio. formulaire {valeurs {id (null for a new one), " \
                      "name, structure_id, status, contact_id, contact (its name or null), category, legal_rubric (empty: follows the category), vat_included, amount_euros (as typed, « 1234,50 »), vat_rate, " \
-                     "pole_id, contribution_euros, registration_income, payment_method, date, received_at, notes (plain text), lines [{id, label, amount_euros, vat_rate}], " \
+                     "pole_id, contribution_euros, registration_income, payment_method, date, received_at, notes (plain text) or notes_html (rich text, wins over notes), lines [{id, label, amount_euros, vat_rate}], " \
                      "allocations [{id, project_id, projet (its name), amount_euros, note}], justificatifs [{id, nom}], verrouillee, peppol}, options {structures, statuts, taux, rubriques, " \
                      "encaissements, categories, poles} (this hub only; contacts and projects are searched at /my/administratif/contacts and /projets)}. id: that revenue; dupliquer: its copy (amounts empty, today's date, draft); " \
-                     "neither: a new revenue with the v1 defaults. 404 for another hub.",
-        "parameters" => %w[id dupliquer].map { |nom| { "name" => nom, "in" => "query", "required" => false, "schema" => { "type" => "integer" } } }
+                     "neither: a new revenue with the v1 defaults; from_transaction: a new revenue prefilled from a movement of this hub (label, dates, bank transfer, received, its amount including VAT; " \
+                     "another hub's movement is ignored). 404 for another hub.",
+        "parameters" => %w[id dupliquer from_transaction].map { |nom| { "name" => nom, "in" => "query", "required" => false, "schema" => { "type" => "integer" } } }
       } },
       "/my/administratif/recettes/{id}/champ" => { "patch" => {
         "summary" => "Inline edit of ONE cell of the revenues table (v1 PATCH /administratio/revenues/:id/champ, same whitelist and gestures): field in category, status, " \
@@ -3798,18 +3947,18 @@ class OpenapiGenerator
       } },
       "/my/academy/types/{id}" => { "get" => {
         "summary" => "One activity type of the current hub, as the v1 /academio/types/{id}/edit form fills it. Requires academio; 404 for a type of another hub. " \
-                     "id, nom, description, notes (HTML), site_web, question {texte, obligatoire}, experience, couleur, couleurs [{hex, nom}] (the fixed palette), " \
+                     "id, nom, description, notes (HTML), notes_editable (false when the notes hold something other than files), notes_source_html (the notes with their files as <action-text-attachment sgid>, sent back by PATCH /academio/types/{id}), site_web, question {texte, obligatoire}, experience, couleur, couleurs [{hex, nom}] (the fixed palette), " \
                      "tarifs [{libelle, prix_cents, acompte_cents, places}] (the first one is the base price), packs [{nom, prix_cents, acompte_cents}], " \
                      "formateurs (contact ids), formateurs_proposables [{id, nom}], emails [{cle, libelle, actif}], " \
                      "modele_couts {renseigne, participants, marge_pourcent, cout_total_cents, cout_par_place_cents, prix_conseille_cents, prix_pratique_cents, seuil_participants}, " \
-                     "sessions_rattachees (active sessions of the hub carrying the type, detached on delete), etapes, liens {catalogue, workflow, activite, modele_couts, edition_v1}. " \
+                     "sessions_rattachees (active sessions of the hub carrying the type, detached on delete), etapes, liens {catalogue, workflow, activite, modele_couts} (React urls). " \
                      "Write with PATCH /academio/types/{id} (default_categories and default_packs as lines « label | price | deposit | spots »).",
         "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
       } },
       "/my/academy/types/{id}/workflow" => { "get" => {
         "summary" => "The workflow of an activity type, read only, as the v1 /academio/types/{id}/workflow canvas shows it. Requires academio; 404 for a type of another hub. " \
-                     "type {id, nom, couleur, url, url_activite}, url_v1, phases [{cle, libelle, indice, etapes [{id, titre, moment, moment_phrase, url_v1, " \
-                     "actions [{id, genre, genre_libelle, titre}]}], deja_en_place [{cle, libelle, moment, texte, actif, remplace}]}] (six phases, in order).",
+                     "type {id, nom, couleur, url, url_activite}, phases [{cle, libelle, indice, etapes [{id, titre, moment, moment_phrase, " \
+                     "actions [{id, genre, genre_libelle, titre, message, message_editable (false when the message holds something other than files), message_source_html (the message with its files as <action-text-attachment sgid>, sent back by the step write)}]}], deja_en_place [{cle, libelle, moment, texte, actif, remplace}]}] (six phases, in order).",
         "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
       } },
       "/my/academy/types/{id}/couts" => { "get" => {
@@ -3882,7 +4031,7 @@ class OpenapiGenerator
                        "derniere_visite {le (datetime or null), libelle} or null, stage (sentence) or null, adhesion_declinee (sentence) or null, etiquettes (names), " \
                        "liees {titre, contacts [{id, nom, url (null when that card is outside the Academy)}]}, notes_html (sanitized) or null, modifier_url (v2 edit form)}; " \
                        "historique {suivies [{session {id, nom, url}, du, au, statut, statut_libelle, retours, paye_cents, reste_cents, " \
-                       "echeancier [{id, montant_cents, echeance, libelle, etat (paid|overdue|partial|upcoming), etat_libelle}] or null, encaisser_url (v1) or null}], " \
+                       "echeancier [{id, montant_cents, echeance, libelle, etat (paid|overdue|partial|upcoming), etat_libelle}] or null, encaisser_url (the React session page, or the React project page without a Formation tool) or null}], " \
                        "animees [{id, nom, url, du, au}]} (academy sessions the bearer can access, archived included); commentable; " \
                        "commentaires [{id, auteur {id, nom}, cree_le, body_html}]; activite [{id, acteur, action, le}] (the 20 latest events).",
           "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
@@ -3900,9 +4049,16 @@ class OpenapiGenerator
         "summary" => "The edit form of a contact as the Academy lens opens it (v1 /academio/contacts/{id}/edit). Requires academio; 404 outside the Academy " \
                      "or for another hub. academy_contact_form {onglets, titre, role (null), aide, retour {libelle, url}, contact_id, valeurs {kind, organisation_name, " \
                      "first_name, last_name, email, phone, tag_list, vat_number, street, postal_code, city, country, linkedin_url, region, internship_invited, " \
-                     "send_internship_invitation (false)}, notes_html, organisations [{id, nom}] and organisations_liees (ids) (people only, else empty), " \
-                     "etiquettes_du_hub, edition_v1}. Write with PATCH /my/academy/contacts/{id}.",
+                     "send_internship_invitation (false)}, notes_html, notes_editable (false when the notes hold something other than files), notes_source_html (the notes with their files " \
+                     "as <action-text-attachment sgid>, sent back by PATCH /my/academy/contacts/{id}), organisations [{id, nom}] and organisations_liees (ids) (people only, else empty), " \
+                     "etiquettes_du_hub}. Write with PATCH /my/academy/contacts/{id}.",
         "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
+      } },
+      "/my/administratif/registre-tva" => { "get" => {
+        "summary" => "What a VAT number says about a company, to fill the client sheet of an invoice while typing (v1 /vat_lookup). Requires administratio " \
+                     "(not contacto). vat_lookup as GET /my/academy/contacts/tva. Public data, cached for a day. 422 invalid_vat_number; " \
+                     "429 rate_limited beyond 30 lookups a minute per person.",
+        "parameters" => [ { "name" => "numero", "in" => "query", "required" => true, "schema" => { "type" => "string" } } ]
       } },
       "/my/academy/contacts/tva" => { "get" => {
         "summary" => "What a VAT number says about a company, to fill an Academy contact form while typing (v1 /vat_lookup). Requires academio. " \
@@ -3998,9 +4154,9 @@ class OpenapiGenerator
       # v2 : la page d'une réunion.
       "/my/events/new" => { "get" => {
         "summary" => "What the v2 event composer reads to create an event, as the v1 /calendar/new screen does, in the current hub. composer {hub {id, name}, hubs [{id, name}] (the bearer's hubs, to pick another one with X-Hub-Id), " \
-                     "no_project (true when the bearer writes in no project with a calendar: v1 refuses the composer), targets [{value (\"hub\" for the hub agenda, else a project id), label, pole}], target (the preselected value: target_project_id when allowed, else \"hub\"), " \
+                     "no_project (true when the bearer writes in no project with a calendar: v1 refuses the composer), targets [{value (\"hub\" for the hub agenda, else a project id), label, pole, academy (true for an Academy activity, where the logistics section belongs)}], target (the preselected value: target_project_id when allowed, else \"hub\"), " \
                      "starts and ends {date (YYYY-MM-DD), time (HH:MM)} (date at 9:00 when given, else the next hour; ends one hour later), people [{id, name}] (humans who are members of the target projects), " \
-                     "recurrences [{value, label}] (the v1 « Répéter » menu, in order), meeting_types [{id, name}] (the hub's), meeting_types_admin}. " \
+                     "facilitators [{id, name}] (the hub's Academy directory contacts, for the logistics « Animateurs »; [] when none of the targets is an Academy activity), recurrences [{value, label}] (the v1 « Répéter » menu, in order), meeting_types [{id, name}] (the hub's), meeting_types_admin}. " \
                      "The event is then created with POST /calendar/events.",
         "parameters" => [
           { "name" => "date", "in" => "query", "required" => false, "schema" => { "type" => "string", "format" => "date" } },
@@ -4013,8 +4169,9 @@ class OpenapiGenerator
                      "in_series (an occurrence or a series rule: the edit and delete scopes apply), recurrence_label (of the series, read only: the update does not change the recurrence), " \
                      "series_starts and series_ends {date, time} (the series rule's own dates, null outside a series: the following and all scopes write " \
                      "them, with the person's shift applied, never the occurrence's dates), " \
-                     "meeting_mode, meeting_type_id, organizer_ids, participant_ids, project_id, can_write, projects [{value, label, pole}] (where the event can move, current first), " \
-                     "people [{id, name}] (the project's people candidates), meeting_types [{id, name}], meeting_types_admin}. " \
+                     "meeting_mode, meeting_type_id, organizer_ids, participant_ids, project_id, can_write, projects [{value, label, pole, academy}] (where the event can move, current first), " \
+                     "people [{id, name}] (the project's people candidates), logistics {meeting_point, accommodation_info and meals_info (sanitised HTML), packing_list (one entry per line), facilitator_ids} " \
+                     "(shown by the composer on an Academy activity only), facilitators [{id, name}] (hub contacts: the Academy directory plus those already chosen; [] when neither the event's project nor any project it can move to is an Academy activity), meeting_types [{id, name}], meeting_types_admin}. " \
                      "The writes are PATCH and DELETE /recordings/{id}/schedule_entry.",
         "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
       } },
@@ -4029,7 +4186,7 @@ class OpenapiGenerator
                      "can_write, people, my_note, task_targets, minutes_gestures {source, by_hand, can_request, can_share, public_link ({link: null or {active, path}} once there are minutes to share; null otherwise)}, creator (hidden while running), recurrence_label, ended_times, type_links [{id, label, url, internal}], " \
                      "last_time (the « La dernière fois » recap: previous {id, label, url}, summary_paragraphs, minutes, total, tallies_title, tallies [{owner_id, owner, total, settled, outstanding, percent, count_label, open_label, actions}], " \
                      "outstanding [{id, body, owner, carried}], can_carry) or null, transcript ({present: false} or its state, voices and links) or null, " \
-                     "comments [{id, author, created_at (ISO 8601 with milliseconds), created_label, body_html, voice_note, boosts [{id, content, author, mine}], can_boost, can_edit, can_trash, " \
+                     "comments [{id, author, created_at (ISO 8601 with milliseconds), created_label, body_html, voice_note (true when the comment carries a voice note, played on the full screen), boosts [{id, content, author, mine}], can_boost, can_edit, can_trash, " \
                      "bookmarked, notified (names)}] (what the comment's ••• menu reads; its gestures are PATCH/DELETE /recordings/{comment id}, /boost and /bookmark), comments_closed, can_comment, thread_separators [{label, at}], " \
                      "boosts [{id, content, author, mine}], can_boost, proposals {items [{id, title, description, author, mine, postponed_from}], can_propose, closed_notice, can_decide, can_accept, " \
                      "postpone_to, postpone_unavailable, title_max, description_max} or null outside meeting mode, " \
@@ -4134,6 +4291,24 @@ class OpenapiGenerator
         "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } },
                           { "name" => "registration_id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
       } },
+      # v2 : un outil Participants posé sur un projet qui n'est pas une session Academy (v1 participant_lists#show et participants#edit).
+      "/my/participant_lists/{id}" => { "get" => {
+        "summary" => "The list of a Participants tool put on a project that is NOT an Academy session (the old tool, no longer installable), as the v1 /participant_lists/{id} screen reads it " \
+                     "({id} = the ParticipantList recording). Same guard as that screen: projecto and a list the bearer can open (project membership, or a project open to the hub, read only), no academio lens; " \
+                     "404 otherwise, for an Academy session (its own screen, GET /my/academy/sessions/{id}), a template, the Builder project, or a tool the hub switched off or hides. " \
+                     "Same shape as GET /my/academy/sessions/{id}, plus outil {projet {id, nom}, titre}; what belongs to a session is neutral (parcours empty, onglets [], reglages null, " \
+                     "prix.modifier null, inscription_publique and emails_auto empty) and each line's fiche is /app/projets/{projet}/participants/{id}/inscriptions/{registration}. " \
+                     "The gestures go through the registration endpoints: POST /participant_lists/{id}/participants, PATCH /participants/{id}, POST /payments, POST /participants/{id}/remind_deposit, " \
+                     "the payment plan routes. Money gestures (payments, payment links, refunds) answer 403 impersonation_refused during an impersonation.",
+        "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
+      } },
+      "/my/participant_lists/{id}/registrations/{registration_id}" => { "get" => {
+        "summary" => "One registration of such a Participants tool, as the v1 registration form (participants#edit) reads it ({id} = the ParticipantList recording, {registration_id} = a Participant " \
+                     "recording of THIS list the person can open; 404 otherwise, same cases as GET /my/participant_lists/{id}). Same shape as GET /my/academy/sessions/{id}/registrations/{registration_id}, " \
+                     "with outil {projet {id, nom}, titre}, session.url the project list, and emails.journal_url null (only a session has the e-mail journal).",
+        "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } },
+                          { "name" => "registration_id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
+      } },
       # v2 : ajouter ou modifier une séance d'une session (le composer v1 sur un projet Academy).
       "/my/academy/sessions/{id}/seances/new" => { "get" => {
         "summary" => "A new seance of an Academy session ({id} = the ParticipantList recording), as the v1 composer opens it on the project calendar. " \
@@ -4145,7 +4320,7 @@ class OpenapiGenerator
         "summary" => "One seance of an Academy session, to edit ({id} = the ParticipantList recording, {seance_id} = the ScheduleEntry recording, " \
                      "a seance of this session the person sees, not in the trash; 404 otherwise). Same guard as the « Aperçu » tab. " \
                      "id, session_id, projet_id, lecture, calendrier_id (the Schedule recording), entete {session, onglets, reglages}, retour (the v2 « Aperçu » tab), " \
-                     "liens {plus_options (the v1 composer: recurrence, meeting mode and type, organisers and participants), fiche (the v1 event page)}, " \
+                     "liens {plus_options (the React event composer: recurrence, meeting mode and type, organisers and participants), fiche (the React event page), ancienne (the v1 edit page kept by ?ancienne=1, for a lodging or meals text the React editor cannot keep; null on a new session)}, " \
                      "champs {titre, debut_date, debut_heure, fin_date, fin_heure (server local time), journee, point_rdv, hebergement, repas (sanitised HTML), " \
                      "a_emporter (one item per line), animateurs (contact ids)}, serie (part of a series: the edit scope applies), regle (the series rule itself), " \
                      "annulation {annulee, motif, possible, retablir} (null on a new seance), animateurs_proposables [{id, nom}]. " \
@@ -4195,7 +4370,7 @@ class OpenapiGenerator
         "summary" => "The « Workflow » tab of an Academy session, as the v1 /participant_lists/{id}/workflow screen reads it ({id} = the ParticipantList recording; " \
                      "same guard as /my/academy/sessions/{id}: projecto and a list the bearer can open, no academio lens; 404 otherwise). Like the v1 screen, reading " \
                      "syncs the session's runs with its seances once the workflow is started. id, lecture (the bearer only reads: no gesture), entete {session, onglets, reglages}, " \
-                     "type {nom, workflow_url (v1 type editor), sous_titre} or null, lance_le, publiee_le (dates or null), " \
+                     "type {nom, workflow_url (the React type workflow editor), sous_titre} or null, lance_le, publiee_le (dates or null), " \
                      "etapes [{id, moment, titre, cree}] (the type's steps, only before the start), verifications [{cle, libelle, ok}] (publish prerequisites), " \
                      "roles [{cle, libelle, titulaire, choisi_id, defaut}], personnes [{id, nom}] (hub people, empty when lecture), " \
                      "phases [{cle, libelle, echeances [{id, genre, genre_libelle, titre, quand, echeance, en_retard, statut, statut_libelle, detail, decale, remarque, " \
@@ -4267,7 +4442,7 @@ class OpenapiGenerator
                      "(the session tabs; inscrits and attendance are v2 urls), reglages (v2 url or null), places {prises (deposit received), capacite (null = unlimited), " \
                      "libres, en_attente_acompte}, prix {base_cents, acompte_cents, tva, autres_tarifs, packs, modifier}, resume {inscriptions, confirmees, " \
                      "a_confirmer, liste_attente, encaisse_cents, attendu_cents, reste_cents, reste_partiel, reste_sans_paiement}, " \
-                     "inscriptions, a_traiter (nothing received for jours_a_traiter days), liste_attente, annulees: [{id, participant_id, nom, fiche (v1 url), statut, " \
+                     "inscriptions, a_traiter (nothing received for jours_a_traiter days), liste_attente, annulees: [{id, participant_id, nom, fiche (React url), statut, " \
                      "statut_libelle, email, telephone, covoiturage {cle, libelle, depart} or null, photos, tarif (only when the list mixes several), " \
                      "promo {code, remise_cents, avant_cents} or null, question, reponse, paiement {etat (settled|partial|unpaid|covered|free|refund_due|" \
                      "activity_cancelled), libelle, attente_jours, place_liberee, echeance_en_retard, paye_cents, du_cents}, echeancier {echeances " \
@@ -4285,7 +4460,7 @@ class OpenapiGenerator
                        "(403 insufficient_scope otherwise). onglets [{cle, libelle, url}], filtre {miennes, session_id}, " \
                        "sessions [{id, nom}] (the Academy pole project first, then the active academy sessions the bearer can access, by first day), " \
                        "destinations [{id, nom}] (those the bearer can write to), personnes [{id, nom}] (the hub's people, to assign a task), " \
-                       "projets [{id, nom, couleur, du, au, ouvrir {libelle, url} or null, nouvelle_liste (v1 url) or null, " \
+                       "projets [{id, nom, couleur, du, au, ouvrir {libelle, url} or null, " \
                        "date, projet {id, name, hub_id, archived, read_only, outils}, todoset (the same shape as GET /my/projects/{project_id}/todoset) or null}]. " \
                        "Without a session, a project with nothing to show is left out; filtre=miennes keeps the tasks assigned to the bearer. " \
                        "Checking and adding in a list go through PATCH /recordings/{id} and POST /todolists/{id}/todos, with the project's hub in X-Hub-Id.",
@@ -4303,12 +4478,25 @@ class OpenapiGenerator
                               "assignee_ids" => { "type" => "array", "items" => { "type" => "integer" } } } } } } }
         }
       },
+      "/my/academy/tasks/lists" => { "post" => {
+        "summary" => "« Nouvelle liste » from the Academy « Tâches » tab, for a project of the tab the bearer can write to (404 / 403 read_only_project otherwise). " \
+                     "A session without a Tasks tool receives it here, then the list is created (Academio::SessionTasks.todoset! then Todolist.add_to!), as v1 academio/tasks#create_list. " \
+                     "Requires academio. Body: project_id, title (required, 422 title_required), description (optional rich text), track_on_hill (optional). 201 {liste {id, title, project_id, todoset_id}}.",
+        "requestBody" => { "content" => { "application/json" => { "schema" => { "type" => "object", "required" => %w[project_id title],
+          "properties" => { "project_id" => { "type" => "integer" }, "title" => { "type" => "string" }, "description" => { "type" => "string" },
+                            "track_on_hill" => { "type" => "boolean" } } } } } }
+      } },
       # v2 : l'onglet « Documents » de l'Academy.
       "/my/academy/documents" => { "get" => {
         "summary" => "Where the Academy « Documents » tab reads from, as the v1 /academio/documents screen: the Docs & Files of the Academy pole's own project. " \
                      "Requires academio. onglets, projet {id, nom} or null, racine_id (the root Vault recording, readable through GET /vaults/{id}) or null, " \
                      "dossier_formateurs_id (the folder shared with trainers) or null, avis_formateurs (its notice), " \
-                     "absence {cle (no_project|no_vault|no_access), titre, texte} or null."
+                     "absence {cle (no_project|no_vault|no_access), titre, texte} or null, peut_ecrire (true when the bearer can write in that project)."
+      } },
+      "/my/academy/documents/dossier_formateurs" => { "post" => {
+        "summary" => "Creates the « Espace formateur » folder of the Academy pole's Docs & Files when missing, as the v1 /academio/documents page did when " \
+                     "a writer opened it; idempotent. Requires academio. 201 {dossier_formateurs_id} when created, 200 when it existed; " \
+                     "404 when the pole has no readable vault; 403 read_only_project without write access to the project; 403 impersonation_refused during an impersonation."
       } },
       # v2 : Réglages › Lieux de l'Academy.
       "/my/academy/settings/locations" => { "get" => {
@@ -4342,10 +4530,18 @@ class OpenapiGenerator
                      "opens), justificatif_requis, origine_interne (comptoir|inscription|cotisation, the « Interne » badge) and origine_interne_libelle, " \
                      "manques [{cle, niveau, libelle, aide, champs}], verrouillee, champs: the cells it may correct), vide}, options (cell choices; " \
                      "autoliquidation for a piece outside Belgium, autoliquidation_belgique for a Belgian one), gestes {corriger_pieces, deposer (hub admin)}, " \
-                     "liens {depenses (the v2 screen), recettes, listing, intervat (with restitution=1 when the filed declaration asked for it), intervat_restitution (before filing, a credit balance: the file that asks for the restitution; null otherwise), depot, structures (v1 urls)}; pieces.colonnes is the person's column " \
+                     "liens {depenses (the v2 screen), recettes, listing (the React listing screen), intervat (an API file url, with restitution=1 when the filed declaration asked for it), intervat_restitution (before filing, a credit balance: the file that asks for the restitution; null otherwise), structures (the React screen)}; pieces.colonnes is the person's column " \
                      "choice for the table (tva_depenses or tva_recettes, written by PATCH /my/administratif/colonnes/{table}); contexte and barre are the " \
                      "Administratif shell, as on the other screens.",
         "parameters" => %w[structure_id exercice trimestre onglet a_corriger].map { |n| { "name" => n, "in" => "query", "required" => false, "schema" => { "type" => "string" } } }
+      } },
+      "/my/administratif/tva/listing" => { "get" => {
+        "summary" => "The yearly listing of VAT-registered clients (v1 /administratio/vat/listing, ClientListing), for the React screen. Requires administratio " \
+                     "(403 insufficient_scope otherwise). structure_id (another hub's is ignored: the hub's default structure), annee (default: the past year). " \
+                     "tva_listing {contexte, barre, year, structure {id, nom}, structure_id, due_on, nihil, turnover_sum_cents, vat_sum_cents, clients [{vat_number, name, contact_id, " \
+                     "turnover_cents, vat_cents, revenue_ids}], below_threshold [same], missing [{label, contact_id, turnover_cents, revenue_ids}], ready, blockers [code], " \
+                     "blocages [text] (why the file is not ready), fichier (the XML file url, only when ready), years [int]}.",
+        "parameters" => %w[structure_id annee].map { |n| { "name" => n, "in" => "query", "required" => false, "schema" => { "type" => "string" } } }
       } },
       "/my/administratif/tva/pieces/{sorte}/{id}" => { "patch" => {
         "summary" => "Correct ONE field of a piece of the quarter, as a v1 TVA page cell (same whitelist, written by update!: validations, journal, " \
@@ -4498,8 +4694,8 @@ class OpenapiGenerator
       "/my/academy/idees" => { "get" => {
         "summary" => "The Academy ideas notebook in the current hub, as the v1 /academio/ideas screen reads it. Requires academio (403 insufficient_scope otherwise). " \
                      "onglets [{cle, libelle, url}], total (all ideas of the hub), filtres {q, categorie, tag, categories, tags} (values in use), mots (the searched words, " \
-                     "highlighted by the screen), actions {nouvelle, activite (v1 urls; activite has an {id} placeholder for the promoted activity)}, " \
-                     "idees [{id, titre, categorie, tags, apercu (plain text of the notes), modifier (v1 url)}], latest updated first. " \
+                     "highlighted by the screen), actions {nouvelle, activite (React urls; activite has an {id} placeholder for the promoted activity)}, " \
+                     "idees [{id, titre, categorie, tags, apercu (plain text of the notes), modifier (React url)}], latest updated first. " \
                      "Gestures go through DELETE /academio/ideas/{id} and POST /academio/ideas/{id}/promote.",
         "parameters" => [
           { "name" => "q", "in" => "query", "required" => false, "schema" => { "type" => "string" } },
@@ -4507,26 +4703,50 @@ class OpenapiGenerator
           { "name" => "tag", "in" => "query", "required" => false, "schema" => { "type" => "string" } }
         ]
       } },
+      "/my/academy/idees/nouvelle" => { "get" => {
+        "summary" => "The form of a new idea of the Academy notebook, for the React screen. Requires academio (403 insufficient_scope otherwise). " \
+                     "onglets, retour (React url of the notebook), categories and tags_du_carnet (values already in use), idee (null). " \
+                     "Writes go through POST /academio/ideas."
+      } },
+      "/my/academy/idees/{id}" => { "get" => {
+        "summary" => "The form of one idea of the current hub (404 for an idea of another hub). Requires academio. As /my/academy/idees/nouvelle, with " \
+                     "idee {id, titre, categorie, tags, notes (sanitized html), notes_editable (false when the notes hold something other than files), " \
+                     "notes_source_html (the notes with their files as <action-text-attachment sgid>; the legacy plain text of an idea without rich notes, in paragraphs)}. " \
+                     "Writes go through PATCH and DELETE /academio/ideas/{id}; PATCH with notes on notes that are not editable answers 422 notes_not_editable.",
+        "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
+      } },
       "/my/academy/codes-promo" => { "get" => {
         "summary" => "The Academy promo codes in the current hub, as the v1 /academio/promo_codes screen reads them. Requires academio. " \
-                     "onglets, sous_onglets (the Réglages sub-tabs), actions {nouveau (v1 url)}, codes [{id, code, reduction, etat (valid|inactive|upcoming|expired|exhausted), " \
-                     "etat_libelle, activites (names), libelle, validite (sentence or null), utilisations (registrations not cancelled), utilisations_libelle, modifier (v1 url)}], " \
+                     "onglets, sous_onglets (the Réglages sub-tabs), actions {nouveau (React url)}, codes [{id, code, reduction, etat (valid|inactive|upcoming|expired|exhausted), " \
+                     "etat_libelle, activites (names), libelle, validite (sentence or null), utilisations (registrations not cancelled), utilisations_libelle, modifier (React url)}], " \
                      "active first, then latest created."
       } },
       "/my/academy/gift-vouchers" => { "get" => {
         "summary" => "The Academy gift vouchers of the current hub (scope academio). onglets, sous_onglets, lien_public (the public purchase page to share), " \
-                     "types_activite [{id, nom}], taux_tva, types [{id, nom, description, type_activite_id, type_activite, prix_cents (one place, VAT incl.), taux_tva, duo, actif, position}], " \
+                     "types_activite [{id, nom}], taux_tva, types [{id, nom, description, type_activite_id, type_activite, prix_cents (one place, VAT incl.), prix_duo_cents (both places, VAT incl., null without duo), taux_tva, duo, actif, position}], " \
                      "totaux {vendus, montant_cents, places, places_utilisees}, bons [{id, code, type, places, places_utilisees, montant_cents, " \
                      "etat (pending|scheduled|valid|used|expired|cancelled), etat_libelle, acheteur, acheteur_email, beneficiaire, beneficiaire_email, " \
                      "envoi (now|scheduled|buyer), envoi_le, livre_le, expire_le, achete_le}], newest first. Gestures: /academio/gift_voucher_kinds, " \
                      "POST /academio/gift_vouchers/{id}/deliver and /cancel."
       } },
+      "/my/academy/codes-promo/nouveau" => { "get" => {
+        "summary" => "The form of a new Academy promo code, for the React screen. Requires academio (403 insufficient_scope otherwise). " \
+                     "onglets, sous_onglets, retour (React url of the list), utilisations (0), activites_proposables [{id, nom}] (the active sessions of the hub), code (null). " \
+                     "Writes go through POST /academio/promo_codes."
+      } },
+      "/my/academy/codes-promo/{id}" => { "get" => {
+        "summary" => "The form of one Academy promo code of the current hub (404 for a code of another hub). Requires academio. " \
+                     "As /my/academy/codes-promo/nouveau, with code {id, code, libelle, genre (percent|amount|price), pourcentage, montant_retire (euros), prix_cible (euros), " \
+                     "du, au (dates or empty), max_utilisations, actif, activites [project ids], supprimable (false once registrations cite it: deactivate instead)} and utilisations. " \
+                     "Writes go through PATCH and DELETE /academio/promo_codes/{id}.",
+        "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
+      } },
       # v2 : Semisto Experience de l'Academy, lentille `academio`.
       "/my/academy/experience" => { "get" => {
         "summary" => "The Semisto Experience calendar of the current hub, as the v1 /academio/experience screen reads it. Same guard: the academio lens " \
                      "(scope academio, re-read on each request); 403 insufficient_scope without it. onglets, sous_onglets (lens tabs, v2 url when it exists), " \
-                     "volets [{cle, libelle, url}] (dates in v2; trainers, agreement, shares and conversations are v1 urls), annee, annees, " \
-                     "types [{id, nom}] (training types marked Experience; empty: nothing to open), lieux [{id, nom}], liens {types (v1 url)}, " \
+                     "volets [{cle, libelle, url}] (React urls), annee, annees, " \
+                     "types [{id, nom}] (training types marked Experience; empty: nothing to open), lieux [{id, nom}], liens {types (React url)}, " \
                      "deuxiemes_samedis (true when the year can still get its second Saturdays), modele {date, debut, fin, type_id, lieu_id} (the slot form defaults), " \
                      "dates [{id, date, debut, fin, etat (open|deadline_passed|past|closed|assigned), etat_libelle, theme, lieu, propositions (submitted, " \
                      "0 once assigned), session {nom} or null, date_limite (while open or deadline passed), url}]. The gestures go through " \
@@ -4540,7 +4760,7 @@ class OpenapiGenerator
                      "session {nom, url} or null, session_retenue {proposition_id, titre, annulee_le, annulable, inscrits, minimum, sous_minimum} or null, " \
                      "propositions [{id, titre, formateur, adhesion {cle, libelle}, statut, statut_libelle, resume, details [{libelle, texte}], minimum, maximum, " \
                      "prix_cents, frais_cents, frais [{libelle, montant_cents}], remuneration, facturation_nom, facturation_numero, contact (the email only when " \
-                     "the trainer shows it), telephone, convention, minimum_reglable, retenable, declinable}], supprimable (no proposal yet), liens {calendrier, v1}. " \
+                     "the trainer shows it), telephone, convention, minimum_reglable, retenable, declinable}], supprimable (no proposal yet), liens {calendrier}. " \
                      "The gestures go through PATCH/DELETE /academio/experience_slots/{id}, PATCH /academio/experience_proposals/{id}, " \
                      "POST /academio/experience_proposals/{id}/select, /decline and /cancel.",
         "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
@@ -4593,6 +4813,11 @@ class OpenapiGenerator
                                                    "directs (read ones), aucun_canal, aucun_direct, gardes_a_traiter, fils_non_lus (null without threads). " \
                                                    "A channel line: lieu canal, id (recording id of the Campfire), nom, projet_id, non_lus, sourdine; " \
                                                    "a direct line: lieu direct, id, nom, groupe, participants, couverture (or null), non_lus, sourdine. Requires projecto." } },
+      "/my/reading-queue" => { "get" => { "summary" => "The « À lire » block of the projects home (v1 projects#index), in the current hub (X-Hub-Id, sinon the session's): " \
+                                                       "what is waiting for the bearer, from the same measure as the header ball (ReadingQueue; muted channels excluded). " \
+                                                       "reading_queue {hub {id, name}, total (rows waiting), conversations (at most 8: id, nom, groupe, participants [{id, name}], couverture (or null), non_lus, auteur, extrait (90 characters of plain text, null for a file), at), " \
+                                                       "conversations_autres (more than shown), salons (at most 8: id (recording id of the Campfire), projet {id, name}, non_lus, auteur, extrait, at), salons_autres}. " \
+                                                       "Live updates: the MessagerieChannel « colonne » signal. Requires projecto." } },
       "/my/messaging/channels/{id}" => { "get" => {
         "summary" => "A channel (id = Campfire recording id, openable in the hub, not trashed, tool not disabled; 404 otherwise): " \
                      "conversation {lieu, id, nom, projet, archive, lecture_seule; for a direct conversation also groupe, nom_du_groupe, participants, couverture (the group's cover image, 96 px, or null)}, messages in the main flow, oldest first " \
@@ -5067,6 +5292,9 @@ class OpenapiGenerator
               "description" => "Hub admins only — 403 time_tracking_admin_only otherwise." },
             { "name" => "pole_id", "in" => "query", "schema" => { "type" => "integer", "nullable" => true },
               "description" => "The project's pole — an id from GET /poles (same hub; another hub's pole is 422). Empty clears it." },
+            { "name" => "folder_id", "in" => "query", "schema" => { "type" => "integer", "nullable" => true },
+              "description" => "The project's folder: an id from GET /folders (same hub; another hub's folder is a 404). Empty takes the project out of its folder. " \
+                               "Project admins and hub admins only (403 project_admins_only otherwise)." },
             { "name" => "featured", "in" => "query", "schema" => { "type" => "boolean" },
               "description" => "Featured on the hub's home page, between the HQ band and the folders. " \
                                "Hub admins only — 403 featured_admin_only otherwise." },
@@ -5205,6 +5433,12 @@ class OpenapiGenerator
                                    "impersonated person can leave from any screen). Screen only (403 screen_only); 409 not_impersonating. " \
                                    "Answers {redirect, message}." }
       },
+      "/my/current_hub" => {
+        "put" => { "summary" => "Choose the hub of the screen session (v1 POST /hubs/{id}/switch): hub_id, a hub the person belongs to (404 not_a_member, nothing is " \
+                                "set). The hub-scoped screens (Hub settings, Administratif, Academy) read it. Screen only: a Bearer token gets 403 screen_only " \
+                                "(its hub is its token's, or X-Hub-Id). Answers {current_hub {id, name}}.",
+                   "parameters" => [ { "name" => "hub_id", "in" => "query", "required" => true, "schema" => { "type" => "integer" } } ] }
+      },
       "/impersonation/banner" => {
         "patch" => { "summary" => "Collapse or expand the impersonation banner (the same session state as v1). Screen only; 409 " \
                                   "not_impersonating. Answers {collapsed}." }
@@ -5217,7 +5451,7 @@ class OpenapiGenerator
       # ISC-621 : les savoirs et dépôts GLOBAUX de Nova (v1 /network/nova_skills).
       "/network/nova_skills" => {
         "get" => { "summary" => "Global Nova knowledge for the v2 screen (as v1 /network/nova_skills): network_nova {skills [{id, title, usage, " \
-                                "enabled, updated_on, body_html, v1_edit_url (the v1 edit address when the body holds attachments, else null)}], " \
+                                "enabled, updated_on, body_html, body_source_html (the source with attached files described, for the editor; null when the body holds an element the editor cannot keep)}], " \
                                 "repos [{id, url, enabled, has_token (never the token)}], max_body}. Inherited by every hub. Screen session only (403 screen_only for a Bearer token), superadmin; body_html is sanitized." },
         "post" => { "summary" => "Create a global Nova skill. Body: {nova_skill: {title, usage, enabled, body}}. 422 invalid. Screen session only " \
                                  "(403 screen_only for a Bearer token), superadmin." }

@@ -1,5 +1,5 @@
 import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { attendreFocus } from "../../test/attentes";
 import { renderPage } from "../../test/hubSettings";
 import { repondreSommaireVide } from "../../test/sommaireVide";
@@ -38,9 +38,17 @@ const barre = {
 };
 
 describe("Frise, Finances et Collines du hub", () => {
+  // Le centre de la frise est « aujourd'hui » : on fige l'horloge (Date seule, les minuteries restent réelles
+  // pour waitFor), sinon les dates attendues glissent d'un jour chaque nuit.
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-12-09T12:00:00Z"));
+  });
+
   afterEach(() => {
     cleanup();
     vi.unstubAllGlobals();
+    vi.useRealTimers();
   });
 
   it("frise : une ligne par projet, jalons en texte, repère d'aujourd'hui, fenêtre", async () => {
@@ -128,7 +136,7 @@ describe("Frise, Finances et Collines du hub", () => {
     expect(urls[0]).toBe("/api/v1/reports/finance?year=2026");
     expect(screen.getByTestId("finances-recettes").textContent).toMatch(/^1 000,00 €$/);
     expect(screen.getByTestId("finances-solde").textContent).toMatch(/^−30\d?\d?,00 €$/);
-    expect(screen.getByTestId("finances-solde")).toHaveClass("text-danger-700");
+    expect(screen.getByTestId("finances-solde")).toHaveClass("text-ton-erreur");
     expect(within(screen.getByTestId("finances-par-pole")).getByRole("rowheader", { name: "Design Lab" })).toBeInTheDocument();
     expect(within(screen.getByTestId("finances-par-projet")).getByRole("rowheader", { name: "Verger nord" })).toBeInTheDocument();
     expect(screen.getByTestId("finances-sans-pole")).toHaveTextContent("210,00");

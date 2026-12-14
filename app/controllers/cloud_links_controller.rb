@@ -6,6 +6,11 @@ class CloudLinksController < ApplicationController
 
   def new
     @vault = visible_recording!("Vault", params[:vault_id])
+    # Le composeur vit dans l'app React (`RedirectionReact`), sauf pour une session Academy, un
+    # outil éteint, ou un lien ouvert depuis la lentille Academy (`retour=academio`) : la page v1
+    # reste alors servie.
+    return if params[:retour].blank? && redirige_recording_vers_react(@vault)
+
     @cloud_link = CloudLink.new
     @members = @vault.bucket.assignable_users.to_a
   end
@@ -15,6 +20,10 @@ class CloudLinksController < ApplicationController
   # (RecordingRouting). The file itself lives in the external service.
   def show
     @cloud_link = visible_recording!("CloudLink", params[:id])
+    # La page vit dans l'app React (`RedirectionReact`), sauf pour une session Academy ou un
+    # outil éteint : la page v1 reste alors servie.
+    return if redirige_recording_vers_react(@cloud_link)
+
     @comments = @cloud_link.comments.includes(:recordable, :creator) # ISC-365
   end
 

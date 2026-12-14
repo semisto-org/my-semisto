@@ -27,14 +27,14 @@ import { useFocusALArrivee } from "./projet/annonceDArrivee";
 // remboursés vaut aussi ici) et part à la corbeille si le serveur l'accepte ;
 // « Nouveau timesheet » est le panneau v1 de la barre du bas (Semos par défaut).
 
-const focus = "focus-visible:outline-2 focus-visible:outline-brand-600";
+const focus = "focus-visible:outline-2 focus-visible:outline-prune";
 const carte = "rounded-[22px] bg-white shadow-[0_1px_2px_rgba(26,26,26,.04),0_8px_24px_rgba(43,40,64,.06)]";
 const bouton = `inline-flex min-h-11 items-center justify-center rounded-full px-4 text-[15px] font-bold ${focus}`;
-const primaire = `${bouton} bg-brand-600 text-white hover:bg-brand-700 aria-disabled:opacity-60`;
-const secondaire = `${bouton} bg-white text-brand-700 ring-1 ring-inset ring-loam-900/15 hover:bg-loam-900/5`;
-const petit = `inline-flex min-h-11 min-w-11 items-center justify-center rounded-full px-3 text-sm font-bold ring-1 ring-inset ring-loam-900/15 no-underline hover:bg-loam-900/5 ${focus}`;
-const saisie = `min-h-11 w-full min-w-0 rounded-xl border border-loam-900/20 bg-white px-3 text-[15px] text-loam-900 aria-[invalid=true]:border-danger-600 ${focus}`;
-const etiquette = "text-sm font-bold text-loam-800";
+const primaire = `${bouton} bg-encre text-white hover:bg-encre-douce aria-disabled:opacity-60`;
+const secondaire = `${bouton} bg-white text-prune ring-1 ring-inset ring-encre/15 hover:bg-survol-liste`;
+const petit = `inline-flex min-h-11 min-w-11 items-center justify-center rounded-full px-3 text-sm font-bold ring-1 ring-inset ring-encre/15 no-underline hover:bg-survol-liste ${focus}`;
+const saisie = `min-h-11 w-full min-w-0 rounded-xl border border-filet-champ bg-white px-3 text-[15px] text-encre aria-[invalid=true]:border-alerte ${focus}`;
+const etiquette = "text-sm font-bold text-encre";
 
 const PRESETS: [Preset, string][] = [
   ["month", "Ce mois-ci"],
@@ -44,9 +44,9 @@ const PRESETS: [Preset, string][] = [
 ];
 
 const NATURES: Record<Nature, { libelle: string; teinte: string }> = {
-  billable: { libelle: "Facturable", teinte: "bg-brand-100 text-brand-700" },
-  beyond_package: { libelle: "Facturable · hors forfait", teinte: "bg-brand-50 text-brand-700 ring-1 ring-inset ring-brand-300" },
-  volunteer: { libelle: "Bénévole", teinte: "bg-humus-100 text-humus-700" },
+  billable: { libelle: "Facturable", teinte: "bg-tuile-lavande text-prune" },
+  beyond_package: { libelle: "Facturable · hors forfait", teinte: "bg-tuile-lavande text-prune ring-1 ring-inset ring-prune/40" },
+  volunteer: { libelle: "Bénévole", teinte: "bg-tuile-ble text-ton-attention" },
 };
 
 const HORS_FORFAIT_AIDE = "Il s'agit d'heures que je ne facturerai pas car tout le forfait est épuisé.";
@@ -79,7 +79,7 @@ function useErreurChamp() {
     },
     message: (champ: string) =>
       erreur?.champ === champ ? (
-        <p key={erreur.n} id={`${champ}-erreur`} role="alert" className="m-0 text-sm font-bold text-danger-700">
+        <p key={erreur.n} id={`${champ}-erreur`} role="alert" className="m-0 text-sm font-bold text-alerte">
           {erreur.texte}
         </p>
       ) : null,
@@ -110,7 +110,17 @@ export function MesHeures() {
   const ouvrir = useRef<HTMLButtonElement>(null);
   useFocusALArrivee(requete.data ? "mes-heures" : null, h1);
   const d = requete.data;
-  const [nouveau, setNouveau] = useState(false);
+  // `?projet=` (le bouton « Saisir du temps » du Reporting d'un projet) ouvre « Nouveau timesheet »
+  // déjà réglé sur ce projet.
+  const projetDemande = Number(params.get("projet"));
+  const projetInitial = Number.isInteger(projetDemande) && projetDemande > 0 ? projetDemande : null;
+  // `?nouveau=1` (« Noter des heures » of the My Bar) opens it too, on no project.
+  const [nouveau, setNouveau] = useState(projetInitial !== null || params.get("nouveau") === "1");
+  // Asked again while already here: the address changes, the form opens.
+  const demandeNouveau = params.get("nouveau") === "1";
+  useEffect(() => {
+    if (demandeNouveau) setNouveau(true);
+  }, [demandeNouveau]);
   // Une seule annonce pour la page : enregistré, modifié, supprimé.
   // `useAnnouncer` vide puis remplit la région : un deuxième « enregistré »
   // identique au premier est lu à nouveau.
@@ -119,7 +129,7 @@ export function MesHeures() {
   return (
     <div className="flex min-w-0 max-w-4xl flex-col gap-5 pb-10">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 ref={h1} tabIndex={-1} className="m-0 text-[clamp(2rem,6vw,2.9rem)] font-black leading-tight text-brand-600 focus:outline-none">
+        <h1 ref={h1} tabIndex={-1} className="m-0 text-[clamp(2rem,6vw,2.9rem)] font-black leading-tight text-encre focus:outline-none">
           Mes heures
         </h1>
         <div className="flex flex-wrap gap-2">
@@ -139,6 +149,7 @@ export function MesHeures() {
 
       {nouveau && (
         <NouveauTimesheet
+          projetInitial={projetInitial}
           annoncer={setAnnonce}
           fermer={() => {
             setNouveau(false);
@@ -148,7 +159,7 @@ export function MesHeures() {
       )}
 
       {requete.isPending ? (
-        <p role="status" className="m-0 text-loam-600">
+        <p role="status" className="m-0 text-texte-discret">
           Chargement…
         </p>
       ) : !d ? (
@@ -220,7 +231,7 @@ function Plage({ d, enCours }: { d: MyTimesheets; enCours: boolean }) {
             key={cle}
             to={`?preset=${cle}`}
             aria-current={d.preset === cle ? "page" : undefined}
-            className={`${bouton} no-underline ${d.preset === cle ? "bg-brand-600 text-white" : "bg-white text-loam-700 ring-1 ring-inset ring-loam-900/15 hover:bg-loam-900/5"}`}
+            className={`${bouton} no-underline ${d.preset === cle ? "bg-encre text-white" : "bg-white text-encre-douce ring-1 ring-inset ring-encre/15 hover:bg-survol-liste"}`}
           >
             {libelle}
           </Link>
@@ -233,7 +244,7 @@ function Plage({ d, enCours }: { d: MyTimesheets; enCours: boolean }) {
           Afficher
         </button>
       </form>
-      <p role="status" className="m-0 text-sm text-loam-600" data-testid="mes-heures-etat">
+      <p role="status" className="m-0 text-sm text-texte-discret" data-testid="mes-heures-etat">
         {enCours ? "Chargement…" : `${d.entries.length} ligne${d.entries.length > 1 ? "s" : ""} du ${dateCourte(d.from)} au ${dateCourte(d.to)}`}
       </p>
     </div>
@@ -248,45 +259,45 @@ function ParProjet({ d }: { d: MyTimesheets }) {
   const volumes = (dans: number, hors: number, benevole: number) => (
     <dl className="m-0 grid grid-cols-1 gap-1 text-sm min-[380px]:grid-cols-3">
       <div>
-        <dt className="text-loam-600">Dans le forfait</dt>
-        <dd className="m-0 font-bold text-brand-700">{heures(dans)}</dd>
+        <dt className="text-texte-discret">Dans le forfait</dt>
+        <dd className="m-0 font-bold text-prune">{heures(dans)}</dd>
       </div>
       <div>
-        <dt className="text-loam-600">Hors forfait</dt>
-        <dd className="m-0 font-bold text-brand-700">{heures(hors)}</dd>
+        <dt className="text-texte-discret">Hors forfait</dt>
+        <dd className="m-0 font-bold text-prune">{heures(hors)}</dd>
       </div>
       <div>
-        <dt className="text-loam-600">Bénévole</dt>
-        <dd className="m-0 font-bold text-loam-700">{heures(benevole)}</dd>
+        <dt className="text-texte-discret">Bénévole</dt>
+        <dd className="m-0 font-bold text-encre-douce">{heures(benevole)}</dd>
       </div>
     </dl>
   );
   return (
     <section aria-labelledby="mes-heures-par-projet" className={`${carte} flex min-w-0 flex-col gap-3 p-5 sm:p-6`}>
-      <h2 id="mes-heures-par-projet" className="m-0 text-lg font-black text-loam-900">
+      <h2 id="mes-heures-par-projet" className="m-0 text-lg font-black text-encre">
         Par projet
       </h2>
       <ul className="m-0 flex list-none flex-col gap-4 p-0">
         {d.by_project.map((p) => (
-          <li key={p.project_id} className="flex min-w-0 flex-col gap-2 border-b border-loam-900/5 pb-4 last:border-0 last:pb-0" data-testid="mes-heures-projet">
+          <li key={p.project_id} className="flex min-w-0 flex-col gap-2 border-b border-encre/5 pb-4 last:border-0 last:pb-0" data-testid="mes-heures-projet">
             <div className="flex min-w-0 flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-              <h3 className="m-0 min-w-0 text-base font-bold text-loam-900 [overflow-wrap:anywhere]">{p.name}</h3>
-              <span className="text-lg font-black text-loam-900">{heures(p.hours)}</span>
+              <h3 className="m-0 min-w-0 text-base font-bold text-encre [overflow-wrap:anywhere]">{p.name}</h3>
+              <span className="text-lg font-black text-encre">{heures(p.hours)}</span>
             </div>
             <div className="w-full max-w-56" aria-hidden="true">
-              <div className="flex h-1.5 overflow-hidden rounded-full bg-loam-900/10" style={{ width: `${max > 0 ? (p.hours / max) * 100 : 0}%` }}>
+              <div className="flex h-1.5 overflow-hidden rounded-full bg-encre/10" style={{ width: `${max > 0 ? (p.hours / max) * 100 : 0}%` }}>
                 {(
                   [
-                    [p.within_package_hours, "bg-brand-600"],
-                    [p.beyond_package_hours, "bg-brand-300"],
-                    [p.volunteer_hours, "bg-humus-300"],
+                    [p.within_package_hours, "bg-encre"],
+                    [p.beyond_package_hours, "bg-data-recettes"],
+                    [p.volunteer_hours, "bg-data-depenses"],
                   ] as const
                 ).map(([h, teinte]) => (h > 0 && p.hours > 0 ? <span key={teinte} className={`block ${teinte}`} style={{ width: `${(h / p.hours) * 100}%` }} /> : null))}
               </div>
             </div>
             {volumes(p.within_package_hours, p.beyond_package_hours, p.volunteer_hours)}
             {p.reporting_url && (
-              <a href={p.reporting_url} className={`inline-flex min-h-11 w-fit items-center text-sm font-bold text-brand-700 underline ${focus}`}>
+              <a href={p.reporting_url} className={`inline-flex min-h-11 w-fit items-center text-sm font-bold text-prune underline ${focus}`}>
                 Reporting du projet {p.name}
               </a>
             )}
@@ -294,10 +305,10 @@ function ParProjet({ d }: { d: MyTimesheets }) {
         ))}
       </ul>
       {d.by_project.length > 1 && (
-        <div className="flex min-w-0 flex-col gap-2 border-t border-loam-900/10 pt-4" data-testid="mes-heures-total">
+        <div className="flex min-w-0 flex-col gap-2 border-t border-encre/10 pt-4" data-testid="mes-heures-total">
           <div className="flex flex-wrap items-baseline justify-between gap-x-3">
-            <h3 className="m-0 text-base font-black uppercase tracking-wide text-loam-700">Total</h3>
-            <span className="text-lg font-black text-loam-900">{heures(d.ratio.total_hours)}</span>
+            <h3 className="m-0 text-base font-black uppercase tracking-wide text-encre-douce">Total</h3>
+            <span className="text-lg font-black text-encre">{heures(d.ratio.total_hours)}</span>
           </div>
           {volumes(d.ratio.within_package_hours, d.ratio.beyond_package_hours, d.ratio.volunteer_hours)}
         </div>
@@ -328,7 +339,7 @@ function Detail({ entries, annoncer, repli }: { entries: TimesheetEntry[]; annon
 
   if (entries.length === 0) {
     return (
-      <p className={`${carte} m-0 p-5 text-loam-700`} data-testid="mes-heures-vide">
+      <p className={`${carte} m-0 p-5 text-encre-douce`} data-testid="mes-heures-vide">
         Aucun temps enregistré sur cette période.
       </p>
     );
@@ -337,7 +348,7 @@ function Detail({ entries, annoncer, repli }: { entries: TimesheetEntry[]; annon
   for (const e of entries) mois.set(e.worked_on.slice(0, 7), [...(mois.get(e.worked_on.slice(0, 7)) ?? []), e]);
   return (
     <section aria-labelledby="mes-heures-detail" className="flex min-w-0 flex-col gap-4">
-      <h2 id="mes-heures-detail" className="m-0 text-lg font-black text-loam-900">
+      <h2 id="mes-heures-detail" className="m-0 text-lg font-black text-encre">
         Le détail
       </h2>
       {[...mois.entries()].map(([cle, lignes]) => {
@@ -348,13 +359,13 @@ function Detail({ entries, annoncer, repli }: { entries: TimesheetEntry[]; annon
         return (
           <section key={cle} aria-labelledby={`mois-${cle}`} className={`${carte} flex min-w-0 flex-col p-2`} data-testid="mes-heures-mois">
             <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 px-3 pb-1 pt-2">
-              <h3 id={`mois-${cle}`} className="m-0 text-base font-bold text-loam-900 first-letter:uppercase">
-                {nomMois} <span className="text-sm font-normal text-loam-600">· {lignes.length} ligne{lignes.length > 1 ? "s" : ""}</span>
+              <h3 id={`mois-${cle}`} className="m-0 text-base font-bold text-encre first-letter:uppercase">
+                {nomMois} <span className="text-sm font-normal text-texte-discret">· {lignes.length} ligne{lignes.length > 1 ? "s" : ""}</span>
               </h3>
-              <p className="m-0 text-sm text-loam-700" data-testid="mes-heures-sous-total">
-                <span className="font-bold text-brand-700">{heures(facturables)} facturables</span>
+              <p className="m-0 text-sm text-encre-douce" data-testid="mes-heures-sous-total">
+                <span className="font-bold text-prune">{heures(facturables)} facturables</span>
                 {" · "}
-                <span className="font-bold text-humus-700">{heures(benevoles)} bénévoles</span>
+                <span className="font-bold text-ton-attention">{heures(benevoles)} bénévoles</span>
                 {` · ${km} km`}
               </p>
             </div>
@@ -424,22 +435,22 @@ function Ligne({
     });
 
   return (
-    <li className="flex min-w-0 flex-col gap-2 border-t border-loam-900/5 px-3 py-2" data-testid="mes-heures-ligne">
+    <li className="flex min-w-0 flex-col gap-2 border-t border-encre/5 px-3 py-2" data-testid="mes-heures-ligne">
       <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
         <div className="flex min-w-0 flex-1 basis-52 flex-col">
-          <span className="text-sm text-loam-600">
+          <span className="text-sm text-texte-discret">
             {date}
-            {l.project && <> · <span className="font-bold text-loam-900 [overflow-wrap:anywhere]">{l.project.name}</span></>}
+            {l.project && <> · <span className="font-bold text-encre [overflow-wrap:anywhere]">{l.project.name}</span></>}
           </span>
-          {l.description && <span className="text-[15px] text-loam-800 [overflow-wrap:anywhere]">{l.description}</span>}
+          {l.description && <span className="text-[15px] text-encre [overflow-wrap:anywhere]">{l.description}</span>}
         </div>
         <span className={`rounded-md px-1.5 text-xs font-bold leading-5 ${n.teinte}`}>{n.libelle}</span>
         {l.kilometers > 0 && (
-          <span className="text-sm text-loam-700">
-            {l.kilometers} km{l.kilometers_locked && <span className="text-loam-600"> (déjà remboursés dans une note de frais)</span>}
+          <span className="text-sm text-encre-douce">
+            {l.kilometers} km{l.kilometers_locked && <span className="text-texte-discret"> (déjà remboursés dans une note de frais)</span>}
           </span>
         )}
-        <span className="min-w-14 text-right text-base font-bold tabular-nums text-loam-900">{heures(l.hours)}</span>
+        <span className="min-w-14 text-right text-base font-bold tabular-nums text-encre">{heures(l.hours)}</span>
         <span className="flex gap-2">
           <button
             ref={modifier}
@@ -448,7 +459,7 @@ function Ligne({
             aria-expanded={mode === "modifier"}
             aria-label={`Modifier ${nom}`}
             onClick={() => setMode((m) => (m === "modifier" ? "lire" : "modifier"))}
-            className={`${petit} text-brand-700`}
+            className={`${petit} text-prune`}
           >
             Modifier
           </button>
@@ -459,7 +470,7 @@ function Ligne({
               aria-expanded={mode === "supprimer"}
               aria-label={`Supprimer ${nom}`}
               onClick={() => setMode((m) => (m === "supprimer" ? "lire" : "supprimer"))}
-              className={`${petit} text-loam-700`}
+              className={`${petit} text-encre-douce`}
             >
               Supprimer
             </button>
@@ -467,7 +478,7 @@ function Ligne({
         </span>
       </div>
       {refus && mode === "lire" && (
-        <p key={refus.n} role="alert" className="m-0 text-sm font-bold text-danger-700">
+        <p key={refus.n} role="alert" className="m-0 text-sm font-bold text-alerte">
           {refus.texte}
         </p>
       )}
@@ -572,7 +583,7 @@ function Correction({ l, fermer, corrige }: { l: TimesheetEntry; fermer: () => v
           fermer();
         }
       }}
-      aria-label={`Modifier la ligne du ${dateCourte(l.worked_on)}`} className="grid min-w-0 gap-3 rounded-xl bg-loam-50 p-3 sm:grid-cols-2" data-testid="mes-heures-correction">
+      aria-label={`Modifier la ligne du ${dateCourte(l.worked_on)}`} className="grid min-w-0 gap-3 rounded-xl bg-fond-vide p-3 sm:grid-cols-2" data-testid="mes-heures-correction">
       {champ("worked_on", "Date", <input ref={premier} id={ids.worked_on} type="date" value={v.worked_on} onChange={(e) => changer("worked_on", e.target.value)} {...erreurs.decrit(ids.worked_on)} className={saisie} />)}
       {champ("hours", "Heures", <input id={ids.hours} type="text" inputMode="decimal" autoComplete="off" value={v.hours} onChange={(e) => changer("hours", e.target.value)} {...erreurs.decrit(ids.hours)} className={saisie} />)}
       {champ(
@@ -599,10 +610,10 @@ function Correction({ l, fermer, corrige }: { l: TimesheetEntry; fermer: () => v
             readOnly={l.kilometers_locked}
             onChange={(e) => changer("kilometers", e.target.value)}
             {...erreurs.decrit(ids.kilometers, l.kilometers_locked ? `${ids.kilometers}-verrou` : undefined)}
-            className={`${saisie} read-only:bg-loam-100 read-only:text-loam-600`}
+            className={`${saisie} read-only:bg-fond-vide read-only:text-encre-douce`}
           />
           {l.kilometers_locked && (
-            <p id={`${ids.kilometers}-verrou`} className="m-0 text-sm text-loam-600">
+            <p id={`${ids.kilometers}-verrou`} className="m-0 text-sm text-texte-discret">
               {KM_VERROU}
             </p>
           )}
@@ -610,7 +621,7 @@ function Correction({ l, fermer, corrige }: { l: TimesheetEntry; fermer: () => v
       )}
       {champ("description", "Notes ou phase", <input id={ids.description} type="text" value={v.description} onChange={(e) => changer("description", e.target.value)} {...erreurs.decrit(ids.description)} className={saisie} />, true)}
       {general && (
-        <p key={general.n} role="alert" className="m-0 text-sm font-bold text-danger-700 sm:col-span-2">
+        <p key={general.n} role="alert" className="m-0 text-sm font-bold text-alerte sm:col-span-2">
           {general.texte}
         </p>
       )}
@@ -621,7 +632,7 @@ function Correction({ l, fermer, corrige }: { l: TimesheetEntry; fermer: () => v
         <button type="button" onClick={fermer} className={secondaire}>
           Annuler
         </button>
-        <Link to={`/timesheets/${l.id}/edit`} className={`inline-flex min-h-11 items-center text-sm font-bold text-brand-700 underline ${focus}`}>
+        <Link to={`/timesheets/${l.id}/edit`} className={`inline-flex min-h-11 items-center text-sm font-bold text-prune underline ${focus}`}>
           Phase et autres réglages (écran complet)
         </Link>
       </div>
@@ -632,13 +643,13 @@ function Correction({ l, fermer, corrige }: { l: TimesheetEntry; fermer: () => v
 // « Nouveau timesheet » : le panneau v1 de la barre du bas (#770). Pas de projet
 // présélectionné (2026-09-06), Semos par défaut (2026-10-28), la case « hors
 // forfait » seulement sur du facturable, et ce qui est déjà saisi aujourd'hui.
-function NouveauTimesheet({ annoncer, fermer }: { annoncer: (t: string) => void; fermer: () => void }) {
+function NouveauTimesheet({ annoncer, fermer, projetInitial }: { annoncer: (t: string) => void; fermer: () => void; projetInitial: number | null }) {
   const formulaire = useTimesheetForm(true);
   const f = formulaire.data;
   return (
     <section id="nouveau-timesheet" aria-labelledby="nouveau-timesheet-titre" className={`${carte} flex min-w-0 flex-col gap-4 p-5 sm:p-6`} data-testid="nouveau-timesheet">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 id="nouveau-timesheet-titre" className="m-0 text-lg font-black text-loam-900">
+        <h2 id="nouveau-timesheet-titre" className="m-0 text-lg font-black text-encre">
           Nouveau timesheet
         </h2>
         <button type="button" onClick={fermer} className={secondaire}>
@@ -646,7 +657,7 @@ function NouveauTimesheet({ annoncer, fermer }: { annoncer: (t: string) => void;
         </button>
       </div>
       {formulaire.isPending ? (
-        <p role="status" className="m-0 text-loam-600">
+        <p role="status" className="m-0 text-texte-discret">
           Chargement…
         </p>
       ) : !f ? (
@@ -658,18 +669,18 @@ function NouveauTimesheet({ annoncer, fermer }: { annoncer: (t: string) => void;
         </div>
       ) : (
         <>
-          <div role="note" className="rounded-xl bg-loam-50 p-3 text-sm" data-testid="nouveau-timesheet-terranova">
-            <p className="m-0 font-bold text-loam-800">Projets de design</p>
-            <p className="m-0 text-loam-700">Les heures prestées sur les projets de design peuvent désormais être enregistrées directement dans Terranova.</p>
+          <div role="note" className="rounded-xl bg-fond-vide p-3 text-sm" data-testid="nouveau-timesheet-terranova">
+            <p className="m-0 font-bold text-encre">Projets de design</p>
+            <p className="m-0 text-encre-douce">Les heures prestées sur les projets de design peuvent désormais être enregistrées directement dans Terranova.</p>
             {/* Comme en v1 : Terranova s'ouvre dans un nouvel onglet, et le lien le dit. */}
-            <a href={f.designer_url} target="_blank" rel="noopener" className={`inline-flex min-h-11 items-center font-bold text-brand-700 underline ${focus}`}>
+            <a href={f.designer_url} target="_blank" rel="noopener" className={`inline-flex min-h-11 items-center font-bold text-prune underline ${focus}`}>
               Pointer dans Terranova<span className="sr-only"> (nouvel onglet)</span>
             </a>
           </div>
           {f.today_entries.length > 0 && (
             <div className="flex min-w-0 flex-col gap-1" data-testid="nouveau-timesheet-aujourdhui">
-              <h3 className="m-0 text-sm font-bold text-loam-800">Déjà enregistré aujourd'hui</h3>
-              <ul className="m-0 flex list-none flex-col gap-1 p-0 text-sm text-loam-700">
+              <h3 className="m-0 text-sm font-bold text-encre">Déjà enregistré aujourd'hui</h3>
+              <ul className="m-0 flex list-none flex-col gap-1 p-0 text-sm text-encre-douce">
                 {f.today_entries.map((t) => (
                   <li key={t.id} className="flex min-w-0 flex-wrap gap-x-2">
                     <span className="min-w-0 [overflow-wrap:anywhere]">{t.project}</span>
@@ -681,11 +692,11 @@ function NouveauTimesheet({ annoncer, fermer }: { annoncer: (t: string) => void;
             </div>
           )}
           {f.groups.length === 0 ? (
-            <p className="m-0 text-loam-700" data-testid="nouveau-timesheet-aucun-projet">
+            <p className="m-0 text-encre-douce" data-testid="nouveau-timesheet-aucun-projet">
               Aucun projet n'a le suivi du temps activé ici.
             </p>
           ) : (
-            <Saisie f={f} annoncer={annoncer} />
+            <Saisie f={f} annoncer={annoncer} projetInitial={projetInitial} />
           )}
         </>
       )}
@@ -693,12 +704,15 @@ function NouveauTimesheet({ annoncer, fermer }: { annoncer: (t: string) => void;
   );
 }
 
-function Saisie({ f, annoncer }: { f: TimesheetForm; annoncer: (t: string) => void }) {
+function Saisie({ f, annoncer, projetInitial }: { f: TimesheetForm; annoncer: (t: string) => void; projetInitial: number | null }) {
   const id = useId();
   const ids = { worked_on: `${id}-date`, project: `${id}-projet`, hours: `${id}-heures`, kilometers: `${id}-km`, description: `${id}-note`, nature: `${id}-nature` };
   const vide = { hours: "", kilometers: "", description: "", facturable: false, horsForfait: false };
   const [worked, setWorked] = useState(f.today);
-  const [projet, setProjet] = useState("");
+  // Un projet demandé dans l'adresse n'est retenu que s'il a le suivi du temps activé ici (il est dans la liste).
+  const projetDemandeConnu = projetInitial !== null && f.groups.some((g) => g.projects.some((p) => p.id === projetInitial));
+  const projetIntrouvable = projetInitial !== null && !projetDemandeConnu;
+  const [projet, setProjet] = useState(() => (projetDemandeConnu ? String(projetInitial) : ""));
   const [filtre, setFiltre] = useState("");
   const [v, setV] = useState(vide);
   const erreurs = useErreurChamp();
@@ -787,6 +801,11 @@ function Saisie({ f, annoncer }: { f: TimesheetForm; annoncer: (t: string) => vo
         {erreurs.message(ids.kilometers)}
       </div>
 
+      {projetIntrouvable && (
+        <p role="alert" className="m-0 text-sm font-bold text-alerte sm:col-span-3" data-testid="nouveau-timesheet-projet-introuvable">
+          Le projet demandé n'est pas dans ce hub, ou son suivi du temps n'est pas activé : choisis un projet dans la liste.
+        </p>
+      )}
       <div className="flex min-w-0 flex-col gap-1 sm:col-span-3">
         {libelle(`${ids.project}-filtre`, "Chercher un projet")}
         <input
@@ -798,7 +817,7 @@ function Saisie({ f, annoncer }: { f: TimesheetForm; annoncer: (t: string) => vo
           aria-describedby={`${ids.project}-compte`}
           className={saisie}
         />
-        <p id={`${ids.project}-compte`} role="status" className="m-0 text-sm text-loam-600">
+        <p id={`${ids.project}-compte`} role="status" className="m-0 text-sm text-texte-discret">
           {filtre.trim() ? (montres === 0 ? "Aucun projet ne correspond." : `${montres} projet${montres > 1 ? "s" : ""} sur ${total}`) : ""}
         </p>
         <label htmlFor={ids.project} className={`${etiquette} mt-2`}>
@@ -845,7 +864,7 @@ function Saisie({ f, annoncer }: { f: TimesheetForm; annoncer: (t: string) => vo
               [false, "Semos"],
             ] as const
           ).map(([valeur, texte]) => (
-            <label key={texte} className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-full px-4 text-[15px] font-bold ring-1 ring-inset ring-loam-900/15 has-[:checked]:bg-brand-600 has-[:checked]:text-white has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-brand-600">
+            <label key={texte} className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-full px-4 text-[15px] font-bold ring-1 ring-inset ring-encre/15 has-[:checked]:bg-encre has-[:checked]:text-white has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-prune">
               <input
                 type="radio"
                 name={`${id}-nature`}
@@ -859,17 +878,17 @@ function Saisie({ f, annoncer }: { f: TimesheetForm; annoncer: (t: string) => vo
           ))}
         </div>
         {v.facturable && (
-          <label className="flex min-h-11 items-start gap-2 text-[15px] text-loam-800">
+          <label className="flex min-h-11 items-start gap-2 text-[15px] text-encre">
             <input
               type="checkbox"
               checked={v.horsForfait}
               onChange={(e) => setV((x) => ({ ...x, horsForfait: e.target.checked }))}
               aria-describedby={`${id}-hors-forfait-aide`}
-              className="mt-1 h-5 w-5 flex-none accent-brand-600"
+              className="mt-1 h-5 w-5 flex-none accent-prune"
             />
             <span>
               Heures hors forfait client
-              <span id={`${id}-hors-forfait-aide`} className="block text-sm text-loam-600">
+              <span id={`${id}-hors-forfait-aide`} className="block text-sm text-texte-discret">
                 {HORS_FORFAIT_AIDE}
               </span>
             </span>
@@ -879,7 +898,7 @@ function Saisie({ f, annoncer }: { f: TimesheetForm; annoncer: (t: string) => vo
       </fieldset>
 
       {general && (
-        <p key={general.n} role="alert" className="m-0 text-sm font-bold text-danger-700 sm:col-span-3">
+        <p key={general.n} role="alert" className="m-0 text-sm font-bold text-alerte sm:col-span-3">
           {general.texte}
         </p>
       )}

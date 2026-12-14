@@ -1,17 +1,19 @@
-import { useEffect, useId, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router";
 import { ApiError } from "../../api/client";
 import { tailleLisible } from "../../api/envoiDirect";
-import { lienDuDossier, useComposeurDocument, type ComposeurDocument } from "../../api/projectDocument";
-import { TAILLE_MAX, useDeposerFichiers, type ResultatDepot } from "../../api/projectUpload";
+import { lienDuDossierOuDeLaLentille, useComposeurDocument, type ComposeurDocument } from "../../api/projectDocument";
+import { TAILLE_MAX_FICHIER_PROJET as TAILLE_MAX, useDeposerFichiers, type ResultatDepot } from "../../api/projectUpload";
+import { BarreEnvoi } from "./BarreEnvoi";
 import { aide, bouton, carte, champ, Chargement, Entete, etiquette, focus, Introuvable, lienDiscret, useAlerte } from "./ecriture";
 
 // « Envoyer des fichiers » dans un dossier d'un coffre, d'après la v1
 // (uploads#create, #815) : plusieurs fichiers d'un coup, une légende commune.
 // Chaque fichier part seul par l'envoi direct, dans le hub du projet ; un
 // fichier qui échoue n'empêche pas les autres d'arriver, et l'écran nomme
-// ceux qui ne sont pas passés. Le glisser-déposer dans la liste du coffre et
-// les fichiers de plus de 100 Mo restent dans l'ancienne version.
+// ceux qui ne sont pas passés. Les gros fichiers (jusqu'à 5 Go, le plafond de la
+// v1) partent aussi par l'envoi direct, avec leur progression et un bouton pour
+// annuler. Le glisser-déposer sur la liste du dossier (`DepotSurLaListe`) prend le même chemin d'envoi.
 
 const raison = (code: string) =>
   code === "too_large" ? `plus de ${tailleLisible(TAILLE_MAX)}` : code === "read_only_project" ? "projet en lecture seule" : "envoi interrompu";
@@ -31,7 +33,7 @@ export function EnvoyerFichiers() {
   const h1 = useRef<HTMLHeadingElement>(null);
   useEffect(() => h1.current?.focus(), []);
   const c = requete.data;
-  const retour = c ? lienDuDossier(projetId, c.vault.id) : `/projets/${projetId}/documents`;
+  const retour = c ? lienDuDossierOuDeLaLentille(projetId, c.vault.id, params) : `/projets/${projetId}/documents`;
   const refus = requete.error instanceof ApiError ? requete.error : null;
 
   return (
@@ -70,6 +72,16 @@ function Formulaire({ projetId, retour, composeur }: { projetId: number; retour:
   const [fichiers, setFichiers] = useState<File[]>([]);
   const [legende, setLegende] = useState("");
   const [progres, setProgres] = useState<number[]>([]);
+  const [preparation, setPreparation] = useState<boolean[]>([]);
+  const [annonce, setAnnonce] = useState("");
+  const arret = useRef<AbortController | null>(null);
+  const minuteur = useRef<number | undefined>(undefined);
+  const annoncer = useCallback((t: string) => {
+    setAnnonce("");
+    window.clearTimeout(minuteur.current);
+    minuteur.current = window.setTimeout(() => setAnnonce(t), 50);
+  }, []);
+  useEffect(() => () => window.clearTimeout(minuteur.current), []);
   const [erreur, setErreur] = useState<string | null>(null);
   const [nErreur, setNErreur] = useState(0);
   const [alerte, setAlerte, nAlerte] = useAlerte();
@@ -83,7 +95,7 @@ function Formulaire({ projetId, retour, composeur }: { projetId: number; retour:
       fichiers.length === 0
         ? "Choisis au moins un fichier."
         : tropLourds.length > 0
-          ? `Retire ${tropLourds.length === 1 ? "le fichier" : "les fichiers"} de plus de ${tailleLisible(TAILLE_MAX)}, ou envoie-les dans l'ancienne version.`
+          ? `Retire ${tropLourds.length === 1 ? "le fichier" : "les fichiers"} de plus de ${tailleLisible(TAILLE_MAX)} : c'est le maximum pour un fichier du projet.`
           : null;
     setAlerte(null);
     if (refus) {
@@ -94,13 +106,18 @@ function Formulaire({ projetId, retour, composeur }: { projetId: number; retour:
     }
     setErreur(null);
     setProgres(fichiers.map(() => 0));
+    setPreparation(fichiers.map(() => true));
+    const controle = new AbortController();
+    arret.current = controle;
     deposer.mutate(
       {
         vaultId: composeur.vault.id,
         hubId: composeur.project.hub_id,
         fichiers,
         caption: legende.trim(),
+        signal: controle.signal,
         progres: (i, x) => setProgres((p) => p.map((v, j) => (j === i ? x : v))),
+        etape: (i, t) => setPreparation((p) => p.map((v, j) => (j === i ? t === "empreinte" : v))),
       },
       {
         onSuccess: (r) => {
@@ -110,18 +127,27 @@ function Formulaire({ projetId, retour, composeur }: { projetId: number; retour:
           }
           setAlerte(rates(r.echecs));
         },
-        onError: (err) =>
+        onError: (err) => {
+          if (controle.signal.aborted) {
+            annoncer("Envoi annulé. Aucun fichier n'a été ajouté.");
+            champFichiers.current?.focus();
+            return;
+          }
           setAlerte(
             err instanceof ApiError && err.code === "read_only_project"
               ? "Tu lis ce projet sans pouvoir y écrire."
               : "Les fichiers n'ont pas pu être envoyés. Réessaie.",
-          ),
+          );
+        },
       },
     );
   };
 
   return (
     <form noValidate onSubmit={envoyer} className={`${carte} flex flex-col gap-5`}>
+      <p role="status" className="sr-only">
+        {annonce}
+      </p>
       <div className="flex flex-col gap-1">
         <label htmlFor={`${ids}-fichiers`} className={etiquette}>
           Fichiers
@@ -153,7 +179,7 @@ function Formulaire({ projetId, retour, composeur }: { projetId: number; retour:
           Plusieurs fichiers d'un coup, {tailleLisible(TAILLE_MAX)} au plus chacun.
         </p>
         {erreur && (
-          <p key={nErreur} id={`${ids}-erreur`} role="alert" className="m-0 text-sm font-bold text-red-700">
+          <p key={nErreur} id={`${ids}-erreur`} role="alert" className="m-0 text-sm font-bold text-alerte">
             {erreur}
           </p>
         )}
@@ -162,15 +188,15 @@ function Formulaire({ projetId, retour, composeur }: { projetId: number; retour:
       {fichiers.length > 0 && (
         <ul aria-label="Fichiers choisis" className="m-0 flex list-none flex-col gap-2 p-0">
           {fichiers.map((f, i) => (
-            <li key={`${f.name}-${i}`} className="flex flex-col gap-1 rounded-xl border border-loam-200 bg-loam-50 px-3 py-2 text-sm">
+            <li key={`${f.name}-${i}`} className="flex flex-col gap-1 rounded-xl border border-encre/10 bg-fond-vide px-3 py-2 text-sm">
               <span className="flex flex-wrap justify-between gap-x-3">
-                <span className="min-w-0 font-bold text-loam-800 [overflow-wrap:anywhere]">{f.name}</span>
-                <span className={f.size > TAILLE_MAX ? "font-bold text-red-700" : "text-loam-600"}>
+                <span className="min-w-0 font-bold text-encre [overflow-wrap:anywhere]">{f.name}</span>
+                <span className={f.size > TAILLE_MAX ? "font-bold text-alerte" : "text-texte-discret"}>
                   {tailleLisible(f.size)}
                   {f.size > TAILLE_MAX && ` : plus de ${tailleLisible(TAILLE_MAX)}`}
                 </span>
               </span>
-              {occupe && <progress value={progres[i] ?? 0} max={1} aria-label={`Envoi de ${f.name}`} className="w-full" />}
+              {occupe && <BarreEnvoi nom={f.name} fraction={progres[i] ?? 0} preparation={preparation[i] ?? false} annoncer={annoncer} />}
             </li>
           ))}
         </ul>
@@ -178,22 +204,28 @@ function Formulaire({ projetId, retour, composeur }: { projetId: number; retour:
 
       <div className="flex flex-col gap-1">
         <label htmlFor={`${ids}-legende`} className={etiquette}>
-          Légende <span className="font-normal text-loam-600">(facultative, pour tous ces fichiers)</span>
+          Légende <span className="font-normal text-texte-discret">(facultative, pour tous ces fichiers)</span>
         </label>
         <input id={`${ids}-legende`} type="text" value={legende} onChange={(e) => setLegende(e.target.value)} readOnly={occupe} className={champ} />
       </div>
 
       <div className="flex flex-col gap-3">
         <div className="flex flex-wrap items-center gap-3">
-          <button type="submit" aria-disabled={occupe || undefined} className={`${bouton} bg-brand-600 text-white aria-disabled:opacity-60`}>
+          <button type="submit" aria-disabled={occupe || undefined} className={`${bouton} bg-encre text-white aria-disabled:opacity-60`}>
             {occupe ? "Envoi…" : "Envoyer"}
           </button>
-          <Link to={retour} className={lienDiscret}>
-            Annuler
-          </Link>
+          {occupe ? (
+            <button type="button" onClick={() => arret.current?.abort()} className={`${bouton} border border-encre/20 bg-white text-encre`}>
+              Annuler l'envoi
+            </button>
+          ) : (
+            <Link to={retour} className={lienDiscret}>
+              Annuler
+            </Link>
+          )}
         </div>
         {alerte && (
-          <p key={nAlerte} role="alert" className="m-0 text-sm font-bold text-red-700">
+          <p key={nAlerte} role="alert" className="m-0 text-sm font-bold text-alerte">
             {alerte}
           </p>
         )}

@@ -65,7 +65,7 @@ const MISSION = {
   id: 7, title: "Tenir la grainothèque", admin: true, member_visible: true, status: { key: "open", label: "À pourvoir" }, category: null, first_step: false,
   v1_href: "/my/missions/7", accomplished: null, assignment: null, photos: [], description_html: "", outcomes: [], indicators: [],
   updates: { can_post: false, post_href: "", items: [] }, details: { duration: "", location: "", remote: false, places: "1 place", envelope: null },
-  referent: null, proposal: null, crest_url: null, team: null, sown: null, interest: null,
+  referent: null, proposal: null, crest_url: null, crest: null, team: null, sown: null, interest: null,
 } as unknown as Mission;
 
 type Appel = { url: string; method: string; body?: unknown };

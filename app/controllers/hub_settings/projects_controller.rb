@@ -23,12 +23,9 @@ module HubSettings
     # 2026-10-28 (Michael) — la liste se range en trois sections : en haut les
     # projets ouverts à tout le hub, puis ceux sur invitation, en bas les
     # archivés (qui gardent ici une porte pour revenir).
+    # Les projets du hub sont en React (`/app/hub/reglages/projets`) ; les gestes restent ici.
     def index
-      @projects = current_hub.projects.active.where(is_template: false)
-                             .includes(:pole, :members).order(:name).to_a
-      @open_projects, @invite_projects = @projects.partition { |p| p.access == "all_access" }
-      @archived_projects = current_hub.projects.where(status: "archived", is_template: false)
-                                      .includes(:pole).order(:name).to_a
+      redirige_vers_react
     end
 
     # Archiver depuis la liste : même transition que le ··· du projet

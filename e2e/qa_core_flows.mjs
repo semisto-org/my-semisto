@@ -152,9 +152,9 @@ const browser = await chromium.launch()
   }
   // L'AGENDA est la vue par défaut (DEFAULT_CALENDAR_VIEW, règle produit) ;
   // la grille mensuelle vit derrière ?view=calendar.
-  await page.goto(`${BASE}/calendar`, { waitUntil: "networkidle" })
+  await page.goto(`${BASE}/calendar?ancienne=1`, { waitUntil: "networkidle" })
   r.cal_agenda_default = await has(page.locator("[data-testid=calendar-agenda]"))
-  await page.goto(`${BASE}/calendar?view=calendar`, { waitUntil: "networkidle" })
+  await page.goto(`${BASE}/calendar?view=calendar&ancienne=1`, { waitUntil: "networkidle" })
   r.cal_grid = await has(page.locator("[data-testid=calendar-grid]"))
   const titre = await page.locator("[data-testid=calendar-title]").innerText().catch(() => "")
   const nav = page.locator('a[href*="month="]').first()
@@ -187,7 +187,7 @@ const browser = await chromium.launch()
       r.m_ct_columns = (await page.locator("[data-testid=card-column]").count()) >= 2
     }
   }
-  await page.goto(`${BASE}/calendar?view=calendar`, { waitUntil: "networkidle" })
+  await page.goto(`${BASE}/calendar?view=calendar&ancienne=1`, { waitUntil: "networkidle" })
   r.m_cal_grid = await has(page.locator("[data-testid=calendar-grid]"))
 
   await ctx.close()

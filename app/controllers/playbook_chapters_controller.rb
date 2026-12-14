@@ -18,6 +18,10 @@ class PlaybookChaptersController < ApplicationController
 
   def edit
     @chapitre = playbook_chapter!(params[:id])
+    # Le formulaire React (`/app/playbook/chapitres/:id/modifier`) garde le descriptif avec ses pièces jointes ; un
+    # descriptif qu'il ne sait pas garder (vidéo, cadre intégré) et `?ancienne=1` gardent le formulaire v1.
+    return if params[:ancienne].blank? && EditeurRiche.relisible_avec_pieces?(@chapitre.recordable.description) && redirige_vers_react(id: @chapitre.id)
+
     load_sommaire
     @membres = current_hub.users.where(kind: "human").par_nom.to_a
   end

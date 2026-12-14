@@ -14,6 +14,7 @@ import { champDateHeure } from "../../lib/dates";
 import { type EditeurHandle } from "../messagerie/EditeurRiche";
 import { corpsVide, texteDe } from "../messagerie/riche";
 import { envoyerFichier } from "../../api/envoiDirect";
+import { ChampNoteVocale, useNoteDuCorps } from "./NoteVocaleDuCorps";
 import {
   ChampProgrammation,
   ChampTitre,
@@ -31,6 +32,7 @@ import {
   etiquette,
   focus,
   lienDiscret,
+  refusDeLaNote,
   refusServeur,
   titreManquant,
   useAlerte,
@@ -43,8 +45,8 @@ import {
 // nouveau message, « En publiant, prévenir… » (les abonnés du projet, des
 // personnes précises ou personne). Publier, enregistrer le brouillon ou
 // programmer la publication : les trois gestes de la v1, au même endroit.
-// La note vocale reste dans l'ancienne version (un message qui en porte une y garde
-// aussi sa correction). À la correction, les fichiers joints du texte se gardent,
+// La note vocale du corps (enregistrer, réécouter, retirer) est celle du commentaire ;
+// elle part avec « Publier » (un brouillon ne la garde pas, comme en v1). À la correction, les fichiers joints du texte se gardent,
 // se joignent (envoi direct) et se retirent ; seul un contenu que l'éditeur ne sait
 // pas garder (hors fichiers) renvoie le texte à l'ancienne version, le titre et la
 // catégorie se modifiant quand même.
@@ -102,13 +104,13 @@ function TitreEtCategorie({
           ))}
         </select>
         {news && (
-          <div id={`${ids}-news`} role="note" className="mt-1 flex gap-3 rounded-xl border border-brand-200 bg-brand-50 px-4 py-3 text-sm text-loam-700">
+          <div id={`${ids}-news`} role="note" className="mt-1 flex gap-3 rounded-xl border border-prune/20 bg-tuile-lavande px-4 py-3 text-sm text-encre-douce">
             <span aria-hidden="true" className="text-lg leading-none">
               📣
             </span>
             <div>
-              <p className="m-0 font-bold text-loam-800">{NEWS_TITRE}</p>
-              <p className="m-0 mt-0.5 text-loam-700">{NEWS_TEXTE}</p>
+              <p className="m-0 font-bold text-encre">{NEWS_TITRE}</p>
+              <p className="m-0 mt-0.5 text-encre-douce">{NEWS_TEXTE}</p>
             </div>
           </div>
         )}
@@ -190,6 +192,7 @@ function FormulaireNouveau({
   const [nErreurs, setNErreurs] = useState(0);
   const [alerte, setAlerte, nAlerte] = useAlerte();
   const [enCours, setEnCours] = useState<Envoi["action"] | null>(null);
+  const noteVocale = useNoteDuCorps(composeur.project.hub_id, "message");
   const occupe = ecrire.isPending;
 
   const envoyer = (action: Envoi["action"]) => {
@@ -205,10 +208,15 @@ function FormulaireNouveau({
     setErreurs(e);
     if (Object.keys(e).length > 0) setNErreurs((n) => n + 1);
     setAlerte(null);
+    noteVocale.setRefus(null);
     if (e.titre) return champTitre.current?.focus();
     if (e.corps) return editeur.current?.focus();
     if (e.date) return champDate.current?.focus();
     if (editeur.current?.enCours()) return setAlerte("Un fichier est encore en cours d'envoi : attends qu'il soit joint avant d'enregistrer.");
+    if (noteVocale.attente) return setAlerte(noteVocale.attente);
+    if (action !== "publish" && noteVocale.signedId) {
+      return setAlerte("Une note vocale ne se garde pas dans un brouillon : publie le message, ou retire la note.");
+    }
 
     setEnCours(action);
     ecrire.mutate(
@@ -222,6 +230,7 @@ function FormulaireNouveau({
         action,
         publishAt: date,
         draftId: b?.id,
+        noteVocale: noteVocale.signedId,
       },
       {
         onSuccess: (r) => {
@@ -244,6 +253,7 @@ function FormulaireNouveau({
             champDate.current?.focus();
             return;
           }
+          if (refusDeLaNote(err)) return noteVocale.setRefus(refusServeur(err, defaut, "message"));
           setAlerte(refusServeur(err, defaut, "message"));
         },
       },
@@ -280,6 +290,7 @@ function FormulaireNouveau({
         onChange={setCorps}
         televerser={(f) => envoyerFichier(f, { hubId: composeur.project.hub_id })}
       />
+      <ChampNoteVocale etat={noteVocale} genre="message" publicationSeule />
 
       <ChoixNotification
         ids={ids}
@@ -293,14 +304,14 @@ function FormulaireNouveau({
 
       <div className="flex flex-col gap-3">
         <div className="flex flex-wrap items-center gap-3">
-          <button type="submit" aria-disabled={occupe || undefined} className={`${bouton} bg-brand-600 text-white aria-disabled:opacity-60`}>
+          <button type="submit" aria-disabled={occupe || undefined} className={`${bouton} bg-encre text-white aria-disabled:opacity-60`}>
             {enCours === "publish" ? "Publication…" : "Publier"}
           </button>
           <button
             type="button"
             onClick={() => envoyer("draft")}
             aria-disabled={occupe || undefined}
-            className={`${bouton} bg-white text-brand-800 ring-1 ring-inset ring-brand-300 aria-disabled:opacity-60`}
+            className={`${bouton} bg-white text-encre ring-1 ring-inset ring-prune/40 aria-disabled:opacity-60`}
           >
             {enCours === "draft" ? "Enregistrement…" : "Enregistrer le brouillon"}
           </button>
@@ -321,7 +332,7 @@ function FormulaireNouveau({
           programmer={() => envoyer("schedule")}
         />
         {alerte && (
-          <p key={nAlerte} role="alert" className="m-0 text-sm font-bold text-red-700">
+          <p key={nAlerte} role="alert" className="m-0 text-sm font-bold text-alerte">
             {alerte}
           </p>
         )}
@@ -357,9 +368,9 @@ export function ModifierMessage() {
           {d.edit ? (
             <FormulaireModifier projetId={projetId} messageId={msgId} donnees={d} edit={d.edit} />
           ) : (
-            <p className="m-0 text-loam-700">
+            <p className="m-0 text-encre-douce">
               {d.projet.writable ? "Seul·e l'auteur·rice du message, ou un·e admin du hub, peut le modifier." : "Tu lis ce projet sans pouvoir y écrire."}{" "}
-              <Link to={pageDuMessage} className={`font-bold text-brand-700 underline ${focus}`}>
+              <Link to={pageDuMessage} className={`font-bold text-prune underline ${focus}`}>
                 Revenir au message
               </Link>
             </p>
@@ -401,6 +412,7 @@ function FormulaireModifier({
   const [erreurs, setErreurs] = useState<Erreurs>({});
   const [nErreurs, setNErreurs] = useState(0);
   const [alerte, setAlerte, nAlerte] = useAlerte();
+  const noteVocale = useNoteDuCorps(donnees.projet.hub_id, "message");
   const occupe = modifier.isPending;
   const pageDuMessage = `/projets/${projetId}/messages/${messageId}`;
 
@@ -411,21 +423,34 @@ function FormulaireModifier({
       setErreurs({ titre: titreManquant("message") });
       setNErreurs((n) => n + 1);
       setAlerte(null);
+      noteVocale.setRefus(null);
       champTitre.current?.focus();
       return;
     }
     setErreurs({});
     setAlerte(null);
+    noteVocale.setRefus(null);
     if (editeur.current?.enCours()) {
       setAlerte("Un fichier est encore en cours d'envoi : attends qu'il soit joint avant d'enregistrer.");
       return;
     }
+    if (noteVocale.attente) {
+      setAlerte(noteVocale.attente);
+      return;
+    }
     const html = edit.body_editable ? (editeur.current?.html() ?? initial) : undefined;
     modifier.mutate(
-      { title: titre.trim(), categoryId: categorie ? Number(categorie) : null, body: html === undefined ? undefined : corpsVide(html) ? "" : html },
+      {
+        title: titre.trim(),
+        categoryId: categorie ? Number(categorie) : null,
+        body: html === undefined ? undefined : corpsVide(html) ? "" : html,
+        noteVocale: noteVocale.signedId,
+        retirerNote: noteVocale.retirer,
+      },
       {
         onSuccess: () => navigate(pageDuMessage, { state: { annonce: "Message mis à jour." } }),
-        onError: (err) => setAlerte(refusServeur(err, "Le message n'a pas pu être enregistré. Ton texte est gardé.", "message")),
+        onError: (err) =>
+          refusDeLaNote(err) ? noteVocale.setRefus(refusServeur(err, "Le message n'a pas pu être enregistré. Ton texte est gardé.", "message")) : setAlerte(refusServeur(err, "Le message n'a pas pu être enregistré. Ton texte est gardé.", "message")),
       },
     );
   };
@@ -447,17 +472,13 @@ function FormulaireModifier({
       {edit.body_editable ? (
         <Corps ids={ids} editeur={editeur} initial={initial} televerser={(f) => envoyerFichier(f, { hubId: donnees.projet.hub_id })} />
       ) : (
-        <div className="flex flex-col gap-1 rounded-xl border border-loam-200 bg-loam-50 px-4 py-3 text-sm text-loam-700">
-          <p className="m-0">Ce message porte un contenu que cet éditeur ne sait pas garder : son texte se modifie dans l'ancienne version, pour ne pas le perdre.</p>
-          <p className="m-0">
-            <a href={`/messages/${messageId}/edit`} className={`font-bold text-brand-700 underline ${focus}`}>
-              Modifier le texte dans l'ancienne version
-            </a>
-          </p>
+        <div className="flex flex-col gap-1 rounded-xl border border-encre/10 bg-fond-vide px-4 py-3 text-sm text-encre-douce">
+          <p className="m-0">Ce message porte un élément que cet éditeur ne sait pas garder (une vidéo ou un cadre intégré) : son texte reste tel quel, le titre se modifie quand même.</p>
         </div>
       )}
+      <ChampNoteVocale etat={noteVocale} existante={donnees.message.note_vocale} genre="message" />
       <div className="flex flex-wrap items-center gap-3">
-        <button type="submit" aria-disabled={occupe || undefined} className={`${bouton} bg-brand-600 text-white aria-disabled:opacity-60`}>
+        <button type="submit" aria-disabled={occupe || undefined} className={`${bouton} bg-encre text-white aria-disabled:opacity-60`}>
           {occupe ? "Enregistrement…" : "Enregistrer"}
         </button>
         <Link to={pageDuMessage} className={lienDiscret}>
@@ -465,7 +486,7 @@ function FormulaireModifier({
         </Link>
       </div>
       {alerte && (
-        <p key={nAlerte} role="alert" className="m-0 text-sm font-bold text-red-700">
+        <p key={nAlerte} role="alert" className="m-0 text-sm font-bold text-alerte">
           {alerte}
         </p>
       )}

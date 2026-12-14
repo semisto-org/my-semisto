@@ -3,6 +3,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testi
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { makeQueryClient, routes } from "../../app/App";
+import type { GestesDuRecording } from "../../api/gestesDuRecording";
 import type { RetrospectivePage, RetrospectivesPage } from "../../api/projectRetrospectives";
 import { attendreFocus } from "../../test/attentes";
 
@@ -101,9 +102,31 @@ const RETRO: RetrospectivePage = {
   },
 };
 
+const GESTES: GestesDuRecording = {
+  recording_id: 61,
+  writable: true,
+  movable: true,
+  copyable: true,
+  spotlightable: false,
+  spotlighted: false,
+  unspotlightable: false,
+  shareable: false,
+  minutes_only: false,
+  bookmarked: false,
+  public_link: null,
+  destinations: [{ id: 8, name: "Verger d'Erpent", hq: false }],
+  notified: [],
+  events: [{ id: 1, action: "created", actor: "Julie Exemple", created_at: "2026-12-01T10:00:00Z" }],
+};
+
 type Call = { url: string; method: string; body?: Record<string, unknown>; hub?: string };
 
-function stub({ list = LIST, retro = RETRO, refusal }: { list?: RetrospectivesPage; retro?: RetrospectivePage; refusal?: { status: number; code: string } } = {}) {
+function stub({
+  list = LIST,
+  retro = RETRO,
+  refusal,
+  gestes = GESTES,
+}: { list?: RetrospectivesPage; retro?: RetrospectivePage; refusal?: { status: number; code: string }; gestes?: GestesDuRecording } = {}) {
   const calls: Call[] = [];
   vi.stubGlobal(
     "fetch",
@@ -113,6 +136,7 @@ function stub({ list = LIST, retro = RETRO, refusal }: { list?: RetrospectivesPa
       calls.push({ url, method, body: init.body ? JSON.parse(init.body as string) : undefined, hub: headers["X-Hub-Id"] });
       const json = (b: unknown, status = 200) => Promise.resolve(new Response(JSON.stringify(b), { status }));
       if (url.endsWith("/me")) return json(ME);
+      if (method === "GET" && url.endsWith("/recordings/61/gestures")) return json(gestes);
       if (method !== "GET" && refusal) return json({ error: { code: refusal.code } }, refusal.status);
       if (url.endsWith("/recordings") && method === "POST") return json({ recording: { id: 62 } }, 201);
       if (url.match(/\/recordings\/\d+$/) && method === "PATCH") return json({ recording: { id: 61 } });
@@ -284,5 +308,60 @@ describe("Rétrospectives", () => {
     expect(screen.getByRole("textbox", { name: "Note globale" })).toHaveAttribute("readonly");
     expect(screen.queryByRole("combobox", { name: "Facilitateur·rice" })).not.toBeInTheDocument();
     expect(screen.queryByTestId("retro-save-state")).not.toBeInTheDocument();
+  });
+
+  it("the v1 gestures are carried over: bookmark, copy the link, history, move, copy, archive, trash", async () => {
+    const calls = stub();
+    const router = renderPage("/projets/7/retrospectives/61?board=50");
+    await screen.findByRole("heading", { level: 1, name: "Rétro de fin de projet" });
+    fireEvent.click(await screen.findByRole("button", { name: "Mettre un signet" }));
+    await waitFor(() => expect(calls.some((c) => c.method === "POST" && c.url.endsWith("/recordings/61/bookmark"))).toBe(true));
+    expect(calls.find((c) => c.url.endsWith("/recordings/61/gestures"))?.hub).toBe("3");
+    expect(screen.getByRole("button", { name: "Copier le lien" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Historique des modifications" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Déplacer vers un autre projet" })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Archiver cette rétrospective" }));
+    await waitFor(() => expect(calls.find((c) => c.method === "POST" && c.url.endsWith("/recordings/61/archive"))?.hub).toBe("3"));
+    await waitFor(() => expect(router.state.location.pathname).toBe("/projets/7/retrospectives"));
+    await said("Rétrospective archivée.");
+  });
+
+  it("trashing the retro asks first, then DELETEs it and goes back to the list", async () => {
+    const calls = stub();
+    const router = renderPage("/projets/7/retrospectives/61?board=50");
+    await screen.findByRole("heading", { level: 1, name: "Rétro de fin de projet" });
+    fireEvent.click(screen.getByRole("button", { name: "Mettre cette rétrospective à la corbeille" }));
+    const confirmation = await screen.findByRole("group", { name: "Mettre cette rétrospective à la corbeille ?" });
+    expect(calls.some((c) => c.method === "DELETE")).toBe(false);
+    fireEvent.click(within(confirmation).getByRole("button", { name: "Mettre cette rétrospective à la corbeille" }));
+    await waitFor(() => expect(calls.some((c) => c.method === "DELETE" && c.url.endsWith("/recordings/61"))).toBe(true));
+    await waitFor(() => expect(router.state.location.pathname).toBe("/projets/7/retrospectives"));
+    expect(router.state.location.search).toBe("?board=50");
+  });
+
+  it("a reader keeps the bookmark, the link and the history, and gets neither archive nor trash", async () => {
+    stub({
+      retro: { ...RETRO, project: { ...PROJECT, writable: false }, members: [] },
+      gestes: { ...GESTES, writable: false, movable: false, copyable: false, notified: null },
+    });
+    renderPage("/projets/7/retrospectives/61");
+    await screen.findByRole("heading", { level: 1, name: "Rétro de fin de projet" });
+    expect(await screen.findByRole("button", { name: "Mettre un signet" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Copier le lien" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Archiver cette rétrospective" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Mettre cette rétrospective à la corbeille" })).not.toBeInTheDocument();
+  });
+
+  it("the #retro_note_<id> anchor of the v1 note page scrolls to the sticky note of its step", async () => {
+    const defiler = vi.fn();
+    window.HTMLElement.prototype.scrollIntoView = defiler;
+    const note = { id: 77, kind: "keep", text: "Les visites sur place", author: "Julie Exemple", mine: false, votes_count: 0, voted: false };
+    stub({ retro: { ...RETRO, retrospective: { ...RETRO.retrospective, notes: [note] } } });
+    renderPage("/projets/7/retrospectives/61?board=50&step=kiss#retro_note_77");
+    const post = await screen.findByText("Les visites sur place");
+    await waitFor(() => expect(defiler).toHaveBeenCalled());
+    expect(post.closest("li")).toHaveAttribute("id", "retro_note_77");
+    expect(defiler.mock.instances.some((el) => (el as HTMLElement).id === "retro_note_77")).toBe(true);
   });
 });

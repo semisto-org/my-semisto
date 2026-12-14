@@ -1,0 +1,3 @@
+fr:
+  direct_uploads:
+    rate_limited: "Trop d'envois de fichiers en peu de temps. Réessaie dans quelques minutes."

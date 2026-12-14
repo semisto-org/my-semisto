@@ -10,8 +10,11 @@ class PermaToolbarInsetTest < ApplicationSystemTestCase
     @hub = @user.memberships.order(:created_at, :id).first.hub
     @project = Project.create!(hub: @hub, name: "Cercle mesure", kind: "circle", creator: @user)
     @project.project_memberships.create!(user: @user)
-    vault = @project.install_tool!(kind: "vault", name: "Docs & Files", creator: @user).root_recording
-    @document = Recording.compose!(bucket: @project, creator: @user, parent: vault,
+    # La page d'un document d'un projet ordinaire est celle de l'app React (#294) : la barre v1 se mesure dans
+    # une session Academy.
+    session = session_academy!(hub: @hub, user: @user)
+    vault = session.install_tool!(kind: "vault", name: "Docs & Files", creator: @user).root_recording
+    @document = Recording.compose!(bucket: session, creator: @user, parent: vault,
                                    recordable: Document.new, title: "Charte")
   end
 
@@ -35,7 +38,7 @@ class PermaToolbarInsetTest < ApplicationSystemTestCase
 
   test "the left variant (project page) gets the same inset" do
     sign_in_as @user
-    visit project_path(@project)
+    visit project_path(@project, ancienne: 1)
     assert_selector "[data-testid=perma-left]"
 
     inset = page.evaluate_script(<<~JS)

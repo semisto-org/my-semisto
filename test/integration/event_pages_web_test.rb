@@ -55,15 +55,23 @@ class EventPagesWebTest < ActionDispatch::IntegrationTest
   end
 
   test "non-régression : un document sous Vault garde son back-link vers le Vault" do
+    # Dans un projet ordinaire, la page du document est celle de l'app React (#294) : son fil d'Ariane (retour
+    # au dossier, nom du projet) se prouve dans `Document.test.tsx` et la page de l'API (`dossier`, `projet`).
     vault = @project.install_tool!(kind: "vault", name: "Docs", creator: @user).root_recording
     doc = Recording.compose!(bucket: @project, creator: @user, parent: vault, recordable: Document.new, title: "Charte")
+    get document_path(doc)
+    assert_redirected_to "/app/projets/#{@project.id}/documents/document/#{doc.id}"
+
+    # La v1 reste servie pour une session Academy : le retour vit dans le fil de la barre permanente, qui remonte
+    # TOUTE la chaîne d'ancêtres : ici « projet › Docs ».
+    session = session_academy!(hub: @hub, user: @user)
+    coffre = session.install_tool!(kind: "vault", name: "Docs", creator: @user).root_recording
+    doc = Recording.compose!(bucket: session, creator: @user, parent: coffre, recordable: Document.new, title: "Charte")
     doc.recordable.update!(body: "<div>v1</div>")
     get document_path(doc)
     assert_response :success
-    # Le retour vit désormais dans le fil de la barre permanente, qui remonte
-    # TOUTE la chaîne d'ancêtres — ici « projet › Docs ».
-    assert_select "[data-testid=perma-crumbs] a[href=?]", vault_path(vault)
-    assert_select "[data-testid=perma-crumbs] a[href=?]", project_path(@project)
+    assert_select "[data-testid=perma-crumbs] a[href=?]", vault_path(coffre)
+    assert_select "[data-testid=perma-crumbs] a[href=?]", project_path(session)
     # La distinction historique « ce lien-ci casse la frame, celui-là non » n'a
     # plus lieu d'être : la barre est rendue par le LAYOUT, donc jamais à
     # l'intérieur d'une frame. `_top` y est uniforme et sans effet de bord.

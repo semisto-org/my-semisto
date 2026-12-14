@@ -81,7 +81,7 @@ class ApiMyAdministratifRecettesTest < ActionDispatch::IntegrationTest
 
     atelier = l["lignes"].find { |r| r["name"] == "Atelier greffe" }
     assert_equal "Atelier Vert", atelier.dig("client", "nom")
-    assert_equal "/administratio/suppliers/#{client.id}", atelier.dig("client", "url")
+    assert_equal "/app/administratif/fournisseurs?contact=#{client.id}", atelier.dig("client", "url")
     assert_equal 1_000, atelier["contribution"]
     assert_equal client.id.to_s, atelier.dig("valeurs", "contact_id")
     assert lire.dig("lignes").find { |r| r["name"] == "Subside" }["especes"]

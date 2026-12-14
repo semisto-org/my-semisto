@@ -7,7 +7,9 @@ require "application_system_test_case"
 # c'est la barre la plus chargée, et la largeur a été vue à 597 px sur les
 # écrans de Finances : une case vide de la projection de trésorerie (« – »,
 # avec son « aucun » pour les lecteurs d'écran) suffisait. Le décor financier
-# en donne plusieurs : la dépense prévue ne tombe que dans un mois.
+# en donne plusieurs : la dépense prévue ne tombe que dans un mois. Les tableaux
+# de Dépenses et de Recettes (qui ont des pièces dans ce décor) défilent dans leur
+# cadre : la page ne déborde pas (parité du test v1 « le tableau ne déborde pas »).
 class BarreMobileTest < ApplicationSystemTestCase
   include FinancioTestHelper
 
@@ -37,15 +39,17 @@ class BarreMobileTest < ApplicationSystemTestCase
 
   test "à 320 et 390 px, la barre tient dans l'écran et « Plus » garde des cibles de 44 px" do
     sign_in_as @user
-    visit hubs_path
+    visit hubs_path(ancienne: 1)
     within("[data-testid=hub-list] li", text: @hub.name) { click_button I18n.t("hubs.switch") }
     assert_no_current_path hubs_path, wait: ATTENTE_SERVEUR
 
     [ 320, 390 ].each do |largeur|
       en_mobile(largeur: largeur, hauteur: 700) do
-        %w[/app /app/finances /app/finances/treasury /app/administratif /app/academy /app/contacts /app/projets /app/account].each do |chemin|
+        %w[/app /app/finances /app/finances/treasury /app/administratif /app/administratif/depenses /app/administratif/recettes /app/academy /app/contacts /app/projets /app/account].each do |chemin|
           visit chemin
           assert_selector "h1", wait: ATTENTE_SERVEUR
+          # Le tableau lu (pas seulement le titre) : c'est lui qui pourrait élargir la page.
+          assert_selector "[data-testid=tableau] tr[data-testid=rangee]", minimum: 1, wait: ATTENTE_SERVEUR if chemin.start_with?("/app/administratif/")
           assert_selector "[data-testid=finances-projection] td > span[aria-hidden=true]", text: "–", minimum: 1, wait: ATTENTE_SERVEUR if chemin == "/app/finances/treasury"
           m = page.evaluate_script(MESURE)
           assert_equal [ largeur, largeur, largeur ], m.values_at("client", "scroll", "inner"), "#{chemin} à #{largeur} px : #{m.inspect}"

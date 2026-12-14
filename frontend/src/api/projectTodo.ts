@@ -1,4 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import type { NoteVocale } from "./messagerie";
+import type { ReferenceDuRecording } from "./recordingThread";
 import type { CommentMenuData } from "../components/CommentCard";
 import { api } from "./client";
 import { homeQueryKey } from "./home";
@@ -14,7 +16,7 @@ export type Person = { id: number | null; name: string };
 
 export type TodoSubtask = { id: number; title: string; completed: boolean; due_on: string | null; assignees: Person[] };
 
-export type TodoComment = CommentMenuData & { author: Person | null; created_at: string; voice_note: boolean };
+export type TodoComment = CommentMenuData & { author: Person | null; created_at: string; voice_note: NoteVocale | null };
 
 export type TodoRecurrence = {
   role: "series" | "instance";
@@ -22,6 +24,10 @@ export type TodoRecurrence = {
   series: { id: number; title: string } | null;
   instances: { id: number; title: string; completed: boolean; due_on: string | null }[];
 };
+
+// The « Répéter » field (v1 todos/show): only for someone who can write, on a to-do with a due date
+// that is not an occurrence. `options` is the v1 palette, in its order.
+export type TodoRepeat = { rule: string; until: string | null; options: { value: string; label: string }[] };
 
 export type ProjectTodo = {
   project: { id: number; name: string; hub_id: number; archived: boolean; writable: boolean };
@@ -41,9 +47,16 @@ export type ProjectTodo = {
     due_on: string | null;
     notes_html: string | null;
     notes_editable: boolean;
+    // The notes as the editor takes them back (attachments described); null when read-only.
+    notes_source_html: string | null;
     assignees: Person[];
     completion_watchers: Person[];
     recurrence: TodoRecurrence | null;
+    repeat: TodoRepeat | null;
+    // « Tâche prioritaire » (v1 menu de la ligne) : offerte à qui écrit, sur une tâche ni cochée ni série.
+    up_next: { on: boolean } | null;
+    // « Ranger sous une tâche » : les voisines qui peuvent l'accueillir (vide : le geste n'est pas offert).
+    nest_hosts: { id: number; title: string }[];
   };
   subtasks: TodoSubtask[];
   comments: TodoComment[];
@@ -51,6 +64,8 @@ export type ProjectTodo = {
   comments_closed?: boolean;
   subscribers: Person[];
   subscribed: boolean;
+  // « Référencé dans » : les endroits qui lient cette tâche, que je peux voir.
+  references?: ReferenceDuRecording[];
   people: { id: number; name: string }[];
 };
 
@@ -100,6 +115,8 @@ export type TodoFields = {
   title?: string;
   notes?: string;
   due_on?: string;
+  recurrence?: string;
+  recurrence_until?: string;
   assignee_ids?: number[];
   completion_watcher_ids?: number[];
   completed?: boolean;
@@ -128,8 +145,8 @@ export function useTrashSubtask(projectId: number, todoId: number) {
 }
 
 export function useCommentTodo(projectId: number, todoId: number) {
-  return useGesture(projectId, todoId, (c: { hubId: number; html: string }) =>
-    api(`/recordings/${todoId}/comments`, { method: "POST", body: { body: c.html }, hubId: c.hubId }),
+  return useGesture(projectId, todoId, (c: { hubId: number; html: string; noteVocale?: string | null }) =>
+    api(`/recordings/${todoId}/comments`, { method: "POST", body: { body: c.html, ...(c.noteVocale ? { voice_note: c.noteVocale } : {}) }, hubId: c.hubId }),
   );
 }
 
@@ -142,6 +159,27 @@ export function useFollowTodo(projectId: number, todoId: number) {
 export function useMoveTodo(projectId: number, todoId: number) {
   return useGesture(projectId, todoId, (m: { hubId: number; destinationId: number }) =>
     api(`/recordings/${todoId}/move`, { method: "PATCH", body: { destination_parent_id: m.destinationId }, hubId: m.hubId }),
+  );
+}
+
+// Archiver ou restaurer la tâche (v1 « Archiver » du menu de la ligne) : POST /recordings/:id/archive|restore.
+export function useArchiveTodo(projectId: number, todoId: number) {
+  return useGesture(projectId, todoId, (a: { hubId: number; archiver: boolean }) =>
+    api(`/recordings/${todoId}/${a.archiver ? "archive" : "restore"}`, { method: "POST", hubId: a.hubId }),
+  );
+}
+
+// « Tâche prioritaire » : POST pose, DELETE retire (la même bascule que « Mes tâches »).
+export function useUpNextTodo(projectId: number, todoId: number) {
+  return useGesture(projectId, todoId, (u: { hubId: number; dedans: boolean }) =>
+    api(`/recordings/${todoId}/up_next`, { method: u.dedans ? "POST" : "DELETE", hubId: u.hubId }),
+  );
+}
+
+// « Ranger sous une tâche » : POST /todos/:id/nest { host_id }.
+export function useNestTodo(projectId: number, todoId: number) {
+  return useGesture(projectId, todoId, (n: { hubId: number; hostId: number }) =>
+    api(`/todos/${todoId}/nest`, { method: "POST", body: { host_id: n.hostId }, hubId: n.hubId }),
   );
 }
 

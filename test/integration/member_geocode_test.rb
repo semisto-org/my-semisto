@@ -87,7 +87,7 @@ class MemberGeocodeTest < ActionDispatch::IntegrationTest
 
   test "the profile form has no geolocate button any more" do
     sign_in_portal
-    get "/my/profile"
+    get "/my/profile", params: { ancienne: 1 }
     assert_select "[data-my-semisto-geocode-target=button]", count: 0
     assert_select "p", text: I18n.t("my_semisto.profile.geocode.hint")
   end

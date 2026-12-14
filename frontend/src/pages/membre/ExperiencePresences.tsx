@@ -12,10 +12,10 @@ import "../../styles/herbier.css";
 // (my_semisto/experience/attendance) : une colonne par séance, une ligne par
 // inscrit (son nom seulement). Une séance se coche à partir de son jour.
 
-const focus = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600";
-const carte = "rounded-2xl border border-loam-900/10 bg-white";
-const serif = "font-[family-name:var(--font-display)] font-medium text-brand-800";
-const bouton = `inline-flex min-h-11 items-center rounded-lg bg-brand-700 px-4 text-sm font-semibold text-white hover:bg-brand-800 ${focus}`;
+const focus = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-prune";
+const carte = "rounded-2xl border border-encre/10 bg-white";
+const serif = "font-[family-name:var(--font-display)] font-medium text-encre";
+const bouton = `inline-flex min-h-11 items-center rounded-full bg-encre px-4 text-sm font-semibold text-white hover:bg-encre-douce ${focus}`;
 
 export function ExperiencePresences() {
   const { id } = useParams();
@@ -31,7 +31,7 @@ export function ExperiencePresences() {
     <nav aria-label="Fil d'Ariane" className="text-sm">
       <Link
         to={p ? p.back.href.replace(/^\/app/, "") : `/member/experience/${id ?? ""}`}
-        className={`inline-flex min-h-11 items-center font-semibold text-loam-700 no-underline hover:text-[#B01A19] ${focus}`}
+        className={`inline-flex min-h-11 items-center font-semibold text-encre-douce no-underline hover:text-[#B01A19] ${focus}`}
       >
         ← {p ? p.back.label : "Retour à la session"}
       </Link>
@@ -46,15 +46,15 @@ export function ExperiencePresences() {
           Présences
         </h1>
         {refus?.status === 404 ? (
-          <p className={`m-0 p-5 text-loam-700 ${carte}`}>Ton compte n'a pas de fiche membre : l'Espace Membre n'a rien à te montrer.</p>
+          <p className={`m-0 p-5 text-encre-douce ${carte}`}>Ton compte n'a pas de fiche membre : l'Espace Membre n'a rien à te montrer.</p>
         ) : refus?.status === 403 ? (
-          <p className={`m-0 p-5 text-loam-700 ${carte}`} data-testid="experience-reserve">
+          <p className={`m-0 p-5 text-encre-douce ${carte}`} data-testid="experience-reserve">
             Semisto Experience est réservé aux membres de l'association.
           </p>
         ) : echecInitial(requete) ? (
           <Echec quoi="les présences" requete={requete} testId="experience-presences-echec" />
         ) : (
-          <p role="status" className="m-0 text-loam-600">
+          <p role="status" className="m-0 text-texte-discret">
             Chargement des présences…
           </p>
         )}
@@ -68,10 +68,10 @@ export function ExperiencePresences() {
         <h1 ref={titre} tabIndex={-1} className={`m-0 text-3xl focus:outline-none ${serif}`}>
           {p.title}
         </h1>
-        <p className="m-0 mt-1 text-sm text-loam-600 [overflow-wrap:anywhere]">{p.subtitle}</p>
+        <p className="m-0 mt-1 text-sm text-texte-discret [overflow-wrap:anywhere]">{p.subtitle}</p>
       </header>
       <section className={`${carte} p-6`} aria-label={p.title}>
-        {p.empty ? <p className="m-0 text-sm text-loam-600">{p.empty}</p> : <Grille p={p} />}
+        {p.empty ? <p className="m-0 text-sm text-texte-discret">{p.empty}</p> : <Grille p={p} />}
       </section>
     </div>
   );
@@ -118,7 +118,7 @@ function Grille({ p }: { p: PresencesExperience }) {
   return (
     <form onSubmit={envoyer} noValidate>
       {p.not_yet && (
-        <p className="m-0 mb-4 text-sm text-loam-600" data-testid="presences-pas-encore">
+        <p className="m-0 mb-4 text-sm text-texte-discret" data-testid="presences-pas-encore">
           {p.not_yet}
         </p>
       )}
@@ -126,7 +126,7 @@ function Grille({ p }: { p: PresencesExperience }) {
         <table className="w-full text-sm">
           <caption className="sr-only">{p.title}</caption>
           <thead>
-            <tr className="text-left text-xs uppercase tracking-[0.1em] text-loam-600">
+            <tr className="text-left text-xs uppercase tracking-[0.1em] text-texte-discret">
               <th scope="col" className="py-2 pr-4 font-semibold">
                 {p.people_label}
               </th>
@@ -143,10 +143,10 @@ function Grille({ p }: { p: PresencesExperience }) {
               ))}
             </tr>
           </thead>
-          <tbody className="divide-y divide-loam-100">
+          <tbody className="divide-y divide-encre/7">
             {p.participants.map((i) => (
               <tr key={i.id} data-testid="presences-ligne">
-                <th scope="row" className="py-1 pr-4 text-left font-normal text-loam-800 [overflow-wrap:anywhere]">
+                <th scope="row" className="py-1 pr-4 text-left font-normal text-encre [overflow-wrap:anywhere]">
                   {i.name}
                 </th>
                 {p.entries.map((e) => {
@@ -173,9 +173,9 @@ function Grille({ p }: { p: PresencesExperience }) {
       </div>
       {ouverte && (
         <>
-          {p.count && <p className="m-0 mt-4 text-sm text-loam-600">{p.count}</p>}
+          {p.count && <p className="m-0 mt-4 text-sm text-texte-discret">{p.count}</p>}
           {erreur && (
-            <p key={erreurN} id={`${uid}-erreur`} role="alert" className="m-0 mt-3 text-sm font-semibold text-red-700">
+            <p key={erreurN} id={`${uid}-erreur`} role="alert" className="m-0 mt-3 text-sm font-semibold text-alerte">
               {erreur}
             </p>
           )}

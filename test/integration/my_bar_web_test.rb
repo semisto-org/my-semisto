@@ -11,7 +11,7 @@ class MyBarWebTest < ActionDispatch::IntegrationTest
   end
 
   test "le My Bar rend le menu avatar « Mon compte » et ses entrées" do
-    get root_path
+    get root_path(ancienne: 1)
     assert_response :success
 
     # Avatar + nom dans un <summary> (menu repliable), plus le titre « Mon compte ».
@@ -30,7 +30,7 @@ class MyBarWebTest < ActionDispatch::IntegrationTest
   end
 
   test "l'aide des raccourcis liste ⇧T / ⇧B / ⇧N" do
-    get root_path
+    get root_path(ancienne: 1)
     assert_response :success
     assert_select "[data-testid=kbd-help]" do
       assert_select "kbd", text: "T"

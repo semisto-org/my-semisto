@@ -109,7 +109,7 @@ class ApiMyAcademySessionApercuTest < ActionDispatch::IntegrationTest
     assert_nil a["formulaire"]
     assert_nil a["ajouter_seance"]
     assert_nil a.dig("entete", "reglages")
-    assert_equal "/schedule_entries/#{s.id}", a.dig("seances", 0, "url")
+    assert_equal "/app/events/#{s.id}", a.dig("seances", 0, "url")
   end
 
   test "la fiche s'écrit par les portes existantes : la note, le statut, puis le nom et les dates" do

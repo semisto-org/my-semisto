@@ -47,7 +47,7 @@ class TodoAjouteeParAlignementTest < ApplicationSystemTestCase
   end
 
   test "« Ajoutée par », le nom et la date partagent le même axe vertical" do
-    visit todo_path(@todo)
+    visit todo_path(@todo, ancienne: 1)
     assert_selector "[data-testid=todo-title]", text: "Réserver un lieu", wait: ATTENTE_SERVEUR
 
     mesures = page.evaluate_script(<<~JS)

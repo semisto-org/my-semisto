@@ -19,6 +19,9 @@ module Api
     # porter `projecto`, comme l'accueil membre ; changer l'e-mail (l'identifiant
     # de connexion) reste réservé à la session de l'écran (403 `screen_only`).
     class MyProfileController < BaseController
+      # v2 : ouvert à la session du portail (espace membre), voir BaseController.
+      serves_member_session!
+
       before_action -> { require_scope!(:projecto) }
       before_action :load_member
 
@@ -104,9 +107,9 @@ module Api
 
       def load_member
         return if performed?
-        @member = Current.user.member
+        @member = current_member
         return render_error("no_member", :not_found) unless @member
-        render_error("not_a_member", :forbidden) unless Current.impersonation.present? || @member.portal_reachable?
+        render_error("not_a_member", :forbidden) unless impersonating? || @member.portal_reachable?
       end
 
       # true, false, ou nil si la valeur n'est pas un booléen JSON.
@@ -124,7 +127,7 @@ module Api
         return nil if signed_id.nil?
         return render_invalid_type unless signed_id.is_a?(String)
 
-        blob = ApiDirectUpload.blob_for!(signed_id, user: Current.user, hub: current_hub)
+        blob = ApiDirectUpload.blob_for!(signed_id, **upload_owner, hub: current_hub, purpose: "member_avatar")
         sniffed = Marcel::MimeType.for(StringIO.new(blob.service.download_chunk(blob.key, 0...4096)))
         unless MemberProfileScreen::AVATAR_TYPES.include?(sniffed) && blob.byte_size <= MemberProfileScreen::AVATAR_MAX_BYTES
           message = I18n.t("my_semisto.profile.avatar.invalid")

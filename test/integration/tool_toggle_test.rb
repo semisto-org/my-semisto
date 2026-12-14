@@ -25,25 +25,25 @@ class ToolToggleTest < ActionDispatch::IntegrationTest
   end
 
   test "éteindre un outil le retire des onglets du projet, le rallumer l'y remet" do
-    get project_path(@project)
+    get project_path(@project, ancienne: 1)
     assert_select "[data-testid=project-tab-#{@calendar.id}]", 1
 
     patch project_tool_path(@project, @calendar), params: { tool: { enabled: false } }
     assert_redirected_to edit_project_path(@project, anchor: "project-tabs-settings")
 
-    get project_path(@project)
+    get project_path(@project, ancienne: 1)
     assert_select "[data-testid=project-tab-#{@calendar.id}]", 0
     assert_select "[data-testid=project-tab-#{@board.id}]", 1
 
     patch project_tool_path(@project, @calendar), params: { tool: { enabled: true } }
-    get project_path(@project)
+    get project_path(@project, ancienne: 1)
     assert_select "[data-testid=project-tab-#{@calendar.id}]", 1
   end
 
   test "les réglages du projet offrent la case « Afficher » pour chaque outil installé, éteint compris" do
     @calendar.update!(enabled: false)
 
-    get edit_project_path(@project)
+    get edit_project_path(@project, ancienne: 1)
     assert_select "input[type=checkbox][data-testid=tab-enabled-#{@calendar.id}]:not([checked])", 1
     assert_select "input[type=checkbox][data-testid=tab-enabled-#{@board.id}][checked]", 1
   end
@@ -62,7 +62,7 @@ class ToolToggleTest < ActionDispatch::IntegrationTest
   test "la carte d'accueil tait les icônes d'un outil éteint" do
     @calendar.update!(enabled: false)
 
-    get root_path
+    get root_path(ancienne: 1)
     assert_response :success
     assert_select "[data-testid=card-tool-icon]", 1
   end
@@ -73,7 +73,7 @@ class ToolToggleTest < ActionDispatch::IntegrationTest
   test "l'écran d'un outil éteint reste joignable en lien direct" do
     @calendar.update!(enabled: false)
 
-    get vault_path(@calendar.root_recording)
+    get vault_path(@calendar.root_recording, ancienne: 1)
     assert_response :success
   end
 

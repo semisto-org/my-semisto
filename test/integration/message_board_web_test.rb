@@ -28,12 +28,9 @@ class MessageBoardWebTest < ActionDispatch::IntegrationTest
     assert_equal other, Notification.where(kind: "message").last.recipient
   end
 
-  test "le composeur rend le bloc « qui est prévenu »" do
-    get new_message_board_message_path(@board)
-    assert_response :success
-    assert_select "[data-testid=notify-chooser]"
-    assert_select "[data-testid=notify-picker]"
-  end
+  # Le bloc « qui est prévenu » du composeur (abonnés, personnes précises, personne) est celui de l'app
+  # React (#293) : son contenu se prouve dans `api_my_project_message_write_test` (le composeur dit les
+  # abonnés et les personnes à choisir) et `MessageEcrire.test.tsx` (les trois choix, à 44 px).
 
   test "le mode « personne » publie sans notifier" do
     other = users(:two)
@@ -68,16 +65,16 @@ class MessageBoardWebTest < ActionDispatch::IntegrationTest
            params: { message: { title: "Bonjour", category: "Annonce", body: "<div>Salut l'équipe</div>" } }
     end
     message = Recording.where(recordable_type: "Message").order(:created_at).last
-    follow_redirect!
-    assert_response :success
-    assert_select "h1", text: "Bonjour"
+    # La page du message (titre, fil, avatars) est celle de l'app React (#293) : `Message.test.tsx` et
+    # `api_my_project_message_test` ; ici, la publication y mène, et le commentaire revient à son ancre.
+    assert_redirected_to message_path(message)
+    assert_equal "Bonjour", message.title
 
     assert_difference -> { Comment.count }, 1 do
       post message_comments_path(message), params: { comment: { body: "<div>Merci !</div>" } }
     end
-    follow_redirect!
-    assert_match "Merci", response.body
-    assert_match ApplicationController.helpers.avatar_bg(@user), response.body # commentaire avec avatar (design)
+    assert_redirected_to message_path(message)
+    assert_match "Merci", message.comments.last.recordable.body.to_s
 
     assert_difference -> { Boost.count }, 1 do
       post boosts_path, params: { recording_id: message.id, content: "🙌" }
@@ -87,7 +84,10 @@ class MessageBoardWebTest < ActionDispatch::IntegrationTest
   # 1133 — les actions de gestion (archiver / déplacer / copier / corbeille) sont
   # regroupées derrière ••• ; l'engagement reste inline (parité Basecamp).
   test "le détail d'un message regroupe les actions de gestion derrière ••• " do
-    post message_board_messages_path(@board), params: { message: { title: "Bonjour", body: "<div>Salut</div>" } }
+    # Session Academy : la page v1 d'un message d'un projet ordinaire est celle de l'app React (#293).
+    session = session_academy!(hub: @hub, user: @user)
+    tableau = session.install_tool!(kind: "message_board", name: "Annonces", creator: @user).root_recording
+    post message_board_messages_path(tableau), params: { message: { title: "Bonjour", body: "<div>Salut</div>" } }
     message = Recording.where(recordable_type: "Message").order(:created_at).last
     get message_path(message)
     assert_response :success
@@ -108,7 +108,7 @@ class MessageBoardWebTest < ActionDispatch::IntegrationTest
     message = Recording.compose!(bucket: @project, creator: @user, parent: @board, recordable: Message.new, title: "Lancement du projet")
     message.recordable.update!(body: "On démarre la conception du jardin-forêt.")
 
-    get message_board_path(@board)
+    get message_board_path(@board, ancienne: 1)
     assert_response :success
     assert_match "Lancement du projet", response.body
     assert_match ApplicationController.helpers.avatar_bg(@user), response.body # shared avatar partial rendered
@@ -120,7 +120,7 @@ class MessageBoardWebTest < ActionDispatch::IntegrationTest
     assert_no_match(/Aucun commentaire/, response.body)
 
     message.comment!(creator: @user, body: "<div>Bien vu</div>")
-    get message_board_path(@board)
+    get message_board_path(@board, ancienne: 1)
     assert_match "1 commentaire", response.body
   end
 
@@ -136,7 +136,7 @@ class MessageBoardWebTest < ActionDispatch::IntegrationTest
     post message_board_messages_path(@board), params: { message: { title: "Compte rendu réunion", message_category_id: question.id, body: "<div>y</div>" } }
 
     # Sans filtre : les deux messages + la rangée de pills (Tous + les 5 du référentiel).
-    get message_board_path(@board)
+    get message_board_path(@board, ancienne: 1)
     assert_response :success
     assert_select "[data-testid=mb-category-filter]", 1
     assert_select "[data-testid=mb-cat-all]", 1
@@ -145,7 +145,7 @@ class MessageBoardWebTest < ActionDispatch::IntegrationTest
     assert_match "Compte rendu réunion", response.body
 
     # Filtré sur « Annonce » : seul le message Annonce.
-    get message_board_path(@board, category: annonce.id)
+    get message_board_path(@board, ancienne: 1, category: annonce.id)
     assert_response :success
     assert_match "Récolte", response.body
     assert_no_match(/Compte rendu réunion/, response.body)
@@ -185,7 +185,7 @@ class MessageBoardWebTest < ActionDispatch::IntegrationTest
   end
 
   test "l'écran « Modifier les catégories » liste le référentiel et permet d'en ajouter" do
-    get message_board_categories_path(@board)
+    get message_board_categories_path(@board, ancienne: 1)
     assert_response :success
     assert_select "[data-testid=category-row]", MessageCategory::DEFAULTS.size
 
@@ -222,14 +222,14 @@ class MessageBoardWebTest < ActionDispatch::IntegrationTest
     # Le VIEUX message vient d'être commenté : c'est lui qui est vivant.
     ancien.comment!(creator: @user, body: "<div>Toujours d'actualité ?</div>")
 
-    get message_board_path(@board, sort: "latest_comment")
+    get message_board_path(@board, ancienne: 1, sort: "latest_comment")
 
     titres = css_select("[data-testid=mb-message-title]").map(&:text)
     assert_equal [ "Compte-rendu de mars", "Note de service" ], titres,
       "« quel fil est vivant » n'est pas « qu'a-t-on écrit en dernier »"
 
     # Et le tri par défaut, lui, range bien par date d'écriture.
-    get message_board_path(@board)
+    get message_board_path(@board, ancienne: 1)
     assert_equal [ "Note de service", "Compte-rendu de mars" ], css_select("[data-testid=mb-message-title]").map(&:text)
     assert_equal recent.title, css_select("[data-testid=mb-message-title]").first.text
   end
@@ -239,7 +239,7 @@ class MessageBoardWebTest < ActionDispatch::IntegrationTest
     poste("Zèbre")
     poste("Émondage")
 
-    get message_board_path(@board, sort: "alpha")
+    get message_board_path(@board, ancienne: 1, sort: "alpha")
 
     titres = css_select("[data-testid=mb-message-title]").map(&:text)
     assert_equal [ "atelier taille", "Émondage", "Zèbre" ], titres,
@@ -250,12 +250,12 @@ class MessageBoardWebTest < ActionDispatch::IntegrationTest
     poste("Point météo", corps: "<div>Trois semaines sans pluie</div>")
     poste("Commande de paillage", corps: "<div>Vingt mètres cubes</div>")
 
-    get message_board_path(@board, q: "meteo")
+    get message_board_path(@board, ancienne: 1, q: "meteo")
     assert_equal [ "Point météo" ], css_select("[data-testid=mb-message-title]").map(&:text),
       "personne ne tape les accents dans un champ de filtre"
 
     # Une phrase du CORPS : c'est ce dont on se souvient, pas du titre.
-    get message_board_path(@board, q: "mètres cubes")
+    get message_board_path(@board, ancienne: 1, q: "mètres cubes")
     assert_equal [ "Commande de paillage" ], css_select("[data-testid=mb-message-title]").map(&:text)
   end
 
@@ -263,7 +263,7 @@ class MessageBoardWebTest < ActionDispatch::IntegrationTest
     poste("Zèbre")
     poste("atelier")
 
-    get message_board_path(@board, sort: "alpha", q: "atelier")
+    get message_board_path(@board, ancienne: 1, sort: "alpha", q: "atelier")
 
     assert_equal [ "atelier" ], css_select("[data-testid=mb-message-title]").map(&:text)
     # Le lien du champ « effacer » et ceux des catégories doivent conserver le tri,
@@ -280,9 +280,10 @@ class MessageBoardWebTest < ActionDispatch::IntegrationTest
     post message_board_messages_path(@board), params: { message: { title: "Recolte", message_category_id: annonce.id, body: "<div>trois semaine</div>" } }
     recording = Recording.where(recordable_type: "Message").order(:created_at).last
 
-    # La fiche offre le geste — sinon la route existe et personne ne la trouve.
+    # La page du message est celle de l'app React (#293), et son « Modifier » (offert à l'auteur ou à un admin,
+    # pas aux autres) se prouve dans `api_my_project_message_write_test` (`edit` de la page) et `Message.test.tsx`.
     get message_path(recording)
-    assert_select "[data-testid=perma-toolbar] [data-testid=message-edit][href=?]", edit_message_path(recording)
+    assert_redirected_to "/app/projets/#{@project.id}/messages/#{recording.id}"
 
     get edit_message_path(recording)
     assert_redirected_to "/app/projets/#{@project.id}/messages/#{recording.id}/modifier"

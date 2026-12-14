@@ -55,7 +55,7 @@ class HillChartParityTest < ApplicationSystemTestCase
   end
 
   def board!
-    visit todoset_path(@set)
+    visit todoset_path(@set, ancienne: 1)
     assert_selector "h1", text: @set.title, wait: ATTENTE_SERVEUR
   end
 
@@ -87,8 +87,11 @@ class HillChartParityTest < ApplicationSystemTestCase
 
     # Suivre la liste via le vrai bouton (ISC-136) → le chart apparaît.
     click_button "Suivre sur le Hill Chart"
+    # Le geste ramène à la racine des Tâches, que la v1 ne sert plus que sous `?ancienne=1` : on attend l'écriture,
+    # puis on relit la page v1.
+    attendre_en_base!("la liste n'est pas suivie") { list.recordable.reload.tracked_on_hill? }
+    board!
     assert_selector "[data-testid='hill-chart']", wait: ATTENTE_SERVEUR
-    assert list.recordable.reload.tracked_on_hill?
     assert_button "Ne plus suivre sur le Hill Chart"   # bascule
     within "[data-testid='hill-chart']" do
       assert_text "Conception"                          # ISC-138 label = nom de la liste
@@ -232,6 +235,9 @@ class HillChartParityTest < ApplicationSystemTestCase
   # ---- ISC-142 / 145 : historique + Discuss (spine) ------------------------
 
   test "See history opens the Hill Chart Progress page; Discuss threads on the snapshot via the shared spine (ISC-142/145)" do
+    # La page v1 de l'historique est redirigée vers l'app React (#292) sauf en session Academy :
+    # ce test mesure la page v1 (et son lien « Discuter »), il se passe donc dans une session.
+    @project.update!(kind: "academy")
     list = track!(seed_list("Conception"), position: 40)
     seed_snapshot(positions: { list.id.to_s => 40 }, note: "Étape clé franchie", at: 3.hours.ago)
     sign_in_as @user
@@ -280,8 +286,11 @@ class HillChartParityTest < ApplicationSystemTestCase
     page.execute_script(
       "document.dispatchEvent(new KeyboardEvent('keydown', {key:'3', bubbles:true}))"
     )
+    # Le raccourci mène désormais aux Rapports React ; la grille v1 reste lisible en `?ancienne=1`.
+    assert_current_path "/app/rapports", wait: ATTENTE_SERVEUR
+    visit reports_path(ancienne: 1)
     assert_selector "[data-testid='hilltop-view']", wait: ATTENTE_SERVEUR
-    assert_current_path reports_path
+    assert_current_path reports_path(ancienne: 1)
 
     within "[data-testid='hilltop-view']" do
       assert_text(/Hilltop View/i)                                   # titre (majuscules CSS)

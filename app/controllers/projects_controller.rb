@@ -21,6 +21,12 @@ class ProjectsController < ApplicationController
   before_action :require_manageable_project, only: %i[edit update save_as_template remove_icon]
 
   def index
+    # L'accueil des projets est l'écran React (`/app/projets` : QG, « À lire », projets mis en avant, dossiers,
+    # favoris, récemment visités, personnes actives, modèles, archivés). Reste servie la page v1 en prise d'identité
+    # (l'écran React ne s'ouvre pas au nom de quelqu'un d'autre, #285) et sur `?ancienne=1`, que mesurent les sondes
+    # des lentilles (barre permanente, cadre, gabarits de page) et les bancs qui ont besoin d'une page v1 connectée.
+    return if params[:ancienne].blank? && !impersonating? && redirige_vers_react
+
     # ISC-878 (#1031) — `with_rich_text_description` est parti : la carte de
     # projet ne rend plus le descriptif, et plus rien sur cet écran ne le lit.
     # Un préchargement qui ne sert plus est une requête payée pour rien.
@@ -147,30 +153,9 @@ class ProjectsController < ApplicationController
   # La porte est `readable_in_hub` — jamais `accessible_to` élargi. La corbeille
   # (#807) et les gabarits n'y sont pas, le scope les exclut lui-même.
   def directory
-    base = Project.readable_in_hub(Current.user, current_hub)
-                  .with_rich_text_description
-                  .with_attached_icon
-                  .includes(:pole, :folder, :members)
-    @member_ids = ProjectMembership.where(user: Current.user).pluck(:project_id).to_set
-    # La bascule « Mes projets / Tous ». Côté serveur et non côté client : le
-    # champ de filtre, lui, est client (il réduit ce qui est rendu) ; la bascule,
-    # elle, change ce qu'on va chercher, et l'état doit rester partageable.
-    @scope = params[:scope].to_s == "mine" ? "mine" : "all"
-    projets = base.to_a
-    projets.select! { |p| @member_ids.include?(p.id) } if @scope == "mine"
-
-    # La dernière activité, en UNE requête agrégée plutôt qu'une par carte.
-    # Repli sur `updated_at` : un projet neuf n'a pas encore d'événement, et une
-    # carte sans date se lit comme une carte morte.
-    @last_activity = Event.where(bucket_id: projets.map(&:id)).group(:bucket_id).maximum(:created_at)
-    tri = lambda do |p|
-      [ @member_ids.include?(p.id) ? 0 : 1, -(@last_activity[p.id] || p.updated_at).to_f, p.name.to_s.downcase ]
-    end
-
-    actifs, archives = projets.partition { |p| p.status == "active" }
-    @groups = grouper_pour_annuaire(actifs.sort_by(&tri))
-    @archived = archives.sort_by(&tri)
-    @total = projets.size
+    # L'annuaire est la vue « Tous les projets » de l'écran React (groupes par dossier puis par type) ;
+    # « Mes projets » (`scope=mine`) en est la vue par défaut.
+    redirige_vers_react
   end
 
   # 1159 — bascule le favori du projet courant pour l'utilisateur (épingle perso).
@@ -228,6 +213,14 @@ class ProjectsController < ApplicationController
                     "academio"  => ->(project) { project.academy? } }.freeze
 
   def new
+    # « Nouveau projet » vit dans l'app React (`/app/projets/nouveau`), qui lit le type (`kind`) et le
+    # hub dans l'adresse. Reste servie ici la création lancée DEPUIS UNE LENTILLE (`return_to`, et
+    # `training_type_id` pour une session d'Academy) : le type y est figé et la création ramène à la
+    # lentille (`RETURN_LENSES`, `after_create_path`), deux gestes que l'écran React n'a pas. Plus aucun
+    # lien de l'app ne les construit (Academy a sa propre « Nouvelle activité » React) ; l'adresse écrite
+    # à la main fonctionne encore.
+    return if params[:return_to].blank? && params[:training_type_id].blank? && redirige_vers_react(hub: current_hub.id)
+
     # Le type peut ARRIVER PAR L'URL. Sans ça, une lentille qui veut offrir
     # « nouveau … » à son propre type n'a aucun chemin : Conceptio listait les
     # jardins-forêts du hub sans le moindre geste pour en commencer un, et le
@@ -278,6 +271,12 @@ class ProjectsController < ApplicationController
   # 1176 §6.2 — l'écran « Nom et description ». Le projet et son contrôle d'accès
   # viennent de `set_project`, comme pour toutes les autres portes.
   def edit
+    # Les réglages d'un projet ordinaire sont l'écran React (`/app/projets/:id/reglages`), sauf un gabarit, une
+    # session Academy, la prise d'identité et `?ancienne=1`. Une description que l'éditeur de l'app ne sait pas
+    # garder (vidéo, cadre intégré) reste à la page v1 : l'écran React la montre en lecture seule et ne la réécrit
+    # pas, la v1 est alors la seule à l'éditer (même règle que le gabarit d'un type, #313). La garde d'accès
+    # (`set_project`, `require_manageable_project`) a déjà tranché.
+    projet_a_son_accueil_react? && !@project.builder? && EditeurRiche.relisible_avec_pieces?(@project.description) && redirige_vers_react(id: @project.id)
   end
 
   def show
@@ -285,6 +284,12 @@ class ProjectsController < ApplicationController
     # écran, c'est la lentille. Un dock vide et une liste de membres où personne
     # ne figure ne diraient rien de ce qui s'y passe.
     return redirect_to builder_root_path if @project.builder?
+
+    # La page d'un projet ordinaire est l'accueil React. Jamais pour un gabarit ni une session
+    # Academy (leurs écrans ne sont pas ceux-là), jamais en prise d'identité, et `?ancienne=1`
+    # garde la page v1 servie (la porte /ouvrir y mène pour les éléments sans écran React, ce qui
+    # évite la boucle). La garde (`set_openable_project`) a déjà tranché : un autre hub est un 404.
+    return if projet_a_son_accueil_react? && redirige_vers_react(id: @project.id)
 
     # H4 (1159) — la trace « j'étais là » qui nourrit « Récemment visités ».
     # Un upsert idempotent, et JAMAIS une adhésion (contrôle d'accès).
@@ -444,32 +449,6 @@ class ProjectsController < ApplicationController
     salon && Messagerie::Liens.salon(salon)
   end
 
-  # ISC-1075 — « bien classés, bien organisés, éventuellement par dossier ».
-  # Le dossier (`Folder`) d'abord, parce que c'est le rangement que l'équipe a
-  # posé elle-même et qu'elle reconnaîtra ; le TYPE (`kind`) ensuite, pour tout ce
-  # qui n'est dans aucun dossier — sinon la moitié de l'annuaire retomberait dans
-  # un fourre-tout « Sans dossier » qui n'aide personne.
-  #
-  # Les dossiers gardent l'ordre POSÉ À LA MAIN (`Folder.ordered`, #824) et
-  # précèdent les groupes de type : un rangement explicite passe avant un
-  # rangement déduit.
-  def grouper_pour_annuaire(projets)
-    par_dossier = projets.group_by(&:folder_id)
-    groupes = current_hub.folders.ordered.filter_map do |dossier|
-      lot = par_dossier[dossier.id]
-      next if lot.blank?
-
-      { key: "folder-#{dossier.id}", label: dossier.name, icon: dossier.icon.presence, projects: lot }
-    end
-    sans_dossier = par_dossier[nil].to_a.group_by(&:kind)
-    groupes + Project::KINDS.filter_map do |kind|
-      lot = sans_dossier[kind]
-      next if lot.blank?
-
-      { key: "kind-#{kind}", label: t("enums.project_kind.#{kind}", default: kind), icon: nil, projects: lot }
-    end
-  end
-
   # La lentille d'origine reprend la main si le projet créé est bien de son
   # ressort — sinon on retombe sur la page du projet, qui marche toujours.
   def after_create_path(project)
@@ -517,6 +496,10 @@ class ProjectsController < ApplicationController
   #
   # Ce qui reste fermé à tout le monde : la corbeille (#807) et les gabarits,
   # exclus par `readable_in_hub` lui-même.
+  def projet_a_son_accueil_react?
+    params[:ancienne].blank? && !impersonating? && !@project.is_template? && !@project.academy?
+  end
+
   def set_openable_project
     @project = openable_projects.find_by(id: params[:id])
     return head :not_found if @project.nil?

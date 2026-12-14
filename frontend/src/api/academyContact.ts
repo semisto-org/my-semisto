@@ -106,9 +106,11 @@ export type FormulaireContact = {
   // Le formulaire de modification (GET /my/academy/contacts/:id/edit) seulement.
   contact_id?: number;
   notes_html?: string;
+  // Les notes avec leurs fichiers joints (`<action-text-attachment sgid>`), que l'éditeur reprend ; faux : les notes se modifient en v1.
+  notes_editable?: boolean;
+  notes_source_html?: string | null;
   organisations?: { id: number; nom: string }[];
   organisations_liees?: number[];
-  edition_v1?: string;
 };
 
 export function useFormulaireContact(params: URLSearchParams, enabled = true) {
@@ -194,11 +196,20 @@ export type RegistreTva = {
   peppol_address: string | null;
 };
 
-// `base` : le registre lu par la lentille Academy, ou par la lentille Contacts.
-export function useRegistreTva(numero: string | null, base: "/my/academy/contacts" | "/my/contacts" = "/my/academy/contacts") {
+// `base` : le registre lu par la lentille Academy, Contacts ou Administratif
+// (la fiche client d'une facture), chacune sous sa propre garde.
+export type BaseRegistreTva = "/my/academy/contacts" | "/my/contacts" | "/my/administratif";
+
+const CHEMIN_REGISTRE: Record<BaseRegistreTva, string> = {
+  "/my/academy/contacts": "/my/academy/contacts/tva",
+  "/my/contacts": "/my/contacts/tva",
+  "/my/administratif": "/my/administratif/registre-tva",
+};
+
+export function useRegistreTva(numero: string | null, base: BaseRegistreTva = "/my/academy/contacts") {
   return useQuery({
     queryKey: ["academy", "tva", base, numero],
-    queryFn: ({ signal }) => api<{ vat_lookup: RegistreTva }>(`${base}/tva?numero=${encodeURIComponent(numero ?? "")}`, { signal }).then((r) => r.vat_lookup),
+    queryFn: ({ signal }) => api<{ vat_lookup: RegistreTva }>(`${CHEMIN_REGISTRE[base]}?numero=${encodeURIComponent(numero ?? "")}`, { signal }).then((r) => r.vat_lookup),
     enabled: !!numero,
     retry: false,
     staleTime: 5 * 60 * 1000,

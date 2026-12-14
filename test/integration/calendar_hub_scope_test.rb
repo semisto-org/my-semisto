@@ -86,7 +86,7 @@ class CalendarHubScopeTest < ActionDispatch::IntegrationTest
     evenement(@sien,      titre: "Taille des fruitiers")
     evenement(@collectif, titre: "Weekly Academy")
 
-    get calendar_path(view: "calendar")
+    get calendar_path(view: "calendar", ancienne: 1)
     assert_response :success
     assert_match "Taille des fruitiers", response.body
     assert_match "Weekly Academy", response.body,
@@ -94,7 +94,7 @@ class CalendarHubScopeTest < ActionDispatch::IntegrationTest
   end
 
   test "ISC-1077 la liste-filtre nomme les projets du hub, pas seulement les siens" do
-    get calendar_path
+    get calendar_path(ancienne: 1)
     assert_response :success
     assert_select "[data-testid=calendar-project-filter]", text: /Stage maraichage/, count: 1
     assert_select "[data-testid=calendar-project-filter]", text: /Cursus 2026-2027/, count: 1
@@ -121,7 +121,7 @@ class CalendarHubScopeTest < ActionDispatch::IntegrationTest
     evenement(corbeille, titre: "Evenement corbeille")
     en_tant_que_patron { corbeille.update!(status: "trashed") }
 
-    get calendar_path(view: "calendar")
+    get calendar_path(view: "calendar", ancienne: 1)
     assert_response :success
     assert_no_match(/Evenement eteint/,    response.body)
     assert_no_match(/Evenement gabarit/,   response.body)
@@ -137,7 +137,7 @@ class CalendarHubScopeTest < ActionDispatch::IntegrationTest
     evenement(archive, titre: "Evenement archive")
     en_tant_que_patron { archive.update!(status: "archived") }
 
-    get calendar_path(view: "calendar")
+    get calendar_path(view: "calendar", ancienne: 1)
     assert_response :success
     assert_match "Evenement archive", response.body,
       "archiver RANGE, ça ne JETTE pas — décision Michael, 2026-09-17"
@@ -156,13 +156,13 @@ class CalendarHubScopeTest < ActionDispatch::IntegrationTest
       projet
     end
 
-    get calendar_path(view: "calendar")
+    get calendar_path(view: "calendar", ancienne: 1)
     assert_response :success
     assert_no_match(/Reunio catalana/, response.body)
 
     # Et le forçage par l'URL ne le ressuscite pas non plus : l'intersection se
     # fait sur `readable_projects`, qui est borné au hub courant.
-    get calendar_path(view: "calendar", project_ids: [ ailleurs.id ])
+    get calendar_path(view: "calendar", project_ids: [ ailleurs.id ], ancienne: 1)
     assert_response :success
     assert_no_match(/Reunio catalana/, response.body)
   end
@@ -180,7 +180,7 @@ class CalendarHubScopeTest < ActionDispatch::IntegrationTest
     evenement(@sien,      titre: "Taille des fruitiers")
     evenement(@collectif, titre: "Weekly Academy")
 
-    get calendar_path(view: "calendar", poles: [ etranger.id ])
+    get calendar_path(view: "calendar", poles: [ etranger.id ], ancienne: 1)
     assert_response :success
     assert_match "Taille des fruitiers", response.body
     assert_match "Weekly Academy", response.body
@@ -200,7 +200,7 @@ class CalendarHubScopeTest < ActionDispatch::IntegrationTest
     evenement(@collectif, titre: "Weekly Academy", participants: [ @stagiaire ])
     evenement(@collectif, titre: "Comite de pilotage")
 
-    get calendar_path(view: "calendar")
+    get calendar_path(view: "calendar", ancienne: 1)
     assert_response :success
     assert_select "[data-testid=cal-event]", 2
     # ISC-1407 (#1331) — la PASTILLE a quitté la case : anneau + fond + pastille
@@ -225,11 +225,11 @@ class CalendarHubScopeTest < ActionDispatch::IntegrationTest
   test "ISC-1464 organiser sans participer ne teinte pas, mais reste dans « Ce qui me concerne »" do
     evenement(@collectif, titre: "Reunion que j'anime", organisateurs: [ @stagiaire ])
 
-    get calendar_path(view: "calendar")
+    get calendar_path(view: "calendar", ancienne: 1)
     assert_select "[data-testid=cal-event][data-mine=false]", 1, "organiser ne teinte pas (ISC-1464)"
     assert_select "[data-testid=cal-event][data-mine=true]", 0
 
-    get calendar_path(view: "calendar", scope: "mine")
+    get calendar_path(view: "calendar", scope: "mine", ancienne: 1)
     assert_select "[data-testid=cal-event]", { text: /Reunion que j'anime/, count: 1 },
       "le filtre garde la définition large d'ISC-1079 — ne pas aligner les deux"
   end
@@ -241,7 +241,7 @@ class CalendarHubScopeTest < ActionDispatch::IntegrationTest
     evenement(@collectif, titre: "Chantier collectif", starts_at: debut.to_time,
               ends_at: (debut + 2).to_time, all_day: true)
 
-    get calendar_path(view: "calendar", month: Date.current.strftime("%Y-%m"))
+    get calendar_path(view: "calendar", month: Date.current.strftime("%Y-%m"), ancienne: 1)
     assert_response :success
     assert_select "[data-testid=cal-event-span]", 2
     assert_select "[data-testid=cal-event-span] [data-testid=cal-event-mine]", 1
@@ -251,7 +251,7 @@ class CalendarHubScopeTest < ActionDispatch::IntegrationTest
     evenement(@collectif, titre: "Weekly Academy", participants: [ @stagiaire ])
     evenement(@collectif, titre: "Comite de pilotage")
 
-    get calendar_path(view: "agenda")
+    get calendar_path(view: "agenda", ancienne: 1)
     assert_response :success
     assert_select "[data-testid=agenda-event]", 2
     # #1379 (ISC-1468) — l'agenda du hub est fait de CARTES : le marqueur est
@@ -267,7 +267,7 @@ class CalendarHubScopeTest < ActionDispatch::IntegrationTest
     mien  = evenement(@collectif, titre: "Weekly Academy", participants: [ @stagiaire ])
     autre = evenement(@collectif, titre: "Comite de pilotage")
 
-    get calendar_path(view: "calendar")
+    get calendar_path(view: "calendar", ancienne: 1)
     items = @controller.view_assigns["items_by_day"].values.flatten
     assert_equal true,  items.find { |i| i[:recording].id == mien.id }[:mine]
     assert_equal false, items.find { |i| i[:recording].id == autre.id }[:mine]
@@ -280,12 +280,12 @@ class CalendarHubScopeTest < ActionDispatch::IntegrationTest
     evenement(@collectif, titre: "Comite de pilotage")
     evenement(@sien,      titre: "Taille des fruitiers")
 
-    get calendar_path(view: "calendar", scope: "everyone")
+    get calendar_path(view: "calendar", scope: "everyone", ancienne: 1)
     assert_match "Weekly Academy",       response.body
     assert_match "Comite de pilotage",   response.body
     assert_match "Taille des fruitiers", response.body
 
-    get calendar_path(view: "calendar", scope: "mine")
+    get calendar_path(view: "calendar", scope: "mine", ancienne: 1)
     assert_match "Weekly Academy", response.body,
       "« ce qui me concerne » traverse les projets — c'est la moitié de la demande"
     assert_no_match(/Comite de pilotage/,   response.body)
@@ -298,10 +298,10 @@ class CalendarHubScopeTest < ActionDispatch::IntegrationTest
   test "le calendrier s'ouvre toujours sur « Tout le collectif », même après « Ce qui me concerne »" do
     evenement(@collectif, titre: "Comite de pilotage")
 
-    get calendar_path(view: "calendar", scope: "mine")
+    get calendar_path(view: "calendar", scope: "mine", ancienne: 1)
     assert_no_match(/Comite de pilotage/, response.body)
 
-    get calendar_path(view: "calendar")
+    get calendar_path(view: "calendar", ancienne: 1)
     assert_equal "everyone", @controller.view_assigns["scope"]
     assert_match "Comite de pilotage", response.body
   end
@@ -310,7 +310,7 @@ class CalendarHubScopeTest < ActionDispatch::IntegrationTest
     @stagiaire.remember_view_preference!("general_scope", "mine")
     evenement(@collectif, titre: "Comite de pilotage")
 
-    get calendar_path(view: "calendar")
+    get calendar_path(view: "calendar", ancienne: 1)
     assert_equal "everyone", @controller.view_assigns["scope"]
     assert_match "Comite de pilotage", response.body
     assert_select "[data-testid=calendar-filtered-notice]", count: 0
@@ -321,7 +321,7 @@ class CalendarHubScopeTest < ActionDispatch::IntegrationTest
     evenement(@collectif, titre: "Comite de pilotage")
     evenement(@collectif, titre: "Taille des fruitiers")
 
-    get calendar_path(view: "calendar", scope: "mine")
+    get calendar_path(view: "calendar", scope: "mine", ancienne: 1)
     assert_select "[data-testid=calendar-filtered-notice]" do
       assert_select "[data-testid=calendar-filtered-list]", text: "Ce qui me concerne"
       assert_select "[data-testid=calendar-filtered-hidden]", text: "(2 événements masqués ce mois-ci)"
@@ -329,14 +329,15 @@ class CalendarHubScopeTest < ActionDispatch::IntegrationTest
     end
     lien = css_select("a[data-testid=calendar-filtered-reset]").first["href"]
     assert_includes lien, "scope=everyone"
+    assert_includes lien, "ancienne=1", "« Tout afficher » reste sur la page v1 qu'on lit"
 
-    get calendar_path(view: "calendar", q: "Taille")
+    get calendar_path(view: "calendar", q: "Taille", ancienne: 1)
     assert_select "[data-testid=calendar-filtered-list]", text: "Recherche « Taille »"
     assert_select "[data-testid=calendar-filtered-hidden]", text: "(2 événements masqués ce mois-ci)"
   end
 
   test "ISC-1079 les deux libellés disent le périmètre, en français d'après le design" do
-    get calendar_path
+    get calendar_path(ancienne: 1)
     assert_response :success
     assert_select "a", text: "Ce qui me concerne"
     assert_select "a", text: "Tout le collectif"
@@ -349,7 +350,7 @@ class CalendarHubScopeTest < ActionDispatch::IntegrationTest
     evenement(@collectif, titre: "Weekly Academy", participants: [ @patron ])
     evenement(@collectif, titre: "Comite de pilotage")
 
-    get calendar_path(view: "calendar", person_id: @patron.id)
+    get calendar_path(view: "calendar", person_id: @patron.id, ancienne: 1)
     assert_response :success
     assert_match "Weekly Academy", response.body
     assert_no_match(/Comite de pilotage/, response.body)
@@ -362,7 +363,7 @@ class CalendarHubScopeTest < ActionDispatch::IntegrationTest
     evenement(@collectif, titre: "Weekly Academy",
               participants: [ @stagiaire ], organisateurs: [ @stagiaire ])
 
-    get calendar_path(view: "calendar", scope: "mine")
+    get calendar_path(view: "calendar", scope: "mine", ancienne: 1)
     assert_select "[data-testid=cal-event]", 1
   end
 
@@ -372,13 +373,13 @@ class CalendarHubScopeTest < ActionDispatch::IntegrationTest
     tache(@sien,      titre: "Arroser la pepiniere")
     tache(@collectif, titre: "Boucler le budget")
 
-    get calendar_path(view: "calendar", show: "events_tasks")
+    get calendar_path(view: "calendar", show: "events_tasks", ancienne: 1)
     assert_response :success
     assert_match "Arroser la pepiniere", response.body
     assert_no_match(/Boucler le budget/, response.body,
       "un événement est un fait public du collectif ; une tâche est un engagement interne")
 
-    get calendar_path(view: "calendar", show: "tasks")
+    get calendar_path(view: "calendar", show: "tasks", ancienne: 1)
     assert_no_match(/Boucler le budget/, response.body)
   end
 
@@ -397,7 +398,7 @@ class CalendarHubScopeTest < ActionDispatch::IntegrationTest
   # L'écran s'élargit, la frontière d'écriture ne bouge pas : le composer ne
   # propose que les projets où l'on a le droit d'écrire.
   test "ISC-1080 le composer ne propose pas un projet qu'on ne fait que lire" do
-    get new_calendar_event_path
+    get new_calendar_event_path(ancienne: 1)
     assert_response :success
     assert_select "[data-testid=target-project-select] option[value='#{@sien.id}']", 1
     assert_select "[data-testid=target-project-select] option[value='#{@collectif.id}']", 0

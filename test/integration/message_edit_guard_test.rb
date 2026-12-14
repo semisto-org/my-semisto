@@ -84,19 +84,15 @@ class MessageEditGuardTest < ActionDispatch::IntegrationTest
     assert_equal I18n.t("flash.messages.not_editable"), flash[:alert]
   end
 
-  test "le bouton « Modifier » disparaît pour qui ne peut pas modifier" do
-    connecte @tiers
-    get message_path(@message)
-    assert_response :success
-    assert_select "[data-testid=message-edit]", 0
-
-    connecte @auteur
-    get message_path(@message)
-    assert_select "[data-testid=message-edit]", 1
-
-    connecte @admin
-    get message_path(@message)
-    assert_select "[data-testid=message-edit]", 1
+  # La page du message est celle de l'app React (#293) : elle offre « Modifier » quand la page de l'API porte
+  # `edit` (`Message.test.tsx` le lit ainsi), et `edit` suit la même garde que l'écriture.
+  test "« Modifier » n'est offert qu'à qui peut modifier : `edit` de la page de l'API" do
+    { @tiers => false, @auteur => true, @admin => true }.each do |user, offert|
+      connecte user
+      get "/api/v1/my/projects/#{@projet.id}/messages/#{@message.id}"
+      assert_response :success
+      assert_equal offert, JSON.parse(response.body).dig("project_message", "edit").present?, user.email_address
+    end
   end
 
   # --- L'épinglage reste un geste d'équipe -----------------------------------

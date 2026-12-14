@@ -210,7 +210,7 @@ class FinancioScreensTest < ActionDispatch::IntegrationTest
   end
 
   test "Reporting d'un projet de design : l'argent et le temps" do
-    get project_reporting_path(@world[:project])
+    get project_reporting_path(@world[:project], ancienne: 1)
     assert_response :success
     assert_select "[data-testid=reporting-design-money]"
     assert_select "[data-testid=reporting-design-quote]", text: /18[[:space:]]400[[:space:]]€/
@@ -227,13 +227,13 @@ class FinancioScreensTest < ActionDispatch::IntegrationTest
   # recette, au prorata de la part ventilée sur le projet, et le taux qui en
   # découle. Sans contribution saisie, l'écran le dit au lieu d'afficher 0 €.
   test "Reporting d'un projet de design : la contribution à l'ASBL sous le facturé" do
-    get project_reporting_path(@world[:project])
+    get project_reporting_path(@world[:project], ancienne: 1)
     assert_select "[data-testid=reporting-design-brought]", text: /Aucune contribution/
     assert_select "[data-testid=reporting-design-contribution]", count: 0
 
     acompte = @hub.revenues.find_by!(name: "Acompte Chapelle")
     acompte.update!(contribution_cents: 120_000) # 15 % de 8 000 € de prestations
-    get project_reporting_path(@world[:project])
+    get project_reporting_path(@world[:project], ancienne: 1)
     assert_select "[data-testid=reporting-design-contribution]", text: /8[[:space:]]000[[:space:]]€ de prestations.*1[[:space:]]200[[:space:]]€.*15[[:space:]]%/
     assert_select "[data-testid=reporting-design-brought]", text: /1[[:space:]]200[[:space:]]€/
 
@@ -265,7 +265,7 @@ class FinancioScreensTest < ActionDispatch::IntegrationTest
     assert_in_delta 15.0, report.contribution_rate, 0.01
     assert_equal(-17_517, report.margin_cents)
 
-    get project_reporting_path(projet)
+    get project_reporting_path(projet, ancienne: 1)
     assert_select "[data-testid=reporting-design-invoiced]", text: /5[[:space:]]000[[:space:]]€/
     assert_select "[data-testid=reporting-design-contribution]", text: /4[[:space:]]348[[:space:]]€ de prestations.*652[[:space:]]€ de contribution à Semisto.*15[[:space:]]%/
     assert_select "[data-testid=reporting-design-brought]", text: /652[[:space:]]€/
@@ -275,18 +275,18 @@ class FinancioScreensTest < ActionDispatch::IntegrationTest
   test "Reporting d'un projet de design sans devis ni recette : aucune barre pleine, aucun zéro" do
     bare = Project.create!(hub: @hub, name: "Sans devis", kind: "design", creator: users(:one), access: "all_access", design_phase: "implementation")
     financio_timesheet!(bare, user: users(:one), hours: 2.5, on: Date.current - 1)
-    get project_reporting_path(bare)
+    get project_reporting_path(bare, ancienne: 1)
     assert_select "[data-testid=reporting-design-quote] [style*='width: 0']"
     assert_select "[data-testid=reporting-design-invoiced]", text: /–/
     assert_select "[data-testid=reporting-total-hours]", text: "2,5"
   end
 
   test "le taux de référence : absent, aucun repère ; posé, le Reporting compare et valorise le hors forfait" do
-    get project_reporting_path(@world[:project])
+    get project_reporting_path(@world[:project], ancienne: 1)
     assert_select "[data-testid=reporting-design-per-hour]", text: /Aucun taux de référence/
     assert_select "[data-testid=reporting-design-beyond]", text: /pas valorisées/
     Financio::Settings.update!(@hub, "reference_hourly_rate_cents" => 6_500)
-    get project_reporting_path(@world[:project])
+    get project_reporting_path(@world[:project], ancienne: 1)
     assert_select "[data-testid=reporting-design-per-hour]", text: /65[[:space:]]€/
     assert_select "[data-testid=reporting-design-beyond]", text: /130[[:space:]]€/ # 2 h × 65 €
   end

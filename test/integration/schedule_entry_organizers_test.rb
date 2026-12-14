@@ -92,7 +92,7 @@ class ScheduleEntryOrganizersTest < ActionDispatch::IntegrationTest
   end
 
   test "le formulaire copie l'organisateur choisi dans les participants" do
-    get new_schedule_schedule_entry_path(@schedule)
+    get new_schedule_schedule_entry_path(@schedule, ancienne: 1)
     assert_select "[data-action~='people-picker:chosen->schedule-form#organizerChosen'] [data-testid=organizers-field]"
     assert_select "[data-schedule-form-target=participants] [data-testid=participants-field]"
     assert_select "input[type=hidden][name='schedule_entry[participant_ids][]'][value='']", 1
@@ -101,7 +101,7 @@ class ScheduleEntryOrganizersTest < ActionDispatch::IntegrationTest
 
   # ── Les écrans ─────────────────────────────────────────────────────────
   test "le formulaire offre DEUX champs de personnes, distincts" do
-    get new_schedule_schedule_entry_path(@schedule)
+    get new_schedule_schedule_entry_path(@schedule, ancienne: 1)
     assert_response :success
     assert_select "[data-testid=organizers-field]"
     assert_select "[data-testid=participants-field]"

@@ -4,14 +4,9 @@
 class Administratio::StructuresController < Administratio::BaseController
   before_action :set_structure, only: %i[update destroy]
 
-  def index
-    @structures = current_hub.structures.ordered.includes(:hub)
-    @counts = {
-      expenses: current_hub.expenses.group(:structure_id).count,
-      revenues: current_hub.revenues.group(:structure_id).count
-    }
-    @new_structure = current_hub.structures.new(vat_regime: "normal")
-  end
+  # La liste des structures est en React (`/app/administratif/structures`) ; ajouter,
+  # modifier et supprimer (POST, PATCH, DELETE) restent ici et y reviennent.
+  def index = redirige_vers_react
 
   def create
     current_hub.structures.create!(structure_params.merge(position: current_hub.structures.count))

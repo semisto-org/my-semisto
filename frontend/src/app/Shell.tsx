@@ -1,14 +1,16 @@
-import { useEffect, useId, useRef, useState } from "react";
+import { Fragment, useEffect, useId, useRef, useState } from "react";
 import { NavLink, Outlet, useLocation, useNavigate } from "react-router";
-import { useMe } from "../api/me";
+import { estSessionMembreSeule, useMe } from "../api/me";
+import { ShellMembre } from "./ShellMembre";
 import { Avatar } from "../ui/Avatar";
 import { Icon, type IconName } from "../ui/Icon";
 import { BandeauPriseIdentite } from "./BandeauPriseIdentite";
+import { MyBar } from "./MyBar";
 import { AnnonceEcritEntree, EntreeMessagerie, PanneauMessagerie, useBarreMessagerie } from "../pages/messagerie/PanneauMessagerie";
 
 // Les écrans pas encore refaits en React ouvrent la v1 (rechargement complet) :
 // on remplace l'interface écran par écran, sans jamais perdre une fonction.
-type Entry = { label: string; icon: IconName } & ({ to: string } | { href: string });
+type Entry = { label: string; icon: IconName; initial?: string } & ({ to: string } | { href: string });
 
 const ENTRIES: Entry[] = [
   { label: "Accueil", icon: "accueil", to: "/" },
@@ -41,6 +43,28 @@ const RAPPORTS: Entry = { label: "Rapports", icon: "sondages", to: "/rapports" }
 // « Prendre l'identité » : aux seuls superadmins (v1 : le menu de saut).
 const PRISE_IDENTITE: Entry = { label: "Prendre l'identité", icon: "espaceMembre", to: "/network/impersonations" };
 
+// « Changer de hub » : le sélecteur de la v1 (`/hubs`, lien du menu de saut pour qui a plusieurs hubs).
+const CHANGER_DE_HUB: Entry = { label: "Changer de hub", icon: "tout", to: "/hubs" };
+
+// « Mes hubs » (#376): one entry per hub of the person, to its page; the badge carries the hub's initial
+// (« Semisto Wallonie »: W), the name is read in full.
+export function hubInitial(name: string) {
+  return (name.replace(/^semisto\s+/i, "").trim().charAt(0) || name.charAt(0)).toUpperCase();
+}
+const hubEntry = (h: { id: number; name: string }): Entry => ({ label: h.name, icon: "tout", to: `/hubs/${h.id}`, initial: hubInitial(h.name) });
+
+function HubBadge({ initial, size }: { initial: string; size: number }) {
+  return (
+    <span
+      aria-hidden="true"
+      className="inline-flex flex-none items-center justify-center rounded-[7px] font-black leading-none ring-[1.5px] ring-inset ring-current"
+      style={{ width: size + 5, height: size + 5, fontSize: Math.round(size * 0.8) }}
+    >
+      {initial}
+    </span>
+  );
+}
+
 // « Espace membre » : comme l'interrupteur « Membre / Hub » du bas de la barre
 // v1, seulement pour qui a une porte sur le portail membre (`me.espace_membre`).
 const ESPACE_MEMBRE: Entry = { label: "Espace membre", icon: "espaceMembre", to: "/member" };
@@ -70,18 +94,49 @@ const PERSONNELLES: Entry[] = [
 // La barre mobile garde quatre entrées et « Plus » : cinq cibles de 44 px
 // tiennent à 320 px sans défiler. Le reste (lentilles comprises), les signets,
 // mon activité et « Mon compte » vivent dans la feuille « Plus ».
-const PRIMAIRES_MOBILE = ["/", "/messagerie", "/taches", "/projets"];
+const PRIMAIRES_MOBILE = ["/", "/agenda", "/taches", "/messagerie"];
 const estPrimaire = (e: Entry) => "to" in e && PRIMAIRES_MOBILE.includes(e.to);
+// Short captions for the mobile tab bar.
+const MOBILE_LABELS: Record<string, string> = { "/taches": "Tâches" };
 
-// Des cibles de 44 px.
+// Desktop rail (DESIGN.md, « Layout ») : 36 px items on the floating ink pill,
+// the current page on a white square.
+const railItem =
+  "group relative flex h-9 w-9 flex-none items-center justify-center rounded-[11px] text-texte-rail hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-bourgeon";
+// `!` wins over the idle colours of railItem, which share the same specificity.
+const railActive = "bg-white! text-encre! shadow-rail-actif";
+
+// Mobile tab bar (DESIGN.md, « Téléphone ») : white, 44 px targets, a caption
+// under each icon; the current page has its icon on an ink square.
 const itemClass =
-  "group relative flex h-11 w-11 flex-none items-center justify-center rounded-xl text-white/70 hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-white";
+  "group relative flex min-h-11 min-w-11 flex-1 flex-col items-center justify-center gap-0.5 rounded-xl text-[10px] font-extrabold text-texte-discret focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-prune [&_svg]:box-content [&_svg]:rounded-[9px] [&_svg]:p-[3px]";
+const mobileActive = "text-encre! [&_svg]:bg-encre [&_svg]:text-white";
 
+// The rail groups: personal tools, then the team's, then the lenses.
+const TEAM_START = "/projets";
+
+// Le choix de la barre : une session du portail (membre seulement) n'a que celle
+// de l'espace membre. Le serveur le dit dans le HTML (`session-kind`), donc avant
+// même que /me ne réponde : les menus d'équipe ne s'affichent pas une seconde.
 export function Shell() {
   const me = useMe();
+  return estSessionMembreSeule(me.data) ? <ShellMembre /> : <ShellEquipe />;
+}
+
+function ShellEquipe() {
+  const me = useMe();
+  // La teinte de fond personnelle (#894, choisie par la goutte de l'écran Projets) : le fond de la page
+  // et rien d'autre, comme en v1 ; sans teinte, le fond par défaut de la feuille de style.
+  const teinte = me.data?.teinte_couleur ?? null;
+  useEffect(() => {
+    if (!teinte) return;
+    document.body.style.backgroundColor = teinte;
+    return () => {
+      document.body.style.backgroundColor = "";
+    };
+  }, [teinte]);
   // L'entrée Messagerie ouvre son panneau sur place, sur tous les écrans v2.
   const barre = useBarreMessagerie();
-  const actif = "bg-white/15 text-white";
   const lentilles = [
     ...(me.data?.grants.includes("academio") ? [ACADEMY] : []),
     ...(me.data?.grants.includes("administratio") ? [ADMINISTRATIF] : []),
@@ -89,7 +144,9 @@ export function Shell() {
     ...(me.data?.grants.includes("contacto") ? [CONTACTS] : []),
     ...(me.data?.apercu_rapports ? [RAPPORTS] : []),
     ...(me.data?.superadmin ? [PRISE_IDENTITE] : []),
+    ...(me.data && me.data.hubs.length > 1 ? [CHANGER_DE_HUB] : []),
   ];
+  const myHubs = (me.data?.hubs ?? []).slice().sort((a, b) => a.name.localeCompare(b.name, "fr")).map(hubEntry);
   // Les lentilles se rangent juste avant « Pour toi ».
   const coupe = ENTRIES.findIndex((e) => e.label === "Pour toi");
   const entrees = [...ENTRIES.slice(0, coupe), ...lentilles, ...ENTRIES.slice(coupe)];
@@ -99,81 +156,122 @@ export function Shell() {
       <a
         data-shell-fond=""
         href="#contenu"
-        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-40 focus:rounded-lg focus:bg-white focus:px-3 focus:py-2"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-40 focus:rounded-lg focus:bg-white focus:px-3 focus:py-2 print:hidden"
       >
         Aller au contenu
       </a>
       <nav
         data-shell-fond=""
         aria-label="Navigation principale"
-        className="fixed inset-y-4 left-4 z-10 hidden w-14 flex-col items-center gap-2 rounded-[28px] bg-encre py-3 md:flex"
+        className="fixed left-4 top-4 z-10 hidden max-h-[calc(100vh-2rem)] w-14 flex-col items-center gap-0.5 scroll-py-2 overflow-y-auto rounded-[28px] bg-encre py-2.5 shadow-rail [scrollbar-color:rgb(255_255_255/.25)_transparent] [scrollbar-width:thin] md:flex print:hidden"
       >
-        <span aria-hidden="true" className="mb-2 flex h-9 w-9 items-center justify-center rounded-full bg-white text-lg font-bold text-encre">S</span>
-        {entrees.map((entry) =>
-          "to" in entry && entry.to === "/messagerie" ? (
-            <EntreeMessagerie key={entry.label} barre={barre} className={itemClass} actif={actif} />
-          ) : "to" in entry ? (
-            <NavLink
-              key={entry.label}
-              to={entry.to}
-              end
-              className={({ isActive }) => `${itemClass} ${isActive ? actif : ""}`}
-              aria-label={entry.label}
-              title={entry.label}
-            >
-              <Icon name={entry.icon} />
-            </NavLink>
-          ) : (
-            <a key={entry.label} href={entry.href} className={itemClass} aria-label={entry.label} title={entry.label}>
-              <Icon name={entry.icon} />
-            </a>
-          ),
-        )}
+        <span aria-hidden="true" className="mb-2 flex h-9 w-9 flex-none items-center justify-center rounded-full bg-canevas font-editorial text-[22px] font-semibold leading-none text-prune">S</span>
+        {entrees.map((entry, i) => (
+          <Fragment key={entry.label}>
+            {/* « Mes hubs » (#376): their group, right before « Pour toi », after the lenses. */}
+            {"to" in entry && entry.to === "/notifications" && myHubs.length > 0 && (
+              <>
+                <span aria-hidden="true" className="my-1.5 block w-5 flex-none border-t border-white/[.18]" />
+                <div {...(myHubs.length > 1 ? { role: "group", "aria-label": "Mes hubs" } : {})} className="contents" data-testid="rail-my-hubs">
+                  {myHubs.map((h) => (
+                    <NavLink
+                      key={h.label}
+                      to={"to" in h ? h.to : "/"}
+                      end
+                      className={({ isActive }) => `${railItem} ${isActive ? railActive : ""}`}
+                      aria-label={h.label}
+                      title={h.label}
+                    >
+                      <HubBadge initial={h.initial ?? "?"} size={13} />
+                    </NavLink>
+                  ))}
+                </div>
+                <span aria-hidden="true" className="my-1.5 block w-5 flex-none border-t border-white/[.18]" />
+              </>
+            )}
+            {/* A short rule between groups: before the team's tools, then before the lenses. */}
+            {(("to" in entry && entry.to === TEAM_START) || (lentilles.length > 0 && entry === lentilles[0])) && i > 0 && (
+              <span aria-hidden="true" className="my-1.5 block w-5 flex-none border-t border-white/[.18]" />
+            )}
+            {"to" in entry && entry.to === "/messagerie" ? (
+              <EntreeMessagerie barre={barre} className={railItem} actif={railActive} taille={15} dense />
+            ) : "to" in entry ? (
+              <NavLink
+                to={entry.to}
+                end
+                className={({ isActive }) => `${railItem} ${isActive ? railActive : ""}`}
+                aria-label={entry.label}
+                title={entry.label}
+              >
+                <Icon name={entry.icon} size={15} />
+              </NavLink>
+            ) : (
+              <a href={entry.href} className={railItem} aria-label={entry.label} title={entry.label}>
+                <Icon name={entry.icon} size={15} />
+              </a>
+            )}
+          </Fragment>
+        ))}
         {/* L'Espace membre, en bas comme l'interrupteur de la v1, juste au-dessus de l'avatar. */}
         {me.data?.espace_membre && (
           <NavLink
             to="/member"
-            className={({ isActive }) => `${itemClass} mt-auto ${isActive ? actif : ""}`}
+            className={({ isActive }) => `${railItem} mt-auto ${isActive ? railActive : ""}`}
             aria-label={ESPACE_MEMBRE.label}
             title={ESPACE_MEMBRE.label}
           >
-            <Icon name={ESPACE_MEMBRE.icon} />
+            <Icon name={ESPACE_MEMBRE.icon} size={15} />
           </NavLink>
         )}
         {me.data?.espace_membre && me.data.espace_formateur && (
           <NavLink
             to="/member/trainer"
-            className={({ isActive }) => `${itemClass} ${isActive ? actif : ""}`}
+            className={({ isActive }) => `${railItem} ${isActive ? railActive : ""}`}
             aria-label={ESPACE_FORMATEUR.label}
             title={ESPACE_FORMATEUR.label}
           >
-            <Icon name={ESPACE_FORMATEUR.icon} />
+            <Icon name={ESPACE_FORMATEUR.icon} size={15} />
           </NavLink>
         )}
         {me.data?.espace_membre && me.data.espace_experience && (
           <NavLink
             to="/member/experience"
-            className={({ isActive }) => `${itemClass} ${isActive ? actif : ""}`}
+            className={({ isActive }) => `${railItem} ${isActive ? railActive : ""}`}
             aria-label={ESPACE_EXPERIENCE.label}
             title={ESPACE_EXPERIENCE.label}
           >
-            <Icon name={ESPACE_EXPERIENCE.icon} />
+            <Icon name={ESPACE_EXPERIENCE.icon} size={15} />
           </NavLink>
         )}
         {/* L'avatar mène à « Compte et réglages », comme le menu perso de la v1. */}
         {me.data && (
           <NavLink
             to="/account"
-            className={({ isActive }) => `${itemClass} ${me.data.espace_membre ? "" : "mt-auto"} ${isActive ? actif : ""}`}
+            className={`relative flex h-9 w-9 flex-none items-center justify-center rounded-full shadow-rail-actif focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-bourgeon ${me.data.espace_membre ? "mt-2" : "mt-auto"}`}
             aria-label="Compte et réglages"
             title="Compte et réglages"
           >
-            <Avatar name={me.data.name} />
+            {({ isActive }) => (
+              <>
+                <Avatar name={me.data.name} size={36} outline={false} />
+                {/* The mockup draws a 2 px white border inside the 36 px disc; bourgeon on the account pages. */}
+                <span
+                  aria-hidden="true"
+                  data-testid="rail-avatar-ring"
+                  className={`pointer-events-none absolute inset-0 rounded-full border-2 ${isActive ? "border-bourgeon" : "border-white"}`}
+                />
+              </>
+            )}
           </NavLink>
         )}
       </nav>
 
-      <main data-shell-fond="" id="contenu" tabIndex={-1} className={`w-full px-4 pb-[calc(6rem+env(safe-area-inset-bottom))] pt-6 md:pl-28 md:pr-10 ${barre.ouvert ? "lg:pr-[28.5rem]" : ""}`}>
+      <main
+        data-shell-fond=""
+        id="contenu"
+        tabIndex={-1}
+        className={`w-full px-3 pb-[calc(6rem+env(safe-area-inset-bottom))] pt-6 md:pb-reserve-bas md:pl-[calc(72px+var(--spacing-page-x))] md:pr-page-x md:pt-page-haut print:p-0 ${barre.ouvert ? "lg:pr-[28.5rem]" : ""}`}
+      >
         {me.data?.impersonation && <BandeauPriseIdentite prise={me.data.impersonation} />}
         <MessageDeNavigation />
         <Outlet />
@@ -182,33 +280,39 @@ export function Shell() {
       <nav
         data-shell-fond=""
         aria-label="Navigation principale"
-        className="fixed inset-x-1.5 bottom-[calc(0.75rem+env(safe-area-inset-bottom))] z-10 flex justify-around rounded-2xl bg-encre px-1 py-1.5 sm:inset-x-3 sm:px-2 md:hidden"
+        className="fixed inset-x-0 bottom-0 z-10 flex justify-around border-t border-encre/8 bg-white px-1.5 pb-[calc(0.5rem+env(safe-area-inset-bottom))] pt-2 md:hidden print:hidden"
       >
-        {entrees.filter(estPrimaire).map((entry) =>
-          "to" in entry && entry.to === "/messagerie" ? (
-            <EntreeMessagerie key={entry.label} barre={barre} className={itemClass} actif={actif} taille={20} />
-          ) : "to" in entry ? (
-            <NavLink
-              key={entry.label}
-              to={entry.to}
-              end
-              className={({ isActive }) => `${itemClass} ${isActive ? actif : ""}`}
-              aria-label={entry.label}
-            >
-              <Icon name={entry.icon} size={20} />
-            </NavLink>
-          ) : null,
-        )}
+        {PRIMAIRES_MOBILE.map((to) => entrees.find((e) => "to" in e && e.to === to))
+          .filter((e): e is Entry => e !== undefined)
+          .map((entry) =>
+            "to" in entry && entry.to === "/messagerie" ? (
+              <EntreeMessagerie key={entry.label} barre={barre} className={itemClass} actif={mobileActive} taille={20} label={MOBILE_LABELS[entry.to] ?? entry.label} dense onLight />
+            ) : "to" in entry ? (
+              <NavLink
+                key={entry.label}
+                to={entry.to}
+                end
+                className={({ isActive }) => `${itemClass} ${isActive ? mobileActive : ""}`}
+                aria-label={entry.label}
+              >
+                <Icon name={entry.icon} size={20} />
+                <span aria-hidden="true">{MOBILE_LABELS[entry.to] ?? entry.label}</span>
+              </NavLink>
+            ) : null,
+          )}
         <MenuPlus
+          hubs={myHubs}
           entrees={[...entrees.filter((e) => !estPrimaire(e)), ...PERSONNELLES, ...(me.data?.espace_membre ? [ESPACE_MEMBRE] : []),
             ...(me.data?.espace_membre && me.data.espace_formateur ? [ESPACE_FORMATEUR] : []),
             ...(me.data?.espace_membre && me.data.espace_experience ? [ESPACE_EXPERIENCE] : []),
             COMPTE,
           ]}
-          actif={actif}
+          actif={mobileActive}
         />
       </nav>
 
+      {/* The personal bar at the bottom, from md up; it stops at the left of the docked Messagerie. */}
+      <MyBar docked={barre.ouvert && barre.large} />
       <AnnonceEcritEntree barre={barre} />
       <PanneauMessagerie barre={barre} />
     </div>
@@ -219,13 +323,13 @@ export function Shell() {
 // Le focus y entre à l'ouverture ; Échap ou « Fermer » le rend à « Plus » ;
 // suivre une entrée, toucher à côté ou sortir au clavier la referme. La page
 // en cours y porte `aria-current`, et « Plus » se marque quand elle y est.
-function MenuPlus({ entrees, actif }: { entrees: Entry[]; actif: string }) {
+function MenuPlus({ entrees, hubs = [], actif }: { entrees: Entry[]; hubs?: Entry[]; actif: string }) {
   const [ouvert, setOuvert] = useState(false);
   const bouton = useRef<HTMLButtonElement>(null);
   const feuille = useRef<HTMLDivElement>(null);
   const id = useId();
   const location = useLocation();
-  const courante = entrees.find((e) => "to" in e && (e.to === location.pathname || (e.to !== "/" && location.pathname.startsWith(`${e.to}/`))));
+  const courante = [...entrees, ...hubs].find((e) => "to" in e && (e.to === location.pathname || (e.to !== "/" && location.pathname.startsWith(`${e.to}/`))));
   const dedans = !!courante;
 
   const fermer = (rendre: boolean) => {
@@ -278,6 +382,7 @@ function MenuPlus({ entrees, actif }: { entrees: Entry[]; actif: string }) {
         className={`${itemClass} ${ouvert || dedans ? actif : ""}`}
       >
         <Icon name="plus" size={20} />
+        <span aria-hidden="true">Plus</span>
       </button>
       {ouvert && (
         <div
@@ -317,6 +422,34 @@ function MenuPlus({ entrees, actif }: { entrees: Entry[]; actif: string }) {
               </li>
             ))}
           </ul>
+          {/* « Mes hubs »: a group title only when there are several. */}
+          {hubs.length > 0 && (
+            <div className="mt-1 border-t border-white/15 pt-1" data-testid="more-my-hubs">
+              {hubs.length > 1 && (
+                <p id={`${id}-hubs`} className="m-0 px-3 pb-1 pt-2 text-sur-titre font-black uppercase tracking-[.12em] text-texte-sur-encre">
+                  Mes hubs
+                </p>
+              )}
+              <ul className="m-0 flex list-none flex-col gap-0.5 p-0" {...(hubs.length > 1 ? { "aria-labelledby": `${id}-hubs` } : {})}>
+                {hubs.map((h) => (
+                  <li key={h.label}>
+                    <NavLink
+                      to={"to" in h ? h.to : "/"}
+                      end
+                      onClick={() => {
+                        donnerLeFocusALaPage();
+                        setOuvert(false);
+                      }}
+                      className={({ isActive }) => `${ligne} ${isActive ? "bg-white/15 text-white" : ""}`}
+                    >
+                      <HubBadge initial={h.initial ?? "?"} size={15} />
+                      {h.label}
+                    </NavLink>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
           <button type="button" onClick={() => fermer(true)} className={`${ligne} mt-1 justify-center border border-white/20`}>
             Fermer
           </button>
@@ -400,8 +533,8 @@ export function MessageDeNavigation() {
       className={
         visible
           ? courant?.alerte
-            ? "mx-auto mb-4 max-w-[1280px] rounded-xl bg-danger-50 px-4 py-3 text-sm font-semibold text-danger-700"
-            : "mx-auto mb-4 max-w-[1280px] rounded-xl bg-success-50 px-4 py-3 text-sm font-semibold text-success-700"
+            ? "mx-auto mb-4 max-w-[1280px] rounded-xl bg-tuile-rose px-4 py-3 text-sm font-semibold text-ton-erreur"
+            : "mx-auto mb-4 max-w-[1280px] rounded-xl bg-tuile-pousse px-4 py-3 text-sm font-semibold text-ton-succes"
           : "sr-only"
       }
     >

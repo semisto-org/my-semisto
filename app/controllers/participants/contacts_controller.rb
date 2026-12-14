@@ -29,7 +29,7 @@ module Participants
       contact = recording.recordable.contact
 
       if contact.update_coordinates(coordinates_params, actor: Current.user, source: "academio.registration")
-        redirect_to edit_participant_path(recording), notice: t("flash.contacts.updated")
+        redirect_to edit_participant_path(recording, ancienne: params[:ancienne].presence), notice: t("flash.contacts.updated")
       else
         # Le doublon d'e-mail se lit SUR la fiche, avec les valeurs saisies : on
         # re-rend l'écran d'inscription plutôt que de renvoyer la personne sur une

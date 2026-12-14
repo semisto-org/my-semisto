@@ -25,7 +25,7 @@ class ScheduleEndFollowsStartTest < ApplicationSystemTestCase
 
   test "a new event ends one hour after it starts, the same day, and follows the start" do
     sign_in_as @user
-    visit new_schedule_schedule_entry_path(@schedule, date: "2026-12-03")
+    visit new_schedule_schedule_entry_path(@schedule, date: "2026-12-03", ancienne: 1)
     assert_selector "[data-testid=schedule-entry-form]"
 
     assert_equal "2026-12-03", value_of("schedule_entry[ends_at_date]")
@@ -42,7 +42,9 @@ class ScheduleEndFollowsStartTest < ApplicationSystemTestCase
 
     fill_in "schedule_entry[title]", with: "Atelier greffe"
     click_on I18n.t("ui.ajouter_l_evenement")
-    assert_text "Atelier greffe"
+    # L'enregistrement finit sur l'Agenda React (l'adresse v1 du calendrier du projet y redirige) : c'est le signal que la
+    # requête est terminée ; ce que le formulaire a enregistré se lit en base.
+    assert_current_path(%r{\A/app/agenda}, wait: ATTENTE_SERVEUR)
     entry = ScheduleEntry.order(:id).last
     assert_equal Time.zone.parse("2026-12-10 14:30"), entry.starts_at
     assert_equal Time.zone.parse("2026-12-10 17:00"), entry.ends_at
@@ -50,7 +52,7 @@ class ScheduleEndFollowsStartTest < ApplicationSystemTestCase
 
   test "the end date hides while the event fits in one day, like Google Calendar" do
     sign_in_as @user
-    visit new_schedule_schedule_entry_path(@schedule, date: "2026-12-03")
+    visit new_schedule_schedule_entry_path(@schedule, date: "2026-12-03", ancienne: 1)
     assert_no_field "schedule_entry[ends_at_date]"
     assert_field "schedule_entry[ends_at_time]"
 
@@ -68,7 +70,7 @@ class ScheduleEndFollowsStartTest < ApplicationSystemTestCase
 
     # Toute la journée, sur un seul jour : tout le champ Fin se replie.
     set_field "schedule_entry[ends_at_date]", "2026-12-03"
-    visit new_schedule_schedule_entry_path(@schedule, date: "2026-12-03")
+    visit new_schedule_schedule_entry_path(@schedule, date: "2026-12-03", ancienne: 1)
     check I18n.t("ui.cal_all_day")
     assert_no_text I18n.t("ui.cal_ends_at")
     assert_selector "[data-testid=multi-day-toggle]"
@@ -76,7 +78,7 @@ class ScheduleEndFollowsStartTest < ApplicationSystemTestCase
 
   test "an end time typed without a date takes the start day" do
     sign_in_as @user
-    visit new_schedule_schedule_entry_path(@schedule, date: "2026-12-03")
+    visit new_schedule_schedule_entry_path(@schedule, date: "2026-12-03", ancienne: 1)
     set_field "schedule_entry[ends_at_date]", ""
     set_field "schedule_entry[ends_at_time]", "12:00"
     assert_equal "2026-12-03", value_of("schedule_entry[ends_at_date]")

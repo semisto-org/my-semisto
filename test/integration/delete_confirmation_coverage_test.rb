@@ -45,8 +45,6 @@ class DeleteConfirmationCoverageTest < ActiveSupport::TestCase
       "réveiller un chantier en veille : on retire un drapeau, la phase et le projet ne bougent pas — et on le rendort d'un clic",
     "app/views/concepts/show.html.erb → project_design_hold_path" =>
       "réveiller un chantier en veille depuis sa fiche : même geste, même raison",
-    "app/views/hub_settings/people/index.html.erb → revoke_grant_hub_settings_person_path" =>
-      "révoquer un accès d'interface : un DROIT se règle, il ne se supprime pas — et il se redonne d'un clic",
     # #1257 — le geste a DÉMÉNAGÉ avec la My Bar : elle est sortie de
     # `layouts/application` vers `shared/_my_bar`, rendu par les deux shells.
     # Même bouton, même raison, nouvelle clé.
@@ -68,8 +66,6 @@ class DeleteConfirmationCoverageTest < ActiveSupport::TestCase
     # `/builder/tags` — et elle, elle passe par la modale à décompte serveur.
     "app/views/builder/requests/_tags.html.erb → builder_request_tag_path" =>
       "détacher une étiquette d'une demande : le mot reste, la demande reste, et on la repose d'un clic",
-    "app/views/questions/show.html.erb → question_optout_path" =>
-      "reprendre un check-in qu'on avait quitté : un réglage personnel",
     "app/views/shared/_boost_bar.html.erb → boost_path" =>
       "retirer SON boost",
     "app/views/shared/_comment_line.html.erb → boost_path" =>
@@ -152,8 +148,6 @@ class DeleteConfirmationCoverageTest < ActiveSupport::TestCase
   test "les suppressions de #656 portent un texte de confirmation résolu" do
     {
       "app/views/drafts/index.html.erb" => "ui.draft_delete_confirm",
-      # #874 — l'écran des groupes a quitté Adminland pour les Paramètres du hub.
-      "app/views/hub_settings/groups/index.html.erb" => "ui.group_remove_member_confirm",
       "app/views/my_semisto/palettes/show.html.erb" => "my_semisto.database.entry_remove_confirm"
     }.each do |vue, cle|
       src = Rails.root.join(vue).read

@@ -84,19 +84,19 @@ class CalendarPolishScreensTest < ApplicationSystemTestCase
     tag = ENV.fetch("SHOT_TAG", "after")
 
     # 1. Calendrier général — grille
-    visit calendar_path(month: Date.current.strftime("%Y-%m"), scope: "everyone", view: "calendar")
+    visit calendar_path(month: Date.current.strftime("%Y-%m"), scope: "everyone", view: "calendar", ancienne: 1)
     assert_selector "[data-testid=calendar-grid]", wait: ATTENTE_SERVEUR
     screenshot_responsive("cal-#{tag}-01-general-grid")
 
     # 2. Calendrier général — agenda
-    visit calendar_path(month: Date.current.strftime("%Y-%m"), scope: "everyone", view: "agenda")
+    visit calendar_path(month: Date.current.strftime("%Y-%m"), scope: "everyone", view: "agenda", ancienne: 1)
     assert_selector "[data-testid=calendar-agenda]", wait: ATTENTE_SERVEUR
     screenshot_responsive("cal-#{tag}-02-general-agenda")
 
     # 3. Composer modal (clic sur une case) — calendrier général (flaky : retry).
     day = Date.current.beginning_of_month + 9
     3.times do |i|
-      visit calendar_path(month: Date.current.strftime("%Y-%m"), view: "calendar")
+      visit calendar_path(month: Date.current.strftime("%Y-%m"), view: "calendar", ancienne: 1)
       assert_selector "[data-testid=calendar-grid]", wait: ATTENTE_SERVEUR
       wait_for_stimulus("schedule-grid")
       find("[data-testid=day-cell-#{day.iso8601}]").click
@@ -110,13 +110,13 @@ class CalendarPolishScreensTest < ApplicationSystemTestCase
     end
 
     # 4. Composer plein écran (rythme du formulaire)
-    visit new_schedule_schedule_entry_path(cur)
+    visit new_schedule_schedule_entry_path(cur, ancienne: 1)
     assert_selector "[data-testid=schedule-entry-form]", wait: ATTENTE_SERVEUR
     screenshot_fullpage("cal-#{tag}-04-composer-full")
 
     # 5. Détails d'événement — modale (flaky : retry).
     3.times do |i|
-      visit calendar_path(month: Date.current.strftime("%Y-%m"), scope: "everyone", view: "calendar")
+      visit calendar_path(month: Date.current.strftime("%Y-%m"), scope: "everyone", view: "calendar", ancienne: 1)
       assert_selector "[data-testid=calendar-grid]", wait: ATTENTE_SERVEUR
       begin
         within("[data-testid=calendar-grid]") { click_link "Réunion du collectif", match: :first }

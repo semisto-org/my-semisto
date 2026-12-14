@@ -18,6 +18,8 @@ require_relative "test_helpers/wcag_contrast_helper"
 require_relative "test_helpers/word_import_test_helper"
 require_relative "test_helpers/builder_github_test_helper"
 require_relative "test_helpers/financio_test_helper"
+require_relative "test_helpers/portail_en_banc_systeme"
+require_relative "test_helpers/portail_sur_hote_dedie"
 
 # ── #1191 — LE RAMASSAGE DES BASES DE TEST ORPHELINES ────────────────────────
 #
@@ -150,6 +152,20 @@ module ActiveSupport
       global = InterfaceGrant::GLOBAL_INTERFACES.include?(key)
       InterfaceGrant.find_or_create_by!(user: user, interface: key, hub: global ? nil : hub) do |grant|
         grant.source_hub = hub if global
+      end
+    end
+
+    # Les pages v1 d'un message, d'un document, d'un fichier, d'une carte, d'une colonne, d'un lien
+    # cloud, d'un transfert, d'une rétrospective, de la colline et des modèles de liste redirigent vers
+    # l'app React (`RedirectionReact`), SAUF pour une session Academy, dont les écrans React sont clés
+    # par la session : sa page v1 reste servie. Un test qui mesure le contenu d'une de ces pages v1
+    # (le fil, les •••, les formulaires) la mesure donc dans une session Academy dont `user` est membre.
+    #
+    #   session = session_academy!(hub: @hub, user: @user)
+    #   board = session.install_tool!(kind: "message_board", name: "Annonces", creator: @user).root_recording
+    def session_academy!(hub:, user:, name: "Session de test")
+      Project.create!(hub: hub, name: name, kind: "academy", creator: user).tap do |session|
+        session.project_memberships.create!(user: user)
       end
     end
 

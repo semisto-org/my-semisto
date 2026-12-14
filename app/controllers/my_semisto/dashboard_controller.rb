@@ -10,6 +10,8 @@ module MySemisto
     before_action :redirect_holder_home, only: :show
 
     def show
+      return if redirige_vers_react
+
       activities = MySemisto::AccessibleActivities.for(current_member).all
       # 2026-11-04 — l'accueil vivant (refonte « forêt comestible ») : la scène
       # suit l'heure, les billets, les strates, les mercis, les nouveaux visages.

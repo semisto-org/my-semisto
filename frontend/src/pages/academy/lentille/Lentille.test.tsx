@@ -65,7 +65,7 @@ const TACHES: TachesAcademy = {
   projets: [
     {
       id: 5, nom: "Équipe Academy", couleur: null, du: null, au: null,
-      ouvrir: { libelle: "Ouvrir le projet", url: "/app/projets/5/taches" }, nouvelle_liste: "/academio/tasks#academio-tasks-project-5",
+      ouvrir: { libelle: "Ouvrir le projet", url: "/app/projets/5/taches" },
       date: "2027-01-10",
       projet: { id: 5, name: "Équipe Academy", hub_id: 1, archived: false, read_only: false, outils: {} },
       todoset: {
@@ -76,7 +76,7 @@ const TACHES: TachesAcademy = {
     },
     {
       id: 7, nom: "Taille des fruitiers", couleur: "#EF4444", du: "2027-01-15", au: "2027-01-16",
-      ouvrir: { libelle: "Ouvrir la session", url: "/app/academy/sessions/3/taches" }, nouvelle_liste: null,
+      ouvrir: { libelle: "Ouvrir la session", url: "/app/academy/sessions/3/taches" },
       date: "2027-01-10",
       projet: { id: 7, name: "Taille des fruitiers", hub_id: 1, archived: false, read_only: true, outils: {} },
       todoset: {
@@ -118,9 +118,17 @@ function stub({
       }
       if (url.includes("/my/academy/settings/locations")) return ok({ academy_locations: lieux });
       if (url.endsWith("/academio/locations") && method === "POST") return ok({ location: { id: 3, name: body.name } }, 201);
+      if (url.endsWith("/my/academy/tasks/lists") && method === "POST") {
+        if (ecriture === 422) return ok({ error: { code: "read_only_project" } }, 403);
+        return ok({ liste: { id: 98, title: body.title, project_id: body.project_id, todoset_id: 97 } }, 201);
+      }
       if (url.includes("/my/academy/tasks") && method === "POST") return ok({ tache: { id: 99, title: body.title, project_id: body.project_id } }, 201);
       if (url.includes("/my/academy/tasks")) return ok({ academy_tasks: taches });
       if (/\/recordings\/\d+$/.test(url) && method === "PATCH") return ok({});
+      if (url.endsWith("/my/academy/documents/dossier_formateurs") && method === "POST") {
+        if (ecriture === 422) return ok({ error: { code: "read_only_project" } }, 403);
+        return ok({ dossier_formateurs_id: 101 }, 201);
+      }
       if (url.includes("/my/academy/documents")) return ok({ academy_documents: documents });
       if (url.includes("/my/projects")) return ok({ my_projects: MES_PROJETS });
       if (url.endsWith("/projects/5")) return ok({ project: FICHE });
@@ -351,7 +359,6 @@ describe("Academy › Tâches", () => {
     // Sous le titre de projet (h2), la liste descend d'un niveau.
     expect(within(equipe).getByRole("heading", { level: 3, name: "Communication" })).toBeInTheDocument();
     expect(within(equipe).getByRole("link", { name: "Ouvrir le projet Équipe Academy" })).toHaveAttribute("href", "/projets/5/taches");
-    expect(within(equipe).getByRole("link", { name: "Nouvelle liste dans Équipe Academy" })).toHaveAttribute("href", "/academio/tasks#academio-tasks-project-5");
 
     const taille = screen.getByRole("region", { name: /Taille des fruitiers/ });
     expect(within(taille).getByRole("heading", { level: 2 })).toHaveTextContent("Taille des fruitiers15 au 16 janv. 2027");
@@ -360,6 +367,41 @@ describe("Academy › Tâches", () => {
     expect(within(taille).queryByRole("link", { name: /Nouvelle liste/ })).toBeNull();
     expect(within(taille).getByRole("link", { name: "Ouvrir la session Taille des fruitiers" })).toHaveAttribute("href", "/academy/sessions/3/taches");
     expect(screen.getByRole("link", { name: "Toutes" })).toHaveAttribute("aria-current", "page");
+  });
+
+  it("en écriture, l'écran Academy n'offre aucun geste que la v1 n'avait pas : ni cases de sélection, ni notification, ni hill chart, ni lien", async () => {
+    stub();
+    renderPage("/academy/taches");
+    const equipe = await screen.findByRole("region", { name: "Équipe Academy" });
+    expect(within(equipe).getByRole("checkbox", { name: "Réserver la salle" })).toBeInTheDocument();
+    expect(within(equipe).queryByRole("checkbox", { name: /Sélectionner/ })).toBeNull();
+    expect(screen.queryByTestId("barre-groupee")).toBeNull();
+    expect(screen.queryByRole("button", { name: /Me notifier/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: /Ne plus me notifier/ })).toBeNull();
+    expect(screen.queryByText("Paramètres du hill chart")).toBeNull();
+    expect(screen.queryByText("Copier le lien")).toBeNull();
+  });
+
+  it("les gestes de la v1 (renommer, ordre, groupes, menus ···) sont ceux de l'onglet Tâches d'un projet : pages React, plus de page v1", async () => {
+    const [equipeBloc, ...autres] = TACHES.projets;
+    const deuxListes = { ...equipeBloc!, todoset: { ...equipeBloc!.todoset!, listes: [...equipeBloc!.todoset!.listes, { ...equipeBloc!.todoset!.listes[0]!, id: 53, title: "Logistique", taches: [] }] } };
+    stub({ taches: { ...TACHES, projets: [deuxListes, ...autres] } });
+    renderPage("/academy/taches");
+    const equipe = await screen.findByRole("region", { name: "Équipe Academy" });
+    // Le titre d'une liste ouvre sa page (renommer, décrire, déplacer, copier, archiver, corbeille), une tâche la sienne.
+    expect(within(equipe).getByRole("link", { name: "Communication" })).toHaveAttribute("href", "/projets/5/todolists/52?depuis=academy");
+    expect(within(equipe).getByRole("link", { name: "Publier le programme" })).toHaveAttribute("href", "/projets/5/todos/62?depuis=academy");
+    expect(within(equipe).getByRole("link", { name: /Déplacer ou copier la liste Communication/ })).toHaveAttribute("href", "/projets/5/todolists/52?depuis=academy#gestes-de-l-element");
+    // Glisser est remplacé par monter / descendre ; les groupes s'ajoutent depuis la liste.
+    expect(within(equipe).getByRole("button", { name: "Monter la liste Communication" })).toBeInTheDocument();
+    expect(within(equipe).getByRole("button", { name: "Ajouter un groupe à la liste Communication" })).toBeInTheDocument();
+    // La v1 n'offrait pas « Déplacer les listes » (tout l'outil) dans cet écran.
+    expect(within(equipe).queryByRole("button", { name: /Déplacer les listes/ })).toBeNull();
+    // Aucun lien ne repart vers la v1.
+    expect(document.querySelector('a[href^="/ouvrir/"]')).toBeNull();
+    // Un projet en lecture seule n'offre aucun geste d'organisation.
+    const taille = screen.getByRole("region", { name: /Taille des fruitiers/ });
+    expect(within(taille).queryByRole("button", { name: /Monter|Ajouter un groupe/ })).toBeNull();
   });
 
   it("cocher passe par la porte existante, avec le hub du projet, et l'annonce", async () => {
@@ -375,7 +417,8 @@ describe("Academy › Tâches", () => {
     renderPage("/academy/taches");
     const menu = await screen.findByRole("combobox", { name: "Filtrer par session" });
     const avant = appels.filter((a) => a.url.includes("/my/academy/tasks")).length;
-    fireEvent.change(menu, { target: { value: "7" } });
+    fireEvent.click(menu);
+    fireEvent.click(screen.getByRole("option", { name: "Taille des fruitiers" }));
     expect(appels.filter((a) => a.url.includes("/my/academy/tasks")).length).toBe(avant);
     fireEvent.click(screen.getByRole("button", { name: "Filtrer" }));
     await waitFor(() => expect(appels.some((a) => a.url.endsWith("/my/academy/tasks?session_id=7"))).toBe(true));
@@ -386,7 +429,7 @@ describe("Academy › Tâches", () => {
     renderPage("/academy/taches?filtre=miennes&session_id=7");
     expect(await screen.findByRole("link", { name: "Les miennes" })).toHaveAttribute("aria-current", "page");
     expect(appels.some((a) => a.url.endsWith("/my/academy/tasks?session_id=7&filtre=miennes"))).toBe(true);
-    expect(screen.getByRole("combobox", { name: "Filtrer par session" })).toHaveValue("7");
+    expect(screen.getByRole("combobox", { name: "Filtrer par session" })).toHaveValue("Taille des fruitiers");
   });
 
   it("« Ajouter une tâche » : où, échéance, pour qui ; l'ajout l'annonce et rend le focus", async () => {
@@ -396,13 +439,65 @@ describe("Academy › Tâches", () => {
     const champ = screen.getByRole("textbox", { name: "Tâche" });
     await waitFor(() => expect(document.activeElement).toBe(champ));
     fireEvent.change(champ, { target: { value: "Commander les greffons" } });
-    fireEvent.change(screen.getByRole("combobox", { name: "Dans" }), { target: { value: "7" } });
+    // « Dans » et « Pour » sont des listes avec recherche (données du hub) : on tape, puis on choisit.
+    fireEvent.change(screen.getByRole("combobox", { name: "Dans" }), { target: { value: "taille" } });
+    fireEvent.click(screen.getByRole("option", { name: "Taille des fruitiers" }));
     fireEvent.change(screen.getByLabelText("Échéance"), { target: { value: "2027-01-12" } });
-    fireEvent.change(screen.getByRole("combobox", { name: "Pour" }), { target: { value: "2" } });
+    fireEvent.change(screen.getByRole("combobox", { name: "Pour" }), { target: { value: "noe" } });
+    fireEvent.click(screen.getByRole("option", { name: "Noé Exemple" }));
     fireEvent.click(screen.getByRole("button", { name: "Ajouter" }));
     await waitFor(() => expect(appels.find((a) => a.method === "POST")?.body).toEqual({ project_id: 7, title: "Commander les greffons", due_on: "2027-01-12", assignee_ids: [2] }));
     await waitFor(() => expect(screen.getAllByRole("status")[0]).toHaveTextContent("« Commander les greffons » ajoutée dans Taille des fruitiers."));
     await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("button", { name: "Ajouter une tâche" })));
+  });
+
+  it("« Nouvelle liste » d'une session sans outil Tâches : nom obligatoire, l'outil naît avec la liste, le focus rejoint le titre", async () => {
+    const sansOutil: TachesAcademy = {
+      ...TACHES,
+      projets: [
+        { ...TACHES.projets[0]!, id: 9, nom: "Session sans outil", todoset: null, projet: { ...TACHES.projets[0]!.projet, id: 9, name: "Session sans outil" } },
+        { ...TACHES.projets[1]!, id: 11, nom: "Session lue seulement", todoset: null, projet: { ...TACHES.projets[1]!.projet, id: 11, name: "Session lue seulement", read_only: true } },
+      ],
+    };
+    const appels = stub({ taches: sansOutil });
+    renderPage("/academy/taches");
+    const bloc = await screen.findByRole("region", { name: "Session sans outil" });
+    expect(within(bloc).getByText("Aucune liste pour l'instant.")).toBeInTheDocument();
+    // En lecture seule, aucun geste.
+    expect(within(screen.getByRole("region", { name: /Session lue seulement/ })).queryByRole("button", { name: "Nouvelle liste" })).toBeNull();
+
+    fireEvent.click(within(bloc).getByRole("button", { name: "Nouvelle liste" }));
+    const formulaire = within(bloc).getByRole("form", { name: "Nouvelle liste dans Session sans outil" });
+    const champ = within(formulaire).getByRole("textbox", { name: "Nom de la liste" });
+    await waitFor(() => expect(document.activeElement).toBe(champ));
+
+    // Sans nom : le refus est rattaché au champ, le focus y revient, rien ne part.
+    fireEvent.click(within(formulaire).getByRole("button", { name: "Créer la liste" }));
+    expect(await within(formulaire).findByRole("alert")).toHaveTextContent("Donne un nom à la liste.");
+    expect(champ).toHaveAttribute("aria-invalid", "true");
+    expect(champ).toHaveAccessibleDescription("Donne un nom à la liste.");
+    expect(document.activeElement).toBe(champ);
+    expect(appels.some((a) => a.method === "POST")).toBe(false);
+
+    fireEvent.change(champ, { target: { value: "  Avant la session  " } });
+    fireEvent.click(within(formulaire).getByRole("checkbox", { name: "Suivre cette liste sur la colline" }));
+    fireEvent.click(within(formulaire).getByRole("button", { name: "Créer la liste" }));
+    await waitFor(() => expect(appels.find((a) => a.method === "POST")).toMatchObject({ url: "/api/v1/my/academy/tasks/lists", body: { project_id: 9, title: "Avant la session", track_on_hill: true } }));
+    await waitFor(() => expect(screen.getAllByRole("status").some((s) => s.textContent === "Liste « Avant la session » créée dans Session sans outil.")).toBe(true));
+    await waitFor(() => expect(document.activeElement).toBe(within(bloc).getByRole("heading", { level: 2 })));
+  });
+
+  it("« Nouvelle liste » : un refus du serveur se dit sur le champ, la saisie est gardée", async () => {
+    const sansOutil: TachesAcademy = { ...TACHES, projets: [{ ...TACHES.projets[0]!, todoset: null }] };
+    stub({ taches: sansOutil, ecriture: 422 });
+    renderPage("/academy/taches");
+    fireEvent.click(await screen.findByRole("button", { name: "Nouvelle liste" }));
+    const champ = screen.getByRole("textbox", { name: "Nom de la liste" });
+    fireEvent.change(champ, { target: { value: "Liste refusée" } });
+    fireEvent.click(screen.getByRole("button", { name: "Créer la liste" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("Tu lis ce projet sans pouvoir y écrire.");
+    expect(champ).toHaveValue("Liste refusée");
+    expect(champ).toHaveAttribute("aria-invalid", "true");
   });
 
   it("rien à faire : le dit", async () => {
@@ -434,6 +529,7 @@ const DOCUMENTS: DocumentsAcademy = {
   projet: { id: 5, nom: "Équipe Academy" },
   racine_id: 100,
   dossier_formateurs_id: 101,
+  peut_ecrire: false,
   avis_formateurs: "Ce dossier est partagé avec les formateur·rices.",
   absence: null,
 };
@@ -455,6 +551,40 @@ describe("Academy › Documents", () => {
     expect(await screen.findByRole("heading", { level: 2, name: "Espace formateur" })).toBeInTheDocument();
     expect(screen.getByText(DOCUMENTS.avis_formateurs)).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Ouvrir dans le projet" })).toHaveAttribute("href", "/projets/5/documents/101");
+  });
+
+  it("quelqu'un qui écrit dans le projet fait naître le dossier des formateur·rices avant d'afficher le coffre", async () => {
+    const appels = stub({ documents: { ...DOCUMENTS, dossier_formateurs_id: null, peut_ecrire: true } });
+    renderPage("/academy/documents");
+    expect(await screen.findByRole("heading", { level: 2, name: "Docs Academy" })).toBeInTheDocument();
+    expect(appels.filter((a) => a.method === "POST" && a.url.endsWith("/my/academy/documents/dossier_formateurs"))).toHaveLength(1);
+  });
+
+  it("le dossier existe déjà, ou la personne ne fait que lire : rien n'est créé", async () => {
+    const appels = stub({ documents: { ...DOCUMENTS, peut_ecrire: true } });
+    renderPage("/academy/documents");
+    expect(await screen.findByRole("heading", { level: 2, name: "Docs Academy" })).toBeInTheDocument();
+    cleanup();
+    const lecture = stub({ documents: { ...DOCUMENTS, dossier_formateurs_id: null, peut_ecrire: false } });
+    renderPage("/academy/documents");
+    expect(await screen.findByRole("heading", { level: 2, name: "Docs Academy" })).toBeInTheDocument();
+    expect([...appels, ...lecture].filter((a) => a.method === "POST")).toHaveLength(0);
+  });
+
+  it("un refus du serveur ne retient pas le coffre", async () => {
+    stub({ documents: { ...DOCUMENTS, dossier_formateurs_id: null, peut_ecrire: true }, ecriture: 422 });
+    renderPage("/academy/documents");
+    expect(await screen.findByRole("heading", { level: 2, name: "Docs Academy" })).toBeInTheDocument();
+  });
+
+  it("les gestes qui quittent la liste y reviennent (retour=academy)", async () => {
+    stub({ documents: DOCUMENTS });
+    renderPage("/academy/documents");
+    expect(await screen.findByRole("heading", { level: 2, name: "Docs Academy" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Document" })).toHaveAttribute("href", "/projets/5/documents/nouveau?dossier=100&retour=academy");
+    expect(screen.getByRole("link", { name: "Fichiers" })).toHaveAttribute("href", "/projets/5/documents/fichiers/nouveau?dossier=100&retour=academy");
+    expect(screen.getByRole("link", { name: "Lien cloud" })).toHaveAttribute("href", "/projets/5/documents/liens/nouveau?dossier=100&retour=academy");
+    expect(screen.getByRole("link", { name: "Dossier" })).toHaveAttribute("href", "/projets/5/documents/dossiers/nouveau?dossier=100&retour=academy");
   });
 
   it("sans coffre : la phrase de la v1", async () => {

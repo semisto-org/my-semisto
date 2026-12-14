@@ -29,11 +29,13 @@ export type Personne = {
 export type ProjectsAccess = "own" | "all";
 export type Lentille = { cle: string; libelle: string };
 export type Projet = { id: number; nom: string };
+// L'étape « dans quels projets ? » : `couleur` = le #hex du pôle du projet (la pastille de la v1).
+export type ProjetAffectable = Projet & { couleur: string };
 
 export type ReglagesPersonnes = CadreReglages & {
   personnes: Personne[];
   lentilles: Lentille[];
-  projets: Projet[];
+  projets: ProjetAffectable[];
   periode_calme: boolean;
 };
 
@@ -167,6 +169,20 @@ function lecture<T>(ecran: string, cle: string, enabled: boolean) {
   };
 }
 
+// Les catégories des dépenses et des recettes (v1 `/hub_settings/finance_categories`).
+export type CoteCategorie = "expense" | "revenue" | "both";
+export type CategorieFinanciere = { id: number; libelle: string; cote: CoteCategorie; actif: boolean };
+export type ReglagesCategoriesFinancieres = CadreReglages & { categories: CategorieFinanciere[]; cotes: CoteCategorie[] };
+
+export const useReglagesCategoriesFinancieres = (enabled = true) =>
+  useQuery(lecture<ReglagesCategoriesFinancieres>("categories-financieres", "hub_reglages_categories_financieres", enabled));
+export const useCreerCategorieFinanciere = () =>
+  useEcriture<{ label: string; kind: CoteCategorie }, unknown>((v) => api("/hub_settings/finance_categories", { method: "POST", body: v }));
+export const useModifierCategorieFinanciere = () =>
+  useEcriture<{ id: number; label?: string; kind?: CoteCategorie; enabled?: boolean }, unknown>(({ id, ...v }) =>
+    api(`/hub_settings/finance_categories/${id}`, { method: "PATCH", body: v }),
+  );
+
 export const useReglagesPoles = (enabled = true) => useQuery(lecture<ReglagesPoles>("poles", "hub_reglages_poles", enabled));
 export const useReglagesOutils = (enabled = true) => useQuery(lecture<ReglagesOutils>("outils", "hub_reglages_outils", enabled));
 export const useReglagesCategories = (enabled = true) => useQuery(lecture<ReglagesCategories>("categories-messages", "hub_reglages_categories", enabled));
@@ -259,6 +275,37 @@ export const useDesarchiverProjet = () => useEcriture<number, unknown>((id) => a
 export const useCreerModele = () => useEcriture<string, { template: { id: number } }>((name) => api("/hub_settings/templates", { method: "POST", body: { name } }));
 export const useRenommerModele = () =>
   useEcriture<{ id: number; name: string }, unknown>(({ id, name }) => api(`/hub_settings/templates/${id}`, { method: "PATCH", body: { name } }));
+
+// La page d'un modèle (GET /hub_settings/templates/:id) : sa description, ses outils, ses listes de
+// tâches et leurs tâches. Un modèle n'est pas un projet : il n'a que cette porte.
+export type TacheDuModele = { id: number; title: string };
+export type ListeDuModele = { id: number; title: string; todos: TacheDuModele[] };
+export type PageModele = {
+  id: number;
+  name: string;
+  status: "active" | "archived" | string;
+  tools: { kind: string; name: string }[];
+  description_html: string;
+  description_editable: boolean;
+  description_source_html: string | null;
+  todoset_id: number | null;
+  listes: ListeDuModele[];
+};
+export const useModele = (id: number, enabled = true) =>
+  useQuery({
+    queryKey: [...CLE, "modele", id],
+    queryFn: ({ signal }) => api<{ template: PageModele }>(`/hub_settings/templates/${id}`, { signal }).then((r) => r.template),
+    enabled,
+  });
+export const useModifierModele = () =>
+  useEcriture<{ id: number; name?: string; description?: string }, unknown>(({ id, ...body }) => api(`/hub_settings/templates/${id}`, { method: "PATCH", body }));
+export const useAjouterListeAuModele = () =>
+  useEcriture<{ todosetId: number; title: string }, unknown>(({ todosetId, title }) =>
+    api(`/todosets/${todosetId}/todolists`, { method: "POST", body: { title } }),
+  );
+export const useAjouterTacheAuModele = () =>
+  useEcriture<{ listeId: number; title: string }, unknown>(({ listeId, title }) => api(`/todolists/${listeId}/todos`, { method: "POST", body: { title } }));
+
 export const useDupliquerModele = () =>
   useEcriture<number, { template: { id: number } }>((id) => api(`/hub_settings/templates/${id}/duplicate`, { method: "POST" }));
 export const useArchiverModele = () => useEcriture<number, unknown>((id) => api(`/hub_settings/templates/${id}/archive`, { method: "POST" }));

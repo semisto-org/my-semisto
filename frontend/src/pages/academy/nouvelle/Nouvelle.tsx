@@ -3,6 +3,7 @@ import { Link, useNavigate, useSearchParams } from "react-router";
 import { useCreerSession, useNouvelleActivite, type FormulaireSession, type NouvelleActivite } from "../../../api/academyNouvelle";
 import { ApiError } from "../../../api/client";
 import { useMe } from "../../../api/me";
+import { Lien } from "../CadreAcademy";
 import { ChampRecherche, ChampRechercheMultiple, type Choix } from "./ChampRecherche";
 
 // « Ajouter une activité » (une nouvelle session), d'après l'écran v1
@@ -11,12 +12,12 @@ import { ChampRecherche, ChampRechercheMultiple, type Choix } from "./ChampReche
 // (dates, lieu, animateur·rices, prix, places), et le lancement de son workflow.
 // La création passe par le service v1 ; elle ouvre la page de la session.
 
-const focus = "focus-visible:outline-2 focus-visible:outline-brand-600";
+const focus = "focus-visible:outline-2 focus-visible:outline-prune";
 const carte = "rounded-[22px] bg-white shadow-[0_1px_2px_rgba(26,26,26,.04),0_8px_24px_rgba(43,40,64,.06)]";
 const bouton = `inline-flex min-h-11 items-center justify-center rounded-full px-5 text-[15px] font-bold no-underline ${focus}`;
-const champ = `min-h-11 w-full min-w-0 rounded-xl border border-loam-900/25 bg-white px-3 text-[16px] text-loam-900 ${focus}`;
-const etiquette = "font-bold text-loam-900";
-const aideCls = "m-0 text-sm text-loam-600";
+const champ = `min-h-11 w-full min-w-0 rounded-xl border border-filet-champ bg-white px-3 text-[16px] text-encre ${focus}`;
+const etiquette = "font-bold text-encre";
+const aideCls = "m-0 text-sm text-texte-discret";
 const ACCENT = "var(--color-pole-academy)";
 
 const pluriel = (n: number, un: string, plusieurs: string) => (n > 1 ? plusieurs : un);
@@ -33,16 +34,16 @@ export function Nouvelle() {
 
   return (
     <div className="flex min-w-0 max-w-[960px] flex-col gap-6">
-      <nav aria-label="Fil d'Ariane" className="text-sm text-loam-600">
+      <nav aria-label="Fil d'Ariane" className="text-sm text-texte-discret">
         <ol className="m-0 flex list-none flex-wrap items-center gap-x-2 p-0">
           <li>
-            <Link to="/academy" className={`inline-flex min-h-11 items-center font-bold text-brand-700 underline ${focus}`}>
+            <Link to="/academy" className={`inline-flex min-h-11 items-center font-bold text-prune underline ${focus}`}>
               Academy
             </Link>
           </li>
           <li aria-hidden="true">›</li>
           <li>
-            <Link to="/academy" className={`inline-flex min-h-11 items-center font-bold text-brand-700 underline ${focus}`}>
+            <Link to="/academy" className={`inline-flex min-h-11 items-center font-bold text-prune underline ${focus}`}>
               Activités
             </Link>
           </li>
@@ -59,8 +60,8 @@ export function Nouvelle() {
 
       {refuse ? (
         <div role="alert" className={`${carte} p-6`}>
-          <h2 className="m-0 text-xl font-black text-brand-800">Accès réservé</h2>
-          <p className="mb-0 mt-2 text-loam-700">L'Academy est réservée aux personnes qui en ont l'accès dans ce hub. Demande-le à un·e admin du hub.</p>
+          <h2 className="m-0 text-xl font-black text-encre">Accès réservé</h2>
+          <p className="mb-0 mt-2 text-encre-douce">L'Academy est réservée aux personnes qui en ont l'accès dans ce hub. Demande-le à un·e admin du hub.</p>
         </div>
       ) : donnees.data ? (
         <Page
@@ -76,13 +77,13 @@ export function Nouvelle() {
             onClick={() => {
               void donnees.refetch().then(() => titre.current?.focus());
             }}
-            className={`${bouton} bg-brand-600 text-white`}
+            className={`${bouton} bg-encre text-white`}
           >
             Réessayer
           </button>
         </div>
       ) : (
-        <p role="status" className="m-0 text-loam-600">
+        <p role="status" className="m-0 text-texte-discret">
           Chargement du formulaire…
         </p>
       )}
@@ -94,7 +95,7 @@ function Section({ numero, titre, children, testid }: { numero: number; titre: s
   const id = `nouvelle-section-${numero}`;
   return (
     <section aria-labelledby={id} className={`${carte} flex flex-col gap-4 p-5 sm:p-6`} data-testid={testid}>
-      <h2 id={id} className="m-0 flex items-center gap-3 text-xl font-black text-loam-900">
+      <h2 id={id} className="m-0 flex items-center gap-3 text-xl font-black text-encre">
         <span aria-hidden="true" className="inline-flex size-8 flex-none items-center justify-center rounded-full bg-encre text-[15px] text-white">
           {numero}
         </span>
@@ -119,18 +120,18 @@ function Page({ d, chargement, choisirType }: { d: NouvelleActivite; chargement:
     d.types.length > 0 ? (
       <>
         <ChampRecherche libelle="Type d'activité" options={types} valeur={f?.type_id ?? null} onChange={choisirType} testid="type" />
-        {typeChoisi?.description && <p className="m-0 text-loam-700">{typeChoisi.description}</p>}
+        {typeChoisi?.description && <p className="m-0 text-encre-douce">{typeChoisi.description}</p>}
         <p role="status" className={aideCls}>
           {chargement ? "Chargement du gabarit…" : typeChoisi ? `Prix, places, animateur·rices et workflow sont repris de « ${typeChoisi.nom} ». Tu peux tout ajuster ci-dessous.` : ""}
         </p>
       </>
     ) : (
-      <p className="m-0 text-loam-700">Aucun type d'activité pour l'instant.</p>
+      <p className="m-0 text-encre-douce">Aucun type d'activité pour l'instant.</p>
     );
   const lienType = (
-    <a href={d.liens.nouveau_type} className={`inline-flex min-h-11 items-center self-start font-bold text-brand-700 underline underline-offset-2 ${focus}`}>
+    <Lien url={d.liens.nouveau_type} className={`inline-flex min-h-11 items-center self-start font-bold text-prune underline underline-offset-2 ${focus}`}>
       Ajouter un type d'activité
-    </a>
+    </Lien>
   );
 
   // Le nom suit le type choisi (le gabarit le propose), puis reste à la main.
@@ -173,7 +174,7 @@ function Page({ d, chargement, choisirType }: { d: NouvelleActivite; chargement:
               Tel qu'il apparaîtra dans Academy et dans le calendrier.
             </p>
             {nomManquant && (
-              <p id="nouvelle-nom-erreur" className="m-0 text-sm font-bold text-danger-700">
+              <p id="nouvelle-nom-erreur" className="m-0 text-sm font-bold text-alerte">
                 {NOM_MANQUANT}
               </p>
             )}
@@ -297,7 +298,7 @@ function Formulaire({
   return (
     <form id="nouvelle-session" onSubmit={envoyer} noValidate className="flex min-w-0 flex-col gap-5" data-testid="formulaire">
       {erreurs.length > 0 && (
-        <div ref={alerte} tabIndex={-1} role="alert" className="rounded-2xl bg-danger-50 p-4 text-danger-700 focus:outline-2 focus:outline-danger-500" data-testid="erreurs">
+        <div ref={alerte} tabIndex={-1} role="alert" className="rounded-2xl bg-tuile-rose p-4 text-ton-erreur focus:outline-2 focus:outline-alerte" data-testid="erreurs">
           <p className="m-0 font-bold">L'activité n'a pas été créée :</p>
           <ul className="m-0 mt-1 pl-5">
             {erreurs.map((m) => (
@@ -312,10 +313,10 @@ function Formulaire({
         <ol className="m-0 flex list-none flex-col gap-3 p-0">
           {journees.map((j, i) => (
             <li key={j.cle}>
-              <fieldset className="m-0 grid grid-cols-2 items-end gap-3 rounded-2xl border border-loam-900/10 p-3 sm:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)_minmax(0,1fr)_auto]">
-                <legend className="px-1 text-sm font-bold text-loam-700">Journée {i + 1}</legend>
+              <fieldset className="m-0 grid grid-cols-2 items-end gap-3 rounded-2xl border border-encre/10 p-3 sm:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)_minmax(0,1fr)_auto]">
+                <legend className="px-1 text-sm font-bold text-encre-douce">Journée {i + 1}</legend>
                 <label className="col-span-2 flex min-w-0 flex-col gap-1 sm:col-span-1">
-                  <span className="text-sm text-loam-700">Date</span>
+                  <span className="text-sm text-encre-douce">Date</span>
                   <input
                     ref={(el) => {
                       if (el) dates.current.set(j.cle, el);
@@ -329,11 +330,11 @@ function Formulaire({
                   />
                 </label>
                 <label className="flex min-w-0 flex-col gap-1">
-                  <span className="text-sm text-loam-700">Début</span>
+                  <span className="text-sm text-encre-douce">Début</span>
                   <input type="time" value={j.debut} onChange={(e) => majJournee(j.cle, "debut", e.target.value)} className={champ} />
                 </label>
                 <label className="flex min-w-0 flex-col gap-1">
-                  <span className="text-sm text-loam-700">Fin</span>
+                  <span className="text-sm text-encre-douce">Fin</span>
                   <input type="time" value={j.fin} onChange={(e) => majJournee(j.cle, "fin", e.target.value)} className={champ} />
                 </label>
                 {journees.length > 1 && (
@@ -341,7 +342,7 @@ function Formulaire({
                     type="button"
                     onClick={() => retirer(i)}
                     aria-label={`Retirer cette journée ${i + 1}`}
-                    className={`col-span-2 inline-flex min-h-11 items-center justify-center rounded-full px-3 text-sm font-bold text-loam-700 hover:bg-loam-900/5 sm:col-span-1 ${focus}`}
+                    className={`col-span-2 inline-flex min-h-11 items-center justify-center rounded-full px-3 text-sm font-bold text-encre-douce hover:bg-survol-liste sm:col-span-1 ${focus}`}
                   >
                     Retirer cette journée
                   </button>
@@ -354,7 +355,7 @@ function Formulaire({
           ref={ajouterRef}
           type="button"
           onClick={ajouter}
-          className={`inline-flex min-h-11 items-center self-start rounded-full border border-dashed border-loam-900/30 px-4 font-bold text-loam-800 hover:bg-loam-900/5 ${focus}`}
+          className={`inline-flex min-h-11 items-center self-start rounded-full border border-dashed border-encre/30 px-4 font-bold text-encre hover:bg-survol-liste ${focus}`}
         >
           + Ajouter une journée
         </button>
@@ -387,19 +388,19 @@ function Formulaire({
             </select>
           </div>
         </div>
-        <label className="flex min-h-11 items-center gap-3 text-loam-900">
-          <input type="checkbox" checked={hebergement} onChange={(e) => setHebergement(e.target.checked)} className="size-5 flex-none accent-brand-600" />
+        <label className="flex min-h-11 items-center gap-3 text-encre">
+          <input type="checkbox" checked={hebergement} onChange={(e) => setHebergement(e.target.checked)} className="size-5 flex-none accent-prune" />
           Hébergement requis
         </label>
       </Section>
 
       <Section numero={5} titre="Workflow" testid="workflow">
         {f.etapes_workflow > 0 ? (
-          <label className="flex min-h-11 items-start gap-3 text-loam-900">
-            <input type="checkbox" checked={workflow} onChange={(e) => setWorkflow(e.target.checked)} className="mt-1 size-5 flex-none accent-brand-600" />
+          <label className="flex min-h-11 items-start gap-3 text-encre">
+            <input type="checkbox" checked={workflow} onChange={(e) => setWorkflow(e.target.checked)} className="mt-1 size-5 flex-none accent-prune" />
             <span>
               <span className="block font-bold">Lancer le workflow dès la création</span>
-              <span className="block text-loam-700">
+              <span className="block text-encre-douce">
                 {f.etapes_workflow > 1
                   ? `Les ${f.etapes_workflow} étapes prévues pour « ${nomType} » seront datées d'après les journées de la session : tâches, emails et événements partiront à leur date.`
                   : `La seule étape prévue pour « ${nomType} » sera datée d'après les journées de la session.`}
@@ -407,7 +408,7 @@ function Formulaire({
             </span>
           </label>
         ) : (
-          <p className="m-0 text-loam-700">« {nomType} » n'a pas encore de workflow. Tu pourras le lancer plus tard depuis l'onglet Workflow de la session.</p>
+          <p className="m-0 text-encre-douce">« {nomType} » n'a pas encore de workflow. Tu pourras le lancer plus tard depuis l'onglet Workflow de la session.</p>
         )}
       </Section>
 
@@ -415,10 +416,10 @@ function Formulaire({
         <button type="submit" aria-disabled={occupe} className={`${bouton} bg-encre text-white ${occupe ? "cursor-progress opacity-70" : ""}`} data-testid="creer">
           Créer l'activité
         </button>
-        <Link to="/academy" className={`${bouton} border border-loam-900/20 text-loam-900`}>
+        <Link to="/academy" className={`${bouton} border border-encre/20 text-encre`}>
           Annuler
         </Link>
-        <span role="status" className="text-loam-600">
+        <span role="status" className="text-texte-discret">
           {creer.isPending ? "Création de l'activité…" : ""}
         </span>
       </div>

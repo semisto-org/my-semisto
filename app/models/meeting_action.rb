@@ -172,7 +172,7 @@ class MeetingAction < ApplicationRecord
     raise NoTodo unless promoted?
 
     list = cible_recevable(by, project_id, todolist_recording_id)
-    todo_recording.move_to_list!(list, actor: by)
+    todo_recording.move_to_list!(list, actor: by, borner_assignes: false)
     todo_recording.record_event!(actor: by, action: "moved")
     # La ligne rejoue chez tout le monde : sa pilule « Projet · Liste » a changé.
     touch

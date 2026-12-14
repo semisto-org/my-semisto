@@ -9,6 +9,12 @@ module Api
       # Déplacer une carte de colonne existe déjà : `PATCH /recordings/{id}/column`.
       # Replier une colonne est un état d'UI PERSONNEL — hors parité par jeton.
       class CardTablesController < BaseController
+        # 422 not_project_members : un assigné (carte ou sous-tâche) qui ne voit
+        # pas le projet, refusé avant toute écriture, comme les tâches.
+        rescue_from TodoComposer::NotProjectMembers do |e|
+          render_error("not_project_members", :unprocessable_content, user_ids: e.user_ids)
+        end
+
         # POST /card_tables/{id}/columns
         def create_column
           table = recording_of!("CardTable", params[:card_table_id])
@@ -74,6 +80,7 @@ module Api
         def update_card
           card = recording_of!("Card", params[:id])
           champs = present_keys(:title, :due_on, :content, :assignee_ids)
+          exiger_corps_relisible!("body_not_editable", "content", champs.key?(:content), card.recordable.content)
           if champs.key?(:content)
             champs[:content] = CorpsRicheAvecPieces.resoudre(champs[:content], user: Current.user, hub: Current.hub,
                                                                                existants: CorpsRicheAvecPieces.sgids_de(card.recordable.content))

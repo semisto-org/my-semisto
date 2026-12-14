@@ -1,7 +1,7 @@
 import { QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider } from "react-router";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { makeQueryClient, routes } from "../app/App";
 import type { Confiees, Ouvertes, Terminees } from "../api/myTasks";
 
@@ -49,7 +49,13 @@ const CONFIEES: Confiees = {
 
 type Appel = { url: string; method: string; headers: Record<string, string>; body: unknown };
 
-function stub({ ouvertes = OUVERTES, echec = false }: { ouvertes?: Ouvertes; echec?: boolean } = {}) {
+// L'e-mail du lundi, tel que l'API le dit (GET /account, puis la réponse du PATCH).
+let lundi = false;
+// Le compte refuse tant que ce drapeau est levé (les tests de « Réessayer » le baissent en cours de route).
+let compteRefuse = false;
+const compte = () => ({ account: { notifications: { weekly_tasks_email_enabled: lundi } }, choices: {}, timesheet_ratio: null });
+
+function stub({ ouvertes = OUVERTES, echec = false, compteEnEchec = false }: { ouvertes?: Ouvertes; echec?: boolean; compteEnEchec?: boolean } = {}) {
   const appels: Appel[] = [];
   vi.stubGlobal(
     "fetch",
@@ -57,8 +63,13 @@ function stub({ ouvertes = OUVERTES, echec = false }: { ouvertes?: Ouvertes; ech
       const method = init.method ?? "GET";
       appels.push({ url, method, headers: (init.headers ?? {}) as Record<string, string>, body: init.body ? JSON.parse(String(init.body)) : null });
       const json = (data: unknown, status = 200) => Promise.resolve(new Response(JSON.stringify(data), { status }));
+      if (url.endsWith("/account/weekly_tasks_email")) {
+        lundi = (JSON.parse(String(init.body)) as { enabled: boolean }).enabled;
+        return json(compte());
+      }
       if (method !== "GET") return json({});
       if (url.endsWith("/me")) return json(ME);
+      if (url.endsWith("/account")) return compteEnEchec || compteRefuse ? json({ error: "boom" }, 500) : json(compte());
       if (echec) return json({ error: "boom" }, 500);
       if (url.endsWith("/my/tasks")) return json({ my_tasks: ouvertes });
       if (url.endsWith("/my/tasks/completed")) return json({ my_tasks: TERMINEES });
@@ -82,6 +93,10 @@ function renderPage(entree = "/taches") {
 const titres = (section: HTMLElement) => within(section).getAllByRole("heading", { level: 2 }).map((h) => h.textContent);
 
 describe("Mes tâches", () => {
+  beforeEach(() => {
+    lundi = false;
+    compteRefuse = false;
+  });
   // Démonter d'abord : une relecture lancée par un geste ne doit pas partir
   // vers le vrai fetch une fois le faux retiré.
   afterEach(() => {
@@ -232,4 +247,83 @@ describe("Mes tâches", () => {
     await screen.findByRole("region", { name: "Ma journée" });
     for (const lien of screen.getAllByRole("link", { name: "Mes tâches" })) expect(lien).toHaveAttribute("href", "/taches");
   });
+
+  it("le filtre `?q=` de l'ancienne adresse est lu, et filtre aussi les terminées", async () => {
+    stub();
+    renderPage("/taches?vue=terminees&q=zzz");
+    expect(await screen.findByText("Aucune tâche terminée ne correspond à ce filtre.")).toBeInTheDocument();
+    expect(screen.getByRole("searchbox", { name: "Filtrer" })).toHaveValue("zzz");
+    fireEvent.change(screen.getByRole("searchbox", { name: "Filtrer" }), { target: { value: "devis" } });
+    expect(await screen.findByText("Envoyer le devis")).toBeInTheDocument();
+  });
+
+  it("le filtre texte s'applique aux tâches assignées par moi", async () => {
+    stub();
+    renderPage("/taches?vue=confiees&q=prairie");
+    expect(await screen.findByText("Tondre la prairie")).toBeInTheDocument();
+    fireEvent.change(screen.getByRole("searchbox", { name: "Filtrer" }), { target: { value: "inconnu" } });
+    expect(await screen.findByText("Aucune tâche confiée ne correspond à ce filtre.")).toBeInTheDocument();
+  });
+
+  it("l'e-mail du lundi se règle d'ici, et c'est annoncé", async () => {
+    const appels = stub();
+    renderPage();
+    const bascule = await screen.findByRole("switch", { name: "Recevoir tes tâches par e-mail chaque lundi" });
+    expect(bascule).toHaveAttribute("aria-checked", "false");
+    fireEvent.click(bascule);
+    await waitFor(() => expect(screen.getByRole("switch", { name: "Tes tâches par e-mail chaque lundi" })).toHaveAttribute("aria-checked", "true"));
+    const patch = appels.find((a) => a.method === "PATCH" && a.url.endsWith("/account/weekly_tasks_email"));
+    expect(patch?.body).toEqual({ enabled: true });
+    expect(await screen.findByText("Tu recevras tes tâches par e-mail chaque lundi.")).toBeInTheDocument();
+  });
+
+  it("si le compte ne se lit pas, le réglage de l'e-mail du lundi le dit au lieu de disparaître", async () => {
+    stub({ compteEnEchec: true });
+    renderPage();
+    const alerte = await screen.findByTestId("weekly-tasks-echec", undefined, { timeout: 5000 });
+    expect(within(alerte).getByRole("button", { name: "Réessayer" })).toBeInTheDocument();
+    expect(alerte).toHaveTextContent("Impossible de charger le réglage de l'e-mail du lundi.");
+  });
+
+  // Le focus ne passe jamais sur BODY : on l'échantillonne pendant tout l'essai, pas seulement à la fin.
+  const surveillerFocus = () => {
+    const sur_body: number[] = [];
+    const minuteur = setInterval(() => {
+      if (document.activeElement === document.body) sur_body.push(Date.now());
+    }, 10);
+    return { sur_body, arreter: () => clearInterval(minuteur) };
+  };
+
+  it("« Réessayer » de l'e-mail du lundi garde le focus pendant l'essai, puis le donne à la bascule", async () => {
+    compteRefuse = true;
+    stub();
+    renderPage();
+    const alerte = await screen.findByTestId("weekly-tasks-echec", undefined, { timeout: 8000 });
+    const bouton = within(alerte).getByRole("button", { name: "Réessayer" });
+    bouton.focus();
+    compteRefuse = false;
+    const veille = surveillerFocus();
+    fireEvent.click(bouton);
+    await waitFor(() => expect(screen.getByTestId("weekly-tasks-toggle")).toHaveFocus(), { timeout: 8000 });
+    veille.arreter();
+    expect(veille.sur_body).toEqual([]);
+    expect(screen.queryByTestId("weekly-tasks-echec")).toBeNull();
+  }, 20000);
+
+  it("« Réessayer » de l'e-mail du lundi qui échoue encore laisse le bouton monté et focalisé", async () => {
+    compteRefuse = true;
+    stub();
+    renderPage();
+    const alerte = await screen.findByTestId("weekly-tasks-echec", undefined, { timeout: 8000 });
+    const bouton = within(alerte).getByRole("button", { name: "Réessayer" });
+    bouton.focus();
+    const veille = surveillerFocus();
+    fireEvent.click(bouton);
+    await waitFor(() => expect(screen.getByRole("button", { name: "Nouvel essai…" })).toHaveFocus());
+    await waitFor(() => expect(screen.getByRole("button", { name: "Réessayer" })).toHaveFocus(), { timeout: 8000 });
+    veille.arreter();
+    expect(veille.sur_body).toEqual([]);
+    expect(screen.getByTestId("weekly-tasks-echec")).toBeInTheDocument();
+    expect(screen.queryByTestId("weekly-tasks-toggle")).toBeNull();
+  }, 20000);
 });

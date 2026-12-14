@@ -13,6 +13,7 @@ import { focus } from "../academy/CadreAcademy";
 export type Chercheur = (q: string, signal: AbortSignal) => Promise<GroupeOptions[]>;
 
 const ATTENTE = 200;
+const CREER = "__creer__";
 
 export function ChoixCherche({
   valeur,
@@ -27,6 +28,7 @@ export function ChoixCherche({
   desactive = false,
   className = "",
   testId,
+  creer,
 }: {
   // La clé choisie ("" : aucune) et son libellé.
   valeur: string;
@@ -45,6 +47,9 @@ export function ChoixCherche({
   desactive?: boolean;
   className?: string;
   testId?: string;
+  // Créer à la volée ce que la personne a tapé (v1 : « créer un fournisseur »).
+  // Proposé en fin de liste dès deux lettres tapées, sans option au même nom.
+  creer?: (libelle: string) => Promise<Option>;
 }) {
   const id = useId();
   const liste = `${id}-liste`;
@@ -111,14 +116,38 @@ export function ChoixCherche({
   // Les options dans l'ordre des flèches : « aucun » d'abord (sans recherche
   // en cours), puis chaque groupe.
   const avecVide = vide !== undefined && requete === "";
-  const options: Option[] = [...(avecVide ? [{ cle: "", libelle: vide }] : []), ...(groupes ?? []).flatMap((g) => g.options)];
   const enCours = ouverte && groupes === null && !erreur;
+  const nom = (t: string) => t.trim().toLowerCase();
+  const trouvees = (groupes ?? []).flatMap((g) => g.options);
+  const peutCreer = creer !== undefined && ouverte && !enCours && requete.length >= 2 && !trouvees.some((o) => nom(o.libelle) === nom(requete));
+  const optionCreer: Option = { cle: CREER, libelle: `Créer le contact « ${requete} »` };
+  const options: Option[] = [...(avecVide ? [{ cle: "", libelle: vide }] : []), ...trouvees, ...(peutCreer ? [optionCreer] : [])];
 
   const fermer = () => {
     setOuverte(false);
     setTexte(null);
   };
+  // Une création part une seule fois : un second Entrée ou clic pendant l'envoi
+  // ne crée pas un second contact (une référence, pas un état : deux gestes dans
+  // le même rendu la voient tout de suite).
+  const creation = useRef(false);
   const choisir = (o: Option) => {
+    if (o.cle === CREER && creer) {
+      if (creation.current) return;
+      creation.current = true;
+      creer(requete).then(
+        (cree) => {
+          creation.current = false;
+          fermer();
+          onChoisir(cree.cle, cree.libelle);
+        },
+        (err) => {
+          creation.current = false;
+          setErreur(messageRefus(refusDe(err)));
+        },
+      );
+      return;
+    }
     fermer();
     if (o.cle !== valeur) onChoisir(o.cle, o.cle === "" ? null : o.libelle);
   };
@@ -151,7 +180,8 @@ export function ChoixCherche({
   };
 
   const actif = ouverte && options[active] ? `${id}-${active}` : undefined;
-  const annonce = !ouverte ? "" : erreur ?? (enCours ? "Recherche…" : options.length === 0 ? "Aucun résultat" : `${options.length - (avecVide ? 1 : 0)} résultat${options.length - (avecVide ? 1 : 0) > 1 ? "s" : ""}`);
+  // Le compte annoncé est celui des résultats : ni « aucun », ni l'option « Créer ».
+  const annonce = !ouverte ? "" : erreur ?? (enCours ? "Recherche…" : trouvees.length === 0 ? "Aucun résultat" : `${trouvees.length} résultat${trouvees.length > 1 ? "s" : ""}`);
 
   let rang = avecVide ? 1 : 0;
   const option = (o: Option, i: number) => (
@@ -167,8 +197,8 @@ export function ChoixCherche({
         choisir(o);
       }}
       onMouseEnter={() => setActive(i)}
-      className={`flex min-h-11 cursor-pointer items-center rounded-xl px-3 text-[15px] font-normal ${i === active ? "bg-loam-900/5" : ""} ${
-        o.cle === valeur ? "font-bold text-loam-900" : "text-loam-700"
+      className={`flex min-h-11 cursor-pointer items-center rounded-xl px-3 text-[15px] font-normal ${i === active ? "bg-encre/5" : ""} ${
+        o.cle === valeur ? "font-bold text-encre" : "text-encre-douce"
       }`}
     >
       {o.libelle}
@@ -201,11 +231,11 @@ export function ChoixCherche({
         onClick={() => (ouverte ? undefined : ouvrir())}
         onKeyDown={touche}
         onBlur={() => window.setTimeout(fermer, 120)}
-        className={`min-h-11 w-full rounded-xl border bg-white py-2 pl-3 pr-9 text-[15px] font-normal text-loam-900 disabled:bg-loam-50 disabled:text-loam-500 ${
-          invalide ? "border-danger-500" : "border-loam-200"
+        className={`min-h-11 w-full rounded-xl border bg-white py-2 pl-3 pr-9 text-[15px] font-normal text-encre disabled:bg-fond-vide disabled:text-texte-discret ${
+          invalide ? "border-alerte" : "border-filet-champ"
         } ${focus}`}
       />
-      <span aria-hidden="true" className="pointer-events-none absolute right-3 top-[22px] -translate-y-1/2 text-loam-500">
+      <span aria-hidden="true" className="pointer-events-none absolute right-3 top-[22px] -translate-y-1/2 text-texte-discret">
         ▾
       </span>
       <span role="status" className="sr-only">
@@ -218,13 +248,13 @@ export function ChoixCherche({
         hidden={!ouverte}
         style={place ? { maxHeight: place.max } : undefined}
         data-sens={place?.haut ? "haut" : "bas"}
-        className={`absolute left-0 right-0 z-40 m-0 ${place?.haut ? "bottom-full mb-1" : "mt-1"} max-h-72 list-none overflow-y-auto rounded-2xl border border-loam-900/10 bg-white p-1 shadow-[0_8px_24px_rgba(43,40,64,.12)]`}
+        className={`absolute left-0 right-0 z-40 m-0 ${place?.haut ? "bottom-full mb-1" : "mt-1"} max-h-72 list-none overflow-y-auto rounded-2xl border border-encre/10 bg-white p-1 shadow-[0_8px_24px_rgba(43,40,64,.12)]`}
       >
         {avecVide && option({ cle: "", libelle: vide }, 0)}
         {(groupes ?? []).map((g, n) =>
           g.libelle ? (
             <li key={g.libelle} role="group" aria-labelledby={`${id}-g${n}`} className="m-0 p-0">
-              <span id={`${id}-g${n}`} role="presentation" className="block px-3 pb-1 pt-2 text-xs font-bold uppercase tracking-wide text-loam-600">
+              <span id={`${id}-g${n}`} role="presentation" className="block px-3 pb-1 pt-2 text-xs font-bold uppercase tracking-wide text-texte-discret">
                 {g.libelle}
               </span>
               <ul role="presentation" className="m-0 list-none p-0">
@@ -235,12 +265,26 @@ export function ChoixCherche({
             g.options.map((o) => option(o, rang++))
           ),
         )}
+        {peutCreer && option(optionCreer, options.length - 1)}
         {ouverte && (enCours || erreur || options.length === 0) && (
-          <li role="presentation" className={`flex min-h-11 items-center px-3 text-[15px] ${erreur ? "text-danger-700" : "text-loam-600"}`}>
+          <li role="presentation" className={`flex min-h-11 items-center px-3 text-[15px] ${erreur ? "text-ton-erreur" : "text-texte-discret"}`}>
             {erreur ?? (enCours ? "Recherche…" : "Aucun résultat")}
           </li>
         )}
       </ul>
     </div>
   );
+}
+
+// Un chercheur sur une liste DÉJÀ chargée (les membres du formulaire, les
+// catégories de l'écran) : même champ, même clavier, sans aller-retour serveur.
+// On compare sans accents ni casse ; vingt options au plus, comme les listes
+// du serveur.
+const nu = (t: string) => t.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
+export function chercheurLocal(options: Option[], limite = 20): Chercheur {
+  return (q) => {
+    const cherche = nu(q.trim());
+    const trouvees = options.filter((o) => !cherche || nu(o.libelle).includes(cherche)).slice(0, limite);
+    return Promise.resolve([{ libelle: null, options: trouvees }]);
+  };
 }

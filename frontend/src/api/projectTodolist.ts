@@ -10,7 +10,9 @@ import type { FilDuRecording, Personne } from "./recordingThread";
 //   · créer : POST /todosets/:id/todolists { title, description }, qui rend
 //     { recording: { id, … } } (RecordingResource) ;
 //   · renommer, décrire : PATCH /todolists/:id { title, description } ;
-//   · archiver, restaurer : POST /recordings/:id/archive|restore.
+//   · archiver, restaurer : POST /recordings/:id/archive|restore ;
+//   · mettre à la corbeille : DELETE /recordings/:id (la restauration se fait
+//     depuis la corbeille du projet, POST /recordings/:id/restore).
 
 export type ProjectTodolist = FilDuRecording & {
   date: string;
@@ -81,4 +83,19 @@ export function useArchiveTodolist(projetId: string, todolistId: number) {
   return useGesteDeListe(projetId, (a: { hubId: number; archiver: boolean }) =>
     api(`/recordings/${todolistId}/${a.archiver ? "archive" : "restore"}`, { method: "POST", hubId: a.hubId }),
   );
+}
+
+// La corbeille : la page n'existe plus ensuite (la recharger répondrait 404),
+// seuls l'onglet Tâches et l'accueil se rechargent.
+export function useMettreLaListeALaCorbeille(projetId: string, todolistId: number) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (hubId: number) => api(`/recordings/${todolistId}`, { method: "DELETE", hubId }),
+    onSuccess: () => {
+      client.removeQueries({ queryKey: projectTodolistKey(projetId, todolistId) });
+      void client.invalidateQueries({ queryKey: homeQueryKey });
+      void client.invalidateQueries({ queryKey: ["project-trash"] });
+      return Promise.all([client.invalidateQueries({ queryKey: projectTodosetKey(projetId) }), client.invalidateQueries({ queryKey: ["academy", "taches"] })]);
+    },
+  });
 }

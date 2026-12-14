@@ -112,7 +112,7 @@ describe("Mes brouillons", () => {
     const ancien = within(liste).getByRole("link", { name: /^Ancien/ });
     expect(ancien).toHaveAttribute("href", "/ouvrir/brouillon/7");
     expect(ancien).toHaveTextContent("Sans destination");
-    expect(ancien).toHaveTextContent("(ancienne version)");
+    expect(ancien).not.toHaveTextContent("ancienne version");
     await attendreFocus("heading", { level: 1, name: "Mes brouillons" });
   });
 

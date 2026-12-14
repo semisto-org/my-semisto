@@ -5,6 +5,7 @@ module Api
     # de `Administratio::TvaPiecesController#champ`.
     #
     #   GET   /my/administratif/tva?structure_id=&exercice=&trimestre=&onglet=&a_corriger=1
+    #   GET   /my/administratif/tva/listing?structure_id=&annee=   (le listing annuel des clients)
     #   PATCH /my/administratif/tva/pieces/:sorte/:id   { champ, valeur }  (sorte : depense | recette)
     #
     # LA GARDE EST CELLE DE LA v1 : le scope `administratio`, croisé avec le grant
@@ -30,6 +31,18 @@ module Api
       def show
         cadre = ::Administratio::AccueilVue.new(hub: current_hub, user: Current.user, structure: @structure, annee: @filtres[:exercice]).cadre
         render json: { tva: resource.serialize.merge(cadre) }
+      end
+
+      # Le listing annuel des clients assujettis (v1 `tva#listing`), pour l'écran React
+      # `/app/administratif/tva/listing` : `annee` (défaut : l'année écoulée, celle qu'on
+      # dépose avant le 31 mars) et la structure. Le fichier XML est celui de
+      # `/administratio/vat/listing/xml`. Lecture seule, comme la v1.
+      def listing
+        annee = params[:annee].to_i
+        annee = ::ClientListing.default_year unless annee.between?(2000, 2100)
+        cadre = ::Administratio::AccueilVue.new(hub: current_hub, user: Current.user, structure: @structure, annee: annee).cadre
+        vue = ::Administratio::ListingVue.new(hub: current_hub, structure: @structure, annee: annee)
+        render json: { tva_listing: cadre.merge(vue.as_json) }
       end
 
       # Un champ d'une pièce du trimestre : la liste blanche de la v1, écrite par

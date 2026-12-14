@@ -6,7 +6,6 @@
 class AcademyExperienceDateResource
   include Alba::Resource
 
-  CHEMINS = Rails.application.routes.url_helpers
 
   Page = Struct.new(:slot, :propositions, :calendrier)
 
@@ -52,7 +51,7 @@ class AcademyExperienceDateResource
   attribute(:supprimable) { |p| p.propositions.empty? }
 
   attribute :liens do |p|
-    { calendrier: "#{AcademyExperienceResource::RACINE}?year=#{p.slot.date.year}", v1: CHEMINS.edit_academio_experience_slot_path(p.slot) }
+    { calendrier: "#{AcademyExperienceResource::RACINE}?year=#{p.slot.date.year}" }
   end
 
   def self.proposition(slot, x)

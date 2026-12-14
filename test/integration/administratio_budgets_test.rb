@@ -19,16 +19,21 @@ class AdministratioBudgetsTest < ActionDispatch::IntegrationTest
                           invoice_date: Date.new(@year, 1, 2), category: "Réparations", pole_ids: [ @academy.id ], structure: @structure)
   end
 
-  test "pré-remplir, corriger, budgéter le hors-budget, approuver puis retirer" do
+  # La page du budget est en React ; ce test garde les gestes v1 (POST, PATCH, DELETE) et
+  # leurs effets sur le modèle. Ce que l'écran montre (hors budget, bandeau d'approbation,
+  # montants figés) est prouvé par `api_my_administratif_budget_test.rb`.
+  test "la page du budget redirige vers React, avec la structure et l'année retenues" do
     get administratio_budget_path(structure_id: @structure.id, year: @year)
-    assert_response :success
-    assert_select "[data-testid=budget-empty]"
+    assert_redirected_to "/app/administratif/budget?annee=#{@year}&structure_id=#{@structure.id}"
+    get administratio_budget_path # sans paramètre : structure par défaut du hub, exercice en cours
+    assert_redirected_to "/app/administratif/budget?annee=#{@year}&structure_id=#{@structure.id}"
+  end
 
+  test "pré-remplir, corriger, budgéter le hors-budget, approuver puis retirer" do
     post administratio_budget_path(structure_id: @structure.id, year: @year, prefill: "1")
-    follow_redirect!
+    assert_redirected_to administratio_budget_path(structure_id: @structure.id, year: @year)
     budget = @hub.budgets.find_by!(structure: @structure, year: @year)
-    assert_select "[data-testid=budget-row][data-kind=revenue]", text: /Formations/
-    assert_select "[data-testid=budget-row][data-unbudgeted=true]", text: /Réparations/
+    assert_equal [ "Formations" ], budget.lines.pluck(:category), "le réalisé de l'année d'avant devient le prévu"
 
     line = budget.lines.first
     patch administratio_budget_line_path(line), params: { budget_line: { amount: "9 000,50" } }
@@ -36,14 +41,12 @@ class AdministratioBudgetsTest < ActionDispatch::IntegrationTest
 
     post administratio_budget_lines_path(budget_id: budget.id),
          params: { budget_line: { kind: "expense", pole_id: @academy.id, category: "Réparations", amount: "300" } }
-    follow_redirect!
-    assert_select "[data-testid=budget-row][data-unbudgeted=true]", count: 0
+    assert_redirected_to administratio_budget_path(structure_id: @structure.id, year: @year, anchor: "lignes")
+    assert_equal 2, budget.lines.reload.size
 
     ag = @hub.general_assemblies.create!(held_on: Date.new(@year, 3, 15), structure: @structure)
     patch approbation_administratio_budget_path(structure_id: @structure.id, year: @year), params: { approved_by_assembly_id: ag.id }
-    follow_redirect!
-    assert_select "[data-testid=budget-approved]"
-    assert_select "[data-testid=budget-amount]", count: 0
+    assert budget.reload.approved?
 
     patch administratio_budget_line_path(line), params: { budget_line: { amount: "1" } }
     assert_equal 900_050, line.reload.amount_cents

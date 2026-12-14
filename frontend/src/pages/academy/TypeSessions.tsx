@@ -14,7 +14,7 @@ import { ACCENT, AccesReserve, Ariane, bouton, carte, ErreurChargement, focus, I
 // prochaines séances et les notes de l'équipe. Le catalogue, la création d'un
 // type et la frise de l'accueil y mènent.
 
-const lien = `inline-flex min-h-11 items-center font-bold text-brand-700 underline ${focus}`;
+const lien = `inline-flex min-h-11 items-center font-bold text-prune underline ${focus}`;
 
 export function TypeSessions() {
   const { id: brut } = useParams();
@@ -59,7 +59,7 @@ export function TypeSessions() {
       ) : absent ? (
         <Introuvable retour="/academy/types" />
       ) : page.isPending ? (
-        <p role="status" className="m-0 text-loam-600">
+        <p role="status" className="m-0 text-texte-discret">
           Chargement du type d'activité…
         </p>
       ) : page.isError ? (
@@ -84,10 +84,10 @@ function Contenu({ page, titre }: { page: PageType; titre: RefObject<HTMLHeading
             className="m-0 flex items-center gap-3 break-words text-[clamp(1.9rem,5vw,2.6rem)] font-black leading-tight focus:outline-none"
             style={{ color: ACCENT }}
           >
-            <span aria-hidden="true" className="inline-block size-3.5 flex-none rounded-full ring-1 ring-inset ring-loam-900/15" style={{ background: t.couleur }} />
+            <span aria-hidden="true" className="inline-block size-3.5 flex-none rounded-full ring-1 ring-inset ring-encre/15" style={{ background: t.couleur }} />
             <span className="min-w-0 [overflow-wrap:anywhere]">{t.nom}</span>
           </h1>
-          {t.description && <p className="m-0 max-w-2xl text-loam-700 [overflow-wrap:anywhere]">{t.description}</p>}
+          {t.description && <p className="m-0 max-w-2xl text-encre-douce [overflow-wrap:anywhere]">{t.description}</p>}
         </div>
         <Lien url={page.liens.organiser} className={`${bouton} bg-encre text-white`}>
           Organiser une session
@@ -104,7 +104,7 @@ function Contenu({ page, titre }: { page: PageType; titre: RefObject<HTMLHeading
           </li>
         )}
         <li>
-          <Lien url={page.liens.fiche} className={lien}>
+          <Lien url={`${page.liens.fiche}?retour=activite`} className={lien}>
             Modifier la fiche
           </Lien>
         </li>
@@ -119,7 +119,7 @@ function Contenu({ page, titre }: { page: PageType; titre: RefObject<HTMLHeading
                 un bloc, et le nom accessible gagnait une espace avant la virgule. */}
             <span>
               Modèle de coûts
-              {prix && <span className="font-normal text-loam-600">{`, ${prix} TVAC`}</span>}
+              {prix && <span className="font-normal text-texte-discret">{`, ${prix} TVAC`}</span>}
             </span>
           </Lien>
         </li>
@@ -135,10 +135,10 @@ function Contenu({ page, titre }: { page: PageType; titre: RefObject<HTMLHeading
           {page.prochaines_seances.length > 0 && <Prochaines seances={page.prochaines_seances} />}
           {t.notes_html && (
             <section aria-labelledby="notes-titre" data-testid="notes">
-              <h2 id="notes-titre" className="m-0 mb-3 text-[19px] font-black text-loam-900">
+              <h2 id="notes-titre" className="m-0 mb-3 text-[19px] font-black text-encre">
                 Notes
               </h2>
-              <div className={`${carte} prose-sm max-w-none p-4 text-sm text-loam-800 [overflow-wrap:anywhere]`} dangerouslySetInnerHTML={{ __html: t.notes_html }} />
+              <div className={`${carte} prose-sm max-w-none p-4 text-sm text-encre [overflow-wrap:anywhere]`} dangerouslySetInnerHTML={{ __html: t.notes_html }} />
             </section>
           )}
         </aside>
@@ -152,11 +152,11 @@ function Sessions({ page }: { page: PageType }) {
   if (aVenir.length === 0 && passees.length === 0) {
     return (
       <section aria-labelledby="sessions-titre" className={`${carte} flex flex-col items-start gap-3 p-6`}>
-        <h2 id="sessions-titre" className="m-0 text-xl font-black text-brand-800">
+        <h2 id="sessions-titre" className="m-0 text-xl font-black text-encre">
           Aucune session pour l'instant
         </h2>
-        <p className="m-0 text-loam-700">Organise la première : elle reprendra le gabarit de l'activité (checklist, prix, formateurs).</p>
-        <Lien url={page.liens.organiser} className={`${bouton} bg-brand-600 text-white`}>
+        <p className="m-0 text-encre-douce">Organise la première : elle reprendra le gabarit de l'activité (checklist, prix, formateurs).</p>
+        <Lien url={page.liens.organiser} className={`${bouton} bg-encre text-white`}>
           Organiser une session
         </Lien>
       </section>
@@ -164,13 +164,13 @@ function Sessions({ page }: { page: PageType }) {
   }
   return (
     <section aria-labelledby="sessions-titre" className="flex flex-col gap-3">
-      <h2 id="sessions-titre" className="m-0 flex items-baseline gap-2 text-[19px] font-black text-loam-900">
-        Sessions {aVenir.length > 0 && <span className="text-sm font-bold text-loam-500">{aVenir.length}</span>}
+      <h2 id="sessions-titre" className="m-0 flex items-baseline gap-2 text-[19px] font-black text-encre">
+        Sessions {aVenir.length > 0 && <span className="text-sm font-bold text-texte-discret">{aVenir.length}</span>}
       </h2>
       {aVenir.length > 0 && <ListeSessions sessions={aVenir} />}
       {passees.length > 0 && (
         <details className="group" data-testid="sessions-passees">
-          <summary className={`inline-flex min-h-11 cursor-pointer list-none items-center gap-1.5 rounded-lg text-sm font-bold text-loam-600 hover:text-brand-700 [&::-webkit-details-marker]:hidden ${focus}`}>
+          <summary className={`inline-flex min-h-11 cursor-pointer list-none items-center gap-1.5 rounded-lg text-sm font-bold text-texte-discret hover:text-encre [&::-webkit-details-marker]:hidden ${focus}`}>
             <span aria-hidden="true" className="transition group-open:rotate-90">
               ›
             </span>
@@ -194,20 +194,20 @@ const heure = (iso: string) => new Intl.DateTimeFormat("fr-BE", { hour: "2-digit
 function Prochaines({ seances }: { seances: ProchaineSeance[] }) {
   return (
     <section aria-labelledby="prochaines-titre">
-      <h2 id="prochaines-titre" className="m-0 mb-3 text-[19px] font-black text-loam-900">
+      <h2 id="prochaines-titre" className="m-0 mb-3 text-[19px] font-black text-encre">
         Prochaines sessions
       </h2>
-      <ul className={`${carte} m-0 list-none divide-y divide-loam-100 overflow-hidden p-0`}>
+      <ul className={`${carte} m-0 list-none divide-y divide-encre/7 overflow-hidden p-0`}>
         {seances.map((s) => (
           <li key={s.id}>
-            <Lien url={s.url} data-testid="prochaine" className={`flex min-h-11 items-center justify-between gap-3 px-4 py-2.5 text-loam-900 no-underline hover:bg-loam-50 ${focus}`}>
+            <Lien url={s.url} data-testid="prochaine" className={`flex min-h-11 items-center justify-between gap-3 px-4 py-2.5 text-encre no-underline hover:bg-survol-liste ${focus}`}>
               <span className="min-w-0">
                 <span className="block text-sm font-bold [overflow-wrap:anywhere]">{s.titre}</span>
-                <span className="block text-xs text-loam-600 [overflow-wrap:anywhere]">{s.session}</span>
+                <span className="block text-xs text-texte-discret [overflow-wrap:anywhere]">{s.session}</span>
               </span>
-              <span className="flex-none rounded-lg bg-loam-50 px-2 py-1 text-center ring-1 ring-inset ring-loam-200">
-                <span className="block text-xs font-bold text-brand-700">{jourCourt(s.debut)}</span>
-                {!s.journee && <span className="block text-xs text-loam-600">{heure(s.debut)}</span>}
+              <span className="flex-none rounded-lg bg-fond-vide px-2 py-1 text-center ring-1 ring-inset ring-encre/10">
+                <span className="block text-xs font-bold text-prune">{jourCourt(s.debut)}</span>
+                {!s.journee && <span className="block text-xs text-texte-discret">{heure(s.debut)}</span>}
               </span>
             </Lien>
           </li>

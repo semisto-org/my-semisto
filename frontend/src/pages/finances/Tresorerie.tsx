@@ -13,8 +13,8 @@ import { CalculPopover } from "./CalculPopover";
 // trois prochains mois (chaque case avec son détail), qui nous doit, ce que
 // nous devons, et les dépenses déjà prévues, que leur auteur peut retirer.
 
-const section = "min-w-0 rounded-2xl border border-loam-200/70 bg-white p-5 sm:p-6";
-const titre2 = "m-0 text-lg font-semibold text-loam-900";
+const section = "min-w-0 rounded-2xl border border-encre/10 bg-white p-5 sm:p-6";
+const titre2 = "m-0 text-lg font-semibold text-encre";
 
 export function Tresorerie() {
   const lentille = useLentilleFinances();
@@ -38,23 +38,23 @@ function Contenu({ page }: { page: FinancesTreasury }) {
             {accounts.title}
           </h2>
           <div className="flex-1" />
-          <span className="text-sm text-loam-600">
+          <span className="text-sm text-texte-discret">
             {accounts.total_label}{" "}
-            <strong className="text-lg tabular-nums text-loam-900">
+            <strong className="text-lg tabular-nums text-encre">
               <CalculPopover calcul={accounts.calcul} value={accounts.total} testId="finances-accounts-total" />
             </strong>
           </span>
         </div>
         <ul className="m-0 mt-3 grid list-none grid-cols-1 gap-4 p-0 sm:grid-cols-2 lg:grid-cols-4">
           {accounts.items.map((a) => (
-            <li key={a.id} className="flex min-w-0 flex-col gap-1.5 rounded-2xl border border-loam-200/70 bg-white p-5" data-testid="finances-account">
-              <span className="truncate text-sm font-semibold text-loam-800">{a.name}</span>
-              {a.structure && <span className="text-xs text-loam-600">{a.structure}</span>}
-              <span className={`text-2xl font-semibold tracking-tight tabular-nums ${a.negative ? "text-danger-700" : "text-loam-900"}`}>{a.balance}</span>
-              <div aria-hidden="true" className="h-1.5 rounded-full bg-loam-100">
-                <div className="h-1.5 rounded-full bg-brand-400" style={{ width: `${a.bar}%` }} />
+            <li key={a.id} className="flex min-w-0 flex-col gap-1.5 rounded-2xl border border-encre/10 bg-white p-5" data-testid="finances-account">
+              <span className="truncate text-sm font-semibold text-encre">{a.name}</span>
+              {a.structure && <span className="text-xs text-texte-discret">{a.structure}</span>}
+              <span className={`text-2xl font-semibold tracking-tight tabular-nums ${a.negative ? "text-ton-erreur" : "text-encre"}`}>{a.balance}</span>
+              <div aria-hidden="true" className="h-1.5 rounded-full bg-tuile-lavande">
+                <div className="h-1.5 rounded-full bg-data-recettes" style={{ width: `${a.bar}%` }} />
               </div>
-              <span className="text-sm text-loam-600">{a.last_movement}</span>
+              <span className="text-sm text-texte-discret">{a.last_movement}</span>
             </li>
           ))}
         </ul>
@@ -63,8 +63,8 @@ function Contenu({ page }: { page: FinancesTreasury }) {
       <Projection projection={projection} />
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-        <Encours cle="receivables" liste={receivables} ton="text-feuille-700" />
-        <Encours cle="payables" liste={payables} ton="text-danger-700" />
+        <Encours cle="receivables" liste={receivables} ton="text-ton-succes" />
+        <Encours cle="payables" liste={payables} ton="text-ton-erreur" />
       </div>
 
       <Prevues planned={planned} structureId={page.frame.structure_id} />
@@ -73,10 +73,10 @@ function Contenu({ page }: { page: FinancesTreasury }) {
 }
 
 const TONS: Record<ProjectionCell["tone"], string> = {
-  strong: "font-semibold text-loam-900",
-  zero: "text-loam-600",
-  plus: "text-feuille-700",
-  minus: "text-danger-700",
+  strong: "font-semibold text-encre",
+  zero: "text-texte-discret",
+  plus: "text-ton-succes",
+  minus: "text-ton-erreur",
 };
 
 function Projection({ projection }: { projection: NonNullable<FinancesTreasury["projection"]> }) {
@@ -86,7 +86,7 @@ function Projection({ projection }: { projection: NonNullable<FinancesTreasury["
         <h2 id="finances-projection-title" className={titre2}>
           {projection.title}
         </h2>
-        <span className="text-sm text-loam-600">{projection.hint}</span>
+        <span className="text-sm text-texte-discret">{projection.hint}</span>
       </div>
       {/* Le tableau garde ses trois mois côte à côte : sur un téléphone, il
           défile dans son cadre (au clavier aussi), jamais la page, et la
@@ -100,7 +100,7 @@ function Projection({ projection }: { projection: NonNullable<FinancesTreasury["
       >
         <table className="w-full min-w-[560px] border-collapse text-sm">
           <thead>
-            <tr className="border-b border-loam-100 text-left text-xs font-bold uppercase tracking-[0.1em] text-loam-600">
+            <tr className="border-b border-encre/7 text-left text-xs font-bold uppercase tracking-[0.1em] text-texte-discret">
               <th scope="col" className="sticky left-0 z-[1] bg-white py-2 pr-3 font-bold">
                 {projection.line}
               </th>
@@ -111,12 +111,12 @@ function Projection({ projection }: { projection: NonNullable<FinancesTreasury["
               ))}
             </tr>
           </thead>
-          <tbody className="divide-y divide-loam-100">
+          <tbody className="divide-y divide-encre/7">
             {projection.rows.map((row) => (
-              <tr key={row.key} className={row.strong ? "bg-loam-50/70" : undefined} data-testid={`finances-projection-${row.key}`}>
-                <th scope="row" className={`sticky left-0 z-[1] w-36 py-2.5 pr-3 text-left font-normal sm:w-auto ${row.strong ? "bg-loam-50" : "bg-white"}`}>
-                  <span className={`block ${row.strong ? "font-semibold text-loam-900" : "text-loam-800"}`}>{row.label}</span>
-                  {row.hint && <span className="block text-xs text-loam-600">{row.hint}</span>}
+              <tr key={row.key} className={row.strong ? "bg-canevas/70" : undefined} data-testid={`finances-projection-${row.key}`}>
+                <th scope="row" className={`sticky left-0 z-[1] w-36 py-2.5 pr-3 text-left font-normal sm:w-auto ${row.strong ? "bg-fond-vide" : "bg-white"}`}>
+                  <span className={`block ${row.strong ? "font-semibold text-encre" : "text-encre"}`}>{row.label}</span>
+                  {row.hint && <span className="block text-xs text-texte-discret">{row.hint}</span>}
                 </th>
                 {row.cells.map((cell, i) => (
                   <td key={i} className={`relative py-1 pl-3 text-right tabular-nums ${TONS[cell.tone]}`}>
@@ -134,13 +134,13 @@ function Projection({ projection }: { projection: NonNullable<FinancesTreasury["
             ))}
             {projection.threshold && (
               <tr>
-                <th scope="row" className="sticky left-0 z-[1] bg-white py-3 pr-3 text-left font-normal text-loam-600">
+                <th scope="row" className="sticky left-0 z-[1] bg-white py-3 pr-3 text-left font-normal text-texte-discret">
                   {projection.threshold.label}
                 </th>
                 {projection.threshold.cells.map((c, i) => (
                   <td key={i} className="py-3 pl-3 text-right">
                     <span
-                      className={`inline-block rounded-md px-2 py-1 text-xs font-bold ${c.below ? "bg-danger-50 text-danger-700" : "bg-feuille-50 text-feuille-700"}`}
+                      className={`inline-block rounded-md px-2 py-1 text-xs font-bold ${c.below ? "bg-tuile-rose text-ton-erreur" : "bg-tuile-pousse text-ton-succes"}`}
                       data-testid="finances-projection-verdict"
                     >
                       {c.text}
@@ -152,7 +152,7 @@ function Projection({ projection }: { projection: NonNullable<FinancesTreasury["
           </tbody>
         </table>
       </div>
-      <p className="mb-0 mt-4 max-w-3xl text-sm leading-relaxed text-loam-600">{projection.method}</p>
+      <p className="mb-0 mt-4 max-w-3xl text-sm leading-relaxed text-texte-discret">{projection.method}</p>
     </section>
   );
 }
@@ -172,25 +172,25 @@ function Encours({ cle, liste, ton }: { cle: "receivables" | "payables"; liste: 
       </div>
       {liste.items.length > 0 ? (
         <>
-          <ul className="m-0 mt-3 list-none divide-y divide-loam-100 p-0">
+          <ul className="m-0 mt-3 list-none divide-y divide-encre/7 p-0">
             {liste.items.map((item) => (
               <li key={item.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2.5">
                 <span className="min-w-[9rem] flex-1">
-                  <span className="block truncate text-sm font-medium text-loam-900">{item.name}</span>
-                  <span className="block text-xs text-loam-600">
+                  <span className="block truncate text-sm font-medium text-encre">{item.name}</span>
+                  <span className="block text-xs text-texte-discret">
                     {item.who ? `${item.who} ` : ""}
                     {item.due}
                   </span>
                 </span>
-                {item.late && <span className="flex-none rounded-md bg-danger-50 px-2 py-0.5 text-xs font-bold text-danger-700">{item.late}</span>}
-                <span className="w-24 flex-none text-right text-sm font-semibold tabular-nums text-loam-900">{item.amount}</span>
+                {item.late && <span className="flex-none rounded-md bg-tuile-rose px-2 py-0.5 text-xs font-bold text-ton-erreur">{item.late}</span>}
+                <span className="w-24 flex-none text-right text-sm font-semibold tabular-nums text-encre">{item.amount}</span>
               </li>
             ))}
           </ul>
-          {liste.more && <p className="mb-0 mt-2 text-sm text-loam-600">{liste.more}</p>}
+          {liste.more && <p className="mb-0 mt-2 text-sm text-texte-discret">{liste.more}</p>}
         </>
       ) : (
-        <p className="mb-0 mt-3 text-sm text-loam-600">{liste.empty}</p>
+        <p className="mb-0 mt-3 text-sm text-texte-discret">{liste.empty}</p>
       )}
     </section>
   );
@@ -229,7 +229,7 @@ function Prevues({ planned, structureId }: { planned: NonNullable<FinancesTreasu
   const prendFocus = useCallback((el: HTMLParagraphElement | null) => el?.focus(), []);
 
   return (
-    <section className="min-w-0 rounded-2xl border border-loam-200/70 bg-loam-50/60 p-5 sm:p-6" aria-labelledby="finances-planned-title" data-testid="finances-planned">
+    <section className="min-w-0 rounded-2xl border border-encre/10 bg-fond-vide/60 p-5 sm:p-6" aria-labelledby="finances-planned-title" data-testid="finances-planned">
       <div className="flex flex-wrap items-center gap-3">
         <h2 id="finances-planned-title" ref={h2} tabIndex={-1} className={`${titre2} focus:outline-none`}>
           {planned.title}
@@ -237,28 +237,28 @@ function Prevues({ planned, structureId }: { planned: NonNullable<FinancesTreasu
         <div className="flex-1" />
         <Link
           to={`/finances/planned-expenses/new?${new URLSearchParams({ structure_id: structureId })}`}
-          className={`${bouton} border border-brand-200 bg-white text-brand-700 hover:bg-brand-50`}
+          className={`${bouton} border border-prune/20 bg-white text-prune hover:bg-survol-liste`}
           data-testid="finances-planned-add"
         >
           {planned.add}
         </Link>
       </div>
       {refus && (
-        <p key={refusCle} ref={prendFocus} role="alert" tabIndex={-1} className="mb-0 mt-3 rounded-lg bg-danger-50 px-3 py-2 text-sm text-danger-700 focus:outline-none">
+        <p key={refusCle} ref={prendFocus} role="alert" tabIndex={-1} className="mb-0 mt-3 rounded-lg bg-tuile-rose px-3 py-2 text-sm text-ton-erreur focus:outline-none">
           {refus}
         </p>
       )}
       {planned.items.length > 0 ? (
-        <ul className="m-0 mt-3 list-none divide-y divide-loam-200/60 p-0">
+        <ul className="m-0 mt-3 list-none divide-y divide-encre/10 p-0">
           {planned.items.map((item) => (
             <li key={item.id} className="flex flex-col gap-2 py-2 text-sm" data-testid="finances-planned-item">
               <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                <span className="w-24 flex-none text-loam-600">{item.due}</span>
-                <span className="min-w-[8rem] flex-1 text-loam-900">
+                <span className="w-24 flex-none text-texte-discret">{item.due}</span>
+                <span className="min-w-[8rem] flex-1 text-encre">
                   {item.name}
-                  {item.by && <span className="text-xs text-loam-600"> {item.by}</span>}
+                  {item.by && <span className="text-xs text-texte-discret"> {item.by}</span>}
                 </span>
-                <span className="flex-none font-semibold tabular-nums text-loam-900">{item.amount}</span>
+                <span className="flex-none font-semibold tabular-nums text-encre">{item.amount}</span>
                 {item.mine && (
                   <button
                     type="button"
@@ -268,7 +268,7 @@ function Prevues({ planned, structureId }: { planned: NonNullable<FinancesTreasu
                     }}
                     aria-expanded={confirme === item.id}
                     onClick={() => setConfirme(confirme === item.id ? null : item.id)}
-                    className={`inline-flex min-h-11 min-w-11 flex-none items-center justify-center rounded-full px-3 text-xs font-semibold text-danger-700 hover:bg-danger-50 ${focus}`}
+                    className={`inline-flex min-h-11 min-w-11 flex-none items-center justify-center rounded-full px-3 text-xs font-semibold text-alerte hover:bg-tuile-rose ${focus}`}
                     data-testid="finances-planned-withdraw"
                   >
                     {planned.withdraw}
@@ -292,7 +292,7 @@ function Prevues({ planned, structureId }: { planned: NonNullable<FinancesTreasu
           ))}
         </ul>
       ) : (
-        <p className="mb-0 mt-3 text-sm text-loam-600">{planned.empty}</p>
+        <p className="mb-0 mt-3 text-sm text-texte-discret">{planned.empty}</p>
       )}
       <p role="status" className="sr-only" data-testid="finances-planned-status">
         {dit}

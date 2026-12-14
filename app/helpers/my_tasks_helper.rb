@@ -1,4 +1,11 @@
 module MyTasksHelper
+  # Une page v1 de « Mes tâches » lue en `?ancienne=1` le reste d'un lien à l'autre (onglets, dépliant des terminées,
+  # « Déplacer ») : sans cela le premier clic partirait vers l'écran React. Vide pour la page servie normalement
+  # (prise d'identité) et pour la popup, dont les liens visent ses propres cadres.
+  def ancienne_de_la_page
+    params[:ancienne].present? ? { ancienne: 1 } : {}
+  end
+
   # ISC-882 — OÙ vit la tâche, en un mot.
   #
   # Michael, 2026-09-02 : « Il serait utile de voir le nom de la liste de tâches,
@@ -47,12 +54,20 @@ module MyTasksHelper
   # remplacée par le formulaire d'édition rapide (`?edition=<id>`, le même que
   # « Modifier » du menu ··· de la ligne), l'ancre faisant défiler jusqu'à elle.
   #
+  # Depuis l'écran React des tâches : si la tâche en a un (`LienV2`), le titre mène à sa page React. Les
+  # `?edition=` ci-dessous ne servent plus qu'aux tâches SANS écran React.
+  #
   # Repli sur la page de la tâche quand la liste n'a pas de ligne à éditer :
   # une sous-tâche (son parent est une tâche, elle vit dans un tiroir) ou une
   # tâche terminée (rangée sous le pli des accomplies). Une carte ouvre sa fiche.
   # Les parents sont préchargés (voir `assigned_task_place`) : aucune requête.
   def my_task_open_path(recording, termine: false)
     return card_path(recording) if recording.recordable_type == "Card"
+
+    # L'écran React existe : la page de la tâche, où elle se modifie (la page de liste React n'ouvre
+    # plus d'édition rapide ni ne défile jusqu'à la ligne).
+    react = LienV2.app_url_path(recording)
+    return react if react
 
     parent = recording.parent
     liste = recording.ancestor_todolist
@@ -66,7 +81,9 @@ module MyTasksHelper
     if liste.recordable.loose? && liste.parent
       todoset_path(liste.parent, **edition)
     else
-      todolist_path(liste, **edition)
+      # Sans écran React (second outil Tâches, outil éteint) la page de liste v1 est servie ; `ancienne: 1`
+      # la garde servie même si la liste redirigeait un jour.
+      todolist_path(liste, **edition, ancienne: 1)
     end
   end
 

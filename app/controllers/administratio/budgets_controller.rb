@@ -7,12 +7,10 @@ class Administratio::BudgetsController < Administratio::BaseController
   before_action :set_budget
   before_action :require_hub_admin!, only: %i[approve withdraw_approval]
 
-  def show
-    @comparison = @budget.comparison if @budget.persisted?
-    @years = Budget.years_for(@structure)
-    @poles = current_hub.poles.order(:position, :label)
-    @assemblies = current_hub.general_assemblies.where(structure: @structure).reverse_chronological
-  end
+  # Le budget est en React (`/app/administratif/budget`, API `my/administratif/budget`).
+  # La structure et l'année sont celles que `set_budget` a retenues (structure du hub,
+  # année de l'exercice) : l'écran React ouvre le même budget.
+  def show = redirige_vers_react(structure_id: @structure.id, annee: @budget.year)
 
   # Créer le budget de l'année : vide, ou pré-rempli du réalisé de l'année
   # d'avant. Sur un budget existant (brouillon), `prefill` remplace ses lignes.

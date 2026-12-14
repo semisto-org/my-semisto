@@ -75,12 +75,17 @@ class ProjectMerge
     @adopted = []
     @chat_lines = 0
 
+    # Membres et groupes d'abord : le déplacement d'une liste ou d'une tâche
+    # (`move_to_project!`) retire les assignés que le projet d'arrivée ne voit
+    # pas. Verser les membres APRÈS retirerait en silence l'assignation de ceux
+    # de la source dans une cible sur invitation.
+    members = merge_members!
+    groups = merge_groups!
+
     source.tools.ordered.to_a.each { |tool| merge_tool!(tool) }
     move_loose_recordings!
     events = Event.where(bucket_id: source.id).update_all(bucket_id: target.id)
     merge_message_categories!
-    members = merge_members!
-    groups = merge_groups!
     finance = move_finance!
     target.update!(time_tracking_enabled: true) if !target.time_tracking_enabled? &&
                                                   target.recordings.where(recordable_type: "Timesheet").exists?

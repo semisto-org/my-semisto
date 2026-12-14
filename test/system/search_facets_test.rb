@@ -16,7 +16,7 @@ class SearchFacetsTest < ApplicationSystemTestCase
 
   test "the search page shows the facet bar and enriched results" do
     sign_in_as @user
-    visit search_path(q: "budget")
+    visit search_path(ancienne: 1, q: "budget")
     assert_selector "[data-testid=search-facets]"
     assert_selector "[data-testid=search-filters]"
     assert_selector "[data-testid=search-author-menu]"

@@ -16,6 +16,9 @@ module Api
     # changé d'étape entre-temps : 409 `wrong_stage`. Les gestes sont refusés
     # en prise d'identité ; la lecture non, comme la v1.
     class MyNotebookWorkshopController < BaseController
+      # v2 : ouvert à la session du portail (espace membre), voir BaseController.
+      serves_member_session!
+
       include CarnetsApi
 
       STEPS = { "approve_topic" => :reviewer, "request_changes" => :reviewer, "approve_manuscript" => :reviewer,
@@ -39,7 +42,11 @@ module Api
         end
 
         if step == "publish"
-          pdf = params[:pdf].present? ? ApiDirectUpload.blob_for!(params[:pdf], user: Current.user, hub: current_hub) : nil
+          pdf = params[:pdf].present? ? ApiDirectUpload.blob_for!(params[:pdf], **upload_owner, hub: current_hub, purpose: "notebook_pdf") : nil
+          # Les octets font foi, pas le type annoncé : la v1 refuse tout ce qui n'est pas un PDF.
+          if pdf && ApiDirectUpload.sniffed_type(pdf) != "application/pdf"
+            return render_error("pdf_invalid", :unprocessable_content, message: I18n.t("carnets.workshop.flash.pdf_invalid"), field: "pdf")
+          end
           unless pdf || carnet.pdf.attached?
             return render_error("pdf_required", :unprocessable_content, message: I18n.t("carnets.workshop.flash.pdf_required"), field: "pdf")
           end

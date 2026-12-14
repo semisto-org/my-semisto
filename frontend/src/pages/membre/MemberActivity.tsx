@@ -3,6 +3,7 @@ import { Link, useParams, useNavigate } from "react-router";
 import { ApiError } from "../../api/client";
 import { useFicheActivite, type DocumentActivite, type InfosPratiques, type SessionFrise } from "../../api/memberActivities";
 import { RichText } from "../../components/RichText";
+import { useDefilerVersLeHash } from "../../lib/defilerVersLeHash";
 import { Echec, echecInitial } from "../../ui/Echec";
 import { Introuvable } from "../Introuvable";
 import { useFocusALArrivee } from "../projet/annonceDArrivee";
@@ -21,24 +22,24 @@ import pommier from "../../../../app/assets/images/my_semisto/pommier.webp";
 // Un formateur qui lit la fiche sans y être inscrit y dépose et retire des
 // documents et pose l'album de chaque session (`trainer_tools`).
 
-const focus = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600";
-const carte = "rounded-2xl border border-loam-900/10 bg-white";
-const serif = "font-[family-name:var(--font-display)] font-medium text-brand-800";
-const etiquette = "m-0 text-xs font-semibold uppercase tracking-wide text-loam-500";
+const focus = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-prune";
+const carte = "rounded-2xl border border-encre/10 bg-white";
+const serif = "font-[family-name:var(--font-display)] font-medium text-encre";
+const etiquette = "m-0 text-xs font-semibold uppercase tracking-wide text-texte-discret";
 
 const TEINTES: Record<string, string> = {
-  settled: "bg-success-50 text-success-700 ring-success-100",
-  covered: "bg-success-50 text-success-700 ring-success-100",
-  partial: "bg-humus-50 text-humus-600 ring-humus-200",
-  unpaid: "bg-danger-50 text-danger-700 ring-danger-100",
-  refund_due: "bg-danger-50 text-danger-700 ring-danger-100",
+  settled: "bg-tuile-pousse text-ton-succes ring-ton-succes/20",
+  covered: "bg-tuile-pousse text-ton-succes ring-ton-succes/20",
+  partial: "bg-tuile-ble text-ton-attention ring-ton-attention/20",
+  unpaid: "bg-tuile-rose text-ton-erreur ring-ton-erreur/15",
+  refund_due: "bg-tuile-rose text-ton-erreur ring-ton-erreur/15",
 };
 
 const PILULES: Record<SessionFrise["pill"]["key"], string> = {
-  cancelled: "bg-loam-200 text-loam-600",
-  past: "bg-loam-100 text-loam-600",
-  next: "bg-brand-600/10 text-brand-700 ring-1 ring-inset ring-brand-600/30",
-  upcoming: "bg-brand-600/10 text-brand-700",
+  cancelled: "bg-encre/7 text-encre-douce",
+  past: "bg-encre/7 text-encre-douce",
+  next: "bg-tuile-lavande text-prune ring-1 ring-inset ring-prune/30",
+  upcoming: "bg-tuile-lavande text-prune",
 };
 
 export function MemberActivity() {
@@ -54,12 +55,14 @@ export function MemberActivity() {
     if (f?.trainer_space) navigate(f.trainer_space.replace(/^\/app/, ""), { replace: true });
   }, [f?.trainer_space, navigate]);
   useFocusALArrivee(f && !f.trainer_space ? `activite-${id}` : refus?.status === 403 ? "reserve" : requete.isError ? "erreur" : null, titre);
+  // The member home opens « #covoiturage » and « #documents » (#377): after the title's focus, the anchor wins.
+  useDefilerVersLeHash(Boolean(f && !f.trainer_space));
 
   if (refus?.status === 404 && refus.code !== "no_member" && !f) return <Introuvable />;
 
   const retour = (
     <nav aria-label="Fil d'Ariane" className="text-sm">
-      <Link to="/member/activities" className={`inline-flex min-h-11 items-center font-semibold text-loam-700 no-underline hover:text-[#B01A19] ${focus}`}>
+      <Link to="/member/activities" className={`inline-flex min-h-11 items-center font-semibold text-encre-douce no-underline hover:text-[#B01A19] ${focus}`}>
         ← Retour aux activités
       </Link>
     </nav>
@@ -73,19 +76,19 @@ export function MemberActivity() {
           Activité
         </h1>
         {f?.trainer_space ? (
-          <p role="status" className="m-0 text-loam-600" data-testid="activite-formateur">
+          <p role="status" className="m-0 text-texte-discret" data-testid="activite-formateur">
             Ouverture de ton Espace formateur…
           </p>
         ) : refus?.status === 404 ? (
-          <p className={`m-0 p-5 text-loam-700 ${carte}`}>Ton compte n'a pas de fiche membre : l'Espace Membre n'a rien à te montrer.</p>
+          <p className={`m-0 p-5 text-encre-douce ${carte}`}>Ton compte n'a pas de fiche membre : l'Espace Membre n'a rien à te montrer.</p>
         ) : refus?.status === 403 ? (
-          <p className={`m-0 p-5 text-loam-700 ${carte}`} data-testid="activite-reserve">
+          <p className={`m-0 p-5 text-encre-douce ${carte}`} data-testid="activite-reserve">
             Les activités sont réservées aux membres de l'association.
           </p>
         ) : echecInitial(requete) ? (
           <Echec quoi="cette activité" requete={requete} testId="activite-echec" />
         ) : (
-          <p role="status" className="m-0 text-loam-600">
+          <p role="status" className="m-0 text-texte-discret">
             Chargement de l'activité…
           </p>
         )}
@@ -113,19 +116,19 @@ export function MemberActivity() {
                 )}
                 {f.progress && (
                   <div className="w-full max-w-sm basis-full" data-testid="activite-progression">
-                    <div className="flex items-center justify-between text-xs font-medium text-loam-600">
+                    <div className="flex items-center justify-between text-xs font-medium text-texte-discret">
                       <span>{f.progress.label}</span>
                       <span>{f.progress.percent} %</span>
                     </div>
                     <div
-                      className="mt-1.5 h-2 w-full overflow-hidden rounded-full bg-loam-900/10"
+                      className="mt-1.5 h-2 w-full overflow-hidden rounded-full bg-encre/10"
                       role="progressbar"
                       aria-label={f.progress.label}
                       aria-valuemin={0}
                       aria-valuemax={100}
                       aria-valuenow={f.progress.percent}
                     >
-                      <div className="h-full rounded-full bg-brand-600" style={{ width: `${f.progress.percent}%` }} />
+                      <div className="h-full rounded-full bg-encre" style={{ width: `${f.progress.percent}%` }} />
                     </div>
                   </div>
                 )}
@@ -142,12 +145,12 @@ export function MemberActivity() {
             </h2>
             <div className="mt-3 flex flex-wrap items-center gap-3">
               <span
-                className={`rounded-full px-2.5 py-1 text-xs font-semibold ring-1 ring-inset ${TEINTES[f.registration.state] ?? "bg-loam-100 text-loam-600 ring-loam-200"}`}
+                className={`rounded-full px-2.5 py-1 text-xs font-semibold ring-1 ring-inset ${TEINTES[f.registration.state] ?? "bg-encre/7 text-encre-douce ring-encre/10"}`}
                 data-testid="activite-paiement"
               >
                 {f.registration.label}
               </span>
-              {f.registration.amounts && <span className="text-sm tabular-nums text-loam-600">{f.registration.amounts}</span>}
+              {f.registration.amounts && <span className="text-sm tabular-nums text-texte-discret">{f.registration.amounts}</span>}
             </div>
           </section>
         )}
@@ -169,7 +172,7 @@ export function MemberActivity() {
                   {v.eyebrow}
                 </p>
                 {v.countdown && (
-                  <span className="rounded-full bg-brand-600/10 px-3 py-1 text-xs font-semibold text-brand-700" data-testid="activite-compte-a-rebours">
+                  <span className="rounded-full bg-tuile-lavande px-3 py-1 text-xs font-semibold text-prune" data-testid="activite-compte-a-rebours">
                     {v.countdown}
                   </span>
                 )}
@@ -177,9 +180,9 @@ export function MemberActivity() {
               <h2 id="activite-vedette" className={`m-0 mt-2 text-xl [overflow-wrap:anywhere] ${serif}`}>
                 {v.heading}
               </h2>
-              {v.dates && <p className="m-0 mt-1 text-sm font-medium text-loam-700">{v.dates}</p>}
-              {v.rdv && <p className="m-0 mt-0.5 text-sm text-loam-600">{v.rdv}</p>}
-              {v.notes_html && <RichText html={v.notes_html} level={3} className="mt-3 text-sm text-loam-700" />}
+              {v.dates && <p className="m-0 mt-1 text-sm font-medium text-encre-douce">{v.dates}</p>}
+              {v.rdv && <p className="m-0 mt-0.5 text-sm text-texte-discret">{v.rdv}</p>}
+              {v.notes_html && <RichText html={v.notes_html} level={3} className="mt-3 text-sm text-encre-douce" />}
               <Album url={v.album_url} />
               <AlbumFormateur sessionId={v.id} valeur={v.album_input} />
               <DocumentsSession documents={v.documents} />
@@ -200,8 +203,8 @@ export function MemberActivity() {
 
         {f.sessions.length > 0 && (
           <section aria-labelledby="activite-frise" data-testid="activite-frise">
-            <h2 id="activite-frise" className="m-0 text-sm font-semibold uppercase tracking-[0.13em] text-loam-600">
-              Toutes les sessions <span className="text-loam-500">({f.sessions.length})</span>
+            <h2 id="activite-frise" className="m-0 text-sm font-semibold uppercase tracking-[0.13em] text-texte-discret">
+              Toutes les sessions <span className="text-texte-discret">({f.sessions.length})</span>
             </h2>
             <ul className="m-0 mt-4 flex list-none flex-col gap-2.5 p-0">
               {f.sessions.map((s) => (
@@ -213,17 +216,17 @@ export function MemberActivity() {
           </section>
         )}
 
-        <section aria-labelledby="activite-documents-titre" className="flex flex-col gap-4" data-testid="activite-documents">
+        <section id="documents" aria-labelledby="activite-documents-titre" className="flex scroll-mt-6 flex-col gap-4" data-testid="activite-documents">
           {/* Le titre de la section : « Ajouter un document » (h3) se range dessous. */}
           <h2 id="activite-documents-titre" className="sr-only">
             Documents
           </h2>
           {f.general_documents.length > 0 && (
             <details className={`${carte} overflow-hidden`} data-testid="activite-documents-generaux">
-              <summary className={`flex min-h-11 cursor-pointer items-center gap-2.5 p-4 text-sm font-semibold text-loam-700 ${focus}`}>
+              <summary className={`flex min-h-11 cursor-pointer items-center gap-2.5 p-4 text-sm font-semibold text-encre-douce ${focus}`}>
                 Documents généraux ({f.general_documents.length})
               </summary>
-              <ul className="m-0 flex list-none flex-col gap-2 border-t border-loam-100 p-4">
+              <ul className="m-0 flex list-none flex-col gap-2 border-t border-encre/7 p-4">
                 {f.general_documents.map((d) => (
                   <Document key={d.id} d={d} />
                 ))}
@@ -232,7 +235,7 @@ export function MemberActivity() {
           )}
           {f.documents_empty && (
             <p
-              className="m-0 rounded-2xl border border-dashed border-loam-300 bg-white/50 px-6 py-8 text-center text-sm text-loam-600"
+              className="m-0 rounded-2xl border border-dashed border-encre/20 bg-white/50 px-6 py-8 text-center text-sm text-texte-discret"
               data-testid="activite-sans-documents"
             >
               Aucun document disponible pour le moment.
@@ -245,30 +248,30 @@ export function MemberActivity() {
 
         {f.participants && (
           <section aria-labelledby="activite-participants" data-testid="activite-participants">
-            <h2 id="activite-participants" className="m-0 text-sm font-semibold uppercase tracking-[0.13em] text-loam-600">
+            <h2 id="activite-participants" className="m-0 text-sm font-semibold uppercase tracking-[0.13em] text-texte-discret">
               {f.participants.length === 1 ? "Participant" : "Participants"} ({f.participants.length})
             </h2>
             <ul className={`m-0 mt-4 flex list-none flex-col p-0 ${carte}`}>
               {f.participants.map((p, i) => (
                 <li
                   key={i}
-                  className="flex flex-wrap items-center gap-x-6 border-b border-loam-100 px-4 py-1 text-sm last:border-0"
+                  className="flex flex-wrap items-center gap-x-6 border-b border-encre/7 px-4 py-1 text-sm last:border-0"
                   data-testid="activite-participant"
                 >
-                  <span className="inline-flex min-h-11 min-w-40 items-center font-medium text-loam-800">{p.name}</span>
+                  <span className="inline-flex min-h-11 min-w-40 items-center font-medium text-encre">{p.name}</span>
                   {p.email ? (
-                    <a href={`mailto:${p.email}`} className={`inline-flex min-h-11 items-center text-brand-700 underline [overflow-wrap:anywhere] ${focus}`}>
+                    <a href={`mailto:${p.email}`} className={`inline-flex min-h-11 items-center text-prune underline [overflow-wrap:anywhere] ${focus}`}>
                       {p.email}
                     </a>
                   ) : (
-                    <span className="inline-flex min-h-11 items-center text-loam-600">Email non renseigné</span>
+                    <span className="inline-flex min-h-11 items-center text-texte-discret">Email non renseigné</span>
                   )}
                   {p.phone ? (
-                    <a href={`tel:${p.phone}`} className={`inline-flex min-h-11 items-center text-brand-700 underline ${focus}`}>
+                    <a href={`tel:${p.phone}`} className={`inline-flex min-h-11 items-center text-prune underline ${focus}`}>
                       {p.phone}
                     </a>
                   ) : (
-                    <span className="inline-flex min-h-11 items-center text-loam-600">Téléphone non renseigné</span>
+                    <span className="inline-flex min-h-11 items-center text-texte-discret">Téléphone non renseigné</span>
                   )}
                 </li>
               ))}
@@ -299,17 +302,17 @@ function Ligne({ s, activityId }: { s: SessionFrise; activityId: number }) {
         </span>
         <span className="min-w-0 flex-1">
           {/* Le sujet est un titre sous « Toutes les sessions » : les notes de la ligne descendent en dessous. */}
-          <h3 className={`m-0 text-base font-medium [overflow-wrap:anywhere] ${s.state === "cancelled" ? "text-loam-500 line-through" : "text-loam-800"}`}>
+          <h3 className={`m-0 text-base font-medium [overflow-wrap:anywhere] ${s.state === "cancelled" ? "text-texte-discret line-through" : "text-encre"}`}>
             {/* « Session N » se dit déjà quand le sujet manque (le libellé de repli du serveur). */}
             {s.topic !== `Session ${s.index}` && <span className="sr-only">Session {s.index} : </span>}
             {s.topic}
           </h3>
-          <span className="block text-xs text-loam-600">{s.dates}</span>
+          <span className="block text-xs text-texte-discret">{s.dates}</span>
         </span>
         <span className={`flex-none rounded-full px-2.5 py-1 text-xs font-medium ${PILULES[s.pill.key]}`}>{s.pill.label}</span>
       </summary>
-      <div className="flex flex-col gap-4 border-t border-loam-100 p-4">
-        {s.notes_html && <RichText html={s.notes_html} level={4} className="text-sm text-loam-700" />}
+      <div className="flex flex-col gap-4 border-t border-encre/7 p-4">
+        {s.notes_html && <RichText html={s.notes_html} level={4} className="text-sm text-encre-douce" />}
         {s.practical && <Pratique p={s.practical} niveau={4} />}
         <Album url={s.album_url} />
         <AlbumFormateur sessionId={s.id} valeur={s.album_input} />
@@ -326,7 +329,7 @@ function Pratique({ p, niveau }: { p: InfosPratiques; niveau: number }) {
   const bloc = (titre: string, contenu: ReactNode) => (
     <div>
       <p className={etiquette}>{titre}</p>
-      <div className="mt-1.5 text-sm text-loam-700">{contenu}</div>
+      <div className="mt-1.5 text-sm text-encre-douce">{contenu}</div>
     </div>
   );
   return (
@@ -337,7 +340,7 @@ function Pratique({ p, niveau }: { p: InfosPratiques; niveau: number }) {
           <ul className="m-0 flex list-none flex-col gap-1 p-0">
             {p.locations.map((l, i) => (
               <li key={i}>
-                <span className="font-semibold text-loam-800">{l.name}</span>
+                <span className="font-semibold text-encre">{l.name}</span>
                 {l.address && `, ${l.address}`}
               </li>
             ))}
@@ -365,7 +368,7 @@ function Album({ url }: { url: string | null }) {
       href={url}
       target="_blank"
       rel="noopener"
-      className={`mt-4 inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-brand-700 underline ${focus}`}
+      className={`mt-4 inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-prune underline ${focus}`}
       data-testid="session-album"
     >
       <IconeMembre name="images" />
@@ -390,20 +393,20 @@ function DocumentsSession({ documents }: { documents: DocumentActivite[] }) {
 
 export function Document({ d }: { d: DocumentActivite }) {
   return (
-    <li className="flex flex-wrap items-center gap-3 rounded-lg border border-loam-100 bg-white px-3 py-2.5" data-testid="document">
+    <li className="flex flex-wrap items-center gap-3 rounded-lg border border-encre/7 bg-white px-3 py-2.5" data-testid="document">
       <span className="flex h-9 w-9 flex-none items-center justify-center rounded-lg bg-[#5B5781]/10 text-[#5B5781]">
         <IconeMembre name="file_text" size={18} />
       </span>
       <span className="min-w-0 flex-1">
-        <span className="block text-sm font-medium text-loam-800 [overflow-wrap:anywhere]">{d.name}</span>
-        {d.meta && <span className="block text-xs text-loam-600">{d.meta}</span>}
+        <span className="block text-sm font-medium text-encre [overflow-wrap:anywhere]">{d.name}</span>
+        {d.meta && <span className="block text-xs text-texte-discret">{d.meta}</span>}
       </span>
-      {d.date && <span className="hidden flex-none text-xs text-loam-600 sm:block">{d.date}</span>}
+      {d.date && <span className="hidden flex-none text-xs text-texte-discret sm:block">{d.date}</span>}
       {d.download_url && (
         <a
           href={d.download_url}
           aria-label={`Télécharger ${d.name}`}
-          className={`inline-flex min-h-11 flex-none items-center text-sm font-semibold text-brand-700 underline ${focus}`}
+          className={`inline-flex min-h-11 flex-none items-center text-sm font-semibold text-prune underline ${focus}`}
         >
           Télécharger
         </a>

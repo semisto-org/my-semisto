@@ -46,9 +46,9 @@ class EverythingReuseTest < ActionDispatch::IntegrationTest
   # ── LE TEST CENTRAL : même élément, mêmes marqueurs des deux côtés ─────────
 
   test "un MESSAGE est rendu par le partial du tableau de messages" do
-    get message_board_path(@board)
+    get message_board_path(@board, ancienne: 1)
     outil = response.body
-    get everything_messages_path
+    get everything_messages_path(ancienne: 1)
     agrege = response.body
 
     # Le tableau et l'agrégat rendent la MÊME ligne : les marqueurs propres à la
@@ -61,9 +61,9 @@ class EverythingReuseTest < ActionDispatch::IntegrationTest
   end
 
   test "une TÂCHE porte les mêmes badges que dans sa liste" do
-    get todoset_path(@todoset)
+    get todoset_path(@todoset, ancienne: 1)
     outil = response.body
-    get everything_tasks_path
+    get everything_tasks_path(ancienne: 1)
     agrege = response.body
 
     # Assigné et échéance : le traitement des avatars et des dates est le même.
@@ -74,10 +74,10 @@ class EverythingReuseTest < ActionDispatch::IntegrationTest
   end
 
   test "un FICHIER est rendu par la carte du coffre" do
-    get vault_path(@vault)
+    get vault_path(@vault, ancienne: 1)
     assert_match(/data-testid="vault-item"/, response.body, "outil")
 
-    get everything_files_path
+    get everything_files_path(ancienne: 1)
     assert_match(/data-testid="vault-item"/, response.body, "agrégat : la carte du coffre, réutilisée")
     # …mais SANS la case de lot : elle est reliée à `form#vault-bulk`, absent ici.
     assert_no_match(/data-testid="vault-select-box"/, response.body,
@@ -85,20 +85,24 @@ class EverythingReuseTest < ActionDispatch::IntegrationTest
   end
 
   test "un COMMENTAIRE est rendu par la ligne de commentaire de la spine" do
-    get message_path(@message)
+    # La page d'un message est celle de l'app React (#293) : le fil v1 se lit sur la page d'une tâche,
+    # qui rend la même ligne de commentaire.
+    Recording.compose!(bucket: @projet, creator: @user, parent: @tache,
+                       recordable: Comment.new(body: "À tailler en février"), title: "Comment")
+    get todo_path(@tache, ancienne: 1)
     assert_match(/data-testid="comment"/, response.body, "outil")
 
-    get everything_comments_path
+    get everything_comments_path(ancienne: 1)
     assert_match(/data-testid="comment"/, response.body, "agrégat : la ligne de la spine, réutilisée")
   end
 
   # ── Les quatre vues, et ce qu'elles ajoutent ──────────────────────────────
 
   test "les QUATRE vues rendent leur famille, et disent d'où vient chaque élément" do
-    { everything_messages_path => "Point météo de la semaine",
-      everything_tasks_path => "Tailler les pommiers",
-      everything_files_path => "Compte-rendu de chantier",
-      everything_comments_path => "Bien noté" }.each do |chemin, attendu|
+    { everything_messages_path(ancienne: 1) => "Point météo de la semaine",
+      everything_tasks_path(ancienne: 1) => "Tailler les pommiers",
+      everything_files_path(ancienne: 1) => "Compte-rendu de chantier",
+      everything_comments_path(ancienne: 1) => "Bien noté" }.each do |chemin, attendu|
       get chemin
       assert_response :success, chemin
       assert_match(/#{Regexp.escape(attendu)}/, response.body, chemin)
@@ -114,10 +118,10 @@ class EverythingReuseTest < ActionDispatch::IntegrationTest
     # deep-links produit — pas « une URL quelconque ». `todo_path` et
     # `message_path` sont exactement ce que rend `everything_item_path` pour ces
     # deux types ; les nommer ici rend le test lisible sans le rendre faux.
-    get everything_tasks_path
+    get everything_tasks_path(ancienne: 1)
     assert_select "a[href=?]", todo_path(@tache), minimum: 1
 
-    get everything_messages_path
+    get everything_messages_path(ancienne: 1)
     assert_select "a[href=?]", message_path(@message), minimum: 1
   end
 
@@ -145,8 +149,8 @@ class EverythingReuseTest < ActionDispatch::IntegrationTest
     sign_in_as autre
     post switch_hub_path(@hub)
 
-    [ everything_messages_path, everything_files_path,
-      everything_tasks_path, everything_comments_path ].each do |chemin|
+    [ everything_messages_path(ancienne: 1), everything_files_path(ancienne: 1),
+      everything_tasks_path(ancienne: 1), everything_comments_path(ancienne: 1) ].each do |chemin|
       get chemin
       assert_response :success, chemin
       assert_no_match(/SECRET DE POLICHINELLE/, response.body, "fuite sur #{chemin}")

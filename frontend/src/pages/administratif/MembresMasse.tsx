@@ -89,26 +89,26 @@ export function DemandesEffectif({ liste }: { liste: ListeMembres }) {
   };
 
   return (
-    <section aria-labelledby={titreId} className={`${carte} flex flex-col gap-3 border border-lichen-200 p-5`} data-testid="demandes-effectif">
-      <h2 id={titreId} ref={titre} tabIndex={-1} className="m-0 text-base font-black text-loam-900 focus:outline-none">
+    <section aria-labelledby={titreId} className={`${carte} flex flex-col gap-3 border border-ton-succes/20 p-5`} data-testid="demandes-effectif">
+      <h2 id={titreId} ref={titre} tabIndex={-1} className="m-0 text-base font-black text-encre focus:outline-none">
         {demandes.length === 0
           ? "Demandes pour devenir membre effectif"
           : demandes.length === 1
             ? "1 demande pour devenir membre effectif"
             : `${demandes.length} demandes pour devenir membre effectif`}
       </h2>
-      <p role="status" className="m-0 text-sm text-success-700 empty:hidden">
+      <p role="status" className="m-0 text-sm text-ton-succes empty:hidden">
         {annonce}
       </p>
       {erreur && (
-        <p id={`${titreId}-erreur`} ref={alerte} role="alert" tabIndex={-1} className="m-0 text-sm font-bold text-danger-700 focus:outline-none">
+        <p id={`${titreId}-erreur`} ref={alerte} role="alert" tabIndex={-1} className="m-0 text-sm font-bold text-alerte focus:outline-none">
           {erreur}
         </p>
       )}
       {demandes.length === 0 ? (
-        <p className="m-0 text-sm text-loam-700">Toutes les demandes sont décidées.</p>
+        <p className="m-0 text-sm text-encre-douce">Toutes les demandes sont décidées.</p>
       ) : (
-        <ul ref={liste_} className="m-0 flex list-none flex-col divide-y divide-loam-100 p-0">
+        <ul ref={liste_} className="m-0 flex list-none flex-col divide-y divide-encre/7 p-0">
           {demandes.map((d, rang) => (
             <Demande
               key={d.id}
@@ -147,9 +147,9 @@ export function DemandesEffectif({ liste }: { liste: ListeMembres }) {
         </ul>
       )}
       {liste.admin ? (
-        <p className="m-0 text-xs text-loam-600">L'acceptation passe le membre en effectif à la date choisie (par défaut la prochaine AG) et l'inscrit au journal des types.</p>
+        <p className="m-0 text-xs text-texte-discret">L'acceptation passe le membre en effectif à la date choisie (par défaut la prochaine AG) et l'inscrit au journal des types.</p>
       ) : (
-        <p className="m-0 text-xs text-loam-600">Seul·e un·e admin du hub décide ces demandes.</p>
+        <p className="m-0 text-xs text-texte-discret">Seul·e un·e admin du hub décide ces demandes.</p>
       )}
     </section>
   );
@@ -191,10 +191,10 @@ function Demande({
   return (
     <li className="flex flex-col gap-2 py-3" data-testid="demande">
       <div className="flex min-w-0 flex-wrap items-baseline gap-x-2">
-        <span className="font-bold text-loam-900">{d.nom}</span>
-        <span className="text-xs text-loam-600">demandée le {jour(d.demandee_le)}</span>
+        <span className="font-bold text-encre">{d.nom}</span>
+        <span className="text-xs text-texte-discret">demandée le {jour(d.demandee_le)}</span>
       </div>
-      {d.motivation && <p className="m-0 whitespace-pre-line break-words text-sm italic text-loam-700">« {d.motivation} »</p>}
+      {d.motivation && <p className="m-0 whitespace-pre-line break-words text-sm italic text-encre-douce">« {d.motivation} »</p>}
       {admin && !declin && (
         <form
           noValidate
@@ -217,7 +217,7 @@ function Demande({
               onChange={(e) => setDate(e.target.value)}
               aria-invalid={erreurDate ? true : undefined}
               aria-describedby={erreurDate ?? undefined}
-              className={`${champ} border-loam-200`}
+              className={`${champ} border-filet-champ`}
             />
           </label>
           <button type="submit" aria-disabled={envoi || undefined} className={`${bouton} bg-encre text-white aria-disabled:opacity-60`}>
@@ -229,8 +229,8 @@ function Demande({
         </form>
       )}
       {admin && declin && (
-        <div role="group" aria-label={`Décliner la demande de ${d.nom}`} className="flex flex-col gap-2 rounded-xl border border-loam-200 bg-loam-50/60 p-3">
-          <p className="m-0 text-sm text-loam-700">Décliner cette demande ? La personne reste membre adhérent.</p>
+        <div role="group" aria-label={`Décliner la demande de ${d.nom}`} className="flex flex-col gap-2 rounded-xl border border-encre/10 bg-fond-vide/60 p-3">
+          <p className="m-0 text-sm text-encre-douce">Décliner cette demande ? La personne reste membre adhérent.</p>
           <div className="flex flex-wrap gap-2">
             <button ref={confirmer} type="button" aria-disabled={envoi || undefined} onClick={() => !envoi && onConfirmerDeclin()} className={`${bouton} bg-encre text-white aria-disabled:opacity-60`}>
               {envoi ? "Envoi…" : "Décliner la demande"}
@@ -340,7 +340,7 @@ export function EnvoisGroupes({ liste }: { liste: ListeMembres }) {
 
   return (
     <section aria-labelledby={titreId} className={`${carte} flex flex-col gap-3 p-4`} data-testid="envois-groupes">
-      <h2 id={titreId} className="m-0 text-base font-black text-loam-900">
+      <h2 id={titreId} className="m-0 text-base font-black text-encre">
         <button
           type="button"
           aria-expanded={ouvert}
@@ -351,20 +351,20 @@ export function EnvoisGroupes({ liste }: { liste: ListeMembres }) {
           <span aria-hidden="true">{ouvert ? "▴" : "▾"}</span>
         </button>
       </h2>
-      <p role="status" className="m-0 text-sm text-success-700 empty:hidden">
+      <p role="status" className="m-0 text-sm text-ton-succes empty:hidden">
         {annonce}
       </p>
       {erreur && (
-        <p ref={alerte} role="alert" tabIndex={-1} className="m-0 text-sm font-bold text-danger-700 focus:outline-none">
+        <p ref={alerte} role="alert" tabIndex={-1} className="m-0 text-sm font-bold text-alerte focus:outline-none">
           {erreur}
         </p>
       )}
       {ouvert && (
-        <ul className="m-0 flex list-none flex-col divide-y divide-loam-100 p-0">
+        <ul className="m-0 flex list-none flex-col divide-y divide-encre/7 p-0">
           {envois.map((d) => (
             <li key={d.cle} className="flex flex-col gap-2 py-3">
-              <h3 className="m-0 text-sm font-black text-loam-900">{d.titre}</h3>
-              {d.detail && <p className="m-0 text-sm text-loam-700">{d.detail}</p>}
+              <h3 className="m-0 text-sm font-black text-encre">{d.titre}</h3>
+              {d.detail && <p className="m-0 text-sm text-encre-douce">{d.detail}</p>}
               {confirme === d.cle ? (
                 <Confirmer
                   titre={d.titre}
@@ -403,8 +403,8 @@ function Confirmer({ titre, envoi, onConfirmer, onAnnuler, children }: { titre: 
   const ref = useRef<HTMLButtonElement>(null);
   useEffect(() => ref.current?.focus(), []);
   return (
-    <div role="group" aria-label={titre} className="flex flex-col gap-2 rounded-xl border border-loam-200 bg-loam-50/60 p-3">
-      <p className="m-0 text-sm text-loam-700">{children}</p>
+    <div role="group" aria-label={titre} className="flex flex-col gap-2 rounded-xl border border-encre/10 bg-fond-vide/60 p-3">
+      <p className="m-0 text-sm text-encre-douce">{children}</p>
       <div className="flex flex-wrap gap-2">
         <button ref={ref} type="button" aria-disabled={envoi || undefined} onClick={() => !envoi && onConfirmer()} className={`${bouton} bg-encre text-white aria-disabled:opacity-60`}>
           {envoi ? "Envoi…" : "Envoyer"}

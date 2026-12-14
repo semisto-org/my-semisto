@@ -8,6 +8,9 @@
 #     pas encore relue par la modération y est, avec sa mention « Pas encore
 #     validée » (le modèle : « visible dès sa publication ») ; une annonce
 #     archivée par son auteur ou retirée par la modération n'y est pas ;
+#   · `pay` (« semos » ou « donation », `payable_with`) et `validated` (« 1 »,
+#     « validées seulement ») restreignent les annonces, comme la v1 ; le don
+#     cache aussi « Proposé par Semisto » (les débouchés ne se paient qu'en Semos) ;
 #   · « Proposé par Semisto » : les débouchés en vente de ces hubs
 #     (`SemosOutlet.on_sale`), cherchés sur le titre et le pôle, montrés quand
 #     la v1 les montre (sans filtre de type, ou filtré sur eux) ;
@@ -21,9 +24,9 @@ class MarketplaceDuMembre
   QUERY_MAX = 100
   LIMITE = 200 # au-delà, `tronque` le dit ; la recherche resserre
 
-  attr_reader :member, :kind, :q
+  attr_reader :member, :kind, :q, :pay
 
-  def initialize(member, kind: nil, filter: nil, q: nil)
+  def initialize(member, kind: nil, filter: nil, q: nil, pay: nil, validated: nil)
     @member = member
     @kind = kind.to_s.presence_in(MarketplaceListing::KINDS)
     @semisto = filter.to_s == "semisto"
@@ -31,9 +34,12 @@ class MarketplaceDuMembre
     @mine = filter.to_s == "mine"
     @kind = nil if @semisto # la v1 n'offre qu'un filtre à la fois
     @q = q.to_s.strip.first(QUERY_MAX)
+    @pay = pay.to_s.presence_in(MarketplaceOrder::PAYMENT_KINDS)
+    @validated = %w[1 true].include?(validated.to_s)
   end
 
   def semisto? = @semisto
+  def validated? = @validated
   def mine? = @mine
 
   def hubs
@@ -42,7 +48,7 @@ class MarketplaceDuMembre
 
   def as_json(*)
     {
-      filtres: { kind: kind, semisto: semisto?, mine: mine?, q: q.presence },
+      filtres: { kind: kind, semisto: semisto?, mine: mine?, q: q.presence, pay: pay, validated: validated? },
       hubs: hubs.map { |h| { id: h.id, name: h.name } },
       moderation: moderation,
       debouches: debouches,
@@ -62,8 +68,9 @@ class MarketplaceDuMembre
     @annonces ||= if semisto?
       []
     else
-      scope = MarketplaceListing.where(hub_id: hub_ids).of_kind(kind).matching(q)
+      scope = MarketplaceListing.where(hub_id: hub_ids).of_kind(kind).matching(q).payable_with(pay)
       scope = mine? ? scope.where(member: member) : scope.published
+      scope = scope.where.not(validated_at: nil) if validated?
       scope.includes(:member, photos_attachments: :blob).newest_first.limit(LIMITE + 1)
                         .map { |listing| annonce(listing) }
     end
@@ -97,10 +104,10 @@ class MarketplaceDuMembre
   end
 
   # Comme la v1 : pas de débouchés sur un filtre de type (seul « Proposé par
-  # Semisto » les montre alors), ni sur « Mes annonces ». Le filtre du don
-  # n'est pas encore porté en v2.
+  # Semisto » les montre alors), ni sur « Mes annonces », ni sur le don (un
+  # débouché ne se paie qu'en Semos).
   def debouches
-    return [] if kind || mine?
+    return [] if kind || mine? || pay == "donation"
     outlets = SemosOutlet.where(hub_id: hub_ids).on_sale.includes(:pole).ordered.to_a
     words = q.split.map { |w| I18n.transliterate(w).downcase }
     outlets = outlets.select { |o| words.all? { |w| I18n.transliterate("#{o.title} #{o.pole.label}").downcase.include?(w) } } if words.any?

@@ -50,7 +50,7 @@ class ListFilterCoverageTest < ActionDispatch::IntegrationTest
   test "chaque écran de liste offre « Filtrer… », ou dit pourquoi il n'en a pas" do
     sans_filtre = SCREENS.reject do |kind|
       path = screen_path(kind)
-      get path
+      get path, params: { ancienne: 1 }
       assert_response :success, "#{kind} : l'écran doit répondre"
       # ⚠️ Le gabarit porte DÉJÀ un `input[type=search][name=q]` : celui du menu
       # « Aller à », présent sur toutes les pages. Ma première version de cette

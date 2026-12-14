@@ -19,15 +19,10 @@ class AdministratioTableauProduitsTest < ActionDispatch::IntegrationTest
     @hub.shop_products.create!(name: nom, price_euros: prix, vat_rate: "6", stock_quantity: stock)
   end
 
-  test "tous les produits, stock et valeur en pied, colonnes retenues" do
-    30.times { |i| produit("Plant #{i}", prix: "2", stock: 3) }
-    produit("Épuisé", prix: "5", stock: -1)
-    get administratio_products_path
-    assert_select "[data-testid=product-row]", 31
-    assert_select "[data-testid=pagination]", 0
-    assert_select "[data-testid=products-footer-stock]", text: "89"
-    assert_select "[data-testid=products-footer-value]", text: "180,00 €"
-
+  # La liste (tous les produits, stock et valeur en pied) est en React : ses règles sont
+  # prouvées dans `api_my_administratif_comptoir_test.rb`. Ici, le choix des colonnes, que
+  # les deux écrans partagent.
+  test "les colonnes d'un tableau se retiennent par personne" do
     patch administratio_table_columns_path("products"), params: { order: %w[price name], hidden: %w[name sku] }, as: :json
     assert_response :no_content
     assert_equal %w[sku], @user.reload.view_preference("administratio:columns:products")["hidden"]

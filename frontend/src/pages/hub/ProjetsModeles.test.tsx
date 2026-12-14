@@ -36,7 +36,7 @@ const CADRE = {
 };
 
 const projet = (id: number, nom: string, acces: "all_access" | "invite_only", extra = {}) => ({
-  id, nom, page: `/app/projets/${id}`, reglages_url: `/projects/${id}/edit`, pole: null, acces,
+  id, nom, page: `/app/projets/${id}`, reglages_url: `/app/projets/${id}/reglages`, pole: null, acces,
   membres: [{ id: 1, nom: "Léa Martin", role: "admin" as const }, { id: 2, nom: "Tom Dupont", role: "member" as const }], nova_watch: false, suivi_temps: true, mis_en_avant: false, archivable: true, ...extra,
 });
 const PROJETS: ReglagesProjets = {
@@ -48,10 +48,10 @@ const PROJETS: ReglagesProjets = {
 const MODELES: ReglagesModeles = {
   ...CADRE,
   modeles: [
-    { id: 20, nom: "Plantation type", page: "/projects/20", outils: ["Messages", "Tâches"] },
-    { id: 21, nom: "Formation type", page: "/projects/21", outils: [] },
+    { id: 20, nom: "Plantation type", page: "/app/hub/reglages/modeles/20", outils: ["Messages", "Tâches"] },
+    { id: 21, nom: "Formation type", page: "/app/hub/reglages/modeles/21", outils: [] },
   ],
-  archives: [{ id: 22, nom: "Ancien modèle", page: "/projects/22", outils: [] }],
+  archives: [{ id: 22, nom: "Ancien modèle", page: "/app/hub/reglages/modeles/22", outils: [] }],
 };
 const LISTES: ReglagesModelesListes = {
   ...CADRE,
@@ -121,6 +121,9 @@ describe("Réglages du hub : Projets du hub", () => {
     expect(within(verger).getByRole("button", { name: "Suivi du temps" })).toHaveAttribute("aria-pressed", "true");
     expect(within(carte("QG")).queryByRole("button", { name: /Mis en avant/ })).toBeNull();
     expect(within(carte("QG")).queryByRole("button", { name: /Archiver/ })).toBeNull();
+    // Les réglages du projet sont la page React du projet, jamais la v1 (/projects/:id/edit).
+    const reglages = within(verger).getByRole("link", { name: "Réglages du projet" });
+    expect(reglages.getAttribute("href")).toMatch(/^\/projets\/\d+\/reglages$/);
     fireEvent.change(screen.getByLabelText("Chercher un projet"), { target: { value: "haie" } });
     expect(screen.queryByRole("heading", { level: 3, name: "Verger partagé" })).toBeNull();
     expect(screen.getByRole("heading", { level: 3, name: "Haie nourricière" })).toBeInTheDocument();

@@ -17,7 +17,7 @@ class FrFormatsWebTest < ActionDispatch::IntegrationTest
   end
 
   test "the hub calendar grid starts on Monday (LUN…DIM)" do
-    get calendar_path(view: "calendar")
+    get calendar_path(view: "calendar", ancienne: 1)
     assert_response :success
     assert_select "[data-testid=calendar-grid] [data-testid=calendar-weekday]" do |cells|
       assert_equal %w[lun mar mer jeu ven sam dim], cells.map { |c| c.text.strip }
@@ -29,14 +29,14 @@ class FrFormatsWebTest < ActionDispatch::IntegrationTest
     msg = Recording.compose!(bucket: @project, creator: @user, parent: board, recordable: Message.new, title: "Réunion")
     msg.update_column(:created_at, Time.zone.local(2026, 7, 6, 15, 54))
 
-    get message_board_path(board)
+    get message_board_path(board, ancienne: 1)
     assert_response :success
     # Canonique %d/%m/%Y : jour à deux chiffres (l'ancien %-d aurait rendu « 6/07/2026 »).
     assert_includes response.body, "06/07/2026"
   end
 
   test "search title uses a non-breaking thin space before the colon" do
-    get search_path(q: "jardin")
+    get search_path(ancienne: 1, q: "jardin")
     assert_response :success
     assert_includes response.body, "&#8239;: « jardin »"
   end

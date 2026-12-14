@@ -9,9 +9,9 @@ import { CalculPopover } from "./CalculPopover";
 // d'avant, « pour 100 € », les catégories (chacune ouvre ses pièces), et les
 // prestations à côté des heures, par personne.
 
-const section = "min-w-0 rounded-2xl border border-loam-200/70 bg-white p-5 sm:p-6";
-const titre2 = "m-0 text-lg font-semibold text-loam-900";
-const etiquette = "text-xs font-semibold uppercase tracking-[0.12em] text-loam-600";
+const section = "min-w-0 rounded-2xl border border-encre/10 bg-white p-5 sm:p-6";
+const titre2 = "m-0 text-lg font-semibold text-encre";
+const etiquette = "text-xs font-semibold uppercase tracking-[0.12em] text-texte-discret";
 
 export function RecettesDepenses() {
   const lentille = useLentilleFinances();
@@ -24,16 +24,16 @@ export function RecettesDepenses() {
   );
 }
 
-const TOTAL_TONS = { revenues: "text-feuille-700", expenses: "text-danger-700" } as const;
+const TOTAL_TONS = { revenues: "text-encre", expenses: "text-encre" } as const;
 const NUANCES = {
-  revenues: ["bg-feuille-600 text-white", "bg-feuille-400 text-loam-900", "bg-feuille-200 text-loam-900"],
-  expenses: ["bg-loam-600 text-white", "bg-loam-400 text-loam-900", "bg-loam-200 text-loam-900"],
+  revenues: ["bg-data-recettes text-white", "bg-data-recettes/60 text-encre", "bg-data-recettes/30 text-encre"],
+  expenses: ["bg-data-depenses text-encre", "bg-data-depenses/60 text-encre", "bg-data-depenses/30 text-encre"],
 } as const;
 const PASTILLES = {
-  revenues: ["bg-feuille-600", "bg-feuille-400", "bg-feuille-200"],
-  expenses: ["bg-loam-600", "bg-loam-400", "bg-loam-200"],
+  revenues: ["bg-data-recettes", "bg-data-recettes/60", "bg-data-recettes/30"],
+  expenses: ["bg-data-depenses", "bg-data-depenses/60", "bg-data-depenses/30"],
 } as const;
-const DELTA_TONS = { good: "text-feuille-700", bad: "text-danger-700", neutral: "text-loam-600" } as const;
+const DELTA_TONS = { good: "text-ton-succes", bad: "text-ton-erreur", neutral: "text-texte-discret" } as const;
 
 function Contenu({ page }: { page: FinancesLedger }) {
   const { totals, hundred, lines, team } = page;
@@ -44,16 +44,16 @@ function Contenu({ page }: { page: FinancesLedger }) {
 
       <div className="grid grid-cols-1 gap-4 md:grid-cols-3" data-testid="finances-totals">
         {totals.map((t) => (
-          <div key={t.key} className="flex min-w-0 flex-col gap-1.5 rounded-2xl border border-loam-200/70 bg-white p-5" data-testid={`finances-total-${t.key}`}>
+          <div key={t.key} className="flex min-w-0 flex-col gap-1.5 rounded-2xl border border-encre/10 bg-white p-5" data-testid={`finances-total-${t.key}`}>
             <span className={etiquette}>{t.label}</span>
             <div
               className={`text-3xl font-semibold tracking-tight tabular-nums ${
-                t.key === "result" ? (t.negative ? "text-danger-700" : "text-feuille-700") : TOTAL_TONS[t.key]
+                t.key === "result" ? (t.negative ? "text-ton-erreur" : "text-encre") : TOTAL_TONS[t.key]
               }`}
             >
               <CalculPopover calcul={t.calcul} value={t.value} align="left" />
             </div>
-            <span className="text-sm leading-snug text-loam-600">{t.sub}</span>
+            <span className="text-sm leading-snug text-texte-discret">{t.sub}</span>
           </div>
         ))}
       </div>
@@ -73,7 +73,7 @@ function Contenu({ page }: { page: FinancesLedger }) {
                     <div
                       key={p.label}
                       className={`flex min-w-0 items-center overflow-hidden whitespace-nowrap px-2.5 text-sm font-bold ${
-                        p.unclassified ? "bg-humus-200 text-humus-700" : NUANCES[h.key][i % 3]
+                        p.unclassified ? "bg-data-prevu text-encre" : NUANCES[h.key][i % 3]
                       }`}
                       style={{ flex: `${p.share} 1 0%` }}
                     >
@@ -83,15 +83,15 @@ function Contenu({ page }: { page: FinancesLedger }) {
                 </div>
                 <ul aria-hidden="true" className="m-0 mt-2.5 flex list-none flex-wrap gap-x-5 gap-y-1.5 p-0">
                   {h.parts.map((p, i) => (
-                    <li key={p.label} className="inline-flex items-center gap-1.5 text-sm text-loam-700">
-                      <span className={`h-2.5 w-2.5 rounded-sm ${p.unclassified ? "bg-humus-200" : PASTILLES[h.key][i % 3]}`} />
-                      {p.label} <span className="text-loam-600">{p.share} €</span>
+                    <li key={p.label} className="inline-flex items-center gap-1.5 text-sm text-encre-douce">
+                      <span className={`h-2.5 w-2.5 rounded-sm ${p.unclassified ? "bg-data-prevu" : PASTILLES[h.key][i % 3]}`} />
+                      {p.label} <span className="text-texte-discret">{p.share} €</span>
                     </li>
                   ))}
                 </ul>
               </>
             ) : (
-              <p className="mb-0 mt-2 text-sm text-loam-600">{h.empty}</p>
+              <p className="mb-0 mt-2 text-sm text-texte-discret">{h.empty}</p>
             )}
           </div>
         ))}
@@ -110,7 +110,7 @@ function Contenu({ page }: { page: FinancesLedger }) {
 
 function Categories({ lignes }: { lignes: NonNullable<FinancesLedger["lines"]>[number] }) {
   const id = `finances-lines-${lignes.key}-title`;
-  const barre = lignes.key === "revenues" ? "bg-feuille-500" : "bg-danger-100";
+  const barre = lignes.key === "revenues" ? "bg-data-recettes" : "bg-data-depenses ring-1 ring-encre";
   return (
     <section className={section} aria-labelledby={id} data-testid={`finances-lines-${lignes.key}`}>
       <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
@@ -118,8 +118,8 @@ function Categories({ lignes }: { lignes: NonNullable<FinancesLedger["lines"]>[n
           {lignes.title}
         </h2>
         <div className="flex-1" />
-        <span aria-hidden="true" className="inline-flex items-center gap-1.5 text-xs text-loam-600">
-          <span className="h-1 w-4 rounded bg-loam-300" />
+        <span aria-hidden="true" className="inline-flex items-center gap-1.5 text-xs text-texte-discret">
+          <span className="h-1 w-4 rounded bg-piste-switch" />
           {lignes.previous}
         </span>
       </div>
@@ -127,7 +127,7 @@ function Categories({ lignes }: { lignes: NonNullable<FinancesLedger["lines"]>[n
         {lignes.items.map((item) => (
           <li key={item.label}>
             <div className="flex items-center gap-3 text-sm">
-              <Lien url={item.url} className={`inline-flex min-h-11 min-w-11 items-center truncate font-medium text-loam-900 hover:text-brand-700 ${focus}`}>
+              <Lien url={item.url} className={`inline-flex min-h-11 min-w-11 items-center truncate font-medium text-encre hover:text-prune ${focus}`}>
                 {item.label}
               </Lien>
               <div className="flex-1" />
@@ -137,19 +137,19 @@ function Categories({ lignes }: { lignes: NonNullable<FinancesLedger["lines"]>[n
                   <span className="sr-only"> par rapport à la même période l'an dernier</span>
                 </span>
               )}
-              <span className="w-24 flex-none text-right font-semibold tabular-nums text-loam-900">
+              <span className="w-24 flex-none text-right font-semibold tabular-nums text-encre">
                 <CalculPopover calcul={item.calcul} value={item.value} />
               </span>
             </div>
             <div aria-hidden="true" className="relative h-3">
-              <div className={`absolute left-0 top-0 h-2 rounded ${item.unclassified ? "bg-humus-300" : barre}`} style={{ width: `${item.bar}%` }} />
-              <div className="absolute left-0 top-2.5 h-0.5 rounded bg-loam-300" style={{ width: `${item.previous_bar}%` }} />
+              <div className={`absolute left-0 top-0 h-2 rounded ${item.unclassified ? "bg-data-prevu" : barre}`} style={{ width: `${item.bar}%` }} />
+              <div className="absolute left-0 top-2.5 h-0.5 rounded bg-piste-switch" style={{ width: `${item.previous_bar}%` }} />
             </div>
           </li>
         ))}
       </ul>
-      {lignes.coverage && <p className="mb-0 mt-3 rounded-lg bg-humus-50 px-3 py-2 text-sm leading-snug text-humus-700">{lignes.coverage}</p>}
-      <Lien url={lignes.all_pieces_url} className={`mt-2 inline-flex min-h-11 items-center text-sm font-semibold text-brand-700 hover:text-brand-900 ${focus}`}>
+      {lignes.coverage && <p className="mb-0 mt-3 rounded-lg bg-tuile-ble px-3 py-2 text-sm leading-snug text-ton-attention">{lignes.coverage}</p>}
+      <Lien url={lignes.all_pieces_url} className={`mt-2 inline-flex min-h-11 items-center text-sm font-semibold text-prune hover:text-encre ${focus}`}>
         {lignes.all_pieces}
       </Lien>
     </section>
@@ -162,12 +162,12 @@ function Equipe({ team }: { team: NonNullable<FinancesLedger["team"]> }) {
       <h2 id="finances-team-title" className={titre2}>
         {team.title}
       </h2>
-      <p className="mb-0 mt-1 max-w-3xl text-sm leading-relaxed text-loam-600">{team.hint}</p>
+      <p className="mb-0 mt-1 max-w-3xl text-sm leading-relaxed text-texte-discret">{team.hint}</p>
       {team.rows.length > 0 ? (
         <div role="region" aria-label={`Tableau : ${team.title}`} tabIndex={0} className={`relative mt-4 overflow-x-auto ${focus}`}>
           <table className="w-full min-w-[560px] border-collapse text-sm">
             <thead>
-              <tr className="border-b border-loam-100 text-left text-xs font-bold uppercase tracking-[0.1em] text-loam-600">
+              <tr className="border-b border-encre/7 text-left text-xs font-bold uppercase tracking-[0.1em] text-texte-discret">
                 <th scope="col" className="sticky left-0 z-[1] bg-white py-2 pr-3">
                   {team.columns.person}
                 </th>
@@ -182,25 +182,25 @@ function Equipe({ team }: { team: NonNullable<FinancesLedger["team"]> }) {
                 </th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-loam-100">
+            <tbody className="divide-y divide-encre/7">
               {team.rows.map((r) => (
                 <tr key={r.name} data-testid="finances-team-row">
-                  <th scope="row" className="sticky left-0 z-[1] w-36 bg-white py-1 pr-3 text-left font-medium text-loam-900 sm:w-auto">
+                  <th scope="row" className="sticky left-0 z-[1] w-36 bg-white py-1 pr-3 text-left font-medium text-encre sm:w-auto">
                     {r.name}
-                    {!r.member && <span className="ml-2 text-xs font-normal text-loam-600">{team.not_member}</span>}
+                    {!r.member && <span className="ml-2 text-xs font-normal text-texte-discret">{team.not_member}</span>}
                   </th>
-                  <td className={`px-3 py-1 text-right tabular-nums ${r.paid_calcul ? "font-semibold text-loam-900" : "text-loam-600"}`}>
+                  <td className={`px-3 py-1 text-right tabular-nums ${r.paid_calcul ? "font-semibold text-encre" : "text-texte-discret"}`}>
                     <CalculPopover calcul={r.paid_calcul} value={r.paid} />
                   </td>
-                  <td className="px-3 py-1 text-right tabular-nums text-loam-700">{r.billable}</td>
-                  <td className="py-1 pl-3 text-right tabular-nums text-humus-700">{r.semos}</td>
+                  <td className="px-3 py-1 text-right tabular-nums text-encre-douce">{r.billable}</td>
+                  <td className="py-1 pl-3 text-right tabular-nums text-ton-attention">{r.semos}</td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
       ) : (
-        <p className="mb-0 mt-3 text-sm text-loam-600">{team.empty}</p>
+        <p className="mb-0 mt-3 text-sm text-texte-discret">{team.empty}</p>
       )}
     </section>
   );

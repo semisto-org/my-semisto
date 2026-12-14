@@ -5,7 +5,7 @@
 module AdministratioListeHelper
   LISTE_PARAMS = %w[q quarter structure_id pole_id project_id justificatif montant_min montant_max status].freeze
   # 2026-10-22 — un lien de la liste qui ne porte AUCUN filtre le dit, pour ne
-  # pas être pris pour un retour sur la liste (`Administratio::FiltresMemorises`).
+  # pas être pris pour un retour sur la liste (même marqueur que l'écran React, `filtres=aucun`).
   MARQUEUR_SANS_FILTRE = { filtres: "aucun" }.freeze
 
   # Les filtres courants à reporter dans un lien (sans `page` ni `except`).

@@ -100,6 +100,48 @@ class ApiMyAcademyLentilleTest < ActionDispatch::IntegrationTest
     assert_equal "/app/academy/taches", t["onglets"].find { |o| o["cle"] == "tasks" }["url"]
   end
 
+  # Ce que montrait la page v1 `academio/tasks` pour chaque projet (listes de l'outil Tâches, avatars, accomplies sous le pli) :
+  # l'écran React le lit ici.
+  test "tâches : les listes de l'outil, les personnes assignées, et les accomplies libres comptées à part" do
+    tot = session!("Taille d'hiver", jour: Date.current + 10)
+    racine = todoset!(tot)
+    liste = en_coulisse { Todolist.add_to!(racine, creator: @autre, title: "Logistique") }
+    en_coulisse { TodoComposer.add!(liste, creator: @autre, attrs: { title: "Louer les sécateurs", assignee_ids: [ @moi.id ] }) }
+    faite = tache!(tot, "Envoyer le programme")
+    en_coulisse { faite.recordable.complete!(by: @autre) }
+
+    bloc = lire("/api/v1/my/academy/tasks", session_id: tot.id)["academy_tasks"]["projets"].sole
+    l = bloc.dig("todoset", "listes").sole
+    assert_equal "Logistique", l["title"].squish
+    assert_equal [ "Louer les sécateurs" ], l["taches"].map { |t| t["title"] }
+    assert_equal [ @moi.id ], l["taches"].first["assignees"].map { |a| a["id"] }, "les avatars des personnes assignées"
+    assert_equal [ "Envoyer le programme" ], bloc.dig("todoset", "libres", "terminees").map { |t| t["title"] }, "les accomplies libres, sous le pli"
+    assert_empty bloc.dig("todoset", "libres", "taches")
+  end
+
+  # La lentille n'offre ni abonnement à l'outil ni gestes groupés (la v1 non plus) : le serveur ne les calcule pas.
+  test "tâches : sans gestes d'outil, ni abonnement ni personnes ni cibles ne sont calculés (gestes: false)" do
+    tot = session!("Taille d'hiver", jour: Date.current + 10)
+    racine = todoset!(tot)
+    liste = en_coulisse { Todolist.add_to!(racine, creator: @autre, title: "Logistique") }
+    en_coulisse { TodoComposer.add!(liste, creator: @autre, attrs: { title: "Louer les sécateurs" }) }
+
+    complet = TachesDuProjet.new(@moi, tot).as_json[:todoset]
+    assert_not_empty complet[:personnes], "par défaut (onglet du projet) : les personnes à assigner sont calculées"
+    assert_not_empty complet[:cibles]
+
+    retenu = TachesDuProjet.new(@moi, tot, gestes: false).as_json[:todoset]
+    assert_empty retenu[:personnes]
+    assert_empty retenu[:cibles]
+    assert_equal false, retenu[:abonne]
+
+    bloc = lire("/api/v1/my/academy/tasks", session_id: tot.id)["academy_tasks"]["projets"].sole
+    assert_empty bloc.dig("todoset", "personnes")
+    assert_empty bloc.dig("todoset", "cibles")
+    assert_equal false, bloc.dig("todoset", "abonne")
+    assert_equal [ "Louer les sécateurs" ], bloc.dig("todoset", "listes").sole["taches"].map { |t| t["title"] }, "le reste du tableau est intact"
+  end
+
   test "tâches : la session choisie se montre toujours, même sans outil Tâches" do
     vide = session!("Session vide", jour: Date.current + 20)
     t = lire("/api/v1/my/academy/tasks", session_id: vide.id)["academy_tasks"]
@@ -122,6 +164,27 @@ class ApiMyAcademyLentilleTest < ActionDispatch::IntegrationTest
       assert_no_match(/Secret/, response.body)
       assert_nil t.dig("filtre", "session_id"), "un id étranger est ignoré"
     end
+  end
+
+  test "tâches : une session datée seulement par ses séances porte leurs dates, et le filtre de session la retrouve" do
+    du = Date.current + 90
+    seances = en_coulisse do
+      p = Project.create!(hub: @hub, name: "Focus par séances", kind: "academy", academy_status: "planned", registration_mode: "closed",
+                          creator: @autre, access: "invite_only")
+      p.project_memberships.create!(user: @autre)
+      p.project_memberships.create!(user: @moi)
+      calendrier = p.install_tool!(kind: "schedule", name: "Calendrier", creator: @autre).root_recording
+      Recording.compose!(bucket: p, creator: @autre, parent: calendrier,
+                         recordable: ScheduleEntry.new(starts_at: du.in_time_zone.change(hour: 9), ends_at: (du + 4).in_time_zone.change(hour: 17)),
+                         title: "Séance")
+      p
+    end
+    tache!(seances, "Réserver la salle")
+
+    t = lire("/api/v1/my/academy/tasks", session_id: seances.id)["academy_tasks"]
+    bloc = t["projets"].sole
+    assert_equal [ du.iso8601, (du + 4).iso8601 ], bloc.values_at("du", "au")
+    assert_equal seances.id, t.dig("filtre", "session_id")
   end
 
   test "tâches : « Les miennes » ne garde que les tâches assignées, et retire un projet sans tâche à soi" do
@@ -170,6 +233,67 @@ class ApiMyAcademyLentilleTest < ActionDispatch::IntegrationTest
     assert_empty Recording.find(JSON.parse(response.body).dig("tache", "id")).recordable.assignee_ids
   end
 
+  test "nouvelle liste : une session sans outil Tâches le reçoit avec sa liste, en un geste (v1 create_list)" do
+    vide = session!("Session vide", jour: Date.current + 20)
+    assert_nil en_coulisse { Academio::SessionTasks.todoset(vide) }
+
+    assert_difference -> { Recording.where(recordable_type: "Todolist", bucket_id: vide.id).count }, 1 do
+      post "/api/v1/my/academy/tasks/lists", params: { project_id: vide.id, title: "  Avant   la session ", description: "<p>Le matériel</p>", track_on_hill: true },
+                                              headers: ORIGINE
+    end
+    assert_response :created
+    corps = JSON.parse(response.body)["liste"]
+    todoset = Academio::SessionTasks.todoset(vide)
+    assert_equal todoset.id, corps["todoset_id"]
+    liste = Recording.find(corps["id"])
+    assert_equal todoset.id, liste.parent_id
+    assert_equal "Avant la session", liste.title.squish
+    assert_includes liste.recordable.description.to_plain_text, "Le matériel"
+    assert liste.recordable.tracked_on_hill
+
+    t = lire("/api/v1/my/academy/tasks", session_id: vide.id)["academy_tasks"]
+    assert_equal [ "Avant la session" ], t["projets"].first.dig("todoset", "listes").map { |l| l["title"].squish }
+  end
+
+  test "nouvelle liste : un outil Tâches déjà installé n'est pas dupliqué" do
+    projet = session!("Taille d'hiver", jour: Date.current + 10)
+    racine = todoset!(projet)
+    post "/api/v1/my/academy/tasks/lists", params: { project_id: projet.id, title: "Après" }, headers: ORIGINE
+    assert_response :created
+    assert_equal 1, projet.tools.where(kind: "todoset").count
+    assert_equal racine.id, JSON.parse(response.body).dig("liste", "todoset_id")
+  end
+
+  test "nouvelle liste : sans titre, 422 et rien n'est créé, pas même l'outil" do
+    vide = session!("Session vide", jour: Date.current + 20)
+    post "/api/v1/my/academy/tasks/lists", params: { project_id: vide.id, title: "   " }, headers: ORIGINE
+    assert_response :unprocessable_content
+    assert_equal "title_required", JSON.parse(response.body).dig("error", "code")
+    assert_nil Academio::SessionTasks.todoset(vide)
+  end
+
+  test "nouvelle liste : 404 hors de l'onglet (session fermée, autre hub), refus d'une autre origine, 403 sans la lentille" do
+    vide = session!("Session vide", jour: Date.current + 20)
+    fermee = session!("Session fermée", jour: Date.current + 5, membre: false)
+    ailleurs = session!("Session catalane", jour: Date.current + 5, hub: @ailleurs)
+
+    [ fermee, ailleurs ].each do |p|
+      post "/api/v1/my/academy/tasks/lists", params: { project_id: p.id, title: "Intrusion" }, headers: ORIGINE
+      assert_response :not_found
+      assert_nil en_coulisse { Academio::SessionTasks.todoset(p) }
+    end
+
+    post "/api/v1/my/academy/tasks/lists", params: { project_id: vide.id, title: "Sans origine" }, headers: { "Origin" => "https://ailleurs.example" }
+    assert_response :forbidden
+    assert_nil Academio::SessionTasks.todoset(vide)
+
+    sans_lentille!
+    post "/api/v1/my/academy/tasks/lists", params: { project_id: vide.id, title: "x" }, headers: ORIGINE
+    assert_response :forbidden
+    assert_equal "insufficient_scope", JSON.parse(response.body).dig("error", "code")
+    assert_nil Academio::SessionTasks.todoset(vide)
+  end
+
   # ── Documents ───────────────────────────────────────────────────────────
 
   test "documents : le coffre du projet du pôle Academy, et le dossier des formateur·rices" do
@@ -211,6 +335,91 @@ class ApiMyAcademyLentilleTest < ActionDispatch::IntegrationTest
     sans_lentille!
     get "/api/v1/my/academy/documents"
     assert_response :forbidden
+    post "/api/v1/my/academy/documents/dossier_formateurs", headers: ORIGINE
+    assert_response :forbidden
+  end
+
+  # La v1 faisait naître le dossier « Espace formateur » en rendant la page (`Academio::DocumentsController#show`) pour quelqu'un
+  # qui écrit dans le projet ; la page redirige maintenant vers l'écran React, qui fait ce geste par cette porte.
+  test "documents : peut_ecrire dit si la personne écrit dans le projet du coffre" do
+    maison = maison!
+    en_coulisse { maison.install_tool!(kind: "vault", name: "Docs", creator: @autre) }
+    assert_equal true, lire("/api/v1/my/academy/documents").dig("academy_documents", "peut_ecrire")
+
+    ailleurs = en_coulisse do
+      p = Project.create!(hub: @hub, name: "Autre équipe", kind: "circle", creator: @autre, pole: @pole, featured: true, access: "invite_only")
+      p.project_memberships.create!(user: @autre)
+      p.install_tool!(kind: "vault", name: "Docs", creator: @autre)
+      p
+    end
+    en_coulisse { maison.update!(featured: false) }
+    d = lire("/api/v1/my/academy/documents")["academy_documents"]
+    assert_equal ailleurs.id, d.dig("projet", "id")
+    assert_equal false, d["peut_ecrire"], "tout projet se lit, seul·e un·e membre y écrit"
+  end
+
+  test "dossier des formateur·rices : une personne qui écrit le fait naître, une seule fois, dans le coffre du projet" do
+    maison = maison!
+    coffre = en_coulisse { maison.install_tool!(kind: "vault", name: "Docs", creator: @autre).root_recording }
+    assert_nil MySemisto::TrainerResources.folder_for(@hub)
+
+    assert_difference -> { coffre.children.where(recordable_type: "Vault").count }, 1 do
+      post "/api/v1/my/academy/documents/dossier_formateurs", headers: ORIGINE
+    end
+    assert_response :created
+    dossier = MySemisto::TrainerResources.folder_for(@hub)
+    assert_equal dossier.id, JSON.parse(response.body)["dossier_formateurs_id"]
+    assert_equal coffre.id, dossier.parent_id
+    assert dossier.recordable.shared_with_trainers
+    assert_equal @moi.id, dossier.creator_id
+
+    assert_no_difference -> { Recording.count } do
+      post "/api/v1/my/academy/documents/dossier_formateurs", headers: ORIGINE
+    end
+    assert_response :ok
+    assert_equal dossier.id, JSON.parse(response.body)["dossier_formateurs_id"]
+    assert_equal dossier.id, lire("/api/v1/my/academy/documents").dig("academy_documents", "dossier_formateurs_id")
+  end
+
+  test "dossier des formateur·rices : en lecture seule 403, sans coffre 404, en prise d'identité 403, et rien n'est créé" do
+    maison = maison!(membre: false)
+    post "/api/v1/my/academy/documents/dossier_formateurs", headers: ORIGINE
+    assert_response :not_found, "sans outil Docs et fichiers"
+
+    coffre = en_coulisse { maison.install_tool!(kind: "vault", name: "Docs", creator: @autre).root_recording }
+    assert_no_difference -> { Recording.count } do
+      post "/api/v1/my/academy/documents/dossier_formateurs", headers: ORIGINE
+    end
+    assert_response :forbidden
+    assert_equal "read_only_project", JSON.parse(response.body).dig("error", "code")
+    assert_empty coffre.children.where(recordable_type: "Vault")
+
+    maison.project_memberships.create!(user: @moi)
+    @moi.update!(superadmin: true)
+    InterfaceGrant.find_or_create_by!(user: @autre, hub: @hub, interface: "academio") { |g| g.granted_by = @moi }
+    @hub.memberships.find_or_create_by!(user: @autre) { |m| m.role = "member" }
+    post "/api/v1/network/impersonations", params: { user_id: @autre.id, hub_id: @hub.id }, as: :json, headers: ORIGINE
+    assert_response :created
+    assert_no_difference -> { Recording.count } do
+      post "/api/v1/my/academy/documents/dossier_formateurs", headers: ORIGINE
+    end
+    assert_response :forbidden
+    assert_equal "impersonation_refused", JSON.parse(response.body).dig("error", "code")
+  end
+
+  test "dossier des formateur·rices : un coffre d'un autre hub n'est jamais touché" do
+    ailleurs_hub = @ailleurs
+    pole = ailleurs_hub.tap(&:ensure_default_poles!).poles.find_by!(canonical_key: "academy")
+    coffre = en_coulisse do
+      projet = Project.create!(hub: ailleurs_hub, name: "Académie ailleurs", kind: "circle", creator: @autre, pole: pole, featured: true)
+      projet.project_memberships.create!(user: @autre)
+      projet.project_memberships.create!(user: @moi)
+      projet.install_tool!(kind: "vault", name: "Docs", creator: @autre).root_recording
+    end
+
+    post "/api/v1/my/academy/documents/dossier_formateurs", headers: ORIGINE
+    assert_response :not_found
+    assert_empty coffre.children.where(recordable_type: "Vault")
   end
 
   # ── Réglages › Lieux ───────────────────────────────────────────────────

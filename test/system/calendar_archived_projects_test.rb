@@ -76,7 +76,7 @@ class CalendarArchivedProjectsSystemTest < ApplicationSystemTestCase
 
   test "ISC-1337 la puce, le bandeau et la ligne d'agenda d'un projet archivé se voient atténués et marqués" do
     sign_in_as @patron
-    visit calendar_path(view: "calendar", month: Date.current.strftime("%Y-%m"))
+    visit calendar_path(view: "calendar", month: Date.current.strftime("%Y-%m"), ancienne: 1)
 
     # ── LA PUCE ───────────────────────────────────────────────────────────────
     # `title*=` et non `title=` depuis ISC-1409 (#1331) : l'infobulle de la puce
@@ -108,7 +108,7 @@ class CalendarArchivedProjectsSystemTest < ApplicationSystemTestCase
       "la pastille « Annulé » tient malgré l'archivage — aucune n'efface l'autre"
 
     # ── LA LIGNE D'AGENDA ─────────────────────────────────────────────────────
-    visit calendar_path(view: "agenda", month: Date.current.strftime("%Y-%m"))
+    visit calendar_path(view: "agenda", month: Date.current.strftime("%Y-%m"), ancienne: 1)
     assert_selector "[data-testid=agenda-event][title='Chantier de plantation'] [data-testid=cal-event-archived]",
                     text: PASTILLE_ARCHIVE, wait: ATTENTE_SERVEUR
     ligne_rangee = opacite("[data-testid=agenda-event][title='Chantier de plantation']")
@@ -126,7 +126,7 @@ class CalendarArchivedProjectsSystemTest < ApplicationSystemTestCase
   # décocher le retire de l'écran comme n'importe quel autre.
   test "ISC-1336 la liste-filtre groupe les projets archivés et les décoche" do
     sign_in_as @patron
-    visit calendar_path(view: "calendar", month: Date.current.strftime("%Y-%m"))
+    visit calendar_path(view: "calendar", month: Date.current.strftime("%Y-%m"), ancienne: 1)
 
     cliquer("[data-testid=calendar-projects-trigger]")
     assert_selector "dialog[data-testid=calendar-projects-modal][open]", wait: ATTENTE_SERVEUR

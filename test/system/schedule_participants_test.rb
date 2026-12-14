@@ -26,7 +26,7 @@ class ScheduleParticipantsTest < ApplicationSystemTestCase
     rec.recordable.schedule_entry_participants.create!(user: @other)
 
     sign_in_as @user
-    visit edit_schedule_entry_path(rec)
+    visit edit_schedule_entry_path(rec, ancienne: 1)
     assert_selector "[data-testid='participants-field']", wait: ATTENTE_SERVEUR
     within "[data-testid='participants-field']" do
       # Le jeton est rendu PAR LE SERVEUR : sans lui, rouvrir un formulaire
@@ -39,7 +39,7 @@ class ScheduleParticipantsTest < ApplicationSystemTestCase
 
   test "le champ filtre à la frappe — avec accent — et pose un jeton" do
     sign_in_as @user
-    visit new_schedule_schedule_entry_path(@schedule)
+    visit new_schedule_schedule_entry_path(@schedule, ancienne: 1)
     assert_selector "[data-testid='participants-input']", wait: ATTENTE_SERVEUR
 
     # « mailys » sans accent doit trouver « Maïlys » : c'est l'une des qualités
@@ -57,7 +57,7 @@ class ScheduleParticipantsTest < ApplicationSystemTestCase
 
   test "les organisateurs utilisent LE MÊME champ, sur un autre paramètre" do
     sign_in_as @user
-    visit new_schedule_schedule_entry_path(@schedule)
+    visit new_schedule_schedule_entry_path(@schedule, ancienne: 1)
     assert_selector "[data-testid='organizers-input']", wait: ATTENTE_SERVEUR
 
     find("[data-testid='organizers-input']").click

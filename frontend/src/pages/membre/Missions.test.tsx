@@ -147,9 +147,10 @@ describe("Missions de l'Espace Membre", () => {
   });
 
   it("l'admin voit ses liens et les archivées", async () => {
-    stub(() => ({ ...LISTE, admin: true, links: { ...LISTE.links, new: "/my/missions/new", welcome: "/my/missions/welcome" }, archived: [carte(9, { title: "Ancienne", status: { key: "archived", label: "Archivée" } })] }));
+    stub(() => ({ ...LISTE, admin: true, links: { ...LISTE.links, new: "/my/missions/new", welcome: "/app/member/missions/welcome" }, archived: [carte(9, { title: "Ancienne", status: { key: "archived", label: "Archivée" } })] }));
     renderPage("/member/missions");
     expect(await screen.findByRole("link", { name: "Nouvelle mission" })).toHaveAttribute("href", "/member/missions/new");
+    expect(screen.getByRole("link", { name: "Welcome Day" })).toHaveAttribute("href", "/member/missions/welcome");
     expect(within(screen.getByTestId("missions-archived")).getByRole("link", { name: "Ancienne" })).toBeInTheDocument();
   });
 

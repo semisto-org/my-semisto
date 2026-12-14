@@ -41,7 +41,7 @@ class Administratio::GouvernanceVue
         pdf: CHEMINS.registre_administratio_governance_path(structure_id: structure.id),
         sans_domicile: registre.missing_address.map do |row|
           { id: row.enrollment.id, nom: row.name,
-            url: CHEMINS.edit_registry_administratio_member_path(row.enrollment, return_to: CHEMINS.administratio_governance_path(structure_id: structure.id)) }
+            url: Administratio::LiensReact.membre(row.enrollment.id, structure_id: structure.id) }
         end
       },
       options: options
@@ -76,7 +76,7 @@ class Administratio::GouvernanceVue
                    assembly: (I18n.l(y.approved_by_assembly.held_on, format: :long) if y.approved_by_assembly),
                    filed: (I18n.l(y.filed_on, format: :long) if y.filed_on))
     { id: y.id, titre: I18n.t("administratio.fiscal_years.year_title", label: y.label), etape: stage.to_s, texte: texte,
-      en_retard: y.approval_late?(today), url: CHEMINS.administratio_fiscal_year_path(y, anchor: "approbation") }
+      en_retard: y.approval_late?(today), url: Administratio::LiensReact.exercice(y.id, structure_id: y.structure_id) }
   end
 
   def ubo

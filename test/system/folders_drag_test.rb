@@ -56,7 +56,7 @@ class FoldersDragTest < ApplicationSystemTestCase
   end
 
   test "une carte projet se glisse dans un dossier, puis en ressort" do
-    visit root_path
+    visit root_path(ancienne: 1)
     assert_selector "[data-testid='folder-card-#{@clients.id}']"
     # L'emoji du dossier est bien rendu sur la carte de la rangée.
     assert_selector "[data-testid='folder-card-#{@clients.id}']", text: "🌱"
@@ -71,7 +71,7 @@ class FoldersDragTest < ApplicationSystemTestCase
 
     # La sortie : la zone « Sans dossier » n'apparaît QUE pendant le glissement
     # d'une carte projet — le `true` retourné le prouve.
-    visit root_path
+    visit root_path(ancienne: 1)
     assert_selector "[data-testid='project-card-#{@project.id}']"
     assert drag("[data-testid='project-card-#{@project.id}']",
                 "[data-testid='home-unfiled-dropzone']"),
@@ -80,7 +80,7 @@ class FoldersDragTest < ApplicationSystemTestCase
   end
 
   test "pendant le glissement, la sortie apparaît et la cible se surligne" do
-    visit root_path
+    visit root_path(ancienne: 1)
     assert_selector "[data-testid='project-card-#{@project.id}']"
 
     # On s'arrête AU MILIEU du geste : `dragstart` puis `dragover`, sans lâcher.
@@ -99,14 +99,14 @@ class FoldersDragTest < ApplicationSystemTestCase
   end
 
   test "les dossiers se réordonnent au glisser, et l'ordre survit au rechargement" do
-    visit root_path
+    visit root_path(ancienne: 1)
     assert_equal [ "Clients 2026", "Interne" ], @hub.folders.ordered.map(&:name)
 
     # « Interne » (second) se dépose sur « Clients 2026 » (premier).
     drag "[data-testid='folder-card-#{@interne.id}']", "[data-testid='folder-card-#{@clients.id}']"
     assert_eventually([ "Interne", "Clients 2026" ]) { @hub.folders.ordered.reload.map(&:name) }
 
-    visit root_path
+    visit root_path(ancienne: 1)
     cartes = all("[data-folders-board-target='folder']").map { |c| c["data-folder-id"].to_i }
     assert_equal [ @interne.id, @clients.id ], cartes
   end

@@ -3,6 +3,10 @@ class CardTablesController < ApplicationController
 
   def show
     @table = visible_recording!("CardTable", params[:id])
+    # Le tableau vit dans l'app React (`RedirectionReact`, avec son filtre), sauf pour une session Academy, un
+    # outil éteint, la prise d'identité et `?ancienne=1` (la page que mesurent les sondes des lentilles).
+    return if redirige_outil_vers_react(@table)
+
     @columns = @table.children.where(recordable_type: "CardColumn").active.order(:position, :created_at)
     @filter = params[:filter].presence # distinct from the shell's global ?q search
     # ISC-134/364 — les cartes sont filtrées ICI, une fois, et groupées par colonne :

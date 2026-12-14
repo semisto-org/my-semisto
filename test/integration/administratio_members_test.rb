@@ -15,46 +15,18 @@ class AdministratioMembersTest < ActionDispatch::IntegrationTest
   end
 
   # ── Liste + filtres ────────────────────────────────────────────────────────
-  test "la liste des membres rend l'en-tête, les colonnes et les adhésions du hub" do
-    get administratio_members_path
-    assert_response :success
-    assert_select "h1", text: I18n.t("administratio.members.title")
-    assert_select "[data-testid=members-table]"
-    assert_select "[data-testid=member-row]", count: @hub.member_enrollments.count
-    assert_select "[data-testid=administratio-tab-members][aria-current=page]"
-  end
-
-  test "filtre par type d'adhésion" do
-    effectif = MemberEnrollment.create!(member: Member.create!(email: "effectif@example.com", name: "Ana", locale: "fr"),
-      hub: @hub, status: "active", membership_type: "effectif", joined_on: Date.current)
-
-    get administratio_members_path(membership_type: "effectif")
-    assert_response :success
-    assert_select "[data-testid=member-row]", count: 1
-    assert_match effectif.member.email, response.body
-  end
-
-  test "filtre par statut de cotisation" do
-    en_ordre = MemberEnrollment.create!(member: Member.create!(email: "paye@example.com", name: "Bo", locale: "fr"),
-      hub: @hub, status: "active", joined_on: Date.current)
-    en_ordre.membership_fees.create!(hub: @hub, starts_on: Date.current, ends_on: Date.current + 1.year,
-      amount_cents: 2000, source: "paid_online", status: "paid", paid_at: Time.current)
-
-    get administratio_members_path(fee_status: "current")
-    assert_response :success
-    assert_select "[data-testid=member-row]", count: 1
-    assert_match "paye@example.com", response.body
-
-    get administratio_members_path(fee_status: "none")
-    assert_no_match "paye@example.com", response.body
+  # 2026-12-10 : la liste est l'écran React (`/app/administratif/membres`). Ses règles (adhésions du hub, sans
+  # pagination, filtres de type et de cotisation, compteurs, structure) sont prouvées par
+  # `api_my_administratif_membres_test.rb` et `Membres.test.tsx` ; la redirection, ses paramètres et ses garde-fous
+  # par `redirections_react_test.rb`.
+  test "la liste des membres renvoie à l'écran React avec ses filtres" do
+    get administratio_members_path(membership_type: "effectif", fee_status: "current")
+    assert_redirected_to "/app/administratif/membres?fee_status=current&membership_type=effectif"
   end
 
   # ── Changer le type ────────────────────────────────────────────────────────
   test "changer le type journalise la transition à la date effective" do
     enrollment = member_enrollments(:one_wallonie)
-
-    get edit_type_administratio_member_path(enrollment)
-    assert_response :success
 
     assert_difference -> { enrollment.membership_type_changes.count }, 1 do
       patch change_type_administratio_member_path(enrollment), params: {
@@ -91,26 +63,9 @@ class AdministratioMembersTest < ActionDispatch::IntegrationTest
   end
 
   # ── Promotion de contacts ──────────────────────────────────────────────────
-  test "from_contacts liste les contacts avec email non encore membres" do
-    promotable = @hub.contacts.create!(first_name: "Rita", last_name: "Contact", email: "rita@example.com")
-    @hub.contacts.create!(first_name: "Sans", last_name: "Email")
-    deja_membre = @hub.contacts.create!(first_name: "Deja", last_name: "Membre", email: members(:one_member).email)
-
-    get from_contacts_administratio_members_path
-    assert_response :success
-
-    # #1257 — L'ORACLE EST LA TABLE, PLUS LE CORPS ENTIER. Depuis que la My Bar
-    # est rendue sur les lentilles, le menu du compte porte l'identité de la
-    # personne connectée — et `users(:one)` n'a pas de nom, donc `display_name`
-    # retombe sur son e-mail, qui est précisément `members(:one_member).email`.
-    # Chercher cet e-mail dans TOUTE la page ne disait donc plus rien sur la
-    # liste des contacts promouvables : le test aurait rougi pour un chrome, pas
-    # pour la règle qu'il défend. La règle, elle, ne bouge pas d'un pouce.
-    table = css_select("[data-testid=contacts-table]").first.to_s
-    assert_match promotable.email, table
-    assert_no_match deja_membre.email.to_s, table
-  end
-
+  # 2026-12-11 : la page « Promouvoir des contacts » est l'écran React (`/app/administratif/membres/promouvoir`) ; la règle
+  # « les contacts promouvables » (un e-mail, pas déjà membre, jamais d'un autre hub) est prouvée par
+  # `api_my_administratif_membres_masse_test.rb`, la redirection par `redirections_react_test.rb`.
   test "promotion en masse : adhésions + cotisations offertes + emails de bienvenue" do
     c1 = @hub.contacts.create!(first_name: "Rita", last_name: "Un", email: "rita@example.com")
     c2 = @hub.contacts.create!(first_name: "Sam", last_name: "Deux", email: "sam@example.com")
@@ -185,10 +140,10 @@ class AdministratioMembersTest < ActionDispatch::IntegrationTest
     assert_response :not_found
   end
 
-  test "sans grant administratio l'accès est refusé" do
+  test "sans grant administratio l'accès est refusé : retour à la racine, jamais l'écran React" do
     InterfaceGrant.where(user: @user, interface: "administratio", hub: @hub).delete_all
     get administratio_members_path
-    assert_response :redirect
+    assert_redirected_to root_path
   end
   # ── P3 — campagne 2026, marquage manuel ────────────────────────────────────
   test "campagne 2026 : cotisation + email pour les pas-en-ordre, idempotente" do
@@ -225,9 +180,6 @@ class AdministratioMembersTest < ActionDispatch::IntegrationTest
     fee = enrollment.membership_fees.create!(hub: @hub, starts_on: Date.new(2026, 1, 1), ends_on: Date.new(2026, 12, 31),
       amount_cents: 2000, source: "paid_online", status: "pending")
 
-    get edit_fee_administratio_member_path(enrollment)
-    assert_response :success
-
     assert_enqueued_emails 1 do
       patch mark_fee_paid_administratio_member_path(enrollment), params: { membership_fee: { paid_on: "2026-07-10" } }
     end
@@ -244,30 +196,15 @@ class AdministratioMembersTest < ActionDispatch::IntegrationTest
     assert flash[:alert].present?
   end
 
-  test "cotisation créée non envoyée : badge À régler, PAS de « demande envoyée »" do
+  # « Cotisation créée mais non envoyée : À régler, sans « demande envoyée » » et « la demande envoyée s'affiche datée » :
+  # le suivi de la liste est celui de l'API (`api_my_administratif_membres_test.rb`, « le suivi de la cotisation »).
+  test "cotisation créée non envoyée : le panneau v1 propose toujours « Marquer payée »" do
     enrollment = MemberEnrollment.create!(member: Member.create!(email: "attente@example.com", name: "At Tente", locale: "fr"),
       hub: @hub, status: "active", joined_on: Date.current)
     enrollment.membership_fees.create!(hub: @hub, starts_on: Date.new(2026, 1, 1), ends_on: Date.new(2026, 12, 31),
       amount_cents: 2000, source: "paid_online", status: "pending") # requested_at nil : rien n'a été envoyé
-
-    get administratio_members_path
-    assert_response :success
-    assert_select "[data-testid=member-fee-status]", text: I18n.t("administratio.members.fee_status_label.pending")
-    assert_select "[data-testid=fee-requested-on]", count: 0 # aucun email envoyé → pas de « demande envoyée »
-    # 2026-11-01 : les gestes vivent dans la fiche (panneau latéral).
     get administratio_member_path(enrollment), headers: { "Turbo-Frame" => "document_modal" }
     assert_select "[data-testid=mark-fee-paid]"
-  end
-
-  test "la demande envoyée (requested_at posé) s'affiche datée" do
-    enrollment = MemberEnrollment.create!(member: Member.create!(email: "envoye@example.com", name: "En Voye", locale: "fr"),
-      hub: @hub, status: "active", joined_on: Date.current)
-    enrollment.membership_fees.create!(hub: @hub, starts_on: Date.new(2026, 1, 1), ends_on: Date.new(2026, 12, 31),
-      amount_cents: 2000, source: "paid_online", status: "pending", requested_at: Time.zone.local(2026, 7, 18, 10))
-
-    get administratio_members_path
-    assert_response :success
-    assert_select "[data-testid=fee-requested-on]"
   end
 
   test "la campagne pose requested_at sur les cotisations créées" do
@@ -288,8 +225,6 @@ class AdministratioMembersTest < ActionDispatch::IntegrationTest
     fee = enrollment.membership_fees.create!(hub: @hub, starts_on: Date.new(2026, 1, 1), ends_on: Date.new(2026, 12, 31),
       amount_cents: 2000, source: "paid_online", status: "pending", requested_at: 1.month.ago)
 
-    get administratio_members_path(fee_status: "pending")
-    assert_select "[data-testid=fee-reminded-on]", count: 0
     get administratio_member_path(enrollment), headers: { "Turbo-Frame" => "document_modal" }
     assert_select "[data-testid=send-fee-reminder]"
 
@@ -301,8 +236,10 @@ class AdministratioMembersTest < ActionDispatch::IntegrationTest
     assert fee.reload.reminded_at.present?
     assert_equal 1, fee.payments.where(status: "pending").count, "le lien de paiement manquant est créé"
 
-    follow_redirect!
-    assert_select "[data-testid=fee-reminded-on]"
+    follow_redirect! # la liste est l'écran React, le filtre l'accompagne ; la date du rappel est lue par l'API
+    assert_redirected_to "/app/administratif/membres?fee_status=pending"
+    get "/api/v1/my/administratif/membres", params: { fee_status: "pending" }
+    assert_equal Date.current.iso8601, response.parsed_body.dig("administratif_membres", "lignes").find { _1["id"] == enrollment.id }.dig("fee", "rappel_le")
     get administratio_member_path(enrollment), headers: { "Turbo-Frame" => "document_modal" }
     # Un second rappel reste possible, mais la confirmation dit qu'un rappel est déjà parti.
     assert_select "form[data-turbo-confirm*='déjà été envoyé'] [data-testid=send-fee-reminder]"
@@ -335,9 +272,9 @@ class AdministratioMembersTest < ActionDispatch::IntegrationTest
     offered.membership_fees.create!(hub: @hub, starts_on: Date.new(2026, 1, 1), ends_on: Date.new(2026, 12, 31),
       amount_cents: 0, source: "offered_manual", status: "paid", paid_at: Time.current)
 
-    get administratio_members_path
-    assert_select "[data-testid=conversion-value]"
-    assert_select "[data-testid=conversion-invitations]"
+    get "/api/v1/my/administratif/membres" # les deux envois et ce que chacun toucherait, lus par l'écran React
+    assert_operator response.parsed_body.dig("administratif_membres", "envois", "valeur"), :>=, 1
+    assert_equal 0, response.parsed_body.dig("administratif_membres", "envois", "invitation")
 
     expected = OfferedMembershipConversion.new(@hub).value_pending.size
     assert_operator expected, :>=, 1

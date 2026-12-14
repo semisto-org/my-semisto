@@ -4149,6 +4149,7 @@ fr:
       created: "Catégorie ajoutée."
       updated: "Catégorie renommée."
       deleted: "Catégorie supprimée."
+      reserved: "La catégorie « Nouvelles du mois » est réservée aux admins du hub."
     # #813 — l'export des données du hub.
     exports:
       started: "L'export est lancé. Tu seras prévenu·e ici dès que l'archive est prête."
@@ -4272,6 +4273,7 @@ fr:
       archived: "Colonne archivée avec ses cartes : consultable dans les archivés du projet."
     cards:
       added: "Carte ajoutée."
+      assignees_not_members: "Cette personne ne voit pas le projet : elle ne peut pas recevoir la carte."
     timesheets:
       saved: "Temps enregistré."
       updated: "Heures mises à jour."
@@ -4389,6 +4391,7 @@ fr:
       trashed: "Sous-tâche envoyée à la corbeille."
     todos:
       added: "Tâche ajoutée."
+      assignees_not_members: "Cette personne ne voit pas le projet : elle ne peut pas recevoir la tâche."
       updated: "Tâche mise à jour."
       # #823 — l'avertissement DOUX : la tâche est bien assignée, on le signale
       # seulement. Pluriel sur le nombre de personnes absentes.

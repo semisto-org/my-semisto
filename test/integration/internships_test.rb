@@ -43,7 +43,7 @@ class InternshipsTest < ActionDispatch::IntegrationTest
   # ── La case, sur la fiche contact ─────────────────────────────────────────
   test "cocher la case depuis Contacto relie le contact à un membre, créé par son e-mail" do
     sign_in_app
-    get edit_contacto_contact_path(@contact)
+    get edit_contacto_contact_path(@contact, ancienne: 1)
     assert_select "[data-testid=contact-internship-invited]"
 
     assert_difference -> { Member.count }, 1 do
@@ -55,8 +55,8 @@ class InternshipsTest < ActionDispatch::IntegrationTest
     assert @contact.member.internship_invited?
     assert @contact.member.portal_reachable?, "l'invitation ouvre le portail, sinon la personne n'a pas où répondre"
 
-    get contacto_contact_path(@contact)
-    assert_select "[data-testid=contact-internship-status]", text: /pas encore disponible/
+    get "/api/v1/my/contacts/#{@contact.id}"
+    assert_match "pas encore disponible", response.body
   end
 
   test "l'e-mail d'invitation ne part que si on coche la seconde case" do
@@ -156,7 +156,7 @@ class InternshipsTest < ActionDispatch::IntegrationTest
     member = invite!
     assert_not member.asbl_member?
     sign_in_portal(member)
-    get "/my/profile"
+    get "/my/profile", params: { ancienne: 1 }
     assert_response :success
     assert_select "[data-testid=internship-card]"
     assert_select "[data-testid=internship-location-missing]"
@@ -165,7 +165,7 @@ class InternshipsTest < ActionDispatch::IntegrationTest
   test "une personne non invitée ne voit pas la section et ne peut pas l'activer" do
     member = members(:one_member)
     sign_in_portal(member)
-    get "/my/profile"
+    get "/my/profile", params: { ancienne: 1 }
     assert_select "[data-testid=internship-card]", count: 0
 
     patch "/my/profile/internship", params: { available: true }
@@ -201,7 +201,7 @@ class InternshipsTest < ActionDispatch::IntegrationTest
     assert_includes line.rich_body.to_s, "Namur"
     assert_includes line.rich_body.to_s, "/conceptio/interns"
 
-    get "/my/profile"
+    get "/my/profile", params: { ancienne: 1 }
     assert_select "[data-testid=internship-status]", text: /disponible pour un stage depuis/
 
     # Retirer sa disponibilité ne réveille personne.

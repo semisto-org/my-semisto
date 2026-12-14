@@ -43,8 +43,8 @@ describe("Adminland", () => {
     expect(screen.getByTestId("adminland-chiffres")).toHaveTextContent("1 projet");
     expect(screen.getByTestId("adminland-hub-settings-link")).toHaveAttribute("href", "/hub/settings");
     expect(screen.getByTestId("adminland-nova-usage-link")).toHaveAttribute("href", "/hub/settings/nova-usage");
-    // La fusion de personnes s'ouvre encore dans l'écran v1 (droit des admins de hub).
-    expect(screen.getByTestId("adminland-people-merge-link")).toHaveAttribute("href", "/adminland/people_merges/new");
+    // La fusion de personnes du hub (droit des admins de hub) s'ouvre dans l'app.
+    expect(screen.getByTestId("adminland-people-merge-link")).toHaveAttribute("href", "/hub/settings/people-merges");
     const admins = within(screen.getByTestId("adminland-admins"));
     expect(admins.getByRole("heading", { name: "Administrateurs (2)" })).toBeInTheDocument();
     expect(admins.getAllByTestId("adminland-admin").map((n) => n.textContent)).toEqual(["Camille D.", "Noé L."]);

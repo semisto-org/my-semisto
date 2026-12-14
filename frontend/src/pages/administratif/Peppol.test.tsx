@@ -36,7 +36,7 @@ const LISTE: ListePeppol = {
   compteurs: { a_traiter: 2, traitees: 1 },
   colonnes: colonnes("peppol_a_traiter", ["date", "fournisseur", "numero", "paiement", "ttc"], ["fournisseur"]),
   lignes: [ligne(1, "Pépinière Exemple SRL"), ligne(2, "Outils Exemple SA", { ttc_cents: 6050, note_de_credit: true })],
-  total: 2, plafond: 2000, tronque: false, totaux: { ttc_cents: 7449 }, liens: { v1: "/administratio/peppol-invoices" },
+  total: 2, plafond: 2000, tronque: false, totaux: { ttc_cents: 7449 },
 };
 
 const TRAITEE: LigneTraitee = {

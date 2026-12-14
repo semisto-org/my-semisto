@@ -18,7 +18,7 @@ class ScheduleComposerTest < ApplicationSystemTestCase
 
   test "the full event composer reveals custom recurrence config" do
     sign_in_as @user
-    visit new_schedule_schedule_entry_path(@schedule)
+    visit new_schedule_schedule_entry_path(@schedule, ancienne: 1)
     assert_selector "[data-testid=schedule-entry-form]"
     # Le champ « langage naturel » a cédé la place au composant date+heure du
     # DS (#252 — #696, tri « périmé ») : deux champs natifs.

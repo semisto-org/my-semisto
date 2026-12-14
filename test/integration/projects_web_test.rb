@@ -13,7 +13,8 @@ class ProjectsWebTest < ActionDispatch::IntegrationTest
       post projects_path, params: { project: { name: "Jardin-forêt école", kind: "design" } }
     end
     project = Project.order(:created_at).last
-    follow_redirect!
+    assert_redirected_to project_path(project)
+    get project_path(project, ancienne: 1)
     assert_response :success
     assert_select "h1", text: "Jardin-forêt école"
 
@@ -22,6 +23,7 @@ class ProjectsWebTest < ActionDispatch::IntegrationTest
       post project_tools_path(project), params: { kind: "message_board", name: "Annonces" }
     end
     follow_redirect!
+    get edit_project_path(project, ancienne: 1)
     assert_match "Annonces", response.body
   end
 
@@ -36,7 +38,7 @@ class ProjectsWebTest < ActionDispatch::IntegrationTest
     assert plan, "l'outil Conception doit être installé à la création"
     assert_equal "Concept", plan.root_recording.recordable_type
 
-    get project_path(project)
+    get project_path(project, ancienne: 1)
     assert_response :success
     assert_not_includes response.body, concept_path(plan.root_recording)
     assert_includes response.body, project_conception_path(project)
@@ -44,12 +46,14 @@ class ProjectsWebTest < ActionDispatch::IntegrationTest
 
   # Michael, 2026-10-28 — « Ce projet doit avoir des timesheets » à la création.
   test "Nouveau projet : un admin active les timesheets dès la création" do
-    get new_project_path
-    assert_select "[data-testid=project-time-tracking] input[type=checkbox][name='project[time_tracking_enabled]']", 1
-    # Hors design, la case part décochée ; pour un design, cochée (#1284).
-    assert_select "input[type=checkbox][name='project[time_tracking_enabled]'][checked]", 0
-    get new_project_path(kind: "design")
-    assert_select "input[type=checkbox][name='project[time_tracking_enabled]'][checked]", 1
+    # Le formulaire est celui de l'app React (`/app/projets/nouveau`) : la page v1 y redirige, et
+    # l'écran lit dans GET /api/v1/my/projects/new quels types naissent avec la case cochée (#1284).
+    # La case elle-même (cochée d'office pour un design, décochée sinon) est prouvée par
+    # `NouveauProjet.test.tsx` (« ?type= » et « la case des timesheets suit le type »).
+    get "/api/v1/my/projects/new", headers: { "X-Hub-Id" => @hub.id.to_s }
+    assert_response :success
+    formulaire = JSON.parse(response.body)["new_project"]
+    assert_equal %w[design], formulaire["types_avec_timesheets"]
 
     post projects_path, params: { project: { name: "Cercle pointable", kind: "circle", time_tracking_enabled: "1" } }
     assert Project.find_by(name: "Cercle pointable").time_tracking_enabled?
@@ -62,8 +66,11 @@ class ProjectsWebTest < ActionDispatch::IntegrationTest
   test "Nouveau projet : un membre non admin a aussi la case (Michael, 2026-10-28)" do
     sign_in_as users(:two)
     post switch_hub_path(@hub)
-    get new_project_path
-    assert_select "[data-testid=project-time-tracking] input[type=checkbox]", 1
+    # Un membre non admin lit le même formulaire (la case des timesheets y est : types_avec_timesheets).
+    get "/api/v1/my/projects/new", headers: { "X-Hub-Id" => @hub.id.to_s }
+    assert_response :success
+    formulaire = JSON.parse(response.body)["new_project"]
+    assert_equal %w[design], formulaire["types_avec_timesheets"]
 
     post projects_path, params: { project: { name: "Cercle d'un membre", kind: "circle", time_tracking_enabled: "1" } }
     projet = Project.find_by(name: "Cercle d'un membre")
@@ -86,14 +93,14 @@ class ProjectsWebTest < ActionDispatch::IntegrationTest
     project.project_memberships.create!(user: @user)
     project.install_tool!(kind: "message_board", creator: @user)
 
-    get edit_project_path(project)
+    get edit_project_path(project, ancienne: 1)
     assert_response :success
     assert_select "[data-testid=add-tool-form] form[action=?][data-controller~=tool-form]", project_tools_path(project) do
       assert_select "select[name=kind][data-tool-form-target=kind]", 1
       assert_select "[data-tool-form-target=urlRow] input[name=url][data-tool-form-target=urlInput]", 1
       assert_select "input[type=submit][value=?]", I18n.t("ui.reglages_ajouter_bouton")
     end
-    get project_path(project)
+    get project_path(project, ancienne: 1)
     assert_select "[data-testid=add-tool-trigger]", 0
   end
 
@@ -109,7 +116,7 @@ class ProjectsWebTest < ActionDispatch::IntegrationTest
     project.project_memberships.create!(user: @user)
     link = project.install_tool!(kind: "external_link", name: "Site Semisto", url: "https://semisto.org", creator: @user)
 
-    get project_path(project)
+    get project_path(project, ancienne: 1)
     assert_response :success
     assert_select "a[data-testid=project-tab-#{link.id}][href=?][target=_blank]", "https://semisto.org", text: /Site Semisto/
 
@@ -142,7 +149,7 @@ class ProjectsWebTest < ActionDispatch::IntegrationTest
     project = @hub.projects.create!(name: "Cercle réglages", kind: "circle", creator: @user)
     project.project_memberships.create!(user: @user)
 
-    get project_path(project)
+    get project_path(project, ancienne: 1)
     assert_response :success
 
     # Un seul point d'entrée réglages : le ••• (overflow) dans l'en-tête.
@@ -161,12 +168,11 @@ class ProjectsWebTest < ActionDispatch::IntegrationTest
 
   # 1176 — picker d'outils à la création (parité Basecamp).
   test "le formulaire de création expose un picker d'outils" do
-    get new_project_path
+    get "/api/v1/my/projects/new", headers: { "X-Hub-Id" => @hub.id.to_s }
     assert_response :success
-    assert_select "[data-testid=project-tools-picker]", 1
-    assert_select "[data-testid=project-tool-message_board]", 1
-    assert_select "[data-testid=project-tool-todoset]", 1
-    assert_select "[data-testid=project-tool-card_table]", 1
+    formulaire = JSON.parse(response.body)["new_project"]
+    kinds = formulaire["outils"].map { _1["kind"] }
+    %w[message_board todoset card_table].each { |kind| assert_includes kinds, kind }
   end
 
   test "créer un projet avec des outils cochés les installe d'emblée" do
@@ -189,7 +195,7 @@ class ProjectsWebTest < ActionDispatch::IntegrationTest
     project = Project.create!(hub: @hub, name: "Verger conservatoire", kind: "circle", creator: @user)
     project.project_memberships.create!(user: @user)
 
-    get project_path(project)
+    get project_path(project, ancienne: 1)
     assert_response :success
 
     assert_select "[data-testid=perma-toolbar]" do
@@ -210,7 +216,7 @@ class ProjectsWebTest < ActionDispatch::IntegrationTest
     project = Project.create!(hub: @hub, name: "Chantier voisin", kind: "circle",
                               creator: @user, access: "all_access")
 
-    get project_path(project)
+    get project_path(project, ancienne: 1)
     assert_response :success
     # La barre est là (avec « Qui participe » et les réglages). La jauge n'y est
     # plus pour personne depuis le masquage du 2026-08-03 : membre ou non.
@@ -228,7 +234,7 @@ class ProjectsWebTest < ActionDispatch::IntegrationTest
     project = @hub.projects.create!(name: "Cercle clos", kind: "circle", creator: @user, status: "archived")
     project.project_memberships.create!(user: @user)
 
-    get project_path(project)
+    get project_path(project, ancienne: 1)
     assert_response :success
     assert_select "div", text: /#{I18n.t("ui.projet_archive")}/, minimum: 1
   end
@@ -247,7 +253,7 @@ class ProjectsWebTest < ActionDispatch::IntegrationTest
 
     sign_in_as autre
     post switch_hub_path(@hub)
-    get project_path(project)
+    get project_path(project, ancienne: 1)
     assert_response :success
     assert_select "[data-testid=project-readonly-banner]", 1
     assert_select "[data-testid=add-tool-trigger]", 0
@@ -262,7 +268,7 @@ class ProjectsWebTest < ActionDispatch::IntegrationTest
     project = @hub.projects.create!(name: "Modèle chantier", kind: "circle", creator: @user, is_template: true)
     project.project_memberships.create!(user: @user)
 
-    get project_path(project)
+    get project_path(project, ancienne: 1)
     assert_response :success
     assert_select "h1", text: /Modèle chantier/
   end

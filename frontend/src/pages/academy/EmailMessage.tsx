@@ -21,19 +21,19 @@ export function EmailMessage() {
     <div className="flex max-w-[1280px] flex-col gap-6">
       <FilSession id={id} nom={page.data?.entete.session.nom} parent={{ libelle: "E-mails", vers: `/academy/sessions/${id}/emails` }} page={page.data?.subject ?? "E-mail"} />
       {page.isPending && page.fetchStatus !== "idle" ? (
-        <p role="status" className="m-0 text-loam-500">
+        <p role="status" className="m-0 text-texte-discret">
           Chargement de l'e-mail…
         </p>
       ) : introuvable || !page.data ? (
         page.isError && !introuvable ? (
           <div role="alert" className="flex flex-wrap items-center gap-3">
             <p className="m-0">Impossible de charger l'e-mail.</p>
-            <button type="button" onClick={() => void page.refetch()} className={`${bouton} bg-brand-600 text-white`}>
+            <button type="button" onClick={() => void page.refetch()} className={`${bouton} bg-encre text-white`}>
               Réessayer
             </button>
           </div>
         ) : (
-          <p className="m-0 text-loam-700">Cet e-mail est introuvable, ou tu n'y as pas accès.</p>
+          <p className="m-0 text-encre-douce">Cet e-mail est introuvable, ou tu n'y as pas accès.</p>
         )
       ) : (
         <>
@@ -105,49 +105,49 @@ function Message({ m, sessionId }: { m: PageMessage; sessionId: number }) {
           <h2 id="message-titre" ref={titre} tabIndex={-1} className="m-0 text-2xl font-extrabold text-encre outline-none [overflow-wrap:anywhere]">
             {m.subject}
           </h2>
-          <p className="m-0 mt-1 text-loam-600">{m.by}</p>
+          <p className="m-0 mt-1 text-texte-discret">{m.by}</p>
         </div>
         <span className={`shrink-0 rounded-full px-2.5 py-0.5 text-sm font-semibold ring-1 ring-inset ${pastilleStatut[m.status]}`} data-testid="message-statut">
           {m.status_label}
         </span>
       </div>
 
-      {m.status === "sending" && <p className="m-0 text-loam-600">L'envoi est en cours : la page se met à jour d'elle-même.</p>}
+      {m.status === "sending" && <p className="m-0 text-texte-discret">L'envoi est en cours : la page se met à jour d'elle-même.</p>}
       {erreur && (
-        <p key={erreur.n} ref={alerte} role="alert" tabIndex={-1} className="m-0 font-bold text-brand-800 focus:outline-none">
+        <p key={erreur.n} ref={alerte} role="alert" tabIndex={-1} className="m-0 font-bold text-encre focus:outline-none">
           {erreur.texte}
         </p>
       )}
       {m.status === "failed" ? (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-danger-50 px-4 py-3 text-danger-700" data-testid="message-echec">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-tuile-rose px-4 py-3 text-ton-erreur" data-testid="message-echec">
           <span className="min-w-0 [overflow-wrap:anywhere]">L'envoi n'est pas parti{m.error ? ` : ${m.error}` : "."}</span>
           {m.can_retry && (
-            <button type="button" aria-disabled={retry.isPending || undefined} onClick={relancer} className={`${bouton} border border-loam-900/20 bg-white text-loam-900`}>
+            <button type="button" aria-disabled={retry.isPending || undefined} onClick={relancer} className={`${bouton} border border-encre/20 bg-white text-encre`}>
               {retry.isPending ? "Envoi…" : "Réessayer l'envoi"}
             </button>
           )}
         </div>
       ) : (
-        m.error && <p className="m-0 rounded-xl bg-humus-50 px-4 py-3 text-humus-800 [overflow-wrap:anywhere]">{m.error}</p>
+        m.error && <p className="m-0 rounded-xl bg-tuile-ble px-4 py-3 text-ton-attention [overflow-wrap:anywhere]">{m.error}</p>
       )}
 
       <dl className={`${carte} m-0 grid gap-x-4 gap-y-2 p-5 text-[15px] sm:grid-cols-[10rem_minmax(0,1fr)]`} data-testid="message-entetes">
-        <dt className="text-loam-600">De</dt>
-        <dd className="m-0 text-loam-900 [overflow-wrap:anywhere]">{m.from}</dd>
-        <dt className="text-loam-600">Destinataires</dt>
-        <dd className="m-0 text-loam-900">{m.mode}</dd>
+        <dt className="text-texte-discret">De</dt>
+        <dd className="m-0 text-encre [overflow-wrap:anywhere]">{m.from}</dd>
+        <dt className="text-texte-discret">Destinataires</dt>
+        <dd className="m-0 text-encre">{m.mode}</dd>
         {m.cc.length > 0 && (
           <>
-            <dt className="text-loam-600">Cc</dt>
-            <dd className="m-0 text-loam-900 [overflow-wrap:anywhere]">{m.cc.join(", ")}</dd>
+            <dt className="text-texte-discret">Cc</dt>
+            <dd className="m-0 text-encre [overflow-wrap:anywhere]">{m.cc.join(", ")}</dd>
           </>
         )}
         {m.files.length > 0 && (
           <>
-            <dt className="text-loam-600">Pièces jointes</dt>
+            <dt className="text-texte-discret">Pièces jointes</dt>
             <dd className="m-0 flex flex-col">
               {m.files.map((f) => (
-                <a key={f.url} href={f.url} className="inline-flex min-h-11 items-center font-bold text-brand-700 underline [overflow-wrap:anywhere]">
+                <a key={f.url} href={f.url} className="inline-flex min-h-11 items-center font-bold text-prune underline [overflow-wrap:anywhere]">
                   {f.name}
                 </a>
               ))}
@@ -156,23 +156,23 @@ function Message({ m, sessionId }: { m: PageMessage; sessionId: number }) {
         )}
       </dl>
 
-      <div className={`${carte} prose-sm max-w-none p-6 text-loam-900 [overflow-wrap:anywhere] [&_p]:my-3 [&_ol]:pl-6 [&_ul]:pl-6`} data-testid="message-corps" dangerouslySetInnerHTML={{ __html: assainir(m.body_html) }} />
+      <div className={`${carte} prose-sm max-w-none p-6 text-encre [overflow-wrap:anywhere] [&_p]:my-3 [&_ol]:pl-6 [&_ul]:pl-6`} data-testid="message-corps" dangerouslySetInnerHTML={{ __html: assainir(m.body_html) }} />
 
       <section aria-labelledby="message-recu-titre" className="flex flex-col gap-3">
         <h3 id="message-recu-titre" className="m-0 text-lg font-extrabold text-encre">
-          Reçu par <span className="font-semibold text-loam-600">({m.delivered.length})</span>
+          Reçu par <span className="font-semibold text-texte-discret">({m.delivered.length})</span>
         </h3>
         <ul className="m-0 grid list-none gap-x-6 gap-y-1 p-0 text-[15px] sm:grid-cols-2" data-testid="message-recu">
           {m.delivered.map((r) => (
             <li key={r.email} className="flex flex-wrap items-baseline justify-between gap-2 py-0.5">
               <span className="min-w-0 [overflow-wrap:anywhere]">
-                <span className="text-loam-900">{r.name}</span> <span className="text-sm text-loam-600">{r.email}</span>
+                <span className="text-encre">{r.name}</span> <span className="text-sm text-texte-discret">{r.email}</span>
               </span>
-              {r.catch_up && <span className="shrink-0 rounded-full bg-humus-50 px-2 py-0.5 text-xs font-semibold text-humus-800">{r.catch_up}</span>}
+              {r.catch_up && <span className="shrink-0 rounded-full bg-tuile-ble px-2 py-0.5 text-xs font-semibold text-ton-attention">{r.catch_up}</span>}
             </li>
           ))}
         </ul>
-        {m.excluded.length > 0 && <p className="m-0 text-sm text-loam-600">Laissé·es de côté à l'envoi : {m.excluded.join(", ")}.</p>}
+        {m.excluded.length > 0 && <p className="m-0 text-sm text-texte-discret">Laissé·es de côté à l'envoi : {m.excluded.join(", ")}.</p>}
       </section>
     </article>
   );

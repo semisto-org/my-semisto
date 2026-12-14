@@ -89,7 +89,7 @@ class InterfaceShellsTest < ActionDispatch::IntegrationTest
 
   test "sur Projecto, l'Accueil reste la racine et le centre dit « Projecto »" do
     sign_in_wallonie
-    get root_path
+    get root_path(ancienne: 1)
     assert_select "header a[data-testid=home-button][href=?]", "/"
     assert_select "header [data-testid=jump-menu-trigger]", text: /#{I18n.t("interface.projecto")}/
     assert_select "header [data-testid=notif-launcher]", 1
@@ -102,7 +102,7 @@ class InterfaceShellsTest < ActionDispatch::IntegrationTest
   test "the cadre on Projecto lists only accessible apps, Projecto always present" do
     InterfaceGrant.create!(user: @user, interface: "contacto", hub: @hub)
     sign_in_wallonie
-    get root_path
+    get root_path(ancienne: 1)
     assert_response :success
     assert_select "[data-testid=cadre]"
     assert_select "[data-testid=cadre-accueil][href=?][aria-current=page]", "/" # le logo, toujours présent
@@ -113,7 +113,7 @@ class InterfaceShellsTest < ActionDispatch::IntegrationTest
 
   test "Anti: a user with no grants sees no app entry but Projecto" do
     sign_in_wallonie
-    get root_path
+    get root_path(ancienne: 1)
     assert_select "[data-testid=cadre-accueil][href=?]", "/"
     # Phase 7 — lecture ouverte à tous, mais gelé depuis l'étape 8 : hors barre.
     assert_select "[data-testid=cadre-planto]", false

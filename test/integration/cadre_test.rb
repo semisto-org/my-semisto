@@ -17,7 +17,7 @@ class CadreTest < ActionDispatch::IntegrationTest
   test "par défaut, le cadre est allumé pour toute personne connectée" do
     sign_in_as @equipier
     post switch_hub_path(@hub)
-    get root_path
+    get root_path(ancienne: 1)
     assert_response :success
     assert Cadre.actif?(@equipier)
     assert_select "[data-testid=cadre]"
@@ -28,7 +28,7 @@ class CadreTest < ActionDispatch::IntegrationTest
   test "sur téléphone, la même navigation s'ouvre en tiroir depuis l'en-tête" do
     sign_in_as @equipier
     post switch_hub_path(@hub)
-    get root_path
+    get root_path(ancienne: 1)
     assert_select "body[data-controller~=cadre-tiroir]"
     assert_select "header [data-testid=cadre-tiroir-ouvrir][data-action=?]", "cadre-tiroir#ouvrir"
     assert_select "[data-testid=cadre-tiroir].hidden.lg\\:hidden" do
@@ -47,7 +47,7 @@ class CadreTest < ActionDispatch::IntegrationTest
     assert Cadre.actif?(@michael.reload)
     sign_in_as @michael
     post switch_hub_path(@hub)
-    get root_path
+    get root_path(ancienne: 1)
     assert_select "[data-testid=cadre]"
     assert_select "[data-testid=app-switcher-root]", 0
     assert_select "[data-testid=cadre-ancienne-interface]", 0
@@ -57,7 +57,7 @@ class CadreTest < ActionDispatch::IntegrationTest
   test "les apps gelées quittent la barre sans fermer leur porte" do
     sign_in_as @michael
     post switch_hub_path(@hub)
-    get root_path
+    get root_path(ancienne: 1)
     Interface::FROZEN_SHELLS.each do |cle|
       assert_select "[data-testid=cadre-#{cle}]", 0, cle
     end
@@ -69,7 +69,7 @@ class CadreTest < ActionDispatch::IntegrationTest
     InterfaceGrant.create!(user: @equipier, interface: "academio", hub: @hub)
     sign_in_as @equipier
     post switch_hub_path(@hub)
-    get root_path
+    get root_path(ancienne: 1)
 
     assert_select "[data-testid=cadre-section-travail]"
     assert_select "[data-testid=cadre-accueil][href=?][aria-current=page]", "/"
@@ -102,7 +102,7 @@ class CadreTest < ActionDispatch::IntegrationTest
     assert_select "[data-testid=cadre] [data-testid=cadre-directory]", 0
     assert_select "[data-testid=cadre-activite][aria-current=page]"
     # « Agenda » s'appelle « Calendrier ».
-    assert_select "[data-testid=cadre] [data-testid=cadre-agenda][href=?][data-cadre-libelle=?]", "/calendar", "Calendrier"
+    assert_select "[data-testid=cadre] [data-testid=cadre-agenda][href=?][data-cadre-libelle=?]", "/app/agenda", "Calendrier"
     # L'avatar ne vit que dans la barre de l'espace membre.
     assert_select "[data-testid=cadre] [data-testid=cadre-identity]", 0
   end
@@ -137,7 +137,9 @@ class CadreTest < ActionDispatch::IntegrationTest
 
   test "dans My Semisto, la barre de l'espace membre" do
     sign_in_as @michael
-    get "/my/from-app"
+    # L'accueil et l'annuaire renvoient vers l'app React, sauf en prise d'identité : la
+    # page v1 du membre, avec son cadre, reste servie à l'adresse exacte « /my ».
+    get "/my/auth/verify", params: { token: MySemisto::Token.generate_impersonation_token(@michael.member) }
     follow_redirect!
     assert_response :success
     assert_select "[data-testid=cadre]"
@@ -158,7 +160,7 @@ class CadreTest < ActionDispatch::IntegrationTest
     InterfaceGrant.create!(user: @michael, interface: "contacto", hub: @hub)
     sign_in_as @michael
     post switch_hub_path(@hub)
-    get "/contacto/contacts"
+    get edit_contacto_contact_path(@hub.contacts.create!(kind: "person", first_name: "Léa", last_name: "Sonde"), ancienne: 1)
     assert_response :success
     assert_select "[data-testid=cadre-contacto][aria-current=page]"
   end
@@ -169,10 +171,10 @@ class CadreTest < ActionDispatch::IntegrationTest
     InterfaceGrant.create!(user: @michael, interface: "administratio", hub: @hub)
     sign_in_as @michael
     post switch_hub_path(@hub)
-    get "/administratio/cash"
+    get "/administratio/deadlines?ancienne=1"
     assert_response :success
     assert_select "[data-testid=administratio-barre]", minimum: 1
-    assert_select "[data-testid=administratio-tab-caisse][aria-current=page]", minimum: 1
+    assert_select "[data-testid=administratio-tab-deadlines][aria-current=page]", minimum: 1
     assert_select "[data-testid=administratio-retour]", minimum: 1
     assert_select "[data-testid=cadre-administratio]", 0
     assert_select "[data-testid=administratio-tab-reconciliation]", minimum: 1
@@ -184,7 +186,7 @@ class CadreTest < ActionDispatch::IntegrationTest
     ENV["MY_SEMISTO_HOST"] = "my.example.com"
     host! "my.example.com"
     get "/auth/verify", params: { token: MySemisto::Token.login_link(member) }
-    get "/"
+    get root_path(ancienne: 1)
     assert_response :success
     assert_select "[data-testid=cadre]", 0
   ensure
@@ -208,7 +210,7 @@ class CadreTest < ActionDispatch::IntegrationTest
   # est sur « Mon profil ».
   test "le pied de la barre vit hors de la zone qui défile, sans déconnexion" do
     sign_in_as @michael
-    get "/my/from-app"
+    get "/my/from-app", params: { retour: "/my/profile?ancienne=1" }
     follow_redirect!
     assert_select "[data-testid=cadre] [data-testid=cadre-defilement].overflow-y-auto nav"
     assert_select "[data-testid=cadre] [data-testid=cadre-defilement] [data-testid=cadre-pied]", 0
@@ -223,7 +225,7 @@ class CadreTest < ActionDispatch::IntegrationTest
   test "« Outils d'équipe » dans « Outils » pour tout membre de l'équipe" do
     sign_in_as @equipier
     post switch_hub_path(@hub)
-    get calendar_path
+    get calendar_path(ancienne: 1)
     # La page « Outils d'équipe » est en React : l'entrée y mène directement.
     assert_select "[data-testid=cadre] [data-testid=cadre-section-outils] a[data-testid=cadre-outils_equipe][href=?]", "/app/outils"
     assert_select "[data-testid=cadre] a[data-testid=cadre-sondages]", 0
@@ -259,7 +261,7 @@ class CadreTest < ActionDispatch::IntegrationTest
     sign_in_as @equipier
     post switch_hub_path(@hub)
     cookies[:cadre_large] = "1"
-    get root_path
+    get root_path(ancienne: 1)
     assert_select "html.tn-cadre-large", 0
     assert_select "[data-testid=cadre-bascule]", 0
     assert_select "[data-testid=cadre][data-controller~=cadre-infobulle]"

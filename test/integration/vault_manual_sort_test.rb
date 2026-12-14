@@ -23,14 +23,14 @@ class VaultManualSortTest < ActionDispatch::IntegrationTest
   end
 
   test "le tri « rangés à la main » est offert" do
-    get vault_path(@vault)
+    get vault_path(@vault, ancienne: 1)
     assert_select "[data-testid=vault-sort] a", text: I18n.t("ui.docs_sort_manual")
   end
 
   test "en tri manuel, les types se mêlent dans une seule liste ordonnée" do
     ranger([ @lien, @doc, @dossier ])
 
-    get vault_path(@vault, sort: "manual")
+    get vault_path(@vault, sort: "manual", ancienne: 1)
     assert_response :success
 
     # Borné à la LISTE : la barre groupée (ISC-154) nomme aussi les dossiers
@@ -45,7 +45,7 @@ class VaultManualSortTest < ActionDispatch::IntegrationTest
   test "les autres tris gardent le regroupement par type" do
     ranger([ @lien, @doc, @dossier ])
 
-    get vault_path(@vault, sort: "kind")
+    get vault_path(@vault, sort: "kind", ancienne: 1)
     corps = response.body[response.body.index("vault-list")..]
     assert corps.index("Archives") < corps.index("Devis clôture"),
       "le tri par type range les dossiers en tête, quel que soit l'ordre manuel"
@@ -101,14 +101,14 @@ class VaultManualSortTest < ActionDispatch::IntegrationTest
   # (`manual-value`), plus l'attribut `draggable`.
   test "les cartes se traînent dans les quatre tris, l'ordre ne s'écrit qu'en manuel" do
     VaultOrdering::SORTS.each do |tri|
-      get vault_path(@vault, sort: tri)
+      get vault_path(@vault, sort: tri, ancienne: 1)
       assert_select "[data-testid=vault-item][draggable=true]", 3, "tri « #{tri} » : les lignes doivent être traînables"
     end
 
-    get vault_path(@vault, sort: "manual")
+    get vault_path(@vault, sort: "manual", ancienne: 1)
     assert_select "[data-testid=vault-list][data-vault-drag-manual-value=true]", 1
 
-    get vault_path(@vault, sort: "name")
+    get vault_path(@vault, sort: "name", ancienne: 1)
     assert_select "[data-testid=vault-list][data-vault-drag-manual-value=false]", 1
     assert_select "[data-testid=vault-list][data-vault-drag-url-value]", 0,
       "sans tri manuel, il n'y a pas d'ordre à écrire"
@@ -124,7 +124,7 @@ class VaultManualSortTest < ActionDispatch::IntegrationTest
   # traînables l'aurait rendu permanent. Prouvé au navigateur d'abord (le dossier
   # s'ouvrait sur du vide), épinglé ici pour qu'il ne revienne pas.
   test "la ligne de dossier n'écrit qu'un seul data-action, qui porte les deux gestes" do
-    get vault_path(@vault, sort: "manual")
+    get vault_path(@vault, sort: "manual", ancienne: 1)
 
     # La balise OUVRANTE, telle qu'elle part sur le fil — pas l'arbre analysé :
     # Nokogiri dédoublonne les attributs exactement comme le navigateur, donc il
@@ -145,7 +145,7 @@ class VaultManualSortTest < ActionDispatch::IntegrationTest
     ranger([ @doc, @dossier ])
     neuf = item(Document.new, "Arrivé après")
 
-    get vault_path(@vault, sort: "manual")
+    get vault_path(@vault, sort: "manual", ancienne: 1)
     corps = response.body
     assert corps.index("Devis clôture") < corps.index("Arrivé après")
     assert corps.index("Archives") < corps.index("Arrivé après")

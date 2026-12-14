@@ -4,6 +4,8 @@ require "test_helper"
 # Réglages, tout membre de l'association les télécharge dans My Semisto, et
 # l'API en est le miroir (admins du hub).
 class CarnetsTest < ActionDispatch::IntegrationTest
+  include PortailSurHoteDedie
+
   setup do
     MySemisto::AuthThrottle.reset!
     @hub = hubs(:wallonie)
@@ -42,11 +44,8 @@ class CarnetsTest < ActionDispatch::IntegrationTest
 
   test "l'admin dépose un carnet et le met en ligne d'emblée" do
     sign_in_admin
-    get hub_settings_carnets_path
-    assert_response :success
     get new_hub_settings_carnet_path
-    assert_response :success
-    assert_select "[data-testid=carnet-form]"
+    assert_redirected_to "/app/hub/reglages/notebooks" # le formulaire de dépôt est en React
 
     assert_difference -> { @hub.carnets.count } do
       post hub_settings_carnets_path, params: { publish: "1", carnet: {
@@ -85,7 +84,7 @@ class CarnetsTest < ActionDispatch::IntegrationTest
     carnet = carnet!
     sign_in_admin
     get edit_hub_settings_carnet_path(carnet)
-    assert_response :success
+    assert_redirected_to "/app/hub/reglages/notebooks" # description relisible : l'éditeur React la garde
     patch hub_settings_carnet_path(carnet), params: { carnet: { title: "Nouveau titre", author_ids: [ "", @one.id ] } }
     assert_redirected_to hub_settings_carnets_path
     carnet.reload
@@ -119,7 +118,7 @@ class CarnetsTest < ActionDispatch::IntegrationTest
     assert_no_match "Brouillon secret", response.body
     assert_no_match "rails/active_storage", response.body
     assert_no_match online.pdf.filename.to_s, response.body
-    assert_select "a[data-testid=carnet-read][href=?]", "/my/notebooks/#{online.id}"
+    assert_select "a[data-testid=carnet-read][href=?]", "/notebooks/#{online.id}"
     assert_select "[data-testid=carnets-manage]", 0 # Two n'est pas admin
   end
 
@@ -129,9 +128,9 @@ class CarnetsTest < ActionDispatch::IntegrationTest
     get "/my/notebooks"
     cover = css_select("img[data-testid=carnet-cover-image]").first
     assert cover, "la carte devrait porter la couverture"
-    assert_equal "/my/notebooks/#{online.id}/cover", cover["src"]
+    assert_equal "/notebooks/#{online.id}/cover", cover["src"]
 
-    get cover["src"]
+    get "/my#{cover["src"]}" # l'adresse de l'image, lue sur l'adresse dédiée comme la page
     assert_response :success
     assert_match %r{\Aimage/}, response.media_type
     assert_no_match "%PDF", response.body.first(8)
@@ -162,7 +161,7 @@ class CarnetsTest < ActionDispatch::IntegrationTest
       get "/my/notebooks/#{online.id}"
     end
     assert_response :success
-    assert_select "[data-controller~=carnet-reader][data-carnet-reader-url-value=?]", "/my/notebooks/#{online.id}/read"
+    assert_select "[data-controller~=carnet-reader][data-carnet-reader-url-value=?]", "/notebooks/#{online.id}/read"
     assert_no_match "rails/active_storage", response.body
 
     get "/my/notebooks/#{online.id}/read", headers: { "Sec-Fetch-Dest" => "empty" }
@@ -191,25 +190,38 @@ class CarnetsTest < ActionDispatch::IntegrationTest
     online.record_read!(@two)
     online.record_read!(@one)
     sign_in_admin
-    get hub_settings_carnets_path
-    assert_select "[data-testid=carnet-stats]", text: /2 lecteurs · 3 ouvertures/
+    get "/api/v1/my/hub/reglages/notebooks"
+    ligne = response.parsed_body["hub_reglages_notebooks"]["carnets"].find { |c| c["id"] == online.id }
+    assert_match(/\A2 lecteurs · 3 ouvertures · dernière le /, ligne["stats_label"])
     get hub_settings_carnet_path(online)
-    assert_response :success
-    assert_select "[data-testid=carnet-reader-row]", 2
+    assert_redirected_to "/app/hub/reglages/notebooks" # la liste des lecteurs est en React (API ci-dessous)
+    get "/api/v1/hub_settings/notebooks/#{online.id}", headers: bearer(@admin)
+    assert_equal %w[One Two], json.dig("carnet", "readers").map { _1["name"] }.sort, "deux lecteurs distincts"
   end
 
-  test "un admin voit le lien vers la gestion des carnets" do
-    sign_in_portal(@one)
-    get "/my/notebooks"
-    assert_response :success
-    assert_select "[data-testid=carnets-empty]"
-    assert_select "[data-testid=carnets-manage]"
+  # Le lien vers Réglages mène à l'app : l'adresse dédiée du portail ne le montre pas. La
+  # règle se mesure sur l'adresse de l'app, où la page v1 n'est servie qu'en `?ancienne=1`
+  # (sinon elle renvoie vers l'écran React).
+  test "un admin voit le lien vers la gestion des carnets, un simple membre non" do
+    Carnet.propose(member: @one, hub: @hub, attributes: { title: "Les haies fruitières", description: "<div>Planter une haie.</div>" })
+    Carnet.propose(member: @two, hub: @hub, attributes: { title: "Le verger de poche", description: "<div>Un verger.</div>" })
+    sur_l_adresse_de_l_app do
+      sign_in_portal(@one)
+      get "/my/notebooks", params: { ancienne: 1 }
+      assert_response :success
+      assert_select "[data-testid=carnets-manage]"
+
+      sign_in_portal(@two)
+      get "/my/notebooks", params: { ancienne: 1 }
+      assert_response :success
+      assert_select "[data-testid=carnets-manage]", 0
+    end
   end
 
   test "la barre de My Semisto mène aux carnets" do
     sign_in_portal(@two)
     get "/my/notebooks"
-    assert_select "a[href='/my/notebooks']"
+    assert_select "a[href='/notebooks']"
   end
 
   # ── API ────────────────────────────────────────────────────────────────────

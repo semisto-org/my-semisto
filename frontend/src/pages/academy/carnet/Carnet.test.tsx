@@ -20,11 +20,11 @@ const onglet = (cle: string, libelle: string, url: string) => ({ cle, libelle, u
 const ONGLETS = [
   onglet("activities", "Activités", "/app/academy"),
   onglet("ideas", "Idées", "/app/academy/idees"),
-  onglet("settings", "Réglages", "/academio/locations"),
+  onglet("settings", "Réglages", "/app/academy/reglages/lieux"),
 ];
 
 const idee = (id: number, titre: string, x: Partial<Idees["idees"][number]> = {}) => ({
-  id, titre, categorie: null, tags: [], apercu: null, modifier: `/academio/ideas/${id}/edit`, ...x,
+  id, titre, categorie: null, tags: [], apercu: null, modifier: `/app/academy/idees/${id}`, ...x,
 });
 
 function idees(params: URLSearchParams, supprimees: Set<number>): Idees {
@@ -40,7 +40,7 @@ function idees(params: URLSearchParams, supprimees: Set<number>): Idees {
     total: toutes.length,
     filtres: { q, categorie: params.get("category"), tag: params.get("tag"), categories: ["Atelier", "Visite"], tags: ["hiver", "printemps"] },
     mots: q ? q.split(" ") : [],
-    actions: { nouvelle: "/academio/ideas?nouveau=1", activite: "/app/academy/types/{id}/sessions" },
+    actions: { nouvelle: "/app/academy/idees/nouvelle", activite: "/app/academy/types/{id}/sessions" },
     idees: filtrees,
   };
 }
@@ -50,19 +50,19 @@ const PAGE_GREFFE: PageType = {
   onglets: [], sous_onglets: [],
   type: { id: 77, nom: "Greffe", couleur: "#EF4444", description: "", site_web: null, notes_html: null, etapes: 0 },
   modele_couts: { prix_cents: null },
-  liens: { catalogue: "/app/academy/types", fiche: "/app/academy/types/77", workflow: "/app/academy/types/77/workflow", modele_couts: "/academio/types/77/edit#price-calculator", organiser: "/app/academy/nouvelle?type=77" },
+  liens: { catalogue: "/app/academy/types", fiche: "/app/academy/types/77", workflow: "/app/academy/types/77/workflow", modele_couts: "/app/academy/types/77/couts", organiser: "/app/academy/nouvelle?type=77" },
   a_venir: [], passees: [], prochaines_seances: [],
 };
 
 const CODES: CodesPromo = {
   onglets: ONGLETS,
-  sous_onglets: [onglet("locations", "Lieux", "/academio/locations"), onglet("promo_codes", "Codes promo", "/app/academy/reglages/codes-promo")],
-  actions: { nouveau: "/academio/promo_codes?nouveau=1" },
+  sous_onglets: [onglet("locations", "Lieux", "/app/academy/reglages/lieux"), onglet("promo_codes", "Codes promo", "/app/academy/reglages/codes-promo")],
+  actions: { nouveau: "/app/academy/reglages/codes-promo/nouveau" },
   codes: [
     { id: 4, code: "FOCUS790", reduction: "Prix 790,00 €", etat: "valid", etat_libelle: "Actif", activites: ["Focus forêt comestible", "Greffe"], libelle: "Anciens",
-      validite: "jusqu'au 31 mars", utilisations: 1, utilisations_libelle: "1 / 10 utilisations", modifier: "/academio/promo_codes/4/edit" },
+      validite: "jusqu'au 31 mars", utilisations: 1, utilisations_libelle: "1 / 10 utilisations", modifier: "/app/academy/reglages/codes-promo/4" },
     { id: 5, code: "VIEUX", reduction: "−10 %", etat: "inactive", etat_libelle: "Désactivé", activites: [], libelle: null,
-      validite: null, utilisations: 0, utilisations_libelle: "Jamais utilisé", modifier: "/academio/promo_codes/5/edit" },
+      validite: null, utilisations: 0, utilisations_libelle: "Jamais utilisé", modifier: "/app/academy/reglages/codes-promo/5" },
   ],
 };
 
@@ -117,14 +117,14 @@ describe("Academy, Idées et Codes promo", () => {
     const ariane = screen.getByRole("navigation", { name: "Fil d'Ariane" });
     expect(within(ariane).getByText("Idées")).toHaveAttribute("aria-current", "page");
     expect(within(screen.getByRole("navigation", { name: "Sections de l'Academy" })).getByRole("link", { name: "Idées" })).toHaveAttribute("aria-current", "page");
-    expect(screen.getByTestId("nouvelle-idee")).toHaveAttribute("href", "/academio/ideas?nouveau=1");
+    expect(screen.getByTestId("nouvelle-idee")).toHaveAttribute("href", "/academy/idees/nouvelle");
 
     const visite = cartes[0]!;
     expect(within(visite).getByRole("heading", { name: "Visite d'une forêt comestible" })).toBeInTheDocument();
     expect(visite).toHaveTextContent("En mai, chez un voisin");
     expect(within(visite).getByRole("link", { name: /Voir les idées\s*Visite/ })).toHaveAttribute("href", "/academy/idees?category=Visite");
     expect(within(visite).getByRole("link", { name: /Voir les idées\s*#printemps/ })).toHaveAttribute("href", "/academy/idees?tag=printemps");
-    expect(within(visite).getByRole("link", { name: /Modifier/ })).toHaveAttribute("href", "/academio/ideas/1/edit");
+    expect(within(visite).getByRole("link", { name: /Modifier/ })).toHaveAttribute("href", "/academy/idees/1");
 
     expect(screen.getByRole("combobox", { name: "Filtrer par catégorie" })).toHaveValue("Toutes les catégories");
     expect(screen.getByRole("combobox", { name: "Filtrer par tag" })).toHaveValue("Tous les tags");
@@ -233,10 +233,10 @@ describe("Academy, Idées et Codes promo", () => {
     expect(within(screen.getByRole("navigation", { name: "Fil d'Ariane" })).getByText("Réglages")).toHaveAttribute("aria-current", "page");
     const sous = screen.getByRole("navigation", { name: "Réglages" });
     expect(within(sous).getByRole("link", { name: "Codes promo" })).toHaveAttribute("aria-current", "page");
-    expect(within(sous).getByRole("link", { name: "Lieux" })).toHaveAttribute("href", "/academio/locations");
+    expect(within(sous).getByRole("link", { name: "Lieux" })).toHaveAttribute("href", "/academy/reglages/lieux");
 
     const focusCode = codes[0]!;
-    expect(within(focusCode).getByRole("link")).toHaveAttribute("href", "/academio/promo_codes/4/edit");
+    expect(within(focusCode).getByRole("link")).toHaveAttribute("href", "/academy/reglages/codes-promo/4");
     expect(focusCode).toHaveTextContent("FOCUS790");
     expect(within(focusCode).getByTestId("code-etat")).toHaveTextContent("Actif");
     expect(focusCode).toHaveTextContent("Focus forêt comestible et Greffe · Anciens");
@@ -244,6 +244,6 @@ describe("Academy, Idées et Codes promo", () => {
     expect(within(focusCode).getByTestId("code-utilisations")).toHaveTextContent("1 / 10 utilisations");
     expect(codes[1]!).toHaveTextContent("Aucune activité cochée : le code ne sert nulle part.");
     expect(screen.getByTestId("codes-compte")).toHaveTextContent("2 codes");
-    expect(screen.getByTestId("nouveau-code")).toHaveAttribute("href", "/academio/promo_codes?nouveau=1");
+    expect(screen.getByTestId("nouveau-code")).toHaveAttribute("href", "/academy/reglages/codes-promo/nouveau");
   });
 });

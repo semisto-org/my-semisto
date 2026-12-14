@@ -29,6 +29,8 @@ module MySemisto
       return head(:not_found) unless @outlet
       @redemptions = current_member.semos_redemptions.where(outlet: @outlet).includes(:promo_codes, outlet: %i[pole training_type]).recent_first.limit(30)
       return head(:not_found) unless @outlet.on_sale? || @redemptions.any?
+      return if redirige_vers_react(id: @outlet.id)
+
       return unless @wallet
       @balance_cents = @wallet.balance_cents
       @spendable_cents = [ @balance_cents - @wallet.floor_cents.to_i, 0 ].max

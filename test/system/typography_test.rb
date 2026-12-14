@@ -42,11 +42,11 @@ class TypographyTest < ApplicationSystemTestCase
   # titre, et Lato pour le reste ». Seul le h1 `.tn-titre-page` a droit à la
   # serif (romaine) ; tout autre titre reste en Lato, et rien n'est en italique.
   test "seul le grand titre de page est en serif, et aucun titre n'est en italique" do
-    [ [ root_path, "accueil" ],
+    [ [ root_path(ancienne: 1), "accueil" ],
       [ project_path(@project), "projet" ],
-      [ my_tasks_path, "mes tâches" ],
-      [ my_bookmarks_path, "mes bookmarks" ],
-      [ my_activity_path, "mon activité" ] ].each do |chemin, nom|
+      [ my_tasks_path(ancienne: 1), "mes tâches" ],
+      [ my_bookmarks_path(ancienne: 1), "mes bookmarks" ],
+      [ my_activity_path(ancienne: 1), "mon activité" ] ].each do |chemin, nom|
       visit chemin
       titres = familles_des_titres
       assert_operator titres.size, :>=, 1, "#{nom} : aucun titre visible — l'écran est-il rendu ?"
@@ -63,7 +63,7 @@ class TypographyTest < ApplicationSystemTestCase
 
   test "le titre d'un panneau de My Bar se lit : fonte d'interface, gras, sombre" do
     # C'est l'écran d'où part la demande.
-    visit root_path
+    visit root_path(ancienne: 1)
     # #1350 — l'ouverture est `js_click` (même geste, plus la reprise et le garde
     # de hit-testing), et la lecture du style refait sa capture sous la reprise :
     # le panneau vient de s'ouvrir, c'est-à-dire de se rendre.

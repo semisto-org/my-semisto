@@ -20,7 +20,7 @@ import { champsPourLaSerie } from "./serie";
 // /events/:eventId/edit (v1 `/schedule_entries/:id/edit`), with the delete
 // gesture of the v1 event menu, scoped on a series.
 
-const titre = "m-0 text-[clamp(1.75rem,5vw,2.5rem)] font-extrabold leading-tight text-brand-600 outline-none";
+const titre = "m-0 text-[clamp(1.75rem,5vw,2.5rem)] font-extrabold leading-tight text-encre outline-none";
 
 // The heading takes the focus on arrival, as on the other v2 screens.
 function useTitreFocus(pret: boolean) {
@@ -44,6 +44,13 @@ function useErreur() {
   return [erreur, setErreur] as const;
 }
 
+// « Annuler » revient là d'où l'on vient (v1 : le calendrier du projet). Le chemin de retour est borné à une
+// adresse interne : l'app React (`/app/…`, jamais `//`, `..` ni schéma) ou le calendrier du hub (`/calendar…`).
+export function retourBorne(brut: string | null): string | null {
+  if (!brut || !/^\/(app\/|calendar(\?|$))[^\s\\]*$/.test(brut) || brut.includes("..") || brut.includes("//")) return null;
+  return brut.startsWith("/app/") ? brut.slice(4) : brut;
+}
+
 export function EventNew() {
   const [params, setParams] = useSearchParams();
   const hubParam = Number(params.get("hub")) || null;
@@ -61,10 +68,12 @@ export function EventNew() {
           <Nouveau
             key={composer.data.hub.id}
             c={composer.data}
+            retour={retourBorne(params.get("retour")) ?? "/agenda"}
             changerDeHub={(id) => {
               const suivant = new URLSearchParams(params);
               suivant.set("hub", id);
               suivant.delete("target_project_id");
+              suivant.delete("retour");
               setParams(suivant, { replace: true });
             }}
           />
@@ -74,7 +83,7 @@ export function EventNew() {
   );
 }
 
-function Nouveau({ c, changerDeHub }: { c: EventComposerNew; changerDeHub: (id: string) => void }) {
+function Nouveau({ c, retour, changerDeHub }: { c: EventComposerNew; retour: string; changerDeHub: (id: string) => void }) {
   const navigate = useNavigate();
   const creer = useCreateEvent();
   const [erreur, setErreur] = useErreur();
@@ -82,7 +91,7 @@ function Nouveau({ c, changerDeHub }: { c: EventComposerNew; changerDeHub: (id: 
     c.hubs.length > 1 ? (
       <ListeCherchable
         etiquette="Hub"
-        etiquetteVisible="font-bold text-loam-900"
+        etiquetteVisible="font-bold text-encre"
         options={c.hubs.map((h) => ({ valeur: String(h.id), libelle: h.name }))}
         valeur={String(c.hub.id)}
         onChoisir={changerDeHub}
@@ -94,10 +103,10 @@ function Nouveau({ c, changerDeHub }: { c: EventComposerNew; changerDeHub: (id: 
     return (
       <div className="flex flex-col gap-4">
         {choixDuHub}
-        <p className="m-0 text-loam-800" data-testid="event-no-project">
+        <p className="m-0 text-encre" data-testid="event-no-project">
           Crée d'abord un projet pour y ajouter un événement.
         </p>
-        <Link to="/agenda" className={`inline-flex min-h-11 items-center font-bold text-brand-700 underline ${focus}`}>
+        <Link to="/agenda" className={`inline-flex min-h-11 items-center font-bold text-prune underline ${focus}`}>
           Retour à l'agenda
         </Link>
       </div>
@@ -136,10 +145,11 @@ function Nouveau({ c, changerDeHub }: { c: EventComposerNew; changerDeHub: (id: 
       targets={c.targets}
       target={c.target}
       targetLabel="Calendrier cible"
+      facilitators={c.facilitators}
       submitLabel="Ajouter l'événement"
       submitting={creer.isPending}
       error={erreur}
-      cancelTo="/agenda"
+      cancelTo={retour}
       onSubmit={envoyer}
     />
   );
@@ -172,10 +182,10 @@ function Edition({ e }: { e: EventComposerEdit }) {
   if (!e.can_write)
     return (
       <div className="flex flex-col gap-4">
-        <p className="m-0 text-loam-800" data-testid="event-read-only">
+        <p className="m-0 text-encre" data-testid="event-read-only">
           Tu ne fais que lire ce projet : l'événement ne se change pas d'ici.
         </p>
-        <Link to={retour} className={`inline-flex min-h-11 items-center font-bold text-brand-700 underline ${focus}`}>
+        <Link to={retour} className={`inline-flex min-h-11 items-center font-bold text-prune underline ${focus}`}>
           Retour à l'événement
         </Link>
       </div>
@@ -225,6 +235,9 @@ function Edition({ e }: { e: EventComposerEdit }) {
         targets={e.projects}
         target={String(e.project_id)}
         targetLabel="Projet"
+        logistics={e.logistics}
+        facilitators={e.facilitators}
+        oldVersionUrl={`/schedule_entries/${e.id}/edit?ancienne=1`}
         submitLabel="Enregistrer"
         submitting={modifier.isPending}
         error={erreur}
@@ -286,15 +299,15 @@ function Suppression({ e }: { e: EventComposerEdit }) {
   };
 
   return (
-    <section aria-labelledby="event-delete-title" className="flex max-w-xl flex-col gap-3 border-t border-loam-900/10 pt-6" data-testid="event-delete">
-      <h2 id="event-delete-title" className="m-0 text-xl font-extrabold text-loam-800">
+    <section aria-labelledby="event-delete-title" className="flex max-w-xl flex-col gap-3 border-t border-encre/10 pt-6" data-testid="event-delete">
+      <h2 id="event-delete-title" className="m-0 text-xl font-extrabold text-encre">
         Supprimer
       </h2>
       {demande ? (
         <div
           role="group"
           aria-labelledby="event-delete-question"
-          className="flex flex-col gap-2 rounded-xl bg-danger-50 px-4 py-3"
+          className="flex flex-col gap-2 rounded-xl bg-tuile-rose px-4 py-3"
           onKeyDown={(k) => {
             if (k.key === "Escape") {
               k.preventDefault();
@@ -302,7 +315,7 @@ function Suppression({ e }: { e: EventComposerEdit }) {
             }
           }}
         >
-          <p id="event-delete-question" ref={question} tabIndex={-1} className="m-0 font-bold text-danger-700 outline-none">
+          <p id="event-delete-question" ref={question} tabIndex={-1} className="m-0 font-bold text-alerte outline-none">
             {demande === "all" ? "Supprimer toute la série ?" : "Supprimer cet événement ?"}
           </p>
           <div className="flex flex-wrap gap-2">
@@ -310,12 +323,12 @@ function Suppression({ e }: { e: EventComposerEdit }) {
               type="button"
               aria-disabled={supprimer.isPending || undefined}
               onClick={confirmer}
-              className={`${bouton} bg-danger-700 text-white aria-disabled:cursor-wait aria-disabled:opacity-70`}
+              className={`${bouton} border-2 border-alerte bg-white text-alerte aria-disabled:cursor-wait aria-disabled:opacity-70`}
               data-testid="event-delete-confirm"
             >
               {supprimer.isPending ? "Suppression…" : "Oui, supprimer"}
             </button>
-            <button type="button" onClick={annuler} className={`${bouton} border border-loam-900/15 bg-white text-loam-700`}>
+            <button type="button" onClick={annuler} className={`${bouton} border border-encre/14 bg-white text-encre-douce`}>
               Annuler
             </button>
           </div>
@@ -330,7 +343,7 @@ function Suppression({ e }: { e: EventComposerEdit }) {
               }}
               type="button"
               onClick={() => setDemande(scope)}
-              className={`${bouton} border border-danger-700 bg-white text-danger-700`}
+              className={`${bouton} border-2 border-alerte bg-white text-alerte`}
               data-testid={`event-delete-${scope}`}
             >
               {libelle}
@@ -339,7 +352,7 @@ function Suppression({ e }: { e: EventComposerEdit }) {
         </div>
       )}
       {erreur && (
-        <p key={erreur.tour} role="alert" className="m-0 font-bold text-danger-700">
+        <p key={erreur.tour} role="alert" className="m-0 font-bold text-alerte">
           {erreur.texte}
         </p>
       )}

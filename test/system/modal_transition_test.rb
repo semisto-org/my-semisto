@@ -19,7 +19,7 @@ class ModalTransitionTest < ApplicationSystemTestCase
 
   def ouvrir_le_banc
     sign_in_as @user
-    visit academio_ideas_path
+    visit academio_ideas_path(nouveau: 1)
     assert_selector "[data-testid=idea-promote]", wait: ATTENTE_SERVEUR
     js_click "[data-testid=idea-promote]"
   end

@@ -26,7 +26,7 @@ class ProjectTrashTest < ActionDispatch::IntegrationTest
 
   # ── Le geste ────────────────────────────────────────────────────────────────
   test "le menu du projet porte la mise à la corbeille, avec sa confirmation" do
-    get project_path(@project)
+    get project_path(@project, ancienne: 1)
     assert_response :success
     bouton = css_select("[data-testid=project-trash]").sole
     formulaire = bouton.ancestors("form").first
@@ -72,14 +72,14 @@ class ProjectTrashTest < ActionDispatch::IntegrationTest
   test "le projet corbeillé quitte l'accueil, sa page, et emporte ses recordings" do
     @project.trash!
 
-    get root_path
+    get root_path(ancienne: 1)
     assert_response :success
     assert_no_match "Verger expérimental", response.body
 
-    get project_path(@project)
+    get project_path(@project, ancienne: 1)
     assert_response :not_found, "sa page n'est plus une porte, même pour un admin"
 
-    get edit_project_path(@project)
+    get edit_project_path(@project, ancienne: 1)
     assert_response :not_found
 
     # Ses recordings quittent le périmètre visible d'un seul geste : c'est
@@ -88,13 +88,13 @@ class ProjectTrashTest < ActionDispatch::IntegrationTest
   end
 
   test "le projet corbeillé quitte la recherche" do
-    get search_path(q: "Plan de plantation")
+    get search_path(ancienne: 1, q: "Plan de plantation")
     assert_response :success
     assert_select "[data-testid=search-result]", 1, "le message est trouvable tant que le projet vit"
 
     @project.trash!
 
-    get search_path(q: "Plan de plantation")
+    get search_path(ancienne: 1, q: "Plan de plantation")
     assert_response :success
     # Sur les RÉSULTATS, pas sur le corps : la page réaffiche la requête tapée
     # dans son champ de recherche — un `assert_no_match` sur le HTML entier
@@ -104,15 +104,8 @@ class ProjectTrashTest < ActionDispatch::IntegrationTest
   end
 
   # ── La restauration ─────────────────────────────────────────────────────────
-  test "l'Adminland Corbeille liste les projets corbeillés" do
-    @project.trash!
-
-    get hub_settings_trash_path
-    assert_response :success
-    assert_select "[data-testid=hub-trash-project-row]", 1
-    assert_match "Verger expérimental", response.body
-  end
-
+  # « L'Adminland Corbeille liste les projets corbeillés » : règle prouvée sur l'API que lit l'écran React
+  # (`api_my_hub_data_test`, « corbeille : projets et éléments jetés du hub »).
   test "restaurer depuis l'Adminland rend le projet et son contenu" do
     @project.trash!
 
@@ -124,7 +117,7 @@ class ProjectTrashTest < ActionDispatch::IntegrationTest
     assert_nil @project.trashed_at, "restaurer sort aussi de la file de purge"
     assert_includes Recording.visible_to(@admin, @hub).pluck(:id), @message.id
 
-    get project_path(@project)
+    get project_path(@project, ancienne: 1)
     assert_response :success
   end
 
@@ -134,7 +127,7 @@ class ProjectTrashTest < ActionDispatch::IntegrationTest
     post switch_hub_path(@hub)
 
     get hub_settings_trash_path
-    assert_response :redirect
+    assert_redirected_to root_path
 
     patch hub_settings_restore_trashed_project_path(@project)
     assert_response :redirect

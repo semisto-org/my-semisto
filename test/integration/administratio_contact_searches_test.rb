@@ -78,23 +78,11 @@ class AdministratioContactSearchesTest < ActionDispatch::IntegrationTest
   end
 
   test "sans JS le select d'origine reste rendu et fonctionnel" do
-    get new_administratio_expense_path
-    assert_response :success
-    # Le <select> est toujours dans le DOM (le Stimulus ne fait que le masquer).
-    assert_select "select[name='expense[supplier_contact_id]'][data-contact-picker-target=select]"
-    assert_select "select[name='expense[supplier_contact_id]'] option", text: "SPRL Verger des Saveurs"
-    # …et il pilote toujours l'écriture.
+    # Le champ du formulaire se cherche dans l'écran React ; l'écriture v1 (POST) reste.
     post administratio_expenses_path, params: { expense: {
       name: "Achat", amount_excl_vat_euros: "10", vat_rate: "21", status: "paid",
       supplier_contact_id: @verger.id
     } }
     assert_equal @verger.id, @hub.expenses.order(:id).last.supplier_contact_id
-  end
-
-  test "le sélecteur de client est aussi en place sur les recettes" do
-    get new_administratio_revenue_path
-    assert_response :success
-    assert_select "select[name='revenue[contact_id]'][data-contact-picker-target=select]"
-    assert_select "[data-testid=contact-picker-input]"
   end
 end

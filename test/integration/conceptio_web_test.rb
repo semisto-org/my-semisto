@@ -42,16 +42,14 @@ class ConceptioWebTest < ActionDispatch::IntegrationTest
       assert_select "[data-testid=open-settings]", count: 0
     end
 
+    # Le type arrive dans l'adresse : la page v1 redirige vers l'écran React, qui le lit (`?type=`) et
+    # ne l'accepte que s'il figure dans la liste des types du formulaire (`NouveauProjet.test.tsx`,
+    # « ?type= » : posé, et inconnu ou « academy » retombe sur le défaut). Un `kind` inventé voyage
+    # tel quel : c'est l'écran qui le refuse, jamais un formulaire condamné à échouer.
     get new_project_path(kind: "design")
-    assert_response :success
-    assert_select "select[name='project[kind]'] option[selected][value=design]", { count: 1 },
-      "le type doit arriver posé — sinon le lien ne rend pas le service qu'il annonce"
-
-    # La liste des types reste la garde : un `kind` inventé n'ouvre pas un
-    # formulaire condamné à échouer.
+    assert_redirected_to "/app/projets/nouveau?hub=#{@hub.id}&type=design"
     get new_project_path(kind: "jardin-magique")
-    assert_response :success
-    assert_select "select[name='project[kind]'] option[selected][value=circle]", { count: 1 }
+    assert_redirected_to "/app/projets/nouveau?hub=#{@hub.id}&type=jardin-magique"
   end
 
   test "un jardin créé DEPUIS Conceptio revient dans Conceptio" do
@@ -83,7 +81,7 @@ class ConceptioWebTest < ActionDispatch::IntegrationTest
     %w[message_board card_table todoset].each { |kind| projet.install_tool!(kind: kind, creator: @user) }
     assert projet.tools.all? { |t| t.name.blank? }, "le repli n'est éprouvé que si aucun outil n'a de nom propre"
 
-    get project_path(projet)
+    get project_path(projet, ancienne: 1)
     assert_response :success
     assert_no_match(/Message Board/, response.body)
     assert_no_match(/Card Table/, response.body)
@@ -153,7 +151,7 @@ class ConceptioWebTest < ActionDispatch::IntegrationTest
     palette = @design.install_tool!(kind: "palette", name: "Palette végétale", creator: @user)
     plan = @design.install_tool!(kind: "plan", creator: @user)
 
-    get project_path(@design)
+    get project_path(@design, ancienne: 1)
 
     assert_response :success
     assert_select "[data-tool-kind=plan]", count: 0
@@ -179,7 +177,7 @@ class ConceptioWebTest < ActionDispatch::IntegrationTest
     docs = @design.install_tool!(kind: "vault", name: "Docs et fichiers", creator: @user)
     @design.install_tool!(kind: "message_board", name: "Messages", creator: @user)
 
-    get project_path(@design)
+    get project_path(@design, ancienne: 1)
 
     assert_response :success
     assert_select "[data-tool-kind=todoset]", count: 0
@@ -190,14 +188,14 @@ class ConceptioWebTest < ActionDispatch::IntegrationTest
     assert_select "a[data-testid=project-vault-ancien][href=?]", vault_path(docs.root_recording),
                   text: /Docs et fichiers \(ancien\)/, count: 1
 
-    get edit_project_path(@design)
+    get edit_project_path(@design, ancienne: 1)
     assert_select "[data-testid=tab-enabled-#{todos.id}]", count: 0
     assert_select "[data-testid=tab-enabled-#{docs.id}]", count: 0
     assert_select "select[name=kind] option[value=todoset]", count: 0
 
-    get todoset_path(todos.root_recording)
+    get todoset_path(todos.root_recording, ancienne: 1)
     assert_response :success
-    get vault_path(docs.root_recording)
+    get vault_path(docs.root_recording, ancienne: 1)
     assert_response :success
   end
 
@@ -205,7 +203,7 @@ class ConceptioWebTest < ActionDispatch::IntegrationTest
   # proposait un outil masqué du dock design : le POST le créait, la page ne le
   # montrait pas. Ce qu'on ne montre pas, on ne le propose ni ne l'installe.
   test "« Ajouter un outil » d'un design ne propose ni n'installe un outil masqué" do
-    get edit_project_path(@design)
+    get edit_project_path(@design, ancienne: 1)
 
     assert_response :success
     Project::DESIGN_HIDDEN_DOCK_TOOLS.each do |kind|
@@ -223,7 +221,7 @@ class ConceptioWebTest < ActionDispatch::IntegrationTest
     @autre.install_tool!(kind: "todoset", name: "To-dos", creator: @user)
     @autre.install_tool!(kind: "vault", name: "Docs et fichiers", creator: @user)
 
-    get project_path(@autre)
+    get project_path(@autre, ancienne: 1)
 
     assert_response :success
     assert_select "[data-tool-kind=todoset]", count: 1
@@ -236,7 +234,7 @@ class ConceptioWebTest < ActionDispatch::IntegrationTest
   test "le ··· d'un projet design ne propose pas de bascule pour la Conception" do
     plan = @design.install_tool!(kind: "plan", creator: @user)
 
-    get edit_project_path(@design)
+    get edit_project_path(@design, ancienne: 1)
 
     assert_response :success
     assert_select "[data-testid=tab-enabled-#{plan.id}]", count: 0
@@ -247,7 +245,7 @@ class ConceptioWebTest < ActionDispatch::IntegrationTest
   test "a non-design project keeps its palette tile" do
     @autre.install_tool!(kind: "palette", name: "Palette végétale", creator: @user)
 
-    get project_path(@autre)
+    get project_path(@autre, ancienne: 1)
 
     assert_response :success
     palette = @autre.tools.find_by(kind: "palette")

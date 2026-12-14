@@ -27,7 +27,8 @@ export type Skill = {
   proposed_on: string;
   updated_on: string;
   body_html: string;
-  v1_edit_url: string | null;
+  // La source que l'éditeur reprend (pièces jointes décrites) ; null : le corps porte un élément qu'il ne garde pas.
+  body_source_html: string | null;
 };
 
 export type Repo = { id: number; url: string; enabled: boolean; has_token: boolean };
@@ -157,7 +158,7 @@ export const useToggleGoogleCalendar = () => useWrite<boolean, unknown>((enabled
 
 export const useToggleWelcomeScreen = () => useWrite<boolean, unknown>((enabled) => api("/hub_settings/welcome_screen", { method: "PATCH", body: { enabled } }));
 
-export type SkillInput = { title: string; usage: string; kind: Skill["kind"]; meeting_type_id: number | null; enabled?: boolean; body: string };
+export type SkillInput = { title: string; usage: string; kind: Skill["kind"]; meeting_type_id: number | null; enabled?: boolean; body?: string };
 
 export const useSaveSkill = () =>
   useWrite<{ id: number | null; fields: SkillInput }, { nova_skill: { id: number } }>(({ id, fields }) =>

@@ -19,7 +19,9 @@ class ForwardStandardThreadTest < ActionDispatch::IntegrationTest
     @hub = hubs(:wallonie)
     sign_in_as @user
     post switch_hub_path(@hub)
-    @project = Project.create!(hub: @hub, name: "Cercle IT", kind: "circle", creator: @user)
+    # La page v1 d'un transfert redirige vers l'app React (`RedirectionReact`), sauf pour une session
+    # Academy : c'est là que ce banc mesure la page v1 (le lecteur React : `Transferts.test.tsx`).
+    @project = Project.create!(hub: @hub, name: "Cercle IT", kind: "academy", creator: @user)
     @project.project_memberships.find_or_create_by!(user: @user)
     @project.project_memberships.find_or_create_by!(user: @autre)
     @inbox = @project.install_tool!(kind: "inbox", name: "Transferts", creator: @user).root_recording

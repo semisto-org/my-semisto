@@ -9,7 +9,9 @@ module Academio
     def update
       type = current_hub.training_types.find(params[:type_id])
       type.save_cost_model!(params.require(:price_estimate).permit(:participants, :margin_percent, :practiced_price_euros, lines: %i[kind label per quantity unit_euros]))
-      redirect_to edit_academio_type_path(type, retour: params[:retour].presence, anchor: "price-calculator"),
+      # La fiche React porte le modèle sous `#modele-couts` ; la page v1 (notes que l'éditeur ne garde pas) sous `#price-calculator`.
+      ancre = EditeurRiche.relisible_avec_pieces?(type.notes) ? "modele-couts" : "price-calculator"
+      redirect_to edit_academio_type_path(type, retour: params[:retour].presence, anchor: ancre),
                   notice: t("price_estimate.flash.model_saved")
     end
   end

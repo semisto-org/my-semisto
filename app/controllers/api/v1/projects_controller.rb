@@ -51,12 +51,20 @@ module Api
         # les timesheets (Michael, 2026-10-28, `projects/new` en v1). Basculer
         # ensuite reste un geste d'admin du hub (`update`).
 
-        project = current_hub.projects.new(project_params.merge(creator: Current.user))
+        attributs = project_params.to_h
+        # La description garde ses fichiers joints comme à la correction : un
+        # fichier neuf est le mien et celui de ce hub, un sgid n'entre jamais.
+        if attributs[:description].present?
+          attributs[:description] = CorpsRicheAvecPieces.resoudre(attributs[:description].to_s, user: Current.user, hub: Current.hub)
+        end
+        project = current_hub.projects.new(attributs.merge(creator: Current.user))
         project.save!
         project.project_memberships.find_or_create_by!(user: Current.user)
         install_tools(project)
 
         render json: ProjectResource.new(project.reload).serialize, status: :created
+      rescue ApiDirectUpload::Refused => e
+        render_error(e.code, :unprocessable_content, field: "description")
       end
 
       # Un projet se corrige et s'archive — la reprise Notion en a besoin pour ranger
@@ -134,6 +142,23 @@ module Api
           return render_error("icon_conflict", :unprocessable_content)
         end
         attributs = update_params.to_h
+        # Ranger le projet (v1 : le select « Dossier » des réglages) : le dossier se cherche DANS le hub
+        # courant, l'id d'un autre hub est un 404 et ne range rien ; un identifiant vide sort le projet de son dossier.
+        # C'est un réglage : les admins du projet et du hub seulement, comme le select de la v1 (`gerer`).
+        if attributs.key?("folder_id")
+          return render_error("project_admins_only", :forbidden) unless project.manageable_by?(Current.user)
+
+          attributs["folder_id"] = attributs["folder_id"].present? ? Current.hub.folders.find(attributs["folder_id"]).id : nil
+        end
+        exiger_corps_relisible!("description_not_editable", "description", attributs.key?(:description), project.description)
+        # La description garde ses fichiers joints (l'éditeur de l'app) : les pièces
+        # gardées, neuves ou retirées passent par la même porte que les messages.
+        if attributs[:description].present?
+          @champ_refuse = "description"
+          attributs[:description] = CorpsRicheAvecPieces.resoudre(attributs[:description].to_s, user: Current.user, hub: Current.hub,
+                                                                  existants: CorpsRicheAvecPieces.sgids_de(project.description))
+        end
+        @champ_refuse = "icon"
         attributs[:icon] = ApiDirectUpload.blob_for!(params[:icon], user: Current.user, hub: Current.hub) if params[:icon].present?
         retirer_image = ActiveModel::Type::Boolean.new.cast(params[:remove_icon]) && project.icon.attached?
 
@@ -145,7 +170,7 @@ module Api
         project.record_rename!(from: ancien_nom, actor: Current.user)
         render json: ProjectResource.new(project.reload).serialize
       rescue ApiDirectUpload::Refused => e
-        render_error(e.code, :unprocessable_content, field: "icon")
+        render_error(e.code, :unprocessable_content, field: @champ_refuse || "icon")
       end
 
       private
@@ -306,7 +331,7 @@ module Api
         permitted = params.permit(:name, :description, :color, :status, :time_tracking_enabled, :featured, :pole_id,
                                   :design_project_type, :design_kind,
                                   :design_next_step, :design_received_on, :design_area_m2, :design_quote_euros,
-                                  :access, :starts_on, :ends_on, :nova_watch)
+                                  :access, :starts_on, :ends_on, :nova_watch, :folder_id)
         %i[starts_on ends_on].each { |cle| permitted[cle] = nil if permitted.key?(cle) && permitted[cle].blank? }
         permitted
       end

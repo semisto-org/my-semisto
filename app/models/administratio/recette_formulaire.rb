@@ -10,11 +10,14 @@ class Administratio::RecetteFormulaire
   H = ApplicationController.helpers
   D = Administratio::DepensesVue
 
-  def initialize(hub:, revenue: nil, source: nil)
+  # `transaction` : « Créer la recette depuis ce mouvement » (Rapprochement, v1
+  # `revenues#new?from_transaction=`) : une pièce neuve préremplie du mouvement.
+  def initialize(hub:, revenue: nil, source: nil, transaction: nil)
     @hub = hub
     @source = source
     @revenue = revenue || source&.duplicata || hub.revenues.new(date: Date.current, status: "draft", vat_rate: "0")
     @persistee = revenue.present?
+    depuis(transaction) if transaction && !@persistee && source.nil?
   end
 
   def as_json(*)
@@ -34,6 +37,16 @@ class Administratio::RecetteFormulaire
   end
 
   private
+
+  # Le TTC du relevé est saisi TVA comprise : il reste exact au cent (comme la v1).
+  def depuis(tx)
+    @revenue.assign_attributes(
+      name: tx.memo.presence || tx.counterpart.presence || "",
+      status: "received", payment_method: "bank_transfer",
+      date: tx.date, received_at: tx.date, vat_rate: @hub.default_vat_rate,
+      vat_included: true, total_incl_vat_cents: tx.amount_cents.abs
+    )
+  end
 
   def valeurs
     r = @revenue
@@ -58,6 +71,9 @@ class Administratio::RecetteFormulaire
       date: r.date&.iso8601,
       received_at: r.received_at&.iso8601,
       notes: r.notes.to_plain_text.to_s,
+      notes_html: CorpsRicheAvecPieces.source_html(r.notes),
+      # Faux : des notes que l'éditeur ne sait pas garder (vidéo, cadre intégré) ; l'écran les laisse telles quelles.
+      notes_editable: EditeurRiche.relisible_avec_pieces?(r.notes),
       lines: r.lines.map { |l| { id: l.id, label: l.label.to_s, amount_euros: D.saisie(l.amount_excl_vat_cents), vat_rate: l.vat_rate.to_s } },
       allocations: r.allocations.map { |a| { id: a.id, project_id: a.project_id.to_s, projet: a.project&.name, amount_euros: D.saisie(a.amount_cents), note: a.note.to_s } },
       justificatifs: @persistee ? r.documents.attachments.map { |a| { id: a.id, nom: a.filename.to_s } } : [],

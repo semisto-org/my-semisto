@@ -54,6 +54,7 @@ function stub(parPersonne: Record<string, EverythingItem[]>, { limit = 50, refus
         const ecran: EverythingScreen = {
           ...(ECRANS.find((e) => e.key === m[1]) as EverythingScreen),
           limit,
+          hub_id: 1,
           person_id: m[2] && PEOPLE.some((p) => p.id === Number(m[2])) ? Number(m[2]) : null,
           people: PEOPLE,
           items: parPersonne[m[2] ?? ""] ?? [],
@@ -81,6 +82,17 @@ describe("Tout", () => {
     expect(liens.map((l) => l.getAttribute("href"))).toEqual(["/everything/messages", "/everything/files", "/everything/tasks", "/everything/comments"]);
     expect(liens[2]).toHaveTextContent("Toutes les tâches");
     expect(liens[2]).toHaveTextContent("Voir toutes les tâches et les cartes de tes projets.");
+  });
+
+  it("les quatre cartes restent dans l'app React : aucune n'envoie plus vers la v1", async () => {
+    stub({});
+    const router = renderPage("/everything");
+    await attendreFocus("heading", { level: 1, name: "Tout" });
+    for (const cle of ["messages", "files", "tasks", "comments"]) {
+      expect(screen.getByTestId(`tout-carte-${cle}`)).toHaveAttribute("href", `/everything/${cle}`);
+    }
+    fireEvent.click(screen.getByTestId("tout-carte-files"));
+    await waitFor(() => expect(router.state.location.pathname).toBe("/everything/files"));
   });
 
   it("un écran : chaque ligne mène à l'élément, dit sa provenance et l'état d'une tâche", async () => {

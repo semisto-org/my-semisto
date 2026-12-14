@@ -1,9 +1,9 @@
 module HubSettings
   # ISC-34 — configure where Nova loads her skills (GitHub repos) for this hub.
   class NovaSkillReposController < BaseController
+    # Les dépôts de skills sont dans l'écran Nova en React (`/app/hub/settings/nova`).
     def index
-      @repos = NovaSkillRepo.where(hub: current_hub).order(:created_at)
-      @global = NovaSkillRepo.where(hub: nil).order(:created_at)
+      redirige_vers_react
     end
 
     def create

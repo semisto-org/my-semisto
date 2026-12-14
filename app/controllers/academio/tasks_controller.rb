@@ -22,8 +22,9 @@ module Academio
       @projects = projects
       @project = @projects.find { |p| p.id == params[:session_id].to_i } if params[:session_id].present?
       @mine = params[:filtre] == "miennes"
-      @boards = boards(@project ? [ @project ] : @projects)
-      @people = current_hub.users.where(kind: "human").order(:first_name, :last_name).to_a
+      # Les tâches d'Academy sont en React (`/app/academy/taches`) : la session est celle que `projects` a retrouvée
+      # parmi les projets ouverts à la personne (jamais celle de la requête), le filtre seulement « miennes ».
+      redirige_vers_react(session_id: @project&.id, filtre: (@mine ? "miennes" : nil))
     end
 
     def create
@@ -32,7 +33,7 @@ module Academio
 
       root = Academio::SessionTasks.todoset!(project, creator: Current.user)
       list = root.loose_todolist!(creator: Current.user)
-      TodoComposer.add!(list, creator: Current.user, attrs: todo_params)
+      TodoComposer.add!(list, creator: Current.user, attrs: todo_params, borner: false)
       redirect_to academio_tasks_path(session_id: params[:session_id].presence, filtre: params[:filtre].presence),
                   notice: t("flash.todos.added")
     rescue ActiveRecord::RecordInvalid => e
@@ -73,49 +74,13 @@ module Academio
       end
     end
 
-    # [[projet, TodosetBoard ou nil]] dans l'ordre des projets : les listes de
-    # chaque outil Tâches, rendues par `todosets/_lists` — l'écran du projet,
-    # avec tous ses gestes. Sans session choisie, un projet sans rien à faire
-    # (aucune liste, ou aucune tâche à soi sous « Les miennes ») ne prend pas
-    # de place ; la session choisie se montre toujours, outil absent compris
-    # (« Nouvelle liste » l'installe).
-    def boards(shown)
-      mine = mine_todo_ids(shown) if @mine
-      shown.filter_map do |project|
-        todoset = Academio::SessionTasks.todoset(project)
-        next (@project ? [ project, nil ] : nil) unless todoset
-
-        board = TodosetBoard.new(todoset, show_completed_lists: completed_lists?(todoset), only_ids: mine)
-        next [ project, board ] if @project
-        next if board.lists.empty? && board.loose_todos.empty? && board.loose_done.empty?
-        next if @mine && !board.any_filtered_todo?
-
-        [ project, board ]
-      end
-    end
-
-    # « Les miennes » : les tâches assignées à la personne, dans tous les projets
-    # montrés, en une requête.
-    def mine_todo_ids(shown)
-      Recording.active.where(bucket_id: shown.map(&:id), recordable_type: "Todo")
-               .where(recordable_id: TodoAssignment.where(user: Current.user).select(:todo_id))
-               .pluck(:id).to_set
-    end
-
-    # #792 — « Afficher les listes terminées », retenu par personne et par outil
-    # (la même clé que l'écran To-dos). La bascule nomme son outil
-    # (`completed_lists_for`) : la page en porte plusieurs.
-    def completed_lists?(todoset)
-      key = "todoset:#{todoset.id}:completed_lists"
-      if params[:completed_lists_for].to_s == todoset.id.to_s && %w[0 1].include?(params[:completed_lists])
-        Current.user.remember_view_preference!(key, params[:completed_lists])
-        return params[:completed_lists] == "1"
-      end
-      Current.user.view_preference(key) == "1"
-    end
-
     def todo_params
-      params.require(:todo).permit(:title, :due_on, assignee_ids: [])
+      permis = params.require(:todo).permit(:title, :due_on, assignee_ids: [])
+      # `borner: false` (la lentille confie à tout humain du hub) : le hub reste
+      # la borne. Un id d'un autre hub, d'une IA ou inconnu est écarté ici, comme
+      # `@people` (index) et `attributs_de_la_tache` côté API.
+      demandes = Array(permis[:assignee_ids]).reject(&:blank?).map(&:to_i)
+      permis.merge(assignee_ids: current_hub.users.where(kind: "human", id: demandes).pluck(:id))
     end
   end
 end

@@ -162,9 +162,13 @@ class ApiMyAdministratifReglagesTest < ActionDispatch::IntegrationTest
     r = ecrire(:patch, "/categories/#{b.id}", enabled: false)
     assert_match(/archivée/, r["message"])
     assert_not b.reload.enabled?
+    get "#{URL}/categories"
+    assert_equal [ "Outils" ], response.parsed_body.dig("administratif_categories", "archivees").map { |c| c["label"] }
 
     r = ecrire(:post, "/categories/rattacher", from: "Divers atelier", into: a.id)
     assert_equal "Libellé rattaché à « Plants fruitiers ». 1 pièce a suivi.", r["message"]
+    get "#{URL}/categories"
+    assert_empty response.parsed_body.dig("administratif_categories", "hors_liste"), "le libellé rattaché sort de la liste « hors liste »"
 
     ecrire(:delete, "/categories/#{a.id}")
     assert_response :unprocessable_content, "des pièces la portent : il faut une catégorie qui les reçoit"
@@ -218,6 +222,9 @@ class ApiMyAdministratifReglagesTest < ActionDispatch::IntegrationTest
     r = ecrire(:post, "/coda", cash_account_id: banque.id, content: texte, filename: "extrait.cod")
     assert_response :created
     assert_equal "Extrait importé : 2 mouvements créés.", r["message"]
+    get "#{URL}/coda"
+    liste = response.parsed_body.dig("administratif_coda", "imports")
+    assert_equal [ [ r["import_id"], "ok", false ] ], liste.map { |i| [ i["id"], i.dig("controle", "etat"), i["defait"] ] }, "l'historique montre l'import et son contrôle de solde"
     get "#{URL}/coda/#{r["import_id"]}"
     f = response.parsed_body["import"]
     assert_equal [ "ok", 2, 0 ], [ f.dig("controle", "etat"), f["mouvements"].size, f["bloquants"] ]

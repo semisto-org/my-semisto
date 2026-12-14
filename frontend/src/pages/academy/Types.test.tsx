@@ -54,7 +54,7 @@ const FICHE: FicheType = {
   },
   sessions_rattachees: 2,
   etapes: 9,
-  liens: { catalogue: "/app/academy/types", workflow: "/app/academy/types/4/workflow", activite: "/app/academy/types/4/sessions", modele_couts: "/app/academy/types/4/couts", edition_v1: "/academio/types/4/edit" },
+  liens: { catalogue: "/app/academy/types", workflow: "/app/academy/types/4/workflow", activite: "/app/academy/types/4/sessions", modele_couts: "/app/academy/types/4/couts" },
 };
 
 const NOUVEAU: NouveauType = {
@@ -202,18 +202,42 @@ describe("Academy, Types d'activité", () => {
     });
   });
 
-  it("la fiche : des notes avec pièce jointe se lisent ici, se modifient en v1, et ne repartent pas", async () => {
-    const notes = '<div>Plan du site</div><action-text-attachment sgid="x" content-type="image/png" filename="plan.png"></action-text-attachment>';
+  it("la fiche : des notes avec une vidéo brute se lisent ici, restent telles quelles, et ne repartent pas", async () => {
+    const notes = '<div>Plan du site</div><video src="https://exemple.org/v.mp4"></video>';
     const appels = stub({ fiche: { ...FICHE, notes } });
     renderPage("/academy/types/4");
     expect(await screen.findByRole("group", { name: "Notes" })).toHaveTextContent("Plan du site");
     expect(screen.queryByRole("textbox", { name: "Notes" })).not.toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Modifier les notes dans l'ancienne interface" })).toHaveAttribute("href", "/academio/types/4/edit");
+    expect(screen.queryByRole("link", { name: "Modifier les notes dans l'ancienne interface" })).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Enregistrer" }));
     await screen.findByText("Type d'activité enregistré.");
     const patch = appels.find((a) => a.method === "PATCH")!;
     expect(patch.body).not.toHaveProperty("notes");
     expect(patch.body).toHaveProperty("name", "Concevoir sa forêt comestible");
+  });
+
+  it("la fiche : des notes avec un fichier joint se modifient ici, le fichier gardé repart avec son sgid", async () => {
+    const source = '<div>Plan du site</div><action-text-attachment sgid="BAh7sgid" content-type="application/pdf" filename="plan.pdf" filesize="2048"></action-text-attachment>';
+    const appels = stub({ fiche: { ...FICHE, notes: "<div>Plan du site</div>", notes_editable: true, notes_source_html: source } });
+    renderPage("/academy/types/4");
+    expect(await screen.findByRole("textbox", { name: "Notes" })).toBeInTheDocument();
+    expect(screen.getByText("plan.pdf (2 Ko)")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Joindre un fichier" })).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Modifier les notes dans l'ancienne interface" })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Enregistrer" }));
+    await screen.findByText("Type d'activité enregistré.");
+    const patch = appels.find((a) => a.method === "PATCH")!;
+    expect((patch.body as { notes: string }).notes).toContain('sgid="BAh7sgid"');
+  });
+
+  it("la fiche : des notes que le serveur dit illisibles pour l'éditeur restent telles quelles", async () => {
+    const appels = stub({ fiche: { ...FICHE, notes: "<table><tr><td>x</td></tr></table>", notes_editable: false, notes_source_html: null } });
+    renderPage("/academy/types/4");
+    expect(await screen.findByText(/elles restent telles quelles/)).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Modifier les notes dans l'ancienne interface" })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Enregistrer" }));
+    await screen.findByText("Type d'activité enregistré.");
+    expect(appels.find((a) => a.method === "PATCH")!.body).not.toHaveProperty("notes");
   });
 
   it("la fiche : des notes simples restent éditables, nommées par leur libellé", async () => {

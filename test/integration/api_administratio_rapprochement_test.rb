@@ -68,7 +68,7 @@ class ApiAdministratioRapprochementTest < ActionDispatch::IntegrationTest
     assert_equal({ "id" => @banque.id, "name" => "Compte courant", "kind" => "bank" }, ligne["cash_account"])
     proposition = ligne["propositions"].sole
     assert_equal [ "expense", piece.id, true, 0 ], proposition.values_at("kind", "id", "obvious", "amount_gap_cents")
-    assert_equal Rails.application.routes.url_helpers.administratio_expense_path(piece), proposition["url"]
+    assert_equal "/app/administratif/depenses?piece=#{piece.id}", proposition["url"]
     assert_equal({ "method" => "POST", "path" => "/administratio/transactions/#{evident.id}/reconcile",
                    "params" => { "document_type" => "Expense", "document_id" => piece.id } }, proposition["action"])
 
@@ -130,7 +130,7 @@ class ApiAdministratioRapprochementTest < ActionDispatch::IntegrationTest
 
     get "/api/v1/administratio/reconciliation", params: { view: "reconciled" }, headers: @auth
     assert_equal({ "type" => "Expense", "id" => piece.id, "name" => nom,
-                   "url" => Rails.application.routes.url_helpers.administratio_expense_path(piece) },
+                   "url" => "/app/administratif/depenses?piece=#{piece.id}" },
                  file[tx.id]["reconciled_document"])
     assert_equal [ 1, 1, 1, 50 ], body.values_at("total_count", "page", "pages", "per_page")
 

@@ -1,8 +1,0 @@
-<%# Audit comptable (priorité 2) — la pastille d'état d'un exercice : clôturé,
-    à clôturer (terminé mais encore ouvert) ou en cours. Locals : fiscal_year. %>
-<% state = fiscal_year.closed? ? :closed : (fiscal_year.over? ? :to_close : :current) %>
-<% tones = { closed: "bg-lichen-100 text-lichen-700", to_close: "bg-humus-100 text-humus-700", current: "bg-loam-100 text-loam-600" } %>
-<span class="inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold <%= tones[state] %>" data-testid="fiscal-year-status" data-state="<%= state %>">
-  <% if state == :closed %><%= dash_icon("lock", size: 12) %><% end %>
-  <%= t("administratio.fiscal_years.states.#{state}") %>
-</span>

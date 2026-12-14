@@ -37,114 +37,37 @@ class AcademioPersonnesWebTest < ActionDispatch::IntegrationTest
                        recordable: SessionFeedback.new(schedule_entry: seance.recordable, rating: 5, contact: @lea), title: "Retour")
   end
 
-  test "l'onglet Annuaire ouvre les participant·es, avec retours et solde dû" do
-    get academio_participants_path
-    assert_response :success
-    assert_select "[data-testid=academio-tab-contacts][aria-current=page]", text: /Annuaire/
-    assert_select "[data-testid=academio-subtab-participants][aria-current=page]"
-    row = css_select("[data-testid=academio-participant-row]").find { |tr| tr.text.include?("Léa") }
-    assert_equal "1", row.at_css("[data-testid=participant-feedbacks]").text.strip
-    assert_match(/60,00/, row.at_css("[data-testid=participant-due]").text)
-  end
-
-  # 2026-10-21 — le cursus 2026-2027 annulé, acomptes remboursés : ses inscrit·es
-  # « devaient » encore le prix plein dans Personnes. Une session annulée n'attend rien.
-  test "une session annulée ne laisse aucun solde dû" do
-    @focus.update!(academy_status: "cancelled")
-
-    get academio_participants_path
-    row = css_select("[data-testid=academio-participant-row]").find { |tr| tr.text.include?("Léa") }
-    assert_no_match(/60,00/, row.at_css("[data-testid=participant-due]").text)
-
-    get academio_contact_path(@lea)
-    assert_select "[data-testid=history-due]", 0
-  end
-
-  test "les formateur·rices : prochaine session et sessions animées" do
-    @focus.update!(facilitator_ids: [ @christophe.id ])
-    @ancienne.update!(facilitator_ids: [ @christophe.id ])
-
-    get academio_facilitators_path
-    assert_response :success
-    assert_select "[data-testid=academio-subtab-facilitators][aria-current=page]"
-    assert_select "[data-testid=academio-facilitator-row]", 1
-    assert_select "[data-testid=facilitator-next]", text: /Focus jardin-forêt/
-    assert_select "[data-testid=facilitator-led]", text: /1 à venir · 1 passée/
-  end
-
-  test "les lieux : sessions à venir et passées" do
-    get academio_venues_path
-    assert_response :success
-    assert_select "[data-testid=academio-venue-row]", 1
-    assert_select "[data-testid=venue-next]", text: /Focus jardin-forêt/
-    assert_select "[data-testid=venue-sessions]", text: /1 à venir · 1 passée/
-  end
-
   # 2026-10-28 (Michael) — « comment j'ajoute des personnes à l'annuaire de
   # formateurs ? » : un bouton, qui crée le contact étiqueté « formateur·rice ».
   test "Ajouter un·e formateur·rice crée un contact qui apparaît tout de suite dans la liste" do
     get academio_facilitators_path
-    assert_select "a[data-testid=academio-new-facilitator][href=?]", new_academio_contact_path(role: "facilitator")
+    assert_redirected_to "/app/academy/annuaire/formateurs"
 
     get new_academio_contact_path(role: "facilitator")
-    assert_response :success
-    assert_select "h1", text: "Ajouter un·e formateur·rice"
-    assert_select "input#contact_tag_list[value=?]", "academy, formateur·rice"
+    assert_redirected_to "/app/academy/contacts/new?role=facilitator" # le formulaire et ses étiquettes d'office : api_my_academy_contacts_test
 
     post academio_contacts_path, params: { contact: { kind: "person", first_name: "Nora", last_name: "Saule", tag_list: "academy, formateur·rice" } }
     nora = @hub.contacts.find_by!(first_name: "Nora")
     assert_equal %w[academy formateur·rice], nora.tags.map(&:name).sort
 
-    get academio_facilitators_path
-    assert_select "[data-testid=academio-facilitator-row]", text: /Nora/
+    get "/api/v1/my/academy/annuaire/formateurs"
+    assert_match "Nora", response.body
   end
-
-  test "Ajouter un lieu, depuis Annuaire › Lieux, ouvre le formulaire de Réglages › Lieux" do
-    get academio_venues_path
-    assert_select "a[data-testid=academio-new-venue][href=?]", academio_locations_path(new: 1)
-
-    get academio_locations_path(new: 1)
-    assert_select "#academio-locations-new[data-disclosure-open-value=true]"
-    get academio_locations_path
-    assert_select "#academio-locations-new[data-disclosure-open-value=false]"
-  end
-
-  test "la fiche d'une personne porte son historique Academy" do
-    get academio_contact_path(@lea)
-    assert_response :success
-    assert_select "[data-testid=academio-person-history] [data-testid=history-participation]", 2
-    assert_select "[data-testid=history-participation]", text: /Taille d'hiver.*1 retour/m
-    assert_select "[data-testid=history-due]", text: /60,00/
-    # 2026-10-28 — le retour est le fil d'Ariane : Academy › Annuaire.
-    assert_select "[data-testid=contact-back]", count: 0
-    assert_select "[data-testid=perma-crumbs] a[href=?]", academio_participants_path, text: "Annuaire"
-
-    @focus.update!(facilitator_ids: [ @christophe.id ])
-    get academio_contact_path(@christophe)
-    assert_response :success
-    assert_select "[data-testid=history-facilitation]", text: /Focus jardin-forêt/
-  end
-
 
   # 2026-10-27 (demande de Mohammad) — la fiche de la personne montre l'échéancier
   # de chaque inscription (payé, à venir) et mène à « Encaisser », déplié.
   test "la fiche montre l'échéancier et mène à Encaisser dans la formation" do
     get academio_contact_path(@lea)
-    assert_select "[data-testid=history-plan]", 0
-    assert_select "[data-testid=history-plan-define]", 1
+    assert_redirected_to "/app/academy/contacts/#{@lea.id}" # l'historique et l'échéancier : api_my_academy_contacts_test
 
     PaymentPlan.define!(@inscription, [
       { label: "Acompte", amount_cents: 3000, due_on: Date.current - 5 },
       { amount_cents: 6000, due_on: Date.current + 30 }
     ])
-    get academio_contact_path(@lea)
-    chips = css_select("[data-testid=history-plan-chip]")
-    assert_equal %w[paid upcoming], chips.map { |c| c["data-state"] }
-    assert_match(/60,00/, chips.last.text)
-    link = css_select("[data-testid=history-plan-manage]").first
+    get "/api/v1/my/academy/contacts/#{@lea.id}"
+    assert_response :success
+    assert_match "Acompte", response.body
     rec = Recording.find_by!(recordable: @inscription)
-    # The v2 session screen opens « Encaisser » on that row (`?collect=`).
-    assert_equal "/app/academy/sessions/#{rec.parent_id}?collect=#{rec.id}", link["href"]
 
     # An old v1 link keeps its parameter on the way to the v2 screen.
     get participant_list_path(rec.parent_id, collect: rec.id)

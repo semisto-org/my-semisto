@@ -32,7 +32,7 @@ class BackgroundTintTest < ActionDispatch::IntegrationTest
     entrer @michael
     patch background_tint_account_path, params: { background_tint: "mousse" }
 
-    get projects_path
+    get projects_path(ancienne: 1)
     assert_response :success
     assert_equal User::BACKGROUND_TINTS["mousse"], fond_du_body
 
@@ -55,7 +55,7 @@ class BackgroundTintTest < ActionDispatch::IntegrationTest
 
   test "sans teinte choisie, le body ne porte aucun fond en ligne" do
     entrer @michael
-    get projects_path
+    get projects_path(ancienne: 1)
 
     assert_nil fond_du_body, "un fond est posé alors qu'aucune teinte n'est choisie"
   end
@@ -65,20 +65,20 @@ class BackgroundTintTest < ActionDispatch::IntegrationTest
   test "deux personnes du même hub voient chacune la sienne" do
     entrer @michael
     patch background_tint_account_path, params: { background_tint: "prune" }
-    get projects_path
+    get projects_path(ancienne: 1)
     assert_equal User::BACKGROUND_TINTS["prune"], fond_du_body
 
     entrer @autre
-    get projects_path
+    get projects_path(ancienne: 1)
     assert_nil fond_du_body, "la teinte de l'un a fui chez l'autre"
 
     patch background_tint_account_path, params: { background_tint: "lin" }
-    get projects_path
+    get projects_path(ancienne: 1)
     assert_equal User::BACKGROUND_TINTS["lin"], fond_du_body
 
     # …et le premier n'a pas bougé.
     entrer @michael
-    get projects_path
+    get projects_path(ancienne: 1)
     assert_equal User::BACKGROUND_TINTS["prune"], fond_du_body
   end
 
@@ -90,7 +90,7 @@ class BackgroundTintTest < ActionDispatch::IntegrationTest
     patch background_tint_account_path, params: { background_tint: "ciel" }
 
     post switch_hub_path(autre_hub)
-    get projects_path
+    get projects_path(ancienne: 1)
     assert_equal User::BACKGROUND_TINTS["ciel"], fond_du_body
   end
 
@@ -106,7 +106,7 @@ class BackgroundTintTest < ActionDispatch::IntegrationTest
     # côté serveur : rien de la session précédente n'est réutilisé.
     reset!
     entrer @michael
-    get projects_path
+    get projects_path(ancienne: 1)
     assert_equal User::BACKGROUND_TINTS["argile"], fond_du_body
   end
 
@@ -120,7 +120,7 @@ class BackgroundTintTest < ActionDispatch::IntegrationTest
     patch background_tint_account_path, params: { background_tint: "" }
     assert_nil @michael.reload.background_tint
 
-    get projects_path
+    get projects_path(ancienne: 1)
     assert_nil fond_du_body
   end
 
@@ -181,7 +181,7 @@ class BackgroundTintTest < ActionDispatch::IntegrationTest
 
     entrer @michael
     patch background_tint_account_path, params: { background_tint: "pierre" }
-    get projects_path
+    get projects_path(ancienne: 1)
     assert_no_match(/background-color:[^;"]*!important/, css_select("body").first["style"].to_s,
       "le style en ligne est !important : il battrait la feuille d'impression")
   end
@@ -190,7 +190,7 @@ class BackgroundTintTest < ActionDispatch::IntegrationTest
 
   test "la goutte est sur l'accueil, avec toute la palette et le retour au défaut" do
     entrer @michael
-    get projects_path
+    get projects_path(ancienne: 1)
 
     assert_select "[data-testid=tint-toggle]", 1
     User::BACKGROUND_TINTS.each_key do |cle|
@@ -202,7 +202,7 @@ class BackgroundTintTest < ActionDispatch::IntegrationTest
   test "la pastille active se signale" do
     entrer @michael
     patch background_tint_account_path, params: { background_tint: "prune" }
-    get projects_path
+    get projects_path(ancienne: 1)
 
     assert_select "[data-testid=tint-swatch-prune][aria-pressed=true]", 1
     assert_select "[data-testid=tint-swatch-lin][aria-pressed=false]", 1
@@ -216,11 +216,11 @@ class BackgroundTintTest < ActionDispatch::IntegrationTest
                                    pole: @hub.poles.create!(canonical_key: "design_lab", label: "Design Lab"))
 
     entrer @michael
-    get projects_path
+    get projects_path(ancienne: 1)
     avant = css_select("[data-testid=project-card-#{projet.id}]").to_s
 
     patch background_tint_account_path, params: { background_tint: "bruyere" }
-    get projects_path
+    get projects_path(ancienne: 1)
     apres = css_select("[data-testid=project-card-#{projet.id}]").to_s
 
     assert_equal avant, apres,

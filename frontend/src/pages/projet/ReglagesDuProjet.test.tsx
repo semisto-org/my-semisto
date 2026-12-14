@@ -9,7 +9,10 @@ import { attendreFocus } from "../../test/attentes";
 // L'envoi direct : les octets ne partent pas en test, le fichier « perdu… » échoue.
 vi.mock("../../api/envoiDirect", async (original) => ({
   ...(await original<typeof import("../../api/envoiDirect")>()),
-  envoyerFichier: vi.fn((file: File) => (file.name.startsWith("perdu") ? Promise.reject(new Error("réseau")) : Promise.resolve(`signed-${file.name}`))),
+  // « attente… » ne finit jamais : un fichier encore en route.
+  envoyerFichier: vi.fn((file: File) =>
+    file.name.startsWith("attente") ? new Promise<string>(() => {}) : file.name.startsWith("perdu") ? Promise.reject(new Error("réseau")) : Promise.resolve(`signed-${file.name}`),
+  ),
 }));
 
 const ME = {
@@ -25,10 +28,12 @@ const REGLAGES = (extra: Partial<ReglagesDuProjet> = {}, projet: Partial<Reglage
   projet: {
     id: 7, name: "Verger des Sources", hub_id: 2, kind: "Standard", access: "invite_only", hq: false, archived: false,
     description_editable: true, description_html: "<p>Un verger <strong>haute tige</strong>.</p>",
-    starts_on: null, ends_on: null, nova_watch: false, pole_id: null, image_url: null, ...projet,
+    starts_on: null, ends_on: null, nova_watch: false, pole_id: null, folder_id: null, image_url: null, ...projet,
   },
+  dossiers: [],
   poles: [],
   ajoutables: [],
+  outils_hors_onglets: [],
   outils: [
     { id: 71, kind: "message_board", name: "Tableau de messages", enabled: true, custom_name: "", default_name: "Tableau de messages", url: null, removable: false, url_kind: false, description: null, reglages: [] },
     { id: 72, kind: "vault", name: "Docs et fichiers", enabled: false, custom_name: "", default_name: "Docs et fichiers", url: null, removable: false, url_kind: false, description: null, reglages: [] },
@@ -147,11 +152,25 @@ describe("Réglages du projet", () => {
     await waitFor(() => expect(statut()).toHaveTextContent("Réglages enregistrés."));
   });
 
-  it("une description à pièces jointes ne s'édite pas ici : seul le nom part", async () => {
-    const appels = stub({ reglages: REGLAGES({}, { description_editable: false, description_html: null }) });
+  it("un fichier encore en cours d'envoi : rien ne part, l'alerte le dit", async () => {
+    const appels = stub();
+    renderPage();
+    const nom = await screen.findByRole("textbox", { name: "Nom" });
+    fireEvent.change(screen.getByTestId("joindre-fichier"), { target: { files: [new File(["x"], "attente.png", { type: "image/png" })] } });
+    fireEvent.change(nom, { target: { value: "Verger du Nord" } });
+    fireEvent.click(screen.getByRole("button", { name: "Enregistrer" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("Un fichier est encore en cours d'envoi : attends qu'il soit joint avant d'enregistrer.");
+    expect(appels.some((a) => a.method === "PATCH")).toBe(false);
+  });
+
+  it("une description au contenu que l'éditeur ne garde pas ne s'édite pas ici : seul le nom part", async () => {
+    const appels = stub({ reglages: REGLAGES({}, { description_editable: false, description_html: "<table><tr><td>Un tableau de plantes</td></tr></table>" }) });
     renderPage();
     await screen.findByRole("textbox", { name: "Nom" });
-    expect(screen.getByText(/La description porte des pièces jointes ou une mise en forme/)).toBeInTheDocument();
+    expect(screen.getByText(/La description porte un élément que cet écran ne sait pas garder/)).toBeInTheDocument();
+    expect(screen.getByTestId("description-lecture")).toHaveTextContent("Un tableau de plantes");
+    // La page v1 des réglages reste servie pour cette description : le lien y mène, `?ancienne=1` évite toute boucle.
+    expect(screen.getByRole("link", { name: "Modifier la description dans l'ancienne version" })).toHaveAttribute("href", expect.stringMatching(/^\/projects\/\d+\/edit\?ancienne=1$/));
     fireEvent.click(screen.getByRole("button", { name: "Enregistrer" }));
     await waitFor(() => expect(appels.find((a) => a.method === "PATCH")?.body).toEqual({ name: "Verger des Sources" }));
     await waitFor(() => expect(statut()).toHaveTextContent("Réglages enregistrés."));
@@ -261,6 +280,40 @@ describe("Réglages du projet", () => {
     expect(appels.find((a) => a.method === "PATCH")!.body).toEqual({
       name: "Verger des Sources", starts_on: "2026-04-01", ends_on: "", pole_id: 4, nova_watch: true,
     });
+  });
+
+  it("le dossier se choisit dans une liste qui se cherche, et part avec le nom ; « Aucun dossier » sort le projet du dossier", async () => {
+    const dossiers = [{ id: 11, name: "Vergers" }, { id: 12, name: "Pépinière-école" }];
+    const appels = stub({ reglages: REGLAGES({ dossiers }) });
+    renderPage();
+    const liste = await screen.findByRole("combobox", { name: "Dossier" });
+    expect(liste).toHaveValue("Aucun dossier");
+    fireEvent.focus(liste);
+    fireEvent.change(liste, { target: { value: "pepi" } });
+    fireEvent.click(await screen.findByRole("option", { name: "Pépinière-école" }));
+    fireEvent.click(screen.getByRole("button", { name: "Enregistrer" }));
+    await waitFor(() => expect(appels.find((a) => a.method === "PATCH")).toBeDefined());
+    expect(appels.find((a) => a.method === "PATCH")!.body).toEqual({ name: "Verger des Sources", folder_id: 12 });
+  });
+
+  it("un projet déjà rangé montre son dossier ; le retirer envoie folder_id null", async () => {
+    const dossiers = [{ id: 11, name: "Vergers" }];
+    const appels = stub({ reglages: REGLAGES({ dossiers }, { folder_id: 11 }) });
+    renderPage();
+    const liste = await screen.findByRole("combobox", { name: "Dossier" });
+    expect(liste).toHaveValue("Vergers");
+    fireEvent.click(liste);
+    fireEvent.click(await screen.findByRole("option", { name: "Aucun dossier" }));
+    fireEvent.click(screen.getByRole("button", { name: "Enregistrer" }));
+    await waitFor(() => expect(appels.find((a) => a.method === "PATCH")).toBeDefined());
+    expect(appels.find((a) => a.method === "PATCH")!.body).toEqual({ name: "Verger des Sources", folder_id: null });
+  });
+
+  it("sans dossier dans le hub, aucune liste Dossier", async () => {
+    stub();
+    renderPage();
+    await screen.findByLabelText("Début du projet");
+    expect(screen.queryByRole("combobox", { name: "Dossier" })).toBeNull();
   });
 
   it("une fin avant le début : l'erreur est sur le champ, et rien ne part", async () => {

@@ -1,4 +1,5 @@
-<%= link_to t("ui.hub_settings_retour"), hub_settings_root_path, class: "text-sm text-loam-400 hover:underline" %>
+<%# Le retour vers les Paramètres du hub vit dans la BARRE PERMANENTE, comme sur les autres écrans enfants. %>
+<% perma_toolbar crumbs: [ [ t("nav.hub_settings_title"), hub_settings_root_path ] ] %>
 <h1 class="mt-2 text-2xl font-bold tracking-tight"><%= t("hub_settings.finance_categories.title") %></h1>
 <p class="mt-1 text-sm text-loam-500"><%= t("hub_settings.finance_categories.subtitle") %></p>
 

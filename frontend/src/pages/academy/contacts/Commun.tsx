@@ -11,17 +11,17 @@ export const ACCENT = "var(--color-pole-academy)";
 
 export function Ariane({ etapes, courant }: { etapes: { libelle: string; url: string }[]; courant: string }) {
   return (
-    <nav aria-label="Fil d'Ariane" className="text-sm text-loam-600">
+    <nav aria-label="Fil d'Ariane" className="text-sm text-texte-discret">
       <ol className="m-0 flex list-none flex-wrap items-center gap-x-2 p-0">
         <li>
-          <Link to="/academy" className={`inline-flex min-h-11 items-center font-bold text-brand-700 underline ${focus}`}>
+          <Link to="/academy" className={`inline-flex min-h-11 items-center font-bold text-prune underline ${focus}`}>
             Academy
           </Link>
         </li>
         {etapes.map((e) => (
           <li key={e.url} className="contents">
             <span aria-hidden="true">›</span>
-            <Lien url={e.url} className={`inline-flex min-h-11 items-center font-bold text-brand-700 underline ${focus}`}>
+            <Lien url={e.url} className={`inline-flex min-h-11 items-center font-bold text-prune underline ${focus}`}>
               {e.libelle}
             </Lien>
           </li>
@@ -47,7 +47,7 @@ export function OngletsAcademy({ onglets }: { onglets: Onglet[] }) {
                 url={o.url}
                 aria-current={actif ? "true" : undefined}
                 className={`inline-flex min-h-11 items-center whitespace-nowrap rounded-full px-3 text-[15px] no-underline ${focus} ${
-                  actif ? "bg-encre font-bold text-white" : "text-loam-700 hover:bg-loam-900/5"
+                  actif ? "bg-encre font-bold text-white" : "text-encre-douce hover:bg-survol-liste"
                 }`}
               >
                 {o.libelle}
@@ -63,8 +63,8 @@ export function OngletsAcademy({ onglets }: { onglets: Onglet[] }) {
 export function Message({ titre, children }: { titre: string; children: ReactNode }) {
   return (
     <div role="alert" className={`${carte} p-6`}>
-      <h2 className="m-0 text-xl font-black text-brand-800">{titre}</h2>
-      <p className="mb-0 mt-2 text-loam-700">{children}</p>
+      <h2 className="m-0 text-xl font-black text-encre">{titre}</h2>
+      <p className="mb-0 mt-2 text-encre-douce">{children}</p>
     </div>
   );
 }

@@ -115,16 +115,28 @@ class TodolistTemplatesTest < ActionDispatch::IntegrationTest
   end
 
   test "l'écran des tâches propose d'utiliser un modèle" do
-    get todoset_path(@todoset)
+    get todoset_path(@todoset, ancienne: 1)
     assert_select "[data-testid=todoset-use-template]", 1 do |noeuds|
       assert_equal new_todoset_template_copy_path(@todoset), noeuds.first["href"]
     end
   end
 
+  # L'écran de choix du modèle est celui de l'app React pour un projet ordinaire : la v1 y redirige
+  # (`RedirectionReact`), et ses règles y sont tenues par `Colline.test.tsx` (« Utiliser un modèle
+  # de liste ») et `api_my_project_hill_chart_test.rb`. Pour une session Academy (écrans React clés
+  # par la session), la page v1 reste servie : les trois tests qui suivent la mesurent dans un
+  # todoset de session Academy.
+  def todoset_de_session_academy
+    session = Project.create!(hub: @hub, name: "Session de taille", kind: "academy", creator: @user)
+    session.project_memberships.create!(user: @user)
+    [ session, session.install_tool!(kind: "todoset", name: "À faire", creator: @user).root_recording ]
+  end
+
   # Leur écran de choix explique quoi faire quand la bibliothèque est vide,
   # plutôt que de montrer une grille vide.
   test "sans modèle, l'écran de choix explique au lieu de se taire" do
-    get new_todoset_template_copy_path(@todoset)
+    _session, todoset = todoset_de_session_academy
+    get new_todoset_template_copy_path(todoset)
     assert_response :success
     assert_select "[data-testid=template-copy-blank]", 1
   end
@@ -132,24 +144,24 @@ class TodolistTemplatesTest < ActionDispatch::IntegrationTest
   # La barre remonte au projet ET au todoset : la page courante est le choix du
   # modèle, pas la liste. Chez eux : « Making a Podcast ‹ To-dos ».
   test "la barre de l'écran de choix remonte au todoset" do
-    get new_todoset_template_copy_path(@todoset)
+    session, todoset = todoset_de_session_academy
+    get new_todoset_template_copy_path(todoset)
 
-    assert_select "[data-testid=perma-crumbs] a[href=?]", project_path(@projet), 1
-    assert_select "[data-testid=perma-crumbs] a[href=?]", todoset_path(@todoset), 1
+    assert_select "[data-testid=perma-crumbs] a[href=?]", project_path(session), 1
+    assert_select "[data-testid=perma-crumbs] a[href=?]", todoset_path(todoset), 1
   end
 
-  # Les DEUX écrans de la bibliothèque portent les deux onglets : sans ça, le
-  # second n'existerait que pour qui connaît son chemin.
-  test "les deux écrans de la bibliothèque portent les deux onglets" do
-    [ hub_settings_todolist_templates_path, hub_settings_templates_path ].each do |chemin|
-      get chemin
-      assert_select "[data-testid=template-tabs] a[href=?]", hub_settings_templates_path, 1, chemin
-      assert_select "[data-testid=template-tabs] a[href=?]", hub_settings_todolist_templates_path, 1, chemin
-    end
+  # Les deux onglets (modèles de projet, modèles de liste) sont en React : les deux pages v1 y redirigent.
+  test "les pages v1 des deux onglets mènent à leur écran React" do
+    get hub_settings_templates_path
+    assert_redirected_to "/app/hub/reglages/modeles"
+
+    get hub_settings_todolist_templates_path
+    assert_redirected_to "/app/hub/reglages/modeles-listes"
   end
 
   test "Adminland mène à la bibliothèque de modèles de liste" do
-    get hub_settings_root_path
+    get hub_settings_root_path(ancienne: 1)
     assert_select "[data-testid=hub-settings-todolist-templates-link]", 1
   end
 
@@ -184,15 +196,10 @@ class TodolistTemplatesTest < ActionDispatch::IntegrationTest
     assert_equal [ "Commander les plants", "Planter", "Arroser", "Ranger le matériel" ], items.map(&:title)
     assert_equal [ -7, 0, 30, nil ], items.map(&:due_offset_days)
 
-    # Le champ REAFFICHE les décalages : sans ça, rouvrir le modèle pour en
-    # corriger le nom les effacerait à l'enregistrement suivant.
-    get hub_settings_todolist_template_path(modele)
-    assert_response :success
-    bloc = css_select("[data-testid=todolist-template-items]").sole.text
-    assert_includes bloc, "Commander les plants | J-7"
-    assert_includes bloc, "Planter | J"
-    assert_includes bloc, "Ranger le matériel"
-    assert_select "[data-testid=todolist-template-offset-hint]"
+    # Le champ REAFFICHE les décalages (l'écran React lit ces lignes par l'API, voir
+    # `api_my_hub_reglages_projets_test`) : sans ça, rouvrir le modèle pour en corriger le nom
+    # les effacerait à l'enregistrement suivant.
+    assert_equal [ "Commander les plants | J-7", "Planter | J", "Arroser | J+30", "Ranger le matériel" ], items.map(&:to_line)
   end
 
   test "déposer un modèle daté pose les échéances à ancrage + décalage" do
@@ -234,8 +241,9 @@ class TodolistTemplatesTest < ActionDispatch::IntegrationTest
   test "l'écran de dépose offre la date d'ancrage et montre les décalages" do
     modele = @hub.todolist_templates.create!(name: "Plantation", creator: @user)
     modele.items.create!(title: "Commander les plants", due_offset_days: -7, position: 0)
+    _session, todoset = todoset_de_session_academy
 
-    get new_todoset_template_copy_path(@todoset)
+    get new_todoset_template_copy_path(todoset)
     assert_response :success
     assert_select "[data-testid=template-anchor]", 1
     assert_equal Date.current.to_s, css_select("[data-testid=template-anchor-field]").sole["value"]

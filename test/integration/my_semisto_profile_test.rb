@@ -21,7 +21,7 @@ class MySemistoProfileTest < ActionDispatch::IntegrationTest
   # ── Lecture ──────────────────────────────────────────────────────────────────
   test "an authenticated member sees the profile form" do
     sign_in_portal
-    get "/my/profile"
+    get "/my/profile", params: { ancienne: 1 }
     assert_response :success
     assert_select "[data-testid=profile-form]"
     assert_select "[data-testid=visibility-toggle]"
@@ -32,13 +32,13 @@ class MySemistoProfileTest < ActionDispatch::IntegrationTest
   # encadré de commentaires <!--email_off--> (anti-obfuscation Cloudflare).
   test "the profile wraps the email field in Cloudflare email_off comments" do
     sign_in_portal
-    get "/my/profile"
+    get "/my/profile", params: { ancienne: 1 }
     assert_response :success
     assert_match(/<!--email_off-->.*#{Regexp.escape(@member.email)}.*<!--\/email_off-->/m, response.body)
   end
 
   test "an unauthenticated visitor is redirected to the portal login" do
-    get "/my/profile"
+    get "/my/profile", params: { ancienne: 1 }
     assert_redirected_to "/my/login"
     patch "/my/profile", params: { member: { bio: "x" } }
     assert_redirected_to "/my/login"
@@ -65,7 +65,7 @@ class MySemistoProfileTest < ActionDispatch::IntegrationTest
   test "the profile shows first and last name fields, prefilled" do
     users(:one).update!(first_name: "Jeanne", last_name: "Dupont")
     sign_in_portal
-    get "/my/profile"
+    get "/my/profile", params: { ancienne: 1 }
     assert_select "input[name='member[first_name]'][value=Jeanne]"
     assert_select "input[name='member[last_name]'][value=Dupont]"
   end
@@ -110,7 +110,7 @@ class MySemistoProfileTest < ActionDispatch::IntegrationTest
   test "the bio field is a bold/italic-only rich editor" do
     @member.update_column(:bio, "Ligne un\nligne deux\n\nDeuxième paragraphe")
     sign_in_portal
-    get "/my/profile"
+    get "/my/profile", params: { ancienne: 1 }
     assert_select "lexxy-editor[data-testid=profile-bio][name='member[bio]']"
     assert_select "lexxy-toolbar [data-command]", count: 2
     assert_select "lexxy-toolbar [data-command=bold]"

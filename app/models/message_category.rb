@@ -43,9 +43,24 @@ class MessageCategory < ApplicationRecord
 
   # ── Parité interface ↔ API (2026-10-05) — les gestes de l'écran ──────────────
 
+  # « Nouvelles du mois » est réservée aux admins du hub (règle #1807) : la poser, la renommer ou la
+  # supprimer au QG touche l'accueil et la boîte de TOUS les membres. Les catégories n'étant pas des
+  # recordables, c'est ICI que la règle vit : l'écran v1 et l'API passent par les trois gestes
+  # ci-dessous, qui exigent `by:` (une personne, ou `SYSTEME` pour une graine ou un banc, sans garde).
+  class Reserved < StandardError; end
+  SYSTEME = :systeme
+
+  def self.garde_reservee!(bucket, name, by)
+    return if by == SYSTEME
+
+    raise Reserved if MySemisto::NouvellesDuMois.reservee_pour?(new(bucket: bucket, name: name), by)
+  end
+
   # Une nouvelle catégorie se range EN FIN de référentiel. Renvoie la catégorie,
-  # sauvée ou non : l'appelant lit ses erreurs (nom vide, doublon).
-  def self.append(bucket, attrs)
+  # sauvée ou non : l'appelant lit ses erreurs (nom vide, doublon). Lève `Reserved`
+  # pour « Nouvelles du mois » au QG, hors admin du hub.
+  def self.append(bucket, attrs, by:)
+    garde_reservee!(bucket, attrs.to_h.with_indifferent_access[:name], by)
     position = (where(bucket: bucket).maximum(:position) || -1) + 1
     category = new(attrs.to_h.merge(bucket: bucket, position: position))
     category.save
@@ -55,7 +70,10 @@ class MessageCategory < ApplicationRecord
   # Renommer : le miroir `messages.category` suit, sinon les messages
   # garderaient l'ancien mot et le référentiel mentirait. Renvoie le booléen
   # d'`update`.
-  def rename(attrs)
+  def rename(attrs, by:)
+    # Ni renommer cette catégorie si elle est réservée, ni en prendre le nom.
+    self.class.garde_reservee!(bucket, name_was, by)
+    self.class.garde_reservee!(bucket, attrs.to_h.with_indifferent_access.fetch(:name, name), by)
     return false unless update(attrs.to_h)
 
     messages.update_all(category: name)
@@ -64,7 +82,8 @@ class MessageCategory < ApplicationRecord
 
   # Supprimer : `dependent: :nullify` détache les messages ; on efface aussi le
   # miroir, sinon la pastille afficherait une catégorie qui n'existe plus.
-  def discard!
+  def discard!(by:)
+    self.class.garde_reservee!(bucket, name, by)
     messages.update_all(category: nil)
     destroy!
   end

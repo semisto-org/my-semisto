@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { LecteurNoteVocale } from "../messagerie/Pieces";
 import { GestesDeLElement } from "./GestesDeLElement";
 import { Link, useNavigate, useParams } from "react-router";
 import { ApiError } from "../../api/client";
@@ -11,7 +12,7 @@ import {
   useMettreALaCorbeille,
   type MessageDuProjet,
 } from "../../api/projectMessage";
-import { ouvrirRecording } from "../../lib/v1";
+import { LienCorbeille } from "./LienCorbeille";
 import { Avatar } from "../../ui/Avatar";
 import { ConfirmationEnLigne } from "../../ui/ConfirmationEnLigne";
 import { useAnnonceDArrivee } from "./annonceDArrivee";
@@ -24,13 +25,10 @@ import { Abonnes, Boosts, Commentaires, Lecteurs, corpsRiche, dateEtHeure, type 
 // archive ou met à la corbeille, comme le menu ••• de la v1. Déplacer, copier, mettre en
 // avant, lien public et historique viennent de `GestesDeLElement` (partagé) ;
 // « Vu par » se lit ici ; chaque commentaire a son menu ••• (modifier, réagir, signet, lien,
-// corbeille). Booster et clore les commentaires viennent du fil ; les notes vocales restent dans
-// l'ancienne version (lien toujours présent, avec ce qu'on y trouve).
+// corbeille). Booster, clore les commentaires et enregistrer une note vocale viennent du fil.
 
 const bouton =
-  "inline-flex min-h-11 items-center justify-center rounded-lg px-4 text-[15px] font-bold focus-visible:outline-2 focus-visible:outline-brand-600";
-const lienDiscret =
-  "inline-flex min-h-11 items-center px-2 text-sm text-loam-600 underline focus-visible:outline-2 focus-visible:outline-brand-600";
+  "inline-flex min-h-11 items-center justify-center rounded-full px-4 text-[15px] font-bold focus-visible:outline-2 focus-visible:outline-prune";
 
 // Le HTML rendu par ActionText, à la typographie de l'app. Ses titres arrivent
 // déjà abaissés sous ceux de la page (h2 dans le corps, h3 dans un commentaire).
@@ -81,12 +79,12 @@ export function Message() {
 
   return (
     <div className="flex max-w-[860px] flex-col gap-5 pb-10">
-      <nav aria-label="Fil d'Ariane" className="flex flex-wrap items-center gap-x-2 text-sm">
-        <Link to={retour} className="inline-flex min-h-11 items-center gap-1 font-bold text-brand-700 no-underline hover:underline focus-visible:outline-2 focus-visible:outline-brand-600">
+      <nav aria-label="Fil d'Ariane" className="flex flex-wrap items-center gap-x-2 text-sm print:hidden">
+        <Link to={retour} className="inline-flex min-h-11 items-center gap-1 font-bold text-prune no-underline hover:underline focus-visible:outline-2 focus-visible:outline-prune">
           <span aria-hidden="true">←</span>
           {donnees ? donnees.tableau.title : "Messages"}
         </Link>
-        {donnees && <span className="min-w-0 text-loam-600 [overflow-wrap:anywhere]">{donnees.projet.name}</span>}
+        {donnees && <span className="min-w-0 text-texte-discret [overflow-wrap:anywhere]">{donnees.projet.name}</span>}
       </nav>
 
       <p role="status" className="sr-only">
@@ -95,42 +93,36 @@ export function Message() {
 
       {introuvable ? (
         <>
-          <h1 ref={titre} tabIndex={-1} className="m-0 text-2xl font-black text-brand-600 focus:outline-none">
+          <h1 ref={titre} tabIndex={-1} className="m-0 text-2xl font-black text-encre focus:outline-none">
             Message introuvable
           </h1>
-          <p className="m-0 text-loam-700">
+          <p className="m-0 text-encre-douce">
             Ce message est introuvable, ou tu n'y as pas accès.{" "}
             <Link
               to={valide ? `/projets/${projetId}/messages` : "/projets"}
-              className="font-bold text-brand-700 underline focus-visible:outline-2 focus-visible:outline-brand-600"
+              className="font-bold text-prune underline focus-visible:outline-2 focus-visible:outline-prune"
             >
               {valide ? "Voir les messages du projet" : "Voir les projets"}
             </Link>
           </p>
-          {valide && (
-            <p className="m-0">
-              <a href={ouvrirRecording(msgId)} className={lienDiscret}>
-                Ouvrir dans l'ancienne version
-              </a>
-            </p>
-          )}
+          {valide && <LienCorbeille projetId={projetId} classe="font-bold text-prune underline focus-visible:outline-2 focus-visible:outline-prune" />}
         </>
       ) : donnees ? (
         <Page donnees={donnees} titre={titre} annoncer={annoncer} texte={texte} setTexte={setTexte} />
       ) : requete.isError ? (
         <>
-          <h1 ref={titre} tabIndex={-1} className="m-0 text-2xl font-black text-brand-600 focus:outline-none">
+          <h1 ref={titre} tabIndex={-1} className="m-0 text-2xl font-black text-encre focus:outline-none">
             Message
           </h1>
           <div role="alert" className="flex flex-wrap items-center gap-3">
             <p className="m-0">Impossible de charger le message.</p>
-            <button type="button" onClick={() => void requete.refetch().finally(() => titre.current?.focus())} className={`${bouton} bg-brand-600 text-white`}>
+            <button type="button" onClick={() => void requete.refetch().finally(() => titre.current?.focus())} className={`${bouton} bg-encre text-white`}>
               Réessayer
             </button>
           </div>
         </>
       ) : (
-        <p role="status" className="text-loam-500">
+        <p role="status" className="text-texte-discret">
           Chargement du message…
         </p>
       )}
@@ -157,32 +149,32 @@ function Page({ donnees, titre, annoncer, texte, setTexte }: PropsPage) {
   };
   return (
     <>
-      <article className="rounded-2xl border border-loam-200/70 bg-white p-5 shadow-sm sm:p-7">
+      <article className="rounded-2xl border border-encre/10 bg-white p-5 shadow-sm sm:p-7">
         <div className="flex flex-wrap items-center gap-2">
           {message.category && (
-            <span className="rounded-full bg-brand-50 px-2 py-0.5 text-xs font-bold text-brand-700 [overflow-wrap:anywhere]">{message.category.label}</span>
+            <span className="rounded-full bg-tuile-lavande px-2 py-0.5 text-xs font-bold text-prune [overflow-wrap:anywhere]">{message.category.label}</span>
           )}
-          {message.epingle && <span className="rounded-full bg-humus-50 px-2 py-0.5 text-xs font-bold text-humus-700">Épinglé</span>}
-          {message.status === "archived" && <span className="rounded-full bg-loam-100 px-2 py-0.5 text-xs font-bold text-loam-700">Archivé</span>}
+          {message.epingle && <span className="rounded-full bg-tuile-ble px-2 py-0.5 text-xs font-bold text-ton-attention">Épinglé</span>}
+          {message.status === "archived" && <span className="rounded-full bg-tuile-lavande px-2 py-0.5 text-xs font-bold text-encre-douce">Archivé</span>}
         </div>
-        <h1 ref={titre} tabIndex={-1} className="m-0 mt-2 text-[clamp(1.5rem,4.5vw,2rem)] font-black leading-tight text-loam-900 [overflow-wrap:anywhere] focus:outline-none">
+        <h1 ref={titre} tabIndex={-1} className="m-0 mt-2 text-[clamp(1.5rem,4.5vw,2rem)] font-black leading-tight text-encre [overflow-wrap:anywhere] focus:outline-none">
           {message.title}
         </h1>
-        <p className="m-0 mt-2 flex flex-wrap items-center gap-2 text-sm text-loam-600">
+        <p className="m-0 mt-2 flex flex-wrap items-center gap-2 text-sm text-texte-discret">
           <span aria-hidden="true">
             <Avatar name={auteur} size={28} />
           </span>
           <span className="[overflow-wrap:anywhere]">
-            <span className="font-bold text-loam-800">{auteur}</span> · <time dateTime={message.created_at}>{dateEtHeure(message.created_at)}</time>
+            <span className="font-bold text-encre">{auteur}</span> · <time dateTime={message.created_at}>{dateEtHeure(message.created_at)}</time>
           </span>
         </p>
 
         {message.body_html ? (
           <div className={`${corpsRiche} mt-4`} dangerouslySetInnerHTML={{ __html: message.body_html }} />
         ) : (
-          <p className="m-0 mt-4 italic text-loam-500">Ce message n'a pas de texte.</p>
+          <p className="m-0 mt-4 italic text-texte-discret">Ce message n'a pas de texte.</p>
         )}
-        {message.note_vocale && <p className="m-0 mt-3 text-sm text-loam-700">Ce message porte une note vocale : écoute-la dans l'ancienne version.</p>}
+        {message.note_vocale && <LecteurNoteVocale note={message.note_vocale} />}
 
         <Boosts boosts={donnees.boosts} cible={cible} annoncer={annoncer} />
 
@@ -194,12 +186,6 @@ function Page({ donnees, titre, annoncer, texte, setTexte }: PropsPage) {
       {donnees.projet.writable && <Gestes donnees={donnees} titre={titre} annoncer={annoncer} />}
 
       <GestesDeLElement recordingId={message.id} hubId={donnees.projet.hub_id} annoncer={annoncer} nom="ce message" />
-
-      <p className="m-0 flex justify-end">
-        <a href={ouvrirRecording(message.id)} className={lienDiscret}>
-          Ouvrir dans l'ancienne version : modifier ou retirer un commentaire, y réagir, notes vocales, qui l'a lu, références
-        </a>
-      </p>
 
       <Commentaires cible={cible} annoncer={annoncer} texte={texte} setTexte={setTexte} />
     </>
@@ -248,11 +234,11 @@ function Gestes({ donnees, titre, annoncer }: { donnees: MessageDuProjet; titre:
   };
 
   return (
-    <div className="flex flex-col gap-2">
+    <div className="flex flex-col gap-2 print:hidden">
       <ul aria-label="Gestes sur le message" className="m-0 flex list-none flex-wrap items-center gap-2 p-0">
         {donnees.edit && (
           <li>
-            <Link to={`/projets/${projet.id}/messages/${message.id}/modifier`} className={`${bouton} bg-white text-brand-800 no-underline ring-1 ring-inset ring-brand-300`}>
+            <Link to={`/projets/${projet.id}/messages/${message.id}/modifier`} className={`${bouton} bg-white text-encre no-underline ring-1 ring-inset ring-prune/40`}>
               Modifier
             </Link>
           </li>
@@ -269,7 +255,7 @@ function Gestes({ donnees, titre, annoncer }: { donnees: MessageDuProjet; titre:
                 onError: (e) => echec(e, "L'épinglage n'a pas pu être enregistré."),
               });
             }}
-            className={`${bouton} bg-white text-brand-800 ring-1 ring-inset ring-brand-300 aria-disabled:opacity-60`}
+            className={`${bouton} bg-white text-encre ring-1 ring-inset ring-prune/40 aria-disabled:opacity-60`}
           >
             {message.epingle ? "Désépingler" : "Épingler"}
           </button>
@@ -288,7 +274,7 @@ function Gestes({ donnees, titre, annoncer }: { donnees: MessageDuProjet; titre:
                 },
               );
             }}
-            className={`${bouton} bg-white text-brand-800 ring-1 ring-inset ring-brand-300 aria-disabled:opacity-60`}
+            className={`${bouton} bg-white text-encre ring-1 ring-inset ring-prune/40 aria-disabled:opacity-60`}
           >
             {archive ? "Restaurer" : "Archiver"}
           </button>
@@ -299,7 +285,7 @@ function Gestes({ donnees, titre, annoncer }: { donnees: MessageDuProjet; titre:
             type="button"
             aria-expanded={confirmer}
             onClick={() => setConfirmer(true)}
-            className={`${bouton} bg-white text-red-800 ring-1 ring-inset ring-red-200`}
+            className={`${bouton} bg-white text-alerte ring-2 ring-inset ring-alerte`}
           >
             Mettre à la corbeille
           </button>
@@ -329,7 +315,7 @@ function Gestes({ donnees, titre, annoncer }: { donnees: MessageDuProjet; titre:
         />
       )}
       {erreur && (
-        <p key={nErreur} role="alert" className="m-0 text-sm font-bold text-red-700">
+        <p key={nErreur} role="alert" className="m-0 text-sm font-bold text-alerte">
           {erreur}
         </p>
       )}

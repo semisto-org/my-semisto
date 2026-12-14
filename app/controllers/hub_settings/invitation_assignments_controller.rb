@@ -11,9 +11,8 @@ module HubSettings
       @users = invited_users
       return redirect_to hub_settings_people_path if @users.empty?
 
-      # Les projets où l'on peut mettre quelqu'un : ACTIFS et non-modèles. Un
-      # projet archivé ou un modèle ne sont pas des endroits où l'on travaille.
-      @projects = current_hub.projects.active.where(is_template: false).order(:name)
+      # L'étape « dans quels projets ? » est celle de l'écran React (`?affecter=`), pour les seuls membres du hub.
+      redirige_vers_react(user_ids: @users.map(&:id).join(","))
     end
 
     def create

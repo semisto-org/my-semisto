@@ -18,10 +18,6 @@ class AdministratioContributionTest < ActionDispatch::IntegrationTest
     end
     revenue = @hub.revenues.order(:id).last
     assert_equal 1_250, revenue.contribution_cents
-
-    get administratio_revenues_path
-    assert_response :success
-    assert_select "[data-testid=revenue-contribution-cell]", /12,50/
   end
 
   test "une contribution supérieure au TTC est refusée avec un message" do

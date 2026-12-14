@@ -4,6 +4,8 @@ require "test_helper"
 # demande, le vendeur accepte (le stock est réservé) ou refuse, puis l'acheteur
 # confirme « Reçu » : les Semos partent, ou le don à Semisto se paie en ligne.
 class MarketplaceOrdersTest < ActionDispatch::IntegrationTest
+  include PortailSurHoteDedie
+
   include ActionMailer::TestHelper
 
   setup do

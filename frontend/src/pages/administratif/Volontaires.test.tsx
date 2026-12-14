@@ -314,7 +314,8 @@ describe("Administratif, Volontaires", () => {
     });
     const router = renderPage("/administratif/volontaires?forfait=1");
     const tiroir = await trouverDialogue("Enregistrer un défraiement forfaitaire");
-    fireEvent.change(within(tiroir).getByLabelText("Membre"), { target: { value: "2" } });
+    fireEvent.change(within(tiroir).getByRole("combobox", { name: "Membre" }), { target: { value: "tom" } });
+    fireEvent.click(await within(tiroir).findByRole("option", { name: "Tom Exemple" }));
     expect(within(tiroir).queryByLabelText(/Nom \(si pas membre\)/)).toBeNull();
     fireEvent.change(within(tiroir).getByLabelText("Jours"), { target: { value: "2" } });
     expect(within(tiroir).getByTestId("plafond-jour").textContent).toMatch(/Plafond pour 2 jours : 88,04\s?€/);

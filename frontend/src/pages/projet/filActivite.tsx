@@ -14,9 +14,9 @@ export type JourDuFil = JourActivite | JourDuHub;
 type JourCommun = { date: string; suite: boolean };
 
 export const bouton =
-  "inline-flex min-h-11 items-center justify-center rounded-lg px-4 text-[15px] font-bold focus-visible:outline-2 focus-visible:outline-brand-600";
+  "inline-flex min-h-11 items-center justify-center rounded-full px-4 text-[15px] font-bold focus-visible:outline-2 focus-visible:outline-prune";
 const lienLigne =
-  "flex min-h-11 min-w-0 flex-col justify-center rounded-lg px-2 py-1.5 no-underline hover:bg-loam-50 focus-visible:outline-2 focus-visible:outline-brand-600";
+  "flex min-h-11 min-w-0 flex-col justify-center rounded-lg px-2 py-1.5 no-underline hover:bg-survol-liste focus-visible:outline-2 focus-visible:outline-prune";
 
 // Deux tranches d'une même journée : les lignes se recollent, un objet touché
 // des deux côtés de la frontière gardant sa première occurrence ; pour le hub,
@@ -91,9 +91,9 @@ export function FilDeJours({
 
   if (jours.length === 0) {
     return (
-      <section aria-label={etiquette} className="rounded-2xl border border-loam-200 bg-white px-5 py-6">
-        <h2 className="m-0 text-base font-bold text-loam-900">{vide.titre}</h2>
-        <p className="m-0 mt-1 text-sm text-loam-600">{vide.texte}</p>
+      <section aria-label={etiquette} className="rounded-2xl border border-encre/10 bg-white px-5 py-6">
+        <h2 className="m-0 text-base font-bold text-encre">{vide.titre}</h2>
+        <p className="m-0 mt-1 text-sm text-texte-discret">{vide.texte}</p>
       </section>
     );
   }
@@ -106,7 +106,7 @@ export function FilDeJours({
         ))}
       </div>
       {echec && (
-        <p role="alert" className="m-0 text-loam-700">
+        <p role="alert" className="m-0 text-encre-douce">
           Impossible de charger la suite du fil.
         </p>
       )}
@@ -121,7 +121,7 @@ export function FilDeJours({
               // En cas d'échec, le focus reste sur « Voir plus ».
               void voirPlus().then((attendu) => attendu !== null && setAFocaliser({ rang: avant, attendu }));
             }}
-            className={`${bouton} border border-loam-900/15 bg-white text-brand-700 aria-disabled:cursor-wait`}
+            className={`${bouton} border border-encre/14 bg-white text-prune aria-disabled:cursor-wait`}
           >
             Voir plus
           </button>
@@ -141,17 +141,17 @@ function Jour({ jour }: { jour: JourDuFil }) {
   return (
     <div className="flex flex-col gap-3" data-testid="jour">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-        <h2 data-jour tabIndex={-1} className="m-0 text-lg font-bold text-loam-900 first-letter:uppercase focus-visible:outline-2 focus-visible:outline-brand-600">
+        <h2 data-jour tabIndex={-1} className="m-0 text-lg font-bold text-encre first-letter:uppercase focus-visible:outline-2 focus-visible:outline-prune">
           {dateLongue(jour.date)}
         </h2>
         {jour.silence > 0 && (
-          <span className="text-sm text-loam-500">
+          <span className="text-sm text-texte-discret">
             Aucune activité pendant {jour.silence} jour{jour.silence > 1 ? "s" : ""}
           </span>
         )}
         {jour.actifs > 0 && (
           <span className="ml-auto flex items-center gap-2">
-            <span className="text-sm text-loam-500">
+            <span className="text-sm text-texte-discret">
               {jour.actifs} personne{jour.actifs > 1 ? "s" : ""} active{jour.actifs > 1 ? "s" : ""}
             </span>
             <span aria-hidden="true" className="flex -space-x-1.5">
@@ -167,16 +167,16 @@ function Jour({ jour }: { jour: JourDuFil }) {
 
       {"projets" in jour ? (
         jour.projets.length === 0 ? (
-          <p className="m-0 text-sm text-loam-500">Rien d'autre n'a bougé dans My Semisto ce jour-là.</p>
+          <p className="m-0 text-sm text-texte-discret">Rien d'autre n'a bougé dans My Semisto ce jour-là.</p>
         ) : (
           jour.projets.map((p) => (
             <section key={p.id} aria-label={p.name} className="flex flex-col gap-1">
-              <h3 className="m-0 text-sm font-bold text-loam-800 [overflow-wrap:anywhere]">
-                <Link to={`/projets/${p.id}`} className="inline-flex min-h-11 items-center gap-2 text-loam-800 no-underline hover:underline focus-visible:outline-2 focus-visible:outline-brand-600">
+              <h3 className="m-0 text-sm font-bold text-encre [overflow-wrap:anywhere]">
+                <Link to={`/projets/${p.id}`} className="inline-flex min-h-11 items-center gap-2 text-encre no-underline hover:underline focus-visible:outline-2 focus-visible:outline-prune">
                   <span aria-hidden="true" className="h-2.5 w-2.5 flex-none rounded-full" style={{ background: p.pole?.color ?? "#5b5781" }} />
                   {p.starred && (
                     <>
-                      <span aria-hidden="true" className="flex-none text-humus-500">★</span>
+                      <span aria-hidden="true" className="flex-none text-ton-attention">★</span>
                       <span className="sr-only">Projet étoilé</span>
                     </>
                   )}
@@ -188,7 +188,7 @@ function Jour({ jour }: { jour: JourDuFil }) {
           ))
         )
       ) : jour.lignes.length === 0 ? (
-        <p className="m-0 text-sm text-loam-500">Rien d'autre n'a bougé dans My Semisto ce jour-là.</p>
+        <p className="m-0 text-sm text-texte-discret">Rien d'autre n'a bougé dans My Semisto ce jour-là.</p>
       ) : (
         <Lignes lignes={jour.lignes} />
       )}
@@ -198,7 +198,7 @@ function Jour({ jour }: { jour: JourDuFil }) {
 
 function Lignes({ lignes }: { lignes: LigneActivite[] }) {
   return (
-    <ul className="m-0 flex list-none flex-col gap-1 rounded-xl border border-loam-200 bg-white p-2">
+    <ul className="m-0 flex list-none flex-col gap-1 rounded-xl border border-encre/10 bg-white p-2">
       {lignes.map((l) => (
         <li key={l.id}>
           <Ligne ligne={l} />
@@ -210,22 +210,22 @@ function Lignes({ lignes }: { lignes: LigneActivite[] }) {
 
 function Pointage({ pointage }: { pointage: PointageDuJour }) {
   return (
-    <div className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-2xl border border-humus-200/70 bg-humus-50/60 px-4 py-3">
-      <span className="text-xs font-bold uppercase tracking-[0.12em] text-humus-700">Pointage</span>
+    <div className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-2xl border border-ton-attention/20 bg-tuile-ble/60 px-4 py-3">
+      <span className="text-xs font-bold uppercase tracking-[0.12em] text-ton-attention">Pointage</span>
       <ul className="m-0 flex list-none flex-wrap gap-2 p-0">
         {pointage.lignes.map((l) => (
-          <li key={l.id} title={l.name} className="inline-flex items-center gap-1.5 rounded-full bg-white/80 py-1 pl-1 pr-2.5 text-sm ring-1 ring-inset ring-humus-200/80">
+          <li key={l.id} title={l.name} className="inline-flex items-center gap-1.5 rounded-full bg-white/80 py-1 pl-1 pr-2.5 text-sm ring-1 ring-inset ring-ton-attention/20">
             <span aria-hidden="true">
               <Avatar name={l.name} size={24} />
             </span>
-            <span className="font-medium text-loam-700 [overflow-wrap:anywhere]">{l.first_name}</span>
-            <span className="font-bold text-humus-700">{l.heures_label}</span>
+            <span className="font-medium text-encre-douce [overflow-wrap:anywhere]">{l.first_name}</span>
+            <span className="font-bold text-ton-attention">{l.heures_label}</span>
           </li>
         ))}
       </ul>
       <p className="m-0 flex items-baseline gap-1.5 sm:ml-auto">
-        <span className="text-2xl font-bold leading-none text-humus-700">{pointage.total_label}</span>
-        <span className="text-xs font-semibold uppercase tracking-[0.1em] text-loam-500">au total</span>
+        <span className="text-2xl font-bold leading-none text-ton-attention">{pointage.total_label}</span>
+        <span className="text-xs font-semibold uppercase tracking-[0.1em] text-texte-discret">au total</span>
       </p>
     </div>
   );
@@ -246,7 +246,7 @@ function Lien({ lien, children }: { lien: LienActivite; children: ReactNode }) {
 function Ligne({ ligne }: { ligne: LigneActivite }) {
   if (ligne.genre === "geste") {
     return (
-      <p className="m-0 flex min-h-11 items-center px-2 py-1.5 text-sm text-loam-800 [overflow-wrap:anywhere]">
+      <p className="m-0 flex min-h-11 items-center px-2 py-1.5 text-sm text-encre [overflow-wrap:anywhere]">
         <span>
           {ligne.acteur && <strong className="font-semibold">{ligne.acteur} </strong>}
           {ligne.texte}
@@ -257,8 +257,8 @@ function Ligne({ ligne }: { ligne: LigneActivite }) {
   if (ligne.genre === "repli") {
     return (
       <Lien lien={ligne.lien}>
-        <span className="text-sm font-bold text-loam-900 [overflow-wrap:anywhere]">{ligne.texte}</span>
-        <span className="text-xs text-loam-500 [overflow-wrap:anywhere]">{ligne.acteurs}</span>
+        <span className="text-sm font-bold text-encre [overflow-wrap:anywhere]">{ligne.texte}</span>
+        <span className="text-xs text-texte-discret [overflow-wrap:anywhere]">{ligne.acteurs}</span>
       </Lien>
     );
   }
@@ -266,15 +266,15 @@ function Ligne({ ligne }: { ligne: LigneActivite }) {
   return (
     <Lien lien={ligne.lien}>
       <span className="text-sm [overflow-wrap:anywhere]">
-        <span className="font-bold text-loam-900">{ligne.titre ?? ligne.type}</span>
+        <span className="font-bold text-encre">{ligne.titre ?? ligne.type}</span>
         {ligne.titre && (
           <>
             {" "}
-            <span className="text-xs text-loam-500">· {ligne.type}</span>
+            <span className="text-xs text-texte-discret">· {ligne.type}</span>
           </>
         )}
       </span>
-      {detail && <span className="text-xs text-loam-600 [overflow-wrap:anywhere]">{detail}</span>}
+      {detail && <span className="text-xs text-texte-discret [overflow-wrap:anywhere]">{detail}</span>}
     </Lien>
   );
 }

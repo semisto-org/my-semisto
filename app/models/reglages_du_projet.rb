@@ -6,9 +6,10 @@
 # un réglage : la garde est `Project#manageable_by?` (admin du hub ou « Admin
 # du projet »), lue par le contrôleur avant de rendre quoi que ce soit.
 #
-# - le nom et la description (le HTML source que l'éditeur reprend ; une
-#   description qui porte des pièces jointes ne s'édite pas ici, comme un
-#   message) ;
+# - le nom et la description (le HTML source que l'éditeur reprend, fichiers
+#   joints compris ; une description que l'éditeur ne sait pas relire, un
+#   tableau par exemple, ne s'édite pas ici : elle se lit, assainie, avec le
+#   lien vers la v1) ;
 # - l'accès (`invite_only` / `all_access`) ;
 # - les outils : les onglets de la v1 (`Project#settings_tools`), chacun
 #   affiché ou masqué ;
@@ -35,20 +36,34 @@ class ReglagesDuProjet
         hq: projet.hq?,
         archived: projet.status == "archived",
         description_editable: description_editable?,
-        description_html: (description_html if description_editable?),
+        description_html: description_html,
+        description_source_html: (source_html_avec_pieces(projet.description) if description_editable?),
         starts_on: projet.starts_on&.iso8601,
         ends_on: projet.ends_on&.iso8601,
         nova_watch: projet.nova_watch,
         pole_id: projet.pole_id,
+        folder_id: projet.folder_id,
         image_url: image_url
       },
+      dossiers: hub.folders.ordered.map { |f| { id: f.id, name: f.name } },
       poles: hub.poles.where(enabled: true).order(:position).map { |po| { id: po.id, label: po.label } },
       outils: outils,
+      outils_hors_onglets: outils_hors_onglets,
       ajoutables: ajoutables(outils),
       peut_archiver: !(projet.hq? || projet.builder?),
       peut_jeter: admin_du_hub? && !(projet.hq? || projet.builder?),
       corbeille_jours: TrashPurgeJob::RETENTION.in_days.to_i
     }
+  end
+
+  # Les outils qui ont leurs réglages d'instance sans être un onglet (`Tool::OFF_DOCK_KINDS`,
+  # `Tool::OFF_TAB_KINDS`) : le Chat et le Calendrier.
+  HORS_ONGLETS = (Tool::OFF_DOCK_KINDS + Tool::OFF_TAB_KINDS).freeze
+
+  # L'écran React « Réglages de l'outil » sait-il montrer cet outil ? Un onglet du
+  # projet, ou le Chat et le Calendrier. Sinon la page v1 de `tools#edit` reste servie.
+  def self.regle_en_react?(projet, outil, hub)
+    HORS_ONGLETS.include?(outil.kind) || projet.settings_tools(hub).exists?(id: outil.id)
   end
 
   # Les outils qui s'ajoutent depuis l'écran : ceux que la v1 propose dans
@@ -61,21 +76,30 @@ class ReglagesDuProjet
   private
 
   def outils
-    @outils ||= projet.settings_tools(hub).map do |t|
-      { id: t.id, kind: t.kind, name: t.display_name, enabled: t.enabled,
-        custom_name: t.name.to_s, default_name: t.default_name,
-        url: (t.url if t.url_kind?), removable: t.removable?,
-        # Les réglages propres à l'instance (`tools#edit` en v1, #808 / #825) :
-        # l'adresse et le libellé d'un lien externe ou d'une carte du Designer,
-        # la phrase d'un lien externe, et les cases que le modèle déclare pour ce
-        # type (`Tool::SETTING_DEFAULTS`) avec leurs libellés.
-        url_kind: t.url_kind?,
-        description: (t.description.to_s if t.kind == "external_link"),
-        reglages: t.setting_keys.map do |cle|
-          { cle: cle, actif: t.setting(cle) != false,
-            libelle: I18n.t("tool_settings.#{cle}.label"), aide: I18n.t("tool_settings.#{cle}.hint") }
-        end }
-    end
+    @outils ||= projet.settings_tools(hub).map { |t| outil_json(t) }
+  end
+
+  # Le Chat (ses salons) et le Calendrier : hors des onglets, donc hors de la
+  # liste ci-dessus, mais leurs réglages (`tools#edit` en v1 : nom, case propre
+  # au type, retrait d'une instance vide) sont ceux de n'importe quel outil.
+  def outils_hors_onglets
+    @outils_hors_onglets ||= projet.tools.where(kind: HORS_ONGLETS).ordered.map { |t| outil_json(t) }
+  end
+
+  def outil_json(t)
+    { id: t.id, kind: t.kind, name: t.display_name, enabled: t.enabled,
+      custom_name: t.name.to_s, default_name: t.default_name,
+      url: (t.url if t.url_kind?), removable: t.removable?,
+      # Les réglages propres à l'instance (`tools#edit` en v1, #808 / #825) :
+      # l'adresse et le libellé d'un lien externe ou d'une carte du Designer,
+      # la phrase d'un lien externe, et les cases que le modèle déclare pour ce
+      # type (`Tool::SETTING_DEFAULTS`) avec leurs libellés.
+      url_kind: t.url_kind?,
+      description: (t.description.to_s if t.kind == "external_link"),
+      reglages: t.setting_keys.map do |cle|
+        { cle: cle, actif: t.setting(cle) != false,
+          libelle: I18n.t("tool_settings.#{cle}.label"), aide: I18n.t("tool_settings.#{cle}.hint") }
+      end }
   end
 
   # L'image du projet (`projects#edit` en v1, ISC-596) : la variante carrée que
@@ -96,8 +120,11 @@ class ReglagesDuProjet
   end
 
   # La description passe par l'éditeur de l'écran seulement s'il sait la
-  # relire (`EditeurRiche`) ; sinon elle se modifie dans l'ancienne version.
-  def description_editable? = EditeurRiche.relisible?(projet.description)
+  # relire, fichiers joints compris (`EditeurRiche`) ; sinon elle se modifie
+  # dans l'ancienne version.
+  def description_editable? = EditeurRiche.relisible_avec_pieces?(projet.description)
+
+  def source_html_avec_pieces(rich_text) = CorpsRicheAvecPieces.source_html(rich_text)
 
   def description_html = ActionController::Base.helpers.sanitize(projet.description&.body&.to_html.to_s)
 

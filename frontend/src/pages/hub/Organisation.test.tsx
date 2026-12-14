@@ -65,13 +65,13 @@ const TYPES: ReglagesTypesReunion = {
   ...CADRE,
   types: [
     {
-      id: 4, nom: "Semisto Day", description: "La réunion mensuelle", appel_sujets: true, rappel_organisateurs: false, reunions: 2, page: "/meeting_types/4",
+      id: 4, nom: "Semisto Day", description: "La réunion mensuelle", appel_sujets: true, rappel_organisateurs: false, reunions: 2, page: "/app/meetings/types/4",
       liens: [
         { id: 11, libelle: "Dossier", url: "/projects", interne: true },
         { id: 12, libelle: "Visio", url: "https://visio.exemple.org/semisto", interne: false },
       ],
     },
-    { id: 5, nom: "Pépinière", description: "", appel_sujets: false, rappel_organisateurs: false, reunions: 0, page: "/meeting_types/5", liens: [] },
+    { id: 5, nom: "Pépinière", description: "", appel_sujets: false, rappel_organisateurs: false, reunions: 0, page: "/app/meetings/types/5", liens: [] },
   ],
 };
 
@@ -286,7 +286,7 @@ describe("Réglages du hub : Types de réunion", () => {
     const day = carte("Semisto Day");
     expect(day).toHaveTextContent("2 réunions");
     expect(day).toHaveTextContent("Appel à sujets");
-    expect(within(day).getByRole("link", { name: "Voir la page du type" })).toHaveAttribute("href", "/meeting_types/4");
+    expect(within(day).getByRole("link", { name: "Voir la page du type" })).toHaveAttribute("href", "/meetings/types/4");
     const liens = within(day).getAllByRole("link", { name: /Dossier|Visio/ });
     expect(liens.map((l) => l.textContent)).toEqual(["Dossier", "Visio (s'ouvre dans un nouvel onglet)"]);
     expect(liens[1]).toHaveAttribute("target", "_blank");
@@ -360,7 +360,7 @@ describe("Réglages du hub : Types de réunion", () => {
         "POST /api/v1/meeting_types": [
           { meeting_type: { id: 6 } },
           201,
-          (e) => e.types.push({ id: 6, nom: "Conseil", description: "", appel_sujets: false, rappel_organisateurs: true, reunions: 0, page: "/meeting_types/6", liens: [] }),
+          (e) => e.types.push({ id: 6, nom: "Conseil", description: "", appel_sujets: false, rappel_organisateurs: true, reunions: 0, page: "/app/meetings/types/6", liens: [] }),
         ],
         "DELETE /api/v1/meeting_types/4": [{}, 204, (e) => e.types.splice(0, 1)],
       },

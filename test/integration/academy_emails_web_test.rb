@@ -84,7 +84,7 @@ class AcademyEmailsWebTest < ActionDispatch::IntegrationTest
   # ── 6. « EMAILS REÇUS » ET LE RENVOI (ISC-857) ──────────────────────────────
 
   test "l'inscription porte le bloc « Emails reçus » et le lien vers le journal" do
-    get edit_participant_path(@ada)
+    get edit_participant_path(@ada, ancienne: 1)
     assert_response :success
     assert_select "[data-testid=registration-emails]"
     assert_select "[data-testid=registration-email-row]", 2
@@ -93,9 +93,9 @@ class AcademyEmailsWebTest < ActionDispatch::IntegrationTest
   end
 
   test "une inscription sans aucun envoi le dit" do
-    get edit_participant_path(@bruno)
+    get edit_participant_path(@bruno, ancienne: 1)
     AcademyEmailDelivery.delete_all
-    get edit_participant_path(@bruno)
+    get edit_participant_path(@bruno, ancienne: 1)
     assert_select "[data-testid=registration-emails-none]", text: I18n.t("training.emails.received_none")
   end
 
@@ -149,7 +149,7 @@ class AcademyEmailsWebTest < ActionDispatch::IntegrationTest
   test "une inscription sans e-mail n'offre pas le renvoi, et le refuse si on le force" do
     sans_email = inscrire!("Chloé", nil)
 
-    get edit_participant_path(sans_email)
+    get edit_participant_path(sans_email, ancienne: 1)
     assert_select "[data-testid=resend-confirmation]", 0
 
     assert_no_enqueued_emails do

@@ -6,6 +6,10 @@ class RetrospectivesController < ApplicationController
 
   def new
     @board = visible_recording!("RetrospectiveBoard", params[:retrospective_board_id])
+    # Le formulaire vit dans l'app React (`RedirectionReact`), sauf pour une session Academy ou un
+    # outil éteint : la page v1 reste alors servie.
+    return if redirige_recording_vers_react(@board)
+
     @members = @board.bucket.assignable_users.reject(&:ai?)
   end
 
@@ -19,6 +23,10 @@ class RetrospectivesController < ApplicationController
 
   def show
     @recording = visible_recording!("Retrospective", params[:id])
+    # La rétrospective guidée vit dans l'app React (`RedirectionReact`), sauf pour une session
+    # Academy ou un outil éteint : la page v1 reste alors servie. Le tableau est celui de la rétro.
+    return if redirige_recording_vers_react(@recording, board: @recording.parent_id)
+
     @retro = @recording.recordable
     @project = @recording.bucket
     @members = @project.assignable_users.reject(&:ai?)

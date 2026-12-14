@@ -114,6 +114,7 @@ fr:
         decline: "Proposition déclinée : l'auteur est prévenu."
         published: "Carnet publié : les membres peuvent le lire, l'auteur est prévenu."
         pdf_required: "Dépose le carnet mis en forme (PDF) pour le publier."
+        pdf_invalid: "Ce fichier n'est pas un PDF : dépose le carnet mis en forme au format PDF."
         not_your_role: "Ce geste revient à un autre rôle de l'équipe éditoriale."
         stale: "La proposition a changé d'étape entre-temps : recharge l'atelier."
     requests:

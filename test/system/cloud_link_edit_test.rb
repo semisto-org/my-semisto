@@ -23,7 +23,7 @@ class CloudLinkEditTest < ApplicationSystemTestCase
   end
 
   test "corriger l'URL d'un lien fait apparaître la pastille de son service" do
-    visit vault_path(@vault)
+    visit vault_path(@vault, ancienne: 1)
     assert_no_selector "[data-testid=cloud-service-badge]"
 
     visit edit_cloud_link_path(@lien)
@@ -33,11 +33,12 @@ class CloudLinkEditTest < ApplicationSystemTestCase
     page.save_screenshot(Rails.root.join("tmp", "screenshots", "817-editer-un-lien-cloud-desktop.png").to_s)
     js_submit "[data-testid=cloud-link-submit]"
 
-    assert_selector "h1", text: "Tableur de suivi 2027"
-    assert_selector "[data-testid=cloud-service-badge]"
+    # L'enregistrement ramène à la page du lien, qui est celle de l'app React.
+    assert_current_path %r{/app/projets/\d+/documents/lien/\d+}, wait: ATTENTE_SERVEUR
+    assert_selector "h1", text: "Tableur de suivi 2027", wait: ATTENTE_SERVEUR
 
     # Et la pastille suit jusque dans la liste du coffre.
-    visit vault_path(@vault)
+    visit vault_path(@vault, ancienne: 1)
     assert_selector "[data-testid=cloud-service-badge]"
     page.save_screenshot(Rails.root.join("tmp", "screenshots", "817-pastille-service-coffre-desktop.png").to_s)
 

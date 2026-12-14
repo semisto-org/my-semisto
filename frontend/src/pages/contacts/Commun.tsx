@@ -14,9 +14,9 @@ export function useLentilleContacts(): boolean | null {
 }
 
 export function ArianeContacts({ etapes = [], courant }: { etapes?: { libelle: string; url: string }[]; courant: string }) {
-  const lien = `inline-flex min-h-11 items-center font-bold text-brand-700 underline ${focus}`;
+  const lien = `inline-flex min-h-11 items-center font-bold text-prune underline ${focus}`;
   return (
-    <nav aria-label="Fil d'Ariane" className="text-sm text-loam-600">
+    <nav aria-label="Fil d'Ariane" className="text-sm text-texte-discret">
       <ol className="m-0 flex list-none flex-wrap items-center gap-x-2 p-0">
         <li>
           <Link to="/contacts" className={lien}>
@@ -43,8 +43,8 @@ export function ArianeContacts({ etapes = [], courant }: { etapes?: { libelle: s
 export function MessageContacts({ titre, children }: { titre: string; children: ReactNode }) {
   return (
     <div role="alert" className={`${carte} p-6`}>
-      <h2 className="m-0 text-xl font-black text-brand-800">{titre}</h2>
-      <p className="mb-0 mt-2 text-loam-700">{children}</p>
+      <h2 className="m-0 text-xl font-black text-encre">{titre}</h2>
+      <p className="mb-0 mt-2 text-encre-douce">{children}</p>
     </div>
   );
 }

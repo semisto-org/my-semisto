@@ -20,14 +20,14 @@ class HomeRecentsTest < ActionDispatch::IntegrationTest
     project = Project.create!(hub: @hub, name: "Verger", kind: "circle", access: "all_access", creator: @user)
 
     assert_difference "ProjectVisit.count", 1 do
-      get project_path(project)
+      get project_path(project, ancienne: 1)
       assert_response :success
     end
 
     premiere = ProjectVisit.find_by!(user: @user, project: project).visited_at
     travel 10.minutes do
       assert_no_difference "ProjectVisit.count" do
-        get project_path(project)
+        get project_path(project, ancienne: 1)
       end
     end
     assert_operator ProjectVisit.find_by!(user: @user, project: project).visited_at, :>, premiere
@@ -41,7 +41,7 @@ class HomeRecentsTest < ActionDispatch::IntegrationTest
     project = Project.create!(hub: @hub, name: "Prairie", kind: "circle", access: "all_access", creator: users(:two))
 
     assert_no_difference "ProjectMembership.count" do
-      get project_path(project)
+      get project_path(project, ancienne: 1)
       assert_response :success
     end
   end
@@ -57,7 +57,7 @@ class HomeRecentsTest < ActionDispatch::IntegrationTest
       ProjectVisit.create!(user: @user, project: p, visited_at: (11 - i).hours.ago)
     end
 
-    get root_path
+    get root_path(ancienne: 1)
     assert_response :success
 
     assert_select "[data-testid=home-recents]", 1 do |(grille)|
@@ -74,7 +74,7 @@ class HomeRecentsTest < ActionDispatch::IntegrationTest
     ProjectVisit.create!(user: @user, project: visite, visited_at: 1.day.ago)
     jamais = Project.create!(hub: @hub, name: "Cree a l'instant", kind: "circle", access: "all_access", creator: @user)
 
-    get root_path
+    get root_path(ancienne: 1)
 
     assert_select "[data-testid=home-recents]", 1 do |(grille)|
       hrefs = css_select(grille, "a[href^='/projects/']").map { |a| a["href"] }

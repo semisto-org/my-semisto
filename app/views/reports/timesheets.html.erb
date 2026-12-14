@@ -7,6 +7,7 @@
 <%= render "reports/nav", current: :timesheets %>
 
 <%= form_with url: timesheets_report_path, method: :get, class: "mt-6 flex flex-wrap items-end gap-2" do %>
+  <%= hidden_field_tag :ancienne, params[:ancienne] if params[:ancienne].present? %>
   <label class="text-xs text-loam-500">
     <span class="block"><%= t("ui.report_from") %></span>
     <%= date_field_tag :from, @from, class: "input-sm", data: { testid: "from-date" } %>

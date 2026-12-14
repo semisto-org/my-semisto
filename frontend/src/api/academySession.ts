@@ -56,6 +56,9 @@ export type Inscription = {
 export type PageSession = {
   id: number;
   lecture: boolean;
+  // Un outil Participants posé sur un projet qui n'est pas une session Academy : son projet et son titre.
+  // Null pour une session ; ce qui est propre à une session (parcours, onglets, prix, lien public) est alors neutre.
+  outil?: { projet: { id: number; nom: string }; titre: string } | null;
   session: {
     projet_id: number;
     nom: string;
@@ -99,10 +102,13 @@ export type PageSession = {
   } | null;
 };
 
-export function usePageSession(id: string | undefined) {
+// `outil` : la liste d'un outil Participants hors session (`/my/participant_lists/:id`), même forme, même clé de cache
+// (l'id est celui du recording de la liste) : les gestes relisent la page de la même façon.
+export function usePageSession(id: string | undefined, outil = false) {
   return useQuery({
     queryKey: ["academy", "session", id],
-    queryFn: ({ signal }) => api<{ academy_session: PageSession }>(`/my/academy/sessions/${encodeURIComponent(id ?? "")}`, { signal }).then((r) => r.academy_session),
+    queryFn: ({ signal }) =>
+      api<{ academy_session: PageSession }>(`/my/${outil ? "participant_lists" : "academy/sessions"}/${encodeURIComponent(id ?? "")}`, { signal }).then((r) => r.academy_session),
     enabled: !!id && /^\d+$/.test(id),
     retry: false,
   });

@@ -48,7 +48,7 @@ class LeaveRemoveWebTest < ActionDispatch::IntegrationTest
     # #1170 — ce qui est PERDU, c'est l'écriture. Depuis le 2026-09-09 la page se
     # lit encore (« pas de projet secret »), en lecture seule et sans un geste.
     project.update!(access: "invite_only")
-    get project_path(project)
+    get project_path(project, ancienne: 1)
     assert_response :success
     assert_select "[data-testid=project-readonly-banner]", 1
     assert_not project.writable_by?(@member)

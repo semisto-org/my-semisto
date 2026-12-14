@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useId, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { versSaisie } from "../../lib/montantSaisi";
 import { Link, useNavigate, useSearchParams } from "react-router";
@@ -21,6 +21,7 @@ import { bouton, carte, focus } from "../academy/CadreAcademy";
 import { CadreAdministratif, useLentilleAdministratif } from "./CadreAdministratif";
 import { champ, etiquette, secondaire } from "./FormulaireDepense";
 import { ChargementFiche, Fermer, LibelleOuvrant, OuvrirDetail, avec as avecBase, jour, lienDeRangee, useTitreFiche } from "./PiecesCommunes";
+import { ChoixCherche, chercheurLocal } from "./ChoixCherche";
 import { Tableau, type DefinitionColonne } from "./Tableau";
 import { Tiroir } from "./Tiroir";
 
@@ -42,9 +43,9 @@ const aujourdhui = () => new Date().toISOString().slice(0, 10);
 // « 44,02 », tel qu'on le retape dans le champ montant.
 
 const TONS: Record<Controle["ton"], string> = {
-  alerte: "bg-danger-50 text-danger-700",
-  attention: "bg-humus-50 text-humus-700",
-  ok: "bg-feuille-50 text-feuille-700",
+  alerte: "bg-tuile-rose text-ton-erreur",
+  attention: "bg-tuile-ble text-ton-attention",
+  ok: "bg-tuile-pousse text-ton-succes",
 };
 
 export function Volontaires() {
@@ -72,7 +73,7 @@ export function Volontaires() {
       sousTitre={(l) => l.sous_titre}
       actions={(l) => (
         <>
-          <a href={l.csv} className={`${bouton} border border-loam-200 bg-white text-loam-800`}>
+          <a href={l.csv} className={`${bouton} border border-encre/10 bg-white text-encre`}>
             Liste nominative (CSV)
           </a>
           {l.gestes.ajouter && (
@@ -101,10 +102,10 @@ export function Volontaires() {
             <div className="grid gap-4 lg:grid-cols-2">
               <Bareme liste={l} />
               <section className={`${carte} p-5`} aria-labelledby="loi-titre" data-testid="obligations">
-                <h2 id="loi-titre" className="m-0 text-base font-black text-loam-900">
+                <h2 id="loi-titre" className="m-0 text-base font-black text-encre">
                   Ce que la loi demande
                 </h2>
-                <ul className="mb-0 mt-3 flex list-disc flex-col gap-1.5 pl-5 text-sm text-loam-700">
+                <ul className="mb-0 mt-3 flex list-disc flex-col gap-1.5 pl-5 text-sm text-encre-douce">
                   {l.obligations.map((o) => (
                     <li key={o}>{o}</li>
                   ))}
@@ -118,16 +119,16 @@ export function Volontaires() {
                 ["Montant remboursé", euros(l.totaux.montant_cents)],
               ].map(([libelle, valeur]) => (
                 <div key={libelle} className={`${carte} p-4`}>
-                  <dt className="text-xs font-bold text-loam-600">{libelle}</dt>
-                  <dd className="m-0 mt-1 text-2xl font-black tabular-nums text-loam-900">{valeur}</dd>
+                  <dt className="text-xs font-bold text-texte-discret">{libelle}</dt>
+                  <dd className="m-0 mt-1 text-2xl font-black tabular-nums text-encre">{valeur}</dd>
                 </div>
               ))}
             </dl>
-            <h2 className="m-0 text-lg font-black text-loam-900">
-              Défraiements {l.annee} <span className="text-sm font-bold text-loam-600">({l.totaux.personnes})</span>
+            <h2 className="m-0 text-lg font-black text-encre">
+              Défraiements {l.annee} <span className="text-sm font-bold text-texte-discret">({l.totaux.personnes})</span>
             </h2>
             {l.lignes.length === 0 ? (
-              <p className={`${carte} m-0 p-6 text-loam-700`} data-testid="liste-vide">
+              <p className={`${carte} m-0 p-6 text-encre-douce`} data-testid="liste-vide">
                 {l.vide}
               </p>
             ) : (
@@ -207,13 +208,13 @@ function Bareme({ liste }: { liste: ListeVolontaires }) {
   const b = liste.bareme;
   const ligne = (libelle: string, valeur: ReactNode, testid?: string) => (
     <div className="flex justify-between gap-4" data-testid={testid}>
-      <dt className="text-loam-600">{libelle}</dt>
-      <dd className="m-0 text-right tabular-nums text-loam-900">{valeur}</dd>
+      <dt className="text-texte-discret">{libelle}</dt>
+      <dd className="m-0 text-right tabular-nums text-encre">{valeur}</dd>
     </div>
   );
   return (
     <section className={`${carte} p-5`} aria-labelledby="bareme-titre" data-testid="bareme">
-      <h2 id="bareme-titre" className="m-0 text-base font-black text-loam-900">
+      <h2 id="bareme-titre" className="m-0 text-base font-black text-encre">
         Barème légal
       </h2>
       <dl className="mb-0 mt-3 flex flex-col gap-2 text-sm">
@@ -223,21 +224,21 @@ function Bareme({ liste }: { liste: ListeVolontaires }) {
             <>
               {parKm(Number(b.km_voiture), 4)}
               {b.km_voiture_du && b.km_voiture_au && (
-                <span className="block text-xs text-loam-600">
+                <span className="block text-xs text-texte-discret">
                   du {jour(b.km_voiture_du)} au {jour(b.km_voiture_au)}
                 </span>
               )}
             </>
           ) : (
-            <span className="text-loam-600">Barème à mettre à jour</span>
+            <span className="text-texte-discret">Barème à mettre à jour</span>
           ),
         )}
         {ligne(
           "Tarif du hub",
           <>
-            <span className={b.taux_hub_au_dessus ? "font-bold text-danger-700" : undefined}>{parKm(b.taux_hub_cents / 100, 2)}</span>
+            <span className={b.taux_hub_au_dessus ? "font-bold text-ton-erreur" : undefined}>{parKm(b.taux_hub_cents / 100, 2)}</span>
             {b.taux_hub_au_dessus !== null && (
-              <span className={`block text-xs ${b.taux_hub_au_dessus ? "text-danger-700" : "text-feuille-700"}`}>
+              <span className={`block text-xs ${b.taux_hub_au_dessus ? "text-ton-erreur" : "text-ton-succes"}`}>
                 {b.taux_hub_au_dessus ? "Au-dessus du plafond : l'excédent est imposable" : "Sous le plafond"}
               </span>
             )}
@@ -250,7 +251,7 @@ function Bareme({ liste }: { liste: ListeVolontaires }) {
               "Défraiement forfaitaire",
               <>
                 {euros(b.forfait.jour_cents)} par jour, {euros(b.forfait.an_cents)} par an
-                <span className="block text-xs text-loam-600">
+                <span className="block text-xs text-texte-discret">
                   {euros(b.forfait.an_majore_cents)} par an pour les catégories spéciales (sport, garde de nuit, transport de malades)
                 </span>
               </>,
@@ -259,10 +260,10 @@ function Bareme({ liste }: { liste: ListeVolontaires }) {
             {b.forfait.velo && ligne("Plafond vélo", parKm(Number(b.forfait.velo), 2))}
           </>
         ) : (
-          <p className="m-0 text-xs text-loam-600">{b.forfait_inconnu}</p>
+          <p className="m-0 text-xs text-texte-discret">{b.forfait_inconnu}</p>
         )}
       </dl>
-      <p className="mb-0 mt-3 text-xs text-loam-600">{b.cumul}</p>
+      <p className="mb-0 mt-3 text-xs text-texte-discret">{b.cumul}</p>
     </section>
   );
 }
@@ -283,14 +284,14 @@ function definitions(liste: ListeVolontaires, params: URLSearchParams): Record<s
   const defraiements = (n: number) => (n === 1 ? "1 défraiement" : `${n} défraiements`);
   return {
     person: { rendu: (r) => <LibelleOuvrant to={avec(params, { personne: r.cle, forfait: null })} nom={r.nom} /> },
-    email: { rendu: (r) => r.email && <span className="block max-w-60 truncate text-loam-700">{r.email}</span> },
+    email: { rendu: (r) => r.email && <span className="block max-w-60 truncate text-encre-douce">{r.email}</span> },
     payments: {
-      rendu: (r) => <span className="whitespace-nowrap text-loam-700">{defraiements(r.paiements)}</span>,
+      rendu: (r) => <span className="whitespace-nowrap text-encre-douce">{defraiements(r.paiements)}</span>,
       total: defraiements(liste.totaux.paiements),
     },
     forfait: { droite: true, rendu: (r) => (r.forfait_cents === null ? null : euros(r.forfait_cents)), total: euros(liste.totaux.forfait_cents) },
     km: { droite: true, rendu: (r) => nombre(r.km), total: `${nombre(liste.totaux.km)} km` },
-    amount: { droite: true, rendu: (r) => <span className="font-bold text-loam-900">{euros(r.montant_cents)}</span>, total: euros(liste.totaux.montant_cents) },
+    amount: { droite: true, rendu: (r) => <span className="font-bold text-encre">{euros(r.montant_cents)}</span>, total: euros(liste.totaux.montant_cents) },
     control: { rendu: (r) => <Controles controles={r.controles} /> },
   };
 }
@@ -402,20 +403,20 @@ function Fiche({
     }
   };
 
-  const dt = "text-xs font-bold text-loam-600";
+  const dt = "text-xs font-bold text-texte-discret";
   return (
     <div className="flex flex-col">
-      <header className="sticky top-0 z-10 border-b border-loam-100 bg-white px-6 pb-4 pt-[max(1rem,env(safe-area-inset-top))]">
-        <div className="flex items-center gap-2 text-xs text-loam-600">
+      <header className="sticky top-0 z-10 border-b border-encre/7 bg-white px-6 pb-4 pt-[max(1rem,env(safe-area-inset-top))]">
+        <div className="flex items-center gap-2 text-xs text-texte-discret">
           <span className="font-bold">Défraiements {fiche.annee}</span>
           <span className="ml-auto">
             <Fermer onFermer={onFermer} />
           </span>
         </div>
-        <h2 id={titreId} ref={titre} tabIndex={-1} className="m-0 mt-1 text-lg font-black text-loam-900 focus:outline-none">
+        <h2 id={titreId} ref={titre} tabIndex={-1} className="m-0 mt-1 text-lg font-black text-encre focus:outline-none">
           {fiche.nom}
         </h2>
-        {fiche.email && <p className="m-0 text-sm text-loam-600">{fiche.email}</p>}
+        {fiche.email && <p className="m-0 text-sm text-texte-discret">{fiche.email}</p>}
       </header>
       <div className="flex flex-col gap-6 px-6 py-5">
         <dl className="m-0 grid grid-cols-2 gap-x-6 gap-y-3 text-sm" data-testid="faits">
@@ -427,7 +428,7 @@ function Fiche({
           ].map(([libelle, valeur]) => (
             <div key={libelle}>
               <dt className={dt}>{libelle}</dt>
-              <dd className="m-0 mt-0.5 tabular-nums text-loam-900">{valeur}</dd>
+              <dd className="m-0 mt-0.5 tabular-nums text-encre">{valeur}</dd>
             </div>
           ))}
           <div className="col-span-2">
@@ -442,28 +443,28 @@ function Fiche({
             ref={alerte}
             role="alert"
             tabIndex={-1}
-            className="m-0 rounded-xl bg-danger-50 px-4 py-3 text-sm text-danger-700 focus:outline-none"
+            className="m-0 rounded-xl bg-tuile-rose px-4 py-3 text-sm text-ton-erreur focus:outline-none"
             data-testid="erreur-retrait"
           >
             {erreur}
           </p>
         )}
         <section aria-labelledby="defraiements-titre">
-          <h3 id="defraiements-titre" className="m-0 text-sm font-black text-loam-900">
+          <h3 id="defraiements-titre" className="m-0 text-sm font-black text-encre">
             Défraiements de l'année
           </h3>
-          <ul className="m-0 mt-2 list-none divide-y divide-loam-100 p-0 text-sm" data-testid="paiements">
+          <ul className="m-0 mt-2 list-none divide-y divide-encre/7 p-0 text-sm" data-testid="paiements">
             {fiche.paiements.map((p) => (
               <li key={`${p.regime}-${p.reference}`} className="flex flex-col gap-2 py-2" data-testid="paiement">
                 <div className="flex items-start justify-between gap-3">
-                  <span className="min-w-0 text-loam-700">
-                    <span className="tabular-nums">{jour(p.date)}</span> · <span className="font-mono text-xs text-loam-600">{p.reference}</span>
-                    <span className="block text-xs text-loam-600">
+                  <span className="min-w-0 text-encre-douce">
+                    <span className="tabular-nums">{jour(p.date)}</span> · <span className="font-mono text-xs text-texte-discret">{p.reference}</span>
+                    <span className="block text-xs text-texte-discret">
                       {detail(p)}
-                      {p.au_dessus && <span className="text-danger-700"> · au-dessus du plafond</span>}
+                      {p.au_dessus && <span className="text-ton-erreur"> · au-dessus du plafond</span>}
                     </span>
                   </span>
-                  <span className="flex-none tabular-nums text-loam-900">{euros(p.montant_cents)}</span>
+                  <span className="flex-none tabular-nums text-encre">{euros(p.montant_cents)}</span>
                 </div>
                 {p.retirable && p.forfait_id !== null && retrait !== p.forfait_id && (
                   <button
@@ -476,21 +477,21 @@ function Fiche({
                       setErreur(null);
                       setRetrait(p.forfait_id);
                     }}
-                    className={`inline-flex min-h-11 min-w-11 items-center self-start text-sm font-bold text-danger-700 underline ${focus}`}
+                    className={`inline-flex min-h-11 min-w-11 items-center self-start text-sm font-bold text-ton-erreur underline ${focus}`}
                   >
                     Retirer
                   </button>
                 )}
                 {retrait === p.forfait_id && p.forfait_id !== null && (
-                  <div className="flex flex-col gap-2 rounded-xl bg-danger-50 p-3" data-testid="confirmer-retrait">
-                    <p className="m-0 text-sm text-danger-700">Retirer ce défraiement ? Sa dépense, pas encore payée, est supprimée avec motif au journal.</p>
+                  <div className="flex flex-col gap-2 rounded-xl bg-tuile-rose p-3" data-testid="confirmer-retrait">
+                    <p className="m-0 text-sm text-ton-erreur">Retirer ce défraiement ? Sa dépense, pas encore payée, est supprimée avec motif au journal.</p>
                     <div className="flex flex-wrap gap-2">
                       <button
                         ref={confirmer}
                         type="button"
                         aria-disabled={envoi || undefined}
                         onClick={() => void retirer(p)}
-                        className={`${bouton} bg-danger-700 text-white aria-disabled:opacity-60`}
+                        className={`${bouton} border-2 border-alerte bg-white text-alerte aria-disabled:opacity-60`}
                       >
                         {envoi ? "Retrait…" : "Retirer le défraiement"}
                       </button>
@@ -629,25 +630,26 @@ function TiroirForfait({
     },
     "aria-invalid": erreurs[c] ? true : undefined,
     "aria-describedby": [erreurs[c] ? `${id}-${c}-erreur` : null, aide].filter(Boolean).join(" ") || undefined,
-    className: `${champ} ${erreurs[c] ? "border-danger-700" : "border-loam-200"}`,
+    className: `${champ} ${erreurs[c] ? "border-alerte" : "border-filet-champ"}`,
   });
   const message = (c: Champ) =>
     erreurs[c] ? (
-      <span id={`${id}-${c}-erreur`} className="text-xs font-normal text-danger-700">
+      <span id={`${id}-${c}-erreur`} className="text-xs font-normal text-alerte">
         {erreurs[c]}
       </span>
     ) : null;
 
+  const chercherMembres = useMemo(() => chercheurLocal(formulaire.membres.map((m) => ({ cle: String(m.id), libelle: m.nom }))), [formulaire.membres]);
   return (
     <Tiroir titreId={titreId} onFermer={onFermer}>
       <form noValidate onSubmit={(e) => void envoyer(e)} className="flex flex-col gap-4 p-6" data-testid="formulaire-forfait">
         <div className="flex items-start justify-between gap-2">
-          <h2 id={titreId} ref={titre} tabIndex={-1} className="m-0 text-lg font-black text-loam-900 focus:outline-none">
+          <h2 id={titreId} ref={titre} tabIndex={-1} className="m-0 text-lg font-black text-encre focus:outline-none">
             Enregistrer un défraiement forfaitaire
           </h2>
           <Fermer onFermer={onFermer} />
         </div>
-        <p className="m-0 text-xs text-loam-600">
+        <p className="m-0 text-xs text-texte-discret">
           Un forfait couvre des frais sans justificatif, dans les plafonds de l'année. Ce qui dépasse le barème est refusé : au-delà, tout ce que la personne a
           reçu dans l'année deviendrait imposable. La dépense « prête au paiement » est créée avec le défraiement, et se rapproche du virement.
         </p>
@@ -658,7 +660,7 @@ function TiroirForfait({
           <p
             ref={resume}
             tabIndex={-1}
-            className="m-0 rounded-xl bg-danger-50 px-4 py-3 text-sm text-danger-700 focus:outline-none"
+            className="m-0 rounded-xl bg-tuile-rose px-4 py-3 text-sm text-ton-erreur focus:outline-none"
             data-testid="erreur-forfait"
           >
             {general}
@@ -666,14 +668,14 @@ function TiroirForfait({
         )}
         <label className={etiquette}>
           Membre
-          <select value={v.user_id} onChange={(e) => setV({ ...v, user_id: e.target.value })} className={`${champ} border-loam-200`}>
-            <option value="">Autre personne (nom ci-dessous)</option>
-            {formulaire.membres.map((m) => (
-              <option key={m.id} value={String(m.id)}>
-                {m.nom}
-              </option>
-            ))}
-          </select>
+          <ChoixCherche
+            valeur={v.user_id}
+            libelle={formulaire.membres.find((m) => String(m.id) === v.user_id)?.nom ?? null}
+            chercher={chercherMembres}
+            vide="Autre personne (nom ci-dessous)"
+            etiquette="Membre"
+            onChoisir={(cle) => setV({ ...v, user_id: cle })}
+          />
         </label>
         {!v.user_id && (
           <div className="grid gap-4 sm:grid-cols-2">
@@ -704,7 +706,7 @@ function TiroirForfait({
         {formulaire.structures.length > 1 && (
           <label className={etiquette}>
             Structure
-            <select value={v.structure_id} onChange={(e) => setV({ ...v, structure_id: e.target.value })} className={`${champ} border-loam-200`}>
+            <select value={v.structure_id} onChange={(e) => setV({ ...v, structure_id: e.target.value })} className={`${champ} border-filet-champ`}>
               {formulaire.structures.map((s) => (
                 <option key={s.id} value={String(s.id)}>
                   {s.nom}
@@ -738,15 +740,15 @@ function TiroirForfait({
           </label>
         </div>
         {plafondJour !== null && (
-          <p id={`${id}-plafond`} className="m-0 text-xs text-loam-600" data-testid="plafond-jour">
+          <p id={`${id}-plafond`} className="m-0 text-xs text-texte-discret" data-testid="plafond-jour">
             Plafond pour {jours === 1 ? "1 jour" : `${jours} jours`} : {euros(plafondJour)}
           </p>
         )}
         <label className={etiquette}>
           Pour quoi (chantier, animation…)
-          <input type="text" value={v.purpose} onChange={(e) => setV({ ...v, purpose: e.target.value })} className={`${champ} border-loam-200`} />
+          <input type="text" value={v.purpose} onChange={(e) => setV({ ...v, purpose: e.target.value })} className={`${champ} border-filet-champ`} />
         </label>
-        <label className="flex min-h-11 items-start gap-3 text-sm text-loam-700">
+        <label className="flex min-h-11 items-start gap-3 text-sm text-encre-douce">
           <input
             type="checkbox"
             checked={v.special_category}

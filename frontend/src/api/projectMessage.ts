@@ -1,7 +1,9 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import type { NoteVocale } from "./messagerie";
 import { api } from "./client";
+import { projectHomeKey, type AccueilDuProjet, type LigneApercu } from "./projectHome";
 import type { CategorieMessage } from "./projectMessages";
-import type { CommentaireDuRecording as CommentaireDuMessage, LecteursDuRecording, Personne } from "./recordingThread";
+import type { CommentaireDuRecording as CommentaireDuMessage, LecteursDuRecording, Personne, ReferenceDuRecording } from "./recordingThread";
 
 // GET /api/v1/my/projects/:id/messages/:messageId : la page d'un message,
 // résolue dans le hub du projet (app/models/message_du_projet.rb). Les
@@ -23,7 +25,7 @@ export type MessageDuProjet = {
     created_at: string;
     body_html: string | null;
     epingle: boolean;
-    note_vocale: boolean;
+    note_vocale: NoteVocale | null;
   };
   commentaires: CommentaireDuMessage[];
   commentaires_clos: boolean;
@@ -32,6 +34,8 @@ export type MessageDuProjet = {
   abonne: boolean;
   // « Vu par » et « Pas encore vu » (v1 `shared/_readers`).
   lecteurs?: LecteursDuRecording;
+  // « Références » : les endroits qui lient ce message, que je peux voir.
+  references?: ReferenceDuRecording[];
   // « Modifier » : null quand je ne peux pas (ni auteur ni admin du hub, ou
   // projet en lecture seule). Le corps ne se reprend dans l'éditeur que s'il
   // n'a pas de pièce jointe (`body_editable`).
@@ -113,6 +117,8 @@ export type NouveauMessage = {
   publishAt?: string;
   // Reprendre ce brouillon plutôt qu'en créer un.
   draftId?: number;
+  // La note vocale du corps (`signed_id` d'un envoi direct) : à la publication seulement.
+  noteVocale?: string | null;
 };
 
 // Publier, enregistrer le brouillon ou programmer : l'onglet se recharge
@@ -133,6 +139,7 @@ export function useEcrireMessage(projetId: number) {
           commit_action: m.action,
           publish_at: m.action === "schedule" ? m.publishAt : undefined,
           draft_id: m.draftId,
+          voice_note: m.noteVocale ?? undefined,
         },
       }),
     onSuccess: () => {
@@ -157,10 +164,16 @@ function useGeste<V>(projetId: number, messageId: number, appel: (v: V) => Promi
 }
 
 export function useModifierMessage(projetId: number, messageId: number) {
-  return useGeste(projetId, messageId, (m: { title: string; body?: string; categoryId: number | null }) =>
+  return useGeste(projetId, messageId, (m: { title: string; body?: string; categoryId: number | null; noteVocale?: string | null; retirerNote?: boolean }) =>
     api(`/my/projects/${projetId}/messages/${messageId}`, {
       method: "PATCH",
-      body: { title: m.title, category_id: m.categoryId, ...(m.body === undefined ? {} : { body: m.body }) },
+      body: {
+        title: m.title,
+        category_id: m.categoryId,
+        ...(m.body === undefined ? {} : { body: m.body }),
+        // Une nouvelle note remplace l'ancienne ; « Retirer » la supprime.
+        ...(m.noteVocale ? { voice_note: m.noteVocale } : m.retirerNote ? { remove_voice_note: true } : {}),
+      },
     }),
   );
 }
@@ -194,14 +207,32 @@ export function useMettreALaCorbeille(projetId: number, messageId: number) {
 // Ouvrir le message le marque lu, comme la page v1 : l'onglet change (la
 // pastille « non lu ») et la page se relit, pour que « Vu par » compte la
 // visite qui vient d'être notée, comme la v1 qui marque avant de rendre.
+// The project home's Messages card drops its « nouveau » chip at once: its
+// cached copy is flipped to read, so coming back never flashes the old chip,
+// and it is then re-read from the server like the other screens.
 export function useMarquerLu(projetId: number) {
   const client = useQueryClient();
   return useMutation({
     mutationFn: (m: { id: number; hubId: number }) => api(`/recordings/${m.id}/read`, { method: "POST", hubId: m.hubId }),
-    onSuccess: (_r, m) =>
-      Promise.all([
+    onSuccess: (_r, m) => {
+      client.setQueryData<AccueilDuProjet>(projectHomeKey(projetId), (accueil) => accueil && marquerLuDansLAccueil(accueil, m.id));
+      return Promise.all([
+        client.invalidateQueries({ queryKey: projectHomeKey(projetId) }),
         client.invalidateQueries({ queryKey: ["project-messages", projetId] }),
         client.invalidateQueries({ queryKey: projectMessageKey(projetId, m.id) }),
-      ]),
+      ]);
+    },
   });
+}
+
+// The home with one message preview marked read; untouched when it is not shown.
+export function marquerLuDansLAccueil(accueil: AccueilDuProjet, messageId: number): AccueilDuProjet {
+  const vue = (l: LigneApercu) => l.id === messageId && l.read === false;
+  if (!accueil.outils.some((o) => o.kind === "message_board" && o.apercu.some(vue))) return accueil;
+  return {
+    ...accueil,
+    outils: accueil.outils.map((o) =>
+      o.kind === "message_board" ? { ...o, apercu: o.apercu.map((l) => (vue(l) ? { ...l, read: true } : l)) } : o,
+    ),
+  };
 }

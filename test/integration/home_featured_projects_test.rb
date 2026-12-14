@@ -20,7 +20,7 @@ class HomeFeaturedProjectsTest < ActionDispatch::IntegrationTest
   end
 
   test "l'accueil rend les projets mis en avant entre le QG et les dossiers" do
-    get root_path
+    get root_path(ancienne: 1)
     assert_response :success
 
     assert_select "[data-testid=home-featured] [data-testid=featured-project-#{@academy.id}]", 1
@@ -41,7 +41,7 @@ class HomeFeaturedProjectsTest < ActionDispatch::IntegrationTest
     [ @admin, @membre ].each { |u| conv.ping_participants.create!(user: u) }
     conv.ping_messages.create!(creator: @membre, body: "Tu as vu ?")
 
-    get root_path
+    get root_path(ancienne: 1)
     corps = response.body
     qg = corps.index('data-testid="home-hq-band"')
     a_lire = corps.index('data-testid="home-a-lire"')
@@ -53,7 +53,7 @@ class HomeFeaturedProjectsTest < ActionDispatch::IntegrationTest
 
   test "un projet mis en avant ne revient pas dans les favoris ni les récents" do
     @academy.project_memberships.create!(user: @admin, starred: true)
-    get root_path
+    get root_path(ancienne: 1)
     assert_select "[data-testid=project-card-#{@academy.id}]", 0
     assert_select "[data-testid=project-card-#{@ordinaire.id}]", 1
   end
@@ -65,19 +65,19 @@ class HomeFeaturedProjectsTest < ActionDispatch::IntegrationTest
     sign_in_as @membre
     post switch_hub_path(@hub)
 
-    get root_path
+    get root_path(ancienne: 1)
     assert_select "[data-testid=featured-project-#{@academy.id}]", 1
     assert_select "[data-testid=featured-project-#{cache.id}]", 0
   end
 
   test "aucune rangée quand rien n'est mis en avant" do
     @academy.update!(featured: false)
-    get root_path
+    get root_path(ancienne: 1)
     assert_select "[data-testid=home-featured]", 0
   end
 
   test "un admin met en avant depuis le ··· du projet, et retire" do
-    get project_path(@ordinaire)
+    get project_path(@ordinaire, ancienne: 1)
     assert_select "[data-testid=toggle-featured]", 1
 
     patch project_path(@ordinaire), params: { project: { featured: true } }
@@ -91,7 +91,7 @@ class HomeFeaturedProjectsTest < ActionDispatch::IntegrationTest
     sign_in_as @membre
     post switch_hub_path(@hub)
 
-    get project_path(@ordinaire)
+    get project_path(@ordinaire, ancienne: 1)
     assert_select "[data-testid=toggle-featured]", 0
     patch project_path(@ordinaire), params: { project: { featured: true } }
     assert_not @ordinaire.reload.featured?

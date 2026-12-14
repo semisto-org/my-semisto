@@ -32,7 +32,7 @@ class CalendarPersonTypeFiltersSystemTest < ApplicationSystemTestCase
 
   test "le calendrier se filtre sur une personne nommée" do
     sign_in_as @user
-    visit calendar_path(view: "calendar", show: "events_tasks")
+    visit calendar_path(view: "calendar", show: "events_tasks", ancienne: 1)
 
     # 2026-10-28 — la liste se cherche : on tape le NOM DE FAMILLE, que le
     # libellé (le prénom) ne montre pas, et Entrée choisit.

@@ -1,14 +1,19 @@
 import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { LecteurNoteVocale, NoteDuComposer, noteEnAttente, useNoteVocale } from "../messagerie/Pieces";
 import { GestesDeLElement } from "./GestesDeLElement";
 import { Link, useLocation, useNavigate, useParams } from "react-router";
 import { ApiError } from "../../api/client";
 import { CommentCard } from "../../components/CommentCard";
+import { useAtteindreLeCommentaire } from "../../lib/atteindreLeCommentaire";
 import {
   useAddSubtask,
+  useArchiveTodo,
   useCommentTodo,
   useCopyTodo,
   useFollowTodo,
   useMoveTodo,
+  useNestTodo,
+  useUpNextTodo,
   projectTodoKey,
   useProjectTodo,
   useTodoDestinations,
@@ -22,21 +27,23 @@ import {
   type TodoUpdateResult,
 } from "../../api/projectTodo";
 import { dateLongue, FUSEAU } from "../../lib/dates";
-import { Boosts, CloreLesCommentaires } from "./FilDuRecording";
-import { ouvrirRecording } from "../../lib/v1";
+import { Boosts, CloreLesCommentaires, References } from "./FilDuRecording";
+import { LienCorbeille } from "./LienCorbeille";
+import { envoyerFichier } from "../../api/envoiDirect";
 import { Avatar } from "../../ui/Avatar";
 import { ConfirmationEnLigne } from "../../ui/ConfirmationEnLigne";
+import { ListeCherchable } from "../../ui/ListeCherchable";
 import { ChoixPersonnes } from "../academy/Reglages";
 import { EditeurRiche, type EditeurHandle } from "../messagerie/EditeurRiche";
-import { texteDe } from "../messagerie/riche";
+import { corpsVide, texteDe } from "../messagerie/riche";
 import { useAlertText } from "../../lib/announce";
+import { DEPUIS_ACADEMY, TACHES_ACADEMY, useDepuisAcademy } from "./depuisAcademy";
 
 // The page of one to-do, after v1 (todos/show): title, completion, who added
 // it, assignees, « Quand c'est fait », due date, recurrence, notes, subtasks,
 // boosts, subscribers and comments; then move, copy and trash. Here everything
 // is read and written except what stays in the old version (one link at the
-// foot of the page): the recurrence rule, notes holding attachments,
-// voice notes, and editing, trashing or reacting to a comment.
+// foot of the page): voice notes, and editing, trashing or reacting to a comment.
 
 // Focus moves once React has committed: a trigger swapped by the reload is the
 // new one, never a node already gone (focus would fall to <body>).
@@ -52,18 +59,18 @@ function useFocusAfterRender() {
   };
 }
 
-const focus = "focus-visible:outline-2 focus-visible:outline-brand-600";
-const button = `inline-flex min-h-11 items-center justify-center rounded-lg px-4 text-[15px] font-bold ${focus}`;
-const primary = `${button} bg-brand-600 text-white aria-disabled:opacity-60`;
-const secondary = `${button} bg-white text-brand-800 ring-1 ring-inset ring-brand-300 aria-disabled:opacity-60`;
-const quiet = `inline-flex min-h-11 items-center px-2 text-sm text-loam-600 underline ${focus}`;
-const field = `min-h-11 w-full min-w-0 rounded-lg border border-loam-400 bg-white px-3 text-base text-loam-900 sm:text-[15px] ${focus}`;
-const label = "text-sm font-bold text-loam-700";
+const focus = "focus-visible:outline-2 focus-visible:outline-prune";
+const button = `inline-flex min-h-11 items-center justify-center rounded-full px-4 text-bouton font-bold md:min-h-9 ${focus}`;
+const primary = `${button} bg-encre text-white hover:bg-encre-douce aria-disabled:opacity-60`;
+const secondary = `${button} bg-white text-encre ring-1 ring-inset ring-encre/14 aria-disabled:opacity-60`;
+const quiet = `inline-flex min-h-11 items-center px-2 text-sm text-texte-discret underline ${focus}`;
+const field = `min-h-11 w-full min-w-0 rounded-lg border border-filet-champ bg-white px-3 text-base text-encre sm:text-[15px] ${focus}`;
+const label = "text-sm font-bold text-encre-douce";
 
 // ActionText's rendered HTML, in the app's typography. Its headings already
 // arrive below the page's (h2 in the notes, h3 in a comment).
 const richText =
-  "min-w-0 text-[15px] leading-relaxed text-loam-800 [overflow-wrap:anywhere] [&_a]:font-bold [&_a]:text-brand-700 [&_a]:underline [&_blockquote]:border-l-4 [&_blockquote]:border-loam-200 [&_blockquote]:pl-3 [&_h2]:text-lg [&_h2]:font-bold [&_h3]:font-bold [&_img]:h-auto [&_img]:max-w-full [&_li]:my-0.5 [&_ol]:list-decimal [&_ol]:pl-6 [&_p]:my-2 [&_pre]:overflow-x-auto [&_pre]:rounded-lg [&_pre]:bg-loam-50 [&_pre]:p-3 [&_ul]:list-disc [&_ul]:pl-6";
+  "min-w-0 text-[15px] leading-relaxed text-encre [overflow-wrap:anywhere] [&_a]:font-bold [&_a]:text-prune [&_a]:underline [&_blockquote]:border-l-4 [&_blockquote]:border-encre/10 [&_blockquote]:pl-3 [&_h2]:text-lg [&_h2]:font-bold [&_h3]:font-bold [&_img]:h-auto [&_img]:max-w-full [&_li]:my-0.5 [&_ol]:list-decimal [&_ol]:pl-6 [&_p]:my-2 [&_pre]:overflow-x-auto [&_pre]:rounded-lg [&_pre]:bg-fond-vide [&_pre]:p-3 [&_ul]:list-disc [&_ul]:pl-6";
 
 // « 19 juil. 2026 à 14:05 », in Brussels like the rest of the app.
 const dateAndTime = (iso: string) => {
@@ -87,7 +94,15 @@ function failure(e: unknown, fallback: string) {
 }
 
 type Announce = (t: string) => void;
-type Ctx = { data: ProjectTodo; announce: Announce; writable: boolean; hubId: number; heading: React.RefObject<HTMLHeadingElement | null> };
+type Ctx = {
+  data: ProjectTodo;
+  announce: Announce;
+  writable: boolean;
+  hubId: number;
+  heading: React.RefObject<HTMLHeadingElement | null>;
+  // Ouverte depuis Academy › Tâches (`?depuis=academy`) : les retours y reviennent et les liens voisins le gardent.
+  depuisAcademy: boolean;
+};
 
 export function TodoDetail() {
   const { id, todoId } = useParams();
@@ -122,25 +137,27 @@ export function TodoDetail() {
 
   // Data already shown stays if a reload fails.
   const notFound = !valid || (!data && query.error instanceof ApiError && [403, 404].includes(query.error.status));
-  const back = `/projets/${projectId}/taches`;
+  const depuisAcademy = useDepuisAcademy();
+  const back = depuisAcademy ? TACHES_ACADEMY : `/projets/${projectId}/taches`;
+  const suite = depuisAcademy ? DEPUIS_ACADEMY : "";
 
   return (
     <div className="flex max-w-[860px] flex-col gap-5 pb-10">
-      <nav aria-label="Fil d'Ariane" className="flex flex-wrap items-center gap-x-2 text-sm">
+      <nav aria-label="Fil d'Ariane" className="flex flex-wrap items-center gap-x-2 text-sm print:hidden">
         <Link
-          to={valid ? back : "/projets"}
-          className={`inline-flex min-h-11 items-center gap-1 font-bold text-brand-700 no-underline hover:underline ${focus}`}
+          to={valid || depuisAcademy ? back : "/projets"}
+          className={`inline-flex min-h-11 items-center gap-1 font-bold text-prune no-underline hover:underline ${focus}`}
         >
           <span aria-hidden="true">←</span>
-          {data ? data.todoset.title : "Tâches"}
+          {depuisAcademy ? "Academy › Tâches" : data ? data.todoset.title : "Tâches"}
         </Link>
         {data && (
-          <span className="min-w-0 text-loam-600 [overflow-wrap:anywhere]">
+          <span className="min-w-0 text-texte-discret [overflow-wrap:anywhere]">
             {data.project.name}
             {data.list && (
               <>
                 {" · "}
-                <Link to={`/projets/${data.project.id}/todolists/${data.list.id}`} className={`inline-flex min-h-11 items-center text-loam-700 underline hover:text-brand-700 ${focus}`}>
+                <Link to={`/projets/${data.project.id}/todolists/${data.list.id}${suite}`} className={`inline-flex min-h-11 items-center text-encre-douce underline hover:text-encre ${focus}`}>
                   {data.list.title}
                 </Link>
               </>
@@ -156,28 +173,22 @@ export function TodoDetail() {
 
       {notFound ? (
         <>
-          <h1 ref={heading} tabIndex={-1} className="m-0 text-2xl font-black text-brand-600 focus:outline-none">
+          <h1 ref={heading} tabIndex={-1} className="m-0 text-2xl font-black text-encre focus:outline-none">
             Tâche introuvable
           </h1>
-          <p className="m-0 text-loam-700">
+          <p className="m-0 text-encre-douce">
             Cette tâche est introuvable, ou tu n'y as pas accès.{" "}
-            <Link to={valid ? back : "/projets"} className={`font-bold text-brand-700 underline ${focus}`}>
-              {valid ? "Voir les tâches du projet" : "Voir les projets"}
+            <Link to={valid || depuisAcademy ? back : "/projets"} className={`font-bold text-prune underline ${focus}`}>
+              {depuisAcademy ? "Voir les tâches d'Academy" : valid ? "Voir les tâches du projet" : "Voir les projets"}
             </Link>
           </p>
-          {valid && (
-            <p className="m-0">
-              <a href={ouvrirRecording(tId)} className={quiet}>
-                Ouvrir dans l'ancienne version
-              </a>
-            </p>
-          )}
+          {valid && <LienCorbeille projetId={projectId} classe={quiet} />}
         </>
       ) : data ? (
-        <Page key={data.todo.id} data={data} heading={heading} announce={announce} />
+        <Page key={data.todo.id} data={data} heading={heading} announce={announce} depuisAcademy={depuisAcademy} />
       ) : query.isError ? (
         <>
-          <h1 ref={heading} tabIndex={-1} className="m-0 text-2xl font-black text-brand-600 focus:outline-none">
+          <h1 ref={heading} tabIndex={-1} className="m-0 text-2xl font-black text-encre focus:outline-none">
             Tâche
           </h1>
           <div role="alert" className="flex flex-wrap items-center gap-3">
@@ -188,7 +199,7 @@ export function TodoDetail() {
           </div>
         </>
       ) : (
-        <p role="status" className="text-loam-500">
+        <p role="status" className="text-texte-discret">
           Chargement de la tâche…
         </p>
       )}
@@ -196,30 +207,41 @@ export function TodoDetail() {
   );
 }
 
-function Page({ data, heading, announce }: { data: ProjectTodo; heading: React.RefObject<HTMLHeadingElement | null>; announce: Announce }) {
-  const ctx: Ctx = { data, announce, writable: data.project.writable, hubId: data.project.hub_id, heading };
+function Page({
+  data,
+  heading,
+  announce,
+  depuisAcademy,
+}: {
+  data: ProjectTodo;
+  heading: React.RefObject<HTMLHeadingElement | null>;
+  announce: Announce;
+  depuisAcademy: boolean;
+}) {
+  const ctx: Ctx = { data, announce, writable: data.project.writable, hubId: data.project.hub_id, heading, depuisAcademy };
+  const suite = depuisAcademy ? DEPUIS_ACADEMY : "";
   const { todo } = data;
   const creator = todo.creator?.name ?? "Quelqu'un";
   return (
     <>
-      <article className="rounded-2xl border border-loam-200/70 bg-white p-5 shadow-sm sm:p-7">
+      <article className="rounded-2xl border border-encre/10 bg-white p-5 shadow-sm sm:p-7">
         <div className="flex flex-wrap items-center gap-2 text-sm">
-          {todo.status === "archived" && <span className="rounded-full bg-loam-100 px-2 py-0.5 text-xs font-bold text-loam-700">Archivée</span>}
+          {todo.status === "archived" && <span className="rounded-full bg-tuile-lavande px-2 py-0.5 text-xs font-bold text-encre-douce">Archivée</span>}
           {data.parent_todo && (
-            <span className="text-loam-600">
+            <span className="text-texte-discret">
               Sous-tâche de{" "}
-              <Link to={`/projets/${data.project.id}/todos/${data.parent_todo.id}`} className={`font-bold text-brand-700 underline ${focus}`}>
+              <Link to={`/projets/${data.project.id}/todos/${data.parent_todo.id}${suite}`} className={`font-bold text-prune underline ${focus}`}>
                 {data.parent_todo.title}
               </Link>
             </span>
           )}
           {todo.recurrence?.role === "instance" && todo.recurrence.series && (
-            <span className="text-loam-600" data-testid="todo-instance-series">
+            <span className="text-texte-discret" data-testid="todo-instance-series">
               Occurrence de{" "}
-              <Link to={`/projets/${data.project.id}/todos/${todo.recurrence.series.id}`} className={`font-bold text-brand-700 underline ${focus}`}>
+              <Link to={`/projets/${data.project.id}/todos/${todo.recurrence.series.id}${suite}`} className={`font-bold text-prune underline ${focus}`}>
                 {todo.recurrence.series.title}
               </Link>
-              {todo.recurrence.label && <span className="text-loam-500"> · {todo.recurrence.label}</span>}
+              {todo.recurrence.label && <span className="text-texte-discret"> · {todo.recurrence.label}</span>}
             </span>
           )}
         </div>
@@ -228,17 +250,17 @@ function Page({ data, heading, announce }: { data: ProjectTodo; heading: React.R
 
         <div className="mt-3 flex flex-wrap items-center gap-3 text-sm">
           <Completion ctx={ctx} />
-          <span className="inline-flex flex-wrap items-center gap-x-1.5 text-loam-600">
+          <span className="inline-flex flex-wrap items-center gap-x-1.5 text-texte-discret">
             Ajoutée par
             <span aria-hidden="true">
               <Avatar name={creator} size={20} />
             </span>
-            <span className="font-bold text-loam-800">{creator}</span>
+            <span className="font-bold text-encre">{creator}</span>
             le <time dateTime={todo.created_at}>{dayOf(todo.created_at)}</time>
           </span>
         </div>
         {todo.completed && todo.completed_at && (
-          <p className="m-0 mt-2 text-sm text-loam-600">
+          <p className="m-0 mt-2 text-sm text-texte-discret">
             Accomplie {todo.completer ? `par ${todo.completer.name} ` : ""}le <time dateTime={todo.completed_at}>{dateAndTime(todo.completed_at)}</time>
           </p>
         )}
@@ -253,36 +275,26 @@ function Page({ data, heading, announce }: { data: ProjectTodo; heading: React.R
           <PeopleField ctx={ctx} kind="assignees" />
           <PeopleField ctx={ctx} kind="completion_watchers" />
           <DueDate ctx={ctx} />
-          {todo.recurrence?.role === "series" && (
-            <Row term="Répéter">
-              <p className="m-0 text-[15px] text-loam-800">
-                <span aria-hidden="true">↻ </span>
-                {todo.recurrence.label ?? "Tâche récurrente"}
-              </p>
-              <p className="m-0 text-sm text-loam-600">
-                Une série ne se coche pas : ce sont ses occurrences qui se cochent. La règle se change dans l'ancienne version.
-              </p>
-            </Row>
-          )}
+          <Repeat ctx={ctx} />
           <Notes ctx={ctx} />
         </dl>
 
         {todo.recurrence?.role === "series" && todo.recurrence.instances.length > 0 && (
           <section aria-labelledby="t-occurrences" className="mt-6">
-            <h2 id="t-occurrences" className="m-0 text-base font-bold text-loam-900">
+            <h2 id="t-occurrences" className="m-0 text-base font-bold text-encre">
               Occurrences
             </h2>
             <ul className="m-0 mt-2 flex list-none flex-col p-0">
               {todo.recurrence.instances.map((o) => (
                 <li key={o.id} className="flex flex-wrap items-center gap-x-2 text-[15px]">
                   <Link
-                    to={`/projets/${data.project.id}/todos/${o.id}`}
-                    className={`inline-flex min-h-11 items-center underline ${o.completed ? "text-loam-500" : "text-loam-900"} ${focus}`}
+                    to={`/projets/${data.project.id}/todos/${o.id}${suite}`}
+                    className={`inline-flex min-h-11 items-center underline ${o.completed ? "text-texte-discret" : "text-encre"} ${focus}`}
                   >
                     {o.title}
                   </Link>
-                  {o.due_on && <span className="text-sm text-loam-600">{dateLongue(o.due_on)}</span>}
-                  {o.completed && <span className="text-sm text-feuille-700">accomplie</span>}
+                  {o.due_on && <span className="text-sm text-texte-discret">{dateLongue(o.due_on)}</span>}
+                  {o.completed && <span className="text-sm text-ton-succes">accomplie</span>}
                 </li>
               ))}
             </ul>
@@ -297,12 +309,6 @@ function Page({ data, heading, announce }: { data: ProjectTodo; heading: React.R
 
       <GestesDeLElement recordingId={todo.id} hubId={ctx.hubId} annoncer={ctx.announce} nom="cette tâche" />
 
-      <p className="m-0 flex justify-end">
-        <a href={ouvrirRecording(todo.id)} className={quiet}>
-          Ouvrir dans l'ancienne version
-        </a>
-      </p>
-
       <Comments ctx={ctx} />
     </>
   );
@@ -311,7 +317,7 @@ function Page({ data, heading, announce }: { data: ProjectTodo; heading: React.R
 function Row({ term, children }: { term: string; children: ReactNode }) {
   return (
     <div className="grid gap-1 sm:grid-cols-[10rem_1fr] sm:gap-4">
-      <dt className="text-sm font-bold text-loam-700 sm:pt-2.5">{term}</dt>
+      <dt className="text-sm font-bold text-encre-douce sm:pt-2.5">{term}</dt>
       <dd className="m-0 flex min-w-0 flex-col items-start gap-2">{children}</dd>
     </div>
   );
@@ -391,7 +397,7 @@ function Title({ ctx, heading }: { ctx: Ctx; heading: React.RefObject<HTMLHeadin
           className={`${field} text-lg font-bold`}
         />
         {error && (
-          <p id="todo-title-error" key={alertKey} role="alert" className="m-0 text-sm font-bold text-red-700">
+          <p id="todo-title-error" key={alertKey} role="alert" className="m-0 text-sm font-bold text-alerte">
             {error}
           </p>
         )}
@@ -418,7 +424,7 @@ function Title({ ctx, heading }: { ctx: Ctx; heading: React.RefObject<HTMLHeadin
       <h1
         ref={heading}
         tabIndex={-1}
-        className={`m-0 min-w-0 flex-[1_1_14rem] text-[clamp(1.5rem,4.5vw,2rem)] font-black leading-tight [overflow-wrap:anywhere] focus:outline-none ${todo.completed ? "text-loam-500" : "text-loam-900"}`}
+        className={`m-0 min-w-0 flex-[1_1_14rem] text-[clamp(1.5rem,4.5vw,2rem)] font-black leading-tight [overflow-wrap:anywhere] focus:outline-none ${todo.completed ? "text-texte-discret" : "text-encre"}`}
       >
         {todo.title}
       </h1>
@@ -430,7 +436,7 @@ function Title({ ctx, heading }: { ctx: Ctx; heading: React.RefObject<HTMLHeadin
             setValue(todo.title);
             setEditing(true);
           }}
-          className={quiet}
+          className={`${quiet} print:hidden`}
         >
           Modifier le titre
         </button>
@@ -446,17 +452,17 @@ function Completion({ ctx }: { ctx: Ctx }) {
   const box = (
     <span
       aria-hidden="true"
-      className={`flex h-5 w-5 items-center justify-center rounded border-2 text-xs font-black ${todo.completed ? "border-feuille-500 bg-feuille-500 text-white" : "border-loam-400"}`}
+      className={`flex h-5 w-5 items-center justify-center rounded border-2 text-xs font-black ${todo.completed ? "border-ton-succes/40 bg-ton-succes text-white" : "border-filet-champ"}`}
     >
       {todo.completed ? "✓" : ""}
     </span>
   );
-  const pill = `inline-flex min-h-11 items-center gap-2 rounded-xl border px-3.5 font-bold ${todo.completed ? "border-feuille-500 bg-feuille-50 text-feuille-700" : "border-loam-300 text-loam-700"}`;
+  const pill = `inline-flex min-h-11 items-center gap-2 rounded-xl border px-3.5 font-bold ${todo.completed ? "border-ton-succes/40 bg-tuile-pousse text-ton-succes" : "border-encre/20 text-encre-douce"}`;
 
   // A series is the schedule, not the work: it does not tick (v1 #601).
   if (todo.recurrence?.role === "series") {
     return (
-      <span className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-brand-200 bg-brand-50 px-3.5 font-bold text-brand-700">
+      <span className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-prune/20 bg-tuile-lavande px-3.5 font-bold text-prune">
         <span aria-hidden="true">↻</span>
         {todo.recurrence.label ?? "Tâche récurrente"}
       </span>
@@ -489,7 +495,7 @@ function Completion({ ctx }: { ctx: Ctx }) {
         {todo.completed ? "Tâche accomplie" : "Marquer comme accomplie"}
       </button>
       {error && (
-        <span id="todo-completion-error" key={alertKey} role="alert" className="text-sm font-bold text-red-700">
+        <span id="todo-completion-error" key={alertKey} role="alert" className="text-sm font-bold text-alerte">
           {error}
         </span>
       )}
@@ -544,7 +550,7 @@ function PeopleField({ ctx, kind }: { ctx: Ctx; kind: "assignees" | "completion_
       {current.length > 0 ? (
         <ul className="m-0 flex list-none flex-wrap gap-1.5 p-0">
           {current.map((p, i) => (
-            <li key={p.id ?? i} className="inline-flex items-center gap-1.5 rounded-full bg-loam-100 px-2.5 py-1 text-sm text-loam-800">
+            <li key={p.id ?? i} className="inline-flex items-center gap-1.5 rounded-full bg-tuile-lavande px-2.5 py-1 text-sm text-encre">
               <span aria-hidden="true">
                 <Avatar name={p.name} size={20} />
               </span>
@@ -553,11 +559,11 @@ function PeopleField({ ctx, kind }: { ctx: Ctx; kind: "assignees" | "completion_
           ))}
         </ul>
       ) : (
-        <p className="m-0 pt-2.5 text-[15px] text-loam-600">{words.empty}</p>
+        <p className="m-0 pt-2.5 text-[15px] text-texte-discret">{words.empty}</p>
       )}
       {ctx.writable &&
         (editing ? (
-          <div ref={zone} className="flex w-full flex-col gap-2 rounded-xl border border-loam-200 bg-loam-50/50 p-3">
+          <div ref={zone} className="flex w-full flex-col gap-2 rounded-xl border border-encre/10 bg-fond-vide/50 p-3">
             <ChoixPersonnes
               titre={words.term}
               aideTexte={words.help}
@@ -566,7 +572,7 @@ function PeopleField({ ctx, kind }: { ctx: Ctx; kind: "assignees" | "completion_
               onChange={setChosen}
             />
             {error && (
-              <p key={alertKey} role="alert" className="m-0 text-sm font-bold text-red-700">
+              <p key={alertKey} role="alert" className="m-0 text-sm font-bold text-alerte">
                 {error}
               </p>
             )}
@@ -596,7 +602,7 @@ function PeopleField({ ctx, kind }: { ctx: Ctx; kind: "assignees" | "completion_
               setChosen(current.flatMap((p) => (p.id ? [p.id] : [])));
               setEditing(true);
             }}
-            className={quiet}
+            className={`${quiet} print:hidden`}
           >
             {current.length > 0 ? (
               <>
@@ -636,7 +642,7 @@ function DueDate({ ctx }: { ctx: Ctx }) {
 
   return (
     <Row term="Échéance">
-      {!editing && <p className="m-0 pt-2.5 text-[15px] text-loam-800">{todo.due_on ? dateLongue(todo.due_on) : "Aucune"}</p>}
+      {!editing && <p className="m-0 pt-2.5 text-[15px] text-encre">{todo.due_on ? dateLongue(todo.due_on) : "Aucune"}</p>}
       {ctx.writable &&
         (editing ? (
           <form
@@ -675,7 +681,7 @@ function DueDate({ ctx }: { ctx: Ctx }) {
               Annuler
             </button>
             {error && (
-              <p key={alertKey} role="alert" className="m-0 basis-full text-sm font-bold text-red-700">
+              <p key={alertKey} role="alert" className="m-0 basis-full text-sm font-bold text-alerte">
                 {error}
               </p>
             )}
@@ -688,7 +694,7 @@ function DueDate({ ctx }: { ctx: Ctx }) {
               setValue(todo.due_on ?? "");
               setEditing(true);
             }}
-            className={quiet}
+            className={`${quiet} print:hidden`}
           >
             {todo.due_on ? (
               <>
@@ -696,6 +702,141 @@ function DueDate({ ctx }: { ctx: Ctx }) {
               </>
             ) : (
               "Poser une échéance"
+            )}
+          </button>
+        ))}
+    </Row>
+  );
+}
+
+// « Répéter » (v1 todos/show): the rule of a series, changed from here. Offered with a due date (the
+// anchor) and never on an occurrence (the schedule belongs to the series); a reader only sees the rule.
+function Repeat({ ctx }: { ctx: Ctx }) {
+  const focusLater = useFocusAfterRender();
+  const { todo } = ctx.data;
+  const repeat = todo.repeat;
+  const [editing, setEditing] = useState(false);
+  const [rule, setRule] = useState(repeat?.rule ?? "none");
+  const [until, setUntil] = useState(repeat?.until ?? "");
+  const [error, setError, alertKey] = useAlertText();
+  const trigger = useRef<HTMLButtonElement>(null);
+  const select = useRef<HTMLSelectElement>(null);
+  const ids = { rule: useId(), until: useId() };
+  const { save, pending } = useSave(ctx);
+  useEffect(() => {
+    if (editing) select.current?.focus();
+  }, [editing]);
+  const series = todo.recurrence?.role === "series";
+  if (!repeat && !series) return null;
+
+  const close = () => {
+    setEditing(false);
+    setError(null);
+    focusLater(() => trigger.current ?? ctx.heading.current);
+  };
+  const open = () => {
+    setRule(repeat?.rule ?? "none");
+    setUntil(repeat?.until ?? "");
+    setEditing(true);
+  };
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+    if (pending || !repeat) return;
+    setError(null);
+    const label = repeat.options.find((o) => o.value === rule)?.label ?? "";
+    save(
+      { recurrence: rule, recurrence_until: rule === "none" ? "" : until },
+      rule === "none" ? "La tâche ne se répète plus." : `Répétition : ${label.toLowerCase()}${until ? `, jusqu'au ${dateLongue(until).toLowerCase()}` : ""}.`,
+      close,
+      setError,
+    );
+  };
+
+  return (
+    <Row term="Répéter">
+      {!editing && (
+        <>
+          <p className="m-0 pt-2.5 text-[15px] text-encre" data-testid="todo-repeat-current">
+            {series ? (
+              <>
+                <span aria-hidden="true">↻ </span>
+                {todo.recurrence?.label ?? "Tâche récurrente"}
+                {repeat?.until ? `, jusqu'au ${dateLongue(repeat.until).toLowerCase()}` : ""}
+              </>
+            ) : (
+              "Ne se répète pas"
+            )}
+          </p>
+          {series && <p className="m-0 text-sm text-texte-discret">Une série ne se coche pas : ce sont ses occurrences qui se cochent.</p>}
+        </>
+      )}
+      {repeat &&
+        (editing ? (
+          <form onSubmit={submit} className="flex flex-wrap items-end gap-2" noValidate>
+            <div className="flex flex-col gap-1">
+              <label htmlFor={ids.rule} className={label}>
+                Répéter
+              </label>
+              <select
+                ref={select}
+                id={ids.rule}
+                value={rule}
+                onChange={(e) => setRule(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Escape") {
+                    e.preventDefault();
+                    close();
+                  }
+                }}
+                className={`${field} w-auto`}
+              >
+                {repeat.options.map((o) => (
+                  <option key={o.value} value={o.value}>
+                    {o.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+            {rule !== "none" && (
+              <div className="flex flex-col gap-1">
+                <label htmlFor={ids.until} className={label}>
+                  Jusqu'au (facultatif)
+                </label>
+                <input
+                  id={ids.until}
+                  type="date"
+                  value={until}
+                  onChange={(e) => setUntil(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Escape") {
+                      e.preventDefault();
+                      close();
+                    }
+                  }}
+                  className={`${field} w-auto`}
+                />
+              </div>
+            )}
+            <button type="submit" aria-disabled={pending || undefined} className={primary}>
+              {pending ? "Enregistrement…" : "Enregistrer"}
+            </button>
+            <button type="button" onClick={close} className={secondary}>
+              Annuler
+            </button>
+            {error && (
+              <p key={alertKey} role="alert" className="m-0 basis-full text-sm font-bold text-alerte">
+                {error}
+              </p>
+            )}
+          </form>
+        ) : (
+          <button ref={trigger} type="button" onClick={open} className={`${quiet} print:hidden`}>
+            {series ? (
+              <>
+                Modifier <span className="sr-only">la répétition</span>
+              </>
+            ) : (
+              "Répéter cette tâche"
             )}
           </button>
         ))}
@@ -727,14 +868,15 @@ function Notes({ ctx }: { ctx: Ctx }) {
           <span id="todo-notes-label" className="sr-only">
             Notes de la tâche
           </span>
-          <div className="w-full rounded-lg border border-loam-300 bg-white">
+          <div className="w-full rounded-lg border border-filet-champ bg-white">
             <EditeurRiche
               ref={editor}
               id="todo-notes"
               label="Notes de la tâche"
               labelledBy="todo-notes-label"
               placeholder="Ajouter des détails…"
-              initial={todo.notes_html ?? ""}
+              initial={todo.notes_source_html ?? todo.notes_html ?? ""}
+              televerser={(f) => envoyerFichier(f, { hubId: ctx.hubId })}
               describedBy={error ? "todo-notes-error" : undefined}
               onEchap={() => {
                 close();
@@ -743,7 +885,7 @@ function Notes({ ctx }: { ctx: Ctx }) {
             />
           </div>
           {error && (
-            <p id="todo-notes-error" key={alertKey} role="alert" className="m-0 text-sm font-bold text-red-700">
+            <p id="todo-notes-error" key={alertKey} role="alert" className="m-0 text-sm font-bold text-alerte">
               {error}
             </p>
           )}
@@ -753,8 +895,9 @@ function Notes({ ctx }: { ctx: Ctx }) {
               aria-disabled={pending || undefined}
               onClick={() => {
                 if (pending) return;
+                if (editor.current?.enCours()) return setError("Un fichier est encore en cours d'envoi : attends qu'il soit joint avant d'enregistrer.");
                 const html = editor.current?.html() ?? "";
-                save({ notes: texteDe(html) ? html : "" }, "Notes enregistrées.", close, setError);
+                save({ notes: corpsVide(html) ? "" : html }, "Notes enregistrées.", close, setError);
               }}
               className={primary}
             >
@@ -770,20 +913,16 @@ function Notes({ ctx }: { ctx: Ctx }) {
           {todo.notes_html ? (
             <div className={`${richText} w-full`} dangerouslySetInnerHTML={{ __html: todo.notes_html }} />
           ) : (
-            <p className="m-0 pt-2.5 text-[15px] text-loam-600">Aucune note.</p>
+            <p className="m-0 pt-2.5 text-[15px] text-texte-discret">Aucune note.</p>
           )}
           {ctx.writable &&
             (todo.notes_editable ? (
-              <button ref={trigger} type="button" onClick={() => setEditing(true)} className={quiet}>
+              <button ref={trigger} type="button" onClick={() => setEditing(true)} className={`${quiet} print:hidden`}>
                 {todo.notes_html ? "Modifier les notes" : "Ajouter des notes"}
               </button>
             ) : (
-              <p className="m-0 text-sm text-loam-600">
-                Ces notes portent des fichiers : elles se modifient dans{" "}
-                <a href={ouvrirRecording(todo.id)} className="font-bold text-brand-700 underline">
-                  l'ancienne version
-                </a>
-                .
+              <p className="m-0 text-sm text-texte-discret">
+                Ces notes portent un élément que cet écran ne sait pas garder (une vidéo ou un cadre intégré) : elles restent telles quelles.
               </p>
             ))}
         </>
@@ -850,10 +989,10 @@ function Subtasks({ ctx }: { ctx: Ctx }) {
   if (data.subtasks.length === 0 && !ctx.writable) return null;
   return (
     <section aria-labelledby="t-subtasks" className="mt-6 flex flex-col gap-2">
-      <h2 ref={heading} id="t-subtasks" tabIndex={-1} className="m-0 text-base font-bold text-loam-900 focus:outline-none">
+      <h2 ref={heading} id="t-subtasks" tabIndex={-1} className="m-0 text-base font-bold text-encre focus:outline-none">
         Sous-tâches
         {data.subtasks.length > 0 && (
-          <span className="ml-2 rounded-full bg-loam-100 px-2 text-sm font-bold text-loam-700">
+          <span className="ml-2 rounded-full bg-tuile-lavande px-2 text-sm font-bold text-encre-douce">
             {done}/{data.subtasks.length} <span className="sr-only">accomplies</span>
           </span>
         )}
@@ -882,22 +1021,22 @@ function Subtasks({ ctx }: { ctx: Ctx }) {
               )}
               <Link
                 to={`/projets/${projectId}/todos/${s.id}`}
-                className={`inline-flex min-h-11 min-w-0 flex-1 items-center [overflow-wrap:anywhere] no-underline hover:underline ${s.completed ? "text-loam-500" : "text-loam-900"} ${focus}`}
+                className={`inline-flex min-h-11 min-w-0 flex-1 items-center [overflow-wrap:anywhere] no-underline hover:underline ${s.completed ? "text-texte-discret" : "text-encre"} ${focus}`}
               >
                 {s.title}
               </Link>
               {(s.due_on || s.assignees.length > 0) && (
-                <span className="text-sm text-loam-600">
+                <span className="text-sm text-texte-discret">
                   {[s.due_on && dateLongue(s.due_on), s.assignees.length > 0 && names(s.assignees)].filter(Boolean).join(" · ")}
                 </span>
               )}
               {ctx.writable && (
-                <button type="button" aria-disabled={busy || undefined} onClick={() => remove(s)} className={`${quiet} text-loam-500`}>
+                <button type="button" aria-disabled={busy || undefined} onClick={() => remove(s)} className={`${quiet} text-texte-discret`}>
                   Retirer <span className="sr-only">« {s.title} »</span>
                 </button>
               )}
               {failed === s.id && (
-                <p id={`subtask-error-${s.id}`} role="alert" className="m-0 basis-full text-sm font-bold text-red-700">
+                <p id={`subtask-error-${s.id}`} role="alert" className="m-0 basis-full text-sm font-bold text-alerte">
                   Ça n'a pas marché. Réessaie.
                 </p>
               )}
@@ -923,7 +1062,7 @@ function Subtasks({ ctx }: { ctx: Ctx }) {
             Ajouter
           </button>
           {error && (
-            <p id="subtask-add-error" key={alertKey} role="alert" className="m-0 basis-full text-sm font-bold text-red-700">
+            <p id="subtask-add-error" key={alertKey} role="alert" className="m-0 basis-full text-sm font-bold text-alerte">
               {error}
             </p>
           )}
@@ -937,7 +1076,7 @@ function SubtaskBox({ done }: { done: boolean }) {
   return (
     <span
       aria-hidden="true"
-      className={`flex h-5 w-5 items-center justify-center rounded-full border-2 text-xs font-black ${done ? "border-feuille-500 bg-feuille-500 text-white" : "border-loam-400"}`}
+      className={`flex h-5 w-5 items-center justify-center rounded-full border-2 text-xs font-black ${done ? "border-ton-succes/40 bg-ton-succes text-white" : "border-filet-champ"}`}
     >
       {done ? "✓" : ""}
     </span>
@@ -954,7 +1093,7 @@ function Subscribers({ ctx }: { ctx: Ctx }) {
   const follow = useFollowTodo(data.project.id, data.todo.id);
   const [error, setError, alertKey] = useAlertText();
   return (
-    <div className="mt-6 flex flex-col gap-2 border-t border-loam-900/10 pt-4">
+    <div className="mt-6 flex flex-col gap-2 border-t border-encre/10 pt-4">
       <div className="flex flex-wrap items-center gap-3">
         {ctx.writable && (
           <button
@@ -973,22 +1112,22 @@ function Subscribers({ ctx }: { ctx: Ctx }) {
                 },
               );
             }}
-            className={`${button} gap-2 ${data.subscribed ? "bg-brand-600 text-white" : "bg-white text-brand-800 ring-1 ring-inset ring-brand-300"} aria-disabled:opacity-60`}
+            className={`${button} gap-2 ${data.subscribed ? "bg-vert-action text-white" : "bg-white text-encre ring-1 ring-inset ring-prune/40"} aria-disabled:opacity-60`}
           >
             {data.subscribed && <span aria-hidden="true">✓</span>}
             Suivre cette tâche
           </button>
         )}
-        <p className="m-0 text-sm text-loam-700">{notified(data.subscribers.length)}</p>
+        <p className="m-0 text-sm text-encre-douce">{notified(data.subscribers.length)}</p>
       </div>
       {data.subscribers.length > 0 && (
         <details className="text-sm">
-          <summary className={`inline-flex min-h-11 cursor-pointer items-center text-brand-700 underline ${focus}`}>Voir les abonnés</summary>
-          <p className="m-0 text-loam-700 [overflow-wrap:anywhere]">{names(data.subscribers)}</p>
+          <summary className={`inline-flex min-h-11 cursor-pointer items-center text-prune underline ${focus}`}>Voir les abonnés</summary>
+          <p className="m-0 text-encre-douce [overflow-wrap:anywhere]">{names(data.subscribers)}</p>
         </details>
       )}
       {error && (
-        <p key={alertKey} role="alert" className="m-0 text-sm font-bold text-red-700">
+        <p key={alertKey} role="alert" className="m-0 text-sm font-bold text-alerte">
           {error}
         </p>
       )}
@@ -996,38 +1135,79 @@ function Subscribers({ ctx }: { ctx: Ctx }) {
   );
 }
 
-// Move, copy, trash: v1's « ··· » of the to-do page, as plain buttons.
+// Move, copy, nest, up next, archive, trash: v1's « ··· » of the to-do page and of its line, as plain buttons.
 function Gestures({ ctx }: { ctx: Ctx }) {
   const focusLater = useFocusAfterRender();
   const { data } = ctx;
   const navigate = useNavigate();
-  const [open, setOpen] = useState<"move" | "copy" | "trash" | null>(null);
+  const [open, setOpen] = useState<"move" | "copy" | "nest" | "trash" | null>(null);
   const [error, setError, alertKey] = useAlertText();
+  const errorId = useId();
   const triggers = useRef<Record<string, HTMLButtonElement | null>>({});
   const trash = useTrashTodo(data.project.id);
+  const archive = useArchiveTodo(data.project.id, data.todo.id);
+  const upNext = useUpNextTodo(data.project.id, data.todo.id);
+  const archived = data.todo.status === "archived";
+  const hasHosts = data.todo.nest_hosts.length > 0;
   const close = (which: string) => {
     setOpen(null);
     setError(null);
     focusLater(() => triggers.current[which] ?? ctx.heading.current);
   };
+  const described = error ? errorId : undefined;
+
+  const toggleArchive = () => {
+    if (archive.isPending) return;
+    setError(null);
+    const archiver = !archived;
+    archive.mutate(
+      { hubId: ctx.hubId, archiver },
+      {
+        onSuccess: () => {
+          ctx.announce(archiver ? `« ${data.todo.title} » est archivée.` : `« ${data.todo.title} » est restaurée.`);
+          focusLater(() => triggers.current.archive ?? ctx.heading.current);
+        },
+        onError: (x) => setError(failure(x, archiver ? "La tâche n'a pas pu être archivée." : "La tâche n'a pas pu être restaurée.")),
+      },
+    );
+  };
+
+  const toggleUpNext = () => {
+    if (upNext.isPending || !data.todo.up_next) return;
+    setError(null);
+    const dedans = !data.todo.up_next.on;
+    upNext.mutate(
+      { hubId: ctx.hubId, dedans },
+      {
+        onSuccess: () => {
+          ctx.announce(dedans ? "Tâche mise dans les tâches prioritaires." : "Tâche retirée des tâches prioritaires.");
+          focusLater(() => triggers.current.upnext ?? ctx.heading.current);
+        },
+        onError: (x) => setError(failure(x, dedans ? "La tâche n'a pas pu être mise dans les tâches prioritaires." : "La tâche n'a pas pu être retirée des tâches prioritaires.")),
+      },
+    );
+  };
+
+  const reference = (key: string) => (el: HTMLButtonElement | null) => {
+    triggers.current[key] = el;
+  };
 
   return (
-    <section aria-label="Gestes sur la tâche" className="flex flex-col gap-3">
+    <section aria-label="Gestes sur la tâche" className="flex flex-col gap-3 print:hidden">
       <div className="flex flex-wrap gap-2">
         {(
           [
             ["move", "Déplacer"],
             ["copy", "Copier"],
-            ["trash", "Mettre à la corbeille"],
+            ...(hasHosts ? ([["nest", "Ranger sous une tâche…"]] as const) : []),
           ] as const
         ).map(([key, text]) => (
           <button
             key={key}
-            ref={(el) => {
-              triggers.current[key] = el;
-            }}
+            ref={reference(key)}
             type="button"
             aria-expanded={open === key}
+            aria-describedby={described}
             onClick={() => {
               setError(null);
               setOpen(open === key ? null : key);
@@ -1037,8 +1217,54 @@ function Gestures({ ctx }: { ctx: Ctx }) {
             {text}
           </button>
         ))}
+        {data.todo.up_next && (
+          <button
+            ref={reference("upnext")}
+            type="button"
+            aria-disabled={upNext.isPending || undefined}
+            aria-describedby={described}
+            onClick={toggleUpNext}
+            className={secondary}
+          >
+            {data.todo.up_next.on ? "Retirer des tâches prioritaires" : "Mettre dans les tâches prioritaires"}
+          </button>
+        )}
+        <button
+          ref={reference("archive")}
+          type="button"
+          aria-disabled={archive.isPending || undefined}
+          aria-describedby={described}
+          onClick={toggleArchive}
+          className={secondary}
+        >
+          {archived ? "Restaurer" : "Archiver"}
+        </button>
+        <button
+          ref={reference("trash")}
+          type="button"
+          aria-expanded={open === "trash"}
+          aria-describedby={described}
+          onClick={() => {
+            setError(null);
+            setOpen(open === "trash" ? null : "trash");
+          }}
+          className={secondary}
+        >
+          Mettre à la corbeille
+        </button>
       </div>
       {(open === "move" || open === "copy") && <Destination ctx={ctx} mode={open} onClose={() => close(open)} />}
+      {open === "nest" && (
+        <Ranger
+          ctx={ctx}
+          onClose={() => close("nest")}
+          onDone={() => {
+            setOpen(null);
+            setError(null);
+            focusLater(() => ctx.heading.current);
+          }}
+        />
+      )}
       {open === "trash" && (
         <ConfirmationEnLigne
           texte={`Mettre « ${data.todo.title} » à la corbeille ? Ses sous-tâches et commentaires partent avec elle ; elle se récupère depuis la corbeille du projet.`}
@@ -1050,7 +1276,7 @@ function Gestures({ ctx }: { ctx: Ctx }) {
             trash.mutate(
               { hubId: ctx.hubId, id: data.todo.id },
               {
-                onSuccess: () => navigate(`/projets/${data.project.id}/taches`, { state: { annonce: `« ${data.todo.title} » est à la corbeille.` } }),
+                onSuccess: () => navigate(ctx.depuisAcademy ? TACHES_ACADEMY : `/projets/${data.project.id}/taches`, { state: { annonce: `« ${data.todo.title} » est à la corbeille.` } }),
                 onError: (x) => setError(failure(x, "La tâche n'a pas pu être mise à la corbeille.")),
               },
             )
@@ -1058,11 +1284,86 @@ function Gestures({ ctx }: { ctx: Ctx }) {
         />
       )}
       {error && (
-        <p key={alertKey} role="alert" className="m-0 text-sm font-bold text-red-700">
+        <p id={errorId} key={alertKey} role="alert" className="m-0 text-sm font-bold text-alerte">
           {error}
         </p>
       )}
     </section>
+  );
+}
+
+// « Ranger sous une tâche… » (v1 `_todo_line_menu`): the to-do becomes a subtask of a sibling chosen in a
+// searchable list. POST /todos/:id/nest; the server refuses what the model refuses (422 nest_refused).
+function Ranger({ ctx, onClose, onDone }: { ctx: Ctx; onClose: () => void; onDone: () => void }) {
+  const { data } = ctx;
+  const id = useId();
+  const champ = `${id}-hote`;
+  const nest = useNestTodo(data.project.id, data.todo.id);
+  const [host, setHost] = useState("");
+  const [error, setError, alertKey] = useAlertText();
+  useEffect(() => {
+    document.getElementById(champ)?.focus();
+  }, [champ]);
+
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+    if (nest.isPending) return;
+    if (!host) {
+      setError("Choisis une tâche.");
+      document.getElementById(champ)?.focus();
+      return;
+    }
+    setError(null);
+    const title = data.todo.nest_hosts.find((h) => String(h.id) === host)?.title ?? "";
+    nest.mutate(
+      { hubId: ctx.hubId, hostId: Number(host) },
+      {
+        onSuccess: () => {
+          ctx.announce(`« ${data.todo.title} » est rangée sous « ${title} ».`);
+          onDone();
+        },
+        onError: (x) => {
+          setError(failure(x, "La tâche n'a pas pu être rangée."));
+          document.getElementById(champ)?.focus();
+        },
+      },
+    );
+  };
+
+  return (
+    <form onSubmit={submit} className="flex flex-col gap-3 rounded-xl border border-encre/10 bg-white p-4" noValidate data-testid="todo-nest-form">
+      <p id={`${id}-aide`} className="m-0 text-sm text-encre-douce">
+        Elle deviendra une sous-tâche de la tâche choisie, dans la même liste.
+      </p>
+      <ListeCherchable
+        etiquette="Ranger sous"
+        etiquetteVisible={label}
+        options={[{ valeur: "", libelle: "Choisis une tâche" }, ...data.todo.nest_hosts.map((h) => ({ valeur: String(h.id), libelle: h.title }))]}
+        valeur={host}
+        onChoisir={(v) => {
+          setHost(v);
+          setError(null);
+        }}
+        inputId={champ}
+        invalid={error ? true : undefined}
+        describedBy={error ? `${id}-erreur` : `${id}-aide`}
+        className="sm:max-w-md"
+        testId="todo-nest-hote"
+      />
+      {error && (
+        <p id={`${id}-erreur`} key={alertKey} role="alert" className="m-0 text-sm font-bold text-alerte">
+          {error}
+        </p>
+      )}
+      <div className="flex flex-wrap gap-2">
+        <button type="submit" aria-disabled={nest.isPending || undefined} className={primary}>
+          Ranger
+        </button>
+        <button type="button" onClick={onClose} className={secondary}>
+          Annuler
+        </button>
+      </div>
+    </form>
   );
 }
 
@@ -1112,17 +1413,17 @@ function Destination({ ctx, mode, onClose }: { ctx: Ctx; mode: "move" | "copy"; 
   };
 
   return (
-    <form onSubmit={submit} className="flex flex-col gap-3 rounded-xl border border-loam-200 bg-white p-4" noValidate>
+    <form onSubmit={submit} className="flex flex-col gap-3 rounded-xl border border-encre/10 bg-white p-4" noValidate>
       {query.isPending ? (
-        <p role="status" className="m-0 text-loam-600">
+        <p role="status" className="m-0 text-texte-discret">
           Chargement des listes…
         </p>
       ) : query.isError ? (
-        <p role="alert" className="m-0 font-bold text-red-700">
+        <p role="alert" className="m-0 font-bold text-alerte">
           Les listes n'ont pas pu être chargées.
         </p>
       ) : groups.length === 0 ? (
-        <p className="m-0 text-loam-700">Aucune autre liste où {mode === "move" ? "la déplacer" : "la copier"}.</p>
+        <p className="m-0 text-encre-douce">Aucune autre liste où {mode === "move" ? "la déplacer" : "la copier"}.</p>
       ) : (
         <>
           <label htmlFor={`${id}-target`} className={label}>
@@ -1149,15 +1450,15 @@ function Destination({ ctx, mode, onClose }: { ctx: Ctx; mode: "move" | "copy"; 
             ))}
           </select>
           {mode === "copy" && (
-            <label className="inline-flex min-h-11 items-center gap-2 text-[15px] text-loam-800">
-              <input type="checkbox" checked={withComments} onChange={(e) => setWithComments(e.target.checked)} className="h-4 w-4 accent-brand-600" />
+            <label className="inline-flex min-h-11 items-center gap-2 text-[15px] text-encre">
+              <input type="checkbox" checked={withComments} onChange={(e) => setWithComments(e.target.checked)} className="h-4 w-4 accent-prune" />
               Copier aussi les commentaires
             </label>
           )}
         </>
       )}
       {error && (
-        <p id={`${id}-error`} key={alertKey} role="alert" className="m-0 text-sm font-bold text-red-700">
+        <p id={`${id}-error`} key={alertKey} role="alert" className="m-0 text-sm font-bold text-alerte">
           {error}
         </p>
       )}
@@ -1180,9 +1481,12 @@ function Comments({ ctx }: { ctx: Ctx }) {
   const comment = useCommentTodo(data.project.id, data.todo.id);
   const editor = useRef<EditeurHandle>(null);
   const list = useRef<HTMLOListElement>(null);
+  useAtteindreLeCommentaire(data.comments);
   const [error, setError, alertKey] = useAlertText();
   const [focusLast, setFocusLast] = useState(false);
   const heading = useRef<HTMLHeadingElement>(null);
+  // La note vocale du commentaire (v1 `shared/_voice_recorder`) : envoyée dès l'arrêt, elle part avec le texte, ou seule.
+  const note = useNoteVocale(ctx.hubId, ctx.announce, "commentaire");
 
   // The comment just posted, once the page has reloaded: focus goes to it.
   useEffect(() => {
@@ -1194,18 +1498,24 @@ function Comments({ ctx }: { ctx: Ctx }) {
   const submit = (e: FormEvent) => {
     e.preventDefault();
     if (comment.isPending) return;
+    const attente = noteEnAttente(note);
+    if (attente) {
+      setError(attente);
+      return;
+    }
     const html = editor.current?.html() ?? "";
-    if (!texteDe(html)) {
-      setError("Écris ton commentaire avant de le publier.");
+    if (!texteDe(html) && !note.signedId) {
+      setError("Écris ton commentaire ou enregistre une note vocale avant de le publier.");
       editor.current?.focus();
       return;
     }
     setError(null);
     comment.mutate(
-      { hubId: ctx.hubId, html },
+      { hubId: ctx.hubId, html: texteDe(html) ? html : "", noteVocale: note.signedId },
       {
         onSuccess: () => {
           editor.current?.vider();
+          note.vider();
           ctx.announce("Commentaire publié.");
           setFocusLast(true);
         },
@@ -1215,9 +1525,11 @@ function Comments({ ctx }: { ctx: Ctx }) {
   };
 
   return (
+    <>
+    <References references={data.references} />
     <section aria-labelledby="t-comments" className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 ref={heading} id="t-comments" tabIndex={-1} className="m-0 text-lg font-bold text-loam-900 outline-none">
+        <h2 ref={heading} id="t-comments" tabIndex={-1} className="m-0 text-lg font-bold text-encre outline-none">
           Commentaires
         </h2>
         {ctx.writable && (
@@ -1229,7 +1541,7 @@ function Comments({ ctx }: { ctx: Ctx }) {
         )}
       </div>
       {data.comments.length === 0 ? (
-        <p className="m-0 text-loam-600">Aucun commentaire.</p>
+        <p className="m-0 text-texte-discret">Aucun commentaire.</p>
       ) : (
         <ol ref={list} className="m-0 flex list-none flex-col gap-3 p-0">
           {data.comments.map((c) => (
@@ -1239,7 +1551,7 @@ function Comments({ ctx }: { ctx: Ctx }) {
               author={c.author?.name ?? "Quelqu'un"}
               meta={<time dateTime={c.created_at}>{dateAndTime(c.created_at)}</time>}
               body={c.body_html && <div className={richText} dangerouslySetInnerHTML={{ __html: c.body_html }} />}
-              extra={c.voice_note && <p className="m-0 mt-2 text-sm text-loam-700">Ce commentaire porte une note vocale : écoute-la dans l'ancienne version.</p>}
+              extra={c.voice_note && <LecteurNoteVocale note={c.voice_note} />}
               hubId={ctx.hubId}
               queryKey={projectTodoKey(data.project.id, data.todo.id)}
               announce={ctx.announce}
@@ -1249,14 +1561,14 @@ function Comments({ ctx }: { ctx: Ctx }) {
         </ol>
       )}
       {ctx.writable && data.comments_closed && (
-        <p className="m-0 rounded-lg border border-loam-200 bg-loam-50 px-3 py-2 text-sm text-loam-700">Les commentaires sont clos.</p>
+        <p className="m-0 rounded-lg border border-encre/10 bg-fond-vide px-3 py-2 text-sm text-encre-douce">Les commentaires sont clos.</p>
       )}
       {ctx.writable && !data.comments_closed && (
         <form onSubmit={submit} className="flex flex-col gap-2" noValidate>
-          <span id="todo-comment-label" className="text-sm font-bold text-loam-800">
+          <span id="todo-comment-label" className="text-sm font-bold text-encre">
             Ajouter un commentaire
           </span>
-          <div className="rounded-lg border border-loam-300 bg-white">
+          <div className="rounded-lg border border-filet-champ bg-white">
             <EditeurRiche
               ref={editor}
               id="todo-comment"
@@ -1267,17 +1579,25 @@ function Comments({ ctx }: { ctx: Ctx }) {
             />
           </div>
           {error && (
-            <p id="todo-comment-error" key={alertKey} role="alert" className="m-0 text-sm font-bold text-red-700">
+            <p id="todo-comment-error" key={alertKey} role="alert" className="m-0 text-sm font-bold text-alerte">
               {error}
             </p>
           )}
-          <div>
+          <NoteDuComposer note={note} />
+          <div className="flex flex-wrap items-center gap-2">
             <button type="submit" aria-disabled={comment.isPending || undefined} className={primary}>
               {comment.isPending ? "Publication…" : "Commenter"}
             </button>
+            {note.possible && note.etat === "repos" && (
+              <button ref={note.refs.micro} type="button" onClick={() => void note.demarrer()} className={`${button} gap-2 bg-white text-encre ring-1 ring-inset ring-encre/14`}>
+                <span aria-hidden="true">🎙</span>
+                Enregistrer une note vocale
+              </button>
+            )}
           </div>
         </form>
       )}
     </section>
+    </>
   );
 }

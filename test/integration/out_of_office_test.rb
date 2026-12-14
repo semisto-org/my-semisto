@@ -54,32 +54,26 @@ class OutOfOfficeTest < ActionDispatch::IntegrationTest
     assert_response :unprocessable_entity
   end
 
-  test "l'écran des préférences porte le formulaire et rappelle l'absence en cours" do
+  test "l'écran des préférences est en React : la v1 y renvoie" do
     get preferences_account_path
-    assert_select "[data-testid=account-away-from]"
-    assert_select "[data-testid=account-away-current]", 0
-
-    @user.update!(away_from: Date.current, away_until: Date.current + 3)
-    get preferences_account_path
-    assert_select "[data-testid=account-away-current]"
-    assert_select "[data-testid=account-away-clear]"
+    assert_redirected_to "/app/account/preferences"
   end
 
   # ── AC 2 : le badge, pendant la période et pas avant ─────────────────────
   test "le badge apparaît sur l'avatar pendant la période, et pas en dehors" do
     @autre.update!(full_name: "Louis Berger", away_from: Date.current + 3, away_until: Date.current + 6)
 
-    get project_path(@project)
+    get project_path(@project, ancienne: 1)
     assert_response :success
     assert_select "[data-testid=avatar-away-badge]", 0, "une absence à venir n'est pas une absence"
 
     @autre.update!(away_from: Date.current - 1, away_until: Date.current + 1)
-    get project_path(@project)
+    get project_path(@project, ancienne: 1)
     assert_select "[data-testid=avatar-away-badge]", { minimum: 1 }
     assert_match "de retour le", response.body
 
     @autre.update!(away_from: Date.current - 5, away_until: Date.current - 1)
-    get project_path(@project)
+    get project_path(@project, ancienne: 1)
     assert_select "[data-testid=avatar-away-badge]", 0, "une absence terminée non plus"
   end
 
@@ -133,7 +127,7 @@ class OutOfOfficeTest < ActionDispatch::IntegrationTest
     assert_nil flash[:alert], "aucun flash ne doit rester en réserve"
 
     # Et l'écran suivant est propre.
-    get todoset_path(@liste.ancestor_todoset)
+    get todoset_path(@liste.ancestor_todoset, ancienne: 1)
     assert_no_match(/Louis/, flash[:alert].to_s)
   end
 

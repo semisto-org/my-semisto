@@ -140,7 +140,7 @@ class ParticipantContactWebTest < ActionDispatch::IntegrationTest
   end
 
   test "la fiche porte le bloc Coordonnées, sans lien Contacto quand le grant manque" do
-    get edit_participant_path(@registration)
+    get edit_participant_path(@registration, ancienne: 1)
     assert_response :success
     assert_select "[data-testid=coordinates-form]"
     assert_select "[data-testid=coord-email]"
@@ -151,7 +151,7 @@ class ParticipantContactWebTest < ActionDispatch::IntegrationTest
 
   test "le lien « Ouvrir dans Contacto » n'apparaît qu'avec le grant" do
     grant!(@user, "contacto", hub: @hub)
-    get edit_participant_path(@registration)
+    get edit_participant_path(@registration, ancienne: 1)
     assert_response :success
     assert_select "[data-testid=open-in-contacto][href=?]", contacto_contact_path(@contact)
   end
@@ -173,7 +173,7 @@ class ParticipantContactWebTest < ActionDispatch::IntegrationTest
                    "remarks" => "Allergique aux noix", "terms" => "1", "terms_version" => "2026-07-12" }
     )
 
-    get edit_participant_path(@registration)
+    get edit_participant_path(@registration, ancienne: 1)
     assert_response :success
     assert_select "[data-testid=form-answers]"
     assert_match I18n.t("academio.form_answers.sources.form"), response.body

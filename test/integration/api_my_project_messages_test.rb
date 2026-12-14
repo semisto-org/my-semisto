@@ -257,4 +257,62 @@ class ApiMyProjectMessagesTest < ActionDispatch::IntegrationTest
     get "/ouvrir/brouillon/#{sien.id}"
     assert_response :not_found
   end
+
+  # ── Racines d'outil, 1/3 : « Trier par… » et « Filtrer… » du tableau (v1 message_boards#show) ──
+
+  def lire_avec(projet, **params)
+    get "/api/v1/my/projects/#{projet.id}/messages", params: params
+    assert_response :success
+    JSON.parse(response.body)["project_messages"]["messages"]
+  end
+
+  test "tri : le plus récent par défaut, `latest_comment` remonte le fil vivant, `alpha` ignore casse et accents ; un tri inconnu retombe sur le défaut" do
+    verger = projet("Verger")
+    mars = poster(verger, "Compte-rendu de mars", il_y_a: 30)
+    note = poster(verger, "Note de service", il_y_a: 1)
+    commenter(mars, "Toujours d'actualité ?")
+    assert_equal [ note.id, mars.id ], lire_avec(verger).map { _1["id"] }
+    assert_equal [ mars.id, note.id ], lire_avec(verger, tri: "latest_comment").map { _1["id"] }, "le vieux message vient d'être commenté : il est vivant"
+    assert_equal [ note.id, mars.id ], lire_avec(verger, tri: "n-importe-quoi").map { _1["id"] }
+
+    zebre = poster(verger, "Zèbre", il_y_a: 3)
+    emondage = poster(verger, "Émondage", il_y_a: 4)
+    atelier = poster(verger, "atelier taille", il_y_a: 5)
+    alpha = lire_avec(verger, tri: "alpha").map { _1["id"] }
+    assert_equal [ atelier.id, mars.id, emondage.id, note.id, zebre.id ], alpha, "sans LOWER ni unaccent, « Zèbre » passerait avant « atelier »"
+  end
+
+  test "tri : les épinglés restent en tête quel que soit le tri, les autres suivent le tri" do
+    verger = projet("Verger")
+    a = poster(verger, "Alpha", il_y_a: 5)
+    z = poster(verger, "Zèbre", il_y_a: 1)
+    epingle = poster(verger, "Épinglé tardif", il_y_a: 9)
+    Current.set(user: @autre, hub: @hub) { epingle.recordable.pin!(actor: @autre) }
+    assert_equal [ epingle.id, a.id, z.id ], lire_avec(verger, tri: "alpha").map { _1["id"] }
+    assert_equal [ epingle.id, z.id, a.id ], lire_avec(verger).map { _1["id"] }
+  end
+
+  test "q : le titre ET le corps, accents ignorés, épinglés compris ; un texte vide ne filtre rien" do
+    verger = projet("Verger")
+    meteo = poster(verger, "Point météo", corps: "Trois semaines sans pluie")
+    paillage = poster(verger, "Commande de paillage", corps: "Vingt mètres cubes")
+    epingle = poster(verger, "Règles du chantier", corps: "Le météo-sensible passe avant")
+    Current.set(user: @autre, hub: @hub) { epingle.recordable.pin!(actor: @autre) }
+    assert_equal [ epingle.id, meteo.id ], lire_avec(verger, q: "meteo").map { _1["id"] }, "personne ne tape les accents ; l'épinglé qui correspond reste en tête"
+    assert_equal [ paillage.id ], lire_avec(verger, q: "mètres cubes").map { _1["id"] }, "une phrase du corps"
+    assert_empty lire_avec(verger, q: "introuvable")
+    assert_equal 3, lire_avec(verger, q: "   ").size
+    assert_equal 3, lire_avec(verger, q: [ "x" ]).size, "un q forgé en tableau est ignoré : pas de 500, pas de filtre"
+  end
+
+  test "q et tri se composent, et ne sortent jamais du tableau demandé ni du projet" do
+    verger = projet("Verger")
+    poster(verger, "Zèbre", corps: "atelier")
+    atelier = poster(verger, "atelier", il_y_a: 2)
+    ailleurs = projet("Autre")
+    poster(ailleurs, "atelier d'ailleurs")
+    zebre = Recording.find_by!(bucket: verger, title: "Zèbre")
+    assert_equal [ atelier.id, zebre.id ], lire_avec(verger, q: "atelier", tri: "alpha").map { _1["id"] }, "« atelier » (titre) puis « Zèbre » (corps), filtré ET trié"
+    assert_not_includes lire_avec(verger, q: "atelier").map { _1["title"] }, "atelier d'ailleurs", "le message d'un autre projet ne remonte jamais"
+  end
 end

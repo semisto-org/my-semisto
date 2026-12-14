@@ -21,7 +21,7 @@ class SidebarTwoVoicesTest < ActionDispatch::IntegrationTest
   # ── ISC-902 — le fond ──────────────────────────────────────────────────────
 
   test "le panneau de la barre latérale est blanc, et plus de la teinte du canvas" do
-    get root_path
+    get root_path(ancienne: 1)
     assert_response :success
 
     panneau = css_select("[data-testid=notifications-sidebar]").first
@@ -42,7 +42,7 @@ class SidebarTwoVoicesTest < ActionDispatch::IntegrationTest
   end
 
   test "aucune surface du panneau ne reste posée en transparence" do
-    get root_path
+    get root_path(ancienne: 1)
 
     rendu = css_select("[data-testid=notifications-sidebar]").first.to_html
     assert_no_match(/bg-humus-50\/\d+/, rendu,
@@ -54,7 +54,7 @@ class SidebarTwoVoicesTest < ActionDispatch::IntegrationTest
   # ── ISC-903 — les deux voix ────────────────────────────────────────────────
 
   test "le lecteur est nommé dans la page, faute de quoi la diffusion ne peut pas se corriger" do
-    get root_path
+    get root_path(ancienne: 1)
     assert_select "meta[name=current-user-id][content=?]", @moi.id.to_s, 1
   end
 
@@ -67,7 +67,7 @@ class SidebarTwoVoicesTest < ActionDispatch::IntegrationTest
                              recordable: Message.new, title: "Point météo")
     Notification.create!(recipient: @moi, actor: @autre, recording: rec, kind: "comment")
 
-    get root_path
+    get root_path(ancienne: 1)
     lanceur = css_select("[data-testid=notif-launcher]").first
     assert_equal "Il y a du nouveau", lanceur.text.strip
     assert_select "[data-testid=notif-launcher-dot]", 1, "le point rouge ne bouge pas"

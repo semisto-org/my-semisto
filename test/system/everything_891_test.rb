@@ -43,7 +43,7 @@ class Everything891SystemTest < ApplicationSystemTestCase
     sign_in_as @user
 
     ECRANS.each do |ecran|
-      visit send("everything_#{ecran}_path")
+      visit send("everything_#{ecran}_path", ancienne: 1)
       assert_selector "[data-testid=everything-screen][data-screen=#{ecran}]", wait: ATTENTE_SERVEUR
       assert_selector "[data-testid=everything-row], [data-testid=everything-list] li", minimum: 1,
                       wait: ATTENTE_SERVEUR
@@ -64,10 +64,10 @@ class Everything891SystemTest < ApplicationSystemTestCase
 
   test "le lanceur à quatre cartes de #772 n'a pas bougé" do
     sign_in_as @user
-    visit everything_path
+    visit everything_path(ancienne: 1)
     # Hors périmètre, et surtout : #891 ne doit pas défaire #772. Le lanceur
     # porte QUATRE portes — c'est ce que la refonte du 2026-08-20 a livré.
     assert_selector "[data-testid=everything-launcher]"
-    ECRANS.each { |e| assert_selector "a[href='#{send("everything_#{e}_path")}']" }
+    ECRANS.each { |e| assert_selector "a[href='#{send("everything_#{e}_path", ancienne: 1)}']" }
   end
 end

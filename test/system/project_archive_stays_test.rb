@@ -13,7 +13,7 @@ class ProjectArchiveStaysTest < ApplicationSystemTestCase
   end
 
   test "archiver depuis le ··· reste sur le projet, désarchiver en un clic" do
-    visit project_path(@project)
+    visit project_path(@project, ancienne: 1)
     assert_selector "h1", text: "Abbaye de Leffe"
 
     js_click "[data-testid=project-settings-menu] summary, [data-testid=project-settings-menu] button"

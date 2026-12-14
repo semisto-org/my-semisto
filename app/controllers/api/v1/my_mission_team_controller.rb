@@ -22,6 +22,9 @@ module Api
     # `own_flag`, y compris le référent et un admin, y compris en empruntant une
     # identité (`SemosFlag#clear!`, la règle de Michael du 2026-12-04).
     class MyMissionTeamController < BaseController
+      # v2 : ouvert à la session du portail (espace membre), voir BaseController.
+      serves_member_session!
+
       include MyMissionsAccess
 
       before_action :refuse_impersonation!, except: %i[show engagement]
@@ -161,7 +164,7 @@ module Api
           only_enlarge: !admin?,
           flags: flags.map do |flag|
             { id: flag.id, who: flag.timesheet&.user&.member&.display_name, line: flag.line_label,
-              own: flag.own_for?(Current.user), own_text: I18n.t("missions.hours.own_flag") }
+              own: flag.own_for?(@missions.member.user), own_text: I18n.t("missions.hours.own_flag") }
           end
         }
       end

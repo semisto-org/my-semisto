@@ -4,6 +4,11 @@ require "test_helper"
 # les Recettes et Dépenses (#1791) : colonnes retenues par personne, édition en
 # ligne, entrées et sorties totalisées en pied, sans pagination, et le mouvement
 # qui s'ouvre et se corrige dans le panneau latéral.
+#
+# La PAGE v1 redirige vers l'écran React ; ses règles de lecture (colonnes,
+# pas de pagination, onglets, totaux, gel) vivent dans les tests d'API
+# `api_administratio_mouvements_test.rb` et `api_my_administratif_mouvements_test.rb`.
+# Restent ici la cellule v1, le panneau (Turbo Frame) et l'isolation.
 class AdministratioTableauMouvementsTest < ActionDispatch::IntegrationTest
   STREAM = { "Accept" => "text/vnd.turbo-stream.html, text/html" }.freeze
   FRAME = { "Turbo-Frame" => "document_modal" }.freeze
@@ -22,42 +27,6 @@ class AdministratioTableauMouvementsTest < ActionDispatch::IntegrationTest
   end
 
   def entetes = css_select("[data-testid=movements-table] thead th[data-col]").map { _1["data-col"] }
-
-  test "les colonnes se réordonnent et se masquent, retenues pour la personne" do
-    mouvement
-    get administratio_transactions_path
-    assert_equal Administratio::TableColumns::TABLES["transactions"][:columns], entetes
-    assert_select "style[data-table-columns-target=style]", text: /\[data-col="source"\]\{display:none\}/
-    assert_select "[data-testid=table-head-credit]", text: "Entrée"
-
-    ordre = %w[counterpart date] + (Administratio::TableColumns::TABLES["transactions"][:columns] - %w[counterpart date])
-    patch administratio_table_columns_path("transactions"), params: { order: ordre, hidden: %w[memo counterpart] }, as: :json
-    assert_response :no_content
-    assert_equal %w[memo], @user.reload.view_preference("administratio:columns:transactions")["hidden"], "la contrepartie ne se masque pas"
-
-    get administratio_transactions_path
-    assert_equal ordre, entetes
-    assert_equal %w[counterpart date], css_select("[data-testid=movement-row] td[data-col]").first(2).map { _1["data-col"] }
-  end
-
-  test "sans pagination : tous les mouvements, entrées et sorties totalisées en pied" do
-    55.times { |i| mouvement(counterpart: "Sortie #{i}", amount_euros: "2") }
-    mouvement(counterpart: "Don", direction: "in", amount_euros: "100")
-    get administratio_transactions_path
-    assert_select "[data-testid=movement-row]", 56
-    assert_select "[data-testid=transactions-footer-credit]", text: /100,00/
-    assert_select "[data-testid=transactions-footer-debit]", text: /110,00/
-    assert_select "[data-testid=transactions-footer-label]", text: /56 mouvements/
-  end
-
-  test "les onglets suivent le rapprochement" do
-    mouvement(counterpart: "Libre")
-    mouvement(counterpart: "Frais bancaires", status: "ignored")
-    get administratio_transactions_path(status: "ignored")
-    assert_select "[data-testid=movement-row]", 1
-    assert_select "[data-testid=status-filter-ignored]", text: /1/
-    assert_select "[data-testid=status-filter-to_reconcile]", text: /1/
-  end
 
   test "édition en ligne : contrepartie, catégorie, et le montant qui change de côté" do
     tx = mouvement
@@ -88,9 +57,6 @@ class AdministratioTableauMouvementsTest < ActionDispatch::IntegrationTest
     patch champ_administratio_transaction_path(tx), params: { field: "memo", value: "Facture 42" }, headers: STREAM
     assert_response :success
     assert_equal "Facture 42", tx.reload.memo
-
-    get administratio_transactions_path
-    assert_select "[data-testid=movement-cell-date][data-figee=true]"
   end
 
   test "le mouvement s'ouvre et se corrige dans le panneau latéral" do
@@ -107,9 +73,9 @@ class AdministratioTableauMouvementsTest < ActionDispatch::IntegrationTest
     assert_match "movement-detail-saved", response.body
     assert_match %(target="#{ActionView::RecordIdentifier.dom_id(tx, :rangee)}"), response.body
 
-    # Sans le cadre : la page d'édition complète.
+    # Sans le cadre : l'écran React ouvre la fiche dans son tiroir.
     get administratio_transaction_path(tx)
-    assert_redirected_to edit_administratio_transaction_path(tx)
+    assert_redirected_to "/app/administratif/mouvements?piece=#{tx.id}"
   end
 
   test "isolation hub : le mouvement d'un autre hub ne s'ouvre ni ne s'édite" do

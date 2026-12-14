@@ -15,8 +15,8 @@ class HubReglagesVue
     @lecteur = lecteur
   end
 
-  # La navigation de réglages à gauche (maquette HubReglages), par groupes. Les
-  # écrans déjà refaits sont des adresses `/app/…` ; les autres s'ouvrent en v1.
+  # La navigation de réglages à gauche (maquette HubReglages), par groupes. Tous
+  # les écrans sont refaits : chaque entrée est une adresse `/app/…`.
   def cadre
     {
       hub: { id: hub.id, nom: hub.name },
@@ -26,7 +26,7 @@ class HubReglagesVue
           entree("language", "/app/hub/settings/language"),
           entree("finances", "/app/hub/settings/finances"),
           entree("taxes", "/app/hub/settings/taxes"),
-          entree("finance_categories", "/app/administratif/categories"),
+          entree("finance_categories", url_categories_financieres),
           entree("poles", "/app/hub/reglages/poles"),
           entree("outils", "/app/hub/reglages/outils"),
           entree("categories_messages", "/app/hub/reglages/categories-messages"),
@@ -146,6 +146,13 @@ class HubReglagesVue
   end
 
   # Les catégories que porteront les PROCHAINS projets, et les cinq d'origine.
+  # Les catégories des dépenses et des recettes (v1 `/hub_settings/finance_categories`) : la liste ordonnée du
+  # hub, avec le côté de chacune (dépenses, recettes, les deux). Les gestes passent par `/hub_settings/finance_categories`.
+  def categories_financieres
+    { categories: hub.finance_categories.ordered.map { |c| { id: c.id, libelle: c.label, cote: c.kind, actif: c.enabled } },
+      cotes: FinanceCategory::KINDS }
+  end
+
   def categories_messages
     { categories: hub.seed_message_categories, personnalisees: hub.custom_message_categories?,
       origine: MessageCategory.coded_defaults }
@@ -160,7 +167,7 @@ class HubReglagesVue
       types: types.map do |t|
         { id: t.id, nom: t.name, description: t.description.to_s,
           appel_sujets: t.topics_call_enabled, rappel_organisateurs: t.organizer_reminder_enabled,
-          reunions: reunions[t.id].to_i, page: "/meeting_types/#{t.id}",
+          reunions: reunions[t.id].to_i, page: "/app/meetings/types/#{t.id}",
           liens: t.links.map { |l| { id: l.id, libelle: l.label, url: l.url, interne: l.internal?(hote) } } }
       end
     }
@@ -186,7 +193,7 @@ class HubReglagesVue
   def modeles
     modeles = hub.projects.where(is_template: true, status: %w[active archived]).includes(:tools).order(:name)
     actifs, archives = modeles.partition { |m| m.status == "active" }
-    ligne = ->(m) { { id: m.id, nom: m.name, page: "/projects/#{m.id}", outils: m.tools.select(&:enabled).sort_by(&:position).map(&:name) } }
+    ligne = ->(m) { { id: m.id, nom: m.name, page: "/app/hub/reglages/modeles/#{m.id}", outils: m.tools.select(&:enabled).sort_by(&:position).map(&:name) } }
     { modeles: actifs.map(&ligne), archives: archives.map(&ligne) }
   end
 
@@ -240,7 +247,7 @@ class HubReglagesVue
     humains = p.members.select(&:human?).sort_by { |u| u.display_name.to_s.downcase }
     roles = p.project_memberships.to_h { |pm| [ pm.user_id, pm.role ] }
     {
-      id: p.id, nom: p.name, page: "/app/projets/#{p.id}", reglages_url: CHEMINS.edit_project_path(p), pole: p.pole&.label,
+      id: p.id, nom: p.name, page: "/app/projets/#{p.id}", reglages_url: "/app/projets/#{p.id}/reglages", pole: p.pole&.label,
       acces: p.access, membres: humains.map { |u| { id: u.id, nom: u.display_name, role: roles[u.id] } },
       nova_watch: p.nova_watch, suivi_temps: p.time_tracking_enabled,
       # Le QG a déjà son bandeau d'accueil : pas de mise en avant (null).
@@ -375,6 +382,13 @@ class HubReglagesVue
 
   def groupe(cle, entrees) = { cle: cle, libelle: I18n.t("hub_reglages.groupes.#{cle}"), entrees: entrees }
 
+  # Les catégories financières : qui a la lentille `administratio` ouvre l'écran complet de l'Administratif (ordonner,
+  # supprimer, rattacher) ; tout autre admin du hub ouvre l'écran des Réglages, qui offre exactement ce que la page v1
+  # `/hub_settings/finance_categories` offrait (lister, ajouter, renommer, changer de côté, activer ou désactiver).
+  def url_categories_financieres
+    lecteur&.granted?("administratio", hub: hub) ? "/app/administratif/categories" : "/app/hub/reglages/categories-financieres"
+  end
+
   def entree(cle, url) = { cle: cle, libelle: I18n.t("hub_reglages.entrees.#{cle}"), url: url }
 
   def personne_courte(user) = { user_id: user.id, nom: user.full_name, email: user.email_address }
@@ -382,7 +396,10 @@ class HubReglagesVue
   # Les projets où l'on met quelqu'un après l'invitation : ACTIFS et non-modèles,
   # comme l'étape v1 « et maintenant, dans quels projets ? ».
   def projets_affectables
-    hub.projects.active.where(is_template: false).order(:name).map { |p| { id: p.id, nom: p.name } }
+    hub.projects.active.where(is_template: false).includes(:pole).order(:name).map do |p|
+      # `couleur` : la pastille du pôle de l'étape (v1 `pole_color(projet)`, même palette, même repli).
+      { id: p.id, nom: p.name, couleur: DashboardHelper::POLE_HEX[p.pole&.canonical_key] || "#5b5781" }
+    end
   end
 
   # Même règle que `InterfaceGrant.gouverne_par`, lue sur les grants déjà chargés.

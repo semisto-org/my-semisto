@@ -29,7 +29,11 @@ module Api
       def formulaire
         revenue = current_hub.revenues.find(params[:id]) if params[:id].present?
         source = current_hub.revenues.find(params[:dupliquer]) if params[:dupliquer].present?
-        render json: { formulaire: ::Administratio::RecetteFormulaire.new(hub: current_hub, revenue: revenue, source: source).as_json }
+        # `from_transaction` : une pièce neuve préremplie d'un mouvement du hub (un mouvement d'ailleurs est ignoré).
+        # Un mouvement que l'écran ne rapprocherait pas est refusé (422 nommé), pas prérempli.
+        mouvement, refuse = mouvement_a_preremplir("in") unless revenue || source
+        return if refuse
+        render json: { formulaire: ::Administratio::RecetteFormulaire.new(hub: current_hub, revenue: revenue, source: source, transaction: mouvement).as_json }
       end
 
       # Les champs du formulaire v1 (`amount_euros` saisi HT ou TTC selon
@@ -48,7 +52,7 @@ module Api
       def update
         revenue = trouver
         documents = piece_documents_param
-        revenue.update!(recette_params)
+        revenue.update!(recette_params(revenue))
         documents.each { |file| revenue.documents.attach(file) }
         render json: { recette: fiche(revenue.reload) }
       rescue ActiveRecord::RecordInvalid => e
@@ -100,10 +104,10 @@ module Api
 
       # Les champs du formulaire v1 (`Administratio::RevenuesController#revenue_params`).
       # Un client, une structure ou un pôle d'un autre hub ne s'accroche à rien : 404.
-      def recette_params
+      def recette_params(revenue = nil)
         attrs = params.permit(
           :name, :contact_id, :pole_id, :structure_id, :amount_excl_vat_euros, :amount_euros, :vat_included, :vat_rate,
-          :category, :legal_rubric, :status, :contribution_euros, :payment_method, :date, :received_at, :notes,
+          :category, :legal_rubric, :status, :contribution_euros, :payment_method, :date, :received_at, :notes, :notes_html,
           :registration_income,
           lines_attributes: %i[id label amount_euros vat_rate _destroy],
           allocations_attributes: %i[id project_id amount_euros note _destroy]
@@ -111,7 +115,7 @@ module Api
         current_hub.contacts.find(attrs["contact_id"]) if attrs["contact_id"].present?
         current_hub.structures.find(attrs["structure_id"]) if attrs["structure_id"].present?
         current_hub.poles.find(attrs["pole_id"]) if attrs["pole_id"].present?
-        attrs["notes"] = texte_en_html(attrs["notes"]) if attrs.key?("notes")
+        notes_en_html!(attrs, revenue)
         attrs
       end
     end

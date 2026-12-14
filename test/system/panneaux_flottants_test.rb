@@ -29,8 +29,11 @@ class PanneauxFlottantsTest < ApplicationSystemTestCase
     @project.project_memberships.find_or_create_by!(user: @user)
     @chat = @project.install_tool!(kind: "campfire", name: "Chat", creator: @user).root_recording
     @chat.recordable.lines.create!(creator: @user, body: "Premier message du salon")
-    board = @project.install_tool!(kind: "message_board", name: "Annonces", creator: @user).root_recording
-    @message = Recording.compose!(bucket: @project, creator: @user, parent: board, recordable: Message.new, title: "Belle récolte")
+    # Le message vit dans une session Academy : la page v1 d'un message d'un projet ordinaire est celle de
+    # l'app React (#293).
+    session = session_academy!(hub: @hub, user: @user)
+    board = session.install_tool!(kind: "message_board", name: "Annonces", creator: @user).root_recording
+    @message = Recording.compose!(bucket: session, creator: @user, parent: board, recordable: Message.new, title: "Belle récolte")
   end
 
   MENU_SALON = "[data-testid=campfire-line-menu]".freeze
@@ -219,7 +222,7 @@ class PanneauxFlottantsTest < ApplicationSystemTestCase
   test "#1314 — le menu « + Nouveau » d'un dossier se referme au clic ailleurs et à Échap" do
     vault = @project.install_tool!(kind: "vault", name: "Docs et fichiers", creator: @user).root_recording
     sign_in_as @user
-    visit vault_path(vault)
+    visit vault_path(vault, ancienne: 1)
     assert_selector "h1", text: vault.title, wait: ATTENTE_SERVEUR
 
     # Le titre du dossier : un nœud inerte, loin du menu, et que personne ne
@@ -230,7 +233,7 @@ class PanneauxFlottantsTest < ApplicationSystemTestCase
 
   test "#1314 — le menu Auteur de la recherche se referme au clic ailleurs et à Échap" do
     sign_in_as @user
-    visit search_path(q: "Belle")
+    visit search_path(ancienne: 1, q: "Belle")
     assert_selector "[data-testid=search-filters]", wait: ATTENTE_SERVEUR
 
     exiger_fermeture_au_clic_dehors! "[data-testid=search-author-menu]", "h1"
@@ -239,7 +242,7 @@ class PanneauxFlottantsTest < ApplicationSystemTestCase
 
   test "#1314 — la goutte de teinte de l'accueil se referme au clic ailleurs et à Échap" do
     sign_in_as @user
-    visit projects_path
+    visit projects_path(ancienne: 1)
     assert_selector "[data-testid=tint-picker]", wait: ATTENTE_SERVEUR
 
     # Le titre de l'accueil : rien de cliquable.
@@ -255,7 +258,7 @@ class PanneauxFlottantsTest < ApplicationSystemTestCase
   # vues qu'on vient de câbler.
   test "#1314 — un des panneaux câblés garde exactement la position que sa vue lui a donnée" do
     sign_in_as @user
-    visit search_path(q: "Belle")
+    visit search_path(ancienne: 1, q: "Belle")
     assert_selector "[data-testid=search-author-menu]", wait: ATTENTE_SERVEUR
 
     js_click "[data-testid=search-author-menu] > summary", visible: :all

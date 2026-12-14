@@ -55,7 +55,7 @@ class CalendarProjectsModalGroupsTest < ActionDispatch::IntegrationTest
   end
 
   test "les projets actifs sont rangés sous leur pôle, les archivés en bas" do
-    get calendar_path
+    get calendar_path(ancienne: 1)
     assert_response :success
     g = groupes
     assert_includes g[@pole_academy.label], "Cursus 2026-2027"
@@ -70,7 +70,7 @@ class CalendarProjectsModalGroupsTest < ActionDispatch::IntegrationTest
   end
 
   test "sans filtre, l'intitulé décoche tout le groupe" do
-    get calendar_path
+    get calendar_path(ancienne: 1)
     lien = bascule(@pole_design.label)
     assert_equal "Tout décocher", lien.text.squish
     ids = ids_de(lien)
@@ -81,7 +81,7 @@ class CalendarProjectsModalGroupsTest < ActionDispatch::IntegrationTest
   end
 
   test "un groupe partiellement coché se coche en entier" do
-    get calendar_path(project_ids: [ @cursus.id, @leffe.id ])
+    get calendar_path(project_ids: [ @cursus.id, @leffe.id ], ancienne: 1)
     lien = bascule(@pole_design.label)
     assert_equal "Tout cocher", lien.text.squish
     assert_equal [ @cursus.id, @leffe.id, @brakel.id ].sort, ids_de(lien).sort

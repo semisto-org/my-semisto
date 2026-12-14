@@ -37,7 +37,7 @@ class TodosFinitionsTest < ActionDispatch::IntegrationTest
   # ── 1. L'aplat tenu menu ouvert ─────────────────────────────────────────────
 
   test "la ligne porte le crochet .todo-line, et la règle :has vit hors @layer" do
-    get todoset_path(@set)
+    get todoset_path(@set, ancienne: 1)
     assert_response :success
     assert css_select("li.todo-line").any?,
       "la ligne porte la classe-crochet de l'aplat menu-ouvert"
@@ -50,7 +50,7 @@ class TodosFinitionsTest < ActionDispatch::IntegrationTest
   # ── 2. La confirmation corbeille ────────────────────────────────────────────
 
   test "la Corbeille de ligne est un LIEN vers sa carte — plus d'envoi direct depuis le panneau" do
-    get todoset_path(@set)
+    get todoset_path(@set, ancienne: 1)
     panel = css_select("[data-testid=todo-line-menu-panel]").first
 
     lien = panel.css("[data-testid=todo-line-trash]").first
@@ -63,7 +63,7 @@ class TodosFinitionsTest < ActionDispatch::IntegrationTest
   end
 
   test "la carte ?corbeille annonce la destination et porte le vrai bouton" do
-    get todoset_path(@set, corbeille: @tache.id, q: "clôture")
+    get todoset_path(@set, corbeille: @tache.id, q: "clôture", ancienne: 1)
     carte = css_select("#corbeille-#{@tache.id}").first
     assert carte, "la carte de confirmation s'ouvre en place, comme les six gestes"
 
@@ -80,8 +80,11 @@ class TodosFinitionsTest < ActionDispatch::IntegrationTest
   end
 
   test "le ··· d'une page d'item confirme la corbeille PAR DÉFAUT" do
-    vault = @project.install_tool!(kind: "vault", name: "Docs", creator: @user).root_recording
-    doc = Recording.compose!(bucket: @project, creator: @user, parent: vault,
+    # Session Academy : la page v1 d'un document d'un projet ordinaire est celle de l'app React (#294), dont
+    # la corbeille confirmée est dans `Document.test.tsx` (« corbeille : la question nomme le groupe »).
+    session = session_academy!(hub: @hub, user: @user)
+    vault = session.install_tool!(kind: "vault", name: "Docs", creator: @user).root_recording
+    doc = Recording.compose!(bucket: session, creator: @user, parent: vault,
                              recordable: Document.new, title: "Charte du lieu")
     get document_path(doc)
     assert_response :success
@@ -94,14 +97,14 @@ class TodosFinitionsTest < ActionDispatch::IntegrationTest
   # ── 3. La case d'édition, vrai contrôle ─────────────────────────────────────
 
   test "le formulaire d'édition porte une VRAIE case d'achèvement ; la création garde le span inerte" do
-    get todoset_path(@set, edition: @tache.id)
+    get todoset_path(@set, edition: @tache.id, ancienne: 1)
     form = css_select("[data-testid=todo-edit-form]").first
     case_reelle = form.css("input[type=checkbox][name='todo[completed]']").first
     assert case_reelle, "la case de l'édition est un input — un contrôle inerte est un bouton qui ment (#598)"
     assert form.css("input[type=hidden][name='todo[completed]']").any?,
       "le champ caché permet de DÉCOCHER (rouvrir) en soumettant"
 
-    get todoset_path(@set, nouvelle_tache: @liste.id)
+    get todoset_path(@set, nouvelle_tache: @liste.id, ancienne: 1)
     form = css_select("[data-testid=todo-add-form]").first
     assert_empty form.css("input[name='todo[completed]']"),
       "à la création, cocher une tâche qui n'existe pas ne veut rien dire — le span reste"
@@ -130,7 +133,7 @@ class TodosFinitionsTest < ActionDispatch::IntegrationTest
                                recordable: Todo.new(due_on: Date.current, recurrence: "weekly",
                                                     recurrence_role: "series"),
                                title: "Arroser la serre")
-    get todoset_path(@set, edition: serie.id)
+    get todoset_path(@set, edition: serie.id, ancienne: 1)
     form = css_select("[data-testid=todo-edit-form]").first
     assert_empty form.css("input[name='todo[completed]']"),
       "une série ne se coche pas : c'est le planning, pas le travail (#601)"
@@ -143,7 +146,7 @@ class TodosFinitionsTest < ActionDispatch::IntegrationTest
 
   test "la page de liste rend ses boosts et son composeur" do
     Boost.create!(boostable: @liste, booster: @guetteur, content: "🌱")
-    get todolist_path(@liste)
+    get todolist_path(@liste, ancienne: 1)
     assert_response :success
     assert_includes response.body, "🌱"
     assert css_select("[data-testid=boost-composer]").any?,
@@ -163,13 +166,13 @@ class TodosFinitionsTest < ActionDispatch::IntegrationTest
 
   test "un snapshot vieux de plus de 7 jours lève le toast de fraîcheur ; un frais non" do
     pose_snapshot(age: 10.days.ago)
-    get todoset_path(@set)
+    get todoset_path(@set, ancienne: 1)
     toast = css_select("[data-testid=hill-stale-toast]").first
     assert toast, "leur « It's been a while since the last update » — seuil consigné : 7 jours"
     assert_includes toast.text, I18n.t("ui.hill_toast_stale")
 
     Recording.where(recordable_type: "HillChartSnapshot").update_all(created_at: 1.day.ago)
-    get todoset_path(@set)
+    get todoset_path(@set, ancienne: 1)
     assert_empty css_select("[data-testid=hill-stale-toast]"),
       "un hill à jour ne réclame rien"
   end
@@ -191,7 +194,7 @@ class TodosFinitionsTest < ActionDispatch::IntegrationTest
   # rechargement.
   test "l'étiquette d'un point ne sort jamais du cadre, quel que soit le bord" do
     post track_on_hill_todolist_path(@liste)
-    get todoset_path(@set)
+    get todoset_path(@set, ancienne: 1)
     p = @liste.recordable.reload.hill_position.to_i
     assert_operator p, :<, 20, "le départ posé par `track_on_hill` est bien dans la zone de gauche"
 
@@ -203,7 +206,7 @@ class TodosFinitionsTest < ActionDispatch::IntegrationTest
     assert_equal 1, libelle.css("span.w-px").size, "et un trait la relie à son point"
 
     @liste.recordable.update!(hill_position: 90)
-    get todoset_path(@set)
+    get todoset_path(@set, ancienne: 1)
     libelle = css_select("[data-hill-pager-target=dotLabel]").first
     assert_includes libelle["class"], "-translate-x-full",
       "près du bord DROIT, elle se cale à droite — sinon elle sortirait du cadre"
@@ -211,7 +214,7 @@ class TodosFinitionsTest < ActionDispatch::IntegrationTest
     assert_includes libelle["style"], "left: 90%"
 
     @liste.recordable.update!(hill_position: 50)
-    get todoset_path(@set)
+    get todoset_path(@set, ancienne: 1)
     libelle = css_select("[data-hill-pager-target=dotLabel]").first
     assert_includes libelle["class"], "-translate-x-1/2", "au milieu, elle est centrée sur son point"
     assert_includes libelle["class"], "items-center"

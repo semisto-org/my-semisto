@@ -1,8 +1,9 @@
 import { type RefObject, useRef } from "react";
 import { Link, useParams } from "react-router";
+import { Breadcrumb } from "../../ui/Navigation";
+import { PoleChip, poleFromKey } from "../../ui/PoleChip";
 import { ApiError } from "../../api/client";
 import { useActiviteDuProjet, type ActiviteDuProjet } from "../../api/projectActivity";
-import { ouvrirProjet } from "../../lib/v1";
 import { bouton, FilDeJours, recoller } from "./filActivite";
 
 // L'onglet « Activité » d'un projet, d'après le fil v1 du projet
@@ -13,10 +14,10 @@ import { bouton, FilDeJours, recoller } from "./filActivite";
 // plus » ramène la tranche suivante par curseur ; une journée coupée par la
 // frontière se recolle à la précédente. Lecture seulement.
 
-const pastille = "rounded-full px-2 py-0.5 text-xs font-bold";
+const pastille = "rounded-full px-2.5 py-0.5 text-pastille font-bold";
 const onglet =
-  "inline-flex min-h-11 items-center border-b-2 px-3 text-[15px] font-bold no-underline [overflow-wrap:anywhere] focus-visible:outline-2 focus-visible:outline-brand-600";
-const lienSouligne = "font-bold underline focus-visible:outline-2 focus-visible:outline-brand-600";
+  "-mb-px inline-flex min-h-11 items-center border-b-[3px] px-0 text-corps font-bold no-underline [overflow-wrap:anywhere] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-prune";
+const lienSouligne = "font-bold underline focus-visible:outline-2 focus-visible:outline-prune";
 
 export function Activite() {
   const { id } = useParams();
@@ -33,24 +34,24 @@ export function Activite() {
     !valide || (!premiere && requete.error instanceof ApiError && [403, 404].includes(requete.error.status));
 
   return (
-    <div className="flex max-w-[1120px] flex-col gap-6 pb-10">
+    <div className="flex max-w-[1008px] flex-col gap-6 pb-10">
       <EnTeteActivite premiere={premiere} titre={titre} retourEssentiel />
 
       {introuvable ? (
-        <p className="m-0 text-loam-700">
+        <p className="m-0 text-encre-douce">
           Ce projet est introuvable, ou tu n'as pas accès à son activité.{" "}
-          <Link to="/projets" className={`${lienSouligne} text-brand-700`}>
+          <Link to="/projets" className={`${lienSouligne} text-prune`}>
             Voir les projets
           </Link>
         </p>
       ) : requete.isPending ? (
-        <p role="status" className="text-loam-500">
+        <p role="status" className="text-texte-discret">
           Chargement de l'activité…
         </p>
       ) : requete.isError && !premiere ? (
         <div role="alert" className="flex flex-wrap items-center gap-3">
           <p className="m-0">Impossible de charger l'activité.</p>
-          <button type="button" onClick={() => void requete.refetch().finally(() => titre.current?.focus())} className={`${bouton} bg-brand-600 text-white`}>
+          <button type="button" onClick={() => void requete.refetch().finally(() => titre.current?.focus())} className={`${bouton} bg-vert-action text-white`}>
             Réessayer
           </button>
         </div>
@@ -86,41 +87,28 @@ export function EnTeteActivite({
 }) {
   return (
   <header className="flex flex-col gap-2">
-    <Link
-      to="/projets"
-      className="inline-flex min-h-11 w-fit items-center gap-1 text-sm font-bold text-brand-700 no-underline hover:underline focus-visible:outline-2 focus-visible:outline-brand-600"
-    >
-      <span aria-hidden="true">←</span>Projets
-    </Link>
+    <Breadcrumb items={[{ libelle: "Projets", to: "/projets" }, ...(premiere ? [{ libelle: premiere.projet.name, to: `/projets/${premiere.projet.id}` }] : [])]} />
     {premiere && (
-      <p className="m-0 flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.13em] text-loam-500 [overflow-wrap:anywhere]">
-        <span aria-hidden="true" className="h-2.5 w-2.5 flex-none rounded-full" style={{ background: premiere.projet.pole?.color ?? "#5b5781" }} />
-        {premiere.projet.pole?.label ?? premiere.projet.kind}
+      <p className="m-0 flex flex-wrap items-center gap-2">
+        <PoleChip pole={poleFromKey(premiere.projet.pole?.key)} label={premiere.projet.pole?.label ?? premiere.projet.kind} />
       </p>
     )}
     <div className="flex flex-wrap items-center gap-3">
       <h1
         ref={titre}
         tabIndex={-1}
-        className="m-0 min-w-0 text-[clamp(1.75rem,5vw,2.5rem)] font-black leading-tight text-brand-600 [overflow-wrap:anywhere] focus:outline-none"
+        className="m-0 min-w-0 text-[clamp(2rem,6vw,2.75rem)] font-black leading-[1.08] tracking-[-.02em] text-encre [overflow-wrap:anywhere] focus:outline-none"
       >
         {premiere?.projet.name ?? "Projet"}
       </h1>
-      {premiere?.projet.archived && <span className={`${pastille} bg-loam-100 text-loam-700`}>Archivé</span>}
+      {premiere?.projet.archived && <span className={`${pastille} bg-encre/7 text-encre-douce`}>Archivé</span>}
     </div>
     {premiere && <Onglets donnees={premiere} />}
     {premiere && retourEssentiel && (
       <p className="m-0">
-        <Link to={`/projets/${premiere.projet.id}/activite`} className={`${lienSouligne} inline-flex min-h-11 items-center text-brand-700`}>
+        <Link to={`/projets/${premiere.projet.id}/activite`} className={`${lienSouligne} inline-flex min-h-11 items-center text-prune`}>
           <span aria-hidden="true">←</span>&nbsp;L'essentiel
         </Link>
-      </p>
-    )}
-    {premiere && (
-      <p className="m-0 flex justify-end">
-        <a href={ouvrirProjet(premiere.projet.id)} className="inline-flex min-h-11 items-center px-2 text-sm text-loam-600 underline focus-visible:outline-2 focus-visible:outline-brand-600">
-          Ouvrir dans l'ancienne version
-        </a>
       </p>
     )}
   </header>
@@ -132,13 +120,13 @@ export function EnTeteActivite({
 // React quand l'outil existe.
 function Onglets({ donnees }: { donnees: Pick<ActiviteDuProjet, "projet" | "onglets"> }) {
   const base = `/projets/${donnees.projet.id}`;
-  const autre = `${onglet} border-transparent text-loam-600 hover:text-brand-800`;
+  const autre = `${onglet} border-transparent text-texte-discret hover:text-encre`;
   return (
-    <nav aria-label="Outils du projet" className="mt-2 flex flex-wrap items-end gap-1 border-b border-loam-900/10">
+    <nav aria-label="Outils du projet" className="mt-2 flex flex-wrap items-end gap-x-7 border-b border-encre/12">
       <Link to={base} className={autre}>
         Accueil du projet
       </Link>
-      <Link to={`${base}/activite`} aria-current="page" className={`${onglet} border-brand-600 text-brand-800`}>
+      <Link to={`${base}/activite`} aria-current="page" className={`${onglet} border-prune text-encre`}>
         Activité
       </Link>
       {donnees.onglets.messages && (

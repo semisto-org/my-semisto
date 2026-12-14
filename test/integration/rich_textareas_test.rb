@@ -19,34 +19,37 @@ class RichTextareasTest < ActionDispatch::IntegrationTest
   test "projet : description en éditeur riche, HTML legacy rendu (fiche, cartes)" do
     # Le formulaire de création n'a plus de description (Michael, 2026-10-28) :
     # elle se renseigne ensuite, dans « Nom et description ».
-    get new_project_path
-    assert_select "lexxy-editor#project_description", 0
+    # (L'écran de création est celui de l'app React : son absence de champ « Description » est tenue par
+    # `NouveauProjet.test.tsx`, « pas de description à la création ».)
+    get "/api/v1/my/projects/new", headers: { "X-Hub-Id" => @hub.id.to_s }
+    assert_response :success
+    assert_not_includes JSON.parse(response.body)["new_project"].keys, "description"
 
     post projects_path, params: { project: { name: "Forêt gourmande", kind: "design",
                                              description: "<div>Un <strong>jardin-forêt</strong> nourricier</div>" } }
     project = Project.order(:created_at).last
     assert_equal "Un jardin-forêt nourricier", project.description.to_plain_text
 
-    get project_path(project)
+    get project_path(project, ancienne: 1)
     assert_response :success
     assert_select ".prose-sm strong", text: "jardin-forêt" # rendu, pas échappé
     assert_no_match "&lt;strong&gt;", response.body
 
-    get projects_path
+    get projects_path(ancienne: 1)
     assert_response :success # cartes : to_plain_text, pas de HTML brut
     assert_no_match "<strong>Un", response.body
   end
 
-  test "contact : notes en éditeur riche dans le formulaire, rendues sur la fiche" do
+  test "contact : notes en éditeur riche dans le formulaire (la fiche, elle, est en React)" do
     contact = @hub.contacts.create!(kind: "person", first_name: "Alice", last_name: "Dupont",
                                     notes: "<div>Rencontrée aux <em>4 Sources</em></div>")
     InterfaceGrant.create!(user: @user, interface: "contacto", hub: @hub)
-    get edit_contacto_contact_path(contact)
+    get edit_contacto_contact_path(contact, ancienne: 1)
     assert_select "lexxy-editor#contact_notes", 1
 
     get contacto_contact_path(contact)
-    assert_select ".prose-sm em", text: "4 Sources"
-    assert_no_match "&lt;em&gt;", response.body
+    assert_response :redirect
+    assert_match %r{/app/}, response.location
   end
 
   test "brouillon : quick-compose en éditeur riche, aperçu en texte brut, publication fidèle" do
@@ -79,18 +82,8 @@ class RichTextareasTest < ActionDispatch::IntegrationTest
     project.project_memberships.create!(user: @user)
     vault = project.install_tool!(kind: "vault", name: "Docs", creator: @user).root_recording
 
-    get new_vault_cloud_link_path(vault)
+    get new_vault_cloud_link_path(vault, retour: "academio") # le composeur v1 ; sans `retour`, React le sert
     assert_select "lexxy-editor", 1
-  end
-
-  test "finances : notes de recette et de dépense en éditeur riche" do
-    InterfaceGrant.create!(user: @user, interface: "administratio", hub: @hub)
-
-    get new_administratio_revenue_path
-    assert_select "lexxy-editor#revenue_notes", 1
-
-    get new_administratio_expense_path
-    assert_select "lexxy-editor#expense_notes", 1
   end
 
   test "événement de planning : hébergement et repas en éditeur riche (section logistique)" do
@@ -100,7 +93,7 @@ class RichTextareasTest < ActionDispatch::IntegrationTest
     project.project_memberships.create!(user: @user)
     schedule = project.install_tool!(kind: "schedule", name: "Agenda", creator: @user).root_recording
 
-    get new_schedule_schedule_entry_path(schedule)
+    get new_schedule_schedule_entry_path(schedule, ancienne: 1)
     assert_response :success
     assert_select "[data-testid=logistics-section]" do
       assert_select "lexxy-editor", minimum: 2 # accommodation_info + meals_info

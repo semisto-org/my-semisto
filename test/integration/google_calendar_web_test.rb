@@ -72,12 +72,19 @@ class GoogleCalendarWebTest < ActionDispatch::IntegrationTest
 
   # ── LA BASCULE, DANS LES RÉGLAGES DU HUB ───────────────────────────────────
 
-  test "l'écran de réglage dit l'état, le compte Google et l'état de la configuration" do
-    get hub_settings_google_calendar_path
+  test "l'écran de réglage (React) dit l'état, le compte Google et l'état de la configuration" do
+    get "/api/v1/my/hub/settings/simple"
     assert_response :success
-    assert_select "[data-testid=google-calendar-state]", text: /Éteinte/
-    assert_select "[data-testid=google-calendar-account]", text: /google@semisto\.org/
-    assert_select "[data-testid=google-calendar-config]"
+    google = response.parsed_body["hub_simple_settings"]["google_calendar"]
+    assert_equal false, google["enabled"]
+    assert_equal "google@semisto.org", google["account"]
+    assert_includes [ true, false ], google["configured"]
+    assert_kind_of Array, google["missing"]
+  end
+
+  test "la page v1 de la bascule mène à l'écran React" do
+    get hub_settings_google_calendar_path
+    assert_redirected_to "/app/hub/settings/google-calendar"
   end
 
   test "allumer puis éteindre, et le réglage tient — sans écraser les autres réglages du hub" do
@@ -95,7 +102,7 @@ class GoogleCalendarWebTest < ActionDispatch::IntegrationTest
   test "un membre non admin n'atteint pas la bascule" do
     connecter(@autre)
     get hub_settings_google_calendar_path
-    assert_response :redirect
+    assert_redirected_to root_path
   end
 
   private

@@ -213,29 +213,29 @@ class RoutesSmokeTest < ActionDispatch::IntegrationTest
   def route_checks
     [
       # ── Global / account ──
-      [ "root",                    root_path ],
-      [ "projects#index",          projects_path ],
-      [ "projects#new",            new_project_path ],
-      [ "hubs#index",              hubs_path ],
+      [ "root",                    root_path(ancienne: 1) ],
+      [ "projects#index",          projects_path(ancienne: 1) ],
+      [ "projects#new",            new_project_path(return_to: "conceptio") ], # sans return_to, la page est celle de l'app React
+      [ "hubs#index",              hubs_path(ancienne: 1) ],
       [ "mentions#index",          mentions_path ],
       [ "account#show",            account_path ],
       [ "account#password",        password_account_path ],
       [ "account#language",        language_account_path ],
       [ "account#preferences",     preferences_account_path ],
       [ "account#notifications",   notifications_account_path ],
-      [ "my_timesheets#index",     my_timesheets_path ],
-      [ "my_bookmarks#index",      my_bookmarks_path ],
-      [ "my_tasks#index",          my_tasks_path ],
+      [ "my_timesheets#index",     my_timesheets_path(ancienne: 1) ],
+      [ "my_bookmarks#index",      my_bookmarks_path(ancienne: 1) ],
+      [ "my_tasks#index",          my_tasks_path(ancienne: 1) ],
       [ "notes#show",              my_notes_path(ancienne: 1) ],
       [ "drafts#index",            drafts_path(v1: 1) ],
-      [ "boosts#index",            boosts_path ],
+      [ "boosts#index",            boosts_path(ancienne: 1) ],
       [ "notifications#index",     notifications_path ],
       [ "activity#index",          activity_path ],
-      [ "reports#index",           reports_path ],
-      [ "everything#index",        everything_path ],
-      [ "search#index",            search_path ],
-      [ "calendar#index",          calendar_path ],
-      [ "calendar#new_event",      new_calendar_event_path ],
+      [ "reports#index",           reports_path(ancienne: 1) ],
+      [ "everything#index",        everything_path(ancienne: 1) ],
+      [ "search#index",            search_path(ancienne: 1) ],
+      [ "calendar#index",          calendar_path(ancienne: 1) ],
+      [ "calendar#new_event",      new_calendar_event_path(ancienne: 1) ],
       [ "calendar#ical",           calendar_feed_path ],
 
       # ── Project + tools ──
@@ -244,13 +244,16 @@ class RoutesSmokeTest < ActionDispatch::IntegrationTest
       [ "projects#archived",       archived_project_path(@project) ],
       [ "projects/people#show",    project_people_path(@project) ],
       [ "reporting#show",          project_reporting_path(@project) ],
-      [ "folders#show",            folder_path(@folder) ],
 
-      [ "message_boards#show",     message_board_path(@board) ],
+      [ "message_boards#show",     message_board_path(@board, ancienne: 1) ],
       [ "messages#new",            new_message_board_message_path(@board) ],
       [ "messages#show",           message_path(@message) ],
+      # Les pages v1 d'un message d'un projet ordinaire redirigent vers l'app React (#293) : celles d'une
+      # session Academy restent servies, et c'est leur gabarit que le balayage rend.
+      [ "messages#new (Academy)",  new_message_board_message_path(@activity_board) ],
+      [ "messages#show (Academy)", message_path(@activity_message) ],
 
-      [ "todosets#show",           todoset_path(@todoset) ],
+      [ "todosets#show",           todoset_path(@todoset, ancienne: 1) ],
       [ "hill_charts#composer",    hill_chart_composer_path(@todoset) ],
       [ "hill_charts#history",     hill_chart_history_path(@todoset) ],
       [ "hill_chart_snapshots#show", hill_chart_snapshot_path(@snapshot) ],
@@ -262,18 +265,24 @@ class RoutesSmokeTest < ActionDispatch::IntegrationTest
       [ "cards#show",              card_path(@card) ],
       [ "cards#edit",              edit_card_path(@card) ],
 
-      [ "vaults#show",             vault_path(@vault) ],
+      [ "vaults#show",             vault_path(@vault, ancienne: 1) ],
       [ "documents#new",           new_vault_document_path(@vault) ],
       [ "cloud_links#new",         new_vault_cloud_link_path(@vault) ],
       [ "documents#show",          document_path(@document) ],
+      # Les pages v1 d'un document d'un projet ordinaire redirigent vers l'app React (#294) : celles d'une
+      # session Academy restent servies, et c'est leur gabarit que le balayage rend.
+      [ "documents#new (Academy)",  new_vault_document_path(@activity_vault) ],
+      [ "documents#show (Academy)", document_path(@activity_document) ],
       [ "documents#edit",          edit_document_path(@document) ],
-      [ "uploads#show",            upload_path(@upload) ],       # ISC-151/152 — file page (built)
-      [ "cloud_links#show",        cloud_link_path(@cloud_link) ], # ISC-152 — cloud-link page (built)
+      # La page v1 d'un fichier redirige vers l'app React (lot 5) ; `?ancienne=1` la garde servie
+      # (notes à pièce jointe, remplacement de plus de 100 Mo) : c'est elle que le balayage rend.
+      [ "uploads#show",            upload_path(@upload, ancienne: 1) ], # ISC-151/152 : file page (built)
+      [ "cloud_links#show",        cloud_link_path(@cloud_link) ], # ISC-152 : cloud-link page (built)
 
       [ "schedules#show",          schedule_path(@schedule) ],
       [ "schedules#ical",          ical_schedule_path(@schedule) ],
-      [ "schedule_entries#new",    new_schedule_schedule_entry_path(@schedule) ],
-      [ "schedule_entries#edit",   edit_schedule_entry_path(@schedule_entry) ],
+      [ "schedule_entries#new",    new_schedule_schedule_entry_path(@schedule, ancienne: 1) ],
+      [ "schedule_entries#edit",   edit_schedule_entry_path(@schedule_entry, ancienne: 1) ],
 
       [ "questionnaires#show",     questionnaire_path(@questionnaire) ],
       [ "questions#show",          question_path(@question) ],
@@ -291,7 +300,7 @@ class RoutesSmokeTest < ActionDispatch::IntegrationTest
       [ "concepts#show",           concept_path(@plan) ],
 
       # ── Hub settings ──
-      [ "hub_settings/dashboard#index",       hub_settings_root_path ],
+      [ "hub_settings/dashboard#index",       hub_settings_root_path(ancienne: 1) ],
       [ "hub_settings/people#index",          hub_settings_people_path ],
       [ "hub_settings/poles#index",           hub_settings_poles_path ],
       [ "hub_settings/api_tokens#index",      hub_settings_api_tokens_path ],
@@ -382,7 +391,7 @@ class RoutesSmokeTest < ActionDispatch::IntegrationTest
       "Doc partagé", parent: @vault
     )
 
-    # A hub-level Folder (grouping of projects) for FoldersController#show.
+    # A hub-level Folder (grouping of projects) : sa page v1 redirige vers l'écran React, hors balayage.
     @folder = @hub.folders.create!(name: "Dossier maraîchage", color: "#3B7A57")
     @project.update!(folder: @folder)
   end
@@ -391,6 +400,10 @@ class RoutesSmokeTest < ActionDispatch::IntegrationTest
     @activity = Project.create!(hub: @hub, name: "Formation taille douce", kind: "academy", creator: @user)
     @activity.project_memberships.create!(user: @user)
     @training = @activity.participant_list_root(creator: @user) # l'outil « Formation »
+    @activity_board = @activity.install_tool!(kind: "message_board", name: "Annonces", creator: @user).root_recording
+    @activity_message = compose(Message.new, "Infos pratiques", parent: @activity_board, bucket: @activity)
+    @activity_vault = @activity.install_tool!(kind: "vault", name: "Docs", creator: @user).root_recording
+    @activity_document = compose(Document.new, "Programme", parent: @activity_vault, bucket: @activity)
     sched = @activity.install_tool!(kind: "schedule", name: "Calendrier", creator: @user).root_recording
     compose(
       ScheduleEntry.new(starts_at: 5.days.from_now.change(hour: 9), ends_at: 5.days.from_now.change(hour: 17), location: "Verger"),

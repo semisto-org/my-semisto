@@ -22,16 +22,26 @@ class MassReassignmentTest < ActionDispatch::IntegrationTest
     @carte = carte_dans(@projet, "Réparer la serre")
   end
 
-  test "l'écran compte avant d'agir" do
-    get hub_settings_new_reassignment_path(person_id: @partant.id)
-    assert_response :success
+  # « L'écran compte avant d'agir » : le décompte (2 tâches, 1 carte) se prouve sur l'API que lit l'écran React
+  # (`api_my_hub_settings_reassign_test`, « a person chosen, what it would touch, counted first »). La page v1 n'est
+  # plus qu'une porte vers lui, qui garde la personne et le projet demandés.
+  test "la page v1 mène à l'écran React avec la personne et le projet demandés" do
+    get hub_settings_new_reassignment_path(person_id: @partant.id, project_id: @projet.id)
+    assert_redirected_to "/app/hub/settings/reassign?person_id=#{@partant.id}&project_id=#{@projet.id}"
 
-    assert_select "[data-testid=reassign-counts]" do |noeuds|
-      texte = noeuds.first.text
-      assert_match "2", texte, "deux tâches lui sont assignées"
-      assert_match "1", texte, "et une carte"
-    end
-    assert_select "[data-testid=reassign-apply]", 1
+    get hub_settings_new_reassignment_path
+    assert_redirected_to "/app/hub/settings/reassign"
+  end
+
+  test "la page v1 ne reprend ni une personne ni un projet d'un autre hub" do
+    cat = Project.create!(hub: hubs(:catalunya), name: "Cercle Cat", kind: "circle", creator: @partant)
+    etranger = User.create!(full_name: "Pau", email_address: "pau@exemple.org", password: "motdepasse123")
+
+    get hub_settings_new_reassignment_path(person_id: @partant.id, project_id: cat.id)
+    assert_redirected_to "/app/hub/settings/reassign?person_id=#{@partant.id}"
+
+    get hub_settings_new_reassignment_path(person_id: etranger.id, project_id: @projet.id)
+    assert_redirected_to "/app/hub/settings/reassign?project_id=#{@projet.id}"
   end
 
   test "transférer passe le travail à quelqu'un d'autre" do
@@ -123,7 +133,7 @@ class MassReassignmentTest < ActionDispatch::IntegrationTest
   end
 
   test "Adminland mène à l'écran" do
-    get hub_settings_root_path
+    get hub_settings_root_path(ancienne: 1)
     assert_select "[data-testid=hub-settings-reassign-link]", 1 do |noeuds|
       assert_equal "/app/hub/settings/reassign", noeuds.first["href"], "the v2 screen"
     end

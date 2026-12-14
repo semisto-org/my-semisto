@@ -29,7 +29,7 @@ class OutilsMasquesTest < ActionDispatch::IntegrationTest
   MASQUES_DU_SELECTEUR = %w[questionnaire participant_list palette plan inbox].freeze
 
   test "le sélecteur « Ajouter un outil » n'offre plus les cinq types retirés" do
-    get edit_project_path(@project)
+    get edit_project_path(@project, ancienne: 1)
     assert_response :success
 
     valeurs = css_select("[data-testid=add-tool-form] select option").map { |o| o["value"] }.compact_blank
@@ -42,7 +42,7 @@ class OutilsMasquesTest < ActionDispatch::IntegrationTest
   end
 
   test "le sélecteur garde les outils de travail, et « Lien externe » en dernier" do
-    get edit_project_path(@project)
+    get edit_project_path(@project, ancienne: 1)
 
     valeurs = css_select("[data-testid=add-tool-form] select option").map { |o| o["value"] }.compact_blank
     %w[message_board todoset vault card_table reporting].each do |kind|
@@ -66,7 +66,7 @@ class OutilsMasquesTest < ActionDispatch::IntegrationTest
     outil = @project.install_tool!(kind: "questionnaire", name: "Meteo equipe", creator: @user)
     assert outil.persisted?, "l'outil existe toujours en base : on masque, on ne détruit pas"
 
-    get project_path(@project)
+    get project_path(@project, ancienne: 1)
     assert_response :success
     assert_select "a[href=?]", questionnaire_path(outil.root_recording), 0,
       "un outil masqué ne doit pas garder sa tuile sur l'accueil du projet"
@@ -81,7 +81,7 @@ class OutilsMasquesTest < ActionDispatch::IntegrationTest
   test "un outil non masqué garde sa tuile" do
     outil = @project.install_tool!(kind: "todoset", name: "Les taches du verger", creator: @user)
 
-    get project_path(@project)
+    get project_path(@project, ancienne: 1)
     # #634 : une tuile porte h2>a + corps-lien — SAUF la tuile À faire (#493),
     # dont le corps AGIT (cases à cocher) : son seul lien vers l'outil est le titre.
     assert_select "a[href=?]", todoset_path(outil.root_recording), 1,
@@ -90,11 +90,14 @@ class OutilsMasquesTest < ActionDispatch::IntegrationTest
   end
 
   test "la création de projet n'offre ni n'installe Check-ins" do
-    get new_project_path
+    get "/api/v1/my/projects/new", headers: { "X-Hub-Id" => @hub.id.to_s }
     assert_response :success
+    formulaire = JSON.parse(response.body)["new_project"]
+    kinds = formulaire["outils"].map { _1["kind"] }
     assert_not_includes Project::PICKABLE_TOOLS.keys, "questionnaire"
-    assert_select "[data-testid=project-tool-questionnaire]", 0
-    assert_select "[data-testid=project-tool-todoset]", 1
+    assert_not_includes kinds, "questionnaire"
+    assert_not_includes formulaire["outils_toujours"], "questionnaire"
+    assert_includes kinds, "todoset"
 
     # Et le filtre du contrôleur tient même si la case est FORGÉE dans la requête :
     # une liste retirée du formulaire n'est pas une liste refusée par le serveur.

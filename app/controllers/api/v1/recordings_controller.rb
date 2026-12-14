@@ -30,6 +30,9 @@ module Api
         render_error(e.code, :unprocessable_content, field: "notes")
       end
 
+      # Une note vocale de commentaire : la borne de la Messagerie (`NOTE_MAX`).
+      VOICE_NOTE_MAX = 25.megabytes
+
       BUILDERS = {
         "MessageBoard" => ->(_p) { MessageBoard.new },
         "Message" => ->(p) { Message.new(category: p[:category]) },
@@ -482,15 +485,32 @@ module Api
       def comments
         recording = find_recording
         body = params[:body].to_s
-        return render_error("body_required", :unprocessable_content) if body.blank?
+        # Une note vocale (`voice_note` : le `signed_id` d'un envoi direct réservé par
+        # CETTE personne pour CE hub, comme la Messagerie) peut tenir lieu de texte,
+        # comme le fil v1 (`CommentsController#create`). Sa borne est celle de la
+        # Messagerie ; son type est gardé par le modèle (`HasVoiceNote`).
+        note = params[:voice_note].presence && ApiDirectUpload.blob_for!(params[:voice_note], user: Current.user, hub: Current.hub)
+        raise ApiDirectUpload::Refused, "voice_note_too_large" if note && note.byte_size > VOICE_NOTE_MAX
+        # Le type se vérifie AVANT de poster : on ne crée pas un commentaire pour l'annuler.
+        if note && !(note.content_type.to_s.start_with?("audio/") || HasVoiceNote::ACCEPTED_AUDIO_TYPES.include?(note.content_type.to_s))
+          return render_error("invalid", :unprocessable_content, messages: [ I18n.t("errors.voice_note.invalid_type") ])
+        end
+        return render_error("body_required", :unprocessable_content) if body.blank? && note.nil?
 
         # Parité interface ↔ API (2026-10-05) — le MÊME geste que l'écran
         # (`CommentPosting`) : les @mentions se résolvent dans la pièce du
         # projet, et `kind: "reply"` part par courriel sous un forward. Avant,
         # un « @Marie » posté par jeton ne prévenait personne.
-        comment = CommentPosting.post!(recording, creator: Current.user, body: body, hub: Current.hub,
-                                                  kind: params[:kind])
+        # Tout ou rien : une note refusée (ce n'est pas un son) ne laisse pas un
+        # commentaire à moitié posé.
+        comment = ApplicationRecord.transaction do
+          posted = CommentPosting.post!(recording, creator: Current.user, body: body, hub: Current.hub, kind: params[:kind])
+          posted.recordable.update!(voice_note: note) if note
+          posted
+        end
         render json: RecordingResource.new(comment).serialize, status: :created
+      rescue ApiDirectUpload::Refused => e
+        render_error(e.code, :unprocessable_content, field: "voice_note")
       end
 
       def boost

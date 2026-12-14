@@ -15,11 +15,11 @@ import "../../styles/herbier.css";
 // que la comptabilité ne l'a pas traité), les frais prévus de sa proposition,
 // et le formulaire pour en encoder un avec son justificatif.
 
-const focus = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600";
-const carte = "rounded-2xl border border-loam-900/10 bg-white";
-const serif = "font-[family-name:var(--font-display)] font-medium text-brand-800";
-const champ = `mt-1.5 block min-h-11 w-full rounded-lg border border-loam-300 bg-white px-3 py-2 text-sm text-loam-800 ${focus}`;
-const bouton = `inline-flex min-h-11 items-center rounded-lg bg-brand-700 px-4 text-sm font-semibold text-white hover:bg-brand-800 ${focus}`;
+const focus = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-prune";
+const carte = "rounded-2xl border border-encre/10 bg-white";
+const serif = "font-[family-name:var(--font-display)] font-medium text-encre";
+const champ = `mt-1.5 block min-h-11 w-full rounded-lg border border-filet-champ bg-white px-3 py-2 text-sm text-encre ${focus}`;
+const bouton = `inline-flex min-h-11 items-center rounded-full bg-encre px-4 text-sm font-semibold text-white hover:bg-encre-douce ${focus}`;
 
 // La borne de la v1 (`ExperienceController#create_expense`) : une image ou un PDF de 15 Mo au plus.
 const JUSTIFICATIF_MAX = 15 * 1024 * 1024;
@@ -55,7 +55,7 @@ export function ExperienceFrais() {
     <nav aria-label="Fil d'Ariane" className="text-sm">
       <Link
         to={f ? f.back.href.replace(/^\/app/, "") : `/member/experience/${id ?? ""}`}
-        className={`inline-flex min-h-11 items-center font-semibold text-loam-700 no-underline hover:text-[#B01A19] ${focus}`}
+        className={`inline-flex min-h-11 items-center font-semibold text-encre-douce no-underline hover:text-[#B01A19] ${focus}`}
       >
         ← {f ? f.back.label : "Retour à la session"}
       </Link>
@@ -70,15 +70,15 @@ export function ExperienceFrais() {
           Frais
         </h1>
         {refus?.status === 404 ? (
-          <p className={`m-0 p-5 text-loam-700 ${carte}`}>Ton compte n'a pas de fiche membre : l'Espace Membre n'a rien à te montrer.</p>
+          <p className={`m-0 p-5 text-encre-douce ${carte}`}>Ton compte n'a pas de fiche membre : l'Espace Membre n'a rien à te montrer.</p>
         ) : refus?.status === 403 ? (
-          <p className={`m-0 p-5 text-loam-700 ${carte}`} data-testid="experience-reserve">
+          <p className={`m-0 p-5 text-encre-douce ${carte}`} data-testid="experience-reserve">
             Semisto Experience est réservé aux membres de l'association.
           </p>
         ) : echecInitial(requete) ? (
           <Echec quoi="tes frais" requete={requete} testId="experience-frais-echec" />
         ) : (
-          <p role="status" className="m-0 text-loam-600">
+          <p role="status" className="m-0 text-texte-discret">
             Chargement des frais…
           </p>
         )}
@@ -92,7 +92,7 @@ export function ExperienceFrais() {
         <h1 ref={titre} tabIndex={-1} className={`m-0 text-3xl focus:outline-none ${serif}`}>
           {f.title}
         </h1>
-        <p className="m-0 mt-1 text-sm text-loam-600 [overflow-wrap:anywhere]">{f.subtitle}</p>
+        <p className="m-0 mt-1 text-sm text-texte-discret [overflow-wrap:anywhere]">{f.subtitle}</p>
       </header>
       <div className="grid items-start gap-5 lg:grid-cols-[1fr_22rem]">
         <MesFrais f={f} annoncer={annoncer} />
@@ -135,33 +135,33 @@ function MesFrais({ f, annoncer }: { f: FraisExperience; annoncer: (t: string) =
         <h2 ref={titre} id={`${uid}-titre`} tabIndex={-1} className={`m-0 text-xl focus:outline-none ${serif}`}>
           {f.mine_title}
         </h2>
-        <p className="m-0 text-sm text-loam-600" data-testid="experience-frais-total">
+        <p className="m-0 text-sm text-texte-discret" data-testid="experience-frais-total">
           {f.total}
         </p>
       </div>
       {erreur && (
-        <p key={erreurN} role="alert" className="m-0 mt-3 text-sm font-semibold text-red-700">
+        <p key={erreurN} role="alert" className="m-0 mt-3 text-sm font-semibold text-alerte">
           {erreur}
         </p>
       )}
       {f.items.length > 0 ? (
-        <ul className="m-0 mt-4 list-none divide-y divide-loam-100 p-0 text-sm">
+        <ul className="m-0 mt-4 list-none divide-y divide-encre/7 p-0 text-sm">
           {f.items.map((e) => (
             <li key={e.id} className="flex flex-col gap-2 py-3" data-testid="experience-frais-ligne">
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div className="min-w-0">
-                  <p className="m-0 font-medium text-loam-800 [overflow-wrap:anywhere]">
+                  <p className="m-0 font-medium text-encre [overflow-wrap:anywhere]">
                     {e.name}
                     {e.unplanned && (
-                      <span className="ml-2 rounded-full bg-loam-100 px-2 py-0.5 text-xs font-semibold text-[#B01A19]" data-testid="experience-frais-non-prevu">
+                      <span className="ml-2 rounded-full bg-tuile-lavande px-2 py-0.5 text-xs font-semibold text-[#B01A19]" data-testid="experience-frais-non-prevu">
                         {e.unplanned}
                       </span>
                     )}
                   </p>
-                  <p className="m-0 mt-0.5 text-xs text-loam-600 [overflow-wrap:anywhere]">{e.meta}</p>
+                  <p className="m-0 mt-0.5 text-xs text-texte-discret [overflow-wrap:anywhere]">{e.meta}</p>
                 </div>
                 <div className="flex items-center gap-3">
-                  <span className="font-semibold text-loam-800">{e.amount}</span>
+                  <span className="font-semibold text-encre">{e.amount}</span>
                   {e.can_destroy && (
                     <button
                       ref={(b) => {
@@ -172,7 +172,7 @@ function MesFrais({ f, annoncer }: { f: FraisExperience; annoncer: (t: string) =
                       aria-expanded={ouvert === e.id}
                       aria-label={`${f.destroy_label} « ${e.name} »`}
                       onClick={() => setOuvert(ouvert === e.id ? null : e.id)}
-                      className={`inline-flex min-h-11 items-center rounded-lg px-2 text-xs font-semibold text-loam-700 hover:text-[#B01A19] ${focus}`}
+                      className={`inline-flex min-h-11 items-center rounded-lg px-2 text-xs font-semibold text-encre-douce hover:text-[#B01A19] ${focus}`}
                     >
                       {f.destroy_label}
                     </button>
@@ -198,19 +198,19 @@ function MesFrais({ f, annoncer }: { f: FraisExperience; annoncer: (t: string) =
           ))}
         </ul>
       ) : (
-        <p className="m-0 mt-4 text-sm text-loam-600">{f.none}</p>
+        <p className="m-0 mt-4 text-sm text-texte-discret">{f.none}</p>
       )}
       {f.planned.length > 0 && (
         <>
-          <h3 className="m-0 mt-6 text-xs font-semibold uppercase tracking-[0.13em] text-loam-600">{f.planned_title}</h3>
-          <ul className="m-0 mt-2 list-none space-y-1 p-0 text-sm text-loam-700">
+          <h3 className="m-0 mt-6 text-xs font-semibold uppercase tracking-[0.13em] text-texte-discret">{f.planned_title}</h3>
+          <ul className="m-0 mt-2 list-none space-y-1 p-0 text-sm text-encre-douce">
             {f.planned.map((p) => (
               <li key={p}>{p}</li>
             ))}
           </ul>
         </>
       )}
-      <p className="m-0 mt-4 text-xs text-loam-600">{f.cap_hint}</p>
+      <p className="m-0 mt-4 text-xs text-texte-discret">{f.cap_hint}</p>
     </section>
   );
 }
@@ -260,7 +260,7 @@ function Encoder({ f, annoncer }: { f: FraisExperience; annoncer: (t: string) =>
     setErreur(null);
     try {
       setEnvoiFichier(true);
-      const document = await envoyerFichier(fichier!, { hubId: null });
+      const document = await envoyerFichier(fichier!, { hubId: null, usage: "expense_receipt" });
       setEnvoiFichier(false);
       const r = await encoder.mutateAsync({ ...v, amount: v.amount.trim(), document });
       setV(vide);
@@ -277,7 +277,7 @@ function Encoder({ f, annoncer }: { f: FraisExperience; annoncer: (t: string) =>
 
   const decrit = (nom: string) => (invalides.includes(nom) && erreur ? `${uid}-erreur` : undefined);
   const maj = (nom: keyof typeof vide) => (e: { target: { value: string } }) => setV((avant) => ({ ...avant, [nom]: e.target.value }));
-  const etiquette = "text-sm font-medium text-loam-700";
+  const etiquette = "text-sm font-medium text-encre-douce";
 
   return (
     <section className={`${carte} p-6`} aria-labelledby={`${uid}-titre`} data-testid="experience-encoder-frais">
@@ -374,12 +374,12 @@ function Encoder({ f, annoncer }: { f: FraisExperience; annoncer: (t: string) =>
             onChange={(e) => setFichier(e.target.files?.[0] ?? null)}
             aria-invalid={invalides.includes("document") || undefined}
             aria-describedby={decrit("document")}
-            className={`mt-1.5 block min-h-11 w-full rounded-lg text-sm text-loam-700 file:mr-3 file:min-h-11 file:cursor-pointer file:rounded-lg file:border-0 file:bg-loam-100 file:px-4 file:font-semibold file:text-loam-800 ${focus}`}
+            className={`mt-1.5 block min-h-11 w-full rounded-lg text-sm text-encre-douce file:mr-3 file:min-h-11 file:cursor-pointer file:rounded-lg file:border-0 file:bg-tuile-lavande file:px-4 file:font-semibold file:text-encre-douce ${focus}`}
           />
         </div>
-        <p className="m-0 text-xs text-loam-600">{form.unplanned_hint}</p>
+        <p className="m-0 text-xs text-texte-discret">{form.unplanned_hint}</p>
         {erreur && (
-          <p key={erreurN} id={`${uid}-erreur`} role="alert" className="m-0 text-sm font-semibold text-red-700">
+          <p key={erreurN} id={`${uid}-erreur`} role="alert" className="m-0 text-sm font-semibold text-alerte">
             {erreur}
           </p>
         )}
@@ -387,7 +387,7 @@ function Encoder({ f, annoncer }: { f: FraisExperience; annoncer: (t: string) =>
           <button ref={envoyerBouton} type="submit" aria-disabled={occupe || undefined} className={bouton}>
             {form.submit_label}
           </button>
-          <span role="status" className="text-sm text-loam-600" data-testid="experience-frais-envoi">
+          <span role="status" className="text-sm text-texte-discret" data-testid="experience-frais-envoi">
             {envoiFichier ? "Envoi du justificatif…" : ""}
           </span>
         </div>

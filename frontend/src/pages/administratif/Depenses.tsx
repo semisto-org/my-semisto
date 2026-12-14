@@ -14,9 +14,9 @@ import {
   type ListeDepenses,
   type OptionsDepense,
 } from "../../api/administratif";
-import { bouton, focus } from "../academy/CadreAcademy";
+import { bouton, focus, Lien } from "../academy/CadreAcademy";
 import { CadreAdministratif, useLentilleAdministratif } from "./CadreAdministratif";
-import { FormulaireDepense } from "./FormulaireDepense";
+import { FormulaireDepense, type Rapprochee } from "./FormulaireDepense";
 import {
   ChargementFiche,
   Fermer,
@@ -33,18 +33,19 @@ import {
   avec as avecBase,
   editables,
   jour,
-  lien,
+  useFiltresMemorises,
   useTableauPieces,
   useTitreFiche,
   type Aller,
   type Cellules,
   type Ecran,
+  retourRapprochement,
 } from "./PiecesCommunes";
 import { Tableau, type DefinitionColonne } from "./Tableau";
 import { Tiroir } from "./Tiroir";
 import { Empty } from "../../ui/Empty";
 
-// v2 : les Dépenses d'Administratif (v1 `administratio/expenses`). Les onglets
+// v2 : les Dépenses d'Administratif (v1 `administratio/expenses`, dont la liste et la fiche redirigent ici ; les filtres sont retenus d'une visite à l'autre, `useFiltresMemorises`). Les onglets
 // de statut comptés dans les autres filtres, les filtres de la v1 (mêmes
 // paramètres d'adresse), le tableau aux colonnes choisies par la personne et
 // aux cellules qui se modifient sur place, ses totaux sur tout le filtre, et le
@@ -54,6 +55,7 @@ import { Empty } from "../../ui/Empty";
 
 const ECRAN: Ecran = {
   base: "/administratif/depenses",
+  memoire: "depenses",
   singulier: "dépense",
   pluriel: "dépenses",
   ventiles: "depenses",
@@ -64,21 +66,24 @@ const ECRAN: Ecran = {
 const avec = (params: URLSearchParams, changements: Record<string, string | null>) => avecBase(ECRAN.base, params, changements);
 
 const STATUTS: Record<string, string> = {
-  planned: "bg-loam-100 text-loam-700",
-  processing: "bg-humus-50 text-humus-700",
-  ready_for_payment: "bg-brand-50 text-brand-700",
-  paid: "bg-success-50 text-success-700",
+  planned: "bg-encre/7 text-encre-douce",
+  processing: "bg-tuile-ble text-ton-attention",
+  ready_for_payment: "bg-tuile-lavande text-prune",
+  paid: "bg-tuile-pousse text-ton-succes",
 };
 
 export function Depenses() {
   const [params] = useSearchParams();
   const naviguer = useNavigate();
   const lentille = useLentilleAdministratif();
-  const requete = useDepenses(params, lentille === true);
+  const pret = useFiltresMemorises("depenses", lentille === true);
+  const requete = useDepenses(params, lentille === true && pret);
   const nouvelle = params.get("piece") === "nouvelle";
   const piece = nouvelle ? null : Number(params.get("piece")) || null;
   const modifier = params.get("mode") === "modifier";
   const dupliquer = Number(params.get("dupliquer")) || null;
+  // Le mouvement du Rapprochement dont on crée la dépense (`?piece=nouvelle&depuis=`).
+  const depuis = nouvelle ? Number(params.get("depuis")) || null : null;
   const t = useTableauPieces({ ecran: ECRAN, liste: requete.data, cle: "depenses", cleFiche: "depense", enregistrerChamp });
   const formulaire = useFormulaireDepense({ actif: lentille === true && t.listes });
   const cellule: Cellules<LigneDepense, OptionsDepense> = { ...t.cellule, options: formulaire.data?.options ?? null };
@@ -104,12 +109,11 @@ export function Depenses() {
       sousTitre={(l) => [l.contexte.structure?.nom ?? "Toutes les structures", l.contexte.exercice ? `Exercice ${l.contexte.exercice}` : "Tous les exercices"].join(" · ")}
       actions={(l) => (
         <>
-          {l.peppol_a_traiter > 0 && (
-            <a href={l.liens.peppol} className={`${bouton} border border-[var(--color-pole-heroes)]/30 bg-[var(--color-pole-heroes-teinte)] text-[var(--color-pole-heroes)]`}>
-              {l.peppol_a_traiter === 1 ? "1 facture Peppol à traiter" : `${l.peppol_a_traiter} factures Peppol à traiter`}
-            </a>
-          )}
-          <Link to={avec(params, { piece: "nouvelle", mode: null, dupliquer: null })} className={`${bouton} bg-[var(--color-pole-heroes)] text-white`}>
+          {/* La boîte Peppol se relève depuis son écran (v1 : le bouton « Récupérer » de la liste). */}
+          <a href={l.liens.peppol} className={`${bouton} border border-[var(--color-pole-heroes)]/30 bg-[var(--color-pole-heroes-teinte)] text-[var(--color-pole-heroes)]`}>
+            {l.peppol_a_traiter === 0 ? "Factures Peppol" : l.peppol_a_traiter === 1 ? "1 facture Peppol à traiter" : `${l.peppol_a_traiter} factures Peppol à traiter`}
+          </a>
+          <Link to={avec(params, { piece: "nouvelle", mode: null, dupliquer: null, depuis: null })} className={`${bouton} bg-[var(--color-pole-heroes)] text-white`}>
             Nouvelle dépense
           </Link>
         </>
@@ -130,7 +134,7 @@ export function Depenses() {
           ) : (
             <>
               {l.tronque && (
-                <p className="m-0 rounded-xl bg-humus-50 px-4 py-3 text-sm text-humus-700" data-testid="plafond">
+                <p className="m-0 rounded-xl bg-tuile-ble px-4 py-3 text-sm text-ton-attention" data-testid="plafond">
                   Les {l.plafond.toLocaleString("fr-BE")} dépenses les plus récentes sont affichées, sur {l.total.toLocaleString("fr-BE")}. Affine les filtres pour voir les autres. Les totaux portent sur tout le filtre.
                 </p>
               )}
@@ -153,8 +157,10 @@ export function Depenses() {
               id={piece}
               modifier={modifier}
               dupliquer={nouvelle ? dupliquer : null}
+              depuis={depuis}
               titre={l.lignes.find((d) => d.id === piece)?.name ?? null}
-              aller={(changements) => naviguer(avec(params, { mode: null, dupliquer: null, ...changements }), { replace: true })}
+              aller={(changements) => naviguer(avec(params, { mode: null, dupliquer: null, depuis: null, ...changements }), { replace: true })}
+              versRapprochement={(annonce) => naviguer(retourRapprochement(params), { replace: true, state: { annonce } })}
               annoncer={t.setAnnonce}
               onFermer={t.fermerTiroir}
               onSupprimee={t.supprimee}
@@ -178,18 +184,18 @@ function definitions(liste: ListeDepenses, params: URLSearchParams, cellule: Cel
     d.supplier || d.especes ? (
       <span className="flex min-w-0 items-center gap-1.5">
         {d.supplier && (
-          <a href={d.supplier.url} className={`inline-flex min-h-11 min-w-0 items-center truncate text-loam-800 underline decoration-loam-300 underline-offset-2 ${focus}`}>
+          <Lien url={d.supplier.url} className={`inline-flex min-h-11 min-w-0 items-center truncate text-encre underline decoration-encre/30 underline-offset-2 ${focus}`}>
             {d.supplier.nom}
-          </a>
+          </Lien>
         )}
-        {d.especes && <span className="flex-none rounded-md bg-humus-50 px-1.5 text-xs font-bold text-humus-700">Espèces</span>}
+        {d.especes && <span className="flex-none rounded-md bg-tuile-ble px-1.5 text-xs font-bold text-ton-attention">Espèces</span>}
       </span>
     ) : null;
   const poles = (d: LigneDepense) =>
     d.poles.length ? (
       <span className="flex gap-1">
         {d.poles.map((p) => (
-          <span key={p.id} className="rounded-md bg-lichen-100 px-1.5 text-xs font-bold leading-5 text-lichen-700">
+          <span key={p.id} className="rounded-md bg-tuile-pousse px-1.5 text-xs font-bold leading-5 text-ton-succes">
             {p.nom}
           </span>
         ))}
@@ -199,7 +205,7 @@ function definitions(liste: ListeDepenses, params: URLSearchParams, cellule: Cel
 
   return {
     date: { rendu: editable("date", "invoice_date", (d) => jour(d.date), (d) => d.valeurs.invoice_date ?? "", { type: "date" }) },
-    number: { rendu: (d) => d.number && <span className="font-mono text-xs text-loam-700">{d.number}</span> },
+    number: { rendu: (d) => d.number && <span className="font-mono text-xs text-encre-douce">{d.number}</span> },
     allocation: { rendu: (d) => (d.allocation ? "Oui" : "Non") },
     supplier: {
       rendu: editable("supplier", "supplier_contact_id", fournisseur, (d) => d.valeurs.supplier_contact_id ?? "", { type: "recherche", chercher: chercherContacts, vide: "Aucun fournisseur" }, {
@@ -226,9 +232,9 @@ function definitions(liste: ListeDepenses, params: URLSearchParams, cellule: Cel
         "vat_rate",
         "vat_rate",
         (d) => (
-          <span className="text-xs text-loam-700">
+          <span className="text-xs text-encre-douce">
             {d.vat_rate}
-            {d.multi_taux && <span className="ml-1 rounded-md bg-brand-50 px-1.5 font-bold text-brand-700">Multi-taux</span>}
+            {d.multi_taux && <span className="ml-1 rounded-md bg-tuile-lavande px-1.5 font-bold text-prune">Multi-taux</span>}
           </span>
         ),
         (d) => d.valeurs.vat_rate,
@@ -245,7 +251,7 @@ function definitions(liste: ListeDepenses, params: URLSearchParams, cellule: Cel
       rendu: editable(
         "total_incl_vat",
         "total_incl_vat",
-        (d) => <span className="font-bold text-loam-900">{euros(d.total_incl_vat)}</span>,
+        (d) => <span className="font-bold text-encre">{euros(d.total_incl_vat)}</span>,
         (d) => d.valeurs.total_incl_vat,
         { type: "montant" },
         { figee: plusieursTaux },
@@ -264,8 +270,10 @@ function TiroirDepense({
   id,
   modifier,
   dupliquer,
+  depuis,
   titre,
   aller,
+  versRapprochement,
   annoncer,
   onFermer,
   onSupprimee,
@@ -274,8 +282,10 @@ function TiroirDepense({
   id: number | null;
   modifier: boolean;
   dupliquer: number | null;
+  depuis: number | null;
   titre: string | null;
   aller: Aller;
+  versRapprochement: (annonce: string) => void;
   annoncer: (texte: string) => void;
   onFermer: () => void;
   onSupprimee: (id: number) => void;
@@ -283,8 +293,20 @@ function TiroirDepense({
 }) {
   const requete = useDepense(id !== null && !modifier ? id : null);
   const titreId = useId();
-  const enregistree = (fiche: FicheDepense, creee: boolean) => {
-    annoncer(creee ? `Dépense « ${fiche.libelle ?? "Sans libellé"} » créée.` : "Dépense enregistrée.");
+  const enregistree = (fiche: FicheDepense, creee: boolean, rapprochement?: Rapprochee) => {
+    const nom = fiche.libelle ?? "Sans libellé";
+    if (rapprochement?.fait) {
+      // Née d'un mouvement et rapprochée : retour au Rapprochement, sur le mouvement suivant.
+      versRapprochement(`Dépense « ${nom} » créée et rapprochée du mouvement.`);
+      return;
+    }
+    annoncer(
+      rapprochement
+        ? `Dépense « ${nom} » créée, mais le rapprochement a échoué : ${rapprochement.message}`
+        : creee
+          ? `Dépense « ${nom} » créée.`
+          : "Dépense enregistrée.",
+    );
     aller({ piece: String(fiche.id) });
   };
   return (
@@ -293,13 +315,14 @@ function TiroirDepense({
         <FormulaireDepense
           id={id}
           dupliquer={dupliquer}
+          depuis={depuis}
           titreId={titreId}
           entete={<Fermer onFermer={onFermer} />}
           onEnregistree={enregistree}
           onAnnuler={() => (id === null ? onFermer() : aller({ piece: String(id) }))}
         />
       ) : requete.data ? (
-        <Fiche fiche={requete.data} titreId={titreId} aller={aller} annoncer={annoncer} onFermer={onFermer} onSupprimee={() => onSupprimee(requete.data!.id)} />
+        <Fiche key={requete.data.id} fiche={requete.data} titreId={titreId} aller={aller} annoncer={annoncer} onFermer={onFermer} onSupprimee={() => onSupprimee(requete.data!.id)} />
       ) : (
         <ChargementFiche titreId={titreId} titre={titre ?? "Dépense"} erreur={requete.isError ? "Impossible de charger cette dépense." : null} onFermer={onFermer} />
       )}
@@ -322,49 +345,46 @@ function Fiche({
   onFermer: () => void;
   onSupprimee: () => void;
 }) {
-  const dt = "text-xs text-loam-600";
+  const dt = "text-xs text-texte-discret";
   const titre = useTitreFiche();
   return (
     <article className="flex flex-col" data-testid="fiche-depense">
-      <header className="sticky top-0 z-10 border-b border-loam-100 bg-white px-6 pb-4 pt-[max(1rem,env(safe-area-inset-top))]">
-        <div className="flex flex-wrap items-center gap-2 text-xs text-loam-700">
+      <header className="sticky top-0 z-10 border-b border-encre/7 bg-white px-6 pb-4 pt-[max(1rem,env(safe-area-inset-top))]">
+        <div className="flex flex-wrap items-center gap-2 text-xs text-encre-douce">
           {fiche.numero && <span className="font-mono">{fiche.numero}</span>}
           <span className={`rounded-full px-2 py-0.5 font-bold ${STATUTS[fiche.statut.cle] ?? STATUTS.planned}`}>{fiche.statut.libelle}</span>
           {fiche.fournisseur && (
-            <a href={fiche.fournisseur.url} className={`inline-flex min-h-11 min-w-0 items-center truncate underline ${focus}`}>
+            <Lien url={fiche.fournisseur.url} className={`inline-flex min-h-11 min-w-0 items-center truncate underline ${focus}`}>
               {fiche.fournisseur.nom}
-            </a>
+            </Lien>
           )}
-          {fiche.especes && <span className="rounded-md bg-humus-50 px-1.5 font-bold text-humus-700">Espèces</span>}
+          {fiche.especes && <span className="rounded-md bg-tuile-ble px-1.5 font-bold text-ton-attention">Espèces</span>}
           <span className="ml-auto">
             <Fermer onFermer={onFermer} />
           </span>
         </div>
-        <h2 id={titreId} ref={titre} tabIndex={-1} className="m-0 mt-1 text-lg font-black text-loam-900 focus:outline-none">
+        <h2 id={titreId} ref={titre} tabIndex={-1} className="m-0 mt-1 text-lg font-black text-encre focus:outline-none">
           {fiche.libelle ?? "Sans libellé"}
         </h2>
-        <p className="m-0 mt-2 text-2xl font-black tabular-nums text-loam-900">{euros(fiche.ttc_cents)}</p>
-        <p className="m-0 mt-0.5 text-xs tabular-nums text-loam-700">
+        <p className="m-0 mt-2 text-2xl font-black tabular-nums text-encre">{euros(fiche.ttc_cents)}</p>
+        <p className="m-0 mt-0.5 text-xs tabular-nums text-encre-douce">
           HT {euros(fiche.ht_cents)} · TVA {euros(fiche.tva_cents)} ({fiche.taux})
         </p>
         <div className="mt-3 flex flex-wrap gap-2">
           <button type="button" onClick={() => aller({ piece: String(fiche.id), mode: "modifier" })} className={`${bouton} bg-[var(--color-pole-heroes)] text-white`}>
             Modifier
           </button>
-          <button type="button" onClick={() => aller({ piece: "nouvelle", dupliquer: String(fiche.id) })} className={`${bouton} border border-loam-200 bg-white text-loam-800`}>
+          <button type="button" onClick={() => aller({ piece: "nouvelle", dupliquer: String(fiche.id) })} className={`${bouton} border border-encre/10 bg-white text-encre`}>
             Dupliquer
           </button>
-          <a href={fiche.liens.page} className={`inline-flex min-h-11 items-center px-2 text-sm ${lien}`}>
-            Ouvrir en page
-          </a>
         </div>
       </header>
 
       <div className="flex flex-col gap-6 px-6 pb-[max(2rem,env(safe-area-inset-bottom))] pt-5">
         {fiche.lignes.length > 0 && (
           <section>
-            <h3 className="m-0 mb-2 text-sm font-black text-loam-900">Lignes</h3>
-            <ul className="m-0 list-none divide-y divide-loam-100 rounded-xl border border-loam-100 p-0 text-sm">
+            <h3 className="m-0 mb-2 text-sm font-black text-encre">Lignes</h3>
+            <ul className="m-0 list-none divide-y divide-encre/7 rounded-xl border border-encre/7 p-0 text-sm">
               {fiche.lignes.map((l, i) => (
                 <li key={i} className="flex flex-wrap justify-between gap-x-3 gap-y-1 px-3 py-2">
                   <span className="min-w-0 break-words">{l.libelle ?? "Sans libellé"}</span>

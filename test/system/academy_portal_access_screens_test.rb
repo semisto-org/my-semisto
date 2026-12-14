@@ -5,6 +5,7 @@ require "application_system_test_case"
 # section « Accès My Semisto », (2) une formation vue depuis le portail par un ACCÉDANT
 # (organisateur/formateur non inscrit) — lecture seule, « comme si on était participant ».
 class AcademyPortalAccessScreensTest < ApplicationSystemTestCase
+  include PortailEnBancSysteme
   setup do
     @user = users(:one)
     @hub  = @user.memberships.order(:created_at, :id).first.hub

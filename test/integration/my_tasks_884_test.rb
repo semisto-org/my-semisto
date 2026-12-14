@@ -50,7 +50,7 @@ class MyTasks884Test < ActionDispatch::IntegrationTest
   end
 
   def les_deux_surfaces
-    [ my_tasks_path, my_tasks_popup_path ].each do |chemin|
+    [ my_tasks_path(ancienne: 1), my_tasks_popup_path ].each do |chemin|
       get chemin
       assert_response :success, chemin
       yield chemin
@@ -131,7 +131,7 @@ end
 
   test "le texte prend l'encre PLEINE du pôle — pas du blanc sur un fond à 12 %" do
     tache(@p_academy, "Préparer la session")
-    get my_tasks_path
+    get my_tasks_path(ancienne: 1)
     style = css_select("[data-testid=my-tasks-project-name][data-pole=academy]").first["style"].to_s
     assert_includes style, "color: #b01a19", "l'encre pleine sur son fond clair — lisible"
     assert_no_match(/color:\s*(#fff|white)/i, style)
@@ -152,7 +152,7 @@ end
   test "l'onglet confié adopte le gabarit de ligne du premier" do
     tache(@p_academy, "Relire le programme", assignee: @autre)
 
-    [ my_assigned_tasks_path, my_tasks_popup_path(tab: "assigned") ].each do |chemin|
+    [ my_assigned_tasks_path(ancienne: 1), my_tasks_popup_path(tab: "assigned") ].each do |chemin|
       get chemin
       assert_response :success, chemin
       ligne = css_select("[data-testid=assigned-task]").first

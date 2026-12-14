@@ -36,8 +36,10 @@ class DraftsWebTest < ActionDispatch::IntegrationTest
         post publish_draft_path(draft), params: { message_board_id: @board.id }
       end
     end
-    follow_redirect!
-    assert_match "Idée", response.body
+    # La page du message est celle de l'app React (#293) : le brouillon publié y mène.
+    message = Recording.where(recordable_type: "Message").order(:created_at).last
+    assert_equal "Idée", message.title
+    assert_redirected_to message_path(message)
   end
 
   # 1130 — the message composer's "Enregistrer le brouillon" posts message[…] here.
@@ -50,17 +52,18 @@ class DraftsWebTest < ActionDispatch::IntegrationTest
     assert_equal "message", draft.kind
   end
 
-  # 1130 — the composer offers the "save as draft" button.
-  test "the message composer offers a save-as-draft button" do
-    get new_message_board_message_path(@board)
-    assert_response :success
-    assert_select "[data-testid=save-draft]"
-  end
+  # 1130 : le composeur offre « Enregistrer le brouillon » : l'écran de rédaction est celui de l'app React
+  # (#293), prouvé par `MessageEcrire.test.tsx` (enregistrer le brouillon : un corps est exigé) et, côté
+  # serveur, par `api_my_project_message_write_test` (le brouillon retient tableau et catégorie).
 
   # --- #114 : brouillon inline depuis le composer de document ------------------
 
+  # Le composeur d'un projet ordinaire est celui de l'app React (#294) : `Document.test.tsx` (brouillon : un
+  # corps est exigé, puis retour au dossier) et `api_my_project_documents_test` (brouillon). Le composeur v1
+  # reste servi pour une session Academy, où cette sonde le mesure.
   test "the document composer offers a save-as-draft button" do
-    vault = @project.install_tool!(kind: "vault", name: "Docs", creator: @user).root_recording
+    session = session_academy!(hub: @hub, user: @user)
+    vault = session.install_tool!(kind: "vault", name: "Docs", creator: @user).root_recording
     get new_vault_document_path(vault)
     assert_response :success
     assert_select "[data-testid=save-draft]"
@@ -168,9 +171,9 @@ class DraftsWebTest < ActionDispatch::IntegrationTest
     category = MessageCategory.create!(bucket: @project, emoji: "💡", name: "Proposition")
     draft = Draft.create!(hub: @hub, user: @user, kind: "message", message_board_recording: @board,
                           message_category: category, notify_mode: "none",
-                          title: "En cours", body: "<div>Première moitié</div><hr>")
+                          title: "En cours", body: %(<div>Première moitié</div><video src="https://exemple.org/v.mp4"></video>))
 
-    # Un filet de l'éditeur v1 : l'éditeur de l'app ne le relit pas, la v1 garde la reprise.
+    # Une vidéo brute : l'éditeur de l'app ne la relit pas, la v1 garde la reprise.
     get edit_draft_path(draft)
     assert_response :success
     assert_select "[data-testid=draft-title][value=?]", "En cours"
@@ -247,7 +250,7 @@ class DraftsWebTest < ActionDispatch::IntegrationTest
   test "un brouillon de document se rouvre lui aussi, et publie dans SON coffre" do
     vault = @project.install_tool!(kind: "vault", name: "Docs", creator: @user).root_recording
     draft = Draft.create!(hub: @hub, user: @user, kind: "document", vault_recording: vault,
-                          title: "Note", body: "<div>début</div><hr>")
+                          title: "Note", body: %(<div>début</div><video src="https://exemple.org/v.mp4"></video>))
 
     get edit_draft_path(draft)
     assert_response :success
@@ -286,7 +289,7 @@ class DraftsWebTest < ActionDispatch::IntegrationTest
     draft = Draft.create!(hub: @hub, user: @user, kind: "message", message_board_recording: @board,
                           title: "Laissé en plan", body: "<div>la moitié</div>")
 
-    get message_board_path(@board)
+    get message_board_path(@board, ancienne: 1)
     assert_response :success
     assert_select "[data-testid=continue-writing]"
     assert_select "[data-testid=continue-writing-link][href=?]", edit_draft_path(draft)
@@ -296,7 +299,7 @@ class DraftsWebTest < ActionDispatch::IntegrationTest
     @project.project_memberships.find_or_create_by!(user: other)
     sign_in_as other
     post switch_hub_path(@hub)
-    get message_board_path(@board)
+    get message_board_path(@board, ancienne: 1)
     assert_response :success
     assert_select "[data-testid=continue-writing]", 0,
       "un brouillon n'appartient qu'à son auteur : il n'a rien à faire en tête de l'écran d'un collègue"
@@ -307,7 +310,7 @@ class DraftsWebTest < ActionDispatch::IntegrationTest
     draft = Draft.create!(hub: @hub, user: @user, kind: "document", vault_recording: vault,
                           title: "Doc en cours", body: "<div>brouillon</div>")
 
-    get vault_path(vault)
+    get vault_path(vault, ancienne: 1)
     assert_response :success
     assert_select "[data-testid=continue-writing-link][href=?]", edit_draft_path(draft)
   end

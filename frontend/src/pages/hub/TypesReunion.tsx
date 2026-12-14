@@ -12,6 +12,7 @@ import {
   type LienUtile,
   type TypeReunion,
 } from "../../api/hubReglages";
+import { Lien } from "../academy/CadreAcademy";
 import { bouton, CadreReglages, carte, champ, etiquette, focus, lienDiscret, raison, useAdminDuHub, useFocusApres, useRefus } from "./CadreReglages";
 
 // Les Types de réunion des Réglages du hub, d'après les écrans v1
@@ -35,20 +36,20 @@ export function TypesReunion() {
     <CadreReglages titre="Types de réunion" ecran="types_reunion" admin={admin} requete={requete}>
       {(d) => (
         <>
-          <p role="status" className="m-0 font-bold text-loam-800 empty:sr-only">
+          <p role="status" className="m-0 font-bold text-encre empty:sr-only">
             {annonce}
           </p>
           <AjouterType annoncer={setAnnonce} />
           <section aria-labelledby="types-liste" className="flex flex-col gap-3">
-            <h2 id="types-liste" tabIndex={-1} className="m-0 text-lg font-bold text-loam-900 focus:outline-none">
-              Types du hub <span className="font-normal text-loam-600">({d.types.length})</span>
+            <h2 id="types-liste" tabIndex={-1} className="m-0 text-lg font-bold text-encre focus:outline-none">
+              Types du hub <span className="font-normal text-texte-discret">({d.types.length})</span>
             </h2>
-            <p className="m-0 text-sm text-loam-600">
+            <p className="m-0 text-sm text-texte-discret">
               Les réunions récurrentes du hub. Sur chacune, des liens utiles qu'on retrouve sur la fiche de toutes ses éditions, et l'invitation à préparer la
               réunion.
             </p>
             {d.types.length === 0 ? (
-              <p className={`${carte} m-0 px-4 py-3 text-sm text-loam-600`}>Aucun type de réunion pour l'instant.</p>
+              <p className={`${carte} m-0 px-4 py-3 text-sm text-texte-discret`}>Aucun type de réunion pour l'instant.</p>
             ) : (
               <ul className="m-0 flex list-none flex-col gap-4 p-0">
                 {d.types.map((t, i) => (
@@ -103,13 +104,13 @@ function FormType({
         checked={v[cle]}
         onChange={(e) => setV({ ...v, [cle]: e.target.checked })}
         aria-describedby={`${prefixe}-${cle}-aide`}
-        className="mt-3 h-5 w-5 flex-none accent-brand-600"
+        className="mt-3 h-5 w-5 flex-none accent-prune"
       />
       <div className="flex min-w-0 flex-col">
-        <label htmlFor={`${prefixe}-${cle}`} className="inline-flex min-h-11 items-center text-[15px] font-bold text-loam-900">
+        <label htmlFor={`${prefixe}-${cle}`} className="inline-flex min-h-11 items-center text-[15px] font-bold text-encre">
           {titre}
         </label>
-        <span id={`${prefixe}-${cle}-aide`} className="text-sm text-loam-600">
+        <span id={`${prefixe}-${cle}-aide`} className="text-sm text-texte-discret">
           {aide}
         </span>
       </div>
@@ -137,7 +138,7 @@ function FormType({
             className={champ}
           />
           {aideNom && (
-            <span id={`${idNom}-aide`} className="text-sm text-loam-600">
+            <span id={`${idNom}-aide`} className="text-sm text-texte-discret">
               {aideNom}
             </span>
           )}
@@ -158,7 +159,7 @@ function FormType({
         </div>
       </div>
       <fieldset className="m-0 flex flex-col gap-2 border-0 p-0">
-        <legend className="mb-1 p-0 text-sm font-bold text-loam-800">Préparation de la réunion</legend>
+        <legend className="mb-1 p-0 text-sm font-bold text-encre">Préparation de la réunion</legend>
         {caseACocher(
           "topics_call_enabled",
           "Inviter à proposer des points une semaine avant",
@@ -172,7 +173,7 @@ function FormType({
       </fieldset>
       {refus.message}
       <div className="flex flex-wrap items-center gap-3">
-        <button type="submit" aria-disabled={enCours || undefined} className={`${bouton} bg-brand-600 text-white aria-disabled:opacity-60`}>
+        <button type="submit" aria-disabled={enCours || undefined} className={`${bouton} bg-encre text-white aria-disabled:opacity-60`}>
           {enCours ? "Envoi…" : libelle}
         </button>
         {annuler && (
@@ -206,10 +207,10 @@ function AjouterType({ annoncer }: { annoncer: (t: string) => void }) {
 
   return (
     <section aria-labelledby="type-ajouter" className={`${carte} flex flex-col gap-2 p-4 sm:p-5`}>
-      <h2 id="type-ajouter" className="m-0 text-lg font-bold text-loam-900">
+      <h2 id="type-ajouter" className="m-0 text-lg font-bold text-encre">
         Ajouter un type de réunion
       </h2>
-      <p className="m-0 text-sm text-loam-600">Les types se gèrent uniquement ici. Sur un événement, on choisit parmi cette liste.</p>
+      <p className="m-0 text-sm text-texte-discret">Les types se gèrent uniquement ici. Sur un événement, on choisit parmi cette liste.</p>
       <FormType key={tour} prefixe="type-ajouter" depart={VIDE} libelle="Ajouter le type" enCours={creer.isPending} envoyer={envoyer} refus={refus} />
     </section>
   );
@@ -273,27 +274,27 @@ function CarteType({ type, suivant, annoncer }: { type: TypeReunion; suivant?: T
     <li className={`${carte} flex flex-col gap-4 p-4 sm:p-5`} aria-labelledby={idT}>
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="flex min-w-0 flex-1 basis-56 flex-col gap-1">
-          <h3 id={idT} tabIndex={-1} className="m-0 break-words text-lg font-bold text-loam-900 focus:outline-none">
+          <h3 id={idT} tabIndex={-1} className="m-0 break-words text-lg font-bold text-encre focus:outline-none">
             {type.nom}
           </h3>
-          {type.description && <p className="m-0 whitespace-pre-line break-words text-sm text-loam-700">{type.description}</p>}
-          <p className="m-0 flex flex-wrap gap-2 text-sm text-loam-600">
+          {type.description && <p className="m-0 whitespace-pre-line break-words text-sm text-encre-douce">{type.description}</p>}
+          <p className="m-0 flex flex-wrap gap-2 text-sm text-texte-discret">
             <span>{reunions(type.reunions)}</span>
-            {type.appel_sujets && <span className="rounded-full bg-feuille-50 px-2 text-feuille-700">Appel à sujets</span>}
-            {type.rappel_organisateurs && <span className="rounded-full bg-feuille-50 px-2 text-feuille-700">Rappel organisateurs</span>}
+            {type.appel_sujets && <span className="rounded-full bg-tuile-pousse px-2 text-ton-succes">Appel à sujets</span>}
+            {type.rappel_organisateurs && <span className="rounded-full bg-tuile-pousse px-2 text-ton-succes">Rappel organisateurs</span>}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-1">
-          <a href={type.page} className={`${lienDiscret} px-2 font-bold text-brand-700`}>
+          <Lien url={type.page} className={`${lienDiscret} px-2 font-bold text-prune`}>
             Voir la page du type
-          </a>
+          </Lien>
           {mode !== "modifier" && (
             <button
               ref={boutonModifier}
               type="button"
               onClick={() => setMode("modifier")}
               aria-label={`Modifier le type ${type.nom}`}
-              className={`${bouton} px-3 text-brand-700 hover:bg-loam-900/5`}
+              className={`${bouton} px-3 text-prune hover:bg-survol-liste`}
             >
               Modifier
             </button>
@@ -304,7 +305,7 @@ function CarteType({ type, suivant, annoncer }: { type: TypeReunion; suivant?: T
               type="button"
               onClick={() => setMode("supprimer")}
               aria-label={`Supprimer le type ${type.nom}`}
-              className={`${bouton} px-3 text-danger-700 hover:bg-danger-50`}
+              className={`${bouton} px-3 text-alerte hover:bg-tuile-rose`}
             >
               Supprimer
             </button>
@@ -313,11 +314,11 @@ function CarteType({ type, suivant, annoncer }: { type: TypeReunion; suivant?: T
       </div>
 
       {mode === "supprimer" && (
-        <div className="flex flex-wrap items-center gap-3 rounded-xl bg-loam-50 p-3">
-          <p ref={question} tabIndex={-1} className="m-0 basis-full text-sm font-bold text-loam-900 focus:outline-none">
+        <div className="flex flex-wrap items-center gap-3 rounded-xl bg-fond-vide p-3">
+          <p ref={question} tabIndex={-1} className="m-0 basis-full text-sm font-bold text-encre focus:outline-none">
             Supprimer le type « {type.nom} » ? {consequence} Ses liens utiles seront supprimés.
           </p>
-          <button type="button" onClick={lancerSuppression} aria-disabled={supprimer.isPending || undefined} className={`${bouton} bg-brand-600 text-white aria-disabled:opacity-60`}>
+          <button type="button" onClick={lancerSuppression} aria-disabled={supprimer.isPending || undefined} className={`${bouton} border-2 border-alerte bg-white text-alerte aria-disabled:opacity-60`}>
             {supprimer.isPending ? "Suppression…" : "Supprimer le type"}
           </button>
           <button
@@ -334,7 +335,7 @@ function CarteType({ type, suivant, annoncer }: { type: TypeReunion; suivant?: T
       )}
 
       {mode === "modifier" ? (
-        <div className="rounded-xl bg-loam-50 p-3">
+        <div className="rounded-xl bg-fond-vide p-3">
           <FormType
             prefixe={`type-${type.id}`}
             depart={{ name: type.nom, description: type.description, topics_call_enabled: type.appel_sujets, organizer_reminder_enabled: type.rappel_organisateurs }}
@@ -362,11 +363,11 @@ function CarteType({ type, suivant, annoncer }: { type: TypeReunion; suivant?: T
 function Liens({ type, annoncer }: { type: TypeReunion; annoncer: (t: string) => void }) {
   const id = `type-${type.id}-liens`;
   return (
-    <div className="flex flex-col gap-3 border-t border-loam-900/10 pt-4">
-      <h4 id={id} tabIndex={-1} className="m-0 text-sm font-bold text-loam-700 focus:outline-none">
-        Liens utiles <span className="font-normal text-loam-600">({type.liens.length})</span>
+    <div className="flex flex-col gap-3 border-t border-encre/10 pt-4">
+      <h4 id={id} tabIndex={-1} className="m-0 text-sm font-bold text-encre-douce focus:outline-none">
+        Liens utiles <span className="font-normal text-texte-discret">({type.liens.length})</span>
       </h4>
-      <p className="m-0 text-sm text-loam-600">
+      <p className="m-0 text-sm text-texte-discret">
         {type.liens.length === 0
           ? "Aucun lien pour l'instant : la fiche des réunions de ce type n'affiche pas la section."
           : `Ces liens s'affichent, dans cet ordre, sur la fiche de chaque réunion « ${type.nom} ».`}
@@ -434,7 +435,7 @@ function ChampsLien({
           {...(refus.fautif(`${prefixe}-url`) ? refus.marque(`${prefixe}-url`) : { "aria-describedby": `${prefixe}-url-aide` })}
           className={champ}
         />
-        <span id={`${prefixe}-url-aide`} className="text-sm text-loam-600">
+        <span id={`${prefixe}-url-aide`} className="text-sm text-texte-discret">
           Une adresse complète (https://…) s'ouvre dans un nouvel onglet ; un chemin de My Semisto (/…) s'ouvre sur place.
         </span>
       </div>
@@ -482,11 +483,11 @@ function FormLien({ type, annoncer }: { type: TypeReunion; annoncer: (t: string)
   };
 
   return (
-    <form onSubmit={envoyer} noValidate aria-label={`Ajouter un lien à ${type.nom}`} className="flex flex-col gap-3 rounded-xl bg-loam-50 p-3">
+    <form onSubmit={envoyer} noValidate aria-label={`Ajouter un lien à ${type.nom}`} className="flex flex-col gap-3 rounded-xl bg-fond-vide p-3">
       <ChampsLien prefixe={prefixe} libelle={libelle} url={url} setLibelle={setLibelle} setUrl={setUrl} refus={refus} />
       {refus.message}
       <div>
-        <button type="submit" aria-disabled={ajouter.isPending || undefined} className={`${bouton} bg-brand-600 text-white aria-disabled:opacity-60`}>
+        <button type="submit" aria-disabled={ajouter.isPending || undefined} className={`${bouton} bg-encre text-white aria-disabled:opacity-60`}>
           {ajouter.isPending ? "Ajout…" : "Ajouter le lien"}
         </button>
       </div>
@@ -567,12 +568,12 @@ function LigneLien({ type, lien, rang, annoncer }: { type: TypeReunion; lien: Li
 
   if (mode === "modifier") {
     return (
-      <li className="rounded-xl bg-loam-50 p-3">
+      <li className="rounded-xl bg-fond-vide p-3">
         <form onSubmit={enregistrer} noValidate aria-label={`Modifier le lien ${lien.libelle}`} className="flex flex-col gap-3">
           <ChampsLien prefixe={prefixe} libelle={libelle} url={url} setLibelle={setLibelle} setUrl={setUrl} refus={refus} />
           {refus.message}
           <div className="flex flex-wrap items-center gap-3">
-            <button type="submit" aria-disabled={modifier.isPending || undefined} className={`${bouton} bg-brand-600 text-white aria-disabled:opacity-60`}>
+            <button type="submit" aria-disabled={modifier.isPending || undefined} className={`${bouton} bg-encre text-white aria-disabled:opacity-60`}>
               {modifier.isPending ? "Envoi…" : "Enregistrer"}
             </button>
             <button
@@ -604,7 +605,7 @@ function LigneLien({ type, lien, rang, annoncer }: { type: TypeReunion; lien: Li
         onClick={() => bouger(direction)}
         aria-disabled={bout || deplacer.isPending || undefined}
         aria-label={nom}
-        className={`${bouton} w-11 px-0 text-loam-700 hover:bg-loam-900/5 aria-disabled:opacity-40`}
+        className={`${bouton} w-11 px-0 text-encre-douce hover:bg-survol-liste aria-disabled:opacity-40`}
       >
         <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
           <path d={direction === "up" ? "M6 15l6-6 6 6" : "M6 9l6 6 6-6"} />
@@ -614,19 +615,19 @@ function LigneLien({ type, lien, rang, annoncer }: { type: TypeReunion; lien: Li
   };
 
   return (
-    <li className="flex flex-col gap-2 rounded-xl bg-loam-50 px-3 py-2">
+    <li className="flex flex-col gap-2 rounded-xl bg-fond-vide px-3 py-2">
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex min-w-0 flex-col">
           <a
             href={lien.url}
             {...(lien.interne ? {} : { target: "_blank", rel: "noopener noreferrer" })}
-            className={`inline-flex min-h-11 items-center break-all font-bold text-brand-700 underline ${focus}`}
+            className={`inline-flex min-h-11 items-center break-all font-bold text-prune underline ${focus}`}
           >
             {lien.libelle}
             {!lien.interne && <span className="sr-only"> (s'ouvre dans un nouvel onglet)</span>}
           </a>
-          <span className="flex min-w-0 items-center gap-2 text-sm text-loam-600">
-            <span className={`flex-none rounded-full px-2 ${lien.interne ? "bg-loam-100 text-loam-700" : "bg-feuille-50 text-feuille-700"}`}>
+          <span className="flex min-w-0 items-center gap-2 text-sm text-texte-discret">
+            <span className={`flex-none rounded-full px-2 ${lien.interne ? "bg-encre/7 text-encre-douce" : "bg-tuile-pousse text-ton-succes"}`}>
               {lien.interne ? "interne" : "externe"}
             </span>
             <span className="min-w-0 break-all">{lien.url}</span>
@@ -640,7 +641,7 @@ function LigneLien({ type, lien, rang, annoncer }: { type: TypeReunion; lien: Li
             type="button"
             onClick={() => setMode("modifier")}
             aria-label={`Modifier le lien ${lien.libelle}`}
-            className={`${bouton} px-3 text-brand-700 hover:bg-loam-900/5`}
+            className={`${bouton} px-3 text-prune hover:bg-survol-liste`}
           >
             Modifier
           </button>
@@ -650,7 +651,7 @@ function LigneLien({ type, lien, rang, annoncer }: { type: TypeReunion; lien: Li
               type="button"
               onClick={() => setMode("supprimer")}
               aria-label={`Retirer le lien ${lien.libelle}`}
-              className={`${bouton} px-3 text-danger-700 hover:bg-danger-50`}
+              className={`${bouton} px-3 text-alerte hover:bg-tuile-rose`}
             >
               Retirer
             </button>
@@ -659,10 +660,10 @@ function LigneLien({ type, lien, rang, annoncer }: { type: TypeReunion; lien: Li
       </div>
       {mode === "supprimer" && (
         <div className="flex flex-wrap items-center gap-3">
-          <p ref={question} tabIndex={-1} className="m-0 basis-full text-sm font-bold text-loam-900 focus:outline-none">
+          <p ref={question} tabIndex={-1} className="m-0 basis-full text-sm font-bold text-encre focus:outline-none">
             Retirer le lien « {lien.libelle} » ? Il disparaîtra de la fiche de toutes les réunions de ce type.
           </p>
-          <button type="button" onClick={lancerSuppression} aria-disabled={supprimer.isPending || undefined} className={`${bouton} bg-brand-600 text-white aria-disabled:opacity-60`}>
+          <button type="button" onClick={lancerSuppression} aria-disabled={supprimer.isPending || undefined} className={`${bouton} border-2 border-alerte bg-white text-alerte aria-disabled:opacity-60`}>
             {supprimer.isPending ? "Retrait…" : "Retirer le lien"}
           </button>
           <button

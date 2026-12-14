@@ -32,8 +32,8 @@ module LienV2
     # Le tableau voulu : l'onglet Messages lit `?tableau=` (le premier sinon).
     # Un message, lui, trouve son tableau tout seul.
     "MessageBoard"       => ->(r) { "/projets/#{r.bucket_id}/messages?tableau=#{r.id}" if outil_affiche?(r) },
-    "Document"           => ->(r) { "/projets/#{r.bucket_id}/documents/document/#{r.id}" if outil_affiche?(r) },
-    "Upload"             => ->(r) { "/projets/#{r.bucket_id}/documents/fichier/#{r.id}" if outil_affiche?(r) },
+    "Document"           => ->(r) { "/projets/#{r.bucket_id}/documents/document/#{r.id}" if outil_affiche?(r) && dans_coffre_actif?(r) },
+    "Upload"             => ->(r) { "/projets/#{r.bucket_id}/documents/fichier/#{r.id}" if outil_affiche?(r) && dans_coffre_actif?(r) },
     "CloudLink"          => ->(r) { "/projets/#{r.bucket_id}/documents/lien/#{r.id}" if outil_affiche?(r) },
     "Vault"              => ->(r) { "/projets/#{r.bucket_id}/documents/#{r.id}" if outil_affiche?(r) },
     "Todo"               => ->(r) { "/projets/#{r.bucket_id}/todos/#{r.id}" if todoset_lisible?(r.ancestor_todoset) },
@@ -58,7 +58,25 @@ module LienV2
     # Check-ins (outil caché, décision 2026-12-04) : pas d'écran React, la v1
     # redirige vers le projet. Le lien y mène directement.
     "Questionnaire"      => ->(r) { "/projets/#{r.bucket_id}" },
-    "Question"           => ->(r) { "/projets/#{r.bucket_id}" }
+    "Question"           => ->(r) { "/projets/#{r.bucket_id}" },
+    "Answer"             => ->(r) { "/projets/#{r.bucket_id}" },
+    # Un groupe de tâches se lit dans sa liste (la page React de la liste les montre).
+    "TodoGroup"          => ->(r) { app_path(r.parent) if r.parent&.recordable_type == "Todolist" },
+    # Un commentaire se lit dans le fil de ce qu'il commente : la page de l'élément, à l'ancre
+    # `#comment-<id>` que le fil React sait atteindre (focus et défilement). Un élément sans
+    # écran React donne nil : le commentaire garde alors sa page v1.
+    "Comment"            => ->(r) { ancrer_commentaire(app_path(r.parent), r) },
+    # La fiche d'un contact est clée par l'id du contact, pas par celui de son recording
+    # (rangé dans le projet HQ par commodité de stockage).
+    "Contact"            => ->(r) { "/contacts/#{r.recordable_id}" if r.recordable_id },
+    # Academy : les écrans React d'une session sont clés par le recording de sa liste de
+    # participants (`academy_session_v2_path`). Une liste, ses catégories, ses inscrit·es et ses
+    # packs s'ouvrent sur la page de la session ; un outil Formation éteint (ou masqué par le hub)
+    # répond 404 côté React, d'où la garde `outil_affiche?`.
+    "ParticipantList"     => ->(r) { page_de_session(r) || page_de_participants(r) },
+    "Participant"         => ->(r) { page_de_session(r) || page_de_participants(r) },
+    "ParticipantCategory" => ->(r) { page_de_session(r) || page_de_participants(r) },
+    "TrainingPack"        => ->(r) { page_de_session(r) || page_de_participants(r) }
   }.freeze
 
   # Les types à page v1 dédiée (`EverythingHelper::DEEP_LINKED_TYPES`) qui n'ont
@@ -69,10 +87,38 @@ module LienV2
     "BuilderRequest"    => "demande du Terranova Builder : lentille Builder, hors périmètre",
     "Concept"           => "Design (scène Concept) : hors périmètre de la v2",
     "Palette"           => "Design (palette) : hors périmètre de la v2",
-    "ParticipantList"   => "Academy (liste de participants) : ses écrans React sont clés par la session, pas par le recording",
     "Quote"             => "Design (devis) : hors périmètre de la v2",
     "Schedule"          => "l'agenda d'un projet n'a pas d'écran à lui : le calendrier du hub (v1) le remplace"
   }.freeze
+
+  # La page React de la session Academy dont la liste de participants est la racine de cet élément.
+  def self.page_de_session(recording)
+    racine = recording.root_recording
+    return nil unless racine.recordable_type == "ParticipantList" && recording.bucket.academy? && outil_affiche?(recording)
+
+    "/academy/sessions/#{racine.id}"
+  end
+
+  # La page React d'un outil Participants posé sur un projet qui n'est PAS une session Academy (outil que la v2 ne
+  # sait plus poser, `Tool::UNINSTALLABLE_KINDS`, mais dont les inscriptions, tarifs et packs d'avant se lisent
+  # encore) : `/projets/:projet/participants/:liste`. Ni gabarit (`app_path` l'écarte) ni projet du Builder (pas de
+  # page de projet), ni outil éteint ou masqué : l'écran React y répondrait 404 et la page v1 reste servie.
+  def self.page_de_participants(recording)
+    racine = recording.root_recording
+    projet = recording.bucket
+    return nil unless racine.recordable_type == "ParticipantList" && projet.is_a?(Project) && !projet.academy? && !projet.builder? && !projet.is_template? && outil_affiche?(recording)
+
+    "/projets/#{projet.id}/participants/#{racine.id}"
+  end
+
+  # La fiche d'un contact range ses commentaires dans un onglet (`?onglet=commentaires`) : sans lui,
+  # l'ancre viserait un onglet qui ne les montre pas.
+  def self.ancrer_commentaire(chemin, commentaire)
+    return nil if chemin.nil? || chemin.include?("#")
+
+    chemin = "#{chemin}?onglet=commentaires" if commentaire.parent&.recordable_type == "Contact" && !chemin.include?("?")
+    "#{chemin}#comment-#{commentaire.id}"
+  end
 
   # Le chemin React (relatif à `/app`) de cet élément, ou nil.
   def self.app_path(recording)
@@ -83,6 +129,8 @@ module LienV2
 
     construire = CHEMINS[recording.recordable_type]
     return nil unless construire && recording.bucket.is_a?(Project)
+    # Un projet modèle (gabarit) n'a aucun écran React : ses pages répondraient 404. L'élément garde sa page v1.
+    return nil if recording.bucket.is_template?
 
     construire.call(recording)
   end
@@ -123,6 +171,21 @@ module LienV2
   # Le todoset est-il celui que les pages React de tâches lisent ?
   def self.todoset_lisible?(todoset)
     todoset.present? && todoset.id == contexte(todoset.bucket).todoset_id
+  end
+
+  # Un élément du coffre remonte-t-il, de dossier (Vault) en dossier hors corbeille, jusqu'à la racine de
+  # son outil ? La page d'un événement (parent ScheduleEntry) ou un dossier à la corbeille : non, l'écran
+  # React ne le lit pas. Même règle que `RedirigeVersReact#recording_du_coffre_lisible_en_react?`.
+  def self.dans_coffre_actif?(recording)
+    courant = recording
+    CoffresDuProjet::PROFONDEUR_MAX.times do
+      parent = courant.parent
+      return true if parent.nil?
+      return false if parent.recordable_type != "Vault" || parent.status == "trashed"
+
+      courant = parent
+    end
+    false
   end
 
   # L'outil de cet élément est-il affiché (activé, offert par le hub) ?

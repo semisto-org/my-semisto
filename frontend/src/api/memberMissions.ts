@@ -6,7 +6,8 @@ import { api } from "./client";
 // écrans v1 /my/missions, pour MA fiche membre, tous mes hubs (aucun X-Hub-Id).
 // Les phrases qui dépendent des données arrivent écrites, dans les clés i18n de
 // la v1. Les gestes portés ici : « Ça m'intéresse » et le « +1 » d'une idée ;
-// les autres mènent au portail v1 (les liens `*_href`).
+// les autres ont leur propre fichier (vie de la mission, équipe, formulaire). Les
+// liens `*_href` ne sont plus que les adresses v1, servies sur l'hôte dédié du portail.
 
 export type Libelle = { key: string; label: string };
 
@@ -102,6 +103,8 @@ export type Mission = {
   referent: (Personne & { href: string }) | null;
   proposal: { by: string; vote: Soutien; decision_note: string | null; can_decide: boolean } | null;
   crest_url: string | null;
+  // La part de l'admin (`missions/_crest`) : l'état de la génération, la clé Magnific posée ou non.
+  crest: { status: "pending" | "failed" | null; error: string | null; configured: boolean; attached: boolean } | null;
   team: {
     places: string;
     manage_href: string | null;
@@ -142,6 +145,8 @@ export function useMissionMembre(id: string) {
   return useQuery<Mission>({
     queryKey: [...cle, "one", id],
     queryFn: ({ signal }) => api<{ member_mission: Mission }>(`/my/missions/${id}`, { signal }).then((r) => r.member_mission),
+    // L'écusson en cours de création apparaît d'ici une minute : la page le relit toute seule.
+    refetchInterval: (q) => (q.state.data?.crest?.status === "pending" ? 10_000 : false),
   });
 }
 

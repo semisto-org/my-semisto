@@ -38,6 +38,77 @@ class ApiGestesDeLElementTest < ActionDispatch::IntegrationTest
     assert_not_includes json["destinations"].map { |d| d["id"] }, @project.id
   end
 
+  test "un fichier d'un coffre offre déplacer, signet et le fil, mais pas de lien public (le rendu public ne lit pas les fichiers)" do
+    coffre = @project.install_tool!(kind: "vault", name: "Docs", creator: @user).root_recording
+    fichier = Recording.compose!(bucket: @project, creator: @user, parent: coffre, recordable: Upload.new, title: "avatar.png")
+    fichier.recordable.file.attach(io: File.open(Rails.root.join("test/fixtures/files/avatar.png")), filename: "avatar.png", content_type: "image/png")
+    get "/api/v1/recordings/#{fichier.id}/gestures", headers: @auth, as: :json
+    assert_response :success
+    assert json["writable"]
+    assert json["movable"]
+    assert_not json["copyable"], "« Copier » n'est offert qu'aux messages, documents et cartes"
+    assert_not json["shareable"], "offrir le partage enverrait un lien qui répond 404 chez le destinataire"
+    assert_nil json["public_link"]
+    assert_equal false, json["bookmarked"]
+    assert_includes json["destinations"].map { |d| d["id"] }, @cible.id
+  end
+
+  test "un document d'un coffre offre les gestes de la page (déplacer, copier, lien public, signet) ; le lien public n'est pas offert à un lecteur" do
+    coffre = @project.install_tool!(kind: "vault", name: "Docs", creator: @user).root_recording
+    doc = Recording.compose!(bucket: @project, creator: @user, parent: coffre,
+                             recordable: Document.new, title: "Charte du jardin")
+    get "/api/v1/recordings/#{doc.id}/gestures", headers: @auth, as: :json
+    assert_response :success
+    assert json["writable"]
+    assert json["movable"]
+    assert json["copyable"]
+    assert json["shareable"]
+    assert_equal false, json["bookmarked"]
+    assert_includes json["destinations"].map { |d| d["id"] }, @cible.id
+    assert_not_includes json["destinations"].map { |d| d["id"] }, @project.id
+
+    @project.update!(access: "invite_only")
+    get "/api/v1/recordings/#{doc.id}/gestures", headers: auth_for(@autre), as: :json
+    assert_response :success
+    assert_not json["shareable"], "un lecteur ne propose pas le lien public"
+  end
+
+  test "l'Agenda du hub (le QG) est la première destination, signalé hq" do
+    hq = @hub.ensure_hq!(@user)
+    get "/api/v1/recordings/#{@message.id}/gestures", headers: @auth, as: :json
+    assert_response :success
+    assert_equal [ hq.id, true ], json["destinations"].first.values_at("id", "hq")
+    assert_includes json["destinations"].map { |d| d["id"] }, @cible.id
+    assert_equal [ false ], json["destinations"].drop(1).map { |d| d["hq"] }.uniq
+  end
+
+  test "le signet (celui de la barre de la v1) se pose, se lit et se retire, y compris sur un projet qu'on ne fait que lire" do
+    get "/api/v1/recordings/#{@message.id}/gestures", headers: @auth, as: :json
+    assert_equal false, json["bookmarked"]
+
+    post "/api/v1/recordings/#{@message.id}/bookmark", headers: @auth, as: :json
+    assert_response :created
+    get "/api/v1/recordings/#{@message.id}/gestures", headers: @auth, as: :json
+    assert_equal true, json["bookmarked"]
+    assert @message.reload.bookmarked?(@user)
+    # Le signet est à moi : celui d'une autre personne ne se lit pas ici.
+    get "/api/v1/recordings/#{@message.id}/gestures", headers: auth_for(@autre), as: :json
+    assert_equal false, json["bookmarked"]
+
+    delete "/api/v1/recordings/#{@message.id}/bookmark", headers: @auth, as: :json
+    assert_response :success
+    get "/api/v1/recordings/#{@message.id}/gestures", headers: @auth, as: :json
+    assert_equal false, json["bookmarked"]
+
+    # Lecture seule : la v1 tolère le signet, et rien d'autre.
+    @project.update!(access: "invite_only")
+    @project.project_memberships.where(user: @autre).destroy_all
+    get "/api/v1/recordings/#{@message.id}/gestures", headers: auth_for(@autre), as: :json
+    assert_response :success
+    assert_not json["writable"]
+    assert_equal false, json["bookmarked"]
+  end
+
   test "le lien public et la mise en avant se lisent après coup" do
     post "/api/v1/recordings/#{@message.id}/public_link", params: { include_comments: true }, headers: @auth, as: :json
     post "/api/v1/recordings/#{@message.id}/spotlight", headers: @auth, as: :json
@@ -59,6 +130,17 @@ class ApiGestesDeLElementTest < ActionDispatch::IntegrationTest
     assert_not json["spotlightable"]
     assert_not json["shareable"]
     assert_empty json["destinations"]
+    assert_nil json["public_link"]
+  end
+
+  test "un lien cloud ne propose pas de lien public : le rendu public ne le connaît pas" do
+    coffre = @project.install_tool!(kind: "vault", name: "Docs", creator: @user).root_recording
+    lien = Recording.compose!(bucket: @project, creator: @user, parent: coffre,
+                              recordable: CloudLink.new(url: "https://exemple.test/tableur"), title: "Le tableur")
+    get "/api/v1/recordings/#{lien.id}/gestures", headers: @auth, as: :json
+    assert_response :success
+    assert json["writable"]
+    assert_not json["shareable"], "ne pas proposer un partage dont l'URL répondra 404 à celui qui la reçoit"
     assert_nil json["public_link"]
   end
 

@@ -4,6 +4,7 @@ require "application_system_test_case"
 # réalistes : accueil (4 cartes + wallet factice), liste Academy (3 sections),
 # fiche activité (session vedette + infos pratiques + timeline).
 class MySemistoScreensTest < ApplicationSystemTestCase
+  include PortailEnBancSysteme
   setup do
     @user   = users(:one)
     @hub    = hubs(:wallonie)

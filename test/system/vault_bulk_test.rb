@@ -15,7 +15,7 @@ class VaultBulkTest < ApplicationSystemTestCase
 
   test "selecting items reveals the bulk actions bar" do
     sign_in_as @user
-    visit vault_path(@vault)
+    visit vault_path(@vault, ancienne: 1)
     assert_selector "[data-testid=vault-select-box]", minimum: 3
     assert_no_selector "[data-testid=vault-bulk-bar]:not([hidden])"
 

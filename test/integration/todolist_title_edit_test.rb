@@ -18,7 +18,7 @@ class TodolistTitleEditTest < ActionDispatch::IntegrationTest
   end
 
   test "la page de liste offre un formulaire d'édition du nom, ouvert au clic sur le nom" do
-    get todolist_path(@liste)
+    get todolist_path(@liste, ancienne: 1)
     assert_response :success
 
     assert_select "[data-testid=todolist-title-edit] > summary [data-testid=todolist-title]", 1

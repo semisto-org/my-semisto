@@ -21,6 +21,23 @@ module Administratio::EcranV2
     texte.to_s.strip.split(/\n{2,}/).map { |bloc| "<p>#{ERB::Util.html_escape(bloc).gsub("\n", "<br>")}</p>" }.join
   end
 
+  # Les notes d'une pièce : `notes_html` (l'éditeur riche de l'écran) l'emporte sur
+  # `notes` (texte simple, d'un client d'API). Le HTML passe par la règle des corps
+  # riches (`CorpsRicheAvecPieces.resoudre` : balises assainies, pièces d'un autre hub
+  # retirées, celles déjà jointes à `record` gardées). Une pièce déjà enregistrée dont
+  # les notes ne sont pas relisibles par l'éditeur refuse l'écrasement depuis l'écran
+  # (422 `notes_not_editable`, comme les autres corps riches).
+  def notes_en_html!(attrs, record = nil)
+    html = attrs.delete("notes_html")
+    exiger_corps_relisible!("notes_not_editable", "notes", html || attrs.key?("notes"), record.notes) if record&.persisted?
+    if html
+      attrs["notes"] = ::CorpsRicheAvecPieces.resoudre(html.to_s, user: Current.user, hub: current_hub,
+                                                       existants: ::CorpsRicheAvecPieces.sgids_de(record&.notes))
+    elsif attrs.key?("notes")
+      attrs["notes"] = texte_en_html(attrs["notes"])
+    end
+  end
+
   # 422 : `fiscal_year_closed` pour une pièce d'un exercice clôturé, sinon
   # `invalid` ; les messages, et pour une cellule le champ et son message.
   def refus_piece(record, field: nil)
@@ -28,6 +45,27 @@ module Administratio::EcranV2
     code = verrou ? "fiscal_year_closed" : "invalid"
     messages = field ? [ ::Administratio::ChampDePiece.message(record, field) ] : record.errors.full_messages
     render_error(code, :unprocessable_content, messages: messages, field: field, champs: record.errors.to_hash.transform_keys(&:to_s))
+  end
+
+  # `from_transaction` d'un formulaire de pièce neuve : le mouvement du hub à
+  # prérécrire (un mouvement d'ailleurs ou inconnu est ignoré en silence), refusé
+  # sous un code nommé quand l'écran ne le rapprocherait pas (déjà rapproché,
+  # écarté, né d'une pièce en espèces, ou de mauvais sens : `sens` est « out »
+  # pour une dépense, « in » pour une recette). Rend `[mouvement, refuse]` :
+  # `refuse` vaut true quand la réponse 422 est déjà rendue.
+  def mouvement_a_preremplir(sens)
+    return [ nil, false ] if params[:from_transaction].blank?
+    mouvement = current_hub.transactions.find_by(id: params[:from_transaction])
+    return [ nil, false ] unless mouvement
+    code =
+      if mouvement.cash_generated? then "cash_piece_movement"
+      elsif mouvement.reconciled? then "movement_reconciled"
+      elsif mouvement.status == "ignored" then "movement_ignored"
+      elsif mouvement.direction != sens then "direction_mismatch"
+      end
+    return [ mouvement, false ] unless code
+    render_error(code, :unprocessable_content)
+    [ nil, true ]
   end
 
   # `structure_id` d'un AUTRE hub ne sélectionne rien (ISC-204) : « toutes ».

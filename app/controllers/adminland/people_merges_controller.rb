@@ -5,6 +5,10 @@ module Adminland
   class PeopleMergesController < BaseController
     def new
       load_selection
+      # v2 (2026-12) : « Fusionner des personnes » du hub est un écran de l'app (`/app/hub/settings/people-merges`),
+      # qui reprend les deux comptes déjà choisis (`survivor_id`, `absorbed_id`, retrouvés DANS le hub). `?ancienne=1` et
+      # la prise d'identité gardent la page v1.
+      return if redirige_ecran_du_hub_vers_react(survivor_id: @survivor&.id, absorbed_id: @absorbed&.id)
       return unless @survivor && @absorbed
 
       if @survivor == @absorbed

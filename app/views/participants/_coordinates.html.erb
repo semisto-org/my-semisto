@@ -32,7 +32,7 @@
     </div>
   <% end %>
 
-  <%= form_with model: contact, scope: :contact, url: participant_contact_path(recording), method: :patch,
+  <%= form_with model: contact, scope: :contact, url: participant_contact_path(recording, **retour_v1_param), method: :patch,
         class: "mt-3 space-y-3", data: { testid: "coordinates-form" } do |f| %>
     <div class="grid gap-3 sm:grid-cols-2">
       <label class="block">

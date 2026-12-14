@@ -28,7 +28,7 @@ const PAGE: InstantaneDeColline = {
     commentaires: 1,
     points: [{ liste_id: 200, title: "Printemps", couleur: "#15803d", position: 20 }],
   },
-  commentaires: [{ id: 950, auteur: JULIE, created_at: "2026-11-20T11:00:00Z", body_html: "<p>Bien joué</p>", nature: "internal", note_vocale: false }],
+  commentaires: [{ id: 950, auteur: JULIE, created_at: "2026-11-20T11:00:00Z", body_html: "<p>Bien joué</p>", nature: "internal", note_vocale: null }],
   commentaires_clos: false,
   boosts: [],
   abonnes: [JULIE],
@@ -56,7 +56,7 @@ function stub({ page = PAGE, introuvable = false }: { page?: InstantaneDeColline
         return introuvable ? json({ error: { code: "not_found" } }, 404) : json({ project_hill_chart_snapshot: structuredClone(etat) });
       }
       if (method === "POST" && url.endsWith("/recordings/900/comments")) {
-        etat.commentaires.push({ id: 951, auteur: JULIE, created_at: "2026-11-21T09:00:00Z", body_html: String(body?.body), nature: "internal", note_vocale: false });
+        etat.commentaires.push({ id: 951, auteur: JULIE, created_at: "2026-11-21T09:00:00Z", body_html: String(body?.body), nature: "internal", note_vocale: null });
         return json({ id: 951 }, 201);
       }
       return json({ error: { code: "not_found" } }, 404);
@@ -102,7 +102,7 @@ describe("La page de discussion d'un instantané du Hill Chart", () => {
     await screen.findByRole("heading", { level: 1, name: "Hill Chart" });
     const champ = screen.getByRole("textbox", { name: "Ajouter un commentaire" });
     fireEvent.click(screen.getByRole("button", { name: "Commenter" }));
-    expect(await screen.findByRole("alert")).toHaveTextContent("Écris ton commentaire avant de le publier.");
+    expect(await screen.findByRole("alert")).toHaveTextContent("Écris ton commentaire ou enregistre une note vocale avant de le publier.");
     expect(appels.some((a) => a.method === "POST" && a.url.includes("/comments"))).toBe(false);
     fireEvent.change(champ, { target: { value: "On continue" } });
     fireEvent.click(screen.getByRole("button", { name: "Commenter" }));

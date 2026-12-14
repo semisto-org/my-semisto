@@ -22,6 +22,7 @@ class OuvrirController < ApplicationController
     when "notification" then ouvrir_notification
     when "nouveau_message" then ouvrir_nouveau_message
     when "brouillon" then ouvrir_brouillon
+    when "message_garde" then ouvrir_message_garde
     else head :not_found
     end
   end
@@ -82,6 +83,18 @@ class OuvrirController < ApplicationController
     redirect_to edit_draft_path(brouillon)
   end
 
+  # « Voir le message » d'un rappel de « Mes tâches » né d'un message gardé de côté : le message vit dans le
+  # canal d'un hub, que `SavedMessagesController#show` lit dans le hub de la session. Seul MON message gardé
+  # s'ouvre, dans l'un de mes hubs ; le message d'un autre, ou d'un hub qui n'est plus le mien, répond 404.
+  def ouvrir_message_garde
+    garde = SavedMessage.where(user: Current.user).find_by(id: params[:id])
+    hub = garde && hub_membre(garde.hub_id)
+    return head :not_found unless hub
+
+    session[:hub_id] = hub.id
+    redirect_to saved_message_path(garde)
+  end
+
   # Les portes `/ouvrir/messagerie/:hub` (les vues « Gardés de côté », « Fils »,
   # « Nouveau message direct »), puis `/ouvrir/salon` et `/ouvrir/ping` (le lien
   # « Ancienne version » d'une conversation) sont retirées : la v2 a tous ces
@@ -127,7 +140,10 @@ class OuvrirController < ApplicationController
   GESTES_DU_COFFRE = {
     "nouveau_document" => ->(h, r) { h.new_vault_document_path(r) },
     "nouveau_lien" => ->(h, r) { h.new_vault_cloud_link_path(r) },
-    "nouveau" => ->(h, r) { h.vault_path(r, nouveau: 1) }
+    "nouveau" => ->(h, r) { h.vault_path(r, nouveau: 1, ancienne: 1) },
+    # « Télécharger ce dossier » de l'écran React : le zip se fabrique par la route v1 (`vaults#download`), qui
+    # purge l'archive partagée puis la reconstruit. Demander est un geste d'écriture : un lecteur retombe sur le dossier.
+    "telecharger" => ->(h, r) { h.download_vault_path(r) }
   }.freeze
 
   # Une tâche ouvre sa liste, la ligne en édition, comme « Mes tâches » v1 ;
@@ -143,6 +159,11 @@ class OuvrirController < ApplicationController
       # La rétro React lit la même étape demandée (`?step=`).
       chemin = LienV2.app_url_path(recording)
       "#{chemin}#{chemin.include?('?') ? '&' : '?'}#{{ step: step }.to_query}"
+    elsif params[:ancienne].present? && recording.recordable_type == "Upload"
+      # « Modifier dans l'ancienne version » de l'écran React d'un fichier (notes à pièce jointe,
+      # remplacement de plus de 100 Mo) : la page v1, que `?ancienne=1` garde servie. Le hub est celui
+      # que la porte vient de poser.
+      helpers.upload_path(recording, ancienne: 1)
     elsif (react = LienV2.app_url_path(recording))
       # L'écran React existe (table `LienV2::CHEMINS`) : on y va. Le hub vient
       # d'être posé dans la session, que l'écran lit.
@@ -150,7 +171,10 @@ class OuvrirController < ApplicationController
     elsif recording.recordable_type.in?(%w[Todo Card])
       helpers.my_task_open_path(recording)
     else
-      helpers.everything_item_path(recording)
+      chemin = helpers.everything_item_path(recording)
+      # Un type sans page propre se replie sur son projet : dont l'accueil est l'écran React, qui
+      # renverrait ici (carte « Mis en avant »). `?ancienne=1` garde la page v1 du projet servie : pas de boucle.
+      recording.bucket && chemin == helpers.project_path(recording.bucket) ? helpers.project_path(recording.bucket, ancienne: 1) : chemin
     end
   end
 end

@@ -119,6 +119,21 @@ class ApiMyProjectDocumentsTest < ActionDispatch::IntegrationTest
     assert_response :not_found
   end
 
+  test "le composeur : qui a coupé ses notifications n'est pas prévenu, ni Nova, ni moi (le bloc « qui est prévenu »)" do
+    p = projet("Verger")
+    silence = User.create!(email_address: "silence@exemple.org", password: "password", full_name: "Silence Exemple")
+    Membership.find_or_create_by!(user: silence, hub: @hub) { |m| m.role = "member" }
+    p.project_memberships.create!(user: silence, notify: false)
+    assert_includes p.members, User.nova, "Nova est bien membre du projet"
+
+    get "#{base(p)}/new"
+    assert_response :success
+    c = JSON.parse(response.body)["document_composer"]
+    assert_equal [ @autre.id ], c["subscribers"].map { _1["id"] }
+    assert_not_includes c["subscribers"].map { _1["id"] }, silence.id
+    assert_not_includes c["subscribers"].map { _1["id"] }, User.nova.id
+  end
+
   test "publier : dans le dossier, seules les personnes choisies sont prévenues" do
     p = projet("Verger")
     plans = dossier(p, "Plans")
@@ -208,6 +223,68 @@ class ApiMyProjectDocumentsTest < ActionDispatch::IntegrationTest
     assert_equal "invalid_signed_id", erreur
   end
 
+  # ISC-367 (portés de `document_attachments_test`, dont la page v1 est devenue celle de l'app React) : le
+  # corps rendu de la page vient du même point unique que le v1 (`active_storage/blobs/_blob`), donc ces
+  # sondes gardent d'un coup tous les documents. Elles portent sur les CLASSES et les `href` : le corps passe
+  # par le désinfectant d'ActionText, qui retire les `data-*`.
+  def document_avec_piece(p, nom, type, supprimer: false)
+    blob = ActiveStorage::Blob.create_and_upload!(io: file_fixture(nom).open, filename: nom, content_type: type)
+    d = document(p, "Carte du bar", corps: %(<div>Voici la carte.</div><action-text-attachment sgid="#{blob.attachable_sgid}"></action-text-attachment>))
+    blob.service.delete(blob.key) if supprimer
+    [ d, blob, Nokogiri::HTML5.fragment(lire(p, d).dig("document", "body_html")) ]
+  end
+
+  test "un PDF joint est rendu en aperçu dans le corps de la page, et son nom mène au fichier" do
+    p = projet("Verger")
+    _d, blob, corps = document_avec_piece(p, "document.pdf", "application/pdf")
+
+    assert_equal 1, corps.css("figure.attachment--preview img.attachment__pdf-page").size
+    lien = corps.css("a.attachment__preview-link").first
+    assert lien.present?, "l'aperçu ouvre le PDF"
+    legende = corps.css("figcaption a.attachment__link").first
+    assert legende.present?, "le nom du fichier doit être un lien"
+    assert_equal lien["href"], legende["href"]
+    assert_includes legende["href"], "/rails/active_storage/blobs/"
+    assert_includes legende["href"], blob.filename.to_s
+    assert_includes legende.text, "document.pdf"
+  end
+
+  test "le lien d'une pièce jointe de la page est résolvable" do
+    p = projet("Verger")
+    _d, _blob, corps = document_avec_piece(p, "document.pdf", "application/pdf")
+
+    get corps.css("figcaption a.attachment__link").first["href"]
+    assert_response :redirect # ActiveStorage redirige vers le service de stockage
+    follow_redirect!
+    assert_response :success
+  end
+
+  test "une image jointe reste rendue en image, et devient cliquable ; un type non rendable reste une pastille cliquable" do
+    p = projet("Verger")
+    _d, blob_image, image = document_avec_piece(p, "avatar.png", "image/png")
+    href_image = rails_blob_path(blob_image, disposition: :inline, only_path: true)
+    assert_equal 1, image.css("figure.attachment--preview img.attachment__image").size
+    assert_equal [ href_image ], image.css("a.attachment__preview-link").map { _1["href"] }
+    assert_equal [ href_image ], image.css("figcaption a.attachment__link").map { _1["href"] }
+
+    _d, blob_texte, texte = document_avec_piece(p, "sample.txt", "text/plain")
+    href_texte = rails_blob_path(blob_texte, disposition: :inline, only_path: true)
+    assert_equal 1, texte.css("figure.attachment--file").size
+    assert_equal 0, texte.css("figure.attachment--file img").size
+    assert_equal [ href_texte ], texte.css("figcaption a.attachment__link").map { _1["href"] }
+  end
+
+  test "un blob absent du disque ne casse pas la page : la pièce se dégrade, le texte autour ne bouge pas" do
+    p = projet("Verger")
+    _d, _blob, corps = document_avec_piece(p, "document.pdf", "application/pdf", supprimer: true)
+
+    assert_equal 1, corps.css("figcaption .attachment__unavailable").size
+    assert_equal 0, corps.css("a.attachment__link").size
+    assert_equal 0, corps.css("figure.attachment--preview").size
+    assert_includes corps.text, "Voici la carte."
+    assert_equal "document.pdf", corps.css("figcaption .attachment__name").text.strip
+  end
+
   test "le filtre des pièces ne se contourne pas : figure Trix, balise en majuscules, url javascript" do
     p = projet("Verger")
     d = document(p, "Le plan")
@@ -254,5 +331,103 @@ class ApiMyProjectDocumentsTest < ActionDispatch::IntegrationTest
     reset!
     get "#{base(p)}/#{d.id}"
     assert_response :unauthorized
+  end
+
+  # ── La note vocale du corps (v1 `shared/_voice_recorder`) ────────────────────
+
+  def note_vocale(nom = "voice-note.webm", octets: "OggS audio", type: "audio/webm", user: @moi, hub: @hub)
+    blob = ApiDirectUpload.reserve!(user: user, hub: hub, filename: nom, byte_size: octets.bytesize,
+                                    checksum: OpenSSL::Digest::MD5.base64digest(octets), content_type: type)
+    blob.upload(StringIO.new(octets))
+    blob.signed_id
+  end
+
+  test "publier avec une note vocale : elle s'attache, la correction la remplace puis la retire" do
+    p = projet("Verger")
+    post base(p), params: { vault_id: @coffre.id, title: "Parlé", body: "<p>Écoute.</p>", notify: "none", voice_note: note_vocale },
+                  headers: ORIGINE, as: :json
+    assert_response :created
+    r = Recording.find(JSON.parse(response.body).dig("document", "id"))
+    assert r.recordable.voice_note.attached?
+    assert_not_nil lire(p, r).dig("document", "note_vocale")
+
+    ancienne = r.recordable.voice_note.blob.id
+    patch "#{base(p)}/#{r.id}", params: { voice_note: note_vocale("autre.webm", octets: "OggS autre") }, headers: ORIGINE, as: :json
+    assert_response :success
+    assert_not_equal ancienne, r.recordable.reload.voice_note.blob.id
+
+    patch "#{base(p)}/#{r.id}", params: { title: "Parlé encore" }, headers: ORIGINE, as: :json
+    assert r.recordable.reload.voice_note.attached?, "sans clé de note, elle ne bouge pas"
+
+    blob_retire = r.recordable.reload.voice_note.blob
+    # Retirer la note se fait dans la transaction de la correction : le blob se purge APRÈS elle
+    # (`purge_later`), pas dedans (une transaction annulée ne détruirait pas un fichier).
+    assert_enqueued_with(job: ActiveStorage::PurgeJob) do
+      patch "#{base(p)}/#{r.id}", params: { remove_voice_note: true }, headers: ORIGINE, as: :json
+    end
+    assert_response :success
+    assert_not r.recordable.reload.voice_note.attached?
+    assert ActiveStorage::Blob.exists?(blob_retire.id), "le fichier n'est pas détruit dans la transaction : la file s'en charge"
+    assert_nil lire(p, r).dig("document", "note_vocale")
+  end
+
+  test "une note vocale refusée ne publie rien : pas un son, celle d'un autre, brouillon" do
+    p = projet("Verger")
+    {
+      note_vocale("plan.txt", octets: "Le plan de plantation.", type: "text/plain") => "invalid_voice_note",
+      note_vocale(user: @autre) => "invalid_signed_id",
+      "n-importe-quoi" => "invalid_signed_id"
+    }.each do |signed_id, code|
+      assert_no_difference -> { Recording.where(recordable_type: "Document").count } do
+        post base(p), params: { vault_id: @coffre.id, title: "Refusé", body: "<p>x</p>", voice_note: signed_id }, headers: ORIGINE, as: :json
+      end
+      assert_response :unprocessable_content
+      assert_equal code, erreur
+      assert_equal "voice_note", JSON.parse(response.body).dig("error", "field")
+    end
+
+    %w[draft schedule].each do |action|
+      assert_no_difference [ -> { Draft.count }, -> { Recording.where(recordable_type: "Document").count } ] do
+        post base(p), params: { vault_id: @coffre.id, commit_action: action, title: "Brouillon", body: "<p>x</p>",
+                                publish_at: 2.days.from_now.iso8601, voice_note: note_vocale }, headers: ORIGINE, as: :json
+      end
+      assert_equal "voice_note_publish_only", erreur
+    end
+  end
+
+  test "des octets de PDF annoncés audio/webm et nommés .webm : refusés par le contenu, à la publication comme à la correction, sans rien écrire" do
+    p = projet("Verger")
+    pdf = "%PDF-1.4\n1 0 obj\n<< /Type /Catalog >>\nendobj\n"
+    faux = -> { note_vocale("voice-note.webm", octets: pdf, type: "audio/webm") }
+
+    assert_no_difference [ -> { Recording.where(recordable_type: "Document").count }, -> { DocumentVersion.count } ] do
+      post base(p), params: { vault_id: @coffre.id, title: "Faux son", body: "<p>x</p>", notify: "none", voice_note: faux.call },
+                    headers: ORIGINE, as: :json
+    end
+    assert_response :unprocessable_content
+    assert_equal "invalid_voice_note", erreur
+    assert_equal "voice_note", JSON.parse(response.body).dig("error", "field")
+
+    post base(p), params: { vault_id: @coffre.id, title: "Vrai document", body: "<p>Avant.</p>", notify: "none" }, headers: ORIGINE, as: :json
+    assert_response :created
+    d = Recording.find(JSON.parse(response.body).dig("document", "id"))
+    assert_no_difference [ -> { Recording.count }, -> { DocumentVersion.count } ] do
+      patch "#{base(p)}/#{d.id}", params: { body: "<p>Après.</p>", voice_note: faux.call }, headers: ORIGINE, as: :json
+    end
+    assert_response :unprocessable_content
+    assert_equal "invalid_voice_note", erreur
+    assert_equal "voice_note", JSON.parse(response.body).dig("error", "field")
+    assert_includes d.recordable.reload.body.to_s, "Avant."
+    assert_not_includes d.recordable.body.to_s, "Après."
+    assert_not d.recordable.voice_note.attached?
+  end
+
+  test "un lecteur ne pose pas de note vocale sur un document" do
+    p = projet("Pépinière", membres: [])
+    d = document(p, "Plan")
+    patch "#{base(p)}/#{d.id}", params: { voice_note: note_vocale }, headers: ORIGINE, as: :json
+    assert_response :forbidden
+    assert_equal "read_only_project", erreur
+    assert_not d.recordable.reload.voice_note.attached?
   end
 end

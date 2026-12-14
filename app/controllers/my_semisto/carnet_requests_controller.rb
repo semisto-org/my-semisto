@@ -12,6 +12,8 @@ module MySemisto
     before_action :set_request, only: %i[vote unvote destroy]
 
     def index
+      return if redirige_vers_react
+
       @new_request = CarnetRequest.new(hub: @hubs.first)
       load_lists
     end

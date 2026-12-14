@@ -7,6 +7,7 @@
 # Le refus d'empiler (#892) vit ici parce que c'est le seul passage obligé.
 module ImpersonationGestures
   extend ActiveSupport::Concern
+  include MySemistoSessionCookies
 
   private
 
@@ -58,6 +59,9 @@ module ImpersonationGestures
     restore_id = cookies.signed[:impersonator_session_id]
     original = Session.find_by(id: restore_id) if restore_id
     clear_impersonation_cookies
+    # Le pont d'une prise d'identité depuis Terranova a pu poser la session du
+    # portail (`my_semisto_session` + `my_semisto_impersonation`) : elle meurt aussi.
+    sign_out_member
     Current.impersonation = nil
 
     if original

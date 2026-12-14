@@ -258,7 +258,7 @@ class Administratio::AccueilVue
           echeance: item.due_on.iso8601,
           jours_de_retard: item.overdue?(today) ? item.days_late(today) : nil,
           montant_cents: item.amount_cents,
-          url: item.kind == :expense ? depense_v2(item.id) : CHEMINS.administratio_revenue_path(item.id)
+          url: item.kind == :expense ? depense_v2(item.id) : recette_v2(item.id)
         }
       end
     }
@@ -279,7 +279,7 @@ class Administratio::AccueilVue
           ton: TONS.fetch(l.ton),
           nombre: l.count,
           montant_cents: l.amount_cents.to_i.positive? ? l.amount_cents.to_i : nil,
-          url: v1(:"administratio_#{route}_path", **args)
+          url: url_ligne(route, args)
         }
       end
     }
@@ -294,7 +294,7 @@ class Administratio::AccueilVue
         titre: e.key == :tva ? t("accueil.echeances.tva", quarter: e.titre) : (e.titre || t("accueil.echeances.ag")),
         detail: e.detail.presence,
         jours: (e.date - today).to_i,
-        url: v1(:"administratio_#{route}_path", **args)
+        url: url_ligne(route, args)
       }
     end
   end
@@ -345,6 +345,7 @@ class Administratio::AccueilVue
          administratio_volunteers_path: "/app/administratif/volontaires",
          administratio_subsidies_path: "/app/administratif/subsides",
          administratio_budget_path: "/app/administratif/budget",
+         listing_administratio_tva_path: "/app/administratif/tva/listing",
          administratio_general_assemblies_path: "/app/administratif/assemblees",
          administratio_governance_path: "/app/administratif/gouvernance",
          administratio_structures_path: "/app/administratif/structures",
@@ -356,8 +357,18 @@ class Administratio::AccueilVue
   def v1(chemin, **args)
     base = { exercice: annee || Administratio::Exercice::TOUS }
     base[:structure_id] = structure.id if structure
-    return "#{V2[chemin]}?#{base.merge(args).to_query}" if V2.key?(chemin)
+    if V2.key?(chemin)
+      args = args.merge(annee: args.delete(:year)) if chemin == :listing_administratio_tva_path && args.key?(:year)
+      return "#{V2[chemin]}?#{base.merge(args).to_query}"
+    end
     CHEMINS.public_send(chemin, base.merge(args))
+  end
+
+  # L'adresse d'une ligne « à traiter » ou d'une échéance. Un exercice précis
+  # s'ouvre dans le tiroir de la liste des exercices, pas sur sa page v1.
+  def url_ligne(route, args)
+    return v1(:administratio_fiscal_years_path, fiche: args[:id]) if route == :fiscal_year
+    v1(:"administratio_#{route}_path", **args)
   end
 
   # Une dépense s'ouvre dans le tiroir de la liste v2.

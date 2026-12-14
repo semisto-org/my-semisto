@@ -102,7 +102,7 @@ describe("Academy › la page d'un type d'activité", () => {
     const site = within(autour).getByRole("link", { name: "Page sur le site (nouvel onglet)" });
     expect(site).toHaveAttribute("href", "https://exemple.org/foret-comestible");
     expect(site).toHaveAttribute("target", "_blank");
-    expect(within(autour).getByRole("link", { name: "Modifier la fiche" })).toHaveAttribute("href", "/academy/types/4");
+    expect(within(autour).getByRole("link", { name: "Modifier la fiche" })).toHaveAttribute("href", "/academy/types/4?retour=activite");
     expect(within(autour).getByRole("link", { name: "Workflow, 9 étapes" })).toHaveAttribute("href", "/academy/types/4/workflow");
     const couts = within(autour).getByRole("link", { name: /Modèle de coûts/ });
     expect(couts).toHaveAttribute("href", "/academy/types/4/couts");

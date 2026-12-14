@@ -4,6 +4,7 @@ require "application_system_test_case"
 # « Mes Semos », le sommaire, un chapitre et son encadré « Pour toi », le
 # chapitre suivant, la recherche. Captures desktop + mobile.
 class MySemistoSemosGuideSystemTest < ApplicationSystemTestCase
+  include PortailEnBancSysteme
   setup do
     @hub = hubs(:wallonie)
     @member = Member.create!(email: "lou.guide@example.com", name: "Lou Martin", locale: "fr")

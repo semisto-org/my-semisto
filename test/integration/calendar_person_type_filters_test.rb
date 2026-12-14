@@ -29,7 +29,7 @@ class CalendarPersonTypeFiltersTest < ActionDispatch::IntegrationTest
   test "le filtre par personne montre les événements dont elle est participante" do
     autre_evenement = evenement("Réunion Louis", participants: [ @autre ])
 
-    get calendar_path(view: "calendar", person_id: @autre.id, show: "events")
+    get calendar_path(view: "calendar", person_id: @autre.id, show: "events", ancienne: 1)
     assert_response :success
     assert_match autre_evenement.title, response.body
     assert_no_match(/Atelier taille/, grille)
@@ -44,7 +44,7 @@ class CalendarPersonTypeFiltersTest < ActionDispatch::IntegrationTest
     sans_nom = User.create!(email_address: "sans.nom@example.org", password: "secret-123456", first_name: nil, last_name: nil)
     sans_nom.memberships.create!(hub: @hub, role: "member")
 
-    get calendar_path(view: "calendar")
+    get calendar_path(view: "calendar", ancienne: 1)
     assert_response :success
     champ = Nokogiri::HTML(response.body).at_css("[data-testid=calendar-person-field]")
     assert_equal "select-search", champ["data-controller"]
@@ -67,11 +67,11 @@ class CalendarPersonTypeFiltersTest < ActionDispatch::IntegrationTest
   test "le filtre par personne montre les tâches datées qui lui sont assignées" do
     mienne = tache("Tailler les fruitiers", assignees: [ @user ])
 
-    get calendar_path(view: "calendar", person_id: @autre.id, show: "events_tasks")
+    get calendar_path(view: "calendar", person_id: @autre.id, show: "events_tasks", ancienne: 1)
     assert_match @tache.title, response.body
     assert_no_match(/Tailler les fruitiers/, response.body)
 
-    get calendar_path(view: "calendar", person_id: @user.id, show: "events_tasks")
+    get calendar_path(view: "calendar", person_id: @user.id, show: "events_tasks", ancienne: 1)
     assert_match mienne.title, response.body
     assert_no_match(/Commander les greffons/, response.body)
   end
@@ -80,7 +80,7 @@ class CalendarPersonTypeFiltersTest < ActionDispatch::IntegrationTest
     etranger = User.create!(email_address: "fora@exemple.cat", password: "password", kind: "human")
     Membership.create!(user: etranger, hub: hubs(:catalunya), role: "member")
 
-    get calendar_path(view: "calendar", person_id: etranger.id, show: "events")
+    get calendar_path(view: "calendar", person_id: etranger.id, show: "events", ancienne: 1)
     assert_response :success
     # Filtre ignoré : l'écran reste celui de « tout le monde », il ne se vide pas.
     assert_match @evenement.title, response.body
@@ -88,15 +88,15 @@ class CalendarPersonTypeFiltersTest < ActionDispatch::IntegrationTest
 
   # ── Filtre par type ─────────────────────────────────────────────────────
   test "les trois lectures : événements, tâches, les deux" do
-    get calendar_path(view: "calendar", show: "events")
+    get calendar_path(view: "calendar", show: "events", ancienne: 1)
     assert_match @evenement.title, response.body
     assert_no_match(/Commander les greffons/, response.body)
 
-    get calendar_path(view: "calendar", show: "tasks")
+    get calendar_path(view: "calendar", show: "tasks", ancienne: 1)
     assert_match @tache.title, response.body
     assert_no_match(/Atelier taille/, grille)
 
-    get calendar_path(view: "calendar", show: "events_tasks")
+    get calendar_path(view: "calendar", show: "events_tasks", ancienne: 1)
     assert_match @evenement.title, response.body
     assert_match @tache.title, response.body
   end
@@ -112,13 +112,13 @@ class CalendarPersonTypeFiltersTest < ActionDispatch::IntegrationTest
                                   title: "Réunion ailleurs")
     ailleurs.recordable.participants << @autre
 
-    get calendar_path(view: "calendar", person_id: @autre.id, show: "events", project_ids: [ @project.id ])
+    get calendar_path(view: "calendar", person_id: @autre.id, show: "events", project_ids: [ @project.id ], ancienne: 1)
     assert_no_match(/Réunion ailleurs/, grille, "le filtre projet doit continuer de mordre")
     assert_no_match(/Atelier taille/, grille, "…et le filtre personne aussi")
   end
 
   test "les filtres voyagent dans les liens de navigation de mois" do
-    get calendar_path(view: "calendar", person_id: @autre.id, show: "tasks")
+    get calendar_path(view: "calendar", person_id: @autre.id, show: "tasks", ancienne: 1)
     assert_response :success
     suivant = (Date.current.beginning_of_month >> 1).strftime("%Y-%m")
 
@@ -130,7 +130,7 @@ class CalendarPersonTypeFiltersTest < ActionDispatch::IntegrationTest
 
   # ── Les deux commandes ne se disputent pas ──────────────────────────────
   test "choisir une personne éteint « Moi », et réciproquement" do
-    get calendar_path(view: "calendar", scope: "mine", person_id: @autre.id, show: "events")
+    get calendar_path(view: "calendar", scope: "mine", person_id: @autre.id, show: "events", ancienne: 1)
     # La personne l'emporte : on voit ce que suit @autre, et non l'intersection
     # des deux — qui, ici, serait vide et donnerait un écran vide inexplicable.
     assert_no_match(/Atelier taille/, grille)

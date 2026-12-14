@@ -4,6 +4,8 @@ require "test_helper"
 # l'en-tête des gens des forêts comestibles, une pastille par commune (jamais
 # l'adresse) et, à côté, qui vit près de chez toi.
 class MySemistoDirectoryMapTest < ActionDispatch::IntegrationTest
+  include PortailSurHoteDedie
+
   setup do
     MySemisto::AuthThrottle.reset!
     @hub = hubs(:wallonie)
@@ -99,7 +101,7 @@ class MySemistoDirectoryMapTest < ActionDispatch::IntegrationTest
     get "/my/directory"
     root = css_select("[data-controller~=my-semisto-directory]").first
     assert_equal [], JSON.parse(root["data-my-semisto-directory-me-value"])
-    assert_select "[data-testid=dir-map-hint] a[href='/my/profile']"
+    assert_select "[data-testid=dir-map-hint] a[href='/profile']"
     assert_select ".dm-privacy", I18n.t("my_semisto.directory.map.privacy")
   end
 end

@@ -245,6 +245,8 @@ describe("Administratif, Subsides", () => {
     const { tiroir } = await ouvrirFiche();
     expect(within(tiroir).getByTestId("chiffres").textContent).toMatch(/\+ 500,00\s?€ annoncés/);
     expect(within(tiroir).getByTestId("faits")).toHaveTextContent("du 01/01/2026 au 31/12/2026");
+    // Le projet financé s'ouvre, comme le lien de la fiche v1.
+    expect(within(within(tiroir).getByTestId("faits")).getByRole("link", { name: "Forêt comestible de Ciney" })).toHaveAttribute("href", "/projets/3");
     const tranches = within(tiroir).getByTestId("pieces-tranches");
     expect(within(tranches).getAllByTestId("piece-reliee")).toHaveLength(2);
     expect(within(tranches).getByText("annoncée")).toBeInTheDocument();

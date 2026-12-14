@@ -6,18 +6,14 @@
 class Administratio::InvoiceEmailTemplatesController < Administratio::BaseController
   before_action :set_scope, only: %i[edit update destroy]
 
+  # Le message des factures est en React (`/app/administratif/modeles-factures`), le
+  # modèle d'un périmètre s'ouvre dans son tiroir (structure et pôle du hub).
   def index
-    @structures = current_hub.structures.ordered
-    @poles = current_hub.poles.where(enabled: true).order(:position)
-    @templates = current_hub.invoice_email_templates.to_a.index_by { [ _1.structure_id, _1.pole_id ] }
+    redirige_vers_react
   end
 
   def edit
-    @template ||= current_hub.invoice_email_templates.new(
-      structure: @structure, pole: @pole, subject: inherited&.subject || InvoiceEmailTemplate.default_subject,
-      body: inherited&.body&.body&.to_html || InvoiceEmailTemplate.default_body
-    )
-    @preview = InvoiceEmailTemplate.render(sample_invoice, @template)
+    redirige_vers_react(structure_id: @structure.id, pole_id: @pole&.id)
   end
 
   def update
@@ -41,12 +37,6 @@ class Administratio::InvoiceEmailTemplatesController < Administratio::BaseContro
     @structure = current_hub.structures.find(params[:structure_id])
     @pole = current_hub.poles.find(params[:pole_id]) if params[:pole_id].present?
     @template = current_hub.invoice_email_templates.find_by(structure: @structure, pole: @pole)
-  end
-
-  # Ce qu'un pôle sans message propre hérite : le message de la structure.
-  def inherited
-    return nil unless @pole
-    current_hub.invoice_email_templates.find_by(structure: @structure, pole: nil)
   end
 
   # L'aperçu : la dernière facture émise de ce périmètre, sinon une fictive.

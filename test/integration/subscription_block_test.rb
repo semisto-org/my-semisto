@@ -29,13 +29,16 @@ class SubscriptionBlockTest < ActionDispatch::IntegrationTest
   # ── La phrase, par type ────────────────────────────────────────────────
   test "la phrase d'une TÂCHE parle d'accomplir ; celle d'un message, non" do
     @todo.subscribe!(@user)
-    get todo_path(@todo)
+    get todo_path(@todo, ancienne: 1)
     assert_response :success
     phrase = css_select("[data-testid=subscription-sentence]").first.text
     assert_equal "1 personne sera prévenue quand quelqu'un accomplira ou commentera cette tâche.", phrase
 
-    board = @project.install_tool!(kind: "message_board", name: "Annonces", creator: @user).root_recording
-    message = Recording.compose!(bucket: @project, creator: @user, parent: board,
+    # Session Academy : la page v1 d'un message d'un projet ordinaire est celle de l'app React (#293).
+    session = session_academy!(hub: @hub, user: @user)
+    session.project_memberships.find_or_create_by!(user: @autre)
+    board = session.install_tool!(kind: "message_board", name: "Annonces", creator: @user).root_recording
+    message = Recording.compose!(bucket: session, creator: @user, parent: board,
                                  recordable: Message.new, title: "Bonjour")
     message.subscribe!(@user)
     message.subscribe!(@autre)
@@ -46,7 +49,7 @@ class SubscriptionBlockTest < ActionDispatch::IntegrationTest
   end
 
   test "sans aucun abonné, la phrase le dit — elle ne disparaît pas" do
-    get todo_path(@todo)
+    get todo_path(@todo, ancienne: 1)
     assert_response :success
     assert_equal "Personne ne sera prévenu quand quelqu'un accomplira ou commentera cette tâche.",
                  css_select("[data-testid=subscription-sentence]").first.text
@@ -113,7 +116,7 @@ class SubscriptionBlockTest < ActionDispatch::IntegrationTest
   # ── Contrat DOM ────────────────────────────────────────────────────────
   test "contrat DOM : avatars, phrase, panneau des personnes, toggle sur soi" do
     @todo.subscribe!(@user)
-    get todo_path(@todo)
+    get todo_path(@todo, ancienne: 1)
     assert_response :success
     assert_select "[data-testid=subscription-block]"
     assert_select "[data-testid=subscription-avatar]", count: 1
@@ -128,8 +131,10 @@ class SubscriptionBlockTest < ActionDispatch::IntegrationTest
   end
 
   test "le bloc se rend sur les autres écrans de la spine, pas seulement les tâches" do
-    coffre = @project.install_tool!(kind: "vault", name: "Docs", creator: @user).root_recording
-    doc = Recording.compose!(bucket: @project, creator: @user, parent: coffre,
+    # Session Academy : la page v1 d'un document d'un projet ordinaire est celle de l'app React (#294).
+    session = session_academy!(hub: @hub, user: @user)
+    coffre = session.install_tool!(kind: "vault", name: "Docs", creator: @user).root_recording
+    doc = Recording.compose!(bucket: session, creator: @user, parent: coffre,
                              recordable: Document.new, title: "Note")
     get document_path(doc)
     assert_response :success

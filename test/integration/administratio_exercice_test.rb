@@ -17,68 +17,50 @@ class AdministratioExerciceTest < ActionDispatch::IntegrationTest
                           payment_type: "bank_transfer", invoice_date: le)
   end
 
-  test "sans choix, l'exercice en cours : la barre le dit et la liste s'y borne" do
-    depense("Facture de cette année", le: Date.new(@annee, 2, 1))
-    depense("Facture de l'an passé", le: Date.new(@annee - 1, 11, 1))
-    get administratio_expenses_path
-    assert_select "[data-testid=administratio-exercice-nom]", text: "Exercice #{@annee}"
-    assert_select "[data-testid=expense-row]", count: 1
-    assert_select "[data-testid=expense-row]", text: /cette année/
-  end
-
   test "le choix tient d'un écran à l'autre, et « tous les exercices » lève le filtre" do
-    depense("Facture de cette année", le: Date.new(@annee, 2, 1))
-    depense("Facture de l'an passé", le: Date.new(@annee - 1, 11, 1))
-    get administratio_revenues_path(exercice: @annee - 1)
-    get administratio_expenses_path
+    # La page TVA est celle de l'écran React : la barre se lit sur une autre page v1 encore servie (l'Échéancier, en `?ancienne=1`).
+    get administratio_reconciliation_path(exercice: @annee - 1)
+    get administratio_deadlines_path(ancienne: 1)
     assert_select "[data-testid=administratio-exercice-nom]", text: "Exercice #{@annee - 1}"
-    assert_select "[data-testid=expense-row]", count: 1
-    assert_select "[data-testid=expense-row]", text: /an passé/
 
-    get administratio_expenses_path(exercice: "tous")
+    get administratio_reconciliation_path(exercice: "tous")
+    get administratio_deadlines_path(ancienne: 1)
     assert_select "[data-testid=administratio-exercice-nom]", text: "Tous les exercices"
-    assert_select "[data-testid=expense-row]", count: 2
-  end
 
-  test "le menu propose les années, l'écran courant et lâche les filtres de période" do
-    depense("Ancienne", le: Date.new(@annee - 2, 5, 1))
-    get administratio_expenses_path(quarter: "#{@annee}-T1", q: "x")
-    assert_select "[data-testid=administratio-exercice-choix]", minimum: 4 do |liens|
-      cible = liens.find { |a| a.text.include?("Exercice #{@annee - 2}") }
-      assert cible
-      assert_match "exercice=#{@annee - 2}", cible["href"]
-      assert_match "q=x", cible["href"]
-      assert_no_match(/quarter=/, cible["href"])
-    end
-  end
-
-  test "le filtre trimestre ne propose que les trimestres de l'exercice" do
-    depense("Ancienne", le: Date.new(@annee - 1, 5, 1))
-    get administratio_expenses_path(exercice: @annee - 1)
-    assert_select "[data-testid=finance-quarter] option[value='#{@annee - 1}-T2']"
-    assert_select "[data-testid=finance-quarter] option[value='#{@annee}-T1']", count: 0
+    # La redirection de la page TVA emporte le choix retenu (l'année de la barre, ou `tous`).
+    structure = Structure.default_for(@hub)
+    get administratio_tva_path(quarter: "#{@annee}-T2")
+    assert_redirected_to "/app/administratif/tva?exercice=tous&quarter=#{@annee}-T2&structure_id=#{structure.id}"
+    get administratio_reconciliation_path(exercice: @annee)
+    get administratio_tva_path(quarter: "#{@annee}-T2")
+    assert_redirected_to "/app/administratif/tva?exercice=#{@annee}&quarter=#{@annee}-T2&structure_id=#{structure.id}"
   end
 
   test "le rapprochement et son badge ne comptent que les mouvements de l'exercice" do
     compte = CashAccount.caisse_for(@hub)
     compte.transactions.create!(date: Date.new(@annee, 3, 1), direction: "out", amount_euros: "12", counterpart: "Cette année")
     compte.transactions.create!(date: Date.new(@annee - 1, 3, 1), direction: "out", amount_euros: "15", counterpart: "L'an passé")
-    get administratio_reconciliation_path
+    # La barre se lit sur une page v1 qui reste servie (l'Échéancier en `?ancienne=1`) : la page Rapprochement est celle de l'écran React.
+    get administratio_deadlines_path(ancienne: 1)
     assert_select "[data-testid=reconcile-badge]", text: "1"
-    get administratio_reconciliation_path(exercice: "tous")
+    get administratio_deadlines_path(ancienne: 1, exercice: "tous")
     assert_select "[data-testid=reconcile-badge]", text: "2"
   end
 
   test "un trimestre TVA demandé par lien emmène l'exercice avec lui" do
+    structure = Structure.default_for(@hub)
     get administratio_tva_path(exercice: @annee)
     get administratio_tva_path(quarter: "#{@annee - 1}-T4")
-    assert_select "[data-testid=administratio-exercice-nom]", text: "Exercice #{@annee - 1}"
-    get administratio_expenses_path
+    assert_redirected_to "/app/administratif/tva?exercice=#{@annee - 1}&quarter=#{@annee - 1}-T4&structure_id=#{structure.id}"
+    get administratio_deadlines_path(ancienne: 1)
     assert_select "[data-testid=administratio-exercice-nom]", text: "Exercice #{@annee - 1}"
   end
 
+  # Les Membres (écran React) le disent aussi : `Membres.test.tsx`, « la barre dit que l'exercice n'est pas lu ici ».
   test "un écran sans date le dit" do
-    get administratio_products_path
+    # Un formulaire v1 refusé se réaffiche (la page de la vente : une page v1 encore servie, qui ne lit pas l'exercice).
+    post administratio_sales_path, params: { sale: { sold_at: Date.current, payment_method: "cash" } }
+    assert_response :unprocessable_entity
     assert_select "[data-testid=administratio-exercice]", text: /Non filtré ici/
   end
 
@@ -88,7 +70,7 @@ class AdministratioExerciceTest < ActionDispatch::IntegrationTest
     passe = structure.fiscal_years.find_by(starts_on: Date.new(@annee - 1, 1, 1)) ||
             FiscalYear.create!(hub: @hub, structure: structure, starts_on: Date.new(@annee - 1, 1, 1), ends_on: Date.new(@annee - 1, 12, 31))
     passe.update_columns(status: "closed")
-    get administratio_expenses_path(exercice: @annee - 1)
+    get administratio_deadlines_path(ancienne: 1, year: @annee - 1, structure_id: structure.id)
     assert_select "[data-testid=administratio-exercice]", text: /Clôturé/
   end
 

@@ -27,6 +27,7 @@ export const compte = (): Account => ({
     event_reminders: true,
     deadline_reminders: false,
     daily_digest_enabled: false,
+    weekly_tasks_email_enabled: false,
     quiet_hours_enabled: false,
     quiet_hours_start: null,
     quiet_hours_end: null,

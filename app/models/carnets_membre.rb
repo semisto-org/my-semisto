@@ -20,8 +20,8 @@ class CarnetsMembre
   attr_reader :member
 
   def initialize(user, impersonation: false)
-    @user = user
-    @member = user.member
+    @user = MemberActor.user_of(user)
+    @member = MemberActor.of(user)
     @impersonation = impersonation
   end
 
@@ -49,7 +49,7 @@ class CarnetsMembre
     atelier = CarnetTeamMember.workshop_hub_ids(member)
     {
       # « Gérer les carnets » : un admin d'un de ses hubs, hors prise d'identité.
-      gerer: !impersonation? && @user.memberships.where(role: "admin").exists?,
+      gerer: !impersonation? && @user&.memberships&.where(role: "admin")&.exists? == true,
       atelier: atelier.any? ? Carnet.where(hub_id: atelier).in_stage(Carnet::Editorial::REVIEW_STAGES + Carnet::Editorial::DESIGN_STAGES).count : nil,
       demandes_ouvertes: CarnetRequest.visible_to(member).unresolved.count,
       hubs: hubs_json,

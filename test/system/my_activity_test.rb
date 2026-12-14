@@ -38,7 +38,7 @@ class MyActivityTest < ApplicationSystemTestCase
   end
 
   test "le panneau s'ouvre et rend la frise du relevé : badge du jour, extrait, silence" do
-    visit root_path
+    visit root_path(ancienne: 1)
     ouvrir_le_panneau
     assert_selector "[data-testid=my-activity-day-badge]", text: /AUJOURD'HUI/i
     assert_selector "[data-testid=my-activity-entry]", minimum: 1
@@ -58,7 +58,7 @@ class MyActivityTest < ApplicationSystemTestCase
   end
 
   test "le filtre du panneau réduit la frise SANS refermer le panneau" do
-    visit root_path
+    visit root_path(ancienne: 1)
     ouvrir_le_panneau
     # Portée à la FRISE : l'accueil porte aussi son propre widget « Activité du
     # compte », où « Trier les graines » figure légitimement.
@@ -73,13 +73,12 @@ class MyActivityTest < ApplicationSystemTestCase
     assert_no_match(%r{/my/activity/tray}, page.current_url)
   end
 
-  test "« Voir tout » mène à la page complète, qui rend la même frise" do
-    visit root_path
+  test "« Voir tout » mène à la page complète, désormais l'écran React" do
+    visit root_path(ancienne: 1)
     ouvrir_le_panneau
     find("[data-testid=tray-see-all]").click
-    assert_current_path my_activity_path
-    assert_selector "[data-testid=my-activity-timeline]"
-    assert_text "Il faut trier avant la pluie de jeudi"
+    assert_current_path "/app/my/activity", wait: ATTENTE_SERVEUR
+    assert_text "Il faut trier avant la pluie de jeudi", wait: ATTENTE_SERVEUR
     screenshot_fullpage("742-page-mon-activite")
   end
 

@@ -18,7 +18,7 @@ class AcademyReportingTest < ActionDispatch::IntegrationTest
   end
 
   test "academy project reporting shows participant count and fill rate" do
-    get project_reporting_path(@project)
+    get project_reporting_path(@project, ancienne: 1)
     assert_response :success
     assert_match "participant", response.body
     assert_match "Standard", response.body
@@ -33,13 +33,13 @@ class AcademyReportingTest < ActionDispatch::IntegrationTest
         status: "registered", membership_opt_in: true), title: "Opt").recordable
     participant.payments.create!(amount_cents: 12000, status: "pending").mark_paid!
 
-    get project_reporting_path(@project)
+    get project_reporting_path(@project, ancienne: 1)
     assert_response :success
     assert_select "[data-testid=memberships-line]", text: I18n.t("ui.dont_adhesions_asbl", count: 1)
   end
 
   test "sans adhésion issue de l'activité, pas de ligne adhésions" do
-    get project_reporting_path(@project)
+    get project_reporting_path(@project, ancienne: 1)
     assert_response :success
     assert_select "[data-testid=memberships-line]", count: 0
   end

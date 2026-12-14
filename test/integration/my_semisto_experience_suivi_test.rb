@@ -6,6 +6,8 @@ require "test_helper"
 # bénéficiaire, ventilée sur la session ; un frais « non prévu » prévient la
 # coordination.
 class MySemistoExperienceSuiviTest < ActionDispatch::IntegrationTest
+  include PortailSurHoteDedie
+
   include ActionMailer::TestHelper
 
   setup do

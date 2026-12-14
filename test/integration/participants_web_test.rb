@@ -38,7 +38,7 @@ class ParticipantsWebTest < ActionDispatch::IntegrationTest
                             recordable: Participant.new(contact: contact, status: "registered", source: "manual"),
                             title: contact.display_name)
 
-    get edit_participant_path(pr)
+    get edit_participant_path(pr, ancienne: 1)
     assert_response :success
     assert_select "[data-testid=registration-form]"
     assert_select "[data-testid=reg-carpooling]"

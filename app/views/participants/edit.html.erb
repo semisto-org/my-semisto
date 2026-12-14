@@ -1,6 +1,6 @@
 <%# Phase 6b (parité Academy, inc. 5) — édition d'une inscription : statut, tarif,
     covoiturage + lieu de départ, consentement photo (RGPD), note interne. %>
-<%= link_to "← #{@list.title.presence || t('academio.participants_title')}", participant_list_path(@list), class: "text-sm text-loam-400 hover:underline" %>
+<%= link_to "← #{@list.title.presence || t('academio.participants_title')}", participant_list_path(@list, **retour_v1_param), class: "text-sm text-loam-400 hover:underline" %>
 <h1 class="mt-2 font-sans text-2xl font-semibold tracking-tight text-brand-600"><%= @participant.contact.display_name %></h1>
 <p class="mt-1 text-sm text-loam-500"><%= @participant.contact.email %></p>
 
@@ -8,7 +8,7 @@
     à passer par Contacto (grant qu'il peut ne pas porter) pour réparer un e-mail. %>
 <%= render "participants/coordinates", recording: @recording, contact: @contact || @participant.contact %>
 
-<%= form_with model: @participant, url: participant_path(@recording), method: :patch, class: "mt-6 max-w-2xl space-y-4", data: { testid: "registration-form" } do |f| %>
+<%= form_with model: @participant, url: participant_path(@recording, **retour_v1_param), method: :patch, class: "mt-6 max-w-2xl space-y-4", data: { testid: "registration-form" } do |f| %>
   <div class="grid gap-4 sm:grid-cols-2">
     <label class="block">
       <span class="mb-1 block text-xs font-semibold uppercase tracking-wide text-loam-500"><%= t("ui.statut", default: "Statut") %></span>
@@ -54,7 +54,7 @@
 
   <div class="flex items-center gap-3">
     <%= f.submit t("ui.enregistrer"), class: "btn btn-primary" %>
-    <%= link_to t("ui.annuler"), participant_list_path(@list), class: "text-sm text-loam-500 hover:underline" %>
+    <%= link_to t("ui.annuler"), participant_list_path(@list, **retour_v1_param), class: "text-sm text-loam-500 hover:underline" %>
   </div>
 <% end %>
 
@@ -77,12 +77,12 @@
           </span>
           <% if payment.paid? %>
             <% if payment.stripe? %>
-              <%= button_to t("academio.payments.refund"), refund_payment_participant_path(@recording, payment_id: payment.id),
+              <%= button_to t("academio.payments.refund"), refund_payment_participant_path(@recording, payment_id: payment.id, **retour_v1_param),
                     method: :post, class: "btn btn-secondary btn-sm",
                     form: { data: { turbo_confirm: t("academio.payments.refund_confirm", amount: eur_cents(payment.amount_cents), name: @participant.contact&.display_name) } },
                     data: { testid: "payment-refund" } %>
             <% else %>
-              <%= button_to t("academio.payments.refund_manual"), refund_payment_participant_path(@recording, payment_id: payment.id, manual: 1),
+              <%= button_to t("academio.payments.refund_manual"), refund_payment_participant_path(@recording, payment_id: payment.id, manual: 1, **retour_v1_param),
                     method: :post, class: "btn btn-secondary btn-sm",
                     form: { data: { turbo_confirm: t("academio.payments.refund_manual_confirm", amount: eur_cents(payment.amount_cents)) } },
                     data: { testid: "payment-refund-manual" } %>
@@ -110,12 +110,12 @@
       </button>
     </div>
     <%= button_to t("academio.paylink.send", default: "Envoyer le lien de paiement"),
-          send_payment_link_participant_path(@recording), method: :post,
+          send_payment_link_participant_path(@recording, **retour_v1_param), method: :post,
           class: "btn btn-primary btn-sm mt-3", data: { testid: "paylink-send" } %>
   <% else %>
     <p class="mt-1 text-sm text-loam-500"><%= t("academio.paylink.none", default: "Aucun paiement en attente.") %></p>
     <%= button_to t("academio.paylink.create", default: "Créer un lien de paiement"),
-          create_payment_participant_path(@recording), method: :post,
+          create_payment_participant_path(@recording, **retour_v1_param), method: :post,
           class: "btn btn-secondary btn-sm mt-3", data: { testid: "paylink-create" } %>
   <% end %>
 </section>

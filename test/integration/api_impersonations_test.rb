@@ -130,6 +130,19 @@ class ApiImpersonationsTest < ActionDispatch::IntegrationTest
     assert_nil corps.dig("me", "impersonation")
   end
 
+  test "quitter purge aussi la session du portail posée par le pont de la prise d'identité" do
+    sign_in_as @superadmin
+    demarrer
+    get "/my/auth/verify", params: { token: MySemisto::Token.generate_impersonation_token(@cible.member) }
+    assert cookies[:my_semisto_session].present?
+    assert cookies[:my_semisto_impersonation].present?
+
+    delete "/api/v1/impersonation", as: :json, headers: ecran
+    assert_response :success
+    assert cookies[:my_semisto_session].blank?, "my_semisto_session est purgé"
+    assert cookies[:my_semisto_impersonation].blank?, "my_semisto_impersonation est purgé"
+  end
+
   test "quitter sans prise d'identité en cours est un 409 ; un jeton Bearer reçoit 403" do
     sign_in_as @superadmin
     delete "/api/v1/impersonation", as: :json, headers: ecran
@@ -151,7 +164,7 @@ class ApiImpersonationsTest < ActionDispatch::IntegrationTest
     get "/api/v1/me"
     assert_equal true, corps.dig("me", "impersonation", "collapsed")
     # La v1 lit le même état : la languette, pas le bandeau complet.
-    get root_path
+    get root_path(ancienne: 1)
     follow_redirect! while response.redirect?
     assert_select "[data-testid=impersonation-tab]"
 

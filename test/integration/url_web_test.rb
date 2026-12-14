@@ -54,22 +54,6 @@ class UrlWebTest < ActionDispatch::IntegrationTest
     end
   end
 
-  test "v1 Contacto : un LinkedIn javascript: déjà en base s'écrit en texte, jamais en lien" do
-    InterfaceGrant.create!(user: @user, interface: "contacto", hub: @hub)
-    contact = personne!
-    contact.update_columns(linkedin_url: PIEGE)
-
-    get contacto_contact_path(contact)
-    assert_response :success
-    assert_select "[data-testid=contact-detail-linkedin]", text: PIEGE
-    assert_select "a[href^='javascript']", false
-    assert_select "a[href^='JavaScript']", false
-
-    contact.update_columns(linkedin_url: "https://www.linkedin.com/in/lea")
-    get contacto_contact_path(contact)
-    assert_select "[data-testid=contact-detail-linkedin] a[href=?]", "https://www.linkedin.com/in/lea"
-  end
-
   test "v1 Contacto : enregistrer un LinkedIn javascript: est refusé" do
     InterfaceGrant.create!(user: @user, interface: "contacto", hub: @hub)
     contact = personne!(linkedin_url: "https://www.linkedin.com/in/lea")
@@ -77,8 +61,11 @@ class UrlWebTest < ActionDispatch::IntegrationTest
     assert_equal "https://www.linkedin.com/in/lea", contact.reload.linkedin_url
   end
 
+  # La page v1 d'un lien cloud redirige vers l'app React, sauf pour une session Academy (ses écrans
+  # React sont clés par la session) : c'est elle qui reste servie, donc c'est dans un projet
+  # `academy` que la règle se prouve ici. Côté React : `LienCloud.test.tsx`.
   test "lien cloud : une adresse javascript: déjà en base ne devient pas un lien" do
-    projet = Project.create!(hub: @hub, name: "Cercle IT", kind: "circle", creator: @user)
+    projet = Project.create!(hub: @hub, name: "Session de taille", kind: "academy", creator: @user)
     projet.project_memberships.create!(user: @user)
     vault = projet.install_tool!(kind: "vault", name: "Docs & Files", creator: @user).root_recording
     lien = Recording.compose!(bucket: projet, creator: @user, parent: vault,

@@ -5,8 +5,6 @@
 class AcademyTachesResource
   include Alba::Resource
 
-  CHEMINS = Rails.application.routes.url_helpers
-
   root_key :academy_tasks
 
   attribute(:onglets) { |_| AcademyActivitiesResource.onglets }
@@ -17,9 +15,9 @@ class AcademyTachesResource
     h[:projets].select { |p| p.writable_by?(Current.user) }.map { |p| { id: p.id, nom: p.name } }
   end
   attribute(:personnes) { |h| h[:personnes].map { |u| { id: u.id, nom: u.full_name } } }
-  attribute(:projets) { |h| h[:blocs].map { |projet, taches| self.class.bloc(projet, taches, h[:choisi]) } }
+  attribute(:projets) { |h| h[:blocs].map { |projet, taches| self.class.bloc(projet, taches) } }
 
-  def self.bloc(projet, taches, choisi)
+  def self.bloc(projet, taches)
     academy = projet.kind == "academy"
     racine = academy ? projet.training_root : nil
     {
@@ -29,9 +27,6 @@ class AcademyTachesResource
       du: (projet.academy_first_day&.iso8601 if academy),
       au: (projet.academy_last_day&.iso8601 if academy),
       ouvrir: ouvrir(projet, racine, taches),
-      # « Nouvelle liste » reste un geste v1 : l'écran Tâches de la lentille,
-      # ouvert sur ce projet.
-      nouvelle_liste: (CHEMINS.academio_tasks_path(session_id: choisi&.id, anchor: "academio-tasks-project-#{projet.id}") unless taches[:projet][:read_only]),
       **taches
     }
   end
@@ -40,9 +35,9 @@ class AcademyTachesResource
   # outil Tâches (l'onglet v2 du projet).
   def self.ouvrir(projet, racine, taches)
     if racine
-      { libelle: I18n.t("academio.tasks.open_session"), url: "/app/academy/sessions/#{racine.id}/taches" }
+      { libelle: I18n.t("academio.tasks.open_session"), url: Academio::LiensReact.session(racine.id, "taches") }
     elsif taches[:todoset]
-      { libelle: I18n.t("academio.tasks.open_project"), url: "/app/projets/#{projet.id}/taches" }
+      { libelle: I18n.t("academio.tasks.open_project"), url: Academio::LiensReact.projet(projet.id, "taches") }
     end
   end
 end

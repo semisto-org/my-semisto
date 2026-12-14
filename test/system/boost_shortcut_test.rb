@@ -10,13 +10,13 @@ class BoostShortcutTest < ApplicationSystemTestCase
 
   test "Shift+O navigue vers la page Boosts, et l'aide le liste" do
     sign_in_as @user
-    visit root_path
+    visit root_path(ancienne: 1)
 
     # L'aide clavier (?) documente le raccourci (overlay masqué au repos).
     assert_selector "[data-testid=kbd-help]", text: "Mes Boosts", visible: :all
 
     # Shift+O → /boosts.
     find("body").send_keys([ :shift, "o" ])
-    assert_current_path "/boosts", wait: ATTENTE_SERVEUR
+    assert_current_path "/app/boosts", wait: ATTENTE_SERVEUR
   end
 end

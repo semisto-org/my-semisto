@@ -75,6 +75,13 @@ describe("Gestes communs d'un élément", () => {
     expect(screen.queryByRole("button", { name: "Lien public" })).toBeNull();
   });
 
+  it("ne s'imprime pas : la page d'un élément s'imprime sans ses gestes", async () => {
+    stub(BASE);
+    rendre();
+    await screen.findByRole("button", { name: "Historique des modifications" });
+    expect(document.getElementById("gestes-de-l-element")).toHaveClass("print:hidden");
+  });
+
   it("ne rend rien quand la réponse échoue", async () => {
     stub(404);
     rendre();
@@ -92,6 +99,23 @@ describe("Gestes communs d'un élément", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Ne plus mettre en avant" }));
     await waitFor(() => expect(annoncer).toHaveBeenCalledWith("Retiré de la page du projet."));
     expect(appels.some((a) => a.method === "DELETE")).toBe(true);
+  });
+
+  it("pose puis retire mon signet sur l'élément, et l'annonce, même sans droit d'écriture", async () => {
+    const appels = stub({ ...BASE, writable: false, movable: false, copyable: false, spotlightable: false, shareable: false, notified: null }, (etat, a) => {
+      etat.bookmarked = a.method === "POST";
+    });
+    const annoncer = rendre();
+    const pose = await screen.findByRole("button", { name: "Mettre un signet" });
+    expect(pose).toHaveAttribute("aria-pressed", "false");
+    fireEvent.click(pose);
+    await waitFor(() => expect(annoncer).toHaveBeenCalledWith("Signet posé."));
+    expect(appels.find((a) => a.method === "POST")?.url).toMatch(/\/recordings\/55\/bookmark$/);
+    const retire = await screen.findByRole("button", { name: "Retirer le signet" });
+    expect(retire).toHaveAttribute("aria-pressed", "true");
+    fireEvent.click(retire);
+    await waitFor(() => expect(annoncer).toHaveBeenCalledWith("Signet retiré."));
+    expect(appels.some((a) => a.method === "DELETE" && /\/recordings\/55\/bookmark$/.test(a.url))).toBe(true);
   });
 
   it("déplace vers un projet choisi dans une liste avec recherche, puis ouvre ce projet", async () => {

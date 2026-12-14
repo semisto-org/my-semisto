@@ -73,10 +73,11 @@ class McpOauthTest < ActionDispatch::IntegrationTest
     assert_equal "invalid_grant", JSON.parse(response.body)["error"]
   end
 
-  test "Mon compte → Jetons API dit où brancher Claude" do
+  test "Mon compte → Jetons API dit où brancher Claude (écran React : la v1 y renvoie)" do
     sign_in_as @user
     get api_tokens_account_path
-    assert_select "[data-testid=mcp-connect] code", text: "http://www.example.com/mcp"
+    assert_redirected_to "/app/account/api_tokens"
+    # L'adresse du serveur MCP est affichée par l'écran React (CompteSecurite, bloc « Connecter Claude »).
   end
 
   test "un mauvais code_verifier ne délivre rien (PKCE)" do

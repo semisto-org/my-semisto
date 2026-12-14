@@ -55,6 +55,8 @@ class ApiMyAdministratifEcheancierTest < ActionDispatch::IntegrationTest
     assert_equal calendrier.items.map(&:id), echeances(e).map { |x| x["id"] }
     assert_equal calendrier.items.map { |i| i.state.to_s }, echeances(e).map { |x| x["etat"] }
     assert_equal 4, echeances(e).count { |x| x["cle"] == "vat_return" }
+    assert_equal 1, echeances(e).count { |x| x["cle"] == "client_listing" }
+    assert_equal 1, echeances(e).count { |x| x["cle"] == "general_assembly" }
     assert_equal({ "id" => @semisto.id, "nom" => @semisto.name }, e["structure"])
     assert_equal @annee, e["exercice"]["annee"]
     assert_equal @semisto.id, e.dig("contexte", "structure", "id")
@@ -184,7 +186,7 @@ class ApiMyAdministratifEcheancierTest < ActionDispatch::IntegrationTest
     assert_match %r{\A/app/administratif/echeancier\?}, entree["url"]
   end
 
-  test "un exercice et un subside s'ouvrent dans leur fiche v2, le listing TVA reste en v1" do
+  test "un exercice, un subside et le listing TVA s'ouvrent dans leur écran React" do
     fy = @hub.fiscal_years.create!(structure: @semisto, starts_on: Date.new(@annee, 1, 1), ends_on: Date.new(@annee, 12, 31))
     funder = @hub.contacts.create!(kind: "organisation", organisation_name: "Région wallonne (essai)")
     subsidy = @hub.subsidies.create!(structure: @semisto, funder: funder, title: "Biodiversité (essai)", status: "granted",
@@ -205,6 +207,7 @@ class ApiMyAdministratifEcheancierTest < ActionDispatch::IntegrationTest
                  Rack::Utils.parse_query(URI(s["lien"]).query))
 
     assert_match %r{\A/app/administratif/gouvernance\?}, ligne(e, "ubo_confirmation")["lien"], "la gouvernance a son écran v2"
-    assert_match %r{\A/administratio/}, ligne(e, "client_listing")["lien"], "le listing TVA n'a pas d'écran v2"
+    assert_match %r{\A/app/administratif/tva/listing\?}, ligne(e, "client_listing")["lien"], "le listing TVA a son écran React"
+    assert_no_match %r{/administratio/}, ligne(e, "client_listing")["lien"]
   end
 end

@@ -103,6 +103,20 @@ class ApiUploadTranscriptTest < ActionDispatch::IntegrationTest
     assert_equal 2, corps["lines"].size
   end
 
+  test "GET dit la phrase d'un échec, depuis quand ça tourne, et liste les documents des transcriptions prêtes" do
+    premiere = UploadTranscription.lancer!(upload: @audio.recordable, by: @un)
+    premiere.mark_ready!(lines: [ { "speaker" => "s0", "text" => "Bonjour." } ])
+    seconde = UploadTranscription.lancer!(upload: @audio.recordable, by: @un)
+    seconde.mark_failed!(:whisper_failed, "sortie brute")
+
+    get "/api/v1/uploads/#{@audio.id}/transcript", headers: @auth
+    corps = JSON.parse(response.body)
+    assert_equal "failed", corps["transcript"]["status"]
+    assert_equal I18n.t("upload_transcription.echec.whisper_failed"), corps["transcript"]["failure_message"]
+    assert_nil corps["transcript"]["processing_elapsed_seconds"]
+    assert_equal [ premiere.reload.document.recording.id ], corps["documents"].map { _1["document_recording_id"] }
+  end
+
   test "le DÉTAIL technique d'un échec est réservé aux admins du hub" do
     transcription = UploadTranscription.lancer!(upload: @audio.recordable, by: @un)
     transcription.mark_failed!(:whisper_failed, "sortie brute de whisper-cli")

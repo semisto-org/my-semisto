@@ -14,7 +14,9 @@ class ForwardThreadNaturesTest < ApplicationSystemTestCase
     @hub = @user.memberships.order(:created_at, :id).first.hub
     @user.memberships.where.not(hub_id: @hub.id).delete_all
 
-    @project = Project.create!(hub: @hub, name: "Cercle IT", kind: "circle", creator: @user)
+    # La page v1 d'un transfert redirige vers l'app React (`RedirectionReact`), sauf pour une session
+    # Academy : c'est là que ce banc mesure la page v1 (le fil et ses natures).
+    @project = Project.create!(hub: @hub, name: "Cercle IT", kind: "academy", creator: @user)
     @project.project_memberships.find_or_create_by!(user: @user)
     inbox = @project.install_tool!(kind: "inbox", name: "Transferts", creator: @user).root_recording
     token = inbox.recordable.token

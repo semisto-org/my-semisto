@@ -51,7 +51,7 @@ class UnreadBallTest < ApplicationSystemTestCase
 
   test "un ping allume la boule sans rechargement, une lecture ailleurs l'éteint" do
     sign_in_as @un
-    visit root_path
+    visit root_path(ancienne: 1)
     assert_selector "[data-testid=my-bar-pings]"
     assert_no_selector "[data-testid=my-bar-pings-badge]"
     assert_no_selector "[data-testid=cadre-notifications-dot]"
@@ -75,7 +75,7 @@ class UnreadBallTest < ApplicationSystemTestCase
 
   test "ISC-1318 — à 390 px la boule se voit, et la rangée n'a pas gagné un pixel" do
     sign_in_as @un
-    visit root_path
+    visit root_path(ancienne: 1)
     assert_selector "[data-testid=my-bar-pings]"
 
     en_mobile do |largeur|
@@ -102,7 +102,7 @@ class UnreadBallTest < ApplicationSystemTestCase
   # d'en-tête allumé.
   test "captures : la My Bar avec sa boule, aux deux largeurs" do
     sign_in_as @un
-    visit root_path
+    visit root_path(ancienne: 1)
     pinguer! 3
     assert_selector "[data-testid=my-bar-pings-badge]", text: "3", wait: ATTENTE_SERVEUR
 

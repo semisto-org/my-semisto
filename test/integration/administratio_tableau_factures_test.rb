@@ -24,15 +24,11 @@ class AdministratioTableauFacturesTest < ActionDispatch::IntegrationTest
                                 lines_attributes: [ { description: "Journée", quantity: 1, unit_price_euros: prix, vat_rate: "21" } ])
   end
 
-  test "tableau : colonnes, toutes les factures, totaux en pied" do
-    55.times { |i| brouillon("Facture #{i}", "10,00") }
-    get administratio_sales_invoices_path
-    assert_select "[data-testid=sales-invoice-row]", 55
-    assert_select "[data-testid=sales_invoices-footer-total]", text: /665,50/
-    assert_select "[data-testid=sales_invoices-footer-label]", text: /55 factures/
-    assert_select "style[data-table-columns-target=style]", text: /\[data-col="structure"\]/
-    assert_equal Administratio::TableColumns::TABLES["sales_invoices"][:columns],
-                 css_select("[data-testid=sales-invoices-table] thead th[data-col]").map { _1["data-col"] }
+  # Les 55 factures sans pagination, le total en pied et l'ordre des colonnes sont prouvés par
+  # `api_my_administratif_factures_test.rb` (« 55 factures sans pagination »). La liste v1 mène à l'écran React.
+  test "la liste v1 mène à l'écran React, onglet et recherche emportés" do
+    get administratio_sales_invoices_path(status: "draft", q: "taille")
+    assert_redirected_to "/app/administratif/factures?q=taille&status=draft"
   end
 
   test "un brouillon s'édite en ligne ; une facture émise est figée" do
@@ -47,8 +43,7 @@ class AdministratioTableauFacturesTest < ActionDispatch::IntegrationTest
     patch champ_administratio_sales_invoice_path(draft), params: { field: "title", value: "Autre" }, headers: STREAM
     assert_response :unprocessable_entity
     assert_equal "Taille d'hiver", draft.reload.title
-    get administratio_sales_invoices_path
-    assert_select "[data-testid=sales-invoice-cell-title][title]"
+    # (La cellule de l'objet porte son `title` dans l'écran React : `Factures.test.tsx`.)
   end
 
   test "la facture s'ouvre dans le panneau ; un brouillon s'y modifie et la ligne suit" do
@@ -67,8 +62,8 @@ class AdministratioTableauFacturesTest < ActionDispatch::IntegrationTest
     assert_match "sales-invoice-drawer-saved", response.body
     assert_match %(target="#{ActionView::RecordIdentifier.dom_id(draft, :rangee)}"), response.body
 
-    # Sans le cadre : la page complète, PDF compris.
+    # Sans le cadre : la page complète est celle de l'écran React (tiroir `?piece=`) ; le PDF reste un lien v1.
     get administratio_sales_invoice_path(draft)
-    assert_select "[data-testid=sales-invoice-pdf] iframe"
+    assert_redirected_to "/app/administratif/factures?piece=#{draft.id}"
   end
 end

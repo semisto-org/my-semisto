@@ -3,6 +3,8 @@ require "test_helper"
 # 2026-11-04 — Food Forest Heroes, étape 7 : le geste « Générer l'écusson »,
 # réservé aux admins, et sa clé absente dite en clair.
 class MissionCrestWebTest < ActionDispatch::IntegrationTest
+  include PortailSurHoteDedie
+
   setup do
     MySemisto::AuthThrottle.reset!
     @mission = Mission.create!(hub: hubs(:wallonie), title: "Tenir la grainothèque", places: 1)

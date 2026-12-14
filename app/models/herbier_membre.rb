@@ -35,7 +35,7 @@ class HerbierMembre
   attr_reader :member
 
   def initialize(user, today: Date.current, impersonation: false)
-    @member = user.member
+    @member = MemberActor.of(user)
     @today = today
     @impersonation = impersonation
   end

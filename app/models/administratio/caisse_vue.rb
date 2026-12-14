@@ -47,7 +47,7 @@ class Administratio::CaisseVue
       clotures: hub.fiscal_years.closed.where(structure_id: caisse.structure_id).order(:starts_on)
                    .map { |fy| { du: fy.starts_on.iso8601, au: fy.ends_on.iso8601, libelle: fy.label } },
       categories: hub.transactions.where.not(category: [ nil, "" ]).distinct.order(:category).limit(200).pluck(:category),
-      grand_livre_url: Rails.application.routes.url_helpers.administratio_transactions_path(cash_account_id: caisse.id)
+      grand_livre_url: Administratio::LiensReact.vers("mouvements", cash_account_id: caisse.id)
     }
   end
 end

@@ -30,7 +30,7 @@ class AdressesSecondairesTest < ActionDispatch::IntegrationTest
   test "Mon compte : ajouter, confirmer depuis sa boîte, puis se connecter avec" do
     sign_in_as @user
     get account_path
-    assert_select "[data-testid=account-emails] [data-testid=member-email-primary]", text: /#{@user.email_address}/
+    assert_redirected_to "/app/account" # l'adresse principale se lit sur l'écran React (API du compte)
 
     perform_enqueued_jobs do
       post emails_account_path, params: { member_email: { email: "One.Perso@exemple.org" } }
@@ -100,8 +100,9 @@ class AdressesSecondairesTest < ActionDispatch::IntegrationTest
     membre = enrollment.member
     assert_nil User.find_by(member_id: membre.id)
 
+    # La page des adresses est la section « Adresses e-mail » du tiroir de la fiche (écran React).
     get edit_emails_administratio_member_path(enrollment)
-    assert_response :success
+    assert_redirected_to "/app/administratif/membres?geste=adresses&piece=#{enrollment.id}"
     perform_enqueued_jobs do
       post add_email_administratio_member_path(enrollment), params: { member_email: { email: "sans.compte.perso@exemple.org" } }
     end
@@ -116,8 +117,9 @@ class AdressesSecondairesTest < ActionDispatch::IntegrationTest
     patch primary_email_administratio_member_path(enrollment, email_id: me.id)
     assert_equal "sans.compte.perso@exemple.org", membre.reload.email
 
-    get administratio_members_path
-    assert_select "[data-testid=member-secondary-emails]", text: /1 autre adresse/
+    # La liste est l'écran React : « + 1 autre adresse » vient de l'API de la liste.
+    get "/api/v1/my/administratif/membres"
+    assert_equal 1, response.parsed_body.dig("administratif_membres", "lignes").find { _1["id"] == enrollment.id }["autres_adresses"]
   end
 
   # #98 : ajouter une adresse à quelqu'un qui a un compte, c'est pouvoir

@@ -6,6 +6,13 @@ import { makeQueryClient, routes } from "../../app/App";
 import type { ComposeurDocument, DocumentDuProjet } from "../../api/projectDocument";
 import { repondreSommaireVide } from "../../test/sommaireVide";
 import { attendreFocus } from "../../test/attentes";
+import { simulerMicro } from "../../test/noteVocale";
+
+// L'envoi direct (MD5, PUT XHR) a ses propres tests : ici, la note vocale rend un signed_id.
+vi.mock("../../api/envoiDirect", async (original) => ({
+  ...(await original<typeof import("../../api/envoiDirect")>()),
+  envoyerFichier: vi.fn(async (file: File) => `signe-${file.name}`),
+}));
 
 // La page d'un document, son composeur et sa modification. Chaque vue s'ouvre
 // par son URL ; les gestes passent dans le hub du projet (3), jamais le mien (1).
@@ -47,7 +54,7 @@ const DOCUMENT: DocumentDuProjet = {
     auteur: { id: 2, name: "Julie Exemple" },
     created_at: "2026-11-20T10:00:00Z",
     body_html: "<p>Les fruitiers au nord.</p>",
-    note_vocale: false,
+    note_vocale: null,
   },
   versions: [{ id: 401, auteur: { id: 2, name: "Julie Exemple" }, created_at: "2026-11-18T09:00:00Z", body_html: "<p>Premier jet du plan.</p>" }],
   commentaires: [],
@@ -138,18 +145,27 @@ describe("La page d'un document", () => {
     const historique = screen.getByRole("region", { name: "Historique (1)" });
     expect(within(historique).getByText(/Version de/)).toHaveTextContent("Julie Exemple");
     expect(within(historique).getByText("Premier jet du plan.")).toBeInTheDocument();
-    // Sans note vocale, le lien vers l'ancienne version reste (gestes d'un commentaire, références).
-    expect(screen.getByRole("link", { name: /^Ouvrir dans l'ancienne version : modifier ou retirer un commentaire/ })).toHaveAttribute("href", "/ouvrir/recording/301");
+    // La note vocale se pose depuis le fil (FilDuRecording) : plus de lien « ancienne version » qui bouclerait.
+    expect(screen.queryByRole("link", { name: /enregistrer une note vocale sur ce document/ })).toBeNull();
+    expect(screen.queryByLabelText("Note vocale")).toBeNull();
     await waitFor(() => expect(appels.find((a) => a.url.endsWith("/recordings/301/read"))).toMatchObject({ method: "POST", hub: "3" }));
   });
 
-  it("un document à note vocale garde le lien vers l'ancienne version, notes vocales comprises", async () => {
+  it("à l'impression : le fil d'Ariane et les gestes du document ne sortent pas", async () => {
+    stub();
+    renderPage("/projets/7/documents/document/301");
+    await screen.findByRole("heading", { level: 1, name: "Plan de plantation" });
+    expect(screen.getByRole("navigation", { name: "Fil d'Ariane" })).toHaveClass("print:hidden");
+    expect(screen.getByRole("list", { name: "Gestes sur le document" })).toHaveClass("print:hidden");
+  });
+
+  it("un document à note vocale : la note se lit dans un lecteur audio", async () => {
     const vocal = structuredClone(DOCUMENT);
-    vocal.document.note_vocale = true;
+    vocal.document.note_vocale = { url: "/rails/active_storage/blobs/note.webm", type: "audio/webm", taille: 2048 };
     stub({ document: vocal });
     renderPage("/projets/7/documents/document/301");
     await screen.findByRole("heading", { level: 1, name: "Plan de plantation" });
-    expect(screen.getByRole("link", { name: "Ouvrir dans l'ancienne version : modifier ou retirer un commentaire, y réagir, notes vocales, références" })).toHaveAttribute("href", "/ouvrir/recording/301");
+    expect(screen.getByLabelText("Note vocale", { selector: "audio" })).toHaveAttribute("src", "/rails/active_storage/blobs/note.webm");
   });
 
   it("suivre le document : bouton nommé pour un document, annoncé, dans le hub du projet", async () => {
@@ -176,12 +192,12 @@ describe("La page d'un document", () => {
     const champ = screen.getByRole("textbox", { name: "Ajouter un commentaire" });
     fireEvent.click(screen.getByRole("button", { name: "Commenter" }));
     const alerte = await screen.findByRole("alert");
-    expect(alerte).toHaveTextContent("Écris ton commentaire avant de le publier.");
+    expect(alerte).toHaveTextContent("Écris ton commentaire ou enregistre une note vocale avant de le publier.");
     await waitFor(() => expect(champ).toHaveFocus());
     expect(champ).toHaveAttribute("aria-invalid", "true");
     fireEvent.click(screen.getByRole("button", { name: "Commenter" }));
     await waitFor(() => expect(screen.getByRole("alert")).not.toBe(alerte));
-    expect(screen.getByRole("alert")).toHaveTextContent("Écris ton commentaire avant de le publier.");
+    expect(screen.getByRole("alert")).toHaveTextContent("Écris ton commentaire ou enregistre une note vocale avant de le publier.");
     expect(appels.some((a) => a.url.endsWith("/comments"))).toBe(false);
   });
 
@@ -243,7 +259,8 @@ describe("La page d'un document", () => {
     renderPage("/projets/7/documents/document/999");
     await screen.findByRole("heading", { level: 1, name: "Document introuvable" });
     expect(screen.getByRole("link", { name: "Voir les documents du projet" })).toHaveAttribute("href", "/projets/7/documents");
-    expect(screen.getByRole("link", { name: "Ouvrir dans l'ancienne version" })).toHaveAttribute("href", "/ouvrir/recording/999");
+    expect(screen.getByRole("link", { name: "la corbeille du projet" })).toHaveAttribute("href", "/projets/7/corbeille");
+    expect(screen.queryByRole("link", { name: /ancienne version/ })).toBeNull();
   });
 });
 
@@ -325,6 +342,27 @@ describe("Nouveau document", () => {
     expect(screen.getByText(/Le document reste un brouillon/)).toBeInTheDocument();
   });
 
+  it("« prévenir » : les trois choix à 44 px, la phrase des abonnés dit 0, 1 ou N personnes, abonnés par défaut", async () => {
+    // Le bloc de la v1 (`shared/_notify_chooser`, ISC-148) : jamais « 0 personne », jamais « la seule » au pluriel.
+    const cas: [ComposeurDocument["subscribers"], RegExp][] = [
+      [[], /Personne d'autre ne suit ce projet/],
+      [[JULIE], /La seule autre personne abonnée à ce projet/],
+      [[JULIE, TOM], /Les 2 personnes abonnées à ce projet/],
+    ];
+    for (const [abonnes, phrase] of cas) {
+      stub({ composeur: { ...COMPOSEUR, subscribers: abonnes } });
+      renderPage("/projets/7/documents/nouveau");
+      await screen.findByRole("textbox", { name: "Titre" });
+      expect(screen.getByRole("radio", { name: phrase })).toBeChecked();
+      for (const nom of [phrase, "Des personnes précises", "Ne prévenir personne"]) {
+        expect(screen.getByRole("radio", { name: nom }).closest("label")).toHaveClass("min-h-11");
+      }
+      expect(screen.queryByText(/\b0 personne/)).toBeNull();
+      cleanup();
+      vi.unstubAllGlobals();
+    }
+  });
+
   it("projet en lecture seule : pas de composeur", async () => {
     stub({ composeur: 403 });
     renderPage("/projets/7/documents/nouveau");
@@ -352,16 +390,15 @@ describe("Modifier un document", () => {
     await waitFor(() => expect(statut()).toHaveTextContent("Document mis à jour."));
   });
 
-  it("un corps avec pièces jointes reste hors de l'éditeur : seul le titre part", async () => {
+  it("un corps avec un élément que l'éditeur ne garde pas reste hors de l'éditeur : seul le titre part", async () => {
     const doc = structuredClone(DOCUMENT);
     doc.edit = { body_editable: false, body_source_html: null };
     const appels = stub({ document: doc });
     renderPage("/projets/7/documents/document/301/modifier");
     await screen.findByRole("textbox", { name: "Titre" });
     expect(screen.queryByRole("textbox", { name: "Document" })).not.toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Modifier le texte dans l'ancienne version" })).toHaveAttribute("href", "/documents/301/edit");
-    // Le contour de focus est celui du design system (et non `window.focus` sérialisé).
-    expect(screen.getByRole("link", { name: "Modifier le texte dans l'ancienne version" })).toHaveClass("focus-visible:outline-2");
+    expect(screen.queryByRole("link", { name: /ancienne version/ })).not.toBeInTheDocument();
+    expect(screen.getByText(/son texte reste tel quel/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Enregistrer" }));
     await waitFor(() => expect(appels.some((a) => a.method === "PATCH")).toBe(true));
     expect(appels.find((a) => a.method === "PATCH")?.body).not.toHaveProperty("body");
@@ -388,5 +425,44 @@ describe("Modifier un document", () => {
     renderPage("/projets/7/documents/document/301/modifier");
     await screen.findByText(/Tu lis ce projet sans pouvoir y écrire/);
     expect(screen.queryByRole("button", { name: "Enregistrer" })).not.toBeInTheDocument();
+  });
+});
+
+describe("La note vocale du document", () => {
+  afterEach(() => {
+    cleanup();
+    vi.unstubAllGlobals();
+  });
+
+  it("nouveau document : la note s'enregistre, se réécoute et part avec « Publier » ; pas dans un brouillon", async () => {
+    simulerMicro();
+    const appels = stub();
+    const router = renderPage("/projets/7/documents/nouveau?dossier=101");
+    await screen.findByRole("textbox", { name: "Titre" });
+    fireEvent.change(screen.getByRole("textbox", { name: "Titre" }), { target: { value: "Consigne parlée" } });
+    ecrire("<p>À écouter.</p>");
+    fireEvent.click(screen.getByRole("button", { name: "Enregistrer une note vocale" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Arrêter l'enregistrement" }));
+    await screen.findByLabelText("Ta note vocale");
+    fireEvent.click(screen.getByRole("button", { name: "Enregistrer le brouillon" }));
+    expect(await screen.findByText("Une note vocale ne se garde pas dans un brouillon : publie le document, ou retire la note.")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Publier" }));
+    await waitFor(() => expect(router.state.location.pathname).toMatch(/^\/projets\/7\/documents\/document\//));
+    const post = appels.find((a) => a.method === "POST" && a.url.endsWith("/my/projects/7/documents"))!;
+    expect(post.body).toMatchObject({ title: "Consigne parlée", voice_note: "signe-voice-note.webm" });
+  });
+
+  it("corriger : la note actuelle se réécoute et se retire ; la demande part avec remove_voice_note", async () => {
+    simulerMicro();
+    const doc = structuredClone(DOCUMENT);
+    doc.document.note_vocale = { url: "https://app.exemple.org/rails/active_storage/blobs/note.webm", type: "audio/webm", taille: 4096 };
+    const appels = stub({ document: doc });
+    renderPage("/projets/7/documents/document/301/modifier");
+    await screen.findByRole("textbox", { name: "Titre" });
+    expect(screen.getByLabelText("Note vocale", { selector: "audio" }).tagName).toBe("AUDIO");
+    fireEvent.click(screen.getByRole("button", { name: "Retirer la note actuelle" }));
+    fireEvent.click(screen.getByRole("button", { name: "Enregistrer" }));
+    await waitFor(() => expect(appels.some((a) => a.method === "PATCH")).toBe(true));
+    expect(appels.find((a) => a.method === "PATCH")?.body).toMatchObject({ remove_voice_note: true });
   });
 });

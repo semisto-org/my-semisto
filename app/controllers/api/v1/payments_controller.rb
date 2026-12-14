@@ -13,6 +13,8 @@ module Api
       before_action { require_scope!(:projecto) }
       # L'argent ne part que depuis l'écran : jamais un jeton Bearer.
       before_action :require_screen!, only: :refund
+      # Encaisser, marquer payé, annuler un lien, rembourser : jamais « au nom de » quelqu'un (prise d'identité : 403).
+      before_action :refuse_impersonation_for_payments!, only: %i[create mark_paid cancel refund]
 
       def index
         scope = hub_payments.order(created_at: :desc)

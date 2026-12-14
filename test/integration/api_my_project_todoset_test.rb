@@ -224,6 +224,64 @@ class ApiMyProjectTodosetTest < ActionDispatch::IntegrationTest
     assert lire["todoset"]["listes_terminees_affichees"]
   end
 
+  test "retenir « Afficher les listes terminées » : écrit la clé de l'écran v1, par personne, et se relit" do
+    cle = "todoset:#{@todoset.id}:completed_lists"
+    ecrire :patch, "/api/v1/my/projects/#{@projet.id}/todoset", { listes_terminees_affichees: true }
+    assert_response :success
+    assert_equal({ "id" => @todoset.id, "listes_terminees_affichees" => true }, JSON.parse(response.body)["project_todoset"])
+    assert_equal "1", @moi.reload.view_preference(cle)
+    assert lire["todoset"]["listes_terminees_affichees"]
+    assert_nil @autre.reload.view_preference(cle), "le choix est celui de la personne"
+
+    ecrire :patch, "/api/v1/my/projects/#{@projet.id}/todoset", { listes_terminees_affichees: false }
+    assert_response :success
+    assert_equal "0", @moi.reload.view_preference(cle)
+    assert_not lire["todoset"]["listes_terminees_affichees"]
+  end
+
+  test "retenir « Afficher les listes terminées » : un lecteur le peut, une valeur étrangère est refusée" do
+    ferme, todoset = projet("Pépinière", access: "invite_only")
+    ecrire :patch, "/api/v1/my/projects/#{ferme.id}/todoset", { listes_terminees_affichees: true }
+    assert_response :success
+    assert_equal "1", @moi.reload.view_preference("todoset:#{todoset.id}:completed_lists")
+
+    ecrire :patch, "/api/v1/my/projects/#{@projet.id}/todoset", { listes_terminees_affichees: "peut-être" }
+    assert_response :unprocessable_content
+    assert_equal "invalid_value", JSON.parse(response.body).dig("error", "code")
+    ecrire :patch, "/api/v1/my/projects/#{@projet.id}/todoset", {}
+    assert_response :unprocessable_content
+  end
+
+  test "retenir « Afficher les listes terminées » : session Academy fermée, projet inconnu, outil éteint : 404 ; sans session : 401" do
+    session, todoset = projet("Session fermée", kind: "academy", access: "invite_only")
+    ecrire :patch, "/api/v1/my/projects/#{session.id}/todoset", { listes_terminees_affichees: true }
+    assert_response :not_found
+    assert_nil @moi.reload.view_preference("todoset:#{todoset.id}:completed_lists")
+
+    ecrire :patch, "/api/v1/my/projects/0/todoset", { listes_terminees_affichees: true }
+    assert_response :not_found
+
+    @hub.disable_tool!("todoset")
+    ecrire :patch, "/api/v1/my/projects/#{@projet.id}/todoset", { listes_terminees_affichees: true }
+    assert_response :not_found
+
+    delete session_path
+    ecrire :patch, "/api/v1/my/projects/#{@projet.id}/todoset", { listes_terminees_affichees: true }
+    assert_response :unauthorized
+  end
+
+  test "retenir « Afficher les listes terminées » : refusé en prise d'identité" do
+    admin = User.create!(email_address: "admin.exemple@exemple.org", password: "password", superadmin: true)
+    Membership.create!(user: admin, hub: @hub, role: "admin")
+    sign_in_as admin
+    post switch_hub_path(@hub)
+    post network_impersonations_path, params: { user_id: @moi.id, hub_id: @hub.id }
+    ecrire :patch, "/api/v1/my/projects/#{@projet.id}/todoset", { listes_terminees_affichees: true }
+    assert_response :forbidden
+    assert_equal "impersonation_refused", JSON.parse(response.body).dig("error", "code")
+    assert_nil @moi.reload.view_preference("todoset:#{@todoset.id}:completed_lists")
+  end
+
   test "un gabarit ouvert à tous se lit, comme en v1" do
     gabarit, = projet("Gabarit", access: "all_access", is_template: true)
     lire(gabarit.id)
@@ -234,6 +292,36 @@ class ApiMyProjectTodosetTest < ActionDispatch::IntegrationTest
     assert_difference -> { RecordingVisit.where(user: @moi, recording: todoset).count }, 1 do
       assert lire(ferme.id)["projet"]["read_only"]
     end
+  end
+
+  test "destinations : les autres projets où j'écris, jamais celui-ci, jamais un projet fermé" do
+    ouvert, = projet("Potager", membre: true)
+    projet("Fermé") # je n'en suis pas membre
+    noms = lire["todoset"]["destinations"].map { _1["name"] }
+    assert_includes noms, "Potager"
+    assert_not_includes noms, "Verger", "le projet de départ n'est pas une destination"
+    assert_not_includes noms, "Fermé"
+    assert_equal ouvert.id, lire["todoset"]["destinations"].find { _1["name"] == "Potager" }["id"]
+  end
+
+  test "destinations : vides pour un lecteur" do
+    ferme, = projet("Pépinière", access: "invite_only")
+    assert_equal [], lire(ferme.id)["todoset"]["destinations"]
+  end
+
+  test "déplacer l'outil vers une destination offerte, puis les groupes et l'ordre des listes passent par leurs portes" do
+    a = liste("Printemps")
+    b = liste("Hiver")
+    ecrire :post, "/api/v1/todolists/#{a.id}/todo_groups", { title: "Semis" }
+    assert_response :created
+    ecrire :patch, "/api/v1/todosets/#{@todoset.id}/todolists/reorder", { order: [ { id: b.id, position: 1 }, { id: a.id, position: 2 } ] }
+    assert_response :no_content
+    assert_equal %w[Hiver Printemps], titres(lire["todoset"]["listes"])
+    cible, = projet("Potager", membre: true)
+    assert_includes lire["todoset"]["destinations"].map { _1["id"] }, cible.id
+    ecrire :post, "/api/v1/todosets/#{@todoset.id}/move", { target_project_id: cible.id }
+    assert_response :success
+    assert_empty lire["todoset"]["listes"]
   end
 
   test "un jeton sans le scope projecto est refusé" do
@@ -282,5 +370,107 @@ class ApiMyProjectTodosetTest < ActionDispatch::IntegrationTest
     delete session_path
     get "/api/v1/my/projects/#{@projet.id}/todoset"
     assert_response :unauthorized
+  end
+
+  # ── Racines d'outil, 2/3 : le « Filtrer… », « Me notifier… » et les gestes groupés de la v1 ──────────────────────
+
+  def lire_filtre(q, id = @projet.id)
+    get "/api/v1/my/projects/#{id}/todoset", params: { q: q }
+    assert_response :success
+    JSON.parse(response.body)["project_todoset"]
+  end
+
+  test "?q= : le titre des tâches, les accents ignorés ; une liste sans correspondance disparaît" do
+    printemps = liste("Printemps")
+    hiver = liste("Hiver")
+    tache(printemps, "Pailler les buttes")
+    tache(printemps, "Tailler les pommiers")
+    tache(hiver, "Protéger les jeunes plants")
+
+    corps = lire_filtre("paillé").dig("todoset")
+    assert_equal "paillé", corps["filtre"]
+    assert_equal [ "Printemps" ], titres(corps["listes"])
+    assert_equal [ "Pailler les buttes" ], titres(corps["listes"].first["taches"])
+  end
+
+  test "?q= : une liste trouvée par son titre reste entière, ses groupes aussi" do
+    printemps = liste("Printemps")
+    semis = groupe("Semis", printemps)
+    tache(printemps, "Pailler les buttes")
+    tache(semis, "Semer les fèves")
+    liste("Hiver")
+
+    corps = lire_filtre("printemps")["todoset"]
+    assert_equal [ "Printemps" ], titres(corps["listes"])
+    assert_equal [ "Pailler les buttes" ], titres(corps["listes"].first["taches"])
+    assert_equal [ "Semer les fèves" ], titres(corps["listes"].first["groupes"].first["taches"])
+  end
+
+  test "?q= : un groupe sans tâche retenue n'est pas montré, les accomplies sont filtrées aussi" do
+    printemps = liste("Printemps")
+    semis = groupe("Semis", printemps)
+    tache(semis, "Semer les fèves")
+    tache(printemps, "Pailler les buttes")
+    tache(printemps, "Pailler la serre", completed: true)
+
+    liste_filtree = lire_filtre("paill")["todoset"]["listes"].first
+    assert_equal [], liste_filtree["groupes"]
+    assert_equal [ "Pailler les buttes" ], titres(liste_filtree["taches"])
+    assert_equal [ "Pailler la serre" ], titres(liste_filtree["terminees"])
+  end
+
+  test "?q= : sans correspondance, aucune liste ; vide, absent ou forgé en tableau, c'est l'écran entier" do
+    printemps = liste("Printemps")
+    tache(printemps, "Pailler les buttes")
+
+    corps = lire_filtre("zzzz")["todoset"]
+    assert_equal [], corps["listes"]
+    assert_equal [], corps["libres"]["taches"]
+
+    [ "   ", "" ].each do |vide|
+      corps = lire_filtre(vide)["todoset"]
+      assert_nil corps["filtre"]
+      assert_equal [ "Printemps" ], titres(corps["listes"])
+    end
+    get "/api/v1/my/projects/#{@projet.id}/todoset", params: { q: [ "x" ] }
+    assert_response :success
+    assert_nil JSON.parse(response.body).dig("project_todoset", "todoset", "filtre")
+  end
+
+  test "?q= : les tâches libres sont filtrées aussi" do
+    ecrire :post, "/api/v1/todosets/#{@todoset.id}/todos", { title: "Appeler la commune" }
+    ecrire :post, "/api/v1/todosets/#{@todoset.id}/todos", { title: "Commander le bois" }
+    assert_equal [ "Appeler la commune" ], titres(lire_filtre("commune")["todoset"]["libres"]["taches"])
+  end
+
+  test "abonne : mon abonnement à l'outil (POST puis DELETE /recordings/:id/subscription)" do
+    assert_equal false, lire["todoset"]["abonne"]
+    ecrire :post, "/api/v1/recordings/#{@todoset.id}/subscription", {}
+    assert_response :success
+    assert_equal true, lire["todoset"]["abonne"]
+    ecrire :delete, "/api/v1/recordings/#{@todoset.id}/subscription", {}
+    assert_response :success
+    assert_equal false, lire["todoset"]["abonne"]
+  end
+
+  test "personnes et cibles : pour qui écrit, les membres à assigner et les listes et groupes où ranger un lot" do
+    printemps = liste("Printemps")
+    semis = groupe("Semis", printemps)
+    liste("Hiver")
+
+    corps = lire["todoset"]
+    assert_includes corps["personnes"].map { _1["id"] }, @moi.id
+    assert_equal [ [ "Printemps", nil ], [ "Semis", "Printemps" ], [ "Hiver", nil ] ].sort,
+                 corps["cibles"].map { [ _1["title"], _1["liste"] ] }.sort
+    assert_includes corps["cibles"].map { _1["id"] }, semis.id
+  end
+
+  test "personnes et cibles : vides pour un lecteur (projet sur invitation dont je ne suis pas membre)" do
+    ferme, todoset = projet("Pépinière", access: "invite_only")
+    liste("Boutures", parent: todoset, projet: ferme)
+
+    corps = lire(ferme.id)["todoset"]
+    assert_equal [], corps["personnes"]
+    assert_equal [], corps["cibles"]
   end
 end

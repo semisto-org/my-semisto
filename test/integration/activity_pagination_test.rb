@@ -201,7 +201,7 @@ class ActivityPaginationTest < ActionDispatch::IntegrationTest
   test "#802 — « Mon activité » pagine de la même façon" do
     seed_events(MyActivityController::PAGE_LIMIT + 20)
 
-    get my_activity_path
+    get my_activity_path(ancienne: 1)
     assert_response :success
     assert_select "[data-testid=activity-loading]", 1
     at, id = cursor_from(response.body)
@@ -217,7 +217,7 @@ class ActivityPaginationTest < ActionDispatch::IntegrationTest
     seed_events(MyActivityController::PAGE_LIMIT + 5)
     seed_events(20, actor: autre, base: 2.days.ago)
 
-    get my_activity_path
+    get my_activity_path(ancienne: 1)
     at, id = cursor_from(response.body)
     get my_activity_page_path(cursor_at: at, cursor_id: id)
     assert_response :success

@@ -15,8 +15,10 @@ class DocsWebTest < ActionDispatch::IntegrationTest
     assert_difference -> { Document.count }, 1 do
       post vault_documents_path(@vault), params: { document: { title: "Charte", body: "<div>Les règles</div>" } }
     end
-    follow_redirect!
-    assert_select "h1", text: "Charte"
+    # La page du document (titre en h1) est celle de l'app React (#294) : `Document.test.tsx`.
+    document = Recording.where(recordable_type: "Document").order(:created_at).last
+    assert_equal "Charte", document.title
+    assert_redirected_to document_path(document)
   end
 
   test "upload a file via the web" do
@@ -35,7 +37,7 @@ class DocsWebTest < ActionDispatch::IntegrationTest
       io: File.open(Rails.root.join("test/fixtures/files/avatar.png")),
       filename: "avatar.png", content_type: "image/png")
 
-    get upload_path(up)
+    get upload_path(up, ancienne: 1)
     assert_response :success
     assert_select "h1", text: /avatar\.png/
     assert_select "[data-testid=upload-preview]"
@@ -58,14 +60,23 @@ class DocsWebTest < ActionDispatch::IntegrationTest
     assert_redirected_to upload_path(up)
     assert_equal "avatar.png", up.recordable.reload.file.filename.to_s
 
-    # L'historique liste la version archivée, téléchargeable.
+    # La page de l'écran React (`/app/.../fichier/:id`) lit l'historique : sa règle est prouvée dans
+    # `api_my_project_uploads_test` (« remplacer : la version d'avant est gardée, téléchargeable ») ; la
+    # page v1, gardée par `?ancienne=1`, liste la version archivée, téléchargeable.
     follow_redirect!
+    assert_response :redirect
+    get upload_path(up, ancienne: 1)
     assert_select "[data-testid=upload-versions] [data-testid=version-download]"
   end
 
-  # ISC-152 — un lien cloud ouvre SA PROPRE page (métadonnées + bouton vers le service).
+  # ISC-152 : un lien cloud ouvre SA PROPRE page (métadonnées + bouton vers le service). Dans l'app
+  # React pour un projet ordinaire (`LienCloud.test.tsx`) ; la v1 redirige, sauf pour une session
+  # Academy, dont la page v1 reste servie : c'est elle que ce test mesure.
   test "la page d'un lien cloud expose l'URL et un bouton vers le service" do
-    cl = Recording.compose!(bucket: @project, creator: @user, parent: @vault,
+    session = Project.create!(hub: @hub, name: "Session de taille", kind: "academy", creator: @user)
+    session.project_memberships.create!(user: @user)
+    coffre = session.install_tool!(kind: "vault", name: "Docs & Files", creator: @user).root_recording
+    cl = Recording.compose!(bucket: session, creator: @user, parent: coffre,
       recordable: CloudLink.new(url: "https://drive.google.com/file/d/abc", service: "google_drive", notes: "Devis"),
       title: "Doc partagé")
 
@@ -79,11 +90,11 @@ class DocsWebTest < ActionDispatch::IntegrationTest
 
   # 1079 — menu « + Nouveau » qui regroupe les créations (parité Basecamp).
   test "le vault expose un menu + Nouveau regroupant document/import/dossier/lien cloud" do
-    get vault_path(@vault)
+    get vault_path(@vault, ancienne: 1)
     assert_response :success
     assert_select "[data-testid=vault-new-menu]", 1
     assert_select "[data-testid=vault-new-menu] [data-testid=vault-new-document][href=?]", new_vault_document_path(@vault)
-    assert_select "[data-testid=vault-new-menu] [data-testid=vault-new-cloud-link][href=?]", new_vault_cloud_link_path(@vault)
+    assert_select "[data-testid=vault-new-menu] [data-testid=vault-new-cloud-link][href=?]", new_vault_cloud_link_path(@vault, ancienne: 1)
     assert_select "[data-testid=vault-new-menu] [data-testid=vault-upload-form]", 1
     assert_select "[data-testid=vault-new-menu] [data-testid=vault-folder-form]", 1
   end
@@ -93,7 +104,7 @@ class DocsWebTest < ActionDispatch::IntegrationTest
     doc = Recording.compose!(bucket: @project, creator: @user, parent: @vault, recordable: Document.new, title: "Charte")
     Recording.compose!(bucket: @project, creator: @user, parent: @vault, recordable: Vault.new, title: "Archives")
 
-    get vault_path(@vault)
+    get vault_path(@vault, ancienne: 1)
     assert_response :success
     assert_select "[data-testid=vault-toolbar]", 1
     assert_select "[data-testid=vault-type-filter] [data-testid=vault-filter]", 5  # Tout/Dossiers/Documents/Fichiers/Liens
@@ -109,7 +120,7 @@ class DocsWebTest < ActionDispatch::IntegrationTest
     Recording.compose!(bucket: @project, creator: @user, parent: @vault, recordable: Document.new, title: "Charte")
     Recording.compose!(bucket: @project, creator: @user, parent: @vault, recordable: Vault.new, title: "Archives")
 
-    get vault_path(@vault, type: "documents")
+    get vault_path(@vault, type: "documents", ancienne: 1)
     assert_response :success
     assert_match "Charte", response.body
     # ISC-154 — l'assertion portait sur le corps BRUT ; depuis que la barre
@@ -130,12 +141,12 @@ class DocsWebTest < ActionDispatch::IntegrationTest
                             title: "Tableur de suivi")
     Recording.compose!(bucket: @project, creator: @user, parent: @vault, recordable: Document.new, title: "Charte")
 
-    get vault_path(@vault)
+    get vault_path(@vault, ancienne: 1)
     assert_response :success
     assert_select "[data-testid=vault-item]", 2
     assert_select "a[href=?]", cloud_link_path(cl)
 
-    get vault_path(@vault, type: "cloud_links")
+    get vault_path(@vault, type: "cloud_links", ancienne: 1)
     assert_response :success
     assert_match "Tableur de suivi", response.body
     assert_no_match(/Charte/, response.body)
@@ -148,7 +159,7 @@ class DocsWebTest < ActionDispatch::IntegrationTest
     up.recordable.file.attach(io: File.open(Rails.root.join("test/fixtures/files/avatar.png")),
                               filename: "avatar.png", content_type: "image/png")
 
-    get vault_path(@vault)
+    get vault_path(@vault, ancienne: 1)
     assert_response :success
     assert_select "[data-controller~=lightbox]", 1
     assert_select "[data-testid=lightbox-modal]", 1
@@ -156,7 +167,7 @@ class DocsWebTest < ActionDispatch::IntegrationTest
     # Un fichier non prévisualisable reste un lien vers sa page.
     txt = Recording.compose!(bucket: @project, creator: @user, parent: @vault, recordable: Upload.new, title: "notes.txt")
     txt.recordable.file.attach(io: StringIO.new("hello"), filename: "notes.txt", content_type: "text/plain")
-    get vault_path(@vault)
+    get vault_path(@vault, ancienne: 1)
     assert_select "a[href=?]", upload_path(txt)
   end
 
@@ -165,11 +176,11 @@ class DocsWebTest < ActionDispatch::IntegrationTest
     other = users(:two)
     @project.project_memberships.create!(user: other)
 
+    # Le bloc « En publiant, prévenir… » du composeur est celui de l'app React (#294) : `Document.test.tsx`
+    # (« prévient des personnes précises ») et `api_my_project_documents_test` (le composeur dit les abonnés
+    # et les personnes à choisir). Le composeur v1 reste servi en session Academy (`notify_chooser_web_test`).
     get new_vault_document_path(@vault)
-    assert_response :success
-    assert_select "[data-testid=notify-chooser]", 1
-    assert_select "input[name=notify][value=selected]", 1
-    assert_select "[data-testid=notify-picker] [data-testid=notify-user-field]", minimum: 1
+    assert_redirected_to "/app/projets/#{@project.id}/documents/nouveau?dossier=#{@vault.id}"
 
     # Publier en ciblant `other` → seul `other` reçoit la notification.
     assert_difference -> { Notification.where(recipient: other).count }, 1 do
@@ -185,7 +196,7 @@ class DocsWebTest < ActionDispatch::IntegrationTest
     other = users(:two)
     @project.project_memberships.create!(user: other)
 
-    get new_vault_cloud_link_path(@vault)
+    get new_vault_cloud_link_path(@vault, retour: "academio") # le composeur v1 ; sans `retour`, React le sert (#290/#292)
     assert_response :success
     assert_select "[data-testid=notify-chooser]", 1
     assert_select "[data-testid=notify-picker] [data-testid=notify-user-field]", minimum: 1
@@ -203,7 +214,7 @@ class DocsWebTest < ActionDispatch::IntegrationTest
     d1 = Recording.compose!(bucket: @project, creator: @user, parent: @vault, recordable: Document.new, title: "A")
     d2 = Recording.compose!(bucket: @project, creator: @user, parent: @vault, recordable: Document.new, title: "B")
 
-    get vault_path(@vault)
+    get vault_path(@vault, ancienne: 1)
     assert_response :success
     assert_select "[data-controller~=bulk-select]", 1
     assert_select "[data-testid=vault-bulk-bar]", 1
@@ -230,7 +241,7 @@ class DocsWebTest < ActionDispatch::IntegrationTest
     Recording.compose!(bucket: @project, creator: @user, parent: @vault, recordable: Document.new, title: "Zèbre")
     Recording.compose!(bucket: @project, creator: @user, parent: @vault, recordable: Document.new, title: "Abeille")
 
-    get vault_path(@vault, sort: "name", type: "documents")
+    get vault_path(@vault, sort: "name", type: "documents", ancienne: 1)
     assert_response :success
     assert_operator response.body.index("Abeille"), :<, response.body.index("Zèbre")
   end
@@ -247,7 +258,7 @@ class DocsWebTest < ActionDispatch::IntegrationTest
     pdf.recordable.file.attach(io: File.open(Rails.root.join("test/fixtures/files/document.pdf")),
                                filename: "devis.pdf", content_type: "application/pdf")
 
-    get vault_path(@vault)
+    get vault_path(@vault, ancienne: 1)
     assert_response :success
     types = css_select("[data-testid=vault-file-type]").map(&:text).map(&:strip)
     assert types.any? { |t| t.include?("PNG") }, "le coffre contient un PNG : il doit l'offrir"
@@ -255,14 +266,14 @@ class DocsWebTest < ActionDispatch::IntegrationTest
     assert types.none? { |t| t.include?("DOCX") },
       "une entrée pour un type absent mentirait sur ce que le coffre contient"
 
-    get vault_path(@vault, file_type: "pdf")
+    get vault_path(@vault, file_type: "pdf", ancienne: 1)
     assert_response :success
     assert_match "Devis clôture", response.body
     assert_no_match(/Plan du verger/, response.body)
   end
 
   test "un coffre sans fichier n'affiche pas de menu de type" do
-    get vault_path(@vault)
+    get vault_path(@vault, ancienne: 1)
     assert_select "[data-testid=vault-file-type]", 0
   end
 end

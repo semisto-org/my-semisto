@@ -81,6 +81,39 @@ class ApiMyProjectCloudLinksTest < ActionDispatch::IntegrationTest
     assert page.dig("edit", "notes_editable")
   end
 
+  test "une adresse javascript: déjà en base ne devient pas une adresse sûre (la page n'en fait pas un lien)" do
+    p = projet("Verger")
+    l = lien(p, "https://drive.google.com/file/d/abc")
+    l.recordable.update_columns(url: "javascript:alert(document.cookie)")
+    page = lire(p, l)
+    assert_equal "javascript:alert(document.cookie)", page.dig("lien", "url")
+    assert_nil page.dig("lien", "url_sure")
+  end
+
+  # Le fil d'un lien cloud (commentaires, références, abonnés) est celui de la spine : la page
+  # React `LienCloud` le lit ici, la v1 y redirige (`RedirectionReact`).
+  test "la page d'un lien commenté et cité ailleurs rend ses commentaires et ses références" do
+    p = projet("Verger")
+    l = lien(p, "https://drive.google.com/file/d/abc", titre: "Relevé")
+    ferme = projet("Cercle fermé", membres: [])
+    tableau = Current.set(user: @autre, hub: @hub) { p.install_tool!(kind: "message_board", creator: @autre).root_recording }
+    cite = %(<p>Voir <a href="/cloud_links/#{l.id}">le relevé</a></p>)
+    visible = Current.set(user: @autre, hub: @hub) { Message.post!(tableau, creator: @autre, title: "Récap", body: cite, notify: "none") }
+    tableau_ferme = Current.set(user: @autre, hub: @hub) { ferme.install_tool!(kind: "message_board", creator: @autre).root_recording }
+    secret = Current.set(user: @autre, hub: @hub) { Message.post!(tableau_ferme, creator: @autre, title: "Confidentiel", body: cite, notify: "none") }
+    [ visible, secret ].each(&:sync_references!)
+    Current.set(user: @autre, hub: @hub) { l.comment!(creator: @autre, summon: false, body: "<p>Bien reçu.</p>") }
+
+    page = lire(p, l)
+    assert_equal 1, page["commentaires"].size
+    assert_includes page["commentaires"].first["body_html"], "Bien reçu."
+    assert_equal [ visible.id ], page["references"].map { _1["id"] }
+    assert_equal "Récap", page["references"].first["titre"]
+    assert_not_includes page.to_json, "Confidentiel"
+    assert_not_includes page.to_json, "Cercle fermé"
+    assert_kind_of Array, page["abonnes"]
+  end
+
   test "ajouter : une adresse manquante, qui n'est pas web, ou un service inconnu est refusé" do
     p = projet("Verger")
     assert_no_difference -> { Recording.where(recordable_type: "CloudLink").count } do
@@ -232,15 +265,25 @@ class ApiMyProjectCloudLinksTest < ActionDispatch::IntegrationTest
     assert_equal "invalid_signed_id", erreur
   end
 
-  test "des notes à pièce non-fichier (filet) restent à la v1 : 422 notes_not_editable" do
+  test "des notes à pièce non-fichier (filet) se reprennent et ressortent intactes" do
     p = projet("Verger")
     l = lien(p, "https://exemple.org/plan", notes: "<p>Avant</p>")
     ActionText::RichText.where(record: l.recordable).update_all(
       body: %(<p>Avant</p><action-text-attachment content-type="application/vnd.actiontext.horizontal-divider" content="&lt;hr&gt;"></action-text-attachment>)
     )
     edit = lire(p, l)["edit"]
-    assert_equal false, edit["notes_editable"]
-    assert_nil edit["notes_source_html"]
+    assert edit["notes_editable"]
+    assert_includes edit["notes_source_html"], "horizontal-divider"
+    patch "#{base(p)}/#{l.id}", params: { notes: edit["notes_source_html"].sub("Avant", "Après") }, headers: ORIGINE, as: :json
+    assert_response :success
+    assert_equal 1, l.recordable.reload.notes.body.attachments.size
+  end
+
+  test "des notes avec une vidéo brute restent à lecture seule : 422 notes_not_editable" do
+    p = projet("Verger")
+    l = lien(p, "https://exemple.org/plan", notes: "<p>Avant</p>")
+    ActionText::RichText.where(record: l.recordable).update_all(body: %(<p>Avant</p><video src="https://exemple.org/v.mp4"></video>))
+    assert_equal false, lire(p, l).dig("edit", "notes_editable")
     patch "#{base(p)}/#{l.id}", params: { notes: "<p>Écrasé</p>" }, headers: ORIGINE, as: :json
     assert_response :unprocessable_content
     assert_equal "notes_not_editable", erreur

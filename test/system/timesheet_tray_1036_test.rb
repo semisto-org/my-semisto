@@ -268,7 +268,7 @@ class TimesheetTray1036SystemTest < ApplicationSystemTestCase
   # sens sous un seul nom, c'est le genre de collision qui coûte une enquête.
   def ouvrir_le_tiroir_de_pointage!
     sign_in_as @user
-    visit root_path
+    visit root_path(ancienne: 1)
     js_click "[data-testid=tray-toggle-timesheets]"
     assert_selector "[data-testid=tray-timesheet-form]", wait: ATTENTE_SERVEUR
   end

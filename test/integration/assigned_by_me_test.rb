@@ -28,7 +28,7 @@ class AssignedByMeTest < ActionDispatch::IntegrationTest
   test "ce que j'ai confié à quelqu'un d'autre apparaît" do
     confier("Tailler les pommiers", @autre)
 
-    get my_assigned_tasks_path
+    get my_assigned_tasks_path(ancienne: 1)
     assert_response :success
     assert_select "[data-testid=assigned-task]", 1
     assert_select "[data-testid=assigned-person]", text: @autre.display_name
@@ -38,7 +38,7 @@ class AssignedByMeTest < ActionDispatch::IntegrationTest
   test "une tâche que je me suis donnée n'est pas une tâche confiée" do
     confier("La mienne", @user)
 
-    get my_assigned_tasks_path
+    get my_assigned_tasks_path(ancienne: 1)
     assert_select "[data-testid=assigned-task]", 0
     assert_select "[data-testid=assigned-blank]", 1
   end
@@ -50,7 +50,7 @@ class AssignedByMeTest < ActionDispatch::IntegrationTest
                                recordable: Todo.new, title: "La sienne")
     Current.set(user: @autre) { tache.recordable.assignees << @user }
 
-    get my_assigned_tasks_path
+    get my_assigned_tasks_path(ancienne: 1)
     assert_select "[data-testid=assigned-task]", 0
   end
 
@@ -73,7 +73,7 @@ class AssignedByMeTest < ActionDispatch::IntegrationTest
                                recordable: Card.new, title: "Commander le grillage")
     carte.recordable.assignees << @autre
 
-    get my_assigned_tasks_path
+    get my_assigned_tasks_path(ancienne: 1)
     assert_select "[data-testid=assigned-task][data-kind=card]", 1
   end
 
@@ -81,7 +81,7 @@ class AssignedByMeTest < ActionDispatch::IntegrationTest
     tache = confier("Faite", @autre)
     tache.recordable.complete!(by: @autre)
 
-    get my_assigned_tasks_path
+    get my_assigned_tasks_path(ancienne: 1)
     assert_select "[data-testid=assigned-task]", 0
   end
 
@@ -96,7 +96,7 @@ class AssignedByMeTest < ActionDispatch::IntegrationTest
     tache.recordable.assignees << @autre
     Membership.find_by(user: @user, hub: @hub).update_column(:role, "member")
 
-    get my_assigned_tasks_path
+    get my_assigned_tasks_path(ancienne: 1)
     assert_select "[data-testid=assigned-task]", 0,
       "on garderait un titre qu'on n'a plus le droit de lire"
   end
@@ -113,7 +113,7 @@ class AssignedByMeTest < ActionDispatch::IntegrationTest
     tache = confier("Deux mains", @autre)
     Current.set(user: @user) { tache.recordable.assignees << troisieme }
 
-    get my_assigned_tasks_path
+    get my_assigned_tasks_path(ancienne: 1)
     assert_select "[data-testid=assigned-group]", 2
     assert_select "[data-testid=assigned-task]", 2
     assert_select "[data-testid=assigned-person]", text: @autre.display_name
@@ -130,18 +130,18 @@ class AssignedByMeTest < ActionDispatch::IntegrationTest
     tache = confier("Deux mains", @autre)
     Current.set(user: users(:two)) { tache.recordable.assignees << troisieme }
 
-    get my_assigned_tasks_path
+    get my_assigned_tasks_path(ancienne: 1)
     assert_select "[data-testid=assigned-group]", 1
     assert_select "[data-testid=assigned-person]", text: troisieme.display_name, count: 0
   end
 
   # Un onglet qui n'existe que d'un côté est un cul-de-sac.
   test "les deux écrans portent les deux onglets" do
-    get my_tasks_path
+    get my_tasks_path(ancienne: 1)
     assert_select "[data-testid=my-tasks-tab-assigned]", 1
     assert_select "[data-testid=my-tasks-tab-mine][aria-current=page]", 1
 
-    get my_assigned_tasks_path
+    get my_assigned_tasks_path(ancienne: 1)
     assert_select "[data-testid=my-tasks-tab-mine]", 1
     assert_select "[data-testid=my-tasks-tab-assigned][aria-current=page]", 1
   end
@@ -188,7 +188,7 @@ class AssignedByMeTest < ActionDispatch::IntegrationTest
   test "rien en attente laisse quand même la porte des terminées" do
     confier("Faite", @autre).recordable.complete!(by: @autre)
 
-    get my_assigned_tasks_path
+    get my_assigned_tasks_path(ancienne: 1)
     assert_select "[data-testid=assigned-blank]", 1
     assert_select "[data-testid=assigned-show-completed]", 1
   end
@@ -206,7 +206,7 @@ class AssignedByMeTest < ActionDispatch::IntegrationTest
     tache.recordable.complete!(by: @autre)
     Membership.find_by(user: @user, hub: @hub).update_column(:role, "member")
 
-    get my_assigned_tasks_path(completed: "1")
+    get my_assigned_tasks_path(ancienne: 1, completed: "1")
     assert_select "[data-testid=assigned-task-completed]", 0,
       "on garderait un titre qu'on n'a plus le droit de lire"
     assert_select "[data-testid=assigned-completed-blank]", 1
@@ -218,7 +218,7 @@ class AssignedByMeTest < ActionDispatch::IntegrationTest
     confier("Tailler les pommiers", @autre).recordable.complete!(by: @autre)
     confier("Commander le grillage", @autre).recordable.complete!(by: @autre)
 
-    get my_assigned_tasks_path(completed: "1", q: "pommiers")
+    get my_assigned_tasks_path(ancienne: 1, completed: "1", q: "pommiers")
     assert_select "[data-testid=assigned-task-completed]", 1
   end
 
@@ -240,14 +240,14 @@ class AssignedByMeTest < ActionDispatch::IntegrationTest
                                 recordable: TodoGroup.new, title: "Semis d'automne")
     confier("Semer les fèves", @autre, parent: groupe)
 
-    get my_assigned_tasks_path
+    get my_assigned_tasks_path(ancienne: 1)
     assert_select "[data-testid=assigned-task-place]", text: "Chantier"
   end
 
   test "une tâche hors liste n'affiche ni libellé creux ni séparateur orphelin" do
     confier("Sans liste", @autre, parent: @todoset)
 
-    get my_assigned_tasks_path
+    get my_assigned_tasks_path(ancienne: 1)
     assert_select "[data-testid=assigned-task]", 1
     assert_select "[data-testid=assigned-task-place]", 0
   end
@@ -258,7 +258,7 @@ class AssignedByMeTest < ActionDispatch::IntegrationTest
   test "une carte porte le nom de son tableau" do
     carte("Commander le grillage", @autre)
 
-    get my_assigned_tasks_path
+    get my_assigned_tasks_path(ancienne: 1)
     assert_select "[data-testid=assigned-task][data-kind=card]", 1
     assert_select "[data-testid=assigned-task-place]", text: "Chantiers"
   end
@@ -276,12 +276,12 @@ class AssignedByMeTest < ActionDispatch::IntegrationTest
   # qu'on surveille.
   test "afficher le lieu ne coûte aucune requête par ligne" do
     decor_confie("Une")
-    get my_assigned_tasks_path # chauffe les caches de schéma
-    petit = compter_requetes { get my_assigned_tasks_path }
+    get my_assigned_tasks_path(ancienne: 1) # chauffe les caches de schéma
+    petit = compter_requetes { get my_assigned_tasks_path(ancienne: 1) }
     assert_select "[data-testid=assigned-task]", 4
 
     decor_confie("Deux")
-    grand = compter_requetes { get my_assigned_tasks_path }
+    grand = compter_requetes { get my_assigned_tasks_path(ancienne: 1) }
     assert_select "[data-testid=assigned-task]", 8
 
     assert_equal petit, grand,
@@ -291,7 +291,7 @@ class AssignedByMeTest < ActionDispatch::IntegrationTest
   private
 
   def les_deux_surfaces(**params)
-    [ my_assigned_tasks_path(**params), my_tasks_popup_path(tab: "assigned", **params) ].each do |chemin|
+    [ my_assigned_tasks_path(ancienne: 1, **params), my_tasks_popup_path(tab: "assigned", **params) ].each do |chemin|
       get chemin
       assert_response :success, chemin
       yield chemin

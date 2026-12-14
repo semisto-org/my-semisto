@@ -22,15 +22,7 @@ class VaultFoldersController < ApplicationController
   # autres avant : ils restent ouverts, seul celui qu'on vient de fermer se ferme.
   def toggle
     folder = visible_recording!("Vault", params[:id])
-    if ActiveModel::Type::Boolean.new.cast(params[:open])
-      folder.expand!(Current.user)
-    else
-      if Current.user.keep_folders_open?
-        materialize_siblings(folder)
-        Current.user.update!(keep_folders_open: false)
-      end
-      folder.collapse!(Current.user)
-    end
+    FolderExpansion.basculer!(folder, Current.user, ouvert: ActiveModel::Type::Boolean.new.cast(params[:open]))
     head :no_content
   end
 
@@ -40,15 +32,5 @@ class VaultFoldersController < ApplicationController
   def keep_open
     Current.user.update!(keep_folders_open: ActiveModel::Type::Boolean.new.cast(params[:keep_open]) || false)
     head :no_content
-  end
-
-  private
-
-  # Fige l'état visible des AUTRES dossiers du même coffre avant d'éteindre
-  # l'interrupteur, pour qu'ils ne se referment pas avec lui.
-  def materialize_siblings(folder)
-    (folder.parent || folder).children.active
-                             .where(recordable_type: "Vault").where.not(id: folder.id)
-                             .each { |sibling| sibling.expand!(Current.user) }
   end
 end

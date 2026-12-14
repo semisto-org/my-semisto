@@ -5,11 +5,11 @@ import { focus } from "../academy/CadreAcademy";
 // gestes, l'erreur d'un formulaire (focalisée, lue), les champs et leurs
 // libellés, la confirmation d'un geste qui ne se défait pas.
 
-export const champ = `min-h-11 w-full rounded-xl border bg-white px-3 py-2 text-[15px] text-loam-900 ${focus}`;
-export const etiquette = "flex min-w-0 flex-col gap-1 text-xs font-bold text-loam-700";
-export const boutonSecondaire = `inline-flex min-h-11 items-center justify-center rounded-full border border-loam-200 bg-white px-4 text-sm font-bold text-loam-800 ${focus}`;
+export const champ = `min-h-11 w-full rounded-xl border bg-white px-3 py-2 text-[15px] text-encre ${focus}`;
+export const etiquette = "flex min-w-0 flex-col gap-1 text-xs font-bold text-encre-douce";
+export const boutonSecondaire = `inline-flex min-h-11 items-center justify-center rounded-full border border-encre/10 bg-white px-4 text-sm font-bold text-encre ${focus}`;
 export const boutonPrincipal = `inline-flex min-h-11 items-center justify-center rounded-full bg-[var(--color-pole-heroes)] px-4 text-sm font-bold text-white aria-disabled:opacity-50 ${focus}`;
-export const boutonDanger = `inline-flex min-h-11 items-center justify-center rounded-full bg-danger-700 px-4 text-sm font-bold text-white aria-disabled:opacity-50 ${focus}`;
+export const boutonDanger = `inline-flex min-h-11 items-center justify-center rounded-full border-2 border-alerte bg-white px-4 text-sm font-bold text-alerte aria-disabled:opacity-50 ${focus}`;
 
 // L'annonce d'un geste réussi, dans une région toujours rendue. Une espace
 // insécable alterne pour qu'un même message se relise.
@@ -62,12 +62,12 @@ export function useErreur() {
   };
   const sous = (nom: string) =>
     erreur?.champs[nom]?.length ? (
-      <span id={`${id}-${nom}`} className="text-xs font-bold text-danger-700">
+      <span id={`${id}-${nom}`} className="text-xs font-bold text-alerte">
         {erreur.champs[nom].join(" ")}
       </span>
     ) : null;
   const bloc = erreur ? (
-    <p key={erreur.tour} ref={message} tabIndex={-1} role="alert" className="m-0 text-sm font-bold text-danger-700 focus:outline-none" data-testid="erreur">
+    <p key={erreur.tour} ref={message} tabIndex={-1} role="alert" className="m-0 text-sm font-bold text-alerte focus:outline-none" data-testid="erreur">
       {erreur.texte}
     </p>
   ) : null;
@@ -80,11 +80,11 @@ export function Section({ titre, id, compte, aide, children }: { titre: string; 
   return (
     <section aria-labelledby={id} className="flex min-w-0 flex-col gap-3">
       <div>
-        <h2 id={id} tabIndex={-1} className="m-0 text-lg font-black text-loam-900 focus:outline-none">
+        <h2 id={id} tabIndex={-1} className="m-0 text-lg font-black text-encre focus:outline-none">
           {titre}
-          {compte !== undefined && <span className="ml-2 text-sm font-bold text-loam-600">{` ${compte}`}</span>}
+          {compte !== undefined && <span className="ml-2 text-sm font-bold text-texte-discret">{` ${compte}`}</span>}
         </h2>
-        {aide && <p className="mb-0 mt-1 max-w-3xl text-sm text-loam-600">{aide}</p>}
+        {aide && <p className="mb-0 mt-1 max-w-3xl text-sm text-texte-discret">{aide}</p>}
       </div>
       {children}
     </section>

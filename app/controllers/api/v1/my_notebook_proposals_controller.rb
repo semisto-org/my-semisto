@@ -17,6 +17,9 @@ module Api
     # Le document est le `signed_id` d'un envoi direct réservé par MOI pour le
     # hub de la requête (`ApiDirectUpload.blob_for!`), jamais un autre.
     class MyNotebookProposalsController < BaseController
+      # v2 : ouvert à la session du portail (espace membre), voir BaseController.
+      serves_member_session!
+
       include CarnetsApi
 
       before_action :refuse_impersonation
@@ -35,7 +38,7 @@ module Api
           return render_error("manuscript_missing", :unprocessable_content, message: I18n.t("carnets.proposals.flash.manuscript_missing"))
         end
 
-        @proposition.submit_manuscript!(ApiDirectUpload.blob_for!(params[:manuscript], user: Current.user, hub: current_hub))
+        @proposition.submit_manuscript!(ApiDirectUpload.blob_for!(params[:manuscript], **upload_owner, hub: current_hub, purpose: "notebook_manuscript"))
         render json: { notebooks: @carnets.as_json, message: I18n.t("carnets.proposals.flash.manuscript_sent") }
       rescue Carnet::Editorial::StepRefused
         render_error("wrong_stage", :conflict, message: I18n.t("carnets.workshop.flash.stale"))

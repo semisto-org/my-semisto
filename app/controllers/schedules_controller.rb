@@ -17,7 +17,11 @@ class SchedulesController < ApplicationController
   def show
     schedule = visible_recording!("Schedule", params[:id])
     month = (Date.parse(params[:start].to_s) rescue nil)&.strftime("%Y-%m")
-    redirect_to calendar_path({ project_ids: [ schedule.bucket_id ], month: month }.compact)
+    # Le calendrier du hub est l'Agenda React, filtré sur CE projet (celui du recording que la garde vient de
+    # lire, jamais celui de la requête) et sur le mois visé. `?ancienne=1` et la prise d'identité gardent la v1.
+    return if redirige_ecran_du_hub_vers_react(id: schedule.id, vue: "mois", date: (month && "#{month}-01"), projets: schedule.bucket_id)
+
+    redirect_to calendar_path({ project_ids: [ schedule.bucket_id ], month: month, ancienne: params[:ancienne].presence }.compact)
   end
 
   # Subscribable per-project iCal feed (ISC-170). Token-authed (no session) so

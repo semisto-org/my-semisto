@@ -11,15 +11,15 @@ export type SavoirReseau = {
   enabled: boolean;
   updated_on: string;
   body_html: string;
-  // Un corps qui porte une pièce jointe s'édite dans l'ancienne interface.
-  v1_edit_url: string | null;
+  // La source que l'éditeur reprend (pièces jointes décrites) ; null : le corps porte un élément qu'il ne garde pas.
+  body_source_html: string | null;
 };
 
 export type DepotReseau = { id: number; url: string; enabled: boolean; has_token: boolean };
 
 export type NovaReseau = { skills: SavoirReseau[]; repos: DepotReseau[]; max_body: number };
 
-export type SavoirSaisi = { title: string; usage: string; enabled: boolean; body: string };
+export type SavoirSaisi = { title: string; usage: string; enabled: boolean; body?: string };
 
 const KEY = ["network", "nova"] as const;
 

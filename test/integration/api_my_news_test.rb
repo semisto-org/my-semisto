@@ -14,7 +14,7 @@ class ApiMyNewsTest < ActionDispatch::IntegrationTest
   def nouvelle(titre, corps, categorie: "Nouvelles du mois", hub: @hub)
     qg = hub.ensure_hq!(@moi)
     board = (qg.tools.find_by(kind: "message_board") || qg.install_tool!(kind: "message_board", name: "Fil", creator: @moi)).root_recording
-    cat = MessageCategory.find_by(bucket: qg, name: categorie) || MessageCategory.append(qg, name: categorie)
+    cat = MessageCategory.find_by(bucket: qg, name: categorie) || MessageCategory.append(qg, { name: categorie }, by: MessageCategory::SYSTEME)
     rec = Recording.compose!(bucket: qg, creator: @moi, parent: board, recordable: Message.new(body: corps), title: titre)
     rec.recordable.categorize!(cat)
     rec
@@ -33,7 +33,7 @@ class ApiMyNewsTest < ActionDispatch::IntegrationTest
     assert_match "Fin du message.", news["body_html"]
 
     get "/api/v1/my/member_home"
-    assert_equal "/app/news/#{longue.id}", body.dig("member_home", "nouvelles", "lien")
+    assert_equal "/app/news/#{longue.id}", body.dig("member_home", "news", "url")
   end
 
   test "another hub's news, another category, a trashed message: 404" do

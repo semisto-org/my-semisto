@@ -52,13 +52,13 @@ class Administratio::RecetteFiche
       inscriptions: r.registration_income? ? true : false,
       ventilation: r.allocations.includes(:project).map { |a| { projet: a.project&.name, montant_cents: a.amount_cents.to_i } },
       justificatifs: r.documents.attachments.map do |a|
-        { id: a.id, nom: a.filename.to_s, url: CHEMINS.rails_blob_path(a, disposition: "inline", only_path: true) }
+        { id: a.id, nom: a.filename.to_s, type: a.content_type.to_s, url: CHEMINS.rails_blob_path(a, disposition: "inline", only_path: true) }
       end,
       justificatif_requis: r.justificatif_requis?,
       origine_interne: r.origine_interne.present? ? I18n.t("administratio.liste.justificatif.interne_titre.#{r.origine_interne}") : nil,
       mouvements: mouvements.map do |tx|
         { id: tx.id, date: tx.date&.iso8601, compte: tx.cash_account&.name, libelle: tx.memo.presence || tx.counterpart.presence,
-          montant_cents: tx.amount_cents.to_i, url: CHEMINS.edit_administratio_transaction_path(tx) }
+          montant_cents: tx.amount_cents.to_i, url: Administratio::LiensReact.mouvement(tx.id) }
       end,
       soldee: mouvements.any? && rapproche == r.total_incl_vat_cents.to_i.abs,
       comptes: mouvements.filter_map(&:cash_account).uniq.sort_by(&:id).map { |c| Administratio::DepensesVue.compte(c) },
@@ -73,7 +73,7 @@ class Administratio::RecetteFiche
       },
       journal: Administratio::JournalDePiece.lignes(r),
       liens: {
-        page: CHEMINS.administratio_revenue_path(r),
+        page: Administratio::LiensReact.recette(r.id),
         # v1 : une recette facturée se duplique par sa facture (brouillon neuf).
         dupliquer_facture: facture && !facture.credit_note? ? "/app/administratif/factures?piece=nouvelle&dupliquer=#{facture.id}" : nil
       }

@@ -165,7 +165,8 @@ class TrainingToolWebTest < ActionDispatch::IntegrationTest
     cercle.project_memberships.create!(user: @user)
     liste = cercle.install_tool!(kind: "participant_list", creator: @user).root_recording
 
-    get participant_list_path(liste)
+    # Une liste vide mène à l'accueil React du projet ; `?ancienne=1` garde la page v1 (voir redirections_react_test).
+    get participant_list_path(liste, ancienne: 1)
     assert_response :success
     assert_select "[data-testid=training-header]", false
     assert_select "[data-testid=activity-registration]", false

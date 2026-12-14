@@ -63,6 +63,10 @@ class TimesheetsController < ApplicationController
     @timesheet = @recording.recordable
     # ISC-1460 — D'OÙ L'ON VIENT : l'événement, résolu (cf. `retour_evenement`).
     @retour = retour_evenement
+    # « Modifier mes heures » est l'écran React (`/app/timesheets/:id/edit`), pour MA ligne (`mine!`) : le retour est
+    # l'événement que la garde vient de résoudre dans le hub, jamais la valeur de la requête. La prise d'identité
+    # (l'écran React ne s'ouvre pas au nom de quelqu'un d'autre) et `?ancienne=1` gardent la page v1.
+    params[:ancienne].blank? && !impersonating? && redirige_vers_react(id: @recording.id, retour: @retour&.id)
   end
 
   def update

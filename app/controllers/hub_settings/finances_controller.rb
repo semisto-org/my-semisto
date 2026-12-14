@@ -3,7 +3,9 @@
 # de référence du Design Lab (vide tant que l'équipe ne l'a pas fixé).
 module HubSettings
   class FinancesController < BaseController
-    def show; end
+    def show
+      redirige_vers_react
+    end
 
     def update
       Financio::Settings.update!(current_hub,

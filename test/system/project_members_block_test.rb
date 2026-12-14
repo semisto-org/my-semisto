@@ -16,7 +16,7 @@ class ProjectMembersBlockTest < ApplicationSystemTestCase
   end
 
   test "la page projet ne répète plus ses membres, et sa barre mène aux personnes" do
-    visit project_path(@project)
+    visit project_path(@project, ancienne: 1)
     assert_no_selector "[data-testid=project-members]"
     assert_no_text "MEMBRES"
     screenshot_fullpage("743-projet-sans-bloc-membres")

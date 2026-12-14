@@ -65,7 +65,7 @@ class ApiMyAcademyWorkflowTest < ActionDispatch::IntegrationTest
     assert_empty w["phases"]
     assert_equal 0, @activity.workflow_runs.count, "lire l'onglet ne lance rien"
     assert_equal "Concepteur·rice de forêts comestibles", w.dig("type", "nom")
-    assert_equal "/academio/types/#{@type.id}/workflow", w.dig("type", "workflow_url")
+    assert_equal "/app/academy/types/#{@type.id}/workflow", w.dig("type", "workflow_url")
     onglet = w.dig("entete", "onglets").find { |o| o["cle"] == "workflow" }
     assert_equal "/app/academy/sessions/#{@list.id}/workflow", onglet["url"]
     assert_equal "/app/academy/sessions/#{@list.id}/reglages", w.dig("entete", "reglages"), "Réglages est en v2 (#48)"

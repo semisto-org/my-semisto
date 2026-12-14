@@ -15,7 +15,7 @@ class TimesheetTraySystemTest < ApplicationSystemTestCase
 
   test "on pointe depuis la barre sans quitter la page, et le panneau reste ouvert" do
     sign_in_as @user
-    visit root_path
+    visit root_path(ancienne: 1)
     chemin_avant = current_path
 
     js_click "[data-testid=tray-toggle-timesheets]"
@@ -56,7 +56,7 @@ class TimesheetTraySystemTest < ApplicationSystemTestCase
   # aurait un joli bouton qui n'enregistre rien.
   test "cliquer « Semos » coche vraiment le Semos, et se voit NETTEMENT" do
     sign_in_as @user
-    visit root_path
+    visit root_path(ancienne: 1)
     js_click "[data-testid=tray-toggle-timesheets]"
     assert_selector "[data-testid=tray-timesheet-form]", wait: ATTENTE_SERVEUR
 
@@ -123,7 +123,7 @@ class TimesheetTraySystemTest < ApplicationSystemTestCase
 
   test "Échap referme le panneau, et ouvrir un autre le referme aussi" do
     sign_in_as @user
-    visit root_path
+    visit root_path(ancienne: 1)
 
     js_click "[data-testid=tray-toggle-timesheets]"
     assert_selector "[data-testid=tray-timesheet-form]", wait: ATTENTE_SERVEUR
@@ -152,7 +152,7 @@ class TimesheetTraySystemTest < ApplicationSystemTestCase
   # « Timesheet + » REFERMERAIT un panneau déjà invisible au lieu de le rouvrir.
   test "la modale se referme par « Fermer » et par le fond, et se rouvre au clic suivant" do
     sign_in_as @user
-    visit root_path
+    visit root_path(ancienne: 1)
 
     js_click "[data-testid=tray-toggle-timesheets]"
     assert_selector "[data-testid=tray-panel-timesheets]:modal [data-testid=tray-timesheet-form]", wait: ATTENTE_SERVEUR
@@ -182,7 +182,7 @@ class TimesheetTraySystemTest < ApplicationSystemTestCase
     formation.project_memberships.find_or_create_by!(user: @user)
 
     sign_in_as @user
-    visit root_path
+    visit root_path(ancienne: 1)
     js_click "[data-testid=tray-toggle-timesheets]"
     assert_selector "[data-testid=tray-timesheet-form]", wait: ATTENTE_SERVEUR
 
@@ -231,7 +231,7 @@ class TimesheetTraySystemTest < ApplicationSystemTestCase
   # le `required` natif ne protège rien quand c'est un bouton qu'on clique.
   test "le tiroir ne présélectionne aucun projet, et refuse de pointer sans en choisir un" do
     sign_in_as @user
-    visit root_path
+    visit root_path(ancienne: 1)
     js_click "[data-testid=tray-toggle-timesheets]"
     assert_selector "[data-testid=tray-timesheet-form]", wait: ATTENTE_SERVEUR
 
@@ -284,7 +284,7 @@ class TimesheetTraySystemTest < ApplicationSystemTestCase
 
   test "une recherche sans résultat le dit, au lieu d'une liste vide" do
     sign_in_as @user
-    visit root_path
+    visit root_path(ancienne: 1)
     js_click "[data-testid=tray-toggle-timesheets]"
     assert_selector "[data-testid=tray-timesheet-form]", wait: ATTENTE_SERVEUR
     js_click "[data-testid=tray-timesheet-project-button]"
@@ -298,7 +298,7 @@ class TimesheetTraySystemTest < ApplicationSystemTestCase
   # c'est exactement ce que voit la personne devant l'écran.
   test "la case « hors forfait » ne se montre que sous Facturable, et se décoche au Semos" do
     sign_in_as @user
-    visit root_path
+    visit root_path(ancienne: 1)
     js_click "[data-testid=tray-toggle-timesheets]"
     assert_selector "[data-testid=tray-timesheet-form]", wait: ATTENTE_SERVEUR
 
@@ -329,7 +329,7 @@ class TimesheetTraySystemTest < ApplicationSystemTestCase
 
   test "la case cochée produit bien une ligne hors forfait" do
     sign_in_as @user
-    visit root_path
+    visit root_path(ancienne: 1)
     js_click "[data-testid=tray-toggle-timesheets]"
     assert_selector "[data-testid=tray-timesheet-form]", wait: ATTENTE_SERVEUR
 

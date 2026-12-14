@@ -12,44 +12,6 @@ class AcademioArgentWebTest < ActionDispatch::IntegrationTest
     InterfaceGrant.create!(user: @user, interface: "academio", hub: @hub)
   end
 
-  test "l'onglet Reporting › Finances ; encaissé, attendu et en retard se lisent en tête" do
-    # Session à venir : un acompte payé (attendu = le solde), un acompte absent depuis 3 jours (en retard).
-    futur = session!("Focus — novembre", starts_on: 20.days.from_now.to_date)
-    paye = inscrire!(futur, "Anne", price: 9000)
-    paye.payments.create!(amount_cents: 3000, status: "paid", kind: "deposit")
-    travel_to(3.days.ago) { inscrire!(futur, "Paul", price: 9000) }
-    # Une inscription de l'heure : sa place est encore tenue, son acompte pas encore en retard.
-    inscrire!(futur, "Sofia", price: 9000)
-
-    # Session commencée : le solde restant est en retard.
-    passe = session!("Taille — octobre", starts_on: 2.days.ago.to_date)
-    solde = inscrire!(passe, "Lucas", price: 5000)
-    solde.payments.create!(amount_cents: 2000, status: "paid", kind: "deposit")
-
-    get academio_finances_path
-    assert_response :success
-    assert_select "[data-testid=academio-tab-reporting][aria-current=page]", text: /Reporting/
-    assert_select "[data-testid=academio-subtab-finances][aria-current=page]", text: "Finances"
-    assert_select "[data-testid=money-paid]", text: /50,00/
-    # Attendu : 60 € (solde d'Anne) + 90 € (Sofia, place encore tenue).
-    assert_select "[data-testid=money-upcoming]", text: /150,00/
-    # En retard : 90 € (acompte de Paul) + 30 € (solde de Lucas).
-    assert_select "[data-testid=money-late]", text: /120,00/
-    assert_select "[data-testid=money-late]", text: /2 personnes à relancer/
-    assert_select "[data-testid=outstanding-late]", 2
-    rows = css_select("[data-testid=outstanding-row]").map(&:text)
-    assert_match(/Focus/, rows.first, "la session au plus gros retard vient en tête")
-  end
-
-  test "rien en retard : la tuile le dit" do
-    futur = session!("Focus — novembre", starts_on: 20.days.from_now.to_date)
-    inscrire!(futur, "Anne", price: 9000).payments.create!(amount_cents: 9000, status: "paid", kind: "full")
-
-    get academio_finances_path
-    assert_select "[data-testid=money-late]", text: /Rien en retard/
-    assert_select "[data-testid=outstanding-late]", 0
-  end
-
   # 2026-10-21 — une session annulée, acomptes remboursés : ni attendu, ni
   # retard, ni ligne « reste à encaisser ».
   test "une session annulée n'attend rien et n'est jamais en retard" do
@@ -59,13 +21,11 @@ class AcademioArgentWebTest < ActionDispatch::IntegrationTest
     inscrire!(annulee, "Paul", price: 360_000)
     annulee.update!(academy_status: "cancelled")
 
-    get academio_finances_path
-    assert_response :success
-    assert_select "[data-testid=money-late]", text: /Rien en retard/
-    assert_select "[data-testid=outstanding-row]", 0
     report = Academio::FinancialReport.new(@hub)
     assert_equal 0, report.totals[:expected_cents]
     assert_equal 0, report.money_status[:upcoming_cents]
+    assert_equal 0, report.money_status[:late_cents]
+    assert_empty report.outstanding_rows
   end
 
   test "dans une session annulée, l'inscription ne doit rien et ne se relance pas" do

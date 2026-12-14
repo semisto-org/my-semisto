@@ -60,7 +60,7 @@ class TopbarNewsPillMobileTest < ApplicationSystemTestCase
     sign_in_as @moi
 
     en_mobile do |largeur|
-      visit root_path
+      visit root_path(ancienne: 1)
       assert_selector PASTILLE, wait: 5
       assert page.has_selector?("[data-testid=notif-launcher-dot]"),
         "le point rouge doit rester à toutes les largeurs : c'est lui qui dit qu'il y a du nouveau"
@@ -88,7 +88,7 @@ class TopbarNewsPillMobileTest < ApplicationSystemTestCase
   test "sur tablette la pastille écrit toujours la phrase en toutes lettres" do
     sign_in_as @moi
     en_mobile(largeur: 800, hauteur: 1000) do
-      visit root_path
+      visit root_path(ancienne: 1)
       assert_selector PASTILLE, wait: 5
 
       assert_equal "Il y a du nouveau", find(PASTILLE).text.strip

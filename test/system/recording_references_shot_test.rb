@@ -27,7 +27,7 @@ class RecordingReferencesShotTest < ApplicationSystemTestCase
   test "la page d'une tâche montre qui la mentionne" do
     sign_in_as @user
 
-    visit todo_path(@tache)
+    visit todo_path(@tache, ancienne: 1)
     assert_selector "[data-testid=recording-references]"
     assert_text "Compte rendu du chantier de mars"
     assert_text "Plan de plantation 2026"

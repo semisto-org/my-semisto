@@ -15,6 +15,7 @@ class ExternalLinkWebTest < ActionDispatch::IntegrationTest
       post project_tools_path(@project), params: { kind: "external_link", name: "Loomio", url: "https://loomio.org" }
     end
     follow_redirect!
+    get edit_project_path(@project, ancienne: 1)
     assert_match "Loomio", response.body
   end
 end

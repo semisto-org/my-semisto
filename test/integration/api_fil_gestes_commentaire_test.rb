@@ -215,4 +215,87 @@ class ApiFilGestesCommentaireTest < ActionDispatch::IntegrationTest
     assert_response :not_found
     assert_not_includes response.body, "lecteurs"
   end
+
+  # ── Relecture de #273 : le jeton Bearer, les pièces, l'autre hub ──
+
+  # Un jeton n'a pas de cookie : une session à part, sans celle de `setup`.
+  def avec_jeton(user: @moi, hub: @hub)
+    jeton = ApiToken.create!(user: user, hub: hub, name: "fil", scopes: %w[projecto])
+    session = open_session
+    [ session, { "Authorization" => "Bearer #{jeton.raw_token}", "X-Hub-Id" => hub.id.to_s } ]
+  end
+
+  def blob_joint(nom)
+    ActiveStorage::Blob.create_and_upload!(io: file_fixture("avatar.png").open, filename: nom, content_type: "image/png")
+  end
+
+  def piece(blob) = %(<action-text-attachment sgid="#{blob.attachable_sgid}"></action-text-attachment>)
+
+  test "jeton Bearer : corriger et jeter le commentaire d'un autre est refusé, comme à l'écran" do
+    p = projet("Verger")
+    m = poster(p)
+    c = commenter(m, par: @autre, texte: "<p>Intact</p>")
+    session, entetes_jeton = avec_jeton
+
+    session.patch "/api/v1/recordings/#{c.id}", params: { body: "<p>Détourné</p>" }, headers: entetes_jeton, as: :json
+    assert_equal 403, session.response.status
+    assert_equal "not_editable", JSON.parse(session.response.body).dig("error", "code")
+
+    session.delete "/api/v1/recordings/#{c.id}", headers: entetes_jeton
+    assert_equal 403, session.response.status
+    assert_equal "not_trashable", JSON.parse(session.response.body).dig("error", "code")
+
+    assert_includes c.reload.recordable.body.to_s, "Intact"
+    assert_equal "active", c.reload.status
+  end
+
+  test "jeton Bearer : réagir au commentaire d'un projet dont je ne suis pas membre est refusé" do
+    p = projet("Standard fermé", membres: [])
+    m = poster(p)
+    c = commenter(m, par: @autre)
+    session, entetes_jeton = avec_jeton
+
+    session.post "/api/v1/recordings/#{c.id}/boost", params: { content: "👍" }, headers: entetes_jeton, as: :json
+    assert_equal 403, session.response.status
+    assert_equal "read_only_project", JSON.parse(session.response.body).dig("error", "code")
+    assert_equal 0, c.boosts.count
+  end
+
+  test "corriger : un sgid pris dans un autre commentaire est retiré, le fichier déjà joint est gardé" do
+    p = projet("Verger")
+    m = poster(p)
+    gardee = blob_joint("gardee.png")
+    etrangere = blob_joint("etrangere.png")
+    mien = commenter(m, par: @moi, texte: "<p>Mon plan</p>#{piece(gardee)}")
+    voisin = commenter(m, par: @moi, texte: "<p>Son plan</p>#{piece(etrangere)}")
+
+    patch "/api/v1/recordings/#{mien.id}", params: { body: "<p>Corrigé</p>#{piece(gardee)}#{piece(etrangere)}" }, headers: entetes(p), as: :json
+    assert_response :success
+    assert_equal %w[gardee.png], mien.reload.recordable.body.body.attachments.map { _1.attachable.filename.to_s }
+    assert_includes mien.recordable.body.to_s, "Corrigé"
+    assert_equal %w[etrangere.png], voisin.reload.recordable.body.body.attachments.map { _1.attachable.filename.to_s }
+  end
+
+  test "corriger le commentaire d'un projet d'un autre hub : 404, le corps ne bouge pas" do
+    ailleurs = hubs(:catalunya)
+    memberships(:one_catalunya).delete
+    q = Current.set(user: @autre, hub: ailleurs) do
+      pr = Project.create!(hub: ailleurs, name: "Secret", kind: "circle", creator: @autre, access: "invite_only")
+      pr.project_memberships.find_or_create_by!(user: @autre)
+      @tableau = pr.install_tool!(kind: "message_board", creator: @autre).root_recording
+      pr
+    end
+    m = Current.set(user: @autre, hub: ailleurs) do
+      Recording.compose!(bucket: q, creator: @autre, parent: @tableau, recordable: Message.new, title: "Confidentiel")
+    end
+    c = commenter(m, par: @autre, texte: "<p>Secret</p>")
+
+    chez_moi = projet("Verger")
+    patch "/api/v1/recordings/#{c.id}", params: { body: "<p>Détourné</p>" }, headers: entetes(chez_moi), as: :json
+    assert_response :not_found
+    delete "/api/v1/recordings/#{c.id}", headers: entetes(chez_moi)
+    assert_response :not_found
+    assert_includes c.reload.recordable.body.to_s, "Secret"
+    assert_equal "active", c.reload.status
+  end
 end

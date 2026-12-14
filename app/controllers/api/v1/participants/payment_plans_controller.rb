@@ -6,6 +6,8 @@ module Api
       # personne, le retirer. Jumeau de `PaymentPlansController`, par les mêmes
       # méthodes du modèle. La lecture : `GET /payments/plans?participant_id=`.
       class PaymentPlansController < TrainingToolController
+        # Poser, envoyer ou retirer l'échéancier se fait « au nom de » la coordination : refusé en prise d'identité.
+        before_action :refuse_impersonation_for_payments!, only: %i[create deliver destroy]
         before_action :load_participant
 
         def create

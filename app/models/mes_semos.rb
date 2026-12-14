@@ -18,10 +18,11 @@ class MesSemos
   attr_reader :user
 
   def initialize(user)
-    @user = user
+    @user = MemberActor.user_of(user)
+    @member = MemberActor.of(user)
   end
 
-  def member = user.member
+  attr_reader :member
 
   # La porte du portail : pas de membre (compte IA) ou pas d'adhésion à l'ASBL.
   def reserve? = member.nil? || !member.asbl_member?

@@ -18,7 +18,7 @@ class DraftsContinueWritingTest < ApplicationSystemTestCase
 
   test "le tableau annonce le brouillon en cours, et le lien mène au composeur" do
     sign_in_as @user
-    visit message_board_path(@board)
+    visit message_board_path(@board, ancienne: 1)
 
     assert_selector "[data-testid=continue-writing]"
     assert_text "Rotation des cultures 2027"

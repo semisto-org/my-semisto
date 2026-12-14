@@ -74,7 +74,7 @@ class HqBandMobileTest < ApplicationSystemTestCase
     sign_in_as @user
 
     en_mobile do |largeur|
-      visit root_path
+      visit root_path(ancienne: 1)
       assert_selector BANDEAU
 
       g = geometrie_du_bandeau
@@ -105,7 +105,7 @@ class HqBandMobileTest < ApplicationSystemTestCase
   # manquait pas : au-dessus de `sm`, les trois blocs partagent une seule bande.
   test "en desktop les trois blocs restent sur une seule bande" do
     sign_in_as @user
-    visit root_path
+    visit root_path(ancienne: 1)
     assert_selector BANDEAU
 
     g = geometrie_du_bandeau

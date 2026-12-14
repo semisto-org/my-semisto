@@ -18,6 +18,9 @@ module Api
     # `impersonation_refused`) : on écrit le manuel de l'équipe en son nom.
     class MyPlaybookEditionController < BaseController
       before_action -> { require_scope!(:projecto) }
+      rescue_from ApiDirectUpload::Refused do |e|
+        render_error(e.code, :unprocessable_content, field: "body")
+      end
       before_action :require_reader!
       before_action :refuse_impersonation!, unless: -> { request.get? }
       before_action :require_manager!, only: %i[create_chapter edit_chapter update_chapter move_chapter trash_chapter add_coauthor remove_coauthor trash restore]
@@ -43,8 +46,9 @@ module Api
         titre = params[:title]
         return titre_requis if !titre.nil? && titre.to_s.strip.blank?
 
+        exiger_corps_relisible!("description_not_editable", "description", params.key?(:description), @chapter.recordable.description)
         @chapter.update!(title: titre.to_s.strip) unless titre.nil?
-        @chapter.recordable.update!(description: params[:description].to_s) if params.key?(:description)
+        @chapter.recordable.update!(description: corps_resolu(params[:description], @chapter.recordable.description)) if params.key?(:description)
         @chapter.record_event!(actor: Current.user, action: "updated")
         render json: { playbook_chapter: vue.chapitre(@chapter.reload), notice: I18n.t("playbook.flash.chapitre_modifie") }
       end
@@ -101,7 +105,8 @@ module Api
         reglages = reglages_de_page or return
 
         page = @page.recordable
-        page.revise!(author: Current.user, title: titre&.to_s&.strip, body: params.key?(:body) ? params[:body].to_s : nil, **reglages)
+        exiger_corps_relisible!("body_not_editable", "body", params.key?(:body), page.body)
+        page.revise!(author: Current.user, title: titre&.to_s&.strip, body: params.key?(:body) ? corps_resolu(params[:body], page.body) : nil, **reglages)
         page.set_authors!(edition.auteurs_choisis(params[:author_ids])) if params.key?(:author_ids)
         render json: { lien: "/app/playbook/pages/#{@page.id}", notice: I18n.t("playbook.flash.page_modifiee") }
       end
@@ -181,7 +186,14 @@ module Api
 
       def texte(cle)
         valeur = params[cle]
-        valeur.is_a?(String) && valeur.present? ? valeur : nil
+        valeur.is_a?(String) && valeur.present? ? corps_resolu(valeur, nil) : nil
+      end
+
+      # Les pièces d'un texte du Playbook : gardées (déjà dans `existant`), neuves (envoi
+      # direct, `signed-id` de cette personne dans ce hub) ou retirées. Un sgid étranger
+      # ne s'attache jamais.
+      def corps_resolu(html, existant)
+        CorpsRicheAvecPieces.resoudre(html.to_s, user: Current.user, hub: current_hub, existants: CorpsRicheAvecPieces.sgids_de(existant))
       end
 
       def sens_du_geste

@@ -68,7 +68,7 @@ class ReportingOffreDesignerTest < ActionDispatch::IntegrationTest
     sign_in_as @user
     post switch_hub_path(@hub)
 
-    get project_reporting_path(@project)
+    get project_reporting_path(@project, ancienne: 1)
     assert_response :success
     assert_select "[data-testid=reporting-design-quote]", text: /8[[:space:]]264[[:space:]]€/
     assert_select "[data-testid=reporting-design-quote]", text: /Offre V2 du Designer, acceptée le/
@@ -82,7 +82,7 @@ class ReportingOffreDesignerTest < ActionDispatch::IntegrationTest
   test "sans offre ni devis, le Reporting le dit, sans bloc d'heures prévues" do
     sign_in_as @user
     post switch_hub_path(@hub)
-    get project_reporting_path(@project)
+    get project_reporting_path(@project, ancienne: 1)
     assert_select "[data-testid=reporting-design-quote]", text: /Aucune offre acceptée, ni dans le Designer ni dans My Semisto/
     assert_select "[data-testid=reporting-design-planned]", 0
   end
@@ -92,7 +92,7 @@ class ReportingOffreDesignerTest < ActionDispatch::IntegrationTest
     sign_in_as @user
     post switch_hub_path(@hub)
     clear_enqueued_jobs
-    assert_enqueued_with(job: DesignerMapRefreshJob) { get project_reporting_path(@project) }
+    assert_enqueued_with(job: DesignerMapRefreshJob) { get project_reporting_path(@project, ancienne: 1) }
   ensure
     ENV.delete("SEMISTO_DESIGNER_TOKEN")
   end

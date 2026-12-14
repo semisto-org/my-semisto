@@ -25,7 +25,7 @@ class ProjectTabsTest < ActionDispatch::IntegrationTest
   end
 
   test "la page du projet rend « Activité » puis les outils, dans l'ordre, sans grille" do
-    get project_path(@project)
+    get project_path(@project, ancienne: 1)
     assert_response :success
 
     assert_equal [ "project-tab-activity", "project-tab-#{@board.id}", "project-tab-#{@todos.id}", "project-tab-#{@calendar.id}" ], onglets
@@ -36,7 +36,7 @@ class ProjectTabsTest < ActionDispatch::IntegrationTest
   end
 
   test "la page d'un outil porte le même en-tête, son onglet courant" do
-    get todoset_path(@todos.root_recording)
+    get todoset_path(@todos.root_recording, ancienne: 1)
     assert_response :success
 
     assert_select "[data-testid=project-header] a[data-testid=project-header-title][href=?]", project_path(@project), text: "Verger à onglets"
@@ -47,7 +47,7 @@ class ProjectTabsTest < ActionDispatch::IntegrationTest
   test "une page d'élément (pas la racine d'un outil) n'a pas les onglets" do
     liste = Recording.compose!(bucket: @project, creator: @user, parent: @todos.root_recording,
                                recordable: Todolist.new, title: "Plantations")
-    get todolist_path(liste)
+    get todolist_path(liste, ancienne: 1)
     assert_response :success
     assert_select "[data-testid=project-tabs]", 0
   end
@@ -67,7 +67,7 @@ class ProjectTabsTest < ActionDispatch::IntegrationTest
     assert_equal "Archives du verger", @calendar.root_recording.reload.title, "la page de l'outil porte le nom de son onglet"
     assert_not @todos.reload.enabled
 
-    get project_path(@project)
+    get project_path(@project, ancienne: 1)
     assert_equal [ "project-tab-activity", "project-tab-#{@calendar.id}", "project-tab-#{@board.id}" ], onglets
     assert_select "a[data-testid=project-tab-#{@calendar.id}]", text: "Archives du verger"
   end
@@ -91,7 +91,7 @@ class ProjectTabsTest < ActionDispatch::IntegrationTest
   end
 
   test "les réglages portent les onglets, le pôle et l'image ; le ··· garde le dossier" do
-    get edit_project_path(@project)
+    get edit_project_path(@project, ancienne: 1)
     assert_response :success
     [ @board, @todos, @calendar ].each do |tool|
       assert_select "[data-testid=tab-row-#{tool.id}] input[name=?]", "tabs[#{tool.id}][name]"
@@ -100,7 +100,7 @@ class ProjectTabsTest < ActionDispatch::IntegrationTest
     end
     assert_select "[data-testid=project-icon-input]", 1
 
-    get project_path(@project)
+    get project_path(@project, ancienne: 1)
     menu = css_select("[data-testid=project-settings-menu]").first
     assert menu.css("select[name='project[folder_id]']").any?, "le dossier reste dans le menu du projet"
     assert menu.css("select[name='project[pole_id]']").none?, "le pôle est parti dans les réglages"
@@ -112,7 +112,7 @@ class ProjectTabsTest < ActionDispatch::IntegrationTest
     pole = @hub.poles.where(enabled: true).first || @hub.poles.create!(label: "Design Lab", enabled: true, position: 0)
     pole.update!(enabled: true) unless pole.enabled
 
-    get edit_project_path(@project)
+    get edit_project_path(@project, ancienne: 1)
     assert_select "select[name='project[pole_id]'] option[value='#{pole.id}']", 1
 
     patch project_path(@project), params: { project: { pole_id: pole.id } }
@@ -124,7 +124,7 @@ class ProjectTabsTest < ActionDispatch::IntegrationTest
     assert_redirected_to edit_project_path(@project, anchor: "project-tabs-settings")
 
     table = @project.tools.find_by!(kind: "card_table")
-    get project_path(@project)
+    get project_path(@project, ancienne: 1)
     assert_equal "project-tab-#{table.id}", onglets.last
   end
 
@@ -135,7 +135,7 @@ class ProjectTabsTest < ActionDispatch::IntegrationTest
     session.project_memberships.create!(user: @user)
     board = session.install_tool!(kind: "message_board", creator: @user)
 
-    get message_board_path(board.root_recording)
+    get message_board_path(board.root_recording, ancienne: 1)
     assert_response :success
     assert_select "[data-testid=project-tabs]", 0
   end

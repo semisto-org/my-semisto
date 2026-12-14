@@ -2,7 +2,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router";
 import { ApiError } from "../../api/client";
 import { useAjouterLienCloud, useComposeurLienCloud, type ComposeurLienCloud, type Service } from "../../api/projectCloudLink";
-import { lienDuDossier } from "../../api/projectDocument";
+import { lienDuDossierOuDeLaLentille } from "../../api/projectDocument";
 import { type EditeurHandle } from "../messagerie/EditeurRiche";
 import { corpsVide } from "../messagerie/riche";
 import { useFocusApres } from "../hub/CadreReglages";
@@ -41,7 +41,7 @@ export const refusLien = (e: unknown, defaut: string): { champ?: string; alerte?
     case "read_only_project":
       return { alerte: "Tu lis ce projet sans pouvoir y écrire." };
     case "notes_not_editable":
-      return { alerte: "Les notes de ce lien portent un contenu que cet éditeur ne sait pas garder : modifie-les dans l'ancienne version." };
+      return { alerte: "Les notes de ce lien portent un élément que cet éditeur ne sait pas garder (une vidéo ou un cadre intégré) : elles restent telles quelles." };
     case "invalid_signed_id":
     case "upload_incomplete":
       return { alerte: "Un fichier joint n'est pas arrivé en entier. Retire-le puis joins-le de nouveau." };
@@ -63,7 +63,6 @@ export function ChampsDuLien({
   services,
   notes,
   televerser,
-  lienV1,
 }: {
   ids: string;
   valeurs: ValeursLien;
@@ -76,8 +75,6 @@ export function ChampsDuLien({
   notes: { editeur: React.RefObject<EditeurHandle | null>; initial: string } | null;
   // Les fichiers joints aux notes (à la modification) : voir EditeurRiche.
   televerser?: (fichier: File) => Promise<string>;
-  // La modification dans l'ancienne version, pour des notes que cet éditeur ne garde pas.
-  lienV1?: string;
 }) {
   return (
     <>
@@ -100,14 +97,14 @@ export function ChampsDuLien({
           className={champ}
         />
         {erreurAdresse && (
-          <p key={cle} id={`${ids}-url-erreur`} role="alert" className="m-0 text-sm font-bold text-red-700">
+          <p key={cle} id={`${ids}-url-erreur`} role="alert" className="m-0 text-sm font-bold text-alerte">
             {erreurAdresse}
           </p>
         )}
       </div>
       <div className="flex flex-col gap-1">
         <label htmlFor={`${ids}-titre`} className={etiquette}>
-          Titre <span className="font-normal text-loam-600">(facultatif : l'adresse sinon)</span>
+          Titre <span className="font-normal text-texte-discret">(facultatif : l'adresse sinon)</span>
         </label>
         <input id={`${ids}-titre`} type="text" value={valeurs.title} onChange={(e) => changer({ title: e.target.value })} readOnly={occupe} className={champ} />
       </div>
@@ -139,16 +136,8 @@ export function ChampsDuLien({
       {notes ? (
         <Corps ids={ids} editeur={notes.editeur} initial={notes.initial} libelle="Notes" televerser={televerser} />
       ) : (
-        <p className="m-0 rounded-xl border border-loam-200 bg-loam-50 px-4 py-3 text-sm text-loam-700">
-          Les notes de ce lien portent un contenu que cet éditeur ne sait pas garder : elles se modifient dans l'ancienne version, pour ne pas le perdre.
-          {lienV1 && (
-            <>
-              {" "}
-              <a href={lienV1} className={`font-bold text-brand-700 underline ${focus}`}>
-                Modifier les notes dans l'ancienne version
-              </a>
-            </>
-          )}
+        <p className="m-0 rounded-xl border border-encre/10 bg-fond-vide px-4 py-3 text-sm text-encre-douce">
+          Les notes de ce lien portent un élément que cet éditeur ne sait pas garder (une vidéo ou un cadre intégré) : elles restent telles quelles.
         </p>
       )}
     </>
@@ -170,7 +159,7 @@ export function NouveauLienCloud() {
   const h1 = useRef<HTMLHeadingElement>(null);
   useEffect(() => h1.current?.focus(), []);
   const c = requete.data;
-  const retour = c ? lienDuDossier(projetId, c.vault.id) : `/projets/${projetId}/documents`;
+  const retour = c ? lienDuDossierOuDeLaLentille(projetId, c.vault.id, params) : `/projets/${projetId}/documents`;
   const refus = requete.error instanceof ApiError ? requete.error : null;
 
   return (
@@ -273,7 +262,7 @@ function Formulaire({ projetId, retour, composeur }: { projetId: number; retour:
       />
       <div className="flex flex-col gap-3">
         <div className="flex flex-wrap items-center gap-3">
-          <button type="submit" aria-disabled={occupe || undefined} className={`${bouton} bg-brand-600 text-white aria-disabled:opacity-60`}>
+          <button type="submit" aria-disabled={occupe || undefined} className={`${bouton} bg-encre text-white aria-disabled:opacity-60`}>
             {occupe ? "Ajout…" : "Ajouter le lien"}
           </button>
           <Link to={retour} className={lienDiscret}>
@@ -281,7 +270,7 @@ function Formulaire({ projetId, retour, composeur }: { projetId: number; retour:
           </Link>
         </div>
         {alerte && (
-          <p key={nAlerte} role="alert" className="m-0 text-sm font-bold text-red-700">
+          <p key={nAlerte} role="alert" className="m-0 text-sm font-bold text-alerte">
             {alerte}
           </p>
         )}

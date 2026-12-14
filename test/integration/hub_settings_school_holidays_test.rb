@@ -19,13 +19,14 @@ class HubSettingsSchoolHolidaysTest < ActionDispatch::IntegrationTest
   test "la tuile des Paramètres du hub mène à la liste des congés scolaires" do
     @hub.training_holidays.create!(date: Date.current + 5, label: "Vacances de Pâques")
 
-    get hub_settings_root_path
+    get hub_settings_root_path(ancienne: 1)
     assert_select "[data-testid=hub-settings-school-holidays-link][href=?]", "/app/conges-scolaires"
 
+    # La liste est en React : la page v1 y redirige, et l'API dit ce qu'elle affiche.
     get hub_settings_school_holidays_path
-    assert_response :success
-    assert_select "h1", "Congés scolaires"
-    assert_select "[data-testid=holiday-period-label]", "Vacances de Pâques"
+    assert_redirected_to "/app/conges-scolaires"
+    get "/api/v1/hub_settings/school_holidays"
+    assert_equal [ "Vacances de Pâques" ], JSON.parse(response.body)["conges_scolaires"]["a_venir"].map { |p| p["libelle"] }
   end
 
   test "poser une période crée TOUS ses jours d'un coup" do
@@ -86,7 +87,7 @@ class HubSettingsSchoolHolidaysTest < ActionDispatch::IntegrationTest
   test "un membre non admin est refusé" do
     connecter users(:two)
     get hub_settings_school_holidays_path
-    assert_response :redirect
+    assert_redirected_to root_path
     assert_no_difference -> { @hub.training_holidays.count } do
       post hub_settings_school_holidays_path, params: { training_holiday: { starts_on: "2027-04-05" } }
     end
@@ -95,8 +96,9 @@ class HubSettingsSchoolHolidaysTest < ActionDispatch::IntegrationTest
   test "isolation : un congé d'un autre hub n'est ni listé ni supprimable" do
     other = hubs(:catalunya).training_holidays.create!(date: Date.new(2027, 4, 6), label: "Setmana Santa")
 
-    get hub_settings_school_holidays_path
-    assert_no_match "Setmana Santa", response.body
+    get "/api/v1/hub_settings/school_holidays"
+    conges = JSON.parse(response.body)["conges_scolaires"]
+    assert_empty conges["a_venir"] + conges["passees"], "aucun congé d'un autre hub n'est listé"
 
     delete hub_settings_school_holiday_path(other)
     assert_response :not_found
@@ -109,8 +111,7 @@ class HubSettingsSchoolHolidaysTest < ActionDispatch::IntegrationTest
 
     InterfaceGrant.create!(user: @admin, interface: "academio", hub: @hub)
     get academio_locations_path
-    assert_response :success
-    assert_select "[data-testid=academio-subtab-holidays]", 0
+    assert_redirected_to "/app/academy/reglages/lieux" # l'onglet Congés a disparu de la barre React
   end
 
   test "le calendrier global teinte les jours de congés et les annonce dans l'agenda" do
@@ -118,7 +119,7 @@ class HubSettingsSchoolHolidaysTest < ActionDispatch::IntegrationTest
     TrainingHoliday.create_period!(hub: @hub, starts_on: debut, ends_on: debut + 2, label: "Congé de détente")
     hubs(:catalunya).training_holidays.create!(date: debut + 5, label: "Setmana Santa")
 
-    get calendar_path(month: debut.strftime("%Y-%m"), view: "calendar")
+    get calendar_path(month: debut.strftime("%Y-%m"), view: "calendar", ancienne: 1)
     assert_response :success
     assert_select "[data-testid=day-cell-#{debut.iso8601}] [data-testid=cal-school-holiday-label]", "Congé de détente"
     # Le libellé ne se répète pas le lendemain (même semaine) : l'icône et la teinte suffisent.
@@ -129,18 +130,8 @@ class HubSettingsSchoolHolidaysTest < ActionDispatch::IntegrationTest
     assert_select "[data-testid=day-cell-#{(debut + 5).iso8601}] [data-testid=cal-school-holiday]", 0
     assert_no_match "Setmana Santa", response.body
 
-    get calendar_path(month: debut.strftime("%Y-%m"), view: "agenda")
+    get calendar_path(month: debut.strftime("%Y-%m"), view: "agenda", ancienne: 1)
     assert_select "[data-testid=calendar-agenda] [data-testid=agenda-school-holiday]", minimum: 1
     assert_match "Congé de détente", css_select("[data-testid=agenda-school-holiday]").map(&:text).join
-  end
-
-  # La frise d'Academy lit toujours les mêmes congés (2026-10-28).
-  test "la frise d'Academy annonce toujours les congés scolaires" do
-    InterfaceGrant.create!(user: @admin, interface: "academio", hub: @hub)
-    @hub.training_holidays.create!(date: Date.current + 3, label: "Vacances de Pâques")
-
-    get academio_activities_path
-    assert_response :success
-    assert_includes css_select("[data-testid=saison-frise-holiday]").map(&:inner_html).join, "Vacances de Pâques"
   end
 end

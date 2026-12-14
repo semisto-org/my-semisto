@@ -4,12 +4,12 @@
 export const ouvrirRecording = (id: number) => `/ouvrir/recording/${id}`;
 // Une mention : la suivre la marque lue (comme `notifications#open` en v1).
 export const ouvrirMention = (id: number) => `/ouvrir/notification/${id}`;
+// « Voir le message » d'un rappel né d'un message gardé de côté : la porte pose le hub du rappel, puis ouvre le canal.
+export const ouvrirMessageGarde = (id: number) => `/ouvrir/message_garde/${id}`;
 export const ouvrirProjet = (id: number) => `/ouvrir/projet/${id}`;
-
-export const V1 = {
-  mesTaches: "/my/tasks",
-  agenda: "/calendar",
-  projets: "/projects",
-  // « Mes heures » v1 : la plage de dates et le ratio sur n'importe quelle période.
-  mesHeures: "/my/timesheets",
-} as const;
+// La page v1 du gabarit d'un type d'activité : elle reste servie quand ses notes portent un élément
+// que l'éditeur React ne sait pas garder (vidéo, cadre intégré), pour qu'on puisse encore les modifier.
+export const pageV1DuType = (id: number) => `/academio/types/${id}/edit`;
+// La page v1 des réglages d'un projet : elle reste servie quand sa description porte un élément que l'éditeur React
+// ne sait pas garder (vidéo, cadre intégré). `?ancienne=1` la garde servie quoi qu'il arrive : jamais de boucle.
+export const pageV1DuProjet = (id: number) => `/projects/${id}/edit?ancienne=1`;

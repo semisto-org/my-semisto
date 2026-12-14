@@ -5,6 +5,8 @@ require "test_helper"
 # le catalogue et remet ou annule les bons dans Réglages, et l'API en est le
 # miroir (sans l'achat, qui reste un geste du membre).
 class SemosOutletsTest < ActionDispatch::IntegrationTest
+  include PortailSurHoteDedie
+
   setup do
     MySemisto::AuthThrottle.reset!
     travel_to Time.zone.local(2026, 10, 20, 12, 0)
@@ -63,20 +65,20 @@ class SemosOutletsTest < ActionDispatch::IntegrationTest
     @hub.semos_outlets.create!(pole: @nursery, title: "Retiré", price_cents: 100, active: false)
     sign_in_portal
     get "/my/semos"
-    assert_select "[data-testid=semos-spend-link][href='/my/marketplace?filter=semisto']"
+    assert_select "[data-testid=semos-spend-link][href='/marketplace?filter=semisto']"
 
     get "/my/marketplace?filter=semisto"
     assert_response :success
     assert_select "[data-testid=marketplace-outlet]", 2
     assert_select "[data-testid=marketplace-outlet]", text: /Retiré/, count: 0
-    assert_select "[data-testid=marketplace-outlet] a[href='/my/marketplace/semisto/#{@day.id}']"
+    assert_select "[data-testid=marketplace-outlet] a[href$='/marketplace/semisto/#{@day.id}']"
     assert_body "Ton solde\u00A0: 5 Semos. Avec le découvert, tu peux dépenser jusqu'à 10 Semos."
     assert_select "[data-testid=semos-redemptions]"
 
     get "/my/marketplace/semisto/#{@plant.id}"
     assert_response :success
     assert_select "[data-testid=semos-outlet-cap]", text: /il t'en reste 30/
-    assert_select "[data-testid=semos-outlet-form][action='/my/marketplace/semisto/#{@plant.id}/buy']"
+    assert_select "[data-testid=semos-outlet-form][action$='/marketplace/semisto/#{@plant.id}/buy']"
     get "/my/marketplace/semisto/#{@day.id}"
     assert_select "[data-testid=semos-outlet-stock]", text: "Plus que 3 en Semos"
 
@@ -165,13 +167,19 @@ class SemosOutletsTest < ActionDispatch::IntegrationTest
     @hub.semos_outlets.destroy_all
     sign_in_as @admin
     post switch_hub_path(@hub)
+    # La page v1 redirige vers l'écran React, qui lit l'API : catalogue vide avant, 5 débouchés posés après.
     get "/hub_settings/semos_outlets"
-    assert_response :success
-    assert_select "[data-testid=semos-outlets-seed]"
+    assert_redirected_to "/app/hub/reglages/semos-outlets"
+    get "/api/v1/my/hub/reglages/semos-outlets"
+    assert_equal [], JSON.parse(response.body)["hub_reglages_semos_outlets"]["catalogue"], "catalogue vide : l'écran offre de poser le catalogue ratifié"
 
     post "/hub_settings/semos_outlets/seed_ratified"
     assert_equal 5, @hub.semos_outlets.count
     assert @hub.semos_outlets.none?(&:active?)
+    get "/api/v1/my/hub/reglages/semos-outlets"
+    posees = JSON.parse(response.body)["hub_reglages_semos_outlets"]["catalogue"].flat_map { |c| c["outlets"] }
+    assert_equal 5, posees.size
+    assert posees.none? { |o| o["active"] }, "posés fermés : l'admin ouvre chacun"
 
     post "/hub_settings/semos_outlets", params: { semos_outlet: { pole_id: @academy.id, title: "Visite d'Ottignies", price: "2,5", stock: "", active: "1" } }
     visit_outlet = @hub.semos_outlets.find_by(title: "Visite d'Ottignies")
@@ -186,8 +194,9 @@ class SemosOutletsTest < ActionDispatch::IntegrationTest
     visite = @hub.training_types.create!(name: "Visite de jardin-forêt")
     sign_in_as @admin
     post switch_hub_path(@hub)
-    get "/hub_settings/semos_outlets"
-    assert_select "[data-testid=semos-outlet-training-type] option", text: "Visite de jardin-forêt"
+    get "/api/v1/my/hub/reglages/semos-outlets"
+    assert_includes JSON.parse(response.body)["hub_reglages_semos_outlets"]["training_types"].map { |t| t["name"] }, "Visite de jardin-forêt",
+                    "l'admin peut choisir l'activité du bon"
     post "/hub_settings/semos_outlets", params: { semos_outlet: { pole_id: @academy.id, title: "Bon visite", price: "2",
                                                                   training_type_id: visite.id, promo_amount: "20,50", active: "1" } }
     outlet = @hub.semos_outlets.find_by(title: "Bon visite")
@@ -213,10 +222,10 @@ class SemosOutletsTest < ActionDispatch::IntegrationTest
     other = Semos::Purchase.buy!(member: @member, outlet: @plant, quantity: 2)
     sign_in_as @admin
     post switch_hub_path(@hub)
-    get "/hub_settings"
+    get "/hub_settings?ancienne=1"
     assert_select "[data-testid=hub-settings-semos-outlets-link]", text: /2 bons à remettre/
-    get "/hub_settings/semos_outlets"
-    assert_select "[data-testid=semos-pending-redemption]", 2
+    get "/api/v1/my/hub/reglages/semos-outlets"
+    assert_equal 2, JSON.parse(response.body)["hub_reglages_semos_outlets"]["pending"].size, "deux bons à remettre"
 
     patch "/hub_settings/semos_outlets/vouchers/#{bon.id}/honor"
     assert bon.reload.honored?

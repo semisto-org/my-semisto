@@ -12,7 +12,7 @@ import { useAlertText } from "../lib/announce";
 // session d'origine, puis l'écran recharge l'adresse qu'il rend.
 
 const pastille =
-  "inline-flex min-h-11 flex-none items-center justify-center rounded-full px-4 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-amber-900";
+  "inline-flex min-h-11 flex-none items-center justify-center rounded-full px-4 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-ton-attention";
 
 export function BandeauPriseIdentite({ prise }: { prise: NonNullable<Me["impersonation"]> }) {
   const quitter = useQuitterPriseIdentite();
@@ -62,7 +62,7 @@ export function BandeauPriseIdentite({ prise }: { prise: NonNullable<Me["imperso
           onClick={replier}
           aria-disabled={basculer.isPending || undefined}
           aria-label={`Rouvrir le bandeau de prise d'identité : tu agis en tant que ${prise.target_name}`}
-          className="flex min-h-11 max-w-[14rem] items-center gap-1.5 rounded-b-xl border border-t-0 border-amber-300 bg-amber-100 px-3 text-xs font-bold text-amber-900 focus-visible:outline-2 focus-visible:outline-amber-900"
+          className="flex min-h-11 max-w-[14rem] items-center gap-1.5 rounded-b-xl border border-t-0 border-ton-attention/30 bg-tuile-ble px-3 text-xs font-bold text-ton-attention focus-visible:outline-2 focus-visible:outline-ton-attention"
           data-testid="prise-identite-languette"
         >
           <span className="truncate">{prise.target_name}</span>
@@ -76,7 +76,7 @@ export function BandeauPriseIdentite({ prise }: { prise: NonNullable<Me["imperso
     // une grande part de l'écran et cacherait l'élément qui reçoit le focus.
     <aside
       aria-label="Prise d'identité"
-      className="static -mx-4 -mt-6 mb-6 border-b border-amber-300 bg-amber-100 text-amber-900 md:sticky md:top-0 md:z-20 md:mx-0 md:mt-0 md:rounded-b-2xl md:border-x print:hidden"
+      className="static -mx-4 -mt-6 mb-6 border-b border-ton-attention/30 bg-tuile-ble text-ton-attention md:sticky md:top-0 md:z-20 md:mx-0 md:mt-0 md:rounded-b-2xl md:border-x print:hidden"
       data-testid="prise-identite-bandeau"
     >
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-2 text-sm">
@@ -90,7 +90,7 @@ export function BandeauPriseIdentite({ prise }: { prise: NonNullable<Me["imperso
             onClick={replier}
             aria-disabled={basculer.isPending || undefined}
             title="Réduire le bandeau en languette"
-            className={`${pastille} border border-amber-300 bg-amber-50 text-amber-900`}
+            className={`${pastille} border border-ton-attention/30 bg-tuile-ble text-ton-attention`}
           >
             Réduire
           </button>
@@ -98,7 +98,7 @@ export function BandeauPriseIdentite({ prise }: { prise: NonNullable<Me["imperso
             type="button"
             onClick={sortir}
             aria-disabled={quitter.isPending || undefined}
-            className={`${pastille} bg-amber-900 text-amber-50 aria-disabled:cursor-wait`}
+            className={`${pastille} bg-ton-attention text-white aria-disabled:cursor-wait`}
             data-testid="prise-identite-quitter"
           >
             {quitter.isPending ? "Sortie…" : "Quitter"}
@@ -106,7 +106,7 @@ export function BandeauPriseIdentite({ prise }: { prise: NonNullable<Me["imperso
         </span>
       </div>
       {erreur && (
-        <p key={erreurN} role="alert" className="m-0 px-4 pb-2 text-sm font-semibold text-red-800">
+        <p key={erreurN} role="alert" className="m-0 px-4 pb-2 text-sm font-semibold text-alerte">
           {erreur}
         </p>
       )}

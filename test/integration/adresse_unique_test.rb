@@ -33,7 +33,7 @@ class AdresseUniqueTest < ActionDispatch::IntegrationTest
 
     user = users(:one)
     sign_in_as user
-    get root_path
+    get root_path(ancienne: 1)
     follow_redirect! while response.redirect?
     assert_response :success
     assert_select "[data-testid=cadre]"

@@ -33,10 +33,6 @@ class AdministratioDrawerEditingTest < ActionDispatch::IntegrationTest
     get administratio_expense_path(ex), headers: FRAME
     assert_select "a[data-testid=expense-detail-edit][data-turbo-frame=document_modal][href=?]", edit_administratio_expense_path(ex)
     assert_select "a[data-testid=expense-detail-edit][target]", count: 0
-
-    # En page pleine, le lien reste une navigation de page.
-    get administratio_expense_path(ex)
-    assert_select "a[data-testid=expense-detail-edit][data-turbo-frame=_top]"
   end
 
   test "le formulaire d'une dépense s'ouvre dans le panneau, la page pleine reste" do
@@ -51,10 +47,9 @@ class AdministratioDrawerEditingTest < ActionDispatch::IntegrationTest
     end
     assert_select "h1", count: 0
 
+    # Sans le cadre : l'écran React ouvre la pièce en modification dans son tiroir.
     get edit_administratio_expense_path(ex)
-    assert_select "h1", text: I18n.t("administratio.expenses.edit_title")
-    assert_select "dialog.tn-drawer", count: 0
-    assert_select "a[data-testid=expense-cancel][href=?]", administratio_expenses_path
+    assert_redirected_to "/app/administratif/depenses?mode=modifier&piece=#{ex.id}"
   end
 
   test "enregistrée depuis le panneau : la rangée et la fiche se redessinent" do
@@ -130,11 +125,5 @@ class AdministratioDrawerEditingTest < ActionDispatch::IntegrationTest
     assert_equal 2, rev.documents.count
     assert_select "turbo-stream[action=replace][target=?]", "rangee_revenue_#{rev.id}"
     assert_select "turbo-stream[action=replace][target=document_modal] template [data-testid=revenue-detail-modal]"
-  end
-
-  test "la rangée ouvre le formulaire dans le panneau" do
-    depense
-    get administratio_expenses_path(filtres: "aucun")
-    assert_select "a[data-testid=edit-expense][data-turbo-frame=document_modal]"
   end
 end

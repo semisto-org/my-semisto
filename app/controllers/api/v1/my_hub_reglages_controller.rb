@@ -53,6 +53,12 @@ module Api
         render json: { hub_reglages_categories: vue.cadre.merge(vue.categories_messages) }
       end
 
+      # v2 : les catégories des dépenses et des recettes, pour les admins du hub SANS la lentille
+      # `administratio` (la v1 les leur ouvrait). Écritures : `/hub_settings/finance_categories`.
+      def categories_financieres
+        render json: { hub_reglages_categories_financieres: vue.cadre.merge(vue.categories_financieres) }
+      end
+
       def types_reunion
         render json: { hub_reglages_types_reunion: vue.cadre.merge(vue.types_reunion(request.host)) }
       end

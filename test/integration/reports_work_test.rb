@@ -36,7 +36,7 @@ class ReportsWorkTest < ActionDispatch::IntegrationTest
     todo(title: "Commander les plants", due_on: Date.current + 3)
     todo(title: "Bien plus tard", due_on: Date.current + 60)
 
-    get upcoming_report_path
+    get upcoming_report_path(ancienne: 1)
 
     assert_response :success
     assert_match "Commander les plants", response.body
@@ -46,7 +46,7 @@ class ReportsWorkTest < ActionDispatch::IntegrationTest
   test "upcoming ignores work that is already overdue" do
     todo(title: "Déjà en retard", due_on: Date.current - 2)
 
-    get upcoming_report_path
+    get upcoming_report_path(ancienne: 1)
 
     assert_no_match "Déjà en retard", response.body
   end
@@ -56,7 +56,7 @@ class ReportsWorkTest < ActionDispatch::IntegrationTest
     todo(title: "Semaine passée", due_on: Date.current - 5)
     todo(title: "Il y a longtemps", due_on: Date.current - 40)
 
-    get overdue_report_path
+    get overdue_report_path(ancienne: 1)
 
     assert_response :success
     assert_select "[data-testid=overdue-bucket-today]"
@@ -69,7 +69,7 @@ class ReportsWorkTest < ActionDispatch::IntegrationTest
   test "a completed to-do is never overdue" do
     todo(title: "Faite et datée", due_on: Date.current - 10, completed: true)
 
-    get overdue_report_path
+    get overdue_report_path(ancienne: 1)
 
     assert_no_match "Faite et datée", response.body
     assert_select "[data-testid=report-empty]"
@@ -79,7 +79,7 @@ class ReportsWorkTest < ActionDispatch::IntegrationTest
     todo(title: "Personne dessus")
     todo(title: "Prise par Marie", assignees: [ @other ])
 
-    get unassigned_report_path
+    get unassigned_report_path(ancienne: 1)
 
     assert_response :success
     assert_match "Personne dessus", response.body
@@ -114,18 +114,18 @@ class ReportsWorkTest < ActionDispatch::IntegrationTest
                          recordable: Todo.new(due_on: Date.current - 1), title: "Tâche confidentielle")
     end
 
-    get overdue_report_path
+    get overdue_report_path(ancienne: 1)
     assert_no_match "Tâche confidentielle", response.body
 
-    get unassigned_report_path
+    get unassigned_report_path(ancienne: 1)
     assert_no_match "Tâche confidentielle", response.body
   end
 
   test "every report screen links to the others" do
-    [ reports_path, upcoming_report_path, overdue_report_path, unassigned_report_path ].each do |path|
+    [ reports_path(ancienne: 1), upcoming_report_path(ancienne: 1), overdue_report_path(ancienne: 1), unassigned_report_path(ancienne: 1) ].each do |path|
       get path
       assert_response :success
-      assert_select "[data-testid=reports-nav] a[href=?]", overdue_report_path
+      assert_select "[data-testid=reports-nav] a[href=?]", overdue_report_path(ancienne: 1)
     end
   end
 
@@ -149,7 +149,7 @@ class ReportsWorkTest < ActionDispatch::IntegrationTest
     done = todo(title: "Terminée aujourd'hui")
     done.recordable.update!(completed: true, completed_at: Time.current)
 
-    get throughput_report_path(days: 7)
+    get throughput_report_path(ancienne: 1, days: 7)
 
     assert_response :success
     assert_select "[data-testid=added-total]", text: "2"
@@ -160,7 +160,7 @@ class ReportsWorkTest < ActionDispatch::IntegrationTest
   test "throughput filters by kind" do
     todo(title: "Une to-do")
 
-    get throughput_report_path(days: 7, kind: "card")
+    get throughput_report_path(ancienne: 1, days: 7, kind: "card")
 
     assert_response :success
     assert_select "[data-testid=added-total]", text: "0"
@@ -169,7 +169,7 @@ class ReportsWorkTest < ActionDispatch::IntegrationTest
   # La fenêtre couvre chaque jour, même vide : un trou se lirait comme une absence
   # de données plutôt que comme une absence d'activité.
   test "throughput renders one bar per day of the window" do
-    get throughput_report_path(days: 7)
+    get throughput_report_path(ancienne: 1, days: 7)
 
     assert_select "[data-testid=throughput-chart] > div", count: 7
   end
@@ -183,7 +183,7 @@ class ReportsWorkTest < ActionDispatch::IntegrationTest
     Recording.compose!(bucket: @project, creator: @user, parent: tool,
                        recordable: Timesheet.new(user: @user, hours: 2, worked_on: Date.current, billable: false), title: "Bénévolat")
 
-    get timesheets_report_path
+    get timesheets_report_path(ancienne: 1)
 
     assert_response :success
     assert_select "[data-testid=total-hours]", text: /5/
@@ -204,7 +204,7 @@ class ReportsWorkTest < ActionDispatch::IntegrationTest
                                                    billable: b, beyond_package: au_dela), title: titre)
     end
 
-    get timesheets_report_path
+    get timesheets_report_path(ancienne: 1)
     assert_response :success
 
     assert_select "[data-testid=total-hours]", text: /4/
@@ -224,7 +224,7 @@ class ReportsWorkTest < ActionDispatch::IntegrationTest
     Recording.compose!(bucket: @project, creator: @user, parent: tool,
                        recordable: Timesheet.new(user: @user, hours: 4, worked_on: Date.current - 200), title: "Vieux")
 
-    get timesheets_report_path
+    get timesheets_report_path(ancienne: 1)
 
     assert_select "[data-testid=total-hours]", text: /0/
   end

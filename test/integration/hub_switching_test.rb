@@ -5,11 +5,13 @@ class HubSwitchingTest < ActionDispatch::IntegrationTest
     sign_in_as users(:one)
 
     post switch_hub_path(hubs(:catalunya))
-    follow_redirect!
+    assert_redirected_to root_path
+    get root_path(ancienne: 1) # la racine mène à l'écran React : l'indicateur de hub se lit sur la page v1
     assert_select "[data-hub]", text: "Semisto Catalunya"
 
     post switch_hub_path(hubs(:wallonie))
-    follow_redirect!
+    assert_redirected_to root_path
+    get root_path(ancienne: 1) # la racine mène à l'écran React : l'indicateur de hub se lit sur la page v1
     assert_select "[data-hub]", text: "Semisto Wallonie"
   end
 
@@ -17,7 +19,8 @@ class HubSwitchingTest < ActionDispatch::IntegrationTest
     sign_in_as users(:two) # member of Wallonie only
 
     post switch_hub_path(hubs(:catalunya))
-    follow_redirect!
+    assert_redirected_to root_path
+    get root_path(ancienne: 1) # la racine mène à l'écran React : l'indicateur de hub se lit sur la page v1
     assert_select "[data-hub]", text: "Semisto Wallonie"
   end
 end

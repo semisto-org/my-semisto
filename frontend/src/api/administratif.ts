@@ -153,6 +153,8 @@ export type LigneDepense = {
   amount_excl_vat: number;
   vat_rate: string;
   multi_taux: boolean;
+  // Une pièce d'un exercice clôturé : l'exercice et les champs qui y restent libres.
+  cloture: ExerciceClos | null;
   status: { cle: string; libelle: string };
   payment_date: string | null;
   payment_type: string;
@@ -256,7 +258,7 @@ export type FicheDepense = {
   poles: { id: number; nom: string; couleur: string }[];
   structure: string | null;
   ventilation: { projet: string | null; montant_cents: number }[];
-  justificatifs: { id: number; nom: string; url: string }[];
+  justificatifs: { id: number; nom: string; url: string; type?: string }[];
   justificatif_requis: boolean;
   mouvements: { id: number; date: string | null; compte: string | null; libelle: string | null; montant_cents: number; url: string }[];
   soldee: boolean;
@@ -291,6 +293,22 @@ export function useDepenses(params: URLSearchParams, actif: boolean) {
   });
 }
 
+// Le verrou d'une pièce d'un exercice clôturé (v1 : « Exercice X clôturé »).
+export type ExerciceClos = { exercice: string; libres: string[] };
+
+// ── La mémoire des filtres (GET/PUT /my/administratif/filtres/:liste) ───────
+// Même mémoire que les listes v1 (la session, par hub et par liste).
+
+export type ListeMemorisee = "depenses" | "recettes";
+
+export function lireFiltresRetenus(liste: ListeMemorisee, signal?: AbortSignal) {
+  return api<{ filtres?: Record<string, string> }>(`/my/administratif/filtres/${liste}`, { signal }).then((r) => r.filtres ?? {});
+}
+
+export function retenirFiltres(liste: ListeMemorisee, filtres: Record<string, string>) {
+  return api<{ filtres?: Record<string, string> }>(`/my/administratif/filtres/${liste}`, { method: "PUT", body: { filtres }, keepalive: true });
+}
+
 export function useDepense(id: number | null) {
   return useQuery<FicheDepense>({
     queryKey: ["administratif", "depense", id],
@@ -319,7 +337,7 @@ export type LigneFournisseur = {
   vat_number: string | null;
   email: string | null;
   city: string | null;
-  page: string;
+  page: string | null;
 };
 
 export type ListeFournisseurs = Pick<AccueilAdministratif, "contexte" | "barre"> & {
@@ -348,18 +366,51 @@ export type FicheFournisseur = {
   derniere_piece: string | null;
   chiffres: {
     depenses_ttc: number;
+    depenses_ht: number;
     depenses_nb: number;
     recettes_ttc: number;
+    recettes_ht: number;
     recettes_nb: number;
     a_payer: number;
+    a_payer_nb: number;
     a_encaisser: number;
     sans_justificatif: number;
   };
-  facturation: { vat_number: string | null; email: string | null; adresse: string | null } | null;
+  facturation: { vat_number: string | null; email: string | null; phone: string | null; adresse: string | null } | null;
   // Les valeurs de la fiche de facturation (un contact du hub), pour « Modifier ».
   contact: ({ kind: string } & Record<ChampContact, string | null>) | null;
+  // Toutes les pièces (100 de chaque sorte au plus, comme la page v1), la plus récente d'abord.
   pieces: { type: "depense" | "recette"; id: number; date: string | null; libelle: string | null; montant_cents: number; url: string }[];
-  liens: { page: string };
+  pieces_total: { depenses: number; recettes: number };
+  // Par année, ou par trimestre quand un exercice est choisi (`periode` vaut alors « T1 »…).
+  par_periode: {
+    mode: "annee" | "trimestre";
+    annee: number | null;
+    lignes: FournisseurPeriode[];
+    total: { depenses_ht: number; depenses_tva: number; depenses_ttc: number; recettes_ttc: number; pieces: number } | null;
+  };
+  // HTVA ; une dépense sur plusieurs pôles s'y partage à parts égales.
+  repartition: { par_pole: FournisseurPart[]; par_categorie: FournisseurPart[] };
+  mouvements: { a_rapprocher: FournisseurMouvements; rapproches: FournisseurMouvements };
+  // Les années où le fournisseur a au moins une pièce, la plus récente d'abord.
+  annees: number[];
+  liens: { page: string | null; depenses: string; recettes: string; a_payer: string; sans_justificatif: string };
+};
+
+export type FournisseurPeriode = {
+  periode: string;
+  annee: number | null;
+  depenses_ht: number;
+  depenses_tva: number;
+  depenses_ttc: number;
+  depenses_nb: number;
+  recettes_ttc: number;
+  recettes_nb: number;
+};
+export type FournisseurPart = { pole_id?: number | null; couleur?: string; libelle: string; cents: number; nb: number };
+export type FournisseurMouvements = {
+  total: number;
+  lignes: { id: number; date: string | null; contrepartie: string | null; libelle: string | null; compte: string | null; montant_cents: number; url: string }[];
 };
 
 // Les paramètres de l'écran, ceux de la v1 (`roles[]` à choix multiple), sans
@@ -477,6 +528,9 @@ export type ValeursDepense = {
   payment_date: string | null;
   reimbursed: boolean;
   notes: string;
+  notes_html: string;
+  // Faux : des notes que l'éditeur ne sait pas garder (vidéo, cadre intégré) ; elles restent telles quelles.
+  notes_editable?: boolean;
   lines: LigneSaisie[];
   allocations: VentilationSaisie[];
   justificatifs: { id: number; nom: string }[];
@@ -487,13 +541,21 @@ export type FormulaireDepense = { valeurs: ValeursDepense; options: OptionsDepen
 
 // `id` : Modifier ; `dupliquer` : la copie ; ni l'un ni l'autre : une pièce neuve
 // (et les listes que les cellules éditables proposent).
-export function useFormulaireDepense({ id = null, dupliquer = null, actif = true }: { id?: number | null; dupliquer?: number | null; actif?: boolean } = {}) {
+// `depuis` : l'id d'un mouvement (Rapprochement : « Créer la dépense depuis ce
+// mouvement ») ; la pièce neuve part de ses libellés, de ses dates et de son TTC.
+export function useFormulaireDepense({
+  id = null,
+  dupliquer = null,
+  depuis = null,
+  actif = true,
+}: { id?: number | null; dupliquer?: number | null; depuis?: number | null; actif?: boolean } = {}) {
   const p = new URLSearchParams();
   if (id) p.set("id", String(id));
   if (dupliquer) p.set("dupliquer", String(dupliquer));
+  if (depuis && !id && !dupliquer) p.set("from_transaction", String(depuis));
   const q = p.toString();
   return useQuery<FormulaireDepense>({
-    queryKey: ["administratif", "formulaire-depense", id, dupliquer],
+    queryKey: ["administratif", "formulaire-depense", id, dupliquer, depuis],
     queryFn: ({ signal }) => api<{ formulaire: FormulaireDepense }>(`/my/administratif/depenses/formulaire${q ? `?${q}` : ""}`, { signal }).then((r) => r.formulaire),
     enabled: actif,
     staleTime: id ? 0 : 60_000,
@@ -532,6 +594,7 @@ export type LigneRecette = JustificatifLigne & {
   project: string[];
   vat_rate: string;
   multi_taux: boolean;
+  cloture: ExerciceClos | null;
   status: { cle: string; libelle: string };
   received_at: string | null;
   payment_method: string;
@@ -583,7 +646,7 @@ export type FicheRecette = {
   structure: string | null;
   inscriptions: boolean;
   ventilation: { projet: string | null; montant_cents: number }[];
-  justificatifs: { id: number; nom: string; url: string }[];
+  justificatifs: { id: number; nom: string; url: string; type?: string }[];
   justificatif_requis: boolean;
   origine_interne: string | null;
   mouvements: FicheDepense["mouvements"];
@@ -656,6 +719,9 @@ export type ValeursRecette = {
   date: string | null;
   received_at: string | null;
   notes: string;
+  notes_html: string;
+  // Faux : des notes que l'éditeur ne sait pas garder (vidéo, cadre intégré) ; elles restent telles quelles.
+  notes_editable?: boolean;
   lines: LigneSaisie[];
   allocations: VentilationSaisie[];
   justificatifs: { id: number; nom: string }[];
@@ -665,13 +731,19 @@ export type ValeursRecette = {
 
 export type FormulaireRecette = { valeurs: ValeursRecette; options: OptionsRecette };
 
-export function useFormulaireRecette({ id = null, dupliquer = null, actif = true }: { id?: number | null; dupliquer?: number | null; actif?: boolean } = {}) {
+export function useFormulaireRecette({
+  id = null,
+  dupliquer = null,
+  depuis = null,
+  actif = true,
+}: { id?: number | null; dupliquer?: number | null; depuis?: number | null; actif?: boolean } = {}) {
   const p = new URLSearchParams();
   if (id) p.set("id", String(id));
   if (dupliquer) p.set("dupliquer", String(dupliquer));
+  if (depuis && !id && !dupliquer) p.set("from_transaction", String(depuis));
   const q = p.toString();
   return useQuery<FormulaireRecette>({
-    queryKey: ["administratif", "formulaire-recette", id, dupliquer],
+    queryKey: ["administratif", "formulaire-recette", id, dupliquer, depuis],
     queryFn: ({ signal }) => api<{ formulaire: FormulaireRecette }>(`/my/administratif/recettes/formulaire${q ? `?${q}` : ""}`, { signal }).then((r) => r.formulaire),
     enabled: actif,
     staleTime: id ? 0 : 60_000,
@@ -840,6 +912,8 @@ export function messageRefusMouvement(r: Refus, defaut?: string): string {
   if (r.code === "movement_reconciled") return "Ce mouvement est rapproché d'une pièce : défais d'abord le rapprochement.";
   if (r.code === "cash_piece_movement") return "Ce mouvement est né d'une pièce payée en espèces : il suit sa pièce.";
   if (r.code === "movement_not_ignored") return "Ce mouvement n'est pas écarté.";
+  if (r.code === "movement_ignored") return "Ce mouvement est écarté : remets-le en attente avant d'en créer une pièce.";
+  if (r.code === "direction_mismatch") return "Ce mouvement va dans l'autre sens : une dépense se crée depuis une sortie, une recette depuis une entrée.";
   return messageRefus(r, defaut);
 }
 
@@ -849,6 +923,11 @@ export type GroupeOptions = { libelle: string | null; options: Option[] };
 
 export function chercherContacts(q: string, signal?: AbortSignal): Promise<GroupeOptions[]> {
   return api<{ contacts: Option[] }>(`/my/administratif/contacts?${new URLSearchParams({ q })}`, { signal }).then((r) => [{ libelle: null, options: r.contacts }]);
+}
+
+// Créer une organisation à la volée depuis un champ Client ou Fournisseur.
+export function creerContact(label: string): Promise<Option> {
+  return api<{ contact: Option }>("/my/administratif/contacts", { method: "POST", body: { label } }).then((r) => r.contact);
 }
 
 // `ventiles` : les seuls projets déjà ventilés sur les dépenses ou les recettes
@@ -957,6 +1036,12 @@ export function chercherPieces(transactionId: number, q: string) {
 // inscription) : le chemin et les paramètres viennent de l'API.
 export function rapprocher(p: PropositionRapprochement) {
   return api<unknown>(p.action.path, { method: "POST", body: p.action.params });
+}
+
+// Rapprocher un mouvement d'une pièce qu'on vient de créer depuis lui : le même
+// geste que « Rapprocher » d'une proposition (mêmes gardes : sens, exercice clôturé).
+export function rapprocherPiece(mouvement: number, type: "Expense" | "Revenue", pieceId: number) {
+  return api<unknown>(`/administratio/transactions/${mouvement}/reconcile`, { method: "POST", body: { document_type: type, document_id: pieceId } });
 }
 
 export function defaireRapprochement(id: number) {

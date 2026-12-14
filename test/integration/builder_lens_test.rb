@@ -185,14 +185,14 @@ class BuilderLensTest < ActionDispatch::IntegrationTest
     sign_in_as admin
     post switch_hub_path(@projet.hub)
 
-    get project_path(@projet)
+    get project_path(@projet, ancienne: 1)
     assert_redirected_to builder_root_path
   end
 
   test "la recherche globale trouve une demande, et « La totale » la nomme" do
     demande = composer!(creator: @user, titre: "Une histoire de vignettes")
 
-    get search_path(q: "vignettes")
+    get search_path(ancienne: 1, q: "vignettes")
     assert_response :success
     assert_includes response.body, "Une histoire de vignettes"
     assert_includes response.body, builder_request_path(demande)

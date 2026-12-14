@@ -107,6 +107,13 @@ describe("NouveauProjet", () => {
     await attendreFocus("heading", { name: "Forêt comestible d'Erpent" });
   });
 
+  it("pas de description à la création : elle se renseigne ensuite, dans « Nom et description »", async () => {
+    stub();
+    renderPage();
+    await screen.findByRole("textbox", { name: "Nom" });
+    expect(screen.queryByLabelText(/description/i)).not.toBeInTheDocument();
+  });
+
   it("la case des timesheets suit le type tant qu'on n'y a pas touché", async () => {
     stub();
     renderPage();
@@ -189,5 +196,47 @@ describe("NouveauProjet", () => {
     await screen.findByRole("textbox", { name: "Nom" });
     expect(screen.queryByRole("radio", { name: "Un modèle du hub" })).not.toBeInTheDocument();
     expect(screen.getByText(/Le projet sera créé dans le hub/)).toHaveTextContent("Le projet sera créé dans le hub Semisto Wallonie.");
+  });
+
+  // --- Ce que l'adresse décide : `type` (projects#new?kind= en v1), `hub`, `modele` --------------------
+
+  it("?type= : le formulaire s'ouvre sur ce type, et la case des timesheets le suit (un design naît pointable)", async () => {
+    const appels = stub();
+    renderPage("/projets/nouveau?type=design");
+    const type = await screen.findByRole("combobox", { name: "Type" });
+    expect(type).toHaveValue("design");
+    expect(screen.getByRole("checkbox", { name: "Ce projet doit avoir des timesheets" })).toBeChecked();
+    fireEvent.change(screen.getByRole("textbox", { name: "Nom" }), { target: { value: "Haie de Ciney" } });
+    fireEvent.click(screen.getByRole("button", { name: "Créer le projet" }));
+    await waitFor(() => expect(appels.find((a) => a.method === "POST")).toBeDefined());
+    expect(appels.find((a) => a.method === "POST")!.body).toMatchObject({ kind: "design", time_tracking_enabled: true });
+  });
+
+  it("?type= inconnu ou « academy » (une formation se crée depuis Academy) : le type par défaut", async () => {
+    stub();
+    renderPage("/projets/nouveau?type=academy");
+    expect(await screen.findByRole("combobox", { name: "Type" })).toHaveValue("circle");
+    cleanup();
+    renderPage("/projets/nouveau?type=nimportequoi");
+    expect(await screen.findByRole("combobox", { name: "Type" })).toHaveValue("circle");
+  });
+
+  it("?hub= : le formulaire se lit et crée dans ce hub", async () => {
+    const appels = stub();
+    renderPage("/projets/nouveau?hub=2");
+    await screen.findByRole("textbox", { name: "Nom" });
+    expect(appels.find((a) => a.url.endsWith("/my/projects/new"))!.hub).toBe("2");
+  });
+
+  it("?modele= : « Un modèle du hub » est choisi d'office, avec ce modèle ; un modèle inconnu laisse le projet vierge", async () => {
+    stub();
+    renderPage("/projets/nouveau?modele=21");
+    const choisi = await screen.findByRole("radio", { name: "Haie fruitière" });
+    expect(choisi).toBeChecked();
+    expect(screen.getByRole("radio", { name: "Un modèle du hub" })).toBeChecked();
+    expect(screen.getByText("Laissé vide, il s'appellera « Haie fruitière (copie) ».")).toBeInTheDocument();
+    cleanup();
+    renderPage("/projets/nouveau?modele=999");
+    expect(await screen.findByRole("radio", { name: "Un projet vierge" })).toBeChecked();
   });
 });

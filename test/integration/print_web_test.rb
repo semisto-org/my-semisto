@@ -17,7 +17,7 @@ class PrintWebTest < ActionDispatch::IntegrationTest
   end
 
   test "the shell chrome carries print:hidden on internal pages" do
-    get root_path
+    get root_path(ancienne: 1)
     assert_response :success
     # Header (bouton Accueil / jump menu) et footer (My Bar) retirés à l'impression.
     assert_select "header.print\\:hidden", { minimum: 1 }, "le header doit porter print:hidden"
@@ -25,8 +25,10 @@ class PrintWebTest < ActionDispatch::IntegrationTest
   end
 
   test "a message renders with print markers and a print-hidden action bar" do
-    board   = @project.install_tool!(kind: "message_board", name: "Annonces", creator: @user).root_recording
-    message = Recording.compose!(bucket: @project, creator: @user, parent: board,
+    # Session Academy : la page v1 d'un message d'un projet ordinaire est celle de l'app React (#293).
+    session = session_academy!(hub: @hub, user: @user)
+    board   = session.install_tool!(kind: "message_board", name: "Annonces", creator: @user).root_recording
+    message = Recording.compose!(bucket: session, creator: @user, parent: board,
                                  recordable: Message.new, title: "Lancement du projet")
     message.recordable.update!(body: "On démarre la conception du jardin-forêt.")
 
@@ -41,8 +43,11 @@ class PrintWebTest < ActionDispatch::IntegrationTest
   end
 
   test "a document renders with a print-content container" do
-    vault = @project.install_tool!(kind: "vault", name: "Docs & Files", creator: @user).root_recording
-    doc   = Recording.compose!(bucket: @project, creator: @user, parent: vault,
+    # Session Academy : la page v1 d'un document d'un projet ordinaire est celle de l'app React (#294), dont
+    # l'impression (fil d'Ariane, gestes et composeur de commentaire masqués) est dans `Document.test.tsx`.
+    session = session_academy!(hub: @hub, user: @user)
+    vault = session.install_tool!(kind: "vault", name: "Docs & Files", creator: @user).root_recording
+    doc   = Recording.compose!(bucket: session, creator: @user, parent: vault,
                                recordable: Document.new, title: "Charte du jardin")
     doc.recordable.update!(body: "Les règles de conception.")
 
@@ -60,7 +65,7 @@ class PrintWebTest < ActionDispatch::IntegrationTest
     Recording.compose!(bucket: @project, creator: @user, parent: list,
                        recordable: Todo.new, title: "Planter le sureau")
 
-    get todoset_path(set)
+    get todoset_path(set, ancienne: 1)
     assert_response :success
     assert_match "Planter le sureau", response.body
     # Le bloc des listes est marqué comme contenu imprimable.

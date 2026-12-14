@@ -37,7 +37,9 @@ module MySemisto
 
     def engagement
       @assignment = @mission.assignment_of(current_member)
-      head(:not_found) unless @assignment
+      return head(:not_found) unless @assignment
+
+      redirige_vers_react(id: @mission.id)
     end
 
     def accept

@@ -157,7 +157,8 @@ module Cadre
       # (la My Bar pointe et ouvre les heures). 2026-10-27 — la Messagerie n'a
       # plus d'entrée : la My Bar l'ouvre.
       [
-        Entree.new(:agenda, "cadre.entrees.agenda", routes.calendar_path, c, :agenda, [ routes.calendar_path ]),
+        # 2026-12 : l'Agenda est en React (`/app/agenda`) ; `/calendar` (la page v1 gardée sur `?ancienne=1`) garde l'entrée allumée.
+        Entree.new(:agenda, "cadre.entrees.agenda", "/app/agenda", c, :agenda, [ "/app/agenda", routes.calendar_path ]),
         # 2026-12 : l'essentiel est en React (`/app/activity`) ; `/activity` (fil
         # complet compris) garde l'entrée allumée.
         Entree.new(:activite, "cadre.entrees.activite", "/app/activity", c, :activite, [ "/app/activity", routes.activity_path ]),

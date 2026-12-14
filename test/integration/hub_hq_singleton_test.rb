@@ -37,9 +37,13 @@ class HubHqSingletonTest < ActionDispatch::IntegrationTest
   # ── Le formulaire et les deux surfaces de création ─────────────────────────
 
   test "the new-project form does not offer hq and a forged hq POST falls back to circle" do
-    get new_project_path
+    # Le formulaire est celui de l'app React : la page v1 y redirige, et la liste des types qu'il
+    # propose (GET /api/v1/my/projects/new) n'a ni le QG ni la formation.
+    get "/api/v1/my/projects/new", headers: { "X-Hub-Id" => @hub.id.to_s }
     assert_response :success
-    assert_select "select#project_kind option[value=hq]", 0
+    types = JSON.parse(response.body).dig("new_project", "types").map { _1["value"] }
+    assert_not_includes types, "hq"
+    assert_equal Project::FORM_KINDS, types
 
     post projects_path, params: { project: { name: "Tentative QG", kind: "hq" } }
     assert_equal "circle", Project.find_by(name: "Tentative QG").kind
@@ -75,7 +79,7 @@ class HubHqSingletonTest < ActionDispatch::IntegrationTest
     assert_not @hq.members.include?(autre)
     sign_in_as autre
     post switch_hub_path(@hub)
-    get calendar_path(scope: "everyone")
+    get calendar_path(scope: "everyone", ancienne: 1)
     assert_match "AG d&#39;automne", response.body
   end
 
@@ -84,18 +88,20 @@ class HubHqSingletonTest < ActionDispatch::IntegrationTest
     projet.project_memberships.create!(user: @user)
     projet.install_tool!(kind: "schedule", creator: @user)
 
-    get new_calendar_event_path(project_ids: [ projet.id ])
+    get new_calendar_event_path(project_ids: [ projet.id ], ancienne: 1)
     assert_response :success
     assert_select "[data-testid=target-project-select] option[selected][value=hub]", 1
   end
 
   # ── Déplacer vers l'Agenda du hub ──────────────────────────────────────────
 
+  # La page d'un message d'un projet ordinaire est celle de l'app React (#293) (« Agenda du hub en tête des
+  # destinations » s'y prouve dans `api_gestes_de_l_element_test`) ; la v1 sert encore celle d'une session
+  # Academy, et son menu Déplacer (partial partagé `shared/_recording_management`) reste prouvé ici.
   test "the move menu offers Agenda du hub first and the move lands in the HQ" do
-    projet = Project.create!(hub: @hub, name: "Cercle source", kind: "circle", creator: @user)
-    projet.project_memberships.create!(user: @user)
-    board = projet.install_tool!(kind: "message_board", creator: @user).root_recording
-    message = Recording.compose!(bucket: projet, creator: @user, parent: board,
+    session = session_academy!(hub: @hub, user: @user, name: "Session source")
+    board = session.install_tool!(kind: "message_board", creator: @user).root_recording
+    message = Recording.compose!(bucket: session, creator: @user, parent: board,
                                  recordable: Message.new, title: "Annonce à hisser")
 
     get message_path(message)

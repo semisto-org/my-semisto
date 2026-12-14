@@ -36,18 +36,18 @@ import { Tiroir } from "./Tiroir";
 // l'exercice sont dans l'adresse.
 
 const BASE = "/administratif/echeancier";
-const titreSection = "m-0 text-lg font-black text-loam-900";
-const etiquette = "flex flex-col gap-1 text-sm font-bold text-loam-800";
-const champ = `min-h-11 rounded-xl border border-loam-200 bg-white px-3 text-[15px] font-normal text-loam-900 aria-[invalid=true]:border-danger-500 ${focus}`;
-const secondaire = `${bouton} border border-loam-200 bg-white text-loam-800 hover:bg-loam-50 aria-disabled:opacity-60`;
+const titreSection = "m-0 text-lg font-black text-encre";
+const etiquette = "flex flex-col gap-1 text-sm font-bold text-encre";
+const champ = `min-h-11 rounded-xl border border-filet-champ bg-white px-3 text-[15px] font-normal text-encre aria-[invalid=true]:border-alerte ${focus}`;
+const secondaire = `${bouton} border border-encre/10 bg-white text-encre hover:bg-survol-liste aria-disabled:opacity-60`;
 const principal = `${bouton} bg-encre text-white aria-disabled:opacity-60`;
 
 const TONS: Record<EtatEcheance, string> = {
-  done: "bg-lichen-100 text-lichen-700",
-  late: "bg-danger-100 text-danger-700",
-  soon: "bg-humus-100 text-humus-700",
-  todo: "bg-loam-100 text-loam-700",
-  not_applicable: "bg-loam-50 text-loam-600",
+  done: "bg-tuile-pousse text-ton-succes",
+  late: "bg-tuile-rose text-ton-erreur",
+  soon: "bg-tuile-ble text-ton-attention",
+  todo: "bg-encre/7 text-encre-douce",
+  not_applicable: "bg-fond-vide text-texte-discret",
 };
 
 const versDate = (iso: string) => {
@@ -187,29 +187,29 @@ export function Echeancier() {
               {requete.isPlaceholderData ? "Mise à jour de la page…" : annonce}
             </p>
             {erreur && (
-              <p ref={alerte} role="alert" tabIndex={-1} className="m-0 rounded-xl bg-danger-50 px-4 py-3 text-sm font-bold text-danger-700 focus:outline-none">
+              <p ref={alerte} role="alert" tabIndex={-1} className="m-0 rounded-xl bg-tuile-rose px-4 py-3 text-sm font-bold text-ton-erreur focus:outline-none">
                 {erreur}
               </p>
             )}
             {e.aucune_structure ? (
-              <p className={`${carte} m-0 p-6 text-loam-800`} data-testid="aucune-structure">
+              <p className={`${carte} m-0 p-6 text-encre`} data-testid="aucune-structure">
                 {e.aucune_structure}
               </p>
             ) : (
               <>
                 <Compteurs e={e} />
                 {e.franchise && (
-                  <p className="m-0 rounded-xl bg-loam-50 px-4 py-3 text-sm text-loam-700" data-testid="franchise">
+                  <p className="m-0 rounded-xl bg-fond-vide px-4 py-3 text-sm text-encre-douce" data-testid="franchise">
                     {e.franchise}
                   </p>
                 )}
                 <div className="flex flex-col gap-6" data-testid="echeances">
                   {e.mois.map((m) => (
                     <section key={m.cle} aria-labelledby={`mois-${m.cle}`}>
-                      <h2 id={`mois-${m.cle}`} className="mb-2 mt-0 text-sm font-bold text-loam-600">
+                      <h2 id={`mois-${m.cle}`} className="mb-2 mt-0 text-sm font-bold text-texte-discret">
                         {m.libelle}
                       </h2>
-                      <ul className={`${carte} m-0 list-none divide-y divide-loam-100 p-0`}>
+                      <ul className={`${carte} m-0 list-none divide-y divide-encre/7 p-0`}>
                         {m.echeances.map((x) => (
                           <Ligne
                             key={x.id}
@@ -228,10 +228,10 @@ export function Echeancier() {
                     <h2 id="ecartees-titre" className={titreSection}>
                       Ne concerne pas {structure.nom}
                     </h2>
-                    <p className="mb-2 mt-1 text-sm text-loam-600">Ces obligations ont été écartées pour la structure, tous exercices confondus.</p>
-                    <ul className="m-0 list-none divide-y divide-loam-100 rounded-[22px] border border-dashed border-loam-200 bg-white p-0">
+                    <p className="mb-2 mt-1 text-sm text-texte-discret">Ces obligations ont été écartées pour la structure, tous exercices confondus.</p>
+                    <ul className="m-0 list-none divide-y divide-encre/7 rounded-[22px] border border-dashed border-encre/10 bg-white p-0">
                       {e.ecartees.map((x) => (
-                        <li key={x.cle} className="flex flex-wrap items-center justify-between gap-2 px-4 py-2 text-sm text-loam-700">
+                        <li key={x.cle} className="flex flex-wrap items-center justify-between gap-2 px-4 py-2 text-sm text-encre-douce">
                           <span>{x.libelle}</span>
                           {x.ligne_id !== null && (
                             <button
@@ -315,8 +315,8 @@ function Compteurs({ e }: { e: ContenuEcheancier }) {
   return (
     <div className="grid gap-4 sm:grid-cols-3" data-testid="compteurs">
       <div className={`${carte} flex flex-col gap-1 p-4`}>
-        <p className="m-0 text-sm font-bold text-loam-600">Faites</p>
-        <p className="m-0 text-2xl font-black tabular-nums text-loam-900" data-testid="compteur-faites">
+        <p className="m-0 text-sm font-bold text-texte-discret">Faites</p>
+        <p className="m-0 text-2xl font-black tabular-nums text-encre" data-testid="compteur-faites">
           {c.faites}
         </p>
         <div
@@ -325,25 +325,25 @@ function Compteurs({ e }: { e: ContenuEcheancier }) {
           aria-valuemin={0}
           aria-valuemax={100}
           aria-valuenow={c.progression}
-          className="mt-2 h-1.5 overflow-hidden rounded-full bg-loam-100"
+          className="mt-2 h-1.5 overflow-hidden rounded-full bg-tuile-lavande"
         >
-          <div className="h-full rounded-full bg-lichen-600" style={{ width: `${c.progression}%` }} />
+          <div className="h-full rounded-full bg-data-recettes" style={{ width: `${c.progression}%` }} />
         </div>
-        <p className="m-0 text-xs text-loam-600">{c.progression} % de l'exercice</p>
+        <p className="m-0 text-xs text-texte-discret">{c.progression} % de l'exercice</p>
       </div>
       <div className={`${carte} flex flex-col gap-1 p-4`}>
-        <p className="m-0 text-sm font-bold text-loam-600">À faire</p>
-        <p className="m-0 text-2xl font-black tabular-nums text-loam-900" data-testid="compteur-a-faire">
+        <p className="m-0 text-sm font-bold text-texte-discret">À faire</p>
+        <p className="m-0 text-2xl font-black tabular-nums text-encre" data-testid="compteur-a-faire">
           {c.a_faire}
         </p>
         {c.en_retard > 0 && (
-          <p className="m-0 text-xs font-bold text-danger-700" data-testid="compteur-retard">
+          <p className="m-0 text-xs font-bold text-ton-erreur" data-testid="compteur-retard">
             dont {c.en_retard} en retard
           </p>
         )}
       </div>
       <div className={`${carte} flex flex-col gap-1 p-4`}>
-        <p className="m-0 text-sm font-bold text-loam-600">Prochaine échéance</p>
+        <p className="m-0 text-sm font-bold text-texte-discret">Prochaine échéance</p>
         {p ? (
           <>
             <Link
@@ -353,10 +353,10 @@ function Compteurs({ e }: { e: ContenuEcheancier }) {
             >
               {p.titre}
             </Link>
-            {p.echeance && <p className="m-0 text-xs text-loam-600">Échéance le {jourLong(p.echeance)}</p>}
+            {p.echeance && <p className="m-0 text-xs text-texte-discret">Échéance le {jourLong(p.echeance)}</p>}
           </>
         ) : (
-          <p className="m-0 text-base font-bold text-lichen-700" data-testid="prochaine">
+          <p className="m-0 text-base font-bold text-ton-succes" data-testid="prochaine">
             Tout est fait
           </p>
         )}
@@ -369,14 +369,14 @@ function Compteurs({ e }: { e: ContenuEcheancier }) {
 
 function DateEcheance({ iso }: { iso: string | null }) {
   return (
-    <span aria-hidden="true" className="flex h-12 w-12 flex-none flex-col items-center justify-center rounded-xl border border-loam-200">
+    <span aria-hidden="true" className="flex h-12 w-12 flex-none flex-col items-center justify-center rounded-xl border border-encre/10">
       {iso ? (
         <>
-          <span className="text-lg font-black leading-none tabular-nums text-loam-900">{versDate(iso).getUTCDate()}</span>
-          <span className="text-xs font-bold text-loam-600">{moisCourt(iso)}</span>
+          <span className="text-lg font-black leading-none tabular-nums text-encre">{versDate(iso).getUTCDate()}</span>
+          <span className="text-xs font-bold text-texte-discret">{moisCourt(iso)}</span>
         </>
       ) : (
-        <span className="text-center text-xs leading-tight text-loam-600">Sans date</span>
+        <span className="text-center text-xs leading-tight text-texte-discret">Sans date</span>
       )}
     </span>
   );
@@ -406,7 +406,7 @@ function Ligne({ x, vers, enCours, onFait }: { x: Echeance; vers: string; enCour
           <Link
             to={vers}
             data-ouvre-echeance={x.id}
-            className={`inline-flex min-h-11 items-center text-left font-bold text-loam-900 underline-offset-2 hover:underline ${barre ? "line-through decoration-loam-400" : "no-underline"} ${focus}`}
+            className={`inline-flex min-h-11 items-center text-left font-bold text-encre underline-offset-2 hover:underline ${barre ? "line-through decoration-encre/40" : "no-underline"} ${focus}`}
           >
             {x.titre}
             {x.echeance && <span className="sr-only">, échéance le {jourLong(x.echeance)}</span>}
@@ -414,18 +414,18 @@ function Ligne({ x, vers, enCours, onFait }: { x: Echeance; vers: string; enCour
           <Etat x={x} />
         </div>
         {(x.detail || x.aide) && (
-          <p className="m-0 text-xs text-loam-600">
-            {x.detail && <span className="font-bold text-loam-700">{x.detail}</span>}
+          <p className="m-0 text-xs text-texte-discret">
+            {x.detail && <span className="font-bold text-encre-douce">{x.detail}</span>}
             {x.detail && x.aide ? " · " : null}
             {x.aide}
           </p>
         )}
         {x.provenance && (
-          <p className="m-0 mt-0.5 text-xs text-loam-600" data-testid="provenance">
+          <p className="m-0 mt-0.5 text-xs text-texte-discret" data-testid="provenance">
             {x.provenance}
           </p>
         )}
-        {x.note && <p className="m-0 mt-0.5 text-xs italic text-loam-600">{x.note}</p>}
+        {x.note && <p className="m-0 mt-0.5 text-xs italic text-texte-discret">{x.note}</p>}
       </div>
       <div className="flex w-full flex-none items-center gap-2 pl-[3.75rem] sm:w-auto sm:pl-0">
         {x.lien && (
@@ -484,10 +484,10 @@ function FicheEcheance({
         <div className="flex justify-end">
           <Fermer onFermer={onFermer} />
         </div>
-        <h2 id="echeance-titre" ref={titre} tabIndex={-1} className="m-0 text-lg font-black text-loam-900 focus:outline-none">
+        <h2 id="echeance-titre" ref={titre} tabIndex={-1} className="m-0 text-lg font-black text-encre focus:outline-none">
           Échéance introuvable
         </h2>
-        <p className="m-0 text-loam-700">Cette échéance n'est pas dans l'échéancier de cet exercice.</p>
+        <p className="m-0 text-encre-douce">Cette échéance n'est pas dans l'échéancier de cet exercice.</p>
       </div>
     );
   }
@@ -535,7 +535,7 @@ function FicheEcheance({
       type="button"
       aria-expanded={geste === g}
       onClick={() => (geste === g ? refermer(g) : ouvrir(g))}
-      className={danger ? `${bouton} border border-danger-100 bg-white text-danger-700 hover:bg-danger-50` : secondaire}
+      className={danger ? `${bouton} border-2 border-alerte bg-white text-alerte hover:bg-tuile-rose` : secondaire}
     >
       {libelle}
     </button>
@@ -545,8 +545,8 @@ function FicheEcheance({
     <div className="flex flex-col gap-5 p-6" data-testid="fiche-echeance">
       <div className="flex items-start justify-between gap-3">
         <div className="flex min-w-0 flex-col gap-1">
-          <p className="m-0 text-sm text-loam-600">{x.echeance ? `Échéance le ${jourLong(x.echeance)}` : "Sans date"}</p>
-          <h2 id="echeance-titre" ref={titre} tabIndex={-1} className="m-0 text-xl font-black text-loam-900 focus:outline-none">
+          <p className="m-0 text-sm text-texte-discret">{x.echeance ? `Échéance le ${jourLong(x.echeance)}` : "Sans date"}</p>
+          <h2 id="echeance-titre" ref={titre} tabIndex={-1} className="m-0 text-xl font-black text-encre focus:outline-none">
             {x.titre}
           </h2>
           <div>
@@ -559,26 +559,26 @@ function FicheEcheance({
       <dl className="m-0 flex flex-col gap-2 text-sm">
         {x.detail && (
           <div>
-            <dt className="font-bold text-loam-800">{x.propre ? "Note" : "D'après les données"}</dt>
-            <dd className="m-0 text-loam-700">{x.detail}</dd>
+            <dt className="font-bold text-encre">{x.propre ? "Note" : "D'après les données"}</dt>
+            <dd className="m-0 text-encre-douce">{x.detail}</dd>
           </div>
         )}
         {x.aide && (
           <div>
-            <dt className="font-bold text-loam-800">Ce qu'il faut faire</dt>
-            <dd className="m-0 text-loam-700">{x.aide}</dd>
+            <dt className="font-bold text-encre">Ce qu'il faut faire</dt>
+            <dd className="m-0 text-encre-douce">{x.aide}</dd>
           </div>
         )}
         {x.provenance && (
           <div>
-            <dt className="font-bold text-loam-800">État</dt>
-            <dd className="m-0 text-loam-700">{x.provenance}</dd>
+            <dt className="font-bold text-encre">État</dt>
+            <dd className="m-0 text-encre-douce">{x.provenance}</dd>
           </div>
         )}
         {x.note && (
           <div>
-            <dt className="font-bold text-loam-800">Note</dt>
-            <dd className="m-0 italic text-loam-700">{x.note}</dd>
+            <dt className="font-bold text-encre">Note</dt>
+            <dd className="m-0 italic text-encre-douce">{x.note}</dd>
           </div>
         )}
       </dl>
@@ -633,7 +633,7 @@ function FicheEcheance({
       </div>
 
       {erreur && (
-        <p ref={alerte} role="alert" tabIndex={-1} className="m-0 text-sm font-bold text-danger-700 focus:outline-none">
+        <p ref={alerte} role="alert" tabIndex={-1} className="m-0 text-sm font-bold text-alerte focus:outline-none">
           {erreur}
         </p>
       )}
@@ -682,8 +682,8 @@ function Formulaire({ titre, onSubmit, children }: { titre: string; onSubmit: (e
     ref.current?.querySelector<HTMLElement>("input, textarea, button[type=submit]")?.focus();
   }, []);
   return (
-    <form ref={ref} onSubmit={onSubmit} aria-labelledby={id} noValidate className="flex flex-col gap-3 rounded-2xl border border-loam-200 p-4">
-      <h3 id={id} className="m-0 text-base font-black text-loam-900">
+    <form ref={ref} onSubmit={onSubmit} aria-labelledby={id} noValidate className="flex flex-col gap-3 rounded-2xl border border-encre/10 p-4">
+      <h3 id={id} className="m-0 text-base font-black text-encre">
         {titre}
       </h3>
       {children}
@@ -694,7 +694,7 @@ function Formulaire({ titre, onSubmit, children }: { titre: string; onSubmit: (e
 function Boutons({ envoi, libelle, onAnnuler, danger = false }: { envoi: boolean; libelle: string; onAnnuler: () => void; danger?: boolean }) {
   return (
     <div className="flex flex-wrap gap-2">
-      <button type="submit" aria-disabled={envoi || undefined} className={danger ? `${bouton} bg-danger-700 text-white aria-disabled:opacity-60` : principal}>
+      <button type="submit" aria-disabled={envoi || undefined} className={danger ? `${bouton} border-2 border-alerte bg-white text-alerte aria-disabled:opacity-60` : principal}>
         {envoi ? "Enregistrement…" : libelle}
       </button>
       <button type="button" onClick={onAnnuler} className={secondaire}>
@@ -762,7 +762,7 @@ function FormConfirmation({
         if (!envoi) onConfirmer();
       }}
     >
-      <p className="m-0 text-sm text-loam-700">{texte}</p>
+      <p className="m-0 text-sm text-encre-douce">{texte}</p>
       <Boutons envoi={envoi} libelle={libelle} onAnnuler={onAnnuler} danger />
     </Formulaire>
   );
@@ -836,7 +836,7 @@ function FormEcheance({
 
   const aide = (cle: keyof Erreurs) =>
     erreurs[cle] ? (
-      <span id={`${id}-${cle}`} className="font-normal text-danger-700">
+      <span id={`${id}-${cle}`} className="font-normal text-alerte">
         {erreurs[cle]}
       </span>
     ) : null;
@@ -877,7 +877,7 @@ function FormEcheance({
         <input value={v.notes} onChange={(e) => setV({ ...v, notes: e.target.value })} className={champ} />
       </label>
       {general && (
-        <p ref={alerte} role="alert" tabIndex={-1} className="m-0 text-sm font-bold text-danger-700 focus:outline-none">
+        <p ref={alerte} role="alert" tabIndex={-1} className="m-0 text-sm font-bold text-alerte focus:outline-none">
           {general}
         </p>
       )}
@@ -902,16 +902,16 @@ function FormNouvelle({
     <div className="flex flex-col gap-4 p-6" data-testid="fiche-nouvelle">
       <div className="flex items-start justify-between gap-3">
         <div className="flex min-w-0 flex-col gap-1">
-          <p className="m-0 text-sm text-loam-600">
+          <p className="m-0 text-sm text-texte-discret">
             {structure.nom} · exercice {annee}
           </p>
-          <h2 id="nouvelle-titre" ref={titre} tabIndex={-1} className="m-0 text-xl font-black text-loam-900 focus:outline-none">
+          <h2 id="nouvelle-titre" ref={titre} tabIndex={-1} className="m-0 text-xl font-black text-encre focus:outline-none">
             Ajouter une échéance
           </h2>
         </div>
         <Fermer onFermer={onFermer} />
       </div>
-      <p className="m-0 text-sm text-loam-700">
+      <p className="m-0 text-sm text-encre-douce">
         Une échéance propre à la structure (statuts modifiés, rapport d'agrément…), avec sa date. Elle commence à faire.
       </p>
       <FormEcheance

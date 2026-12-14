@@ -165,7 +165,7 @@ describe("Mes notes", () => {
     expect(sent).toContain('<mark style="background-color: rgba(229, 223, 6, 0.3)">à surveiller</mark>');
   });
 
-  it("a v1 note with a checklist and an attachment opens read-only, sends nothing, and points to the v1 screen", async () => {
+  it("a v1 note with a checklist and an attachment opens read-only, sends nothing, and has no link back to v1", async () => {
     const calls = serve({}, v1Tab());
     renderPage();
     const panel = await screen.findByRole("tabpanel", { name: "Mes notes" });
@@ -173,9 +173,8 @@ describe("Mes notes", () => {
     expect(body).toHaveTextContent("☑ Pailler les buttes");
     expect(body).toHaveTextContent("☐ Tailler les haies");
     expect(within(panel).queryByRole("textbox")).toBeNull();
-    const link = within(panel).getByRole("link", { name: "Modifier dans l'ancienne version" });
-    expect(link).toHaveAttribute("href", "/my/notes?ancienne=1&tab=1");
-    expect(link).toHaveAccessibleDescription(/mise en forme que l'éditeur de l'app ne sait pas encore garder/);
+    expect(within(panel).queryByRole("link", { name: /ancienne version/ })).toBeNull();
+    expect(within(panel).getByText(/mise en forme que l'éditeur ne sait pas encore garder/)).toBeInTheDocument();
 
     // Typing anywhere, then leaving the tab and coming back: nothing is written.
     fireEvent.input(body);

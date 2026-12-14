@@ -4,6 +4,8 @@ require "test_helper"
 # mois voté par les membres, le parrainage, « Ma semaine », le fil et le défi,
 # l'e-mail du lundi.
 class HeroesTogetherTest < ActionDispatch::IntegrationTest
+  include PortailSurHoteDedie
+
   include ActionMailer::TestHelper
 
   setup do

@@ -13,6 +13,10 @@ module MySemisto
     before_action :set_carnet, only: %i[show document cover thank]
 
     def index
+      # Le dépôt du manuscrit d'une proposition se fait dans l'écran React (`Carnets.tsx`, usage
+      # `notebook_manuscript`, ouvert à la session du portail) : la page redirige toujours.
+      return if redirige_vers_react_sauf_ancienne
+
       @carnets = Carnet.visible_to(current_member).recent_first
                        .includes(:authors, :rich_text_description).with_attached_pdf.to_a
       @manager = carnets_manager?
@@ -27,6 +31,8 @@ module MySemisto
     end
 
     def show
+      return if redirige_vers_react(id: @carnet.id)
+
       @carnet.record_read!(current_member) unless impersonating?
       set_thanks
     end

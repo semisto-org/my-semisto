@@ -19,12 +19,15 @@
 <%# 1075 — barre de liste, relevée sur le Message Board du Basecamp de Michael :
     « Sort by… » (Newest post / Latest comment / Alphabetically) et « Filter… ».
     Le tri était figé sur « le plus récent » et il n'y avait pas de filtre. %>
+<%# `?ancienne=1` (la page v1 que lisent les sondes et les bancs) se propage à ses propres liens : sans lui, un clic
+    sur un tri ou une catégorie quitterait la v1 pour l'écran React. %>
+<% ancienne = params[:ancienne].presence %>
 <div class="mt-5 flex flex-wrap items-center gap-2">
   <%= render "shared/overflow_menu", label: t("ui.mb_sort_by"), panel_class: "min-w-[15rem] py-1",
         trigger_label: t("ui.mb_sort_#{@sort}") do %>
     <div class="px-3 pb-1 pt-2 text-xs font-semibold uppercase tracking-wide text-loam-400"><%= t("ui.mb_sort_by") %></div>
     <% MessageBoardsController::SORTS.each do |key| %>
-      <%= link_to message_board_path(@board, category: @current_category&.id, q: @q, sort: key),
+      <%= link_to message_board_path(@board, category: @current_category&.id, q: @q, sort: key, ancienne: ancienne),
             class: overflow_menu_item_class, role: "menuitem", data: { testid: "mb-sort-#{key}" } do %>
         <span class="w-4 text-center text-brand-600"><%= "✓" if @sort == key %></span> <%= t("ui.mb_sort_#{key}") %>
       <% end %>
@@ -34,8 +37,8 @@
   <%# Le partial partagé remplace la variante locale (il a été écrit pour ça) —
       et le filtre devient VIVANT : la frappe re-rend le frame épinglés + liste. %>
   <%= render "shared/list_filter", url: message_board_path(@board), q: @q,
-        keep: { category: @current_category&.id, sort: @sort },
-        clear_url: message_board_path(@board, category: @current_category&.id, sort: @sort),
+        keep: { category: @current_category&.id, sort: @sort, ancienne: ancienne },
+        clear_url: message_board_path(@board, category: @current_category&.id, sort: @sort, ancienne: ancienne),
         testid: "mb-filter", frame: "messages-resultats" %>
 </div>
 
@@ -46,11 +49,11 @@
 <% if @categories.any? %>
   <div class="mt-3 flex flex-wrap items-center gap-2" data-testid="mb-category-filter">
     <% active = "bg-brand-600 text-white"; idle = "bg-white text-loam-600 ring-1 ring-inset ring-loam-200 hover:ring-brand-200" %>
-    <%= link_to t("message_categories.all"), message_board_path(@board, q: @q, sort: @sort),
+    <%= link_to t("message_categories.all"), message_board_path(@board, q: @q, sort: @sort, ancienne: ancienne),
           class: "rounded-full px-3 py-1 text-sm font-semibold transition #{@current_category.nil? ? active : idle}",
           data: { testid: "mb-cat-all" } %>
     <% @categories.each do |cat| %>
-      <%= link_to cat.label, message_board_path(@board, category: cat.id, q: @q, sort: @sort),
+      <%= link_to cat.label, message_board_path(@board, category: cat.id, q: @q, sort: @sort, ancienne: ancienne),
             class: "rounded-full px-3 py-1 text-sm font-semibold transition #{@current_category == cat ? active : idle}",
             data: { testid: "mb-cat" } %>
     <% end %>
@@ -59,7 +62,7 @@
         Trouvé à l'œil sur la capture, pas par le balayage — la preuve qu'une
         garde de forme ne dispense pas de regarder l'écran. %>
     <% unless lecture_seule?(@board) %>
-      <%= link_to t("message_categories.edit"), message_board_categories_path(@board),
+      <%= link_to t("message_categories.edit"), message_board_categories_path(@board, ancienne: ancienne),
             class: "rounded-full px-3 py-1 text-sm font-medium text-loam-400 transition hover:text-brand-700",
             data: { testid: "mb-edit-categories" } %>
     <% end %>

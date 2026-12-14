@@ -31,7 +31,7 @@ class KeyboardTargetsTest < ActionDispatch::IntegrationTest
     ECRANS.each do |kind, attendu|
       recording = @project.install_tool!(kind: kind, name: kind.titleize, creator: @user).root_recording
 
-      get send(attendu[:path], recording)
+      get send(attendu[:path], recording, ancienne: 1)
       assert_response :success, "#{kind} : l'écran doit s'ouvrir"
 
       assert_select "[data-shortcut=new]", 1,
@@ -44,7 +44,7 @@ class KeyboardTargetsTest < ActionDispatch::IntegrationTest
   # Un raccourci que personne ne peut découvrir n'existe pas : le panneau d'aide
   # doit les nommer.
   test "le panneau d'aide documente M et F" do
-    get root_path
+    get root_path(ancienne: 1)
     assert_response :success
 
     assert_select "[data-testid=kbd-help]" do

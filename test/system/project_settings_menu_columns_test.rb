@@ -47,7 +47,7 @@ class ProjectSettingsMenuColumnsTest < ApplicationSystemTestCase
   test "sur un portable, deux colonnes et le panneau s'arrête au-dessus de la My Bar" do
     sign_in_as @user
     emuler_viewport!(*PORTABLE, dpr: DESKTOP_DPR, mobile: false)
-    visit project_path(@project)
+    visit project_path(@project, ancienne: 1)
     ouvrir_le_menu!
 
     m = mesurer
@@ -64,7 +64,7 @@ class ProjectSettingsMenuColumnsTest < ApplicationSystemTestCase
 
   test "sur un téléphone, une colonne qui défile au-dessus de la My Bar" do
     sign_in_as @user
-    visit project_path(@project)
+    visit project_path(@project, ancienne: 1)
     en_mobile do
       ouvrir_le_menu!
       m = mesurer

@@ -23,7 +23,7 @@ class ParticipantsDockAcademioTest < ActionDispatch::IntegrationTest
     inscrire(project, list, "Léa", "Martin")
     seance = planifier_seance(project, "Week-end 1", 4.days.from_now)
 
-    get project_path(project)
+    get project_path(project, ancienne: 1)
     assert_response :success
 
     # L'onglet mène à la page de l'outil — plus aucune porte vers Academio.
@@ -43,7 +43,7 @@ class ParticipantsDockAcademioTest < ActionDispatch::IntegrationTest
     project.project_memberships.create!(user: @user)
     list = project.install_tool!(kind: "participant_list", creator: @user).root_recording
 
-    get project_path(project)
+    get project_path(project, ancienne: 1)
     assert_response :success
 
     assert_select "a[href=?]", participant_list_path(list)

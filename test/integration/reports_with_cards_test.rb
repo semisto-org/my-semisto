@@ -29,7 +29,7 @@ class ReportsWithCardsTest < ActionDispatch::IntegrationTest
     carte("Réparer la serre", @colonnes.first, due_on: Date.current + 2, assignee: @user)
 
     %i[upcoming_report_path overdue_report_path unassigned_report_path].each do |route|
-      get send(route)
+      get send(route, ancienne: 1)
       assert_response :success, "#{route} tombe dès qu'une carte existe"
     end
   end
@@ -37,21 +37,21 @@ class ReportsWithCardsTest < ActionDispatch::IntegrationTest
   test "une carte à échéance proche apparaît dans « à venir »" do
     carte("Commander les greffons", @colonnes.first, due_on: Date.current + 3, assignee: @user)
 
-    get upcoming_report_path
+    get upcoming_report_path(ancienne: 1)
     assert_match "Commander les greffons", response.body
   end
 
   test "une carte en retard apparaît dans « en retard »" do
     carte("Bâcher le tas", @colonnes.first, due_on: Date.current - 5, assignee: @user)
 
-    get overdue_report_path
+    get overdue_report_path(ancienne: 1)
     assert_match "Bâcher le tas", response.body
   end
 
   test "une carte sans personne apparaît dans « sans assigné »" do
     carte("Personne dessus", @colonnes.first, due_on: Date.current + 1)
 
-    get unassigned_report_path
+    get unassigned_report_path(ancienne: 1)
     assert_match "Personne dessus", response.body
   end
 
@@ -65,7 +65,7 @@ class ReportsWithCardsTest < ActionDispatch::IntegrationTest
     carte("Déjà fait", done, due_on: Date.current + 2, assignee: @user)
     carte("Encore à faire", @colonnes.first, due_on: Date.current + 2, assignee: @user)
 
-    get upcoming_report_path
+    get upcoming_report_path(ancienne: 1)
     assert_match "Encore à faire", response.body
     assert_no_match "Déjà fait", response.body
   end

@@ -99,6 +99,10 @@ class ApiMyEventRegistrationsTest < ActionDispatch::IntegrationTest
     ecrire(:patch, "/registrations/#{@alice.id}/attendance", { status: "excused" })
     assert @alice.reload.excused?
     refute @alice.checked_in?
+    # L'état « excusé·e » et son compte : ce que la page de pointage v1 disait (« Excusé·e », « · 1 excusé·e »).
+    assert_equal "excused", json.dig("event_registrations", "registrations", 0, "attendance")
+    assert_equal 1, json.dig("event_registrations", "counts", "excused")
+    assert_equal 0, json.dig("event_registrations", "counts", "present")
     ecrire(:patch, "/registrations/#{@alice.id}/attendance", { status: "ailleurs" })
     assert_response :unprocessable_content
     assert_equal "invalid_attendance", json.dig("error", "code")

@@ -80,7 +80,6 @@ const EDITION: FormulaireContact = {
   organisations: [{ id: 8, nom: "Ferme Exemple" }, { id: 9, nom: "Asbl Exemple" }],
   organisations_liees: [8],
   etiquettes_du_hub: ["academy", "Botanique"],
-  edition_v1: "/academio/contacts/5/edit",
 };
 
 const REGISTRE: RegistreTva = {
@@ -398,13 +397,27 @@ describe("Academy, nouveau contact", () => {
     expect(corps).not.toHaveProperty("organisation_name");
   });
 
-  it("modifier : des notes avec pièce jointe se lisent ici, se modifient en v1, et ne repartent pas", async () => {
-    const appels = stub({ edition: { ...EDITION, notes_html: '<div>Plan <action-text-attachment sgid="x"></action-text-attachment></div>' } });
+  it("modifier : des notes avec une vidéo brute se lisent ici, restent telles quelles, et ne repartent pas", async () => {
+    const appels = stub({ edition: { ...EDITION, notes_html: '<div>Plan <video src="https://exemple.org/v.mp4"></video></div>' } });
     renderPage("/academy/contacts/5/edit");
-    expect(await screen.findByRole("link", { name: "Modifier les notes dans l'ancienne interface" })).toHaveAttribute("href", "/academio/contacts/5/edit");
+    expect(await screen.findByText(/elles restent telles quelles/)).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Modifier les notes dans l'ancienne interface" })).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Enregistrer" }));
     await waitFor(() => expect(appels.some((a) => a.method === "PATCH")).toBe(true));
     expect((appels.find((a) => a.method === "PATCH")!.body as { contact: Record<string, unknown> }).contact).not.toHaveProperty("notes");
+  });
+
+  it("modifier : des notes avec un fichier joint se modifient ici, le fichier gardé repart avec son sgid", async () => {
+    const source = '<div>Plan</div><action-text-attachment sgid="BAh7sgid" content-type="application/pdf" filename="plan.pdf" filesize="2048"></action-text-attachment>';
+    const appels = stub({ edition: { ...EDITION, notes_html: "<div>Plan</div>", notes_editable: true, notes_source_html: source } });
+    renderPage("/academy/contacts/5/edit");
+    expect(await screen.findByRole("textbox", { name: "Notes" })).toBeInTheDocument();
+    expect(screen.getByText("plan.pdf (2 Ko)")).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Modifier les notes dans l'ancienne interface" })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Enregistrer" }));
+    await waitFor(() => expect(appels.some((a) => a.method === "PATCH")).toBe(true));
+    const corps = (appels.find((a) => a.method === "PATCH")!.body as { contact: { notes: string } }).contact;
+    expect(corps.notes).toContain('sgid="BAh7sgid"');
   });
 
   it("modifier : un refus du serveur, l'erreur sous le champ, le focus sur lui, la saisie gardée", async () => {

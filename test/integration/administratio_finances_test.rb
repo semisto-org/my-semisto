@@ -22,12 +22,12 @@ class AdministratioFinancesTest < ActionDispatch::IntegrationTest
     assert_redirected_to "/app/administratif"
   end
 
-  test "la caisse affiche le solde et le formulaire de saisie" do
+  # 2026-12-10 : la PAGE de la caisse est l'écran React. Ses lectures (carte de solde, saisie rapide, titre) sont prouvées
+  # par `Caisse.test.tsx` (« la carte de solde, les mouvements de l'exercice… », « la saisie… ») et par
+  # `api_my_administratif_caisse_test.rb` ; les gestes (POST de `transactions`) restent servis et sont prouvés ci-dessous.
+  test "la caisse mène à l'écran React, avec la structure du hub et l'exercice de la barre" do
     get administratio_caisse_path
-    assert_response :success
-    assert_select "[data-testid=caisse-balance]"
-    assert_select "[data-testid=caisse-quick-add] [data-testid=transaction-form]"
-    assert_select "h1", text: I18n.t("administratio.caisse.title")
+    assert_redirected_to "/app/administratif/caisse?exercice=#{Date.current.year}&structure_id=#{Structure.default_for(@hub).id}"
   end
 
   test "enregistrer un mouvement de sortie décrémente le solde de la caisse" do
@@ -54,16 +54,6 @@ class AdministratioFinancesTest < ActionDispatch::IntegrationTest
     end
   end
 
-  test "le grand livre liste les mouvements du hub" do
-    caisse = CashAccount.caisse_for(@hub)
-    caisse.transactions.create!(date: Date.current, amount_euros: "10", direction: "in", counterpart: "Don Alice")
-    get administratio_transactions_path
-    assert_response :success
-    assert_select "[data-testid=movements-table]"
-    assert_match "Don Alice", response.body
-    assert_select "h1", text: I18n.t("administratio.transactions.title")
-  end
-
   test "éditer un mouvement met à jour son montant et son sens" do
     caisse = CashAccount.caisse_for(@hub)
     tx = caisse.transactions.create!(date: Date.current, amount_euros: "50", direction: "out")
@@ -81,15 +71,6 @@ class AdministratioFinancesTest < ActionDispatch::IntegrationTest
     assert_difference -> { caisse.transactions.count }, -1 do
       delete administratio_transaction_path(tx), params: { deletion_reason: "Saisi sur le mauvais compte" }
     end
-  end
-
-  test "isolation hub : les mouvements d'un autre hub ne fuient pas" do
-    other = hubs(:catalunya)
-    other_caisse = CashAccount.caisse_for(other)
-    other_caisse.transactions.create!(date: Date.current, amount_euros: "999", direction: "in", counterpart: "SECRET-CATALUNYA")
-    get administratio_transactions_path
-    assert_response :success
-    assert_no_match "SECRET-CATALUNYA", response.body
   end
 
   test "isolation hub : éditer le mouvement d'un autre hub → 404" do

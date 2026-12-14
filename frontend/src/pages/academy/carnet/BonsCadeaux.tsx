@@ -22,8 +22,8 @@ import { bouton, CadreAcademy, carte, focus, useLentille } from "../CadreAcademy
 // dont l'envoi est programmé peut partir tout de suite ; un bon sans place
 // utilisée peut s'annuler.
 
-const champ = `min-h-11 w-full rounded-xl border border-loam-900/20 bg-white px-3 text-[15px] text-loam-900 ${focus}`;
-const etiquette = "text-sm font-bold text-loam-800";
+const champ = `min-h-11 w-full rounded-xl border border-filet-champ bg-white px-3 text-[15px] text-encre ${focus}`;
+const etiquette = "text-sm font-bold text-encre";
 
 const euros = (cents: number) =>
   new Intl.NumberFormat("fr-BE", { style: "currency", currency: "EUR", minimumFractionDigits: cents % 100 === 0 ? 0 : 2 }).format(cents / 100);
@@ -32,12 +32,12 @@ const moment = (iso: string) =>
   new Intl.DateTimeFormat("fr-BE", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }).format(new Date(iso));
 
 const TEINTES: Record<string, string> = {
-  pending: "bg-loam-100 text-loam-700 ring-loam-200",
-  scheduled: "bg-brand-50 text-brand-700 ring-brand-100",
-  valid: "bg-success-50 text-success-700 ring-success-100",
-  used: "bg-feuille-50 text-feuille-700 ring-feuille-200",
-  expired: "bg-loam-100 text-loam-600 ring-loam-200",
-  cancelled: "bg-loam-100 text-loam-600 ring-loam-200",
+  pending: "bg-encre/7 text-encre-douce ring-encre/10",
+  scheduled: "bg-tuile-lavande text-encre-douce ring-prune/20",
+  valid: "bg-tuile-pousse text-ton-succes ring-ton-succes/20",
+  used: "bg-tuile-pousse text-ton-succes ring-ton-succes/20",
+  expired: "bg-encre/7 text-texte-discret ring-encre/10",
+  cancelled: "bg-encre/7 text-texte-discret ring-encre/10",
 };
 
 const messageErreur = (e: unknown) => {
@@ -66,7 +66,7 @@ export function BonsCadeaux() {
     >
       {(d) => (
         <>
-          <p role="status" className="m-0 font-bold text-loam-800 empty:sr-only">
+          <p role="status" className="m-0 font-bold text-encre empty:sr-only">
             {annonce}
           </p>
           <Totaux d={d} />
@@ -87,7 +87,7 @@ function LienPublic({ url, annoncer }: { url: string; annoncer: (t: string) => v
   };
   return (
     <span className="flex flex-wrap items-center gap-2">
-      <a href={url} target="_blank" rel="noreferrer" className={`${bouton} bg-white text-loam-900 ring-1 ring-inset ring-loam-900/15`} data-testid="voir-page-achat">
+      <a href={url} target="_blank" rel="noreferrer" className={`${bouton} bg-white text-encre ring-1 ring-inset ring-filet-champ`} data-testid="voir-page-achat">
         Voir la page d'achat
       </a>
       <button type="button" onClick={copier} className={`${bouton} bg-encre text-white`} data-testid="copier-lien">
@@ -109,8 +109,8 @@ function Totaux({ d }: { d: Donnees }) {
     <dl className="m-0 grid grid-cols-2 gap-3 sm:grid-cols-4" data-testid="totaux">
       {cases.map((c) => (
         <div key={c.libelle} className={`${carte} px-5 py-4`}>
-          <dt className="text-sm text-loam-600">{c.libelle}</dt>
-          <dd className="m-0 mt-1 text-2xl font-black tabular-nums text-loam-900">{c.valeur}</dd>
+          <dt className="text-sm text-texte-discret">{c.libelle}</dt>
+          <dd className="m-0 mt-1 text-2xl font-black tabular-nums text-encre">{c.valeur}</dd>
         </div>
       ))}
     </dl>
@@ -130,7 +130,7 @@ function Types({ d, annoncer }: { d: Donnees; annoncer: (t: string) => void }) {
   return (
     <section aria-labelledby="bons-en-vente" className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 id="bons-en-vente" className="m-0 text-lg font-bold text-loam-900">
+        <h2 id="bons-en-vente" className="m-0 text-lg font-bold text-encre">
           Les bons en vente
         </h2>
         {edition !== "nouveau" && (
@@ -149,11 +149,11 @@ function Types({ d, annoncer }: { d: Donnees; annoncer: (t: string) => void }) {
       </div>
       {edition === "nouveau" && <FormulaireType d={d} onFini={(t) => { annoncer(t); fermer(); }} onAnnuler={fermer} />}
       {d.types.length === 0 && edition !== "nouveau" ? (
-        <p className="m-0 rounded-xl border border-dashed border-loam-900/20 px-4 py-6 text-center text-loam-700" data-testid="types-vide">
+        <p className="m-0 rounded-xl border border-dashed border-filet-champ px-4 py-6 text-center text-encre-douce" data-testid="types-vide">
           Aucun bon en vente. Crée un type de bon, par exemple une place à une Semisto Experience au choix.
         </p>
       ) : (
-        <ul className={`${carte} m-0 list-none divide-y divide-loam-900/5 overflow-hidden p-0`} data-testid="types">
+        <ul className={`${carte} m-0 list-none divide-y divide-encre/5 overflow-hidden p-0`} data-testid="types">
           {d.types.map((t) =>
             edition === t.id ? (
               <li key={t.id} className="p-5">
@@ -178,27 +178,27 @@ function LigneType({ t, annoncer, onModifier }: { t: TypeDeBon; annoncer: (t: st
     <li className="flex flex-wrap items-center gap-x-4 gap-y-2 px-5 py-3.5" data-testid="type">
       <span className="min-w-0 flex-1 basis-60">
         <span className="flex flex-wrap items-center gap-2">
-          <span className={`font-bold ${t.actif ? "text-loam-900" : "text-loam-500"}`}>{t.nom}</span>
-          {t.duo && <span className="rounded-full bg-feuille-50 px-2 py-0.5 text-xs font-semibold text-feuille-700 ring-1 ring-inset ring-feuille-200">Duo possible</span>}
-          {!t.actif && <span className="rounded-full bg-loam-100 px-2 py-0.5 text-xs font-semibold text-loam-700 ring-1 ring-inset ring-loam-200">Pas en vente</span>}
+          <span className={`font-bold ${t.actif ? "text-encre" : "text-texte-discret"}`}>{t.nom}</span>
+          {t.duo && <span className="rounded-full bg-tuile-pousse px-2 py-0.5 text-xs font-semibold text-ton-succes ring-1 ring-inset ring-ton-succes/20">Duo possible</span>}
+          {!t.actif && <span className="rounded-full bg-encre/7 px-2 py-0.5 text-xs font-semibold text-encre-douce ring-1 ring-inset ring-encre/10">Pas en vente</span>}
         </span>
-        <span className="mt-0.5 block text-sm text-loam-700">
+        <span className="mt-0.5 block text-sm text-encre-douce">
           Valable pour toute activité « {t.type_activite} » · TVA {t.taux_tva} %
         </span>
       </span>
-      <span className="text-lg font-black tabular-nums text-loam-900">
-        {euros(t.prix_cents)} <span className="text-sm font-normal text-loam-600">la place</span>
+      <span className="text-lg font-black tabular-nums text-encre">
+        {euros(t.prix_cents)} <span className="text-sm font-normal text-texte-discret">la place</span>
         {t.duo && t.prix_duo_cents != null && (
-          <span className="block text-right text-sm font-semibold text-feuille-700">
-            {euros(t.prix_duo_cents)} <span className="font-normal text-loam-600">le duo</span>
+          <span className="block text-right text-sm font-semibold text-ton-succes">
+            {euros(t.prix_duo_cents)} <span className="font-normal text-texte-discret">le duo</span>
           </span>
         )}
       </span>
       <span className="flex items-center gap-2">
-        <button type="button" className={`${bouton} bg-white text-loam-900 ring-1 ring-inset ring-loam-900/15`} onClick={(e) => onModifier(e.currentTarget)}>
+        <button type="button" className={`${bouton} bg-white text-encre ring-1 ring-inset ring-filet-champ`} onClick={(e) => onModifier(e.currentTarget)}>
           Modifier <span className="sr-only">{t.nom}</span>
         </button>
-        <button ref={bouton2} type="button" className={`${bouton} text-danger-700`} onClick={() => setConfirme(true)}>
+        <button ref={bouton2} type="button" className={`${bouton} text-alerte`} onClick={() => setConfirme(true)}>
           Supprimer <span className="sr-only">{t.nom}</span>
         </button>
       </span>
@@ -226,7 +226,7 @@ function LigneType({ t, annoncer, onModifier }: { t: TypeDeBon; annoncer: (t: st
         </div>
       )}
       {erreur && (
-        <p role="alert" className="m-0 basis-full text-sm font-bold text-danger-700">
+        <p role="alert" className="m-0 basis-full text-sm font-bold text-alerte">
           {erreur}
         </p>
       )}
@@ -307,7 +307,7 @@ function FormulaireType({ d, type, onFini, onAnnuler }: { d: Donnees; type?: Typ
         <textarea className={`${champ} min-h-20 py-2`} maxLength={600} value={champs.description} onChange={(e) => pose("description", e.target.value)} placeholder="Une journée au choix dans la forêt comestible de Naninne." />
       </label>
       <div className="flex flex-wrap gap-x-6 gap-y-2">
-        <label className="inline-flex min-h-11 items-center gap-2 text-[15px] text-loam-800">
+        <label className="inline-flex min-h-11 items-center gap-2 text-[15px] text-encre">
           <input type="checkbox" className="h-5 w-5" checked={champs.duo} onChange={(e) => pose("duo", e.target.checked)} />
           Proposer aussi le duo (deux places)
         </label>
@@ -317,18 +317,18 @@ function FormulaireType({ d, type, onFini, onAnnuler }: { d: Donnees; type?: Typ
             <input className={`${champ} w-40`} required inputMode="decimal" value={champs.duo_price_euros} onChange={(e) => pose("duo_price_euros", e.target.value)} placeholder="90" data-testid="prix-duo" />
           </label>
         )}
-        <label className="inline-flex min-h-11 items-center gap-2 text-[15px] text-loam-800">
+        <label className="inline-flex min-h-11 items-center gap-2 text-[15px] text-encre">
           <input type="checkbox" className="h-5 w-5" checked={champs.active} onChange={(e) => pose("active", e.target.checked)} />
           En vente sur la page d'achat
         </label>
       </div>
       {erreur && (
-        <p role="alert" className="m-0 text-sm font-bold text-danger-700">
+        <p role="alert" className="m-0 text-sm font-bold text-alerte">
           {erreur}
         </p>
       )}
       <div className="flex flex-wrap justify-end gap-2">
-        <button type="button" onClick={onAnnuler} className={`${bouton} text-loam-800`}>
+        <button type="button" onClick={onAnnuler} className={`${bouton} text-encre`}>
           Annuler
         </button>
         <button type="submit" aria-disabled={enregistrer.isPending} className={`${bouton} bg-encre text-white`}>
@@ -344,18 +344,18 @@ function FormulaireType({ d, type, onFini, onAnnuler }: { d: Donnees; type?: Typ
 function Vendus({ d, annoncer }: { d: Donnees; annoncer: (t: string) => void }) {
   return (
     <section aria-labelledby="bons-vendus" className="flex flex-col gap-3">
-      <h2 id="bons-vendus" className="m-0 text-lg font-bold text-loam-900">
+      <h2 id="bons-vendus" className="m-0 text-lg font-bold text-encre">
         Les bons vendus
       </h2>
       {d.bons.length === 0 ? (
-        <p className="m-0 rounded-xl border border-dashed border-loam-900/20 px-4 py-6 text-center text-loam-700" data-testid="bons-vide">
+        <p className="m-0 rounded-xl border border-dashed border-filet-champ px-4 py-6 text-center text-encre-douce" data-testid="bons-vide">
           Aucun bon vendu pour l'instant. Partage le lien de la page d'achat sur le site, la newsletter ou les réseaux.
         </p>
       ) : (
         <div className={`${carte} overflow-x-auto`}>
           <table className="w-full min-w-[56rem] border-collapse text-left text-sm" data-testid="bons">
-            <thead className="text-xs uppercase tracking-wide text-loam-600">
-              <tr className="border-b border-loam-900/10">
+            <thead className="text-xs uppercase tracking-wide text-texte-discret">
+              <tr className="border-b border-encre/10">
                 <th scope="col" className="px-4 py-3 font-semibold">Acheté le</th>
                 <th scope="col" className="px-4 py-3 font-semibold">Bon</th>
                 <th scope="col" className="px-4 py-3 font-semibold">Offert par</th>
@@ -366,7 +366,7 @@ function Vendus({ d, annoncer }: { d: Donnees; annoncer: (t: string) => void }) 
                 <th scope="col" className="px-4 py-3"><span className="sr-only">Gestes</span></th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-loam-900/5">
+            <tbody className="divide-y divide-encre/5">
               {d.bons.map((b) => (
                 <LigneBon key={b.id} b={b} annoncer={annoncer} />
               ))}
@@ -397,36 +397,36 @@ function LigneBon({ b, annoncer }: { b: Bon; annoncer: (t: string) => void }) {
 
   return (
     <tr className="align-top" data-testid="bon">
-      <td className="whitespace-nowrap px-4 py-3 tabular-nums text-loam-700">{jour(b.achete_le)}</td>
+      <td className="whitespace-nowrap px-4 py-3 tabular-nums text-encre-douce">{jour(b.achete_le)}</td>
       <td className="px-4 py-3">
-        <span className="block font-bold text-loam-900">{b.type}</span>
-        <span className="block font-mono text-xs tracking-wide text-loam-600">{b.code}</span>
+        <span className="block font-bold text-encre">{b.type}</span>
+        <span className="block font-mono text-xs tracking-wide text-texte-discret">{b.code}</span>
       </td>
       <td className="px-4 py-3">
-        <span className="block text-loam-900">{b.acheteur}</span>
-        <span className="block break-all text-xs text-loam-600">{b.acheteur_email}</span>
+        <span className="block text-encre">{b.acheteur}</span>
+        <span className="block break-all text-xs text-texte-discret">{b.acheteur_email}</span>
       </td>
       <td className="px-4 py-3">
-        <span className="block text-loam-900">{b.beneficiaire}</span>
-        <span className="block break-all text-xs text-loam-600">{b.envoi === "buyer" ? "Remis par l'acheteur·euse" : b.beneficiaire_email}</span>
+        <span className="block text-encre">{b.beneficiaire}</span>
+        <span className="block break-all text-xs text-texte-discret">{b.envoi === "buyer" ? "Remis par l'acheteur·euse" : b.beneficiaire_email}</span>
       </td>
-      <td className="whitespace-nowrap px-4 py-3 text-right tabular-nums text-loam-900">
+      <td className="whitespace-nowrap px-4 py-3 text-right tabular-nums text-encre">
         {b.places_utilisees} / {b.places}
-        {b.places === 2 && <span className="block text-xs text-loam-600">duo</span>}
+        {b.places === 2 && <span className="block text-xs text-texte-discret">duo</span>}
       </td>
-      <td className="whitespace-nowrap px-4 py-3 text-right tabular-nums text-loam-900">{euros(b.montant_cents)}</td>
+      <td className="whitespace-nowrap px-4 py-3 text-right tabular-nums text-encre">{euros(b.montant_cents)}</td>
       <td className="px-4 py-3">
         <span className={`inline-block whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-semibold ring-1 ring-inset ${TEINTES[b.etat] ?? TEINTES.pending}`} data-testid="bon-etat">
           {b.etat_libelle}
         </span>
-        {detailEtat && <span className="mt-1 block text-xs text-loam-600">{detailEtat}</span>}
+        {detailEtat && <span className="mt-1 block text-xs text-texte-discret">{detailEtat}</span>}
       </td>
       <td className="px-4 py-3 text-right">
         <span className="flex flex-col items-end gap-1">
           {b.etat === "scheduled" && (
             <button
               type="button"
-              className={`${bouton} min-h-9 bg-white px-3 text-sm text-loam-900 ring-1 ring-inset ring-loam-900/15`}
+              className={`${bouton} min-h-9 bg-white px-3 text-sm text-encre ring-1 ring-inset ring-filet-champ`}
               aria-disabled={envoyer.isPending}
               onClick={() =>
                 envoyer.mutate(b.id, {
@@ -439,7 +439,7 @@ function LigneBon({ b, annoncer }: { b: Bon; annoncer: (t: string) => void }) {
             </button>
           )}
           {annulable && !confirme && (
-            <button ref={gesteAnnuler} type="button" className={`${bouton} min-h-9 px-3 text-sm text-danger-700`} onClick={() => setConfirme(true)}>
+            <button ref={gesteAnnuler} type="button" className={`${bouton} min-h-9 px-3 text-sm text-alerte`} onClick={() => setConfirme(true)}>
               Annuler le bon
             </button>
           )}
@@ -464,7 +464,7 @@ function LigneBon({ b, annoncer }: { b: Bon; annoncer: (t: string) => void }) {
             />
           )}
           {erreur && (
-            <span role="alert" className="text-xs font-bold text-danger-700">
+            <span role="alert" className="text-xs font-bold text-alerte">
               {erreur}
             </span>
           )}

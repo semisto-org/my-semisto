@@ -12,7 +12,7 @@
 <nav class="mt-8 flex flex-wrap gap-2" data-testid="everything-launcher"
      aria-label="<%= t("nav.everything") %>">
   <% @screens.each do |key| %>
-    <%= link_to send("everything_#{key}_path"), class: "tn-launch-card",
+    <%= link_to send("everything_#{key}_path", ancienne: params[:ancienne].presence), class: "tn-launch-card",
           data: { testid: "everything-card-#{key}" } do %>
       <span class="tn-launch-card__icon" aria-hidden="true">
         <%= nav_icon(EverythingController::SCREEN_ICON.fetch(key), size: 29, css: "text-brand-600") %>

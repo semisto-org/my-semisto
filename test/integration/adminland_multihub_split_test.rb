@@ -95,10 +95,13 @@ class AdminlandMultihubSplitTest < ActionDispatch::IntegrationTest
     Membership.find_or_create_by!(user: @admin, hub: @autre_hub) { |m| m.role = "admin" }
 
     connecte @admin, @hub
-    get hub_settings_projects_path
+    # La liste des projets est en React (la page v1 redirige) : c'est l'API qu'elle lit.
+    get "/api/v1/my/hub/reglages/projets"
     assert_response :success
-    assert_match ici.name, response.body
-    assert_no_match(/#{etranger.name}/, response.body, "aucune donnée d'un autre hub ne fuit")
+    p = JSON.parse(response.body)["hub_reglages_projets"]
+    noms = (p["ouverts"] + p["invitation"] + p["archives"]).map { |x| x["nom"] }
+    assert_includes noms, ici.name
+    assert_not_includes noms, etranger.name, "aucune donnée d'un autre hub ne fuit"
   end
 
   # ── Le tri, et les liens ───────────────────────────────────────────────────
@@ -114,7 +117,7 @@ class AdminlandMultihubSplitTest < ActionDispatch::IntegrationTest
 
   test "le tableau de bord des Paramètres du hub mène à tout ce qui est descendu" do
     connecte @admin
-    get hub_settings_root_path
+    get hub_settings_root_path(ancienne: 1)
     assert_response :success
 
     { "hub-settings-projects-link" => "/app/hub/reglages/projets",
@@ -139,7 +142,7 @@ class AdminlandMultihubSplitTest < ActionDispatch::IntegrationTest
                    /adminland/message_categories /adminland/reassignments/new
                    /adminland/exports /adminland/groups /hub_settings/nova_usage]
 
-    [ root_path, hub_settings_root_path ].each do |page|
+    [ root_path(ancienne: 1), hub_settings_root_path(ancienne: 1) ].each do |page|
       get page
       assert_response :success
       disparues.each do |morte|
@@ -163,7 +166,7 @@ class AdminlandMultihubSplitTest < ActionDispatch::IntegrationTest
 
   test "people_merges reste dans Adminland — un User est GLOBAL" do
     connecte @admin
-    get adminland_new_people_merge_path
+    get adminland_new_people_merge_path(ancienne: 1)
     assert_response :success
     src = Rails.root.join("app/controllers/adminland/base_controller.rb").read
     assert_match(/people_merges/, src, "la raison de le garder ici doit être écrite")

@@ -15,7 +15,7 @@ class NetworkDoorTest < ApplicationSystemTestCase
 
   test "la porte, le journal et le bandeau" do
     sign_in_as @superadmin
-    visit root_path
+    visit root_path(ancienne: 1)
 
     # ── La porte, en DEUX pièces depuis #888 ──────────────────────────────
     #
@@ -73,7 +73,7 @@ class NetworkDoorTest < ApplicationSystemTestCase
     # hub, DÉLIBÉRÉMENT. Une assertion sur le menu de saut mesurait donc l'écran
     # d'arrivée, qui n'est pas le sujet, et passait par chance selon la
     # redirection. (Elle a rougi une fois sur deux au banc du 2026-08-27.)
-    visit root_path
+    visit root_path(ancienne: 1)
     assert_no_selector "[data-testid=impersonation-banner]", wait: 10
   end
 

@@ -23,7 +23,7 @@ class ProjectMembersBlockTest < ActionDispatch::IntegrationTest
   end
 
   test "la page projet ne montre plus ses membres une seconde fois" do
-    get project_path(@project)
+    get project_path(@project, ancienne: 1)
     assert_response :success
     # Le bloc du corps et ses trois affordances ont quitté cet écran…
     assert_select "[data-testid=project-members]", 0
@@ -34,7 +34,7 @@ class ProjectMembersBlockTest < ActionDispatch::IntegrationTest
   end
 
   test "la barre permanente reste LE chemin vers « Qui participe »" do
-    get project_path(@project)
+    get project_path(@project, ancienne: 1)
     assert_response :success
     lien = css_select("[data-testid=pt-project-people]").sole
     assert_equal project_people_path(@project), lien["href"]

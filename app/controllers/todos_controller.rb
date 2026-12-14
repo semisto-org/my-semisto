@@ -2,6 +2,12 @@ class TodosController < ApplicationController
   include TodoLineFrame
 
   before_action :require_hub
+
+  # 2e relecture #292 : un assigné qui ne voit pas le projet est refusé avant
+  # toute écriture (l'écran n'offre que `assignable_users` ; ceci tient le forgé).
+  rescue_from TodoComposer::NotProjectMembers do
+    redirect_back fallback_location: root_path, alert: t("flash.todos.assignees_not_members")
+  end
   after_action :poser_avertissement_absence, only: %i[create update bulk]
 
   # #598 — le formulaire de création porte désormais les MÊMES champs que la page
@@ -172,6 +178,10 @@ class TodosController < ApplicationController
   # Page tâche (design « Projet et homepage ») : détails éditables + sous-tâches + commentaires.
   def show
     @todo = visible_recording!("Todo", params[:id])
+    # La page d'une tâche vit dans l'app React (`RedirectionReact`), sauf pour une session Academy, une tâche que
+    # l'écran React ne lit pas (sous-tâche d'une carte, second outil Tâches), la prise d'identité et `?ancienne=1`.
+    return if redirige_outil_vers_react(@todo)
+
     @subtasks = @todo.children.where(recordable_type: "Todo").active.order(:position, :created_at)
     @comments = @todo.comments.includes(:recordable, :creator).order(:created_at)
     @members = @todo.bucket.people_candidates # #876 — jamais Nova, jamais vide

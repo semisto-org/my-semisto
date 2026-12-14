@@ -15,15 +15,15 @@ class Administratio::ProductsController < Administratio::BaseController
   before_action :set_product, only: %i[edit update destroy champ]
 
   def index
-    scope = current_hub.shop_products.ordered
-    @count = scope.count
-    @products = scope.to_a
-    @stock_total = @products.sum(&:stock_quantity)
-    @value_total = @products.sum { |p| p.price_cents.to_i * [ p.stock_quantity.to_i, 0 ].max }
-    @piece = current_hub.shop_products.find_by(id: params[:piece]) if params[:piece].present?
+    # La liste est en React (`/app/administratif/produits`) ; le produit ouvert est un produit du hub.
+    redirige_vers_react(piece: current_hub.shop_products.find_by(id: params[:piece])&.id)
   end
 
+  # « Nouveau produit » est le tiroir de la liste React (`?piece=nouveau`). Un échec de `create` rend toujours le
+  # formulaire v1.
   def new
+    return if !turbo_frame_request? && redirige_vers_react
+
     @product = current_hub.shop_products.new(vat_rate: current_hub.default_vat_rate, active: true, stock_kind: "owned")
   end
 
@@ -35,7 +35,10 @@ class Administratio::ProductsController < Administratio::BaseController
     render :new, status: :unprocessable_entity
   end
 
-  def edit; end
+  # « Modifier » est le tiroir du produit (`?piece=`) ; le panneau (Turbo Frame) reste servi.
+  def edit
+    redirige_vers_react(id: @product.id) unless turbo_frame_request?
+  end
 
   def update
     @product.update!(product_params)

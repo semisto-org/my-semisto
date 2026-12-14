@@ -13,7 +13,7 @@ class ScheduleLogisticsTest < ApplicationSystemTestCase
 
   test "the event composer exposes a logistics section" do
     sign_in_as @user
-    visit new_schedule_schedule_entry_path(@schedule)
+    visit new_schedule_schedule_entry_path(@schedule, ancienne: 1)
     assert_selector "[data-testid=logistics-section]"
     # Ouvrir la section <details> (clic summary peu fiable sous selenium → open=true).
     page.execute_script("document.querySelector('[data-testid=\"logistics-section\"]').open = true")

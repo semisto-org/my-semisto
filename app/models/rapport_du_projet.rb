@@ -1,6 +1,7 @@
 # v2 : l'onglet « Reporting » d'un projet (`ReportingController#show` en v1),
-# pour l'app React. En LECTURE : la saisie de temps et le rapport d'un projet
-# de design restent sur l'écran v1.
+# pour l'app React. En LECTURE : la saisie de temps ouvre « Mes heures » réglé
+# sur le projet, et le rapport d'un projet de design a son propre écran
+# (`RapportDesignDuProjet`). La page v1 redirige ici (`RedirectionReact`).
 #
 # La porte est celle de l'écran v1 : `Project.readable_in_hub` (tout membre du
 # hub lit le reporting d'un projet, sauf la corbeille, les gabarits et les

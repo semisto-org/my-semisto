@@ -129,6 +129,17 @@ describe("Marketplace listing form", () => {
     await waitFor(() => expect(screen.getByTestId("message-navigation")).toHaveTextContent("C'est en ligne."));
   });
 
+  it("the kind of the address (v1 /marketplace/new?kind=) is the starting kind; an unknown one is ignored", async () => {
+    stub();
+    renderPage("/marketplace/new?kind=rental");
+    await screen.findByTestId("marketplace-form");
+    expect(within(form()).getByRole("radio", { name: "Location" })).toBeChecked();
+    cleanup();
+    renderPage("/marketplace/new?kind=nope");
+    await screen.findByTestId("marketplace-form");
+    expect(within(form()).getByRole("radio", { name: "Location" })).not.toBeChecked();
+  });
+
   it("a rental has no unit, unlimited has no stock, online has no place, as in v1", async () => {
     const sent = stub();
     renderPage();

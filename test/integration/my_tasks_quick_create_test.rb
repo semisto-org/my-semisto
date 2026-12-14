@@ -187,7 +187,8 @@ class MyTasksQuickCreateTest < ActionDispatch::IntegrationTest
   test "depuis la page pleine, la création revient sur la page avec un toast" do
     creer({ title: "Arroser", destination: "reminder" }, popup: false)
     assert_redirected_to my_tasks_path(quick_destination: "reminder")
-    follow_redirect!
+    # La page v1, lue en `?ancienne=1` : sans elle, le même chemin mène à l'écran React (le toast y passe aussi).
+    get my_tasks_path(ancienne: 1, quick_destination: "reminder")
     assert_select "[data-testid=my-reminder]", text: /Arroser/
     assert_match "Rappel ajouté.", response.body
   end

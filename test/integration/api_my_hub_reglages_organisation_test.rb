@@ -36,6 +36,18 @@ class ApiMyHubReglagesOrganisationTest < ActionDispatch::IntegrationTest
     assert_equal "/app/hub/reglages/types-reunion", entrees["types_reunion"]
   end
 
+  test "la tuile des catégories financières : l'écran complet de l'Administratif avec la lentille administratio, l'écran des Réglages sans elle" do
+    InterfaceGrant.where(user: @admin, interface: "administratio", hub: @hub).delete_all
+    get "#{BASE}/poles"
+    entrees = corps["hub_reglages_poles"]["navigation"].flat_map { |g| g["entrees"] }.to_h { |e| [ e["cle"], e["url"] ] }
+    assert_equal "/app/hub/reglages/categories-financieres", entrees["finance_categories"]
+
+    InterfaceGrant.create!(user: @admin, interface: "administratio", hub: @hub, granted_by: @admin)
+    get "#{BASE}/poles"
+    entrees = corps["hub_reglages_poles"]["navigation"].flat_map { |g| g["entrees"] }.to_h { |e| [ e["cle"], e["url"] ] }
+    assert_equal "/app/administratif/categories", entrees["finance_categories"]
+  end
+
   test "Pôles : créés d'office, avec leurs règles et ce qui se retire" do
     get "#{BASE}/poles"
     assert_response :success
@@ -81,6 +93,66 @@ class ApiMyHubReglagesOrganisationTest < ActionDispatch::IntegrationTest
     assert outils["campfire"]["consequence"].present?
     assert_equal false, outils["palette"]["basculable"]
     assert_nil outils["palette"]["projets"]
+  end
+
+  # Les règles que portait la page v1 des outils (`hub_settings_tools_test`), lues sur ce que
+  # l'écran React affiche : le nom d'origine de chaque type, la bascule et son compteur d'usage
+  # pour les types basculables seulement, la conséquence qui déborde du projet quand il y en a une.
+  test "Outils : nom d'origine partout, bascule et compteur pour les basculables, conséquences nommées" do
+    projet = Project.create!(hub: @hub, name: "Verger", kind: "circle", creator: @admin)
+    projet.install_tool!(kind: "card_table", creator: @admin)
+    @hub.rename_tool!("campfire", "Le feu de camp")
+
+    get "#{BASE}/outils"
+    outils = corps["hub_reglages_outils"]["outils"].index_by { |o| o["cle"] }
+
+    Tool::KINDS.each do |kind|
+      assert_equal @hub.default_tool_name_for(kind), outils[kind]["nom_defaut"], "nom d'origine de #{kind}"
+    end
+    assert_equal "Le feu de camp", outils["campfire"]["nom_personnalise"], "le nom personnalisé revient dans le champ"
+    assert_nil outils["vault"]["nom_personnalise"]
+
+    Tool.togglable_kinds.each do |kind|
+      assert_equal true, outils[kind]["basculable"], "bascule manquante pour #{kind}"
+      assert_kind_of Integer, outils[kind]["projets"], "compteur manquant pour #{kind}"
+    end
+    Tool::UNINSTALLABLE_KINDS.each do |kind|
+      assert_equal false, outils[kind]["basculable"], "#{kind} ne porte pas de bascule"
+      assert_nil outils[kind]["projets"]
+    end
+
+    attendu = @hub.projects_using_tool_counts.fetch("card_table", 0)
+    assert attendu.positive?, "le projet qu'on vient d'outiller doit compter"
+    assert_equal attendu, outils["card_table"]["projets"]
+
+    assert outils["schedule"]["consequence"].present?
+    assert outils["campfire"]["consequence"].present?
+    assert_nil outils["card_table"]["consequence"], "un outil sans conséquence hors projet n'en invente pas"
+    assert_equal true, outils["card_table"]["actif"], "card_table est actif par défaut"
+  end
+
+  test "Catégories financières : la liste ordonnée du hub, avec le côté et l'état, sans la lentille administratio" do
+    InterfaceGrant.where(user: @admin, interface: "administratio", hub: @hub).delete_all
+    @hub.finance_categories.destroy_all
+    @hub.add_finance_category!(label: "Loyer", kind: "expense")
+    desactivee = @hub.add_finance_category!(label: "Ventes de plants", kind: "revenue")
+    desactivee.update!(enabled: false)
+    @autre_hub.add_finance_category!(label: "Catégorie de l'autre hub", kind: "both")
+
+    get "#{BASE}/categories-financieres"
+    assert_response :success
+    c = corps["hub_reglages_categories_financieres"]
+    assert_equal [ [ "Loyer", "expense" ], [ "Ventes de plants", "revenue" ] ], c["categories"].map { |x| [ x["libelle"], x["cote"] ] }
+    assert_equal [ true, false ], c["categories"].map { |x| x["actif"] }
+    assert_equal FinanceCategory::KINDS, c["cotes"]
+    assert_equal "/app/hub/reglages/categories-financieres", c["navigation"].flat_map { |g| g["entrees"] }.find { |e| e["cle"] == "finance_categories" }["url"]
+  end
+
+  test "Catégories financières : un membre non admin a un 403, et les écritures restent celles de /hub_settings" do
+    sign_in_as users(:two)
+    post switch_hub_path(@hub)
+    get "#{BASE}/categories-financieres"
+    assert_response :forbidden
   end
 
   test "Catégories de messages : la liste du hub et les cinq d'origine" do

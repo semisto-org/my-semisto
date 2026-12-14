@@ -5,6 +5,12 @@
 #
 # `lecture` dit que la personne ne fait que LIRE la session (projet ouvert au
 # hub, pas membre) : l'écran n'offre alors aucun geste, comme la v1.
+#
+# Le même JSON sert la liste d'un outil Participants posé sur un projet qui n'est PAS
+# une session Academy (`GET /api/v1/my/participant_lists/:id`, ancien outil que la v2
+# ne sait plus poser) : `outil` y dit le projet, et tout ce qui est propre à une session
+# (parcours, type, dates, onglets, prix, lien d'inscription publique, e-mails prévus)
+# sort neutre ; les fiches mènent à `/app/projets/:projet/participants/:liste/inscriptions/:id`.
 class AcademySessionResource
   include Alba::Resource
 
@@ -14,9 +20,10 @@ class AcademySessionResource
 
   attribute(:id) { |p| p.list.id }
   attribute(:lecture) { |p| params[:lecture] ? true : false }
-  attribute(:session) { |p| self.class.session(p) }
-  attribute(:onglets) { |p| self.class.onglets(p, params[:lecture]) }
-  attribute(:reglages) { |p| params[:lecture] ? nil : "/app/academy/sessions/#{p.list.id}/reglages" }
+  attribute(:outil) { |p| self.class.outil(p) }
+  attribute(:session) { |p| p.activity.academy? ? self.class.session(p) : self.class.session_sans_parcours(p) }
+  attribute(:onglets) { |p| p.activity.academy? ? self.class.onglets(p, params[:lecture]) : [] }
+  attribute(:reglages) { |p| params[:lecture] || !p.activity.academy? ? nil : "/app/academy/sessions/#{p.list.id}/reglages" }
 
   attribute :places do |p|
     capacite = p.capacite
@@ -37,7 +44,7 @@ class AcademySessionResource
       tva: tva.positive? ? tva.to_f : nil,
       autres_tarifs: [ p.categories.size - 1, 0 ].max,
       packs: p.packs,
-      modifier: params[:lecture] ? nil : "/app/academy/sessions/#{p.list.id}/prix"
+      modifier: params[:lecture] || !p.activity.academy? ? nil : "/app/academy/sessions/#{p.list.id}/prix"
     }
   end
 
@@ -79,6 +86,10 @@ class AcademySessionResource
   end
 
   attribute :inscription_publique do |p|
+    # Un outil Participants hors session n'a ni mode ni lien d'inscription publique : rien n'est lu, rien n'est écrit
+    # (`liste_inscription` pose son jeton à la demande).
+    next { mode: "", mode_libelle: "", lien: nil, apercu: nil } unless p.activity.academy?
+
     mode = p.activity.registration_mode.to_s
     jeton = mode == "open" ? p.liste_inscription&.registration_token.presence : nil
     {
@@ -90,12 +101,29 @@ class AcademySessionResource
   end
 
   attribute :emails_auto do |p|
+    next { prevus: [], url: "" } unless p.activity.academy?
+
     {
       prevus: p.header.upcoming_emails.map do |e|
         { genre: e.kind.to_s, libelle: I18n.t("academio.session.auto_emails.kinds.#{e.kind}"), date: e.date.iso8601 }
       end,
       url: "/app/academy/sessions/#{p.list.id}/emails"
     }
+  end
+
+  # Le projet d'un outil Participants hors session (null pour une session Academy).
+  def self.outil(page)
+    a = page.activity
+    return nil if a.academy?
+
+    { projet: { id: a.id, nom: a.name }, titre: page.list.title.presence || I18n.t("academio.participants_title") }
+  end
+
+  # Un projet qui n'est pas une session : rien de ce que l'en-tête d'une session dit (parcours, type, dates, lieu).
+  def self.session_sans_parcours(page)
+    a = page.activity
+    { projet_id: a.id, nom: a.name, parcours: { cle: "", libelle: "" }, type: nil, du: nil, au: nil, lieu: nil,
+      animateurs: [], annulee: false, jour_j: nil }
   end
 
   def self.session(page)
@@ -144,12 +172,13 @@ class AcademySessionResource
 
   def self.lignes(page, recs)
     multiples = page.tarifs_multiples?
-    recs.map { |r| ligne(r, multiples) }
+    academy = page.activity.academy?
+    recs.map { |r| ligne(r, multiples, academy: academy) }
   end
 
   # Une ligne du bureau des inscriptions v1 (`_participant_row`) : qui, où en est
   # l'inscription, où en est l'argent.
-  def self.ligne(rec, tarif_visible)
+  def self.ligne(rec, tarif_visible, academy: true)
     pa = rec.recordable
     contact = pa.contact
     etat = etat_paiement(pa)
@@ -157,7 +186,7 @@ class AcademySessionResource
       id: rec.id,
       participant_id: pa.id,
       nom: contact.display_name,
-      fiche: "/app/academy/sessions/#{rec.parent_id}/registrations/#{rec.id}",
+      fiche: fiche(rec, academy),
       statut: pa.status,
       statut_libelle: I18n.t("academio.participant_status.#{pa.status}", default: pa.status.to_s),
       email: contact.email.presence,
@@ -181,6 +210,13 @@ class AcademySessionResource
       },
       echeancier: echeancier(pa.payment_plan)
     }
+  end
+
+  # La fiche React de l'inscription : celle de la session Academy, ou celle de l'outil Participants d'un autre projet.
+  def self.fiche(rec, academy)
+    return "/app/academy/sessions/#{rec.parent_id}/registrations/#{rec.id}" if academy
+
+    "/app/projets/#{rec.bucket_id}/participants/#{rec.parent_id}/inscriptions/#{rec.id}"
   end
 
   # Le lien de paiement encore payable hors échéancier (`Payment#cancel!` le

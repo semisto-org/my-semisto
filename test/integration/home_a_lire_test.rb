@@ -75,7 +75,7 @@ class HomeALireTest < ActionDispatch::IntegrationTest
   # ── ISC-1328 — la place, et l'absence ──────────────────────────────────────
 
   test "sans rien à lire, la section n'existe PAS — ni titre, ni état vide" do
-    get root_path
+    get root_path(ancienne: 1)
     assert_response :success
     assert_select "[data-testid=home-a-lire]", 0
     assert_no_match(/À lire/, response.body)
@@ -90,7 +90,7 @@ class HomeALireTest < ActionDispatch::IntegrationTest
     projet("Rangé").update!(folder: dossier)
     poster(groupe("Devis serre"))
 
-    get root_path
+    get root_path(ancienne: 1)
     assert_response :success
     assert_select "[data-testid=home-hq-band]", 1
     assert_select "[data-testid=home-a-lire]", 1
@@ -107,7 +107,7 @@ class HomeALireTest < ActionDispatch::IntegrationTest
     assert_nil @hub.hq_project, "prémisse : ce hub n'a pas de QG"
     poster(groupe("Devis serre"))
 
-    get root_path
+    get root_path(ancienne: 1)
     assert_select "[data-testid=home-hq-band]", 0
     assert_select "[data-testid=home-a-lire]", 1
   end
@@ -116,7 +116,7 @@ class HomeALireTest < ActionDispatch::IntegrationTest
     2.times { |i| poster(groupe("Groupe #{i}")) }
     ligne(salon(projet))
 
-    get root_path
+    get root_path(ancienne: 1)
     # 2 conversations + 1 salon = 3 lignes à lire.
     assert_select "[data-testid=home-a-lire]" do
       assert_select "[data-testid=a-lire-ping]", 2
@@ -133,7 +133,7 @@ class HomeALireTest < ActionDispatch::IntegrationTest
     conv = groupe("Devis serre")
     poster(conv, corps: "Tu as vu le devis ?")
 
-    get root_path
+    get root_path(ancienne: 1)
     lien = css_select("[data-testid=a-lire-ping]").sole
     assert_equal Messagerie::Liens.direct(conv), lien["href"]
     assert_nil lien["data-turbo-frame"], "plus de cadre de barre latérale à viser"
@@ -146,7 +146,7 @@ class HomeALireTest < ActionDispatch::IntegrationTest
   test "l'ordre suit le dernier message, et le plafond de huit a sa phrase" do
     10.times { |i| poster(groupe("Groupe #{i}"), corps: "Message #{i}", le: i.minutes.ago) }
 
-    get root_path
+    get root_path(ancienne: 1)
     assert_select "[data-testid=a-lire-ping]", 8
     assert_select "[data-testid=a-lire-pings-autres]", text: /et 2 autres conversations/
     titres = css_select("[data-testid=a-lire-ping]").map { |l| l.to_s[/Groupe \d/] }
@@ -156,7 +156,7 @@ class HomeALireTest < ActionDispatch::IntegrationTest
   test "« et N autres conversations » ouvre la barre — il n'y a pas d'écran /pings" do
     10.times { |i| poster(groupe("Groupe #{i}")) }
 
-    get root_path
+    get root_path(ancienne: 1)
     bouton = css_select("[data-testid=a-lire-pings-autres]").sole
     assert_equal "button", bouton.name, "ce n'est pas une navigation : pas un lien"
     assert_equal "sidebar-launcher#open", bouton["data-action"]
@@ -167,7 +167,7 @@ class HomeALireTest < ActionDispatch::IntegrationTest
   test "dix salons à lire : huit lignes, et le reste en une phrase" do
     10.times { |i| ligne(salon(projet("Chantier #{i}")), corps: "Ligne #{i}", le: i.minutes.ago) }
 
-    get root_path
+    get root_path(ancienne: 1)
     assert_select "[data-testid=a-lire-campfire]", 8
     assert_select "[data-testid=a-lire-salons-autres]", text: /et 2 autres salons/
   end
@@ -184,9 +184,9 @@ class HomeALireTest < ActionDispatch::IntegrationTest
     conversations = 2.times.map { |i| groupe("Groupe #{i}").tap { |c| poster(c) } }
     chat = salon(projet("Avec chat"))
     ligne(chat)
-    get root_path # préchauffage : vues compilées, schéma chargé
+    get root_path(ancienne: 1) # préchauffage : vues compilées, schéma chargé
 
-    avec = compte_requetes { get root_path }
+    avec = compte_requetes { get root_path(ancienne: 1) }
     assert_select "[data-testid=home-a-lire]", 1
 
     # MÊME décor, mais tout est lu : la seule chose qui change entre les deux
@@ -195,8 +195,8 @@ class HomeALireTest < ActionDispatch::IntegrationTest
     # elle donnait 22 requêtes d'écart pour trois lignes.
     conversations.each { |c| c.mark_read_for(@moi) }
     CampfireRead.touch_read(user: @moi, campfire: chat.recordable)
-    get root_path
-    sans_rien = compte_requetes { get root_path }
+    get root_path(ancienne: 1)
+    sans_rien = compte_requetes { get root_path(ancienne: 1) }
     assert_select "[data-testid=home-a-lire]", 0
 
     # 13 mesurées : deux `DISTINCT ON` et leurs préchargements (visages,
@@ -210,13 +210,13 @@ class HomeALireTest < ActionDispatch::IntegrationTest
   test "aucun N+1 sur seize lignes : le coût ne suit pas le nombre de lignes" do
     2.times { |i| poster(groupe("Petit #{i}")) }
     ligne(salon(projet("Petit chat")))
-    get root_path
-    petite = compte_requetes { get root_path }
+    get root_path(ancienne: 1)
+    petite = compte_requetes { get root_path(ancienne: 1) }
 
     6.times { |i| poster(groupe("Encore #{i}")) }
     7.times { |i| ligne(salon(projet("Chat #{i}")), corps: "L#{i}") }
-    get root_path
-    grande = compte_requetes { get root_path }
+    get root_path(ancienne: 1)
+    grande = compte_requetes { get root_path(ancienne: 1) }
 
     assert_select "[data-testid=a-lire-ping]", 8
     assert_select "[data-testid=a-lire-campfire]", 8
@@ -235,11 +235,11 @@ class HomeALireTest < ActionDispatch::IntegrationTest
     [ @moi, @autre ].each { |u| ailleurs.ping_participants.create!(user: u) }
     ailleurs.ping_messages.create!(creator: @autre, body: "Hola")
 
-    get root_path
+    get root_path(ancienne: 1)
     assert_select "[data-testid=home-a-lire]", 0
 
     post switch_hub_path(autre_hub)
-    get root_path
+    get root_path(ancienne: 1)
     assert_select "[data-testid=home-a-lire]", 1
     assert_match "Là-bas", response.body
   end
@@ -250,7 +250,7 @@ class HomeALireTest < ActionDispatch::IntegrationTest
     poster(groupe("Devis serre"))
     ligne(salon(projet))
 
-    get root_path
+    get root_path(ancienne: 1)
     assert_match "À lire", response.body
     assert_no_match(/Unreads/i, response.body)
   end
@@ -261,7 +261,7 @@ class HomeALireTest < ActionDispatch::IntegrationTest
     m.files.attach(io: StringIO.new("secret du fichier"), filename: "notes.txt", content_type: "text/plain")
     m.save!
 
-    get root_path
+    get root_path(ancienne: 1)
     assert_match "a partagé un fichier", css_select("[data-testid=a-lire-ping]").sole.to_s
     assert_no_match(/secret du fichier/, response.body)
   end

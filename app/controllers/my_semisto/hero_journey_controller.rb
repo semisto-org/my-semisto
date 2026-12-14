@@ -7,6 +7,8 @@ module MySemisto
     before_action :require_asbl_member!
 
     def show
+      return if redirige_vers_react
+
       @journey = HeroJourney.new(current_member)
       @journey.award_due! unless impersonating?
       @badges = current_member.member_badges.index_by(&:key)

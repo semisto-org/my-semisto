@@ -73,7 +73,7 @@ class BuilderNovaTest < ActionDispatch::IntegrationTest
     assert_includes response.body, NovaBuilderVoice::SKILL_TITLE
 
     # L'édition reste en v1 : le formulaire porte le savoir de ton.
-    get edit_network_nova_skill_path(skill)
+    get edit_network_nova_skill_path(skill, ancienne: 1)
     assert_response :success
     assert_includes response.body, NovaBuilderVoice::SKILL_TITLE
 

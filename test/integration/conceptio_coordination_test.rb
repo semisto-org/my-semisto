@@ -298,21 +298,6 @@ class ConceptioCoordinationTest < ActionDispatch::IntegrationTest
     end
   end
 
-  # ── ISC-951 — l'écran qui attribue le grant dit ce qu'il donne ─────────────
-
-  test "ISC-951 : Adminland → Personnes porte la phrase qui dit la vérité du droit" do
-    connecter(@admin)
-    get hub_settings_people_path
-    assert_response :success
-
-    note = css_select("[data-testid=grant-conceptio-note]").first
-    assert note, "l'écran d'attribution doit porter la portée du grant"
-    assert_match I18n.t("interface.conceptio"), note.text
-    assert_match(/coordination/i, note.text)
-    assert_match(/tous les chantiers design/i, note.text)
-    assert_match(/étudiant/i, note.text, "et dire qu'un étudiant du cursus n'en a plus besoin")
-  end
-
   # ── ISC-952 — rien d'autre ne s'ouvre ──────────────────────────────────────
 
   test "ISC-952 : la spine rend EXACTEMENT la même chose avec et sans le grant" do
@@ -590,15 +575,15 @@ class ConceptioCoordinationTest < ActionDispatch::IntegrationTest
     jeton = ApiToken.create!(user: user, hub: @hub, name: "spine-#{SecureRandom.hex(4)}", scopes: %w[projecto])
     auth = { "Authorization" => "Bearer #{jeton.raw_token}" }
 
-    get projects_path
+    get projects_path(ancienne: 1)
     projecto = css_select("[data-testid=project-card], [data-testid=project-row]").map { |n| n["data-project-id"] }.compact
-    get search_path(q: "Beauvechain")
+    get search_path(ancienne: 1, q: "Beauvechain")
     recherche = response.body.scan(/Beauvechain/).size
-    get everything_path
+    get everything_path(ancienne: 1)
     totale = response.body.scan(/Beauvechain/).size
-    get calendar_path
+    get calendar_path(ancienne: 1)
     calendrier = [ response.status, response.body.scan(/Beauvechain/).size ]
-    get reports_path
+    get reports_path(ancienne: 1)
     rapports = [ response.status, response.body.scan(/Beauvechain/).size ]
     get panneau_notifications_path
     notifications = [ response.status, response.body.scan(/Beauvechain/).size ]

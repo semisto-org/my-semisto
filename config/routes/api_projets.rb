@@ -15,6 +15,7 @@ post   "projects/:project_id/trash",      to: "projects/gestures#trash"
 post   "projects/:project_id/merge",      to: "projects/gestures#merge"
 post   "projects/:project_id/template",   to: "projects/gestures#save_as_template"
 delete "projects/:project_id/icon",       to: "projects/gestures#remove_icon"
+patch  "projects/:project_id/chat",       to: "projects/gestures#chat"
 
 # ── Personnes du projet (Projects::PeopleController, Projects::GroupsController)
 post   "projects/:project_id/invitations",          to: "projects/people_gestures#invite"

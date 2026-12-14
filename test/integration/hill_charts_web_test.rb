@@ -15,12 +15,23 @@ class HillChartsWebTest < ActionDispatch::IntegrationTest
     @list = Recording.compose!(bucket: @project, creator: @user, parent: @set, recordable: Todolist.new, title: "Conception")
   end
 
+  # L'historique est une section de la page React de la colline (`RedirectionReact`,
+  # `Colline.test.tsx` : « Historique de la progression », « Copier le lien ») ; sa page v1 reste
+  # servie pour une session Academy, dont les écrans React sont clés par la session.
+  def todoset_academy
+    session = session_academy!(hub: @hub, user: @user)
+    set = session.install_tool!(kind: "todoset", name: "To-dos", creator: @user).root_recording
+    liste = Recording.compose!(bucket: session, creator: @user, parent: set, recordable: Todolist.new, title: "Conception")
+    [ session, set, liste ]
+  end
+
   # #8 — chaque entrée d'historique porte un ••• (Discuter + Copier le lien).
   test "l'historique du hill chart expose un ••• par entrée" do
-    snapshot = Recording.compose!(bucket: @project, creator: @user, parent: @set,
-                                  recordable: HillChartSnapshot.new(positions: { @list.id.to_s => 40 }),
+    session, set, liste = todoset_academy
+    snapshot = Recording.compose!(bucket: session, creator: @user, parent: set,
+                                  recordable: HillChartSnapshot.new(positions: { liste.id.to_s => 40 }),
                                   title: "Point d'étape")
-    get hill_chart_history_path(@set)
+    get hill_chart_history_path(set)
     assert_response :success
     assert_select "[data-testid=hill-history-entry]" do
       assert_select "[data-testid=overflow-trigger]"
@@ -31,7 +42,7 @@ class HillChartsWebTest < ActionDispatch::IntegrationTest
 
   # ISC-136 — chart hidden until at least one list is tracked.
   test "the hill chart is hidden when no list is tracked" do
-    get todoset_path(@set)
+    get todoset_path(@set, ancienne: 1)
     assert_response :success
     assert_no_match "data-testid=\"hill-chart\"", response.body
     assert_match "Suivre sur le Hill Chart", response.body
@@ -47,7 +58,7 @@ class HillChartsWebTest < ActionDispatch::IntegrationTest
     assert_equal Todolist::HILL_START, @list.recordable.hill_position
     assert @list.recordable.hill_color.present?
 
-    get todoset_path(@set)
+    get todoset_path(@set, ancienne: 1)
     assert_match "data-testid=\"hill-chart\"", response.body
     assert_match "Conception", response.body
   end
@@ -69,7 +80,7 @@ class HillChartsWebTest < ActionDispatch::IntegrationTest
   # n'empêcherait une passe future de revenir au vocabulaire du dessin.
   test "the hill renders the FR slope labels" do
     post track_on_hill_todolist_path(@list)
-    get todoset_path(@set)
+    get todoset_path(@set, ancienne: 1)
     assert_match I18n.t("ui.hill_figuring"), response.body
     assert_match I18n.t("ui.hill_making"), response.body
     refute_match(/Montée|Descente/, response.body,
@@ -81,7 +92,7 @@ class HillChartsWebTest < ActionDispatch::IntegrationTest
     post track_on_hill_todolist_path(@list)
     delete untrack_on_hill_todolist_path(@list)
     refute @list.recordable.reload.tracked_on_hill?
-    get todoset_path(@set)
+    get todoset_path(@set, ancienne: 1)
     assert_no_match "data-testid=\"hill-chart\"", response.body
   end
 
@@ -89,7 +100,7 @@ class HillChartsWebTest < ActionDispatch::IntegrationTest
   # the three notify options and the Save/Cancel actions.
   test "the update composer renders the drag pill, note, notify options and actions" do
     post track_on_hill_todolist_path(@list)
-    get hill_chart_composer_path(@set)
+    get hill_chart_composer_path(@set, ancienne: 1)
     assert_response :success
     assert_match "Glisse chaque point pour ajuster sa position", response.body
     assert_match "qui a bougé", response.body
@@ -111,7 +122,7 @@ class HillChartsWebTest < ActionDispatch::IntegrationTest
     assert_equal 72, snapshot.recordable.positions[@list.id.to_s]
     assert_equal "Bien avancé", snapshot.recordable.note.to_plain_text
 
-    get todoset_path(@set)
+    get todoset_path(@set, ancienne: 1)
     assert_match "Mis à jour", response.body
     assert_match "historique", response.body
   end
@@ -121,7 +132,7 @@ class HillChartsWebTest < ActionDispatch::IntegrationTest
     post track_on_hill_todolist_path(@list)
     post hill_chart_updates_path(@set), params: { positions: { @list.id.to_s => "30" }, notify: "none" }
     post hill_chart_updates_path(@set), params: { positions: { @list.id.to_s => "60" }, notify: "none" }
-    get todoset_path(@set)
+    get todoset_path(@set, ancienne: 1)
     assert_match "1/2", response.body
     # Par le DOM et par `~=`, pas par une chaîne brute : `data-controller` porte
     # une LISTE de mots, et un second contrôleur posé sur ce nœud ferait mentir
@@ -131,9 +142,10 @@ class HillChartsWebTest < ActionDispatch::IntegrationTest
 
   # ISC-142 — the history page groups dated entries with a Discuss link.
   test "the history page lists snapshots with a Discuss link" do
-    post track_on_hill_todolist_path(@list)
-    post hill_chart_updates_path(@set), params: { positions: { @list.id.to_s => "40" }, note: "Étape", notify: "none" }
-    get hill_chart_history_path(@set)
+    _session, set, liste = todoset_academy
+    post track_on_hill_todolist_path(liste)
+    post hill_chart_updates_path(set), params: { positions: { liste.id.to_s => "40" }, note: "Étape", notify: "none" }
+    get hill_chart_history_path(set)
     assert_response :success
     assert_match "Historique du Hill Chart", response.body
     assert_match "Mettre à jour le Hill Chart", response.body

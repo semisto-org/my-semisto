@@ -6,6 +6,8 @@ require "action_mailbox/test_helper"
 # formateur répond (par email ou depuis My Semisto), l'inscrit reçoit sans voir
 # celle du formateur. Tout autre expéditeur est refusé.
 class ExperienceRelayTest < ActionDispatch::IntegrationTest
+  include PortailSurHoteDedie
+
   include ActionMailbox::TestHelper
   include ActionMailer::TestHelper
 
@@ -101,7 +103,7 @@ class ExperienceRelayTest < ActionDispatch::IntegrationTest
   test "le formateur écrit depuis My Semisto et relit le fil ; un autre relais répond 404" do
     get "/my/auth/verify", params: { token: MySemisto::Token.login_link(@member) }
     get "/my/experience/#{@activity.id}"
-    assert_select "[data-testid=experience-registrant] a[href=?]", "/my/experience/#{@activity.id}/messages/#{@relay.id}"
+    assert_select "[data-testid=experience-registrant] a[href=?]", "/experience/#{@activity.id}/messages/#{@relay.id}"
 
     assert_enqueued_emails 1 do
       post "/my/experience/#{@activity.id}/messages/#{@relay.id}", params: { experience_message: { subject: "", body: "Bienvenue !" } }

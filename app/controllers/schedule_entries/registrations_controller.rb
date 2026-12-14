@@ -8,10 +8,16 @@ module ScheduleEntries
   #   destroy — désinscrire (la trace reste, l'adresse se libère), comme le
   #             lien de désinscription de l'e-mail.
   class RegistrationsController < ApplicationController
+    include RedirigeEvenementVersReact
+
     before_action :require_hub
     before_action :set_form
 
+    # Le pointage est en React (`/app/events/:id/registrations`) : la page v1 y redirige, après la garde
+    # d'écriture du projet et l'existence du formulaire (`set_form`). Le CSV reste servi.
     def index
+      return if request.format.html? && redirige_evenement_vers_react(@recording)
+
       @registrations = @form.active_registrations.order(:last_name, :first_name, :id).to_a
       respond_to do |format|
         format.html

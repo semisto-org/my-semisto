@@ -73,7 +73,7 @@ class CalendarHubScopeSystemTest < ApplicationSystemTestCase
 
   test "le calendrier du hub montre le collectif, et distingue ce qui me concerne" do
     sign_in_as @stagiaire
-    visit calendar_path(view: "calendar", month: Date.current.strftime("%Y-%m"))
+    visit calendar_path(view: "calendar", month: Date.current.strftime("%Y-%m"), ancienne: 1)
 
     # ISC-1077 — l'événement d'un projet dont le stagiaire n'est PAS membre est là.
     assert_selector "[data-testid=cal-event]", count: 3, wait: ATTENTE_SERVEUR

@@ -37,7 +37,7 @@ class SidebarHoverDisappearTest < ApplicationSystemTestCase
   end
 
   def ouvre_la_barre
-    visit root_path
+    visit root_path(ancienne: 1)
     # Les pings ont quitté la barre (Messagerie, 2026-10-05) : on l'ouvre par
     # le lanceur de l'en-tête.
     js_click "[data-testid=cadre-notifications]"

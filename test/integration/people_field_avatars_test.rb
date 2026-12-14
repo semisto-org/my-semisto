@@ -21,7 +21,7 @@ class PeopleFieldAvatarsTest < ActionDispatch::IntegrationTest
   end
 
   test "le catalogue du champ « Assigné à » porte la photo de qui en a une" do
-    get todoset_path(@set)
+    get todoset_path(@set, ancienne: 1)
     assert_response :success
 
     assert_select "[data-testid=todo-add-assignee-field] template" do |template|
@@ -39,7 +39,7 @@ class PeopleFieldAvatarsTest < ActionDispatch::IntegrationTest
     todo = Recording.compose!(bucket: @project, creator: @user, parent: @liste,
                               recordable: Todo.new, title: "Tailler")
     todo.recordable.assignees << @user
-    get todo_path(todo)
+    get todo_path(todo, ancienne: 1)
     assert_response :success
 
     assert_select "[data-token] img[src*='/rails/active_storage/']"

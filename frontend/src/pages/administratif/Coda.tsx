@@ -109,7 +109,7 @@ function Depot({ vue, annoncer }: { vue: VueCoda; annoncer: (t: string) => void 
   if (vue.comptes.length === 0)
     return (
       <Section titre="Importer un extrait" id="coda-depot">
-        <p className={`${carte} m-0 p-4 text-sm text-loam-700`} data-testid="sans-compte">
+        <p className={`${carte} m-0 p-4 text-sm text-encre-douce`} data-testid="sans-compte">
           Aucun compte bancaire dans Administratif. Crée d'abord le compte de la banque.
         </p>
       </Section>
@@ -172,7 +172,7 @@ function Depot({ vue, annoncer }: { vue: VueCoda; annoncer: (t: string) => void 
           <div className="grid gap-3 sm:grid-cols-2">
             <label className={etiquette}>
               Compte bancaire
-              <select value={compte} onChange={(ev) => setCompte(Number(ev.target.value))} className={`${champ} border-loam-200`}>
+              <select value={compte} onChange={(ev) => setCompte(Number(ev.target.value))} className={`${champ} border-filet-champ`}>
                 {vue.comptes.map((c) => (
                   <option key={c.id} value={c.id}>
                     {c.iban ? `${c.nom} (${c.iban})` : c.nom}
@@ -191,7 +191,7 @@ function Depot({ vue, annoncer }: { vue: VueCoda; annoncer: (t: string) => void 
                 type="file"
                 accept=".cod,.coda,.txt,text/plain"
                 onChange={(ev) => setFichier(ev.target.files?.[0] ?? null)}
-                className={`${champ} border-loam-200 file:mr-3 file:rounded-lg file:border-0 file:bg-loam-100 file:px-3 file:py-2 file:text-sm file:font-bold file:text-loam-800`}
+                className={`${champ} border-filet-champ file:mr-3 file:rounded-lg file:border-0 file:bg-tuile-lavande file:px-3 file:py-2 file:text-sm file:font-bold file:text-encre-douce`}
                 data-testid="fichier"
               />
               {e.sous("file")}
@@ -206,19 +206,19 @@ function Depot({ vue, annoncer }: { vue: VueCoda; annoncer: (t: string) => void 
       ) : (
         <div className={`${carte} flex flex-col gap-4 p-4`} data-testid="apercu">
           <div>
-            <h3 ref={titreApercu} tabIndex={-1} className="m-0 text-base font-black text-loam-900 focus:outline-none">
+            <h3 ref={titreApercu} tabIndex={-1} className="m-0 text-base font-black text-encre focus:outline-none">
               Aperçu de l'import
             </h3>
-            <p className="mb-0 mt-1 text-sm text-loam-600">Rien n'est encore écrit. Vérifie, puis importe.</p>
+            <p className="mb-0 mt-1 text-sm text-texte-discret">Rien n'est encore écrit. Vérifie, puis importe.</p>
           </div>
-          <p className="m-0 text-sm text-loam-800">
+          <p className="m-0 text-sm text-encre">
             <strong>{vu.apercu.compte.nom}</strong>
             {[vu.apercu.iban, periode(vu.apercu.periode.du, vu.apercu.periode.au)].filter(Boolean).map((x) => ` · ${x}`)}
           </p>
-          <p className="m-0 text-sm text-loam-600">
+          <p className="m-0 text-sm text-texte-discret">
             Ancien solde {soldeOuTiret(vu.apercu.soldes.ancien_cents)} · nouveau solde {soldeOuTiret(vu.apercu.soldes.nouveau_cents)}
           </p>
-          {vu.apercu.iban_pose && <p className="m-0 text-sm text-loam-700">Le compte n'a pas encore d'IBAN : il recevra {vu.apercu.iban}, celui du fichier.</p>}
+          {vu.apercu.iban_pose && <p className="m-0 text-sm text-encre-douce">Le compte n'a pas encore d'IBAN : il recevra {vu.apercu.iban}, celui du fichier.</p>}
           <dl className="m-0 grid grid-cols-2 gap-3 sm:grid-cols-4" data-testid="comptes-apercu">
             {(
               [
@@ -228,9 +228,9 @@ function Depot({ vue, annoncer }: { vue: VueCoda; annoncer: (t: string) => void 
                 ["ignored", "versements Stripe écartés"],
               ] as const
             ).map(([cle, libelle]) => (
-              <div key={cle} className="rounded-xl border border-loam-200 p-3">
-                <dt className="text-xs text-loam-600">{libelle}</dt>
-                <dd className="m-0 text-2xl font-black tabular-nums text-loam-900">{vu.apercu.comptes[cle]}</dd>
+              <div key={cle} className="rounded-xl border border-encre/10 p-3">
+                <dt className="text-xs text-texte-discret">{libelle}</dt>
+                <dd className="m-0 text-2xl font-black tabular-nums text-encre">{vu.apercu.comptes[cle]}</dd>
               </div>
             ))}
           </dl>
@@ -270,11 +270,11 @@ function Depot({ vue, annoncer }: { vue: VueCoda; annoncer: (t: string) => void 
 const soldeOuTiret = (cents: number | null) => (cents === null ? <Empty /> : euros(cents));
 
 function PastilleControle({ c }: { c: Controle | null }) {
-  if (!c || c.etat === "inconnu") return <Empty label="pas de contrôle" className="text-loam-600" />;
+  if (!c || c.etat === "inconnu") return <Empty label="pas de contrôle" className="text-texte-discret" />;
   return c.etat === "ok" ? (
-    <span className="rounded-full bg-feuille-50 px-2 py-0.5 text-xs font-bold text-feuille-700">Tombe juste</span>
+    <span className="rounded-full bg-tuile-pousse px-2 py-0.5 text-xs font-bold text-ton-succes">Tombe juste</span>
   ) : (
-    <span className="rounded-full bg-danger-50 px-2 py-0.5 text-xs font-bold text-danger-700">Écart {euros(c.ecart_cents ?? 0)}</span>
+    <span className="rounded-full bg-tuile-rose px-2 py-0.5 text-xs font-bold text-ton-erreur">Écart {euros(c.ecart_cents ?? 0)}</span>
   );
 }
 
@@ -282,7 +282,7 @@ function Historique({ vue, params }: { vue: VueCoda; params: URLSearchParams }) 
   return (
     <Section titre="Imports précédents" id="coda-historique" compte={vue.imports.length}>
       {vue.imports.length === 0 ? (
-        <p className={`${carte} m-0 p-4 text-sm text-loam-700`} data-testid="historique-vide">
+        <p className={`${carte} m-0 p-4 text-sm text-encre-douce`} data-testid="historique-vide">
           Aucun extrait importé pour l'instant.
         </p>
       ) : (
@@ -290,7 +290,7 @@ function Historique({ vue, params }: { vue: VueCoda; params: URLSearchParams }) 
           <table className="w-full min-w-[40rem] text-sm" data-testid="historique">
             <caption className="sr-only">Imports précédents</caption>
             <thead>
-              <tr className="border-b border-loam-100 text-left text-xs font-bold text-loam-600">
+              <tr className="border-b border-encre/7 text-left text-xs font-bold text-texte-discret">
                 <th scope="col" className="px-4 py-2">
                   Importé le
                 </th>
@@ -311,7 +311,7 @@ function Historique({ vue, params }: { vue: VueCoda; params: URLSearchParams }) 
                 </th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-loam-100">
+            <tbody className="divide-y divide-encre/7">
               {vue.imports.map((i) => (
                 <tr key={i.id}>
                   <th scope="row" className="whitespace-nowrap px-4 py-1 text-left font-normal">
@@ -323,13 +323,13 @@ function Historique({ vue, params }: { vue: VueCoda; params: URLSearchParams }) 
                       {instant(i.quand)}
                       <span className="sr-only">{`, ${i.compte}`}</span>
                     </Link>
-                    {i.defait && <span className="ml-2 rounded-full bg-loam-100 px-2 py-0.5 text-xs text-loam-700">Défait</span>}
+                    {i.defait && <span className="ml-2 rounded-full bg-tuile-lavande px-2 py-0.5 text-xs text-encre-douce">Défait</span>}
                   </th>
-                  <td className="px-4 py-1 text-loam-800">{i.compte}</td>
-                  <td className="whitespace-nowrap px-4 py-1 text-loam-700">{periode(i.periode.du, i.periode.au)}</td>
-                  <td className="px-4 py-1 text-loam-700">{i.resultat}</td>
+                  <td className="px-4 py-1 text-encre">{i.compte}</td>
+                  <td className="whitespace-nowrap px-4 py-1 text-encre-douce">{periode(i.periode.du, i.periode.au)}</td>
+                  <td className="px-4 py-1 text-encre-douce">{i.resultat}</td>
                   <td className="whitespace-nowrap px-4 py-1">{!i.defait && <PastilleControle c={i.controle} />}</td>
-                  <td className="px-4 py-1 text-loam-700">{i.par ?? <Empty />}</td>
+                  <td className="px-4 py-1 text-encre-douce">{i.par ?? <Empty />}</td>
                 </tr>
               ))}
             </tbody>
@@ -344,11 +344,11 @@ type LigneMvt = { cle: number; date: string; contrepartie: string | null; memo: 
 
 function Mouvements({ legende, lignes }: { legende: string; lignes: LigneMvt[] }) {
   return (
-    <div className={`overflow-x-auto rounded-xl border border-loam-200 ${focus}`} tabIndex={0} role="region" aria-label={legende}>
+    <div className={`overflow-x-auto rounded-xl border border-encre/10 ${focus}`} tabIndex={0} role="region" aria-label={legende}>
       <table className="w-full min-w-[34rem] text-sm" data-testid="mouvements">
         <caption className="sr-only">{legende}</caption>
         <thead>
-          <tr className="border-b border-loam-100 text-left text-xs font-bold text-loam-600">
+          <tr className="border-b border-encre/7 text-left text-xs font-bold text-texte-discret">
             <th scope="col" className="px-3 py-2">
               Date
             </th>
@@ -363,7 +363,7 @@ function Mouvements({ legende, lignes }: { legende: string; lignes: LigneMvt[] }
             </th>
           </tr>
         </thead>
-        <tbody className="divide-y divide-loam-100">
+        <tbody className="divide-y divide-encre/7">
           {lignes.map((m) => (
             <tr key={m.cle}>
               <td className="whitespace-nowrap px-3 py-2">{periode(m.date, null)}</td>
@@ -373,14 +373,14 @@ function Mouvements({ legende, lignes }: { legende: string; lignes: LigneMvt[] }
                     {m.contrepartie ?? "Sans tiers"}
                   </Lien>
                 ) : (
-                  <span className="font-bold text-loam-900">{m.contrepartie ?? "Sans tiers"}</span>
+                  <span className="font-bold text-encre">{m.contrepartie ?? "Sans tiers"}</span>
                 )}
-                {m.memo && <span className="block text-xs text-loam-600">{m.memo}</span>}
+                {m.memo && <span className="block text-xs text-texte-discret">{m.memo}</span>}
               </td>
-              <td className={`whitespace-nowrap px-3 py-2 text-right tabular-nums ${m.montant < 0 ? "text-danger-700" : "text-feuille-700"}`}>
+              <td className={`whitespace-nowrap px-3 py-2 text-right tabular-nums ${m.montant < 0 ? "text-ton-erreur" : "text-encre"}`}>
                 {euros(m.montant)}
               </td>
-              <td className="px-3 py-2 text-loam-700">{m.etat}</td>
+              <td className="px-3 py-2 text-encre-douce">{m.etat}</td>
             </tr>
           ))}
         </tbody>
@@ -401,7 +401,7 @@ function FicheImportCoda({ id, params, annoncer }: { id: number; params: URLSear
   if (requete.isError)
     return (
       <div role="alert" className={`${carte} flex flex-col gap-3 p-4`}>
-        <p className="m-0 text-loam-800">Cet import n'existe pas, ou n'est pas de ce hub.</p>
+        <p className="m-0 text-encre">Cet import n'existe pas, ou n'est pas de ce hub.</p>
         <Link to={retour} className={`${lien} inline-flex min-h-11 items-center`}>
           Tous les imports
         </Link>
@@ -409,7 +409,7 @@ function FicheImportCoda({ id, params, annoncer }: { id: number; params: URLSear
     );
   if (!requete.data)
     return (
-      <p role="status" className="m-0 text-loam-600">
+      <p role="status" className="m-0 text-texte-discret">
         Chargement de l'import…
       </p>
     );
@@ -423,18 +423,18 @@ function FicheImportCoda({ id, params, annoncer }: { id: number; params: URLSear
       </div>
       <div className="grid gap-4 lg:grid-cols-2">
         <section className={`${carte} flex flex-col gap-1 p-4`} aria-labelledby="fiche-import-titre">
-          <h2 id="fiche-import-titre" ref={titre} tabIndex={-1} className="m-0 text-lg font-black text-loam-900 focus:outline-none">
+          <h2 id="fiche-import-titre" ref={titre} tabIndex={-1} className="m-0 text-lg font-black text-encre focus:outline-none">
             {[f.compte, f.fichier].filter(Boolean).join(" · ")}
           </h2>
-          <p className="m-0 text-sm text-loam-700">
+          <p className="m-0 text-sm text-encre-douce">
             {periode(f.periode.du, f.periode.au)}
-            {f.defait && <span className="ml-2 rounded-full bg-loam-100 px-2 py-0.5 text-xs text-loam-700">Défait</span>}
+            {f.defait && <span className="ml-2 rounded-full bg-tuile-lavande px-2 py-0.5 text-xs text-encre-douce">Défait</span>}
           </p>
-          <p className="m-0 text-sm text-loam-600">
+          <p className="m-0 text-sm text-texte-discret">
             Ancien solde {soldeOuTiret(f.soldes.ancien_cents)} · nouveau solde {soldeOuTiret(f.soldes.nouveau_cents)}
           </p>
-          <p className="m-0 mt-2 text-sm text-loam-800">{f.resultat}</p>
-          <p className="m-0 text-xs text-loam-600">
+          <p className="m-0 mt-2 text-sm text-encre">{f.resultat}</p>
+          <p className="m-0 text-xs text-texte-discret">
             {[instant(f.quand), f.par].filter(Boolean).join(" · ")}
             {f.fichier_url && (
               <>
@@ -450,8 +450,8 @@ function FicheImportCoda({ id, params, annoncer }: { id: number; params: URLSear
       </div>
       {!f.defait && <Defaire f={f} annoncer={annoncer} titre={titre} />}
       <section className="flex flex-col gap-3" aria-labelledby="fiche-import-mouvements">
-        <h2 id="fiche-import-mouvements" className="m-0 text-lg font-black text-loam-900">
-          Mouvements <span className="ml-1 text-sm font-bold text-loam-600">{f.mouvements.length}</span>
+        <h2 id="fiche-import-mouvements" className="m-0 text-lg font-black text-encre">
+          Mouvements <span className="ml-1 text-sm font-bold text-texte-discret">{f.mouvements.length}</span>
         </h2>
         {f.mouvements.length > 0 ? (
           <Mouvements
@@ -467,7 +467,7 @@ function FicheImportCoda({ id, params, annoncer }: { id: number; params: URLSear
             }))}
           />
         ) : (
-          <p className="m-0 text-sm text-loam-700">{f.defait ? "Ses mouvements ont quitté le grand livre." : "Aucun mouvement."}</p>
+          <p className="m-0 text-sm text-encre-douce">{f.defait ? "Ses mouvements ont quitté le grand livre." : "Aucun mouvement."}</p>
         )}
       </section>
     </div>
@@ -479,26 +479,26 @@ function ControleSolde({ f }: { f: FicheImport }) {
   const ok = c?.etat === "ok";
   return (
     <section
-      className={`flex flex-col gap-1 rounded-[22px] border p-4 ${c?.etat === "ecart" ? "border-danger-500/40 bg-danger-50" : "border-feuille-200 bg-feuille-50"}`}
+      className={`flex flex-col gap-1 rounded-[22px] border p-4 ${c?.etat === "ecart" ? "border-alerte/40 bg-tuile-rose" : "border-ton-succes/20 bg-tuile-pousse"}`}
       aria-labelledby="fiche-import-controle"
       data-testid="controle"
     >
-      <h2 id="fiche-import-controle" className="m-0 text-base font-black text-loam-900">
+      <h2 id="fiche-import-controle" className="m-0 text-base font-black text-encre">
         Contrôle du solde
       </h2>
       {!c || c.etat === "inconnu" ? (
-        <p className="m-0 text-sm text-loam-700">L'extrait ne donne pas de nouveau solde : rien à comparer.</p>
+        <p className="m-0 text-sm text-encre-douce">L'extrait ne donne pas de nouveau solde : rien à comparer.</p>
       ) : ok ? (
-        <p className="m-0 text-sm text-feuille-800">
+        <p className="m-0 text-sm text-ton-succes">
           Le grand livre tombe juste : {soldeOuTiret(f.soldes.nouveau_cents)} au {periode(f.soldes.nouveau_le, null)}, comme la banque.
         </p>
       ) : (
         <>
-          <p className="m-0 text-sm text-danger-800">
+          <p className="m-0 text-sm text-ton-erreur">
             Écart de {euros(c.ecart_cents ?? 0)} au {periode(f.soldes.nouveau_le, null)} : la banque dit {soldeOuTiret(f.soldes.nouveau_cents)}, le grand livre{" "}
             {soldeOuTiret(c.grand_livre_cents)}.
           </p>
-          <p className="m-0 text-xs text-loam-700">
+          <p className="m-0 text-xs text-encre-douce">
             Un mouvement manque ou est en trop dans le grand livre avant cette date : un extrait précédent non importé, ou une saisie en double.
           </p>
         </>
@@ -520,7 +520,7 @@ function Defaire({ f, annoncer, titre }: { f: FicheImport; annoncer: (t: string)
 
   if (f.bloquants > 0)
     return (
-      <p className="m-0 text-sm text-loam-700" data-testid="defaire-bloque">
+      <p className="m-0 text-sm text-encre-douce" data-testid="defaire-bloque">
         {f.bloquants === 1
           ? "1 mouvement créé par cet import est déjà rapproché : défais d'abord ce rapprochement."
           : `${f.bloquants} mouvements créés par cet import sont déjà rapprochés : défais d'abord ces rapprochements.`}
@@ -533,15 +533,15 @@ function Defaire({ f, annoncer, titre }: { f: FicheImport; annoncer: (t: string)
           ref={ouvrir}
           type="button"
           onClick={() => setOuvert(true)}
-          className={`inline-flex min-h-11 items-center rounded-full border border-danger-500/40 bg-white px-4 text-sm font-bold text-danger-700 ${focus}`}
+          className={`inline-flex min-h-11 items-center rounded-full border-2 border-alerte bg-white px-4 text-sm font-bold text-alerte ${focus}`}
         >
           Défaire cet import
         </button>
       </div>
     );
   return (
-    <div className="flex flex-col gap-2 rounded-xl border border-danger-500/30 bg-danger-50 p-3">
-      <p className="m-0 text-sm text-loam-800">
+    <div className="flex flex-col gap-2 rounded-xl border border-alerte/30 bg-tuile-rose p-3">
+      <p className="m-0 text-sm text-encre">
         Défaire cet import ? {f.cree === 1 ? "Le mouvement qu'il a créé est retiré" : `Les ${f.cree} mouvements qu'il a créés sont retirés`} du grand livre
         (avec le motif au journal), les mouvements reconnus restent.
       </p>

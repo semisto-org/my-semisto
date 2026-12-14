@@ -33,12 +33,12 @@ class HubToolDisableEffectsTest < ActionDispatch::IntegrationTest
   # ── L'effet « HIDDEN_KINDS » par hub : partout, y compris là où c'est installé
 
   test "désactiver retire l'outil du dock d'un projet QUI L'AVAIT DÉJÀ" do
-    get project_path(@project)
+    get project_path(@project, ancienne: 1)
     assert_select "[data-tool-kind=card_table]", 1
 
     desactive "card_table"
 
-    get project_path(@project)
+    get project_path(@project, ancienne: 1)
     assert_select "[data-tool-kind=card_table]", 0, "l'outil doit quitter le dock du projet qui l'avait"
     assert_select "[data-tool-kind=message_board]", 1, "les autres outils ne bougent pas"
   end
@@ -46,13 +46,13 @@ class HubToolDisableEffectsTest < ActionDispatch::IntegrationTest
   # La carte d'accueil passe par `Tool#shown?` (collection préchargée) et non par
   # le scope : la même règle, à l'instance. Elle doit perdre l'icône elle aussi.
   test "désactiver retire aussi les icônes de la carte d'accueil" do
-    get root_path
+    get root_path(ancienne: 1)
     avant = css_select("[data-testid=card-tool-icon]").size
     assert avant.positive?, "sans icône avant, le test ne prouverait rien"
 
     desactive "card_table"
 
-    get root_path
+    get root_path(ancienne: 1)
     assert_response :success
     assert_operator css_select("[data-testid=card-tool-icon]").size, :<, avant
   end
@@ -62,7 +62,7 @@ class HubToolDisableEffectsTest < ActionDispatch::IntegrationTest
   test "le menu des réglages du projet ne propose plus l'outil désactivé" do
     desactive "card_table"
 
-    get edit_project_path(@project)
+    get edit_project_path(@project, ancienne: 1)
     assert_select "[data-testid=?]", "tab-enabled-#{@table.id}", 0
     assert_select "[data-testid=?]", "tab-enabled-#{@board.id}", 1
   end
@@ -70,12 +70,12 @@ class HubToolDisableEffectsTest < ActionDispatch::IntegrationTest
   # ── L'effet « UNINSTALLABLE_KINDS » par hub : la porte d'entrée se ferme
 
   test "désactiver retire l'outil du sélecteur d'ajout" do
-    get edit_project_path(@project)
+    get edit_project_path(@project, ancienne: 1)
     assert_select "[data-testid=add-tool-form] option[value=card_table]", 1
 
     desactive "card_table"
 
-    get edit_project_path(@project)
+    get edit_project_path(@project, ancienne: 1)
     assert_select "[data-testid=add-tool-form] option[value=card_table]", 0
     assert_select "[data-testid=add-tool-form] option[value=message_board]", 1
   end
@@ -93,10 +93,12 @@ class HubToolDisableEffectsTest < ActionDispatch::IntegrationTest
   test "le picker de création ne propose plus l'outil désactivé" do
     desactive "card_table"
 
-    get new_project_path
+    get "/api/v1/my/projects/new", headers: { "X-Hub-Id" => @hub.id.to_s }
     assert_response :success
-    assert_select "input[name=?][value=?]", "tools[]", "card_table", 0
-    assert_select "input[name=?][value=?]", "tools[]", "message_board", 1
+    formulaire = JSON.parse(response.body)["new_project"]
+    kinds = formulaire["outils"].map { _1["kind"] }
+    assert_not_includes kinds, "card_table"
+    assert_includes kinds, "message_board"
   end
 
   # Un formulaire resté ouvert AVANT la bascule poste encore la case cochée : la
@@ -116,12 +118,12 @@ class HubToolDisableEffectsTest < ActionDispatch::IntegrationTest
   # ── L'URL directe
 
   test "l'URL directe d'un outil désactivé répond 404" do
-    get card_table_path(@table.root_recording)
+    get card_table_path(@table.root_recording, ancienne: 1)
     assert_response :success
 
     desactive "card_table"
 
-    get card_table_path(@table.root_recording)
+    get card_table_path(@table.root_recording, ancienne: 1)
     assert_response :not_found, "jamais une 500, jamais une page à moitié rendue"
   end
 
@@ -161,9 +163,9 @@ class HubToolDisableEffectsTest < ActionDispatch::IntegrationTest
     assert_equal avant[:titre], carte.title
     assert_equal "active", carte.status
 
-    get project_path(@project)
+    get project_path(@project, ancienne: 1)
     assert_select "[data-tool-kind=card_table]", 1
-    get card_table_path(apres.root_recording)
+    get card_table_path(apres.root_recording, ancienne: 1)
     assert_response :success
   end
 
@@ -178,10 +180,10 @@ class HubToolDisableEffectsTest < ActionDispatch::IntegrationTest
     desactive "card_table"
 
     post switch_hub_path(@autre_hub)
-    get project_path(autre_projet)
+    get project_path(autre_projet, ancienne: 1)
     assert_response :success
     assert_select "[data-tool-kind=card_table]", 1, "aucune fuite inter-hubs"
-    get edit_project_path(autre_projet)
+    get edit_project_path(autre_projet, ancienne: 1)
     assert_select "[data-testid=add-tool-form] option[value=card_table]", 1
   end
 

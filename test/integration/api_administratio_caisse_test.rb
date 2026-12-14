@@ -150,7 +150,7 @@ class ApiAdministratioCaisseTest < ActionDispatch::IntegrationTest
     get "/api/v1/administratio/cash", headers: @auth
     par_id = cash["movements"].index_by { _1["id"] }
     assert_equal({ "type" => "Expense", "id" => depense.id, "name" => nom,
-                   "url" => Rails.application.routes.url_helpers.edit_administratio_expense_path(depense) },
+                   "url" => "/app/administratif/depenses?piece=#{depense.id}" },
                  par_id[tx.id]["reconciled_document"])
     assert_nil par_id[libre.id]["reconciled_document"]
   end

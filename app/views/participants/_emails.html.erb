@@ -46,7 +46,7 @@
   <%# LE RENVOI. Il n'apparaît que si on a une adresse où envoyer : un bouton qui
       ne peut que refuser est un bouton qui ment. %>
   <% if participant.contact&.email.present? %>
-    <%= button_to t("training.emails.resend"), resend_confirmation_participant_path(recording), method: :post,
+    <%= button_to t("training.emails.resend"), resend_confirmation_participant_path(recording, **retour_v1_param), method: :post,
           class: "btn btn-secondary btn-sm mt-3",
           form: { data: { turbo_confirm: t("training.emails.resend_confirm",
                                             name: participant.contact.display_name,

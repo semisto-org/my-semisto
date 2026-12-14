@@ -11,6 +11,7 @@ module Api
     #   handover      → passer le relais, avec un mot pour la suite ;
     #   remove        → un admin retire un Hero (motif privé) ;
     #   complete      → un admin déclare la mission accomplie ;
+    #   crest         → un admin fait générer (ou refaire) l'écusson, avec Magnific ;
     #   thank         → un membre remercie un Hero, avec un mot.
     #
     # Tous sont des gestes d'un membre EN SON NOM : refusés en prise d'identité
@@ -19,12 +20,15 @@ module Api
     # sont ceux de l'écran seul (`require_screen!`, 403 `screen_only` pour un jeton).
     # Un jeton doit porter `projecto`, comme le reste de `/my/missions`.
     class MyMissionLifeController < BaseController
+      # v2 : ouvert à la session du portail (espace membre), voir BaseController.
+      serves_member_session!
+
       include MyMissionsAccess
 
       before_action :refuse_impersonation!
-      before_action :require_screen!, only: %i[renew handover remove complete]
+      before_action :require_screen!, only: %i[renew handover remove complete crest]
       before_action :load_mission
-      before_action :require_mission_admin!, only: %i[remove complete]
+      before_action :require_mission_admin!, only: %i[remove complete crest]
       before_action :load_own_assignment, only: %i[pause resume renew handover]
 
       def create_update
@@ -83,6 +87,17 @@ module Api
         done(I18n.t("missions.life.completed"))
       end
 
+      # Étape 7 : la génération part chez Magnific (un coût, une clé). Sans clé, rien ne part
+      # et la phrase de la v1 le dit ; en cours, rien ne repart ; un échec dit pourquoi.
+      def crest
+        return render_not_found if @mission.proposed? # l'écran n'offre pas le geste à une idée proposée
+        return render_error("crest_no_key", :unprocessable_content, message: I18n.t("missions.crest.no_key")) unless Magnific::Client.configured?
+        return done(I18n.t("missions.crest.pending")) if @mission.crest_status == "pending"
+        return render_error("crest_failed", :unprocessable_content, message: I18n.t("missions.crest.failed", error: @mission.reload.crest_error)) unless MissionCrest.new(@mission).start!
+
+        done(I18n.t("missions.crest.started"))
+      end
+
       def thank
         hero = @mission.assignments.active.find_by(member_id: params[:to_member_id])&.member
         return render_not_found unless hero
@@ -111,7 +126,7 @@ module Api
       # par moi pour le hub de la mission. Même règle de type et de taille que la v1.
       def attach_photo(update)
         return if params[:photo].blank?
-        blob = ApiDirectUpload.blob_for!(params[:photo].to_s, user: Current.user, hub: @mission.hub)
+        blob = ApiDirectUpload.blob_for!(params[:photo].to_s, **upload_owner, hub: @mission.hub, purpose: "mission_update_photo")
         update.photo.attach(blob)
       end
 

@@ -14,6 +14,7 @@ class MeetingTypesController < ApplicationController
 
   def show
     @type = current_hub.meeting_types.find(params[:id])
-    @ledger = MeetingTypeLedger.for(type: @type, viewer: Current.user)
+    # La page du type est en React (`/app/meetings/types/:id`) ; le type est celui du hub courant.
+    redirige_vers_react(id: @type.id)
   end
 end

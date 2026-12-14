@@ -61,7 +61,7 @@ class ApiMyHubReglagesProjetsTest < ActionDispatch::IntegrationTest
     ligne = p["ouverts"].find { |x| x["id"] == @ouvert.id }
     assert_equal [ @admin.display_name ], ligne["membres"].map { |m| m["nom"] }
     assert ligne["archivable"]
-    assert_equal "/projects/#{@ouvert.id}/edit", ligne["reglages_url"]
+    assert_equal "/app/projets/#{@ouvert.id}/reglages", ligne["reglages_url"]
   end
 
   test "Projets : un réglage en un geste, l'accès, archiver puis désarchiver" do
@@ -139,5 +139,18 @@ class ApiMyHubReglagesProjetsTest < ActionDispatch::IntegrationTest
     assert_equal [ "Plantation" ], modeles.map { |x| x["nom"] }
     assert_equal 2, modeles.first["taches"]
     assert_equal "Commander les plants | J-7\nPlanter | J", modeles.first["lignes"]
+  end
+
+  test "les liens des projets mènent aux pages React : réglages du projet et type de réunion, jamais la v1" do
+    type = @hub.meeting_types.create!(name: "Comité (essai)")
+    get "#{BASE}/projets"
+    assert_response :success
+    lignes = corps.dig("hub_reglages_projets", "ouverts") + corps.dig("hub_reglages_projets", "invitation")
+    assert_equal "/app/projets/#{@ouvert.id}/reglages", lignes.find { |x| x["id"] == @ouvert.id }["reglages_url"]
+    assert_equal "/app/projets/#{@invite.id}", lignes.find { |x| x["id"] == @invite.id }["page"]
+
+    get "#{BASE}/types-reunion"
+    assert_response :success
+    assert_equal "/app/meetings/types/#{type.id}", corps.dig("hub_reglages_types_reunion", "types").find { |x| x["id"] == type.id }["page"]
   end
 end

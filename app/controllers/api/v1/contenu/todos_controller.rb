@@ -13,6 +13,12 @@ module Api
         TODO_FIELDS = %i[title due_on notes recurrence recurrence_until assignee_ids
                          completion_watcher_ids subtask_titles subtask_assignee_ids subtask_due_ons].freeze
 
+        # 422 not_project_members : un assigné qui ne voit pas le projet, refusé
+        # avant toute écriture (même code que PATCH /recordings/{id}/assignees).
+        rescue_from TodoComposer::NotProjectMembers do |e|
+          render_error("not_project_members", :unprocessable_content, user_ids: e.user_ids)
+        end
+
         # POST /todolists/{id}/todos — le conteneur est une liste OU un groupe
         # (#649). `apres` (id d'une tâche) insère dessous ; `en_tete` en tête.
         def create
@@ -34,8 +40,17 @@ module Api
         def update
           recording = recording_of!("Todo", params[:id])
           attrs = present_keys(*TODO_FIELDS, :subtasks, :completed)
+          exiger_corps_relisible!("notes_not_editable", "notes", attrs.key?(:notes), recording.recordable.notes)
+          # Les notes gardent leurs fichiers joints : gardés, neufs (envoi direct) ou retirés,
+          # comme la description d'une liste.
+          if attrs[:notes].present?
+            attrs[:notes] = CorpsRicheAvecPieces.resoudre(attrs[:notes].to_s, user: Current.user, hub: Current.hub,
+                                                          existants: CorpsRicheAvecPieces.sgids_de(recording.recordable.notes))
+          end
           todo = TodoComposer.revise!(recording, attrs, actor: Current.user)
           render_with_warning(recording.reload, attrs.key?(:assignee_ids) ? TodoComposer.absent_assignees(todo) : [])
+        rescue ApiDirectUpload::Refused => e
+          render_error(e.code, :unprocessable_content, field: "notes")
         end
 
         # POST /todosets/{id}/todos/bulk — #791 : assign | due | shift | move |

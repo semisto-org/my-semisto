@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { LecteurNoteVocale } from "../messagerie/Pieces";
 import { Link, useNavigate, useParams } from "react-router";
 import { ApiError } from "../../api/client";
 import {
@@ -11,11 +12,11 @@ import {
   type DocumentDuProjet,
 } from "../../api/projectDocument";
 import { useArchiverRecording, useCorbeilleRecording } from "../../api/recordingThread";
-import { ouvrirRecording } from "../../lib/v1";
+import { LienCorbeille } from "./LienCorbeille";
 import { Avatar } from "../../ui/Avatar";
 import { ConfirmationEnLigne } from "../../ui/ConfirmationEnLigne";
 import { useAnnonceDArrivee } from "./annonceDArrivee";
-import { boutonSecondaire, bouton, focus, lienDiscret } from "./ecriture";
+import { boutonSecondaire, bouton, focus } from "./ecriture";
 import { GestesDeLElement } from "./GestesDeLElement";
 import { Abonnes, Boosts, Commentaires, corpsRiche, dateEtHeure, type Annoncer, type Cible } from "./FilDuRecording";
 
@@ -27,7 +28,7 @@ import { Abonnes, Boosts, Commentaires, corpsRiche, dateEtHeure, type Annoncer, 
 // copier, mettre en avant, lien public et historique viennent de
 // `GestesDeLElement` (partagé) ; booster et clore les commentaires viennent du fil,
 // et chaque commentaire a son menu ••• (modifier, réagir, signet, lien, corbeille) ;
-// les notes vocales restent dans l'ancienne version (le lien n'apparaît que s'il y en a une).
+// les notes vocales se posent depuis le fil.
 
 export function Document() {
   const { id, documentId } = useParams();
@@ -76,12 +77,12 @@ export function Document() {
 
   return (
     <div className="flex max-w-[860px] flex-col gap-5 pb-10">
-      <nav aria-label="Fil d'Ariane" className="flex flex-wrap items-center gap-x-2 text-sm">
-        <Link to={retour} className={`inline-flex min-h-11 items-center gap-1 font-bold text-brand-700 no-underline hover:underline ${focus}`}>
+      <nav aria-label="Fil d'Ariane" className="flex flex-wrap items-center gap-x-2 text-sm print:hidden">
+        <Link to={retour} className={`inline-flex min-h-11 items-center gap-1 font-bold text-prune no-underline hover:underline ${focus}`}>
           <span aria-hidden="true">←</span>
           <span className="[overflow-wrap:anywhere]">{donnees ? donnees.dossier.title : "Documents"}</span>
         </Link>
-        {donnees && <span className="min-w-0 text-loam-600 [overflow-wrap:anywhere]">{donnees.projet.name}</span>}
+        {donnees && <span className="min-w-0 text-texte-discret [overflow-wrap:anywhere]">{donnees.projet.name}</span>}
       </nav>
 
       <p role="status" className="sr-only">
@@ -90,39 +91,33 @@ export function Document() {
 
       {introuvable ? (
         <>
-          <h1 ref={titre} tabIndex={-1} className="m-0 text-2xl font-black text-brand-600 focus:outline-none">
+          <h1 ref={titre} tabIndex={-1} className="m-0 text-2xl font-black text-encre focus:outline-none">
             Document introuvable
           </h1>
-          <p className="m-0 text-loam-700">
+          <p className="m-0 text-encre-douce">
             Ce document est introuvable, ou tu n'y as pas accès.{" "}
-            <Link to={valide ? `/projets/${projetId}/documents` : "/projets"} className={`font-bold text-brand-700 underline ${focus}`}>
+            <Link to={valide ? `/projets/${projetId}/documents` : "/projets"} className={`font-bold text-prune underline ${focus}`}>
               {valide ? "Voir les documents du projet" : "Voir les projets"}
             </Link>
           </p>
-          {valide && (
-            <p className="m-0">
-              <a href={ouvrirRecording(docId)} className={lienDiscret}>
-                Ouvrir dans l'ancienne version
-              </a>
-            </p>
-          )}
+          {valide && <LienCorbeille projetId={projetId} classe={`font-bold text-prune underline ${focus}`} />}
         </>
       ) : donnees ? (
         <Page donnees={donnees} titre={titre} annoncer={annoncer} texte={texte} setTexte={setTexte} />
       ) : requete.isError ? (
         <>
-          <h1 ref={titre} tabIndex={-1} className="m-0 text-2xl font-black text-brand-600 focus:outline-none">
+          <h1 ref={titre} tabIndex={-1} className="m-0 text-2xl font-black text-encre focus:outline-none">
             Document
           </h1>
           <div role="alert" className="flex flex-wrap items-center gap-3">
             <p className="m-0">Impossible de charger le document.</p>
-            <button type="button" onClick={() => void requete.refetch().finally(() => titre.current?.focus())} className={`${bouton} bg-brand-600 text-white`}>
+            <button type="button" onClick={() => void requete.refetch().finally(() => titre.current?.focus())} className={`${bouton} bg-encre text-white`}>
               Réessayer
             </button>
           </div>
         </>
       ) : (
-        <p role="status" className="text-loam-500">
+        <p role="status" className="text-texte-discret">
           Chargement du document…
         </p>
       )}
@@ -149,34 +144,34 @@ function Page({ donnees, titre, annoncer, texte, setTexte }: PropsPage) {
   };
   return (
     <>
-      <article className="rounded-2xl border border-loam-200/70 bg-white p-5 shadow-sm sm:p-7">
+      <article className="rounded-2xl border border-encre/10 bg-white p-5 shadow-sm sm:p-7">
         {doc.status === "archived" && (
           <p className="m-0 mb-2">
-            <span className="rounded-full bg-loam-100 px-2 py-0.5 text-xs font-bold text-loam-700">Archivé</span>
+            <span className="rounded-full bg-tuile-lavande px-2 py-0.5 text-xs font-bold text-encre-douce">Archivé</span>
           </p>
         )}
         <h1
           ref={titre}
           tabIndex={-1}
-          className="m-0 text-[clamp(1.5rem,4.5vw,2rem)] font-black leading-tight text-loam-900 [overflow-wrap:anywhere] focus:outline-none"
+          className="m-0 text-[clamp(1.5rem,4.5vw,2rem)] font-black leading-tight text-encre [overflow-wrap:anywhere] focus:outline-none"
         >
           {doc.title}
         </h1>
-        <p className="m-0 mt-2 flex flex-wrap items-center gap-2 text-sm text-loam-600">
+        <p className="m-0 mt-2 flex flex-wrap items-center gap-2 text-sm text-texte-discret">
           <span aria-hidden="true">
             <Avatar name={auteur} size={28} />
           </span>
           <span className="[overflow-wrap:anywhere]">
-            <span className="font-bold text-loam-800">{auteur}</span> · <time dateTime={doc.created_at}>{dateEtHeure(doc.created_at)}</time>
+            <span className="font-bold text-encre">{auteur}</span> · <time dateTime={doc.created_at}>{dateEtHeure(doc.created_at)}</time>
           </span>
         </p>
 
         {doc.body_html ? (
           <div className={`${corpsRiche} mt-4`} dangerouslySetInnerHTML={{ __html: doc.body_html }} />
         ) : (
-          <p className="m-0 mt-4 italic text-loam-500">Ce document n'a pas de texte.</p>
+          <p className="m-0 mt-4 italic text-texte-discret">Ce document n'a pas de texte.</p>
         )}
-        {doc.note_vocale && <p className="m-0 mt-3 text-sm text-loam-700">Ce document porte une note vocale : écoute-la dans l'ancienne version.</p>}
+        {doc.note_vocale && <LecteurNoteVocale note={doc.note_vocale} />}
 
         <Boosts boosts={donnees.boosts} cible={cible} annoncer={annoncer} />
 
@@ -189,12 +184,6 @@ function Page({ donnees, titre, annoncer, texte, setTexte }: PropsPage) {
 
       <GestesDeLElement recordingId={doc.id} hubId={donnees.projet.hub_id} annoncer={annoncer} nom="ce document" />
 
-      <p className="m-0 flex justify-end">
-        <a href={ouvrirRecording(doc.id)} className={lienDiscret}>
-          Ouvrir dans l'ancienne version : modifier ou retirer un commentaire, y réagir, notes vocales, références
-        </a>
-      </p>
-
       <Commentaires cible={cible} annoncer={annoncer} texte={texte} setTexte={setTexte} />
     </>
   );
@@ -205,20 +194,20 @@ function Page({ donnees, titre, annoncer, texte, setTexte }: PropsPage) {
 function Historique({ versions }: { versions: DocumentDuProjet["versions"] }) {
   return (
     <section aria-labelledby="t-historique" className="flex flex-col gap-2">
-      <h2 id="t-historique" className="m-0 text-lg font-black text-brand-800">
+      <h2 id="t-historique" className="m-0 text-lg font-black text-encre">
         Historique ({versions.length})
       </h2>
       <ul className="m-0 flex list-none flex-col gap-2 p-0">
         {versions.map((v) => (
           <li key={v.id}>
-            <details className="rounded-xl border border-loam-200 bg-white">
-              <summary className={`flex min-h-11 cursor-pointer flex-wrap items-center gap-x-2 px-4 py-2 text-sm text-loam-700 ${focus}`}>
+            <details className="rounded-xl border border-encre/10 bg-white">
+              <summary className={`flex min-h-11 cursor-pointer flex-wrap items-center gap-x-2 px-4 py-2 text-sm text-encre-douce ${focus}`}>
                 <span>
-                  Version de <span className="font-bold text-loam-800 [overflow-wrap:anywhere]">{v.auteur?.name ?? "quelqu'un"}</span>, le{" "}
+                  Version de <span className="font-bold text-encre [overflow-wrap:anywhere]">{v.auteur?.name ?? "quelqu'un"}</span>, le{" "}
                   <time dateTime={v.created_at}>{dateEtHeure(v.created_at)}</time>
                 </span>
               </summary>
-              <div className={`${corpsRiche} border-t border-loam-200 px-4 pb-3`} dangerouslySetInnerHTML={{ __html: v.body_html }} />
+              <div className={`${corpsRiche} border-t border-encre/10 px-4 pb-3`} dangerouslySetInnerHTML={{ __html: v.body_html }} />
             </details>
           </li>
         ))}
@@ -261,7 +250,7 @@ function Gestes({ donnees, titre, annoncer }: { donnees: DocumentDuProjet; titre
 
   return (
     <div className="flex flex-col gap-2">
-      <ul aria-label="Gestes sur le document" className="m-0 flex list-none flex-wrap items-center gap-2 p-0">
+      <ul aria-label="Gestes sur le document" className="m-0 flex list-none flex-wrap items-center gap-2 p-0 print:hidden">
         {donnees.edit && (
           <li>
             <Link to={`${lienDuDocument(projet.id, doc.id)}/modifier`} className={boutonSecondaire}>
@@ -294,7 +283,7 @@ function Gestes({ donnees, titre, annoncer }: { donnees: DocumentDuProjet; titre
             type="button"
             aria-expanded={confirmer}
             onClick={() => setConfirmer(true)}
-            className={`${bouton} bg-white text-red-800 ring-1 ring-inset ring-red-200`}
+            className={`${bouton} bg-white text-alerte ring-2 ring-inset ring-alerte`}
           >
             Mettre à la corbeille
           </button>
@@ -324,7 +313,7 @@ function Gestes({ donnees, titre, annoncer }: { donnees: DocumentDuProjet; titre
         />
       )}
       {erreur && (
-        <p key={nErreur} role="alert" className="m-0 text-sm font-bold text-red-700">
+        <p key={nErreur} role="alert" className="m-0 text-sm font-bold text-alerte">
           {erreur}
         </p>
       )}

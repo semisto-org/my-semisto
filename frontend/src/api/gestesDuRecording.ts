@@ -21,6 +21,8 @@ export type GestesDuRecording = {
   unspotlightable: boolean;
   shareable: boolean;
   minutes_only: boolean;
+  // Mon signet sur l'élément (le « Signet » de la barre de la v1), offert aussi en lecture seule.
+  bookmarked?: boolean;
   public_link: LienPublic | null;
   destinations: { id: number; name: string; hq: boolean }[];
   events: EvenementDeLElement[];

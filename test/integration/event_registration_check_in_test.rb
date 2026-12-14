@@ -49,10 +49,11 @@ class EventRegistrationCheckInTest < ActionDispatch::IntegrationTest
     end
   end
 
-  test "la page de pointage liste les inscrit·es et pointe une présence" do
+  # La page de pointage est en React (`/app/events/:id/registrations`) : la page v1 y redirige. La liste des inscrit·es
+  # se prouve par l'API (`api_my_event_registrations_test`) ; le geste de pointage v1 (PATCH) reste servi et se rejoue.
+  test "la page de pointage v1 mène à l'écran React ; pointer une présence reste un geste v1 rejouable" do
     get schedule_entry_registrations_path(@recording)
-    assert_response :success
-    assert_select "[data-testid=check-in-row]", 2
+    assert_redirected_to "/app/events/#{@recording.id}/registrations?hub=#{@hub.id}"
 
     patch check_in_schedule_entry_registration_path(@recording, @marie, present: true), as: :turbo_stream
     assert_response :success
@@ -97,9 +98,7 @@ class EventRegistrationCheckInTest < ActionDispatch::IntegrationTest
     refute @paul.checked_in?
     assert_equal "excused", @paul.attendance
 
-    get schedule_entry_registrations_path(@recording)
-    assert_select "[data-testid=check-in-row][data-attendance=excused] [data-testid=check-in-status]", text: "Excusé·e"
-    assert_select "[data-testid=check-in-excused]", text: "· 1 excusé·e"
+    # L'état « excusé·e » et son compte se lisent dans l'écran React : `api_my_event_registrations_test` (« pointer »).
 
     # Pointer présent efface l'excuse, et inversement.
     patch check_in_schedule_entry_registration_path(@recording, @paul, status: "present"), as: :turbo_stream

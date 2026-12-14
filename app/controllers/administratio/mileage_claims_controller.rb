@@ -29,20 +29,12 @@ class Administratio::MileageClaimsController < Administratio::BaseController
 
   def index
     @status = params[:status].presence
-    # 2026-10-22 — l'exercice de la barre. La période d'une note est un texte
-    # libre (« 01-03/2026 ») : on la range à sa date de création.
-    claims = visible_claims
-    if (periode = exercice_periode)
-      claims = claims.where(created_at: periode.first.beginning_of_day..periode.last.end_of_day)
-    end
-    scope = claims.with_status(@status)
-    @claims = scope.recent.includes(:user, :expense)
-    @counts_by_status = claims.group(:status).count
-    @count_all = @counts_by_status.values.sum
-    @total_count = scope.count
-    @total_cents = scope.sum(:amount_cents)
-    @total_kilometers = scope.sum(:kilometers)
-    @piece = visible_claims.find_by(id: params[:piece]) if params[:piece].present?
+    # La liste est l'écran React (`/app/administratif/frais-km`) : mêmes onglets de statut, même exercice (celui
+    # que la barre retient), même note ouverte dans le tiroir. Le statut est un statut connu, la note une note
+    # que CETTE personne voit (un membre n'ouvre pas celle d'un autre) ; rien d'autre ne voyage.
+    redirige_vers_react(status: (@status if MileageClaim::STATUSES.include?(@status)),
+                        piece: (visible_claims.find_by(id: params[:piece])&.id if params[:piece].present?),
+                        exercice: exercice_annee || Administratio::Exercice::TOUS)
   end
 
   # La période, le trajet ou les kilomètres, depuis leur cellule. Mêmes règles
@@ -67,9 +59,16 @@ class Administratio::MileageClaimsController < Administratio::BaseController
     render turbo_stream: flux, status: (erreur ? :unprocessable_entity : :ok)
   end
 
-  def show; end
+  # La fiche d'une note est le tiroir React (`?piece=<id>`) ; le panneau (Turbo Frame) reste servi.
+  def show
+    redirige_vers_react(id: @claim.id) unless turbo_frame_request?
+  end
 
-  def edit; end
+  # « Modifier » est le geste « Corriger » du tiroir React (la garde `require_editor!` a déjà tranché) ;
+  # le panneau (Turbo Frame) reste servi.
+  def edit
+    redirige_vers_react(id: @claim.id) unless turbo_frame_request?
+  end
 
   def update
     if @claim.update(MileageClaimEdit.attributes(params.require(:mileage_claim), @claim))
@@ -106,8 +105,11 @@ class Administratio::MileageClaimsController < Administratio::BaseController
     redirect_to administratio_mileage_claim_path(@claim), notice: t("flash.administratio_mileage_claims.rejected")
   end
 
+  # « Marquer payée » est le geste du tiroir React (la garde `require_hub_admin!` a déjà tranché).
   def pay
-    redirect_to administratio_mileage_claim_path(@claim), alert: t("flash.administratio_mileage_claims.not_payable") unless @claim.approved?
+    return redirect_to administratio_mileage_claim_path(@claim), alert: t("flash.administratio_mileage_claims.not_payable") unless @claim.approved?
+
+    redirige_vers_react(id: @claim.id)
   end
 
   def mark_paid

@@ -11,11 +11,13 @@ import {
   type ReglagesDuProjet as Donnees,
 } from "../../api/projectSettings";
 import { useAnnouncer } from "../../lib/announce";
+import { pageV1DuProjet } from "../../lib/v1";
 import { Onglets } from "./ReglagesOnglets";
 import { ListeCherchable } from "../../ui/ListeCherchable";
 import { ConfirmationEnLigne } from "../../ui/ConfirmationEnLigne";
 import { type EditeurHandle } from "../messagerie/EditeurRiche";
-import { texteDe } from "../messagerie/riche";
+import { corpsVide } from "../messagerie/riche";
+import { RichText } from "../../components/RichText";
 import { aide, bouton, boutonSecondaire, carte, champ, Corps, etiquette, focus, lienDiscret, useAlerte } from "./ecriture";
 
 // « Réglages du projet », d'après la v1 : l'écran `projects/edit` (le nom et la
@@ -24,10 +26,11 @@ import { aide, bouton, boutonSecondaire, carte, champ, Corps, etiquette, focus, 
 // du projet et du hub (`Project#manageable_by?`) ; la corbeille aux seuls
 // admins du hub, jamais pour le QG. L'ordre et le nom des onglets, l'ajout d'un
 // outil, la veille de Nova, le pôle, les dates et l'image du projet sont ici ;
-// les réglages propres à chaque outil ont leur écran (`ReglagesOutil`).
+// les réglages propres à chaque outil ont leur écran (`ReglagesOutil`). Le dossier
+// du projet se choisit avec le pôle (le select « Dossier » du menu v1).
 
-const erreurDeChamp = "m-0 text-sm font-bold text-red-700";
-const titreCarte = "m-0 text-lg font-black text-brand-800";
+const erreurDeChamp = "m-0 text-sm font-bold text-alerte";
+const titreCarte = "m-0 text-lg font-black text-encre";
 
 // Un refus du serveur, dit dans la langue de l'écran.
 const refus = (e: unknown, defaut: string) => {
@@ -41,6 +44,9 @@ const refus = (e: unknown, defaut: string) => {
       return "Le quartier général ne s'archive pas et ne se jette pas.";
     case "hq_access_fixed":
       return "Le quartier général reste ouvert à tout le hub.";
+    case "invalid_signed_id":
+    case "upload_incomplete":
+      return "Un fichier joint n'est pas arrivé en entier. Retire-le puis joins-le de nouveau.";
     case "read_only_project":
       return "Tu lis ce projet sans pouvoir y écrire.";
     default: {
@@ -67,21 +73,21 @@ export function ReglagesDuProjet() {
       <nav aria-label="Fil d'Ariane" className="flex flex-wrap items-center gap-x-2 text-sm">
         <Link
           to={valide ? `/projets/${projetId}` : "/projets"}
-          className={`inline-flex min-h-11 min-w-0 items-center gap-1 font-bold text-brand-700 no-underline [overflow-wrap:anywhere] hover:underline ${focus}`}
+          className={`inline-flex min-h-11 min-w-0 items-center gap-1 font-bold text-prune no-underline [overflow-wrap:anywhere] hover:underline ${focus}`}
         >
           <span aria-hidden="true">←</span>
           {r?.projet.name ?? (valide ? "Le projet" : "Projets")}
         </Link>
       </nav>
-      <h1 ref={h1} tabIndex={-1} className="m-0 text-[clamp(1.5rem,4.5vw,2rem)] font-black leading-tight text-brand-600 focus:outline-none">
+      <h1 ref={h1} tabIndex={-1} className="m-0 text-[clamp(1.5rem,4.5vw,2rem)] font-black leading-tight text-encre focus:outline-none">
         Réglages du projet
       </h1>
       {ferme ? (
-        <p className="m-0 text-loam-700">
+        <p className="m-0 text-encre-douce">
           {erreur?.code === "project_admins_only"
             ? "Seuls les admins du projet, ou du hub, ouvrent ses réglages."
             : "Ce projet est introuvable, ou tu n'y as pas accès."}{" "}
-          <Link to={valide && erreur?.status === 403 ? `/projets/${projetId}` : "/projets"} className={`font-bold text-brand-700 underline ${focus}`}>
+          <Link to={valide && erreur?.status === 403 ? `/projets/${projetId}` : "/projets"} className={`font-bold text-prune underline ${focus}`}>
             {valide && erreur?.status === 403 ? "Revenir au projet" : "Voir les projets"}
           </Link>
         </p>
@@ -90,12 +96,12 @@ export function ReglagesDuProjet() {
       ) : requete.isError ? (
         <div role="alert" className="flex flex-wrap items-center gap-3">
           <p className="m-0">Impossible de charger les réglages.</p>
-          <button type="button" onClick={() => void requete.refetch().finally(() => h1.current?.focus())} className={`${bouton} bg-brand-600 text-white`}>
+          <button type="button" onClick={() => void requete.refetch().finally(() => h1.current?.focus())} className={`${bouton} bg-encre text-white`}>
             Réessayer
           </button>
         </div>
       ) : (
-        <p role="status" className="text-loam-500">
+        <p role="status" className="text-texte-discret">
           Chargement des réglages…
         </p>
       )}
@@ -200,7 +206,7 @@ function ImageDuProjet({ r, annoncer }: Section) {
         {avec ? (
           <img src={r.projet.image_url ?? undefined} alt="" onError={() => setCassee(true)} className="h-16 w-16 flex-none rounded-xl object-cover" data-testid="project-icon-image" />
         ) : (
-          <span aria-hidden="true" className="inline-flex h-16 w-16 flex-none items-center justify-center rounded-xl bg-brand-600 text-2xl font-bold text-white" data-testid="project-icon-fallback">
+          <span aria-hidden="true" className="inline-flex h-16 w-16 flex-none items-center justify-center rounded-xl bg-encre text-2xl font-bold text-white" data-testid="project-icon-fallback">
             {r.projet.name.trim().charAt(0).toUpperCase()}
           </span>
         )}
@@ -219,7 +225,7 @@ function ImageDuProjet({ r, annoncer }: Section) {
             {envoi || image.isPending ? "Envoi…" : r.projet.image_url ? "Remplacer l'image" : "Choisir une image"}
           </button>
           {r.projet.image_url && (
-            <button type="button" aria-disabled={occupe || undefined} onClick={retirer} className={`${bouton} text-red-800 underline`}>
+            <button type="button" aria-disabled={occupe || undefined} onClick={retirer} className={`${bouton} text-alerte underline`}>
               Retirer l'image
             </button>
           )}
@@ -227,7 +233,7 @@ function ImageDuProjet({ r, annoncer }: Section) {
       </div>
       <p className={aide}>Sans image, la pastille d'initiale reste. PNG, JPEG, WebP ou GIF, 5 Mo au plus.</p>
       {alerte && (
-        <p key={nAlerte} role="alert" className="m-0 rounded-lg bg-red-50 p-3 text-sm font-bold text-red-700">
+        <p key={nAlerte} role="alert" className="m-0 rounded-lg bg-tuile-rose p-3 text-sm font-bold text-ton-erreur">
           {alerte}
         </p>
       )}
@@ -248,6 +254,7 @@ function NomEtDescription({ r, annoncer }: Section) {
   const [debut, setDebut] = useState(r.projet.starts_on ?? "");
   const [fin, setFin] = useState(r.projet.ends_on ?? "");
   const [pole, setPole] = useState(r.projet.pole_id ? String(r.projet.pole_id) : "");
+  const [dossier, setDossier] = useState(r.projet.folder_id ? String(r.projet.folder_id) : "");
   const [veille, setVeille] = useState(r.projet.nova_watch);
   const [erreurFin, setErreurFin] = useState<string | null>(null);
   const champFin = useRef<HTMLInputElement>(null);
@@ -271,6 +278,12 @@ function NomEtDescription({ r, annoncer }: Section) {
       return;
     }
     setErreurNom(null);
+    // Comme un message : un fichier encore en route n'est pas joint, enregistrer
+    // maintenant le perdrait.
+    if (r.projet.description_editable && editeur.current?.enCours()) {
+      setAlerte("Un fichier est encore en cours d'envoi : attends qu'il soit joint avant d'enregistrer.");
+      return;
+    }
     if (debut && fin && fin < debut) {
       setErreurFin("La fin du projet ne peut pas précéder son début.");
       setNErreurs((n) => n + 1);
@@ -282,11 +295,12 @@ function NomEtDescription({ r, annoncer }: Section) {
     if (debut !== (r.projet.starts_on ?? "")) champs.starts_on = debut;
     if (fin !== (r.projet.ends_on ?? "")) champs.ends_on = fin;
     if (pole !== (r.projet.pole_id ? String(r.projet.pole_id) : "")) champs.pole_id = pole ? Number(pole) : null;
+    if (dossier !== (r.projet.folder_id ? String(r.projet.folder_id) : "")) champs.folder_id = dossier ? Number(dossier) : null;
     if (veille !== r.projet.nova_watch) champs.nova_watch = veille;
     const avecDescription = r.projet.description_editable && descriptionTouchee.current;
     if (avecDescription) {
       const html = editeur.current?.html() ?? "";
-      champs.description = texteDe(html) ? html : "";
+      champs.description = corpsVide(html) ? "" : html;
     }
     modifier.mutate(champs, {
       onSuccess: () => {
@@ -335,20 +349,20 @@ function NomEtDescription({ r, annoncer }: Section) {
           <Corps
             ids={ids}
             editeur={editeur}
-            initial={r.projet.description_html ?? ""}
+            initial={r.projet.description_source_html ?? r.projet.description_html ?? ""}
             libelle="Description"
+            televerser={(f) => envoyerFichier(f, { hubId: r.projet.hub_id })}
             onChange={() => {
               descriptionTouchee.current = true;
             }}
           />
         ) : (
           <div className="flex flex-col gap-1">
-            <p className="m-0 text-sm text-loam-700">La description porte des pièces jointes ou une mise en forme que cet écran ne sait pas garder : modifie-la dans l'ancienne version.</p>
-            <p className="m-0">
-              <a href={`/projects/${r.projet.id}/edit`} className={lienDiscret}>
-                Modifier la description dans l'ancienne version
-              </a>
-            </p>
+            <p className="m-0 text-sm text-encre-douce">La description porte un élément que cet écran ne sait pas garder (une vidéo ou un cadre intégré) : elle reste telle quelle.</p>
+            {r.projet.description_html && <RichText html={r.projet.description_html} data-testid="description-lecture" />}
+            <a href={pageV1DuProjet(r.projet.id)} className={`${lienDiscret} inline-flex min-h-11 items-center self-start`}>
+              Modifier la description dans l'ancienne version
+            </a>
           </div>
         )}
         {r.poles.length > 0 && (
@@ -358,6 +372,15 @@ function NomEtDescription({ r, annoncer }: Section) {
             options={[{ valeur: "", libelle: "Aucun pôle" }, ...r.poles.map((p) => ({ valeur: String(p.id), libelle: p.label }))]}
             valeur={pole}
             onChoisir={setPole}
+          />
+        )}
+        {r.dossiers.length > 0 && (
+          <ListeCherchable
+            etiquette="Dossier"
+            etiquetteVisible={etiquette}
+            options={[{ valeur: "", libelle: "Aucun dossier" }, ...r.dossiers.map((f) => ({ valeur: String(f.id), libelle: f.name }))]}
+            valeur={dossier}
+            onChoisir={setDossier}
           />
         )}
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -391,20 +414,20 @@ function NomEtDescription({ r, annoncer }: Section) {
             )}
           </div>
         </div>
-        <label className="flex min-h-11 cursor-pointer items-start gap-3 rounded-lg border border-loam-900/15 px-3 py-2 text-[15px] text-loam-800">
-          <input type="checkbox" checked={veille} onChange={(e) => setVeille(e.target.checked)} className="mt-1 h-5 w-5 flex-none accent-brand-600" />
+        <label className="flex min-h-11 cursor-pointer items-start gap-3 rounded-lg border border-encre/14 px-3 py-2 text-[15px] text-encre">
+          <input type="checkbox" checked={veille} onChange={(e) => setVeille(e.target.checked)} className="mt-1 h-5 w-5 flex-none accent-prune" />
           <span>
             <strong>Veille de Nova</strong>
-            <span className="block text-sm text-loam-700">Chaque lundi, Nova relit le projet et ne parle que si quelque chose coince. Elle reste en lecture seule.</span>
+            <span className="block text-sm text-encre-douce">Chaque lundi, Nova relit le projet et ne parle que si quelque chose coince. Elle reste en lecture seule.</span>
           </span>
         </label>
         {alerte && (
-          <p key={nAlerte} role="alert" className="m-0 rounded-lg bg-red-50 p-3 text-sm font-bold text-red-700">
+          <p key={nAlerte} role="alert" className="m-0 rounded-lg bg-tuile-rose p-3 text-sm font-bold text-ton-erreur">
             {alerte}
           </p>
         )}
         <div className="flex flex-wrap items-center gap-3">
-          <button type="submit" aria-disabled={occupe || undefined} className={`${bouton} bg-brand-600 text-white aria-disabled:opacity-60`}>
+          <button type="submit" aria-disabled={occupe || undefined} className={`${bouton} bg-encre text-white aria-disabled:opacity-60`}>
             {occupe ? "Enregistrement…" : "Enregistrer"}
           </button>
           <Link to={`/projets/${r.projet.id}`} className={lienDiscret}>
@@ -439,7 +462,7 @@ function Acces({ r, annoncer }: Section) {
       <h2 id={`${ids}-titre`} className={titreCarte}>
         Accès
       </h2>
-      <p className="m-0 text-[15px] text-loam-800">
+      <p className="m-0 text-[15px] text-encre">
         Ce projet est <strong>{ouvert ? "accessible à tout le hub" : "sur invitation"}</strong>.{" "}
         {ouvert ? "Tous les membres du hub y ont accès." : "Seules les personnes du projet y ont accès."}
       </p>
@@ -454,7 +477,7 @@ function Acces({ r, annoncer }: Section) {
         </div>
       )}
       {alerte && (
-        <p key={nAlerte} role="alert" className="m-0 rounded-lg bg-red-50 p-3 text-sm font-bold text-red-700">
+        <p key={nAlerte} role="alert" className="m-0 rounded-lg bg-tuile-rose p-3 text-sm font-bold text-ton-erreur">
           {alerte}
         </p>
       )}
@@ -521,7 +544,7 @@ function FinDeVie({ r, annoncer }: Section) {
       </h2>
       {r.peut_archiver && (
         <div className="flex flex-col gap-2">
-          <p className="m-0 text-sm text-loam-700">
+          <p className="m-0 text-sm text-encre-douce">
             {r.projet.archived
               ? "Ce projet est archivé : il sort des listes du quotidien et reste lisible."
               : "Un projet archivé sort des listes du quotidien. Il reste lisible et se désarchive à tout moment."}
@@ -557,7 +580,7 @@ function FinDeVie({ r, annoncer }: Section) {
         </div>
       )}
       {r.peut_jeter && (
-        <div className="flex flex-col gap-2 border-t border-loam-200 pt-4">
+        <div className="flex flex-col gap-2 border-t border-encre/10 pt-4">
           {confirmer === "jeter" ? (
             <ConfirmationEnLigne
               texte={`Tout ce que contient ce projet quitte l'application pour toute l'équipe. Un admin pourra le restaurer depuis l'Adminland pendant ${r.corbeille_jours} jours ; après quoi il sera supprimé pour de bon.`}
@@ -570,7 +593,7 @@ function FinDeVie({ r, annoncer }: Section) {
             />
           ) : (
             <div>
-              <button ref={boutonJeter} type="button" onClick={() => setConfirmer("jeter")} className={`${bouton} bg-white text-red-800 ring-1 ring-inset ring-red-300`}>
+              <button ref={boutonJeter} type="button" onClick={() => setConfirmer("jeter")} className={`${bouton} bg-white text-alerte ring-2 ring-inset ring-alerte`}>
                 Mettre le projet à la corbeille
               </button>
             </div>
@@ -578,7 +601,7 @@ function FinDeVie({ r, annoncer }: Section) {
         </div>
       )}
       {alerte && (
-        <p key={nAlerte} role="alert" className="m-0 rounded-lg bg-red-50 p-3 text-sm font-bold text-red-700">
+        <p key={nAlerte} role="alert" className="m-0 rounded-lg bg-tuile-rose p-3 text-sm font-bold text-ton-erreur">
           {alerte}
         </p>
       )}

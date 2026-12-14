@@ -23,7 +23,8 @@ import { Avis, EnteteProfil, Interrupteur, boutonClair, boutonPlein, champ, erre
 // l'annuaire, le stage au Design Labs (pour une personne invitée), son prénom
 // dans « Qui a semé » (membre de l'association), puis la fiche : photo, prénom
 // et nom, bio (gras et italique), e-mail, téléphone, ville (la position se
-// calcule à l'enregistrement), LinkedIn, compétences. « Mon adhésion » reste en v1.
+// calcule à l'enregistrement), LinkedIn, compétences. La photo se dépose par un
+// envoi direct réservé au nom du membre (`member_avatar`), avec ou sans compte d'équipe.
 
 const TYPES_PHOTO = ["image/png", "image/jpeg", "image/webp", "image/gif"];
 const PHOTO_MAX = 5 * 1024 * 1024;
@@ -49,7 +50,7 @@ export function MonProfil() {
           <Echec quoi="ton profil" requete={requete} testId="profile-echec" />
         ))
       ) : !p ? (
-        <p role="status" className="m-0 text-loam-600">
+        <p role="status" className="m-0 text-texte-discret">
           Chargement de ton profil…
         </p>
       ) : (
@@ -77,7 +78,7 @@ function useGesteDit() {
     <>
       <Avis texte={annonce} />
       {refus && (
-        <p key={refus.n} role="alert" className="m-0 mt-3 text-sm font-semibold text-danger-700">
+        <p key={refus.n} role="alert" className="m-0 mt-3 text-sm font-semibold text-alerte">
           {refus.texte}
         </p>
       )}
@@ -160,12 +161,12 @@ function Stage({ stage }: { stage: NonNullable<MemberProfile["internship"]> }) {
       icone={<IconeEtincelle />}
       testId="internship"
     >
-      <p className="m-0 mt-3 text-sm text-loam-700">
+      <p className="m-0 mt-3 text-sm text-encre-douce">
         L'équipe du Design Labs voit alors ta présentation, tes coordonnées et ta localisation sur sa carte des stagiaires. Tu peux retirer ta
         disponibilité à tout moment.
       </p>
       {stage.location_missing && (
-        <p className="m-0 mt-2 text-sm font-semibold text-danger-700" data-testid="internship-location-missing">
+        <p className="m-0 mt-2 text-sm font-semibold text-alerte" data-testid="internship-location-missing">
           Ta localisation est obligatoire pour te rendre disponible. Indique ta ville ci-dessous et enregistre ton profil.
         </p>
       )}
@@ -271,12 +272,12 @@ function Fiche({ p }: { p: MemberProfile }) {
   const decrit = (c: Champ, aide?: string) => [err(c) ? `${id}-${c}-erreur` : null, aide ?? null].filter(Boolean).join(" ") || undefined;
   const erreur = (c: Champ) =>
     err(c) ? (
-      <p id={`${id}-${c}-erreur`} className="m-0 mt-1.5 text-sm font-semibold text-danger-700" data-testid={`profile-error-${c}`}>
+      <p id={`${id}-${c}-erreur`} className="m-0 mt-1.5 text-sm font-semibold text-alerte" data-testid={`profile-error-${c}`}>
         {err(c)}
       </p>
     ) : null;
-  const classeChamp = (c: Champ) => `${champ} ${err(c) ? "border-danger-600" : "border-loam-200"}`;
-  const libelle = "mb-1.5 block text-sm font-medium text-loam-700";
+  const classeChamp = (c: Champ) => `${champ} ${err(c) ? "border-alerte" : "border-filet-champ"}`;
+  const libelle = "mb-1.5 block text-sm font-medium text-encre-douce";
 
   return (
     <div className="flex flex-col gap-6">
@@ -330,7 +331,7 @@ function Fiche({ p }: { p: MemberProfile }) {
           <span id={`${id}-bio-libelle`} className={libelle}>
             Bio
           </span>
-          <div className={`rounded-xl border bg-white p-2 ${err("bio") ? "border-danger-600" : "border-loam-200"}`} data-testid="profile-bio">
+          <div className={`rounded-xl border bg-white p-2 ${err("bio") ? "border-alerte" : "border-filet-champ"}`} data-testid="profile-bio">
             <EditeurRiche
               ref={editeur}
               id={`${id}-bio`}
@@ -416,12 +417,12 @@ function Fiche({ p }: { p: MemberProfile }) {
           />
           {erreur("city")}
           {p.located && v.city === (p.city ?? "") && (
-            <p className="m-0 mt-2 inline-flex items-center gap-2 rounded-full bg-brand-50 px-3 py-1 text-sm font-medium text-brand-700" data-testid="geocode-saved">
-              <span aria-hidden="true" className="h-2 w-2 rounded-full bg-brand-600" />
+            <p className="m-0 mt-2 inline-flex items-center gap-2 rounded-full bg-tuile-lavande px-3 py-1 text-sm font-medium text-prune" data-testid="geocode-saved">
+              <span aria-hidden="true" className="h-2 w-2 rounded-full bg-encre" />
               Position enregistrée
             </p>
           )}
-          <p id={`${id}-city-aide`} className="m-0 mt-1.5 text-xs text-loam-600">
+          <p id={`${id}-city-aide`} className="m-0 mt-1.5 text-xs text-texte-discret">
             Ta ville te place sur la carte de l'annuaire, toute seule, dès que tu enregistres.
           </p>
         </div>
@@ -446,7 +447,7 @@ function Fiche({ p }: { p: MemberProfile }) {
             data-testid="profile-linkedin"
           />
           {erreur("linkedin_url")}
-          <p id={`${id}-linkedin-aide`} className="m-0 mt-1.5 text-xs text-loam-600">
+          <p id={`${id}-linkedin-aide`} className="m-0 mt-1.5 text-xs text-texte-discret">
             Il apparaît sur ta fiche de l'annuaire.
           </p>
         </div>
@@ -463,7 +464,7 @@ function Fiche({ p }: { p: MemberProfile }) {
         />
 
         {refus && (
-          <p key={refus.n} role="alert" className="m-0 text-sm font-semibold text-danger-700" data-testid="profile-refus">
+          <p key={refus.n} role="alert" className="m-0 text-sm font-semibold text-alerte" data-testid="profile-refus">
             {refus.texte}
           </p>
         )}
@@ -524,19 +525,19 @@ function Competences({
   };
   return (
     <div className="min-w-0">
-      <label htmlFor={`${id}-expertise`} className="mb-1.5 block text-sm font-medium text-loam-700">
+      <label htmlFor={`${id}-expertise`} className="mb-1.5 block text-sm font-medium text-encre-douce">
         Compétences
       </label>
       {valeurs.length > 0 && (
         <ul className="m-0 mb-2 flex list-none flex-wrap gap-2 p-0" data-testid="expertise-tags" aria-label="Tes compétences">
           {valeurs.map((c, i) => (
-            <li key={c} className="inline-flex min-w-0 max-w-full items-center gap-1 rounded-full bg-brand-50 pl-3 text-sm font-medium text-brand-800">
+            <li key={c} className="inline-flex min-w-0 max-w-full items-center gap-1 rounded-full bg-tuile-lavande pl-3 text-sm font-medium text-encre">
               <span className="min-w-0 [overflow-wrap:anywhere]">{c}</span>
               <button
                 type="button"
                 onClick={() => retirer(i)}
                 aria-label={`Retirer ${c}`}
-                className={`inline-flex h-11 w-11 flex-none items-center justify-center rounded-full hover:bg-brand-100 ${focus}`}
+                className={`inline-flex h-11 w-11 flex-none items-center justify-center rounded-full hover:bg-tuile-lavande ${focus}`}
               >
                 <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round">
                   <path d="M18 6 6 18M6 6l12 12" />
@@ -561,7 +562,7 @@ function Competences({
           placeholder="Ajoute une compétence et appuie sur Entrée..."
           aria-invalid={erreur ? true : undefined}
           aria-describedby={[erreur ? `${id}-expertise-erreur` : null, `${id}-expertise-aide`].filter(Boolean).join(" ")}
-          className={`${champ} min-w-0 flex-1 ${erreur ? "border-danger-600" : "border-loam-200"}`}
+          className={`${champ} min-w-0 flex-1 ${erreur ? "border-alerte" : "border-filet-champ"}`}
           data-testid="profile-expertise"
         />
         <button type="button" onClick={ajouter} className={`${boutonClair} flex-none`}>
@@ -569,11 +570,11 @@ function Competences({
         </button>
       </div>
       {erreur && (
-        <p id={`${id}-expertise-erreur`} className="m-0 mt-1.5 text-sm font-semibold text-danger-700">
+        <p id={`${id}-expertise-erreur`} className="m-0 mt-1.5 text-sm font-semibold text-alerte">
           {erreur}
         </p>
       )}
-      <p id={`${id}-expertise-aide`} className="m-0 mt-1.5 text-xs text-loam-600">
+      <p id={`${id}-expertise-aide`} className="m-0 mt-1.5 text-xs text-texte-discret">
         Ex : greffe de fruitiers, permaculture, design, animation...
       </p>
       <p role="status" className="sr-only">
@@ -616,7 +617,7 @@ function Photo({ p }: { p: MemberProfile }) {
     setEnvoi(true);
     annoncer("Envoi de ta photo…");
     try {
-      const signe = await envoyerFichier(fichier, { hubId: null });
+      const signe = await envoyerFichier(fichier, { hubId: null, usage: "member_avatar" });
       const r = await enregistrer.mutateAsync({ avatar: signe });
       // La photo peut achever la quête de bienvenue : le badge se dit alors.
       annoncer(r.badge_won ? `Ta photo est à jour. ${r.notice}` : "Ta photo est à jour.");
@@ -660,7 +661,7 @@ function Photo({ p }: { p: MemberProfile }) {
             className="peer sr-only"
             data-testid="profile-avatar-file"
           />
-          <label htmlFor={idFichier} className={`${boutonClair} cursor-pointer peer-focus-visible:outline-2 peer-focus-visible:outline-brand-600`}>
+          <label htmlFor={idFichier} className={`${boutonClair} cursor-pointer peer-focus-visible:outline-2 peer-focus-visible:outline-prune`}>
             {envoi || enregistrer.isPending ? "Envoi…" : "Changer la photo"}
           </label>
           {p.avatar.url && !confirmer && (
@@ -669,7 +670,7 @@ function Photo({ p }: { p: MemberProfile }) {
               type="button"
               onClick={() => setConfirmer(true)}
               aria-disabled={occupe || undefined}
-              className={`${boutonClair} text-danger-700`}
+              className={`${boutonClair} text-alerte`}
               data-testid="profile-avatar-remove"
             >
               Supprimer
@@ -691,9 +692,9 @@ function Photo({ p }: { p: MemberProfile }) {
           testId="profile-avatar-confirm"
         />
       )}
-      <p className="m-0 text-xs text-loam-600">PNG, JPEG, WebP ou GIF, 5 Mo maximum. Sans photo, tes initiales s'affichent.</p>
+      <p className="m-0 text-xs text-texte-discret">PNG, JPEG, WebP ou GIF, 5 Mo maximum. Sans photo, tes initiales s'affichent.</p>
       {refus && (
-        <p key={refus.n} role="alert" className="m-0 text-sm font-semibold text-danger-700" data-testid="profile-avatar-error">
+        <p key={refus.n} role="alert" className="m-0 text-sm font-semibold text-alerte" data-testid="profile-avatar-error">
           {refus.texte}
         </p>
       )}

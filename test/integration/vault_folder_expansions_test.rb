@@ -19,13 +19,13 @@ class VaultFolderExpansionsTest < ActionDispatch::IntegrationTest
 
   test "ouvrir un dossier persiste : il revient OUVERT au prochain chargement" do
     folder = folder!("Archives")
-    get vault_path(@vault)
+    get vault_path(@vault, ancienne: 1)
     assert_select "details[data-kind=folder][open]", 0, "un dossier est fermé par défaut"
 
     patch toggle_vault_folder_path(@vault, folder), params: { open: "1" }
     assert_response :no_content
 
-    get vault_path(@vault)
+    get vault_path(@vault, ancienne: 1)
     assert_select "details[data-kind=folder][open]", 1
   end
 
@@ -33,11 +33,11 @@ class VaultFolderExpansionsTest < ActionDispatch::IntegrationTest
     a, b = folder!("A"), folder!("B")
     patch toggle_vault_folder_path(@vault, a), params: { open: "1" }
     patch toggle_vault_folder_path(@vault, b), params: { open: "1" }
-    get vault_path(@vault)
+    get vault_path(@vault, ancienne: 1)
     assert_select "details[data-kind=folder][open]", 2
 
     patch toggle_vault_folder_path(@vault, a), params: { open: "0" }
-    get vault_path(@vault)
+    get vault_path(@vault, ancienne: 1)
     assert_select "details[data-kind=folder][open]", 1
     assert_equal 0, FolderExpansion.where(user: @user, recording: a).count,
       "refermer supprime la ligne — sa présence porte tout le sens"
@@ -51,7 +51,7 @@ class VaultFolderExpansionsTest < ActionDispatch::IntegrationTest
     assert @user.reload.keep_folders_open?, "persisté sur users, pas dans le navigateur"
     assert_equal 0, FolderExpansion.count, "la préférence ouvre tout SANS matérialiser"
 
-    get vault_path(@vault)
+    get vault_path(@vault, ancienne: 1)
     assert_select "details[data-kind=folder][open]", 2
     assert_select "[data-testid=vault-keep-open] input[checked]", 1
   end
@@ -68,7 +68,7 @@ class VaultFolderExpansionsTest < ActionDispatch::IntegrationTest
     patch toggle_vault_folder_path(@vault, a), params: { open: "0" }
 
     assert_not @user.reload.keep_folders_open?, "l'interrupteur s'éteint tout seul"
-    get vault_path(@vault)
+    get vault_path(@vault, ancienne: 1)
     assert_select "details[data-kind=folder][open]", 1, "seul le dossier replié se ferme"
     assert b.expanded_by?(@user), "l'état des autres est matérialisé avant l'extinction"
   end
@@ -84,7 +84,7 @@ class VaultFolderExpansionsTest < ActionDispatch::IntegrationTest
     delete session_path
     sign_in_as other
     post switch_hub_path(@hub)
-    get vault_path(@vault)
+    get vault_path(@vault, ancienne: 1)
     assert_select "details[data-kind=folder][open]", 0
     assert_not other.reload.keep_folders_open?
   end
@@ -109,7 +109,7 @@ class VaultFolderExpansionsTest < ActionDispatch::IntegrationTest
 
   test "la case rend l'état persisté — éteinte par défaut" do
     folder!("Archives")
-    get vault_path(@vault)
+    get vault_path(@vault, ancienne: 1)
     assert_select "[data-testid=vault-keep-open] input", 1
     assert_select "[data-testid=vault-keep-open] input[checked]", 0
   end

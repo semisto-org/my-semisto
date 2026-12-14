@@ -1,17 +1,27 @@
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect, useId, useRef, useState, type FormEvent, type RefObject } from "react";
 import { Link, useSearchParams } from "react-router";
-import { useAjouterTacheAcademy, useTachesAcademy, type BlocTaches, type TachesAcademy as Donnees } from "../../../api/academyLentille";
+import { ApiError } from "../../../api/client";
+import { useAjouterTacheAcademy, useNouvelleListeAcademy, useTachesAcademy, type BlocTaches, type TachesAcademy as Donnees } from "../../../api/academyLentille";
 import { plageCourte } from "../../../lib/dates";
+import { corpsVide } from "../../messagerie/riche";
+import { type EditeurHandle } from "../../messagerie/EditeurRiche";
+import { Corps } from "../../projet/ecriture";
 import { OutilTaches } from "../../projet/Taches";
+import { ListeCherchable } from "../../../ui/ListeCherchable";
 import { bouton, carte, ChromeLentille, focus, Lien, Maillon } from "./Chrome";
 
 // Academy › Tâches, d'après l'écran v1 `/academio/tasks` : les tâches du projet
 // du pôle Academy et de toutes les sessions, projet par projet. Filtres
 // « Toutes / Les miennes » et une session (bouton « Filtrer », jamais au
 // changement du menu). « Ajouter une tâche » demande où la poser.
-// Chaque projet se rend avec l'outil Tâches du projet v2 (cocher, ajouter dans
-// une liste ou en tâche libre). Renommer, glisser, « Nouvelle liste » et les
-// menus ··· restent des gestes v1.
+// Chaque projet se rend avec l'outil Tâches du projet v2, tel que l'onglet Tâches
+// d'un projet le monte : cocher, ajouter dans une liste, un groupe ou en tâche libre,
+// ajouter un groupe, monter ou descendre une liste ou un groupe (à la place du glisser),
+// renommer un groupe. Le titre d'une liste ouvre sa page (renommer, décrire, déplacer,
+// copier, archiver, mettre à la corbeille) et une tâche la sienne (modifier, déplacer
+// dans une autre liste, copier, mettre à la corbeille) : ce sont les gestes du menu
+// ··· de la v1. « Nouvelle liste » d'un projet qui n'a pas encore l'outil Tâches le
+// crée avec sa première liste (comme la v1).
 
 export function TachesAcademy() {
   const [params, setParams] = useSearchParams();
@@ -64,7 +74,7 @@ export function TachesAcademy() {
           </p>
           <div className="flex flex-wrap items-center gap-3">
             <nav aria-label="Quelles tâches">
-              <ul className="m-0 flex list-none gap-1 rounded-full bg-loam-100 p-1 text-sm font-bold">
+              <ul className="m-0 flex list-none gap-1 rounded-full bg-tuile-lavande p-1 text-sm font-bold">
                 {([
                   [false, "Toutes"],
                   [true, "Les miennes"],
@@ -74,7 +84,7 @@ export function TachesAcademy() {
                       to={lien(m, sessionId)}
                       aria-current={miennes === m ? "page" : undefined}
                       className={`inline-flex min-h-11 items-center whitespace-nowrap rounded-full px-4 no-underline ${focus} ${
-                        miennes === m ? "bg-white text-loam-900 shadow-sm" : "text-loam-600 hover:text-brand-700"
+                        miennes === m ? "bg-white text-encre shadow-sm" : "text-texte-discret hover:text-encre"
                       }`}
                     >
                       {libelle}
@@ -104,7 +114,7 @@ export function TachesAcademy() {
 
           {d.projets.length === 0 ? (
             <div className={`${carte} p-6`}>
-              <h2 className="m-0 text-xl font-black text-brand-800">Aucune tâche à faire.</h2>
+              <h2 className="m-0 text-xl font-black text-encre">Aucune tâche à faire.</h2>
             </div>
           ) : (
             <div className="flex flex-col gap-10">
@@ -130,23 +140,15 @@ function FiltreSession({ sessions, choisie, onFiltrer }: { sessions: Donnees["se
         onFiltrer(valeur ? Number(valeur) : null);
       }}
     >
-      <label htmlFor="filtre-session" className="sr-only">
-        Filtrer par session
-      </label>
-      <select
-        id="filtre-session"
-        value={valeur}
-        onChange={(e) => setValeur(e.target.value)}
-        className={`min-h-11 w-72 max-w-full min-w-0 rounded-lg border border-loam-400 bg-white px-3 text-[15px] text-loam-900 ${focus}`}
-      >
-        <option value="">Toutes les sessions</option>
-        {sessions.map((s) => (
-          <option key={s.id} value={s.id}>
-            {s.nom}
-          </option>
-        ))}
-      </select>
-      <button type="submit" className={`${bouton} border border-loam-900/20 text-loam-900`}>
+      <ListeCherchable
+        etiquette="Filtrer par session"
+        options={[{ valeur: "", libelle: "Toutes les sessions" }, ...sessions.map((s) => ({ valeur: String(s.id), libelle: s.nom }))]}
+        valeur={valeur}
+        onChoisir={setValeur}
+        testId="filtre-session"
+        className="w-72 max-w-full"
+      />
+      <button type="submit" className={`${bouton} border border-encre/20 text-encre`}>
         Filtrer
       </button>
     </form>
@@ -155,41 +157,173 @@ function FiltreSession({ sessions, choisie, onFiltrer }: { sessions: Donnees["se
 
 function BlocProjet({ bloc: b }: { bloc: BlocTaches }) {
   const titre = useRef<HTMLHeadingElement>(null);
+  const [annonce, setAnnonce] = useState("");
   const titreId = `academy-taches-projet-${b.id}`;
   const dates = plageCourte(b.du, b.au);
   return (
     <section aria-labelledby={titreId} id={`academio-tasks-project-${b.id}`} className="flex scroll-mt-24 flex-col gap-4">
-      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-b border-loam-900/10 pb-1.5">
-        <h2 id={titreId} ref={titre} tabIndex={-1} className="m-0 flex min-w-0 flex-wrap items-center gap-x-2 text-lg font-black text-loam-900 focus:outline-2 focus:outline-brand-600">
+      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-b border-encre/10 pb-1.5">
+        <h2 id={titreId} ref={titre} tabIndex={-1} className="m-0 flex min-w-0 flex-wrap items-center gap-x-2 text-lg font-black text-encre focus:outline-2 focus:outline-prune">
           <span className="min-w-0 [overflow-wrap:anywhere]">
             {b.couleur && <span aria-hidden="true" className="mr-2 inline-block size-2.5 rounded-full align-middle" style={{ background: b.couleur }} />}
             {b.nom}
           </span>
-          {dates && <span className="text-xs font-bold uppercase tracking-[0.08em] text-loam-600">{dates}</span>}
+          {dates && <span className="text-xs font-bold uppercase tracking-[0.08em] text-texte-discret">{dates}</span>}
         </h2>
         <div className="flex flex-wrap items-center gap-x-3">
-          {b.nouvelle_liste && (
-            <a href={b.nouvelle_liste} aria-label={`Nouvelle liste dans ${b.nom}`} className={`inline-flex min-h-11 items-center text-sm font-bold text-brand-700 underline ${focus}`}>
-              Nouvelle liste
-            </a>
-          )}
           {b.ouvrir && (
             <Lien
               url={b.ouvrir.url}
               aria-label={`${b.ouvrir.libelle} ${b.nom}`}
-              className={`inline-flex min-h-11 items-center text-sm font-bold text-loam-600 underline hover:text-brand-700 ${focus}`}
+              className={`inline-flex min-h-11 items-center text-sm font-bold text-texte-discret underline hover:text-encre ${focus}`}
             >
               {b.ouvrir.libelle}
             </Lien>
           )}
         </div>
       </div>
+      <p role="status" className="sr-only">
+        {annonce}
+      </p>
       {b.todoset ? (
-        <OutilTaches donnees={b} projetId={String(b.id)} titre={titre} niveau={3} />
+        <OutilTaches donnees={b} projetId={String(b.id)} titre={titre} niveau={3} pageTache deplacerLOutil={false} depuisAcademy />
       ) : (
-        <p className="m-0 text-sm text-loam-600">Aucune liste pour l'instant.</p>
+        <>
+          <p className="m-0 text-sm text-texte-discret">Aucune liste pour l'instant.</p>
+          {!b.projet.read_only && <NouvelleListe bloc={b} titre={titre} annoncer={setAnnonce} />}
+        </>
       )}
     </section>
+  );
+}
+
+// « Nouvelle liste » dans un projet sans outil Tâches (v1 `academio/tasks#create_list`) :
+// un nom, une description facultative, le suivi sur la colline. L'outil Tâches
+// est installé avec la liste ; le focus rejoint le titre du projet, qui reste.
+function NouvelleListe({ bloc, titre, annoncer }: { bloc: BlocTaches; titre: RefObject<HTMLHeadingElement | null>; annoncer: (texte: string) => void }) {
+  const creer = useNouvelleListeAcademy();
+  const ids = useId();
+  const [ouvert, setOuvert] = useState(false);
+  const [nom, setNom] = useState("");
+  const [colline, setColline] = useState(false);
+  const [erreur, setErreur] = useState<string | null>(null);
+  const [nErreur, setNErreur] = useState(0);
+  const declencheur = useRef<HTMLButtonElement>(null);
+  const champ = useRef<HTMLInputElement>(null);
+  const editeur = useRef<EditeurHandle>(null);
+  const refermer = useRef(false);
+
+  useEffect(() => {
+    if (ouvert) champ.current?.focus();
+    else if (refermer.current) {
+      refermer.current = false;
+      declencheur.current?.focus();
+    }
+  }, [ouvert]);
+
+  const fermer = () => {
+    refermer.current = true;
+    setOuvert(false);
+    setNom("");
+    setColline(false);
+    setErreur(null);
+  };
+
+  const echouer = (texte: string) => {
+    setErreur(texte);
+    setNErreur((n) => n + 1);
+    champ.current?.focus();
+  };
+
+  const envoyer = (e: FormEvent) => {
+    e.preventDefault();
+    if (creer.isPending) return;
+    const intitule = nom.trim();
+    if (!intitule) return echouer("Donne un nom à la liste.");
+    setErreur(null);
+    const html = editeur.current?.html() ?? "";
+    creer.mutate(
+      { project_id: bloc.id, title: intitule, ...(corpsVide(html) ? {} : { description: html }), ...(colline ? { track_on_hill: true } : {}) },
+      {
+        onSuccess: () => {
+          // Le bloc se recharge avec son outil Tâches (ce formulaire disparaît) : l'annonce vit dans le bloc,
+          // et le focus se pose sur le titre du projet, qui reste.
+          setOuvert(false);
+          setNom("");
+          setColline(false);
+          annoncer(`Liste « ${intitule} » créée dans ${bloc.nom}.`);
+          titre.current?.focus();
+        },
+        onError: (err) =>
+          echouer(
+            err instanceof ApiError && err.code === "read_only_project"
+              ? "Tu lis ce projet sans pouvoir y écrire."
+              : "La liste n'a pas pu être créée. Réessaie.",
+          ),
+      },
+    );
+  };
+
+  if (!ouvert) {
+    return (
+      <div>
+        <button ref={declencheur} type="button" onClick={() => setOuvert(true)} className={`${bouton} bg-encre text-white`}>
+          Nouvelle liste
+        </button>
+      </div>
+    );
+  }
+
+  return (
+    <form
+      noValidate
+      onSubmit={envoyer}
+      onKeyDown={(e) => {
+        if (e.key === "Escape") {
+          e.preventDefault();
+          fermer();
+        }
+      }}
+      aria-label={`Nouvelle liste dans ${bloc.nom}`}
+      className="flex flex-col gap-4 rounded-2xl border border-encre/10 bg-white px-4 py-4 shadow-sm sm:px-6"
+    >
+      <div className="flex flex-col gap-1">
+        <label htmlFor={`${ids}-nom`} className="text-sm font-bold text-encre">
+          Nom de la liste
+        </label>
+        <input
+          ref={champ}
+          id={`${ids}-nom`}
+          type="text"
+          value={nom}
+          autoComplete="off"
+          maxLength={500}
+          readOnly={creer.isPending}
+          aria-invalid={erreur ? true : undefined}
+          aria-describedby={erreur ? `${ids}-erreur` : undefined}
+          onChange={(e) => setNom(e.target.value)}
+          className={`min-h-11 w-full min-w-0 rounded-lg border border-filet-champ bg-white px-3 text-base font-bold text-encre sm:text-[15px] ${focus}`}
+        />
+        {erreur && (
+          <p key={nErreur} id={`${ids}-erreur`} role="alert" className="m-0 text-sm font-bold text-alerte">
+            {erreur}
+          </p>
+        )}
+      </div>
+      <Corps ids={ids} editeur={editeur} initial="" libelle="Description (facultative)" />
+      <label className="inline-flex min-h-11 items-center gap-2 text-sm font-bold text-encre">
+        <input type="checkbox" checked={colline} onChange={(e) => setColline(e.target.checked)} className="size-5" />
+        Suivre cette liste sur la colline
+      </label>
+      <div className="flex flex-wrap items-center gap-2">
+        <button type="submit" aria-disabled={creer.isPending || undefined} className={`${bouton} bg-encre text-white aria-disabled:cursor-wait aria-disabled:opacity-70`}>
+          {creer.isPending ? "Création…" : "Créer la liste"}
+        </button>
+        <button type="button" onClick={fermer} className={`${bouton} border border-encre/14 bg-white text-encre-douce`}>
+          Annuler
+        </button>
+      </div>
+    </form>
   );
 }
 
@@ -238,11 +372,11 @@ function NouvelleTache({
     );
   };
 
-  const controle = `min-h-11 w-full min-w-0 rounded-lg border border-loam-400 bg-white px-3 text-[15px] font-normal text-loam-900 placeholder:text-loam-500 ${focus}`;
-  const etiquette = "flex min-w-0 flex-col gap-1 text-sm font-bold text-loam-700";
+  const controle = `min-h-11 w-full min-w-0 rounded-lg border border-filet-champ bg-white px-3 text-[15px] font-normal text-encre placeholder:text-texte-discret ${focus}`;
+  const etiquette = "flex min-w-0 flex-col gap-1 text-sm font-bold text-encre-douce";
   return (
     <section id="nouvelle-tache-academy" aria-labelledby="titre-nouvelle-tache" className={`${carte} p-5`}>
-      <h2 id="titre-nouvelle-tache" className="m-0 text-xl font-black text-brand-800">
+      <h2 id="titre-nouvelle-tache" className="m-0 text-xl font-black text-encre">
         Ajouter une tâche
       </h2>
       <form
@@ -270,41 +404,38 @@ function NouvelleTache({
             className={controle}
           />
         </label>
-        <label className={`${etiquette} sm:col-span-2`}>
-          Dans
-          <select value={projet} onChange={(e) => setProjet(e.target.value)} className={controle}>
-            {d.destinations.map((p) => (
-              <option key={p.id} value={p.id}>
-                {p.nom}
-              </option>
-            ))}
-          </select>
-        </label>
+        <div className="sm:col-span-2">
+          <ListeCherchable
+            etiquette="Dans"
+            etiquetteVisible={etiquette}
+            options={d.destinations.map((p) => ({ valeur: String(p.id), libelle: p.nom }))}
+            valeur={projet}
+            onChoisir={setProjet}
+            testId="nouvelle-tache-projet"
+          />
+        </div>
         <label className={etiquette}>
           Échéance
           <input type="date" value={echeance} onChange={(e) => setEcheance(e.target.value)} className={controle} />
         </label>
-        <label className={etiquette}>
-          Pour
-          <select value={pour} onChange={(e) => setPour(e.target.value)} className={controle}>
-            <option value="">Personne</option>
-            {d.personnes.map((p) => (
-              <option key={p.id} value={p.id}>
-                {p.nom}
-              </option>
-            ))}
-          </select>
-        </label>
+        <ListeCherchable
+          etiquette="Pour"
+          etiquetteVisible={etiquette}
+          options={[{ valeur: "", libelle: "Personne" }, ...d.personnes.map((p) => ({ valeur: String(p.id), libelle: p.nom }))]}
+          valeur={pour}
+          onChoisir={setPour}
+          testId="nouvelle-tache-pour"
+        />
         {erreur && (
-          <p id="erreur-tache-academy" role="alert" className="m-0 text-sm text-danger-700 sm:col-span-2 lg:col-span-4">
+          <p id="erreur-tache-academy" role="alert" className="m-0 text-sm text-alerte sm:col-span-2 lg:col-span-4">
             {erreur}
           </p>
         )}
         <div className="flex flex-wrap items-end gap-2 sm:col-span-2">
-          <button type="submit" aria-disabled={ajouter.isPending} className={`${bouton} bg-brand-600 text-white aria-disabled:cursor-wait aria-disabled:opacity-70`}>
+          <button type="submit" aria-disabled={ajouter.isPending} className={`${bouton} bg-encre text-white aria-disabled:cursor-wait aria-disabled:opacity-70`}>
             Ajouter
           </button>
-          <button type="button" onClick={onAnnuler} className={`${bouton} border border-loam-900/15 bg-white text-loam-700`}>
+          <button type="button" onClick={onAnnuler} className={`${bouton} border border-encre/14 bg-white text-encre-douce`}>
             Annuler
           </button>
         </div>

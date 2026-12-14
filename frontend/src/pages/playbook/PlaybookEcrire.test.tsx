@@ -206,7 +206,7 @@ describe("Écrire le Playbook", () => {
     expect(router.state.location.state).toEqual({ annonce: "Le chapitre est supprimé." });
   });
 
-  it("une présentation avec pièces jointes se modifie dans l'ancienne version, et n'est pas renvoyée", async () => {
+  it("une présentation avec pièces jointes reste telle quelle, et n'est pas renvoyée", async () => {
     const appels = stub((url, method) => {
       if (url.endsWith("/chapters/10/edit"))
         return { status: 200, body: { playbook_chapter_edit: { ...EDITION_CHAPITRE, description: { editable: false, source_html: null }, v1: "/playbook/chapters/10/edit" } } };
@@ -216,7 +216,8 @@ describe("Écrire le Playbook", () => {
     });
     renderPage("/playbook/chapitres/10/modifier");
     await attendreFocus("heading", { level: 1, name: "Modifier le chapitre" });
-    expect(screen.getByRole("link", { name: "Modifier le texte dans l'ancienne version" })).toHaveAttribute("href", "/playbook/chapters/10/edit");
+    expect(screen.queryByRole("link", { name: /ancienne version/ })).toBeNull();
+    expect(screen.getByText(/il reste tel quel/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Enregistrer" }));
     await waitFor(() => expect(ecrits(appels)).toHaveLength(1));
     expect(ecrits(appels)[0]!.body).toEqual({ title: "Notre gouvernance" });
@@ -250,7 +251,8 @@ describe("Écrire le Playbook", () => {
     });
     renderPage("/playbook/pages/12/modifier");
     await attendreFocus("heading", { level: 1, name: "Modifier la page" });
-    expect(screen.getByRole("link", { name: "Ajouter une image ou un document dans l'ancienne version" })).toHaveAttribute("href", "/playbook/pages/12/edit");
+    expect(screen.queryByRole("link", { name: /ancienne version/ })).toBeNull();
+    expect(screen.getByRole("button", { name: "Joindre un fichier" })).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Enregistrer" }));
     await waitFor(() => expect(screen.getByLabelText("Date de révision")).toHaveFocus());
     expect(screen.getByLabelText("Date de révision")).toHaveAttribute("aria-invalid", "true");

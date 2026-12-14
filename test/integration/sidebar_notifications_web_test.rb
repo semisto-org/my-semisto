@@ -23,7 +23,7 @@ class SidebarNotificationsWebTest < ActionDispatch::IntegrationTest
   # layout). Toggling is client-side (Shift+S), so we assert the structural anchors
   # exist; the open/close animation is Michael's.
   test "ISC-191 — the sidebar overlay is rendered in the shell" do
-    get root_path
+    get root_path(ancienne: 1)
     assert_response :success
     assert_select "[data-testid=notifications-sidebar]", 1, "the overlay panel itself"
     assert_select "[data-controller~=notifications-sidebar]", 1, "Stimulus controller wired"
@@ -34,7 +34,7 @@ class SidebarNotificationsWebTest < ActionDispatch::IntegrationTest
   # droite ouvre la barre latérale, la barre du bas ne porte plus ce lien. Le test
   # épingle les deux retraits ET le nouveau chemin visible.
   test "le lanceur vit dans l'en-tête, ni bouton flottant ni lien de barre" do
-    get root_path
+    get root_path(ancienne: 1)
     assert_response :success
     assert_select "[data-testid=notifications-opener]", 0, "le bouton flottant ne doit plus exister"
     assert_select "header [data-testid=notif-launcher]", 1, "le lanceur de l'en-tête est le chemin visible"
@@ -213,7 +213,7 @@ class SidebarNotificationsWebTest < ActionDispatch::IntegrationTest
 
   # ISC-199 — free-text Filter… field at the bottom of the panel.
   test "ISC-199 — a free-text Filter field is present" do
-    get root_path
+    get root_path(ancienne: 1)
     assert_response :success
     assert_select "[data-testid=notif-filter]", 1, "Filter… text field"
   end
@@ -226,7 +226,7 @@ class SidebarNotificationsWebTest < ActionDispatch::IntegrationTest
     assert_no_difference -> { Notification.where(recipient: @one).count } do
       @message.record_event!(actor: @two, action: "commented", details: {})
     end
-    get root_path
+    get root_path(ancienne: 1)
     assert_response :success
     # The sidebar's 'new for you' shows pushed notifications only — none here.
     assert_equal 0, Notification.where(recipient: @one, read_at: nil).count
@@ -237,7 +237,7 @@ class SidebarNotificationsWebTest < ActionDispatch::IntegrationTest
   # section « New for you ».
   test "1150 — Shhh est sous le Filter et Mark-all-read est dans New for you" do
     @message.notify!(kind: "comment", actor: @two, recipients: [ @one ])
-    get root_path
+    get root_path(ancienne: 1)
     assert_response :success
 
     # Shhh présent et positionné APRÈS le champ Filter dans le DOM (rangée du bas).
@@ -255,7 +255,7 @@ class SidebarNotificationsWebTest < ActionDispatch::IntegrationTest
   # ISC-197 / art. 1131 — les raccourcis livrés ce soir sont DOCUMENTÉS dans le
   # panneau d'aide : un raccourci que personne ne peut découvrir n'existe pas.
   test "the shortcuts help lists Shift+Z (Shhh) and Shift+P (new ping)" do
-    get root_path
+    get root_path(ancienne: 1)
 
     assert_response :success
     assert_select "[data-testid=kbd-help]" do
@@ -342,39 +342,6 @@ class SidebarNotificationsWebTest < ActionDispatch::IntegrationTest
     assert la_bas.reload.unread?, "la Catalogne garde ses nouveautés pour quand on y passe"
   end
 
-  test "la page « Hey ! » et la sidebar rendent la MÊME ligne" do
-    # C'est la duplication qui avait laissé la sidebar en arrière : la page savait
-    # mener à l'élément, la sidebar non. Une seule source, donc.
-    page = File.read(Rails.root.join("app/views/notifications/index.html.erb"))
-    assert_includes page, "shared/notification_item",
-      "la page « Hey ! » doit rendre le partial partagé, pas sa propre copie de la ligne"
-  end
-
-  # Un panneau de ··· en position absolue est ROGNÉ par tout ancêtre qui ne
-  # laisse pas déborder. La page « Hey ! » rendait ses lignes dans des sections
-  # `overflow-hidden` (là pour les coins arrondis) : le bas du menu — « Remonter »
-  # et « Couper les notifications » — était invisible ET inatteignable.
-  #
-  # Aucun test HTML ne mesure un rognage : celui-ci garde donc la CAUSE. Les deux
-  # sections qui portent des lignes ne doivent pas rogner.
-  test "les sections qui portent un ··· ne rognent pas son panneau" do
-    source = File.read(Rails.root.join("app/views/notifications/index.html.erb"))
-    lignes = source.lines.each_with_index.select { |l, _| l.include?("<section") }
-
-    portant_un_menu = lignes.select do |ligne, i|
-      # la section porte des lignes de notification si elle appelle notif_row
-      # ou la liste groupée par projet (2026-11-16).
-      suite = source.lines[i, 12].join
-      suite.include?("notif_row.call") || suite.include?("shared/notif_new_for_you_list")
-    end
-
-    assert_equal 2, portant_un_menu.size, "deux sections portent les lignes (nouveautés + précédents)"
-    portant_un_menu.each do |ligne, i|
-      assert_not ligne.include?("overflow-hidden"),
-        "ligne #{i + 1} : cette section porte un ··· et le rognerait — " \
-        "les coins arrondis ne valent pas un menu inatteignable"
-    end
-  end
   # 2026-09-15 — marquer lu depuis la sidebar ne recharge PAS la page : Turbo
   # reçoit un flux qui retire la ligne partout où elle est rendue (sélecteur,
   # pas id — « Hey ! » la porte deux fois) et la range dans « Précédents ».

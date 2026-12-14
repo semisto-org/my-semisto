@@ -29,7 +29,7 @@ class MyTasksPopupTest < ApplicationSystemTestCase
   end
 
   def ouvrir_popup
-    visit calendar_path # une page de fond quelconque : on ne doit jamais la quitter
+    visit calendar_path(ancienne: 1) # une page de fond quelconque : on ne doit jamais la quitter
     find("[data-testid=tray-toggle-tasks]").click
     assert_selector "[data-testid=my-tasks-popup]", visible: true
   end

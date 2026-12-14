@@ -13,7 +13,7 @@ class SearchWebTest < ActionDispatch::IntegrationTest
   end
 
   test "global search finds projects and recordings by name/title" do
-    get search_path(q: "budget")
+    get search_path(ancienne: 1, q: "budget")
     assert_response :success
     assert_match "Budget annuel", response.body
     assert_match "Réunion budget lundi", response.body
@@ -21,7 +21,7 @@ class SearchWebTest < ActionDispatch::IntegrationTest
 
   # 1097 — la barre de facettes (filtres) est exposée et le filtre par outil opère.
   test "la recherche expose la barre de facettes et filtre par outil" do
-    get search_path(q: "budget")
+    get search_path(ancienne: 1, q: "budget")
     assert_response :success
     assert_select "[data-testid=search-facets]", 1
     assert_select "[data-testid=facet-tool-all]", 1
@@ -29,19 +29,19 @@ class SearchWebTest < ActionDispatch::IntegrationTest
     assert_select "[data-testid=search-sort]", 1
 
     # Filtre tool=messages : le message ressort.
-    get search_path(q: "budget", tool: "messages")
+    get search_path(ancienne: 1, q: "budget", tool: "messages")
     assert_response :success
     assert_match "Réunion budget lundi", response.body
 
     # Filtre tool=cards : le message (un Message) ne ressort plus dans les contenus.
-    get search_path(q: "budget", tool: "cards")
+    get search_path(ancienne: 1, q: "budget", tool: "cards")
     assert_response :success
     assert_no_match(/Réunion budget lundi/, response.body)
   end
 
   # 1097 — 2e ligne de facettes (auteur / chats / archivés / effacer) + chips projets.
   test "la recherche expose auteur, chats, archivés, effacer et chips projets" do
-    get search_path(q: "budget")
+    get search_path(ancienne: 1, q: "budget")
     assert_response :success
     assert_select "[data-testid=search-filters]", 1
     assert_select "[data-testid=search-author-menu]", 1
@@ -55,10 +55,24 @@ class SearchWebTest < ActionDispatch::IntegrationTest
     assert_select "[data-testid=search-result]", minimum: 1
   end
 
-  test "le bouton Effacer apparaît dès qu'une facette est active et réinitialise" do
+  test "la page v1 demandée en ?ancienne=1 propage le paramètre à ses facettes (sinon le premier clic la quitterait)" do
+    get search_path(ancienne: 1, q: "budget", person_id: users(:two).id)
+    %w[facet-tool-all facet-tool toggle-hide-chats toggle-archived author-any author-option search-clear].each do |id|
+      liens = css_select("a[data-testid=#{id}]")
+      assert liens.any?, id
+      liens.each { |a| assert_match(/ancienne=1/, a["href"], id) }
+    end
+  end
+
+  test "sans ?ancienne=1, la page v1 redirige vers la recherche React, jamais de boucle" do
     get search_path(q: "budget", tool: "messages")
+    assert_redirected_to "/app/recherche?hub=#{@hub.id}&outil=messages&q=budget"
+  end
+
+  test "le bouton Effacer apparaît dès qu'une facette est active et réinitialise" do
+    get search_path(ancienne: 1, q: "budget", tool: "messages")
     assert_select "[data-testid=search-clear]", 1
-    assert_select "a[data-testid=search-clear][href=?]", search_path(q: "budget")
+    assert_select "a[data-testid=search-clear][href=?]", search_path(ancienne: 1, q: "budget")
   end
 
   test "le filtre auteur (person_id) restreint aux contenus de cet auteur" do
@@ -67,7 +81,7 @@ class SearchWebTest < ActionDispatch::IntegrationTest
     board = @project.install_tool!(kind: "message_board", name: "Autre board", creator: @user).root_recording
     Recording.compose!(bucket: @project, creator: other, parent: board, recordable: Message.new, title: "Budget vu par autrui")
 
-    get search_path(q: "budget", person_id: other.id)
+    get search_path(ancienne: 1, q: "budget", person_id: other.id)
     assert_response :success
     assert_match "Budget vu par autrui", response.body
     assert_no_match(/Réunion budget lundi/, response.body) # créé par @user, exclu
@@ -76,7 +90,7 @@ class SearchWebTest < ActionDispatch::IntegrationTest
   test "le toggle Masquer les chats exclut les Campfire" do
     campfire = @project.install_tool!(kind: "campfire", name: "Chat", creator: @user).root_recording
     campfire.update!(title: "Discussion budget")
-    get search_path(q: "budget", hide_chats: "1")
+    get search_path(ancienne: 1, q: "budget", hide_chats: "1")
     assert_response :success
     assert_select "a[data-testid=toggle-hide-chats]" # présent et actif
     assert_no_match(/Discussion budget/, response.body)
@@ -89,7 +103,7 @@ class SearchWebTest < ActionDispatch::IntegrationTest
     msg = Recording.compose!(bucket: @project, creator: @user, parent: board, recordable: Message.new, title: "Note interne")
     msg.recordable.update!(body: "<div>Le prévisionnel budget 2026 est prêt à relire</div>")
 
-    get search_path(q: "budget")
+    get search_path(ancienne: 1, q: "budget")
     assert_response :success
     assert_select "[data-testid=search-result-icon]", minimum: 1
     assert_match I18n.t("search.types.message"), response.body       # « Message » (FR)
@@ -113,7 +127,7 @@ class SearchWebTest < ActionDispatch::IntegrationTest
   test "un résultat mène à l'élément, pas au projet qui l'héberge" do
     tache = liste_avec_tache("Préparation", "Commander le paillage")
 
-    get search_path(q: "paillage")
+    get search_path(ancienne: 1, q: "paillage")
 
     hrefs = css_select("[data-testid=search-result]").map { |a| a["href"] }
     assert_includes hrefs, todo_path(tache),
@@ -125,7 +139,7 @@ class SearchWebTest < ActionDispatch::IntegrationTest
     liste_avec_tache("Préparation du terrain", "Commander le paillage")
     liste_avec_tache("Plantation d'automne", "Commander le paillage")
 
-    get search_path(q: "paillage")
+    get search_path(ancienne: 1, q: "paillage")
 
     # Sans le contenant, les deux lignes sont rigoureusement identiques : même
     # titre, même type, même projet, même auteur, même date.
@@ -149,7 +163,7 @@ class SearchWebTest < ActionDispatch::IntegrationTest
                        recordable: ScheduleEntry.new(starts_at: Time.zone.local(2026, 9, 4), all_day: true),
                        title: "Journée paillage collective")
 
-    get search_path(q: "paillage")
+    get search_path(ancienne: 1, q: "paillage")
     assert_select "[data-testid=search-event-time]", 2
     extras = css_select("[data-testid=search-event-time]").map(&:text)
     assert(extras.any? { |e| e.include?("14") }, "l'heure de l'événement doit se lire dans le résultat")
@@ -161,7 +175,7 @@ class SearchWebTest < ActionDispatch::IntegrationTest
     tache.recordable.assignees << @user
     tache.recordable.update!(completed: true)
 
-    get search_path(q: "paillage")
+    get search_path(ancienne: 1, q: "paillage")
     assert_select "[data-testid=search-todo-state] input[type=checkbox][checked]", 1
     assert_select "[data-testid=search-todo-assignees]", text: /#{@user.display_name}/
   end
@@ -174,7 +188,7 @@ class SearchWebTest < ActionDispatch::IntegrationTest
     Recording.compose!(bucket: autre, creator: @user, parent: board,
                        recordable: Message.new, title: "Réunion budget Barcelone")
 
-    get search_path(q: "budget")
+    get search_path(ancienne: 1, q: "budget")
     assert_response :success
     assert_no_match(/Budget catalan/, response.body)
     assert_no_match(/Barcelone/, response.body)
@@ -183,7 +197,7 @@ class SearchWebTest < ActionDispatch::IntegrationTest
   # ── ISC-175 — la case « Inclure les projets archivés » du panneau de saut ──
 
   test "le panneau de saut porte la case des projets archivés, dans le form de recherche" do
-    get search_path(q: "budget")
+    get search_path(ancienne: 1, q: "budget")
     # Sur un écran du cadre, le panneau de saut est rendu deux fois (barre
     # latérale sur grand écran, en-tête sur téléphone) : chacun porte SA case.
     formulaires = css_select("form[action='#{search_path}']")
@@ -192,7 +206,7 @@ class SearchWebTest < ActionDispatch::IntegrationTest
   end
 
   test "le contenant ne s'affiche pas quand il n'apprend rien" do
-    get search_path(q: "budget")
+    get search_path(ancienne: 1, q: "budget")
 
     # Le parent d'un message EST son message board : le répéter après « Message »
     # ajoute du bruit sans information.
@@ -212,7 +226,7 @@ class SearchWebTest < ActionDispatch::IntegrationTest
     chat = salon
     ligne = chat.recordable.lines.create!(creator: @user, body: "On décide le sarrasin en deuxième rotation")
 
-    get search_path(q: "sarrasin")
+    get search_path(ancienne: 1, q: "sarrasin")
     assert_response :success
     assert_select "[data-testid=search-conversations]", 1
     assert_select "[data-testid=search-conversation-result]", 1
@@ -228,7 +242,7 @@ class SearchWebTest < ActionDispatch::IntegrationTest
     chat = salon
     chat.recordable.lines.create!(creator: @user, rich_body: "<div>Le paillage de <em>miscanthus</em> arrive jeudi</div>")
 
-    get search_path(q: "miscanthus")
+    get search_path(ancienne: 1, q: "miscanthus")
     assert_response :success
     assert_select "[data-testid=search-conversation-result]", 1
   end
@@ -237,7 +251,7 @@ class SearchWebTest < ActionDispatch::IntegrationTest
     chat = salon
     chat.recordable.lines.create!(creator: @user, body: "On replante le sureau à l'entrée du verger")
 
-    get search_path(q: "entree")
+    get search_path(ancienne: 1, q: "entree")
     assert_response :success
     assert_select "[data-testid=search-conversation-result]", 1
   end
@@ -252,7 +266,7 @@ class SearchWebTest < ActionDispatch::IntegrationTest
     sign_in_as dehors
     post switch_hub_path(@hub)
 
-    get search_path(q: "sarrasin2027")
+    get search_path(ancienne: 1, q: "sarrasin2027")
     assert_response :success
     assert_select "[data-testid=search-conversation-result]", 0
     # Le terme cherché est RÉAFFICHÉ par la page (titre, champ de recherche) : ce
@@ -270,7 +284,7 @@ class SearchWebTest < ActionDispatch::IntegrationTest
 
     # Session posée sur wallonie — la ligne vit dans l'autre hub, et l'utilisateur
     # est membre des DEUX : seule l'isolation de hub l'écarte.
-    get search_path(q: "sarrasin2027")
+    get search_path(ancienne: 1, q: "sarrasin2027")
     assert_response :success
     assert_select "[data-testid=search-conversation-result]", 0
     assert_no_match(/secret de catalunya/, response.body)
@@ -282,7 +296,7 @@ class SearchWebTest < ActionDispatch::IntegrationTest
     conversation = PingConversation.one_on_one(hub: @hub, users: [ @user, autre ])
     message = conversation.ping_messages.create!(creator: autre, body: "Tu passes pour le sarrasin jeudi ?")
 
-    get search_path(q: "sarrasin")
+    get search_path(ancienne: 1, q: "sarrasin")
     assert_response :success
     assert_select "[data-testid=search-conversation-result]", 1
     assert_select "[data-testid=search-conversation-result][href=?]",
@@ -298,7 +312,7 @@ class SearchWebTest < ActionDispatch::IntegrationTest
     conversation.ping_messages.create!(creator: autre, body: "sarrasin2027, et ça reste entre nous")
 
     # @user est membre du hub mais PAS de cette conversation.
-    get search_path(q: "sarrasin2027")
+    get search_path(ancienne: 1, q: "sarrasin2027")
     assert_response :success
     assert_select "[data-testid=search-conversation-result]", 0
     assert_no_match(/reste entre nous/, response.body)
@@ -308,10 +322,10 @@ class SearchWebTest < ActionDispatch::IntegrationTest
     chat = salon
     chat.recordable.lines.create!(creator: @user, body: "Rendez-vous au sarrasin")
 
-    get search_path(q: "sarrasin")
+    get search_path(ancienne: 1, q: "sarrasin")
     assert_select "[data-testid=search-conversation-result]", 1
 
-    get search_path(q: "sarrasin", hide_chats: "1")
+    get search_path(ancienne: 1, q: "sarrasin", hide_chats: "1")
     assert_response :success
     assert_select "[data-testid=search-conversations]", 0
     assert_select "[data-testid=search-conversation-result]", 0
@@ -321,10 +335,10 @@ class SearchWebTest < ActionDispatch::IntegrationTest
     chat = salon
     chat.recordable.lines.create!(creator: @user, body: "Rendez-vous au sarrasin")
 
-    get search_path(q: "sarrasin", tool: "chats")
+    get search_path(ancienne: 1, q: "sarrasin", tool: "chats")
     assert_select "[data-testid=search-conversation-result]", 1
 
-    get search_path(q: "sarrasin", tool: "todos")
+    get search_path(ancienne: 1, q: "sarrasin", tool: "todos")
     assert_select "[data-testid=search-conversation-result]", 0
   end
 
@@ -334,10 +348,10 @@ class SearchWebTest < ActionDispatch::IntegrationTest
     chat = salon
     chat.recordable.lines.create!(creator: autre, body: "Le sarrasin arrive jeudi")
 
-    get search_path(q: "sarrasin", person_id: autre.id)
+    get search_path(ancienne: 1, q: "sarrasin", person_id: autre.id)
     assert_select "[data-testid=search-conversation-result]", 1
 
-    get search_path(q: "sarrasin", person_id: @user.id)
+    get search_path(ancienne: 1, q: "sarrasin", person_id: @user.id)
     assert_select "[data-testid=search-conversation-result]", 0
   end
 
@@ -349,16 +363,16 @@ class SearchWebTest < ActionDispatch::IntegrationTest
     chat = salon
     chat.recordable.lines.create!(creator: @user, body: "Chat sur le sarrasin")
 
-    get search_path(q: "sarrasin")
+    get search_path(ancienne: 1, q: "sarrasin")
     assert_select "[data-testid=search-conversation-result]", 2
 
-    get search_path(q: "sarrasin", project_ids: [ @project.id ])
+    get search_path(ancienne: 1, q: "sarrasin", project_ids: [ @project.id ])
     assert_select "[data-testid=search-conversation-result]", 1,
       "un ping n'appartient à aucun projet : le restreindre à un projet l'écarte"
   end
 
   test "#801 — le libellé du filtre annonce les messages directs, plus seulement les chats" do
-    get search_path(q: "sarrasin")
+    get search_path(ancienne: 1, q: "sarrasin")
     assert_select "[data-testid=toggle-hide-chats]", text: I18n.t("ui.search_hide_chats")
     assert_match(/messages directs/i, I18n.t("ui.search_hide_chats"))
   end

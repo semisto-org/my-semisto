@@ -10,7 +10,6 @@
 class AcademyTypeResource
   include Alba::Resource
 
-  CHEMINS = Rails.application.routes.url_helpers
 
   root_key :academy_type
 
@@ -18,6 +17,11 @@ class AcademyTypeResource
   attribute(:nom) { |f| f.type.name }
   attribute(:description) { |f| f.type.description.to_s }
   attribute(:notes) { |f| HtmlRiche.assaini(f.type.notes) } # durcissement : HTML passé au crible
+  # L'éditeur garde les fichiers joints : le corps avec ses pièces
+  # (`<action-text-attachment sgid>`, renvoyé tel quel par PATCH) tant que chacune
+  # est un fichier du stockage ; autre chose, et les notes se modifient en v1.
+  attribute(:notes_editable) { |f| EditeurRiche.relisible_avec_pieces?(f.type.notes) }
+  attribute(:notes_source_html) { |f| CorpsRicheAvecPieces.source_html(f.type.notes) if EditeurRiche.relisible_avec_pieces?(f.type.notes) }
   attribute(:site_web) { |f| f.type.website_url.to_s }
   attribute(:question) { |f| { texte: f.type.registration_question.to_s, obligatoire: f.type.registration_question_required } }
   attribute(:experience) { |f| f.type.experience }
@@ -53,13 +57,11 @@ class AcademyTypeResource
 
   attribute(:liens) do |f|
     {
-      catalogue: "/app/academy/types",
-      workflow: "/app/academy/types/#{f.type.id}/workflow",
-      activite: AcademyTypesResource.page(f.type.id),
+      catalogue: Academio::LiensReact.types,
+      workflow: Academio::LiensReact.type_workflow(f.type.id),
+      activite: Academio::LiensReact.type_sessions(f.type.id),
       # Le calculateur du modèle de coûts a son écran v2.
-      modele_couts: "/app/academy/types/#{f.type.id}/couts",
-      # Des notes avec pièces jointes ou tableaux se modifient encore en v1.
-      edition_v1: CHEMINS.edit_academio_type_path(f.type)
+      modele_couts: Academio::LiensReact.type_couts(f.type.id)
     }
   end
 

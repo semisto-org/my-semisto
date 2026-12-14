@@ -53,10 +53,9 @@ class DailyDigestToggleTest < ActionDispatch::IntegrationTest
 
   # Et le réglage se trouve aussi là où on le cherche : les préférences de
   # notification. C'est le seul endroit où l'on va quand on veut « moins de mails ».
-  test "le réglage vit aussi dans les préférences de notification" do
+  test "le réglage vit aussi dans les préférences de notification (écran React)" do
     get notifications_account_path
-    assert_response :success
-    assert_select "[data-testid=notif-daily-digest]", 1
+    assert_redirected_to "/app/account/notifications"
   end
 
   test "les préférences enregistrent le réglage" do

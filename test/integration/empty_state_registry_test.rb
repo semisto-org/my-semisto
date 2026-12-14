@@ -76,7 +76,7 @@ class EmptyStateRegistryTest < ActionDispatch::IntegrationTest
   test "l'accueil sans projet rend l'état vide du registre, action comprise" do
     @projet.update!(status: "trashed")
 
-    get root_path
+    get root_path(ancienne: 1)
     assert_response :success
 
     assert_select "[data-testid=empty-state]", 1
@@ -220,6 +220,7 @@ class EmptyStateRegistryTest < ActionDispatch::IntegrationTest
   # `<kind>_path(recording_racine)` — même convention que ShellVisualParityTest.
   def tool_screen_path(kind)
     tool = @projet.tools.find_by(kind: kind) || @projet.install_tool!(kind: kind, creator: @user)
-    send("#{kind}_path", tool.root_recording)
+    # `?ancienne=1` : la racine d'un outil est la page v1 que mesure cette sonde (l'outil a son écran React).
+    send("#{kind}_path", tool.root_recording, ancienne: 1)
   end
 end

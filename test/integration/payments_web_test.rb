@@ -21,7 +21,7 @@ class PaymentsWebTest < ActionDispatch::IntegrationTest
     end
     assert_equal 12000, @participant_rec.recordable.paid_cents
 
-    get project_reporting_path(@project)
+    get project_reporting_path(@project, ancienne: 1)
     assert_response :success
     assert_match "recettes encaissées", response.body
     assert_match "120", response.body

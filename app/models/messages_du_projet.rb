@@ -12,7 +12,8 @@
 #   · l'outil éteint par le hub ou par le projet ne se montre pas
 #     (`Tool.visible`).
 # La liste est celle de l'écran v1 : les messages actifs du tableau, épinglés à
-# part (tri d'épinglage), les autres du plus récent au plus ancien, les
+# part (tri d'épinglage), les autres dans l'un des trois tris (le plus récent par défaut), filtrables
+# par texte (`q`), les
 # catégories du référentiel du projet (amorcé comme en v1) et « Continuer la
 # rédaction » (MES brouillons qui visent ce tableau, `drafts/_continue_writing`).
 # Un projet peut porter plusieurs tableaux : `tableaux` les liste tous, et
@@ -26,10 +27,14 @@ class MessagesDuProjet
 
   attr_reader :user, :projet, :hub
 
-  def initialize(user, projet, hub, tableau_id: nil)
+  # `q` : le « Filtrer… » de la v1, un filtre de VUE (le titre ET le corps, accents ignorés) ; `tri` : l'un des trois
+  # tris de `MessageBoardTri` (le plus récent sinon). Les épinglés restent en tête, filtrés comme le reste.
+  def initialize(user, projet, hub, tableau_id: nil, q: nil, tri: nil)
     @user = user
     @projet = projet
     @hub = hub
+    @q = q.is_a?(String) ? q.strip.presence : nil
+    @tri = MessageBoardTri.normaliser(tri)
     @tableau_id = tableau_id.presence
     raise TableauInconnu if @tableau_id && tableau.nil?
   end
@@ -105,13 +110,16 @@ class MessagesDuProjet
   def messages
     return [] unless tableau
 
-    lignes = tableau.children.where(recordable_type: "Message").active
-                    .includes(:creator, recordable: [ :message_category, :rich_text_body ]).to_a
+    base = tableau.children.where(recordable_type: "Message").active
+    # Passé en sous-requête plutôt qu'en jointure, sinon le `DISTINCT` de `search` se disputerait avec le tri
+    # « dernier commentaire », qui trie sur une expression absente du SELECT (comme la v1).
+    base = base.where(id: Recording.search(@q).select(:id)) if @q
+    lignes = MessageBoardTri.trier(base, @tri).includes(:creator, recordable: [ :message_category, :rich_text_body ]).to_a
     ids = lignes.map(&:id)
     commentaires = Recording.where(parent_id: ids, recordable_type: "Comment").active.group(:parent_id).count
     lus = Read.where(user: user, recording_id: ids).pluck(:recording_id).to_set
     epingles, autres = lignes.partition { |r| r.recordable.pinned? }
-    (epingles.sort_by { |r| r.recordable.pinned_at } + autres.sort_by { |r| [ -r.created_at.to_f, -r.id ] })
+    (epingles.sort_by { |r| r.recordable.pinned_at } + autres)
       .map { |r| ligne(r, commentaires[r.id].to_i, lus.include?(r.id)) }
   end
 

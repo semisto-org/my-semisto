@@ -32,39 +32,24 @@ class ProjectsDirectoryTest < ApplicationSystemTestCase
     @mien.project_memberships.find_or_create_by!(user: @lecteur)
     creer("Hortifolies 2025", access: "invite_only").update!(status: "archived")
 
-    board = @secret.install_tool!(kind: "message_board", name: "Annonces", creator: @user).root_recording
-    @message = Recording.compose!(bucket: @secret, creator: @user, parent: board,
-                                  recordable: Message.new(body: "Compte rendu de la réunion du 9 septembre."),
-                                  title: "Réunion Academy du 9 septembre")
+    # Une tâche, pas un message : la page v1 d'un message d'un projet ordinaire est celle de l'app React
+    # (#293) ; celle d'une tâche reste servie, avec le même bookmark de la barre permanente.
+    todoset = @secret.install_tool!(kind: "todoset", name: "Tâches", creator: @user).root_recording
+    liste = Recording.compose!(bucket: @secret, creator: @user, parent: todoset,
+                               recordable: Todolist.new, title: "Réunions")
+    @tache = Recording.compose!(bucket: @secret, creator: @user, parent: liste,
+                                recordable: Todo.new, title: "Réunion Academy du 9 septembre")
   ensure
     Current.user = nil
   end
 
-  test "l'annuaire se parcourt, se filtre, et mène à un projet lu sans en être membre" do
+  # L'annuaire lui-même (liste, groupes, filtre) est devenu la vue « Tous les projets » de l'écran React :
+  # ses règles sont tenues par `api_my_projects_test` et `Projets.test.tsx`. Ce qui reste ici, et que seul
+  # un navigateur prouve, est la lecture seule d'un projet dont on n'est pas membre, sur sa page v1.
+  test "un projet lu sans en être membre s'ouvre en lecture seule, sans aucune affordance d'écriture" do
     sign_in_as @lecteur
 
-    visit projects_directory_path
-    assert_text "Tous les projets"
-    assert_selector "[data-testid=annuaire-carte]", minimum: 3
-    assert_text "Academy 2026-2027"
-    captures_annuaire = screenshot_fullpage("1170-annuaire")
-    assert File.exist?(captures_annuaire[:desktop])
-
-    # Le filtre au clavier : CLIENT, sur la liste déjà rendue. Ce qui le prouve,
-    # c'est que les cartes disparaissent sans que la page ne navigue.
-    fill_in_via_js("[data-testid=annuaire-filtre]", "Academy")
-    assert_text "Academy 2026-2027"
-    assert_no_text "Place du village"
-    screenshot_responsive("1170-annuaire-filtre")
-
-    # …et l'annuaire est une PORTE : on ouvre un projet dont on n'est pas membre.
-    fill_in_via_js("[data-testid=annuaire-filtre]", "")
-    # Clic posé en JS : sous charge, un clic synthétique sur une carte se perd en
-    # headless (parade maison, cf. `js_click` ailleurs dans le banc). L'événement
-    # reste un VRAI clic — c'est bien Turbo qui navigue.
-    # #1350 — c'est `js_click` : même `find`, même `.click()` scripté.
-    js_click "[data-testid=annuaire-carte][data-project-id='#{@secret.id}']"
-
+    visit project_path(@secret, ancienne: 1)
     assert_selector "[data-testid=project-readonly-banner]"
     assert_text "Vous consultez ce projet en lecture seule"
     # Aucune affordance d'écriture : ni « Ajouter un outil », ni le ··· des réglages.
@@ -76,7 +61,7 @@ class ProjectsDirectoryTest < ApplicationSystemTestCase
   test "le bookmark, lui, passe — la seule écriture tolérée" do
     sign_in_as @lecteur
 
-    visit message_path(@message)
+    visit todo_path(@tache, ancienne: 1)
     assert_text "Réunion Academy du 9 septembre"
     # Ni composeur de commentaire, ni boost — la lecture seule ne propose rien.
     assert_no_selector "[data-testid=comment-form]"
@@ -86,20 +71,10 @@ class ProjectsDirectoryTest < ApplicationSystemTestCase
     js_click "[data-testid=pt-bookmark] button, [data-testid=pt-bookmark]"
     assert_selector "[data-testid=pt-bookmark][data-state=on]"
     screenshot_responsive("1170-bookmark-lecture-seule")
-    assert @message.reload.bookmarked?(@lecteur)
+    assert @tache.reload.bookmarked?(@lecteur)
   end
 
   private
-
-  # Le champ est un `input` nu piloté par Stimulus : on pose la valeur et on
-  # déclenche `input`, comme `js_fill` ailleurs dans le banc — un clic ou une
-  # frappe se perdent sous charge en headless.
-  def fill_in_via_js(selecteur, valeur)
-    page.execute_script(<<~JS, find(selecteur), valeur)
-      arguments[0].value = arguments[1];
-      arguments[0].dispatchEvent(new Event("input", { bubbles: true }));
-    JS
-  end
 
   def creer(nom, access:, folder: nil)
     Project.create!(hub: @hub, name: nom, kind: "circle", creator: @user,

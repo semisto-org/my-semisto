@@ -35,7 +35,7 @@ import {
   type Sens,
 } from "../../api/administratifBudget";
 import { versSaisieCourte } from "../../lib/montantSaisi";
-import { carte, focus } from "../academy/CadreAcademy";
+import { carte, focus, Lien } from "../academy/CadreAcademy";
 import {
   CadreAdministratif,
   useLentilleAdministratif,
@@ -53,12 +53,12 @@ const BASE = "/administratif/budget";
 
 const bouton = `inline-flex min-h-11 items-center justify-center rounded-full px-4 text-sm font-bold aria-disabled:cursor-not-allowed aria-disabled:opacity-50 ${focus}`;
 const primaire = `${bouton} bg-[var(--color-pole-heroes)] text-white`;
-const secondaire = `${bouton} border border-loam-200 bg-white text-loam-800`;
-const champ = `min-h-11 rounded-xl border border-loam-200 bg-white px-3 text-[15px] text-loam-900 ${focus}`;
+const secondaire = `${bouton} border border-encre/10 bg-white text-encre`;
+const champ = `min-h-11 rounded-xl border border-filet-champ bg-white px-3 text-[15px] text-encre ${focus}`;
 
 const montant = (cents: number, defavorable = false) => (
   <span
-    className={`tabular-nums ${defavorable ? "text-danger-700" : cents < 0 ? "text-danger-700" : ""}`}
+    className={`tabular-nums ${defavorable ? "text-ton-erreur" : cents < 0 ? "text-ton-erreur" : ""}`}
   >
     {euros(cents)}
   </span>
@@ -86,7 +86,7 @@ type Poser = (r: ResultatBudget) => void;
 function Etiquetee({ nom, children }: { nom: string; children: ReactNode }) {
   return (
     <div className="flex flex-col gap-1">
-      <span aria-hidden="true" className="text-xs font-bold text-loam-700">
+      <span aria-hidden="true" className="text-xs font-bold text-encre-douce">
         {nom}
       </span>
       {children}
@@ -197,7 +197,7 @@ function Refus({
       id={id}
       role="alert"
       tabIndex={-1}
-      className="m-0 text-sm font-bold text-danger-700 focus:outline-none"
+      className="m-0 text-sm font-bold text-ton-erreur focus:outline-none"
     >
       {message}
     </p>
@@ -252,11 +252,11 @@ function Vide({ ecran, poser }: { ecran: EcranBudget; poser: Poser }) {
     );
   return (
     <section
-      className="flex flex-col gap-3 rounded-2xl border border-dashed border-loam-200 bg-white p-6"
+      className="flex flex-col gap-3 rounded-2xl border border-dashed border-encre/10 bg-white p-6"
       data-testid="vide"
     >
-      <h2 className="m-0 text-base font-black text-loam-900">{v.titre}</h2>
-      <p className="m-0 max-w-2xl text-sm text-loam-700">{v.aide}</p>
+      <h2 className="m-0 text-base font-black text-encre">{v.titre}</h2>
+      <p className="m-0 max-w-2xl text-sm text-encre-douce">{v.aide}</p>
       <Refus
         id={`${id}-erreur`}
         message={erreur}
@@ -311,7 +311,7 @@ function BudgetExistant({
         data-testid="etat"
       >
         <div
-          className={`flex flex-col gap-1 rounded-2xl p-4 text-sm ${approuve ? "bg-lichen-100/60 text-lichen-700" : "bg-loam-50 text-loam-700"}`}
+          className={`flex flex-col gap-1 rounded-2xl p-4 text-sm ${approuve ? "bg-tuile-pousse/60 text-ton-succes" : "bg-fond-vide text-encre-douce"}`}
           data-testid="bandeau"
         >
           <h2
@@ -333,19 +333,19 @@ function BudgetExistant({
         >
           {budget.indicateurs.map((i) => (
             <li key={i.cle} className={`${carte} p-4`}>
-              <p className="m-0 text-xs font-bold uppercase tracking-wide text-loam-600">
+              <p className="m-0 text-xs font-bold uppercase tracking-wide text-texte-discret">
                 {i.libelle}
               </p>
-              <p className="m-0 mt-1 text-2xl font-black text-loam-900">
+              <p className="m-0 mt-1 text-2xl font-black text-encre">
                 {montant(i.realise_cents)}
               </p>
-              <p className="m-0 text-xs text-loam-600">
+              <p className="m-0 text-xs text-texte-discret">
                 sur {euros(i.budget_cents)} budgétés
               </p>
             </li>
           ))}
         </ul>
-        <p className="m-0 text-xs text-loam-600" data-testid="ecoule">
+        <p className="m-0 text-xs text-texte-discret" data-testid="ecoule">
           {budget.ecoule}
         </p>
       </section>
@@ -412,12 +412,12 @@ function Section({
         id={`section-${section.cle}`}
         ref={titre}
         tabIndex={-1}
-        className="m-0 text-lg font-black text-loam-900 focus:outline-none"
+        className="m-0 text-lg font-black text-encre focus:outline-none"
       >
         {section.libelle}
       </h2>
       {section.lignes.length === 0 ? (
-        <p className="m-0 text-sm text-loam-700">
+        <p className="m-0 text-sm text-encre-douce">
           Aucune ligne, et rien de réalisé.
         </p>
       ) : (
@@ -431,7 +431,7 @@ function Section({
               catégorie
             </caption>
             <thead>
-              <tr className="border-b border-loam-100 text-left text-xs font-bold uppercase tracking-wide text-loam-600">
+              <tr className="border-b border-encre/7 text-left text-xs font-bold uppercase tracking-wide text-texte-discret">
                 <th scope="col" className="px-3 py-2.5">
                   Ligne
                 </th>
@@ -478,10 +478,10 @@ function Section({
               ))}
             </tbody>
             <tfoot>
-              <tr className="border-t border-loam-200 font-bold text-loam-900">
+              <tr className="border-t border-encre/10 font-bold text-encre">
                 <th scope="row" className="px-3 py-2 text-left">
                   Total
-                  <span className="block text-xs font-normal text-loam-700 sm:hidden">
+                  <span className="block text-xs font-normal text-encre-douce sm:hidden">
                     Réalisé {euros(section.total.realise_cents)}
                   </span>
                 </th>
@@ -558,21 +558,21 @@ function Rangee({
     <tr
       data-cle={r.cle}
       data-hors-budget={r.hors_budget || undefined}
-      className="border-b border-loam-50 align-top last:border-0"
+      className="border-b border-encre/5 align-top last:border-0"
     >
       <th scope="row" className="px-3 py-2 text-left font-normal">
         <span
-          className={`block ${r.categorie ? "text-loam-900" : "italic text-loam-600"}`}
+          className={`block ${r.categorie ? "text-encre" : "italic text-texte-discret"}`}
         >
           {r.categorie_libelle}
         </span>
-        <span className="block text-xs text-loam-600">{r.pole_libelle}</span>
-        <span className="block text-xs text-loam-700 sm:hidden">
+        <span className="block text-xs text-texte-discret">{r.pole_libelle}</span>
+        <span className="block text-xs text-encre-douce sm:hidden">
           Réalisé {euros(r.realise_cents)}
           {r.pourcent !== null && ` (${r.pourcent} %)`}
         </span>
         {r.hors_budget && (
-          <span className="mt-1 inline-block rounded-full bg-humus-100 px-2 py-0.5 text-xs font-bold text-humus-700">
+          <span className="mt-1 inline-block rounded-full bg-tuile-ble px-2 py-0.5 text-xs font-bold text-ton-attention">
             hors budget
           </span>
         )}
@@ -581,15 +581,15 @@ function Rangee({
             ref={declencheur}
             type="button"
             onClick={() => setConfirmer(true)}
-            className={`mt-1 inline-flex min-h-11 min-w-11 items-center text-xs font-bold text-danger-700 underline ${focus}`}
+            className={`mt-1 inline-flex min-h-11 min-w-11 items-center text-xs font-bold text-ton-erreur underline ${focus}`}
             aria-label={`Retirer la ligne ${libelle}`}
           >
             Retirer
           </button>
         )}
         {confirmer && (
-          <div className="mt-2 flex flex-col gap-2 rounded-xl border border-danger-500/30 bg-danger-50 p-2">
-            <p id={`${id}-confirmation`} className="m-0 text-xs text-loam-900">
+          <div className="mt-2 flex flex-col gap-2 rounded-xl border border-alerte/30 bg-tuile-rose p-2">
+            <p id={`${id}-confirmation`} className="m-0 text-xs text-encre">
               {r.confirmation_retrait}
             </p>
             <div className="flex flex-wrap gap-2">
@@ -599,7 +599,7 @@ function Rangee({
                 aria-disabled={envoi || undefined}
                 aria-describedby={`${id}-confirmation`}
                 onClick={() => lancer(() => retirerLigne(r.ligne_id!), retiree)}
-                className={`${bouton} bg-danger-700 text-white`}
+                className={`${bouton} border-2 border-alerte bg-white text-alerte`}
               >
                 Oui, retirer
               </button>
@@ -669,11 +669,11 @@ function Rangee({
           montant(r.budget_cents)
         )}
       </td>
-      <td className="hidden whitespace-nowrap px-3 py-2 text-right text-loam-900 sm:table-cell">
+      <td className="hidden whitespace-nowrap px-3 py-2 text-right text-encre sm:table-cell">
         {montant(r.realise_cents)}
       </td>
       <td
-        className={`hidden whitespace-nowrap px-3 py-2 text-right sm:table-cell ${r.ecart_cents === 0 ? "text-loam-600" : ecartDefavorable ? "text-danger-700" : "text-lichen-700"}`}
+        className={`hidden whitespace-nowrap px-3 py-2 text-right sm:table-cell ${r.ecart_cents === 0 ? "text-texte-discret" : ecartDefavorable ? "text-ton-erreur" : "text-encre"}`}
       >
         {euros(r.ecart_cents)}
         {r.ecart_cents !== 0 && (
@@ -686,19 +686,19 @@ function Rangee({
         {r.pourcent !== null && (
           <div className="flex items-center gap-2">
             <div
-              className="relative h-1.5 flex-1 overflow-hidden rounded-full bg-loam-100"
+              className="relative h-1.5 flex-1 overflow-hidden rounded-full bg-tuile-lavande"
               aria-hidden="true"
             >
               <div
-                className={`absolute inset-y-0 left-0 rounded-full ${r.defavorable && r.pourcent > 100 ? "bg-danger-500" : "bg-brand-500"}`}
+                className={`absolute inset-y-0 left-0 rounded-full ${r.defavorable && r.pourcent > 100 ? "bg-alerte" : "bg-prune"}`}
                 style={{ width: `${Math.min(r.pourcent, 100)}%` }}
               />
               <div
-                className="absolute inset-y-0 w-px bg-loam-500"
+                className="absolute inset-y-0 w-px bg-encre-douce"
                 style={{ left: `${budget.ecoule_pourcent}%` }}
               />
             </div>
-            <span className="w-11 text-right text-xs tabular-nums text-loam-600">
+            <span className="w-11 text-right text-xs tabular-nums text-texte-discret">
               {r.pourcent} %
             </span>
           </div>
@@ -756,7 +756,7 @@ function NouvelleLigne({
       aria-labelledby={`${id}-titre`}
       data-testid="nouvelle-ligne"
     >
-      <h2 id={`${id}-titre`} className="m-0 text-lg font-black text-loam-900">
+      <h2 id={`${id}-titre`} className="m-0 text-lg font-black text-encre">
         Ajouter une ligne
       </h2>
       <form
@@ -765,13 +765,13 @@ function NouvelleLigne({
         className={`${carte} flex flex-col gap-3 p-4`}
       >
         <fieldset className="m-0 flex flex-wrap gap-x-4 border-0 p-0">
-          <legend className="mb-1 p-0 text-xs font-bold text-loam-700">
+          <legend className="mb-1 p-0 text-xs font-bold text-encre-douce">
             Sens
           </legend>
           {(["revenue", "expense"] as const).map((s) => (
             <label
               key={s}
-              className="flex min-h-11 items-center gap-2 text-sm text-loam-800"
+              className="flex min-h-11 items-center gap-2 text-sm text-encre"
             >
               <input
                 type="radio"
@@ -796,7 +796,7 @@ function NouvelleLigne({
               testId="pole"
             />
           </Etiquetee>
-          <label className="flex flex-col gap-1 text-xs font-bold text-loam-700">
+          <label className="flex flex-col gap-1 text-xs font-bold text-encre-douce">
             Catégorie
             <input
               value={categorie}
@@ -811,7 +811,7 @@ function NouvelleLigne({
               <option key={c} value={c} />
             ))}
           </datalist>
-          <label className="flex flex-col gap-1 text-xs font-bold text-loam-700">
+          <label className="flex flex-col gap-1 text-xs font-bold text-encre-douce">
             Budget, en euros
             <input
               ref={montantRef}
@@ -840,7 +840,7 @@ function NouvelleLigne({
             {envoi ? "Ajout…" : "Ajouter la ligne"}
           </button>
         </div>
-        <p className="m-0 max-w-3xl text-xs text-loam-600">
+        <p className="m-0 max-w-3xl text-xs text-texte-discret">
           {budget.aide_rapprochement}
         </p>
       </form>
@@ -883,7 +883,7 @@ function Approbation({
 
   return (
     <Bloc titre="Approbation par l'AG" testId="approbation">
-      <p className="m-0 max-w-3xl text-sm text-loam-700">{a.aide}</p>
+      <p className="m-0 max-w-3xl text-sm text-encre-douce">{a.aide}</p>
       {budget.gestes.approuver && (
         <form onSubmit={approuver} noValidate className="flex flex-col gap-3">
           <Etiquetee nom="L'AG qui l'a approuvé">
@@ -904,14 +904,11 @@ function Approbation({
             />
           </Etiquetee>
           {a.assemblees.length === 0 && (
-            <p className="m-0 text-xs text-loam-700">
+            <p className="m-0 text-xs text-encre-douce">
               Aucune AG pour cette structure.{" "}
-              <a
-                href={a.nouvelle_assemblee}
-                className={`inline-flex min-h-11 items-center ${lien}`}
-              >
+              <Lien url={a.nouvelle_assemblee} className={`inline-flex min-h-11 items-center ${lien}`}>
                 Ajouter l'AG
-              </a>
+              </Lien>
             </p>
           )}
           <Refus
@@ -938,14 +935,14 @@ function Approbation({
               ref={declencheur}
               type="button"
               onClick={() => setConfirmer(true)}
-              className={`${bouton} border border-danger-500/40 bg-white text-danger-700`}
+              className={`${bouton} border-2 border-alerte bg-white text-alerte`}
             >
               Retirer l'approbation
             </button>
           </div>
         ) : (
-          <div className="flex flex-col gap-2 rounded-xl border border-danger-500/30 bg-danger-50 p-3">
-            <p id={`${id}-confirmation`} className="m-0 text-sm text-loam-900">
+          <div className="flex flex-col gap-2 rounded-xl border border-alerte/30 bg-tuile-rose p-3">
+            <p id={`${id}-confirmation`} className="m-0 text-sm text-encre">
               {budget.confirmations.retirer}
             </p>
             <Refus
@@ -963,7 +960,7 @@ function Approbation({
                 onClick={() =>
                   lancer(() => retirerApprobation(budget.id), fait)
                 }
-                className={`${bouton} bg-danger-700 text-white`}
+                className={`${bouton} border-2 border-alerte bg-white text-alerte`}
               >
                 Oui, retirer l'approbation
               </button>
@@ -982,7 +979,7 @@ function Approbation({
           </div>
         ))}
       {a.admins_seulement && (
-        <p className="m-0 text-xs text-loam-600">{a.admins_seulement}</p>
+        <p className="m-0 text-xs text-texte-discret">{a.admins_seulement}</p>
       )}
     </Bloc>
   );
@@ -1025,7 +1022,7 @@ function Notes({
         noValidate
         className="flex flex-col gap-2"
       >
-        <label className="flex flex-col gap-1 text-xs font-bold text-loam-700">
+        <label className="flex flex-col gap-1 text-xs font-bold text-encre-douce">
           Notes du budget
           <textarea
             value={notes}
@@ -1036,7 +1033,7 @@ function Notes({
             aria-describedby={
               enregistrement.erreur ? `${id}-erreur` : undefined
             }
-            className={`max-w-3xl rounded-xl border border-loam-200 bg-white px-3 py-2 text-[15px] font-normal text-loam-900 read-only:bg-loam-50 ${focus}`}
+            className={`max-w-3xl rounded-xl border border-filet-champ bg-white px-3 py-2 text-[15px] font-normal text-encre read-only:bg-fond-vide ${focus}`}
           />
         </label>
         <Refus
@@ -1069,8 +1066,8 @@ function Notes({
             </button>
           </div>
         ) : (
-          <div className="flex flex-col gap-2 rounded-xl border border-danger-500/30 bg-danger-50 p-3">
-            <p id={`${id}-confirmation`} className="m-0 text-sm text-loam-900">
+          <div className="flex flex-col gap-2 rounded-xl border border-alerte/30 bg-tuile-rose p-3">
+            <p id={`${id}-confirmation`} className="m-0 text-sm text-encre">
               {budget.confirmations.preremplir}
             </p>
             <Refus
@@ -1090,7 +1087,7 @@ function Notes({
                     poser(r, { focusEtat: true });
                   })
                 }
-                className={`${bouton} bg-danger-700 text-white`}
+                className={`${bouton} border-2 border-alerte bg-white text-alerte`}
               >
                 Oui, remplacer les lignes
               </button>
@@ -1128,7 +1125,7 @@ function Bloc({
       aria-labelledby={id}
       data-testid={testId}
     >
-      <h2 id={id} className="m-0 text-lg font-black text-loam-900">
+      <h2 id={id} className="m-0 text-lg font-black text-encre">
         {titre}
       </h2>
       <div className={`${carte} flex flex-col gap-3 p-4`}>{children}</div>

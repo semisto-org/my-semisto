@@ -39,7 +39,7 @@ class TodosetRetours1035Test < ActionDispatch::IntegrationTest
   # ══ ISC-889 — LE ••• DE LA PAGE ═════════════════════════════════════════════
 
   test "l'en-tête porte le ••• partagé avec ses quatre entrées" do
-    get todoset_path(@set)
+    get todoset_path(@set, ancienne: 1)
     assert_response :success
 
     assert_select "[data-testid=todoset-menu-notify]", 1
@@ -52,7 +52,7 @@ class TodosetRetours1035Test < ActionDispatch::IntegrationTest
   end
 
   test "chaque entrée du ••• mène à son geste" do
-    get todoset_path(@set)
+    get todoset_path(@set, ancienne: 1)
     assert_select "[data-testid=todoset-menu-hill-settings]" do |noeuds|
       assert_equal hill_chart_settings_path(@set), noeuds.first["href"]
     end
@@ -66,13 +66,13 @@ class TodosetRetours1035Test < ActionDispatch::IntegrationTest
 
   # LES DEUX « DÉPLACER », ET COMMENT ILS SE DISTINGUENT À L'ÉCRAN.
   test "le « Déplacer » de la page et celui d'une liste ouvrent deux panneaux distincts" do
-    get todoset_path(@set, deplacement_outil: "1")
+    get todoset_path(@set, deplacement_outil: "1", ancienne: 1)
     outil = css_select("[data-testid=todoset-move]").first
     assert outil, "le panneau de l'outil s'ouvre sous le titre de l'écran"
     assert_includes outil.text, I18n.t("ui.deplacer_cet_outil")
     assert_equal 0, css_select("[data-testid=todolist-move]").size, "et pas celui d'une liste"
 
-    get todoset_path(@set, deplacement_liste: @liste.id)
+    get todoset_path(@set, deplacement_liste: @liste.id, ancienne: 1)
     liste = css_select("[data-testid=todolist-move]").first
     assert liste, "le panneau d'une liste s'ouvre sous SON en-tête"
     assert_includes liste.text, I18n.t("ui.deplacer_cette_liste")
@@ -110,13 +110,20 @@ class TodosetRetours1035Test < ActionDispatch::IntegrationTest
 
   # ══ ISC-889 — L'ÉCRAN DES PARAMÈTRES DU HILL CHART ══════════════════════════
 
+  # « Paramètres du hill chart » (quelles listes sont suivies, avec leur état) est une section de
+  # la page React de la colline : la v1 y redirige (`RedirectionReact`), sauf pour une session
+  # Academy (écrans React clés par la session), où la page v1 reste servie. C'est dans un projet
+  # `academy` que ce test la mesure ; côté React : `api_my_project_hill_chart_test.rb` et
+  # `Colline.test.tsx`.
   test "« Paramètres du hill chart » liste les listes et leur état de suivi" do
-    autre = Recording.compose!(bucket: @project, creator: @user, parent: @set,
-                               recordable: Todolist.new, title: "Mise en œuvre")
-    @liste.recordable.update!(tracked_on_hill: true, hill_position: 40,
-                              hill_color: Todolist::HILL_COLORS.first)
+    session = Project.create!(hub: @hub, name: "Session de taille", kind: "academy", creator: @user)
+    session.project_memberships.create!(user: @user)
+    set = session.install_tool!(kind: "todoset", name: "To-dos", creator: @user).root_recording
+    suivie = Recording.compose!(bucket: session, creator: @user, parent: set, recordable: Todolist.new, title: "Préparation")
+    autre = Recording.compose!(bucket: session, creator: @user, parent: set, recordable: Todolist.new, title: "Mise en œuvre")
+    suivie.recordable.update!(tracked_on_hill: true, hill_position: 40, hill_color: Todolist::HILL_COLORS.first)
 
-    get hill_chart_settings_path(@set)
+    get hill_chart_settings_path(set)
     assert_response :success
     assert_select "h1", text: I18n.t("ui.hill_settings")
     assert_select "[data-testid=hill-settings-row]", 2
@@ -125,7 +132,7 @@ class TodosetRetours1035Test < ActionDispatch::IntegrationTest
     assert_match autre.title, response.body
   end
 
-  test "l'écran des paramètres pose et retire le suivi, et y revient" do
+  test "le suivi demandé depuis l'écran des paramètres pose et retire le suivi, et y revient" do
     post track_on_hill_todolist_path(@liste), params: { retour: "reglages" }
     assert_redirected_to hill_chart_settings_path(@set)
     assert @liste.recordable.reload.tracked_on_hill?
@@ -151,7 +158,7 @@ class TodosetRetours1035Test < ActionDispatch::IntegrationTest
     assert_equal @user, abonnement.user
     assert @set.subscribed?(@user)
 
-    get todoset_path(@set)
+    get todoset_path(@set, ancienne: 1)
     assert_select "[data-testid=todoset-menu-notify][data-state=on]", 1
     assert_match I18n.t("ui.todoset_notify_on"), response.body
 
@@ -159,7 +166,7 @@ class TodosetRetours1035Test < ActionDispatch::IntegrationTest
     assert_difference -> { Subscription.count }, -1 do
       post subscriptions_path(recording_id: @set.id)
     end
-    get todoset_path(@set)
+    get todoset_path(@set, ancienne: 1)
     assert_select "[data-testid=todoset-menu-notify][data-state=off]", 1
   end
 
@@ -213,7 +220,7 @@ class TodosetRetours1035Test < ActionDispatch::IntegrationTest
   test "la colline s'étire sur toute la largeur, et son axe aussi" do
     @liste.recordable.update!(tracked_on_hill: true, hill_position: 40,
                               hill_color: Todolist::HILL_COLORS.first)
-    get todoset_path(@set)
+    get todoset_path(@set, ancienne: 1)
 
     svg = css_select("[data-testid=hill-chart] svg").first
     assert svg, "la colline se rend"
@@ -236,7 +243,7 @@ class TodosetRetours1035Test < ActionDispatch::IntegrationTest
   test "un point est un élément HTML posé en pourcentage, avec son étiquette reliée" do
     @liste.recordable.update!(tracked_on_hill: true, hill_position: 40,
                               hill_color: Todolist::HILL_COLORS.first)
-    get todoset_path(@set)
+    get todoset_path(@set, ancienne: 1)
 
     point = css_select("[data-testid=hill-dot]").first
     assert point, "un point par liste suivie"
@@ -252,7 +259,7 @@ class TodosetRetours1035Test < ActionDispatch::IntegrationTest
 
   test "la colline n'a plus qu'un rendu, partagé par le tableau de bord et le composer" do
     @liste.recordable.update!(tracked_on_hill: true, hill_position: 40)
-    get hill_chart_composer_path(@set)
+    get hill_chart_composer_path(@set, ancienne: 1)
     assert_response :success
     svg = css_select("svg").find { |n| n["preserveAspectRatio"] == "none" }
     assert svg, "le composer rend la MÊME colline (partiel partagé), pas une copie"
@@ -296,7 +303,7 @@ class TodosetRetours1035Test < ActionDispatch::IntegrationTest
   end
 
   test "la page s'abonne au flux, et le conteneur de diffusion existe même vide" do
-    get todoset_path(@set)
+    get todoset_path(@set, ancienne: 1)
     assert_select "turbo-cable-stream-source", 1..99
     assert_match ActionView::RecordIdentifier.dom_id(@set, :hill), response.body,
       "sans ce conteneur, suivre une PREMIÈRE liste n'aurait rien à remplacer"
@@ -305,7 +312,7 @@ class TodosetRetours1035Test < ActionDispatch::IntegrationTest
   # ══ ISC-894 — LES PERSONNES, AU SÉLECTEUR PARTAGÉ ═══════════════════════════
 
   test "« Assigner à » et « Quand c'est fait » rendent le sélecteur partagé" do
-    get todoset_path(@set, nouvelle_tache: @liste.id)
+    get todoset_path(@set, nouvelle_tache: @liste.id, ancienne: 1)
     form = css_select("[data-testid=todo-add-form]").first
 
     assert_equal 1, form.css("[data-testid=todo-add-assignee-field]").size,
@@ -323,7 +330,7 @@ class TodosetRetours1035Test < ActionDispatch::IntegrationTest
   test "les ids du sélecteur ne se répètent pas d'une liste à l'autre" do
     Recording.compose!(bucket: @project, creator: @user, parent: @set,
                        recordable: Todolist.new, title: "Mise en œuvre")
-    get todoset_path(@set)
+    get todoset_path(@set, ancienne: 1)
     ids = css_select("[data-testid$=-assignee-field] input[role=combobox]").map { |n| n["id"] }
     assert_equal ids.size, ids.uniq.size, "deux formulaires d'ajout, deux ids distincts"
     assert_operator ids.size, :>=, 2
@@ -346,7 +353,7 @@ class TodosetRetours1035Test < ActionDispatch::IntegrationTest
     assert_equal Date.new(2026, 9, 10), todo.recordable.due_on
     assert_nil todo.recordable.starts_on
 
-    get todoset_path(@set, nouvelle_tache: @liste.id)
+    get todoset_path(@set, nouvelle_tache: @liste.id, ancienne: 1)
     rangee = css_select("[data-testid=todo-add-repeat-row]").first
     assert rangee, "la rangée « Répéter » est servie"
     assert rangee.attributes.key?("hidden"), "masquée tant qu'aucune date n'est choisie"
@@ -357,7 +364,7 @@ class TodosetRetours1035Test < ActionDispatch::IntegrationTest
   # ══ ISC-896 — NOTES ET SOUS-TÂCHES ══════════════════════════════════════════
 
   test "notes et sous-tâches sont REPLIÉES sur une tâche neuve" do
-    get todoset_path(@set, nouvelle_tache: @liste.id)
+    get todoset_path(@set, nouvelle_tache: @liste.id, ancienne: 1)
     assert_select "details[data-testid=todo-add-notes-fold]:not([open])", 1
     assert_select "details[data-testid=todo-add-subtasks-fold]:not([open])", 1
     assert_select "[data-testid=todo-add-notes-trigger]", text: I18n.t("ui.ajouter_details_fichier")
@@ -367,7 +374,7 @@ class TodosetRetours1035Test < ActionDispatch::IntegrationTest
   test "une tâche qui PORTE des notes les montre dépliées" do
     todo = tache("Commander le paillage")
     todo.recordable.update!(notes: "<div>Chez Semisto, pas ailleurs.</div>")
-    get todoset_path(@set, edition: todo.id)
+    get todoset_path(@set, edition: todo.id, ancienne: 1)
     assert_select "details[data-testid=todo-edit-notes-fold][open]", 1,
       "replier ce qui existe reviendrait à le cacher"
   end
@@ -376,13 +383,13 @@ class TodosetRetours1035Test < ActionDispatch::IntegrationTest
     todo = tache("Commander le paillage")
     Recording.compose!(bucket: @project, creator: @user, parent: todo,
                        recordable: Todo.new, title: "Appeler le fournisseur")
-    get todoset_path(@set, edition: todo.id)
+    get todoset_path(@set, edition: todo.id, ancienne: 1)
     assert_select "details[data-testid=todo-edit-subtasks-fold][open]", 1
     assert_select "[data-testid=todo-edit-subtask-existing]", 1
   end
 
   test "le formulaire de sous-tâche porte intitulé, assignation, échéance et ses deux boutons" do
-    get todoset_path(@set, nouvelle_tache: @liste.id)
+    get todoset_path(@set, nouvelle_tache: @liste.id, ancienne: 1)
     form = css_select("[data-testid=todo-add-form]").first
     assert form.css("input[name='todo[subtask_titles][]']").any?
     assert form.css("select[name='todo[subtask_assignee_ids][]']").any?
@@ -424,7 +431,7 @@ class TodosetRetours1035Test < ActionDispatch::IntegrationTest
   # ══ ISC-897 — CRÉER UNE LISTE ═══════════════════════════════════════════════
 
   test "le formulaire de création reprend celui de Basecamp" do
-    get todoset_path(@set)
+    get todoset_path(@set, ancienne: 1)
     assert_select "[data-testid=todolist-new-title][placeholder=?]", I18n.t("ui.todolist_name_placeholder")
     assert_select "[data-testid=todolist-description]", 1
     assert_select "[data-testid=todolist-track-on-create]", 1
@@ -434,7 +441,7 @@ class TodosetRetours1035Test < ActionDispatch::IntegrationTest
   end
 
   test "« Utiliser un modèle… » a quitté l'en-tête pour le formulaire" do
-    get todoset_path(@set)
+    get todoset_path(@set, ancienne: 1)
     lien = css_select("[data-testid=todoset-use-template]").first
     assert lien, "le testid est conservé — c'est le même lien qui change de place"
     assert_equal new_todoset_template_copy_path(@set), lien["href"]

@@ -5,6 +5,8 @@ require "test_helper"
 # hub n'a de règle, rien ne change pour le membre (carte d'attente, entrée
 # « bientôt »).
 class MySemistoSemosTest < ActionDispatch::IntegrationTest
+  include PortailSurHoteDedie
+
   setup do
     MySemisto::AuthThrottle.reset!
     @member = members(:one_member)
@@ -23,15 +25,27 @@ class MySemistoSemosTest < ActionDispatch::IntegrationTest
 
   def assert_body(text) = assert_match CGI.escapeHTML(text), response.body
 
+  # Le cadre de l'app (son pied, le solde, l'entrée « Mes Semos ») n'est pas porté par
+  # l'adresse dédiée, et l'accueil comme « Mes Semos » renvoient vers l'app React : la
+  # règle du cadre se lit sur la page v1 que l'adresse de l'app sert encore, celle de
+  # la personne en prise d'identité (adresse exacte, avec son cadre).
+  def lire_dans_le_cadre(chemin, membre = @member)
+    sur_l_adresse_de_l_app do
+      get "/my/auth/verify", params: { token: MySemisto::Token.generate_impersonation_token(membre) }
+      get chemin
+      assert_response :success
+    end
+  end
+
   test "sans règle, l'accueil garde la carte d'attente et l'entrée reste « bientôt »" do
-    sign_in_portal
-    get "/my"
+    lire_dans_le_cadre("/my")
     assert_body I18n.t("my_semisto.wallet.balance")
     # Le cadre ne propose « Mes Semos » qu'une fois les Semos ouverts.
     assert_select "a.my-nav-item[href='/my/semos']", 0
     assert_select "[data-testid=cadre-semos]", 0
     assert_select "[data-testid=semos-wallet-card]", 0
 
+    sign_in_portal
     get "/my/semos"
     assert_response :success
     assert_select "[data-testid=semos-not-open]"
@@ -41,8 +55,7 @@ class MySemistoSemosTest < ActionDispatch::IntegrationTest
   # portefeuille vit dans le pied, au-dessus de la photo de profil.
   test "Semos ouverts : le portefeuille s'allume dans le pied et la carte invite à activer" do
     open_semos!
-    sign_in_portal
-    get "/my"
+    lire_dans_le_cadre("/my")
     assert_select "a.my-nav-item[href='/my/semos']", 0
     assert_select "[data-testid=cadre-pied] a[data-testid=cadre-semos][href='/my/semos'][aria-label=?]",
                   I18n.t("cadre.semos.activer")
@@ -67,7 +80,7 @@ class MySemistoSemosTest < ActionDispatch::IntegrationTest
     assert_body I18n.t("semos.entries.kinds.initial_grant")
     assert_equal 1, SemosCharterAcceptance.where(member: @member).count
 
-    get "/my"
+    lire_dans_le_cadre("/my")
     assert_select "[data-testid=semos-wallet-card]", text: /5 Semos/
     assert_select "[data-testid=cadre-pied] [data-testid=cadre-semos]" do
       assert_select "[data-testid=cadre-semos-solde]", text: "5"
@@ -77,8 +90,7 @@ class MySemistoSemosTest < ActionDispatch::IntegrationTest
   test "le solde du pied suit le portefeuille et précède la photo de profil" do
     open_semos!
     wallet = Semos::Wallet.activate!(@member, accepted_version: SemosCharter::VERSION)
-    sign_in_portal
-    get "/my/semos"
+    lire_dans_le_cadre("/my/semos")
     pied = css_select("[data-testid=cadre] [data-testid=cadre-pied]").first
     semos = pied.at_css("[data-testid=cadre-semos]")
     assert_equal "page", semos["aria-current"]

@@ -9,6 +9,7 @@ require "application_system_test_case"
 #   • la carte Leaflet se filtre AUSSI (épingles hors compétence masquées).
 # Captures desktop + mobile jointes à la PR (dossier directory-skill-filter/).
 class MySemistoDirectorySkillFilterTest < ApplicationSystemTestCase
+  include PortailEnBancSysteme
   setup do
     @user = users(:one)
     @hub  = hubs(:wallonie)

@@ -8,7 +8,6 @@
 class AcademyFinancesResource
   include Alba::Resource
 
-  CHEMINS = Rails.application.routes.url_helpers
 
   root_key :academy_finances
 
@@ -88,7 +87,7 @@ class AcademyFinancesResource
     end
   end
 
-  attribute(:liens) { |_| { administratif_depenses: CHEMINS.administratio_expenses_path } }
+  attribute(:liens) { |_| { administratif_depenses: Academio::LiensReact.depenses } }
 
   def self.activite(projet)
     { id: projet.id, nom: projet.name, url: AcademyActivitiesResource.lien_session(projet) }

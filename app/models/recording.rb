@@ -1338,7 +1338,11 @@ class Recording < ApplicationRecord
       # `requeue_instances` de la règle.
       recordable.detach_from_series! if recordable_type == "ScheduleEntry" && recordable.instance?
       landing = landing_parent_in(target, actor: actor)
+      depart = bucket_id
       reassign_bucket_to!(target)
+      # Une LISTE qui change de projet perd, comme une tâche seule, les assignés que le projet d'arrivée
+      # ne voit pas (sous-tâches comprises, sans notification). Le déplacement de l'outil To-dos passe par ici.
+      retirer_assignes_hors_du_projet!(target) if recordable_type == "Todolist" && depart != target.id
       if recordable_type == "ScheduleEntry" && recordable.series?
         # Une SÉRIE part avec toutes ses occurrences — ce sont des recordings
         # FRÈRES de la règle (même calendrier), pas ses enfants : sans ce pas,
@@ -1461,19 +1465,39 @@ class Recording < ApplicationRecord
   # toute la descendance (sous-tâches, commentaires) comme pour un message.
   # Elle atterrit au PIED de la destination, à la règle d'append de T-f : une
   # position seulement si la liste cible est déjà numérotée.
-  def move_to_list!(list, actor:)
+  # `borner_assignes: false` : réservé aux actions de réunion (ISC-1058), où « l'avertissement d'accès est
+  # un signal, pas une garde » : on assigne à quiconque du hub, on le dit, et la tâche rangée dans un projet
+  # fermé garde son porteur. Tout autre déménagement entre projets (une tâche, une sous-tâche, une liste ou
+  # l'outil To-dos entier, via `move_to_project!`) retire les assignés que le projet d'arrivée ne voit pas.
+  def move_to_list!(list, actor:, borner_assignes: true)
     raise ArgumentError, "seule une tâche de liste se déplace ainsi" unless
       recordable_type == "Todo" && TODO_CONTAINER_TYPES.include?(parent&.recordable_type)
     raise ArgumentError, "la destination doit être une liste ou un groupe" unless
       TODO_CONTAINER_TYPES.include?(list.recordable_type)
 
     transaction do
-      reassign_bucket_to!(list.bucket) if list.bucket_id != bucket_id
+      if list.bucket_id != bucket_id
+        reassign_bucket_to!(list.bucket)
+        retirer_assignes_hors_du_projet!(list.bucket) if borner_assignes
+      end
       # Le pied N'EST le pied que si la destination est numérotée — règle
       # commune aux deux déménagements, tenue par `landing_position_for`.
       update!(parent: list, position: list.landing_position_for("Todo"))
     end
     self
+  end
+
+  # Une tâche qui change de projet ne garde que les assignés que le projet d'arrivée
+  # voit (`assignable_users`, la borne de #292) : sinon un projet sur invitation
+  # prévient, ou garde assignée, une personne qui n'en est pas membre. Elle la perd
+  # en silence (aucune notification : un retrait n'en envoie pas), elle et ses
+  # sous-tâches. Les membres restent assignés.
+  def retirer_assignes_hors_du_projet!(projet, admis: projet.assignable_users.ids)
+    if recordable_type == "Todo"
+      intrus = recordable.assignee_ids - admis
+      recordable.todo_assignments.where(user_id: intrus).destroy_all if intrus.any?
+    end
+    children.each { |enfant| enfant.retirer_assignes_hors_du_projet!(projet, admis: admis) }
   end
 
   # 2026-08-28 — IMBRIQUER une tâche SOUS une autre : elle en devient une
@@ -1516,7 +1540,10 @@ class Recording < ApplicationRecord
       recordable.series? || recordable.instance?
 
     transaction do
-      reassign_bucket_to!(host.bucket) if host.bucket_id != bucket_id
+      if host.bucket_id != bucket_id
+        reassign_bucket_to!(host.bucket)
+        retirer_assignes_hors_du_projet!(host.bucket)
+      end
       update!(parent: host, position: host.landing_position_for("Todo"))
     end
     self
@@ -1536,7 +1563,10 @@ class Recording < ApplicationRecord
     # de départ soit déjà un conteneur, ce qu'une sous-tâche n'est jamais. Le
     # corps est le même — c'est la garde d'entrée qui diffère.
     transaction do
-      reassign_bucket_to!(list.bucket) if list.bucket_id != bucket_id
+      if list.bucket_id != bucket_id
+        reassign_bucket_to!(list.bucket)
+        retirer_assignes_hors_du_projet!(list.bucket)
+      end
       update!(parent: list, position: list.landing_position_for("Todo"))
     end
     self
@@ -1660,7 +1690,10 @@ class Recording < ApplicationRecord
       src = recordable
       copie = compose_copy(list, actor, src)
       copie.recordable.update!(notes: src.notes.body) if src.notes.present?
-      copie.recordable.assignee_ids = src.assignee_ids if src.assignee_ids.any?
+      # La copie ne garde que les assignés que le projet d'arrivée voit : vers un projet sur
+      # invitation, un non-membre ne serait ni assigné ni prévenu (`Assigning#notify_assignee`).
+      assignes = src.assignee_ids & list.bucket.assignable_users.ids
+      copie.recordable.assignee_ids = assignes if assignes.any?
       children.where(recordable_type: "Todo").active.order(:position, :created_at).each_with_index do |st, i|
         Recording.compose!(bucket: list.bucket, creator: actor, parent: copie,
                            recordable: Todo.new, title: st.title, position: i)

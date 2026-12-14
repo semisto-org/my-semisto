@@ -11,13 +11,6 @@ class AdministratioRevenuesTest < ActionDispatch::IntegrationTest
     InterfaceGrant.create!(user: @user, interface: "administratio", hub: @hub)
   end
 
-  test "la liste des recettes rend l'en-tête et les totaux" do
-    get administratio_revenues_path
-    assert_response :success
-    assert_select "h1", text: I18n.t("administratio.revenues.title")
-    assert_select "[data-testid=revenues-totals]", false # résumé retiré le 2026-11-02 : le pied du tableau totalise
-  end
-
   test "créer une recette calcule la TVA et le TTC" do
     assert_difference -> { @hub.revenues.count }, 1 do
       post administratio_revenues_path, params: { revenue: {
@@ -58,14 +51,6 @@ class AdministratioRevenuesTest < ActionDispatch::IntegrationTest
     assert_equal 3000, caisse.balance_cents # +5000 − 2000
   end
 
-  test "filtrer par statut" do
-    @hub.revenues.create!(name: "RCV-ALPHA", amount_excl_vat_euros: "10", vat_rate: "0", status: "received", payment_method: "bank_transfer")
-    @hub.revenues.create!(name: "RCV-ZETA", amount_excl_vat_euros: "10", vat_rate: "0", status: "draft", payment_method: "bank_transfer")
-    get administratio_revenues_path(status: "received")
-    assert_match "RCV-ALPHA", response.body
-    assert_no_match "RCV-ZETA", response.body
-  end
-
   test "isolation hub : recette d'un autre hub → 404" do
     other = hubs(:catalunya).revenues.create!(name: "Autre", amount_excl_vat_euros: "1", vat_rate: "0", payment_method: "bank_transfer")
     get edit_administratio_revenue_path(other)
@@ -76,10 +61,6 @@ class AdministratioRevenuesTest < ActionDispatch::IntegrationTest
   test "le formulaire ventile une recette sur un ou plusieurs projets, design compris" do
     design = Project.create!(hub: @hub, name: "Jardin Dupont", kind: "design", creator: @user)
     academy = Project.create!(hub: @hub, name: "Cursus 2026", kind: "academy", creator: @user)
-    get new_administratio_revenue_path
-    assert_select "[data-testid=revenue-allocations] option", text: "Jardin Dupont"
-    assert_select "[data-testid=revenue-allocations] option", text: "Cursus 2026"
-
     post administratio_revenues_path, params: { revenue: {
       name: "Facture design", amount_excl_vat_euros: "1000", vat_rate: "21", payment_method: "bank_transfer",
       status: "confirmed", date: Date.current,
@@ -89,7 +70,7 @@ class AdministratioRevenuesTest < ActionDispatch::IntegrationTest
     rev = @hub.revenues.order(:id).last
     assert_equal({ design.id => 80_000, academy.id => 20_000 }, rev.allocations.pluck(:project_id, :amount_cents).to_h)
 
-    get administratio_revenue_path(rev)
+    get administratio_revenue_path(rev), headers: { "Turbo-Frame" => "document_modal" }
     assert_select "[data-testid=revenue-detail-allocations]", text: /Jardin Dupont/
 
     # Édition : retirer une ligne, corriger l'autre.
@@ -123,9 +104,5 @@ class AdministratioRevenuesTest < ActionDispatch::IntegrationTest
     rev = @hub.revenues.order(:id).last
     assert rev.vat_included?
     assert_equal [ 8_264, 1_736, 10_000 ], [ rev.amount_excl_vat_cents, rev.vat_cents, rev.total_incl_vat_cents ]
-
-    get edit_administratio_revenue_path(rev)
-    assert_select "[data-testid=revenue-vat-mode-ttc][checked]"
-    assert_select "[data-testid=revenue-ht][value='100,00']"
   end
 end

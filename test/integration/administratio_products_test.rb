@@ -14,13 +14,6 @@ class AdministratioProductsTest < ActionDispatch::IntegrationTest
     assert_redirected_to root_path
   end
 
-  test "la liste des produits rend l'en-tête" do
-    grant!
-    get administratio_products_path
-    assert_response :success
-    assert_select "h1", text: I18n.t("administratio.products.title")
-  end
-
   test "créer un produit (prix TTC en euros → cents)" do
     grant!
     assert_difference -> { @hub.shop_products.count }, 1 do

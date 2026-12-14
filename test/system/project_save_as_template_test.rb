@@ -18,7 +18,7 @@ class ProjectSaveAsTemplateTest < ApplicationSystemTestCase
   end
 
   test "enregistrer un projet comme modèle, sans perdre le projet" do
-    visit project_path(@project)
+    visit project_path(@project, ancienne: 1)
     js_click "[data-testid=project-settings-menu] summary, [data-testid=project-settings-menu] button"
     assert_selector "[data-testid=project-save-as-template]"
 
@@ -34,7 +34,7 @@ class ProjectSaveAsTemplateTest < ApplicationSystemTestCase
       "le modèle emporte le contenu, pas seulement les outils"
 
     # L'original n'a pas bougé : il est toujours sur l'accueil.
-    visit root_path
+    visit root_path(ancienne: 1)
     assert_text "Formation type"
     assert_not @project.reload.is_template?
   end

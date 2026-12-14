@@ -27,10 +27,12 @@ module Api
         ids = items.map(&:id)
         @commentaires = Recording.comment_counts_for(ids)
         @sous_taches = key == "tasks" ? Recording.subtask_counts_for(ids) : {}
+        @fiches_commentaires = key == "comments" ? CommentairesDeTout.new(Current.user).pour(items) : {}
         render json: {
           everything_screen: screen(key).merge(
             limit: LaTotale::PER_GROUP_LIMIT,
             person_id: person_id,
+            hub_id: Current.hub.id,
             people: LaTotale.people(Current.hub).map { |u| { id: u.id, name: u.full_name } },
             items: items.map { |r| item(r) }
           )
@@ -57,7 +59,43 @@ module Api
           completed: recording.recordable_type.in?(%w[Todo Card]) ? !!(recordable.try(:completed?) || recordable.try(:done?)) : nil,
           excerpt: excerpt(recording),
           lien: lien(recording)
-        }.merge(details(recording))
+        }.merge(details(recording)).merge(@fiches_commentaires.key?(recording.id) ? { commentaire: @fiches_commentaires[recording.id] } : {}).merge(fichier(recording))
+      end
+
+      # Ce que la ligne d'un fichier, d'un document ou d'un lien montre et fait,
+      # comme la carte du coffre de la v1 (`vaults/_upload_card`, `_item_menu`) :
+      # sa vignette et son aperçu (image ou PDF, lus en place), son téléchargement,
+      # sa légende, et les adresses de son menu (ouvrir, modifier). `peut_ecrire`
+      # est le droit d'écriture du projet de la ligne (la v1 ne rend pas le menu
+      # sur un projet qu'on ne fait que lire). La couleur n'est pas offerte : seul
+      # un dossier en a une (la v1 ne la propose que si `recordable.respond_to?(:color)`).
+      def fichier(recording)
+        recordable = recording.recordable
+        case recording.recordable_type
+        when "Upload"
+          file = recordable.file
+          return { fichier: { genre: "upload", peut_ecrire: peut_ecrire?(recording), legende: recordable.caption.presence } } unless file.attached?
+
+          type = file.content_type.to_s
+          apercu = type.start_with?("image/") ? "image" : (type == "application/pdf" ? "pdf" : nil)
+          helpers = Rails.application.routes.url_helpers
+          { fichier: { genre: "upload", peut_ecrire: peut_ecrire?(recording), legende: recordable.caption.presence,
+                       nom: file.filename.to_s, type: type, taille: file.byte_size, apercu: apercu,
+                       vignette: ApplicationController.helpers.vault_thumbnail_path(file),
+                       url_apercu: (helpers.rails_blob_path(file, disposition: "inline", only_path: true) if apercu),
+                       url_telechargement: helpers.rails_blob_path(file, disposition: "attachment", only_path: true) } }
+        when "Document"
+          { fichier: { genre: "document", peut_ecrire: peut_ecrire?(recording) } }
+        when "CloudLink"
+          { fichier: { genre: "lien", peut_ecrire: peut_ecrire?(recording), adresse: recordable.url, service: recordable.try(:service_label) } }
+        else
+          {}
+        end
+      end
+
+      def peut_ecrire?(recording)
+        @ecriture ||= {}
+        @ecriture.fetch(recording.bucket_id) { @ecriture[recording.bucket_id] = recording.bucket.writable_by?(Current.user) ? true : false }
       end
 
       # Ce que la ligne de l'outil montre, comme l'écran v1 : une tâche ou une
@@ -121,6 +159,8 @@ module Api
       # Le corps riche vit dans sa propre table : un lot par classe, jamais une
       # requête par ligne.
       def precharger_les_corps(items)
+        uploads = items.map(&:recordable).select { |r| r.is_a?(Upload) }
+        ActiveRecord::Associations::Preloader.new(records: uploads, associations: { file_attachment: :blob }).call if uploads.any?
         items.map(&:recordable).compact.group_by(&:class).each do |klass, lot|
           next unless klass.reflect_on_association(:rich_text_body)
 

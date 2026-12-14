@@ -15,35 +15,7 @@ class FormsDs252Test < ActionDispatch::IntegrationTest
   end
 
   # ── 1. Personnes et rôles ──────────────────────────────────────────────────
-
-  test "personnes & rôles : avatar cliquable (input caché), actions destructives en menu, un seul primaire" do
-    get hub_settings_people_path
-    assert_response :success
-
-    # L'input file existe (testid épinglé) mais n'est plus le widget natif visible.
-    assert_select "input[type=file][data-testid=person-avatar-input].sr-only"
-    assert_select "[data-testid=person-avatar-submit]", 0 # l'envoi part au choix du fichier
-
-    # Les actions destructives / secondaires vivent dans le menu ··· par ligne.
-    assert_select "[data-testid=overflow-trigger]"
-    assert_select "[data-overflow-menu-target=panel] form[data-testid=remove-person]"
-    assert_select "[data-overflow-menu-target=panel] form[data-testid=send-login-link]"
-
-    # L'ajout de membre a des labels au-dessus des champs (plus de placeholders-labels).
-    # #812 — les champs se nomment `invitees[][…]` depuis que le formulaire
-    # accepte PLUSIEURS invités d'un coup. La règle DS épinglée ici est
-    # inchangée — label au-dessus, aucun placeholder-label — seuls les noms de
-    # champs ont bougé, et les assertions les suivent plutôt que de disparaître.
-    # #1063 — le champ unique est devenu Prénom + Nom ; la règle DS ne bouge pas.
-    assert_select "label.field-label[for=invitees_0_first_name]"
-    assert_select "label.field-label[for=invitees_0_last_name]"
-    assert_select "label.field-label[for=invitees_0_email]"
-    assert_select "input[name='invitees[][first_name]']:not([placeholder])"
-    assert_select "input[name='invitees[][last_name]']:not([placeholder])"
-
-    # Un seul bouton primaire sur l'écran : « Ajouter au hub ».
-    assert_select "main .btn-primary", 1
-  end
+  # La page est l'écran React (la v1 y renvoie) ; son envoi d'avatar par la v1 reste un geste servi.
 
   test "personnes & rôles : l'upload d'avatar via le formulaire cliquable fonctionne toujours" do
     membership = @hub.memberships.find_by!(user: @other)
@@ -56,8 +28,9 @@ class FormsDs252Test < ActionDispatch::IntegrationTest
   # ── 2. Fiche carte ────────────────────────────────────────────────────────
 
   def build_card_world
-    project = Project.create!(hub: @hub, name: "Cercle IT", kind: "circle", creator: @user)
+    project = Project.create!(hub: @hub, name: "Session IT", kind: "academy", creator: @user) # la page v1 d'une carte n'est servie qu'en session Academy (#292)
     project.project_memberships.create!(user: @user)
+    project.project_memberships.create!(user: @other) # assignable : la borne exige un membre (3e relecture #292)
     table = project.install_tool!(kind: "card_table", name: "Tableau", creator: @user).root_recording
     column = table.children.where(recordable_type: "CardColumn").order(:position).first
     post card_column_cards_path(column), params: { card: {
@@ -124,7 +97,7 @@ class FormsDs252Test < ActionDispatch::IntegrationTest
     project.project_memberships.create!(user: @user)
     project.install_tool!(kind: "schedule", name: "Calendrier", creator: @user)
 
-    get new_calendar_event_path
+    get new_calendar_event_path(ancienne: 1)
     assert_response :success
 
     # G1 — le calendrier général monte désormais le composer RICHE partagé
@@ -157,7 +130,7 @@ class FormsDs252Test < ActionDispatch::IntegrationTest
 
   test "composer projet : composant date+heure du DS, heure vide = 00:00" do
     schedule = build_schedule_world
-    get new_schedule_schedule_entry_path(schedule)
+    get new_schedule_schedule_entry_path(schedule, ancienne: 1)
     assert_response :success
     assert_select "input[type=datetime-local]", 0
     assert_select "input[type=date][name='schedule_entry[starts_at_date]']"
@@ -183,37 +156,5 @@ class FormsDs252Test < ActionDispatch::IntegrationTest
 
   # ── 4. Nouveau contact ────────────────────────────────────────────────────
 
-  test "nouveau contact : labels au-dessus de chaque champ, placeholders réservés aux exemples" do
-    InterfaceGrant.create!(user: @user, interface: "contacto", hub: @hub)
-    get new_contacto_contact_path
-    assert_response :success
-
-    %w[contact_kind contact_first_name contact_last_name contact_email contact_phone].each do |id|
-      assert_select "label.field-label[for=#{id}]", 1
-    end
-    # Plus de placeholder-comme-label sur les champs identité.
-    assert_select "input[name='contact[first_name]']:not([placeholder])"
-    assert_select "input[name='contact[last_name]']:not([placeholder])"
-    assert_select "input[type=tel][name='contact[phone]']"
-  end
-
   # ── 5 & 6. Transactions : saisie rapide + page « Formulaire complet » liée ─
-
-  test "grand livre : montant vide (placeholder 0,00), labels DS, formulaire complet lié" do
-    InterfaceGrant.create!(user: @user, interface: "administratio", hub: @hub)
-    get administratio_transactions_path
-    assert_response :success
-
-    assert_select "[data-testid=transaction-form]" do
-      assert_select "input[data-testid=tx-amount][placeholder='0,00']:not([value])"
-      assert_select "input[type=date][data-testid=tx-date]"
-      assert_select "label.field-label", minimum: 4
-    end
-    # #252 — la page complète n'est plus orpheline : liée depuis la saisie rapide.
-    assert_select "a[data-testid=tx-full-form-link][href=?]", new_administratio_transaction_path
-
-    get new_administratio_transaction_path
-    assert_response :success
-    assert_select "[data-testid=transaction-form]"
-  end
 end

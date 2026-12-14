@@ -3,6 +3,10 @@ class InboxesController < ApplicationController
 
   def show
     @recording = visible_recording!("Inbox", params[:id])
+    # La boîte vit dans l'app React (`RedirectionReact`), sauf pour une session Academy, un outil éteint, la prise
+    # d'identité et `?ancienne=1` (la page que mesurent les sondes des lentilles).
+    return if redirige_outil_vers_react(@recording)
+
     @inbox = @recording.recordable
     # Polymorphic delegated_type → preload the recordable + its rich-text body
     # and the creator so the list renders without N+1 (snippet, from, par {X}).

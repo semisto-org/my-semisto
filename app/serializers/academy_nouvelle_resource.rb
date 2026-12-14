@@ -6,7 +6,6 @@
 class AcademyNouvelleResource
   include Alba::Resource
 
-  CHEMINS = Rails.application.routes.url_helpers
 
   root_key :academy_nouvelle
 
@@ -58,5 +57,5 @@ class AcademyNouvelleResource
     Project::REGISTRATION_MODES.map { |m| { cle: m, libelle: I18n.t("academio.registration_mode.#{m}") } }
   end
 
-  attribute(:liens) { |_| { nouveau_type: CHEMINS.new_academio_type_path } }
+  attribute(:liens) { |_| { nouveau_type: Academio::LiensReact.type_nouveau } }
 end

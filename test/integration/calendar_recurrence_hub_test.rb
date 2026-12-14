@@ -24,12 +24,12 @@ class CalendarRecurrenceHubTest < ActionDispatch::IntegrationTest
   teardown { travel_back }
 
   def creer_serie
-    post calendar_events_path, params: {
+    post calendar_events_path(ancienne: 1), params: {
       target_project_id: "hub",
       schedule_entry: { title: TITRE, starts_at: "2026-11-02T12:00", ends_at: "2026-11-02T13:00",
                         recurrence: "weekly", meeting_mode: "0", participant_ids: [ @user.id ] }
     }
-    assert_redirected_to calendar_path(month: "2026-11")
+    assert_redirected_to calendar_path(month: "2026-11", ancienne: 1)
     ScheduleEntry.find_by!(recurrence_role: "series")
   end
 
@@ -52,7 +52,7 @@ class CalendarRecurrenceHubTest < ActionDispatch::IntegrationTest
     serie = perform_enqueued_jobs { creer_serie }
     assert serie.series_instances.exists?(starts_at: serie.starts_at), "la première occurrence existe bien"
 
-    get calendar_path(view: "calendar", month: "2026-11")
+    get calendar_path(view: "calendar", month: "2026-11", ancienne: 1)
     assert_equal 5, puces_du_titre.size
     assert_equal 1, a_venir(:next_week).size, "« Semaine prochaine » : le lundi 2 une seule fois"
     assert_match(/9 nov/, a_venir(:later).first, "« Plus tard » commence au lundi 9")
@@ -80,7 +80,7 @@ class CalendarRecurrenceHubTest < ActionDispatch::IntegrationTest
     ScheduleExpansionJob.perform_now
     assert serie.series_instances.exists?(starts_at: Time.zone.local(2027, 6, 7, 12))
 
-    get calendar_path(view: "calendar", month: "2027-06")
+    get calendar_path(view: "calendar", month: "2027-06", ancienne: 1)
     assert_equal 5, puces_du_titre.size, "31 mai (en tête de grille), 7, 14, 21 et 28 juin"
   end
 

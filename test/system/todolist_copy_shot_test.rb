@@ -24,7 +24,7 @@ class TodolistCopyShotTest < ApplicationSystemTestCase
   test "le menu d'en-tête et la carte de copie d'une liste" do
     sign_in_as @user
 
-    visit todoset_path(@todoset)
+    visit todoset_path(@todoset, ancienne: 1)
     assert_text "Préparation du terrain"
     # Le grip vit à `opacity-0` jusqu'au survol de l'en-tête (comme chez eux) :
     # sans le survol, Selenium ne le tient pas pour affiché. Et le clic est posé
@@ -38,7 +38,7 @@ class TodolistCopyShotTest < ApplicationSystemTestCase
     assert_selector "[data-testid=todolist-menu-copy]"
     screenshot_responsive("648-todolist-menu")
 
-    visit todoset_path(@todoset, copie_liste: @liste.id)
+    visit todoset_path(@todoset, copie_liste: @liste.id, ancienne: 1)
     assert_selector "[data-testid=todolist-copy-form]"
     assert_text "Copier cette liste"
     screenshot_fullpage("648-todolist-copy")

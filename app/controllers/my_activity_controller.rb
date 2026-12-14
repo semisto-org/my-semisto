@@ -17,6 +17,9 @@ class MyActivityController < ApplicationController
   # La page complète : la cible de « Voir tout », du menu avatar et de ⇧Y.
   def index
     @q = params[:q].to_s.strip
+    # L'écran React « Mon activité » ; le filtre s'emporte (`q`, nettoyé).
+    return if redirige_ecran_du_hub_vers_react(q: (@q.presence if params[:q].is_a?(String)))
+
     @events = mes_evenements(PAGE_LIMIT)
     @days = build_days(@events, fold_creations: true)
     @next_cursor = next_event_cursor(@events, PAGE_LIMIT)

@@ -44,7 +44,9 @@ export function CadreAdministratif<T extends Donnees>({
   structureRequise?: boolean;
   // L'écran ne lit ni la structure ni l'exercice (la boîte Peppol) : les choix
   // restent proposés (ils suivent la personne d'un écran à l'autre) et le disent.
-  nonFiltre?: boolean;
+  // `"exercice"` : l'écran filtre par structure mais ne lit pas l'exercice (les Membres : une
+  // adhésion n'a pas de date de pièce) ; seule la barre d'exercice le dit.
+  nonFiltre?: boolean | "exercice";
   children: (donnees: T) => ReactNode;
 }) {
   const h1 = useRef<HTMLHeadingElement>(null);
@@ -61,21 +63,21 @@ export function CadreAdministratif<T extends Donnees>({
             <p className="m-0 text-sm font-bold" style={{ color: ACCENT }}>
               Administratif
             </p>
-            <h1 ref={h1} tabIndex={-1} className="m-0 text-[clamp(2rem,6vw,2.6rem)] font-black leading-tight text-loam-900 focus:outline-none">
+            <h1 ref={h1} tabIndex={-1} className="m-0 text-[clamp(2rem,6vw,2.6rem)] font-black leading-tight text-encre focus:outline-none">
               {titre}
             </h1>
-            {donnees && !refuse && sousTitre && <p className="mb-0 mt-1 text-sm text-loam-600">{sousTitre(donnees)}</p>}
+            {donnees && !refuse && sousTitre && <p className="mb-0 mt-1 text-sm text-texte-discret">{sousTitre(donnees)}</p>}
           </div>
           {donnees && !refuse && actions && <div className="flex flex-wrap items-center gap-2">{actions(donnees)}</div>}
         </header>
 
         {refuse ? (
           <div role="alert" className={`${carte} p-6`}>
-            <h2 className="m-0 text-xl font-black text-loam-900">Accès réservé</h2>
-            <p className="mb-0 mt-2 text-loam-700">Administratif est réservé aux personnes qui en ont l'accès dans ce hub. Demande-le à un·e admin du hub.</p>
+            <h2 className="m-0 text-xl font-black text-encre">Accès réservé</h2>
+            <p className="mb-0 mt-2 text-encre-douce">Administratif est réservé aux personnes qui en ont l'accès dans ce hub. Demande-le à un·e admin du hub.</p>
           </div>
         ) : requete.isPending ? (
-          <p role="status" className="m-0 text-loam-600">
+          <p role="status" className="m-0 text-texte-discret">
             Chargement…
           </p>
         ) : requete.isError && !donnees ? (
@@ -86,7 +88,7 @@ export function CadreAdministratif<T extends Donnees>({
               onClick={() => {
                 void requete.refetch().then(() => h1.current?.focus());
               }}
-              className={`${bouton} bg-brand-600 text-white`}
+              className={`${bouton} bg-encre text-white`}
             >
               Réessayer
             </button>
@@ -112,7 +114,7 @@ function BarreAdministratif({
   contexte: ContexteAdministratif;
   ecran: string;
   structureRequise: boolean;
-  nonFiltre: boolean;
+  nonFiltre: boolean | "exercice";
 }) {
   const [ouverte, setOuverte] = useState(false);
   const idNav = useId();
@@ -122,14 +124,14 @@ function BarreAdministratif({
 
   return (
     <aside className={`${carte} flex min-w-0 flex-col gap-3 p-3 lg:sticky lg:top-6`} aria-label="Administratif">
-      <ChoixStructure contexte={contexte} requise={structureRequise} nonFiltre={nonFiltre} />
-      <ChoixExercice contexte={contexte} nonFiltre={nonFiltre} />
+      <ChoixStructure contexte={contexte} requise={structureRequise} nonFiltre={nonFiltre === true} />
+      <ChoixExercice contexte={contexte} nonFiltre={nonFiltre !== false} />
       <button
         type="button"
         aria-expanded={ouverte}
         aria-controls={idNav}
         onClick={() => setOuverte((o) => !o)}
-        className={`flex min-h-11 items-center justify-between rounded-xl border border-loam-200 px-3 text-[15px] font-bold text-loam-800 lg:hidden ${focus}`}
+        className={`flex min-h-11 items-center justify-between rounded-xl border border-encre/10 px-3 text-[15px] font-bold text-encre lg:hidden ${focus}`}
       >
         Sections d'Administratif
         <span aria-hidden="true">{ouverte ? "▴" : "▾"}</span>
@@ -139,7 +141,7 @@ function BarreAdministratif({
         {barre.groupes.map((groupe) => (
           <div key={groupe.cle} data-testid={`groupe-${groupe.cle}`}>
             {/* Un libellé de groupe, pas un titre : la barre précède le titre de l'écran. */}
-            <p id={`${idNav}-${groupe.cle}`} className="mb-1 mt-3 px-3 text-xs font-bold text-loam-600">
+            <p id={`${idNav}-${groupe.cle}`} className="mb-1 mt-3 px-3 text-xs font-bold text-texte-discret">
               {groupe.libelle}
             </p>
             <ul aria-labelledby={`${idNav}-${groupe.cle}`} className="m-0 flex list-none flex-col gap-0.5 p-0">
@@ -151,7 +153,7 @@ function BarreAdministratif({
             </ul>
           </div>
         ))}
-        <ul className="m-0 mt-3 flex list-none flex-col gap-0.5 border-t border-loam-900/10 p-0 pt-3">
+        <ul className="m-0 mt-3 flex list-none flex-col gap-0.5 border-t border-encre/10 p-0 pt-3">
           {barre.reglages.map((e) => (
             <li key={e.cle}>
               <EntreeDeBarre entree={e} actif={ecran === e.cle} />
@@ -170,7 +172,7 @@ function EntreeDeBarre({ entree, actif }: { entree: EntreeBarre; actif: boolean 
       aria-current={actif ? "page" : undefined}
       data-testid={`entree-${entree.cle}`}
       className={`flex min-h-11 items-center gap-2 rounded-xl px-3 text-[15px] no-underline ${focus} ${
-        actif ? "bg-[var(--color-pole-heroes-teinte)] font-bold text-[var(--color-pole-heroes)]" : "text-loam-800 hover:bg-loam-900/5"
+        actif ? "bg-[var(--color-pole-heroes-teinte)] font-bold text-[var(--color-pole-heroes)]" : "text-encre hover:bg-survol-liste"
       }`}
     >
       <span className="min-w-0 flex-1 truncate">{entree.libelle}</span>
@@ -243,19 +245,19 @@ function Deroulant({
         aria-expanded={ouvert}
         aria-controls={id}
         onClick={() => setOuvert((o) => !o)}
-        className={`flex min-h-11 w-full items-center gap-2 rounded-xl border border-loam-200 bg-white px-3 py-1.5 text-left ${focus}`}
+        className={`flex min-h-11 w-full items-center gap-2 rounded-xl border border-filet-champ bg-white px-3 py-1.5 text-left ${focus}`}
       >
         <span className="flex min-w-0 flex-1 flex-col leading-tight">
-          <span className="text-xs text-loam-600">{libelle}</span>
-          <span className="truncate text-[15px] font-bold text-loam-900">{valeur}</span>
-          <span className="truncate text-xs text-loam-600">{detail}</span>
+          <span className="text-xs text-texte-discret">{libelle}</span>
+          <span className="truncate text-[15px] font-bold text-encre">{valeur}</span>
+          <span className="truncate text-xs text-texte-discret">{detail}</span>
         </span>
-        <span aria-hidden="true" className="flex-none text-loam-600">
+        <span aria-hidden="true" className="flex-none text-texte-discret">
           {ouvert ? "▴" : "▾"}
         </span>
       </button>
       {ouvert && (
-        <ul id={id} className="m-0 mt-1 flex max-h-80 list-none flex-col gap-0.5 overflow-y-auto rounded-xl border border-loam-200 bg-white p-1">
+        <ul id={id} className="m-0 mt-1 flex max-h-80 list-none flex-col gap-0.5 overflow-y-auto rounded-xl border border-encre/10 bg-white p-1">
           {choix.map((c) => (
             <li key={c.cle}>
               <Link
@@ -266,10 +268,10 @@ function Deroulant({
                   setOuvert(false);
                   requestAnimationFrame(() => declencheur.current?.focus());
                 }}
-                className={`flex min-h-11 items-center gap-2 rounded-lg px-3 text-[15px] text-loam-800 no-underline hover:bg-loam-900/5 ${focus} ${c.actif ? "font-bold" : ""}`}
+                className={`flex min-h-11 items-center gap-2 rounded-lg px-3 text-[15px] text-encre no-underline hover:bg-survol-liste ${focus} ${c.actif ? "font-bold" : ""}`}
               >
                 <span className="min-w-0 flex-1 truncate">{c.libelle}</span>
-                {c.detail && <span className="flex-none text-xs text-loam-600">{c.detail}</span>}
+                {c.detail && <span className="flex-none text-xs text-texte-discret">{c.detail}</span>}
                 {c.actif && (
                   <span aria-hidden="true" className="flex-none" style={{ color: ACCENT }}>
                     ✓
@@ -294,9 +296,9 @@ function ChoixStructure({ contexte, requise, nonFiltre }: { contexte: ContexteAd
   if (structures.length < 2) {
     return (
       <p className="m-0 flex min-h-11 flex-col justify-center rounded-xl px-3 leading-tight" data-testid="structure">
-        <span className="text-xs text-loam-600">Structure</span>
-        <span className="truncate text-[15px] font-bold text-loam-900">{nom}</span>
-        {nonFiltre && <span className="truncate text-xs text-loam-600">{NON_FILTRE}</span>}
+        <span className="text-xs text-texte-discret">Structure</span>
+        <span className="truncate text-[15px] font-bold text-encre">{nom}</span>
+        {nonFiltre && <span className="truncate text-xs text-texte-discret">{NON_FILTRE}</span>}
       </p>
     );
   }

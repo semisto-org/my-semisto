@@ -1,7 +1,11 @@
 require "application_system_test_case"
 
 # #405 — structures phase 2 : les sélecteurs de structure des écrans Administratio
-# (AG, Membres, Caisse, Vue d'ensemble) et la création d'une AG dans une structure.
+# (Échéancier, Vue d'ensemble ; la Caisse est en React). L'écran Membres est en React : son filtre par structure se prouve dans
+# `api_my_administratif_membres_test.rb` et `Membres.test.tsx`. La liste des AG et leur formulaire sont en React : le filtre par
+# structure se prouve dans `api_my_administratif_gouvernance_test.rb`, la création dans une structure
+# choisie (et le refus d'une structure d'un autre hub) dans `administratio_structures_phase2_test.rb`
+# (intégration) et `api_parite_administratio_test.rb`.
 class AdministratioStructuresPhase2Test < ApplicationSystemTestCase
   setup do
     @user = users(:one)
@@ -11,56 +15,16 @@ class AdministratioStructuresPhase2Test < ApplicationSystemTestCase
     @second = @hub.structures.create!(name: "Yggdrasil ASBL", vat_regime: "franchise", position: 1)
   end
 
-  test "le sélecteur de structure filtre la liste des AG" do
-    @hub.general_assemblies.create!(held_on: Date.current + 10.days, title: "AG principale", structure: @default)
-    @hub.general_assemblies.create!(held_on: Date.current + 20.days, title: "AG Yggdrasil", structure: @second)
-
+  # La caisse est en React ; le sélecteur de la barre se prouve sur l'Échéancier, qui regarde UNE structure comme elle.
+  # Le solde de chaque caisse l'est par `api_my_administratif_caisse_test.rb`.
+  test "la structure se choisit en tête de la barre et l'écran la suit" do
     sign_in_as @user
-    visit administratio_general_assemblies_path
-    assert_selector "details[data-testid=administratio-structure]"
-    assert_text "AG Yggdrasil"
-    assert_selector "[data-testid=structure-badge]", text: "Yggdrasil ASBL"
-
-    choisir_structure "Yggdrasil ASBL"
-    assert_text "AG Yggdrasil"
-    assert_no_text "AG principale"
-    screenshot_responsive("administratio-ag-filtre-structure")
-  end
-
-  test "créer une AG dans la seconde structure depuis le formulaire" do
-    sign_in_as @user
-    visit new_administratio_general_assembly_path
-    js_fill "general_assembly[title]", "AG extraordinaire"
-    select "Yggdrasil ASBL", from: "general_assembly[structure_id]"
-    js_submit "[data-testid=assembly-form] input[type=submit]"
-    assert_text "AG extraordinaire"
-    assert_equal @second, @hub.general_assemblies.find_by(title: "AG extraordinaire").structure
-    screenshot_responsive("administratio-ag-nouvelle-structure")
-  end
-
-  test "la caisse affichée suit la structure choisie" do
-    CashAccount.caisse_for(@hub, structure: @second)
-      .transactions.create!(date: Date.current, amount_cents: 4_200, source: "manual", currency: "EUR")
-
-    sign_in_as @user
-    visit administratio_caisse_path
+    visit administratio_deadlines_path(ancienne: 1)
     assert_selector "details[data-testid=administratio-structure]"
     choisir_structure "Yggdrasil ASBL"
-    assert_text "42,00"
-    screenshot_responsive("administratio-caisse-par-structure")
-  end
-
-  test "l'écran Membres filtre par structure" do
-    enrollment = @hub.member_enrollments.first
-    skip "pas d'adhésion dans ce hub de test" if enrollment.nil?
-    enrollment.update!(structure: @second)
-
-    sign_in_as @user
-    visit administratio_members_path
-    assert_selector "details[data-testid=administratio-structure]"
-    choisir_structure "Yggdrasil ASBL"
-    assert_text enrollment.member.name
-    screenshot_responsive("administratio-membres-filtre-structure")
+    assert_selector "[data-testid=administratio-structure-nom]", text: "Yggdrasil ASBL"
+    assert_match "structure_id=#{@second.id}", page.current_url
+    screenshot_responsive("administratio-echeancier-par-structure")
   end
 
   private

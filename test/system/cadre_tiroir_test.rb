@@ -14,7 +14,7 @@ class CadreTiroirSystemTest < ApplicationSystemTestCase
   test "sur téléphone, le menu ouvre la navigation du cadre et mène à une entrée" do
     sign_in_as @user
     en_mobile do
-      visit root_path
+      visit root_path(ancienne: 1)
       assert_no_selector "[data-testid=cadre]"
       assert_no_selector "[data-testid=cadre-tiroir]"
 
@@ -23,7 +23,11 @@ class CadreTiroirSystemTest < ApplicationSystemTestCase
         assert_selector "[data-testid=cadre-accueil][href='/']"
         find("[data-testid=cadre-agenda]").click
       end
-      assert_current_path "/calendar"
+      assert_current_path "/app/agenda"
+
+      # L'Agenda est un écran React, qui n'a pas ce tiroir : le reste du banc (le tiroir se referme à l'arrivée,
+      # se rouvre, Échap le referme) prouve le comportement partagé du cadre sur une page v1 servie.
+      visit root_path(ancienne: 1)
       assert_no_selector "[data-testid=cadre-tiroir]"
 
       find("[data-testid=cadre-tiroir-ouvrir]").click
@@ -36,7 +40,7 @@ class CadreTiroirSystemTest < ApplicationSystemTestCase
 
   test "sur grand écran, la barre est là et le bouton menu ne l'est pas" do
     sign_in_as @user
-    visit root_path
+    visit root_path(ancienne: 1)
     assert_selector "[data-testid=cadre]"
     assert_no_selector "[data-testid=cadre-tiroir-ouvrir]"
   end

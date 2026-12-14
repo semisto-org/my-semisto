@@ -22,6 +22,8 @@ module MySemisto
     before_action :set_moderated_listing, only: %i[approve withdraw]
 
     def index
+      return if redirige_vers_react_sauf_ancienne
+
       @kind = params[:kind].presence_in(MarketplaceListing::KINDS)
       @mine = params[:filter] == "mine"
       @semisto = params[:filter] == "semisto"
@@ -44,11 +46,15 @@ module MySemisto
       @moderator = moderates?(@listing)
       @open_order = @listing.orders.open.find_by(buyer: current_member)
       return head(:not_found) if @listing.archived? && !@listing.authored_by?(current_member)
-      head(:not_found) if @listing.withdrawn? && !@listing.authored_by?(current_member) && !@moderator
+      return head(:not_found) if @listing.withdrawn? && !@listing.authored_by?(current_member) && !@moderator
+
+      redirige_vers_react(id: @listing.id)
     end
 
     def review
       return head(:not_found) if @moderated_hub_ids.empty?
+      return if redirige_vers_react
+
       @listings = review_scope.includes(:member, photos_attachments: :blob).order(:published_at, :id)
     end
 
@@ -70,6 +76,8 @@ module MySemisto
     end
 
     def new
+      return if redirige_vers_react_sauf_ancienne
+
       @listing = MarketplaceListing.new(hub: default_hub, kind: params[:kind].presence_in(MarketplaceListing::KINDS) || "product")
     end
 
@@ -83,7 +91,9 @@ module MySemisto
       end
     end
 
-    def edit; end
+    def edit
+      redirige_vers_react_sauf_ancienne(id: @listing.id)
+    end
 
     def update
       @listing.assign_attributes(listing_params)

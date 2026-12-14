@@ -120,6 +120,44 @@ class ApiMyMarketplaceTest < ActionDispatch::IntegrationTest
     assert_equal [ "Godet" ], lire(q: "pepiniere")["debouches"].map { _1["title"] }
   end
 
+  test "les filtres « Mode de paiement » et « Validées seulement » de la v1 : mêmes règles, et l'écho dans filtres" do
+    sign_in_as @moi
+    corps = lire(pay: "semos")
+    assert_equal [ "Confiture de cornouilles", "Figuier greffé", "Taille-haie" ], titres(corps).sort
+    assert_equal [ "Godet" ], corps["debouches"].map { _1["title"] }, "les débouchés se paient en Semos : ils restent"
+    assert_equal "semos", corps.dig("filtres", "pay")
+
+    corps = lire(pay: "donation")
+    assert_equal [ "Confiture de cornouilles", "Figuier greffé" ], titres(corps).sort, "le taille-haie ne propose pas de don"
+    assert_empty corps["debouches"], "le don cache « Proposé par Semisto », comme la v1"
+    assert_equal [ "donation", false ], corps["filtres"].values_at("pay", "validated")
+
+    corps = lire(validated: "1")
+    assert_equal [ "Taille-haie" ], titres(corps), "seules les annonces relues par la modération"
+    assert_equal [ "Godet" ], corps["debouches"].map { _1["title"] }, "« Validées seulement » ne touche pas aux débouchés, comme la v1"
+    assert_equal [ nil, true ], corps["filtres"].values_at("pay", "validated")
+    assert_equal [ "Taille-haie" ], titres(lire(validated: "true"))
+
+    assert_equal [ "Taille-haie" ], titres(lire(pay: "semos", validated: "1", q: "haie"))
+    assert_empty titres(lire(pay: "donation", validated: "1")), "le taille-haie est validé mais sans don"
+
+    corps = lire(pay: "cheque", validated: "peut-être")
+    assert_equal [ nil, false ], corps["filtres"].values_at("pay", "validated"), "une valeur inconnue est ignorée"
+    assert_equal 3, titres(corps).size
+
+    assert_empty lire(filter: "semisto", pay: "donation")["debouches"]
+    assert_equal [ "Godet" ], lire(filter: "semisto", pay: "semos")["debouches"].map { _1["title"] }
+    assert_empty titres(lire(filter: "mine", validated: "1")), "ma confiture n'est pas encore validée"
+    assert_equal [ "Confiture de cornouilles" ], titres(lire(filter: "mine", pay: "donation"))
+  end
+
+  test "pay et validated ne rendent jamais plus que la v1 : l'annonce d'un hub où je n'adhère pas reste hors champ" do
+    sign_in_as @moi
+    @catalane.update_columns(validated_at: Time.current)
+    assert_not_includes titres(lire(validated: "1")), "Oliviers en godet"
+    assert_not_includes titres(lire(pay: "semos")), "Oliviers en godet"
+  end
+
   test "401 sans session, 403 sans adhésion" do
     get "/api/v1/my/marketplace"
     assert_response :unauthorized

@@ -39,27 +39,28 @@ class ProjectReadOnlyTest < ActionDispatch::IntegrationTest
   # ── La LECTURE s'ouvre ──────────────────────────────────────────────────────
 
   test "un non-membre ouvre le projet, voit son contenu et le bandeau" do
-    get project_path(@projet)
+    get project_path(@projet, ancienne: 1)
     assert_response :success
     assert_select "[data-testid=project-readonly-banner]", 1, "sans bandeau, la page se lit comme un projet amputé"
     assert_match @projet.name, response.body
   end
 
   test "un non-membre ouvre les écrans des OUTILS du projet, avec leur contenu réel" do
-    get message_board_path(@board)
+    get message_board_path(@board, ancienne: 1)
     assert_response :success
     assert_match "Réunion du 9 septembre", response.body, "« et toutes les données du projet » (Michael, 2026-09-09)"
 
+    # La page d'un message est celle de l'app React (#293) : la v1 y redirige un lecteur comme un membre.
     get message_path(@message)
-    assert_response :success
+    assert_redirected_to "/app/projets/#{@projet.id}/messages/#{@message.id}"
 
-    get todoset_path(@todoset)
+    get todoset_path(@todoset, ancienne: 1)
     assert_response :success
     assert_match "Réunion Academy", response.body
   end
 
   test "AUCUNE affordance d'écriture n'est rendue sur la page du projet" do
-    get project_path(@projet)
+    get project_path(@projet, ancienne: 1)
     assert_response :success
     assert_select "[data-testid=add-tool-trigger]", 0, "pas de « Ajouter un outil »"
     assert_select "[data-testid=add-tool-modal]", 0
@@ -67,17 +68,19 @@ class ProjectReadOnlyTest < ActionDispatch::IntegrationTest
     assert_select "[data-testid=project-settings-menu]", 0
   end
 
-  test "ni sur la page d'un message : pas de composer, pas de boost, pas de ···" do
-    get message_path(@message)
+  # La page d'un message est celle de l'app React (#293), qui lit `writable` et `edit` : ni composeur, ni
+  # boost, ni abonnement, ni geste (`Message.test.tsx`, projet en lecture seule) ; le signet, LUI, reste
+  # (`api_gestes_de_l_element_test`, signet sur un projet qu'on ne fait que lire).
+  test "ni sur la page d'un message : l'API dit `writable` faux et ne porte pas `edit`" do
+    get "/api/v1/my/projects/#{@projet.id}/messages/#{@message.id}"
     assert_response :success
-    assert_select "[data-testid=recording-comments] form", 0, "pas de champ de commentaire"
-    assert_select "[data-testid=boost-composer]", 0
-    assert_select "[data-testid=subscription-block]", 0, "pas d'abonnement"
-    assert_select "[data-testid=pt-bookmark]", 1, "le bookmark, LUI, reste — décision explicite de Michael"
+    page = JSON.parse(response.body)["project_message"]
+    assert_equal false, page.dig("projet", "writable")
+    assert_nil page["edit"]
   end
 
   test "le bandeau porte une porte de sortie : demander l'accès et l'annuaire" do
-    get project_path(@projet)
+    get project_path(@projet, ancienne: 1)
     assert_select "[data-testid=project-request-access]", 1
     assert_select "[data-testid=project-readonly-directory]", 1
   end
@@ -200,7 +203,7 @@ class ProjectReadOnlyTest < ActionDispatch::IntegrationTest
   test "l'isolation inter-hubs tient : un projet d'un autre hub reste un 404" do
     ailleurs = Project.create!(hub: hubs(:catalunya), name: "Horta", kind: "circle",
                                creator: @proprio, access: "all_access")
-    get project_path(ailleurs)
+    get project_path(ailleurs, ancienne: 1)
     assert_response :not_found
   end
 end

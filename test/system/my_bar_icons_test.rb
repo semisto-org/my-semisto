@@ -42,7 +42,7 @@ class MyBarIconsTest < ApplicationSystemTestCase
 
   test "les sept accès sont des icônes atteignables sur DESKTOP" do
     page.driver.browser.manage.window.resize_to(*DESKTOP)
-    visit root_path
+    visit root_path(ancienne: 1)
     tous_les_acces.each do |sel|
       assert_selector sel
       assert atteignable?(sel), "#{sel} n'est pas cliquable à #{DESKTOP.first} px"
@@ -52,7 +52,7 @@ class MyBarIconsTest < ApplicationSystemTestCase
 
   test "les sept accès sont des icônes atteignables sur MOBILE (390 px)" do
     page.driver.browser.manage.window.resize_to(390, 844)
-    visit root_path
+    visit root_path(ancienne: 1)
     tous_les_acces.each do |sel|
       assert_selector sel
       assert atteignable?(sel), "#{sel} n'est pas cliquable à 390 px"

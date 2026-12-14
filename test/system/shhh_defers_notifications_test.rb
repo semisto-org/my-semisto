@@ -18,7 +18,7 @@ class ShhhDefersNotificationsTest < ApplicationSystemTestCase
 
   test "pendant le silence les notifications s'accumulent, et la rangée du bas le dit" do
     sign_in_as @user
-    visit root_path
+    visit root_path(ancienne: 1)
 
     # Silence posé depuis la sidebar elle-même. Le bouton recharge la page
     # (`redirect_back`) — on attend le message de confirmation avant de lire
@@ -32,7 +32,7 @@ class ShhhDefersNotificationsTest < ApplicationSystemTestCase
     @message.notify!(kind: "comment", actor: @autre, recipients: [ @user ])
     assert_equal 1, Notification.where(recipient: @user).count
 
-    visit root_path
+    visit root_path(ancienne: 1)
     js_click "[data-testid=cadre-notifications]"
     assert_selector "[data-testid=notif-unsilence]", text: I18n.t("ui.silence_actif")
     assert_text "Rotation des cultures 2027"

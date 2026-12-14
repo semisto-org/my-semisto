@@ -71,13 +71,13 @@ class NotificationsOutsideMessagingTest < ActionDispatch::IntegrationTest
     ligne_du_salon!
 
     assert_equal 0, Notification.unread_count_for(@moi)
-    get root_path
+    get root_path(ancienne: 1)
     assert_select "[data-testid=notif-launcher-dot]", 0
     assert_select "[data-testid=my-bar-pings-badge]", text: "1"
 
     notification_ordinaire!
     assert_equal 1, Notification.unread_count_for(@moi)
-    get root_path
+    get root_path(ancienne: 1)
     assert_select "[data-testid=notif-launcher-dot]", 1
   end
 

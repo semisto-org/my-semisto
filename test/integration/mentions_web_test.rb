@@ -190,7 +190,7 @@ class MentionsWebTest < ActionDispatch::IntegrationTest
                               recordable: Todo.new, title: "T")
 
     sign_in_as @member
-    get todo_path(todo)
+    get todo_path(todo, ancienne: 1)
     assert_response :success
     # La pièce du projet (bug 2026-08-19) : la source est bornée au bucket, et
     # re-filtrée par le serveur à chaque frappe (révélation à la frappe).

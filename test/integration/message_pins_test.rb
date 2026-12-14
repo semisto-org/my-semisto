@@ -30,7 +30,7 @@ class MessagePinsTest < ActionDispatch::IntegrationTest
     assert_redirected_to message_path(epingle)
     assert_not_nil epingle.recordable.reload.pinned_at
 
-    get message_board_path(@board)
+    get message_board_path(@board, ancienne: 1)
     assert_select "[data-testid=mb-pinned-section]" do
       assert_select "[data-testid=mb-pinned-row]", text: /Charte du cercle/
     end
@@ -45,7 +45,7 @@ class MessagePinsTest < ActionDispatch::IntegrationTest
     patch pin_message_path(m)
     assert_nil m.recordable.reload.pinned_at
 
-    get message_board_path(@board)
+    get message_board_path(@board, ancienne: 1)
     assert_select "[data-testid=mb-pinned-section]", 0
     assert_select "[data-testid=mb-message-row]", count: 1
   end
@@ -63,9 +63,9 @@ class MessagePinsTest < ActionDispatch::IntegrationTest
     patch pin_message_path(onzieme)
     assert_redirected_to message_path(onzieme)
     assert_nil onzieme.recordable.reload.pinned_at
-    follow_redirect!
-    # Fragment sans apostrophe : le layout échappe « d'abord » en &#39;.
-    assert_match(/Dix messages épinglés au maximum/, response.body)
+    # La page du message est celle de l'app React (#293) : le refus voyage dans le flash, qu'elle lit
+    # (le vitest `MessageEcrire.test.tsx` prouve que l'écran React le dit aussi, sur `pin_cap`).
+    assert_equal I18n.t("flash.messages.pin_cap"), flash[:alert]
   end
 
   # Le cap est PAR BOARD : un autre projet garde ses dix places.

@@ -7,9 +7,9 @@ require "application_system_test_case"
 # ISC-883 (#1031) — CE BANC A CHANGÉ DE SURFACE, il n'a pas changé d'objet. Il
 # lisait le bloc « Activité du compte » de l'accueil ; ce bloc est parti sur
 # décision de Michael (2026-09-02) et on atteint le fil par le lien
-# « Activité ». Le PARTIAL, lui, n'est pas supprimé : la page d'un dossier
-# (`folders/show`) et la fiche de conception le rendent aussi. Le banc se pose
-# donc sur la page de dossier — et il fait par la même occasion la preuve de
+# « Activité ». Le PARTIAL, lui, n'est pas supprimé : la fiche de conception
+# (`concepts/show`) le rend aussi, la page de dossier étant passée à l'écran React. Le banc se pose
+# donc sur la fiche de conception, et il fait par la même occasion la preuve de
 # non-régression que demande ISC-883 : le fil partagé vit toujours, rendu, avec
 # ses libellés FR.
 #
@@ -44,10 +44,10 @@ class ActivityFeedLabelsTest < ApplicationSystemTestCase
 
   test "le feed d'activité rend le type humanisé FR + le titre, jamais « Recording »" do
     sign_in_as @user
-    visit folder_path(@folder)
+    visit conception_tool_path(@project, creator: @user)
 
     assert_selector "h1", wait: ATTENTE_SERVEUR
-    block = find("[data-testid=folder-activity]")
+    block = find("[data-testid=design-activity-feed]")
 
     within(block) do
       assert_text "a mis à jour"
@@ -66,7 +66,7 @@ class ActivityFeedLabelsTest < ApplicationSystemTestCase
     end
 
     screenshot_responsive("night-activity-labels")
-    screenshot_fullpage("night-activity-labels-folder")
+    screenshot_fullpage("night-activity-labels-conception")
   end
 
   # Retour Michael 2026-07-11 : les événements portail / impersonation My Semisto
@@ -90,9 +90,9 @@ class ActivityFeedLabelsTest < ApplicationSystemTestCase
          .update!(created_at: 10.minutes.ago, bucket: @project)
 
     sign_in_as @user
-    visit folder_path(@folder)
+    visit conception_tool_path(@project, creator: @user)
     assert_selector "h1", wait: ATTENTE_SERVEUR
-    block = find("[data-testid=folder-activity]")
+    block = find("[data-testid=design-activity-feed]")
 
     within(block) do
       assert_text "a activé l'accès My Semisto de"

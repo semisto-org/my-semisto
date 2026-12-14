@@ -32,7 +32,7 @@ export function Echec({ quoi, requete, testId }: { quoi: string; requete: Requet
         type="button"
         onClick={relancer}
         aria-disabled={enCours || undefined}
-        className="inline-flex min-h-11 items-center rounded-lg bg-brand-600 px-4 text-[15px] font-bold text-white focus-visible:outline-2 focus-visible:outline-brand-600 aria-disabled:opacity-60"
+        className="inline-flex min-h-11 items-center rounded-full bg-encre px-4 text-[15px] font-bold text-white focus-visible:outline-2 focus-visible:outline-prune aria-disabled:opacity-60"
       >
         {enCours ? "Nouvel essai…" : "Réessayer"}
       </button>

@@ -25,6 +25,9 @@ module Api
     #     réponse perdue) rend le premier résultat sans rien écrire
     #     (`SemosTransferRequest`).
     class MySemosTransfersController < BaseController
+      # v2 : ouvert à la session du portail (espace membre), voir BaseController.
+      serves_member_session!
+
       before_action -> { require_scope!(:projecto) }
       before_action :load_context
 
@@ -41,7 +44,7 @@ module Api
       def create
         require_screen!
         return if performed?
-        return render_error("impersonation_refused", :forbidden, message: t("impersonation_refused")) if Current.impersonation
+        return render_error("impersonation_refused", :forbidden, message: t("impersonation_refused")) if impersonating?
         unless ActiveModel::Type::Boolean.new.cast(params[:confirm])
           return render_error("confirm_required", :unprocessable_content, message: t("confirm_required"))
         end
@@ -74,7 +77,7 @@ module Api
 
       def load_context
         return if performed?
-        @member = Current.user.member
+        @member = current_member
         return render_error("asbl_members_only", :forbidden) unless @member&.asbl_member?
 
         @wallet = SemosAccount.wallet_of(@member)

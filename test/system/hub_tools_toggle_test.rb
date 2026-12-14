@@ -1,10 +1,11 @@
 require "application_system_test_case"
 
-# #1025 — le geste complet, dans un vrai navigateur : Michael désactive « Cartes »
-# depuis les Paramètres du hub, l'outil quitte le dock d'un projet QUI L'AVAIT,
-# puis il le réactive et tout revient. C'est la seule preuve qui répond à la
-# question que Michael se posera devant l'écran : « est-ce que ça marche en un
-# clic, et est-ce que je récupère tout ? »
+# #1025 : ce que la bascule d'un outil fait au PROJET, dans un vrai navigateur :
+# « Cartes » désactivé dans le hub, l'outil quitte le dock d'un projet QUI L'AVAIT ;
+# réactivé, tout revient. L'écran des outils est en React (la page v1 redirige) : le
+# geste y est prouvé par l'API (`api_parite_reglages_test`, « outils : renommer,
+# désactiver, réactiver ») et par vitest ; ici on garde la seule preuve qui ne
+# s'obtient qu'au navigateur, sur la page du projet, toujours servie par la v1.
 class HubToolsToggleTest < ApplicationSystemTestCase
   setup do
     @user = users(:one)
@@ -21,7 +22,7 @@ class HubToolsToggleTest < ApplicationSystemTestCase
   # « la première adhésion » : on choisit explicitement, par le vrai sélecteur de
   # hub, sinon le projet du test serait cherché dans le mauvais tenant.
   def bascule_sur_le_hub!
-    visit hubs_path
+    visit hubs_path(ancienne: 1)
     within("[data-testid=hub-list] li", text: @hub.name) { click_button I18n.t("hubs.switch") }
     assert_no_current_path hubs_path, wait: ATTENTE_SERVEUR
   end
@@ -42,41 +43,29 @@ class HubToolsToggleTest < ApplicationSystemTestCase
     FileUtils.mkdir_p(Rails.root.join("tmp", "screenshots"))
     sign_in_as @user
     bascule_sur_le_hub!
-    visit hub_settings_tools_path
-
-    # ── L'écran, tous outils actifs
-    assert_selector "[data-testid=hub-tool-toggle-card_table]"
-    assert_text I18n.t("ui.tools_state_active")
-    screenshot_fullpage("1025-outils-avant")
-    capture_390("1025-outils-avant")
 
     # ── Le dock du projet, AVANT
-    visit project_path(@project)
+    visit project_path(@project, ancienne: 1)
     assert_selector "[data-tool-kind=card_table]"
     screenshot_fullpage("1025-dock-avant")
     capture_390("1025-dock-avant")
 
-    # ── Le geste
-    visit hub_settings_tools_path
-    accept_confirm { js_click("[data-testid=hub-tool-toggle-card_table]") }
-    assert_selector "[data-testid=hub-tool-state-card_table]", text: I18n.t("ui.tools_state_disabled")
+    # ── Le geste (celui de l'API, que l'écran React appelle)
+    @hub.disable_tool!("card_table")
     assert_equal [ "card_table" ], @hub.reload.disabled_tools
-    screenshot_fullpage("1025-outils-apres")
-    capture_390("1025-outils-apres")
 
     # ── Le dock du projet, APRÈS : l'outil a quitté un projet QUI L'AVAIT
-    visit project_path(@project)
+    visit project_path(@project, ancienne: 1)
     assert_no_selector "[data-tool-kind=card_table]"
     assert_selector "[data-tool-kind=message_board]", count: 1
     screenshot_fullpage("1025-dock-apres")
     capture_390("1025-dock-apres")
 
     # ── Le retour : rien n'était détruit
-    visit hub_settings_tools_path
-    js_click("[data-testid=hub-tool-toggle-card_table]")
-    assert_selector "[data-testid=hub-tool-state-card_table]", text: I18n.t("ui.tools_state_active")
+    @hub.enable_tool!("card_table")
+    assert_equal [], @hub.reload.disabled_tools
 
-    visit project_path(@project)
+    visit project_path(@project, ancienne: 1)
     assert_selector "[data-tool-kind=card_table]", count: 1
   end
 end

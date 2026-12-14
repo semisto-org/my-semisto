@@ -5,6 +5,8 @@ require "test_helper"
 # qu'il voit (ressources partagées, activités, infos générales, dépôt), et que
 # « Mes formations » reste l'espace des participant·es.
 class MySemistoTrainerSpaceTest < ActionDispatch::IntegrationTest
+  include PortailSurHoteDedie
+
   setup do
     MySemisto::AuthThrottle.reset!
     @member   = members(:one_member) # one@example.com → users(:one)
@@ -74,8 +76,8 @@ class MySemistoTrainerSpaceTest < ActionDispatch::IntegrationTest
     assert_response :not_found
     get "/my/academy"
     assert_response :success
-    assert_select "a[href='/my/trainer']", 0
-    assert_select "a[href='/my/academy']"
+    assert_select "a[href='/trainer']", 0
+    assert_select "a[href='/academy']"
   end
 
   test "an activity trainer gets the trainer space instead of Mes formations" do
@@ -85,8 +87,8 @@ class MySemistoTrainerSpaceTest < ActionDispatch::IntegrationTest
 
     get "/my/trainer"
     assert_response :success
-    assert_select "a[href='/my/trainer']"
-    assert_select "a[href='/my/academy']", 0
+    assert_select "a[href='/trainer']"
+    assert_select "a[href='/academy']", 0
     assert_select "[data-testid=trainer-upcoming] [data-testid=trainer-activity-card]", text: /Taille fruitière/
 
     get "/my/academy"
@@ -117,8 +119,8 @@ class MySemistoTrainerSpaceTest < ActionDispatch::IntegrationTest
 
     get "/my/academy"
     assert_response :success
-    assert_select "a[href='/my/academy']"
-    assert_select "a[href='/my/trainer']"
+    assert_select "a[href='/academy']"
+    assert_select "a[href='/trainer']"
     get "/my/academy/#{followed.id}"
     assert_response :success
   end
@@ -218,11 +220,26 @@ class MySemistoTrainerSpaceTest < ActionDispatch::IntegrationTest
     InterfaceGrant.create!(user: @user, interface: "academio", hub: @hub)
 
     assert_difference -> { root.children.where(recordable_type: "Vault").count }, 1 do
-      get academio_documents_path
-      get academio_documents_path
+      get academio_documents_path(ancienne: 1)
+      get academio_documents_path(ancienne: 1)
     end
     folder = MySemisto::TrainerResources.folder_for(@hub)
-    get academio_documents_path(dossier: folder.id)
+    get academio_documents_path(dossier: folder.id, ancienne: 1)
     assert_select "[data-testid=academio-documents-trainer-notice]"
+  end
+
+  # La page v1 redirige vers l'écran React, qui fait naître le dossier par son propre geste
+  # (POST /api/v1/my/academy/documents/dossier_formateurs, prouvé dans api_my_academy_lentille_test) : la redirection,
+  # elle, n'écrit rien.
+  test "la page v1 redirigée n'écrit pas : le dossier naît par le geste de l'écran React" do
+    root = academy_vault
+    sign_in_as @user
+    post switch_hub_path(@hub)
+    InterfaceGrant.create!(user: @user, interface: "academio", hub: @hub)
+
+    assert_no_difference -> { root.children.where(recordable_type: "Vault").count } do
+      get academio_documents_path
+    end
+    assert_redirected_to "/app/academy/documents"
   end
 end

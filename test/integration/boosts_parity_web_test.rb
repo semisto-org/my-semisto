@@ -6,7 +6,8 @@ class BoostsParityWebTest < ActionDispatch::IntegrationTest
     @hub = hubs(:wallonie)
     sign_in_as @user
     post switch_hub_path(@hub)
-    @project = Project.create!(hub: @hub, name: "Cercle IT", kind: "circle", creator: @user)
+    # Session Academy : la page v1 d'une carte n'y est pas redirigée vers l'app React (#292).
+    @project = Project.create!(hub: @hub, name: "Session IT", kind: "academy", creator: @user)
     @project.project_memberships.create!(user: @user)
   end
 
@@ -120,7 +121,7 @@ class BoostsParityWebTest < ActionDispatch::IntegrationTest
     surfaces = surfaces_boostables
 
     formes = surfaces.map do |nom, chemin, _rec|
-      get chemin
+      get chemin, params: { ancienne: 1 }
       assert_response :success
       bouton = css_select("[data-testid=boost-bar] [data-testid=boost-button]").first
       assert bouton, "#{nom} rend le bouton de la barre partagée"
@@ -151,7 +152,7 @@ class BoostsParityWebTest < ActionDispatch::IntegrationTest
   test "les testids existants sont CONSERVÉS sur toutes les surfaces unifiées" do
     surfaces_boostables.each do |nom, chemin, rec|
       rec.boost!(booster: @user, content: "🙌")
-      get chemin
+      get chemin, params: { ancienne: 1 }
       assert_response :success
       assert_select "[data-testid=boost-bar]", 1, "#{nom} : boost-bar"
       assert_select "[data-testid=boost-chip]", 1, "#{nom} : boost-chip"

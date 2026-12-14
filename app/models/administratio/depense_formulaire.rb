@@ -8,11 +8,14 @@
 class Administratio::DepenseFormulaire
   H = ApplicationController.helpers
 
-  def initialize(hub:, expense: nil, source: nil)
+  # `transaction` : « Créer la dépense depuis ce mouvement » (Rapprochement, v1
+  # `expenses#new?from_transaction=`) : une pièce neuve préremplie du mouvement.
+  def initialize(hub:, expense: nil, source: nil, transaction: nil)
     @hub = hub
     @expense = expense || source&.duplicata ||
                hub.expenses.new(invoice_date: Date.current, status: "processing", vat_rate: hub.default_vat_rate)
     @persistee = expense.present?
+    depuis(transaction) if transaction && !@persistee && source.nil?
   end
 
   def as_json(*)
@@ -35,6 +38,18 @@ class Administratio::DepenseFormulaire
   end
 
   private
+
+  # Les libellés et dates du mouvement ; son TTC est saisi TVA comprise, au taux
+  # par défaut du hub (ajustable dans le formulaire) : la TVA s'en déduit et le
+  # TTC reste celui du relevé au cent près (comme la v1).
+  def depuis(tx)
+    @expense.assign_attributes(
+      name: tx.memo.presence || tx.counterpart.presence || "",
+      supplier: tx.counterpart.to_s, status: "paid", payment_type: "bank_transfer",
+      invoice_date: tx.date, payment_date: tx.date, vat_rate: @hub.default_vat_rate,
+      vat_included: true, total_incl_vat_cents: tx.amount_cents.abs
+    )
+  end
 
   def valeurs
     e = @expense
@@ -61,6 +76,9 @@ class Administratio::DepenseFormulaire
       payment_date: e.payment_date&.iso8601,
       reimbursed: e.reimbursed ? true : false,
       notes: e.notes.to_plain_text.to_s,
+      notes_html: CorpsRicheAvecPieces.source_html(e.notes),
+      # Faux : des notes que l'éditeur ne sait pas garder (vidéo, cadre intégré) ; l'écran les laisse telles quelles.
+      notes_editable: EditeurRiche.relisible_avec_pieces?(e.notes),
       lines: e.lines.map { |l| { id: l.id, label: l.label.to_s, amount_euros: saisie(l.amount_excl_vat_cents), vat_rate: l.vat_rate.to_s } },
       allocations: e.allocations.map { |a| { id: a.id, project_id: a.project_id.to_s, projet: a.project&.name, amount_euros: saisie(a.amount_cents), note: a.note.to_s } },
       justificatifs: @persistee ? e.documents.attachments.map { |a| { id: a.id, nom: a.filename.to_s } } : [],

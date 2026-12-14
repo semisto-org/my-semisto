@@ -6,6 +6,8 @@ module MySemisto
   class MembershipController < BaseController
     before_action :require_asbl_member!
     def show
+      return if redirige_vers_react
+
       @member = current_member
       @enrollments = @member.member_enrollments.associatives
         .includes(:hub, membership_fees: :payments, membership_type_changes: [], effectif_requests: [])

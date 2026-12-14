@@ -94,7 +94,7 @@ export function useEnvoyerDocument() {
   const client = useQueryClient();
   return useMutation({
     mutationFn: ({ id, fichier, progres }: { id: number; fichier: File; progres?: (f: number) => void }) =>
-      envoyerFichier(fichier, { hubId: null, progres }).then((signedId) =>
+      envoyerFichier(fichier, { hubId: null, progres, usage: "notebook_manuscript" }).then((signedId) =>
         api<Geste>(`/my/notebooks/proposals/${id}/manuscript`, { method: "PATCH", body: { manuscript: signedId } }),
       ),
     onSuccess: (r) => client.setQueryData(cleCarnets, r.notebooks),
@@ -200,7 +200,7 @@ export function useGesteAtelier() {
   const client = useQueryClient();
   return useMutation({
     mutationFn: async ({ id, geste, note, pdf, progres }: { id: number; geste: GesteAtelier; note?: string; pdf?: File; progres?: (f: number) => void }) => {
-      const signedId = pdf ? await envoyerFichier(pdf, { hubId: null, progres }) : undefined;
+      const signedId = pdf ? await envoyerFichier(pdf, { hubId: null, progres, usage: "notebook_pdf" }) : undefined;
       return api<{ workshop: Atelier; message: string }>(`/my/notebooks/workshop/${id}/${geste}`, {
         method: "PATCH",
         body: geste === "publish" ? { pdf: signedId } : { note: note ?? "" },

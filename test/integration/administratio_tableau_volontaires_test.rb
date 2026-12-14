@@ -20,22 +20,25 @@ class AdministratioTableauVolontairesTest < ActionDispatch::IntegrationTest
     @hub.volunteer_allowances.create!(structure: @structure, volunteer_name: nom, on: Date.new(@year, 3, jour), days: 1, amount_cents: montant)
   end
 
-  test "une rangée par personne, totaux en pied, colonnes retenues" do
+  # L'écran est en React : la liste, ses totaux et le tiroir d'une personne se prouvent par
+  # `api_my_administratif_volontaires_test.rb` (une ligne par personne, totaux, fiche).
+  # Ici : le calcul du modèle derrière les totaux, et les colonnes retenues par personne.
+  test "une rangée par personne, totaux du modèle, colonnes retenues" do
     forfait("Luc Exemple", 30_00, 1)
     forfait("Luc Exemple", 20_00, 2)
     forfait("Zoé Exemple", 25_00, 3)
+    liste = VolontariatAnnuel.new(@hub, @year)
+    assert_equal 2, liste.rows.size
+    assert_equal 75_00, liste.total_cents
     get administratio_volunteers_path
-    assert_response :success
-    assert_select "[data-testid=volunteers-table] [data-testid=volunteer-row]", 2
-    assert_select "[data-testid=volunteers-footer-amount]", text: "75,00 €"
-    assert_select "[data-testid=volunteers-footer-label]", text: /2 personnes/
+    assert_redirected_to "/app/administratif/volontaires?exercice=#{@year}"
 
     patch administratio_table_columns_path("volunteers"), params: { order: %w[amount person], hidden: %w[person km] }, as: :json
     assert_response :no_content
     assert_equal %w[km], @user.reload.view_preference("administratio:columns:volunteers")["hidden"]
   end
 
-  test "une personne s'ouvre dans le panneau ; hors panneau, la liste la rouvre" do
+  test "une personne s'ouvre dans le panneau ; hors panneau, la liste la rouvre, en React" do
     a = forfait("Luc Exemple", 30_00, 1)
     forfait("Luc Exemple", 20_00, 2)
     get administratio_volunteer_person_path(key: a.person_key), headers: FRAME
@@ -46,7 +49,7 @@ class AdministratioTableauVolontairesTest < ActionDispatch::IntegrationTest
     get administratio_volunteer_person_path(key: a.person_key)
     assert_redirected_to administratio_volunteers_path(piece: a.person_key)
     follow_redirect!
-    assert_select "turbo-frame#document_modal[src*='volunteers/person']"
+    assert_redirected_to "/app/administratif/volontaires?exercice=#{@year}&personne=#{CGI.escape(a.person_key)}"
 
     get administratio_volunteer_person_path(key: "user-0"), headers: FRAME
     assert_redirected_to administratio_volunteers_path

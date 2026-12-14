@@ -103,7 +103,7 @@ export function Messagerie({ vue = null }: { vue?: Vue | null }) {
       <h1
         ref={titre}
         tabIndex={-1}
-        className={`m-0 text-[clamp(2rem,6vw,2.9rem)] font-black leading-tight text-brand-600 focus:outline-none ${aDroite ? "sr-only md:not-sr-only" : ""}`}
+        className={`m-0 text-[clamp(2rem,6vw,2.9rem)] font-black leading-tight text-encre focus:outline-none ${aDroite ? "sr-only md:not-sr-only" : ""}`}
       >
         Messagerie
       </h1>
@@ -113,12 +113,12 @@ export function Messagerie({ vue = null }: { vue?: Vue | null }) {
       <div className="flex flex-col gap-4 md:flex-row md:gap-6">
         <div className={`flex min-w-0 flex-col gap-3 md:w-72 md:flex-none ${aDroite ? "hidden md:flex" : ""}`}>
           {hubs.length > 1 && (
-            <label className="flex flex-col gap-1 text-sm font-bold text-loam-600">
+            <label className="flex flex-col gap-1 text-sm font-bold text-texte-discret">
               Hub
               <select
-                value={String(hubId ?? sommaire.data?.hub.id ?? me.data?.current_hub.id ?? "")}
+                value={String(hubId ?? sommaire.data?.hub.id ?? me.data?.current_hub?.id ?? "")}
                 onChange={(e) => setParams({ hub: e.target.value })}
-                className="min-h-11 rounded-lg border border-loam-900/15 bg-white px-3 text-[15px] font-normal text-loam-900 focus-visible:outline-2 focus-visible:outline-brand-600"
+                className="min-h-11 rounded-lg border border-filet-champ bg-white px-3 text-[15px] font-normal text-encre focus-visible:outline-2 focus-visible:outline-prune"
               >
                 {hubs.map((h) => (
                   <option key={h.id} value={h.id}>
@@ -129,7 +129,7 @@ export function Messagerie({ vue = null }: { vue?: Vue | null }) {
             </label>
           )}
           {sommaire.isPending ? (
-            <p role="status" className="m-0 text-loam-500">
+            <p role="status" className="m-0 text-texte-discret">
               Chargement des conversations…
             </p>
           ) : sommaire.isError && !sommaire.data ? (
@@ -141,7 +141,7 @@ export function Messagerie({ vue = null }: { vue?: Vue | null }) {
                   setRefocus(true);
                   void sommaire.refetch();
                 }}
-                className="inline-flex min-h-11 items-center rounded-lg bg-brand-600 px-4 text-[15px] font-bold text-white focus-visible:outline-2 focus-visible:outline-brand-600"
+                className="inline-flex min-h-11 items-center rounded-full bg-encre px-4 text-[15px] font-bold text-white focus-visible:outline-2 focus-visible:outline-prune"
               >
                 Réessayer
               </button>
@@ -169,14 +169,14 @@ export function Messagerie({ vue = null }: { vue?: Vue | null }) {
                 )}
               </div>
             ) : (
-              <p role="status" className="m-0 text-loam-500">
+              <p role="status" className="m-0 text-texte-discret">
                 Chargement de la conversation…
               </p>
             )
           ) : (
-            <div className="rounded-2xl border border-loam-900/10 bg-white p-6">
-              <h2 className="m-0 text-xl font-black text-brand-800">Choisis un canal ou une conversation</h2>
-              <p className="mb-0 mt-2 text-loam-700">
+            <div className="rounded-2xl border border-encre/10 bg-white p-6">
+              <h2 className="m-0 text-xl font-black text-encre">Choisis un canal ou une conversation</h2>
+              <p className="mb-0 mt-2 text-encre-douce">
                 Les canaux sont les salons Chat de tes projets, rangés par dossier. Les messages directs sont tes conversations privées.
               </p>
             </div>
@@ -213,7 +213,7 @@ export function Colonne({
     const g: { cle: string; titre: string; couleur?: string | null; etoile?: boolean; lignes: Ligne[] }[] = [];
     g.push({ cle: "non-lus", titre: "Non lus", lignes: s.non_lus });
     g.push({ cle: "favoris", titre: "Favoris", etoile: true, lignes: s.favoris });
-    if (s.qg) g.push({ cle: "qg", titre: s.qg.titre, couleur: "var(--color-brand-600)", lignes: s.qg.canaux });
+    if (s.qg) g.push({ cle: "qg", titre: s.qg.titre, couleur: "var(--color-prune)", lignes: s.qg.canaux });
     for (const section of s.sections) g.push({ cle: section.cle, titre: section.titre ?? "Autres canaux", couleur: section.couleur, lignes: section.canaux });
     return g;
   }, [s]);
@@ -246,7 +246,7 @@ export function Colonne({
           value={recherche}
           onChange={(e) => setRecherche(e.target.value)}
           placeholder="Aller à…"
-          className="min-h-11 w-full rounded-lg border border-loam-900/15 bg-white px-3 text-[15px] text-loam-900 placeholder:text-loam-500 focus-visible:outline-2 focus-visible:outline-brand-600"
+          className="min-h-11 w-full rounded-lg border border-filet-champ bg-white px-3 text-[15px] text-encre placeholder:text-texte-discret focus-visible:outline-2 focus-visible:outline-prune"
         />
       </label>
       <p role="status" className="sr-only">
@@ -258,11 +258,11 @@ export function Colonne({
           <Link
             to={lienVue("gardes", hubId)}
             aria-current={vue === "gardes" ? "page" : undefined}
-            className={`${classeLigne} ${vue === "gardes" ? "bg-brand-100 font-bold text-brand-800" : "text-loam-700"}`}
+            className={`${classeLigne} ${vue === "gardes" ? "bg-tuile-lavande font-bold text-encre" : "text-encre-douce"}`}
           >
             <span className="min-w-0 flex-1 truncate">Gardés de côté</span>
             {s.gardes_a_traiter > 0 && (
-              <span className="flex-none rounded-full bg-loam-200 px-1.5 text-xs font-bold leading-5 text-loam-700">
+              <span className="flex-none rounded-full bg-encre/7 px-1.5 text-xs font-bold leading-5 text-encre-douce">
                 {s.gardes_a_traiter}
                 <span className="sr-only"> à traiter</span>
               </span>
@@ -274,7 +274,7 @@ export function Colonne({
             <Link
               to={lienVue("fils", hubId)}
               aria-current={vue === "fils" ? "page" : undefined}
-              className={`${classeLigne} ${vue === "fils" ? "bg-brand-100 font-bold text-brand-800" : s.fils_non_lus > 0 ? "font-bold text-loam-900" : "text-loam-700"}`}
+              className={`${classeLigne} ${vue === "fils" ? "bg-tuile-lavande font-bold text-encre" : s.fils_non_lus > 0 ? "font-bold text-encre" : "text-encre-douce"}`}
             >
               <span className="min-w-0 flex-1 truncate">Fils</span>
               {s.fils_non_lus > 0 && <Pastille n={s.fils_non_lus} />}
@@ -283,13 +283,13 @@ export function Colonne({
         )}
       </ul>
 
-      {rien && <p className="m-0 px-2 text-sm text-loam-600">Aucune conversation ne correspond à « {recherche.trim()} ».</p>}
+      {rien && <p className="m-0 px-2 text-sm text-texte-discret">Aucune conversation ne correspond à « {recherche.trim()} ».</p>}
 
       {visibles.map((g) => (
         <section key={g.cle} aria-labelledby={`messagerie-${g.cle}`}>
-          <h2 id={`messagerie-${g.cle}`} className="mb-1 mt-4 flex items-center gap-1.5 px-2 text-xs font-bold text-loam-600">
+          <h2 id={`messagerie-${g.cle}`} className="mb-1 mt-4 flex items-center gap-1.5 px-2 text-xs font-bold text-texte-discret">
             {g.etoile && (
-              <span aria-hidden="true" className="text-humus-400">
+              <span aria-hidden="true" className="text-point-miel">
                 ★
               </span>
             )}
@@ -310,7 +310,7 @@ export function Colonne({
 
       {archivesVisibles.length > 0 && (
         <section aria-labelledby="messagerie-archives">
-          <h2 id="messagerie-archives" className="mb-1 mt-4 px-2 text-xs font-bold text-loam-600">
+          <h2 id="messagerie-archives" className="mb-1 mt-4 px-2 text-xs font-bold text-texte-discret">
             Projets archivés
           </h2>
           <ul className="m-0 list-none p-0">
@@ -322,12 +322,12 @@ export function Colonne({
       )}
 
       {!motif && s.aucun_canal && (
-        <p className="m-0 mt-4 px-2 text-sm text-loam-600">Aucun canal pour l'instant. Les salons Chat des projets dont tu es membre apparaîtront ici.</p>
+        <p className="m-0 mt-4 px-2 text-sm text-texte-discret">Aucun canal pour l'instant. Les salons Chat des projets dont tu es membre apparaîtront ici.</p>
       )}
 
       <section aria-labelledby="messagerie-directs">
         <div className="mb-1 mt-4 flex items-center justify-between gap-2 px-2">
-          <h2 id="messagerie-directs" className="m-0 text-xs font-bold text-loam-600">
+          <h2 id="messagerie-directs" className="m-0 text-xs font-bold text-texte-discret">
             Messages directs
           </h2>
           <NouveauDirect hubId={hubId} lien={(id) => lienMessagerie("direct", id, hubId)} />
@@ -337,18 +337,18 @@ export function Colonne({
             <LienConversation key={`direct-${l.id}`} l={l} ouverte={ouverte} hubId={hubId} enLigne={enLigne(l)} choisir={choisir} />
           ))}
         </ul>
-        {!motif && s.aucun_direct && <p className="m-0 px-2 text-sm text-loam-600">Aucun message direct pour l'instant.</p>}
+        {!motif && s.aucun_direct && <p className="m-0 px-2 text-sm text-texte-discret">Aucun message direct pour l'instant.</p>}
       </section>
     </nav>
   );
 }
 
 const classeLigne =
-  "flex min-h-11 items-center gap-2 rounded-lg px-2 text-[15px] no-underline hover:bg-loam-100 focus-visible:outline-2 focus-visible:outline-brand-600";
+  "flex min-h-11 items-center gap-2 rounded-lg px-2 text-[15px] no-underline hover:bg-survol-liste focus-visible:outline-2 focus-visible:outline-prune";
 
 function Pastille({ n }: { n: number }) {
   return (
-    <span className="flex-none rounded-full bg-brand-600 px-1.5 text-xs font-bold leading-5 text-white">
+    <span className="flex-none rounded-full bg-encre px-1.5 text-xs font-bold leading-5 text-white">
       <span aria-hidden="true">{n}</span>
       <span className="sr-only">{nonLus(n)}</span>
     </span>
@@ -374,7 +374,7 @@ function LienConversation({
   // « … écrit » sur la ligne, comme le signal de la My Bar en v1.
   const ecrivent = useEcrivent(l.lieu, l.id);
   const gras = l.non_lus > 0 && !l.sourdine && !courant;
-  const teinte = courant ? "bg-brand-100 font-bold text-brand-800" : l.sourdine ? "text-loam-400" : gras ? "font-bold text-loam-900" : "text-loam-700";
+  const teinte = courant ? "bg-tuile-lavande font-bold text-encre" : l.sourdine ? "text-texte-discret" : gras ? "font-bold text-encre" : "text-encre-douce";
   return (
     <li>
       <Link
@@ -398,11 +398,11 @@ function LienConversation({
         </span>
         {ecrivent.length > 0 && (
           <span title={phraseEcrit(ecrivent)} data-testid="ecrit-colonne" className="flex flex-none items-center">
-            <span aria-hidden="true" className="h-2 w-2 animate-pulse rounded-full bg-humus-500 motion-reduce:animate-none" />
+            <span aria-hidden="true" className="h-2 w-2 animate-pulse rounded-full bg-point-miel ring-[1.5px] ring-encre motion-reduce:animate-none" />
             <span className="sr-only"> ({phraseEcrit(ecrivent)})</span>
           </span>
         )}
-        {archive && <span className="flex-none rounded-full bg-loam-100 px-1.5 text-xs font-bold leading-5 text-loam-600">archivé</span>}
+        {archive && <span className="flex-none rounded-full bg-encre/7 px-1.5 text-xs font-bold leading-5 text-encre-douce">archivé</span>}
         {l.sourdine && (
           <span title="En sourdine" className="flex-none text-xs opacity-70">
             <span aria-hidden="true">🔕</span>

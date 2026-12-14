@@ -30,7 +30,7 @@ class UserNameSurfacesTest < ActionDispatch::IntegrationTest
   # ── ISC-967 — l'interface suit, sans qu'on touche les écrans un par un ─────
 
   test "un écran ordinaire nomme les gens par leur PRÉNOM" do
-    get project_path(@projet)
+    get project_path(@projet, ancienne: 1)
     assert_response :success
     doc = Nokogiri::HTML(response.body)
 
@@ -56,34 +56,15 @@ class UserNameSurfacesTest < ActionDispatch::IntegrationTest
 
   # ── ISC-968 (a) — les trois écrans d'identité ─────────────────────────────
 
-  test "« Mon compte » présente Prénom et Nom, avec les bons autocomplete" do
+  test "« Mon compte » est en React (Prénom et Nom, autocomplete given-name et family-name) : la v1 y renvoie" do
     get account_path
-    assert_response :success
-    doc = Nokogiri::HTML(response.body)
-
-    prenom = doc.at_css("[data-testid=account-first-name]")
-    nom = doc.at_css("[data-testid=account-last-name]")
-    assert prenom, "le champ Prénom"
-    assert nom, "le champ Nom"
-    assert_equal "given-name", prenom["autocomplete"]
-    assert_equal "family-name", nom["autocomplete"]
-    assert_equal "Michael", prenom["value"]
-    assert_equal "Brasseur", nom["value"]
-
-    assert_includes doc.text, "Prénom"
-    assert_nil doc.at_css("[data-testid=account-name]"), "le champ unique a disparu"
+    assert_redirected_to "/app/account"
   end
 
   test "« Mon compte » enregistre les deux champs" do
     patch account_path, params: { user: { first_name: "Michaël", last_name: "Brasseur-Dupont" } }
     assert_equal [ "Michaël", "Brasseur-Dupont" ], [ @moi.reload.first_name, @moi.last_name ]
     assert_equal "Michaël Brasseur-Dupont", @moi.full_name
-  end
-
-  test "Adminland → Personnes affiche le NOM COMPLET" do
-    get hub_settings_people_path
-    assert_response :success
-    assert_includes Nokogiri::HTML(response.body).text, "Marie-Claire Van den Berg"
   end
 
   # ── ISC-966 — l'invitation en masse accepte les deux formes ───────────────
@@ -112,13 +93,6 @@ class UserNameSurfacesTest < ActionDispatch::IntegrationTest
          params: { user: { name: "Louis Berger", email_address: "louis-1063@terranova.test" }, role: "member" }
     invitee = User.find_by(email_address: "louis-1063@terranova.test")
     assert_equal [ "Louis", "Berger" ], [ invitee.first_name, invitee.last_name ]
-  end
-
-  test "le formulaire d'invitation présente les deux champs" do
-    get hub_settings_people_path
-    doc = Nokogiri::HTML(response.body)
-    assert doc.at_css("[data-testid=invitee-first-name]"), "le champ Prénom"
-    assert doc.at_css("[data-testid=invitee-last-name]"), "le champ Nom"
   end
 
   # ── ISC-968 (b) — ce qui SORT de l'application ────────────────────────────

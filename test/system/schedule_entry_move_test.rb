@@ -24,7 +24,7 @@ class ScheduleEntryMoveTest < ApplicationSystemTestCase
 
   test "chercher « pepin », choisir, enregistrer : l'événement change de projet" do
     sign_in_as @user
-    visit edit_schedule_entry_path(@recording)
+    visit edit_schedule_entry_path(@recording, ancienne: 1)
     assert_selector "[data-testid=event-project-button]", text: "Cercle interne", wait: ATTENTE_SERVEUR
 
     js_click "[data-testid=event-project-button]"
@@ -39,7 +39,9 @@ class ScheduleEntryMoveTest < ApplicationSystemTestCase
     assert_equal @cible.id.to_s, find("[data-testid=event-project-select]", visible: :all).value
 
     js_submit "[data-testid=event-submit]"
-    assert_text "déplacé dans « Pépinière-école »", wait: ATTENTE_SERVEUR
+    # L'enregistrement finit sur l'Agenda React ; le message « déplacé dans … » est gardé par
+    # `schedule_entry_move_web_test` (flash), le déménagement se lit en base.
+    assert_current_path(%r{\A/app/agenda}, wait: ATTENTE_SERVEUR)
     assert_equal @cible.id, @recording.reload.bucket_id
   end
 end

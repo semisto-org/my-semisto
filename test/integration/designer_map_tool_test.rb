@@ -37,7 +37,7 @@ class DesignerMapToolTest < ActionDispatch::IntegrationTest
   end
 
   test "le sélecteur d'outils propose le Semisto Designer" do
-    get edit_project_path(@project)
+    get edit_project_path(@project, ancienne: 1)
 
     assert_response :success
     assert_select "select#kind option[value=designer_map]", count: 1
@@ -50,6 +50,7 @@ class DesignerMapToolTest < ActionDispatch::IntegrationTest
       post project_tools_path(@project), params: { kind: "designer_map", url: "https://example.org/jardin" }
     end
     follow_redirect!
+    get edit_project_path(@project, ancienne: 1)
     assert_match "carte du Semisto Designer", response.body
   end
 
@@ -67,7 +68,7 @@ class DesignerMapToolTest < ActionDispatch::IntegrationTest
     outil = @project.install_tool!(kind: "designer_map", creator: @user, url: "https://designer.semisto.org/maps/14")
     outil.store_designer_card!(CARTE)
 
-    get project_path(@project)
+    get project_path(@project, ancienne: 1)
 
     assert_response :success
     assert_select "a[data-testid=project-tab-#{outil.id}][href=?][target=_blank]", "https://designer.semisto.org/maps/14", text: /Flaya/
@@ -77,7 +78,7 @@ class DesignerMapToolTest < ActionDispatch::IntegrationTest
   test "sans lecture, l'onglet reste une porte vers la carte" do
     outil = @project.install_tool!(kind: "designer_map", creator: @user, url: "https://designer.semisto.org/maps/14")
 
-    get project_path(@project)
+    get project_path(@project, ancienne: 1)
 
     assert_response :success
     assert_select "a[data-testid=project-tab-#{outil.id}][href=?]", "https://designer.semisto.org/maps/14"

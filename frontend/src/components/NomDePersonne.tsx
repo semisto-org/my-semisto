@@ -61,7 +61,7 @@ export function NomDePersonne({ id, name, hubId, className = "" }: Props) {
         aria-controls={ouverte ? panneau : undefined}
         aria-haspopup="dialog"
         onClick={() => setOuverte((o) => !o)}
-        className={`cursor-pointer rounded-sm border-0 bg-transparent p-0 text-left font-bold text-inherit underline decoration-loam-300 underline-offset-2 hover:decoration-current focus-visible:outline-2 focus-visible:outline-brand-600 [overflow-wrap:anywhere] ${className}`}
+        className={`cursor-pointer rounded-sm border-0 bg-transparent p-0 text-left font-bold text-inherit underline decoration-encre/30 underline-offset-2 hover:decoration-current focus-visible:outline-2 focus-visible:outline-prune [overflow-wrap:anywhere] ${className}`}
         data-testid="person-name"
       >
         {name}
@@ -120,7 +120,7 @@ function Fiche({ id, name, hubId, panneau, fermer }: { id: number; name: string;
       aria-labelledby={titreId}
       data-testid="person-card"
       style={decalage ? { left: `${decalage}px` } : undefined}
-      className="absolute left-0 top-full z-50 mt-2 block w-[18.5rem] max-w-[calc(100vw-2rem)] overflow-hidden rounded-2xl bg-brand-600 text-left text-white shadow-xl ring-1 ring-black/10"
+      className="absolute left-0 top-full z-50 mt-2 block w-[18.5rem] max-w-[calc(100vw-2rem)] overflow-hidden rounded-2xl bg-encre text-left text-white shadow-xl ring-1 ring-black/10"
     >
       <div className="flex flex-col items-center px-5 pb-4 pt-6 text-center">
         <span aria-hidden="true" className="relative inline-block">
@@ -131,14 +131,14 @@ function Fiche({ id, name, hubId, panneau, fermer }: { id: number; name: string;
           )}
           {f?.away?.current && (
             <span
-              className="absolute inset-x-0 bottom-3 mx-auto w-fit rounded bg-humus-300 px-2 text-xs font-extrabold uppercase tracking-wide text-loam-900"
+              className="absolute inset-x-0 bottom-3 mx-auto w-fit rounded bg-point-miel px-2 text-xs font-extrabold uppercase tracking-wide text-encre"
               data-testid="person-card-away-tag"
             >
               {f.away.title}
             </span>
           )}
         </span>
-        {f?.role && <span className="mt-2 rounded-full bg-white/90 px-2.5 py-0.5 text-xs font-bold text-brand-700">{f.role}</span>}
+        {f?.role && <span className="mt-2 rounded-full bg-white/90 px-2.5 py-0.5 text-xs font-bold text-prune">{f.role}</span>}
         <p ref={titre} id={titreId} tabIndex={-1} className="m-0 mt-3 text-xl font-bold leading-tight [overflow-wrap:anywhere] focus:outline-none">
           {f?.name ?? name}
         </p>
@@ -155,7 +155,7 @@ function Fiche({ id, name, hubId, panneau, fermer }: { id: number; name: string;
         {f && f.groups.length > 0 && <p className="m-0 mt-1 text-sm font-bold text-white/85 [overflow-wrap:anywhere]">{f.groups.join(" · ")}</p>}
         {f?.local_time && <p className="m-0 mt-1 text-sm text-white/80">{f.local_time}</p>}
         {f?.away && (
-          <div className="mt-4 w-full rounded-lg border border-dashed border-humus-300 px-3 py-2" data-testid="person-card-away">
+          <div className="mt-4 w-full rounded-lg border border-dashed border-ton-attention/30 px-3 py-2" data-testid="person-card-away">
             <p className="m-0 text-sm font-bold">{f.away.title}</p>
             {f.away.dates && <p className="m-0 text-xs text-white/85">{f.away.dates}</p>}
             {f.away.message && <p className="m-0 mt-1 text-xs italic text-white/85 [overflow-wrap:anywhere]">{f.away.message}</p>}

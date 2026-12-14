@@ -11,11 +11,9 @@ module HubSettings
   # réglage par hub des deux constantes de `Tool` (masquage + porte d'entrée).
   # Elle n'efface rien — voir `Hub#disable_tool!`.
   class ToolsController < BaseController
+    # Les outils sont en React (`/app/hub/reglages/outils`) ; renommer et basculer restent ici.
     def index
-      @kinds = Tool::KINDS
-      # Une seule requête groupée pour les treize lignes : la portée du geste
-      # s'annonce avant le clic, elle ne coûte pas treize requêtes.
-      @usage = current_hub.projects_using_tool_counts
+      redirige_vers_react
     end
 
     def update

@@ -5,6 +5,7 @@ require "application_system_test_case"
 # portent sur les ÉPINGLES (divIcons), jamais sur les tuiles CARTO — celles-ci
 # peuvent ne pas charger en headless CI, la carte doit rester fonctionnelle.
 class MySemistoDirectoryScreensTest < ApplicationSystemTestCase
+  include PortailEnBancSysteme
   setup do
     @user = users(:one)
     @hub  = hubs(:wallonie)

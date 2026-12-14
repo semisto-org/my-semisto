@@ -107,6 +107,41 @@ describe("Hill Chart d'un projet", () => {
     expect(screen.getByRole("link", { name: /Discuter \(2 commentaires\)/ })).toHaveAttribute("href", "/projets/7/taches/hill-chart/instantanes/900");
   });
 
+  it("« Copier le lien » d'une entrée de l'historique copie l'adresse de sa discussion et l'annonce", async () => {
+    const ecrire = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, "clipboard", { value: { writeText: ecrire }, configurable: true });
+    stub();
+    renderPage();
+    await screen.findByTestId("hill-author");
+    const boutons = screen.getAllByRole("button", { name: /Copier le lien/ });
+    expect(boutons).toHaveLength(2);
+    fireEvent.click(boutons[0]!);
+    await waitFor(() => expect(ecrire).toHaveBeenCalledTimes(1));
+    expect(ecrire.mock.calls[0]![0]).toMatch(/^https?:\/\/[^/]+\/app\/projets\/7\/taches\/hill-chart\/instantanes\/\d+$/);
+    expect(await screen.findByText("Lien copié.")).toBeInTheDocument();
+  });
+
+  it("« Copier le lien » sans presse-papiers : la personne en est prévenue au lieu de ne rien entendre", async () => {
+    Object.defineProperty(navigator, "clipboard", { value: undefined, configurable: true });
+    stub();
+    renderPage();
+    await screen.findByTestId("hill-author");
+    fireEvent.click(screen.getAllByRole("button", { name: /Copier le lien/ })[0]!);
+    expect(await screen.findByText("Le lien n'a pas pu être copié : copie-le à la main.")).toBeInTheDocument();
+  });
+
+  it("l'ancre #colline-reglages (redirection de la v1) : défile jusqu'aux réglages et leur donne le focus", async () => {
+    const defiler = vi.fn();
+    window.HTMLElement.prototype.scrollIntoView = defiler;
+    stub();
+    renderPage("/projets/7/taches/hill-chart#colline-reglages");
+    const titre = await screen.findByRole("heading", { name: "Listes suivies" });
+    expect(titre.id).toBe("colline-reglages");
+    await waitFor(() => expect(titre).toHaveFocus());
+    expect(defiler).toHaveBeenCalled();
+    expect(titre).toHaveAttribute("tabindex", "-1");
+  });
+
   it("prévient quand la dernière mise à jour est ancienne", async () => {
     const d = structuredClone(BASE);
     d.instantanes = [d.instantanes[1]!];
@@ -244,6 +279,8 @@ describe("Utiliser un modèle de liste", () => {
     const router = renderPage("/projets/7/taches/modeles");
     expect(await screen.findByRole("heading", { level: 1, name: "Modèles de listes de tâches" })).toBeInTheDocument();
     expect(await screen.findByText("7 tâches")).toBeInTheDocument();
+    // Le fil d'Ariane remonte aux tâches du projet (la barre v1 remontait au todoset).
+    expect(within(screen.getByRole("navigation", { name: "Fil d'Ariane" })).getByRole("link", { name: /Tâches/ })).toHaveAttribute("href", "/projets/7/taches");
     expect(screen.getByText("J-7")).toBeInTheDocument();
     fireEvent.change(screen.getByLabelText("Date d'ancrage"), { target: { value: "2027-03-15" } });
     fireEvent.click(screen.getByRole("button", { name: "Utiliser ce modèle : Plantation" }));
@@ -257,7 +294,7 @@ describe("Utiliser un modèle de liste", () => {
     stub({ modeles: { ...MODELES, todolist_templates: [] }, hubCourant: 2 });
     renderPage("/projets/7/taches/modeles");
     expect(await screen.findByTestId("template-copy-blank")).toBeInTheDocument();
-    expect(await screen.findByRole("link", { name: /Créer un modèle/ })).toHaveAttribute("href", "/hub_settings/todolist_templates");
+    expect(await screen.findByRole("link", { name: /Créer un modèle/ })).toHaveAttribute("href", "/hub/reglages/modeles-listes");
   });
 
   it("sans modèle, depuis un autre hub que celui du projet : aucun lien, une phrase", async () => {

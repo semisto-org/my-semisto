@@ -48,7 +48,7 @@ class UpNextTest < ActionDispatch::IntegrationTest
     tache = tache("Commander les greffons", due_on: Date.current)
     patch toggle_up_next_path(tache)
 
-    get my_tasks_path
+    get my_tasks_path(ancienne: 1)
     assert_select "[data-testid=up-next-item]", 1
     assert_select "[data-testid=my-task]", 0, "elle ne doit pas figurer deux fois"
   end
@@ -56,7 +56,7 @@ class UpNextTest < ActionDispatch::IntegrationTest
   test "l'état vide explique le geste au lieu de constater le vide" do
     tache("Une tâche")
 
-    get my_tasks_path
+    get my_tasks_path(ancienne: 1)
     assert_select "[data-testid=up-next-blank]", 1
     assert_match "↑", response.body
   end
@@ -124,12 +124,12 @@ class UpNextTest < ActionDispatch::IntegrationTest
     follow_redirect!
     assert_select "[data-testid=up-next-item]", 0, "cochée, elle ne revient pas case vide"
 
-    get my_tasks_path(completed: "1")
+    get my_tasks_path(ancienne: 1, completed: "1")
     assert_select "[data-testid=up-next-item]", 0
     assert_select "[data-testid=my-task-completed]", 1, "elle rejoint les terminées"
 
     patch todo_path(tache)
-    get my_tasks_path
+    get my_tasks_path(ancienne: 1)
     assert_select "[data-testid=up-next-item]", 1, "rouverte, elle retrouve sa place"
   end
 

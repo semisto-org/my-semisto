@@ -13,15 +13,11 @@
 class AcademyTypeWorkflowResource
   include Alba::Resource
 
-  CHEMINS = Rails.application.routes.url_helpers
-
   root_key :academy_workflow
 
   attribute(:type) do |t|
     { id: t.id, nom: t.name, couleur: t.color, url: "/app/academy/types/#{t.id}", url_activite: AcademyTypesResource.page(t.id) }
   end
-
-  attribute(:url_v1) { |t| CHEMINS.academio_type_workflow_path(t) }
 
   # Les types du hub qui ont déjà un workflow, pour « copier celui de » (v1 :
   # `WorkflowCanvas#load_canvas`).
@@ -63,7 +59,7 @@ class AcademyTypeWorkflowResource
         cle: phase,
         libelle: WorkflowStep.phase_label(phase),
         indice: I18n.t("academio.workflow.phase_hints.#{phase}"),
-        etapes: Array(etapes[phase]).map { |s| AcademyTypeWorkflowResource.etape(t, s) },
+        etapes: Array(etapes[phase]).map { |s| AcademyTypeWorkflowResource.etape(s) },
         deja_en_place: Academio::LifecycleEmails.for_phase(phase).map do |kind|
           {
             cle: kind,
@@ -78,7 +74,7 @@ class AcademyTypeWorkflowResource
     end
   end
 
-  def self.etape(type, step)
+  def self.etape(step)
     {
       id: step.id,
       titre: step.title,
@@ -88,11 +84,16 @@ class AcademyTypeWorkflowResource
       heure: step.at_time,
       moment: step.moment_label,
       moment_phrase: step.moment_sentence,
-      url_v1: CHEMINS.academio_type_workflow_path(type, step: step.id),
       actions: step.actions.map do |a|
         { id: a.id, genre: a.kind, genre_libelle: I18n.t("academio.workflow.kinds.#{a.kind}"), titre: a.title,
           role: a.assignee_role.presence, echeance_jours: a.due_offset_days, verification: a.auto_check.presence,
-          destinataires: a.recipients, objet: a.subject.to_s, message: HtmlRiche.assaini(a.body), envoi: a.send_mode,
+          destinataires: a.recipients, objet: a.subject.to_s, message: HtmlRiche.assaini(a.body),
+          # L'éditeur garde les fichiers joints : le message avec ses pièces
+          # (`<action-text-attachment sgid>`, renvoyé tel quel par l'écriture) ;
+          # autre chose qu'un fichier, et le message se modifie en v1.
+          message_editable: EditeurRiche.relisible_avec_pieces?(a.body),
+          message_source_html: (CorpsRicheAvecPieces.source_html(a.body) if EditeurRiche.relisible_avec_pieces?(a.body)),
+          envoi: a.send_mode,
           rattrapage: a.catch_up, duree_minutes: a.duration_minutes, variables_inconnues: a.unknown_variables }
       end
     }

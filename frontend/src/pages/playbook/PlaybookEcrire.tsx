@@ -25,6 +25,7 @@ import {
 } from "../../api/playbook";
 import { useAlertText, useAnnouncer } from "../../lib/announce";
 import { ConfirmationEnLigne } from "../../ui/ConfirmationEnLigne";
+import { envoyerFichier } from "../../api/envoiDirect";
 import type { EditeurHandle } from "../messagerie/EditeurRiche";
 import { texteDe } from "../messagerie/riche";
 import { useFocusALArrivee } from "../projet/annonceDArrivee";
@@ -35,10 +36,11 @@ import { Attente, Cadre, numero, surtitre, titreH1 } from "./Playbook";
 // le modifier avec ses co-auteurs, son rang et sa corbeille
 // (playbook_chapters/edit), écrire ou modifier une page (playbook_pages/_form,
 // edit) et la corbeille des admins (playbook/corbeille). Les droits sont ceux
-// du serveur ; un texte qui porte des pièces jointes se modifie dans
-// l'ancienne version, qui seule sait les garder.
+// du serveur ; les pièces jointes d'un texte (images, vidéos liées, documents) se
+// gardent et se joignent dans l'éditeur ; seul un texte avec une vidéo brute ou un
+// cadre intégré reste en lecture.
 
-const erreurDeChamp = "m-0 text-sm font-bold text-red-700";
+const erreurDeChamp = "m-0 text-sm font-bold text-alerte";
 const ADMINS = "Seuls les admins du hub gèrent les chapitres du Playbook.";
 
 const message = (e: unknown) => (e instanceof ApiError ? (e.details as { error?: { message?: string; field?: string } }).error : undefined);
@@ -51,7 +53,7 @@ function Alerte({ texte, n }: { texte: string | null; n: number }) {
   }, [n, texte]);
   if (!texte) return null;
   return (
-    <p key={n} ref={ref} tabIndex={-1} role="alert" className="m-0 text-sm font-bold text-red-700 focus:outline-none">
+    <p key={n} ref={ref} tabIndex={-1} role="alert" className="m-0 text-sm font-bold text-alerte focus:outline-none">
       {texte}
     </p>
   );
@@ -61,7 +63,7 @@ function EnTete({ retour, retourLibelle, titre, h1, sur }: { retour: string; ret
   return (
     <>
       <nav aria-label="Fil d'Ariane" className="flex flex-wrap items-center gap-x-2 text-sm">
-        <Link to={retour} className={`inline-flex min-h-11 items-center gap-1 font-bold text-brand-700 no-underline hover:underline ${focus}`}>
+        <Link to={retour} className={`inline-flex min-h-11 items-center gap-1 font-bold text-prune no-underline hover:underline ${focus}`}>
           <span aria-hidden="true">←</span> <span className="[overflow-wrap:anywhere]">{retourLibelle}</span>
         </Link>
       </nav>
@@ -75,34 +77,20 @@ function EnTete({ retour, retourLibelle, titre, h1, sur }: { retour: string; ret
   );
 }
 
-// Le texte riche : dans l'éditeur, ou, s'il porte des pièces jointes, un lien
-// vers le formulaire de l'ancienne version.
-function TexteRiche({ ids, editeur, editable, initial, v1, libelle, aideTexte }: { ids: string; editeur: React.RefObject<EditeurHandle | null>; editable: boolean; initial: string; v1: string | null; libelle: string; aideTexte?: string }) {
+// Le texte riche : dans l'éditeur (pièces jointes comprises), ou, s'il porte un
+// élément que l'éditeur ne sait pas garder, en lecture.
+function TexteRiche({ ids, editeur, editable, initial, libelle, aideTexte }: { ids: string; editeur: React.RefObject<EditeurHandle | null>; editable: boolean; initial: string; libelle: string; aideTexte?: string }) {
   if (!editable)
     return (
-      <div className="flex flex-col gap-1 rounded-xl border border-loam-200 bg-loam-50 px-4 py-3 text-sm text-loam-700">
-        <p className="m-0 font-bold text-loam-800">{libelle}</p>
-        <p className="m-0">Ce texte porte des images, des vidéos ou des documents : il se modifie dans l'ancienne version, pour ne pas les perdre.</p>
-        {v1 && (
-          <p className="m-0">
-            <a href={v1} className={`inline-flex min-h-11 items-center font-bold text-brand-700 underline ${focus}`}>
-              Modifier le texte dans l'ancienne version
-            </a>
-          </p>
-        )}
+      <div className="flex flex-col gap-1 rounded-xl border border-encre/10 bg-fond-vide px-4 py-3 text-sm text-encre-douce">
+        <p className="m-0 font-bold text-encre">{libelle}</p>
+        <p className="m-0">Ce texte porte un élément que l'éditeur ne sait pas garder (une vidéo brute ou un cadre intégré) : il reste tel quel.</p>
       </div>
     );
   return (
     <div className="flex flex-col gap-1">
-      <Corps ids={ids} editeur={editeur} initial={initial} libelle={libelle} />
+      <Corps ids={ids} editeur={editeur} initial={initial} libelle={libelle} televerser={(f) => envoyerFichier(f, { hubId: null })} />
       {aideTexte && <p className={aide}>{aideTexte}</p>}
-      {v1 && (
-        <p className="m-0">
-          <a href={v1} className={`inline-flex min-h-11 items-center text-sm font-bold text-brand-700 underline ${focus}`}>
-            Ajouter une image ou un document dans l'ancienne version
-          </a>
-        </p>
-      )}
     </div>
   );
 }
@@ -159,13 +147,13 @@ export function PlaybookChapitreNouveau() {
     <Cadre courant="/app/playbook/chapitres/nouveau">
       <EnTete retour="/playbook" retourLibelle="Playbook" titre="Nouveau chapitre" h1={h1} />
       {!accueil.data.gestion ? (
-        <p className="m-0 text-loam-700">{ADMINS}</p>
+        <p className="m-0 text-encre-douce">{ADMINS}</p>
       ) : (
         <form noValidate onSubmit={envoyer} className={`${carte} flex flex-col gap-5`}>
           <ChampTitre ids={ids} titre={titre} setTitre={setTitre} erreur={erreurTitre} cle={nTitre} occupe={creer.isPending} champTitre={champTitre} />
-          <TexteRiche ids={ids} editeur={editeur} editable initial="" v1={null} libelle="Présentation du chapitre" />
+          <TexteRiche ids={ids} editeur={editeur} editable initial="" libelle="Présentation du chapitre" />
           <div className="flex flex-wrap items-center gap-3">
-            <button type="submit" aria-disabled={creer.isPending || undefined} className={`${bouton} bg-brand-600 text-white aria-disabled:opacity-60`}>
+            <button type="submit" aria-disabled={creer.isPending || undefined} className={`${bouton} bg-encre text-white aria-disabled:opacity-60`}>
               {creer.isPending ? "Création…" : "Créer le chapitre"}
             </button>
             <Link to="/playbook" className={lienDiscret}>
@@ -195,7 +183,7 @@ export function PlaybookChapitreModifier() {
     return (
       <Cadre courant={courant}>
         <EnTete retour={`/playbook/chapitres/${id}`} retourLibelle="Le chapitre" titre="Modifier le chapitre" h1={h1} />
-        <p className="m-0 text-loam-700">{ADMINS}</p>
+        <p className="m-0 text-encre-douce">{ADMINS}</p>
       </Cadre>
     );
   if (!id || !d)
@@ -258,9 +246,9 @@ function FormulaireChapitre({ d }: { d: EditionChapitre }) {
   return (
     <form noValidate onSubmit={envoyer} className={`${carte} flex flex-col gap-5`}>
       <ChampTitre ids={ids} titre={titre} setTitre={setTitre} erreur={erreurTitre} cle={nTitre} occupe={modifier.isPending} champTitre={champTitre} />
-      <TexteRiche ids={ids} editeur={editeur} editable={d.description.editable} initial={initial} v1={d.v1} libelle="Présentation du chapitre" />
+      <TexteRiche ids={ids} editeur={editeur} editable={d.description.editable} initial={initial} libelle="Présentation du chapitre" />
       <div className="flex flex-wrap items-center gap-3">
-        <button type="submit" aria-disabled={modifier.isPending || undefined} className={`${bouton} bg-brand-600 text-white aria-disabled:opacity-60`}>
+        <button type="submit" aria-disabled={modifier.isPending || undefined} className={`${bouton} bg-encre text-white aria-disabled:opacity-60`}>
           {modifier.isPending ? "Enregistrement…" : "Enregistrer"}
         </button>
         <Link to={`/playbook/chapitres/${d.id}`} className={lienDiscret}>
@@ -296,22 +284,22 @@ function Coauteurs({ d, annoncer }: { d: EditionChapitre; annoncer: (t: string) 
 
   return (
     <section aria-labelledby={`${ids}-t`} className={`${carte} flex flex-col gap-3`} data-testid="playbook-coauteurs">
-      <h2 ref={titre} id={`${ids}-t`} tabIndex={-1} className="m-0 text-lg font-black text-loam-900 focus:outline-none">
+      <h2 ref={titre} id={`${ids}-t`} tabIndex={-1} className="m-0 text-lg font-black text-encre focus:outline-none">
         Co-auteurs
       </h2>
-      <p className="m-0 text-sm text-loam-700">Un co-auteur peut ajouter, modifier et supprimer les pages de ce chapitre.</p>
+      <p className="m-0 text-sm text-encre-douce">Un co-auteur peut ajouter, modifier et supprimer les pages de ce chapitre.</p>
       {d.coauteurs.length > 0 && (
-        <ul className="m-0 flex list-none flex-col divide-y divide-loam-100 p-0">
+        <ul className="m-0 flex list-none flex-col divide-y divide-encre/7 p-0">
           {d.coauteurs.map((c) => (
             <li key={c.id} className="flex flex-col gap-2 py-1">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="font-bold text-loam-800 [overflow-wrap:anywhere]">{c.nom}</span>
+                <span className="font-bold text-encre [overflow-wrap:anywhere]">{c.nom}</span>
                 <button
                   type="button"
                   aria-label={`Retirer ${c.nom}`}
                   aria-expanded={aRetirer?.id === c.id}
                   onClick={() => setARetirer(c)}
-                  className={`inline-flex min-h-11 items-center rounded-lg px-3 text-sm text-loam-700 underline hover:text-red-700 ${focus}`}
+                  className={`inline-flex min-h-11 items-center rounded-lg px-3 text-sm text-encre-douce underline hover:text-alerte ${focus}`}
                 >
                   Retirer
                 </button>
@@ -419,11 +407,11 @@ function OrdreEtCorbeille({ d, annoncer }: { d: EditionChapitre; annoncer: (t: s
   };
 
   return (
-    <section aria-labelledby={`${ids}-t`} className="flex flex-col gap-3 border-t border-loam-200 pt-5">
-      <h2 id={`${ids}-t`} className="m-0 text-lg font-black text-loam-900">
+    <section aria-labelledby={`${ids}-t`} className="flex flex-col gap-3 border-t border-encre/10 pt-5">
+      <h2 id={`${ids}-t`} className="m-0 text-lg font-black text-encre">
         Place dans le Playbook
       </h2>
-      <p className="m-0 text-sm text-loam-700">
+      <p className="m-0 text-sm text-encre-douce">
         Chapitre {position} sur {total}.
       </p>
       {total > 1 && (
@@ -447,7 +435,7 @@ function OrdreEtCorbeille({ d, annoncer }: { d: EditionChapitre; annoncer: (t: s
             type="button"
             aria-expanded={confirmer}
             onClick={() => setConfirmer(true)}
-            className={`${bouton} bg-white text-red-800 ring-1 ring-inset ring-red-200`}
+            className={`${bouton} bg-white text-alerte ring-2 ring-inset ring-alerte`}
           >
             Supprimer le chapitre
           </button>
@@ -508,7 +496,6 @@ export function PlaybookPageNouvelle() {
       <FormulairePage
         depart={{ title: "", status: "draft", key_page: false, review_on: null, author_ids: d.auteurs }}
         corps={{ editable: true, source_html: "" }}
-        v1={null}
         statuts={d.statuts}
         membres={d.membres}
         annuler={`/playbook/chapitres/${d.chapitre.id}`}
@@ -532,7 +519,7 @@ export function PlaybookPageModifier() {
     return (
       <Cadre courant={courant}>
         <EnTete retour={`/playbook/pages/${id}`} retourLibelle="La page" titre="Modifier la page" h1={h1} />
-        <p className="m-0 text-loam-700">Seuls les admins du hub et les co-auteurs du chapitre modifient ses pages.</p>
+        <p className="m-0 text-encre-douce">Seuls les admins du hub et les co-auteurs du chapitre modifient ses pages.</p>
       </Cadre>
     );
   if (!id || !d)
@@ -553,7 +540,6 @@ export function PlaybookPageModifier() {
       <FormulairePage
         depart={{ title: d.titre, status: d.statut, key_page: d.page_cle, review_on: d.revision_le, author_ids: d.auteurs }}
         corps={d.corps}
-        v1={d.v1}
         statuts={d.statuts}
         membres={d.membres}
         annuler={`/playbook/pages/${d.id}`}
@@ -572,7 +558,6 @@ type Faits = { onSuccess: (r: { lien: string; notice: string }) => void; onError
 function FormulairePage({
   depart,
   corps,
-  v1,
   statuts,
   membres,
   annuler,
@@ -581,7 +566,6 @@ function FormulairePage({
 }: {
   depart: PageAEcrire;
   corps: { editable: boolean; source_html: string | null };
-  v1: string | null;
   statuts: StatutPossible[];
   membres: Membre[];
   annuler: string;
@@ -646,13 +630,12 @@ function FormulairePage({
         editeur={editeur}
         editable={corps.editable}
         initial={initial}
-        v1={v1}
         libelle="Contenu"
-        aideTexte="Un lien YouTube ou Vimeo seul sur sa ligne devient la vidéo. Pour une image ou un document, enregistre d'abord ton texte : l'ancienne version ne reprend que ce qui est enregistré."
+        aideTexte="Un lien YouTube ou Vimeo seul sur sa ligne devient la vidéo. Une image ou un document se joint avec le bouton « Joindre un fichier » de la barre d'outils."
       />
 
-      <fieldset className="m-0 flex flex-col gap-4 rounded-xl border border-loam-200 p-4">
-        <legend className="px-1 text-sm font-black text-loam-900">Réglages de la page</legend>
+      <fieldset className="m-0 flex flex-col gap-4 rounded-xl border border-encre/10 p-4">
+        <legend className="px-1 text-sm font-black text-encre">Réglages de la page</legend>
         <div className="grid gap-4 md:grid-cols-2">
           <Champ ids={ids} nom="statut" libelle="Statut" aideTexte="Seule une page publiée est visible par toute l'équipe.">
             {(props) => (
@@ -674,20 +657,20 @@ function FormulairePage({
           <p id={`${ids}-auteurs-aide`} className={aide}>
             Montrés en tête de la page et abonnés à son fil. Sans choix, c'est toi.
           </p>
-          <div className="grid max-h-56 gap-1 overflow-y-auto rounded-lg border border-loam-200 p-2 sm:grid-cols-2" data-testid="playbook-choix-auteurs">
+          <div className="grid max-h-56 gap-1 overflow-y-auto rounded-lg border border-encre/10 p-2 sm:grid-cols-2" data-testid="playbook-choix-auteurs">
             {membres.map((m) => (
-              <label key={m.id} className="flex min-h-11 items-center gap-2 rounded px-1.5 text-sm text-loam-800 hover:bg-loam-50">
-                <input type="checkbox" checked={auteurs.includes(m.id)} onChange={() => basculer(m.id)} className="h-5 w-5 flex-none accent-brand-600" />
+              <label key={m.id} className="flex min-h-11 items-center gap-2 rounded px-1.5 text-sm text-encre hover:bg-survol-liste">
+                <input type="checkbox" checked={auteurs.includes(m.id)} onChange={() => basculer(m.id)} className="h-5 w-5 flex-none accent-prune" />
                 <span className="[overflow-wrap:anywhere]">{m.nom}</span>
               </label>
             ))}
           </div>
         </fieldset>
-        <label className="flex min-h-11 items-start gap-2 text-[15px] text-loam-800">
-          <input type="checkbox" checked={cle} onChange={(e) => setCle(e.target.checked)} aria-describedby={`${ids}-cle-aide`} className="mt-1 h-5 w-5 flex-none accent-brand-600" />
+        <label className="flex min-h-11 items-start gap-2 text-[15px] text-encre">
+          <input type="checkbox" checked={cle} onChange={(e) => setCle(e.target.checked)} aria-describedby={`${ids}-cle-aide`} className="mt-1 h-5 w-5 flex-none accent-prune" />
           <span className="flex flex-col">
             <span className="font-bold">Page clé</span>
-            <span id={`${ids}-cle-aide`} className="text-xs text-loam-600">
+            <span id={`${ids}-cle-aide`} className="text-xs text-texte-discret">
               Chacun est invité à confirmer « J'ai lu ».
             </span>
           </span>
@@ -695,7 +678,7 @@ function FormulairePage({
       </fieldset>
 
       <div className="flex flex-wrap items-center gap-3">
-        <button type="submit" aria-disabled={envoi || undefined} className={`${bouton} bg-brand-600 text-white aria-disabled:opacity-60`}>
+        <button type="submit" aria-disabled={envoi || undefined} className={`${bouton} bg-encre text-white aria-disabled:opacity-60`}>
           {envoi ? "Enregistrement…" : "Enregistrer"}
         </button>
         <Link to={annuler} className={lienDiscret}>
@@ -736,14 +719,14 @@ function SupprimerPage({ id }: { id: number }) {
   const [alerte, setAlerte, nAlerte] = useAlertText();
   const declencheur = useRef<HTMLButtonElement>(null);
   return (
-    <section className="flex flex-col gap-2 border-t border-loam-200 pt-5">
+    <section className="flex flex-col gap-2 border-t border-encre/10 pt-5">
       <div>
         <button
           ref={declencheur}
           type="button"
           aria-expanded={confirmer}
           onClick={() => setConfirmer(true)}
-          className={`${bouton} bg-white text-red-800 ring-1 ring-inset ring-red-200`}
+          className={`${bouton} bg-white text-alerte ring-2 ring-inset ring-alerte`}
           data-testid="playbook-supprimer-page"
         >
           Supprimer la page
@@ -810,19 +793,19 @@ export function PlaybookCorbeille() {
         {annonce}
       </p>
       {!d ? (
-        <p className="m-0 text-loam-700">Seuls les admins du hub lisent la corbeille du Playbook.</p>
+        <p className="m-0 text-encre-douce">Seuls les admins du hub lisent la corbeille du Playbook.</p>
       ) : (
         <>
-          <p className="m-0 max-w-[65ch] text-loam-700">{d.intro}</p>
+          <p className="m-0 max-w-[65ch] text-encre-douce">{d.intro}</p>
           {d.elements.length === 0 ? (
-            <p className="m-0 text-loam-600">{d.vide}</p>
+            <p className="m-0 text-texte-discret">{d.vide}</p>
           ) : (
-            <ul ref={liste} className="m-0 flex list-none flex-col divide-y divide-loam-200 rounded-xl border border-loam-200 bg-white p-0" data-testid="playbook-corbeille">
+            <ul ref={liste} className="m-0 flex list-none flex-col divide-y divide-encre/10 rounded-xl border border-encre/10 bg-white p-0" data-testid="playbook-corbeille">
               {d.elements.map((e) => (
                 <li key={e.id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
                   <div className="min-w-0">
-                    <p className="m-0 font-bold text-loam-800 [overflow-wrap:anywhere]">{e.titre}</p>
-                    <p className="m-0 text-sm text-loam-600">
+                    <p className="m-0 font-bold text-encre [overflow-wrap:anywhere]">{e.titre}</p>
+                    <p className="m-0 text-sm text-texte-discret">
                       {[e.genre, e.chapitre, e.supprime_le].filter(Boolean).join(" · ")}
                     </p>
                   </div>

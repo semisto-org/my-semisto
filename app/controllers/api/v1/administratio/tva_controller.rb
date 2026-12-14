@@ -37,18 +37,7 @@ module Api
           ClientListing.new(current_hub, params[:year].presence || ClientListing.default_year, structure: @vat.structure)
         end
 
-        def listing_json(listing)
-          client = ->(c) { { vat_number: c.vat_number, name: c.name, contact_id: c.contact&.id, turnover_cents: c.turnover_cents,
-                             vat_cents: c.vat_cents, revenue_ids: c.revenues.map(&:id) } }
-          {
-            year: listing.year, structure_id: listing.structure&.id, due_on: listing.due_on.iso8601,
-            nihil: listing.nihil?, turnover_sum_cents: listing.turnover_sum, vat_sum_cents: listing.vat_sum,
-            clients: listing.clients.map(&client), below_threshold: listing.below_threshold.map(&client),
-            missing: listing.missing.map { |m| { label: m.label, contact_id: m.contact&.id, turnover_cents: m.turnover_cents,
-                                                  revenue_ids: m.revenues.map(&:id) } },
-            ready: listing.ready?, blockers: listing.blockers.map(&:to_s)
-          }
-        end
+        def listing_json(listing) = ::Administratio::ListingVue.json(listing)
 
         def set_vat_return
           quarter = VatReturn::Quarter.from_key(params[:quarter]) || VatReturn.default_quarter

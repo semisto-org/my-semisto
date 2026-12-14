@@ -34,7 +34,7 @@ class TemplatesWebTest < ActionDispatch::IntegrationTest
   end
 
   test "templates are listed on Home and excluded from the normal grid" do
-    get root_path
+    get root_path(ancienne: 1)
     assert_response :success
     assert_match "Créer depuis un template", response.body
     assert_match "Type : Formation 2j", response.body
@@ -50,7 +50,7 @@ class TemplatesWebTest < ActionDispatch::IntegrationTest
     project.project_memberships.create!(user: @user)
     assert_not project.is_template?
 
-    get project_path(project)
+    get project_path(project, ancienne: 1)
     assert_response :success
     assert_select "[data-testid=project-save-as-template]"
 

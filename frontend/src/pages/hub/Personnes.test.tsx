@@ -38,7 +38,7 @@ const BASE: ReglagesPersonnes = {
     { cle: "conceptio", libelle: "Design Labs Dashboard" },
     { cle: "academio", libelle: "Academy" },
   ],
-  projets: [{ id: 100, nom: "Forêt comestible de Namur" }, { id: 101, nom: "Verger partagé" }],
+  projets: [{ id: 100, nom: "Forêt comestible de Namur", couleur: "#234766" }, { id: 101, nom: "Verger partagé", couleur: "#ef9b0d" }],
   periode_calme: false,
 };
 
@@ -209,6 +209,63 @@ describe("Réglages du hub : Personnes et rôles", () => {
     expect(appels.some((a) => a.url.endsWith("/13/lien-connexion"))).toBe(true);
   });
 
+  it("la note du droit « Design Labs Dashboard » dit ce qu'il donne, là où on l'attribue (v1 ISC-951)", async () => {
+    stub();
+    renderPage();
+    await screen.findByText("Tom Dupont");
+    const note = screen.getByText(/L'accès « Design Labs Dashboard » est le droit de coordination/);
+    expect(note).toHaveTextContent("tous les chantiers design du hub");
+    expect(note).toHaveTextContent("Un étudiant du cursus n'en a pas besoin");
+    cleanup();
+    stub({ etat: { ...structuredClone(BASE), lentilles: BASE.lentilles.filter((l) => l.cle !== "conceptio") } });
+    renderPage();
+    await screen.findByText("Tom Dupont");
+    expect(screen.queryByText(/droit de coordination/)).not.toBeInTheDocument();
+  });
+
+  it("le rôle se choisit entre Membre et Admin (jamais les valeurs brutes), pour une personne comme pour l'invitation", async () => {
+    stub();
+    renderPage();
+    await screen.findByText("Tom Dupont");
+    for (const select of [within(ligne("Tom Dupont")).getByRole("combobox", { name: "Rôle de Tom Dupont" }), screen.getByRole("combobox", { name: "Rôle" })]) {
+      expect(within(select).getByRole("option", { name: "Membre" })).toHaveValue("member");
+      expect(within(select).getByRole("option", { name: "Admin" })).toHaveValue("admin");
+      expect(within(select).queryByRole("option", { name: "member" })).not.toBeInTheDocument();
+    }
+  });
+
+  it("l'avatar : « Ajouter » sans image, « Changer » et « Retirer » avec, et les initiales quand l'image ne charge pas", async () => {
+    const appels = stub({
+      etat: { ...structuredClone(BASE), personnes: BASE.personnes.map((p) => (p.user_id === 2 ? { ...p, avatar_url: "/rails/active_storage/tom.png" } : p)) },
+      reponses: { "DELETE /api/v1/hub_settings/people/12/avatar": [{}, 200] },
+    });
+    renderPage();
+    await screen.findByText("Tom Dupont");
+    fireEvent.click(within(ligne("Zoé Leroy")).getByRole("button", { name: "Actions pour Zoé Leroy" }));
+    expect(within(ligne("Zoé Leroy")).getByRole("button", { name: "Ajouter un avatar" })).toBeInTheDocument();
+    expect(within(ligne("Zoé Leroy")).queryByRole("button", { name: "Retirer l'avatar" })).not.toBeInTheDocument();
+
+    const image = ligne("Tom Dupont").querySelector("img")!;
+    expect(image).toHaveAttribute("src", "/rails/active_storage/tom.png");
+    fireEvent.error(image); // le fichier manque : la pastille d'initiales prend le relais
+    expect(ligne("Tom Dupont").querySelector("img")).toBeNull();
+    expect(within(ligne("Tom Dupont")).getByText("TD")).toBeInTheDocument();
+
+    fireEvent.click(within(ligne("Tom Dupont")).getByRole("button", { name: "Actions pour Tom Dupont" }));
+    expect(within(ligne("Tom Dupont")).getByRole("button", { name: "Changer l'avatar" })).toBeInTheDocument();
+    fireEvent.click(within(ligne("Tom Dupont")).getByRole("button", { name: "Retirer l'avatar" }));
+    await within(ligne("Tom Dupont")).findByText(/Retirer l'avatar de Tom Dupont \?/);
+    fireEvent.click(within(ligne("Tom Dupont")).getByRole("button", { name: "Retirer l'avatar" }));
+    await waitFor(() => expect(appels.some((a) => a.method === "DELETE" && a.url.endsWith("/people/12/avatar"))).toBe(true));
+  });
+
+  it("la période calme est dite avant d'inviter : les comptes naissent sans e-mail", async () => {
+    stub({ etat: { ...structuredClone(BASE), periode_calme: true } });
+    renderPage();
+    await screen.findByText("Tom Dupont");
+    expect(screen.getByText(/Période calme : les comptes sont créés mais aucun e-mail ne part/)).toBeInTheDocument();
+  });
+
   it("inviter plusieurs personnes avec un mot, puis les mettre dans des projets", async () => {
     const appels = stub({
       reponses: {
@@ -265,6 +322,20 @@ describe("Réglages du hub : Personnes et rôles", () => {
     await waitFor(() => expect(annonce()).toHaveTextContent("Projets rejoints : 1."));
     expect(appels.find((a) => a.url.endsWith("/invitation_assignments"))?.body).toEqual({ user_ids: [2], project_ids: [101] });
     await attendreFocus("heading", { name: "Ajouter des personnes au hub" });
+  });
+
+  it("l'étape nomme chaque personne (comme la v1) et pose la pastille du pôle devant chaque projet", async () => {
+    stub();
+    renderPage("/hub/reglages/personnes?affecter=2,3");
+    const titre = await screen.findByRole("heading", { name: "Et maintenant, dans quels projets ?" });
+    expect(screen.getByText("2 personnes du hub.")).toBeInTheDocument();
+    expect(screen.getByText("Coche les projets où mettre Tom Dupont et Zoé Leroy. Tu peux aussi passer cette étape.")).toBeInTheDocument();
+    expect(titre).toBeInTheDocument();
+    const etiquette = screen.getByRole("checkbox", { name: "Verger partagé" }).closest("label") as HTMLElement;
+    const pastille = etiquette.querySelector("span[aria-hidden='true']") as HTMLElement;
+    expect(pastille).not.toBeNull();
+    expect(pastille.style.backgroundColor).toBe("rgb(239, 155, 13)");
+    expect((screen.getByRole("checkbox", { name: "Forêt comestible de Namur" }).closest("label") as HTMLElement).querySelector("span[aria-hidden='true']")).toHaveStyle({ backgroundColor: "#234766" });
   });
 
   it("l'adresse ?affecter= ignore une personne qui n'est pas du hub", async () => {

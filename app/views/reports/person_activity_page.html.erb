@@ -1,9 +1,0 @@
-<%# #802 — la tranche suivante du rapport d'activité d'une personne. %>
-<%= turbo_frame_tag @frame_id, target: "_top", class: "block" do %>
-  <%= render "reports/person_activity_rows", events: @events %>
-  <% if @next_url %>
-    <%= turbo_frame_tag "rapport-activite-suite-#{@next_cursor[:id]}", src: @next_url, loading: :lazy, target: "_top", class: "block" do %>
-      <li class="px-4 py-4 text-center text-sm text-loam-400" data-testid="activity-loading"><%= t("ui.activity_loading_more") %></li>
-    <% end %>
-  <% end %>
-<% end %>

@@ -52,6 +52,11 @@ export type FicheType = {
   nom: string;
   description: string;
   notes: string;
+  // Faux : les notes portent un élément que l'éditeur ne sait pas garder (une vidéo, un cadre intégré). L'écran les montre
+  // telles quelles, sans les réécrire, et renvoie vers la page v1 du type (/academio/types/:id/edit), qui reste servie alors.
+  // Vrai : l'éditeur reprend les notes, fichiers joints compris (notes_source_html).
+  notes_editable?: boolean;
+  notes_source_html?: string | null;
   site_web: string;
   question: { texte: string; obligatoire: boolean };
   experience: boolean;
@@ -65,14 +70,14 @@ export type FicheType = {
   modele_couts: ModeleCouts;
   sessions_rattachees: number;
   etapes: number;
-  liens: { catalogue: string; workflow: string; activite: string; modele_couts: string; edition_v1: string };
+  liens: { catalogue: string; workflow: string; activite: string; modele_couts: string };
 };
 
 // Ce que le formulaire du gabarit lit : la fiche d'un type existant, ou le
 // formulaire vide de « Ajouter un type d'activité » (sans `id`).
 export type GabaritType = Omit<FicheType, "id" | "liens" | "modele_couts" | "sessions_rattachees" | "etapes"> & {
   id?: number;
-  liens: { edition_v1?: string };
+  liens?: Record<string, string>;
 };
 
 // GET /my/academy/types/new : le formulaire vide, pré-rempli comme l'écran v1
@@ -106,6 +111,9 @@ export type ActionWorkflow = {
   destinataires: string[];
   objet: string;
   message: string;
+  // Le message avec ses fichiers joints (`<action-text-attachment sgid>`), que l'éditeur reprend ; faux : l'écran le garde tel quel.
+  message_editable?: boolean;
+  message_source_html?: string | null;
   envoi: string;
   rattrapage: boolean;
   duree_minutes: number | null;
@@ -120,7 +128,6 @@ export type EtapeType = {
   heure: string;
   moment: string;
   moment_phrase: string;
-  url_v1: string;
   actions: ActionWorkflow[];
 };
 export type DejaEnPlace = { cle: string; libelle: string; moment: string; texte: string; actif: boolean; remplace: boolean };
@@ -129,7 +136,6 @@ export type Choix = { cle: string; libelle: string };
 
 export type WorkflowDuType = {
   type: { id: number; nom: string; couleur: string; url: string; url_activite: string };
-  url_v1: string;
   copier_depuis: { id: number; nom: string }[];
   roles: { cle: string; libelle: string; choisi: number | null; vide: string }[];
   personnes: { id: number; nom: string }[];
@@ -165,7 +171,7 @@ export type ActionEcrite = {
   catch_up?: boolean;
   duration_minutes?: number | null;
 };
-export type EtapeEcrite = { title: string; phase: string; anchor: string; offset_days: number; at_time: string; actions: ActionEcrite[] };
+export type EtapeEcrite = { title: string; phase: string; anchor: string; offset_days: number; at_time: string; actions: ActionEcrite[]; insert_after_id?: number };
 
 // Ce que PATCH /academio/types/:id accepte (TrainingType::EDITABLE_ATTRIBUTES).
 // Tarifs et packs voyagent en lignes « libellé | prix | acompte | places »,

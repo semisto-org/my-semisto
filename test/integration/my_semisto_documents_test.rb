@@ -6,6 +6,8 @@ require "test_helper"
 # upload, dépôt (201, uploaded_by, session valide/absente/cross-activité, nom,
 # 200 Mo), effets (1 Slack par dépôt, 1 job PDF par PDF) et suppression.
 class MySemistoDocumentsTest < ActionDispatch::IntegrationTest
+  include PortailSurHoteDedie
+
   include ActiveJob::TestHelper
 
   setup do
@@ -374,8 +376,12 @@ class MySemistoDocumentsTest < ActionDispatch::IntegrationTest
     activity.project_memberships.create!(user: @user)
     list = activity.participant_list_root(creator: @user)
 
-    sign_in_portal
-    post documents_url(activity), params: { files: [ txt ], name: "Fiche du formateur" }
+    # Tout sur l'adresse de l'app : la session d'équipe qui suit y est lue, et l'adresse
+    # dédiée du portail (autre hôte, autres cookies) n'a rien à prouver ici.
+    sur_l_adresse_de_l_app do
+      sign_in_portal
+      post documents_url(activity), params: { files: [ txt ], name: "Fiche du formateur" }
+    end
     doc = TrainingDocument.order(:id).last
     assert_equal "trainer", doc.uploaded_by
 

@@ -58,7 +58,7 @@
         </div>
       </div>
       <%= submit_tag t("my_tasks.move.submit"), class: "btn btn-primary btn-sm", data: { testid: "task-move-submit" } %>
-      <%= link_to t("ui.annuler"), (popup ? my_tasks_popup_path(retour) : my_tasks_path(retour.except(:tab))),
+      <%= link_to t("ui.annuler"), (popup ? my_tasks_popup_path(retour) : my_tasks_path(retour.except(:tab).merge(ancienne_de_la_page))),
             class: "btn btn-secondary btn-sm", data: { testid: "task-move-cancel" } %>
     </div>
   <% end %>

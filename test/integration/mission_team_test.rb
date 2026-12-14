@@ -3,6 +3,8 @@ require "test_helper"
 # 2026-11-04 — Food Forest Heroes, étape 2 : confier une mission, accepter son
 # engagement, relier le projet, « Qui a semé » et le ok du référent.
 class MissionTeamTest < ActionDispatch::IntegrationTest
+  include PortailSurHoteDedie
+
   include ActionMailer::TestHelper
 
   setup do

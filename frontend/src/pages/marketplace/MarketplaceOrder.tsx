@@ -15,13 +15,13 @@ import { OrderStatusPill } from "./MarketplaceOrders";
 // and the focus goes to the title.
 
 const button =
-  "inline-flex min-h-11 items-center justify-center rounded-full px-4 text-sm font-bold no-underline focus-visible:outline-2 focus-visible:outline-brand-600";
-const card = "rounded-2xl border border-loam-900/10 bg-white p-5 shadow-sm";
+  "inline-flex min-h-11 items-center justify-center rounded-full px-4 text-sm font-bold no-underline focus-visible:outline-2 focus-visible:outline-prune";
+const card = "rounded-2xl border border-encre/10 bg-white p-5 shadow-sm";
 const input =
-  "min-h-11 w-full min-w-0 rounded-lg border border-loam-400 bg-white px-3 py-2 text-[15px] text-loam-900 placeholder:text-loam-500 focus-visible:outline-2 focus-visible:outline-brand-600";
-const link = "inline-flex min-h-11 items-center font-bold text-brand-700 underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-brand-600";
-const quiet = `${button} border border-loam-900/15 bg-white text-loam-800 aria-disabled:cursor-wait aria-disabled:opacity-60`;
-const primary = `${button} bg-brand-600 text-white aria-disabled:cursor-wait aria-disabled:opacity-70`;
+  "min-h-11 w-full min-w-0 rounded-lg border border-filet-champ bg-white px-3 py-2 text-[15px] text-encre placeholder:text-texte-discret focus-visible:outline-2 focus-visible:outline-prune";
+const link = "inline-flex min-h-11 items-center font-bold text-prune underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-prune";
+const quiet = `${button} border border-encre/14 bg-white text-encre aria-disabled:cursor-wait aria-disabled:opacity-60`;
+const primary = `${button} bg-encre text-white aria-disabled:cursor-wait aria-disabled:opacity-70`;
 
 export function MarketplaceOrder() {
   const id = Number(useParams().id);
@@ -53,20 +53,20 @@ export function MarketplaceOrder() {
         </Link>
       </p>
       {query.isPending ? (
-        <p role="status" className="m-0 text-loam-600">
+        <p role="status" className="m-0 text-texte-discret">
           Chargement de l'échange…
         </p>
       ) : notMember ? (
-        <p className={`${card} m-0 text-loam-700`}>La marketplace est réservée aux membres de l'association.</p>
+        <p className={`${card} m-0 text-encre-douce`}>La marketplace est réservée aux membres de l'association.</p>
       ) : notFound ? (
         <section className={`${card} flex flex-col gap-2`} data-testid="marketplace-order-not-found">
-          <h1 className="m-0 text-2xl font-black text-brand-700">Échange introuvable</h1>
-          <p className="m-0 text-loam-700">Seuls l'acheteur et le vendeur voient un échange.</p>
+          <h1 className="m-0 text-2xl font-black text-prune">Échange introuvable</h1>
+          <p className="m-0 text-encre-douce">Seuls l'acheteur et le vendeur voient un échange.</p>
         </section>
       ) : query.isError || !data ? (
         <div role="alert" className="flex flex-wrap items-center gap-3">
           <p className="m-0">Impossible de charger l'échange.</p>
-          <button type="button" onClick={() => void query.refetch()} className={`${button} bg-brand-600 text-white`}>
+          <button type="button" onClick={() => void query.refetch()} className={`${button} bg-encre text-white`}>
             Réessayer
           </button>
         </div>
@@ -74,30 +74,30 @@ export function MarketplaceOrder() {
         <section className={`${card} flex flex-col gap-4`} data-testid="marketplace-order">
           <div className="flex flex-wrap items-start gap-3">
             <div className="min-w-0 flex-1">
-              <p className="m-0 text-xs text-loam-600">{data.heading}</p>
-              <h1 ref={title} tabIndex={-1} className="m-0 mt-1 text-2xl font-black leading-tight text-brand-700 [overflow-wrap:anywhere] focus:outline-none">
+              <p className="m-0 text-xs text-texte-discret">{data.heading}</p>
+              <h1 ref={title} tabIndex={-1} className="m-0 mt-1 text-2xl font-black leading-tight text-prune [overflow-wrap:anywhere] focus:outline-none">
                 {data.quantity != null && `${data.quantity} × `}
-                <Link to={`/marketplace/${data.listing.id}`} className="text-inherit underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-brand-600">
+                <Link to={`/marketplace/${data.listing.id}`} className="text-inherit underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-prune">
                   {data.listing.title}
                 </Link>
               </h1>
               {data.period && (
-                <p className="m-0 mt-1 text-sm text-loam-700" data-testid="marketplace-order-period">
+                <p className="m-0 mt-1 text-sm text-encre-douce" data-testid="marketplace-order-period">
                   {data.period}
                 </p>
               )}
-              <p className="m-0 mt-1 text-lg font-bold tabular-nums text-brand-700" data-testid="marketplace-order-price">
+              <p className="m-0 mt-1 text-lg font-bold tabular-nums text-prune" data-testid="marketplace-order-price">
                 {data.price}
               </p>
             </div>
             <OrderStatusPill status={data.status} label={data.status_label} />
           </div>
 
-          <p className="m-0 text-sm text-loam-700" data-testid="marketplace-order-next">
+          <p className="m-0 text-sm text-encre-douce" data-testid="marketplace-order-next">
             {data.next_step}
           </p>
           {/* Back from Stripe the page looks again until the payment is confirmed: said as a status. */}
-          <p role="status" className={data.payment_pending ? "m-0 text-sm text-loam-700" : "sr-only"} data-testid="marketplace-order-payment-pending">
+          <p role="status" className={data.payment_pending ? "m-0 text-sm text-encre-douce" : "sr-only"} data-testid="marketplace-order-payment-pending">
             {data.payment_pending ?? ""}
           </p>
 
@@ -105,8 +105,8 @@ export function MarketplaceOrder() {
             (w) =>
               w && (
                 <div key={w.testId}>
-                  <h2 className="m-0 text-xs font-bold uppercase tracking-wide text-loam-600">{w.label}</h2>
-                  <p className="m-0 mt-1 whitespace-pre-line text-sm text-loam-800 [overflow-wrap:anywhere]" data-testid={w.testId}>
+                  <h2 className="m-0 text-xs font-bold uppercase tracking-wide text-texte-discret">{w.label}</h2>
+                  <p className="m-0 mt-1 whitespace-pre-line text-sm text-encre [overflow-wrap:anywhere]" data-testid={w.testId}>
                     {w.text}
                   </p>
                 </div>
@@ -121,7 +121,7 @@ export function MarketplaceOrder() {
               setFocusN((n) => n + 1);
             }}
           />
-          <p role="status" className={message ? "m-0 text-sm font-semibold text-success-700" : "sr-only"} data-testid="marketplace-order-flash">
+          <p role="status" className={message ? "m-0 text-sm font-semibold text-ton-succes" : "sr-only"} data-testid="marketplace-order-flash">
             {message}
           </p>
         </section>
@@ -186,9 +186,9 @@ function Gestures({ o, onDone }: { o: OrderPage; onDone: (flash: string) => void
   if (!answer && !receive && !donation && !cancel) return null;
 
   return (
-    <div className="flex flex-col gap-3 border-t border-loam-200 pt-4" data-testid="marketplace-order-actions">
+    <div className="flex flex-col gap-3 border-t border-encre/10 pt-4" data-testid="marketplace-order-actions">
       {alert && (
-        <p key={alertKey} ref={alertRef} tabIndex={-1} role="alert" className="m-0 rounded-xl bg-danger-50 px-3 py-2 text-sm font-semibold text-danger-700 focus:outline-none">
+        <p key={alertKey} ref={alertRef} tabIndex={-1} role="alert" className="m-0 rounded-xl bg-tuile-rose px-3 py-2 text-sm font-semibold text-ton-erreur focus:outline-none">
           {alert}
         </p>
       )}
@@ -198,7 +198,7 @@ function Gestures({ o, onDone }: { o: OrderPage; onDone: (flash: string) => void
 
       {answer && (
         <div className="flex flex-col gap-2">
-          <label htmlFor="order-seller-note" className="text-sm font-bold text-loam-800">
+          <label htmlFor="order-seller-note" className="text-sm font-bold text-encre">
             {answer.note_label}
           </label>
           <textarea
@@ -250,7 +250,7 @@ function Gestures({ o, onDone }: { o: OrderPage; onDone: (flash: string) => void
 
       {donation && (
         <div className="flex flex-col gap-2">
-          <p className="m-0 text-sm text-loam-700">{donation.hint}</p>
+          <p className="m-0 text-sm text-encre-douce">{donation.hint}</p>
           <div className="flex flex-wrap gap-2">
             <button type="button" aria-disabled={busy || undefined} onClick={() => checkout("bancontact")} className={primary}>
               Reçu : payer mon don (Bancontact)

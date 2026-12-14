@@ -148,7 +148,7 @@ class OuvrirTest < ActionDispatch::IntegrationTest
     Current.set(user: createur, hub: hub) { projet.install_tool!(kind: "vault", name: "Docs & fichiers", creator: createur).root_recording }
   end
 
-  test "geste nouveau_document sur un dossier d'un autre de mes hubs : l'éditeur v1 s'ouvre" do
+  test "geste nouveau_document sur un dossier d'un autre de mes hubs : l'éditeur s'ouvre, dans ce hub" do
     ailleurs = hubs(:catalunya)
     projet, = projet_avec_tache(hub: ailleurs, createur: @moi, membres: [ @moi ], titre: "Semer")
     coffre = coffre_de(projet, hub: ailleurs, createur: @moi)
@@ -156,8 +156,9 @@ class OuvrirTest < ActionDispatch::IntegrationTest
     get "/ouvrir/recording/#{coffre.id}?geste=nouveau_document"
     assert_redirected_to "/vaults/#{coffre.id}/documents/new"
     assert_equal ailleurs.id, session[:hub_id]
+    # L'adresse v1 du composeur mène à celui de l'app React (#294), dans le hub posé par la porte.
     follow_redirect!
-    assert_response :success
+    assert_redirected_to "/app/projets/#{projet.id}/documents/nouveau?dossier=#{coffre.id}"
   end
 
   test "geste nouveau_lien : le formulaire v1 d'un lien cloud dans ce dossier" do
@@ -171,13 +172,24 @@ class OuvrirTest < ActionDispatch::IntegrationTest
     projet, = projet_avec_tache(hub: @hub, createur: @moi, membres: [ @moi ], titre: "Ranger")
     coffre = coffre_de(projet, hub: @hub, createur: @moi)
     get "/ouvrir/recording/#{coffre.id}?geste=nouveau"
-    assert_redirected_to "/vaults/#{coffre.id}?nouveau=1"
+    assert_redirected_to "/vaults/#{coffre.id}?ancienne=1&nouveau=1"
     follow_redirect!
     assert_response :success
     assert_select "details[data-testid=vault-new-menu][open]"
 
-    get "/vaults/#{coffre.id}"
+    get "/vaults/#{coffre.id}?ancienne=1"
     assert_select "details[data-testid=vault-new-menu]:not([open])"
+  end
+
+  test "geste telecharger : redirige vers la route v1 du zip pour qui écrit ; ailleurs que sur un dossier, ignoré" do
+    projet, tache = projet_avec_tache(hub: @hub, createur: @moi, membres: [ @moi ], titre: "Archiver")
+    coffre = coffre_de(projet, hub: @hub, createur: @moi)
+    get "/ouvrir/recording/#{coffre.id}?geste=telecharger"
+    assert_redirected_to "/vaults/#{coffre.id}/download"
+
+    get "/ouvrir/recording/#{tache.id}?geste=telecharger"
+    assert_response :redirect
+    assert_not_includes response.location, "/download"
   end
 
   test "un geste ailleurs que sur un dossier est ignoré : la page ordinaire s'ouvre" do
@@ -190,6 +202,19 @@ class OuvrirTest < ActionDispatch::IntegrationTest
     get "/ouvrir/recording/#{tache.id}?geste=nouveau_document"
     assert_response :redirect
     assert_not_includes response.location, "documents/new"
+  end
+
+  test "la page d'un événement ne boucle pas : la porte mène à sa page v1, pas à l'écran React qui répond 404" do
+    projet, = projet_avec_tache(hub: @hub, createur: @moi, membres: [ @moi ], titre: "Tailler")
+    agenda = Current.set(user: @moi, hub: @hub) { projet.install_tool!(kind: "schedule", name: "Calendrier", creator: @moi).root_recording }
+    evenement = Recording.compose!(bucket: projet, creator: @moi, parent: agenda,
+                                   recordable: ScheduleEntry.new(starts_at: Time.current), title: "Atelier taille")
+    page = Recording.compose!(bucket: projet, creator: @moi, parent: evenement, recordable: Document.new, title: "Compte rendu")
+
+    get "/ouvrir/recording/#{page.id}"
+    assert_redirected_to document_path(page)
+    follow_redirect!
+    assert_response :success
   end
 
   test "un geste sur un dossier d'un hub dont je ne suis pas membre : 404" do
@@ -213,7 +238,7 @@ class OuvrirTest < ActionDispatch::IntegrationTest
     sign_in_as @autre
     assert_not projet.writable_by?(@autre), "le décor : l'autre ne fait que lire"
 
-    %w[nouveau_document nouveau_lien nouveau].each do |geste|
+    %w[nouveau_document nouveau_lien nouveau telecharger].each do |geste|
       get "/ouvrir/recording/#{coffre.id}?geste=#{geste}"
       assert_redirected_to "/app/projets/#{projet.id}/documents/#{coffre.id}", geste
     end

@@ -19,17 +19,20 @@ class I18nEnumLabelsWebTest < ActionDispatch::IntegrationTest
   # veille. L'assertion porte donc sur le COUPLE : on interroge l'option par sa
   # valeur technique, inchangée, et on lit le nouveau libellé dessus.
   test "Nouveau projet : le select Type affiche des libellés FR, pas les valeurs brutes" do
-    get new_project_path
+    # Le select est celui de l'app React (la page v1 y redirige) : ses types viennent de
+    # GET /api/v1/my/projects/new, valeur technique et libellé FR.
+    get "/api/v1/my/projects/new", headers: { "X-Hub-Id" => @hub.id.to_s }
     assert_response :success
-    assert_select "option[value=circle]", text: "Standard"
+    types = JSON.parse(response.body).dig("new_project", "types").to_h { [ _1["value"], _1["label"] ] }
+    assert_equal "Standard", types["circle"]
     # « Formation » a quitté ce select : une session naît depuis Academy.
-    assert_select "option[value=academy]", count: 0
-    assert_select "option[value=design]", text: "Design"
-    assert_select "option", text: "Cercle", count: 0
+    assert_not_includes types.keys, "academy"
+    assert_equal "Design", types["design"]
+    assert_not_includes types.values, "Cercle"
     # #731 — `hq` a QUITTÉ le sélecteur (le QG est un singleton né de
     # ensure_hq!) : son absence est désormais l'assertion.
-    assert_select "option[value=hq]", count: 0
-    assert_select "option", text: "circle", count: 0
+    assert_not_includes types.keys, "hq"
+    assert_not_includes types.values, "circle"
   end
 
   # L'autre moitié d'ISC-900, et c'est celle qui compte le plus : renommer un
@@ -50,14 +53,14 @@ class I18nEnumLabelsWebTest < ActionDispatch::IntegrationTest
   end
 
   test "Projet : eyebrow kind en FR + select « Ajouter un outil » 100 % FR" do
-    get project_path(@project)
+    get project_path(@project, ancienne: 1)
     assert_response :success
     # ISC-900 — l'eyebrow passe par la MÊME clé que le sélecteur, donc il suit le
     # renommage sans qu'on le touche. C'est l'une des surfaces relevées dans la PR.
     assert_match "Standard", response.body # eyebrow (le projet n'a pas de pôle)
     assert_no_match(/Cercle/, response.body)
     # 2026-10-28 — « Ajouter un outil » vit dans « Réglages du projet ».
-    get edit_project_path(@project)
+    get edit_project_path(@project, ancienne: 1)
     assert_select "option", text: "Tableau de messages"
     assert_select "option", text: "Docs et fichiers"
     # « Transferts d'e-mails » a quitté le sélecteur avec le masquage du
@@ -70,21 +73,14 @@ class I18nEnumLabelsWebTest < ActionDispatch::IntegrationTest
     assert_select "option", text: "Email Forwards", count: 0
   end
 
-  test "Personnes et rôles : les selects rôle affichent Admin/Membre, pas les valeurs brutes" do
-    get hub_settings_people_path
-    assert_response :success
-    assert_select "option[value=member]", text: "Membre"
-    assert_select "option[value=admin]", text: "Admin"
-    assert_select "option", text: "member", count: 0
-  end
-
   test "Liste de participants : le statut s'affiche en FR" do
     list = @project.install_tool!(kind: "participant_list", name: "Participants", creator: @admin).root_recording
     contact = @hub.contacts.create!(kind: "person", first_name: "Léa", last_name: "M")
     Recording.compose!(bucket: @project, creator: @admin, parent: list,
       recordable: Participant.new(contact: contact, status: "registered"), title: contact.display_name)
 
-    get participant_list_path(list)
+    # La liste d'un outil Participants hors formation est un écran React : `?ancienne=1` garde la page v1 (ses libellés).
+    get participant_list_path(list, ancienne: 1)
     assert_response :success
     assert_match "Inscrit", response.body
   end

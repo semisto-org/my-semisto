@@ -59,7 +59,7 @@ module Api
       # notes. Absent keys keep their value. The notes keep their attached files,
       # take new ones (a direct upload, `<action-text-attachment signed-id>`) and
       # drop the ones the editor removed (422 invalid_signed_id / upload_incomplete
-      # for a file that is not the bearer's in this hub). Notes with a non-file
+      # for a file that is not the bearer's in this hub). Notes with an element the editor cannot keep
       # attachment (v1 editor content) stay in v1: 422 notes_not_editable.
       def update
         in_project_hub do |project, hub|

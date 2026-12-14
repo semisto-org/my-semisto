@@ -1,0 +1,6 @@
+# Les gestes d'argent d'une inscription (paiement, lien de paiement, remboursement) ne se font pas « au nom de » quelqu'un
+# d'autre : en prise d'identité, l'écran se lit sans rien écrire.
+fr:
+  academio:
+    payments:
+      impersonation_refused: "En prise d'identité, tu regardes les paiements sans pouvoir encaisser, rembourser, envoyer un lien, relancer l'acompte ni poser, envoyer ou retirer l'échéancier au nom de la personne."

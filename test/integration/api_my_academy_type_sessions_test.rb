@@ -96,14 +96,16 @@ class ApiMyAcademyTypeSessionsTest < ActionDispatch::IntegrationTest
     faite = session!("Taille d'automne", jours: [ Date.current - 40 ], statut: "done")
     annulee = session!("Taille annulée", jours: [ Date.current + 5 ], statut: "cancelled")
     session!("Greffe de mars", jours: [ Date.current + 3 ], type: @greffe)
+    sans = session!("Sans séance")
     inscrire!(tard, "registered")
     inscrire!(tard, "confirmed")
     inscrire!(tard, "cancelled")
 
     p = lire
-    assert_equal [ tot.id, tard.id ], p["a_venir"].map { |s| s["id"] }
+    assert_equal [ tot.id, tard.id, sans.id ], p["a_venir"].map { |s| s["id"] }, "triées par séance ; sans séance, en dernier (valeur nil)"
+    assert_nil p["a_venir"].last["du"], "« date à fixer » : pas de date"
     assert_equal [ annulee.id, faite.id ].sort, p["passees"].map { |s| s["id"] }.sort
-    printemps = p["a_venir"].last
+    printemps = p["a_venir"].find { |s| s["id"] == tard.id }
     assert_equal [ 2, 12 ], printemps.values_at("inscrits", "capacite")
     assert_equal({ "id" => @type.id, "nom" => "Taille" }, printemps["type"])
     assert p["passees"].find { |s| s["id"] == annulee.id }["annulee"]

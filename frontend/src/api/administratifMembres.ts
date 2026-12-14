@@ -131,6 +131,10 @@ export const marquerPayee = (id: number, date: string) => api<unknown>(geste(id,
 export const envoyerRappel = (id: number) => api<unknown>(geste(id, "send_fee_reminder"), { method: "POST" });
 export const enregistrerRegistre = (id: number, registre: { address: string; left_on: string; leave_reason: string }) =>
   api<unknown>(geste(id, "update_registry"), { method: "PATCH", body: registre });
+// Ajouter un membre à la main (v1 `members#new` et `create`) : nom + e-mail ; le
+// membre global est créé ou retrouvé, puis son adhésion dans le hub. Rend l'adhésion.
+export const ajouterMembre = (corps: { name: string; email: string; membership_type: string; joined_on: string }) =>
+  api<{ member_enrollment: { id: number } }>("/administratio/members", { method: "POST", body: corps }).then((r) => r.member_enrollment);
 export const creerCompte = (id: number) => api<{ email_sent: boolean }>(geste(id, "create_user_account"), { method: "POST" });
 
 const adresses = (id: number, suite = "") => `/my/administratif/membres/${id}/adresses${suite}`;

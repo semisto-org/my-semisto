@@ -13,8 +13,8 @@ class NouvellesDuMoisEnvoiTest < ActionDispatch::IntegrationTest
     @board = (@qg.tools.find_by(kind: "message_board") ||
               @qg.install_tool!(kind: "message_board", name: "Fil", creator: @moi)).root_recording
     @nouvelles = MessageCategory.find_by(bucket: @qg, name: "Nouvelles du mois") ||
-                 MessageCategory.append(@qg, name: "Nouvelles du mois")
-    @annonce = MessageCategory.find_by(bucket: @qg, name: "Annonce") || MessageCategory.append(@qg, name: "Annonce")
+                 MessageCategory.append(@qg, { name: "Nouvelles du mois" }, by: MessageCategory::SYSTEME)
+    @annonce = MessageCategory.find_by(bucket: @qg, name: "Annonce") || MessageCategory.append(@qg, { name: "Annonce" }, by: MessageCategory::SYSTEME)
 
     @hub.member_enrollments.destroy_all
     @alice = MemberEnrollment.enroll!(hub: @hub, email: "alice-nouvelles@example.org", name: "Alice", membership_type: "adherent").member
@@ -42,6 +42,33 @@ class NouvellesDuMoisEnvoiTest < ActionDispatch::IntegrationTest
     assert_includes mail.text_part.body.to_s, "/news/"
   end
 
+  test "le job ne part qu'APRÈS le commit de la transaction qui publie : un worker ne le prend pas avant" do
+    # `envoyer!` s'appelle dans la transaction de `Message.post!` ; la file (Solid Queue) est une
+    # autre base : un job parti avant le commit ne trouve pas la nouvelle, rend sans rien envoyer,
+    # et le verrou `members_emailed_at` étant posé, la nouvelle du mois ne partirait jamais.
+    assert_equal true, NouvelleDuMoisEnvoiJob.enqueue_after_transaction_commit
+
+    recording = nil
+    ApplicationRecord.transaction do
+      recording = publier(@nouvelles)
+      assert_no_enqueued_jobs(only: NouvelleDuMoisEnvoiJob)
+    end
+
+    assert_enqueued_with(job: NouvelleDuMoisEnvoiJob, args: [ recording.id ])
+    perform_enqueued_jobs(only: NouvelleDuMoisEnvoiJob)
+    perform_enqueued_jobs
+    assert_equal %w[alice-nouvelles@example.org bruno-nouvelles@example.org], destinataires
+  end
+
+  test "une transaction annulée n'envoie rien" do
+    assert_no_enqueued_jobs(only: NouvelleDuMoisEnvoiJob) do
+      ApplicationRecord.transaction do
+        publier(@nouvelles)
+        raise ActiveRecord::Rollback
+      end
+    end
+  end
+
   test "corriger une nouvelle déjà envoyée ne la renvoie pas" do
     recording = perform_enqueued_jobs { publier(@nouvelles) }
     ActionMailer::Base.deliveries.clear
@@ -65,7 +92,7 @@ class NouvellesDuMoisEnvoiTest < ActionDispatch::IntegrationTest
   test "un message d'un projet ordinaire, même nommé ainsi, ne part pas" do
     projet = Project.create!(hub: @hub, name: "Verger nord", kind: "circle", creator: @moi)
     board = projet.install_tool!(kind: "message_board", name: "Fil", creator: @moi).root_recording
-    cat = MessageCategory.append(projet, name: "Nouvelles du mois")
+    cat = MessageCategory.append(projet, { name: "Nouvelles du mois" }, by: MessageCategory::SYSTEME)
     perform_enqueued_jobs do
       Message.post!(board, creator: @moi, title: "Interne", body: "<p>x</p>", category_id: cat.id, notify: "none")
     end

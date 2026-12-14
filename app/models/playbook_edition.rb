@@ -106,7 +106,7 @@ class PlaybookEdition
   end
 
   def texte_riche(rich)
-    { editable: source_editable?(rich), source_html: source_editable?(rich) ? source_html(rich) : nil }
+    { editable: source_editable_avec_pieces?(rich), source_html: source_editable_avec_pieces?(rich) ? source_html_avec_pieces(rich) : nil }
   end
 
   def personne(u) = { id: u.id, nom: u.full_name.presence || u.display_name }

@@ -121,7 +121,7 @@ class TodoCompletionWatchersTest < ActionDispatch::IntegrationTest
   # ── L'écran : formulaire de création ───────────────────────────────────────
 
   test "le formulaire de création porte la rangée « Quand c'est fait » en DEUXIÈME position" do
-    get todoset_path(@set, nouvelle_tache: @liste.id)
+    get todoset_path(@set, nouvelle_tache: @liste.id, ancienne: 1)
     assert_response :success
 
     form = css_select("[data-testid=todo-add-form]").first
@@ -154,7 +154,7 @@ class TodoCompletionWatchersTest < ActionDispatch::IntegrationTest
   test "la page tâche rend la rangée et permet de CORRIGER les guetteurs" do
     todo = compose_todo(watchers: [ @guetteur ])
 
-    get todo_path(todo)
+    get todo_path(todo, ancienne: 1)
     assert_response :success
     assert_equal 1, css_select("[data-testid=todo-watchers-row]").size
     libelles = css_select("[data-testid=todo-field-row] dt").map { |dt| dt.text.strip }

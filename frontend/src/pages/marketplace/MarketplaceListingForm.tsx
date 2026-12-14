@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
-import { Link, useNavigate, useParams } from "react-router";
+import { Link, useNavigate, useParams, useSearchParams } from "react-router";
 import { ApiError } from "../../api/client";
 import { envoyerFichier, tailleLisible } from "../../api/envoiDirect";
 import type { GenreAnnonce } from "../../api/myMarketplace";
@@ -16,16 +16,16 @@ import { EditeurRiche } from "../messagerie/EditeurRiche";
 // picked (direct upload); the listing only keeps them once it is saved.
 
 const button =
-  "inline-flex min-h-11 items-center justify-center rounded-full px-5 text-sm font-bold no-underline focus-visible:outline-2 focus-visible:outline-brand-600";
-const card = "rounded-2xl border border-loam-900/10 bg-white p-5 shadow-sm";
-const link = "inline-flex min-h-11 items-center font-bold text-brand-700 underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-brand-600";
+  "inline-flex min-h-11 items-center justify-center rounded-full px-5 text-sm font-bold no-underline focus-visible:outline-2 focus-visible:outline-prune";
+const card = "rounded-2xl border border-encre/10 bg-white p-5 shadow-sm";
+const link = "inline-flex min-h-11 items-center font-bold text-prune underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-prune";
 const input =
-  "min-h-11 w-full min-w-0 rounded-lg border border-loam-400 bg-white px-3 text-[15px] text-loam-900 placeholder:text-loam-500 focus-visible:outline-2 focus-visible:outline-brand-600 aria-[invalid=true]:border-danger-600";
-const label = "text-sm font-bold text-loam-800";
-const hint = "m-0 mt-0.5 text-xs text-loam-600";
-const fieldError = "m-0 mt-1 text-sm font-semibold text-danger-700";
+  "min-h-11 w-full min-w-0 rounded-lg border border-filet-champ bg-white px-3 text-[15px] text-encre placeholder:text-texte-discret focus-visible:outline-2 focus-visible:outline-prune aria-[invalid=true]:border-alerte";
+const label = "text-sm font-bold text-encre";
+const hint = "m-0 mt-0.5 text-xs text-texte-discret";
+const fieldError = "m-0 mt-1 text-sm font-semibold text-ton-erreur";
 const chip =
-  "inline-flex min-h-11 cursor-pointer items-center rounded-full border border-loam-300 px-4 text-sm font-semibold text-loam-700 has-[:checked]:border-brand-600 has-[:checked]:bg-brand-50 has-[:checked]:text-brand-700 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-brand-600";
+  "inline-flex min-h-11 cursor-pointer items-center rounded-full border border-encre/20 px-4 text-sm font-semibold text-encre-douce has-[:checked]:border-prune has-[:checked]:bg-tuile-lavande has-[:checked]:text-encre has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-prune";
 
 // The fields the server can name, as the form calls them.
 type Field =
@@ -66,25 +66,25 @@ export function MarketplaceListingForm() {
         </Link>
       </p>
       <header className="flex flex-col gap-1">
-        <h1 ref={title} tabIndex={-1} className="m-0 text-[clamp(2rem,6vw,2.6rem)] font-black leading-tight text-brand-600 focus:outline-none">
+        <h1 ref={title} tabIndex={-1} className="m-0 text-[clamp(2rem,6vw,2.6rem)] font-black leading-tight text-encre focus:outline-none">
           {heading}
         </h1>
-        <p className="m-0 text-loam-700">Ton annonce est en ligne dès que tu la publies. La modération la relit ensuite.</p>
+        <p className="m-0 text-encre-douce">Ton annonce est en ligne dès que tu la publies. La modération la relit ensuite.</p>
       </header>
       {form.isPending ? (
-        <p role="status" className="m-0 text-loam-600">
+        <p role="status" className="m-0 text-texte-discret">
           Chargement du formulaire…
         </p>
       ) : notMember ? (
-        <p className={`${card} m-0 text-loam-700`}>La marketplace est réservée aux membres de l'association.</p>
+        <p className={`${card} m-0 text-encre-douce`}>La marketplace est réservée aux membres de l'association.</p>
       ) : notFound ? (
-        <p className={`${card} m-0 text-loam-700`} data-testid="marketplace-form-not-found">
+        <p className={`${card} m-0 text-encre-douce`} data-testid="marketplace-form-not-found">
           Cette annonce n'est pas la tienne, ou elle n'existe plus.
         </p>
       ) : form.isError || !form.data ? (
         <div role="alert" className="flex flex-wrap items-center gap-3">
           <p className="m-0">Impossible de charger le formulaire.</p>
-          <button type="button" onClick={() => void form.refetch()} className={`${button} bg-brand-600 text-white`}>
+          <button type="button" onClick={() => void form.refetch()} className={`${button} bg-encre text-white`}>
             Réessayer
           </button>
         </div>
@@ -100,7 +100,10 @@ function ListingFormBody({ id, d }: { id: number | null; d: ListingForm }) {
   const save = useSaveListing(id);
   const navigate = useNavigate();
   const [hubId, setHubId] = useState<number | null>(v?.hub_id ?? d.default_hub_id);
-  const [kind, setKind] = useState<GenreAnnonce>(v?.kind ?? "product");
+  // Comme la v1 (`/marketplace/new?kind=`) : un type de l'adresse choisit le type de départ.
+  const [params] = useSearchParams();
+  const kindDeLAdresse = d.kinds.find((k) => k.value === params.get("kind"))?.value;
+  const [kind, setKind] = useState<GenreAnnonce>(v?.kind ?? kindDeLAdresse ?? "product");
   const [titleText, setTitleText] = useState(v?.title ?? "");
   const description = useRef(v?.description_html ?? "");
   const [priceSemos, setPriceSemos] = useState(v?.price_semos ?? "");
@@ -179,6 +182,7 @@ function ListingFormBody({ id, d }: { id: number | null; d: ListingForm }) {
       setUploads((u) => [...u, { key, name: file.name, state: "sending", signedId: null, progress: 0 }]);
       envoyerFichier(file, {
         hubId: null,
+        usage: "marketplace_photo",
         progres: (fraction) => setUploads((u) => u.map((x) => (x.key === key ? { ...x, progress: fraction } : x))),
       })
         .then((signedId) => {
@@ -251,7 +255,7 @@ function ListingFormBody({ id, d }: { id: number | null; d: ListingForm }) {
   return (
     <form noValidate onSubmit={submit} className={`${card} flex flex-col gap-6`} data-testid="marketplace-form">
       {alert && (
-        <p key={alertKey} ref={bind("alert")} tabIndex={-1} role="alert" className="m-0 rounded-xl bg-danger-50 px-4 py-3 text-sm font-semibold text-danger-700 focus:outline-none">
+        <p key={alertKey} ref={bind("alert")} tabIndex={-1} role="alert" className="m-0 rounded-xl bg-tuile-rose px-4 py-3 text-sm font-semibold text-ton-erreur focus:outline-none">
           {alert}
         </p>
       )}
@@ -326,7 +330,7 @@ function ListingFormBody({ id, d }: { id: number | null; d: ListingForm }) {
         <p id="marketplace-description-hint" className={hint}>
           Ce que c'est, comment c'est fait, ce qu'il faut savoir avant de le prendre.
         </p>
-        <div className="mt-2 rounded-lg border border-loam-300 bg-white">
+        <div className="mt-2 rounded-lg border border-filet-champ bg-white">
           <EditeurRiche
             id="marketplace-description"
             label="Description"
@@ -350,14 +354,14 @@ function ListingFormBody({ id, d }: { id: number | null; d: ListingForm }) {
           <ul className="m-0 mt-3 flex list-none flex-wrap gap-3 p-0" data-testid="marketplace-existing-photos">
             {v!.photos.map((p, i) => (
               <li key={p.id} className="w-24">
-                <img src={p.url} alt={`Photo ${i + 1} de l'annonce`} className={`h-24 w-24 rounded-lg border border-loam-200 object-cover ${removed.includes(p.id) ? "opacity-40" : ""}`} />
-                <label className="flex min-h-11 items-center gap-2 text-xs text-loam-700">
+                <img src={p.url} alt={`Photo ${i + 1} de l'annonce`} className={`h-24 w-24 rounded-lg border border-encre/10 object-cover ${removed.includes(p.id) ? "opacity-40" : ""}`} />
+                <label className="flex min-h-11 items-center gap-2 text-xs text-encre-douce">
                   <input
                     type="checkbox"
                     aria-label={`Retirer la photo ${i + 1}`}
                     checked={removed.includes(p.id)}
                     onChange={(e) => setRemoved((r) => (e.target.checked ? [...r, p.id] : r.filter((x) => x !== p.id)))}
-                    className="h-5 w-5 accent-brand-600"
+                    className="h-5 w-5 accent-prune"
                   />
                   <span aria-hidden="true">Retirer</span>
                 </label>
@@ -368,9 +372,9 @@ function ListingFormBody({ id, d }: { id: number | null; d: ListingForm }) {
         {uploads.length > 0 && (
           <ul className="m-0 mt-3 flex list-none flex-col gap-2 p-0" data-testid="marketplace-new-photos">
             {uploads.map((u) => (
-              <li key={u.key} className="flex flex-wrap items-center gap-2 text-sm text-loam-800">
+              <li key={u.key} className="flex flex-wrap items-center gap-2 text-sm text-encre">
                 <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">{u.name}</span>
-                <span className="text-xs text-loam-600">
+                <span className="text-xs text-texte-discret">
                   {u.state === "sending" ? `Envoi… ${Math.round(u.progress * 100)} %` : u.state === "sent" ? "Prête" : "Échec"}
                 </span>
                 {u.state !== "sending" && (
@@ -382,7 +386,7 @@ function ListingFormBody({ id, d }: { id: number | null; d: ListingForm }) {
                       announce(`${u.name} est retirée.`);
                       fileInput.current?.focus();
                     }}
-                    className="inline-flex min-h-11 items-center rounded-full px-3 text-xs font-bold text-brand-700 underline focus-visible:outline-2 focus-visible:outline-brand-600"
+                    className="inline-flex min-h-11 items-center rounded-full px-3 text-xs font-bold text-prune underline focus-visible:outline-2 focus-visible:outline-prune"
                   >
                     Retirer
                   </button>
@@ -404,7 +408,7 @@ function ListingFormBody({ id, d }: { id: number | null; d: ListingForm }) {
             onChange={(e) => pick(Array.from(e.target.files ?? []))}
             aria-invalid={!!err("photos") || undefined}
             aria-describedby={describe("photos", "marketplace-photos-hint")}
-            className="block min-h-11 w-full text-sm text-loam-700 file:mr-3 file:min-h-11 file:rounded-full file:border-0 file:bg-brand-50 file:px-4 file:text-sm file:font-bold file:text-brand-700"
+            className="block min-h-11 w-full text-sm text-encre-douce file:mr-3 file:min-h-11 file:rounded-full file:border-0 file:bg-tuile-lavande file:px-4 file:text-sm file:font-bold file:text-prune"
             data-testid="marketplace-photos"
           />
         </label>
@@ -444,8 +448,8 @@ function ListingFormBody({ id, d }: { id: number | null; d: ListingForm }) {
       </Fieldset>
 
       <Fieldset legend="La quantité">
-        <label className="mt-2 flex min-h-11 items-center gap-3 text-sm text-loam-800">
-          <input type="checkbox" checked={unlimited} onChange={(e) => setUnlimited(e.target.checked)} className="h-5 w-5 flex-none accent-brand-600" />
+        <label className="mt-2 flex min-h-11 items-center gap-3 text-sm text-encre">
+          <input type="checkbox" checked={unlimited} onChange={(e) => setUnlimited(e.target.checked)} className="h-5 w-5 flex-none accent-prune" />
           Quantité illimitée (un service, une formation…)
         </label>
         {!unlimited && (
@@ -501,7 +505,7 @@ function ListingFormBody({ id, d }: { id: number | null; d: ListingForm }) {
       </Fieldset>
 
       <div>
-        <label className="flex min-h-11 items-start gap-3 text-sm font-semibold text-loam-800">
+        <label className="flex min-h-11 items-start gap-3 text-sm font-semibold text-encre">
           <input
             ref={bind("forest_garden_pledge")}
             type="checkbox"
@@ -509,7 +513,7 @@ function ListingFormBody({ id, d }: { id: number | null; d: ListingForm }) {
             onChange={(e) => setPledge(e.target.checked)}
             aria-invalid={!!err("forest_garden_pledge") || undefined}
             aria-describedby={describe("forest_garden_pledge", "marketplace-pledge-hint")}
-            className="mt-0.5 h-5 w-5 flex-none accent-brand-600"
+            className="mt-0.5 h-5 w-5 flex-none accent-prune"
           />
           <span>Mon annonce est en lien avec le jardin-forêt</span>
         </label>
@@ -531,7 +535,7 @@ function ListingFormBody({ id, d }: { id: number | null; d: ListingForm }) {
         <button
           type="submit"
           aria-disabled={save.isPending || sending || undefined}
-          className={`${button} bg-brand-600 text-white aria-disabled:cursor-wait aria-disabled:opacity-70`}
+          className={`${button} bg-encre text-white aria-disabled:cursor-wait aria-disabled:opacity-70`}
         >
           {save.isPending ? "Enregistrement…" : id ? "Enregistrer" : "Publier"}
         </button>

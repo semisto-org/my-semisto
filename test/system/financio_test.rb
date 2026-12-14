@@ -129,7 +129,7 @@ class FinancioTest < ApplicationSystemTestCase
     longue.allocations.create!(project: @world[:project], amount_cents: 12_345)
     sign_in_as @user
     en_mobile do
-      visit project_reporting_path(@world[:project])
+      visit project_reporting_path(@world[:project], ancienne: 1)
       assert_selector "[data-testid=reporting-design-money]"
       assert_empty page.evaluate_script(hors_du_panneau("main > [data-panel]"))
     end

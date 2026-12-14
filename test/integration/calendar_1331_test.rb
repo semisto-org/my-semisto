@@ -94,7 +94,7 @@ class Calendar1331Test < ActionDispatch::IntegrationTest
   test "ISC-1406 le titre de la puce n'est plus coupé à une ligne" do
     evenement(@collectif, titre: "Presentation pre-projet aux communes partenaires")
 
-    get calendar_path(view: "calendar")
+    get calendar_path(view: "calendar", ancienne: 1)
     assert_response :success
     titre = css_select("[data-testid=cal-event-title]").first
     assert titre, "la puce doit porter son titre"
@@ -114,7 +114,7 @@ class Calendar1331Test < ActionDispatch::IntegrationTest
     jour = Date.current == Date.current.end_of_month ? Date.current - 1 : Date.current + 1
     evenement(@collectif, titre: "Comite de pilotage", starts_at: jour.noon)
 
-    get calendar_path(view: "calendar")
+    get calendar_path(view: "calendar", ancienne: 1)
     assert_response :success
     assert_select "[data-testid=cal-event]", 2
     assert_select "[data-testid=cal-event] [data-testid=cal-event-mine]", 0,
@@ -131,7 +131,7 @@ class Calendar1331Test < ActionDispatch::IntegrationTest
     jour = Date.current == Date.current.end_of_month ? Date.current - 1 : Date.current + 1
     evenement(@collectif, titre: "Comite de pilotage", starts_at: jour.noon)
 
-    get calendar_path(view: "calendar")
+    get calendar_path(view: "calendar", ancienne: 1)
     mienne = puce_de("Weekly Academy")
     autre  = puce_de("Comite de pilotage")
 
@@ -146,7 +146,7 @@ class Calendar1331Test < ActionDispatch::IntegrationTest
     evenement(@collectif, titre: "Stage immersion", starts_at: debut.to_time,
               ends_at: (debut + 2).to_time, all_day: true, participants: [ @stagiaire ])
 
-    get calendar_path(view: "calendar", month: Date.current.strftime("%Y-%m"))
+    get calendar_path(view: "calendar", month: Date.current.strftime("%Y-%m"), ancienne: 1)
     assert_select "[data-testid=cal-event-span] [data-testid=cal-event-mine]", 1,
       "sur un bandeau l'encre est blanche sur fond coloré : la pastille est tout ce qui reste"
   end
@@ -164,7 +164,7 @@ class Calendar1331Test < ActionDispatch::IntegrationTest
     jour = Date.current == Date.current.end_of_month ? Date.current - 1 : Date.current + 1
     evenement(@collectif, titre: "Comite de pilotage", starts_at: jour.noon)
 
-    get calendar_path(view: "calendar")
+    get calendar_path(view: "calendar", ancienne: 1)
     classes = puce_de("Comite de pilotage")["class"].split
     # « Carnet de saison » (2026-11-27) : l'habit vit dans `.tn-cal-puce.is-other`
     # (encre loam-600, sans cadre) ; le contraste peint se mesure au banc système.
@@ -177,7 +177,7 @@ class Calendar1331Test < ActionDispatch::IntegrationTest
     rec = evenement(@collectif, titre: "Semisto Day")
     en_tant_que_patron { rec.recordable.cancel!(@patron) }
 
-    get calendar_path(view: "calendar")
+    get calendar_path(view: "calendar", ancienne: 1)
     assert_select "[data-testid=cal-event-title].line-through", minimum: 1
     assert_select "[data-testid=cal-event-cancelled]", minimum: 1
     assert_includes puce_de("Semisto Day")["class"].split, "is-cancelled",
@@ -190,7 +190,7 @@ class Calendar1331Test < ActionDispatch::IntegrationTest
     evenement(@collectif, titre: "Weekly Academy",
               starts_at: Date.current.beginning_of_month.in_time_zone.change(hour: 9, min: 30))
 
-    get calendar_path(view: "calendar", month: Date.current.strftime("%Y-%m"))
+    get calendar_path(view: "calendar", month: Date.current.strftime("%Y-%m"), ancienne: 1)
     assert_equal "Cursus 2026-2027 · 09:30 · Weekly Academy", puce_de("Weekly Academy")["title"]
   end
 
@@ -199,7 +199,7 @@ class Calendar1331Test < ActionDispatch::IntegrationTest
     evenement(@collectif, titre: "Journee portes ouvertes",
               starts_at: jour.to_time, all_day: true)
 
-    get calendar_path(view: "calendar", month: Date.current.strftime("%Y-%m"))
+    get calendar_path(view: "calendar", month: Date.current.strftime("%Y-%m"), ancienne: 1)
     assert_equal "Cursus 2026-2027 · Journee portes ouvertes",
                  puce_de("Journee portes ouvertes")["title"]
   end
@@ -212,7 +212,7 @@ class Calendar1331Test < ActionDispatch::IntegrationTest
     evenement(@collectif, titre: "Hortifolies 2026", starts_at: samedi.to_time,
               ends_at: (samedi + 3).to_time, all_day: true)
 
-    get calendar_path(view: "calendar", month: Date.current.strftime("%Y-%m"))
+    get calendar_path(view: "calendar", month: Date.current.strftime("%Y-%m"), ancienne: 1)
     assert_response :success
     bandes = css_select("[data-testid=cal-event-span]")
     assert_equal 2, bandes.size, "une grille revient à la ligne : le bandeau se coupe à la semaine"
@@ -238,7 +238,7 @@ class Calendar1331Test < ActionDispatch::IntegrationTest
     evenement(@collectif, titre: "Chantier de la semaine", starts_at: mardi.to_time,
               ends_at: (mardi + 2).to_time, all_day: true)
 
-    get calendar_path(view: "calendar", month: Date.current.strftime("%Y-%m"))
+    get calendar_path(view: "calendar", month: Date.current.strftime("%Y-%m"), ancienne: 1)
     assert_select "[data-testid=cal-event-span]", 1
     assert_select "[data-testid=cal-band-continue]", 0
     assert_select "[data-testid=cal-band-reprend]", 0
@@ -247,7 +247,7 @@ class Calendar1331Test < ActionDispatch::IntegrationTest
   # ── ISC-1411 — les deux flèches côte à côte, à gauche du titre ──────────────
 
   test "ISC-1411 les flèches sont groupées à gauche, le titre du mois après elles" do
-    get calendar_path(view: "calendar")
+    get calendar_path(view: "calendar", ancienne: 1)
     assert_response :success
 
     corps    = response.body
@@ -264,7 +264,7 @@ class Calendar1331Test < ActionDispatch::IntegrationTest
   end
 
   test "ISC-1411 les flèches gardent leurs libellés, leurs raccourcis et leurs cibles" do
-    get calendar_path(view: "calendar", month: "2026-09")
+    get calendar_path(view: "calendar", month: "2026-09", ancienne: 1)
     assert_select "[data-testid=cal-prev][aria-label=?][data-shortcut=prev]", I18n.t("ui.cal_prev")
     assert_select "[data-testid=cal-next][aria-label=?][data-shortcut=next]", I18n.t("ui.cal_next")
     assert_select "[data-testid=cal-prev][href*=?]", "month=2026-08"
@@ -292,7 +292,7 @@ class Calendar1331Test < ActionDispatch::IntegrationTest
     end
     evenement(@collectif, titre: "Comite elargi", participants: sept)
 
-    get calendar_path(view: "calendar")
+    get calendar_path(view: "calendar", ancienne: 1)
     assert_response :success
     assert_select "[data-testid=cal-event] [data-testid=cal-event-participants]", 1
     grappe = css_select("[data-testid=cal-event] [data-testid=cal-event-participants]").first
@@ -308,7 +308,7 @@ class Calendar1331Test < ActionDispatch::IntegrationTest
     jour = Date.current == Date.current.end_of_month ? Date.current - 1 : Date.current + 1
     evenement(@collectif, titre: "Comite de pilotage", starts_at: jour.noon)
 
-    get calendar_path(view: "calendar")
+    get calendar_path(view: "calendar", ancienne: 1)
     assert_select "[data-testid=cal-event]", 1
     assert_select "[data-testid=cal-event-participants]", 0
   end
@@ -363,8 +363,8 @@ class Calendar1331Test < ActionDispatch::IntegrationTest
     2.times { |i| poser.call(i) }
     # Une passe à blanc : le premier rendu charge des choses (traductions,
     # préférences) qu'on ne veut pas compter comme un coût de mois chargé.
-    get calendar_path(view: "calendar", month: debut.strftime("%Y-%m"))
-    petit, = mesurer { get calendar_path(view: "calendar", month: debut.strftime("%Y-%m")) }
+    get calendar_path(view: "calendar", month: debut.strftime("%Y-%m"), ancienne: 1)
+    petit, = mesurer { get calendar_path(view: "calendar", month: debut.strftime("%Y-%m"), ancienne: 1) }
     assert_response :success
     assert_select "[data-testid=cal-event-participants]", 2
     assert_select "[data-testid=upcoming-group-next_week] [data-testid=upcoming-event]", 1
@@ -372,8 +372,8 @@ class Calendar1331Test < ActionDispatch::IntegrationTest
       "dès deux événements, `plus_tard` rend une ligne — sinon son préchargement sauterait et fausserait la mesure"
 
     (2...20).each { |i| poser.call(i) }
-    get calendar_path(view: "calendar", month: debut.strftime("%Y-%m"))
-    grand, sql = mesurer { get calendar_path(view: "calendar", month: debut.strftime("%Y-%m")) }
+    get calendar_path(view: "calendar", month: debut.strftime("%Y-%m"), ancienne: 1)
+    grand, sql = mesurer { get calendar_path(view: "calendar", month: debut.strftime("%Y-%m"), ancienne: 1) }
     assert_response :success
     assert_select "[data-testid=cal-event-participants]", 20,
       "les vingt puces montrent bien leurs visages — sans quoi la mesure serait vide de sens"
@@ -395,7 +395,7 @@ class Calendar1331Test < ActionDispatch::IntegrationTest
     end
     evenement(@collectif, titre: "Comite de pilotage", participants: [ @stagiaire ])
 
-    get calendar_path(view: "calendar")
+    get calendar_path(view: "calendar", ancienne: 1)
     assert_response :success
     assert_no_match(/Jordi Catala/, response.body)
     assert_select "[data-testid=cal-event-participants] span[title=?]", @stagiaire.display_name

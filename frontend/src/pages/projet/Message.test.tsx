@@ -3,6 +3,7 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-li
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { makeQueryClient, routes } from "../../app/App";
+import { projectHomeKey, type AccueilDuProjet, type OutilAccueil } from "../../api/projectHome";
 import { texteEnHtml, type MessageDuProjet } from "../../api/projectMessage";
 
 const ME = {
@@ -23,11 +24,11 @@ const DONNEES: MessageDuProjet = {
     id: 101, title: "Plantation samedi", status: "active", category: { id: 10, label: "📢 Annonce" }, auteur: JULIE,
     created_at: "2026-11-20T10:00:00Z",
     body_html: '<div class="trix-content"><p>On commence à 9 h. <a href="https://exemple.org/plan">Le plan</a></p></div>',
-    epingle: false, note_vocale: false,
+    epingle: false, note_vocale: null,
   },
   commentaires: [
-    { id: 201, auteur: JULIE, created_at: "2026-11-21T08:30:00Z", body_html: "<p>J'apporte les <strong>bêches</strong>.</p>", nature: "internal", note_vocale: false },
-    { id: 202, auteur: JULIE, created_at: "2026-11-21T08:40:00Z", body_html: null, nature: "internal", note_vocale: true },
+    { id: 201, auteur: JULIE, created_at: "2026-11-21T08:30:00Z", body_html: "<p>J'apporte les <strong>bêches</strong>.</p>", nature: "internal", note_vocale: null },
+    { id: 202, auteur: JULIE, created_at: "2026-11-21T08:40:00Z", body_html: null, nature: "internal", note_vocale: { url: "/rails/active_storage/blobs/note.webm", type: "audio/webm", taille: 2048 } },
   ],
   commentaires_clos: false,
   boosts: [{ id: 5, content: "👏", auteur: JULIE }],
@@ -64,7 +65,7 @@ function stub(depart: MessageDuProjet | number = DONNEES, { refusEcriture = null
       if (method === "GET" && controle.getEchoue && url.includes("/my/projects/")) return json({ error: { code: "boom" } }, 500);
       if (url.endsWith("/comments") && etat) {
         const texte = JSON.parse(init.body as string).body as string;
-        etat.commentaires.push({ id: 300 + etat.commentaires.length, auteur: { id: 1, name: "Léa Martin" }, created_at: "2026-11-22T09:00:00Z", body_html: texte, nature: "internal", note_vocale: false });
+        etat.commentaires.push({ id: 300 + etat.commentaires.length, auteur: { id: 1, name: "Léa Martin" }, created_at: "2026-11-22T09:00:00Z", body_html: texte, nature: "internal", note_vocale: null });
         return json({ id: 300 }, 201);
       }
       if (url.endsWith("/subscription") && etat) {
@@ -79,10 +80,10 @@ function stub(depart: MessageDuProjet | number = DONNEES, { refusEcriture = null
   return Object.assign(appels, { controle });
 }
 
-function renderPage(entree: string) {
+function renderPage(entree: string, client = makeQueryClient()) {
   const router = createMemoryRouter(routes, { initialEntries: [entree] });
   render(
-    <QueryClientProvider client={makeQueryClient()}>
+    <QueryClientProvider client={client}>
       <RouterProvider router={router} />
     </QueryClientProvider>,
   );
@@ -114,14 +115,35 @@ describe("Page d'un message", () => {
     expect(within(article).getByRole("button", { name: "Suivre ce message" })).toHaveAttribute("aria-pressed", "false");
 
     expect(screen.getByRole("link", { name: /Tableau de messages/ })).toHaveAttribute("href", "/projets/7/messages");
-    // Le lien vers l'ancienne version est toujours là : gestes d'un commentaire, notes vocales, « qui l'a lu ».
-    expect(screen.getByRole("link", { name: "Ouvrir dans l'ancienne version : modifier ou retirer un commentaire, y réagir, notes vocales, qui l'a lu, références" })).toHaveAttribute("href", "/ouvrir/recording/101");
+    // La note vocale se pose depuis le fil (FilDuRecording) : plus de lien « ancienne version » qui bouclerait.
+    expect(screen.queryByRole("link", { name: /enregistrer une note vocale sur ce message/ })).toBeNull();
 
     const fil = screen.getByRole("region", { name: "Commentaires" });
     expect(within(fil).getByText("bêches").tagName).toBe("STRONG");
     expect(within(fil).getByText("21 nov. 2026 à 09:30")).toBeInTheDocument();
 
     await waitFor(() => expect(appels.some((a) => a.url.endsWith("/recordings/101/read") && a.method === "POST" && a.hub === "3")).toBe(true));
+  });
+
+  it("l'accueil du projet déjà lu perd la pastille « nouveau » du message ouvert, sans attendre de se relire", async () => {
+    const appels = stub();
+    const client = makeQueryClient();
+    const ligne = (id: number, read: boolean) => ({ id, title: `Message ${id}`, read });
+    const outil = (id: number, kind: string, apercu: OutilAccueil["apercu"]): OutilAccueil =>
+      ({ id, kind, name: kind, description: null, racine: id, url: null, apercu });
+    const accueil = {
+      outils: [outil(72, "message_board", [ligne(101, false), ligne(102, false)]), outil(73, "todoset", [ligne(101, false)])],
+    } as unknown as AccueilDuProjet;
+    client.setQueryData(projectHomeKey(7), accueil);
+
+    renderPage("/projets/7/messages/101", client);
+    await waitFor(() => expect(appels.some((a) => a.url.endsWith("/recordings/101/read") && a.method === "POST")).toBe(true));
+    await waitFor(() => expect(client.getQueryData<AccueilDuProjet>(projectHomeKey(7))?.outils[0]?.apercu[0]?.read).toBe(true));
+    const apres = client.getQueryData<AccueilDuProjet>(projectHomeKey(7))!;
+    // Only the opened message, only in a Messages card; the home is due for a re-read.
+    expect(apres.outils[0]!.apercu[1]!.read).toBe(false);
+    expect(apres.outils[1]!.apercu[0]!.read).toBe(false);
+    expect(client.getQueryState(projectHomeKey(7))?.isInvalidated).toBe(true);
   });
 
   it("commenter : HTML échappé, hub du projet, le commentaire publié prend le focus", async () => {
@@ -160,7 +182,7 @@ describe("Page d'un message", () => {
     renderPage("/projets/7/messages/101");
     await screen.findByLabelText("Ajouter un commentaire");
     fireEvent.click(screen.getByRole("button", { name: "Commenter" }));
-    expect(await screen.findByRole("alert")).toHaveTextContent("Écris ton commentaire avant de le publier.");
+    expect(await screen.findByRole("alert")).toHaveTextContent("Écris ton commentaire ou enregistre une note vocale avant de le publier.");
     expect(appels.some((a) => a.url.endsWith("/comments"))).toBe(false);
   });
 
@@ -252,25 +274,64 @@ describe("Page d'un message", () => {
     expect(screen.getByLabelText("Ajouter un commentaire")).toHaveValue("Brouillon");
   });
 
-  it("sans note vocale, le lien vers l'ancienne version reste", async () => {
-    const sans = structuredClone(DONNEES);
-    sans.commentaires = sans.commentaires.map((c) => ({ ...c, note_vocale: false }));
-    stub(sans);
-    renderPage("/projets/7/messages/101");
-    await screen.findByRole("heading", { level: 1, name: "Plantation samedi" });
-    expect(screen.getByRole("link", { name: /^Ouvrir dans l'ancienne version : modifier ou retirer un commentaire/ })).toHaveAttribute("href", "/ouvrir/recording/101");
-  });
-
-  it("note vocale d'un commentaire : signalée", async () => {
+  it("note vocale d'un commentaire : un lecteur audio accessible, sans lien vers la v1", async () => {
     stub();
     renderPage("/projets/7/messages/101");
-    expect(await screen.findByText("Ce commentaire porte une note vocale : écoute-la dans l'ancienne version.")).toBeInTheDocument();
+    const fil = await screen.findByRole("region", { name: "Commentaires" });
+    const lecteur = within(fil).getByLabelText("Note vocale");
+    expect(lecteur.tagName).toBe("AUDIO");
+    expect(lecteur).toHaveAttribute("controls");
+    expect(lecteur).toHaveAttribute("src", "/rails/active_storage/blobs/note.webm");
+    expect(screen.queryByText(/écoute-la dans l'ancienne version/)).toBeNull();
   });
 
-  it("404 avec des ids valides : lien vers l'ancienne version", async () => {
+  it("note vocale du message : un lecteur audio sous le corps, pas de lecteur sans note", async () => {
+    stub({ ...structuredClone(DONNEES), message: { ...DONNEES.message, note_vocale: { url: "/rails/active_storage/blobs/message.webm", type: "audio/webm", taille: 4096 } } });
+    renderPage("/projets/7/messages/101");
+    const titre = await screen.findByRole("heading", { level: 1, name: "Plantation samedi" });
+    const lecteur = within(titre.closest("article")!).getByLabelText("Note vocale");
+    expect(lecteur.tagName).toBe("AUDIO");
+    expect(lecteur).toHaveAttribute("controls");
+    expect(lecteur).toHaveAttribute("src", "/rails/active_storage/blobs/message.webm");
+    cleanup();
+    stub();
+    renderPage("/projets/7/messages/101");
+    const sans = await screen.findByRole("heading", { level: 1, name: "Plantation samedi" });
+    expect(within(sans.closest("article")!).queryByLabelText("Note vocale")).toBeNull();
+  });
+
+  it("les gestes du message : épingler, archiver, corbeille ; « Modifier » seulement quand le serveur donne `edit`", async () => {
+    stub();
+    renderPage("/projets/7/messages/101");
+    const gestes = await screen.findByRole("list", { name: "Gestes sur le message" });
+    for (const nom of ["Épingler", "Archiver", "Mettre à la corbeille"]) {
+      expect(within(gestes).getByRole("button", { name: nom })).toBeInTheDocument();
+    }
+    expect(within(gestes).queryByRole("link", { name: "Modifier" })).toBeNull();
+    cleanup();
+
+    stub({ ...structuredClone(DONNEES), edit: { body_editable: true, body_source_html: "<p>On commence à 9 h.</p>", categories: [] } });
+    renderPage("/projets/7/messages/101");
+    const lien = await screen.findByRole("link", { name: "Modifier" });
+    expect(lien).toHaveAttribute("href", "/projets/7/messages/101/modifier");
+  });
+
+  it("projet en lecture seule : aucun geste du message, ni « Modifier », ni composeur", async () => {
+    stub({ ...structuredClone(DONNEES), projet: { ...DONNEES.projet, writable: false } });
+    renderPage("/projets/7/messages/101");
+    await screen.findByRole("heading", { level: 1, name: "Plantation samedi" });
+    expect(screen.queryByRole("list", { name: "Gestes sur le message" })).toBeNull();
+    expect(screen.queryByRole("link", { name: "Modifier" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Mettre à la corbeille" })).toBeNull();
+    expect(screen.queryByLabelText("Ajouter un commentaire")).toBeNull();
+  });
+
+  it("404 avec des ids valides : retour aux messages et corbeille, jamais la v1", async () => {
     stub(404);
     renderPage("/projets/7/messages/999");
-    expect(await screen.findByRole("link", { name: "Ouvrir dans l'ancienne version" })).toHaveAttribute("href", "/ouvrir/recording/999");
+    expect(await screen.findByRole("link", { name: "la corbeille du projet" })).toHaveAttribute("href", "/projets/7/corbeille");
+    expect(screen.getByRole("link", { name: "Voir les messages du projet" })).toHaveAttribute("href", "/projets/7/messages");
+    expect(screen.queryByRole("link", { name: /ancienne version/ })).toBeNull();
   });
 });
 

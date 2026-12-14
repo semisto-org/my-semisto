@@ -39,7 +39,7 @@ class MySemistoAuthTest < ActionDispatch::IntegrationTest
 
   test "the dedicated host serves the dashboard at / (guarded → portal login)" do
     on_dedicated_host!
-    get "/"
+    get root_path(ancienne: 1)
     assert_response :redirect
     assert_match %r{/login\z}, response.location
   end
@@ -104,12 +104,11 @@ class MySemistoAuthTest < ActionDispatch::IntegrationTest
   end
 
   # ── Vérification du lien (ISC-210.6) ───────────────────────────────────────
-  test "a valid token signs in and lands on the dashboard" do
+  test "a valid token signs in and lands on the dashboard, which is the member home of the app" do
     sign_in_portal
     assert_redirected_to "/my"
     follow_redirect!
-    assert_response :success
-    assert_select "#accueil-salut", text: /#{@member.name.split.first}/
+    assert_redirected_to "/app/member"
   end
 
   test "a valid token honours a safe redirect param" do
@@ -157,6 +156,8 @@ class MySemistoAuthTest < ActionDispatch::IntegrationTest
                  .generate({ member_id: @member.id }, purpose: :member_impersonation, expires_in: 5.minutes)
     get "/my/auth/verify", params: { token: token }
     assert_redirected_to "/my"
+    get "/my"
+    assert_response :success # la prise d'identité reste sur la page v1 du membre
   end
 
   test "open-redirect targets fall back to the portal root" do
@@ -195,13 +196,18 @@ class MySemistoAuthTest < ActionDispatch::IntegrationTest
   test "on the dedicated host an app session changes nothing: portal login" do
     sign_in_as users(:one)
     on_dedicated_host!
-    get "/"
+    get root_path(ancienne: 1)
     assert_redirected_to "/login"
   end
 
-  test "a portal cookie does NOT authenticate the internal API" do
+  # 2026-12-09 : la session du portail ouvre l'API de l'ESPACE MEMBRE (voir
+  # api_member_session_test), jamais l'API d'équipe : refus nommé, pas une session.
+  test "a portal cookie does NOT open the internal (team) API" do
     sign_in_portal # pose le cookie du portail
     get "/api/v1/members" # sans Bearer
+    assert_response :forbidden
+    assert_equal "member_session_only", JSON.parse(response.body).dig("error", "code")
+    get "/api/v1/members", headers: { "Authorization" => "Bearer faux" }
     assert_response :unauthorized
   end
 
@@ -209,7 +215,7 @@ class MySemistoAuthTest < ActionDispatch::IntegrationTest
   test "logout without an app session purges the portal cookie" do
     sign_in_portal
     get "/my"
-    assert_response :success
+    assert_redirected_to "/app/member" # la session est ouverte : l'accueil, pas la porte
 
     delete "/my/logout"
     assert_redirected_to "/my/login"
@@ -255,7 +261,7 @@ class MySemistoAuthTest < ActionDispatch::IntegrationTest
   test "the authenticated shell renders the nav with a disabled Semos entry" do
     on_dedicated_host!
     get "/auth/verify", params: { token: MySemisto::Token.login_link(@member) }
-    get "/"
+    get root_path(ancienne: 1)
     assert_response :success
     body = response.body
     assert_match I18n.t("my_semisto.nav.home"), body

@@ -10,7 +10,16 @@ class VaultsController < ApplicationController
   # Docs & Files (art. 1069). Le chargement vit dans `VaultScreen`, que la
   # lentille Academy partage (`Academio::DocumentsController`).
   def show
-    charger_ecran_du_coffre(visible_recording!("Vault", params[:id]))
+    vault = visible_recording!("Vault", params[:id])
+    # PR « racines d'outil » : la racine d'un coffre et ses dossiers sont l'écran React ; la v1 reste servie en `?ancienne=1`
+    # (sondes, bancs), pour un dossier que l'écran React ne lit pas (corbeille, hors coffre visible), une session Academy,
+    # un gabarit, un outil éteint, la prise d'identité et un cadre Turbo (le filtre vivant, l'aperçu d'un dossier).
+    tri = VaultOrdering.normalize(params[:sort])
+    type = params[:type] if VaultScreen::TYPES.include?(params[:type])
+    extension = params[:file_type].to_s.downcase[/\A[a-z0-9]{1,12}\z/]
+    return if redirige_coffre_vers_react(vault, sort: (tri unless tri == VaultOrdering::DEFAULT), type: type, file_type: extension)
+
+    charger_ecran_du_coffre(vault)
   end
 
   # V4 — le contenu d'un dossier SANS quitter la liste.
@@ -46,6 +55,10 @@ class VaultsController < ApplicationController
   # l'archive prête. Isolation hub : un coffre d'un autre hub est introuvable → 404.
   def download
     vault = visible_recording!("Vault", params[:id])
+    # L'écriture se vérifie AVANT de toucher à l'archive : un lecteur recevrait le 403 de `update!`
+    # APRÈS avoir détruit l'archive partagée de tous.
+    return refuser_lecture_seule unless vault.bucket&.writable_by?(Current.user)
+
     # ISC-158 — l'archive précédente part AVANT la reconstruction : la garder
     # afficherait un lien « prête » qui pointe la version d'hier pendant tout le
     # temps de la nouvelle. On horodate la demande, ce qui donne à la page de

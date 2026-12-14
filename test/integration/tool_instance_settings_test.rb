@@ -32,7 +32,7 @@ class ToolInstanceSettingsTest < ActionDispatch::IntegrationTest
     assert_redirected_to edit_project_path(@project, anchor: "project-tabs-settings")
     assert_equal "Le tableau des annonces", @board.reload.name
 
-    get project_path(@project)
+    get project_path(@project, ancienne: 1)
     assert_match "Le tableau des annonces", response.body
 
     # Le nom par défaut du hub n'a pas bougé — c'est un override LOCAL.
@@ -66,7 +66,7 @@ class ToolInstanceSettingsTest < ActionDispatch::IntegrationTest
   end
 
   test "les réglages du projet mènent aux réglages de chaque instance" do
-    get edit_project_path(@project)
+    get edit_project_path(@project, ancienne: 1)
     assert_response :success
     lien = css_select("[data-testid=tool-settings-#{@board.id}]").sole
     assert_equal edit_project_tool_path(@project, @board), lien["href"]
@@ -153,14 +153,14 @@ class ToolInstanceSettingsTest < ActionDispatch::IntegrationTest
     assert_equal "https://exemple.test/b", lien.url
     assert_equal "Les devis 2026.", lien.description
 
-    get project_path(@project)
+    get project_path(@project, ancienne: 1)
     assert_select "a[data-testid=project-tab-#{lien.id}][title=?]", "Les devis 2026.", text: /Drive Semisto/
   end
 
   test "la ligne d'un lien externe, dans les réglages, mène à ses réglages" do
     lien = @project.install_tool!(kind: "external_link", name: "Drive", url: "https://exemple.test/a", creator: @user)
 
-    get edit_project_path(@project)
+    get edit_project_path(@project, ancienne: 1)
     assert_response :success
     assert_select "[data-testid=tool-settings-#{lien.id}][href=?]", edit_project_tool_path(@project, lien)
   end

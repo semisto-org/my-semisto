@@ -4,6 +4,7 @@ require "application_system_test_case"
 # (avec « Proposé par Semisto »), une annonce « pas encore validée », et la
 # publication par le formulaire (unité, stock et commune qui se cachent).
 class MarketplaceSystemTest < ApplicationSystemTestCase
+  include PortailEnBancSysteme
   setup do
     admin = users(:one)
     @hub = admin.memberships.order(:created_at, :id).first.hub

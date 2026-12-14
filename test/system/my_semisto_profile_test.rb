@@ -5,6 +5,7 @@ require "application_system_test_case"
 # navigateur : toggle annuaire optimiste (le texte change) et ajout d'un tag au
 # clavier. Nominatim n'est PAS appelé (coordonnées seedées via les champs cachés).
 class MySemistoProfileTest < ApplicationSystemTestCase
+  include PortailEnBancSysteme
   setup do
     @member = Member.create!(
       email: "jeanne.portail@example.com", name: "Jeanne Roux", locale: "fr",
@@ -31,7 +32,7 @@ class MySemistoProfileTest < ApplicationSystemTestCase
 
   test "the profile screen renders filled, captures, and its toggle and tags work" do
     sign_in_portal
-    visit my_semisto_profile_path
+    visit my_semisto_profile_path(ancienne: 1)
 
     # Rendu rempli : titre, avatar initiales, position enregistrée, 3 compétences.
     assert_text I18n.t("my_semisto.profile.title")

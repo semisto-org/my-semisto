@@ -6,7 +6,9 @@ module Api
     # et tag, les idées les plus récemment modifiées d'abord. La garde est celle de la
     # lentille v1 : le scope `academio` d'`Api::V1::Academio::BaseController`, relu à
     # chaque requête. Les gestes passent par les routes qui existent déjà
-    # (`DELETE /academio/ideas/{id}`, `POST /academio/ideas/{id}/promote`).
+    # (`POST`, `PATCH` et `DELETE /academio/ideas`, `POST /academio/ideas/{id}/promote`).
+    # `nouvelle` et `show` lisent le formulaire d'une idée (noter, modifier) : l'idée
+    # d'un autre hub n'existe pas, 404.
     class MyAcademyIdeesController < Academio::BaseController
       def index
         notes = Current.hub.idea_notes
@@ -26,6 +28,22 @@ module Api
           AcademyIdeesResource::Page.new(idees: idees, total: notes.count, q: q, categories: categories, tags: tags,
                                          categorie: categorie, tag: tag)
         ).serialize
+      end
+
+      def nouvelle
+        render json: formulaire(nil)
+      end
+
+      def show
+        render json: formulaire(Current.hub.idea_notes.find(params[:id]))
+      end
+
+      private
+
+      def formulaire(idee)
+        notes = Current.hub.idea_notes
+        page = AcademyIdeeResource::Page.new(idee: idee, categories: notes.categories_employees, tags: notes.tags_employes)
+        AcademyIdeeResource.new(page).serialize
       end
     end
   end

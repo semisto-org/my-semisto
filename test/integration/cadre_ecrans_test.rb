@@ -45,34 +45,35 @@ class CadreEcransTest < ActionDispatch::IntegrationTest
   end
 
   test "dans le cadre, la liste des projets et la page d'un projet replient l'en-tête" do
-    get root_path
+    get root_path(ancienne: 1)
     assert_select "header[data-tn-entete=shell].lg\\:hidden", 1
     assert_select "[data-testid=cadre-services]", 1
 
     projet = Project.create!(hub: @hub, name: "Chantier du cadre", kind: "circle", creator: @michael)
-    get project_path(projet)
+    get project_path(projet, ancienne: 1)
     assert_response :success
     assert_select "header[data-tn-entete=shell].lg\\:hidden", 1
     assert_select "[data-testid=cadre-services]", 1
   end
 
   test "dans le cadre, le calendrier du hub replie l'en-tête" do
-    get calendar_path
+    get calendar_path(ancienne: 1)
     assert_response :success
     assert_select "header[data-tn-entete=shell].lg\\:hidden", 1
     assert_select "[data-testid=cadre-services]", 1
   end
 
   test "dans le cadre, Mes heures replie l'en-tête" do
-    get my_timesheets_path
+    get my_timesheets_path(ancienne: 1)
     assert_response :success
     assert_select "header[data-tn-entete=shell].lg\\:hidden", 1
     assert_select "[data-testid=cadre-services]", 1
   end
 
+  # Les Documents d'Academy (le coffre du pôle) mènent à React ; leur page v1, lue en `?ancienne=1`, porte le layout des lentilles.
   test "dans le cadre, l'Academy (layout des lentilles) replie l'en-tête" do
     InterfaceGrant.find_or_create_by!(user: @michael, interface: "academio", hub: @hub)
-    get academio_activities_path
+    get academio_documents_path(ancienne: 1)
     assert_response :success
     assert_select "header[data-tn-entete=shell].lg\\:hidden", 1
     assert_select "[data-testid=cadre-services]", 1
@@ -87,13 +88,14 @@ class CadreEcransTest < ActionDispatch::IntegrationTest
 
   test "dans le cadre, la Gestion (Contacts, Réseau) replie l'en-tête" do
     %w[contacto].each { |i| InterfaceGrant.find_or_create_by!(user: @michael, interface: i, hub: @hub) }
-    # Réseau : la liste des savoirs est en React ; l'édition d'un savoir reste un écran v1.
+    # Réseau : la liste des savoirs est en React ; la page d'édition d'un savoir reste servie en v1, pour que la lentille ait une page à mesurer.
     savoir = NovaSkill.create!(hub: nil, title: "Savoir de sonde", body: "<p>Un savoir.</p>")
-    [ contacto_contacts_path, edit_network_nova_skill_path(savoir) ].each do |chemin|
+    contact = @hub.contacts.create!(kind: "person", first_name: "Léa", last_name: "Sonde")
+    [ edit_contacto_contact_path(contact, ancienne: 1), edit_network_nova_skill_path(savoir, ancienne: 1) ].each do |chemin|
       get chemin
       follow_redirect! if response.redirect?
       assert_response :success, chemin
-      assert request.path.start_with?(chemin), "#{chemin} → #{request.path}"
+      assert request.path.start_with?(chemin.split("?").first), "#{chemin} → #{request.path}"
       assert_select "header[data-tn-entete=shell].lg\\:hidden", 1
       assert_select "[data-testid=cadre-services]", 1
     end
@@ -104,7 +106,7 @@ class CadreEcransTest < ActionDispatch::IntegrationTest
   test "dans le cadre, Administratif replie l'en-tête et porte ses services en haut" do
     InterfaceGrant.find_or_create_by!(user: @michael, interface: "administratio", hub: @hub)
     # La racine mène à l'accueil v2 ; un écran v1 de la lentille porte le cadre.
-    get administratio_caisse_path
+    get administratio_deadlines_path(ancienne: 1)
     assert_response :success
     assert_select "header[data-tn-entete=shell].lg\\:hidden", 1
     assert_select "[data-testid=administratio-barre-haut] [data-testid=cadre-recherche]", 1
@@ -119,18 +121,19 @@ class CadreEcransTest < ActionDispatch::IntegrationTest
       get chemin
       follow_redirect! if response.redirect?
       assert_response :success, chemin
-      assert request.path.start_with?(chemin), "#{chemin} → #{request.path}"
+      assert request.path.start_with?(chemin.split("?").first), "#{chemin} → #{request.path}"
       assert_select "header[data-tn-entete=shell].lg\\:hidden", 1
       assert_select "[data-testid=cadre-services]", 1
     end
   end
 
   test "dans le cadre, le reste suit : Activité, Réglages du hub, rapports, Mes tâches" do
-    [ activity_feed_path, hub_settings_root_path, reports_path, my_tasks_path ].each do |chemin|
+    # Les rapports et les réglages du hub sont des écrans React, comme Mes tâches : leur page v1 se lit en `?ancienne=1`, que mesurent les sondes.
+    [ activity_feed_path, hub_settings_root_path(ancienne: 1), reports_path(ancienne: 1), my_tasks_path(ancienne: 1) ].each do |chemin|
       get chemin
       follow_redirect! if response.redirect?
       assert_response :success, chemin
-      assert request.path.start_with?(chemin), "#{chemin} → #{request.path}"
+      assert request.path.start_with?(chemin.split("?").first), "#{chemin} → #{request.path}"
       assert_select "header[data-tn-entete=shell].lg\\:hidden", 1
       assert_select "[data-testid=cadre-services]", 1
     end
@@ -146,7 +149,7 @@ class CadreEcransTest < ActionDispatch::IntegrationTest
   end
 
   test "avec le cadre, la My Bar couvre toute la largeur, barre latérale comprise" do
-    get root_path
+    get root_path(ancienne: 1)
     assert_select "[data-testid=cadre]", 1
     assert_select "footer.tn-my-bar.inset-x-0", 1
     assert_select "footer.tn-my-bar.tn-cadre-decale", 0

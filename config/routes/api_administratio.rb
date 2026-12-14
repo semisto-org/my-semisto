@@ -141,5 +141,5 @@ end
 
 # Adminland — « Merge people » (#549), admin du hub.
 namespace :adminland do
-  resources :people_merges, only: %i[create]
+  resources :people_merges, only: %i[index create]
 end

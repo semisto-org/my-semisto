@@ -13,7 +13,7 @@ class MyBarAvatarRingTest < ApplicationSystemTestCase
 
   test "le liseré blanc de l'avatar suit le cercle, sans encadré carré" do
     page.driver.browser.manage.window.resize_to(*DESKTOP)
-    visit root_path
+    visit root_path(ancienne: 1)
     style = sur_le_noeud_vivant!("lire le style de l'avatar") do
       boite = find("[data-testid=my-bar-moi] > span[title]", match: :first)
       page.evaluate_script(<<~JS, boite)

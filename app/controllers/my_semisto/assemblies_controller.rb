@@ -10,7 +10,9 @@ module MySemisto
     before_action :require_asbl_member!
     def show
       @assembly = accessible_assembly(params[:id])
-      head :not_found if @assembly.nil?
+      return head :not_found if @assembly.nil?
+
+      redirige_vers_react(id: @assembly.id)
     end
 
     private

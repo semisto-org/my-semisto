@@ -24,7 +24,7 @@ class TodolistMoveShotTest < ApplicationSystemTestCase
   test "le menu d'en-tête et la carte de déplacement d'une liste" do
     sign_in_as @user
 
-    visit todoset_path(@todoset)
+    visit todoset_path(@todoset, ancienne: 1)
     assert_text "Préparation du terrain"
     # Le grip vit à `opacity-0` jusqu'au survol de l'en-tête (comme chez eux) :
     # sans le survol, Selenium ne le tient pas pour affiché.
@@ -38,7 +38,7 @@ class TodolistMoveShotTest < ApplicationSystemTestCase
     assert_selector "[data-testid=todolist-menu-move]"
     screenshot_responsive("647-todolist-menu")
 
-    visit todoset_path(@todoset, deplacement_liste: @liste.id)
+    visit todoset_path(@todoset, deplacement_liste: @liste.id, ancienne: 1)
     assert_selector "[data-testid=todolist-move-form]"
     assert_text "Déplacer cette liste"
     screenshot_fullpage("647-todolist-move")

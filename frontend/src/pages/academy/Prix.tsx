@@ -65,19 +65,19 @@ export function Prix() {
     <div className="flex max-w-[1280px] flex-col gap-6 pb-10">
       <FilSession id={id} nom={page.data?.entete.session.nom} page="Prix" parent={{ libelle: "Réglages", vers: `/academy/sessions/${id}/reglages` }} />
       {page.isPending && page.fetchStatus !== "idle" ? (
-        <p role="status" className="m-0 text-loam-500">
+        <p role="status" className="m-0 text-texte-discret">
           Chargement du prix…
         </p>
       ) : introuvable || !page.data ? (
         page.isError && !introuvable ? (
           <div role="alert" className="flex flex-wrap items-center gap-3">
             <p className="m-0">Impossible de charger le prix.</p>
-            <button type="button" onClick={() => void page.refetch()} className={`${bouton} bg-brand-600 text-white`}>
+            <button type="button" onClick={() => void page.refetch()} className={`${bouton} bg-encre text-white`}>
               Réessayer
             </button>
           </div>
         ) : (
-          <p className="m-0 text-loam-700">Cette session est introuvable, ou tu n'y as pas accès.</p>
+          <p className="m-0 text-encre-douce">Cette session est introuvable, ou tu n'y as pas accès.</p>
         )
       ) : (
         <>
@@ -191,7 +191,7 @@ function BlocPrix({ page, occupe, agir, refus, ok }: { page: PagePrix; occupe: b
   };
   return (
     <Bloc id="prix-base" titre="Prix">
-      {!page.base && <p className="m-0 text-loam-700">Pas encore de prix</p>}
+      {!page.base && <p className="m-0 text-encre-douce">Pas encore de prix</p>}
       <form onSubmit={envoyer} noValidate className="grid gap-3 sm:grid-cols-3">
         <Champ id="prix-prix" libelle="Prix (€)" inputMode="decimal" valeur={prix} onChange={corriger("prix-prix", setPrix)} erreur={erreurs["prix-prix"]} />
         <Champ
@@ -347,7 +347,7 @@ function FormTarif({
             {libelleBouton}
           </button>
           {onAnnuler && (
-            <button type="button" onClick={onAnnuler} className={`${bouton} text-loam-700 hover:bg-loam-100`}>
+            <button type="button" onClick={onAnnuler} className={`${bouton} text-encre-douce hover:bg-survol-liste`}>
               Annuler
             </button>
           )}
@@ -371,7 +371,7 @@ function LigneTarif({ tarif, occupe, agir, echos }: { tarif: AutreTarif; occupe:
   }, [confirme, question]);
 
   const supprimer = tarif.suppression ? (
-    <p className="m-0 text-sm text-loam-600" data-testid="suppression-bloquee">
+    <p className="m-0 text-sm text-texte-discret" data-testid="suppression-bloquee">
       {tarif.suppression}
     </p>
   ) : (
@@ -383,7 +383,7 @@ function LigneTarif({ tarif, occupe, agir, echos }: { tarif: AutreTarif; occupe:
   );
 
   return (
-    <li className="flex flex-col gap-3 rounded-xl border border-loam-200 p-3" aria-label={tarif.libelle}>
+    <li className="flex flex-col gap-3 rounded-xl border border-encre/10 p-3" aria-label={tarif.libelle}>
       <FormTarif
         tarif={tarif}
         occupe={occupe}
@@ -394,8 +394,8 @@ function LigneTarif({ tarif, occupe, agir, echos }: { tarif: AutreTarif; occupe:
         apresBouton={supprimer}
       />
       {confirme && (
-        <div className="flex flex-wrap items-center gap-3 rounded-lg bg-danger-50 p-3">
-          <p id={question} tabIndex={-1} className="m-0 min-w-0 text-sm font-semibold text-danger-700 outline-none">
+        <div className="flex flex-wrap items-center gap-3 rounded-lg bg-tuile-rose p-3">
+          <p id={question} tabIndex={-1} className="m-0 min-w-0 text-sm font-semibold text-alerte outline-none">
             Supprimer le tarif « {tarif.libelle} » ? Il ira dans la corbeille du projet.
           </p>
           <div className="flex flex-wrap gap-2">
@@ -421,7 +421,7 @@ function LigneTarif({ tarif, occupe, agir, echos }: { tarif: AutreTarif; occupe:
                 setConfirme(false);
                 requestAnimationFrame(() => document.getElementById(declencheur)?.focus());
               }}
-              className={`${bouton} text-loam-700 hover:bg-loam-100`}
+              className={`${bouton} text-encre-douce hover:bg-survol-liste`}
             >
               Annuler
             </button>

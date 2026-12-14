@@ -40,13 +40,13 @@ class CalendarAgendaVisualParityTest < ActionDispatch::IntegrationTest
   # ── Le défaut : la grille, pas l'agenda (divergence #769) ──────────────────
 
   test "le calendrier général a le même défaut, pas le sien" do
-    get calendar_path
+    get calendar_path(ancienne: 1)
 
     assert_select "[data-testid=calendar-grid]", 1,
       "un seul défaut pour les deux calendriers (CalendarBands::DEFAULT_CALENDAR_VIEW)"
     assert_select "[data-testid=calendar-agenda]", 0
 
-    get calendar_path(view: "agenda")
+    get calendar_path(view: "agenda", ancienne: 1)
 
     assert_select "[data-testid=calendar-agenda]", 1
     assert_select "[data-testid=calendar-grid]", 0
@@ -60,7 +60,7 @@ class CalendarAgendaVisualParityTest < ActionDispatch::IntegrationTest
     attendu = CalendarBands::DEFAULT_CALENDAR_VIEW
     grille  = attendu == "calendar"
 
-    get calendar_path
+    get calendar_path(ancienne: 1)
     assert_select "[data-testid=calendar-grid]", grille ? 1 : 0
     assert_select "[data-testid=calendar-agenda]", grille ? 0 : 1
   end
@@ -68,7 +68,7 @@ class CalendarAgendaVisualParityTest < ActionDispatch::IntegrationTest
   # La liste blanche tient : une vue inconnue retombe sur le DÉFAUT, elle ne
   # rend pas du vide.
   test "une vue inconnue retombe sur le défaut" do
-    get calendar_path(view: "zorglub")
+    get calendar_path(view: "zorglub", ancienne: 1)
     assert_select "[data-testid=calendar-grid]", 1
     assert_select "[data-testid=calendar-agenda]", 0
   end
@@ -77,7 +77,7 @@ class CalendarAgendaVisualParityTest < ActionDispatch::IntegrationTest
   # bouton « Agenda » doit POSER `view=agenda` : depuis que le défaut est la
   # grille, un lien qui retire le paramètre ramène là d'où l'on vient.
   test "la bascule montre Calendrier sélectionné sans qu'on ait rien demandé" do
-    get calendar_path
+    get calendar_path(ancienne: 1)
 
     assert_select "[data-testid=view-calendar][aria-selected=true]", 1
     assert_select "[data-testid=view-agenda][aria-selected=false]", 1
@@ -90,7 +90,7 @@ class CalendarAgendaVisualParityTest < ActionDispatch::IntegrationTest
   # ramène bien à la grille. Les deux calendriers, parce que ce sont deux vues
   # distinctes qui construisent chacune leurs `href`.
   test "depuis l'agenda, le bouton Calendrier ramène à la grille" do
-    [ [ calendar_path(view: "agenda"), "calendar-grid" ] ].each do |chemin, grille|
+    [ [ calendar_path(view: "agenda", ancienne: 1), "calendar-grid" ] ].each do |chemin, grille|
       get chemin
       assert_select "[data-testid=view-agenda][aria-selected=true]", 1
       lien = css_select("[data-testid=view-calendar]").first
@@ -111,7 +111,7 @@ class CalendarAgendaVisualParityTest < ActionDispatch::IntegrationTest
   # §12 : le SEUL séparateur de l'agenda est le `border-top` de la ligne de jour.
   # Le nôtre empilait un `rounded-xl border border-loam-200 bg-white` par-dessus.
   test "l'agenda n'a pas de cadre" do
-    get calendar_path(view: "agenda", month: @demain.strftime("%Y-%m"))
+    get calendar_path(view: "agenda", month: @demain.strftime("%Y-%m"), ancienne: 1)
 
     conteneur = css_select("[data-testid=calendar-agenda]").first
     classes = conteneur["class"].to_s

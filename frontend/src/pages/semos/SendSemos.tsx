@@ -15,14 +15,14 @@ import { montant } from "../../lib/semos";
 // l'envoi, retour à « Mes Semos » avec le message de la v1.
 
 const bouton =
-  "inline-flex min-h-11 items-center justify-center rounded-lg px-4 text-[15px] font-bold focus-visible:outline-2 focus-visible:outline-brand-600";
-const carte = "rounded-2xl border border-loam-900/10 bg-white p-5 shadow-sm";
-const lien = "inline-flex min-h-11 items-center font-bold text-brand-700 underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-brand-600";
+  "inline-flex min-h-11 items-center justify-center rounded-full px-4 text-[15px] font-bold focus-visible:outline-2 focus-visible:outline-prune";
+const carte = "rounded-2xl border border-encre/10 bg-white p-5 shadow-sm";
+const lien = "inline-flex min-h-11 items-center font-bold text-prune underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-prune";
 const champ =
-  "min-h-11 w-full min-w-0 rounded-lg border border-loam-400 bg-white px-3 text-[15px] text-loam-900 placeholder:text-loam-500 focus-visible:outline-2 focus-visible:outline-brand-600 aria-[invalid=true]:border-danger-600";
-const etiquette = "text-sm font-bold text-loam-800";
-const aide = "m-0 mt-0.5 text-xs text-loam-600";
-const erreurChamp = "m-0 mt-1 text-sm font-semibold text-danger-700";
+  "min-h-11 w-full min-w-0 rounded-lg border border-filet-champ bg-white px-3 text-[15px] text-encre placeholder:text-texte-discret focus-visible:outline-2 focus-visible:outline-prune aria-[invalid=true]:border-alerte";
+const etiquette = "text-sm font-bold text-encre";
+const aide = "m-0 mt-0.5 text-xs text-texte-discret";
+const erreurChamp = "m-0 mt-1 text-sm font-semibold text-alerte";
 
 type Field = "recipient" | "amount" | "memo" | "confirm" | "form";
 type Problem = { field: Field; text: string; n: number };
@@ -45,23 +45,23 @@ export function SendSemos() {
         </Link>
       </p>
       <header className="flex flex-col gap-1">
-        <h1 ref={title} tabIndex={-1} className="m-0 text-[clamp(2rem,6vw,2.9rem)] font-black leading-tight text-brand-600 focus:outline-none">
+        <h1 ref={title} tabIndex={-1} className="m-0 text-[clamp(2rem,6vw,2.9rem)] font-black leading-tight text-encre focus:outline-none">
           Envoyer des Semos
         </h1>
-        <p className="m-0 text-loam-700">Payer un autre membre pour un service lié aux plantes</p>
+        <p className="m-0 text-encre-douce">Payer un autre membre pour un service lié aux plantes</p>
       </header>
 
       {form.isPending ? (
-        <p role="status" className="m-0 text-loam-600">
+        <p role="status" className="m-0 text-texte-discret">
           Chargement…
         </p>
       ) : reserved ? (
-        <p className={`${carte} m-0 text-loam-700`}>Cet espace est réservé aux membres de l'association.</p>
+        <p className={`${carte} m-0 text-encre-douce`}>Cet espace est réservé aux membres de l'association.</p>
       ) : noWallet ? (
         <section className={`${carte} flex flex-col gap-3`} data-testid="semos-transfer-no-wallet">
-          <p className="m-0 text-loam-700">Pour envoyer des Semos, active d'abord ton portefeuille.</p>
+          <p className="m-0 text-encre-douce">Pour envoyer des Semos, active d'abord ton portefeuille.</p>
           <p className="m-0">
-            <Link to="/semos" className={`${bouton} bg-brand-600 text-white no-underline`}>
+            <Link to="/semos" className={`${bouton} bg-encre text-white no-underline`}>
               Aller à Mes Semos
             </Link>
           </p>
@@ -69,7 +69,7 @@ export function SendSemos() {
       ) : form.isError || !form.data ? (
         <div role="alert" className="flex flex-wrap items-center gap-3">
           <p className="m-0">Impossible de charger le formulaire d'envoi.</p>
-          <button type="button" onClick={() => void form.refetch().finally(() => title.current?.focus())} className={`${bouton} bg-brand-600 text-white`}>
+          <button type="button" onClick={() => void form.refetch().finally(() => title.current?.focus())} className={`${bouton} bg-encre text-white`}>
             Réessayer
           </button>
         </div>
@@ -89,16 +89,16 @@ export function SendSemos() {
 function Content({ d }: { d: SemosTransferForm }) {
   return (
     <>
-      <p className="m-0 text-sm text-loam-700" data-testid="semos-transfer-spendable">
+      <p className="m-0 text-sm text-encre-douce" data-testid="semos-transfer-spendable">
         Ton solde : {montant(d.balance_cents)} Semos. Avec le découvert, tu peux envoyer jusqu'à {montant(d.spendable_cents)} Semos.
       </p>
       {d.status !== "active" ? (
         <section className={carte}>
-          <p className="m-0 text-sm font-semibold text-loam-700">Ton portefeuille est gelé : il ne peut pas envoyer de Semos.</p>
+          <p className="m-0 text-sm font-semibold text-encre-douce">Ton portefeuille est gelé : il ne peut pas envoyer de Semos.</p>
         </section>
       ) : d.recipients.length === 0 ? (
         <section className={carte} data-testid="semos-transfer-empty">
-          <p className="m-0 text-sm text-loam-700">
+          <p className="m-0 text-sm text-encre-douce">
             Personne d'autre n'a encore ouvert son portefeuille parmi les membres de l'annuaire. Dès que quelqu'un le fait, tu pourras lui envoyer des Semos.
           </p>
         </section>
@@ -261,13 +261,13 @@ function TransferForm({ d }: { d: SemosTransferForm }) {
       </div>
 
       {recipient && cents !== null && (
-        <p className="m-0 rounded-xl bg-humus-50 px-4 py-3 text-sm font-semibold text-loam-800" data-testid="semos-transfer-recap">
+        <p className="m-0 rounded-xl bg-tuile-ble px-4 py-3 text-sm font-semibold text-encre" data-testid="semos-transfer-recap">
           Tu envoies {montant(cents)} Semos à {recipient.name}.
         </p>
       )}
 
       <div>
-        <label className="flex min-h-11 items-start gap-3 text-sm text-loam-800">
+        <label className="flex min-h-11 items-start gap-3 text-sm text-encre">
           <input
             ref={refs.confirm}
             type="checkbox"
@@ -278,7 +278,7 @@ function TransferForm({ d }: { d: SemosTransferForm }) {
             }}
             aria-invalid={problem?.field === "confirm" || undefined}
             aria-describedby={describedBy("confirm")}
-            className="mt-0.5 h-5 w-5 flex-none accent-brand-600"
+            className="mt-0.5 h-5 w-5 flex-none accent-prune"
           />
           <span>Je confirme l'envoi : les Semos partent tout de suite et c'est définitif. Seule la personne qui les reçoit peut me les renvoyer.</span>
         </label>
@@ -290,7 +290,7 @@ function TransferForm({ d }: { d: SemosTransferForm }) {
       </div>
 
       {errorFor("form") && (
-        <p key={problem?.n} ref={refs.form} tabIndex={-1} role="alert" className="m-0 font-semibold text-danger-700 focus:outline-none">
+        <p key={problem?.n} ref={refs.form} tabIndex={-1} role="alert" className="m-0 font-semibold text-alerte focus:outline-none">
           {errorFor("form")}
         </p>
       )}
@@ -303,7 +303,7 @@ function TransferForm({ d }: { d: SemosTransferForm }) {
       </p>
 
       <p className="m-0">
-        <button type="submit" aria-disabled={send.isPending || undefined} className={`${bouton} bg-brand-600 text-white aria-disabled:cursor-wait aria-disabled:opacity-70`}>
+        <button type="submit" aria-disabled={send.isPending || undefined} className={`${bouton} bg-encre text-white aria-disabled:cursor-wait aria-disabled:opacity-70`}>
           {send.isPending ? "Envoi en cours…" : "Envoyer"}
         </button>
       </p>
@@ -326,7 +326,7 @@ function RecipientCard({
 }) {
   return (
     <label
-      className="flex min-h-11 cursor-pointer items-center gap-3 rounded-xl border border-loam-200 bg-white p-3 has-[:checked]:border-feuille-500 has-[:checked]:bg-feuille-50 has-[:checked]:ring-1 has-[:checked]:ring-inset has-[:checked]:ring-feuille-500 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-brand-600"
+      className="flex min-h-11 cursor-pointer items-center gap-3 rounded-xl border border-encre/10 bg-white p-3 has-[:checked]:border-prune has-[:checked]:bg-tuile-lavande has-[:checked]:ring-1 has-[:checked]:ring-inset has-[:checked]:ring-prune has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-prune"
       data-testid="semos-transfer-recipient"
     >
       <input
@@ -344,8 +344,8 @@ function RecipientCard({
         {r.avatar_url ? <img src={r.avatar_url} alt="" className="h-full w-full object-cover" /> : r.initials}
       </span>
       <span className="min-w-0">
-        <span className="block font-semibold text-loam-900 [overflow-wrap:anywhere]">{r.name}</span>
-        {r.city && <span className="block text-xs text-loam-600 [overflow-wrap:anywhere]">{r.city}</span>}
+        <span className="block font-semibold text-encre [overflow-wrap:anywhere]">{r.name}</span>
+        {r.city && <span className="block text-xs text-texte-discret [overflow-wrap:anywhere]">{r.city}</span>}
       </span>
     </label>
   );

@@ -27,9 +27,9 @@ page.on("console", (m) => { if (m.type() === "error") errors.push(m.text()) })
 await login(page)
 
 const shots = [
-  ["calendar", "/calendar"],
-  ["calendar-events-tasks", "/calendar?show=events_tasks&scope=everyone"],
-  ["calendar-new", "/calendar/new"],
+  ["calendar", "/calendar?ancienne=1"],
+  ["calendar-events-tasks", "/calendar?show=events_tasks&scope=everyone&ancienne=1"],
+  ["calendar-new", "/calendar/new?ancienne=1"],
   ["my-events", "/my/events"],
 ]
 for (const [name, path] of shots) {
@@ -42,7 +42,7 @@ await desktop.close()
 const mobile = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 })
 const mp = await mobile.newPage()
 await login(mp)
-await mp.goto(`${BASE}/calendar`, { waitUntil: "networkidle" })
+await mp.goto(`${BASE}/calendar?ancienne=1`, { waitUntil: "networkidle" })
 await mp.waitForTimeout(400)
 await mp.screenshot({ path: `${OUT}/calendar-mobile.png`, fullPage: true })
 await mobile.close()

@@ -27,7 +27,7 @@ class MyBarTraysTest < ActionDispatch::IntegrationTest
   end
 
   test "les panneaux de la barre restent des panneaux, pas des liens" do
-    get root_path
+    get root_path(ancienne: 1)
     assert_response :success
 
     TRAYS.each do |key|
@@ -51,7 +51,7 @@ class MyBarTraysTest < ActionDispatch::IntegrationTest
   # #784 — l'onglet « Mes tâches » n'ouvre plus un panneau : il charge la POPUP
   # dans sa frame. Ce que ce banc garde, c'est qu'il ne NAVIGUE toujours pas.
   test "l'onglet des tâches ouvre la popup dans sa frame, sans quitter la page" do
-    get root_path
+    get root_path(ancienne: 1)
     assert_response :success
     assert_select "[data-testid=tray-toggle-tasks][data-turbo-frame=?]", "my-tasks-popup"
     assert_select "turbo-frame#my-tasks-popup", 1

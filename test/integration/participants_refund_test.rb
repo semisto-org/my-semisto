@@ -27,12 +27,12 @@ class ParticipantsRefundTest < ActionDispatch::IntegrationTest
     stripe = @participant.payments.create!(amount_cents: 35000, kind: "deposit", status: "paid", paid_at: Time.current, stripe_payment_intent_id: "pi_web")
     @participant.payments.create!(amount_cents: 325000, kind: "balance", status: "pending")
 
-    get edit_participant_path(@recording)
+    get edit_participant_path(@recording, ancienne: 1)
     assert_response :success
     assert_select "[data-testid=payments] [data-testid=payment-row]", 2
     assert_select "[data-testid=payment-row][data-payment-status=paid]", text: /350,00.*Acompte.*Encaissé.*Stripe/m
     assert_select "[data-testid=payment-row][data-payment-status=pending]", text: /3.?250,00.*Solde.*En attente/m
-    assert_select "form[action='#{refund_payment_participant_path(@recording, payment_id: stripe.id)}'][data-turbo-confirm*='irréversible']" do
+    assert_select "form[action='#{refund_payment_participant_path(@recording, payment_id: stripe.id, ancienne: 1)}'][data-turbo-confirm*='irréversible']" do
       assert_select "button[data-testid=payment-refund]", text: I18n.t("academio.payments.refund")
     end
     assert_select "[data-testid=payment-refund-manual]", 0
@@ -43,9 +43,9 @@ class ParticipantsRefundTest < ActionDispatch::IntegrationTest
     create = ->(*_a) { FakeRefund.new("re_web", "ch_web", 35000) }
 
     stub_singleton(Stripe::Refund, :create, create) do
-      post refund_payment_participant_path(@recording, payment_id: payment.id)
+      post refund_payment_participant_path(@recording, payment_id: payment.id, ancienne: 1)
     end
-    assert_redirected_to edit_participant_path(@recording)
+    assert_redirected_to edit_participant_path(@recording, ancienne: 1)
     assert_equal I18n.t("flash.payments.refunded", amount: "350,00 €"), flash[:notice]
     assert payment.reload.refunded?
     assert_equal "re_web", payment.stripe_refund_id
@@ -57,8 +57,8 @@ class ParticipantsRefundTest < ActionDispatch::IntegrationTest
 
   test "un paiement hors Stripe se marque remboursé (fait depuis la banque), sans appel Stripe" do
     payment = @participant.payments.create!(amount_cents: 35000, kind: "deposit", status: "paid", paid_at: Time.current)
-    get edit_participant_path(@recording)
-    assert_select "form[action='#{refund_payment_participant_path(@recording, payment_id: payment.id, manual: 1)}']" do
+    get edit_participant_path(@recording, ancienne: 1)
+    assert_select "form[action='#{refund_payment_participant_path(@recording, payment_id: payment.id, manual: 1, ancienne: 1)}']" do
       assert_select "button[data-testid=payment-refund-manual]", text: I18n.t("academio.payments.refund_manual")
     end
 

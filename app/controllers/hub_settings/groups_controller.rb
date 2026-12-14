@@ -12,9 +12,9 @@ module HubSettings
   #     donc de perdre ses membres ;
   #   • l'ajout était unitaire là où Michael veut un lot.
   class GroupsController < BaseController
+    # Les groupes sont en React (`/app/hub/reglages/groupes`) ; les gestes (POST, PATCH, DELETE) restent ici.
     def index
-      @groups = current_hub.groups.order(:name).includes(:users)
-      @candidats_par_groupe = @groups.to_h { |g| [ g.id, candidats_pour(g) ] }
+      redirige_vers_react
     end
 
     def create
@@ -93,13 +93,6 @@ module HubSettings
     end
 
     def group_params = params.require(:group).permit(:name)
-
-    # Les candidats d'un groupe : les membres du hub qui n'y sont pas encore.
-    # La requête part de `current_hub` — aucune personne d'un autre hub ne peut
-    # apparaître dans la liste, donc aucune ne peut être proposée au choix.
-    def candidats_pour(groupe)
-      current_hub.users.where.not(id: groupe.user_ids).par_nom
-    end
 
     def message_de_lot(trouves, inconnus, demandes)
       return { alert: t("flash.groups.members_none") } if demandes.empty?

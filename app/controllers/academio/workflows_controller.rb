@@ -12,7 +12,9 @@ module Academio
     # `?step=` ouvre une étape dans le panneau ; `?new=<phase>` (et `after=`,
     # `add=`) y ouvre une étape neuve, posée après une autre si on l'a dit.
     def show
-      load_canvas(selected: selected_step)
+      # Le workflow est en React (`/app/academy/types/:id/workflow`) : l'éditeur y ouvre ses formulaires
+      # à sa place. Le type est celui du hub courant (`set_type`) : un autre hub reste un 404.
+      redirige_vers_react(id: @type.id)
     end
 
     # Qui tient chaque rôle, par défaut, dans les sessions de ce type (chaque
@@ -50,17 +52,6 @@ module Academio
     end
 
     private
-
-    def selected_step
-      if WorkflowStep::PHASES.include?(params[:new])
-        step = @type.workflow_steps.new(phase: params[:new], anchor: WorkflowStep::PHASE_ANCHORS[params[:new]])
-        step.insert_after_id = params[:after].presence
-        step.actions.build(kind: WorkflowAction::KINDS.include?(params[:add]) ? params[:add] : "task")
-        step
-      elsif params[:step].present?
-        @type.workflow_steps.find_by(id: params[:step])
-      end
-    end
 
     def set_type
       @type = current_hub.training_types.find(params[:type_id])

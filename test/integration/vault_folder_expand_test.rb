@@ -22,7 +22,7 @@ class VaultFolderExpandTest < ActionDispatch::IntegrationTest
   end
 
   test "la carte d'un dossier porte une frame paresseuse vers son contenu" do
-    get vault_path(@vault)
+    get vault_path(@vault, ancienne: 1)
     assert_response :success
 
     assert_select "[data-testid=vault-item][data-kind=folder]", 1
@@ -91,12 +91,12 @@ class VaultFolderExpandTest < ActionDispatch::IntegrationTest
   # Le nom continue de mener DANS le dossier : ouvrir en place ne remplace pas
   # d'y entrer, ça évite d'avoir à le faire pour regarder.
   test "le nom du dossier mène toujours au dossier" do
-    get vault_path(@vault)
-    assert_select "[data-testid=vault-item][data-kind=folder] summary a[href=?]", vault_path(@dossier), 1
+    get vault_path(@vault, ancienne: 1)
+    assert_select "[data-testid=vault-item][data-kind=folder] summary a[href=?]", vault_path(@dossier, ancienne: 1), 1
   end
 
   test "la bascule « garder les dossiers ouverts » est là, et sait où persister" do
-    get vault_path(@vault)
+    get vault_path(@vault, ancienne: 1)
 
     assert_select "[data-testid=vault-keep-open]", 1
     # #569 — l'état vit sur `users`, plus dans le localStorage : la bascule
@@ -110,7 +110,7 @@ class VaultFolderExpandTest < ActionDispatch::IntegrationTest
   test "pas de dossier, pas de bascule" do
     @dossier.trash!
 
-    get vault_path(@vault)
+    get vault_path(@vault, ancienne: 1)
     assert_select "[data-testid=vault-keep-open]", 0
   end
 end

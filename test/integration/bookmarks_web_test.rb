@@ -16,7 +16,7 @@ class BookmarksWebTest < ActionDispatch::IntegrationTest
     assert_difference -> { Bookmark.count }, 1 do
       post bookmarks_path(recording_id: @message.id)
     end
-    get my_bookmarks_path
+    get my_bookmarks_path(ancienne: 1)
     assert_response :success
     assert_match "À garder", response.body
 
@@ -38,7 +38,7 @@ class BookmarksWebTest < ActionDispatch::IntegrationTest
   test "la ligne d'un signet mène à l'élément signé, pas à son projet" do
     post bookmarks_path(recording_id: @message.id)
 
-    get my_bookmarks_path
+    get my_bookmarks_path(ancienne: 1)
     assert_response :success
     lien = css_select("[data-testid=bookmark-row] a").first
     assert lien, "la ligne doit porter un lien"
@@ -48,16 +48,16 @@ class BookmarksWebTest < ActionDispatch::IntegrationTest
     # On SUIT le lien : une destination qui a la bonne forme mais ne mène nulle
     # part serait exactement le genre de preuve creuse qui a laissé passer deux
     # tests menteurs cette nuit sur la My Bar.
+    # La page d'un message est celle de l'app React (#293) : le lien v1 y mène, pas au projet.
     get lien["href"]
-    assert_response :success
-    assert_includes response.body, @message.title
+    assert_redirected_to "/app/projets/#{@message.bucket_id}/messages/#{@message.id}"
   end
 
   # 1108 — retrait ✕ directement depuis la tray My Bookmarks.
   test "la tray My Bookmarks expose un retrait ✕ par item, qui dé-bookmarke" do
     post bookmarks_path(recording_id: @message.id) # bookmark
 
-    get my_bookmarks_path
+    get my_bookmarks_path(ancienne: 1)
     assert_response :success
     assert_select "[data-testid=bookmark-row]", 1
     assert_select "[data-testid=bookmark-remove]", 1
@@ -66,7 +66,7 @@ class BookmarksWebTest < ActionDispatch::IntegrationTest
     assert_difference -> { Bookmark.count }, -1 do
       post bookmarks_path(recording_id: @message.id)
     end
-    get my_bookmarks_path
+    get my_bookmarks_path(ancienne: 1)
     assert_no_match(/data-testid="bookmark-row"/, response.body)
   end
 end

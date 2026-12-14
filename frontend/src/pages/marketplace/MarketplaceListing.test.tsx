@@ -108,7 +108,7 @@ describe("Marketplace listing page", () => {
     const router = renderPage();
     const request = await screen.findByRole("region", { name: "Je prends" });
     expect(screen.queryByTestId("marketplace-owner-actions")).not.toBeInTheDocument();
-    expect(screen.queryByRole("link", { name: "Valider ou retirer cette annonce" })).not.toBeInTheDocument();
+    expect(screen.queryByTestId("marketplace-moderator")).not.toBeInTheDocument();
     const quantity = within(request).getByRole("spinbutton", { name: "Quantité" });
     expect(quantity).toHaveAttribute("max", "5");
     fireEvent.change(quantity, { target: { value: "2" } });
@@ -177,10 +177,45 @@ describe("Marketplace listing page", () => {
     expect(within(request).queryByRole("button")).not.toBeInTheDocument();
   });
 
-  it("a moderator gets the v1 moderation link", async () => {
-    stub({ page: { ...PAGE, moderator: true } });
+  it("a moderator validates or withdraws here, no more v1 link", async () => {
+    stub({ page: { ...PAGE, moderator: true, validated: false } });
     renderPage();
-    expect(await screen.findByRole("link", { name: "Valider ou retirer cette annonce" })).toHaveAttribute("href", "/my/marketplace/5");
+    const moderation = await screen.findByTestId("marketplace-moderator");
+    expect(within(moderation).getByRole("button", { name: "Valider l'annonce" })).toBeInTheDocument();
+    expect(within(moderation).getByRole("button", { name: "Retirer l'annonce" })).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Valider ou retirer cette annonce" })).not.toBeInTheDocument();
+  });
+
+  it("a moderator withdraws the listing: the moderation block goes away, the focus lands on the title and the sentence stays", async () => {
+    // Après le retrait, la relecture dit « withdrawn » et moderator faux.
+    let page: ListingPage = { ...PAGE, moderator: true, validated: true };
+    const calls: string[] = [];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockImplementation((url: string, init: RequestInit = {}) => {
+        const method = init.method ?? "GET";
+        calls.push(`${method} ${url}`);
+        const reply = (status: number, body: unknown) => Promise.resolve(new Response(JSON.stringify(body), { status }));
+        if (url.endsWith("/me")) return reply(200, ME);
+        const sommaire = repondreSommaireVide(url);
+        if (sommaire) return sommaire;
+        if (url.endsWith("/my/marketplace/review/5/withdraw") && method === "PATCH") {
+          page = { ...page, status: "withdrawn", validated: false, moderator: false, withdrawal_reason: "Sans lien." };
+          return reply(200, { marketplace_review: { listings: [] }, notice: "Annonce retirée. Camille Fictive reçoit le motif par email." });
+        }
+        if (url.endsWith("/my/marketplace/listings/5")) return reply(200, { marketplace_listing_page: page });
+        return reply(404, { error: { code: "not_found" } });
+      }),
+    );
+    renderPage();
+    const moderation = await screen.findByTestId("marketplace-moderator");
+    fireEvent.click(within(moderation).getByRole("button", { name: "Retirer l'annonce" }));
+    fireEvent.change(within(moderation).getByTestId("marketplace-withdrawal-reason-input"), { target: { value: "Sans lien." } });
+    fireEvent.click(within(moderation).getByTestId("marketplace-withdraw-submit"));
+    await waitFor(() => expect(screen.queryByTestId("marketplace-moderator")).not.toBeInTheDocument());
+    expect(await screen.findByTestId("marketplace-withdrawn-notice")).toBeInTheDocument();
+    await waitFor(() => expect(screen.getByRole("heading", { level: 1, name: "Figuier greffé" })).toHaveFocus());
+    await waitFor(() => expect(screen.getByTestId("marketplace-moderation-message")).toHaveTextContent("Annonce retirée. Camille Fictive reçoit le motif par email."));
   });
 
   it("not yet validated, archived, withdrawn: the v1 notice at the top, with the reason", async () => {

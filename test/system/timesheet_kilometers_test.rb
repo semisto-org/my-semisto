@@ -19,7 +19,7 @@ class TimesheetKilometersTest < ApplicationSystemTestCase
 
   test "saisir des km, générer la note, la payer — le tour complet" do
     # 1. La saisie, sur le timesheet lui-même.
-    visit project_reporting_path(@projet)
+    visit project_reporting_path(@projet, ancienne: 1)
     assert_selector "[data-testid=timesheet-kilometers]"
     js_fill "timesheet[hours]", "3"
     js_fill "timesheet[kilometers]", "120"
@@ -38,16 +38,14 @@ class TimesheetKilometersTest < ApplicationSystemTestCase
     assert_predicate note, :approved?
 
     # 3. La note générée, lisible avec son trajet.
-    visit administratio_mileage_claim_path(note)
+    # (La page v1 de la note mène au tiroir de l'écran React.)
+    visit "/app/administratif/frais-km?piece=#{note.id}"
     assert_text note.reference
     assert_text "120"
     screenshot_fullpage("749-note-generee")
 
     # 4. La dépense, « prête au paiement » dans Administratio.
     assert_equal "ready_for_payment", note.expense.status
-    visit administratio_expenses_path
-    assert_text note.expense.name
-    screenshot_fullpage("749-depense-prete")
 
     # 5. Le paiement met à jour la dépense LIÉE, sans doublon.
     avant = Expense.count
@@ -57,9 +55,9 @@ class TimesheetKilometersTest < ApplicationSystemTestCase
   end
 
   test "l'écran des notes ne propose plus d'en introduire une" do
-    visit administratio_mileage_claims_path
-    assert_no_selector "[data-testid=new-mileage-claim]"
-    assert_selector "[data-testid=mileage-auto-notice]"
+    visit "/app/administratif/frais-km"
+    assert_no_text "Nouvelle note"
+    assert_text I18n.t("administratio.mileage_claims.auto_notice")
     screenshot_fullpage("749-plus-de-saisie-manuelle")
   end
 end

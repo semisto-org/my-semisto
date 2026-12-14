@@ -22,6 +22,12 @@ class MyTimesheetsController < ApplicationController
 
   def index
     resolve_range
+    # L'écran React « Mes heures » (plage libre, ratio, édition en ligne) ; le CSV reste servi. Le preset est un preset
+    # connu, les dates des dates lues (jamais la forme brute de la requête).
+    return if request.format.html? &&
+              redirige_ecran_du_hub_vers_react(preset: (params[:preset] if MyTimesheetsReport::PRESETS.key?(params[:preset].to_s)),
+                                               from: MyTimesheetsReport.date(params[:from]), to: MyTimesheetsReport.date(params[:to]))
+
     charger
     respond_to do |format|
       format.html

@@ -9,7 +9,7 @@ class ShellTest < ActionDispatch::IntegrationTest
   end
 
   test "the shell renders the header, hub context and My Bar" do
-    get root_path
+    get root_path(ancienne: 1)
     assert_response :success
 
     # Header dropdown (ISC-11)
@@ -38,7 +38,7 @@ class ShellTest < ActionDispatch::IntegrationTest
   # returning to the homepage. The button lives in the global layout header.
   test "every internal page shows a top-left Accueil button linking to root (ISC-76)" do
     # Use an internal page that is NOT the homepage itself.
-    get calendar_path
+    get calendar_path(ancienne: 1)
     assert_response :success
 
     assert_select "header a[data-testid=?][href=?]", "home-button", root_path
@@ -47,7 +47,7 @@ class ShellTest < ActionDispatch::IntegrationTest
 
   # ISC-78 — global keyboard shortcuts controller + help overlay are wired in the layout.
   test "the layout wires keyboard shortcuts and a help overlay" do
-    get root_path
+    get root_path(ancienne: 1)
     assert_select "body[data-controller~=?]", "keyboard"
     assert_select "[data-testid=kbd-help]"
     # 1131 — the help overlay documents the Home (1) and Activity (⇧A) shortcuts.

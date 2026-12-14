@@ -1,5 +1,5 @@
 import { useId, useMemo, useRef, useState, type FormEvent, type ReactNode, type RefObject } from "react";
-import { Link, useNavigate, useParams } from "react-router";
+import { Link, useNavigate, useParams, useSearchParams } from "react-router";
 import { ApiError } from "../../api/client";
 import {
   euros,
@@ -16,7 +16,9 @@ import {
 import { useMe } from "../../api/me";
 import { versSaisieCourte } from "../../lib/montantSaisi";
 import { EditeurRiche } from "../messagerie/EditeurRiche";
-import { assainir } from "../messagerie/riche";
+import { envoyerFichier } from "../../api/envoiDirect";
+import { pageV1DuType } from "../../lib/v1";
+import { assainir, corpsGardable } from "../messagerie/riche";
 import { ACCENT, AccesReserve, Ariane, bouton, carte, ErreurChargement, focus, Introuvable, Lien } from "./Entete";
 
 // La fiche d'un type d'activité, d'après l'écran v1 `/academio/types/:id/edit`
@@ -24,19 +26,21 @@ import { ACCENT, AccesReserve, Ariane, bouton, carte, ErreurChargement, focus, I
 // web, question d'inscription, Semisto Experience, couleur, le prix de base et
 // les autres tarifs, les packs, les formateur·rices et les emails automatiques
 // par défaut. Tout s'enregistre d'un bouton (PATCH /academio/types/:id). Le
-// modèle de coûts se lit ici et se règle dans l'écran v1 ; supprimer le type
+// modèle de coûts se lit ici et se règle dans l'écran des coûts (`/academy/types/:id/couts`) ; supprimer le type
 // annonce son prix (les sessions qui le perdent), comme en v1.
 
-const champ = `min-h-11 w-full rounded-xl border border-loam-900/20 bg-white px-3 text-[15px] text-loam-900 ${focus}`;
-const etiquette = "text-sm font-bold text-loam-800";
-const aide = "m-0 text-sm text-loam-600";
+const champ = `min-h-11 w-full rounded-xl border border-filet-champ bg-white px-3 text-[15px] text-encre ${focus}`;
+const etiquette = "text-sm font-bold text-encre";
+const aide = "m-0 text-sm text-texte-discret";
 
 type LigneTarif = { cle: number; libelle: string; prix: string; acompte: string; places: string };
 type LignePack = { cle: number; nom: string; prix: string; acompte: string };
 
-// L'éditeur ne sait garder ni pièce jointe, ni image, ni tableau, ni filet :
-// des notes qui en portent (ou que l'assainissement changerait) se lisent ici
-// et se modifient dans l'écran v1, sans repartir dans l'enregistrement.
+// Le texte d'un champ que l'éditeur sans pièces ni tableaux ne sait pas relire
+// (hébergement, repas, note interne : ni image, ni tableau, ni filet). Des notes
+// qui en portent (ou que l'assainissement changerait) se lisent ici, sans repartir
+// dans l'enregistrement. Les notes d'un type, d'un contact et les messages d'un
+// workflow, eux, passent par `corpsGardable` : l'éditeur y garde tout.
 const RICHE = /<(action-text-attachment|img|figure|table|hr)\b/i;
 export function notesEditables(html: string): boolean {
   if (!html.trim()) return true;
@@ -55,6 +59,11 @@ export function TypeFiche() {
   const lentille = me.data ? me.data.grants.includes("academio") : null;
   const fiche = useFicheType(id, lentille === true && Number.isInteger(id));
   const titre = useRef<HTMLHeadingElement>(null);
+  // Ouverte depuis la page de l'activité (« Modifier la fiche », v1 `?retour=activite`) : le fil, « Annuler »
+  // et l'enregistrement y ramènent ; sinon, comme la v1, au catalogue.
+  const [recherche] = useSearchParams();
+  const depuisActivite = recherche.get("retour") === "activite";
+  const retour = depuisActivite ? `/academy/types/${id}/sessions` : "/academy/types";
 
   const refuse = lentille === false || (fiche.error instanceof ApiError && fiche.error.status === 403);
   const absent = !Number.isInteger(id) || (fiche.error instanceof ApiError && fiche.error.status === 404);
@@ -64,8 +73,10 @@ export function TypeFiche() {
       <Ariane
         miettes={[
           { libelle: "Academy", vers: "/academy" },
-          { libelle: "Types d'activité", vers: "/academy/types" },
-          { libelle: fiche.data?.nom ?? "Type d'activité" },
+          depuisActivite
+            ? { libelle: fiche.data?.nom ?? "Activité", vers: retour }
+            : { libelle: "Types d'activité", vers: "/academy/types" },
+          { libelle: depuisActivite ? "Gabarit du type d'activité" : (fiche.data?.nom ?? "Type d'activité") },
         ]}
       />
       {refuse ? (
@@ -73,7 +84,7 @@ export function TypeFiche() {
       ) : absent ? (
         <Introuvable retour="/academy/types" />
       ) : fiche.isPending ? (
-        <p role="status" className="m-0 text-loam-600">
+        <p role="status" className="m-0 text-texte-discret">
           Chargement du type d'activité…
         </p>
       ) : fiche.isError ? (
@@ -81,7 +92,7 @@ export function TypeFiche() {
       ) : (
         <>
           <header className="flex flex-col gap-2">
-            <p className="m-0 flex items-center gap-2 text-xs font-bold uppercase tracking-[0.13em] text-loam-600">
+            <p className="m-0 flex items-center gap-2 text-xs font-bold uppercase tracking-[0.13em] text-texte-discret">
               <span aria-hidden="true" className="inline-block h-2.5 w-2.5 rounded-full" style={{ background: fiche.data.couleur }} />
               Gabarit du type d'activité
             </p>
@@ -90,23 +101,23 @@ export function TypeFiche() {
             </h1>
             <ul className="m-0 flex list-none flex-wrap gap-x-4 p-0">
               <li>
-                <Link to={fiche.data.liens.workflow} className={`inline-flex min-h-11 items-center font-bold text-brand-700 underline ${focus}`}>
+                <Link to={fiche.data.liens.workflow} className={`inline-flex min-h-11 items-center font-bold text-prune underline ${focus}`}>
                   {fiche.data.etapes > 0 ? `Workflow, ${fiche.data.etapes} étape${fiche.data.etapes > 1 ? "s" : ""}` : "Workflow à définir"}
                 </Link>
               </li>
               <li>
-                <Link to={fiche.data.liens.activite.replace(/^\/app/, "")} className={`inline-flex min-h-11 items-center font-bold text-brand-700 underline ${focus}`}>
+                <Link to={fiche.data.liens.activite.replace(/^\/app/, "")} className={`inline-flex min-h-11 items-center font-bold text-prune underline ${focus}`}>
                   Voir les sessions
                 </Link>
               </li>
               <li>
-                <a href="#modele-couts" className={`inline-flex min-h-11 items-center font-bold text-brand-700 underline ${focus}`}>
+                <a href="#modele-couts" className={`inline-flex min-h-11 items-center font-bold text-prune underline ${focus}`}>
                   Modèle de coûts
                 </a>
               </li>
             </ul>
           </header>
-          <Formulaire key={fiche.data.id} fiche={fiche.data} />
+          <Formulaire key={fiche.data.id} fiche={fiche.data} retour={depuisActivite ? retour : undefined} />
           <ModeleDeCouts modele={fiche.data.modele_couts} lien={fiche.data.liens.modele_couts} />
           <Suppression fiche={fiche.data} />
         </>
@@ -118,9 +129,9 @@ export function TypeFiche() {
 function Bloc({ titre, indice, children }: { titre: string; indice?: string; children: ReactNode }) {
   const idTitre = useId();
   return (
-    <section aria-labelledby={idTitre} className="flex flex-col gap-3 border-t border-loam-900/10 pt-5">
+    <section aria-labelledby={idTitre} className="flex flex-col gap-3 border-t border-encre/10 pt-5">
       <div>
-        <h2 id={idTitre} className="m-0 text-lg font-black text-loam-900">
+        <h2 id={idTitre} className="m-0 text-lg font-black text-encre">
           {titre}
         </h2>
         {indice && <p className={aide}>{indice}</p>}
@@ -149,14 +160,14 @@ function Champ({ label, indice, children, id }: { label: ReactNode; indice?: str
 function Case({ label, indice, coche, onChange, id }: { label: string; indice?: string; coche: boolean; onChange: (v: boolean) => void; id: string }) {
   return (
     <div className="flex flex-col gap-0.5">
-      <label htmlFor={id} className="inline-flex min-h-11 cursor-pointer items-center gap-3 text-[15px] text-loam-900">
+      <label htmlFor={id} className="inline-flex min-h-11 cursor-pointer items-center gap-3 text-[15px] text-encre">
         <input
           id={id}
           type="checkbox"
           checked={coche}
           onChange={(e) => onChange(e.target.checked)}
           aria-describedby={indice ? `${id}-aide` : undefined}
-          className={`h-5 w-5 flex-none accent-brand-600 ${focus}`}
+          className={`h-5 w-5 flex-none accent-prune ${focus}`}
         />
         {label}
       </label>
@@ -171,12 +182,13 @@ function Case({ label, indice, coche, onChange, id }: { label: string; indice?: 
 
 // Le formulaire du gabarit, partagé avec « Ajouter un type d'activité »
 // (`TypeNouveau`) : sans `id`, il crée le type (POST), puis `onCree` dit où aller.
-export function Formulaire({ fiche, onCree }: { fiche: GabaritType; onCree?: (id: number) => void }) {
+export function Formulaire({ fiche, onCree, retour }: { fiche: GabaritType; onCree?: (id: number) => void; retour?: string }) {
+  const navigate = useNavigate();
   const creation = fiche.id === undefined;
   const base = fiche.tarifs[0];
   const [nom, setNom] = useState(fiche.nom);
   const [description, setDescription] = useState(fiche.description);
-  const notes = useRef(fiche.notes);
+  const notes = useRef(fiche.notes_source_html ?? fiche.notes);
   const [siteWeb, setSiteWeb] = useState(fiche.site_web);
   const [question, setQuestion] = useState(fiche.question.texte);
   const [obligatoire, setObligatoire] = useState(fiche.question.obligatoire);
@@ -208,7 +220,7 @@ export function Formulaire({ fiche, onCree }: { fiche: GabaritType; onCree?: (id
   // (qui tomberait sur le body) ; elle s'en va au prochain changement du filtre.
   const [gardes, setGardes] = useState<number[]>(fiche.formateurs);
   const [emails, setEmails] = useState<Record<string, boolean>>(() => Object.fromEntries(fiche.emails.map((e) => [e.cle, e.actif])));
-  const editables = useMemo(() => notesEditables(fiche.notes), [fiche.notes]);
+  const editables = useMemo(() => fiche.notes_editable ?? corpsGardable(fiche.notes), [fiche.notes_editable, fiche.notes]);
   const [erreurNom, setErreurNom] = useState(false);
   const refNom = useRef<HTMLInputElement>(null);
   const [retrait, setRetrait] = useState("");
@@ -269,7 +281,11 @@ export function Formulaire({ fiche, onCree }: { fiche: GabaritType; onCree?: (id
     if (creation) {
       creer.mutate(corps, { onSuccess: (r) => onCree?.(r.type.id), onError: surErreur });
     } else {
-      modifier.mutate(corps, { onSuccess: () => setAnnonce("Type d'activité enregistré."), onError: surErreur });
+      modifier.mutate(corps, {
+        // Depuis la page de l'activité, l'enregistrement y ramène (v1 : `retour=activite`), annonce à l'appui.
+        onSuccess: () => (retour ? navigate(retour, { state: { annonce: "Type d'activité enregistré." } }) : setAnnonce("Type d'activité enregistré.")),
+        onError: surErreur,
+      });
     }
   };
 
@@ -294,7 +310,7 @@ export function Formulaire({ fiche, onCree }: { fiche: GabaritType; onCree?: (id
             className={champ}
           />
           {erreurNom && (
-            <p id="type-nom-erreur" className="m-0 text-sm font-bold text-brand-700">
+            <p id="type-nom-erreur" className="m-0 text-sm font-bold text-alerte">
               Le nom est obligatoire.
             </p>
           )}
@@ -309,12 +325,14 @@ export function Formulaire({ fiche, onCree }: { fiche: GabaritType; onCree?: (id
           Notes
         </span>
         {editables ? (
-          <div className="rounded-xl border border-loam-900/20 bg-white">
+          <div className="rounded-xl border border-encre/20 bg-white">
             <EditeurRiche
               id="type-notes"
               label="Notes"
               labelledBy="type-notes-label"
-              initial={fiche.notes}
+              initial={fiche.notes_source_html ?? fiche.notes}
+              televerser={(f) => envoyerFichier(f, { hubId: null })}
+              avance
               describedBy="type-notes-aide"
               onChange={(html) => {
                 notes.current = html;
@@ -326,15 +344,18 @@ export function Formulaire({ fiche, onCree }: { fiche: GabaritType; onCree?: (id
             <div
               aria-labelledby="type-notes-label"
               role="group"
-              className="break-words rounded-xl border border-loam-900/10 bg-loam-50/60 px-3 py-2 text-[15px] text-loam-900"
-              dangerouslySetInnerHTML={{ __html: assainir(fiche.notes) }}
+              className="break-words rounded-xl border border-encre/10 bg-fond-vide/60 px-3 py-2 text-[15px] text-encre"
+              dangerouslySetInnerHTML={{ __html: assainir(fiche.notes, true) }}
             />
             <p className={aide}>
-              Ces notes portent des pièces jointes, des images ou des tableaux que cet écran ne sait pas encore garder.{" "}
-              <a href={fiche.liens.edition_v1 ?? ""} className={`inline-flex min-h-11 items-center font-bold text-brand-700 underline ${focus}`}>
-                Modifier les notes dans l'ancienne interface
-              </a>
+              Ces notes portent un élément que cet écran ne sait pas garder (une vidéo ou un cadre intégré) : elles restent telles quelles.
             </p>
+            {/* Un type qui existe déjà (la page v1 s'ouvre sur son id) : le formulaire de création n'a pas de notes à garder. */}
+            {fiche.id !== undefined && (
+              <a href={pageV1DuType(fiche.id)} className={`inline-flex min-h-11 items-center self-start font-bold text-prune underline ${focus}`}>
+                Modifier les notes dans l'ancienne version
+              </a>
+            )}
           </>
         )}
         <p id="type-notes-aide" className={aide}>
@@ -346,7 +367,7 @@ export function Formulaire({ fiche, onCree }: { fiche: GabaritType; onCree?: (id
         <input id="type-site" type="url" inputMode="url" placeholder="https://www.semisto.org/…" value={siteWeb} onChange={(e) => setSiteWeb(e.target.value)} className={champ} />
       </Champ>
 
-      <div className="flex flex-col gap-2 rounded-xl border border-loam-900/10 bg-loam-50/60 p-4">
+      <div className="flex flex-col gap-2 rounded-xl border border-encre/10 bg-fond-vide/60 p-4">
         <Champ label="Question libre à l'inscription" id="type-question" indice="Posée sur le formulaire d'inscription de toutes les sessions de ce type. Vide : pas de question.">
           <input
             id="type-question"
@@ -385,7 +406,7 @@ export function Formulaire({ fiche, onCree }: { fiche: GabaritType; onCree?: (id
               />
               <span
                 aria-hidden="true"
-                className="block h-7 w-7 rounded-full ring-1 ring-inset ring-black/10 peer-checked:ring-2 peer-checked:ring-loam-900 peer-checked:ring-offset-2 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-brand-600"
+                className="block h-7 w-7 rounded-full ring-1 ring-inset ring-black/10 peer-checked:ring-2 peer-checked:ring-encre peer-checked:ring-offset-2 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-prune"
                 style={{ background: c.hex }}
               />
             </label>
@@ -455,7 +476,7 @@ export function Formulaire({ fiche, onCree }: { fiche: GabaritType; onCree?: (id
                         refAjoutTarif.current?.focus();
                       }}
                       aria-label={`Retirer le tarif ${t.libelle.trim() || n}`}
-                      className={`${bouton} border border-loam-900/20 text-loam-800`}
+                      className={`${bouton} border border-encre/20 text-encre`}
                     >
                       Retirer
                     </button>
@@ -473,7 +494,7 @@ export function Formulaire({ fiche, onCree }: { fiche: GabaritType; onCree?: (id
             setRetrait("");
             focaliserDerniere(refAutres);
           }}
-          className={`${bouton} self-start border border-loam-900/20 text-loam-900`}
+          className={`${bouton} self-start border border-encre/20 text-encre`}
         >
           Ajouter un tarif
         </button>
@@ -505,7 +526,7 @@ export function Formulaire({ fiche, onCree }: { fiche: GabaritType; onCree?: (id
                         refAjoutPack.current?.focus();
                       }}
                       aria-label={`Retirer le pack ${p.nom.trim() || n}`}
-                      className={`${bouton} border border-loam-900/20 text-loam-800`}
+                      className={`${bouton} border border-encre/20 text-encre`}
                     >
                       Retirer
                     </button>
@@ -523,7 +544,7 @@ export function Formulaire({ fiche, onCree }: { fiche: GabaritType; onCree?: (id
             setRetrait("");
             focaliserDerniere(refPacks);
           }}
-          className={`${bouton} self-start border border-loam-900/20 text-loam-900`}
+          className={`${bouton} self-start border border-encre/20 text-encre`}
         >
           Ajouter un pack
         </button>
@@ -581,7 +602,7 @@ export function Formulaire({ fiche, onCree }: { fiche: GabaritType; onCree?: (id
       </Bloc>
 
       {erreurs.length > 0 && (
-        <div role="alert" className="rounded-xl border border-brand-600/30 bg-brand-50 p-3 text-brand-800">
+        <div role="alert" className="rounded-xl border border-alerte/30 bg-tuile-rose p-3 text-ton-erreur">
           <p className="m-0 font-bold">Le type d'activité n'est pas enregistré.</p>
           <ul className="mb-0 mt-1 pl-5">
             {erreurs.map((m) => (
@@ -591,14 +612,14 @@ export function Formulaire({ fiche, onCree }: { fiche: GabaritType; onCree?: (id
         </div>
       )}
 
-      <div className="flex flex-wrap items-center gap-3 border-t border-loam-900/10 pt-4">
-        <button type="submit" aria-disabled={enCours || undefined} className={`${bouton} bg-brand-600 text-white aria-disabled:opacity-60`}>
+      <div className="flex flex-wrap items-center gap-3 border-t border-encre/10 pt-4">
+        <button type="submit" aria-disabled={enCours || undefined} className={`${bouton} bg-encre text-white aria-disabled:opacity-60`}>
           {enCours ? "Enregistrement…" : creation ? "Créer le type d'activité" : "Enregistrer"}
         </button>
-        <Link to="/academy/types" className={`inline-flex min-h-11 items-center text-[15px] text-loam-700 underline ${focus}`}>
+        <Link to={retour ?? "/academy/types"} className={`inline-flex min-h-11 items-center text-[15px] text-encre-douce underline ${focus}`}>
           Annuler
         </Link>
-        <p role="status" className="m-0 text-sm font-bold text-loam-800">
+        <p role="status" className="m-0 text-sm font-bold text-encre">
           {annonce}
         </p>
       </div>
@@ -625,7 +646,7 @@ function ModeleDeCouts({ modele, lien }: { modele: ModeleCouts; lien: string }) 
   const remplies = lignes.filter((l): l is [string, string] => l[1] !== null);
   return (
     <section id="modele-couts" aria-labelledby="modele-couts-titre" tabIndex={-1} className={`${carte} flex max-w-3xl flex-col gap-3 p-4 sm:p-6`}>
-      <h2 id="modele-couts-titre" className="m-0 text-lg font-black text-loam-900">
+      <h2 id="modele-couts-titre" className="m-0 text-lg font-black text-encre">
         Modèle de coûts
       </h2>
       <p className={aide}>Les coûts habituels d'une session de ce type. Chaque nouvelle session part de ce modèle dans son calcul du prix, puis s'ajuste.</p>
@@ -633,15 +654,15 @@ function ModeleDeCouts({ modele, lien }: { modele: ModeleCouts; lien: string }) 
         <dl className="m-0 grid grid-cols-1 gap-x-6 gap-y-1 sm:grid-cols-[auto_1fr]">
           {remplies.map(([terme, valeur]) => (
             <div key={terme} className="contents">
-              <dt className="text-sm text-loam-600">{terme}</dt>
-              <dd className="m-0 mb-1 font-bold tabular-nums text-loam-900 sm:mb-0">{valeur}</dd>
+              <dt className="text-sm text-texte-discret">{terme}</dt>
+              <dd className="m-0 mb-1 font-bold tabular-nums text-encre sm:mb-0">{valeur}</dd>
             </div>
           ))}
         </dl>
       ) : (
-        <p className="m-0 text-loam-700">Aucun modèle de coûts pour ce type.</p>
+        <p className="m-0 text-encre-douce">Aucun modèle de coûts pour ce type.</p>
       )}
-      <Lien url={lien} className={`${bouton} self-start border border-loam-900/20 text-loam-900`}>
+      <Lien url={lien} className={`${bouton} self-start border border-encre/20 text-encre`}>
         Régler le modèle de coûts
       </Lien>
     </section>
@@ -678,7 +699,7 @@ function Suppression({ fiche }: { fiche: FicheType }) {
   };
 
   return (
-    <div className="flex max-w-3xl flex-col items-end gap-3 border-t border-loam-900/10 pt-4">
+    <div className="flex max-w-3xl flex-col items-end gap-3 border-t border-encre/10 pt-4">
       {!ouvert ? (
         <button
           ref={declencheur}
@@ -687,23 +708,23 @@ function Suppression({ fiche }: { fiche: FicheType }) {
             setOuvert(true);
             window.requestAnimationFrame(() => titre.current?.focus());
           }}
-          className={`${bouton} border border-brand-600/40 text-brand-700`}
+          className={`${bouton} border-2 border-alerte bg-white text-alerte`}
         >
           Supprimer
         </button>
       ) : (
-        <section aria-labelledby="supprimer-titre" className="w-full rounded-xl border border-brand-600/30 bg-brand-50 p-4">
-          <h2 id="supprimer-titre" ref={titre} tabIndex={-1} className="m-0 break-words text-lg font-black text-brand-800 focus:outline-none">
+        <section aria-labelledby="supprimer-titre" className="w-full rounded-xl border border-alerte/30 bg-tuile-rose p-4">
+          <h2 id="supprimer-titre" ref={titre} tabIndex={-1} className="m-0 break-words text-lg font-black text-encre focus:outline-none">
             Supprimer « {fiche.nom} » ?
           </h2>
-          <p className="mb-3 mt-1 text-loam-800">{impact}</p>
+          <p className="mb-3 mt-1 text-encre">{impact}</p>
           {erreur && (
-            <p role="alert" className="mb-3 mt-0 font-bold text-brand-800">
+            <p role="alert" className="mb-3 mt-0 font-bold text-ton-erreur">
               {erreur}
             </p>
           )}
           <div className="flex flex-wrap gap-2">
-            <button type="button" onClick={confirmer} aria-disabled={supprimer.isPending || undefined} className={`${bouton} bg-brand-700 text-white aria-disabled:opacity-60`}>
+            <button type="button" onClick={confirmer} aria-disabled={supprimer.isPending || undefined} className={`${bouton} border-2 border-alerte bg-white text-alerte aria-disabled:opacity-60`}>
               {supprimer.isPending ? "Suppression…" : "Supprimer le type"}
             </button>
             <button
@@ -713,7 +734,7 @@ function Suppression({ fiche }: { fiche: FicheType }) {
                 setErreur(null);
                 window.requestAnimationFrame(() => declencheur.current?.focus());
               }}
-              className={`${bouton} border border-loam-900/20 text-loam-900`}
+              className={`${bouton} border border-encre/20 text-encre`}
             >
               Annuler
             </button>

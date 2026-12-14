@@ -35,9 +35,9 @@ type Geste = { path: string; method: "POST" | "PATCH" | "DELETE"; body?: unknown
 
 export const REACTIONS = ["🙌", "👍", "👏", "👋", "❤️", "😂", "😊", "🎉"];
 
-const focus = "focus-visible:outline-2 focus-visible:outline-brand-600";
+const focus = "focus-visible:outline-2 focus-visible:outline-prune";
 const bouton = `inline-flex min-h-11 items-center justify-center rounded-full px-4 text-sm font-bold ${focus}`;
-const item = `flex min-h-11 w-full items-center gap-2 rounded-lg px-3 text-left text-sm text-loam-800 hover:bg-loam-100 ${focus}`;
+const item = `flex min-h-11 w-full items-center gap-2 rounded-lg px-3 text-left text-sm text-encre hover:bg-survol-liste ${focus}`;
 
 function refus(e: unknown, g: Geste): string {
   const code = e instanceof ApiError ? e.code : null;
@@ -68,6 +68,7 @@ export function CommentCard({
   onTrashed,
   sourceHtml,
   televerser,
+  permalien,
 }: {
   c: CommentMenuData;
   author: string;
@@ -92,6 +93,9 @@ export function CommentCard({
   // Present: the bar offers « Joindre un fichier » and pasted files are attached
   // (direct upload, resolved by the server with the files already attached).
   televerser?: (fichier: File) => Promise<string>;
+  // L'adresse à copier pour « Copier le lien », quand la page courante n'est pas
+  // celle du fil (« Tout » : le fil est ailleurs). Absente : la page courante.
+  permalien?: string;
 }) {
   const client = useQueryClient();
   const panneau = useId();
@@ -154,7 +158,7 @@ export function CommentCard({
     );
 
   const copier = async () => {
-    const lien = `${window.location.origin}${window.location.pathname}#comment-${c.id}`;
+    const lien = permalien ?? `${window.location.origin}${window.location.pathname}#comment-${c.id}`;
     try {
       await navigator.clipboard.writeText(lien);
       announce("Lien du commentaire copié.");
@@ -196,14 +200,14 @@ export function CommentCard({
   };
 
   return (
-    <li ref={carte} id={`comment-${c.id}`} data-comment tabIndex={-1} className={`flex gap-3 rounded-xl border border-loam-200 bg-white p-4 ${focus}`}>
+    <li ref={carte} id={`comment-${c.id}`} data-comment tabIndex={-1} className={`flex gap-3 rounded-xl border border-encre/10 bg-white p-4 ${focus}`}>
       <span aria-hidden="true" className="flex-none">
         <Avatar name={author} size={32} />
       </span>
       <div className="min-w-0 flex-1">
         <div className="flex items-start justify-between gap-2">
-          <p className="m-0 min-w-0 pt-3 text-xs text-loam-600 [overflow-wrap:anywhere]">
-            {authorLink ?? <span className="font-bold text-loam-800">{author}</span>} · {meta}
+          <p className="m-0 min-w-0 pt-3 text-xs text-texte-discret [overflow-wrap:anywhere]">
+            {authorLink ?? <span className="font-bold text-encre">{author}</span>} · {meta}
           </p>
           {!edition && (
             <button
@@ -215,7 +219,7 @@ export function CommentCard({
                 setOuvert((o) => !o);
                 setJeter(false);
               }}
-              className={`inline-flex h-11 w-11 flex-none items-center justify-center rounded-full text-loam-500 hover:bg-loam-100 hover:text-loam-800 ${focus}`}
+              className={`inline-flex h-11 w-11 flex-none items-center justify-center rounded-full text-texte-discret hover:bg-survol-liste hover:text-encre ${focus}`}
             >
               <span aria-hidden="true">•••</span>
               <span className="sr-only">Actions sur le commentaire de {author}</span>
@@ -232,7 +236,7 @@ export function CommentCard({
               enregistrer();
             }}
           >
-            <div className="min-w-0 rounded-lg border border-loam-300 bg-white">
+            <div className="min-w-0 rounded-lg border border-filet-champ bg-white">
               <EditeurRiche
                 ref={editeur}
                 id={`comment-edit-${c.id}`}
@@ -249,10 +253,10 @@ export function CommentCard({
               />
             </div>
             <div className="flex flex-wrap gap-2">
-              <button type="submit" aria-disabled={occupe || undefined} className={`${bouton} bg-brand-600 text-white aria-disabled:opacity-70`}>
+              <button type="submit" aria-disabled={occupe || undefined} className={`${bouton} bg-encre text-white aria-disabled:opacity-70`}>
                 {occupe ? "Enregistrement…" : "Enregistrer"}
               </button>
-              <button type="button" onClick={annulerEdition} className={`${bouton} border border-loam-900/15 bg-white text-loam-700`}>
+              <button type="button" onClick={annulerEdition} className={`${bouton} border border-encre/14 bg-white text-encre-douce`}>
                 Annuler
               </button>
             </div>
@@ -265,9 +269,9 @@ export function CommentCard({
         {c.boosts.length > 0 && (
           <ul aria-label={`Réactions au commentaire de ${author}`} className="m-0 mt-2 flex list-none flex-wrap gap-1.5 p-0">
             {c.boosts.map((b) => (
-              <li key={b.id} className="inline-flex min-h-11 items-center gap-1 rounded-full bg-humus-50 pl-3 text-sm ring-1 ring-inset ring-humus-200">
+              <li key={b.id} className="inline-flex min-h-11 items-center gap-1 rounded-full bg-tuile-ble pl-3 text-sm ring-1 ring-inset ring-ton-attention/20">
                 <span>{b.content}</span>
-                <span className="text-xs text-loam-700 [overflow-wrap:anywhere]">
+                <span className="text-xs text-encre-douce [overflow-wrap:anywhere]">
                   <span className="sr-only">de</span> {b.author ?? "Quelqu'un"}
                 </span>
                 {b.mine && c.can_boost ? (
@@ -275,7 +279,7 @@ export function CommentCard({
                     type="button"
                     aria-disabled={occupe || undefined}
                     onClick={() => retirerReaction(b.id, b.content)}
-                    className={`inline-flex h-11 w-11 items-center justify-center rounded-full text-loam-600 hover:text-danger-700 ${focus}`}
+                    className={`inline-flex h-11 w-11 items-center justify-center rounded-full text-texte-discret hover:text-alerte ${focus}`}
                   >
                     <span aria-hidden="true">✕</span>
                     <span className="sr-only">Retirer ta réaction {b.content}</span>
@@ -299,7 +303,7 @@ export function CommentCard({
               fermer();
             }
           }}
-          className="mt-2 flex flex-col gap-1 rounded-xl border border-loam-200 bg-loam-50 p-2"
+          className="mt-2 flex flex-col gap-1 rounded-xl border border-encre/10 bg-fond-vide p-2"
           data-testid="comment-menu-panel"
         >
           {ouvert && !edition && (
@@ -312,7 +316,7 @@ export function CommentCard({
                       type="button"
                       aria-disabled={occupe || undefined}
                       onClick={() => reagir(emoji)}
-                      className={`inline-flex h-11 w-11 items-center justify-center rounded-full bg-white text-lg ring-1 ring-inset ring-loam-200 hover:bg-humus-50 ${focus}`}
+                      className={`inline-flex h-11 w-11 items-center justify-center rounded-full bg-white text-lg ring-1 ring-inset ring-encre/10 hover:bg-tuile-ble ${focus}`}
                     >
                       <span aria-hidden="true">{emoji}</span>
                       <span className="sr-only">Réagir avec {emoji}</span>
@@ -342,10 +346,10 @@ export function CommentCard({
               <button type="button" onClick={() => void copier()} className={item}>
                 Copier le lien
               </button>
-              <p className="m-0 border-t border-loam-200 px-3 py-2 text-sm text-loam-600 [overflow-wrap:anywhere]">
+              <p className="m-0 border-t border-encre/10 px-3 py-2 text-sm text-texte-discret [overflow-wrap:anywhere]">
                 {c.notified.length > 0 ? (
                   <>
-                    Prévenus : <span className="text-loam-800">{c.notified.join(", ")}</span>
+                    Prévenus : <span className="text-encre">{c.notified.join(", ")}</span>
                   </>
                 ) : (
                   "Personne n'a été prévenu"
@@ -371,7 +375,7 @@ export function CommentCard({
                     }}
                   />
                 ) : (
-                  <button ref={corbeille} type="button" onClick={() => setJeter(true)} className={`${item} text-danger-700`}>
+                  <button ref={corbeille} type="button" onClick={() => setJeter(true)} className={item.replace("text-encre", "text-alerte")}>
                     Mettre à la corbeille
                   </button>
                 ))}
@@ -386,7 +390,7 @@ export function CommentCard({
             key={cle}
             role="alert"
             tabIndex={-1}
-            className="m-0 mt-2 text-sm font-bold text-danger-700 outline-none [overflow-wrap:anywhere]"
+            className="m-0 mt-2 text-sm font-bold text-alerte outline-none [overflow-wrap:anywhere]"
           >
             {erreur}
           </p>

@@ -27,7 +27,7 @@ class TodoGroupsShotTest < ApplicationSystemTestCase
   test "une liste avec ses groupes, et le menu qui les ajoute" do
     sign_in_as @user
 
-    visit todoset_path(@todoset)
+    visit todoset_path(@todoset, ancienne: 1)
     # Les en-têtes de groupe se rendent en petites CAPITALES (CSS) : on lit le
     # titre, pas sa casse d'affichage.
     assert_selector "[data-testid=todo-group-title]", count: 2

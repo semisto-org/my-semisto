@@ -9,14 +9,9 @@ module HubSettings
   # libellé, on retire une période entière (`TrainingHoliday.create_period!`,
   # `#destroy_period!`, partagés avec l'API).
   class SchoolHolidaysController < BaseController
+    # Les congés scolaires sont en React (`/app/conges-scolaires`) ; poser et retirer restent ici.
     def index
-      holidays    = current_hub.training_holidays.order(:date).to_a
-      # Les périodes se lisent dans l'ordre du calendrier ; la plus proche en tête.
-      @periods    = TrainingHoliday.ranges(holidays).reverse
-      @days_count = holidays.size
-      # date → id : supprimer une période part de l'id de son premier jour.
-      @id_by_date = holidays.index_by(&:date).transform_values(&:id)
-      @holiday    = current_hub.training_holidays.new
+      redirige_vers_react
     end
 
     def create

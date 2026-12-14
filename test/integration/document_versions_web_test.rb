@@ -17,9 +17,10 @@ class DocumentVersionsWebTest < ActionDispatch::IntegrationTest
     assert_difference -> { DocumentVersion.count }, 1 do
       patch document_path(@doc), params: { document: { title: "Charte", body: "<div>Version 2</div>" } }
     end
-    follow_redirect!
-    assert_match "Version 2", response.body
-    assert_match "Historique", response.body
+    # La page du document (corps, « Historique ») est celle de l'app React (#294) : `Document.test.tsx` et
+    # `api_my_project_documents_test` (la page liste la version d'avant, assainie, la plus récente d'abord).
+    assert_redirected_to document_path(@doc)
+    assert_match "Version 2", @doc.recordable.reload.body.to_s
     assert_match "Version 1", @doc.recordable.document_versions.order(:created_at).last.body
   end
 end

@@ -27,6 +27,7 @@ import { Mouvements as AdministratifMouvements } from "../pages/administratif/Mo
 import { Rapprochement as AdministratifRapprochement } from "../pages/administratif/Rapprochement";
 import { Subsides as AdministratifSubsides } from "../pages/administratif/Subsides";
 import { Tva as AdministratifTva } from "../pages/administratif/Tva";
+import { TvaListing as AdministratifTvaListing } from "../pages/administratif/TvaListing";
 import { Budget as AdministratifBudget } from "../pages/administratif/Budget";
 import { Volontaires as AdministratifVolontaires } from "../pages/administratif/Volontaires";
 import { Produits as AdministratifProduits } from "../pages/administratif/Produits";
@@ -76,6 +77,8 @@ import { Registration as AcademyRegistration } from "../pages/academy/Registrati
 import { CodesPromo as AcademyCodesPromo } from "../pages/academy/carnet/CodesPromo";
 import { BonsCadeaux as AcademyBonsCadeaux } from "../pages/academy/carnet/BonsCadeaux";
 import { Idees as AcademyIdees } from "../pages/academy/carnet/Idees";
+import { IdeeFiche as AcademyIdeeFiche } from "../pages/academy/carnet/IdeeFiche";
+import { CodePromoFiche as AcademyCodePromoFiche } from "../pages/academy/carnet/CodePromoFiche";
 import { Experience as AcademyExperience } from "../pages/academy/Experience";
 import { ExperienceDate as AcademyExperienceDate } from "../pages/academy/ExperienceDate";
 import { ExperienceConvention as AcademyExperienceConvention } from "../pages/academy/ExperienceConvention";
@@ -102,6 +105,9 @@ import { JetonsApi as CompteJetons, MotDePasse as CompteMotDePasse } from "../pa
 import { Langue as CompteLangue, Notifications as CompteNotifications, Preferences as ComptePreferences, Profil as CompteProfil } from "../pages/compte/Compte";
 import { Personnes as HubReglagesPersonnes } from "../pages/hub/Personnes";
 import { Categories as HubReglagesCategories } from "../pages/hub/Categories";
+import { ChoixDuHub } from "../pages/hub/ChoixDuHub";
+import { HubPage } from "../pages/hub/HubPage";
+import { CategoriesFinancieres as HubReglagesCategoriesFinancieres } from "../pages/hub/CategoriesFinancieres";
 import { Groupes as HubReglagesGroupes } from "../pages/hub/Groupes";
 import { FinancesSettings, GoogleCalendarSettings, LanguageSettings, TaxSettings, WelcomeScreenSettings } from "../pages/hub/SimpleSettings";
 import { NovaSettings } from "../pages/hub/NovaSettings";
@@ -112,6 +118,7 @@ import { SettingsHome } from "../pages/hub/SettingsHome";
 import { ReassignWork } from "../pages/hub/ReassignWork";
 import { Emails as HubEmails, Exports as HubExports, Trash as HubTrash } from "../pages/hub/HubData";
 import { Modeles as HubReglagesModeles } from "../pages/hub/Modeles";
+import { ModeleDeProjet as HubReglagesModele } from "../pages/hub/ModeleDeProjet";
 import { ModelesListes as HubReglagesModelesListes } from "../pages/hub/ModelesListes";
 import { SemosOutlets as HubSettingsSemosOutlets } from "../pages/hub/SemosOutlets";
 import { Marketplace as HubSettingsMarketplace } from "../pages/hub/Marketplace";
@@ -140,15 +147,18 @@ import { MarketplaceListing } from "../pages/marketplace/MarketplaceListing";
 import { MarketplaceListingForm } from "../pages/marketplace/MarketplaceListingForm";
 import { MarketplaceOrder } from "../pages/marketplace/MarketplaceOrder";
 import { MarketplaceOrders } from "../pages/marketplace/MarketplaceOrders";
+import { Relecture } from "../pages/marketplace/Relecture";
 import { Messagerie } from "../pages/messagerie/Messagerie";
 import { MesNotes } from "../pages/MesNotes";
 import { BrouillonLibre } from "../pages/BrouillonLibre";
 import { MesTaches } from "../pages/MesTaches";
+import { StyleGuide } from "../pages/StyleGuide";
 import { BrouillonPartage } from "../pages/BrouillonPartage";
 import { MesBrouillons } from "../pages/MesBrouillons";
 import { PourToi } from "../pages/PourToi";
 import { HistoriqueNotifications } from "../pages/HistoriqueNotifications";
 import { NouveauProjet } from "../pages/NouveauProjet";
+import { DossierDeProjets } from "../pages/DossierDeProjets";
 import { Projets } from "../pages/Projets";
 import { PersonnesDuProjet } from "../pages/projet/PersonnesDuProjet";
 import { CorbeilleDuProjetPage, ElementsArchivesDuProjetPage } from "../pages/projet/ElementsDuProjet";
@@ -173,6 +183,7 @@ import { LienCloud } from "../pages/projet/LienCloud";
 import { BoiteDuProjetPage, TransfertDuProjetPage } from "../pages/projet/Transferts";
 import { NouveauLienCloud } from "../pages/projet/LienCloudEcrire";
 import { Messages as MessagesDuProjet } from "../pages/projet/Messages";
+import { CategoriesDeMessages } from "../pages/projet/CategoriesDeMessages";
 import { Message as MessageDuProjet } from "../pages/projet/Message";
 import { ModifierMessage, NouveauMessage } from "../pages/projet/MessageEcrire";
 import { TodoDetail } from "../pages/projet/TodoDetail";
@@ -192,6 +203,8 @@ import { AtelierCarnets } from "../pages/membre/AtelierCarnets";
 import { ProposerCarnet } from "../pages/membre/ProposerCarnet";
 import { SujetsDemandes } from "../pages/membre/SujetsDemandes";
 import { EngagementMission } from "../pages/membre/EngagementMission";
+import { HeroDuMois } from "../pages/membre/HeroDuMois";
+import { QueteBienvenue } from "../pages/membre/QueteBienvenue";
 import { FormulaireMission } from "../pages/membre/FormulaireMission";
 import { GererMission } from "../pages/membre/GererMission";
 import { MissionMembre } from "../pages/membre/MissionMembre";
@@ -253,6 +266,7 @@ export const routes = [
     children: [
       { index: true, element: <Accueil /> },
       { path: "taches", element: <MesTaches /> },
+      { path: "styleguide/*", element: <StyleGuide /> },
       { path: "notes", element: <MesNotes /> },
       { path: "agenda", element: <Agenda /> },
       { path: "meetings", element: <Meetings /> },
@@ -264,9 +278,13 @@ export const routes = [
       { path: "events/:eventId/registration-form", element: <FormulaireInscription /> },
       { path: "events/:id", element: <Meeting /> },
       { path: "events/:eventId/registrations", element: <InscriptionsEvenement /> },
+      { path: "hubs", element: <ChoixDuHub /> },
+      // #376: the page of one of my hubs, opened from « Mes hubs » in the sidebar.
+      { path: "hubs/:id", element: <HubPage /> },
       { path: "projets", element: <Projets /> },
       { path: "projets/nouveau", element: <NouveauProjet /> },
       { path: "projets/archives", element: <ProjetsArchives /> },
+      { path: "projets/dossiers/:id", element: <DossierDeProjets /> },
       { path: "projets/:id", element: <AccueilDuProjet /> },
       { path: "projets/:id/personnes", element: <PersonnesDuProjet /> },
       { path: "projets/:id/corbeille", element: <CorbeilleDuProjetPage /> },
@@ -279,6 +297,7 @@ export const routes = [
       { path: "projets/:id/taches/modeles", element: <ModelesDeListe /> },
       { path: "projets/:id/messages", element: <MessagesDuProjet /> },
       { path: "projets/:id/messages/nouveau", element: <NouveauMessage /> },
+      { path: "projets/:id/messages/categories", element: <CategoriesDeMessages /> },
       { path: "projets/:id/messages/:messageId", element: <MessageDuProjet /> },
       { path: "projets/:id/messages/:messageId/modifier", element: <ModifierMessage /> },
       { path: "projets/:id/todos/:todoId", element: <TodoDetail /> },
@@ -305,6 +324,9 @@ export const routes = [
       { path: "projets/:id/activite", element: <EssentielDuProjet /> },
       { path: "projets/:id/activite/fil", element: <ActiviteDuProjet /> },
       { path: "projets/:id/reporting", element: <ReportingDuProjet /> },
+      // Un ancien outil Participants posé sur un projet qui n'est pas une session Academy : sa liste et la fiche d'une inscription.
+      { path: "projets/:id/participants/:listeId", element: <AcademySession outil /> },
+      { path: "projets/:id/participants/:listeId/inscriptions/:registrationId", element: <AcademyRegistration outil /> },
       { path: "notifications", element: <PourToi /> },
       { path: "notifications/historique", element: <HistoriqueNotifications /> },
       { path: "my/timesheets", element: <MesHeures /> },
@@ -345,6 +367,8 @@ export const routes = [
       { path: "member/missions/new", element: <FormulaireMission /> },
       { path: "member/missions/propose", element: <ProposerMission /> },
       { path: "member/missions/positioning", element: <Positionnement /> },
+      { path: "member/missions/hero-month", element: <HeroDuMois /> },
+      { path: "member/missions/welcome", element: <QueteBienvenue /> },
       { path: "member/missions/:id", element: <MissionMembre /> },
       { path: "member/missions/:id/edit", element: <FormulaireMission /> },
       { path: "member/missions/:id/manage", element: <GererMission /> },
@@ -392,6 +416,7 @@ export const routes = [
       { path: "marketplace", element: <Marketplace /> },
       { path: "marketplace/new", element: <MarketplaceListingForm key="new" /> },
       { path: "marketplace/orders", element: <MarketplaceOrders /> },
+      { path: "marketplace/review", element: <Relecture /> },
       { path: "marketplace/orders/:id", element: <MarketplaceOrder /> },
       { path: "marketplace/semisto/:id", element: <SemosOutlet /> },
       { path: "marketplace/:id", element: <MarketplaceListing /> },
@@ -400,6 +425,7 @@ export const routes = [
       { path: "outils/sondages", element: <Sondages /> },
       { path: "network/impersonations", element: <PrisesIdentite /> },
       { path: "network/people-merges", element: <FusionPersonnes /> },
+      { path: "hub/settings/people-merges", element: <FusionPersonnes portee="hub" /> },
       { path: "chats/:id/chatbots", element: <Chatbots /> },
       { path: "outils/sondages/nouveau", element: <NouveauSondage /> },
       { path: "outils/sondages/:id", element: <Sondage /> },
@@ -452,8 +478,12 @@ export const routes = [
       { path: "academy/reglages/lieux", element: <AcademyReglagesLieux /> },
       { path: "academy/reglages/lieux/:id", element: <AcademyLieuFiche /> },
       { path: "academy/idees", element: <AcademyIdees /> },
+      { path: "academy/idees/nouvelle", element: <AcademyIdeeFiche /> },
+      { path: "academy/idees/:id", element: <AcademyIdeeFiche /> },
       { path: "academy/reglages/codes-promo", element: <AcademyCodesPromo /> },
       { path: "academy/gift-vouchers", element: <AcademyBonsCadeaux /> },
+      { path: "academy/reglages/codes-promo/nouveau", element: <AcademyCodePromoFiche /> },
+      { path: "academy/reglages/codes-promo/:id", element: <AcademyCodePromoFiche /> },
       { path: "academy/experience", element: <AcademyExperience /> },
       { path: "academy/experience/formateurs", element: <AcademyExperienceFormateurs /> },
       { path: "academy/experience/convention", element: <AcademyExperienceConvention /> },
@@ -481,6 +511,7 @@ export const routes = [
       { path: "administratif/mouvements", element: <AdministratifMouvements /> },
       { path: "administratif/rapprochement", element: <AdministratifRapprochement /> },
       { path: "administratif/tva", element: <AdministratifTva /> },
+      { path: "administratif/tva/listing", element: <AdministratifTvaListing /> },
       { path: "administratif/budget", element: <AdministratifBudget /> },
       { path: "administratif/echeancier", element: <AdministratifEcheancier /> },
       { path: "administratif/produits", element: <AdministratifProduits /> },
@@ -522,9 +553,11 @@ export const routes = [
       { path: "hub/reglages/poles", element: <HubReglagesPoles /> },
       { path: "hub/reglages/outils", element: <HubReglagesOutils /> },
       { path: "hub/reglages/categories-messages", element: <HubReglagesCategories /> },
+      { path: "hub/reglages/categories-financieres", element: <HubReglagesCategoriesFinancieres /> },
       { path: "hub/reglages/types-reunion", element: <HubReglagesTypesReunion /> },
       { path: "hub/reglages/projets", element: <HubReglagesProjets /> },
       { path: "hub/reglages/modeles", element: <HubReglagesModeles /> },
+      { path: "hub/reglages/modeles/:id", element: <HubReglagesModele /> },
       { path: "hub/reglages/modeles-listes", element: <HubReglagesModelesListes /> },
       { path: "hub/reglages/semos-outlets", element: <HubSettingsSemosOutlets /> },
       { path: "hub/reglages/marketplace", element: <HubSettingsMarketplace /> },

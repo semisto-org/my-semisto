@@ -42,7 +42,7 @@ class Administratio::MembresVue
       prochaine_ag: GeneralAssembly.next_for(hub)&.held_on&.iso8601,
       envois: admin? ? envois : nil,
       liens: {
-        nouveau: CHEMINS.new_administratio_member_path,
+        nouveau: Administratio::LiensReact.vers("membres", piece: "nouveau"),
         promouvoir: "#{V2}/promouvoir",
         bareme: "#{V2}/bareme"
       }

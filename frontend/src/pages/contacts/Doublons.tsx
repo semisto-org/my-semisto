@@ -37,7 +37,7 @@ export function Doublons() {
         titreRef={titre}
         sousTitre={d && !refuse ? (d.total === 0 ? "Aucun doublon repéré" : pluriel(d.total, "groupe de fiches qui se ressemblent", "groupes de fiches qui se ressemblent")) : undefined}
         actions={
-          <Lien url="/app/contacts/fusion" className={`${bouton} border border-loam-900/20 text-loam-900`}>
+          <Lien url="/app/contacts/fusion" className={`${bouton} border border-encre/20 text-encre`}>
             Fusionner deux fiches
           </Lien>
         }
@@ -47,7 +47,7 @@ export function Doublons() {
         ref={statut}
         tabIndex={-1}
         role="status"
-        className={`m-0 rounded-2xl bg-lichen-100 px-4 py-3 text-sm font-semibold text-lichen-700 [overflow-wrap:anywhere] focus:outline-none ${annonce ? "" : "sr-only"}`}
+        className={`m-0 rounded-2xl bg-tuile-pousse px-4 py-3 text-sm font-semibold text-ton-succes [overflow-wrap:anywhere] focus:outline-none ${annonce ? "" : "sr-only"}`}
         data-testid="doublons-annonce"
       >
         {annonce}
@@ -56,19 +56,19 @@ export function Doublons() {
       {refuse ? (
         <Refus />
       ) : requete.isPending ? (
-        <p role="status" className="m-0 text-loam-600">
+        <p role="status" className="m-0 text-texte-discret">
           Recherche des doublons…
         </p>
       ) : requete.isError && !d ? (
         <div role="alert" className="flex flex-wrap items-center gap-3">
           <p className="m-0">Impossible de charger les doublons.</p>
-          <button type="button" onClick={() => void requete.refetch().then(() => titre.current?.focus())} className={`${bouton} bg-brand-600 text-white`}>
+          <button type="button" onClick={() => void requete.refetch().then(() => titre.current?.focus())} className={`${bouton} bg-encre text-white`}>
             Réessayer
           </button>
         </div>
       ) : d ? (
         <>
-          <p className="m-0 max-w-3xl text-sm leading-relaxed text-loam-700">
+          <p className="m-0 max-w-3xl text-sm leading-relaxed text-encre-douce">
             Chaque groupe rassemble des fiches qui partagent une adresse, un nom (casse, accents et ordre ignorés), un téléphone, un numéro de TVA ou une
             raison sociale. Choisis la fiche à garder et coche celles à fusionner : leurs inscriptions, recettes, dépenses, ventes, factures, subsides,
             designs, rôles Academy, étiquettes, liens et commentaires passent sur la fiche gardée, ses champs vides sont complétés, puis elles sont supprimées. C'est définitif.
@@ -148,12 +148,12 @@ function Groupe({ g, onFusionne }: { g: GroupeDoublons; onFusionne: (message: st
 
   return (
     <section aria-labelledby={titreId} className={`${carte} p-4 sm:p-5`} data-testid="groupe-doublons" data-groupe={g.cle}>
-      <h2 id={titreId} className="m-0 text-lg font-black text-loam-900 [overflow-wrap:anywhere]">
+      <h2 id={titreId} className="m-0 text-lg font-black text-encre [overflow-wrap:anywhere]">
         {g.fiches.map((f) => f.nom).join(", ")}
       </h2>
       <ul className="m-0 mt-2 flex list-none flex-wrap gap-2 p-0" aria-label="Pourquoi elles se ressemblent">
         {g.raisons.map((r) => (
-          <li key={r.cle} className="rounded-full bg-loam-900/5 px-2.5 py-0.5 text-xs font-semibold text-loam-700">
+          <li key={r.cle} className="rounded-full bg-encre/5 px-2.5 py-0.5 text-xs font-semibold text-encre-douce">
             {r.libelle}
           </li>
         ))}
@@ -161,23 +161,23 @@ function Groupe({ g, onFusionne }: { g: GroupeDoublons; onFusionne: (message: st
 
       <fieldset className="m-0 mt-3 border-0 p-0">
         <legend className="sr-only">Fiche à garder et fiches à fusionner</legend>
-        <ul className="m-0 list-none divide-y divide-loam-900/5 p-0">
+        <ul className="m-0 list-none divide-y divide-encre/7 p-0">
           {g.fiches.map((f) => {
             const gardeeIci = f.id === garder;
             return (
               <li key={f.id} className="flex flex-col gap-2 py-3 sm:flex-row sm:items-center sm:gap-4" data-testid="fiche-doublon" data-fiche-id={f.id}>
                 <FicheResume fiche={f} />
                 <div className="flex flex-wrap items-center gap-2 sm:flex-none">
-                  <label className={`inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-full border px-3 text-sm font-semibold ${gardeeIci ? "border-brand-600 bg-brand-50 text-brand-800" : "border-loam-900/15 text-loam-700"}`}>
-                    <input type="radio" name={`garder-${g.cle}`} checked={gardeeIci} onChange={() => choisirGardee(f.id)} aria-label={`Garder ${f.nom}${f.id === g.proposee_id ? " (proposée)" : ""}`} className={`h-5 w-5 accent-brand-600 ${focus}`} />
+                  <label className={`inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-full border px-3 text-sm font-semibold ${gardeeIci ? "border-prune bg-tuile-lavande text-encre" : "border-encre/14 text-encre-douce"}`}>
+                    <input type="radio" name={`garder-${g.cle}`} checked={gardeeIci} onChange={() => choisirGardee(f.id)} aria-label={`Garder ${f.nom}${f.id === g.proposee_id ? " (proposée)" : ""}`} className={`h-5 w-5 accent-prune ${focus}`} />
                     Garder
-                    {f.id === g.proposee_id && <span className="text-xs font-normal text-loam-600">{" (proposée)"}</span>}
+                    {f.id === g.proposee_id && <span className="text-xs font-normal text-texte-discret">{" (proposée)"}</span>}
                   </label>
                   {gardeeIci ? (
-                    <span className="inline-flex min-h-11 items-center px-3 text-sm text-loam-600">absorbe les fiches cochées</span>
+                    <span className="inline-flex min-h-11 items-center px-3 text-sm text-texte-discret">absorbe les fiches cochées</span>
                   ) : (
-                    <label className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-full border border-loam-900/15 px-3 text-sm font-semibold text-loam-700">
-                      <input type="checkbox" checked={absorber.has(f.id)} onChange={() => basculer(f.id)} aria-label={`Fusionner ${f.nom}`} className={`h-5 w-5 accent-danger-700 ${focus}`} />
+                    <label className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-full border border-encre/14 px-3 text-sm font-semibold text-encre-douce">
+                      <input type="checkbox" checked={absorber.has(f.id)} onChange={() => basculer(f.id)} aria-label={`Fusionner ${f.nom}`} className={`h-5 w-5 accent-alerte ${focus}`} />
                       Fusionner
                     </label>
                   )}
@@ -189,7 +189,7 @@ function Groupe({ g, onFusionne }: { g: GroupeDoublons; onFusionne: (message: st
       </fieldset>
 
       {erreur && (
-        <p key={erreur.n} ref={alerte} tabIndex={-1} role="alert" className="m-0 mt-2 text-sm font-semibold text-danger-700 focus:outline-none" data-testid="groupe-erreur">
+        <p key={erreur.n} ref={alerte} tabIndex={-1} role="alert" className="m-0 mt-2 text-sm font-semibold text-alerte focus:outline-none" data-testid="groupe-erreur">
           {erreur.texte}
         </p>
       )}

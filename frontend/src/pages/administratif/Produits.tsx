@@ -77,8 +77,8 @@ export function Produits() {
             </p>
             {l.lignes.length === 0 ? (
               <div className={`${carte} p-6`} data-testid="liste-vide">
-                <h2 className="m-0 text-lg font-black text-loam-900">Aucun produit</h2>
-                <p className="mb-0 mt-1 text-loam-700">{ECRAN.vide}</p>
+                <h2 className="m-0 text-lg font-black text-encre">Aucun produit</h2>
+                <p className="mb-0 mt-1 text-encre-douce">{ECRAN.vide}</p>
               </div>
             ) : (
               <Tableau<LigneProduit>
@@ -118,11 +118,11 @@ function definitions(liste: ListeProduits, params: URLSearchParams, cellule: Cel
   const editable = editables<LigneProduit>(liste.colonnes.libelles, cellule);
   const fiche = (d: LigneProduit) => avec(params, { piece: String(d.id) });
   const etat = (d: LigneProduit) => (
-    <span className={`rounded-full px-2 py-0.5 text-xs font-bold ${d.active ? "bg-success-50 text-success-700" : "bg-loam-100 text-loam-700"}`}>{d.active ? "Actif" : "Inactif"}</span>
+    <span className={`rounded-full px-2 py-0.5 text-xs font-bold ${d.active ? "bg-tuile-pousse text-ton-succes" : "bg-encre/7 text-encre-douce"}`}>{d.active ? "Actif" : "Inactif"}</span>
   );
   return {
     name: { rendu: editable("name", "name", (d) => <LibelleOuvrant to={fiche(d)} nom={d.name} />, (d) => d.valeurs.name, { type: "texte" }, { declencheur: "crayon" }) },
-    sku: { rendu: editable("sku", "sku", (d) => d.sku && <span className="font-mono text-xs text-loam-700">{d.sku}</span>, (d) => d.valeurs.sku, { type: "texte" }) },
+    sku: { rendu: editable("sku", "sku", (d) => d.sku && <span className="font-mono text-xs text-encre-douce">{d.sku}</span>, (d) => d.valeurs.sku, { type: "texte" }) },
     vat_rate: { rendu: editable("vat_rate", "vat_rate", (d) => d.vat_rate, (d) => d.valeurs.vat_rate, o && { type: "choix", options: o.taux }) },
     price: { droite: true, rendu: editable("price", "price_euros", (d) => <strong className="tabular-nums">{euros(d.price)}</strong>, (d) => d.valeurs.price_euros, { type: "montant" }) },
     stock: {
@@ -131,7 +131,7 @@ function definitions(liste: ListeProduits, params: URLSearchParams, cellule: Cel
         "stock",
         "stock_quantity",
         (d) => (
-          <span className={`tabular-nums ${d.en_stock ? "" : "font-bold text-danger-700"}`}>
+          <span className={`tabular-nums ${d.en_stock ? "" : "font-bold text-ton-erreur"}`}>
             {d.stock.toLocaleString("fr-BE")}
             {!d.en_stock && <span className="ml-1 text-xs">(rupture)</span>}
           </span>
@@ -144,7 +144,7 @@ function definitions(liste: ListeProduits, params: URLSearchParams, cellule: Cel
     value: { droite: true, rendu: (d) => <span className="tabular-nums">{euros(d.value)}</span>, total: euros(liste.totaux.value) },
     stock_kind: { rendu: editable("stock_kind", "stock_kind", (d) => d.stock_kind, (d) => d.valeurs.stock_kind, o && { type: "choix", options: o.types_stock }) },
     active: { rendu: editable("active", "active", etat, (d) => d.valeurs.active, o && { type: "choix", options: o.etats }) },
-    description: { rendu: (d) => d.description && <span className="block max-w-72 truncate text-loam-700">{d.description}</span> },
+    description: { rendu: (d) => d.description && <span className="block max-w-72 truncate text-encre-douce">{d.description}</span> },
   };
 }
 
@@ -174,7 +174,7 @@ function TiroirProduit({
           <div className="flex justify-end">
             <Fermer onFermer={onFermer} />
           </div>
-          <h2 id={titreId} className="m-0 text-lg font-black text-loam-900">
+          <h2 id={titreId} className="m-0 text-lg font-black text-encre">
             Produit
           </h2>
           <p role="alert" className="m-0">
@@ -252,15 +252,15 @@ function FormulaireProduit({
 
   return (
     <div className="flex flex-col">
-      <header className="sticky top-0 z-10 flex items-center justify-between gap-2 border-b border-loam-100 bg-white px-6 pb-3 pt-[max(1rem,env(safe-area-inset-top))]">
-        <h2 id={titreId} tabIndex={-1} className="m-0 text-lg font-black text-loam-900 focus:outline-none">
+      <header className="sticky top-0 z-10 flex items-center justify-between gap-2 border-b border-encre/7 bg-white px-6 pb-3 pt-[max(1rem,env(safe-area-inset-top))]">
+        <h2 id={titreId} tabIndex={-1} className="m-0 text-lg font-black text-encre focus:outline-none">
           {produit ? "Modifier le produit" : "Nouveau produit"}
         </h2>
         <Fermer onFermer={onFermer} />
       </header>
       <form onSubmit={envoyer} noValidate className="flex flex-col gap-5 px-6 pb-[max(2rem,env(safe-area-inset-bottom))] pt-5" data-testid="formulaire-produit">
         {refus && (
-          <div id={`${uid}-refus`} ref={alerte} tabIndex={-1} role="alert" className="rounded-xl bg-danger-50 px-4 py-3 text-sm font-bold text-danger-700 focus:outline-none">
+          <div id={`${uid}-refus`} ref={alerte} tabIndex={-1} role="alert" className="rounded-xl bg-tuile-rose px-4 py-3 text-sm font-bold text-ton-erreur focus:outline-none">
             {messageRefus(refus)}
           </div>
         )}
@@ -311,7 +311,7 @@ function FormulaireProduit({
         </div>
         <div className="grid gap-4 sm:grid-cols-3">
           <Choix libelle="Type de stock" valeur={v.stock_kind} options={options.types_stock} onChange={(x) => poser("stock_kind", x)} />
-          <label className="flex items-start gap-2 text-sm text-loam-800 sm:col-span-2 sm:pt-5">
+          <label className="flex items-start gap-2 text-sm text-encre sm:col-span-2 sm:pt-5">
             <input
               type="checkbox"
               checked={v.active === "true"}

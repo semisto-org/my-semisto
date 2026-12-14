@@ -20,8 +20,8 @@ const PATHS = {
   sondages: "M4 20h16M7 20v-6M12 20V6M17 20v-9",
   // L'aperçu d'une fiche (le tiroir de la liste des Contacts).
   oeil: "M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z",
-  // « Plus » de la barre mobile : trois points.
-  plus: "M6 11a1 1 0 1 0 0 2 1 1 0 0 0 0-2zM12 11a1 1 0 1 0 0 2 1 1 0 0 0 0-2zM18 11a1 1 0 1 0 0 2 1 1 0 0 0 0-2z",
+  // « Plus » of the mobile tab bar: three bars, as in the Mobile mockup.
+  plus: "M4 6h16M4 12h16M4 18h16",
   // Les signets : un marque-page.
   signets: "M7 4h10a1 1 0 0 1 1 1v15l-6-4-6 4V5a1 1 0 0 1 1-1z",
   // « Mes brouillons » : une feuille et un crayon.
@@ -38,6 +38,12 @@ const PATHS = {
   tout: "M5 5h5v5H5zM14 5h5v5h-5zM5 14h5v5H5zM14 14h5v5h-5z",
   // « Mes boosts » : une fusée.
   boosts: "M12 3c3 2 4.5 5.5 4 9.5l-2 2.5h-4l-2-2.5C7.5 8.5 9 5 12 3zM12 8.5a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3zM8.2 12.5 5.5 15v3l3.5-1.5M15.8 12.5l2.7 2.5v3L15 16.5M10.5 18.5 12 21l1.5-2.5",
+  // « Heures » of the My Bar: a clock face.
+  heures: "M12 3.5a8.5 8.5 0 1 1 0 17 8.5 8.5 0 0 1 0-17zM12 7.5V12l3 2",
+  // « Rejoindre la visio »: a camera.
+  visio: "M4 7h11a1 1 0 0 1 1 1v8a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1zM16 10.5l5-3v9l-5-3",
+  // Fold and unfold (the My Bar chevron); rotated for « up ».
+  chevronBas: "M6 9l6 6 6-6",
   // « Mon compte ».
   compte: "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4.5 20c.8-3.5 3.8-6 7.5-6s6.7 2.5 7.5 6",
 } as const;

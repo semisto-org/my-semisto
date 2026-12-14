@@ -74,7 +74,7 @@ class MySemistoDedicatedHostTest < ActionDispatch::IntegrationTest
 
   test "le bloc identité pointe vers /profile sans préfixe /my sur le host dédié" do
     sign_in_portal
-    get "/"
+    get root_path(ancienne: 1)
     assert_response :success
     # Le lien du bloc identité est host-aware : /profile (jamais /my/profile).
     assert_select "[data-testid=my-identity][href='/profile']"

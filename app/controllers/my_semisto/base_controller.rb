@@ -8,6 +8,7 @@ module MySemisto
   class BaseController < ActionController::Base
     include MySemistoRouting
     include MySemistoSessionCookies
+    include RedirigeVersReact
 
     protect_from_forgery with: :exception
     layout "my_semisto"
@@ -100,6 +101,25 @@ module MySemisto
 
     def impersonating?
       cookies.signed[IMPERSONATION_COOKIE].present?
+    end
+
+    # Les pages du portail dont l'écran React existe y renvoient (`RedirectionReact`,
+    # `redirige_vers_react`), sauf sur l'adresse dédiée du portail : l'app (/app)
+    # n'y est pas servie, une redirection mènerait à une adresse qui n'existe pas.
+    # La personne entre dans l'app par sa session du portail (`SpaController`).
+    # Pas pendant une prise d'identité : un admin déjà connecté à l'équipe y garderait
+    # SA session (`SpaController#require_spa_session` préfère celle de l'équipe) et
+    # l'écran React s'ouvrirait sur son espace à lui, sans bandeau, ses gestes en son
+    # nom. La page v1 du membre, elle, porte le bandeau et refuse les gestes.
+    def redirection_react_possible? = !on_dedicated_host? && !impersonating?
+
+    # Les pages dont l'écran React porte tous les gestes de la v1 (photo de profil, mission) : même
+    # renvoi, avec la sortie `?ancienne=1` qui garde la page v1 servie (les bancs qui la lisent,
+    # une sonde de lentille), comme pour les écrans transverses du hub.
+    def redirige_vers_react_sauf_ancienne(**retenus)
+      return false if params[:ancienne].present?
+
+      redirige_vers_react(**retenus)
     end
 
     # Locale du portail : choix du membre → défaut app. Indépendant du tenancy hub.

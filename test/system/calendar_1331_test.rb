@@ -87,7 +87,7 @@ class Calendar1331SystemTest < ApplicationSystemTestCase
 
   test "ISC-1406 un titre qui ne tenait pas sur une ligne se replie sur deux, en entier" do
     sign_in_as @stagiaire
-    visit calendar_path(view: "calendar", month: Date.current.strftime("%Y-%m"))
+    visit calendar_path(view: "calendar", month: Date.current.strftime("%Y-%m"), ancienne: 1)
     assert_selector "[data-testid=cal-event]", minimum: 3, wait: ATTENTE_SERVEUR
 
     m = lignes_du_titre(TITRE_MOYEN)
@@ -99,7 +99,7 @@ class Calendar1331SystemTest < ApplicationSystemTestCase
 
   test "ISC-1406 un titre à rallonge s'arrête à la fin de la deuxième ligne" do
     sign_in_as @stagiaire
-    visit calendar_path(view: "calendar", month: Date.current.strftime("%Y-%m"))
+    visit calendar_path(view: "calendar", month: Date.current.strftime("%Y-%m"), ancienne: 1)
     assert_selector "[data-testid=cal-event]", minimum: 3, wait: ATTENTE_SERVEUR
 
     m = lignes_du_titre(TITRE_LONG)
@@ -116,7 +116,7 @@ class Calendar1331SystemTest < ApplicationSystemTestCase
   # réduit le titre.
   test "ISC-1406 le titre garde toute la largeur utile de la puce" do
     sign_in_as @stagiaire
-    visit calendar_path(view: "calendar", month: Date.current.strftime("%Y-%m"))
+    visit calendar_path(view: "calendar", month: Date.current.strftime("%Y-%m"), ancienne: 1)
     assert_selector "[data-testid=cal-event]", minimum: 3, wait: ATTENTE_SERVEUR
 
     m = lignes_du_titre(TITRE_LONG)
@@ -126,7 +126,7 @@ class Calendar1331SystemTest < ApplicationSystemTestCase
 
   test "ISC-1406/1412 rien ne déborde à 390 px, visages compris" do
     sign_in_as @stagiaire
-    visit calendar_path(view: "calendar", month: Date.current.strftime("%Y-%m"))
+    visit calendar_path(view: "calendar", month: Date.current.strftime("%Y-%m"), ancienne: 1)
     assert_selector "[data-testid=cal-event]", minimum: 3, wait: ATTENTE_SERVEUR
 
     # 900 px de haut, comme `calendar_887_test` : une grille de calendrier n'a de
@@ -153,7 +153,7 @@ class Calendar1331SystemTest < ApplicationSystemTestCase
 
   test "ISC-1408 l'encre d'un événement d'autrui reste au-dessus de 4,5:1" do
     sign_in_as @stagiaire
-    visit calendar_path(view: "calendar", month: Date.current.strftime("%Y-%m"))
+    visit calendar_path(view: "calendar", month: Date.current.strftime("%Y-%m"), ancienne: 1)
     assert_selector "[data-testid=cal-event]", minimum: 3, wait: ATTENTE_SERVEUR
 
     mesures = page.evaluate_script(<<~JS)
@@ -212,7 +212,7 @@ class Calendar1331SystemTest < ApplicationSystemTestCase
 
   test "ISC-1407/1411/1412 la grille peinte : pas de pastille en case, flèches groupées, visages" do
     sign_in_as @stagiaire
-    visit calendar_path(view: "calendar", month: Date.current.strftime("%Y-%m"))
+    visit calendar_path(view: "calendar", month: Date.current.strftime("%Y-%m"), ancienne: 1)
     assert_selector "[data-testid=cal-event]", minimum: 3, wait: ATTENTE_SERVEUR
 
     # ISC-1407 — la pastille a quitté la case ; le drapeau est dans l'attribut.

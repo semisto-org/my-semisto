@@ -26,8 +26,10 @@ class BoostsParityTest < ApplicationSystemTestCase
   # ---- helpers -------------------------------------------------------------
 
   def seed_message(title = "Annonce")
-    board = @project.install_tool!(kind: "message_board", name: "Annonces", creator: @user).root_recording
-    Recording.compose!(bucket: @project, creator: @user, parent: board, recordable: Message.new, title: title)
+    # Session Academy : la page v1 d'un message d'un projet ordinaire est celle de l'app React (#293).
+    @session ||= session_academy!(hub: @hub, user: @user)
+    board = (@board_session ||= @session.install_tool!(kind: "message_board", name: "Annonces", creator: @user).root_recording)
+    Recording.compose!(bucket: @session, creator: @user, parent: board, recordable: Message.new, title: title)
   end
 
   def seed_todo(title = "Ma tâche")
@@ -50,7 +52,7 @@ class BoostsParityTest < ApplicationSystemTestCase
     todo = seed_todo
     todo.boost!(booster: @other, content: "👏") # un boost d'autrui déjà présent (cumul)
     sign_in_as @user
-    visit todo_path(todo)
+    visit todo_path(todo, ancienne: 1)
     assert_selector "h1", text: "Ma tâche", wait: ATTENTE_SERVEUR
 
     # ISC-187 — chips cumulables avatar + emoji : le boost d'autrui s'affiche avec avatar.
@@ -128,10 +130,10 @@ class BoostsParityTest < ApplicationSystemTestCase
 
     sign_in_as @user
     # Point d'entrée : le lien « Mes Boosts » du menu profil (My Bar) existe (ISC-188).
-    visit root_path
+    visit root_path(ancienne: 1)
     assert_selector "a[href='#{boosts_path}']", visible: :all
 
-    visit boosts_path
+    visit boosts_path(ancienne: 1)
     # ISC-188 — titre de la page.
     #
     # #1042 — CAUSE NOMMÉE : VRAI DÉFAUT, pas une instabilité. Le titre était

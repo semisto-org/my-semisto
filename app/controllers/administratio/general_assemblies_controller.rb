@@ -8,17 +8,17 @@ class Administratio::GeneralAssembliesController < Administratio::BaseController
   before_action :set_structure_filter, only: %i[new create edit update]
 
   def index
-    # #405 — chaque structure tient sa propre AG : filtre optionnel, et la liste
-    # porte le badge de la structure dès que le hub en compte plusieurs.
+    # La liste est en React (`/app/administratif/assemblees`) : chaque structure tient sa
+    # propre AG, le filtre est celui du hub (une structure d'ailleurs ne s'emporte pas).
     set_structure_filter
-    @next_assembly = GeneralAssembly.next_for(current_hub, structure: @filter_structure)
-    scope = current_hub.general_assemblies.reverse_chronological
-    scope = scope.where(structure_id: @filter_structure.id) if @filter_structure
-    @assemblies = scope.where.not(id: @next_assembly&.id).includes(:structure).with_attached_documents
+    redirige_vers_react(structure_id: @filter_structure&.id)
   end
 
   def new
-    @assembly = current_hub.general_assemblies.new(held_on: Date.current)
+    # « Nouvelle assemblée » est le tiroir de la liste React (`?piece=nouvelle`) ; la structure est celle
+    # que le filtre a retenue (jamais celle d'un autre hub). Un échec d'enregistrement (`create`) rend
+    # toujours le formulaire v1.
+    redirige_vers_react(structure_id: @filter_structure&.id)
   end
 
   def create
@@ -29,7 +29,11 @@ class Administratio::GeneralAssembliesController < Administratio::BaseController
     render :new, status: :unprocessable_entity
   end
 
-  def edit; end
+  # « Modifier » est le tiroir de l'AG dans la liste React (`?piece=`), avec la structure de CETTE AG (la liste
+  # ne montre que celles de la structure choisie). Un échec de `update` rend toujours le formulaire v1.
+  def edit
+    redirige_vers_react(id: @assembly.id, structure_id: @assembly.structure_id)
+  end
 
   def update
     # `documents:` en param AJOUTE des fichiers (attach), il ne remplace pas ceux

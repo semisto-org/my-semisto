@@ -42,7 +42,7 @@ class Calendar887SystemTest < ApplicationSystemTestCase
 
   test "le titre passe AVANT l'heure et prend toute la largeur de la case" do
     sign_in_as @user
-    visit calendar_path(view: "calendar", month: @jour.strftime("%Y-%m"))
+    visit calendar_path(view: "calendar", month: @jour.strftime("%Y-%m"), ancienne: 1)
     assert_selector "[data-testid=cal-event]", minimum: 3, wait: ATTENTE_SERVEUR
     capture("887-case-desktop")
 
@@ -91,7 +91,7 @@ class Calendar887SystemTest < ApplicationSystemTestCase
 
   test "trois événements le même jour ne font pas déborder la grille" do
     sign_in_as @user
-    visit calendar_path(view: "calendar", month: @jour.strftime("%Y-%m"))
+    visit calendar_path(view: "calendar", month: @jour.strftime("%Y-%m"), ancienne: 1)
     assert_selector "[data-testid=cal-event]", minimum: 3, wait: ATTENTE_SERVEUR
 
     assert_equal 0, page.evaluate_script("window.scrollX")
@@ -106,7 +106,7 @@ class Calendar887SystemTest < ApplicationSystemTestCase
     # information, sans cadre autour de ce qui ne me concerne pas ; et posée
     # dans le titre, elle ne lui vole aucune largeur (test précédent).
     sign_in_as @user
-    visit calendar_path(view: "calendar", month: @jour.strftime("%Y-%m"))
+    visit calendar_path(view: "calendar", month: @jour.strftime("%Y-%m"), ancienne: 1)
     assert_selector "[data-testid=cal-event] [data-testid=cal-event-pole-dot]", wait: ATTENTE_SERVEUR
 
     pastille = page.evaluate_script(<<~JS)
@@ -124,7 +124,7 @@ class Calendar887SystemTest < ApplicationSystemTestCase
 
   test "rien ne déborde à 390 px" do
     sign_in_as @user
-    visit calendar_path(view: "calendar", month: @jour.strftime("%Y-%m"))
+    visit calendar_path(view: "calendar", month: @jour.strftime("%Y-%m"), ancienne: 1)
     assert_selector "[data-testid=cal-event]", wait: ATTENTE_SERVEUR
 
     # 900 px de haut, pas les 844 du socle : ce banc juge une grille de calendrier,
@@ -144,7 +144,7 @@ class Calendar887SystemTest < ApplicationSystemTestCase
 
   test "le titre du mois ouvre un sélecteur de deux ans, et on y navigue" do
     sign_in_as @user
-    visit calendar_path(view: "calendar", month: @jour.strftime("%Y-%m"))
+    visit calendar_path(view: "calendar", month: @jour.strftime("%Y-%m"), ancienne: 1)
     assert_selector "[data-testid=cal-month-picker]", wait: ATTENTE_SERVEUR
 
     js_click "[data-testid=cal-month-picker-toggle]"
@@ -169,7 +169,7 @@ class Calendar887SystemTest < ApplicationSystemTestCase
 
   test "le sélecteur recule et avance d'une année" do
     sign_in_as @user
-    visit calendar_path(view: "calendar", month: @jour.strftime("%Y-%m"))
+    visit calendar_path(view: "calendar", month: @jour.strftime("%Y-%m"), ancienne: 1)
     assert_selector "[data-testid=cal-month-picker-toggle]", wait: ATTENTE_SERVEUR
     js_click "[data-testid=cal-month-picker-toggle]"
     assert_selector "[data-testid=cal-year-next]"
@@ -189,7 +189,7 @@ class Calendar887SystemTest < ApplicationSystemTestCase
 
   test "le sélecteur s'ouvre et se ferme au CLAVIER, et au clic extérieur" do
     sign_in_as @user
-    visit calendar_path(view: "calendar", month: @jour.strftime("%Y-%m"))
+    visit calendar_path(view: "calendar", month: @jour.strftime("%Y-%m"), ancienne: 1)
     assert_selector "[data-testid=cal-month-picker]", wait: ATTENTE_SERVEUR
 
     # Ouverture au clavier : `<details>` natif — Entrée sur la poignée.

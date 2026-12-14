@@ -35,6 +35,25 @@ class MarketplaceListingPage
 
   def moderates?(listing) = moderated_hub_ids.include?(listing.hub_id)
 
+  # L'annonce d'un hub que je modère, dans l'état où elle est (`set_moderated_listing`).
+  def moderated(id) = MarketplaceListing.where(hub_id: moderated_hub_ids).find_by(id: id.to_s[/\A\d+\z/])
+
+  # La file « À relire » : les annonces en ligne, pas encore relues, des autres
+  # membres (`MarketplaceController#review_scope`), les plus anciennes d'abord.
+  def review_scope
+    MarketplaceListing.awaiting_review.where(hub_id: moderated_hub_ids).where.not(member: member)
+  end
+
+  def review_json
+    listings = review_scope.includes(:member, photos_attachments: :blob).order(:published_at, :id)
+    {
+      title: I18n.t("marketplace.moderation.review_title"),
+      hint: I18n.t("marketplace.moderation.review_hint"),
+      empty: I18n.t("marketplace.moderation.review_empty"),
+      listings: listings.map { review_item(_1) }
+    }
+  end
+
   # Le hub de son portefeuille Semos d'abord : c'est là qu'il paiera et sera payé.
   def default_hub
     wallet_hub = Semos::Wallet.hub_for(member)
@@ -103,6 +122,22 @@ class MarketplaceListingPage
       max_photo_bytes: MarketplaceListing::MAX_PHOTO_BYTES,
       photo_types: MarketplaceListing::PHOTO_TYPES,
       listing: (listing_values(listing) if listing)
+    }
+  end
+
+  def review_item(listing)
+    photo = listing.photos.first
+    {
+      id: listing.id,
+      kind: listing.kind,
+      kind_label: I18n.t("marketplace.kinds.#{listing.kind}"),
+      title: listing.title,
+      author: author_json(listing.member),
+      published_on: I18n.l(listing.published_at.to_date, format: "%-d %B %Y"),
+      price: [ helpers.marketplace_semos_label(listing), helpers.marketplace_donation_label(listing) ].compact.join(" #{I18n.t("marketplace.price.or")} "),
+      excerpt: listing.description.present? ? listing.description.to_plain_text.truncate(280) : nil,
+      photo_url: (photo_json(photo, [ 160, 120 ], :fill)[:url] if photo),
+      validated: listing.validated?
     }
   end
 

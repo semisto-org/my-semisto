@@ -43,64 +43,22 @@ class MeetingLoopWebTest < ActionDispatch::IntegrationTest
   end
 
   # ── ISC-834 — la page du type ───────────────────────────────────────────────
-
-  test "la page du type liste ses éditions avec leur taux d'actions, et agrège les décisions" do
-    @juin.meeting_actions.create!(body: "Recompter la caisse", created_by: @orga).settle!
-    @juin.meeting_actions.create!(body: "Signer le devis", created_by: @orga)
-    @juin.update!(minutes: "<h2>Décisions</h2><ul><li>Un second devis avant signature.</li></ul>")
-    editer!("Semisto Day — automne", 10.days.ago.change(hour: 9))
-
-    connecter @orga
-    get meeting_type_path(@type)
-    assert_response :success
-    assert_select "[data-testid=meeting-type-title]", text: "Semisto Day"
-    assert_select "[data-testid=meeting-type-edition]", 2
-    assert_select "[data-testid=meeting-type-edition-tally]", text: /1 faite sur 2/
-    assert_select "[data-testid=meeting-type-decision]", text: "Un second devis avant signature."
-  end
-
-  test "une édition d'un projet fermé n'apparaît pas sur la page du type" do
-    ferme = Project.create!(hub: @hub, name: "Bureau", kind: "circle", creator: @orga, access: "invite_only")
-    calendrier = ferme.install_tool!(kind: "schedule", name: "Agenda", creator: @orga).root_recording
-    Recording.compose!(bucket: ferme, creator: @orga, parent: calendrier,
-                       recordable: ScheduleEntry.new(starts_at: 5.days.ago, meeting_type: @type),
-                       title: "Semisto Day — fermé")
-
-    connecter @lecteur
-    get meeting_type_path(@type)
-    assert_response :success
-    assert_select "[data-testid=meeting-type-edition]", 1
-    assert_select "body", text: /Semisto Day — fermé/, count: 0
-  end
-
-  test "un type d'un autre hub est introuvable depuis ce hub" do
-    autre = Hub.create!(name: "Bruxelles", slug: "bxl-loop").meeting_types.create!(name: "Comité")
-    connecter @orga
-    get meeting_type_path(autre)
-    assert_response :not_found
-  end
+  # Elle est en React (`/app/meetings/types/:id`) : la page v1 y redirige (`redirections_react_test`,
+  # qui prouve aussi le 404 d'un type d'un autre hub). Ses règles sont prouvées par l'API
+  # (`api_meeting_types_test`) : éditions et taux d'actions, registre des décisions, éditions d'un
+  # projet fermé absentes pour qui n'y a pas accès, type d'un autre hub introuvable.
 
   # ── ISC-833 — planifier la prochaine ────────────────────────────────────────
 
-  test "le composer de la prochaine édition s'ouvre SANS date, mais avec le type et les personnes" do
+  # Le composer de la prochaine édition est celui de l'app (`/app/events/new?next_from=`) : la page v1 y redirige. Ses
+  # règles se prouvent ailleurs, sur ce que lit l'écran : le type, le titre par défaut (le NOM DU TYPE), les personnes et
+  # « toute la journée » repartent, la date reste VIDE et une édition non terminée n'offre rien (`api_my_events_test`,
+  # « new avec next_from ») ; la date vide ET obligatoire se prouve dans `Events.test.tsx` (« Planifier la prochaine »).
+  test "« Planifier la prochaine » mène au composer React, prégarni par l'édition terminée" do
     terminer!(@juin)
     connecter @orga
     get new_schedule_entry_next_edition_path(@recording)
-    assert_response :success
-
-    # LA décision de Michael : la date est vide à l'initialisation.
-    assert_select "input#schedule_entry_starts_at_date" do |champs|
-      assert_nil champs.first["value"].presence, "la date reste VIDE — on ne choisit pas le jour à sa place"
-      assert_equal "required", champs.first["required"],
-        "vide ET obligatoire : sinon la composition retomberait en silence sur « dans une heure »"
-    end
-    # Le type repart, prêt : c'est lui qui tient la lignée et « La dernière fois ».
-    assert_select "select[name='schedule_entry[meeting_type_id]'] option[selected][value=?]", @type.id.to_s
-    # Le titre par défaut est le NOM DU TYPE, jamais « Semisto Day — été » recopié.
-    assert_select "input[name='schedule_entry[title]'][value=?]", "Semisto Day"
-    # Les personnes repartent avec.
-    assert_select "input[name='schedule_entry[organizer_ids][]'][value=?]", @orga.id.to_s
-    assert_select "input[name='schedule_entry[participant_ids][]'][value=?]", @lecteur.id.to_s
+    assert_redirected_to "/app/events/new?hub=#{@hub.id}&next_from=#{@recording.id}&target_project_id=#{@project.id}"
   end
 
   test "planifier la prochaine sur une réunion non terminée est refusé" do

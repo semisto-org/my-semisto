@@ -32,7 +32,7 @@ const DELAY = 800;
 const LAST_TAB = "my-notes-tab";
 const TITLE_MAX = 60;
 
-const remembered = () => {
+export const remembered = () => {
   try {
     return Number(window.localStorage.getItem(LAST_TAB)) || null;
   } catch {
@@ -97,7 +97,7 @@ export function MesNotes() {
   if (query.isPending) {
     return (
       <Page>
-        <p role="status" className="m-0 text-loam-600">
+        <p role="status" className="m-0 text-texte-discret">
           Chargement…
         </p>
       </Page>
@@ -108,7 +108,7 @@ export function MesNotes() {
       <Page>
         <div role="alert" className="flex flex-wrap items-center gap-3">
           <p className="m-0">Impossible de charger tes notes.</p>
-          <button type="button" onClick={() => void query.refetch()} className={`${bouton} bg-brand-600 text-white`}>
+          <button type="button" onClick={() => void query.refetch()} className={`${bouton} bg-encre text-white`}>
             Réessayer
           </button>
         </div>
@@ -216,7 +216,7 @@ export function MesNotes() {
                   onClick={() => open(t.id)}
                   onKeyDown={(e) => onTabKey(e, i)}
                   className={`min-h-11 max-w-full truncate rounded-xl px-4 text-[15px] ${focus} ${
-                    selected ? "bg-white font-bold text-loam-900 shadow-sm ring-1 ring-loam-900/10" : "text-loam-700 hover:bg-loam-900/5"
+                    selected ? "bg-white font-bold text-encre shadow-sm ring-1 ring-encre/10" : "text-encre-douce hover:bg-survol-liste"
                   }`}
                 >
                   {t.title}
@@ -228,7 +228,7 @@ export function MesNotes() {
             type="button"
             onClick={addTab}
             aria-disabled={add.isPending || undefined}
-            className={`${bouton} border border-loam-900/15 bg-white text-loam-800 aria-disabled:opacity-60`}
+            className={`${bouton} border border-encre/14 bg-white text-encre aria-disabled:opacity-60`}
           >
             <span aria-hidden="true" className="mr-1.5">+</span>Nouvel onglet
           </button>
@@ -290,7 +290,7 @@ export function MesNotes() {
                   type="button"
                   aria-expanded={confirming}
                   onClick={() => setConfirming(true)}
-                  className={`${actionClass} text-brand-800`}
+                  className={`${actionClass} text-encre`}
                 >
                   Supprimer
                 </button>
@@ -314,7 +314,7 @@ export function MesNotes() {
           />
         )}
         {failure && (
-          <p key={failureKey} role="alert" className="m-0 font-bold text-brand-800" data-testid="notes-failure">
+          <p key={failureKey} role="alert" className="m-0 font-bold text-encre" data-testid="notes-failure">
             {failure}
           </p>
         )}
@@ -334,7 +334,7 @@ export function MesNotes() {
   );
 }
 
-const actionClass = `${bouton} border border-loam-900/15 bg-white text-loam-800 aria-disabled:opacity-50`;
+const actionClass = `${bouton} border border-encre/14 bg-white text-encre aria-disabled:opacity-50`;
 
 // Arrivé par un lien, le focus ne reste pas sur BODY : le H1 le prend (une
 // fois, la page garde le même cadre du chargement au contenu).
@@ -343,7 +343,7 @@ function Page({ children }: { children: ReactNode }) {
   useFocusALArrivee("notes", h1);
   return (
     <div className="flex min-w-0 max-w-4xl flex-col gap-5">
-      <h1 ref={h1} tabIndex={-1} className="m-0 text-[clamp(2rem,6vw,2.9rem)] font-black leading-tight text-brand-600 focus:outline-none">
+      <h1 ref={h1} tabIndex={-1} className="m-0 text-[clamp(2rem,6vw,2.9rem)] font-black leading-tight text-encre focus:outline-none">
         Mes notes
       </h1>
       {children}
@@ -379,7 +379,7 @@ function RenameForm({
   return (
     <form noValidate onSubmit={submit} className="flex flex-wrap items-end gap-2" data-testid="note-rename">
       <div className="flex min-w-0 flex-1 basis-56 flex-col gap-1">
-        <label htmlFor="note-tab-title" className="text-sm font-bold text-loam-800">
+        <label htmlFor="note-tab-title" className="text-sm font-bold text-encre">
           Nom de l'onglet
         </label>
         <input
@@ -397,17 +397,17 @@ function RenameForm({
           }}
           aria-invalid={refusal ? true : undefined}
           aria-describedby={refusal ? "note-tab-title-error" : undefined}
-          className={`min-h-11 w-full rounded-xl border border-loam-900/20 bg-white px-3 text-[15px] text-loam-900 ${focus}`}
+          className={`min-h-11 w-full rounded-xl border border-filet-champ bg-white px-3 text-[15px] text-encre ${focus}`}
         />
       </div>
-      <button type="submit" aria-disabled={pending || undefined} className={`${bouton} bg-brand-600 text-white aria-disabled:opacity-60`}>
+      <button type="submit" aria-disabled={pending || undefined} className={`${bouton} bg-encre text-white aria-disabled:opacity-60`}>
         Enregistrer
       </button>
       <button type="button" onClick={onCancel} className={actionClass}>
         Annuler
       </button>
       {refusal && (
-        <p key={refusalKey} id="note-tab-title-error" role="alert" className="m-0 basis-full text-sm font-bold text-brand-700">
+        <p key={refusalKey} id="note-tab-title-error" role="alert" className="m-0 basis-full text-sm font-bold text-alerte">
           {refusal}
         </p>
       )}
@@ -425,27 +425,20 @@ export function withCheckMarks(html: string): string {
   return doc.body.innerHTML;
 }
 
-// A note the app's editor cannot keep whole (alignment, a code block's language,
-// superscripts, an attachment that is not a file…): it is read here and written in
-// the v1 screen. No editor, so nothing is ever saved. Checklists, attached files,
-// tables and highlights are NOT in this case: the editor keeps them.
-function ReadOnlyPad({ tab }: { tab: NoteTab }) {
+// A note the app's editor cannot keep whole (alignment, a code block's language, a
+// style or a class on an element…): it is read here and left as it is. No editor, so
+// nothing is ever saved. Checklists, attachments of any kind, tables, highlights,
+// superscripts and headings down to h6 are NOT in this case: the editor keeps them.
+// Exported for the Notes panel of the My Bar (`height` there is shorter).
+export function ReadOnlyPad({ tab, height = "min-h-[50vh]" }: { tab: NoteTab; height?: string }) {
   return (
     <div className="flex min-w-0 flex-col gap-3 p-4" data-testid="notes-readonly">
-      <p className="m-0 rounded-lg bg-loam-50 px-3 py-2 text-sm text-loam-800" id={`note-${tab.id}-why`}>
-        Cette note contient une mise en forme que l'éditeur de l'app ne sait pas encore garder (alignement, langage d'un bloc de code,
-        exposants…) : tu la lis ici et tu la modifies dans l'ancienne version. Les cases à cocher, fichiers joints, tableaux et
-        surlignage se modifient ici.
+      <p className="m-0 rounded-lg bg-fond-vide px-3 py-2 text-sm text-encre" id={`note-${tab.id}-why`}>
+        Cette note contient une mise en forme que l'éditeur ne sait pas encore garder (alignement, langage d'un bloc de code, style
+        propre) : tu la lis ici et elle reste telle quelle. Les cases à cocher, pièces jointes, tableaux, surlignage et exposants se
+        modifient ici.
       </p>
-      <a
-        href={`/my/notes?ancienne=1&tab=${tab.id}`}
-        className={`${bouton} self-start border border-loam-900/15 bg-white text-loam-800`}
-        aria-describedby={`note-${tab.id}-why`}
-        data-testid="notes-edit-in-v1"
-      >
-        Modifier dans l'ancienne version
-      </a>
-      <RichText html={withCheckMarks(tab.html ?? tab.body)} className="min-h-[50vh]" data-testid="notes-readonly-body" />
+      <RichText html={withCheckMarks(tab.html ?? tab.body)} className={height} data-testid="notes-readonly-body" />
     </div>
   );
 }
@@ -453,7 +446,11 @@ function ReadOnlyPad({ tab }: { tab: NoteTab }) {
 // The editor of one tab. It saves after a pause, and when it closes (another
 // tab, another page) whatever was still due leaves with `keepalive`, unless the
 // tab is being deleted.
-function Pad({ tab, discarded }: { tab: NoteTab; discarded: MutableRefObject<number | null> }) {
+// `inPanel`: the My Bar panel, where no tab names the editor (its title does) and
+// the ids must not meet those of the « Mes notes » page.
+export function Pad({ tab, discarded, height = "min-h-[50vh]", inPanel = false }: { tab: NoteTab; discarded: MutableRefObject<number | null>; height?: string; inPanel?: boolean }) {
+  const editorId = `${inPanel ? "my-bar-note" : "note"}-${tab.id}`;
+  const errorId = inPanel ? "my-bar-note-save-error" : "note-save-error";
   const save = useSaveNoteBody();
   const keep = useKeepBody();
   const initial = useRef(tab.body);
@@ -502,15 +499,15 @@ function Pad({ tab, discarded }: { tab: NoteTab; discarded: MutableRefObject<num
   return (
     <div className="flex min-w-0 flex-col" data-testid="notes-pad">
       <EditeurRiche
-        id={`note-${tab.id}`}
+        id={editorId}
         label={tab.title}
-        labelledBy={tabId(tab.id)}
+        labelledBy={inPanel ? undefined : tabId(tab.id)}
         placeholder="Note quelque chose…"
-        hauteur="min-h-[50vh]"
+        hauteur={height}
         avance
         televerser={(f) => envoyerFichier(f, { hubId: null })}
         initial={initial.current}
-        describedBy={error ? "note-save-error" : undefined}
+        describedBy={error ? errorId : undefined}
         onChange={(html) => {
           current.current = html;
           window.clearTimeout(timer.current);
@@ -518,7 +515,7 @@ function Pad({ tab, discarded }: { tab: NoteTab; discarded: MutableRefObject<num
         }}
       />
       {error && (
-        <p key={errorKey} id="note-save-error" role="alert" className="m-0 border-t border-brand-200 bg-brand-50 px-4 py-2 text-sm text-brand-800" data-testid="notes-save-error">
+        <p key={errorKey} id={errorId} role="alert" className="m-0 border-t border-alerte/20 bg-tuile-rose px-4 py-2 text-sm text-ton-erreur" data-testid="notes-save-error">
           {error}
         </p>
       )}

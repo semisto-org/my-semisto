@@ -16,7 +16,7 @@ class CardtableHillchartGapsTest < ApplicationSystemTestCase
     @user  = users(:one)
     @other = users(:two)
     @hub   = @user.memberships.order(:created_at, :id).first.hub
-    @project = Project.create!(hub: @hub, name: "Cercle IT", kind: "circle", creator: @user)
+    @project = Project.create!(hub: @hub, name: "Cercle IT", kind: "academy", creator: @user) # session Academy : la page v1 d'une carte ou d'une colonne n'y est pas redirigée vers React (#292)
     @project.project_memberships.create!(user: @user)
     @project.project_memberships.create!(user: @other)
   end
@@ -27,7 +27,7 @@ class CardtableHillchartGapsTest < ApplicationSystemTestCase
     table  = @project.install_tool!(kind: "card_table", name: "Tableau", creator: @user).root_recording
     triage = table.children.where(recordable_type: "CardColumn").order(:position).first
     sign_in_as @user
-    visit new_card_column_card_path(triage)
+    visit new_card_column_card_path(triage, ancienne: 1)
     assert_selector "h1", text: "Ajouter une carte à Triage"
 
     fill_in "card[title]", with: "Préparer la pépinière"
@@ -70,7 +70,7 @@ class CardtableHillchartGapsTest < ApplicationSystemTestCase
     list.recordable.update!(tracked_on_hill: true, hill_position: 30, hill_color: Todolist::HILL_COLORS[0])
 
     sign_in_as @user
-    visit todoset_path(set)
+    visit todoset_path(set, ancienne: 1)
     assert_selector "h1", text: set.title, wait: ATTENTE_SERVEUR
 
     # Ouvre le composer dans le turbo-frame (bouton « Mettre à jour », bas-gauche).

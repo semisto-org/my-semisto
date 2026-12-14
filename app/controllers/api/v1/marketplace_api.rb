@@ -13,7 +13,7 @@ module Api
       private
 
       def set_marketplace_member
-        @member = Current.user.member
+        @member = current_member
         render_error("not_a_member", :forbidden) unless @member
       end
 

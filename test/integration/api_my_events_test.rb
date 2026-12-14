@@ -161,6 +161,156 @@ class ApiMyEventsTest < ActionDispatch::IntegrationTest
     assert_response :not_found
   end
 
+  test "new et edit : les personnes proposées sont les humains du projet, jamais Nova (règle du composer v1, #876)" do
+    nova = User.nova
+    @projet.project_memberships.find_or_create_by!(user: nova)
+    rec = Recording.compose!(bucket: @projet, creator: @moi, parent: @calendrier, title: "Taille",
+                             recordable: ScheduleEntry.new(starts_at: Time.zone.local(2026, 11, 3, 9)))
+
+    get "/api/v1/my/events/new", params: { target_project_id: @projet.id }
+    ids = response.parsed_body.dig("composer", "people").map { |p| p["id"] }
+    assert_includes ids, @moi.id
+    assert_not_includes ids, nova.id, "Nova n'entre pas dans le catalogue de candidats"
+
+    get "/api/v1/my/events/#{rec.id}/edit"
+    ids = response.parsed_body.dig("event", "people").map { |p| p["id"] }
+    assert_includes ids, @collegue.id
+    assert_not_includes ids, nova.id
+  end
+
+  # ── La logistique d'une activité Academy (v1 `_form`, `show_logistics`) ─────
+
+  def activite_academy
+    @activite_academy ||= begin
+      activite = Project.create!(hub: @hub, name: "Stage de taille", kind: "academy", creator: @moi)
+      activite.project_memberships.create!(user: @moi)
+      activite.install_tool!(kind: "schedule", name: "Calendrier", creator: @moi)
+      activite
+    end
+  end
+
+  def calendrier_academy = activite_academy.tools.find_by!(kind: "schedule").root_recording
+
+  test "new : chaque cible dit si c'est une activité Academy, et les animateurs sont les contacts Academy du hub, jamais ceux d'un autre hub" do
+    iris = @hub.contacts.create!(kind: "person", first_name: "Iris", last_name: "Formatrice")
+    iris.ranger_dans_academy!
+    passant = @hub.contacts.create!(kind: "person", first_name: "Paul", last_name: "Passant") # pas dans l'annuaire Academy
+    ailleurs = hubs(:catalunya).contacts.create!(kind: "person", first_name: "Ailleurs", last_name: "Etranger")
+    ailleurs.ranger_dans_academy!
+    activite_academy
+
+    get "/api/v1/my/events/new"
+    assert_response :success
+    c = response.parsed_body["composer"]
+    cibles = c["targets"].index_by { |t| t["value"] }
+    assert_equal true, cibles[activite_academy.id.to_s]["academy"]
+    assert_equal false, cibles[@projet.id.to_s]["academy"]
+    assert_equal false, cibles["hub"]["academy"], "l'Agenda du hub n'est pas une activité : pas de logistique"
+    assert_includes c["facilitators"], { "id" => iris.id, "name" => iris.display_name }
+    ids = c["facilitators"].map { |f| f["id"] }
+    assert_not_includes ids, passant.id, "hors de l'annuaire Academy : pas proposé"
+    assert_not_includes ids, ailleurs.id, "un contact d'un autre hub n'est jamais proposé"
+  end
+
+  test "new : sans aucune cible Academy, l'annuaire Academy ne sort pas (animateurs vides), même avec des contacts rangés dedans" do
+    iris = @hub.contacts.create!(kind: "person", first_name: "Iris", last_name: "Formatrice")
+    iris.ranger_dans_academy!
+    # Une activité Academy sur invitation dont la personne (un membre simple, pas un admin du hub) n'est pas membre
+    # n'est pas une de ses cibles.
+    cachee = Project.create!(hub: @hub, name: "Stage caché", kind: "academy", creator: @moi, access: "invite_only")
+    cachee.install_tool!(kind: "schedule", name: "Calendrier", creator: @moi)
+    sign_in_as @collegue
+    post switch_hub_path(@hub)
+
+    get "/api/v1/my/events/new"
+    assert_response :success
+    c = response.parsed_body["composer"]
+    assert_not_includes c["targets"].map { |t| t["academy"] }, true
+    assert_equal [], c["facilitators"]
+  end
+
+  test "edit : l'événement d'un projet ordinaire, pour qui n'écrit dans aucune activité Academy, ne laisse pas sortir l'annuaire (animateurs vides)" do
+    iris = @hub.contacts.create!(kind: "person", first_name: "Iris", last_name: "Formatrice")
+    iris.ranger_dans_academy!
+    Project.create!(hub: @hub, name: "Stage caché", kind: "academy", creator: @moi, access: "invite_only")
+    rec = Recording.compose!(bucket: @projet, creator: @moi, parent: @calendrier, title: "Taille",
+                             recordable: ScheduleEntry.new(starts_at: Time.zone.local(2026, 11, 3, 9)))
+    sign_in_as @collegue
+    post switch_hub_path(@hub)
+
+    get "/api/v1/my/events/#{rec.id}/edit"
+    assert_response :success
+    e = response.parsed_body["event"]
+    assert_not_includes e["projects"].map { |p| p["academy"] }, true
+    assert_equal [], e["facilitators"]
+  end
+
+  test "edit : la logistique d'une séance se lit, le projet dit qu'il est Academy, un animateur déjà choisi reste proposé" do
+    iris = @hub.contacts.create!(kind: "person", first_name: "Iris", last_name: "Formatrice")
+    iris.ranger_dans_academy!
+    ancien = @hub.contacts.create!(kind: "person", first_name: "Ancien", last_name: "Animateur") # plus dans l'annuaire, mais choisi
+    passant = @hub.contacts.create!(kind: "person", first_name: "Paul", last_name: "Passant")
+    rec = Recording.compose!(bucket: activite_academy, creator: @moi, parent: calendrier_academy, title: "Jour 1",
+                             recordable: ScheduleEntry.new(starts_at: Time.zone.local(2026, 11, 3, 9)))
+    rec.recordable.update!(meeting_point: "8h30 au parking", accommodation_info: "<div>Gîte des 4 Sources</div>",
+                           meals_info: "Repas partagé", packing_list: "Bottes\nGants", facilitator_ids: [ ancien.id ])
+
+    get "/api/v1/my/events/#{rec.id}/edit"
+    assert_response :success
+    e = response.parsed_body["event"]
+    assert_equal true, e["projects"].first["academy"]
+    assert_equal "8h30 au parking", e.dig("logistics", "meeting_point")
+    assert_includes e.dig("logistics", "accommodation_info"), "Gîte des 4 Sources"
+    assert_includes e.dig("logistics", "meals_info"), "Repas partagé"
+    assert_equal "Bottes\nGants", e.dig("logistics", "packing_list")
+    assert_equal [ ancien.id ], e.dig("logistics", "facilitator_ids")
+    ids = e["facilitators"].map { |f| f["id"] }
+    assert_includes ids, iris.id
+    assert_includes ids, ancien.id
+    assert_not_includes ids, passant.id
+  end
+
+  test "edit : un projet ordinaire n'est pas Academy, sa logistique est vide" do
+    rec = Recording.compose!(bucket: @projet, creator: @moi, parent: @calendrier, title: "Taille",
+                             recordable: ScheduleEntry.new(starts_at: Time.zone.local(2026, 11, 3, 9)))
+    get "/api/v1/my/events/#{rec.id}/edit"
+    e = response.parsed_body["event"]
+    assert_equal false, e["projects"].first["academy"]
+    assert_equal [], e["facilitators"]
+    assert_equal({ "meeting_point" => "", "accommodation_info" => "", "meals_info" => "", "packing_list" => "", "facilitator_ids" => [] }, e["logistics"])
+  end
+
+  test "écrire la logistique par la porte du composer : une entrée par ligne, les animateurs sont des contacts du hub et d'aucun autre" do
+    iris = @hub.contacts.create!(kind: "person", first_name: "Iris", last_name: "Formatrice")
+    ailleurs = hubs(:catalunya).contacts.create!(kind: "person", first_name: "Ailleurs", last_name: "Etranger")
+    ecrire(:post, "/calendar/events", {
+      target_project_id: activite_academy.id.to_s, organizers_in_participants: "1",
+      schedule_entry: { title: "Jour 1", starts_at: "2026-11-12T09:00", ends_at: "2026-11-12T17:00", all_day: false, participant_ids: [],
+                        meeting_point: "Gare", accommodation_info: "<div>Gîte</div>", meals_info: "<div>Soupe</div>",
+                        packing_list: "Bottes\nGants\n", facilitator_ids: [ iris.id ] }
+    })
+    assert_response :created
+    entry = ScheduleEntry.order(:id).last
+    assert_equal "Gare", entry.meeting_point
+    assert_equal [ "Bottes", "Gants" ], entry.packing_list
+    assert_equal [ iris.id ], entry.facilitator_ids
+    assert_equal "Gîte", entry.accommodation_info.to_plain_text
+
+    ecrire(:patch, "/recordings/#{entry.recording.id}/schedule_entry", { recurring_scope: "this", schedule_entry: {
+      title: "Jour 1", starts_at: "2026-11-12T09:00", ends_at: "2026-11-12T17:00", all_day: false, facilitator_ids: [ ailleurs.id ]
+    } })
+    assert_response :unprocessable_content
+    assert_equal [ iris.id ], entry.reload.facilitator_ids, "un contact d'un autre hub n'anime rien ici"
+
+    ecrire(:patch, "/recordings/#{entry.recording.id}/schedule_entry", { recurring_scope: "this", schedule_entry: {
+      title: "Jour 1", starts_at: "2026-11-12T09:00", ends_at: "2026-11-12T17:00", all_day: false, facilitator_ids: [], packing_list: ""
+    } })
+    assert_response :success
+    assert_empty entry.reload.facilitator_ids
+    assert_empty entry.packing_list
+    assert_equal "Gare", entry.meeting_point, "une clé absente ne vide rien"
+  end
+
   # ── Écritures du composer : la portée sur une occurrence ───────────────────
 
   test "créer une série : la récurrence, les organisateurs et les participants passent" do

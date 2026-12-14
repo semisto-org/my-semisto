@@ -24,32 +24,35 @@ import { euros } from "./EnteteSession";
 // named; the screen says it first, on that field. Rewriting a plan never
 // touches what is already paid: it covers the new installments in order.
 
-const focusRing = "focus-visible:outline-2 focus-visible:outline-brand-600";
+const focusRing = "focus-visible:outline-2 focus-visible:outline-prune";
 const button = `inline-flex min-h-11 items-center justify-center rounded-full px-4 text-[15px] font-bold no-underline ${focusRing}`;
-const secondary = `${button} border border-loam-900/15 bg-white text-sm text-brand-700 aria-disabled:opacity-60`;
-const input = `min-h-11 w-full rounded-xl border border-loam-300 bg-white px-3 text-[15px] text-encre aria-[invalid=true]:border-danger-600 ${focusRing}`;
-const fieldLabel = "flex min-w-0 flex-col gap-1 text-sm font-semibold text-loam-700";
+const secondary = `${button} border border-encre/14 bg-white text-sm text-prune aria-disabled:opacity-60`;
+const input = `min-h-11 w-full rounded-xl border border-filet-champ bg-white px-3 text-[15px] text-encre aria-[invalid=true]:border-alerte ${focusRing}`;
+const fieldLabel = "flex min-w-0 flex-col gap-1 text-sm font-semibold text-encre-douce";
 
 const PILL: Record<string, string> = {
-  paid: "bg-success-50 text-success-700 ring-success-100",
-  overdue: "bg-danger-50 text-danger-700 ring-danger-100",
-  partial: "bg-humus-50 text-humus-600 ring-humus-200",
-  upcoming: "bg-loam-50 text-loam-600 ring-loam-200",
+  paid: "bg-tuile-pousse text-ton-succes ring-ton-succes/20",
+  overdue: "bg-tuile-rose text-ton-erreur ring-ton-erreur/15",
+  partial: "bg-tuile-ble text-ton-attention ring-ton-attention/20",
+  upcoming: "bg-fond-vide text-texte-discret ring-encre/10",
 };
 
 const longDay = (iso: string) =>
   new Intl.DateTimeFormat("fr-BE", { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(`${iso.slice(0, 10)}T00:00:00Z`));
 
+const REFUS_PRISE_D_IDENTITE = "En prise d'identité, tu regardes les paiements sans pouvoir encaisser, rembourser, envoyer un lien, relancer l'acompte ni poser, envoyer ou retirer l'échéancier au nom de la personne.";
+
 // What the server says when it refuses, in words for the person.
-export function planErrorText(e: unknown): string {
+export function planErrorText(e: unknown, outil = false): string {
   if (e instanceof ApiError) {
     const message = (e.details as { error?: { message?: string } } | undefined)?.error?.message;
+    if (e.code === "impersonation_refused") return message || REFUS_PRISE_D_IDENTITE;
     if (e.code === "invalid_payment_plan" && message) return message;
     if (e.code === "no_email") return "Rien n'est parti : pas d'adresse e-mail, ou l'inscription est annulée.";
     if (e.code === "no_payment_plan") return "Cette inscription n'a plus d'échéancier.";
     if (e.code === "already_paid") return "Cette échéance est déjà payée.";
     if (e.code === "not_unmarkable") return message ?? "Seul un paiement coché à la main se décoche ici.";
-    if (e.code === "read_only_project") return "Tu ne fais que lire cette session : ce geste ne t'est pas ouvert.";
+    if (e.code === "read_only_project") return `Tu ne fais que lire ${outil ? "cette liste" : "cette session"} : ce geste ne t'est pas ouvert.`;
   }
   return "Ça n'a pas marché : réessaie.";
 }
@@ -67,9 +70,11 @@ export type PaymentPlanProps = {
   // Puts the focus on the row's plan (its heading, or the next box to tick)
   // once the page is read again, unless the person went elsewhere meanwhile.
   focusAfterReread: (what: "plan" | "echeance", from: Element | null) => void;
+  // Dans l'outil Participants d'un projet, on parle de « cette liste », pas de « cette session ».
+  outil?: boolean;
 };
 
-export function PaymentPlan({ registration: r, listId, reminderDays, ccEmail, announce, focusAfterReread }: PaymentPlanProps) {
+export function PaymentPlan({ registration: r, listId, reminderDays, ccEmail, announce, focusAfterReread, outil = false }: PaymentPlanProps) {
   const plan = r.echeancier;
   const markPaid = useEcheancePayee(listId);
   const unmark = useUnmarkInstallment(listId);
@@ -104,17 +109,17 @@ export function PaymentPlan({ registration: r, listId, reminderDays, ccEmail, an
         announce(said);
         focusAfterReread(what, from);
       },
-      (e) => setError(planErrorText(e)),
+      (e) => setError(planErrorText(e, outil)),
     );
   };
 
   return (
     <div className="flex flex-col gap-3 sm:col-span-2" data-testid="payment-plan">
       <div className="flex flex-col gap-1">
-        <h4 id={`${prefix}-heading`} data-titre-echeancier tabIndex={-1} className="m-0 text-sm font-bold text-loam-700 outline-none">
+        <h4 id={`${prefix}-heading`} data-titre-echeancier tabIndex={-1} className="m-0 text-sm font-bold text-encre-douce outline-none">
           Échéancier
         </h4>
-        <p className="m-0 text-xs text-loam-600">
+        <p className="m-0 text-xs text-texte-discret">
           {plan
             ? `Rappel automatique ${reminderDays.before} jours avant chaque échéance, puis ${reminderDays.after} jours après si rien n'est arrivé, avec copie à ${ccEmail}. Un virement rapproché en banque coche l'échéance tout seul.`
             : "La personne paie en plusieurs fois ? Pose chaque échéance (montant et date) : My Semisto prépare un lien de paiement par échéance et envoie les rappels."}
@@ -123,11 +128,11 @@ export function PaymentPlan({ registration: r, listId, reminderDays, ccEmail, an
 
       {plan && (
         <>
-          <ul className="m-0 flex list-none flex-col divide-y divide-loam-100 rounded-xl border border-loam-200/70 bg-white p-0" aria-label={`Échéances de ${r.nom}`}>
+          <ul className="m-0 flex list-none flex-col divide-y divide-encre/7 rounded-xl border border-encre/10 bg-white p-0" aria-label={`Échéances de ${r.nom}`}>
             {plan.echeances.map((e, i) => (
               <li key={e.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-3 py-1.5 text-sm" data-testid="plan-installment">
-                <span className="min-w-0 grow basis-40 text-loam-700">{e.libelle ?? `Échéance ${i + 1}`}</span>
-                <span className="text-loam-600">{e.echeance ? longDay(e.echeance) : "Sans date"}</span>
+                <span className="min-w-0 grow basis-40 text-encre-douce">{e.libelle ?? `Échéance ${i + 1}`}</span>
+                <span className="text-texte-discret">{e.echeance ? longDay(e.echeance) : "Sans date"}</span>
                 <span className="font-semibold tabular-nums text-encre">{euros(e.montant_cents)}</span>
                 <span className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold ring-1 ring-inset ${PILL[e.etat] ?? PILL.upcoming}`}>{e.etat_libelle}</span>
                 {!e.payee ? (
@@ -159,7 +164,7 @@ export function PaymentPlan({ registration: r, listId, reminderDays, ccEmail, an
                         "echeance",
                       )
                     }
-                    className={`${button} text-sm text-loam-600 hover:bg-loam-900/5 aria-disabled:opacity-60`}
+                    className={`${button} text-sm text-texte-discret hover:bg-survol-liste aria-disabled:opacity-60`}
                   >
                     Annuler
                   </button>
@@ -167,12 +172,12 @@ export function PaymentPlan({ registration: r, listId, reminderDays, ccEmail, an
               </li>
             ))}
           </ul>
-          <p className="m-0 text-xs text-loam-600">
+          <p className="m-0 text-xs text-texte-discret">
             Total {euros(plan.total_cents)}
             {plan.reste_cents > 0 && <> · reste {euros(plan.reste_cents)}</>}
           </p>
           {mismatch && (
-            <p className="m-0 text-xs font-semibold text-humus-700" data-testid="plan-total-mismatch">
+            <p className="m-0 text-xs font-semibold text-ton-attention" data-testid="plan-total-mismatch">
               Le total de l'échéancier ({euros(plan.total_cents)}) ne correspond pas au montant dû ({euros(r.paiement.du_cents)}).
             </p>
           )}
@@ -197,12 +202,12 @@ export function PaymentPlan({ registration: r, listId, reminderDays, ccEmail, an
                     },
                     (e) => {
                       setConfirming(false);
-                      setError(planErrorText(e));
+                      setError(planErrorText(e, outil));
                       focusAfter(`${prefix}-remove`);
                     },
                   );
                 }}
-                className={`${button} bg-brand-600 text-white aria-disabled:opacity-60`}
+                className={`${button} bg-encre text-white aria-disabled:opacity-60`}
               >
                 {remove.isPending ? "Retrait…" : "Retirer l'échéancier"}
               </button>
@@ -212,7 +217,7 @@ export function PaymentPlan({ registration: r, listId, reminderDays, ccEmail, an
                   setConfirming(false);
                   focusAfter(`${prefix}-remove`);
                 }}
-                className={`${button} text-sm text-loam-700 underline`}
+                className={`${button} text-sm text-encre-douce underline`}
               >
                 Garder l'échéancier
               </button>
@@ -227,7 +232,7 @@ export function PaymentPlan({ registration: r, listId, reminderDays, ccEmail, an
                   setError(null);
                   deliver.mutateAsync({ registrationId: r.id }).then(
                     (res) => announce(`Échéancier envoyé à ${res.sent_to}, copie à ${ccEmail}.`),
-                    (e) => setError(planErrorText(e)),
+                    (e) => setError(planErrorText(e, outil)),
                   );
                 }}
                 className={secondary}
@@ -252,7 +257,7 @@ export function PaymentPlan({ registration: r, listId, reminderDays, ccEmail, an
                   setConfirming(true);
                 }}
                 aria-label={`Retirer l'échéancier de ${r.nom}`}
-                className={`${button} text-sm text-loam-700 hover:bg-loam-900/5`}
+                className={`${button} text-sm text-encre-douce hover:bg-survol-liste`}
               >
                 Retirer
               </button>
@@ -262,7 +267,7 @@ export function PaymentPlan({ registration: r, listId, reminderDays, ccEmail, an
       )}
 
       {error && (
-        <p role="alert" className="m-0 text-sm font-semibold text-danger-700">
+        <p role="alert" className="m-0 text-sm font-semibold text-alerte">
           {error}
         </p>
       )}
@@ -275,6 +280,7 @@ export function PaymentPlan({ registration: r, listId, reminderDays, ccEmail, an
           registration={r}
           listId={listId}
           autoFocus={!!plan}
+          outil={outil}
           onSaved={(from) => {
             announce(`Échéancier de ${r.nom} enregistré.`);
             setEditing(false);
@@ -303,6 +309,7 @@ function PlanForm({
   registration: r,
   listId,
   autoFocus,
+  outil,
   onSaved,
   onCancel,
 }: {
@@ -311,6 +318,7 @@ function PlanForm({
   registration: Inscription;
   listId: number;
   autoFocus: boolean;
+  outil: boolean;
   onSaved: (from: Element | null) => void;
   onCancel?: () => void;
 }) {
@@ -364,8 +372,8 @@ function PlanForm({
         onError: (x) => {
           const field = x instanceof ApiError ? (x.details as { error?: { field?: string } } | undefined)?.error?.field : undefined;
           const match = field?.match(/^installments\.(\d+)\.(amount|due_on)$/);
-          if (match) refuse({ row: Number(match[1]), field: match[2] as "amount" | "due_on", text: planErrorText(x) });
-          else setServerError(planErrorText(x));
+          if (match) refuse({ row: Number(match[1]), field: match[2] as "amount" | "due_on", text: planErrorText(x, outil) });
+          else setServerError(planErrorText(x, outil));
         },
       },
     );
@@ -381,12 +389,12 @@ function PlanForm({
     fault && fault.row === i && fault.field === field ? { "aria-invalid": true as const, "aria-describedby": errorId } : {};
 
   return (
-    <form id={id} onSubmit={submit} noValidate aria-label={`${plan ? "Modifier" : "Poser"} l'échéancier de ${r.nom}`} className="flex flex-col gap-3 rounded-xl border border-loam-200/70 bg-white p-3" data-testid="plan-form">
+    <form id={id} onSubmit={submit} noValidate aria-label={`${plan ? "Modifier" : "Poser"} l'échéancier de ${r.nom}`} className="flex flex-col gap-3 rounded-xl border border-encre/10 bg-white p-3" data-testid="plan-form">
       <ol className="m-0 flex list-none flex-col gap-3 p-0">
         {rows.map((row, i) => (
           <li key={row.key}>
             <fieldset className="m-0 flex min-w-0 flex-wrap items-end gap-2 border-0 p-0">
-              <legend className="mb-1 p-0 text-xs font-bold uppercase tracking-wide text-loam-500">Échéance {i + 1}</legend>
+              <legend className="mb-1 p-0 text-xs font-bold uppercase tracking-wide text-texte-discret">Échéance {i + 1}</legend>
               <label className={`${fieldLabel} w-32`}>
                 Montant (€)
                 <input id={fieldId(i, "amount")} inputMode="decimal" autoComplete="off" value={row.amount} onChange={(e) => update(i, { amount: e.target.value })} className={input} {...marks(i, "amount")} />
@@ -408,14 +416,14 @@ function PlanForm({
                     setFault(null);
                     focusAfter(fieldId(Math.min(i, rows.length - 2), "amount"));
                   }}
-                  className={`${button} min-w-11 px-2 text-loam-600 hover:bg-loam-900/5`}
+                  className={`${button} min-w-11 px-2 text-texte-discret hover:bg-survol-liste`}
                 >
                   <span aria-hidden="true">×</span>
                 </button>
               )}
             </fieldset>
             {fault?.row === i && (
-              <p key={fault.n} id={errorId} role="alert" className="m-0 mt-1 text-sm font-semibold text-danger-700">
+              <p key={fault.n} id={errorId} role="alert" className="m-0 mt-1 text-sm font-semibold text-alerte">
                 {fault.text}
               </p>
             )}
@@ -433,22 +441,22 @@ function PlanForm({
         >
           <span aria-hidden="true">+</span>&nbsp;Ajouter une échéance
         </button>
-        <p className="m-0 text-sm tabular-nums text-loam-600" data-testid="plan-live-total">
+        <p className="m-0 text-sm tabular-nums text-texte-discret" data-testid="plan-live-total">
           Total {euros(total)}
           {due > 0 && (total === due ? " · égal au montant dû" : ` · montant dû ${euros(due)}`)}
         </p>
       </div>
       {serverError && (
-        <p role="alert" className="m-0 text-sm font-semibold text-danger-700">
+        <p role="alert" className="m-0 text-sm font-semibold text-alerte">
           {serverError}
         </p>
       )}
       <div className="flex flex-wrap items-center gap-3">
-        <button type="submit" aria-disabled={save.isPending || undefined} className={`${button} bg-brand-600 text-white aria-disabled:opacity-60`}>
+        <button type="submit" aria-disabled={save.isPending || undefined} className={`${button} bg-encre text-white aria-disabled:opacity-60`}>
           {save.isPending ? "Enregistrement…" : "Enregistrer l'échéancier"}
         </button>
         {onCancel && (
-          <button type="button" onClick={onCancel} className={`${button} text-sm text-loam-700 underline`}>
+          <button type="button" onClick={onCancel} className={`${button} text-sm text-encre-douce underline`}>
             Annuler
           </button>
         )}

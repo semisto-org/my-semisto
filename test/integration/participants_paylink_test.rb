@@ -42,7 +42,7 @@ class ParticipantsPaylinkTest < ActionDispatch::IntegrationTest
 
   test "la page d'édition affiche le lien de paiement copiable quand un paiement est en attente" do
     payment = @participant.payments.create!(amount_cents: 12000, status: "pending")
-    get edit_participant_path(@recording)
+    get edit_participant_path(@recording, ancienne: 1)
     assert_response :success
     assert_select "[data-testid=paylink-url][value=?]", public_payment_url(payment.pay_token)
     assert_select "[data-testid=paylink-send]"

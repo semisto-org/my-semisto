@@ -8,9 +8,20 @@ import { api } from "./client";
 // and scope included).
 
 export type DateTime = { date: string; time: string };
-export type ProjectOption = { value: string; label: string; pole?: string | null };
+// `academy`: the project is an Academy activity, where the logistics section belongs (v1 `show_logistics`).
+export type ProjectOption = { value: string; label: string; pole?: string | null; academy?: boolean };
 export type PersonOption = { id: number; name: string };
 export type MeetingTypeOption = { id: number; name: string };
+
+// The logistics of an Academy session (v1 « Logistique (facultatif) »): the meeting point, the lodging and
+// the meals (rich text, sanitised HTML), what to bring (one entry per line) and the facilitators (hub contacts).
+export type EventLogistics = {
+  meeting_point: string;
+  accommodation_info: string;
+  meals_info: string;
+  packing_list: string;
+  facilitator_ids: number[];
+};
 
 type ComposerCommon = {
   people: PersonOption[];
@@ -27,6 +38,8 @@ export type EventComposerNew = ComposerCommon & {
   starts: DateTime;
   ends: DateTime;
   recurrences: { value: string; label: string }[];
+  // The hub contacts a facilitator can be chosen among (the Academy directory).
+  facilitators: PersonOption[];
   // « Planifier la prochaine » : le type et les personnes de l'édition terminée, la date reste à choisir.
   prefill?: { title: string; meeting_type_id: number; all_day?: boolean; organizer_ids: number[]; participant_ids: number[] } | null;
 };
@@ -51,6 +64,8 @@ export type EventComposerEdit = ComposerCommon & {
   project_id: number;
   can_write: boolean;
   projects: ProjectOption[];
+  logistics: EventLogistics;
+  facilitators: PersonOption[];
 };
 
 export type Scope = "this" | "following" | "all";
@@ -70,6 +85,12 @@ export type EventFields = {
   interval?: string;
   monthday?: string;
   weekdays?: string[];
+  // Academy logistics, sent only while the target is an Academy activity.
+  meeting_point?: string;
+  accommodation_info?: string;
+  meals_info?: string;
+  packing_list?: string;
+  facilitator_ids?: number[];
 };
 
 export const eventsKey = ["events"] as const;

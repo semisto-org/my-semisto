@@ -25,7 +25,7 @@ class CalendarProjectGateTest < ActionDispatch::IntegrationTest
   end
 
   test "la liste-filtre du calendrier ne montre que les projets au calendrier allumé" do
-    get calendar_path
+    get calendar_path(ancienne: 1)
     assert_response :success
 
     assert_select "[data-testid=calendar-project-filter]", text: /Avec agenda/, count: 1
@@ -34,7 +34,7 @@ class CalendarProjectGateTest < ActionDispatch::IntegrationTest
   end
 
   test "le composer ne propose que ces projets en cible" do
-    get new_calendar_event_path
+    get new_calendar_event_path(ancienne: 1)
     assert_response :success
 
     assert_select "[data-testid=target-project-select] option[value='#{@avec.id}']", 1
@@ -50,7 +50,7 @@ class CalendarProjectGateTest < ActionDispatch::IntegrationTest
                        recordable: ScheduleEntry.new(starts_at: Date.current.noon, ends_at: Date.current.noon + 1.hour, all_day: false),
                        title: "Reunion fantome")
 
-    get calendar_path(project_ids: [ @eteint.id ])
+    get calendar_path(project_ids: [ @eteint.id ], ancienne: 1)
     assert_response :success
     assert_no_match(/Reunion fantome/, response.body)
   end
@@ -69,7 +69,7 @@ class CalendarProjectGateTest < ActionDispatch::IntegrationTest
                        title: "Reunion rangee et eteinte")
     @eteint.archive!
 
-    get calendar_path
+    get calendar_path(ancienne: 1)
     assert_response :success
     assert_no_match(/Reunion rangee et eteinte/, response.body)
     assert_select "[data-testid=calendar-project-filter]", text: /Agenda eteint/, count: 0
@@ -82,7 +82,7 @@ class CalendarProjectGateTest < ActionDispatch::IntegrationTest
   test "ISC-1340 le composer ignore un projet archivé, et le POST forgé ne crée rien" do
     @avec.archive!
 
-    get new_calendar_event_path
+    get new_calendar_event_path(ancienne: 1)
     assert_select "[data-testid=target-project-select] option[value='#{@avec.id}']", 0
 
     assert_no_difference -> { ScheduleEntry.count } do

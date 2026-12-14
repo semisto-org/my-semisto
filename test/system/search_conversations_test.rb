@@ -24,7 +24,7 @@ class SearchConversationsTest < ApplicationSystemTestCase
 
   test "la recherche remonte les lignes de chat et de ping, avec extrait et lien" do
     sign_in_as @user
-    visit search_path(q: "sarrasin")
+    visit search_path(ancienne: 1, q: "sarrasin")
 
     assert_selector "[data-testid=search-conversations]"
     assert_selector "[data-testid=search-conversation-result]", count: 2
@@ -33,7 +33,7 @@ class SearchConversationsTest < ApplicationSystemTestCase
     screenshot_fullpage("801-recherche-conversations")
 
     # « Masquer les chats et les pings » les retire vraiment.
-    visit search_path(q: "sarrasin", hide_chats: "1")
+    visit search_path(ancienne: 1, q: "sarrasin", hide_chats: "1")
     assert_no_selector "[data-testid=search-conversations]"
   end
 end

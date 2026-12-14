@@ -95,7 +95,7 @@ class NotificationsRealtimeTest < ActionDispatch::IntegrationTest
   # la liste porte son adresse, et l'état vide s'efface tout seul en CSS.
   test "la page rend le flux signé, la cible de la liste et le badge adressable" do
     Notification.create!(recipient: @user, actor: @autre, recording: @recording, kind: "comment")
-    get root_path
+    get root_path(ancienne: 1)
     assert_response :success
     assert_select "turbo-cable-stream-source[signed-stream-name=?]", flux_signe
     assert_select "#notifications_launcher"

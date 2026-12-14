@@ -89,7 +89,7 @@ class TimesheetTrayTest < ActionDispatch::IntegrationTest
   end
 
   test "la My Bar porte le tray Timesheets, plus un lien qui s'en va" do
-    get root_path
+    get root_path(ancienne: 1)
 
     assert_select "[data-testid=tray-timesheets]", 1
     assert_select "[data-testid=tray-toggle-timesheets][aria-label=?]", I18n.t("my_bar.timesheets")
@@ -243,7 +243,7 @@ class TimesheetTrayTest < ActionDispatch::IntegrationTest
 
   test "le bouton « Timesheet + » de la My Bar ne compte plus les heures du jour" do
     pointer!(hours: 2, billable: true)
-    get root_path
+    get root_path(ancienne: 1)
     assert_select "[data-testid=tray-toggle-timesheets]", 1
     assert_select "[data-testid=my-bar-pointe]", 0
     assert_select "[data-testid=tray-toggle-timesheets]", text: /2 h/, count: 0
@@ -291,10 +291,10 @@ class TimesheetTrayTest < ActionDispatch::IntegrationTest
 
     # Là où les notes des lignes existantes s'écrivent déjà — même endroit, même
     # gabarit : « date · projet · note ».
-    get my_timesheets_path
+    get my_timesheets_path(ancienne: 1)
     assert_select "[data-testid=timesheet-row]", text: /Semisto Day/
 
-    get project_reporting_path(@project)
+    get project_reporting_path(@project, ancienne: 1)
     assert_select "div", text: /Semisto Day/
   end
 
@@ -650,7 +650,7 @@ class TimesheetTrayTest < ActionDispatch::IntegrationTest
     ts = pointer!(hours: 2, kilometers: 5, billable: true)
     avant_hier = Date.current - 2
 
-    get edit_timesheet_path(ts.recording)
+    get edit_timesheet_path(ts.recording, ancienne: 1)
     assert_response :success
     assert_select "[data-testid=timesheet-edit-form]", 1
 
@@ -683,7 +683,7 @@ class TimesheetTrayTest < ActionDispatch::IntegrationTest
   test "les heures d'autrui sont un 404, en lecture comme en écriture" do
     sienne = pointer!(user: @autre)
 
-    get edit_timesheet_path(sienne.recording)
+    get edit_timesheet_path(sienne.recording, ancienne: 1)
     assert_response :not_found
 
     patch timesheet_path(sienne.recording), params: { timesheet: { hours: "99" } }
@@ -698,7 +698,7 @@ class TimesheetTrayTest < ActionDispatch::IntegrationTest
       hub: @hub, user: @user, structure: structures(:semisto_asbl),
       period: Date.current.strftime("%Y-%m"), kilometers: 30, sequence_number: 1))
 
-    get edit_timesheet_path(ts.recording)
+    get edit_timesheet_path(ts.recording, ancienne: 1)
     assert_select "[data-testid=timesheet-km-locked]", 1
     assert_select "[data-testid=timesheet-edit-km][disabled]", 1
 
@@ -711,7 +711,7 @@ class TimesheetTrayTest < ActionDispatch::IntegrationTest
   test "la suppression passe par la corbeille de la spine, et se confirme" do
     ts = pointer!
 
-    get edit_timesheet_path(ts.recording)
+    get edit_timesheet_path(ts.recording, ancienne: 1)
     # `button_to ... form: { data: … }` pose les attributs sur le FORM, pas sur
     # le bouton — c'est le formulaire que Turbo intercepte pour confirmer.
     assert_select "form[data-testid=timesheet-delete][data-turbo-confirm]", 1
@@ -733,7 +733,7 @@ class TimesheetTrayTest < ActionDispatch::IntegrationTest
   test "chaque ligne de « Mes heures » offre Modifier et Supprimer" do
     ts = pointer!
 
-    get my_timesheets_path
+    get my_timesheets_path(ancienne: 1)
     assert_response :success
     assert_select "[data-testid=timesheet-row] a[data-testid=timesheet-row-edit][href=?]",
                   edit_timesheet_path(ts.recording), 1
@@ -747,7 +747,8 @@ class TimesheetTrayTest < ActionDispatch::IntegrationTest
     assert_equal "trashed", ts.recording.reload.status
     assert_redirected_to my_timesheets_path(from: "2026-01-01", to: "2026-03-31")
 
-    follow_redirect!
+    # L'adresse de retour est un écran React ; sa page v1 se lit en `?ancienne=1`, sur la même plage.
+    get my_timesheets_path(ancienne: 1, from: "2026-01-01", to: "2026-03-31")
     assert_select "[data-testid=timesheet-row]", 0
   end
 
@@ -783,11 +784,11 @@ class TimesheetTrayTest < ActionDispatch::IntegrationTest
       hub: @hub, user: @user, structure: structures(:semisto_asbl),
       period: Date.current.strftime("%Y-%m"), kilometers: 30, sequence_number: 1))
 
-    get my_timesheets_path
+    get my_timesheets_path(ancienne: 1)
     assert_select "[data-testid=timesheet-row-edit]", 1
     assert_select "[data-testid=timesheet-row-delete]", 0
 
-    get edit_timesheet_path(ts.recording)
+    get edit_timesheet_path(ts.recording, ancienne: 1)
     assert_select "[data-testid=timesheet-delete]", 0
     assert_select "[data-testid=timesheet-delete-locked]", 1
 
@@ -855,7 +856,7 @@ class TimesheetTrayTest < ActionDispatch::IntegrationTest
     ts = pointer!(hours: 2, billable: true)
     ts.update!(beyond_package: true)
 
-    get edit_timesheet_path(ts.recording)
+    get edit_timesheet_path(ts.recording, ancienne: 1)
     assert_response :success
     assert_select "[data-testid=timesheet-edit-beyond][checked]", 1, "la case reflète l'enregistré"
 
@@ -887,7 +888,7 @@ class TimesheetTrayTest < ActionDispatch::IntegrationTest
     pointer!(hours: 1, billable: true).update!(beyond_package: true)
     pointer!(hours: 4, billable: false)
 
-    get my_timesheets_path
+    get my_timesheets_path(ancienne: 1)
     assert_response :success
 
     natures = css_select("[data-testid=timesheet-nature]").map { |n| n.text.strip }

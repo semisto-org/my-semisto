@@ -1,36 +1,48 @@
 import { createContext, useContext, useEffect, useId, useRef, useState, type FormEvent, type ReactNode, type RefObject } from "react";
-import { Link, useLocation, useParams } from "react-router";
+import { Link, useLocation, useParams, useSearchParams } from "react-router";
+import { Breadcrumb } from "../../ui/Navigation";
 import { ApiError } from "../../api/client";
 import {
   useAjouterTache,
   useCocherTache,
+  useAbonnementOutil,
+  useRetenirListesTerminees,
   useTachesDuProjet,
   type Conteneur,
+  type PositionAjout,
   type ListeTaches,
   type TacheProjet,
   type TachesDuProjet,
   type TodosetProjet,
 } from "../../api/projectTodoset";
+import { deplacerDansLOrdre, useOrdonnerGroupes, useOrdonnerListes } from "../../api/projectTodoset";
 import { useCreateTodolist } from "../../api/projectTodolist";
 import { ecartEnJours, echeance } from "../../lib/dates";
 import { ouvrirRecording } from "../../lib/v1";
 import { Avatar } from "../../ui/Avatar";
 import { type EditeurHandle } from "../messagerie/EditeurRiche";
-import { Corps } from "./ecriture";
+import { DEPUIS_ACADEMY } from "./depuisAcademy";
+import { Corps, champ } from "./ecriture";
+import { BarreGroupee } from "./TachesGestesGroupes";
+import { useFocusApres } from "./cartes";
+import { copierTexte } from "./GestesDeLElement";
+import { AjouterGroupe, ArchiverGroupe, BoutonsOrdre, DeplacerLesListes, RenommerGroupe } from "./OrganisationTaches";
 
 // L'onglet « Tâches » d'un projet v2 : son todoset, comme l'écran v1
 // (todosets/show) : les tâches libres en tête, puis les listes dans l'ordre v1,
 // leurs groupes, les accomplies repliées au pied de chaque liste, les listes
 // entièrement terminées repliées sous les autres.
+// « Filtrer les tâches » (?q=, fait au serveur), « Me notifier… », « Copier le lien » et les gestes groupés (cocher des
+// tâches : assigner, échéance, décaler, déplacer, archiver, corbeille) sont portés (racines d'outil, 2/3).
 // Gestes portés : cocher, décocher, ajouter une tâche (titre seul) en fin de
 // liste, de groupe ou en tâche libre, créer une liste ; chaque liste a sa page
-// (TodolistPage). Le Hill Chart et les modèles ont leur page ; le reste (déplacer, copier, groupes, ordre) s'ouvre en v1.
+// (TodolistPage). Le Hill Chart et les modèles ont leur page ; déplacer ou copier une liste est sur sa page ; les groupes, l'ordre des listes et le déplacement de l'outil sont ici (onglet du projet).
 
 const bouton =
-  "inline-flex min-h-11 items-center justify-center rounded-lg px-3 text-[15px] font-bold focus-visible:outline-2 focus-visible:outline-brand-600";
-const focusable = "focus-visible:outline-2 focus-visible:outline-brand-600";
+  "inline-flex min-h-11 items-center justify-center rounded-full px-4 text-bouton font-bold focus-visible:outline-2 focus-visible:outline-prune md:min-h-9";
+const focusable = "focus-visible:outline-2 focus-visible:outline-prune";
 // Un titre qui reçoit le focus par le code le montre, clavier ou pas.
-const titreFocus = "rounded focus:outline-2 focus:outline-offset-2 focus:outline-brand-600";
+const titreFocus = "rounded focus:outline-2 focus:outline-offset-2 focus:outline-prune";
 
 // Ce qui touche à l'écran entier, partagé par les lignes et les champs d'ajout.
 type Ecran = {
@@ -48,7 +60,15 @@ type Ecran = {
   niveau: 2 | 3;
   // Le chemin d'une tâche : la page React sous l'onglet du projet, la v1 ailleurs.
   versTache: (id: number) => string;
+  // Le chemin de la page d'une liste (avec `?depuis=academy` quand l'outil est monté sous Academy › Tâches).
+  versListe: (id: number) => string;
   enReact: boolean;
+  deplacerLOutil: boolean;
+  // Les tâches cochées pour un geste groupé (v1 #791) ; null quand l'écran n'en offre pas (lecture seule, page d'une liste, lentille Academy).
+  selection: number[] | null;
+  // Les gestes de l'outil (« Me notifier… », paramètres du hill chart, copier le lien) : l'onglet du projet, pas la lentille Academy (la v1 ne les y offrait pas).
+  gestesOutil: boolean;
+  basculerSelection: (id: number) => void;
 };
 const EcranCtx = createContext<Ecran | null>(null);
 const useEcran = () => useContext(EcranCtx)!;
@@ -67,6 +87,21 @@ function proches(voisines: TacheProjet[], id: number): TacheProjet[] {
   return ordre;
 }
 
+// Une tâche née en tête ou sous une autre : le focus rentre d'abord au déclencheur (le formulaire vient de
+// partir), puis suit la nouvelle tâche dès que l'onglet rechargé la montre, sauf si l'on est allé ailleurs.
+function suivreLaTache(id: number | undefined, declencheur: RefObject<HTMLElement | null>) {
+  if (!id) return;
+  let essais = 0;
+  const tenter = () => {
+    const el = document.getElementById(`case-${id}`);
+    const actif = document.activeElement;
+    if (el) {
+      if (!actif || actif === document.body || actif === declencheur.current) el.focus();
+    } else if (++essais < 20) window.setTimeout(tenter, 50);
+  };
+  window.setTimeout(tenter, 0);
+}
+
 // Une cible de focus doit être visible : pas dans un repli fermé (sauf son résumé).
 function atteignable(el: HTMLElement | null): el is HTMLElement {
   if (!el) return false;
@@ -76,7 +111,28 @@ function atteignable(el: HTMLElement | null): el is HTMLElement {
 
 export function Taches() {
   const { id = "" } = useParams();
-  const requete = useTachesDuProjet(id);
+  // Le « Filtrer… » vit dans l'adresse (?q=) : on le partage, on y revient ; la frappe attend 300 ms.
+  const [params, setParams] = useSearchParams();
+  const q = (params.get("q") ?? "").trim();
+  const [saisie, setSaisie] = useState(params.get("q") ?? "");
+  useEffect(() => {
+    const t = window.setTimeout(() => {
+      const voulu = saisie.trim();
+      if (voulu === q) return;
+      setParams(
+        (p) => {
+          const n = new URLSearchParams(p);
+          if (voulu) n.set("q", voulu);
+          else n.delete("q");
+          return n;
+        },
+        { replace: true },
+      );
+    }, 300);
+    return () => window.clearTimeout(t);
+  }, [saisie, q, setParams]);
+  const requete = useTachesDuProjet(id, q);
+  const champFiltre = useRef<HTMLInputElement>(null);
   const titre = useRef<HTMLHeadingElement>(null);
   const donnees = requete.data;
   const introuvable = requete.error instanceof ApiError && requete.error.status === 404;
@@ -92,17 +148,17 @@ export function Taches() {
   }, [lieu.key, lieu.state]);
 
   return (
-    <div className="flex max-w-[960px] flex-col gap-5 pb-10">
+    <div className="flex max-w-[1008px] flex-col gap-5 pb-10">
       <EnTete donnees={donnees} titre={titre} />
 
       {requete.isPending ? (
-        <p role="status" className="m-0 text-loam-500">
+        <p role="status" className="m-0 text-texte-discret">
           Chargement des tâches…
         </p>
       ) : introuvable ? (
-        <p className="m-0 text-loam-700">
+        <p className="m-0 text-encre-douce">
           Ce projet est introuvable, ou tu n'y as pas accès.{" "}
-          <Link to="/projets" className={`font-bold text-brand-700 underline ${focusable}`}>
+          <Link to="/projets" className={`font-bold text-prune underline ${focusable}`}>
             Voir mes projets
           </Link>
         </p>
@@ -115,15 +171,43 @@ export function Taches() {
               titre.current?.focus();
               void requete.refetch();
             }}
-            className={`${bouton} bg-brand-600 px-4 text-white focus-visible:outline-offset-2`}
+            className={`${bouton} bg-encre px-4 text-white hover:bg-encre-douce focus-visible:outline-offset-2`}
           >
             Réessayer
           </button>
         </div>
       ) : donnees.todoset === null ? (
-        <p className="m-0 text-loam-700">Ce projet n'a pas d'outil Tâches.</p>
+        <p className="m-0 text-encre-douce">Ce projet n'a pas d'outil Tâches.</p>
       ) : (
-        <OutilTaches donnees={donnees} projetId={id} titre={titre} pageTache />
+        <>
+          <div role="search" className="flex flex-wrap items-end gap-2">
+            <label className="flex min-w-0 flex-1 flex-col gap-1 text-sm font-bold text-encre sm:max-w-sm">
+              Filtrer les tâches
+              <input
+                ref={champFiltre}
+                id="filtre-taches"
+                type="search"
+                value={saisie}
+                onChange={(e) => setSaisie(e.target.value)}
+                placeholder="Titre, liste ou notes"
+                className={champ}
+              />
+            </label>
+            {saisie && (
+              <button
+                type="button"
+                onClick={() => {
+                  setSaisie("");
+                  champFiltre.current?.focus();
+                }}
+                className={`${bouton} border border-encre/20 bg-white text-encre`}
+              >
+                Effacer le filtre
+              </button>
+            )}
+          </div>
+          <OutilTaches donnees={donnees} projetId={id} titre={titre} pageTache />
+        </>
       )}
       <div role="status" className="sr-only">
         {retour}
@@ -149,6 +233,8 @@ export function OutilTaches({
   niveau = 2,
   pageTache = false,
   pageListe = false,
+  deplacerLOutil = true,
+  depuisAcademy = false,
 }: {
   donnees: TachesDuProjet;
   projetId: string;
@@ -156,6 +242,11 @@ export function OutilTaches({
   niveau?: 2 | 3;
   pageTache?: boolean;
   pageListe?: boolean;
+  // « Déplacer les listes » (tout l'outil vers un autre projet) : l'onglet Tâches d'un projet l'offre, l'écran
+  // Tâches de l'Academy, qui empile les outils de plusieurs projets, non (la v1 ne l'y offrait pas).
+  deplacerLOutil?: boolean;
+  // Monté sous Academy › Tâches : les pages d'une liste et d'une tâche portent `?depuis=academy`, pour y revenir.
+  depuisAcademy?: boolean;
 }) {
   const cocher = useCocherTache(projetId);
   const [annonce, setAnnonce] = useState("");
@@ -168,6 +259,27 @@ export function OutilTaches({
   const avantLeGeste = useRef<TachesDuProjet | null>(null);
   const minuteur = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const todosetId = donnees.todoset!.id;
+  // La sélection des gestes groupés : seulement sur l'onglet du projet, en écriture.
+  const groupes = pageTache && !pageListe && !depuisAcademy && !donnees.projet.read_only;
+  const [selection, setSelection] = useState<number[]>([]);
+  // Une tâche qui a quitté l'écran (archivée, déplacée ailleurs, filtrée) n'est plus sélectionnée.
+  useEffect(() => {
+    const t = donnees.todoset!;
+    const presentes = new Set<number>();
+    const ajouter = (l: TacheProjet[]) => l.forEach((x) => presentes.add(x.id));
+    ajouter(t.libres.taches);
+    ajouter(t.libres.terminees);
+    for (const l of t.listes) {
+      ajouter(l.taches);
+      ajouter(l.terminees);
+      l.groupes.forEach((g) => ajouter(g.taches));
+    }
+    setSelection((s) => {
+      const reste = s.filter((i) => presentes.has(i));
+      return reste.length === s.length ? s : reste;
+    });
+  }, [donnees]);
+  const basculerSelection = (id: number) => setSelection((s) => (s.includes(id) ? s.filter((i) => i !== id) : [...s, id]));
 
   // Vider puis réécrire : un message identique au précédent est relu.
   const annoncer = (message: string) => {
@@ -233,51 +345,55 @@ export function OutilTaches({
         echec,
         basculer,
         niveau,
-        versTache: (tache: number) => (pageTache ? `/projets/${projetId}/todos/${tache}` : ouvrirRecording(tache)),
+        versTache: (tache: number) => (pageTache ? `/projets/${projetId}/todos/${tache}${depuisAcademy ? DEPUIS_ACADEMY : ""}` : ouvrirRecording(tache)),
+        versListe: (liste: number) => `/projets/${projetId}/todolists/${liste}${depuisAcademy ? DEPUIS_ACADEMY : ""}`,
         enReact: pageTache,
+        deplacerLOutil,
+        selection: groupes ? selection : null,
+        gestesOutil: pageTache && !depuisAcademy,
+        basculerSelection,
       }}
     >
       <p role="status" className="sr-only">
         {annonce}
       </p>
-      {pageListe ? <ListeSeule liste={donnees.todoset!.listes[0]!} /> : <Tableau donnees={donnees} />}
+      {pageListe ? <ListeSeule liste={donnees.todoset!.listes[0]!} /> : <Tableau donnees={donnees} onVider={() => setSelection([])} titre={titre} />}
     </EcranCtx.Provider>
   );
 }
 
 function EnTete({ donnees, titre }: { donnees: TachesDuProjet | undefined; titre: RefObject<HTMLHeadingElement | null> }) {
   const p = donnees?.projet;
-  const onglet = `${bouton} min-h-11 rounded-none border-b-2 px-3 no-underline`;
+  const onglet =
+    "-mb-px inline-flex min-h-11 items-center border-b-[3px] px-0 text-corps font-bold no-underline [overflow-wrap:anywhere] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-prune";
   return (
     <header className="flex flex-col gap-3">
-      <Link to="/projets" className={`inline-flex min-h-11 items-center gap-1 self-start text-sm font-bold text-brand-700 no-underline hover:underline ${focusable}`}>
-        <span aria-hidden="true">‹</span> Projets
-      </Link>
+      <Breadcrumb items={[{ libelle: "Projets", to: "/projets" }, ...(p ? [{ libelle: p.name, to: `/projets/${p.id}` }] : [])]} />
       <div className="flex flex-wrap items-center gap-3">
-        <h1 id="titre-projet" ref={titre} tabIndex={-1} className={`m-0 min-w-0 text-[clamp(1.75rem,5vw,2.5rem)] font-black leading-tight text-brand-600 [overflow-wrap:anywhere] ${titreFocus}`}>
+        <h1 id="titre-projet" ref={titre} tabIndex={-1} className={`m-0 min-w-0 text-[clamp(2rem,6vw,2.75rem)] font-black leading-[1.08] tracking-[-.02em] text-encre [overflow-wrap:anywhere] ${titreFocus}`}>
           {p?.name ?? "Tâches"}
         </h1>
-        {p?.read_only && <span className="rounded-full bg-humus-100 px-2 py-0.5 text-xs font-bold text-humus-700">Lecture seule</span>}
-        {p?.archived && <span className="rounded-full bg-loam-100 px-2 py-0.5 text-xs font-bold text-loam-700">Archivé</span>}
+        {p?.read_only && <span className="rounded-full bg-tuile-ble px-2.5 py-0.5 text-pastille font-bold text-ton-attention">Lecture seule</span>}
+        {p?.archived && <span className="rounded-full bg-tuile-lavande px-2.5 py-0.5 text-pastille font-bold text-encre-douce">Archivé</span>}
       </div>
       {p && (
-        <nav aria-label="Onglets du projet" className="flex flex-wrap items-end gap-1 border-b border-loam-900/10">
-          <Link to={`/projets/${p.id}`} className={`${onglet} border-transparent text-loam-600 hover:text-brand-800`}>
+        <nav aria-label="Onglets du projet" className="mt-2 flex flex-wrap items-end gap-x-7 border-b border-encre/12">
+          <Link to={`/projets/${p.id}`} className={`${onglet} border-transparent text-texte-discret hover:text-encre`}>
             Accueil du projet
           </Link>
-          <Link to={`/projets/${p.id}/activite`} className={`${onglet} border-transparent text-loam-600 hover:text-brand-800`}>
+          <Link to={`/projets/${p.id}/activite`} className={`${onglet} border-transparent text-texte-discret hover:text-encre`}>
             Activité
           </Link>
           {p.outils.messages && (
-            <Link to={`/projets/${p.id}/messages`} className={`${onglet} border-transparent text-loam-600 hover:text-brand-800`}>
+            <Link to={`/projets/${p.id}/messages`} className={`${onglet} border-transparent text-texte-discret hover:text-encre`}>
               Messages
             </Link>
           )}
-          <Link to={`/projets/${p.id}/taches`} aria-current="page" className={`${onglet} border-brand-600 text-brand-800`}>
+          <Link to={`/projets/${p.id}/taches`} aria-current="page" className={`${onglet} border-prune text-encre`}>
             Tâches
           </Link>
           {p.outils.documents && (
-            <Link to={`/projets/${p.id}/documents`} className={`${onglet} border-transparent text-loam-600 hover:text-brand-800`}>
+            <Link to={`/projets/${p.id}/documents`} className={`${onglet} border-transparent text-texte-discret hover:text-encre`}>
               Documents
             </Link>
           )}
@@ -287,50 +403,124 @@ function EnTete({ donnees, titre }: { donnees: TachesDuProjet | undefined; titre
   );
 }
 
-function Tableau({ donnees }: { donnees: TachesDuProjet }) {
+function Tableau({ donnees, onVider, titre }: { donnees: TachesDuProjet; onVider: () => void; titre: RefObject<HTMLElement | null> }) {
   const ecran = useEcran();
   const todoset = donnees.todoset!;
   // #792 : les listes entièrement terminées se replient ; l'état de départ est
   // la préférence retenue par l'écran v1. Dépliées, elles reprennent leur
   // place dans l'ordre v1, sans être mises à part.
   const [afficherTerminees, setAfficherTerminees] = useState(todoset.listes_terminees_affichees);
-  const nbTerminees = todoset.listes.filter((l) => l.terminee).length;
-  const visibles = afficherTerminees ? todoset.listes : todoset.listes.filter((l) => !l.terminee);
+  // Le choix est retenu par personne (PATCH …/todoset) ; s'il n'a pas pu l'être, la vue revient en arrière et le dit.
+  const retenir = useRetenirListesTerminees(ecran.projetId);
+  const [erreurTerminees, setErreurTerminees] = useState<string | null>(null);
+  const basculerTerminees = () => {
+    if (retenir.isPending) return;
+    const voulu = !afficherTerminees;
+    setErreurTerminees(null);
+    setAfficherTerminees(voulu);
+    retenir.mutate(
+      { affichees: voulu, hubId: ecran.hubId },
+      {
+        onError: (e) => {
+          // En prise d'identité le serveur refuse de retenir le choix (403) : la vue bascule quand même, sans rien retenir (v1).
+          if (e instanceof ApiError && e.code === "impersonation_refused") return;
+          setAfficherTerminees(!voulu);
+          setErreurTerminees("Ton choix n'a pas pu être retenu. Réessaie.");
+        },
+      },
+    );
+  };
+  // Sous un filtre, les listes terminées ne se replient plus (v1) : on montre ce qui correspond.
+  const filtre = !!todoset.filtre;
+  const nbTerminees = filtre ? 0 : todoset.listes.filter((l) => l.terminee).length;
+  const visibles = afficherTerminees || filtre ? todoset.listes : todoset.listes.filter((l) => !l.terminee);
   const libres = todoset.libres;
   const avecLibres = libres.taches.length > 0 || libres.terminees.length > 0;
-  const rien = todoset.listes.length === 0 && !avecLibres;
+  const rien = todoset.listes.length === 0 && !avecLibres && !filtre;
+  // L'ordre des listes (v1 #738) : monter ou descendre parmi celles qu'on voit ;
+  // les listes terminées repliées gardent leur place relative.
+  const ordonner = useOrdonnerListes(ecran.projetId);
+  const [erreurOrdre, setErreurOrdre] = useState<string | null>(null);
+  const bouger = (liste: ListeTaches, vers: "haut" | "bas") => {
+    if (ordonner.isPending) return;
+    const ids = visibles.map((l) => l.id);
+    const nouveau = deplacerDansLOrdre(
+      todoset.listes.map((l) => l.id),
+      ids,
+      liste.id,
+      vers,
+    );
+    if (!nouveau) return;
+    const rang = ids.indexOf(liste.id) + (vers === "haut" ? -1 : 1);
+    setErreurOrdre(null);
+    ordonner.mutate(
+      { todosetId: todoset.id, ids: nouveau, hubId: ecran.hubId },
+      {
+        onSuccess: () => {
+          ecran.annoncer(`Liste « ${liste.title} » déplacée : ${rang + 1} sur ${ids.length}.`);
+          window.setTimeout(() => document.getElementById(`ordre-liste-${liste.id}-${vers === "haut" ? "haut" : "bas"}`)?.focus());
+        },
+        onError: (e) => setErreurOrdre(e instanceof ApiError && e.code === "read_only_project" ? "Tu lis ce projet sans pouvoir y écrire." : "L'ordre n'a pas pu être changé. Rien n'a été modifié."),
+      },
+    );
+  };
 
   return (
     <>
       <div className="flex flex-wrap items-center gap-x-4 text-sm">
-        <Link to={`/projets/${ecran.projetId}/taches/hill-chart`} className={`inline-flex min-h-11 items-center font-bold text-brand-700 underline ${focusable}`}>
+        <Link to={`/projets/${ecran.projetId}/taches/hill-chart`} className={`inline-flex min-h-11 items-center font-bold text-prune underline ${focusable}`}>
           Hill Chart
         </Link>
         {!ecran.lectureSeule && (
-          <Link to={`/projets/${ecran.projetId}/taches/modeles`} className={`inline-flex min-h-11 items-center font-bold text-brand-700 underline ${focusable}`}>
+          <Link to={`/projets/${ecran.projetId}/taches/modeles`} className={`inline-flex min-h-11 items-center font-bold text-prune underline ${focusable}`}>
             Utiliser un modèle de liste
           </Link>
         )}
-        <span className="text-loam-600">
-          Déplacer ou copier une liste, ajouter un groupe, changer l'ordre :{" "}
-          <a href={ouvrirRecording(todoset.id)} className={`font-bold text-brand-700 underline ${focusable}`}>
-            ouvrir dans l'ancienne version
-          </a>
-          .
-        </span>
       </div>
+      {ecran.gestesOutil && <GestesDeLOutil todoset={todoset} />}
+      {ecran.selection && ecran.selection.length > 0 && (
+        <BarreGroupee
+          ids={ecran.selection}
+          todoset={todoset}
+          hubId={ecran.hubId}
+          projetId={ecran.projetId}
+          annoncer={ecran.annoncer}
+          onVider={onVider}
+          apres={() => window.setTimeout(() => titre.current?.focus())}
+        />
+      )}
+      {filtre && todoset.listes.length === 0 && !avecLibres && (
+        <p role="status" className="m-0 text-encre-douce">
+          Aucune tâche ne correspond à « {todoset.filtre} ».
+        </p>
+      )}
+      {ecran.enReact && ecran.deplacerLOutil && !ecran.lectureSeule && (
+        <DeplacerLesListes
+          todosetId={todoset.id}
+          hubId={ecran.hubId}
+          projetId={ecran.projetId}
+          nbListes={todoset.listes.length}
+          destinations={todoset.destinations ?? []}
+          annoncer={ecran.annoncer}
+        />
+      )}
+      {erreurOrdre && (
+        <p role="alert" className="m-0 text-sm font-bold text-alerte">
+          {erreurOrdre}
+        </p>
+      )}
       {!ecran.lectureSeule && <NouvelleListe donnees={todoset} />}
 
       {avecLibres && (
         <section aria-label="Tâches libres" className="flex flex-col">
-          <Lignes taches={libres.taches} replis={[`ajout-libres-${todoset.id}`, `pli-libres-${todoset.id}`]} />
+          <Lignes taches={libres.taches} replis={[`ajout-libres-${todoset.id}`, `pli-libres-${todoset.id}`]} conteneurId={libres.list_id ?? undefined} />
           <Accomplies bloc={`libres-${todoset.id}`} taches={libres.terminees} replis={[`ajout-libres-${todoset.id}`]} />
         </section>
       )}
       {!ecran.lectureSeule && <Ajout conteneur={{ kind: "libre", todosetId: todoset.id }} nom="les tâches libres" />}
 
       {rien && (
-        <p className="m-0 text-loam-700">
+        <p className="m-0 text-encre-douce">
           {ecran.lectureSeule ? "Aucune tâche dans ce projet." : "Aucune liste pour l'instant. Tu peux créer une liste, ou jeter une tâche ci-dessus."}
         </p>
       )}
@@ -341,8 +531,9 @@ function Tableau({ donnees }: { donnees: TachesDuProjet }) {
             id={`listes-terminees-${todoset.id}`}
             type="button"
             aria-expanded={afficherTerminees}
-            onClick={() => setAfficherTerminees((v) => !v)}
-            className={`${bouton} rounded-full border border-loam-900/15 bg-white text-sm font-normal text-loam-700 hover:text-brand-700`}
+            aria-describedby={erreurTerminees ? `erreur-terminees-${todoset.id}` : undefined}
+            onClick={basculerTerminees}
+            className={`${bouton} rounded-full border border-encre/14 bg-white text-sm font-normal text-encre-douce hover:text-encre`}
           >
             {afficherTerminees
               ? nbTerminees > 1
@@ -352,49 +543,197 @@ function Tableau({ donnees }: { donnees: TachesDuProjet }) {
                 ? `Afficher les ${nbTerminees} listes terminées`
                 : "Afficher la liste terminée"}
           </button>
+          {erreurTerminees && (
+            <p id={`erreur-terminees-${todoset.id}`} role="alert" className="m-0 text-sm font-bold text-alerte">
+              {erreurTerminees}
+            </p>
+          )}
         </div>
       )}
 
-      {visibles.map((l) => (
-        <Liste key={l.id} liste={l} />
+      {visibles.map((l, i) => (
+        <Liste key={l.id} liste={l} rang={i} sur={visibles.length} occupe={ordonner.isPending} onBouger={(vers) => bouger(l, vers)} />
       ))}
     </>
   );
 }
 
-function Liste({ liste }: { liste: ListeTaches }) {
+// « Me notifier quand des tâches sont ajoutées » (v1 ISC-890) et « Copier le lien » : les deux gestes du menu de l'outil.
+function GestesDeLOutil({ todoset }: { todoset: TodosetProjet }) {
   const ecran = useEcran();
+  const suivre = useAbonnementOutil(ecran.projetId);
+  const [abonne, setAbonne] = useState(todoset.abonne ?? false);
+  const [erreur, setErreur] = useState<string | null>(null);
+  useEffect(() => setAbonne(todoset.abonne ?? false), [todoset.abonne]);
+  const basculer = () => {
+    if (suivre.isPending) return;
+    const voulu = !abonne;
+    setErreur(null);
+    suivre.mutate(
+      { todosetId: todoset.id, suivre: voulu, hubId: ecran.hubId },
+      {
+        onSuccess: () => {
+          setAbonne(voulu);
+          ecran.annoncer(voulu ? "Tu seras notifié·e quand des tâches sont ajoutées." : "Tu ne seras plus notifié·e quand des tâches sont ajoutées.");
+        },
+        onError: () => setErreur("Ton choix n'a pas pu être retenu. Réessaie."),
+      },
+    );
+  };
+  const lien = `inline-flex min-h-11 items-center font-bold text-prune underline ${focusable}`;
+  return (
+    <div className="flex flex-wrap items-center gap-x-4 text-sm">
+      {!ecran.lectureSeule && (
+        <button type="button" aria-pressed={abonne} aria-disabled={suivre.isPending} onClick={basculer} className={`${lien} bg-transparent p-0`}>
+          {abonne ? "Ne plus me notifier quand des tâches sont ajoutées" : "Me notifier quand des tâches sont ajoutées"}
+        </button>
+      )}
+      {!ecran.lectureSeule && (
+        <Link to={`/projets/${ecran.projetId}/taches/hill-chart#colline-reglages`} className={lien}>
+          Paramètres du hill chart
+        </Link>
+      )}
+      <button type="button" onClick={() => copierTexte(window.location.href, ecran.annoncer)} className={`${lien} bg-transparent p-0`}>
+        Copier le lien
+      </button>
+      {erreur && (
+        <p role="alert" className="m-0 basis-full text-sm font-bold text-alerte">
+          {erreur}
+        </p>
+      )}
+    </div>
+  );
+}
+
+function Liste({
+  liste,
+  rang,
+  sur,
+  occupe,
+  onBouger,
+}: {
+  liste: ListeTaches;
+  rang: number;
+  sur: number;
+  occupe: boolean;
+  onBouger: (vers: "haut" | "bas") => void;
+}) {
+  const ecran = useEcran();
+  // Les gestes d'organisation (groupes, ordre) vivent dans l'onglet du projet.
+  const organiser = ecran.enReact && !ecran.lectureSeule;
+  const ordonnerGroupes = useOrdonnerGroupes(ecran.projetId);
+  const [erreurGroupes, setErreurGroupes] = useState<string | null>(null);
+  const bougerGroupe = (g: { id: number; title: string }, vers: "haut" | "bas") => {
+    if (ordonnerGroupes.isPending) return;
+    const ids = liste.groupes.map((x) => x.id);
+    const nouveau = deplacerDansLOrdre(ids, ids, g.id, vers);
+    if (!nouveau) return;
+    setErreurGroupes(null);
+    ordonnerGroupes.mutate(
+      { listeId: liste.id, ids: nouveau, hubId: ecran.hubId },
+      {
+        onSuccess: () => {
+          ecran.annoncer(`Groupe « ${g.title} » déplacé : ${nouveau.indexOf(g.id) + 1} sur ${ids.length}.`);
+          window.setTimeout(() => document.getElementById(`ordre-groupe-${g.id}-${vers === "haut" ? "haut" : "bas"}`)?.focus());
+        },
+        onError: () => setErreurGroupes("L'ordre des groupes n'a pas pu être changé. Rien n'a été modifié."),
+      },
+    );
+  };
   const titreId = `liste-${liste.id}`;
   const avecGroupes = liste.groupes.length > 0;
   const ajout = !ecran.lectureSeule && <Ajout conteneur={{ kind: "liste", id: liste.id }} nom={`la liste « ${liste.title} »`} />;
+  // « Insérer une tâche » du menu de la liste (v1 `insertion_tete`) : le formulaire s'ouvre en tête de liste.
+  const [enTete, setEnTete] = useState(false);
+  const declencheurEnTete = useRef<HTMLButtonElement>(null);
+  const apresEnTete = useFocusApres();
   const TitreListe = ecran.niveau === 3 ? "h3" : "h2";
   const TitreGroupe = ecran.niveau === 3 ? "h4" : "h3";
   return (
-    <section aria-labelledby={titreId} className="flex flex-col rounded-2xl border border-loam-900/10 bg-white px-4 py-3 shadow-sm sm:px-6">
-      <TitreListe id={titreId} tabIndex={-1} className={`m-0 text-xl font-black text-brand-800 [overflow-wrap:anywhere] ${titreFocus}`}>
+    <section aria-labelledby={titreId} className="flex flex-col rounded-2xl border border-encre/10 bg-white px-4 py-3 shadow-sm sm:px-6">
+      <TitreListe id={titreId} tabIndex={-1} className={`m-0 text-xl font-black text-encre [overflow-wrap:anywhere] ${titreFocus}`}>
         {ecran.enReact ? (
-          <Link to={`/projets/${ecran.projetId}/todolists/${liste.id}`} className={`inline-flex min-h-11 items-center text-brand-800 no-underline hover:underline ${focusable}`}>
+          <Link to={ecran.versListe(liste.id)} className={`inline-flex min-h-11 items-center text-encre no-underline hover:underline ${focusable}`}>
             {liste.title}
           </Link>
         ) : (
-          <a href={ouvrirRecording(liste.id)} className={`inline-flex min-h-11 items-center text-brand-800 no-underline hover:underline ${focusable}`}>
+          <a href={ouvrirRecording(liste.id)} className={`inline-flex min-h-11 items-center text-encre no-underline hover:underline ${focusable}`}>
             {liste.title}
           </a>
         )}
       </TitreListe>
-      {liste.description && <p className="m-0 mt-1 text-sm text-loam-600 [overflow-wrap:anywhere]">{liste.description}</p>}
-      <Lignes taches={liste.taches} replis={[`ajout-${liste.id}`, `pli-${liste.id}`, titreId]} />
+      {liste.description && <p className="m-0 mt-1 text-sm text-texte-discret [overflow-wrap:anywhere]">{liste.description}</p>}
+      {ecran.enReact && !ecran.lectureSeule && (
+        <p className="m-0 text-sm">
+          <Link to={`${ecran.versListe(liste.id)}#gestes-de-l-element`} className={`inline-flex min-h-11 items-center font-bold text-prune underline ${focusable}`}>
+            Déplacer ou copier <span className="sr-only">la liste {liste.title}</span>
+          </Link>
+        </p>
+      )}
+      {!ecran.lectureSeule && (
+        <div className="flex flex-wrap items-start gap-2">
+          <button
+            ref={declencheurEnTete}
+            type="button"
+            aria-expanded={enTete}
+            onClick={() => setEnTete((v) => !v)}
+            className={`${bouton} border border-encre/14 bg-white text-encre-douce hover:text-encre`}
+          >
+            Insérer une tâche en tête <span className="sr-only">de la liste {liste.title}</span>
+          </button>
+          {organiser && (
+            <>
+              <AjouterGroupe listeId={liste.id} listeTitre={liste.title} hubId={ecran.hubId} projetId={ecran.projetId} annoncer={ecran.annoncer} />
+              <BoutonsOrdre idBase={`ordre-liste-${liste.id}`} genre="liste" nom={liste.title} index={rang} total={sur} occupe={occupe} onBouger={onBouger} />
+            </>
+          )}
+        </div>
+      )}
+      {enTete && !ecran.lectureSeule && (
+        <FormulaireAjout
+          conteneur={{ kind: "liste", id: liste.id }}
+          nom={`en tête de la liste « ${liste.title} »`}
+          champId={`insertion-tete-${liste.id}`}
+          position={{ enTete: true }}
+          onFermer={(nouvelle) => {
+            setEnTete(false);
+            apresEnTete(() => declencheurEnTete.current);
+            suivreLaTache(nouvelle, declencheurEnTete);
+          }}
+        />
+      )}
+      <Lignes taches={liste.taches} replis={[`ajout-${liste.id}`, `pli-${liste.id}`, titreId]} conteneurId={liste.id} />
       {/* Comme la v1 : avec des groupes, l'ajout de la liste remonte sous ses tâches non groupées. */}
       {avecGroupes && ajout}
       {liste.groupes.map((g) => (
         <div key={g.id} className="mt-3 flex flex-col">
-          <TitreGroupe id={`groupe-${g.id}`} tabIndex={-1} className={`m-0 text-base font-bold text-loam-800 [overflow-wrap:anywhere] ${titreFocus}`}>
+          <TitreGroupe id={`groupe-${g.id}`} tabIndex={-1} className={`m-0 text-base font-bold text-encre [overflow-wrap:anywhere] ${titreFocus}`}>
             {g.title}
           </TitreGroupe>
-          <Lignes taches={g.taches} replis={[`ajout-${g.id}`, `ajout-${liste.id}`, `pli-${liste.id}`, `groupe-${g.id}`]} />
+          {organiser && (
+            <div className="flex flex-wrap items-start gap-2">
+              <RenommerGroupe groupeId={g.id} titreActuel={g.title} hubId={ecran.hubId} projetId={ecran.projetId} annoncer={ecran.annoncer} />
+              <ArchiverGroupe groupeId={g.id} groupeTitre={g.title} listeId={liste.id} hubId={ecran.hubId} projetId={ecran.projetId} annoncer={ecran.annoncer} />
+              <BoutonsOrdre
+                idBase={`ordre-groupe-${g.id}`}
+                genre="groupe"
+                nom={g.title}
+                index={liste.groupes.findIndex((x) => x.id === g.id)}
+                total={liste.groupes.length}
+                occupe={ordonnerGroupes.isPending}
+                onBouger={(vers) => bougerGroupe(g, vers)}
+              />
+            </div>
+          )}
+          <Lignes taches={g.taches} replis={[`ajout-${g.id}`, `ajout-${liste.id}`, `pli-${liste.id}`, `groupe-${g.id}`]} conteneurId={g.id} />
           {!ecran.lectureSeule && <Ajout conteneur={{ kind: "liste", id: g.id }} nom={`le groupe « ${g.title} »`} />}
         </div>
       ))}
+      {erreurGroupes && (
+        <p role="alert" className="m-0 text-sm font-bold text-alerte">
+          {erreurGroupes}
+        </p>
+      )}
       <Accomplies bloc={String(liste.id)} taches={liste.terminees} replis={[`ajout-${liste.id}`, titreId]} />
       {!avecGroupes && ajout}
     </section>
@@ -409,21 +748,21 @@ function ListeSeule({ liste }: { liste: ListeTaches }) {
   const ajout = !ecran.lectureSeule && <Ajout conteneur={{ kind: "liste", id: liste.id }} nom={`la liste « ${liste.title} »`} />;
   return (
     <div className="flex flex-col">
-      <Lignes taches={liste.taches} replis={[`ajout-${liste.id}`]} />
+      <Lignes taches={liste.taches} replis={[`ajout-${liste.id}`]} conteneurId={liste.id} />
       {avecGroupes && ajout}
       {liste.groupes.map((g) => (
         <section key={g.id} aria-labelledby={`groupe-${g.id}`} className="mt-3 flex flex-col">
-          <h2 id={`groupe-${g.id}`} tabIndex={-1} className={`m-0 text-base font-bold text-loam-800 [overflow-wrap:anywhere] ${titreFocus}`}>
+          <h2 id={`groupe-${g.id}`} tabIndex={-1} className={`m-0 text-base font-bold text-encre [overflow-wrap:anywhere] ${titreFocus}`}>
             {g.title}
           </h2>
-          <Lignes taches={g.taches} replis={[`ajout-${g.id}`, `ajout-${liste.id}`, `groupe-${g.id}`]} />
+          <Lignes taches={g.taches} replis={[`ajout-${g.id}`, `ajout-${liste.id}`, `groupe-${g.id}`]} conteneurId={g.id} />
           {!ecran.lectureSeule && <Ajout conteneur={{ kind: "liste", id: g.id }} nom={`le groupe « ${g.title} »`} />}
         </section>
       ))}
       {!avecGroupes && ajout}
       {liste.terminees.length > 0 && (
         <section aria-labelledby={`accomplies-${liste.id}`} className="mt-4 flex flex-col">
-          <h2 id={`accomplies-${liste.id}`} tabIndex={-1} className={`m-0 text-sm font-bold uppercase tracking-wide text-feuille-700 ${titreFocus}`}>
+          <h2 id={`accomplies-${liste.id}`} tabIndex={-1} className={`m-0 text-sm font-bold uppercase tracking-wide text-ton-succes ${titreFocus}`}>
             Accomplies
           </h2>
           <Lignes taches={liste.terminees} replis={[`accomplies-${liste.id}`, `ajout-${liste.id}`]} />
@@ -512,7 +851,7 @@ function NouvelleListe({ donnees }: { donnees: TodosetProjet }) {
           ref={declencheur}
           type="button"
           onClick={() => setOuvert(true)}
-          className={`${bouton} bg-brand-600 px-4 text-white focus-visible:outline-offset-2`}
+          className={`${bouton.replace("rounded-full", "rounded-icone")} bg-vert-action px-4 text-white hover:bg-vert-action-fort focus-visible:outline-offset-2`}
         >
           Nouvelle liste
         </button>
@@ -531,10 +870,10 @@ function NouvelleListe({ donnees }: { donnees: TodosetProjet }) {
         }
       }}
       aria-label="Nouvelle liste"
-      className="flex flex-col gap-4 rounded-2xl border border-loam-900/10 bg-white px-4 py-4 shadow-sm sm:px-6"
+      className="flex flex-col gap-4 rounded-2xl border border-encre/10 bg-white px-4 py-4 shadow-sm sm:px-6"
     >
       <div className="flex flex-col gap-1">
-        <label htmlFor={`${ids}-nom`} className="text-sm font-bold text-loam-800">
+        <label htmlFor={`${ids}-nom`} className="text-sm font-bold text-encre">
           Nom de la liste
         </label>
         <input
@@ -548,10 +887,10 @@ function NouvelleListe({ donnees }: { donnees: TodosetProjet }) {
           aria-invalid={erreur ? true : undefined}
           aria-describedby={erreur ? `${ids}-erreur` : undefined}
           onChange={(e) => setNom(e.target.value)}
-          className={`min-h-11 w-full min-w-0 rounded-lg border border-loam-400 bg-white px-3 text-base font-bold text-loam-900 sm:text-[15px] ${focusable}`}
+          className={`min-h-11 w-full min-w-0 rounded-lg border border-filet-champ bg-white px-3 text-base font-bold text-encre sm:text-[15px] ${focusable}`}
         />
         {erreur && (
-          <p key={nErreur} id={`${ids}-erreur`} role="alert" className="m-0 text-sm font-bold text-danger-700">
+          <p key={nErreur} id={`${ids}-erreur`} role="alert" className="m-0 text-sm font-bold text-alerte">
             {erreur}
           </p>
         )}
@@ -561,11 +900,11 @@ function NouvelleListe({ donnees }: { donnees: TodosetProjet }) {
         <button
           type="submit"
           aria-disabled={creer.isPending || undefined}
-          className={`${bouton} bg-brand-600 px-4 text-white focus-visible:outline-offset-2 aria-disabled:cursor-wait aria-disabled:opacity-70`}
+          className={`${bouton} bg-vert-action px-4 text-white focus-visible:outline-offset-2 aria-disabled:cursor-wait aria-disabled:opacity-70`}
         >
           {creer.isPending ? "Création…" : "Créer la liste"}
         </button>
-        <button type="button" onClick={fermer} className={`${bouton} border border-loam-900/15 bg-white text-loam-700`}>
+        <button type="button" onClick={fermer} className={`${bouton} border border-encre/14 bg-white text-encre-douce`}>
           Annuler
         </button>
       </div>
@@ -573,12 +912,14 @@ function NouvelleListe({ donnees }: { donnees: TodosetProjet }) {
   );
 }
 
-function Lignes({ taches, replis }: { taches: TacheProjet[]; replis: string[] }) {
+// `conteneurId` : la liste ou le groupe où vivent ces tâches, pour « Insérer une tâche » sous l'une d'elles
+// (absent des accomplies repliées : une tâche née « à faire » n'a pas sa place sous une accomplie).
+function Lignes({ taches, replis, conteneurId }: { taches: TacheProjet[]; replis: string[]; conteneurId?: number }) {
   if (taches.length === 0) return null;
   return (
     <ul className="m-0 list-none p-0">
       {taches.map((t) => (
-        <Ligne key={t.id} t={t} voisines={taches} replis={replis} />
+        <Ligne key={t.id} t={t} voisines={taches} replis={replis} conteneurId={conteneurId} />
       ))}
     </ul>
   );
@@ -591,8 +932,8 @@ function Accomplies({ bloc, taches, replis }: { bloc: string; taches: TacheProje
   const compte = taches.length > 1 ? `les ${taches.length} accomplies` : "l'accomplie";
   return (
     <details className="group mt-1" open={ouvert} onToggle={(e) => setOuvert(e.currentTarget.open)}>
-      <summary id={`pli-${bloc}`} className={`inline-flex min-h-11 cursor-pointer items-center gap-2 text-loam-600 hover:text-loam-800 ${focusable}`}>
-        <span aria-hidden="true" className="inline-flex w-11 justify-center text-feuille-600 transition-transform group-open:rotate-90">
+      <summary id={`pli-${bloc}`} className={`inline-flex min-h-11 cursor-pointer items-center gap-2 text-texte-discret hover:text-encre ${focusable}`}>
+        <span aria-hidden="true" className="inline-flex w-11 justify-center text-ton-succes transition-transform group-open:rotate-90">
           ›
         </span>
         {ouvert ? `Masquer ${compte}` : `Afficher ${compte}`}
@@ -602,22 +943,27 @@ function Accomplies({ bloc, taches, replis }: { bloc: string; taches: TacheProje
   );
 }
 
-function Ligne({ t, voisines, replis }: { t: TacheProjet; voisines: TacheProjet[]; replis: string[] }) {
+function Ligne({ t, voisines, replis, conteneurId }: { t: TacheProjet; voisines: TacheProjet[]; replis: string[]; conteneurId?: number }) {
   const ecran = useEcran();
+  // « Insérer une tâche » sous celle-ci (v1 `apres`) : le formulaire s'ouvre juste dessous.
+  const [insertion, setInsertion] = useState(false);
+  const declencheurInsertion = useRef<HTMLButtonElement>(null);
+  const apresInsertion = useFocusApres();
+  const peutInserer = conteneurId !== undefined && !ecran.lectureSeule && !t.completed;
   const enCours = ecran.enCours?.id === t.id;
   const cochee = enCours ? ecran.enCours!.fait : t.completed;
   const enRetard = !t.completed && !!t.due_on && ecartEnJours(t.due_on, ecran.date) < 0;
   const boite = (
     <span
       aria-hidden="true"
-      className={`flex h-5 w-5 items-center justify-center rounded-md border-2 text-xs font-black ${cochee ? "border-feuille-500 bg-feuille-500 text-white" : "border-loam-400"}`}
+      className={`flex h-5 w-5 items-center justify-center rounded-md border-2 text-xs font-black ${cochee ? "border-ton-succes/40 bg-ton-succes text-white" : "border-filet-champ"}`}
     >
       {cochee ? "✓" : ""}
     </span>
   );
 
   return (
-    <li className="flex items-start gap-2 py-0.5">
+    <li className="flex flex-wrap items-start gap-2 py-0.5">
       {t.completable && !ecran.lectureSeule ? (
         <button
           id={`case-${t.id}`}
@@ -642,7 +988,7 @@ function Ligne({ t, voisines, replis }: { t: TacheProjet; voisines: TacheProjet[
           role="img"
           aria-label={t.recurrence?.label ?? "Tâche récurrente"}
           title={t.recurrence?.label ?? "Tâche récurrente"}
-          className="-ml-3 flex h-11 w-11 flex-none items-center justify-center text-lg text-brand-600"
+          className="-ml-3 flex h-11 w-11 flex-none items-center justify-center text-lg text-encre"
         >
           ↻
         </span>
@@ -650,17 +996,56 @@ function Ligne({ t, voisines, replis }: { t: TacheProjet; voisines: TacheProjet[
       <div className="flex min-w-0 flex-1 flex-col gap-x-2 pb-1 sm:flex-row sm:flex-wrap sm:items-center sm:pb-0">
         <LienTache
           id={t.id}
-          className={`inline-flex min-h-11 min-w-0 items-center py-1 leading-snug [overflow-wrap:anywhere] hover:underline ${t.completed ? "text-loam-500" : "text-loam-900"} no-underline ${focusable}`}
+          className={`inline-flex min-h-11 min-w-0 items-center py-1 leading-snug [overflow-wrap:anywhere] hover:underline ${t.completed ? "text-texte-discret" : "text-encre"} no-underline ${focusable}`}
         >
           {t.title}
         </LienTache>
         <Badges t={t} enRetard={enRetard} />
         {ecran.echec === t.id && (
-          <p id={`erreur-${t.id}`} className="m-0 basis-full text-sm text-danger-700">
+          <p id={`erreur-${t.id}`} className="m-0 basis-full text-sm text-alerte">
             Ça n'a pas marché. Réessaie.
           </p>
         )}
       </div>
+      {ecran.selection && (
+        <label className="inline-flex h-11 w-11 flex-none cursor-pointer items-center justify-center">
+          <input
+            type="checkbox"
+            checked={ecran.selection.includes(t.id)}
+            onChange={() => ecran.basculerSelection(t.id)}
+            aria-label={`Sélectionner « ${t.title} »`}
+            className={`h-5 w-5 rounded border-encre/20 text-encre ${focusable}`}
+          />
+        </label>
+      )}
+      {peutInserer && (
+        <button
+          ref={declencheurInsertion}
+          type="button"
+          aria-expanded={insertion}
+          onClick={() => setInsertion((v) => !v)}
+          title="Insérer une tâche dessous"
+          className={`inline-flex h-11 w-11 flex-none items-center justify-center rounded-lg text-lg font-bold text-texte-discret hover:text-encre ${focusable}`}
+        >
+          <span aria-hidden="true">+</span>
+          <span className="sr-only">Insérer une tâche sous « {t.title} »</span>
+        </button>
+      )}
+      {insertion && peutInserer && (
+        <div className="basis-full pl-8">
+          <FormulaireAjout
+            conteneur={{ kind: "liste", id: conteneurId }}
+            nom={`sous « ${t.title} »`}
+            champId={`insertion-${t.id}`}
+            position={{ apres: t.id }}
+            onFermer={(nouvelle) => {
+              setInsertion(false);
+              apresInsertion(() => declencheurInsertion.current);
+              suivreLaTache(nouvelle, declencheurInsertion);
+            }}
+          />
+        </div>
+      )}
     </li>
   );
 }
@@ -691,14 +1076,14 @@ function Badges({ t, enRetard }: { t: TacheProjet; enRetard: boolean }) {
         <LienTache
           id={occurrence.series_id!}
           title="Voir la série"
-          className={`inline-flex min-h-11 min-w-11 items-center justify-center rounded text-sm text-loam-500 no-underline hover:text-brand-700 ${focusable}`}
+          className={`inline-flex min-h-11 min-w-11 items-center justify-center rounded text-sm text-texte-discret no-underline hover:text-encre ${focusable}`}
         >
           <span aria-hidden="true">↻</span>
           <span className="sr-only">Voir la série{occurrence.label ? ` (${occurrence.label})` : ""}</span>
         </LienTache>
       )}
       {t.commentaires > 0 && (
-        <span className="rounded-full bg-brand-600 px-1.5 font-bold leading-5 text-white">
+        <span className="rounded-full bg-vert-action px-1.5 font-bold leading-5 text-white">
           <span aria-hidden="true">{t.commentaires}</span>
           <span className="sr-only">
             {t.commentaires} commentaire{t.commentaires > 1 ? "s" : ""}
@@ -706,7 +1091,7 @@ function Badges({ t, enRetard }: { t: TacheProjet; enRetard: boolean }) {
         </span>
       )}
       {t.notes && (
-        <span role="img" aria-label="A des notes" title="A des notes" className="inline-flex text-loam-500">
+        <span role="img" aria-label="A des notes" title="A des notes" className="inline-flex text-texte-discret">
           <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
             <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
             <path d="M14 2v6h6" />
@@ -720,18 +1105,18 @@ function Badges({ t, enRetard }: { t: TacheProjet; enRetard: boolean }) {
               <Avatar key={a.id} name={a.name} size={22} />
             ))}
           </span>
-          {reste > 0 && <span className="font-bold text-loam-600">+{reste}</span>}
+          {reste > 0 && <span className="font-bold text-texte-discret">+{reste}</span>}
         </span>
       )}
       {t.due_on && (
-        <span className={`rounded px-1.5 py-0.5 font-bold ${enRetard ? "bg-danger-100 text-danger-700" : "bg-humus-100 text-humus-700"}`}>
+        <span className={`rounded px-1.5 py-0.5 font-bold ${enRetard ? "bg-tuile-rose text-ton-erreur" : "bg-tuile-ble text-ton-attention"}`}>
           <span className="sr-only">{enRetard ? "En retard, échéance : " : "Échéance : "}</span>
           {/* Une accomplie garde sa date telle quelle (jj/mm, comme la v1), sans « il y a ». */}
           {t.completed ? jjmm(t.due_on) : echeance(t.due_on, ecran.date)}
         </span>
       )}
       {t.sous_taches && (
-        <span className="rounded-full bg-loam-100 px-2 py-0.5 tabular-nums text-loam-700">
+        <span className="rounded-full bg-tuile-lavande px-2 py-0.5 tabular-nums text-encre-douce">
           <span aria-hidden="true">
             ✓ {t.sous_taches.done}/{t.sous_taches.total}
           </span>
@@ -745,53 +1130,19 @@ function Badges({ t, enRetard }: { t: TacheProjet; enRetard: boolean }) {
 }
 
 // L'ajout rapide : un titre, Entrée. Le champ reste ouvert pour une saisie en
-// rafale ; Échap ou « Annuler » le referme et rend le focus au déclencheur.
+// rafale ; Échap ou « Annuler » le referme et rend le focus au déclencheur.
 function Ajout({ conteneur, nom }: { conteneur: Conteneur; nom: string }) {
-  const ecran = useEcran();
-  const ajouter = useAjouterTache(ecran.projetId);
   const [ouvert, setOuvert] = useState(false);
-  const [titre, setTitre] = useState("");
-  const [erreur, setErreur] = useState(false);
   const declencheur = useRef<HTMLButtonElement>(null);
-  const champ = useRef<HTMLInputElement>(null);
   const refermer = useRef(false);
   const cle = conteneur.kind === "libre" ? `libres-${conteneur.todosetId}` : String(conteneur.id);
-  const champId = `nouvelle-tache-${cle}`;
 
   useEffect(() => {
-    if (ouvert) champ.current?.focus();
-    else if (refermer.current) {
+    if (!ouvert && refermer.current) {
       refermer.current = false;
       declencheur.current?.focus();
     }
   }, [ouvert]);
-
-  const fermer = () => {
-    refermer.current = true;
-    setOuvert(false);
-    setTitre("");
-    setErreur(false);
-  };
-
-  const envoyer = (e: FormEvent) => {
-    e.preventDefault();
-    const texte = titre.trim();
-    if (ajouter.isPending || !texte) return;
-    setErreur(false);
-    ajouter.mutate(
-      { conteneur, title: texte, hubId: ecran.hubId },
-      {
-        onSuccess: () => {
-          setTitre("");
-          ecran.annoncer(`« ${texte} » ajoutée.`);
-        },
-        onError: () => {
-          setErreur(true);
-          ecran.annoncer(`Impossible d'ajouter « ${texte} ». Réessaie.`);
-        },
-      },
-    );
-  };
 
   if (!ouvert) {
     return (
@@ -802,10 +1153,10 @@ function Ajout({ conteneur, nom }: { conteneur: Conteneur; nom: string }) {
           type="button"
           onClick={() => setOuvert(true)}
           aria-label={`Ajouter une tâche dans ${nom}`}
-          className={`-ml-3 inline-flex min-h-11 items-center gap-2 rounded-lg pr-3 text-[15px] text-brand-700 underline ${focusable}`}
+          className={`-ml-3 inline-flex min-h-11 items-center gap-2 rounded-lg pr-3 text-[15px] text-prune underline ${focusable}`}
         >
           <span aria-hidden="true" className="flex h-11 w-11 items-center justify-center">
-            <span className="h-5 w-5 rounded-md border-2 border-dashed border-loam-300" />
+            <span className="h-5 w-5 rounded-md border-2 border-dashed border-encre/20" />
           </span>
           Ajouter une tâche
         </button>
@@ -814,18 +1165,79 @@ function Ajout({ conteneur, nom }: { conteneur: Conteneur; nom: string }) {
   }
 
   return (
+    <FormulaireAjout
+      conteneur={conteneur}
+      nom={nom}
+      champId={`nouvelle-tache-${cle}`}
+      onFermer={() => {
+        refermer.current = true;
+        setOuvert(false);
+      }}
+    />
+  );
+}
+
+// Le formulaire d'ajout : un titre, Entrée. Sans `position` (ajout en fin), le champ reste ouvert pour la
+// suivante ; avec (en tête, ou sous une tâche), la tâche née referme le formulaire et `onFermer` reçoit son id,
+// pour que le focus la suive. Le champ prend le focus à l'ouverture.
+function FormulaireAjout({
+  conteneur,
+  nom,
+  champId,
+  position,
+  onFermer,
+}: {
+  conteneur: Conteneur;
+  nom: string;
+  champId: string;
+  position?: PositionAjout;
+  onFermer: (nouvelle?: number) => void;
+}) {
+  const ecran = useEcran();
+  const ajouter = useAjouterTache(ecran.projetId);
+  const [titre, setTitre] = useState("");
+  const [erreur, setErreur] = useState(false);
+  const champ = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    champ.current?.focus();
+  }, []);
+
+  const envoyer = (e: FormEvent) => {
+    e.preventDefault();
+    const texte = titre.trim();
+    if (ajouter.isPending || !texte) return;
+    setErreur(false);
+    ajouter.mutate(
+      { conteneur, title: texte, hubId: ecran.hubId, position },
+      {
+        onSuccess: (r) => {
+          ecran.annoncer(`« ${texte} » ajoutée.`);
+          if (position) onFermer(r?.recording?.id);
+          else setTitre("");
+        },
+        onError: () => {
+          setErreur(true);
+          ecran.annoncer(`Impossible d'ajouter « ${texte} ». Réessaie.`);
+          champ.current?.focus();
+        },
+      },
+    );
+  };
+
+  return (
     <form
       onSubmit={envoyer}
       onKeyDown={(e) => {
         if (e.key === "Escape") {
           e.preventDefault();
-          fermer();
+          onFermer();
         }
       }}
       className="flex flex-col gap-1 py-1"
     >
       {/* Le libellé visible est court ; le nom accessible garde la liste visée. */}
-      <label htmlFor={champId} className="text-sm font-bold text-loam-700">
+      <label htmlFor={champId} className="text-sm font-bold text-encre-douce">
         Nouvelle tâche
       </label>
       <div className="flex flex-wrap items-center gap-2">
@@ -841,25 +1253,24 @@ function Ajout({ conteneur, nom }: { conteneur: Conteneur; nom: string }) {
           aria-describedby={erreur ? `${champId}-erreur` : undefined}
           placeholder="Une tâche à ne pas oublier…"
           onChange={(e) => setTitre(e.target.value)}
-          className={`min-h-11 min-w-0 flex-1 basis-56 rounded-lg border border-loam-400 bg-white px-3 text-[15px] text-loam-900 placeholder:text-loam-500 ${focusable}`}
+          className={`min-h-11 min-w-0 flex-1 basis-56 rounded-lg border border-filet-champ bg-white px-3 text-[15px] text-encre placeholder:text-texte-discret ${focusable}`}
         />
         <button
           type="submit"
           aria-disabled={ajouter.isPending}
-          className={`${bouton} bg-brand-600 px-4 text-white focus-visible:outline-offset-2 aria-disabled:cursor-wait aria-disabled:opacity-70`}
+          className={`${bouton} bg-vert-action px-4 text-white focus-visible:outline-offset-2 aria-disabled:cursor-wait aria-disabled:opacity-70`}
         >
           Ajouter
         </button>
-        <button type="button" onClick={fermer} className={`${bouton} border border-loam-900/15 bg-white text-loam-700`}>
+        <button type="button" onClick={() => onFermer()} className={`${bouton} border border-encre/14 bg-white text-encre-douce`}>
           Annuler
         </button>
       </div>
       {erreur && (
-        <p id={`${champId}-erreur`} className="m-0 text-sm text-danger-700">
+        <p id={`${champId}-erreur`} className="m-0 text-sm text-alerte">
           La tâche n'a pas pu être ajoutée. Réessaie.
         </p>
       )}
     </form>
   );
 }
-

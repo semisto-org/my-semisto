@@ -112,11 +112,11 @@ class UnreadTallyTest < ActionDispatch::IntegrationTest
   test "ISC-195 — la boule de la My Bar suit le hub où l'on se trouve" do
     ping!(conversation(hub: @ailleurs))
 
-    get root_path
+    get root_path(ancienne: 1)
     assert_select "[data-testid=my-bar-pings-badge]", 0
 
     post switch_hub_path(@ailleurs)
-    get root_path
+    get root_path(ancienne: 1)
     assert_select "[data-testid=my-bar-pings-badge]", text: "1"
   end
 
@@ -143,7 +143,7 @@ class UnreadTallyTest < ActionDispatch::IntegrationTest
 
     assert_equal 22, compteur.pings, "la mesure ne connaît pas le plafond de la rangée"
 
-    get root_path
+    get root_path(ancienne: 1)
     # Le rendu de la page dirait « 20 » s'il lisait l'agrégat plafonné de la barre.
     assert_equal "22", css_select("[data-testid=my-bar-pings-badge]").sole.text
     assert_equal 22, UnreadTally.for(@moi, @hub).pings,
@@ -156,13 +156,13 @@ class UnreadTallyTest < ActionDispatch::IntegrationTest
   test "zéro notification, un ping non lu : la cloche reste éteinte, la boule Messagerie s'allume" do
     conv = ping!
 
-    get root_path
+    get root_path(ancienne: 1)
     assert_response :success
     assert_select "[data-testid=notif-launcher-dot]", 0
     assert_select "[data-testid=my-bar-pings-badge]", text: "1"
 
     conv.mark_read_for(@moi)
-    get root_path
+    get root_path(ancienne: 1)
     assert_select "[data-testid=notif-launcher-dot]", 0
     assert_select "[data-testid=my-bar-pings-badge]", 0
   end
@@ -170,7 +170,7 @@ class UnreadTallyTest < ActionDispatch::IntegrationTest
   test "le lanceur reste SANS CHIFFRE — le nombre vit sur la My Bar" do
     3.times { |i| ping!(conversation, corps: "m#{i}") }
 
-    get root_path
+    get root_path(ancienne: 1)
     lanceur = css_select("#notifications_launcher").sole
     assert_no_match(/\d/, lanceur.text, "leur pastille d'en-tête ne porte pas de nombre (art. 1150)")
     assert_select "[data-testid=my-bar-pings-badge]", text: "3"
@@ -179,7 +179,7 @@ class UnreadTallyTest < ActionDispatch::IntegrationTest
   # ── ISC-1314 — la boule rouge de la My Bar ─────────────────────────────────
 
   test "zéro non-lu : aucune boule, et surtout pas un « 0 »" do
-    get root_path
+    get root_path(ancienne: 1)
     assert_select "[data-testid=my-bar-pings-badge]", 0
     assert_select "[data-testid=my-bar-pings]", 1
   end
@@ -190,7 +190,7 @@ class UnreadTallyTest < ActionDispatch::IntegrationTest
     autre_conv.update!(name: "Verger")
     autre_conv.ping_messages.create!(creator: @autre, body: "et ici aussi")
 
-    get root_path
+    get root_path(ancienne: 1)
     assert_select "[data-testid=my-bar-pings-badge]", text: "2"
   end
 
@@ -198,7 +198,7 @@ class UnreadTallyTest < ActionDispatch::IntegrationTest
     conv = conversation
     100.times { |i| conv.ping_messages.create!(creator: @autre, body: "m#{i}") }
 
-    get root_path
+    get root_path(ancienne: 1)
     assert_select "[data-testid=my-bar-pings-badge]", text: "99+"
   end
 
@@ -206,7 +206,7 @@ class UnreadTallyTest < ActionDispatch::IntegrationTest
     conv = conversation
     99.times { |i| conv.ping_messages.create!(creator: @autre, body: "m#{i}") }
 
-    get root_path
+    get root_path(ancienne: 1)
     assert_select "[data-testid=my-bar-pings-badge]", text: "99"
   end
 
@@ -215,7 +215,7 @@ class UnreadTallyTest < ActionDispatch::IntegrationTest
     ping!(conversation, corps: "deux")
     ping!(conversation, corps: "trois")
 
-    get root_path
+    get root_path(ancienne: 1)
     attendu = I18n.t("my_bar.pings_unread", count: 3)
     assert_select "[data-testid=my-bar-pings][aria-label=?]", attendu
     assert_select "[data-testid=my-bar-pings][title=?]", attendu
@@ -225,7 +225,7 @@ class UnreadTallyTest < ActionDispatch::IntegrationTest
   end
 
   test "sans non-lu, le nom du bouton ne bouge pas d'un caractère" do
-    get root_path
+    get root_path(ancienne: 1)
     assert_select "[data-testid=my-bar-pings][aria-label=?]", I18n.t("ui.pings_2")
     assert_select "[data-testid=my-bar-pings][title=?]", I18n.t("ui.pings_2")
   end
@@ -236,7 +236,7 @@ class UnreadTallyTest < ActionDispatch::IntegrationTest
   test "la boule est hors flux, dans l'enveloppe de l'icône" do
     ping!
 
-    get root_path
+    get root_path(ancienne: 1)
     boule = css_select("[data-testid=my-bar-pings-badge]").sole
     assert_includes boule["class"], "absolute", "une boule dans le flux pousserait ses voisins"
     parent = boule.parent
@@ -246,7 +246,7 @@ class UnreadTallyTest < ActionDispatch::IntegrationTest
   end
 
   test "le bouton garde son id stable — c'est l'adresse de la diffusion" do
-    get root_path
+    get root_path(ancienne: 1)
     assert_select "a#my_bar_pings[data-testid=my-bar-pings]", 1
   end
 
@@ -254,20 +254,20 @@ class UnreadTallyTest < ActionDispatch::IntegrationTest
 
   test "les quatre combinaisons : en-tête et barre latérale dans le même état" do
     # 1 — rien.
-    get root_path
+    get root_path(ancienne: 1)
     assert_equal 0, css_select("[data-testid=notif-launcher-dot]").size
     assert_equal 0, css_select("[data-testid=sidebar-pill-dot]").size
 
     # 2 — une notification seule.
     notification = notifier!
-    get root_path
+    get root_path(ancienne: 1)
     assert_equal 1, css_select("[data-testid=notif-launcher-dot]").size
     assert_equal 1, css_select("[data-testid=sidebar-pill-dot]").size
 
     # 3 : un ping seul : depuis le 2026-11-02, la boule « Messagerie » suffit.
     notification.mark_read!
     conv = ping!
-    get root_path
+    get root_path(ancienne: 1)
     assert_equal 0, css_select("[data-testid=notif-launcher-dot]").size,
       "un ping non lu n'allume plus la cloche"
     assert_equal 0, css_select("[data-testid=sidebar-pill-dot]").size,
@@ -275,14 +275,14 @@ class UnreadTallyTest < ActionDispatch::IntegrationTest
 
     # 4 — les deux.
     notification.mark_unread!
-    get root_path
+    get root_path(ancienne: 1)
     assert_equal 1, css_select("[data-testid=notif-launcher-dot]").size
     assert_equal 1, css_select("[data-testid=sidebar-pill-dot]").size
 
     # Retour au calme : tout lu, les deux s'éteignent ensemble.
     notification.mark_read!
     conv.mark_read_for(@moi)
-    get root_path
+    get root_path(ancienne: 1)
     assert_equal 0, css_select("[data-testid=notif-launcher-dot]").size
     assert_equal 0, css_select("[data-testid=sidebar-pill-dot]").size
   end
@@ -298,7 +298,7 @@ class UnreadTallyTest < ActionDispatch::IntegrationTest
     assert_equal [], pushes.map { |p| p[:user] }, "le silence coupe l'INTERRUPTION"
     assert_equal 1, compteur.pings, "…il ne suspend pas le décompte"
 
-    get root_path
+    get root_path(ancienne: 1)
     assert_select "[data-testid=my-bar-pings-badge]", text: "1"
     assert_select "[data-testid=notif-launcher-dot]", 0
   end

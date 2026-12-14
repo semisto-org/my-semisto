@@ -1,10 +1,10 @@
 <%# « Modifier les catégories… » — l'écran que Basecamp offre au bout de sa rangée
     de catégories et que nous n'avions pas : une chaîne libre ne se renomme pas. %>
-<% perma_toolbar crumbs: recording_crumbs(@board) + [ [ @board.title, message_board_path(@board) ] ] %>
+<% perma_toolbar crumbs: recording_crumbs(@board) + [ [ @board.title, message_board_path(@board, ancienne: params[:ancienne].presence) ] ] %>
 
 <div class="flex flex-wrap items-center justify-between gap-3">
   <h1 class="font-sans text-3xl font-semibold tracking-tight text-brand-600"><%= t("message_categories.manage_title") %></h1>
-  <%= link_to t("message_categories.back"), message_board_path(@board),
+  <%= link_to t("message_categories.back"), message_board_path(@board, ancienne: params[:ancienne].presence),
         class: "text-sm font-medium text-loam-500 transition hover:text-brand-700" %>
 </div>
 

@@ -224,9 +224,8 @@ class SidebarSansRechargementTest < ActionDispatch::IntegrationTest
 
   # ── ISC-1356 — un seul jeu de libellés ─────────────────────────────────────
 
-  test "ISC-1356 — le hash `labels` a disparu des trois appelants" do
+  test "ISC-1356 — le hash `labels` a disparu des appelants" do
     [ "app/views/shared/_notifications_sidebar.html.erb",
-      "app/views/notifications/index.html.erb",
       "app/views/shared/_notification_item.html.erb" ].each do |chemin|
       source = File.read(Rails.root.join(chemin))
       assert_no_match(/labels\[/, source, "#{chemin} lit encore un hash de libellés parallèle")

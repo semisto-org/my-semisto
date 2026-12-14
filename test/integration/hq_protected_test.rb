@@ -68,7 +68,7 @@ class HqProtectedTest < ActionDispatch::IntegrationTest
 
   # ── Le menu ne les propose plus ─────────────────────────────────────────
   test "le menu ••• du QG n'offre ni modèle, ni archivage, ni corbeille" do
-    get project_path(@qg)
+    get project_path(@qg, ancienne: 1)
     assert_response :success
 
     assert_select "[data-testid='project-save-as-template']", false
@@ -77,7 +77,7 @@ class HqProtectedTest < ActionDispatch::IntegrationTest
   end
 
   test "le menu ••• d'un projet ordinaire les offre toujours" do
-    get project_path(@ordinaire)
+    get project_path(@ordinaire, ancienne: 1)
 
     assert_select "[data-testid='project-save-as-template']", { minimum: 1 }
     assert_select "[data-testid='project-archive']", { minimum: 1 }

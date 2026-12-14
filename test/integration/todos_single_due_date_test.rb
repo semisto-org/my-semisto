@@ -31,7 +31,7 @@ class TodosSingleDueDateTest < ActionDispatch::IntegrationTest
   end
 
   test "le formulaire n'a qu'UN champ de date sous « Échéance »" do
-    get todoset_path(@set, nouvelle_tache: @liste.id)
+    get todoset_path(@set, nouvelle_tache: @liste.id, ancienne: 1)
     form = css_select("[data-testid=todo-add-form]").first
     assert form.css("input[name='todo[due_on]']").one?
     assert_empty form.css("input[name='todo[starts_on]']"), "plus de champ « Du (facultatif) »"
@@ -40,7 +40,7 @@ class TodosSingleDueDateTest < ActionDispatch::IntegrationTest
 
   test "la page tâche n'a qu'un champ de date, et lit l'échéance seule" do
     todo = compose_legacy_range
-    get todo_path(todo)
+    get todo_path(todo, ancienne: 1)
     assert_response :success
     assert_empty css_select("input[name='todo[starts_on]']")
     assert css_select("input[name='todo[due_on]']").any?
@@ -59,7 +59,7 @@ class TodosSingleDueDateTest < ActionDispatch::IntegrationTest
 
   test "la ligne d'une ancienne tâche à plage ne montre que l'échéance" do
     compose_legacy_range
-    get todoset_path(@set)
+    get todoset_path(@set, ancienne: 1)
     pastille = css_select("[data-testid=todo-line-due]").first
     assert_equal (@lundi + 4).strftime("%d/%m"), pastille.text.strip
     assert_not_includes pastille.text, "→"
@@ -67,7 +67,7 @@ class TodosSingleDueDateTest < ActionDispatch::IntegrationTest
 
   test "au calendrier, une ancienne plage n'est plus un bandeau : une pastille au jour d'échéance" do
     compose_legacy_range
-    get calendar_path(show: "events_tasks", view: "calendar", month: @lundi.strftime("%Y-%m"))
+    get calendar_path(show: "events_tasks", view: "calendar", month: @lundi.strftime("%Y-%m"), ancienne: 1)
     assert_response :success
     assert_empty css_select("[data-testid=cal-band-todo]")
     assert_includes response.body, "Semaine de chantier"

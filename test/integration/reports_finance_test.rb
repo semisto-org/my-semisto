@@ -28,7 +28,7 @@ class ReportsFinanceTest < ActionDispatch::IntegrationTest
 
   # Le stub a disparu de l'écran Rapports : il pointe vers le vrai rapport.
   test "the reports index links to the finance report instead of a stub" do
-    get reports_path
+    get reports_path(ancienne: 1)
 
     assert_response :success
     assert_select "[data-testid=open-finance-report]"
