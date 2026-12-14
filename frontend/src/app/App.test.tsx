@@ -94,6 +94,7 @@ describe("App", () => {
         "Recherche",
         "Mes notes",
         "Projets",
+        "Bibliothèque",
         "Playbook",
         "Outils d'équipe",
         "Academy",
