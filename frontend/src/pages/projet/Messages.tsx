@@ -147,7 +147,7 @@ export function Messages() {
         : `Tous les messages : ${messagesEnClair(visibles.length)}.`;
 
   return (
-    <div className="flex max-w-[1120px] flex-col gap-5 pb-10">
+    <div className="flex max-w-[1008px] flex-col gap-5 pb-10">
       <Entete donnees={donnees} titre={titre} annoncer={annoncerArrivee} />
 
       <p role="status" className="sr-only">
@@ -289,7 +289,7 @@ function Entete({ donnees, titre, annoncer }: { donnees: MessagesDuProjet | unde
   const onglets = tableaux.length > 1 ? tableaux.map((t, i) => ({ ...t, to: i === 0 ? base : `${base}?tableau=${t.id}` })) : [{ id: tableau?.id ?? 0, title: "Messages", to: base }];
   return (
     <header className="flex flex-col gap-3">
-      <Breadcrumb items={[{ libelle: "Projets", to: "/projets" }, ...(donnees?.projet.name ? [{ libelle: donnees?.projet.name }] : [])]} />
+      <Breadcrumb items={[{ libelle: "Projets", to: "/projets" }, ...(donnees ? [{ libelle: donnees.projet.name, to: `/projets/${donnees.projet.id}` }] : [])]} />
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 ref={titre} tabIndex={-1} className="m-0 min-w-0 text-[clamp(2rem,6vw,2.75rem)] font-black leading-[1.08] tracking-[-.02em] text-encre [overflow-wrap:anywhere] focus:outline-none">
           {donnees?.projet.name ?? "Messages"}
@@ -303,7 +303,6 @@ function Entete({ donnees, titre, annoncer }: { donnees: MessagesDuProjet | unde
           </Link>
         )}
       </div>
-      {donnees && tableau && <GestesDeLOutil recordingId={tableau.id} hubId={donnees.projet.hub_id} annoncer={annoncer} />}
       {donnees && (
         <nav aria-label="Outils du projet" className="mt-2 flex flex-wrap items-end gap-x-7 border-b border-encre/12">
           <Link to={`/projets/${donnees.projet.id}`} className={`${onglet} border-transparent text-texte-discret hover:text-encre`}>
@@ -337,6 +336,7 @@ function Entete({ donnees, titre, annoncer }: { donnees: MessagesDuProjet | unde
           )}
         </nav>
       )}
+      {donnees && tableau && <GestesDeLOutil recordingId={tableau.id} hubId={donnees.projet.hub_id} annoncer={annoncer} />}
     </header>
   );
 }

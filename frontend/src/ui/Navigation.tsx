@@ -14,10 +14,10 @@ export function Breadcrumb({ items }: { items: { libelle: string; to?: string }[
     <nav aria-label="Fil d'Ariane" className="text-courant text-texte-discret">
       <ol className="m-0 flex list-none flex-wrap p-0">
         {items.map((it, i) => (
-          <li key={`${it.libelle}-${i}`}>
+          <li key={`${it.libelle}-${i}`} className="flex items-center">
             {i > 0 && <span aria-hidden="true">&nbsp;›&nbsp;</span>}
             {it.to ? (
-              <Link to={it.to} className={`text-prune underline underline-offset-2 hover:text-encre ${FOCUS}`}>
+              <Link to={it.to} className={`inline-flex min-h-11 items-center text-prune underline underline-offset-2 hover:text-encre md:min-h-6 ${FOCUS}`}>
                 {it.libelle}
               </Link>
             ) : (

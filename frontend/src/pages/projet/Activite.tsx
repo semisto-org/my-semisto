@@ -34,7 +34,7 @@ export function Activite() {
     !valide || (!premiere && requete.error instanceof ApiError && [403, 404].includes(requete.error.status));
 
   return (
-    <div className="flex max-w-[1120px] flex-col gap-6 pb-10">
+    <div className="flex max-w-[1008px] flex-col gap-6 pb-10">
       <EnTeteActivite premiere={premiere} titre={titre} retourEssentiel />
 
       {introuvable ? (
@@ -87,11 +87,11 @@ export function EnTeteActivite({
 }) {
   return (
   <header className="flex flex-col gap-2">
-    <Breadcrumb items={[{ libelle: "Projets", to: "/projets" }, ...(premiere?.projet.name ? [{ libelle: premiere?.projet.name }] : [])]} />
+    <Breadcrumb items={[{ libelle: "Projets", to: "/projets" }, ...(premiere ? [{ libelle: premiere.projet.name, to: `/projets/${premiere.projet.id}` }] : [])]} />
     {premiere && (
       <p className="m-0 flex flex-wrap items-center gap-2">
-            <PoleChip pole={poleFromKey(premiere.projet.pole?.key)} label={premiere.projet.pole?.label ?? premiere.projet.kind} />
-          </p>
+        <PoleChip pole={poleFromKey(premiere.projet.pole?.key)} label={premiere.projet.pole?.label ?? premiere.projet.kind} />
+      </p>
     )}
     <div className="flex flex-wrap items-center gap-3">
       <h1

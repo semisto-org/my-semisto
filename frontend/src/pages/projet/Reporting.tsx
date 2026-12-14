@@ -49,9 +49,9 @@ export function Reporting() {
   useFocusALArrivee(donnees ? donnees.projet.id : introuvable ? "introuvable" : requete.isError ? "erreur" : null, titre);
 
   return (
-    <div className="flex max-w-[1120px] flex-col gap-6 pb-10">
+    <div className="flex max-w-[1008px] flex-col gap-6 pb-10">
       <header className="flex flex-col gap-2">
-        <Breadcrumb items={[{ libelle: "Projets", to: "/projets" }, ...(donnees?.projet.name ? [{ libelle: donnees?.projet.name }] : [])]} />
+        <Breadcrumb items={[{ libelle: "Projets", to: "/projets" }, ...(donnees ? [{ libelle: donnees.projet.name, to: `/projets/${donnees.projet.id}` }] : [])]} />
         {donnees && (
           <p className="m-0 flex flex-wrap items-center gap-2">
             <PoleChip pole={poleFromKey(donnees.projet.pole?.key)} label={donnees.projet.pole?.label ?? donnees.projet.kind} />
@@ -177,7 +177,7 @@ function Rapport({ d }: { d: ReportingDuProjet }) {
             </Link>
           </p>
         ) : (
-          <p className="m-0 rounded-lg bg-tuile-lavande p-3 text-sm text-texte-discret" data-testid="reporting-suivi-desactive">
+          <p className="m-0 rounded-lg bg-tuile-lavande p-3 text-sm text-encre-douce" data-testid="reporting-suivi-desactive">
             Le suivi du temps est désactivé pour ce projet. Un·e admin peut l'activer dans les réglages du projet.
           </p>
         )}

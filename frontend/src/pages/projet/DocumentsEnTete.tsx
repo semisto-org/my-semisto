@@ -36,7 +36,7 @@ export function DocumentsEnTete({
 
   return (
     <header className="flex flex-col gap-3">
-      <Breadcrumb items={[{ libelle: "Projets", to: "/projets" }, ...(nom ? [{ libelle: nom }] : [])]} />
+      <Breadcrumb items={[{ libelle: "Projets", to: "/projets" }, ...(nom ? [{ libelle: nom, to: `/projets/${id}` }] : [])]} />
       <div className="flex flex-wrap items-center gap-3">
         <h1
           ref={titre}
@@ -58,7 +58,7 @@ export function DocumentsEnTete({
         </Link>
         {v1.map((o) => (
           <Link key={o.id} to={`/projets/${id}/${o.kind === "todoset" ? "taches" : "messages"}`} className={`${onglet} border-transparent text-texte-discret hover:text-encre`}>
-            {o.name}
+            {o.name || (o.kind === "todoset" ? "Tâches" : "Messages")}
           </Link>
         ))}
         <span aria-current="page" className={`${onglet} border-prune text-encre`}>
