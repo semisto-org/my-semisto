@@ -12,10 +12,10 @@ import { refusal, useRefocus, type Feedback } from "./Common";
 // cannot), or delete it; the author withdraws their own. New proposals close
 // with the meeting; the organizers keep their gestures on those left.
 
-const primaire = `${bouton} bg-brand-600 text-white aria-disabled:cursor-wait aria-disabled:opacity-70`;
-const secondaire = `${bouton} border-2 border-brand-600 bg-white text-brand-700 aria-disabled:cursor-wait aria-disabled:opacity-70`;
-const neutre = `${bouton} border border-loam-900/15 bg-white text-loam-700`;
-const champ = `min-h-11 w-full min-w-0 rounded-lg border border-loam-300 bg-white px-3 aria-[invalid=true]:border-danger-600 ${focus}`;
+const primaire = `${bouton} bg-encre text-white aria-disabled:cursor-wait aria-disabled:opacity-70`;
+const secondaire = `${bouton} border-2 border-prune bg-white text-prune aria-disabled:cursor-wait aria-disabled:opacity-70`;
+const neutre = `${bouton} border border-encre/14 bg-white text-encre-douce`;
+const champ = `min-h-11 w-full min-w-0 rounded-lg border border-filet-champ bg-white px-3 aria-[invalid=true]:border-alerte ${focus}`;
 
 function proposalRefusal(error: unknown): string {
   const code = error instanceof ApiError ? error.code : null;
@@ -88,24 +88,24 @@ export function MeetingProposals({ m, feedback }: { m: MeetingPage; feedback: Fe
   return (
     <section aria-labelledby="meeting-proposals" className="flex flex-col gap-3" data-testid="meeting-proposals">
       <div className="flex flex-wrap items-baseline gap-x-3">
-        <h2 id="meeting-proposals" data-focus="proposals-title" tabIndex={-1} className="m-0 text-xl font-extrabold text-loam-800 outline-none">
+        <h2 id="meeting-proposals" data-focus="proposals-title" tabIndex={-1} className="m-0 text-xl font-extrabold text-encre outline-none">
           Propositions
         </h2>
-        {p.items.length > 0 && <span className="text-sm text-loam-600">{p.items.length} en attente</span>}
+        {p.items.length > 0 && <span className="text-sm text-texte-discret">{p.items.length} en attente</span>}
       </div>
 
       {p.items.length === 0 ? (
-        <p className="m-0 text-loam-600">Aucune proposition pour l'instant.</p>
+        <p className="m-0 text-texte-discret">Aucune proposition pour l'instant.</p>
       ) : (
         <ol className="m-0 flex list-none flex-col gap-3 p-0">
           {p.items.map((it) => {
             const retrait = it.mine && !p.can_decide;
             const confirme = confirmation?.id === it.id ? confirmation.kind : null;
             return (
-              <li key={it.id} className="flex flex-col gap-2 rounded-xl border border-dashed border-loam-300 bg-white p-4">
-                <p className="m-0 break-words font-bold text-loam-800">{it.title}</p>
-                {it.description && <p className="m-0 whitespace-pre-line break-words text-sm text-loam-700">{it.description}</p>}
-                <p className="m-0 text-xs text-loam-600 [overflow-wrap:anywhere]">
+              <li key={it.id} className="flex flex-col gap-2 rounded-xl border border-dashed border-encre/20 bg-white p-4">
+                <p className="m-0 break-words font-bold text-encre">{it.title}</p>
+                {it.description && <p className="m-0 whitespace-pre-line break-words text-sm text-encre-douce">{it.description}</p>}
+                <p className="m-0 text-xs text-texte-discret [overflow-wrap:anywhere]">
                   Proposé par {it.author ?? "quelqu'un"}
                   {it.postponed_from && <span className="italic"> · {it.postponed_from}</span>}
                 </p>
@@ -161,7 +161,7 @@ export function MeetingProposals({ m, feedback }: { m: MeetingPage; feedback: Fe
         </ol>
       )}
 
-      {p.closed_notice && <p className="m-0 text-sm text-loam-600">{p.closed_notice}</p>}
+      {p.closed_notice && <p className="m-0 text-sm text-texte-discret">{p.closed_notice}</p>}
 
       {p.can_propose &&
         (form ? (
@@ -190,7 +190,7 @@ export function MeetingProposals({ m, feedback }: { m: MeetingPage; feedback: Fe
               </button>
             </div>
             {m.status !== "running" && (
-              <p className="m-0 text-sm text-loam-600">
+              <p className="m-0 text-sm text-texte-discret">
                 Un sujet dont tu veux qu'on parle ? Propose-le ici : les organisateurs l'ajoutent à l'ordre du jour, ou le reportent à la prochaine réunion.
               </p>
             )}
@@ -214,7 +214,7 @@ function Confirm(props: { id: number; kind: "postpone" | "remove"; p: Proposals;
       role="group"
       aria-labelledby={q}
       aria-describedby={d}
-      className="flex flex-col gap-2 rounded-xl bg-loam-50 px-4 py-3"
+      className="flex flex-col gap-2 rounded-xl bg-fond-vide px-4 py-3"
       onKeyDown={(e) => {
         if (e.key === "Escape") {
           e.preventDefault();
@@ -222,10 +222,10 @@ function Confirm(props: { id: number; kind: "postpone" | "remove"; p: Proposals;
         }
       }}
     >
-      <p id={q} className="m-0 font-bold text-loam-900">
+      <p id={q} className="m-0 font-bold text-encre">
         {question}
       </p>
-      <p id={d} className="m-0 text-sm text-loam-700">
+      <p id={d} className="m-0 text-sm text-encre-douce">
         {detail}
       </p>
       <div className="flex flex-wrap gap-2">
@@ -284,7 +284,7 @@ function ProposeForm({ m, p, feedback, onClose }: { m: MeetingPage; p: Proposals
     <form
       onSubmit={envoyer}
       noValidate
-      className="flex flex-col gap-2 rounded-xl bg-loam-50 px-4 py-3"
+      className="flex flex-col gap-2 rounded-xl bg-fond-vide px-4 py-3"
       data-testid="proposal-form"
       onKeyDown={(e) => {
         if (e.key === "Escape") {
@@ -293,7 +293,7 @@ function ProposeForm({ m, p, feedback, onClose }: { m: MeetingPage; p: Proposals
         }
       }}
     >
-      <label htmlFor="proposal-title" className="text-sm font-bold text-loam-800">
+      <label htmlFor="proposal-title" className="text-sm font-bold text-encre">
         Le point que tu proposes
       </label>
       <input
@@ -311,12 +311,12 @@ function ProposeForm({ m, p, feedback, onClose }: { m: MeetingPage; p: Proposals
         className={champ}
       />
       {erreur && (
-        <p id="proposal-error" key={cle} role="alert" data-focus="proposal-error" tabIndex={-1} className="m-0 text-sm font-bold text-danger-700 outline-none">
+        <p id="proposal-error" key={cle} role="alert" data-focus="proposal-error" tabIndex={-1} className="m-0 text-sm font-bold text-alerte outline-none">
           {erreur}
         </p>
       )}
-      <label htmlFor="proposal-description" className="text-sm font-bold text-loam-800">
-        De quoi s'agit-il ? <span className="font-normal text-loam-600">(optionnel, deux lignes)</span>
+      <label htmlFor="proposal-description" className="text-sm font-bold text-encre">
+        De quoi s'agit-il ? <span className="font-normal text-texte-discret">(optionnel, deux lignes)</span>
       </label>
       <textarea id="proposal-description" rows={2} value={description} maxLength={p.description_max} onChange={(e) => setDescription(e.target.value)} className={`${champ} py-2`} />
       <div className="flex flex-wrap gap-2">

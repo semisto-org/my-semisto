@@ -31,8 +31,8 @@ import { notesEditables } from "../academy/TypeFiche";
 // The recurrence is only chosen at creation: the v1 update path never writes it,
 // so the edit page shows it as text.
 
-export const champ = `min-h-11 w-full rounded-xl border border-loam-900/20 bg-white px-3 text-[15px] text-loam-900 aria-[invalid=true]:border-danger-500 ${focus}`;
-const etiquette = "font-bold text-loam-900";
+export const champ = `min-h-11 w-full rounded-xl border border-filet-champ bg-white px-3 text-[15px] text-encre aria-[invalid=true]:border-alerte ${focus}`;
+const etiquette = "font-bold text-encre";
 const HEURE = 60 * 60 * 1000;
 const JOURS: [string, string][] = [
   ["MO", "lun."],
@@ -320,7 +320,7 @@ export function EventForm({
           data-testid="event-title"
         />
         {titleError && (
-          <p key={tourErreur} id={`${id}-titre-erreur`} role="alert" className="m-0 text-sm font-bold text-danger-700">
+          <p key={tourErreur} id={`${id}-titre-erreur`} role="alert" className="m-0 text-sm font-bold text-alerte">
             {titleError}
           </p>
         )}
@@ -356,7 +356,7 @@ export function EventForm({
             )}
           </div>
           {startError && (
-            <p key={tourErreur} id={`${id}-debut-erreur`} role="alert" className="m-0 text-sm font-bold text-danger-700">
+            <p key={tourErreur} id={`${id}-debut-erreur`} role="alert" className="m-0 text-sm font-bold text-alerte">
               {startError}
             </p>
           )}
@@ -391,7 +391,7 @@ export function EventForm({
       </div>
 
       <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
-        <label className="inline-flex min-h-11 items-center gap-2 text-loam-800">
+        <label className="inline-flex min-h-11 items-center gap-2 text-encre">
           <input type="checkbox" checked={allDay} onChange={(e) => setAllDay(e.target.checked)} className="size-5" data-testid="event-all-day" />
           Toute la journée
         </label>
@@ -402,7 +402,7 @@ export function EventForm({
               setMultiDay(true);
               setFocusApres("endDate");
             }}
-            className={`inline-flex min-h-11 items-center text-loam-700 underline ${focus}`}
+            className={`inline-flex min-h-11 items-center text-encre-douce underline ${focus}`}
             data-testid="event-multi-day"
           >
             + Sur plusieurs jours
@@ -436,13 +436,13 @@ export function EventForm({
         />
       )}
       {!isNew && recurrenceLabel && (
-        <p className="m-0 text-loam-800" data-testid="event-recurrence">
+        <p className="m-0 text-encre" data-testid="event-recurrence">
           <span aria-hidden="true">↻ </span>Se répète : {recurrenceLabel}
         </p>
       )}
 
-      <div className="flex flex-col gap-1 rounded-xl border border-loam-900/10 bg-loam-50 px-3 py-2">
-        <label className="inline-flex min-h-11 items-center gap-2 font-bold text-loam-800">
+      <div className="flex flex-col gap-1 rounded-xl border border-encre/10 bg-fond-vide px-3 py-2">
+        <label className="inline-flex min-h-11 items-center gap-2 font-bold text-encre">
           <input
             type="checkbox"
             checked={meetingMode}
@@ -453,7 +453,7 @@ export function EventForm({
           />
           Cet événement est une réunion
         </label>
-        <p id={`${id}-reunion-aide`} className="m-0 text-sm text-loam-600">
+        <p id={`${id}-reunion-aide`} className="m-0 text-sm text-texte-discret">
           Ordre du jour, démarrage, compte rendu, transcript. Décoche pour une visite de terrain, une journée de travail ou un team building : les notes, les
           commentaires, les tâches, les présences et le pointage des heures restent.
         </p>
@@ -468,11 +468,11 @@ export function EventForm({
             valeur={meetingType}
             onChoisir={setMeetingType}
           />
-          <p className="m-0 text-sm text-loam-600">
+          <p className="m-0 text-sm text-texte-discret">
             {meetingTypesAdmin ? (
               <>
                 Les types de réunion se gèrent dans les réglages du hub.{" "}
-                <Link to="/hub/reglages/types-reunion" className={`inline-flex min-h-11 items-center font-bold text-brand-700 underline ${focus}`}>
+                <Link to="/hub/reglages/types-reunion" className={`inline-flex min-h-11 items-center font-bold text-prune underline ${focus}`}>
                   Gérer les types
                 </Link>
               </>
@@ -507,10 +507,10 @@ export function EventForm({
       {academy && (
         <details
           open={logistiqueOuverte}
-          className="m-0 min-w-0 rounded-xl border border-loam-200 p-3 sm:p-4"
+          className="m-0 min-w-0 rounded-xl border border-encre/10 p-3 sm:p-4"
           data-testid="event-logistics"
         >
-          <summary className={`inline-flex min-h-11 cursor-pointer items-center px-1 font-bold text-loam-900 ${focus}`}>Logistique (facultatif)</summary>
+          <summary className={`inline-flex min-h-11 cursor-pointer items-center px-1 font-bold text-encre ${focus}`}>Logistique (facultatif)</summary>
           <div className="mt-3 flex min-w-0 flex-col gap-4">
             <div className="flex flex-col gap-1">
               <label htmlFor={`${id}-rdv`} className={etiquette}>
@@ -557,7 +557,7 @@ export function EventForm({
                 className={`${champ} py-2`}
                 data-testid="event-packing-list"
               />
-              <span id={`${id}-emporter-aide`} className="text-sm text-loam-600">
+              <span id={`${id}-emporter-aide`} className="text-sm text-texte-discret">
                 Une entrée par ligne.
               </span>
             </div>
@@ -573,8 +573,8 @@ export function EventForm({
       )}
 
       {!isNew && inSeries && (
-        <fieldset className="m-0 flex flex-col gap-1 rounded-xl border border-brand-200 bg-brand-50 px-3 py-2" data-testid="event-scope">
-          <legend className="px-1 font-bold text-brand-800">Appliquer la modification à</legend>
+        <fieldset className="m-0 flex flex-col gap-1 rounded-xl border border-prune/20 bg-tuile-lavande px-3 py-2" data-testid="event-scope">
+          <legend className="px-1 font-bold text-encre">Appliquer la modification à</legend>
           {(
             [
               ["this", "Cet événement"],
@@ -582,7 +582,7 @@ export function EventForm({
               ["all", "Toute la série"],
             ] as [Scope, string][]
           ).map(([v, l]) => (
-            <label key={v} className="inline-flex min-h-11 items-center gap-2 text-loam-800">
+            <label key={v} className="inline-flex min-h-11 items-center gap-2 text-encre">
               <input type="radio" name={`${id}-portee`} value={v} checked={scope === v} onChange={() => setScope(v)} className="size-5" />
               {l}
             </label>
@@ -591,7 +591,7 @@ export function EventForm({
       )}
 
       {error && (
-        <p key={error.tour} role="alert" className="m-0 rounded-xl bg-danger-50 px-4 py-3 font-bold text-danger-700" data-testid="event-error">
+        <p key={error.tour} role="alert" className="m-0 rounded-xl bg-tuile-rose px-4 py-3 font-bold text-ton-erreur" data-testid="event-error">
           {error.texte}
         </p>
       )}
@@ -600,17 +600,17 @@ export function EventForm({
         <button
           type="submit"
           aria-disabled={submitting || undefined}
-          className={`${bouton} bg-brand-600 text-white aria-disabled:cursor-wait aria-disabled:opacity-70`}
+          className={`${bouton} bg-encre text-white aria-disabled:cursor-wait aria-disabled:opacity-70`}
           data-testid="event-submit"
         >
           {submitting ? "Enregistrement…" : submitLabel}
         </button>
         {cancelTo.startsWith("/calendar") ? (
-          <a href={cancelTo} className={`inline-flex min-h-11 items-center text-loam-700 underline ${focus}`}>
+          <a href={cancelTo} className={`inline-flex min-h-11 items-center text-encre-douce underline ${focus}`}>
             Annuler
           </a>
         ) : (
-          <Link to={cancelTo} className={`inline-flex min-h-11 items-center text-loam-700 underline ${focus}`}>
+          <Link to={cancelTo} className={`inline-flex min-h-11 items-center text-encre-douce underline ${focus}`}>
             Annuler
           </Link>
         )}
@@ -662,36 +662,36 @@ function Repetition({
           ref={chipRef}
           type="button"
           onClick={ouvrir}
-          className={`inline-flex min-h-11 items-center gap-2 rounded-full border border-loam-900/20 bg-white px-4 font-bold text-loam-700 ${focus}`}
+          className={`inline-flex min-h-11 items-center gap-2 rounded-full border border-encre/20 bg-white px-4 font-bold text-encre-douce ${focus}`}
           data-testid="event-repeat-chip"
         >
           <span aria-hidden="true">↻</span>Répéter
         </button>
       </div>
     );
-  const petit = `min-h-11 w-20 rounded-xl border border-loam-900/20 bg-white px-2 text-[15px] ${focus}`;
+  const petit = `min-h-11 w-20 rounded-xl border border-filet-champ bg-white px-2 text-[15px] ${focus}`;
   return (
     <section
       aria-labelledby={`${id}-titre`}
-      className="flex flex-col gap-3 rounded-xl border border-loam-900/10 bg-loam-50 px-3 py-3"
+      className="flex flex-col gap-3 rounded-xl border border-encre/10 bg-fond-vide px-3 py-3"
       data-testid="event-repeat"
     >
       <div className="flex items-center justify-between gap-2">
-        <h2 id={`${id}-titre`} className="m-0 text-sm font-bold uppercase tracking-wide text-loam-700">
+        <h2 id={`${id}-titre`} className="m-0 text-sm font-bold uppercase tracking-wide text-encre-douce">
           Répéter
         </h2>
         <button
           type="button"
           onClick={renoncer}
           aria-label="Retirer la répétition"
-          className={`inline-flex size-11 items-center justify-center rounded-full text-loam-600 hover:bg-loam-900/5 ${focus}`}
+          className={`inline-flex size-11 items-center justify-center rounded-full text-texte-discret hover:bg-survol-liste ${focus}`}
           data-testid="event-repeat-remove"
         >
           <span aria-hidden="true">×</span>
         </button>
       </div>
       <label className="flex flex-col gap-1">
-        <span className="font-bold text-loam-900">Récurrence</span>
+        <span className="font-bold text-encre">Récurrence</span>
         <select ref={selectRef} value={recurrence} onChange={(e) => setRecurrence(e.target.value)} className={champ} data-testid="event-recurrence-select">
           {recurrences.map((r) => (
             <option key={r.value} value={r.value}>
@@ -702,7 +702,7 @@ function Repetition({
       </label>
       {recurrence === "weekly_custom" && (
         <div className="flex flex-col gap-2" data-testid="event-custom-weekly">
-          <label className="flex flex-wrap items-center gap-2 text-loam-800">
+          <label className="flex flex-wrap items-center gap-2 text-encre">
             Tous les
             <input type="number" min={1} value={interval} onChange={(e) => setInterval(e.target.value)} className={petit} />
             semaine(s)
@@ -711,7 +711,7 @@ function Repetition({
             {JOURS.map(([code, nom]) => (
               <label
                 key={code}
-                className="inline-flex min-h-11 cursor-pointer items-center rounded-full border border-loam-900/20 bg-white px-3 text-sm text-loam-700 has-[:checked]:border-brand-400 has-[:checked]:bg-brand-50 has-[:checked]:font-bold has-[:checked]:text-brand-800 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-brand-600"
+                className="inline-flex min-h-11 cursor-pointer items-center rounded-full border border-encre/20 bg-white px-3 text-sm text-encre-douce has-[:checked]:border-prune has-[:checked]:bg-tuile-lavande has-[:checked]:font-bold has-[:checked]:text-encre has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-prune"
               >
                 <input
                   type="checkbox"
@@ -726,16 +726,16 @@ function Repetition({
         </div>
       )}
       {recurrence === "monthly_custom" && (
-        <label className="flex flex-wrap items-center gap-2 text-loam-800" data-testid="event-custom-monthly">
+        <label className="flex flex-wrap items-center gap-2 text-encre" data-testid="event-custom-monthly">
           Le jour du mois
           <input type="number" min={1} max={31} value={monthday} onChange={(e) => setMonthday(e.target.value)} className={petit} />
         </label>
       )}
       {recurrence !== "none" && (
-        <label className="flex flex-wrap items-center gap-2 text-loam-800" data-testid="event-repeat-until">
+        <label className="flex flex-wrap items-center gap-2 text-encre" data-testid="event-repeat-until">
           Jusqu'au
           <input type="date" value={until} onChange={(e) => setUntil(e.target.value)} className={`${champ} w-auto`} />
-          <span className="text-sm text-loam-600">(laisser vide pour ne jamais finir)</span>
+          <span className="text-sm text-texte-discret">(laisser vide pour ne jamais finir)</span>
         </label>
       )}
     </section>

@@ -41,21 +41,21 @@ function useElapsed(since: string): number {
 
 const TON: Record<Tone, string> = {
   "": "",
-  alerte: "text-humus-600",
-  depassement: "text-danger-700",
+  alerte: "text-ton-attention",
+  depassement: "text-ton-erreur",
 };
 
 const TON_PILULE: Record<Tone, string> = {
-  "": "border-loam-200 text-loam-500",
-  alerte: "border-humus-300 text-humus-600",
-  depassement: "border-danger-200 text-danger-700",
+  "": "border-encre/10 text-texte-discret",
+  alerte: "border-ton-attention/30 text-ton-attention",
+  depassement: "border-alerte/20 text-ton-erreur",
 };
 
 export function RunningSince({ since, planned }: { since: string; planned: number | null | undefined }) {
   const elapsed = useElapsed(since);
   const tone = toneOf(elapsed, planned);
   return (
-    <span className={`text-sm font-semibold ${TON[tone] || "text-feuille-700"}`} data-testid="meeting-running-since" data-tone={tone || undefined}>
+    <span className={`text-sm font-semibold ${TON[tone] || "text-ton-succes"}`} data-testid="meeting-running-since" data-tone={tone || undefined}>
       En réunion depuis {minutesLabel(elapsed)}
       {tone === "depassement" && <span className="sr-only"> : la durée prévue est dépassée</span>}
       {tone === "alerte" && <span className="sr-only"> : la fin prévue approche</span>}

@@ -32,9 +32,10 @@ const POINT_STATE: Record<AgendaPoint["state"], string | null> = {
   pending: "à traiter",
 };
 
-const petit = `inline-flex min-h-11 min-w-11 items-center justify-center rounded-full border border-loam-900/15 bg-white px-3 text-sm font-bold text-loam-800 aria-disabled:cursor-not-allowed aria-disabled:opacity-50 ${focus}`;
-const champ = `min-h-11 w-full min-w-0 rounded-lg border border-loam-400 bg-white px-3 text-[15px] text-loam-900 placeholder:text-loam-500 ${focus}`;
-const etiquette = "flex min-w-0 flex-col gap-1 text-sm font-bold text-loam-700";
+const petit = `inline-flex min-h-11 min-w-11 items-center justify-center rounded-full border border-encre/14 bg-white px-3 text-sm font-bold text-encre aria-disabled:cursor-not-allowed aria-disabled:opacity-50 ${focus}`;
+const petitDanger = petit.replace("border border-encre/14", "border-2 border-alerte").replace("text-encre", "text-alerte");
+const champ = `min-h-11 w-full min-w-0 rounded-lg border border-filet-champ bg-white px-3 text-[15px] text-encre placeholder:text-texte-discret ${focus}`;
+const etiquette = "flex min-w-0 flex-col gap-1 text-sm font-bold text-encre-douce";
 
 export function MeetingAgenda({ m, feedback }: { m: MeetingPage; feedback: Feedback }) {
   const titre = useRef<HTMLHeadingElement>(null);
@@ -126,20 +127,20 @@ export function MeetingAgenda({ m, feedback }: { m: MeetingPage; feedback: Feedb
     <section aria-labelledby="meeting-agenda" className="flex flex-col gap-3">
       <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-2">
         <div className="flex flex-wrap items-baseline gap-x-3">
-          <h2 id="meeting-agenda" ref={titre} tabIndex={-1} className="m-0 text-xl font-extrabold text-loam-800 outline-none">
+          <h2 id="meeting-agenda" ref={titre} tabIndex={-1} className="m-0 text-xl font-extrabold text-encre outline-none">
             Ordre du jour
           </h2>
-          {n > 0 && <span className="text-sm text-loam-600">{`${covered}/${n} ${n > 1 ? "points traités" : "point traité"}`}</span>}
+          {n > 0 && <span className="text-sm text-texte-discret">{`${covered}/${n} ${n > 1 ? "points traités" : "point traité"}`}</span>}
         </div>
         {organise && !ajout && (
-          <button type="button" onClick={() => setAjout(true)} className={`${bouton} bg-brand-600 text-white`} data-focus="add-point">
+          <button type="button" onClick={() => setAjout(true)} className={`${bouton} bg-encre text-white`} data-focus="add-point">
             Ajouter un point ou une pause
           </button>
         )}
       </div>
 
       {points.length === 0 ? (
-        <p className="m-0 italic text-loam-600">Pas encore d'ordre du jour.</p>
+        <p className="m-0 italic text-texte-discret">Pas encore d'ordre du jour.</p>
       ) : (
         <ol className="m-0 flex list-none flex-col gap-3 p-0" data-testid="meeting-agenda">
           {points.map((p, i) => {
@@ -163,23 +164,23 @@ export function MeetingAgenda({ m, feedback }: { m: MeetingPage; feedback: Feedb
                 </li>
               );
             return (
-              <li key={p.id} className={`min-w-0 ${p.kind === "pause" ? "rounded-xl border border-dashed border-loam-300 px-4 py-2 text-loam-700" : `${carte} p-4`}`}>
+              <li key={p.id} className={`min-w-0 ${p.kind === "pause" ? "rounded-xl border border-dashed border-encre/20 px-4 py-2 text-encre-douce" : `${carte} p-4`}`}>
                 <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-                  <h3 className={`m-0 min-w-0 break-words text-base ${p.kind === "pause" ? "font-bold" : "font-extrabold"} ${p.state === "covered" ? "text-loam-600" : "text-loam-900"}`}>{p.title}</h3>
-                  <span className="flex flex-wrap items-center gap-2 text-sm text-loam-600">
+                  <h3 className={`m-0 min-w-0 break-words text-base ${p.kind === "pause" ? "font-bold" : "font-extrabold"} ${p.state === "covered" ? "text-texte-discret" : "text-encre"}`}>{p.title}</h3>
+                  <span className="flex flex-wrap items-center gap-2 text-sm text-texte-discret">
                     {meta}
                     {horloge && <PointClock since={p.current_since!} planned={p.duration_minutes} />}
                     {state && (
-                      <span className={`rounded-full px-2 py-0.5 text-xs font-bold ${p.state === "current" ? "bg-success-50 text-success-700" : p.state === "covered" ? "bg-loam-100 text-loam-700" : "bg-humus-50 text-humus-700"}`}>
+                      <span className={`rounded-full px-2 py-0.5 text-xs font-bold ${p.state === "current" ? "bg-tuile-pousse text-ton-succes" : p.state === "covered" ? "bg-encre/7 text-encre-douce" : "bg-tuile-ble text-ton-attention"}`}>
                         {state}
                       </span>
                     )}
                   </span>
                 </div>
-                {p.description_html && <RichText html={p.description_html} level={4} className="mt-1 text-loam-700" />}
+                {p.description_html && <RichText html={p.description_html} level={4} className="mt-1 text-encre-douce" />}
                 {p.note_html && note !== p.id && (
-                  <div className="mt-3 border-l-4 border-brand-200 pl-3">
-                    <p className="m-0 text-xs font-bold uppercase tracking-[0.1em] text-loam-600">Note du point</p>
+                  <div className="mt-3 border-l-4 border-prune/20 pl-3">
+                    <p className="m-0 text-xs font-bold uppercase tracking-[0.1em] text-texte-discret">Note du point</p>
                     <RichText html={p.note_html} level={4} />
                   </div>
                 )}
@@ -197,12 +198,12 @@ export function MeetingAgenda({ m, feedback }: { m: MeetingPage; feedback: Feedb
                 {(p.can_note && note !== p.id) || enCours ? (
                   <div className="mt-3 flex flex-wrap items-center gap-2" role="group" aria-label={`Note et avancement de « ${p.title} »`}>
                     {enCours && p.state === "current" && (
-                      <button type="button" data-focus={`${p.id}-finish`} aria-disabled={occupe || undefined} onClick={() => finirLePoint(p)} className={`${petit} border-2 border-brand-600 text-brand-700`}>
+                      <button type="button" data-focus={`${p.id}-finish`} aria-disabled={occupe || undefined} onClick={() => finirLePoint(p)} className={`${petit} border-2 border-prune text-prune`}>
                         Terminer ce point{" "}<span className="sr-only">« {p.title} »</span>
                       </button>
                     )}
                     {enCours && p.state !== "current" && (
-                      <button type="button" data-focus={`${p.id}-current`} aria-disabled={occupe || undefined} onClick={() => allerAuPoint(p)} className={`${petit} border-2 border-brand-600 text-brand-700`}>
+                      <button type="button" data-focus={`${p.id}-current`} aria-disabled={occupe || undefined} onClick={() => allerAuPoint(p)} className={`${petit} border-2 border-prune text-prune`}>
                         Passer à ce point{" "}<span className="sr-only">« {p.title} »</span>
                       </button>
                     )}
@@ -251,10 +252,10 @@ export function MeetingAgenda({ m, feedback }: { m: MeetingPage; feedback: Feedb
                           }
                         }}
                       >
-                        <span id={`point-${p.id}-remove-q`} className="text-sm font-bold text-loam-800">
+                        <span id={`point-${p.id}-remove-q`} className="text-sm font-bold text-encre">
                           Supprimer cette ligne de l'ordre du jour ?
                         </span>
-                        <button type="button" data-focus={`${p.id}-remove-yes`} aria-disabled={occupe || undefined} onClick={() => supprimer(p)} className={`${petit} border-danger-700 text-danger-700`}>
+                        <button type="button" data-focus={`${p.id}-remove-yes`} aria-disabled={occupe || undefined} onClick={() => supprimer(p)} className={petitDanger}>
                           Oui, supprimer{" "}<span className="sr-only">« {p.title} »</span>
                         </button>
                         <button
@@ -370,7 +371,7 @@ function PointForm({ m, point, feedback, onDone }: { m: MeetingPage; point?: Age
     errors.e[k] ? { "aria-invalid": true, "aria-describedby": `${ident}-${k}-erreur` } : {};
   const message = (k: keyof Errors): ReactNode =>
     errors.e[k] ? (
-      <span key={errors.n} id={`${ident}-${k}-erreur`} role="alert" className="text-sm font-bold text-danger-700">
+      <span key={errors.n} id={`${ident}-${k}-erreur`} role="alert" className="text-sm font-bold text-alerte">
         {errors.e[k]}
       </span>
     ) : null;
@@ -391,10 +392,10 @@ function PointForm({ m, point, feedback, onDone }: { m: MeetingPage; point?: Age
       data-testid={point ? "point-edit-form" : "point-add-form"}
     >
       <fieldset className="m-0 flex min-w-0 flex-wrap items-center gap-x-4 border-0 p-0 sm:col-span-2 lg:col-span-4">
-        <legend className="mb-1 p-0 text-sm font-bold text-loam-700">Nature</legend>
+        <legend className="mb-1 p-0 text-sm font-bold text-encre-douce">Nature</legend>
         {(["point", "pause"] as const).map((k) => (
-          <label key={k} className="inline-flex min-h-11 items-center gap-2 text-[15px] text-loam-800">
-            <input type="radio" name={`${ident}-kind`} value={k} checked={kind === k} onChange={() => setKind(k)} className={`h-5 w-5 accent-brand-600 ${focus}`} />
+          <label key={k} className="inline-flex min-h-11 items-center gap-2 text-[15px] text-encre">
+            <input type="radio" name={`${ident}-kind`} value={k} checked={kind === k} onChange={() => setKind(k)} className={`h-5 w-5 accent-prune ${focus}`} />
             {k === "point" ? "Point" : "Pause"}
           </label>
         ))}
@@ -422,10 +423,10 @@ function PointForm({ m, point, feedback, onDone }: { m: MeetingPage; point?: Age
         {message("duration")}
       </div>
       <div className="flex flex-wrap items-center gap-2 sm:col-span-2 lg:col-span-4">
-        <button type="submit" aria-disabled={enCours || undefined} className={`${bouton} bg-brand-600 text-white aria-disabled:cursor-wait aria-disabled:opacity-70`}>
+        <button type="submit" aria-disabled={enCours || undefined} className={`${bouton} bg-encre text-white aria-disabled:cursor-wait aria-disabled:opacity-70`}>
           {enCours ? "Enregistrement…" : point ? "Enregistrer" : "Ajouter"}
         </button>
-        <button type="button" onClick={() => onDone(null)} className={`${bouton} border border-loam-900/15 bg-white text-loam-700`}>
+        <button type="button" onClick={() => onDone(null)} className={`${bouton} border border-encre/14 bg-white text-encre-douce`}>
           {point ? "Annuler" : "Fermer"}
         </button>
       </div>
