@@ -15,7 +15,7 @@ module AcademioHelper
     ideas: { icon: "lightbulb" },
     reporting: { icon: "bar-chart", subs: %i[finances filling] },
     documents: { icon: "folder" },
-    settings: { icon: "settings", subs: %i[locations promo_codes] }
+    settings: { icon: "settings", subs: %i[locations promo_codes gift_vouchers] }
   }.freeze
   ACADEMIO_ACCENT = "#b01a19".freeze # la grenade du pôle Academy
   # Colonnes de la liste des sessions (en-tête et lignes partagent la grille) :
@@ -133,6 +133,7 @@ module AcademioHelper
     when :documents then academio_documents_path
     when :locations then academio_locations_path
     when :promo_codes then academio_promo_codes_path
+    when :gift_vouchers then "/app/academy/gift-vouchers" # 2026-12-09 : écran v2 seulement
     end
   end
 

@@ -158,12 +158,12 @@ class AccueilsTest < ActionDispatch::IntegrationTest
 
   # Le bloc « nouvelles » de l'accueil n'est dessiné que dans le cadre de l'app, que
   # l'adresse dédiée ne porte pas : la règle (laquelle, tronquée ou non) se mesure sur
-  # l'accueil que lit l'écran React (`AccueilMembre#nouvelles`, GET /api/v1/my/member_home).
+  # l'accueil que lit l'écran React (`AccueilMembre#news`, GET /api/v1/my/member_home).
   def nouvelles_de_l_accueil
     entrer
     get "/api/v1/my/member_home"
     assert_response :success
-    JSON.parse(response.body).dig("member_home", "nouvelles")
+    JSON.parse(response.body).dig("member_home", "news")
   end
 
   test "l'accueil membre montre la dernière nouvelle du mois du fil du QG" do
@@ -171,15 +171,15 @@ class AccueilsTest < ActionDispatch::IntegrationTest
     nouvelle("Octobre en forêt", "<p>Les plantations commencent.</p>", il_y_a: 1)
     nouvelle("Ordre du jour du CA", "<p>Interne.</p>", categorie: "Annonce")
     derniere = nouvelles_de_l_accueil
-    assert_equal "Octobre en forêt", derniere["titre"]
-    assert_match(/Les plantations commencent/, derniere["corps_html"])
+    assert_equal "Octobre en forêt", derniere["title"]
+    assert_match(/Les plantations commencent/, derniere["lead"])
   end
 
   test "une nouvelle mise à la corbeille quitte l'accueil, la précédente revient" do
     nouvelle("Septembre au verger", "<p>La récolte des noix.</p>", il_y_a: 30)
     octobre = nouvelle("Octobre en forêt", "<p>Les plantations commencent.</p>", il_y_a: 1)
     octobre.update!(status: "trashed")
-    assert_equal "Septembre au verger", nouvelles_de_l_accueil["titre"]
+    assert_equal "Septembre au verger", nouvelles_de_l_accueil["title"]
   end
 
   test "pas de nouvelle sans la catégorie" do
@@ -196,8 +196,9 @@ class AccueilsTest < ActionDispatch::IntegrationTest
   test "une nouvelle longue est coupée sur l'accueil, avec « Lire la suite » vers la page entière" do
     longue = nouvelle("Octobre en forêt", "<p>#{"Les plantations commencent au verger. " * 40}</p><p>Fin du message.</p>")
     derniere = nouvelles_de_l_accueil
-    assert derniere["longue"], "une nouvelle longue est coupée sur l'accueil"
-    assert_equal "/app/news/#{longue.id}", derniere["lien"], "« Lire la suite » mène à la page entière"
+    assert derniere["lead"].end_with?("…"), "une nouvelle longue est coupée sur l'accueil"
+    assert_no_match(/Fin du message/, derniere["lead"])
+    assert_equal "/app/news/#{longue.id}", derniere["url"], "« Lire la suite » mène à la page entière"
 
     accueil_membre
     get "/my/news/#{longue.id}"
@@ -207,9 +208,9 @@ class AccueilsTest < ActionDispatch::IntegrationTest
     assert_select "[data-testid=nouvelle-retour][href=?]", "/"
   end
 
-  test "une nouvelle courte se lit entière, sans « Lire la suite »" do
+  test "une nouvelle courte se lit entière dans le chapeau" do
     nouvelle("Octobre en forêt", "<p>Les plantations commencent.</p>")
-    assert_not nouvelles_de_l_accueil["longue"], "une nouvelle courte se lit entière"
+    assert_equal "Les plantations commencent.", nouvelles_de_l_accueil["lead"], "une nouvelle courte se lit entière"
   end
 
   test "la page d'une nouvelle est fermée à qui n'est pas membre de son hub" do

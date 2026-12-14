@@ -13,7 +13,7 @@ import pommier from "../../../../app/assets/images/my_semisto/pommier.webp";
 // Academy du membre, tous hubs, rangées En cours, À venir, Passées. Côté membre
 // on dit « activité », jamais « formation ». Chaque carte ouvre la fiche v2.
 
-const focus = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600";
+const focus = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-prune";
 
 export function MemberActivities() {
   const requete = useMesActivites();
@@ -62,15 +62,15 @@ export function MemberActivities() {
         {entete}
         <div className="mh-section">
           {refus?.status === 404 ? (
-            <p className="m-0 rounded-2xl border border-loam-900/10 bg-white p-5 text-loam-700">
+            <p className="m-0 rounded-2xl border border-encre/10 bg-white p-5 text-encre-douce">
               Ton compte n'a pas de fiche membre : l'Espace Membre n'a rien à te montrer.
             </p>
           ) : refus?.status === 403 ? (
-            <p className="m-0 rounded-2xl border border-loam-900/10 bg-white p-5 text-loam-700" data-testid="activites-reserve">
+            <p className="m-0 rounded-2xl border border-encre/10 bg-white p-5 text-encre-douce" data-testid="activites-reserve">
               Les activités sont réservées aux membres de l'association.{" "}
               <a
                 href="/my/designs"
-                className={`mt-3 inline-flex min-h-11 items-center rounded-full px-4 text-sm font-bold text-loam-700 no-underline ring-1 ring-inset ring-loam-900/15 hover:text-brand-700 hover:ring-brand-600 ${focus}`}
+                className={`mt-3 inline-flex min-h-11 items-center rounded-full px-4 text-sm font-bold text-encre-douce no-underline ring-1 ring-inset ring-encre/15 hover:text-encre hover:ring-prune ${focus}`}
               >
                 Voir mes designs
               </a>
@@ -78,7 +78,7 @@ export function MemberActivities() {
           ) : echecInitial(requete) ? (
             <Echec quoi="tes activités" requete={requete} testId="activites-echec" />
           ) : (
-            <p role="status" className="m-0 text-loam-600">
+            <p role="status" className="m-0 text-texte-discret">
               Chargement de tes activités…
             </p>
           )}
@@ -90,17 +90,17 @@ export function MemberActivities() {
     <div className="hb-page mx-auto max-w-5xl pb-10" data-testid="mes-activites">
       {entete}
       {d.trainer_space ? (
-        <p role="status" className="mh-section m-0 text-loam-600" data-testid="activites-formateur">
+        <p role="status" className="mh-section m-0 text-texte-discret" data-testid="activites-formateur">
           Ouverture de ton Espace formateur…
         </p>
       ) : d.sections.length === 0 ? (
         <div className="mh-section">
-          <div className="rounded-2xl border border-dashed border-loam-300 bg-white/50 px-6 py-16 text-center" data-testid="activites-vide">
+          <div className="rounded-2xl border border-dashed border-encre/20 bg-white/50 px-6 py-16 text-center" data-testid="activites-vide">
             <span className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-[#B01A19]/10 text-[#B01A19]">
               <IconeMembre name="graduation_cap" size={28} />
             </span>
-            <p className="m-0 font-[family-name:var(--font-display)] text-lg text-brand-800">Aucune activité pour le moment</p>
-            <p className="m-0 mt-1 text-sm text-loam-600">Tes activités Academy apparaîtront ici.</p>
+            <p className="m-0 font-[family-name:var(--font-display)] text-lg text-encre">Aucune activité pour le moment</p>
+            <p className="m-0 mt-1 text-sm text-texte-discret">Tes activités Academy apparaîtront ici.</p>
           </div>
         </div>
       ) : (
@@ -122,8 +122,8 @@ function Section({ s }: { s: SectionActivites }) {
           )}
           <span className="relative inline-flex h-2.5 w-2.5 rounded-full" style={{ background: s.color }} />
         </span>
-        <span className="text-loam-700">{s.label}</span>
-        <span className="text-loam-600">({s.activities.length})</span>
+        <span className="text-encre-douce">{s.label}</span>
+        <span className="text-texte-discret">({s.activities.length})</span>
       </h2>
       <ul className="m-0 mt-4 grid list-none gap-4 p-0">
         {s.activities.map((a) => (
@@ -140,22 +140,22 @@ function Carte({ a }: { a: CarteActivite }) {
   return (
     <Link
       to={`/member/activities/${a.id}`}
-      className={`group block rounded-2xl border border-loam-900/10 bg-white p-5 no-underline transition hover:-translate-y-0.5 hover:border-brand-600/25 hover:shadow-lg ${focus}`}
+      className={`group block rounded-2xl border border-encre/10 bg-white p-5 no-underline transition hover:-translate-y-0.5 hover:border-prune/25 hover:shadow-lg ${focus}`}
       data-testid="activite-carte"
     >
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <h3 className="m-0 font-[family-name:var(--font-display)] text-lg font-medium text-brand-800 [overflow-wrap:anywhere] group-hover:text-[#B01A19]">
+          <h3 className="m-0 font-[family-name:var(--font-display)] text-lg font-medium text-encre [overflow-wrap:anywhere] group-hover:text-[#B01A19]">
             {a.name}
           </h3>
-          {a.type && <p className="m-0 mt-0.5 text-xs font-medium uppercase tracking-wide text-loam-600">{a.type}</p>}
+          {a.type && <p className="m-0 mt-0.5 text-xs font-medium uppercase tracking-wide text-texte-discret">{a.type}</p>}
         </div>
-        <span className="inline-flex flex-none items-center gap-1.5 rounded-full bg-loam-100/70 px-2.5 py-1 text-xs font-medium text-loam-700">
+        <span className="inline-flex flex-none items-center gap-1.5 rounded-full bg-encre/7 px-2.5 py-1 text-xs font-medium text-encre-douce">
           <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full" style={{ background: a.status.color }} />
           {a.status.label}
         </span>
       </div>
-      <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-sm text-loam-600">
+      <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-sm text-texte-discret">
         <Meta icone="calendar">{a.dates}</Meta>
         {a.sessions && <Meta icone="clock">{a.sessions}</Meta>}
         {a.documents && (
@@ -168,7 +168,7 @@ function Carte({ a }: { a: CarteActivite }) {
             Photos
           </Meta>
         )}
-        <span className="ml-auto text-brand-600 transition-transform group-hover:translate-x-0.5">
+        <span className="ml-auto text-encre transition-transform group-hover:translate-x-0.5">
           <IconeMembre name="arrow_right" />
         </span>
       </div>
@@ -179,7 +179,7 @@ function Carte({ a }: { a: CarteActivite }) {
 function Meta({ icone, testId, children }: { icone: NomIcone; testId?: string; children: string }) {
   return (
     <span className="inline-flex items-center gap-1.5" data-testid={testId}>
-      <IconeMembre name={icone} size={15} className="text-loam-500" />
+      <IconeMembre name={icone} size={15} className="text-texte-discret" />
       {children}
     </span>
   );

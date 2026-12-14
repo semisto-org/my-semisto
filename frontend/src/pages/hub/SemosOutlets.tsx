@@ -45,11 +45,11 @@ export function SemosOutlets() {
     <CadreReglages titre="Débouchés Semos" ecran="debouches" admin={admin} requete={query}>
       {(d) => (
         <>
-          <p role="status" className="m-0 font-bold text-loam-800 empty:sr-only">
+          <p role="status" className="m-0 font-bold text-encre empty:sr-only">
             {announcement}
           </p>
           {!d.open && (
-            <p className="m-0 rounded-xl bg-loam-50 px-3 py-2 text-sm text-loam-700">
+            <p className="m-0 rounded-xl bg-fond-vide px-3 py-2 text-sm text-encre-douce">
               Les Semos ne sont pas encore ouverts dans ce hub : tu peux préparer le catalogue, personne ne peut encore acheter.
             </p>
           )}
@@ -69,15 +69,15 @@ function PendingVouchers({ vouchers, announce }: { vouchers: SemosRedemption[]; 
   const focusAfter = useFocusApres();
   return (
     <section aria-labelledby="vouchers-pending" className="flex flex-col gap-3">
-      <h2 id="vouchers-pending" tabIndex={-1} className="m-0 text-lg font-bold text-loam-900 focus:outline-none">
-        Bons à remettre <span className="font-normal text-loam-600">({vouchers.length})</span>
+      <h2 id="vouchers-pending" tabIndex={-1} className="m-0 text-lg font-bold text-encre focus:outline-none">
+        Bons à remettre <span className="font-normal text-texte-discret">({vouchers.length})</span>
       </h2>
-      <p className="m-0 text-sm text-loam-600">
+      <p className="m-0 text-sm text-texte-discret">
         Le membre présente son code quand il vient chercher ce qu'il a acheté. Marque le bon remis une fois la chose donnée. Annuler un bon non remis rend ses
         Semos au membre et remet le stock.
       </p>
       {vouchers.length === 0 ? (
-        <p className={`${carte} m-0 px-4 py-3 text-sm text-loam-600`}>Aucun bon en attente.</p>
+        <p className={`${carte} m-0 px-4 py-3 text-sm text-texte-discret`}>Aucun bon en attente.</p>
       ) : (
         <ul className="m-0 flex list-none flex-col gap-3 p-0">
           {vouchers.map((v, i) => (
@@ -154,25 +154,25 @@ function PendingVoucher({
 
   return (
     <li aria-labelledby={`${prefix}-title`} className={`${carte} flex flex-col gap-2 px-4 py-3`}>
-      <h3 id={`${prefix}-title`} tabIndex={-1} className="m-0 flex flex-wrap items-baseline gap-x-3 text-base font-bold text-loam-900 focus:outline-none">
+      <h3 id={`${prefix}-title`} tabIndex={-1} className="m-0 flex flex-wrap items-baseline gap-x-3 text-base font-bold text-encre focus:outline-none">
         <span className="font-mono tracking-widest">{voucher.code}</span>
-        <span className="min-w-0 break-words font-normal text-loam-800">
+        <span className="min-w-0 break-words font-normal text-encre">
           {voucher.quantity} × {voucher.title} · {voucher.pole}
         </span>
       </h3>
-      <p className="m-0 text-sm text-loam-600">
-        {voucher.member} · {voucher.created_on} · <span className="font-bold tabular-nums text-loam-900">{voucher.amount_label}</span>
+      <p className="m-0 text-sm text-texte-discret">
+        {voucher.member} · {voucher.created_on} · <span className="font-bold tabular-nums text-encre">{voucher.amount_label}</span>
       </p>
       {confirming ? (
-        <div className="flex flex-wrap items-center gap-3 rounded-xl bg-loam-50 p-3">
-          <p ref={question} tabIndex={-1} className="m-0 basis-full text-sm font-bold text-loam-900 focus:outline-none">
+        <div className="flex flex-wrap items-center gap-3 rounded-xl bg-fond-vide p-3">
+          <p ref={question} tabIndex={-1} className="m-0 basis-full text-sm font-bold text-encre focus:outline-none">
             {voucher.cancel_confirm}
           </p>
           <button
             type="button"
             onClick={confirmCancel}
             aria-disabled={busy || undefined}
-            className={`${bouton} bg-brand-600 text-white aria-disabled:opacity-60`}
+            className={`${bouton} bg-encre text-white aria-disabled:opacity-60`}
           >
             {cancel.isPending ? "Annulation…" : "Annuler le bon"}
           </button>
@@ -194,7 +194,7 @@ function PendingVoucher({
             onClick={markHonored}
             aria-disabled={busy || undefined}
             aria-label={`Marquer remis le bon ${voucher.code}`}
-            className={`${bouton} bg-brand-600 text-white aria-disabled:opacity-60`}
+            className={`${bouton} bg-encre text-white aria-disabled:opacity-60`}
           >
             {honor.isPending ? "Envoi…" : "Remis"}
           </button>
@@ -207,7 +207,7 @@ function PendingVoucher({
             }}
             aria-disabled={busy || undefined}
             aria-label={`Annuler le bon ${voucher.code}`}
-            className={`${bouton} px-3 text-loam-700 hover:bg-loam-900/5 aria-disabled:opacity-60`}
+            className={`${bouton} px-3 text-encre-douce hover:bg-survol-liste aria-disabled:opacity-60`}
           >
             Annuler le bon
           </button>
@@ -245,13 +245,13 @@ function Catalogue({ settings, announce }: { settings: SemosOutletsSettings; ann
 
   return (
     <section aria-labelledby="outlets-catalogue" className="flex flex-col gap-3">
-      <h2 id="outlets-catalogue" tabIndex={-1} className="m-0 text-lg font-bold text-loam-900 focus:outline-none">
+      <h2 id="outlets-catalogue" tabIndex={-1} className="m-0 text-lg font-bold text-encre focus:outline-none">
         Le catalogue
       </h2>
-      <p className="m-0 text-sm text-loam-600">Un débouché déjà vendu ne se supprime pas : retire-le de la vente.</p>
+      <p className="m-0 text-sm text-texte-discret">Un débouché déjà vendu ne se supprime pas : retire-le de la vente.</p>
       {settings.catalogue.length === 0 && (
         <div className={`${carte} flex flex-col gap-3 px-4 py-3`}>
-          <p className="m-0 text-sm text-loam-700">
+          <p className="m-0 text-sm text-encre-douce">
             Aucun débouché pour l'instant. Tu peux poser le catalogue ratifié le 20 septembre 2026 (godet 1 Semos et fruitier formé 3 Semos, 30 plants par an ;
             excédents de fin de saison sans plafond ; journée de module 3 Semos, 3 places ; visite 2 Semos). Il arrive retiré de la vente : chaque pôle relit ses
             prix et ses stocks avant de l'ouvrir.
@@ -261,7 +261,7 @@ function Catalogue({ settings, announce }: { settings: SemosOutletsSettings; ann
               type="button"
               onClick={seedRatified}
               aria-disabled={seed.isPending || undefined}
-              className={`${bouton} border border-loam-200 text-brand-700 hover:bg-loam-900/5 aria-disabled:opacity-60`}
+              className={`${bouton} border border-encre/10 text-prune hover:bg-survol-liste aria-disabled:opacity-60`}
             >
               {seed.isPending ? "Envoi…" : "Poser le catalogue ratifié"}
             </button>
@@ -271,7 +271,7 @@ function Catalogue({ settings, announce }: { settings: SemosOutletsSettings; ann
       )}
       {settings.catalogue.map(({ pole, outlets }) => (
         <section key={pole.id} aria-labelledby={`pole-${pole.id}-outlets`} className="flex flex-col gap-2">
-          <h3 id={`pole-${pole.id}-outlets`} className="m-0 text-base font-bold text-loam-800">
+          <h3 id={`pole-${pole.id}-outlets`} className="m-0 text-base font-bold text-encre">
             {pole.label}
           </h3>
           <ul className="m-0 flex list-none flex-col gap-3 p-0">
@@ -314,15 +314,15 @@ function OutletCard({ outlet, settings, announce }: { outlet: SemosOutlet; setti
   return (
     <li aria-labelledby={`${prefix}-title`} className={`${carte} flex flex-col gap-2 px-4 py-3`}>
       <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
-        <h4 id={`${prefix}-title`} tabIndex={-1} className="m-0 min-w-0 basis-full break-words text-base font-bold text-loam-900 focus:outline-none sm:flex-1 sm:basis-auto">
+        <h4 id={`${prefix}-title`} tabIndex={-1} className="m-0 min-w-0 basis-full break-words text-base font-bold text-encre focus:outline-none sm:flex-1 sm:basis-auto">
           {outlet.title}
         </h4>
-        <span className="font-bold tabular-nums text-loam-900">{outlet.price_label}</span>
-        <span className={`rounded-full px-2 py-0.5 text-sm ${outlet.sale === "on_sale" ? "bg-feuille-100 text-feuille-800" : "bg-loam-100 text-loam-700"}`}>
+        <span className="font-bold tabular-nums text-encre">{outlet.price_label}</span>
+        <span className={`rounded-full px-2 py-0.5 text-sm ${outlet.sale === "on_sale" ? "bg-tuile-pousse text-ton-succes" : "bg-encre/7 text-encre-douce"}`}>
           {outlet.sale_label}
         </span>
       </div>
-      <p className="m-0 text-sm text-loam-600">
+      <p className="m-0 text-sm text-texte-discret">
         {outlet.cap_label} · {outlet.stock_label}
         {outlet.training_type && <> · Bon pour « {outlet.training_type} »</>}
       </p>
@@ -348,7 +348,7 @@ function OutletCard({ outlet, settings, announce }: { outlet: SemosOutlet; setti
             type="button"
             onClick={() => setEditing(true)}
             aria-label={`Modifier ${outlet.title}`}
-            className={`${bouton} px-3 text-brand-700 hover:bg-loam-900/5`}
+            className={`${bouton} px-3 text-prune hover:bg-survol-liste`}
           >
             Modifier
           </button>
@@ -372,7 +372,7 @@ function AddOutlet({ settings, announce }: { settings: SemosOutletsSettings; ann
   }, [open]);
 
   if (settings.poles.length === 0) {
-    return <p className="m-0 text-sm text-loam-600">Pose d'abord un pôle : chaque débouché appartient à un pôle.</p>;
+    return <p className="m-0 text-sm text-texte-discret">Pose d'abord un pôle : chaque débouché appartient à un pôle.</p>;
   }
 
   const send = (fields: SemosOutletFields) => {
@@ -392,7 +392,7 @@ function AddOutlet({ settings, announce }: { settings: SemosOutletsSettings; ann
 
   return (
     <section aria-labelledby="outlet-new-heading" className="flex flex-col gap-3">
-      <h2 id="outlet-new-heading" className="m-0 text-lg font-bold text-loam-900">
+      <h2 id="outlet-new-heading" className="m-0 text-lg font-bold text-encre">
         Ajouter un débouché
       </h2>
       {open ? (
@@ -431,7 +431,7 @@ function AddOutlet({ settings, announce }: { settings: SemosOutletsSettings; ann
             id="outlet-new-open"
             type="button"
             onClick={() => setOpen(true)}
-            className={`${bouton} border border-loam-200 text-brand-700 hover:bg-loam-900/5`}
+            className={`${bouton} border border-encre/10 text-prune hover:bg-survol-liste`}
           >
             + Ajouter un débouché
           </button>
@@ -560,7 +560,7 @@ function OutletForm({
         className={`${champ} tabular-nums`}
       />
       {hint && (
-        <span id={id(`${name}-hint`)} className="text-sm text-loam-600">
+        <span id={id(`${name}-hint`)} className="text-sm text-texte-discret">
           {hint}
         </span>
       )}
@@ -594,7 +594,7 @@ function OutletForm({
       {text("price", "price", "Prix en Semos", "decimal")}
       {text("stock", "stock", "Stock (nombre de bons)", "numeric", "Vide : sans limite.")}
       {text("cap", "member_yearly_cap", "Plafond par membre et par an", "numeric", "Vide : sans limite.")}
-      <label className="flex min-h-11 items-center gap-2 self-end text-[15px] text-loam-800">
+      <label className="flex min-h-11 items-center gap-2 self-end text-[15px] text-encre">
         <input type="checkbox" checked={f.pole_wide_cap} onChange={(e) => set("pole_wide_cap", e.target.checked)} className="h-4 w-4 flex-none" />
         Plafond commun aux débouchés du pôle qui le partagent
       </label>
@@ -637,15 +637,15 @@ function OutletForm({
         />
       </div>
       {text("promo", "promo_amount", "Réduction en euros", "decimal")}
-      <p className="m-0 text-sm text-loam-600 sm:col-span-2">
+      <p className="m-0 text-sm text-texte-discret sm:col-span-2">
         Avec une activité et un montant, chaque bon acheté crée un code promo à usage unique, valable sur toute session de cette activité.
       </p>
-      <label className="flex min-h-11 items-center gap-2 text-[15px] text-loam-800 sm:col-span-2">
+      <label className="flex min-h-11 items-center gap-2 text-[15px] text-encre sm:col-span-2">
         <input type="checkbox" checked={f.active} onChange={(e) => set("active", e.target.checked)} className="h-4 w-4 flex-none" />
         En vente
       </label>
       <div className="flex flex-wrap items-center gap-3 sm:col-span-2">
-        <button type="submit" aria-disabled={pending || undefined} className={`${bouton} bg-brand-600 text-white aria-disabled:opacity-60`}>
+        <button type="submit" aria-disabled={pending || undefined} className={`${bouton} bg-encre text-white aria-disabled:opacity-60`}>
           {pending ? "Envoi…" : submitLabel}
         </button>
         <button type="button" onClick={cancel} className={lienDiscret}>
@@ -661,12 +661,12 @@ function ClosedVouchers({ vouchers }: { vouchers: SemosRedemption[] }) {
   if (vouchers.length === 0) return null;
   return (
     <section aria-labelledby="vouchers-closed" className="flex flex-col gap-3">
-      <h2 id="vouchers-closed" className="m-0 text-lg font-bold text-loam-900">
-        Derniers bons remis ou annulés <span className="font-normal text-loam-600">({pluralVouchers(vouchers.length)})</span>
+      <h2 id="vouchers-closed" className="m-0 text-lg font-bold text-encre">
+        Derniers bons remis ou annulés <span className="font-normal text-texte-discret">({pluralVouchers(vouchers.length)})</span>
       </h2>
-      <ul className={`${carte} m-0 flex list-none flex-col divide-y divide-loam-100 p-0`}>
+      <ul className={`${carte} m-0 flex list-none flex-col divide-y divide-encre/7 p-0`}>
         {vouchers.map((v) => (
-          <li key={v.id} className="flex flex-wrap items-baseline gap-x-4 gap-y-1 px-4 py-2 text-sm text-loam-700">
+          <li key={v.id} className="flex flex-wrap items-baseline gap-x-4 gap-y-1 px-4 py-2 text-sm text-encre-douce">
             <span className="font-mono tracking-widest">{v.code}</span>
             <span className="min-w-0 basis-full break-words sm:flex-1 sm:basis-auto">
               {v.quantity} × {v.title} · {v.member}

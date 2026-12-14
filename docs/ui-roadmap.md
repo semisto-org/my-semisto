@@ -1,5 +1,7 @@
 # Roadmap UI/UX — Terranova (PM, 2026-07-06)
 
+> **Historique, ne fait plus foi pour la v2 (2026-12-13).** Ce document date de l'interface v1 Hotwire et prend pour méthode les passes du CDO Basecamp, qui n'est plus la position produit (voir [`PRODUCT.md`](../PRODUCT.md) et [`design-direction-basecamp.md`](design-direction-basecamp.md)).
+
 > Objectif : chaque app commencée offre une UI/UX que l'équipe trouve attractive et utile AU QUOTIDIEN.
 > Méthode : passes design/produit par le CDO Basecamp (agent `basecamp-cdo`), un worktree + une PR vérifiée (Playwright, captures, tests verts) par app. Les données réelles importées (DB de build) servent de juge de paix visuel.
 

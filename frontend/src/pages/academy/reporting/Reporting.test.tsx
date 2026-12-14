@@ -203,7 +203,7 @@ describe("Academy, Reporting › Finances", () => {
     expect(within(foret!).getByText("Autres recettes").nextSibling).toHaveTextContent("300,00 €");
     expect(within(foret!).getByTestId("pot-commun-activite")).toHaveTextContent("Pot commun ≈environ 5 215,00 €");
     expect(within(visite!).queryByTestId("pot-commun-activite")).toBeNull();
-    expect(within(visite!).getByText("Solde net").nextSibling).toHaveClass("text-loam-400");
+    expect(within(visite!).getByText("Solde net").nextSibling).toHaveClass("text-texte-discret");
     expect(screen.getByRole("heading", { level: 2, name: "Par type d'activité" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { level: 2, name: "Par activité" })).toBeInTheDocument();
   });

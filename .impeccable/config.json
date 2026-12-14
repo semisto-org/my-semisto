@@ -1,0 +1,14 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "overused-font",
+        "value": "lato",
+        "createdAt": "2026-12-13T21:20:05.481Z",
+        "reason": "Police de la marque Semisto, imposée par les maquettes v2 et DESIGN.md"
+      }
+    ]
+  }
+}

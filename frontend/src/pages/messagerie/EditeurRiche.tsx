@@ -2,7 +2,7 @@ import { forwardRef, useEffect, useImperativeHandle, useLayoutEffect, useRef, us
 import type { Mentionnable } from "../../api/messagerie";
 import { ApiError } from "../../api/client";
 import { assainir, corpsVide, plier } from "./riche";
-import { contenuDeLEditeur, depouiller, habillerTout, nomDeLaPiece, nouvellePiece, SELECTEUR_PIECE } from "./pieces";
+import { contenuDeLEditeur, depouiller, habillerTout, nomDeLaPiece, nouvellePiece, SELECTEUR_PIECE } from "./piecesEditeur";
 
 // L'éditeur riche de la Messagerie, l'équivalent du composer Lexxy de la v1 :
 // la barre de mise en forme repliée derrière « A » (Gras, Italique, Barré,
@@ -11,16 +11,16 @@ import { contenuDeLEditeur, depouiller, habillerTout, nomDeLaPiece, nouvellePiec
 // pour un lien, et la liste « @ » des personnes à citer. Comme en v1, citer
 // insère du TEXTE (`@Prénom`), que le serveur résout et notifie à l'envoi.
 
-const focus = "focus-visible:outline-2 focus-visible:outline-brand-600";
-const outil = `inline-flex h-11 min-w-11 items-center justify-center rounded-md px-2 text-[15px] text-loam-800 hover:bg-loam-900/5 aria-pressed:bg-brand-100 ${focus}`;
+const focus = "focus-visible:outline-2 focus-visible:outline-prune";
+const outil = `inline-flex h-11 min-w-11 items-center justify-center rounded-md px-2 text-[15px] text-encre hover:bg-survol-liste aria-pressed:bg-tuile-lavande ${focus}`;
 const MAX_PROPOSITIONS = 8;
 // La case d'une tâche vit dans les 28 premiers pixels de sa ligne (comme en v1).
 const LARGEUR_CASE = 28;
 const SURLIGNAGE = "mark, span[style*='background-color']";
 // Les cases à cocher, les tableaux et le surlignage d'une note.
 const NOTE =
-  "[&_li[role=checkbox]]:relative [&_li[role=checkbox]]:list-none [&_li[role=checkbox]]:pl-7 [&_li[role=checkbox]]:before:absolute [&_li[role=checkbox]]:before:left-1 [&_li[role=checkbox]]:before:cursor-pointer [&_li[role=checkbox]]:before:content-['☐'] [&_li[role=checkbox][aria-checked=true]]:text-loam-600 [&_li[role=checkbox][aria-checked=true]]:before:content-['☑'] " +
-  "[&_table]:my-2 [&_table]:w-full [&_table]:border-collapse [&_td]:border [&_td]:border-loam-300 [&_td]:p-1.5 [&_th]:border [&_th]:border-loam-300 [&_th]:bg-loam-50 [&_th]:p-1.5 [&_th]:text-left [&_mark]:rounded-sm [&_mark]:px-0.5";
+  "[&_li[role=checkbox]]:relative [&_li[role=checkbox]]:list-none [&_li[role=checkbox]]:pl-7 [&_li[role=checkbox]]:before:absolute [&_li[role=checkbox]]:before:left-1 [&_li[role=checkbox]]:before:cursor-pointer [&_li[role=checkbox]]:before:content-['☐'] [&_li[role=checkbox][aria-checked=true]]:text-texte-discret [&_li[role=checkbox][aria-checked=true]]:before:content-['☑'] " +
+  "[&_table]:my-2 [&_table]:w-full [&_table]:border-collapse [&_td]:border [&_td]:border-encre/20 [&_td]:p-1.5 [&_th]:border [&_th]:border-encre/20 [&_th]:bg-fond-vide [&_th]:p-1.5 [&_th]:text-left [&_mark]:rounded-sm [&_mark]:px-0.5";
 const SURLIGNE = "rgba(229, 223, 6, 0.3)";
 // « @ » en début de mot, puis ce qu'on a tapé du nom (sans espace).
 const ARROBASE = /(?:^|[\s(])@([\p{L}\p{N}._'-]{0,30})$/u;
@@ -660,7 +660,7 @@ export const EditeurRiche = forwardRef<EditeurHandle, Props>(function EditeurRic
           aria-controls={id}
           id={`${id}-barre`}
           onKeyDown={surToucheBarre}
-          className="relative flex flex-wrap items-center gap-0.5 border-b border-loam-200 pb-1"
+          className="relative flex flex-wrap items-center gap-0.5 border-b border-encre/10 pb-1"
         >
           {(minimal ? STYLES.filter((c) => c.cle === "gras" || c.cle === "italique") : STYLES).map((c, i) => bouton(c, i === 0))}
           {!minimal && (<>
@@ -698,7 +698,7 @@ export const EditeurRiche = forwardRef<EditeurHandle, Props>(function EditeurRic
                 ref={(el) => {
                   if (el && !el.contains(document.activeElement)) el.querySelector<HTMLElement>("[role=menuitem]")?.focus();
                 }}
-                className="absolute bottom-full left-0 z-30 mb-1 flex w-full max-w-56 flex-col rounded-xl border border-loam-200 bg-white py-1 shadow-lg"
+                className="absolute bottom-full left-0 z-30 mb-1 flex w-full max-w-56 flex-col rounded-xl border border-encre/10 bg-white py-1 shadow-lg"
               >
                 {TITRES.map((c) => (
                   <button
@@ -710,7 +710,7 @@ export const EditeurRiche = forwardRef<EditeurHandle, Props>(function EditeurRic
                       setTitres(false);
                       appliquer(c);
                     }}
-                    className={`flex min-h-11 items-center px-4 text-left text-[15px] hover:bg-loam-900/5 ${focus}`}
+                    className={`flex min-h-11 items-center px-4 text-left text-[15px] hover:bg-survol-liste ${focus}`}
                   >
                     {c.libelle}
                   </button>
@@ -746,9 +746,9 @@ export const EditeurRiche = forwardRef<EditeurHandle, Props>(function EditeurRic
                     fermerLien();
                   }
                 }}
-                className="absolute bottom-full left-0 z-30 mb-1 flex w-full max-w-72 flex-col gap-2 rounded-xl border border-loam-200 bg-white p-3 shadow-lg"
+                className="absolute bottom-full left-0 z-30 mb-1 flex w-full max-w-72 flex-col gap-2 rounded-xl border border-encre/10 bg-white p-3 shadow-lg"
               >
-                <label className="flex flex-col gap-1 text-sm font-bold text-loam-800">
+                <label className="flex flex-col gap-1 text-sm font-bold text-encre">
                   Adresse du lien
                   <input
                     ref={champLien}
@@ -762,11 +762,11 @@ export const EditeurRiche = forwardRef<EditeurHandle, Props>(function EditeurRic
                         lier();
                       }
                     }}
-                    className={`min-h-11 rounded-lg border border-loam-900/15 px-3 text-[15px] font-normal ${focus}`}
+                    className={`min-h-11 rounded-lg border border-filet-champ px-3 text-[15px] font-normal ${focus}`}
                   />
                 </label>
                 {lien.erreur && (
-                  <span role="alert" className="text-sm font-bold text-humus-700">
+                  <span role="alert" className="text-sm font-bold text-alerte">
                     Cette adresse n'est pas un lien web.
                   </span>
                 )}
@@ -774,7 +774,7 @@ export const EditeurRiche = forwardRef<EditeurHandle, Props>(function EditeurRic
                   <button type="button" onClick={delier} className={`${outil} underline`}>
                     Délier
                   </button>
-                  <button type="button" onClick={lier} className={`${outil} bg-brand-600 px-4 font-bold text-white hover:bg-brand-700`}>
+                  <button type="button" onClick={lier} className={`${outil} bg-encre px-4 font-bold text-white hover:bg-encre-douce`}>
                     Lier
                   </button>
                 </span>
@@ -840,7 +840,7 @@ export const EditeurRiche = forwardRef<EditeurHandle, Props>(function EditeurRic
         )}
         <div className="relative min-w-0 flex-1">
           {vide && placeholder && (
-            <span aria-hidden="true" className="pointer-events-none absolute left-3 top-2 text-[15px] text-loam-500">
+            <span aria-hidden="true" className="pointer-events-none absolute left-3 top-2 text-[15px] text-texte-discret">
               {placeholder}
             </span>
           )}
@@ -891,7 +891,7 @@ export const EditeurRiche = forwardRef<EditeurHandle, Props>(function EditeurRic
               fermetureListe.current = window.setTimeout(() => setRequete(null), 150);
             }}
             onPaste={coller}
-            className={`block ${hauteur ?? "max-h-48 min-h-11"} w-full overflow-y-auto rounded-lg border border-loam-900/15 bg-white px-3 py-2 text-[15px] text-loam-900 [overflow-wrap:anywhere] [&_blockquote]:border-l-4 [&_blockquote]:border-loam-200 [&_blockquote]:pl-3 [&_h2]:text-lg [&_h2]:font-bold [&_h3]:font-bold [&_h4]:font-bold [&_a]:text-brand-700 [&_a]:underline [&_ol]:list-decimal [&_ol]:pl-6 [&_pre]:whitespace-pre-wrap [&_pre]:rounded [&_pre]:bg-loam-50 [&_pre]:p-2 [&_ul]:list-disc [&_ul]:pl-6 ${avance ? NOTE : ""} ${focus}`}
+            className={`block ${hauteur ?? "max-h-48 min-h-11"} w-full overflow-y-auto rounded-lg border border-filet-champ bg-white px-3 py-2 text-[15px] text-encre [overflow-wrap:anywhere] [&_blockquote]:border-l-4 [&_blockquote]:border-encre/15 [&_blockquote]:pl-3 [&_h2]:text-lg [&_h2]:font-bold [&_h3]:font-bold [&_h4]:font-bold [&_a]:text-prune [&_a]:underline [&_ol]:list-decimal [&_ol]:pl-6 [&_pre]:whitespace-pre-wrap [&_pre]:rounded [&_pre]:bg-fond-vide [&_pre]:p-2 [&_ul]:list-disc [&_ul]:pl-6 ${avance ? NOTE : ""} ${focus}`}
           />
           {ouverte && (
             <ul
@@ -899,7 +899,7 @@ export const EditeurRiche = forwardRef<EditeurHandle, Props>(function EditeurRic
               role="listbox"
               aria-label="Personnes à citer"
               style={{ maxHeight: place.hauteur }}
-              className={`absolute left-0 z-30 w-72 max-w-full list-none overflow-y-auto rounded-xl border border-loam-200 bg-white p-1 shadow-lg ${place.dessus ? "bottom-full mb-1" : "top-full mt-1"}`}
+              className={`absolute left-0 z-30 w-72 max-w-full list-none overflow-y-auto rounded-xl border border-encre/10 bg-white p-1 shadow-lg ${place.dessus ? "bottom-full mb-1" : "top-full mt-1"}`}
             >
               {propositions.map((p, i) => (
                 <li
@@ -911,11 +911,11 @@ export const EditeurRiche = forwardRef<EditeurHandle, Props>(function EditeurRic
                     e.preventDefault();
                     choisir(p);
                   }}
-                  className="flex min-h-11 cursor-pointer items-center gap-2 rounded-lg px-3 text-[15px] text-loam-900 aria-selected:bg-brand-100"
+                  className="flex min-h-11 cursor-pointer items-center gap-2 rounded-lg px-3 text-[15px] text-encre aria-selected:bg-tuile-lavande"
                 >
                   <span className="min-w-0 truncate font-bold">{p.nom}</span>
-                  {p.nombre !== null && <span className="flex-none text-sm text-loam-600">({p.nombre})</span>}
-                  {p.etiquette && <span className="flex-none text-sm italic text-loam-600">{p.etiquette}</span>}
+                  {p.nombre !== null && <span className="flex-none text-sm text-texte-discret">({p.nombre})</span>}
+                  {p.etiquette && <span className="flex-none text-sm italic text-texte-discret">{p.etiquette}</span>}
                 </li>
               ))}
             </ul>
@@ -927,12 +927,12 @@ export const EditeurRiche = forwardRef<EditeurHandle, Props>(function EditeurRic
         </div>
       </div>
       {envois.map((e) => (
-        <p key={e.cle} className="m-0 text-sm text-loam-700">
+        <p key={e.cle} className="m-0 text-sm text-encre-douce">
           Envoi de « {e.nom} »…
         </p>
       ))}
       {echecs.map((t) => (
-        <p key={t} role="alert" className="m-0 text-sm font-bold text-red-700">
+        <p key={t} role="alert" className="m-0 text-sm font-bold text-alerte">
           {t}
         </p>
       ))}

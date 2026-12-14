@@ -103,6 +103,7 @@ fr:
           inscription: "Pièce interne : paiement d'inscription"
           cotisation: "Pièce interne : paiement de cotisation"
           don: "Pièce interne : don payé sur la marketplace des membres"
+          bon_cadeau: "Pièce interne : vente d'un bon-cadeau Academy"
       periode: "Période"
       pole: "Pôle"
       piece: "Pièce"

@@ -29,9 +29,9 @@ import type { EditeurHandle } from "./EditeurRiche";
 // - à l'affichage, les images s'ouvrent dans une visionneuse, le reste se lit
 //   ou se télécharge.
 
-const focus = "focus-visible:outline-2 focus-visible:outline-brand-600";
-const outil = `inline-flex h-11 min-w-11 items-center justify-center gap-1 rounded-lg px-2 text-[15px] text-loam-700 hover:bg-loam-900/5 ${focus}`;
-const lien = `font-bold text-brand-700 underline ${focus}`;
+const focus = "focus-visible:outline-2 focus-visible:outline-prune";
+const outil = `inline-flex h-11 min-w-11 items-center justify-center gap-1 rounded-lg px-2 text-[15px] text-encre-douce hover:bg-survol-liste ${focus}`;
+const lien = `font-bold text-prune underline ${focus}`;
 // Au plus autant de fichiers par message (la borne du serveur, `FICHIERS_MAX`).
 export const FICHIERS_MAX = 20;
 // Et autant d'octets, tous fichiers compris (`TOTAL_MAX`), et pour une note
@@ -341,11 +341,11 @@ export function NoteDuComposer({ note }: { note: Note }) {
     <>
       {note.etat === "enregistre" && (
         <p className="m-0 flex flex-wrap items-center gap-2 text-sm">
-          <span className="font-bold text-humus-700" aria-live="off">
+          <span className="font-bold text-ton-attention" aria-live="off">
             <span aria-hidden="true">● </span>
             {duree(note.secondes)}
           </span>
-          <button ref={note.refs.arreter} type="button" onClick={note.arreter} className={`${outil} font-bold text-brand-700`}>
+          <button ref={note.refs.arreter} type="button" onClick={note.arreter} className={`${outil} font-bold text-prune`}>
             Arrêter l'enregistrement
           </button>
           <button type="button" onClick={note.annuler} className={`${outil} underline`}>
@@ -356,14 +356,14 @@ export function NoteDuComposer({ note }: { note: Note }) {
       {(note.etat === "envoi" || note.etat === "prete" || note.etat === "erreur") && (
         <div className="flex flex-wrap items-center gap-2">
           {note.url && <audio controls src={note.url} aria-label="Ta note vocale" className="h-11 w-full max-w-xs" />}
-          {note.etat === "envoi" && <span className="text-sm text-loam-600">Envoi de la note…</span>}
+          {note.etat === "envoi" && <span className="text-sm text-texte-discret">Envoi de la note…</span>}
           <button ref={note.refs.retirer} type="button" onClick={note.retirer} className={`${outil} underline`}>
             Retirer la note
           </button>
         </div>
       )}
       {note.message && (
-        <p role="alert" className="m-0 text-sm font-bold text-humus-700">
+        <p role="alert" className="m-0 text-sm font-bold text-alerte">
           {note.message}
         </p>
       )}
@@ -404,16 +404,16 @@ export function PiecesDuComposer({ pj, note }: { pj: Pieces; note: Note }) {
       {pj.pieces.length > 0 && (
         <ul ref={liste} aria-label="Fichiers joints" className="m-0 flex list-none flex-wrap gap-2 p-0">
           {pj.pieces.map((p, i) => (
-            <li key={p.cle} data-piece={p.nom} data-cle={p.cle} className="flex w-full max-w-xs min-w-0 items-center gap-2 rounded-lg border border-loam-900/15 bg-white py-1 pl-2 sm:w-64">
+            <li key={p.cle} data-piece={p.nom} data-cle={p.cle} className="flex w-full max-w-xs min-w-0 items-center gap-2 rounded-lg border border-encre/14 bg-white py-1 pl-2 sm:w-64">
               {p.apercu ? (
                 <img src={p.apercu} alt="" className="h-9 w-9 flex-none rounded object-cover" />
               ) : (
-                <span aria-hidden="true" className="flex h-9 w-9 flex-none items-center justify-center rounded bg-loam-100 text-loam-600">
+                <span aria-hidden="true" className="flex h-9 w-9 flex-none items-center justify-center rounded bg-encre/7 text-encre-douce">
                   📎
                 </span>
               )}
               <span className="min-w-0 flex-1">
-                <span className="block truncate text-sm font-bold text-loam-800">{p.nom}</span>
+                <span className="block truncate text-sm font-bold text-encre">{p.nom}</span>
                 {p.etat === "envoi" ? (
                   <span
                     role="progressbar"
@@ -421,14 +421,14 @@ export function PiecesDuComposer({ pj, note }: { pj: Pieces; note: Note }) {
                     aria-valuemin={0}
                     aria-valuemax={100}
                     aria-valuenow={Math.round(p.progres * 100)}
-                    className="mt-1 block h-1.5 overflow-hidden rounded-full bg-loam-100"
+                    className="mt-1 block h-1.5 overflow-hidden rounded-full bg-tuile-lavande"
                   >
-                    <span className="block h-full bg-brand-600 transition-[width]" style={{ width: `${Math.round(p.progres * 100)}%` }} />
+                    <span className="block h-full bg-encre transition-[width]" style={{ width: `${Math.round(p.progres * 100)}%` }} />
                   </span>
                 ) : p.etat === "erreur" ? (
-                  <span className="block text-xs font-bold text-humus-700">{p.erreur}</span>
+                  <span className="block text-xs font-bold text-alerte">{p.erreur}</span>
                 ) : (
-                  <span className="block text-xs text-loam-600">{tailleLisible(p.taille)}</span>
+                  <span className="block text-xs text-texte-discret">{tailleLisible(p.taille)}</span>
                 )}
               </span>
               <button
@@ -436,7 +436,7 @@ export function PiecesDuComposer({ pj, note }: { pj: Pieces; note: Note }) {
                 onClick={() => retirer(i)}
                 aria-label={p.etat === "envoi" ? `Annuler l'envoi de ${p.nom}` : `Retirer ${p.nom}`}
                 title={p.etat === "envoi" ? "Annuler l'envoi" : "Retirer ce fichier"}
-                className={`${outil} flex-none text-loam-600`}
+                className={`${outil} flex-none text-texte-discret`}
               >
                 <span aria-hidden="true">✕</span>
               </button>
@@ -572,17 +572,17 @@ function ChoixEmoji({ editeur }: { editeur: RefObject<EditeurHandle | null> }) {
       {ouvert &&
         createPortal(
           <>
-            {feuille && <div aria-hidden="true" className="fixed inset-0 z-40 bg-loam-900/30" onClick={() => setOuvert(false)} />}
+            {feuille && <div aria-hidden="true" className="fixed inset-0 z-40 bg-encre/30" onClick={() => setOuvert(false)} />}
             <div
               ref={grille}
               role="dialog"
               aria-label="Choisir un emoji"
               onKeyDown={clavier}
-              className={`z-50 grid gap-0.5 border border-loam-200 bg-white p-1 shadow-lg ${feuille ? "fixed inset-x-0 bottom-0 rounded-t-2xl pb-[max(0.5rem,env(safe-area-inset-bottom))]" : "w-[24rem] max-w-[calc(100vw-1rem)] rounded-xl"}`}
+              className={`z-50 grid gap-0.5 border border-encre/10 bg-white p-1 shadow-lg ${feuille ? "fixed inset-x-0 bottom-0 rounded-t-2xl pb-[max(0.5rem,env(safe-area-inset-bottom))]" : "w-[24rem] max-w-[calc(100vw-1rem)] rounded-xl"}`}
               style={{ ...(feuille ? {} : place), gridTemplateColumns: `repeat(${colonnes}, minmax(2.75rem, 1fr))` }}
             >
               {EMOJIS.map((e) => (
-                <button key={e} type="button" onClick={() => choisir(e)} aria-label={e} className={`h-11 min-w-11 rounded-lg text-xl hover:bg-loam-100 ${focus}`}>
+                <button key={e} type="button" onClick={() => choisir(e)} aria-label={e} className={`h-11 min-w-11 rounded-lg text-xl hover:bg-survol-liste ${focus}`}>
                   {e}
                 </button>
               ))}
@@ -634,9 +634,9 @@ export function useDepot(ajouter: (f: File[]) => void, actif: boolean) {
       },
     },
     voile: survol ? (
-      <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-20 flex flex-col items-center justify-center gap-1 rounded-2xl border-2 border-dashed border-brand-400 bg-brand-50/90 p-4 text-center">
-        <p className="m-0 text-lg font-black text-brand-800">Lâche tes fichiers ici</p>
-        <p className="m-0 text-sm text-loam-700">Ils attendent dans le message, et partent quand tu l'envoies.</p>
+      <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-20 flex flex-col items-center justify-center gap-1 rounded-2xl border-2 border-dashed border-prune/50 bg-tuile-lavande/90 p-4 text-center">
+        <p className="m-0 text-lg font-black text-encre">Lâche tes fichiers ici</p>
+        <p className="m-0 text-sm text-encre-douce">Ils attendent dans le message, et partent quand tu l'envoies.</p>
       </div>
     ) : null,
   };
@@ -667,12 +667,12 @@ export function FichiersDuMessage({ fichiers }: { fichiers: Fichier[] }) {
                   data-fichier={f.id}
                   onClick={(e) => ouvrir(f.id, e.currentTarget)}
                   aria-label={`Agrandir ${f.nom}`}
-                  className={`flex min-h-11 min-w-11 cursor-zoom-in items-center justify-center overflow-hidden rounded-lg border border-loam-200 ${focus}`}
+                  className={`flex min-h-11 min-w-11 cursor-zoom-in items-center justify-center overflow-hidden rounded-lg border border-encre/10 ${focus}`}
                 >
                   <img src={f.url} alt={f.nom} loading="lazy" className="block max-h-64 w-auto max-w-full" />
                 </button>
               ) : (
-                <a href={f.url} target="_blank" rel="noopener" className={`flex min-h-11 min-w-11 items-center justify-center overflow-hidden rounded-lg border border-loam-200 ${focus}`}>
+                <a href={f.url} target="_blank" rel="noopener" className={`flex min-h-11 min-w-11 items-center justify-center overflow-hidden rounded-lg border border-encre/10 ${focus}`}>
                   <img src={f.url} alt={f.nom} loading="lazy" className="block max-h-64 w-auto max-w-full" />
                 </a>
               )}
@@ -688,29 +688,29 @@ export function FichiersDuMessage({ fichiers }: { fichiers: Fichier[] }) {
               data-fichier={f.id}
               onClick={(e) => ouvrir(f.id, e.currentTarget)}
               aria-label={`Aperçu rapide de ${f.nom}`}
-              className={`flex min-h-11 w-full max-w-sm items-center gap-3 rounded-lg border border-loam-200 bg-white px-3 py-2 text-left hover:border-brand-300 ${focus}`}
+              className={`flex min-h-11 w-full max-w-sm items-center gap-3 rounded-lg border border-filet-champ bg-white px-3 py-2 text-left hover:border-prune/40 ${focus}`}
             >
-              <span aria-hidden="true" className="flex h-9 w-9 flex-none items-center justify-center rounded-md bg-humus-700 text-xs font-bold text-white">
+              <span aria-hidden="true" className="flex h-9 w-9 flex-none items-center justify-center rounded-md bg-encre-douce text-xs font-bold text-white">
                 PDF
               </span>
               <span className="min-w-0">
-                <span className="block truncate text-sm font-bold text-loam-800">{f.nom}</span>
-                <span className="block text-xs text-loam-600">PDF · {tailleLisible(f.taille)}</span>
+                <span className="block truncate text-sm font-bold text-encre">{f.nom}</span>
+                <span className="block text-xs text-texte-discret">PDF · {tailleLisible(f.taille)}</span>
               </span>
             </button>
           ) : f.genre === "video" ? (
-            <video controls preload="metadata" src={f.url} aria-label={f.nom} className="max-h-72 w-full max-w-md rounded-lg bg-loam-900" />
+            <video controls preload="metadata" src={f.url} aria-label={f.nom} className="max-h-72 w-full max-w-md rounded-lg bg-encre" />
           ) : f.genre === "audio" ? (
             <audio controls preload="metadata" src={f.url} aria-label={f.nom} className="h-11 w-full max-w-xs" />
           ) : null}
           <a
             href={f.telechargement}
             download={f.nom}
-            className={`inline-flex min-h-11 max-w-full items-center gap-1.5 self-start rounded-lg border border-loam-200 px-2.5 text-sm font-bold text-loam-700 no-underline hover:border-brand-300 hover:text-brand-700 ${focus}`}
+            className={`inline-flex min-h-11 max-w-full items-center gap-1.5 self-start rounded-lg border border-encre/10 px-2.5 text-sm font-bold text-encre-douce no-underline hover:border-prune/40 hover:text-encre ${focus}`}
           >
             <span aria-hidden="true">📎</span>
             <span className="min-w-0 truncate">{f.nom}</span>
-            <span className="flex-none text-xs font-normal text-loam-600">· {tailleLisible(f.taille)}</span>
+            <span className="flex-none text-xs font-normal text-texte-discret">· {tailleLisible(f.taille)}</span>
             <span className="sr-only">, télécharger</span>
           </a>
         </div>
@@ -836,7 +836,7 @@ function Visionneuse({ elements, courant, changer, fermer }: { elements: Fichier
     }
   };
 
-  const fleche = `absolute top-1/2 inline-flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full bg-white/90 text-xl text-loam-700 shadow ring-1 ring-loam-200 hover:bg-white ${focus}`;
+  const fleche = `absolute top-1/2 inline-flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full bg-white/90 text-xl text-encre-douce shadow ring-1 ring-encre/10 hover:bg-white ${focus}`;
 
   return createPortal(
     <div
@@ -856,12 +856,12 @@ function Visionneuse({ elements, courant, changer, fermer }: { elements: Fichier
         <p role="status" className="sr-only">
           {annonce}
         </p>
-        <div className="flex items-center gap-2 border-b border-loam-200 py-1 pl-4 pr-1">
-          <h2 id="visionneuse-titre" className="m-0 min-w-0 flex-1 truncate text-sm font-bold text-loam-800">
+        <div className="flex items-center gap-2 border-b border-encre/10 py-1 pl-4 pr-1">
+          <h2 id="visionneuse-titre" className="m-0 min-w-0 flex-1 truncate text-sm font-bold text-encre">
             {courant.nom}
           </h2>
           {plusieurs && (
-            <span className="flex-none text-xs tabular-nums text-loam-600">
+            <span className="flex-none text-xs tabular-nums text-texte-discret">
               {i + 1} / {elements.length}
             </span>
           )}
@@ -872,7 +872,7 @@ function Visionneuse({ elements, courant, changer, fermer }: { elements: Fichier
             <span aria-hidden="true">✕</span>
           </button>
         </div>
-        <div className="relative flex min-h-[40vh] flex-1 items-center justify-center overflow-auto bg-loam-50 p-3 sm:min-h-[50vh]">
+        <div className="relative flex min-h-[40vh] flex-1 items-center justify-center overflow-auto bg-fond-vide p-3 sm:min-h-[50vh]">
           {courant.genre === "pdf" ? (
             <embed src={courant.url} type="application/pdf" title={courant.nom} className="h-[75dvh] w-full" />
           ) : (

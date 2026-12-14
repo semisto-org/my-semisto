@@ -198,7 +198,7 @@ describe("Prendre l'identité d'un utilisateur", () => {
     );
     const zone = screen.getByTestId("message-navigation");
     expect(zone.getAttribute("role")).toBe("alert");
-    expect(zone.className).toContain("text-danger-700");
+    expect(zone.className).toContain("text-ton-erreur");
     expect(document.querySelector('meta[name="flash-alert"]')).toBeNull();
   });
 

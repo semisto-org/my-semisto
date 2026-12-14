@@ -21,19 +21,19 @@ export function SessionRetours() {
     <div className="flex max-w-[1280px] flex-col gap-6">
       <FilSession id={id} nom={page.data?.entete.session.nom} page="Retours" />
       {page.isPending && page.fetchStatus !== "idle" ? (
-        <p role="status" className="m-0 text-loam-500">
+        <p role="status" className="m-0 text-texte-discret">
           Chargement des retours…
         </p>
       ) : introuvable || !page.data ? (
         page.isError && !introuvable ? (
           <div role="alert" className="flex flex-wrap items-center gap-3">
             <p className="m-0">Impossible de charger les retours.</p>
-            <button type="button" onClick={() => void page.refetch()} className={`${bouton} bg-brand-600 text-white`}>
+            <button type="button" onClick={() => void page.refetch()} className={`${bouton} bg-encre text-white`}>
               Réessayer
             </button>
           </div>
         ) : (
-          <p className="m-0 text-loam-700">Cette session est introuvable, ou tu n'y as pas accès.</p>
+          <p className="m-0 text-encre-douce">Cette session est introuvable, ou tu n'y as pas accès.</p>
         )
       ) : (
         <>
@@ -62,14 +62,14 @@ function Retours({ d }: { d: RetoursSession }) {
         <h2 id="session-retours-titre" className="m-0 text-2xl font-extrabold text-encre">
           Retours de séance
         </h2>
-        <p className="m-0 mt-1 max-w-2xl text-loam-600">Ce qu'on retient de chaque séance : la note, le commentaire, la recommandation.</p>
+        <p className="m-0 mt-1 max-w-2xl text-texte-discret">Ce qu'on retient de chaque séance : la note, le commentaire, la recommandation.</p>
       </div>
       <p role="status" className="sr-only" data-testid="retours-annonce">
         {annonce}
       </p>
 
       {d.seances.length === 0 ? (
-        <p className="m-0 rounded-xl border border-dashed border-loam-300 px-4 py-6 text-center text-loam-600" data-testid="feedbacks-empty">
+        <p className="m-0 rounded-xl border border-dashed border-encre/20 px-4 py-6 text-center text-texte-discret" data-testid="feedbacks-empty">
           Planifie au moins une séance pour recueillir des retours.
         </p>
       ) : (
@@ -79,10 +79,10 @@ function Retours({ d }: { d: RetoursSession }) {
             {d.seances.map((s) => (
               <section key={s.id} aria-labelledby={`seance-retours-${s.id}`} data-testid="feedback-session-group">
                 <div className="flex flex-wrap items-baseline justify-between gap-2">
-                  <h3 id={`seance-retours-${s.id}`} className="m-0 break-words text-lg font-extrabold text-loam-800">
+                  <h3 id={`seance-retours-${s.id}`} className="m-0 break-words text-lg font-extrabold text-encre">
                     {s.label}
                   </h3>
-                  <span className="text-sm text-loam-600">{s.count_label}</span>
+                  <span className="text-sm text-texte-discret">{s.count_label}</span>
                 </div>
                 {s.retours.length > 0 ? (
                   <ul className="m-0 mt-3 flex list-none flex-col gap-3 p-0">
@@ -91,7 +91,7 @@ function Retours({ d }: { d: RetoursSession }) {
                     ))}
                   </ul>
                 ) : (
-                  <p className="m-0 mt-2 text-sm text-loam-600">Pas encore de retour pour cette séance.</p>
+                  <p className="m-0 mt-2 text-sm text-texte-discret">Pas encore de retour pour cette séance.</p>
                 )}
               </section>
             ))}
@@ -106,18 +106,18 @@ function Retour({ r }: { r: RetourSeance }) {
   return (
     <li className={`${carte} p-4`} data-testid="feedback-row">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <span role="img" aria-label={`Note : ${r.rating_label}`} className="text-lg leading-none text-humus-500">
+        <span role="img" aria-label={`Note : ${r.rating_label}`} className="text-lg leading-none text-ton-attention">
           {"★".repeat(r.rating)}
-          <span className="text-loam-400">{"★".repeat(Math.max(0, MAX - r.rating))}</span>
+          <span className="text-texte-discret">{"★".repeat(Math.max(0, MAX - r.rating))}</span>
         </span>
         {r.recommend_label && (
-          <span className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-bold ${r.recommend ? "bg-success-50 text-success-700" : "bg-loam-100 text-loam-700"}`}>
+          <span className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-bold ${r.recommend ? "bg-tuile-pousse text-ton-succes" : "bg-encre/7 text-encre-douce"}`}>
             {r.recommend_label}
           </span>
         )}
       </div>
-      {r.comment && <p className="m-0 mt-2 whitespace-pre-line break-words text-loam-800">{r.comment}</p>}
-      <p className="m-0 mt-2 text-xs text-loam-600">{r.date_label}</p>
+      {r.comment && <p className="m-0 mt-2 whitespace-pre-line break-words text-encre">{r.comment}</p>}
+      <p className="m-0 mt-2 text-xs text-texte-discret">{r.date_label}</p>
     </li>
   );
 }
@@ -181,11 +181,11 @@ function Noter({ d, onNote }: { d: RetoursSession; onNote: (seance: string) => v
     );
   };
 
-  const controle = `min-h-11 w-full min-w-0 rounded-lg border border-loam-400 bg-white px-3 text-[15px] font-normal text-loam-900 placeholder:text-loam-500 ${focus}`;
-  const etiquette = "flex min-w-0 flex-col gap-1 text-sm font-bold text-loam-700";
+  const controle = `min-h-11 w-full min-w-0 rounded-lg border border-filet-champ bg-white px-3 text-[15px] font-normal text-encre placeholder:text-texte-discret ${focus}`;
+  const etiquette = "flex min-w-0 flex-col gap-1 text-sm font-bold text-encre-douce";
   return (
     <section aria-labelledby={`${ids}-titre`} className={`${carte} p-5`} data-testid="feedback-form">
-      <h3 id={`${ids}-titre`} className="m-0 text-lg font-black text-brand-800">
+      <h3 id={`${ids}-titre`} className="m-0 text-lg font-black text-encre">
         Noter une séance
       </h3>
       <form noValidate onSubmit={envoyer} className="mt-4 grid gap-4 md:grid-cols-4 md:items-end">
@@ -210,8 +210,8 @@ function Noter({ d, onNote }: { d: RetoursSession; onNote: (seance: string) => v
             ))}
           </select>
         </label>
-        <label className="flex min-h-11 items-center gap-2 text-[15px] text-loam-800">
-          <input type="checkbox" checked={recommande} onChange={(e) => setRecommande(e.target.checked)} className={`h-5 w-5 flex-none accent-brand-600 ${focus}`} />
+        <label className="flex min-h-11 items-center gap-2 text-[15px] text-encre">
+          <input type="checkbox" checked={recommande} onChange={(e) => setRecommande(e.target.checked)} className={`h-5 w-5 flex-none accent-prune ${focus}`} />
           Recommanderait la formation
         </label>
         <label className={`${etiquette} md:col-span-4`}>
@@ -225,12 +225,12 @@ function Noter({ d, onNote }: { d: RetoursSession; onNote: (seance: string) => v
           />
         </label>
         {erreur && (
-          <p key={erreur.n} ref={alerte} id={idErreur} role="alert" tabIndex={-1} className="m-0 text-sm font-bold text-danger-700 outline-none md:col-span-4">
+          <p key={erreur.n} ref={alerte} id={idErreur} role="alert" tabIndex={-1} className="m-0 text-sm font-bold text-alerte outline-none md:col-span-4">
             {erreur.texte}
           </p>
         )}
         <div className="md:col-span-4">
-          <button type="submit" aria-disabled={noter.isPending || undefined} className={`${bouton} bg-brand-600 text-white aria-disabled:cursor-wait aria-disabled:opacity-70`}>
+          <button type="submit" aria-disabled={noter.isPending || undefined} className={`${bouton} bg-encre text-white aria-disabled:cursor-wait aria-disabled:opacity-70`}>
             {noter.isPending ? "Enregistrement…" : "Enregistrer le retour"}
           </button>
         </div>

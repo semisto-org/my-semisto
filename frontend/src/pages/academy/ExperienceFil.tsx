@@ -10,8 +10,8 @@ import { bouton, CadreVolet, carte, focus, messagesErreur, Refus } from "./Exper
 // le ou la formateur·rice, et la réponse à l'inscrit·e à la place du ou de la
 // formateur·rice (qui en reçoit une copie cachée).
 
-const champ = `min-h-11 w-full rounded-xl border border-loam-900/20 bg-white px-3 text-[15px] text-loam-900 ${focus}`;
-const etiquette = "text-sm font-bold text-loam-800";
+const champ = `min-h-11 w-full rounded-xl border border-filet-champ bg-white px-3 text-[15px] text-encre ${focus}`;
+const etiquette = "text-sm font-bold text-encre";
 
 const REFUS: Record<string, string> = {
   participant_without_email: "Cet inscrit n'a pas d'adresse email : la coordination peut le joindre autrement.",
@@ -39,9 +39,9 @@ export function ExperienceFil() {
   if (introuvable) {
     return (
       <div className="flex max-w-[1280px] flex-col gap-4">
-        <h1 className="m-0 text-2xl font-black text-loam-900">Fil introuvable</h1>
-        <p className="m-0 text-loam-700">Ce fil n'existe pas dans ce hub.</p>
-        <Link to="/academy/experience/messages" className={`inline-flex min-h-11 items-center self-start font-bold text-brand-700 underline ${focus}`}>
+        <h1 className="m-0 text-2xl font-black text-encre">Fil introuvable</h1>
+        <p className="m-0 text-encre-douce">Ce fil n'existe pas dans ce hub.</p>
+        <Link to="/academy/experience/messages" className={`inline-flex min-h-11 items-center self-start font-bold text-prune underline ${focus}`}>
           Retour aux messages
         </Link>
       </div>
@@ -61,7 +61,7 @@ export function ExperienceFil() {
       titreRef={titre}
       sousTitre={
         p && (
-          <p className="m-0 -mt-3 break-words text-loam-700">
+          <p className="m-0 -mt-3 break-words text-encre-douce">
             {p.fil.session}
             {p.fil.formateur && ` · formateur·rice : ${p.fil.formateur}`}
           </p>
@@ -82,7 +82,7 @@ export function ExperienceFil() {
 }
 
 function Messages({ p }: { p: PageFil }) {
-  if (p.messages.length === 0) return <p className={`${carte} m-0 p-6 text-loam-700`}>Aucun message échangé pour l'instant.</p>;
+  if (p.messages.length === 0) return <p className={`${carte} m-0 p-6 text-encre-douce`}>Aucun message échangé pour l'instant.</p>;
   return (
     <section aria-label="Messages du fil" className={`${carte} p-4 sm:p-5`}>
       <ol className="m-0 flex list-none flex-col gap-4 p-0">
@@ -93,18 +93,18 @@ function Messages({ p }: { p: PageFil }) {
               key={m.id}
               id={`message-${m.id}`}
               tabIndex={-1}
-              className={`rounded-2xl border border-loam-900/10 p-4 focus:outline-2 focus:outline-brand-600 ${recu ? "mr-0 bg-loam-50 sm:mr-8" : "ml-0 bg-white sm:ml-8"}`}
+              className={`rounded-2xl border border-encre/10 p-4 focus:outline-2 focus:outline-prune ${recu ? "mr-0 bg-fond-vide sm:mr-8" : "ml-0 bg-white sm:ml-8"}`}
             >
               <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 text-sm">
-                <span className={`font-bold ${recu ? "text-brand-800" : "text-loam-900"}`}>
+                <span className={`font-bold ${recu ? "text-encre" : "text-encre"}`}>
                   {m.de}
                   <span className="sr-only">{recu ? ", à l'attention du ou de la formateur·rice" : ", à l'inscrit·e"}</span>
                 </span>
-                <span className="text-loam-600">{dateEtHeure(m.le)}</span>
+                <span className="text-texte-discret">{dateEtHeure(m.le)}</span>
               </div>
-              {m.objet && <p className="m-0 mt-1 break-words font-bold text-loam-800">{m.objet}</p>}
-              <p className="m-0 mt-1 whitespace-pre-line break-words text-[15px] text-loam-800">{m.corps}</p>
-              {m.pieces_jointes && <p className="m-0 mt-2 text-sm text-loam-600">{m.pieces_jointes}</p>}
+              {m.objet && <p className="m-0 mt-1 break-words font-bold text-encre">{m.objet}</p>}
+              <p className="m-0 mt-1 whitespace-pre-line break-words text-[15px] text-encre">{m.corps}</p>
+              {m.pieces_jointes && <p className="m-0 mt-2 text-sm text-texte-discret">{m.pieces_jointes}</p>}
             </li>
           );
         })}
@@ -154,12 +154,12 @@ function Repondre({ p, envoye }: { p: PageFil; envoye: (annonce: string) => void
 
   return (
     <section aria-labelledby="fil-repondre" className={`${carte} flex flex-col gap-3 p-4 sm:p-5`}>
-      <h2 id="fil-repondre" className="m-0 text-lg font-bold text-loam-900">
+      <h2 id="fil-repondre" className="m-0 text-lg font-bold text-encre">
         Répondre à la place du ou de la formateur·rice
       </h2>
       {p.reponse.possible ? (
         <form onSubmit={envoyer} noValidate aria-labelledby="fil-repondre" aria-describedby="fil-repondre-aide" className="flex flex-col gap-3">
-          <p id="fil-repondre-aide" className="m-0 text-sm text-loam-600">
+          <p id="fil-repondre-aide" className="m-0 text-sm text-texte-discret">
             Ton message part à {p.fil.inscrit} au nom de la coordination Semisto, sans montrer ton adresse. Le ou la formateur·rice en reçoit une copie
             et le retrouve dans son fil.
           </p>
@@ -189,25 +189,25 @@ function Repondre({ p, envoye }: { p: PageFil; envoye: (annonce: string) => void
               className={`${champ} py-2`}
             />
             {manque && (
-              <p id="fil-corps-erreur" className="m-0 text-sm font-bold text-brand-700">
+              <p id="fil-corps-erreur" className="m-0 text-sm font-bold text-alerte">
                 Message : à remplir.
               </p>
             )}
           </div>
           <div className="flex flex-wrap items-center gap-3">
-            <button type="submit" aria-disabled={repondre.isPending || undefined} className={`${bouton} bg-brand-600 text-white`}>
+            <button type="submit" aria-disabled={repondre.isPending || undefined} className={`${bouton} bg-encre text-white`}>
               {repondre.isPending ? "Envoi…" : "Envoyer"}
             </button>
             {erreur && <Refus>{erreur}</Refus>}
             {confirme && !erreur && (
-              <p className="m-0 font-bold text-success-700" data-testid="reponse-envoyee">
+              <p className="m-0 font-bold text-ton-succes" data-testid="reponse-envoyee">
                 {confirme}
               </p>
             )}
           </div>
         </form>
       ) : (
-        <p className="m-0 font-bold text-amber-800">{p.reponse.refus}</p>
+        <p className="m-0 font-bold text-ton-attention">{p.reponse.refus}</p>
       )}
     </section>
   );

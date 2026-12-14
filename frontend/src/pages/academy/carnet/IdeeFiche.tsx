@@ -14,9 +14,9 @@ import { bouton, carte, ChromeLentille, focus, Maillon } from "../lentille/Chrom
 // ramène au carnet, qui annonce l'enregistrement. Des notes que l'éditeur ne sait
 // pas garder (une vidéo, un cadre intégré) restent telles quelles, sans être renvoyées.
 
-const champ = `min-h-11 w-full min-w-0 rounded-lg border border-loam-400 bg-white px-3 text-[15px] text-loam-900 aria-[invalid=true]:border-red-600 ${focus}`;
-const etiquette = "text-sm font-bold text-loam-800";
-const aide = "m-0 text-xs text-loam-600";
+const champ = `min-h-11 w-full min-w-0 rounded-lg border border-filet-champ bg-white px-3 text-[15px] text-encre aria-[invalid=true]:border-alerte ${focus}`;
+const etiquette = "text-sm font-bold text-encre";
+const aide = "m-0 text-xs text-texte-discret";
 
 export function IdeeFiche() {
   const parametre = useParams().id;
@@ -39,7 +39,7 @@ export function IdeeFiche() {
     >
       {(d) => (
         <>
-          <h2 className="m-0 break-words text-[clamp(1.6rem,4vw,2.2rem)] font-black leading-tight text-loam-900">{d.idee ? d.idee.titre : "Noter une idée"}</h2>
+          <h2 className="m-0 break-words text-[clamp(1.6rem,4vw,2.2rem)] font-black leading-tight text-encre">{d.idee ? d.idee.titre : "Noter une idée"}</h2>
           <Formulaire key={d.idee?.id ?? "nouvelle"} d={d} />
         </>
       )}
@@ -93,7 +93,7 @@ function Formulaire({ d }: { d: FicheIdee }) {
   return (
     <form onSubmit={envoyer} noValidate aria-label={idee ? "Modifier l'idée" : "Noter une idée"} className={`${carte} flex max-w-2xl flex-col gap-5 p-4 sm:p-6`}>
       {erreurs.length > 0 && (
-        <div ref={refErreurs} tabIndex={-1} role="alert" className={`rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800 ${focus}`}>
+        <div ref={refErreurs} tabIndex={-1} role="alert" className={`rounded-lg border border-alerte/30 bg-tuile-rose p-3 text-sm text-ton-erreur ${focus}`}>
           <p className="m-0 font-bold">L'idée n'est pas enregistrée.</p>
           <ul className="m-0 mt-1 pl-5">
             {erreurs.map((m) => (
@@ -123,7 +123,7 @@ function Formulaire({ d }: { d: FicheIdee }) {
           className={champ}
         />
         {erreurTitre && (
-          <p id="idee-titre-erreur" className="m-0 text-sm font-bold text-red-700">
+          <p id="idee-titre-erreur" className="m-0 text-sm font-bold text-alerte">
             Donne un titre à l'idée.
           </p>
         )}
@@ -156,7 +156,7 @@ function Formulaire({ d }: { d: FicheIdee }) {
           Notes
         </span>
         {editables ? (
-          <div className="rounded-xl border border-loam-900/20 bg-white">
+          <div className="rounded-xl border border-encre/20 bg-white">
             <EditeurRiche
               id="idee-notes"
               label="Notes"
@@ -174,7 +174,7 @@ function Formulaire({ d }: { d: FicheIdee }) {
             <div
               role="group"
               aria-labelledby="idee-notes-label"
-              className="break-words rounded-xl border border-loam-900/10 bg-loam-50/60 px-3 py-2 text-[15px] text-loam-900"
+              className="break-words rounded-xl border border-encre/10 bg-fond-vide/60 px-3 py-2 text-[15px] text-encre"
               dangerouslySetInnerHTML={{ __html: assainir(idee?.notes ?? "", true) }}
             />
             <p className={aide}>Ces notes portent un élément que cet écran ne sait pas garder (une vidéo ou un cadre intégré) : elles restent telles quelles.</p>
@@ -182,11 +182,11 @@ function Formulaire({ d }: { d: FicheIdee }) {
         )}
       </div>
 
-      <div className="flex flex-wrap items-center gap-3 border-t border-loam-900/10 pt-4">
-        <button type="submit" aria-disabled={enregistrer.isPending || undefined} className={`${bouton} bg-brand-600 text-white aria-disabled:opacity-60`}>
+      <div className="flex flex-wrap items-center gap-3 border-t border-encre/10 pt-4">
+        <button type="submit" aria-disabled={enregistrer.isPending || undefined} className={`${bouton} bg-encre text-white aria-disabled:opacity-60`}>
           {enregistrer.isPending ? "Enregistrement…" : "Enregistrer"}
         </button>
-        <Link to="/academy/idees" className={`inline-flex min-h-11 items-center text-[15px] text-loam-700 underline ${focus}`}>
+        <Link to="/academy/idees" className={`inline-flex min-h-11 items-center text-[15px] text-encre-douce underline ${focus}`}>
           Annuler
         </Link>
         <p role="status" className="sr-only">

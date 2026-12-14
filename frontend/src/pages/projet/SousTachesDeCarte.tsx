@@ -81,15 +81,15 @@ export function SousTaches({ ctx }: { ctx: CtxSousTaches }) {
 
   return (
     <section aria-labelledby={`${id}-t`} className="mt-6">
-      <h2 id={`${id}-t`} className="m-0 text-base font-bold text-loam-900">
+      <h2 id={`${id}-t`} className="m-0 text-base font-bold text-encre">
         Sous-tâches{" "}
         {sous.length > 0 && (
-          <span className="text-sm font-normal text-loam-700">
+          <span className="text-sm font-normal text-encre-douce">
             ({faites}/{sous.length})
           </span>
         )}
       </h2>
-      {sous.length === 0 && <p className="m-0 mt-2 text-sm text-loam-700">Aucune sous-tâche.</p>}
+      {sous.length === 0 && <p className="m-0 mt-2 text-sm text-encre-douce">Aucune sous-tâche.</p>}
       <ul className="m-0 mt-2 flex list-none flex-col p-0">
         {sous.map((s, i) => (
           <li key={s.id} className="flex flex-wrap items-center gap-x-2">
@@ -106,7 +106,7 @@ export function SousTaches({ ctx }: { ctx: CtxSousTaches }) {
             ) : (
               <>
                 {ctx.writable ? (
-                  <label className={`inline-flex min-h-11 items-center gap-2 text-[15px] ${s.completed ? "text-loam-600 line-through" : "text-loam-900"}`}>
+                  <label className={`inline-flex min-h-11 items-center gap-2 text-[15px] ${s.completed ? "text-texte-discret line-through" : "text-encre"}`}>
                     <input
                       type="checkbox"
                       checked={s.completed}
@@ -125,14 +125,14 @@ export function SousTaches({ ctx }: { ctx: CtxSousTaches }) {
                     {s.title}
                   </label>
                 ) : (
-                  <span className={`inline-flex min-h-11 items-center text-[15px] ${s.completed ? "text-loam-600 line-through" : "text-loam-900"}`}>
+                  <span className={`inline-flex min-h-11 items-center text-[15px] ${s.completed ? "text-texte-discret line-through" : "text-encre"}`}>
                     <span aria-hidden="true">{s.completed ? "☑ " : "☐ "}</span>
                     {s.title}
                     <span className="sr-only">{s.completed ? " (faite)" : " (à faire)"}</span>
                   </span>
                 )}
-                {s.due_on && <span className="text-sm text-loam-700">{echeanceLongue(s.due_on)}</span>}
-                {s.assignees.length > 0 && <span className="text-sm text-loam-700">{s.assignees.map((p) => p.name).join(", ")}</span>}
+                {s.due_on && <span className="text-sm text-encre-douce">{echeanceLongue(s.due_on)}</span>}
+                {s.assignees.length > 0 && <span className="text-sm text-encre-douce">{s.assignees.map((p) => p.name).join(", ")}</span>}
                 {ctx.writable && (
                   <>
                     <button type="button" id={`${id}-modifier-${s.id}`} onClick={() => (setErreur(null), setEnEdition(s.id))} className={discret}>
@@ -251,7 +251,7 @@ export function SousTaches({ ctx }: { ctx: CtxSousTaches }) {
         </form>
       )}
       {erreur && (
-        <p id={`${id}-erreur`} key={cle} role="alert" className="m-0 mt-2 text-sm font-bold text-red-700">
+        <p id={`${id}-erreur`} key={cle} role="alert" className="m-0 mt-2 text-sm font-bold text-alerte">
           {erreur}
         </p>
       )}
@@ -308,7 +308,7 @@ function EditionDeSousTache({
           },
         );
       }}
-      className="my-2 flex w-full flex-col gap-2 rounded-xl border border-loam-200 bg-loam-50/50 p-3"
+      className="my-2 flex w-full flex-col gap-2 rounded-xl border border-encre/10 bg-fond-vide/50 p-3"
     >
       <div className="flex flex-wrap items-end gap-2">
         <div className="flex min-w-48 flex-1 flex-col gap-1">
@@ -338,7 +338,7 @@ function EditionDeSousTache({
         onChange={setChoisis}
       />
       {erreur && (
-        <p id={`${id}-erreur`} key={cle} role="alert" className="m-0 text-sm font-bold text-red-700">
+        <p id={`${id}-erreur`} key={cle} role="alert" className="m-0 text-sm font-bold text-alerte">
           {erreur}
         </p>
       )}

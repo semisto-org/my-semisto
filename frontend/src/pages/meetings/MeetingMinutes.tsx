@@ -15,9 +15,9 @@ import { CopierLeLien, refusal, useRefocus, type Feedback } from "./Common";
 // again). Minutes written by hand are not replaced without a confirmation
 // (`force`). Organizers share Nova's minutes again with the participants.
 
-const primaire = `${bouton} bg-brand-600 text-white aria-disabled:cursor-wait aria-disabled:opacity-70`;
-const secondaire = `${bouton} border-2 border-brand-600 bg-white text-brand-700 aria-disabled:cursor-wait aria-disabled:opacity-70`;
-const neutre = `${bouton} border border-loam-900/15 bg-white text-loam-700`;
+const primaire = `${bouton} bg-encre text-white aria-disabled:cursor-wait aria-disabled:opacity-70`;
+const secondaire = `${bouton} border-2 border-prune bg-white text-prune aria-disabled:cursor-wait aria-disabled:opacity-70`;
+const neutre = `${bouton} border border-encre/14 bg-white text-encre-douce`;
 
 // Nova writes in a job: the page is reread until its text arrives.
 const ATTENTE_MS = 4000;
@@ -43,12 +43,12 @@ export function EventMinutes({ m, feedback }: { m: MeetingPage; feedback: Feedba
   const signature = c.nova_stamp ?? c.edit_stamp;
   return (
     <section aria-labelledby="event-minutes" className="flex flex-col gap-3" data-testid="event-minutes">
-      <h2 id="event-minutes" className="m-0 text-xl font-extrabold text-loam-800">
+      <h2 id="event-minutes" className="m-0 text-xl font-extrabold text-encre">
         Compte rendu
       </h2>
       <div className={`${carte} p-5`}>
         <RichText html={c.html} />
-        {signature && <p className="m-0 mt-3 text-xs text-loam-600">{signature}</p>}
+        {signature && <p className="m-0 mt-3 text-xs text-texte-discret">{signature}</p>}
       </div>
       {c.public_link && <LienPublic id={m.id} lien={c.public_link.link} feedback={feedback} />}
     </section>
@@ -193,7 +193,7 @@ export function MeetingMinutes({ m, feedback: page }: { m: MeetingPage; feedback
   return (
     <section aria-labelledby="meeting-minutes" className="flex flex-col gap-3">
       <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-2">
-        <h2 id="meeting-minutes" className="m-0 text-xl font-extrabold text-loam-800">
+        <h2 id="meeting-minutes" className="m-0 text-xl font-extrabold text-encre">
           Compte rendu
         </h2>
         {m.can_regenerate_summary && m.minutes && (
@@ -209,7 +209,7 @@ export function MeetingMinutes({ m, feedback: page }: { m: MeetingPage; feedback
       </div>
 
       {refus && (
-        <p key={refus.n} ref={refusRef} role="alert" tabIndex={-1} className="m-0 rounded-xl bg-danger-50 px-4 py-3 font-bold text-danger-700 outline-none" data-testid="minutes-alert">
+        <p key={refus.n} ref={refusRef} role="alert" tabIndex={-1} className="m-0 rounded-xl bg-tuile-rose px-4 py-3 font-bold text-ton-erreur outline-none" data-testid="minutes-alert">
           {refus.text}
         </p>
       )}
@@ -217,18 +217,18 @@ export function MeetingMinutes({ m, feedback: page }: { m: MeetingPage; feedback
       {edition ? null : m.minutes ? (
         <>
           {signature.length > 0 && (
-            <p className="m-0 text-sm text-loam-600" data-testid="meeting-minutes-signature">
+            <p className="m-0 text-sm text-texte-discret" data-testid="meeting-minutes-signature">
               {signature.join(" ")}
             </p>
           )}
           <RichText html={m.minutes.html} className={`${carte} p-5`} data-testid="meeting-minutes" />
         </>
       ) : (
-        <p className="m-0 italic text-loam-600">Pas encore de compte rendu.</p>
+        <p className="m-0 italic text-texte-discret">Pas encore de compte rendu.</p>
       )}
 
       {attente !== null && (
-        <p className="m-0 rounded-xl bg-brand-50 px-4 py-3 text-brand-800" data-testid="minutes-waiting">
+        <p className="m-0 rounded-xl bg-tuile-lavande px-4 py-3 text-encre" data-testid="minutes-waiting">
           Nova rédige le compte rendu : il apparaîtra ici dans quelques instants.
         </p>
       )}
@@ -244,10 +244,10 @@ export function MeetingMinutes({ m, feedback: page }: { m: MeetingPage; feedback
             }
           }}
         >
-          <span id="minutes-editor-label" className="text-sm font-bold text-loam-700">
+          <span id="minutes-editor-label" className="text-sm font-bold text-encre-douce">
             Le compte rendu
           </span>
-          <div className="min-w-0 rounded-lg border border-loam-300 bg-white">
+          <div className="min-w-0 rounded-lg border border-filet-champ bg-white">
             <EditeurRiche
               ref={editeur}
               id="minutes-editor"
@@ -260,7 +260,7 @@ export function MeetingMinutes({ m, feedback: page }: { m: MeetingPage; feedback
             />
           </div>
           {erreur && (
-            <p id="minutes-error" key={cle} role="alert" className="m-0 text-sm font-bold text-danger-700">
+            <p id="minutes-error" key={cle} role="alert" className="m-0 text-sm font-bold text-alerte">
               {erreur}
             </p>
           )}
@@ -299,7 +299,7 @@ export function MeetingMinutes({ m, feedback: page }: { m: MeetingPage; feedback
               </button>
             )}
           </div>
-          <p className="m-0 text-sm text-loam-600">
+          <p className="m-0 text-sm text-texte-discret">
             {m.minutes?.by_nova
               ? "Tu peux corriger ou compléter le texte de Nova : l'éditeur s'ouvre ici, prérempli ; ta retouche sera signée."
               : m.minutes
@@ -315,7 +315,7 @@ export function MeetingMinutes({ m, feedback: page }: { m: MeetingPage; feedback
               role="group"
               aria-labelledby="minutes-replace-q"
               aria-describedby="minutes-replace-d"
-              className="flex flex-col gap-2 rounded-xl bg-loam-50 px-4 py-3"
+              className="flex flex-col gap-2 rounded-xl bg-fond-vide px-4 py-3"
               data-testid="minutes-replace-confirm"
               onKeyDown={(e) => {
                 if (e.key === "Escape") {
@@ -325,10 +325,10 @@ export function MeetingMinutes({ m, feedback: page }: { m: MeetingPage; feedback
                 }
               }}
             >
-              <p id="minutes-replace-q" className="m-0 font-bold text-loam-900">
+              <p id="minutes-replace-q" className="m-0 font-bold text-encre">
                 Remplacer le compte rendu existant ?
               </p>
-              <p id="minutes-replace-d" className="m-0 text-sm text-loam-700">
+              <p id="minutes-replace-d" className="m-0 text-sm text-encre-douce">
                 Ce compte rendu a été écrit ou retouché à la main. Nova va le remplacer par le sien : le texte actuel sera perdu.
               </p>
               <div className="flex flex-wrap gap-2">
@@ -395,19 +395,19 @@ export function LienPublic({ id, lien, feedback }: { id: number; lien: { active:
     });
   };
   return (
-    <div className="flex min-w-0 flex-col gap-2 border-t border-loam-900/10 pt-4" data-testid="minutes-public-link">
+    <div className="flex min-w-0 flex-col gap-2 border-t border-encre/10 pt-4" data-testid="minutes-public-link">
       <div className="flex flex-wrap items-center gap-2">
-        <h3 className="m-0 text-base font-bold text-loam-800">Lien public du compte rendu</h3>
+        <h3 className="m-0 text-base font-bold text-encre">Lien public du compte rendu</h3>
         {lien && (
           <span
-            className={`rounded-full px-2.5 py-0.5 text-sm font-bold ${lien.active ? "bg-feuille-50 text-feuille-700" : "bg-loam-100 text-loam-700"}`}
+            className={`rounded-full px-2.5 py-0.5 text-sm font-bold ${lien.active ? "bg-tuile-pousse text-ton-succes" : "bg-encre/7 text-encre-douce"}`}
             data-testid="minutes-link-status"
           >
             {lien.active ? "Actif" : "Désactivé"}
           </span>
         )}
       </div>
-      <p id={`minutes-link-hint-${id}`} className="m-0 text-sm text-loam-600">
+      <p id={`minutes-link-hint-${id}`} className="m-0 text-sm text-texte-discret">
         La personne qui reçoit ce lien lit le compte rendu, sans compte. Rien d'autre de la réunion.
       </p>
       {lien ? (
@@ -422,7 +422,7 @@ export function LienPublic({ id, lien, feedback }: { id: number; lien: { active:
             value={url}
             onFocus={(e) => e.currentTarget.select()}
             aria-describedby={`minutes-link-hint-${id}`}
-            className={`min-h-11 w-full min-w-0 rounded-xl border border-loam-900/20 bg-loam-50 px-3 text-sm text-loam-700 sm:w-auto sm:flex-1 ${focusVisible}`}
+            className={`min-h-11 w-full min-w-0 rounded-xl border border-filet-champ bg-fond-vide px-3 text-sm text-encre-douce sm:w-auto sm:flex-1 ${focusVisible}`}
             data-testid="minutes-link-url"
           />
           <CopierLeLien url={url} quoi="public du compte rendu" feedback={feedback} testId="minutes-link-copy" focusName="minutes-link-copy" />

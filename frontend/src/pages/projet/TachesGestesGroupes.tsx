@@ -11,7 +11,7 @@ import { champ, focus } from "./ecriture";
 // appelle POST /todosets/:id/todos/bulk, qui rejoue les mêmes règles que le geste
 // unitaire ; la barre ne décide de rien.
 
-const petit = `inline-flex min-h-11 items-center justify-center rounded-lg border border-loam-300 bg-white px-3 text-sm font-bold text-loam-800 hover:bg-loam-50 aria-disabled:opacity-60 ${focus}`;
+const petit = `inline-flex min-h-11 items-center justify-center rounded-full border border-encre/20 bg-white px-3 text-sm font-bold text-encre hover:bg-survol-liste aria-disabled:opacity-60 ${focus}`;
 
 const messageDErreur = (e: unknown): string => {
   if (e instanceof ApiError) {
@@ -112,15 +112,15 @@ export function BarreGroupee({
     <section
       aria-label="Gestes sur les tâches sélectionnées"
       data-testid="barre-groupee"
-      className="sticky top-2 z-20 flex flex-wrap items-end gap-x-4 gap-y-3 rounded-xl border border-brand-200 bg-brand-50/95 px-3 py-3 shadow-sm backdrop-blur"
+      className="sticky top-2 z-20 flex flex-wrap items-end gap-x-4 gap-y-3 rounded-xl border border-prune/20 bg-tuile-lavande/95 px-3 py-3 shadow-sm backdrop-blur"
     >
-      <p role="status" className="m-0 min-h-11 self-center text-sm font-bold text-brand-800">
+      <p role="status" className="m-0 min-h-11 self-center text-sm font-bold text-encre">
         {nombre(ids.length)}
       </p>
 
       {personnes.length > 1 && (
         <div className="flex flex-wrap items-end gap-2">
-          <ListeCherchable etiquette="Assigner à" etiquetteVisible="text-xs font-bold text-loam-700" options={personnes} valeur={personne} onChoisir={setPersonne}
+          <ListeCherchable etiquette="Assigner à" etiquetteVisible="text-xs font-bold text-encre-douce" options={personnes} valeur={personne} onChoisir={setPersonne}
             className="w-56"
             inputId={champId("personne")}
             invalid={enFaute === "personne" && !!erreur}
@@ -138,7 +138,7 @@ export function BarreGroupee({
       )}
 
       <div className="flex flex-wrap items-end gap-2">
-        <label className="flex flex-col gap-1 text-xs font-bold text-loam-700">
+        <label className="flex flex-col gap-1 text-xs font-bold text-encre-douce">
           Échéance
           <input id={champId("echeance")} type="date" value={echeance} onChange={(e) => setEcheance(e.target.value)} className={`${champ} w-44`} {...lie("echeance")} />
         </label>
@@ -153,7 +153,7 @@ export function BarreGroupee({
       </div>
 
       <div className="flex flex-wrap items-end gap-2">
-        <label className="flex flex-col gap-1 text-xs font-bold text-loam-700">
+        <label className="flex flex-col gap-1 text-xs font-bold text-encre-douce">
           Décaler de (jours)
           <input id={champId("jours")} type="number" step={1} value={jours} onChange={(e) => setJours(e.target.value)} className={`${champ} w-24`} {...lie("jours")} />
         </label>
@@ -173,7 +173,7 @@ export function BarreGroupee({
 
       {cibles.length > 1 && (
         <div className="flex flex-wrap items-end gap-2">
-          <ListeCherchable etiquette="Déplacer vers" etiquetteVisible="text-xs font-bold text-loam-700" options={cibles} valeur={cible} onChoisir={setCible}
+          <ListeCherchable etiquette="Déplacer vers" etiquetteVisible="text-xs font-bold text-encre-douce" options={cibles} valeur={cible} onChoisir={setCible}
             className="w-64"
             inputId={champId("cible")}
             invalid={enFaute === "cible" && !!erreur}
@@ -213,7 +213,7 @@ export function BarreGroupee({
             aria-disabled={occupe}
             aria-expanded={false}
             onClick={() => setConfirmer(true)}
-            className={`${petit} border-red-200 text-red-700 hover:bg-red-50`}
+            className={petit.replace("border border-encre/20", "border-2 border-alerte").replace("text-encre hover:bg-survol-liste", "text-alerte hover:bg-tuile-rose hover:text-ton-erreur")}
           >
             Mettre à la corbeille
           </button>
@@ -226,13 +226,13 @@ export function BarreGroupee({
           onVider();
           apres();
         }}
-        className={`ml-auto inline-flex min-h-11 items-center px-2 text-sm text-loam-600 underline ${focus}`}
+        className={`ml-auto inline-flex min-h-11 items-center px-2 text-sm text-texte-discret underline ${focus}`}
       >
         Tout décocher
       </button>
 
       {erreur && (
-        <p id={erreurId} role="alert" className="m-0 basis-full text-sm font-bold text-danger-700">
+        <p id={erreurId} role="alert" className="m-0 basis-full text-sm font-bold text-alerte">
           {erreur}
         </p>
       )}

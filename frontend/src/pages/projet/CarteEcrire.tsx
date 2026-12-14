@@ -31,7 +31,7 @@ export function CarteEcrire() {
   return (
     <div className="flex max-w-[760px] flex-col gap-5 pb-10">
       <nav aria-label="Fil d'Ariane">
-        <Link to={`/projets/${id}/tableaux/${tableId}`} className={`inline-flex min-h-11 items-center gap-1 text-sm font-bold text-brand-700 no-underline hover:underline ${focus}`}>
+        <Link to={`/projets/${id}/tableaux/${tableId}`} className={`inline-flex min-h-11 items-center gap-1 text-sm font-bold text-prune no-underline hover:underline ${focus}`}>
           <span aria-hidden="true">←</span>
           {donnees ? donnees.tableau.title : "Tableau de cartes"}
         </Link>
@@ -39,21 +39,21 @@ export function CarteEcrire() {
       <p role="status" className="sr-only">
         {annonce}
       </p>
-      <h1 ref={titreH1} tabIndex={-1} className="m-0 text-2xl font-black text-brand-800 focus:outline-none">
+      <h1 ref={titreH1} tabIndex={-1} className="m-0 text-2xl font-black text-encre focus:outline-none">
         Ajouter une carte
       </h1>
       {introuvable ? (
-        <p className="m-0 text-loam-700">Ce tableau est introuvable, ou tu n'y as pas accès.</p>
+        <p className="m-0 text-encre-douce">Ce tableau est introuvable, ou tu n'y as pas accès.</p>
       ) : donnees ? (
         donnees.projet.writable ? (
           <Formulaire key={tableId} projetId={id} tableId={tableId} donnees={donnees} colonneInitiale={Number(params.get("colonne"))} annoncer={annoncer} />
         ) : (
-          <p className="m-0 text-loam-700">Tu lis ce projet sans pouvoir y écrire.</p>
+          <p className="m-0 text-encre-douce">Tu lis ce projet sans pouvoir y écrire.</p>
         )
       ) : echecInitial(requete) ? (
         <Echec quoi="le tableau" requete={requete} />
       ) : (
-        <p role="status" className="text-loam-500">
+        <p role="status" className="text-texte-discret">
           Chargement…
         </p>
       )}
@@ -135,7 +135,7 @@ function Formulaire({
   };
 
   return (
-    <form onSubmit={(e) => envoyer(e, false)} noValidate className="flex flex-col gap-5 rounded-2xl border border-loam-200/70 bg-white p-5 shadow-sm sm:p-7">
+    <form onSubmit={(e) => envoyer(e, false)} noValidate className="flex flex-col gap-5 rounded-2xl border border-encre/10 bg-white p-5 shadow-sm sm:p-7">
       <div className="flex flex-col gap-1">
         <label htmlFor={`${id}-colonne`} className={etiquette}>
           Colonne
@@ -163,7 +163,7 @@ function Formulaire({
           className={champ}
         />
         {erreurTitre && (
-          <p id={`${id}-titre-erreur`} key={cleTitre} role="alert" className="m-0 text-sm font-bold text-red-700">
+          <p id={`${id}-titre-erreur`} key={cleTitre} role="alert" className="m-0 text-sm font-bold text-alerte">
             {erreurTitre}
           </p>
         )}
@@ -182,7 +182,7 @@ function Formulaire({
         <span id={`${id}-notes`} className={etiquette}>
           Notes
         </span>
-        <div className="rounded-lg border border-loam-300 bg-white">
+        <div className="rounded-lg border border-filet-champ bg-white">
           <EditeurRiche key={n} ref={editeur} id={`${id}-notes-zone`} label="Notes de la carte" labelledBy={`${id}-notes`} placeholder="Ajouter des détails…" initial="" />
         </div>
       </div>
@@ -190,7 +190,7 @@ function Formulaire({
       <fieldset className="m-0 flex flex-col gap-3 border-0 p-0">
         <legend className={etiquette}>Sous-tâches</legend>
         {sous.map((s, i) => (
-          <div key={s.cle} className="flex flex-col gap-2 rounded-lg border border-loam-200 p-3">
+          <div key={s.cle} className="flex flex-col gap-2 rounded-lg border border-encre/10 p-3">
             <div className="flex flex-wrap items-end gap-2">
               <div className="flex min-w-48 flex-1 flex-col gap-1">
                 <label htmlFor={`${id}-s${s.cle}-titre`} className={etiquette}>
@@ -243,7 +243,7 @@ function Formulaire({
       </fieldset>
 
       {erreur && (
-        <p key={cleErreur} role="alert" className="m-0 text-sm font-bold text-red-700">
+        <p key={cleErreur} role="alert" className="m-0 text-sm font-bold text-alerte">
           {erreur}
         </p>
       )}
@@ -254,7 +254,7 @@ function Formulaire({
         <button type="button" aria-disabled={ajouter.isPending || undefined} onClick={(e) => envoyer(e as unknown as FormEvent, true)} className={secondaire}>
           Enregistrer et nouvelle
         </button>
-        <Link to={`/projets/${projetId}/tableaux/${tableId}`} className={`${bouton} text-loam-800 underline`}>
+        <Link to={`/projets/${projetId}/tableaux/${tableId}`} className={`${bouton} text-encre underline`}>
           Annuler
         </Link>
       </div>

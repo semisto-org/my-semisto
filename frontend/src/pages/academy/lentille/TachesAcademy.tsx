@@ -74,7 +74,7 @@ export function TachesAcademy() {
           </p>
           <div className="flex flex-wrap items-center gap-3">
             <nav aria-label="Quelles tâches">
-              <ul className="m-0 flex list-none gap-1 rounded-full bg-loam-100 p-1 text-sm font-bold">
+              <ul className="m-0 flex list-none gap-1 rounded-full bg-tuile-lavande p-1 text-sm font-bold">
                 {([
                   [false, "Toutes"],
                   [true, "Les miennes"],
@@ -84,7 +84,7 @@ export function TachesAcademy() {
                       to={lien(m, sessionId)}
                       aria-current={miennes === m ? "page" : undefined}
                       className={`inline-flex min-h-11 items-center whitespace-nowrap rounded-full px-4 no-underline ${focus} ${
-                        miennes === m ? "bg-white text-loam-900 shadow-sm" : "text-loam-600 hover:text-brand-700"
+                        miennes === m ? "bg-white text-encre shadow-sm" : "text-texte-discret hover:text-encre"
                       }`}
                     >
                       {libelle}
@@ -114,7 +114,7 @@ export function TachesAcademy() {
 
           {d.projets.length === 0 ? (
             <div className={`${carte} p-6`}>
-              <h2 className="m-0 text-xl font-black text-brand-800">Aucune tâche à faire.</h2>
+              <h2 className="m-0 text-xl font-black text-encre">Aucune tâche à faire.</h2>
             </div>
           ) : (
             <div className="flex flex-col gap-10">
@@ -148,7 +148,7 @@ function FiltreSession({ sessions, choisie, onFiltrer }: { sessions: Donnees["se
         testId="filtre-session"
         className="w-72 max-w-full"
       />
-      <button type="submit" className={`${bouton} border border-loam-900/20 text-loam-900`}>
+      <button type="submit" className={`${bouton} border border-encre/20 text-encre`}>
         Filtrer
       </button>
     </form>
@@ -162,20 +162,20 @@ function BlocProjet({ bloc: b }: { bloc: BlocTaches }) {
   const dates = plageCourte(b.du, b.au);
   return (
     <section aria-labelledby={titreId} id={`academio-tasks-project-${b.id}`} className="flex scroll-mt-24 flex-col gap-4">
-      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-b border-loam-900/10 pb-1.5">
-        <h2 id={titreId} ref={titre} tabIndex={-1} className="m-0 flex min-w-0 flex-wrap items-center gap-x-2 text-lg font-black text-loam-900 focus:outline-2 focus:outline-brand-600">
+      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-b border-encre/10 pb-1.5">
+        <h2 id={titreId} ref={titre} tabIndex={-1} className="m-0 flex min-w-0 flex-wrap items-center gap-x-2 text-lg font-black text-encre focus:outline-2 focus:outline-prune">
           <span className="min-w-0 [overflow-wrap:anywhere]">
             {b.couleur && <span aria-hidden="true" className="mr-2 inline-block size-2.5 rounded-full align-middle" style={{ background: b.couleur }} />}
             {b.nom}
           </span>
-          {dates && <span className="text-xs font-bold uppercase tracking-[0.08em] text-loam-600">{dates}</span>}
+          {dates && <span className="text-xs font-bold uppercase tracking-[0.08em] text-texte-discret">{dates}</span>}
         </h2>
         <div className="flex flex-wrap items-center gap-x-3">
           {b.ouvrir && (
             <Lien
               url={b.ouvrir.url}
               aria-label={`${b.ouvrir.libelle} ${b.nom}`}
-              className={`inline-flex min-h-11 items-center text-sm font-bold text-loam-600 underline hover:text-brand-700 ${focus}`}
+              className={`inline-flex min-h-11 items-center text-sm font-bold text-texte-discret underline hover:text-encre ${focus}`}
             >
               {b.ouvrir.libelle}
             </Lien>
@@ -189,7 +189,7 @@ function BlocProjet({ bloc: b }: { bloc: BlocTaches }) {
         <OutilTaches donnees={b} projetId={String(b.id)} titre={titre} niveau={3} pageTache deplacerLOutil={false} depuisAcademy />
       ) : (
         <>
-          <p className="m-0 text-sm text-loam-600">Aucune liste pour l'instant.</p>
+          <p className="m-0 text-sm text-texte-discret">Aucune liste pour l'instant.</p>
           {!b.projet.read_only && <NouvelleListe bloc={b} titre={titre} annoncer={setAnnonce} />}
         </>
       )}
@@ -267,7 +267,7 @@ function NouvelleListe({ bloc, titre, annoncer }: { bloc: BlocTaches; titre: Ref
   if (!ouvert) {
     return (
       <div>
-        <button ref={declencheur} type="button" onClick={() => setOuvert(true)} className={`${bouton} bg-brand-600 text-white`}>
+        <button ref={declencheur} type="button" onClick={() => setOuvert(true)} className={`${bouton} bg-encre text-white`}>
           Nouvelle liste
         </button>
       </div>
@@ -285,10 +285,10 @@ function NouvelleListe({ bloc, titre, annoncer }: { bloc: BlocTaches; titre: Ref
         }
       }}
       aria-label={`Nouvelle liste dans ${bloc.nom}`}
-      className="flex flex-col gap-4 rounded-2xl border border-loam-900/10 bg-white px-4 py-4 shadow-sm sm:px-6"
+      className="flex flex-col gap-4 rounded-2xl border border-encre/10 bg-white px-4 py-4 shadow-sm sm:px-6"
     >
       <div className="flex flex-col gap-1">
-        <label htmlFor={`${ids}-nom`} className="text-sm font-bold text-loam-800">
+        <label htmlFor={`${ids}-nom`} className="text-sm font-bold text-encre">
           Nom de la liste
         </label>
         <input
@@ -302,24 +302,24 @@ function NouvelleListe({ bloc, titre, annoncer }: { bloc: BlocTaches; titre: Ref
           aria-invalid={erreur ? true : undefined}
           aria-describedby={erreur ? `${ids}-erreur` : undefined}
           onChange={(e) => setNom(e.target.value)}
-          className={`min-h-11 w-full min-w-0 rounded-lg border border-loam-400 bg-white px-3 text-base font-bold text-loam-900 sm:text-[15px] ${focus}`}
+          className={`min-h-11 w-full min-w-0 rounded-lg border border-filet-champ bg-white px-3 text-base font-bold text-encre sm:text-[15px] ${focus}`}
         />
         {erreur && (
-          <p key={nErreur} id={`${ids}-erreur`} role="alert" className="m-0 text-sm font-bold text-red-700">
+          <p key={nErreur} id={`${ids}-erreur`} role="alert" className="m-0 text-sm font-bold text-alerte">
             {erreur}
           </p>
         )}
       </div>
       <Corps ids={ids} editeur={editeur} initial="" libelle="Description (facultative)" />
-      <label className="inline-flex min-h-11 items-center gap-2 text-sm font-bold text-loam-800">
+      <label className="inline-flex min-h-11 items-center gap-2 text-sm font-bold text-encre">
         <input type="checkbox" checked={colline} onChange={(e) => setColline(e.target.checked)} className="size-5" />
         Suivre cette liste sur la colline
       </label>
       <div className="flex flex-wrap items-center gap-2">
-        <button type="submit" aria-disabled={creer.isPending || undefined} className={`${bouton} bg-brand-600 text-white aria-disabled:cursor-wait aria-disabled:opacity-70`}>
+        <button type="submit" aria-disabled={creer.isPending || undefined} className={`${bouton} bg-encre text-white aria-disabled:cursor-wait aria-disabled:opacity-70`}>
           {creer.isPending ? "Création…" : "Créer la liste"}
         </button>
-        <button type="button" onClick={fermer} className={`${bouton} border border-loam-900/15 bg-white text-loam-700`}>
+        <button type="button" onClick={fermer} className={`${bouton} border border-encre/14 bg-white text-encre-douce`}>
           Annuler
         </button>
       </div>
@@ -372,11 +372,11 @@ function NouvelleTache({
     );
   };
 
-  const controle = `min-h-11 w-full min-w-0 rounded-lg border border-loam-400 bg-white px-3 text-[15px] font-normal text-loam-900 placeholder:text-loam-500 ${focus}`;
-  const etiquette = "flex min-w-0 flex-col gap-1 text-sm font-bold text-loam-700";
+  const controle = `min-h-11 w-full min-w-0 rounded-lg border border-filet-champ bg-white px-3 text-[15px] font-normal text-encre placeholder:text-texte-discret ${focus}`;
+  const etiquette = "flex min-w-0 flex-col gap-1 text-sm font-bold text-encre-douce";
   return (
     <section id="nouvelle-tache-academy" aria-labelledby="titre-nouvelle-tache" className={`${carte} p-5`}>
-      <h2 id="titre-nouvelle-tache" className="m-0 text-xl font-black text-brand-800">
+      <h2 id="titre-nouvelle-tache" className="m-0 text-xl font-black text-encre">
         Ajouter une tâche
       </h2>
       <form
@@ -427,15 +427,15 @@ function NouvelleTache({
           testId="nouvelle-tache-pour"
         />
         {erreur && (
-          <p id="erreur-tache-academy" role="alert" className="m-0 text-sm text-danger-700 sm:col-span-2 lg:col-span-4">
+          <p id="erreur-tache-academy" role="alert" className="m-0 text-sm text-alerte sm:col-span-2 lg:col-span-4">
             {erreur}
           </p>
         )}
         <div className="flex flex-wrap items-end gap-2 sm:col-span-2">
-          <button type="submit" aria-disabled={ajouter.isPending} className={`${bouton} bg-brand-600 text-white aria-disabled:cursor-wait aria-disabled:opacity-70`}>
+          <button type="submit" aria-disabled={ajouter.isPending} className={`${bouton} bg-encre text-white aria-disabled:cursor-wait aria-disabled:opacity-70`}>
             Ajouter
           </button>
-          <button type="button" onClick={onAnnuler} className={`${bouton} border border-loam-900/15 bg-white text-loam-700`}>
+          <button type="button" onClick={onAnnuler} className={`${bouton} border border-encre/14 bg-white text-encre-douce`}>
             Annuler
           </button>
         </div>

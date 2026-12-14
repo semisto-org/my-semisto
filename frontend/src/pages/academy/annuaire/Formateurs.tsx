@@ -24,7 +24,7 @@ export function Formateurs() {
     >
       {(d) => (
         <>
-          <p role="status" className="m-0 text-sm text-loam-600" data-testid="formateurs-compte">
+          <p role="status" className="m-0 text-sm text-texte-discret" data-testid="formateurs-compte">
             {pluriel(d.total, "formateur·rice", "formateur·rices", "Aucun·e formateur·rice")}
           </p>
           {d.personnes.length > 0 ? (
@@ -38,13 +38,13 @@ export function Formateurs() {
                   <tr key={p.contact.id} className={ligneTableau} data-testid="formateur">
                     <CelluleContact contact={p.contact} />
                     <CelluleProchaine prochaine={p.prochaine} testId="formateur-prochaine" />
-                    <td className="whitespace-nowrap px-3 py-2 align-top text-xs text-loam-700" data-testid="formateur-animees">
+                    <td className="whitespace-nowrap px-3 py-2 align-top text-xs text-encre-douce" data-testid="formateur-animees">
                       {decompte(p.a_venir, p.passees)}
                     </td>
                     <td className="px-3 py-2 align-top">
                       <ul className="m-0 flex list-none flex-wrap gap-1 p-0">
                         {p.types.map((t) => (
-                          <li key={t.id} className="inline-flex items-center gap-1 rounded-full bg-loam-900/5 px-2 py-0.5 text-xs text-loam-700">
+                          <li key={t.id} className="inline-flex items-center gap-1 rounded-full bg-encre/5 px-2 py-0.5 text-xs text-encre-douce">
                             <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full" style={{ background: t.couleur }} />
                             {t.nom}
                           </li>

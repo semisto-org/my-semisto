@@ -26,6 +26,9 @@ module Public
       # cotisation (Payment#description couvre les deux registres).
       @fee = @payment.payable if @payment.payable.is_a?(MembershipFee)
       @title = @payment.membership? ? @payment.description : @payment.participant&.bucket&.name
+      # 2026-12-09 : un bon-cadeau Academy : son libellé, et quand il partira.
+      @gift_voucher = @payment.payable if @payment.payable.is_a?(GiftVoucher)
+      @title = @gift_voucher.description if @gift_voucher
       @stripe_configured = Stripe.configured?
       # Retour de Stripe Checkout : le webhook peut arriver après le navigateur —
       # la vue affiche « en traitement » et se rafraîchit tant que c'est pending.

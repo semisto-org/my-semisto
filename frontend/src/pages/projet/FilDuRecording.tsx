@@ -38,10 +38,10 @@ export type Cible = FilDuRecording & CibleDuFil;
 // « ce message », « cette liste ».
 const ceGenre = (genre: CibleDuFil["genre"]) => `${genre === "liste" || genre === "page" || genre === "carte" || genre === "colonne" || genre === "tâche" ? "cette" : genre === "e-mail" || genre === "instantané" ? "cet" : "ce"} ${genre}`;
 
-const bouton = "inline-flex min-h-11 items-center justify-center rounded-lg px-4 text-[15px] font-bold focus-visible:outline-2 focus-visible:outline-brand-600";
+const bouton = "inline-flex min-h-11 items-center justify-center rounded-full px-4 text-[15px] font-bold focus-visible:outline-2 focus-visible:outline-prune";
 
 export const corpsRiche =
-  "min-w-0 text-[15px] leading-relaxed text-loam-800 [overflow-wrap:anywhere] [&_a]:font-bold [&_a]:text-brand-700 [&_a]:underline [&_blockquote]:border-l-4 [&_blockquote]:border-loam-200 [&_blockquote]:pl-3 [&_h2]:text-lg [&_h2]:font-bold [&_h3]:font-bold [&_img]:h-auto [&_img]:max-w-full [&_li]:my-0.5 [&_ol]:list-decimal [&_ol]:pl-6 [&_p]:my-2 [&_pre]:overflow-x-auto [&_pre]:rounded-lg [&_pre]:bg-loam-50 [&_pre]:p-3 [&_ul]:list-disc [&_ul]:pl-6";
+  "min-w-0 text-[15px] leading-relaxed text-encre [overflow-wrap:anywhere] [&_a]:font-bold [&_a]:text-prune [&_a]:underline [&_blockquote]:border-l-4 [&_blockquote]:border-encre/10 [&_blockquote]:pl-3 [&_h2]:text-lg [&_h2]:font-bold [&_h3]:font-bold [&_img]:h-auto [&_img]:max-w-full [&_li]:my-0.5 [&_ol]:list-decimal [&_ol]:pl-6 [&_p]:my-2 [&_pre]:overflow-x-auto [&_pre]:rounded-lg [&_pre]:bg-fond-vide [&_pre]:p-3 [&_ul]:list-disc [&_ul]:pl-6";
 
 // « 19 juil. 2026 à 14:05 », à Bruxelles comme le reste de l'app.
 export const dateEtHeure = (iso: string) => {
@@ -118,12 +118,12 @@ export function CloreLesCommentaires({ cible, clos, annoncer }: { cible: CibleDu
         type="button"
         aria-disabled={clore.isPending || undefined}
         onClick={basculer}
-        className={`${bouton} bg-white text-loam-800 ring-1 ring-inset ring-loam-300 aria-disabled:opacity-60 print:hidden`}
+        className={`${bouton} bg-white text-encre ring-1 ring-inset ring-encre/14 aria-disabled:opacity-60 print:hidden`}
       >
         {clos ? "Rouvrir les commentaires" : "Clore les commentaires"}
       </button>
       {erreur && (
-        <p key={nErreur} role="alert" className="m-0 basis-full text-sm font-bold text-red-700">
+        <p key={nErreur} role="alert" className="m-0 basis-full text-sm font-bold text-alerte">
           {erreur}
         </p>
       )}
@@ -197,9 +197,9 @@ export function Boosts({ boosts, cible, annoncer }: { boosts: FilDuRecording["bo
         {boosts.length > 0 && (
           <ul aria-label="Boosts" className="m-0 flex list-none flex-wrap gap-2 p-0">
             {boosts.map((b) => (
-              <li key={b.id} className="inline-flex items-center gap-1 rounded-full bg-loam-50 px-2.5 py-1 text-sm ring-1 ring-inset ring-loam-200">
+              <li key={b.id} className="inline-flex items-center gap-1 rounded-full bg-fond-vide px-2.5 py-1 text-sm ring-1 ring-inset ring-encre/10">
                 <span>{b.content}</span>
-                <span className="text-xs text-loam-700 [overflow-wrap:anywhere]">
+                <span className="text-xs text-encre-douce [overflow-wrap:anywhere]">
                   <span className="sr-only">Boost de </span>
                   {b.auteur?.name ?? "Quelqu'un"}
                 </span>
@@ -208,7 +208,7 @@ export function Boosts({ boosts, cible, annoncer }: { boosts: FilDuRecording["bo
                     type="button"
                     aria-disabled={occupe || undefined}
                     onClick={() => enlever(b.id, b.content)}
-                    className="-my-1 -mr-2.5 inline-flex h-11 w-11 shrink-0 print:hidden items-center justify-center rounded-full text-loam-600 hover:text-red-700 focus-visible:outline-2 focus-visible:outline-brand-600"
+                    className="-my-1 -mr-2.5 inline-flex h-11 w-11 shrink-0 print:hidden items-center justify-center rounded-full text-texte-discret hover:text-alerte focus-visible:outline-2 focus-visible:outline-prune"
                   >
                     <span aria-hidden="true">✕</span>
                     <span className="sr-only">Retirer ton boost {b.content}</span>
@@ -226,7 +226,7 @@ export function Boosts({ boosts, cible, annoncer }: { boosts: FilDuRecording["bo
               setOuvert(true);
               window.setTimeout(() => premier.current?.focus());
             }}
-            className={`${bouton} gap-1 bg-white text-loam-800 ring-1 ring-inset ring-loam-300 print:hidden`}
+            className={`${bouton} gap-1 bg-white text-encre ring-1 ring-inset ring-encre/14 print:hidden`}
           >
             <span aria-hidden="true">🚀</span>Booster
           </button>
@@ -237,7 +237,7 @@ export function Boosts({ boosts, cible, annoncer }: { boosts: FilDuRecording["bo
           role="group"
           aria-label={`Booster ${cible ? ceGenre(cible.genre) : "cet élément"}`}
           noValidate
-          className="flex flex-col gap-2 rounded-xl bg-loam-50 px-4 py-3 print:hidden"
+          className="flex flex-col gap-2 rounded-xl bg-fond-vide px-4 py-3 print:hidden"
           onSubmit={(e) => {
             e.preventDefault();
             booster(texte);
@@ -257,14 +257,14 @@ export function Boosts({ boosts, cible, annoncer }: { boosts: FilDuRecording["bo
                 type="button"
                 aria-disabled={occupe || undefined}
                 onClick={() => booster(emoji)}
-                className="inline-flex h-11 w-11 items-center justify-center rounded-full bg-white text-xl ring-1 ring-inset ring-loam-200 hover:bg-humus-50 focus-visible:outline-2 focus-visible:outline-brand-600"
+                className="inline-flex h-11 w-11 items-center justify-center rounded-full bg-white text-xl ring-1 ring-inset ring-encre/10 hover:bg-tuile-ble focus-visible:outline-2 focus-visible:outline-prune"
               >
                 <span aria-hidden="true">{emoji}</span>
                 <span className="sr-only">Booster avec {emoji}</span>
               </button>
             ))}
           </div>
-          <label htmlFor={`${ids}-texte`} className="text-sm font-bold text-loam-700">
+          <label htmlFor={`${ids}-texte`} className="text-sm font-bold text-encre-douce">
             Ou écris un boost court
           </label>
           <div className="flex flex-wrap gap-2">
@@ -279,22 +279,22 @@ export function Boosts({ boosts, cible, annoncer }: { boosts: FilDuRecording["bo
               }}
               aria-invalid={erreur ? true : undefined}
               aria-describedby={erreur ? `${ids}-aide ${ids}-erreur` : `${ids}-aide`}
-              className="min-h-11 w-40 min-w-0 rounded-lg border border-loam-300 bg-white px-3 focus-visible:outline-2 focus-visible:outline-brand-600"
+              className="min-h-11 w-40 min-w-0 rounded-lg border border-filet-champ bg-white px-3 focus-visible:outline-2 focus-visible:outline-prune"
             />
-            <button type="submit" aria-disabled={occupe || undefined} className={`${bouton} bg-brand-600 text-white aria-disabled:opacity-60`}>
+            <button type="submit" aria-disabled={occupe || undefined} className={`${bouton} bg-encre text-white aria-disabled:opacity-60`}>
               {poser.isPending ? "Envoi…" : "Booster"}
             </button>
-            <button type="button" onClick={fermer} className={`${bouton} bg-white text-loam-700 ring-1 ring-inset ring-loam-300`}>
+            <button type="button" onClick={fermer} className={`${bouton} bg-white text-encre-douce ring-1 ring-inset ring-encre/14`}>
               Annuler
             </button>
           </div>
-          <p id={`${ids}-aide`} className="m-0 text-xs text-loam-600">
+          <p id={`${ids}-aide`} className="m-0 text-xs text-texte-discret">
             {BOOST_MAX} caractères au plus.
           </p>
         </form>
       )}
       {erreur && (
-        <p key={nErreur} id={`${ids}-erreur`} role="alert" className="m-0 text-sm font-bold text-red-700">
+        <p key={nErreur} id={`${ids}-erreur`} role="alert" className="m-0 text-sm font-bold text-alerte">
           {erreur}
         </p>
       )}
@@ -328,7 +328,7 @@ export function Abonnes({ cible, annoncer }: { cible: Cible; annoncer: Annoncer 
     );
   };
   return (
-    <div className="mt-5 flex flex-col gap-2 border-t border-loam-900/10 pt-4">
+    <div className="mt-5 flex flex-col gap-2 border-t border-encre/10 pt-4">
       <div className="flex flex-wrap items-center gap-3">
         {cible.projet.writable && (
           <button
@@ -337,24 +337,24 @@ export function Abonnes({ cible, annoncer }: { cible: Cible; annoncer: Annoncer 
             aria-pressed={cible.abonne}
             aria-disabled={suivre.isPending || undefined}
             onClick={basculer}
-            className={`${bouton} gap-2 ${cible.abonne ? "bg-brand-600 text-white" : "bg-white text-brand-800 ring-1 ring-inset ring-brand-300"} aria-disabled:opacity-60 print:hidden`}
+            className={`${bouton} gap-2 ${cible.abonne ? "bg-encre text-white" : "bg-white text-encre ring-1 ring-inset ring-prune/40"} aria-disabled:opacity-60 print:hidden`}
           >
             {cible.abonne && <span aria-hidden="true">✓</span>}
             Suivre {ceGenre(cible.genre)}
           </button>
         )}
-        <p ref={phrase} tabIndex={-1} className="m-0 text-sm text-loam-700 focus:outline-none">
+        <p ref={phrase} tabIndex={-1} className="m-0 text-sm text-encre-douce focus:outline-none">
           {prevenus(cible.abonnes.length)}
         </p>
       </div>
       {cible.abonnes.length > 0 && (
         <details className="text-sm">
-          <summary className="inline-flex min-h-11 cursor-pointer items-center text-brand-700 underline focus-visible:outline-2 focus-visible:outline-brand-600">
+          <summary className="inline-flex min-h-11 cursor-pointer items-center text-prune underline focus-visible:outline-2 focus-visible:outline-prune">
             Voir les abonnés
           </summary>
           <ul className="m-0 flex list-none flex-wrap gap-x-4 gap-y-1 p-0">
             {cible.abonnes.map((a, i) => (
-              <li key={a.id ?? i} className="text-loam-700 [overflow-wrap:anywhere]">
+              <li key={a.id ?? i} className="text-encre-douce [overflow-wrap:anywhere]">
                 {a.name}
               </li>
             ))}
@@ -362,7 +362,7 @@ export function Abonnes({ cible, annoncer }: { cible: Cible; annoncer: Annoncer 
         </details>
       )}
       {erreur && cible.projet.writable && (
-        <p role="alert" className="m-0 text-sm font-bold text-red-700">
+        <p role="alert" className="m-0 text-sm font-bold text-alerte">
           {erreur}
         </p>
       )}
@@ -389,23 +389,23 @@ export function References({ references }: { references: ReferenceDuRecording[] 
   if (!references || references.length === 0) return null;
   return (
     <section aria-labelledby="t-references" className="flex flex-col gap-2">
-      <h2 id="t-references" className="m-0 text-lg font-bold text-loam-900">
+      <h2 id="t-references" className="m-0 text-lg font-bold text-encre">
         Références
       </h2>
       <ul className="m-0 flex list-none flex-col gap-1 p-0 text-[15px]">
         {references.map((r, i) => (
           <li key={`${r.id}-${i}`}>
             Mentionné dans{" "}
-            <a href={ouvrirRecording(r.id)} className="inline-flex min-h-11 items-center font-bold text-brand-700 underline focus-visible:outline-2 focus-visible:outline-brand-600">
+            <a href={ouvrirRecording(r.id)} className="inline-flex min-h-11 items-center font-bold text-prune underline focus-visible:outline-2 focus-visible:outline-prune">
               « {r.titre} »
             </a>{" "}
-            <span className="text-loam-600">
+            <span className="text-texte-discret">
               · {r.genre} · {r.projet}
             </span>
           </li>
         ))}
       </ul>
-      <p className="m-0 text-xs text-loam-600">Tu ne vois que les références venant de projets auxquels tu as accès.</p>
+      <p className="m-0 text-xs text-texte-discret">Tu ne vois que les références venant de projets auxquels tu as accès.</p>
     </section>
   );
 }
@@ -485,13 +485,13 @@ export function Commentaires({ cible, annoncer, texte, setTexte, reponseA }: Pro
     <References references={cible.references} />
     <section aria-labelledby="t-commentaires" className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 ref={titre} id="t-commentaires" tabIndex={-1} className="m-0 text-lg font-bold text-loam-900 focus:outline-none">
+        <h2 ref={titre} id="t-commentaires" tabIndex={-1} className="m-0 text-lg font-bold text-encre focus:outline-none">
           Commentaires
         </h2>
         {ecrire && <CloreLesCommentaires cible={cible} clos={cible.commentaires_clos} annoncer={annoncer} />}
       </div>
       {cible.commentaires.length === 0 ? (
-        <p className="m-0 text-loam-600">Aucun commentaire.</p>
+        <p className="m-0 text-texte-discret">Aucun commentaire.</p>
       ) : (
         <ol ref={liste} className="m-0 flex list-none flex-col gap-3 p-0">
           {cible.commentaires.map((c) => (
@@ -511,13 +511,13 @@ export function Commentaires({ cible, annoncer, texte, setTexte, reponseA }: Pro
         <p
           ref={clos}
           tabIndex={-1}
-          className="m-0 rounded-lg border border-loam-200 bg-loam-50 px-3 py-2 text-sm text-loam-700 focus-visible:outline-2 focus-visible:outline-brand-600"
+          className="m-0 rounded-lg border border-encre/10 bg-fond-vide px-3 py-2 text-sm text-encre-douce focus-visible:outline-2 focus-visible:outline-prune"
         >
           Les commentaires sont clos.
         </p>
       ) : (
         <form onSubmit={envoyer} className="flex flex-col gap-2 print:hidden" noValidate>
-          <label htmlFor="nouveau-commentaire" className="text-sm font-bold text-loam-800">
+          <label htmlFor="nouveau-commentaire" className="text-sm font-bold text-encre">
             Ajouter un commentaire
           </label>
           <textarea
@@ -529,37 +529,37 @@ export function Commentaires({ cible, annoncer, texte, setTexte, reponseA }: Pro
             rows={4}
             aria-describedby={erreur ? "aide-commentaire erreur-commentaire" : "aide-commentaire"}
             aria-invalid={erreur ? true : undefined}
-            className="w-full rounded-lg border border-loam-300 bg-white p-3 text-base focus-visible:outline-2 focus-visible:outline-brand-600 sm:text-[15px]"
+            className="w-full rounded-lg border border-filet-champ bg-white p-3 text-base focus-visible:outline-2 focus-visible:outline-prune sm:text-[15px]"
           />
-          <p id="aide-commentaire" className="m-0 text-xs text-loam-600">
+          <p id="aide-commentaire" className="m-0 text-xs text-texte-discret">
             Une ligne vide sépare les paragraphes ; les adresses web deviennent des liens. Pour citer quelqu'un, écris @ suivi de son identifiant (le début de
             son e-mail, avant le @).
           </p>
           {reponseA && (
-            <fieldset className="m-0 flex flex-col gap-1 border-0 p-0 text-[15px] text-loam-800">
-              <legend className="mb-1 p-0 text-sm font-bold text-loam-800">Ce commentaire</legend>
+            <fieldset className="m-0 flex flex-col gap-1 border-0 p-0 text-[15px] text-encre">
+              <legend className="mb-1 p-0 text-sm font-bold text-encre">Ce commentaire</legend>
               <label className="inline-flex min-h-11 items-center gap-2">
-                <input type="radio" name="nature-commentaire" value="internal" checked={nature === "internal"} onChange={() => setNature("internal")} className="h-5 w-5 accent-brand-600" />
+                <input type="radio" name="nature-commentaire" value="internal" checked={nature === "internal"} onChange={() => setNature("internal")} className="h-5 w-5 accent-prune" />
                 Reste interne à l'équipe
               </label>
               <label className="inline-flex min-h-11 items-center gap-2 [overflow-wrap:anywhere]" data-testid="comment-kind-reply">
-                <input type="radio" name="nature-commentaire" value="reply" checked={nature === "reply"} onChange={() => setNature("reply")} className="h-5 w-5 flex-none accent-brand-600" />
+                <input type="radio" name="nature-commentaire" value="reply" checked={nature === "reply"} onChange={() => setNature("reply")} className="h-5 w-5 flex-none accent-prune" />
                 <span className="min-w-0">Part aussi en réponse à {reponseA}</span>
               </label>
             </fieldset>
           )}
           {erreur && (
-            <p key={nErreur} id="erreur-commentaire" role="alert" className="m-0 text-sm font-bold text-red-700">
+            <p key={nErreur} id="erreur-commentaire" role="alert" className="m-0 text-sm font-bold text-alerte">
               {erreur}
             </p>
           )}
           <NoteDuComposer note={note} />
           <div className="flex flex-wrap items-center gap-2">
-            <button type="submit" aria-disabled={commenter.isPending || undefined} className={`${bouton} bg-brand-600 text-white aria-disabled:opacity-60`}>
+            <button type="submit" aria-disabled={commenter.isPending || undefined} className={`${bouton} bg-encre text-white aria-disabled:opacity-60`}>
               {commenter.isPending ? "Publication…" : reponseA && nature === "reply" ? "Envoyer la réponse" : "Commenter"}
             </button>
             {note.possible && note.etat === "repos" && (
-              <button ref={note.refs.micro} type="button" onClick={() => void note.demarrer()} className={`${bouton} gap-2 bg-white text-loam-800 ring-1 ring-inset ring-loam-300`}>
+              <button ref={note.refs.micro} type="button" onClick={() => void note.demarrer()} className={`${bouton} gap-2 bg-white text-encre ring-1 ring-inset ring-encre/14`}>
                 <span aria-hidden="true">🎙</span>
                 Enregistrer une note vocale
               </button>
@@ -596,12 +596,12 @@ function Commentaire({
         notified: c.notified ?? [],
       }}
       author={auteur}
-      authorLink={c.auteur?.id ? <NomDePersonne id={c.auteur.id} name={auteur} hubId={hubId} className="inline-flex min-h-11 items-center text-loam-800" /> : undefined}
+      authorLink={c.auteur?.id ? <NomDePersonne id={c.auteur.id} name={auteur} hubId={hubId} className="inline-flex min-h-11 items-center text-encre" /> : undefined}
       meta={
         <>
           <time dateTime={c.created_at}>{dateEtHeure(c.created_at)}</time>
-          {c.nature === "inbound" && <span className="ml-2 rounded bg-brand-100 px-1.5 py-0.5 font-bold text-brand-700">Réponse reçue par e-mail</span>}
-          {c.nature === "reply" && <span className="ml-2 rounded bg-humus-100 px-1.5 py-0.5 font-bold text-humus-700">Envoyé par e-mail</span>}
+          {c.nature === "inbound" && <span className="ml-2 rounded bg-tuile-lavande px-1.5 py-0.5 font-bold text-prune">Réponse reçue par e-mail</span>}
+          {c.nature === "reply" && <span className="ml-2 rounded bg-tuile-ble px-1.5 py-0.5 font-bold text-ton-attention">Envoyé par e-mail</span>}
         </>
       }
       body={c.body_html && <div className={corpsRiche} dangerouslySetInnerHTML={{ __html: c.body_html }} />}
@@ -633,18 +633,18 @@ export function Lecteurs({ lecteurs }: { lecteurs: LecteursDuRecording | undefin
       : `Personne n'a encore vu ce message (sur ${pasVus.length})`;
   return (
     <details data-testid="lecteurs" className="mt-3 text-sm">
-      <summary className="inline-flex min-h-11 cursor-pointer items-center text-brand-700 underline focus-visible:outline-2 focus-visible:outline-brand-600">{resume}</summary>
-      <div className="mt-1 flex flex-col gap-2 rounded-xl border border-loam-200 bg-white p-3">
+      <summary className="inline-flex min-h-11 cursor-pointer items-center text-prune underline focus-visible:outline-2 focus-visible:outline-prune">{resume}</summary>
+      <div className="mt-1 flex flex-col gap-2 rounded-xl border border-encre/10 bg-white p-3">
         <section aria-label="Vu par">
-          <h3 className="m-0 text-xs font-bold uppercase tracking-wide text-loam-600">Vu par · {vus.length}</h3>
+          <h3 className="m-0 text-xs font-bold uppercase tracking-wide text-texte-discret">Vu par · {vus.length}</h3>
           {vus.length === 0 ? (
-            <p className="m-0 text-loam-600">Personne</p>
+            <p className="m-0 text-texte-discret">Personne</p>
           ) : (
             <ul className="m-0 mt-1 flex max-h-48 list-none flex-col gap-1 overflow-y-auto p-0">
               {vus.map((v) => (
-                <li key={v.id} className="flex items-baseline justify-between gap-3 text-loam-800">
+                <li key={v.id} className="flex items-baseline justify-between gap-3 text-encre">
                   <span className="min-w-0 [overflow-wrap:anywhere]">{v.name}</span>
-                  <time dateTime={v.first_seen_at} title={`Vu pour la première fois le ${dateEtHeure(v.first_seen_at)}`} className="flex-none text-xs text-loam-600">
+                  <time dateTime={v.first_seen_at} title={`Vu pour la première fois le ${dateEtHeure(v.first_seen_at)}`} className="flex-none text-xs text-texte-discret">
                     {jourCourt(v.first_seen_at)}
                   </time>
                 </li>
@@ -654,10 +654,10 @@ export function Lecteurs({ lecteurs }: { lecteurs: LecteursDuRecording | undefin
         </section>
         {pasVus.length > 0 && (
           <section aria-label="Pas encore vu">
-            <h3 className="m-0 text-xs font-bold uppercase tracking-wide text-loam-600">Pas encore vu · {pasVus.length}</h3>
+            <h3 className="m-0 text-xs font-bold uppercase tracking-wide text-texte-discret">Pas encore vu · {pasVus.length}</h3>
             <ul className="m-0 mt-1 flex max-h-48 list-none flex-col gap-1 overflow-y-auto p-0">
               {pasVus.map((p) => (
-                <li key={p.id} className="text-loam-700 [overflow-wrap:anywhere]">
+                <li key={p.id} className="text-encre-douce [overflow-wrap:anywhere]">
                   {p.name}
                 </li>
               ))}

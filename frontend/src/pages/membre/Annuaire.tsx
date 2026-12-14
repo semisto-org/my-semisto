@@ -93,24 +93,24 @@ export function Annuaire() {
     return (
       <div data-testid="annuaire">
         <div className="flex max-w-2xl flex-col gap-4 pb-10">
-          <h1 ref={titre} tabIndex={-1} className="m-0 text-[clamp(2rem,6vw,2.9rem)] font-black leading-tight text-brand-600 focus:outline-none">
+          <h1 ref={titre} tabIndex={-1} className="m-0 text-[clamp(2rem,6vw,2.9rem)] font-black leading-tight text-encre focus:outline-none">
             Annuaire
           </h1>
           {refus?.status === 404 ? (
-            <p className="m-0 rounded-2xl border border-loam-900/10 bg-white p-5 text-loam-700">
+            <p className="m-0 rounded-2xl border border-encre/10 bg-white p-5 text-encre-douce">
               Ton compte n'a pas de fiche membre : l'Espace Membre n'a rien à te montrer.
             </p>
           ) : refus?.status === 403 ? (
-            <p className="m-0 rounded-2xl border border-loam-900/10 bg-white p-5 text-loam-700" data-testid="dir-reserve">
+            <p className="m-0 rounded-2xl border border-encre/10 bg-white p-5 text-encre-douce" data-testid="dir-reserve">
               L'annuaire est réservé aux membres de l'association.{" "}
-              <a href="/my/designs" className="font-semibold text-brand-700 underline">
+              <a href="/my/designs" className="font-semibold text-prune underline">
                 Voir mes designs
               </a>
             </p>
           ) : echecInitial(annuaire) ? (
             <Echec quoi="l'annuaire" requete={annuaire} testId="dir-echec" />
           ) : (
-            <p role="status" className="m-0 text-loam-600">
+            <p role="status" className="m-0 text-texte-discret">
               Chargement de l'annuaire…
             </p>
           )}

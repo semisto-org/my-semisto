@@ -15,7 +15,7 @@ export function Introuvable() {
         Cette page n'existe pas (ou plus).{" "}
         <Link
           to="/"
-          className="inline-flex min-h-11 items-center underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600"
+          className="inline-flex min-h-11 items-center underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-prune"
         >
           Retour à l'accueil
         </Link>

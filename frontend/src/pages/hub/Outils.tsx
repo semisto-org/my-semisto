@@ -20,14 +20,14 @@ export function Outils() {
     <CadreReglages titre="Outils" ecran="outils" admin={admin} requete={requete}>
       {(d) => (
         <>
-          <p role="status" className="m-0 font-bold text-loam-800 empty:sr-only">
+          <p role="status" className="m-0 font-bold text-encre empty:sr-only">
             {annonce}
           </p>
           <section aria-labelledby="outils-liste" className="flex flex-col gap-3">
-            <h2 id="outils-liste" className="m-0 text-lg font-bold text-loam-900">
-              Outils des projets <span className="font-normal text-loam-600">({d.outils.length})</span>
+            <h2 id="outils-liste" className="m-0 text-lg font-bold text-encre">
+              Outils des projets <span className="font-normal text-texte-discret">({d.outils.length})</span>
             </h2>
-            <p className="m-0 text-sm text-loam-600">
+            <p className="m-0 text-sm text-texte-discret">
               Un nouveau nom vaut pour les prochains projets. Désactiver un outil le retire tout de suite de tous les projets du hub, y compris ceux qui
               l'ont déjà, et il cesse d'être proposé à l'installation. Rien n'est supprimé : le réactiver le ramène avec son contenu.
             </p>
@@ -108,15 +108,15 @@ function LigneOutil({ outil, annoncer }: { outil: Outil; annoncer: (t: string) =
     <li className={`${carte} flex flex-col gap-3 p-4 sm:p-5`} aria-labelledby={idT}>
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="flex min-w-0 flex-1 basis-48 flex-col">
-          <h3 id={idT} className="m-0 break-words text-lg font-bold text-loam-900">
+          <h3 id={idT} className="m-0 break-words text-lg font-bold text-encre">
             {outil.nom}
           </h3>
-          <span className="text-sm text-loam-600">Par défaut : {outil.nom_defaut}</span>
-          {outil.basculable && outil.projets !== null && <span className="text-sm text-loam-700">{usage(outil.projets)}</span>}
+          <span className="text-sm text-texte-discret">Par défaut : {outil.nom_defaut}</span>
+          {outil.basculable && outil.projets !== null && <span className="text-sm text-encre-douce">{usage(outil.projets)}</span>}
         </div>
         {outil.basculable && (
           <div className="flex items-center gap-3">
-            <span className={`text-sm font-bold ${outil.actif ? "text-feuille-700" : "text-humus-700"}`}>{outil.actif ? "Actif" : "Désactivé"}</span>
+            <span className={`text-sm font-bold ${outil.actif ? "text-ton-succes" : "text-ton-attention"}`}>{outil.actif ? "Actif" : "Désactivé"}</span>
             {!confirmer && (
               <button
                 ref={declencheur}
@@ -124,7 +124,7 @@ function LigneOutil({ outil, annoncer }: { outil: Outil; annoncer: (t: string) =
                 onClick={() => (outil.actif ? setConfirmer(true) : lancerBascule())}
                 aria-disabled={basculer.isPending || undefined}
                 aria-label={`${outil.actif ? "Désactiver" : "Réactiver"} ${outil.nom}`}
-                className={`${bouton} ${outil.actif ? "border border-loam-200 text-loam-800 hover:bg-loam-900/5" : "bg-brand-600 text-white"} aria-disabled:opacity-60`}
+                className={`${bouton} ${outil.actif ? "border border-encre/10 text-encre hover:bg-survol-liste" : "bg-encre text-white"} aria-disabled:opacity-60`}
               >
                 {outil.actif ? "Désactiver" : basculer.isPending ? "Réactivation…" : "Réactiver"}
               </button>
@@ -132,16 +132,16 @@ function LigneOutil({ outil, annoncer }: { outil: Outil; annoncer: (t: string) =
           </div>
         )}
       </div>
-      {outil.basculable && outil.consequence && <p className="m-0 rounded-lg bg-humus-50 px-3 py-2 text-sm text-humus-700">{outil.consequence}</p>}
+      {outil.basculable && outil.consequence && <p className="m-0 rounded-lg bg-tuile-ble px-3 py-2 text-sm text-ton-attention">{outil.consequence}</p>}
       {!outil.basculable && (
-        <p className="m-0 text-sm text-loam-600">Pas de bascule : cet outil se pose tout seul, à la demande d'un autre outil. Il reste renommable.</p>
+        <p className="m-0 text-sm text-texte-discret">Pas de bascule : cet outil se pose tout seul, à la demande d'un autre outil. Il reste renommable.</p>
       )}
       {confirmer && (
-        <div className="flex flex-wrap items-center gap-3 rounded-xl bg-loam-50 p-3">
-          <p ref={question} tabIndex={-1} className="m-0 basis-full text-sm font-bold text-loam-900 focus:outline-none">
+        <div className="flex flex-wrap items-center gap-3 rounded-xl bg-fond-vide p-3">
+          <p ref={question} tabIndex={-1} className="m-0 basis-full text-sm font-bold text-encre focus:outline-none">
             Désactiver « {outil.nom} » dans tout le hub ? L'outil quitte les projets qui l'ont, sans rien perdre : tu pourras le réactiver.
           </p>
-          <button type="button" onClick={lancerBascule} aria-disabled={basculer.isPending || undefined} className={`${bouton} bg-brand-600 text-white aria-disabled:opacity-60`}>
+          <button type="button" onClick={lancerBascule} aria-disabled={basculer.isPending || undefined} className={`${bouton} bg-encre text-white aria-disabled:opacity-60`}>
             {basculer.isPending ? "Désactivation…" : "Désactiver l'outil"}
           </button>
           <button
@@ -162,7 +162,7 @@ function LigneOutil({ outil, annoncer }: { outil: Outil; annoncer: (t: string) =
             Nom pour les prochains projets
           </label>
           <input id={idNom} value={nom} onChange={(e) => setNom(e.target.value)} placeholder={outil.nom_defaut} aria-describedby={`${idNom}-aide`} className={champ} />
-          <span id={`${idNom}-aide`} className="text-sm text-loam-600">
+          <span id={`${idNom}-aide`} className="text-sm text-texte-discret">
             Vide, l'outil reprend son nom d'origine.
           </span>
         </div>
@@ -170,7 +170,7 @@ function LigneOutil({ outil, annoncer }: { outil: Outil; annoncer: (t: string) =
           type="submit"
           aria-disabled={nommer.isPending || undefined}
           aria-label={`Enregistrer le nom de ${outil.nom}`}
-          className={`${bouton} border border-loam-200 text-brand-700 hover:bg-loam-900/5 aria-disabled:opacity-60`}
+          className={`${bouton} border border-encre/10 text-prune hover:bg-survol-liste aria-disabled:opacity-60`}
         >
           {nommer.isPending ? "Envoi…" : "Enregistrer"}
         </button>

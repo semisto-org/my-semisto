@@ -101,13 +101,13 @@ export function Nouveau() {
       {refuse ? (
         <AccesReserve />
       ) : requete.isPending ? (
-        <p role="status" className="m-0 text-loam-600">
+        <p role="status" className="m-0 text-texte-discret">
           Chargement du formulaire…
         </p>
       ) : requete.isError && !d ? (
         <div role="alert" className="flex flex-wrap items-center gap-3">
           <p className="m-0">Impossible de charger le formulaire.</p>
-          <button type="button" onClick={() => void requete.refetch()} className={`${bouton} bg-brand-600 text-white`}>
+          <button type="button" onClick={() => void requete.refetch()} className={`${bouton} bg-encre text-white`}>
             Réessayer
           </button>
         </div>
@@ -118,7 +118,7 @@ export function Nouveau() {
             <h1 className="m-0 text-[clamp(1.8rem,6vw,2.6rem)] font-black leading-tight" style={{ color: ACCENT }}>
               {d.titre}
             </h1>
-            <p className="m-0 mt-1.5 max-w-xl text-sm text-loam-700">{d.aide}</p>
+            <p className="m-0 mt-1.5 max-w-xl text-sm text-encre-douce">{d.aide}</p>
           </div>
           <Formulaire d={d} />
         </>
@@ -209,7 +209,7 @@ export function Formulaire({ d, lentille = "academy" }: { d: FormulaireContact; 
   return (
     <form onSubmit={envoyer} noValidate className={`${carte} flex max-w-2xl flex-col gap-4 p-5 sm:p-6`} aria-label={d.titre}>
       {nbErreurs > 0 && (
-        <div ref={resume} tabIndex={-1} role="alert" className={`rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800 ${focus}`}>
+        <div ref={resume} tabIndex={-1} role="alert" className={`rounded-lg border border-alerte/30 bg-tuile-rose p-3 text-sm text-ton-erreur ${focus}`}>
           <p className="m-0 font-bold">{edition ? "Le contact n'est pas enregistré" : "Le contact n'est pas créé"} : corrige ce qui est indiqué.</p>
           {general.length > 0 && (
             <ul className="m-0 mt-1 pl-5">
@@ -243,7 +243,7 @@ export function Formulaire({ d, lentille = "academy" }: { d: FormulaireContact; 
       <ChampTva v={v} poser={poser} erreurs={erreurs} personne={personne} base={crm ? "/my/contacts" : "/my/academy/contacts"} />
 
       <fieldset className="m-0 flex min-w-0 flex-col gap-3 border-0 p-0">
-        <legend className="mb-1 p-0 text-sm font-bold text-loam-800">Adresse de facturation</legend>
+        <legend className="mb-1 p-0 text-sm font-bold text-encre">Adresse de facturation</legend>
         <Texte id="street" libelle="Rue et numéro" v={v} poser={poser} erreurs={erreurs} autoComplete="street-address" />
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-[8rem_minmax(0,1fr)_6rem]">
           <Texte id="postal_code" libelle="Code postal" v={v} poser={poser} erreurs={erreurs} autoComplete="postal-code" />
@@ -297,11 +297,11 @@ export function Formulaire({ d, lentille = "academy" }: { d: FormulaireContact; 
 
       {notesRiches ? (
         <div className="flex min-w-0 flex-col gap-1">
-          <span id="contact-notes-libelle" className="text-sm font-bold text-loam-800">
+          <span id="contact-notes-libelle" className="text-sm font-bold text-encre">
             Notes
           </span>
           {riches ? (
-            <div className="rounded-lg border border-loam-300 bg-white">
+            <div className="rounded-lg border border-filet-champ bg-white">
               <EditeurRiche
                 id="contact-notes"
                 label="Notes"
@@ -319,10 +319,10 @@ export function Formulaire({ d, lentille = "academy" }: { d: FormulaireContact; 
               <div
                 role="group"
                 aria-labelledby="contact-notes-libelle"
-                className="break-words rounded-lg border border-loam-900/10 bg-loam-50/60 px-3 py-2 text-[15px] text-loam-900"
+                className="break-words rounded-lg border border-encre/10 bg-fond-vide/60 px-3 py-2 text-[15px] text-encre"
                 dangerouslySetInnerHTML={{ __html: assainir(d.notes_html ?? "", true) }}
               />
-              <p className="m-0 text-xs text-loam-600">
+              <p className="m-0 text-xs text-texte-discret">
                 Ces notes portent un élément que cet écran ne sait pas garder (une vidéo ou un cadre intégré) : elles restent telles quelles.
               </p>
             </>
@@ -335,7 +335,7 @@ export function Formulaire({ d, lentille = "academy" }: { d: FormulaireContact; 
       )}
 
       <div>
-        <button type="submit" aria-disabled={enCours || undefined} className={`${bouton} bg-brand-600 text-white aria-disabled:opacity-60`}>
+        <button type="submit" aria-disabled={enCours || undefined} className={`${bouton} bg-encre text-white aria-disabled:opacity-60`}>
           {edition ? (enCours ? "Enregistrement…" : "Enregistrer") : enCours ? "Création…" : "Créer le contact"}
         </button>
         <p role="status" className="sr-only">
@@ -379,13 +379,13 @@ function Organisations({
   const fautes = [...(erreurs.organisation_ids ?? []), ...(erreurs.new_organisation_names ?? [])];
   return (
     <fieldset className="m-0 flex min-w-0 flex-col gap-2 border-0 p-0" aria-describedby="organisations-compte">
-      <legend className="mb-1 p-0 text-sm font-bold text-loam-800">Organisations liées</legend>
-      <p id="organisations-compte" className="m-0 text-xs text-loam-600" aria-live="polite">
+      <legend className="mb-1 p-0 text-sm font-bold text-encre">Organisations liées</legend>
+      <p id="organisations-compte" className="m-0 text-xs text-texte-discret" aria-live="polite">
         {liees.length === 0 ? "Aucune organisation liée." : liees.length === 1 ? "1 organisation liée." : `${liees.length} organisations liées.`}
       </p>
       {organisations.length > 8 && (
         <div className="flex min-w-0 flex-col gap-1">
-          <label htmlFor="contact-filtre-organisations" className="text-sm font-bold text-loam-800">
+          <label htmlFor="contact-filtre-organisations" className="text-sm font-bold text-encre">
             Filtrer les organisations
           </label>
           <input
@@ -401,14 +401,14 @@ function Organisations({
         </div>
       )}
       {organisations.length === 0 ? (
-        <p className="m-0 text-sm text-loam-600">Aucune organisation dans le hub pour l'instant.</p>
+        <p className="m-0 text-sm text-texte-discret">Aucune organisation dans le hub pour l'instant.</p>
       ) : visibles.length === 0 ? (
-        <p className="m-0 text-sm text-loam-600">Aucune organisation ne correspond.</p>
+        <p className="m-0 text-sm text-texte-discret">Aucune organisation ne correspond.</p>
       ) : (
         <ul className="m-0 grid max-h-72 list-none grid-cols-1 gap-x-4 overflow-y-auto p-0 sm:grid-cols-2">
           {visibles.map((o) => (
             <li key={o.id}>
-              <label htmlFor={`organisation-${o.id}`} className="flex min-h-11 cursor-pointer items-center gap-3 text-[15px] text-loam-900">
+              <label htmlFor={`organisation-${o.id}`} className="flex min-h-11 cursor-pointer items-center gap-3 text-[15px] text-encre">
                 <input
                   id={`organisation-${o.id}`}
                   type="checkbox"
@@ -423,7 +423,7 @@ function Organisations({
         </ul>
       )}
       <div className="flex min-w-0 flex-col gap-1">
-        <label htmlFor="contact-new_organisation_names" className="text-sm font-bold text-loam-800">
+        <label htmlFor="contact-new_organisation_names" className="text-sm font-bold text-encre">
           Nouvelles organisations
         </label>
         <input
@@ -434,11 +434,11 @@ function Organisations({
           aria-invalid={fautes.length > 0 ? true : undefined}
           className={entree}
         />
-        <p id="aide-new_organisation_names" className="m-0 text-xs text-loam-600">
+        <p id="aide-new_organisation_names" className="m-0 text-xs text-texte-discret">
           Noms séparés par des virgules : chacune est créée dans le hub et liée à la personne.
         </p>
         {fautes.length > 0 && (
-          <p id="erreur-new_organisation_names" className="m-0 text-sm font-bold text-red-700">
+          <p id="erreur-new_organisation_names" className="m-0 text-sm font-bold text-alerte">
             {fautes.join(" ")}
           </p>
         )}
@@ -447,7 +447,7 @@ function Organisations({
   );
 }
 
-const entree = `min-h-11 w-full min-w-0 rounded-lg border border-loam-300 bg-white px-3 py-2 text-base sm:text-[15px] aria-[invalid=true]:border-red-600 ${focus}`;
+const entree = `min-h-11 w-full min-w-0 rounded-lg border border-filet-champ bg-white px-3 py-2 text-base sm:text-[15px] aria-[invalid=true]:border-alerte ${focus}`;
 
 type Aria = { "aria-invalid"?: true; "aria-describedby"?: string };
 
@@ -456,17 +456,17 @@ function Champ({ id, libelle, erreurs, aide, children }: { id: string; libelle: 
   const decrit = [aide && `aide-${id}`, fautes.length > 0 && `erreur-${id}`].filter(Boolean).join(" ");
   return (
     <div className="flex min-w-0 flex-col gap-1">
-      <label htmlFor={`contact-${id}`} className="text-sm font-bold text-loam-800">
+      <label htmlFor={`contact-${id}`} className="text-sm font-bold text-encre">
         {libelle}
       </label>
       {children({ "aria-invalid": fautes.length > 0 ? true : undefined, "aria-describedby": decrit || undefined })}
       {aide && (
-        <p id={`aide-${id}`} className="m-0 text-xs text-loam-600">
+        <p id={`aide-${id}`} className="m-0 text-xs text-texte-discret">
           {aide}
         </p>
       )}
       {fautes.length > 0 && (
-        <p id={`erreur-${id}`} className="m-0 text-sm font-bold text-red-700">
+        <p id={`erreur-${id}`} className="m-0 text-sm font-bold text-alerte">
           {fautes.join(" ")}
         </p>
       )}
@@ -514,7 +514,7 @@ function Case({
   const fautes = erreurs[id] ?? [];
   return (
     <div className="flex min-w-0 flex-col gap-1">
-      <label htmlFor={`contact-${id}`} className="flex min-h-11 cursor-pointer items-start gap-3 text-sm font-bold text-loam-800">
+      <label htmlFor={`contact-${id}`} className="flex min-h-11 cursor-pointer items-start gap-3 text-sm font-bold text-encre">
         <input
           id={`contact-${id}`}
           type="checkbox"
@@ -526,11 +526,11 @@ function Case({
         />
         <span>{libelle}</span>
       </label>
-      <p id={`aide-${id}`} className="m-0 pl-8 text-xs text-loam-600">
+      <p id={`aide-${id}`} className="m-0 pl-8 text-xs text-texte-discret">
         {aide}
       </p>
       {fautes.length > 0 && (
-        <p id={`erreur-${id}`} className="m-0 pl-8 text-sm font-bold text-red-700">
+        <p id={`erreur-${id}`} className="m-0 pl-8 text-sm font-bold text-alerte">
           {fautes.join(" ")}
         </p>
       )}

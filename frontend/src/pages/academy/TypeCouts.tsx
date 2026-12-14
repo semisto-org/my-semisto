@@ -15,7 +15,7 @@ import type { Agir, Echo } from "./PrixCommun";
 // ensuite). C'est le calculateur d'une session, sans prix à appliquer : un seul
 // bouton enregistre tout le modèle (PATCH /academio/types/:id/cost_model).
 
-const lien = `inline-flex min-h-11 items-center font-bold text-brand-700 underline ${focus}`;
+const lien = `inline-flex min-h-11 items-center font-bold text-prune underline ${focus}`;
 const CLE = "calcul";
 
 export function TypeCouts() {
@@ -43,7 +43,7 @@ export function TypeCouts() {
       ) : absent ? (
         <Introuvable retour="/academy/types" />
       ) : couts.isPending ? (
-        <p role="status" className="m-0 text-loam-600">
+        <p role="status" className="m-0 text-texte-discret">
           Chargement du modèle de coûts…
         </p>
       ) : couts.isError ? (
@@ -93,10 +93,10 @@ function Contenu({ id, couts }: { id: number; couts: CoutsDuType }) {
   return (
     <>
       <header className="flex min-w-0 flex-col gap-1">
-        <h1 ref={titre} tabIndex={-1} className="m-0 break-words text-[clamp(1.9rem,5vw,2.6rem)] font-black leading-tight text-brand-800 focus:outline-none">
+        <h1 ref={titre} tabIndex={-1} className="m-0 break-words text-[clamp(1.9rem,5vw,2.6rem)] font-black leading-tight text-encre focus:outline-none">
           Modèle de coûts
         </h1>
-        <p className="m-0 max-w-2xl text-loam-700">
+        <p className="m-0 max-w-2xl text-encre-douce">
           Les coûts habituels d'une session de « {t.nom} ». Chaque nouvelle session part de ce modèle dans son calcul du prix, puis s'ajuste.
         </p>
       </header>

@@ -156,10 +156,10 @@ function Progression({ liste, statut }: { liste: FileRapprochement; statut: stri
     <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
       <Onglets ecran={ECRAN} liste={{ onglets, filtres: { status: statut === "ecartes" || statut === "rapproches" ? statut : null } }} />
       <div className="flex min-w-44 flex-1 items-center gap-3">
-        <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-loam-100" aria-hidden="true">
-          <div className="h-full rounded-full bg-lichen-600" style={{ width: `${pct}%` }} />
+        <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-tuile-lavande" aria-hidden="true">
+          <div className="h-full rounded-full bg-data-recettes" style={{ width: `${pct}%` }} />
         </div>
-        <span className="text-xs font-bold tabular-nums text-loam-700" data-testid="progression">
+        <span className="text-xs font-bold tabular-nums text-encre-douce" data-testid="progression">
           {pct} % traités
         </span>
       </div>
@@ -189,7 +189,7 @@ function Filtres({ liste }: { liste: FileRapprochement }) {
     e.preventDefault();
     naviguer(avec(params, { ...v, page: null, piece: null }));
   };
-  const c = `${champ} border-loam-200`;
+  const c = `${champ} border-filet-champ`;
   return (
     <form role="search" aria-label="Filtrer les mouvements" onSubmit={envoyer} className={`${carte} grid gap-3 p-4 sm:grid-cols-2 xl:grid-cols-[minmax(0,1fr)_repeat(3,minmax(10.5rem,auto))_auto]`}>
       <label className={etiquette}>
@@ -247,7 +247,7 @@ function Pages({ liste }: { liste: FileRapprochement }) {
   if (liste.pages <= 1) return null;
   const page = (n: number) => avec(params, { page: n === 1 ? null : String(n), piece: null });
   return (
-    <nav aria-label="Pages" className="flex flex-wrap items-center gap-3 text-sm text-loam-700">
+    <nav aria-label="Pages" className="flex flex-wrap items-center gap-3 text-sm text-encre-douce">
       {liste.page > 1 && (
         <Link to={page(liste.page - 1)} className={`${secondaire}`}>
           Précédents
@@ -268,10 +268,10 @@ function Pages({ liste }: { liste: FileRapprochement }) {
 // ── À traiter : la file et le mouvement choisi ───────────────────────────────
 
 const INDICES: Record<string, string> = {
-  sur: "bg-lichen-100 text-lichen-700",
-  piste: "bg-humus-50 text-humus-700",
-  faible: "bg-loam-100 text-loam-700",
-  aucune: "bg-loam-50 text-loam-600",
+  sur: "bg-tuile-pousse text-ton-succes",
+  piste: "bg-tuile-ble text-ton-attention",
+  faible: "bg-encre/7 text-encre-douce",
+  aucune: "bg-fond-vide text-texte-discret",
 };
 const indice = (m: MouvementARapprocher) => {
   const h = m.hint;
@@ -346,11 +346,11 @@ function ATraiter({
     return (
       <div className={`${carte} p-6`} data-testid="liste-vide">
         {liste.filtered ? (
-          <p className="m-0 text-loam-700">Aucun mouvement à traiter dans ce filtre.</p>
+          <p className="m-0 text-encre-douce">Aucun mouvement à traiter dans ce filtre.</p>
         ) : (
           <>
-            <h2 className="m-0 text-xl font-black text-loam-900">Tout est rapproché</h2>
-            <p className="mb-0 mt-2 text-loam-700">{ECRAN.vide}</p>
+            <h2 className="m-0 text-xl font-black text-encre">Tout est rapproché</h2>
+            <p className="mb-0 mt-2 text-encre-douce">{ECRAN.vide}</p>
           </>
         )}
       </div>
@@ -358,11 +358,11 @@ function ATraiter({
 
   return (
     <>
-    <p className="m-0 text-xs text-loam-700" data-testid="raccourcis">
+    <p className="m-0 text-xs text-encre-douce" data-testid="raccourcis">
       Raccourcis : J et K pour parcourir la file, Entrée pour rapprocher la meilleure proposition, E pour écarter, N pour créer la pièce.
     </p>
     <div className={`${carte} grid min-w-0 overflow-hidden lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]`}>
-      <section aria-label="Mouvements à traiter" className="min-w-0 border-b border-loam-100 lg:border-b-0 lg:border-r">
+      <section aria-label="Mouvements à traiter" className="min-w-0 border-b border-encre/7 lg:border-b-0 lg:border-r">
         <ul className="m-0 max-h-[50vh] list-none overflow-y-auto p-0 lg:max-h-[calc(100vh-16rem)]" data-testid="file">
           {liste.movements.map((m) => {
             const courant = m.id === choisi?.id;
@@ -373,18 +373,18 @@ function ATraiter({
                   replace
                   onClick={() => (viserDetail.current = true)}
                   aria-current={courant ? "true" : undefined}
-                  className={`flex min-h-16 w-full min-w-0 items-center gap-3 border-b border-loam-100 px-4 py-2 text-loam-900 no-underline hover:bg-loam-900/5 aria-[current=true]:bg-[var(--color-pole-heroes)]/10 aria-[current=true]:shadow-[inset_3px_0_0_var(--color-pole-heroes)] ${focus}`}
+                  className={`flex min-h-16 w-full min-w-0 items-center gap-3 border-b border-encre/7 px-4 py-2 text-encre no-underline hover:bg-survol-liste aria-[current=true]:bg-[var(--color-pole-heroes)]/10 aria-[current=true]:shadow-[inset_3px_0_0_var(--color-pole-heroes)] ${focus}`}
                   data-testid="file-mouvement"
                 >
                   <span className="flex min-w-0 flex-1 flex-col">
                     <span className="truncate text-sm font-bold">{nomDe(m)}</span>
-                    <span className="truncate text-xs text-loam-600">
+                    <span className="truncate text-xs text-texte-discret">
                       <span className="tabular-nums">{jour(m.date)}</span>
                       {m.memo && m.memo !== m.counterpart ? ` · ${m.memo}` : ""}
                     </span>
                   </span>
                   <span className="flex flex-none flex-col items-end gap-1">
-                    <span className={`whitespace-nowrap text-sm font-bold tabular-nums ${m.amount_cents < 0 ? "text-loam-900" : "text-lichen-700"}`}>{signe(m)}</span>
+                    <span className={`whitespace-nowrap text-sm font-bold tabular-nums ${m.amount_cents < 0 ? "text-encre" : "text-encre"}`}>{signe(m)}</span>
                     {indice(m) && <span className={`whitespace-nowrap rounded-full px-2 text-xs font-bold leading-5 ${INDICES[m.hint!.level]}`}>{indice(m)}</span>}
                   </span>
                 </Link>
@@ -485,33 +485,33 @@ function Detail({
   return (
     <section aria-labelledby={`${id}-titre`} className="flex min-w-0 flex-col gap-5 px-4 pb-8 pt-5 sm:px-6" data-testid="detail">
       <div className="flex flex-col gap-1">
-        <span className="text-xs text-loam-700">{[m.cash_account?.name, jour(m.date), sortie ? "Sortie" : "Entrée"].filter(Boolean).join(" · ")}</span>
+        <span className="text-xs text-encre-douce">{[m.cash_account?.name, jour(m.date), sortie ? "Sortie" : "Entrée"].filter(Boolean).join(" · ")}</span>
         <h2 id={`${id}-titre`} ref={titre} tabIndex={-1} className="m-0 flex flex-wrap items-baseline gap-x-3 gap-y-1 focus:outline-none">
-          <span className={`text-3xl font-black tabular-nums ${sortie ? "text-loam-900" : "text-lichen-700"}`}>{signe(m)}</span>
-          <span className="min-w-0 break-words text-base font-bold text-loam-900">{nomDe(m)}</span>
+          <span className={`text-3xl font-black tabular-nums ${sortie ? "text-encre" : "text-encre"}`}>{signe(m)}</span>
+          <span className="min-w-0 break-words text-base font-bold text-encre">{nomDe(m)}</span>
         </h2>
         {m.memo && m.memo !== m.counterpart && (
-          <p className="m-0 mt-1 whitespace-pre-line break-words rounded-xl bg-loam-50 px-3 py-2 text-sm text-loam-700">
-            <span className="font-bold text-loam-700">Communication : </span>
+          <p className="m-0 mt-1 whitespace-pre-line break-words rounded-xl bg-fond-vide px-3 py-2 text-sm text-encre-douce">
+            <span className="font-bold text-encre-douce">Communication : </span>
             {m.memo}
           </p>
         )}
       </div>
 
       {verrou && (
-        <p id={verrou} className="m-0 rounded-xl bg-loam-50 px-3 py-2 text-sm font-bold text-loam-700">
+        <p id={verrou} className="m-0 rounded-xl bg-fond-vide px-3 py-2 text-sm font-bold text-encre-douce">
           Exercice clôturé : ce mouvement ne bouge plus.
         </p>
       )}
 
       {erreur && (
-        <p ref={alerte} tabIndex={-1} role="alert" className="m-0 rounded-xl bg-danger-50 px-4 py-3 text-sm font-bold text-danger-700 focus:outline-none">
+        <p ref={alerte} tabIndex={-1} role="alert" className="m-0 rounded-xl bg-tuile-rose px-4 py-3 text-sm font-bold text-ton-erreur focus:outline-none">
           {erreur}
         </p>
       )}
 
       <section className="flex flex-col gap-2.5" aria-labelledby={`${id}-pieces`} data-testid="propositions">
-        <h3 id={`${id}-pieces`} className="m-0 text-sm font-black text-loam-900">
+        <h3 id={`${id}-pieces`} className="m-0 text-sm font-black text-encre">
           Pièces qui correspondent
         </h3>
         {visibles.length > 0 ? (
@@ -523,15 +523,15 @@ function Detail({
             ))}
           </ul>
         ) : faibles.length > 0 ? (
-          <p className="m-0 text-sm text-loam-700">
+          <p className="m-0 text-sm text-encre-douce">
             {faibles.length === 1 ? "Une seule pièce a ce montant, mais rien d'autre ne la relie à ce mouvement." : `${faibles.length} pièces ont ce montant, mais rien d'autre ne les relie à ce mouvement.`}
           </p>
         ) : (
-          <p className="m-0 text-sm text-loam-700">Aucune pièce de ce montant. Crée-la depuis ce mouvement, cherche-la, ou écarte le mouvement.</p>
+          <p className="m-0 text-sm text-encre-douce">Aucune pièce de ce montant. Crée-la depuis ce mouvement, cherche-la, ou écarte le mouvement.</p>
         )}
         {faibles.length > 0 && (
-          <details className="rounded-xl border border-dashed border-loam-200" open={visibles.length === 0 && faibles.length <= 2}>
-            <summary className={`flex min-h-11 cursor-pointer items-center px-4 text-sm text-loam-700 ${focus}`}>
+          <details className="rounded-xl border border-dashed border-encre/10" open={visibles.length === 0 && faibles.length <= 2}>
+            <summary className={`flex min-h-11 cursor-pointer items-center px-4 text-sm text-encre-douce ${focus}`}>
               {visibles.length > 0
                 ? `${faibles.length === 1 ? "1 autre pièce" : `${faibles.length} autres pièces`} du même montant, peu probable${faibles.length > 1 ? "s" : ""}`
                 : faibles.length === 1
@@ -550,7 +550,7 @@ function Detail({
       </section>
 
       <section className="flex flex-col gap-2.5" aria-labelledby={`${id}-ou`}>
-        <h3 id={`${id}-ou`} className="m-0 text-sm font-black text-loam-900">
+        <h3 id={`${id}-ou`} className="m-0 text-sm font-black text-encre">
           Ou bien
         </h3>
         <div className="flex flex-wrap gap-2">
@@ -579,27 +579,27 @@ function Proposition({ p, mouvement, envoi, verrou, onRapprocher }: { p: Proposi
   const meta = [jour(p.date) && `${jour(p.date)} (${ecart(p.date, mouvement.date)})`, p.counterparty, p.reference && `réf. ${p.reference}`, p.status].filter(Boolean);
   return (
     <article
-      className={`flex flex-wrap items-center gap-x-4 gap-y-3 rounded-xl bg-white px-4 py-3.5 ${meilleure ? "border-2 border-[var(--color-pole-heroes)]" : "border border-loam-200"}`}
+      className={`flex flex-wrap items-center gap-x-4 gap-y-3 rounded-xl bg-white px-4 py-3.5 ${meilleure ? "border-2 border-[var(--color-pole-heroes)]" : "border border-encre/10"}`}
       data-testid="proposition"
     >
       <div className="flex min-w-0 flex-[1_1_16rem] flex-col gap-1">
         {meilleure && <span className="text-xs font-bold text-[var(--color-pole-heroes)]">Meilleure proposition</span>}
         <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
-          <span className="rounded bg-loam-100 px-1.5 text-xs font-bold leading-5 text-loam-700">{SORTES[p.kind]}</span>
-          <LienPiece kind={p.kind} id={p.id} url={p.url} className={`inline-flex min-h-11 min-w-0 items-center break-words text-sm font-bold text-loam-900 underline decoration-loam-300 underline-offset-2 ${focus}`}>
+          <span className="rounded bg-tuile-lavande px-1.5 text-xs font-bold leading-5 text-encre-douce">{SORTES[p.kind]}</span>
+          <LienPiece kind={p.kind} id={p.id} url={p.url} className={`inline-flex min-h-11 min-w-0 items-center break-words text-sm font-bold text-encre underline decoration-encre/30 underline-offset-2 ${focus}`}>
             {p.title}
           </LienPiece>
         </div>
-        {meta.length > 0 && <p className="m-0 text-xs text-loam-700">{meta.join(" · ")}</p>}
+        {meta.length > 0 && <p className="m-0 text-xs text-encre-douce">{meta.join(" · ")}</p>}
         {(p.reasons?.length || p.warnings?.length) ? (
           <ul className="m-0 mt-0.5 flex list-none flex-wrap gap-1.5 p-0">
             {p.reasons?.map((r) => (
-              <li key={r} className="rounded-full bg-lichen-100 px-2 text-xs font-bold leading-5 text-lichen-700">
+              <li key={r} className="rounded-full bg-tuile-pousse px-2 text-xs font-bold leading-5 text-ton-succes">
                 {r}
               </li>
             ))}
             {p.warnings?.map((a) => (
-              <li key={a} className="rounded-full bg-humus-100 px-2 text-xs font-bold leading-5 text-humus-700">
+              <li key={a} className="rounded-full bg-tuile-ble px-2 text-xs font-bold leading-5 text-ton-attention">
                 Attention : {a}
               </li>
             ))}
@@ -607,14 +607,14 @@ function Proposition({ p, mouvement, envoi, verrou, onRapprocher }: { p: Proposi
         ) : null}
       </div>
       <div className="flex flex-col items-end">
-        <span className="text-base font-black tabular-nums text-loam-900">{euros(p.amount_cents)}</span>
+        <span className="text-base font-black tabular-nums text-encre">{euros(p.amount_cents)}</span>
         {p.amount_gap_cents !== 0 && (
-          <span className="text-xs font-bold text-humus-700">
+          <span className="text-xs font-bold text-ton-attention">
             écart {p.amount_gap_cents > 0 ? "+" : "−"}
             {euros(Math.abs(p.amount_gap_cents))}
           </span>
         )}
-        {p.level && <span className="text-xs font-bold text-loam-700">{NIVEAUX[p.level]}</span>}
+        {p.level && <span className="text-xs font-bold text-encre-douce">{NIVEAUX[p.level]}</span>}
       </div>
       <button
         type="button"
@@ -622,7 +622,7 @@ function Proposition({ p, mouvement, envoi, verrou, onRapprocher }: { p: Proposi
         aria-describedby={verrou}
         onClick={onRapprocher}
         className={`inline-flex min-h-11 flex-none items-center rounded-full px-4 text-sm font-bold aria-disabled:opacity-50 ${focus} ${
-          meilleure ? "bg-[var(--color-pole-heroes)] text-white" : "border border-loam-200 bg-white text-loam-800"
+          meilleure ? "bg-[var(--color-pole-heroes)] text-white" : "border border-encre/10 bg-white text-encre"
         }`}
       >
         {envoi === cle ? "Un instant…" : (VERBES[p.kind] ?? "Rapprocher")}
@@ -655,20 +655,20 @@ function Chercher({ mouvement, envoi, verrou, onRapprocher }: { mouvement: Mouve
     );
   };
   return (
-    <details className="rounded-xl border border-loam-200" data-testid="chercher">
-      <summary className={`flex min-h-11 cursor-pointer items-center px-4 text-sm font-bold text-loam-800 ${focus}`}>Chercher une autre pièce</summary>
+    <details className="rounded-xl border border-encre/10" data-testid="chercher">
+      <summary className={`flex min-h-11 cursor-pointer items-center px-4 text-sm font-bold text-encre ${focus}`}>Chercher une autre pièce</summary>
       <div className="flex flex-col gap-3 px-4 pb-4">
-        <p className="m-0 text-xs text-loam-700">Les pièces ouvertes du bon sens, tous montants confondus. Un montant différent reste possible (paiement partiel, frais déduits).</p>
+        <p className="m-0 text-xs text-encre-douce">Les pièces ouvertes du bon sens, tous montants confondus. Un montant différent reste possible (paiement partiel, frais déduits).</p>
         <form role="search" aria-label="Chercher une autre pièce" onSubmit={envoyer} className="flex flex-wrap items-end gap-2">
           <label className={`${etiquette} min-w-0 flex-[1_1_14rem]`}>
             Nom, fournisseur, client, référence, montant
-            <input type="search" value={q} onChange={(e) => setQ(e.target.value)} className={`${champ} border-loam-200`} />
+            <input type="search" value={q} onChange={(e) => setQ(e.target.value)} className={`${champ} border-filet-champ`} />
           </label>
           <button type="submit" aria-disabled={cherche || undefined} className={`${bouton} bg-encre text-white aria-disabled:opacity-50`}>
             Chercher
           </button>
         </form>
-        <p role="status" className="m-0 text-sm text-loam-700">
+        <p role="status" className="m-0 text-sm text-encre-douce">
           {cherche ? "Recherche…" : erreur ?? (resultats === null ? "" : resultats.length === 0 ? "Aucune pièce ouverte ne correspond." : `${resultats.length} pièce${resultats.length > 1 ? "s" : ""} trouvée${resultats.length > 1 ? "s" : ""}.`)}
         </p>
         {resultats && resultats.length > 0 && (
@@ -707,7 +707,7 @@ function Traites({ liste, traite }: { liste: FileRapprochement; traite: (l: File
   if (liste.movements.length === 0)
     return (
       <div className={`${carte} p-6`} data-testid="liste-vide">
-        <p className="m-0 text-loam-700">
+        <p className="m-0 text-encre-douce">
           {liste.filtered ? "Aucun mouvement dans ce filtre." : ecartes ? "Aucun mouvement écarté." : "Aucun mouvement rapproché pour l'instant."}
         </p>
       </div>
@@ -735,23 +735,23 @@ function Traites({ liste, traite }: { liste: FileRapprochement; traite: (l: File
   return (
     <div className="flex flex-col gap-3">
       {erreur && (
-        <p ref={alerte} tabIndex={-1} role="alert" className="m-0 rounded-xl bg-danger-50 px-4 py-3 text-sm font-bold text-danger-700 focus:outline-none">
+        <p ref={alerte} tabIndex={-1} role="alert" className="m-0 rounded-xl bg-tuile-rose px-4 py-3 text-sm font-bold text-ton-erreur focus:outline-none">
           {erreur}
         </p>
       )}
-      <ul className={`${carte} m-0 list-none divide-y divide-loam-100 overflow-hidden p-0`} data-testid={ecartes ? "ecartes" : "rapproches"}>
+      <ul className={`${carte} m-0 list-none divide-y divide-encre/7 overflow-hidden p-0`} data-testid={ecartes ? "ecartes" : "rapproches"}>
         {liste.movements.map((m) => {
           const doc = m.reconciled_document;
           return (
             <li key={m.id} data-rangee={m.id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
               <div className="min-w-0 flex-[1_1_14rem]">
-                <p className="m-0 truncate text-sm font-bold text-loam-900">{nomDe(m)}</p>
-                <p className="m-0 text-xs text-loam-700">
+                <p className="m-0 truncate text-sm font-bold text-encre">{nomDe(m)}</p>
+                <p className="m-0 text-xs text-encre-douce">
                   <span className="tabular-nums">{jour(m.date)}</span>
                   {m.cash_account ? ` · ${m.cash_account.name}` : ""}
                 </p>
                 {doc && (
-                  <p className="m-0 text-xs text-loam-700">
+                  <p className="m-0 text-xs text-encre-douce">
                     {"Rapproché de "}
                     <LienPiece kind={doc.type === "Expense" ? "expense" : doc.type === "Revenue" ? "revenue" : "autre"} id={doc.id} url={doc.url} className={`inline-flex min-h-11 items-center text-sm ${lien}`}>
                       {doc.name || "Sans libellé"}
@@ -759,7 +759,7 @@ function Traites({ liste, traite }: { liste: FileRapprochement; traite: (l: File
                   </p>
                 )}
               </div>
-              <span className={`text-sm font-bold tabular-nums ${m.amount_cents < 0 ? "text-loam-900" : "text-lichen-700"}`}>{signe(m)}</span>
+              <span className={`text-sm font-bold tabular-nums ${m.amount_cents < 0 ? "text-encre" : "text-encre"}`}>{signe(m)}</span>
               <button
                 type="button"
                 aria-disabled={envoi !== null || m.fiscal_locked || undefined}
@@ -770,7 +770,7 @@ function Traites({ liste, traite }: { liste: FileRapprochement; traite: (l: File
                 {envoi === m.id ? "Un instant…" : ecartes ? "Remettre dans la file" : "Défaire le rapprochement"}
                 <span className="sr-only"> : {nomDe(m)}</span>
               </button>
-              {m.fiscal_locked && <p id={`verrou-${m.id}`} className="m-0 w-full text-xs text-loam-700">Exercice clôturé : ce mouvement ne bouge plus.</p>}
+              {m.fiscal_locked && <p id={`verrou-${m.id}`} className="m-0 w-full text-xs text-encre-douce">Exercice clôturé : ce mouvement ne bouge plus.</p>}
             </li>
           );
         })}

@@ -1,0 +1,36 @@
+/* Une carte Leaflet de l'app v2 (la carte de l'annuaire, celle d'un lieu dans le panneau de l'Agenda) : la feuille
+   vendorisée de Leaflet, puis ce que les deux cartes partagent, posé sur la classe `carte-leaflet` du conteneur.
+   Les boutons de zoom font 44 px (cible tactile), avec l'anneau prune au focus clavier ; l'attribution est discrète,
+   comme sur la carte de l'annuaire v1. Seulement des jetons de app.css. */
+@import "../../../app/assets/stylesheets/leaflet.css";
+
+.carte-leaflet.leaflet-container {
+  background: var(--color-fond-vide);
+  font: inherit;
+}
+.carte-leaflet .leaflet-tile-pane {
+  filter: sepia(0.32) saturate(0.72) brightness(1.04) contrast(0.94);
+}
+.carte-leaflet .leaflet-control-zoom a {
+  width: 2.75rem;
+  height: 2.75rem;
+  line-height: 2.75rem;
+  color: var(--color-encre);
+}
+.carte-leaflet .leaflet-control-zoom a:hover {
+  background: var(--color-canevas);
+}
+.carte-leaflet .leaflet-control-zoom a:focus-visible {
+  position: relative;
+  z-index: 1;
+  outline: 0.125rem solid var(--color-prune);
+  outline-offset: 0.125rem;
+}
+.carte-leaflet .leaflet-control-attribution {
+  font-size: 0.625rem;
+  color: var(--color-texte-discret);
+  background: color-mix(in srgb, var(--color-surface) 75%, transparent);
+}
+.carte-leaflet .leaflet-control-attribution a {
+  color: var(--color-encre-douce);
+}

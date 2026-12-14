@@ -13,7 +13,7 @@ import {
 import { tailleLisible } from "../../api/envoiDirect";
 import { useAlertText, useAnnouncer } from "../../lib/announce";
 import { ConfirmationEnLigne } from "../../ui/ConfirmationEnLigne";
-import { bouton, carte, focus } from "./CadreAcademy";
+import { bouton, boutonCreer, carte, focus } from "./CadreAcademy";
 import { EnteteSession } from "./EnteteSession";
 import { FilSession } from "./Presences";
 
@@ -24,11 +24,11 @@ import { FilSession } from "./Presences";
 // la même action. Sur une ligne : télécharger, renommer en place, retirer (la
 // corbeille du projet, après une confirmation qui nomme le document).
 
-const secondary = `${bouton} border border-loam-900/20 bg-white text-loam-900`;
+const secondary = `${bouton} border border-encre/20 bg-white text-encre`;
 const small = `inline-flex min-h-11 items-center justify-center rounded-full px-3 text-sm font-bold ${focus}`;
-const field = `min-h-11 w-full min-w-0 rounded-lg border border-loam-400 bg-white px-3 text-[15px] font-normal text-loam-900 ${focus}`;
-const labelClass = "flex min-w-0 flex-col gap-1 text-sm font-bold text-loam-700";
-const hint = "m-0 text-xs font-normal text-loam-600";
+const field = `min-h-11 w-full min-w-0 rounded-lg border border-filet-champ bg-white px-3 text-[15px] font-normal text-encre ${focus}`;
+const labelClass = "flex min-w-0 flex-col gap-1 text-sm font-bold text-encre-douce";
+const hint = "m-0 text-xs font-normal text-texte-discret";
 
 const countLabel = (n: number) => (n === 0 ? "Aucun document" : `${n} document${n > 1 ? "s" : ""}`);
 
@@ -53,19 +53,19 @@ export function SessionDocuments() {
     <div className="flex max-w-[1280px] flex-col gap-6">
       <FilSession id={id} nom={page.data?.entete.session.nom} page="Documents" />
       {page.isPending && page.fetchStatus !== "idle" ? (
-        <p role="status" className="m-0 text-loam-500">
+        <p role="status" className="m-0 text-texte-discret">
           Chargement des documents…
         </p>
       ) : notFound || !page.data ? (
         page.isError && !notFound ? (
           <div role="alert" className="flex flex-wrap items-center gap-3">
             <p className="m-0">Impossible de charger les documents.</p>
-            <button type="button" onClick={() => void page.refetch()} className={`${bouton} bg-brand-600 text-white`}>
+            <button type="button" onClick={() => void page.refetch()} className={`${bouton} bg-encre text-white`}>
               Réessayer
             </button>
           </div>
         ) : (
-          <p className="m-0 text-loam-700">Cette session est introuvable, ou tu n'y as pas accès.</p>
+          <p className="m-0 text-encre-douce">Cette session est introuvable, ou tu n'y as pas accès.</p>
         )
       ) : (
         <>
@@ -104,11 +104,11 @@ function Tab({ d }: { d: SessionDocumentsPage }) {
         <h2 id="session-documents-title" className="m-0 text-2xl font-extrabold text-encre">
           Documents
         </h2>
-        <p className="m-0 mt-1 max-w-2xl text-loam-600">Les supports de cette formation. Ce qui est déposé ici, les inscrit·e·s le retrouvent dans My Semisto.</p>
+        <p className="m-0 mt-1 max-w-2xl text-texte-discret">Les supports de cette formation. Ce qui est déposé ici, les inscrit·e·s le retrouvent dans My Semisto.</p>
       </div>
 
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h3 ref={countHeading} tabIndex={-1} className="m-0 text-sm font-bold uppercase tracking-wide text-loam-600 outline-none" data-testid="documents-count">
+        <h3 ref={countHeading} tabIndex={-1} className="m-0 text-sm font-bold uppercase tracking-wide text-texte-discret outline-none" data-testid="documents-count">
           {countLabel(d.total)}
         </h3>
         {d.can_write && d.total > 0 && (
@@ -118,7 +118,7 @@ function Tab({ d }: { d: SessionDocumentsPage }) {
             aria-expanded={open}
             aria-controls={open ? "session-document-deposit" : undefined}
             onClick={() => (open ? close(false) : setOpen(true))}
-            className={`${bouton} bg-brand-600 text-white`}
+            className={boutonCreer}
             data-testid="new-document"
           >
             Ajouter des documents
@@ -130,7 +130,7 @@ function Tab({ d }: { d: SessionDocumentsPage }) {
         {announcement}
       </p>
       {error && (
-        <p key={alertKey} ref={alert} role="alert" tabIndex={-1} className="m-0 font-bold text-danger-700 focus:outline-none">
+        <p key={alertKey} ref={alert} role="alert" tabIndex={-1} className="m-0 font-bold text-alerte focus:outline-none">
           {error}
         </p>
       )}
@@ -148,12 +148,12 @@ function Tab({ d }: { d: SessionDocumentsPage }) {
       )}
 
       {d.total === 0 && !open && (
-        <div className="flex flex-col items-center gap-3 rounded-xl border border-dashed border-loam-300 px-4 py-8 text-center" data-testid="documents-empty">
-          <p className="m-0 font-bold text-loam-800">Aucun document pour cette formation</p>
+        <div className="flex flex-col items-center gap-3 rounded-xl border border-dashed border-encre/20 px-4 py-8 text-center" data-testid="documents-empty">
+          <p className="m-0 font-bold text-encre">Aucun document pour cette formation</p>
           {d.can_write && (
             <>
-              <p className="m-0 max-w-xl text-loam-600">Dépose ici les supports de cours, la liste de matériel, le plan d'accès. Les inscrit·e·s les retrouvent dans My Semisto.</p>
-              <button ref={emptyTrigger} type="button" aria-expanded={false} onClick={() => setOpen(true)} className={`${bouton} bg-brand-600 text-white`} data-testid="new-document">
+              <p className="m-0 max-w-xl text-texte-discret">Dépose ici les supports de cours, la liste de matériel, le plan d'accès. Les inscrit·e·s les retrouvent dans My Semisto.</p>
+              <button ref={emptyTrigger} type="button" aria-expanded={false} onClick={() => setOpen(true)} className={boutonCreer} data-testid="new-document">
                 Ajouter des documents
               </button>
             </>
@@ -235,7 +235,7 @@ function DepositForm({ d, onCancel, onDone }: { d: SessionDocumentsPage; onCance
 
   return (
     <section id="session-document-deposit" aria-labelledby="session-document-deposit-title" className={`${carte} p-5`}>
-      <h3 id="session-document-deposit-title" className="m-0 text-lg font-black text-brand-800">
+      <h3 id="session-document-deposit-title" className="m-0 text-lg font-black text-encre">
         Ajouter des documents
       </h3>
       <form
@@ -287,12 +287,12 @@ function DepositForm({ d, onCancel, onDone }: { d: SessionDocumentsPage; onCance
           </span>
         </label>
         {error && (
-          <p id="session-document-error" key={alertKey} role="alert" className="m-0 text-sm text-danger-700 sm:col-span-2">
+          <p id="session-document-error" key={alertKey} role="alert" className="m-0 text-sm text-alerte sm:col-span-2">
             {error}
           </p>
         )}
         {progress !== null && deposit.isPending && (
-          <p className="m-0 text-sm text-loam-600 sm:col-span-2" data-testid="document-progress">
+          <p className="m-0 text-sm text-texte-discret sm:col-span-2" data-testid="document-progress">
             Envoi : {Math.round(progress * 100)} %
           </p>
         )}
@@ -300,10 +300,10 @@ function DepositForm({ d, onCancel, onDone }: { d: SessionDocumentsPage; onCance
           {deposit.isPending ? progressAnnouncement : ""}
         </p>
         <div className="flex flex-wrap items-end gap-2 sm:col-span-2">
-          <button type="submit" aria-disabled={deposit.isPending || undefined} className={`${bouton} bg-brand-600 text-white aria-disabled:cursor-wait aria-disabled:opacity-70`}>
+          <button type="submit" aria-disabled={deposit.isPending || undefined} className={`${bouton} bg-encre text-white aria-disabled:cursor-wait aria-disabled:opacity-70`}>
             {deposit.isPending ? "Dépôt en cours…" : "Déposer"}
           </button>
-          <button type="button" onClick={onCancel} className={`${bouton} border border-loam-900/15 bg-white text-loam-700`}>
+          <button type="button" onClick={onCancel} className={`${bouton} border border-encre/14 bg-white text-encre-douce`}>
             Annuler
           </button>
         </div>
@@ -328,12 +328,12 @@ function Group({
   const titleId = `documents-${group.key}`;
   return (
     <section aria-labelledby={titleId} className={`${carte} overflow-hidden`} data-testid="documents-group">
-      <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1 border-b border-loam-100 px-4 py-3">
+      <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1 border-b border-encre/7 px-4 py-3">
         <h3 id={titleId} className="m-0 text-base font-extrabold text-encre">
           {group.title}
         </h3>
-        <span className="text-sm text-loam-600">{countLabel(group.documents.length)}</span>
-        {group.dates && <span className="text-sm text-loam-600">{group.dates}</span>}
+        <span className="text-sm text-texte-discret">{countLabel(group.documents.length)}</span>
+        {group.dates && <span className="text-sm text-texte-discret">{group.dates}</span>}
       </div>
       <ul className="m-0 list-none p-0">
         {group.documents.map((doc) => (
@@ -372,15 +372,15 @@ function Row({
   };
 
   return (
-    <li className="border-b border-loam-100 px-4 py-3 last:border-0" data-testid="document-item">
+    <li className="border-b border-encre/7 px-4 py-3 last:border-0" data-testid="document-item">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
         <div className="min-w-0 flex-1">
-          <span className="block break-words font-bold text-loam-900" data-testid="document-name">
+          <span className="block break-words font-bold text-encre" data-testid="document-name">
             {doc.name}
           </span>
-          <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-loam-600">
+          <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-texte-discret">
             <span
-              className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-bold ring-1 ring-inset ${team ? "bg-brand-50 text-brand-700 ring-brand-100" : "bg-humus-50 text-humus-700 ring-humus-200"}`}
+              className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-bold ring-1 ring-inset ${team ? "bg-tuile-lavande text-prune ring-prune/15" : "bg-tuile-ble text-ton-attention ring-ton-attention/20"}`}
               data-testid="document-origin"
             >
               {doc.origin_label}
@@ -390,7 +390,7 @@ function Row({
         </div>
         <div className="flex flex-wrap items-center gap-1">
           {doc.download_url && (
-            <a href={doc.download_url} download aria-label={`Télécharger ${doc.name}`} className={`${small} text-brand-700 underline`}>
+            <a href={doc.download_url} download aria-label={`Télécharger ${doc.name}`} className={`${small} text-prune underline`}>
               Télécharger
             </a>
           )}
@@ -408,7 +408,7 @@ function Row({
                   if (renaming) stopRenaming();
                   else if (!rename.isPending) setRenaming(true);
                 }}
-                className={`${small} text-loam-700 hover:bg-loam-50`}
+                className={`${small} text-encre-douce hover:bg-survol-liste`}
               >
                 Renommer
               </button>
@@ -417,7 +417,7 @@ function Row({
                 type="button"
                 aria-label={`Retirer ${doc.name}`}
                 onClick={() => setConfirming(true)}
-                className={`${small} text-danger-700 hover:bg-danger-50`}
+                className={`${small} text-alerte hover:bg-tuile-rose`}
               >
                 Retirer
               </button>
@@ -551,11 +551,11 @@ function RenameForm({
       <button type="submit" aria-disabled={pending || undefined} className={`${secondary} aria-disabled:cursor-wait aria-disabled:opacity-70`}>
         {pending ? "En cours…" : "Renommer"}
       </button>
-      <button type="button" onClick={onCancel} className={`${bouton} text-loam-700`}>
+      <button type="button" onClick={onCancel} className={`${bouton} text-encre-douce`}>
         Annuler
       </button>
       {error && (
-        <p id={errorId} key={alertKey} role="alert" className="m-0 w-full text-sm text-danger-700">
+        <p id={errorId} key={alertKey} role="alert" className="m-0 w-full text-sm text-alerte">
           {error}
         </p>
       )}

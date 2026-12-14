@@ -53,19 +53,19 @@ export function ModelesDeListe() {
   return (
     <div className="flex max-w-[960px] flex-col gap-5 pb-10">
       <nav aria-label="Fil d'Ariane" className="flex flex-wrap items-center gap-x-2 text-sm">
-        <Link to={valide ? `/projets/${id}/taches` : "/projets"} className={`inline-flex min-h-11 items-center gap-1 font-bold text-brand-700 no-underline hover:underline ${focus}`}>
+        <Link to={valide ? `/projets/${id}/taches` : "/projets"} className={`inline-flex min-h-11 items-center gap-1 font-bold text-prune no-underline hover:underline ${focus}`}>
           <span aria-hidden="true">←</span>
           {donnees ? donnees.todoset.title : "Tâches"}
         </Link>
-        {donnees && <span className="min-w-0 text-loam-600 [overflow-wrap:anywhere]">{donnees.projet.name}</span>}
+        {donnees && <span className="min-w-0 text-texte-discret [overflow-wrap:anywhere]">{donnees.projet.name}</span>}
       </nav>
-      <h1 ref={titre} tabIndex={-1} className="m-0 text-2xl font-black text-brand-600 focus:outline-none">
+      <h1 ref={titre} tabIndex={-1} className="m-0 text-2xl font-black text-encre focus:outline-none">
         {introuvable ? "Modèles introuvables" : "Modèles de listes de tâches"}
       </h1>
       {introuvable ? (
-        <p className="m-0 text-loam-700">
+        <p className="m-0 text-encre-douce">
           Ce projet est introuvable, ou tu n'y as pas accès.{" "}
-          <Link to="/projets" className={`font-bold text-brand-700 underline ${focus}`}>
+          <Link to="/projets" className={`font-bold text-prune underline ${focus}`}>
             Voir mes projets
           </Link>
         </p>
@@ -73,70 +73,70 @@ export function ModelesDeListe() {
         requete.isError ? (
           <div role="alert" className="flex flex-wrap items-center gap-3">
             <p className="m-0">Impossible de charger les modèles.</p>
-            <button type="button" onClick={() => void requete.refetch().finally(() => titre.current?.focus())} className={`${bouton} bg-brand-600 text-white`}>
+            <button type="button" onClick={() => void requete.refetch().finally(() => titre.current?.focus())} className={`${bouton} bg-encre text-white`}>
               Réessayer
             </button>
           </div>
         ) : (
-          <p role="status" className="m-0 text-loam-500">
+          <p role="status" className="m-0 text-texte-discret">
             Chargement des modèles…
           </p>
         )
       ) : donnees.read_only ? (
-        <p className="m-0 text-loam-700">{READ_ONLY}</p>
+        <p className="m-0 text-encre-douce">{READ_ONLY}</p>
       ) : donnees.todolist_templates.length === 0 ? (
         <div className="flex flex-col gap-2" data-testid="template-copy-blank">
-          <p className="m-0 max-w-xl text-loam-700">
+          <p className="m-0 max-w-xl text-encre-douce">
             Tu refais souvent les mêmes tâches ? Un modèle de liste les range une fois pour toutes, et tu le déposes dans n'importe quel projet.
           </p>
           {donnees.can_manage &&
             (me.data?.current_hub?.id === donnees.projet.hub_id ? (
-              <Link to="/hub/reglages/modeles-listes" className={`inline-flex min-h-11 items-center self-start font-bold text-brand-700 underline ${focus}`}>
+              <Link to="/hub/reglages/modeles-listes" className={`inline-flex min-h-11 items-center self-start font-bold text-prune underline ${focus}`}>
                 Créer un modèle dans les réglages du hub
               </Link>
             ) : (
-              <p className="m-0 max-w-xl text-sm text-loam-600">
+              <p className="m-0 max-w-xl text-sm text-texte-discret">
                 Les modèles se créent dans les réglages du hub du projet, après être passé sur ce hub.
               </p>
             ))}
         </div>
       ) : (
         <>
-          <p className="m-0 text-sm text-loam-700">Choisis un modèle : il dépose une liste, avec ses tâches dans l'ordre.</p>
+          <p className="m-0 text-sm text-encre-douce">Choisis un modèle : il dépose une liste, avec ses tâches dans l'ordre.</p>
           <div className="flex flex-wrap items-center gap-2">
             <label htmlFor="modele-ancrage" className={etiquette}>
               Date d'ancrage
             </label>
             <input id="modele-ancrage" type="date" value={ancrage} onChange={(e) => setAncrage(e.target.value)} aria-describedby="modele-ancrage-aide" className={`${champ} w-auto`} />
-            <span id="modele-ancrage-aide" className="text-xs text-loam-600">
+            <span id="modele-ancrage-aide" className="text-xs text-texte-discret">
               Les échéances « J-7 », « J+30 » se calent sur cette date.
             </span>
           </div>
           {erreur && (
-            <p role="alert" className="m-0 text-sm font-bold text-red-700">
+            <p role="alert" className="m-0 text-sm font-bold text-alerte">
               {erreur}
             </p>
           )}
           <ul className="m-0 grid list-none gap-4 p-0 sm:grid-cols-2 lg:grid-cols-3">
             {donnees.todolist_templates.map((m) => (
               <li key={m.id} className={`${carte} flex flex-col`}>
-                <h2 className="m-0 text-base font-bold text-loam-900">{m.name}</h2>
-                <p className="m-0 mt-1 text-xs text-loam-600">{m.tasks === 0 ? "Aucune tâche" : m.tasks === 1 ? "1 tâche" : `${m.tasks} tâches`}</p>
-                <ul className="m-0 mt-2 flex list-none flex-col gap-0.5 p-0 text-sm text-loam-700">
+                <h2 className="m-0 text-base font-bold text-encre">{m.name}</h2>
+                <p className="m-0 mt-1 text-xs text-texte-discret">{m.tasks === 0 ? "Aucune tâche" : m.tasks === 1 ? "1 tâche" : `${m.tasks} tâches`}</p>
+                <ul className="m-0 mt-2 flex list-none flex-col gap-0.5 p-0 text-sm text-encre-douce">
                   {m.items.map((i, n) => (
                     <li key={n} className="truncate">
                       · {i.title}
-                      {i.offset && <span className="ml-1 text-xs text-loam-600">{i.offset}</span>}
+                      {i.offset && <span className="ml-1 text-xs text-texte-discret">{i.offset}</span>}
                     </li>
                   ))}
-                  {m.tasks > m.items.length && <li className="text-loam-600">…</li>}
+                  {m.tasks > m.items.length && <li className="text-texte-discret">…</li>}
                 </ul>
                 <button
                   type="button"
                   onClick={() => poser(m)}
                   aria-disabled={utiliser.isPending || undefined}
                   aria-label={`Utiliser ce modèle : ${m.name}`}
-                  className={`${bouton} mt-3 self-start bg-brand-600 text-white aria-disabled:opacity-60`}
+                  className={`${bouton} mt-3 self-start bg-encre text-white aria-disabled:opacity-60`}
                 >
                   {utiliser.isPending && choisi === m.id ? "Dépose…" : "Utiliser ce modèle"}
                 </button>

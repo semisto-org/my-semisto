@@ -6,6 +6,7 @@ import { useCreerDossier, useMesDossiers, useOrdonnerDossiers, useRanger, type D
 import { ilYa } from "../lib/dates";
 import { Avatar } from "../ui/Avatar";
 import { ListeCherchable } from "../ui/ListeCherchable";
+import { SegmentedControl } from "../ui/Champs";
 import { useAnnonceDArrivee } from "./projet/annonceDArrivee";
 import { ALire } from "./projet/ALire";
 import { BandeauQG, DepuisUnModele, MisEnAvant, PersonnesActives, RecemmentVisites } from "./projet/BandeauxAccueil";
@@ -19,10 +20,13 @@ import { GoutteDeTeinte } from "./projet/Teinte";
 // Pas de fil d'Ariane (page principale), pas de compte à côté des titres.
 
 const bouton =
-  "inline-flex min-h-11 items-center justify-center rounded-lg px-3 text-[15px] font-bold focus-visible:outline-2 focus-visible:outline-brand-600";
-const discret = "m-0 text-sm text-loam-600";
+  "inline-flex min-h-11 items-center justify-center rounded-full px-3 text-[15px] font-bold focus-visible:outline-2 focus-visible:outline-prune";
+// The create gesture keeps the 8 px radius of the design system (DESIGN.md, Button variant="create"), not the pill.
+const boutonCreer =
+  "inline-flex min-h-11 items-center justify-center rounded-icone px-4 text-bouton font-bold focus-visible:outline-2 focus-visible:outline-prune md:min-h-[29px]";
+const discret = "m-0 text-sm text-texte-discret";
 const raccourci =
-  "inline-flex min-h-11 items-center rounded-full px-3 text-sm font-medium text-loam-700 no-underline hover:bg-white hover:text-brand-700 focus-visible:outline-2 focus-visible:outline-brand-600";
+  "inline-flex min-h-11 items-center rounded-full px-3 text-sm font-medium text-encre-douce no-underline hover:bg-white hover:text-encre focus-visible:outline-2 focus-visible:outline-prune";
 
 const plat = (s: string) => s.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
 
@@ -220,7 +224,7 @@ export function Projets() {
   return (
     <div className="flex max-w-[1280px] flex-col gap-5 pb-10">
       <header className="flex flex-wrap items-center justify-between gap-3">
-        <h1 ref={titre} tabIndex={-1} className="m-0 text-[clamp(2rem,6vw,2.9rem)] font-black leading-tight text-brand-600 focus:outline-none">
+        <h1 ref={titre} tabIndex={-1} className="m-0 text-[clamp(2rem,6vw,2.9rem)] font-black leading-tight text-encre focus:outline-none">
           Projets
         </h1>
         <div className="flex flex-wrap items-center gap-2">
@@ -231,12 +235,12 @@ export function Projets() {
               aria-expanded={dossierOuvert}
               aria-controls="nouveau-dossier"
               onClick={() => setDossierOuvert((o) => !o)}
-              className={`${bouton} gap-2 border border-loam-900/20 bg-white px-4 text-loam-800`}
+              className={`${boutonCreer} gap-2 border border-encre/14 bg-white text-encre`}
             >
               <span aria-hidden="true">+</span>Nouveau dossier
             </button>
           )}
-          <Link to="/projets/nouveau" className={`${bouton} gap-2 bg-brand-600 px-4 text-white no-underline`}>
+          <Link to="/projets/nouveau" className={`${boutonCreer} gap-2 bg-vert-action text-white no-underline hover:bg-vert-action-fort`}>
             <span aria-hidden="true">+</span>Nouveau projet
           </Link>
           <GoutteDeTeinte onAnnonce={setAnnonce} />
@@ -276,24 +280,15 @@ export function Projets() {
       </p>
 
       <div className="flex flex-wrap items-center gap-3">
-        <div role="group" aria-label="Projets affichés" className="flex gap-1 rounded-xl bg-loam-100 p-1">
-          {(
-            [
-              ["miens", "Mes projets"],
-              ["tous", "Tous les projets"],
-            ] as [VueProjets, string][]
-          ).map(([v, libelle]) => (
-            <button
-              key={v}
-              type="button"
-              aria-pressed={vue === v}
-              onClick={() => choisirVue(v)}
-              className={`${bouton} min-h-10 ${vue === v ? "bg-white text-brand-800 shadow-sm" : "text-loam-600 hover:text-brand-800"}`}
-            >
-              {libelle}
-            </button>
-          ))}
-        </div>
+        <SegmentedControl<VueProjets>
+          label="Projets affichés"
+          valeur={vue}
+          onChange={choisirVue}
+          choix={[
+            { valeur: "miens", libelle: "Mes projets" },
+            { valeur: "tous", libelle: "Tous les projets" },
+          ]}
+        />
         <label className="flex min-w-0 flex-1 basis-56 items-center">
           <span className="sr-only">Chercher un projet</span>
           <input
@@ -301,14 +296,14 @@ export function Projets() {
             value={recherche}
             onChange={(e) => (setRecherche(e.target.value), setAnnonce(""))}
             placeholder="Chercher un projet"
-            className="min-h-11 w-full rounded-lg border border-loam-900/15 bg-white px-3 text-[15px] text-loam-900 placeholder:text-loam-500 focus-visible:outline-2 focus-visible:outline-brand-600"
+            className="min-h-11 w-full rounded-lg border border-filet-champ bg-white px-3 text-[15px] text-encre placeholder:text-texte-discret focus-visible:outline-2 focus-visible:outline-prune"
           />
         </label>
       </div>
 
       {plusieursHubs && donnees && (
         <div role="group" aria-label="Hubs affichés" className="flex flex-wrap items-center gap-2">
-          <span className="text-sm font-bold text-loam-600">Hubs</span>
+          <span className="text-sm font-bold text-texte-discret">Hubs</span>
           {donnees.hubs.map((h) => {
             const allume = !hubsEteints.has(h.id);
             return (
@@ -317,16 +312,16 @@ export function Projets() {
                 type="button"
                 aria-pressed={allume}
                 onClick={() => setHubsEteints((s) => bascule(s, h.id))}
-                className={`inline-flex min-h-11 items-center gap-2 rounded-full border px-3 text-sm font-bold focus-visible:outline-2 focus-visible:outline-brand-600 ${allume ? "border-loam-900/15 bg-white text-loam-800" : "border-dashed border-loam-400 bg-transparent text-loam-600 line-through"}`}
+                className={`inline-flex min-h-11 items-center gap-2 rounded-full border px-3 text-sm font-bold focus-visible:outline-2 focus-visible:outline-prune ${allume ? "border-encre/14 bg-white text-encre" : "border-dashed border-filet-champ bg-transparent text-texte-discret line-through"}`}
               >
                 {h.name}
               </button>
             );
           })}
           {filtre && (
-            <span className="text-sm text-loam-700">
+            <span className="text-sm text-encre-douce">
               Vue filtrée.{" "}
-              <button type="button" className="min-h-11 font-bold underline focus-visible:outline-2 focus-visible:outline-brand-600" onClick={() => setHubsEteints(new Set())}>
+              <button type="button" className="min-h-11 font-bold underline focus-visible:outline-2 focus-visible:outline-prune" onClick={() => setHubsEteints(new Set())}>
                 Tout afficher
               </button>
             </span>
@@ -344,7 +339,7 @@ export function Projets() {
 
       {dossiers.length > 0 && (
         <section aria-labelledby="t-dossiers" className="flex flex-col gap-3">
-          <h2 id="t-dossiers" className="m-0 text-xl font-black text-brand-800">
+          <h2 id="t-dossiers" className="m-0 text-xl font-black text-encre">
             Dossiers
           </h2>
           <ul className="m-0 flex list-none flex-wrap gap-3 p-0" data-testid="home-folders">
@@ -370,7 +365,7 @@ export function Projets() {
                         aria-label={`Avancer le dossier ${f.name}`}
                         aria-disabled={ordonner.isPending || rang === 0 || undefined}
                         onClick={() => deplacerDossier(f, "avant")}
-                        className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg border border-loam-900/15 bg-white text-loam-700 focus-visible:outline-2 focus-visible:outline-brand-600 aria-disabled:opacity-40"
+                        className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg border border-encre/14 bg-white text-encre-douce focus-visible:outline-2 focus-visible:outline-prune aria-disabled:opacity-40"
                       >
                         <span aria-hidden="true">←</span>
                       </button>
@@ -380,7 +375,7 @@ export function Projets() {
                         aria-label={`Reculer le dossier ${f.name}`}
                         aria-disabled={ordonner.isPending || rang === duHub.length - 1 || undefined}
                         onClick={() => deplacerDossier(f, "apres")}
-                        className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg border border-loam-900/15 bg-white text-loam-700 focus-visible:outline-2 focus-visible:outline-brand-600 aria-disabled:opacity-40"
+                        className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg border border-encre/14 bg-white text-encre-douce focus-visible:outline-2 focus-visible:outline-prune aria-disabled:opacity-40"
                       >
                         <span aria-hidden="true">→</span>
                       </button>
@@ -402,7 +397,7 @@ export function Projets() {
                 rangerDans(glisse, null, false);
                 setGlisse(null);
               }}
-              className="rounded-xl border-2 border-dashed border-loam-400 bg-loam-50 px-4 py-3 text-sm font-bold text-loam-700"
+              className="rounded-xl border-2 border-dashed border-filet-champ bg-fond-vide px-4 py-3 text-sm font-bold text-encre-douce"
             >
               Sans dossier : lâche ici pour sortir {glisse.name} de son dossier.
             </div>
@@ -411,13 +406,13 @@ export function Projets() {
       )}
 
       {requete.isPending ? (
-        <p role="status" className="text-loam-500">
+        <p role="status" className="text-texte-discret">
           Chargement des projets…
         </p>
       ) : requete.isError ? (
         <div role="alert" className="flex flex-wrap items-center gap-3">
           <p className="m-0">Impossible de charger les projets.</p>
-          <button type="button" onClick={() => void requete.refetch().finally(() => titre.current?.focus())} className={`${bouton} bg-brand-600 px-4 text-white`}>
+          <button type="button" onClick={() => void requete.refetch().finally(() => titre.current?.focus())} className={`${bouton} bg-encre px-4 text-white`}>
             Réessayer
           </button>
         </div>
@@ -441,7 +436,7 @@ export function Projets() {
           )}
           {archives.length > 0 && (
             <details className="group">
-              <summary className="inline-flex min-h-11 cursor-pointer items-center gap-2 font-bold text-brand-700 focus-visible:outline-2 focus-visible:outline-brand-600">
+              <summary className="inline-flex min-h-11 cursor-pointer items-center gap-2 font-bold text-prune focus-visible:outline-2 focus-visible:outline-prune">
                 <span aria-hidden="true" className="transition-transform group-open:rotate-90">›</span>
                 Projets archivés
               </summary>
@@ -449,7 +444,7 @@ export function Projets() {
                 <ul className="m-0 mb-2 flex list-none flex-wrap gap-x-4 p-0">
                   {hubsDesArchives.map((h) => (
                     <li key={h.id}>
-                      <Link to={`/projets/archives?hub=${h.id}`} className="inline-flex min-h-11 items-center text-sm font-bold text-brand-700 underline focus-visible:outline-2 focus-visible:outline-brand-600">
+                      <Link to={`/projets/archives?hub=${h.id}`} className="inline-flex min-h-11 items-center text-sm font-bold text-prune underline focus-visible:outline-2 focus-visible:outline-prune">
                         Gérer les projets archivés{plusieursHubs ? ` (${h.name})` : ""}
                       </Link>
                     </li>
@@ -488,10 +483,10 @@ function GroupesAnnuaire({ projets, dossiers, types, nomDuHub, commun }: { proje
     <>
       {groupes.map((g) => (
         <section key={g.cle} aria-labelledby={`t-${g.cle}`} data-testid="annuaire-groupe" data-group={g.cle} className="flex flex-col gap-3">
-          <h2 id={`t-${g.cle}`} className="m-0 flex items-center gap-2 text-xl font-black text-brand-800">
+          <h2 id={`t-${g.cle}`} className="m-0 flex items-center gap-2 text-xl font-black text-encre">
             {g.icone && <span aria-hidden="true">{g.icone}</span>}
             {g.titre}
-            <span className="text-sm font-normal text-loam-600">({g.projets.length})</span>
+            <span className="text-sm font-normal text-texte-discret">({g.projets.length})</span>
           </h2>
           <Grille projets={g.projets} {...commun} />
         </section>
@@ -501,21 +496,21 @@ function GroupesAnnuaire({ projets, dossiers, types, nomDuHub, commun }: { proje
 }
 
 function Vide({ vue, recherche, voirTous }: { vue: VueProjets; recherche: string; voirTous: () => void }) {
-  if (recherche) return <p className="m-0 text-loam-700">Aucun projet ne correspond à « {recherche} ».</p>;
-  if (vue === "tous") return <p className="m-0 text-loam-700">Aucun projet à afficher.</p>;
+  if (recherche) return <p className="m-0 text-encre-douce">Aucun projet ne correspond à « {recherche} ».</p>;
+  if (vue === "tous") return <p className="m-0 text-encre-douce">Aucun projet à afficher.</p>;
   // L'état vide de l'accueil v1 : la phrase chaleureuse du design et son geste (« Nouveau projet »), plus la porte
   // vers « Tous les projets », où l'on voit ce que le hub ouvre à chacun.
   return (
-    <div data-testid="home-empty" className="flex flex-col items-start gap-3 rounded-2xl border border-loam-900/10 bg-white p-6">
-      <p className="m-0 text-lg font-bold text-loam-900">Tu ne fais encore partie d'aucun projet.</p>
-      <p className="m-0 max-w-prose text-loam-700">
+    <div data-testid="home-empty" className="flex flex-col items-start gap-3 rounded-2xl border border-encre/10 bg-white p-6">
+      <p className="m-0 text-lg font-bold text-encre">Tu ne fais encore partie d'aucun projet.</p>
+      <p className="m-0 max-w-prose text-encre-douce">
         Un projet, c'est là que vit le travail d'un chantier, d'une formation ou d'une saison. Crée le premier et invite ton monde.
       </p>
       <div className="flex flex-wrap items-center gap-3">
-        <Link to="/projets/nouveau" className={`${bouton} gap-2 bg-brand-600 px-4 text-white no-underline`}>
+        <Link to="/projets/nouveau" className={`${boutonCreer} gap-2 bg-vert-action text-white no-underline hover:bg-vert-action-fort`}>
           <span aria-hidden="true">+</span>Nouveau projet
         </Link>
-        <button type="button" onClick={voirTous} className={`${bouton} border border-loam-900/15 bg-white text-brand-700`}>
+        <button type="button" onClick={voirTous} className={`${bouton} border border-encre/14 bg-white text-prune`}>
           Voir tous les projets
         </button>
       </div>
@@ -541,14 +536,14 @@ function CarteDossier({ dossier: f, hub, cible, onDepose }: { dossier: DossierLi
         e.preventDefault();
         onDepose();
       }}
-      className={`flex min-h-11 min-w-[190px] items-center gap-3 rounded-xl border bg-white px-4 py-3 no-underline shadow-sm hover:border-loam-900/25 focus-visible:outline-2 focus-visible:outline-brand-600 ${cible ? "border-dashed border-brand-600" : "border-loam-900/10"}`}
+      className={`flex min-h-11 min-w-[190px] items-center gap-3 rounded-xl border bg-white px-4 py-3 no-underline shadow-sm hover:border-encre/25 focus-visible:outline-2 focus-visible:outline-prune ${cible ? "border-dashed border-prune" : "border-encre/10"}`}
     >
       <span aria-hidden="true" className="flex size-9 flex-none items-center justify-center rounded-lg text-lg text-white" style={{ background: f.color }}>
         {f.icon ?? "▤"}
       </span>
       <span className="min-w-0">
-        <span className="block break-words text-sm font-bold text-loam-900 [overflow-wrap:anywhere]">{f.name}</span>
-        <span className="block text-xs text-loam-600">
+        <span className="block break-words text-sm font-bold text-encre [overflow-wrap:anywhere]">{f.name}</span>
+        <span className="block text-xs text-texte-discret">
           {f.projets_total} projet{f.projets_total > 1 ? "s" : ""}
           {hub ? ` · ${hub}` : ""}
         </span>
@@ -599,12 +594,12 @@ function NouveauDossier({ hubs, onFini, onAnnuler }: { hubs: { id: number; name:
           onAnnuler();
         }
       }}
-      className="flex max-w-xl flex-col gap-4 rounded-2xl border border-loam-200 bg-white p-4 shadow-sm"
+      className="flex max-w-xl flex-col gap-4 rounded-2xl border border-encre/10 bg-white p-4 shadow-sm"
     >
       {hubs.length > 1 && (
         <ListeCherchable
           etiquette="Hub du dossier"
-          etiquetteVisible="text-sm font-bold text-loam-800"
+          etiquetteVisible="text-sm font-bold text-encre"
           options={hubs.map((h) => ({ valeur: String(h.id), libelle: h.name }))}
           valeur={hub}
           onChoisir={setHub}
@@ -612,7 +607,7 @@ function NouveauDossier({ hubs, onFini, onAnnuler }: { hubs: { id: number; name:
       )}
       <div className="flex flex-wrap items-start gap-4">
         <div className="flex min-w-0 flex-1 basis-56 flex-col gap-1">
-          <label htmlFor="nouveau-dossier-nom" className="text-sm font-bold text-loam-800">
+          <label htmlFor="nouveau-dossier-nom" className="text-sm font-bold text-encre">
             Nom du dossier
           </label>
           <input
@@ -625,16 +620,16 @@ function NouveauDossier({ hubs, onFini, onAnnuler }: { hubs: { id: number; name:
             aria-invalid={erreur ? true : undefined}
             aria-describedby={erreur ? "nouveau-dossier-erreur" : undefined}
             onChange={(e) => setNom(e.target.value)}
-            className="min-h-11 w-full min-w-0 rounded-lg border border-loam-400 bg-white px-3 text-base text-loam-900 focus-visible:outline-2 focus-visible:outline-brand-600 sm:text-[15px]"
+            className="min-h-11 w-full min-w-0 rounded-lg border border-filet-champ bg-white px-3 text-base text-encre focus-visible:outline-2 focus-visible:outline-prune sm:text-[15px]"
           />
           {erreur && (
-            <p key={nErreur} id="nouveau-dossier-erreur" role="alert" className="m-0 text-sm font-bold text-red-700">
+            <p key={nErreur} id="nouveau-dossier-erreur" role="alert" className="m-0 text-sm font-bold text-alerte">
               {erreur}
             </p>
           )}
         </div>
         <div className="flex flex-col gap-1">
-          <label htmlFor="nouveau-dossier-icone" className="text-sm font-bold text-loam-800">
+          <label htmlFor="nouveau-dossier-icone" className="text-sm font-bold text-encre">
             Icône du dossier (emoji)
           </label>
           <input
@@ -645,15 +640,15 @@ function NouveauDossier({ hubs, onFini, onAnnuler }: { hubs: { id: number; name:
             placeholder="🌱"
             autoComplete="off"
             onChange={(e) => setIcone(e.target.value)}
-            className="min-h-11 w-28 rounded-lg border border-loam-400 bg-white px-3 text-center text-base text-loam-900 focus-visible:outline-2 focus-visible:outline-brand-600 sm:text-[15px]"
+            className="min-h-11 w-28 rounded-lg border border-filet-champ bg-white px-3 text-center text-base text-encre focus-visible:outline-2 focus-visible:outline-prune sm:text-[15px]"
           />
         </div>
       </div>
       <div className="flex flex-wrap items-center gap-2">
-        <button type="submit" aria-disabled={creer.isPending || undefined} className={`${bouton} bg-brand-600 px-4 text-white aria-disabled:cursor-wait aria-disabled:opacity-70`}>
+        <button type="submit" aria-disabled={creer.isPending || undefined} className={`${bouton} bg-encre px-4 text-white aria-disabled:cursor-wait aria-disabled:opacity-70`}>
           {creer.isPending ? "Création…" : "Créer le dossier"}
         </button>
-        <button type="button" onClick={onAnnuler} className={`${bouton} border border-loam-900/15 bg-white px-4 text-loam-700`}>
+        <button type="button" onClick={onAnnuler} className={`${bouton} border border-encre/14 bg-white px-4 text-encre-douce`}>
           Annuler
         </button>
       </div>
@@ -684,7 +679,7 @@ export type Commun = {
 function Groupe({ id, titre, projets, ...commun }: { id: string; titre: string; projets: Projet[] } & Commun) {
   return (
     <section aria-labelledby={id} className="flex flex-col gap-3">
-      <h2 id={id} className="m-0 text-xl font-black text-brand-800">
+      <h2 id={id} className="m-0 text-xl font-black text-encre">
         {titre}
       </h2>
       <Grille projets={projets} {...commun} />
@@ -718,18 +713,18 @@ function Carte({ p, nomDuHub, vue, basculerEpingle, occupe, rangement }: { p: Pr
         rangement?.glisser(p);
       } : undefined}
       onDragEnd={rangeable ? () => rangement?.glisser(null) : undefined}
-      className="relative flex flex-col overflow-hidden rounded-2xl border border-loam-900/10 bg-white shadow-sm">
+      className="relative flex flex-col overflow-hidden rounded-2xl border border-encre/10 bg-white shadow-sm">
       <span aria-hidden="true" className="block h-1.5 w-full" style={{ background: couleur }} />
       <div className="flex flex-1 flex-col gap-3 px-5 pb-4 pt-4">
         <div className="flex items-start gap-3">
           <div className="min-w-0 flex-1">
             <h3 className="m-0 text-base font-bold leading-snug">
-              <Link to={`/projets/${p.id}`} className="text-loam-900 no-underline after:absolute after:inset-0 after:rounded-2xl after:content-[''] hover:underline focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-brand-600">
+              <Link to={`/projets/${p.id}`} className="text-encre no-underline after:absolute after:inset-0 after:rounded-2xl after:content-[''] hover:underline focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-prune">
                 {p.name}
               </Link>
               {p.nouveau && (
                 <>
-                  <span aria-hidden="true" title="Du nouveau depuis ta dernière visite" className="ml-2 inline-block h-2.5 w-2.5 rounded-full bg-humus-600 align-middle" />
+                  <span aria-hidden="true" title="Du nouveau depuis ta dernière visite" className="ml-2 inline-block h-2.5 w-2.5 rounded-full bg-point-miel ring-[1.5px] ring-encre align-middle" />
                   <span className="sr-only"> (du nouveau depuis ta dernière visite)</span>
                 </>
               )}
@@ -745,16 +740,16 @@ function Carte({ p, nomDuHub, vue, basculerEpingle, occupe, rangement }: { p: Pr
               aria-disabled={occupe}
               data-etoile={p.id}
               onClick={() => basculerEpingle(p)}
-              className="relative z-10 inline-flex h-11 w-11 flex-none items-center justify-center rounded-lg text-xl text-loam-600 hover:bg-loam-100 focus-visible:outline-2 focus-visible:outline-brand-600 aria-disabled:cursor-wait"
+              className="relative z-10 inline-flex h-11 w-11 flex-none items-center justify-center rounded-lg text-xl text-texte-discret hover:bg-survol-liste focus-visible:outline-2 focus-visible:outline-prune aria-disabled:cursor-wait"
             >
-              <span aria-hidden="true" className={p.starred ? "text-humus-600" : ""}>
+              <span aria-hidden="true" className={p.starred ? "text-ton-attention" : ""}>
                 {p.starred ? "★" : "☆"}
               </span>
             </button>
           )}
         </div>
 
-        {p.resume && <p className="m-0 line-clamp-2 text-sm text-loam-700">{p.resume}</p>}
+        {p.resume && <p className="m-0 line-clamp-2 text-sm text-encre-douce">{p.resume}</p>}
 
         {rangement && rangeable && (
           <div className="relative z-10 flex flex-col items-start gap-2">
@@ -764,7 +759,7 @@ function Carte({ p, nomDuHub, vue, basculerEpingle, occupe, rangement }: { p: Pr
               aria-expanded={rangement.ouvert === p.id}
               aria-label={`Ranger ${p.name} dans un dossier`}
               onClick={() => (rangement.ouvert === p.id ? rangement.fermer(p.id) : rangement.ouvrir(p.id))}
-              className="inline-flex min-h-11 items-center rounded-lg border border-loam-900/15 bg-white px-3 text-sm font-bold text-loam-800 focus-visible:outline-2 focus-visible:outline-brand-600"
+              className="inline-flex min-h-11 items-center rounded-full border border-encre/14 bg-white px-3 text-sm font-bold text-encre focus-visible:outline-2 focus-visible:outline-prune"
             >
               Ranger dans…
             </button>
@@ -774,17 +769,17 @@ function Carte({ p, nomDuHub, vue, basculerEpingle, occupe, rangement }: { p: Pr
 
         {(hub || p.read_only || p.archived || (vue === "tous" && (p.member || p.ouvert))) && (
           <p className="m-0 flex flex-wrap gap-2">
-            {vue === "tous" && p.member && <span className="rounded-full bg-feuille-500/15 px-2 py-0.5 text-xs font-bold text-feuille-700">Membre</span>}
-            {hub && <span className="rounded-full bg-loam-100 px-2 py-0.5 text-xs font-bold text-loam-700">{hub}</span>}
-            {vue === "tous" && !p.member && !p.archived && p.ouvert && <span className="rounded-full bg-humus-100 px-2 py-0.5 text-xs font-bold text-humus-700">Ouvert à tous</span>}
-            {p.read_only && <span className="rounded-full bg-humus-100 px-2 py-0.5 text-xs font-bold text-humus-700">Lecture seule</span>}
-            {p.archived && <span className="rounded-full bg-loam-100 px-2 py-0.5 text-xs font-bold text-loam-700">Archivé</span>}
+            {vue === "tous" && p.member && <span className="rounded-full bg-tuile-pousse px-2 py-0.5 text-xs font-bold text-ton-succes">Membre</span>}
+            {hub && <span className="rounded-full bg-tuile-lavande px-2 py-0.5 text-xs font-bold text-encre-douce">{hub}</span>}
+            {vue === "tous" && !p.member && !p.archived && p.ouvert && <span className="rounded-full bg-tuile-ble px-2 py-0.5 text-xs font-bold text-ton-attention">Ouvert à tous</span>}
+            {p.read_only && <span className="rounded-full bg-tuile-ble px-2 py-0.5 text-xs font-bold text-ton-attention">Lecture seule</span>}
+            {p.archived && <span className="rounded-full bg-tuile-lavande px-2 py-0.5 text-xs font-bold text-encre-douce">Archivé</span>}
           </p>
         )}
 
-        <div className="mt-auto flex items-center justify-between gap-3 border-t border-loam-900/10 pt-3">
+        <div className="mt-auto flex items-center justify-between gap-3 border-t border-encre/10 pt-3">
           <Visages p={p} />
-          <span className="flex-none text-xs text-loam-600">A bougé {ilYa(p.derniere_activite)}</span>
+          <span className="flex-none text-xs text-texte-discret">A bougé {ilYa(p.derniere_activite)}</span>
         </div>
       </div>
     </li>
@@ -809,11 +804,11 @@ function PanneauRangement({ p, dossiers, rangement }: { p: Projet; dossiers: Dos
           rangement.fermer(p.id);
         }
       }}
-      className="flex w-full flex-col gap-2 rounded-xl border border-loam-200 bg-loam-50 p-3"
+      className="flex w-full flex-col gap-2 rounded-xl border border-encre/10 bg-fond-vide p-3"
     >
       <ListeCherchable
         etiquette="Dossier"
-        etiquetteVisible="text-sm font-bold text-loam-800"
+        etiquetteVisible="text-sm font-bold text-encre"
         options={options}
         valeur={p.folder_id === null ? "" : String(p.folder_id)}
         inputId={champ}
@@ -825,14 +820,14 @@ function PanneauRangement({ p, dossiers, rangement }: { p: Projet; dossiers: Dos
         }}
       />
       {erreur && (
-        <p key={erreur.n} id={idErreur} role="alert" className="m-0 text-sm font-bold text-red-700">
+        <p key={erreur.n} id={idErreur} role="alert" className="m-0 text-sm font-bold text-alerte">
           {erreur.texte}
         </p>
       )}
       <button
         type="button"
         onClick={() => rangement.fermer(p.id)}
-        className="inline-flex min-h-11 items-center self-start rounded-lg px-3 text-sm font-bold text-loam-700 underline focus-visible:outline-2 focus-visible:outline-brand-600"
+        className="inline-flex min-h-11 items-center self-start rounded-lg px-3 text-sm font-bold text-encre-douce underline focus-visible:outline-2 focus-visible:outline-prune"
       >
         Fermer
       </button>
@@ -841,7 +836,7 @@ function PanneauRangement({ p, dossiers, rangement }: { p: Projet; dossiers: Dos
 }
 
 function Visages({ p }: { p: Projet }) {
-  if (p.membres_total === 0) return <span className="text-xs text-loam-600">Personne pour l'instant</span>;
+  if (p.membres_total === 0) return <span className="text-xs text-texte-discret">Personne pour l'instant</span>;
   const reste = p.membres_total - p.membres.length;
   const noms = p.membres.map((m) => m.name).join(", ");
   const libelle = reste > 0 ? `${noms} et ${reste} autre${reste > 1 ? "s" : ""}` : noms;
@@ -851,7 +846,7 @@ function Visages({ p }: { p: Projet }) {
         <Avatar key={m.id} name={m.name} size={26} />
       ))}
       {reste > 0 && (
-        <span className="inline-flex h-[26px] min-w-[26px] items-center justify-center rounded-full bg-loam-100 px-1 text-xs font-bold text-loam-700 ring-2 ring-white">
+        <span className="inline-flex h-[26px] min-w-[26px] items-center justify-center rounded-full bg-tuile-lavande px-1 text-xs font-bold text-encre-douce ring-2 ring-white">
           +{reste}
         </span>
       )}

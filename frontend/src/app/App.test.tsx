@@ -35,6 +35,20 @@ describe("App", () => {
     expect(screen.getAllByRole("link", { name: "Recherche" })[0]?.getAttribute("href")).toBe("/recherche");
   });
 
+  it("the rail avatar ring is white, and bourgeon on the account pages", async () => {
+    // Only /me answers: the account page then shows its own error, and the shell stays.
+    vi.stubGlobal("fetch", vi.fn().mockImplementation((url: string) =>
+      Promise.resolve(String(url).endsWith("/me") ? new Response(JSON.stringify(ME), { status: 200 }) : new Response("{}", { status: 404 })),
+    ));
+    const router = renderAt("/nulle-part");
+    const ring = await screen.findByTestId("rail-avatar-ring");
+    expect(ring.className).toContain("border-white");
+    expect(ring.className).not.toContain("border-bourgeon");
+    await act(() => router.navigate("/account"));
+    await waitFor(() => expect(screen.getByTestId("rail-avatar-ring").className).toContain("border-bourgeon"));
+    expect(screen.getByTestId("rail-avatar-ring").className).not.toContain("border-white");
+  });
+
   it("dit quand une page n'existe pas", () => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(JSON.stringify(ME), { status: 200 })));
     renderAt("/nulle-part");
@@ -67,7 +81,7 @@ describe("App", () => {
       const barre = barreMobile();
       expect(barre.className).not.toContain("overflow-x-auto");
       await waitFor(() => expect(screen.getAllByRole("link", { name: "Academy" })).toHaveLength(1));
-      expect(within(barre).getAllByRole("link").map((l) => l.getAttribute("href"))).toEqual(["/", "/messagerie", "/taches", "/projets"]);
+      expect(within(barre).getAllByRole("link").map((l) => l.getAttribute("href"))).toEqual(["/", "/agenda", "/taches", "/messagerie"]);
       const plus = within(barre).getByRole("button", { name: "Plus" });
       expect(plus).toHaveAttribute("aria-expanded", "false");
       expect(within(barre).queryByRole("link", { name: "Outils d'équipe" })).toBeNull();
@@ -78,8 +92,8 @@ describe("App", () => {
       expect(plus).toHaveAttribute("aria-controls", feuille.id);
       expect(within(feuille).getAllByRole("link").map((l) => l.textContent)).toEqual([
         "Recherche",
-        "Agenda",
         "Mes notes",
+        "Projets",
         "Playbook",
         "Outils d'équipe",
         "Academy",
@@ -93,7 +107,11 @@ describe("App", () => {
         "Activité du hub",
         "Mes boosts",
         "Mon compte",
+        // « Mes hubs » (#376): the initial badge, then the name.
+        "CSemisto Catalunya",
+        "WSemisto Wallonie",
       ]);
+      expect(within(feuille).getByRole("link", { name: "Semisto Wallonie" })).toHaveAttribute("href", "/hubs/1");
       expect(within(feuille).getByRole("link", { name: "Signets" })).toHaveAttribute("href", "/bookmarks");
       expect(within(feuille).getByRole("link", { name: "Mon activité" })).toHaveAttribute("href", "/my/activity");
       expect(within(feuille).getByRole("link", { name: "Mon compte" })).toHaveAttribute("href", "/account");
@@ -126,7 +144,7 @@ describe("App", () => {
       await waitFor(() => expect(within(barre).queryByRole("dialog")).toBeNull());
       // Le lien suivi a disparu avec la feuille : le focus va à la page, jamais à BODY.
       await waitFor(() => expect(document.getElementById("contenu")!.contains(document.activeElement)).toBe(true));
-      expect(plus.className).toContain("bg-white/15");
+      expect(plus.className).toContain("text-encre");
       expect(plus).toHaveAccessibleName("Plus (page en cours : Outils d'équipe)");
 
       fireEvent.click(plus);
@@ -175,7 +193,7 @@ describe("App", () => {
 
       // Maj+Tab depuis « Plus » : le focus arrive sur l'entrée d'avant, la feuille se referme.
       fireEvent.click(plus);
-      within(barre).getByRole("link", { name: "Projets" }).focus();
+      within(barre).getByRole("link", { name: /Messagerie/ }).focus();
       await waitFor(() => expect(within(barre).queryByRole("dialog")).toBeNull());
     });
   });

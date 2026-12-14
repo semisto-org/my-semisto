@@ -27,7 +27,7 @@ export function ReassignWork() {
     <CadreReglages titre="Réassigner le travail de quelqu'un" ecran="reaffecter" admin={admin} requete={query}>
       {(d) => (
         <>
-          <p className="m-0 max-w-2xl text-loam-700">
+          <p className="m-0 max-w-2xl text-encre-douce">
             Transférer toutes les tâches et cartes d'une personne à quelqu'un d'autre, les libérer, ou ajouter une deuxième personne dessus. À utiliser quand
             quelqu'un quitte l'association, ou la rejoint.
           </p>
@@ -54,7 +54,7 @@ function Step1({
 }) {
   return (
     <section aria-labelledby="reassign-step1" className={`${carte} flex flex-col gap-4 p-5`} data-testid="reassign-step1">
-      <h2 id="reassign-step1" className="m-0 text-lg font-black text-loam-900">
+      <h2 id="reassign-step1" className="m-0 text-lg font-black text-encre">
         Étape 1 : de qui, et où
       </h2>
       <div className="grid gap-4 sm:grid-cols-2">
@@ -125,16 +125,16 @@ function Step2({ d, personId, projectId, loading }: { d: Reassignment; personId:
 
   return (
     <section aria-labelledby="reassign-step2" className={`${carte} flex flex-col gap-4 p-5`} data-testid="reassign-step2">
-      <h2 id="reassign-step2" tabIndex={-1} className="m-0 text-lg font-black text-loam-900 focus:outline-none">
+      <h2 id="reassign-step2" tabIndex={-1} className="m-0 text-lg font-black text-encre focus:outline-none">
         Étape 2 : ce qu'on en fait
       </h2>
       {/* The count, said before acting. */}
-      <p role="status" className="m-0 text-loam-700" data-testid="reassign-counts">
+      <p role="status" className="m-0 text-encre-douce" data-testid="reassign-counts">
         {loading || done ? "" : counts?.text}
       </p>
       <Announcement message={message} alertRef={alertRef} />
       {counts && counts.total === 0 ? (
-        <p className="m-0 text-loam-600" data-testid="reassign-nothing">
+        <p className="m-0 text-texte-discret" data-testid="reassign-nothing">
           Rien à réassigner ici.
         </p>
       ) : (
@@ -142,7 +142,7 @@ function Step2({ d, personId, projectId, loading }: { d: Reassignment; personId:
           <fieldset className="m-0 flex min-w-0 flex-col gap-1 border-0 p-0">
             <legend className={etiquette}>Que faire de ce travail ?</legend>
             {d.actions.map((a) => (
-              <label key={a.key} className="flex min-h-11 items-start gap-3 py-1 text-[15px] text-loam-800">
+              <label key={a.key} className="flex min-h-11 items-start gap-3 py-1 text-[15px] text-encre">
                 <input
                   type="radio"
                   name="mass_action"
@@ -151,13 +151,13 @@ function Step2({ d, personId, projectId, loading }: { d: Reassignment; personId:
                   onChange={() => setAction(a.key)}
                   aria-labelledby={`${hintBase}-${a.key}-label`}
                   aria-describedby={`${hintBase}-${a.key}`}
-                  className="mt-1 h-5 w-5 flex-none accent-brand-600"
+                  className="mt-1 h-5 w-5 flex-none accent-prune"
                 />
                 <span>
                   <span id={`${hintBase}-${a.key}-label`} className="font-bold">
                     {a.label}
                   </span>
-                  <span id={`${hintBase}-${a.key}`} className="block text-sm text-loam-600">
+                  <span id={`${hintBase}-${a.key}`} className="block text-sm text-texte-discret">
                     {a.hint}
                   </span>
                 </span>
@@ -185,7 +185,7 @@ function Step2({ d, personId, projectId, loading }: { d: Reassignment; personId:
               type="submit"
               aria-expanded={confirming}
               aria-disabled={apply.isPending || loading || undefined}
-              className={`${bouton} bg-brand-600 text-white aria-disabled:opacity-60`}
+              className={`${bouton} bg-encre text-white aria-disabled:opacity-60`}
             >
               Appliquer
             </button>

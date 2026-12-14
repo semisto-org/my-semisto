@@ -179,7 +179,7 @@ function Formulaire({ projetId, retour, composeur }: { projetId: number; retour:
           Plusieurs fichiers d'un coup, {tailleLisible(TAILLE_MAX)} au plus chacun.
         </p>
         {erreur && (
-          <p key={nErreur} id={`${ids}-erreur`} role="alert" className="m-0 text-sm font-bold text-red-700">
+          <p key={nErreur} id={`${ids}-erreur`} role="alert" className="m-0 text-sm font-bold text-alerte">
             {erreur}
           </p>
         )}
@@ -188,10 +188,10 @@ function Formulaire({ projetId, retour, composeur }: { projetId: number; retour:
       {fichiers.length > 0 && (
         <ul aria-label="Fichiers choisis" className="m-0 flex list-none flex-col gap-2 p-0">
           {fichiers.map((f, i) => (
-            <li key={`${f.name}-${i}`} className="flex flex-col gap-1 rounded-xl border border-loam-200 bg-loam-50 px-3 py-2 text-sm">
+            <li key={`${f.name}-${i}`} className="flex flex-col gap-1 rounded-xl border border-encre/10 bg-fond-vide px-3 py-2 text-sm">
               <span className="flex flex-wrap justify-between gap-x-3">
-                <span className="min-w-0 font-bold text-loam-800 [overflow-wrap:anywhere]">{f.name}</span>
-                <span className={f.size > TAILLE_MAX ? "font-bold text-red-700" : "text-loam-600"}>
+                <span className="min-w-0 font-bold text-encre [overflow-wrap:anywhere]">{f.name}</span>
+                <span className={f.size > TAILLE_MAX ? "font-bold text-alerte" : "text-texte-discret"}>
                   {tailleLisible(f.size)}
                   {f.size > TAILLE_MAX && ` : plus de ${tailleLisible(TAILLE_MAX)}`}
                 </span>
@@ -204,18 +204,18 @@ function Formulaire({ projetId, retour, composeur }: { projetId: number; retour:
 
       <div className="flex flex-col gap-1">
         <label htmlFor={`${ids}-legende`} className={etiquette}>
-          Légende <span className="font-normal text-loam-600">(facultative, pour tous ces fichiers)</span>
+          Légende <span className="font-normal text-texte-discret">(facultative, pour tous ces fichiers)</span>
         </label>
         <input id={`${ids}-legende`} type="text" value={legende} onChange={(e) => setLegende(e.target.value)} readOnly={occupe} className={champ} />
       </div>
 
       <div className="flex flex-col gap-3">
         <div className="flex flex-wrap items-center gap-3">
-          <button type="submit" aria-disabled={occupe || undefined} className={`${bouton} bg-brand-600 text-white aria-disabled:opacity-60`}>
+          <button type="submit" aria-disabled={occupe || undefined} className={`${bouton} bg-encre text-white aria-disabled:opacity-60`}>
             {occupe ? "Envoi…" : "Envoyer"}
           </button>
           {occupe ? (
-            <button type="button" onClick={() => arret.current?.abort()} className={`${bouton} border border-loam-300 bg-white text-loam-800`}>
+            <button type="button" onClick={() => arret.current?.abort()} className={`${bouton} border border-encre/20 bg-white text-encre`}>
               Annuler l'envoi
             </button>
           ) : (
@@ -225,7 +225,7 @@ function Formulaire({ projetId, retour, composeur }: { projetId: number; retour:
           )}
         </div>
         {alerte && (
-          <p key={nAlerte} role="alert" className="m-0 text-sm font-bold text-red-700">
+          <p key={nAlerte} role="alert" className="m-0 text-sm font-bold text-alerte">
             {alerte}
           </p>
         )}

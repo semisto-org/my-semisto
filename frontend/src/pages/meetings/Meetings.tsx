@@ -12,14 +12,14 @@ export function Meetings() {
     <div className="flex max-w-[960px] flex-col gap-6 pb-10">
       <Breadcrumb steps={[{ label: "Agenda", to: "/agenda" }]} current="Réunions" />
       <header>
-        <h1 className="m-0 text-[clamp(2rem,6vw,2.9rem)] font-black leading-tight text-brand-600">Réunions</h1>
-        <p className="m-0 mt-1 max-w-2xl text-loam-600">Les réunions récurrentes du hub. Chaque type garde ses éditions et le registre de ses décisions.</p>
+        <h1 className="m-0 text-[clamp(2rem,6vw,2.9rem)] font-black leading-tight text-encre">Réunions</h1>
+        <p className="m-0 mt-1 max-w-2xl text-texte-discret">Les réunions récurrentes du hub. Chaque type garde ses éditions et le registre de ses décisions.</p>
       </header>
       <LoadState query={types} what="Cette page">
         {types.data && types.data.length === 0 ? (
-          <p className="m-0 rounded-xl border border-dashed border-loam-300 px-4 py-6 text-center text-loam-600">
+          <p className="m-0 rounded-xl border border-dashed border-encre/20 px-4 py-6 text-center text-texte-discret">
             Aucun type de réunion pour l'instant. Ils se créent dans les{" "}
-            <Link to="/hub/reglages/types-reunion" className={`font-bold text-brand-700 underline ${focus}`}>
+            <Link to="/hub/reglages/types-reunion" className={`font-bold text-prune underline ${focus}`}>
               Réglages du hub
             </Link>
             .
@@ -29,11 +29,11 @@ export function Meetings() {
             {types.data?.map((t) => (
               <li key={t.id} className={`${carte} p-5`}>
                 <h2 className="m-0 text-lg font-extrabold">
-                  <Link to={`/meetings/types/${t.id}`} className={`inline-flex min-h-11 items-center break-words text-brand-700 underline ${focus}`}>
+                  <Link to={`/meetings/types/${t.id}`} className={`inline-flex min-h-11 items-center break-words text-prune underline ${focus}`}>
                     {t.name}
                   </Link>
                 </h2>
-                {t.description && <p className="m-0 mt-1 break-words text-loam-600">{t.description}</p>}
+                {t.description && <p className="m-0 mt-1 break-words text-texte-discret">{t.description}</p>}
               </li>
             ))}
           </ul>

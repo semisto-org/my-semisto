@@ -1714,6 +1714,12 @@ end
   # Academio — PAIEMENT EN LIGNE (Stripe). Non authentifié, tokenisé par le Payment
   # (chemin d'ÉCRITURE dédié, distinct du viewer lecture seule). show = page de
   # paiement (Stripe Payment Element) ; intent = crée le PaymentIntent (JSON, CSRF).
+  # 2026-12-09 : offrir une activité Semisto Academy : achat d'un bon-cadeau.
+  get  "gift-vouchers/:hub", to: "public/gift_vouchers#show", as: :public_gift_vouchers,
+       constraints: { hub: /[a-z0-9][a-z0-9\-]*/ }
+  post "gift-vouchers/:hub", to: "public/gift_vouchers#create",
+       constraints: { hub: /[a-z0-9][a-z0-9\-]*/ }
+
   get  "pay/:token",            to: "public/payments#show",     as: :public_payment
   # Le formulaire d'avis de l'email « Comment c'était ? », sans connexion (2026-10-19).
   get  "feedback/:token",       to: "public/session_feedbacks#show",   as: :public_session_feedback
@@ -2692,6 +2698,14 @@ end
         end
         resources :attendances, only: %i[index create destroy]
         resources :registration_packs, only: %i[index create destroy]
+        # 2026-12-09 : bons-cadeaux : les types (réglages) et les gestes sur un bon.
+        resources :gift_voucher_kinds, only: %i[create update destroy]
+        resources :gift_vouchers, only: [] do
+          member do
+            post :deliver
+            post :cancel
+          end
+        end
         get "types", to: "referentials#types"
         get "locations", to: "referentials#locations"
       end
@@ -2878,6 +2892,8 @@ end
       # v2 : « Mes brouillons », tous hubs fusionnés.
       get "my/drafts", to: "my_drafts#index"
       get "agenda", to: "agenda#index"
+      # v2 « My Bar »: the bottom personal bar (counts, event pill, days of its Agenda panel).
+      get "my/bar", to: "my_bar#show"
       get "agenda/filtres", to: "agenda#filtres"
       # v2 : la liste des projets, tous hubs (« Mes projets » / « Tous les projets »).
       get "my/projects", to: "my_projects#index"
@@ -3255,6 +3271,8 @@ end
       get "my/academy/idees/nouvelle", to: "my_academy_idees#nouvelle"
       get "my/academy/idees/:id", to: "my_academy_idees#show", constraints: { id: /\d+/ }
       get "my/academy/codes-promo", to: "my_academy_codes_promo#index"
+      # 2026-12-09 : v2 : « Bons-cadeaux » de l'Academy (lentille `academio`).
+      get "my/academy/gift-vouchers", to: "my_academy_gift_vouchers#index"
       get "my/academy/codes-promo/nouveau", to: "my_academy_codes_promo#nouveau"
       get "my/academy/codes-promo/:id", to: "my_academy_codes_promo#show", constraints: { id: /\d+/ }
       # v2 : « Ajouter une activité », le formulaire d'une nouvelle session.
@@ -3495,6 +3513,8 @@ end
       patch "impersonation/banner", to: "impersonations#banner", as: :impersonation_banner
       # v2 : « Changer de hub » (v1 `POST /hubs/:id/switch`) : le hub de la session, que lisent les écrans d'un hub.
       put "my/current_hub", to: "my_current_hub#update"
+      # v2 (#376): the page of one of my hubs (news, upcoming events, newcomers, admins).
+      get "my/hubs/:id/page", to: "my_hub_pages#show"
       # Phase 7 — catalogue botanique GLOBAL (Planto), lecture ouverte. Hors
       # isolation par hub (donnée globale). `species` est incomptable → chemins
       # /plant/species et /plant/species/:id.

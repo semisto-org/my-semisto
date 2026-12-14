@@ -177,9 +177,11 @@ module Public
                            .map(&:recordable)
 
       # Le champ « Code promo » n'apparaît que si un code actif vise cette activité.
-      @promo_offered = PromoCode.where(hub_id: @activity.hub_id, active: true)
-                                .joins(:promo_code_activities)
-                                .where(promo_code_activities: { project_id: @activity.id }).exists?
+      # Un code réservé à tout le TYPE d'activité (bon Semos « visite », bon-cadeau)
+      # l'ouvre aussi (2026-12-09).
+      actifs = PromoCode.where(hub_id: @activity.hub_id, active: true)
+      @promo_offered = actifs.joins(:promo_code_activities).where(promo_code_activities: { project_id: @activity.id }).exists? ||
+                       (@activity.training_type_id.present? && actifs.where(training_type_id: @activity.training_type_id).exists?)
     end
 
     def use_public_locale(&action)
@@ -392,10 +394,19 @@ module Public
       if @promo
         @promo.lock!
         @promo.check!(@activity)
-        participant.update!(promo_code: @promo, discount_cents: @promo.discount_for(gross_amount_cents(packs)))
+        if @promo.gift_voucher
+          # 2026-12-09 : un BON-CADEAU règle la place : un paiement déjà reçu (par
+          # l'acheteur·euse du bon), pas une réduction. Une place, sans pack.
+          raise PromoCode::Refused, :voucher_with_pack if packs.any?
+
+          participant.update!(promo_code: @promo)
+          @promo.gift_voucher.redeem!(participant, gross_amount_cents(packs))
+        else
+          participant.update!(promo_code: @promo, discount_cents: @promo.discount_for(gross_amount_cents(packs)))
+        end
       end
 
-      amount = payment_amount_cents(packs, discount_cents: participant.discount_cents)
+      amount = payment_amount_cents(packs, discount_cents: participant.discount_cents + participant.paid_cents)
       if amount.positive?
         deposit = form_params[:payment_type] == "deposit"
         @pending_payment = participant.payments.create!(amount_cents: amount, status: "pending", kind: deposit ? "deposit" : "full")

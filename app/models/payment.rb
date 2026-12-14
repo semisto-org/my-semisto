@@ -118,6 +118,7 @@ class Payment < ApplicationRecord
     when MembershipFee
       "Cotisation #{payable.starts_on&.year} · #{payable.hub.name}".strip
     when MembershipApplication, MarketplaceOrder then payable.payment_description
+    when GiftVoucher then payable.description
     else
       "Inscription : #{participant&.bucket&.name}".strip
     end
@@ -129,6 +130,7 @@ class Payment < ApplicationRecord
     when MembershipFee then payable.member_enrollment.member.email.presence
     when MembershipApplication then payable.email.presence
     when MarketplaceOrder then payable.buyer.email.presence
+    when GiftVoucher then payable.buyer_email.presence
     else participant&.contact&.email.presence
     end
   end
@@ -138,6 +140,7 @@ class Payment < ApplicationRecord
     when MembershipFee then payable.member_enrollment.member.name.presence
     when MembershipApplication then payable.name.presence
     when MarketplaceOrder then payable.buyer.name.presence
+    when GiftVoucher then payable.buyer_name.presence
     else participant&.contact&.nom_civil # #1176 (ISC-1104) — pièce comptable : casse civile
     end
   end

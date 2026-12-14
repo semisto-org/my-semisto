@@ -39,7 +39,7 @@ function useChoixPersonne() {
 
 function PersonneAbsente({ absente }: { absente: boolean }) {
   return absente ? (
-    <p role="status" className="m-0 rounded-lg bg-loam-100 px-3 py-2 text-loam-800" data-testid="rapport-personne-absente">
+    <p role="status" className="m-0 rounded-lg bg-tuile-lavande px-3 py-2 text-encre" data-testid="rapport-personne-absente">
       Cette personne n'est plus dans le hub : voici ton rapport.
     </p>
   ) : null;
@@ -56,7 +56,7 @@ function ChoixPersonne({ id, choisir }: { id: number | null; choisir: (valeur: s
   return (
     <ListeCherchable
       etiquette="Personne"
-      etiquetteVisible="text-sm font-bold text-loam-800"
+      etiquetteVisible="text-sm font-bold text-encre"
       options={options.length > 0 ? options : [{ valeur: "", libelle: moi?.display_name ?? "Moi" }]}
       valeur={id && gens.data.some((p) => p.id === id && !p.me) ? String(id) : ""}
       onChoisir={choisir}
@@ -76,7 +76,7 @@ export function RapportTachesPersonne() {
       {enEchec(requete) ? (
         <Echec quoi="ce rapport" requete={requete} testId="rapports-echec" />
       ) : !requete.data ? (
-        <p role="status" className="m-0 text-loam-500" data-testid="rapports-chargement">
+        <p role="status" className="m-0 text-texte-discret" data-testid="rapports-chargement">
           Chargement…
         </p>
       ) : (

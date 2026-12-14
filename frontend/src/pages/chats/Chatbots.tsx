@@ -14,8 +14,8 @@ import { lienAriane, versApp } from "../outils/Sondages";
 // un (nom, service), on copie son URL, on le renomme, on le met en pause, on
 // régénère son jeton (l'ancienne URL cesse de fonctionner) ou on le supprime.
 
-const champ = `mt-1 block min-h-11 w-full rounded-lg border border-loam-300 bg-white px-3 py-2 text-sm text-loam-800 ${focus}`;
-const secondaire = `${bouton} border border-loam-900/20 bg-white text-sm text-loam-900`;
+const champ = `mt-1 block min-h-11 w-full rounded-lg border border-filet-champ bg-white px-3 py-2 text-sm text-encre ${focus}`;
+const secondaire = `${bouton} border border-encre/20 bg-white text-sm text-encre`;
 
 function phraseDe(err: unknown, repli: string) {
   if (err instanceof ApiError) {
@@ -52,7 +52,7 @@ export function Chatbots() {
   return (
     <div className="flex min-w-0 max-w-[960px] flex-col gap-6" data-testid="chatbots">
       {chat && (
-        <nav aria-label="Fil d'Ariane" className="text-sm text-loam-600">
+        <nav aria-label="Fil d'Ariane" className="text-sm text-texte-discret">
           <ol className="m-0 flex list-none flex-wrap items-center gap-x-2 p-0">
             <li>
               <Link to={versApp(chat.project.href)} className={lienAriane}>
@@ -73,22 +73,22 @@ export function Chatbots() {
         </nav>
       )}
       <header className="flex flex-col gap-1">
-        <h1 ref={titre} tabIndex={-1} className="m-0 text-[clamp(2rem,6vw,2.9rem)] font-black leading-tight text-brand-800 focus:outline-none">
+        <h1 ref={titre} tabIndex={-1} className="m-0 text-[clamp(2rem,6vw,2.9rem)] font-black leading-tight text-encre focus:outline-none">
           Chatbots
         </h1>
-        <p className="m-0 max-w-2xl text-loam-700">
+        <p className="m-0 max-w-2xl text-encre-douce">
           Un chatbot poste des messages dans ce chat via une URL de webhook. Colle cette URL dans le service émetteur (GitHub, Sentry, un script…).
         </p>
       </header>
 
       {inaccessible ? (
-        <p role="alert" className="m-0 text-loam-800" data-testid="chatbots-inaccessible">
+        <p role="alert" className="m-0 text-encre" data-testid="chatbots-inaccessible">
           Ce chat n'est pas accessible.
         </p>
       ) : echec ? (
         <Echec quoi="les chatbots" requete={requete} testId="chatbots-echec" />
       ) : requete.isPending ? (
-        <p role="status" className="m-0 text-loam-600">
+        <p role="status" className="m-0 text-texte-discret">
           Chargement…
         </p>
       ) : d ? (
@@ -101,7 +101,7 @@ export function Chatbots() {
               ))}
             </ul>
           ) : (
-            <p className="m-0 text-sm text-loam-600">Aucun chatbot pour l'instant.</p>
+            <p className="m-0 text-sm text-texte-discret">Aucun chatbot pour l'instant.</p>
           )}
         </>
       ) : null}
@@ -154,13 +154,13 @@ function Ajouter({ annoncer }: { annoncer: (t: string) => void }) {
   const decrit = (n: string) => (invalides.includes(n) && erreur ? `${uid}-erreur` : undefined);
   return (
     <section className={`${carte} p-5`} aria-labelledby={`${uid}-titre`} data-testid="chatbot-ajouter">
-      <h2 id={`${uid}-titre`} className="m-0 text-lg font-black text-loam-900">
+      <h2 id={`${uid}-titre`} className="m-0 text-lg font-black text-encre">
         Ajouter un chatbot
       </h2>
       <form onSubmit={envoyer} noValidate className="mt-3 flex flex-col gap-4">
         <div className="grid gap-4 sm:grid-cols-2">
           <div>
-            <label htmlFor={`${uid}-nom`} className="text-sm font-medium text-loam-700">
+            <label htmlFor={`${uid}-nom`} className="text-sm font-medium text-encre-douce">
               Nom
             </label>
             <input
@@ -176,7 +176,7 @@ function Ajouter({ annoncer }: { annoncer: (t: string) => void }) {
             />
           </div>
           <div>
-            <label htmlFor={`${uid}-service`} className="text-sm font-medium text-loam-700">
+            <label htmlFor={`${uid}-service`} className="text-sm font-medium text-encre-douce">
               Service
             </label>
             <input
@@ -190,18 +190,18 @@ function Ajouter({ annoncer }: { annoncer: (t: string) => void }) {
               aria-describedby={[`${uid}-aide`, decrit("service")].filter(Boolean).join(" ")}
               className={champ}
             />
-            <p id={`${uid}-aide`} className="m-0 mt-1 text-xs text-loam-600">
+            <p id={`${uid}-aide`} className="m-0 mt-1 text-xs text-texte-discret">
               Le système émetteur, à titre indicatif.
             </p>
           </div>
         </div>
         {erreur && (
-          <p key={erreurN} id={`${uid}-erreur`} role="alert" className="m-0 text-sm font-semibold text-red-700">
+          <p key={erreurN} id={`${uid}-erreur`} role="alert" className="m-0 text-sm font-semibold text-alerte">
             {erreur}
           </p>
         )}
         <div>
-          <button ref={ajouterBouton} type="submit" aria-disabled={ajouter.isPending || undefined} className={`${bouton} bg-brand-600 text-white`}>
+          <button ref={ajouterBouton} type="submit" aria-disabled={ajouter.isPending || undefined} className={`${bouton} bg-encre text-white`}>
             Ajouter un chatbot
           </button>
         </div>
@@ -277,7 +277,7 @@ function Ligne({ bot, annoncer, titre }: { bot: Chatbot; annoncer: (t: string) =
       <div className="flex flex-wrap items-end justify-between gap-3">
         <form onSubmit={renommer} className="flex min-w-0 flex-1 flex-wrap items-end gap-2">
           <div className="min-w-0 flex-1">
-            <label htmlFor={`${uid}-nom`} className="text-xs font-semibold text-loam-600">
+            <label htmlFor={`${uid}-nom`} className="text-xs font-semibold text-texte-discret">
               Nom
             </label>
             <input
@@ -298,18 +298,18 @@ function Ligne({ bot, annoncer, titre }: { bot: Chatbot; annoncer: (t: string) =
         </form>
         <div className="flex flex-none items-center gap-2">
           <span
-            className={`rounded-full px-2 py-0.5 text-xs font-semibold ${bot.active ? "bg-success-50 text-success-700" : "bg-loam-100 text-loam-700"}`}
+            className={`rounded-full px-2 py-0.5 text-xs font-semibold ${bot.active ? "bg-tuile-pousse text-ton-succes" : "bg-encre/7 text-encre-douce"}`}
             data-testid="chatbot-etat"
           >
             {bot.active ? "Actif" : "Inactif"}
           </span>
-          <span className="text-xs text-loam-600">{bot.service}</span>
+          <span className="text-xs text-texte-discret">{bot.service}</span>
         </div>
       </div>
 
       {bot.webhook_url && (
         <div>
-          <label htmlFor={`${uid}-url`} className="text-xs font-semibold uppercase tracking-[0.12em] text-loam-600">
+          <label htmlFor={`${uid}-url`} className="text-xs font-semibold uppercase tracking-[0.12em] text-texte-discret">
             URL du webhook
           </label>
           <div className="mt-1 flex flex-wrap items-center gap-2">
@@ -318,26 +318,26 @@ function Ligne({ bot, annoncer, titre }: { bot: Chatbot; annoncer: (t: string) =
               readOnly
               value={bot.webhook_url}
               onFocus={(e) => e.currentTarget.select()}
-              className={`${champ} mt-0 min-w-0 flex-1 bg-loam-50 text-loam-700`}
+              className={`${champ.replace("bg-white px-3 py-2 text-sm text-encre", "bg-fond-vide px-3 py-2 text-sm text-encre-douce")} mt-0 min-w-0 flex-1`}
               data-testid="chatbot-webhook"
             />
             <button type="button" onClick={() => void copier()} className={secondaire} aria-label={`Copier l'URL du webhook de ${bot.name}`}>
               Copier
             </button>
           </div>
-          <p role="status" className="m-0 mt-1 text-xs text-loam-700 empty:hidden" data-testid="chatbot-copie">
+          <p role="status" className="m-0 mt-1 text-xs text-encre-douce empty:hidden" data-testid="chatbot-copie">
             {copie}
           </p>
         </div>
       )}
 
       {erreur && (
-        <p key={erreurN} id={`${uid}-erreur`} role="alert" className="m-0 text-sm font-semibold text-red-700">
+        <p key={erreurN} id={`${uid}-erreur`} role="alert" className="m-0 text-sm font-semibold text-alerte">
           {erreur}
         </p>
       )}
 
-      <div className="flex flex-wrap items-center gap-2 border-t border-loam-100 pt-3">
+      <div className="flex flex-wrap items-center gap-2 border-t border-encre/7 pt-3">
         <button
           ref={boutons.activer}
           type="button"
@@ -364,7 +364,7 @@ function Ligne({ bot, annoncer, titre }: { bot: Chatbot; annoncer: (t: string) =
           type="button"
           aria-expanded={ouvert === "supprimer"}
           onClick={() => setOuvert(ouvert === "supprimer" ? null : "supprimer")}
-          className={`${bouton} text-sm text-red-700 hover:bg-red-50`}
+          className={`${bouton} text-sm text-alerte hover:bg-tuile-rose hover:text-ton-erreur`}
         >
           Supprimer
         </button>

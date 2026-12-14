@@ -20,7 +20,7 @@ import { aide, bouton, boutonSecondaire, carte, champ, etiquette, focus, useAler
 // est… », la grille des groupes du hub (créer, lier au projet, délier), la
 // sourdine (« Shhh ») et le message à une personne.
 
-const titreCarte = "m-0 text-lg font-black text-brand-800";
+const titreCarte = "m-0 text-lg font-black text-encre";
 const sansAccents = (t: string) =>
   t
     .normalize("NFD")
@@ -54,7 +54,7 @@ export function Acces({ d, annoncer }: Section) {
 
   return (
     <div className="flex flex-col gap-2" data-testid="acces-du-projet">
-      <p className="m-0 text-[15px] text-loam-800">
+      <p className="m-0 text-[15px] text-encre">
         Ce projet est <strong>{ouvert ? "accessible à tout le hub" : "sur invitation"}</strong>.{" "}
         {ouvert ? "Tous les membres du hub y ont accès." : "Seules les personnes ci-dessous y ont accès."}{" "}
         {d.projet.hq && "L'Agenda et le fil du hub y vivent : son accès ne se change pas."}
@@ -104,7 +104,7 @@ export function Acces({ d, annoncer }: Section) {
         />
       )}
       {alerte && (
-        <p key={nAlerte} role="alert" className="m-0 rounded-lg bg-red-50 p-3 text-sm font-bold text-red-700">
+        <p key={nAlerte} role="alert" className="m-0 rounded-lg bg-tuile-rose p-3 text-sm font-bold text-ton-erreur">
           {alerte}
         </p>
       )}
@@ -148,13 +148,13 @@ export function GestesPersonne({ m, d, annoncer, alerter }: { m: MembreDuProjet;
         aria-pressed={m.sourdine}
         aria-disabled={sourdine.isPending || undefined}
         onClick={basculer}
-        className={`${bouton} ${m.sourdine ? "bg-amber-50 text-amber-800 ring-1 ring-inset ring-amber-300" : "bg-white text-loam-800 ring-1 ring-inset ring-loam-300"}`}
+        className={`${bouton} ${m.sourdine ? "bg-tuile-ble text-ton-attention ring-1 ring-inset ring-ton-attention/30" : "bg-white text-encre ring-1 ring-inset ring-encre/14"}`}
       >
         {/* Le nom reste constant ; l'état se lit par aria-pressed. */}
         <span className="sr-only">Sourdine pour {m.name}</span>
         <span aria-hidden="true">{m.sourdine ? "En sourdine" : "Sourdine"}</span>
       </button>
-      <button type="button" aria-disabled={ouvrir.isPending || undefined} onClick={ecrire} className={`${bouton} bg-white text-brand-800 ring-1 ring-inset ring-brand-300`}>
+      <button type="button" aria-disabled={ouvrir.isPending || undefined} onClick={ecrire} className={`${bouton} bg-white text-encre ring-1 ring-inset ring-prune/40`}>
         Écrire <span className="sr-only">à {m.name}</span>
       </button>
     </>
@@ -219,7 +219,7 @@ export function Groupes({ d, annoncer }: Section) {
         {ouvert ? "Ce projet est ouvert à tout le hub : y lier un groupe n'ajouterait aucun accès." : "Un groupe ajouté au projet y invite toutes ses personnes, et l'appartenance reste vivante."}
       </p>
       {d.groupes_du_hub.length === 0 ? (
-        <p className="m-0 text-sm text-loam-700">Aucun groupe pour l'instant.</p>
+        <p className="m-0 text-sm text-encre-douce">Aucun groupe pour l'instant.</p>
       ) : (
         <>
           <div className="flex flex-col gap-1">
@@ -232,7 +232,7 @@ export function Groupes({ d, annoncer }: Section) {
             {q ? `${visibles.length} groupe${visibles.length > 1 ? "s" : ""} trouvé${visibles.length > 1 ? "s" : ""}.` : ""}
           </p>
           {visibles.length === 0 ? (
-            <p className="m-0 text-sm text-loam-700">Aucun groupe ne correspond.</p>
+            <p className="m-0 text-sm text-encre-douce">Aucun groupe ne correspond.</p>
           ) : (
             <ul className="m-0 grid list-none gap-3 p-0 sm:grid-cols-2">
               {visibles.map((g) => (
@@ -240,23 +240,23 @@ export function Groupes({ d, annoncer }: Section) {
                   key={g.id}
                   data-testid="groupe-du-projet"
                   data-lie={g.lie}
-                  className={`flex flex-col gap-2 rounded-xl border p-3 ${g.lie ? "border-brand-300 bg-brand-50/50" : "border-loam-200 bg-white"}`}
+                  className={`flex flex-col gap-2 rounded-xl border p-3 ${g.lie ? "border-prune/30 bg-tuile-lavande/50" : "border-encre/10 bg-white"}`}
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <span className="min-w-0 font-bold text-loam-900 [overflow-wrap:anywhere]">{g.name}</span>
-                    <code className="flex-none text-xs text-loam-600">@{g.handle}</code>
+                    <span className="min-w-0 font-bold text-encre [overflow-wrap:anywhere]">{g.name}</span>
+                    <code className="flex-none text-xs text-texte-discret">@{g.handle}</code>
                   </div>
-                  <p className="m-0 text-sm text-loam-700 [overflow-wrap:anywhere]">
+                  <p className="m-0 text-sm text-encre-douce [overflow-wrap:anywhere]">
                     {g.membres === 0 ? "Aucun membre" : `${g.apercu.join(", ")}${g.membres > g.apercu.length ? ` et ${g.membres - g.apercu.length} autre${g.membres - g.apercu.length > 1 ? "s" : ""}` : ""}`}
                   </p>
                   <p className="m-0 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
                     {g.lie ? (
                       <>
-                        <span className="rounded-full bg-brand-100 px-2 py-0.5 font-bold text-brand-700">Dans ce projet</span>
-                        <span className="text-loam-700">{g.derives_ici < 2 ? `${g.derives_ici} personne ici par ce groupe` : `${g.derives_ici} personnes ici par ce groupe`}</span>
+                        <span className="rounded-full bg-tuile-lavande px-2 py-0.5 font-bold text-prune">Dans ce projet</span>
+                        <span className="text-encre-douce">{g.derives_ici < 2 ? `${g.derives_ici} personne ici par ce groupe` : `${g.derives_ici} personnes ici par ce groupe`}</span>
                       </>
                     ) : (
-                      g.membres > 0 && <span className="text-loam-700">{nbPersonnes(g.membres)}</span>
+                      g.membres > 0 && <span className="text-encre-douce">{nbPersonnes(g.membres)}</span>
                     )}
                   </p>
                   {peutGerer && confirmer !== g.id && (
@@ -266,7 +266,7 @@ export function Groupes({ d, annoncer }: Section) {
                         data-groupe-geste={g.id}
                         aria-disabled={lier.isPending || undefined}
                         onClick={() => (setAlerte(null), setConfirmer(g.id))}
-                        className={g.lie ? `${bouton} bg-white text-red-800 ring-1 ring-inset ring-red-300` : `${boutonSecondaire}`}
+                        className={g.lie ? `${bouton} bg-white text-alerte ring-2 ring-inset ring-alerte` : `${boutonSecondaire}`}
                       >
                         {g.lie ? "Retirer du projet" : "Ajouter au projet"} <span className="sr-only">: {g.name}</span>
                       </button>
@@ -297,7 +297,7 @@ export function Groupes({ d, annoncer }: Section) {
         </>
       )}
       {alerte && (
-        <p key={nAlerte} role="alert" className="m-0 rounded-lg bg-red-50 p-3 text-sm font-bold text-red-700">
+        <p key={nAlerte} role="alert" className="m-0 rounded-lg bg-tuile-rose p-3 text-sm font-bold text-ton-erreur">
           {alerte}
         </p>
       )}
@@ -360,12 +360,12 @@ function NouveauGroupe({ d, annoncer }: Section) {
           placeholder="Ex. Cercle design"
           className={`${champ} sm:w-72`}
         />
-        <button type="submit" aria-disabled={creer.isPending || undefined} className={`${bouton} bg-brand-600 text-white aria-disabled:opacity-60 ${focus}`}>
+        <button type="submit" aria-disabled={creer.isPending || undefined} className={`${bouton} bg-encre text-white aria-disabled:opacity-60 ${focus}`}>
           {creer.isPending ? "Création…" : "Créer"}
         </button>
       </div>
       {erreur && (
-        <p id={`${ids}-erreur`} role="alert" className="m-0 text-sm font-bold text-red-700">
+        <p id={`${ids}-erreur`} role="alert" className="m-0 text-sm font-bold text-alerte">
           {erreur}
         </p>
       )}

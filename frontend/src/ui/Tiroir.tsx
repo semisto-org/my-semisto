@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, type ReactNode } from "react";
 
-// Le tiroir d'Administratif (v1 `document_modal`, le panneau latéral d'une
-// pièce) : un `<dialog>` modal, qui garde le focus en lui, se ferme par Échap
+// Le tiroir (DESIGN.md, « Tiroir ») : né dans l'Administratif (v1 `document_modal`, le panneau latéral d'une
+// pièce), réemployé par Contacts et par le panneau d'un événement de l'Agenda (#381) : un `<dialog>` modal, qui garde le focus en lui, se ferme par Échap
 // ou par « Fermer », et rend le focus à ce qui l'avait ouvert. Il glisse de
 // la droite sur grand écran et prend toute la largeur sur téléphone.
 
@@ -88,7 +88,7 @@ export function Tiroir({
         // Un clic sur le voile (hors du panneau) ferme.
         if (e.target === ref.current) fermer.current();
       }}
-      className="m-0 ml-auto h-dvh max-h-none w-full max-w-[34rem] overflow-y-auto bg-white p-0 shadow-[var(--shadow-modal)] backdrop:bg-loam-900/30 focus:outline-none"
+      className="m-0 ml-auto h-dvh max-h-none w-full max-w-tiroir overflow-y-auto bg-surface p-0 shadow-tiroir backdrop:bg-encre/30 focus:outline-none"
     >
       {children}
     </dialog>

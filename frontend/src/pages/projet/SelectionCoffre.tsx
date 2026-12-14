@@ -21,8 +21,8 @@ const COULEURS: [string, string][] = [
   ["brown", "Brun"],
 ];
 
-const focus = "focus-visible:outline-2 focus-visible:outline-brand-600";
-const bouton = `inline-flex min-h-11 items-center justify-center rounded-lg border border-loam-900/15 bg-white px-3 text-[15px] font-bold text-loam-800 hover:bg-loam-50 aria-disabled:opacity-60 ${focus}`;
+const focus = "focus-visible:outline-2 focus-visible:outline-prune";
+const bouton = `inline-flex min-h-11 items-center justify-center rounded-full border border-encre/14 bg-white px-3 text-[15px] font-bold text-encre hover:bg-survol-liste aria-disabled:opacity-60 ${focus}`;
 
 const n = (count: number, un: string, plusieurs: string, zero: string) => (count === 0 ? zero : count === 1 ? un : plusieurs.replace("%", String(count)));
 const RETOURS: Record<GesteGroupe, (c: number) => string> = {
@@ -176,9 +176,9 @@ export function BarreSelection({
   };
 
   return (
-    <section aria-label="Actions sur la sélection" className="flex flex-col gap-3 rounded-xl border border-brand-200 bg-brand-50/70 px-3 py-3 text-sm">
+    <section aria-label="Actions sur la sélection" className="flex flex-col gap-3 rounded-xl border border-prune/20 bg-tuile-lavande/70 px-3 py-3 text-sm">
       <div className="flex flex-wrap items-center gap-3">
-        <p className="m-0 font-bold text-brand-800" role="status">
+        <p className="m-0 font-bold text-encre" role="status">
           {ids.length === 0 ? "Aucun élément sélectionné" : ids.length === 1 ? "1 élément sélectionné" : `${ids.length} éléments sélectionnés`}
         </p>
         <button type="button" onClick={onTout} className={bouton}>
@@ -192,7 +192,7 @@ export function BarreSelection({
       <div className="flex flex-wrap items-end gap-2">
         <ListeCherchable
           etiquette="Dossier de destination"
-          etiquetteVisible="text-sm font-bold text-loam-800"
+          etiquetteVisible="text-sm font-bold text-encre"
           options={options}
           valeur={cible}
           onChoisir={setCible}
@@ -208,7 +208,7 @@ export function BarreSelection({
 
       <div className="flex flex-wrap items-end gap-2">
         <div className="flex flex-col gap-1">
-          <label htmlFor={`${id}-titre`} className="font-bold text-loam-800">
+          <label htmlFor={`${id}-titre`} className="font-bold text-encre">
             Nouveau nom (1 élément)
           </label>
           <input
@@ -218,7 +218,7 @@ export function BarreSelection({
             onChange={(e) => setTitre(e.target.value)}
             aria-invalid={erreur?.champ === "titre" || undefined}
             aria-describedby={erreur?.champ === "titre" ? `${id}-erreur` : undefined}
-            className={`min-h-11 w-56 rounded-lg border border-loam-900/15 bg-white px-3 text-[15px] ${focus}`}
+            className={`min-h-11 w-56 rounded-lg border border-filet-champ bg-white px-3 text-[15px] ${focus}`}
           />
         </div>
         <button type="button" aria-disabled={geste.isPending || undefined} onClick={renommer} className={bouton}>
@@ -230,7 +230,7 @@ export function BarreSelection({
         <div className="flex flex-wrap items-end gap-2">
           <ListeCherchable
             etiquette="Couleur des dossiers"
-            etiquetteVisible="text-sm font-bold text-loam-800"
+            etiquetteVisible="text-sm font-bold text-encre"
             options={COULEURS.map(([valeur, libelle]) => ({ valeur, libelle }))}
             valeur={couleur}
             onChoisir={setCouleur}
@@ -292,7 +292,7 @@ export function BarreSelection({
           ref={alerte}
           tabIndex={-1}
           role="alert"
-          className="m-0 text-sm font-bold text-red-700 focus:outline-none"
+          className="m-0 text-sm font-bold text-alerte focus:outline-none"
         >
           {erreur.phrase}
         </p>

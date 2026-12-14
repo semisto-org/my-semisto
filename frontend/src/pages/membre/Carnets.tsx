@@ -18,9 +18,9 @@ import oxalis from "../../../../app/assets/images/my_semisto/oxalis.webp";
 // leurs écrans ; « Gérer les carnets » mène aux réglages du hub.
 
 const pilule =
-  "inline-flex min-h-11 items-center gap-1.5 rounded-full border px-4 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600";
-const pilulePleine = `${pilule} border-brand-600 bg-brand-600 text-white hover:bg-brand-700`;
-const piluleClaire = `${pilule} border-loam-200 bg-white text-loam-700 hover:border-brand-600 hover:text-brand-700`;
+  "inline-flex min-h-11 items-center gap-1.5 rounded-full border px-4 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-prune";
+const pilulePleine = `${pilule} border-encre bg-encre text-white hover:bg-encre-douce`;
+const piluleClaire = `${pilule} border-encre/10 bg-white text-encre-douce hover:border-prune hover:text-encre`;
 
 export function Carnets() {
   const requete = useCarnets();
@@ -33,24 +33,24 @@ export function Carnets() {
   if (!d)
     return (
       <div className="flex max-w-2xl flex-col gap-4 pb-10">
-        <h1 ref={titre} tabIndex={-1} className="m-0 text-[clamp(2rem,6vw,2.9rem)] font-black leading-tight text-brand-600 focus:outline-none">
+        <h1 ref={titre} tabIndex={-1} className="m-0 text-[clamp(2rem,6vw,2.9rem)] font-black leading-tight text-encre focus:outline-none">
           Carnets
         </h1>
         {refus?.status === 404 ? (
-          <p className="m-0 rounded-2xl border border-loam-900/10 bg-white p-5 text-loam-700">
+          <p className="m-0 rounded-2xl border border-encre/10 bg-white p-5 text-encre-douce">
             Ton compte n'a pas de fiche membre : l'Espace Membre n'a rien à te montrer.
           </p>
         ) : refus?.status === 403 ? (
-          <p className="m-0 rounded-2xl border border-loam-900/10 bg-white p-5 text-loam-700" data-testid="carnets-reserve">
+          <p className="m-0 rounded-2xl border border-encre/10 bg-white p-5 text-encre-douce" data-testid="carnets-reserve">
             Les carnets sont réservés aux membres de l'association.{" "}
-            <a href="/my/designs" className="font-semibold text-brand-700 underline">
+            <a href="/my/designs" className="font-semibold text-prune underline">
               Voir mes designs
             </a>
           </p>
         ) : echecInitial(requete) ? (
           <Echec quoi="les carnets" requete={requete} testId="carnets-echec" />
         ) : (
-          <p role="status" className="m-0 text-loam-600">
+          <p role="status" className="m-0 text-texte-discret">
             Chargement des carnets…
           </p>
         )}
@@ -78,7 +78,7 @@ export function Carnets() {
             <Link to="/member/notebooks/requests" className={piluleClaire} data-testid="carnets-requests">
               Sujets demandés
               {d.demandes_ouvertes > 0 && (
-                <span className="rounded-full bg-brand-50 px-2 py-0.5 text-xs text-brand-700">
+                <span className="rounded-full bg-tuile-lavande px-2 py-0.5 text-xs text-prune">
                   {d.demandes_ouvertes}
                   <span className="sr-only"> {d.demandes_ouvertes === 1 ? "ouvert" : "ouverts"}</span>
                 </span>
@@ -88,7 +88,7 @@ export function Carnets() {
               <Link to="/member/notebooks/workshop" className={piluleClaire} data-testid="carnets-workshop">
                 Atelier des carnets
                 {d.atelier > 0 && (
-                  <span className="rounded-full bg-feuille-50 px-2 py-0.5 text-xs text-feuille-700">
+                  <span className="rounded-full bg-tuile-pousse px-2 py-0.5 text-xs text-ton-succes">
                     {d.atelier}
                     <span className="sr-only"> en attente</span>
                   </span>
@@ -101,12 +101,12 @@ export function Carnets() {
       </section>
 
       {d.carnets.length === 0 ? (
-        <p className="mt-6 rounded-2xl border border-loam-900/10 bg-white p-8 text-center text-sm text-loam-600" data-testid="carnets-empty">
+        <p className="mt-6 rounded-2xl border border-encre/10 bg-white p-8 text-center text-sm text-texte-discret" data-testid="carnets-empty">
           Aucun carnet n'est encore en ligne. Les premiers arrivent bientôt.
         </p>
       ) : (
         <>
-          <p className="mt-6 text-sm font-medium text-loam-600" data-testid="carnets-count">
+          <p className="mt-6 text-sm font-medium text-texte-discret" data-testid="carnets-count">
             {d.carnets.length <= 1 ? `${d.carnets.length} carnet` : `${d.carnets.length} carnets`}
           </p>
           <ul className="mt-3 grid list-none gap-4 p-0 md:grid-cols-2" data-testid="carnets-list">
@@ -139,14 +139,14 @@ export function Carnets() {
 function CarteDeCarnet({ c }: { c: CarteCarnet }) {
   const lien = `/member/notebooks/${c.id}`;
   return (
-    <li className="flex min-w-0 flex-col rounded-2xl border border-loam-900/10 bg-white p-5" data-testid="carnet-card">
+    <li className="flex min-w-0 flex-col rounded-2xl border border-encre/10 bg-white p-5" data-testid="carnet-card">
       <div className="flex items-start gap-3">
         {/* La couverture : la première page du PDF, servie par le portail ; sans aperçu, l'icône. */}
         <Link
           to={lien}
           tabIndex={-1}
           aria-hidden="true"
-          className="flex h-32 w-24 flex-none items-center justify-center overflow-hidden rounded-md border border-loam-200 bg-brand-50 text-brand-600 hover:border-brand-600"
+          className="flex h-32 w-24 flex-none items-center justify-center overflow-hidden rounded-md border border-encre/10 bg-tuile-lavande text-encre hover:border-prune"
           data-testid="carnet-cover"
         >
           {c.couverture ? (
@@ -162,20 +162,20 @@ function CarteDeCarnet({ c }: { c: CarteCarnet }) {
           >
             <Link
               to={lien}
-              className="inline-flex min-h-11 min-w-0 max-w-full items-center hover:underline focus-visible:outline-2 focus-visible:outline-brand-600"
+              className="inline-flex min-h-11 min-w-0 max-w-full items-center hover:underline focus-visible:outline-2 focus-visible:outline-prune"
             >
               <span className="min-w-0 [overflow-wrap:anywhere]">{c.titre}</span>
             </Link>
           </h2>
           {c.auteurs && (
-            <p className="m-0 mt-0.5 text-sm text-loam-600" data-testid="carnet-authors">
+            <p className="m-0 mt-0.5 text-sm text-texte-discret" data-testid="carnet-authors">
               {c.auteurs}
             </p>
           )}
-          <p className="m-0 mt-0.5 text-xs text-loam-500">{c.en_ligne}</p>
+          <p className="m-0 mt-0.5 text-xs text-texte-discret">{c.en_ligne}</p>
         </div>
       </div>
-      {c.description_html && <RichText html={c.description_html} className="mt-3 text-sm text-loam-700" data-testid="carnet-description" />}
+      {c.description_html && <RichText html={c.description_html} className="mt-3 text-sm text-encre-douce" data-testid="carnet-description" />}
       <div className="mt-auto pt-4">
         <Link to={lien} className={pilulePleine} data-testid="carnet-read">
           <Livre />
@@ -247,25 +247,25 @@ function PropositionDuMembre({ p, annoncer, apresRetrait }: { p: Proposition; an
   };
 
   return (
-    <li id={`proposition-${p.id}`} className="min-w-0 rounded-2xl border border-loam-900/10 bg-white p-5" data-testid="my-proposal" data-stage={p.etape}>
-      <p className="m-0 break-words font-semibold text-loam-800 [overflow-wrap:anywhere]">{p.titre}</p>
-      <p className="m-0 mt-0.5 text-sm text-loam-600" data-testid="my-proposal-state">
+    <li id={`proposition-${p.id}`} className="min-w-0 rounded-2xl border border-encre/10 bg-white p-5" data-testid="my-proposal" data-stage={p.etape}>
+      <p className="m-0 break-words font-semibold text-encre [overflow-wrap:anywhere]">{p.titre}</p>
+      <p className="m-0 mt-0.5 text-sm text-texte-discret" data-testid="my-proposal-state">
         {p.etat}
       </p>
       {p.etapes && p.atteinte !== null && (
         <ol className="m-0 mt-3 flex list-none flex-wrap items-center gap-x-2 gap-y-1 p-0 text-xs" aria-label="Les étapes" data-testid="my-proposal-steps">
           {p.etapes.map((e, i) => (
             <li key={e} className="flex items-center gap-2" aria-current={i === p.atteinte ? "step" : undefined}>
-              <span className={`flex items-center gap-1.5 ${i <= p.atteinte! ? "font-semibold text-feuille-700" : "text-loam-500"}`}>
+              <span className={`flex items-center gap-1.5 ${i <= p.atteinte! ? "font-semibold text-ton-succes" : "text-texte-discret"}`}>
                 <span
                   aria-hidden="true"
-                  className={`h-2 w-2 rounded-full ${i < p.atteinte! ? "bg-feuille-600" : i === p.atteinte ? "bg-brand-600" : "bg-loam-200"}`}
+                  className={`h-2 w-2 rounded-full ${i < p.atteinte! ? "bg-encre" : i === p.atteinte ? "bg-prune" : "bg-piste-switch"}`}
                 />
                 {e}
                 {i < p.atteinte! && <span className="sr-only"> (faite)</span>}
               </span>
               {i < p.etapes!.length - 1 && (
-                <span aria-hidden="true" className="text-loam-300">
+                <span aria-hidden="true" className="text-filet-champ">
                   ·
                 </span>
               )}
@@ -274,12 +274,12 @@ function PropositionDuMembre({ p, annoncer, apresRetrait }: { p: Proposition; an
         </ol>
       )}
       {p.mot && (
-        <p className="m-0 mt-3 rounded-lg bg-loam-50 px-3 py-2 text-sm text-loam-700" data-testid="my-proposal-note">
+        <p className="m-0 mt-3 rounded-lg bg-fond-vide px-3 py-2 text-sm text-encre-douce" data-testid="my-proposal-note">
           <span className="font-semibold">Le mot du comité :</span> « {p.mot} »
         </p>
       )}
       {alerte && (
-        <p key={cleAlerte} ref={lier("alerte")} tabIndex={-1} role="alert" className="m-0 mt-3 rounded-xl bg-danger-50 px-4 py-3 text-sm font-semibold text-danger-700 focus:outline-none">
+        <p key={cleAlerte} ref={lier("alerte")} tabIndex={-1} role="alert" className="m-0 mt-3 rounded-xl bg-tuile-rose px-4 py-3 text-sm font-semibold text-ton-erreur focus:outline-none">
           {alerte}
         </p>
       )}
@@ -293,7 +293,7 @@ function PropositionDuMembre({ p, annoncer, apresRetrait }: { p: Proposition; an
             envoyerDocument();
           }}
         >
-          <label htmlFor={`${id}-document`} className="text-sm font-semibold text-loam-800">
+          <label htmlFor={`${id}-document`} className="text-sm font-semibold text-encre">
             Mon document<span className="sr-only"> pour « {p.titre} »</span>
           </label>
           <input
@@ -303,18 +303,18 @@ function PropositionDuMembre({ p, annoncer, apresRetrait }: { p: Proposition; an
             accept={p.envoi.accept}
             aria-invalid={erreurFichier ? true : undefined}
             aria-describedby={`${id}-aide${erreurFichier ? ` ${id}-erreur` : ""}`}
-            className="block min-h-11 text-sm text-loam-700 file:mr-3 file:min-h-11 file:rounded-full file:border-0 file:bg-brand-50 file:px-4 file:text-sm file:font-semibold file:text-brand-700"
+            className="block min-h-11 text-sm text-encre-douce file:mr-3 file:min-h-11 file:rounded-full file:border-0 file:bg-tuile-lavande file:px-4 file:text-sm file:font-semibold file:text-prune"
             onChange={(e) => {
               setFichier(e.target.files?.[0] ?? null);
               setErreurFichier(null);
             }}
             data-testid="my-proposal-manuscript-file"
           />
-          <p id={`${id}-aide`} className="m-0 text-xs text-loam-600">
+          <p id={`${id}-aide`} className="m-0 text-xs text-texte-discret">
             {p.envoi.aide}
           </p>
           {erreurFichier && (
-            <p id={`${id}-erreur`} className="m-0 text-sm font-semibold text-danger-700">
+            <p id={`${id}-erreur`} className="m-0 text-sm font-semibold text-alerte">
               {erreurFichier}
             </p>
           )}
@@ -324,7 +324,7 @@ function PropositionDuMembre({ p, annoncer, apresRetrait }: { p: Proposition; an
             </button>
           </div>
           {envoye && (
-            <p className="m-0 text-sm font-semibold text-success-700" data-testid="my-proposal-manuscript-sent">
+            <p className="m-0 text-sm font-semibold text-ton-succes" data-testid="my-proposal-manuscript-sent">
               {envoye}
             </p>
           )}
@@ -351,7 +351,7 @@ function PropositionDuMembre({ p, annoncer, apresRetrait }: { p: Proposition; an
             ref={lier("retirer")}
             type="button"
             onClick={() => setConfirmer(true)}
-            className="mt-2 inline-flex min-h-11 items-center text-sm font-medium text-loam-600 hover:text-danger-700 focus-visible:outline-2 focus-visible:outline-brand-600"
+            className="mt-2 inline-flex min-h-11 items-center text-sm font-medium text-texte-discret hover:text-alerte focus-visible:outline-2 focus-visible:outline-prune"
             data-testid="my-proposal-withdraw"
           >
             Retirer<span className="sr-only"> la proposition « {p.titre} »</span>
