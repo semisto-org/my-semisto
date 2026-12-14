@@ -184,7 +184,7 @@ function MyNote({ m, feedback }: { m: MeetingPage; feedback: Feedback }) {
       <h3 id="my-note-label" className="m-0 text-base font-extrabold text-encre">
         Mes notes
       </h3>
-      <div className="min-w-0 rounded-lg border border-encre/20 bg-white">
+      <div className="min-w-0 rounded-lg border border-filet-champ bg-white">
         <EditeurRiche
           key={version}
           ref={editeur}

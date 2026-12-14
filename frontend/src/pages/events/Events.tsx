@@ -323,7 +323,7 @@ function Suppression({ e }: { e: EventComposerEdit }) {
               type="button"
               aria-disabled={supprimer.isPending || undefined}
               onClick={confirmer}
-              className={`${bouton} bg-alerte text-white aria-disabled:cursor-wait aria-disabled:opacity-70`}
+              className={`${bouton} border-2 border-alerte bg-white text-alerte aria-disabled:cursor-wait aria-disabled:opacity-70`}
               data-testid="event-delete-confirm"
             >
               {supprimer.isPending ? "Suppression…" : "Oui, supprimer"}
@@ -343,7 +343,7 @@ function Suppression({ e }: { e: EventComposerEdit }) {
               }}
               type="button"
               onClick={() => setDemande(scope)}
-              className={`${bouton} border border-2 border-alerte bg-white text-alerte`}
+              className={`${bouton} border-2 border-alerte bg-white text-alerte`}
               data-testid={`event-delete-${scope}`}
             >
               {libelle}

@@ -33,6 +33,7 @@ const POINT_STATE: Record<AgendaPoint["state"], string | null> = {
 };
 
 const petit = `inline-flex min-h-11 min-w-11 items-center justify-center rounded-full border border-encre/14 bg-white px-3 text-sm font-bold text-encre aria-disabled:cursor-not-allowed aria-disabled:opacity-50 ${focus}`;
+const petitDanger = petit.replace("border border-encre/14", "border-2 border-alerte").replace("text-encre", "text-alerte");
 const champ = `min-h-11 w-full min-w-0 rounded-lg border border-filet-champ bg-white px-3 text-[15px] text-encre placeholder:text-texte-discret ${focus}`;
 const etiquette = "flex min-w-0 flex-col gap-1 text-sm font-bold text-encre-douce";
 
@@ -254,7 +255,7 @@ export function MeetingAgenda({ m, feedback }: { m: MeetingPage; feedback: Feedb
                         <span id={`point-${p.id}-remove-q`} className="text-sm font-bold text-encre">
                           Supprimer cette ligne de l'ordre du jour ?
                         </span>
-                        <button type="button" data-focus={`${p.id}-remove-yes`} aria-disabled={occupe || undefined} onClick={() => supprimer(p)} className={`${petit} border-alerte text-alerte`}>
+                        <button type="button" data-focus={`${p.id}-remove-yes`} aria-disabled={occupe || undefined} onClick={() => supprimer(p)} className={petitDanger}>
                           Oui, supprimer{" "}<span className="sr-only">« {p.title} »</span>
                         </button>
                         <button

@@ -591,7 +591,7 @@ export function EventForm({
       )}
 
       {error && (
-        <p key={error.tour} role="alert" className="m-0 rounded-xl bg-tuile-rose px-4 py-3 font-bold text-alerte" data-testid="event-error">
+        <p key={error.tour} role="alert" className="m-0 rounded-xl bg-tuile-rose px-4 py-3 font-bold text-ton-erreur" data-testid="event-error">
           {error.texte}
         </p>
       )}
@@ -669,7 +669,7 @@ function Repetition({
         </button>
       </div>
     );
-  const petit = `min-h-11 w-20 rounded-xl border border-encre/20 bg-white px-2 text-[15px] ${focus}`;
+  const petit = `min-h-11 w-20 rounded-xl border border-filet-champ bg-white px-2 text-[15px] ${focus}`;
   return (
     <section
       aria-labelledby={`${id}-titre`}

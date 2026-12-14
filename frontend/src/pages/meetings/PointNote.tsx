@@ -54,7 +54,7 @@ export function PointNote({ m, point, feedback, onClose }: { m: MeetingPage; poi
       <h4 id={`${id}-label`} className="m-0 text-xs font-bold uppercase tracking-[0.1em] text-texte-discret">
         Note du point
       </h4>
-      <div className="min-w-0 rounded-lg border border-encre/20 bg-white">
+      <div className="min-w-0 rounded-lg border border-filet-champ bg-white">
         <EditeurRiche
           ref={editeur}
           id={`${id}-input`}

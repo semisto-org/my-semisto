@@ -93,7 +93,7 @@ export function useFeedback() {
         {said}
       </p>
       {alert && (
-        <p key={alert.n} ref={alertRef} role="alert" tabIndex={-1} className="m-0 rounded-xl bg-tuile-rose px-4 py-3 font-bold text-alerte outline-none" data-testid="meeting-alert">
+        <p key={alert.n} ref={alertRef} role="alert" tabIndex={-1} className="m-0 rounded-xl bg-tuile-rose px-4 py-3 font-bold text-ton-erreur outline-none" data-testid="meeting-alert">
           {alert.text}
         </p>
       )}

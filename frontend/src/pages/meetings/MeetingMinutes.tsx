@@ -209,7 +209,7 @@ export function MeetingMinutes({ m, feedback: page }: { m: MeetingPage; feedback
       </div>
 
       {refus && (
-        <p key={refus.n} ref={refusRef} role="alert" tabIndex={-1} className="m-0 rounded-xl bg-tuile-rose px-4 py-3 font-bold text-alerte outline-none" data-testid="minutes-alert">
+        <p key={refus.n} ref={refusRef} role="alert" tabIndex={-1} className="m-0 rounded-xl bg-tuile-rose px-4 py-3 font-bold text-ton-erreur outline-none" data-testid="minutes-alert">
           {refus.text}
         </p>
       )}
@@ -247,7 +247,7 @@ export function MeetingMinutes({ m, feedback: page }: { m: MeetingPage; feedback
           <span id="minutes-editor-label" className="text-sm font-bold text-encre-douce">
             Le compte rendu
           </span>
-          <div className="min-w-0 rounded-lg border border-encre/20 bg-white">
+          <div className="min-w-0 rounded-lg border border-filet-champ bg-white">
             <EditeurRiche
               ref={editeur}
               id="minutes-editor"

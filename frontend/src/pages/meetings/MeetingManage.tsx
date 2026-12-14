@@ -18,7 +18,7 @@ import { aDesGestesDeRangement, MeetingRangement, PersonnesPrevenues } from "./M
 type Scope = "this" | "following" | "all";
 
 const neutre = `${bouton} border border-encre/14 bg-white text-encre`;
-const danger = `${bouton} border border-2 border-alerte bg-white text-alerte`;
+const danger = `${bouton} border-2 border-alerte bg-white text-alerte`;
 
 export function MeetingManage({ m, feedback }: { m: MeetingPage; feedback: Feedback }) {
   const e = m.event;

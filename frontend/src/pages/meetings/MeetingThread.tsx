@@ -191,7 +191,7 @@ export function MeetingBoosts({ m, feedback, place, subject = "la réunion" }: T
               }}
               aria-invalid={invalide || undefined}
               aria-describedby={erreur ? "boost-error" : "boost-hint"}
-              className={`min-h-11 w-40 min-w-0 rounded-lg border border-encre/20 bg-white px-3 ${focus}`}
+              className={`min-h-11 w-40 min-w-0 rounded-lg border border-filet-champ bg-white px-3 ${focus}`}
             />
             <button type="submit" aria-disabled={occupe || undefined} className={primaire}>
               {boost.isPending ? "Envoi…" : "Booster"}
@@ -291,7 +291,7 @@ export function MeetingComments({ m, feedback, place }: ThreadProps) {
             <span id="meeting-comment-label" className="text-sm font-bold text-encre">
               Ajouter un commentaire
             </span>
-            <div className="min-w-0 rounded-lg border border-encre/20 bg-white">
+            <div className="min-w-0 rounded-lg border border-filet-champ bg-white">
               <EditeurRiche
                 ref={editeur}
                 id="meeting-comment"

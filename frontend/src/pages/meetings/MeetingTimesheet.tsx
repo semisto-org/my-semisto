@@ -175,7 +175,7 @@ function Formulaire({ m, t, feedback, onClose }: { m: MeetingPage; t: GroupTimes
         )}
       </div>
       {erreur?.champ === "server" && (
-        <p ref={alerte} role="alert" tabIndex={-1} className="m-0 rounded-lg bg-tuile-rose px-3 py-2 text-sm font-bold text-alerte outline-none" data-testid="group-timesheets-error">
+        <p ref={alerte} role="alert" tabIndex={-1} className="m-0 rounded-lg bg-tuile-rose px-3 py-2 text-sm font-bold text-ton-erreur outline-none" data-testid="group-timesheets-error">
           {erreur.texte}
         </p>
       )}

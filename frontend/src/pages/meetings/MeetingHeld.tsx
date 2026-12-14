@@ -146,7 +146,7 @@ function Formulaire({ m, feedback, onClose }: { m: MeetingPage; feedback: Feedba
         </p>
       )}
       {erreur?.champ === "general" && (
-        <p ref={alerte} role="alert" tabIndex={-1} className="m-0 rounded-lg bg-tuile-rose px-3 py-2 text-sm font-bold text-alerte outline-none" data-testid="meeting-held-error">
+        <p ref={alerte} role="alert" tabIndex={-1} className="m-0 rounded-lg bg-tuile-rose px-3 py-2 text-sm font-bold text-ton-erreur outline-none" data-testid="meeting-held-error">
           {erreur.texte}
         </p>
       )}

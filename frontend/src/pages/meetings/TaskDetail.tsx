@@ -88,7 +88,7 @@ export function TaskDetail({ m, a, feedback, onClose }: { m: MeetingPage; a: Mee
         <h4 id={`${id}-description`} className="m-0 text-sm font-bold text-encre-douce">
           Description
         </h4>
-        <div className="min-w-0 rounded-lg border border-encre/20 bg-white">
+        <div className="min-w-0 rounded-lg border border-filet-champ bg-white">
           <EditeurRiche
             ref={editeur}
             id={`${id}-description-input`}

@@ -248,7 +248,7 @@ function Lieu({ m, feedback }: { m: MeetingPage; feedback: Feedback }) {
       {m.location && <span className="[overflow-wrap:anywhere]">{m.location}</span>}
       {m.video_url && (
         <span className="flex min-w-0 flex-wrap items-center gap-2">
-          <a href={m.video_url} target="_blank" rel="noopener noreferrer" data-focus="meeting-join" className={`${bouton} bg-encre text-white`}>
+          <a href={m.video_url} target="_blank" rel="noopener noreferrer" data-focus="meeting-join" className={`${bouton} bg-vert-action text-white hover:bg-vert-action-fort`}>
             Rejoindre<span className="sr-only"> la visio (s'ouvre dans un nouvel onglet)</span>
           </a>
           <CopierLeLien url={m.video_url} quoi="de la visio" feedback={feedback} testId="meeting-copy-join" />
