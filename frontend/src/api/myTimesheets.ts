@@ -1,6 +1,7 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "./client";
 import type { Ratio } from "../ui/RatioHeures";
+import { myBarQueryKey } from "./myBar";
 
 // « Mes heures » (app/models/my_timesheets_report.rb, la requête v1
 // `Reports::TimesheetQuery`) : GET /my/timesheets/report en lecture, et les
@@ -95,6 +96,8 @@ function useRelire() {
       client.invalidateQueries({ queryKey: ["my-timesheets"] }),
       client.invalidateQueries({ queryKey: ["timesheet-form"] }),
       client.invalidateQueries({ queryKey: ["timesheet"] }),
+      // The hours of today in the My Bar.
+      client.invalidateQueries({ queryKey: myBarQueryKey }),
     ]);
 }
 

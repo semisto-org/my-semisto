@@ -5,6 +5,7 @@ import { ShellMembre } from "./ShellMembre";
 import { Avatar } from "../ui/Avatar";
 import { Icon, type IconName } from "../ui/Icon";
 import { BandeauPriseIdentite } from "./BandeauPriseIdentite";
+import { MyBar } from "./MyBar";
 import { AnnonceEcritEntree, EntreeMessagerie, PanneauMessagerie, useBarreMessagerie } from "../pages/messagerie/PanneauMessagerie";
 
 // Les écrans pas encore refaits en React ouvrent la v1 (rechargement complet) :
@@ -268,6 +269,8 @@ function ShellEquipe() {
         />
       </nav>
 
+      {/* The personal bar at the bottom, from md up; it stops at the left of the docked Messagerie. */}
+      <MyBar docked={barre.ouvert && barre.large} />
       <AnnonceEcritEntree barre={barre} />
       <PanneauMessagerie barre={barre} />
     </div>

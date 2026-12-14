@@ -24,6 +24,10 @@ export type Evenement = {
   website_url: string | null;
   // L'événement a lieu en ce moment (v1 `ScheduleEntry#ongoing?`).
   en_cours: boolean;
+  // Marked over before its planned end.
+  ended?: boolean;
+  // The meeting's video link, only while it can be joined and for an event the reader may open.
+  video_url?: string | null;
 };
 
 // Une entrée de « À venir » : l'événement, et le jour sous lequel il s'annonce (un événement

@@ -114,7 +114,13 @@ export function MesHeures() {
   // déjà réglé sur ce projet.
   const projetDemande = Number(params.get("projet"));
   const projetInitial = Number.isInteger(projetDemande) && projetDemande > 0 ? projetDemande : null;
-  const [nouveau, setNouveau] = useState(projetInitial !== null);
+  // `?nouveau=1` (« Noter des heures » of the My Bar) opens it too, on no project.
+  const [nouveau, setNouveau] = useState(projetInitial !== null || params.get("nouveau") === "1");
+  // Asked again while already here: the address changes, the form opens.
+  const demandeNouveau = params.get("nouveau") === "1";
+  useEffect(() => {
+    if (demandeNouveau) setNouveau(true);
+  }, [demandeNouveau]);
   // Une seule annonce pour la page : enregistré, modifié, supprimé.
   // `useAnnouncer` vide puis remplit la région : un deuxième « enregistré »
   // identique au premier est lu à nouveau.
