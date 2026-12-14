@@ -60,9 +60,9 @@ function useFocusAfterRender() {
 }
 
 const focus = "focus-visible:outline-2 focus-visible:outline-prune";
-const button = `inline-flex min-h-11 items-center justify-center rounded-lg px-4 text-[15px] font-bold ${focus}`;
+const button = `inline-flex min-h-11 items-center justify-center rounded-full px-4 text-bouton font-bold md:min-h-9 ${focus}`;
 const primary = `${button} bg-vert-action text-white aria-disabled:opacity-60`;
-const secondary = `${button} bg-white text-encre ring-1 ring-inset ring-prune/40 aria-disabled:opacity-60`;
+const secondary = `${button} bg-white text-encre ring-1 ring-inset ring-encre/14 aria-disabled:opacity-60`;
 const quiet = `inline-flex min-h-11 items-center px-2 text-sm text-texte-discret underline ${focus}`;
 const field = `min-h-11 w-full min-w-0 rounded-lg border border-loam-400 bg-white px-3 text-base text-encre sm:text-[15px] ${focus}`;
 const label = "text-sm font-bold text-encre-douce";
@@ -1561,7 +1561,7 @@ function Comments({ ctx }: { ctx: Ctx }) {
         </ol>
       )}
       {ctx.writable && data.comments_closed && (
-        <p className="m-0 rounded-lg border border-encre/10 bg-loam-50 px-3 py-2 text-sm text-encre-douce">Les commentaires sont clos.</p>
+        <p className="m-0 rounded-lg border border-encre/10 bg-fond-vide px-3 py-2 text-sm text-encre-douce">Les commentaires sont clos.</p>
       )}
       {ctx.writable && !data.comments_closed && (
         <form onSubmit={submit} className="flex flex-col gap-2" noValidate>
