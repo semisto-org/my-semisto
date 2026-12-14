@@ -74,6 +74,28 @@ class ApiMyMeetingsTest < ActionDispatch::IntegrationTest
     assert_includes m.dig("minutes", "html"), "Décisions"
   end
 
+  # #381 : la carte du panneau Agenda ne lit que le lieu de formation du projet, jamais un géocodage.
+  test "training_location: the project's training location with coordinates, else null; never one of another hub" do
+    assert_nil lire["training_location"], "no training location on the project"
+
+    lieu = @hub.training_locations.create!(name: "Verger des Tilleuls", address: "Rue du Verger 12, 5000 Namur")
+    @project.update!(training_location: lieu)
+    assert_nil lire["training_location"], "a training location without coordinates draws no map"
+
+    lieu.update!(latitude: "50.466900", longitude: "4.867500")
+    assert_equal({ "name" => "Verger des Tilleuls", "address" => "Rue du Verger 12, 5000 Namur", "latitude" => 50.4669, "longitude" => 4.8675 }, lire["training_location"])
+
+    lieu.update!(address: "")
+    assert_nil lire.dig("training_location", "address"), "a blank address is null, not an empty line"
+
+    # A row from another hub (the model refuses it, an old row could still carry it): it never leaks.
+    ailleurs = hubs(:catalunya).training_locations.create!(name: "Mas des Oliviers", address: "Carrer Major 3", latitude: 41.4, longitude: 2.17)
+    @project.update_column(:training_location_id, ailleurs.id)
+    assert_nil lire["training_location"]
+    refute_includes response.body, "Mas des Oliviers"
+    refute_includes response.body, "Carrer Major"
+  end
+
   test "the organizer gestures are offered to an organizer who writes in the project, never to a participant" do
     m = lire
     assert_not m["can_organize"], "a participant does not hold the agenda"

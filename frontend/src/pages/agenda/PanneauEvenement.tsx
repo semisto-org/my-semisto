@@ -9,13 +9,15 @@ import { ouvrirRecording } from "../../lib/v1";
 import { AvatarStack } from "../../ui/Avatar";
 import { classesBouton, ContenuBouton } from "../../ui/Button";
 import { ModaleConfirmation } from "../../ui/ModaleConfirmation";
+import { CarteLieu } from "./CarteLieu";
 import { PoleChip, poleFromKey } from "../../ui/PoleChip";
 import { Skeleton } from "../../ui/Retours";
 import { Tiroir } from "../../ui/Tiroir";
 
 // #381 : un clic (ou Entrée) sur un événement de l'Agenda l'ouvre dans un panneau, sans quitter la semaine.
 // Le panneau lit LA PAGE de l'événement (GET /my/meetings/:id) : il ne montre jamais rien que la page ne
-// montre pas à la même personne. Un événement sans page (séance vitrine Academy) garde son lien.
+// montre pas à la même personne. Un événement sans page (séance vitrine Academy) garde son lien. Le lieu de
+// formation du projet, quand il a des coordonnées, s'y montre sur une petite carte (CarteLieu).
 
 // What opened the panel travels with the event: the focus goes back to it on close (Safari and Firefox on macOS do
 // not focus a link on a mouse click, so the active element is not enough).
@@ -174,6 +176,10 @@ function Contenu({ m, memeHub }: { m: MeetingPage; memeHub: boolean }) {
       )}
 
       {lignes.length > 0 && <dl className="flex flex-col gap-4 text-courant text-encre">{lignes}</dl>}
+
+      {/* La carte, seulement depuis le lieu de formation du projet (jamais géocodée) : sans lui, le lieu reste du texte.
+          S'il diffère du lieu saisi, la carte montre quand même le lieu de formation, écrit en toutes lettres. */}
+      {m.training_location && <CarteLieu lieu={m.training_location} />}
 
       {m.notes_html && (
         <section aria-labelledby="panneau-notes" className="flex flex-col gap-1">

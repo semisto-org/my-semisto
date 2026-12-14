@@ -226,6 +226,8 @@ export type MeetingPage = {
   project: { id: number; name: string; url: string } | null;
   when_label: string | null;
   location: string | null;
+  // #381 : le lieu de formation du projet, seulement s'il a des coordonnées (jamais géocodé) ; null sinon.
+  training_location: { name: string; address: string | null; latitude: number; longitude: number } | null;
   video_url: string | null;
   // « Obtenir un lien Google Meet » : offert tant que l'événement n'a pas de
   // lien (ni annulé, ni terminé) ; `available` dit si Google est branché.

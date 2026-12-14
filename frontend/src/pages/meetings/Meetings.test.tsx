@@ -23,6 +23,7 @@ const MEETING: MeetingPage = {
   project: { id: 11, name: "Coordination", url: "/app/projets/11" },
   when_label: "Mardi 1 décembre 2026, 9 h 00 à 11 h 00",
   location: "Salle du verger",
+  training_location: null,
   video_url: "https://meet.exemple.org/abc",
   meeting_link_offer: null,
   meet_presence: false,

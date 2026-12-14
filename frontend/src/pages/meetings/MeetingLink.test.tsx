@@ -21,7 +21,7 @@ const BASE: MeetingPage = {
   title: "Réunion d'équipe : novembre",
   url_v1: "/schedule_entries/40",
   project: { id: 11, name: "Coordination", url: "/app/projets/11" },
-  when_label: null, location: "Salle du verger", video_url: null, meeting_link_offer: { available: true }, meet_presence: false, notes_html: null, cancelled: null,
+  when_label: null, location: "Salle du verger", training_location: null, video_url: null, meeting_link_offer: { available: true }, meet_presence: false, notes_html: null, cancelled: null,
   meeting_mode: true,
   can_organize: false,
   can_write: true,

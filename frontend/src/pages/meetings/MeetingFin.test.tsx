@@ -22,7 +22,7 @@ const BASE: MeetingPage = {
   project: { id: 11, name: "Chantiers", url: "/app/projets/11" },
   when_label: "Samedi 12 décembre 2026, 9 h 00 à 16 h 00",
   location: "Le verger",
-  video_url: null,
+  training_location: null, video_url: null,
   meeting_link_offer: null,
   meet_presence: false,
   notes_html: "<div>Prévoir des bottes.</div>",

@@ -24,6 +24,10 @@ class MeetingPageResource
         project: project && { id: project.id, name: project.name, url: "/app/projets/#{project.id}" },
         when_label: HELPERS.schedule_entry_when(entry).presence,
         location: lieu(entry),
+        # #381 : le lieu de formation du projet (activité Academy), quand il a des
+        # coordonnées. Le seul endroit d'où la carte du panneau Agenda tire un point :
+        # aucun géocodage. Toujours du hub du projet (isolation stricte).
+        training_location: lieu_de_formation(project),
         video_url: (entry.meeting_url if entry.joinable?),
         # « Obtenir un lien Google Meet » (v1 `_details`, ISC-821) : offert à
         # quiconque voit l'événement (`can_create_meeting_link?`), tant qu'il n'a
@@ -335,6 +339,17 @@ class MeetingPageResource
       return nil if entry.cancelled? || entry.meeting_ended? || entry.meeting_url.present?
 
       { available: GoogleMeet::Config.available? }
+    end
+
+    # Le lieu de formation rattaché au projet (`projects.training_location_id`), s'il
+    # est du MÊME hub que le projet et porte une latitude et une longitude. Ce que
+    # l'écran des infos pratiques montre déjà aux participants (nom, adresse), plus
+    # le point ; null sinon, jamais un bloc vide.
+    def lieu_de_formation(project)
+      place = project&.training_location
+      return nil unless place && place.hub_id == project.hub_id && place.coordinates?
+
+      { name: place.name, address: place.address.presence, latitude: place.latitude.to_f, longitude: place.longitude.to_f }
     end
 
     # Le lien visio est dérivé du lieu : il n'apparaît pas deux fois (v1 `_details`).
