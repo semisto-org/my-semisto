@@ -447,7 +447,7 @@ function Confirmation({ texte, libelle, envoi, onAnnuler, onConfirmer }: { texte
     <div role="group" aria-label={libelle} className="flex flex-col gap-2 rounded-xl border border-encre/10 bg-fond-vide/60 p-3">
       <p className="m-0 text-sm text-encre-douce">{texte}</p>
       <div className="flex flex-wrap gap-2">
-        <button ref={ref} type="button" aria-disabled={envoi || undefined} onClick={() => !envoi && onConfirmer()} className={`${bouton} bg-alerte text-white aria-disabled:opacity-60`}>
+        <button ref={ref} type="button" aria-disabled={envoi || undefined} onClick={() => !envoi && onConfirmer()} className={`${bouton} border-2 border-alerte bg-white text-alerte aria-disabled:opacity-60`}>
           {envoi ? "Envoi…" : libelle}
         </button>
         <button type="button" onClick={onAnnuler} className={secondaire}>

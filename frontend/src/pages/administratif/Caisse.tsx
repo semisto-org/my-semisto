@@ -636,7 +636,7 @@ function TiroirMouvement({
       <article className="flex flex-col" data-testid="fiche-mouvement">
         <header className="sticky top-0 z-10 border-b border-encre/7 bg-white px-6 pb-4 pt-[max(1rem,env(safe-area-inset-top))]">
           <div className="flex flex-wrap items-center gap-2 text-xs text-encre-douce">
-            <span className={`rounded-full px-2 py-0.5 font-bold ${m.direction === "in" ? "bg-tuile-pousse text-ton-succes" : "bg-tuile-rose text-ton-erreur"}`}>
+            <span className={`rounded-full px-2 py-0.5 font-bold ${m.direction === "in" ? "bg-tuile-lavande text-prune" : "bg-tuile-ble text-ton-attention"}`}>
               {m.direction === "in" ? "Entrée" : "Sortie"}
             </span>
             <span>{jour(m.date)}</span>
@@ -670,7 +670,7 @@ function TiroirMouvement({
                 type="button"
                 aria-expanded={geste === "supprimer"}
                 onClick={() => (geste === "supprimer" ? refermer("supprimer") : setGeste("supprimer"))}
-                className={`${bouton} border border-alerte/20 bg-white text-ton-erreur`}
+                className={`${bouton} border-2 border-alerte bg-white text-alerte`}
               >
                 Supprimer
               </button>

@@ -58,7 +58,7 @@ const STATUT: Record<string, string> = {
 
 const PAIEMENT: Record<string, string> = {
   settled: "bg-tuile-pousse text-ton-succes ring-ton-succes/20",
-  covered: "bg-tuile-pousse text-ton-succes ring-ton-succes/20",
+  covered: "bg-tuile-lavande text-prune ring-prune/15",
   partial: "bg-tuile-ble text-ton-attention ring-ton-attention/20",
   unpaid: "bg-tuile-rose text-ton-erreur ring-ton-erreur/15",
   refund_due: "bg-tuile-rose text-ton-erreur ring-ton-erreur/15",
@@ -835,7 +835,7 @@ function ChoixStatut({ l, gestes }: { l: Inscription; gestes: Gestes }) {
       {confirmer && (
         <span role="group" aria-label={`Annuler l'inscription de ${l.nom}`} className="flex flex-wrap items-center justify-end gap-1.5 text-sm text-encre-douce">
           <span>Annuler l'inscription de {l.nom} ?</span>
-          <button ref={oui} type="button" onClick={appliquer} className={`${bouton} bg-alerte px-3 text-sm text-white`}>
+          <button ref={oui} type="button" onClick={appliquer} className={`${bouton} border-2 border-alerte bg-white px-3 text-sm text-alerte`}>
             Oui, annuler
           </button>
           <button

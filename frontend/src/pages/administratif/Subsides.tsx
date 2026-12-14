@@ -585,7 +585,7 @@ function PiecesReliees({ fiche, sorte, annoncer }: { fiche: FicheSubside; sorte:
                       type="button"
                       aria-disabled={envoi || undefined}
                       onClick={() => void agir(p.id, () => detacherPiece(fiche.id, sorte, p.id))}
-                      className={`${bouton} bg-alerte text-white aria-disabled:opacity-60`}
+                      className={`${bouton} border-2 border-alerte bg-white text-alerte aria-disabled:opacity-60`}
                     >
                       {envoi ? "Détachement…" : "Détacher"}
                     </button>

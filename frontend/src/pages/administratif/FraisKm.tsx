@@ -511,7 +511,7 @@ function Fiche({
               type="button"
               aria-expanded={geste === "supprimer"}
               onClick={() => basculer("supprimer")}
-              className={`${bouton} border border-alerte/20 bg-white text-ton-erreur`}
+              className={`${bouton} border-2 border-alerte bg-white text-alerte`}
             >
               Supprimer
             </button>

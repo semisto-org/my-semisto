@@ -654,7 +654,7 @@ function BlocSuppression({ page, occupe, agir, refus }: { page: PageReglages; oc
               type="button"
               aria-disabled={occupe}
               onClick={() => !occupe && agir({ geste: "supprimer" }, "", "reglages-supprimer")}
-              className={`${bouton} bg-alerte text-white aria-disabled:cursor-wait aria-disabled:opacity-70`}
+              className={`${bouton} border-2 border-alerte bg-white text-alerte aria-disabled:cursor-wait aria-disabled:opacity-70`}
             >
               Oui, supprimer la session
             </button>
@@ -673,7 +673,7 @@ function BlocSuppression({ page, occupe, agir, refus }: { page: PageReglages; oc
         </div>
       ) : (
         <div>
-          <button ref={declencheur} type="button" onClick={() => setConfirmer(true)} className={`${bouton} bg-alerte text-white`}>
+          <button ref={declencheur} type="button" onClick={() => setConfirmer(true)} className={`${bouton} border-2 border-alerte bg-white text-alerte`}>
             Supprimer la session
           </button>
         </div>

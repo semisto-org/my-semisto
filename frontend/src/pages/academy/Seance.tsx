@@ -23,7 +23,7 @@ const focus = "focus-visible:outline-2 focus-visible:outline-prune";
 const bouton = `inline-flex min-h-11 items-center justify-center rounded-full px-4 text-[15px] font-bold no-underline ${focus}`;
 const principal = `${bouton} bg-encre text-white aria-disabled:cursor-wait aria-disabled:opacity-70`;
 const secondaire = `${bouton} border border-encre/20 bg-white text-encre aria-disabled:cursor-wait aria-disabled:opacity-70`;
-const danger = `${bouton} bg-alerte text-white aria-disabled:cursor-wait aria-disabled:opacity-70`;
+const danger = `${bouton} border-2 border-alerte bg-white text-alerte aria-disabled:cursor-wait aria-disabled:opacity-70`;
 const lien = `inline-flex min-h-11 items-center font-bold text-prune underline ${focus}`;
 const carte = "rounded-[22px] bg-white p-4 shadow-[0_1px_2px_rgba(26,26,26,.04),0_8px_24px_rgba(43,40,64,.06)] sm:p-6";
 const champ = `min-h-11 w-full min-w-0 rounded-lg border border-filet-champ bg-white px-3 text-[15px] font-normal text-encre ${focus}`;
@@ -581,7 +581,7 @@ function Gestes({ page, id, annoncer }: { page: PageSeance; id: number; annoncer
         </div>
       )}
       <div className="flex flex-col gap-2">
-        <div>{declencheur("supprimer", "Supprimer la séance…", `${bouton} border border-alerte/40 bg-white text-ton-erreur`)}</div>
+        <div>{declencheur("supprimer", "Supprimer la séance…", `${bouton} border-2 border-alerte bg-white text-alerte`)}</div>
         {ouvert === "supprimer" &&
           panneau(
             "supprimer",

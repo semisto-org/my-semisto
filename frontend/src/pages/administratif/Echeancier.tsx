@@ -535,7 +535,7 @@ function FicheEcheance({
       type="button"
       aria-expanded={geste === g}
       onClick={() => (geste === g ? refermer(g) : ouvrir(g))}
-      className={danger ? `${bouton} border border-alerte/20 bg-white text-alerte hover:bg-tuile-rose` : secondaire}
+      className={danger ? `${bouton} border-2 border-alerte bg-white text-alerte hover:bg-tuile-rose` : secondaire}
     >
       {libelle}
     </button>
@@ -694,7 +694,7 @@ function Formulaire({ titre, onSubmit, children }: { titre: string; onSubmit: (e
 function Boutons({ envoi, libelle, onAnnuler, danger = false }: { envoi: boolean; libelle: string; onAnnuler: () => void; danger?: boolean }) {
   return (
     <div className="flex flex-wrap gap-2">
-      <button type="submit" aria-disabled={envoi || undefined} className={danger ? `${bouton} bg-alerte text-white aria-disabled:opacity-60` : principal}>
+      <button type="submit" aria-disabled={envoi || undefined} className={danger ? `${bouton} border-2 border-alerte bg-white text-alerte aria-disabled:opacity-60` : principal}>
         {envoi ? "Enregistrement…" : libelle}
       </button>
       <button type="button" onClick={onAnnuler} className={secondaire}>

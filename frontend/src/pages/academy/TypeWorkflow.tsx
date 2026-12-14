@@ -774,7 +774,7 @@ function FormulaireEtape({ workflow, etape, phase: phaseDepart, apres, fermer, a
               setConfirmer(true);
               window.requestAnimationFrame(() => titreConfirmation.current?.focus());
             }}
-            className={`${petitBouton} ml-auto border-2 border-alerte bg-white text-alerte`}
+            className={`${petitBouton.replace("border border-encre/20", "border-2 border-alerte bg-white").replace("text-encre", "text-alerte")} ml-auto`}
           >
             Supprimer l'étape
           </button>

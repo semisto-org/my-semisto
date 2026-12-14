@@ -599,7 +599,7 @@ function Rangee({
                 aria-disabled={envoi || undefined}
                 aria-describedby={`${id}-confirmation`}
                 onClick={() => lancer(() => retirerLigne(r.ligne_id!), retiree)}
-                className={`${bouton} bg-alerte text-white`}
+                className={`${bouton} border-2 border-alerte bg-white text-alerte`}
               >
                 Oui, retirer
               </button>
@@ -673,7 +673,7 @@ function Rangee({
         {montant(r.realise_cents)}
       </td>
       <td
-        className={`hidden whitespace-nowrap px-3 py-2 text-right sm:table-cell ${r.ecart_cents === 0 ? "text-texte-discret" : ecartDefavorable ? "text-ton-erreur" : "text-ton-succes"}`}
+        className={`hidden whitespace-nowrap px-3 py-2 text-right sm:table-cell ${r.ecart_cents === 0 ? "text-texte-discret" : ecartDefavorable ? "text-ton-erreur" : "text-encre"}`}
       >
         {euros(r.ecart_cents)}
         {r.ecart_cents !== 0 && (
@@ -935,7 +935,7 @@ function Approbation({
               ref={declencheur}
               type="button"
               onClick={() => setConfirmer(true)}
-              className={`${bouton} border border-alerte/40 bg-white text-ton-erreur`}
+              className={`${bouton} border-2 border-alerte bg-white text-alerte`}
             >
               Retirer l'approbation
             </button>
@@ -960,7 +960,7 @@ function Approbation({
                 onClick={() =>
                   lancer(() => retirerApprobation(budget.id), fait)
                 }
-                className={`${bouton} bg-alerte text-white`}
+                className={`${bouton} border-2 border-alerte bg-white text-alerte`}
               >
                 Oui, retirer l'approbation
               </button>
@@ -1087,7 +1087,7 @@ function Notes({
                     poser(r, { focusEtat: true });
                   })
                 }
-                className={`${bouton} bg-alerte text-white`}
+                className={`${bouton} border-2 border-alerte bg-white text-alerte`}
               >
                 Oui, remplacer les lignes
               </button>

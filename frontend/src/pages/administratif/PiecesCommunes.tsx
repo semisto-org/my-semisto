@@ -950,7 +950,7 @@ export function Suppression({
           ref={bouton}
           type="button"
           onClick={() => setOuvert(true)}
-          className={`mt-2 inline-flex min-h-11 items-center rounded-full border border-alerte/40 bg-white px-4 text-sm font-bold text-ton-erreur ${focus}`}
+          className={`mt-2 inline-flex min-h-11 items-center rounded-full border-2 border-alerte bg-white px-4 text-sm font-bold text-alerte ${focus}`}
         >
           Supprimer {ecran.masculin ? "le" : "la"} {ecran.singulier}
         </button>
@@ -977,7 +977,7 @@ export function Suppression({
             </p>
           )}
           <div className="flex flex-wrap gap-2">
-            <button ref={confirmer} type="submit" aria-disabled={envoi || undefined} className={`inline-flex min-h-11 items-center rounded-full bg-alerte px-4 text-sm font-bold text-white aria-disabled:opacity-50 ${focus}`}>
+            <button ref={confirmer} type="submit" aria-disabled={envoi || undefined} className={`inline-flex min-h-11 items-center rounded-full border-2 border-alerte bg-white px-4 text-sm font-bold text-alerte aria-disabled:opacity-50 ${focus}`}>
               {envoi ? "Suppression…" : "Supprimer définitivement"}
             </button>
             <button

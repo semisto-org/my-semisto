@@ -491,7 +491,7 @@ function Fiche({
                         type="button"
                         aria-disabled={envoi || undefined}
                         onClick={() => void retirer(p)}
-                        className={`${bouton} bg-alerte text-white aria-disabled:opacity-60`}
+                        className={`${bouton} border-2 border-alerte bg-white text-alerte aria-disabled:opacity-60`}
                       >
                         {envoi ? "Retrait…" : "Retirer le défraiement"}
                       </button>

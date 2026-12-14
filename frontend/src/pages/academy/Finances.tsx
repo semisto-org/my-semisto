@@ -364,7 +364,7 @@ function Cloture({ listId, c, annoncer }: { listId: number; c: Contribution; ann
   return (
     <section
       aria-labelledby="bilan-contribution-titre"
-      className={`flex flex-col gap-3 rounded-2xl border px-5 py-4 ${ferme ? "border-ton-succes/20/70 bg-tuile-pousse/40" : "border-encre/10 bg-white"}`}
+      className={`flex flex-col gap-3 rounded-2xl border px-5 py-4 ${ferme ? "border-ton-succes/20 bg-tuile-pousse/40" : "border-encre/10 bg-white"}`}
       data-testid="bilan-contribution"
       data-status={c.status}
     >

@@ -557,7 +557,7 @@ function Cloturer({ fiche, reussi }: { fiche: FicheExercice; reussi: (r: Resulta
               aria-disabled={envoi || undefined}
               aria-describedby={`${id}-confirmation`}
               onClick={envoyer}
-              className={`${bouton} bg-alerte text-white`}
+              className={`${bouton} border-2 border-alerte bg-white text-alerte`}
             >
               {envoi ? "Clôture…" : "Oui, clôturer"}
             </button>
@@ -614,7 +614,7 @@ function Rouvrir({ fiche, reussi }: { fiche: FicheExercice; reussi: (r: Resultat
       <p className="m-0 text-sm text-encre-douce">À réserver à une vraie correction (facture oubliée, erreur de montant). Le motif et le bilan figé restent au journal des pièces.</p>
       {!ouvert ? (
         <div>
-          <button ref={declencheur} type="button" onClick={() => setOuvert(true)} className={`${bouton} border border-alerte/40 bg-white text-ton-erreur`}>
+          <button ref={declencheur} type="button" onClick={() => setOuvert(true)} className={`${bouton} border-2 border-alerte bg-white text-alerte`}>
             Rouvrir l'exercice
           </button>
         </div>
@@ -638,7 +638,7 @@ function Rouvrir({ fiche, reussi }: { fiche: FicheExercice; reussi: (r: Resultat
           </label>
           <Refus id={`${id}-erreur`} message={erreur} />
           <div className="flex flex-wrap gap-2">
-            <button type="submit" aria-disabled={envoi || undefined} aria-describedby={`${id}-confirmation`} className={`${bouton} bg-alerte text-white`}>
+            <button type="submit" aria-disabled={envoi || undefined} aria-describedby={`${id}-confirmation`} className={`${bouton} border-2 border-alerte bg-white text-alerte`}>
               {envoi ? "Réouverture…" : "Oui, rouvrir"}
             </button>
             <button

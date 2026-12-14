@@ -565,7 +565,7 @@ function Suppression({ page: p }: { page: PageDate }) {
               setConfirmer(true);
               window.requestAnimationFrame(() => question.current?.focus());
             }}
-            className={`${petitBouton} self-start border-2 border-alerte bg-white text-alerte`}
+            className={`${petitBouton.replace("border border-encre/20", "border-2 border-alerte bg-white").replace("text-encre", "text-alerte")} self-start`}
           >
             Supprimer la date
           </button>

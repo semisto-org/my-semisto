@@ -322,7 +322,7 @@ function SuppressionStructure({ s, supprimee }: { s: Structure; supprimee: (mess
           type="button"
           onClick={() => setOuvert(true)}
           aria-label={`Supprimer « ${s.name} »`}
-          className={`inline-flex min-h-11 items-center rounded-full border border-alerte/40 bg-white px-4 text-sm font-bold text-ton-erreur ${focus}`}
+          className={`inline-flex min-h-11 items-center rounded-full border-2 border-alerte bg-white px-4 text-sm font-bold text-alerte ${focus}`}
         >
           Supprimer
         </button>
