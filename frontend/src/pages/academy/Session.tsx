@@ -259,7 +259,7 @@ function Contenu({ page, titre }: { page: PageSession; titre: RefObject<HTMLHead
       {page.a_traiter.length > 0 && (
         <section aria-labelledby="titre-a-traiter" className={`${carte} flex flex-col gap-3 p-5 sm:p-6`}>
           <div>
-            <h2 id="titre-a-traiter" className="m-0 text-lg font-extrabold text-alerte">
+            <h2 id="titre-a-traiter" className="m-0 text-lg font-extrabold text-ton-erreur">
               À traiter <span className="font-semibold text-danger-500">{page.a_traiter.length}</span>
             </h2>
             <p className="m-0 mt-1 text-sm text-texte-discret">
