@@ -46,6 +46,8 @@ const PATHS = {
   chevronBas: "M6 9l6 6 6-6",
   // « Mon compte ».
   compte: "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4.5 20c.8-3.5 3.8-6 7.5-6s6.7 2.5 7.5 6",
+  // Bibliothèque : des livres sur une étagère.
+  bibliotheque: "M4 5h3v14H4zM9 5h3v14H9zM14 5h6l-1.5 14H15.5zM5.5 8h0M10.5 8h0",
 } as const;
 
 export type IconName = keyof typeof PATHS;

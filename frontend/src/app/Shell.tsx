@@ -21,6 +21,7 @@ const ENTRIES: Entry[] = [
   { label: "Mes tâches", icon: "taches", to: "/taches" },
   { label: "Mes notes", icon: "notes", to: "/notes" },
   { label: "Projets", icon: "projets", to: "/projets" },
+  { label: "Bibliothèque", icon: "bibliotheque", to: "/bibliotheque" },
   // Le Playbook du hub : le manuel de l'équipe (v1 : « Playbook » dans la barre).
   { label: "Playbook", icon: "playbook", to: "/playbook" },
   // « Outils d'équipe », ouverts à tout membre, comme l'entrée de la barre v1 :
