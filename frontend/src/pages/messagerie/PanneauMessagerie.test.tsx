@@ -78,7 +78,7 @@ function renderPage(entree: string) {
   return router;
 }
 
-// L'entrée du rail (la première des deux navigations).
+// La première entrée : celle de la barre mobile du bas (jsdom ignore `md:hidden`) ; la seconde est le bouton rond flottant.
 const entree = async (nom: string | RegExp = /^Messagerie/) => (await screen.findAllByRole("link", { name: nom }))[0]!;
 import { trouverDialogue } from "../../test/attentes";
 
@@ -123,6 +123,21 @@ describe("Panneau Messagerie de la barre de navigation", () => {
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     await waitFor(() => expect(lien).toHaveFocus());
     expect(lien).toHaveAttribute("aria-expanded", "false");
+  });
+
+  it("le bouton rond flottant : hors de la barre latérale ; panneau ouvert, il est inerte et invisible", async () => {
+    stub();
+    renderPage("/nulle-part");
+    const liens = await screen.findAllByRole("link", { name: "Messagerie, 5 non lus" });
+    const bouton = liens.find((l) => l.closest("[data-shell-fond]:not(nav)"))!;
+    expect(bouton).toBeDefined();
+    const rail = screen.getAllByRole("navigation", { name: "Navigation principale" })[0]!;
+    expect(within(rail).queryByRole("link", { name: /^Messagerie/ })).toBeNull();
+    fireEvent.click(bouton);
+    await trouverDialogue("Messagerie");
+    const conteneur = bouton.closest("div")!;
+    expect(conteneur).toHaveAttribute("inert");
+    expect(conteneur).toHaveClass("invisible");
   });
 
   it("une conversation s'ouvre dans le panneau, avec son champ ; « Conversations » rend la colonne et le focus à sa ligne", async () => {
