@@ -56,14 +56,14 @@ export function CadreFinances<T extends { frame: FinancesFrame; title: string; s
     <div className="flex min-w-0 max-w-[1280px] flex-col gap-5">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div className="min-w-0">
-          <p className="m-0 text-sm font-bold text-brand-700">Finances</p>
-          <h1 ref={h1} tabIndex={-1} className="m-0 text-[clamp(2rem,6vw,2.6rem)] font-black leading-tight text-loam-900 focus:outline-none">
+          <p className="m-0 text-sm font-bold text-prune">Finances</p>
+          <h1 ref={h1} tabIndex={-1} className="m-0 text-[clamp(2rem,6vw,2.6rem)] font-black leading-tight text-encre focus:outline-none">
             {donnees && !refuse ? donnees.title : titre}
           </h1>
-          {donnees && !refuse && <p className="mb-0 mt-1 max-w-3xl text-sm text-loam-600">{donnees.subtitle}</p>}
+          {donnees && !refuse && <p className="mb-0 mt-1 max-w-3xl text-sm text-texte-discret">{donnees.subtitle}</p>}
         </div>
         {frame?.ask_url && (
-          <a href={frame.ask_url} className={`${bouton} border border-brand-200 bg-white text-brand-700 hover:bg-brand-50`} data-testid="finances-ask">
+          <a href={frame.ask_url} className={`${bouton} border border-prune/20 bg-white text-prune hover:bg-survol-liste`} data-testid="finances-ask">
             Poser une question
           </a>
         )}
@@ -71,11 +71,11 @@ export function CadreFinances<T extends { frame: FinancesFrame; title: string; s
 
       {refuse ? (
         <div role="alert" className={`${carte} p-6`}>
-          <h2 className="m-0 text-xl font-black text-loam-900">Accès réservé</h2>
-          <p className="mb-0 mt-2 text-loam-700">Finances est réservé aux personnes qui en ont l'accès dans ce hub. Demande-le à un·e admin du hub.</p>
+          <h2 className="m-0 text-xl font-black text-encre">Accès réservé</h2>
+          <p className="mb-0 mt-2 text-encre-douce">Finances est réservé aux personnes qui en ont l'accès dans ce hub. Demande-le à un·e admin du hub.</p>
         </div>
       ) : requete.isPending ? (
-        <p role="status" className="m-0 text-loam-600">
+        <p role="status" className="m-0 text-texte-discret">
           Chargement…
         </p>
       ) : requete.isError && !donnees ? (
@@ -86,7 +86,7 @@ export function CadreFinances<T extends { frame: FinancesFrame; title: string; s
             onClick={() => {
               void requete.refetch().then(() => h1.current?.focus());
             }}
-            className={`${bouton} bg-brand-600 text-white`}
+            className={`${bouton} bg-encre text-white`}
           >
             Réessayer
           </button>
@@ -116,7 +116,7 @@ function Navigation({ frame }: { frame: FinancesFrame }) {
               url={entry.url}
               aria-current={entry.current ? "page" : undefined}
               className={`inline-flex min-h-11 items-center rounded-full px-4 text-sm font-semibold no-underline ${focus} ${
-                entry.current ? "bg-brand-600 text-white" : "border border-loam-200 bg-white text-loam-700 hover:border-brand-200 hover:text-brand-700"
+                entry.current ? "bg-encre text-white" : "border border-encre/10 bg-white text-encre-douce hover:border-prune/40 hover:text-encre"
               }`}
             >
               {entry.label}
@@ -140,7 +140,7 @@ function Structures({ frame }: { frame: FinancesFrame }) {
   };
   return (
     <div role="group" aria-labelledby="finances-structure-label" className="flex flex-wrap items-center gap-2" data-testid="finances-structures">
-      <span id="finances-structure-label" className="mr-1 text-xs font-semibold uppercase tracking-[0.12em] text-loam-600">
+      <span id="finances-structure-label" className="mr-1 text-xs font-semibold uppercase tracking-[0.12em] text-texte-discret">
         Structure
       </span>
       {frame.structures.map((s) => {
@@ -151,13 +151,13 @@ function Structures({ frame }: { frame: FinancesFrame }) {
             to={vers(s.id)}
             aria-current={actif ? "true" : undefined}
             className={`inline-flex min-h-11 items-center gap-1.5 rounded-md border px-3 text-sm font-semibold no-underline ${focus} ${
-              actif ? "border-brand-800 bg-brand-800 text-white" : `border-loam-200 bg-white hover:border-brand-300 ${s.empty ? "text-loam-600" : "text-loam-800"}`
+              actif ? "border-encre bg-encre text-white" : `border-encre/10 bg-white hover:border-prune/40 ${s.empty ? "text-texte-discret" : "text-encre"}`
             }`}
             data-testid={`finances-structure-${s.id}`}
           >
             {s.name}
             {s.empty && (
-              <span className={`text-xs font-medium ${actif ? "text-white/80" : "text-loam-600"}`}>
+              <span className={`text-xs font-medium ${actif ? "text-white/80" : "text-texte-discret"}`}>
                 <span className="sr-only">, </span>vide<span className="sr-only"> : pas encore de comptes pour cette structure</span>
               </span>
             )}
@@ -173,22 +173,22 @@ function Fraicheur({ frame }: { frame: FinancesFrame }) {
   const f = frame.freshness;
   if (f.state === "empty")
     return (
-      <div className="rounded-xl border border-loam-200 bg-loam-50 px-4 py-3 text-sm text-loam-700" data-testid="finances-empty-structure">
+      <div className="rounded-xl border border-encre/10 bg-fond-vide px-4 py-3 text-sm text-encre-douce" data-testid="finances-empty-structure">
         <strong className="font-semibold">{f.title}</strong> {f.text}
       </div>
     );
   if (f.state === "stale")
     return (
-      <div className="flex items-start gap-3 rounded-xl border border-humus-200 bg-humus-50 px-4 py-3" data-testid="finances-stale">
-        <span aria-hidden="true" className="mt-1.5 h-2.5 w-2.5 flex-none rounded-full bg-humus-500" />
-        <p className="m-0 text-sm leading-relaxed text-humus-700">
+      <div className="flex items-start gap-3 rounded-xl border border-ton-attention/20 bg-tuile-ble px-4 py-3" data-testid="finances-stale">
+        <span aria-hidden="true" className="mt-1.5 h-2.5 w-2.5 flex-none rounded-full bg-point-miel ring-[1.5px] ring-encre" />
+        <p className="m-0 text-sm leading-relaxed text-ton-attention">
           <strong className="font-semibold">{f.title}</strong> {f.text}
         </p>
       </div>
     );
   if (f.state === "fresh")
     return (
-      <p className="m-0 text-sm text-loam-600" data-testid="finances-fresh">
+      <p className="m-0 text-sm text-texte-discret" data-testid="finances-fresh">
         {f.text}
       </p>
     );
@@ -217,7 +217,7 @@ export function Periodes({ periods }: { periods: Periods }) {
   };
   return (
     <div role="group" aria-labelledby="finances-period-label" className="flex flex-wrap items-center gap-2" data-testid="finances-periods">
-      <span id="finances-period-label" className="mr-1 text-xs font-semibold uppercase tracking-[0.12em] text-loam-600">
+      <span id="finances-period-label" className="mr-1 text-xs font-semibold uppercase tracking-[0.12em] text-texte-discret">
         {periods.label}
       </span>
       {periods.items.map((p) => (
@@ -226,7 +226,7 @@ export function Periodes({ periods }: { periods: Periods }) {
           to={vers(p.key)}
           aria-current={p.current ? "true" : undefined}
           className={`inline-flex min-h-11 items-center rounded-md border px-3 text-sm font-semibold no-underline ${focus} ${
-            p.current ? "border-brand-800 bg-brand-800 text-white" : "border-loam-200 bg-white text-loam-700 hover:border-brand-300"
+            p.current ? "border-encre bg-encre text-white" : "border-encre/10 bg-white text-encre-douce hover:border-prune/40"
           }`}
           data-testid={`finances-period-${p.key}`}
         >

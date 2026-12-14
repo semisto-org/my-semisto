@@ -43,17 +43,17 @@ export function RapportTimesheets() {
       ) : (
         <>
           <form onSubmit={afficher} className="flex flex-wrap items-end gap-3" aria-label="Filtres du rapport">
-            <label className="flex flex-col gap-1 text-sm font-bold text-loam-800">
+            <label className="flex flex-col gap-1 text-sm font-bold text-encre">
               Du
               <input type="date" value={form.from} onChange={(e) => poser({ from: e.target.value })} className={saisie} />
             </label>
-            <label className="flex flex-col gap-1 text-sm font-bold text-loam-800">
+            <label className="flex flex-col gap-1 text-sm font-bold text-encre">
               Au
               <input type="date" value={form.to} onChange={(e) => poser({ to: e.target.value })} className={saisie} />
             </label>
             <ListeCherchable
               etiquette="Personne"
-              etiquetteVisible="text-sm font-bold text-loam-800"
+              etiquetteVisible="text-sm font-bold text-encre"
               options={[{ valeur: "", libelle: "Toutes les personnes" }, ...d.people.map((p) => ({ valeur: String(p.id), libelle: p.display_name }))]}
               valeur={form.person}
               onChoisir={(v) => poser({ person: v })}
@@ -61,7 +61,7 @@ export function RapportTimesheets() {
             />
             <ListeCherchable
               etiquette="Projet"
-              etiquetteVisible="text-sm font-bold text-loam-800"
+              etiquetteVisible="text-sm font-bold text-encre"
               options={[{ valeur: "", libelle: "Tous les projets" }, ...d.projects.map((p) => ({ valeur: String(p.id), libelle: p.name }))]}
               valeur={form.project}
               onChoisir={(v) => poser({ project: v })}
@@ -89,15 +89,15 @@ export function RapportTimesheets() {
 function Tableau({ titre, lignes, testId }: { titre: string; lignes: LigneTimesheets[]; testId: string }) {
   return (
     <section className="flex flex-col gap-2" data-testid={testId}>
-      <h2 className="m-0 text-lg font-black text-loam-900">{titre}</h2>
+      <h2 className="m-0 text-lg font-black text-encre">{titre}</h2>
       {lignes.length === 0 ? (
-        <p className="m-0 text-loam-700">Aucune heure sur cette période.</p>
+        <p className="m-0 text-encre-douce">Aucune heure sur cette période.</p>
       ) : (
         <div className={`${carte} overflow-x-auto p-2`}>
           <table className="w-full text-left text-sm">
             <caption className="sr-only">{titre}</caption>
             <thead>
-              <tr className="text-loam-600">
+              <tr className="text-texte-discret">
                 <th scope="col" className="px-3 py-2 font-bold">{titre}</th>
                 <th scope="col" className="px-3 py-2 text-right font-bold">Total</th>
                 <th scope="col" className="px-3 py-2 text-right font-bold">Dans le forfait</th>
@@ -107,12 +107,12 @@ function Tableau({ titre, lignes, testId }: { titre: string; lignes: LigneTimesh
             </thead>
             <tbody>
               {lignes.map((l) => (
-                <tr key={l.id} data-testid="timesheets-ligne" className="border-t border-loam-900/10">
-                  <th scope="row" className="px-3 py-2 font-bold text-loam-900 [overflow-wrap:anywhere]">{l.label}</th>
+                <tr key={l.id} data-testid="timesheets-ligne" className="border-t border-encre/10">
+                  <th scope="row" className="px-3 py-2 font-bold text-encre [overflow-wrap:anywhere]">{l.label}</th>
                   <td className="px-3 py-2 text-right">{heures(l.hours)}</td>
-                  <td className="px-3 py-2 text-right text-brand-700">{heures(l.within_package_hours)}</td>
-                  <td className="px-3 py-2 text-right text-brand-700">{heures(l.beyond_package_hours)}</td>
-                  <td className="px-3 py-2 text-right text-loam-700">{heures(l.volunteer_hours)}</td>
+                  <td className="px-3 py-2 text-right text-prune">{heures(l.within_package_hours)}</td>
+                  <td className="px-3 py-2 text-right text-prune">{heures(l.beyond_package_hours)}</td>
+                  <td className="px-3 py-2 text-right text-encre-douce">{heures(l.volunteer_hours)}</td>
                 </tr>
               ))}
             </tbody>

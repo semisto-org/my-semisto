@@ -8,9 +8,9 @@ import { CalculPopover } from "./CalculPopover";
 // formation par participant·e, un m² de jardin-forêt conçu, et le projet de
 // budget de l'année suivante par pôle. L'export CSV reste celui de Rails.
 
-const section = "min-w-0 rounded-2xl border border-loam-200/70 bg-white p-5 sm:p-6";
-const titre2 = "m-0 text-lg font-semibold text-loam-900";
-const entete = "py-2 text-xs font-semibold uppercase tracking-[0.1em] text-loam-600";
+const section = "min-w-0 rounded-2xl border border-encre/10 bg-white p-5 sm:p-6";
+const titre2 = "m-0 text-lg font-semibold text-encre";
+const entete = "py-2 text-xs font-semibold uppercase tracking-[0.1em] text-texte-discret";
 
 export function CoutsBudget() {
   const lentille = useLentilleFinances();
@@ -43,14 +43,14 @@ function Contenu({ page }: { page: FinancesUnitCosts }) {
         <h2 id="finances-trainings-title" className={titre2}>
           {trainings.title}
         </h2>
-        <p className="mb-0 mt-1 max-w-3xl text-sm leading-relaxed text-loam-600">{trainings.hint}</p>
+        <p className="mb-0 mt-1 max-w-3xl text-sm leading-relaxed text-texte-discret">{trainings.hint}</p>
         {trainings.rows.length === 0 ? (
-          <p className="mb-0 mt-3 text-sm text-loam-600">{page.no_data}</p>
+          <p className="mb-0 mt-3 text-sm text-texte-discret">{page.no_data}</p>
         ) : (
           <div role="region" aria-label={`Tableau : ${trainings.title}`} tabIndex={0} className={`relative mt-4 overflow-x-auto ${focus}`}>
             <table className="w-full min-w-[640px] border-collapse text-sm">
               <thead>
-                <tr className="border-b border-loam-200 text-left">
+                <tr className="border-b border-encre/10 text-left">
                   <th scope="col" className={`sticky left-0 z-[1] bg-white pr-3 ${entete}`}>
                     {trainings.columns.training}
                   </th>
@@ -61,25 +61,25 @@ function Contenu({ page }: { page: FinancesUnitCosts }) {
                   ))}
                 </tr>
               </thead>
-              <tbody className="divide-y divide-loam-100">
+              <tbody className="divide-y divide-encre/7">
                 {trainings.rows.map((r) => (
                   <tr key={r.id} data-testid="finances-training-row">
                     <th scope="row" className="sticky left-0 z-[1] bg-white py-2 pr-3 text-left align-top font-normal">
-                      <Lien url={r.url} className={`inline-flex min-h-11 items-center font-semibold text-loam-900 hover:text-brand-700 ${focus}`}>
+                      <Lien url={r.url} className={`inline-flex min-h-11 items-center font-semibold text-encre hover:text-prune ${focus}`}>
                         {r.name}
                       </Lien>
-                      <span className="block text-xs text-loam-600">{r.totals}</span>
+                      <span className="block text-xs text-texte-discret">{r.totals}</span>
                     </th>
-                    <td className="relative px-3 py-2 text-right align-top tabular-nums text-loam-700">
+                    <td className="relative px-3 py-2 text-right align-top tabular-nums text-encre-douce">
                       <Valeur value={r.participants} calcul={null} />
                     </td>
-                    <td className="relative px-3 py-2 text-right align-top tabular-nums text-feuille-700">
+                    <td className="relative px-3 py-2 text-right align-top tabular-nums text-encre">
                       <Valeur {...r.revenue_pp} />
                     </td>
-                    <td className="relative px-3 py-2 text-right align-top tabular-nums text-danger-700">
+                    <td className="relative px-3 py-2 text-right align-top tabular-nums text-encre">
                       <Valeur {...r.cost_pp} />
                     </td>
-                    <td className={`relative py-2 pl-3 text-right align-top font-bold tabular-nums ${r.margin_pp.negative ? "text-danger-700" : "text-loam-900"}`}>
+                    <td className={`relative py-2 pl-3 text-right align-top font-bold tabular-nums ${r.margin_pp.negative ? "text-ton-erreur" : "text-encre"}`}>
                       <Valeur value={r.margin_pp.value} calcul={r.margin_pp.calcul} />
                     </td>
                   </tr>
@@ -94,14 +94,14 @@ function Contenu({ page }: { page: FinancesUnitCosts }) {
         <h2 id="finances-designs-title" className={titre2}>
           {designs.title}
         </h2>
-        <p className="mb-0 mt-1 max-w-3xl text-sm leading-relaxed text-loam-600">{designs.hint}</p>
+        <p className="mb-0 mt-1 max-w-3xl text-sm leading-relaxed text-texte-discret">{designs.hint}</p>
         {designs.rows.length === 0 ? (
-          <p className="mb-0 mt-3 text-sm text-loam-600">{designs.none}</p>
+          <p className="mb-0 mt-3 text-sm text-texte-discret">{designs.none}</p>
         ) : (
           <div role="region" aria-label={`Tableau : ${designs.title}`} tabIndex={0} className={`relative mt-4 overflow-x-auto ${focus}`}>
             <table className="w-full min-w-[640px] border-collapse text-sm">
               <thead>
-                <tr className="border-b border-loam-200 text-left">
+                <tr className="border-b border-encre/10 text-left">
                   <th scope="col" className={`sticky left-0 z-[1] bg-white pr-3 ${entete}`}>
                     {designs.columns.project}
                   </th>
@@ -112,18 +112,18 @@ function Contenu({ page }: { page: FinancesUnitCosts }) {
                   ))}
                 </tr>
               </thead>
-              <tbody className="divide-y divide-loam-100">
+              <tbody className="divide-y divide-encre/7">
                 {designs.rows.map((r) => (
                   <tr key={r.id} data-testid="finances-design-m2-row">
                     <th scope="row" className="sticky left-0 z-[1] bg-white py-2 pr-3 text-left align-top font-normal">
-                      <Lien url={r.url} className={`inline-flex min-h-11 items-center font-semibold text-loam-900 hover:text-brand-700 ${focus}`}>
+                      <Lien url={r.url} className={`inline-flex min-h-11 items-center font-semibold text-encre hover:text-prune ${focus}`}>
                         {r.name}
                       </Lien>
                     </th>
-                    <td className="px-3 py-2 text-right align-top tabular-nums text-loam-700">{r.area}</td>
-                    <td className="px-3 py-2 text-right align-top tabular-nums text-loam-700">{r.expenses}</td>
-                    <td className="px-3 py-2 text-right align-top tabular-nums text-loam-700">{r.hours}</td>
-                    <td className="relative py-2 pl-3 text-right align-top font-bold tabular-nums text-loam-900">
+                    <td className="px-3 py-2 text-right align-top tabular-nums text-encre-douce">{r.area}</td>
+                    <td className="px-3 py-2 text-right align-top tabular-nums text-encre-douce">{r.expenses}</td>
+                    <td className="px-3 py-2 text-right align-top tabular-nums text-encre-douce">{r.hours}</td>
+                    <td className="relative py-2 pl-3 text-right align-top font-bold tabular-nums text-encre">
                       <Valeur {...r.per_m2} />
                     </td>
                   </tr>
@@ -133,7 +133,7 @@ function Contenu({ page }: { page: FinancesUnitCosts }) {
           </div>
         )}
         {designs.missing && (
-          <p className="mb-0 mt-3 rounded-lg bg-humus-50 px-3 py-2 text-sm text-humus-700" data-testid="finances-design-m2-missing">
+          <p className="mb-0 mt-3 rounded-lg bg-tuile-ble px-3 py-2 text-sm text-ton-attention" data-testid="finances-design-m2-missing">
             {designs.missing}
           </p>
         )}
@@ -146,35 +146,35 @@ function Contenu({ page }: { page: FinancesUnitCosts }) {
           </h2>
           <div className="flex-1" />
           {/* L'export reste un fichier rendu par Rails : un lien ordinaire, pas une route de l'écran. */}
-          <a href={budget.export_url} download className={`${bouton} border border-brand-200 bg-white text-brand-700 hover:bg-brand-50`} data-testid="finances-budget-export">
+          <a href={budget.export_url} download className={`${bouton} border border-prune/20 bg-white text-prune hover:bg-survol-liste`} data-testid="finances-budget-export">
             {budget.export}
           </a>
         </div>
-        <p className="mb-0 mt-1 max-w-3xl text-sm leading-relaxed text-loam-600">{budget.hint}</p>
+        <p className="mb-0 mt-1 max-w-3xl text-sm leading-relaxed text-texte-discret">{budget.hint}</p>
         {budget.poles.length === 0 ? (
-          <p className="mb-0 mt-3 text-sm text-loam-600">{page.no_data}</p>
+          <p className="mb-0 mt-3 text-sm text-texte-discret">{page.no_data}</p>
         ) : (
           <div className="mt-3 flex flex-col gap-3">
             {budget.poles.map((p) => (
-              <details key={p.label} className="group min-w-0 rounded-xl border border-loam-100" data-testid="finances-budget-pole">
+              <details key={p.label} className="group min-w-0 rounded-xl border border-encre/7" data-testid="finances-budget-pole">
                 <summary className={`flex min-h-11 cursor-pointer list-none flex-wrap items-center gap-x-4 gap-y-1 rounded-xl px-4 py-3 ${focus}`}>
-                  <span aria-hidden="true" className="text-loam-500 transition group-open:rotate-90">
+                  <span aria-hidden="true" className="text-texte-discret transition group-open:rotate-90">
                     ›
                   </span>
-                  <span className="font-semibold text-loam-900">{p.label}</span>
+                  <span className="font-semibold text-encre">{p.label}</span>
                   <span className="flex-1" />
-                  <span className="text-sm tabular-nums text-feuille-700">{p.revenues}</span>
-                  <span className="text-sm tabular-nums text-danger-700">{p.expenses}</span>
-                  <span className={`text-sm font-bold tabular-nums ${p.negative ? "text-danger-700" : "text-loam-900"}`}>{p.result}</span>
+                  <span className="text-sm tabular-nums text-encre">{p.revenues}</span>
+                  <span className="text-sm tabular-nums text-encre">{p.expenses}</span>
+                  <span className={`text-sm font-bold tabular-nums ${p.negative ? "text-ton-erreur" : "text-encre"}`}>{p.result}</span>
                 </summary>
-                <ul className="m-0 list-none divide-y divide-loam-100 border-t border-loam-100 px-4 py-0">
+                <ul className="m-0 list-none divide-y divide-encre/7 border-t border-encre/7 px-4 py-0">
                   {p.lines.map((l, i) => (
                     <li key={i} className="flex items-baseline gap-3 py-2 text-sm">
-                      <span className={`w-20 flex-none text-xs font-semibold uppercase tracking-[0.08em] ${l.kind === "revenue" ? "text-feuille-700" : "text-danger-700"}`}>
+                      <span className={`w-20 flex-none text-xs font-semibold uppercase tracking-[0.08em] text-encre-douce`}>
                         {l.kind_label}
                       </span>
-                      <span className="min-w-0 flex-1 break-words text-loam-800">{l.category}</span>
-                      <span className="flex-none font-semibold tabular-nums text-loam-900">{l.amount}</span>
+                      <span className="min-w-0 flex-1 break-words text-encre">{l.category}</span>
+                      <span className="flex-none font-semibold tabular-nums text-encre">{l.amount}</span>
                     </li>
                   ))}
                 </ul>

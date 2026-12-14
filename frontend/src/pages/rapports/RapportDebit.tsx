@@ -24,13 +24,13 @@ export function RapportDebit() {
   return (
     <CadreRapport titre="Débit" intro="Le travail créé et le travail terminé : on en crée plus qu'on n'en termine, ou l'inverse ?" pret={!!d} cle="debit" occupe={requete.isPlaceholderData}>
       <div className="flex flex-wrap gap-3">
-        <label className="flex flex-col gap-1 text-sm font-bold text-loam-800">
+        <label className="flex flex-col gap-1 text-sm font-bold text-encre">
           Type de travail
           <select value={kind} onChange={(e) => changer("kind", e.target.value)} className={saisie}>
             {NATURES.map(([k, l]) => <option key={k} value={k}>{l}</option>)}
           </select>
         </label>
-        <label className="flex flex-col gap-1 text-sm font-bold text-loam-800">
+        <label className="flex flex-col gap-1 text-sm font-bold text-encre">
           Période
           <select value={jours} onChange={(e) => changer("days", e.target.value)} className={saisie}>
             {PERIODES.map(([j, l]) => <option key={j} value={j}>{l}</option>)}
@@ -43,33 +43,33 @@ export function RapportDebit() {
         <>
           <dl className="m-0 grid gap-4 sm:grid-cols-2">
             <div className={`${carte} p-5`}>
-              <dt className="text-sm text-loam-600">Créés</dt>
-              <dd className="m-0 text-3xl font-black text-loam-900" data-testid="debit-crees">{ajouts}</dd>
+              <dt className="text-sm text-texte-discret">Créés</dt>
+              <dd className="m-0 text-3xl font-black text-encre" data-testid="debit-crees">{ajouts}</dd>
             </div>
             <div className={`${carte} p-5`}>
-              <dt className="text-sm text-loam-600">Terminés</dt>
-              <dd className="m-0 text-3xl font-black text-brand-700" data-testid="debit-termines">{termines}</dd>
+              <dt className="text-sm text-texte-discret">Terminés</dt>
+              <dd className="m-0 text-3xl font-black text-prune" data-testid="debit-termines">{termines}</dd>
             </div>
           </dl>
           <div className={`${carte} overflow-x-auto p-5`}>
             <div className="flex h-36 items-end gap-1" role="img" aria-label={`${ajouts} créés et ${termines} terminés sur ${d.days} jours. Le détail jour par jour est dans le tableau ci-dessous.`} data-testid="debit-graphique">
               {d.series.map((p) => (
                 <div key={p.date} className="flex min-w-[8px] flex-1 flex-col justify-end gap-0.5" title={`${dateLongue(p.date)} : ${p.added} créés, ${p.completed} terminés`}>
-                  <div className="rounded-t bg-brand-600" style={{ height: `${(p.completed * 100) / pic}%` }} />
-                  <div className="rounded-t bg-loam-300" style={{ height: `${(p.added * 100) / pic}%` }} />
+                  <div className="rounded-t bg-encre" style={{ height: `${(p.completed * 100) / pic}%` }} />
+                  <div className="rounded-t bg-piste-switch" style={{ height: `${(p.added * 100) / pic}%` }} />
                 </div>
               ))}
             </div>
-            <p className="m-0 mt-3 flex flex-wrap gap-x-4 text-sm text-loam-700">
-              <span className="inline-flex items-center gap-1.5"><span aria-hidden="true" className="h-2.5 w-2.5 rounded bg-loam-300" />Créés</span>
-              <span className="inline-flex items-center gap-1.5"><span aria-hidden="true" className="h-2.5 w-2.5 rounded bg-brand-600" />Terminés</span>
+            <p className="m-0 mt-3 flex flex-wrap gap-x-4 text-sm text-encre-douce">
+              <span className="inline-flex items-center gap-1.5"><span aria-hidden="true" className="h-2.5 w-2.5 rounded bg-piste-switch" />Créés</span>
+              <span className="inline-flex items-center gap-1.5"><span aria-hidden="true" className="h-2.5 w-2.5 rounded bg-encre" />Terminés</span>
             </p>
           </div>
           <details className={`${carte} p-4`}>
-            <summary className="inline-flex min-h-11 cursor-pointer items-center font-bold text-loam-900">Voir le détail jour par jour</summary>
+            <summary className="inline-flex min-h-11 cursor-pointer items-center font-bold text-encre">Voir le détail jour par jour</summary>
             <table className="mt-2 w-full text-left text-sm">
               <thead>
-                <tr className="text-loam-600">
+                <tr className="text-texte-discret">
                   <th scope="col" className="py-1 font-bold">Jour</th>
                   <th scope="col" className="py-1 text-right font-bold">Créés</th>
                   <th scope="col" className="py-1 text-right font-bold">Terminés</th>
