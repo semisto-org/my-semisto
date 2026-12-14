@@ -18,6 +18,7 @@ import { useReglagesDuProjet } from "../../api/projectSettings";
 import { ouvrirRecording } from "../../lib/v1";
 import { Avatar } from "../../ui/Avatar";
 import { Breadcrumb } from "../../ui/Navigation";
+import { PoleChip, poleFromKey } from "../../ui/PoleChip";
 import { ConfirmationEnLigne } from "../../ui/ConfirmationEnLigne";
 import { useAnnonceDArrivee } from "./annonceDArrivee";
 import { enPhrase } from "./PersonnesDuProjet";
@@ -80,14 +81,6 @@ function refusDeDepart(e: unknown): string {
 const lienEtire =
   "text-encre no-underline after:absolute after:inset-0 after:rounded-carte after:content-[''] hover:underline focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-prune";
 
-// The pole pill takes the pole trio (DESIGN.md, PoleChip): its tint and its text colour. Poles outside the four
-// canonical ones (Transversal, a hub's own) take the association trio.
-const TRIO_DU_POLE: Record<string, string> = { design_lab: "design", academy: "academy", nursery: "nursery", in_situ: "heroes" };
-function styleDuPole(cle: string | undefined) {
-  const trio = (cle && TRIO_DU_POLE[cle]) || "asso";
-  return { background: `var(--color-pole-${trio}-teinte)`, color: `var(--color-pole-${trio}-texte)` };
-}
-
 export function AccueilDuProjet() {
   const { id } = useParams();
   const projetId = Number(id);
@@ -118,9 +111,7 @@ export function AccueilDuProjet() {
         <Breadcrumb items={[{ libelle: "Projets", to: "/projets" }, ...(donnees ? [{ libelle: donnees.projet.name }] : [])]} />
         {donnees && (
           <p className="m-0 flex flex-wrap items-center gap-2 [overflow-wrap:anywhere]">
-            <span className="inline-flex items-center rounded-full px-2.5 py-1 text-xs font-bold" style={styleDuPole(donnees.projet.pole?.key)}>
-              {donnees.projet.pole?.label ?? donnees.projet.kind}
-            </span>
+            <PoleChip pole={poleFromKey(donnees.projet.pole?.key)} label={donnees.projet.pole?.label ?? donnees.projet.kind} />
           </p>
         )}
         <div className="flex flex-wrap items-center gap-3">
