@@ -343,7 +343,7 @@ export const PROJECTION_MS = 5_000;
 export function useMeeting(id: string | undefined, live = false, hubId?: number) {
   return useQuery({
     refetchInterval: live ? PROJECTION_MS : false,
-    queryKey: ["meetings", "page", id],
+    queryKey: ["meetings", "page", id, hubId ?? "courant"],
     queryFn: ({ signal }) => api<{ meeting: MeetingPage }>(`/my/meetings/${encodeURIComponent(id ?? "")}`, { signal, hubId }).then((r) => r.meeting),
     enabled: valid(id),
     retry: false,

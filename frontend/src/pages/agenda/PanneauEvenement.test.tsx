@@ -50,7 +50,7 @@ const page = (id: number, extra: Partial<MeetingPage> = {}) =>
   }) as MeetingPage;
 
 let appels: { url: string; method: string; hub: string | null }[] = [];
-function stub(pages: Record<number, MeetingPage | number> = { 1: page(1), 2: page(2) }) {
+function stub(pages: Record<number, MeetingPage | number> = { 1: page(1), 2: page(2) }, suppression = 204) {
   appels = [];
   vi.stubGlobal(
     "fetch",
@@ -66,14 +66,14 @@ function stub(pages: Record<number, MeetingPage | number> = { 1: page(1), 2: pag
         const p = pages[Number(m[1])];
         return typeof p === "number" ? ok({ error: { code: "not_found" } }, p) : ok({ meeting: p });
       }
-      if (/\/recordings\/\d+\/schedule_entry/.test(url) && init.method === "DELETE") return ok(null, 204);
+      if (/\/recordings\/\d+\/schedule_entry/.test(url) && init.method === "DELETE") return ok(suppression === 204 ? null : { error: { code: "refused" } }, suppression);
       return ok({}, 404);
     }),
   );
 }
 
-function renderPage() {
-  const router = createMemoryRouter(routes, { initialEntries: ["/agenda?vue=semaine&date=2026-12-02"] });
+function renderPage(entree = "/agenda?vue=semaine&date=2026-12-02") {
+  const router = createMemoryRouter(routes, { initialEntries: [entree] });
   render(
     <QueryClientProvider client={makeQueryClient()}>
       <RouterProvider router={router} />
@@ -98,17 +98,21 @@ describe("Agenda, panneau d'un événement", () => {
     const panneau = await screen.findByRole("dialog", { name: "Réunion des bénévoles" });
     expect(router.state.location.pathname).toBe("/agenda");
     expect(await within(panneau).findByText("Chantier participatif")).toBeInTheDocument();
-    expect(within(panneau).getByText("Mercredi 2 décembre 2026, 10 h 00 à 12 h 00")).toBeInTheDocument();
+    // Les heures comme la grille (« 10:00 »), pas comme la page (« 10 h 00 »).
+    expect(within(panneau).getByText("Mercredi 2 décembre, 10:00 à 12:00")).toBeInTheDocument();
     expect(within(panneau).getByText("Les 4 Sources")).toBeInTheDocument();
     expect(within(panneau).getByText("2 participants")).toBeInTheDocument();
     expect(within(panneau).getByText("Julie Collin, Louis Berger")).toBeInTheDocument();
     expect(within(panneau).getByText("Apporter des gants.")).toBeInTheDocument();
     expect(within(panneau).getByRole("link", { name: "+ Ajouter à mon agenda" })).toHaveAttribute("href", "/schedule_entries/1/ical");
-    expect(within(panneau).getByRole("link", { name: "Voir le détail" })).toHaveAttribute("href", "/ouvrir/recording/1");
-    expect(within(panneau).getByRole("link", { name: "Modifier" })).toHaveAttribute("href", "/events/1/edit");
+    const pied = within(panneau).getByRole("contentinfo");
+    expect(within(pied).getAllByRole("link").map((a) => a.textContent)).toEqual(["Modifier", "Voir le détail"]);
+    expect(within(pied).getByRole("link", { name: "Modifier" })).toHaveAttribute("href", "/events/1/edit");
+    expect(within(pied).getByRole("link", { name: "Voir le détail" })).toHaveAttribute("href", "/ouvrir/recording/1");
+    expect(within(pied).getByRole("button", { name: "Supprimer" })).toBeInTheDocument();
   });
 
-  it("la page est lue dans le hub de l'événement ; ailleurs que le hub courant, « Modifier » reste sur la page", async () => {
+  it("la page est lue dans le hub de l'événement ; ailleurs que le hub courant, ni « Modifier » ni « Ajouter à mon agenda »", async () => {
     stub();
     renderPage();
     fireEvent.click(await screen.findByRole("link", { name: /^Coordination Europe/ }));
@@ -116,39 +120,79 @@ describe("Agenda, panneau d'un événement", () => {
     await within(panneau).findByText("Chantier participatif");
     expect(appels.find((a) => a.url.endsWith("/my/meetings/2"))?.hub).toBe("2");
     expect(within(panneau).queryByRole("link", { name: "Modifier" })).toBeNull();
+    expect(within(panneau).queryByRole("link", { name: "+ Ajouter à mon agenda" })).toBeNull();
   });
 
-  it("sans droit d'écrire ni de supprimer, ni « Modifier » ni « Supprimer »", async () => {
-    stub({ 1: page(1, { can_write: false, event: { ...page(1).event, can_delete: false } }) });
+  it("sans droit d'écrire ni de supprimer, ni « Modifier » ni « Supprimer » ; sans ligne, pas de liste vide", async () => {
+    stub({ 1: page(1, { can_write: false, project: null, location: null, organizers: [], participants: [], event: { ...page(1).event, can_delete: false } }) });
     renderPage();
     fireEvent.click(await screen.findByRole("link", { name: /^Réunion des bénévoles/ }));
     const panneau = await screen.findByRole("dialog");
-    await within(panneau).findByText("Chantier participatif");
+    await within(panneau).findByText("Apporter des gants.");
     expect(within(panneau).queryByRole("link", { name: "Modifier" })).toBeNull();
     expect(within(panneau).queryByRole("button", { name: /Supprimer/ })).toBeNull();
+    expect(panneau.querySelector("dl")).toBeNull();
   });
 
-  it("« Supprimer » demande confirmation, puis supprime et referme le panneau", async () => {
+  it("« Supprimer » ouvre une modale ; « Supprimer » y supprime et referme le panneau", async () => {
     stub();
     renderPage();
     fireEvent.click(await screen.findByRole("link", { name: /^Réunion des bénévoles/ }));
     const panneau = await screen.findByRole("dialog");
     fireEvent.click(await within(panneau).findByRole("button", { name: "Supprimer" }));
+    const modale = screen.getByRole("alertdialog", { name: "Supprimer cet événement ?" });
+    expect(document.activeElement).toBe(within(modale).getByRole("button", { name: "Annuler" }));
     expect(appels.some((a) => a.method === "DELETE")).toBe(false);
-    const confirmation = within(panneau).getByRole("group", { name: "Supprimer cet événement ?" });
-    fireEvent.click(within(confirmation).getByRole("button", { name: "Oui, supprimer" }));
+    fireEvent.click(within(modale).getByRole("button", { name: "Supprimer" }));
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     const del = appels.find((a) => a.method === "DELETE");
     expect(del?.url).toContain("/recordings/1/schedule_entry?recurring_scope=this");
     expect(del?.hub).toBe("1");
   });
 
-  it("une série propose ses trois portées", async () => {
+  it("Échap dans la modale ferme la modale seulement, et le focus revient à « Supprimer » ; « Annuler » aussi", async () => {
+    stub();
+    renderPage();
+    fireEvent.click(await screen.findByRole("link", { name: /^Réunion des bénévoles/ }));
+    const panneau = await screen.findByRole("dialog");
+    const supprimer = await within(panneau).findByRole("button", { name: "Supprimer" });
+    fireEvent.click(supprimer);
+    fireEvent.keyDown(screen.getByRole("alertdialog"), { key: "Escape" });
+    expect(screen.queryByRole("alertdialog")).toBeNull();
+    expect(screen.getByRole("dialog", { name: "Réunion des bénévoles" })).toBeInTheDocument();
+    await waitFor(() => expect(document.activeElement).toBe(supprimer));
+    fireEvent.click(supprimer);
+    fireEvent.click(within(screen.getByRole("alertdialog")).getByRole("button", { name: "Annuler" }));
+    expect(screen.queryByRole("alertdialog")).toBeNull();
+    await waitFor(() => expect(document.activeElement).toBe(supprimer));
+    expect(appels.some((a) => a.method === "DELETE")).toBe(false);
+  });
+
+  it("une suppression refusée le dit, garde le panneau et rend le focus à « Supprimer »", async () => {
+    stub(undefined, 422);
+    renderPage();
+    fireEvent.click(await screen.findByRole("link", { name: /^Réunion des bénévoles/ }));
+    const panneau = await screen.findByRole("dialog");
+    const supprimer = await within(panneau).findByRole("button", { name: "Supprimer" });
+    fireEvent.click(supprimer);
+    fireEvent.click(within(screen.getByRole("alertdialog")).getByRole("button", { name: "Supprimer" }));
+    expect(await within(panneau).findByRole("alert")).toHaveTextContent("Rien n'a été supprimé.");
+    expect(screen.queryByRole("alertdialog")).toBeNull();
+    await waitFor(() => expect(document.activeElement).toBe(supprimer));
+  });
+
+  it("une série : la portée se choisit dans la modale", async () => {
     stub({ 1: page(1, { event: { ...page(1).event, in_series: true } }) });
     renderPage();
     fireEvent.click(await screen.findByRole("link", { name: /^Réunion des bénévoles/ }));
     const panneau = await screen.findByRole("dialog");
-    for (const n of ["Supprimer cet événement", "Supprimer celui-ci et les suivants", "Supprimer toute la série"]) expect(await within(panneau).findByRole("button", { name: n })).toBeInTheDocument();
+    fireEvent.click(await within(panneau).findByRole("button", { name: "Supprimer" }));
+    const modale = screen.getByRole("alertdialog", { name: "Supprimer quoi ?" });
+    expect(within(modale).getAllByRole("radio").map((r) => r.closest("label")?.textContent)).toEqual(["Cet événement", "Celui-ci et les suivants", "Toute la série"]);
+    expect(within(modale).getByRole("radio", { name: "Cet événement" })).toBeChecked();
+    fireEvent.click(within(modale).getByRole("radio", { name: "Celui-ci et les suivants" }));
+    fireEvent.click(within(modale).getByRole("button", { name: "Supprimer" }));
+    await waitFor(() => expect(appels.find((a) => a.method === "DELETE")?.url).toContain("recurring_scope=following"));
   });
 
   it("« Fermer » referme le panneau ; une page refusée le dit et garde « Voir le détail »", async () => {
@@ -173,11 +217,13 @@ describe("Agenda, panneau d'un événement", () => {
     fireEvent.click(vitrine);
     expect(screen.queryByRole("dialog")).toBeNull();
   });
-  it("Échap referme le panneau et rend le focus à l'événement qui l'a ouvert", async () => {
+
+  it("après un clic souris (le lien n'a pas reçu le focus), Échap rend le focus à l'événement", async () => {
     stub();
     renderPage();
     const lien = await screen.findByRole("link", { name: /^Réunion des bénévoles/ });
-    lien.focus();
+    // Safari et Firefox sur macOS ne focalisent pas un lien cliqué : le focus est ailleurs.
+    expect(document.activeElement).not.toBe(lien);
     fireEvent.click(lien);
     const panneau = await screen.findByRole("dialog");
     fireEvent.keyDown(panneau, { key: "Escape" });
@@ -192,5 +238,13 @@ describe("Agenda, panneau d'un événement", () => {
     const mercredi = await screen.findByRole("region", { name: "Mercredi 2 décembre" });
     fireEvent.click(within(mercredi).getByRole("link", { name: /Réunion des bénévoles/ }));
     expect(await screen.findByRole("dialog", { name: "Réunion des bénévoles" })).toBeInTheDocument();
+  });
+
+  it("la vue Mois ouvre le même panneau", async () => {
+    stub();
+    const router = renderPage("/agenda?vue=mois&date=2026-12-02");
+    fireEvent.click(await screen.findByRole("link", { name: /Réunion des bénévoles/ }));
+    expect(await screen.findByRole("dialog", { name: "Réunion des bénévoles" })).toBeInTheDocument();
+    expect(router.state.location.search).toContain("vue=mois");
   });
 });

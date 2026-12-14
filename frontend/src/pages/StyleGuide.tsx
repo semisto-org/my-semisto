@@ -1,5 +1,7 @@
 import { useState, type ReactNode } from "react";
 import { AgendaEvent } from "../ui/AgendaEvent";
+import { ModaleConfirmation } from "../ui/ModaleConfirmation";
+import { Tiroir } from "../ui/Tiroir";
 import { Avatar, AvatarStack } from "../ui/Avatar";
 import { Button, IconButton, PageHeaderActions } from "../ui/Button";
 import { Card, HighlightCard, StatTile } from "../ui/Card";
@@ -91,6 +93,8 @@ const HEURES = [
 
 function Contenu() {
   const toast = useToast();
+  const [tiroir, setTiroir] = useState(false);
+  const [modale, setModale] = useState(false);
   const [projet, setProjet] = useState("beauvechain");
   const [vue, setVue] = useState<"jour" | "semaine" | "mois">("semaine");
   const [filtre, setFiltre] = useState<"tous" | "design">("tous");
@@ -285,6 +289,42 @@ function Contenu() {
               <AgendaEvent titre="Taille fruitière" heure="9:00 à 12:00" pole="academy" archived label="Taille fruitière, projet archivé" />
             </span>
           </div>
+        </Piece>
+      </Section>
+
+      <Section numero="11" titre="Tiroir et confirmation" description="Le détail s'ouvre de côté sans quitter l'écran ; ce qui ne se défait pas se confirme dans une modale.">
+        <Piece nom="Tiroir" note="Panneau latéral, plein écran au téléphone ; Échap le ferme et rend le focus.">
+          <Button onClick={() => setTiroir(true)}>Ouvrir un tiroir</Button>
+          {tiroir && (
+            <Tiroir titreId="guide-tiroir" onFermer={() => setTiroir(false)}>
+              <div className="flex flex-col gap-4 p-6">
+                <h2 id="guide-tiroir" className="m-0 text-h2 font-black text-encre">
+                  Visite de chantier
+                </h2>
+                <p className="m-0 text-courant text-encre">Mardi 15 décembre, 14:00 à 16:30</p>
+                <Button onClick={() => setTiroir(false)}>Fermer</Button>
+              </div>
+            </Tiroir>
+          )}
+        </Piece>
+        <Piece nom="ModaleConfirmation" note="Le focus va à « Annuler » ; Échap ferme la modale seulement.">
+          <Button variant="danger" onClick={() => setModale(true)}>
+            Supprimer
+          </Button>
+          {modale && (
+            <ModaleConfirmation
+              titre="Supprimer cet événement ?"
+              libelle="Supprimer"
+              danger
+              onConfirmer={() => {
+                setModale(false);
+                toast("Événement supprimé");
+              }}
+              onAnnuler={() => setModale(false)}
+            >
+              <p className="m-0 text-courant text-encre">« Visite de chantier » sera supprimé.</p>
+            </ModaleConfirmation>
+          )}
         </Piece>
       </Section>
     </div>

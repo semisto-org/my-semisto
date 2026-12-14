@@ -66,7 +66,8 @@ export function Agenda() {
   const choix = useFiltresAgenda();
   const [annonce, annoncer] = useAnnouncer();
   // #381 : l'événement ouvert dans le panneau latéral (feuille plein écran au téléphone).
-  const [ouvert, setOuvert] = useState<Evenement | null>(null);
+  const [ouvert, setOuvert] = useState<{ e: Evenement; origine: HTMLElement | null } | null>(null);
+  const ouvrirPanneau = (e: Evenement, origine: HTMLElement | null) => setOuvert({ e, origine });
   const ecranLarge = useEcranLarge();
 
   const [hubsEteints, setHubsEteints] = useState<Set<number>>(new Set());
@@ -166,7 +167,7 @@ export function Agenda() {
 
   // 1068 px: the content width of the mockups (their 1180 px page minus 56 px on each side).
   return (
-    <FournisseurPanneau value={setOuvert}>
+    <FournisseurPanneau value={ouvrirPanneau}>
       <div className="flex max-w-[1068px] flex-col gap-5 pb-10">
         <header className="flex flex-wrap items-end justify-between gap-4">
           <h1 ref={h1} tabIndex={-1} className="m-0 text-[clamp(2rem,6vw,2.75rem)] font-black leading-[1.08] tracking-[-.02em] text-encre focus:outline-none">
@@ -297,8 +298,9 @@ export function Agenda() {
         {donnees && <AVenir donnees={donnees} couleurDe={couleurDe} nomDuHub={nomDuHub} polesLits={polesLits} hubsEteints={hubsEteints} />}
         {ouvert && (
           <PanneauEvenement
-            key={ouvert.id}
-            e={ouvert}
+            key={ouvert.e.id}
+            e={ouvert.e}
+            origine={ouvert.origine}
             nomDuHub={nomDuHub}
             libelleDuPole={(cle) => donnees?.poles.find((p) => p.key === cle)?.label}
             onFermer={() => setOuvert(null)}
