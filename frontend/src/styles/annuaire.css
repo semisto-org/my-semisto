@@ -1,6 +1,6 @@
 /* L'annuaire de l'Espace Membre v2 (refonte « forêt comestible »). Les en-têtes
    `mp-*`, la carte par commune et son panneau `dm-*` sont repris TELS QUELS de
-   la v1, depuis leurs fichiers ; Leaflet garde sa feuille vendorisée. Les
+   la v1, depuis leurs fichiers ; Leaflet garde sa feuille vendorisée (carte.css). Les
    classes `an-*` reprennent les contrôles de l'annuaire v1 (`my-dir-*`,
    `my-skill-chip`, `my-toggle`, `my-fiche`…) dans leur encre prune de la
    refonte (les surcharges `.dm-directory` de la v1), avec des cibles d'au moins
@@ -8,7 +8,7 @@
 @import "./espace-membre.css";
 @import "../../../app/assets/tailwind/my_semisto_pages.css";
 @import "../../../app/assets/tailwind/my_semisto_directory.css";
-@import "../../../app/assets/stylesheets/leaflet.css";
+@import "./carte.css";
 
 /* ── Visages / Carte ─────────────────────────────────────────────────────── */
 .an-toggle {
@@ -317,11 +317,7 @@ button.an-tag[aria-pressed="true"] {
 .dm-row {
   min-width: 0;
 }
-.an-map .leaflet-control-zoom a {
-  width: 44px;
-  height: 44px;
-  line-height: 44px;
-}
+/* Les boutons de zoom de 44 px et leur anneau de focus : `carte-leaflet` (carte.css), partagé avec l'Agenda. */
 /* La note de confidentialité laisse la place aux boutons de zoom élargis. */
 .dm-privacy {
   max-width: calc(100% - 84px);

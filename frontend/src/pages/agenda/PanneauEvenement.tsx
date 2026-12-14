@@ -43,7 +43,7 @@ type Scope = "this" | "following" | "all";
 
 const LIGNE = "flex flex-col gap-0.5";
 // The sur-titre role of DESIGN.md (11 px, 900, capitals, letter-spaced).
-const ETIQUETTE = "text-sur-titre font-black uppercase tracking-sur-titre text-texte-discret";
+export const ETIQUETTE = "text-sur-titre font-black uppercase tracking-sur-titre text-texte-discret";
 // 44 px targets on a phone (the kit button is 38 px).
 const CIBLE = "max-md:h-11";
 

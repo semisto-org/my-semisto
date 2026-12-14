@@ -122,12 +122,29 @@ describe("Agenda, panneau d'un événement", () => {
     const carte = await within(panneau).findByRole("region", { name: "Lieu de formation" });
     expect(within(carte).getByText("Verger des Tilleuls")).toBeInTheDocument();
     expect(within(carte).getByText("Rue du Verger 12, 5000 Namur")).toBeInTheDocument();
-    expect(within(carte).getByRole("region", { name: "Carte : Verger des Tilleuls" })).toBeInTheDocument();
-    expect(within(carte).getByRole("link", { name: /Ouvrir la carte de Verger des Tilleuls sur OpenStreetMap/ })).toHaveAttribute(
-      "href",
-      "https://www.openstreetmap.org/?mlat=50.466900&mlon=4.867500#map=15/50.466900/4.867500",
-    );
+    expect(within(carte).getByRole("group", { name: "Carte : Verger des Tilleuls" })).toBeInTheDocument();
+    const itineraire = within(carte).getByRole("link", { name: "Itinéraire vers Verger des Tilleuls sur Google Maps (nouvel onglet)" });
+    expect(itineraire).toHaveAttribute("href", "https://www.google.com/maps/dir/?api=1&destination=50.466900,4.867500");
+    expect(itineraire).toHaveAttribute("target", "_blank");
+    expect(itineraire).toHaveAttribute("rel", "noreferrer noopener");
     expect(within(panneau).getByText("Salle polyvalente")).toBeInTheDocument();
+  });
+
+  it("la carte Leaflet se monte dans le panneau, sans préfixe d'attribution, et disparaît à la fermeture", async () => {
+    stub({ 1: page(1, { training_location: { name: "Verger des Tilleuls", address: null, latitude: 50.4669, longitude: 4.8675 } }), 2: page(2) });
+    renderPage();
+    fireEvent.click(await screen.findByRole("link", { name: /^Réunion des bénévoles/ }));
+    const panneau = await screen.findByRole("dialog", { name: "Réunion des bénévoles" });
+    const toile = await within(panneau).findByTestId("panneau-carte-toile");
+    await waitFor(() => expect(toile).toHaveClass("leaflet-container"));
+    expect(toile.querySelectorAll(".leaflet-control-zoom a")).toHaveLength(2);
+    const osm = toile.querySelector<HTMLAnchorElement>(".leaflet-control-attribution a");
+    expect(osm).toHaveAttribute("target", "_blank");
+    expect(osm).toHaveAttribute("rel", "noreferrer noopener");
+    expect(toile.querySelector(".leaflet-control-attribution")?.textContent).toBe("© OpenStreetMap");
+    fireEvent.click(within(panneau).getByTestId("panneau-fermer"));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(document.querySelector(".leaflet-container")).toBeNull();
   });
 
   it("sans lieu de formation géolocalisé : pas de carte, le lieu reste du texte ; sans adresse, pas de ligne vide", async () => {
