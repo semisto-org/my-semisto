@@ -5,7 +5,7 @@ gem "rails", "~> 8.1.3"
 # The modern asset pipeline for Rails [https://github.com/rails/propshaft]
 gem "propshaft"
 # Use postgresql as the database for Active Record
-gem "pg", "~> 1.1"
+gem "pg", "~> 1.7"
 # Use the Puma web server [https://github.com/puma/puma]
 gem "puma", ">= 5.0"
 # Use JavaScript with ESM import maps [https://github.com/rails/importmap-rails]
@@ -46,7 +46,7 @@ gem "bootsnap", require: false
 gem "thruster", require: false
 
 # Use Active Storage variants [https://guides.rubyonrails.org/active_storage_overview.html#transforming-images]
-gem "image_processing", "~> 2.1"
+gem "image_processing", "~> 2.3"
 # Depuis image_processing 2.0, la gem n'a PLUS aucune dépendance runtime : le
 # backend ne vient plus par transitivité. L'app appelle `Vips::Image` en direct
 # (BackgroundPyramid, ConceptTiles, DroneMetadata, NovaFiles) — cette dépendance
@@ -56,14 +56,14 @@ gem "ruby-vips"
 # Extraction .docx pour Nova (app/services/nova_files.rb fait `require "zip"`).
 # Sinon rubyzip n'arrive qu'en transitif de selenium-webdriver (group :test) → absent
 # en prod (--without test) → boot KO (LoadError -- zip). Doit être une dép prod directe.
-gem "rubyzip", "~> 3.6", require: "zip"
+gem "rubyzip", "~> 3.7", require: "zip"
 # ISC-268 — compression best-effort des PDF déposés dans My Semisto (parité legacy).
 gem "hexapdf"
 # CVE-2026-80212 / CVE-2026-80213 — la gem resolv livrée avec Ruby 3.3 (0.3.1)
 # est vulnérable ; les aperçus de liens (LinkPreview::Fetcher) résolvent par elle
 # des noms que n'importe quel membre peut choisir. 0.3.2 = le correctif de la
 # série 3.3 ; à retirer quand l'image Ruby embarque au moins cette version.
-gem "resolv", "~> 0.3.2"
+gem "resolv", "~> 0.8.1"
 
 group :development, :test do
   # See https://guides.rubyonrails.org/debugging_rails_applications.html#debugging-with-the-debug-gem
@@ -93,7 +93,7 @@ group :test do
   gem "selenium-webdriver"
 end
 
-gem "stripe", "~> 19.6"
+gem "stripe", "~> 21.1"
 
 # Lexxy — l'éditeur riche que 37signals a écrit pour Rails et qui succède à Trix
 # (github.com/basecamp/lexxy). Relevé du DOM de LEUR chat le 2026-08-03 : leurs
@@ -104,7 +104,7 @@ gem "stripe", "~> 19.6"
 # config/application.rb. Le gem remplacerait sinon `rich_text_area` PARTOUT (une
 # trentaine de vues, tout Trix), ce que cette issue ne demande pas. Ici, seul le
 # composer du chat appelle `lexxy_rich_text_area_tag`.
-gem "lexxy", "~> 0.9.29"
+gem "lexxy", "~> 1.0.4"
 
 gem "caxlsx", "~> 4.5"
 
