@@ -71,6 +71,8 @@ export type Choix<T extends string> = { valeur: T; libelle: ReactNode; ariaLabel
 // Un choix exclusif de vue. Le segment actif est en prune plein. On a phone each segment is 44 px high and the
 // control scrolls sideways instead of wrapping a lone segment onto a second line. When it overflows, the cut
 // edge fades out so the hidden segments are discoverable, and the current segment is scrolled into view.
+const FADE_MARGIN = 32;
+
 export function SegmentedControl<T extends string>({ label, choix, valeur, onChange }: { label: string; choix: Choix<T>[]; valeur: T; onChange: (v: T) => void }) {
   const ref = useRef<HTMLDivElement>(null);
   const [edges, setEdges] = useState({ start: false, end: false });
@@ -81,25 +83,26 @@ export function SegmentedControl<T extends string>({ label, choix, valeur, onCha
     const end = el.scrollLeft + el.clientWidth < el.scrollWidth - 1;
     setEdges((e) => (e.start === start && e.end === end ? e : { start, end }));
   }, []);
-  const reveal = useCallback(() => {
+  // Brings a segment (the active one by default, or the one that just took focus) fully out from under the fade.
+  const reveal = useCallback((target?: HTMLElement) => {
     const el = ref.current;
-    const active = el?.querySelector<HTMLElement>("[aria-pressed=true]");
+    const active = target ?? el?.querySelector<HTMLElement>("[aria-pressed=true]");
     if (el && active && el.scrollWidth > el.clientWidth) {
       // Horizontal only: scrollIntoView would also scroll the page vertically. The group is `relative`, so
-      // offsetLeft is already measured from it. 12 px keeps the segment clear of the fade.
+      // offsetLeft is already measured from it. The margin clears the 28 px fade on the cut edge.
       const left = active.offsetLeft;
       const right = left + active.offsetWidth;
-      if (left < el.scrollLeft) el.scrollLeft = left - 12;
-      else if (right > el.scrollLeft + el.clientWidth) el.scrollLeft = right - el.clientWidth + 12;
+      if (left < el.scrollLeft + FADE_MARGIN) el.scrollLeft = left - FADE_MARGIN;
+      else if (right > el.scrollLeft + el.clientWidth - FADE_MARGIN) el.scrollLeft = right - el.clientWidth + FADE_MARGIN;
     }
     measure();
   }, [measure]);
-  useEffect(reveal, [valeur, reveal]);
+  useEffect(() => reveal(), [valeur, reveal]);
   // Labels can widen after the first paint (a count that loads late): watch the segments too.
   useEffect(() => {
     const el = ref.current;
     if (typeof ResizeObserver === "undefined" || !el) return;
-    const ro = new ResizeObserver(reveal);
+    const ro = new ResizeObserver(() => reveal());
     ro.observe(el);
     for (const child of el.children) ro.observe(child);
     return () => ro.disconnect();
@@ -124,6 +127,7 @@ export function SegmentedControl<T extends string>({ label, choix, valeur, onCha
           aria-pressed={c.valeur === valeur}
           aria-label={c.ariaLabel}
           onClick={() => onChange(c.valeur)}
+          onFocus={(e) => reveal(e.currentTarget)}
           className={`inline-flex h-11 flex-none items-center whitespace-nowrap rounded-full px-[13px] text-secondaire font-bold md:h-[30px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-prune ${
             c.valeur === valeur ? "bg-prune text-white" : "text-texte-discret hover:text-encre"
           }`}
