@@ -156,7 +156,7 @@ function Tendance({ d }: { d: Usage }) {
         {d.by_day.map((j) => (
           <div
             key={j.date}
-            className="min-w-[6px] flex-1 rounded-t bg-loam-300"
+            className="min-w-[6px] flex-1 rounded-t bg-piste-switch"
             style={{ height: `${d.peak_tokens === 0 ? 0 : Math.round((j.total_tokens * 100) / d.peak_tokens)}%` }}
             title={`${jour(j.date)} : ${nombre(j.total_tokens)} tokens, ${euros(j.cost_eur)}`}
           />
@@ -179,7 +179,7 @@ function Tableau({ id, titre, colonne, lignes }: { id: string; titre: string; co
       </h2>
       <div className={`${carte} overflow-x-auto`}>
         <table className="w-full text-sm">
-          <thead className="bg-loam-900/5 text-left text-xs text-encre-douce">
+          <thead className="bg-encre/5 text-left text-xs text-encre-douce">
             <tr>
               <th scope="col" className="px-4 py-2">
                 {colonne}

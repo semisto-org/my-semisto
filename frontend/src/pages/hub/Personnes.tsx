@@ -100,7 +100,7 @@ export function Personnes() {
             {visibles.length === 0 ? (
               <p className="m-0 rounded-xl border border-dashed border-encre/20 px-4 py-6 text-center text-encre-douce">Personne ne correspond à « {recherche.trim()} ».</p>
             ) : (
-              <ul className={`${carte} m-0 list-none divide-y divide-loam-900/10 p-0`}>
+              <ul className={`${carte} m-0 list-none divide-y divide-encre/10 p-0`}>
                 {visibles.map((p, index) => (
                   <Ligne
                     key={p.membership_id}

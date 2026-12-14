@@ -305,7 +305,7 @@ function CarteType({ type, suivant, annoncer }: { type: TypeReunion; suivant?: T
               type="button"
               onClick={() => setMode("supprimer")}
               aria-label={`Supprimer le type ${type.nom}`}
-              className={`${bouton} px-3 text-ton-erreur hover:bg-tuile-rose`}
+              className={`${bouton} px-3 text-alerte hover:bg-tuile-rose`}
             >
               Supprimer
             </button>
@@ -651,7 +651,7 @@ function LigneLien({ type, lien, rang, annoncer }: { type: TypeReunion; lien: Li
               type="button"
               onClick={() => setMode("supprimer")}
               aria-label={`Retirer le lien ${lien.libelle}`}
-              className={`${bouton} px-3 text-ton-erreur hover:bg-tuile-rose`}
+              className={`${bouton} px-3 text-alerte hover:bg-tuile-rose`}
             >
               Retirer
             </button>

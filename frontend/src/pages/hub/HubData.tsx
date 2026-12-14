@@ -29,7 +29,7 @@ const dateOnly = (iso: string) => new Intl.DateTimeFormat("fr-BE", { day: "numer
 const primaryButton = `${bouton} bg-encre text-white aria-disabled:opacity-60`;
 const secondaryButton = `${bouton} border border-encre/20 text-encre aria-disabled:opacity-60`;
 const sectionTitle = "m-0 text-lg font-bold text-encre focus:outline-none";
-const list = `${carte} m-0 flex list-none flex-col divide-y divide-loam-900/10 p-0`;
+const list = `${carte} m-0 flex list-none flex-col divide-y divide-encre/10 p-0`;
 
 // Le même message deux fois de suite se relit (espace insécable alterné).
 function useAnnouncement() {

@@ -328,7 +328,7 @@ function Toggle({
         <div className="min-w-0 flex-1">
           <p id={stateId} className="m-0">
             <span
-              className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-sm font-bold ${on ? "bg-tuile-pousse text-ton-succes" : "bg-loam-900/5 text-encre-douce"}`}
+              className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-sm font-bold ${on ? "bg-tuile-pousse text-ton-succes" : "bg-encre/5 text-encre-douce"}`}
               data-testid={`${testId}-state`}
             >
               <span aria-hidden="true" className={`h-2 w-2 rounded-full ${on ? "bg-ton-succes" : "bg-texte-discret"}`} />

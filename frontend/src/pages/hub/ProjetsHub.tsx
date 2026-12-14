@@ -262,7 +262,7 @@ function CarteProjet({ projet, voisin, section, annoncer }: { projet: ProjetHub;
             type="button"
             onClick={() => setConfirmer(true)}
             aria-label={`Archiver ${projet.nom}`}
-            className={`${bouton} px-3 text-sm text-ton-erreur hover:bg-tuile-rose sm:ml-auto`}
+            className={`${bouton} px-3 text-sm text-alerte hover:bg-tuile-rose sm:ml-auto`}
           >
             Archiver
           </button>

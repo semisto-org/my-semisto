@@ -288,7 +288,7 @@ function CarteModele({ modele, voisin, annoncer }: { modele: ModeleProjet; voisi
                 type="button"
                 onClick={() => setMode("jeter")}
                 aria-label={`Mettre ${modele.nom} à la corbeille`}
-                className={`${bouton} px-3 text-ton-erreur hover:bg-tuile-rose`}
+                className={`${bouton} px-3 text-alerte hover:bg-tuile-rose`}
               >
                 Mettre à la corbeille
               </button>

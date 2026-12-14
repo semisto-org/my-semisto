@@ -82,7 +82,7 @@ export function NovaSettings() {
               <p className="m-0 text-sm text-texte-discret">Écrits pour tout le réseau, hérités par ce hub. Ils se lisent ici et s'éditent dans l'espace réseau.</p>
               <ul className="m-0 flex list-none flex-col gap-1 p-0" data-testid="nova-network-skills">
                 {d.network_skills.map((g) => (
-                  <li key={g.id} className="rounded-xl bg-loam-900/5 px-3 py-2 text-encre">
+                  <li key={g.id} className="rounded-xl bg-encre/5 px-3 py-2 text-encre">
                     <span className="break-words">{g.title}</span>
                     {g.usage && <span className="block text-sm text-texte-discret">{g.usage}</span>}
                   </li>
@@ -551,7 +551,7 @@ function Repos({ d, announce, focusAfter }: { d: NovaData; announce: Announce; f
       {d.network_repos.length > 0 && (
         <ul className="m-0 flex list-none flex-col gap-1 p-0" aria-label="Dépôts du réseau">
           {d.network_repos.map((r) => (
-            <li key={r.id} className="break-all rounded-xl bg-loam-900/5 px-3 py-2 text-encre">
+            <li key={r.id} className="break-all rounded-xl bg-encre/5 px-3 py-2 text-encre">
               {r.url} <span className="text-sm text-texte-discret">(réseau)</span>
             </li>
           ))}

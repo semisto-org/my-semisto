@@ -65,7 +65,7 @@ export function ChoixDuHub() {
         {annonce}
       </p>
       {erreur && (
-        <p role="alert" className="m-0 font-bold text-red-700" data-testid="hubs-erreur">
+        <p role="alert" className="m-0 font-bold text-alerte" data-testid="hubs-erreur">
           {erreur}
         </p>
       )}

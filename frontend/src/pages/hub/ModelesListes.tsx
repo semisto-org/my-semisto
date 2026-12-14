@@ -238,7 +238,7 @@ function CarteListe({ modele, voisin, annoncer }: { modele: ModeleListe; voisin?
             </button>
           )}
           {mode !== "supprimer" && (
-            <button id={`liste-${modele.id}-supprimer`} type="button" onClick={() => setMode("supprimer")} aria-label={`Supprimer ${modele.nom}`} className={`${bouton} px-3 text-ton-erreur hover:bg-tuile-rose`}>
+            <button id={`liste-${modele.id}-supprimer`} type="button" onClick={() => setMode("supprimer")} aria-label={`Supprimer ${modele.nom}`} className={`${bouton} px-3 text-alerte hover:bg-tuile-rose`}>
               Supprimer
             </button>
           )}

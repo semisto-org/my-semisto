@@ -24,7 +24,7 @@ export function ApiTokens() {
           {d.tokens.length === 0 ? (
             <p className="m-0 rounded-xl border border-dashed border-encre/20 px-4 py-6 text-center text-encre-douce">Aucun jeton sur ce hub.</p>
           ) : (
-            <ul className={`${carte} m-0 flex list-none flex-col divide-y divide-loam-900/10 p-0`} aria-label="Jetons du hub" data-testid="api-tokens-list">
+            <ul className={`${carte} m-0 flex list-none flex-col divide-y divide-encre/10 p-0`} aria-label="Jetons du hub" data-testid="api-tokens-list">
               {d.tokens.map((t) => (
                 <TokenRow key={t.id} token={t} announce={announce} />
               ))}
@@ -64,7 +64,7 @@ function TokenRow({ token, announce }: { token: ApiToken; announce: (text: strin
           </p>
           <p className="m-0 mt-1 flex flex-wrap gap-1.5" aria-label="Interfaces ouvertes">
             {token.scopes.map((s) => (
-              <span key={s} className="rounded-full bg-loam-900/5 px-2 py-0.5 text-xs font-semibold text-encre-douce">
+              <span key={s} className="rounded-full bg-encre/5 px-2 py-0.5 text-xs font-semibold text-encre-douce">
                 {s}
               </span>
             ))}
