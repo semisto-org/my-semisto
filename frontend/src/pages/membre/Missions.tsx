@@ -26,7 +26,7 @@ export const STATUTS: Record<string, string> = {
   proposed: "bg-sky-50 text-sky-800",
   open: "bg-tuile-lavande text-prune",
   filled: "bg-tuile-ble text-ton-attention",
-  completed: "bg-emerald-50 text-emerald-800",
+  completed: "bg-tuile-pousse text-ton-succes",
   archived: "bg-encre/7 text-encre-douce",
 };
 
