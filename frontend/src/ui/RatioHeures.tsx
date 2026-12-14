@@ -41,7 +41,7 @@ export function RatioHeures({
   const Titre = niveau === 3 ? "h3" : "h2";
   const volumes: [string, number, string][] = [
     ["Facturable · dans le forfait", r.within_package_hours, "text-prune"],
-    ["Hors forfait", r.beyond_package_hours, "text-prune"],
+    ["Hors forfait", r.beyond_package_hours, "text-encre"],
     ["Bénévole", r.volunteer_hours, "text-encre-douce"],
   ];
   return (

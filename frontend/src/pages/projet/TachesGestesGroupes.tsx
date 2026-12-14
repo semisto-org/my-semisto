@@ -213,7 +213,7 @@ export function BarreGroupee({
             aria-disabled={occupe}
             aria-expanded={false}
             onClick={() => setConfirmer(true)}
-            className={`${petit} border-alerte/30 text-alerte hover:bg-tuile-rose`}
+            className={petit.replace("border border-encre/20", "border-2 border-alerte").replace("text-encre hover:bg-survol-liste", "text-alerte hover:bg-tuile-rose hover:text-ton-erreur")}
           >
             Mettre à la corbeille
           </button>

@@ -213,7 +213,7 @@ function Contenu({ etape, w, prenom, titre }: { etape: Etape; w: MyWelcome; pren
         ) : (
           <div className="rounded-[20px] bg-tuile-lavande px-5 py-6 text-center">
             <h2 className="m-0 text-base font-bold text-encre">Aucun projet ne t'est encore ouvert</h2>
-            <p className="mx-auto mt-1.5 max-w-sm text-sm text-texte-discret">Tu verras ce dock dès qu'on t'aura ouvert un projet.</p>
+            <p className="mx-auto mt-1.5 max-w-sm text-sm text-encre">Tu verras ce dock dès qu'on t'aura ouvert un projet.</p>
           </div>
         )}
       </>

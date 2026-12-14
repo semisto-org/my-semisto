@@ -158,7 +158,7 @@ export function SubscriptionBlock({
                 type="search"
                 value={filtre}
                 onChange={(e) => setFiltre(e.target.value)}
-                className={`min-h-11 min-w-0 rounded-lg border border-encre/20 bg-white px-3 ${focus}`}
+                className={`min-h-11 min-w-0 rounded-lg border border-filet-champ bg-white px-3 ${focus}`}
               />
               {visibles.length > 0 ? (
                 <ul aria-label="Qui est prévenu" className="m-0 flex max-h-80 list-none flex-col gap-0.5 overflow-y-auto p-0">

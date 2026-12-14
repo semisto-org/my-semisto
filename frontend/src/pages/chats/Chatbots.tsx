@@ -318,7 +318,7 @@ function Ligne({ bot, annoncer, titre }: { bot: Chatbot; annoncer: (t: string) =
               readOnly
               value={bot.webhook_url}
               onFocus={(e) => e.currentTarget.select()}
-              className={`${champ} mt-0 min-w-0 flex-1 bg-fond-vide text-encre-douce`}
+              className={`${champ.replace("bg-white px-3 py-2 text-sm text-encre", "bg-fond-vide px-3 py-2 text-sm text-encre-douce")} mt-0 min-w-0 flex-1`}
               data-testid="chatbot-webhook"
             />
             <button type="button" onClick={() => void copier()} className={secondaire} aria-label={`Copier l'URL du webhook de ${bot.name}`}>
@@ -364,7 +364,7 @@ function Ligne({ bot, annoncer, titre }: { bot: Chatbot; annoncer: (t: string) =
           type="button"
           aria-expanded={ouvert === "supprimer"}
           onClick={() => setOuvert(ouvert === "supprimer" ? null : "supprimer")}
-          className={`${bouton} text-sm text-alerte hover:bg-tuile-rose`}
+          className={`${bouton} text-sm text-alerte hover:bg-tuile-rose hover:text-ton-erreur`}
         >
           Supprimer
         </button>

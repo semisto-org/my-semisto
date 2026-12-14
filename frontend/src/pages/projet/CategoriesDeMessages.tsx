@@ -265,7 +265,7 @@ function Ligne({
               aria-expanded={confirme}
               aria-describedby={refusSuppression ? idErreurSuppression : undefined}
               onClick={demanderSuppression}
-              className={`${bouton} text-alerte hover:bg-tuile-rose`}
+              className={`${bouton} text-alerte hover:bg-tuile-rose hover:text-ton-erreur`}
             >
               Supprimer
             </button>

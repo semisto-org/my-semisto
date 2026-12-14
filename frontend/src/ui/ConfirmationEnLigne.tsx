@@ -58,7 +58,7 @@ export function ConfirmationEnLigne({
           onClick={() => {
             if (!envoi) onConfirmer();
           }}
-          className={`${base} text-white aria-disabled:opacity-60 ${danger ? "bg-encre" : "bg-encre"}`}
+          className={`${base} aria-disabled:opacity-60 ${danger ? "border-2 border-alerte bg-white text-alerte" : "bg-encre text-white"}`}
         >
           {envoi ? "En cours…" : libelle}
         </button>
