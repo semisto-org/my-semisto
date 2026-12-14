@@ -76,6 +76,8 @@ class BibliothequeDuHub
     doc = recording.recordable
     {
       id: recording.id,
+      # Recordable id for CollabDocChannel (subject_type: "Document").
+      subject_id: doc.id,
       title: recording.title,
       body_html: doc.body&.body&.to_s,
       updated_at: recording.updated_at.iso8601,

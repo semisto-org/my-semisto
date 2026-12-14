@@ -8,6 +8,7 @@ import {
   useLienBibliotheque,
   useUploadBibliotheque,
 } from "../../api/bibliotheque";
+import { EditeurCollab } from "../../collab/EditeurCollab";
 import { Skeleton } from "../../ui/Retours";
 
 type Genre = "document" | "fichier" | "lien";
@@ -67,10 +68,15 @@ function Visionneuse({ genre }: { genre: Genre }) {
         <h1 className="mt-3 text-h1 font-black text-encre">{data.title}</h1>
 
         <div className="mt-6">
-          {genre === "document" && (
-            <div
-              className="prose max-w-none rounded-2xl border border-encre/10 bg-white p-6"
-              dangerouslySetInnerHTML={{ __html: (data as { body_html: string | null }).body_html || "<p></p>" }}
+          {genre === "document" && me && "subject_id" in data && (
+            <EditeurCollab
+              subjectType="Document"
+              subjectId={(data as { subject_id: number }).subject_id}
+              recordingId={data.id}
+              user={{ id: me.id, name: me.name }}
+              writable={data.writable}
+              initialHtml={(data as { body_html: string | null }).body_html}
+              placeholder="Écrire le document…"
             />
           )}
           {genre === "fichier" && <ApercuFichier file={(data as { file: { preview_url?: string | null; content_type?: string; url?: string } | null }).file} title={data.title} />}

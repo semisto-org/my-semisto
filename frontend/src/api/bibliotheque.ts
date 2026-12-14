@@ -39,6 +39,11 @@ export type DetailCommun = {
   commentaires_clos?: boolean;
 };
 
+export type DetailDocument = DetailCommun & {
+  subject_id: number;
+  body_html: string | null;
+};
+
 export type DossierBibliotheque = {
   id: number;
   title: string;
@@ -75,7 +80,7 @@ export function useDocumentBibliotheque(id?: string) {
     queryKey: [ "bibliotheque", "document", id ],
     enabled: !!id,
     queryFn: ({ signal }) =>
-      api<{ document: DetailCommun & { body_html: string | null } }>(`/my/bibliotheque/documents/${id}`, { signal }).then((r) => r.document),
+      api<{ document: DetailDocument }>(`/my/bibliotheque/documents/${id}`, { signal }).then((r) => r.document),
   });
 }
 
