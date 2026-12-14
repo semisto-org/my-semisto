@@ -107,7 +107,11 @@ describe("App", () => {
         "Activité du hub",
         "Mes boosts",
         "Mon compte",
+        // « Mes hubs » (#376): the initial badge, then the name.
+        "CSemisto Catalunya",
+        "WSemisto Wallonie",
       ]);
+      expect(within(feuille).getByRole("link", { name: "Semisto Wallonie" })).toHaveAttribute("href", "/hubs/1");
       expect(within(feuille).getByRole("link", { name: "Signets" })).toHaveAttribute("href", "/bookmarks");
       expect(within(feuille).getByRole("link", { name: "Mon activité" })).toHaveAttribute("href", "/my/activity");
       expect(within(feuille).getByRole("link", { name: "Mon compte" })).toHaveAttribute("href", "/account");

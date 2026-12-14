@@ -138,6 +138,18 @@ describe("Agenda", () => {
     expect(within(vendredi).getByText("Semisto Catalunya")).toBeInTheDocument();
   });
 
+  it("« Agenda » on a hub page (?hub=) opens the agenda on that hub alone, and the others can be switched back on", async () => {
+    stub();
+    renderPage("/agenda?vue=semaine&date=2026-12-02&hub=1");
+    const hubs = await screen.findByRole("group", { name: "Hubs affichés" });
+    expect(within(hubs).getByRole("button", { name: "Semisto Wallonie" })).toHaveAttribute("aria-pressed", "true");
+    expect(within(hubs).getByRole("button", { name: "Semisto Catalunya" })).toHaveAttribute("aria-pressed", "false");
+    expect(screen.queryByText("Coordination Europe")).not.toBeInTheDocument();
+    expect(screen.getByTestId("agenda-filtre")).toHaveTextContent("Hubs : Semisto Wallonie");
+    fireEvent.click(within(hubs).getByRole("button", { name: "Semisto Catalunya" }));
+    expect(within(hubs).getByRole("button", { name: "Semisto Catalunya" })).toHaveAttribute("aria-pressed", "true");
+  });
+
   it("la légende filtre par pôle et par hub, et dit que la vue est filtrée", async () => {
     stub();
     renderPage("/agenda?vue=semaine&date=2026-12-02");

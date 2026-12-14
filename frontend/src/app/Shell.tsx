@@ -10,7 +10,7 @@ import { AnnonceEcritEntree, EntreeMessagerie, PanneauMessagerie, useBarreMessag
 
 // Les écrans pas encore refaits en React ouvrent la v1 (rechargement complet) :
 // on remplace l'interface écran par écran, sans jamais perdre une fonction.
-type Entry = { label: string; icon: IconName } & ({ to: string } | { href: string });
+type Entry = { label: string; icon: IconName; initial?: string } & ({ to: string } | { href: string });
 
 const ENTRIES: Entry[] = [
   { label: "Accueil", icon: "accueil", to: "/" },
@@ -45,6 +45,25 @@ const PRISE_IDENTITE: Entry = { label: "Prendre l'identité", icon: "espaceMembr
 
 // « Changer de hub » : le sélecteur de la v1 (`/hubs`, lien du menu de saut pour qui a plusieurs hubs).
 const CHANGER_DE_HUB: Entry = { label: "Changer de hub", icon: "tout", to: "/hubs" };
+
+// « Mes hubs » (#376): one entry per hub of the person, to its page; the badge carries the hub's initial
+// (« Semisto Wallonie »: W), the name is read in full.
+export function hubInitial(name: string) {
+  return (name.replace(/^semisto\s+/i, "").trim().charAt(0) || name.charAt(0)).toUpperCase();
+}
+const hubEntry = (h: { id: number; name: string }): Entry => ({ label: h.name, icon: "tout", to: `/hubs/${h.id}`, initial: hubInitial(h.name) });
+
+function HubBadge({ initial, size }: { initial: string; size: number }) {
+  return (
+    <span
+      aria-hidden="true"
+      className="inline-flex flex-none items-center justify-center rounded-[7px] font-black leading-none ring-[1.5px] ring-inset ring-current"
+      style={{ width: size + 5, height: size + 5, fontSize: Math.round(size * 0.8) }}
+    >
+      {initial}
+    </span>
+  );
+}
 
 // « Espace membre » : comme l'interrupteur « Membre / Hub » du bas de la barre
 // v1, seulement pour qui a une porte sur le portail membre (`me.espace_membre`).
@@ -127,6 +146,7 @@ function ShellEquipe() {
     ...(me.data?.superadmin ? [PRISE_IDENTITE] : []),
     ...(me.data && me.data.hubs.length > 1 ? [CHANGER_DE_HUB] : []),
   ];
+  const myHubs = (me.data?.hubs ?? []).slice().sort((a, b) => a.name.localeCompare(b.name, "fr")).map(hubEntry);
   // Les lentilles se rangent juste avant « Pour toi ».
   const coupe = ENTRIES.findIndex((e) => e.label === "Pour toi");
   const entrees = [...ENTRIES.slice(0, coupe), ...lentilles, ...ENTRIES.slice(coupe)];
@@ -148,6 +168,27 @@ function ShellEquipe() {
         <span aria-hidden="true" className="mb-2 flex h-9 w-9 flex-none items-center justify-center rounded-full bg-canevas font-editorial text-[22px] font-semibold leading-none text-prune">S</span>
         {entrees.map((entry, i) => (
           <Fragment key={entry.label}>
+            {/* « Mes hubs » (#376): their group, right before « Pour toi », after the lenses. */}
+            {"to" in entry && entry.to === "/notifications" && myHubs.length > 0 && (
+              <>
+                <span aria-hidden="true" className="my-1.5 block w-5 flex-none border-t border-white/[.18]" />
+                <div {...(myHubs.length > 1 ? { role: "group", "aria-label": "Mes hubs" } : {})} className="contents" data-testid="rail-my-hubs">
+                  {myHubs.map((h) => (
+                    <NavLink
+                      key={h.label}
+                      to={"to" in h ? h.to : "/"}
+                      end
+                      className={({ isActive }) => `${railItem} ${isActive ? railActive : ""}`}
+                      aria-label={h.label}
+                      title={h.label}
+                    >
+                      <HubBadge initial={h.initial ?? "?"} size={13} />
+                    </NavLink>
+                  ))}
+                </div>
+                <span aria-hidden="true" className="my-1.5 block w-5 flex-none border-t border-white/[.18]" />
+              </>
+            )}
             {/* A short rule between groups: before the team's tools, then before the lenses. */}
             {(("to" in entry && entry.to === TEAM_START) || (lentilles.length > 0 && entry === lentilles[0])) && i > 0 && (
               <span aria-hidden="true" className="my-1.5 block w-5 flex-none border-t border-white/[.18]" />
@@ -260,6 +301,7 @@ function ShellEquipe() {
             ) : null,
           )}
         <MenuPlus
+          hubs={myHubs}
           entrees={[...entrees.filter((e) => !estPrimaire(e)), ...PERSONNELLES, ...(me.data?.espace_membre ? [ESPACE_MEMBRE] : []),
             ...(me.data?.espace_membre && me.data.espace_formateur ? [ESPACE_FORMATEUR] : []),
             ...(me.data?.espace_membre && me.data.espace_experience ? [ESPACE_EXPERIENCE] : []),
@@ -281,13 +323,13 @@ function ShellEquipe() {
 // Le focus y entre à l'ouverture ; Échap ou « Fermer » le rend à « Plus » ;
 // suivre une entrée, toucher à côté ou sortir au clavier la referme. La page
 // en cours y porte `aria-current`, et « Plus » se marque quand elle y est.
-function MenuPlus({ entrees, actif }: { entrees: Entry[]; actif: string }) {
+function MenuPlus({ entrees, hubs = [], actif }: { entrees: Entry[]; hubs?: Entry[]; actif: string }) {
   const [ouvert, setOuvert] = useState(false);
   const bouton = useRef<HTMLButtonElement>(null);
   const feuille = useRef<HTMLDivElement>(null);
   const id = useId();
   const location = useLocation();
-  const courante = entrees.find((e) => "to" in e && (e.to === location.pathname || (e.to !== "/" && location.pathname.startsWith(`${e.to}/`))));
+  const courante = [...entrees, ...hubs].find((e) => "to" in e && (e.to === location.pathname || (e.to !== "/" && location.pathname.startsWith(`${e.to}/`))));
   const dedans = !!courante;
 
   const fermer = (rendre: boolean) => {
@@ -380,6 +422,34 @@ function MenuPlus({ entrees, actif }: { entrees: Entry[]; actif: string }) {
               </li>
             ))}
           </ul>
+          {/* « Mes hubs »: a group title only when there are several. */}
+          {hubs.length > 0 && (
+            <div className="mt-1 border-t border-white/15 pt-1" data-testid="more-my-hubs">
+              {hubs.length > 1 && (
+                <p id={`${id}-hubs`} className="m-0 px-3 pb-1 pt-2 text-sur-titre font-black uppercase tracking-[.12em] text-texte-sur-encre">
+                  Mes hubs
+                </p>
+              )}
+              <ul className="m-0 flex list-none flex-col gap-0.5 p-0" {...(hubs.length > 1 ? { "aria-labelledby": `${id}-hubs` } : {})}>
+                {hubs.map((h) => (
+                  <li key={h.label}>
+                    <NavLink
+                      to={"to" in h ? h.to : "/"}
+                      end
+                      onClick={() => {
+                        donnerLeFocusALaPage();
+                        setOuvert(false);
+                      }}
+                      className={({ isActive }) => `${ligne} ${isActive ? "bg-white/15 text-white" : ""}`}
+                    >
+                      <HubBadge initial={h.initial ?? "?"} size={15} />
+                      {h.label}
+                    </NavLink>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
           <button type="button" onClick={() => fermer(true)} className={`${ligne} mt-1 justify-center border border-white/20`}>
             Fermer
           </button>
