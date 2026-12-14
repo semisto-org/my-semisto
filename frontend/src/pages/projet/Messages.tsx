@@ -354,7 +354,7 @@ function Brouillons({ brouillons, lien }: { brouillons: MessagesDuProjet["brouil
             <Link
               to={lien(b.id)}
               aria-describedby={b.extrait ? `brouillon-${b.id}-extrait` : undefined}
-              className="inline-flex min-h-11 items-center text-sm font-bold text-encre [overflow-wrap:anywhere] hover:text-encre focus-visible:outline-2 focus-visible:outline-prune">
+              className="inline-flex min-h-11 items-center text-sm font-bold text-prune [overflow-wrap:anywhere] hover:text-encre focus-visible:outline-2 focus-visible:outline-prune">
               {b.title ?? "Brouillon sans titre"}
             </Link>
             {b.publish_at && <span className="text-xs text-prune">Publication le {datePublication(b.publish_at)}</span>}
