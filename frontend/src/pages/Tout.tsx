@@ -210,7 +210,7 @@ function Ligne({ item }: { item: EverythingItem }) {
       <Lien lien={item.lien} className={`flex min-h-11 min-w-0 gap-3 rounded-xl px-3 py-2 no-underline hover:bg-survol-liste ${focus}`}>
         {item.completed !== null && (
           <span
-            className={`mt-0.5 flex h-5 w-5 flex-none items-center justify-center rounded border-2 ${fini ? "border-vert-action bg-vert-action text-white" : "border-encre/20"}`}
+            className={`mt-0.5 flex h-5 w-5 flex-none items-center justify-center rounded border-2 ${fini ? "border-vert-action bg-vert-action text-white" : "border-filet-champ"}`}
             data-testid="tout-etat"
           >
             {fini && (
