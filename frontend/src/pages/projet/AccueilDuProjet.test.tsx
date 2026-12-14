@@ -4,6 +4,7 @@ import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { makeQueryClient, routes } from "../../app/App";
 import type { AccueilDuProjet, OutilAccueil } from "../../api/projectHome";
+import { jourDe } from "../../lib/dates";
 import { repondreSommaireVide } from "../../test/sommaireVide";
 
 const ME = {
@@ -130,9 +131,124 @@ describe("Accueil d'un projet", () => {
 
     expect(within(carte("Messages")).getByText("Plantation samedi")).toBeInTheDocument();
     expect(within(carte("Messages")).getByText("Julie")).toBeInTheDocument();
-    expect(within(carte("Tâches")).getByText("1 faite sur 3")).toBeInTheDocument();
+    expect(within(carte("Tâches")).getByRole("progressbar", { name: "Préparer le terrain" })).toHaveAttribute("aria-valuetext", "1 faite sur 3");
     expect(within(carte("Docs et fichiers")).getByText("Aucun document pour l'instant.")).toBeInTheDocument();
     expect(within(carte("Suivi")).getByText("2 cartes")).toBeInTheDocument();
+  });
+
+  it("la carte Messages : avatar, « nouveau » pour un message non lu, extrait, commentaires et « + Nouveau message »", async () => {
+    const donnees = structuredClone(DONNEES);
+    donnees.outils[0] = outil(1, "message_board", "Messages", {
+      apercu: [
+        { id: 101, title: "Programme de samedi", detail: "Julie", author: { id: 2, name: "Julie" }, excerpt: "Rendez-vous 9h au parking.", comments_count: 4, read: false },
+        { id: 102, title: "Bilan de la journée", detail: "Tom", author: { id: 3, name: "Tom" }, excerpt: "430 arbres en terre.", comments_count: 1, read: true },
+      ],
+    });
+    stub(donnees);
+    renderPage("/projets/7");
+    await screen.findByRole("region", { name: "Outils" });
+    const messages = carte("Messages");
+    const programme = within(messages).getByRole("link", { name: /Programme de samedi/ });
+    expect(programme).toHaveAttribute("href", "/projets/7/messages/101");
+    expect(within(programme).getByText("nouveau")).toBeInTheDocument();
+    expect(within(programme).getByTitle("Julie")).toHaveTextContent("JU");
+    expect(within(programme).getByText(/Rendez-vous 9h au parking\./)).toBeInTheDocument();
+    expect(within(programme).getByText("4 commentaires")).toBeInTheDocument();
+    const bilan = within(messages).getByRole("link", { name: /Bilan de la journée/ });
+    expect(within(bilan).queryByText("nouveau")).toBeNull();
+    expect(within(bilan).getByText("1 commentaire")).toBeInTheDocument();
+    const nouveau = within(messages).getByRole("link", { name: "Nouveau message" });
+    expect(nouveau).toHaveAttribute("href", "/projets/7/messages/nouveau");
+    expect(nouveau).toHaveClass("bg-vert-action", "rounded-icone");
+    // Un second tableau compose dans le sien.
+    expect(within(carte("Annonces")).getByRole("link", { name: "Nouveau message" })).toHaveAttribute("href", "/projets/7/messages/nouveau?tableau=60");
+  });
+
+  it("la carte Tâches : listes avec progression, « Pour toi » avec l'échéance, « + Nouvelle tâche »", async () => {
+    const hier = jourDe(new Date(Date.now() - 86_400_000));
+    const demain = jourDe(new Date(Date.now() + 86_400_000));
+    const donnees = structuredClone(DONNEES);
+    donnees.outils[1] = outil(2, "todoset", "Tâches", {
+      apercu: [{ id: 201, title: "Logistique", faites: 6, total: 9 }],
+      for_me: [
+        { id: 211, title: "Confirmer les outils", due_on: hier },
+        { id: 212, title: "Arroser", due_on: demain },
+        { id: 213, title: "Pailler", due_on: null },
+      ],
+    });
+    stub(donnees);
+    renderPage("/projets/7");
+    await screen.findByRole("region", { name: "Outils" });
+    const taches = carte("Tâches");
+    const barre = within(taches).getByRole("progressbar", { name: "Logistique" });
+    expect(barre).toHaveAttribute("aria-valuetext", "6 faites sur 9");
+    expect(within(taches).getByText("6 / 9")).toBeInTheDocument();
+    expect(within(taches).getByRole("link", { name: /Logistique/ })).toHaveAttribute("href", "/projets/7/todolists/201");
+    const pourToi = within(taches).getByRole("region", { name: "Pour toi" });
+    const enRetard = within(pourToi).getByText("En retard d'un jour");
+    expect(enRetard).toHaveClass("text-alerte");
+    expect(within(pourToi).getByRole("link", { name: /Confirmer les outils/ })).toHaveAttribute("href", "/projets/7/todos/211");
+    expect(within(pourToi).getByText("Pour demain")).not.toHaveClass("text-alerte");
+    expect(within(pourToi).getByRole("link", { name: "Pailler" })).toBeInTheDocument();
+    expect(within(taches).getByRole("link", { name: "Nouvelle tâche" })).toHaveAttribute("href", "/projets/7/taches");
+  });
+
+  it("la carte Documents : tuiles typées sur les pastels dans l'ordre, qui et quand, « + Nouveau document »", async () => {
+    const hier = jourDe(new Date(Date.now() - 86_400_000));
+    const donnees = structuredClone(DONNEES);
+    donnees.outils[2] = outil(3, "vault", "Docs et fichiers", {
+      apercu: [
+        { id: 301, title: "Plan de plantation", type: "Document", updated_at: `${hier}T12:00:00+01:00`, edited_by: "Julie" },
+        { id: 302, title: "Liste des plants", type: "Upload", file_kind: "pdf", updated_at: `${hier}T12:00:00+01:00`, edited_by: null },
+        { id: 303, title: "Journée du 21", type: "Upload", file_kind: "image", updated_at: `${hier}T12:00:00+01:00`, edited_by: "Tom" },
+        { id: 304, title: "Communication", type: "Vault", items_count: 7, updated_at: `${hier}T12:00:00+01:00`, edited_by: "Tom" },
+        { id: 305, title: "Carte en ligne", type: "CloudLink", updated_at: `${hier}T12:00:00+01:00`, edited_by: "Tom" },
+      ],
+    });
+    stub(donnees);
+    renderPage("/projets/7");
+    await screen.findByRole("region", { name: "Outils" });
+    const docs = carte("Docs et fichiers");
+    const tuile = (nom: string) => within(docs).getByRole("link", { name: new RegExp(nom) });
+    expect(tuile("Plan de plantation")).toHaveAttribute("href", "/projets/7/documents/document/301");
+    expect(within(tuile("Plan de plantation")).getByText("Document")).toBeInTheDocument();
+    expect(within(tuile("Plan de plantation")).getByText("Modifié hier par Julie")).toBeInTheDocument();
+    expect(tuile("Plan de plantation")).toHaveClass("bg-tuile-lavande");
+    expect(tuile("Liste des plants")).toHaveAttribute("href", "/projets/7/documents/fichier/302");
+    expect(within(tuile("Liste des plants")).getByText("PDF")).toBeInTheDocument();
+    expect(within(tuile("Liste des plants")).getByText("Hier")).toBeInTheDocument();
+    expect(tuile("Liste des plants")).toHaveClass("bg-tuile-ble");
+    expect(within(tuile("Journée du 21")).getByText("Photo")).toBeInTheDocument();
+    expect(tuile("Journée du 21")).toHaveClass("bg-tuile-rose");
+    expect(tuile("Communication")).toHaveAttribute("href", "/projets/7/documents/304");
+    expect(within(tuile("Communication")).getByText("Dossier")).toBeInTheDocument();
+    expect(within(tuile("Communication")).getByText("7 fichiers")).toBeInTheDocument();
+    expect(tuile("Communication")).toHaveClass("bg-tuile-pousse");
+    expect(tuile("Carte en ligne")).toHaveClass("bg-tuile-lavande");
+    expect(tuile("Carte en ligne")).toHaveAttribute("href", "/projets/7/documents/lien/305");
+    expect(within(docs).getByRole("link", { name: "Nouveau document" })).toHaveAttribute("href", "/projets/7/documents/nouveau?dossier=30");
+    expect(docs).toHaveClass("md:col-span-2");
+  });
+
+  it("la carte Rétrospective : une invitation à préparer la rétrospective", async () => {
+    stub();
+    renderPage("/projets/7");
+    await screen.findByRole("region", { name: "Outils" });
+    const retro = carte("Rétrospectives");
+    expect(within(retro).getByText(/Prépare la rétrospective du projet/)).toBeInTheDocument();
+    expect(within(retro).getByRole("link", { name: "Préparer la rétrospective" })).toHaveAttribute("href", "/projets/7/retrospectives/new");
+    expect(retro).toHaveClass("bg-tuile-pousse");
+  });
+
+  it("en lecture seule, les cartes n'offrent aucun geste de création", async () => {
+    const donnees = structuredClone(DONNEES);
+    donnees.projet = { ...donnees.projet, read_only: true };
+    stub(donnees);
+    renderPage("/projets/7");
+    const outils = await screen.findByRole("region", { name: "Outils" });
+    for (const nom of ["Nouveau message", "Nouvelle tâche", "Nouveau document", "Préparer la rétrospective"]) {
+      expect(within(outils).queryByRole("link", { name: nom })).toBeNull();
+    }
   });
 
   it("la carte d'un outil Participants mène à son écran quand le serveur donne son chemin, à la v1 sinon", async () => {

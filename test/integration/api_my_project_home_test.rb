@@ -319,6 +319,130 @@ class ApiMyProjectHomeTest < ActionDispatch::IntegrationTest
     assert_equal({ "offert" => false, "actif" => false, "peut_gerer" => false, "salons" => [] }, lire(p)["chat"])
   end
 
+  test "la carte Messages : auteur, extrait en texte, commentaires et « lu »" do
+    p = projet("Verger")
+    tableau = racine(p, "MessageBoard")
+    lu = composer(p, tableau, Message.new(body: "<p>Rendez-vous <strong>9h</strong> au parking.</p>"), "Programme", il_y_a: 2)
+    neuf = composer(p, tableau, Message.new(body: "<p>Livraison jeudi.</p>"), "Commande", il_y_a: 1)
+    Current.set(user: @moi, hub: @hub) do
+      Recording.compose!(bucket: p, creator: @moi, parent: lu, recordable: Comment.new(body: "<p>J'y serai.</p>"))
+      Recording.compose!(bucket: p, creator: @moi, parent: lu, recordable: Comment.new(body: "<p>Moi aussi.</p>"))
+      Recording.compose!(bucket: p, creator: @moi, parent: lu, recordable: Comment.new(body: "<p>Retiré.</p>")).update_columns(status: "trashed")
+      Recording.compose!(bucket: p, creator: @moi, parent: tableau, recordable: Message.new(body: "<p>Le mien.</p>"), title: "Le mien")
+    end
+    lu.mark_read!(@moi)
+
+    lignes = outil(lire(p), "message_board")["apercu"].index_by { _1["title"] }
+    programme = lignes.fetch("Programme")
+    assert_equal({ "id" => @autre.id, "name" => @autre.display_name }, programme["author"])
+    assert_equal "Rendez-vous 9h au parking.", programme["excerpt"]
+    assert_equal 2, programme["comments_count"], "un commentaire à la corbeille ne compte pas"
+    assert programme["read"]
+    assert_equal 0, lignes.fetch("Commande")["comments_count"]
+    assert_not lignes.fetch("Commande")["read"], "pas de Read : nouveau pour moi"
+    assert lignes.fetch("Le mien")["read"], "mon propre message n'est jamais nouveau pour moi"
+    assert_equal neuf.created_at.iso8601, lignes.fetch("Commande")["created_at"]
+  end
+
+  test "la carte Messages : un message jeté, archivé ou d'un autre projet n'y paraît jamais" do
+    p = projet("Verger")
+    tableau = racine(p, "MessageBoard")
+    composer(p, tableau, Message.new(body: "<p>Public.</p>"), "Visible")
+    composer(p, tableau, Message.new(body: "<p>Contenu jeté.</p>"), "Jeté").update_columns(status: "trashed")
+    composer(p, tableau, Message.new(body: "<p>Contenu rangé.</p>"), "Rangé").update_columns(status: "archived")
+    ailleurs = projet("Fermé", membres: [])
+    composer(ailleurs, racine(ailleurs, "MessageBoard"), Message.new(body: "<p>Secret du projet fermé.</p>"), "Secret")
+
+    get "/api/v1/my/projects/#{p.id}/home"
+    assert_response :success
+    assert_equal [ "Visible" ], outil(JSON.parse(response.body)["project_home"], "message_board")["apercu"].map { _1["title"] }
+    %w[Jeté Rangé Secret].each { |t| assert_not_includes response.body, t }
+    [ "Contenu jeté", "Contenu rangé", "Secret du projet fermé" ].each { |t| assert_not_includes response.body, t }
+  end
+
+  test "« Pour toi » : seulement MES tâches non faites de cet outil, la plus pressée d'abord" do
+    p = projet("Verger", membres: [ @moi ])
+    todoset = racine(p, "Todoset")
+    liste = composer(p, todoset, Todolist.new, "Plantation")
+    groupe = composer(p, liste, TodoGroup.new, "Haies")
+    a_moi = ->(r) { TodoAssignment.create!(todo: r.recordable, user: @moi, assigner: @autre) && r }
+    en_retard = a_moi.(composer(p, groupe, Todo.new(due_on: Date.yesterday), "Confirmer les outils"))
+    a_moi.(composer(p, liste, Todo.new, "Pailler"))
+    demain = a_moi.(composer(p, liste, Todo.new(due_on: Date.tomorrow), "Arroser"))
+    a_moi.(composer(p, liste, Todo.new(due_on: 2.days.from_now.to_date), "Quatrième"))
+    a_moi.(composer(p, liste, Todo.new(completed: true), "Déjà fait"))
+    a_moi.(composer(p, liste, Todo.new, "Jetée")).update_columns(status: "trashed")
+    autre = composer(p, liste, Todo.new(due_on: Date.yesterday), "Pour quelqu'un d'autre")
+    TodoAssignment.create!(todo: autre.recordable, user: @autre, assigner: @autre)
+    composer(p, liste, Todo.new(due_on: Date.yesterday), "Sans personne")
+    ailleurs = projet("Autre chantier", membres: [ @moi ])
+    a_moi.(composer(ailleurs, composer(ailleurs, racine(ailleurs, "Todoset"), Todolist.new, "Ailleurs"), Todo.new, "Tâche d'ailleurs"))
+
+    pour_moi = outil(lire(p), "todoset")["for_me"]
+    assert_equal [ "Confirmer les outils", "Arroser", "Quatrième" ], pour_moi.map { _1["title"] }, "trois au plus, par échéance, les non datées en dernier"
+    assert_equal Date.yesterday.iso8601, pour_moi.first["due_on"]
+    assert_equal en_retard.id, pour_moi.first["id"]
+
+    # Les datées faites, ma tâche sans date remonte.
+    [ en_retard, demain ].each { _1.recordable.update!(completed: true) }
+    titres = outil(lire(p), "todoset")["for_me"].map { _1["title"] }
+    assert_equal [ "Quatrième", "Pailler" ], titres
+    assert_nil outil(lire(p), "todoset")["for_me"].last["due_on"]
+    assert_not_includes titres, "Tâche d'ailleurs"
+    assert_nil outil(lire(p), "message_board")["for_me"], "« Pour toi » n'existe que sur un outil Tâches"
+  end
+
+  test "la carte Documents : modifié par, nature du fichier, nombre d'éléments d'un dossier" do
+    p = projet("Verger")
+    coffre = racine(p, "Vault")
+    doc = composer(p, coffre, Document.new, "Plan de plantation", il_y_a: 1)
+    Current.set(user: @moi, hub: @hub) { doc.record_event!(actor: @moi, action: "updated") }
+    dossier = composer(p, coffre, Vault.new, "Communication", il_y_a: 2)
+    composer(p, dossier, Document.new, "Affiche")
+    composer(p, dossier, Document.new, "Flyer")
+    composer(p, dossier, Document.new, "Jeté").update_columns(status: "trashed")
+    dossier.update_columns(updated_at: 2.days.ago)
+    pdf = Current.set(user: @autre, hub: @hub) do
+      u = Upload.new
+      u.file.attach(io: StringIO.new("%PDF-1.4"), filename: "plants.pdf", content_type: "application/pdf")
+      r = Recording.compose!(bucket: p, creator: @autre, parent: coffre, recordable: u, title: "Liste des plants")
+      r.update_columns(updated_at: 3.days.ago)
+      r
+    end
+
+    lignes = outil(lire(p), "vault")["apercu"].index_by { _1["id"] }
+    assert_equal @moi.display_name, lignes.fetch(doc.id)["edited_by"], "le dernier à l'avoir modifié"
+    assert_equal doc.reload.updated_at.iso8601, lignes.fetch(doc.id)["updated_at"]
+    assert_equal 2, lignes.fetch(dossier.id)["items_count"]
+    assert_equal @autre.display_name, lignes.fetch(dossier.id)["edited_by"], "sans événement : son auteur"
+    assert_equal "pdf", lignes.fetch(pdf.id)["file_kind"]
+    assert_nil lignes.fetch(doc.id)["file_kind"]
+    assert_nil lignes.fetch(doc.id)["items_count"]
+  end
+
+  test "les aperçus enrichis ne coûtent pas une requête par ligne" do
+    p = projet("Verger")
+    tableau = racine(p, "MessageBoard")
+    coffre = racine(p, "Vault")
+    composer(p, tableau, Message.new(body: "<p>Un.</p>"), "Un")
+    composer(p, coffre, Vault.new, "Dossier un")
+    lire(p)
+    une = compter_requetes { lire(p) }
+    %w[Deux Trois].each do |t|
+      composer(p, tableau, Message.new(body: "<p>#{t}.</p>"), t)
+      composer(p, coffre, Vault.new, "Dossier #{t}")
+    end
+    trois = compter_requetes { lire(p) }
+    assert_operator trois, :<=, une + 2, "#{une} requêtes pour une ligne, #{trois} pour trois"
+  end
+
+  def compter_requetes(&)
+    n = 0
+    compteur = ->(*, payload) { n += 1 unless payload[:name].in?(%w[SCHEMA TRANSACTION]) || payload[:cached] }
+    ActiveSupport::Notifications.subscribed(compteur, "sql.active_record", &)
+    n
+  end
+
   test "sans session : 401" do
     p = projet("Verger")
     reset!
