@@ -35,9 +35,9 @@ import { AccesLentilles } from "../hub/Personnes";
 // Les gestes des Réglages du hub sont repris tels quels (lentilles, rôle,
 // départ, lien de connexion) : mêmes routes, mêmes gardes côté serveur.
 
-const titreBloc = "m-0 text-lg font-black text-loam-900 focus:outline-none";
-const secondaire = `${bouton} border border-loam-900/20 text-loam-900 aria-disabled:opacity-60`;
-const principal = `${bouton} bg-brand-600 text-white aria-disabled:opacity-60`;
+const titreBloc = "m-0 text-lg font-black text-encre focus:outline-none";
+const secondaire = `${bouton} border border-encre/20 text-encre aria-disabled:opacity-60`;
+const principal = `${bouton} bg-encre text-white aria-disabled:opacity-60`;
 
 const MESSAGES: Record<string, string> = {
   email_required: "Il faut une adresse e-mail pour l'activer dans le hub : ajoute-la avec « Modifier ».",
@@ -63,7 +63,7 @@ function useAlerte() {
   }, [erreur]);
   const poser = (texte: string | null) => setErreur((a) => (texte ? { texte, n: (a?.n ?? 0) + 1 } : null));
   const rendu = erreur ? (
-    <p key={erreur.n} ref={ref} role="alert" tabIndex={-1} className="m-0 text-sm font-bold text-brand-800 focus:outline-none">
+    <p key={erreur.n} ref={ref} role="alert" tabIndex={-1} className="m-0 text-sm font-bold text-encre focus:outline-none">
       {erreur.texte}
     </p>
   ) : null;
@@ -78,7 +78,7 @@ export function Acces({ id }: { id: number }) {
 
   if (requete.isPending)
     return (
-      <p role="status" className="m-0 text-loam-600">
+      <p role="status" className="m-0 text-texte-discret">
         Chargement des accès…
       </p>
     );
@@ -181,14 +181,14 @@ function MySemisto({ a, annoncer }: Props) {
   return (
     <Bloc titre="Espace membre My Semisto" id="t-acces-my-semisto" titreRef={titre} testId="acces-my-semisto">
       {etat === "membre" ? (
-        <p className="m-0 text-loam-800">
-          <span className="font-bold text-feuille-700">Membre de l'ASBL.</span> Son espace membre est ouvert.
+        <p className="m-0 text-encre">
+          <span className="font-bold text-ton-succes">Membre de l'ASBL.</span> Son espace membre est ouvert.
         </p>
       ) : etat === "sans_email" ? (
-        <p className="m-0 text-loam-700">Sans adresse e-mail, pas d'espace membre. Ajoute-la avec « Modifier ».</p>
+        <p className="m-0 text-encre-douce">Sans adresse e-mail, pas d'espace membre. Ajoute-la avec « Modifier ».</p>
       ) : (
         <>
-          <p className="m-0 text-loam-700">Pas membre de l'ASBL : son espace membre n'est pas ouvert.</p>
+          <p className="m-0 text-encre-douce">Pas membre de l'ASBL : son espace membre n'est pas ouvert.</p>
           <div>
             <button
               ref={declencheur}
@@ -217,7 +217,7 @@ function MySemisto({ a, annoncer }: Props) {
         </>
       )}
       {a.prise_identite.possible && (
-        <div className="flex flex-col gap-1 border-t border-loam-900/10 pt-3">
+        <div className="flex flex-col gap-1 border-t border-encre/10 pt-3">
           <div>
             <button
               type="button"
@@ -230,7 +230,7 @@ function MySemisto({ a, annoncer }: Props) {
               {prise.isPending ? "Ouverture…" : `Ouvrir My Semisto au nom de ${a.contact.prenom}`}
             </button>
           </div>
-          <p className="m-0 text-sm text-loam-600">Un lien valable 5 minutes, noté dans l'activité de la fiche.</p>
+          <p className="m-0 text-sm text-texte-discret">Un lien valable 5 minutes, noté dans l'activité de la fiche.</p>
         </div>
       )}
       {alerte}
@@ -332,7 +332,7 @@ function Hub({ a, annoncer }: Props) {
     <Bloc titre={`Hub ${h.nom}`} id="t-acces-hub" titreRef={titre} testId="acces-hub">
       {!h.actif ? (
         <>
-          <p className="m-0 text-loam-700">{a.compte ? "A un compte My Semisto, mais n'est pas actif·ve dans ce hub." : "Pas encore de compte My Semisto."}</p>
+          <p className="m-0 text-encre-douce">{a.compte ? "A un compte My Semisto, mais n'est pas actif·ve dans ce hub." : "Pas encore de compte My Semisto."}</p>
           {a.activer.possible ? (
             <>
               <div>
@@ -360,16 +360,16 @@ function Hub({ a, annoncer }: Props) {
               )}
             </>
           ) : (
-            <p className="m-0 text-sm text-loam-600">Il faut une adresse e-mail pour l'activer : ajoute-la avec « Modifier ».</p>
+            <p className="m-0 text-sm text-texte-discret">Il faut une adresse e-mail pour l'activer : ajoute-la avec « Modifier ».</p>
           )}
         </>
       ) : (
         <>
-          <p className="m-0 text-loam-800">
-            <span className="font-bold text-feuille-700">Actif·ve dans le hub.</span> Ouvre l'application de l'équipe.
+          <p className="m-0 text-encre">
+            <span className="font-bold text-ton-succes">Actif·ve dans le hub.</span> Ouvre l'application de l'équipe.
           </p>
           <div className="flex flex-col gap-1">
-            <label className="inline-flex min-h-11 cursor-pointer items-center gap-3 self-start text-[15px] font-bold text-loam-900">
+            <label className="inline-flex min-h-11 cursor-pointer items-center gap-3 self-start text-[15px] font-bold text-encre">
               <input
                 ref={caseRole}
                 type="checkbox"
@@ -383,17 +383,17 @@ function Hub({ a, annoncer }: Props) {
                   if (h.moi && v === "member") setConfirmer("role");
                   else role(v);
                 }}
-                className="h-5 w-5 accent-feuille-600"
+                className="h-5 w-5 accent-vert-action"
                 data-testid="role-admin"
               />
               Admin du hub
             </label>
             {h.projects_access && (
               <fieldset className="m-0 flex flex-col gap-1 border-0 p-0 pt-2" aria-describedby="acces-projects-access-aide" data-testid="acces-projects-access">
-                <legend className="p-0 text-[15px] font-bold text-loam-900">Niveau Projets</legend>
+                <legend className="p-0 text-[15px] font-bold text-encre">Niveau Projets</legend>
                 <div className="flex flex-wrap gap-x-4">
                   {(["own", "all"] as const).map((level) => (
-                    <label key={level} className="inline-flex min-h-11 items-center gap-2 text-[15px] text-loam-800">
+                    <label key={level} className="inline-flex min-h-11 items-center gap-2 text-[15px] text-encre">
                       <input
                         type="radio"
                         name="acces-projects-access"
@@ -401,23 +401,23 @@ function Hub({ a, annoncer }: Props) {
                         checked={h.projects_access === level}
                         aria-disabled={setProjectsAccess.isPending || undefined}
                         onChange={() => changeProjectsAccess(level)}
-                        className="h-4 w-4 accent-brand-600"
+                        className="h-4 w-4 accent-prune"
                       />
                       {PROJECTS_ACCESS_LABELS[level]}
                     </label>
                   ))}
                 </div>
-                <p id="acces-projects-access-aide" className="m-0 text-sm text-loam-600">
+                <p id="acces-projects-access-aide" className="m-0 text-sm text-texte-discret">
                   « Tous les projets » ouvre aussi, en lecture seule, les autres projets du hub.
                 </p>
               </fieldset>
             )}
             {h.seul_admin ? (
-              <p id="acces-seul-admin" className="m-0 text-sm text-loam-600">
+              <p id="acces-seul-admin" className="m-0 text-sm text-texte-discret">
                 Seul·e admin du hub : ce rôle reste tant qu'il n'y a pas d'autre admin.
               </p>
             ) : (
-              <p id="acces-role-aide" className="m-0 text-sm text-loam-600">
+              <p id="acces-role-aide" className="m-0 text-sm text-texte-discret">
                 Un·e admin ouvre les réglages du hub et gère les personnes.
               </p>
             )}
@@ -434,7 +434,7 @@ function Hub({ a, annoncer }: Props) {
           {h.membership_id !== undefined && (
             <AccesLentilles membershipId={h.membership_id} nom={a.contact.nom} accordees={h.lentilles ?? []} lentilles={a.lentilles} annoncer={annoncer} />
           )}
-          <div className="flex flex-wrap gap-2 border-t border-loam-900/10 pt-3">
+          <div className="flex flex-wrap gap-2 border-t border-encre/10 pt-3">
             <button type="button" onClick={envoyerLien} aria-disabled={occupe || undefined} className={secondaire} data-testid="lien-connexion">
               {lien.isPending ? "Envoi…" : "Envoyer un lien de connexion"}
             </button>
@@ -443,7 +443,7 @@ function Hub({ a, annoncer }: Props) {
               type="button"
               aria-expanded={confirmer === "retirer"}
               onClick={() => setConfirmer((c) => (c === "retirer" ? null : "retirer"))}
-              className={`${bouton} border border-loam-900/20 text-brand-800`}
+              className={`${bouton} border border-encre/20 text-encre`}
               data-testid="retirer-du-hub"
             >
               Retirer du hub
@@ -523,13 +523,13 @@ function Projets({ a, annoncer }: Props) {
   return (
     <Bloc titre="Projets" id="t-acces-projets" titreRef={titre} testId="acces-projets">
       {!a.hub.actif ? (
-        <p className="m-0 text-loam-700">Active la personne dans le hub pour l'ajouter à des projets.</p>
+        <p className="m-0 text-encre-douce">Active la personne dans le hub pour l'ajouter à des projets.</p>
       ) : (
         <>
           {a.projets.length === 0 ? (
-            <p className="m-0 text-loam-700">Dans aucun projet du hub.</p>
+            <p className="m-0 text-encre-douce">Dans aucun projet du hub.</p>
           ) : (
-            <ul className="m-0 flex list-none flex-col divide-y divide-loam-900/10 p-0">
+            <ul className="m-0 flex list-none flex-col divide-y divide-encre/10 p-0">
               {a.projets.map((p) => {
                 const raison = p.dernier_humain
                   ? "Dernière personne du projet."
@@ -541,13 +541,13 @@ function Projets({ a, annoncer }: Props) {
                     <span className="min-w-0">
                       <Lien
                         url={p.url}
-                        className={`inline-flex min-h-11 items-center font-bold text-loam-900 underline-offset-2 hover:underline ${focus} [overflow-wrap:anywhere]`}
+                        className={`inline-flex min-h-11 items-center font-bold text-encre underline-offset-2 hover:underline ${focus} [overflow-wrap:anywhere]`}
                       >
                         {p.nom}
                       </Lien>
-                      {p.archive && <span className="ml-2 rounded-full bg-loam-100 px-2 py-0.5 text-xs text-loam-700">Archivé</span>}
+                      {p.archive && <span className="ml-2 rounded-full bg-tuile-lavande px-2 py-0.5 text-xs text-encre-douce">Archivé</span>}
                       {raison && (
-                        <span id={`raison-${p.id}`} className="block text-sm text-loam-600">
+                        <span id={`raison-${p.id}`} className="block text-sm text-texte-discret">
                           {raison}
                         </span>
                       )}
@@ -588,7 +588,7 @@ function Projets({ a, annoncer }: Props) {
             </ul>
           )}
           {a.projets_ajoutables.length > 0 && (
-            <div className="flex flex-wrap items-center gap-2 border-t border-loam-900/10 pt-3">
+            <div className="flex flex-wrap items-center gap-2 border-t border-encre/10 pt-3">
               <ListeCherchable
                 etiquette="Ajouter à un projet"
                 options={[{ valeur: "", libelle: "Choisir un projet…" }, ...a.projets_ajoutables.map((p) => ({ valeur: String(p.id), libelle: p.nom }))]}
@@ -631,16 +631,16 @@ function Voit({ a }: { a: ContactAcces }) {
   return (
     <aside
       aria-labelledby="t-acces-voit"
-      className="flex flex-col gap-3 self-start rounded-[22px] border border-loam-900/10 bg-loam-50 p-5"
+      className="flex flex-col gap-3 self-start rounded-[22px] border border-encre/10 bg-fond-vide p-5"
       data-testid="acces-voit"
     >
-      <h2 id="t-acces-voit" className="m-0 text-base font-black text-loam-900">
+      <h2 id="t-acces-voit" className="m-0 text-base font-black text-encre">
         Ce que {a.contact.prenom} voit
       </h2>
       <ul className="m-0 flex list-none flex-col gap-2 p-0 text-sm">
         {lignes.map((l) => (
-          <li key={l.texte} className={`flex items-start gap-2 ${l.oui ? "text-loam-900" : "text-loam-600"}`}>
-            <span aria-hidden="true" className={`mt-0.5 flex-none font-bold ${l.oui ? "text-feuille-700" : "text-loam-500"}`}>
+          <li key={l.texte} className={`flex items-start gap-2 ${l.oui ? "text-encre" : "text-texte-discret"}`}>
+            <span aria-hidden="true" className={`mt-0.5 flex-none font-bold ${l.oui ? "text-ton-succes" : "text-texte-discret"}`}>
               {l.oui ? "✓" : "–"}
             </span>
             <span className="[overflow-wrap:anywhere]">{l.texte}</span>

@@ -40,19 +40,19 @@ function Page({ id, kind }: { id: number | null; kind: string | null }) {
       ) : absent ? (
         <MessageContacts titre="Contact introuvable">Ce contact n'existe pas, ou plus, dans ce hub.</MessageContacts>
       ) : requete.isPending ? (
-        <p role="status" className="m-0 text-loam-600">
+        <p role="status" className="m-0 text-texte-discret">
           Chargement du formulaire…
         </p>
       ) : requete.isError && !d ? (
         <div role="alert" className="flex flex-wrap items-center gap-3">
           <p className="m-0">Impossible de charger le formulaire.</p>
-          <button type="button" onClick={() => void requete.refetch()} className={`${bouton} bg-brand-600 text-white`}>
+          <button type="button" onClick={() => void requete.refetch()} className={`${bouton} bg-encre text-white`}>
             Réessayer
           </button>
         </div>
       ) : d ? (
         <>
-          <h1 className="m-0 text-[clamp(1.8rem,6vw,2.6rem)] font-black leading-tight text-loam-900">{d.titre}</h1>
+          <h1 className="m-0 text-[clamp(1.8rem,6vw,2.6rem)] font-black leading-tight text-encre">{d.titre}</h1>
           <Formulaire key={`${d.contact_id ?? "nouveau"}-${d.valeurs.kind}`} d={d} lentille="contacts" />
         </>
       ) : null}
