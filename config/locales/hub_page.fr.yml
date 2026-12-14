@@ -1,5 +1,5 @@
 fr:
   hub_page:
-    # #376 : la ligne sous le nom d'un nouveau membre. L'annuaire ne dit pas le
-    # type d'adhésion (adhérent, effectif) : la page du hub non plus.
+    # #376: the line under a newcomer's name. The member directory does not
+    # show the membership type (adherent, effectif), so the hub page does not either.
     newcomer_role: Membre

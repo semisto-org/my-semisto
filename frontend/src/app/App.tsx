@@ -105,7 +105,7 @@ import { Langue as CompteLangue, Notifications as CompteNotifications, Preferenc
 import { Personnes as HubReglagesPersonnes } from "../pages/hub/Personnes";
 import { Categories as HubReglagesCategories } from "../pages/hub/Categories";
 import { ChoixDuHub } from "../pages/hub/ChoixDuHub";
-import { PageDuHub } from "../pages/hub/PageDuHub";
+import { HubPage } from "../pages/hub/HubPage";
 import { CategoriesFinancieres as HubReglagesCategoriesFinancieres } from "../pages/hub/CategoriesFinancieres";
 import { Groupes as HubReglagesGroupes } from "../pages/hub/Groupes";
 import { FinancesSettings, GoogleCalendarSettings, LanguageSettings, TaxSettings, WelcomeScreenSettings } from "../pages/hub/SimpleSettings";
@@ -278,8 +278,8 @@ export const routes = [
       { path: "events/:id", element: <Meeting /> },
       { path: "events/:eventId/registrations", element: <InscriptionsEvenement /> },
       { path: "hubs", element: <ChoixDuHub /> },
-      // #376 : la page d'un de mes hubs, ouverte depuis « Mes hubs » dans la barre latérale.
-      { path: "hubs/:id", element: <PageDuHub /> },
+      // #376: the page of one of my hubs, opened from « Mes hubs » in the sidebar.
+      { path: "hubs/:id", element: <HubPage /> },
       { path: "projets", element: <Projets /> },
       { path: "projets/nouveau", element: <NouveauProjet /> },
       { path: "projets/archives", element: <ProjetsArchives /> },

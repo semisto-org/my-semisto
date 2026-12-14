@@ -9,7 +9,7 @@ import { AnnonceEcritEntree, EntreeMessagerie, PanneauMessagerie, useBarreMessag
 
 // Les écrans pas encore refaits en React ouvrent la v1 (rechargement complet) :
 // on remplace l'interface écran par écran, sans jamais perdre une fonction.
-type Entry = { label: string; icon: IconName; initiale?: string } & ({ to: string } | { href: string });
+type Entry = { label: string; icon: IconName; initial?: string } & ({ to: string } | { href: string });
 
 const ENTRIES: Entry[] = [
   { label: "Accueil", icon: "accueil", to: "/" },
@@ -45,21 +45,21 @@ const PRISE_IDENTITE: Entry = { label: "Prendre l'identité", icon: "espaceMembr
 // « Changer de hub » : le sélecteur de la v1 (`/hubs`, lien du menu de saut pour qui a plusieurs hubs).
 const CHANGER_DE_HUB: Entry = { label: "Changer de hub", icon: "tout", to: "/hubs" };
 
-// « Mes hubs » (#376) : une entrée par hub de la personne, vers sa page ; la pastille porte l'initiale du hub
-// (« Semisto Wallonie » : W), le nom se lit en entier.
-export function initialeDuHub(nom: string) {
-  return (nom.replace(/^semisto\s+/i, "").trim().charAt(0) || nom.charAt(0)).toUpperCase();
+// « Mes hubs » (#376): one entry per hub of the person, to its page; the badge carries the hub's initial
+// (« Semisto Wallonie »: W), the name is read in full.
+export function hubInitial(name: string) {
+  return (name.replace(/^semisto\s+/i, "").trim().charAt(0) || name.charAt(0)).toUpperCase();
 }
-const entreeDuHub = (h: { id: number; name: string }): Entry => ({ label: h.name, icon: "tout", to: `/hubs/${h.id}`, initiale: initialeDuHub(h.name) });
+const hubEntry = (h: { id: number; name: string }): Entry => ({ label: h.name, icon: "tout", to: `/hubs/${h.id}`, initial: hubInitial(h.name) });
 
-function PastilleHub({ initiale, taille }: { initiale: string; taille: number }) {
+function HubBadge({ initial, size }: { initial: string; size: number }) {
   return (
     <span
       aria-hidden="true"
       className="inline-flex flex-none items-center justify-center rounded-[7px] font-black leading-none ring-[1.5px] ring-inset ring-current"
-      style={{ width: taille + 5, height: taille + 5, fontSize: Math.round(taille * 0.8) }}
+      style={{ width: size + 5, height: size + 5, fontSize: Math.round(size * 0.8) }}
     >
-      {initiale}
+      {initial}
     </span>
   );
 }
@@ -145,7 +145,7 @@ function ShellEquipe() {
     ...(me.data?.superadmin ? [PRISE_IDENTITE] : []),
     ...(me.data && me.data.hubs.length > 1 ? [CHANGER_DE_HUB] : []),
   ];
-  const mesHubs = (me.data?.hubs ?? []).slice().sort((a, b) => a.name.localeCompare(b.name, "fr")).map(entreeDuHub);
+  const myHubs = (me.data?.hubs ?? []).slice().sort((a, b) => a.name.localeCompare(b.name, "fr")).map(hubEntry);
   // Les lentilles se rangent juste avant « Pour toi ».
   const coupe = ENTRIES.findIndex((e) => e.label === "Pour toi");
   const entrees = [...ENTRIES.slice(0, coupe), ...lentilles, ...ENTRIES.slice(coupe)];
@@ -167,12 +167,12 @@ function ShellEquipe() {
         <span aria-hidden="true" className="mb-2 flex h-9 w-9 flex-none items-center justify-center rounded-full bg-canevas font-editorial text-[22px] font-semibold leading-none text-prune">S</span>
         {entrees.map((entry, i) => (
           <Fragment key={entry.label}>
-            {/* « Mes hubs » (#376) : leur groupe, juste avant « Pour toi », après les lentilles. */}
-            {"to" in entry && entry.to === "/notifications" && mesHubs.length > 0 && (
+            {/* « Mes hubs » (#376): their group, right before « Pour toi », after the lenses. */}
+            {"to" in entry && entry.to === "/notifications" && myHubs.length > 0 && (
               <>
                 <span aria-hidden="true" className="my-1.5 block w-5 flex-none border-t border-white/[.18]" />
-                <div {...(mesHubs.length > 1 ? { role: "group", "aria-label": "Mes hubs" } : {})} className="contents" data-testid="rail-mes-hubs">
-                  {mesHubs.map((h) => (
+                <div {...(myHubs.length > 1 ? { role: "group", "aria-label": "Mes hubs" } : {})} className="contents" data-testid="rail-my-hubs">
+                  {myHubs.map((h) => (
                     <NavLink
                       key={h.label}
                       to={"to" in h ? h.to : "/"}
@@ -181,7 +181,7 @@ function ShellEquipe() {
                       aria-label={h.label}
                       title={h.label}
                     >
-                      <PastilleHub initiale={h.initiale ?? "?"} taille={13} />
+                      <HubBadge initial={h.initial ?? "?"} size={13} />
                     </NavLink>
                   ))}
                 </div>
@@ -300,7 +300,7 @@ function ShellEquipe() {
             ) : null,
           )}
         <MenuPlus
-          hubs={mesHubs}
+          hubs={myHubs}
           entrees={[...entrees.filter((e) => !estPrimaire(e)), ...PERSONNELLES, ...(me.data?.espace_membre ? [ESPACE_MEMBRE] : []),
             ...(me.data?.espace_membre && me.data.espace_formateur ? [ESPACE_FORMATEUR] : []),
             ...(me.data?.espace_membre && me.data.espace_experience ? [ESPACE_EXPERIENCE] : []),
@@ -419,9 +419,9 @@ function MenuPlus({ entrees, hubs = [], actif }: { entrees: Entry[]; hubs?: Entr
               </li>
             ))}
           </ul>
-          {/* « Mes hubs » : un titre de groupe seulement quand il y en a plusieurs. */}
+          {/* « Mes hubs »: a group title only when there are several. */}
           {hubs.length > 0 && (
-            <div className="mt-1 border-t border-white/15 pt-1" data-testid="plus-mes-hubs">
+            <div className="mt-1 border-t border-white/15 pt-1" data-testid="more-my-hubs">
               {hubs.length > 1 && (
                 <p id={`${id}-hubs`} className="m-0 px-3 pb-1 pt-2 text-sur-titre font-black uppercase tracking-[.12em] text-texte-sur-encre">
                   Mes hubs
@@ -439,7 +439,7 @@ function MenuPlus({ entrees, hubs = [], actif }: { entrees: Entry[]; hubs?: Entr
                       }}
                       className={({ isActive }) => `${ligne} ${isActive ? "bg-white/15 text-white" : ""}`}
                     >
-                      <PastilleHub initiale={h.initiale ?? "?"} taille={15} />
+                      <HubBadge initial={h.initial ?? "?"} size={15} />
                       {h.label}
                     </NavLink>
                   </li>

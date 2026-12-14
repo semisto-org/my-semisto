@@ -77,16 +77,16 @@ export function Agenda() {
     changer({ date: vue === "semaine" ? ajouterJours(lundiDe(ancre), 7 * sens) : ajouterMois(ancre, sens) });
 
   const donnees = agenda.data;
-  // #376 : « Agenda » sur la page d'un hub ouvre l'agenda sur CE hub (`?hub=`). Les autres hubs s'éteignent une
-  // fois, à l'arrivée, et se rallument comme d'habitude ; un hub qui n'est pas le mien est ignoré.
-  const hubDemande = /^\d{1,12}$/.test(params.get("hub") ?? "") ? Number(params.get("hub")) : null;
-  const hubApplique = useRef(false);
+  // #376: « Agenda » on a hub page opens the agenda on THAT hub (`?hub=`). The other hubs are switched off once, on
+  // arrival, and switch back on as usual; a hub that is not mine is ignored.
+  const requestedHub = /^\d{1,12}$/.test(params.get("hub") ?? "") ? Number(params.get("hub")) : null;
+  const requestedHubApplied = useRef(false);
   useEffect(() => {
-    if (hubApplique.current || hubDemande === null || !donnees) return;
-    hubApplique.current = true;
-    if (donnees.hubs.length > 1 && donnees.hubs.some((h) => h.id === hubDemande))
-      setHubsEteints(new Set(donnees.hubs.filter((h) => h.id !== hubDemande).map((h) => h.id)));
-  }, [donnees, hubDemande]);
+    if (requestedHubApplied.current || requestedHub === null || !donnees) return;
+    requestedHubApplied.current = true;
+    if (donnees.hubs.length > 1 && donnees.hubs.some((h) => h.id === requestedHub))
+      setHubsEteints(new Set(donnees.hubs.filter((h) => h.id !== requestedHub).map((h) => h.id)));
+  }, [donnees, requestedHub]);
   const toutesLesCles = useMemo(() => (donnees?.poles ?? []).map((p) => p.key), [donnees]);
   const estLit = (cle: string) => polesLits === null || polesLits.includes(cle);
   const basculerPole = (cle: string) => {

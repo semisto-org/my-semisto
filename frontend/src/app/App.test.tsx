@@ -107,7 +107,7 @@ describe("App", () => {
         "Activité du hub",
         "Mes boosts",
         "Mon compte",
-        // « Mes hubs » (#376) : la pastille de l'initiale, puis le nom.
+        // « Mes hubs » (#376): the initial badge, then the name.
         "CSemisto Catalunya",
         "WSemisto Wallonie",
       ]);
