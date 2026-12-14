@@ -13,7 +13,7 @@ import { aide, bouton, boutonSecondaire, carte, champ, etiquette, focus, useAler
 // aux admins du projet et du hub. Les onglets, le Chat (chaque salon) et le
 // Calendrier ont ce même écran.
 
-const erreurDeChamp = "m-0 text-sm font-bold text-red-700";
+const erreurDeChamp = "m-0 text-sm font-bold text-alerte";
 const ADRESSE_MANQUANTE = "Colle l'adresse du lien.";
 const CARTE_MANQUANTE = "Colle l'adresse de la carte du Designer.";
 
@@ -57,19 +57,19 @@ export function ReglagesOutil() {
   return (
     <div className="flex max-w-[860px] flex-col gap-5 pb-10">
       <nav aria-label="Fil d'Ariane" className="flex flex-wrap items-center gap-x-2 text-sm">
-        <Link to={retour} className={`inline-flex min-h-11 min-w-0 items-center gap-1 font-bold text-brand-700 no-underline [overflow-wrap:anywhere] hover:underline ${focus}`}>
+        <Link to={retour} className={`inline-flex min-h-11 min-w-0 items-center gap-1 font-bold text-prune no-underline [overflow-wrap:anywhere] hover:underline ${focus}`}>
           <span aria-hidden="true">←</span>
           Réglages du projet
         </Link>
-        {r && <span className="min-w-0 text-loam-600 [overflow-wrap:anywhere]">{r.projet.name}</span>}
+        {r && <span className="min-w-0 text-texte-discret [overflow-wrap:anywhere]">{r.projet.name}</span>}
       </nav>
-      <h1 ref={h1} tabIndex={-1} className="m-0 text-[clamp(1.5rem,4.5vw,2rem)] font-black leading-tight text-brand-600 focus:outline-none">
+      <h1 ref={h1} tabIndex={-1} className="m-0 text-[clamp(1.5rem,4.5vw,2rem)] font-black leading-tight text-encre focus:outline-none">
         Réglages de l'outil
       </h1>
       {ferme ? (
-        <p className="m-0 text-loam-700">
+        <p className="m-0 text-encre-douce">
           {erreur?.code === "project_admins_only" ? "Seuls les admins du projet, ou du hub, règlent ses outils." : "Cet outil est introuvable, ou tu n'y as pas accès."}{" "}
-          <Link to={erreur?.status === 403 && valide ? `/projets/${projetId}` : retour} className={`font-bold text-brand-700 underline ${focus}`}>
+          <Link to={erreur?.status === 403 && valide ? `/projets/${projetId}` : retour} className={`font-bold text-prune underline ${focus}`}>
             {erreur?.status === 403 && valide ? "Revenir au projet" : valide ? "Revenir aux réglages du projet" : "Voir les projets"}
           </Link>
         </p>
@@ -78,12 +78,12 @@ export function ReglagesOutil() {
       ) : requete.isError ? (
         <div role="alert" className="flex flex-wrap items-center gap-3">
           <p className="m-0">Impossible de charger les réglages.</p>
-          <button type="button" onClick={() => void requete.refetch().finally(() => h1.current?.focus())} className={`${bouton} bg-brand-600 text-white`}>
+          <button type="button" onClick={() => void requete.refetch().finally(() => h1.current?.focus())} className={`${bouton} bg-encre text-white`}>
             Réessayer
           </button>
         </div>
       ) : (
-        <p role="status" className="text-loam-500">
+        <p role="status" className="text-texte-discret">
           Chargement des réglages…
         </p>
       )}
@@ -224,7 +224,7 @@ function Formulaire({ projetId, hubId, outil, retour }: { projetId: number; hubI
 
         {outil.reglages.length > 0 && (
           <fieldset className="m-0 flex flex-col gap-3 border-0 p-0" data-testid="tool-settings-fieldset">
-            <legend className="p-0 text-sm font-bold text-loam-800">Réglages de cette instance</legend>
+            <legend className="p-0 text-sm font-bold text-encre">Réglages de cette instance</legend>
             <p className={aide}>Ces réglages ne valent que pour cet outil-ci, dans ce projet.</p>
             {outil.reglages.map((x) => (
               <label key={x.cle} className="flex min-h-11 cursor-pointer items-start gap-3">
@@ -232,10 +232,10 @@ function Formulaire({ projetId, hubId, outil, retour }: { projetId: number; hubI
                   type="checkbox"
                   checked={cases[x.cle] ?? x.actif}
                   onChange={(e) => setCases((c) => ({ ...c, [x.cle]: e.target.checked }))}
-                  className="mt-1 h-5 w-5 flex-none accent-brand-600"
+                  className="mt-1 h-5 w-5 flex-none accent-prune"
                 />
                 <span className="flex flex-col">
-                  <span className="text-[15px] font-bold text-loam-800">{x.libelle}</span>
+                  <span className="text-[15px] font-bold text-encre">{x.libelle}</span>
                   <span className={aide}>{x.aide}</span>
                 </span>
               </label>
@@ -244,7 +244,7 @@ function Formulaire({ projetId, hubId, outil, retour }: { projetId: number; hubI
         )}
 
         <div className="flex flex-wrap items-center gap-3">
-          <button type="submit" aria-disabled={regler.isPending || undefined} className={`${bouton} bg-brand-600 text-white aria-disabled:opacity-60`}>
+          <button type="submit" aria-disabled={regler.isPending || undefined} className={`${bouton} bg-encre text-white aria-disabled:opacity-60`}>
             {regler.isPending ? "Enregistrement…" : "Enregistrer"}
           </button>
           <Link to={retour} className={`${boutonSecondaire}`}>
@@ -254,18 +254,18 @@ function Formulaire({ projetId, hubId, outil, retour }: { projetId: number; hubI
       </form>
 
       {alerte && (
-        <p key={nAlerte} role="alert" className="m-0 rounded-lg bg-red-50 p-3 text-sm font-bold text-red-700">
+        <p key={nAlerte} role="alert" className="m-0 rounded-lg bg-tuile-rose p-3 text-sm font-bold text-ton-erreur">
           {alerte}
         </p>
       )}
 
       <section aria-labelledby={`${ids}-retrait`} className={`${carte} flex flex-col gap-3`}>
-        <h2 id={`${ids}-retrait`} className="m-0 text-lg font-black text-brand-800">
+        <h2 id={`${ids}-retrait`} className="m-0 text-lg font-black text-encre">
           Retirer l'outil
         </h2>
         {outil.removable ? (
           <>
-            <p className="m-0 text-sm text-loam-700">
+            <p className="m-0 text-sm text-encre-douce">
               {lien ? "Un lien externe n'a pas de contenu à perdre : il peut quitter ce projet à tout moment." : "Cet outil ne contient rien : il peut quitter ce projet sans rien emporter."}
             </p>
             {confirmer ? (
@@ -283,14 +283,14 @@ function Formulaire({ projetId, hubId, outil, retour }: { projetId: number; hubI
               />
             ) : (
               <div>
-                <button ref={boutonRetirer} type="button" aria-expanded={false} onClick={() => setConfirmer(true)} className={`${bouton} bg-white text-red-800 ring-1 ring-inset ring-red-200`}>
+                <button ref={boutonRetirer} type="button" aria-expanded={false} onClick={() => setConfirmer(true)} className={`${bouton} bg-white text-alerte ring-2 ring-inset ring-alerte`}>
                   {`Retirer ${outil.name}`}
                 </button>
               </div>
             )}
           </>
         ) : (
-          <p className="m-0 text-sm text-loam-700" data-testid="tool-remove-blocked">
+          <p className="m-0 text-sm text-encre-douce" data-testid="tool-remove-blocked">
             {`« ${outil.name} » contient du travail. Vide-le d'abord, ou laisse-le en place et masque-le dans la liste des onglets avec la case « Afficher ».`}
           </p>
         )}

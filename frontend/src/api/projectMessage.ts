@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { NoteVocale } from "./messagerie";
 import { api } from "./client";
+import { projectHomeKey, type AccueilDuProjet, type LigneApercu } from "./projectHome";
 import type { CategorieMessage } from "./projectMessages";
 import type { CommentaireDuRecording as CommentaireDuMessage, LecteursDuRecording, Personne, ReferenceDuRecording } from "./recordingThread";
 
@@ -206,14 +207,32 @@ export function useMettreALaCorbeille(projetId: number, messageId: number) {
 // Ouvrir le message le marque lu, comme la page v1 : l'onglet change (la
 // pastille « non lu ») et la page se relit, pour que « Vu par » compte la
 // visite qui vient d'être notée, comme la v1 qui marque avant de rendre.
+// The project home's Messages card drops its « nouveau » chip at once: its
+// cached copy is flipped to read, so coming back never flashes the old chip,
+// and it is then re-read from the server like the other screens.
 export function useMarquerLu(projetId: number) {
   const client = useQueryClient();
   return useMutation({
     mutationFn: (m: { id: number; hubId: number }) => api(`/recordings/${m.id}/read`, { method: "POST", hubId: m.hubId }),
-    onSuccess: (_r, m) =>
-      Promise.all([
+    onSuccess: (_r, m) => {
+      client.setQueryData<AccueilDuProjet>(projectHomeKey(projetId), (accueil) => accueil && marquerLuDansLAccueil(accueil, m.id));
+      return Promise.all([
+        client.invalidateQueries({ queryKey: projectHomeKey(projetId) }),
         client.invalidateQueries({ queryKey: ["project-messages", projetId] }),
         client.invalidateQueries({ queryKey: projectMessageKey(projetId, m.id) }),
-      ]),
+      ]);
+    },
   });
+}
+
+// The home with one message preview marked read; untouched when it is not shown.
+export function marquerLuDansLAccueil(accueil: AccueilDuProjet, messageId: number): AccueilDuProjet {
+  const vue = (l: LigneApercu) => l.id === messageId && l.read === false;
+  if (!accueil.outils.some((o) => o.kind === "message_board" && o.apercu.some(vue))) return accueil;
+  return {
+    ...accueil,
+    outils: accueil.outils.map((o) =>
+      o.kind === "message_board" ? { ...o, apercu: o.apercu.map((l) => (vue(l) ? { ...l, read: true } : l)) } : o,
+    ),
+  };
 }

@@ -15,7 +15,7 @@ import { FilSession } from "./Presences";
 // session sans outil, « Activer les tâches ».
 
 const titreClasse = "m-0 text-2xl font-extrabold text-encre outline-none";
-const secondaire = `${bouton} border border-loam-900/20 bg-white text-loam-900`;
+const secondaire = `${bouton} border border-encre/20 bg-white text-encre`;
 
 export function SessionTaches() {
   const { id } = useParams();
@@ -26,19 +26,19 @@ export function SessionTaches() {
     <div className="flex max-w-[1280px] flex-col gap-6">
       <FilSession id={id} nom={page.data?.entete.session.nom} page="Tâches" />
       {page.isPending && page.fetchStatus !== "idle" ? (
-        <p role="status" className="m-0 text-loam-500">
+        <p role="status" className="m-0 text-texte-discret">
           Chargement des tâches…
         </p>
       ) : introuvable || !page.data ? (
         page.isError && !introuvable ? (
           <div role="alert" className="flex flex-wrap items-center gap-3">
             <p className="m-0">Impossible de charger les tâches.</p>
-            <button type="button" onClick={() => void page.refetch()} className={`${bouton} bg-brand-600 text-white`}>
+            <button type="button" onClick={() => void page.refetch()} className={`${bouton} bg-encre text-white`}>
               Réessayer
             </button>
           </div>
         ) : (
-          <p className="m-0 text-loam-700">Cette session est introuvable, ou tu n'y as pas accès.</p>
+          <p className="m-0 text-encre-douce">Cette session est introuvable, ou tu n'y as pas accès.</p>
         )
       ) : (
         <>
@@ -90,7 +90,7 @@ function Onglet({ d, sessionId }: { d: TachesSession; sessionId: number }) {
           <h2 id="session-taches-titre" ref={titre} tabIndex={-1} className={titreClasse}>
             Tâches
           </h2>
-          <p className="m-0 mt-1 max-w-2xl text-loam-600">
+          <p className="m-0 mt-1 max-w-2xl text-texte-discret">
             Les tâches de la session : on les coche ici, elles apparaissent aussi dans « Mes tâches » de la personne qui les porte.
           </p>
         </div>
@@ -101,7 +101,7 @@ function Onglet({ d, sessionId }: { d: TachesSession; sessionId: number }) {
             aria-expanded={ouvert}
             aria-controls={ouvert ? "session-nouvelle-tache" : undefined}
             onClick={() => (ouvert ? fermer(false) : setOuvert(true))}
-            className={`${bouton} bg-brand-600 text-white`}
+            className={`${bouton} bg-encre text-white`}
             data-testid="add-session-task"
           >
             Ajouter une tâche
@@ -112,7 +112,7 @@ function Onglet({ d, sessionId }: { d: TachesSession; sessionId: number }) {
         {annonce}
       </p>
       {erreur && (
-        <p key={erreur.n} ref={alerte} role="alert" tabIndex={-1} className="m-0 font-bold text-danger-700 focus:outline-none">
+        <p key={erreur.n} ref={alerte} role="alert" tabIndex={-1} className="m-0 font-bold text-alerte focus:outline-none">
           {erreur.texte}
         </p>
       )}
@@ -134,7 +134,7 @@ function Onglet({ d, sessionId }: { d: TachesSession; sessionId: number }) {
         <OutilTaches donnees={d} projetId={String(d.projet.id)} titre={titre} niveau={3} />
       ) : (
         <div className="flex flex-col items-start gap-3" data-testid="session-tasks-no-tool">
-          <p className="m-0 w-full rounded-xl border border-dashed border-loam-300 px-4 py-6 text-center text-loam-600">La session n'a pas encore de liste de tâches.</p>
+          <p className="m-0 w-full rounded-xl border border-dashed border-encre/20 px-4 py-6 text-center text-texte-discret">La session n'a pas encore de liste de tâches.</p>
           {d.can_enable && (
             <button
               type="button"
@@ -170,7 +170,7 @@ function Onglet({ d, sessionId }: { d: TachesSession; sessionId: number }) {
 
       {d.outil_url && (
         <p className="m-0 text-sm">
-          <Lien url={d.outil_url} className={`inline-flex min-h-11 items-center font-bold text-loam-600 underline hover:text-brand-700 ${focus}`}>
+          <Lien url={d.outil_url} className={`inline-flex min-h-11 items-center font-bold text-texte-discret underline hover:text-encre ${focus}`}>
             Ouvrir l'outil Tâches
           </Lien>
         </p>
@@ -218,11 +218,11 @@ function NouvelleTache({ d, sessionId, onAnnuler, onAjoutee }: { d: TachesSessio
     );
   };
 
-  const controle = `min-h-11 w-full min-w-0 rounded-lg border border-loam-400 bg-white px-3 text-[15px] font-normal text-loam-900 placeholder:text-loam-500 ${focus}`;
-  const etiquette = "flex min-w-0 flex-col gap-1 text-sm font-bold text-loam-700";
+  const controle = `min-h-11 w-full min-w-0 rounded-lg border border-filet-champ bg-white px-3 text-[15px] font-normal text-encre placeholder:text-texte-discret ${focus}`;
+  const etiquette = "flex min-w-0 flex-col gap-1 text-sm font-bold text-encre-douce";
   return (
     <section id="session-nouvelle-tache" aria-labelledby="session-nouvelle-tache-titre" className={`${carte} p-5`}>
-      <h3 id="session-nouvelle-tache-titre" className="m-0 text-lg font-black text-brand-800">
+      <h3 id="session-nouvelle-tache-titre" className="m-0 text-lg font-black text-encre">
         Ajouter une tâche
       </h3>
       <form
@@ -267,15 +267,15 @@ function NouvelleTache({ d, sessionId, onAnnuler, onAjoutee }: { d: TachesSessio
           </select>
         </label>
         {erreur && (
-          <p key={erreur.n} id="session-erreur-tache" role="alert" className="m-0 text-sm text-danger-700 sm:col-span-2 lg:col-span-4">
+          <p key={erreur.n} id="session-erreur-tache" role="alert" className="m-0 text-sm text-alerte sm:col-span-2 lg:col-span-4">
             {erreur.texte}
           </p>
         )}
         <div className="flex flex-wrap items-end gap-2 sm:col-span-2 lg:col-span-4">
-          <button type="submit" aria-disabled={ajouter.isPending || undefined} className={`${bouton} bg-brand-600 text-white aria-disabled:cursor-wait aria-disabled:opacity-70`}>
+          <button type="submit" aria-disabled={ajouter.isPending || undefined} className={`${bouton} bg-encre text-white aria-disabled:cursor-wait aria-disabled:opacity-70`}>
             {ajouter.isPending ? "Ajout…" : "Ajouter"}
           </button>
-          <button type="button" onClick={onAnnuler} className={`${bouton} border border-loam-900/15 bg-white text-loam-700`}>
+          <button type="button" onClick={onAnnuler} className={`${bouton} border border-encre/14 bg-white text-encre-douce`}>
             Annuler
           </button>
         </div>

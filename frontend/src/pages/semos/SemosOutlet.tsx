@@ -15,9 +15,9 @@ import { Vouchers } from "./Vouchers";
 // est obligatoire, et le serveur (`Semos::Purchase`) garde toutes les règles.
 
 const bouton =
-  "inline-flex min-h-11 items-center justify-center rounded-lg px-4 text-[15px] font-bold focus-visible:outline-2 focus-visible:outline-brand-600";
-const carte = "rounded-2xl border border-loam-900/10 bg-white p-5 shadow-sm";
-const lien = "inline-flex min-h-11 items-center font-bold text-brand-700 underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-brand-600";
+  "inline-flex min-h-11 items-center justify-center rounded-full px-4 text-[15px] font-bold focus-visible:outline-2 focus-visible:outline-prune";
+const carte = "rounded-2xl border border-encre/10 bg-white p-5 shadow-sm";
+const lien = "inline-flex min-h-11 items-center font-bold text-prune underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-prune";
 const pastille = "inline-flex items-center rounded-full px-2 py-0.5 text-xs font-bold";
 
 export function SemosOutlet() {
@@ -44,19 +44,19 @@ export function SemosOutlet() {
         <Page d={d} titre={titre} />
       ) : echec ? (
         <>
-          <h1 ref={titre} tabIndex={-1} className="m-0 text-[clamp(2rem,6vw,2.9rem)] font-black leading-tight text-brand-600 focus:outline-none">
+          <h1 ref={titre} tabIndex={-1} className="m-0 text-[clamp(2rem,6vw,2.9rem)] font-black leading-tight text-encre focus:outline-none">
             {code === "not_found" ? "Débouché introuvable" : "Proposé par Semisto"}
           </h1>
           {code === "asbl_members_only" ? (
-            <p className={`${carte} m-0 text-loam-700`}>Cet espace est réservé aux membres de l'association.</p>
+            <p className={`${carte} m-0 text-encre-douce`}>Cet espace est réservé aux membres de l'association.</p>
           ) : code === "not_found" ? (
-            <p className="m-0 text-loam-700">Ce débouché n'existe pas, ou il n'est plus en vente.</p>
+            <p className="m-0 text-encre-douce">Ce débouché n'existe pas, ou il n'est plus en vente.</p>
           ) : (
             <Echec quoi="ce débouché" requete={requete} testId="semos-outlet-echec" />
           )}
         </>
       ) : (
-        <p role="status" className="m-0 text-loam-600">
+        <p role="status" className="m-0 text-texte-discret">
           Chargement…
         </p>
       )}
@@ -80,22 +80,22 @@ function Page({ d, titre }: { d: Debouche; titre: RefObject<HTMLHeadingElement |
       <article className="grid gap-6 md:grid-cols-5" data-testid="marketplace-outlet-page">
         <div className="flex flex-col gap-4 md:order-2 md:col-span-2">
           <p className="m-0 flex flex-wrap items-center gap-2">
-            <span className={`${pastille} bg-brand-50 text-brand-700`}>Semisto</span>
-            <span className={`${pastille} bg-loam-100 text-loam-700`}>{d.pole}</span>
+            <span className={`${pastille} bg-tuile-lavande text-prune`}>Semisto</span>
+            <span className={`${pastille} bg-encre/7 text-encre-douce`}>{d.pole}</span>
           </p>
-          <h1 ref={titre} tabIndex={-1} className="m-0 text-[clamp(2rem,5vw,2.6rem)] font-black leading-tight text-brand-600 focus:outline-none [overflow-wrap:anywhere]">
+          <h1 ref={titre} tabIndex={-1} className="m-0 text-[clamp(2rem,5vw,2.6rem)] font-black leading-tight text-encre focus:outline-none [overflow-wrap:anywhere]">
             {d.title}
           </h1>
-          <p className="m-0 text-xl font-bold tabular-nums text-brand-700" data-testid="marketplace-price">
+          <p className="m-0 text-xl font-bold tabular-nums text-prune" data-testid="marketplace-price">
             {montant(d.price_cents)} Semos l'unité
           </p>
           {d.promo_offer && (
-            <p className="m-0 text-sm text-loam-700" data-testid="semos-outlet-promo">
+            <p className="m-0 text-sm text-encre-douce" data-testid="semos-outlet-promo">
               {d.promo_offer}
             </p>
           )}
           {d.details.length > 0 && (
-            <ul className="m-0 flex list-none flex-col gap-1 p-0 text-sm text-loam-700" data-testid="marketplace-details">
+            <ul className="m-0 flex list-none flex-col gap-1 p-0 text-sm text-encre-douce" data-testid="marketplace-details">
               {d.details.map((x) => (
                 <li key={x.kind} data-testid={`semos-outlet-${x.kind}`}>
                   {x.text}
@@ -111,15 +111,15 @@ function Page({ d, titre }: { d: Debouche; titre: RefObject<HTMLHeadingElement |
           </p>
         </div>
         <div className="md:order-1 md:col-span-3">
-          <div aria-hidden="true" className="flex aspect-[4/3] items-center justify-center rounded-xl bg-brand-50 text-6xl text-brand-300">
+          <div aria-hidden="true" className="flex aspect-[4/3] items-center justify-center rounded-xl bg-tuile-lavande text-6xl text-prune/40">
             ❦
           </div>
           {d.description && (
             <section aria-labelledby="t-description" className="mt-6">
-              <h2 id="t-description" className="m-0 text-xl font-black text-brand-800">
+              <h2 id="t-description" className="m-0 text-xl font-black text-encre">
                 Description
               </h2>
-              <p className="m-0 mt-2 whitespace-pre-line text-sm text-loam-800 [overflow-wrap:anywhere]">{d.description}</p>
+              <p className="m-0 mt-2 whitespace-pre-line text-sm text-encre [overflow-wrap:anywhere]">{d.description}</p>
             </section>
           )}
         </div>
@@ -137,12 +137,12 @@ function Achat({ d, onBought, achete }: { d: Debouche; onBought: (r: { code: str
         Acheter
       </h2>
       {/* Toujours montée : le message de l'achat y est lu dès qu'il arrive. */}
-      <p role="status" className={achete ? "m-0 rounded-xl bg-feuille-50 px-4 py-3 text-sm font-semibold text-feuille-800" : "sr-only"} data-testid="semos-outlet-bought">
+      <p role="status" className={achete ? "m-0 rounded-xl bg-tuile-pousse px-4 py-3 text-sm font-semibold text-ton-succes" : "sr-only"} data-testid="semos-outlet-bought">
         {achete?.message ?? ""}
       </p>
       {p.state === "no_wallet" ? (
         <>
-          <p className="m-0 text-sm text-loam-700">{p.message}</p>
+          <p className="m-0 text-sm text-encre-douce">{p.message}</p>
           <p className="m-0">
             <Link to="/semos/charter" className={lien}>
               Activer mon portefeuille
@@ -150,18 +150,18 @@ function Achat({ d, onBought, achete }: { d: Debouche; onBought: (r: { code: str
           </p>
         </>
       ) : p.state === "other_hub" ? (
-        <p className="m-0 text-sm text-loam-700">{p.message}</p>
+        <p className="m-0 text-sm text-encre-douce">{p.message}</p>
       ) : (
         <>
           {d.wallet && (
-            <p className="m-0 text-sm text-loam-700" data-testid="semos-outlets-spendable">
+            <p className="m-0 text-sm text-encre-douce" data-testid="semos-outlets-spendable">
               Ton solde : {montant(d.wallet.balance_cents)} Semos. Avec le découvert, tu peux dépenser jusqu'à {montant(d.wallet.spendable_cents)} Semos.
             </p>
           )}
           {p.state === "open" ? (
             <Formulaire d={d} onBought={onBought} />
           ) : (
-            <p className="m-0 text-sm font-semibold text-loam-700" data-testid="semos-outlet-unavailable">
+            <p className="m-0 text-sm font-semibold text-encre-douce" data-testid="semos-outlet-unavailable">
               {p.message}
             </p>
           )}
@@ -225,7 +225,7 @@ function Formulaire({ d, onBought }: { d: Debouche; onBought: (r: { code: string
   return (
     <form noValidate onSubmit={envoyer} className="flex flex-col gap-3" data-testid="semos-outlet-form">
       <div>
-        <label className="flex min-h-11 items-start gap-3 text-sm text-loam-800">
+        <label className="flex min-h-11 items-start gap-3 text-sm text-encre">
           <input
             ref={refs.confirme}
             type="checkbox"
@@ -236,19 +236,19 @@ function Formulaire({ d, onBought }: { d: Debouche; onBought: (r: { code: string
             }}
             aria-invalid={probleme?.champ === "confirme" || undefined}
             aria-describedby={decrit("confirme")}
-            className="mt-0.5 h-5 w-5 flex-none accent-brand-600"
+            className="mt-0.5 h-5 w-5 flex-none accent-prune"
             data-testid="semos-outlet-confirm"
           />
           <span>{d.purchase.confirm}</span>
         </label>
         {probleme?.champ === "confirme" && (
-          <p id="semos-outlet-error-confirme" className="m-0 mt-1 text-sm font-semibold text-danger-700">
+          <p id="semos-outlet-error-confirme" className="m-0 mt-1 text-sm font-semibold text-alerte">
             {probleme.texte}
           </p>
         )}
       </div>
       <div className="flex flex-wrap items-center gap-3">
-        <label htmlFor="semos-outlet-quantity" className="text-sm text-loam-700">
+        <label htmlFor="semos-outlet-quantity" className="text-sm text-encre-douce">
           Quantité
         </label>
         <input
@@ -262,20 +262,20 @@ function Formulaire({ d, onBought }: { d: Debouche; onBought: (r: { code: string
           onChange={(e) => setQuantite(e.target.value)}
           aria-invalid={probleme?.champ === "quantite" || undefined}
           aria-describedby={decrit("quantite")}
-          className="min-h-11 w-20 rounded-lg border border-loam-400 bg-white px-3 text-[15px] tabular-nums text-loam-900 focus-visible:outline-2 focus-visible:outline-brand-600 aria-[invalid=true]:border-danger-600"
+          className="min-h-11 w-20 rounded-lg border border-filet-champ bg-white px-3 text-[15px] tabular-nums text-encre focus-visible:outline-2 focus-visible:outline-prune aria-[invalid=true]:border-alerte"
           data-testid="semos-outlet-quantity"
         />
-        <button type="submit" aria-disabled={achat.isPending || undefined} className={`${bouton} bg-brand-600 text-white aria-disabled:cursor-wait aria-disabled:opacity-70`} data-testid="semos-outlet-buy">
+        <button type="submit" aria-disabled={achat.isPending || undefined} className={`${bouton} bg-encre text-white aria-disabled:cursor-wait aria-disabled:opacity-70`} data-testid="semos-outlet-buy">
           {achat.isPending ? "Achat en cours…" : "Acheter"}
         </button>
       </div>
       {probleme?.champ === "quantite" && (
-        <p id="semos-outlet-error-quantite" className="m-0 text-sm font-semibold text-danger-700">
+        <p id="semos-outlet-error-quantite" className="m-0 text-sm font-semibold text-alerte">
           {probleme.texte}
         </p>
       )}
       {probleme?.champ === "form" && (
-        <p key={probleme.n} ref={refs.form} tabIndex={-1} role="alert" className="m-0 font-semibold text-danger-700 focus:outline-none">
+        <p key={probleme.n} ref={refs.form} tabIndex={-1} role="alert" className="m-0 font-semibold text-alerte focus:outline-none">
           {probleme.texte}
         </p>
       )}

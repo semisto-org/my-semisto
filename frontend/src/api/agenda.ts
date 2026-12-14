@@ -18,12 +18,18 @@ export type Evenement = {
   pole: string;
   organizers: string[];
   participants: number;
+  // Organizers and participants, without duplicates (#381): the « +N » of the avatars.
+  people_count: number;
   mine: boolean;
   organizes: boolean;
   openable: boolean;
   website_url: string | null;
   // L'événement a lieu en ce moment (v1 `ScheduleEntry#ongoing?`).
   en_cours: boolean;
+  // Marked over before its planned end.
+  ended?: boolean;
+  // The meeting's video link, only while it can be joined and for an event the reader may open.
+  video_url?: string | null;
 };
 
 // Une entrée de « À venir » : l'événement, et le jour sous lequel il s'annonce (un événement

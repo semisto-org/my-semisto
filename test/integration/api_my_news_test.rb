@@ -33,7 +33,7 @@ class ApiMyNewsTest < ActionDispatch::IntegrationTest
     assert_match "Fin du message.", news["body_html"]
 
     get "/api/v1/my/member_home"
-    assert_equal "/app/news/#{longue.id}", body.dig("member_home", "nouvelles", "lien")
+    assert_equal "/app/news/#{longue.id}", body.dig("member_home", "news", "url")
   end
 
   test "another hub's news, another category, a trashed message: 404" do

@@ -48,10 +48,10 @@ const RACCOURCIS: [string, string][] = [
   ["Mon activité", "/app/my/activity"],
 ];
 
-export const titreSection = "m-0 text-xl font-black text-loam-900";
-export const aide = "m-0 text-sm text-loam-600";
-export const caseACocher = "h-5 w-5 flex-none accent-brand-600";
-export const ligneChoix = `flex min-h-11 items-center gap-3 rounded-xl px-1 text-[15px] text-loam-800 ${focus}`;
+export const titreSection = "m-0 text-xl font-black text-encre";
+export const aide = "m-0 text-sm text-texte-discret";
+export const caseACocher = "h-5 w-5 flex-none accent-prune";
+export const ligneChoix = `flex min-h-11 items-center gap-3 rounded-xl px-1 text-[15px] text-encre ${focus}`;
 
 let sectionPrecedente: string | null = null;
 
@@ -74,10 +74,10 @@ export function CadreCompte({ section, children }: { section: Section; children:
   return (
     <div className="flex min-w-0 max-w-[960px] flex-col gap-6">
       <div className="flex min-w-0 flex-col gap-1">
-        <h1 ref={h1} tabIndex={-1} className="m-0 text-[clamp(1.75rem,6vw,2.6rem)] font-black leading-tight text-loam-900 focus:outline-none">
+        <h1 ref={h1} tabIndex={-1} className="m-0 text-[clamp(1.75rem,6vw,2.6rem)] font-black leading-tight text-encre focus:outline-none">
           Compte et réglages<span className="sr-only"> : {libelle}</span>
         </h1>
-        <p className="m-0 text-loam-700">Gère ton profil, ton mot de passe, ta langue et tes préférences.</p>
+        <p className="m-0 text-encre-douce">Gère ton profil, ton mot de passe, ta langue et tes préférences.</p>
       </div>
       <nav aria-label="Sections du compte">
         <ul className="m-0 flex list-none flex-wrap gap-1 p-0">
@@ -87,7 +87,7 @@ export function CadreCompte({ section, children }: { section: Section; children:
                 url={s.url}
                 aria-current={s.cle === section ? "page" : undefined}
                 data-testid={`compte-onglet-${s.cle}`}
-                className={`${bouton} ${s.cle === section ? "bg-brand-600 text-white" : "bg-white text-loam-800 ring-1 ring-inset ring-loam-900/15 hover:bg-loam-900/5"}`}
+                className={`${bouton} ${s.cle === section ? "bg-encre text-white" : "bg-white text-encre ring-1 ring-inset ring-encre/15 hover:bg-survol-liste"}`}
               >
                 {s.libelle}
               </Lien>
@@ -113,7 +113,7 @@ export function CadreCompte({ section, children }: { section: Section; children:
           {libelle}
         </h2>
         {requete.isPending ? (
-          <p role="status" className="m-0 text-loam-600">
+          <p role="status" className="m-0 text-texte-discret">
             Chargement…
           </p>
         ) : requete.data ? (
@@ -121,7 +121,7 @@ export function CadreCompte({ section, children }: { section: Section; children:
         ) : (
           <div role="alert" className="flex flex-wrap items-center gap-3">
             <p className="m-0">Impossible de charger ton compte.</p>
-            <button type="button" onClick={() => void requete.refetch().then(() => h1.current?.focus())} className={`${bouton} bg-brand-600 text-white`}>
+            <button type="button" onClick={() => void requete.refetch().then(() => h1.current?.focus())} className={`${bouton} bg-encre text-white`}>
               Réessayer
             </button>
           </div>
@@ -148,7 +148,7 @@ export function Bloc({ titre, intro, testId, children, id }: { titre: string; in
 
 export function Enregistrer({ pending, children = "Enregistrer", testId }: { pending: boolean; children?: ReactNode; testId?: string }) {
   return (
-    <button type="submit" aria-disabled={pending} className={`${bouton} self-start bg-brand-600 text-white aria-disabled:opacity-60`} data-testid={testId}>
+    <button type="submit" aria-disabled={pending} className={`${bouton} self-start bg-encre text-white aria-disabled:opacity-60`} data-testid={testId}>
       {pending ? "Enregistrement…" : children}
     </button>
   );
@@ -244,7 +244,7 @@ function AvatarBloc({ a }: { a: Account }) {
           <span
             role="img"
             aria-label={`Tes initiales : ${initials(a.name)}`}
-            className="inline-flex h-16 w-16 flex-none items-center justify-center rounded-full bg-brand-600 text-xl font-bold text-white"
+            className="inline-flex h-16 w-16 flex-none items-center justify-center rounded-full bg-encre text-xl font-bold text-white"
           >
             {initials(a.name)}
           </span>
@@ -262,7 +262,7 @@ function AvatarBloc({ a }: { a: Account }) {
           />
           <label
             htmlFor={idFichier}
-            className={`${bouton} cursor-pointer bg-white text-loam-800 ring-1 ring-inset ring-loam-900/15 hover:bg-loam-900/5 peer-focus-visible:outline-2 peer-focus-visible:outline-brand-600`}
+            className={`${bouton} cursor-pointer bg-white text-encre ring-1 ring-inset ring-encre/15 hover:bg-survol-liste peer-focus-visible:outline-2 peer-focus-visible:outline-prune`}
           >
             {envoi || deposer.isPending ? "Envoi…" : "Mettre à jour l'avatar"}
           </label>
@@ -271,7 +271,7 @@ function AvatarBloc({ a }: { a: Account }) {
               type="button"
               onClick={retirerAvatar}
               aria-disabled={occupe}
-              className={`${bouton} text-danger-700 ring-1 ring-inset ring-loam-900/15 hover:bg-loam-900/5 aria-disabled:opacity-60`}
+              className={`${bouton} text-alerte ring-1 ring-inset ring-encre/15 hover:bg-survol-liste aria-disabled:opacity-60`}
               data-testid="compte-avatar-retirer"
             >
               Retirer l'avatar
@@ -493,8 +493,8 @@ function FormatHeure({ a, c }: { a: Account; c: AccountChoices }) {
             </label>
           ))}
         </fieldset>
-        <p className="m-0 rounded-xl bg-loam-900/5 px-4 py-3 text-[15px] text-loam-700" data-testid="compte-format-apercu">
-          Aperçu : <span className="font-bold tabular-nums text-loam-900">{choisi?.preview}</span>
+        <p className="m-0 rounded-xl bg-encre/5 px-4 py-3 text-[15px] text-encre-douce" data-testid="compte-format-apercu">
+          Aperçu : <span className="font-bold tabular-nums text-encre">{choisi?.preview}</span>
         </p>
         <Announcement message={message} alertRef={alertRef} />
         <Enregistrer pending={save.isPending} testId="compte-format-enregistrer" />
@@ -521,7 +521,7 @@ export function useErreurChamp() {
   const message = (champ: string) =>
     erreur?.champ === champ ? (
       // role=alert et une clé par erreur : redite même quand le focus est déjà dans le champ (Entrée dans Du ou À).
-      <p key={erreur.n} id={`${champ}-erreur`} role="alert" className="m-0 text-sm font-bold text-danger-700" data-testid="compte-erreur-champ">
+      <p key={erreur.n} id={`${champ}-erreur`} role="alert" className="m-0 text-sm font-bold text-alerte" data-testid="compte-erreur-champ">
         {erreur.texte}
       </p>
     ) : null;
@@ -594,7 +594,7 @@ function Absence({ a }: { a: Account }) {
       testId="compte-absence"
     >
       {a.away.text && (
-        <p className="m-0 rounded-xl bg-humus-50 px-4 py-3 text-[15px] font-bold text-loam-900" data-testid="compte-absence-actuelle">
+        <p className="m-0 rounded-xl bg-tuile-ble px-4 py-3 text-[15px] font-bold text-encre" data-testid="compte-absence-actuelle">
           {a.away.text}
         </p>
       )}
@@ -654,7 +654,7 @@ function Absence({ a }: { a: Account }) {
               type="button"
               onClick={deRetour}
               aria-disabled={clear.isPending}
-              className={`${bouton} bg-white text-loam-800 ring-1 ring-inset ring-loam-900/15 hover:bg-loam-900/5 aria-disabled:opacity-60`}
+              className={`${bouton} bg-white text-encre ring-1 ring-inset ring-encre/15 hover:bg-survol-liste aria-disabled:opacity-60`}
               data-testid="compte-absence-retour"
             >
               Je suis de retour
@@ -673,7 +673,7 @@ export function Notifications() {
     <CadreCompte section="notifications">
       {(a, c) => (
         <>
-          <p className="m-0 text-loam-700">Choisis ce qui te notifie, par quel canal, et quand le travail peut attendre.</p>
+          <p className="m-0 text-encre-douce">Choisis ce qui te notifie, par quel canal, et quand le travail peut attendre.</p>
           <Silence a={a} />
           <Bloc
             titre="Sur cet appareil"
@@ -703,12 +703,12 @@ function Silence({ a }: { a: Account }) {
   return (
     <section
       aria-label="Silence total"
-      className={`flex min-w-0 flex-col gap-3 rounded-[22px] p-5 ring-1 ring-inset sm:p-6 ${coupe ? "bg-humus-50 ring-humus-200" : "bg-success-50 ring-success-100"}`}
+      className={`flex min-w-0 flex-col gap-3 rounded-[22px] p-5 ring-1 ring-inset sm:p-6 ${coupe ? "bg-tuile-ble ring-ton-attention/20" : "bg-tuile-pousse ring-ton-succes/20"}`}
       data-testid="compte-silence"
     >
       <div className="flex min-w-0 flex-wrap items-center justify-between gap-3">
-        <p className="m-0 flex items-center gap-2.5 font-bold text-loam-900" data-testid="compte-silence-etat">
-          <span aria-hidden="true" className={`inline-block h-2.5 w-2.5 flex-none rounded-full ${coupe ? "bg-humus-500" : "bg-lichen-600"}`} />
+        <p className="m-0 flex items-center gap-2.5 font-bold text-encre" data-testid="compte-silence-etat">
+          <span aria-hidden="true" className={`inline-block h-2.5 w-2.5 flex-none rounded-full ${coupe ? "bg-point-miel ring-[1.5px] ring-encre" : "bg-ton-succes"}`} />
           {coupe ? "Les notifications sont coupées" : "Les notifications sont activées"}
         </p>
         {/* Le même bouton change de libellé : le focus reste dessus. */}
@@ -716,7 +716,7 @@ function Silence({ a }: { a: Account }) {
           type="button"
           onClick={basculer}
           aria-disabled={silence.isPending}
-          className={`${bouton} bg-white text-loam-800 ring-1 ring-inset ring-loam-900/15 hover:bg-loam-900/5 aria-disabled:opacity-60`}
+          className={`${bouton} bg-white text-encre ring-1 ring-inset ring-encre/15 hover:bg-survol-liste aria-disabled:opacity-60`}
           data-testid="compte-silence-bouton"
         >
           {coupe ? "Réactiver les notifications" : "Silencer les notifications"}
@@ -734,7 +734,7 @@ function Groupe({ titre, aideTexte, children, testId }: { titre: string; aideTex
   const idAide = useId();
   return (
     <fieldset className="m-0 flex min-w-0 flex-col gap-1 border-0 p-0" aria-describedby={idAide} data-testid={testId}>
-      <legend className="m-0 p-0 text-lg font-black text-loam-900">{titre}</legend>
+      <legend className="m-0 p-0 text-lg font-black text-encre">{titre}</legend>
       <p id={idAide} className={`${aide} mb-1`}>
         {aideTexte}
       </p>
@@ -868,7 +868,7 @@ function NotificationsFormulaire({ a, c }: { a: Account; c: AccountChoices }) {
             Seulement pendant mes heures de travail
           </label>
           {v.quiet_hours_enabled && (
-            <div className="mt-3 flex min-w-0 flex-col gap-4 border-l-4 border-loam-900/10 pl-4" data-testid="compte-quand-details">
+            <div className="mt-3 flex min-w-0 flex-col gap-4 border-l-4 border-encre/10 pl-4" data-testid="compte-quand-details">
               <div className="flex flex-wrap items-start gap-4">
                 <div className="flex min-w-0 flex-col gap-1">
                   <label htmlFor={de} className={etiquette}>

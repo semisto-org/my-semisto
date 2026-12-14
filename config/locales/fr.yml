@@ -1530,6 +1530,7 @@ fr:
       "public/session_feedbacks": "Avis de séance"
       "public/polls": "Sondage (lien ouvert)"
       "public/adhesions": "Devenir membre"
+      "public/gift_vouchers": "Offrir une activité Academy"
       "public/plans": "Carte publique d'un plan"
       "public/recordings": "Page partagée publiquement"
       "questionnaires": "Check-ins"
@@ -3125,6 +3126,7 @@ fr:
       filling: "Remplissage"
       locations: "Lieux"
       promo_codes: "Codes promo"
+      gift_vouchers: "Bons-cadeaux"
     # BILAN — « est-ce que ça rapporte ? », qu'on ouvre chaque trimestre. Le Remplissage
     # répond à l'autre question (« est-ce que ça se remplit ? »), chaque semaine.
     finances:

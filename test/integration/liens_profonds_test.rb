@@ -92,7 +92,7 @@ class LiensProfondsTest < ActionDispatch::IntegrationTest
     get "/ouvrir/recording/#{agenda.id}"
     assert_redirected_to "/schedules/#{agenda.id}"
     follow_redirect!
-    assert_redirected_to "/app/agenda?projets=#{@projet.id}&vue=mois"
+    assert_redirected_to "/app/agenda?projets=#{@projet.id}"
   end
 
   test "le chat d'un projet mène à son canal de la Messagerie" do

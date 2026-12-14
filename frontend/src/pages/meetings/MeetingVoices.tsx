@@ -17,9 +17,9 @@ import { Breadcrumb, LoadState, refusal, useFeedback, type Feedback } from "./Co
 // first) and the outside people already met; anyone else without an account is
 // added by name under the list and receives the voice in the same gesture.
 
-const lien = `inline-flex min-h-11 items-center font-bold text-brand-700 underline ${focus}`;
-const champ = `min-h-11 w-full min-w-0 rounded-lg border border-loam-300 bg-white px-3 aria-[invalid=true]:border-danger-600 ${focus}`;
-const ecouter = `inline-flex min-h-11 items-center rounded-full border border-loam-900/15 bg-white px-3 text-sm font-bold text-loam-700 ${focus}`;
+const lien = `inline-flex min-h-11 items-center font-bold text-prune underline ${focus}`;
+const champ = `min-h-11 w-full min-w-0 rounded-lg border border-filet-champ bg-white px-3 aria-[invalid=true]:border-alerte ${focus}`;
+const ecouter = `inline-flex min-h-11 items-center rounded-full border border-encre/14 bg-white px-3 text-sm font-bold text-encre-douce ${focus}`;
 
 const plural = (n: number, one: string, other: string) => `${n} ${n > 1 ? other : one}`;
 
@@ -48,7 +48,7 @@ export function MeetingVoices() {
       <Breadcrumb
         steps={[
           { label: "Agenda", to: "/agenda" },
-          { label: "Réunions", to: "/meetings" },
+          { label: "Types de réunions", to: "/meetings" },
           { label: titre, to: `/meetings/${id}` },
         ]}
         current="Attribuer les voix"
@@ -131,14 +131,14 @@ function Voices({ id, data, peutEcrire }: { id: string; data: VoiceAttribution; 
           <h1 tabIndex={-1} className="m-0 text-[clamp(1.5rem,4vw,2rem)] font-extrabold leading-tight text-encre">
             Attribuer les voix
           </h1>
-          <p className="m-0 mt-1 text-sm text-loam-600" data-testid="voices-intro">
+          <p className="m-0 mt-1 text-sm text-texte-discret" data-testid="voices-intro">
             {speakers.length > 1 ? `Le serveur a détecté ${speakers.length} voix : attribue chacune à la personne qui parle.` : "Le serveur a détecté 1 voix : attribue-la à la personne qui parle."}
             {reconnues > 0 && ` ${plural(reconnues, "voix a été reconnue", "voix ont été reconnues")} d'après de précédentes réunions : vérifie-la${reconnues > 1 ? "-les" : ""}.`}
           </p>
-          <p className="m-0 mt-1 text-xs text-loam-600">Chaque attribution confirmée améliore la reconnaissance des prochaines réunions.</p>
+          <p className="m-0 mt-1 text-xs text-texte-discret">Chaque attribution confirmée améliore la reconnaissance des prochaines réunions.</p>
         </div>
         <div className="flex flex-none items-center gap-3">
-          <span role="status" className="rounded-full border border-loam-200 px-3 py-1 text-sm font-bold text-loam-700" data-testid="voices-counter">
+          <span role="status" className="rounded-full border border-encre/10 px-3 py-1 text-sm font-bold text-encre-douce" data-testid="voices-counter">
             {counter(attribuees, speakers.length)}
           </span>
           <Link to={`/meetings/${id}`} className={lien}>
@@ -148,30 +148,30 @@ function Voices({ id, data, peutEcrire }: { id: string; data: VoiceAttribution; 
       </header>
 
       {audio ? (
-        <div className="sticky top-0 z-10 rounded-xl border border-loam-200 bg-white/95 px-3.5 py-3 shadow-sm backdrop-blur" data-testid="voices-player">
+        <div className="sticky top-0 z-10 rounded-xl border border-encre/10 bg-white/95 px-3.5 py-3 shadow-sm backdrop-blur" data-testid="voices-player">
           <div className="flex flex-wrap items-center gap-3">
             <audio ref={lecteur} controls preload="metadata" src={`/api/v1/recordings/${id}/transcript/audio`} aria-label="L'enregistrement de la réunion" className="w-full min-w-0 flex-1 sm:w-auto" />
-            <span className="text-xs text-loam-600">Chaque réplique se réécoute d'un clic : repositionne-toi autant que nécessaire.</span>
+            <span className="text-xs text-texte-discret">Chaque réplique se réécoute d'un clic : repositionne-toi autant que nécessaire.</span>
           </div>
         </div>
       ) : (
-        <p className="m-0 rounded-xl border border-loam-200 bg-loam-50 px-3.5 py-3 text-sm text-loam-700" data-testid="voices-no-audio">
+        <p className="m-0 rounded-xl border border-encre/10 bg-fond-vide px-3.5 py-3 text-sm text-encre-douce" data-testid="voices-no-audio">
           Ce transcript a été déposé sans enregistrement : il n'y a rien à écouter, seulement à lire.
         </p>
       )}
 
       {speakers.length === 0 ? (
-        <p className="m-0 text-sm text-loam-600" data-testid="voices-empty">
+        <p className="m-0 text-sm text-texte-discret" data-testid="voices-empty">
           Ce transcript n'a aucune voix à attribuer.
         </p>
       ) : (
         <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,26rem)_minmax(0,1fr)]">
           <section aria-labelledby="voices-heading" className="flex flex-col gap-3">
-            <h2 id="voices-heading" className="m-0 text-sm font-bold uppercase tracking-wide text-loam-600">
+            <h2 id="voices-heading" className="m-0 text-sm font-bold uppercase tracking-wide text-texte-discret">
               Les voix détectées
             </h2>
             {data.people.length === 0 && (
-              <p className="m-0 text-sm text-loam-700" data-testid="voices-no-people">
+              <p className="m-0 text-sm text-encre-douce" data-testid="voices-no-people">
                 Personne n'est encore participant ni présent à cette réunion : ajoute des participants pour les choisir ici, ou ajoute une personne sans compte sous la liste.
               </p>
             )}
@@ -200,11 +200,11 @@ function Voices({ id, data, peutEcrire }: { id: string; data: VoiceAttribution; 
           </section>
 
           <section aria-labelledby="lines-heading" className="flex flex-col gap-3">
-            <h2 id="lines-heading" className="m-0 text-sm font-bold uppercase tracking-wide text-loam-600">
+            <h2 id="lines-heading" className="m-0 text-sm font-bold uppercase tracking-wide text-texte-discret">
               Le transcript · {plural(lines.length, "réplique", "répliques")}
             </h2>
             <ol
-              className={`m-0 flex max-h-[70vh] list-none flex-col gap-3 overflow-y-auto rounded-xl border border-loam-200 px-3.5 py-3 ${focus}`}
+              className={`m-0 flex max-h-[70vh] list-none flex-col gap-3 overflow-y-auto rounded-xl border border-encre/10 px-3.5 py-3 ${focus}`}
               tabIndex={0}
               aria-label="Les répliques"
               data-testid="voices-lines"
@@ -212,12 +212,12 @@ function Voices({ id, data, peutEcrire }: { id: string; data: VoiceAttribution; 
               {lines.map((l, i) => (
                 <li key={i}>
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="text-sm font-bold text-loam-900" data-testid="voices-line-speaker">
+                    <span className="text-sm font-bold text-encre" data-testid="voices-line-speaker">
                       {nomDe.get(l.speaker) ?? l.speaker_name}
                     </span>
                     {audio && l.start != null && <Ecouter debut={l.start} onJouer={jouer} />}
                   </div>
-                  <p className="m-0 mt-0.5 break-words text-sm leading-relaxed text-loam-800">{l.text}</p>
+                  <p className="m-0 mt-0.5 break-words text-sm leading-relaxed text-encre">{l.text}</p>
                 </li>
               ))}
             </ol>
@@ -256,30 +256,30 @@ type VoiceProps = {
 
 function Voice({ v, id, options, valeur, etat, extraits, ecoute, peutEcrire, nomActuel, onChoisir, onJouer, onAjoute, feedback }: VoiceProps) {
   return (
-    <article className="flex flex-col gap-2 rounded-xl border border-loam-200 px-3.5 py-3" data-testid="voices-row" data-voice-label={v.label}>
+    <article className="flex flex-col gap-2 rounded-xl border border-encre/10 px-3.5 py-3" data-testid="voices-row" data-voice-label={v.label}>
       <div className="flex flex-wrap items-center gap-2">
-        <h3 className="m-0 text-sm font-bold text-loam-800">{v.voice_label}</h3>
-        {v.recognized && <span className="inline-flex items-center rounded-full bg-feuille-50 px-2 py-0.5 text-xs font-bold text-feuille-700">reconnue</span>}
-        <span className="ml-auto text-xs text-loam-600" role="status" data-testid="voices-state">
+        <h3 className="m-0 text-sm font-bold text-encre">{v.voice_label}</h3>
+        {v.recognized && <span className="inline-flex items-center rounded-full bg-tuile-pousse px-2 py-0.5 text-xs font-bold text-ton-succes">reconnue</span>}
+        <span className="ml-auto text-xs text-texte-discret" role="status" data-testid="voices-state">
           {etat}
         </span>
       </div>
       {peutEcrire ? (
         <>
-          <ListeCherchable etiquette={`Personne qui parle : ${v.voice_label}`} etiquetteVisible="text-xs font-bold text-loam-700" options={options} valeur={valeur} onChoisir={onChoisir} testId="voices-select" />
+          <ListeCherchable etiquette={`Personne qui parle : ${v.voice_label}`} etiquetteVisible="text-xs font-bold text-encre-douce" options={options} valeur={valeur} onChoisir={onChoisir} testId="voices-select" />
           <AjoutPersonne v={v} id={id} onAjoute={onAjoute} feedback={feedback} />
         </>
       ) : (
-        <p className="m-0 text-sm text-loam-800" data-testid="voices-readonly">
+        <p className="m-0 text-sm text-encre" data-testid="voices-readonly">
           <span className="font-bold">Personne qui parle :</span> {valeur ? nomActuel : "pas encore attribuée"}
         </p>
       )}
       {extraits.length > 0 && (
         <ol className="m-0 flex list-none flex-col gap-2 p-0" aria-label={`Répliques de ${v.voice_label}`} data-testid="voices-excerpts">
           {extraits.map((x) => (
-            <li key={x.rank} className="rounded-lg bg-loam-50 px-3 py-2">
+            <li key={x.rank} className="rounded-lg bg-fond-vide px-3 py-2">
               {ecoute && x.start != null && <Ecouter debut={x.start} onJouer={onJouer} />}
-              <p className="m-0 mt-1 break-words text-sm leading-relaxed text-loam-800">{x.text}</p>
+              <p className="m-0 mt-1 break-words text-sm leading-relaxed text-encre">{x.text}</p>
             </li>
           ))}
         </ol>
@@ -339,9 +339,9 @@ function AjoutPersonne({ v, id, onAjoute, feedback }: { v: VoiceSpeaker; id: str
   };
   return (
     <form onSubmit={envoyer} noValidate className="flex flex-col gap-2 text-sm" data-testid="voices-add-person" aria-label={`Ajouter une personne sans compte pour ${v.voice_label}`}>
-      <p className="m-0 text-xs text-loam-700">Quelqu'un qui n'a pas de compte ?</p>
+      <p className="m-0 text-xs text-encre-douce">Quelqu'un qui n'a pas de compte ?</p>
       <div className="grid gap-2 sm:grid-cols-2">
-        <label htmlFor={`${base}-nom`} className="flex min-w-0 flex-col gap-1 text-xs font-bold text-loam-700">
+        <label htmlFor={`${base}-nom`} className="flex min-w-0 flex-col gap-1 text-xs font-bold text-encre-douce">
           Nom et prénom
           <input
             ref={nomRef}
@@ -358,7 +358,7 @@ function AjoutPersonne({ v, id, onAjoute, feedback }: { v: VoiceSpeaker; id: str
             className={`${champ} font-normal`}
           />
         </label>
-        <label htmlFor={`${base}-email`} className="flex min-w-0 flex-col gap-1 text-xs font-bold text-loam-700">
+        <label htmlFor={`${base}-email`} className="flex min-w-0 flex-col gap-1 text-xs font-bold text-encre-douce">
           E-mail (facultatif)
           <input
             ref={emailRef}
@@ -378,15 +378,15 @@ function AjoutPersonne({ v, id, onAjoute, feedback }: { v: VoiceSpeaker; id: str
         </label>
       </div>
       {erreur && (
-        <p id={`${base}-erreur`} role="alert" className="m-0 text-sm font-bold text-danger-700">
+        <p id={`${base}-erreur`} role="alert" className="m-0 text-sm font-bold text-alerte">
           {erreur.texte}
         </p>
       )}
       <div className="flex flex-wrap items-center gap-2">
-        <button type="submit" aria-disabled={ajouter.isPending || undefined} className={`${bouton} border-2 border-brand-600 bg-white text-brand-700 aria-disabled:cursor-wait aria-disabled:opacity-70`}>
+        <button type="submit" aria-disabled={ajouter.isPending || undefined} className={`${bouton} border-2 border-prune bg-white text-prune aria-disabled:cursor-wait aria-disabled:opacity-70`}>
           {ajouter.isPending ? "Ajout…" : "Ajouter et attribuer"}
         </button>
-        <span className="text-xs text-loam-600">La personne rejoint les contacts du hub et reçoit cette voix.</span>
+        <span className="text-xs text-texte-discret">La personne rejoint les contacts du hub et reçoit cette voix.</span>
       </div>
     </form>
   );

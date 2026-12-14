@@ -38,16 +38,16 @@ export function ModeleDeProjet() {
 
   return (
     <div className="flex min-w-0 max-w-[960px] flex-col gap-6">
-      <nav aria-label="Fil d'Ariane" className="text-sm text-loam-600">
+      <nav aria-label="Fil d'Ariane" className="text-sm text-texte-discret">
         <ol className="m-0 flex list-none flex-wrap items-center gap-x-2 p-0">
           <li className="flex items-center gap-x-2">
-            <Lien url="/app/hub/settings" className={`inline-flex min-h-11 items-center font-bold text-brand-700 underline ${focus}`}>
+            <Lien url="/app/hub/settings" className={`inline-flex min-h-11 items-center font-bold text-prune underline ${focus}`}>
               Réglages du hub
             </Lien>
             <span aria-hidden="true">›</span>
           </li>
           <li className="flex items-center gap-x-2">
-            <Lien url={MODELES} className={`inline-flex min-h-11 items-center font-bold text-brand-700 underline ${focus}`}>
+            <Lien url={MODELES} className={`inline-flex min-h-11 items-center font-bold text-prune underline ${focus}`}>
               Modèles de projet
             </Lien>
             <span aria-hidden="true">›</span>
@@ -55,28 +55,28 @@ export function ModeleDeProjet() {
           <li aria-current="page">{m?.name ?? "Modèle"}</li>
         </ol>
       </nav>
-      <h1 ref={titre} tabIndex={-1} className="m-0 text-[clamp(1.75rem,6vw,2.6rem)] font-black leading-tight text-loam-900 focus:outline-none">
+      <h1 ref={titre} tabIndex={-1} className="m-0 text-[clamp(1.75rem,6vw,2.6rem)] font-black leading-tight text-encre focus:outline-none">
         {m?.name ?? "Modèle de projet"}
       </h1>
 
       {admin === false || (requete.error instanceof ApiError && requete.error.status === 403) ? (
         <div role="alert" className={`${carte} p-6`}>
-          <h2 className="m-0 text-xl font-black text-loam-900">Accès réservé</h2>
-          <p className="mb-0 mt-2 text-loam-700">Les modèles de projet sont réservés aux admins du hub.</p>
+          <h2 className="m-0 text-xl font-black text-encre">Accès réservé</h2>
+          <p className="mb-0 mt-2 text-encre-douce">Les modèles de projet sont réservés aux admins du hub.</p>
         </div>
       ) : requete.error instanceof ApiError && requete.error.status === 404 ? (
         <div role="alert" className={`${carte} p-6`}>
-          <h2 className="m-0 text-xl font-black text-loam-900">Modèle introuvable</h2>
-          <p className="mb-0 mt-2 text-loam-700">Ce modèle n'existe pas dans ce hub.</p>
+          <h2 className="m-0 text-xl font-black text-encre">Modèle introuvable</h2>
+          <p className="mb-0 mt-2 text-encre-douce">Ce modèle n'existe pas dans ce hub.</p>
         </div>
       ) : requete.isPending ? (
-        <p role="status" className="m-0 text-loam-600">
+        <p role="status" className="m-0 text-texte-discret">
           Chargement…
         </p>
       ) : !m ? (
         <div role="alert" className="flex flex-wrap items-center gap-3">
           <p className="m-0">Impossible de charger ce modèle.</p>
-          <button type="button" onClick={() => void requete.refetch().then(() => titre.current?.focus())} className={`${bouton} bg-brand-600 text-white`}>
+          <button type="button" onClick={() => void requete.refetch().then(() => titre.current?.focus())} className={`${bouton} bg-encre text-white`}>
             Réessayer
           </button>
         </div>
@@ -91,28 +91,28 @@ function Contenu({ m }: { m: PageModele }) {
   const [annonce, annoncer] = useAnnouncer();
   return (
     <>
-      <p role="status" className="m-0 font-bold text-loam-800 empty:sr-only">
+      <p role="status" className="m-0 font-bold text-encre empty:sr-only">
         {annonce}
       </p>
-      {m.status === "archived" && <p className="m-0 text-sm text-loam-700">Ce modèle est archivé : restaure-le depuis la liste des modèles pour lancer des projets avec.</p>}
-      <p className="m-0 text-sm text-loam-600">
+      {m.status === "archived" && <p className="m-0 text-sm text-encre-douce">Ce modèle est archivé : restaure-le depuis la liste des modèles pour lancer des projets avec.</p>}
+      <p className="m-0 text-sm text-texte-discret">
         Ce modèle n'est pas un projet : il ne figure ni dans la liste des projets, ni dans la recherche, ni dans Mes tâches. Lance un projet depuis lui dans la{" "}
-        <Lien url={MODELES} className={`font-bold text-brand-700 underline ${focus}`}>
+        <Lien url={MODELES} className={`font-bold text-prune underline ${focus}`}>
           liste des modèles
         </Lien>
         .
       </p>
       <NomEtDescription m={m} annoncer={annoncer} />
       <section aria-labelledby="modele-outils" className={`${carte} flex flex-col gap-2 p-5`}>
-        <h2 id="modele-outils" className="m-0 text-lg font-bold text-loam-900">
+        <h2 id="modele-outils" className="m-0 text-lg font-bold text-encre">
           Outils
         </h2>
         {m.tools.length === 0 ? (
-          <p className="m-0 text-sm text-loam-600">Aucun outil dans ce modèle.</p>
+          <p className="m-0 text-sm text-texte-discret">Aucun outil dans ce modèle.</p>
         ) : (
           <ul className="m-0 flex list-none flex-wrap gap-2 p-0">
             {m.tools.map((o) => (
-              <li key={o.kind} className="rounded-full bg-loam-100 px-3 py-1 text-sm text-loam-800">
+              <li key={o.kind} className="rounded-full bg-tuile-lavande px-3 py-1 text-sm text-encre">
                 {o.name}
               </li>
             ))}
@@ -120,9 +120,9 @@ function Contenu({ m }: { m: PageModele }) {
         )}
       </section>
       <Listes m={m} annoncer={annoncer} />
-      <p className="m-0 text-sm text-loam-600">
+      <p className="m-0 text-sm text-texte-discret">
         Les messages, documents, fichiers et cartes d'un modèle se modifient encore dans la{" "}
-        <a href={`/projects/${m.id}`} className={`font-bold text-brand-700 underline ${focus}`}>
+        <a href={`/projects/${m.id}`} className={`font-bold text-prune underline ${focus}`}>
           page v1 du modèle
         </a>
         .
@@ -181,7 +181,7 @@ function NomEtDescription({ m, annoncer }: { m: PageModele; annoncer: (t: string
 
   return (
     <section aria-labelledby={`${ids}-titre`} className={`${carte} flex flex-col gap-4 p-5`}>
-      <h2 id={`${ids}-titre`} className="m-0 text-lg font-bold text-loam-900">
+      <h2 id={`${ids}-titre`} className="m-0 text-lg font-bold text-encre">
         Nom et description
       </h2>
       <form noValidate onSubmit={envoyer} className="flex flex-col gap-4">
@@ -199,7 +199,7 @@ function NomEtDescription({ m, annoncer }: { m: PageModele; annoncer: (t: string
             className={champ}
           />
           {erreur && (
-            <p id={`${ids}-nom-erreur`} role="alert" className="m-0 text-sm font-bold text-brand-700">
+            <p id={`${ids}-nom-erreur`} role="alert" className="m-0 text-sm font-bold text-alerte">
               {erreur}
             </p>
           )}
@@ -217,17 +217,17 @@ function NomEtDescription({ m, annoncer }: { m: PageModele; annoncer: (t: string
           />
         ) : (
           <div className="flex flex-col gap-1">
-            <p className="m-0 text-sm text-loam-700">La description porte un élément que cet écran ne sait pas garder (une vidéo ou un cadre intégré) : elle reste telle quelle.</p>
+            <p className="m-0 text-sm text-encre-douce">La description porte un élément que cet écran ne sait pas garder (une vidéo ou un cadre intégré) : elle reste telle quelle.</p>
             {m.description_html && <RichText html={m.description_html} />}
           </div>
         )}
         {alerte && (
-          <p ref={refAlerte} role="alert" tabIndex={-1} className="m-0 font-bold text-brand-800 focus:outline-none">
+          <p ref={refAlerte} role="alert" tabIndex={-1} className="m-0 font-bold text-encre focus:outline-none">
             {alerte}
           </p>
         )}
         <div>
-          <button type="submit" aria-disabled={modifier.isPending || undefined} className={`${bouton} bg-brand-600 text-white aria-disabled:opacity-60`}>
+          <button type="submit" aria-disabled={modifier.isPending || undefined} className={`${bouton} bg-encre text-white aria-disabled:opacity-60`}>
             Enregistrer
           </button>
         </div>
@@ -240,21 +240,21 @@ function Listes({ m, annoncer }: { m: PageModele; annoncer: (t: string) => void 
   if (m.todoset_id === null) {
     return (
       <section aria-labelledby="modele-listes" className={`${carte} flex flex-col gap-2 p-5`}>
-        <h2 id="modele-listes" className="m-0 text-lg font-bold text-loam-900">
+        <h2 id="modele-listes" className="m-0 text-lg font-bold text-encre">
           Listes de tâches
         </h2>
-        <p className="m-0 text-sm text-loam-600">Ce modèle n'a pas l'outil Tâches : ajoute-le depuis la page v1 du modèle pour y poser des listes.</p>
+        <p className="m-0 text-sm text-texte-discret">Ce modèle n'a pas l'outil Tâches : ajoute-le depuis la page v1 du modèle pour y poser des listes.</p>
       </section>
     );
   }
   return (
     <section aria-labelledby="modele-listes" className="flex flex-col gap-4">
-      <h2 id="modele-listes" tabIndex={-1} className="m-0 text-lg font-bold text-loam-900 focus:outline-none">
-        Listes de tâches <span className="font-normal text-loam-600">({m.listes.length})</span>
+      <h2 id="modele-listes" tabIndex={-1} className="m-0 text-lg font-bold text-encre focus:outline-none">
+        Listes de tâches <span className="font-normal text-texte-discret">({m.listes.length})</span>
       </h2>
       <NouvelleListe todosetId={m.todoset_id} annoncer={annoncer} />
       {m.listes.length === 0 ? (
-        <p className={`${carte} m-0 px-4 py-3 text-sm text-loam-600`}>Aucune liste pour l'instant. Crée la première.</p>
+        <p className={`${carte} m-0 px-4 py-3 text-sm text-texte-discret`}>Aucune liste pour l'instant. Crée la première.</p>
       ) : (
         <ul className="m-0 flex list-none flex-col gap-4 p-0">
           {m.listes.map((l) => (
@@ -313,12 +313,12 @@ function NouvelleListe({ todosetId, annoncer }: { todosetId: number; annoncer: (
           className={champ}
         />
         {erreur && (
-          <p id={`${id}-erreur`} role="alert" className="m-0 text-sm font-bold text-brand-700">
+          <p id={`${id}-erreur`} role="alert" className="m-0 text-sm font-bold text-alerte">
             {erreur}
           </p>
         )}
       </div>
-      <button type="submit" aria-disabled={ajouter.isPending || undefined} className={`${bouton} bg-brand-600 text-white aria-disabled:opacity-60`}>
+      <button type="submit" aria-disabled={ajouter.isPending || undefined} className={`${bouton} bg-encre text-white aria-disabled:opacity-60`}>
         Nouvelle liste
       </button>
     </form>
@@ -358,15 +358,15 @@ function Liste({ liste, annoncer }: { liste: ListeDuModele; annoncer: (t: string
 
   return (
     <li className={`${carte} flex flex-col gap-3 p-4`} aria-labelledby={`${id}-nom`}>
-      <h3 id={`${id}-nom`} className="m-0 break-words text-base font-bold text-loam-900">
+      <h3 id={`${id}-nom`} className="m-0 break-words text-base font-bold text-encre">
         {liste.title}
       </h3>
       {liste.todos.length === 0 ? (
-        <p className="m-0 text-sm text-loam-600">Aucune tâche dans cette liste.</p>
+        <p className="m-0 text-sm text-texte-discret">Aucune tâche dans cette liste.</p>
       ) : (
         <ul className="m-0 flex list-none flex-col gap-1 p-0">
           {liste.todos.map((t) => (
-            <li key={t.id} className="text-[15px] text-loam-800">
+            <li key={t.id} className="text-[15px] text-encre">
               {t.title}
             </li>
           ))}
@@ -387,12 +387,12 @@ function Liste({ liste, annoncer }: { liste: ListeDuModele; annoncer: (t: string
             className={champ}
           />
           {erreur && (
-            <p id={`${id}-erreur`} role="alert" className="m-0 text-sm font-bold text-brand-700">
+            <p id={`${id}-erreur`} role="alert" className="m-0 text-sm font-bold text-alerte">
               {erreur}
             </p>
           )}
         </div>
-        <button type="submit" aria-disabled={ajouter.isPending || undefined} className={`${bouton} bg-white text-brand-800 ring-1 ring-inset ring-brand-300 aria-disabled:opacity-60`}>
+        <button type="submit" aria-disabled={ajouter.isPending || undefined} className={`${bouton} bg-white text-encre ring-1 ring-inset ring-prune/40 aria-disabled:opacity-60`}>
           Ajouter la tâche
         </button>
       </form>

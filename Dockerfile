@@ -51,6 +51,12 @@ WORKDIR /frontend
 COPY frontend/package.json frontend/package-lock.json ./
 RUN npm ci --no-audit --no-fund
 COPY frontend/ ./
+# Ce que le front importe hors de frontend/, en chemin relatif depuis /frontend :
+# feuilles de style, polices et images de app/assets, Leaflet et PDF.js
+# vendorisés, et le helper que Tailwind lit pour ses classes (@source).
+COPY app/assets/ /app/assets/
+COPY vendor/javascript/ /vendor/javascript/
+COPY app/helpers/chat_formatting_helper.rb /app/helpers/
 RUN mkdir -p /public && SPA_HTML_DIR=/build/spa npx vite build --outDir /public/app --emptyOutDir
 
 # Throw-away build stage to reduce size of final image

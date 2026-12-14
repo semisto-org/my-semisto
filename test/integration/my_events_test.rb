@@ -98,7 +98,7 @@ class MyEventsTest < ActionDispatch::IntegrationTest
     get "/my/events"
     assert_redirected_to "/calendar"
     follow_redirect!
-    assert_redirected_to "/app/agenda?vue=mois"
+    assert_redirected_to "/app/agenda"
 
     get calendar_path(ancienne: 1)
     assert_response :success

@@ -261,7 +261,7 @@ export function CarteAnnuaire({ visibles, tous, moi }: { visibles: CarteMembre[]
   return (
     <div className="dm-layout">
       <div className="an-map dm-map">
-        <div ref={toile} className="an-map__canvas" role="region" aria-label="Carte des membres par commune" data-testid="dir-map" />
+        <div ref={toile} className="an-map__canvas carte-leaflet" role="region" aria-label="Carte des membres par commune" data-testid="dir-map" />
         <div className="an-map__badge" data-testid="dir-map-badge">
           <Epingle />
           <span>{personnes.length <= 1 ? `${personnes.length} membre sur la carte` : `${personnes.length} membres sur la carte`}</span>

@@ -42,10 +42,10 @@ function TeamForm({ settings }: { settings: NotebookTeamSettings }) {
 
   return (
     <>
-      <p role="status" className="m-0 font-bold text-loam-800 empty:sr-only">
+      <p role="status" className="m-0 font-bold text-encre empty:sr-only">
         {announcement}
       </p>
-      <p className="m-0 text-sm text-loam-600">
+      <p className="m-0 text-sm text-texte-discret">
         Ils reçoivent les emails du circuit et travaillent dans l'atelier de My Semisto, sans droits d'admin. Sans équipe désignée, ce sont les admins du hub.
       </p>
       <form onSubmit={save} noValidate aria-label="Équipe éditoriale" className={`${carte} flex flex-col gap-6 px-4 py-4`}>
@@ -66,7 +66,7 @@ function TeamForm({ settings }: { settings: NotebookTeamSettings }) {
           onChange={setDesigners}
         />
         <div className="flex flex-wrap items-center gap-3">
-          <button type="submit" aria-disabled={update.isPending || undefined} className={`${bouton} bg-brand-600 text-white aria-disabled:opacity-60`}>
+          <button type="submit" aria-disabled={update.isPending || undefined} className={`${bouton} bg-encre text-white aria-disabled:opacity-60`}>
             {update.isPending ? "Envoi…" : "Enregistrer"}
           </button>
           <Lien url="/app/hub/reglages/notebooks" className={lienDiscret}>

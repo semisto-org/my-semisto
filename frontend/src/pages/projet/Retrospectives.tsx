@@ -13,9 +13,9 @@ import { GestesDeLOutil } from "./GestesDeLOutil";
 // the right) and « Nouvelle rétrospective » (`retrospectives#new`). A project
 // may hold several boards: `?board=` picks one, the first one otherwise.
 
-export const primaire = `${bouton} bg-brand-600 text-white aria-disabled:cursor-wait aria-disabled:opacity-70`;
-export const lien = `inline-flex min-h-11 items-center font-bold text-brand-700 underline ${focus}`;
-export const titre = "m-0 min-w-0 text-2xl font-black text-brand-600 outline-none [overflow-wrap:anywhere]";
+export const primaire = `${bouton} bg-encre text-white aria-disabled:cursor-wait aria-disabled:opacity-70`;
+export const lien = `inline-flex min-h-11 items-center font-bold text-prune underline ${focus}`;
+export const titre = "m-0 min-w-0 text-2xl font-black text-encre outline-none [overflow-wrap:anywhere]";
 
 export const retrosPath = (projectId: number | string, boardId: number | null, rest = "") =>
   `/projets/${projectId}/retrospectives${rest}${boardId ? `?board=${boardId}` : ""}`;
@@ -75,7 +75,7 @@ function List({ data, boardId, h1, annoncer }: { data: RetrospectivesPage; board
         {creer && <div className="ml-auto">{creer}</div>}
       </div>
       <GestesDeLOutil recordingId={data.board.id} hubId={data.project.hub_id} annoncer={annoncer} />
-      <p className="m-0 max-w-3xl text-loam-700">
+      <p className="m-0 max-w-3xl text-encre-douce">
         Une séance de 1 h 30, 1 à 2 semaines après la remise, avec toute l'équipe projet. On comprend d'abord ce qui s'est passé, puis on décide ; on
         termine avec 3 tâches maximum.
       </p>
@@ -89,25 +89,25 @@ function List({ data, boardId, h1, annoncer }: { data: RetrospectivesPage; board
         </nav>
       )}
       {data.retrospectives.length === 0 ? (
-        <div className="flex flex-col items-start gap-2 rounded-xl border border-dashed border-loam-300 p-5">
-          <h2 className="m-0 text-lg font-extrabold text-loam-800">Aucune rétrospective pour l'instant.</h2>
-          <p className="m-0 text-loam-700">Prépare la première 1 à 2 semaines après la remise, une fois le feedback client reçu.</p>
+        <div className="flex flex-col items-start gap-2 rounded-xl border border-dashed border-encre/20 p-5">
+          <h2 className="m-0 text-lg font-extrabold text-encre">Aucune rétrospective pour l'instant.</h2>
+          <p className="m-0 text-encre-douce">Prépare la première 1 à 2 semaines après la remise, une fois le feedback client reçu.</p>
           {creer}
         </div>
       ) : (
         <ul className="m-0 flex list-none flex-col gap-2 p-0" data-testid="retro-list">
           {data.retrospectives.map((r) => (
-            <li key={r.id} className="relative min-w-0 rounded-xl border border-loam-200 bg-white p-4 hover:bg-loam-50">
+            <li key={r.id} className="relative min-w-0 rounded-xl border border-encre/10 bg-white p-4 hover:bg-survol-liste">
               <div className="flex flex-wrap items-center gap-2">
                 <Link
                   to={retrosPath(p, boardId, `/${r.id}`)}
-                  className={`inline-flex min-h-11 min-w-0 items-center font-bold text-loam-900 no-underline [overflow-wrap:anywhere] after:absolute after:inset-0 after:content-[''] hover:underline ${focus}`}
+                  className={`inline-flex min-h-11 min-w-0 items-center font-bold text-encre no-underline [overflow-wrap:anywhere] after:absolute after:inset-0 after:content-[''] hover:underline ${focus}`}
                 >
                   {r.title}
                 </Link>
-                <span className="rounded-full bg-brand-50 px-2 py-0.5 text-xs font-semibold text-brand-700">{r.kind_label}</span>
+                <span className="rounded-full bg-tuile-lavande px-2 py-0.5 text-xs font-semibold text-prune">{r.kind_label}</span>
               </div>
-              <p className="m-0 mt-1 text-sm text-loam-600 [overflow-wrap:anywhere]">
+              <p className="m-0 mt-1 text-sm text-texte-discret [overflow-wrap:anywhere]">
                 {r.held_on_label ?? "date à fixer"}
                 {r.facilitator && ` · Facilitation : ${r.facilitator.name}`}
                 {` · ${plural(r.notes_count, "aucun post-it", "post-it", "post-its")}`}
@@ -146,7 +146,7 @@ export function NewRetrospective() {
           ) : (
             <>
               <h1 className={titre}>Nouvelle rétrospective</h1>
-              <p className="m-0 text-loam-700">Tu lis ce projet sans pouvoir y écrire : la rétrospective se prépare depuis un compte membre du projet.</p>
+              <p className="m-0 text-encre-douce">Tu lis ce projet sans pouvoir y écrire : la rétrospective se prépare depuis un compte membre du projet.</p>
             </>
           ))}
       </LoadState>
@@ -191,23 +191,23 @@ function NewForm({ data, boardId, fail }: { data: RetrospectivesPage; boardId: n
         Nouvelle rétrospective
       </h1>
       <fieldset className="m-0 flex flex-col gap-1 border-0 p-0">
-        <legend className="mb-1 p-0 text-sm font-bold text-loam-800">Type de rétro</legend>
+        <legend className="mb-1 p-0 text-sm font-bold text-encre">Type de rétro</legend>
         {data.kinds.map((k) => (
-          <label key={k.value} className="flex min-h-11 items-center gap-2 text-[15px] text-loam-800">
+          <label key={k.value} className="flex min-h-11 items-center gap-2 text-[15px] text-encre">
             <input
               type="radio"
               name="retro-kind"
               value={k.value}
               checked={kind === k.value}
               onChange={() => setKind(k.value)}
-              className={`h-5 w-5 shrink-0 accent-brand-600 ${focus}`}
+              className={`h-5 w-5 shrink-0 accent-prune ${focus}`}
             />
             {k.label}
           </label>
         ))}
       </fieldset>
       <div className="flex flex-col gap-1">
-        <label htmlFor="retro-title" className="text-sm font-bold text-loam-800">
+        <label htmlFor="retro-title" className="text-sm font-bold text-encre">
           Titre
         </label>
         <input
@@ -216,14 +216,14 @@ function NewForm({ data, boardId, fail }: { data: RetrospectivesPage; boardId: n
           onChange={(e) => setTitle(e.target.value)}
           placeholder={placeholder}
           aria-describedby="retro-title-hint"
-          className={`min-h-11 w-full min-w-0 rounded-lg border border-loam-300 bg-white px-3 ${focus}`}
+          className={`min-h-11 w-full min-w-0 rounded-lg border border-filet-champ bg-white px-3 ${focus}`}
         />
-        <p id="retro-title-hint" className="m-0 text-sm text-loam-600">
+        <p id="retro-title-hint" className="m-0 text-sm text-texte-discret">
           Laissé vide, il devient « {placeholder} ».
         </p>
       </div>
       <div className="flex flex-col gap-1">
-        <label htmlFor="retro-held-on" className="text-sm font-bold text-loam-800">
+        <label htmlFor="retro-held-on" className="text-sm font-bold text-encre">
           Date de la séance
         </label>
         <input
@@ -232,14 +232,14 @@ function NewForm({ data, boardId, fail }: { data: RetrospectivesPage; boardId: n
           value={heldOn}
           onChange={(e) => setHeldOn(e.target.value)}
           aria-describedby="retro-held-on-hint"
-          className={`min-h-11 w-full min-w-0 max-w-60 rounded-lg border border-loam-300 bg-white px-3 ${focus}`}
+          className={`min-h-11 w-full min-w-0 max-w-60 rounded-lg border border-filet-champ bg-white px-3 ${focus}`}
         />
-        <p id="retro-held-on-hint" className="m-0 text-sm text-loam-600">
+        <p id="retro-held-on-hint" className="m-0 text-sm text-texte-discret">
           1 à 2 semaines après la remise, une fois le feedback client reçu.
         </p>
       </div>
       <div className="flex flex-col gap-1">
-        <span id="retro-facilitator-label" className="text-sm font-bold text-loam-800" aria-hidden="true">
+        <span id="retro-facilitator-label" className="text-sm font-bold text-encre" aria-hidden="true">
           Facilitateur·rice
         </span>
         <ListeCherchable
@@ -251,7 +251,7 @@ function NewForm({ data, boardId, fail }: { data: RetrospectivesPage; boardId: n
           describedBy="retro-facilitator-hint"
           testId="retro-facilitator"
         />
-        <p id="retro-facilitator-hint" className="m-0 text-sm text-loam-600">
+        <p id="retro-facilitator-hint" className="m-0 text-sm text-texte-discret">
           Une personne qui n'est pas Project Manager ; elle garde le temps et distribue la parole.
         </p>
       </div>

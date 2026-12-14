@@ -15,10 +15,10 @@ import { useFocusALArrivee } from "../projet/annonceDArrivee";
 
 const INSECABLE = " ";
 const bouton =
-  "inline-flex min-h-11 items-center justify-center rounded-lg px-4 text-[15px] font-bold focus-visible:outline-2 focus-visible:outline-brand-600";
-const carte = "rounded-2xl border border-loam-900/10 bg-white p-5 shadow-sm";
-const lien = "inline-flex min-h-11 items-center font-bold text-brand-700 underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-brand-600";
-const titreSection = "m-0 text-xl font-black text-brand-800";
+  "inline-flex min-h-11 items-center justify-center rounded-full px-4 text-[15px] font-bold focus-visible:outline-2 focus-visible:outline-prune";
+const carte = "rounded-2xl border border-encre/10 bg-white p-5 shadow-sm";
+const lien = "inline-flex min-h-11 items-center font-bold text-prune underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-prune";
+const titreSection = "m-0 text-xl font-black text-encre";
 
 export function SemosCharter() {
   const requete = useSemosCharter();
@@ -39,22 +39,22 @@ export function SemosCharter() {
         </Link>
       </p>
       <header className="flex flex-col gap-1">
-        <h1 ref={titre} tabIndex={-1} className="m-0 text-[clamp(2rem,6vw,2.9rem)] font-black leading-tight text-brand-600 focus:outline-none">
+        <h1 ref={titre} tabIndex={-1} className="m-0 text-[clamp(2rem,6vw,2.9rem)] font-black leading-tight text-encre focus:outline-none">
           {activer ? "Activer mon portefeuille" : (c?.title ?? "La charte des Semos")}
         </h1>
-        {c && <p className="m-0 text-loam-700">{activer ? "Les Semos reconnaissent le temps donné à Semisto" : `Version ${c.version}`}</p>}
+        {c && <p className="m-0 text-encre-douce">{activer ? "Les Semos reconnaissent le temps donné à Semisto" : `Version ${c.version}`}</p>}
       </header>
 
       {c ? (
         <Contenu c={c} />
       ) : !echec ? (
-        <p role="status" className="m-0 text-loam-600">
+        <p role="status" className="m-0 text-texte-discret">
           Chargement de la charte…
         </p>
       ) : code === "asbl_members_only" ? (
-        <p className={`${carte} m-0 text-loam-700`}>Cet espace est réservé aux membres de l'association.</p>
+        <p className={`${carte} m-0 text-encre-douce`}>Cet espace est réservé aux membres de l'association.</p>
       ) : code === "not_open" ? (
-        <p className={`${carte} m-0 text-loam-700`} data-testid="semos-charter-not-open">
+        <p className={`${carte} m-0 text-encre-douce`} data-testid="semos-charter-not-open">
           Les Semos ne sont pas encore ouverts. Tu pourras activer ton portefeuille ici dès leur lancement.
         </p>
       ) : (
@@ -68,15 +68,15 @@ function Contenu({ c }: { c: Charter }) {
   return (
     <>
       {c.gesture === "accept" && (
-        <section aria-labelledby="t-nouvelle" className={`${carte} flex flex-col gap-2 border-humus-400`} data-testid="semos-new-charter">
+        <section aria-labelledby="t-nouvelle" className={`${carte} flex flex-col gap-2 border-point-miel`} data-testid="semos-new-charter">
           <h2 id="t-nouvelle" className={titreSection}>
             Une nouvelle version de la charte (version {c.version})
           </h2>
-          <p className="m-0 text-loam-700">La charte a changé. Prends le temps de la relire, puis donne ton accord pour continuer à utiliser tes Semos.</p>
+          <p className="m-0 text-encre-douce">La charte a changé. Prends le temps de la relire, puis donne ton accord pour continuer à utiliser tes Semos.</p>
         </section>
       )}
       {c.gesture === "activate" && (
-        <p className="m-0 leading-relaxed text-loam-700">
+        <p className="m-0 leading-relaxed text-encre-douce">
           {`Pour ouvrir ton portefeuille, lis la charte ci-dessous. L'activer, c'est l'accepter${INSECABLE}: elle dit ce que sont les Semos, comment on en gagne, comment on les dépense et ce qu'ils ne sont jamais.`}
         </p>
       )}
@@ -87,7 +87,7 @@ function Contenu({ c }: { c: Charter }) {
         </h2>
         <Articles articles={c.articles} />
         {c.accepted && (
-          <p className="m-0 text-sm text-loam-600" data-testid="semos-acceptance">
+          <p className="m-0 text-sm text-texte-discret" data-testid="semos-acceptance">
             {c.accepted.text}
           </p>
         )}
@@ -109,15 +109,15 @@ export function Articles({ articles }: { articles: CharterArticle[] }) {
     <ol className="m-0 flex list-none flex-col gap-4 p-0" data-testid="semos-charter">
       {articles.map((a) => (
         <li key={a.number} className="flex gap-3">
-          <span aria-hidden="true" className="mt-0.5 flex h-6 w-6 flex-none items-center justify-center rounded-full bg-brand-50 text-xs font-bold text-brand-700">
+          <span aria-hidden="true" className="mt-0.5 flex h-6 w-6 flex-none items-center justify-center rounded-full bg-tuile-lavande text-xs font-bold text-prune">
             {a.number}
           </span>
           <div className="min-w-0">
-            <h3 className="m-0 text-[15px] font-bold text-loam-900">
+            <h3 className="m-0 text-[15px] font-bold text-encre">
               <span className="sr-only">Article {a.number}. </span>
               {a.title}
             </h3>
-            <p className="m-0 mt-0.5 text-sm leading-relaxed text-loam-700">{a.body}</p>
+            <p className="m-0 mt-0.5 text-sm leading-relaxed text-encre-douce">{a.body}</p>
           </div>
         </li>
       ))}
@@ -160,12 +160,12 @@ function Accord({ c, gesture }: { c: Charter; gesture: "activate" | "accept" }) 
 
   const libelle = gesture === "activate" ? "Activer mon portefeuille" : "J'accepte la nouvelle version";
   return (
-    <form noValidate onSubmit={envoyer} className="flex flex-col gap-4 border-t border-loam-900/10 pt-4" data-testid="semos-accept-form">
+    <form noValidate onSubmit={envoyer} className="flex flex-col gap-4 border-t border-encre/10 pt-4" data-testid="semos-accept-form">
       {gesture === "activate" && c.initial_credit_cents !== null && (
-        <p className="m-0 rounded-xl bg-humus-50 px-4 py-3 text-sm text-loam-800">À l'activation, tu reçois {montant(c.initial_credit_cents)} Semos pour commencer.</p>
+        <p className="m-0 rounded-xl bg-tuile-ble px-4 py-3 text-sm text-encre">À l'activation, tu reçois {montant(c.initial_credit_cents)} Semos pour commencer.</p>
       )}
       <div>
-        <label className="flex min-h-11 items-start gap-3 text-sm text-loam-800">
+        <label className="flex min-h-11 items-start gap-3 text-sm text-encre">
           <input
             ref={caseRef}
             type="checkbox"
@@ -176,19 +176,19 @@ function Accord({ c, gesture }: { c: Charter; gesture: "activate" | "accept" }) 
             }}
             aria-invalid={erreur?.champ || undefined}
             aria-describedby={erreur?.champ ? "semos-accept-error" : undefined}
-            className="mt-0.5 h-5 w-5 flex-none accent-brand-600"
+            className="mt-0.5 h-5 w-5 flex-none accent-prune"
             data-testid="semos-accept-checkbox"
           />
           <span>J'ai lu la charte des Semos (version {c.version}) et je l'accepte.</span>
         </label>
         {erreur?.champ && (
-          <p key={erreur.n} id="semos-accept-error" role="alert" className="m-0 mt-1 text-sm font-semibold text-danger-700">
+          <p key={erreur.n} id="semos-accept-error" role="alert" className="m-0 mt-1 text-sm font-semibold text-alerte">
             {erreur.texte}
           </p>
         )}
       </div>
       {erreur && !erreur.champ && (
-        <p key={erreur.n} ref={alerteRef} tabIndex={-1} role="alert" className="m-0 font-semibold text-danger-700 focus:outline-none">
+        <p key={erreur.n} ref={alerteRef} tabIndex={-1} role="alert" className="m-0 font-semibold text-alerte focus:outline-none">
           {erreur.texte}
         </p>
       )}
@@ -196,7 +196,7 @@ function Accord({ c, gesture }: { c: Charter; gesture: "activate" | "accept" }) 
         {geste.isPending ? "Enregistrement en cours…" : ""}
       </p>
       <p className="m-0">
-        <button type="submit" aria-disabled={geste.isPending || undefined} className={`${bouton} bg-brand-600 text-white aria-disabled:cursor-wait aria-disabled:opacity-70`}>
+        <button type="submit" aria-disabled={geste.isPending || undefined} className={`${bouton} bg-encre text-white aria-disabled:cursor-wait aria-disabled:opacity-70`}>
           {geste.isPending ? "Enregistrement…" : libelle}
         </button>
       </p>

@@ -46,25 +46,25 @@ export function ColonneDeCartes() {
   return (
     <div className="flex max-w-[860px] flex-col gap-5 pb-10">
       <nav aria-label="Fil d'Ariane" className="flex flex-wrap items-center gap-x-2 text-sm">
-        <Link to={donnees ? `/projets/${id}/tableaux/${donnees.tableau.id}` : `/projets/${id}`} className={`inline-flex min-h-11 items-center gap-1 font-bold text-brand-700 no-underline hover:underline ${focus}`}>
+        <Link to={donnees ? `/projets/${id}/tableaux/${donnees.tableau.id}` : `/projets/${id}`} className={`inline-flex min-h-11 items-center gap-1 font-bold text-prune no-underline hover:underline ${focus}`}>
           <span aria-hidden="true">←</span>
           {donnees ? donnees.tableau.title : "Projet"}
         </Link>
-        {donnees && <span className="text-loam-700">{donnees.projet.name}</span>}
+        {donnees && <span className="text-encre-douce">{donnees.projet.name}</span>}
       </nav>
       <p role="status" className="sr-only">
         {annonce}
       </p>
       {introuvable ? (
         <>
-          <h1 ref={titre} tabIndex={-1} className="m-0 text-2xl font-black text-brand-600 focus:outline-none">
+          <h1 ref={titre} tabIndex={-1} className="m-0 text-2xl font-black text-encre focus:outline-none">
             Colonne introuvable
           </h1>
-          <p className="m-0 text-loam-700">Cette colonne est introuvable, ou tu n'y as pas accès.</p>
+          <p className="m-0 text-encre-douce">Cette colonne est introuvable, ou tu n'y as pas accès.</p>
         </>
       ) : donnees ? (
         <>
-          <h1 ref={titre} tabIndex={-1} className={`m-0 text-[clamp(1.5rem,4.5vw,2rem)] font-black focus:outline-none ${donnees.colonne.kind === "done" ? "text-feuille-700" : "text-brand-800"}`}>
+          <h1 ref={titre} tabIndex={-1} className={`m-0 text-[clamp(1.5rem,4.5vw,2rem)] font-black focus:outline-none ${donnees.colonne.kind === "done" ? "text-ton-succes" : "text-encre"}`}>
             {donnees.colonne.name}
           </h1>
           <div className="flex flex-wrap items-end gap-3">
@@ -80,16 +80,16 @@ export function ColonneDeCartes() {
               <input id="filtre-colonne" type="search" value={filtre} onChange={(e) => setFiltre(e.target.value)} className={`${champ} w-64`} />
             </div>
           </div>
-          <section aria-labelledby="cartes-de-la-colonne" className="overflow-hidden rounded-xl border border-loam-200 bg-loam-50/60">
-            <h2 id="cartes-de-la-colonne" className="m-0 border-b border-loam-200 px-4 py-2 text-xs font-bold uppercase tracking-[0.12em] text-loam-700">
+          <section aria-labelledby="cartes-de-la-colonne" className="overflow-hidden rounded-xl border border-encre/10 bg-fond-vide/60">
+            <h2 id="cartes-de-la-colonne" className="m-0 border-b border-encre/10 px-4 py-2 text-xs font-bold uppercase tracking-[0.12em] text-encre-douce">
               {cartes.length} carte{cartes.length > 1 ? "s" : ""}
             </h2>
             {cartes.length === 0 ? (
-              <p className="m-0 px-4 py-10 text-center text-loam-700">{filtre ? "Aucune carte ne correspond." : "Rien ici, pour l'instant."}</p>
+              <p className="m-0 px-4 py-10 text-center text-encre-douce">{filtre ? "Aucune carte ne correspond." : "Rien ici, pour l'instant."}</p>
             ) : donnees.colonne.kind === "done" ? (
               groupes(cartes).map(([date, liste]) => (
                 <div key={date}>
-                  <h3 className="m-0 border-b border-loam-100 bg-loam-50 px-4 py-1.5 text-center text-xs font-semibold uppercase tracking-[0.12em] text-loam-700">{jour(date)}</h3>
+                  <h3 className="m-0 border-b border-encre/7 bg-fond-vide px-4 py-1.5 text-center text-xs font-semibold uppercase tracking-[0.12em] text-encre-douce">{jour(date)}</h3>
                   <Lignes projetId={id} cartes={liste} date={donnees.date} termine />
                 </div>
               ))
@@ -102,7 +102,7 @@ export function ColonneDeCartes() {
       ) : echecInitial(requete) ? (
         <Echec quoi="la colonne" requete={requete} />
       ) : (
-        <p role="status" className="text-loam-500">
+        <p role="status" className="text-texte-discret">
           Chargement de la colonne…
         </p>
       )}
@@ -125,19 +125,19 @@ function groupes(cartes: CarteResume[]): [string, CarteResume[]][] {
 
 function Lignes({ projetId, cartes, date, termine }: { projetId: string; cartes: CarteResume[]; date: string; termine: boolean }) {
   return (
-    <ul className="m-0 list-none divide-y divide-loam-100 p-0">
+    <ul className="m-0 list-none divide-y divide-encre/7 p-0">
       {cartes.map((c) => (
         <li key={c.id} className="flex flex-wrap items-center gap-3 px-4 py-1">
           <div className="min-w-0 flex-1">
-            <Link to={`/projets/${projetId}/cartes/${c.id}`} className={`inline-flex min-h-11 items-center text-[15px] [overflow-wrap:anywhere] ${termine ? "text-loam-700" : "text-brand-800"} hover:underline ${focus}`}>
+            <Link to={`/projets/${projetId}/cartes/${c.id}`} className={`inline-flex min-h-11 items-center text-[15px] [overflow-wrap:anywhere] ${termine ? "text-encre-douce" : "text-encre"} hover:underline ${focus}`}>
               {c.title}
             </Link>
-            <p className="m-0 text-xs text-loam-700">
+            <p className="m-0 text-xs text-encre-douce">
               {c.auteur ? `Ajoutée par ${c.auteur.name}` : ""}
               {c.due_on && (
                 <>
                   {c.auteur ? " · " : ""}
-                  <span className={!termine && enRetard(c.due_on, date) ? "font-bold text-red-700" : ""}>
+                  <span className={!termine && enRetard(c.due_on, date) ? "font-bold text-alerte" : ""}>
                     <span className="sr-only">échéance le </span>
                     <time dateTime={c.due_on}>{echeanceCourte(c.due_on)}</time>
                   </span>

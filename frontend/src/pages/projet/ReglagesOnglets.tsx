@@ -19,8 +19,8 @@ import { bouton, boutonSecondaire, carte, champ, etiquette, focus, useAlerte } f
 // lien externe. Les réglages propres à un outil (adresse, description, options,
 // retrait d'un outil vide) ont leur écran : « Réglages de l'outil ».
 
-const titreCarte = "m-0 text-lg font-black text-brand-800";
-const erreurDeChamp = "m-0 text-sm font-bold text-red-700";
+const titreCarte = "m-0 text-lg font-black text-encre";
+const erreurDeChamp = "m-0 text-sm font-bold text-alerte";
 
 const refus = (e: unknown, defaut: string) => {
   if (!(e instanceof ApiError)) return defaut;
@@ -132,18 +132,18 @@ export function Onglets({ r, annoncer }: Section) {
       <h2 id={`${ids}-titre`} ref={titre} tabIndex={-1} className={`${titreCarte} focus:outline-none`}>
         Onglets
       </h2>
-      <p id={`${ids}-aide`} className="m-0 text-sm text-loam-700">
+      <p id={`${ids}-aide`} className="m-0 text-sm text-encre-douce">
         Masque les outils dont tu ne te sers pas, renomme-les et choisis leur ordre. Un outil masqué garde tout son contenu. L'onglet Activité reste toujours en place.
       </p>
       {r.outils.length === 0 ? (
-        <p className="m-0 text-loam-700">Ce projet n'a encore aucun outil.</p>
+        <p className="m-0 text-encre-douce">Ce projet n'a encore aucun outil.</p>
       ) : (
         <form onSubmit={enregistrerNoms} className="flex flex-col gap-3">
           <ul className="m-0 flex list-none flex-col gap-2 p-0" aria-describedby={`${ids}-aide`}>
             {r.outils.map((o, i) => (
-              <li key={o.id} className="flex flex-col gap-2 rounded-lg border border-loam-900/15 bg-white p-2">
+              <li key={o.id} className="flex flex-col gap-2 rounded-lg border border-encre/14 bg-white p-2">
                 <div className="flex flex-wrap items-center gap-2">
-                  <label className="flex min-h-11 min-w-0 flex-1 basis-48 flex-col justify-center gap-0.5 text-xs text-loam-600">
+                  <label className="flex min-h-11 min-w-0 flex-1 basis-48 flex-col justify-center gap-0.5 text-xs text-texte-discret">
                     <span className="sr-only">{`Nom de l'onglet ${o.name}`}</span>
                     <input
                       type="text"
@@ -153,17 +153,17 @@ export function Onglets({ r, annoncer }: Section) {
                       className={champ}
                     />
                   </label>
-                  <label className="flex min-h-11 cursor-pointer items-center gap-2 text-[15px] text-loam-800">
+                  <label className="flex min-h-11 cursor-pointer items-center gap-2 text-[15px] text-encre">
                     <input
                       type="checkbox"
                       checked={o.enabled}
                       aria-label={`Afficher ${o.name}`}
                       aria-disabled={afficher.isPending || undefined}
                       onChange={() => basculer(o)}
-                      className="h-5 w-5 flex-none accent-brand-600"
+                      className="h-5 w-5 flex-none accent-prune"
                     />
                     <span aria-hidden="true">Afficher</span>
-                    {enCours === o.id && <span className="flex-none text-xs text-loam-600">Enregistrement…</span>}
+                    {enCours === o.id && <span className="flex-none text-xs text-texte-discret">Enregistrement…</span>}
                   </label>
                   <span className="flex flex-none items-center gap-1">
                     <button
@@ -186,9 +186,9 @@ export function Onglets({ r, annoncer }: Section) {
                     </button>
                   </span>
                 </div>
-                {o.url && <p className="m-0 break-all text-xs text-loam-600">{o.url}</p>}
+                {o.url && <p className="m-0 break-all text-xs text-texte-discret">{o.url}</p>}
                 <div>
-                  <Link to={`/projets/${r.projet.id}/reglages/outils/${o.id}`} className={`inline-flex min-h-11 items-center px-2 text-sm font-bold text-brand-700 underline ${focus}`}>
+                  <Link to={`/projets/${r.projet.id}/reglages/outils/${o.id}`} className={`inline-flex min-h-11 items-center px-2 text-sm font-bold text-prune underline ${focus}`}>
                     {`Réglages de ${o.name}`}
                   </Link>
                 </div>
@@ -212,7 +212,7 @@ export function Onglets({ r, annoncer }: Section) {
                           else boutonsRetirer.current.delete(o.id);
                         }}
                         onClick={() => setARetirer(o.id)}
-                        className={`${bouton} text-red-800 underline`}
+                        className={`${bouton} text-alerte underline`}
                       >
                         {`Retirer ${o.name}`}
                       </button>
@@ -222,7 +222,7 @@ export function Onglets({ r, annoncer }: Section) {
             ))}
           </ul>
           <div>
-            <button type="submit" aria-disabled={renommer.isPending || modifies.length === 0 || undefined} className={`${bouton} bg-brand-600 text-white aria-disabled:opacity-60`}>
+            <button type="submit" aria-disabled={renommer.isPending || modifies.length === 0 || undefined} className={`${bouton} bg-encre text-white aria-disabled:opacity-60`}>
               {renommer.isPending ? "Enregistrement…" : "Enregistrer les noms"}
             </button>
           </div>
@@ -231,7 +231,7 @@ export function Onglets({ r, annoncer }: Section) {
       {r.outils_hors_onglets.length > 0 && <OutilsHorsOnglets r={r} />}
       {r.ajoutables.length > 0 && <AjouterUnOutil r={r} annoncer={annoncer} rendreAuTitre={() => titre.current?.focus()} />}
       {alerte && (
-        <p key={nAlerte} role="alert" className="m-0 rounded-lg bg-red-50 p-3 text-sm font-bold text-red-700">
+        <p key={nAlerte} role="alert" className="m-0 rounded-lg bg-tuile-rose p-3 text-sm font-bold text-ton-erreur">
           {alerte}
         </p>
       )}
@@ -244,15 +244,15 @@ export function Onglets({ r, annoncer }: Section) {
 function OutilsHorsOnglets({ r }: { r: Donnees }) {
   const id = useId();
   return (
-    <section aria-labelledby={`${id}-titre`} className="flex flex-col gap-2 border-t border-loam-200 pt-4" data-testid="outils-hors-onglets">
-      <h3 id={`${id}-titre`} className="m-0 text-base font-black text-brand-800">
+    <section aria-labelledby={`${id}-titre`} className="flex flex-col gap-2 border-t border-encre/10 pt-4" data-testid="outils-hors-onglets">
+      <h3 id={`${id}-titre`} className="m-0 text-base font-black text-encre">
         Chat et Calendrier
       </h3>
-      <p className="m-0 text-sm text-loam-700">Ces outils n'ont pas d'onglet. Leurs réglages se changent ici : nom, options, retrait quand ils sont vides.</p>
+      <p className="m-0 text-sm text-encre-douce">Ces outils n'ont pas d'onglet. Leurs réglages se changent ici : nom, options, retrait quand ils sont vides.</p>
       <ul className="m-0 flex list-none flex-col gap-1 p-0">
         {r.outils_hors_onglets.map((o) => (
           <li key={o.id}>
-            <Link to={`/projets/${r.projet.id}/reglages/outils/${o.id}`} className={`inline-flex min-h-11 items-center px-2 text-sm font-bold text-brand-700 underline ${focus}`}>
+            <Link to={`/projets/${r.projet.id}/reglages/outils/${o.id}`} className={`inline-flex min-h-11 items-center px-2 text-sm font-bold text-prune underline ${focus}`}>
               {`Réglages de ${o.name}`}
             </Link>
           </li>
@@ -318,8 +318,8 @@ export function AjouterUnOutil({ r, annoncer, rendreAuTitre }: Section & { rendr
   };
 
   return (
-    <form onSubmit={envoyer} noValidate aria-labelledby={`${ids}-titre`} className="flex flex-col gap-3 border-t border-loam-200 pt-4">
-      <h3 id={`${ids}-titre`} className="m-0 text-base font-black text-brand-800">
+    <form onSubmit={envoyer} noValidate aria-labelledby={`${ids}-titre`} className="flex flex-col gap-3 border-t border-encre/10 pt-4">
+      <h3 id={`${ids}-titre`} className="m-0 text-base font-black text-encre">
         Ajouter un outil
       </h3>
       <div className="flex flex-col gap-1">
@@ -364,12 +364,12 @@ export function AjouterUnOutil({ r, annoncer, rendreAuTitre }: Section & { rendr
         </div>
       )}
       {alerte && (
-        <p key={nAlerte} role="alert" className="m-0 rounded-lg bg-red-50 p-3 text-sm font-bold text-red-700">
+        <p key={nAlerte} role="alert" className="m-0 rounded-lg bg-tuile-rose p-3 text-sm font-bold text-ton-erreur">
           {alerte}
         </p>
       )}
       <div>
-        <button type="submit" aria-disabled={ajouter.isPending || undefined} className={`${bouton} bg-brand-600 text-white aria-disabled:opacity-60`}>
+        <button type="submit" aria-disabled={ajouter.isPending || undefined} className={`${bouton} bg-encre text-white aria-disabled:opacity-60`}>
           {ajouter.isPending ? "Ajout…" : "Ajouter"}
         </button>
       </div>

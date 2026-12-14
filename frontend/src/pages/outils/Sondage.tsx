@@ -40,11 +40,11 @@ export function Sondage() {
 
       {introuvable ? (
         <div role="alert" className={`${carte} p-6`} data-testid="sondage-introuvable">
-          <h1 className="m-0 text-xl font-black text-brand-800">Sondage introuvable</h1>
-          <p className="mb-0 mt-2 text-loam-700">Il a peut-être été supprimé, ou il appartient à un autre hub.</p>
+          <h1 className="m-0 text-xl font-black text-encre">Sondage introuvable</h1>
+          <p className="mb-0 mt-2 text-encre-douce">Il a peut-être été supprimé, ou il appartient à un autre hub.</p>
         </div>
       ) : requete.isPending ? (
-        <p role="status" className="m-0 text-loam-600">
+        <p role="status" className="m-0 text-texte-discret">
           Chargement…
         </p>
       ) : requete.isError && !d ? (
@@ -55,7 +55,7 @@ export function Sondage() {
             onClick={() => {
               void requete.refetch().then(() => titre.current?.focus());
             }}
-            className={`${bouton} bg-brand-600 text-white`}
+            className={`${bouton} bg-encre text-white`}
           >
             Réessayer
           </button>
@@ -85,29 +85,29 @@ function Fiche({ d, titre }: { d: DonneesSondage; titre: RefObject<HTMLHeadingEl
             <h1
               ref={titre}
               tabIndex={-1}
-              className="m-0 min-w-0 [overflow-wrap:anywhere] text-[clamp(1.75rem,5vw,2.5rem)] font-black leading-tight text-brand-800 focus:outline-none"
+              className="m-0 min-w-0 [overflow-wrap:anywhere] text-[clamp(1.75rem,5vw,2.5rem)] font-black leading-tight text-encre focus:outline-none"
               data-testid="sondage-titre"
             >
               {d.titre}
             </h1>
             <Etat ouvert={d.ouvert} libelle={d.etat_libelle} />
           </div>
-          <p className="m-0 mt-1 text-sm text-loam-600" data-testid="sondage-meta">
+          <p className="m-0 mt-1 text-sm text-texte-discret" data-testid="sondage-meta">
             {meta}
           </p>
-          {d.description && <p className="mb-0 mt-3 max-w-2xl whitespace-pre-line [overflow-wrap:anywhere] text-loam-700">{d.description}</p>}
+          {d.description && <p className="mb-0 mt-3 max-w-2xl whitespace-pre-line [overflow-wrap:anywhere] text-encre-douce">{d.description}</p>}
         </div>
         {d.gerable && <Gestes d={d} onAnnonce={setAnnonce} />}
       </header>
 
-      <p role="status" className="m-0 text-sm font-semibold text-lichen-700 empty:sr-only" data-testid="sondage-annonce">
+      <p role="status" className="m-0 text-sm font-semibold text-ton-succes empty:sr-only" data-testid="sondage-annonce">
         {annonce}
       </p>
 
       <Partage url={d.lien_public} />
 
       <section aria-labelledby="sondage-reponses" className="flex flex-col gap-3">
-        <h2 id="sondage-reponses" className="m-0 text-lg font-black text-loam-900">
+        <h2 id="sondage-reponses" className="m-0 text-lg font-black text-encre">
           Les réponses
         </h2>
         {d.dates && <Tableau dates={d.dates} titre={d.titre} />}
@@ -115,17 +115,17 @@ function Fiche({ d, titre }: { d: DonneesSondage; titre: RefObject<HTMLHeadingEl
       </section>
 
       <section aria-labelledby="sondage-invites" className="flex flex-col gap-2" data-testid="sondage-invites">
-        <h2 id="sondage-invites" className="m-0 text-lg font-black text-loam-900">
+        <h2 id="sondage-invites" className="m-0 text-lg font-black text-encre">
           Les membres invités
         </h2>
-        <p className="m-0 text-sm text-loam-600">Tant qu'ils n'ont pas répondu, ils voient un rappel sur leur accueil My Semisto.</p>
+        <p className="m-0 text-sm text-texte-discret">Tant qu'ils n'ont pas répondu, ils voient un rappel sur leur accueil My Semisto.</p>
         {d.invites.length > 0 ? (
           <ul className="m-0 flex list-none flex-wrap gap-2 p-0">
             {d.invites.map((m) => (
               <li
                 key={m.id}
                 className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-sm ring-1 ring-inset ${
-                  m.a_repondu ? "bg-success-50 text-success-700 ring-success-100" : "bg-white text-loam-700 ring-loam-200"
+                  m.a_repondu ? "bg-tuile-pousse text-ton-succes ring-ton-succes/20" : "bg-white text-encre-douce ring-encre/10"
                 }`}
                 data-testid="sondage-invite"
                 data-repondu={m.a_repondu}
@@ -137,7 +137,7 @@ function Fiche({ d, titre }: { d: DonneesSondage; titre: RefObject<HTMLHeadingEl
             ))}
           </ul>
         ) : (
-          <p className="m-0 text-sm text-loam-600">Personne n'est invité : le sondage se répond par son lien.</p>
+          <p className="m-0 text-sm text-texte-discret">Personne n'est invité : le sondage se répond par son lien.</p>
         )}
       </section>
     </>
@@ -148,7 +148,7 @@ function Gestes({ d, onAnnonce }: { d: DonneesSondage; onAnnonce: (texte: string
   const basculer = useBasculerSondage(d.id);
   const [supprimer, setSupprimer] = useState(false);
   const supprimerBtn = useRef<HTMLButtonElement>(null);
-  const secondaire = `${bouton} bg-white text-loam-800 ring-1 ring-inset ring-loam-900/15 hover:bg-loam-900/5`;
+  const secondaire = `${bouton} bg-white text-encre ring-1 ring-inset ring-encre/15 hover:bg-survol-liste`;
   return (
     <div className="flex flex-col items-start gap-2">
       <div className="flex flex-wrap items-center gap-2">
@@ -174,14 +174,14 @@ function Gestes({ d, onAnnonce }: { d: DonneesSondage; onAnnonce: (texte: string
           type="button"
           aria-haspopup="dialog"
           onClick={() => setSupprimer(true)}
-          className={`${bouton} text-danger-700 ring-1 ring-inset ring-danger-100 hover:bg-danger-50`}
+          className={`${bouton} bg-white text-alerte ring-2 ring-inset ring-alerte hover:bg-tuile-rose`}
           data-testid="sondage-supprimer"
         >
           Supprimer
         </button>
       </div>
       {basculer.isError && (
-        <p role="alert" className="m-0 text-sm font-semibold text-brand-800">
+        <p role="alert" className="m-0 text-sm font-semibold text-alerte">
           {erreur(basculer.error)}
         </p>
       )}
@@ -203,9 +203,9 @@ function Supprimer({ d, onFermer }: { d: DonneesSondage; onFermer: () => void })
   const navigate = useNavigate();
   return (
     <Dialogue titre={d.suppression.titre} onFermer={onFermer}>
-      <p className="m-0 [overflow-wrap:anywhere] text-sm text-loam-700">{d.suppression.impact}</p>
+      <p className="m-0 [overflow-wrap:anywhere] text-sm text-encre-douce">{d.suppression.impact}</p>
       {supprimer.isError && (
-        <p role="alert" className="m-0 text-sm font-semibold text-brand-800">
+        <p role="alert" className="m-0 text-sm font-semibold text-alerte">
           {erreur(supprimer.error)}
         </p>
       )}
@@ -217,12 +217,12 @@ function Supprimer({ d, onFermer }: { d: DonneesSondage; onFermer: () => void })
             if (supprimer.isPending) return;
             supprimer.mutate(undefined, { onSuccess: (r) => navigate("/outils/sondages", { state: { annonce: r.message } }) });
           }}
-          className={`${bouton} bg-danger-700 text-white aria-disabled:opacity-60`}
+          className={`${bouton} bg-white text-alerte ring-2 ring-inset ring-alerte aria-disabled:opacity-60`}
           data-testid="sondage-supprimer-confirmer"
         >
           {supprimer.isPending ? "Suppression…" : "Supprimer"}
         </button>
-        <button type="button" onClick={onFermer} className={`${bouton} text-loam-700 hover:bg-loam-900/5`}>
+        <button type="button" onClick={onFermer} className={`${bouton} text-encre-douce hover:bg-survol-liste`}>
           Annuler
         </button>
       </div>
@@ -251,23 +251,23 @@ function Partage({ url }: { url: string }) {
     }
   };
   return (
-    <section aria-labelledby="sondage-partage" className="flex flex-col gap-2 rounded-2xl bg-brand-50 p-4" data-testid="sondage-partage">
-      <h2 id="sondage-partage" className="m-0 text-base font-bold text-loam-900">
+    <section aria-labelledby="sondage-partage" className="flex flex-col gap-2 rounded-2xl bg-tuile-lavande p-4" data-testid="sondage-partage">
+      <h2 id="sondage-partage" className="m-0 text-base font-bold text-encre">
         Le lien à partager
       </h2>
-      <p className="m-0 text-sm text-loam-700">E-mail, message, site : tout le monde peut répondre avec son nom, sans compte.</p>
+      <p className="m-0 text-sm text-encre-douce">E-mail, message, site : tout le monde peut répondre avec son nom, sans compte.</p>
       <div className="flex min-w-0 flex-wrap items-center gap-2">
-        <code className="min-w-0 max-w-full break-all rounded-lg bg-white px-2.5 py-1 text-sm text-loam-800 ring-1 ring-inset ring-loam-200" data-testid="sondage-lien">
+        <code className="min-w-0 max-w-full break-all rounded-lg bg-white px-2.5 py-1 text-sm text-encre ring-1 ring-inset ring-encre/10" data-testid="sondage-lien">
           {url}
         </code>
         <button type="button" onClick={() => void copier()} className={`${bouton} bg-encre text-white`} data-testid="sondage-copier">
           Copier le lien
         </button>
-        <a href={url} target="_blank" rel="noopener" className={`inline-flex min-h-11 items-center px-2 text-sm font-semibold text-brand-700 underline ${focus}`}>
+        <a href={url} target="_blank" rel="noopener" className={`inline-flex min-h-11 items-center px-2 text-sm font-semibold text-prune underline ${focus}`}>
           Ouvrir<span className="sr-only"> la page de réponse (nouvel onglet)</span>
         </a>
       </div>
-      <p role="status" className="m-0 text-sm font-semibold text-lichen-700 empty:sr-only" data-testid="sondage-copie">
+      <p role="status" className="m-0 text-sm font-semibold text-ton-succes empty:sr-only" data-testid="sondage-copie">
         {copie}
       </p>
     </section>
@@ -275,9 +275,9 @@ function Partage({ url }: { url: string }) {
 }
 
 const CHOIX: Record<Choix, { signe: string; libelle: string; classe: string }> = {
-  yes: { signe: "✓", libelle: "Oui", classe: "bg-success-100 text-success-700" },
-  maybe: { signe: "(✓)", libelle: "Peut-être", classe: "bg-humus-100 text-humus-700" },
-  no: { signe: "✕", libelle: "Non", classe: "text-loam-500" },
+  yes: { signe: "✓", libelle: "Oui", classe: "bg-tuile-pousse text-ton-succes" },
+  maybe: { signe: "(✓)", libelle: "Peut-être", classe: "bg-tuile-ble text-ton-attention" },
+  no: { signe: "✕", libelle: "Non", classe: "text-texte-discret" },
 };
 
 // Le tableau Doodle (v1 `polls/_dates_table`) : une ligne par personne, une
@@ -285,7 +285,7 @@ const CHOIX: Record<Choix, { signe: string; libelle: string; classe: string }> =
 // en tête sont surlignés et nommés « En tête ».
 function Tableau({ dates, titre }: { dates: NonNullable<DonneesSondage["dates"]>; titre: string }) {
   const { colonnes, lignes } = dates;
-  const fond = (enTete: boolean) => (enTete ? "bg-feuille-50" : "");
+  const fond = (enTete: boolean) => (enTete ? "bg-tuile-pousse" : "");
   return (
     <div className="flex flex-col gap-2">
       <div
@@ -298,17 +298,17 @@ function Tableau({ dates, titre }: { dates: NonNullable<DonneesSondage["dates"]>
         <table className="w-full border-collapse text-sm">
           <caption className="sr-only">Les disponibilités de chaque personne, date par date</caption>
           <thead>
-            <tr className="border-b border-loam-900/10">
-              <th scope="col" className="sticky left-0 z-10 bg-white px-3 py-3 text-left text-xs font-semibold uppercase tracking-wide text-loam-600">
+            <tr className="border-b border-encre/10">
+              <th scope="col" className="sticky left-0 z-10 bg-white px-3 py-3 text-left text-xs font-semibold uppercase tracking-wide text-texte-discret">
                 {lignes.length === 0 ? "Participant·es" : lignes.length === 1 ? "1 participant·e" : `${lignes.length} participant·es`}
               </th>
               {colonnes.map((c) => (
                 <th key={c.id} scope="col" className={`min-w-20 px-2 py-3 text-center align-bottom font-normal ${fond(c.en_tete)}`} data-testid="sondage-colonne">
-                  <span className="block text-xs uppercase tracking-wide text-loam-600">{c.jour}</span>
-                  <span className="block whitespace-nowrap text-base font-semibold text-loam-900">{c.date}</span>
-                  {c.heures && <span className="block whitespace-nowrap text-xs tabular-nums text-loam-600">{c.heures}</span>}
+                  <span className="block text-xs uppercase tracking-wide text-texte-discret">{c.jour}</span>
+                  <span className="block whitespace-nowrap text-base font-semibold text-encre">{c.date}</span>
+                  {c.heures && <span className="block whitespace-nowrap text-xs tabular-nums text-texte-discret">{c.heures}</span>}
                   {c.en_tete && (
-                    <span className="mt-1 inline-block rounded-full bg-feuille-700 px-1.5 py-0.5 text-xs font-semibold text-white" data-testid="sondage-en-tete">
+                    <span className="mt-1 inline-block rounded-full bg-tuile-pousse px-1.5 py-0.5 text-xs font-semibold text-ton-succes" data-testid="sondage-en-tete">
                       En tête
                     </span>
                   )}
@@ -318,8 +318,8 @@ function Tableau({ dates, titre }: { dates: NonNullable<DonneesSondage["dates"]>
           </thead>
           <tbody>
             {lignes.map((l) => (
-              <tr key={l.id} className="border-b border-loam-900/5 last:border-0" data-testid="sondage-ligne">
-                <th scope="row" className="sticky left-0 z-10 bg-white px-3 py-2 text-left font-medium text-loam-800">
+              <tr key={l.id} className="border-b border-encre/5 last:border-0" data-testid="sondage-ligne">
+                <th scope="row" className="sticky left-0 z-10 bg-white px-3 py-2 text-left font-medium text-encre">
                   <span className="[overflow-wrap:anywhere]">{l.nom}</span>
                 </th>
                 {l.choix.map((choix, i) => {
@@ -337,25 +337,25 @@ function Tableau({ dates, titre }: { dates: NonNullable<DonneesSondage["dates"]>
             ))}
             {lignes.length === 0 && (
               <tr>
-                <td colSpan={colonnes.length + 1} className="px-3 py-6 text-center text-sm text-loam-600">
+                <td colSpan={colonnes.length + 1} className="px-3 py-6 text-center text-sm text-texte-discret">
                   Personne n'a encore répondu.
                 </td>
               </tr>
             )}
           </tbody>
           <tfoot>
-            <tr className="border-t border-loam-900/15 bg-loam-50">
-              <th scope="row" className="sticky left-0 z-10 bg-loam-50 px-3 py-2 text-left text-xs font-semibold uppercase tracking-wide text-loam-700">
+            <tr className="border-t border-encre/14 bg-fond-vide">
+              <th scope="row" className="sticky left-0 z-10 bg-fond-vide px-3 py-2 text-left text-xs font-semibold uppercase tracking-wide text-encre-douce">
                 Total
               </th>
               {colonnes.map((c) => (
                 <td key={c.id} className={`px-2 py-2 text-center tabular-nums ${fond(c.en_tete)}`} data-testid="sondage-total">
-                  <span className="font-semibold text-success-700">
+                  <span className="font-semibold text-ton-succes">
                     {c.oui}
                     <span className="sr-only"> oui</span>
                   </span>
                   {c.peut_etre > 0 && (
-                    <span className="text-xs text-humus-700">
+                    <span className="text-xs text-ton-attention">
                       {" "}
                       + {c.peut_etre}
                       <span className="sr-only"> peut-être</span>
@@ -367,7 +367,7 @@ function Tableau({ dates, titre }: { dates: NonNullable<DonneesSondage["dates"]>
           </tfoot>
         </table>
       </div>
-      <p className="m-0 flex flex-wrap gap-x-4 gap-y-1 text-xs text-loam-600" data-testid="sondage-legende">
+      <p className="m-0 flex flex-wrap gap-x-4 gap-y-1 text-xs text-texte-discret" data-testid="sondage-legende">
         {(Object.keys(CHOIX) as Choix[]).map((k) => (
           <span key={k}>
             <span aria-hidden="true" className="font-semibold">
@@ -388,20 +388,20 @@ function Questions({ questions }: { questions: NonNullable<DonneesSondage["quest
     <div className="flex flex-col gap-4">
       {questions.map((q) => (
         <section key={q.id} aria-labelledby={`question-${q.id}`} className={`${carte} p-4`} data-testid="sondage-question">
-          <h3 id={`question-${q.id}`} className="m-0 [overflow-wrap:anywhere] font-bold text-loam-900">
+          <h3 id={`question-${q.id}`} className="m-0 [overflow-wrap:anywhere] font-bold text-encre">
             {q.libelle}
           </h3>
           {q.reponses.length > 0 ? (
             <ul className="m-0 mt-3 flex list-none flex-col gap-2 p-0">
               {q.reponses.map((r) => (
-                <li key={r.id} className="rounded-xl bg-loam-50 px-3 py-2" data-testid="sondage-reponse-ecrite">
-                  <p className="m-0 [overflow-wrap:anywhere] text-xs font-semibold text-loam-600">{r.nom}</p>
-                  <p className="m-0 mt-0.5 whitespace-pre-line [overflow-wrap:anywhere] text-sm text-loam-800">{r.texte}</p>
+                <li key={r.id} className="rounded-xl bg-fond-vide px-3 py-2" data-testid="sondage-reponse-ecrite">
+                  <p className="m-0 [overflow-wrap:anywhere] text-xs font-semibold text-texte-discret">{r.nom}</p>
+                  <p className="m-0 mt-0.5 whitespace-pre-line [overflow-wrap:anywhere] text-sm text-encre">{r.texte}</p>
                 </li>
               ))}
             </ul>
           ) : (
-            <p className="mb-0 mt-2 text-sm text-loam-600">Pas encore de réponse.</p>
+            <p className="mb-0 mt-2 text-sm text-texte-discret">Pas encore de réponse.</p>
           )}
         </section>
       ))}

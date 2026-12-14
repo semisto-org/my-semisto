@@ -13,7 +13,7 @@ import { refusal, useRefocus, type Feedback } from "./Common";
 // for an event (`Recording#copyable?` is only true for a message, a document and
 // a card).
 
-const neutre = `${bouton} border border-loam-900/15 bg-white text-loam-800 aria-disabled:cursor-wait aria-disabled:opacity-60`;
+const neutre = `${bouton} border border-encre/14 bg-white text-encre aria-disabled:cursor-wait aria-disabled:opacity-60`;
 
 export function aDesGestesDeRangement(e: MeetingEvent) {
   return Boolean(e.can_move || e.can_archive || e.can_spotlight || e.can_unspotlight || e.can_close_comments);
@@ -23,7 +23,7 @@ export function aDesGestesDeRangement(e: MeetingEvent) {
 export function PersonnesPrevenues({ e }: { e: MeetingEvent }) {
   if (!e.notified) return null;
   return (
-    <p className="m-0 text-sm text-loam-600" data-testid="meeting-notified">
+    <p className="m-0 text-sm text-texte-discret" data-testid="meeting-notified">
       {e.notified.length > 0 ? `Personnes prévenues : ${e.notified.join(", ")}.` : "Personne n'a été prévenu."}
     </p>
   );
@@ -150,22 +150,22 @@ export function MeetingRangement({ m, feedback }: { m: MeetingPage; feedback: Fe
         )}
       </ul>
       {e.can_move && choisir && (
-        <div className="flex max-w-md flex-col gap-2 rounded-xl border border-loam-200 bg-loam-50/80 p-3" data-testid="meeting-move-panel">
+        <div className="flex max-w-md flex-col gap-2 rounded-xl border border-encre/10 bg-fond-vide/80 p-3" data-testid="meeting-move-panel">
           {cibles.isPending ? (
-            <p role="status" className="m-0 text-sm text-loam-600">
+            <p role="status" className="m-0 text-sm text-texte-discret">
               Chargement des projets…
             </p>
           ) : cibles.error ? (
-            <p role="alert" className="m-0 text-sm font-bold text-danger-700">
+            <p role="alert" className="m-0 text-sm font-bold text-alerte">
               Impossible de charger les projets. Réessaie dans un instant.
             </p>
           ) : (cibles.data ?? []).length === 0 ? (
-            <p role="status" className="m-0 text-sm text-loam-600" data-testid="meeting-move-empty">
+            <p role="status" className="m-0 text-sm text-texte-discret" data-testid="meeting-move-empty">
               Aucun autre projet ne peut accueillir {nom} : il faut y écrire et y avoir un Calendrier.
             </p>
           ) : (
             <div data-focus="meeting-move-field">
-              <ListeCherchable etiquette="Projet de destination" etiquetteVisible="text-sm font-bold text-loam-800" options={options} valeur={cible} onChoisir={setCible} testId="meeting-move-project" />
+              <ListeCherchable etiquette="Projet de destination" etiquetteVisible="text-sm font-bold text-encre" options={options} valeur={cible} onChoisir={setCible} testId="meeting-move-project" />
             </div>
           )}
           {projet && (

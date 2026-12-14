@@ -203,7 +203,7 @@ describe("Tâches d'un projet", () => {
     expect(within(printemps).getByRole("link", { name: "Tailler les pommiers" })).toHaveAttribute("href", "/projets/7/todos/21");
     expect(within(printemps).getByRole("checkbox", { name: "Tailler les pommiers" })).toHaveAttribute("aria-checked", "false");
     expect(within(printemps).getByRole("img", { name: "Assignée à Julie Exemple, Tom Exemple, Zoé Exemple" })).toHaveTextContent("+1");
-    expect(within(printemps).getByText("En retard, échéance :").parentElement).toHaveClass("text-danger-700");
+    expect(within(printemps).getByText("En retard, échéance :").parentElement).toHaveClass("text-ton-erreur");
     expect(within(printemps).getByText("1 sous-tâche accomplie sur 3")).toBeInTheDocument();
     expect(within(printemps).getByText("Afficher l'accomplie").closest("details")).not.toHaveAttribute("open");
     expect(screen.queryByRole("heading", { level: 2, name: "Hiver" })).not.toBeInTheDocument();

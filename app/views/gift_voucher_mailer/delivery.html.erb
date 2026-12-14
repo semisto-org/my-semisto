@@ -1,0 +1,10 @@
+<h1 style="<%= tn_mail(:titre) %>"><%= @voucher.to_buyer? ? t("gift_vouchers.mailer.delivery.heading_buyer") : t("gift_vouchers.mailer.delivery.heading", name: @voucher.recipient_name) %></h1>
+<p style="<%= tn_mail(:intro) %>"><%= @voucher.to_buyer? ? t("gift_vouchers.mailer.delivery.intro_buyer", kind: @voucher.kind.name, count: @voucher.places) : t("gift_vouchers.mailer.delivery.intro", buyer: @voucher.buyer_name, kind: @voucher.kind.name, count: @voucher.places) %></p>
+<% if @voucher.message.present? && !@voucher.to_buyer? %>
+<p style="<%= tn_mail(:intro) %>"><em>« <%= @voucher.message %> »</em></p>
+<% end %>
+<p style="<%= tn_mail(:section) %>"><%= t("gift_vouchers.mailer.code_label") %></p>
+<p style="<%= tn_mail(:intro) %>"><strong style="font-size:20px;letter-spacing:2px;"><%= @voucher.code %></strong></p>
+<p style="<%= tn_mail(:intro) %>"><%= t("gift_vouchers.mailer.how", count: @voucher.places, date: l(@voucher.expires_on, format: :long)) %></p>
+<%= render "sessions", sessions: @sessions %>
+<p style="<%= tn_mail(:intro) %>"><%= t("gift_vouchers.mailer.delivery.pdf") %></p>

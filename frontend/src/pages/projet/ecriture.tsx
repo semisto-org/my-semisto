@@ -11,15 +11,15 @@ import { EditeurRiche, type EditeurHandle } from "../messagerie/EditeurRiche";
 // Chaque erreur de champ est une alerte à clé : elle se redit à chaque
 // tentative refusée, au clic comme à Entrée.
 
-export const focus = "focus-visible:outline-2 focus-visible:outline-brand-600";
-export const bouton = `inline-flex min-h-11 items-center justify-center rounded-lg px-4 text-[15px] font-bold no-underline ${focus}`;
-export const boutonSecondaire = `${bouton} bg-white text-brand-800 ring-1 ring-inset ring-brand-300 aria-disabled:opacity-60`;
-export const etiquette = "text-sm font-bold text-loam-800";
-export const champ = `min-h-11 w-full min-w-0 rounded-lg border border-loam-400 bg-white px-3 text-base text-loam-900 sm:text-[15px] ${focus}`;
-export const aide = "m-0 text-xs text-loam-600";
-export const carte = "rounded-2xl border border-loam-200/70 bg-white p-5 shadow-sm sm:p-7";
-export const lienDiscret = `inline-flex min-h-11 items-center px-2 text-sm text-loam-600 underline ${focus}`;
-const erreurDeChamp = "m-0 text-sm font-bold text-red-700";
+export const focus = "focus-visible:outline-2 focus-visible:outline-prune";
+export const bouton = `inline-flex min-h-11 items-center justify-center rounded-full px-4 text-[15px] font-bold no-underline ${focus}`;
+export const boutonSecondaire = `${bouton} bg-white text-encre ring-1 ring-inset ring-prune/40 aria-disabled:opacity-60`;
+export const etiquette = "text-sm font-bold text-encre";
+export const champ = `min-h-11 w-full min-w-0 rounded-lg border border-filet-champ bg-white px-3 text-base text-encre sm:text-[15px] ${focus}`;
+export const aide = "m-0 text-xs text-texte-discret";
+export const carte = "rounded-2xl border border-encre/10 bg-white p-5 shadow-sm sm:p-7";
+export const lienDiscret = `inline-flex min-h-11 items-center px-2 text-sm text-texte-discret underline ${focus}`;
+const erreurDeChamp = "m-0 text-sm font-bold text-alerte";
 
 export type ModeNotification = "subscribers" | "selected" | "none";
 export type Champ = "titre" | "corps" | "date";
@@ -119,16 +119,16 @@ export function Entete({
   return (
     <>
       <nav aria-label="Fil d'Ariane" className="flex flex-wrap items-center gap-x-2 text-sm">
-        <Link to={retour} className={`inline-flex min-h-11 items-center gap-1 font-bold text-brand-700 no-underline hover:underline ${focus}`}>
+        <Link to={retour} className={`inline-flex min-h-11 items-center gap-1 font-bold text-prune no-underline hover:underline ${focus}`}>
           <span aria-hidden="true">←</span>
           {retourLibelle}
         </Link>
-        {projet && <span className="min-w-0 text-loam-600 [overflow-wrap:anywhere]">{projet}</span>}
+        {projet && <span className="min-w-0 text-texte-discret [overflow-wrap:anywhere]">{projet}</span>}
       </nav>
       <h1
         ref={h1}
         tabIndex={-1}
-        className="m-0 text-[clamp(1.5rem,4.5vw,2rem)] font-black leading-tight text-brand-600 [overflow-wrap:anywhere] focus:outline-none"
+        className="m-0 text-[clamp(1.5rem,4.5vw,2rem)] font-black leading-tight text-encre [overflow-wrap:anywhere] focus:outline-none"
       >
         {titre}
       </h1>
@@ -149,12 +149,12 @@ export function Introuvable({
 }) {
   return (
     <>
-      <h1 ref={h1} tabIndex={-1} className="m-0 text-2xl font-black text-brand-600 focus:outline-none">
+      <h1 ref={h1} tabIndex={-1} className="m-0 text-2xl font-black text-encre focus:outline-none">
         Écriture impossible
       </h1>
-      <p className="m-0 text-loam-700">
+      <p className="m-0 text-encre-douce">
         {texte}{" "}
-        <Link to={lien} className={`font-bold text-brand-700 underline ${focus}`}>
+        <Link to={lien} className={`font-bold text-prune underline ${focus}`}>
           {lienLibelle}
         </Link>
       </p>
@@ -166,12 +166,12 @@ export function Chargement({ texte, erreur, reessayer }: { texte: string; erreur
   return erreur ? (
     <div role="alert" className="flex flex-wrap items-center gap-3">
       <p className="m-0">Impossible de charger le composeur.</p>
-      <button type="button" onClick={reessayer} className={`${bouton} bg-brand-600 text-white`}>
+      <button type="button" onClick={reessayer} className={`${bouton} bg-encre text-white`}>
         Réessayer
       </button>
     </div>
   ) : (
-    <p role="status" className="text-loam-500">
+    <p role="status" className="text-texte-discret">
       {texte}
     </p>
   );
@@ -290,9 +290,9 @@ export function ChoixNotification({
   setChoisis: (ids: number[]) => void;
 }) {
   return (
-    <fieldset className="m-0 flex min-w-0 flex-col gap-2 rounded-xl border border-loam-200/70 bg-loam-50/40 p-3">
-      <legend className="px-1 text-sm font-bold text-loam-800">En publiant, prévenir…</legend>
-      <label className="flex min-h-11 items-start gap-2 py-2 text-[15px] text-loam-800">
+    <fieldset className="m-0 flex min-w-0 flex-col gap-2 rounded-xl border border-encre/10 bg-fond-vide/40 p-3">
+      <legend className="px-1 text-sm font-bold text-encre">En publiant, prévenir…</legend>
+      <label className="flex min-h-11 items-start gap-2 py-2 text-[15px] text-encre">
         <input
           type="radio"
           name={`${ids}-notify`}
@@ -302,14 +302,14 @@ export function ChoixNotification({
         />
         <span className="min-w-0">
           {abonnesEnClair(abonnes.length)}
-          {abonnes.length > 0 && <span className="block text-sm text-loam-600 [overflow-wrap:anywhere]">{abonnes.map((s) => s.name).join(", ")}</span>}
+          {abonnes.length > 0 && <span className="block text-sm text-texte-discret [overflow-wrap:anywhere]">{abonnes.map((s) => s.name).join(", ")}</span>}
         </span>
       </label>
-      <label className="flex min-h-11 items-center gap-2 text-[15px] text-loam-800">
+      <label className="flex min-h-11 items-center gap-2 text-[15px] text-encre">
         <input type="radio" name={`${ids}-notify`} checked={mode === "selected"} onChange={() => setMode("selected")} className="h-5 w-5 flex-none" />
         Des personnes précises
       </label>
-      <label className="flex min-h-11 items-center gap-2 text-[15px] text-loam-800">
+      <label className="flex min-h-11 items-center gap-2 text-[15px] text-encre">
         <input type="radio" name={`${ids}-notify`} checked={mode === "none"} onChange={() => setMode("none")} className="h-5 w-5 flex-none" />
         Ne prévenir personne
       </label>

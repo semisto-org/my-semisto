@@ -22,6 +22,7 @@ const EVENT: MeetingPage = {
   project: { id: 11, name: "Chantiers", url: "/app/projets/11" },
   when_label: "Samedi 12 décembre 2026, 9 h 00 à 16 h 00",
   location: "Le verger",
+  training_location: null,
   video_url: null,
   meeting_link_offer: null,
   meet_presence: false,
@@ -127,7 +128,7 @@ describe("La fiche d'un événement (v2)", () => {
     expect(await screen.findByRole("heading", { level: 1, name: "Chantier participatif" })).toBeInTheDocument();
     const ariane = screen.getByRole("navigation", { name: /fil d'ariane/i });
     expect(ariane).toHaveTextContent("Agenda");
-    expect(ariane).not.toHaveTextContent("Réunions");
+    expect(ariane).not.toHaveTextContent("Types de réunions");
     expect(screen.getByRole("link", { name: "Ajouter à mon agenda (.ics)" })).toHaveAttribute("href", "/schedule_entries/40/ical");
     expect(screen.getByTestId("event-google-sync")).toHaveTextContent("Google Agenda : Dans Google Agenda");
     expect(screen.getByTestId("event-registrations")).toHaveTextContent("Inscriptions ouvertes · 3 inscriptions");

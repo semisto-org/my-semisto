@@ -18,9 +18,9 @@ import { refusal, useRefocus, type Feedback } from "./Common";
 // (that is where the postponement is discussed) and the « Pendant / Après la
 // réunion » separators come from the meeting's own times, as in v1.
 
-const primaire = `${bouton} bg-brand-600 text-white aria-disabled:cursor-wait aria-disabled:opacity-70`;
-const secondaire = `${bouton} border-2 border-brand-600 bg-white text-brand-700 aria-disabled:cursor-wait aria-disabled:opacity-70`;
-const neutre = `${bouton} border border-loam-900/15 bg-white text-loam-700`;
+const primaire = `${bouton} bg-encre text-white aria-disabled:cursor-wait aria-disabled:opacity-70`;
+const secondaire = `${bouton} border-2 border-prune bg-white text-prune aria-disabled:cursor-wait aria-disabled:opacity-70`;
+const neutre = `${bouton} border border-encre/14 bg-white text-encre-douce`;
 
 // The v1 quick reactions (`Boost::QUICK_MENU`), and the longest boost the model accepts.
 const RAPIDES = ["🙌", "👍", "👏", "👋", "❤️", "😂", "😊", "🎉"];
@@ -104,9 +104,9 @@ export function MeetingBoosts({ m, feedback, place, subject = "la réunion" }: T
         {m.boosts.length > 0 && (
           <ul aria-label="Boosts" className="m-0 flex list-none flex-wrap gap-2 p-0">
             {m.boosts.map((b) => (
-              <li key={b.id} className="inline-flex min-h-11 items-center gap-1.5 rounded-full bg-humus-50 pl-3 text-sm ring-1 ring-inset ring-humus-200">
+              <li key={b.id} className="inline-flex min-h-11 items-center gap-1.5 rounded-full bg-tuile-ble pl-3 text-sm ring-1 ring-inset ring-ton-attention/20">
                 <span>{b.content}</span>
-                <span className="text-xs text-loam-700 [overflow-wrap:anywhere]">
+                <span className="text-xs text-encre-douce [overflow-wrap:anywhere]">
                   <span className="sr-only">Boost de</span> {b.author ?? "Quelqu'un"}
                 </span>
                 {b.mine && m.can_boost ? (
@@ -114,7 +114,7 @@ export function MeetingBoosts({ m, feedback, place, subject = "la réunion" }: T
                     type="button"
                     aria-disabled={occupe || undefined}
                     onClick={() => retirer(b.id, b.content)}
-                    className={`inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-loam-600 hover:text-danger-700 ${focus}`}
+                    className={`inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-texte-discret hover:text-alerte ${focus}`}
                   >
                     <span aria-hidden="true">✕</span>
                     <span className="sr-only">Retirer ton boost {b.content}</span>
@@ -145,7 +145,7 @@ export function MeetingBoosts({ m, feedback, place, subject = "la réunion" }: T
           role="group"
           aria-labelledby="boost-q"
           noValidate
-          className="flex flex-col gap-2 rounded-xl bg-loam-50 px-4 py-3"
+          className="flex flex-col gap-2 rounded-xl bg-fond-vide px-4 py-3"
           onSubmit={(e: FormEvent) => {
             e.preventDefault();
             poser(texte);
@@ -157,7 +157,7 @@ export function MeetingBoosts({ m, feedback, place, subject = "la réunion" }: T
             }
           }}
         >
-          <p id="boost-q" className="m-0 font-bold text-loam-900">
+          <p id="boost-q" className="m-0 font-bold text-encre">
             Booster {subject}
           </p>
           <div className="flex flex-wrap gap-1">
@@ -168,14 +168,14 @@ export function MeetingBoosts({ m, feedback, place, subject = "la réunion" }: T
                 data-focus={i === 0 ? "boost-first" : undefined}
                 aria-disabled={occupe || undefined}
                 onClick={() => poser(emoji)}
-                className={`inline-flex h-11 w-11 items-center justify-center rounded-full bg-white text-xl ring-1 ring-inset ring-loam-200 hover:bg-humus-50 ${focus}`}
+                className={`inline-flex h-11 w-11 items-center justify-center rounded-full bg-white text-xl ring-1 ring-inset ring-encre/10 hover:bg-tuile-ble ${focus}`}
               >
                 <span aria-hidden="true">{emoji}</span>
                 <span className="sr-only">Booster avec {emoji}</span>
               </button>
             ))}
           </div>
-          <label htmlFor="boost-text" className="text-sm font-bold text-loam-700">
+          <label htmlFor="boost-text" className="text-sm font-bold text-encre-douce">
             Ou écris un boost court
           </label>
           <div className="flex flex-wrap gap-2">
@@ -191,7 +191,7 @@ export function MeetingBoosts({ m, feedback, place, subject = "la réunion" }: T
               }}
               aria-invalid={invalide || undefined}
               aria-describedby={erreur ? "boost-error" : "boost-hint"}
-              className={`min-h-11 w-40 min-w-0 rounded-lg border border-loam-300 bg-white px-3 ${focus}`}
+              className={`min-h-11 w-40 min-w-0 rounded-lg border border-filet-champ bg-white px-3 ${focus}`}
             />
             <button type="submit" aria-disabled={occupe || undefined} className={primaire}>
               {boost.isPending ? "Envoi…" : "Booster"}
@@ -200,11 +200,11 @@ export function MeetingBoosts({ m, feedback, place, subject = "la réunion" }: T
               Annuler
             </button>
           </div>
-          <p id="boost-hint" className="m-0 text-xs text-loam-600">
+          <p id="boost-hint" className="m-0 text-xs text-texte-discret">
             {BOOST_MAX} caractères au plus.
           </p>
           {erreur && (
-            <p id="boost-error" key={cle} role="alert" data-focus="boost-error" tabIndex={-1} className="m-0 text-sm font-bold text-danger-700 outline-none">
+            <p id="boost-error" key={cle} role="alert" data-focus="boost-error" tabIndex={-1} className="m-0 text-sm font-bold text-alerte outline-none">
               {erreur}
             </p>
           )}
@@ -260,12 +260,12 @@ export function MeetingComments({ m, feedback, place }: ThreadProps) {
   };
 
   return (
-    <section aria-labelledby="meeting-comments" className="flex flex-col gap-3 border-t border-loam-200 pt-6">
-      <h2 id="meeting-comments" data-focus="meeting-comments" tabIndex={-1} className="m-0 text-xl font-extrabold text-loam-800 outline-none">
+    <section aria-labelledby="meeting-comments" className="flex flex-col gap-3 border-t border-encre/10 pt-6">
+      <h2 id="meeting-comments" data-focus="meeting-comments" tabIndex={-1} className="m-0 text-xl font-extrabold text-encre outline-none">
         Commentaires
       </h2>
       {m.comments.length === 0 ? (
-        <p className="m-0 text-loam-600">Aucun commentaire pour l'instant.</p>
+        <p className="m-0 text-texte-discret">Aucun commentaire pour l'instant.</p>
       ) : (
         <ol ref={liste} className="m-0 flex list-none flex-col gap-3 p-0" data-testid="meeting-thread">
           {avecSeparateurs(m.comments, m.thread_separators ?? []).map((x) =>
@@ -273,9 +273,9 @@ export function MeetingComments({ m, feedback, place }: ThreadProps) {
               // A presentational li keeps the separator out of the comment count;
               // its visible label is read as it is shown, the lines are decoration.
               <li key={`s-${x.label}`} role="presentation" className="flex items-center gap-3" data-testid="thread-separator">
-                <span aria-hidden="true" className="h-px flex-1 bg-loam-200" />
-                <span className="text-xs font-bold uppercase tracking-wide text-loam-600">{x.label}</span>
-                <span aria-hidden="true" className="h-px flex-1 bg-loam-200" />
+                <span aria-hidden="true" className="h-px flex-1 bg-encre/10" />
+                <span className="text-xs font-bold uppercase tracking-wide text-texte-discret">{x.label}</span>
+                <span aria-hidden="true" className="h-px flex-1 bg-encre/10" />
               </li>
             ) : (
               <Comment key={x.c.id} c={x.c} place={place ?? { queryKey: meetingKey(m.id) }} announce={feedback.announce} onTrashed={() => refocus("meeting-comments")} />
@@ -284,14 +284,14 @@ export function MeetingComments({ m, feedback, place }: ThreadProps) {
         </ol>
       )}
       {m.comments_closed ? (
-        <p className="m-0 rounded-lg border border-loam-200 bg-loam-50 px-3 py-2 text-sm text-loam-700">La discussion est close : on ne peut plus commenter.</p>
+        <p className="m-0 rounded-lg border border-encre/10 bg-fond-vide px-3 py-2 text-sm text-encre-douce">La discussion est close : on ne peut plus commenter.</p>
       ) : (
         m.can_comment && (
           <form onSubmit={publier} className="flex flex-col gap-2" noValidate>
-            <span id="meeting-comment-label" className="text-sm font-bold text-loam-800">
+            <span id="meeting-comment-label" className="text-sm font-bold text-encre">
               Ajouter un commentaire
             </span>
-            <div className="min-w-0 rounded-lg border border-loam-300 bg-white">
+            <div className="min-w-0 rounded-lg border border-filet-champ bg-white">
               <EditeurRiche
                 ref={editeur}
                 id="meeting-comment"
@@ -303,7 +303,7 @@ export function MeetingComments({ m, feedback, place }: ThreadProps) {
               />
             </div>
             {erreur && (
-              <p id="meeting-comment-error" key={cle} role="alert" className="m-0 text-sm font-bold text-danger-700">
+              <p id="meeting-comment-error" key={cle} role="alert" className="m-0 text-sm font-bold text-alerte">
                 {erreur}
               </p>
             )}
@@ -330,7 +330,7 @@ function Comment({ c, place, announce, onTrashed }: { c: MeetingComment; place: 
       author={auteur}
       meta={<time dateTime={c.created_at}>{c.created_label}</time>}
       body={c.body_html && <RichText html={c.body_html} className="mt-1 break-words" />}
-      extra={c.voice_note && <p className="m-0 mt-2 text-sm text-loam-700">Ce commentaire porte une note vocale : écoute-la sur l'écran complet.</p>}
+      extra={c.voice_note && <p className="m-0 mt-2 text-sm text-encre-douce">Ce commentaire porte une note vocale : écoute-la sur l'écran complet.</p>}
       queryKey={place.queryKey}
       hubId={place.hubId}
       announce={announce}

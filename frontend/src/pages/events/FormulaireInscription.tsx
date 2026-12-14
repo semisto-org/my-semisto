@@ -18,13 +18,13 @@ import { useFocusALArrivee } from "../projet/annonceDArrivee";
 // de remerciement, les infos pratiques de l'e-mail de confirmation, et
 // l'ouverture au public.
 
-const focus = "focus-visible:outline-2 focus-visible:outline-brand-600";
+const focus = "focus-visible:outline-2 focus-visible:outline-prune";
 const cible = `inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-xl px-3 text-sm font-semibold no-underline aria-disabled:opacity-50 ${focus}`;
-const clair = `${cible} text-brand-700 ring-1 ring-inset ring-loam-900/15 hover:bg-loam-900/5`;
-const plein = `${cible} bg-brand-600 px-5 text-white hover:bg-brand-700`;
-const carte = "rounded-3xl bg-white px-4 py-6 shadow-sm ring-1 ring-loam-900/10 sm:px-8";
-const champ = `mt-1 min-h-11 w-full rounded-xl border bg-white px-3 py-2 text-base text-loam-900 ${focus}`;
-const etiquette = "block text-sm font-medium text-loam-700";
+const clair = `${cible} text-prune ring-1 ring-inset ring-encre/15 hover:bg-survol-liste`;
+const plein = `${cible} bg-encre px-5 text-white hover:bg-encre-douce`;
+const carte = "rounded-3xl bg-white px-4 py-6 shadow-sm ring-1 ring-encre/10 sm:px-8";
+const champ = `mt-1 min-h-11 w-full rounded-xl border bg-white px-3 py-2 text-base text-encre ${focus}`;
+const etiquette = "block text-sm font-medium text-encre-douce";
 
 type Bloc = { cle: string; id?: string; kind: string; label: string; help: string; required: boolean; options: string };
 
@@ -50,13 +50,13 @@ export function FormulaireInscription() {
   return (
     <div className="mx-auto flex w-full min-w-0 max-w-2xl flex-col gap-5 pb-10" data-testid="form-builder-page">
       {d && (
-        <a href={d.event.url} className={`inline-flex min-h-11 items-center gap-1.5 self-start text-sm font-medium text-loam-600 hover:text-brand-700 ${focus}`}>
+        <a href={d.event.url} className={`inline-flex min-h-11 items-center gap-1.5 self-start text-sm font-medium text-texte-discret hover:text-encre ${focus}`}>
           <span aria-hidden="true">‹</span>
           <span className="[overflow-wrap:anywhere]">{d.event.title}</span>
         </a>
       )}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 ref={h1} tabIndex={-1} className="m-0 font-display text-[clamp(1.75rem,5vw,2.25rem)] font-extrabold leading-tight text-brand-600 outline-none">
+        <h1 ref={h1} tabIndex={-1} className="m-0 font-display text-[clamp(1.75rem,5vw,2.25rem)] font-extrabold leading-tight text-encre outline-none">
           Formulaire d'inscription
           {d && <span className="sr-only">, {d.event.title}</span>}
         </h1>
@@ -66,7 +66,7 @@ export function FormulaireInscription() {
             target="_blank"
             rel="noopener"
             aria-label="Voir le formulaire public (nouvel onglet)"
-            className={`${cible} text-brand-700 underline`}
+            className={`${cible} text-prune underline`}
             data-testid="form-builder-preview"
           >
             Voir le formulaire public
@@ -75,12 +75,12 @@ export function FormulaireInscription() {
       </div>
       {echec ? (
         introuvable ? (
-          <p className="m-0 text-loam-700">Cet événement est introuvable, ou tu n'y as pas accès.</p>
+          <p className="m-0 text-encre-douce">Cet événement est introuvable, ou tu n'y as pas accès.</p>
         ) : (
           <Echec quoi="le formulaire d'inscription" requete={requete} testId="form-builder-echec" />
         )
       ) : !premier ? (
-        <p role="status" className="m-0 text-loam-600">
+        <p role="status" className="m-0 text-texte-discret">
           Chargement du formulaire…
         </p>
       ) : (
@@ -235,13 +235,13 @@ function Editeur({ d, eventId, hubId }: { d: EditeurFormulaire; eventId: string;
 
   return (
     <form onSubmit={soumettre} noValidate className="flex flex-col gap-6" data-testid="form-builder">
-      <p role="status" className={annonce ? "m-0 rounded-xl bg-brand-50 px-3 py-2 text-sm font-semibold text-brand-700" : "sr-only"} data-testid="form-builder-notice">
+      <p role="status" className={annonce ? "m-0 rounded-xl bg-tuile-lavande px-3 py-2 text-sm font-semibold text-prune" : "sr-only"} data-testid="form-builder-notice">
         {annonce}
       </p>
-      {d.event.cancelled && <p className="m-0 rounded-xl bg-loam-50 px-3 py-2 text-sm text-loam-700">Événement annulé : le formulaire reste fermé au public.</p>}
+      {d.event.cancelled && <p className="m-0 rounded-xl bg-fond-vide px-3 py-2 text-sm text-encre-douce">Événement annulé : le formulaire reste fermé au public.</p>}
 
       <section className={carte} aria-label="Le formulaire">
-        <p className="m-0 text-xs font-semibold uppercase tracking-[0.13em] text-feuille-700">Inscription</p>
+        <p className="m-0 text-xs font-semibold uppercase tracking-[0.13em] text-ton-succes">Inscription</p>
         <label htmlFor={`${id}-titre`} className="sr-only">
           Titre du formulaire
         </label>
@@ -252,7 +252,7 @@ function Editeur({ d, eventId, hubId }: { d: EditeurFormulaire; eventId: string;
           maxLength={200}
           placeholder={d.placeholders.title}
           onChange={(e) => setTitre(e.target.value)}
-          className={`mt-2 w-full resize-none rounded-lg border-0 bg-transparent p-1 font-sans text-[clamp(1.5rem,6vw,2.25rem)] font-semibold leading-tight text-brand-600 placeholder:text-brand-300 ${focus}`}
+          className={`mt-2 w-full resize-none rounded-lg border-0 bg-transparent p-1 font-sans text-[clamp(1.5rem,6vw,2.25rem)] font-semibold leading-tight text-encre placeholder:text-texte-discret ${focus}`}
           data-testid="form-builder-title"
         />
         <div className="mt-4">
@@ -280,8 +280,8 @@ function Editeur({ d, eventId, hubId }: { d: EditeurFormulaire; eventId: string;
             ))}
           </div>
           <ChampDeBase nom="Adresse e-mail *" />
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-dashed border-loam-200 bg-loam-50/50 px-4 py-3">
-            <label htmlFor={`${id}-tel`} className="text-lg font-semibold text-loam-700">
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-dashed border-encre/10 bg-fond-vide/50 px-4 py-3">
+            <label htmlFor={`${id}-tel`} className="text-lg font-semibold text-encre-douce">
               Téléphone
             </label>
             <select
@@ -291,7 +291,7 @@ function Editeur({ d, eventId, hubId }: { d: EditeurFormulaire; eventId: string;
               onChange={(e) => setTelephone(e.target.value)}
               aria-invalid={refusTelephone ? true : undefined}
               aria-describedby={refusTelephone ? `${id}-tel-refus` : undefined}
-              className={`${champ} mt-0 w-auto`}
+              className={`${champ} mt-0 w-auto border-filet-champ`}
               data-testid="form-builder-phone"
             >
               {d.phone_requirements.map((p) => (
@@ -301,7 +301,7 @@ function Editeur({ d, eventId, hubId }: { d: EditeurFormulaire; eventId: string;
               ))}
             </select>
             {refusTelephone && (
-              <p id={`${id}-tel-refus`} className="m-0 w-full text-sm font-semibold text-danger-700">
+              <p id={`${id}-tel-refus`} className="m-0 w-full text-sm font-semibold text-alerte">
                 {refusTelephone}
               </p>
             )}
@@ -314,14 +314,14 @@ function Editeur({ d, eventId, hubId }: { d: EditeurFormulaire; eventId: string;
             const refusOptions = refusDe(i, "options");
             const nom = b.label.trim() || `champ ${i + 1}`;
             return (
-              <li key={b.cle} className="min-w-0 rounded-2xl border border-loam-200 px-4 pb-4 pt-3 focus-within:border-brand-400" data-testid="form-builder-field">
+              <li key={b.cle} className="min-w-0 rounded-2xl border border-encre/10 px-4 pb-4 pt-3 focus-within:border-prune" data-testid="form-builder-field">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <label className="flex items-center gap-2 text-xs text-loam-600">
+                  <label className="flex items-center gap-2 text-xs text-texte-discret">
                     <span>Type de champ</span>
                     <select
                       value={b.kind}
                       onChange={(e) => changer(b.cle, { kind: e.target.value })}
-                      className={`min-h-11 rounded-lg border border-loam-900/15 bg-white px-2 text-sm text-loam-900 ${focus}`}
+                      className={`min-h-11 rounded-lg border border-filet-champ bg-white px-2 text-sm text-encre ${focus}`}
                       data-testid="form-builder-kind"
                     >
                       {d.kinds.map((k) => (
@@ -338,7 +338,7 @@ function Editeur({ d, eventId, hubId }: { d: EditeurFormulaire; eventId: string;
                       aria-label={`Monter « ${nom} »`}
                       aria-disabled={i === 0 || undefined}
                       onClick={() => deplacer(b.cle, -1, "monter")}
-                      className={`${cible} text-loam-600 hover:bg-loam-100`}
+                      className={`${cible} text-texte-discret hover:bg-survol-liste`}
                     >
                       <span aria-hidden="true">↑</span>
                     </button>
@@ -348,7 +348,7 @@ function Editeur({ d, eventId, hubId }: { d: EditeurFormulaire; eventId: string;
                       aria-label={`Descendre « ${nom} »`}
                       aria-disabled={i === blocs.length - 1 || undefined}
                       onClick={() => deplacer(b.cle, 1, "descendre")}
-                      className={`${cible} text-loam-600 hover:bg-loam-100`}
+                      className={`${cible} text-texte-discret hover:bg-survol-liste`}
                     >
                       <span aria-hidden="true">↓</span>
                     </button>
@@ -356,7 +356,7 @@ function Editeur({ d, eventId, hubId }: { d: EditeurFormulaire; eventId: string;
                       type="button"
                       aria-label={`Retirer « ${nom} »`}
                       onClick={() => retirer(b.cle)}
-                      className={`${cible} text-loam-600 hover:bg-danger-50 hover:text-danger-700`}
+                      className={`${cible} text-texte-discret hover:bg-tuile-rose hover:text-alerte`}
                       data-testid="form-builder-remove"
                     >
                       <span aria-hidden="true">✕</span>
@@ -375,11 +375,11 @@ function Editeur({ d, eventId, hubId }: { d: EditeurFormulaire; eventId: string;
                   onChange={(e) => changer(b.cle, { label: e.target.value })}
                   aria-invalid={refusLabel ? true : undefined}
                   aria-describedby={refusLabel ? `${id}-${b.cle}-label-erreur` : undefined}
-                  className={`mt-2 min-h-11 w-full rounded-lg border bg-transparent px-2 text-lg font-semibold text-loam-900 placeholder:text-loam-400 ${refusLabel ? "border-danger-700" : "border-transparent"} ${focus}`}
+                  className={`mt-2 min-h-11 w-full rounded-lg border bg-transparent px-2 text-lg font-semibold text-encre placeholder:text-texte-discret ${refusLabel ? "border-alerte" : "border-transparent"} ${focus}`}
                   data-testid="form-builder-label"
                 />
                 {refusLabel && (
-                  <p id={`${id}-${b.cle}-label-erreur`} className="m-0 mt-1 text-sm font-semibold text-danger-700">
+                  <p id={`${id}-${b.cle}-label-erreur`} className="m-0 mt-1 text-sm font-semibold text-alerte">
                     {refusLabel.message}
                   </p>
                 )}
@@ -392,7 +392,7 @@ function Editeur({ d, eventId, hubId }: { d: EditeurFormulaire; eventId: string;
                   maxLength={500}
                   placeholder="Texte d'aide (facultatif)"
                   onChange={(e) => changer(b.cle, { help: e.target.value })}
-                  className={`mt-1 min-h-11 w-full rounded-lg border border-transparent bg-transparent px-2 text-sm text-loam-600 placeholder:text-loam-400 ${focus}`}
+                  className={`mt-1 min-h-11 w-full rounded-lg border border-transparent bg-transparent px-2 text-sm text-texte-discret placeholder:text-texte-discret ${focus}`}
                 />
                 {choix(b.kind) && (
                   <div className="mt-2">
@@ -407,17 +407,17 @@ function Editeur({ d, eventId, hubId }: { d: EditeurFormulaire; eventId: string;
                       onChange={(e) => changer(b.cle, { options: e.target.value })}
                       aria-invalid={refusOptions ? true : undefined}
                       aria-describedby={refusOptions ? `${id}-${b.cle}-options-erreur` : undefined}
-                      className={`${champ} text-sm ${refusOptions ? "border-danger-700" : "border-loam-900/15"}`}
+                      className={`${champ} text-sm ${refusOptions ? "border-alerte" : "border-filet-champ"}`}
                       data-testid="form-builder-options"
                     />
                     {refusOptions && (
-                      <p id={`${id}-${b.cle}-options-erreur`} className="m-0 mt-1 text-sm font-semibold text-danger-700">
+                      <p id={`${id}-${b.cle}-options-erreur`} className="m-0 mt-1 text-sm font-semibold text-alerte">
                         {refusOptions.message}
                       </p>
                     )}
                   </div>
                 )}
-                <label className="mt-2 inline-flex min-h-11 cursor-pointer items-center gap-2 text-sm text-loam-700">
+                <label className="mt-2 inline-flex min-h-11 cursor-pointer items-center gap-2 text-sm text-encre-douce">
                   <input type="checkbox" checked={b.required} onChange={(e) => changer(b.cle, { required: e.target.checked })} className="h-5 w-5" data-testid="form-builder-required" />
                   Obligatoire
                 </label>
@@ -426,11 +426,11 @@ function Editeur({ d, eventId, hubId }: { d: EditeurFormulaire; eventId: string;
           })}
         </ol>
 
-        <div className="mt-5 rounded-2xl bg-loam-50 px-4 py-4" data-testid="form-builder-palette">
-          <h2 ref={lier("palette")} tabIndex={-1} className="m-0 text-sm font-semibold text-loam-700 focus:outline-none" id={`${id}-palette`}>
+        <div className="mt-5 rounded-2xl bg-fond-vide px-4 py-4" data-testid="form-builder-palette">
+          <h2 ref={lier("palette")} tabIndex={-1} className="m-0 text-sm font-semibold text-encre-douce focus:outline-none" id={`${id}-palette`}>
             Ajouter un champ
           </h2>
-          {plein_ && <p className="m-0 mt-1 text-sm text-loam-600">{`Le formulaire compte déjà ${d.max_fields} champs, le maximum.`}</p>}
+          {plein_ && <p className="m-0 mt-1 text-sm text-texte-discret">{`Le formulaire compte déjà ${d.max_fields} champs, le maximum.`}</p>}
           <div className="mt-2 flex flex-wrap gap-2" role="group" aria-labelledby={`${id}-palette`}>
             {d.kinds.map((k) => (
               <button
@@ -438,7 +438,7 @@ function Editeur({ d, eventId, hubId }: { d: EditeurFormulaire; eventId: string;
                 type="button"
                 aria-disabled={plein_ || undefined}
                 onClick={() => ajouter(k.value)}
-                className={`${cible} rounded-full bg-white font-normal text-loam-800 ring-1 ring-inset ring-loam-200 hover:text-brand-700`}
+                className={`${cible} rounded-full bg-white font-normal text-encre ring-1 ring-inset ring-encre/10 hover:text-encre`}
                 data-testid={`form-builder-add-${k.value}`}
               >
                 <span aria-hidden="true">+</span> {k.label}
@@ -451,20 +451,20 @@ function Editeur({ d, eventId, hubId }: { d: EditeurFormulaire; eventId: string;
           <label htmlFor={`${id}-bouton`} className={etiquette}>
             Texte du bouton d'envoi
           </label>
-          <input id={`${id}-bouton`} value={bouton} maxLength={200} placeholder={d.placeholders.submit_label} onChange={(e) => setBouton(e.target.value)} className={`${champ} max-w-xs border-loam-900/15`} />
+          <input id={`${id}-bouton`} value={bouton} maxLength={200} placeholder={d.placeholders.submit_label} onChange={(e) => setBouton(e.target.value)} className={`${champ} max-w-xs border-filet-champ`} />
         </div>
       </section>
 
       <section className={carte} aria-labelledby={`${id}-merci`} data-testid="form-builder-thanks">
-        <h2 id={`${id}-merci`} className="m-0 text-lg font-semibold text-loam-900">
+        <h2 id={`${id}-merci`} className="m-0 text-lg font-semibold text-encre">
           Page de remerciement
         </h2>
-        <p className="m-0 mt-1 text-sm text-loam-600">Ce que la personne voit juste après s'être inscrite. Sans texte, un message chaleureux par défaut.</p>
+        <p className="m-0 mt-1 text-sm text-texte-discret">Ce que la personne voit juste après s'être inscrite. Sans texte, un message chaleureux par défaut.</p>
         <div className="mt-4">
           <label htmlFor={`${id}-merci-titre`} className={etiquette}>
             Titre
           </label>
-          <input id={`${id}-merci-titre`} value={merciTitre} maxLength={200} placeholder={d.placeholders.thank_you_title} onChange={(e) => setMerciTitre(e.target.value)} className={`${champ} border-loam-900/15`} />
+          <input id={`${id}-merci-titre`} value={merciTitre} maxLength={200} placeholder={d.placeholders.thank_you_title} onChange={(e) => setMerciTitre(e.target.value)} className={`${champ} border-filet-champ`} />
         </div>
         <div className="mt-4">
           <span id={`${id}-merci-msg-label`} className={etiquette}>
@@ -486,10 +486,10 @@ function Editeur({ d, eventId, hubId }: { d: EditeurFormulaire; eventId: string;
       </section>
 
       <section className={carte} aria-labelledby={`${id}-email`} data-testid="form-builder-email">
-        <h2 id={`${id}-email`} className="m-0 text-lg font-semibold text-loam-900">
+        <h2 id={`${id}-email`} className="m-0 text-lg font-semibold text-encre">
           E-mail de confirmation
         </h2>
-        <p className="m-0 mt-1 text-sm text-loam-600">Envoyé à chaque inscription, avec la date, le lieu, l'itinéraire et un lien pour se désinscrire.</p>
+        <p className="m-0 mt-1 text-sm text-texte-discret">Envoyé à chaque inscription, avec la date, le lieu, l'itinéraire et un lien pour se désinscrire.</p>
         <div className="mt-4">
           <span id={`${id}-infos-label`} className={etiquette}>
             Infos pratiques
@@ -510,12 +510,12 @@ function Editeur({ d, eventId, hubId }: { d: EditeurFormulaire; eventId: string;
       </section>
 
       {alerte && (
-        <p key={alerte.n} ref={alerteRef} tabIndex={-1} role="alert" className="m-0 text-sm font-semibold text-danger-700 focus:outline-none" data-testid="form-builder-error">
+        <p key={alerte.n} ref={alerteRef} tabIndex={-1} role="alert" className="m-0 text-sm font-semibold text-alerte focus:outline-none" data-testid="form-builder-error">
           {alerte.texte}
         </p>
       )}
-      <div className="flex flex-wrap items-center gap-3 border-t border-loam-200 pt-5">
-        <label className="inline-flex min-h-11 cursor-pointer items-center gap-2 text-sm font-medium text-loam-700">
+      <div className="flex flex-wrap items-center gap-3 border-t border-encre/10 pt-5">
+        <label className="inline-flex min-h-11 cursor-pointer items-center gap-2 text-sm font-medium text-encre-douce">
           <input type="checkbox" checked={ouvert} onChange={(e) => setOuvert(e.target.checked)} className="h-5 w-5" data-testid="form-builder-enabled" />
           Inscriptions ouvertes au public
         </label>
@@ -534,9 +534,9 @@ function Editeur({ d, eventId, hubId }: { d: EditeurFormulaire; eventId: string;
 
 function ChampDeBase({ nom }: { nom: string }) {
   return (
-    <div className="rounded-2xl border border-dashed border-loam-200 bg-loam-50/50 px-4 py-3">
-      <span className="text-lg font-semibold text-loam-700">{nom}</span>
-      <span className="mt-0.5 block text-xs text-loam-600">Champ de base, toujours demandé</span>
+    <div className="rounded-2xl border border-dashed border-encre/10 bg-fond-vide/50 px-4 py-3">
+      <span className="text-lg font-semibold text-encre-douce">{nom}</span>
+      <span className="mt-0.5 block text-xs text-texte-discret">Champ de base, toujours demandé</span>
     </div>
   );
 }

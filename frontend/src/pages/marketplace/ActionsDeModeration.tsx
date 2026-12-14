@@ -9,7 +9,7 @@ import { useAlertText } from "../../lib/announce";
 // disparaître de la file une fois relue).
 
 const bouton =
-  "inline-flex min-h-11 items-center justify-center rounded-full px-4 text-sm font-bold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 aria-disabled:opacity-60";
+  "inline-flex min-h-11 items-center justify-center rounded-full px-4 text-sm font-bold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-prune aria-disabled:opacity-60";
 
 export function ActionsDeModeration({ id, validated, onFait }: { id: number; validated: boolean; onFait: (notice: string) => void }) {
   const moderer = useModerer(id);
@@ -77,11 +77,11 @@ export function ActionsDeModeration({ id, validated, onFait }: { id: number; val
   };
 
   return (
-    <div className="flex flex-col gap-3 rounded-2xl border border-loam-900/10 bg-loam-50/60 p-4" data-testid="marketplace-moderation">
-      <p className="m-0 text-xs font-bold uppercase tracking-wide text-loam-600">Modération</p>
+    <div className="flex flex-col gap-3 rounded-2xl border border-encre/10 bg-fond-vide/60 p-4" data-testid="marketplace-moderation">
+      <p className="m-0 text-xs font-bold uppercase tracking-wide text-texte-discret">Modération</p>
       <div className="flex flex-wrap items-center gap-2">
         {!validated && (
-          <button type="button" aria-disabled={moderer.isPending || undefined} onClick={() => void valider()} className={`${bouton} bg-brand-600 text-white hover:bg-brand-700`} data-testid="marketplace-approve">
+          <button type="button" aria-disabled={moderer.isPending || undefined} onClick={() => void valider()} className={`${bouton} bg-encre text-white hover:bg-encre-douce`} data-testid="marketplace-approve">
             {moderer.isPending && !ouvert ? "Validation…" : "Valider l'annonce"}
           </button>
         )}
@@ -93,7 +93,7 @@ export function ActionsDeModeration({ id, validated, onFait }: { id: number; val
             setOuvert((o) => !o);
             setAlerte(null);
           }}
-          className={`${bouton} border border-loam-900/15 bg-white text-loam-800`}
+          className={`${bouton} border border-encre/14 bg-white text-encre`}
           data-testid="marketplace-withdraw"
         >
           Retirer l'annonce
@@ -108,7 +108,7 @@ export function ActionsDeModeration({ id, validated, onFait }: { id: number; val
             void envoyer();
           }}
         >
-          <label htmlFor={idMotif} className="text-sm text-loam-800">
+          <label htmlFor={idMotif} className="text-sm text-encre">
             Le motif, envoyé à l'auteur
           </label>
           <textarea
@@ -121,11 +121,11 @@ export function ActionsDeModeration({ id, validated, onFait }: { id: number; val
             placeholder="Ex. Un cours de djembé n'a pas de lien avec la forêt comestible."
             aria-invalid={champEnErreur || undefined}
             aria-describedby={alerte && alerteDuRetrait ? idErreur : undefined}
-            className="block w-full rounded-xl border border-loam-200 bg-white px-3 py-2 text-loam-900 focus-visible:outline-2 focus-visible:outline-brand-600 aria-[invalid=true]:border-danger-700"
+            className="block w-full rounded-xl border border-encre/10 bg-white px-3 py-2 text-encre focus-visible:outline-2 focus-visible:outline-prune aria-[invalid=true]:border-alerte"
             data-testid="marketplace-withdrawal-reason-input"
           />
           <div className="flex flex-wrap gap-2">
-            <button type="submit" aria-disabled={moderer.isPending || undefined} className={`${bouton} border border-danger-700 bg-white text-danger-700`} data-testid="marketplace-withdraw-submit">
+            <button type="submit" aria-disabled={moderer.isPending || undefined} className={`${bouton} border-2 border-alerte bg-white text-alerte`} data-testid="marketplace-withdraw-submit">
               {moderer.isPending ? "Retrait…" : "Retirer et prévenir l'auteur"}
             </button>
             <button
@@ -136,7 +136,7 @@ export function ActionsDeModeration({ id, validated, onFait }: { id: number; val
                 setAlerte(null);
                 setRendreLeFocus((n) => n + 1);
               }}
-              className={`${bouton} text-loam-700`}
+              className={`${bouton} text-encre-douce`}
             >
               Annuler
             </button>
@@ -144,7 +144,7 @@ export function ActionsDeModeration({ id, validated, onFait }: { id: number; val
         </form>
       )}
       {alerte && (
-        <p key={cleAlerte} id={idErreur} ref={erreur} tabIndex={-1} role="alert" className="m-0 text-sm font-semibold text-danger-700 focus:outline-none">
+        <p key={cleAlerte} id={idErreur} ref={erreur} tabIndex={-1} role="alert" className="m-0 text-sm font-semibold text-alerte focus:outline-none">
           {alerte}
         </p>
       )}

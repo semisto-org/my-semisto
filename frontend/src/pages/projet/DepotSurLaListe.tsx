@@ -84,7 +84,7 @@ export function DepotSurLaListe({
   return (
     <div
       data-testid="depot-liste"
-      className={`relative flex flex-col gap-3 rounded-xl ${survol ? "outline-2 outline-dashed outline-offset-4 outline-brand-600" : ""}`}
+      className={`relative flex flex-col gap-3 rounded-xl ${survol ? "outline-2 outline-dashed outline-offset-4 outline-prune" : ""}`}
       onDragEnter={(e) => {
         if (!porteDesFichiers(e)) return;
         profondeur.current += 1;
@@ -109,13 +109,13 @@ export function DepotSurLaListe({
       }}
     >
       {survol && (
-        <p aria-hidden="true" className="pointer-events-none absolute inset-0 z-20 m-0 flex items-center justify-center rounded-xl bg-brand-50/90 text-center text-base font-bold text-brand-800">
+        <p aria-hidden="true" className="pointer-events-none absolute inset-0 z-20 m-0 flex items-center justify-center rounded-xl bg-tuile-lavande/90 text-center text-base font-bold text-encre">
           Dépose les fichiers pour les envoyer dans ce dossier
         </p>
       )}
       {children}
       {occupe && (
-        <ul aria-label="Envoi en cours" className="m-0 flex list-none flex-col gap-1 p-0 text-sm text-loam-700">
+        <ul aria-label="Envoi en cours" className="m-0 flex list-none flex-col gap-1 p-0 text-sm text-encre-douce">
           {noms.map((nom, i) => (
             <li key={`${nom}-${i}`} className="flex flex-wrap items-center gap-2">
               <span className="min-w-0 [overflow-wrap:anywhere]">{nom}</span>
@@ -125,7 +125,7 @@ export function DepotSurLaListe({
         </ul>
       )}
       {alerte && (
-        <p key={nAlerte} role="alert" className="m-0 text-sm font-bold text-red-700">
+        <p key={nAlerte} role="alert" className="m-0 text-sm font-bold text-alerte">
           {alerte}
         </p>
       )}

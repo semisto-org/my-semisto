@@ -26,7 +26,7 @@ export function DocumentsAcademy() {
       echec="Impossible de charger les documents."
       actions={(d) =>
         d.projet && d.racine_id ? (
-          <Lien url={`/app/projets/${d.projet.id}/documents${dossierId ? `/${dossierId}` : ""}`} className={`${bouton} border border-loam-900/20 text-loam-900`}>
+          <Lien url={`/app/projets/${d.projet.id}/documents${dossierId ? `/${dossierId}` : ""}`} className={`${bouton} border border-encre/20 text-encre`}>
             Ouvrir dans le projet
           </Lien>
         ) : null
@@ -35,8 +35,8 @@ export function DocumentsAcademy() {
       {(d) =>
         d.absence || !d.projet ? (
           <div className={`${carte} p-6`}>
-            <h2 className="m-0 text-xl font-black text-brand-800 [overflow-wrap:anywhere]">{d.absence?.titre}</h2>
-            {d.absence && <p className="mb-0 mt-2 text-loam-700">{d.absence.texte}</p>}
+            <h2 className="m-0 text-xl font-black text-encre [overflow-wrap:anywhere]">{d.absence?.titre}</h2>
+            {d.absence && <p className="mb-0 mt-2 text-encre-douce">{d.absence.texte}</p>}
           </div>
         ) : (
           <CoffreDuPole d={d} projetId={d.projet.id} />
@@ -58,7 +58,7 @@ function CoffreDuPole({ d, projetId }: { d: Donnees; projetId: number }) {
 
   if (aCreer && !creer.isError && !creer.isSuccess) {
     return (
-      <p role="status" className="m-0 text-loam-700">
+      <p role="status" className="m-0 text-encre-douce">
         Chargement des documents…
       </p>
     );
@@ -70,7 +70,7 @@ function CoffreDuPole({ d, projetId }: { d: Donnees; projetId: number }) {
       enTete={null}
       avis={(id) =>
         id === d.dossier_formateurs_id ? (
-          <p className="m-0 rounded-lg border border-loam-200 bg-loam-50 px-4 py-3 text-sm text-loam-700">{d.avis_formateurs}</p>
+          <p className="m-0 rounded-lg border border-encre/10 bg-fond-vide px-4 py-3 text-sm text-encre-douce">{d.avis_formateurs}</p>
         ) : null
       }
     />

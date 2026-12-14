@@ -156,11 +156,11 @@ function Contenu({ bareme: b }: { bareme: DonneesBareme }) {
           </button>
         )}
       </div>
-      <p role="status" className="m-0 text-sm text-success-700 empty:hidden">
+      <p role="status" className="m-0 text-sm text-ton-succes empty:hidden">
         {annonce}
       </p>
       {refus && (
-        <p id={`${titreId}-erreur`} ref={alerte} role="alert" tabIndex={-1} className="m-0 text-sm font-bold text-danger-700 focus:outline-none">
+        <p id={`${titreId}-erreur`} ref={alerte} role="alert" tabIndex={-1} className="m-0 text-sm font-bold text-alerte focus:outline-none">
           {refus.message}
         </p>
       )}
@@ -179,24 +179,24 @@ function Contenu({ bareme: b }: { bareme: DonneesBareme }) {
       )}
 
       <section aria-labelledby={titreId} className={`${carte} flex min-w-0 flex-col gap-2 p-5`}>
-        <h2 id={titreId} ref={titre} tabIndex={-1} className="m-0 text-base font-black text-loam-900 focus:outline-none">
+        <h2 id={titreId} ref={titre} tabIndex={-1} className="m-0 text-base font-black text-encre focus:outline-none">
           Périodes tarifaires
         </h2>
         {b.lignes.length === 0 ? (
           <div data-testid="bareme-vide">
-            <h3 className="m-0 text-lg font-black text-loam-900">Aucune période tarifaire</h3>
-            <p className="mb-0 mt-1 text-loam-700">Ajoute une première période pour fixer le montant des cotisations.</p>
+            <h3 className="m-0 text-lg font-black text-encre">Aucune période tarifaire</h3>
+            <p className="mb-0 mt-1 text-encre-douce">Ajoute une première période pour fixer le montant des cotisations.</p>
           </div>
         ) : (
-          <ul ref={liste} className="m-0 flex list-none flex-col divide-y divide-loam-100 p-0" data-testid="periodes">
+          <ul ref={liste} className="m-0 flex list-none flex-col divide-y divide-encre/7 p-0" data-testid="periodes">
             {b.lignes.map((l, rang) => (
               <li key={l.id} className="flex min-w-0 flex-col gap-2 py-3" data-testid="periode">
                 <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
-                  <span className="rounded-full bg-loam-100 px-2 py-0.5 text-xs font-bold text-loam-700">{l.type.libelle}</span>
-                  <span className="font-bold tabular-nums text-loam-900">{euros(l.montant_cents)} par an</span>
-                  <span className="text-sm text-loam-700">{l.au ? `du ${jour(l.du)} au ${jour(l.au)}` : `à partir du ${jour(l.du)}, sans échéance`}</span>
-                  {multi && l.structure && <span className="text-sm text-loam-600">{l.structure}</span>}
-                  {l.commencee && <span className="text-xs text-loam-600">Commencée : ne se supprime plus</span>}
+                  <span className="rounded-full bg-tuile-lavande px-2 py-0.5 text-xs font-bold text-encre-douce">{l.type.libelle}</span>
+                  <span className="font-bold tabular-nums text-encre">{euros(l.montant_cents)} par an</span>
+                  <span className="text-sm text-encre-douce">{l.au ? `du ${jour(l.du)} au ${jour(l.au)}` : `à partir du ${jour(l.du)}, sans échéance`}</span>
+                  {multi && l.structure && <span className="text-sm text-texte-discret">{l.structure}</span>}
+                  {l.commencee && <span className="text-xs text-texte-discret">Commencée : ne se supprime plus</span>}
                   {b.admin && !l.commencee && aSupprimer !== l.id && (
                     <button
                       id={`${titreId}-supprimer-${l.id}`}
@@ -233,8 +233,8 @@ function ConfirmerSuppression({ nom, envoi, onConfirmer, onAnnuler }: { nom: str
   const ref = useRef<HTMLButtonElement>(null);
   useEffect(() => ref.current?.focus(), []);
   return (
-    <div role="group" aria-label={`Supprimer ${nom}`} className="flex flex-col gap-2 rounded-xl border border-loam-200 bg-loam-50/60 p-3">
-      <p className="m-0 text-sm text-loam-700">Supprimer cette période tarifaire ?</p>
+    <div role="group" aria-label={`Supprimer ${nom}`} className="flex flex-col gap-2 rounded-xl border border-encre/10 bg-fond-vide/60 p-3">
+      <p className="m-0 text-sm text-encre-douce">Supprimer cette période tarifaire ?</p>
       <div className="flex flex-wrap gap-2">
         <button ref={ref} type="button" aria-disabled={envoi || undefined} onClick={() => !envoi && onConfirmer()} className={`${bouton} bg-encre text-white aria-disabled:opacity-60`}>
           {envoi ? "Suppression…" : "Supprimer la période"}
@@ -288,11 +288,11 @@ function FormPeriode({
       }}
       className={`${carte} flex min-w-0 flex-col gap-3 p-5`}
     >
-      <h2 className="m-0 text-base font-black text-loam-900">Nouvelle période tarifaire</h2>
+      <h2 className="m-0 text-base font-black text-encre">Nouvelle période tarifaire</h2>
       <div className="grid min-w-0 gap-3 sm:grid-cols-2">
         <label className={etiquette}>
           Type d'adhésion
-          <select value={p.membership_type} onChange={poser("membership_type")} className={`${champ} border-loam-200`} {...fautif("membership_type")}>
+          <select value={p.membership_type} onChange={poser("membership_type")} className={`${champ} border-filet-champ`} {...fautif("membership_type")}>
             {b.options.types.map((o) => (
               <option key={o.cle} value={o.cle}>
                 {o.libelle}
@@ -303,7 +303,7 @@ function FormPeriode({
         {multi && (
           <label className={etiquette}>
             Structure
-            <select value={p.structure_id} onChange={poser("structure_id")} className={`${champ} border-loam-200`} {...fautif("structure")}>
+            <select value={p.structure_id} onChange={poser("structure_id")} className={`${champ} border-filet-champ`} {...fautif("structure")}>
               {b.options.structures.map((o) => (
                 <option key={o.cle} value={o.cle}>
                   {o.libelle}
@@ -322,22 +322,22 @@ function FormPeriode({
               required
               value={p.amount_euros}
               onChange={poser("amount_euros")}
-              className={`${champ} border-loam-200 tabular-nums`}
+              className={`${champ} border-filet-champ tabular-nums`}
               {...fautif("amount")}
               aria-describedby={fautif("amount")["aria-describedby"] ? `${erreur!.id} ${idAide}` : idAide}
             />
           </label>
-          <span id={idAide} className="text-xs text-loam-600">
+          <span id={idAide} className="text-xs text-texte-discret">
             Par exemple 20 ou 20,50.
           </span>
         </div>
         <label className={etiquette}>
           Valable du
-          <input type="date" required value={p.valid_from} onChange={poser("valid_from")} className={`${champ} border-loam-200`} {...fautif("valid_from")} />
+          <input type="date" required value={p.valid_from} onChange={poser("valid_from")} className={`${champ} border-filet-champ`} {...fautif("valid_from")} />
         </label>
         <label className={etiquette}>
           Valable jusqu'au (facultatif)
-          <input type="date" value={p.valid_until} onChange={poser("valid_until")} className={`${champ} border-loam-200`} {...fautif("valid_until")} />
+          <input type="date" value={p.valid_until} onChange={poser("valid_until")} className={`${champ} border-filet-champ`} {...fautif("valid_until")} />
         </label>
       </div>
       <div className="flex flex-wrap gap-2">

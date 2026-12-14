@@ -29,13 +29,13 @@ export function Lieux() {
           >
             {d.lieux.map((l) => (
               <tr key={l.id} className={ligneTableau} data-testid="lieu">
-                <td className="px-3 py-2 align-top font-bold text-loam-900">{l.nom}</td>
+                <td className="px-3 py-2 align-top font-bold text-encre">{l.nom}</td>
                 <CelluleProchaine prochaine={l.prochaine} testId="lieu-prochaine" />
-                <td className="whitespace-nowrap px-3 py-2 align-top text-xs text-loam-700" data-testid="lieu-sessions">
+                <td className="whitespace-nowrap px-3 py-2 align-top text-xs text-encre-douce" data-testid="lieu-sessions">
                   {decompte(l.a_venir, l.passees)}
                 </td>
                 <td className="px-3 py-2 text-right align-top text-xs">
-                  <Lien url={l.fiche_url} className={`inline-flex min-h-11 items-center text-loam-700 underline-offset-2 hover:underline ${focus}`}>
+                  <Lien url={l.fiche_url} className={`inline-flex min-h-11 items-center text-encre-douce underline-offset-2 hover:underline ${focus}`}>
                     Fiche du lieu<span className="sr-only"> {l.nom}</span>
                   </Lien>
                 </td>

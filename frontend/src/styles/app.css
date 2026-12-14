@@ -7,6 +7,8 @@
 /* Lato, auto-hébergée (licence OFL, styles/fonts). */
 @font-face { font-family: "Lato"; font-weight: 400; font-style: normal; font-display: swap; src: url("./fonts/lato-normal.woff2") format("woff2"); }
 @font-face { font-family: "Lato"; font-weight: 700; font-style: normal; font-display: swap; src: url("./fonts/lato-bold.woff2") format("woff2"); }
+/* 900 : les titres des maquettes v2 (h1 44, h2 19, h3 17, chiffres clés). Sous-ensemble latin de Google Fonts, celui que chargent les maquettes. */
+@font-face { font-family: "Lato"; font-weight: 900; font-style: normal; font-display: swap; src: url("./fonts/lato-black.woff2") format("woff2"); }
 
 /* Jetons du Semisto Design System (docs/design-tokens.json). */
 @theme static {
@@ -33,18 +35,23 @@
   --color-plum-ink:  #3c3956;
   --color-plum-soft: #9189b8;
 
-  /* Neutral — Loam (remplace stone) */
+  /* Neutral: Loam, the legacy ramp still written by ~360 React screens. Its text steps (400 and up) point to the
+     ink family of Humus & Prune (DESIGN.md, "Anciens jetons": loam text becomes encre, encre-douce or
+     texte-discret), darkest last; every pairing stays above the WCAG AA level it met with the brown (400 keeps its
+     luminance, the darker steps lose some contrast but stay far above 4.5:1). Borders written as loam-900/10 become
+     ink at 10 %. The warm surface steps (50 to 300) stay with the canevas. Rails views and e-mails keep their own
+     brown ramp in app/assets/tailwind/application.css. */
   --color-loam-50:  #f7f5f2;
   --color-loam-100: #ede9e3;
   --color-loam-200: #dbd3c9;
   --color-loam-300: #c3b8aa;
-  --color-loam-400: #6e6355;
-  --color-loam-500: #554c3f;
-  --color-loam-600: #423a30;
-  --color-loam-700: #332d25;
-  --color-loam-800: #262119;
-  --color-loam-900: #1b1712;
-  --color-loam-950: #12100c;
+  --color-loam-400: #65627a;
+  --color-loam-500: #534f6b;
+  --color-loam-600: #45415f;
+  --color-loam-700: #3c3956;
+  --color-loam-800: #312e4a;
+  --color-loam-900: #2b2840;
+  --color-loam-950: #1d1b2c;
 
   /* Accent — Feuille (vert forêt pour success et pôle design) */
   --color-feuille-50:  #f0f5f0;
@@ -92,6 +99,7 @@
   --color-danger-50:  #fdf2f0;
   --color-danger-100: #fae0db;
   --color-danger-500: #c03c28;
+  --color-danger-600: #a8321f;
   --color-danger-700: #7a2518;
 
   /* Radii */
@@ -136,12 +144,114 @@
 
   --color-encre: #2b2840;
   --color-canevas: #f6f2ea;
+
+  /* Maquettes v2 (DESIGN.md) : les jetons du guide de style. Une couleur, un rôle.
+     Anciens noms à ne plus écrire dans un nouveau code (table dans DESIGN.md,
+     « Anciens jetons ») : plum, brand-*, canvas, loam-*, success-*, danger-*,
+     pole-design/academy/nursery/heroes sans suffixe, feuille-*. */
+  --color-prune: #5b5781;
+  --color-surface: #ffffff;
+  --color-texte-sur-encre: #cfcbe0;
+  --color-piste-switch: #d9d6e4;
+  --color-point-miel: #e8b93a;
+  --color-halo-lilas: #efe4f3;
+  --color-halo-peche: #f6e6d6;
+  --color-encre-editoriale: #2f4a33;
+  --radius-icone: 8px;
+  --radius-vide: 18px;
+  --radius-pilule: 999px;
+  --spacing-page-x: 56px;
+  --spacing-page-haut: 32px;
+  --spacing-sections: 26px;
+  --spacing-carte-x: 22px;
+  --spacing-carte-y: 20px;
+  --spacing-reserve-bas: 110px;
+  --container-page: 1180px;
+  --color-encre-douce: #3c3956;
+  --color-texte-discret: #6b6880;
+  --color-bourgeon: #dfe8b8;
+  --color-filet-champ: #8a879c;
+  --color-vert-action: #3d7d42;
+  --color-vert-action-fort: #264f2b;
+  --color-tuile-lavande: #e6e3f3;
+  --color-tuile-ble: #fbe9b7;
+  --color-tuile-rose: #f6d9d6;
+  --color-tuile-pousse: #e2ebc9;
+  /* The « Hier » tag of a late task on the home page (Bénévole mockup). */
+  --color-tag-retard: #f3b58a;
+  /* The warm card of « Ma journée » (Mes tâches mockup). */
+  --color-carte-journee: #fffaf0;
+  /* Agenda mockups: school-holiday band and weekend cells. */
+  --color-bande-conge: #f1ece2;
+  --color-case-weekend: #fdfcf8;
+  --color-terre: #efe2cf;
+  --color-ton-succes: #264f2b;
+  --color-ton-attention: #6b4f00;
+  --color-ton-erreur: #8a1f1d;
+  --color-alerte: #b01a19;
+  --color-survol-liste: #f3f1fa;
+  --color-fond-vide: #fbf9f4;
+  --radius-carte: 22px;
+  --radius-champ: 12px;
+  --radius-menu: 14px;
+  --shadow-carte-douce: 0 1px 2px rgba(43, 40, 64, 0.05), 0 8px 24px rgba(43, 40, 64, 0.06);
+  --shadow-menu: 0 12px 30px rgba(43, 40, 64, 0.16), 0 0 0 1px rgba(43, 40, 64, 0.08);
+  --shadow-toast: 0 12px 30px rgba(0, 0, 0, 0.2);
+  --shadow-infobulle: 0 4px 12px rgba(43, 40, 64, 0.2);
+  --radius-ligne: 9px;
+  --color-squelette: #efedf5;
+  --color-squelette-clair: #f7f6fa;
+  /* Les couleurs de personne (Avatar) : toutes portent le blanc à 4,5:1 au moins. */
+  --color-avatar-1: #5b5781;
+  --color-avatar-2: #234766;
+  --color-avatar-3: #2f6b4f;
+  --color-avatar-4: #b01a19;
+  --color-avatar-5: #7a7a2a;
+  --color-avatar-6: #8a5a14;
+  --color-avatar-7: #2b2840;
+  /* Les tailles des rôles de DESIGN.md (la hauteur de ligne reste au composant). */
+  --text-sur-titre: 11px;
+  --text-compteur: 10.5px;
+  --text-pastille: 12px;
+  --text-libelle: 12.5px;
+  --text-secondaire: 13px;
+  --text-bouton: 13.5px;
+  --text-courant: 14px;
+  --text-h3-carte: 17px;
+  --text-chiffre-sombre: 28px;
+  --text-chiffre: 30px;
+  --text-h1: 44px;
+  --text-h1-mobile: 18px;
+  --text-h2: 19px;
+  --text-corps: 15px;
+  --text-editorial: 30px;
+  --color-texte-rail: #d9d7e6;
+  --shadow-rail: 0 18px 40px rgba(43, 40, 64, 0.35);
+  --shadow-rail-actif: 0 6px 16px rgba(0, 0, 0, 0.25);
+  /* My Bar (DESIGN.md, « Elevation & Depth »): the floating ink pill, and its panels above it. */
+  --shadow-my-bar: 0 14px 36px rgba(43, 40, 64, 0.32);
+  --shadow-my-bar-panel: 0 24px 60px rgba(43, 40, 64, 0.3), 0 0 0 1px rgba(43, 40, 64, 0.06);
+  /* Tiroir (DESIGN.md): the side panel that slides from the right, and its width on a large screen. */
+  --shadow-tiroir: 0 24px 60px rgba(43, 40, 64, 0.3), 0 0 0 1px rgba(43, 40, 64, 0.06);
+  --container-tiroir: 34rem;
+  /* The letter spacing of the sur-titre (DESIGN.md, typography). */
+  --tracking-sur-titre: 0.12em;
+  --font-editorial: "EB Garamond", Georgia, "Times New Roman", serif;
 }
+
+/* Sur fond encre (carte sombre, toast, rail, My Bar), l'anneau de focus passe
+   au bourgeon : le prune n'y fait que 2,1:1 (DESIGN.md, « États communs »). */
+.sur-encre :focus-visible { outline-color: var(--color-bourgeon) !important; }
 
 html, body, #root { height: 100%; }
 body {
   margin: 0;
-  background: var(--color-canevas);
+  /* The two canvas halos of the mockups, lilac top right and peach top left. */
+  background:
+    radial-gradient(1200px 600px at 85% -10%, var(--color-halo-lilas) 0%, transparent 60%),
+    radial-gradient(900px 500px at 30% 0%, var(--color-halo-peche) 0%, transparent 55%),
+    var(--color-canevas);
+  background-repeat: no-repeat;
   color: var(--color-encre);
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
@@ -153,8 +263,54 @@ body {
   html { scroll-padding-bottom: calc(6rem + env(safe-area-inset-bottom)); }
 }
 
+/* WCAG 2.4.11: from md up, the floating My Bar never hides the element that
+   receives focus; the same height as the reserve under <main>. */
+@media (width >= 48rem) {
+  html { scroll-padding-bottom: var(--spacing-reserve-bas); }
+}
+
 /* WCAG 2.4.11 : à partir de md, le bandeau de prise d'identité colle en haut
    de l'écran ; l'élément qui reçoit le focus ne passe jamais dessous. */
 @media (width >= 48rem) {
   html:has([data-testid="prise-identite-bandeau"]) { scroll-padding-top: 5rem; }
+}
+
+/* EB Garamond, police éditoriale (OFL), la seule graisse auto-hébergée. */
+@font-face {
+  font-family: "EB Garamond";
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url("../../../app/assets/fonts/eb-garamond/eb-garamond-500.woff2") format("woff2");
+}
+
+/* AgendaEvent (DESIGN.md, « Agenda »): the pole's tint and a thin outline in its strong colour, set by the component
+   as --teinte and --contour. `ongoing`: a green ring that breathes two cycles of 2.4 s, then stays; no breathing
+   under prefers-reduced-motion. `past`: tint and outline fade, never the text. `cancelled`: a plain background with
+   hatching, the title kept on the surface. */
+.agenda-evenement {
+  background: var(--teinte);
+  box-shadow: inset 0 0 0 1px var(--contour);
+}
+.agenda-evenement:hover { background: color-mix(in srgb, var(--teinte) 80%, var(--contour)); }
+.agenda-evenement[data-past] {
+  background: color-mix(in srgb, var(--teinte) 50%, var(--color-surface));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--contour) 45%, var(--color-surface));
+}
+.agenda-evenement[data-cancelled] {
+  background:
+    repeating-linear-gradient(135deg, color-mix(in srgb, var(--contour) 16%, transparent) 0 0.25rem, transparent 0.25rem 0.5rem),
+    var(--color-surface);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--contour) 45%, var(--color-surface));
+}
+.agenda-evenement[data-cancelled] [data-agenda-titre] { background: var(--color-surface); }
+.agenda-evenement[data-ongoing] {
+  box-shadow: inset 0 0 0 1px var(--contour), 0 0 0 2px var(--color-surface), 0 0 0 4px var(--color-vert-action);
+  animation: agenda-respire 2.4s ease-in-out 2;
+}
+@keyframes agenda-respire {
+  50% { box-shadow: inset 0 0 0 1px var(--contour), 0 0 0 2px var(--color-surface), 0 0 0 7px color-mix(in srgb, var(--color-vert-action) 35%, transparent); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .agenda-evenement[data-ongoing] { animation: none; }
 }

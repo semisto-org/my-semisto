@@ -97,14 +97,14 @@ export function ChampsDuLien({
           className={champ}
         />
         {erreurAdresse && (
-          <p key={cle} id={`${ids}-url-erreur`} role="alert" className="m-0 text-sm font-bold text-red-700">
+          <p key={cle} id={`${ids}-url-erreur`} role="alert" className="m-0 text-sm font-bold text-alerte">
             {erreurAdresse}
           </p>
         )}
       </div>
       <div className="flex flex-col gap-1">
         <label htmlFor={`${ids}-titre`} className={etiquette}>
-          Titre <span className="font-normal text-loam-600">(facultatif : l'adresse sinon)</span>
+          Titre <span className="font-normal text-texte-discret">(facultatif : l'adresse sinon)</span>
         </label>
         <input id={`${ids}-titre`} type="text" value={valeurs.title} onChange={(e) => changer({ title: e.target.value })} readOnly={occupe} className={champ} />
       </div>
@@ -136,7 +136,7 @@ export function ChampsDuLien({
       {notes ? (
         <Corps ids={ids} editeur={notes.editeur} initial={notes.initial} libelle="Notes" televerser={televerser} />
       ) : (
-        <p className="m-0 rounded-xl border border-loam-200 bg-loam-50 px-4 py-3 text-sm text-loam-700">
+        <p className="m-0 rounded-xl border border-encre/10 bg-fond-vide px-4 py-3 text-sm text-encre-douce">
           Les notes de ce lien portent un élément que cet éditeur ne sait pas garder (une vidéo ou un cadre intégré) : elles restent telles quelles.
         </p>
       )}
@@ -262,7 +262,7 @@ function Formulaire({ projetId, retour, composeur }: { projetId: number; retour:
       />
       <div className="flex flex-col gap-3">
         <div className="flex flex-wrap items-center gap-3">
-          <button type="submit" aria-disabled={occupe || undefined} className={`${bouton} bg-brand-600 text-white aria-disabled:opacity-60`}>
+          <button type="submit" aria-disabled={occupe || undefined} className={`${bouton} bg-encre text-white aria-disabled:opacity-60`}>
             {occupe ? "Ajout…" : "Ajouter le lien"}
           </button>
           <Link to={retour} className={lienDiscret}>
@@ -270,7 +270,7 @@ function Formulaire({ projetId, retour, composeur }: { projetId: number; retour:
           </Link>
         </div>
         {alerte && (
-          <p key={nAlerte} role="alert" className="m-0 text-sm font-bold text-red-700">
+          <p key={nAlerte} role="alert" className="m-0 text-sm font-bold text-alerte">
             {alerte}
           </p>
         )}

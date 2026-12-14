@@ -21,6 +21,7 @@ const BASE: MeetingPage = {
   title: "Réunion d'équipe : novembre",
   url_v1: "/schedule_entries/40",
   project: { id: 11, name: "Coordination", url: "/app/projets/11" },
+  training_location: null,
   when_label: null, location: "Salle du verger", video_url: null, meeting_link_offer: { available: true }, meet_presence: false, notes_html: null, cancelled: null,
   meeting_mode: true,
   can_organize: false,
@@ -105,7 +106,8 @@ describe("The Google Meet link", () => {
     const rejoindre = await screen.findByRole("link", { name: /Rejoindre/ });
     expect(rejoindre).toHaveAttribute("href", "https://meet.google.com/abc-defg-hij");
     await waitFor(() => expect(rejoindre).toHaveFocus());
-    expect(screen.getByTestId("meeting-announce")).toHaveTextContent("Lien Google Meet créé et posé dans le lieu.");
+    // The announcement can land a tick after the focus moves: wait for it rather than race it.
+    await waitFor(() => expect(screen.getByTestId("meeting-announce")).toHaveTextContent("Lien Google Meet créé et posé dans le lieu."));
     expect(screen.queryByRole("button", { name: "Obtenir un lien Google Meet" })).toBeNull();
     expect(posts).toEqual(["/recordings/40/meeting_link"]);
   });

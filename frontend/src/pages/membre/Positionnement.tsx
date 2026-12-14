@@ -14,9 +14,9 @@ import { alerteMembre, boutonPlein, carteMembre, lienRetour, Refus, titreH1 } fr
 // Ses phrases viennent de l'API (les clés i18n de la v1).
 
 const choixCarte =
-  "flex min-h-11 cursor-pointer items-start gap-2 rounded-xl border border-loam-900/15 px-3 py-2 text-sm text-loam-800 hover:border-brand-600 has-[:checked]:border-brand-600 has-[:checked]:bg-brand-50 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-brand-600";
-const legende = "p-0 text-sm font-bold text-loam-900";
-const erreurDeChamp = "m-0 text-sm font-bold text-red-700";
+  "flex min-h-11 cursor-pointer items-start gap-2 rounded-xl border border-encre/14 px-3 py-2 text-sm text-encre hover:border-prune has-[:checked]:border-prune has-[:checked]:bg-tuile-lavande has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-prune";
+const legende = "p-0 text-sm font-bold text-encre";
+const erreurDeChamp = "m-0 text-sm font-bold text-alerte";
 
 export function Positionnement() {
   const requete = usePositionnement();
@@ -36,14 +36,14 @@ export function Positionnement() {
         <h1 ref={h1} tabIndex={-1} className={titreH1}>
           Mon positionnement
         </h1>
-        {d && <p className="m-0 text-loam-700">{d.textes.intro}</p>}
+        {d && <p className="m-0 text-encre-douce">{d.textes.intro}</p>}
       </header>
       {d ? (
         <Questionnaire d={d} />
       ) : echec ? (
         <Refus requete={requete} quoi="ton positionnement" testId="positioning" />
       ) : (
-        <p role="status" className="m-0 text-loam-600">
+        <p role="status" className="m-0 text-texte-discret">
           Chargement…
         </p>
       )}
@@ -98,7 +98,7 @@ function Questionnaire({ d }: { d: Donnees }) {
   const radios = (nom: string, choix: Choix[], valeur: string | null, changer: (v: string) => void) =>
     choix.map((c) => (
       <label key={c.cle} className={choixCarte}>
-        <input type="radio" name={`${ids}-${nom}`} value={c.cle} checked={valeur === c.cle} onChange={() => changer(c.cle)} className="mt-1 size-4 flex-none accent-brand-600" data-testid={`positioning-${nom}-${c.cle}`} />
+        <input type="radio" name={`${ids}-${nom}`} value={c.cle} checked={valeur === c.cle} onChange={() => changer(c.cle)} className="mt-1 size-4 flex-none accent-prune" data-testid={`positioning-${nom}-${c.cle}`} />
         <span>{c.libelle}</span>
       </label>
     ));
@@ -137,7 +137,7 @@ function Questionnaire({ d }: { d: Donnees }) {
   return (
     <form noValidate onSubmit={envoyer} className={`${carteMembre} flex flex-col gap-7`} data-testid="positioning-form">
       {d.lecture_seule && (
-        <p className="m-0 rounded-xl bg-loam-50 px-4 py-3 text-sm text-loam-800" data-testid="positioning-prise">
+        <p className="m-0 rounded-xl bg-fond-vide px-4 py-3 text-sm text-encre" data-testid="positioning-prise">
           Tu regardes My Semisto à la place d'un membre : son positionnement se lit, il ne s'écrit qu'en son nom propre.
         </p>
       )}
@@ -154,7 +154,7 @@ function Questionnaire({ d }: { d: Donnees }) {
 
         <fieldset className="m-0 min-w-0 border-0 p-0" aria-describedby={erreurChantiers ? `${ids}-chantiers-aide ${ids}-chantiers-erreur` : `${ids}-chantiers-aide`}>
           <legend className={legende}>{t.chantiers_label}</legend>
-          <p id={`${ids}-chantiers-aide`} className="m-0 text-xs text-loam-600">
+          <p id={`${ids}-chantiers-aide`} className="m-0 text-xs text-texte-discret">
             {t.chantiers_hint}
           </p>
           <div className="mt-2 grid gap-2 sm:grid-cols-2">
@@ -167,7 +167,7 @@ function Questionnaire({ d }: { d: Donnees }) {
                   checked={chantiers.includes(c.cle)}
                   onChange={(e) => setChantiers((x) => (e.target.checked ? [...x, c.cle] : x.filter((k) => k !== c.cle)))}
                   aria-invalid={erreurChantiers ? true : undefined}
-                  className="mt-1 size-4 flex-none accent-brand-600"
+                  className="mt-1 size-4 flex-none accent-prune"
                   data-testid={`positioning-chantier-${c.cle}`}
                 />
                 <span>{c.libelle}</span>
@@ -200,9 +200,9 @@ function Questionnaire({ d }: { d: Donnees }) {
         {texte("contributions", t.contributions, { long: true, max: d.text_limit, placeholder: t.contributions_placeholder })}
         {texte("message", t.message, { long: true, max: d.text_limit })}
 
-        <div className="flex flex-wrap items-center gap-3 border-t border-loam-900/10 pt-5">
-          <label className="inline-flex min-h-11 cursor-pointer items-center gap-2 text-sm text-loam-800">
-            <input type="checkbox" checked={alertes} onChange={(e) => setAlertes(e.target.checked)} className="size-4 flex-none accent-brand-600" data-testid="positioning-alerts" />
+        <div className="flex flex-wrap items-center gap-3 border-t border-encre/10 pt-5">
+          <label className="inline-flex min-h-11 cursor-pointer items-center gap-2 text-sm text-encre">
+            <input type="checkbox" checked={alertes} onChange={(e) => setAlertes(e.target.checked)} className="size-4 flex-none accent-prune" data-testid="positioning-alerts" />
             {t.alerts}
           </label>
           {!d.lecture_seule && (

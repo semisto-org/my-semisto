@@ -1,0 +1,8 @@
+<% if sessions.any? %>
+<%= t("gift_vouchers.mailer.sessions_title") %>
+<% sessions.each do |s| %>
+- <%= l(s.first_day, format: :long) %> : <%= s.name %><%= " (#{s.url})" if s.url %>
+<% end %>
+<% else %>
+<%= t("gift_vouchers.mailer.sessions_none") %>
+<% end %>

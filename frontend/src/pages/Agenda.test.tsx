@@ -17,7 +17,7 @@ const ME = {
 const ev = (id: number, title: string, extra: Partial<Evenement> = {}): Evenement => ({
   id, title, starts_at: "2026-12-02T09:00:00Z", ends_at: "2026-12-02T11:00:00Z", all_day: false, location: "Les 4 Sources",
   cancelled: false, project: "Chantier participatif", project_id: 5, archived: false, hub_id: 1, pole: "transversal",
-  organizers: ["Julie Collin"], participants: 4, mine: false, organizes: false, openable: true, website_url: null, en_cours: false, ...extra,
+  organizers: ["Julie Collin"], participants: 4, people_count: 5, mine: false, organizes: false, openable: true, website_url: null, en_cours: false, ...extra,
 });
 
 const SEMAINE: Agenda = {
@@ -82,6 +82,7 @@ function renderPage(entree: string) {
       <RouterProvider router={router} />
     </QueryClientProvider>,
   );
+  return router;
 }
 
 describe("Agenda", () => {
@@ -136,6 +137,18 @@ describe("Agenda", () => {
     expect(await screen.findByText(/Congé d'hiver, du 4 au 6 décembre 2026/)).toBeInTheDocument();
     const vendredi = screen.getByRole("region", { name: "Vendredi 4 décembre" });
     expect(within(vendredi).getByText("Semisto Catalunya")).toBeInTheDocument();
+  });
+
+  it("« Agenda » on a hub page (?hub=) opens the agenda on that hub alone, and the others can be switched back on", async () => {
+    stub();
+    renderPage("/agenda?vue=semaine&date=2026-12-02&hub=1");
+    const hubs = await screen.findByRole("group", { name: "Hubs affichés" });
+    expect(within(hubs).getByRole("button", { name: "Semisto Wallonie" })).toHaveAttribute("aria-pressed", "true");
+    expect(within(hubs).getByRole("button", { name: "Semisto Catalunya" })).toHaveAttribute("aria-pressed", "false");
+    expect(screen.queryByText("Coordination Europe")).not.toBeInTheDocument();
+    expect(screen.getByTestId("agenda-filtre")).toHaveTextContent("Hubs : Semisto Wallonie");
+    fireEvent.click(within(hubs).getByRole("button", { name: "Semisto Catalunya" }));
+    expect(within(hubs).getByRole("button", { name: "Semisto Catalunya" })).toHaveAttribute("aria-pressed", "true");
   });
 
   it("la légende filtre par pôle et par hub, et dit que la vue est filtrée", async () => {
@@ -365,14 +378,21 @@ describe("Agenda", () => {
     expect(within(seul).getByRole("link", { name: /S'abonner/ }).getAttribute("href")).toContain("hub_id=1");
   });
 
-  it("sans réglage, l'Agenda s'ouvre sur le mois (comme la v1), la semaine se choisit", async () => {
-    const urls = stub({ ...SEMAINE, debut: "2026-11-30", fin: "2027-01-03" });
-    renderPage("/agenda?date=2026-12-15");
+  it("sans réglage, l'Agenda s'ouvre sur la semaine, le mois se choisit et s'écrit dans l'adresse", async () => {
+    const urls = stub({ ...SEMAINE, debut: "2026-12-14", fin: "2026-12-20" });
+    const router = renderPage("/agenda?date=2026-12-15");
+    expect(await screen.findByRole("heading", { level: 1, name: "14 au 20 décembre 2026" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Semaine" })).toHaveAttribute("aria-pressed", "true");
+    expect(urls.some((u) => u.includes("debut=2026-12-14&fin=2026-12-20"))).toBe(true);
+    fireEvent.click(screen.getByRole("button", { name: "Mois" }));
     expect(await screen.findByRole("heading", { level: 1, name: "Décembre 2026" })).toBeInTheDocument();
+    expect(router.state.location.search).toContain("vue=mois");
     expect(screen.getByRole("button", { name: "Mois" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("button", { name: "Semaine" })).toHaveAttribute("aria-pressed", "false");
     expect(urls.some((u) => u.includes("debut=2026-11-30&fin=2027-01-03"))).toBe(true);
     fireEvent.click(screen.getByRole("button", { name: "Semaine" }));
     expect(await screen.findByRole("heading", { level: 1, name: "14 au 20 décembre 2026" })).toBeInTheDocument();
+    expect(router.state.location.search).not.toContain("vue=");
   });
 
   it("le sélecteur de mois mène à un autre mois", async () => {
