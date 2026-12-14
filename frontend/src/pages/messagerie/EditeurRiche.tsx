@@ -762,11 +762,11 @@ export const EditeurRiche = forwardRef<EditeurHandle, Props>(function EditeurRic
                         lier();
                       }
                     }}
-                    className={`min-h-11 rounded-lg border border-encre/14 px-3 text-[15px] font-normal ${focus}`}
+                    className={`min-h-11 rounded-lg border border-filet-champ px-3 text-[15px] font-normal ${focus}`}
                   />
                 </label>
                 {lien.erreur && (
-                  <span role="alert" className="text-sm font-bold text-ton-attention">
+                  <span role="alert" className="text-sm font-bold text-alerte">
                     Cette adresse n'est pas un lien web.
                   </span>
                 )}
@@ -891,7 +891,7 @@ export const EditeurRiche = forwardRef<EditeurHandle, Props>(function EditeurRic
               fermetureListe.current = window.setTimeout(() => setRequete(null), 150);
             }}
             onPaste={coller}
-            className={`block ${hauteur ?? "max-h-48 min-h-11"} w-full overflow-y-auto rounded-lg border border-encre/14 bg-white px-3 py-2 text-[15px] text-encre [overflow-wrap:anywhere] [&_blockquote]:border-l-4 [&_blockquote]:border-encre/15 [&_blockquote]:pl-3 [&_h2]:text-lg [&_h2]:font-bold [&_h3]:font-bold [&_h4]:font-bold [&_a]:text-prune [&_a]:underline [&_ol]:list-decimal [&_ol]:pl-6 [&_pre]:whitespace-pre-wrap [&_pre]:rounded [&_pre]:bg-fond-vide [&_pre]:p-2 [&_ul]:list-disc [&_ul]:pl-6 ${avance ? NOTE : ""} ${focus}`}
+            className={`block ${hauteur ?? "max-h-48 min-h-11"} w-full overflow-y-auto rounded-lg border border-filet-champ bg-white px-3 py-2 text-[15px] text-encre [overflow-wrap:anywhere] [&_blockquote]:border-l-4 [&_blockquote]:border-encre/15 [&_blockquote]:pl-3 [&_h2]:text-lg [&_h2]:font-bold [&_h3]:font-bold [&_h4]:font-bold [&_a]:text-prune [&_a]:underline [&_ol]:list-decimal [&_ol]:pl-6 [&_pre]:whitespace-pre-wrap [&_pre]:rounded [&_pre]:bg-fond-vide [&_pre]:p-2 [&_ul]:list-disc [&_ul]:pl-6 ${avance ? NOTE : ""} ${focus}`}
           />
           {ouverte && (
             <ul

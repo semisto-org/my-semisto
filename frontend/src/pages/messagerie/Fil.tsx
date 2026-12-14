@@ -661,7 +661,7 @@ export function Fil({ hubId, userId, lieu, id, cible = null, panneau = null }: P
       ) : (
         <form onSubmit={envoyer} className="flex scroll-mb-28 flex-col gap-1">
           {alerte && (
-            <p role="alert" className="m-0 text-sm font-bold text-ton-attention">
+            <p role="alert" className="m-0 text-sm font-bold text-alerte">
               {alerte}
             </p>
           )}

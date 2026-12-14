@@ -145,7 +145,7 @@ export function LigneDuFil({ m, ecriture, occupe, actions, mentionnables, charge
               chargerMentionnables={chargerMentionnables}
             />
             {echec && (
-              <p role="alert" className="m-0 text-sm font-bold text-ton-attention">
+              <p role="alert" className="m-0 text-sm font-bold text-alerte">
                 Ta modification n'est pas enregistrée. Réessaie.
               </p>
             )}
@@ -428,7 +428,7 @@ function MenuDuMessage({ m, nom, ecriture, bouton, actions, modifier }: PropsMen
           </button>
         )}
         {m.destroyable && (
-          <button type="button" role="menuitem" onClick={choisir(actions.supprimer)} className={`${item} text-ton-attention`}>
+          <button type="button" role="menuitem" onClick={choisir(actions.supprimer)} className={`${item} text-alerte`}>
             Supprimer
           </button>
         )}

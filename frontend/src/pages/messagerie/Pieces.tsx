@@ -363,7 +363,7 @@ export function NoteDuComposer({ note }: { note: Note }) {
         </div>
       )}
       {note.message && (
-        <p role="alert" className="m-0 text-sm font-bold text-ton-attention">
+        <p role="alert" className="m-0 text-sm font-bold text-alerte">
           {note.message}
         </p>
       )}
@@ -426,7 +426,7 @@ export function PiecesDuComposer({ pj, note }: { pj: Pieces; note: Note }) {
                     <span className="block h-full bg-encre transition-[width]" style={{ width: `${Math.round(p.progres * 100)}%` }} />
                   </span>
                 ) : p.etat === "erreur" ? (
-                  <span className="block text-xs font-bold text-ton-attention">{p.erreur}</span>
+                  <span className="block text-xs font-bold text-alerte">{p.erreur}</span>
                 ) : (
                   <span className="block text-xs text-texte-discret">{tailleLisible(p.taille)}</span>
                 )}
@@ -690,7 +690,7 @@ export function FichiersDuMessage({ fichiers }: { fichiers: Fichier[] }) {
               aria-label={`Aperçu rapide de ${f.nom}`}
               className={`flex min-h-11 w-full max-w-sm items-center gap-3 rounded-lg border border-filet-champ bg-white px-3 py-2 text-left hover:border-prune/40 ${focus}`}
             >
-              <span aria-hidden="true" className="flex h-9 w-9 flex-none items-center justify-center rounded-md bg-ton-attention text-xs font-bold text-white">
+              <span aria-hidden="true" className="flex h-9 w-9 flex-none items-center justify-center rounded-md bg-encre-douce text-xs font-bold text-white">
                 PDF
               </span>
               <span className="min-w-0">

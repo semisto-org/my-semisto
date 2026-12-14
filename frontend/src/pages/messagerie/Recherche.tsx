@@ -157,7 +157,7 @@ function DialogueRecherche({
           {!mots || enRoute ? "" : n === 0 ? "Aucun message ne contient ces mots." : `${compte}.`}
         </p>
         {recherche.isError && (
-          <p role="alert" className="m-0 text-sm font-bold text-ton-attention">
+          <p role="alert" className="m-0 text-sm font-bold text-alerte">
             La recherche n'a pas abouti. Réessaie.
           </p>
         )}

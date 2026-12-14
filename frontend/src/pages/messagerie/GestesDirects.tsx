@@ -86,12 +86,12 @@ export function DialogueCouverture({ hubId, c, dire, fermer }: { hubId: number |
         {envoi ? "Envoi de l'image…" : ""}
       </p>
       {erreur && (
-        <p role="alert" className="m-0 text-sm font-bold text-ton-attention">
+        <p role="alert" className="m-0 text-sm font-bold text-alerte">
           {erreur}
         </p>
       )}
       {c.couverture && (
-        <button type="button" onClick={retirer} aria-disabled={occupe} className={`${bouton} text-ton-attention underline aria-disabled:opacity-60`}>
+        <button type="button" onClick={retirer} aria-disabled={occupe} className={`${bouton} text-alerte underline aria-disabled:opacity-60`}>
           Retirer la couverture
         </button>
       )}

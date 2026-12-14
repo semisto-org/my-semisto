@@ -398,7 +398,7 @@ function LienConversation({
         </span>
         {ecrivent.length > 0 && (
           <span title={phraseEcrit(ecrivent)} data-testid="ecrit-colonne" className="flex flex-none items-center">
-            <span aria-hidden="true" className="h-2 w-2 animate-pulse rounded-full bg-point-miel motion-reduce:animate-none" />
+            <span aria-hidden="true" className="h-2 w-2 animate-pulse rounded-full bg-point-miel ring-[1.5px] ring-encre motion-reduce:animate-none" />
             <span className="sr-only"> ({phraseEcrit(ecrivent)})</span>
           </span>
         )}

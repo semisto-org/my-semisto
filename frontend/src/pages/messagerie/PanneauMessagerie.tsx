@@ -162,7 +162,7 @@ export function EntreeMessagerie({ barre, className, actif, taille, label, onLig
           <span
             aria-hidden="true"
             data-testid="entree-ecrit"
-            className={`absolute -bottom-1 -right-1.5 h-2.5 w-2.5 animate-pulse rounded-full bg-point-miel ring-2 ${onLight ? "ring-white" : "ring-encre"} motion-reduce:animate-none`}
+            className={`absolute -bottom-1 -right-1.5 h-2.5 w-2.5 animate-pulse rounded-full bg-point-miel ring-2 ${onLight ? "ring-encre" : "ring-white"} motion-reduce:animate-none`}
           />
         )}
       </span>

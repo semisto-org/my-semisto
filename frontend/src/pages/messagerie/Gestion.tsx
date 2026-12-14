@@ -271,7 +271,7 @@ export function ChoixDePersonnes({
                 data-jeton={id}
                 onClick={() => retirer(id, i)}
                 aria-label={`Retirer ${nomDe(id)}`}
-                className={`inline-flex min-h-11 items-center gap-1 rounded-full bg-tuile-lavande px-3 text-sm font-bold text-encre hover:bg-tuile-lavande ${focus}`}
+                className={`inline-flex min-h-11 items-center gap-1 rounded-full bg-tuile-lavande px-3 text-sm font-bold text-encre hover:bg-encre/10 ${focus}`}
               >
                 {nomDe(id)}
                 <span aria-hidden="true">✕</span>
@@ -287,7 +287,7 @@ export function ChoixDePersonnes({
         {chargement || enRoute ? "" : motif ? `${visibles.length} personne${visibles.length > 1 ? "s" : ""} trouvée${visibles.length > 1 ? "s" : ""}.` : ""}
       </p>
       {requete.isError && (
-        <p role="alert" className="m-0 text-sm font-bold text-ton-attention">
+        <p role="alert" className="m-0 text-sm font-bold text-alerte">
           Impossible de charger les personnes.
         </p>
       )}
@@ -384,7 +384,7 @@ function DialogueNouveauDirect({ hubId, lien, fermer, retour }: { hubId: number 
           </label>
         )}
         {erreur && (
-          <p role="alert" className="m-0 text-sm font-bold text-ton-attention">
+          <p role="alert" className="m-0 text-sm font-bold text-alerte">
             {erreur}
           </p>
         )}
@@ -465,7 +465,7 @@ function DialogueNouveauCanal({ hubId, lien, fermer, retour }: { hubId: number |
       {projets.isPending ? (
         <p className="m-0 text-sm text-texte-discret">Chargement des projets…</p>
       ) : projets.isError ? (
-        <p role="alert" className="m-0 text-sm font-bold text-ton-attention">
+        <p role="alert" className="m-0 text-sm font-bold text-alerte">
           Impossible de charger les projets.
         </p>
       ) : liste.length === 0 || !projets.data?.offert ? (
@@ -506,7 +506,7 @@ function DialogueNouveauCanal({ hubId, lien, fermer, retour }: { hubId: number |
             />
           </label>
           {erreur && (
-            <p role="alert" className="m-0 text-sm font-bold text-ton-attention">
+            <p role="alert" className="m-0 text-sm font-bold text-alerte">
               {erreur}
             </p>
           )}
@@ -640,7 +640,7 @@ function MenuEnPortail({ etiquette, items }: { etiquette: string; items: Item[] 
                     declencheur.current?.focus();
                     it.agir();
                   }}
-                  className={`${classe} ${it.danger ? "text-ton-attention" : "text-encre"}`}
+                  className={`${classe} ${it.danger ? "text-alerte" : "text-encre"}`}
                 >
                   {it.libelle}
                 </button>
@@ -794,7 +794,7 @@ function DialogueRenommer({ hubId, c, dire, fermer }: { hubId: number | null; c:
         </label>
         <p className="m-0 text-sm text-texte-discret">Vide, la conversation prend le nom de ses participants.</p>
         {erreur && (
-          <p role="alert" className="m-0 text-sm font-bold text-ton-attention">
+          <p role="alert" className="m-0 text-sm font-bold text-alerte">
             {erreur}
           </p>
         )}
@@ -838,7 +838,7 @@ function DialogueRenommerCanal({ hubId, c, dire, fermer }: { hubId: number | nul
           <input value={nom} onChange={(e) => setNom(e.target.value)} maxLength={80} className={`${champ} font-normal`} />
         </label>
         {erreur && (
-          <p role="alert" className="m-0 text-sm font-bold text-ton-attention">
+          <p role="alert" className="m-0 text-sm font-bold text-alerte">
             {erreur}
           </p>
         )}
@@ -892,7 +892,7 @@ function DialogueAjouter({ hubId, c, dire, fermer }: { hubId: number | null; c: 
           unSeul
         />
         {erreur && (
-          <p role="alert" className="m-0 text-sm font-bold text-ton-attention">
+          <p role="alert" className="m-0 text-sm font-bold text-alerte">
             {erreur}
           </p>
         )}

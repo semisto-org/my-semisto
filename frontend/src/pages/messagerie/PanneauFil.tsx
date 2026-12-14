@@ -421,7 +421,7 @@ export function PanneauFil({ hubId, userId, lieu, id, racine, cible = null }: Pr
       ) : (
         <form onSubmit={envoyer} className="flex flex-col gap-1 border-t border-encre/10 px-3 py-2">
           {alerte && (
-            <p role="alert" className="m-0 text-sm font-bold text-ton-attention">
+            <p role="alert" className="m-0 text-sm font-bold text-alerte">
               {alerte}
             </p>
           )}
