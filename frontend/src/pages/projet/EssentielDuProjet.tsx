@@ -43,7 +43,7 @@ export function EssentielDuProjet() {
   const base = `/projets/${projetId}/activite`;
 
   return (
-    <div className="flex max-w-[1120px] flex-col gap-6 pb-10">
+    <div className="flex max-w-[1008px] flex-col gap-6 pb-10">
       <EnTeteActivite premiere={donnees} titre={titre} />
 
       {introuvable ? (
