@@ -19,7 +19,7 @@ import "../../styles/herbier.css";
 const focus = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600";
 const carte = "rounded-2xl border border-loam-900/10 bg-white";
 const serif = "font-[family-name:var(--font-display)] font-medium text-brand-800";
-const bouton = `inline-flex min-h-11 items-center rounded-lg bg-brand-700 px-4 text-sm font-semibold text-white no-underline hover:bg-brand-800 ${focus}`;
+const bouton = `inline-flex min-h-11 items-center rounded-full bg-encre px-4 text-sm font-semibold text-white no-underline hover:bg-encre-douce ${focus}`;
 const champ = `mt-1.5 block min-h-11 w-full rounded-lg border border-loam-300 bg-white px-3 py-2 text-sm text-loam-800 ${focus}`;
 
 export function ExperienceSession() {

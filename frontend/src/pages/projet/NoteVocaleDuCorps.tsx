@@ -10,7 +10,7 @@ import { focus } from "./ecriture";
 // `NoteDuComposer`). À la correction, la note déjà posée se réécoute, se remplace
 // (en enregistrant une nouvelle) ou se retire (case « Retirer » de la v1).
 
-const bouton = `inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-white px-4 text-[15px] font-bold text-loam-800 ring-1 ring-inset ring-loam-300 ${focus}`;
+const bouton = `inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-white px-4 text-[15px] font-bold text-loam-800 ring-1 ring-inset ring-loam-300 ${focus}`;
 const discret = `inline-flex min-h-11 items-center rounded-lg px-2 text-[15px] text-loam-700 underline ${focus}`;
 
 export type NoteDuCorps = {
