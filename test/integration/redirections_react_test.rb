@@ -1780,9 +1780,9 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
   def lignes_calendrier
     decor_calendrier
     [
-      [ "calendar#index", calendar_path, "/app/agenda?vue=mois" ],
+      [ "calendar#index", calendar_path, "/app/agenda" ],
       [ "calendar#new_event", new_calendar_event_path(date: "2026-12-03"), "/app/events/new?date=2026-12-03&hub=#{@hub.id}" ],
-      [ "schedules#show", schedule_path(@calendrier_agenda, start: "2026-07-14"), "/app/agenda?date=2026-07-01&projets=#{@projet_agenda.id}&vue=mois" ]
+      [ "schedules#show", schedule_path(@calendrier_agenda, start: "2026-07-14"), "/app/agenda?date=2026-07-14&projets=#{@projet_agenda.id}" ]
     ]
   end
 
@@ -1800,35 +1800,37 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
     assert_redirected_to "/app/agenda?date=2026-11-01&poles=academy%2Cpole-#{@pole_propre.id}%2Ctransversal&projets=#{@projet_agenda.id}&q=Taille&scope=moi&show=events_tasks&vue=mois"
 
     get calendar_path(person_id: @collegue_agenda.id, scope: "mine", starred: "1", view: "agenda")
-    assert_redirected_to "/app/agenda?favoris=1&personne=#{@collegue_agenda.id}&scope=moi&vue=semaine"
+    assert_redirected_to "/app/agenda?favoris=1&personne=#{@collegue_agenda.id}&scope=moi"
   end
 
   test "Calendrier : une personne, des projets et des pôles d'un autre hub ne sont jamais emportés (de vrais enregistrements)" do
     decor_calendrier
     # La personne n'est pas du hub : le filtre tombe, il ne devient pas celui d'un inconnu.
     get calendar_path(person_id: @etranger_agenda.id)
-    assert_redirected_to "/app/agenda?vue=mois"
+    assert_redirected_to "/app/agenda"
     # Les pôles d'ailleurs tombent ; le pôle du hub reste.
     get calendar_path(poles: [ @pole_etranger.id, @pole_agenda.id ])
-    assert_redirected_to "/app/agenda?poles=academy&vue=mois"
+    assert_redirected_to "/app/agenda?poles=academy"
     get calendar_path(poles: [ @pole_etranger.id ])
-    assert_redirected_to "/app/agenda?vue=mois"
+    assert_redirected_to "/app/agenda"
     # Un projet d'ailleurs ne s'emporte pas, et le filtre ne devient pas « tous les projets » : il ne retient rien.
     get calendar_path(project_ids: [ @projet_etranger_agenda.id ])
-    assert_redirected_to "/app/agenda?projets=0&vue=mois"
+    assert_redirected_to "/app/agenda?projets=0"
     get calendar_path(project_ids: [ @projet_etranger_agenda.id, @projet_agenda.id ])
-    assert_redirected_to "/app/agenda?projets=#{@projet_agenda.id}&vue=mois"
+    assert_redirected_to "/app/agenda?projets=#{@projet_agenda.id}"
   end
 
   test "Calendrier : les paramètres sont bornés (mois, recherche, affichage, valeurs forgées)" do
     decor_calendrier
     get calendar_path(q: "x" * 400, show: "n_importe_quoi", scope: "tout")
-    assert_redirected_to "/app/agenda?q=#{'x' * 100}&vue=mois"
+    assert_redirected_to "/app/agenda?q=#{'x' * 100}"
+    get calendar_path(view: "calendar")
+    assert_redirected_to "/app/agenda?vue=mois"
     get calendar_path(month: "pas-un-mois")
     assert_redirected_to(%r{/app/agenda\?date=\d{4}-\d{2}-01&vue=mois\z})
     # Un tableau ou un hash là où l'on attend une valeur simple ne casse rien et ne s'emporte pas.
     get calendar_path(person_id: [ @collegue_agenda.id ], q: [ "a" ], starred: "1", project_ids: { a: 1 }, poles: { a: 1 })
-    assert_redirected_to "/app/agenda?projets=0&vue=mois"
+    assert_redirected_to "/app/agenda?projets=0"
   end
 
   test "Calendrier : le calendrier d'un projet d'un autre hub reste un 404 sans Location, jamais une redirection" do

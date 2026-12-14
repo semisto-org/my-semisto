@@ -196,7 +196,7 @@ export function Agenda() {
                   ["mois", "Mois"],
                 ]}
                 valeur={vue}
-                surChoix={(v) => changer({ vue: v === "mois" ? null : v })}
+                surChoix={(v) => changer({ vue: v === "semaine" ? null : v })}
               />
               <Bascule<Affiche>
                 nom="Afficher"
