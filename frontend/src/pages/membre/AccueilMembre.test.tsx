@@ -190,6 +190,10 @@ describe("Accueil membre (profil Membre)", () => {
     fireEvent.error(image);
     await waitFor(() => expect(within(carnets).getAllByTestId("carnet-tuile")).toHaveLength(2));
     expect(carnets.querySelector("img")).toBeNull();
+    // The tile carries the notebook's initial, at the size of the cover.
+    const tiles = within(carnets).getAllByTestId("carnet-tuile");
+    expect(tiles.map((t) => t.textContent)).toEqual(ACCUEIL.notebooks.map((n) => n.title.charAt(0).toUpperCase()));
+    expect(tiles[0]!.className).toContain("h-14 w-14");
   });
 
   it("the herbarium: the lived count, the stamps grouped by year, « Ouvrir l'herbier »", async () => {

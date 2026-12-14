@@ -220,12 +220,30 @@ function SemosCard({ semos }: { semos: NonNullable<Donnees["semos"]> }) {
   );
 }
 
-// A notebook's cover, or the pastel tile when there is none or it fails to load.
-function Cover({ src }: { src: string | null }) {
+// A notebook's cover, or the pastel tile with its initial when there is none
+// or it fails to load. A failure that happened before React attached
+// `onError` (a fast or cached 404) is caught by the ref: complete, no width.
+function Cover({ src, title }: { src: string | null; title: string }) {
   const [failed, setFailed] = useState(false);
   const tile = "h-14 w-14 flex-none rounded-icone bg-tuile-pousse";
-  if (!src || failed) return <span aria-hidden="true" className={tile} data-testid="carnet-tuile" />;
-  return <img src={src} alt="" loading="lazy" onError={() => setFailed(true)} className={`${tile} object-cover`} />;
+  if (!src || failed)
+    return (
+      <span aria-hidden="true" className={`${tile} flex items-center justify-center text-h3-carte font-black text-ton-succes`} data-testid="carnet-tuile">
+        {title.trim().charAt(0).toUpperCase()}
+      </span>
+    );
+  return (
+    <img
+      src={src}
+      alt=""
+      loading="lazy"
+      ref={(img) => {
+        if (img?.complete && img.naturalWidth === 0 && img.currentSrc) setFailed(true);
+      }}
+      onError={() => setFailed(true)}
+      className={`${tile} object-cover object-top`}
+    />
+  );
 }
 
 function NotebooksCard({ notebooks }: { notebooks: Donnees["notebooks"] }) {
@@ -239,7 +257,7 @@ function NotebooksCard({ notebooks }: { notebooks: Donnees["notebooks"] }) {
               className="flex min-h-11 items-center gap-3.5 py-3 text-encre no-underline hover:bg-canevas focus-visible:outline-2 focus-visible:outline-prune"
               data-testid="accueil-carnet"
             >
-              <Cover src={notebook.cover} />
+              <Cover src={notebook.cover} title={notebook.title} />
               <span className="min-w-0">
                 <b className="block text-corps font-bold [overflow-wrap:anywhere]">{notebook.title}</b>
                 {notebook.authors && <span className={`block ${muted}`}>{notebook.authors}</span>}
