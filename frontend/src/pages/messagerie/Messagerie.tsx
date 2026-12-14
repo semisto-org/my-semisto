@@ -141,7 +141,7 @@ export function Messagerie({ vue = null }: { vue?: Vue | null }) {
                   setRefocus(true);
                   void sommaire.refetch();
                 }}
-                className="inline-flex min-h-11 items-center rounded-lg bg-brand-600 px-4 text-[15px] font-bold text-white focus-visible:outline-2 focus-visible:outline-brand-600"
+                className="inline-flex min-h-11 items-center rounded-full bg-encre px-4 text-[15px] font-bold text-white focus-visible:outline-2 focus-visible:outline-prune"
               >
                 Réessayer
               </button>

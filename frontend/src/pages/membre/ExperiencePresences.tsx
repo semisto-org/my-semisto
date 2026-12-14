@@ -15,7 +15,7 @@ import "../../styles/herbier.css";
 const focus = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600";
 const carte = "rounded-2xl border border-loam-900/10 bg-white";
 const serif = "font-[family-name:var(--font-display)] font-medium text-brand-800";
-const bouton = `inline-flex min-h-11 items-center rounded-lg bg-brand-700 px-4 text-sm font-semibold text-white hover:bg-brand-800 ${focus}`;
+const bouton = `inline-flex min-h-11 items-center rounded-full bg-encre px-4 text-sm font-semibold text-white hover:bg-encre-douce ${focus}`;
 
 export function ExperiencePresences() {
   const { id } = useParams();

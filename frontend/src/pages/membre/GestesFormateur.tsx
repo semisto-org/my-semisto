@@ -15,7 +15,7 @@ const focus = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visi
 const etiquette = "block text-xs font-semibold uppercase tracking-wide text-loam-600";
 const champ = `mt-1.5 block min-h-11 w-full rounded-lg border border-loam-300 bg-white px-3 py-2 text-sm text-loam-800 ${focus}`;
 const aide = "m-0 mt-1 text-xs text-loam-600";
-const primaire = `inline-flex min-h-11 items-center rounded-lg bg-brand-700 px-4 text-sm font-semibold text-white hover:bg-brand-800 ${focus}`;
+const primaire = `inline-flex min-h-11 items-center rounded-full bg-encre px-4 text-sm font-semibold text-white hover:bg-encre-douce ${focus}`;
 const secondaire = `inline-flex min-h-11 items-center rounded-lg px-3 text-sm font-medium text-loam-600 hover:text-loam-800 ${focus}`;
 const TITRE_DEPOT = "activite-depot-titre";
 

@@ -332,7 +332,7 @@ function Panneau({ barre }: { barre: Barre }) {
                 <button
                   type="button"
                   onClick={() => void sommaire.refetch()}
-                  className={`inline-flex min-h-11 items-center rounded-lg bg-brand-600 px-4 text-[15px] font-bold text-white ${focus}`}
+                  className={`inline-flex min-h-11 items-center rounded-full bg-encre px-4 text-[15px] font-bold text-white ${focus}`}
                 >
                   Réessayer
                 </button>

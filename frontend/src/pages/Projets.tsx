@@ -759,7 +759,7 @@ function Carte({ p, nomDuHub, vue, basculerEpingle, occupe, rangement }: { p: Pr
               aria-expanded={rangement.ouvert === p.id}
               aria-label={`Ranger ${p.name} dans un dossier`}
               onClick={() => (rangement.ouvert === p.id ? rangement.fermer(p.id) : rangement.ouvrir(p.id))}
-              className="inline-flex min-h-11 items-center rounded-lg border border-loam-900/15 bg-white px-3 text-sm font-bold text-loam-800 focus-visible:outline-2 focus-visible:outline-brand-600"
+              className="inline-flex min-h-11 items-center rounded-full border border-loam-900/15 bg-white px-3 text-sm font-bold text-loam-800 focus-visible:outline-2 focus-visible:outline-brand-600"
             >
               Ranger dans…
             </button>

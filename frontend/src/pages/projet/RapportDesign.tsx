@@ -54,7 +54,7 @@ export function RapportDesign({ projetId }: { projetId: number }) {
         <button
           type="button"
           onClick={() => void requete.refetch()}
-          className={`inline-flex min-h-11 items-center rounded-lg bg-brand-600 px-4 text-[15px] font-bold text-white ${focus}`}
+          className={`inline-flex min-h-11 items-center rounded-full bg-encre px-4 text-[15px] font-bold text-white ${focus}`}
         >
           Réessayer
         </button>
@@ -355,7 +355,7 @@ function SaisieDuDevis({ d }: { d: Donnees }) {
             <button
               type="submit"
               aria-disabled={ecrire.isPending || undefined}
-              className={`inline-flex min-h-11 items-center rounded-lg bg-feuille-700 px-3 font-semibold text-white hover:bg-feuille-600 ${focus}`}
+              className={`inline-flex min-h-11 items-center rounded-full bg-encre px-4 font-bold text-white hover:bg-encre-douce ${focus}`}
             >
               Enregistrer
             </button>

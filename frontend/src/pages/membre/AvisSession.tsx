@@ -195,7 +195,7 @@ function Formulaire({ activityId, sessionId, onDonne }: { activityId: number; se
         <button
           type="submit"
           aria-disabled={donner.isPending || undefined}
-          className={`inline-flex min-h-11 items-center rounded-lg bg-[#B01A19] px-4 text-sm font-semibold text-white hover:bg-[#8f1514] ${focus}`}
+          className={`inline-flex min-h-11 items-center rounded-full bg-[#B01A19] px-4 text-sm font-semibold text-white hover:bg-[#8f1514] ${focus}`}
         >
           {donner.isPending ? "Envoi…" : "Envoyer mon avis"}
         </button>
