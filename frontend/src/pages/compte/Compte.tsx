@@ -271,7 +271,7 @@ function AvatarBloc({ a }: { a: Account }) {
               type="button"
               onClick={retirerAvatar}
               aria-disabled={occupe}
-              className={`${bouton} text-ton-erreur ring-1 ring-inset ring-encre/15 hover:bg-survol-liste aria-disabled:opacity-60`}
+              className={`${bouton} text-alerte ring-1 ring-inset ring-encre/15 hover:bg-survol-liste aria-disabled:opacity-60`}
               data-testid="compte-avatar-retirer"
             >
               Retirer l'avatar

@@ -326,10 +326,10 @@ function HeuresParPersonne({ heures, total, avecProjets }: { heures: HeuresDeLaP
             <span className="truncate text-sm font-medium text-encre">{l.personne.name}</span>
           </span>
           <span className="flex min-w-0 flex-1 items-center gap-3">
-            <span aria-hidden="true" className="h-2 flex-1 overflow-hidden rounded-full bg-tuile-ble">
+            <span aria-hidden="true" className="h-2 flex-1 overflow-hidden rounded-full bg-encre/7">
               <span className="block h-full rounded-full bg-data-recettes" style={{ width: `${Math.round((l.heures / max) * 1000) / 10}%` }} />
             </span>
-            <span className="w-20 flex-none text-right text-sm font-bold tabular-nums text-ton-attention">{l.heures_label}</span>
+            <span className="w-20 flex-none text-right text-sm font-bold tabular-nums text-encre">{l.heures_label}</span>
           </span>
           {avecProjets && (
             <span className="flex flex-wrap gap-1.5 lg:w-96 lg:flex-none">
@@ -344,8 +344,8 @@ function HeuresParPersonne({ heures, total, avecProjets }: { heures: HeuresDeLaP
           )}
         </li>
       ))}
-      <li className="flex items-baseline justify-end gap-1.5 bg-tuile-ble/50 px-4 py-2.5" data-testid="essentiel-heures-total">
-        <span className="text-lg font-bold tabular-nums text-ton-attention">{total}</span>
+      <li className="flex items-baseline justify-end gap-1.5 bg-fond-vide px-4 py-2.5" data-testid="essentiel-heures-total">
+        <span className="text-lg font-bold tabular-nums text-encre">{total}</span>
         <span className="text-xs font-semibold uppercase tracking-[0.1em] text-texte-discret">au total</span>
       </li>
     </ul>

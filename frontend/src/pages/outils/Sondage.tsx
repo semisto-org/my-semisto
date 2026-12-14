@@ -174,14 +174,14 @@ function Gestes({ d, onAnnonce }: { d: DonneesSondage; onAnnonce: (texte: string
           type="button"
           aria-haspopup="dialog"
           onClick={() => setSupprimer(true)}
-          className={`${bouton} text-alerte ring-1 ring-inset ring-ton-erreur/15 hover:bg-tuile-rose`}
+          className={`${bouton} bg-white text-alerte ring-2 ring-inset ring-alerte hover:bg-tuile-rose`}
           data-testid="sondage-supprimer"
         >
           Supprimer
         </button>
       </div>
       {basculer.isError && (
-        <p role="alert" className="m-0 text-sm font-semibold text-encre">
+        <p role="alert" className="m-0 text-sm font-semibold text-alerte">
           {erreur(basculer.error)}
         </p>
       )}
@@ -205,7 +205,7 @@ function Supprimer({ d, onFermer }: { d: DonneesSondage; onFermer: () => void })
     <Dialogue titre={d.suppression.titre} onFermer={onFermer}>
       <p className="m-0 [overflow-wrap:anywhere] text-sm text-encre-douce">{d.suppression.impact}</p>
       {supprimer.isError && (
-        <p role="alert" className="m-0 text-sm font-semibold text-encre">
+        <p role="alert" className="m-0 text-sm font-semibold text-alerte">
           {erreur(supprimer.error)}
         </p>
       )}
@@ -217,7 +217,7 @@ function Supprimer({ d, onFermer }: { d: DonneesSondage; onFermer: () => void })
             if (supprimer.isPending) return;
             supprimer.mutate(undefined, { onSuccess: (r) => navigate("/outils/sondages", { state: { annonce: r.message } }) });
           }}
-          className={`${bouton} bg-alerte text-white aria-disabled:opacity-60`}
+          className={`${bouton} bg-white text-alerte ring-2 ring-inset ring-alerte aria-disabled:opacity-60`}
           data-testid="sondage-supprimer-confirmer"
         >
           {supprimer.isPending ? "Suppression…" : "Supprimer"}
@@ -308,7 +308,7 @@ function Tableau({ dates, titre }: { dates: NonNullable<DonneesSondage["dates"]>
                   <span className="block whitespace-nowrap text-base font-semibold text-encre">{c.date}</span>
                   {c.heures && <span className="block whitespace-nowrap text-xs tabular-nums text-texte-discret">{c.heures}</span>}
                   {c.en_tete && (
-                    <span className="mt-1 inline-block rounded-full bg-ton-succes px-1.5 py-0.5 text-xs font-semibold text-white" data-testid="sondage-en-tete">
+                    <span className="mt-1 inline-block rounded-full bg-tuile-pousse px-1.5 py-0.5 text-xs font-semibold text-ton-succes" data-testid="sondage-en-tete">
                       En tête
                     </span>
                   )}

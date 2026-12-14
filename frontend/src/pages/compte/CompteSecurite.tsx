@@ -203,7 +203,7 @@ export function EmailsBloc({ a }: { a: Account }) {
                   type="button"
                   aria-expanded={confirme?.id === e.id && confirme.geste === "remove"}
                   onClick={() => setConfirme({ id: e.id, geste: "remove" })}
-                  className={`${secondaire} text-ton-erreur`}
+                  className={`${secondaire} text-alerte`}
                 >
                   Retirer
                 </button>
@@ -505,7 +505,7 @@ function JetonsContenu() {
                       type="button"
                       onClick={() => setRevocation(t.id)}
                       aria-label={`Révoquer « ${t.name} »`}
-                      className={`${secondaire} self-start text-ton-erreur`}
+                      className={`${secondaire} self-start text-alerte`}
                     >
                       Révoquer
                     </button>

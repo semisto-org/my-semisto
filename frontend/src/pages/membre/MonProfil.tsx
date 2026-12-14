@@ -166,7 +166,7 @@ function Stage({ stage }: { stage: NonNullable<MemberProfile["internship"]> }) {
         disponibilité à tout moment.
       </p>
       {stage.location_missing && (
-        <p className="m-0 mt-2 text-sm font-semibold text-ton-erreur" data-testid="internship-location-missing">
+        <p className="m-0 mt-2 text-sm font-semibold text-alerte" data-testid="internship-location-missing">
           Ta localisation est obligatoire pour te rendre disponible. Indique ta ville ci-dessous et enregistre ton profil.
         </p>
       )}
@@ -670,7 +670,7 @@ function Photo({ p }: { p: MemberProfile }) {
               type="button"
               onClick={() => setConfirmer(true)}
               aria-disabled={occupe || undefined}
-              className={`${boutonClair} text-ton-erreur`}
+              className={`${boutonClair} text-alerte`}
               data-testid="profile-avatar-remove"
             >
               Supprimer
