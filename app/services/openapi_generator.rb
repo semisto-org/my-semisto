@@ -1156,7 +1156,7 @@ class OpenapiGenerator
         "patch" => {
           "summary" => "Edit a message (v1 messages#update, Message#revise!): only the keys sent change. Author or hub admin only " \
                        "(403 not_editable); 403 read_only_project, 403 category_reserved, 422 title_required for an empty title, " \
-                       "422 body_not_editable when body is sent for a message whose body carries an element the editor cannot keep, such as a raw video, an embedded frame or an attachment it would drop (edit.body_editable false). " \
+                       "422 body_not_editable when body is sent for a message whose body carries an element the editor cannot keep, such as an attachment or an image it would drop (a raw video, embedded frame or foldable block is NOT one: the editor keeps it as an opaque `bloc-garde` token in the source HTML and the server restores the stored block. A raw such tag is kept only when it is, byte for byte once parsed as HTML5, a block the stored body already carries, and a block is kept at most as many times as the stored body holds it, whether sent raw or as a token; any other raw such tag is dropped. A bearer-token client that reads the raw body and sends it back with a corrected typo therefore loses nothing) (edit.body_editable false). " \
                        "The body keeps its attached files (<action-text-attachment sgid>), takes new ones (<action-text-attachment " \
                        "signed-id> from POST /direct_uploads; 422 invalid_signed_id / upload_incomplete if not the bearer's in this hub) " \
                        "and drops the ones it no longer carries. " \
@@ -4331,9 +4331,9 @@ class OpenapiGenerator
         "summary" => "One seance of an Academy session, to edit ({id} = the ParticipantList recording, {seance_id} = the ScheduleEntry recording, " \
                      "a seance of this session the person sees, not in the trash; 404 otherwise). Same guard as the « Aperçu » tab. " \
                      "id, session_id, projet_id, lecture, calendrier_id (the Schedule recording), entete {session, onglets, reglages}, retour (the v2 « Aperçu » tab), " \
-                     "liens {plus_options (the React event composer: recurrence, meeting mode and type, organisers and participants), fiche (the React event page), ancienne (the v1 edit page kept by ?ancienne=1, for a lodging or meals text the React editor cannot keep; null on a new session)}, " \
-                     "champs {titre, debut_date, debut_heure, fin_date, fin_heure (server local time), journee, point_rdv, hebergement, repas (sanitised HTML), " \
-                     "a_emporter (one item per line), animateurs (contact ids)}, serie (part of a series: the edit scope applies), regle (the series rule itself), " \
+                     "liens {plus_options (the React event composer: recurrence, meeting mode and type, organisers and participants), fiche (the React event page)}, " \
+                     "champs {titre, debut_date, debut_heure, fin_date, fin_heure (server local time), journee, point_rdv, hebergement, repas (source HTML when the editor can read it, pieces and opaque `bloc-garde` tokens for videos and embedded frames included, else sanitised HTML), " \
+                     "hebergement_editable, repas_editable (false: read only, PATCH answers 422 accommodation_info_not_editable or meals_info_not_editable), a_emporter (one item per line), animateurs (contact ids)}, serie (part of a series: the edit scope applies), regle (the series rule itself), " \
                      "annulation {annulee, motif, possible, retablir} (null on a new seance), animateurs_proposables [{id, nom}]. " \
                      "Writes go through POST /recordings/{calendrier_id}/schedule_entries, PATCH and DELETE /recordings/{id}/schedule_entry, " \
                      "POST and DELETE /recordings/{id}/cancel.",

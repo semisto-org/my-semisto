@@ -71,9 +71,9 @@ class CloudLinksEditTest < ActionDispatch::IntegrationTest
     assert_redirected_to "/app/projets/#{@projet.id}/documents/lien/#{@lien.id}"
   end
 
-  test "des notes avec une vidéo brute se modifient encore en v1 : pas de renvoi vers React" do
+  test "des notes avec une image d'adresse relative se modifient encore en v1 : pas de renvoi vers React" do
     @lien.recordable.update!(notes: "<p>Avant</p>")
-    ActionText::RichText.where(record: @lien.recordable).update_all(body: %(<p>Avant</p><video src="https://exemple.org/v.mp4"></video>))
+    ActionText::RichText.where(record: @lien.recordable).update_all(body: %(<p>Avant</p><img src="pomme.png">))
     get edit_cloud_link_path(@lien)
     assert_response :success
     assert_equal "https://exemple.test/faute", css_select("[data-testid=cloud-link-url]").sole["value"]

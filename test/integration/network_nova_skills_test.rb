@@ -203,22 +203,24 @@ class NetworkNovaSkillsTest < ActionDispatch::IntegrationTest
     assert_equal 0, skill.reload.body.body.attachments.size, "un sgid inconnu ne s'attache jamais, la pièce retirée part"
   end
 
-  test "un corps que l'éditeur ne garde pas reste tel quel : source nulle, 422 body_not_editable, le reste se modifie" do
+  test "un corps avec une vidéo brute s'édite : source avec jeton, la vidéo ressort intacte, une balise brute du client est retirée" do
     skill = NovaSkill.create!(hub: nil, title: "Avec vidéo", body: "<p>Avant</p>")
     ActionText::RichText.where(record: skill, name: "body").update_all(body: %(<p>Avant</p><video src="https://exemple.org/v.mp4"></video>))
     connecter_superadmin
 
     get "/api/v1/network/nova_skills"
-    assert_nil corps.dig("network_nova", "skills").first["body_source_html"]
+    source = corps.dig("network_nova", "skills").first["body_source_html"]
+    assert_includes source, "<bloc-garde"
+    assert_not_includes source, "<video"
 
-    patch "/api/v1/network/nova_skills/#{skill.id}", as: :json, headers: ecran, params: { nova_skill: { body: "<p>Écrasé</p>" } }
-    assert_response :unprocessable_content
-    assert_equal "body_not_editable", corps.dig("error", "code")
-    assert_includes skill.reload.body.to_s, "video"
-
-    patch "/api/v1/network/nova_skills/#{skill.id}", as: :json, headers: ecran, params: { nova_skill: { title: "Renommé" } }
+    patch "/api/v1/network/nova_skills/#{skill.id}", as: :json, headers: ecran, params: { nova_skill: { body: source.sub("Avant", "Après") } }
     assert_response :success
-    assert_equal "Renommé", skill.reload.title
+    assert_includes skill.reload.body.body.to_html, %(<video src="https://exemple.org/v.mp4"></video>)
+    assert_includes skill.body.body.to_html, "Après"
+
+    patch "/api/v1/network/nova_skills/#{skill.id}", as: :json, headers: ecran, params: { nova_skill: { body: %(<p>Neuf</p><iframe src="https://exemple.org/c"></iframe>) } }
+    assert_response :success
+    assert_no_match(/<iframe|<video/, skill.reload.body.body.to_html)
   end
 
   # --- L'isolation, dans le sens hub → réseau --------------------------------

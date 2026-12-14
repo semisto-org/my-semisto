@@ -36,7 +36,7 @@ const NOUVELLE: PageSeance = {
   calendrier_id: 9,
   entete: ENTETE,
   retour: "/app/academy/sessions/3/apercu",
-  liens: { plus_options: "/schedules/9/schedule_entries/new", fiche: null, ancienne: null },
+  liens: { plus_options: "/schedules/9/schedule_entries/new", fiche: null },
   champs: {
     titre: "", debut_date: "2027-03-15", debut_heure: "11:00", fin_date: "2027-03-15", fin_heure: "12:00", journee: false,
     point_rdv: "", hebergement: "", repas: "", a_emporter: "", animateurs: [],
@@ -50,7 +50,7 @@ const NOUVELLE: PageSeance = {
 const EXISTANTE: PageSeance = {
   ...NOUVELLE,
   id: 42,
-  liens: { plus_options: "/schedule_entries/42/edit", fiche: "/schedule_entries/42", ancienne: "/schedule_entries/42/edit?ancienne=1" },
+  liens: { plus_options: "/schedule_entries/42/edit", fiche: "/schedule_entries/42" },
   champs: {
     titre: "Jour 1", debut_date: "2027-03-15", debut_heure: "09:00", fin_date: "2027-03-15", fin_heure: "17:00", journee: false,
     point_rdv: "8h30 au parking", hebergement: "<p>Gîte sur place</p>", repas: '<p>Voir <img src="x.png"></p>', a_emporter: "Bottes\nGants", animateurs: [21],
@@ -223,9 +223,10 @@ describe("Academy, ajouter ou modifier une séance", () => {
     expect(screen.getByText("Fanny EXEMPLE")).toBeInTheDocument();
     expect(screen.getByRole("textbox", { name: "Hébergement" })).toBeInTheDocument();
     expect(screen.getByRole("group", { name: "Repas" })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Le modifier dans le Calendrier" })).toHaveAttribute("href", "/schedule_entries/42/edit?ancienne=1");
-    // « Plus d'options » prend le même chemin direct : un seul saut vers la page v1, pas par le composer React.
-    expect(screen.getByRole("link", { name: /Plus d'options/ })).toHaveAttribute("href", "/schedule_entries/42/edit?ancienne=1");
+    // Plus de détour par la page v1 : « Plus d'options » mène au composer de l'agenda, et le texte non relisible se lit seul.
+    expect(screen.queryByRole("link", { name: "Le modifier dans le Calendrier" })).toBeNull();
+    expect(screen.getByRole("link", { name: /Plus d'options/ })).toHaveAttribute("href", "/schedule_entries/42/edit");
+    expect(document.body.innerHTML).not.toContain("ancienne=1");
 
     fireEvent.change(screen.getByLabelText("Titre"), { target: { value: "Jour un" } });
     fireEvent.click(screen.getByRole("button", { name: "Enregistrer" }));
@@ -238,6 +239,32 @@ describe("Academy, ajouter ou modifier une séance", () => {
     expect(corps.schedule_entry).not.toHaveProperty("meals_info");
     expect(corps).not.toHaveProperty("recurring_scope");
     expect(await screen.findByText("Séance mise à jour.")).toBeInTheDocument();
+  });
+
+  it("une vidéo ou un cadre intégré de l'hébergement et des repas : un bloc gardé, éditable, qui repart tel quel", async () => {
+    const cle = `bloc:${"a".repeat(64)}`;
+    const jeton = (c: string, genre: string) => `<bloc-garde cle="${c}" genre="${genre}"></bloc-garde>`;
+    const { ecritures } = stub({
+      seance: {
+        ...EXISTANTE,
+        champs: {
+          ...EXISTANTE.champs,
+          hebergement: `<p>Gîte sur place</p>${jeton(cle, "cadre")}`, hebergement_editable: true,
+          repas: `<p>Buffet</p>${jeton(`bloc:${"b".repeat(64)}`, "video")}`, repas_editable: true,
+        },
+      },
+    });
+    renderPage();
+    const heberg = await screen.findByRole("textbox", { name: "Hébergement" });
+    expect(within(heberg).getByRole("group", { name: "Cadre intégré, conservé tel quel" })).toBeInTheDocument();
+    expect(screen.getByRole("textbox", { name: "Repas" })).toBeInTheDocument();
+    expect(heberg.querySelector("iframe, video")).toBeNull();
+    expect(screen.queryByRole("link", { name: "Le modifier dans le Calendrier" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Enregistrer" }));
+    await waitFor(() => expect(ecritures).toHaveLength(1));
+    const corps = ecritures[0]!.corps as { schedule_entry: Record<string, string> };
+    expect(corps.schedule_entry.accommodation_info).toContain(jeton(cle, "cadre"));
+    expect(corps.schedule_entry.meals_info).toContain(jeton(`bloc:${"b".repeat(64)}`, "video"));
   });
 
   it("une séance d'une série : la portée s'offre et part avec la modification", async () => {

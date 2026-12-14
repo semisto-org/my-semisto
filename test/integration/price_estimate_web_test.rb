@@ -37,7 +37,7 @@ class PriceEstimateWebTest < ActionDispatch::IntegrationTest
 
   test "le modèle de coûts d'un type aux notes que l'éditeur ne garde pas ramène à la page v1, sous son ancre" do
     @type.update!(notes: "<p>Avant</p>")
-    ActionText::RichText.where(record: @type, name: "notes").update_all(body: %(<p>Avant</p><iframe src="https://exemple.org/c"></iframe>))
+    ActionText::RichText.where(record: @type, name: "notes").update_all(body: %(<p>Avant</p><img src="pomme.png">))
     patch academio_type_cost_model_path(@type), params: { price_estimate: { participants: "12", margin_percent: "30", lines: LINES } }
     assert_redirected_to edit_academio_type_path(@type, anchor: "price-calculator")
   end

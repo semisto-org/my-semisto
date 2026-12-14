@@ -18,7 +18,10 @@ export type ChampsSeance = {
   journee: boolean;
   point_rdv: string;
   hebergement: string;
+  // Le serveur dit si l'éditeur sait relire le texte (vidéo, cadre intégré, pièces jointes gardés) ; absent, l'écran en juge.
+  hebergement_editable?: boolean;
   repas: string;
+  repas_editable?: boolean;
   a_emporter: string;
   animateurs: number[];
 };
@@ -31,7 +34,7 @@ export type PageSeance = {
   calendrier_id: number;
   entete: EnteteSessionApi;
   retour: string;
-  liens: { plus_options: string; fiche: string | null; ancienne: string | null };
+  liens: { plus_options: string; fiche: string | null };
   champs: ChampsSeance;
   serie: boolean;
   regle: boolean;

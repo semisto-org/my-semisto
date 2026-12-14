@@ -171,9 +171,9 @@ class DraftsWebTest < ActionDispatch::IntegrationTest
     category = MessageCategory.create!(bucket: @project, emoji: "💡", name: "Proposition")
     draft = Draft.create!(hub: @hub, user: @user, kind: "message", message_board_recording: @board,
                           message_category: category, notify_mode: "none",
-                          title: "En cours", body: %(<div>Première moitié</div><video src="https://exemple.org/v.mp4"></video>))
+                          title: "En cours", body: %(<div>Première moitié</div><img src="pomme.png">))
 
-    # Une vidéo brute : l'éditeur de l'app ne la relit pas, la v1 garde la reprise.
+    # Une image d'adresse relative : l'éditeur de l'app ne la relit pas, la v1 garde la reprise.
     get edit_draft_path(draft)
     assert_response :success
     assert_select "[data-testid=draft-title][value=?]", "En cours"
@@ -250,7 +250,7 @@ class DraftsWebTest < ActionDispatch::IntegrationTest
   test "un brouillon de document se rouvre lui aussi, et publie dans SON coffre" do
     vault = @project.install_tool!(kind: "vault", name: "Docs", creator: @user).root_recording
     draft = Draft.create!(hub: @hub, user: @user, kind: "document", vault_recording: vault,
-                          title: "Note", body: %(<div>début</div><video src="https://exemple.org/v.mp4"></video>))
+                          title: "Note", body: %(<div>début</div><img src="pomme.png">))
 
     get edit_draft_path(draft)
     assert_response :success

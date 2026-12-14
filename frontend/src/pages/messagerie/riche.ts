@@ -24,6 +24,32 @@ const ATTRIBUTS_PIECE = ["sgid", "signed-id", "content-type", "filename", "files
 export const TYPE_CONTENU = /^application\/vnd\.actiontext\./i;
 const urlSure = (url: string) => /^(https?:\/\/|\/rails\/active_storage\/)/i.test(url.trim());
 
+// Un bloc gardé (`<bloc-garde cle genre>`) : une vidéo, un cadre intégré, un bloc dépliable…
+// que l'éditeur ne sait pas éditer. Le serveur ne rend jamais ces balises à l'éditeur : il
+// les remplace par ce jeton opaque (`BlocsGardes`), et ne le reprend que s'il désigne un
+// bloc DÉJÀ stocké dans ce corps. Ici seul un jeton de forme valide survit, sans contenu.
+export const BLOC_GARDE = "BLOC-GARDE";
+export const GENRES_BLOC: Record<string, string> = {
+  video: "Vidéo",
+  audio: "Son",
+  media: "Média",
+  cadre: "Cadre intégré",
+  objet: "Objet intégré",
+  depliable: "Bloc dépliable",
+  definitions: "Liste de définitions",
+};
+const CLE_BLOC = /^bloc:[0-9a-f]{64}$/;
+
+function nettoyerBloc(el: Element, doc: Document): Node[] {
+  const cle = el.getAttribute("cle") ?? "";
+  const genre = el.getAttribute("genre") ?? "";
+  if (!CLE_BLOC.test(cle) || !Object.hasOwn(GENRES_BLOC, genre)) return [];
+  const bloc = doc.createElement("bloc-garde");
+  bloc.setAttribute("cle", cle);
+  bloc.setAttribute("genre", genre);
+  return [bloc];
+}
+
 function nettoyerPiece(el: Element, doc: Document): Node[] {
   const avecFichier = Boolean(el.getAttribute("sgid") || el.getAttribute("signed-id"));
   const type = el.getAttribute("content-type") ?? "";
@@ -54,6 +80,7 @@ function nettoyer(noeud: Node, doc: Document, avance = false): Node[] {
   const el = noeud as Element;
   if (JETES.has(el.tagName)) return [];
   if (el.tagName === PIECE) return nettoyerPiece(el, doc);
+  if (el.tagName === BLOC_GARDE) return nettoyerBloc(el, doc);
   // Une image brute (un vieux corps ActionText) : gardée si son adresse est sûre.
   if (el.tagName === "IMG") {
     const src = el.getAttribute("src") ?? "";
@@ -129,11 +156,11 @@ export function assainir(html: string, avance = false): string {
   return conteneur.innerHTML;
 }
 
-// Le corps n'a ni texte ni pièce jointe : seul un corps vraiment vide s'envoie vide
+// Le corps n'a ni texte ni pièce jointe ni bloc gardé : seul un corps vraiment vide s'envoie vide
 // (un corps qui ne porte qu'un fichier est un corps).
 export function corpsVide(html: string): boolean {
   if (texteDe(html)) return false;
-  return !new DOMParser().parseFromString(`<body>${html}</body>`, "text/html").body.querySelector("action-text-attachment");
+  return !new DOMParser().parseFromString(`<body>${html}</body>`, "text/html").body.querySelector("action-text-attachment, bloc-garde");
 }
 
 export function texteDe(html: string): string {
@@ -158,6 +185,8 @@ export const plier = (t: string) => t.normalize("NFD").replace(/\p{M}/gu, "").to
 // qu'une pièce sans sgid qui n'est ni un contenu de l'éditeur v1 ni une image web.
 // Repli de la règle serveur (`EditeurRiche.relisible_avec_pieces?`) quand elle manque :
 // même règle, un `<img>` brut doit lui aussi avoir une adresse web ou du stockage.
+// Une vidéo ou un cadre BRUTS restent refusés ici : sans le jeton du serveur
+// (`bloc-garde`), l'éditeur les perdrait. Le serveur, lui, les garde (`BlocsGardes`).
 const BRUT = /<(video|audio|iframe|object|embed|details|dl)\b/i;
 export function corpsGardable(html: string): boolean {
   if (!html.trim()) return true;

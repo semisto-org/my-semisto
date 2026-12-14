@@ -72,17 +72,24 @@ class ApiMyProjectSettingsTest < ActionDispatch::IntegrationTest
     assert_equal "all_access", ouvert.reload.access
   end
 
-  test "PATCH /projects/{id} : une description avec une vidéo brute reste telle quelle, 422 description_not_editable" do
+  test "PATCH /projects/{id} : une description avec une vidéo brute s'édite, la vidéo ressort intacte et aucune balise brute du client n'est écrite" do
+    video = %(<video src="https://exemple.org/v.mp4"></video>)
     @projet.update!(description: "<p>Avant</p>")
-    ActionText::RichText.where(record: @projet, name: "description").update_all(body: %(<p>Avant</p><video src="https://exemple.org/v.mp4"></video>))
-    assert_not lire(@projet).dig("project_settings", "projet", "description_editable")
-    ecrire(:patch, "/projects/#{@projet.id}", name: "Verger bis", description: "<p>Écrasé</p>")
-    assert_response :unprocessable_content
-    assert_equal "description_not_editable", JSON.parse(response.body).dig("error", "code")
-    assert_equal "Verger", @projet.reload.name, "rien n'est écrit"
-    assert_includes @projet.description.to_s, "video"
-    ecrire(:patch, "/projects/#{@projet.id}", name: "Verger bis")
+    ActionText::RichText.where(record: @projet, name: "description").update_all(body: %(<p>Avant</p>#{video}))
+    edition = lire(@projet).dig("project_settings", "projet")
+    assert edition["description_editable"]
+    assert_includes edition["description_source_html"], "<bloc-garde"
+    assert_not_includes edition["description_source_html"], "<video", "l'éditeur ne reçoit jamais la balise"
+
+    ecrire(:patch, "/projects/#{@projet.id}", name: "Verger bis", description: edition["description_source_html"].sub("Avant", "Après"))
     assert_response :success
+    assert_includes @projet.reload.description.body.to_html, "Après"
+    assert_includes @projet.description.body.to_html, video, "le bloc gardé revient tel que stocké"
+
+    ecrire(:patch, "/projects/#{@projet.id}", description: %(<p>Neuf</p><iframe src="https://exemple.org/c"></iframe>))
+    assert_response :success
+    html = @projet.reload.description.body.to_html
+    assert_no_match(/<iframe|<video/, html, "ni le bloc retiré ni une balise brute du client")
   end
 
   test "PATCH /projects/{id} : écrire access est un geste de l'écran, un jeton Bearer est refusé" do

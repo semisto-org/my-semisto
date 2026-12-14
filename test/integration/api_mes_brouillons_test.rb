@@ -177,8 +177,9 @@ class ApiMesBrouillonsTest < ActionDispatch::IntegrationTest
 
   # #194, relecture parité : un corps que l'éditeur React ne relit pas reste en v1.
   # Une pièce de toute nature (fichier, filet) et un tableau traversent l'éditeur : le
-  # brouillon se reprend en React. Seule une vidéo brute reste en v1.
-  test "un brouillon avec une vidéo brute : lien v1, et le composeur v2 refuse de le rouvrir (404) ; filet, tableau et fichier se rouvrent" do
+  # brouillon se reprend en React, vidéo ou cadre intégré compris (blocs gardés intacts).
+  # Seule une image d'adresse relative (que l'éditeur dépouillerait) reste en v1.
+  test "un brouillon avec une image d'adresse relative : lien v1, et le composeur v2 refuse de le rouvrir (404) ; filet, tableau et fichier se rouvrent" do
     blob = ActiveStorage::Blob.create_and_upload!(io: file_fixture("avatar.png").open, filename: "plan.png", content_type: "image/png")
     joint = brouillon(titre: "Avec plan")
     joint.update!(body: %(<p>Voici :</p><action-text-attachment sgid="#{blob.attachable_sgid}"></action-text-attachment>))
@@ -186,8 +187,10 @@ class ApiMesBrouillonsTest < ActionDispatch::IntegrationTest
     ActionText::RichText.where(record: filet).update_all(body: %(<p>Avant</p><action-text-attachment content-type="application/vnd.actiontext.horizontal-divider" content="&lt;hr&gt;"></action-text-attachment><p>Après</p>))
     surligne = brouillon(titre: "Avec tableau")
     surligne.update!(body: "<table><tbody><tr><td>x</td></tr></tbody></table>")
-    video = brouillon(titre: "Avec vidéo")
-    ActionText::RichText.where(record: video).update_all(body: %(<p>Avant</p><video src="https://exemple.org/v.mp4"></video>))
+    video = brouillon(titre: "Avec image relative")
+    ActionText::RichText.where(record: video).update_all(body: %(<p>Avant</p><img src="pomme.png">))
+    garde = brouillon(titre: "Avec vidéo")
+    ActionText::RichText.where(record: garde).update_all(body: %(<p>Avant</p><video src="https://exemple.org/v.mp4"></video>))
     simple = brouillon(titre: "Simple")
 
     get "/api/v1/my/drafts"
@@ -196,6 +199,7 @@ class ApiMesBrouillonsTest < ActionDispatch::IntegrationTest
     [ filet, surligne ].each { |d| assert_equal true, lignes[d.id]["v2"], d.title }
     assert_equal true, lignes[simple.id]["v2"]
     assert_equal true, lignes[joint.id]["v2"], "un fichier joint se reprend dans l'éditeur"
+    assert_equal true, lignes[garde.id]["v2"], "une vidéo se reprend dans l'éditeur : bloc gardé intact"
 
     [ video ].each do |d|
       get "/api/v1/my/projects/#{@projet.id}/messages/new", params: { board_id: @tableau.id, draft_id: d.id }
@@ -315,7 +319,7 @@ class ApiMesBrouillonsTest < ActionDispatch::IntegrationTest
   end
 
   test "un brouillon que l'éditeur de l'app ne sait pas relire sort en lecture et l'écran ne le réécrit pas" do
-    abime = @moi.drafts.create!(hub: @hub, kind: "message", title: "Titre 5", body: %(<h5>Petit titre</h5><p>Texte</p><video src="https://exemple.org/v.mp4"></video>))
+    abime = @moi.drafts.create!(hub: @hub, kind: "message", title: "Titre 5", body: %(<h5>Petit titre</h5><p>Texte</p><img src="pomme.png">))
     avant = abime.reload.body.body.to_html
     get "/api/v1/drafts/#{abime.id}", headers: { "X-Hub-Id" => @hub.id.to_s }
     assert_response :success

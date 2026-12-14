@@ -94,6 +94,31 @@ module Api
       # entiers (`starts_at`, `ends_at`) : il n'y a rien à recoller.
       def combine_date_time!(*) = nil
 
+      # L'hébergement et les repas passent par l'éditeur riche de l'écran : les pièces
+      # et les blocs gardés (vidéo, cadre intégré…) du texte actuel reviennent tels quels,
+      # rien d'autre ne s'attache (`CorpsRicheAvecPieces.resoudre`). Un texte que
+      # l'éditeur ne sait pas relire reste en lecture seule pour l'écran.
+      #
+      # Série de séances : en portée « toutes » ou « suivantes », `entry` est l'entrée de
+      # la SÉRIE, alors que l'écran a chargé (et renvoie) le texte de l'OCCURRENCE affichée.
+      # Les jetons et les blocs bruts du client viennent donc de l'occurrence : résoudre
+      # contre la seule série en perdrait en silence ceux qui n'y sont pas (ou ferait
+      # revenir ceux que la personne n'a jamais vus). On résout contre l'inventaire RÉUNI
+      # de l'occurrence affichée et de la série (même famille : aucun bloc étranger, et
+      # `BlocsGardes.reunir` ne donne jamais plus d'exemplaires que l'un des deux corps ne
+      # porte). Le 422 de non-relisibilité se juge, lui, sur le texte réellement servi à
+      # l'écran, celui de l'occurrence. Sans `:id` (création), il n'y a qu'`entry`.
+      def logistique_riche(entry, champ, html)
+        affichee = params[:id].present? ? entry_recording.recordable : entry
+        servi = affichee.public_send(champ)
+        code = champ == :accommodation_info ? "accommodation_info_not_editable" : "meals_info_not_editable"
+        exiger_corps_relisible!(code, champ.to_s, true, servi) if entry.persisted?
+        return html if html.blank?
+
+        existants = CorpsRicheAvecPieces.sgids_de(servi, entry.public_send(champ))
+        CorpsRicheAvecPieces.resoudre(html.to_s, user: Current.user, hub: Current.hub, existants: existants)
+      end
+
       def organizers_only = render_error("organizers_only", :forbidden)
       def meeting_running = render_error("meeting_running", :unprocessable_content)
       def not_a_meeting = render_error("not_a_meeting", :unprocessable_content)

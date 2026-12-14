@@ -4,7 +4,7 @@ require "test_helper"
 # renvoi vers la v1) ; un corps que l'éditeur ne sait pas garder reste tel quel (422 body_not_editable).
 class HubSettingsNovaCorpsRicheTest < ActionDispatch::IntegrationTest
   ORIGINE = { "Origin" => "http://www.example.com" }.freeze
-  VIDEO = %(<p>Avant</p><video src="https://exemple.org/v.mp4"></video>).freeze
+  VIDEO = %(<p>Avant</p><img src="pomme.png">).freeze
 
   setup do
     @admin = users(:one)
@@ -53,8 +53,8 @@ class HubSettingsNovaCorpsRicheTest < ActionDispatch::IntegrationTest
     assert_equal 0, skill.reload.body.body.attachments.size
   end
 
-  test "un corps avec une vidéo brute reste tel quel : source nulle, 422 body_not_editable, le reste se modifie" do
-    skill = NovaSkill.create!(hub: @hub, title: "Avec vidéo", body: "<p>Avant</p>")
+  test "un corps avec une image d'adresse relative reste tel quel : source nulle, 422 body_not_editable, le reste se modifie" do
+    skill = NovaSkill.create!(hub: @hub, title: "Avec image relative", body: "<p>Avant</p>")
     ActionText::RichText.where(record: skill, name: "body").update_all(body: VIDEO)
     connecter @admin
 
@@ -64,11 +64,32 @@ class HubSettingsNovaCorpsRicheTest < ActionDispatch::IntegrationTest
     patch "/api/v1/hub_settings/nova_skills/#{skill.id}", as: :json, headers: ORIGINE, params: { nova_skill: { body: "<p>Écrasé</p>" } }
     assert_response :unprocessable_content
     assert_equal "body_not_editable", corps.dig("error", "code")
-    assert_includes skill.reload.body.to_s, "video"
+    assert_includes skill.reload.body.to_s, "pomme.png"
 
     patch "/api/v1/hub_settings/nova_skills/#{skill.id}", as: :json, headers: ORIGINE, params: { nova_skill: { title: "Renommé" } }
     assert_response :success
     assert_equal "Renommé", skill.reload.title
+  end
+
+  test "un corps avec une vidéo brute s'édite : la vidéo ressort intacte, une balise brute du client est retirée" do
+    video = %(<video src="https://exemple.org/v.mp4"></video>)
+    skill = NovaSkill.create!(hub: @hub, title: "Avec vidéo", body: "<p>Avant</p>")
+    ActionText::RichText.where(record: skill, name: "body").update_all(body: %(<p>Avant</p>#{video}))
+    connecter @admin
+
+    get "/api/v1/my/hub/settings/nova"
+    source = corps.dig("hub_nova_settings", "skills").find { |k| k["id"] == skill.id }["body_source_html"]
+    assert_includes source, "<bloc-garde"
+    assert_not_includes source, "<video"
+
+    patch "/api/v1/hub_settings/nova_skills/#{skill.id}", as: :json, headers: ORIGINE, params: { nova_skill: { body: source.sub("Avant", "Après") } }
+    assert_response :success
+    assert_includes skill.reload.body.body.to_html, video
+    assert_includes skill.body.body.to_html, "Après"
+
+    patch "/api/v1/hub_settings/nova_skills/#{skill.id}", as: :json, headers: ORIGINE, params: { nova_skill: { body: %(<p>Neuf</p><iframe src="https://exemple.org/c"></iframe>) } }
+    assert_response :success
+    assert_no_match(/<iframe|<video/, skill.reload.body.body.to_html)
   end
 
   test "un membre n'écrit pas, et le savoir d'un autre hub reste un 404" do

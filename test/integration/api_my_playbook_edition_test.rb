@@ -212,8 +212,8 @@ class ApiMyPlaybookEditionTest < ActionDispatch::IntegrationTest
     assert_equal [], @publiee.recordable.reload.body.body.attachables
   end
 
-  test "un texte avec une vidéo brute reste en lecture" do
-    ActionText::RichText.where(record: @publiee.recordable).update_all(body: %(<p>Avant</p><video src="https://exemple.org/v.mp4"></video>))
+  test "un texte avec une image d'adresse relative reste en lecture" do
+    ActionText::RichText.where(record: @publiee.recordable).update_all(body: %(<p>Avant</p><img src="pomme.png">))
     connecter @admin
     get "/api/v1/my/playbook/pages/#{@publiee.id}/edit"
     edit = json["playbook_page_edit"]
@@ -222,14 +222,14 @@ class ApiMyPlaybookEditionTest < ActionDispatch::IntegrationTest
   end
 
   test "un chapitre ou une page en lecture seule se refuse à l'écriture : 422 description_not_editable, body_not_editable" do
-    ActionText::RichText.where(record: @publiee.recordable, name: "body").update_all(body: %(<p>Avant</p><video src="https://exemple.org/v.mp4"></video>))
+    ActionText::RichText.where(record: @publiee.recordable, name: "body").update_all(body: %(<p>Avant</p><img src="pomme.png">))
     @chapitre.recordable.update!(description: "<p>Avant</p>")
-    ActionText::RichText.where(record: @chapitre.recordable, name: "description").update_all(body: %(<p>Avant</p><iframe src="https://exemple.org"></iframe>))
+    ActionText::RichText.where(record: @chapitre.recordable, name: "description").update_all(body: %(<p>Avant</p><img src="pomme.png">))
     connecter @admin
     ecrire :patch, "/pages/#{@publiee.id}", { title: "Autre titre", body: "<p>Écrasé</p>" }
     assert_response :unprocessable_content
     assert_equal "body_not_editable", json.dig("error", "code")
-    assert_includes @publiee.recordable.reload.body.to_s, "video"
+    assert_includes @publiee.recordable.reload.body.to_s, "pomme.png"
     ecrire :patch, "/pages/#{@publiee.id}", { title: "Autre titre" }
     assert_response :success, "sans le champ body, la page se modifie"
 
@@ -237,7 +237,7 @@ class ApiMyPlaybookEditionTest < ActionDispatch::IntegrationTest
     assert_response :unprocessable_content
     assert_equal "description_not_editable", json.dig("error", "code")
     assert_equal "Notre gouvernance", @chapitre.reload.title, "rien n'est écrit"
-    assert_includes @chapitre.recordable.reload.description.body.to_html, "iframe"
+    assert_includes @chapitre.recordable.reload.description.body.to_html, "pomme.png"
   end
 
   test "la corbeille : l'admin la lit et restaure, rien d'autre n'en sort" do

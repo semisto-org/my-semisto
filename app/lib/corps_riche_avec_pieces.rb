@@ -14,6 +14,11 @@
 #     `sgids_de`), jamais quand il est inventé ;
 #   · toute autre : retirée sans bruit, elle n'a jamais pu s'afficher.
 #
+#   · un jeton `<bloc-garde>` : une vidéo, un cadre intégré, un bloc dépliable… que
+#     l'éditeur ne sait pas éditer (voir `BlocsGardes`). Il reprend le nœud d'origine
+#     du corps stocké s'il y est encore ; un jeton inconnu et tout bloc de ce genre
+#     envoyé brut sont retirés. Le serveur n'accepte jamais une telle balise du client.
+#
 # Une pièce absente du HTML renvoyé est une pièce retirée : ActionText la détache.
 module CorpsRicheAvecPieces
   TAG = ActionText::Attachment.tag_name
@@ -33,12 +38,22 @@ module CorpsRicheAvecPieces
     "contenu:" + Digest::SHA256.hexdigest([ noeud["content-type"], noeud["content"], noeud["url"] ].join("\0"))
   end
 
-  # Ce que ce rich text porte déjà : les sgid de ses pièces, et la clé de chacune de
-  # celles qui n'en ont pas. C'est la seule liste de ce qui peut se garder.
-  def self.sgids_de(rich_text)
-    Array(rich_text&.body&.attachments).map(&:node).filter_map do |noeud|
-      noeud["sgid"].presence || (cle_de(noeud) if noeud["signed-id"].blank?)
+  # La liste de ce qu'un corps porte déjà (`sgids_de`) : les sgid et clés de ses pièces,
+  # et dans `blocs` les blocs gardés intacts (`BlocsGardes.inventaire`).
+  class Existants < Array
+    attr_accessor :blocs
+  end
+
+  # Ce que ces rich texts portent déjà : les sgid de leurs pièces, la clé de chacune de
+  # celles qui n'en ont pas, et leurs blocs gardés. C'est la seule liste de ce qui peut se
+  # garder. Plusieurs corps seulement pour une série et son occurrence (même famille).
+  def self.sgids_de(*rich_texts)
+    cles = rich_texts.flat_map do |rich_text|
+      Array(rich_text&.body&.attachments).map(&:node).filter_map do |noeud|
+        noeud["sgid"].presence || (cle_de(noeud) if noeud["signed-id"].blank?)
+      end
     end
+    Existants.new(cles.uniq).tap { |liste| liste.blocs = BlocsGardes.reunir(*rich_texts.map { BlocsGardes.inventaire(_1) }) }
   end
 
   # Lève `ApiDirectUpload::Refused` (invalid_signed_id, upload_incomplete) si un
@@ -49,9 +64,14 @@ module CorpsRicheAvecPieces
     # alternatives disparaissent. Sans cela, ce que le tri ne voit pas est tout de
     # même lu comme une pièce à l'enregistrement.
     html = ActionText::Content.new(html.to_s).to_html
-    return html unless html.include?(TAG)
+    return html unless html.include?(TAG) || html.match?(BlocsGardes.motif)
 
     fragment = Nokogiri::HTML5.fragment(html)
+    # Un bloc refusé brut n'est gardé que s'il est un exemplaire du corps stocké ; les
+    # jetons reprennent leur nœud d'origine après le tri des pièces (le nœud a déjà été
+    # jugé quand le corps a été stocké). Une seule réserve pour les deux : pas de duplication.
+    reserve = BlocsGardes.reserve(existants.respond_to?(:blocs) ? existants.blocs : nil)
+    BlocsGardes.retirer_bruts(fragment, reserve)
     fragment.css(TAG).each do |noeud|
       if noeud["signed-id"].present?
         blob = ApiDirectUpload.blob_for!(noeud["signed-id"], user: user, hub: hub)
@@ -67,6 +87,7 @@ module CorpsRicheAvecPieces
         noeud.remove
       end
     end
+    BlocsGardes.restituer(fragment, reserve)
     fragment.to_html
   end
 
@@ -76,9 +97,12 @@ module CorpsRicheAvecPieces
   # texte d'une note garde aussi ses tableaux, son surlignage et ses cases à cocher.
   def self.source_html(rich_text, avance: true)
     sanitizer = Rails::HTML5::SafeListSanitizer
-    tags = sanitizer.allowed_tags.to_a + [ TAG ]
-    attributs = sanitizer.allowed_attributes.to_a + %w[sgid caption presentation content-type content url]
+    tags = sanitizer.allowed_tags.to_a + [ TAG, BlocsGardes::TAG ]
+    attributs = sanitizer.allowed_attributes.to_a + %w[sgid caption presentation content-type content url cle genre]
     source = rich_text&.body&.to_html.to_s
+    # Vidéo, cadre intégré, bloc dépliable… : remplacés par un jeton AVANT tout, l'éditeur
+    # ne reçoit jamais ces balises (voir `BlocsGardes`).
+    source = BlocsGardes.jetonner(Nokogiri::HTML5.fragment(source)).to_html if source.match?(BlocsGardes.motif)
     styles = []
     if avance
       tags += %w[table thead tbody tfoot tr th td mark]
@@ -138,8 +162,10 @@ module CorpsRicheAvecPieces
 
   # Ce corps (HTML) porte-t-il une pièce ou une image que l'éditeur perdrait ?
   def self.piece_perdue?(fragment)
-    fragment.css(TAG).any? { |n| n["sgid"].blank? && n["signed-id"].blank? && !piece_sans_sgid_gardable?(n) } ||
-      fragment.css("img").any? { |n| !image_brute_gardable?(n) }
+    # Ce qui est dans un bloc gardé (`BlocsGardes`) revient tel que stocké : pas jugé ici.
+    hors_blocs = ->(n) { !BlocsGardes.dans_un_bloc?(n) }
+    fragment.css(TAG).select(&hors_blocs).any? { |n| n["sgid"].blank? && n["signed-id"].blank? && !piece_sans_sgid_gardable?(n) } ||
+      fragment.css("img").select(&hors_blocs).any? { |n| !image_brute_gardable?(n) }
   end
 
   # Une pièce sans sgid : voir `piece_sans_sgid_gardable?` ; le reste part.

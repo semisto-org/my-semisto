@@ -35,10 +35,9 @@ class AcademySeanceResource
 
   attribute :liens do |p|
     if p.recording
-      { plus_options: Academio::LiensReact.evenement_a_modifier(p.recording.id), fiche: Academio::LiensReact.evenement(p.recording.id),
-        ancienne: Academio::LiensReact.evenement_ancienne(p.recording.id) }
+      { plus_options: Academio::LiensReact.evenement_a_modifier(p.recording.id), fiche: Academio::LiensReact.evenement(p.recording.id) }
     else
-      { plus_options: Academio::LiensReact.evenement_neuf(projet_id: p.activity.id), fiche: nil, ancienne: nil }
+      { plus_options: Academio::LiensReact.evenement_neuf(projet_id: p.activity.id), fiche: nil }
     end
   end
 
@@ -54,8 +53,12 @@ class AcademySeanceResource
       fin_heure: fin&.strftime("%H:%M"),
       journee: e.all_day ? true : false,
       point_rdv: e.meeting_point.to_s,
-      hebergement: HtmlRiche.assaini(e.accommodation_info),
-      repas: HtmlRiche.assaini(e.meals_info),
+      # Un texte que l'éditeur sait relire se rend en source (pièces et blocs gardés
+      # compris) ; sinon il se lit assaini, sans se modifier.
+      hebergement: AcademySeanceResource.texte_riche(e.accommodation_info),
+      hebergement_editable: EditeurRiche.relisible_avec_pieces?(e.accommodation_info),
+      repas: AcademySeanceResource.texte_riche(e.meals_info),
+      repas_editable: EditeurRiche.relisible_avec_pieces?(e.meals_info),
       a_emporter: e.packing_list.join("\n"),
       animateurs: e.facilitator_ids.map(&:to_i)
     }
@@ -83,5 +86,9 @@ class AcademySeanceResource
     next [] if p.lecture
 
     Contact.animateurs_proposables(p.activity.hub, p.entry.facilitator_ids).map { |c| { id: c.id, nom: c.display_name } }
+  end
+
+  def self.texte_riche(riche)
+    EditeurRiche.relisible_avec_pieces?(riche) ? CorpsRicheAvecPieces.source_html(riche) : HtmlRiche.assaini(riche)
   end
 end
