@@ -57,7 +57,7 @@ export function SujetsDemandes() {
             </p>
           )}
           {alerte && (
-            <p key={cleAlerte} role="alert" className="m-0 rounded-xl bg-tuile-rose px-4 py-3 text-sm font-semibold text-ton-erreur">
+            <p key={cleAlerte} role="alert" className="m-0 rounded-xl bg-tuile-rose px-4 py-3 text-sm font-semibold text-alerte">
               {alerte}
             </p>
           )}
@@ -190,7 +190,7 @@ function Demande({
         aria-disabled={geste.isPending || undefined}
         onClick={() => faire(demande.vote ? "retirer_vote" : "voter")}
         className={`flex min-h-11 w-16 flex-none flex-col items-center justify-center gap-0.5 rounded-xl border py-2 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-prune ${
-          demande.vote ? "border-prune bg-tuile-lavande text-prune" : "border-encre/10 text-encre-douce hover:border-brand-600 hover:text-encre"
+          demande.vote ? "border-prune bg-tuile-lavande text-prune" : "border-encre/10 text-encre-douce hover:border-prune hover:text-encre"
         }`}
         data-testid="carnet-request-vote"
       >

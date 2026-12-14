@@ -115,7 +115,7 @@ function Accepter({ id, tick, onFait }: { id: string; tick: string; onFait: (not
       }}
     >
       {alerte && (
-        <p key={cleAlerte} id="engagement-alerte" role="alert" className="m-0 text-sm font-semibold text-ton-erreur">
+        <p key={cleAlerte} id="engagement-alerte" role="alert" className="m-0 text-sm font-semibold text-alerte">
           {alerte}
         </p>
       )}

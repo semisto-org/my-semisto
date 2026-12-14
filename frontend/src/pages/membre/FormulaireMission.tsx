@@ -36,7 +36,7 @@ const nouvelleCle = () => `ligne-${++compteur}`;
 const enChaine = (n: number | null | undefined) => (n === null || n === undefined ? "" : String(n).replace(".", ","));
 
 const pastille =
-  "inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-full border border-encre/10 px-4 text-sm text-encre-douce has-[:checked]:border-brand-600 has-[:checked]:bg-brand-50 has-[:checked]:text-brand-700 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-brand-600";
+  "inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-full border border-encre/10 px-4 text-sm text-encre-douce has-[:checked]:border-prune has-[:checked]:bg-tuile-lavande has-[:checked]:text-encre has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-prune";
 
 export function FormulaireMission() {
   const { id = null } = useParams();
@@ -226,7 +226,7 @@ function Corps({ f, id }: { f: Formulaire; id: string | null }) {
       }}
     >
       {alerte && (
-        <p key={cleAlerte} ref={lier("alerte")} tabIndex={-1} role="alert" className="m-0 rounded-xl bg-tuile-rose px-4 py-3 text-sm font-semibold text-ton-erreur focus:outline-none" data-testid="mission-errors">
+        <p key={cleAlerte} ref={lier("alerte")} tabIndex={-1} role="alert" className="m-0 rounded-xl bg-tuile-rose px-4 py-3 text-sm font-semibold text-alerte focus:outline-none" data-testid="mission-errors">
           {alerte}
         </p>
       )}
@@ -482,7 +482,7 @@ function Corps({ f, id }: { f: Formulaire; id: string | null }) {
               <span className="size-16 flex-none rounded-lg bg-tuile-lavande" aria-hidden="true" />
             )}
             {!l.id && (
-              <label className={`${piluleClaire} cursor-pointer has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-brand-600`}>
+              <label className={`${piluleClaire} cursor-pointer has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-prune`}>
                 {l.url ? "Changer la photo" : "Choisir une photo"}
                 <input type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif" className="sr-only" onChange={(e) => void photoChoisie(l.cle, e)} data-testid="mission-photo-file" />
               </label>
@@ -563,7 +563,7 @@ function Rangees<T extends { cle: string }>({
 }) {
   const [annonce, setAnnonce] = useState("");
   const conteneur = useRef<HTMLDivElement>(null);
-  const bouton = "inline-flex min-h-11 min-w-11 items-center justify-center rounded-full border border-encre/10 px-3 text-sm font-semibold text-encre-douce hover:border-brand-600 hover:text-encre focus-visible:outline-2 focus-visible:outline-prune aria-disabled:opacity-40";
+  const bouton = "inline-flex min-h-11 min-w-11 items-center justify-center rounded-full border border-encre/10 px-3 text-sm font-semibold text-encre-douce hover:border-prune hover:text-encre focus-visible:outline-2 focus-visible:outline-prune aria-disabled:opacity-40";
   const ajouterBouton = useRef<HTMLButtonElement>(null);
   // Le focus ne reste jamais sur un bouton démonté : la même flèche de la ligne
   // à sa nouvelle place (elle reste focalisable, `aria-disabled`), la ligne

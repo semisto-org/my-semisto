@@ -80,7 +80,7 @@ function useVie(m: Mission) {
 function Retour({ refus, id }: { refus: { texte: string; n: number } | null; id: string }) {
   if (!refus) return null;
   return (
-    <p key={refus.n} role="alert" id={id} className="m-0 text-sm font-bold text-ton-erreur" data-testid="vie-refus">
+    <p key={refus.n} role="alert" id={id} className="m-0 text-sm font-bold text-alerte" data-testid="vie-refus">
       {refus.texte}
     </p>
   );
@@ -382,7 +382,7 @@ export function SupprimerUneNouvelle({ m, id }: { m: Mission; id: number }) {
         </button>
       )}
       {vie.refus && (
-        <p key={vie.refus.n} role="alert" className="m-0 text-xs font-bold text-ton-erreur">
+        <p key={vie.refus.n} role="alert" className="m-0 text-xs font-bold text-alerte">
           {vie.refus.texte}
         </p>
       )}
@@ -473,7 +473,7 @@ export function Ecusson({ m }: { m: Mission }) {
       {c && c.status !== "pending" && (
         <>
           {c.status === "failed" && c.error && (
-            <p className="m-0 mt-3 rounded-lg bg-tuile-rose px-3 py-2 text-xs text-ton-erreur" data-testid="mission-crest-error">
+            <p className="m-0 mt-3 rounded-lg bg-tuile-rose px-3 py-2 text-xs text-alerte" data-testid="mission-crest-error">
               {c.error}
             </p>
           )}
@@ -573,7 +573,7 @@ function Remercier({ m, h }: { m: Mission; h: NonNullable<Mission["team"]>["hero
           className={champ}
           data-testid="mission-thank-note"
         />
-        <p id={`${ids}-compte`} className={`m-0 text-xs ${trop ? "font-bold text-ton-erreur" : "text-texte-discret"}`}>{note.length} / 280 caractères</p>
+        <p id={`${ids}-compte`} className={`m-0 text-xs ${trop ? "font-bold text-alerte" : "text-texte-discret"}`}>{note.length} / 280 caractères</p>
         <Retour refus={vie.refus} id={`${ids}-refus`} />
         <button type="submit" aria-disabled={vie.geste.isPending || undefined} className={`${piluleFoncee} self-start aria-disabled:opacity-60`} data-testid="mission-thank-submit">
           Dire merci

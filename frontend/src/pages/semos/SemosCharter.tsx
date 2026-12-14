@@ -182,13 +182,13 @@ function Accord({ c, gesture }: { c: Charter; gesture: "activate" | "accept" }) 
           <span>J'ai lu la charte des Semos (version {c.version}) et je l'accepte.</span>
         </label>
         {erreur?.champ && (
-          <p key={erreur.n} id="semos-accept-error" role="alert" className="m-0 mt-1 text-sm font-semibold text-ton-erreur">
+          <p key={erreur.n} id="semos-accept-error" role="alert" className="m-0 mt-1 text-sm font-semibold text-alerte">
             {erreur.texte}
           </p>
         )}
       </div>
       {erreur && !erreur.champ && (
-        <p key={erreur.n} ref={alerteRef} tabIndex={-1} role="alert" className="m-0 font-semibold text-ton-erreur focus:outline-none">
+        <p key={erreur.n} ref={alerteRef} tabIndex={-1} role="alert" className="m-0 font-semibold text-alerte focus:outline-none">
           {erreur.texte}
         </p>
       )}

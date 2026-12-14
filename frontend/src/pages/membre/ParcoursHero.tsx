@@ -254,7 +254,7 @@ function MaSemaine({ semaine }: { semaine: Parcours["semaine"] }) {
         }}
       >
         {alerte && (
-          <p key={cleAlerte} id={`${id}-alerte`} role="alert" className="m-0 rounded-xl bg-tuile-rose px-4 py-3 text-sm font-semibold text-ton-erreur">
+          <p key={cleAlerte} id={`${id}-alerte`} role="alert" className="m-0 rounded-xl bg-tuile-rose px-4 py-3 text-sm font-semibold text-alerte">
             {alerte}
           </p>
         )}

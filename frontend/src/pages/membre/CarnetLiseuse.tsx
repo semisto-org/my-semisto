@@ -375,7 +375,7 @@ function PiedMerci({ c }: { c: Liseuse }) {
           )}
           <p className="m-0 text-xs text-texte-discret">{m.aide}</p>
           {erreur && (
-            <p role="alert" className="m-0 text-sm text-ton-erreur" data-testid="carnet-thank-error">
+            <p role="alert" className="m-0 text-sm text-alerte" data-testid="carnet-thank-error">
               {erreur}
             </p>
           )}

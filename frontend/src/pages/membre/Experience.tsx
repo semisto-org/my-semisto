@@ -125,7 +125,7 @@ function Carte({ c }: { c: CarteExperience }) {
   return (
     <Link
       to={c.href.replace(/^\/app/, "")}
-      className={`group block p-5 no-underline transition hover:-translate-y-0.5 hover:border-brand-600/25 hover:shadow-lg ${carte} ${focus}`}
+      className={`group block p-5 no-underline transition hover:-translate-y-0.5 hover:border-prune/25 hover:shadow-lg ${carte} ${focus}`}
       data-testid="experience-carte"
     >
       <h3 className="m-0 font-[family-name:var(--font-display)] text-lg font-medium text-encre [overflow-wrap:anywhere] group-hover:text-[#B01A19]">

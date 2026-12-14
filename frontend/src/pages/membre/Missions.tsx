@@ -597,7 +597,7 @@ export function Soutenir({ missionId, soutien, titre }: { missionId: number; sou
         {annonce}
       </span>
       {refus && (
-        <span role="alert" className="mt-1 max-w-40 text-xs font-bold text-ton-erreur">
+        <span role="alert" className="mt-1 max-w-40 text-xs font-bold text-alerte">
           {refus}
         </span>
       )}

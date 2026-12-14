@@ -522,7 +522,7 @@ function Interet({ m, i }: { m: Mission; i: NonNullable<Mission["interest"]> }) 
         {annonce}
       </p>
       {refus && (
-        <p key={refus.n} role="alert" id={erreurId} className="m-0 mt-2 text-sm font-bold text-ton-erreur">
+        <p key={refus.n} role="alert" id={erreurId} className="m-0 mt-2 text-sm font-bold text-alerte">
           {refus.texte}
         </p>
       )}
@@ -556,10 +556,10 @@ function Interet({ m, i }: { m: Mission; i: NonNullable<Mission["interest"]> }) 
               placeholder="Ex. J'adore accueillir des groupes et je suis libre le samedi."
               aria-invalid={trop || undefined}
               aria-describedby={[i.mine ? null : aideId, refus ? erreurId : null, `${aideId}-compte`].filter(Boolean).join(" ")}
-              className={`w-full rounded-xl border bg-white px-3 py-2 text-base text-encre ${trop ? "border-danger-600" : "border-encre/10"} ${focus}`}
+              className={`w-full rounded-xl border bg-white px-3 py-2 text-base text-encre ${trop ? "border-alerte" : "border-filet-champ"} ${focus}`}
               data-testid="mission-interest-note"
             />
-            <p id={`${aideId}-compte`} className={`m-0 text-xs ${trop ? "font-bold text-ton-erreur" : "text-texte-discret"}`}>
+            <p id={`${aideId}-compte`} className={`m-0 text-xs ${trop ? "font-bold text-alerte" : "text-texte-discret"}`}>
               {note.length} / 500 caractères
             </p>
             <button type="submit" aria-disabled={geste.isPending} className={`${piluleFoncee} w-full justify-center aria-disabled:opacity-60`} data-testid="mission-interest-submit">
@@ -664,7 +664,7 @@ function DecisionIdee({ missionId }: { missionId: number }) {
         </p>
       </div>
       {refus && (
-        <p role="alert" className="m-0 text-sm font-semibold text-ton-erreur">
+        <p role="alert" className="m-0 text-sm font-semibold text-alerte">
           {refus}
         </p>
       )}

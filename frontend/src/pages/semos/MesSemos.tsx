@@ -165,7 +165,7 @@ function LienCarte({ href, to, titre, aide }: { href?: string; to?: string; titr
   const classe =
     "block font-bold text-encre no-underline after:absolute after:inset-0 after:rounded-2xl after:content-[''] focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-prune";
   return (
-    <li className={`${carte} relative flex items-center justify-between gap-3 p-4 hover:border-brand-600`}>
+    <li className={`${carte} relative flex items-center justify-between gap-3 p-4 hover:border-prune`}>
       <span className="min-w-0">
         {to ? (
           <Link to={to} className={classe}>
@@ -259,7 +259,7 @@ function Releve() {
                   </p>
                 </div>
                 <div className="flex-none text-right">
-                  <p className={`m-0 text-sm font-semibold tabular-nums ${l.amount_cents < 0 ? "text-pole-academy-texte" : "text-prune"}`}>
+                  <p className={`m-0 text-sm font-semibold tabular-nums ${l.amount_cents < 0 ? "text-encre" : "text-prune"}`}>
                     {montant(l.amount_cents, { signe: true })}
                   </p>
                   <p className="m-0 mt-0.5 text-xs tabular-nums text-texte-discret">solde {montant(l.balance_after_cents)}</p>
@@ -268,7 +268,7 @@ function Releve() {
             ))}
           </ul>
           {releve.isError && (
-            <p role="alert" className="m-0 text-sm text-ton-erreur">
+            <p role="alert" className="m-0 text-sm text-alerte">
               Impossible de charger la suite de l'historique.
             </p>
           )}

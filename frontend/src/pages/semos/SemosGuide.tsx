@@ -234,7 +234,7 @@ export function SemosGuideChapter() {
           </section>
           <nav aria-label="Chapitres du guide" className="grid gap-3 sm:grid-cols-2">
             {c.previous ? (
-              <Link to={`/semos/guide/${c.previous.key}`} className={`${carte} flex flex-col p-4 no-underline hover:border-brand-600 focus-visible:outline-2 focus-visible:outline-prune`} data-testid="semos-guide-previous">
+              <Link to={`/semos/guide/${c.previous.key}`} className={`${carte} flex flex-col p-4 no-underline hover:border-prune focus-visible:outline-2 focus-visible:outline-prune`} data-testid="semos-guide-previous">
                 <span className="text-xs text-texte-discret">‹ Chapitre précédent</span>
                 <span className="mt-1 font-bold text-encre">{c.previous.title}</span>
               </Link>
@@ -242,7 +242,7 @@ export function SemosGuideChapter() {
               <span className="hidden sm:block" />
             )}
             {c.next && (
-              <Link to={`/semos/guide/${c.next.key}`} className={`${carte} flex flex-col items-end p-4 text-right no-underline hover:border-brand-600 focus-visible:outline-2 focus-visible:outline-prune`} data-testid="semos-guide-next">
+              <Link to={`/semos/guide/${c.next.key}`} className={`${carte} flex flex-col items-end p-4 text-right no-underline hover:border-prune focus-visible:outline-2 focus-visible:outline-prune`} data-testid="semos-guide-next">
                 <span className="text-xs text-texte-discret">Chapitre suivant ›</span>
                 <span className="mt-1 font-bold text-encre">{c.next.title}</span>
               </Link>

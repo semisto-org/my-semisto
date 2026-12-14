@@ -242,7 +242,7 @@ function Formulaire({ d, onBought }: { d: Debouche; onBought: (r: { code: string
           <span>{d.purchase.confirm}</span>
         </label>
         {probleme?.champ === "confirme" && (
-          <p id="semos-outlet-error-confirme" className="m-0 mt-1 text-sm font-semibold text-ton-erreur">
+          <p id="semos-outlet-error-confirme" className="m-0 mt-1 text-sm font-semibold text-alerte">
             {probleme.texte}
           </p>
         )}
@@ -270,12 +270,12 @@ function Formulaire({ d, onBought }: { d: Debouche; onBought: (r: { code: string
         </button>
       </div>
       {probleme?.champ === "quantite" && (
-        <p id="semos-outlet-error-quantite" className="m-0 text-sm font-semibold text-ton-erreur">
+        <p id="semos-outlet-error-quantite" className="m-0 text-sm font-semibold text-alerte">
           {probleme.texte}
         </p>
       )}
       {probleme?.champ === "form" && (
-        <p key={probleme.n} ref={refs.form} tabIndex={-1} role="alert" className="m-0 font-semibold text-ton-erreur focus:outline-none">
+        <p key={probleme.n} ref={refs.form} tabIndex={-1} role="alert" className="m-0 font-semibold text-alerte focus:outline-none">
           {probleme.texte}
         </p>
       )}

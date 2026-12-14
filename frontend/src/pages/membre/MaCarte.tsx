@@ -345,7 +345,7 @@ function Carte({ c }: { c: MemberCard }) {
             {r.phrase.length} / {c.choices.phrase_max} caractères
           </p>
           {erreurPhrase && (
-            <p id={`${id}-phrase-erreur`} className="m-0 mt-1.5 text-sm font-semibold text-ton-erreur" data-testid="carte-phrase-erreur">
+            <p id={`${id}-phrase-erreur`} className="m-0 mt-1.5 text-sm font-semibold text-alerte" data-testid="carte-phrase-erreur">
               {erreurPhrase.texte}
             </p>
           )}
@@ -380,7 +380,7 @@ function Carte({ c }: { c: MemberCard }) {
         </fieldset>
 
         {refus && (
-          <p key={refus.n} role="alert" className="m-0 text-sm font-semibold text-ton-erreur" data-testid="carte-refus">
+          <p key={refus.n} role="alert" className="m-0 text-sm font-semibold text-alerte" data-testid="carte-refus">
             {refus.texte}
           </p>
         )}

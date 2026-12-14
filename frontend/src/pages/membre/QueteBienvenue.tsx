@@ -96,7 +96,7 @@ export function QueteBienvenue() {
             </button>
           </form>
           {alerte && (
-            <p key={cleAlerte} role="alert" className="m-0 text-sm font-semibold text-ton-erreur" data-testid="welcome-day-alerte">
+            <p key={cleAlerte} role="alert" className="m-0 text-sm font-semibold text-alerte" data-testid="welcome-day-alerte">
               {alerte}
             </p>
           )}

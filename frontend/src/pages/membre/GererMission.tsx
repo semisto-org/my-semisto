@@ -100,7 +100,7 @@ function Contenu({ id, e }: { id: string; e: EquipeDeMission }) {
         {annonce}
       </span>
       {alerte && (
-        <p key={cleAlerte} role="alert" className="m-0 rounded-xl bg-tuile-rose px-4 py-3 text-sm font-semibold text-ton-erreur" data-testid="gerer-alerte">
+        <p key={cleAlerte} role="alert" className="m-0 rounded-xl bg-tuile-rose px-4 py-3 text-sm font-semibold text-alerte" data-testid="gerer-alerte">
           {alerte}
         </p>
       )}
@@ -214,7 +214,7 @@ function Equipe({ e, faire, enCours }: { e: EquipeDeMission; faire: Faire; enCou
             testId="mission-assign"
           />
           {manque && (
-            <p id="gerer-confier-erreur" role="alert" className="m-0 text-sm font-semibold text-ton-erreur">
+            <p id="gerer-confier-erreur" role="alert" className="m-0 text-sm font-semibold text-alerte">
               Choisis un membre.
             </p>
           )}
@@ -284,7 +284,7 @@ function Projet({ e, faire, enCours }: { e: EquipeDeMission; faire: Faire; enCou
               testId="mission-project-pick"
             />
             {manque && (
-              <p id="gerer-projet-erreur" role="alert" className="m-0 text-sm font-semibold text-ton-erreur">
+              <p id="gerer-projet-erreur" role="alert" className="m-0 text-sm font-semibold text-alerte">
                 Choisis un projet.
               </p>
             )}
@@ -385,12 +385,12 @@ function Heures({ e, faire, enCours }: { e: EquipeDeMission; faire: Faire; enCou
           Mettre à jour
         </button>
         {vide && (
-          <p id="gerer-enveloppe-erreur" role="alert" className="m-0 basis-full text-sm font-semibold text-ton-erreur">
+          <p id="gerer-enveloppe-erreur" role="alert" className="m-0 basis-full text-sm font-semibold text-alerte">
             Indique un nombre d'heures.
           </p>
         )}
         {refus && (
-          <p id="gerer-enveloppe-refus" role="alert" className="m-0 basis-full text-sm font-semibold text-ton-erreur">
+          <p id="gerer-enveloppe-refus" role="alert" className="m-0 basis-full text-sm font-semibold text-alerte">
             {refus}
           </p>
         )}

@@ -93,7 +93,7 @@ function Deconnexion() {
         {envoi ? "Déconnexion…" : "Me déconnecter"}
       </button>
       {refus && (
-        <p key={refus.n} role="alert" className="m-0 mt-2 text-sm font-semibold text-ton-erreur" data-testid="profile-logout-error">
+        <p key={refus.n} role="alert" className="m-0 mt-2 text-sm font-semibold text-alerte" data-testid="profile-logout-error">
           {refus.texte}
         </p>
       )}
@@ -153,10 +153,10 @@ export function Interrupteur({
           className={`relative inline-flex h-11 w-16 flex-none items-center rounded-full ${focus}`}
           data-testid={`${testId}-switch`}
         >
-          <span aria-hidden="true" className={`absolute inset-x-1 inset-y-2.5 rounded-full transition-colors ${actif ? "bg-vert-action" : "bg-piste-switch"}`} />
+          <span aria-hidden="true" className={`absolute inset-x-1 inset-y-2.5 rounded-full transition-colors ${actif ? "bg-vert-action" : "bg-piste-switch ring-1 ring-inset ring-filet-champ"}`} />
           <span
             aria-hidden="true"
-            className={`absolute top-3.5 h-5 w-5 rounded-full bg-white shadow transition-[left] motion-reduce:transition-none ${actif ? "left-9" : "left-2.5"}`}
+            className={`absolute top-3.5 h-5 w-5 rounded-full bg-white shadow transition-[left] motion-reduce:transition-none ${actif ? "left-9" : "left-2.5 ring-1 ring-filet-champ"}`}
           />
         </button>
       </div>

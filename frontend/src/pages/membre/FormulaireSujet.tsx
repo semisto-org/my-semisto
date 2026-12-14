@@ -93,7 +93,7 @@ export function FormulaireSujet({
       }}
     >
       {alerte && (
-        <p key={cleAlerte} ref={lier("alerte")} tabIndex={-1} role="alert" className="m-0 rounded-xl bg-tuile-rose px-4 py-3 text-sm font-semibold text-ton-erreur focus:outline-none">
+        <p key={cleAlerte} ref={lier("alerte")} tabIndex={-1} role="alert" className="m-0 rounded-xl bg-tuile-rose px-4 py-3 text-sm font-semibold text-alerte focus:outline-none">
           {alerte}
         </p>
       )}

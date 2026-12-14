@@ -14,7 +14,7 @@ import { alerteMembre, boutonPlein, carteMembre, lienRetour, Refus, titreH1 } fr
 // Ses phrases viennent de l'API (les clés i18n de la v1).
 
 const choixCarte =
-  "flex min-h-11 cursor-pointer items-start gap-2 rounded-xl border border-encre/14 px-3 py-2 text-sm text-encre hover:border-brand-600 has-[:checked]:border-brand-600 has-[:checked]:bg-brand-50 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-brand-600";
+  "flex min-h-11 cursor-pointer items-start gap-2 rounded-xl border border-encre/14 px-3 py-2 text-sm text-encre hover:border-prune has-[:checked]:border-prune has-[:checked]:bg-tuile-lavande has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-prune";
 const legende = "p-0 text-sm font-bold text-encre";
 const erreurDeChamp = "m-0 text-sm font-bold text-red-700";
 

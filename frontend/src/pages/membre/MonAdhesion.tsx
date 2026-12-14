@@ -251,13 +251,13 @@ function DevenirEffectif({
               {motivation.length} / {MOTIVATION_MAX} caractères
             </p>
             {erreurMotivation && (
-              <p id={`${id}-erreur`} className="m-0 mt-1.5 text-sm font-semibold text-ton-erreur" data-testid="effectif-motivation-erreur">
+              <p id={`${id}-erreur`} className="m-0 mt-1.5 text-sm font-semibold text-alerte" data-testid="effectif-motivation-erreur">
                 {erreurMotivation.texte}
               </p>
             )}
           </div>
           {refus && (
-            <p key={refus.n} role="alert" className="m-0 text-sm font-semibold text-ton-erreur" data-testid="effectif-request-error">
+            <p key={refus.n} role="alert" className="m-0 text-sm font-semibold text-alerte" data-testid="effectif-request-error">
               {refus.texte}
             </p>
           )}

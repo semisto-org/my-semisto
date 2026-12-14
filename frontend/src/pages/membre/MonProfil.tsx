@@ -78,7 +78,7 @@ function useGesteDit() {
     <>
       <Avis texte={annonce} />
       {refus && (
-        <p key={refus.n} role="alert" className="m-0 mt-3 text-sm font-semibold text-ton-erreur">
+        <p key={refus.n} role="alert" className="m-0 mt-3 text-sm font-semibold text-alerte">
           {refus.texte}
         </p>
       )}
@@ -272,11 +272,11 @@ function Fiche({ p }: { p: MemberProfile }) {
   const decrit = (c: Champ, aide?: string) => [err(c) ? `${id}-${c}-erreur` : null, aide ?? null].filter(Boolean).join(" ") || undefined;
   const erreur = (c: Champ) =>
     err(c) ? (
-      <p id={`${id}-${c}-erreur`} className="m-0 mt-1.5 text-sm font-semibold text-ton-erreur" data-testid={`profile-error-${c}`}>
+      <p id={`${id}-${c}-erreur`} className="m-0 mt-1.5 text-sm font-semibold text-alerte" data-testid={`profile-error-${c}`}>
         {err(c)}
       </p>
     ) : null;
-  const classeChamp = (c: Champ) => `${champ} ${err(c) ? "border-danger-600" : "border-encre/10"}`;
+  const classeChamp = (c: Champ) => `${champ} ${err(c) ? "border-alerte" : "border-filet-champ"}`;
   const libelle = "mb-1.5 block text-sm font-medium text-encre-douce";
 
   return (
@@ -464,7 +464,7 @@ function Fiche({ p }: { p: MemberProfile }) {
         />
 
         {refus && (
-          <p key={refus.n} role="alert" className="m-0 text-sm font-semibold text-ton-erreur" data-testid="profile-refus">
+          <p key={refus.n} role="alert" className="m-0 text-sm font-semibold text-alerte" data-testid="profile-refus">
             {refus.texte}
           </p>
         )}
@@ -570,7 +570,7 @@ function Competences({
         </button>
       </div>
       {erreur && (
-        <p id={`${id}-expertise-erreur`} className="m-0 mt-1.5 text-sm font-semibold text-ton-erreur">
+        <p id={`${id}-expertise-erreur`} className="m-0 mt-1.5 text-sm font-semibold text-alerte">
           {erreur}
         </p>
       )}
@@ -694,7 +694,7 @@ function Photo({ p }: { p: MemberProfile }) {
       )}
       <p className="m-0 text-xs text-texte-discret">PNG, JPEG, WebP ou GIF, 5 Mo maximum. Sans photo, tes initiales s'affichent.</p>
       {refus && (
-        <p key={refus.n} role="alert" className="m-0 text-sm font-semibold text-ton-erreur" data-testid="profile-avatar-error">
+        <p key={refus.n} role="alert" className="m-0 text-sm font-semibold text-alerte" data-testid="profile-avatar-error">
           {refus.texte}
         </p>
       )}

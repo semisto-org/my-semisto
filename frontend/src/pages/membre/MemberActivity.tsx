@@ -35,10 +35,10 @@ const TEINTES: Record<string, string> = {
 };
 
 const PILULES: Record<SessionFrise["pill"]["key"], string> = {
-  cancelled: "bg-loam-200 text-texte-discret",
+  cancelled: "bg-encre/7 text-encre-douce",
   past: "bg-encre/7 text-encre-douce",
-  next: "bg-brand-600/10 text-prune ring-1 ring-inset ring-brand-600/30",
-  upcoming: "bg-brand-600/10 text-prune",
+  next: "bg-tuile-lavande text-prune ring-1 ring-inset ring-prune/30",
+  upcoming: "bg-tuile-lavande text-prune",
 };
 
 export function MemberActivity() {
@@ -169,7 +169,7 @@ export function MemberActivity() {
                   {v.eyebrow}
                 </p>
                 {v.countdown && (
-                  <span className="rounded-full bg-brand-600/10 px-3 py-1 text-xs font-semibold text-prune" data-testid="activite-compte-a-rebours">
+                  <span className="rounded-full bg-tuile-lavande px-3 py-1 text-xs font-semibold text-prune" data-testid="activite-compte-a-rebours">
                     {v.countdown}
                   </span>
                 )}

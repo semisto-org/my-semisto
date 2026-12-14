@@ -52,7 +52,7 @@ function Invitation({ onFait }: { onFait: (geste: "join" | "snooze") => void }) 
           Mon Profil.
         </p>
         {geste.isError && (
-          <p role="alert" className="m-0 mt-2 text-sm font-bold text-ton-erreur">
+          <p role="alert" className="m-0 mt-2 text-sm font-bold text-alerte">
             Ça n'a pas marché. Réessaie dans un instant.
           </p>
         )}

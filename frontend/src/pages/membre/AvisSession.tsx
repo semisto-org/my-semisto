@@ -127,7 +127,7 @@ function Formulaire({ activityId, sessionId, onDonne }: { activityId: number; se
           {[1, 2, 3, 4, 5].map((i) => (
             <label
               key={i}
-              className="relative inline-flex h-11 w-11 cursor-pointer items-center justify-center rounded-lg has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-brand-600"
+              className="relative inline-flex h-11 w-11 cursor-pointer items-center justify-center rounded-lg has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-prune"
             >
               <input
                 ref={i === 1 ? premiereEtoile : undefined}
@@ -154,8 +154,8 @@ function Formulaire({ activityId, sessionId, onDonne }: { activityId: number; se
           ].map(({ v, libelle }) => (
             <label
               key={libelle}
-              className={`inline-flex min-h-11 cursor-pointer items-center rounded-lg border px-4 text-sm font-medium has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-brand-600 ${
-                recommande === v ? "border-prune bg-brand-600/10 text-encre" : "border-encre/10 text-encre-douce"
+              className={`inline-flex min-h-11 cursor-pointer items-center rounded-lg border px-4 text-sm font-medium has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-prune ${
+                recommande === v ? "border-prune bg-tuile-lavande text-encre" : "border-encre/10 text-encre-douce"
               }`}
             >
               <input

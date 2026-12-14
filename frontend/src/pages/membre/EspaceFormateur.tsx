@@ -162,7 +162,7 @@ function Carte({ a }: { a: CarteFormateur }) {
   return (
     <Link
       to={a.href.replace(/^\/app/, "")}
-      className={`group block rounded-2xl border border-encre/10 bg-white p-5 no-underline transition hover:-translate-y-0.5 hover:border-brand-600/25 hover:shadow-lg ${focus}`}
+      className={`group block rounded-2xl border border-encre/10 bg-white p-5 no-underline transition hover:-translate-y-0.5 hover:border-prune/25 hover:shadow-lg ${focus}`}
       data-testid="formateur-carte"
     >
       <div className="flex items-start justify-between gap-3">

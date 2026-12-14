@@ -19,8 +19,8 @@ import oxalis from "../../../../app/assets/images/my_semisto/oxalis.webp";
 
 const pilule =
   "inline-flex min-h-11 items-center gap-1.5 rounded-full border px-4 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-prune";
-const pilulePleine = `${pilule} border-prune bg-encre text-white hover:bg-encre-douce`;
-const piluleClaire = `${pilule} border-encre/10 bg-white text-encre-douce hover:border-brand-600 hover:text-encre`;
+const pilulePleine = `${pilule} border-encre bg-encre text-white hover:bg-encre-douce`;
+const piluleClaire = `${pilule} border-encre/10 bg-white text-encre-douce hover:border-prune hover:text-encre`;
 
 export function Carnets() {
   const requete = useCarnets();
@@ -146,7 +146,7 @@ function CarteDeCarnet({ c }: { c: CarteCarnet }) {
           to={lien}
           tabIndex={-1}
           aria-hidden="true"
-          className="flex h-32 w-24 flex-none items-center justify-center overflow-hidden rounded-md border border-encre/10 bg-tuile-lavande text-encre hover:border-brand-600"
+          className="flex h-32 w-24 flex-none items-center justify-center overflow-hidden rounded-md border border-encre/10 bg-tuile-lavande text-encre hover:border-prune"
           data-testid="carnet-cover"
         >
           {c.couverture ? (
@@ -259,7 +259,7 @@ function PropositionDuMembre({ p, annoncer, apresRetrait }: { p: Proposition; an
               <span className={`flex items-center gap-1.5 ${i <= p.atteinte! ? "font-semibold text-feuille-700" : "text-texte-discret"}`}>
                 <span
                   aria-hidden="true"
-                  className={`h-2 w-2 rounded-full ${i < p.atteinte! ? "bg-feuille-600" : i === p.atteinte ? "bg-encre" : "bg-loam-200"}`}
+                  className={`h-2 w-2 rounded-full ${i < p.atteinte! ? "bg-encre" : i === p.atteinte ? "bg-prune" : "bg-piste-switch"}`}
                 />
                 {e}
                 {i < p.atteinte! && <span className="sr-only"> (faite)</span>}
@@ -279,7 +279,7 @@ function PropositionDuMembre({ p, annoncer, apresRetrait }: { p: Proposition; an
         </p>
       )}
       {alerte && (
-        <p key={cleAlerte} ref={lier("alerte")} tabIndex={-1} role="alert" className="m-0 mt-3 rounded-xl bg-tuile-rose px-4 py-3 text-sm font-semibold text-ton-erreur focus:outline-none">
+        <p key={cleAlerte} ref={lier("alerte")} tabIndex={-1} role="alert" className="m-0 mt-3 rounded-xl bg-tuile-rose px-4 py-3 text-sm font-semibold text-alerte focus:outline-none">
           {alerte}
         </p>
       )}
@@ -314,7 +314,7 @@ function PropositionDuMembre({ p, annoncer, apresRetrait }: { p: Proposition; an
             {p.envoi.aide}
           </p>
           {erreurFichier && (
-            <p id={`${id}-erreur`} className="m-0 text-sm font-semibold text-ton-erreur">
+            <p id={`${id}-erreur`} className="m-0 text-sm font-semibold text-alerte">
               {erreurFichier}
             </p>
           )}

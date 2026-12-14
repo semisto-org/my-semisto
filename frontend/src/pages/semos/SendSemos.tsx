@@ -22,7 +22,7 @@ const champ =
   "min-h-11 w-full min-w-0 rounded-lg border border-filet-champ bg-white px-3 text-[15px] text-encre placeholder:text-texte-discret focus-visible:outline-2 focus-visible:outline-prune aria-[invalid=true]:border-alerte";
 const etiquette = "text-sm font-bold text-encre";
 const aide = "m-0 mt-0.5 text-xs text-texte-discret";
-const erreurChamp = "m-0 mt-1 text-sm font-semibold text-ton-erreur";
+const erreurChamp = "m-0 mt-1 text-sm font-semibold text-alerte";
 
 type Field = "recipient" | "amount" | "memo" | "confirm" | "form";
 type Problem = { field: Field; text: string; n: number };
@@ -290,7 +290,7 @@ function TransferForm({ d }: { d: SemosTransferForm }) {
       </div>
 
       {errorFor("form") && (
-        <p key={problem?.n} ref={refs.form} tabIndex={-1} role="alert" className="m-0 font-semibold text-ton-erreur focus:outline-none">
+        <p key={problem?.n} ref={refs.form} tabIndex={-1} role="alert" className="m-0 font-semibold text-alerte focus:outline-none">
           {errorFor("form")}
         </p>
       )}

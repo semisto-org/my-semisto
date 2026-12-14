@@ -46,7 +46,7 @@ export function HeroDuMois() {
                   key={h.id}
                   to={`/member/missions/hero-month?hub_id=${h.id}`}
                   aria-current={h.id === d.hub.id ? "page" : undefined}
-                  className={`inline-flex min-h-11 items-center rounded-full border px-4 text-sm ${focus} ${h.id === d.hub.id ? "border-prune bg-encre text-white" : "border-encre/10 text-encre-douce hover:border-brand-600"}`}
+                  className={`inline-flex min-h-11 items-center rounded-full border px-4 text-sm ${focus} ${h.id === d.hub.id ? "border-encre bg-encre text-white" : "border-encre/10 text-encre-douce hover:border-prune"}`}
                 >
                   {h.name}
                 </Link>
@@ -115,7 +115,7 @@ function Vote({ d, hubId }: { d: Donnees; hubId: string }) {
   return (
     <>
       {alerte && (
-        <p key={cleAlerte} role="alert" className="m-0 text-sm font-semibold text-ton-erreur" data-testid="hero-month-alerte">
+        <p key={cleAlerte} role="alert" className="m-0 text-sm font-semibold text-alerte" data-testid="hero-month-alerte">
           {alerte}
         </p>
       )}
