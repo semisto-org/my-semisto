@@ -74,7 +74,7 @@ function Contenu({ page }: { page: FinancesOverview }) {
 
         <div className={tuile} data-testid="kpi-result">
           <span className={etiquette}>{kpis.result.label}</span>
-          <div className={`text-3xl font-semibold tracking-tight tabular-nums ${kpis.result.negative ? "text-ton-erreur" : "text-ton-succes"}`}>
+          <div className={`text-3xl font-semibold tracking-tight tabular-nums ${kpis.result.negative ? "text-ton-erreur" : "text-encre"}`}>
             <CalculPopover calcul={kpis.result.calcul} value={kpis.result.value} align="left" />
           </div>
           {kpis.result.sub && <span className="text-sm leading-snug text-texte-discret">{kpis.result.sub}</span>}

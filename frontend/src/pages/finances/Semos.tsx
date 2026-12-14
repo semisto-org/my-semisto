@@ -208,7 +208,7 @@ function Relecture({ flags }: { flags: NonNullable<FinancesSemos["flags"]> }) {
       <h2 id={`${id}-titre`} ref={h2} tabIndex={-1} className={`${titre2} focus:outline-none`}>
         {L.title}
       </h2>
-      <p className="mb-0 mt-1 max-w-3xl text-sm leading-relaxed text-texte-discret">{L.hint}</p>
+      <p className="mb-0 mt-1 max-w-3xl text-sm leading-relaxed text-encre-douce">{L.hint}</p>
       {refus && (
         <p key={refusCle} ref={prendFocus} role="alert" tabIndex={-1} className="mb-0 mt-3 rounded-lg bg-tuile-rose px-3 py-2 text-sm text-ton-erreur focus:outline-none">
           {refus}
