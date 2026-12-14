@@ -3,6 +3,7 @@ import { Link } from "react-router";
 import type { Agenda, Evenement, TacheDatee } from "../../api/agenda";
 import { dateLongue, heure, jourDe, jourSemaineCourt, numeroDuJour, plage } from "../../lib/dates";
 import { ouvrirRecording } from "../../lib/v1";
+import { useClicPanneau } from "./PanneauEvenement";
 import { AgendaEvent, type TailleEvenement } from "../../ui/AgendaEvent";
 import { poleFromKey } from "../../ui/PoleChip";
 import { enTete, joursDe, minutesDe, placer, plageHoraire } from "./placement";
@@ -87,6 +88,7 @@ function useMaintenant(): Date {
 
 export function GrilleSemaine({ jours, donnees, evenements, taches, aujourdhui, nomDuHub }: Props) {
   const maintenant = useMaintenant();
+  const clic = useClicPanneau();
   const lundi = jours[0]!;
   const dimanche = jours[jours.length - 1]!;
   const libelleDuPole = (cle: string) => donnees.poles.find((p) => p.key === cle)?.label;
@@ -140,6 +142,7 @@ export function GrilleSemaine({ jours, donnees, evenements, taches, aujourdhui, 
               cancelled={e.cancelled}
               label={nomAccessible(e, jour, nomDuHub, libelleDuPole(e.pole), maintenant)}
               {...lien(e)}
+              onClick={clic(e)}
             />
           </span>
         ),
@@ -251,6 +254,7 @@ export function GrilleSemaine({ jours, donnees, evenements, taches, aujourdhui, 
                             cancelled={e.cancelled}
                             label={nomAccessible(e, j, nomDuHub, libelleDuPole(e.pole), maintenant)}
                             {...lien(e)}
+              onClick={clic(e)}
                           />
                         </li>
                       );

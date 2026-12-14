@@ -46,4 +46,21 @@ class AgendaGrilleV2SystemTest < ApplicationSystemTestCase
       assert_no_selector "[data-testid=agenda-grille-semaine]"
     end
   end
+
+  test "un clic ouvre le panneau de l'événement sans quitter la semaine, Échap le referme" do
+    evenement("Taille des fruitiers", debut: 10, fin: 12, location: "Les 4 Sources")
+    sign_in_as @moi
+    visit "/app/agenda?vue=semaine&date=#{@mercredi.iso8601}"
+
+    find("a[aria-label^='Taille des fruitiers, ']").click
+    within("dialog[open]") do
+      assert_selector "h2", text: "Taille des fruitiers"
+      assert_text "Verger"
+      assert_text "Les 4 Sources"
+      assert_selector "a", text: "Voir le détail"
+    end
+    assert_current_path(%r{\A/app/agenda})
+    find("dialog[open]").send_keys(:escape)
+    assert_no_selector "dialog[open]"
+  end
 end
