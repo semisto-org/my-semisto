@@ -314,3 +314,55 @@ describe("Accueil", () => {
     expect(screen.queryByRole("button", { name: "Écris-nous." })).not.toBeInTheDocument();
   });
 });
+
+describe("Accueil : « Cette semaine chez Semisto » en grille horaire (à partir de md)", () => {
+  const AGENDA = {
+    debut: "2026-11-30", fin: "2026-12-06", scope: "tout", show: "events", date: "2026-11-30", personne_id: null, q: null, favoris: false,
+    hubs: [{ id: 1, name: "Semisto Wallonie" }],
+    poles: [{ key: "transversal", label: "Transversal", color: "#5b5781" }],
+    evenements: [
+      {
+        id: 41, title: "Conseil d'administration", starts_at: "2026-12-01T09:00:00Z", ends_at: "2026-12-01T11:00:00Z", all_day: false, location: "Les 4 Sources",
+        cancelled: false, project: null, project_id: null, archived: false, hub_id: 1, pole: "transversal",
+        organizers: ["Julie Collin"], participants: 4, people_count: 5, mine: false, organizes: false, openable: true, website_url: null, en_cours: false,
+      },
+    ],
+    taches: [], conges: [], anniversaires: [], total: 1,
+    a_venir: { cette_semaine: [], semaine_prochaine: [], plus_tard: [] }, abonnements: [],
+  };
+
+  function stubLarge() {
+    const urls: string[] = [];
+    vi.stubGlobal("matchMedia", (q: string) => ({ matches: q.includes("min-width"), media: q, addEventListener() {}, removeEventListener() {} }));
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockImplementation((url: string) => {
+        urls.push(url);
+        if (url.endsWith("/home")) return Promise.resolve(new Response(JSON.stringify({ home: PLEIN }), { status: 200 }));
+        if (url.endsWith("/me")) return Promise.resolve(new Response(JSON.stringify(ME), { status: 200 }));
+        if (url.includes("/agenda?")) return Promise.resolve(new Response(JSON.stringify({ agenda: AGENDA }), { status: 200 }));
+        return Promise.resolve(new Response(JSON.stringify({ error: { code: "not_found" } }), { status: 404 }));
+      }),
+    );
+    return urls;
+  }
+
+  it("montre la semaine du collectif en grille, avance d'une semaine et filtre sur « Seulement tes événements »", async () => {
+    const urls = stubLarge();
+    renderAccueil();
+    const carte = await screen.findByTestId("accueil-calendrier-semaine");
+    expect(within(carte).getByText("Cette semaine chez Semisto")).toBeInTheDocument();
+    expect(await within(carte).findByText("Conseil d'administration")).toBeInTheDocument();
+    expect(within(carte).getByText("30 novembre au 6 décembre 2026")).toBeInTheDocument();
+    // La liste « Ta semaine » ne double pas la grille.
+    expect(screen.queryByText("Réunion des bénévoles")).toBeNull();
+
+    fireEvent.click(within(carte).getByRole("button", { name: "Semaine suivante" }));
+    expect(await within(carte).findByText("7 au 13 décembre 2026")).toBeInTheDocument();
+    expect(urls.some((u) => u.includes("debut=2026-12-07&fin=2026-12-13"))).toBe(true);
+
+    fireEvent.click(within(carte).getByRole("checkbox", { name: "Seulement tes événements" }));
+    await vi.waitFor(() => expect(urls.some((u) => u.includes("scope=moi"))).toBe(true));
+    expect(within(carte).getByRole("link", { name: "Ouvrir l'agenda" })).toHaveAttribute("href", "/agenda?date=2026-12-07&scope=moi");
+  });
+});

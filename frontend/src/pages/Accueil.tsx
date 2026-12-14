@@ -15,6 +15,8 @@ import { Chip } from "../ui/Chip";
 import { Icon } from "../ui/Icon";
 import { TextLink } from "../ui/Navigation";
 import { Skeleton } from "../ui/Retours";
+import { useEcranLarge } from "../lib/ecranLarge";
+import { CalendrierDeLaSemaine } from "./accueil/CalendrierDeLaSemaine";
 import { lienMessagerie } from "./messagerie/Fil";
 import { FeteDArrivee, TITRE_ACCUEIL } from "./bienvenue/Bienvenue";
 
@@ -55,6 +57,7 @@ function AccueilCorps() {
   const me = useMe();
   const home = useHome();
   const now = useNow();
+  const ecranLarge = useEcranLarge();
 
   if (home.isPending) return <Skeleton lignes={5} label="Chargement de ton accueil…" />;
   if (home.isError)
@@ -71,7 +74,9 @@ function AccueilCorps() {
   const prenom = me.data ? me.data.first_name || me.data.name : null;
   const nomDuHub = hubNamer(h);
   // Sections are numbered as in the mockup (« 1 · Agir »), counting only those shown.
-  const shown = ["agir", h.semaine && "semaine", h.projets && "projets", h.hub && "hub", h.toi && "toi"].filter(Boolean);
+  // From md up, the week is the hourly grid of the whole collective, always shown; on a phone, the list of my week.
+  const grille = ecranLarge;
+  const shown = ["agir", (grille || h.semaine) && "semaine", h.projets && "projets", h.hub && "hub", h.toi && "toi"].filter(Boolean);
   const rang = (section: string) => shown.indexOf(section) + 1;
   const ongoing = (h.semaine ?? []).find((e) => isOngoing(e, now)) ?? null;
 
@@ -88,9 +93,20 @@ function AccueilCorps() {
 
       <Agir home={h} nomDuHub={nomDuHub} rang={rang("agir")} />
 
-      {(h.semaine || h.projets) && (
-        <div className="grid items-start gap-5 lg:grid-cols-2">
-          {h.semaine && <Semaine home={h} nomDuHub={nomDuHub} rang={rang("semaine")} now={now} />}
+      {grille && (
+        <CalendrierDeLaSemaine
+          aujourdhui={h.date}
+          surtitre={
+            <Surtitre rang={rang("semaine")} onCard>
+              Cette semaine chez Semisto
+            </Surtitre>
+          }
+        />
+      )}
+
+      {((!grille && h.semaine) || h.projets) && (
+        <div className={`grid items-start gap-5 ${!grille && h.semaine && h.projets ? "lg:grid-cols-2" : ""}`}>
+          {!grille && h.semaine && <Semaine home={h} nomDuHub={nomDuHub} rang={rang("semaine")} now={now} />}
           {h.projets && <Projets home={h} nomDuHub={nomDuHub} rang={rang("projets")} />}
         </div>
       )}
