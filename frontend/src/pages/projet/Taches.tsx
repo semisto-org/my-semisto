@@ -39,7 +39,7 @@ import { AjouterGroupe, ArchiverGroupe, BoutonsOrdre, DeplacerLesListes, Renomme
 // (TodolistPage). Le Hill Chart et les modèles ont leur page ; déplacer ou copier une liste est sur sa page ; les groupes, l'ordre des listes et le déplacement de l'outil sont ici (onglet du projet).
 
 const bouton =
-  "inline-flex min-h-11 items-center justify-center rounded-full px-4 text-bouton font-bold focus-visible:outline-2 focus-visible:outline-prune";
+  "inline-flex min-h-11 items-center justify-center rounded-full px-4 text-bouton font-bold focus-visible:outline-2 focus-visible:outline-prune md:min-h-9";
 const focusable = "focus-visible:outline-2 focus-visible:outline-prune";
 // Un titre qui reçoit le focus par le code le montre, clavier ou pas.
 const titreFocus = "rounded focus:outline-2 focus:outline-offset-2 focus:outline-prune";

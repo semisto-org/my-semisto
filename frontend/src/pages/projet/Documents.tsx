@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Link, useParams, useSearchParams } from "react-router";
+import { SearchInput, SegmentedControl } from "../../ui/Champs";
 import { ApiError } from "../../api/client";
 import {
   useBrouillons,
@@ -43,7 +44,7 @@ import { BarreSelection } from "./SelectionCoffre";
 // la liste partent comme par « Envoyer des fichiers » (`DepotSurLaListe`).
 
 const bouton =
-  "inline-flex min-h-11 items-center justify-center rounded-full px-3 text-[15px] font-bold no-underline focus-visible:outline-2 focus-visible:outline-brand-600";
+  "inline-flex min-h-11 items-center justify-center rounded-full px-4 text-bouton font-bold no-underline focus-visible:outline-2 focus-visible:outline-prune md:min-h-9";
 
 export type Tri = "type" | "nom" | "recents" | "manuel";
 const TRIS: [Tri, string][] = [
@@ -375,7 +376,7 @@ export function Documents({ projetId: projetImpose, base, enTete, avis }: Docume
   let contenu: ReactNode;
   if (enChargement) {
     contenu = (
-      <p role="status" className="m-0 text-loam-500">
+      <p role="status" className="m-0 text-texte-discret">
         Chargement des documents…
       </p>
     );
@@ -383,30 +384,30 @@ export function Documents({ projetId: projetImpose, base, enTete, avis }: Docume
     contenu = (
       <div role="alert" className="flex flex-wrap items-center gap-3">
         <p className="m-0">Impossible de charger les documents.</p>
-        <button type="button" onClick={reessayer} className={`${bouton} bg-brand-600 px-4 text-white`}>
+        <button type="button" onClick={reessayer} className={`${bouton} bg-vert-action px-4 text-white`}>
           Réessayer
         </button>
       </div>
     );
   } else if (!ligne || fiche.isError) {
-    contenu = <p className="m-0 text-loam-700">Ce projet est introuvable, ou tu n'y as pas accès.</p>;
+    contenu = <p className="m-0 text-encre-douce">Ce projet est introuvable, ou tu n'y as pas accès.</p>;
   } else if (coffres.length === 0) {
     contenu = (
-      <p className="m-0 text-loam-700">
+      <p className="m-0 text-encre-douce">
         Ce projet n'a pas d'outil Documents.{" "}
-        <Link to={`/projets/${projetId}`} className="font-bold text-brand-700 underline focus-visible:outline-2 focus-visible:outline-brand-600">
+        <Link to={`/projets/${projetId}`} className="font-bold text-prune underline focus-visible:outline-2 focus-visible:outline-prune">
           Retour au projet
         </Link>
       </p>
     );
   } else if (cible === null || (outil && !outil.enabled)) {
-    contenu = <p className="m-0 text-loam-700">Cet outil est désactivé.</p>;
+    contenu = <p className="m-0 text-encre-douce">Cet outil est désactivé.</p>;
   } else if (!courant) {
     contenu = (
       <div className="flex flex-wrap items-center gap-3">
-        <p className="m-0 text-loam-700">Ce dossier est introuvable, ou tu n'y as pas accès.</p>
+        <p className="m-0 text-encre-douce">Ce dossier est introuvable, ou tu n'y as pas accès.</p>
         {defaut !== null && (
-          <Link to={lienDocuments} onClick={viderFiltre} className={`${bouton} border border-loam-900/15 bg-white text-brand-700`}>
+          <Link to={lienDocuments} onClick={viderFiltre} className={`${bouton} border border-encre/14 bg-white text-encre`}>
             Revenir aux documents
           </Link>
         )}
@@ -425,20 +426,20 @@ export function Documents({ projetId: projetImpose, base, enTete, avis }: Docume
                 return (
                   <li key={d.id} className="flex min-w-0 items-center gap-1">
                     {dernier ? (
-                      <span aria-current="page" className="font-bold text-loam-800 [overflow-wrap:anywhere]">
+                      <span aria-current="page" className="font-bold text-encre [overflow-wrap:anywhere]">
                         {d.title}
                       </span>
                     ) : (
                       <Link
                         to={lienDossier(d)}
                         onClick={viderFiltre}
-                        className="inline-flex min-h-11 items-center font-bold text-brand-700 [overflow-wrap:anywhere] hover:underline focus-visible:outline-2 focus-visible:outline-brand-600"
+                        className="inline-flex min-h-11 items-center font-bold text-prune [overflow-wrap:anywhere] hover:underline focus-visible:outline-2 focus-visible:outline-prune"
                       >
                         {d.title}
                       </Link>
                     )}
                     {!dernier && (
-                      <span aria-hidden="true" className="text-loam-500">
+                      <span aria-hidden="true" className="text-texte-discret">
                         ›
                       </span>
                     )}
@@ -450,13 +451,13 @@ export function Documents({ projetId: projetImpose, base, enTete, avis }: Docume
         )}
 
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 id="t-dossier" ref={titreDossier} tabIndex={-1} className="m-0 min-w-0 text-xl font-black text-brand-800 [overflow-wrap:anywhere] focus:outline-none">
+          <h2 id="t-dossier" ref={titreDossier} tabIndex={-1} className="m-0 min-w-0 text-xl font-black text-encre [overflow-wrap:anywhere] focus:outline-none">
             {courant.title}
           </h2>
           {ecrivable && (
             <div className="flex w-full flex-wrap items-start gap-2 sm:w-auto">
               {!racines.includes(courant.id) && (
-                <Link to={lienModifierDossier(projetId, courant.id)} className={`${bouton} border border-loam-900/15 bg-white text-brand-700`}>
+                <Link to={lienModifierDossier(projetId, courant.id)} className={`${bouton} border border-encre/14 bg-white text-encre`}>
                   Renommer ou déplacer <span className="sr-only">ce dossier</span>
                 </Link>
               )}
@@ -475,7 +476,7 @@ export function Documents({ projetId: projetImpose, base, enTete, avis }: Docume
                       setRetourGeste("Sélection fermée.");
                     }
                   }}
-                  className={`${bouton} border border-loam-900/15 bg-white text-brand-700`}
+                  className={`${bouton} border border-encre/14 bg-white text-encre`}
                 >
                   Sélectionner
                 </button>
@@ -490,55 +491,33 @@ export function Documents({ projetId: projetImpose, base, enTete, avis }: Docume
         {miens.length > 0 && <ContinuerLaRedaction brouillons={miens} lien={(b) => avecRetourAcademy(lienBrouillonDocument(projetId, courant.id, b), base !== undefined)} />}
 
         <div className="flex flex-wrap items-center gap-3">
-          <label className="flex min-w-0 flex-1 basis-56 items-center">
-            <span className="sr-only">Filtrer par nom</span>
-            <input
-              type="search"
-              value={filtre}
-              onChange={(e) => {
-                setFiltre(e.target.value);
-                setAFiltre(true);
-              }}
-              placeholder="Filtrer par nom"
-              className="min-h-11 w-full rounded-lg border border-loam-900/15 bg-white px-3 text-[15px] text-loam-900 placeholder:text-loam-500 focus-visible:outline-2 focus-visible:outline-brand-600"
-            />
-          </label>
-          <div role="group" aria-label="Trier" className="flex flex-wrap gap-1 rounded-xl bg-loam-100 p-1">
-            {TRIS.map(([t, libelle]) => (
-              <button
-                key={t}
-                type="button"
-                aria-pressed={tri === t}
-                onClick={() => changerTri(t)}
-                className={`${bouton} min-h-10 ${tri === t ? "bg-white text-brand-800 shadow-sm" : "text-loam-600 hover:text-brand-800"}`}
-              >
-                {libelle}
-              </button>
-            ))}
-          </div>
+          <SearchInput
+            label="Filtrer par nom"
+            className="min-w-0 flex-1 basis-56"
+            value={filtre}
+            onChange={(e) => {
+              setFiltre(e.target.value);
+              setAFiltre(true);
+            }}
+            placeholder="Filtrer par nom"
+          />
+          <SegmentedControl label="Trier" valeur={tri} onChange={changerTri} choix={TRIS.map(([t, libelle]) => ({ valeur: t, libelle }))} />
         </div>
 
         <div className="flex flex-wrap items-center gap-3">
-          <div role="group" aria-label="Afficher" className="flex flex-wrap gap-1 rounded-xl bg-loam-100 p-1">
-            {TYPES.map(([t, libelle]) => (
-              <button
-                key={t}
-                type="button"
-                aria-pressed={typeChoisi === t}
-                onClick={() => changerParam("type", t === "tout" ? null : t)}
-                className={`${bouton} min-h-10 ${typeChoisi === t ? "bg-white text-brand-800 shadow-sm" : "text-loam-600 hover:text-brand-800"}`}
-              >
-                {libelle}
-              </button>
-            ))}
-          </div>
+          <SegmentedControl
+            label="Afficher"
+            valeur={typeChoisi}
+            onChange={(t) => changerParam("type", t === "tout" ? null : t)}
+            choix={TYPES.map(([t, libelle]) => ({ valeur: t, libelle }))}
+          />
           {extensions.length > 0 && (
-            <label className="flex items-center gap-2 text-[15px] font-bold text-loam-800">
+            <label className="flex items-center gap-2 text-[15px] font-bold text-encre">
               Type de fichier
               <select
                 value={fichier ?? ""}
                 onChange={(e) => changerParam("fichier", e.target.value || null)}
-                className="min-h-11 rounded-lg border border-loam-900/15 bg-white px-3 text-[15px] font-normal text-loam-900 focus-visible:outline-2 focus-visible:outline-brand-600"
+                className="min-h-11 rounded-lg border border-encre/14 bg-white px-3 text-[15px] font-normal text-encre focus-visible:outline-2 focus-visible:outline-prune"
               >
                 <option value="">Tous les types</option>
                 {extensions.map((e) => (
@@ -550,12 +529,12 @@ export function Documents({ projetId: projetImpose, base, enTete, avis }: Docume
             </label>
           )}
           {courant.folders.length > 0 && hubId !== null && (
-            <label className="inline-flex min-h-11 cursor-pointer items-center gap-2 text-[15px] text-loam-800">
+            <label className="inline-flex min-h-11 cursor-pointer items-center gap-2 text-[15px] text-encre">
               <input
                 type="checkbox"
                 checked={garder}
                 onChange={(e) => changerGarder(e.target.checked)}
-                className="h-5 w-5 accent-brand-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600"
+                className="h-5 w-5 accent-prune focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-prune"
               />
               Garder les dossiers ouverts
             </label>
@@ -565,7 +544,7 @@ export function Documents({ projetId: projetImpose, base, enTete, avis }: Docume
         </div>
 
         {dossier.data?.truncated && (
-          <div className="rounded-lg bg-humus-50 px-3 py-2 text-sm text-loam-800">
+          <div className="rounded-lg bg-humus-50 px-3 py-2 text-sm text-encre">
             <p className="m-0">La liste est coupée : ce dossier compte plus d'éléments que cet écran n'en affiche.</p>
           </div>
         )}
@@ -600,7 +579,7 @@ export function Documents({ projetId: projetImpose, base, enTete, avis }: Docume
 
         <DepotSurLaListe projetId={projetId} vaultId={courant.id} hubId={hubId ?? 0} actif={ecrivable && hubId !== null} annoncer={setRetourGeste}>
         {lignes.length === 0 ? (
-          <p className="m-0 text-loam-700">
+          <p className="m-0 text-encre-douce">
             {motif ? (
               <>
                 Aucun élément ne correspond à «{" "}<span className="[overflow-wrap:anywhere]">{motif}</span>{" "}».
@@ -612,7 +591,7 @@ export function Documents({ projetId: projetImpose, base, enTete, avis }: Docume
             )}
           </p>
         ) : (
-          <ul className="m-0 list-none border-t border-loam-900/10 p-0">
+          <ul className="m-0 list-none border-t border-encre/10 p-0">
             {lignes.map((l) => (
               <LigneCoffre
                 key={l.r.id}
@@ -693,7 +672,7 @@ function MenuNouveau({ projetId, dossierId, dansLaLentille }: { projetId: number
   const menu = useRef<HTMLDetailsElement>(null);
   const bascule = useRef<HTMLElement>(null);
   const entree =
-    "flex min-h-11 items-center rounded-lg px-3 text-[15px] font-bold text-loam-800 no-underline hover:bg-loam-100 focus-visible:outline-2 focus-visible:outline-brand-600";
+    "flex min-h-11 items-center rounded-lg px-3 text-[15px] font-bold text-encre no-underline hover:bg-survol-liste focus-visible:outline-2 focus-visible:outline-prune";
 
   useEffect(() => {
     const dehors = (e: MouseEvent) => {
@@ -717,14 +696,14 @@ function MenuNouveau({ projetId, dossierId, dansLaLentille }: { projetId: number
         if (menu.current?.open && !e.currentTarget.contains(e.relatedTarget as Node | null)) menu.current.open = false;
       }}
     >
-      <summary ref={bascule} className={`${bouton} cursor-pointer list-none bg-brand-600 px-4 text-white [&::-webkit-details-marker]:hidden`}>
+      <summary ref={bascule} className={`${bouton} cursor-pointer list-none bg-vert-action px-4 text-white [&::-webkit-details-marker]:hidden`}>
         <span aria-hidden="true" className="mr-1">
           +
         </span>
         Nouveau{" "}
         <span className="sr-only">dans ce dossier</span>
       </summary>
-      <ul className="static m-0 mt-2 w-full list-none rounded-xl border border-loam-900/10 bg-white p-2 shadow-lg sm:absolute sm:right-0 sm:top-full sm:z-20 sm:w-60">
+      <ul className="static m-0 mt-2 w-full list-none rounded-xl border border-encre/10 bg-white p-2 shadow-lg sm:absolute sm:right-0 sm:top-full sm:z-20 sm:w-60">
         <li>
           <Link to={avecRetourAcademy(lienNouveauDocument(projetId, dossierId), dansLaLentille)} className={entree}>
             Document
@@ -759,8 +738,8 @@ const texteSeul = (html: string) => {
 // « Continuer la rédaction… » : mes brouillons de ce dossier, comme en v1.
 function ContinuerLaRedaction({ brouillons, lien }: { brouillons: Brouillon[]; lien: (id: number) => string }) {
   return (
-    <section aria-labelledby="t-brouillons" className="rounded-xl border border-brand-200 bg-brand-50 p-4">
-      <h3 id="t-brouillons" className="m-0 text-sm font-bold text-brand-800">
+    <section aria-labelledby="t-brouillons" className="rounded-xl border border-prune/20 bg-tuile-lavande p-4">
+      <h3 id="t-brouillons" className="m-0 text-sm font-bold text-encre">
         Continuer la rédaction…
       </h3>
       <ul className="m-0 mt-2 flex list-none flex-col gap-1 p-0">
@@ -768,16 +747,16 @@ function ContinuerLaRedaction({ brouillons, lien }: { brouillons: Brouillon[]; l
           <li key={b.id} className="flex flex-wrap items-baseline gap-x-2">
             <Link
               to={lien(b.id)}
-              className="inline-flex min-h-11 items-center font-bold text-loam-900 [overflow-wrap:anywhere] hover:underline focus-visible:outline-2 focus-visible:outline-brand-600"
+              className="inline-flex min-h-11 items-center font-bold text-encre [overflow-wrap:anywhere] hover:underline focus-visible:outline-2 focus-visible:outline-prune"
             >
               {b.title?.trim() || "Sans titre"}
             </Link>
             {b.scheduled && b.publish_at && (
-              <span className="text-sm text-brand-700">
+              <span className="text-sm text-prune">
                 Publication le {dateLongue(b.publish_at).toLowerCase()} à {heure(b.publish_at)}
               </span>
             )}
-            <span className="min-w-0 text-sm text-loam-600 [overflow-wrap:anywhere]">{texteSeul(b.body)}</span>
+            <span className="min-w-0 text-sm text-texte-discret [overflow-wrap:anywhere]">{texteSeul(b.body)}</span>
           </li>
         ))}
       </ul>
@@ -786,7 +765,7 @@ function ContinuerLaRedaction({ brouillons, lien }: { brouillons: Brouillon[]; l
 }
 
 const etire =
-  "text-loam-900 no-underline after:absolute after:inset-0 after:content-[''] hover:underline focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-brand-600";
+  "text-encre no-underline after:absolute after:inset-0 after:content-[''] hover:underline focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-prune";
 
 type PropsLigne = {
   ligne: Ligne;
@@ -837,7 +816,7 @@ function LigneCoffre({ ligne, lienDossier, lienDocument, lienFichier, lienLien, 
 
   return (
     <li
-      className="relative flex min-h-16 flex-wrap items-center gap-x-3 gap-y-1 border-b border-loam-900/10 py-3 hover:bg-loam-50"
+      className="relative flex min-h-16 flex-wrap items-center gap-x-3 gap-y-1 border-b border-encre/10 py-3 hover:bg-survol-liste"
       data-type={r.recordable_type}
       draggable={rang ? true : undefined}
       onDragStart={
@@ -878,7 +857,7 @@ function LigneCoffre({ ligne, lienDossier, lienDocument, lienFichier, lienLien, 
             checked={coche}
             onChange={(e) => onCocher(e.target.checked)}
             aria-label={`Sélectionner ${r.title}`}
-            className="h-5 w-5 accent-brand-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600"
+            className="h-5 w-5 accent-prune focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-prune"
           />
         </label>
       )}
@@ -888,7 +867,7 @@ function LigneCoffre({ ligne, lienDossier, lienDocument, lienFichier, lienLien, 
           aria-expanded={ouvert}
           aria-label={`${ouvert ? "Replier" : "Ouvrir"} le dossier ${r.title}`}
           onClick={() => onBasculer(!ouvert)}
-          className="relative z-10 inline-flex h-11 w-11 flex-none items-center justify-center rounded-lg text-loam-700 hover:bg-loam-100 focus-visible:outline-2 focus-visible:outline-brand-600"
+          className="relative z-10 inline-flex h-11 w-11 flex-none items-center justify-center rounded-lg text-encre-douce hover:bg-survol-liste focus-visible:outline-2 focus-visible:outline-prune"
         >
           <span aria-hidden="true">{ouvert ? "▾" : "▸"}</span>
         </button>
@@ -906,14 +885,14 @@ function LigneCoffre({ ligne, lienDossier, lienDocument, lienFichier, lienLien, 
             </Link>
           )}
         </p>
-        <p className="m-0 text-sm text-loam-600 [overflow-wrap:anywhere]">
+        <p className="m-0 text-sm text-texte-discret [overflow-wrap:anywhere]">
           {genre}
           {detail && ` · ${detail}`}
           <span className="sm:hidden"> · ajouté {ilYa(r.created_at)}</span>
         </p>
-        {legende && <p className="m-0 text-sm text-loam-700 [overflow-wrap:anywhere]">{legende}</p>}
+        {legende && <p className="m-0 text-sm text-encre-douce [overflow-wrap:anywhere]">{legende}</p>}
       </div>
-      <span className="hidden flex-none text-xs text-loam-600 sm:inline">Ajouté {ilYa(r.created_at)}</span>
+      <span className="hidden flex-none text-xs text-texte-discret sm:inline">Ajouté {ilYa(r.created_at)}</span>
       {rang && (
         <span className="relative z-10 flex flex-none items-center gap-1">
           <button
@@ -922,7 +901,7 @@ function LigneCoffre({ ligne, lienDossier, lienDocument, lienFichier, lienLien, 
             aria-label={`Monter ${r.title}`}
             aria-disabled={rang.premier || undefined}
             onClick={rang.monter}
-            className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg border border-loam-900/15 bg-white text-loam-800 hover:bg-loam-100 aria-disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-brand-600"
+            className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg border border-encre/14 bg-white text-encre hover:bg-survol-liste aria-disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-prune"
           >
             <span aria-hidden="true">▲</span>
           </button>
@@ -932,7 +911,7 @@ function LigneCoffre({ ligne, lienDossier, lienDocument, lienFichier, lienLien, 
             aria-label={`Descendre ${r.title}`}
             aria-disabled={rang.dernier || undefined}
             onClick={rang.descendre}
-            className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg border border-loam-900/15 bg-white text-loam-800 hover:bg-loam-100 aria-disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-brand-600"
+            className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg border border-encre/14 bg-white text-encre hover:bg-survol-liste aria-disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-prune"
           >
             <span aria-hidden="true">▼</span>
           </button>
@@ -944,7 +923,7 @@ function LigneCoffre({ ligne, lienDossier, lienDocument, lienFichier, lienLien, 
           target="_blank"
           rel="noopener noreferrer"
           aria-label={`Ouvrir le lien ${r.title} (nouvel onglet)`}
-          className="relative z-10 ml-14 inline-flex min-h-11 basis-full items-center gap-1 self-start rounded-lg px-2 text-sm font-bold text-brand-700 hover:bg-loam-100 focus-visible:outline-2 focus-visible:outline-brand-600 sm:ml-0 sm:basis-auto sm:self-center"
+          className="relative z-10 ml-14 inline-flex min-h-11 basis-full items-center gap-1 self-start rounded-lg px-2 text-sm font-bold text-prune hover:bg-survol-liste focus-visible:outline-2 focus-visible:outline-prune sm:ml-0 sm:basis-auto sm:self-center"
         >
           Ouvrir le lien
           <span aria-hidden="true">↗</span>
@@ -962,17 +941,17 @@ function ApercuDossier({ id, hubId, rendre }: { id: number; hubId: number; rendr
   const v = q.data?.vault;
   const lignes: Ligne[] = v ? [...v.folders.map((r) => ({ type: "dossier" as const, r })), ...v.items.map((r) => ({ type: "element" as const, r }))] : [];
   return (
-    <div className="relative ml-6 basis-full border-l border-loam-900/10 pl-3">
+    <div className="relative ml-6 basis-full border-l border-encre/10 pl-3">
       {q.isPending ? (
-        <p role="status" className="m-0 py-2 text-sm text-loam-500">
+        <p role="status" className="m-0 py-2 text-sm text-texte-discret">
           Chargement du dossier…
         </p>
       ) : q.isError ? (
-        <p role="alert" className="m-0 py-2 text-sm text-loam-700">
+        <p role="alert" className="m-0 py-2 text-sm text-encre-douce">
           Impossible de charger ce dossier.
         </p>
       ) : lignes.length === 0 ? (
-        <p className="m-0 py-2 text-sm text-loam-700">Ce dossier est vide.</p>
+        <p className="m-0 py-2 text-sm text-encre-douce">Ce dossier est vide.</p>
       ) : (
         <ul className="m-0 list-none p-0">{lignes.map(rendre)}</ul>
       )}
@@ -985,13 +964,13 @@ function ApercuDossier({ id, hubId, rendre }: { id: number; hubId: number; rendr
 // l'archive se télécharge directement ; en préparation, on le dit et on relit.
 function TelechargerLeDossier({ dossierId, archive, ecrivable }: { dossierId: number; archive: ArchiveDossier | null; ecrivable: boolean }) {
   if (!archive) return null;
-  const lien = "inline-flex min-h-11 items-center rounded-lg px-2 text-[15px] font-bold text-brand-700 underline focus-visible:outline-2 focus-visible:outline-brand-600";
+  const lien = "inline-flex min-h-11 items-center rounded-lg px-2 text-[15px] font-bold text-prune underline focus-visible:outline-2 focus-visible:outline-prune";
   const demande = `${ouvrirRecording(dossierId)}?geste=telecharger`;
   // En préparation : l'état se dit à tous ; « Télécharger ce dossier » reste là à côté pour qui écrit (comme la v1).
   if (archive.state === "preparing")
     return (
       <span className="inline-flex flex-wrap items-center gap-2">
-        <span role="status" className="inline-flex min-h-11 items-center text-[15px] text-loam-700">
+        <span role="status" className="inline-flex min-h-11 items-center text-[15px] text-encre-douce">
           L'archive de ce dossier est en préparation…
         </span>
         {ecrivable && (
@@ -1032,7 +1011,7 @@ const ICONES = {
 
 function IconeType({ type }: { type: keyof typeof ICONES }) {
   return (
-    <span aria-hidden="true" className="inline-flex h-11 w-11 flex-none items-center justify-center rounded-lg border border-loam-900/10 bg-loam-50 text-loam-600">
+    <span aria-hidden="true" className="inline-flex h-11 w-11 flex-none items-center justify-center rounded-lg border border-encre/10 bg-fond-vide text-texte-discret">
       <svg width={20} height={20} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.75} strokeLinecap="round" strokeLinejoin="round">
         <path d={ICONES[type]} />
       </svg>

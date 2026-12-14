@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router";
+import { CLASSES_CHAMP, SearchInput } from "../../ui/Champs";
 import { Breadcrumb } from "../../ui/Navigation";
 import { ApiError } from "../../api/client";
 import { TRIS_MESSAGES, triConnu, useMessagesDuProjet, type MessageDuTableau, type MessagesDuProjet, type TriMessages } from "../../api/projectMessages";
@@ -188,7 +189,7 @@ export function Messages() {
               id="tri-messages"
               value={tri}
               onChange={(e) => choisirTri(triConnu(e.target.value))}
-              className="min-h-11 rounded-xl border border-encre/20 bg-white px-3 text-[15px] text-encre focus-visible:outline-2 focus-visible:outline-prune"
+              className={CLASSES_CHAMP.replace("w-full", "w-auto")}
             >
               {TRIS_MESSAGES.map((t) => (
                 <option key={t.valeur} value={t.valeur}>
@@ -196,12 +197,10 @@ export function Messages() {
                 </option>
               ))}
             </select>
-            <label htmlFor="filtre-messages" className="sr-only">
-              Filtrer les messages
-            </label>
-            <input
+            <SearchInput
               id="filtre-messages"
-              type="search"
+              label="Filtrer les messages"
+              className="min-w-0 flex-1 basis-48"
               value={texte}
               onChange={(e) => {
                 setTexte(e.target.value);
@@ -210,7 +209,6 @@ export function Messages() {
               }}
               placeholder="Filtrer…"
               title="Réduit les messages de ce tableau : le titre et le texte."
-              className="min-h-11 min-w-0 flex-1 basis-48 rounded-xl border border-encre/20 bg-white px-3 text-[15px] text-encre focus-visible:outline-2 focus-visible:outline-prune"
             />
           </div>
 
@@ -373,7 +371,7 @@ function Filtre({ actif, onClick, tous = false, children }: { actif: boolean; on
       aria-pressed={actif}
       data-filtre={tous ? "tous" : undefined}
       onClick={onClick}
-      className={`inline-flex min-h-11 items-center rounded-full px-4 text-sm font-bold [overflow-wrap:anywhere] focus-visible:outline-2 focus-visible:outline-prune ${actif ? "bg-vert-action text-white" : "bg-white text-encre-douce ring-1 ring-inset ring-encre/10 hover:ring-prune/40"}`}
+      className={`inline-flex min-h-11 items-center rounded-full px-4 text-secondaire font-bold [overflow-wrap:anywhere] md:min-h-8 focus-visible:outline-2 focus-visible:outline-prune ${actif ? "bg-encre text-white" : "bg-white text-encre-douce ring-1 ring-inset ring-encre/14 hover:ring-prune/40"}`}
     >
       {children}
     </button>
