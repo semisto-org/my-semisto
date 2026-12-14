@@ -11,7 +11,7 @@ import { bouton, CadreVolet, carte, focus, messagesErreur, Refus, useFocusApres 
 // en cours, son lien personnel à copier ou à envoyer par email, et un nouveau
 // lien qui coupe l'ancien.
 
-const champ = `min-h-11 w-full rounded-xl border border-encre/20 bg-white px-3 text-[15px] text-encre ${focus}`;
+const champ = `min-h-11 w-full rounded-xl border border-filet-champ bg-white px-3 text-[15px] text-encre ${focus}`;
 const etiquette = "text-sm font-bold text-encre";
 const lienDiscret = `inline-flex min-h-11 items-center text-[15px] text-encre-douce underline ${focus}`;
 
@@ -182,7 +182,7 @@ function Inviter({ candidats, fermer, invite }: { candidats: { id: number; nom: 
                 className={champ}
               />
               {manque === "first_name" && (
-                <p id="inviter-prenom-erreur" className="m-0 text-sm font-bold text-prune">
+                <p id="inviter-prenom-erreur" className="m-0 text-sm font-bold text-ton-erreur">
                   Prénom : à remplir.
                 </p>
               )}
@@ -212,7 +212,7 @@ function Inviter({ candidats, fermer, invite }: { candidats: { id: number; nom: 
               className={champ}
             />
             {manque === "email" && (
-              <p id="inviter-email-erreur" className="m-0 text-sm font-bold text-prune">
+              <p id="inviter-email-erreur" className="m-0 text-sm font-bold text-ton-erreur">
                 Email : à remplir.
               </p>
             )}

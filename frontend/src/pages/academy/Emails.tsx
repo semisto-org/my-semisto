@@ -259,7 +259,7 @@ function Journal({ page }: { page: PageEmails }) {
       <div className="flex flex-wrap items-end gap-3">
         <label className="flex min-w-0 flex-col gap-1">
           <span className="text-sm font-bold text-encre-douce">E-mail</span>
-          <select ref={premierFiltre} value={kind} onChange={(e) => poser("kind", e.target.value)} className={`min-h-11 rounded-xl border border-encre/20 bg-white px-3 text-[15px] ${focus}`}>
+          <select ref={premierFiltre} value={kind} onChange={(e) => poser("kind", e.target.value)} className={`min-h-11 rounded-xl border border-filet-champ bg-white px-3 text-[15px] ${focus}`}>
             <option value="">Tous les e-mails</option>
             {page.journal.kinds.map((k) => (
               <option key={k.value} value={k.value}>
@@ -338,7 +338,7 @@ function Journal({ page }: { page: PageEmails }) {
                   <td className={`${cellule} text-texte-discret`}>{r.seance ?? "Aucune"}</td>
                   <td className={`${cellule} whitespace-nowrap`}>
                     {r.manual ? (
-                      <span className="rounded-full bg-tuile-ble px-2 py-0.5 text-xs font-semibold text-ton-attention ring-1 ring-inset ring-humus-200">À la main</span>
+                      <span className="rounded-full bg-tuile-ble px-2 py-0.5 text-xs font-semibold text-ton-attention ring-1 ring-inset ring-ton-attention/20">À la main</span>
                     ) : (
                       <span className="text-sm text-texte-discret">Automatique</span>
                     )}

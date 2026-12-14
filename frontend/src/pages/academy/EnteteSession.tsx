@@ -47,13 +47,13 @@ export function Lien({ url, className, children, ...reste }: { url: string; clas
 }
 
 const PARCOURS: Record<string, string> = {
-  preparing: "bg-encre/7 text-encre-douce ring-encre/10",
+  preparing: "bg-white text-encre-douce ring-encre/14",
   done: "bg-encre/7 text-encre-douce ring-encre/10",
   closed: "bg-encre/7 text-encre-douce ring-encre/10",
-  open: "bg-tuile-lavande text-encre ring-brand-200",
+  open: "bg-tuile-lavande text-encre ring-prune/20",
   confirmed: "bg-success-50 text-success-700 ring-success-100",
-  running: "bg-tuile-ble text-humus-600 ring-humus-200",
-  cancelled: "bg-tuile-rose text-ton-erreur ring-danger-100",
+  running: "bg-tuile-ble text-ton-attention ring-ton-attention/20",
+  cancelled: "bg-tuile-rose text-ton-erreur ring-ton-erreur/15",
 };
 
 export type EnteteDeSession = { session: PageSession["session"]; onglets: OngletSession[]; reglages: string | null };

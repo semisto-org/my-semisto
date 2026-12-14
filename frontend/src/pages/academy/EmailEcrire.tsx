@@ -18,7 +18,7 @@ import { FilSession } from "./Presences";
 
 const legende = "m-0 p-0 text-[15px] font-extrabold text-encre";
 const aide = "m-0 text-sm text-texte-discret";
-const champ = `min-h-11 w-full rounded-xl border border-encre/20 bg-white px-3 text-[15px] text-encre ${focus}`;
+const champ = `min-h-11 w-full rounded-xl border border-filet-champ bg-white px-3 text-[15px] text-encre ${focus}`;
 const caseACocher = `mt-0.5 size-5 shrink-0 accent-brand-700 ${focus}`;
 const ligneCase = "flex min-h-11 items-start gap-3 py-1.5";
 const secondaire = `${bouton} border border-encre/20 bg-white text-encre`;

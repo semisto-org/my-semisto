@@ -13,6 +13,8 @@ import { useMe } from "../../api/me";
 
 export const focus = "focus-visible:outline-2 focus-visible:outline-prune";
 export const bouton = `inline-flex min-h-11 items-center justify-center rounded-full px-4 text-[15px] font-bold no-underline ${focus}`;
+// The create gesture (DESIGN.md, Button variant="create"): action green, 8 px radius, not the pill.
+export const boutonCreer = `inline-flex min-h-11 items-center justify-center rounded-icone bg-vert-action px-4 text-[15px] font-bold text-white no-underline hover:bg-vert-action-fort ${focus}`;
 export const carte = "rounded-[22px] bg-white shadow-[0_1px_2px_rgba(26,26,26,.04),0_8px_24px_rgba(43,40,64,.06)]";
 const ACCENT = "var(--color-pole-academy)";
 

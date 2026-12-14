@@ -10,7 +10,7 @@ import { bouton, CadreVolet, carte, focus, messagesErreur, Refus } from "./Exper
 // le ou la formateur·rice, et la réponse à l'inscrit·e à la place du ou de la
 // formateur·rice (qui en reçoit une copie cachée).
 
-const champ = `min-h-11 w-full rounded-xl border border-encre/20 bg-white px-3 text-[15px] text-encre ${focus}`;
+const champ = `min-h-11 w-full rounded-xl border border-filet-champ bg-white px-3 text-[15px] text-encre ${focus}`;
 const etiquette = "text-sm font-bold text-encre";
 
 const REFUS: Record<string, string> = {
@@ -189,7 +189,7 @@ function Repondre({ p, envoye }: { p: PageFil; envoye: (annonce: string) => void
               className={`${champ} py-2`}
             />
             {manque && (
-              <p id="fil-corps-erreur" className="m-0 text-sm font-bold text-prune">
+              <p id="fil-corps-erreur" className="m-0 text-sm font-bold text-ton-erreur">
                 Message : à remplir.
               </p>
             )}

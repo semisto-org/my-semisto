@@ -344,7 +344,7 @@ function Roles({
               <select
                 value={choix[r.cle] ?? ""}
                 onChange={(e) => setChoix((c) => ({ ...c, [r.cle]: e.target.value }))}
-                className={`min-h-11 w-full min-w-0 rounded-lg border border-loam-400 bg-white px-3 text-[15px] font-normal text-encre ${focus}`}
+                className={`min-h-11 w-full min-w-0 rounded-lg border border-filet-champ bg-white px-3 text-[15px] font-normal text-encre ${focus}`}
               >
                 <option value="">{r.defaut}</option>
                 {page.personnes.map((p) => (

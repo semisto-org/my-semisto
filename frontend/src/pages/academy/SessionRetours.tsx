@@ -181,7 +181,7 @@ function Noter({ d, onNote }: { d: RetoursSession; onNote: (seance: string) => v
     );
   };
 
-  const controle = `min-h-11 w-full min-w-0 rounded-lg border border-loam-400 bg-white px-3 text-[15px] font-normal text-encre placeholder:text-texte-discret ${focus}`;
+  const controle = `min-h-11 w-full min-w-0 rounded-lg border border-filet-champ bg-white px-3 text-[15px] font-normal text-encre placeholder:text-texte-discret ${focus}`;
   const etiquette = "flex min-w-0 flex-col gap-1 text-sm font-bold text-encre-douce";
   return (
     <section aria-labelledby={`${ids}-titre`} className={`${carte} p-5`} data-testid="feedback-form">

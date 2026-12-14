@@ -30,7 +30,7 @@ import { Breadcrumb } from "../meetings/Common";
 // leur remboursement, le lien de paiement du solde, les e-mails reçus avec le
 // renvoi de la confirmation, et les réponses au formulaire, en lecture.
 
-const champ = `min-h-11 w-full min-w-0 rounded-lg border border-loam-400 bg-white px-3 text-[15px] text-encre aria-[invalid=true]:border-brand-700 ${focus}`;
+const champ = `min-h-11 w-full min-w-0 rounded-lg border border-filet-champ bg-white px-3 text-[15px] text-encre aria-[invalid=true]:border-alerte ${focus}`;
 const etiquette = "text-sm font-bold text-encre";
 const titreSection = "m-0 text-lg font-extrabold text-encre outline-none";
 const primaire = `${bouton} bg-encre text-white aria-disabled:opacity-60`;

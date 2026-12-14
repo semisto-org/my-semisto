@@ -180,7 +180,7 @@ function NouveauLieu({ onAnnuler, onAjoute }: { onAnnuler: () => void; onAjoute:
     );
   };
 
-  const champ = `min-h-11 w-full rounded-lg border border-loam-400 bg-white px-3 text-[15px] text-encre placeholder:text-texte-discret ${focus}`;
+  const champ = `min-h-11 w-full rounded-lg border border-filet-champ bg-white px-3 text-[15px] text-encre placeholder:text-texte-discret ${focus}`;
   return (
     <section id="nouveau-lieu" aria-labelledby="titre-nouveau-lieu" className={`${carte} p-5`}>
       <h2 id="titre-nouveau-lieu" className="m-0 text-xl font-black text-encre">

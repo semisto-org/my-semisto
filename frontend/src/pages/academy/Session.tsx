@@ -51,24 +51,24 @@ const pluriel = (n: number, un: string, plusieurs: string) => `${n} ${n > 1 ? pl
 
 const STATUT: Record<string, string> = {
   confirmed: "bg-success-50 text-success-700 ring-success-100",
-  registered: "bg-tuile-lavande text-encre ring-brand-200",
-  waitlist: "bg-tuile-ble text-humus-600 ring-humus-200",
+  registered: "bg-tuile-lavande text-encre ring-prune/20",
+  waitlist: "bg-tuile-ble text-ton-attention ring-ton-attention/20",
   cancelled: "bg-encre/7 text-encre-douce ring-encre/10",
 };
 
 const PAIEMENT: Record<string, string> = {
   settled: "bg-success-50 text-success-700 ring-success-100",
   covered: "bg-success-50 text-success-700 ring-success-100",
-  partial: "bg-tuile-ble text-humus-600 ring-humus-200",
-  unpaid: "bg-tuile-rose text-ton-erreur ring-danger-100",
-  refund_due: "bg-tuile-rose text-ton-erreur ring-danger-100",
+  partial: "bg-tuile-ble text-ton-attention ring-ton-attention/20",
+  unpaid: "bg-tuile-rose text-ton-erreur ring-ton-erreur/15",
+  refund_due: "bg-tuile-rose text-ton-erreur ring-ton-erreur/15",
   activity_cancelled: "bg-encre/7 text-encre-douce ring-encre/10",
 };
 
 const ECHEANCE: Record<string, string> = {
   paid: "bg-success-50 text-success-700 ring-success-100",
-  overdue: "bg-tuile-rose text-ton-erreur ring-danger-100",
-  partial: "bg-tuile-ble text-humus-600 ring-humus-200",
+  overdue: "bg-tuile-rose text-ton-erreur ring-ton-erreur/15",
+  partial: "bg-tuile-ble text-ton-attention ring-ton-attention/20",
   upcoming: "bg-fond-vide text-texte-discret ring-encre/10",
 };
 
@@ -391,7 +391,7 @@ function Resume({ page }: { page: PageSession }) {
           </>
         ) : reste ? (
           <>
-            <span className="text-2xl font-bold tabular-nums text-ton-erreur">{euros(r.reste_cents)}</span>
+            <span className="text-2xl font-bold tabular-nums text-ton-attention">{euros(r.reste_cents)}</span>
             <span className="text-xs text-texte-discret">{reste}</span>
           </>
         ) : (
@@ -674,7 +674,7 @@ function messageErreur(e: unknown, outil = false): string {
   return "Le geste n'a pas abouti. Réessaie dans un instant.";
 }
 
-const champ = `min-h-11 w-full rounded-xl border border-encre/20 bg-white px-3 text-[15px] text-encre ${focus}`;
+const champ = `min-h-11 w-full rounded-xl border border-filet-champ bg-white px-3 text-[15px] text-encre ${focus}`;
 const etiquetteChamp = "flex min-w-0 flex-col gap-1 text-sm font-semibold text-encre-douce";
 
 // « Inscrire quelqu'un à la main », comme la v1 : prénom, nom, e-mail, tarif

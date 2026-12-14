@@ -23,7 +23,7 @@ const bouton = `inline-flex min-h-11 items-center justify-center rounded-full px
 const principal = `${bouton} bg-encre text-white aria-disabled:cursor-wait aria-disabled:opacity-70`;
 const secondaire = `${bouton} border border-encre/20 bg-white text-encre`;
 const carte = "rounded-[22px] bg-white shadow-[0_1px_2px_rgba(26,26,26,.04),0_8px_24px_rgba(43,40,64,.06)]";
-const champ = `min-h-11 w-full min-w-0 rounded-lg border border-loam-400 bg-white px-3 text-[15px] font-normal text-encre ${focus}`;
+const champ = `min-h-11 w-full min-w-0 rounded-lg border border-filet-champ bg-white px-3 text-[15px] font-normal text-encre ${focus}`;
 const etiquette = "flex min-w-0 flex-col gap-1 text-xs font-bold text-texte-discret";
 const modifier = `inline-flex min-h-11 flex-none items-center rounded-full px-2 text-sm font-bold text-prune underline ${focus}`;
 const titreSection = "m-0 flex items-baseline gap-2 text-[19px] font-black text-encre";
@@ -222,7 +222,7 @@ function Note({ page, outils }: { page: PageApercu; outils: Outils }) {
         )}
       </div>
       {page.note ? (
-        <p className="m-0 mt-2 whitespace-pre-line rounded-xl bg-tuile-ble px-4 py-3 text-sm text-encre ring-1 ring-inset ring-humus-200/60 [overflow-wrap:anywhere]">{page.note}</p>
+        <p className="m-0 mt-2 whitespace-pre-line rounded-xl bg-tuile-ble px-4 py-3 text-sm text-encre ring-1 ring-inset ring-ton-attention/20/60 [overflow-wrap:anywhere]">{page.note}</p>
       ) : (
         <p className="m-0 mt-2 text-sm text-texte-discret">Aucune note pour l'instant. Une ligne pour l'équipe : ce qu'il ne faut pas oublier.</p>
       )}

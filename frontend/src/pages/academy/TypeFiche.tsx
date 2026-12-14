@@ -29,7 +29,7 @@ import { ACCENT, AccesReserve, Ariane, bouton, carte, ErreurChargement, focus, I
 // modèle de coûts se lit ici et se règle dans l'écran des coûts (`/academy/types/:id/couts`) ; supprimer le type
 // annonce son prix (les sessions qui le perdent), comme en v1.
 
-const champ = `min-h-11 w-full rounded-xl border border-encre/20 bg-white px-3 text-[15px] text-encre ${focus}`;
+const champ = `min-h-11 w-full rounded-xl border border-filet-champ bg-white px-3 text-[15px] text-encre ${focus}`;
 const etiquette = "text-sm font-bold text-encre";
 const aide = "m-0 text-sm text-texte-discret";
 
@@ -310,7 +310,7 @@ export function Formulaire({ fiche, onCree, retour }: { fiche: GabaritType; onCr
             className={champ}
           />
           {erreurNom && (
-            <p id="type-nom-erreur" className="m-0 text-sm font-bold text-prune">
+            <p id="type-nom-erreur" className="m-0 text-sm font-bold text-ton-erreur">
               Le nom est obligatoire.
             </p>
           )}

@@ -14,7 +14,7 @@ import { bouton, carte, ChromeLentille, focus, Maillon } from "../lentille/Chrom
 // ramène au carnet, qui annonce l'enregistrement. Des notes que l'éditeur ne sait
 // pas garder (une vidéo, un cadre intégré) restent telles quelles, sans être renvoyées.
 
-const champ = `min-h-11 w-full min-w-0 rounded-lg border border-loam-400 bg-white px-3 text-[15px] text-encre aria-[invalid=true]:border-red-600 ${focus}`;
+const champ = `min-h-11 w-full min-w-0 rounded-lg border border-filet-champ bg-white px-3 text-[15px] text-encre aria-[invalid=true]:border-alerte ${focus}`;
 const etiquette = "text-sm font-bold text-encre";
 const aide = "m-0 text-xs text-texte-discret";
 

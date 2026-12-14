@@ -27,13 +27,13 @@ import { euros } from "./EnteteSession";
 const focusRing = "focus-visible:outline-2 focus-visible:outline-prune";
 const button = `inline-flex min-h-11 items-center justify-center rounded-full px-4 text-[15px] font-bold no-underline ${focusRing}`;
 const secondary = `${button} border border-encre/14 bg-white text-sm text-prune aria-disabled:opacity-60`;
-const input = `min-h-11 w-full rounded-xl border border-encre/20 bg-white px-3 text-[15px] text-encre aria-[invalid=true]:border-danger-600 ${focusRing}`;
+const input = `min-h-11 w-full rounded-xl border border-filet-champ bg-white px-3 text-[15px] text-encre aria-[invalid=true]:border-alerte ${focusRing}`;
 const fieldLabel = "flex min-w-0 flex-col gap-1 text-sm font-semibold text-encre-douce";
 
 const PILL: Record<string, string> = {
   paid: "bg-success-50 text-success-700 ring-success-100",
-  overdue: "bg-tuile-rose text-ton-erreur ring-danger-100",
-  partial: "bg-tuile-ble text-humus-600 ring-humus-200",
+  overdue: "bg-tuile-rose text-ton-erreur ring-ton-erreur/15",
+  partial: "bg-tuile-ble text-ton-attention ring-ton-attention/20",
   upcoming: "bg-fond-vide text-texte-discret ring-encre/10",
 };
 

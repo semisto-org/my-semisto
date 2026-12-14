@@ -11,7 +11,7 @@ import { bouton, CadreVolet, carte, focus, messagesErreur, Refus, useFocusApres 
 // publiée après confirmation, et l'historique. Une répartition ne se corrige
 // pas : on en publie une nouvelle à une autre date.
 
-const champ = `min-h-11 w-full rounded-xl border border-encre/20 bg-white px-3 text-[15px] text-encre ${focus}`;
+const champ = `min-h-11 w-full rounded-xl border border-filet-champ bg-white px-3 text-[15px] text-encre ${focus}`;
 const etiquette = "text-sm font-bold text-encre";
 
 export function ExperienceRepartition() {
@@ -155,7 +155,7 @@ function Repartition({ p, publiee }: { p: PageRepartition; publiee: (libelle: st
                     className={champ}
                   />
                   {manque === c.cle && (
-                    <p id={`${id}-erreur`} className="m-0 text-sm font-bold text-prune">
+                    <p id={`${id}-erreur`} className="m-0 text-sm font-bold text-ton-erreur">
                       {c.label} : à remplir.
                     </p>
                   )}

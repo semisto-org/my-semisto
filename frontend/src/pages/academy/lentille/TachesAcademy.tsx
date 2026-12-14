@@ -302,7 +302,7 @@ function NouvelleListe({ bloc, titre, annoncer }: { bloc: BlocTaches; titre: Ref
           aria-invalid={erreur ? true : undefined}
           aria-describedby={erreur ? `${ids}-erreur` : undefined}
           onChange={(e) => setNom(e.target.value)}
-          className={`min-h-11 w-full min-w-0 rounded-lg border border-loam-400 bg-white px-3 text-base font-bold text-encre sm:text-[15px] ${focus}`}
+          className={`min-h-11 w-full min-w-0 rounded-lg border border-filet-champ bg-white px-3 text-base font-bold text-encre sm:text-[15px] ${focus}`}
         />
         {erreur && (
           <p key={nErreur} id={`${ids}-erreur`} role="alert" className="m-0 text-sm font-bold text-red-700">
@@ -372,7 +372,7 @@ function NouvelleTache({
     );
   };
 
-  const controle = `min-h-11 w-full min-w-0 rounded-lg border border-loam-400 bg-white px-3 text-[15px] font-normal text-encre placeholder:text-texte-discret ${focus}`;
+  const controle = `min-h-11 w-full min-w-0 rounded-lg border border-filet-champ bg-white px-3 text-[15px] font-normal text-encre placeholder:text-texte-discret ${focus}`;
   const etiquette = "flex min-w-0 flex-col gap-1 text-sm font-bold text-encre-douce";
   return (
     <section id="nouvelle-tache-academy" aria-labelledby="titre-nouvelle-tache" className={`${carte} p-5`}>

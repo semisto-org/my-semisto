@@ -13,7 +13,7 @@ import {
 import { tailleLisible } from "../../api/envoiDirect";
 import { useAlertText, useAnnouncer } from "../../lib/announce";
 import { ConfirmationEnLigne } from "../../ui/ConfirmationEnLigne";
-import { bouton, carte, focus } from "./CadreAcademy";
+import { bouton, boutonCreer, carte, focus } from "./CadreAcademy";
 import { EnteteSession } from "./EnteteSession";
 import { FilSession } from "./Presences";
 
@@ -26,7 +26,7 @@ import { FilSession } from "./Presences";
 
 const secondary = `${bouton} border border-encre/20 bg-white text-encre`;
 const small = `inline-flex min-h-11 items-center justify-center rounded-full px-3 text-sm font-bold ${focus}`;
-const field = `min-h-11 w-full min-w-0 rounded-lg border border-loam-400 bg-white px-3 text-[15px] font-normal text-encre ${focus}`;
+const field = `min-h-11 w-full min-w-0 rounded-lg border border-filet-champ bg-white px-3 text-[15px] font-normal text-encre ${focus}`;
 const labelClass = "flex min-w-0 flex-col gap-1 text-sm font-bold text-encre-douce";
 const hint = "m-0 text-xs font-normal text-texte-discret";
 
@@ -118,7 +118,7 @@ function Tab({ d }: { d: SessionDocumentsPage }) {
             aria-expanded={open}
             aria-controls={open ? "session-document-deposit" : undefined}
             onClick={() => (open ? close(false) : setOpen(true))}
-            className={`${bouton} bg-encre text-white`}
+            className={boutonCreer}
             data-testid="new-document"
           >
             Ajouter des documents
@@ -153,7 +153,7 @@ function Tab({ d }: { d: SessionDocumentsPage }) {
           {d.can_write && (
             <>
               <p className="m-0 max-w-xl text-texte-discret">Dépose ici les supports de cours, la liste de matériel, le plan d'accès. Les inscrit·e·s les retrouvent dans My Semisto.</p>
-              <button ref={emptyTrigger} type="button" aria-expanded={false} onClick={() => setOpen(true)} className={`${bouton} bg-encre text-white`} data-testid="new-document">
+              <button ref={emptyTrigger} type="button" aria-expanded={false} onClick={() => setOpen(true)} className={boutonCreer} data-testid="new-document">
                 Ajouter des documents
               </button>
             </>
@@ -380,7 +380,7 @@ function Row({
           </span>
           <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-texte-discret">
             <span
-              className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-bold ring-1 ring-inset ${team ? "bg-tuile-lavande text-prune ring-brand-100" : "bg-tuile-ble text-ton-attention ring-humus-200"}`}
+              className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-bold ring-1 ring-inset ${team ? "bg-tuile-lavande text-prune ring-brand-100" : "bg-tuile-ble text-ton-attention ring-ton-attention/20"}`}
               data-testid="document-origin"
             >
               {doc.origin_label}

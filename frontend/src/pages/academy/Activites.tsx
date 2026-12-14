@@ -15,6 +15,8 @@ import { dernierDuMois, jourEcheance, jourDe, moisAnnee, moisCourt, plageCourte 
 
 const focus = "focus-visible:outline-2 focus-visible:outline-prune";
 const bouton = `inline-flex min-h-11 items-center justify-center rounded-full px-4 text-[15px] font-bold no-underline ${focus}`;
+// The create gesture (DESIGN.md, Button variant="create"): action green, 8 px radius, not the pill.
+const boutonCreer = `inline-flex min-h-11 items-center justify-center rounded-icone bg-vert-action px-4 text-[15px] font-bold text-white no-underline hover:bg-vert-action-fort ${focus}`;
 const carte = "rounded-[22px] bg-white shadow-[0_1px_2px_rgba(26,26,26,.04),0_8px_24px_rgba(43,40,64,.06)]";
 const ACCENT = "var(--color-pole-academy)";
 
@@ -73,7 +75,7 @@ export function Activites() {
             <Lien url={accueil.data.actions.ajouter_type} className={`${bouton} border border-encre/20 text-encre`}>
               Ajouter un type d'activité
             </Lien>
-            <Lien url={accueil.data.actions.ajouter_activite} className={`${bouton} bg-encre text-white`}>
+            <Lien url={accueil.data.actions.ajouter_activite} className={boutonCreer}>
               Ajouter une activité
             </Lien>
           </div>
@@ -481,7 +483,7 @@ function Sessions({ aVenir, passees, ajouter }: { aVenir: SessionAcademy[]; pass
           Aucune session pour l'instant
         </h2>
         <p className="mb-4 mt-2 text-encre-douce">Organise la première : elle reprendra le gabarit de l'activité (checklist, prix, formateurs).</p>
-        <Lien url={ajouter} className={`${bouton} bg-encre text-white`}>
+        <Lien url={ajouter} className={boutonCreer}>
           Ajouter une activité
         </Lien>
       </section>

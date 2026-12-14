@@ -50,7 +50,7 @@ function Contenu({ f }: { f: FinancesAcademy }) {
         </h2>
         <dl className="m-0 grid gap-3 sm:grid-cols-3" data-testid="totaux">
           <Tuile libelle="Recettes" valeur={euros(totaux.recettes_cents)} teinte="text-feuille-600" />
-          <Tuile libelle="Dépenses" valeur={euros(totaux.depenses_cents)} teinte="text-ton-erreur" />
+          <Tuile libelle="Dépenses" valeur={euros(totaux.depenses_cents)} teinte="text-encre" />
           <Tuile libelle="Solde net" valeur={euros(totaux.solde_cents)} teinte={teinteSolde(totaux.solde_cents)} testid="solde" />
         </dl>
       </section>
@@ -190,7 +190,7 @@ function ParType({ groupes }: { groupes: BilanType[] }) {
                 <Montant libelle="Recettes" className={teinteMontant(g.recettes_cents, "text-feuille-600")}>
                   {euros(g.recettes_cents)}
                 </Montant>
-                <Montant libelle="Dépenses" className={teinteMontant(g.depenses_cents, "text-ton-erreur")}>
+                <Montant libelle="Dépenses" className={teinteMontant(g.depenses_cents, "text-encre")}>
                   {euros(g.depenses_cents)}
                 </Montant>
                 <Montant libelle="Solde net" className={`font-black ${teinteSolde(g.solde_cents)}`}>
@@ -233,7 +233,7 @@ function ParActivite({ lignes }: { lignes: BilanActivite[] }) {
                 <Montant libelle="Autres recettes" className={teinteMontant(r.autres_recettes_cents, "text-encre")}>
                   {euros(r.autres_recettes_cents)}
                 </Montant>
-                <Montant libelle="Dépenses" className={teinteMontant(r.depenses_cents, "text-ton-erreur")}>
+                <Montant libelle="Dépenses" className={teinteMontant(r.depenses_cents, "text-encre")}>
                   {euros(r.depenses_cents)}
                 </Montant>
                 <Montant libelle="Solde net" className={`font-black ${teinteSolde(r.solde_cents)}`}>

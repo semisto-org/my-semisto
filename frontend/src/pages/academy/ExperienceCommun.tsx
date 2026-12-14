@@ -12,7 +12,7 @@ export const focus = "focus-visible:outline-2 focus-visible:outline-prune";
 export const bouton = `inline-flex min-h-11 items-center justify-center rounded-full px-4 text-[15px] font-bold no-underline aria-disabled:opacity-60 ${focus}`;
 export const carte = "rounded-[22px] bg-white shadow-[0_1px_2px_rgba(26,26,26,.04),0_8px_24px_rgba(43,40,64,.06)]";
 export const ACCENT = "var(--color-pole-academy)";
-const champ = `min-h-11 w-full rounded-xl border border-encre/20 bg-white px-3 text-[15px] text-encre ${focus}`;
+const champ = `min-h-11 w-full rounded-xl border border-filet-champ bg-white px-3 text-[15px] text-encre ${focus}`;
 const etiquette = "text-sm font-bold text-encre";
 const aide = "m-0 text-sm text-texte-discret";
 
@@ -224,7 +224,7 @@ export function FormulaireDate({ depart, types, lieux, fermable, libelle, enregi
           className={champ}
         />
         {manque === cle && (
-          <p id={`${id}-erreur`} className="m-0 text-sm font-bold text-prune">
+          <p id={`${id}-erreur`} className="m-0 text-sm font-bold text-ton-erreur">
             {label} : à remplir.
           </p>
         )}

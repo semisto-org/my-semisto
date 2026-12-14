@@ -35,7 +35,7 @@ import { ACCENT, AccesReserve, Ariane, bouton, carte, ErreurChargement, focus, I
 // ou éteindre un email déjà en place, choisir les rôles. Tout s'enregistre d'un
 // bouton ; le focus revient au geste qui l'a quitté, ou au nouvel élément.
 
-const champ = `min-h-11 w-full rounded-xl border border-encre/20 bg-white px-3 text-[15px] text-encre ${focus}`;
+const champ = `min-h-11 w-full rounded-xl border border-filet-champ bg-white px-3 text-[15px] text-encre ${focus}`;
 const etiquette = "text-sm font-bold text-encre";
 const aide = "m-0 text-sm text-texte-discret";
 const petitBouton = `inline-flex min-h-11 min-w-11 items-center justify-center rounded-full border border-encre/20 px-3 text-sm font-bold text-encre no-underline aria-disabled:opacity-40 ${focus}`;
@@ -662,7 +662,7 @@ function FormulaireEtape({ workflow, etape, phase: phaseDepart, apres, fermer, a
           className={champ}
         />
         {erreurTitre && (
-          <p id={`${prefixe}-titre-erreur`} className="m-0 text-sm font-bold text-prune">
+          <p id={`${prefixe}-titre-erreur`} className="m-0 text-sm font-bold text-ton-erreur">
             Le nom de l'étape est obligatoire.
           </p>
         )}

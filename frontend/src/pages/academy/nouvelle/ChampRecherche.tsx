@@ -9,7 +9,7 @@ import { useId, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } 
 export type Choix = { id: number; libelle: string; detail?: string | null; couleur?: string | null };
 
 const focus = "focus-visible:outline-2 focus-visible:outline-prune";
-const champ = `min-h-11 w-full min-w-0 rounded-xl border border-loam-900/25 bg-white px-3 text-[16px] text-encre ${focus}`;
+const champ = `min-h-11 w-full min-w-0 rounded-xl border border-filet-champ bg-white px-3 text-[16px] text-encre ${focus}`;
 
 export const sansAccents = (s: string) =>
   s
@@ -73,7 +73,7 @@ function Liste({
             // Garder le focus dans le champ pendant le clic.
             onMouseDown={(e) => e.preventDefault()}
             onClick={() => choisir(o)}
-            className={`flex min-h-11 cursor-pointer items-center gap-2 rounded-lg px-3 py-2 ${i === moteur.actif ? "bg-tuile-lavande text-encre" : "text-encre"}`}
+            className={`flex min-h-11 cursor-pointer items-center gap-2 rounded-lg px-3 py-2 ${i === moteur.actif ? "bg-survol-liste text-encre" : "text-encre"}`}
           >
             {o ? <Pastille couleur={o.couleur} /> : null}
             <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">

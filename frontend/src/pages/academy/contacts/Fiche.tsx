@@ -254,8 +254,8 @@ export function Historique({ h }: { h: FicheContact["historique"] }) {
 
 const PASTILLE: Record<string, string> = {
   paid: "bg-success-50 text-success-700 ring-success-100",
-  overdue: "bg-tuile-rose text-ton-erreur ring-danger-100",
-  partial: "bg-tuile-ble text-ton-attention ring-humus-200",
+  overdue: "bg-tuile-rose text-ton-erreur ring-ton-erreur/15",
+  partial: "bg-tuile-ble text-ton-attention ring-ton-attention/20",
   upcoming: "bg-fond-vide text-encre-douce ring-encre/10",
 };
 
