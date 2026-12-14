@@ -56,7 +56,7 @@ class PublicPollTest < ActionDispatch::IntegrationTest
   test "un membre connecté au portail est reconnu, et le rappel s'éteint" do
     member = members(:one_member)
     get "/my/auth/verify", params: { token: MySemisto::Token.login_link(member) }
-    assert_equal [ @poll ], Poll.awaiting(member).to_a, "le rappel de l'accueil (api_my_member_home_test) attend sa réponse"
+    assert_equal [ @poll ], Poll.awaiting(member).to_a, "le rappel de l'accueil v1 attend sa réponse"
 
     get public_poll_path(@poll.token)
     assert_select "[data-testid=public-poll-member]", text: /One/

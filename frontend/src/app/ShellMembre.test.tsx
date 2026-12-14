@@ -50,18 +50,36 @@ afterEach(() => {
 });
 
 describe("la barre d'une session du portail", () => {
-  it("n'a que l'espace membre, les Semos, la marketplace et le profil : aucun menu d'équipe", async () => {
+  it("n'a que Accueil, Mes activités, Carnets, Annuaire et le profil : aucun menu d'équipe", async () => {
     vi.stubGlobal("fetch", repondre(MEMBRE));
     renderAt("/member");
     await screen.findByTestId("shell-membre");
-    for (const nom of ["Espace membre", "Mes Semos", "Marketplace", "Mon profil"]) {
-      expect(screen.getAllByRole("link", { name: nom }).length, nom).toBeGreaterThan(0);
+    const entrees = { Accueil: "/member", "Mes activités": "/member/activities", Carnets: "/member/notebooks", Annuaire: "/member/directory", "Mon profil": "/member/profile" };
+    for (const [nom, href] of Object.entries(entrees)) {
+      const liens = screen.getAllByRole("link", { name: nom });
+      expect(liens.length, nom).toBeGreaterThan(0);
+      expect(liens[0]!.getAttribute("href"), nom).toBe(href);
     }
+    // « Accueil » lights up on /member only, not under every /member/… screen.
+    expect(screen.getAllByRole("link", { name: "Accueil" })[0]).toHaveAttribute("aria-current", "page");
+    expect(screen.getAllByRole("link", { name: "Mes activités" })[0]).not.toHaveAttribute("aria-current");
     expect(screen.getAllByRole("button", { name: "Me déconnecter" }).length).toBeGreaterThan(0);
     for (const nom of MENUS_D_EQUIPE) {
       expect(screen.queryByRole("link", { name: nom }), nom).toBeNull();
       expect(screen.queryByRole("button", { name: nom }), nom).toBeNull();
     }
+  });
+
+  it("le profil dit le solde de Semos", async () => {
+    const f = vi.fn().mockImplementation((url: string) => {
+      if (String(url).endsWith("/me")) return Promise.resolve(new Response(JSON.stringify(MEMBRE), { status: 200 }));
+      if (String(url).endsWith("/my/semos/wallet"))
+        return Promise.resolve(new Response(JSON.stringify({ my_semos: { etat: "portefeuille", aujourdhui: "2026-11-04", portefeuille: { balance_cents: 1200 }, activation: null } }), { status: 200 }));
+      return Promise.resolve(new Response(JSON.stringify({ error: { code: "not_found" } }), { status: 404 }));
+    });
+    vi.stubGlobal("fetch", f);
+    renderAt("/member");
+    expect((await screen.findAllByRole("link", { name: "Mon profil · 12 Semos" })).length).toBeGreaterThan(0);
   });
 
   it("ne fait AUCUN appel d'équipe : ni messagerie, ni notifications", async () => {

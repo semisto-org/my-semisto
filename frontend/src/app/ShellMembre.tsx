@@ -2,6 +2,8 @@ import { useState } from "react";
 import { Navigate, NavLink, Outlet, useLocation } from "react-router";
 import { useMe } from "../api/me";
 import { seDeconnecter } from "../api/memberProfile";
+import { useMesSemos } from "../api/mySemos";
+import { montant } from "../lib/semos";
 import { Avatar } from "../ui/Avatar";
 import { Icon, type IconName } from "../ui/Icon";
 import { MessageDeNavigation } from "./Shell";
@@ -12,14 +14,18 @@ import { MessageDeNavigation } from "./Shell";
 // marketplace et les nouvelles du mois : ni projets, ni messagerie, ni Academy,
 // ni Administratif, ni réglages. Ce n'est qu'un confort : le serveur refuse
 // toute autre API (403 `member_session_only`), quoi qu'affiche cette barre.
+// #377, the « Membre » profile of the mockup: Accueil, Mes activités, Carnets,
+// Annuaire, then the avatar, which names the Semos balance. The Semos and the
+// marketplace open from the home's « Mes Semos » card.
 export const ECRANS_MEMBRE = ["member", "semos", "marketplace", "news"] as const;
 
 type Entree = { label: string; icon: IconName; to: string };
 
 const ENTREES: Entree[] = [
-  { label: "Espace membre", icon: "espaceMembre", to: "/member" },
-  { label: "Mes Semos", icon: "finances", to: "/semos" },
-  { label: "Marketplace", icon: "tout", to: "/marketplace" },
+  { label: "Accueil", icon: "accueil", to: "/member" },
+  { label: "Mes activités", icon: "academy", to: "/member/activities" },
+  { label: "Carnets", icon: "playbook", to: "/member/notebooks" },
+  { label: "Annuaire", icon: "contacts", to: "/member/directory" },
 ];
 
 const ITEM =
@@ -33,6 +39,7 @@ export function estEcranMembre(chemin: string) {
 
 export function ShellMembre() {
   const me = useMe();
+  const semos = useMesSemos();
   const { pathname } = useLocation();
   const [envoi, setEnvoi] = useState(false);
   const [refus, setRefus] = useState(false);
@@ -54,12 +61,15 @@ export function ShellMembre() {
   };
 
   const liens = ENTREES.map((e) => (
-    <NavLink key={e.to} to={e.to} className={({ isActive }) => `${ITEM} ${isActive ? ACTIF : ""}`} aria-label={e.label} title={e.label}>
+    // « Accueil » is /member itself: it lights up there only, not under every /member/… screen.
+    <NavLink key={e.to} to={e.to} end={e.to === "/member"} className={({ isActive }) => `${ITEM} ${isActive ? ACTIF : ""}`} aria-label={e.label} title={e.label}>
       <Icon name={e.icon} />
     </NavLink>
   ));
+  const solde = semos.data?.portefeuille ? `${montant(semos.data.portefeuille.balance_cents)} Semos` : null;
+  const nomProfil = solde ? `Mon profil · ${solde}` : "Mon profil";
   const profil = (
-    <NavLink to="/member/profile" className={({ isActive }) => `${ITEM} ${isActive ? ACTIF : ""}`} aria-label="Mon profil" title="Mon profil">
+    <NavLink to="/member/profile" className={({ isActive }) => `${ITEM} ${isActive ? ACTIF : ""}`} aria-label={nomProfil} title={nomProfil}>
       {me.data ? <Avatar name={me.data.name} /> : <Icon name="compte" />}
     </NavLink>
   );

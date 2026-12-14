@@ -1,19 +1,23 @@
 require "test_helper"
 
-# v2, l'accueil de l'Espace Membre (GET /api/v1/my/member_home). Ce que ce banc
-# gèle, d'après l'écran My Semisto (`MySemisto::DashboardController#show`, dont
-# `MySemistoHomeTest` garde la vue) :
-# - la scène : le salut du moment, la saison du mois (toujours « forêt
-#   comestible »), le rendez-vous de la semaine, les trois strates et leurs
-#   liens, les racines (depuis quand, effectif, commune) ;
-# - un billet : jour, heures, lieu, au plus trois visages VISIBLES dans
-#   l'annuaire, le compte des autres, le compte à rebours ;
-# - les mercis de la semaine (« à toi » quand ils me sont adressés) et les
-#   nouveaux visages, jamais un membre absent de l'annuaire ;
-# - l'invitation à l'annuaire et ses deux gestes (même origine exigée) ;
-# - seulement MA fiche membre ; sans fiche : 404 ; sans session : 401.
-# Personnes fictives.
+# v2, #377: the member space home (GET /api/v1/my/member_home), the « Membre »
+# profile of the single home. What this bench freezes:
+# - the header: first name, today, « membre depuis » (earliest enrollment);
+# - the hub card: the latest « Nouvelles du mois » of MY hubs only, its hub,
+#   author, date and lead; null without one;
+# - Academy: my next activity where I am REGISTERED (never a trainer access,
+#   never a cancelled registration), its dates, place, carpooling and documents;
+# - My Semos: null without a wallet; balance, this month's gain and its reason;
+# - New notebooks: two at most, the latest first, never a draft nor another
+#   hub's, and none for someone who is not an association member;
+# - the herbarium: null when empty; lived activities and their stamps;
+# - the thank-yous of the week (« toi » when they are for me), the directory
+#   invitation and its two gestures (same origin required);
+# - only MY member record; without one 404; without a session 401.
+# Fictional people.
 class ApiMyMemberHomeTest < ActionDispatch::IntegrationTest
+  ORIGINE = { "Origin" => "http://www.example.com" }.freeze
+
   setup do
     travel_to Time.zone.local(2026, 11, 4, 9, 0)
     @user = users(:one)
@@ -36,101 +40,185 @@ class ApiMyMemberHomeTest < ActionDispatch::IntegrationTest
     m
   end
 
-  def activity_with_session(name, day, from: 9, to: 17, people: [])
+  def contact_of(member, hub: @hub)
+    Contact.find_or_create_by!(hub: hub, member: member) do |c|
+      c.kind = "person"
+      c.first_name = member.name
+      c.last_name = "Membre"
+      c.email = member.email
+    end
+  end
+
+  def activity_with_session(name, day, status: "registered", register: true, location: "Yvoir")
     activity = Project.create!(hub: @hub, name: name, kind: "academy", creator: @user, academy_status: "confirmed")
     list = activity.install_tool!(kind: "participant_list", name: "Participants", creator: @user).root_recording
-    ([ @member ] + people).each do |member|
-      contact = Contact.find_or_create_by!(hub: @hub, member: member) do |c|
-        c.kind = "person"
-        c.first_name = member.name
-        c.last_name = "Membre"
-        c.email = member.email
-      end
+    if register
       Recording.compose!(bucket: activity, creator: @user, parent: list,
-                         recordable: Participant.new(contact: contact, status: "registered"), title: member.name)
+                         recordable: Participant.new(contact: contact_of(@member), status: status), title: @member.name)
     end
     schedule = activity.install_tool!(kind: "schedule", name: "Calendrier", creator: @user).root_recording
     Recording.compose!(bucket: activity, creator: @user, parent: schedule, title: "Séance",
-                       recordable: ScheduleEntry.new(starts_at: day.in_time_zone.change(hour: from),
-                                                     ends_at: day.in_time_zone.change(hour: to), location: "Yvoir"))
+                       recordable: ScheduleEntry.new(starts_at: day.in_time_zone.change(hour: 9),
+                                                     ends_at: day.in_time_zone.change(hour: 17), location: location))
     activity
   end
 
-  test "la scène : salut du matin, saison, strates et leurs liens, racines" do
-    @member.update!(city: "Yvoir")
-    member_enrollments(:one_wallonie).update!(joined_on: Date.new(2019, 3, 12), membership_type: "effectif")
-    d = lire
-    assert_equal "matin", d["moment"]
-    scene = d["scene"]
-    assert_equal "Mercredi 4 novembre", scene["date"]
-    assert_equal I18n.t("my_semisto.home.greeting.matin", name: "One"), scene["salut"]
-    assert_equal I18n.t("my_semisto.home.seasons.m11"), scene["saison"]
-    assert_includes scene["saison"], "forêt comestible"
-    assert_nil scene["prochain"]
-    assert_equal %w[canopee arbustes herbacees], scene["strates"].map { _1["cle"] }
-    assert_equal [ "/app/member/notebooks", "/app/member/missions", "/app/member/herbarium" ], scene["strates"].map { _1["lien"] }
-    assert_equal I18n.t("my_semisto.home.strates.herbacees.next"), scene["strates"].last["detail"]
-    assert_equal 12, scene["heures_de_jour"].size
-    assert_equal 11, scene["mois"]
-    assert_empty scene["etoiles"]
-    assert_equal "Membre depuis mars 2019", scene["racines"]["principal"]
-    assert_equal [ I18n.t("my_semisto.home.roots.effectif"), "Yvoir" ], scene["racines"]["details"]
-    assert scene["racines"]["carte"]
+  def add_document(activity, name)
+    doc = TrainingDocument.new(name: name, uploaded_by: "team", uploaded_at: Time.current)
+    doc.file.attach(io: StringIO.new("%PDF-1.4 demo"), filename: name, content_type: "application/pdf")
+    Recording.compose!(bucket: activity, creator: @user, recordable: doc, title: name)
   end
 
-  test "la nuit, le ciel a ses étoiles" do
-    travel_to Time.zone.local(2026, 11, 4, 23, 0)
-    d = lire
-    assert_equal "nuit", d["moment"]
-    assert_equal 64, d["scene"]["etoiles"].size
-    assert_equal I18n.t("my_semisto.home.greeting.nuit", name: "One"), d["scene"]["salut"]
+  def nouvelle(titre, corps, hub: @hub)
+    qg = hub.ensure_hq!(@user)
+    board = (qg.tools.find_by(kind: "message_board") || qg.install_tool!(kind: "message_board", name: "Fil", creator: @user)).root_recording
+    cat = MessageCategory.find_by(bucket: qg, name: "Nouvelles du mois") || MessageCategory.append(qg, { name: "Nouvelles du mois" }, by: MessageCategory::SYSTEME)
+    rec = Recording.compose!(bucket: qg, creator: @user, parent: board, recordable: Message.new(body: corps), title: titre)
+    rec.recordable.categorize!(cat)
+    rec
   end
 
-  test "un billet : jour, heures, lieu, trois visages visibles au plus, les autres comptés, le compte à rebours" do
-    amis = [ newcomer("Léa", city: "Namur"), newcomer("Youssef", city: "Gembloux"), newcomer("Margot", city: "Ciney"),
-             newcomer("Hugo", city: "Wavre", visible: false), newcomer("Inès", city: "Dinant") ]
+  def carnet!(title, hub: @hub, publish: true)
+    carnet = hub.carnets.new(created_by: @user)
+    assert carnet.apply({ title: title, description: "<p>Pas à pas.</p>" }, pdf: fixture_file_upload("document.pdf", "application/pdf"),
+                        author_ids: [ members(:two_member).id ], publish: publish)
+    carnet
+  end
+
+  test "the header: first name, today, member since the earliest enrollment" do
+    member_enrollments(:one_wallonie).update!(joined_on: Date.new(2019, 3, 12))
+    d = lire
+    assert_equal "One", d["first_name"]
+    assert_equal "2026-11-04", d["today"]
+    assert_equal "2019-03-12", d["member_since"]
+    assert_equal %w[first_name today member_since invitation_annuaire vers_designs news activity semos notebooks herbarium mercis].sort, d.keys.sort,
+                 "the home says nothing the screen does not show (no scene, poll, quest, jar or newcomers)"
+  end
+
+  test "everything empty: each block is null or empty, never an empty card" do
+    d = lire
+    assert_nil d["news"]
+    assert_nil d["activity"]
+    assert_nil d["semos"]
+    assert_equal [], d["notebooks"]
+    assert_nil d["herbarium"]
+    assert_equal [], d["mercis"]
+  end
+
+  test "the hub card: the latest news of my hubs, its hub, author, lead and page; never another hub's" do
+    nouvelle("Septembre au verger", "<p>La récolte des noix.</p>")
+    travel 1.hour
+    derniere = nouvelle("Octobre en forêt comestible", "<p>#{"Les plantations commencent au verger. " * 20}</p>")
+    ailleurs = Hub.create!(name: "Semisto Ailleurs", slug: "ailleurs-member-home", currency: "EUR")
+    travel 1.hour
+    nouvelle("Nouvelles d'un autre hub", "<p>Ailleurs.</p>", hub: ailleurs)
+
+    news = lire["news"]
+    assert_equal derniere.id, news["id"]
+    assert_equal @hub.name, news["hub"]
+    assert_equal "Octobre en forêt comestible", news["title"]
+    assert_equal @user.display_name, news["author"]
+    assert_equal derniere.created_at.iso8601, news["published_at"]
+    assert news["lead"].start_with?("Les plantations commencent au verger.")
+    assert news["lead"].length <= AccueilMembre::LEAD_LENGTH
+    assert news["lead"].end_with?("…")
+    assert_equal "/app/news/#{derniere.id}", news["url"]
+  end
+
+  test "Academy: my next registered activity, its dates, place, carpooling and documents" do
+    plus_tard = activity_with_session("Taille d'hiver", Date.current + 20)
+    prochaine = activity_with_session("Welcome Day", Date.current + 4, location: "Les 4 Sources")
+    add_document(prochaine, "Programme.pdf")
+    add_document(prochaine, "Plan d'accès.pdf")
+
+    activite = lire["activity"]
+    assert_equal prochaine.id, activite["id"]
+    assert_equal "Welcome Day", activite["name"]
     jour = Date.current + 4
-    activite = activity_with_session("Welcome Day", jour, from: 9, to: 16, people: amis)
-    billet = lire["billets"].sole
-    assert_equal activite.id, billet["activite_id"]
-    assert_equal "Welcome Day", billet["nom"]
-    assert_equal jour.iso8601, billet["jour"]
-    assert_equal "9h à 16h", billet["heures"]
-    assert_equal "Yvoir", billet["lieu"]
-    assert_equal 3, billet["visages"].size
-    assert_not_includes billet["visages"].map { _1["nom"] }, "Hugo"
-    assert_equal 2, billet["autres"]
-    assert_equal 5, billet["inscrits"]
-    assert_equal I18n.t("my_semisto.home.tickets.in_days", count: 4), billet["compte_a_rebours"]
-    assert_equal "/app/member/activities/#{activite.id}", billet["lien"]
+    assert_equal ApplicationController.helpers.extend(MySemistoHelper).my_semisto_date_range(jour, jour), activite["dates"]
+    assert_equal "Les 4 Sources", activite["place"]
+    assert activite["carpooling"]
+    assert_equal 2, activite["documents"]
+    assert_equal "/app/member/activities/#{prochaine.id}", activite["url"]
+    assert_not_equal plus_tard.id, activite["id"]
   end
 
-  test "un rendez-vous dans la semaine se dit aussi dans la scène" do
-    activity_with_session("Welcome Day", Date.current + 1)
-    assert_equal I18n.t("my_semisto.home.next.line", when: I18n.t("my_semisto.home.next.tomorrow"), name: "Welcome Day"), lire["scene"]["prochain"]
+  test "Academy: never a trainer access, a cancelled registration nor a past activity" do
+    activity_with_session("Passée", Date.current - 10)
+    activity_with_session("Annulée pour moi", Date.current + 2, status: "cancelled")
+    formation = activity_with_session("J'y forme", Date.current + 3, register: false)
+    formation.update!(facilitator_ids: [ contact_of(@member).id ])
+    assert_nil lire["activity"]
+
+    inscrite = activity_with_session("J'y suis", Date.current + 8)
+    assert_equal inscrite.id, lire["activity"]["id"]
   end
 
-  test "les mercis de la semaine, puis les nouveaux visages, jamais un membre absent de l'annuaire" do
+  test "My Semos: null without a wallet; the balance, this month's gain and its reason" do
+    assert_nil lire["semos"]
+
+    @hub.semos_policies.create!(SemosPolicy::RATIFIED_2026_09_20.merge(effective_from: Date.new(2026, 10, 1)))
+    SemosAccount.ensure_for!(@hub)
+    Semos::Wallet.activate!(@member, accepted_version: SemosCharter::VERSION)
+    wallet = SemosAccount.wallet_of(@member)
+    ligne = Semos::Wallet.statement(wallet).find { _1.amount_cents.positive? }
+
+    semos = lire["semos"]
+    assert_equal wallet.balance_cents, semos["balance_cents"]
+    assert_equal wallet.balance_cents, semos["month_gain_cents"], "the activation credit is this month's gain"
+    assert_equal [ ligne.label, ligne.detail.presence ].compact.join(" · "), semos["month_gain_reason"]
+
+    travel_to Time.zone.local(2026, 12, 2, 9, 0)
+    semos = lire["semos"]
+    assert_equal 0, semos["month_gain_cents"]
+    assert_nil semos["month_gain_reason"]
+  end
+
+  test "New notebooks: two at most, the latest first, never a draft nor another hub's; none outside the association" do
+    carnet!("La greffe pas à pas")
+    travel 1.day
+    mares = carnet!("Creuser une mare")
+    travel 1.day
+    haie = carnet!("Une haie nourricière")
+    carnet!("Un brouillon", publish: false)
+    autre = Hub.create!(name: "Hub fictif", slug: "hub-fictif-#{SecureRandom.hex(2)}")
+    carnet!("D'un autre hub", hub: autre)
+
+    carnets = lire["notebooks"]
+    assert_equal [ haie.id, mares.id ], carnets.map { _1["id"] }
+    assert_equal "Une haie nourricière", carnets.first["title"]
+    assert_equal I18n.t("carnets.by", names: members(:two_member).name), carnets.first["authors"]
+    assert_equal "/app/member/notebooks/#{haie.id}", carnets.first["url"]
+
+    @member.member_enrollments.destroy_all
+    assert_equal [], lire["notebooks"], "the Carnets screen is reserved to association members"
+  end
+
+  test "the herbarium: my lived activities and their stamps" do
+    passee = activity_with_session("Greffe de printemps", Date.current - 30)
+    herbier = lire["herbarium"]
+    assert_equal 1, herbier["lived"]
+    tampon = herbier["stamps"].sole
+    assert_equal "Greffe de printemps", tampon["titre"]
+    assert_equal 2026, tampon["annee"]
+    assert_not tampon["a_cueillir"]
+    assert_equal "/app/member/activities/#{passee.id}", tampon["lien"]
+  end
+
+  test "the thank-yous of the week, never a face absent from the directory" do
     lea = newcomer("Léa", city: "Namur")
-    newcomer("Ancien", city: "Liège", joined: 200.days.ago.to_date)
-    newcomer("Discret", city: "Wavre", visible: false)
     mission = Mission.create!(hub: @hub, title: "Chantier de Rhisnes", status: "completed", duration_kind: "one_off",
                               location_kind: "on_site", places: 4, first_step: "Venir")
     MissionThank.create!(mission: mission, from_member: lea, to_member: @member, note: "Ta soupe nous a sauvé la matinée.")
-    d = lire
-    merci = d["mercis"].sole
+    merci = lire["mercis"].sole
     assert_equal "Léa", merci["de"]["prenom"]
-    assert_nil merci["a"], "un merci qui m'est adressé dit « toi »"
+    assert_nil merci["a"], "a thank-you to me says « toi »"
     assert_equal "Ta soupe nous a sauvé la matinée.", merci["note"]
     assert_equal "/app/member/missions/#{mission.id}", merci["mission"]["lien"]
-    noms = d["nouveaux"].map { _1["nom"] }
-    assert_includes noms, "Léa"
-    assert_empty noms & %w[Ancien Discret]
-    assert_equal "Namur", d["nouveaux"].find { _1["nom"] == "Léa" }["ville"]
-    assert_equal "/app/member/directory/#{lea.id}", d["nouveaux"].find { _1["nom"] == "Léa" }["lien"]
+    assert_equal "/app/member/directory/#{lea.id}", merci["de"]["lien"]
   end
 
-  test "un merci entre deux autres membres : du destinataire, seulement son prénom, même hors de l'annuaire" do
+  test "a thank-you between two other members: only the recipient's first name, even outside the directory" do
     lea = newcomer("Léa Exemple", city: "Namur")
     discret = newcomer("Sacha Discret", city: "Wavre", visible: false)
     discret.avatar_image.attach(io: StringIO.new(file_fixture("avatar.png").binread), filename: "avatar.png", content_type: "image/png")
@@ -138,17 +226,15 @@ class ApiMyMemberHomeTest < ActionDispatch::IntegrationTest
                               location_kind: "on_site", places: 4, first_step: "Venir")
     MissionThank.create!(mission: mission, from_member: lea, to_member: discret, note: "Merci pour les greffons.")
     merci = lire["mercis"].sole
-    assert_equal({ "prenom" => "Sacha" }, merci["a"], "ni nom complet, ni photo, ni lien vers une fiche absente de l'annuaire")
-    assert_equal "/app/member/directory/#{lea.id}", merci["de"]["lien"]
+    assert_equal({ "prenom" => "Sacha" }, merci["a"], "no full name, no photo, no link to a profile absent from the directory")
 
-    discret.update!(visible_in_directory: false)
     lea.update!(visible_in_directory: false)
     MissionThank.create!(mission: mission, from_member: discret, to_member: @member, note: "Et pour la soupe.")
     de = lire["mercis"].map { _1["de"] }.find { _1["id"] == discret.id }
-    assert_nil de["lien"], "pas de lien vers la fiche d'un membre absent de l'annuaire"
+    assert_nil de["lien"], "no link to the profile of a member absent from the directory"
   end
 
-  test "un porteur de jardin qui n'est pas membre de l'association part vers ses designs, comme en v1" do
+  test "a garden holder who is not an association member goes to their designs, as in v1" do
     assert_not lire["vers_designs"]
     @member.member_enrollments.destroy_all
     design = Project.create!(hub: @hub, name: "Jardin des Tilleuls", kind: "design", creator: @user)
@@ -157,8 +243,7 @@ class ApiMyMemberHomeTest < ActionDispatch::IntegrationTest
     assert lire["vers_designs"]
   end
 
-  test "en prise d'identité : ni invitation à l'annuaire, ni quête, et ses deux gestes sont refusés" do
-    @member.update!(visible_in_directory: false, directory_invite_snoozed_at: nil)
+  test "while impersonating: no directory invitation, and its two gestures are refused" do
     cible = users(:two)
     cible.member.update!(visible_in_directory: false, directory_invite_snoozed_at: nil)
     MemberEnrollment.create!(member: cible.member, hub: @hub, structure: structures(:semisto_asbl), status: "active", joined_on: 1.year.ago.to_date) unless cible.member.asbl_member?
@@ -167,11 +252,9 @@ class ApiMyMemberHomeTest < ActionDispatch::IntegrationTest
     post network_impersonations_path, params: { user_id: cible.id, hub_id: @hub.id }
     assert_equal cible, ImpersonationSession.order(:id).last.target_user
 
-    d = lire
-    assert_not d["invitation_annuaire"]
-    assert_nil d["quete"]
+    assert_not lire["invitation_annuaire"]
     %w[directory_join directory_snooze].each do |geste|
-      post "/api/v1/my/member_home/#{geste}", headers: { "Origin" => "http://www.example.com" }
+      post "/api/v1/my/member_home/#{geste}", headers: ORIGINE
       assert_response :forbidden
       assert_equal "impersonation_refused", JSON.parse(response.body).dig("error", "code")
     end
@@ -180,29 +263,7 @@ class ApiMyMemberHomeTest < ActionDispatch::IntegrationTest
     assert_nil cible.member.directory_invite_snoozed_at
   end
 
-  test "l'herbier vide, la quête en cours, le bocal fermé tant que les Semos ne sont pas ouverts" do
-    d = lire
-    assert_equal({ "vide" => true, "tampons" => [] }, d["herbier"])
-    assert_equal "en_cours", d["quete"]["etat"]
-    assert_equal WelcomeQuest::STEPS, d["quete"]["pas"].map { _1["cle"] }
-    assert_equal({ "ouvert" => false }, d["bocal"])
-    assert_nil d["nouvelles"]
-    assert_equal [], d["sondages"]
-  end
-
-  test "le bocal : le solde et ses graines quand le portefeuille existe" do
-    @hub.semos_policies.create!(SemosPolicy::RATIFIED_2026_09_20.merge(effective_from: Date.new(2026, 10, 1)))
-    SemosAccount.ensure_for!(@hub)
-    Semos::Wallet.activate!(@member, accepted_version: SemosCharter::VERSION)
-    bocal = lire["bocal"]
-    assert bocal["ouvert"]
-    assert bocal["portefeuille"]
-    wallet = SemosAccount.wallet_of(@member)
-    assert_equal wallet.balance_cents, bocal["solde_cents"]
-    assert_equal [ (wallet.balance_cents / 100.0).ceil, 42 ].min, bocal["graines"].size
-  end
-
-  test "l'invitation à l'annuaire : m'y ajouter, ou la remettre à plus tard ; même origine exigée" do
+  test "the directory invitation: join, or snooze it; same origin required" do
     @member.update!(visible_in_directory: false, directory_invite_snoozed_at: nil)
     assert lire["invitation_annuaire"]
 
@@ -210,35 +271,22 @@ class ApiMyMemberHomeTest < ActionDispatch::IntegrationTest
     assert_response :forbidden
     assert_not @member.reload.visible_in_directory
 
-    post "/api/v1/my/member_home/directory_join", headers: { "Origin" => "http://www.example.com" }
+    post "/api/v1/my/member_home/directory_join", headers: ORIGINE
     assert_response :success
     assert @member.reload.visible_in_directory
     assert_not JSON.parse(response.body).dig("member_home", "invitation_annuaire")
 
     @member.update!(visible_in_directory: false)
-    post "/api/v1/my/member_home/directory_snooze", headers: { "Origin" => "http://www.example.com" }
+    post "/api/v1/my/member_home/directory_snooze", headers: ORIGINE
     assert_response :success
     assert @member.reload.directory_invite_snoozed_at.present?
     assert_not JSON.parse(response.body).dig("member_home", "invitation_annuaire")
   end
 
-  # Repris de `PublicPollTest` : l'accueil v1 renvoie vers l'écran React, qui lit ce champ.
-  test "les sondages où je suis invité·e, jusqu'à ce que j'y aie répondu" do
-    poll = @hub.polls.new(kind: "dates", title: "Journée de greffe", closes_on: Date.current + 10)
-    poll.apply({}, rows: [ { date: "2026-11-14", start_time: "09:00" } ], member_ids: [ @member.id ])
-
-    sondages = lire["sondages"]
-    assert_equal [ [ poll.id, "Journée de greffe" ] ], sondages.map { _1.values_at("id", "titre") }
-    assert_equal Rails.application.routes.url_helpers.public_poll_path(poll.token), sondages.first["lien"]
-
-    poll.responses.new(member: @member).record!(name: @member.display_name, values: { poll.items.first.id => "yes" })
-    assert_empty lire["sondages"], "répondre éteint le rappel"
-  end
-
-  test "sans fiche membre : 404 no_member ; sans session : 401 ; un jeton sans projecto : 403" do
+  test "without a member record: 404 no_member; without a session: 401; a token without projecto: 403" do
     sans = User.create!(full_name: "Noa Inconnue", email_address: "noa@exemple.org", password: "password123noa")
     @hub.memberships.create!(user: sans, role: "member")
-    sans.update_columns(member_id: nil) # un compte sans fiche membre
+    sans.update_columns(member_id: nil) # an account without a member record
     sign_in_as sans
     get "/api/v1/my/member_home"
     assert_response :not_found
