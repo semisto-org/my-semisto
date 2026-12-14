@@ -18,8 +18,8 @@ export type SubscriptionData = {
   candidates: { id: number; name: string; subscribed: boolean }[];
 };
 
-const focus = "focus-visible:outline-2 focus-visible:outline-brand-600";
-const secondaire = `inline-flex min-h-11 items-center justify-center rounded-full border-2 border-brand-600 bg-white px-4 text-sm font-bold text-brand-700 aria-disabled:cursor-wait aria-disabled:opacity-70 ${focus}`;
+const focus = "focus-visible:outline-2 focus-visible:outline-prune";
+const secondaire = `inline-flex min-h-11 items-center justify-center rounded-full border-2 border-prune bg-white px-4 text-sm font-bold text-prune aria-disabled:cursor-wait aria-disabled:opacity-70 ${focus}`;
 
 const normaliser = (s: string) =>
   s
@@ -91,8 +91,8 @@ export function SubscriptionBlock({
   const visibles = cherche ? s.candidates.filter((p) => normaliser(p.name).includes(cherche)) : s.candidates;
 
   return (
-    <section aria-label="Abonnés" className="flex flex-col gap-3 border-t border-loam-200 pt-5" data-testid="subscription-block">
-      <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-loam-600">
+    <section aria-label="Abonnés" className="flex flex-col gap-3 border-t border-encre/10 pt-5" data-testid="subscription-block">
+      <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-texte-discret">
         {s.subscribers.length > 0 && (
           <ul className="m-0 flex flex-none list-none -space-x-1.5 p-0">
             {s.subscribers.map((p) => (
@@ -145,11 +145,11 @@ export function SubscriptionBlock({
               declencheur.current?.focus();
             }
           }}
-          className="flex max-w-md flex-col gap-2 rounded-xl border border-loam-200 bg-white p-3"
+          className="flex max-w-md flex-col gap-2 rounded-xl border border-encre/10 bg-white p-3"
         >
           {ouvert && (
             <>
-              <label htmlFor={`${panneau}-q`} className="text-sm font-bold text-loam-700">
+              <label htmlFor={`${panneau}-q`} className="text-sm font-bold text-encre-douce">
                 Chercher une personne
               </label>
               <input
@@ -158,7 +158,7 @@ export function SubscriptionBlock({
                 type="search"
                 value={filtre}
                 onChange={(e) => setFiltre(e.target.value)}
-                className={`min-h-11 min-w-0 rounded-lg border border-loam-300 bg-white px-3 ${focus}`}
+                className={`min-h-11 min-w-0 rounded-lg border border-encre/20 bg-white px-3 ${focus}`}
               />
               {visibles.length > 0 ? (
                 <ul aria-label="Qui est prévenu" className="m-0 flex max-h-80 list-none flex-col gap-0.5 overflow-y-auto p-0">
@@ -169,9 +169,9 @@ export function SubscriptionBlock({
                         aria-pressed={p.subscribed}
                         aria-disabled={occupe || undefined}
                         onClick={() => changer(!p.subscribed, p.subscribed ? `${p.name} ne recevra plus les nouvelles de ce fil.` : `${p.name} recevra les nouvelles de ce fil.`, p.id)}
-                        className={`flex min-h-11 w-full items-center gap-2 rounded-lg px-2 text-left text-sm text-loam-800 hover:bg-loam-100 ${focus}`}
+                        className={`flex min-h-11 w-full items-center gap-2 rounded-lg px-2 text-left text-sm text-encre hover:bg-survol-liste ${focus}`}
                       >
-                        <span aria-hidden="true" className="w-4 flex-none text-center text-brand-600">
+                        <span aria-hidden="true" className="w-4 flex-none text-center text-encre">
                           {p.subscribed ? "✓" : ""}
                         </span>
                         <span aria-hidden="true" className="flex-none">
@@ -183,7 +183,7 @@ export function SubscriptionBlock({
                   ))}
                 </ul>
               ) : (
-                <p className="m-0 text-sm text-loam-600">{s.candidates.length === 0 ? "Personne d'autre ne voit ce contenu." : "Personne ne correspond à cette recherche."}</p>
+                <p className="m-0 text-sm text-texte-discret">{s.candidates.length === 0 ? "Personne d'autre ne voit ce contenu." : "Personne ne correspond à cette recherche."}</p>
               )}
             </>
           )}
@@ -191,7 +191,7 @@ export function SubscriptionBlock({
       )}
 
       {erreur && (
-        <p ref={alerte} key={cle} role="alert" tabIndex={-1} className="m-0 text-sm font-bold text-danger-700 outline-none">
+        <p ref={alerte} key={cle} role="alert" tabIndex={-1} className="m-0 text-sm font-bold text-alerte outline-none">
           {erreur}
         </p>
       )}

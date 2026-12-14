@@ -86,7 +86,7 @@ export function GoutteDeTeinte({ onAnnonce }: { onAnnonce: (texte: string) => vo
                   data-testid={`tint-swatch-${t.cle}`}
                   onClick={() => choisir(t.cle, t.nom)}
                   style={{ backgroundColor: t.couleur }}
-                  className={`size-11 rounded-full border focus-visible:outline-2 focus-visible:outline-prune ${actif ? "border-loam-700 ring-2 ring-loam-700 ring-offset-1" : "border-encre/10"}`}
+                  className={`size-11 rounded-full border focus-visible:outline-2 focus-visible:outline-prune ${actif ? "border-encre ring-2 ring-encre ring-offset-1" : "border-encre/10"}`}
                 />
               );
             })}

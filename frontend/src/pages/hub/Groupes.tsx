@@ -360,7 +360,7 @@ function CarteGroupe({
           <p ref={question} tabIndex={-1} className="m-0 basis-full font-bold text-encre focus:outline-none">
             Supprimer le groupe « {g.nom} » ? Ses membres restent dans le hub ; la mention @{g.handle} ne les touchera plus.
           </p>
-          <button type="button" onClick={lancerSuppression} aria-disabled={supprimer.isPending || undefined} className={`${bouton} bg-encre text-white`}>
+          <button type="button" onClick={lancerSuppression} aria-disabled={supprimer.isPending || undefined} className={`${bouton} border-2 border-alerte bg-white text-alerte`}>
             {supprimer.isPending ? "Suppression…" : "Supprimer le groupe"}
           </button>
           <button

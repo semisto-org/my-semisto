@@ -933,7 +933,7 @@ function Accomplies({ bloc, taches, replis }: { bloc: string; taches: TacheProje
   return (
     <details className="group mt-1" open={ouvert} onToggle={(e) => setOuvert(e.currentTarget.open)}>
       <summary id={`pli-${bloc}`} className={`inline-flex min-h-11 cursor-pointer items-center gap-2 text-texte-discret hover:text-encre ${focusable}`}>
-        <span aria-hidden="true" className="inline-flex w-11 justify-center text-feuille-600 transition-transform group-open:rotate-90">
+        <span aria-hidden="true" className="inline-flex w-11 justify-center text-ton-succes transition-transform group-open:rotate-90">
           ›
         </span>
         {ouvert ? `Masquer ${compte}` : `Afficher ${compte}`}
@@ -956,7 +956,7 @@ function Ligne({ t, voisines, replis, conteneurId }: { t: TacheProjet; voisines:
   const boite = (
     <span
       aria-hidden="true"
-      className={`flex h-5 w-5 items-center justify-center rounded-md border-2 text-xs font-black ${cochee ? "border-ton-succes/40 bg-feuille-500 text-white" : "border-loam-400"}`}
+      className={`flex h-5 w-5 items-center justify-center rounded-md border-2 text-xs font-black ${cochee ? "border-ton-succes/40 bg-ton-succes text-white" : "border-filet-champ"}`}
     >
       {cochee ? "✓" : ""}
     </span>
@@ -1253,7 +1253,7 @@ function FormulaireAjout({
           aria-describedby={erreur ? `${champId}-erreur` : undefined}
           placeholder="Une tâche à ne pas oublier…"
           onChange={(e) => setTitre(e.target.value)}
-          className={`min-h-11 min-w-0 flex-1 basis-56 rounded-lg border border-loam-400 bg-white px-3 text-[15px] text-encre placeholder:text-texte-discret ${focusable}`}
+          className={`min-h-11 min-w-0 flex-1 basis-56 rounded-lg border border-filet-champ bg-white px-3 text-[15px] text-encre placeholder:text-texte-discret ${focusable}`}
         />
         <button
           type="submit"

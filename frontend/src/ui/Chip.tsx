@@ -5,7 +5,7 @@ import type { ReactNode } from "react";
 export type TonPastille = "neutral" | "success" | "warning" | "danger";
 
 const TONS: Record<TonPastille, string> = {
-  neutral: "bg-tuile-lavande text-encre-douce",
+  neutral: "bg-encre/7 text-encre-douce",
   success: "bg-tuile-pousse text-ton-succes",
   warning: "bg-tuile-ble text-ton-attention",
   danger: "bg-tuile-rose text-ton-erreur",

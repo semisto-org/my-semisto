@@ -36,7 +36,7 @@ function ALireDuHub({ hubId, hub }: { hubId: number; hub: string | null }) {
           ({file.total}){hub ? ` · ${hub}` : ""}
         </span>
       </h2>
-      <ul className="m-0 flex list-none flex-col divide-y divide-loam-200/60 overflow-hidden rounded-xl border border-encre/10 bg-white p-0">
+      <ul className="m-0 flex list-none flex-col divide-y divide-encre/10 overflow-hidden rounded-xl border border-encre/10 bg-white p-0">
         {file.conversations.map((c) => (
           <li key={`c-${c.id}`}>
             <Conversation c={c} hubId={hubId} />
@@ -69,7 +69,7 @@ function Boule({ n, quoi }: { n: number; quoi: string }) {
     <span
       aria-hidden="true"
       data-testid={`a-lire-${quoi}-ball`}
-      className="absolute -right-1.5 -top-1.5 inline-flex min-w-5 items-center justify-center rounded-full bg-humus-400 px-1 text-xs font-bold leading-5 text-encre"
+      className="absolute -right-1.5 -top-1.5 inline-flex min-w-5 items-center justify-center rounded-full bg-point-miel px-1 text-xs font-bold leading-5 text-encre"
     >
       {n > 99 ? "99+" : n}
     </span>

@@ -101,7 +101,7 @@ function Ouvert({ donnees, p }: { donnees: Donnees; p: Portefeuille }) {
   return (
     <>
       {p.nouvelle_charte !== null && (
-        <section aria-labelledby="t-charte" className={`${carte} flex flex-col gap-2 border-humus-400`}>
+        <section aria-labelledby="t-charte" className={`${carte} flex flex-col gap-2 border-point-miel`}>
           <h2 id="t-charte" className={titreSection}>
             Une nouvelle version de la charte (version {p.nouvelle_charte})
           </h2>
@@ -248,7 +248,7 @@ function Releve() {
         <p className="m-0 text-sm text-texte-discret">Aucun mouvement pour l'instant.</p>
       ) : (
         <>
-          <ul className="m-0 list-none divide-y divide-loam-900/10 p-0">
+          <ul className="m-0 list-none divide-y divide-encre/10 p-0">
             {uniques.map((l) => (
               <li key={l.id} className="flex items-start gap-3 py-3" data-testid="semos-ligne">
                 <div className="min-w-0 flex-1">

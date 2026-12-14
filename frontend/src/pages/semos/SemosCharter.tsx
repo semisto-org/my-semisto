@@ -68,7 +68,7 @@ function Contenu({ c }: { c: Charter }) {
   return (
     <>
       {c.gesture === "accept" && (
-        <section aria-labelledby="t-nouvelle" className={`${carte} flex flex-col gap-2 border-humus-400`} data-testid="semos-new-charter">
+        <section aria-labelledby="t-nouvelle" className={`${carte} flex flex-col gap-2 border-point-miel`} data-testid="semos-new-charter">
           <h2 id="t-nouvelle" className={titreSection}>
             Une nouvelle version de la charte (version {c.version})
           </h2>

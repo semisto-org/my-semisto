@@ -173,7 +173,7 @@ function Boite({ donnees, titre, annoncer }: { donnees: BoiteDuProjet; titre: Re
               <li key={f.id}>
                 <Link
                   to={lienDuTransfert(project.id, f.id)}
-                  className={`flex gap-3 rounded-xl border border-encre/10 bg-white p-4 text-encre no-underline hover:border-loam-300 hover:bg-survol-liste ${focus}`}
+                  className={`flex gap-3 rounded-xl border border-encre/10 bg-white p-4 text-encre no-underline hover:border-encre/30 hover:bg-survol-liste ${focus}`}
                 >
                   <span aria-hidden="true" className="flex-none">
                     <Avatar name={de} size={36} />

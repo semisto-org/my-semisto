@@ -318,7 +318,7 @@ function CarteType({ type, suivant, annoncer }: { type: TypeReunion; suivant?: T
           <p ref={question} tabIndex={-1} className="m-0 basis-full text-sm font-bold text-encre focus:outline-none">
             Supprimer le type « {type.nom} » ? {consequence} Ses liens utiles seront supprimés.
           </p>
-          <button type="button" onClick={lancerSuppression} aria-disabled={supprimer.isPending || undefined} className={`${bouton} bg-encre text-white aria-disabled:opacity-60`}>
+          <button type="button" onClick={lancerSuppression} aria-disabled={supprimer.isPending || undefined} className={`${bouton} border-2 border-alerte bg-white text-alerte aria-disabled:opacity-60`}>
             {supprimer.isPending ? "Suppression…" : "Supprimer le type"}
           </button>
           <button
@@ -663,7 +663,7 @@ function LigneLien({ type, lien, rang, annoncer }: { type: TypeReunion; lien: Li
           <p ref={question} tabIndex={-1} className="m-0 basis-full text-sm font-bold text-encre focus:outline-none">
             Retirer le lien « {lien.libelle} » ? Il disparaîtra de la fiche de toutes les réunions de ce type.
           </p>
-          <button type="button" onClick={lancerSuppression} aria-disabled={supprimer.isPending || undefined} className={`${bouton} bg-encre text-white aria-disabled:opacity-60`}>
+          <button type="button" onClick={lancerSuppression} aria-disabled={supprimer.isPending || undefined} className={`${bouton} border-2 border-alerte bg-white text-alerte aria-disabled:opacity-60`}>
             {supprimer.isPending ? "Retrait…" : "Retirer le lien"}
           </button>
           <button

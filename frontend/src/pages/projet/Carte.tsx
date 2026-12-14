@@ -354,7 +354,7 @@ function Assignation({ ctx }: { ctx: Ctx }) {
             aria-label="Personnes à assigner"
             tabIndex={-1}
             {...refus_.marque(`${id}-zone`)}
-            className="flex w-full flex-col gap-2 rounded-xl border border-encre/10 bg-loam-50/50 p-3 focus:outline-none"
+            className="flex w-full flex-col gap-2 rounded-xl border border-encre/10 bg-fond-vide/50 p-3 focus:outline-none"
           >
             <ChoixPersonnes titre="Assigner" aideTexte="Les personnes du projet. Chacune retrouve la carte dans « Mes tâches »." proposables={offerts} choisis={choisis} onChange={setChoisis} />
             {refus_.message}

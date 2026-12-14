@@ -104,7 +104,7 @@ export function Acces({ d, annoncer }: Section) {
         />
       )}
       {alerte && (
-        <p key={nAlerte} role="alert" className="m-0 rounded-lg bg-red-50 p-3 text-sm font-bold text-alerte">
+        <p key={nAlerte} role="alert" className="m-0 rounded-lg bg-tuile-rose p-3 text-sm font-bold text-ton-erreur">
           {alerte}
         </p>
       )}
@@ -148,7 +148,7 @@ export function GestesPersonne({ m, d, annoncer, alerter }: { m: MembreDuProjet;
         aria-pressed={m.sourdine}
         aria-disabled={sourdine.isPending || undefined}
         onClick={basculer}
-        className={`${bouton} ${m.sourdine ? "bg-amber-50 text-amber-800 ring-1 ring-inset ring-amber-300" : "bg-white text-encre ring-1 ring-inset ring-encre/14"}`}
+        className={`${bouton} ${m.sourdine ? "bg-tuile-ble text-ton-attention ring-1 ring-inset ring-ton-attention/30" : "bg-white text-encre ring-1 ring-inset ring-encre/14"}`}
       >
         {/* Le nom reste constant ; l'état se lit par aria-pressed. */}
         <span className="sr-only">Sourdine pour {m.name}</span>
@@ -266,7 +266,7 @@ export function Groupes({ d, annoncer }: Section) {
                         data-groupe-geste={g.id}
                         aria-disabled={lier.isPending || undefined}
                         onClick={() => (setAlerte(null), setConfirmer(g.id))}
-                        className={g.lie ? `${bouton} bg-white text-red-800 ring-1 ring-inset ring-red-300` : `${boutonSecondaire}`}
+                        className={g.lie ? `${bouton} bg-white text-alerte ring-2 ring-inset ring-alerte` : `${boutonSecondaire}`}
                       >
                         {g.lie ? "Retirer du projet" : "Ajouter au projet"} <span className="sr-only">: {g.name}</span>
                       </button>
@@ -297,7 +297,7 @@ export function Groupes({ d, annoncer }: Section) {
         </>
       )}
       {alerte && (
-        <p key={nAlerte} role="alert" className="m-0 rounded-lg bg-red-50 p-3 text-sm font-bold text-alerte">
+        <p key={nAlerte} role="alert" className="m-0 rounded-lg bg-tuile-rose p-3 text-sm font-bold text-ton-erreur">
           {alerte}
         </p>
       )}

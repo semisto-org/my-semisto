@@ -212,7 +212,7 @@ export function Onglets({ r, annoncer }: Section) {
                           else boutonsRetirer.current.delete(o.id);
                         }}
                         onClick={() => setARetirer(o.id)}
-                        className={`${bouton} text-red-800 underline`}
+                        className={`${bouton} text-alerte underline`}
                       >
                         {`Retirer ${o.name}`}
                       </button>
@@ -231,7 +231,7 @@ export function Onglets({ r, annoncer }: Section) {
       {r.outils_hors_onglets.length > 0 && <OutilsHorsOnglets r={r} />}
       {r.ajoutables.length > 0 && <AjouterUnOutil r={r} annoncer={annoncer} rendreAuTitre={() => titre.current?.focus()} />}
       {alerte && (
-        <p key={nAlerte} role="alert" className="m-0 rounded-lg bg-red-50 p-3 text-sm font-bold text-alerte">
+        <p key={nAlerte} role="alert" className="m-0 rounded-lg bg-tuile-rose p-3 text-sm font-bold text-ton-erreur">
           {alerte}
         </p>
       )}
@@ -364,7 +364,7 @@ export function AjouterUnOutil({ r, annoncer, rendreAuTitre }: Section & { rendr
         </div>
       )}
       {alerte && (
-        <p key={nAlerte} role="alert" className="m-0 rounded-lg bg-red-50 p-3 text-sm font-bold text-alerte">
+        <p key={nAlerte} role="alert" className="m-0 rounded-lg bg-tuile-rose p-3 text-sm font-bold text-ton-erreur">
           {alerte}
         </p>
       )}

@@ -453,7 +453,7 @@ function Temps({ d }: { d: Donnees }) {
                     className={`absolute inset-y-0 left-0 rounded-full ${(t.part_prevue ?? 0) > 100 ? "bg-ton-attention" : "bg-data-recettes"}`}
                     style={{ width: largeur(s.total, max) }}
                   />
-                  <div className="absolute -top-1 h-[18px] w-0.5 bg-loam-900" style={{ left: largeur(prevu.heures_max ?? 0, max) }} />
+                  <div className="absolute -top-1 h-[18px] w-0.5 bg-encre" style={{ left: largeur(prevu.heures_max ?? 0, max) }} />
                 </>
               );
             })()}
@@ -506,10 +506,10 @@ function Temps({ d }: { d: Donnees }) {
                           return (
                             <div className="relative mt-2 h-2.5 rounded-full bg-tuile-lavande" aria-hidden="true">
                               <div
-                                className="absolute inset-y-0 left-0 rounded-full bg-brand-400"
+                                className="absolute inset-y-0 left-0 rounded-full bg-data-recettes"
                                 style={{ width: largeur(Math.max(t.par_heure_cents, 0), max) }}
                               />
-                              <div className="absolute -top-1 h-[18px] w-0.5 bg-brand-900" style={{ left: largeur(t.taux_reference_cents, max) }} />
+                              <div className="absolute -top-1 h-[18px] w-0.5 bg-encre" style={{ left: largeur(t.taux_reference_cents, max) }} />
                             </div>
                           );
                         })()}

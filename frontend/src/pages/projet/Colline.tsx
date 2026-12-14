@@ -57,7 +57,7 @@ export function Colline({
   return (
     <div className={`relative w-full ${compact ? "pt-1" : "pt-8"}`}>
       <div ref={piste} className={`relative w-full ${compact ? "h-20" : "h-40 sm:h-44"}`} data-testid="hill-plot">
-        <svg viewBox="0 0 100 54" preserveAspectRatio="none" className="absolute inset-0 h-full w-full text-loam-300" aria-hidden="true">
+        <svg viewBox="0 0 100 54" preserveAspectRatio="none" className="absolute inset-0 h-full w-full text-encre/20" aria-hidden="true">
           <line x1="0" y1="48" x2="100" y2="48" stroke="currentColor" strokeWidth="1" vectorEffect="non-scaling-stroke" />
           <line x1="50" y1="5" x2="50" y2="48" stroke="currentColor" strokeWidth="1" strokeDasharray="4 4" vectorEffect="non-scaling-stroke" />
           <polyline points={COURBE} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
@@ -71,7 +71,7 @@ export function Colline({
               {!compact && (
                 <div className={`pointer-events-none absolute flex -translate-y-full flex-col ${ancre}`} style={{ left: `${p}%`, top }}>
                   <span className="max-w-36 truncate text-xs font-medium text-encre-douce">{pt.label}</span>
-                  <span className="h-2.5 w-px bg-loam-300" aria-hidden="true" />
+                  <span className="h-2.5 w-px bg-piste-switch" aria-hidden="true" />
                 </div>
               )}
               <span
@@ -363,7 +363,7 @@ function Reglages({ donnees, projetId, annoncer }: { donnees: CollineDuProjet; p
         <ul className="m-0 flex max-w-2xl list-none flex-col divide-y divide-encre/7 p-0" data-testid="hill-settings-lists">
           {donnees.listes.map((l) => (
             <li key={l.id} className="flex flex-wrap items-center gap-3 py-1">
-              <span className={`h-3.5 w-3.5 flex-none rounded-full ${l.suivie ? "" : "bg-loam-200"}`} style={l.suivie ? { backgroundColor: l.couleur } : undefined} aria-hidden="true" />
+              <span className={`h-3.5 w-3.5 flex-none rounded-full ${l.suivie ? "" : "bg-encre/10"}`} style={l.suivie ? { backgroundColor: l.couleur } : undefined} aria-hidden="true" />
               <span className="min-w-0 flex-1 truncate text-sm font-bold text-encre">{l.title}</span>
               <span className="text-xs text-texte-discret">{l.suivie ? "Suivie" : "Non suivie"}</span>
               {!lecture && (

@@ -250,7 +250,7 @@ function Membres({ d, annoncer }: Section) {
       {d.membres.length === 0 ? (
         <p className="m-0 text-encre-douce">Personne n'est encore membre de ce projet.</p>
       ) : (
-        <ul className="m-0 flex list-none flex-col divide-y divide-loam-200 p-0">
+        <ul className="m-0 flex list-none flex-col divide-y divide-encre/10 p-0">
           {d.membres.map((m) => {
             const peutRetirer = m.retrait === null;
             const motif =
@@ -273,7 +273,7 @@ function Membres({ d, annoncer }: Section) {
                     {!choixRole && (
                       <span className={`${pastille} ${m.role === "admin" ? "bg-tuile-lavande text-prune" : "bg-encre/7 text-encre-douce"}`}>{ROLES[m.role]}</span>
                     )}
-                    {m.admin_hub && <span className={`${pastille} bg-loam-800 text-white`}>Admin du hub</span>}
+                    {m.admin_hub && <span className={`${pastille} bg-encre-douce text-white`}>Admin du hub</span>}
                   </span>
                 </div>
                 {m.groupes.length > 0 && <p className={aide}>{MOTIFS.carried_by_groups(m.moi, m.groupes.map((g) => g.name))}</p>}
@@ -302,7 +302,7 @@ function Membres({ d, annoncer }: Section) {
                           type="button"
                           data-sortir={cle}
                           onClick={() => setConfirmerGroupe({ userId: m.id, groupId: g.id })}
-                          className={`${bouton} bg-white text-red-800 ring-1 ring-inset ring-red-300`}
+                          className={`${bouton} bg-white text-alerte ring-2 ring-inset ring-alerte`}
                         >
                           <span aria-hidden="true">Retirer de « {g.name} »</span>
                           <span className="sr-only">Retirer {m.name} du groupe « {g.name} »</span>
@@ -336,7 +336,7 @@ function Membres({ d, annoncer }: Section) {
                         type="button"
                         data-retirer={m.id}
                         onClick={() => setConfirmer(m.id)}
-                        className={`${bouton} bg-white text-red-800 ring-1 ring-inset ring-red-300`}
+                        className={`${bouton} bg-white text-alerte ring-2 ring-inset ring-alerte`}
                       >
                         {m.moi ? "Quitter ce projet" : <span>Retirer<span className="sr-only"> {m.name}</span> du projet</span>}
                       </button>
@@ -364,7 +364,7 @@ function Membres({ d, annoncer }: Section) {
         </ul>
       )}
       {alerte && (
-        <p key={nAlerte} role="alert" className="m-0 rounded-lg bg-red-50 p-3 text-sm font-bold text-alerte">
+        <p key={nAlerte} role="alert" className="m-0 rounded-lg bg-tuile-rose p-3 text-sm font-bold text-ton-erreur">
           {alerte}
         </p>
       )}
@@ -533,7 +533,7 @@ function Ajouter({ d, annoncer }: Section) {
           </p>
         )}
         {alerte && (
-          <p key={nAlerte} role="alert" className="m-0 rounded-lg bg-red-50 p-3 text-sm font-bold text-alerte">
+          <p key={nAlerte} role="alert" className="m-0 rounded-lg bg-tuile-rose p-3 text-sm font-bold text-ton-erreur">
             {alerte}
           </p>
         )}

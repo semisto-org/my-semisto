@@ -225,7 +225,7 @@ function ImageDuProjet({ r, annoncer }: Section) {
             {envoi || image.isPending ? "Envoi…" : r.projet.image_url ? "Remplacer l'image" : "Choisir une image"}
           </button>
           {r.projet.image_url && (
-            <button type="button" aria-disabled={occupe || undefined} onClick={retirer} className={`${bouton} text-red-800 underline`}>
+            <button type="button" aria-disabled={occupe || undefined} onClick={retirer} className={`${bouton} text-alerte underline`}>
               Retirer l'image
             </button>
           )}
@@ -233,7 +233,7 @@ function ImageDuProjet({ r, annoncer }: Section) {
       </div>
       <p className={aide}>Sans image, la pastille d'initiale reste. PNG, JPEG, WebP ou GIF, 5 Mo au plus.</p>
       {alerte && (
-        <p key={nAlerte} role="alert" className="m-0 rounded-lg bg-red-50 p-3 text-sm font-bold text-alerte">
+        <p key={nAlerte} role="alert" className="m-0 rounded-lg bg-tuile-rose p-3 text-sm font-bold text-ton-erreur">
           {alerte}
         </p>
       )}
@@ -422,7 +422,7 @@ function NomEtDescription({ r, annoncer }: Section) {
           </span>
         </label>
         {alerte && (
-          <p key={nAlerte} role="alert" className="m-0 rounded-lg bg-red-50 p-3 text-sm font-bold text-alerte">
+          <p key={nAlerte} role="alert" className="m-0 rounded-lg bg-tuile-rose p-3 text-sm font-bold text-ton-erreur">
             {alerte}
           </p>
         )}
@@ -477,7 +477,7 @@ function Acces({ r, annoncer }: Section) {
         </div>
       )}
       {alerte && (
-        <p key={nAlerte} role="alert" className="m-0 rounded-lg bg-red-50 p-3 text-sm font-bold text-alerte">
+        <p key={nAlerte} role="alert" className="m-0 rounded-lg bg-tuile-rose p-3 text-sm font-bold text-ton-erreur">
           {alerte}
         </p>
       )}
@@ -593,7 +593,7 @@ function FinDeVie({ r, annoncer }: Section) {
             />
           ) : (
             <div>
-              <button ref={boutonJeter} type="button" onClick={() => setConfirmer("jeter")} className={`${bouton} bg-white text-red-800 ring-1 ring-inset ring-red-300`}>
+              <button ref={boutonJeter} type="button" onClick={() => setConfirmer("jeter")} className={`${bouton} bg-white text-alerte ring-2 ring-inset ring-alerte`}>
                 Mettre le projet à la corbeille
               </button>
             </div>
@@ -601,7 +601,7 @@ function FinDeVie({ r, annoncer }: Section) {
         </div>
       )}
       {alerte && (
-        <p key={nAlerte} role="alert" className="m-0 rounded-lg bg-red-50 p-3 text-sm font-bold text-alerte">
+        <p key={nAlerte} role="alert" className="m-0 rounded-lg bg-tuile-rose p-3 text-sm font-bold text-ton-erreur">
           {alerte}
         </p>
       )}

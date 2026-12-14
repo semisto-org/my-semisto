@@ -40,9 +40,9 @@ export function RatioHeures({
 }) {
   const Titre = niveau === 3 ? "h3" : "h2";
   const volumes: [string, number, string][] = [
-    ["Facturable · dans le forfait", r.within_package_hours, "text-brand-700"],
-    ["Hors forfait", r.beyond_package_hours, "text-brand-700"],
-    ["Bénévole", r.volunteer_hours, "text-loam-700"],
+    ["Facturable · dans le forfait", r.within_package_hours, "text-prune"],
+    ["Hors forfait", r.beyond_package_hours, "text-prune"],
+    ["Bénévole", r.volunteer_hours, "text-encre-douce"],
   ];
   return (
     <section
@@ -51,40 +51,40 @@ export function RatioHeures({
       data-testid={testId}
     >
       <div className="flex flex-col gap-1">
-        <Titre className="m-0 text-lg font-black text-loam-900">{titre}</Titre>
-        {intro && <p className="m-0 text-sm text-loam-600">{intro}</p>}
+        <Titre className="m-0 text-lg font-black text-encre">{titre}</Titre>
+        {intro && <p className="m-0 text-sm text-texte-discret">{intro}</p>}
       </div>
       {r.share === null ? (
-        <p className="m-0 text-loam-600" data-testid="ratio-vide">
+        <p className="m-0 text-texte-discret" data-testid="ratio-vide">
           Aucune heure sur cette période.
         </p>
       ) : (
         <>
           <p className="m-0 flex flex-wrap items-baseline gap-x-3 gap-y-1">
-            <span className="text-3xl font-black text-brand-700" data-testid="ratio-part">
+            <span className="text-3xl font-black text-prune" data-testid="ratio-part">
               {r.share} % facturé
             </span>
-            <span className="text-sm text-loam-600">sur {heures(r.total_hours)}</span>
+            <span className="text-sm text-texte-discret">sur {heures(r.total_hours)}</span>
           </p>
           {/* La barre redit la part : décorative, le texte au-dessus la porte. */}
-          <div className="flex h-2.5 overflow-hidden rounded-full bg-loam-900/10" aria-hidden="true">
-            <span className="block bg-brand-600" style={{ width: `${r.share}%` }} />
-            <span className="block bg-humus-300" style={{ width: `${100 - r.share}%` }} />
+          <div className="flex h-2.5 overflow-hidden rounded-full bg-encre/10" aria-hidden="true">
+            <span className="block bg-encre" style={{ width: `${r.share}%` }} />
+            <span className="block bg-data-depenses" style={{ width: `${100 - r.share}%` }} />
           </div>
           <dl className="m-0 grid gap-3 sm:grid-cols-3">
             {volumes.map(([libelle, h, teinte]) => (
               <div key={libelle} className="min-w-0">
-                <dt className="text-sm text-loam-600">{libelle}</dt>
+                <dt className="text-sm text-texte-discret">{libelle}</dt>
                 <dd className={`m-0 text-lg font-bold ${teinte}`}>{heures(h)}</dd>
               </div>
             ))}
           </dl>
           {r.value_cents !== null && (
-            <p className="m-0 flex flex-col border-t border-loam-900/10 pt-3">
-              <span className="text-lg font-bold text-loam-900" data-testid="ratio-valeur">
+            <p className="m-0 flex flex-col border-t border-encre/10 pt-3">
+              <span className="text-lg font-bold text-encre" data-testid="ratio-valeur">
                 {euros(r.value_cents)}
               </span>
-              <span className="text-sm text-loam-600">
+              <span className="text-sm text-texte-discret">
                 {r.valued_hours === r.billable_hours ? "Valorisation des heures facturables" : `Valorisation de ${heures(r.valued_hours ?? 0)} tarifées`}
               </span>
             </p>

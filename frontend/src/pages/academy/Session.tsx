@@ -913,7 +913,7 @@ function LienOuvert({ l, lien, gestes }: { l: Inscription; lien: { id: number; m
             annuler.reset();
             setConfirmer(true);
           }}
-          className={`${bouton} self-start border border-encre/14 bg-white text-sm text-ton-erreur`}
+          className={`${bouton} self-start border-2 border-alerte bg-white text-sm text-alerte`}
         >
           Annuler le lien
         </button>

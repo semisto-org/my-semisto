@@ -249,7 +249,7 @@ function CarteListe({ modele, voisin, annoncer }: { modele: ModeleListe; voisin?
           <p ref={question} tabIndex={-1} className="m-0 basis-full text-sm font-bold text-encre focus:outline-none">
             Supprimer ce modèle ? Les listes déjà créées ne changent pas.
           </p>
-          <button type="button" onClick={lancerSuppression} aria-disabled={supprimer.isPending || undefined} className={`${bouton} bg-encre text-white aria-disabled:opacity-60`}>
+          <button type="button" onClick={lancerSuppression} aria-disabled={supprimer.isPending || undefined} className={`${bouton} border-2 border-alerte bg-white text-alerte aria-disabled:opacity-60`}>
             {supprimer.isPending ? "Suppression…" : "Supprimer le modèle"}
           </button>
           <button

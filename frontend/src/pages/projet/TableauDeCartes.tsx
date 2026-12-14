@@ -406,7 +406,7 @@ function Rail({ ctx, colonne }: { ctx: Ctx; colonne: Colonne }) {
         ctx.setGlisse(null);
         if (carte) ctx.deplacer(carte, { colonneId: colonne.id, enAttente: false }, colonne.name);
       }}
-      className={`group flex min-h-11 flex-1 flex-row items-center justify-center gap-3 rounded px-3 py-3 text-encre no-underline hover:brightness-95 lg:min-h-32 lg:flex-col lg:px-0 lg:py-4 ${focus} ${survol ? "ring-2 ring-brand-500" : ""}`}
+      className={`group flex min-h-11 flex-1 flex-row items-center justify-center gap-3 rounded px-3 py-3 text-encre no-underline hover:brightness-95 lg:min-h-32 lg:flex-col lg:px-0 lg:py-4 ${focus} ${survol ? "ring-2 ring-prune" : ""}`}
     >
       <span className="text-xs font-bold" aria-hidden="true">
         {n}
@@ -629,7 +629,7 @@ function ColonneVue({ ctx, colonne, horizontale = false, rang }: { ctx: Ctx; col
 
       <div
         {...(writable ? zoneProps("actives") : {})}
-        className={`mt-3 min-h-8 rounded ${horizontale ? "" : ""} ${survol === "actives" ? "ring-2 ring-brand-500" : ""}`}
+        className={`mt-3 min-h-8 rounded ${horizontale ? "" : ""} ${survol === "actives" ? "ring-2 ring-prune" : ""}`}
         data-testid="zone-actives"
       >
         {actives.length > 0 ? (
@@ -645,8 +645,8 @@ function ColonneVue({ ctx, colonne, horizontale = false, rang }: { ctx: Ctx; col
 
       {colonne.on_hold_enabled && (
         <div className="mt-3" data-testid="zone-attente-bloc">
-          <h3 className="m-0 border-t border-dashed border-loam-400 pt-2 text-xs font-semibold uppercase tracking-[0.12em] text-encre-douce">En attente</h3>
-          <div {...(writable ? zoneProps("attente") : {})} className={`mt-2 min-h-8 rounded ${survol === "attente" ? "ring-2 ring-brand-500" : ""}`} data-testid="zone-attente">
+          <h3 className="m-0 border-t border-dashed border-filet-champ pt-2 text-xs font-semibold uppercase tracking-[0.12em] text-encre-douce">En attente</h3>
+          <div {...(writable ? zoneProps("attente") : {})} className={`mt-2 min-h-8 rounded ${survol === "attente" ? "ring-2 ring-prune" : ""}`} data-testid="zone-attente">
             {enAttente.length > 0 ? (
               <ul aria-label={`Cartes en attente de la colonne ${colonne.name}`} className={`m-0 list-none gap-2 p-0 ${horizontale ? "flex flex-wrap" : "flex flex-col"}`}>
                 {enAttente.map((c) => (
@@ -663,7 +663,7 @@ function ColonneVue({ ctx, colonne, horizontale = false, rang }: { ctx: Ctx; col
       {writable && (
         <Link
           to={`/projets/${ctx.projetId}/tableaux/${ctx.donnees.tableau.id}/cartes/nouvelle?colonne=${colonne.id}`}
-          className={`mt-3 flex min-h-11 items-center justify-center rounded-lg border border-dashed border-loam-400 px-3 text-sm text-encre no-underline hover:border-brand-400 hover:bg-survol-liste ${focus}`}
+          className={`mt-3 flex min-h-11 items-center justify-center rounded-lg border border-dashed border-filet-champ px-3 text-sm text-encre no-underline hover:border-prune/40 hover:bg-survol-liste ${focus}`}
         >
           Ajouter une carte
           {" "}<span className="sr-only">dans {colonne.name}</span>
@@ -1019,7 +1019,7 @@ function MenuColonne({ ctx, colonne, rang }: { ctx: Ctx; colonne: Colonne; rang?
                     aria-pressed={colonne.color === c}
                     onClick={() => reglerEtDire({ color: c }, c ? `Couleur : ${NOMS_DE_COULEUR[c]?.toLowerCase() ?? c}.` : "Couleur retirée.")}
                     style={c ? { backgroundColor: teinte(c) } : undefined}
-                    className={`inline-flex h-11 w-11 items-center justify-center rounded-full border-2 text-sm ${colonne.color === c ? "border-loam-900" : "border-encre/20"} ${focus}`}
+                    className={`inline-flex h-11 w-11 items-center justify-center rounded-full border-2 text-sm ${colonne.color === c ? "border-encre" : "border-encre/20"} ${focus}`}
                   >
                     <span aria-hidden="true">{c === null ? "✕" : colonne.color === c ? "✓" : ""}</span>
                     <span className="sr-only">{c ? NOMS_DE_COULEUR[c] : "Aucune couleur"}</span>

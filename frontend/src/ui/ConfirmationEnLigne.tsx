@@ -6,7 +6,7 @@ import { useEffect, useId, useRef } from "react";
 // prend le focus à l'ouverture ; Échap ou « Annuler » referment, et l'écran
 // rend alors le focus au bouton d'origine (`onAnnuler`).
 const base =
-  "inline-flex min-h-11 min-w-11 items-center justify-center rounded-full px-4 text-sm font-bold focus-visible:outline-2 focus-visible:outline-brand-600";
+  "inline-flex min-h-11 min-w-11 items-center justify-center rounded-full px-4 text-sm font-bold focus-visible:outline-2 focus-visible:outline-prune";
 
 export function ConfirmationEnLigne({
   texte,
@@ -45,9 +45,9 @@ export function ConfirmationEnLigne({
           onAnnuler();
         }
       }}
-      className="flex max-w-md flex-col gap-2 rounded-xl border border-loam-200 bg-loam-50/80 p-3 text-left"
+      className="flex max-w-md flex-col gap-2 rounded-xl border border-encre/10 bg-fond-vide/80 p-3 text-left"
     >
-      <p id={question} className="m-0 break-words text-sm font-normal normal-case tracking-normal text-loam-800 [overflow-wrap:anywhere]">
+      <p id={question} className="m-0 break-words text-sm font-normal normal-case tracking-normal text-encre [overflow-wrap:anywhere]">
         {texte}
       </p>
       <div className="flex flex-wrap gap-2">
@@ -58,11 +58,11 @@ export function ConfirmationEnLigne({
           onClick={() => {
             if (!envoi) onConfirmer();
           }}
-          className={`${base} text-white aria-disabled:opacity-60 ${danger ? "bg-brand-800" : "bg-encre"}`}
+          className={`${base} text-white aria-disabled:opacity-60 ${danger ? "bg-encre" : "bg-encre"}`}
         >
           {envoi ? "En cours…" : libelle}
         </button>
-        <button type="button" onClick={onAnnuler} className={`${base} border border-loam-900/20 text-loam-900`}>
+        <button type="button" onClick={onAnnuler} className={`${base} border border-encre/20 text-encre`}>
           {libelleRetour}
         </button>
       </div>
