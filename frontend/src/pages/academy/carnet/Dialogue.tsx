@@ -39,7 +39,7 @@ export function Dialogue({ titre, onFermer, children }: { titre: string; onFerme
 
   return createPortal(
     <div
-      className="fixed inset-0 z-[60] flex items-center justify-center bg-loam-900/40 p-4"
+      className="fixed inset-0 z-[60] flex items-center justify-center bg-encre/40 p-4"
       onMouseDown={(e) => {
         if (e.target === e.currentTarget) onFermer();
       }}
@@ -52,7 +52,7 @@ export function Dialogue({ titre, onFermer, children }: { titre: string; onFerme
         onKeyDown={clavier}
         className="flex max-h-[90dvh] w-full max-w-md flex-col gap-3 overflow-y-auto rounded-2xl bg-white p-5 shadow-2xl"
       >
-        <h2 id={idTitre} ref={entete} tabIndex={-1} className={`m-0 text-xl font-black text-brand-800 [overflow-wrap:anywhere] focus:outline-none ${focus}`}>
+        <h2 id={idTitre} ref={entete} tabIndex={-1} className={`m-0 text-xl font-black text-encre [overflow-wrap:anywhere] focus:outline-none ${focus}`}>
           {titre}
         </h2>
         {children}

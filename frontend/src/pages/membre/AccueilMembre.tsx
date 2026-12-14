@@ -1,81 +1,53 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
 import { ApiError } from "../../api/client";
-import { useAccueilMembre, type AccueilMembre as Donnees, type Billet, type Visage } from "../../api/memberHome";
+import { useAccueilMembre, type AccueilMembre as Donnees, type Merci, type Tampon } from "../../api/memberHome";
+import { dateLongue, ilYa } from "../../lib/dates";
 import { montant } from "../../lib/semos";
+import { Avatar } from "../../ui/Avatar";
+import { classesBouton, ContenuBouton } from "../../ui/Button";
+import { Card } from "../../ui/Card";
 import { Echec, echecInitial } from "../../ui/Echec";
+import { PoleChip } from "../../ui/PoleChip";
 import { useFocusALArrivee } from "../projet/annonceDArrivee";
 import "../../styles/espace-membre.css";
-import { HerbierVide, TamponHerbier } from "./Herbier";
+import { TamponHerbier } from "./Herbier";
 import { InvitationAnnuaire } from "./InvitationAnnuaire";
-import alisma from "../../../../app/assets/images/my_semisto/alisma.webp";
-import pommier from "../../../../app/assets/images/my_semisto/pommier.webp";
-import foretComestible from "../../../../app/assets/images/my_semisto/foret-comestible.webp";
 
-// L'accueil de l'Espace Membre v2, « l'accueil vivant » de la refonte « forêt
-// comestible », d'après l'écran My Semisto (app/views/my_semisto/dashboard/) :
-// la scène (le ciel suit le moment, les strates épinglées sur l'aquarelle, les
-// racines dans le sol), ce qui t'attend (billets, sondages, invitation à
-// l'annuaire, quête), l'herbier, le bocal de Semos et les mercis, les nouvelles
-// du mois, les nouveaux visages. Les classes `mh-*` et `hb-*` sont celles de la
-// v1 (styles/espace-membre.css). Les écrans pas encore portés s'ouvrent en v1.
+// #377: the member space home, the « Membre » profile of the single home (v2
+// mockup, « Accueil » canvas, profile 2). It replaced « l'accueil vivant »
+// (scene, sky, jar, tickets) by owner decision; the directory invitation and
+// the thank-yous stay. « Agir, puis s'informer, puis toi »: the invitation,
+// the hub news and the thank-yous, then « Ton espace » and the herbarium. A
+// block with nothing to show is not drawn.
 
-// Les lucioles de la nuit, aux places de la v1.
-const LUCIOLES: [number, number, number][] = [
-  [52, 62, 0],
-  [60, 46, 2.1],
-  [70, 70, 4.4],
-  [78, 54, 1.2],
-  [86, 66, 3.3],
-  [30, 72, 5.1],
-  [40, 58, 6.2],
-];
+const eyebrow = "m-0 mb-2.5 text-sur-titre font-black uppercase tracking-[.12em] text-texte-discret";
+const sectionTitle = "m-0 mb-4 text-h2 font-black leading-tight text-encre";
+const cardTitle = "m-0 text-h3-carte font-black leading-tight text-encre";
+const muted = "m-0 text-courant text-texte-discret";
+const textLink =
+  "inline-flex min-h-11 items-center self-start text-corps font-bold text-prune underline underline-offset-2 hover:text-encre focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-prune";
+// Buttons keep their 38 px row height on a desktop, and reach 44 px on a phone.
+const button = (variant: "primary" | "secondary") => `${classesBouton(variant)} max-md:h-11`;
+// A light gesture of a card (« Envoyer », « Le guide »): a text link.
+const smallLink =
+  "inline-flex min-h-11 items-center text-courant font-bold text-prune underline underline-offset-2 hover:text-encre focus-visible:outline-2 focus-visible:outline-prune";
 
-// Où chaque strate est épinglée sur l'illustration : [x %, y %, étiquette à droite].
-const EPINGLES: Record<string, [number, number, boolean]> = { canopee: [47, 12, false], arbustes: [22, 44, true], herbacees: [47, 74, false] };
+// The API speaks the app's full paths (/app/…); the router lives under /app.
+const appPath = (url: string) => url.replace(/^\/app(?=\/)/, "");
 
-const MOIS = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"];
-
-const fr = (options: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat("fr-BE", { timeZone: "UTC", ...options });
-const jourDe = (iso: string) => new Date(`${iso}T00:00:00Z`);
-const heuresDeJour = (h: number) => new Intl.NumberFormat("fr-BE", { maximumFractionDigits: 1 }).format(h);
-
-function Fleche() {
-  return (
-    <svg
-      width="16"
-      height="16"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-    >
-      <path d="M5 12h14M13 6l6 6-6 6" />
-    </svg>
-  );
-}
-
-// Un visage : la photo, sinon les initiales sur la couleur stable du membre.
-function Face({ v }: { v: Visage }) {
-  return (
-    <span className="mh-face" style={{ background: v.couleur }} title={v.nom}>
-      {v.avatar_url ? <img src={v.avatar_url} alt="" /> : <span aria-hidden="true">{v.initiales}</span>}
-    </span>
-  );
-}
+const monthYear = (iso: string) =>
+  new Intl.DateTimeFormat("fr-BE", { month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(`${iso.slice(0, 10)}T00:00:00Z`));
 
 export function AccueilMembre() {
   const requete = useAccueilMembre();
   const titre = useRef<HTMLHeadingElement>(null);
   const d = requete.data;
   const sansFiche = requete.error instanceof ApiError && requete.error.status === 404;
-  // Le titre (le salut de la scène, ou « Espace membre » sans données) prend le focus à l'arrivée.
+  // The title (the greeting, or « Espace membre » without data) takes the focus on arrival.
   useFocusALArrivee(d && !d.vers_designs ? "accueil" : sansFiche ? "sans-fiche" : requete.isError ? "erreur" : null, titre);
-  // Comme la v1 (`redirect_holder_home`), un porteur de jardin qui n'est pas
-  // membre de l'association arrive sur ses designs, encore en v1.
+  // As v1 (`redirect_holder_home`), a garden holder who is not an association
+  // member lands on their designs, still in v1.
   useEffect(() => {
     if (d?.vers_designs) window.location.replace("/my/designs");
   }, [d?.vers_designs]);
@@ -84,551 +56,281 @@ export function AccueilMembre() {
   if (!d)
     return (
       <div className="flex max-w-2xl flex-col gap-4 pb-10">
-        <h1 ref={titre} tabIndex={-1} className="m-0 text-[clamp(2rem,6vw,2.9rem)] font-black leading-tight text-brand-600 focus:outline-none">
+        <h1 ref={titre} tabIndex={-1} className="m-0 text-h1-mobile font-black leading-tight text-encre focus:outline-none md:text-h1">
           Espace membre
         </h1>
         {sansFiche ? (
-          <p className="m-0 rounded-2xl border border-loam-900/10 bg-white p-5 text-loam-700">
-            Ton compte n'a pas de fiche membre : l'Espace Membre n'a rien à te montrer.
-          </p>
+          <Card>
+            <p className="m-0 text-encre-douce">Ton compte n'a pas de fiche membre : l'Espace Membre n'a rien à te montrer.</p>
+          </Card>
         ) : echecInitial(requete) ? (
           <Echec quoi="ton accueil" requete={requete} testId="accueil-echec" />
         ) : (
-          <p role="status" className="m-0 text-loam-600">
+          <p role="status" className="m-0 text-texte-discret">
             Chargement de ton accueil…
           </p>
         )}
       </div>
     );
 
+  const hasSpace = Boolean(d.activity || d.semos || d.notebooks.length > 0);
   return (
-    <div className="pb-10" data-testid="accueil-membre">
-      <Scene d={d} titre={titre} />
-      <Attend d={d} />
-      <Herbier d={d} />
-      <section className="mh-section mh-duo">
-        <div className="mh-fade" style={{ ["--i" as string]: 1 }}>
-          <Bocal d={d} />
-        </div>
-        {d.mercis.length > 0 ? (
-          <div className="mh-fade" style={{ ["--i" as string]: 2 }} data-testid="accueil-mercis">
-            <h2 className="mh-h2 mb-3">Les mercis de la semaine</h2>
-            <div className="mh-thanks">
-              {d.mercis.map((m, i) => (
-                <figure key={i} className="mh-thank m-0" data-testid="accueil-merci">
-                  <figcaption className="mh-thank__who">
-                    <Face v={m.de} />
-                    {m.de.prenom} à {m.a ? m.a.prenom : "toi"}
-                  </figcaption>
-                  <blockquote className="mh-thank__note m-0">« {m.note} »</blockquote>
-                  <a href={m.mission.lien} className="mh-thank__mission link-plain" title={m.mission.titre}>
-                    {m.mission.titre}
-                  </a>
-                </figure>
-              ))}
-            </div>
-          </div>
-        ) : (
-          <Nouveaux d={d} compact />
-        )}
-      </section>
-      <Nouvelles d={d} />
-      {d.mercis.length > 0 && (
-        <section className="mh-section">
-          <Nouveaux d={d} compact={false} />
-        </section>
-      )}
-      <footer className="mh-foot">
-        <span className="mh-foot__motto">En route vers l'ère des forêts comestibles</span>
-        <span>Une question ? Écris-nous, on te répond.</span>
-      </footer>
-    </div>
-  );
-}
-
-// ── La scène ──────────────────────────────────────────────────────────────
-function Scene({ d, titre }: { d: Donnees; titre: React.RefObject<HTMLHeadingElement | null> }) {
-  const s = d.scene;
-  const nuit = d.moment === "nuit";
-  return (
-    <section className="mh-scene" data-moment={d.moment} data-testid="accueil-scene" aria-labelledby="accueil-salut">
-      {s.etoiles.map(([x, y, delai], i) => (
-        <span key={i} className="mh-star" style={{ left: `${x}%`, top: `${y}%`, animationDelay: `${delai}s` }} aria-hidden="true" />
-      ))}
-      <span className="mh-astre" aria-hidden="true" />
-
-      <div className="mh-scene__inner">
-        <div className="mh-hello">
-          <p className="mh-eyebrow">{s.date}</p>
-          <h1 ref={titre} className="mh-title focus:outline-none" id="accueil-salut" tabIndex={-1}>
-            {s.salut}
-          </h1>
-          <p className="mh-lead" data-testid="accueil-saison">
-            {s.saison}
-            {s.prochain && ` ${s.prochain}`}
-          </p>
-          <div className="mh-ctas">
-            <a className="mh-cta mh-cta--main" href="#ce-qui-t-attend">
-              Ce qui m'attend
-            </a>
-            <Link to="/member/directory" className="mh-cta mh-cta--ghost link-plain">
-              Voir les membres
-            </Link>
-          </div>
-
-          {/* Les strates, en liste sur le téléphone (les épingles n'y tiennent pas). */}
-          <div className="mh-strates-list">
-            {s.strates.map((strate) => (
-              <a key={strate.cle} href={strate.lien} className="link-plain">
-                <b>{strate.nom}</b>
-                <span>{strate.detail}</span>
-              </a>
-            ))}
-          </div>
-
-          <ol className="mh-months" aria-label="La longueur des jours, mois par mois">
-            {s.heures_de_jour.map((h, i) => (
-              <li key={i} aria-current={i + 1 === s.mois ? "date" : undefined} title={`${MOIS[i]} : ${heuresDeJour(h)} h de jour`}>
-                <i style={{ height: `${Math.round(h * 2.6)}px` }} aria-hidden="true" />
-                <span aria-hidden="true">{MOIS[i]?.[0]}</span>
-                <span className="sr-only">
-                  {MOIS[i]} : {heuresDeJour(h)} h de jour
-                </span>
-              </li>
-            ))}
-          </ol>
-          <p className="mh-months__caption">Ce mois-ci, {heuresDeJour(s.heures_de_jour[s.mois - 1] ?? 0)} h de lumière par jour.</p>
-        </div>
-
-        <div className="mh-forest">
-          <img
-            src={foretComestible}
-            alt="Une forêt comestible en aquarelle : grands arbres fruitiers, arbustes à petits fruits et plantes herbacées au sol."
-            width={1600}
-            height={1217}
-            fetchPriority="high"
-          />
-          {nuit &&
-            LUCIOLES.map(([x, y, delai], i) => (
-              <span key={i} className="mh-fly" style={{ left: `${x}%`, top: `${y}%`, animationDelay: `${delai}s` }} aria-hidden="true" />
-            ))}
-          {s.strates.map((strate) => {
-            const [x, y, droite] = EPINGLES[strate.cle] ?? [50, 50, false];
-            return (
-              <div
-                key={strate.cle}
-                className={`mh-pin${droite ? " mh-pin--right" : ""}`}
-                style={{ left: `${x}%`, top: `${y}%` }}
-                data-testid={`accueil-strate-${strate.cle}`}
-              >
-                <a href={strate.lien} className="mh-pin__label link-plain">
-                  <span className="mh-pin__name">{strate.nom}</span>
-                  {strate.detail}
-                </a>
-                <span className="mh-pin__line" aria-hidden="true" />
-                <span className="mh-pin__dot" aria-hidden="true" />
-              </div>
-            );
-          })}
-        </div>
-      </div>
-
-      <div className="mh-sol" data-testid="accueil-racines">
-        <svg viewBox="0 0 520 84" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" aria-hidden="true">
-          <path d="M260 0c-4 22-30 32-62 42s-60 24-72 42M260 0c6 24 36 28 70 40s58 28 66 44M260 0c0 28-4 50-14 84M200 44c-16 4-30 13-40 28M330 42c18 0 32 8 44 20M246 58c-16 9-22 18-26 26" />
-          <path d="M110 0c-2 18-20 30-40 40M110 0c4 20 22 28 38 42M430 0c-2 15-16 26-34 33M430 0c6 18 20 26 36 37" opacity=".7" />
-        </svg>
-        <p className="mh-sol__text">
-          <span className="mh-sol__label">Racines</span>
-          <span className="mh-sol__main">{s.racines.principal}</span>
-          <span>{s.racines.details.join(" · ")}</span>
-          {s.racines.carte && (
-            <Link to="/member/card" className="mh-sol__card link-plain" data-testid="accueil-carte">
-              Ma carte de membre
-              <Fleche />
-            </Link>
-          )}
+    <div className="flex max-w-page flex-col gap-sections pb-10" data-testid="accueil-membre">
+      <header>
+        <h1
+          ref={titre}
+          tabIndex={-1}
+          className="m-0 text-h1-mobile font-black leading-[1.1] text-encre focus:outline-none md:text-h1 md:leading-[1.08] md:tracking-[-.02em]"
+        >
+          Bonjour {d.first_name}
+        </h1>
+        <p className="m-0 mt-1.5 text-corps text-encre-douce" data-testid="accueil-date">
+          {dateLongue(d.today)}
+          {d.member_since && ` · membre depuis ${monthYear(d.member_since)}`}
         </p>
-      </div>
-    </section>
-  );
-}
-
-// ── Ce qui t'attend ───────────────────────────────────────────────────────
-function Attend({ d }: { d: Donnees }) {
-  return (
-    <section className="mh-section focus:outline-none" id="ce-qui-t-attend" tabIndex={-1} data-testid="accueil-attend">
-      <div className="mh-section__head">
-        <div>
-          <h2 className="mh-h2">Ce qui t'attend</h2>
-          <p className="mh-sub">Tes prochains rendez-vous dans la forêt comestible.</p>
-        </div>
-        {d.activites && (
-          <Link to="/member/activities" className="mh-more">
-            Toutes mes activités
-          </Link>
-        )}
-      </div>
-
-      {d.billets.length > 0 ? (
-        <div className="mh-tickets" data-count={d.billets.length}>
-          {d.billets.map((b, i) => (
-            <Ticket key={b.activite_id} b={b} lead={i === 0 && d.billets.length > 1} index={i} />
-          ))}
-        </div>
-      ) : (
-        <div className="mh-empty" data-testid="accueil-billets-vide">
-          <img src={alisma} alt="" width={64} height={80} />
-          <div>
-            <b>Rien de prévu pour l'instant.</b> Une activité, une mission ou un chantier participatif, et ton prochain billet apparaîtra ici.
-          </div>
-        </div>
-      )}
-
-      {d.sondages.length > 0 && (
-        <div className="mt-6 rounded-2xl border border-brand-100 bg-brand-50/60 px-5 py-4" data-testid="polls-awaiting">
-          <p className="m-0 text-sm font-semibold text-loam-900">
-            {d.sondages.length === 1 ? "Un sondage attend ta réponse" : `${d.sondages.length} sondages attendent ta réponse`}
-          </p>
-          <ul className="m-0 mt-2 flex list-none flex-col gap-1.5 p-0">
-            {d.sondages.map((p) => (
-              <li key={p.id}>
-                <a href={p.lien} className="inline-flex min-h-11 flex-wrap items-center gap-x-2 text-sm" data-testid="poll-awaiting-link">
-                  <span className="font-medium text-brand-700">{p.titre}</span>
-                  {p.jusqu_au && <span className="text-loam-500">avant le {fr({ day: "numeric", month: "short" }).format(jourDe(p.jusqu_au))}</span>}
-                  <span className="text-brand-700" aria-hidden="true">
-                    →
-                  </span>
-                </a>
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
+      </header>
 
       <InvitationAnnuaire ouverte={d.invitation_annuaire} />
-      {d.quete && <Quete d={d} />}
-    </section>
-  );
-}
+      {d.news && <NewsCard news={d.news} />}
+      {d.mercis.length > 0 && <Thanks thanks={d.mercis} />}
 
-// Un billet perforé : un rendez-vous à venir (ou en cours).
-function Ticket({ b, lead, index }: { b: Billet; lead: boolean; index: number }) {
-  const jour = b.jour ? jourDe(b.jour) : null;
-  return (
-    <a
-      href={b.lien}
-      className={`mh-ticket mh-fade link-plain${lead ? " mh-ticket--lead" : ""}`}
-      style={{ ["--i" as string]: index }}
-      data-testid="accueil-billet"
-    >
-      <span className="mh-ticket__stub" aria-hidden={jour ? "true" : "false"}>
-        {jour ? (
-          <>
-            <span className="mh-ticket__day">{jour.getUTCDate()}</span>
-            <span className="mh-ticket__month">{fr({ month: "short" }).format(jour).replace(".", "")}</span>
-            <span className="mh-ticket__weekday">{fr({ weekday: "long" }).format(jour)}</span>
-          </>
-        ) : (
-          <span className="mh-ticket__month">Date à venir</span>
-        )}
-      </span>
-      <span className="mh-ticket__body">
-        <span className="mh-ticket__pole">Semisto Academy</span>
-        <span className="mh-ticket__title">{b.nom}</span>
-        <span className="mh-ticket__meta">
-          {jour && <span className="sr-only">{fr({ weekday: "long", day: "numeric", month: "long" }).format(jour)}, </span>}
-          {[b.heures, b.lieu].filter(Boolean).join(" · ")}
-        </span>
-        <span className="mh-ticket__foot">
-          {b.visages.length > 0 || b.autres > 0 ? (
-            <span className="flex items-center gap-2">
-              <span className="mh-faces">
-                {b.visages.map((v) => (
-                  <Face key={v.id} v={v} />
-                ))}
-                {b.autres > 0 && <span className="mh-face mh-face--more">+{b.autres}</span>}
-              </span>
-              <span className="sr-only">{b.inscrits === 1 ? "1 personne inscrite" : `${b.inscrits} personnes inscrites`}</span>
-            </span>
-          ) : (
-            <span />
-          )}
-          {b.compte_a_rebours && <span className="mh-countdown">{b.compte_a_rebours}</span>}
-        </span>
-      </span>
-    </a>
-  );
-}
+      {hasSpace && (
+        <section aria-labelledby="accueil-espace">
+          <h2 id="accueil-espace" className={sectionTitle}>
+            Ton espace
+          </h2>
+          <div className="grid items-stretch gap-5 md:grid-cols-2 lg:grid-cols-3">
+            {d.activity && <AcademyCard activity={d.activity} />}
+            {d.semos && <SemosCard semos={d.semos} />}
+            {d.notebooks.length > 0 && <NotebooksCard notebooks={d.notebooks} />}
+          </div>
+        </section>
+      )}
 
-// La quête du Welcome Day : trois pas, le badge « Semeur ».
-function Quete({ d }: { d: Donnees }) {
-  const q = d.quete;
-  if (!q) return null;
-  if (q.etat === "gagnee")
-    return (
-      <section className="mt-6 rounded-2xl border border-loam-900/10 bg-white p-5" data-testid="welcome-quest-done">
-        <p className="m-0 font-[family-name:var(--font-display)] text-xl text-brand-800">Badge Semeur gagné</p>
-        <p className="m-0 text-sm text-loam-600">Tu as fait tes premiers pas chez les Food Forest Heroes. La suite : une mission qui te parle.</p>
-        <Link to="/member/missions/journey" className="mt-1 inline-flex min-h-11 items-center text-sm font-semibold text-brand-700 hover:underline">
-          Mon parcours
+      {d.herbarium && <HerbariumCard herbarium={d.herbarium} />}
+
+      <p className="m-0 border-t border-encre/10 pt-5 text-courant text-encre-douce" data-testid="accueil-missions">
+        Envie de t'impliquer davantage dans ton hub ?{" "}
+        <Link to="/member/missions" className="inline-flex min-h-11 items-center font-bold text-prune underline underline-offset-2 hover:text-encre focus-visible:outline-2 focus-visible:outline-prune">
+          Découvre les missions bénévoles
         </Link>
-      </section>
-    );
+        .
+      </p>
+    </div>
+  );
+}
+
+// ── The hub card: the latest news of the month ────────────────────────────
+function NewsCard({ news }: { news: NonNullable<Donnees["news"]> }) {
   return (
-    <section className="mt-6 overflow-hidden rounded-2xl border border-loam-900/10 bg-white" data-testid="welcome-quest">
-      <div className="bg-brand-50 px-5 py-4">
-        <h2 className="m-0 font-[family-name:var(--font-display)] text-xl font-medium text-brand-800">Ta quête de Semeur</h2>
-        <p className="m-0 text-sm text-loam-600">
-          Trois pas pour rejoindre les Food Forest Heroes, faisables aujourd'hui. {q.faits} sur {q.total}.
-        </p>
-      </div>
-      <ol className="m-0 list-none divide-y divide-loam-100 p-0">
-        {q.pas.map((pas, i) => (
-          <li key={pas.cle} className="flex flex-wrap items-center gap-3 px-5 py-3" data-testid={`quest-step-${pas.cle}`}>
-            <span
-              className={`flex h-7 w-7 flex-none items-center justify-center rounded-full text-sm font-semibold ${pas.fait ? "bg-brand-600 text-white" : "border border-loam-300 text-loam-500"}`}
-              aria-hidden="true"
-            >
-              {pas.fait ? "✓" : i + 1}
-            </span>
-            <div className="min-w-0 flex-1">
-              <p className={`m-0 text-sm font-semibold ${pas.fait ? "text-loam-500 line-through" : "text-loam-800"}`}>
-                {pas.titre}
-                {pas.fait && <span className="sr-only"> (fait)</span>}
-              </p>
-              <p className="m-0 text-xs text-loam-500">{pas.aide}</p>
-            </div>
-            {!pas.fait && pas.action && (
-              <a href={pas.action.lien} className="inline-flex min-h-11 flex-none items-center text-sm font-semibold text-brand-700 hover:underline">
-                {pas.action.libelle}
-              </a>
-            )}
-          </li>
-        ))}
-      </ol>
+    <section aria-labelledby="accueil-nouvelle" data-testid="accueil-nouvelle">
+      {news.hub && <p className={eyebrow}>{news.hub}</p>}
+      <Card as="article" className="flex flex-col gap-2">
+        <h2 id="accueil-nouvelle" className="m-0 text-h2 font-black leading-tight text-encre">
+          {news.title}
+        </h2>
+        <p className={muted}>{[news.author && `Par ${news.author}`, ilYa(news.published_at)].filter(Boolean).join(" · ")}</p>
+        {news.lead && <p className="m-0 text-corps text-encre">{news.lead}</p>}
+        <Link to={appPath(news.url)} className={textLink}>
+          Lire la suite<span className="sr-only"> : {news.title}</span>
+        </Link>
+      </Card>
     </section>
   );
 }
 
-// ── Mon herbier : les derniers tampons, puis les cercles à cueillir ────────
-function Herbier({ d }: { d: Donnees }) {
-  const h = d.herbier;
+// ── Ton espace ────────────────────────────────────────────────────────────
+function AcademyCard({ activity }: { activity: NonNullable<Donnees["activity"]> }) {
+  const page = appPath(activity.url);
   return (
-    <section className="mh-section" data-testid="accueil-herbier">
-      <div className="mh-section__head">
-        <div>
-          <h2 className="mh-h2">Mon herbier</h2>
-          <p className="mh-sub">Chaque activité vécue laisse un tampon. Les cercles vides t'attendent.</p>
-        </div>
-        {!h.vide && (
-          <Link to="/member/herbarium" className="mh-more" data-testid="accueil-herbier-ouvrir">
-            Ouvrir mon herbier
+    <Card as="article" className="flex flex-col gap-2.5" aria-labelledby="accueil-activite" data-testid="accueil-activite">
+      <span className="self-start">
+        <PoleChip pole="academy" />
+      </span>
+      <h3 id="accueil-activite" className={cardTitle}>
+        <Link
+          to={page}
+          className="inline-flex min-h-11 items-center text-encre no-underline hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-prune md:min-h-0"
+        >
+          {activity.name}
+        </Link>
+      </h3>
+      <p className={muted}>{[activity.dates, activity.place].filter(Boolean).join(" · ")}</p>
+      <div className="mt-auto flex flex-wrap items-center gap-2 pt-1">
+        {activity.carpooling && (
+          <Link to={`${page}#covoiturage`} className={button("primary")}>
+            <ContenuBouton variante="primary">Covoiturage</ContenuBouton>
+          </Link>
+        )}
+        {activity.documents > 0 && (
+          <Link to={`${page}#documents`} className={button("secondary")}>
+            Documents ({activity.documents})
           </Link>
         )}
       </div>
-      {h.vide ? (
-        <HerbierVide activites={d.activites} />
-      ) : (
-        <div className="hb-strip">
-          {h.tampons.map((t, i) => (
-            <TamponHerbier key={t.cle} t={t} i={i} />
-          ))}
-        </div>
-      )}
-    </section>
+      <Link to="/member/activities" className={textLink}>
+        Toutes mes activités
+      </Link>
+    </Card>
   );
 }
 
-// ── Le bocal de Semos ─────────────────────────────────────────────────────
-function Bocal({ d }: { d: Donnees }) {
-  const b = d.bocal;
-  const dialogue = useRef<HTMLDialogElement>(null);
-  const graines = b.ouvert && b.portefeuille ? b.graines : [];
-  const bocal = (
-    <svg viewBox="0 0 200 220" aria-hidden="true">
-      <rect className="mh-jar__lid" x="62" y="10" width="76" height="22" rx="6" />
-      <path className="mh-jar__glass" d="M56 36h88c10 0 16 8 16 18v128c0 18-14 30-32 30H72c-18 0-32-12-32-30V54c0-10 6-18 16-18z" />
-      {graines.map(([x, y, r, teinte], i) => (
-        <ellipse key={i} className={`mh-seed mh-seed--${teinte}`} cx={x} cy={y} rx="8.5" ry="5.5" transform={`rotate(${r} ${x} ${y})`} />
-      ))}
-      <path className="mh-jar__shine" d="M60 60c-4 30-4 80 0 120" />
-    </svg>
-  );
-
-  if (b.ouvert)
-    return (
-      <div className="mh-jar" data-testid="semos-wallet-card">
-        {bocal}
-        <div className="min-w-0">
-          <p className="mh-eyebrow">Mon bocal de Semos</p>
-          {b.portefeuille ? (
-            <>
-              <Link to="/semos" className="mh-jar__amount link-plain">
-                {montant(b.solde_cents)} <small>Semos</small>
-                <span className="sr-only">, ouvrir mon portefeuille</span>
-              </Link>
-              <p className="mh-jar__tagline">Chaque graine, c'est du temps donné à une forêt comestible.</p>
-              {b.lignes.length > 0 && (
-                <div className="mh-jar__lines">
-                  {b.lignes.map((l, i) => (
-                    <div key={i}>
-                      <span>{l.libelle}</span>
-                      <b className={l.montant_cents < 0 ? "is-out" : undefined}>{montant(l.montant_cents, { signe: true })}</b>
-                    </div>
-                  ))}
-                </div>
-              )}
-              <div className="mh-jar__actions">
-                <Link to="/semos/send" className="link-plain">
-                  Envoyer
-                </Link>
-                <Link to="/marketplace?filter=semisto" className="link-plain">
-                  Dépenser
-                </Link>
-                <Link to="/semos/guide" className="link-plain">
-                  Le guide
-                </Link>
-              </div>
-            </>
-          ) : (
-            <>
-              <p className="mh-jar__tagline">Accepte la charte et ton bocal reçoit ses premières graines.</p>
-              <div className="mh-jar__actions">
-                <Link to="/semos/charter" className="link-plain">
-                  Activer mon portefeuille
-                </Link>
-                <Link to="/semos/guide" className="link-plain">
-                  Le guide
-                </Link>
-              </div>
-            </>
-          )}
-        </div>
-      </div>
-    );
-
+// The three states of the v1 jar: no wallet yet (the charter opens it), or the
+// balance with « Dépenser », « Envoyer » and « Le guide ».
+function SemosCard({ semos }: { semos: NonNullable<Donnees["semos"]> }) {
   return (
-    <div>
-      <button
-        type="button"
-        onClick={() => dialogue.current?.showModal()}
-        className="mh-jar mh-jar--soon"
-        aria-haspopup="dialog"
-        aria-label="En savoir plus sur les Semos"
-      >
-        {bocal}
-        <span className="block min-w-0">
-          <span className="mh-eyebrow block">Mon bocal de Semos</span>
-          <span className="mh-jar__amount block">0 Semos</span>
-          <span className="mh-jar__tagline block">Bientôt, chaque coup de main déposera une graine dans ton bocal.</span>
-          <span className="mh-jar__actions">
-            <span>En savoir plus</span>
-          </span>
-        </span>
-      </button>
-      <dialog
-        ref={dialogue}
-        aria-labelledby="bocal-titre"
-        onClick={(e) => e.target === e.currentTarget && dialogue.current?.close()}
-        className="m-auto w-[min(28rem,calc(100vw-2rem))] rounded-2xl p-0 backdrop:bg-loam-900/40"
-      >
-        <div className="h-1.5 w-full bg-brand-600" />
-        <div className="p-6">
-          <h2 id="bocal-titre" className="mh-modal-title m-0">
-            Les Semos
-          </h2>
-          <div className="mt-4 flex flex-col gap-3 text-sm leading-relaxed text-loam-600">
-            <p className="m-0">
-              Les Semos sont la monnaie complémentaire du mouvement Semisto. Ils reconnaissent ton engagement et ta participation aux activités, chantiers et
-              événements.
-            </p>
-            <p className="m-0">
-              Tu pourras bientôt utiliser tes Semos pour bénéficier de réductions sur les activités, échanger des plants dans la pépinière, et bien plus encore.
-            </p>
+    <Card as="article" titre="Mes Semos" niveau={3} className="flex flex-col gap-2.5" data-testid="accueil-semos">
+      {semos.state === "activate" ? (
+        <>
+          <p className={muted}>Accepte la charte et ton portefeuille reçoit ses premiers Semos.</p>
+          <div className="mt-auto flex flex-wrap items-center gap-x-4 gap-y-2 pt-1">
+            <Link to="/semos/charter" className={button("primary")}>
+              <ContenuBouton variante="primary">Activer mon portefeuille</ContenuBouton>
+            </Link>
+            <Link to="/semos/guide" className={smallLink}>
+              Le guide
+            </Link>
           </div>
-          <p className="mh-notice mt-4">Cette fonctionnalité est en cours de développement. Reste à l'écoute !</p>
-          <button type="button" onClick={() => dialogue.current?.close()} className="mh-btn-main mt-5 w-full">
-            Compris !
-          </button>
-        </div>
-      </dialog>
-    </div>
+        </>
+      ) : (
+        <>
+          <p className="m-0 text-chiffre font-black leading-none tabular-nums text-encre">
+            {montant(semos.balance_cents)} <span className="text-h3-carte">Semos</span>
+          </p>
+          {semos.month_gain_cents > 0 && (
+            <p className={muted}>
+              {montant(semos.month_gain_cents, { signe: true })} ce mois-ci
+              {semos.month_gain_reason && <>, dernier gain : {semos.month_gain_reason}</>}
+            </p>
+          )}
+          <div className="mt-auto flex flex-wrap items-center gap-x-4 gap-y-2 pt-1">
+            <Link to="/marketplace?filter=semisto" className={button("secondary")}>
+              Dépenser mes Semos
+            </Link>
+            <Link to="/semos/send" className={smallLink}>
+              Envoyer
+            </Link>
+            <Link to="/semos/guide" className={smallLink}>
+              Le guide
+            </Link>
+          </div>
+        </>
+      )}
+    </Card>
   );
 }
 
-// ── Les nouveaux visages ──────────────────────────────────────────────────
-function Nouveaux({ d, compact }: { d: Donnees; compact: boolean }) {
-  const n = d.nouveaux;
+// A notebook's cover, or the pastel tile with its initial when there is none
+// or it fails to load. A failure that happened before React attached
+// `onError` (a fast or cached 404) is caught by the ref: complete, no width.
+function Cover({ src, title }: { src: string | null; title: string }) {
+  const [failed, setFailed] = useState(false);
+  const tile = "h-14 w-14 flex-none rounded-icone bg-tuile-pousse";
+  if (!src || failed)
+    return (
+      <span aria-hidden="true" className={`${tile} flex items-center justify-center text-h3-carte font-black text-ton-succes`} data-testid="carnet-tuile">
+        {title.trim().charAt(0).toUpperCase()}
+      </span>
+    );
   return (
-    <div className={`mh-commu mh-fade${compact ? " mh-commu--compact" : ""}`} style={{ ["--i" as string]: 2 }} data-testid="accueil-nouveaux">
-      <div className="mh-commu__text">
-        <p className="mh-eyebrow">L'annuaire</p>
-        <h2 className="mh-commu__title">{n.length === 0 ? "Les membres de Semisto" : n.length === 1 ? "Un nouveau visage" : `${n.length} nouveaux visages`}</h2>
-        <p>
-          {n.length > 0
-            ? "Ils ont rejoint Semisto ces dernières semaines. Un petit mot de bienvenue fait toujours plaisir."
-            : "Une compétence à trouver, un covoiturage, une greffe à apprendre ? L'annuaire te met en lien."}
-        </p>
-        <Link to="/member/directory" className="mh-btn-ghost link-plain">
-          Ouvrir l'annuaire
-          <Fleche />
+    <img
+      src={src}
+      alt=""
+      loading="lazy"
+      ref={(img) => {
+        if (img?.complete && img.naturalWidth === 0 && img.currentSrc) setFailed(true);
+      }}
+      onError={() => setFailed(true)}
+      className={`${tile} object-cover object-top`}
+    />
+  );
+}
+
+function NotebooksCard({ notebooks }: { notebooks: Donnees["notebooks"] }) {
+  return (
+    <Card as="article" titre="Nouveaux Carnets" niveau={3} className="flex flex-col gap-1" data-testid="accueil-carnets">
+      <ul className="m-0 flex list-none flex-col p-0">
+        {notebooks.map((notebook) => (
+          <li key={notebook.id} className="border-t border-encre/10 first:border-t-0">
+            <Link
+              to={appPath(notebook.url)}
+              className="flex min-h-11 items-center gap-3.5 py-3 text-encre no-underline hover:bg-canevas focus-visible:outline-2 focus-visible:outline-prune"
+              data-testid="accueil-carnet"
+            >
+              <Cover src={notebook.cover} title={notebook.title} />
+              <span className="min-w-0">
+                <b className="block text-corps font-bold [overflow-wrap:anywhere]">{notebook.title}</b>
+                {notebook.authors && <span className={`block ${muted}`}>{notebook.authors}</span>}
+              </span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+      <Link to="/member/notebooks" className={`${textLink} mt-auto`}>
+        Tous les Carnets
+      </Link>
+    </Card>
+  );
+}
+
+// ── The herbarium: stamps grouped by year ─────────────────────────────────
+function HerbariumCard({ herbarium }: { herbarium: NonNullable<Donnees["herbarium"]> }) {
+  const years: [number, Tampon[]][] = [];
+  for (const stamp of herbarium.stamps) {
+    const last = years[years.length - 1];
+    if (last && last[0] === stamp.annee) last[1].push(stamp);
+    else years.push([stamp.annee, [stamp]]);
+  }
+  let index = 0;
+  return (
+    <Card aria-labelledby="accueil-herbier" data-testid="accueil-herbier">
+      <div className="mb-4 flex flex-wrap items-baseline justify-between gap-x-3">
+        <h2 id="accueil-herbier" className="m-0 text-h2 font-black leading-tight text-encre">
+          Ton herbier · {herbarium.lived} {herbarium.lived === 1 ? "activité vécue" : "activités vécues"}
+        </h2>
+        <Link to="/member/herbarium" className={textLink} data-testid="accueil-herbier-ouvrir">
+          Ouvrir l'herbier
         </Link>
       </div>
-      {n.length > 0 && (
-        <div className="mh-mosaic">
-          {n.map((v) => {
-            const contenu = (
-              <>
-                <Face v={v} />
-                <span>{v.prenom}</span>
-                {v.ville && <small>{v.ville}</small>}
-              </>
-            );
-            // Sans fiche dans l'annuaire, le visage ne mène nulle part.
-            return v.lien ? (
-              <Link key={v.id} to={v.lien.replace(/^\/app/, "")} className="link-plain" data-testid="accueil-nouveau">
-                {contenu}
-              </Link>
-            ) : (
-              <span key={v.id} data-testid="accueil-nouveau">
-                {contenu}
-              </span>
-            );
-          })}
-        </div>
-      )}
-    </div>
+      <div className="flex flex-wrap gap-x-8 gap-y-4">
+        {years.map(([year, stamps]) => (
+          <div key={year} role="group" aria-label={String(year)} className="flex flex-wrap items-start gap-4">
+            <span aria-hidden="true" className="inline-flex items-center self-center rounded-full bg-tuile-pousse px-2.5 py-1 text-pastille font-bold text-ton-succes">
+              {year}
+            </span>
+            {stamps.map((stamp) => (
+              <TamponHerbier key={stamp.cle} t={stamp} i={index++} />
+            ))}
+          </div>
+        ))}
+      </div>
+    </Card>
   );
 }
 
-// ── Les nouvelles du mois ─────────────────────────────────────────────────
-function Nouvelles({ d }: { d: Donnees }) {
-  const n = d.nouvelles;
-  if (!n) return null;
+// ── The thank-yous of the week ────────────────────────────────────────────
+function Thanks({ thanks }: { thanks: Merci[] }) {
   return (
-    <section className="mh-section">
-      <article className="mh-edito mh-fade" style={{ ["--i" as string]: 3 }} data-testid="accueil-nouvelles">
-        <div className="mh-edito__text">
-          <p className="mh-eyebrow">Les nouvelles du mois</p>
-          <h2 className="mh-edito__title">{n.titre}</h2>
-          <p className="mh-edito__by">{n.par}</p>
-          {/* Une nouvelle longue est coupée (fondu en bas) : la suite s'ouvre sur sa page. */}
-          <div className={`mh-edito__body relative${n.longue ? " max-h-60 overflow-hidden" : ""}`} data-testid="accueil-nouvelles-corps">
-            <div className="prose prose-sm max-w-none text-loam-700" dangerouslySetInnerHTML={{ __html: n.corps_html }} />
-            {n.longue && <div className="pointer-events-none absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-white to-transparent" aria-hidden="true" />}
-          </div>
-          {n.longue && (
-            <Link to={n.lien.replace(/^\/app/, "")} className="mh-more mt-3 inline-flex items-center gap-1.5" data-testid="accueil-nouvelles-suite">
-              Lire la suite
-              <Fleche />
+    <section aria-labelledby="accueil-mercis" data-testid="accueil-mercis">
+      <h2 id="accueil-mercis" className={sectionTitle}>
+        Les mercis de la semaine
+      </h2>
+      <ul className="m-0 grid list-none gap-5 p-0 md:grid-cols-2">
+        {thanks.map((thank, i) => (
+          <Card as="li" key={i} data-testid="accueil-merci">
+            <figure className="m-0 flex flex-col gap-2">
+              <figcaption className="flex items-center gap-2.5 text-courant font-bold text-encre">
+                {thank.de.avatar_url ? <img src={thank.de.avatar_url} alt="" className="h-9 w-9 flex-none rounded-full object-cover" /> : <Avatar name={thank.de.nom} />}
+                {thank.de.prenom} à {thank.a ? thank.a.prenom : "toi"}
+              </figcaption>
+              <blockquote className="m-0 text-corps text-encre">« {thank.note} »</blockquote>
+            </figure>
+            <Link to={appPath(thank.mission.lien)} className={textLink}>
+              {thank.mission.titre}
             </Link>
-          )}
-        </div>
-        <div className="mh-edito__pic" aria-hidden="true">
-          <img src={pommier} alt="" width={200} height={308} />
-        </div>
-      </article>
+          </Card>
+        ))}
+      </ul>
     </section>
   );
 }

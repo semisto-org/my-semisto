@@ -18,15 +18,15 @@ import { champ, etiquette, TextField, type Autosave } from "./retroFields";
 // goes through POST /recordings (type Todo, parent the retro) and its
 // completion through PATCH /recordings/:id.
 
-const secondaire = `${focus} inline-flex min-h-11 items-center justify-center rounded-lg border-2 border-brand-600 bg-white px-4 font-bold text-brand-700 aria-disabled:cursor-wait aria-disabled:opacity-70`;
-const sous = "m-0 text-base font-extrabold text-loam-800";
+const secondaire = `${focus} inline-flex min-h-11 items-center justify-center rounded-full border-2 border-prune bg-white px-4 font-bold text-prune aria-disabled:cursor-wait aria-disabled:opacity-70`;
+const sous = "m-0 text-base font-extrabold text-encre";
 
 type Props = { data: RetrospectivePage; autosave: Autosave; feedback: Feedback };
 
 function Intro({ children, minutes }: { children: string; minutes?: number }) {
   return (
-    <p className="m-0 max-w-3xl text-loam-700">
-      {minutes && <span className="mr-2 inline-block rounded-full bg-loam-100 px-2 py-0.5 text-sm font-semibold text-loam-700">{minutes} min</span>}
+    <p className="m-0 max-w-3xl text-encre-douce">
+      {minutes && <span className="mr-2 inline-block rounded-full bg-tuile-lavande px-2 py-0.5 text-sm font-semibold text-encre-douce">{minutes} min</span>}
       {children}
     </p>
   );
@@ -95,7 +95,7 @@ export function Decisions({ data, feedback }: Omit<Props, "autosave">) {
         On choisit 3 tâches maximum parmi les pistes KISS, par vote (3 gommettes par personne). Une tâche sans responsable ni échéance n'est pas une
         tâche.
       </Intro>
-      <p className="m-0 text-sm text-loam-700">
+      <p className="m-0 text-sm text-encre-douce">
         {r.actions_list ? (
           <>
             Chaque tâche rejoint le projet, dans la liste « {r.actions_list.title} » : elle arrive dans « Mes tâches » de la personne responsable.{" "}
@@ -111,16 +111,16 @@ export function Decisions({ data, feedback }: Omit<Props, "autosave">) {
 
       <h3 id="retro-actions-heading" data-focus="retro-actions" tabIndex={-1} className={`${sous} outline-none`}>
         Tâches décidées{" "}
-        <span className="font-semibold text-loam-600">
+        <span className="font-semibold text-texte-discret">
           ({r.actions.length} sur {r.max_actions})
         </span>
       </h3>
       {r.actions.length === 0 ? (
-        <p className="m-0 text-loam-600">Aucune tâche décidée pour l'instant.</p>
+        <p className="m-0 text-texte-discret">Aucune tâche décidée pour l'instant.</p>
       ) : (
         <ul aria-labelledby="retro-actions-heading" className="m-0 flex list-none flex-col gap-2 p-0" data-testid="retro-actions">
           {r.actions.map((a) => (
-            <li key={a.id} className="flex min-w-0 items-start gap-3 rounded-xl border border-loam-200 bg-white px-3 py-2" data-testid="retro-action">
+            <li key={a.id} className="flex min-w-0 items-start gap-3 rounded-xl border border-encre/10 bg-white px-3 py-2" data-testid="retro-action">
               <label className="inline-flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center">
                 <input
                   type="checkbox"
@@ -128,18 +128,18 @@ export function Decisions({ data, feedback }: Omit<Props, "autosave">) {
                   disabled={!data.project.writable}
                   aria-disabled={complete.isPending || undefined}
                   onChange={(e) => toggle(a.id, a.title, e.target.checked)}
-                  className={`h-5 w-5 accent-brand-600 ${focus}`}
+                  className={`h-5 w-5 accent-prune ${focus}`}
                 />
                 <span className="sr-only">Fait : {a.title}</span>
               </label>
               <div className="flex min-w-0 flex-1 flex-col">
                 <Link
                   to={`/projets/${projectId}/todos/${a.id}`}
-                  className={`${focus} inline-flex min-h-11 items-center font-bold [overflow-wrap:anywhere] ${a.completed ? "text-loam-500 line-through" : "text-loam-900"} hover:underline`}
+                  className={`${focus} inline-flex min-h-11 items-center font-bold [overflow-wrap:anywhere] ${a.completed ? "text-texte-discret line-through" : "text-encre"} hover:underline`}
                 >
                   {a.title}
                 </Link>
-                <p className="m-0 text-sm text-loam-700 [overflow-wrap:anywhere]">
+                <p className="m-0 text-sm text-encre-douce [overflow-wrap:anywhere]">
                   Responsable : {a.assignees.length ? a.assignees.join(", ") : "personne"} · Échéance : {a.due_on_label ?? "aucune"}
                 </p>
               </div>
@@ -150,13 +150,13 @@ export function Decisions({ data, feedback }: Omit<Props, "autosave">) {
 
       {data.project.writable &&
         (full ? (
-          <p className="m-0 font-semibold text-feuille-800" data-testid="retro-actions-full">
+          <p className="m-0 font-semibold text-ton-succes" data-testid="retro-actions-full">
             Les {r.max_actions} tâches sont décidées.
           </p>
         ) : (
           <ActionForm data={data} feedback={feedback} refocus={refocus} />
         ))}
-      <p className="m-0 text-sm text-loam-700">Le point est fait à la réunion d'équipe suivante.</p>
+      <p className="m-0 text-sm text-encre-douce">Le point est fait à la réunion d'équipe suivante.</p>
     </>
   );
 }
@@ -216,13 +216,13 @@ function ActionForm({ data, feedback, refocus }: { data: RetrospectivePage; feed
   const message = missing && (missing.title && missing.due ? "Donne un intitulé et une échéance à la tâche." : missing.title ? "Donne un intitulé à la tâche." : "Donne une échéance à la tâche.");
 
   return (
-    <form onSubmit={submit} noValidate className="flex min-w-0 flex-col gap-3 rounded-xl bg-loam-50 p-3" aria-labelledby="retro-action-form-title" data-testid="retro-action-form">
+    <form onSubmit={submit} noValidate className="flex min-w-0 flex-col gap-3 rounded-xl bg-fond-vide p-3" aria-labelledby="retro-action-form-title" data-testid="retro-action-form">
       <h3 id="retro-action-form-title" className={sous}>
         Décider une tâche
       </h3>
       {tracks.length > 0 && (
         <div className="flex min-w-0 flex-col gap-1">
-          <p id="retro-tracks" className="m-0 text-sm text-loam-700">
+          <p id="retro-tracks" className="m-0 text-sm text-encre-douce">
             Pistes les plus votées : choisis-en une pour la reprendre comme intitulé.
           </p>
           <ul aria-labelledby="retro-tracks" className="m-0 flex list-none flex-wrap gap-2 p-0">
@@ -235,10 +235,10 @@ function ActionForm({ data, feedback, refocus }: { data: RetrospectivePage; feed
                     setMissing((m) => (m ? { ...m, title: false } : m));
                     refocus("retro-action-title");
                   }}
-                  className={`${focus} inline-flex min-h-11 max-w-full items-center gap-1 rounded-full bg-white px-3 text-left text-sm font-semibold text-loam-800 ring-1 ring-inset ring-loam-200 hover:ring-brand-400`}
+                  className={`${focus} inline-flex min-h-11 max-w-full items-center gap-1 rounded-full bg-white px-3 text-left text-sm font-semibold text-encre ring-1 ring-inset ring-encre/10 hover:ring-prune`}
                 >
                   <span className="[overflow-wrap:anywhere]">{n.text}</span>
-                  <span className="shrink-0 text-loam-600">
+                  <span className="shrink-0 text-texte-discret">
                     · {n.votes_count} vote{n.votes_count > 1 ? "s" : ""}
                   </span>
                 </button>
@@ -307,12 +307,12 @@ function ActionForm({ data, feedback, refocus }: { data: RetrospectivePage; feed
         </div>
       </div>
       {foreign > 0 && (
-        <p key={`foreign-${foreign}`} id="retro-action-assignee-error" role="alert" className="m-0 text-sm font-bold text-danger-700">
+        <p key={`foreign-${foreign}`} id="retro-action-assignee-error" role="alert" className="m-0 text-sm font-bold text-alerte">
           Cette personne ne voit pas ce projet : choisis un autre responsable.
         </p>
       )}
       {missing && (missing.title || missing.due) && (
-        <p key={missing.n} id="retro-action-error" role="alert" className="m-0 text-sm font-bold text-danger-700">
+        <p key={missing.n} id="retro-action-error" role="alert" className="m-0 text-sm font-bold text-alerte">
           {message}
         </p>
       )}
@@ -366,7 +366,7 @@ export function Follow({ data, autosave, feedback }: Props) {
       <fieldset className="m-0 flex min-w-0 flex-col gap-1 border-0 p-0" data-testid="retro-checklist">
         <legend className={`${sous} mb-1 p-0`}>À faire dans la semaine</legend>
         {CHECKLIST.map(([item, label]) => (
-          <label key={item} className="flex min-h-11 cursor-pointer items-start gap-3 py-1 text-[15px] text-loam-800">
+          <label key={item} className="flex min-h-11 cursor-pointer items-start gap-3 py-1 text-[15px] text-encre">
             <input
               type="checkbox"
               checked={!!checked[item]}
@@ -375,7 +375,7 @@ export function Follow({ data, autosave, feedback }: Props) {
                 setChecked((c) => ({ ...c, [item]: e.target.checked }));
                 autosave.now(`checklist-${item}`, { checklist: { [item]: e.target.checked } });
               }}
-              className={`mt-0.5 h-5 w-5 shrink-0 accent-brand-600 ${focus}`}
+              className={`mt-0.5 h-5 w-5 shrink-0 accent-prune ${focus}`}
             />
             <span className="min-w-0 [overflow-wrap:anywhere]">{label}</span>
           </label>
@@ -399,12 +399,12 @@ export function Follow({ data, autosave, feedback }: Props) {
       </div>
       <div className="flex min-w-0 flex-col gap-1">
         <h3 className={sous}>Lors de la visite de suivi, on observe :</h3>
-        <ul className="m-0 list-disc pl-5 text-[15px] text-loam-700">
+        <ul className="m-0 list-disc pl-5 text-[15px] text-encre-douce">
           <li>le taux de reprise des plants et les espèces qui ont souffert ;</li>
           <li>l'appropriation du lieu par le client et l'entretien réellement fait ;</li>
           <li>ce qu'on concevrait différemment aujourd'hui.</li>
         </ul>
-        <p className="m-0 text-sm text-loam-700">Ces observations alimentent une courte rétro de suivi (30 min) avec la même trame.</p>
+        <p className="m-0 text-sm text-encre-douce">Ces observations alimentent une courte rétro de suivi (30 min) avec la même trame.</p>
       </div>
       {data.project.writable && r.kind !== "follow_up" && (
         <div>

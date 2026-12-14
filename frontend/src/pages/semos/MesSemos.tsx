@@ -16,10 +16,10 @@ import { dateLigne, dateSemos, lendemain, montant } from "../../lib/semos";
 const INSECABLE = "\u00a0";
 
 const bouton =
-  "inline-flex min-h-11 items-center justify-center rounded-lg px-4 text-[15px] font-bold focus-visible:outline-2 focus-visible:outline-brand-600";
-const carte = "rounded-2xl border border-loam-900/10 bg-white p-5 shadow-sm";
-const lien = "inline-flex min-h-11 items-center font-bold text-brand-700 underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-brand-600";
-const titreSection = "m-0 text-xl font-black text-brand-800";
+  "inline-flex min-h-11 items-center justify-center rounded-full px-4 text-[15px] font-bold focus-visible:outline-2 focus-visible:outline-prune";
+const carte = "rounded-2xl border border-encre/10 bg-white p-5 shadow-sm";
+const lien = "inline-flex min-h-11 items-center font-bold text-prune underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-prune";
+const titreSection = "m-0 text-xl font-black text-encre";
 
 export function MesSemos() {
   const requete = useMesSemos();
@@ -38,25 +38,25 @@ export function MesSemos() {
   return (
     <div className="flex max-w-2xl flex-col gap-5 pb-10">
       <header className="flex flex-col gap-1">
-        <p className="m-0 text-[13px] font-bold uppercase tracking-[.12em] text-brand-600">La monnaie de la communauté</p>
-        <h1 ref={titre} tabIndex={-1} className="m-0 text-[clamp(2rem,6vw,2.9rem)] font-black leading-tight text-brand-600 focus:outline-none">
+        <p className="m-0 text-[13px] font-bold uppercase tracking-[.12em] text-encre">La monnaie de la communauté</p>
+        <h1 ref={titre} tabIndex={-1} className="m-0 text-[clamp(2rem,6vw,2.9rem)] font-black leading-tight text-encre focus:outline-none">
           {activation ? "Activer mon portefeuille" : "Mes Semos"}
         </h1>
-        <p className="m-0 text-loam-700">
+        <p className="m-0 text-encre-douce">
           {activation ? "Les Semos reconnaissent le temps donné à Semisto" : "Ton portefeuille de la monnaie interne Semisto"}
         </p>
       </header>
 
       {requete.isPending ? (
-        <p role="status" className="m-0 text-loam-600">
+        <p role="status" className="m-0 text-texte-discret">
           Chargement de tes Semos…
         </p>
       ) : reserve ? (
-        <p className={`${carte} m-0 text-loam-700`}>Cet espace est réservé aux membres de l'association.</p>
+        <p className={`${carte} m-0 text-encre-douce`}>Cet espace est réservé aux membres de l'association.</p>
       ) : requete.isError || !donnees ? (
         <div role="alert" className="flex flex-wrap items-center gap-3">
           <p className="m-0">Impossible de charger tes Semos.</p>
-          <button type="button" onClick={() => void requete.refetch().finally(() => titre.current?.focus())} className={`${bouton} bg-brand-600 text-white`}>
+          <button type="button" onClick={() => void requete.refetch().finally(() => titre.current?.focus())} className={`${bouton} bg-encre text-white`}>
             Réessayer
           </button>
         </div>
@@ -66,7 +66,7 @@ export function MesSemos() {
         <Activation credit={donnees.activation.initial_credit_cents} />
       ) : (
         <section className={carte} data-testid="semos-pas-ouvert">
-          <p className="m-0 text-loam-700">Les Semos ne sont pas encore ouverts. Tu pourras activer ton portefeuille ici dès leur lancement.</p>
+          <p className="m-0 text-encre-douce">Les Semos ne sont pas encore ouverts. Tu pourras activer ton portefeuille ici dès leur lancement.</p>
         </section>
       )}
     </div>
@@ -76,7 +76,7 @@ export function MesSemos() {
 function Activation({ credit }: { credit: number | null }) {
   return (
     <section aria-label="Activer mon portefeuille" className={`${carte} flex flex-col gap-3`}>
-      <p className="m-0 leading-relaxed text-loam-700">
+      <p className="m-0 leading-relaxed text-encre-douce">
         {`Pour ouvrir ton portefeuille, lis la charte des Semos. L'activer, c'est l'accepter${INSECABLE}: elle dit ce que sont les Semos, comment on en gagne, comment on les dépense et ce qu'ils ne sont jamais.`}
       </p>
       <p className="m-0">
@@ -85,10 +85,10 @@ function Activation({ credit }: { credit: number | null }) {
         </Link>
       </p>
       {credit !== null && (
-        <p className="m-0 rounded-xl bg-humus-50 px-4 py-3 text-sm text-loam-800">À l'activation, tu reçois {montant(credit)} Semos pour commencer.</p>
+        <p className="m-0 rounded-xl bg-tuile-ble px-4 py-3 text-sm text-encre">À l'activation, tu reçois {montant(credit)} Semos pour commencer.</p>
       )}
       <p className="m-0">
-        <Link to="/semos/charter" className={`${bouton} bg-brand-600 text-white no-underline`}>
+        <Link to="/semos/charter" className={`${bouton} bg-encre text-white no-underline`}>
           Lire la charte et activer mon portefeuille
         </Link>
       </p>
@@ -101,22 +101,22 @@ function Ouvert({ donnees, p }: { donnees: Donnees; p: Portefeuille }) {
   return (
     <>
       {p.nouvelle_charte !== null && (
-        <section aria-labelledby="t-charte" className={`${carte} flex flex-col gap-2 border-humus-400`}>
+        <section aria-labelledby="t-charte" className={`${carte} flex flex-col gap-2 border-point-miel`}>
           <h2 id="t-charte" className={titreSection}>
             Une nouvelle version de la charte (version {p.nouvelle_charte})
           </h2>
-          <p className="m-0 text-loam-700">
+          <p className="m-0 text-encre-douce">
             La charte a changé. Prends le temps de la relire, puis donne ton accord pour continuer à utiliser tes Semos.
           </p>
           <p className="m-0">
-            <Link to="/semos/charter" className={`${bouton} bg-brand-600 text-white no-underline`}>
+            <Link to="/semos/charter" className={`${bouton} bg-encre text-white no-underline`}>
               Relire et accepter la charte
             </Link>
           </p>
         </section>
       )}
 
-      <section aria-labelledby="t-solde" className="flex flex-col gap-2 rounded-2xl bg-brand-700 p-6 text-white shadow-sm" data-testid="semos-solde">
+      <section aria-labelledby="t-solde" className="flex flex-col gap-2 rounded-2xl bg-encre p-6 text-white shadow-sm" data-testid="semos-solde">
         <h2 id="t-solde" className="m-0 text-sm font-normal text-white/80">
           Ton solde
         </h2>
@@ -163,9 +163,9 @@ function Ouvert({ donnees, p }: { donnees: Donnees; p: Portefeuille }) {
 // `to` : un écran v2, par le routeur ; `href` : la v1, par un rechargement.
 function LienCarte({ href, to, titre, aide }: { href?: string; to?: string; titre: string; aide: string }) {
   const classe =
-    "block font-bold text-loam-900 no-underline after:absolute after:inset-0 after:rounded-2xl after:content-[''] focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-brand-600";
+    "block font-bold text-encre no-underline after:absolute after:inset-0 after:rounded-2xl after:content-[''] focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-prune";
   return (
-    <li className={`${carte} relative flex items-center justify-between gap-3 p-4 hover:border-brand-600`}>
+    <li className={`${carte} relative flex items-center justify-between gap-3 p-4 hover:border-prune`}>
       <span className="min-w-0">
         {to ? (
           <Link to={to} className={classe}>
@@ -176,9 +176,9 @@ function LienCarte({ href, to, titre, aide }: { href?: string; to?: string; titr
             {titre}
           </a>
         )}
-        <span className="block text-sm text-loam-600">{aide}</span>
+        <span className="block text-sm text-texte-discret">{aide}</span>
       </span>
-      <span aria-hidden="true" className="flex-none text-xl text-brand-700">
+      <span aria-hidden="true" className="flex-none text-xl text-prune">
         ›
       </span>
     </li>
@@ -200,22 +200,22 @@ function Reconnu({ h, aujourdhui }: { h: HistoriqueReconnu; aujourdhui: string }
       <h2 id="t-reconnu" className={titreSection}>
         Tes heures d'avant les Semos
       </h2>
-      <p className="m-0 text-sm text-loam-700">
+      <p className="m-0 text-sm text-encre-douce">
         Tu as donné {montant(h.hours_cents)} h avant le {dateSemos(h.cutoff_on)}. Elles valent {montant(h.total_cents)} Semos, reconnus un peu chaque mois pendant{" "}
         {h.spread_text}.
       </p>
       <div>
-        <p className="m-0 flex flex-wrap items-baseline justify-between gap-x-3 text-xs text-loam-600">
-          <span className="font-semibold tabular-nums text-loam-800">
+        <p className="m-0 flex flex-wrap items-baseline justify-between gap-x-3 text-xs text-texte-discret">
+          <span className="font-semibold tabular-nums text-encre">
             {montant(h.granted_cents)} Semos reçus sur {montant(h.total_cents)}
           </span>
           {avancement && <span className="tabular-nums">{avancement}</span>}
         </p>
-        <div aria-hidden="true" className="mt-1.5 h-2 w-full overflow-hidden rounded-full bg-loam-100">
-          <div className="h-full rounded-full bg-brand-600" style={{ width: `${pct}%` }} />
+        <div aria-hidden="true" className="mt-1.5 h-2 w-full overflow-hidden rounded-full bg-tuile-lavande">
+          <div className="h-full rounded-full bg-encre" style={{ width: `${pct}%` }} />
         </div>
       </div>
-      {suivant && <p className="m-0 text-sm text-loam-700">{suivant}</p>}
+      {suivant && <p className="m-0 text-sm text-encre-douce">{suivant}</p>}
     </section>
   );
 }
@@ -234,41 +234,41 @@ function Releve() {
         Historique
       </h2>
       {releve.isPending ? (
-        <p role="status" className="m-0 text-sm text-loam-600">
+        <p role="status" className="m-0 text-sm text-texte-discret">
           Chargement de l'historique…
         </p>
       ) : releve.isError && uniques.length === 0 ? (
         <div role="alert" className="flex flex-wrap items-center gap-3">
           <p className="m-0 text-sm">Impossible de charger l'historique.</p>
-          <button type="button" onClick={() => void releve.refetch().finally(() => titre.current?.focus())} className={`${bouton} bg-brand-600 text-white`}>
+          <button type="button" onClick={() => void releve.refetch().finally(() => titre.current?.focus())} className={`${bouton} bg-encre text-white`}>
             Réessayer
           </button>
         </div>
       ) : uniques.length === 0 ? (
-        <p className="m-0 text-sm text-loam-600">Aucun mouvement pour l'instant.</p>
+        <p className="m-0 text-sm text-texte-discret">Aucun mouvement pour l'instant.</p>
       ) : (
         <>
-          <ul className="m-0 list-none divide-y divide-loam-900/10 p-0">
+          <ul className="m-0 list-none divide-y divide-encre/10 p-0">
             {uniques.map((l) => (
               <li key={l.id} className="flex items-start gap-3 py-3" data-testid="semos-ligne">
                 <div className="min-w-0 flex-1">
-                  <p className="m-0 text-sm font-medium text-loam-900 [overflow-wrap:anywhere]">{l.label}</p>
-                  <p className="m-0 mt-0.5 text-xs text-loam-600 [overflow-wrap:anywhere]">
+                  <p className="m-0 text-sm font-medium text-encre [overflow-wrap:anywhere]">{l.label}</p>
+                  <p className="m-0 mt-0.5 text-xs text-texte-discret [overflow-wrap:anywhere]">
                     {dateLigne(l.occurred_on)}
                     {l.detail && ` · ${l.detail}`}
                   </p>
                 </div>
                 <div className="flex-none text-right">
-                  <p className={`m-0 text-sm font-semibold tabular-nums ${l.amount_cents < 0 ? "text-pole-academy-texte" : "text-brand-700"}`}>
+                  <p className={`m-0 text-sm font-semibold tabular-nums ${l.amount_cents < 0 ? "text-encre" : "text-prune"}`}>
                     {montant(l.amount_cents, { signe: true })}
                   </p>
-                  <p className="m-0 mt-0.5 text-xs tabular-nums text-loam-600">solde {montant(l.balance_after_cents)}</p>
+                  <p className="m-0 mt-0.5 text-xs tabular-nums text-texte-discret">solde {montant(l.balance_after_cents)}</p>
                 </div>
               </li>
             ))}
           </ul>
           {releve.isError && (
-            <p role="alert" className="m-0 text-sm text-danger-700">
+            <p role="alert" className="m-0 text-sm text-alerte">
               Impossible de charger la suite de l'historique.
             </p>
           )}
@@ -280,7 +280,7 @@ function Releve() {
                 onClick={() => {
                   if (!releve.isFetchingNextPage) void releve.fetchNextPage();
                 }}
-                className={`${bouton} border border-loam-900/15 bg-white text-brand-700 aria-disabled:cursor-wait`}
+                className={`${bouton} border border-encre/14 bg-white text-prune aria-disabled:cursor-wait`}
               >
                 Voir plus
               </button>

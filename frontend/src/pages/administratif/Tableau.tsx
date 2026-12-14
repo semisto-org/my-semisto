@@ -68,7 +68,7 @@ export function Tableau<T>({
           <thead>
             <tr aria-rowindex={1}>
               {ouvrir && (
-                <th scope="col" className="sticky top-0 z-[1] w-px border-b border-loam-200 bg-canevas py-2 pl-1 pr-0">
+                <th scope="col" className="sticky top-0 z-[1] w-px border-b border-encre/10 bg-canevas py-2 pl-1 pr-0">
                   <span className="sr-only">Ouvrir</span>
                 </th>
               )}
@@ -76,7 +76,7 @@ export function Tableau<T>({
                 <th
                   key={c}
                   scope="col"
-                  className={`sticky top-0 z-[1] whitespace-nowrap border-b border-loam-200 bg-canevas px-3 py-2 text-xs font-bold text-loam-600 ${definitions[c]!.droite ? "text-right" : "text-left"}`}
+                  className={`sticky top-0 z-[1] whitespace-nowrap border-b border-encre/10 bg-canevas px-3 py-2 text-xs font-bold text-texte-discret ${definitions[c]!.droite ? "text-right" : "text-left"}`}
                 >
                   {colonnes.libelles[c] ?? c}
                 </th>
@@ -101,10 +101,10 @@ export function Tableau<T>({
                   onClick={(e) => {
                     if (onOuvrir && !(e.target as HTMLElement).closest("a, button, input, label")) onOuvrir(ligne);
                   }}
-                  className="bg-white hover:bg-loam-50 aria-[current=true]:bg-[var(--color-pole-heroes-teinte)]"
+                  className="bg-white hover:bg-survol-liste aria-[current=true]:bg-[var(--color-pole-heroes-teinte)]"
                   style={{ height: HAUTEUR }}
                 >
-                  {ouvrir && <td className="w-px whitespace-nowrap border-b border-loam-100 py-0 pl-1 pr-0 align-middle">{ouvrir(ligne)}</td>}
+                  {ouvrir && <td className="w-px whitespace-nowrap border-b border-encre/7 py-0 pl-1 pr-0 align-middle">{ouvrir(ligne)}</td>}
                   {visibles.map((c) => {
                     const def = definitions[c]!;
                     const contenu = def.rendu(ligne);
@@ -112,7 +112,7 @@ export function Tableau<T>({
                       <td
                         key={c}
                         data-col={c}
-                        className={`max-w-64 truncate whitespace-nowrap border-b border-loam-100 px-3 align-middle ${def.droite ? "text-right tabular-nums" : ""}`}
+                        className={`max-w-64 truncate whitespace-nowrap border-b border-encre/7 px-3 align-middle ${def.droite ? "text-right tabular-nums" : ""}`}
                       >
                         {contenu === null || contenu === "" ? <Empty /> : contenu}
                       </td>
@@ -129,10 +129,10 @@ export function Tableau<T>({
           </tbody>
           <tfoot>
             <tr aria-rowindex={lignes.length + 2} data-testid="pied">
-              {ouvrir && <td className="border-t-2 border-loam-200" />}
+              {ouvrir && <td className="border-t-2 border-encre/10" />}
               {visibles.map((c, i) => {
                 const def = definitions[c]!;
-                const classes = `whitespace-nowrap border-t-2 border-loam-200 px-3 py-2 font-bold text-loam-900 ${def.droite ? "text-right tabular-nums" : ""}`;
+                const classes = `whitespace-nowrap border-t-2 border-encre/10 px-3 py-2 font-bold text-encre ${def.droite ? "text-right tabular-nums" : ""}`;
                 // La première cellule nomme la rangée ; si sa colonne a un total,
                 // le libellé et le total y vont ensemble (aucun n'efface l'autre).
                 if (i === 0)
@@ -222,7 +222,7 @@ function MenuColonnes({ colonnes, onColonnes }: { colonnes: Colonnes; onColonnes
     changer(ordre, colonnes.masquees);
   };
 
-  const petit = `inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg text-loam-700 hover:bg-loam-900/5 aria-disabled:opacity-40 ${focus}`;
+  const petit = `inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg text-encre-douce hover:bg-survol-liste aria-disabled:opacity-40 ${focus}`;
 
   return (
     <div
@@ -246,10 +246,10 @@ function MenuColonnes({ colonnes, onColonnes }: { colonnes: Colonnes; onColonnes
         aria-expanded={ouvert}
         aria-controls={id}
         onClick={() => setOuvert((o) => !o)}
-        className={`inline-flex min-h-11 items-center gap-2 rounded-full border border-loam-200 bg-white px-4 text-sm font-bold text-loam-800 ${focus}`}
+        className={`inline-flex min-h-11 items-center gap-2 rounded-full border border-encre/10 bg-white px-4 text-sm font-bold text-encre ${focus}`}
       >
         Colonnes{" "}
-        {masquees > 0 && <span className="text-xs font-normal text-loam-600">{masquees === 1 ? "1 masquée" : `${masquees} masquées`}</span>}
+        {masquees > 0 && <span className="text-xs font-normal text-texte-discret">{masquees === 1 ? "1 masquée" : `${masquees} masquées`}</span>}
       </button>
       <p role="status" className="sr-only">
         {annonce}
@@ -260,9 +260,9 @@ function MenuColonnes({ colonnes, onColonnes }: { colonnes: Colonnes; onColonnes
         <div
           id={id}
           tabIndex={-1}
-          className="absolute right-0 top-full z-20 mt-2 w-[min(22rem,calc(100vw-2rem))] rounded-2xl border border-loam-200 bg-white p-3 shadow-[var(--shadow-panel)] focus:outline-none"
+          className="absolute right-0 top-full z-20 mt-2 w-[min(22rem,calc(100vw-2rem))] rounded-2xl border border-encre/10 bg-white p-3 shadow-[var(--shadow-panel)] focus:outline-none"
         >
-          <h2 className="m-0 px-1 text-sm font-black text-loam-900">Colonnes du tableau</h2>
+          <h2 className="m-0 px-1 text-sm font-black text-encre">Colonnes du tableau</h2>
           <ul className="m-0 mt-2 flex max-h-[60vh] list-none flex-col overflow-y-auto p-0">
             {colonnes.ordre.map((c, i) => {
               const libelle = colonnes.libelles[c] ?? c;
@@ -270,7 +270,7 @@ function MenuColonnes({ colonnes, onColonnes }: { colonnes: Colonnes; onColonnes
               const visible = !colonnes.masquees.includes(c);
               return (
                 <li key={c} className="flex items-center gap-1">
-                  <label className="flex min-h-11 min-w-0 flex-1 items-center gap-2 px-1 text-sm text-loam-800">
+                  <label className="flex min-h-11 min-w-0 flex-1 items-center gap-2 px-1 text-sm text-encre">
                     <input
                       type="checkbox"
                       checked={visible}
@@ -279,7 +279,7 @@ function MenuColonnes({ colonnes, onColonnes }: { colonnes: Colonnes; onColonnes
                       className="h-5 w-5 flex-none accent-[var(--color-pole-heroes)]"
                     />
                     <span className="min-w-0 truncate">{libelle}</span>
-                    {requise && <span className="flex-none text-xs text-loam-600">Toujours affichée</span>}
+                    {requise && <span className="flex-none text-xs text-texte-discret">Toujours affichée</span>}
                   </label>
                   <button type="button" aria-label={`Monter ${libelle}`} aria-disabled={i === 0 || undefined} onClick={() => deplacer(c, -1)} className={petit}>
                     <span aria-hidden="true">↑</span>

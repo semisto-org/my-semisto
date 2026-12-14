@@ -48,7 +48,7 @@ function Contenu({ d, poser, chargement }: { d: DonneesParticipants; poser: (cle
         />
       </BarreFiltres>
 
-      <p role="status" className="m-0 text-sm text-loam-600" aria-busy={chargement} data-testid="participants-compte">
+      <p role="status" className="m-0 text-sm text-texte-discret" aria-busy={chargement} data-testid="participants-compte">
         {pluriel(d.total, "personne", "personnes", "Aucune personne")}
       </p>
 
@@ -73,24 +73,24 @@ function Contenu({ d, poser, chargement }: { d: DonneesParticipants; poser: (cle
                   <ul className="m-0 flex list-none flex-wrap items-center gap-1 p-0">
                     {p.activites.map((a) => (
                       <li key={a.id}>
-                        <Lien url={a.url} className={`inline-flex min-h-11 max-w-[14rem] items-center rounded-full px-2 text-xs text-loam-700 underline-offset-2 hover:underline ${focus}`}>
-                          <span className="rounded-full bg-loam-900/5 px-2 py-0.5">{a.nom}</span>
+                        <Lien url={a.url} className={`inline-flex min-h-11 max-w-[14rem] items-center rounded-full px-2 text-xs text-encre-douce underline-offset-2 hover:underline ${focus}`}>
+                          <span className="rounded-full bg-encre/5 px-2 py-0.5">{a.nom}</span>
                         </Lien>
                       </li>
                     ))}
                     {p.activites_en_plus > 0 && (
-                      <li className="text-xs text-loam-600">
+                      <li className="text-xs text-texte-discret">
                         +{p.activites_en_plus}
                         <span className="sr-only"> autres</span>
                       </li>
                     )}
                   </ul>
                 </td>
-                <td className="px-3 py-2 text-right align-top tabular-nums text-loam-700" data-testid="participant-retours">
+                <td className="px-3 py-2 text-right align-top tabular-nums text-encre-douce" data-testid="participant-retours">
                   {p.retours}
                 </td>
                 <td className="whitespace-nowrap px-3 py-2 text-right align-top tabular-nums" data-testid="participant-solde">
-                  {p.solde_du_cents > 0 ? <span className="font-semibold text-humus-700">{euros(p.solde_du_cents)}</span> : <span className="text-loam-600">Rien</span>}
+                  {p.solde_du_cents > 0 ? <span className="font-semibold text-ton-attention">{euros(p.solde_du_cents)}</span> : <span className="text-texte-discret">Rien</span>}
                 </td>
                 <CellulesIndicateurs membre={p.membre_asbl} visite={p.derniere_visite} />
               </tr>

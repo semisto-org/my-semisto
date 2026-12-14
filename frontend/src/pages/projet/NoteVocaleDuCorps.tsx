@@ -10,8 +10,8 @@ import { focus } from "./ecriture";
 // `NoteDuComposer`). À la correction, la note déjà posée se réécoute, se remplace
 // (en enregistrant une nouvelle) ou se retire (case « Retirer » de la v1).
 
-const bouton = `inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-white px-4 text-[15px] font-bold text-loam-800 ring-1 ring-inset ring-loam-300 ${focus}`;
-const discret = `inline-flex min-h-11 items-center rounded-lg px-2 text-[15px] text-loam-700 underline ${focus}`;
+const bouton = `inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-white px-4 text-[15px] font-bold text-encre ring-1 ring-inset ring-encre/14 ${focus}`;
+const discret = `inline-flex min-h-11 items-center rounded-lg px-2 text-[15px] text-encre-douce underline ${focus}`;
 
 export type NoteDuCorps = {
   note: Note;
@@ -91,7 +91,7 @@ export function ChampNoteVocale({
               </button>
             </>
           ) : (
-            <p className="m-0 flex flex-wrap items-center gap-2 text-sm text-loam-700">
+            <p className="m-0 flex flex-wrap items-center gap-2 text-sm text-encre-douce">
               La note actuelle sera retirée à l'enregistrement.
               <button
                 ref={boutonGarder}
@@ -119,12 +119,12 @@ export function ChampNoteVocale({
         </div>
       )}
       {etat.refus && (
-        <p ref={erreurNote} id={idErreur} role="alert" tabIndex={-1} className="m-0 rounded-lg text-sm font-semibold text-red-700 outline-none focus-visible:outline-2 focus-visible:outline-brand-600">
+        <p ref={erreurNote} id={idErreur} role="alert" tabIndex={-1} className="m-0 rounded-lg text-sm font-semibold text-alerte outline-none focus-visible:outline-2 focus-visible:outline-prune">
           {etat.refus.texte}
         </p>
       )}
       {publicationSeule && (note.etat === "prete" || note.etat === "envoi") && (
-        <p className="m-0 text-sm text-loam-600">Une note vocale ne se garde pas dans un brouillon : elle part avec « Publier ».</p>
+        <p className="m-0 text-sm text-texte-discret">Une note vocale ne se garde pas dans un brouillon : elle part avec « Publier ».</p>
       )}
     </section>
   );

@@ -9,12 +9,12 @@ import { useMe } from "../api/me";
 // retire une période entière après confirmation, on voit les périodes à venir
 // et, repliées, les passées. Réservé aux admins du hub.
 
-const focus = "focus-visible:outline-2 focus-visible:outline-brand-600";
+const focus = "focus-visible:outline-2 focus-visible:outline-prune";
 const bouton = `inline-flex min-h-11 items-center justify-center rounded-full px-4 text-[15px] font-bold no-underline aria-disabled:opacity-60 ${focus}`;
 const carte = "rounded-[22px] bg-white shadow-[0_1px_2px_rgba(26,26,26,.04),0_8px_24px_rgba(43,40,64,.06)]";
-const champ = `min-h-11 w-full rounded-xl border border-loam-900/20 bg-white px-3 text-[15px] text-loam-900 ${focus}`;
-const etiquette = "text-sm font-bold text-loam-800";
-const lienDiscret = `inline-flex min-h-11 items-center text-[15px] text-loam-700 underline ${focus}`;
+const champ = `min-h-11 w-full rounded-xl border border-filet-champ bg-white px-3 text-[15px] text-encre ${focus}`;
+const etiquette = "text-sm font-bold text-encre";
+const lienDiscret = `inline-flex min-h-11 items-center text-[15px] text-encre-douce underline ${focus}`;
 
 function jour(iso: string): Date {
   const [y, m, d] = iso.slice(0, 10).split("-").map(Number);
@@ -53,10 +53,10 @@ export function CongesScolaires() {
 
   return (
     <div className="flex max-w-4xl flex-col gap-6">
-      <nav aria-label="Fil d'Ariane" className="text-sm text-loam-600">
+      <nav aria-label="Fil d'Ariane" className="text-sm text-texte-discret">
         <ol className="m-0 flex list-none flex-wrap items-center gap-x-2 p-0">
           <li className="flex items-center gap-x-2">
-            <a href={c?.liens.parametres ?? "/hub_settings"} className={`inline-flex min-h-11 items-center font-bold text-brand-700 underline ${focus}`}>
+            <a href={c?.liens.parametres ?? "/hub_settings"} className={`inline-flex min-h-11 items-center font-bold text-prune underline ${focus}`}>
               Paramètres du hub
             </a>
           </li>
@@ -66,26 +66,26 @@ export function CongesScolaires() {
           </li>
         </ol>
       </nav>
-      <h1 ref={titre} tabIndex={-1} className="m-0 text-[clamp(1.75rem,6vw,2.6rem)] font-black leading-tight text-loam-900 focus:outline-none">
+      <h1 ref={titre} tabIndex={-1} className="m-0 text-[clamp(1.75rem,6vw,2.6rem)] font-black leading-tight text-encre focus:outline-none">
         Congés scolaires
       </h1>
-      <p className="m-0 text-loam-700">Les vacances et congés scolaires du hub. Ils s'affichent sur le calendrier, et l'Academy les signale quand une séance tombe dessus.</p>
-      <p role="status" className="m-0 font-bold text-loam-800 empty:sr-only">
+      <p className="m-0 text-encre-douce">Les vacances et congés scolaires du hub. Ils s'affichent sur le calendrier, et l'Academy les signale quand une séance tombe dessus.</p>
+      <p role="status" className="m-0 font-bold text-encre empty:sr-only">
         {annonce}
       </p>
       {refuse ? (
         <div role="alert" className={`${carte} p-6`}>
-          <h2 className="m-0 text-xl font-black text-brand-800">Accès réservé</h2>
-          <p className="mb-0 mt-2 text-loam-700">Les congés scolaires se règlent par les admins du hub.</p>
+          <h2 className="m-0 text-xl font-black text-encre">Accès réservé</h2>
+          <p className="mb-0 mt-2 text-encre-douce">Les congés scolaires se règlent par les admins du hub.</p>
         </div>
       ) : conges.isPending ? (
-        <p role="status" className="m-0 text-loam-600">
+        <p role="status" className="m-0 text-texte-discret">
           Chargement des congés scolaires…
         </p>
       ) : conges.isError && !c ? (
         <div role="alert" className="flex flex-wrap items-center gap-3">
           <p className="m-0">Impossible de charger les congés scolaires.</p>
-          <button type="button" onClick={() => void conges.refetch().then(() => titre.current?.focus())} className={`${bouton} bg-brand-600 text-white`}>
+          <button type="button" onClick={() => void conges.refetch().then(() => titre.current?.focus())} className={`${bouton} bg-encre text-white`}>
             Réessayer
           </button>
         </div>
@@ -93,16 +93,16 @@ export function CongesScolaires() {
         <>
           <Ajouter annoncer={setAnnonce} />
           {c.a_venir.length === 0 && c.passees.length === 0 ? (
-            <p className="m-0 rounded-xl border border-dashed border-loam-900/20 px-4 py-6 text-center text-loam-700">
+            <p className="m-0 rounded-xl border border-dashed border-encre/20 px-4 py-6 text-center text-encre-douce">
               Aucun congé scolaire pour l'instant. Ajoute les vacances de l'année pour les voir sur le calendrier.
             </p>
           ) : (
             <section aria-labelledby="conges-a-venir" className="flex flex-col gap-3">
               <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-                <h2 id="conges-a-venir" tabIndex={-1} className="m-0 text-lg font-bold text-loam-900 focus:outline-none">
+                <h2 id="conges-a-venir" tabIndex={-1} className="m-0 text-lg font-bold text-encre focus:outline-none">
                   À venir
                 </h2>
-                {c.resume && <p className="m-0 text-sm text-loam-600">{c.resume}</p>}
+                {c.resume && <p className="m-0 text-sm text-texte-discret">{c.resume}</p>}
               </div>
               {c.a_venir.length > 0 ? (
                 <Liste periodes={c.a_venir} passees={false} retiree={(texte) => {
@@ -110,13 +110,13 @@ export function CongesScolaires() {
                     setCible("conges-a-venir");
                   }} />
               ) : (
-                <p className="m-0 rounded-xl border border-dashed border-loam-900/20 px-4 py-3 text-loam-700">Aucune période à venir.</p>
+                <p className="m-0 rounded-xl border border-dashed border-encre/20 px-4 py-3 text-encre-douce">Aucune période à venir.</p>
               )}
               {c.passees.length > 0 && (
                 <details className="group mt-4">
                   <summary
                     id="conges-passees"
-                    className={`inline-flex min-h-11 cursor-pointer list-none items-center gap-1.5 font-bold text-loam-700 ${focus} [&::-webkit-details-marker]:hidden`}
+                    className={`inline-flex min-h-11 cursor-pointer list-none items-center gap-1.5 font-bold text-encre-douce ${focus} [&::-webkit-details-marker]:hidden`}
                   >
                     <span aria-hidden="true" className="transition group-open:rotate-90">
                       ›
@@ -195,7 +195,7 @@ function Ajouter({ annoncer }: { annoncer: (s: string) => void }) {
   };
   return (
     <section aria-labelledby="conges-ajouter" className={`${carte} p-4 sm:p-5`}>
-      <h2 id="conges-ajouter" className="m-0 mb-3 text-lg font-bold text-loam-900">
+      <h2 id="conges-ajouter" className="m-0 mb-3 text-lg font-bold text-encre">
         Ajouter une période
       </h2>
       <form onSubmit={envoyer} noValidate aria-labelledby="conges-ajouter" className="flex flex-col gap-4">
@@ -217,7 +217,7 @@ function Ajouter({ annoncer }: { annoncer: (s: string) => void }) {
               className={champ}
             />
             {invalide("du") && (
-              <p id="conges-du-erreur" className="m-0 text-sm font-bold text-brand-700">
+              <p id="conges-du-erreur" className="m-0 text-sm font-bold text-alerte">
                 {erreur?.message}
               </p>
             )}
@@ -236,11 +236,11 @@ function Ajouter({ annoncer }: { annoncer: (s: string) => void }) {
               onChange={(e) => changer("au", e.target.value)}
               className={champ}
             />
-            <p id="conges-au-aide" className="m-0 text-sm text-loam-600">
+            <p id="conges-au-aide" className="m-0 text-sm text-texte-discret">
               Vide = un seul jour
             </p>
             {invalide("au") && (
-              <p id="conges-au-erreur" className="m-0 text-sm font-bold text-brand-700">
+              <p id="conges-au-erreur" className="m-0 text-sm font-bold text-alerte">
                 {erreur?.message}
               </p>
             )}
@@ -259,11 +259,11 @@ function Ajouter({ annoncer }: { annoncer: (s: string) => void }) {
           </div>
         </div>
         <div className="flex flex-wrap items-center gap-3">
-          <button type="submit" aria-disabled={poser.isPending || undefined} className={`${bouton} bg-brand-600 text-white`}>
+          <button type="submit" aria-disabled={poser.isPending || undefined} className={`${bouton} bg-encre text-white`}>
             {poser.isPending ? "Ajout…" : "Ajouter la période"}
           </button>
           {erreur && erreur.champ === null && (
-            <p role="alert" className="m-0 basis-full font-bold text-brand-800">
+            <p role="alert" className="m-0 basis-full font-bold text-encre">
               {erreur.message}
             </p>
           )}
@@ -275,7 +275,7 @@ function Ajouter({ annoncer }: { annoncer: (s: string) => void }) {
 
 function Liste({ periodes, passees, retiree }: { periodes: Periode[]; passees: boolean; retiree: (annonce: string) => void }) {
   return (
-    <ul className={`${carte} m-0 list-none divide-y divide-loam-900/10 p-0`}>
+    <ul className={`${carte} m-0 list-none divide-y divide-encre/10 p-0`}>
       {periodes.map((p) => (
         <Ligne key={p.id} p={p} passee={passees} retiree={retiree} />
       ))}
@@ -304,10 +304,10 @@ function Ligne({ p, passee, retiree }: { p: Periode; passee: boolean; retiree: (
     <li className="flex flex-col gap-3 px-4 py-3">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
         <span className="flex min-w-0 flex-1 basis-48 flex-col">
-          <span className={`break-words font-bold ${passee ? "text-loam-600" : "text-loam-900"}`}>{plage(p)}</span>
-          {p.libelle && <span className="break-words text-sm text-loam-600">{p.libelle}</span>}
+          <span className={`break-words font-bold ${passee ? "text-texte-discret" : "text-encre"}`}>{plage(p)}</span>
+          {p.libelle && <span className="break-words text-sm text-texte-discret">{p.libelle}</span>}
         </span>
-        <span className="flex-none text-sm tabular-nums text-loam-600">{p.jours_libelle}</span>
+        <span className="flex-none text-sm tabular-nums text-texte-discret">{p.jours_libelle}</span>
         {!confirmer && (
           <button
             ref={declencheur}
@@ -318,18 +318,18 @@ function Ligne({ p, passee, retiree }: { p: Periode; passee: boolean; retiree: (
               window.requestAnimationFrame(() => question.current?.focus());
             }}
             aria-label={`Supprimer ${nom}`}
-            className={`${bouton} flex-none px-3 text-loam-700 hover:bg-loam-900/5`}
+            className={`${bouton} flex-none px-3 text-encre-douce hover:bg-survol-liste`}
           >
             Supprimer
           </button>
         )}
       </div>
       {confirmer && (
-        <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-loam-900/15 bg-loam-50 px-4 py-3">
-          <p ref={question} tabIndex={-1} className="m-0 font-bold text-loam-900 focus:outline-none">
+        <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-encre/14 bg-fond-vide px-4 py-3">
+          <p ref={question} tabIndex={-1} className="m-0 font-bold text-encre focus:outline-none">
             Supprimer « {nom} » ? {pluriel(p.jours, "1 jour sera retiré", "%n jours seront retirés")} du calendrier.
           </p>
-          <button type="button" onClick={lancer} aria-disabled={retirer.isPending || undefined} className={`${bouton} bg-brand-600 text-white`}>
+          <button type="button" onClick={lancer} aria-disabled={retirer.isPending || undefined} className={`${bouton} bg-encre text-white`}>
             {retirer.isPending ? "Suppression…" : "Supprimer"}
           </button>
           <button
@@ -344,7 +344,7 @@ function Ligne({ p, passee, retiree }: { p: Periode; passee: boolean; retiree: (
             Annuler
           </button>
           {erreur && (
-            <p role="alert" className="m-0 basis-full font-bold text-brand-800">
+            <p role="alert" className="m-0 basis-full font-bold text-encre">
               {erreur}
             </p>
           )}

@@ -4,7 +4,7 @@ import type { UseQueryResult } from "@tanstack/react-query";
 import { ApiError } from "../../api/client";
 import type { CadreReglages as Cadre, EntreeReglages } from "../../api/hubReglages";
 import { useMe } from "../../api/me";
-import { bouton, carte, focus, Lien } from "../academy/CadreAcademy";
+import { bouton, boutonCreer, carte, focus, Lien } from "../academy/CadreAcademy";
 
 // La coquille des Réglages du hub (maquette HubReglages) : le fil d'Ariane
 // « hub › Réglages du hub », le titre, la navigation de réglages à gauche
@@ -13,10 +13,10 @@ import { bouton, carte, focus, Lien } from "../academy/CadreAcademy";
 // (table `RedirectionReact`), sauf celles dont l'écran React n'offre pas encore tout (voir la PR).
 // Elle dit aussi l'accès réservé (admins du hub), le chargement et l'échec.
 
-export { bouton, carte, focus };
-export const champ = `min-h-11 w-full rounded-xl border border-loam-900/20 bg-white px-3 text-[15px] text-loam-900 ${focus}`;
-export const etiquette = "text-sm font-bold text-loam-800";
-export const lienDiscret = `inline-flex min-h-11 items-center text-[15px] text-loam-700 underline ${focus}`;
+export { bouton, boutonCreer, carte, focus };
+export const champ = `min-h-11 w-full rounded-xl border border-filet-champ bg-white px-3 text-[15px] text-encre ${focus}`;
+export const etiquette = "text-sm font-bold text-encre";
+export const lienDiscret = `inline-flex min-h-11 items-center text-[15px] text-encre-douce underline ${focus}`;
 
 // Le message que le modèle donne à un refus (422 avec `messages`), sinon le repli.
 export function raison(x: unknown, repli: string) {
@@ -62,11 +62,11 @@ export function useRefus(idMessage: string) {
   // Le message sous les champs (refus sur un champ) ou l'alerte (refus du serveur).
   const message = refus ? (
     refus.champ ? (
-      <p key={refus.n} id={idMessage} role="alert" className="m-0 basis-full text-sm font-bold text-brand-700">
+      <p key={refus.n} id={idMessage} role="alert" className="m-0 basis-full text-sm font-bold text-alerte">
         {refus.texte}
       </p>
     ) : (
-      <p key={refus.n} ref={alerte} role="alert" tabIndex={-1} className="m-0 basis-full font-bold text-brand-800 focus:outline-none">
+      <p key={refus.n} ref={alerte} role="alert" tabIndex={-1} className="m-0 basis-full font-bold text-encre focus:outline-none">
         {refus.texte}
       </p>
     )
@@ -115,7 +115,7 @@ export function CadreReglages<T extends Cadre>({
   return (
     <div className="flex min-w-0 max-w-[1280px] flex-col gap-6">
       <div className="flex min-w-0 flex-col gap-1">
-        <nav aria-label="Fil d'Ariane" className="text-sm text-loam-600">
+        <nav aria-label="Fil d'Ariane" className="text-sm text-texte-discret">
           <ol className="m-0 flex list-none flex-wrap items-center gap-x-2 p-0">
             {nomHub && (
               <li className="flex items-center gap-x-2">
@@ -124,7 +124,7 @@ export function CadreReglages<T extends Cadre>({
               </li>
             )}
             <li>
-              <Lien url="/app/hub/settings" className={`inline-flex min-h-11 items-center font-bold text-brand-700 underline ${focus}`}>
+              <Lien url="/app/hub/settings" className={`inline-flex min-h-11 items-center font-bold text-prune underline ${focus}`}>
                 Réglages du hub
               </Lien>
             </li>
@@ -134,7 +134,7 @@ export function CadreReglages<T extends Cadre>({
             </li>
           </ol>
         </nav>
-        <h1 ref={refH1} tabIndex={-1} className="m-0 text-[clamp(1.75rem,6vw,2.6rem)] font-black leading-tight text-loam-900 focus:outline-none">
+        <h1 ref={refH1} tabIndex={-1} className="m-0 text-[clamp(1.75rem,6vw,2.6rem)] font-black leading-tight text-encre focus:outline-none">
           {titre}
         </h1>
       </div>
@@ -144,17 +144,17 @@ export function CadreReglages<T extends Cadre>({
         <div className="flex min-w-0 flex-col gap-6">
           {refuse ? (
             <div role="alert" className={`${carte} p-6`}>
-              <h2 className="m-0 text-xl font-black text-loam-900">Accès réservé</h2>
-              <p className="mb-0 mt-2 text-loam-700">Les réglages du hub sont réservés à ses admins. Demande à un·e admin du hub si tu as besoin d'un changement.</p>
+              <h2 className="m-0 text-xl font-black text-encre">Accès réservé</h2>
+              <p className="mb-0 mt-2 text-encre-douce">Les réglages du hub sont réservés à ses admins. Demande à un·e admin du hub si tu as besoin d'un changement.</p>
             </div>
           ) : requete.isPending ? (
-            <p role="status" className="m-0 text-loam-600">
+            <p role="status" className="m-0 text-texte-discret">
               Chargement…
             </p>
           ) : requete.isError && !donnees ? (
             <div role="alert" className="flex flex-wrap items-center gap-3">
               <p className="m-0">Impossible de charger cette page.</p>
-              <button type="button" onClick={() => void requete.refetch().then(() => refH1.current?.focus())} className={`${bouton} bg-brand-600 text-white`}>
+              <button type="button" onClick={() => void requete.refetch().then(() => refH1.current?.focus())} className={`${bouton} bg-encre text-white`}>
                 Réessayer
               </button>
             </div>
@@ -181,7 +181,7 @@ function Navigation({ navigation, ecran }: { navigation: Cadre["navigation"]; ec
         aria-expanded={ouverte}
         aria-controls={idNav}
         onClick={() => setOuverte((o) => !o)}
-        className={`flex min-h-11 items-center justify-between rounded-xl border border-loam-200 px-3 text-[15px] font-bold text-loam-800 lg:hidden ${focus}`}
+        className={`flex min-h-11 items-center justify-between rounded-xl border border-encre/10 px-3 text-[15px] font-bold text-encre lg:hidden ${focus}`}
       >
         Sections des réglages
         <span aria-hidden="true">{ouverte ? "▴" : "▾"}</span>
@@ -190,7 +190,7 @@ function Navigation({ navigation, ecran }: { navigation: Cadre["navigation"]; ec
         {navigation.map((groupe) => (
           <div key={groupe.cle} data-testid={`groupe-${groupe.cle}`}>
             {/* Un libellé de groupe, pas un titre : la navigation précède le contenu. */}
-            <p id={`${idNav}-${groupe.cle}`} className="mb-1 mt-3 px-3 text-xs font-bold uppercase tracking-wide text-loam-600 first:mt-0">
+            <p id={`${idNav}-${groupe.cle}`} className="mb-1 mt-3 px-3 text-xs font-bold uppercase tracking-wide text-texte-discret first:mt-0">
               {groupe.libelle}
             </p>
             <ul aria-labelledby={`${idNav}-${groupe.cle}`} className="m-0 flex list-none flex-col gap-0.5 p-0">
@@ -214,7 +214,7 @@ function Entree({ entree, actif }: { entree: EntreeReglages; actif: boolean }) {
       aria-current={actif ? "page" : undefined}
       data-testid={`entree-${entree.cle}`}
       className={`flex min-h-11 items-center rounded-xl px-3 text-[15px] no-underline ${focus} ${
-        actif ? "bg-brand-50 font-bold text-brand-800" : "text-loam-800 hover:bg-loam-900/5"
+        actif ? "bg-tuile-lavande font-bold text-encre" : "text-encre hover:bg-survol-liste"
       }`}
     >
       <span className="min-w-0 flex-1 truncate">{entree.libelle}</span>

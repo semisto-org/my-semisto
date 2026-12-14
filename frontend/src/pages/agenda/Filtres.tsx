@@ -4,7 +4,7 @@ import { ListeCherchable } from "../../ui/ListeCherchable";
 import { Dialogue } from "../academy/carnet/Dialogue";
 
 const bouton =
-  "inline-flex min-h-11 items-center justify-center rounded-lg px-3 text-[15px] font-bold focus-visible:outline-2 focus-visible:outline-brand-600";
+  "inline-flex min-h-11 items-center justify-center rounded-full px-3 text-secondaire font-bold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-prune md:min-h-10";
 
 // « Voir l'agenda de… » : une liste avec recherche (les gens de mes hubs). Choisir quelqu'un remplace
 // « Ce qui me concerne ».
@@ -37,9 +37,9 @@ export function FiltreTexte({ valeur, surChoix }: { valeur: string | null; surCh
         maxLength={100}
         aria-label="Filtrer par titre"
         placeholder="Filtrer…"
-        className="min-h-11 w-40 rounded-lg border border-loam-900/20 bg-white px-3 text-[15px] focus-visible:outline-2 focus-visible:outline-brand-600"
+        className="min-h-11 w-40 rounded-champ border border-filet-champ bg-surface px-3 text-corps focus-visible:outline-2 focus-visible:outline-prune md:min-h-10"
       />
-      <button type="submit" className={`${bouton} border border-loam-900/20 bg-white text-loam-800`}>
+      <button type="submit" className={`${bouton} border border-filet-champ bg-surface text-encre-douce`}>
         Filtrer
       </button>
     </form>
@@ -115,7 +115,7 @@ export function ChoixDeProjets({
         type="button"
         onClick={() => setOuverte(true)}
         aria-haspopup="dialog"
-        className="inline-flex min-h-11 items-center px-1 text-sm text-loam-600 underline decoration-loam-300 underline-offset-2 hover:text-loam-900"
+        className="inline-flex min-h-11 items-center px-1 text-sm text-texte-discret underline decoration-filet-champ underline-offset-2 hover:text-encre"
       >
         {n} projet{n > 1 ? "s" : ""}…
       </button>
@@ -143,12 +143,12 @@ export function ChoixDeProjets({
                 value={recherche}
                 onChange={(e) => setRecherche(e.target.value)}
                 maxLength={100}
-                className="min-h-11 rounded-lg border border-loam-900/20 bg-white px-3 text-[15px] font-normal focus-visible:outline-2 focus-visible:outline-brand-600"
+                className="min-h-11 rounded-champ border border-filet-champ bg-surface px-3 text-corps font-normal focus-visible:outline-2 focus-visible:outline-prune md:min-h-10"
               />
             </label>
-            {choix === undefined && <p className="m-0 text-sm text-loam-500">Chargement des projets…</p>}
+            {choix === undefined && <p className="m-0 text-sm text-texte-discret">Chargement des projets…</p>}
             {choix !== undefined && groupes.length === 0 && (
-              <p role="status" className="m-0 py-2 text-sm text-loam-500">
+              <p role="status" className="m-0 py-2 text-sm text-texte-discret">
                 Aucun projet
               </p>
             )}
@@ -156,14 +156,14 @@ export function ChoixDeProjets({
               const ids = g.projets.map((p) => p.id);
               const tousCoches = ids.every((i) => affiches.includes(i));
               return (
-                <fieldset key={g.cle} className="m-0 mt-2 border-0 border-t border-loam-900/10 p-0 pt-2" data-testid="agenda-groupe-projets">
+                <fieldset key={g.cle} className="m-0 mt-2 border-0 border-t border-encre/10 p-0 pt-2" data-testid="agenda-groupe-projets">
                   <legend className="sr-only">{g.titre}</legend>
                   <div className="flex items-center justify-between gap-2">
-                    <span className="flex items-center gap-1.5 text-xs font-bold uppercase text-loam-500" aria-hidden="true">
+                    <span className="flex items-center gap-1.5 text-xs font-bold uppercase text-texte-discret" aria-hidden="true">
                       {g.couleur && <span className="h-2 w-2 rounded-full" style={{ background: g.couleur }} />}
                       {g.titre}
                     </span>
-                    <button type="button" onClick={() => groupe(ids)} className="min-h-11 px-2 text-xs font-bold text-brand-700 underline">
+                    <button type="button" onClick={() => groupe(ids)} className="min-h-11 px-2 text-xs font-bold text-prune underline">
                       {tousCoches ? "Tout décocher" : "Tout cocher"}
                       <span className="sr-only"> : {g.titre}</span>
                     </button>
@@ -172,14 +172,14 @@ export function ChoixDeProjets({
                     <label key={p.id} className="flex min-h-11 items-center gap-2">
                       <input type="checkbox" checked={affiches.includes(p.id)} onChange={() => bascule(p.id)} className="h-4 w-4" />
                       <span className="min-w-0 truncate">{p.name}</span>
-                      {plusieursHubs && nomDuHub(p.hub_id) && <span className="flex-none rounded-full bg-loam-100 px-2 py-px text-xs font-bold text-loam-600">{nomDuHub(p.hub_id)}</span>}
+                      {plusieursHubs && nomDuHub(p.hub_id) && <span className="flex-none rounded-full bg-tuile-lavande px-2 py-px text-xs font-bold text-texte-discret">{nomDuHub(p.hub_id)}</span>}
                     </label>
                   ))}
                 </fieldset>
               );
             })}
           </div>
-          <button type="button" onClick={fermer} className={`${bouton} self-end bg-brand-600 px-4 text-white`}>
+          <button type="button" onClick={fermer} className={`${bouton} self-end bg-prune px-4 text-white`}>
             Fermer
           </button>
         </Dialogue>

@@ -13,8 +13,8 @@ import { ouvrirRecording } from "../lib/v1";
 // La Messagerie, les boosts et les rappels n'y sont pas : ils ont leur place.
 
 const bouton =
-  "inline-flex min-h-11 items-center justify-center rounded-lg px-3 text-[15px] font-bold focus-visible:outline-2 focus-visible:outline-brand-600";
-const carte = "rounded-2xl border border-loam-900/10 bg-white shadow-sm";
+  "inline-flex min-h-11 items-center justify-center rounded-full px-3 text-[15px] font-bold focus-visible:outline-2 focus-visible:outline-prune";
+const carte = "rounded-2xl border border-encre/10 bg-white shadow-sm";
 
 export function PourToi() {
   const requete = usePourToi();
@@ -61,12 +61,12 @@ export function PourToi() {
   return (
     <div className="flex max-w-[960px] flex-col gap-6 pb-10">
       <header className="flex flex-wrap items-center justify-between gap-3">
-        <h1 ref={titre} tabIndex={-1} className="m-0 text-[clamp(2rem,6vw,2.9rem)] font-black leading-tight text-brand-600 focus:outline-none">
+        <h1 ref={titre} tabIndex={-1} className="m-0 text-[clamp(2rem,6vw,2.9rem)] font-black leading-tight text-encre focus:outline-none">
           Pour toi
         </h1>
         <Link
           to="/notifications/historique"
-          className="inline-flex min-h-11 items-center text-sm font-bold text-brand-700 underline focus-visible:outline-2 focus-visible:outline-brand-600"
+          className="inline-flex min-h-11 items-center text-sm font-bold text-prune underline focus-visible:outline-2 focus-visible:outline-prune"
         >
           Tout l'historique
         </Link>
@@ -77,7 +77,7 @@ export function PourToi() {
       </p>
 
       {requete.isPending ? (
-        <p role="status" className="text-loam-500">
+        <p role="status" className="text-texte-discret">
           Chargement…
         </p>
       ) : requete.isError ? (
@@ -86,7 +86,7 @@ export function PourToi() {
           <button
             type="button"
             onClick={() => void requete.refetch().finally(() => titre.current?.focus())}
-            className={`${bouton} bg-brand-600 px-4 text-white`}
+            className={`${bouton} bg-encre px-4 text-white`}
           >
             Réessayer
           </button>
@@ -94,11 +94,11 @@ export function PourToi() {
       ) : (
         <>
           <section aria-labelledby="t-a-toi" className="flex flex-col gap-3">
-            <h2 id="t-a-toi" tabIndex={-1} className="m-0 text-xl font-black text-brand-800 focus:outline-none">
+            <h2 id="t-a-toi" tabIndex={-1} className="m-0 text-xl font-black text-encre focus:outline-none">
               À toi de jouer
             </h2>
             {donnees!.a_toi.length === 0 ? (
-              <p className="m-0 text-loam-700">Rien ne t'attend.</p>
+              <p className="m-0 text-encre-douce">Rien ne t'attend.</p>
             ) : (
               <ul className={`${carte} m-0 list-none p-0`}>
                 {donnees!.a_toi.map((l, i) => (
@@ -109,7 +109,7 @@ export function PourToi() {
                       aria-disabled={marquer.isPending}
                       aria-label={`Fait : ${l.title ?? phraseComplete(l)}`}
                       onClick={() => fait(l, donnees!.a_toi[i + 1] ?? donnees!.a_toi[i - 1])}
-                      className={`${bouton} relative z-10 flex-none border border-loam-900/15 bg-white text-loam-800 hover:bg-loam-100 aria-disabled:cursor-wait`}
+                      className={`${bouton} relative z-10 flex-none border border-encre/14 bg-white text-encre hover:bg-survol-liste aria-disabled:cursor-wait`}
                     >
                       Fait
                     </button>
@@ -121,7 +121,7 @@ export function PourToi() {
 
           <section aria-labelledby="t-du-nouveau" className="flex flex-col gap-3">
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <h2 id="t-du-nouveau" tabIndex={-1} className="m-0 text-xl font-black text-brand-800 focus:outline-none">
+              <h2 id="t-du-nouveau" tabIndex={-1} className="m-0 text-xl font-black text-encre focus:outline-none">
                 Du nouveau
               </h2>
               {donnees!.du_nouveau.length > 0 && (
@@ -129,14 +129,14 @@ export function PourToi() {
                   type="button"
                   aria-disabled={marquer.isPending}
                   onClick={toutVu}
-                  className={`${bouton} border border-loam-900/15 bg-white text-loam-800 hover:bg-loam-100 aria-disabled:cursor-wait`}
+                  className={`${bouton} border border-encre/14 bg-white text-encre hover:bg-survol-liste aria-disabled:cursor-wait`}
                 >
                   Tout vu
                 </button>
               )}
             </div>
             {donnees!.du_nouveau.length === 0 ? (
-              <p className="m-0 text-loam-700">Rien de neuf cette semaine.</p>
+              <p className="m-0 text-encre-douce">Rien de neuf cette semaine.</p>
             ) : (
               <ul className={`${carte} m-0 list-none p-0`}>
                 {donnees!.du_nouveau.map((l) => (
@@ -174,14 +174,14 @@ function Ligne({ l, hub, surOuvrir, children }: { l: LigneNotif; hub: string | n
     </>
   );
   return (
-    <li className="relative flex items-start gap-3 border-t border-loam-900/10 px-4 py-3 first:border-t-0">
+    <li className="relative flex items-start gap-3 border-t border-encre/10 px-4 py-3 first:border-t-0">
       <div className="min-w-0 flex-1">
-        <p className="m-0 text-[15px] leading-snug text-loam-900 [overflow-wrap:anywhere]">
+        <p className="m-0 text-[15px] leading-snug text-encre [overflow-wrap:anywhere]">
           {l.recording_id ? (
             <a
               href={ouvrirRecording(l.recording_id)}
               onClick={surOuvrir}
-              className="text-loam-900 no-underline after:absolute after:inset-0 after:content-[''] hover:underline focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-brand-600"
+              className="text-encre no-underline after:absolute after:inset-0 after:content-[''] hover:underline focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-prune"
             >
               {texte}
             </a>
@@ -189,9 +189,9 @@ function Ligne({ l, hub, surOuvrir, children }: { l: LigneNotif; hub: string | n
             texte
           )}
         </p>
-        <p className="m-0 mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-loam-600">
+        <p className="m-0 mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-texte-discret">
           {l.project && <span>{l.project}</span>}
-          {hub && <span className="rounded-full bg-loam-100 px-2 py-0.5 text-xs font-bold text-loam-700">{hub}</span>}
+          {hub && <span className="rounded-full bg-tuile-lavande px-2 py-0.5 text-xs font-bold text-encre-douce">{hub}</span>}
           <span>{ilYa(l.created_at)}</span>
           {l.count > 1 && <span>{l.count} notifications</span>}
         </p>

@@ -135,7 +135,7 @@ describe("Finances, Qui fait vivre quoi", () => {
       "/finances/pieces?category=Assurances&kind=expenses&period=ytd&pole=none&structure_id=1",
     );
     const pots = screen.getByRole("region", { name: "Les pots" });
-    expect(within(pots).getByText("−50 €")).toHaveClass("text-danger-700");
+    expect(within(pots).getByText("−50 €")).toHaveClass("text-ton-erreur");
   });
 
   it("an empty structure: no waterfall, but the pots still say what they hold", async () => {

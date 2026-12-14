@@ -9,7 +9,7 @@ import type { Annoncer } from "./FilDuRecording";
 // et « Copier le lien ». Écrits sur la même route que la page d'un élément (`GestesDeLElement`).
 
 const bouton =
-  "inline-flex min-h-11 items-center justify-center rounded-lg bg-white px-4 text-[15px] font-bold text-brand-800 ring-1 ring-inset ring-brand-300 focus-visible:outline-2 focus-visible:outline-brand-600 aria-disabled:opacity-60";
+  "inline-flex min-h-11 items-center justify-center rounded-full bg-white px-4 text-[15px] font-bold text-encre ring-1 ring-inset ring-encre/14 hover:ring-prune/40 focus-visible:outline-2 focus-visible:outline-prune aria-disabled:opacity-60";
 
 export function GestesDeLOutil({ recordingId, hubId, annoncer }: { recordingId: number; hubId: number; annoncer: Annoncer }) {
   const requete = useGestesDuRecording(recordingId, hubId);
@@ -41,7 +41,7 @@ export function GestesDeLOutil({ recordingId, hubId, annoncer }: { recordingId: 
         Copier le lien
       </button>
       {erreur && (
-        <p role="alert" className="m-0 w-full text-sm font-bold text-red-700">
+        <p role="alert" className="m-0 w-full text-sm font-bold text-alerte">
           {erreur}
         </p>
       )}

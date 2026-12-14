@@ -10,8 +10,8 @@ import { Avatar } from "../../ui/Avatar";
 // hub de la file ; c'est cette ouverture qui marque lu (le serveur le sait), la ligne part à la relecture.
 // La file est celle de CHAQUE hub allumé (l'écran mêle tous mes hubs) ; `nomDuHub` ne répond que si j'en ai plusieurs.
 
-const focus = "focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand-600";
-const ligne = `flex min-h-11 items-start gap-3 px-4 py-3 no-underline hover:bg-loam-50 ${focus}`;
+const focus = "focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-prune";
+const ligne = `flex min-h-11 items-start gap-3 px-4 py-3 no-underline hover:bg-survol-liste ${focus}`;
 
 export function ALire({ hubs, nomDuHub }: { hubs: { id: number; name: string }[]; nomDuHub: (id: number) => string | null }) {
   return (
@@ -30,13 +30,13 @@ function ALireDuHub({ hubId, hub }: { hubId: number; hub: string | null }) {
   const titre = `t-a-lire-${hubId}`;
   return (
     <section aria-labelledby={titre} data-testid="home-a-lire" data-hub={hubId} className="flex flex-col gap-3">
-      <h2 id={titre} className="m-0 flex items-center gap-2 text-xl font-black text-brand-800">
+      <h2 id={titre} className="m-0 flex items-center gap-2 text-xl font-black text-encre">
         À lire
-        <span className="text-sm font-normal text-loam-600">
+        <span className="text-sm font-normal text-texte-discret">
           ({file.total}){hub ? ` · ${hub}` : ""}
         </span>
       </h2>
-      <ul className="m-0 flex list-none flex-col divide-y divide-loam-200/60 overflow-hidden rounded-xl border border-loam-200/70 bg-white p-0">
+      <ul className="m-0 flex list-none flex-col divide-y divide-encre/10 overflow-hidden rounded-xl border border-encre/10 bg-white p-0">
         {file.conversations.map((c) => (
           <li key={`c-${c.id}`}>
             <Conversation c={c} hubId={hubId} />
@@ -44,7 +44,7 @@ function ALireDuHub({ hubId, hub }: { hubId: number; hub: string | null }) {
         ))}
         {file.conversations_autres > 0 && (
           <li>
-            <Link to={`/messagerie?hub=${hubId}`} data-testid="a-lire-pings-autres" className={`flex min-h-11 items-center px-4 py-2.5 text-sm font-bold text-brand-700 hover:bg-loam-50 hover:text-brand-800 ${focus}`}>
+            <Link to={`/messagerie?hub=${hubId}`} data-testid="a-lire-pings-autres" className={`flex min-h-11 items-center px-4 py-2.5 text-sm font-bold text-prune hover:bg-survol-liste hover:text-encre ${focus}`}>
               {file.conversations_autres === 1 ? "et 1 autre conversation" : `et ${file.conversations_autres} autres conversations`}
             </Link>
           </li>
@@ -55,7 +55,7 @@ function ALireDuHub({ hubId, hub }: { hubId: number; hub: string | null }) {
           </li>
         ))}
         {file.salons_autres > 0 && (
-          <li data-testid="a-lire-salons-autres" className="px-4 py-2.5 text-sm text-loam-600">
+          <li data-testid="a-lire-salons-autres" className="px-4 py-2.5 text-sm text-texte-discret">
             {file.salons_autres === 1 ? "et 1 autre salon" : `et ${file.salons_autres} autres salons`}
           </li>
         )}
@@ -69,7 +69,7 @@ function Boule({ n, quoi }: { n: number; quoi: string }) {
     <span
       aria-hidden="true"
       data-testid={`a-lire-${quoi}-ball`}
-      className="absolute -right-1.5 -top-1.5 inline-flex min-w-5 items-center justify-center rounded-full bg-humus-400 px-1 text-xs font-bold leading-5 text-loam-900"
+      className="absolute -right-1.5 -top-1.5 inline-flex min-w-5 items-center justify-center rounded-full bg-point-miel px-1 text-xs font-bold leading-5 text-encre"
     >
       {n > 99 ? "99+" : n}
     </span>
@@ -78,8 +78,8 @@ function Boule({ n, quoi }: { n: number; quoi: string }) {
 
 function Resume({ auteur, extrait }: { auteur: string | null; extrait: string | null }) {
   return (
-    <p className="m-0 mt-0.5 truncate text-sm text-loam-600">
-      {auteur && <span className="font-medium text-loam-700">{auteur}</span>}
+    <p className="m-0 mt-0.5 truncate text-sm text-texte-discret">
+      {auteur && <span className="font-medium text-encre-douce">{auteur}</span>}
       {auteur && " · "}
       {extrait || "a partagé un fichier"}
     </p>
@@ -100,8 +100,8 @@ function Conversation({ c, hubId }: { c: ConversationALire; hubId: number }) {
       </span>
       <span className="min-w-0 flex-1">
         <span className="flex items-baseline gap-2">
-          <span className="min-w-0 truncate text-sm font-bold text-loam-900">{c.nom}</span>
-          <span className="ml-auto flex-none text-xs text-loam-600">{ilYa(c.at)}</span>
+          <span className="min-w-0 truncate text-sm font-bold text-encre">{c.nom}</span>
+          <span className="ml-auto flex-none text-xs text-texte-discret">{ilYa(c.at)}</span>
         </span>
         <Resume auteur={c.auteur} extrait={c.extrait} />
         <span className="sr-only"> ({c.non_lus === 1 ? "1 nouveau message" : `${c.non_lus} nouveaux messages`})</span>
@@ -119,12 +119,12 @@ function Salon({ s, hubId }: { s: SalonALire; hubId: number }) {
       </span>
       <span className="min-w-0 flex-1">
         <span className="flex items-baseline gap-2">
-          <span className="min-w-0 truncate text-sm font-bold text-loam-900">{s.projet.name}</span>
-          <span className="flex-none text-xs text-loam-600">Chat</span>
-          <span className="flex-none text-xs font-semibold text-loam-700" data-testid="a-lire-campfire-count">
+          <span className="min-w-0 truncate text-sm font-bold text-encre">{s.projet.name}</span>
+          <span className="flex-none text-xs text-texte-discret">Chat</span>
+          <span className="flex-none text-xs font-semibold text-encre-douce" data-testid="a-lire-campfire-count">
             {s.non_lus === 1 ? "1 nouveau" : `${s.non_lus} nouveaux`}
           </span>
-          <span className="ml-auto flex-none text-xs text-loam-600">{ilYa(s.at)}</span>
+          <span className="ml-auto flex-none text-xs text-texte-discret">{ilYa(s.at)}</span>
         </span>
         <Resume auteur={s.auteur} extrait={s.extrait} />
       </span>

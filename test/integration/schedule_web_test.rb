@@ -20,9 +20,9 @@ class ScheduleWebTest < ActionDispatch::IntegrationTest
            params: { schedule_entry: { title: "Atelier taille", starts_at: "2026-07-01T10:00", all_day: "0", location: "Verger" } }
     end
     # Le calendrier de projet n'est plus un écran (2026-10-29) : on retombe sur
-    # le calendrier du hub, filtré sur le projet, au mois de l'événement.
+    # le calendrier du hub, filtré sur le projet, à la semaine de l'événement.
     follow_redirect!
-    assert_redirected_to "/app/agenda?date=2026-07-01&projets=#{@project.id}&vue=mois"
+    assert_redirected_to "/app/agenda?date=2026-07-01&projets=#{@project.id}"
     # L'événement est bien sur le calendrier du hub (page v1, gardée sur `?ancienne=1`).
     get calendar_path(project_ids: [ @project.id ], month: "2026-07", ancienne: 1)
     assert_match "Atelier taille", response.body

@@ -21,11 +21,11 @@ import { useRefocus, type Feedback } from "./Common";
 // the project (#226), and « Annuler l'événement… » / « Rétablir l'événement »
 // (v1 `_cancel_gesture`, the rights of Modifier, never on a series parent).
 
-const lien = `inline-flex min-h-11 items-center font-bold text-brand-700 underline ${focus}`;
-const secondaire = `${bouton} border border-loam-900/15 bg-white text-loam-800 aria-disabled:opacity-60`;
-const champ = `min-h-11 w-full min-w-0 rounded-lg border border-loam-400 bg-white px-3 text-[15px] text-loam-900 placeholder:text-loam-500 ${focus}`;
+const lien = `inline-flex min-h-11 items-center font-bold text-prune underline ${focus}`;
+const secondaire = `${bouton} border border-encre/14 bg-white text-encre aria-disabled:opacity-60`;
+const champ = `min-h-11 w-full min-w-0 rounded-lg border border-filet-champ bg-white px-3 text-[15px] text-encre placeholder:text-texte-discret ${focus}`;
 
-const TEINTE: Record<string, string> = { synced: "text-feuille-700", failed: "text-danger-700", pending: "text-loam-600" };
+const TEINTE: Record<string, string> = { synced: "text-ton-succes", failed: "text-ton-erreur", pending: "text-texte-discret" };
 
 export function EventExtras({ m, feedback }: { m: MeetingPage; feedback: Feedback }) {
   const e = m.event;
@@ -41,10 +41,10 @@ export function EventExtras({ m, feedback }: { m: MeetingPage; feedback: Feedbac
         </a>
         {google && (
           <span className={`text-sm ${TEINTE[google.state] ?? TEINTE.pending}`} data-testid="event-google-sync">
-            <span className="font-bold text-loam-800">Google Agenda : </span>
+            <span className="font-bold text-encre">Google Agenda : </span>
             {google.label}
             {google.state === "failed" && (
-              <span className="text-loam-600">
+              <span className="text-texte-discret">
                 {" "}
                 {e.can_resync_google ? "Utilise « Renvoyer vers Google Agenda » pour réessayer." : "Un organisateur peut le renvoyer vers Google Agenda."}
               </span>
@@ -73,7 +73,7 @@ export function EventLogistics({ m }: { m: MeetingPage }) {
   if (!l) return null;
   return (
     <section aria-labelledby="event-logistics-title" className="flex flex-col gap-3">
-      <h2 id="event-logistics-title" className="m-0 text-xl font-extrabold text-loam-800">
+      <h2 id="event-logistics-title" className="m-0 text-xl font-extrabold text-encre">
         Logistique
       </h2>
       <dl className="m-0 grid gap-x-6 gap-y-3 sm:grid-cols-[max-content_1fr]" data-testid="event-logistics">
@@ -106,8 +106,8 @@ export function EventLogistics({ m }: { m: MeetingPage }) {
 function Fait({ label, children }: { label: string; children: ReactNode }) {
   return (
     <>
-      <dt className="font-bold text-loam-800">{label}</dt>
-      <dd className="m-0 min-w-0 break-words text-loam-800 [overflow-wrap:anywhere]">{children}</dd>
+      <dt className="font-bold text-encre">{label}</dt>
+      <dd className="m-0 min-w-0 break-words text-encre [overflow-wrap:anywhere]">{children}</dd>
     </>
   );
 }
@@ -119,14 +119,14 @@ function PageDeLEvenement({ m, feedback }: { m: MeetingPage; feedback: Feedback 
   if (e.page) {
     return (
       <div data-testid="event-page">
-        <p className="m-0 flex flex-wrap items-center gap-x-2 text-loam-800">
+        <p className="m-0 flex flex-wrap items-center gap-x-2 text-encre">
           <span className="font-bold">Page de l'événement :</span>{" "}
           <Link to={e.page.url.replace(/^\/app/, "")} className={`${lien} [overflow-wrap:anywhere]`} data-testid="event-page-open">
             {e.page.title}
           </Link>
         </p>
         {e.page.excerpt && (
-          <p className="m-0 text-sm text-loam-600 [overflow-wrap:anywhere]" data-testid="event-page-excerpt">
+          <p className="m-0 text-sm text-texte-discret [overflow-wrap:anywhere]" data-testid="event-page-excerpt">
             {e.page.excerpt}
           </p>
         )}
@@ -186,9 +186,9 @@ function Inscriptions({ m, feedback }: { m: MeetingPage; feedback: Feedback }) {
     );
   }
   return (
-    <div className="flex flex-wrap items-center gap-x-4 gap-y-1 rounded-xl bg-loam-50 px-4 py-2" data-testid="event-registrations">
-      <span className="font-bold text-loam-800">Inscriptions publiques</span>
-      <span className="text-sm text-loam-700">
+    <div className="flex flex-wrap items-center gap-x-4 gap-y-1 rounded-xl bg-fond-vide px-4 py-2" data-testid="event-registrations">
+      <span className="font-bold text-encre">Inscriptions publiques</span>
+      <span className="text-sm text-encre-douce">
         {r.status_label} · {r.count === 0 ? "aucune inscription" : r.count === 1 ? "1 inscription" : `${r.count} inscriptions`}
       </span>
       <Link to={r.url.replace(/^\/app/, "")} className={lien} data-testid="event-registrations-link">
@@ -280,7 +280,7 @@ function Gestes({ m, feedback }: { m: MeetingPage; feedback: Feedback }) {
         <form
           id={`${ident}-annuler`}
           aria-labelledby={`${ident}-annuler-titre`}
-          className="flex max-w-md flex-col gap-3 rounded-xl border border-loam-200 bg-loam-50/80 p-4"
+          className="flex max-w-md flex-col gap-3 rounded-xl border border-encre/10 bg-fond-vide/80 p-4"
           data-testid="event-cancel-form"
           onKeyDown={(k) => {
             if (k.key === "Escape") {
@@ -303,14 +303,14 @@ function Gestes({ m, feedback }: { m: MeetingPage; feedback: Feedback }) {
             });
           }}
         >
-          <h3 id={`${ident}-annuler-titre`} className="m-0 text-base font-extrabold text-loam-900">
+          <h3 id={`${ident}-annuler-titre`} className="m-0 text-base font-extrabold text-encre">
             Annuler cet événement ?
           </h3>
-          <p className="m-0 text-sm text-loam-700">
+          <p className="m-0 text-sm text-encre-douce">
             L'événement reste au calendrier, barré. Les rappels se taisent, les participants et les organisateurs sont prévenus. On peut le rétablir à tout moment.
           </p>
           <label className="flex flex-col gap-1">
-            <span className="text-sm font-bold text-loam-800">Motif (facultatif)</span>
+            <span className="text-sm font-bold text-encre">Motif (facultatif)</span>
             <input
               ref={champMotif}
               value={motif}
@@ -323,10 +323,10 @@ function Gestes({ m, feedback }: { m: MeetingPage; feedback: Feedback }) {
             />
           </label>
           <div className="flex flex-wrap gap-2">
-            <button type="submit" aria-disabled={occupe || undefined} className={`${bouton} bg-brand-800 text-white aria-disabled:opacity-60`} data-testid="event-cancel-confirm">
+            <button type="submit" aria-disabled={occupe || undefined} className={`${bouton} bg-encre text-white aria-disabled:opacity-60`} data-testid="event-cancel-confirm">
               {annuler.isPending ? "Annulation…" : "Oui, annuler l'événement"}
             </button>
-            <button type="button" onClick={() => fermer("event-cancel-open")} className={`${bouton} border border-loam-900/20 text-loam-900`}>
+            <button type="button" onClick={() => fermer("event-cancel-open")} className={`${bouton} border border-encre/20 text-encre`}>
               Non, le garder
             </button>
           </div>

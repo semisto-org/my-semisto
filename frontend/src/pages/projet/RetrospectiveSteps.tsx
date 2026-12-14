@@ -12,7 +12,7 @@ import { champ, TextField, type Autosave } from "./retroFields";
 // written; the notes go through POST /recordings, DELETE /recordings/:id and
 // PATCH /recordings/:id (`voted`).
 
-const secondaire = `${bouton} border-2 border-brand-600 bg-white text-brand-700 aria-disabled:cursor-wait aria-disabled:opacity-70`;
+const secondaire = `${bouton} border-2 border-prune bg-white text-prune aria-disabled:cursor-wait aria-disabled:opacity-70`;
 const sous = "m-0 text-base font-extrabold";
 
 type StepProps = { data: RetrospectivePage; autosave: Autosave; feedback: Feedback };
@@ -25,8 +25,8 @@ function refusal(e: unknown, fallback: string) {
 
 function Intro({ children, minutes }: { children: string; minutes: number }) {
   return (
-    <p className="m-0 max-w-3xl text-loam-700">
-      <span className="mr-2 inline-block rounded-full bg-loam-100 px-2 py-0.5 text-sm font-semibold text-loam-700">{minutes} min</span>
+    <p className="m-0 max-w-3xl text-encre-douce">
+      <span className="mr-2 inline-block rounded-full bg-tuile-lavande px-2 py-0.5 text-sm font-semibold text-encre-douce">{minutes} min</span>
       {children}
     </p>
   );
@@ -35,8 +35,8 @@ function Intro({ children, minutes }: { children: string; minutes: number }) {
 // ── A column of sticky notes ──────────────────────────────────────────────────
 
 const TINTS: Record<string, string> = {
-  high: "border-feuille-200 bg-feuille-100",
-  low: "border-danger-100 bg-danger-50",
+  high: "border-ton-succes/20 bg-tuile-pousse",
+  low: "border-alerte/20 bg-tuile-rose",
 };
 
 function Column({ data, kind, label, tone, feedback, vote }: { data: RetrospectivePage; kind: string; label: string; tone: string; feedback: Feedback; vote?: boolean }) {
@@ -112,18 +112,18 @@ function Column({ data, kind, label, tone, feedback, vote }: { data: Retrospecti
   };
 
   return (
-    <section aria-labelledby={`${field}-heading`} className="flex min-w-0 flex-col gap-2 rounded-lg bg-loam-50 p-3" data-testid={`retro-column-${kind}`}>
+    <section aria-labelledby={`${field}-heading`} className="flex min-w-0 flex-col gap-2 rounded-lg bg-fond-vide p-3" data-testid={`retro-column-${kind}`}>
       <h3 id={`${field}-heading`} className={`${sous} ${tone}`}>
         {label}
       </h3>
       {notes.length === 0 ? (
-        <p className="m-0 text-sm text-loam-600">Aucun post-it.</p>
+        <p className="m-0 text-sm text-texte-discret">Aucun post-it.</p>
       ) : (
         <ul className="m-0 flex list-none flex-col gap-2 p-0">
           {notes.map((n) => (
             <li key={n.id} id={`retro_note_${n.id}`} className={`scroll-mt-4 flex min-w-0 flex-col gap-1 rounded-md border px-3 py-2 shadow-sm ${TINTS[kind] ?? "border-alerte-bg bg-alerte-bg"}`} data-testid="retro-note">
-              <p className="m-0 whitespace-pre-line text-[15px] text-loam-900 [overflow-wrap:anywhere]">{n.text}</p>
-              <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-sm text-loam-700">
+              <p className="m-0 whitespace-pre-line text-[15px] text-encre [overflow-wrap:anywhere]">{n.text}</p>
+              <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-sm text-encre-douce">
                 <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">{n.author ?? "Quelqu'un"}</span>
                 {vote &&
                   (writable ? (
@@ -134,7 +134,7 @@ function Column({ data, kind, label, tone, feedback, vote }: { data: Retrospecti
                       aria-disabled={voting.isPending || (!n.voted && r.votes_left <= 0) || undefined}
                       onClick={() => toggle(n)}
                       className={`inline-flex min-h-11 min-w-11 items-center justify-center gap-1 rounded-full px-3 font-semibold ${focus} ${
-                        n.voted ? "bg-brand-600 text-white" : "bg-white text-loam-800 ring-1 ring-inset ring-loam-300"
+                        n.voted ? "bg-encre text-white" : "bg-white text-encre ring-1 ring-inset ring-encre/14"
                       } aria-disabled:opacity-60`}
                     >
                       <span aria-hidden="true">●</span> {n.votes_count}{" "}
@@ -144,7 +144,7 @@ function Column({ data, kind, label, tone, feedback, vote }: { data: Retrospecti
                     </button>
                   ) : (
                     n.votes_count > 0 && (
-                      <span className="font-semibold text-loam-800">
+                      <span className="font-semibold text-encre">
                         {n.votes_count} vote{n.votes_count > 1 ? "s" : ""}
                       </span>
                     )
@@ -155,7 +155,7 @@ function Column({ data, kind, label, tone, feedback, vote }: { data: Retrospecti
                     aria-label={`Retirer le post-it « ${n.text} »`}
                     aria-disabled={trash.isPending || undefined}
                     onClick={() => remove(n)}
-                    className={`inline-flex h-11 w-11 items-center justify-center rounded-full text-loam-600 hover:bg-white/70 hover:text-loam-900 ${focus}`}
+                    className={`inline-flex h-11 w-11 items-center justify-center rounded-full text-texte-discret hover:bg-white/70 hover:text-encre ${focus}`}
                   >
                     <svg aria-hidden="true" viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2">
                       <path d="M6 6l12 12M18 6 6 18" />
@@ -192,7 +192,7 @@ function Column({ data, kind, label, tone, feedback, vote }: { data: Retrospecti
             </button>
           </div>
           {empty > 0 && (
-            <p key={empty} id={`${field}-error`} role="alert" className="m-0 text-sm font-bold text-danger-700">
+            <p key={empty} id={`${field}-error`} role="alert" className="m-0 text-sm font-bold text-alerte">
               Écris le post-it avant de le coller.
             </p>
           )}
@@ -211,7 +211,7 @@ export function Timeline({ data, autosave, feedback }: StepProps) {
   return (
     <>
       <Intro minutes={20}>On reconstitue le projet de la première prise de contact à la remise, pour que tout le monde reparte des mêmes faits.</Intro>
-      <ol className="m-0 max-w-3xl list-decimal pl-5 text-[15px] text-loam-700">
+      <ol className="m-0 max-w-3xl list-decimal pl-5 text-[15px] text-encre-douce">
         <li>
           Tracer une ligne du temps avec les grandes phases : premier contact, visite de terrain, analyse du site, esquisse, présentation client, design
           final, remise.
@@ -220,8 +220,8 @@ export function Timeline({ data, autosave, feedback }: StepProps) {
         <li>Tour de table (15 min) : chacun·e commente ses post-its en une phrase. On repère les moments où plusieurs post-its rouges se regroupent.</li>
       </ol>
       <div className="grid min-w-0 gap-4 md:grid-cols-2">
-        <Column data={data} kind="high" label="Moments forts" tone="text-feuille-800" feedback={feedback} />
-        <Column data={data} kind="low" label="Moments difficiles" tone="text-danger-700" feedback={feedback} />
+        <Column data={data} kind="high" label="Moments forts" tone="text-ton-succes" feedback={feedback} />
+        <Column data={data} kind="low" label="Moments difficiles" tone="text-ton-attention" feedback={feedback} />
       </div>
       <div className="grid min-w-0 gap-3 md:grid-cols-2">
         <TextField id="retro-key-moments" label="Les 2 ou 3 moments clés du projet" value={r.key_moments} rows={4} field={(v) => ({ key_moments: v })} autosave={autosave} />
@@ -256,8 +256,8 @@ export function Aar({ data, autosave }: Omit<StepProps, "feedback">) {
       </Intro>
       <div className="flex min-w-0 flex-col gap-4" data-testid="retro-aar">
         {AXES.map(([axis, label]) => (
-          <fieldset key={axis} className="m-0 grid min-w-0 gap-3 border-0 border-b border-loam-100 p-0 pb-4 sm:grid-cols-2 xl:grid-cols-4">
-            <legend className="mb-2 p-0 text-base font-extrabold text-loam-800 [overflow-wrap:anywhere]">{label}</legend>
+          <fieldset key={axis} className="m-0 grid min-w-0 gap-3 border-0 border-b border-encre/7 p-0 pb-4 sm:grid-cols-2 xl:grid-cols-4">
+            <legend className="mb-2 p-0 text-base font-extrabold text-encre [overflow-wrap:anywhere]">{label}</legend>
             {AAR_COLUMNS.map(([col, question]) => (
               <TextField
                 key={col}
@@ -273,8 +273,8 @@ export function Aar({ data, autosave }: Omit<StepProps, "feedback">) {
           </fieldset>
         ))}
       </div>
-      <h3 className={`${sous} text-loam-800`}>Questions pour creuser</h3>
-      <ul className="m-0 list-disc pl-5 text-[15px] text-loam-700">
+      <h3 className={`${sous} text-encre`}>Questions pour creuser</h3>
+      <ul className="m-0 list-disc pl-5 text-[15px] text-encre-douce">
         <li>Qu'est-ce qu'on a sous-estimé dès le devis ?</li>
         <li>À quel moment aurait-on pu voir le problème venir ?</li>
         <li>Qu'est-ce que le client a compris différemment de nous ?</li>
@@ -301,18 +301,18 @@ export function Kiss({ data, feedback }: Omit<StepProps, "autosave">) {
         discute (20 min).
       </Intro>
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="m-0 text-sm text-loam-700">
+        <p className="m-0 text-sm text-encre-douce">
           Astuce : chaque piste commence par un verbe (« Faire valider la palette végétale avant le design final ») pour être directement actionnable.
         </p>
         {data.project.writable && (
-          <p className="m-0 rounded-full bg-brand-50 px-3 py-1 text-sm font-semibold text-brand-700" data-testid="retro-votes-left">
+          <p className="m-0 rounded-full bg-tuile-lavande px-3 py-1 text-sm font-semibold text-prune" data-testid="retro-votes-left">
             {votesLeft(r.votes_left)}
           </p>
         )}
       </div>
       <div className="grid min-w-0 gap-3 md:grid-cols-2 xl:grid-cols-4">
         {KISS.map(([kind, label]) => (
-          <Column key={kind} data={data} kind={kind} label={label} tone="text-loam-800" feedback={feedback} vote />
+          <Column key={kind} data={data} kind={kind} label={label} tone="text-encre" feedback={feedback} vote />
         ))}
       </div>
     </>

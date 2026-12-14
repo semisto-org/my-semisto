@@ -216,7 +216,7 @@ function FormulaireNouveau({ projetId, retour, composeur }: { projetId: number; 
 
       <div className="flex flex-col gap-3">
         <div className="flex flex-wrap items-center gap-3">
-          <button type="submit" aria-disabled={occupe || undefined} className={`${bouton} bg-brand-600 text-white aria-disabled:opacity-60`}>
+          <button type="submit" aria-disabled={occupe || undefined} className={`${bouton} bg-encre text-white aria-disabled:opacity-60`}>
             {enCours === "publish" ? "Publication…" : "Publier"}
           </button>
           <button type="button" onClick={() => envoyer("draft")} aria-disabled={occupe || undefined} className={boutonSecondaire}>
@@ -239,7 +239,7 @@ function FormulaireNouveau({ projetId, retour, composeur }: { projetId: number; 
           programmer={() => envoyer("schedule")}
         />
         {alerte && (
-          <p key={nAlerte} role="alert" className="m-0 text-sm font-bold text-red-700">
+          <p key={nAlerte} role="alert" className="m-0 text-sm font-bold text-alerte">
             {alerte}
           </p>
         )}
@@ -275,9 +275,9 @@ export function ModifierDocument() {
           {d.edit ? (
             <FormulaireModifier projetId={projetId} documentId={docId} donnees={d} edit={d.edit} />
           ) : (
-            <p className="m-0 text-loam-700">
+            <p className="m-0 text-encre-douce">
               Tu lis ce projet sans pouvoir y écrire.{" "}
-              <Link to={pageDuDocument} className={`font-bold text-brand-700 underline ${focus}`}>
+              <Link to={pageDuDocument} className={`font-bold text-prune underline ${focus}`}>
                 Revenir au document
               </Link>
             </p>
@@ -359,13 +359,13 @@ function FormulaireModifier({
       {edit.body_editable ? (
         <Corps ids={ids} editeur={editeur} initial={initial} libelle="Document" televerser={(f) => envoyerFichier(f, { hubId: donnees.projet.hub_id })} />
       ) : (
-        <div className="flex flex-col gap-1 rounded-xl border border-loam-200 bg-loam-50 px-4 py-3 text-sm text-loam-700">
+        <div className="flex flex-col gap-1 rounded-xl border border-encre/10 bg-fond-vide px-4 py-3 text-sm text-encre-douce">
           <p className="m-0">Ce document porte un élément que cet éditeur ne sait pas garder (une vidéo ou un cadre intégré) : son texte reste tel quel, le titre se modifie quand même.</p>
         </div>
       )}
       <ChampNoteVocale etat={noteVocale} existante={donnees.document.note_vocale} genre="document" />
       <div className="flex flex-wrap items-center gap-3">
-        <button type="submit" aria-disabled={occupe || undefined} className={`${bouton} bg-brand-600 text-white aria-disabled:opacity-60`}>
+        <button type="submit" aria-disabled={occupe || undefined} className={`${bouton} bg-encre text-white aria-disabled:opacity-60`}>
           {occupe ? "Enregistrement…" : "Enregistrer"}
         </button>
         <Link to={pageDuDocument} className={lienDiscret}>
@@ -373,7 +373,7 @@ function FormulaireModifier({
         </Link>
       </div>
       {alerte && (
-        <p key={nAlerte} role="alert" className="m-0 text-sm font-bold text-red-700">
+        <p key={nAlerte} role="alert" className="m-0 text-sm font-bold text-alerte">
           {alerte}
         </p>
       )}

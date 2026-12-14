@@ -21,6 +21,7 @@ declare module "*/vendor/javascript/leaflet.js" {
     clearLayers(): this;
   }
   export interface Map {
+    attributionControl: { setPrefix(prefix: string | false): unknown };
     setView(center: LatLngTuple, zoom: number): this;
     fitBounds(bounds: LatLngBounds, options?: { padding?: [number, number]; maxZoom?: number }): this;
     panTo(center: LatLngTuple): this;
@@ -32,7 +33,11 @@ declare module "*/vendor/javascript/leaflet.js" {
     off(event: string, fn: () => void): this;
     remove(): this;
   }
-  export function map(el: HTMLElement, options?: { zoomControl?: boolean; scrollWheelZoom?: boolean }): Map;
+  export function map(
+    el: HTMLElement,
+    options?: { zoomControl?: boolean; scrollWheelZoom?: boolean; dragging?: boolean; touchZoom?: boolean; doubleClickZoom?: boolean },
+  ): Map;
+  export const Browser: { mobile: boolean; touch: boolean };
   export function tileLayer(url: string, options?: { attribution?: string; maxZoom?: number }): Layer;
   export function layerGroup(): LayerGroup;
   export function divIcon(options: { className?: string; html?: string; iconSize?: [number, number]; iconAnchor?: [number, number] }): unknown;

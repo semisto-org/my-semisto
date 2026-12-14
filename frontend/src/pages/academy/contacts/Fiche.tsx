@@ -27,7 +27,7 @@ export const dateEtHeure = (iso: string) => {
 const jourCourt = (iso: string) =>
   new Intl.DateTimeFormat("fr-BE", { day: "numeric", month: "short", timeZone: "UTC" }).format(new Date(`${iso}T00:00:00Z`));
 
-const titreSection = "m-0 text-sm font-semibold uppercase tracking-wide text-loam-600";
+const titreSection = "m-0 text-sm font-semibold uppercase tracking-wide text-texte-discret";
 
 export function Fiche() {
   const { id } = useParams();
@@ -58,13 +58,13 @@ export function Fiche() {
       ) : introuvable ? (
         <Message titre="Contact introuvable">Ce contact n'est pas dans l'Annuaire de l'Academy de ce hub.</Message>
       ) : requete.isPending ? (
-        <p role="status" className="m-0 text-loam-600">
+        <p role="status" className="m-0 text-texte-discret">
           Chargement de la fiche…
         </p>
       ) : requete.isError && !donnees ? (
         <div role="alert" className="flex flex-wrap items-center gap-3">
           <p className="m-0">Impossible de charger la fiche.</p>
-          <button type="button" onClick={() => void requete.refetch()} className={`${bouton} bg-brand-600 text-white`}>
+          <button type="button" onClick={() => void requete.refetch()} className={`${bouton} bg-encre text-white`}>
             Réessayer
           </button>
         </div>
@@ -85,12 +85,12 @@ function Contenu({ d, titre }: { d: FicheContact; titre: React.RefObject<HTMLHea
         <div className="flex min-w-0 items-center gap-4">
           <span
             aria-hidden="true"
-            className={`flex h-14 w-14 flex-none items-center justify-center rounded-2xl text-lg font-bold text-white ${c.organisation ? "bg-humus-600" : "bg-brand-600"}`}
+            className={`flex h-14 w-14 flex-none items-center justify-center rounded-2xl text-lg font-bold text-white ${c.organisation ? "bg-prune" : "bg-encre"}`}
           >
             {c.initiales}
           </span>
           <div className="min-w-0">
-            <p className="m-0 text-xs font-semibold uppercase tracking-[0.13em] text-loam-600">{c.organisation ? "Organisation" : "Personne"}</p>
+            <p className="m-0 text-xs font-semibold uppercase tracking-[0.13em] text-texte-discret">{c.organisation ? "Organisation" : "Personne"}</p>
             <h1
               ref={titre}
               tabIndex={-1}
@@ -101,7 +101,7 @@ function Contenu({ d, titre }: { d: FicheContact; titre: React.RefObject<HTMLHea
             </h1>
           </div>
         </div>
-        <Lien url={c.modifier_url} className={`${bouton} border border-loam-900/20 text-loam-900`}>
+        <Lien url={c.modifier_url} className={`${bouton} border border-encre/20 text-encre`}>
           Modifier
         </Lien>
       </header>
@@ -117,13 +117,13 @@ function Contenu({ d, titre }: { d: FicheContact; titre: React.RefObject<HTMLHea
 function Champ({ terme, children, testId }: { terme: string; children: ReactNode; testId?: string }) {
   return (
     <div data-testid={testId} className="min-w-0">
-      <dt className="text-loam-600">{terme}</dt>
+      <dt className="text-texte-discret">{terme}</dt>
       <dd className="m-0 [overflow-wrap:anywhere]">{children}</dd>
     </div>
   );
 }
 
-const lienTexte = `inline-flex min-h-11 items-center text-brand-700 underline underline-offset-2 ${focus}`;
+const lienTexte = `inline-flex min-h-11 items-center text-prune underline underline-offset-2 ${focus}`;
 
 function Identite({ d }: { d: FicheContact }) {
   const c = d.contact;
@@ -172,7 +172,7 @@ function Identite({ d }: { d: FicheContact }) {
       {c.etiquettes.length > 0 && (
         <ul aria-label="Étiquettes" className="m-0 flex list-none flex-wrap gap-1.5 p-0">
           {c.etiquettes.map((e) => (
-            <li key={e} className="rounded-full bg-loam-100 px-2.5 py-0.5 text-xs text-loam-800">
+            <li key={e} className="rounded-full bg-tuile-lavande px-2.5 py-0.5 text-xs text-encre">
               {e}
             </li>
           ))}
@@ -221,10 +221,10 @@ export function Historique({ h }: { h: FicheContact["historique"] }) {
       </h2>
       {h.suivies.length > 0 && (
         <>
-          <h3 className="m-0 text-sm font-semibold text-loam-800">
-            Sessions suivies <span className="font-normal text-loam-600">{h.suivies.length}</span>
+          <h3 className="m-0 text-sm font-semibold text-encre">
+            Sessions suivies <span className="font-normal text-texte-discret">{h.suivies.length}</span>
           </h3>
-          <ul className={`${carte} m-0 list-none divide-y divide-loam-900/5 overflow-hidden p-0`}>
+          <ul className={`${carte} m-0 list-none divide-y divide-encre/7 overflow-hidden p-0`}>
             {h.suivies.map((s) => (
               <Suivie key={s.session.id} s={s} />
             ))}
@@ -233,16 +233,16 @@ export function Historique({ h }: { h: FicheContact["historique"] }) {
       )}
       {h.animees.length > 0 && (
         <>
-          <h3 className="m-0 mt-2 text-sm font-semibold text-loam-800">
-            Sessions animées <span className="font-normal text-loam-600">{h.animees.length}</span>
+          <h3 className="m-0 mt-2 text-sm font-semibold text-encre">
+            Sessions animées <span className="font-normal text-texte-discret">{h.animees.length}</span>
           </h3>
-          <ul className={`${carte} m-0 list-none divide-y divide-loam-900/5 overflow-hidden p-0`}>
+          <ul className={`${carte} m-0 list-none divide-y divide-encre/7 overflow-hidden p-0`}>
             {h.animees.map((s) => (
               <li key={s.id} className="flex flex-wrap items-center justify-between gap-x-4 px-4 py-1 text-sm" data-testid="animee">
-                <Lien url={s.url} className={`inline-flex min-h-11 min-w-11 items-center font-medium text-loam-900 no-underline hover:underline ${focus}`}>
+                <Lien url={s.url} className={`inline-flex min-h-11 min-w-11 items-center font-medium text-encre no-underline hover:underline ${focus}`}>
                   {s.nom}
                 </Lien>
-                <span className="text-xs text-loam-600">{plageCourte(s.du, s.au) ?? "date à fixer"}</span>
+                <span className="text-xs text-texte-discret">{plageCourte(s.du, s.au) ?? "date à fixer"}</span>
               </li>
             ))}
           </ul>
@@ -253,10 +253,10 @@ export function Historique({ h }: { h: FicheContact["historique"] }) {
 }
 
 const PASTILLE: Record<string, string> = {
-  paid: "bg-success-50 text-success-700 ring-success-100",
-  overdue: "bg-danger-50 text-danger-700 ring-danger-100",
-  partial: "bg-humus-50 text-humus-700 ring-humus-200",
-  upcoming: "bg-loam-50 text-loam-700 ring-loam-200",
+  paid: "bg-tuile-pousse text-ton-succes ring-ton-succes/20",
+  overdue: "bg-tuile-rose text-ton-erreur ring-ton-erreur/15",
+  partial: "bg-tuile-ble text-ton-attention ring-ton-attention/20",
+  upcoming: "bg-fond-vide text-encre-douce ring-encre/10",
 };
 
 function Suivie({ s }: { s: SessionSuivie }) {
@@ -266,18 +266,18 @@ function Suivie({ s }: { s: SessionSuivie }) {
     <li className="px-4 py-2 text-sm" data-testid="suivie">
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
         <span className="min-w-0">
-          <Lien url={s.session.url} className={`inline-flex min-h-11 min-w-11 items-center font-medium text-loam-900 no-underline hover:underline ${focus}`}>
+          <Lien url={s.session.url} className={`inline-flex min-h-11 min-w-11 items-center font-medium text-encre no-underline hover:underline ${focus}`}>
             {s.session.nom}
           </Lien>
-          <span className="-mt-2 block text-xs text-loam-600">{details.join(" · ")}</span>
+          <span className="-mt-2 block text-xs text-texte-discret">{details.join(" · ")}</span>
         </span>
         <span className="flex-none text-right text-xs tabular-nums">
-          <span className="block text-loam-700">Payé {euros(s.paye_cents)}</span>
-          {s.reste_cents > 0 && <span className="block font-semibold text-humus-700">Reste {euros(s.reste_cents)}</span>}
+          <span className="block text-encre-douce">Payé {euros(s.paye_cents)}</span>
+          {s.reste_cents > 0 && <span className="block font-semibold text-ton-attention">Reste {euros(s.reste_cents)}</span>}
         </span>
       </div>
       {s.echeancier ? (
-        <div className="mt-1 flex flex-wrap items-center gap-1.5 text-xs text-loam-600" data-testid="echeancier">
+        <div className="mt-1 flex flex-wrap items-center gap-1.5 text-xs text-texte-discret" data-testid="echeancier">
           <span>Échéancier :</span>
           <ul className="m-0 flex list-none flex-wrap gap-1.5 p-0">
             {s.echeancier.map((e) => (
@@ -290,14 +290,14 @@ function Suivie({ s }: { s: SessionSuivie }) {
             ))}
           </ul>
           {s.encaisser_url && (
-            <Lien url={s.encaisser_url} className={`inline-flex min-h-11 items-center font-semibold text-brand-700 underline underline-offset-2 ${focus}`}>
+            <Lien url={s.encaisser_url} className={`inline-flex min-h-11 items-center font-semibold text-prune underline underline-offset-2 ${focus}`}>
               Gérer dans la formation
             </Lien>
           )}
         </div>
       ) : s.encaisser_url ? (
         <div className="text-right text-xs">
-          <Lien url={s.encaisser_url} className={`inline-flex min-h-11 items-center font-semibold text-brand-700 underline underline-offset-2 ${focus}`}>
+          <Lien url={s.encaisser_url} className={`inline-flex min-h-11 items-center font-semibold text-prune underline underline-offset-2 ${focus}`}>
             Proposer un échéancier
           </Lien>
         </div>
@@ -351,19 +351,19 @@ function Commentaires({ d }: { d: FicheContact }) {
         Commentaires
       </h2>
       {d.commentaires.length === 0 ? (
-        <p className="m-0 text-loam-700">Aucun commentaire.</p>
+        <p className="m-0 text-encre-douce">Aucun commentaire.</p>
       ) : (
         <ol ref={liste} className="m-0 flex list-none flex-col gap-3 p-0">
           {d.commentaires.map((c) => {
             const auteur = c.auteur?.nom ?? "Quelqu'un";
             return (
-              <li key={c.id} id={ancreDuCommentaire(c.id)} tabIndex={-1} className={`flex gap-3 rounded-xl border border-loam-200 bg-white p-4 ${focus}`}>
+              <li key={c.id} id={ancreDuCommentaire(c.id)} tabIndex={-1} className={`flex gap-3 rounded-xl border border-encre/10 bg-white p-4 ${focus}`}>
                 <span aria-hidden="true" className="flex-none">
                   <Avatar name={auteur} size={32} />
                 </span>
                 <div className="min-w-0 flex-1">
-                  <p className="m-0 text-xs text-loam-600 [overflow-wrap:anywhere]">
-                    <span className="font-bold text-loam-800">{auteur}</span> · <time dateTime={c.cree_le}>{dateEtHeure(c.cree_le)}</time>
+                  <p className="m-0 text-xs text-texte-discret [overflow-wrap:anywhere]">
+                    <span className="font-bold text-encre">{auteur}</span> · <time dateTime={c.cree_le}>{dateEtHeure(c.cree_le)}</time>
                   </p>
                   {c.body_html && <div className="prose mt-1 max-w-none [overflow-wrap:anywhere]" dangerouslySetInnerHTML={{ __html: c.body_html }} />}
                 </div>
@@ -374,7 +374,7 @@ function Commentaires({ d }: { d: FicheContact }) {
       )}
 
       <form onSubmit={envoyer} className="flex max-w-2xl flex-col gap-2" noValidate>
-        <label htmlFor="nouveau-commentaire" className="text-sm font-bold text-loam-800">
+        <label htmlFor="nouveau-commentaire" className="text-sm font-bold text-encre">
           Ajouter un commentaire
         </label>
         <textarea
@@ -386,15 +386,15 @@ function Commentaires({ d }: { d: FicheContact }) {
           rows={4}
           aria-describedby={erreur ? "erreur-commentaire" : undefined}
           aria-invalid={erreur ? true : undefined}
-          className={`w-full rounded-lg border border-loam-300 bg-white p-3 text-base sm:text-[15px] ${focus}`}
+          className={`w-full rounded-lg border border-encre/20 bg-white p-3 text-base sm:text-[15px] ${focus}`}
         />
         {erreur && (
-          <p id="erreur-commentaire" role="alert" className="m-0 text-sm font-bold text-red-700">
+          <p id="erreur-commentaire" role="alert" className="m-0 text-sm font-bold text-alerte">
             {erreur}
           </p>
         )}
         <div>
-          <button type="submit" aria-disabled={commenter.isPending || undefined} className={`${bouton} bg-brand-600 text-white aria-disabled:opacity-60`}>
+          <button type="submit" aria-disabled={commenter.isPending || undefined} className={`${bouton} bg-encre text-white aria-disabled:opacity-60`}>
             {commenter.isPending ? "Publication…" : "Commenter"}
           </button>
         </div>
@@ -413,7 +413,7 @@ export function Activite({ activite }: { activite: FicheContact["activite"] }) {
       <h2 id="t-activite" className={titreSection}>
         Activité
       </h2>
-      <ul className="m-0 flex list-none flex-col gap-1 p-0 text-sm text-loam-700">
+      <ul className="m-0 flex list-none flex-col gap-1 p-0 text-sm text-encre-douce">
         {activite.map((e) => (
           <li key={e.id} className="[overflow-wrap:anywhere]">
             {[e.acteur ?? "Quelqu'un", e.action].join(" · ")} · <time dateTime={e.le}>{dateEtHeure(e.le)}</time>

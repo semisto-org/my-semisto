@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_04_090000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_09_150100) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "unaccent"
@@ -96,7 +96,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_04_090000) do
     t.index ["structure_id", "key", "year", "period"], name: "index_administrative_deadlines_unique_state", unique: true, where: "((key)::text <> 'custom'::text)"
     t.index ["structure_id", "year"], name: "index_administrative_deadlines_on_structure_id_and_year"
     t.index ["structure_id"], name: "index_administrative_deadlines_on_structure_id"
-    t.check_constraint "status::text = ANY (ARRAY['todo'::character varying, 'done'::character varying, 'not_applicable'::character varying]::text[])", name: "administrative_deadlines_status_check"
+    t.check_constraint "status::text = ANY (ARRAY['todo'::character varying::text, 'done'::character varying::text, 'not_applicable'::character varying::text])", name: "administrative_deadlines_status_check"
   end
 
   create_table "agenda_items", force: :cascade do |t|
@@ -1228,6 +1228,53 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_04_090000) do
     t.index ["structure_id"], name: "index_general_assemblies_on_structure_id"
   end
 
+  create_table "gift_voucher_kinds", force: :cascade do |t|
+    t.bigint "hub_id", null: false
+    t.bigint "training_type_id", null: false
+    t.string "name", null: false
+    t.text "description", default: "", null: false
+    t.integer "price_cents", null: false
+    t.string "vat_rate", default: "21", null: false
+    t.boolean "duo", default: true, null: false
+    t.boolean "active", default: true, null: false
+    t.integer "position", default: 0, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.integer "duo_price_cents"
+    t.index ["hub_id"], name: "index_gift_voucher_kinds_on_hub_id"
+    t.index ["training_type_id"], name: "index_gift_voucher_kinds_on_training_type_id"
+  end
+
+  create_table "gift_vouchers", force: :cascade do |t|
+    t.bigint "hub_id", null: false
+    t.bigint "gift_voucher_kind_id", null: false
+    t.string "code", null: false
+    t.string "access_token", null: false
+    t.integer "places", default: 1, null: false
+    t.integer "unit_price_cents", null: false
+    t.integer "amount_cents", null: false
+    t.string "buyer_name", null: false
+    t.string "buyer_email", null: false
+    t.string "recipient_name", default: "", null: false
+    t.string "recipient_email"
+    t.text "message", default: "", null: false
+    t.string "illustration", default: "fete", null: false
+    t.string "delivery", default: "now", null: false
+    t.datetime "deliver_at"
+    t.string "status", default: "pending", null: false
+    t.datetime "paid_at"
+    t.datetime "delivered_at"
+    t.date "expires_on"
+    t.datetime "reminded_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["access_token"], name: "index_gift_vouchers_on_access_token", unique: true
+    t.index ["code"], name: "index_gift_vouchers_on_code", unique: true
+    t.index ["gift_voucher_kind_id"], name: "index_gift_vouchers_on_gift_voucher_kind_id"
+    t.index ["hub_id"], name: "index_gift_vouchers_on_hub_id"
+    t.index ["status", "deliver_at"], name: "index_gift_vouchers_on_status_and_deliver_at"
+  end
+
   create_table "group_memberships", force: :cascade do |t|
     t.datetime "created_at", null: false
     t.bigint "group_id", null: false
@@ -1802,7 +1849,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_04_090000) do
     t.index ["hub_id"], name: "index_memberships_on_hub_id"
     t.index ["user_id", "hub_id"], name: "index_memberships_on_user_id_and_hub_id", unique: true
     t.index ["user_id"], name: "index_memberships_on_user_id"
-    t.check_constraint "projects_access::text = ANY (ARRAY['own'::character varying, 'all'::character varying]::text[])", name: "memberships_projects_access_check"
+    t.check_constraint "projects_access::text = ANY (ARRAY['own'::character varying::text, 'all'::character varying::text])", name: "memberships_projects_access_check"
   end
 
   create_table "mentions", force: :cascade do |t|
@@ -3021,7 +3068,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_04_090000) do
     t.index ["project_id", "user_id"], name: "index_project_memberships_on_project_id_and_user_id", unique: true
     t.index ["project_id"], name: "index_project_memberships_on_project_id"
     t.index ["user_id"], name: "index_project_memberships_on_user_id"
-    t.check_constraint "role::text = ANY (ARRAY['admin'::character varying, 'member'::character varying]::text[])", name: "project_memberships_role_check"
+    t.check_constraint "role::text = ANY (ARRAY['admin'::character varying::text, 'member'::character varying::text])", name: "project_memberships_role_check"
   end
 
   create_table "project_visits", force: :cascade do |t|
@@ -3133,7 +3180,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_04_090000) do
     t.datetime "updated_at", null: false
     t.bigint "training_type_id"
     t.bigint "semos_redemption_id"
+    t.bigint "gift_voucher_id"
     t.index "hub_id, lower((code)::text)", name: "index_promo_codes_on_hub_id_and_lower_code", unique: true
+    t.index ["gift_voucher_id"], name: "index_promo_codes_on_gift_voucher_id"
     t.index ["hub_id"], name: "index_promo_codes_on_hub_id"
     t.index ["semos_redemption_id"], name: "index_promo_codes_on_semos_redemption_id"
     t.index ["training_type_id"], name: "index_promo_codes_on_training_type_id"
@@ -4595,6 +4644,10 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_04_090000) do
   add_foreign_key "forward_message_ids", "recordings"
   add_foreign_key "general_assemblies", "hubs"
   add_foreign_key "general_assemblies", "structures"
+  add_foreign_key "gift_voucher_kinds", "hubs"
+  add_foreign_key "gift_voucher_kinds", "training_types"
+  add_foreign_key "gift_vouchers", "gift_voucher_kinds"
+  add_foreign_key "gift_vouchers", "hubs"
   add_foreign_key "group_memberships", "groups"
   add_foreign_key "group_memberships", "users"
   add_foreign_key "groups", "hubs"
@@ -4818,6 +4871,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_04_090000) do
   add_foreign_key "projects", "users", column: "creator_id"
   add_foreign_key "promo_code_activities", "projects"
   add_foreign_key "promo_code_activities", "promo_codes"
+  add_foreign_key "promo_codes", "gift_vouchers"
   add_foreign_key "promo_codes", "hubs"
   add_foreign_key "promo_codes", "semos_redemptions"
   add_foreign_key "promo_codes", "training_types"

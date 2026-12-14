@@ -38,11 +38,11 @@ export function BarreEnvoi({
         aria-valuemin={0}
         aria-valuemax={100}
         {...(preparation ? { "aria-valuetext": texte } : { "aria-valuenow": pourcent, "aria-valuetext": texte })}
-        className="h-2 w-full overflow-hidden rounded-full bg-loam-200"
+        className="h-2 w-full overflow-hidden rounded-full bg-encre/10"
       >
-        <div className="h-full bg-brand-600 transition-[width]" style={{ width: preparation ? "0%" : `${pourcent}%` }} />
+        <div className="h-full bg-encre transition-[width]" style={{ width: preparation ? "0%" : `${pourcent}%` }} />
       </div>
-      <span aria-hidden="true" className="text-xs text-loam-600">
+      <span aria-hidden="true" className="text-xs text-texte-discret">
         {texte}
       </span>
     </div>

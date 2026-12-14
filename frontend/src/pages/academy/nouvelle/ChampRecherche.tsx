@@ -8,8 +8,8 @@ import { useId, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } 
 
 export type Choix = { id: number; libelle: string; detail?: string | null; couleur?: string | null };
 
-const focus = "focus-visible:outline-2 focus-visible:outline-brand-600";
-const champ = `min-h-11 w-full min-w-0 rounded-xl border border-loam-900/25 bg-white px-3 text-[16px] text-loam-900 ${focus}`;
+const focus = "focus-visible:outline-2 focus-visible:outline-prune";
+const champ = `min-h-11 w-full min-w-0 rounded-xl border border-filet-champ bg-white px-3 text-[16px] text-encre ${focus}`;
 
 export const sansAccents = (s: string) =>
   s
@@ -19,7 +19,7 @@ export const sansAccents = (s: string) =>
 
 function Pastille({ couleur }: { couleur?: string | null }) {
   if (couleur === undefined) return null;
-  return <span aria-hidden="true" className="inline-block size-3 flex-none rounded-full bg-loam-300" style={couleur ? { background: couleur } : undefined} />;
+  return <span aria-hidden="true" className="inline-block size-3 flex-none rounded-full bg-piste-switch" style={couleur ? { background: couleur } : undefined} />;
 }
 
 type Moteur = {
@@ -54,10 +54,10 @@ function Liste({
 }) {
   if (!moteur.ouvert) return null;
   return (
-    <ul id={id} role="listbox" className="absolute inset-x-0 top-full z-20 m-0 mt-1 max-h-72 list-none overflow-y-auto rounded-xl bg-white p-1 shadow-[0_8px_24px_rgba(43,40,64,.18)] ring-1 ring-loam-900/10">
+    <ul id={id} role="listbox" className="absolute inset-x-0 top-full z-20 m-0 mt-1 max-h-72 list-none overflow-y-auto rounded-xl bg-white p-1 shadow-[0_8px_24px_rgba(43,40,64,.18)] ring-1 ring-encre/10">
       {moteur.filtres.length === 0 && (
         // Une listbox ne contient que des options : « aucun résultat » en est une, inerte.
-        <li role="option" aria-disabled="true" aria-selected="false" className="px-3 py-2.5 text-loam-600">
+        <li role="option" aria-disabled="true" aria-selected="false" className="px-3 py-2.5 text-texte-discret">
           {aucun}
         </li>
       )}
@@ -73,15 +73,15 @@ function Liste({
             // Garder le focus dans le champ pendant le clic.
             onMouseDown={(e) => e.preventDefault()}
             onClick={() => choisir(o)}
-            className={`flex min-h-11 cursor-pointer items-center gap-2 rounded-lg px-3 py-2 ${i === moteur.actif ? "bg-brand-50 text-brand-800" : "text-loam-900"}`}
+            className={`flex min-h-11 cursor-pointer items-center gap-2 rounded-lg px-3 py-2 ${i === moteur.actif ? "bg-survol-liste text-encre" : "text-encre"}`}
           >
             {o ? <Pastille couleur={o.couleur} /> : null}
             <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">
               <span className={choisi ? "font-bold" : ""}>{o ? o.libelle : vide}</span>
-              {o?.detail && <span className="block text-sm text-loam-600">{o.detail}</span>}
+              {o?.detail && <span className="block text-sm text-texte-discret">{o.detail}</span>}
             </span>
             {choisi && (
-              <span aria-hidden="true" className="flex-none font-bold text-brand-700">
+              <span aria-hidden="true" className="flex-none font-bold text-prune">
                 ✓
               </span>
             )}
@@ -167,7 +167,7 @@ export function ChampRecherche({
   const actif = moteur.filtres[moteur.actif];
   return (
     <div className="flex min-w-0 flex-col gap-1">
-      <label htmlFor={`${id}-champ`} className="font-bold text-loam-900">
+      <label htmlFor={`${id}-champ`} className="font-bold text-encre">
         {libelle}
       </label>
       <div className="relative">
@@ -197,7 +197,7 @@ export function ChampRecherche({
             className={`${champ} pr-10 ${choisi && !moteur.ouvert && choisi.couleur !== undefined ? "pl-8" : ""}`}
             data-testid={testid}
           />
-          <span aria-hidden="true" className="pointer-events-none absolute right-3 text-loam-600">
+          <span aria-hidden="true" className="pointer-events-none absolute right-3 text-texte-discret">
             ▾
           </span>
         </div>
@@ -205,7 +205,7 @@ export function ChampRecherche({
       </div>
       <Annonce moteur={moteur} aucun={aucun} />
       {aide && (
-        <p id={`${id}-aide`} className="m-0 text-sm text-loam-600">
+        <p id={`${id}-aide`} className="m-0 text-sm text-texte-discret">
           {aide}
         </p>
       )}
@@ -259,13 +259,13 @@ export function ChampRechercheMultiple({
 
   return (
     <div className="flex min-w-0 flex-col gap-1">
-      <label htmlFor={`${id}-champ`} className="font-bold text-loam-900">
+      <label htmlFor={`${id}-champ`} className="font-bold text-encre">
         {libelle}
       </label>
       {choisis.length > 0 && (
         <ul aria-label={`${libelle} choisi·es`} className="m-0 flex list-none flex-wrap gap-2 p-0" data-testid={testid ? `${testid}-choisis` : undefined}>
           {choisis.map((o, i) => (
-            <li key={o.id} className="flex min-h-11 items-center gap-1 rounded-full bg-loam-900/5 pl-3">
+            <li key={o.id} className="flex min-h-11 items-center gap-1 rounded-full bg-encre/5 pl-3">
               <span className="[overflow-wrap:anywhere]">{o.libelle}</span>
               <button
                 ref={(el) => {
@@ -274,7 +274,7 @@ export function ChampRechercheMultiple({
                 type="button"
                 aria-label={`Retirer ${o.libelle}`}
                 onClick={() => retirer(o, i)}
-                className={`inline-flex size-11 flex-none items-center justify-center rounded-full text-loam-700 hover:bg-loam-900/10 ${focus}`}
+                className={`inline-flex size-11 flex-none items-center justify-center rounded-full text-encre-douce hover:bg-encre/10 ${focus}`}
               >
                 <span aria-hidden="true">×</span>
               </button>
@@ -311,7 +311,7 @@ export function ChampRechercheMultiple({
         {annonce}
       </span>
       {aide && (
-        <p id={`${id}-aide`} className="m-0 text-sm text-loam-600">
+        <p id={`${id}-aide`} className="m-0 text-sm text-texte-discret">
           {aide}
         </p>
       )}

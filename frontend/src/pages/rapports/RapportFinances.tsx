@@ -16,7 +16,7 @@ function euros(cents: number): string {
   const entiers = Math.floor(abs / 100).toString().replace(/\B(?=(\d{3})+(?!\d))/g, " ");
   return `${signe}${entiers},${String(abs % 100).padStart(2, "0")} €`;
 }
-const teinte = (cents: number) => (cents < 0 ? "text-danger-700" : "text-loam-900");
+const teinte = (cents: number) => (cents < 0 ? "text-ton-erreur" : "text-encre");
 
 export function RapportFinances() {
   const [params, setParams] = useSearchParams();
@@ -33,7 +33,7 @@ export function RapportFinances() {
     <CadreRapport titre="Finances" intro="Recettes, dépenses et solde de l'exercice : global, par pôle et par projet. Montants hors TVA." pret={!!d} cle="finances" occupe={requete.isPlaceholderData}>
       <ListeCherchable
         etiquette="Exercice"
-        etiquetteVisible="text-sm font-bold text-loam-800"
+        etiquetteVisible="text-sm font-bold text-encre"
         options={annees.map((a) => ({ valeur: String(a), libelle: String(a) }))}
         valeur={anneeCourante}
         onChoisir={(v) => setParams((p) => { const n = new URLSearchParams(p); n.set("year", v); return n; }, { replace: true })}
@@ -45,30 +45,30 @@ export function RapportFinances() {
         <>
           <dl className="m-0 grid gap-4 sm:grid-cols-3">
             <div className={`${carte} flex flex-col-reverse p-5`}>
-              <dt className="text-sm text-loam-600">Recettes</dt>
-              <dd className="m-0 text-2xl font-black text-loam-900" data-testid="finances-recettes">{euros(d.total_revenues_cents)}</dd>
+              <dt className="text-sm text-texte-discret">Recettes</dt>
+              <dd className="m-0 text-2xl font-black text-encre" data-testid="finances-recettes">{euros(d.total_revenues_cents)}</dd>
             </div>
             <div className={`${carte} flex flex-col-reverse p-5`}>
-              <dt className="text-sm text-loam-600">Dépenses</dt>
-              <dd className="m-0 text-2xl font-black text-loam-900" data-testid="finances-depenses">{euros(d.total_expenses_cents)}</dd>
+              <dt className="text-sm text-texte-discret">Dépenses</dt>
+              <dd className="m-0 text-2xl font-black text-encre" data-testid="finances-depenses">{euros(d.total_expenses_cents)}</dd>
             </div>
             <div className={`${carte} flex flex-col-reverse p-5`}>
-              <dt className="text-sm text-loam-600">Solde</dt>
+              <dt className="text-sm text-texte-discret">Solde</dt>
               <dd className={`m-0 text-2xl font-black ${teinte(d.balance_cents)}`} data-testid="finances-solde">{euros(d.balance_cents)}</dd>
             </div>
           </dl>
           <Tableau titre="Par pôle" lignes={d.by_pole} testId="finances-par-pole" />
           <Tableau titre="Par projet" lignes={d.by_project} testId="finances-par-projet" />
           <section className={`${carte} p-5`} data-testid="finances-academy">
-            <h2 className="m-0 text-lg font-black text-loam-900">Activités</h2>
-            <p className="m-0 mt-1 text-sm text-loam-700">
+            <h2 className="m-0 text-lg font-black text-encre">Activités</h2>
+            <p className="m-0 mt-1 text-sm text-encre-douce">
               Le bilan par activité et par type (remplissage, inscriptions encaissées, recettes rattachées) vit dans Academy, au plus près des données.
             </p>
-            <Link to="/academy/reporting/finances" className="mt-3 inline-flex min-h-11 items-center rounded-full px-4 text-[15px] font-bold text-loam-800 ring-1 ring-inset ring-loam-900/15 hover:bg-loam-900/5 focus-visible:outline-2 focus-visible:outline-brand-600">
+            <Link to="/academy/reporting/finances" className="mt-3 inline-flex min-h-11 items-center rounded-full px-4 text-[15px] font-bold text-encre ring-1 ring-inset ring-encre/15 hover:bg-survol-liste focus-visible:outline-2 focus-visible:outline-prune">
               Ouvrir le bilan Academy
             </Link>
           </section>
-          <div className="flex flex-col gap-1 rounded-xl bg-loam-100 p-3 text-xs text-loam-700">
+          <div className="flex flex-col gap-1 rounded-xl bg-tuile-lavande p-3 text-xs text-encre-douce">
             <p className="m-0">Une dépense rattachée à plusieurs pôles est répartie à parts égales entre eux, sans quoi la somme des pôles dépasserait le total.</p>
             {d.unallocated_expenses_cents > 0 && (
               <p className="m-0" data-testid="finances-sans-pole">
@@ -85,15 +85,15 @@ export function RapportFinances() {
 function Tableau({ titre, lignes, testId }: { titre: string; lignes: LigneFinances[]; testId: string }) {
   return (
     <section className="flex flex-col gap-2" data-testid={testId}>
-      <h2 className="m-0 text-lg font-black text-loam-900">{titre}</h2>
+      <h2 className="m-0 text-lg font-black text-encre">{titre}</h2>
       {lignes.length === 0 ? (
-        <p className={`m-0 ${carte} p-5 text-loam-700`}>Aucune écriture sur cet exercice.</p>
+        <p className={`m-0 ${carte} p-5 text-encre-douce`}>Aucune écriture sur cet exercice.</p>
       ) : (
         <div className={`${carte} overflow-x-auto p-2`}>
           <table className="w-full text-left text-sm">
             <caption className="sr-only">{titre}</caption>
             <thead>
-              <tr className="text-loam-600">
+              <tr className="text-texte-discret">
                 <th scope="col" className="px-3 py-2 font-bold">{titre}</th>
                 <th scope="col" className="px-3 py-2 text-right font-bold">Recettes</th>
                 <th scope="col" className="px-3 py-2 text-right font-bold">Dépenses</th>
@@ -102,10 +102,10 @@ function Tableau({ titre, lignes, testId }: { titre: string; lignes: LigneFinanc
             </thead>
             <tbody>
               {lignes.map((l, i) => (
-                <tr key={`${l.label}-${i}`} data-testid="finances-ligne" className="border-t border-loam-900/10">
-                  <th scope="row" className="px-3 py-2 font-bold text-loam-900 [overflow-wrap:anywhere]">{l.label}</th>
-                  <td className="px-3 py-2 text-right text-loam-700">{euros(l.revenues_cents)}</td>
-                  <td className="px-3 py-2 text-right text-loam-700">{euros(l.expenses_cents)}</td>
+                <tr key={`${l.label}-${i}`} data-testid="finances-ligne" className="border-t border-encre/10">
+                  <th scope="row" className="px-3 py-2 font-bold text-encre [overflow-wrap:anywhere]">{l.label}</th>
+                  <td className="px-3 py-2 text-right text-encre-douce">{euros(l.revenues_cents)}</td>
+                  <td className="px-3 py-2 text-right text-encre-douce">{euros(l.expenses_cents)}</td>
                   <td className={`px-3 py-2 text-right font-bold ${teinte(l.balance_cents)}`}>{euros(l.balance_cents)}</td>
                 </tr>
               ))}

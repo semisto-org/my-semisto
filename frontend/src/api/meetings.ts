@@ -226,6 +226,8 @@ export type MeetingPage = {
   project: { id: number; name: string; url: string } | null;
   when_label: string | null;
   location: string | null;
+  // #381 : le lieu de formation du projet, seulement s'il a des coordonnées (jamais géocodé) ; null sinon.
+  training_location: { name: string; address: string | null; latitude: number; longitude: number } | null;
   video_url: string | null;
   // « Obtenir un lien Google Meet » : offert tant que l'événement n'a pas de
   // lien (ni annulé, ni terminé) ; `available` dit si Google est branché.
@@ -339,11 +341,12 @@ const valid = (id: string | undefined) => !!id && /^\d+$/.test(id);
 // `live` : le mur de projection relit la page toutes les 5 secondes, personne
 // ne touchant l'ordinateur de la salle pendant la réunion.
 export const PROJECTION_MS = 5_000;
-export function useMeeting(id: string | undefined, live = false) {
+// `hubId` : l'Agenda montre tous mes hubs, son panneau lit la page dans le hub de l'événement.
+export function useMeeting(id: string | undefined, live = false, hubId?: number) {
   return useQuery({
     refetchInterval: live ? PROJECTION_MS : false,
-    queryKey: ["meetings", "page", id],
-    queryFn: ({ signal }) => api<{ meeting: MeetingPage }>(`/my/meetings/${encodeURIComponent(id ?? "")}`, { signal }).then((r) => r.meeting),
+    queryKey: ["meetings", "page", id, hubId ?? "courant"],
+    queryFn: ({ signal }) => api<{ meeting: MeetingPage }>(`/my/meetings/${encodeURIComponent(id ?? "")}`, { signal, hubId }).then((r) => r.meeting),
     enabled: valid(id),
     retry: false,
   });

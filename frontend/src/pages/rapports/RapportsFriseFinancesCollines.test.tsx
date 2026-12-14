@@ -136,7 +136,7 @@ describe("Frise, Finances et Collines du hub", () => {
     expect(urls[0]).toBe("/api/v1/reports/finance?year=2026");
     expect(screen.getByTestId("finances-recettes").textContent).toMatch(/^1 000,00 €$/);
     expect(screen.getByTestId("finances-solde").textContent).toMatch(/^−30\d?\d?,00 €$/);
-    expect(screen.getByTestId("finances-solde")).toHaveClass("text-danger-700");
+    expect(screen.getByTestId("finances-solde")).toHaveClass("text-ton-erreur");
     expect(within(screen.getByTestId("finances-par-pole")).getByRole("rowheader", { name: "Design Lab" })).toBeInTheDocument();
     expect(within(screen.getByTestId("finances-par-projet")).getByRole("rowheader", { name: "Verger nord" })).toBeInTheDocument();
     expect(screen.getByTestId("finances-sans-pole")).toHaveTextContent("210,00");

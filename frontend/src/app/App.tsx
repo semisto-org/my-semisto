@@ -75,6 +75,7 @@ import { Remplissage as AcademyRemplissage } from "../pages/academy/reporting/Re
 import { Session as AcademySession } from "../pages/academy/Session";
 import { Registration as AcademyRegistration } from "../pages/academy/Registration";
 import { CodesPromo as AcademyCodesPromo } from "../pages/academy/carnet/CodesPromo";
+import { BonsCadeaux as AcademyBonsCadeaux } from "../pages/academy/carnet/BonsCadeaux";
 import { Idees as AcademyIdees } from "../pages/academy/carnet/Idees";
 import { IdeeFiche as AcademyIdeeFiche } from "../pages/academy/carnet/IdeeFiche";
 import { CodePromoFiche as AcademyCodePromoFiche } from "../pages/academy/carnet/CodePromoFiche";
@@ -105,6 +106,7 @@ import { Langue as CompteLangue, Notifications as CompteNotifications, Preferenc
 import { Personnes as HubReglagesPersonnes } from "../pages/hub/Personnes";
 import { Categories as HubReglagesCategories } from "../pages/hub/Categories";
 import { ChoixDuHub } from "../pages/hub/ChoixDuHub";
+import { HubPage } from "../pages/hub/HubPage";
 import { CategoriesFinancieres as HubReglagesCategoriesFinancieres } from "../pages/hub/CategoriesFinancieres";
 import { Groupes as HubReglagesGroupes } from "../pages/hub/Groupes";
 import { FinancesSettings, GoogleCalendarSettings, LanguageSettings, TaxSettings, WelcomeScreenSettings } from "../pages/hub/SimpleSettings";
@@ -150,6 +152,7 @@ import { Messagerie } from "../pages/messagerie/Messagerie";
 import { MesNotes } from "../pages/MesNotes";
 import { BrouillonLibre } from "../pages/BrouillonLibre";
 import { MesTaches } from "../pages/MesTaches";
+import { StyleGuide } from "../pages/StyleGuide";
 import { BrouillonPartage } from "../pages/BrouillonPartage";
 import { MesBrouillons } from "../pages/MesBrouillons";
 import { PourToi } from "../pages/PourToi";
@@ -263,6 +266,7 @@ export const routes = [
     children: [
       { index: true, element: <Accueil /> },
       { path: "taches", element: <MesTaches /> },
+      { path: "styleguide/*", element: <StyleGuide /> },
       { path: "notes", element: <MesNotes /> },
       { path: "agenda", element: <Agenda /> },
       { path: "meetings", element: <Meetings /> },
@@ -275,6 +279,8 @@ export const routes = [
       { path: "events/:id", element: <Meeting /> },
       { path: "events/:eventId/registrations", element: <InscriptionsEvenement /> },
       { path: "hubs", element: <ChoixDuHub /> },
+      // #376: the page of one of my hubs, opened from « Mes hubs » in the sidebar.
+      { path: "hubs/:id", element: <HubPage /> },
       { path: "projets", element: <Projets /> },
       { path: "projets/nouveau", element: <NouveauProjet /> },
       { path: "projets/archives", element: <ProjetsArchives /> },
@@ -475,6 +481,7 @@ export const routes = [
       { path: "academy/idees/nouvelle", element: <AcademyIdeeFiche /> },
       { path: "academy/idees/:id", element: <AcademyIdeeFiche /> },
       { path: "academy/reglages/codes-promo", element: <AcademyCodesPromo /> },
+      { path: "academy/gift-vouchers", element: <AcademyBonsCadeaux /> },
       { path: "academy/reglages/codes-promo/nouveau", element: <AcademyCodePromoFiche /> },
       { path: "academy/reglages/codes-promo/:id", element: <AcademyCodePromoFiche /> },
       { path: "academy/experience", element: <AcademyExperience /> },

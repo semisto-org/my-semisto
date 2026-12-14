@@ -30,11 +30,11 @@ import { Breadcrumb } from "../meetings/Common";
 // leur remboursement, le lien de paiement du solde, les e-mails reçus avec le
 // renvoi de la confirmation, et les réponses au formulaire, en lecture.
 
-const champ = `min-h-11 w-full min-w-0 rounded-lg border border-loam-400 bg-white px-3 text-[15px] text-loam-900 aria-[invalid=true]:border-brand-700 ${focus}`;
-const etiquette = "text-sm font-bold text-loam-800";
+const champ = `min-h-11 w-full min-w-0 rounded-lg border border-filet-champ bg-white px-3 text-[15px] text-encre aria-[invalid=true]:border-alerte ${focus}`;
+const etiquette = "text-sm font-bold text-encre";
 const titreSection = "m-0 text-lg font-extrabold text-encre outline-none";
-const primaire = `${bouton} bg-brand-600 text-white aria-disabled:opacity-60`;
-const secondaire = `${bouton} border border-loam-900/20 bg-white text-loam-900 aria-disabled:opacity-60`;
+const primaire = `${bouton} bg-encre text-white aria-disabled:opacity-60`;
+const secondaire = `${bouton} border border-encre/20 bg-white text-encre aria-disabled:opacity-60`;
 
 const jour = (iso: string) => new Intl.DateTimeFormat("fr-BE", { day: "numeric", month: "short", year: "numeric" }).format(new Date(iso));
 const moment = (iso: string) =>
@@ -91,7 +91,7 @@ export function Registration({ outil = false }: { outil?: boolean }) {
         <FilSession id={id} nom={fiche.data?.session.name} page={page} />
       )}
       {fiche.isPending && fiche.fetchStatus !== "idle" ? (
-        <p role="status" className="m-0 text-loam-500">
+        <p role="status" className="m-0 text-texte-discret">
           Chargement de l'inscription…
         </p>
       ) : introuvable || !fiche.data ? (
@@ -103,7 +103,7 @@ export function Registration({ outil = false }: { outil?: boolean }) {
             </button>
           </div>
         ) : (
-          <p className="m-0 text-loam-700">Cette inscription est introuvable, ou tu n'y as pas accès.</p>
+          <p className="m-0 text-encre-douce">Cette inscription est introuvable, ou tu n'y as pas accès.</p>
         )
       ) : (
         <Contenu fiche={fiche.data} />
@@ -119,9 +119,9 @@ function Contenu({ fiche }: { fiche: Fiche }) {
     <>
       <header className="flex flex-col gap-1">
         <h1 className="m-0 break-words text-[clamp(1.75rem,5vw,2.5rem)] font-extrabold leading-tight tracking-tight text-encre">{fiche.contact.name}</h1>
-        {fiche.contact.email && <p className="m-0 break-words text-loam-600">{fiche.contact.email}</p>}
+        {fiche.contact.email && <p className="m-0 break-words text-texte-discret">{fiche.contact.email}</p>}
         <p className="m-0">
-          <Link to={fiche.session.url.slice(4)} className={`inline-flex min-h-11 items-center font-bold text-brand-700 underline ${focus}`}>
+          <Link to={fiche.session.url.slice(4)} className={`inline-flex min-h-11 items-center font-bold text-prune underline ${focus}`}>
             Retour aux inscrit·es
           </Link>
         </p>
@@ -190,10 +190,10 @@ function Coordonnees({ fiche, ecrit, annoncer }: Section) {
 
   return (
     <Carte titre="Coordonnées" id="coordonnees-titre" testId="coordonnees">
-      <p className="m-0 text-sm text-loam-600">Ce sont celles du contact dans le CRM : les corriger ici les corrige partout.</p>
+      <p className="m-0 text-sm text-texte-discret">Ce sont celles du contact dans le CRM : les corriger ici les corrige partout.</p>
       {c.contacts_url && (
         <p className="m-0">
-          <Link to={c.contacts_url.slice(4)} className={`inline-flex min-h-11 items-center font-bold text-brand-700 underline ${focus}`}>
+          <Link to={c.contacts_url.slice(4)} className={`inline-flex min-h-11 items-center font-bold text-prune underline ${focus}`}>
             Ouvrir dans Contacts
           </Link>
         </p>
@@ -219,7 +219,7 @@ function Coordonnees({ fiche, ecrit, annoncer }: Section) {
           {c.organisations.length > 0 && (
             <div className="flex min-w-0 flex-col gap-1">
               <span className={etiquette}>Organisation</span>
-              <p className="m-0 break-words py-2 text-[15px] text-loam-700" data-testid="coord-organisation">
+              <p className="m-0 break-words py-2 text-[15px] text-encre-douce" data-testid="coord-organisation">
                 {c.organisations.join(", ")}
               </p>
             </div>
@@ -227,9 +227,9 @@ function Coordonnees({ fiche, ecrit, annoncer }: Section) {
         </fieldset>
         {refus.message}
         {doublon && (
-          <p className="m-0 text-sm text-loam-700" data-testid="coord-doublon">
+          <p className="m-0 text-sm text-encre-douce" data-testid="coord-doublon">
             {c.can_merge ? (
-              <Link to={`/contacts/fusion?contact_id=${c.id}`} className={`inline-flex min-h-11 items-center font-bold text-brand-700 underline ${focus}`}>
+              <Link to={`/contacts/fusion?contact_id=${c.id}`} className={`inline-flex min-h-11 items-center font-bold text-prune underline ${focus}`}>
                 Fusionner les deux contacts
               </Link>
             ) : (
@@ -312,13 +312,13 @@ function Inscription({ fiche, ecrit, annoncer }: Section) {
                   testId="reg-tarif"
                 />
               ) : (
-                <p className="m-0 py-2 text-[15px] text-loam-700">{tarifs.find((t) => t.valeur === String(v.participant_category_id ?? ""))?.libelle}</p>
+                <p className="m-0 py-2 text-[15px] text-encre-douce">{tarifs.find((t) => t.valeur === String(v.participant_category_id ?? ""))?.libelle}</p>
               )}
             </div>
           </div>
 
-          <fieldset className="m-0 grid min-w-0 gap-4 rounded-xl border border-loam-200 p-4 sm:grid-cols-2">
-            <legend className="px-1 text-sm font-bold text-loam-800">Covoiturage et départ</legend>
+          <fieldset className="m-0 grid min-w-0 gap-4 rounded-xl border border-encre/10 p-4 sm:grid-cols-2">
+            <legend className="px-1 text-sm font-bold text-encre">Covoiturage et départ</legend>
             <Champ id="reg-carpooling" libelle="Covoiturage">
               <select id="reg-carpooling" className={champ} value={v.carpooling} onChange={(e) => setV((x) => ({ ...x, carpooling: e.target.value }))}>
                 {fiche.options.carpoolings.map((c) => (
@@ -339,10 +339,10 @@ function Inscription({ fiche, ecrit, annoncer }: Section) {
             </Champ>
           </fieldset>
 
-          <label className="inline-flex min-h-11 items-center gap-3 text-[15px] text-loam-800">
+          <label className="inline-flex min-h-11 items-center gap-3 text-[15px] text-encre">
             <input
               type="checkbox"
-              className={`h-5 w-5 flex-none accent-brand-600 ${focus}`}
+              className={`h-5 w-5 flex-none accent-prune ${focus}`}
               checked={v.photo_consent}
               onChange={(e) => setV((x) => ({ ...x, photo_consent: e.target.checked }))}
             />
@@ -354,7 +354,7 @@ function Inscription({ fiche, ecrit, annoncer }: Section) {
               Note interne
             </span>
             {ecrit && noteEditable ? (
-              <div className="rounded-lg border border-loam-400 bg-white">
+              <div className="rounded-lg border border-filet-champ bg-white">
                 <EditeurRiche id="reg-note" label="Note interne" labelledBy="reg-note-libelle" initial={f.internal_note_html} onChange={(h) => (note.current = h)} />
               </div>
             ) : (
@@ -362,10 +362,10 @@ function Inscription({ fiche, ecrit, annoncer }: Section) {
                 <div
                   role="group"
                   aria-labelledby="reg-note-libelle"
-                  className="min-h-11 break-words rounded-lg border border-loam-900/10 bg-loam-50/60 px-3 py-2 text-[15px] text-loam-900"
+                  className="min-h-11 break-words rounded-lg border border-encre/10 bg-fond-vide/60 px-3 py-2 text-[15px] text-encre"
                   dangerouslySetInnerHTML={{ __html: assainir(f.internal_note_html) }}
                 />
-                {ecrit && <p className="m-0 text-sm text-loam-600">Cette note porte une pièce jointe ou une mise en page que l'éditeur ne garde pas : elle reste telle quelle.</p>}
+                {ecrit && <p className="m-0 text-sm text-texte-discret">Cette note porte une pièce jointe ou une mise en page que l'éditeur ne garde pas : elle reste telle quelle.</p>}
               </>
             )}
           </div>
@@ -422,23 +422,23 @@ function Paiements({ fiche, ecrit, annoncer }: Section) {
 
   return (
     <Carte titre="Paiements" id="paiements-titre" testId="paiements">
-      <p className="m-0 text-[15px] text-loam-700">
+      <p className="m-0 text-[15px] text-encre-douce">
         Payé {euros(fiche.money.paid_cents)} sur {euros(fiche.money.expected_cents)}
       </p>
       {fiche.payments.length === 0 ? (
-        <p className="m-0 text-loam-600">Aucun paiement.</p>
+        <p className="m-0 text-texte-discret">Aucun paiement.</p>
       ) : (
-        <ul className="m-0 flex list-none flex-col divide-y divide-loam-100 p-0">
+        <ul className="m-0 flex list-none flex-col divide-y divide-encre/7 p-0">
           {fiche.payments.map((p) => {
             const date = p.status === "refunded" && p.refunded_at ? p.refunded_at : p.paid_at;
             const stripe = p.refund === "stripe";
             return (
               <li key={p.id} className="flex flex-col gap-2 py-3" data-testid="payment-row" data-payment-status={p.status}>
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <p className="m-0 min-w-0 text-[15px] text-loam-800">
+                  <p className="m-0 min-w-0 text-[15px] text-encre">
                     <span className="font-bold">{euros(p.amount_cents)}</span> · {p.kind_label} · {p.status_label}
-                    {date && <span className="text-loam-600"> · {jour(date)}</span>}
-                    {p.stripe && <span className="ml-2 rounded-full bg-loam-100 px-2 py-0.5 text-xs font-semibold text-loam-700">Stripe</span>}
+                    {date && <span className="text-texte-discret"> · {jour(date)}</span>}
+                    {p.stripe && <span className="ml-2 rounded-full bg-tuile-lavande px-2 py-0.5 text-xs font-semibold text-encre-douce">Stripe</span>}
                   </p>
                   {ecrit && p.refund && ouvert !== p.id && (
                     <button
@@ -545,7 +545,7 @@ function LienPaiement({ fiche, ecrit, annoncer }: Section) {
     <Carte titre="Lien de paiement" id="lien-titre" testId="lien-paiement">
       {enAttente ? (
         <>
-          <p className="m-0 text-[15px] text-loam-700">Paiement en attente : {euros(enAttente.amount_cents)}. Partage ce lien pour un règlement en ligne.</p>
+          <p className="m-0 text-[15px] text-encre-douce">Paiement en attente : {euros(enAttente.amount_cents)}. Partage ce lien pour un règlement en ligne.</p>
           <div className="flex flex-col gap-2 sm:flex-row sm:items-end">
             <div className="flex min-w-0 flex-1 flex-col gap-1">
               <label htmlFor="lien-url" className={etiquette}>
@@ -584,7 +584,7 @@ function LienPaiement({ fiche, ecrit, annoncer }: Section) {
           )}
           {ecrit && enAttente.cancellable && (
             <div className="flex flex-col gap-1">
-              <p className="m-0 text-sm text-loam-700">L'argent est arrivé autrement ? Annule le lien, sinon la personne peut payer deux fois.</p>
+              <p className="m-0 text-sm text-encre-douce">L'argent est arrivé autrement ? Annule le lien, sinon la personne peut payer deux fois.</p>
               {confirmerAnnulation ? (
                 <ConfirmationEnLigne
                   texte={`Annuler le lien de paiement de ${euros(enAttente.amount_cents)} ? Il ne pourra plus être payé.`}
@@ -624,7 +624,7 @@ function LienPaiement({ fiche, ecrit, annoncer }: Section) {
         </>
       ) : (
         <>
-          <p className="m-0 text-[15px] text-loam-700">Aucun paiement en attente.</p>
+          <p className="m-0 text-[15px] text-encre-douce">Aucun paiement en attente.</p>
           {ecrit && (
             <div>
               <button
@@ -668,23 +668,23 @@ function Emails({ fiche, ecrit, annoncer }: Section) {
     <Carte titre="E-mails reçus" id="emails-titre" testId="emails">
       {e.journal_url && (
         <p className="m-0">
-          <Lien url={e.journal_url} className={`inline-flex min-h-11 items-center font-bold text-brand-700 underline ${focus}`}>
+          <Lien url={e.journal_url} className={`inline-flex min-h-11 items-center font-bold text-prune underline ${focus}`}>
             Voir ses e-mails dans le journal de la formation
           </Lien>
         </p>
       )}
       {e.sent.length === 0 ? (
-        <p className="m-0 text-loam-600">Aucun e-mail ne lui a encore été envoyé.</p>
+        <p className="m-0 text-texte-discret">Aucun e-mail ne lui a encore été envoyé.</p>
       ) : (
-        <ul className="m-0 flex list-none flex-col divide-y divide-loam-100 p-0">
+        <ul className="m-0 flex list-none flex-col divide-y divide-encre/7 p-0">
           {e.sent.map((d) => (
             <li key={d.id} className="flex flex-wrap items-baseline justify-between gap-2 py-2 text-[15px]" data-testid="email-row">
-              <span className="min-w-0 text-loam-800">
+              <span className="min-w-0 text-encre">
                 <span className="font-bold">{d.label}</span>
-                {d.seance && <span className="text-loam-600"> · {d.seance}</span>}
-                {d.manual && <span className="ml-2 rounded-full bg-humus-50 px-2 py-0.5 text-xs font-semibold text-humus-700">À la main</span>}
+                {d.seance && <span className="text-texte-discret"> · {d.seance}</span>}
+                {d.manual && <span className="ml-2 rounded-full bg-tuile-ble px-2 py-0.5 text-xs font-semibold text-ton-attention">À la main</span>}
               </span>
-              <span className="tabular-nums text-loam-600">{d.sent_at ? moment(d.sent_at) : "Pas encore parti"}</span>
+              <span className="tabular-nums text-texte-discret">{d.sent_at ? moment(d.sent_at) : "Pas encore parti"}</span>
             </li>
           ))}
         </ul>
@@ -755,27 +755,27 @@ function Reponses({ fiche }: { fiche: Fiche }) {
   ];
   return (
     <Carte titre="Inscription et réponses au formulaire" id="reponses-titre" testId="reponses">
-      <dl className="m-0 flex flex-col divide-y divide-loam-100">
+      <dl className="m-0 flex flex-col divide-y divide-encre/7">
         {lignes.map(([dt, dd]) => (
           <div key={dt} className="flex flex-wrap justify-between gap-x-4 py-2 text-[15px]">
-            <dt className="text-loam-600">{dt}</dt>
-            <dd className="m-0 text-loam-900">{dd}</dd>
+            <dt className="text-texte-discret">{dt}</dt>
+            <dd className="m-0 text-encre">{dd}</dd>
           </div>
         ))}
         {a.question && (
           <div className="py-2 text-[15px]">
-            <dt className="text-loam-600">{a.question}</dt>
-            <dd className="m-0 mt-0.5 whitespace-pre-line break-words text-loam-900">{a.answer ?? "Pas de réponse"}</dd>
+            <dt className="text-texte-discret">{a.question}</dt>
+            <dd className="m-0 mt-0.5 whitespace-pre-line break-words text-encre">{a.answer ?? "Pas de réponse"}</dd>
           </div>
         )}
         {a.fields.map((f) => (
           <div key={f.label} className="flex flex-wrap justify-between gap-x-4 py-2 text-[15px]" data-testid="form-answer">
-            <dt className="text-loam-600">{f.label}</dt>
-            <dd className="m-0 min-w-0 break-words text-loam-900">{f.value}</dd>
+            <dt className="text-texte-discret">{f.label}</dt>
+            <dd className="m-0 min-w-0 break-words text-encre">{f.value}</dd>
           </div>
         ))}
       </dl>
-      {a.form_empty && <p className="m-0 text-sm text-loam-600">Aucune réponse enregistrée : inscription encodée à la main.</p>}
+      {a.form_empty && <p className="m-0 text-sm text-texte-discret">Aucune réponse enregistrée : inscription encodée à la main.</p>}
     </Carte>
   );
 }

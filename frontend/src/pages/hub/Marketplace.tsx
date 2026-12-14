@@ -51,7 +51,7 @@ function MarketplaceForm({ settings }: { settings: MarketplaceSettings }) {
 
   return (
     <>
-      <p role="status" className="m-0 font-bold text-loam-800 empty:sr-only">
+      <p role="status" className="m-0 font-bold text-encre empty:sr-only">
         {announcement}
       </p>
       <form onSubmit={save} noValidate aria-label="Réglages de la marketplace" className={`${carte} flex flex-col gap-5 px-4 py-4`}>
@@ -67,7 +67,7 @@ function MarketplaceForm({ settings }: { settings: MarketplaceSettings }) {
           <label htmlFor="marketplace-cap" className={etiquette}>
             Récompenses par membre et par mois
           </label>
-          <span id="marketplace-cap-hint" className="text-sm text-loam-600">
+          <span id="marketplace-cap-hint" className="text-sm text-texte-discret">
             Au-delà, l'annonce reçoit son badge sans récompense. 0 coupe les récompenses.
           </span>
           <input
@@ -85,9 +85,9 @@ function MarketplaceForm({ settings }: { settings: MarketplaceSettings }) {
             className={`${champ.replace("w-full ", "")} w-32 tabular-nums`}
           />
         </div>
-        {settings.pending_rewards_label && <p className="m-0 text-sm text-loam-700">{settings.pending_rewards_label}</p>}
+        {settings.pending_rewards_label && <p className="m-0 text-sm text-encre-douce">{settings.pending_rewards_label}</p>}
         <div className="flex flex-wrap items-center gap-3">
-          <button type="submit" aria-disabled={update.isPending || undefined} className={`${bouton} bg-brand-600 text-white aria-disabled:opacity-60`}>
+          <button type="submit" aria-disabled={update.isPending || undefined} className={`${bouton} bg-encre text-white aria-disabled:opacity-60`}>
             {update.isPending ? "Envoi…" : "Enregistrer"}
           </button>
         </div>

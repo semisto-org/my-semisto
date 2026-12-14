@@ -15,7 +15,7 @@ import { ListeCherchable } from "../ui/ListeCherchable";
 // conversation, dans la Messagerie, sur le message trouvé.
 
 const bouton =
-  "inline-flex min-h-11 items-center justify-center rounded-lg px-3 text-[15px] font-bold focus-visible:outline-2 focus-visible:outline-brand-600";
+  "inline-flex min-h-11 items-center justify-center rounded-full px-3 text-[15px] font-bold focus-visible:outline-2 focus-visible:outline-prune";
 const pastille = "rounded-full px-2 py-0.5 text-xs font-bold";
 
 // Les outils de la v1 (SearchController::TOOL_FACETS). Écrits ici et non lus
@@ -182,13 +182,13 @@ export function Recherche() {
 
   return (
     <div className="flex max-w-[960px] flex-col gap-5 pb-10">
-      <h1 ref={titre} tabIndex={-1} className="m-0 text-[clamp(2rem,6vw,2.9rem)] font-black leading-tight text-brand-600 focus:outline-none">
+      <h1 ref={titre} tabIndex={-1} className="m-0 text-[clamp(2rem,6vw,2.9rem)] font-black leading-tight text-encre focus:outline-none">
         Recherche
       </h1>
 
       <form role="search" onSubmit={soumettre} className="flex flex-wrap items-end gap-2">
         <label className="flex min-w-0 flex-1 basis-60 flex-col gap-1">
-          <span className="text-sm font-bold text-loam-700">Chercher dans tous tes hubs</span>
+          <span className="text-sm font-bold text-encre-douce">Chercher dans tous tes hubs</span>
           <input
             ref={champ}
             type="search"
@@ -199,10 +199,10 @@ export function Recherche() {
             onChange={(e) => setSaisie(e.target.value)}
             onKeyDown={toucheChamp}
             placeholder="Une tâche, un message, un document…"
-            className="min-h-11 w-full rounded-lg border border-loam-900/15 bg-white px-3 text-base text-loam-900 placeholder:text-loam-500 sm:text-[15px] focus-visible:outline-2 focus-visible:outline-brand-600"
+            className="min-h-11 w-full rounded-lg border border-filet-champ bg-white px-3 text-base text-encre placeholder:text-texte-discret sm:text-[15px] focus-visible:outline-2 focus-visible:outline-prune"
           />
         </label>
-        <button type="submit" className={`${bouton} bg-brand-600 px-4 text-white`}>
+        <button type="submit" className={`${bouton} bg-encre px-4 text-white`}>
           Chercher
         </button>
       </form>
@@ -229,14 +229,14 @@ export function Recherche() {
             aria-expanded={reglages}
             aria-controls="reglages-recherche"
             onClick={() => setReglages((o) => !o)}
-            className={`${bouton} self-start gap-2 px-0 text-brand-700 sm:hidden`}
+            className={`${bouton} self-start gap-2 px-0 text-prune sm:hidden`}
           >
             <span aria-hidden="true" className={`transition-transform ${reglages ? "rotate-90" : ""}`}>›</span>
             Tri et période{"\u00a0"}: {TRIS.find(([v]) => v === tri)?.[1]} · {PERIODES.find(([v]) => v === periode)?.[1]}
           </button>
           <div id="reglages-recherche" className={`${reglages ? "flex" : "hidden"} flex-wrap gap-x-5 gap-y-2 sm:flex`}>
             <div role="group" aria-label="Tri" className="flex flex-wrap items-center gap-2">
-              <span aria-hidden="true" className="text-sm font-bold text-loam-600">Tri</span>
+              <span aria-hidden="true" className="text-sm font-bold text-texte-discret">Tri</span>
               {TRIS.map(([v, libelle]) => (
                 <Facette key={v} actif={tri === v} onClick={() => regler("tri", v === "best_match" ? null : v)}>
                   {libelle}
@@ -244,7 +244,7 @@ export function Recherche() {
               ))}
             </div>
             <div role="group" aria-label="Période" className="flex flex-wrap items-center gap-2">
-              <span aria-hidden="true" className="text-sm font-bold text-loam-600">Période</span>
+              <span aria-hidden="true" className="text-sm font-bold text-texte-discret">Période</span>
               {PERIODES.map(([v, libelle]) => (
                 <Facette key={v} actif={periode === v} onClick={() => regler("periode", v === "last_12_months" ? null : v)}>
                   {libelle}
@@ -258,7 +258,7 @@ export function Recherche() {
               <>
                 <ListeCherchable
                   etiquette="Auteur"
-                  etiquetteVisible="text-sm font-bold text-loam-700"
+                  etiquetteVisible="text-sm font-bold text-encre-douce"
                   className="w-56"
                   testId="recherche-auteur"
                   options={[{ valeur: "", libelle: "Tout le monde" }, ...personnes.map((p) => ({ valeur: String(p.id), libelle: p.name }))]}
@@ -268,7 +268,7 @@ export function Recherche() {
                 {plusieursHubs && (
                   <ListeCherchable
                     etiquette="Hub"
-                    etiquetteVisible="text-sm font-bold text-loam-700"
+                    etiquetteVisible="text-sm font-bold text-encre-douce"
                     className="w-56"
                     testId="recherche-hub"
                     options={[{ valeur: "", libelle: "Tous mes hubs" }, ...donnees.hubs.map((h) => ({ valeur: String(h.id), libelle: h.name }))]}
@@ -279,7 +279,7 @@ export function Recherche() {
                 {donnees.facettes.projets.length > 1 && (
                   <ListeCherchable
                     etiquette="Projet"
-                    etiquetteVisible="text-sm font-bold text-loam-700"
+                    etiquetteVisible="text-sm font-bold text-encre-douce"
                     className="w-64"
                     testId="recherche-projet"
                     options={[{ valeur: "", libelle: retenus.length > 0 ? "Ajouter un projet" : "Tous les projets" }, ...optionsProjets]}
@@ -296,7 +296,7 @@ export function Recherche() {
               Inclure les archivés
             </Facette>
             {filtre && (
-              <button type="button" onClick={effacer} className={`${bouton} px-2 text-loam-700 underline underline-offset-2 hover:text-brand-700`}>
+              <button type="button" onClick={effacer} className={`${bouton} px-2 text-encre-douce underline underline-offset-2 hover:text-encre`}>
                 Effacer les filtres
               </button>
             )}
@@ -310,7 +310,7 @@ export function Recherche() {
                     type="button"
                     onClick={() => retirerProjet(p.id)}
                     aria-label={`Retirer le projet ${p.name}`}
-                    className="inline-flex min-h-11 items-center gap-2 rounded-full border border-brand-600 bg-brand-600 px-3 text-sm font-bold text-white focus-visible:outline-2 focus-visible:outline-brand-600"
+                    className="inline-flex min-h-11 items-center gap-2 rounded-full border border-prune bg-encre px-3 text-sm font-bold text-white focus-visible:outline-2 focus-visible:outline-prune"
                   >
                     {p.name}
                     <span aria-hidden="true">×</span>
@@ -320,16 +320,16 @@ export function Recherche() {
             </ul>
           )}
           {donnees?.personne_ignoree && (
-            <p className="m-0 text-sm text-loam-700">Cette personne n'est pas dans les hubs de la recherche : le filtre par auteur est ignoré.</p>
+            <p className="m-0 text-sm text-encre-douce">Cette personne n'est pas dans les hubs de la recherche : le filtre par auteur est ignoré.</p>
           )}
-          <p className="m-0 text-xs text-loam-600">Astuce{"\u00a0"}: filtre par auteur, ou masque les chats pour resserrer les résultats.</p>
+          <p className="m-0 text-xs text-texte-discret">Astuce{"\u00a0"}: filtre par auteur, ou masque les chats pour resserrer les résultats.</p>
         </div>
       )}
 
       {!q ? (
-        <p className="m-0 text-loam-700">Tape un mot pour chercher dans les tâches, messages, documents, fichiers et événements de tous tes hubs.</p>
+        <p className="m-0 text-encre-douce">Tape un mot pour chercher dans les tâches, messages, documents, fichiers et événements de tous tes hubs.</p>
       ) : requete.isPending && !relance ? (
-        <p className="m-0 text-loam-600">Recherche en cours…</p>
+        <p className="m-0 text-texte-discret">Recherche en cours…</p>
       ) : requete.isError || relance ? (
         <div role="alert" aria-busy={relance} className="flex flex-wrap items-center gap-3">
           <p className="m-0">
@@ -344,20 +344,20 @@ export function Recherche() {
             type="button"
             aria-disabled={relance}
             onClick={relancer}
-            className={`${bouton} bg-brand-600 px-4 text-white aria-disabled:cursor-wait`}
+            className={`${bouton} bg-encre px-4 text-white aria-disabled:cursor-wait`}
           >
             Réessayer
           </button>
         </div>
       ) : total === 0 ? (
         <div className="flex flex-wrap items-center gap-3" aria-busy={occupe}>
-          <p className="m-0 text-loam-700 [overflow-wrap:anywhere]">
+          <p className="m-0 text-encre-douce [overflow-wrap:anywhere]">
             Aucun résultat pour «{"\u00a0"}
             {q}
             {"\u00a0"}»{filtre || periode === "last_12_months" ? " avec ces filtres." : "."}
           </p>
           {periode === "last_12_months" && (
-            <button type="button" onClick={toutePeriode} className={`${bouton} border border-loam-900/15 bg-white text-brand-700`}>
+            <button type="button" onClick={toutePeriode} className={`${bouton} border border-encre/14 bg-white text-prune`}>
               Chercher sur toute la période
             </button>
           )}
@@ -366,14 +366,14 @@ export function Recherche() {
         <div className={`flex flex-col gap-6 ${occupe ? "opacity-60" : ""}`} aria-busy={occupe}>
           <Section titre="Projets" n={projetsTrouves.length} vide="Aucun projet.">
             {projetsTrouves.map((p) => (
-              <li key={p.id} className="relative flex min-h-11 flex-wrap items-center gap-2 rounded-xl border border-loam-900/10 bg-white px-4 py-2 shadow-sm">
+              <li key={p.id} className="relative flex min-h-11 flex-wrap items-center gap-2 rounded-xl border border-encre/10 bg-white px-4 py-2 shadow-sm">
                 <a
                   href={ouvrirProjet(p.id)}
-                  className="text-base font-bold text-loam-900 no-underline after:absolute after:inset-0 after:rounded-xl after:content-[''] hover:underline focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-brand-600"
+                  className="text-base font-bold text-encre no-underline after:absolute after:inset-0 after:rounded-xl after:content-[''] hover:underline focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-prune"
                 >
                   {p.name}
                 </a>
-                {nomDuHub(p.hub_id) && <span className={`${pastille} bg-feuille-500/15 text-feuille-700`}>{nomDuHub(p.hub_id)}</span>}
+                {nomDuHub(p.hub_id) && <span className={`${pastille} bg-tuile-lavande text-prune`}>{nomDuHub(p.hub_id)}</span>}
               </li>
             ))}
           </Section>
@@ -383,7 +383,7 @@ export function Recherche() {
               <Ligne key={r.id} r={r} hub={nomDuHub(r.hub_id)} />
             ))}
           </Section>
-          {donnees?.tronque && <p className="m-0 -mt-3 text-sm text-loam-700">{resultats.length} premiers résultats, précise ta recherche.</p>}
+          {donnees?.tronque && <p className="m-0 -mt-3 text-sm text-encre-douce">{resultats.length} premiers résultats, précise ta recherche.</p>}
 
           {conversations.length > 0 && (
             <Section titre="Conversations" n={conversations.length} vide="">
@@ -395,10 +395,10 @@ export function Recherche() {
 
           <Section titre="Contacts" n={contacts.length} vide="Aucun contact.">
             {contacts.map((c) => (
-              <li key={`${c.hub_id}-${c.id}`} className="flex min-h-11 flex-wrap items-center gap-x-2 gap-y-1 rounded-xl border border-loam-900/10 bg-white px-4 py-2 text-sm shadow-sm">
-                <span className="font-bold text-loam-900 [overflow-wrap:anywhere]">{c.nom}</span>
-                {c.email && <span className="text-loam-700 [overflow-wrap:anywhere]">{c.email}</span>}
-                {nomDuHub(c.hub_id) && <span className={`${pastille} bg-feuille-500/15 text-feuille-700`}>{nomDuHub(c.hub_id)}</span>}
+              <li key={`${c.hub_id}-${c.id}`} className="flex min-h-11 flex-wrap items-center gap-x-2 gap-y-1 rounded-xl border border-encre/10 bg-white px-4 py-2 text-sm shadow-sm">
+                <span className="font-bold text-encre [overflow-wrap:anywhere]">{c.nom}</span>
+                {c.email && <span className="text-encre-douce [overflow-wrap:anywhere]">{c.email}</span>}
+                {nomDuHub(c.hub_id) && <span className={`${pastille} bg-tuile-lavande text-prune`}>{nomDuHub(c.hub_id)}</span>}
               </li>
             ))}
           </Section>
@@ -411,10 +411,10 @@ export function Recherche() {
 function Section({ titre, n, vide, children }: { titre: string; n: number; vide: string; children: React.ReactNode }) {
   return (
     <section aria-label={titre} className="flex flex-col gap-2">
-      <h2 className="m-0 text-sm font-bold uppercase tracking-wide text-loam-700">
+      <h2 className="m-0 text-sm font-bold uppercase tracking-wide text-encre-douce">
         {titre} ({n})
       </h2>
-      {n === 0 ? <p className="m-0 text-sm text-loam-700">{vide}</p> : <ul className="m-0 flex list-none flex-col gap-2 p-0">{children}</ul>}
+      {n === 0 ? <p className="m-0 text-sm text-encre-douce">{vide}</p> : <ul className="m-0 flex list-none flex-col gap-2 p-0">{children}</ul>}
     </section>
   );
 }
@@ -425,7 +425,7 @@ function Facette({ actif, onClick, children }: { actif: boolean; onClick: () => 
       type="button"
       aria-pressed={actif}
       onClick={onClick}
-      className={`inline-flex min-h-11 flex-none items-center whitespace-nowrap rounded-full border px-3 text-sm font-bold focus-visible:outline-2 focus-visible:outline-brand-600 ${actif ? "border-brand-600 bg-brand-600 text-white" : "border-loam-900/15 bg-white text-loam-700 hover:text-brand-800"}`}
+      className={`inline-flex min-h-11 flex-none items-center whitespace-nowrap rounded-full border px-3 text-sm font-bold focus-visible:outline-2 focus-visible:outline-prune ${actif ? "border-prune bg-encre text-white" : "border-encre/14 bg-white text-encre-douce hover:text-encre"}`}
     >
       {children}
     </button>
@@ -438,7 +438,7 @@ function Extrait({ segments }: { segments: Segment[] }) {
     <>
       {segments.map((m, i) =>
         m.trouve ? (
-          <mark key={i} className="rounded bg-humus-100 px-0.5 font-bold text-loam-900">
+          <mark key={i} className="rounded bg-tuile-ble px-0.5 font-bold text-encre">
             {m.texte}
           </mark>
         ) : (
@@ -451,23 +451,23 @@ function Extrait({ segments }: { segments: Segment[] }) {
 
 function LigneConversation({ c, hub }: { c: Conversation; hub: string | null }) {
   return (
-    <li className="relative flex flex-col gap-1 rounded-xl border border-loam-900/10 bg-white px-4 py-3 shadow-sm">
+    <li className="relative flex flex-col gap-1 rounded-xl border border-encre/10 bg-white px-4 py-3 shadow-sm">
       <p className="m-0 flex flex-wrap items-center gap-2">
-        <span className={`${pastille} bg-loam-100 text-loam-700`}>{c.label}</span>
-        {hub && <span className={`${pastille} bg-feuille-500/15 text-feuille-700`}>{hub}</span>}
+        <span className={`${pastille} bg-encre/7 text-encre-douce`}>{c.label}</span>
+        {hub && <span className={`${pastille} bg-tuile-lavande text-prune`}>{hub}</span>}
       </p>
       <h3 className="m-0 text-base font-bold leading-snug [overflow-wrap:anywhere]">
         <Link
           to={c.url.replace(/^\/app(?=\/)/, "")}
-          className="text-loam-900 no-underline after:absolute after:inset-0 after:rounded-xl after:content-[''] hover:underline focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-brand-600"
+          className="text-encre no-underline after:absolute after:inset-0 after:rounded-xl after:content-[''] hover:underline focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-prune"
         >
           {c.lieu}
         </Link>
       </h3>
-      <p className="m-0 text-sm text-loam-700 [overflow-wrap:anywhere]">
+      <p className="m-0 text-sm text-encre-douce [overflow-wrap:anywhere]">
         <Extrait segments={c.extrait} />
       </p>
-      <p className="m-0 flex flex-wrap items-center gap-1.5 text-xs text-loam-600">
+      <p className="m-0 flex flex-wrap items-center gap-1.5 text-xs text-texte-discret">
         {c.auteur && (
           <span aria-hidden="true">
             <Avatar name={c.auteur} size={20} />
@@ -484,37 +484,37 @@ function LigneConversation({ c, hub }: { c: Conversation; hub: string | null }) 
 
 function Ligne({ r, hub }: { r: Resultat; hub: string | null }) {
   return (
-    <li className="relative flex flex-col gap-1 rounded-xl border border-loam-900/10 bg-white px-4 py-3 shadow-sm">
+    <li className="relative flex flex-col gap-1 rounded-xl border border-encre/10 bg-white px-4 py-3 shadow-sm">
       <p className="m-0 flex flex-wrap items-center gap-2">
-        <span className={`${pastille} bg-loam-100 text-loam-700`}>{r.type_label}</span>
-        {hub && <span className={`${pastille} bg-feuille-500/15 text-feuille-700`}>{hub}</span>}
-        {r.annule && <span className={`${pastille} bg-loam-100 uppercase tracking-wide text-loam-600`}>Annulé</span>}
+        <span className={`${pastille} bg-encre/7 text-encre-douce`}>{r.type_label}</span>
+        {hub && <span className={`${pastille} bg-tuile-lavande text-prune`}>{hub}</span>}
+        {r.annule && <span className={`${pastille} bg-encre/7 uppercase tracking-wide text-encre-douce`}>Annulé</span>}
       </p>
       <h3 className="m-0 text-base font-bold leading-snug [overflow-wrap:anywhere]">
         <a
           href={ouvrirRecording(r.id)}
-          className={`no-underline after:absolute after:inset-0 after:rounded-xl after:content-[''] hover:underline focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-brand-600 ${r.annule ? "text-loam-600 line-through" : "text-loam-900"}`}
+          className={`no-underline after:absolute after:inset-0 after:rounded-xl after:content-[''] hover:underline focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-prune ${r.annule ? "text-texte-discret line-through" : "text-encre"}`}
         >
           {r.title || "Sans titre"}
           {r.annule && <span className="sr-only"> (annulé)</span>}
         </a>
       </h3>
       {r.extrait && (
-        <p className="m-0 text-sm text-loam-700 [overflow-wrap:anywhere]">
+        <p className="m-0 text-sm text-encre-douce [overflow-wrap:anywhere]">
           <Extrait segments={r.extrait} />
         </p>
       )}
-      {r.evenement && quand(r.evenement) && <p className="m-0 text-sm text-loam-700">{quand(r.evenement)}</p>}
+      {r.evenement && quand(r.evenement) && <p className="m-0 text-sm text-encre-douce">{quand(r.evenement)}</p>}
       {r.tache && (
-        <p className="m-0 text-sm text-loam-700 [overflow-wrap:anywhere]">
-          <span aria-hidden="true" className={r.tache.faite ? "text-feuille-700" : "text-loam-500"}>
+        <p className="m-0 text-sm text-encre-douce [overflow-wrap:anywhere]">
+          <span aria-hidden="true" className={r.tache.faite ? "text-ton-succes" : "text-texte-discret"}>
             {r.tache.faite ? "✓" : "○"}{" "}
           </span>
           {r.tache.faite ? "Faite" : "À faire"}
           {r.tache.assignes.length > 0 && ` · ${r.tache.assignes.join(", ")}`}
         </p>
       )}
-      <p className="m-0 flex flex-wrap items-center gap-1.5 text-xs text-loam-600 [overflow-wrap:anywhere]">
+      <p className="m-0 flex flex-wrap items-center gap-1.5 text-xs text-texte-discret [overflow-wrap:anywhere]">
         {r.auteur && (
           <span aria-hidden="true">
             <Avatar name={r.auteur} size={20} />

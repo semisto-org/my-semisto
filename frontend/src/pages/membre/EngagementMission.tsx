@@ -28,22 +28,22 @@ export function EngagementMission() {
 
   return (
     <div className="mx-auto flex min-w-0 max-w-2xl flex-col gap-4 pb-10" data-testid="mission-engagement">
-      <Link to={`/member/missions/${id}`} className="inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-loam-600 hover:text-brand-700 focus-visible:outline-2 focus-visible:outline-brand-600">
+      <Link to={`/member/missions/${id}`} className="inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-texte-discret hover:text-encre focus-visible:outline-2 focus-visible:outline-prune">
         <span aria-hidden="true">‹</span> {e ? e.mission.title : "Retour à la mission"}
       </Link>
       <header className="flex flex-col gap-1">
-        <h1 ref={h1} tabIndex={-1} className="m-0 text-[clamp(1.9rem,5vw,2.5rem)] font-black leading-tight text-brand-600 focus:outline-none">
+        <h1 ref={h1} tabIndex={-1} className="m-0 text-[clamp(1.9rem,5vw,2.5rem)] font-black leading-tight text-encre focus:outline-none">
           {e?.title ?? "Mon engagement"}
         </h1>
-        {e && <p className="m-0 text-loam-700">{e.intro}</p>}
+        {e && <p className="m-0 text-encre-douce">{e.intro}</p>}
       </header>
       {e ? (
         <>
-          <article className={`${carte} flex flex-col gap-4 text-sm leading-relaxed text-loam-700`} data-testid="mission-note">
-            <h2 className="m-0 text-xl font-bold text-brand-800">{e.note_title}</h2>
+          <article className={`${carte} flex flex-col gap-4 text-sm leading-relaxed text-encre-douce`} data-testid="mission-note">
+            <h2 className="m-0 text-xl font-bold text-encre">{e.note_title}</h2>
             {e.note.map((n) => (
               <div key={n.title}>
-                <p className="m-0 font-semibold text-loam-900">{n.title}</p>
+                <p className="m-0 font-semibold text-encre">{n.title}</p>
                 <p className="m-0 mt-0.5">{n.text}</p>
               </div>
             ))}
@@ -53,7 +53,7 @@ export function EngagementMission() {
       ) : echecInitial(requete) ? (
         (refusMembre(code) ?? <Echec quoi="la note d'engagement" relire={() => requete.refetch()} enCours={requete.isFetching} essai={requete.errorUpdateCount} />)
       ) : (
-        <p role="status" className="m-0 text-loam-600">
+        <p role="status" className="m-0 text-texte-discret">
           Chargement…
         </p>
       )}
@@ -70,7 +70,7 @@ function Fait({ id, texte, juste }: { id: string; texte: string | null; juste: b
   }, [juste]);
   return (
     <div className="flex flex-col gap-3">
-      <p role="status" className="m-0 rounded-xl bg-brand-50 px-4 py-3 text-sm text-brand-800" data-testid="mission-engagement-done">
+      <p role="status" className="m-0 rounded-xl bg-tuile-lavande px-4 py-3 text-sm text-encre" data-testid="mission-engagement-done">
         {texte}
       </p>
       <Link to={`/member/missions/${id}`} ref={lien} className={`${pilulePleine} self-start`}>
@@ -115,11 +115,11 @@ function Accepter({ id, tick, onFait }: { id: string; tick: string; onFait: (not
       }}
     >
       {alerte && (
-        <p key={cleAlerte} id="engagement-alerte" role="alert" className="m-0 text-sm font-semibold text-danger-700">
+        <p key={cleAlerte} id="engagement-alerte" role="alert" className="m-0 text-sm font-semibold text-alerte">
           {alerte}
         </p>
       )}
-      <label className="inline-flex min-h-11 items-start gap-2 text-sm text-loam-800">
+      <label className="inline-flex min-h-11 items-start gap-2 text-sm text-encre">
         <input ref={case_} type="checkbox" className="mt-0.5 size-5" checked={coche} onChange={(ev) => setCoche(ev.target.checked)} aria-invalid={alerte && !coche ? true : undefined} aria-describedby={alerte ? "engagement-alerte" : undefined} data-testid="mission-engagement-box" />
         <span>{tick}</span>
       </label>

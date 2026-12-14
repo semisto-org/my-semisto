@@ -12,7 +12,21 @@ export type LigneApercu = {
   type?: string; // le type d'un élément du coffre (Document, Upload, CloudLink, Vault)
   faites?: number; // une liste de tâches : faites sur total
   total?: number; // une liste de tâches, ou les cartes d'une colonne
+  // A message row.
+  author?: { id: number; name: string } | null;
+  excerpt?: string | null; // plain text, one line
+  comments_count?: number;
+  read?: boolean; // false: « nouveau » for me
+  created_at?: string;
+  // A vault row.
+  updated_at?: string;
+  edited_by?: string | null;
+  file_kind?: "pdf" | "image" | "file"; // uploads only
+  items_count?: number; // folders only
 };
+
+// « Pour toi » on a Tâches card: my incomplete to-dos in that tool, soonest due first.
+export type TodoForMe = { id: number; title: string | null; due_on: string | null };
 
 export type OutilAccueil = {
   id: number;
@@ -24,6 +38,7 @@ export type OutilAccueil = {
   // Où mène la carte d'un outil Participants (page de la session ou écran de l'outil), null sans écran React.
   chemin?: string | null;
   apercu: LigneApercu[];
+  for_me?: TodoForMe[]; // todoset only
 };
 
 export type AccueilDuProjet = {
@@ -59,9 +74,11 @@ export type AccueilDuProjet = {
   membres: { id: number; name: string }[];
 };
 
+export const projectHomeKey = (id: number) => ["project-home", id] as const;
+
 export function useAccueilDuProjet(id: number) {
   return useQuery<AccueilDuProjet>({
-    queryKey: ["project-home", id],
+    queryKey: projectHomeKey(id),
     queryFn: ({ signal }) => api<{ project_home: AccueilDuProjet }>(`/my/projects/${id}/home`, { signal }).then((r) => r.project_home),
     enabled: Number.isInteger(id) && id > 0,
   });

@@ -8,11 +8,11 @@ import { bouton, focus } from "../academy/CadreAcademy";
 
 export function Breadcrumb({ steps, current }: { steps: { label: string; to: string }[]; current: string }) {
   return (
-    <nav aria-label="Fil d'Ariane" className="text-sm text-loam-600 print:hidden">
+    <nav aria-label="Fil d'Ariane" className="text-sm text-texte-discret print:hidden">
       <ol className="m-0 flex list-none flex-wrap items-center gap-x-2 p-0">
         {steps.map((s) => (
           <li key={s.to} className="flex min-w-0 items-center gap-x-2">
-            <Link to={s.to} className={`inline-flex min-h-11 min-w-11 items-center break-words font-bold text-brand-700 underline ${focus}`}>
+            <Link to={s.to} className={`inline-flex min-h-11 min-w-11 items-center break-words font-bold text-prune underline ${focus}`}>
               {s.label}
             </Link>
             <span aria-hidden="true">›</span>
@@ -34,22 +34,22 @@ export function LoadState({ query, what, children }: { query: Query; what: strin
   const retry = () => void query.refetch();
   if (pending)
     return (
-      <p role="status" className="m-0 text-loam-500">
+      <p role="status" className="m-0 text-texte-discret">
         Chargement…
       </p>
     );
   const status = (error as { status?: number } | null)?.status;
-  if (status === 404 || status === 403) return <p className="m-0 text-loam-700">{what} est introuvable, ou tu n'y as pas accès.</p>;
+  if (status === 404 || status === 403) return <p className="m-0 text-encre-douce">{what} est introuvable, ou tu n'y as pas accès.</p>;
   if (error)
     return (
       <div role="alert" className="flex flex-wrap items-center gap-3">
         <p className="m-0">Impossible de charger la page.</p>
-        <button type="button" onClick={retry} className={`inline-flex min-h-11 items-center rounded-full bg-brand-600 px-4 font-bold text-white ${focus}`}>
+        <button type="button" onClick={retry} className={`inline-flex min-h-11 items-center rounded-full bg-encre px-4 font-bold text-white ${focus}`}>
           Réessayer
         </button>
       </div>
     );
-  if (query.data === undefined) return <p className="m-0 text-loam-700">{what} est introuvable, ou tu n'y as pas accès.</p>;
+  if (query.data === undefined) return <p className="m-0 text-encre-douce">{what} est introuvable, ou tu n'y as pas accès.</p>;
   return <>{children}</>;
 }
 
@@ -93,7 +93,7 @@ export function useFeedback() {
         {said}
       </p>
       {alert && (
-        <p key={alert.n} ref={alertRef} role="alert" tabIndex={-1} className="m-0 rounded-xl bg-danger-50 px-4 py-3 font-bold text-danger-700 outline-none" data-testid="meeting-alert">
+        <p key={alert.n} ref={alertRef} role="alert" tabIndex={-1} className="m-0 rounded-xl bg-tuile-rose px-4 py-3 font-bold text-ton-erreur outline-none" data-testid="meeting-alert">
           {alert.text}
         </p>
       )}
@@ -248,7 +248,7 @@ export function UsefulLinks({ id, links }: { id: string; links: { id: number; la
   if (links.length === 0) return null;
   return (
     <section aria-labelledby={id} data-testid="meeting-type-links">
-      <h2 id={id} className="m-0 text-xl font-extrabold text-loam-800">
+      <h2 id={id} className="m-0 text-xl font-extrabold text-encre">
         Liens utiles
       </h2>
       <ul className="m-0 mt-2 flex list-none flex-wrap gap-x-4 p-0">
@@ -257,7 +257,7 @@ export function UsefulLinks({ id, links }: { id: string; links: { id: number; la
             <a
               href={l.url}
               {...(l.internal ? {} : { target: "_blank", rel: "noopener noreferrer" })}
-              className={`inline-flex min-h-11 min-w-11 items-center break-all font-bold text-brand-700 underline ${focus}`}
+              className={`inline-flex min-h-11 min-w-11 items-center break-all font-bold text-prune underline ${focus}`}
             >
               {l.label}
               {!l.internal && (
@@ -287,7 +287,7 @@ export function CopierLeLien({ url, quoi, feedback, testId, focusName }: { url: 
     }
   };
   return (
-    <button type="button" data-focus={focusName} aria-label={`Copier le lien ${quoi}`} onClick={() => void copier()} className={`${bouton} border border-loam-900/15 bg-white text-loam-700`} data-testid={testId}>
+    <button type="button" data-focus={focusName} aria-label={`Copier le lien ${quoi}`} onClick={() => void copier()} className={`${bouton} border border-encre/14 bg-white text-encre-douce`} data-testid={testId}>
       Copier le lien
     </button>
   );

@@ -1,35 +1,18 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "./client";
 
-// GET /api/v1/my/member_home (app/models/accueil_membre.rb) : l'accueil de
-// l'Espace Membre, « l'accueil vivant » de la v1, pour MA fiche membre, tous
-// hubs (aucun X-Hub-Id). Les phrases qui dépendent des données arrivent déjà
-// écrites, dans les clés i18n de la v1. Montants en centi-Semos.
+// GET /api/v1/my/member_home (app/models/accueil_membre.rb): the member space
+// home (#377, the « Membre » profile of the single home) for MY member record,
+// all hubs (no X-Hub-Id). Every block is null (or empty) when it has nothing to
+// show. Semos amounts in centi-Semos.
 
 export type Visage = {
   id: number;
   nom: string;
   prenom: string;
-  initiales: string;
-  couleur: string;
   avatar_url: string | null;
-  // La fiche de l'annuaire, seulement si la personne y figure.
+  // The directory profile, only when the person is in the directory.
   lien: string | null;
-};
-
-export type Strate = { cle: "canopee" | "arbustes" | "herbacees"; nom: string; detail: string; lien: string };
-
-export type Billet = {
-  activite_id: number;
-  nom: string;
-  jour: string | null;
-  heures: string | null;
-  lieu: string | null;
-  visages: Visage[];
-  autres: number;
-  inscrits: number;
-  compte_a_rebours: string | null;
-  lien: string;
 };
 
 export type Tampon = {
@@ -44,49 +27,23 @@ export type Tampon = {
   lien: string | null;
 };
 
-export type Quete =
-  | { etat: "gagnee" }
-  | {
-      etat: "en_cours";
-      faits: number;
-      total: number;
-      pas: { cle: string; titre: string; aide: string; fait: boolean; action: { libelle: string; lien: string } | null }[];
-    };
+export type Merci = { de: Visage; a: { prenom: string } | null; note: string; mission: { id: number; titre: string; lien: string } };
 
 export type AccueilMembre = {
-  moment: "matin" | "journee" | "soir" | "nuit";
-  scene: {
-    date: string;
-    salut: string;
-    saison: string;
-    prochain: string | null;
-    strates: Strate[];
-    heures_de_jour: number[];
-    mois: number;
-    etoiles: [number, number, number][];
-    racines: { principal: string; details: string[]; carte: boolean };
-  };
-  billets: Billet[];
-  sondages: { id: number; titre: string; jusqu_au: string | null; lien: string }[];
+  first_name: string;
+  today: string;
+  // The earliest association enrollment (« membre depuis »).
+  member_since: string | null;
   invitation_annuaire: boolean;
-  // Porteur de jardin sans adhésion à l'association : la v1 l'envoie sur ses designs.
+  // A garden holder who is not an association member: v1 sends them to their designs.
   vers_designs: boolean;
-  quete: Quete | null;
-  activites: boolean;
-  herbier: { vide: boolean; tampons: Tampon[] };
-  bocal:
-    | { ouvert: false }
-    | { ouvert: true; portefeuille: false }
-    | {
-        ouvert: true;
-        portefeuille: true;
-        solde_cents: number;
-        graines: [number, number, number, number][];
-        lignes: { libelle: string; montant_cents: number }[];
-      };
-  mercis: { de: Visage; a: { prenom: string } | null; note: string; mission: { id: number; titre: string; lien: string } }[];
-  nouvelles: { recording_id: number; titre: string; par: string; corps_html: string; longue: boolean; lien: string } | null;
-  nouveaux: (Visage & { ville: string | null })[];
+  news: { id: number; hub: string | null; title: string; author: string | null; published_at: string; lead: string | null; url: string } | null;
+  activity: { id: number; name: string; dates: string; place: string | null; carpooling: boolean; documents: number; url: string } | null;
+  // null: Semos are not open in my hubs; « activate »: no wallet yet (the charter opens it).
+  semos: { state: "activate" } | { state: "wallet"; balance_cents: number; month_gain_cents: number; month_gain_reason: string | null } | null;
+  notebooks: { id: number; title: string; authors: string | null; cover: string | null; url: string }[];
+  herbarium: { lived: number; stamps: Tampon[] } | null;
+  mercis: Merci[];
 };
 
 const cle = ["member-home"] as const;

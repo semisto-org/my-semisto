@@ -9,19 +9,19 @@ import { useMarketplaceOrders, type OrderRow, type OrderStatus } from "../../api
 // the state; it opens the exchange.
 
 const button =
-  "inline-flex min-h-11 items-center justify-center rounded-full px-4 text-sm font-bold no-underline focus-visible:outline-2 focus-visible:outline-brand-600";
-const card = "rounded-2xl border border-loam-900/10 bg-white p-5 shadow-sm";
-const link = "inline-flex min-h-11 items-center font-bold text-brand-700 underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-brand-600";
+  "inline-flex min-h-11 items-center justify-center rounded-full px-4 text-sm font-bold no-underline focus-visible:outline-2 focus-visible:outline-prune";
+const card = "rounded-2xl border border-encre/10 bg-white p-5 shadow-sm";
+const link = "inline-flex min-h-11 items-center font-bold text-prune underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-prune";
 
 const tones: Partial<Record<OrderStatus, string>> = {
-  requested: "bg-humus-100 text-humus-800",
-  accepted: "bg-brand-50 text-brand-700",
-  received: "bg-feuille-50 text-feuille-700",
+  requested: "bg-tuile-ble text-ton-attention",
+  accepted: "bg-tuile-lavande text-prune",
+  received: "bg-tuile-pousse text-ton-succes",
 };
 
 export function OrderStatusPill({ status, label }: { status: OrderStatus; label: string }) {
   return (
-    <span className={`flex-none rounded-full px-2 py-0.5 text-xs font-bold ${tones[status] ?? "bg-loam-100 text-loam-700"}`} data-testid="marketplace-order-status">
+    <span className={`flex-none rounded-full px-2 py-0.5 text-xs font-bold ${tones[status] ?? "bg-encre/7 text-encre-douce"}`} data-testid="marketplace-order-status">
       {label}
     </span>
   );
@@ -47,24 +47,24 @@ export function MarketplaceOrders() {
         </Link>
       </p>
       <div>
-        <h1 ref={title} tabIndex={-1} className="m-0 text-[clamp(1.8rem,5vw,2.4rem)] font-black leading-tight text-brand-700 focus:outline-none">
+        <h1 ref={title} tabIndex={-1} className="m-0 text-[clamp(1.8rem,5vw,2.4rem)] font-black leading-tight text-prune focus:outline-none">
           Mes échanges
         </h1>
-        <p className="m-0 mt-1 max-w-2xl text-sm text-loam-700">
+        <p className="m-0 mt-1 max-w-2xl text-sm text-encre-douce">
           Ce qu'on te demande et ce que tu as demandé. Le vendeur accepte d'abord ; à la remise, l'acheteur confirme « Reçu » : les Semos partent à ce moment-là, ou
           le don à Semisto se paie en ligne.
         </p>
       </div>
       {query.isPending ? (
-        <p role="status" className="m-0 text-loam-600">
+        <p role="status" className="m-0 text-texte-discret">
           Chargement de tes échanges…
         </p>
       ) : notMember ? (
-        <p className={`${card} m-0 text-loam-700`}>La marketplace est réservée aux membres de l'association.</p>
+        <p className={`${card} m-0 text-encre-douce`}>La marketplace est réservée aux membres de l'association.</p>
       ) : query.isError || !query.data ? (
         <div role="alert" className="flex flex-wrap items-center gap-3">
           <p className="m-0">Impossible de charger tes échanges.</p>
-          <button type="button" onClick={() => void query.refetch()} className={`${button} bg-brand-600 text-white`}>
+          <button type="button" onClick={() => void query.refetch()} className={`${button} bg-encre text-white`}>
             Réessayer
           </button>
         </div>
@@ -81,26 +81,26 @@ export function MarketplaceOrders() {
 function Section({ id, title, empty, rows }: { id: string; title: string; empty: string; rows: OrderRow[] }) {
   return (
     <section aria-labelledby={`marketplace-orders-${id}-label`} className={card} data-testid={`marketplace-orders-${id}`}>
-      <h2 id={`marketplace-orders-${id}-label`} className="m-0 text-xl font-black text-brand-800">
+      <h2 id={`marketplace-orders-${id}-label`} className="m-0 text-xl font-black text-encre">
         {title}
       </h2>
       {rows.length === 0 ? (
-        <p className="m-0 mt-2 text-sm text-loam-700">{empty}</p>
+        <p className="m-0 mt-2 text-sm text-encre-douce">{empty}</p>
       ) : (
-        <ul className="m-0 mt-2 list-none divide-y divide-loam-200/70 p-0">
+        <ul className="m-0 mt-2 list-none divide-y divide-encre/10 p-0">
           {rows.map((o) => (
             <li key={o.id} data-testid="marketplace-order-row">
               <Link
                 to={`/marketplace/orders/${o.id}`}
-                className="flex min-h-11 items-center gap-3 py-3 text-loam-900 no-underline hover:text-brand-700 focus-visible:outline-2 focus-visible:outline-brand-600"
+                className="flex min-h-11 items-center gap-3 py-3 text-encre no-underline hover:text-encre focus-visible:outline-2 focus-visible:outline-prune"
               >
                 <span className="min-w-0 flex-1">
                   <span className="block font-bold [overflow-wrap:anywhere]">
                     {o.quantity != null && `${o.quantity} × `}
                     {o.listing.title}
                   </span>
-                  {o.period && <span className="mt-0.5 block text-xs text-loam-700">{o.period}</span>}
-                  <span className="mt-0.5 block text-xs text-loam-600 [overflow-wrap:anywhere]">
+                  {o.period && <span className="mt-0.5 block text-xs text-encre-douce">{o.period}</span>}
+                  <span className="mt-0.5 block text-xs text-texte-discret [overflow-wrap:anywhere]">
                     {o.other.name} · {o.price} · {o.created_on}
                   </span>
                 </span>

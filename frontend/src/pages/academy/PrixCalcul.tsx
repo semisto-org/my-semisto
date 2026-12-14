@@ -246,7 +246,7 @@ export function BlocCalcul({
   });
   const erreur = (id: string, className = "") =>
     erreurs[`${ids}-${id}`] ? (
-      <p id={`${ids}-${id}-erreur`} className={`m-0 text-sm font-semibold text-danger-700 ${className}`}>
+      <p id={`${ids}-${id}-erreur`} className={`m-0 text-sm font-semibold text-alerte ${className}`}>
         {erreurs[`${ids}-${id}`]}
       </p>
     ) : null;
@@ -259,9 +259,9 @@ export function BlocCalcul({
 
   return (
     <Bloc id="prix-calcul" titre={modele ? "Coûts habituels et prix conseillé" : "Calcul du prix"}>
-      <p className="m-0 text-sm text-loam-600">Montants HTVA : la TVA de nos achats se récupère.</p>
+      <p className="m-0 text-sm text-texte-discret">Montants HTVA : la TVA de nos achats se récupère.</p>
       {(c.source || (c.repartir && !confirmeRepartir)) && (
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg bg-brand-50 px-3 py-2 text-sm text-brand-800">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg bg-tuile-lavande px-3 py-2 text-sm text-encre">
         {c.source && <span>{c.source}</span>}
         {c.repartir && !confirmeRepartir && (
           <button id={`${ids}-repartir`} type="button" onClick={() => setConfirmeRepartir(true)} className={`inline-flex min-h-11 items-center font-semibold underline ${focus}`}>
@@ -271,8 +271,8 @@ export function BlocCalcul({
       </div>
       )}
       {confirmeRepartir && (
-        <div className="flex flex-wrap items-center gap-3 rounded-lg bg-danger-50 p-3">
-          <p id={`${ids}-question`} tabIndex={-1} className="m-0 min-w-0 text-sm font-semibold text-danger-700 outline-none">
+        <div className="flex flex-wrap items-center gap-3 rounded-lg bg-tuile-rose p-3">
+          <p id={`${ids}-question`} tabIndex={-1} className="m-0 min-w-0 text-sm font-semibold text-alerte outline-none">
             Oublier le calcul de cette session et repartir du modèle de coûts du type ?
           </p>
           <div className="flex flex-wrap gap-2">
@@ -290,7 +290,7 @@ export function BlocCalcul({
                 setConfirmeRepartir(false);
                 requestAnimationFrame(() => document.getElementById(`${ids}-repartir`)?.focus());
               }}
-              className={`${bouton} text-loam-700 hover:bg-loam-100`}
+              className={`${bouton} text-encre-douce hover:bg-survol-liste`}
             >
               Annuler
             </button>
@@ -304,11 +304,11 @@ export function BlocCalcul({
             const membres = lignes.map((l, i) => ({ l, total: r.totaux[i]! })).filter(({ l }) => l.per === g.per);
             return (
               <fieldset key={g.per} className="m-0 flex min-w-0 flex-col gap-2 border-0 p-0" aria-describedby={`${ids}-${g.per}-aide`}>
-                <legend className="p-0 text-sm font-bold text-loam-800">{g.titre}</legend>
+                <legend className="p-0 text-sm font-bold text-encre">{g.titre}</legend>
                 <p id={`${ids}-${g.per}-aide`} className={aide}>
                   {g.aide}
                 </p>
-                <div aria-hidden="true" className={`hidden gap-2 text-xs font-bold uppercase tracking-wide text-loam-600 sm:grid ${grille}`}>
+                <div aria-hidden="true" className={`hidden gap-2 text-xs font-bold uppercase tracking-wide text-texte-discret sm:grid ${grille}`}>
                   <span>Poste</span>
                   <span>Quantité</span>
                   <span className="text-right">Montant unitaire HTVA</span>
@@ -319,7 +319,7 @@ export function BlocCalcul({
                   {membres.map(({ l, total }) => {
                     const nom = l.label.trim() || c.genres[l.kind]?.libelle || "cette ligne";
                     return (
-                      <li key={l.cle} className={`grid grid-cols-2 items-end gap-2 border-b border-loam-100 pb-3 sm:items-center sm:border-0 sm:pb-0 ${grille}`}>
+                      <li key={l.cle} className={`grid grid-cols-2 items-end gap-2 border-b border-encre/7 pb-3 sm:items-center sm:border-0 sm:pb-0 ${grille}`}>
                         <label className={`${etiquette} col-span-2 sm:col-span-1`}>
                           <span className="sm:sr-only">Poste</span>
                           <input
@@ -343,7 +343,7 @@ export function BlocCalcul({
                               onChange={(ev) => changer(l.cle, "quantity", ev.target.value)}
                               className={`${champ} text-right tabular-nums`}
                             />
-                            <span id={`${ids}-${l.cle}-unite`} className="w-9 flex-none text-xs font-normal text-loam-600">
+                            <span id={`${ids}-${l.cle}-unite`} className="w-9 flex-none text-xs font-normal text-texte-discret">
                               {c.genres[l.kind]?.unite ?? "×"}
                             </span>
                           </span>
@@ -360,7 +360,7 @@ export function BlocCalcul({
                             className={`${champ} text-right tabular-nums`}
                           />
                         </label>
-                        <p className="m-0 flex min-h-11 items-center justify-start text-sm font-semibold tabular-nums text-loam-800 sm:justify-end">
+                        <p className="m-0 flex min-h-11 items-center justify-start text-sm font-semibold tabular-nums text-encre sm:justify-end">
                           <span className="sr-only">Total : </span>
                           {eur(total)}
                         </p>
@@ -368,7 +368,7 @@ export function BlocCalcul({
                           type="button"
                           onClick={() => retirer(l.cle, l.per)}
                           aria-label={`Retirer la ligne ${nom}`}
-                          className={`inline-flex h-11 w-11 items-center justify-center justify-self-end rounded-lg text-loam-600 hover:bg-loam-100 hover:text-danger-700 ${focus}`}
+                          className={`inline-flex h-11 w-11 items-center justify-center justify-self-end rounded-lg text-texte-discret hover:bg-survol-liste hover:text-alerte ${focus}`}
                         >
                           <span aria-hidden="true">×</span>
                         </button>
@@ -380,7 +380,7 @@ export function BlocCalcul({
                   })}
                 </ul>
                 <p className="m-0">
-                  <button id={`${ids}-ajouter-${g.per}`} type="button" onClick={() => ajouter(g.per)} className={`inline-flex min-h-11 items-center font-bold text-brand-700 underline ${focus}`}>
+                  <button id={`${ids}-ajouter-${g.per}`} type="button" onClick={() => ajouter(g.per)} className={`inline-flex min-h-11 items-center font-bold text-prune underline ${focus}`}>
                     {g.ajouter}
                   </button>
                 </p>
@@ -388,7 +388,7 @@ export function BlocCalcul({
             );
           })}
 
-          <div className="grid gap-4 border-t border-loam-200 pt-4 sm:grid-cols-3">
+          <div className="grid gap-4 border-t border-encre/10 pt-4 sm:grid-cols-3">
             <div className="flex min-w-0 flex-col gap-1">
               <label className={etiquette}>
                 Participant·es visé·es
@@ -432,40 +432,40 @@ export function BlocCalcul({
         <p role="status" className="sr-only">
           {annonce}
         </p>
-        <aside aria-labelledby={`${ids}-resultat`} className="flex h-fit min-w-0 flex-col gap-4 rounded-xl border border-brand-100 bg-brand-50/40 p-4 lg:sticky lg:top-4">
+        <aside aria-labelledby={`${ids}-resultat`} className="flex h-fit min-w-0 flex-col gap-4 rounded-xl border border-prune/15 bg-tuile-lavande/40 p-4 lg:sticky lg:top-4">
           <div>
-            <h3 id={`${ids}-resultat`} className="m-0 text-xs font-bold uppercase tracking-[0.13em] text-brand-700">
+            <h3 id={`${ids}-resultat`} className="m-0 text-xs font-bold uppercase tracking-[0.13em] text-prune">
               Prix conseillé
             </h3>
             {r.conseille ? (
               <>
                 <p className="m-0 mt-1 flex flex-wrap items-baseline gap-2">
-                  <span className="text-4xl font-semibold tabular-nums text-brand-700">{eur(r.conseille.ttc)}</span>
-                  <span className="text-sm font-semibold text-brand-700">TVAC</span>
+                  <span className="text-4xl font-semibold tabular-nums text-prune">{eur(r.conseille.ttc)}</span>
+                  <span className="text-sm font-semibold text-prune">TVAC</span>
                 </p>
-                <p className="m-0 text-sm text-loam-700">
+                <p className="m-0 text-sm text-encre-douce">
                   <span className="tabular-nums">{eur(r.conseille.htva)}</span> HTVA · TVA {pourcent(e.vat_rate)} %
                 </p>
-                <p className="m-0 text-xs text-loam-600">Arrondi aux 5 €.</p>
+                <p className="m-0 text-xs text-texte-discret">Arrondi aux 5 €.</p>
                 {r.pratique && (
-                  <div className="mt-3 rounded-lg border border-brand-200 bg-white px-3 py-2">
-                    <p className="m-0 text-xs font-bold uppercase tracking-[0.13em] text-loam-600">Prix pratiqué</p>
+                  <div className="mt-3 rounded-lg border border-prune/20 bg-white px-3 py-2">
+                    <p className="m-0 text-xs font-bold uppercase tracking-[0.13em] text-texte-discret">Prix pratiqué</p>
                     <p className="m-0 mt-0.5 flex items-baseline gap-2">
-                      <span className="text-2xl font-semibold tabular-nums text-loam-800">{eur(r.pratique.ttc)}</span>
-                      <span className="text-sm text-loam-700">TVAC</span>
+                      <span className="text-2xl font-semibold tabular-nums text-encre">{eur(r.pratique.ttc)}</span>
+                      <span className="text-sm text-encre-douce">TVAC</span>
                     </p>
-                    <p className="m-0 text-sm text-loam-700">
+                    <p className="m-0 text-sm text-encre-douce">
                       <span className="tabular-nums">{eur(r.pratique.htva)}</span> HTVA
                     </p>
                   </div>
                 )}
               </>
             ) : (
-              <p className="m-0 mt-1 text-sm text-loam-700">Indique des coûts et un nombre de participant·es visé·es pour obtenir un prix.</p>
+              <p className="m-0 mt-1 text-sm text-encre-douce">Indique des coûts et un nombre de participant·es visé·es pour obtenir un prix.</p>
             )}
           </div>
 
-          <dl className="m-0 flex flex-col gap-1.5 border-t border-brand-100 pt-3 text-sm">
+          <dl className="m-0 flex flex-col gap-1.5 border-t border-prune/15 pt-3 text-sm">
             {(
               [
                 ["Coûts de la session", eur(r.fixes)],
@@ -475,15 +475,15 @@ export function BlocCalcul({
               ] as const
             ).map(([terme, valeur]) => (
               <div key={terme.slice(0, 12)} className="flex justify-between gap-3">
-                <dt className="text-loam-600">{terme}</dt>
-                <dd className="m-0 font-semibold tabular-nums text-loam-800">{valeur}</dd>
+                <dt className="text-texte-discret">{terme}</dt>
+                <dd className="m-0 font-semibold tabular-nums text-encre">{valeur}</dd>
               </div>
             ))}
             <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-3">
-              <dt className="text-loam-600">Seuil de rentabilité</dt>
-              <dd className="m-0 text-right font-semibold tabular-nums text-loam-800">{seuilTexte(r.seuil)}</dd>
+              <dt className="text-texte-discret">Seuil de rentabilité</dt>
+              <dd className="m-0 text-right font-semibold tabular-nums text-encre">{seuilTexte(r.seuil)}</dd>
               {r.retenuHtva !== null && (
-                <dd className="col-span-2 m-0 mt-0.5 text-xs text-loam-600">
+                <dd className="col-span-2 m-0 mt-0.5 text-xs text-texte-discret">
                   {r.pratique
                     ? `Au prix pratiqué de ${eur(r.retenuHtva)} HTVA.`
                     : `Au prix conseillé de ${eur(r.retenuHtva)} HTVA. Ce prix dépend du nombre visé : viser plus d'inscrit·es baisse le prix, il en faut alors davantage pour couvrir les coûts de la session.`}
@@ -491,28 +491,28 @@ export function BlocCalcul({
               )}
             </div>
             <div className="flex justify-between gap-3">
-              <dt className="text-loam-600">Bénéfice attendu ({r.participants} inscrit·es)</dt>
-              <dd className={`m-0 font-semibold tabular-nums ${r.benefice !== null && r.benefice < 0 ? "text-danger-700" : "text-feuille-700"}`}>
+              <dt className="text-texte-discret">Bénéfice attendu ({r.participants} inscrit·es)</dt>
+              <dd className={`m-0 font-semibold tabular-nums ${r.benefice !== null && r.benefice < 0 ? "text-ton-erreur" : "text-encre"}`}>
                 {r.benefice === null ? "" : eur(r.benefice)}
               </dd>
             </div>
             <div className="flex justify-between gap-3">
-              <dt className="text-loam-600">Marge réelle à ce prix</dt>
-              <dd className="m-0 tabular-nums text-loam-800">
+              <dt className="text-texte-discret">Marge réelle à ce prix</dt>
+              <dd className="m-0 tabular-nums text-encre">
                 {r.marge === null ? "" : `${r.marge.toLocaleString("fr-BE", { minimumFractionDigits: 1, maximumFractionDigits: 1 })} %`}
               </dd>
             </div>
             {c.taux_pot_commun !== null && (
               <div className="flex justify-between gap-3">
-                <dt className="text-loam-600">Dont pot commun ({pourcent(c.taux_pot_commun)} %)</dt>
-                <dd className="m-0 tabular-nums text-loam-800">{r.potCommun === null ? "" : eur(r.potCommun)}</dd>
+                <dt className="text-texte-discret">Dont pot commun ({pourcent(c.taux_pot_commun)} %)</dt>
+                <dd className="m-0 tabular-nums text-encre">{r.potCommun === null ? "" : eur(r.potCommun)}</dd>
               </div>
             )}
           </dl>
 
-          {!modele && page.base && <p className="m-0 text-xs text-loam-600">Prix actuel de la session : {eur(page.base.prix_cents)}</p>}
+          {!modele && page.base && <p className="m-0 text-xs text-texte-discret">Prix actuel de la session : {eur(page.base.prix_cents)}</p>}
 
-          <div className="flex flex-col gap-2 border-t border-brand-100 pt-3">
+          <div className="flex flex-col gap-2 border-t border-prune/15 pt-3">
             {!modele && (
               <>
                 <button type="submit" value="appliquer" aria-disabled={occupe} aria-describedby={`${ids}-appliquer-aide`} className={`${principal} w-full`}>

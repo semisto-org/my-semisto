@@ -1,5 +1,5 @@
 import { QueryClientProvider } from "@tanstack/react-query";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { makeQueryClient, routes } from "./App";
@@ -26,10 +26,14 @@ const EQUIPE = {
 
 const MENUS_D_EQUIPE = ["Projets", "Messagerie", "Agenda", "Mes tâches", "Academy", "Administratif", "Finances", "Contacts", "Recherche", "Mon compte", "Compte et réglages", "Plus", "Outils d'équipe", "Pour toi"];
 
+// The portal bar reads the Semos wallet for the avatar: answered at once, so no test waits on it.
+const WALLET = { my_semos: { etat: "portefeuille", aujourdhui: "2026-11-04", portefeuille: { balance_cents: 1200 }, activation: null } };
+
 function repondre(me: unknown, appels: string[] = []) {
   return vi.fn().mockImplementation((url: string) => {
     appels.push(String(url));
     if (String(url).endsWith("/me")) return Promise.resolve(new Response(JSON.stringify(me), { status: 200 }));
+    if (String(url).endsWith("/my/semos/wallet")) return Promise.resolve(new Response(JSON.stringify(WALLET), { status: 200 }));
     return Promise.resolve(new Response(JSON.stringify({ error: { code: "not_found" } }), { status: 404 }));
   });
 }
@@ -50,18 +54,31 @@ afterEach(() => {
 });
 
 describe("la barre d'une session du portail", () => {
-  it("n'a que l'espace membre, les Semos, la marketplace et le profil : aucun menu d'équipe", async () => {
+  it("n'a que Accueil, Mes activités, Carnets, Annuaire et le profil : aucun menu d'équipe", async () => {
     vi.stubGlobal("fetch", repondre(MEMBRE));
     renderAt("/member");
     await screen.findByTestId("shell-membre");
-    for (const nom of ["Espace membre", "Mes Semos", "Marketplace", "Mon profil"]) {
-      expect(screen.getAllByRole("link", { name: nom }).length, nom).toBeGreaterThan(0);
+    const entrees = { Accueil: "/member", "Mes activités": "/member/activities", Carnets: "/member/notebooks", Annuaire: "/member/directory", "Mon profil": "/member/profile" };
+    for (const [nom, href] of Object.entries(entrees)) {
+      const liens = screen.getAllByRole("link", { name: nom });
+      expect(liens.length, nom).toBeGreaterThan(0);
+      expect(liens[0]!.getAttribute("href"), nom).toBe(href);
     }
+    // « Accueil » lights up on /member only, not under every /member/… screen.
+    expect(screen.getAllByRole("link", { name: "Accueil" })[0]).toHaveAttribute("aria-current", "page");
+    expect(screen.getAllByRole("link", { name: "Mes activités" })[0]).not.toHaveAttribute("aria-current");
     expect(screen.getAllByRole("button", { name: "Me déconnecter" }).length).toBeGreaterThan(0);
     for (const nom of MENUS_D_EQUIPE) {
       expect(screen.queryByRole("link", { name: nom }), nom).toBeNull();
       expect(screen.queryByRole("button", { name: nom }), nom).toBeNull();
     }
+  });
+
+  it("shows the Semos balance under the avatar, and names it", async () => {
+    vi.stubGlobal("fetch", repondre(MEMBRE));
+    renderAt("/member");
+    expect((await screen.findAllByRole("link", { name: "Mon profil · 12 Semos" })).length).toBeGreaterThan(0);
+    expect(screen.getAllByTestId("shell-membre-semos")[0]).toHaveTextContent("12Semos");
   });
 
   it("ne fait AUCUN appel d'équipe : ni messagerie, ni notifications", async () => {
@@ -89,9 +106,9 @@ describe("la barre d'une session du portail", () => {
     vi.stubGlobal("fetch", repondre(MEMBRE));
     const router = renderAt("/projets");
     await waitFor(() => expect(router.state.location.pathname).toBe("/member"));
-    router.navigate("/administratif/factures");
+    await act(() => router.navigate("/administratif/factures"));
     await waitFor(() => expect(router.state.location.pathname).toBe("/member"));
-    router.navigate("/semos");
+    await act(() => router.navigate("/semos"));
     await waitFor(() => expect(router.state.location.pathname).toBe("/semos"));
   });
 

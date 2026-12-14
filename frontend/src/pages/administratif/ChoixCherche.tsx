@@ -197,8 +197,8 @@ export function ChoixCherche({
         choisir(o);
       }}
       onMouseEnter={() => setActive(i)}
-      className={`flex min-h-11 cursor-pointer items-center rounded-xl px-3 text-[15px] font-normal ${i === active ? "bg-loam-900/5" : ""} ${
-        o.cle === valeur ? "font-bold text-loam-900" : "text-loam-700"
+      className={`flex min-h-11 cursor-pointer items-center rounded-xl px-3 text-[15px] font-normal ${i === active ? "bg-encre/5" : ""} ${
+        o.cle === valeur ? "font-bold text-encre" : "text-encre-douce"
       }`}
     >
       {o.libelle}
@@ -231,11 +231,11 @@ export function ChoixCherche({
         onClick={() => (ouverte ? undefined : ouvrir())}
         onKeyDown={touche}
         onBlur={() => window.setTimeout(fermer, 120)}
-        className={`min-h-11 w-full rounded-xl border bg-white py-2 pl-3 pr-9 text-[15px] font-normal text-loam-900 disabled:bg-loam-50 disabled:text-loam-500 ${
-          invalide ? "border-danger-500" : "border-loam-200"
+        className={`min-h-11 w-full rounded-xl border bg-white py-2 pl-3 pr-9 text-[15px] font-normal text-encre disabled:bg-fond-vide disabled:text-texte-discret ${
+          invalide ? "border-alerte" : "border-filet-champ"
         } ${focus}`}
       />
-      <span aria-hidden="true" className="pointer-events-none absolute right-3 top-[22px] -translate-y-1/2 text-loam-500">
+      <span aria-hidden="true" className="pointer-events-none absolute right-3 top-[22px] -translate-y-1/2 text-texte-discret">
         ▾
       </span>
       <span role="status" className="sr-only">
@@ -248,13 +248,13 @@ export function ChoixCherche({
         hidden={!ouverte}
         style={place ? { maxHeight: place.max } : undefined}
         data-sens={place?.haut ? "haut" : "bas"}
-        className={`absolute left-0 right-0 z-40 m-0 ${place?.haut ? "bottom-full mb-1" : "mt-1"} max-h-72 list-none overflow-y-auto rounded-2xl border border-loam-900/10 bg-white p-1 shadow-[0_8px_24px_rgba(43,40,64,.12)]`}
+        className={`absolute left-0 right-0 z-40 m-0 ${place?.haut ? "bottom-full mb-1" : "mt-1"} max-h-72 list-none overflow-y-auto rounded-2xl border border-encre/10 bg-white p-1 shadow-[0_8px_24px_rgba(43,40,64,.12)]`}
       >
         {avecVide && option({ cle: "", libelle: vide }, 0)}
         {(groupes ?? []).map((g, n) =>
           g.libelle ? (
             <li key={g.libelle} role="group" aria-labelledby={`${id}-g${n}`} className="m-0 p-0">
-              <span id={`${id}-g${n}`} role="presentation" className="block px-3 pb-1 pt-2 text-xs font-bold uppercase tracking-wide text-loam-600">
+              <span id={`${id}-g${n}`} role="presentation" className="block px-3 pb-1 pt-2 text-xs font-bold uppercase tracking-wide text-texte-discret">
                 {g.libelle}
               </span>
               <ul role="presentation" className="m-0 list-none p-0">
@@ -267,7 +267,7 @@ export function ChoixCherche({
         )}
         {peutCreer && option(optionCreer, options.length - 1)}
         {ouverte && (enCours || erreur || options.length === 0) && (
-          <li role="presentation" className={`flex min-h-11 items-center px-3 text-[15px] ${erreur ? "text-danger-700" : "text-loam-600"}`}>
+          <li role="presentation" className={`flex min-h-11 items-center px-3 text-[15px] ${erreur ? "text-ton-erreur" : "text-texte-discret"}`}>
             {erreur ?? (enCours ? "Recherche…" : "Aucun résultat")}
           </li>
         )}

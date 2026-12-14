@@ -59,18 +59,18 @@ function useFocusAfterRender() {
   };
 }
 
-const focus = "focus-visible:outline-2 focus-visible:outline-brand-600";
-const button = `inline-flex min-h-11 items-center justify-center rounded-lg px-4 text-[15px] font-bold ${focus}`;
-const primary = `${button} bg-brand-600 text-white aria-disabled:opacity-60`;
-const secondary = `${button} bg-white text-brand-800 ring-1 ring-inset ring-brand-300 aria-disabled:opacity-60`;
-const quiet = `inline-flex min-h-11 items-center px-2 text-sm text-loam-600 underline ${focus}`;
-const field = `min-h-11 w-full min-w-0 rounded-lg border border-loam-400 bg-white px-3 text-base text-loam-900 sm:text-[15px] ${focus}`;
-const label = "text-sm font-bold text-loam-700";
+const focus = "focus-visible:outline-2 focus-visible:outline-prune";
+const button = `inline-flex min-h-11 items-center justify-center rounded-full px-4 text-bouton font-bold md:min-h-9 ${focus}`;
+const primary = `${button} bg-encre text-white hover:bg-encre-douce aria-disabled:opacity-60`;
+const secondary = `${button} bg-white text-encre ring-1 ring-inset ring-encre/14 aria-disabled:opacity-60`;
+const quiet = `inline-flex min-h-11 items-center px-2 text-sm text-texte-discret underline ${focus}`;
+const field = `min-h-11 w-full min-w-0 rounded-lg border border-filet-champ bg-white px-3 text-base text-encre sm:text-[15px] ${focus}`;
+const label = "text-sm font-bold text-encre-douce";
 
 // ActionText's rendered HTML, in the app's typography. Its headings already
 // arrive below the page's (h2 in the notes, h3 in a comment).
 const richText =
-  "min-w-0 text-[15px] leading-relaxed text-loam-800 [overflow-wrap:anywhere] [&_a]:font-bold [&_a]:text-brand-700 [&_a]:underline [&_blockquote]:border-l-4 [&_blockquote]:border-loam-200 [&_blockquote]:pl-3 [&_h2]:text-lg [&_h2]:font-bold [&_h3]:font-bold [&_img]:h-auto [&_img]:max-w-full [&_li]:my-0.5 [&_ol]:list-decimal [&_ol]:pl-6 [&_p]:my-2 [&_pre]:overflow-x-auto [&_pre]:rounded-lg [&_pre]:bg-loam-50 [&_pre]:p-3 [&_ul]:list-disc [&_ul]:pl-6";
+  "min-w-0 text-[15px] leading-relaxed text-encre [overflow-wrap:anywhere] [&_a]:font-bold [&_a]:text-prune [&_a]:underline [&_blockquote]:border-l-4 [&_blockquote]:border-encre/10 [&_blockquote]:pl-3 [&_h2]:text-lg [&_h2]:font-bold [&_h3]:font-bold [&_img]:h-auto [&_img]:max-w-full [&_li]:my-0.5 [&_ol]:list-decimal [&_ol]:pl-6 [&_p]:my-2 [&_pre]:overflow-x-auto [&_pre]:rounded-lg [&_pre]:bg-fond-vide [&_pre]:p-3 [&_ul]:list-disc [&_ul]:pl-6";
 
 // « 19 juil. 2026 à 14:05 », in Brussels like the rest of the app.
 const dateAndTime = (iso: string) => {
@@ -146,18 +146,18 @@ export function TodoDetail() {
       <nav aria-label="Fil d'Ariane" className="flex flex-wrap items-center gap-x-2 text-sm print:hidden">
         <Link
           to={valid || depuisAcademy ? back : "/projets"}
-          className={`inline-flex min-h-11 items-center gap-1 font-bold text-brand-700 no-underline hover:underline ${focus}`}
+          className={`inline-flex min-h-11 items-center gap-1 font-bold text-prune no-underline hover:underline ${focus}`}
         >
           <span aria-hidden="true">←</span>
           {depuisAcademy ? "Academy › Tâches" : data ? data.todoset.title : "Tâches"}
         </Link>
         {data && (
-          <span className="min-w-0 text-loam-600 [overflow-wrap:anywhere]">
+          <span className="min-w-0 text-texte-discret [overflow-wrap:anywhere]">
             {data.project.name}
             {data.list && (
               <>
                 {" · "}
-                <Link to={`/projets/${data.project.id}/todolists/${data.list.id}${suite}`} className={`inline-flex min-h-11 items-center text-loam-700 underline hover:text-brand-700 ${focus}`}>
+                <Link to={`/projets/${data.project.id}/todolists/${data.list.id}${suite}`} className={`inline-flex min-h-11 items-center text-encre-douce underline hover:text-encre ${focus}`}>
                   {data.list.title}
                 </Link>
               </>
@@ -173,12 +173,12 @@ export function TodoDetail() {
 
       {notFound ? (
         <>
-          <h1 ref={heading} tabIndex={-1} className="m-0 text-2xl font-black text-brand-600 focus:outline-none">
+          <h1 ref={heading} tabIndex={-1} className="m-0 text-2xl font-black text-encre focus:outline-none">
             Tâche introuvable
           </h1>
-          <p className="m-0 text-loam-700">
+          <p className="m-0 text-encre-douce">
             Cette tâche est introuvable, ou tu n'y as pas accès.{" "}
-            <Link to={valid || depuisAcademy ? back : "/projets"} className={`font-bold text-brand-700 underline ${focus}`}>
+            <Link to={valid || depuisAcademy ? back : "/projets"} className={`font-bold text-prune underline ${focus}`}>
               {depuisAcademy ? "Voir les tâches d'Academy" : valid ? "Voir les tâches du projet" : "Voir les projets"}
             </Link>
           </p>
@@ -188,7 +188,7 @@ export function TodoDetail() {
         <Page key={data.todo.id} data={data} heading={heading} announce={announce} depuisAcademy={depuisAcademy} />
       ) : query.isError ? (
         <>
-          <h1 ref={heading} tabIndex={-1} className="m-0 text-2xl font-black text-brand-600 focus:outline-none">
+          <h1 ref={heading} tabIndex={-1} className="m-0 text-2xl font-black text-encre focus:outline-none">
             Tâche
           </h1>
           <div role="alert" className="flex flex-wrap items-center gap-3">
@@ -199,7 +199,7 @@ export function TodoDetail() {
           </div>
         </>
       ) : (
-        <p role="status" className="text-loam-500">
+        <p role="status" className="text-texte-discret">
           Chargement de la tâche…
         </p>
       )}
@@ -224,24 +224,24 @@ function Page({
   const creator = todo.creator?.name ?? "Quelqu'un";
   return (
     <>
-      <article className="rounded-2xl border border-loam-200/70 bg-white p-5 shadow-sm sm:p-7">
+      <article className="rounded-2xl border border-encre/10 bg-white p-5 shadow-sm sm:p-7">
         <div className="flex flex-wrap items-center gap-2 text-sm">
-          {todo.status === "archived" && <span className="rounded-full bg-loam-100 px-2 py-0.5 text-xs font-bold text-loam-700">Archivée</span>}
+          {todo.status === "archived" && <span className="rounded-full bg-tuile-lavande px-2 py-0.5 text-xs font-bold text-encre-douce">Archivée</span>}
           {data.parent_todo && (
-            <span className="text-loam-600">
+            <span className="text-texte-discret">
               Sous-tâche de{" "}
-              <Link to={`/projets/${data.project.id}/todos/${data.parent_todo.id}${suite}`} className={`font-bold text-brand-700 underline ${focus}`}>
+              <Link to={`/projets/${data.project.id}/todos/${data.parent_todo.id}${suite}`} className={`font-bold text-prune underline ${focus}`}>
                 {data.parent_todo.title}
               </Link>
             </span>
           )}
           {todo.recurrence?.role === "instance" && todo.recurrence.series && (
-            <span className="text-loam-600" data-testid="todo-instance-series">
+            <span className="text-texte-discret" data-testid="todo-instance-series">
               Occurrence de{" "}
-              <Link to={`/projets/${data.project.id}/todos/${todo.recurrence.series.id}${suite}`} className={`font-bold text-brand-700 underline ${focus}`}>
+              <Link to={`/projets/${data.project.id}/todos/${todo.recurrence.series.id}${suite}`} className={`font-bold text-prune underline ${focus}`}>
                 {todo.recurrence.series.title}
               </Link>
-              {todo.recurrence.label && <span className="text-loam-500"> · {todo.recurrence.label}</span>}
+              {todo.recurrence.label && <span className="text-texte-discret"> · {todo.recurrence.label}</span>}
             </span>
           )}
         </div>
@@ -250,17 +250,17 @@ function Page({
 
         <div className="mt-3 flex flex-wrap items-center gap-3 text-sm">
           <Completion ctx={ctx} />
-          <span className="inline-flex flex-wrap items-center gap-x-1.5 text-loam-600">
+          <span className="inline-flex flex-wrap items-center gap-x-1.5 text-texte-discret">
             Ajoutée par
             <span aria-hidden="true">
               <Avatar name={creator} size={20} />
             </span>
-            <span className="font-bold text-loam-800">{creator}</span>
+            <span className="font-bold text-encre">{creator}</span>
             le <time dateTime={todo.created_at}>{dayOf(todo.created_at)}</time>
           </span>
         </div>
         {todo.completed && todo.completed_at && (
-          <p className="m-0 mt-2 text-sm text-loam-600">
+          <p className="m-0 mt-2 text-sm text-texte-discret">
             Accomplie {todo.completer ? `par ${todo.completer.name} ` : ""}le <time dateTime={todo.completed_at}>{dateAndTime(todo.completed_at)}</time>
           </p>
         )}
@@ -281,7 +281,7 @@ function Page({
 
         {todo.recurrence?.role === "series" && todo.recurrence.instances.length > 0 && (
           <section aria-labelledby="t-occurrences" className="mt-6">
-            <h2 id="t-occurrences" className="m-0 text-base font-bold text-loam-900">
+            <h2 id="t-occurrences" className="m-0 text-base font-bold text-encre">
               Occurrences
             </h2>
             <ul className="m-0 mt-2 flex list-none flex-col p-0">
@@ -289,12 +289,12 @@ function Page({
                 <li key={o.id} className="flex flex-wrap items-center gap-x-2 text-[15px]">
                   <Link
                     to={`/projets/${data.project.id}/todos/${o.id}${suite}`}
-                    className={`inline-flex min-h-11 items-center underline ${o.completed ? "text-loam-500" : "text-loam-900"} ${focus}`}
+                    className={`inline-flex min-h-11 items-center underline ${o.completed ? "text-texte-discret" : "text-encre"} ${focus}`}
                   >
                     {o.title}
                   </Link>
-                  {o.due_on && <span className="text-sm text-loam-600">{dateLongue(o.due_on)}</span>}
-                  {o.completed && <span className="text-sm text-feuille-700">accomplie</span>}
+                  {o.due_on && <span className="text-sm text-texte-discret">{dateLongue(o.due_on)}</span>}
+                  {o.completed && <span className="text-sm text-ton-succes">accomplie</span>}
                 </li>
               ))}
             </ul>
@@ -317,7 +317,7 @@ function Page({
 function Row({ term, children }: { term: string; children: ReactNode }) {
   return (
     <div className="grid gap-1 sm:grid-cols-[10rem_1fr] sm:gap-4">
-      <dt className="text-sm font-bold text-loam-700 sm:pt-2.5">{term}</dt>
+      <dt className="text-sm font-bold text-encre-douce sm:pt-2.5">{term}</dt>
       <dd className="m-0 flex min-w-0 flex-col items-start gap-2">{children}</dd>
     </div>
   );
@@ -397,7 +397,7 @@ function Title({ ctx, heading }: { ctx: Ctx; heading: React.RefObject<HTMLHeadin
           className={`${field} text-lg font-bold`}
         />
         {error && (
-          <p id="todo-title-error" key={alertKey} role="alert" className="m-0 text-sm font-bold text-red-700">
+          <p id="todo-title-error" key={alertKey} role="alert" className="m-0 text-sm font-bold text-alerte">
             {error}
           </p>
         )}
@@ -424,7 +424,7 @@ function Title({ ctx, heading }: { ctx: Ctx; heading: React.RefObject<HTMLHeadin
       <h1
         ref={heading}
         tabIndex={-1}
-        className={`m-0 min-w-0 flex-[1_1_14rem] text-[clamp(1.5rem,4.5vw,2rem)] font-black leading-tight [overflow-wrap:anywhere] focus:outline-none ${todo.completed ? "text-loam-500" : "text-loam-900"}`}
+        className={`m-0 min-w-0 flex-[1_1_14rem] text-[clamp(1.5rem,4.5vw,2rem)] font-black leading-tight [overflow-wrap:anywhere] focus:outline-none ${todo.completed ? "text-texte-discret" : "text-encre"}`}
       >
         {todo.title}
       </h1>
@@ -452,17 +452,17 @@ function Completion({ ctx }: { ctx: Ctx }) {
   const box = (
     <span
       aria-hidden="true"
-      className={`flex h-5 w-5 items-center justify-center rounded border-2 text-xs font-black ${todo.completed ? "border-feuille-500 bg-feuille-500 text-white" : "border-loam-400"}`}
+      className={`flex h-5 w-5 items-center justify-center rounded border-2 text-xs font-black ${todo.completed ? "border-ton-succes/40 bg-ton-succes text-white" : "border-filet-champ"}`}
     >
       {todo.completed ? "✓" : ""}
     </span>
   );
-  const pill = `inline-flex min-h-11 items-center gap-2 rounded-xl border px-3.5 font-bold ${todo.completed ? "border-feuille-500 bg-feuille-50 text-feuille-700" : "border-loam-300 text-loam-700"}`;
+  const pill = `inline-flex min-h-11 items-center gap-2 rounded-xl border px-3.5 font-bold ${todo.completed ? "border-ton-succes/40 bg-tuile-pousse text-ton-succes" : "border-encre/20 text-encre-douce"}`;
 
   // A series is the schedule, not the work: it does not tick (v1 #601).
   if (todo.recurrence?.role === "series") {
     return (
-      <span className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-brand-200 bg-brand-50 px-3.5 font-bold text-brand-700">
+      <span className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-prune/20 bg-tuile-lavande px-3.5 font-bold text-prune">
         <span aria-hidden="true">↻</span>
         {todo.recurrence.label ?? "Tâche récurrente"}
       </span>
@@ -495,7 +495,7 @@ function Completion({ ctx }: { ctx: Ctx }) {
         {todo.completed ? "Tâche accomplie" : "Marquer comme accomplie"}
       </button>
       {error && (
-        <span id="todo-completion-error" key={alertKey} role="alert" className="text-sm font-bold text-red-700">
+        <span id="todo-completion-error" key={alertKey} role="alert" className="text-sm font-bold text-alerte">
           {error}
         </span>
       )}
@@ -550,7 +550,7 @@ function PeopleField({ ctx, kind }: { ctx: Ctx; kind: "assignees" | "completion_
       {current.length > 0 ? (
         <ul className="m-0 flex list-none flex-wrap gap-1.5 p-0">
           {current.map((p, i) => (
-            <li key={p.id ?? i} className="inline-flex items-center gap-1.5 rounded-full bg-loam-100 px-2.5 py-1 text-sm text-loam-800">
+            <li key={p.id ?? i} className="inline-flex items-center gap-1.5 rounded-full bg-tuile-lavande px-2.5 py-1 text-sm text-encre">
               <span aria-hidden="true">
                 <Avatar name={p.name} size={20} />
               </span>
@@ -559,11 +559,11 @@ function PeopleField({ ctx, kind }: { ctx: Ctx; kind: "assignees" | "completion_
           ))}
         </ul>
       ) : (
-        <p className="m-0 pt-2.5 text-[15px] text-loam-600">{words.empty}</p>
+        <p className="m-0 pt-2.5 text-[15px] text-texte-discret">{words.empty}</p>
       )}
       {ctx.writable &&
         (editing ? (
-          <div ref={zone} className="flex w-full flex-col gap-2 rounded-xl border border-loam-200 bg-loam-50/50 p-3">
+          <div ref={zone} className="flex w-full flex-col gap-2 rounded-xl border border-encre/10 bg-fond-vide/50 p-3">
             <ChoixPersonnes
               titre={words.term}
               aideTexte={words.help}
@@ -572,7 +572,7 @@ function PeopleField({ ctx, kind }: { ctx: Ctx; kind: "assignees" | "completion_
               onChange={setChosen}
             />
             {error && (
-              <p key={alertKey} role="alert" className="m-0 text-sm font-bold text-red-700">
+              <p key={alertKey} role="alert" className="m-0 text-sm font-bold text-alerte">
                 {error}
               </p>
             )}
@@ -642,7 +642,7 @@ function DueDate({ ctx }: { ctx: Ctx }) {
 
   return (
     <Row term="Échéance">
-      {!editing && <p className="m-0 pt-2.5 text-[15px] text-loam-800">{todo.due_on ? dateLongue(todo.due_on) : "Aucune"}</p>}
+      {!editing && <p className="m-0 pt-2.5 text-[15px] text-encre">{todo.due_on ? dateLongue(todo.due_on) : "Aucune"}</p>}
       {ctx.writable &&
         (editing ? (
           <form
@@ -681,7 +681,7 @@ function DueDate({ ctx }: { ctx: Ctx }) {
               Annuler
             </button>
             {error && (
-              <p key={alertKey} role="alert" className="m-0 basis-full text-sm font-bold text-red-700">
+              <p key={alertKey} role="alert" className="m-0 basis-full text-sm font-bold text-alerte">
                 {error}
               </p>
             )}
@@ -756,7 +756,7 @@ function Repeat({ ctx }: { ctx: Ctx }) {
     <Row term="Répéter">
       {!editing && (
         <>
-          <p className="m-0 pt-2.5 text-[15px] text-loam-800" data-testid="todo-repeat-current">
+          <p className="m-0 pt-2.5 text-[15px] text-encre" data-testid="todo-repeat-current">
             {series ? (
               <>
                 <span aria-hidden="true">↻ </span>
@@ -767,7 +767,7 @@ function Repeat({ ctx }: { ctx: Ctx }) {
               "Ne se répète pas"
             )}
           </p>
-          {series && <p className="m-0 text-sm text-loam-600">Une série ne se coche pas : ce sont ses occurrences qui se cochent.</p>}
+          {series && <p className="m-0 text-sm text-texte-discret">Une série ne se coche pas : ce sont ses occurrences qui se cochent.</p>}
         </>
       )}
       {repeat &&
@@ -824,7 +824,7 @@ function Repeat({ ctx }: { ctx: Ctx }) {
               Annuler
             </button>
             {error && (
-              <p key={alertKey} role="alert" className="m-0 basis-full text-sm font-bold text-red-700">
+              <p key={alertKey} role="alert" className="m-0 basis-full text-sm font-bold text-alerte">
                 {error}
               </p>
             )}
@@ -868,7 +868,7 @@ function Notes({ ctx }: { ctx: Ctx }) {
           <span id="todo-notes-label" className="sr-only">
             Notes de la tâche
           </span>
-          <div className="w-full rounded-lg border border-loam-300 bg-white">
+          <div className="w-full rounded-lg border border-filet-champ bg-white">
             <EditeurRiche
               ref={editor}
               id="todo-notes"
@@ -885,7 +885,7 @@ function Notes({ ctx }: { ctx: Ctx }) {
             />
           </div>
           {error && (
-            <p id="todo-notes-error" key={alertKey} role="alert" className="m-0 text-sm font-bold text-red-700">
+            <p id="todo-notes-error" key={alertKey} role="alert" className="m-0 text-sm font-bold text-alerte">
               {error}
             </p>
           )}
@@ -913,7 +913,7 @@ function Notes({ ctx }: { ctx: Ctx }) {
           {todo.notes_html ? (
             <div className={`${richText} w-full`} dangerouslySetInnerHTML={{ __html: todo.notes_html }} />
           ) : (
-            <p className="m-0 pt-2.5 text-[15px] text-loam-600">Aucune note.</p>
+            <p className="m-0 pt-2.5 text-[15px] text-texte-discret">Aucune note.</p>
           )}
           {ctx.writable &&
             (todo.notes_editable ? (
@@ -921,7 +921,7 @@ function Notes({ ctx }: { ctx: Ctx }) {
                 {todo.notes_html ? "Modifier les notes" : "Ajouter des notes"}
               </button>
             ) : (
-              <p className="m-0 text-sm text-loam-600">
+              <p className="m-0 text-sm text-texte-discret">
                 Ces notes portent un élément que cet écran ne sait pas garder (une vidéo ou un cadre intégré) : elles restent telles quelles.
               </p>
             ))}
@@ -989,10 +989,10 @@ function Subtasks({ ctx }: { ctx: Ctx }) {
   if (data.subtasks.length === 0 && !ctx.writable) return null;
   return (
     <section aria-labelledby="t-subtasks" className="mt-6 flex flex-col gap-2">
-      <h2 ref={heading} id="t-subtasks" tabIndex={-1} className="m-0 text-base font-bold text-loam-900 focus:outline-none">
+      <h2 ref={heading} id="t-subtasks" tabIndex={-1} className="m-0 text-base font-bold text-encre focus:outline-none">
         Sous-tâches
         {data.subtasks.length > 0 && (
-          <span className="ml-2 rounded-full bg-loam-100 px-2 text-sm font-bold text-loam-700">
+          <span className="ml-2 rounded-full bg-tuile-lavande px-2 text-sm font-bold text-encre-douce">
             {done}/{data.subtasks.length} <span className="sr-only">accomplies</span>
           </span>
         )}
@@ -1021,22 +1021,22 @@ function Subtasks({ ctx }: { ctx: Ctx }) {
               )}
               <Link
                 to={`/projets/${projectId}/todos/${s.id}`}
-                className={`inline-flex min-h-11 min-w-0 flex-1 items-center [overflow-wrap:anywhere] no-underline hover:underline ${s.completed ? "text-loam-500" : "text-loam-900"} ${focus}`}
+                className={`inline-flex min-h-11 min-w-0 flex-1 items-center [overflow-wrap:anywhere] no-underline hover:underline ${s.completed ? "text-texte-discret" : "text-encre"} ${focus}`}
               >
                 {s.title}
               </Link>
               {(s.due_on || s.assignees.length > 0) && (
-                <span className="text-sm text-loam-600">
+                <span className="text-sm text-texte-discret">
                   {[s.due_on && dateLongue(s.due_on), s.assignees.length > 0 && names(s.assignees)].filter(Boolean).join(" · ")}
                 </span>
               )}
               {ctx.writable && (
-                <button type="button" aria-disabled={busy || undefined} onClick={() => remove(s)} className={`${quiet} text-loam-500`}>
+                <button type="button" aria-disabled={busy || undefined} onClick={() => remove(s)} className={`${quiet} text-texte-discret`}>
                   Retirer <span className="sr-only">« {s.title} »</span>
                 </button>
               )}
               {failed === s.id && (
-                <p id={`subtask-error-${s.id}`} role="alert" className="m-0 basis-full text-sm font-bold text-red-700">
+                <p id={`subtask-error-${s.id}`} role="alert" className="m-0 basis-full text-sm font-bold text-alerte">
                   Ça n'a pas marché. Réessaie.
                 </p>
               )}
@@ -1062,7 +1062,7 @@ function Subtasks({ ctx }: { ctx: Ctx }) {
             Ajouter
           </button>
           {error && (
-            <p id="subtask-add-error" key={alertKey} role="alert" className="m-0 basis-full text-sm font-bold text-red-700">
+            <p id="subtask-add-error" key={alertKey} role="alert" className="m-0 basis-full text-sm font-bold text-alerte">
               {error}
             </p>
           )}
@@ -1076,7 +1076,7 @@ function SubtaskBox({ done }: { done: boolean }) {
   return (
     <span
       aria-hidden="true"
-      className={`flex h-5 w-5 items-center justify-center rounded-full border-2 text-xs font-black ${done ? "border-feuille-500 bg-feuille-500 text-white" : "border-loam-400"}`}
+      className={`flex h-5 w-5 items-center justify-center rounded-full border-2 text-xs font-black ${done ? "border-ton-succes/40 bg-ton-succes text-white" : "border-filet-champ"}`}
     >
       {done ? "✓" : ""}
     </span>
@@ -1093,7 +1093,7 @@ function Subscribers({ ctx }: { ctx: Ctx }) {
   const follow = useFollowTodo(data.project.id, data.todo.id);
   const [error, setError, alertKey] = useAlertText();
   return (
-    <div className="mt-6 flex flex-col gap-2 border-t border-loam-900/10 pt-4">
+    <div className="mt-6 flex flex-col gap-2 border-t border-encre/10 pt-4">
       <div className="flex flex-wrap items-center gap-3">
         {ctx.writable && (
           <button
@@ -1112,22 +1112,22 @@ function Subscribers({ ctx }: { ctx: Ctx }) {
                 },
               );
             }}
-            className={`${button} gap-2 ${data.subscribed ? "bg-brand-600 text-white" : "bg-white text-brand-800 ring-1 ring-inset ring-brand-300"} aria-disabled:opacity-60`}
+            className={`${button} gap-2 ${data.subscribed ? "bg-vert-action text-white" : "bg-white text-encre ring-1 ring-inset ring-prune/40"} aria-disabled:opacity-60`}
           >
             {data.subscribed && <span aria-hidden="true">✓</span>}
             Suivre cette tâche
           </button>
         )}
-        <p className="m-0 text-sm text-loam-700">{notified(data.subscribers.length)}</p>
+        <p className="m-0 text-sm text-encre-douce">{notified(data.subscribers.length)}</p>
       </div>
       {data.subscribers.length > 0 && (
         <details className="text-sm">
-          <summary className={`inline-flex min-h-11 cursor-pointer items-center text-brand-700 underline ${focus}`}>Voir les abonnés</summary>
-          <p className="m-0 text-loam-700 [overflow-wrap:anywhere]">{names(data.subscribers)}</p>
+          <summary className={`inline-flex min-h-11 cursor-pointer items-center text-prune underline ${focus}`}>Voir les abonnés</summary>
+          <p className="m-0 text-encre-douce [overflow-wrap:anywhere]">{names(data.subscribers)}</p>
         </details>
       )}
       {error && (
-        <p key={alertKey} role="alert" className="m-0 text-sm font-bold text-red-700">
+        <p key={alertKey} role="alert" className="m-0 text-sm font-bold text-alerte">
           {error}
         </p>
       )}
@@ -1284,7 +1284,7 @@ function Gestures({ ctx }: { ctx: Ctx }) {
         />
       )}
       {error && (
-        <p id={errorId} key={alertKey} role="alert" className="m-0 text-sm font-bold text-red-700">
+        <p id={errorId} key={alertKey} role="alert" className="m-0 text-sm font-bold text-alerte">
           {error}
         </p>
       )}
@@ -1331,8 +1331,8 @@ function Ranger({ ctx, onClose, onDone }: { ctx: Ctx; onClose: () => void; onDon
   };
 
   return (
-    <form onSubmit={submit} className="flex flex-col gap-3 rounded-xl border border-loam-200 bg-white p-4" noValidate data-testid="todo-nest-form">
-      <p id={`${id}-aide`} className="m-0 text-sm text-loam-700">
+    <form onSubmit={submit} className="flex flex-col gap-3 rounded-xl border border-encre/10 bg-white p-4" noValidate data-testid="todo-nest-form">
+      <p id={`${id}-aide`} className="m-0 text-sm text-encre-douce">
         Elle deviendra une sous-tâche de la tâche choisie, dans la même liste.
       </p>
       <ListeCherchable
@@ -1351,7 +1351,7 @@ function Ranger({ ctx, onClose, onDone }: { ctx: Ctx; onClose: () => void; onDon
         testId="todo-nest-hote"
       />
       {error && (
-        <p id={`${id}-erreur`} key={alertKey} role="alert" className="m-0 text-sm font-bold text-red-700">
+        <p id={`${id}-erreur`} key={alertKey} role="alert" className="m-0 text-sm font-bold text-alerte">
           {error}
         </p>
       )}
@@ -1413,17 +1413,17 @@ function Destination({ ctx, mode, onClose }: { ctx: Ctx; mode: "move" | "copy"; 
   };
 
   return (
-    <form onSubmit={submit} className="flex flex-col gap-3 rounded-xl border border-loam-200 bg-white p-4" noValidate>
+    <form onSubmit={submit} className="flex flex-col gap-3 rounded-xl border border-encre/10 bg-white p-4" noValidate>
       {query.isPending ? (
-        <p role="status" className="m-0 text-loam-600">
+        <p role="status" className="m-0 text-texte-discret">
           Chargement des listes…
         </p>
       ) : query.isError ? (
-        <p role="alert" className="m-0 font-bold text-red-700">
+        <p role="alert" className="m-0 font-bold text-alerte">
           Les listes n'ont pas pu être chargées.
         </p>
       ) : groups.length === 0 ? (
-        <p className="m-0 text-loam-700">Aucune autre liste où {mode === "move" ? "la déplacer" : "la copier"}.</p>
+        <p className="m-0 text-encre-douce">Aucune autre liste où {mode === "move" ? "la déplacer" : "la copier"}.</p>
       ) : (
         <>
           <label htmlFor={`${id}-target`} className={label}>
@@ -1450,15 +1450,15 @@ function Destination({ ctx, mode, onClose }: { ctx: Ctx; mode: "move" | "copy"; 
             ))}
           </select>
           {mode === "copy" && (
-            <label className="inline-flex min-h-11 items-center gap-2 text-[15px] text-loam-800">
-              <input type="checkbox" checked={withComments} onChange={(e) => setWithComments(e.target.checked)} className="h-4 w-4 accent-brand-600" />
+            <label className="inline-flex min-h-11 items-center gap-2 text-[15px] text-encre">
+              <input type="checkbox" checked={withComments} onChange={(e) => setWithComments(e.target.checked)} className="h-4 w-4 accent-prune" />
               Copier aussi les commentaires
             </label>
           )}
         </>
       )}
       {error && (
-        <p id={`${id}-error`} key={alertKey} role="alert" className="m-0 text-sm font-bold text-red-700">
+        <p id={`${id}-error`} key={alertKey} role="alert" className="m-0 text-sm font-bold text-alerte">
           {error}
         </p>
       )}
@@ -1529,7 +1529,7 @@ function Comments({ ctx }: { ctx: Ctx }) {
     <References references={data.references} />
     <section aria-labelledby="t-comments" className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 ref={heading} id="t-comments" tabIndex={-1} className="m-0 text-lg font-bold text-loam-900 outline-none">
+        <h2 ref={heading} id="t-comments" tabIndex={-1} className="m-0 text-lg font-bold text-encre outline-none">
           Commentaires
         </h2>
         {ctx.writable && (
@@ -1541,7 +1541,7 @@ function Comments({ ctx }: { ctx: Ctx }) {
         )}
       </div>
       {data.comments.length === 0 ? (
-        <p className="m-0 text-loam-600">Aucun commentaire.</p>
+        <p className="m-0 text-texte-discret">Aucun commentaire.</p>
       ) : (
         <ol ref={list} className="m-0 flex list-none flex-col gap-3 p-0">
           {data.comments.map((c) => (
@@ -1561,14 +1561,14 @@ function Comments({ ctx }: { ctx: Ctx }) {
         </ol>
       )}
       {ctx.writable && data.comments_closed && (
-        <p className="m-0 rounded-lg border border-loam-200 bg-loam-50 px-3 py-2 text-sm text-loam-700">Les commentaires sont clos.</p>
+        <p className="m-0 rounded-lg border border-encre/10 bg-fond-vide px-3 py-2 text-sm text-encre-douce">Les commentaires sont clos.</p>
       )}
       {ctx.writable && !data.comments_closed && (
         <form onSubmit={submit} className="flex flex-col gap-2" noValidate>
-          <span id="todo-comment-label" className="text-sm font-bold text-loam-800">
+          <span id="todo-comment-label" className="text-sm font-bold text-encre">
             Ajouter un commentaire
           </span>
-          <div className="rounded-lg border border-loam-300 bg-white">
+          <div className="rounded-lg border border-filet-champ bg-white">
             <EditeurRiche
               ref={editor}
               id="todo-comment"
@@ -1579,7 +1579,7 @@ function Comments({ ctx }: { ctx: Ctx }) {
             />
           </div>
           {error && (
-            <p id="todo-comment-error" key={alertKey} role="alert" className="m-0 text-sm font-bold text-red-700">
+            <p id="todo-comment-error" key={alertKey} role="alert" className="m-0 text-sm font-bold text-alerte">
               {error}
             </p>
           )}
@@ -1589,7 +1589,7 @@ function Comments({ ctx }: { ctx: Ctx }) {
               {comment.isPending ? "Publication…" : "Commenter"}
             </button>
             {note.possible && note.etat === "repos" && (
-              <button ref={note.refs.micro} type="button" onClick={() => void note.demarrer()} className={`${button} gap-2 bg-white text-loam-800 ring-1 ring-inset ring-loam-300`}>
+              <button ref={note.refs.micro} type="button" onClick={() => void note.demarrer()} className={`${button} gap-2 bg-white text-encre ring-1 ring-inset ring-encre/14`}>
                 <span aria-hidden="true">🎙</span>
                 Enregistrer une note vocale
               </button>

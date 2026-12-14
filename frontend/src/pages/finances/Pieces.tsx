@@ -12,7 +12,7 @@ import { CadreFinances, Periodes, useLentilleFinances } from "./CadreFinances";
 // vit dans l'adresse, qui se partage. Sur un téléphone, une pièce est une
 // carte ; à partir de `sm`, une ligne du tableau.
 
-const etiquette = "block text-xs font-semibold uppercase tracking-[0.12em] text-loam-600";
+const etiquette = "block text-xs font-semibold uppercase tracking-[0.12em] text-texte-discret";
 
 export function Pieces() {
   const lentille = useLentilleFinances();
@@ -72,7 +72,7 @@ function Contenu({ page, chargement }: { page: FinancesPieces; chargement: boole
                 if (!k.current) attendu.current = "filtre";
               }}
               className={`inline-flex min-h-11 items-center rounded-full px-4 text-sm font-semibold no-underline ${focus} ${
-                k.current ? "bg-brand-600 text-white" : "border border-loam-200 bg-white text-loam-700 hover:text-brand-700"
+                k.current ? "bg-encre text-white" : "border border-encre/10 bg-white text-encre-douce hover:text-encre"
               }`}
               data-testid={`finances-kind-${k.key}`}
             >
@@ -108,7 +108,7 @@ function Contenu({ page, chargement }: { page: FinancesPieces; chargement: boole
               changer({ category: null, pole: null });
               attendu.current = "page";
             }}
-            className={`inline-flex min-h-11 items-center rounded-full px-3 text-sm font-semibold text-loam-700 hover:text-loam-900 ${focus}`}
+            className={`inline-flex min-h-11 items-center rounded-full px-3 text-sm font-semibold text-encre-douce hover:text-encre ${focus}`}
           >
             {filters.clear}
           </button>
@@ -116,24 +116,24 @@ function Contenu({ page, chargement }: { page: FinancesPieces; chargement: boole
       </div>
 
       <section aria-labelledby="finances-pieces-summary" className="flex flex-col gap-3" aria-busy={chargement || undefined}>
-        <h2 id="finances-pieces-summary" ref={resultats} tabIndex={-1} className="m-0 text-sm font-semibold text-loam-700 focus:outline-none">
+        <h2 id="finances-pieces-summary" ref={resultats} tabIndex={-1} className="m-0 text-sm font-semibold text-encre-douce focus:outline-none">
           {page.summary}
         </h2>
         {page.pieces.length === 0 ? (
-          <p className="m-0 py-6 text-center text-sm text-loam-600">{page.empty}</p>
+          <p className="m-0 py-6 text-center text-sm text-texte-discret">{page.empty}</p>
         ) : (
           <>
             <ul className="m-0 flex list-none flex-col gap-3 p-0 sm:hidden" data-testid="finances-pieces-cards">
               {page.pieces.map((p) => (
-                <li key={p.id} className="flex min-w-0 flex-col gap-1 rounded-2xl border border-loam-200/70 bg-white p-4">
+                <li key={p.id} className="flex min-w-0 flex-col gap-1 rounded-2xl border border-encre/10 bg-white p-4">
                   <div className="flex items-baseline gap-3">
-                    <span className="min-w-0 flex-1 break-words font-medium text-loam-900">{p.name}</span>
-                    <span className="flex-none font-semibold tabular-nums text-loam-900">{p.amount}</span>
+                    <span className="min-w-0 flex-1 break-words font-medium text-encre">{p.name}</span>
+                    <span className="flex-none font-semibold tabular-nums text-encre">{p.amount}</span>
                   </div>
-                  <span className="text-sm text-loam-600">
+                  <span className="text-sm text-texte-discret">
                     {p.date} · {p.who}
                   </span>
-                  <span className="text-sm text-loam-600">
+                  <span className="text-sm text-texte-discret">
                     {p.poles} · {p.category}
                   </span>
                   <Justificatif piece={p} />
@@ -143,7 +143,7 @@ function Contenu({ page, chargement }: { page: FinancesPieces; chargement: boole
             <div role="region" aria-label={`Tableau : ${page.title}`} tabIndex={0} className={`relative hidden overflow-x-auto sm:block ${focus}`}>
               <table className="w-full min-w-[760px] border-collapse text-sm" data-testid="finances-pieces">
                 <thead>
-                  <tr className="border-b border-loam-200 text-left text-xs font-bold uppercase tracking-[0.1em] text-loam-600">
+                  <tr className="border-b border-encre/10 text-left text-xs font-bold uppercase tracking-[0.1em] text-texte-discret">
                     <th scope="col" className="py-2 pr-3">
                       {page.columns.date}
                     </th>
@@ -167,15 +167,15 @@ function Contenu({ page, chargement }: { page: FinancesPieces; chargement: boole
                     </th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-loam-100">
+                <tbody className="divide-y divide-encre/7">
                   {page.pieces.map((p) => (
                     <tr key={p.id} data-testid="finances-piece">
-                      <td className="whitespace-nowrap py-2.5 pr-3 text-loam-600">{p.date}</td>
-                      <td className="px-3 py-2.5 text-loam-900">{p.name}</td>
-                      <td className="px-3 py-2.5 text-loam-700">{p.who}</td>
-                      <td className="px-3 py-2.5 text-loam-700">{p.poles}</td>
-                      <td className="px-3 py-2.5 text-loam-600">{p.category}</td>
-                      <td className="px-3 py-2.5 text-right font-semibold tabular-nums text-loam-900">{p.amount}</td>
+                      <td className="whitespace-nowrap py-2.5 pr-3 text-texte-discret">{p.date}</td>
+                      <td className="px-3 py-2.5 text-encre">{p.name}</td>
+                      <td className="px-3 py-2.5 text-encre-douce">{p.who}</td>
+                      <td className="px-3 py-2.5 text-encre-douce">{p.poles}</td>
+                      <td className="px-3 py-2.5 text-texte-discret">{p.category}</td>
+                      <td className="px-3 py-2.5 text-right font-semibold tabular-nums text-encre">{p.amount}</td>
                       <td className="py-1 pl-3 text-right">
                         <Justificatif piece={p} />
                       </td>
@@ -194,18 +194,18 @@ function Contenu({ page, chargement }: { page: FinancesPieces; chargement: boole
             <Link
               to={vers({ page: String(pagination.page - 1) })}
               onClick={() => (attendu.current = "page")}
-              className={`inline-flex min-h-11 min-w-11 items-center justify-center rounded-md border border-loam-200 bg-white px-3 no-underline hover:border-brand-300 ${focus}`}
+              className={`inline-flex min-h-11 min-w-11 items-center justify-center rounded-md border border-encre/10 bg-white px-3 no-underline hover:border-prune/40 ${focus}`}
             >
               <span aria-hidden="true">←</span>
               <span className="sr-only">Page précédente</span>
             </Link>
           )}
-          <span className="text-loam-600">{pagination.text}</span>
+          <span className="text-texte-discret">{pagination.text}</span>
           {pagination.page < pagination.pages && (
             <Link
               to={vers({ page: String(pagination.page + 1) })}
               onClick={() => (attendu.current = "page")}
-              className={`inline-flex min-h-11 min-w-11 items-center justify-center rounded-md border border-loam-200 bg-white px-3 no-underline hover:border-brand-300 ${focus}`}
+              className={`inline-flex min-h-11 min-w-11 items-center justify-center rounded-md border border-encre/10 bg-white px-3 no-underline hover:border-prune/40 ${focus}`}
             >
               <span aria-hidden="true">→</span>
               <span className="sr-only">Page suivante</span>
@@ -227,7 +227,7 @@ function Justificatif({ piece }: { piece: FinancesPieces["pieces"][number] }) {
         href={piece.document.url}
         target="_blank"
         rel="noopener"
-        className={`inline-flex min-h-11 min-w-11 items-center text-sm font-semibold text-brand-700 hover:text-brand-900 ${focus}`}
+        className={`inline-flex min-h-11 min-w-11 items-center text-sm font-semibold text-prune hover:text-encre ${focus}`}
       >
         {piece.document.label}
         <span className="sr-only">
@@ -236,5 +236,5 @@ function Justificatif({ piece }: { piece: FinancesPieces["pieces"][number] }) {
         </span>
       </a>
     );
-  return <span className="text-sm font-semibold text-humus-700">{piece.missing}</span>;
+  return <span className="text-sm font-semibold text-ton-attention">{piece.missing}</span>;
 }

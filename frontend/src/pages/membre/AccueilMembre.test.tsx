@@ -8,6 +8,7 @@ import { attendreFocus } from "../../test/attentes";
 import { repondreSommaireVide } from "../../test/sommaireVide";
 import { eprouverReessayer, stubEchecRetenu } from "../../test/echecRelance";
 
+// #377, the « Membre » profile of the single home on /member. Fictional people.
 const ME = {
   me: {
     id: 1,
@@ -26,119 +27,59 @@ const visage = (id: number, nom: string, extra: Partial<Visage> = {}): Visage =>
   id,
   nom,
   prenom: nom.split(" ")[0] ?? nom,
-  initiales: nom.slice(0, 2).toUpperCase(),
-  couleur: "#5b5781",
   avatar_url: null,
   lien: `/app/member/directory/${id}`,
   ...extra,
 });
 
+const ilYaTroisJours = () => new Date(Date.now() - 3 * 24 * 3600 * 1000).toISOString();
+
 const ACCUEIL: AccueilMembre = {
-  moment: "matin",
-  scene: {
-    date: "Mercredi 4 novembre",
-    salut: "Bonjour Léa.",
-    saison: "Novembre : la saison des plantations est ouverte, chaque arbre planté fait grandir une forêt comestible.",
-    prochain: "Demain, on se retrouve pour Welcome Day.",
-    strates: [
-      { cle: "canopee", nom: "Canopée", detail: "Transmettre ce que tu sais", lien: "/my/notebooks" },
-      { cle: "arbustes", nom: "Arbustes", detail: "1 mission vécue", lien: "/app/member/missions" },
-      { cle: "herbacees", nom: "Herbacées", detail: "2 activités vécues", lien: "/app/member/herbarium" },
-    ],
-    heures_de_jour: [8.4, 10.0, 11.9, 13.8, 15.5, 16.4, 16.0, 14.5, 12.6, 10.6, 8.9, 7.9],
-    mois: 11,
-    etoiles: [],
-    racines: { principal: "Membre depuis mars 2019", details: ["Membre effectif", "Yvoir"], carte: true },
-  },
-  billets: [
-    {
-      activite_id: 12,
-      nom: "Welcome Day",
-      jour: "2026-11-05",
-      heures: "9h à 16h",
-      lieu: "Yvoir",
-      visages: [visage(2, "Youssef Exemple"), visage(3, "Margot Exemple")],
-      autres: 2,
-      inscrits: 4,
-      compte_a_rebours: "Demain",
-      lien: "/my/academy/12",
-    },
-  ],
-  sondages: [{ id: 5, titre: "Date du chantier d'hiver", jusqu_au: "2026-11-20", lien: "/sondages/abc" }],
+  first_name: "Léa",
+  today: "2026-11-04",
+  member_since: "2019-03-12",
   invitation_annuaire: false,
   vers_designs: false,
-  quete: {
-    etat: "en_cours",
-    faits: 1,
-    total: 3,
-    pas: [
-      { cle: "profile", titre: "Compléter ton profil", aide: "Une photo et ta ville.", fait: true, action: { libelle: "Mon profil", lien: "/my/profile" } },
-      { cle: "interest", titre: "Lever la main", aide: "Sur une mission.", fait: false, action: { libelle: "Voir les missions", lien: "/app/member/missions" } },
-      { cle: "met", titre: "Rencontrer l'équipe", aide: "Au Welcome Day.", fait: false, action: null },
-    ],
+  news: {
+    id: 12,
+    hub: "Semisto Wallonie",
+    title: "Nouvelles de novembre : un verger planté",
+    author: "Noé Fictif",
+    published_at: ilYaTroisJours(),
+    lead: "Merci aux planteurs venus sous la pluie. On te raconte la journée.",
+    url: "/app/news/12",
   },
-  activites: true,
-  herbier: {
-    vide: false,
-    tampons: [
-      {
-        cle: "a-1",
-        pole: "academy",
-        titre: "Taille des fruitiers",
-        date: "12 mars",
-        annee: 2026,
-        plante: "pommier",
-        inclinaison: -3,
-        a_cueillir: false,
-        lien: "/my/academy/1",
-      },
-      {
-        cle: "a-2",
-        pole: "academy",
-        titre: "Welcome Day",
-        date: "à cueillir le 5 novembre",
-        annee: 2026,
-        plante: "oxalis",
-        inclinaison: 2,
-        a_cueillir: true,
-        lien: "/my/academy/12",
-      },
-    ],
-  },
-  bocal: {
-    ouvert: true,
-    portefeuille: true,
-    solde_cents: 1250,
-    graines: [
-      [62, 198, 10, 1],
-      [77, 198, -20, 2],
-    ],
-    lignes: [{ libelle: "Transfert · Noé", montant_cents: -250 }],
-  },
-  mercis: [
-    {
-      de: visage(4, "Noé Fictif"),
-      a: null,
-      note: "Ta soupe nous a sauvé la matinée.",
-      mission: { id: 9, titre: "Chantier de Rhisnes", lien: "/app/member/missions/9" },
-    },
+  activity: { id: 7, name: "Stage « Focus sur mon jardin »", dates: "14 déc. – 18 déc. 2026", place: "Yvoir", carpooling: true, documents: 4, url: "/app/member/activities/7" },
+  semos: { state: "wallet", balance_cents: 1200, month_gain_cents: 300, month_gain_reason: "Mission · Chantier de Rhisnes" },
+  notebooks: [
+    { id: 3, title: "Greffer ses fruitiers", authors: "Par Inès Exemple", cover: "/my/notebooks/3/cover", url: "/app/member/notebooks/3" },
+    { id: 4, title: "Une haie nourricière en trois ans", authors: null, cover: null, url: "/app/member/notebooks/4" },
   ],
-  nouvelles: null,
-  nouveaux: [{ ...visage(6, "Inès Exemple"), ville: "Dinant" }],
+  herbarium: {
+    lived: 3,
+    stamps: [
+      { cle: "a-1", pole: "academy", titre: "Greffe", date: "12 mars", annee: 2025, plante: "pommier", inclinaison: -2, a_cueillir: false, lien: "/app/member/activities/1" },
+      { cle: "a-2", pole: "academy", titre: "Taille", date: "2 février", annee: 2026, plante: "alisma", inclinaison: 1, a_cueillir: false, lien: "/app/member/activities/2" },
+      { cle: "m-3", pole: "heroes", titre: "Chantier", date: "9 mai", annee: 2026, plante: "oxalis", inclinaison: 2, a_cueillir: false, lien: null },
+    ],
+  },
+  mercis: [{ de: visage(4, "Noé Fictif"), a: null, note: "Ta soupe nous a sauvé la matinée.", mission: { id: 9, titre: "Chantier de Rhisnes", lien: "/app/member/missions/9" } }],
 };
 
-type Appel = { method: string; url: string; origin: string | null };
+const VIDE: AccueilMembre = { ...ACCUEIL, member_since: null, news: null, activity: null, semos: null, notebooks: [], herbarium: null, mercis: [] };
 
-function stub(reponse: AccueilMembre | number, apres: (geste: string) => AccueilMembre = () => ACCUEIL) {
+type Appel = { method: string; url: string };
+
+function stub(reponse: AccueilMembre | number, apres: () => AccueilMembre = () => ACCUEIL) {
   const appels: Appel[] = [];
   vi.stubGlobal(
     "fetch",
     vi.fn().mockImplementation((url: string, init: RequestInit = {}) => {
-      appels.push({ method: init.method ?? "GET", url, origin: null });
+      appels.push({ method: init.method ?? "GET", url });
       if (url.endsWith("/me")) return Promise.resolve(new Response(JSON.stringify(ME), { status: 200 }));
       const sommaire = repondreSommaireVide(url);
       if (sommaire) return sommaire;
-      if (init.method === "POST") return Promise.resolve(new Response(JSON.stringify({ member_home: apres(url) }), { status: 200 }));
+      if (init.method === "POST") return Promise.resolve(new Response(JSON.stringify({ member_home: apres() }), { status: 200 }));
       if (typeof reponse === "number") return Promise.resolve(new Response(JSON.stringify({ error: { code: "no_member" } }), { status: reponse }));
       return Promise.resolve(new Response(JSON.stringify({ member_home: structuredClone(reponse) }), { status: 200 }));
     }),
@@ -153,117 +94,152 @@ function renderPage() {
       <RouterProvider router={router} />
     </QueryClientProvider>,
   );
+  return router;
 }
 
-describe("Accueil de l'Espace Membre", () => {
+const lien = (racine: HTMLElement, nom: string | RegExp) => within(racine).getByRole("link", { name: nom }).getAttribute("href");
+
+describe("Accueil membre (profil Membre)", () => {
   afterEach(() => {
     cleanup();
     vi.unstubAllGlobals();
   });
 
-  it("la scène : le salut prend le focus, la saison et le rendez-vous, les strates épinglées et en liste, les racines", async () => {
+  it("the header: « Bonjour <prénom> » takes the focus, then the long date and « membre depuis »", async () => {
     stub(ACCUEIL);
     renderPage();
-    await attendreFocus("heading", { name: "Bonjour Léa." });
-    const scene = screen.getByTestId("accueil-scene");
-    expect(scene.dataset.moment).toBe("matin");
-    expect(screen.getByTestId("accueil-saison").textContent).toBe(`${ACCUEIL.scene.saison} Demain, on se retrouve pour Welcome Day.`);
-    const herbacees = screen.getByTestId("accueil-strate-herbacees");
-    expect(within(herbacees).getByRole("link").getAttribute("href")).toBe("/app/member/herbarium");
-    expect(within(herbacees).getByRole("link").textContent).toBe("Herbacées2 activités vécues");
-    expect(screen.getAllByRole("link", { name: /Canopée/ })).toHaveLength(2);
-    const mois = screen.getByRole("list", { name: "La longueur des jours, mois par mois" });
-    expect(within(mois).getAllByRole("listitem")).toHaveLength(12);
-    expect(within(mois).getAllByRole("listitem")[10]?.getAttribute("aria-current")).toBe("date");
-    expect(screen.getByText("Ce mois-ci, 8,9 h de lumière par jour.")).toBeTruthy();
-    const racines = screen.getByTestId("accueil-racines");
-    expect(racines.textContent).toContain("Membre depuis mars 2019");
-    expect(racines.textContent).toContain("Membre effectif · Yvoir");
-    expect(within(racines).getByRole("link", { name: "Ma carte de membre" }).getAttribute("href")).toBe("/member/card");
+    await attendreFocus("heading", { level: 1, name: "Bonjour Léa" });
+    expect(screen.getByTestId("accueil-date").textContent).toBe("Mercredi 4 novembre · membre depuis mars 2019");
   });
 
-  it("un billet : la souche, les heures et le lieu, les visages, les autres et le compte à rebours", async () => {
+  it("the hub card: the hub, the title, the author and age, the lead, « Lire la suite » to the news page", async () => {
     stub(ACCUEIL);
     renderPage();
-    const billet = await screen.findByTestId("accueil-billet");
-    expect(billet.getAttribute("href")).toBe("/my/academy/12");
-    // « Toutes mes activités » s'ouvre dans la v2.
-    const toutes = within(screen.getByTestId("accueil-attend")).getByRole("link", { name: "Toutes mes activités" });
-    expect(toutes.getAttribute("href")).toBe("/member/activities");
-    expect(billet.querySelector(".mh-ticket__day")?.textContent).toBe("5");
-    expect(billet.querySelector(".mh-ticket__month")?.textContent).toBe("nov");
-    expect(billet.querySelector(".mh-ticket__weekday")?.textContent).toBe("jeudi");
-    expect(billet.querySelector(".mh-ticket__meta")?.textContent).toBe("jeudi 5 novembre, 9h à 16h · Yvoir");
-    expect(billet.querySelectorAll(".mh-face:not(.mh-face--more)")).toHaveLength(2);
-    expect(billet.querySelector(".mh-face--more")?.textContent).toBe("+2");
-    expect(within(billet).getByText("4 personnes inscrites")).toBeTruthy();
-    expect(billet.querySelector(".mh-countdown")?.textContent).toBe("Demain");
-    const sondage = screen.getByTestId("poll-awaiting-link");
-    expect(sondage.textContent).toContain("Date du chantier d'hiver");
-    expect(sondage.textContent).toContain("avant le 20 nov.");
-    expect(screen.getByText("Un sondage attend ta réponse")).toBeTruthy();
+    const carte = await screen.findByTestId("accueil-nouvelle");
+    expect(within(carte).getByText("Semisto Wallonie")).toBeTruthy();
+    expect(within(carte).getByRole("heading", { level: 2, name: "Nouvelles de novembre : un verger planté" })).toBeTruthy();
+    expect(within(carte).getByText("Par Noé Fictif · il y a 3 jours")).toBeTruthy();
+    expect(within(carte).getByText("Merci aux planteurs venus sous la pluie. On te raconte la journée.")).toBeTruthy();
+    expect(lien(carte, /Lire la suite/)).toBe("/news/12");
   });
 
-  it("la quête, l'herbier, le bocal et les mercis", async () => {
+  it("Ton espace: Academy with carpooling and documents, My Semos with this month's gain, two notebooks", async () => {
     stub(ACCUEIL);
     renderPage();
-    const quete = await screen.findByTestId("welcome-quest");
-    expect(within(quete).getByText(/1 sur 3\./)).toBeTruthy();
-    expect(within(screen.getByTestId("quest-step-profile")).getByText("(fait)")).toBeTruthy();
-    expect(within(screen.getByTestId("quest-step-interest")).getByRole("link", { name: "Voir les missions" }).getAttribute("href")).toBe("/app/member/missions");
-    expect(within(screen.getByTestId("quest-step-met")).queryByRole("link")).toBeNull();
+    await screen.findByRole("heading", { level: 2, name: "Ton espace" });
 
-    expect(screen.getByTestId("herbier-tampon").getAttribute("href")).toBe("/my/academy/1");
-    expect(screen.getByTestId("herbier-a-cueillir").textContent).toContain("à cueillir le 5 novembre");
-    expect(screen.getByRole("link", { name: "Ouvrir mon herbier" }).getAttribute("href")).toBe("/member/herbarium");
+    const academy = screen.getByTestId("accueil-activite");
+    expect(within(academy).getByText("Academy")).toBeTruthy();
+    expect(lien(academy, "Stage « Focus sur mon jardin »")).toBe("/member/activities/7");
+    expect(within(academy).getByText("14 déc. – 18 déc. 2026 · Yvoir")).toBeTruthy();
+    expect(lien(academy, "Covoiturage")).toBe("/member/activities/7#covoiturage");
+    expect(lien(academy, "Documents (4)")).toBe("/member/activities/7#documents");
+    expect(lien(academy, "Toutes mes activités")).toBe("/member/activities");
 
-    const bocal = screen.getByTestId("semos-wallet-card");
-    expect(within(bocal).getByRole("link", { name: "12,5 Semos, ouvrir mon portefeuille" }).getAttribute("href")).toBe("/semos");
-    expect(bocal.querySelectorAll(".mh-seed")).toHaveLength(2);
-    expect(bocal.querySelector(".mh-jar__lines b")?.textContent).toBe("−2,5");
-    expect(within(bocal).getByRole("link", { name: "Dépenser" }).getAttribute("href")).toBe("/marketplace?filter=semisto");
-    expect(within(bocal).getByRole("link", { name: "Le guide" }).getAttribute("href")).toBe("/semos/guide");
+    const semos = screen.getByTestId("accueil-semos");
+    expect(semos.textContent).toContain("12 Semos");
+    expect(within(semos).getByText("+3 ce mois-ci, dernier gain : Mission · Chantier de Rhisnes")).toBeTruthy();
+    expect(lien(semos, "Dépenser mes Semos")).toBe("/marketplace?filter=semisto");
+    expect(lien(semos, "Envoyer")).toBe("/semos/send");
+    expect(lien(semos, "Le guide")).toBe("/semos/guide");
 
-    const merci = screen.getByTestId("accueil-merci");
-    expect(merci.querySelector("figcaption")?.textContent).toContain("Noé à toi");
-    expect(within(merci).getByText("« Ta soupe nous a sauvé la matinée. »")).toBeTruthy();
-    expect(within(merci).getByRole("link", { name: "Chantier de Rhisnes" }).getAttribute("href")).toBe("/app/member/missions/9");
-    // Avec des mercis, les nouveaux visages ont leur propre section (pas la version compacte).
-    const nouveaux = screen.getByTestId("accueil-nouveaux");
-    expect(nouveaux.classList.contains("mh-commu--compact")).toBe(false);
-    expect(within(nouveaux).getByText("Un nouveau visage")).toBeTruthy();
-    expect(within(nouveaux).getByTestId("accueil-nouveau").textContent).toContain("Dinant");
+    const carnets = screen.getByTestId("accueil-carnets");
+    const lignes = within(carnets).getAllByTestId("accueil-carnet");
+    expect(lignes.map((l) => l.getAttribute("href"))).toEqual(["/member/notebooks/3", "/member/notebooks/4"]);
+    expect(lignes[0]!.textContent).toContain("Par Inès Exemple");
+    expect(lien(carnets, "Tous les Carnets")).toBe("/member/notebooks");
+    // Card titles sit under the section's h2.
+    expect(within(academy).getByRole("heading", { level: 3 })).toBeTruthy();
+    expect(within(semos).getByRole("heading", { level: 3, name: "Mes Semos" })).toBeTruthy();
+    expect(within(carnets).getByRole("heading", { level: 3, name: "Nouveaux Carnets" })).toBeTruthy();
   });
 
-  it("tout vide : billet, herbier et bocal pas encore ouverts (sa fenêtre), nouveaux visages à côté du bocal", async () => {
+  it("Academy without carpooling nor documents: no button, the title still opens the activity; no gain this month: no gain line", async () => {
     stub({
       ...ACCUEIL,
-      scene: { ...ACCUEIL.scene, prochain: null },
-      billets: [],
-      sondages: [],
-      quete: null,
-      herbier: { vide: true, tampons: [] },
-      bocal: { ouvert: false },
-      mercis: [],
-      nouveaux: [],
+      activity: { ...ACCUEIL.activity!, carpooling: false, documents: 0, place: null },
+      semos: { state: "wallet", balance_cents: 50, month_gain_cents: 0, month_gain_reason: null },
     });
     renderPage();
-    expect(await screen.findByTestId("accueil-billets-vide")).toBeTruthy();
-    expect(screen.getByTestId("herbier-vide").textContent).toContain("Ton herbier attend son premier tampon");
-    expect(screen.queryByTestId("polls-awaiting")).toBeNull();
-    expect(screen.queryByTestId("welcome-quest")).toBeNull();
-    const nouveaux = screen.getByTestId("accueil-nouveaux");
-    expect(nouveaux.classList.contains("mh-commu--compact")).toBe(true);
-    expect(within(nouveaux).getByText("Les membres de Semisto")).toBeTruthy();
-    const bocal = screen.getByRole("button", { name: "En savoir plus sur les Semos" });
-    const dialogue = document.querySelector("dialog") as HTMLDialogElement;
-    dialogue.showModal = vi.fn(() => dialogue.setAttribute("open", ""));
-    fireEvent.click(bocal);
-    expect(dialogue.showModal).toHaveBeenCalled();
-    expect(within(dialogue).getByRole("heading", { name: "Les Semos" })).toBeTruthy();
+    const academy = await screen.findByTestId("accueil-activite");
+    expect(within(academy).queryByRole("link", { name: "Covoiturage" })).toBeNull();
+    expect(within(academy).queryByRole("link", { name: /Documents/ })).toBeNull();
+    expect(within(academy).getByText("14 déc. – 18 déc. 2026")).toBeTruthy();
+    const semos = screen.getByTestId("accueil-semos");
+    expect(semos.textContent).toContain("0,5 Semos");
+    expect(semos.textContent).not.toContain("ce mois-ci");
   });
 
-  it("l'invitation à l'annuaire : m'y ajouter envoie le geste, et l'accueil relu la fait disparaître", async () => {
+  it("My Semos without a wallet: activate it through the charter, or read the guide", async () => {
+    stub({ ...ACCUEIL, semos: { state: "activate" } });
+    renderPage();
+    const semos = await screen.findByTestId("accueil-semos");
+    expect(semos.textContent).toContain("Accepte la charte");
+    expect(lien(semos, "Activer mon portefeuille")).toBe("/semos/charter");
+    expect(lien(semos, "Le guide")).toBe("/semos/guide");
+    expect(within(semos).queryByRole("link", { name: "Dépenser mes Semos" })).toBeNull();
+  });
+
+  it("a notebook cover that fails to load gives way to the pastel tile", async () => {
+    stub(ACCUEIL);
+    renderPage();
+    const carnets = await screen.findByTestId("accueil-carnets");
+    // The second notebook has no cover: the tile from the start.
+    expect(within(carnets).getAllByTestId("carnet-tuile")).toHaveLength(1);
+    const image = carnets.querySelector("img")!;
+    fireEvent.error(image);
+    await waitFor(() => expect(within(carnets).getAllByTestId("carnet-tuile")).toHaveLength(2));
+    expect(carnets.querySelector("img")).toBeNull();
+    // The tile carries the notebook's initial, at the size of the cover.
+    const tiles = within(carnets).getAllByTestId("carnet-tuile");
+    expect(tiles.map((t) => t.textContent)).toEqual(ACCUEIL.notebooks.map((n) => n.title.charAt(0).toUpperCase()));
+    expect(tiles[0]!.className).toContain("h-14 w-14");
+  });
+
+  it("the herbarium: the lived count, the stamps grouped by year, « Ouvrir l'herbier »", async () => {
+    stub(ACCUEIL);
+    renderPage();
+    const herbier = await screen.findByTestId("accueil-herbier");
+    expect(within(herbier).getByRole("heading", { level: 2, name: "Ton herbier · 3 activités vécues" })).toBeTruthy();
+    const annees = within(herbier).getAllByRole("group");
+    expect(annees.map((g) => g.getAttribute("aria-label"))).toEqual(["2025", "2026"]);
+    expect(within(annees[1]!).getAllByTestId("herbier-tampon")).toHaveLength(2);
+    expect(lien(herbier, "Ouvrir l'herbier")).toBe("/member/herbarium");
+  });
+
+  it("the thank-yous of the week, and the volunteer missions link at the foot", async () => {
+    stub(ACCUEIL);
+    renderPage();
+    const mercis = await screen.findByTestId("accueil-mercis");
+    const merci = within(mercis).getByTestId("accueil-merci");
+    expect(merci.textContent).toContain("Noé à toi");
+    expect(merci.textContent).toContain("« Ta soupe nous a sauvé la matinée. »");
+    expect(lien(merci, "Chantier de Rhisnes")).toBe("/member/missions/9");
+    expect(lien(screen.getByTestId("accueil-missions"), "Découvre les missions bénévoles")).toBe("/member/missions");
+  });
+
+  it("nothing to show: no empty block, only the greeting and the missions link", async () => {
+    stub(VIDE);
+    renderPage();
+    await attendreFocus("heading", { level: 1, name: "Bonjour Léa" });
+    expect(screen.getByTestId("accueil-date").textContent).toBe("Mercredi 4 novembre");
+    for (const id of ["accueil-nouvelle", "accueil-mercis", "accueil-activite", "accueil-semos", "accueil-carnets", "accueil-herbier", "directory-invite"]) {
+      expect(screen.queryByTestId(id), id).toBeNull();
+    }
+    expect(screen.queryByRole("heading", { name: "Ton espace" })).toBeNull();
+    expect(screen.getByTestId("accueil-missions")).toBeTruthy();
+  });
+
+  it("only one block: Ton espace shows the Semos card alone", async () => {
+    stub({ ...VIDE, semos: ACCUEIL.semos });
+    renderPage();
+    await screen.findByRole("heading", { level: 2, name: "Ton espace" });
+    expect(screen.getByTestId("accueil-semos")).toBeTruthy();
+    expect(screen.queryByTestId("accueil-activite")).toBeNull();
+    expect(screen.queryByTestId("accueil-carnets")).toBeNull();
+  });
+
+  it("the directory invitation: joining sends the gesture, and the home read again hides it", async () => {
     const appels = stub({ ...ACCUEIL, invitation_annuaire: true });
     renderPage();
     const invitation = await screen.findByTestId("directory-invite");
@@ -276,7 +252,7 @@ describe("Accueil de l'Espace Membre", () => {
     await waitFor(() => expect(document.activeElement).toBe(retour));
   });
 
-  it("« Plus tard » fait taire l'invitation", async () => {
+  it("« Plus tard » silences the invitation", async () => {
     const appels = stub({ ...ACCUEIL, invitation_annuaire: true });
     renderPage();
     fireEvent.click(await screen.findByRole("button", { name: "Plus tard" }));
@@ -287,7 +263,7 @@ describe("Accueil de l'Espace Membre", () => {
     await waitFor(() => expect(document.activeElement).toBe(retour));
   });
 
-  it("un porteur de jardin qui n'est pas membre de l'association part vers ses designs, comme en v1", async () => {
+  it("a garden holder who is not an association member leaves for their designs, as in v1", async () => {
     const remplace = vi.fn();
     vi.stubGlobal("location", { ...window.location, replace: remplace });
     stub({ ...ACCUEIL, vers_designs: true });
@@ -297,23 +273,14 @@ describe("Accueil de l'Espace Membre", () => {
     vi.unstubAllGlobals();
   });
 
-  it("la nuit : des étoiles et des lucioles", async () => {
-    stub({ ...ACCUEIL, moment: "nuit", scene: { ...ACCUEIL.scene, salut: "Bonsoir Léa.", etoiles: [[10, 20, 1]] } });
-    renderPage();
-    await screen.findByRole("heading", { name: "Bonsoir Léa." });
-    expect(screen.getByTestId("accueil-scene").dataset.moment).toBe("nuit");
-    expect(document.querySelectorAll(".mh-star")).toHaveLength(1);
-    expect(document.querySelectorAll(".mh-fly")).toHaveLength(7);
-  });
-
-  it("sans fiche membre : le dire, titre au focus", async () => {
+  it("without a member record: say so, title focused", async () => {
     stub(404);
     renderPage();
     await attendreFocus("heading", { name: "Espace membre" });
     expect(screen.getByText("Ton compte n'a pas de fiche membre : l'Espace Membre n'a rien à te montrer.")).toBeTruthy();
   });
 
-  it("une panne : le dire et proposer de réessayer", async () => {
+  it("an outage: say so and offer to retry", async () => {
     stub(500);
     renderPage();
     await attendreFocus("heading", { name: "Espace membre" });
@@ -321,7 +288,7 @@ describe("Accueil de l'Espace Membre", () => {
     expect(screen.getByRole("button", { name: "Réessayer" })).toBeTruthy();
   });
 
-  it("un échec garde « Réessayer » monté pendant le nouvel essai, et le focus dessus", async () => {
+  it("a failure keeps « Réessayer » mounted during the new attempt, and the focus on it", async () => {
     const { relacher } = stubEchecRetenu(ME);
     renderPage();
     await eprouverReessayer({ alerte: "Impossible de charger ton accueil.", chargement: "Chargement de ton accueil…", relacher });

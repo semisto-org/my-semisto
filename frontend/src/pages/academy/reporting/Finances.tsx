@@ -16,7 +16,7 @@ export function Finances() {
   );
 }
 
-const titreSection = "m-0 text-xl font-black text-loam-900";
+const titreSection = "m-0 text-xl font-black text-encre";
 
 function Contenu({ f }: { f: FinancesAcademy }) {
   const { statut, totaux, pot_commun: pot } = f;
@@ -28,12 +28,12 @@ function Contenu({ f }: { f: FinancesAcademy }) {
           Où en est l'argent
         </h2>
         <dl className="m-0 grid gap-3 sm:grid-cols-3" data-testid="statut">
-          <Tuile libelle="Encaissé" valeur={euros(statut.encaisse_cents)} teinte="text-feuille-600" />
-          <Tuile libelle="Attendu" valeur={euros(statut.attendu_cents)} teinte={teinteMontant(statut.attendu_cents, "text-loam-900")} aide="Pas encore exigible." />
+          <Tuile libelle="Encaissé" valeur={euros(statut.encaisse_cents)} teinte="text-encre" />
+          <Tuile libelle="Attendu" valeur={euros(statut.attendu_cents)} teinte={teinteMontant(statut.attendu_cents, "text-encre")} aide="Pas encore exigible." />
           <Tuile
             libelle="En retard"
             valeur={euros(statut.en_retard_cents)}
-            teinte={teinteMontant(statut.en_retard_cents, "text-danger-700")}
+            teinte={teinteMontant(statut.en_retard_cents, "text-ton-erreur")}
             alerte={enRetard}
             aide={
               statut.en_retard_personnes > 0
@@ -49,15 +49,15 @@ function Contenu({ f }: { f: FinancesAcademy }) {
           Bilan du hub
         </h2>
         <dl className="m-0 grid gap-3 sm:grid-cols-3" data-testid="totaux">
-          <Tuile libelle="Recettes" valeur={euros(totaux.recettes_cents)} teinte="text-feuille-600" />
-          <Tuile libelle="Dépenses" valeur={euros(totaux.depenses_cents)} teinte="text-danger-700" />
+          <Tuile libelle="Recettes" valeur={euros(totaux.recettes_cents)} teinte="text-encre" />
+          <Tuile libelle="Dépenses" valeur={euros(totaux.depenses_cents)} teinte="text-encre" />
           <Tuile libelle="Solde net" valeur={euros(totaux.solde_cents)} teinte={teinteSolde(totaux.solde_cents)} testid="solde" />
         </dl>
       </section>
 
       {pot.bilans_clotures + pot.bilans_ouverts > 0 && (
-        <p className={`${carte} m-0 px-5 py-3 text-[15px] text-loam-700`} data-testid="pot-commun">
-          <strong className="text-loam-900">Pot commun :</strong>{" "}
+        <p className={`${carte} m-0 px-5 py-3 text-[15px] text-encre-douce`} data-testid="pot-commun">
+          <strong className="text-encre">Pot commun :</strong>{" "}
           {pot.bilans_clotures > 0
             ? `${euros(pot.verse_cents)} versés (${pot.bilans_clotures} ${pluriel(pot.bilans_clotures, "bilan clôturé", "bilans clôturés")})`
             : "rien de versé encore"}
@@ -67,7 +67,7 @@ function Contenu({ f }: { f: FinancesAcademy }) {
       )}
 
       {totaux.remises_cents > 0 && (
-        <p className="m-0 text-[15px] text-loam-600" data-testid="remises">
+        <p className="m-0 text-[15px] text-texte-discret" data-testid="remises">
           Les codes promo ont retiré {euros(totaux.remises_cents)} aux inscriptions (déjà déduits de l'attendu).
         </p>
       )}
@@ -77,12 +77,12 @@ function Contenu({ f }: { f: FinancesAcademy }) {
       {f.vide && (
         <div className={`${carte} flex flex-col items-start gap-3 p-6`} data-testid="vide">
           <h2 className={titreSection}>Pas encore de données financières</h2>
-          <p className="m-0 text-loam-700">
+          <p className="m-0 text-encre-douce">
             Les recettes viennent des inscriptions payées ; rattache des dépenses/recettes à une activité dans Administratif pour compléter le bilan.
           </p>
           <Lien
             url={f.liens.administratif_depenses}
-            className={`inline-flex min-h-11 items-center rounded-full border border-loam-900/20 px-4 font-bold text-loam-900 no-underline ${focus}`}
+            className={`inline-flex min-h-11 items-center rounded-full border border-encre/20 px-4 font-bold text-encre no-underline ${focus}`}
           >
             Rattacher une dépense dans Administratif
           </Lien>
@@ -97,14 +97,14 @@ function Contenu({ f }: { f: FinancesAcademy }) {
 
 function ResteAEncaisser({ f }: { f: FinancesAcademy }) {
   return (
-    <section aria-labelledby="argent-reste" className="flex flex-col gap-3 rounded-[22px] border border-humus-200 bg-humus-50 p-5" data-testid="reste">
+    <section aria-labelledby="argent-reste" className="flex flex-col gap-3 rounded-[22px] border border-ton-attention/20 bg-tuile-ble p-5" data-testid="reste">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 id="argent-reste" className="m-0 text-xl font-black text-humus-700">
+        <h2 id="argent-reste" className="m-0 text-xl font-black text-ton-attention">
           Reste à encaisser
         </h2>
-        <p className="m-0 text-2xl font-black tabular-nums text-humus-700">{euros(f.totaux.reste_a_encaisser_cents)}</p>
+        <p className="m-0 text-2xl font-black tabular-nums text-ton-attention">{euros(f.totaux.reste_a_encaisser_cents)}</p>
       </div>
-      <p className="m-0 text-[15px] text-loam-700">
+      <p className="m-0 text-[15px] text-encre-douce">
         {euros(f.totaux.attendu_cents)} engagés par les inscriptions, {euros(f.totaux.inscriptions_cents)} encaissés.
       </p>
       <ul className="m-0 flex list-none flex-col overflow-hidden rounded-2xl bg-white p-0">
@@ -118,20 +118,20 @@ function ResteAEncaisser({ f }: { f: FinancesAcademy }) {
 
 function LigneResteAEncaisser({ r }: { r: LigneReste }) {
   return (
-    <li className="border-b border-loam-900/10 last:border-0">
-      <Lien url={r.url} className={`flex min-h-11 flex-col gap-1 px-4 py-3 text-loam-900 sm:flex-row sm:items-center sm:gap-3 no-underline hover:bg-loam-900/5 ${focus}`} data-testid="reste-ligne">
+    <li className="border-b border-encre/10 last:border-0">
+      <Lien url={r.url} className={`flex min-h-11 flex-col gap-1 px-4 py-3 text-encre sm:flex-row sm:items-center sm:gap-3 no-underline hover:bg-survol-liste ${focus}`} data-testid="reste-ligne">
         <span className="min-w-0 flex-1">
           <span className="block font-bold [overflow-wrap:anywhere]">{r.nom}</span>
-          <span className="block text-sm text-loam-600">
+          <span className="block text-sm text-texte-discret">
             {euros(r.attendu_cents)} attendus · {euros(r.encaisse_cents)} encaissés
           </span>
           {r.en_retard_cents > 0 && (
-            <span className="block text-sm font-bold tabular-nums text-danger-700">
+            <span className="block text-sm font-bold tabular-nums text-ton-erreur">
               dont {euros(r.en_retard_cents)} en retard ({r.en_retard_personnes} {pluriel(r.en_retard_personnes, "personne", "personnes")})
             </span>
           )}
         </span>
-        <span className="flex-none font-black tabular-nums text-humus-700">{euros(r.reste_cents)}</span>
+        <span className="flex-none font-black tabular-nums text-ton-attention">{euros(r.reste_cents)}</span>
       </Lien>
     </li>
   );
@@ -141,7 +141,7 @@ function LigneResteAEncaisser({ r }: { r: LigneReste }) {
 // au-dessus de lignes alignées ; à l'étroit, chaque montant porte son libellé.
 // Dans les deux cas, chaque montant est nommé pour un lecteur d'écran (dt).
 const colonnes = "grid grid-cols-2 gap-x-4 gap-y-2 md:grid-cols-[minmax(0,2.2fr)_repeat(4,minmax(0,1fr))] md:items-baseline";
-const libelleColonne = "text-xs font-bold uppercase tracking-[0.08em] text-loam-600 md:sr-only";
+const libelleColonne = "text-xs font-bold uppercase tracking-[0.08em] text-texte-discret md:sr-only";
 
 function Montant({ libelle, children, className = "" }: { libelle: string; children: ReactNode; className?: string }) {
   return (
@@ -154,7 +154,7 @@ function Montant({ libelle, children, className = "" }: { libelle: string; child
 
 function EnTetes({ premiere, autres }: { premiere: string; autres: string[] }) {
   return (
-    <div aria-hidden="true" className={`${colonnes} hidden border-b border-loam-900/10 px-5 py-2.5 text-xs font-bold uppercase tracking-[0.08em] text-loam-600 md:grid`}>
+    <div aria-hidden="true" className={`${colonnes} hidden border-b border-encre/10 px-5 py-2.5 text-xs font-bold uppercase tracking-[0.08em] text-texte-discret md:grid`}>
       <span>{premiere}</span>
       {autres.map((a) => (
         <span key={a} className="text-right">
@@ -175,22 +175,22 @@ function ParType({ groupes }: { groupes: BilanType[] }) {
         <EnTetes premiere="Type" autres={["Activités", "Recettes", "Dépenses", "Solde net"]} />
         <ul className="m-0 list-none p-0">
           {groupes.map((g) => (
-            <li key={g.type?.id ?? "sans-type"} className="border-b border-loam-900/10 px-5 py-3 last:border-0" data-testid="par-type">
+            <li key={g.type?.id ?? "sans-type"} className="border-b border-encre/10 px-5 py-3 last:border-0" data-testid="par-type">
               <dl className={`m-0 ${colonnes}`}>
                 <div className="col-span-2 flex min-w-0 items-center gap-2 md:col-span-1">
                   <dt className="sr-only">Type</dt>
-                  <dd className="m-0 flex min-w-0 items-center gap-2 font-bold text-loam-900">
+                  <dd className="m-0 flex min-w-0 items-center gap-2 font-bold text-encre">
                     <Pastille couleur={g.type?.couleur ?? null} />
-                    <span className={`[overflow-wrap:anywhere] ${g.type ? "" : "text-loam-600"}`}>{g.type?.nom ?? "Sans type"}</span>
+                    <span className={`[overflow-wrap:anywhere] ${g.type ? "" : "text-texte-discret"}`}>{g.type?.nom ?? "Sans type"}</span>
                   </dd>
                 </div>
-                <Montant libelle="Activités" className="text-loam-700">
+                <Montant libelle="Activités" className="text-encre-douce">
                   {g.activites}
                 </Montant>
-                <Montant libelle="Recettes" className={teinteMontant(g.recettes_cents, "text-feuille-600")}>
+                <Montant libelle="Recettes" className={teinteMontant(g.recettes_cents, "text-encre")}>
                   {euros(g.recettes_cents)}
                 </Montant>
-                <Montant libelle="Dépenses" className={teinteMontant(g.depenses_cents, "text-danger-700")}>
+                <Montant libelle="Dépenses" className={teinteMontant(g.depenses_cents, "text-encre")}>
                   {euros(g.depenses_cents)}
                 </Montant>
                 <Montant libelle="Solde net" className={`font-black ${teinteSolde(g.solde_cents)}`}>
@@ -215,31 +215,31 @@ function ParActivite({ lignes }: { lignes: BilanActivite[] }) {
         <EnTetes premiere="Activité" autres={["Inscriptions", "Autres recettes", "Dépenses", "Solde net"]} />
         <ul className="m-0 list-none p-0">
           {lignes.map((r) => (
-            <li key={r.id} className="border-b border-loam-900/10 px-5 py-3 last:border-0" data-testid="par-activite">
+            <li key={r.id} className="border-b border-encre/10 px-5 py-3 last:border-0" data-testid="par-activite">
               <dl className={`m-0 ${colonnes}`}>
                 <div className="col-span-2 min-w-0 md:col-span-1">
                   <dt className="sr-only">Activité</dt>
                   <dd className="m-0">
-                    <Lien url={r.url} className={`inline-flex min-h-11 items-center font-bold text-loam-900 underline-offset-2 hover:underline [overflow-wrap:anywhere] ${focus}`}>
+                    <Lien url={r.url} className={`inline-flex min-h-11 items-center font-bold text-encre underline-offset-2 hover:underline [overflow-wrap:anywhere] ${focus}`}>
                       {r.nom}
                     </Lien>
-                    {r.type && <span className="block text-sm text-loam-600">{r.type}</span>}
+                    {r.type && <span className="block text-sm text-texte-discret">{r.type}</span>}
                   </dd>
                 </div>
-                <Montant libelle="Inscriptions" className={teinteMontant(r.inscriptions_cents, "text-feuille-600")}>
+                <Montant libelle="Inscriptions" className={teinteMontant(r.inscriptions_cents, "text-encre")}>
                   {euros(r.inscriptions_cents)}
-                  {r.en_attente_cents > 0 && <span className="block text-sm text-humus-700">+ {euros(r.en_attente_cents)} en attente</span>}
+                  {r.en_attente_cents > 0 && <span className="block text-sm text-ton-attention">+ {euros(r.en_attente_cents)} en attente</span>}
                 </Montant>
-                <Montant libelle="Autres recettes" className={teinteMontant(r.autres_recettes_cents, "text-loam-800")}>
+                <Montant libelle="Autres recettes" className={teinteMontant(r.autres_recettes_cents, "text-encre")}>
                   {euros(r.autres_recettes_cents)}
                 </Montant>
-                <Montant libelle="Dépenses" className={teinteMontant(r.depenses_cents, "text-danger-700")}>
+                <Montant libelle="Dépenses" className={teinteMontant(r.depenses_cents, "text-encre")}>
                   {euros(r.depenses_cents)}
                 </Montant>
                 <Montant libelle="Solde net" className={`font-black ${teinteSolde(r.solde_cents)}`}>
                   {euros(r.solde_cents)}
                   {r.pot_commun && (
-                    <span className="block text-sm font-normal text-loam-600" data-testid="pot-commun-activite">
+                    <span className="block text-sm font-normal text-texte-discret" data-testid="pot-commun-activite">
                       {r.pot_commun.cloture ? (
                         `Pot commun ${euros(r.pot_commun.cents)}`
                       ) : (
@@ -256,7 +256,7 @@ function ParActivite({ lignes }: { lignes: BilanActivite[] }) {
           ))}
         </ul>
       </div>
-      <p className="m-0 text-sm text-loam-600">
+      <p className="m-0 text-sm text-texte-discret">
         Recettes = inscriptions encaissées + recettes de l'Administratif rattachées à l'activité. Dépenses = dépenses de l'Administratif rattachées.
       </p>
     </section>

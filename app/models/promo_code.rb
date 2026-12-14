@@ -36,6 +36,9 @@ class PromoCode < ApplicationRecord
   # TOUTE activité d'un type, à usage unique, rattaché au bon qui l'a payé.
   belongs_to :training_type, optional: true
   belongs_to :semos_redemption, optional: true
+  # 2026-12-09 : un code né d'un bon-cadeau : chaque utilisation est une place
+  # DÉJÀ PAYÉE (par l'acheteur·euse du bon), pas une réduction.
+  belongs_to :gift_voucher, optional: true
 
   normalizes :code, with: ->(c) { c.to_s.strip.upcase.gsub(/\s+/, "") }
 
@@ -138,6 +141,8 @@ class PromoCode < ApplicationRecord
 
   # Le libellé public de la réduction : « −20 % », « −150,00 € », « prix 790,00 € ».
   def summary
+    return I18n.t("promo_codes.summary.gift_voucher") if gift_voucher_id.present?
+
     case discount_kind
     when "percent" then I18n.t("promo_codes.summary.percent", percent: percent_off)
     when "amount"  then I18n.t("promo_codes.summary.amount", amount: euros(amount_cents))

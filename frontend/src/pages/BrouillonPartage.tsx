@@ -29,13 +29,13 @@ export function BrouillonPartage() {
   if (introuvable) {
     return (
       <div className="flex min-w-0 max-w-3xl flex-col gap-3">
-        <h1 ref={h1} tabIndex={-1} className="m-0 text-2xl font-black text-brand-600 focus:outline-none">
+        <h1 ref={h1} tabIndex={-1} className="m-0 text-2xl font-black text-encre focus:outline-none">
           Brouillon introuvable
         </h1>
-        <p className="m-0 text-loam-700" data-testid="partage-introuvable">
+        <p className="m-0 text-encre-douce" data-testid="partage-introuvable">
           Ce lien n'ouvre rien : il n'est plus valable, ou tu n'as pas accès au projet de ce brouillon.
         </p>
-        <Link to="/brouillons" className={`inline-flex min-h-11 items-center font-bold text-brand-700 underline ${focus}`}>
+        <Link to="/brouillons" className={`inline-flex min-h-11 items-center font-bold text-prune underline ${focus}`}>
           Mes brouillons
         </Link>
       </div>
@@ -44,7 +44,7 @@ export function BrouillonPartage() {
   if (echecInitial(requete)) return <Echec quoi="ce brouillon" requete={requete} testId="partage-echec" />;
   if (!brouillon) {
     return (
-      <p role="status" className="m-0 text-loam-600">
+      <p role="status" className="m-0 text-texte-discret">
         Chargement…
       </p>
     );
@@ -58,28 +58,28 @@ export function BrouillonPartage() {
             ? `/projets/${brouillon.destination.project_id}/documents/${brouillon.destination.id}`
             : `/projets/${brouillon.destination.project_id}/messages`
         }
-        className={`inline-flex min-h-11 items-center gap-1 text-sm font-bold text-brand-700 no-underline hover:underline ${focus}`}
+        className={`inline-flex min-h-11 items-center gap-1 text-sm font-bold text-prune no-underline hover:underline ${focus}`}
         data-testid="partage-destination"
       >
         <span aria-hidden="true">←</span>
         {brouillon.destination.title}
       </Link>
-      <p className="m-0 inline-flex w-fit items-center rounded-full bg-lichen-100 px-2.5 py-0.5 text-xs font-bold uppercase text-lichen-800" data-testid="partage-badge">
+      <p className="m-0 inline-flex w-fit items-center rounded-full bg-tuile-pousse px-2.5 py-0.5 text-xs font-bold uppercase text-ton-succes" data-testid="partage-badge">
         Brouillon, pas encore publié
       </p>
       <h1
         ref={h1}
         tabIndex={-1}
-        className="m-0 text-[clamp(1.5rem,4.5vw,2.2rem)] font-black leading-tight text-brand-600 [overflow-wrap:anywhere] focus:outline-none"
+        className="m-0 text-[clamp(1.5rem,4.5vw,2.2rem)] font-black leading-tight text-encre [overflow-wrap:anywhere] focus:outline-none"
         data-testid="partage-titre"
       >
         {brouillon.title || (brouillon.kind === "message" ? "Message sans titre" : "Document sans titre")}
       </h1>
-      <p className="m-0 text-sm text-loam-600" data-testid="partage-signature">
+      <p className="m-0 text-sm text-texte-discret" data-testid="partage-signature">
         Brouillon de {brouillon.author} · pour {brouillon.destination.title} · {brouillon.destination.project}
       </p>
-      <RichText html={brouillon.body_html} level={2} className="mt-2 text-loam-900" data-testid="partage-corps" />
-      <p className="m-0 mt-4 text-sm text-loam-600">
+      <RichText html={brouillon.body_html} level={2} className="mt-2 text-encre" data-testid="partage-corps" />
+      <p className="m-0 mt-4 text-sm text-texte-discret">
         Cette page est en lecture seule. Seules les personnes qui ont accès au projet peuvent l'ouvrir.
       </p>
     </article>

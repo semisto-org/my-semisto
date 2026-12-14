@@ -93,13 +93,13 @@ export function FormulaireSujet({
       }}
     >
       {alerte && (
-        <p key={cleAlerte} ref={lier("alerte")} tabIndex={-1} role="alert" className="m-0 rounded-xl bg-danger-50 px-4 py-3 text-sm font-semibold text-danger-700 focus:outline-none">
+        <p key={cleAlerte} ref={lier("alerte")} tabIndex={-1} role="alert" className="m-0 rounded-xl bg-tuile-rose px-4 py-3 text-sm font-semibold text-ton-erreur focus:outline-none">
           {alerte}
         </p>
       )}
       {hubs.length > 1 && (
         <div>
-          <label htmlFor={`${id}-hub`} className="mb-1 block text-sm font-semibold text-loam-800">
+          <label htmlFor={`${id}-hub`} className="mb-1 block text-sm font-semibold text-encre">
             Pour
           </label>
           <select
@@ -121,7 +121,7 @@ export function FormulaireSujet({
         </div>
       )}
       <div>
-        <label htmlFor={`${id}-titre`} className="mb-1 block text-sm font-semibold text-loam-800">
+        <label htmlFor={`${id}-titre`} className="mb-1 block text-sm font-semibold text-encre">
           {libelles.sujet}
         </label>
         <input
@@ -139,7 +139,7 @@ export function FormulaireSujet({
         {message("title")}
       </div>
       <div>
-        <p id={`${id}-descriptif`} className="m-0 mb-1 text-sm font-semibold text-loam-800">
+        <p id={`${id}-descriptif`} className="m-0 mb-1 text-sm font-semibold text-encre">
           {libelles.descriptif}
         </p>
         <div>
@@ -156,7 +156,7 @@ export function FormulaireSujet({
             }}
           />
         </div>
-        <p id={`${id}-aide`} className="m-0 mt-1 text-xs text-loam-600">
+        <p id={`${id}-aide`} className="m-0 mt-1 text-xs text-texte-discret">
           {libelles.aide}
         </p>
         {message("description")}

@@ -51,8 +51,8 @@ export const correspond = (requete: string) => typeof window.matchMedia === "fun
 export const auTelephone = () => correspond("(max-width: 767px)");
 
 const bouton =
-  "inline-flex min-h-11 items-center justify-center rounded-lg px-4 text-[15px] font-bold focus-visible:outline-2 focus-visible:outline-brand-600";
-const lien = "font-bold text-brand-700 underline focus-visible:outline-2 focus-visible:outline-brand-600";
+  "inline-flex min-h-11 items-center justify-center rounded-full px-4 text-[15px] font-bold focus-visible:outline-2 focus-visible:outline-prune";
+const lien = "font-bold text-prune underline focus-visible:outline-2 focus-visible:outline-prune";
 
 const parOrdre = (a: Message, b: Message) => a.created_at.localeCompare(b.created_at) || a.id - b.id;
 const pluriel = (n: number, un: string, plusieurs: string) => `${n} ${n > 1 ? plusieurs : un}`;
@@ -462,14 +462,14 @@ export function Fil({ hubId, userId, lieu, id, cible = null, panneau = null }: P
     <button
       type="button"
       onClick={panneau.retour}
-      className="inline-flex min-h-11 items-center gap-1 self-start rounded-lg bg-transparent px-1 font-bold text-brand-700 hover:underline focus-visible:outline-2 focus-visible:outline-brand-600"
+      className="inline-flex min-h-11 items-center gap-1 self-start rounded-lg bg-transparent px-1 font-bold text-prune hover:underline focus-visible:outline-2 focus-visible:outline-prune"
     >
       <span aria-hidden="true">‹</span> Conversations
     </button>
   ) : (
     <Link
       to={lienMessagerie(null, null, hubId)}
-      className="inline-flex min-h-11 items-center gap-1 self-start font-bold text-brand-700 no-underline hover:underline focus-visible:outline-2 focus-visible:outline-brand-600 md:hidden"
+      className="inline-flex min-h-11 items-center gap-1 self-start font-bold text-prune no-underline hover:underline focus-visible:outline-2 focus-visible:outline-prune md:hidden"
     >
       <span aria-hidden="true">‹</span> Conversations
     </Link>
@@ -479,7 +479,7 @@ export function Fil({ hubId, userId, lieu, id, cible = null, panneau = null }: P
     return (
       <div className="flex flex-col gap-3">
         {retour}
-        <p role="status" className="m-0 text-loam-500">
+        <p role="status" className="m-0 text-texte-discret">
           Chargement de la conversation…
         </p>
         <Squelette />
@@ -492,7 +492,7 @@ export function Fil({ hubId, userId, lieu, id, cible = null, panneau = null }: P
     return (
       <div className="flex flex-col gap-3">
         {retour}
-        <h2 id="fil-titre" ref={titre} tabIndex={-1} className="m-0 text-xl font-black text-brand-800 focus:outline-none">
+        <h2 id="fil-titre" ref={titre} tabIndex={-1} className="m-0 text-xl font-black text-encre focus:outline-none">
           {introuvable ? "Conversation introuvable" : "Conversation indisponible"}
         </h2>
         <div role="alert" className="flex flex-wrap items-center gap-3">
@@ -506,7 +506,7 @@ export function Fil({ hubId, userId, lieu, id, cible = null, panneau = null }: P
                 setRefocus(true);
                 void fil.refetch();
               }}
-              className={`${bouton} bg-brand-600 text-white`}
+              className={`${bouton} bg-encre text-white`}
             >
               Réessayer
             </button>
@@ -534,7 +534,7 @@ export function Fil({ hubId, userId, lieu, id, cible = null, panneau = null }: P
             ref={titre}
             tabIndex={-1}
             title={c.nom}
-            className="m-0 line-clamp-2 text-xl font-black text-brand-800 [overflow-wrap:anywhere] focus:outline-none md:line-clamp-none md:text-2xl"
+            className="m-0 line-clamp-2 text-xl font-black text-encre [overflow-wrap:anywhere] focus:outline-none md:line-clamp-none md:text-2xl"
           >
             {c.couverture ? (
               <img src={c.couverture} alt="" className="mr-2 inline-block h-8 w-8 rounded-full object-cover align-middle" />
@@ -550,9 +550,9 @@ export function Fil({ hubId, userId, lieu, id, cible = null, panneau = null }: P
               </span>
             )}
           </h2>
-          {c.sourdine && <p className="m-0 text-sm text-loam-600">En sourdine</p>}
+          {c.sourdine && <p className="m-0 text-sm text-texte-discret">En sourdine</p>}
           {c.participants && c.participants.length > 1 && (
-            <p className="m-0 text-sm text-loam-600 [overflow-wrap:anywhere]">
+            <p className="m-0 text-sm text-texte-discret [overflow-wrap:anywhere]">
               Avec{" "}
               {c.participants.map((p, i) => (
                 <span key={p.id}>
@@ -584,39 +584,39 @@ export function Fil({ hubId, userId, lieu, id, cible = null, panneau = null }: P
         tabIndex={0}
         role="region"
         aria-label={`Messages de ${c.nom}`}
-        className={`relative overflow-y-auto rounded-2xl border border-loam-900/10 bg-white px-3 py-2 [overflow-anchor:none] focus-visible:outline-2 focus-visible:outline-brand-600 ${
+        className={`relative overflow-y-auto rounded-2xl border border-encre/10 bg-white px-3 py-2 [overflow-anchor:none] focus-visible:outline-2 focus-visible:outline-prune ${
           panneau ? "min-h-32 flex-1" : "h-[max(10rem,calc(100dvh-24rem))] md:h-auto md:min-h-40 md:flex-1"
         }`}
       >
         {plusAnciens ? (
           <p className="m-0 flex justify-center py-2">
-            <button type="button" onClick={() => chargerAnciens(true)} aria-disabled={anciens.enCours} className={`${bouton} text-brand-700 underline aria-disabled:cursor-wait`}>
+            <button type="button" onClick={() => chargerAnciens(true)} aria-disabled={anciens.enCours} className={`${bouton} text-prune underline aria-disabled:cursor-wait`}>
               {anciens.enCours ? "Chargement des messages plus anciens…" : "Afficher les messages plus anciens"}
             </button>
           </p>
         ) : (
-          messages.length > 0 && premier && <p className="m-0 py-2 text-center text-sm text-loam-600">Début de la conversation.</p>
+          messages.length > 0 && premier && <p className="m-0 py-2 text-center text-sm text-texte-discret">Début de la conversation.</p>
         )}
         {anciens.erreur && (
-          <p role="alert" className="m-0 text-center text-sm text-loam-700">
+          <p role="alert" className="m-0 text-center text-sm text-encre-douce">
             Impossible de charger les messages plus anciens.
           </p>
         )}
         {messages.length === 0 ? (
-          <p className="m-0 py-6 text-center text-loam-600">Aucun message pour l'instant.</p>
+          <p className="m-0 py-6 text-center text-texte-discret">Aucun message pour l'instant.</p>
         ) : (
           <ol className="m-0 list-none p-0">
             {messages.map((m, i) => {
               const precedent = messages[i - 1];
               const nouveauJour = !precedent || jourDe(precedent.created_at) !== jourDe(m.created_at);
               return (
-                <li key={m.id} id={`message-${m.id}`} data-message={m.id} tabIndex={-1} className="focus-visible:outline-2 focus-visible:outline-brand-600">
-                  {nouveauJour && <p className="m-0 mt-3 text-center text-xs font-bold text-loam-600">{dateLongue(jourDe(m.created_at))}</p>}
+                <li key={m.id} id={`message-${m.id}`} data-message={m.id} tabIndex={-1} className="focus-visible:outline-2 focus-visible:outline-prune">
+                  {nouveauJour && <p className="m-0 mt-3 text-center text-xs font-bold text-texte-discret">{dateLongue(jourDe(m.created_at))}</p>}
                   {premier?.frontiere === m.id && (
-                    <p className="m-0 my-2 flex items-center gap-2 text-xs font-bold text-humus-700">
-                      <span aria-hidden="true" className="h-px flex-1 bg-humus-400" />
+                    <p className="m-0 my-2 flex items-center gap-2 text-xs font-bold text-ton-attention">
+                      <span aria-hidden="true" className="h-px flex-1 bg-point-miel" />
                       Nouveaux messages
-                      <span aria-hidden="true" className="h-px flex-1 bg-humus-400" />
+                      <span aria-hidden="true" className="h-px flex-1 bg-point-miel" />
                     </p>
                   )}
                   <LigneDuFil
@@ -647,13 +647,13 @@ export function Fil({ hubId, userId, lieu, id, cible = null, panneau = null }: P
         {annonceEcrit}
       </p>
       {ecrivent.length > 0 && (
-        <p aria-hidden="true" className="m-0 text-sm italic text-loam-600" data-testid="ecrit">
+        <p aria-hidden="true" className="m-0 text-sm italic text-texte-discret" data-testid="ecrit">
           {phraseEcrit(ecrivent)}
         </p>
       )}
 
       {c.lecture_seule ? (
-        <p className="m-0 rounded-xl bg-humus-50 px-4 py-3 text-loam-800">
+        <p className="m-0 rounded-xl bg-tuile-ble px-4 py-3 text-encre">
           {c.archive
             ? "Ce projet est archivé, son canal est en lecture seule. Pour y écrire à nouveau, un membre du projet doit le désarchiver."
             : "Tu n'es pas membre de ce projet : son canal est en lecture seule."}
@@ -661,13 +661,13 @@ export function Fil({ hubId, userId, lieu, id, cible = null, panneau = null }: P
       ) : (
         <form onSubmit={envoyer} className="flex scroll-mb-28 flex-col gap-1">
           {alerte && (
-            <p role="alert" className="m-0 text-sm font-bold text-humus-700">
+            <p role="alert" className="m-0 text-sm font-bold text-alerte">
               {alerte}
             </p>
           )}
           {reponseA && (
-            <div className="flex items-center gap-2 rounded-lg border-l-4 border-brand-400 bg-loam-900/5 py-1 pl-3">
-              <p className="m-0 min-w-0 flex-1 text-sm text-loam-800 [overflow-wrap:anywhere]" id="reponse-a">
+            <div className="flex items-center gap-2 rounded-lg border-l-4 border-prune/50 bg-encre/5 py-1 pl-3">
+              <p className="m-0 min-w-0 flex-1 text-sm text-encre [overflow-wrap:anywhere]" id="reponse-a">
                 En réponse à <span className="font-bold">{reponseA.mien ? "toi" : (reponseA.auteur?.name ?? "quelqu'un")}</span> :{" "}
                 {reponseA.corps.length > 80 ? `${reponseA.corps.slice(0, 79)}…` : reponseA.corps}
               </p>
@@ -677,7 +677,7 @@ export function Fil({ hubId, userId, lieu, id, cible = null, panneau = null }: P
                   setReponseA(null);
                   champ.current?.focus();
                 }}
-                className={`${bouton} text-brand-700 underline`}
+                className={`${bouton} text-prune underline`}
               >
                 Annuler la réponse
               </button>
@@ -700,12 +700,12 @@ export function Fil({ hubId, userId, lieu, id, cible = null, panneau = null }: P
               mentionnables={mentionnables.data}
               chargerMentionnables={chargerMentions}
             />
-            <button type="submit" aria-disabled={ecrire.isPending || rienAEnvoyer || attente} className={`${bouton} bg-brand-600 text-white aria-disabled:opacity-60`}>
+            <button type="submit" aria-disabled={ecrire.isPending || rienAEnvoyer || attente} className={`${bouton} bg-encre text-white aria-disabled:opacity-60`}>
               {ecrire.isPending ? "Envoi…" : "Envoyer"}
             </button>
           </div>
           <OutilsComposer pj={pj} note={note} editeur={champ} />
-          <p id="aide-envoi" className="m-0 text-xs text-loam-600">
+          <p id="aide-envoi" className="m-0 text-xs text-texte-discret">
             {tactile ? "Le bouton Envoyer envoie ton message ; Entrée passe à la ligne." : "Entrée envoie, Maj + Entrée passe à la ligne ; \u2191 dans un champ vide modifie ton dernier message."}{" "}
             {c.lieu === "canal" ? "\u00ab\u00a0@\u00a0\u00bb cite quelqu'un, \u00ab\u00a0@canal\u00a0\u00bb tout le salon." : "\u00ab\u00a0@\u00a0\u00bb cite quelqu'un."}
           </p>
@@ -721,13 +721,13 @@ export function Fil({ hubId, userId, lieu, id, cible = null, panneau = null }: P
 // « Chargement de la conversation… ».
 function Squelette() {
   return (
-    <ol aria-hidden="true" data-testid="squelette-fil" className="m-0 flex list-none flex-col gap-4 rounded-2xl border border-loam-900/10 bg-white p-3">
+    <ol aria-hidden="true" data-testid="squelette-fil" className="m-0 flex list-none flex-col gap-4 rounded-2xl border border-encre/10 bg-white p-3">
       {[70, 45, 85, 55, 65].map((largeur, i) => (
         <li key={i} className="flex gap-2">
-          <span className="h-8 w-8 flex-none animate-pulse rounded-full bg-loam-100 motion-reduce:animate-none" />
+          <span className="h-8 w-8 flex-none animate-pulse rounded-full bg-tuile-lavande motion-reduce:animate-none" />
           <span className="flex flex-1 flex-col gap-1.5">
-            <span className="h-3 w-24 animate-pulse rounded bg-loam-100 motion-reduce:animate-none" />
-            <span className="h-3 animate-pulse rounded bg-loam-100 motion-reduce:animate-none" style={{ width: `${largeur}%` }} />
+            <span className="h-3 w-24 animate-pulse rounded bg-tuile-lavande motion-reduce:animate-none" />
+            <span className="h-3 animate-pulse rounded bg-tuile-lavande motion-reduce:animate-none" style={{ width: `${largeur}%` }} />
           </span>
         </li>
       ))}

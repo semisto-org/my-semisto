@@ -11,9 +11,9 @@ import { refusal, useRefocus, type Feedback } from "./Common";
 // jamais démarrée. Les horaires prévus préremplissent le début et la fin réels ;
 // on ne prétend pas connaître les présents.
 
-const champ = `min-h-11 w-full min-w-0 rounded-lg border border-loam-400 bg-white px-3 text-[15px] text-loam-900 aria-[invalid=true]:border-danger-600 ${focus}`;
-const primaire = `${bouton} bg-brand-600 text-white aria-disabled:cursor-wait aria-disabled:opacity-70`;
-const neutre = `${bouton} border border-loam-900/15 bg-white text-loam-700`;
+const champ = `min-h-11 w-full min-w-0 rounded-lg border border-filet-champ bg-white px-3 text-[15px] text-encre aria-[invalid=true]:border-alerte ${focus}`;
+const primaire = `${bouton} bg-encre text-white aria-disabled:cursor-wait aria-disabled:opacity-70`;
+const neutre = `${bouton} border border-encre/14 bg-white text-encre-douce`;
 
 type Erreur = { champ: "debut" | "fin" | "general"; texte: string };
 
@@ -32,9 +32,9 @@ export function MeetingHeld({ m, feedback }: { m: MeetingPage; feedback: Feedbac
   const refocus = useRefocus();
   if (!m.can_record_past_meeting) return null;
   return (
-    <div className="flex flex-col gap-3 rounded-xl bg-humus-50 px-4 py-3.5" data-testid="meeting-held">
+    <div className="flex flex-col gap-3 rounded-xl bg-tuile-ble px-4 py-3.5" data-testid="meeting-held">
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-        <p className="m-0 text-sm text-loam-700">
+        <p className="m-0 text-sm text-encre-douce">
           Personne n'a démarré la réunion sur le moment. Enregistre-la comme tenue pour ouvrir le compte rendu et le tri des tâches : les horaires prévus sont pré-remplis, corrige-les si besoin.
         </p>
         {!ouvert && (
@@ -46,7 +46,7 @@ export function MeetingHeld({ m, feedback }: { m: MeetingPage; feedback: Feedbac
               setOuvert(true);
               refocus("meeting-held-title");
             }}
-            className={`${bouton} border-2 border-brand-600 bg-white text-brand-700`}
+            className={`${bouton} border-2 border-prune bg-white text-prune`}
             data-testid="meeting-held-open"
           >
             Cette réunion a eu lieu
@@ -104,11 +104,11 @@ function Formulaire({ m, feedback, onClose }: { m: MeetingPage; feedback: Feedba
   const sur = (champ: "debut" | "fin") => (erreur?.champ === champ ? { "aria-invalid": true as const, "aria-describedby": `${id}-erreur` } : {});
   return (
     <form onSubmit={soumettre} noValidate aria-labelledby={`${id}-titre`} className="flex flex-col gap-3" data-testid="meeting-held-form">
-      <h3 id={`${id}-titre`} data-focus="meeting-held-title" tabIndex={-1} className="m-0 text-lg font-extrabold text-loam-900 outline-none">
+      <h3 id={`${id}-titre`} data-focus="meeting-held-title" tabIndex={-1} className="m-0 text-lg font-extrabold text-encre outline-none">
         Cette réunion a eu lieu ?
       </h3>
       <div className="grid gap-3 sm:grid-cols-2">
-        <label className="flex min-w-0 flex-col gap-1 text-sm font-bold text-loam-700">
+        <label className="flex min-w-0 flex-col gap-1 text-sm font-bold text-encre-douce">
           Début réel
           <input
             ref={debutRef}
@@ -124,7 +124,7 @@ function Formulaire({ m, feedback, onClose }: { m: MeetingPage; feedback: Feedba
             {...sur("debut")}
           />
         </label>
-        <label className="flex min-w-0 flex-col gap-1 text-sm font-bold text-loam-700">
+        <label className="flex min-w-0 flex-col gap-1 text-sm font-bold text-encre-douce">
           Fin réelle
           <input
             ref={finRef}
@@ -141,16 +141,16 @@ function Formulaire({ m, feedback, onClose }: { m: MeetingPage; feedback: Feedba
         </label>
       </div>
       {erreur && erreur.champ !== "general" && (
-        <p id={`${id}-erreur`} role="alert" className="m-0 text-sm font-bold text-danger-700" data-testid="meeting-held-error">
+        <p id={`${id}-erreur`} role="alert" className="m-0 text-sm font-bold text-alerte" data-testid="meeting-held-error">
           {erreur.texte}
         </p>
       )}
       {erreur?.champ === "general" && (
-        <p ref={alerte} role="alert" tabIndex={-1} className="m-0 rounded-lg bg-danger-50 px-3 py-2 text-sm font-bold text-danger-700 outline-none" data-testid="meeting-held-error">
+        <p ref={alerte} role="alert" tabIndex={-1} className="m-0 rounded-lg bg-tuile-rose px-3 py-2 text-sm font-bold text-ton-erreur outline-none" data-testid="meeting-held-error">
           {erreur.texte}
         </p>
       )}
-      <p className="m-0 text-xs text-loam-600" data-testid="meeting-held-no-attendees">
+      <p className="m-0 text-xs text-texte-discret" data-testid="meeting-held-no-attendees">
         Les présents ne seront pas connus : personne n'était sur la page pendant la réunion.
       </p>
       <div className="flex flex-wrap gap-2">

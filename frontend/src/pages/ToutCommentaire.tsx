@@ -40,15 +40,15 @@ export function LigneCommentaire({
     <CommentCard
       c={c}
       author={auteur}
-      authorLink={c.auteur?.id ? <NomDePersonne id={c.auteur.id} name={auteur} hubId={hubId} className="inline-flex min-h-11 items-center text-loam-800" /> : undefined}
+      authorLink={c.auteur?.id ? <NomDePersonne id={c.auteur.id} name={auteur} hubId={hubId} className="inline-flex min-h-11 items-center text-encre" /> : undefined}
       meta={
         <>
           <time dateTime={c.created_at}>{dateEtHeure(c.created_at)}</time>
-          {c.nature === "inbound" && <span className="ml-2 rounded bg-brand-100 px-1.5 py-0.5 font-bold text-brand-700">Réponse reçue par e-mail</span>}
-          {c.nature === "reply" && <span className="ml-2 rounded bg-humus-100 px-1.5 py-0.5 font-bold text-humus-700">Envoyé par e-mail</span>}
+          {c.nature === "inbound" && <span className="ml-2 rounded bg-tuile-lavande px-1.5 py-0.5 font-bold text-prune">Réponse reçue par e-mail</span>}
+          {c.nature === "reply" && <span className="ml-2 rounded bg-tuile-ble px-1.5 py-0.5 font-bold text-ton-attention">Envoyé par e-mail</span>}
           <span className="ml-2" data-testid="tout-provenance">
             {item.project.name} ·{" "}
-            <Lien lien={item.lien} className={`inline-flex min-h-11 items-center font-bold text-brand-700 underline ${focus}`}>
+            <Lien lien={item.lien} className={`inline-flex min-h-11 items-center font-bold text-prune underline ${focus}`}>
               Voir « {cible} »
             </Lien>
           </span>
@@ -62,10 +62,10 @@ export function LigneCommentaire({
             <ul aria-label="Fichiers joints" className="m-0 mt-2 flex list-none flex-col gap-1.5 p-0" data-testid="comment-attachments">
               {c.pieces.map((p) => (
                 <li key={p.url}>
-                  <a href={p.url} download={p.nom} className={`inline-flex min-h-11 max-w-full items-center gap-2 rounded-lg border border-loam-200 px-3 text-sm font-bold text-loam-700 no-underline hover:border-brand-300 ${focus}`}>
+                  <a href={p.url} download={p.nom} className={`inline-flex min-h-11 max-w-full items-center gap-2 rounded-lg border border-encre/10 px-3 text-sm font-bold text-encre-douce no-underline hover:border-prune/40 ${focus}`}>
                     <span aria-hidden="true">📎</span>
                     <span className="min-w-0 truncate">{p.nom}</span>
-                    <span className="flex-none text-xs font-normal text-loam-600">· {taille(p.taille)}</span>
+                    <span className="flex-none text-xs font-normal text-texte-discret">· {taille(p.taille)}</span>
                     <span className="sr-only">, télécharger</span>
                   </a>
                 </li>

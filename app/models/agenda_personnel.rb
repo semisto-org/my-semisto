@@ -38,10 +38,13 @@ class AgendaPersonnel
 
   attr_reader :user, :debut, :fin, :scope, :show
 
-  def initialize(user, debut:, fin:, scope: "tout", show: nil, person_id: nil, q: nil, project_ids: nil, starred: false, avec_abonnements: false)
+  def initialize(user, debut:, fin:, scope: "tout", show: nil, person_id: nil, q: nil, project_ids: nil, starred: false, avec_abonnements: false, visio_notes: false)
     @user = user
     # Le jeton iCal est PERMANENT : il ne sort que vers la session de l'écran, jamais vers un jeton Bearer.
     @avec_abonnements = avec_abonnements
+    # The notes of an event (where a video link may live) are read on the meeting
+    # page, which requires projecto: without it, only the location gives a link.
+    @visio_notes = visio_notes
     @debut = debut
     @fin = [ fin, debut + MAX_JOURS ].min
     @show = SHOWS.include?(show) ? show : (user.view_preference("general").presence_in(SHOWS) || "events")
@@ -135,6 +138,24 @@ class AgendaPersonnel
     end
   end
 
+  # #376, the hub page: the next events of ONE of my hubs, from today, under
+  # none of the screen's filters and never a cancelled one. Same reading rule
+  # and same door (`openable`, `website_url`) as « À venir ». Each event names
+  # its pole ({key, label}), or nil for « Transversal ».
+  def upcoming_for(hub, limit)
+    return [] unless hubs.any? { _1.id == hub.id }
+
+    today = Date.current
+    coordination = Project.accessible_to(user, hub).pluck(:id).to_set
+    base_evenements(hub, projets_lisibles(hub), fenetre: today..(today + 1.year), filtre: false)
+      .where("se.cancelled_at IS NULL")
+      .reorder("se.starts_at ASC", "recordings.id ASC").limit(limit)
+      .map do |r|
+        event = evenement(r, hub, coordination)
+        event.merge(pole: (event[:pole] == TRANSVERSAL ? nil : @libelles[event[:pole]].slice(:key, :label)))
+      end
+  end
+
   # Le flux iCal de chaque hub, sous les filtres de l'écran. `poles` dit, pour
   # chaque clé de pastille, l'identifiant du pôle chez CE hub (le flux le lit tel
   # quel) : l'écran y ajoute les pastilles allumées.
@@ -156,6 +177,18 @@ class AgendaPersonnel
       end
     end
   end
+
+  # The link to join: the location's, or the notes' when the reader may read
+  # them (`ScheduleEntry#meeting_url`), and only while it can still be joined.
+  def lien_visio(entry)
+    return nil if entry.cancelled? || entry.meeting_ended?
+
+    @visio_notes ? entry.meeting_url : entry.location.to_s[%r{https?://[^\s]+}]
+  end
+
+  # The pole keys met so far (events and tasks already read), with label and
+  # colour: the legend of what was returned, without reading every project.
+  def poles_seen = (@libelles || {}).values
 
   private
 
@@ -195,7 +228,7 @@ class AgendaPersonnel
                    .where("se.recurrence_role != 'series'")
                    .where("se.starts_at <= :fin AND COALESCE(se.ends_at, se.starts_at) >= :debut",
                           fin: fenetre.last.end_of_day, debut: fenetre.first.beginning_of_day)
-                   .preload(bucket: [ :pole, :training_type ], recordable: [ :organizers, :participants ])
+                   .preload(bucket: [ :pole, :training_type ], recordable: [ :organizers, :participants, :rich_text_notes ])
     return rel unless filtre
 
     if filtre_personne_id
@@ -250,10 +283,18 @@ class AgendaPersonnel
       pole: cle_de_pole(projet.pole, hub),
       organizers: organisateurs.map(&:display_name),
       participants: e.participants.size,
+      # Organisateurs et participants sont deux listes : les personnes distinctes, pour le « +N » des avatars (#381).
+      people_count: (organisateurs.map(&:id) | e.participants.map(&:id)).size,
       en_cours: e.ongoing?,
+      # Marked over before its planned end (« Terminer la réunion »).
+      ended: e.meeting_ended?,
       mine: e.participants.any? { _1.id == user.id },
       organizes: organisateurs.any? { _1.id == user.id },
-      openable: ouvrable, website_url: (ouvrable ? nil : site)
+      openable: ouvrable, website_url: (ouvrable ? nil : site),
+      # The video link of the meeting page (`MeetingPageResource#video_url`): only
+      # while the meeting can still be joined, and only for an event whose page
+      # the reader may open. Read in the notes only for a projecto reader.
+      video_url: (lien_visio(e) if ouvrable)
     }
   end
 

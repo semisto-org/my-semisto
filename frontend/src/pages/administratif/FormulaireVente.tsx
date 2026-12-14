@@ -42,8 +42,8 @@ export function FormulaireVente({
   const requete = useFormulaireVente(true);
   return (
     <div className="flex flex-col">
-      <header className="sticky top-0 z-10 flex items-center justify-between gap-2 border-b border-loam-100 bg-white px-6 pb-3 pt-[max(1rem,env(safe-area-inset-top))]">
-        <h2 id={titreId} tabIndex={-1} className="m-0 text-lg font-black text-loam-900 focus:outline-none">
+      <header className="sticky top-0 z-10 flex items-center justify-between gap-2 border-b border-encre/7 bg-white px-6 pb-3 pt-[max(1rem,env(safe-area-inset-top))]">
+        <h2 id={titreId} tabIndex={-1} className="m-0 text-lg font-black text-encre focus:outline-none">
           {fiche ? "Modifier la vente" : "Nouvelle vente"}
         </h2>
         {entete}
@@ -53,8 +53,8 @@ export function FormulaireVente({
           <Correction fiche={fiche} donnees={requete.data} onEnregistree={onEnregistree} onAnnuler={onAnnuler} />
         ) : requete.data.produits.length === 0 ? (
           <div className="flex flex-col gap-3 px-6 py-5" data-testid="aucun-produit">
-            <h3 className="m-0 text-base font-black text-loam-900">Aucun produit actif</h3>
-            <p className="m-0 text-loam-700">Crée d'abord un produit pour pouvoir saisir une vente.</p>
+            <h3 className="m-0 text-base font-black text-encre">Aucun produit actif</h3>
+            <p className="m-0 text-encre-douce">Crée d'abord un produit pour pouvoir saisir une vente.</p>
             <Link to="/administratif/produits?piece=nouveau" className={`${secondaire} self-start`}>
               Nouveau produit
             </Link>
@@ -67,7 +67,7 @@ export function FormulaireVente({
           {messageRefus(refusDe(requete.error), "Impossible de charger le formulaire.")}
         </p>
       ) : (
-        <p role="status" className="m-0 px-6 py-5 text-loam-600">
+        <p role="status" className="m-0 px-6 py-5 text-texte-discret">
           Chargement…
         </p>
       )}
@@ -103,7 +103,7 @@ function useEnvoi() {
     );
   };
   const bandeau = refus && (
-    <div id={`${uid}-refus`} ref={alerte} tabIndex={-1} role="alert" className="rounded-xl bg-danger-50 px-4 py-3 text-sm font-bold text-danger-700 focus:outline-none">
+    <div id={`${uid}-refus`} ref={alerte} tabIndex={-1} role="alert" className="rounded-xl bg-tuile-rose px-4 py-3 text-sm font-bold text-ton-erreur focus:outline-none">
       {messageRefus(refus)}
     </div>
   );
@@ -122,9 +122,9 @@ const totalLigne = (prix: string, quantite: string) => {
 
 function Total({ cents, illisible }: { cents: number; illisible: boolean }) {
   return (
-    <p className="m-0 flex flex-wrap items-baseline justify-between gap-x-4 rounded-xl bg-loam-50 px-4 py-3" data-testid="total-saisie">
-      <span className="text-sm font-bold text-loam-700">Total TTC</span>
-      <span className="text-xl font-black tabular-nums text-loam-900">{illisible ? "Un montant ou une quantité est illisible" : euros(cents)}</span>
+    <p className="m-0 flex flex-wrap items-baseline justify-between gap-x-4 rounded-xl bg-fond-vide px-4 py-3" data-testid="total-saisie">
+      <span className="text-sm font-bold text-encre-douce">Total TTC</span>
+      <span className="text-xl font-black tabular-nums text-encre">{illisible ? "Un montant ou une quantité est illisible" : euros(cents)}</span>
     </p>
   );
 }
@@ -165,17 +165,17 @@ function Saisie({ donnees, onEnregistree, onAnnuler }: { donnees: DonneesFormula
     <form onSubmit={valider} noValidate className="flex flex-col gap-5 px-6 pb-[max(2rem,env(safe-area-inset-bottom))] pt-5" data-testid="saisie-vente">
       {e.bandeau}
       <fieldset className="m-0 flex flex-col gap-2 border-0 p-0">
-        <legend className="mb-2 p-0 text-sm font-black text-loam-900">Articles</legend>
-        <ul className="m-0 flex list-none flex-col divide-y divide-loam-100 rounded-xl border border-loam-100 p-0">
+        <legend className="mb-2 p-0 text-sm font-black text-encre">Articles</legend>
+        <ul className="m-0 flex list-none flex-col divide-y divide-encre/7 rounded-xl border border-encre/7 p-0">
           {lignes.map(({ p, q, total: t }, i) => (
             <li key={p.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2" data-testid="produit-saisie">
               <span className="flex min-w-0 flex-[1_1_10rem] flex-col">
-                <span className="break-words text-sm font-bold text-loam-900">{p.nom}</span>
-                <span className="text-xs text-loam-700">
+                <span className="break-words text-sm font-bold text-encre">{p.nom}</span>
+                <span className="text-xs text-encre-douce">
                   {euros(p.prix_cents)} · TVA {p.taux_libelle}
                 </span>
               </span>
-              <label className="flex items-center gap-2 text-xs font-bold text-loam-600">
+              <label className="flex items-center gap-2 text-xs font-bold text-texte-discret">
                 <span className="sr-only">Quantité de « {p.nom} »</span>
                 <input
                   ref={i === 0 ? premier : undefined}
@@ -189,7 +189,7 @@ function Saisie({ donnees, onEnregistree, onAnnuler }: { donnees: DonneesFormula
                   {...(t === null ? { "aria-invalid": true as const } : e.aria("quantity"))}
                 />
               </label>
-              <span className="w-24 text-right text-sm font-bold tabular-nums text-loam-800">{t === null ? "Illisible" : t ? euros(t) : ""}</span>
+              <span className="w-24 text-right text-sm font-bold tabular-nums text-encre">{t === null ? "Illisible" : t ? euros(t) : ""}</span>
             </li>
           ))}
         </ul>
@@ -273,14 +273,14 @@ function Correction({ fiche, donnees, onEnregistree, onAnnuler }: { fiche: Fiche
   return (
     <form onSubmit={enregistrer} noValidate className="flex flex-col gap-5 px-6 pb-[max(2rem,env(safe-area-inset-bottom))] pt-5" data-testid="correction-vente">
       {fiche.rapprochee && (
-        <p className="m-0 rounded-xl bg-brand-50 px-4 py-3 text-sm text-brand-700">
+        <p className="m-0 rounded-xl bg-tuile-lavande px-4 py-3 text-sm text-prune">
           Une recette de cette vente est rapprochée d'un mouvement : son montant, sa TVA et son moyen de paiement restent tels quels. La date, l'acheteur et la note se modifient librement.
         </p>
       )}
       {e.bandeau}
       <fieldset className="m-0 flex flex-col gap-2 border-0 p-0">
-        <legend className="mb-2 p-0 text-sm font-black text-loam-900">Articles</legend>
-        {visibles.length === 0 && <p className="m-0 text-sm text-loam-700">Aucun article. Ajoute un produit ou une ligne libre.</p>}
+        <legend className="mb-2 p-0 text-sm font-black text-encre">Articles</legend>
+        {visibles.length === 0 && <p className="m-0 text-sm text-encre-douce">Aucun article. Ajoute un produit ou une ligne libre.</p>}
         {lignes.map((l, i) => {
           if (l._destroy) return null;
           const n = visibles.indexOf(l) + 1;
@@ -289,7 +289,7 @@ function Correction({ fiche, donnees, onEnregistree, onAnnuler }: { fiche: Fiche
           // Plusieurs lignes : chaque champ dit la sienne (« Quantité, ligne 2 »).
           const suffixe = visibles.length > 1 ? `, ligne ${n}` : "";
           return (
-            <div key={l.cle} data-rangee="" data-ligne={l.cle} className="grid gap-2 rounded-xl border border-loam-100 p-3 sm:grid-cols-[2fr_1fr_1fr]">
+            <div key={l.cle} data-rangee="" data-ligne={l.cle} className="grid gap-2 rounded-xl border border-encre/7 p-3 sm:grid-cols-[2fr_1fr_1fr]">
               <label className={`${etiquette} sm:col-span-3`}>
                 Libellé de l'article{suffixe}
                 <input
@@ -330,8 +330,8 @@ function Correction({ fiche, donnees, onEnregistree, onAnnuler }: { fiche: Fiche
               </label>
               <Choix libelle={`TVA${suffixe}`} valeur={l.vat_rate} options={donnees.taux} onChange={(x) => changer(l.cle, { vat_rate: x })} />
               <div className="flex flex-wrap items-center justify-between gap-2 sm:col-span-3">
-                <span className="text-sm tabular-nums text-loam-700">
-                  Total de la ligne : <strong className="text-loam-900">{t === null ? "illisible" : euros(t ?? 0)}</strong>
+                <span className="text-sm tabular-nums text-encre-douce">
+                  Total de la ligne : <strong className="text-encre">{t === null ? "illisible" : euros(t ?? 0)}</strong>
                 </span>
                 <button type="button" onClick={(ev) => apresRetrait(ev.currentTarget, () => changer(l.cle, { _destroy: true }))} className={secondaire}>
                   Retirer<span className="sr-only"> l'article « {nom} »</span>
@@ -373,7 +373,7 @@ function Correction({ fiche, donnees, onEnregistree, onAnnuler }: { fiche: Fiche
           <textarea value={note} onChange={(ev) => setNote(ev.target.value)} rows={2} className={`${champ} py-2`} {...e.aria("note")} />
         </label>
       </Infos>
-      <p className="m-0 text-sm text-loam-700">La recette garde son numéro de pièce ; chaque changement est inscrit au journal des pièces.</p>
+      <p className="m-0 text-sm text-encre-douce">La recette garde son numéro de pièce ; chaque changement est inscrit au journal des pièces.</p>
       <div className="flex flex-wrap gap-2">
         <button type="submit" aria-disabled={e.envoi || undefined} className={`inline-flex min-h-11 items-center rounded-full bg-[var(--color-pole-heroes)] px-5 text-sm font-bold text-white aria-disabled:opacity-50 ${focus}`}>
           {e.envoi ? "Enregistrement…" : "Enregistrer"}
@@ -412,15 +412,15 @@ function Infos({
   const uid = useId();
   return (
     <fieldset className="m-0 grid gap-4 border-0 p-0 sm:grid-cols-2">
-      <legend className="mb-2 p-0 text-sm font-black text-loam-900">Infos</legend>
+      <legend className="mb-2 p-0 text-sm font-black text-encre">Infos</legend>
       <label className={etiquette}>
         Date
         <input type="date" value={date} onChange={(e) => setDate(e.target.value)} className={champ} {...aria("sold_at")} />
       </label>
       <Choix libelle="Moyen de paiement" valeur={paiement} options={paiements} onChange={setPaiement} />
-      {paiement === "cash" && <p className="m-0 text-sm text-loam-700 sm:col-span-2">Une vente en espèces crédite automatiquement la caisse du montant encaissé.</p>}
+      {paiement === "cash" && <p className="m-0 text-sm text-encre-douce sm:col-span-2">Une vente en espèces crédite automatiquement la caisse du montant encaissé.</p>}
       <div className="flex flex-col gap-2 sm:col-span-2">
-        <span className="text-xs font-bold text-loam-600" id={`${uid}-acheteur`}>
+        <span className="text-xs font-bold text-texte-discret" id={`${uid}-acheteur`}>
           Acheteur
         </span>
         <div role="radiogroup" aria-labelledby={`${uid}-acheteur`} className="flex flex-wrap gap-2">
@@ -430,7 +430,7 @@ function Infos({
               ["contact", "Contact"],
             ] as const
           ).map(([mode, libelle]) => (
-            <label key={mode} className="inline-flex min-h-11 items-center gap-2 rounded-full border border-loam-200 px-3 text-sm text-loam-800 has-[:checked]:border-[var(--color-pole-heroes)] has-[:checked]:font-bold">
+            <label key={mode} className="inline-flex min-h-11 items-center gap-2 rounded-full border border-encre/10 px-3 text-sm text-encre has-[:checked]:border-[var(--color-pole-heroes)] has-[:checked]:font-bold">
               <input type="radio" name={`${uid}-mode`} checked={acheteur.mode === mode} onChange={() => setAcheteur({ ...acheteur, mode })} className="h-4 w-4 accent-[var(--color-pole-heroes)]" />
               {libelle}
             </label>

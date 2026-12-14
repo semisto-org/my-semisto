@@ -64,15 +64,15 @@ export function GoutteDeTeinte({ onAnnonce }: { onAnnonce: (texte: string) => vo
         title="Teinte de fond"
         data-testid="tint-toggle"
         onClick={() => setOuvert((o) => !o)}
-        className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-full text-loam-600 hover:bg-white hover:text-brand-700 focus-visible:outline-2 focus-visible:outline-brand-600"
+        className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-full text-texte-discret hover:bg-white hover:text-encre focus-visible:outline-2 focus-visible:outline-prune"
       >
         <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
           <path d="M12 2.7s5.4 6 5.4 9.6a5.4 5.4 0 1 1-10.8 0C6.6 8.7 12 2.7 12 2.7z" />
         </svg>
       </button>
       {ouvert && (
-        <div ref={panneau} id="panneau-teinte" role="group" aria-label="Teinte de fond" className="absolute left-0 top-full z-20 mt-2 w-64 rounded-xl border border-loam-200 bg-white p-3 shadow-md">
-          <p className="m-0 text-xs font-bold uppercase tracking-wide text-loam-600">Teinte de fond</p>
+        <div ref={panneau} id="panneau-teinte" role="group" aria-label="Teinte de fond" className="absolute left-0 top-full z-20 mt-2 w-64 rounded-xl border border-encre/10 bg-white p-3 shadow-md">
+          <p className="m-0 text-xs font-bold uppercase tracking-wide text-texte-discret">Teinte de fond</p>
           <div className="mt-2 flex flex-wrap gap-1.5">
             {palette.map((t) => {
               const actif = me.data?.teinte === t.cle;
@@ -86,7 +86,7 @@ export function GoutteDeTeinte({ onAnnonce }: { onAnnonce: (texte: string) => vo
                   data-testid={`tint-swatch-${t.cle}`}
                   onClick={() => choisir(t.cle, t.nom)}
                   style={{ backgroundColor: t.couleur }}
-                  className={`size-11 rounded-full border focus-visible:outline-2 focus-visible:outline-brand-600 ${actif ? "border-loam-700 ring-2 ring-loam-700 ring-offset-1" : "border-loam-200"}`}
+                  className={`size-11 rounded-full border focus-visible:outline-2 focus-visible:outline-prune ${actif ? "border-encre ring-2 ring-encre ring-offset-1" : "border-encre/10"}`}
                 />
               );
             })}
@@ -95,7 +95,7 @@ export function GoutteDeTeinte({ onAnnonce }: { onAnnonce: (texte: string) => vo
             type="button"
             data-testid="tint-reset"
             onClick={() => choisir(null, "")}
-            className="mt-3 inline-flex min-h-11 w-full items-center justify-center rounded-lg border border-loam-200 px-3 text-sm text-loam-700 hover:bg-loam-50 focus-visible:outline-2 focus-visible:outline-brand-600"
+            className="mt-3 inline-flex min-h-11 w-full items-center justify-center rounded-lg border border-filet-champ px-3 text-sm text-encre-douce hover:bg-survol-liste focus-visible:outline-2 focus-visible:outline-prune"
           >
             Teinte par défaut
           </button>

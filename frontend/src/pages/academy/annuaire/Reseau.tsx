@@ -64,10 +64,10 @@ function Contenu({ d, poser, chargement }: { d: DonneesReseau; poser: (cle: stri
         />
       </BarreFiltres>
 
-      <p role="status" className="m-0 text-sm text-loam-600" aria-busy={chargement} data-testid="reseau-compte">
+      <p role="status" className="m-0 text-sm text-texte-discret" aria-busy={chargement} data-testid="reseau-compte">
         {pluriel(d.total, "contact", "contacts", "Aucun contact")}
       </p>
-      <p ref={statut} tabIndex={-1} role="status" className={`m-0 text-sm font-semibold text-lichen-700 focus:outline-none ${annonce ? "" : "sr-only"}`} data-testid="reseau-annonce">
+      <p ref={statut} tabIndex={-1} role="status" className={`m-0 text-sm font-semibold text-ton-succes focus:outline-none ${annonce ? "" : "sr-only"}`} data-testid="reseau-annonce">
         {annonce}
       </p>
 
@@ -91,17 +91,17 @@ function Contenu({ d, poser, chargement }: { d: DonneesReseau; poser: (cle: stri
                   {c.etiquettes.length > 0 ? (
                     <ul className="m-0 flex list-none flex-wrap gap-1 p-0">
                       {c.etiquettes.map((e) => (
-                        <li key={e} className="rounded-full bg-loam-900/5 px-2 py-0.5 text-xs text-loam-700">
+                        <li key={e} className="rounded-full bg-encre/5 px-2 py-0.5 text-xs text-encre-douce">
                           {e}
                         </li>
                       ))}
                     </ul>
                   ) : (
-                    <span className="text-xs text-loam-600">Aucune</span>
+                    <span className="text-xs text-texte-discret">Aucune</span>
                   )}
                 </td>
                 <CellulesIndicateurs membre={c.membre_asbl} visite={c.derniere_visite} />
-                <td className={`whitespace-nowrap px-3 py-2 text-right align-top text-xs tabular-nums ${c.commentaires > 0 ? "font-semibold text-loam-800" : "text-loam-600"}`} data-testid="contact-commentaires">
+                <td className={`whitespace-nowrap px-3 py-2 text-right align-top text-xs tabular-nums ${c.commentaires > 0 ? "font-semibold text-encre" : "text-texte-discret"}`} data-testid="contact-commentaires">
                   {c.commentaires}
                 </td>
               </tr>
@@ -111,7 +111,7 @@ function Contenu({ d, poser, chargement }: { d: DonneesReseau; poser: (cle: stri
         </>
       ) : f.q && !f.tag_id ? (
         // La recherche continue juste en dessous, dans tout le CRM : une ligne suffit.
-        <p className="m-0 text-sm text-loam-700" data-testid="reseau-aucun">
+        <p className="m-0 text-sm text-encre-douce" data-testid="reseau-aucun">
           Personne dans le Réseau Academy ne correspond à « {f.q} ».
         </p>
       ) : f.tag_id ? (
@@ -156,35 +156,35 @@ function Ailleurs({
   return (
     <section aria-labelledby="hors-annuaire" className="flex flex-col gap-2" data-testid="hors-annuaire">
       <div>
-        <h2 id="hors-annuaire" className="m-0 text-base font-bold text-loam-900">
+        <h2 id="hors-annuaire" className="m-0 text-base font-bold text-encre">
           Dans les autres contacts du hub
         </h2>
-        <p className="m-0 mt-0.5 text-sm text-loam-700">Pas encore dans le Réseau Academy. Vérifie ici avant de créer un nouveau contact.</p>
+        <p className="m-0 mt-0.5 text-sm text-encre-douce">Pas encore dans le Réseau Academy. Vérifie ici avant de créer un nouveau contact.</p>
       </div>
       {erreur && (
-        <p role="alert" className="m-0 text-sm font-semibold text-brand-800">
+        <p role="alert" className="m-0 text-sm font-semibold text-encre">
           L'ajout n'a pas abouti. Réessaie.
         </p>
       )}
       {ailleurs.contacts.length > 0 ? (
-        <ul className={`${carte} m-0 list-none divide-y divide-loam-900/5 p-0`}>
+        <ul className={`${carte} m-0 list-none divide-y divide-encre/7 p-0`}>
           {ailleurs.contacts.map((c) => {
             const pendant = enCours === c.id;
             return (
               <li key={c.id} className="flex flex-wrap items-center gap-3 px-3 py-2" data-testid="hors-annuaire-contact">
                 <span
                   aria-hidden="true"
-                  className={`flex h-9 w-9 flex-none items-center justify-center rounded-xl text-xs font-bold text-white ${c.organisation ? "bg-humus-600" : "bg-brand-600"}`}
+                  className={`flex h-9 w-9 flex-none items-center justify-center rounded-xl text-xs font-bold text-white ${c.organisation ? "bg-prune" : "bg-encre"}`}
                 >
                   {c.initiales}
                 </span>
                 <span className="min-w-0 flex-1 basis-48">
-                  <span className="block break-words font-bold text-loam-900">{c.nom}</span>
-                  {(c.email || c.telephone) && <span className="block break-all text-xs text-loam-600">{[c.email, c.telephone].filter(Boolean).join(" · ")}</span>}
+                  <span className="block break-words font-bold text-encre">{c.nom}</span>
+                  {(c.email || c.telephone) && <span className="block break-all text-xs text-texte-discret">{[c.email, c.telephone].filter(Boolean).join(" · ")}</span>}
                   {c.etiquettes.length > 0 && (
                     <span className="mt-0.5 flex flex-wrap gap-1">
                       {c.etiquettes.map((e) => (
-                        <span key={e} className="rounded-full bg-loam-900/5 px-2 py-0.5 text-xs text-loam-700">
+                        <span key={e} className="rounded-full bg-encre/5 px-2 py-0.5 text-xs text-encre-douce">
                           {e}
                         </span>
                       ))}
@@ -197,7 +197,7 @@ function Ailleurs({
                   onClick={() => {
                     if (enCours == null) onAjouter(c.id);
                   }}
-                  className={`${bouton} border border-loam-900/20 text-loam-900 aria-disabled:opacity-60`}
+                  className={`${bouton} border border-encre/20 text-encre aria-disabled:opacity-60`}
                 >
                   {pendant ? "Ajout…" : "Ajouter à Academy"}
                   <span className="sr-only"> : {c.nom}</span>
@@ -207,12 +207,12 @@ function Ailleurs({
           })}
         </ul>
       ) : (
-        <p className="m-0 rounded-[22px] border border-dashed border-loam-900/20 bg-white px-3 py-3 text-sm text-loam-700" data-testid="hors-annuaire-aucun">
+        <p className="m-0 rounded-[22px] border border-dashed border-encre/20 bg-white px-3 py-3 text-sm text-encre-douce" data-testid="hors-annuaire-aucun">
           Personne d'autre ne correspond à « {q} » dans les contacts du hub.
         </p>
       )}
       {ailleurs.total > ailleurs.contacts.length && (
-        <p className="m-0 text-xs text-loam-600">
+        <p className="m-0 text-xs text-texte-discret">
           {ailleurs.total - ailleurs.contacts.length === 1 ? "Et 1 autre : précise la recherche." : `Et ${ailleurs.total - ailleurs.contacts.length} autres : précise la recherche.`}
         </p>
       )}

@@ -1,0 +1,7 @@
+<%= t("gift_vouchers.mailer.purchase_confirmation.heading", name: @voucher.buyer_name) %>
+
+<%= t("gift_vouchers.mailer.purchase_confirmation.intro", kind: @voucher.kind.name, count: @voucher.places, amount: number_to_currency(@voucher.amount_cents / 100.0, unit: "€", format: "%n %u", separator: ",", delimiter: " ")) %>
+
+<%= @voucher.scheduled? ? t("gift_vouchers.mailer.purchase_confirmation.scheduled", name: @voucher.recipient_name, email: @voucher.recipient_email, date: l(@voucher.deliver_at.in_time_zone("Europe/Brussels"), format: :long)) : t("gift_vouchers.mailer.purchase_confirmation.now", name: @voucher.recipient_name, email: @voucher.recipient_email) %>
+
+<%= t("gift_vouchers.mailer.validity") %>

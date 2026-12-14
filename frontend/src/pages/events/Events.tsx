@@ -20,7 +20,7 @@ import { champsPourLaSerie } from "./serie";
 // /events/:eventId/edit (v1 `/schedule_entries/:id/edit`), with the delete
 // gesture of the v1 event menu, scoped on a series.
 
-const titre = "m-0 text-[clamp(1.75rem,5vw,2.5rem)] font-extrabold leading-tight text-brand-600 outline-none";
+const titre = "m-0 text-[clamp(1.75rem,5vw,2.5rem)] font-extrabold leading-tight text-encre outline-none";
 
 // The heading takes the focus on arrival, as on the other v2 screens.
 function useTitreFocus(pret: boolean) {
@@ -91,7 +91,7 @@ function Nouveau({ c, retour, changerDeHub }: { c: EventComposerNew; retour: str
     c.hubs.length > 1 ? (
       <ListeCherchable
         etiquette="Hub"
-        etiquetteVisible="font-bold text-loam-900"
+        etiquetteVisible="font-bold text-encre"
         options={c.hubs.map((h) => ({ valeur: String(h.id), libelle: h.name }))}
         valeur={String(c.hub.id)}
         onChoisir={changerDeHub}
@@ -103,10 +103,10 @@ function Nouveau({ c, retour, changerDeHub }: { c: EventComposerNew; retour: str
     return (
       <div className="flex flex-col gap-4">
         {choixDuHub}
-        <p className="m-0 text-loam-800" data-testid="event-no-project">
+        <p className="m-0 text-encre" data-testid="event-no-project">
           Crée d'abord un projet pour y ajouter un événement.
         </p>
-        <Link to="/agenda" className={`inline-flex min-h-11 items-center font-bold text-brand-700 underline ${focus}`}>
+        <Link to="/agenda" className={`inline-flex min-h-11 items-center font-bold text-prune underline ${focus}`}>
           Retour à l'agenda
         </Link>
       </div>
@@ -182,10 +182,10 @@ function Edition({ e }: { e: EventComposerEdit }) {
   if (!e.can_write)
     return (
       <div className="flex flex-col gap-4">
-        <p className="m-0 text-loam-800" data-testid="event-read-only">
+        <p className="m-0 text-encre" data-testid="event-read-only">
           Tu ne fais que lire ce projet : l'événement ne se change pas d'ici.
         </p>
-        <Link to={retour} className={`inline-flex min-h-11 items-center font-bold text-brand-700 underline ${focus}`}>
+        <Link to={retour} className={`inline-flex min-h-11 items-center font-bold text-prune underline ${focus}`}>
           Retour à l'événement
         </Link>
       </div>
@@ -299,15 +299,15 @@ function Suppression({ e }: { e: EventComposerEdit }) {
   };
 
   return (
-    <section aria-labelledby="event-delete-title" className="flex max-w-xl flex-col gap-3 border-t border-loam-900/10 pt-6" data-testid="event-delete">
-      <h2 id="event-delete-title" className="m-0 text-xl font-extrabold text-loam-800">
+    <section aria-labelledby="event-delete-title" className="flex max-w-xl flex-col gap-3 border-t border-encre/10 pt-6" data-testid="event-delete">
+      <h2 id="event-delete-title" className="m-0 text-xl font-extrabold text-encre">
         Supprimer
       </h2>
       {demande ? (
         <div
           role="group"
           aria-labelledby="event-delete-question"
-          className="flex flex-col gap-2 rounded-xl bg-danger-50 px-4 py-3"
+          className="flex flex-col gap-2 rounded-xl bg-tuile-rose px-4 py-3"
           onKeyDown={(k) => {
             if (k.key === "Escape") {
               k.preventDefault();
@@ -315,7 +315,7 @@ function Suppression({ e }: { e: EventComposerEdit }) {
             }
           }}
         >
-          <p id="event-delete-question" ref={question} tabIndex={-1} className="m-0 font-bold text-danger-700 outline-none">
+          <p id="event-delete-question" ref={question} tabIndex={-1} className="m-0 font-bold text-alerte outline-none">
             {demande === "all" ? "Supprimer toute la série ?" : "Supprimer cet événement ?"}
           </p>
           <div className="flex flex-wrap gap-2">
@@ -323,12 +323,12 @@ function Suppression({ e }: { e: EventComposerEdit }) {
               type="button"
               aria-disabled={supprimer.isPending || undefined}
               onClick={confirmer}
-              className={`${bouton} bg-danger-700 text-white aria-disabled:cursor-wait aria-disabled:opacity-70`}
+              className={`${bouton} border-2 border-alerte bg-white text-alerte aria-disabled:cursor-wait aria-disabled:opacity-70`}
               data-testid="event-delete-confirm"
             >
               {supprimer.isPending ? "Suppression…" : "Oui, supprimer"}
             </button>
-            <button type="button" onClick={annuler} className={`${bouton} border border-loam-900/15 bg-white text-loam-700`}>
+            <button type="button" onClick={annuler} className={`${bouton} border border-encre/14 bg-white text-encre-douce`}>
               Annuler
             </button>
           </div>
@@ -343,7 +343,7 @@ function Suppression({ e }: { e: EventComposerEdit }) {
               }}
               type="button"
               onClick={() => setDemande(scope)}
-              className={`${bouton} border border-danger-700 bg-white text-danger-700`}
+              className={`${bouton} border-2 border-alerte bg-white text-alerte`}
               data-testid={`event-delete-${scope}`}
             >
               {libelle}
@@ -352,7 +352,7 @@ function Suppression({ e }: { e: EventComposerEdit }) {
         </div>
       )}
       {erreur && (
-        <p key={erreur.tour} role="alert" className="m-0 font-bold text-danger-700">
+        <p key={erreur.tour} role="alert" className="m-0 font-bold text-alerte">
           {erreur.texte}
         </p>
       )}
