@@ -112,7 +112,7 @@ export function BarreGroupee({
     <section
       aria-label="Gestes sur les tâches sélectionnées"
       data-testid="barre-groupee"
-      className="sticky top-2 z-20 flex flex-wrap items-end gap-x-4 gap-y-3 rounded-xl border border-prune/20 bg-brand-50/95 px-3 py-3 shadow-sm backdrop-blur"
+      className="sticky top-2 z-20 flex flex-wrap items-end gap-x-4 gap-y-3 rounded-xl border border-prune/20 bg-tuile-lavande/95 px-3 py-3 shadow-sm backdrop-blur"
     >
       <p role="status" className="m-0 min-h-11 self-center text-sm font-bold text-encre">
         {nombre(ids.length)}

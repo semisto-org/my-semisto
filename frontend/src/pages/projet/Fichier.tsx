@@ -368,7 +368,7 @@ function LecteurMedia({ genre, src, titre }: { genre: "audio" | "video"; src: st
               onClick={() => choisir(v.taux)}
               className={`inline-flex min-h-11 min-w-11 items-center justify-center px-3 text-sm font-semibold hover:bg-survol-liste focus-visible:outline-offset-[-3px] ${
                 taux === v.taux
-                  ? "bg-encre text-white hover:bg-brand-600 focus-visible:outline-2 focus-visible:outline-white"
+                  ? "bg-encre text-white hover:bg-encre-douce focus-visible:outline-2 focus-visible:outline-white"
                   : `text-encre-douce ${focus}`
               }`}
             >

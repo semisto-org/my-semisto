@@ -470,7 +470,7 @@ function Notes({ ctx }: { ctx: Ctx }) {
           <span id="carte-notes-label" className="sr-only">
             Notes de la carte
           </span>
-          <div className="w-full rounded-lg border border-encre/20 bg-white">
+          <div className="w-full rounded-lg border border-filet-champ bg-white">
             <EditeurRiche
               ref={editeur}
               id="carte-notes"

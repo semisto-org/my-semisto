@@ -109,7 +109,7 @@ export function DepotSurLaListe({
       }}
     >
       {survol && (
-        <p aria-hidden="true" className="pointer-events-none absolute inset-0 z-20 m-0 flex items-center justify-center rounded-xl bg-brand-50/90 text-center text-base font-bold text-encre">
+        <p aria-hidden="true" className="pointer-events-none absolute inset-0 z-20 m-0 flex items-center justify-center rounded-xl bg-tuile-lavande/90 text-center text-base font-bold text-encre">
           Dépose les fichiers pour les envoyer dans ce dossier
         </p>
       )}

@@ -171,7 +171,7 @@ export function Taches() {
               titre.current?.focus();
               void requete.refetch();
             }}
-            className={`${bouton} bg-vert-action px-4 text-white focus-visible:outline-offset-2`}
+            className={`${bouton} bg-encre px-4 text-white hover:bg-encre-douce focus-visible:outline-offset-2`}
           >
             Réessayer
           </button>
@@ -851,7 +851,7 @@ function NouvelleListe({ donnees }: { donnees: TodosetProjet }) {
           ref={declencheur}
           type="button"
           onClick={() => setOuvert(true)}
-          className={`${bouton} bg-vert-action px-4 text-white focus-visible:outline-offset-2`}
+          className={`${bouton.replace("rounded-full", "rounded-icone")} bg-vert-action px-4 text-white hover:bg-vert-action-fort focus-visible:outline-offset-2`}
         >
           Nouvelle liste
         </button>
@@ -956,7 +956,7 @@ function Ligne({ t, voisines, replis, conteneurId }: { t: TacheProjet; voisines:
   const boite = (
     <span
       aria-hidden="true"
-      className={`flex h-5 w-5 items-center justify-center rounded-md border-2 text-xs font-black ${cochee ? "border-feuille-500 bg-feuille-500 text-white" : "border-loam-400"}`}
+      className={`flex h-5 w-5 items-center justify-center rounded-md border-2 text-xs font-black ${cochee ? "border-ton-succes/40 bg-feuille-500 text-white" : "border-loam-400"}`}
     >
       {cochee ? "✓" : ""}
     </span>

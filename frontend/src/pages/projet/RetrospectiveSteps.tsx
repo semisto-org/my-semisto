@@ -35,8 +35,8 @@ function Intro({ children, minutes }: { children: string; minutes: number }) {
 // ── A column of sticky notes ──────────────────────────────────────────────────
 
 const TINTS: Record<string, string> = {
-  high: "border-feuille-200 bg-tuile-pousse",
-  low: "border-danger-100 bg-tuile-rose",
+  high: "border-ton-succes/20 bg-tuile-pousse",
+  low: "border-alerte/20 bg-tuile-rose",
 };
 
 function Column({ data, kind, label, tone, feedback, vote }: { data: RetrospectivePage; kind: string; label: string; tone: string; feedback: Feedback; vote?: boolean }) {
@@ -134,7 +134,7 @@ function Column({ data, kind, label, tone, feedback, vote }: { data: Retrospecti
                       aria-disabled={voting.isPending || (!n.voted && r.votes_left <= 0) || undefined}
                       onClick={() => toggle(n)}
                       className={`inline-flex min-h-11 min-w-11 items-center justify-center gap-1 rounded-full px-3 font-semibold ${focus} ${
-                        n.voted ? "bg-encre text-white" : "bg-white text-encre ring-1 ring-inset ring-loam-300"
+                        n.voted ? "bg-encre text-white" : "bg-white text-encre ring-1 ring-inset ring-encre/14"
                       } aria-disabled:opacity-60`}
                     >
                       <span aria-hidden="true">●</span> {n.votes_count}{" "}

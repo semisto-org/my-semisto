@@ -148,7 +148,7 @@ export function GestesPersonne({ m, d, annoncer, alerter }: { m: MembreDuProjet;
         aria-pressed={m.sourdine}
         aria-disabled={sourdine.isPending || undefined}
         onClick={basculer}
-        className={`${bouton} ${m.sourdine ? "bg-amber-50 text-amber-800 ring-1 ring-inset ring-amber-300" : "bg-white text-encre ring-1 ring-inset ring-loam-300"}`}
+        className={`${bouton} ${m.sourdine ? "bg-amber-50 text-amber-800 ring-1 ring-inset ring-amber-300" : "bg-white text-encre ring-1 ring-inset ring-encre/14"}`}
       >
         {/* Le nom reste constant ; l'état se lit par aria-pressed. */}
         <span className="sr-only">Sourdine pour {m.name}</span>

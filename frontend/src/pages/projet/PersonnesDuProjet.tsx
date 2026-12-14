@@ -403,7 +403,7 @@ function MesNotifications({ d, annoncer }: Section) {
               onSuccess: (n) => annoncer(n ? "Notifications activées pour ce projet." : "Notifications désactivées pour ce projet."),
             });
           }}
-          className={`${bouton} ${actives ? "bg-encre text-white" : "bg-white text-encre ring-1 ring-inset ring-loam-300"}`}
+          className={`${bouton} ${actives ? "bg-encre text-white" : "bg-white text-encre ring-1 ring-inset ring-encre/14"}`}
         >
           {/* Le nom reste constant ; l'état se lit par aria-checked. */}
           <span aria-hidden="true">{actives ? "Notifications activées" : "Notifications désactivées"}</span>

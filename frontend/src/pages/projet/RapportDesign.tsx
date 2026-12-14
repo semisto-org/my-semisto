@@ -87,7 +87,7 @@ function Argent({ d }: { d: Donnees }) {
         <div
           role="note"
           data-testid="reporting-design-loss-alert"
-          className={`flex items-start gap-3 rounded-2xl border px-4 py-3 text-sm ${a.alerte.niveau === "loss" ? "border-danger-100 bg-tuile-rose text-ton-erreur" : "border-ton-attention/20 bg-tuile-ble text-ton-attention"}`}
+          className={`flex items-start gap-3 rounded-2xl border px-4 py-3 text-sm ${a.alerte.niveau === "loss" ? "border-alerte/20 bg-tuile-rose text-ton-erreur" : "border-ton-attention/20 bg-tuile-ble text-ton-attention"}`}
         >
           <p className="m-0">
             <strong className="font-semibold">{a.alerte.niveau === "loss" ? "En perte" : "À surveiller"}</strong> ·{" "}
@@ -104,7 +104,7 @@ function Argent({ d }: { d: Donnees }) {
           titre="Offre acceptée"
           valeur={a.devis_cents === null ? "–" : eur(a.devis_cents)}
           part={a.devis_cents !== null ? 100 : 0}
-          barre="bg-feuille-700"
+          barre="bg-data-prevu"
         >
           <OffreSousTitre d={d} />
           {d.projet.peut_ecrire && <SaisieDuDevis d={d} />}
@@ -114,7 +114,7 @@ function Argent({ d }: { d: Donnees }) {
           titre="Facturé"
           valeur={a.recettes_rattachees ? eur(a.facture_cents) : "–"}
           part={a.devis_cents !== null ? (a.facture_cents * 100) / base : a.recettes_rattachees ? 100 : 0}
-          barre="bg-feuille-300"
+          barre="bg-data-recettes/60"
           bord
         >
           <p className="m-0 text-sm text-texte-discret">
@@ -133,7 +133,7 @@ function Argent({ d }: { d: Donnees }) {
           titre="Encaissé"
           valeur={a.recettes_rattachees ? eur(a.encaisse_cents) : "–"}
           part={(a.encaisse_cents * 100) / base}
-          barre="bg-feuille-600"
+          barre="bg-data-recettes"
           bord
         >
           {a.recettes_rattachees && <p className="m-0 text-sm text-texte-discret">Reste à encaisser : {eur(Math.max(a.facture_cents - a.encaisse_cents, 0))}</p>}
@@ -167,7 +167,7 @@ function Argent({ d }: { d: Donnees }) {
           {a.recettes_rattachees && (
             <div
               data-testid="reporting-design-brought"
-              className={`flex flex-col gap-2 rounded-2xl border p-5 ${a.contribution_cents > 0 ? "border-feuille-300 bg-tuile-pousse" : "border-ton-attention/20 bg-tuile-ble"}`}
+              className={`flex flex-col gap-2 rounded-2xl border p-5 ${a.contribution_cents > 0 ? "border-ton-succes/20 bg-tuile-pousse" : "border-ton-attention/20 bg-tuile-ble"}`}
             >
               <h3 className={`m-0 text-xs font-bold uppercase tracking-[0.12em] ${a.contribution_cents > 0 ? "text-ton-succes" : "text-ton-attention"}`}>
                 Ce que le projet apporte à Semisto
@@ -347,7 +347,7 @@ function SaisieDuDevis({ d }: { d: Donnees }) {
               placeholder="ex. 4 250"
               aria-invalid={erreur ? true : undefined}
               aria-describedby={`${id}-aide${erreur ? ` ${id}-erreur` : ""}`}
-              className={`min-h-11 w-32 rounded-lg border border-encre/20 px-3 text-right tabular-nums ${focus}`}
+              className={`min-h-11 w-32 rounded-lg border border-filet-champ px-3 text-right tabular-nums ${focus}`}
             />
             <span className="text-texte-discret" aria-hidden="true">
               € HT
@@ -401,7 +401,7 @@ function Interne({ d }: { d: Donnees }) {
             setErreur(false);
             ecrire.mutate({ design_kind: e.target.checked ? "interne" : "client" }, { onError: () => setErreur(true) });
           }}
-          className={`h-5 w-5 rounded border-encre/20 text-ton-succes ${focus}`}
+          className={`h-5 w-5 rounded border-filet-champ text-ton-succes ${focus}`}
           data-testid="reporting-design-internal-toggle"
         />
         Projet interne, sans client facturé
@@ -420,7 +420,7 @@ function Interne({ d }: { d: Donnees }) {
 
 // ── Le temps ──────────────────────────────────────────────────────────────
 
-const TONS = { facturable: "bg-feuille-600 text-white", hors_forfait: "bg-feuille-300 text-encre", semos: "bg-humus-400 text-encre" } as const;
+const TONS = { facturable: "bg-data-recettes text-white", hors_forfait: "bg-data-prevu text-encre", semos: "bg-data-depenses text-encre" } as const;
 
 function Temps({ d }: { d: Donnees }) {
   const t = d.temps;
@@ -450,7 +450,7 @@ function Temps({ d }: { d: Donnees }) {
               return (
                 <>
                   <div
-                    className={`absolute inset-y-0 left-0 rounded-full ${(t.part_prevue ?? 0) > 100 ? "bg-danger-500" : "bg-feuille-600"}`}
+                    className={`absolute inset-y-0 left-0 rounded-full ${(t.part_prevue ?? 0) > 100 ? "bg-ton-attention" : "bg-data-recettes"}`}
                     style={{ width: largeur(s.total, max) }}
                   />
                   <div className="absolute -top-1 h-[18px] w-0.5 bg-loam-900" style={{ left: largeur(prevu.heures_max ?? 0, max) }} />
@@ -488,9 +488,9 @@ function Temps({ d }: { d: Donnees }) {
                 ))}
             </div>
             <ul className="m-0 mt-3 flex list-none flex-wrap gap-x-5 gap-y-1.5 p-0 text-sm text-encre-douce" aria-hidden="true">
-              <Legende ton="bg-feuille-600">Facturable, prévu au devis</Legende>
-              <Legende ton="bg-feuille-300">Facturable, hors forfait</Legende>
-              <Legende ton="bg-humus-400">Semos : donné au projet</Legende>
+              <Legende ton="bg-data-recettes">Facturable, prévu au devis</Legende>
+              <Legende ton="bg-data-prevu">Facturable, hors forfait</Legende>
+              <Legende ton="bg-data-depenses">Semos : donné au projet</Legende>
             </ul>
 
             <div className="mt-5 grid grid-cols-1 gap-5 border-t border-encre/7 pt-5 md:grid-cols-3">
@@ -582,9 +582,9 @@ function Ventilation({ titre, testid, lignes, sans }: { titre: string; testid: s
               </span>
             </div>
             <div className="mt-1 flex h-2 overflow-hidden rounded-full bg-tuile-lavande" style={{ width: largeur(l.total, max) }} aria-hidden="true">
-              <div className="bg-feuille-600" style={{ width: largeur(l.facturable, l.total) }} />
-              <div className="bg-feuille-300" style={{ width: largeur(l.hors_forfait, l.total) }} />
-              <div className="bg-humus-400" style={{ width: largeur(l.semos, l.total) }} />
+              <div className="bg-data-recettes" style={{ width: largeur(l.facturable, l.total) }} />
+              <div className="bg-data-prevu" style={{ width: largeur(l.hors_forfait, l.total) }} />
+              <div className="bg-data-depenses" style={{ width: largeur(l.semos, l.total) }} />
             </div>
           </li>
         ))}
@@ -607,9 +607,9 @@ function ParMois({ lignes }: { lignes: Repartition[] }) {
             <div key={m.label} className="flex h-full flex-1 flex-col items-center justify-end gap-1" title={`${mois(m.label ?? "", true)} : ${h(m.total)}`}>
               <span className="text-xs font-semibold tabular-nums text-encre-douce">{Math.round(m.total)}</span>
               <div className="flex w-full max-w-12 flex-col overflow-hidden rounded-t">
-                <div className="bg-humus-400" style={{ height: hauteur(m.semos) }} />
-                <div className="bg-feuille-300" style={{ height: hauteur(m.hors_forfait) }} />
-                <div className="bg-feuille-600" style={{ height: hauteur(m.facturable) }} />
+                <div className="bg-data-depenses" style={{ height: hauteur(m.semos) }} />
+                <div className="bg-data-prevu" style={{ height: hauteur(m.hors_forfait) }} />
+                <div className="bg-data-recettes" style={{ height: hauteur(m.facturable) }} />
               </div>
             </div>
           ))}

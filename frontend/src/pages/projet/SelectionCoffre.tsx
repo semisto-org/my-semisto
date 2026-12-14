@@ -176,7 +176,7 @@ export function BarreSelection({
   };
 
   return (
-    <section aria-label="Actions sur la sélection" className="flex flex-col gap-3 rounded-xl border border-prune/20 bg-brand-50/70 px-3 py-3 text-sm">
+    <section aria-label="Actions sur la sélection" className="flex flex-col gap-3 rounded-xl border border-prune/20 bg-tuile-lavande/70 px-3 py-3 text-sm">
       <div className="flex flex-wrap items-center gap-3">
         <p className="m-0 font-bold text-encre" role="status">
           {ids.length === 0 ? "Aucun élément sélectionné" : ids.length === 1 ? "1 élément sélectionné" : `${ids.length} éléments sélectionnés`}
@@ -218,7 +218,7 @@ export function BarreSelection({
             onChange={(e) => setTitre(e.target.value)}
             aria-invalid={erreur?.champ === "titre" || undefined}
             aria-describedby={erreur?.champ === "titre" ? `${id}-erreur` : undefined}
-            className={`min-h-11 w-56 rounded-lg border border-encre/14 bg-white px-3 text-[15px] ${focus}`}
+            className={`min-h-11 w-56 rounded-lg border border-filet-champ bg-white px-3 text-[15px] ${focus}`}
           />
         </div>
         <button type="button" aria-disabled={geste.isPending || undefined} onClick={renommer} className={bouton}>

@@ -118,7 +118,7 @@ export function CloreLesCommentaires({ cible, clos, annoncer }: { cible: CibleDu
         type="button"
         aria-disabled={clore.isPending || undefined}
         onClick={basculer}
-        className={`${bouton} bg-white text-encre ring-1 ring-inset ring-loam-300 aria-disabled:opacity-60 print:hidden`}
+        className={`${bouton} bg-white text-encre ring-1 ring-inset ring-encre/14 aria-disabled:opacity-60 print:hidden`}
       >
         {clos ? "Rouvrir les commentaires" : "Clore les commentaires"}
       </button>
@@ -226,7 +226,7 @@ export function Boosts({ boosts, cible, annoncer }: { boosts: FilDuRecording["bo
               setOuvert(true);
               window.setTimeout(() => premier.current?.focus());
             }}
-            className={`${bouton} gap-1 bg-white text-encre ring-1 ring-inset ring-loam-300 print:hidden`}
+            className={`${bouton} gap-1 bg-white text-encre ring-1 ring-inset ring-encre/14 print:hidden`}
           >
             <span aria-hidden="true">🚀</span>Booster
           </button>
@@ -279,12 +279,12 @@ export function Boosts({ boosts, cible, annoncer }: { boosts: FilDuRecording["bo
               }}
               aria-invalid={erreur ? true : undefined}
               aria-describedby={erreur ? `${ids}-aide ${ids}-erreur` : `${ids}-aide`}
-              className="min-h-11 w-40 min-w-0 rounded-lg border border-encre/20 bg-white px-3 focus-visible:outline-2 focus-visible:outline-prune"
+              className="min-h-11 w-40 min-w-0 rounded-lg border border-filet-champ bg-white px-3 focus-visible:outline-2 focus-visible:outline-prune"
             />
             <button type="submit" aria-disabled={occupe || undefined} className={`${bouton} bg-encre text-white aria-disabled:opacity-60`}>
               {poser.isPending ? "Envoi…" : "Booster"}
             </button>
-            <button type="button" onClick={fermer} className={`${bouton} bg-white text-encre-douce ring-1 ring-inset ring-loam-300`}>
+            <button type="button" onClick={fermer} className={`${bouton} bg-white text-encre-douce ring-1 ring-inset ring-encre/14`}>
               Annuler
             </button>
           </div>
@@ -529,7 +529,7 @@ export function Commentaires({ cible, annoncer, texte, setTexte, reponseA }: Pro
             rows={4}
             aria-describedby={erreur ? "aide-commentaire erreur-commentaire" : "aide-commentaire"}
             aria-invalid={erreur ? true : undefined}
-            className="w-full rounded-lg border border-encre/20 bg-white p-3 text-base focus-visible:outline-2 focus-visible:outline-prune sm:text-[15px]"
+            className="w-full rounded-lg border border-filet-champ bg-white p-3 text-base focus-visible:outline-2 focus-visible:outline-prune sm:text-[15px]"
           />
           <p id="aide-commentaire" className="m-0 text-xs text-texte-discret">
             Une ligne vide sépare les paragraphes ; les adresses web deviennent des liens. Pour citer quelqu'un, écris @ suivi de son identifiant (le début de
@@ -559,7 +559,7 @@ export function Commentaires({ cible, annoncer, texte, setTexte, reponseA }: Pro
               {commenter.isPending ? "Publication…" : reponseA && nature === "reply" ? "Envoyer la réponse" : "Commenter"}
             </button>
             {note.possible && note.etat === "repos" && (
-              <button ref={note.refs.micro} type="button" onClick={() => void note.demarrer()} className={`${bouton} gap-2 bg-white text-encre ring-1 ring-inset ring-loam-300`}>
+              <button ref={note.refs.micro} type="button" onClick={() => void note.demarrer()} className={`${bouton} gap-2 bg-white text-encre ring-1 ring-inset ring-encre/14`}>
                 <span aria-hidden="true">🎙</span>
                 Enregistrer une note vocale
               </button>

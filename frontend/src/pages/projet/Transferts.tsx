@@ -152,7 +152,7 @@ function Boite({ donnees, titre, annoncer }: { donnees: BoiteDuProjet; titre: Re
             aria-labelledby="t-adresse"
             aria-describedby="aide-adresse"
             data-testid="inbox-address"
-            className={`min-h-11 min-w-0 flex-1 basis-56 rounded-lg border border-encre/20 bg-white px-3 font-mono text-sm text-encre ${focus}`}
+            className={`min-h-11 min-w-0 flex-1 basis-56 rounded-lg border border-filet-champ bg-white px-3 font-mono text-sm text-encre ${focus}`}
           />
           <button type="button" onClick={() => void copier()} className={boutonSecondaire}>
             {copie ? "Copiée" : "Copier"}

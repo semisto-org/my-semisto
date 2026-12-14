@@ -61,7 +61,7 @@ function useFocusAfterRender() {
 
 const focus = "focus-visible:outline-2 focus-visible:outline-prune";
 const button = `inline-flex min-h-11 items-center justify-center rounded-full px-4 text-bouton font-bold md:min-h-9 ${focus}`;
-const primary = `${button} bg-vert-action text-white aria-disabled:opacity-60`;
+const primary = `${button} bg-encre text-white hover:bg-encre-douce aria-disabled:opacity-60`;
 const secondary = `${button} bg-white text-encre ring-1 ring-inset ring-encre/14 aria-disabled:opacity-60`;
 const quiet = `inline-flex min-h-11 items-center px-2 text-sm text-texte-discret underline ${focus}`;
 const field = `min-h-11 w-full min-w-0 rounded-lg border border-filet-champ bg-white px-3 text-base text-encre sm:text-[15px] ${focus}`;
@@ -452,12 +452,12 @@ function Completion({ ctx }: { ctx: Ctx }) {
   const box = (
     <span
       aria-hidden="true"
-      className={`flex h-5 w-5 items-center justify-center rounded border-2 text-xs font-black ${todo.completed ? "border-feuille-500 bg-feuille-500 text-white" : "border-loam-400"}`}
+      className={`flex h-5 w-5 items-center justify-center rounded border-2 text-xs font-black ${todo.completed ? "border-ton-succes/40 bg-feuille-500 text-white" : "border-loam-400"}`}
     >
       {todo.completed ? "✓" : ""}
     </span>
   );
-  const pill = `inline-flex min-h-11 items-center gap-2 rounded-xl border px-3.5 font-bold ${todo.completed ? "border-feuille-500 bg-tuile-pousse text-ton-succes" : "border-encre/20 text-encre-douce"}`;
+  const pill = `inline-flex min-h-11 items-center gap-2 rounded-xl border px-3.5 font-bold ${todo.completed ? "border-ton-succes/40 bg-tuile-pousse text-ton-succes" : "border-encre/20 text-encre-douce"}`;
 
   // A series is the schedule, not the work: it does not tick (v1 #601).
   if (todo.recurrence?.role === "series") {
@@ -868,7 +868,7 @@ function Notes({ ctx }: { ctx: Ctx }) {
           <span id="todo-notes-label" className="sr-only">
             Notes de la tâche
           </span>
-          <div className="w-full rounded-lg border border-encre/20 bg-white">
+          <div className="w-full rounded-lg border border-filet-champ bg-white">
             <EditeurRiche
               ref={editor}
               id="todo-notes"
@@ -1076,7 +1076,7 @@ function SubtaskBox({ done }: { done: boolean }) {
   return (
     <span
       aria-hidden="true"
-      className={`flex h-5 w-5 items-center justify-center rounded-full border-2 text-xs font-black ${done ? "border-feuille-500 bg-feuille-500 text-white" : "border-loam-400"}`}
+      className={`flex h-5 w-5 items-center justify-center rounded-full border-2 text-xs font-black ${done ? "border-ton-succes/40 bg-feuille-500 text-white" : "border-loam-400"}`}
     >
       {done ? "✓" : ""}
     </span>
@@ -1568,7 +1568,7 @@ function Comments({ ctx }: { ctx: Ctx }) {
           <span id="todo-comment-label" className="text-sm font-bold text-encre">
             Ajouter un commentaire
           </span>
-          <div className="rounded-lg border border-encre/20 bg-white">
+          <div className="rounded-lg border border-filet-champ bg-white">
             <EditeurRiche
               ref={editor}
               id="todo-comment"
@@ -1589,7 +1589,7 @@ function Comments({ ctx }: { ctx: Ctx }) {
               {comment.isPending ? "Publication…" : "Commenter"}
             </button>
             {note.possible && note.etat === "repos" && (
-              <button ref={note.refs.micro} type="button" onClick={() => void note.demarrer()} className={`${button} gap-2 bg-white text-encre ring-1 ring-inset ring-loam-300`}>
+              <button ref={note.refs.micro} type="button" onClick={() => void note.demarrer()} className={`${button} gap-2 bg-white text-encre ring-1 ring-inset ring-encre/14`}>
                 <span aria-hidden="true">🎙</span>
                 Enregistrer une note vocale
               </button>

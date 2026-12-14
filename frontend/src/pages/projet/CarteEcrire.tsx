@@ -182,7 +182,7 @@ function Formulaire({
         <span id={`${id}-notes`} className={etiquette}>
           Notes
         </span>
-        <div className="rounded-lg border border-encre/20 bg-white">
+        <div className="rounded-lg border border-filet-champ bg-white">
           <EditeurRiche key={n} ref={editeur} id={`${id}-notes-zone`} label="Notes de la carte" labelledBy={`${id}-notes`} placeholder="Ajouter des détails…" initial="" />
         </div>
       </div>

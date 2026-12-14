@@ -696,7 +696,7 @@ function MenuNouveau({ projetId, dossierId, dansLaLentille }: { projetId: number
         if (menu.current?.open && !e.currentTarget.contains(e.relatedTarget as Node | null)) menu.current.open = false;
       }}
     >
-      <summary ref={bascule} className={`${bouton} cursor-pointer list-none bg-vert-action px-4 text-white [&::-webkit-details-marker]:hidden`}>
+      <summary ref={bascule} className={`${bouton.replace("rounded-full", "rounded-icone")} cursor-pointer list-none bg-vert-action px-4 text-white hover:bg-vert-action-fort [&::-webkit-details-marker]:hidden`}>
         <span aria-hidden="true" className="mr-1">
           +
         </span>
