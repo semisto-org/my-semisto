@@ -18,15 +18,15 @@ import { ChoixPersonnes, messageEchec } from "./Reglages";
 // Rien ne s'enregistre au changement d'un champ : « Enregistrer » le fait.
 // Pas de texte d'intro sur les pages Academy.
 
-const focus = "focus-visible:outline-2 focus-visible:outline-brand-600";
+const focus = "focus-visible:outline-2 focus-visible:outline-prune";
 const bouton = `inline-flex min-h-11 items-center justify-center rounded-full px-4 text-[15px] font-bold no-underline ${focus}`;
-const principal = `${bouton} bg-brand-600 text-white aria-disabled:cursor-wait aria-disabled:opacity-70`;
-const secondaire = `${bouton} border border-loam-900/20 bg-white text-loam-900`;
+const principal = `${bouton} bg-encre text-white aria-disabled:cursor-wait aria-disabled:opacity-70`;
+const secondaire = `${bouton} border border-encre/20 bg-white text-encre`;
 const carte = "rounded-[22px] bg-white shadow-[0_1px_2px_rgba(26,26,26,.04),0_8px_24px_rgba(43,40,64,.06)]";
-const champ = `min-h-11 w-full min-w-0 rounded-lg border border-loam-400 bg-white px-3 text-[15px] font-normal text-loam-900 ${focus}`;
-const etiquette = "flex min-w-0 flex-col gap-1 text-xs font-bold text-loam-600";
-const modifier = `inline-flex min-h-11 flex-none items-center rounded-full px-2 text-sm font-bold text-brand-700 underline ${focus}`;
-const titreSection = "m-0 flex items-baseline gap-2 text-[19px] font-black text-loam-900";
+const champ = `min-h-11 w-full min-w-0 rounded-lg border border-filet-champ bg-white px-3 text-[15px] font-normal text-encre ${focus}`;
+const etiquette = "flex min-w-0 flex-col gap-1 text-xs font-bold text-texte-discret";
+const modifier = `inline-flex min-h-11 flex-none items-center rounded-full px-2 text-sm font-bold text-prune underline ${focus}`;
+const titreSection = "m-0 flex items-baseline gap-2 text-[19px] font-black text-encre";
 
 // Le message de la v1 après une écriture de la fiche (`flash.academio_activities.updated`).
 const MIS_A_JOUR = "Activité mise à jour.";
@@ -41,19 +41,19 @@ export function Apercu() {
     <div className="flex max-w-[1280px] flex-col gap-6 pb-10">
       <FilSession id={id} nom={page.data?.entete.session.nom} page="Aperçu" />
       {page.isPending && page.fetchStatus !== "idle" ? (
-        <p role="status" className="m-0 text-loam-500">
+        <p role="status" className="m-0 text-texte-discret">
           Chargement de l'aperçu…
         </p>
       ) : introuvable || !page.data ? (
         page.isError && !introuvable ? (
           <div role="alert" className="flex flex-wrap items-center gap-3">
             <p className="m-0">Impossible de charger l'aperçu.</p>
-            <button type="button" onClick={() => void page.refetch()} className={`${bouton} bg-brand-600 text-white`}>
+            <button type="button" onClick={() => void page.refetch()} className={`${bouton} bg-encre text-white`}>
               Réessayer
             </button>
           </div>
         ) : (
-          <p className="m-0 text-loam-700">Cette session est introuvable, ou tu n'y as pas accès.</p>
+          <p className="m-0 text-encre-douce">Cette session est introuvable, ou tu n'y as pas accès.</p>
         )
       ) : (
         <>
@@ -129,18 +129,18 @@ const jourCourt = (iso: string) => new Intl.DateTimeFormat("fr-BE", { day: "nume
 function EmailsAuto({ page }: { page: PageApercu }) {
   const e = page.emails_auto;
   return (
-    <div className="flex flex-wrap items-center gap-2 text-sm text-loam-600" data-testid="emails-auto">
-      <span className="font-bold text-loam-700">Partira tout seul :</span>
+    <div className="flex flex-wrap items-center gap-2 text-sm text-texte-discret" data-testid="emails-auto">
+      <span className="font-bold text-encre-douce">Partira tout seul :</span>
       {e.prevus.length ? (
         e.prevus.map((m) => (
-          <span key={`${m.genre}-${m.date}`} className="rounded-md border border-dashed border-loam-300 px-2 py-0.5 text-xs">
+          <span key={`${m.genre}-${m.date}`} className="rounded-md border border-dashed border-encre/20 px-2 py-0.5 text-xs">
             {m.libelle} · {jourCourt(m.date)}
           </span>
         ))
       ) : (
         <span>Aucun e-mail automatique prévu pour l'instant.</span>
       )}
-      <Lien url={e.url} className={`ml-auto inline-flex min-h-11 items-center font-bold text-brand-700 underline ${focus}`}>
+      <Lien url={e.url} className={`ml-auto inline-flex min-h-11 items-center font-bold text-prune underline ${focus}`}>
         Voir les e-mails
       </Lien>
     </div>
@@ -150,7 +150,7 @@ function EmailsAuto({ page }: { page: PageApercu }) {
 function Refus({ message }: { message: string | null }) {
   if (!message) return null;
   return (
-    <p role="alert" className="m-0 w-full text-sm font-semibold text-danger-700">
+    <p role="alert" className="m-0 w-full text-sm font-semibold text-ton-erreur">
       {message}
     </p>
   );
@@ -222,9 +222,9 @@ function Note({ page, outils }: { page: PageApercu; outils: Outils }) {
         )}
       </div>
       {page.note ? (
-        <p className="m-0 mt-2 whitespace-pre-line rounded-xl bg-humus-50 px-4 py-3 text-sm text-loam-800 ring-1 ring-inset ring-humus-200/60 [overflow-wrap:anywhere]">{page.note}</p>
+        <p className="m-0 mt-2 whitespace-pre-line rounded-xl bg-tuile-ble px-4 py-3 text-sm text-encre ring-1 ring-inset ring-ton-attention/20 [overflow-wrap:anywhere]">{page.note}</p>
       ) : (
-        <p className="m-0 mt-2 text-sm text-loam-600">Aucune note pour l'instant. Une ligne pour l'équipe : ce qu'il ne faut pas oublier.</p>
+        <p className="m-0 mt-2 text-sm text-texte-discret">Aucune note pour l'instant. Une ligne pour l'équipe : ce qu'il ne faut pas oublier.</p>
       )}
       {ouvert && (
         <form id={idForm} onSubmit={envoyer} className="mt-3 flex flex-col gap-2">
@@ -260,7 +260,7 @@ function Seances({ page, titre }: { page: PageApercu; titre: RefObject<HTMLHeadi
     <section aria-labelledby="seances-titre" className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 ref={titre} tabIndex={-1} id="seances-titre" className={`${titreSection} outline-none`}>
-          Séances <span className="text-sm font-bold text-loam-500">{page.seances.length}</span>
+          Séances <span className="text-sm font-bold text-texte-discret">{page.seances.length}</span>
         </h2>
         {page.ajouter_seance && (
           <Lien url={page.ajouter_seance} className={secondaire}>
@@ -269,9 +269,9 @@ function Seances({ page, titre }: { page: PageApercu; titre: RefObject<HTMLHeadi
         )}
       </div>
       {page.seances.length === 0 ? (
-        <p className="m-0 text-sm text-loam-600">Aucune séance pour l'instant. Une séance est une date du Calendrier du projet.</p>
+        <p className="m-0 text-sm text-texte-discret">Aucune séance pour l'instant. Une séance est une date du Calendrier du projet.</p>
       ) : (
-        <ul className={`${carte} m-0 list-none divide-y divide-loam-100 overflow-hidden p-0`}>
+        <ul className={`${carte} m-0 list-none divide-y divide-encre/7 overflow-hidden p-0`}>
           {page.seances.map((s) => (
             <li key={s.id}>
               <LigneSeance s={s} />
@@ -285,20 +285,20 @@ function Seances({ page, titre }: { page: PageApercu; titre: RefObject<HTMLHeadi
 
 function LigneSeance({ s }: { s: SeanceApercu }) {
   return (
-    <Lien url={s.url} data-testid="seance" className={`flex min-h-11 items-center justify-between gap-3 px-4 py-3 text-sm text-loam-900 no-underline hover:bg-loam-50 ${focus}`}>
+    <Lien url={s.url} data-testid="seance" className={`flex min-h-11 items-center justify-between gap-3 px-4 py-3 text-sm text-encre no-underline hover:bg-survol-liste ${focus}`}>
       <span className="min-w-0">
-        <span className={`block font-bold [overflow-wrap:anywhere] ${s.annulee ? "text-loam-500 line-through" : ""}`}>{s.titre}</span>
-        {s.lieu && <span className="block text-xs text-loam-600 [overflow-wrap:anywhere]">{s.lieu}</span>}
-        {s.point_rdv && <span className="block text-xs text-loam-600 [overflow-wrap:anywhere]">{s.point_rdv}</span>}
+        <span className={`block font-bold [overflow-wrap:anywhere] ${s.annulee ? "text-texte-discret line-through" : ""}`}>{s.titre}</span>
+        {s.lieu && <span className="block text-xs text-texte-discret [overflow-wrap:anywhere]">{s.lieu}</span>}
+        {s.point_rdv && <span className="block text-xs text-texte-discret [overflow-wrap:anywhere]">{s.point_rdv}</span>}
         {s.annulee ? (
-          <span className="mt-0.5 inline-block rounded-full bg-danger-50 px-2 py-0.5 text-xs font-bold text-danger-700">Annulée</span>
+          <span className="mt-0.5 inline-block rounded-full bg-tuile-rose px-2 py-0.5 text-xs font-bold text-ton-erreur">Annulée</span>
         ) : (
           s.logistique && <span className="mt-0.5 inline-block rounded-full bg-feuille-50 px-2 py-0.5 text-xs font-bold text-feuille-700">Logistique</span>
         )}
       </span>
       <span className="flex-none text-right">
-        <span className="block text-xs font-bold text-brand-700">{dateSeance(s.debut)}</span>
-        {!s.journee && <span className="block text-xs text-loam-600">{heure(s.debut)}</span>}
+        <span className="block text-xs font-bold text-prune">{dateSeance(s.debut)}</span>
+        {!s.journee && <span className="block text-xs text-texte-discret">{heure(s.debut)}</span>}
       </span>
     </Lien>
   );
@@ -356,7 +356,7 @@ function Fiche({ page, outils }: { page: PageApercu; outils: Outils }) {
       </dl>
       {page.entete.reglages && (
         <p className="m-0 mt-2 text-sm">
-          <Link to={page.entete.reglages.replace(/^\/app/, "")} className={`inline-flex min-h-11 items-center font-bold text-brand-700 underline ${focus}`}>
+          <Link to={page.entete.reglages.replace(/^\/app/, "")} className={`inline-flex min-h-11 items-center font-bold text-prune underline ${focus}`}>
             Prix, packs, accès et checklist : dans les Réglages.
           </Link>
         </p>
@@ -390,11 +390,11 @@ function LigneFiche({
 
   return (
     // dl > div ne porte que dt et dd : le bouton et le formulaire vivent dans le dd.
-    <div className="border-b border-loam-100 py-3 last:border-0" data-testid={`fiche-${ligne.cle}`}>
-      <dt className="text-xs font-bold uppercase tracking-[0.08em] text-loam-600">{ligne.libelle}</dt>
+    <div className="border-b border-encre/7 py-3 last:border-0" data-testid={`fiche-${ligne.cle}`}>
+      <dt className="text-xs font-bold uppercase tracking-[0.08em] text-texte-discret">{ligne.libelle}</dt>
       <dd className="m-0 mt-0.5">
         <div className="flex items-start justify-between gap-3">
-          <span className="min-w-0 text-sm text-loam-900 [overflow-wrap:anywhere]">{ligne.valeur}</span>
+          <span className="min-w-0 text-sm text-encre [overflow-wrap:anywhere]">{ligne.valeur}</span>
           {!page.lecture && page.formulaire && (
             <button
               ref={bascule}
@@ -528,7 +528,7 @@ function FormulaireLigne({
             className={champ}
           />
           {vide && (
-            <span id={`${id}-vide`} className="font-semibold text-danger-700">
+            <span id={`${id}-vide`} className="font-semibold text-ton-erreur">
               Donne un nom à la session.
             </span>
           )}
@@ -566,11 +566,11 @@ function FormulaireLigne({
             aria-describedby={placesInvalides ? `${aide} ${id}-places-erreur` : aide}
             className={`${champ} max-w-[8rem]`}
           />
-          <span id={aide} className="font-normal text-loam-600">
+          <span id={aide} className="font-normal text-texte-discret">
             0 = sans limite (ou la somme des quotas des tarifs).
           </span>
           {placesInvalides && (
-            <span id={`${id}-places-erreur`} className="font-semibold text-danger-700">
+            <span id={`${id}-places-erreur`} className="font-semibold text-ton-erreur">
               Écris un nombre entier de places, sans virgule.
             </span>
           )}

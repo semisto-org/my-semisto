@@ -10,7 +10,7 @@ import { Empty } from "../../../ui/Empty";
 // « Academy › Reporting », le titre « Academy », les onglets de la lentille puis
 // les sous-onglets du Reporting. Pas de texte d'intro (v1, 2026-10-28).
 
-export const focus = "focus-visible:outline-2 focus-visible:outline-brand-600";
+export const focus = "focus-visible:outline-2 focus-visible:outline-prune";
 export const carte = "rounded-[22px] bg-white shadow-[0_1px_2px_rgba(26,26,26,.04),0_8px_24px_rgba(43,40,64,.06)]";
 const bouton = `inline-flex min-h-11 items-center justify-center rounded-full px-4 text-[15px] font-bold no-underline ${focus}`;
 const ACCENT = "var(--color-pole-academy)";
@@ -58,7 +58,7 @@ export const pluriel = (n: number, un: string, plusieurs: string) => (n > 1 ? pl
 // Zéro est NEUTRE (v1 `finance_amount_class`, `finance_net_class`) : un montant
 // nul peint en vert ou en rouge affirmerait une information qui n'existe pas.
 export const teinteMontant = (cents: number, teinte: string) => (cents === 0 ? "text-loam-400" : teinte);
-export const teinteSolde = (cents: number) => (cents === 0 ? "text-loam-400" : cents < 0 ? "text-danger-700" : "text-feuille-600");
+export const teinteSolde = (cents: number) => (cents === 0 ? "text-loam-400" : cents < 0 ? "text-ton-erreur" : "text-feuille-600");
 
 type Etat<T> = { data: T | undefined; isPending: boolean; isError: boolean; error: unknown; refetch: () => Promise<unknown> };
 
@@ -82,10 +82,10 @@ export function ChromeReporting<T extends { onglets: Onglet[]; sous_onglets: Ong
 
   return (
     <div className="flex min-w-0 max-w-[1280px] flex-col gap-6">
-      <nav aria-label="Fil d'Ariane" className="text-sm text-loam-600">
+      <nav aria-label="Fil d'Ariane" className="text-sm text-texte-discret">
         <ol className="m-0 flex list-none flex-wrap items-center gap-x-2 p-0">
           <li>
-            <Link to="/academy" className={`inline-flex min-h-11 items-center font-bold text-brand-700 underline ${focus}`}>
+            <Link to="/academy" className={`inline-flex min-h-11 items-center font-bold text-prune underline ${focus}`}>
               Academy
             </Link>
           </li>
@@ -102,8 +102,8 @@ export function ChromeReporting<T extends { onglets: Onglet[]; sous_onglets: Ong
 
       {refuse ? (
         <div role="alert" className={`${carte} p-6`}>
-          <h2 className="m-0 text-xl font-black text-brand-800">Accès réservé</h2>
-          <p className="mb-0 mt-2 text-loam-700">L'Academy est réservée aux personnes qui en ont l'accès dans ce hub. Demande-le à un·e admin du hub.</p>
+          <h2 className="m-0 text-xl font-black text-encre">Accès réservé</h2>
+          <p className="mb-0 mt-2 text-encre-douce">L'Academy est réservée aux personnes qui en ont l'accès dans ce hub. Demande-le à un·e admin du hub.</p>
         </div>
       ) : etat.data ? (
         <>
@@ -118,13 +118,13 @@ export function ChromeReporting<T extends { onglets: Onglet[]; sous_onglets: Ong
             onClick={() => {
               void etat.refetch().then(() => titre.current?.focus());
             }}
-            className={`${bouton} bg-brand-600 text-white`}
+            className={`${bouton} bg-encre text-white`}
           >
             Réessayer
           </button>
         </div>
       ) : (
-        <p role="status" className="m-0 text-loam-600">
+        <p role="status" className="m-0 text-texte-discret">
           {charger}
         </p>
       )}
@@ -143,7 +143,7 @@ function Onglets({ onglets, sous, sousOnglet }: { onglets: Onglet[]; sous: Ongle
             aria-current={courant ? "page" : undefined}
             className={`inline-flex min-h-11 items-center whitespace-nowrap rounded-full px-3 no-underline ${focus} ${
               petit ? "text-sm" : "text-[15px]"
-            } ${courant ? "bg-encre font-bold text-white" : "text-loam-700 hover:bg-loam-900/5"}`}
+            } ${courant ? "bg-encre font-bold text-white" : "text-encre-douce hover:bg-loam-900/5"}`}
           >
             {o.libelle}
           </Lien>
@@ -164,7 +164,7 @@ function Onglets({ onglets, sous, sousOnglet }: { onglets: Onglet[]; sous: Ongle
         <ul className="m-0 flex list-none gap-1 p-0">{ligne(onglets, "reporting", false)}</ul>
       </nav>
       <nav aria-label="Reporting" className="-mx-1 scroll-px-4 overflow-x-auto px-1">
-        <ul className="m-0 flex list-none gap-1 border-t border-loam-900/10 p-0 pt-1">{ligne(sous, sousOnglet, true)}</ul>
+        <ul className="m-0 flex list-none gap-1 border-t border-encre/10 p-0 pt-1">{ligne(sous, sousOnglet, true)}</ul>
       </nav>
     </div>
   );
@@ -174,9 +174,9 @@ function Onglets({ onglets, sous, sousOnglet }: { onglets: Onglet[]; sous: Ongle
 export function Tuile({ libelle, valeur, teinte, aide, alerte = false, testid }: { libelle: string; valeur: ReactNode; teinte: string; aide?: string; alerte?: boolean; testid?: string }) {
   return (
     <div className={`${carte} p-5 ${alerte ? "ring-1 ring-danger-500/40" : ""}`} data-testid={testid}>
-      <dt className={`text-xs font-bold uppercase tracking-[0.12em] ${alerte ? "text-danger-700" : "text-loam-600"}`}>{libelle}</dt>
+      <dt className={`text-xs font-bold uppercase tracking-[0.12em] ${alerte ? "text-ton-erreur" : "text-texte-discret"}`}>{libelle}</dt>
       <dd className={`m-0 mt-1 text-[1.7rem] font-black tabular-nums leading-tight ${teinte}`}>{valeur}</dd>
-      {aide && <dd className="m-0 mt-1 text-sm text-loam-600">{aide}</dd>}
+      {aide && <dd className="m-0 mt-1 text-sm text-texte-discret">{aide}</dd>}
     </div>
   );
 }

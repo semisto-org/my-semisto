@@ -28,27 +28,27 @@ export function ExperienceMessages() {
     >
       {p &&
         (p.fils.length === 0 ? (
-          <p className={`${carte} m-0 p-6 text-loam-700`}>Aucun message échangé pour l'instant.</p>
+          <p className={`${carte} m-0 p-6 text-encre-douce`}>Aucun message échangé pour l'instant.</p>
         ) : (
           <ul aria-label="Fils de messages" className={`${carte} m-0 list-none divide-y divide-loam-900/10 p-0`}>
             {p.fils.map((f) => (
               <li key={f.id}>
                 <Link
                   to={f.url.slice(4)}
-                  className={`flex min-h-11 flex-wrap items-baseline justify-between gap-x-4 gap-y-1 px-4 py-4 no-underline hover:bg-loam-50 sm:px-5 ${focus}`}
+                  className={`flex min-h-11 flex-wrap items-baseline justify-between gap-x-4 gap-y-1 px-4 py-4 no-underline hover:bg-survol-liste sm:px-5 ${focus}`}
                 >
                   <span className="flex min-w-0 flex-col gap-0.5">
                     <span className="break-words">
-                      <span className="font-bold text-loam-900">{f.inscrit}</span>
-                      <span className="text-sm text-loam-600">
+                      <span className="font-bold text-encre">{f.inscrit}</span>
+                      <span className="text-sm text-texte-discret">
                         {" "}
                         · {f.session}
                         {f.formateur && ` · ${f.formateur}`}
                       </span>
                     </span>
-                    <span className="break-words text-sm text-loam-700">{f.extrait}</span>
+                    <span className="break-words text-sm text-encre-douce">{f.extrait}</span>
                   </span>
-                  <span className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-loam-600">
+                  <span className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-texte-discret">
                     {f.a_repondre && <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-bold text-amber-800">À répondre</span>}
                     <span>{f.messages_libelle}</span>
                     <span>{dateEtHeure(f.dernier_le)}</span>

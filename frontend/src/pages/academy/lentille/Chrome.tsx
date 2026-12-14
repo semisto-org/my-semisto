@@ -10,7 +10,7 @@ import { useMe } from "../../../api/me";
 // sous-onglets de la rubrique quand elle en a. Pas de texte d'intro (v1,
 // 2026-10-28). Sans la lentille, ni requête ni écran.
 
-export const focus = "focus-visible:outline-2 focus-visible:outline-brand-600";
+export const focus = "focus-visible:outline-2 focus-visible:outline-prune";
 export const carte = "rounded-[22px] bg-white shadow-[0_1px_2px_rgba(26,26,26,.04),0_8px_24px_rgba(43,40,64,.06)]";
 export const bouton = `inline-flex min-h-11 items-center justify-center rounded-full px-4 text-[15px] font-bold no-underline ${focus}`;
 const ACCENT = "var(--color-pole-academy)";
@@ -67,10 +67,10 @@ export function ChromeLentille<T extends { onglets: Onglet[]; sous_onglets?: Ong
 
   return (
     <div className="flex min-w-0 max-w-[1280px] flex-col gap-6 pb-10">
-      <nav aria-label="Fil d'Ariane" className="text-sm text-loam-600">
+      <nav aria-label="Fil d'Ariane" className="text-sm text-texte-discret">
         <ol className="m-0 flex list-none flex-wrap items-center gap-x-2 p-0">
           <li>
-            <Link to="/academy" className={`inline-flex min-h-11 items-center font-bold text-brand-700 underline ${focus}`}>
+            <Link to="/academy" className={`inline-flex min-h-11 items-center font-bold text-prune underline ${focus}`}>
               Academy
             </Link>
           </li>
@@ -87,13 +87,13 @@ export function ChromeLentille<T extends { onglets: Onglet[]; sous_onglets?: Ong
 
       {refuse ? (
         <div role="alert" className={`${carte} p-6`}>
-          <h2 className="m-0 text-xl font-black text-brand-800">Accès réservé</h2>
-          <p className="mb-0 mt-2 text-loam-700">L'Academy est réservée aux personnes qui en ont l'accès dans ce hub. Demande-le à un·e admin du hub.</p>
+          <h2 className="m-0 text-xl font-black text-encre">Accès réservé</h2>
+          <p className="mb-0 mt-2 text-encre-douce">L'Academy est réservée aux personnes qui en ont l'accès dans ce hub. Demande-le à un·e admin du hub.</p>
         </div>
       ) : absent ? (
         <div role="alert" className={`${carte} p-6`}>
-          <h2 className="m-0 text-xl font-black text-brand-800">Introuvable</h2>
-          <p className="mb-0 mt-2 text-loam-700">{introuvable}</p>
+          <h2 className="m-0 text-xl font-black text-encre">Introuvable</h2>
+          <p className="mb-0 mt-2 text-encre-douce">{introuvable}</p>
         </div>
       ) : etat.data ? (
         <>
@@ -108,13 +108,13 @@ export function ChromeLentille<T extends { onglets: Onglet[]; sous_onglets?: Ong
             onClick={() => {
               void etat.refetch().then(() => titre.current?.focus());
             }}
-            className={`${bouton} bg-brand-600 text-white`}
+            className={`${bouton} bg-encre text-white`}
           >
             Réessayer
           </button>
         </div>
       ) : (
-        <p role="status" className="m-0 text-loam-600">
+        <p role="status" className="m-0 text-texte-discret">
           {charger}
         </p>
       )}
@@ -129,7 +129,7 @@ export function Maillon({ children, url, courant = false }: { children: ReactNod
       <li aria-hidden="true">›</li>
       <li className="min-w-0 [overflow-wrap:anywhere]">
         {url && !courant ? (
-          <Lien url={url} className={`inline-flex min-h-11 min-w-11 items-center justify-center font-bold text-brand-700 underline ${focus}`}>
+          <Lien url={url} className={`inline-flex min-h-11 min-w-11 items-center justify-center font-bold text-prune underline ${focus}`}>
             {children}
           </Lien>
         ) : (
@@ -151,7 +151,7 @@ function Onglets({ onglets, onglet, sous, sousOnglet }: { onglets: Onglet[]; ong
             aria-current={courant ? "page" : undefined}
             className={`inline-flex min-h-11 items-center whitespace-nowrap rounded-full px-3 no-underline ${focus} ${
               petit ? "text-sm" : "text-[15px]"
-            } ${courant ? "bg-encre font-bold text-white" : "text-loam-700 hover:bg-loam-900/5"}`}
+            } ${courant ? "bg-encre font-bold text-white" : "text-encre-douce hover:bg-loam-900/5"}`}
           >
             {o.libelle}
           </Lien>
@@ -174,7 +174,7 @@ function Onglets({ onglets, onglet, sous, sousOnglet }: { onglets: Onglet[]; ong
       </nav>
       {sous && sous.length > 0 && (
         <nav aria-label={nomRubrique} className="-mx-1 scroll-px-4 overflow-x-auto px-1">
-          <ul className="m-0 flex list-none gap-1 border-t border-loam-900/10 p-0 pt-1">{ligne(sous, sousOnglet, true)}</ul>
+          <ul className="m-0 flex list-none gap-1 border-t border-encre/10 p-0 pt-1">{ligne(sous, sousOnglet, true)}</ul>
         </nav>
       )}
     </div>

@@ -11,8 +11,8 @@ import { bouton, CadreVolet, carte, focus, messagesErreur, Refus, useFocusApres 
 // publiée après confirmation, et l'historique. Une répartition ne se corrige
 // pas : on en publie une nouvelle à une autre date.
 
-const champ = `min-h-11 w-full rounded-xl border border-loam-900/20 bg-white px-3 text-[15px] text-loam-900 ${focus}`;
-const etiquette = "text-sm font-bold text-loam-800";
+const champ = `min-h-11 w-full rounded-xl border border-filet-champ bg-white px-3 text-[15px] text-encre ${focus}`;
+const etiquette = "text-sm font-bold text-encre";
 
 export function ExperienceRepartition() {
   const me = useMe();
@@ -117,12 +117,12 @@ function Repartition({ p, publiee }: { p: PageRepartition; publiee: (libelle: st
   return (
     <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
       <section aria-labelledby="repartition-nouvelle" className={`${carte} flex min-w-0 flex-col gap-5 p-4 sm:p-6`}>
-        <p className={`m-0 text-sm ${p.en_vigueur ? "text-loam-700" : "font-bold text-amber-800"}`}>
+        <p className={`m-0 text-sm ${p.en_vigueur ? "text-encre-douce" : "font-bold text-amber-800"}`}>
           {p.en_vigueur
             ? `En vigueur : ${p.en_vigueur.libelle} depuis le ${jourLong(p.en_vigueur.depuis)} (pot du projet : ${p.en_vigueur.pot}).`
             : "Aucune répartition publiée : le décompte des sessions ne peut pas encore se calculer."}
         </p>
-        <h2 id="repartition-nouvelle" className="m-0 text-lg font-bold text-loam-900">
+        <h2 id="repartition-nouvelle" className="m-0 text-lg font-bold text-encre">
           Nouvelle répartition
         </h2>
         <form onSubmit={demander} noValidate aria-labelledby="repartition-nouvelle" className="flex flex-col gap-4">
@@ -155,7 +155,7 @@ function Repartition({ p, publiee }: { p: PageRepartition; publiee: (libelle: st
                     className={champ}
                   />
                   {manque === c.cle && (
-                    <p id={`${id}-erreur`} className="m-0 text-sm font-bold text-brand-700">
+                    <p id={`${id}-erreur`} className="m-0 text-sm font-bold text-ton-erreur">
                       {c.label} : à remplir.
                     </p>
                   )}
@@ -184,27 +184,27 @@ function Repartition({ p, publiee }: { p: PageRepartition; publiee: (libelle: st
               ))}
             </select>
           </div>
-          <p id="repartition-aide" className="m-0 text-sm text-loam-600">
+          <p id="repartition-aide" className="m-0 text-sm text-texte-discret">
             La date de la session choisit la répartition. Une répartition publiée ne se corrige pas : publies-en une nouvelle à une autre date. La clôture
             du bilan fige les parts.
           </p>
           {!confirmer && (
             <div className="flex flex-wrap items-center gap-3">
-              <button ref={declencheur} type="submit" aria-describedby="repartition-aide" className={`${bouton} bg-brand-600 text-white`}>
+              <button ref={declencheur} type="submit" aria-describedby="repartition-aide" className={`${bouton} bg-encre text-white`}>
                 Publier la répartition
               </button>
             </div>
           )}
         </form>
         {confirmer && (
-          <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-loam-900/15 bg-loam-50 px-4 py-3">
-            <p ref={question} tabIndex={-1} className="m-0 font-bold text-loam-900 focus:outline-none">
+          <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-encre/14 bg-fond-vide px-4 py-3">
+            <p ref={question} tabIndex={-1} className="m-0 font-bold text-encre focus:outline-none">
               Les sessions à partir du {jourLong(v.depuis)} suivront la répartition {v.formateur} / {v.pole} / {v.projet}. Publier ?
             </p>
-            <button type="button" onClick={lancer} aria-disabled={publier.isPending || undefined} className={`${bouton} bg-brand-600 text-white`}>
+            <button type="button" onClick={lancer} aria-disabled={publier.isPending || undefined} className={`${bouton} bg-encre text-white`}>
               {publier.isPending ? "Publication…" : "Publier"}
             </button>
-            <button type="button" onClick={annuler} className={`inline-flex min-h-11 items-center text-[15px] text-loam-700 underline ${focus}`}>
+            <button type="button" onClick={annuler} className={`inline-flex min-h-11 items-center text-[15px] text-encre-douce underline ${focus}`}>
               Annuler
             </button>
             {erreur && <Refus>{erreur}</Refus>}
@@ -212,16 +212,16 @@ function Repartition({ p, publiee }: { p: PageRepartition; publiee: (libelle: st
         )}
       </section>
       <aside aria-labelledby="repartition-historique" className="min-w-0">
-        <h2 id="repartition-historique" tabIndex={-1} className="m-0 text-xs font-bold uppercase tracking-[0.13em] text-loam-600 focus:outline-none">
+        <h2 id="repartition-historique" tabIndex={-1} className="m-0 text-xs font-bold uppercase tracking-[0.13em] text-texte-discret focus:outline-none">
           Répartitions
         </h2>
         {p.historique.length === 0 ? (
-          <p className="mb-0 mt-2 text-sm text-loam-600">Aucune répartition pour l'instant.</p>
+          <p className="mb-0 mt-2 text-sm text-texte-discret">Aucune répartition pour l'instant.</p>
         ) : (
-          <ul className="m-0 mt-2 flex list-none flex-col gap-1.5 p-0 text-sm text-loam-700">
+          <ul className="m-0 mt-2 flex list-none flex-col gap-1.5 p-0 text-sm text-encre-douce">
             {p.historique.map((r) => (
               <li key={r.id} className="break-words">
-                <span className="font-bold text-loam-900">{r.libelle}</span> · dès le {jourLong(r.depuis)}
+                <span className="font-bold text-encre">{r.libelle}</span> · dès le {jourLong(r.depuis)}
                 {r.pot && ` · ${r.pot}`}
               </li>
             ))}

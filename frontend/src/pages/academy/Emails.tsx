@@ -15,14 +15,14 @@ import { FilSession } from "./Presences";
 
 const titreSection = "m-0 text-lg font-extrabold text-encre outline-none";
 const cellule = "px-4 py-2.5";
-const entete = "border-b border-loam-200 bg-loam-50 text-left text-xs font-bold uppercase tracking-wide text-loam-600";
-const vide = "m-0 rounded-xl border border-dashed border-loam-300 px-4 py-6 text-center text-loam-600";
-const secondaire = `${bouton} border border-loam-900/20 bg-white text-loam-900`;
+const entete = "border-b border-encre/10 bg-fond-vide text-left text-xs font-bold uppercase tracking-wide text-texte-discret";
+const vide = "m-0 rounded-xl border border-dashed border-encre/20 px-4 py-6 text-center text-texte-discret";
+const secondaire = `${bouton} border border-encre/20 bg-white text-encre`;
 
 export const pastilleStatut: Record<string, string> = {
-  sending: "bg-loam-50 text-loam-700 ring-loam-200",
+  sending: "bg-fond-vide text-encre-douce ring-encre/10",
   sent: "bg-feuille-50 text-feuille-700 ring-feuille-200",
-  failed: "bg-danger-50 text-danger-700 ring-danger-200",
+  failed: "bg-tuile-rose text-ton-erreur ring-danger-200",
 };
 
 export function Emails() {
@@ -34,19 +34,19 @@ export function Emails() {
     <div className="flex max-w-[1280px] flex-col gap-6">
       <FilSession id={id} nom={page.data?.entete.session.nom} page="E-mails" />
       {page.isPending && page.fetchStatus !== "idle" ? (
-        <p role="status" className="m-0 text-loam-500">
+        <p role="status" className="m-0 text-texte-discret">
           Chargement des e-mails…
         </p>
       ) : introuvable || !page.data ? (
         page.isError && !introuvable ? (
           <div role="alert" className="flex flex-wrap items-center gap-3">
             <p className="m-0">Impossible de charger les e-mails.</p>
-            <button type="button" onClick={() => void page.refetch()} className={`${bouton} bg-brand-600 text-white`}>
+            <button type="button" onClick={() => void page.refetch()} className={`${bouton} bg-encre text-white`}>
               Réessayer
             </button>
           </div>
         ) : (
-          <p className="m-0 text-loam-700">Cette session est introuvable, ou tu n'y as pas accès.</p>
+          <p className="m-0 text-encre-douce">Cette session est introuvable, ou tu n'y as pas accès.</p>
         )
       ) : (
         <>
@@ -64,7 +64,7 @@ function Contenu({ page }: { page: PageEmails }) {
     <div className="flex flex-col gap-8">
       <div className="flex flex-col gap-1">
         <h2 className="m-0 text-2xl font-extrabold text-encre">E-mails</h2>
-        <p className="m-0 text-loam-600">Ce qui est parti aux inscrit·es, et ce qui va partir. Tout est envoyé automatiquement, sauf le lien de paiement et les renvois.</p>
+        <p className="m-0 text-texte-discret">Ce qui est parti aux inscrit·es, et ce qui va partir. Tout est envoyé automatiquement, sauf le lien de paiement et les renvois.</p>
       </div>
       <p role="status" className="sr-only" data-testid="emails-annonce">
         {annonce}
@@ -75,7 +75,7 @@ function Contenu({ page }: { page: PageEmails }) {
           <h3 id="emails-auto-titre" className={titreSection}>
             Aucun e-mail envoyé pour cette formation
           </h3>
-          <p className="m-0 text-loam-700">
+          <p className="m-0 text-encre-douce">
             La confirmation part à l'inscription, le rappel et la relance de solde sept jours avant chaque séance, la demande de retour le lendemain. Rien n'est encore parti.
           </p>
         </section>
@@ -145,32 +145,32 @@ function Ecrits({ page, annoncer }: { page: PageEmails; annoncer: (t: string) =>
     <section aria-labelledby="emails-ecrits-titre" className="flex flex-col gap-3" data-testid="emails-ecrits">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h3 id="emails-ecrits-titre" ref={titre} tabIndex={-1} className={titreSection}>
-          E-mails écrits aux participant·es <span className="font-semibold text-loam-600">({page.messages.length})</span>
+          E-mails écrits aux participant·es <span className="font-semibold text-texte-discret">({page.messages.length})</span>
         </h3>
         {page.write_url && (
-          <Lien url={page.write_url} className={`${bouton} bg-brand-600 text-white`}>
+          <Lien url={page.write_url} className={`${bouton} bg-encre text-white`}>
             Écrire aux participant·es
           </Lien>
         )}
       </div>
 
       {erreur && (
-        <p key={erreur.n} ref={alerte} role="alert" tabIndex={-1} className="m-0 font-bold text-brand-800 focus:outline-none">
+        <p key={erreur.n} ref={alerte} role="alert" tabIndex={-1} className="m-0 font-bold text-encre focus:outline-none">
           {erreur.texte}
         </p>
       )}
 
       {page.catch_ups.length > 0 && (
-        <div className="rounded-2xl border border-humus-200 bg-humus-50/70 p-4" data-testid="rattrapages">
-          <h4 className="m-0 text-[15px] font-bold text-humus-800">À rattraper</h4>
-          <p className="m-0 mt-0.5 text-sm text-humus-800">
+        <div className="rounded-2xl border border-ton-attention/20 bg-humus-50/70 p-4" data-testid="rattrapages">
+          <h4 className="m-0 text-[15px] font-bold text-ton-attention">À rattraper</h4>
+          <p className="m-0 mt-0.5 text-sm text-ton-attention">
             Ces personnes se sont inscrites après un envoi : elles n'ont pas reçu ces e-mails. Chacun leur est renvoyé à elles seules.
           </p>
           <ul className="m-0 mt-3 flex list-none flex-col divide-y divide-humus-100 p-0">
             {page.catch_ups.map((c) => (
               <li key={c.registration_id} className="flex flex-wrap items-center justify-between gap-2 py-2" data-testid="rattrapage">
                 <p className="m-0 min-w-0 text-[15px] [overflow-wrap:anywhere]">
-                  <span className="font-bold text-loam-900">{c.name}</span> <span className="text-loam-700">{c.missed}</span>
+                  <span className="font-bold text-encre">{c.name}</span> <span className="text-encre-douce">{c.missed}</span>
                 </p>
                 {page.can_write && (
                   <div className="flex flex-wrap items-center gap-2">
@@ -188,7 +188,7 @@ function Ecrits({ page, annoncer }: { page: PageEmails; annoncer: (t: string) =>
                       aria-disabled={rattrapage.isPending || undefined}
                       aria-label={`Ignorer le rattrapage de ${c.name}`}
                       onClick={() => geste(c.registration_id, c.name, true)}
-                      className={`${bouton} text-loam-700 hover:bg-loam-100`}
+                      className={`${bouton} text-encre-douce hover:bg-survol-liste`}
                     >
                       Ignorer
                     </button>
@@ -201,13 +201,13 @@ function Ecrits({ page, annoncer }: { page: PageEmails; annoncer: (t: string) =>
       )}
 
       {page.messages.length > 0 ? (
-        <ul className="m-0 flex list-none flex-col divide-y divide-loam-100 rounded-2xl border border-loam-200/70 bg-white p-0" data-testid="messages">
+        <ul className="m-0 flex list-none flex-col divide-y divide-encre/7 rounded-2xl border border-encre/10 bg-white p-0" data-testid="messages">
           {page.messages.map((m) => (
             <li key={m.id}>
-              <Lien url={m.url} className={`flex min-h-11 flex-wrap items-center justify-between gap-3 px-4 py-3 text-loam-900 no-underline hover:bg-loam-50 ${focus}`}>
+              <Lien url={m.url} className={`flex min-h-11 flex-wrap items-center justify-between gap-3 px-4 py-3 text-encre no-underline hover:bg-survol-liste ${focus}`}>
                 <span className="min-w-0">
                   <span className="block font-bold [overflow-wrap:anywhere]">{m.subject}</span>
-                  <span className="block text-sm text-loam-600">{m.meta}</span>
+                  <span className="block text-sm text-texte-discret">{m.meta}</span>
                 </span>
                 <span className={`shrink-0 rounded-full px-2.5 py-0.5 text-xs font-semibold ring-1 ring-inset ${pastilleStatut[m.status]}`}>{m.status_label}</span>
               </Lien>
@@ -254,12 +254,12 @@ function Journal({ page }: { page: PageEmails }) {
   return (
     <section aria-labelledby="emails-journal-titre" className="flex flex-col gap-3" data-testid="emails-journal">
       <h3 id="emails-journal-titre" className={titreSection}>
-        Journal des envois <span className="font-semibold text-loam-600">({page.journal.rows.length})</span>
+        Journal des envois <span className="font-semibold text-texte-discret">({page.journal.rows.length})</span>
       </h3>
       <div className="flex flex-wrap items-end gap-3">
         <label className="flex min-w-0 flex-col gap-1">
-          <span className="text-sm font-bold text-loam-700">E-mail</span>
-          <select ref={premierFiltre} value={kind} onChange={(e) => poser("kind", e.target.value)} className={`min-h-11 rounded-xl border border-loam-300 bg-white px-3 text-[15px] ${focus}`}>
+          <span className="text-sm font-bold text-encre-douce">E-mail</span>
+          <select ref={premierFiltre} value={kind} onChange={(e) => poser("kind", e.target.value)} className={`min-h-11 rounded-xl border border-filet-champ bg-white px-3 text-[15px] ${focus}`}>
             <option value="">Tous les e-mails</option>
             {page.journal.kinds.map((k) => (
               <option key={k.value} value={k.value}>
@@ -299,11 +299,11 @@ function Journal({ page }: { page: PageEmails }) {
         )}
       </div>
       {/* Toujours monté : après « Tout voir », le décompte revenu se dit aussi. */}
-      <p role="status" className="m-0 text-sm text-loam-600" data-testid="journal-affiches">
+      <p role="status" className="m-0 text-sm text-texte-discret" data-testid="journal-affiches">
         {lignes.length === 0 ? (filtre ? "Aucun envoi ne correspond à ce filtre." : "") : lignes.length === 1 ? "1 envoi affiché" : `${lignes.length} envois affichés`}
       </p>
       {lignes.length > 0 && (
-        <div role="region" aria-labelledby="emails-journal-titre" tabIndex={0} className={`overflow-x-auto rounded-2xl border border-loam-200/70 bg-white ${focus}`}>
+        <div role="region" aria-labelledby="emails-journal-titre" tabIndex={0} className={`overflow-x-auto rounded-2xl border border-encre/10 bg-white ${focus}`}>
           <table className="min-w-full border-collapse text-[15px]">
             <caption className="sr-only">Journal des envois, du plus récent au plus ancien</caption>
             <thead>
@@ -327,20 +327,20 @@ function Journal({ page }: { page: PageEmails }) {
             </thead>
             <tbody>
               {lignes.map((r) => (
-                <tr key={r.id} className="border-b border-loam-100 last:border-0" data-testid="envoi">
-                  <td className={`${cellule} whitespace-nowrap tabular-nums text-loam-600`}>{r.sent_at_label ?? "Sans date"}</td>
+                <tr key={r.id} className="border-b border-encre/7 last:border-0" data-testid="envoi">
+                  <td className={`${cellule} whitespace-nowrap tabular-nums text-texte-discret`}>{r.sent_at_label ?? "Sans date"}</td>
                   <th scope="row" className={`${cellule} text-left font-normal`}>
-                    <Lien url={r.url} className={`inline-flex min-h-11 items-center whitespace-nowrap font-bold text-loam-900 underline-offset-2 hover:underline ${focus}`}>
+                    <Lien url={r.url} className={`inline-flex min-h-11 items-center whitespace-nowrap font-bold text-encre underline-offset-2 hover:underline ${focus}`}>
                       {r.name}
                     </Lien>
                   </th>
-                  <td className={`${cellule} text-loam-800`}>{r.kind_label}</td>
-                  <td className={`${cellule} text-loam-600`}>{r.seance ?? "Aucune"}</td>
+                  <td className={`${cellule} text-encre`}>{r.kind_label}</td>
+                  <td className={`${cellule} text-texte-discret`}>{r.seance ?? "Aucune"}</td>
                   <td className={`${cellule} whitespace-nowrap`}>
                     {r.manual ? (
-                      <span className="rounded-full bg-humus-50 px-2 py-0.5 text-xs font-semibold text-humus-800 ring-1 ring-inset ring-humus-200">À la main</span>
+                      <span className="rounded-full bg-tuile-ble px-2 py-0.5 text-xs font-semibold text-ton-attention ring-1 ring-inset ring-ton-attention/20">À la main</span>
                     ) : (
-                      <span className="text-sm text-loam-600">Automatique</span>
+                      <span className="text-sm text-texte-discret">Automatique</span>
                     )}
                   </td>
                 </tr>
@@ -360,16 +360,16 @@ function Matrice({ page }: { page: PageEmails }) {
     <section aria-labelledby="emails-matrice-titre" className="flex flex-col gap-3" data-testid="emails-matrice">
       <div className="flex flex-col gap-1">
         <h3 id="emails-matrice-titre" className={titreSection}>
-          Qui a reçu quoi <span className="font-semibold text-loam-600">({page.matrix.rows.length})</span>
+          Qui a reçu quoi <span className="font-semibold text-texte-discret">({page.matrix.rows.length})</span>
         </h3>
-        <p className="m-0 text-sm text-loam-600">Une coche par e-mail reçu, avec sa date. Les envois à la main comptent comme les autres. Le filtre du journal ne s'applique pas ici.</p>
+        <p className="m-0 text-sm text-texte-discret">Une coche par e-mail reçu, avec sa date. Les envois à la main comptent comme les autres. Le filtre du journal ne s'applique pas ici.</p>
       </div>
-      <div role="region" aria-labelledby="emails-matrice-titre" tabIndex={0} className={`overflow-x-auto rounded-2xl border border-loam-200/70 bg-white ${focus}`}>
+      <div role="region" aria-labelledby="emails-matrice-titre" tabIndex={0} className={`overflow-x-auto rounded-2xl border border-encre/10 bg-white ${focus}`}>
         <table className="min-w-full border-collapse text-[15px]">
           <caption className="sr-only">Qui a reçu quoi : une ligne par personne, une colonne par e-mail</caption>
           <thead>
             <tr className={entete}>
-              <th scope="col" className={`${cellule} sticky left-0 z-10 bg-loam-50`}>
+              <th scope="col" className={`${cellule} sticky left-0 z-10 bg-fond-vide`}>
                 Participant·e
               </th>
               {page.matrix.kinds.map((k) => (
@@ -384,9 +384,9 @@ function Matrice({ page }: { page: PageEmails }) {
           </thead>
           <tbody>
             {page.matrix.rows.map((r) => (
-              <tr key={r.registration_id} className="border-b border-loam-100 last:border-0" data-testid="matrice-ligne">
+              <tr key={r.registration_id} className="border-b border-encre/7 last:border-0" data-testid="matrice-ligne">
                 <th scope="row" className={`${cellule} sticky left-0 z-10 bg-white text-left font-normal`}>
-                  <Lien url={r.url} className={`inline-flex min-h-11 items-center whitespace-nowrap font-bold text-loam-900 underline-offset-2 hover:underline ${focus}`}>
+                  <Lien url={r.url} className={`inline-flex min-h-11 items-center whitespace-nowrap font-bold text-encre underline-offset-2 hover:underline ${focus}`}>
                     {r.name}
                   </Lien>
                 </th>
@@ -398,7 +398,7 @@ function Matrice({ page }: { page: PageEmails }) {
                         <span className="sr-only">Envoyé le {c.label}</span>
                       </span>
                     ) : (
-                      <span title="Pas encore envoyé" className="relative inline-block rounded-md bg-loam-50 px-2 py-1 text-loam-500">
+                      <span title="Pas encore envoyé" className="relative inline-block rounded-md bg-fond-vide px-2 py-1 text-texte-discret">
                         <span aria-hidden="true">·</span>
                         <span className="sr-only">Pas encore envoyé</span>
                       </span>
@@ -420,20 +420,20 @@ function AVenir({ page }: { page: PageEmails }) {
   return (
     <section aria-labelledby="emails-avenir-titre" className="flex flex-col gap-3" data-testid="emails-avenir">
       <h3 id="emails-avenir-titre" className={titreSection}>
-        Ce qui va partir <span className="font-semibold text-loam-600">({u.sessions.length})</span>
+        Ce qui va partir <span className="font-semibold text-texte-discret">({u.sessions.length})</span>
       </h3>
-      <div className="rounded-2xl border border-loam-200/70 bg-white p-5" data-testid="emails-reglages">
+      <div className="rounded-2xl border border-encre/10 bg-white p-5" data-testid="emails-reglages">
         {u.type ? (
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <h4 className="m-0 text-[15px] font-bold text-loam-800">Réglages du type « {u.type.name} »</h4>
+            <h4 className="m-0 text-[15px] font-bold text-encre">Réglages du type « {u.type.name} »</h4>
             {u.type.url && (
-              <Lien url={u.type.url} className={`inline-flex min-h-11 items-center font-bold text-brand-700 underline ${focus}`}>
+              <Lien url={u.type.url} className={`inline-flex min-h-11 items-center font-bold text-prune underline ${focus}`}>
                 Ouvrir le type d'activité
               </Lien>
             )}
           </div>
         ) : (
-          <p className="m-0 text-loam-700">Cette formation n'a pas de type d'activité : tous les e-mails automatiques sont activés par défaut.</p>
+          <p className="m-0 text-encre-douce">Cette formation n'a pas de type d'activité : tous les e-mails automatiques sont activés par défaut.</p>
         )}
         <ul className="m-0 mt-3 flex list-none flex-wrap gap-2 p-0">
           {u.settings.map((s) => (
@@ -441,7 +441,7 @@ function AVenir({ page }: { page: PageEmails }) {
               key={s.kind}
               data-testid="reglage"
               data-enabled={s.enabled}
-              className={`rounded-full px-3 py-1 text-sm font-semibold ring-1 ring-inset ${s.enabled ? "bg-feuille-50 text-feuille-700 ring-feuille-200" : "bg-loam-50 text-loam-600 ring-loam-200"}`}
+              className={`rounded-full px-3 py-1 text-sm font-semibold ring-1 ring-inset ${s.enabled ? "bg-feuille-50 text-feuille-700 ring-feuille-200" : "bg-fond-vide text-texte-discret ring-encre/10"}`}
             >
               {s.label}
               {!s.enabled && s.off && <span className="font-normal">, {s.off}</span>}
@@ -451,8 +451,8 @@ function AVenir({ page }: { page: PageEmails }) {
       </div>
       {u.sessions.length > 0 ? (
         <>
-          <p className="m-0 text-sm text-loam-600">{u.hint}</p>
-          <div role="region" aria-labelledby="emails-avenir-titre" tabIndex={0} className={`overflow-x-auto rounded-2xl border border-loam-200/70 bg-white ${focus}`}>
+          <p className="m-0 text-sm text-texte-discret">{u.hint}</p>
+          <div role="region" aria-labelledby="emails-avenir-titre" tabIndex={0} className={`overflow-x-auto rounded-2xl border border-encre/10 bg-white ${focus}`}>
             <table className="min-w-full border-collapse text-[15px]">
               <caption className="sr-only">Ce qui va partir, séance par séance</caption>
               <thead>
@@ -473,12 +473,12 @@ function AVenir({ page }: { page: PageEmails }) {
               </thead>
               <tbody>
                 {u.sessions.map((s) => (
-                  <tr key={s.id} className="border-b border-loam-100 last:border-0" data-testid="a-venir">
-                    <th scope="row" className={`${cellule} min-w-40 text-left font-bold text-loam-900`}>
+                  <tr key={s.id} className="border-b border-encre/7 last:border-0" data-testid="a-venir">
+                    <th scope="row" className={`${cellule} min-w-40 text-left font-bold text-encre`}>
                       {s.label}
                     </th>
                     {s.cells.map((c) => (
-                      <td key={c.kind} data-kind={c.kind} className={`${cellule} whitespace-nowrap tabular-nums ${c.date ? "text-loam-800" : "text-loam-500"}`}>
+                      <td key={c.kind} data-kind={c.kind} className={`${cellule} whitespace-nowrap tabular-nums ${c.date ? "text-encre" : "text-texte-discret"}`}>
                         {c.label}
                       </td>
                     ))}

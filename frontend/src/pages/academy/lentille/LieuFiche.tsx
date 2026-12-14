@@ -13,9 +13,9 @@ import { bouton, carte, ChromeLentille, focus, Maillon } from "./Chrome";
 // aussi à la liste.
 
 const LISTE = "/academy/reglages/lieux";
-const champ = `min-h-11 w-full min-w-0 rounded-lg border border-loam-400 bg-white px-3 text-[15px] text-loam-900 placeholder:text-loam-500 aria-[invalid=true]:border-red-600 ${focus}`;
-const etiquette = "text-sm font-bold text-loam-800";
-const aide = "m-0 text-xs text-loam-600";
+const champ = `min-h-11 w-full min-w-0 rounded-lg border border-filet-champ bg-white px-3 text-[15px] text-encre placeholder:text-texte-discret aria-[invalid=true]:border-alerte ${focus}`;
+const etiquette = "text-sm font-bold text-encre";
+const aide = "m-0 text-xs text-texte-discret";
 
 // Une coordonnée saisie : vide, ou un décimal signé (virgule ou point) dans
 // ses bornes. Rend la valeur à envoyer (avec un point), ou null si elle ne va pas.
@@ -52,11 +52,11 @@ export function LieuFiche() {
       {(d) => (
         <>
           <div className="flex flex-col gap-1">
-            <p className="m-0 flex items-center gap-2 text-xs font-bold uppercase tracking-[0.13em] text-loam-600">
+            <p className="m-0 flex items-center gap-2 text-xs font-bold uppercase tracking-[0.13em] text-texte-discret">
               <span aria-hidden="true" className="inline-block h-2.5 w-2.5 rounded-full bg-humus-400" />
               Fiche du lieu
             </p>
-            <h2 className="m-0 break-words text-[clamp(1.6rem,4vw,2.2rem)] font-black leading-tight text-loam-900">
+            <h2 className="m-0 break-words text-[clamp(1.6rem,4vw,2.2rem)] font-black leading-tight text-encre">
               {d.lieu.nom}
             </h2>
           </div>
@@ -226,7 +226,7 @@ function Formulaire({ d }: { d: FicheLieu }) {
         <Champ id="lieu-pays" libelle="Pays">
           <input id="lieu-pays" value={pays} onChange={(e) => setPays(e.target.value)} autoComplete="country-name" className={champ} />
         </Champ>
-        <label htmlFor="lieu-hebergement" className="inline-flex min-h-11 cursor-pointer items-center gap-3 text-[15px] text-loam-900">
+        <label htmlFor="lieu-hebergement" className="inline-flex min-h-11 cursor-pointer items-center gap-3 text-[15px] text-encre">
           <input id="lieu-hebergement" type="checkbox" checked={hebergement} onChange={(e) => setHebergement(e.target.checked)} className={`h-5 w-5 flex-none ${focus}`} />
           Hébergement sur place
         </label>
@@ -275,12 +275,12 @@ function Formulaire({ d }: { d: FicheLieu }) {
           {types.length === 0 ? "Aucun type choisi." : types.length === 1 ? "1 type choisi." : `${types.length} types choisis.`}
         </p>
         {d.types.length === 0 ? (
-          <p className="m-0 text-sm text-loam-600">Aucun type d'activité dans le hub pour l'instant.</p>
+          <p className="m-0 text-sm text-texte-discret">Aucun type d'activité dans le hub pour l'instant.</p>
         ) : (
           <ul className="m-0 grid max-h-72 list-none grid-cols-1 gap-x-4 overflow-y-auto p-0 sm:grid-cols-2">
             {d.types.map((t) => (
               <li key={t.id}>
-                <label htmlFor={`lieu-type-${t.id}`} className="flex min-h-11 cursor-pointer items-center gap-3 text-[15px] text-loam-900">
+                <label htmlFor={`lieu-type-${t.id}`} className="flex min-h-11 cursor-pointer items-center gap-3 text-[15px] text-encre">
                   <input
                     id={`lieu-type-${t.id}`}
                     type="checkbox"
@@ -313,11 +313,11 @@ function Formulaire({ d }: { d: FicheLieu }) {
         </Champ>
       </div>
 
-      <div className="flex flex-wrap items-center gap-3 border-t border-loam-900/10 pt-4">
-        <button type="submit" aria-disabled={modifier.isPending || undefined} className={`${bouton} bg-brand-600 text-white aria-disabled:opacity-60`}>
+      <div className="flex flex-wrap items-center gap-3 border-t border-encre/10 pt-4">
+        <button type="submit" aria-disabled={modifier.isPending || undefined} className={`${bouton} bg-encre text-white aria-disabled:opacity-60`}>
           {modifier.isPending ? "Enregistrement…" : "Enregistrer"}
         </button>
-        <Link to={LISTE} className={`inline-flex min-h-11 items-center text-[15px] text-loam-700 underline ${focus}`}>
+        <Link to={LISTE} className={`inline-flex min-h-11 items-center text-[15px] text-encre-douce underline ${focus}`}>
           Annuler
         </Link>
         <p role="status" className="sr-only">
@@ -352,7 +352,7 @@ function Suppression({ d }: { d: FicheLieu }) {
   };
 
   return (
-    <div className="flex max-w-2xl flex-col items-end gap-3 border-t border-loam-900/10 pt-4">
+    <div className="flex max-w-2xl flex-col items-end gap-3 border-t border-encre/10 pt-4">
       {!ouvert ? (
         <button
           ref={declencheur}
@@ -361,23 +361,23 @@ function Suppression({ d }: { d: FicheLieu }) {
             setOuvert(true);
             window.requestAnimationFrame(() => titre.current?.focus());
           }}
-          className={`${bouton} border border-brand-600/40 text-brand-700`}
+          className={`${bouton} border border-brand-600/40 text-prune`}
         >
           Supprimer
         </button>
       ) : (
-        <section aria-labelledby="supprimer-lieu-titre" className="w-full rounded-xl border border-brand-600/30 bg-brand-50 p-4">
-          <h2 id="supprimer-lieu-titre" ref={titre} tabIndex={-1} className="m-0 break-words text-lg font-black text-brand-800 focus:outline-none">
+        <section aria-labelledby="supprimer-lieu-titre" className="w-full rounded-xl border border-brand-600/30 bg-tuile-lavande p-4">
+          <h2 id="supprimer-lieu-titre" ref={titre} tabIndex={-1} className="m-0 break-words text-lg font-black text-encre focus:outline-none">
             Supprimer « {d.lieu.nom} » ?
           </h2>
-          <p className="mb-3 mt-1 text-loam-800">{impact}</p>
+          <p className="mb-3 mt-1 text-encre">{impact}</p>
           {erreur && (
-            <p role="alert" className="mb-3 mt-0 font-bold text-brand-800">
+            <p role="alert" className="mb-3 mt-0 font-bold text-encre">
               {erreur}
             </p>
           )}
           <div className="flex flex-wrap gap-2">
-            <button type="button" onClick={confirmer} aria-disabled={supprimer.isPending || undefined} className={`${bouton} bg-brand-700 text-white aria-disabled:opacity-60`}>
+            <button type="button" onClick={confirmer} aria-disabled={supprimer.isPending || undefined} className={`${bouton} bg-encre text-white aria-disabled:opacity-60`}>
               {supprimer.isPending ? "Suppression…" : "Supprimer le lieu"}
             </button>
             <button
@@ -387,7 +387,7 @@ function Suppression({ d }: { d: FicheLieu }) {
                 setErreur(null);
                 window.requestAnimationFrame(() => declencheur.current?.focus());
               }}
-              className={`${bouton} border border-loam-900/20 text-loam-900`}
+              className={`${bouton} border border-encre/20 text-encre`}
             >
               Annuler
             </button>

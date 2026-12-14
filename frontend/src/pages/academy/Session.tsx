@@ -38,7 +38,7 @@ export { dates, euros } from "./EnteteSession";
 // (`/projets/:id/participants/:liste`, `outil`) : son en-tête est celui du projet, sans parcours, onglets, prix, lien
 // d'inscription publique ni e-mails prévus (rien de cela n'existe pour lui), et ses fiches mènent à sa propre fiche.
 
-const focus = "focus-visible:outline-2 focus-visible:outline-brand-600";
+const focus = "focus-visible:outline-2 focus-visible:outline-prune";
 const bouton = `inline-flex min-h-11 items-center justify-center rounded-full px-4 text-[15px] font-bold no-underline ${focus}`;
 const carte = "rounded-[22px] bg-white shadow-[0_1px_2px_rgba(26,26,26,.04),0_8px_24px_rgba(43,40,64,.06)]";
 const pastille = "inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold ring-1 ring-inset";
@@ -51,25 +51,25 @@ const pluriel = (n: number, un: string, plusieurs: string) => `${n} ${n > 1 ? pl
 
 const STATUT: Record<string, string> = {
   confirmed: "bg-success-50 text-success-700 ring-success-100",
-  registered: "bg-brand-50 text-brand-600 ring-brand-200",
-  waitlist: "bg-humus-50 text-humus-600 ring-humus-200",
-  cancelled: "bg-loam-100 text-loam-500 ring-loam-200",
+  registered: "bg-tuile-lavande text-encre ring-prune/20",
+  waitlist: "bg-tuile-ble text-ton-attention ring-ton-attention/20",
+  cancelled: "bg-encre/7 text-encre-douce ring-encre/10",
 };
 
 const PAIEMENT: Record<string, string> = {
   settled: "bg-success-50 text-success-700 ring-success-100",
   covered: "bg-success-50 text-success-700 ring-success-100",
-  partial: "bg-humus-50 text-humus-600 ring-humus-200",
-  unpaid: "bg-danger-50 text-danger-700 ring-danger-100",
-  refund_due: "bg-danger-50 text-danger-700 ring-danger-100",
-  activity_cancelled: "bg-loam-100 text-loam-500 ring-loam-200",
+  partial: "bg-tuile-ble text-ton-attention ring-ton-attention/20",
+  unpaid: "bg-tuile-rose text-ton-erreur ring-ton-erreur/15",
+  refund_due: "bg-tuile-rose text-ton-erreur ring-ton-erreur/15",
+  activity_cancelled: "bg-encre/7 text-encre-douce ring-encre/10",
 };
 
 const ECHEANCE: Record<string, string> = {
   paid: "bg-success-50 text-success-700 ring-success-100",
-  overdue: "bg-danger-50 text-danger-700 ring-danger-100",
-  partial: "bg-humus-50 text-humus-600 ring-humus-200",
-  upcoming: "bg-loam-50 text-loam-600 ring-loam-200",
+  overdue: "bg-tuile-rose text-ton-erreur ring-ton-erreur/15",
+  partial: "bg-tuile-ble text-ton-attention ring-ton-attention/20",
+  upcoming: "bg-fond-vide text-texte-discret ring-encre/10",
 };
 
 
@@ -87,10 +87,10 @@ export function Session({ outil = false }: { outil?: boolean }) {
       {outil ? (
         <Breadcrumb steps={[{ label: page.data?.outil?.projet.nom ?? "Projet", to: `/projets/${page.data?.outil?.projet.id ?? params.id}` }]} current={page.data?.outil?.titre ?? "Participants"} />
       ) : (
-        <nav aria-label="Fil d'Ariane" className="text-sm text-loam-600">
+        <nav aria-label="Fil d'Ariane" className="text-sm text-texte-discret">
           <ol className="m-0 flex list-none flex-wrap items-center gap-x-2 p-0">
             <li>
-              <Link to="/academy" className={`inline-flex min-h-11 items-center font-bold text-brand-700 underline ${focus}`}>
+              <Link to="/academy" className={`inline-flex min-h-11 items-center font-bold text-prune underline ${focus}`}>
                 Academy
               </Link>
             </li>
@@ -107,19 +107,19 @@ export function Session({ outil = false }: { outil?: boolean }) {
       )}
 
       {page.isPending && page.fetchStatus !== "idle" ? (
-        <p role="status" className="m-0 text-loam-500">
+        <p role="status" className="m-0 text-texte-discret">
           {outil ? "Chargement de la liste…" : "Chargement de la session…"}
         </p>
       ) : introuvable || !page.data ? (
         page.isError && !introuvable ? (
           <div role="alert" className="flex flex-wrap items-center gap-3">
             <p className="m-0">{outil ? "Impossible de charger la liste." : "Impossible de charger la session."}</p>
-            <button type="button" onClick={() => void page.refetch().finally(() => titre.current?.focus())} className={`${bouton} bg-brand-600 text-white`}>
+            <button type="button" onClick={() => void page.refetch().finally(() => titre.current?.focus())} className={`${bouton} bg-encre text-white`}>
               Réessayer
             </button>
           </div>
         ) : (
-          <p className="m-0 text-loam-700">{outil ? "Cette liste est introuvable, ou tu n'y as pas accès." : "Cette session est introuvable, ou tu n'y as pas accès."}</p>
+          <p className="m-0 text-encre-douce">{outil ? "Cette liste est introuvable, ou tu n'y as pas accès." : "Cette session est introuvable, ou tu n'y as pas accès."}</p>
         )
       ) : (
         <Contenu page={page.data} titre={titre} />
@@ -206,7 +206,7 @@ function Contenu({ page, titre }: { page: PageSession; titre: RefObject<HTMLHead
             <h1 ref={titre} tabIndex={-1} className="m-0 break-words text-[clamp(1.75rem,5vw,2.5rem)] font-extrabold leading-tight tracking-tight text-encre outline-none">
               {page.outil.titre}
             </h1>
-            <p className="m-0 mt-1 text-loam-600">{page.outil.projet.nom}</p>
+            <p className="m-0 mt-1 text-texte-discret">{page.outil.projet.nom}</p>
           </div>
           <Jauges page={page} />
         </header>
@@ -222,7 +222,7 @@ function Contenu({ page, titre }: { page: PageSession; titre: RefObject<HTMLHead
             <h2 id="titre-inscrits" className="m-0 text-xl font-extrabold text-encre">
               Inscrit·es
             </h2>
-            <p className="m-0 mt-1 text-sm text-loam-600" data-testid="places">
+            <p className="m-0 mt-1 text-sm text-texte-discret" data-testid="places">
               {sousTitre(page)}
             </p>
             {!page.outil && <Prix page={page} />}
@@ -259,10 +259,10 @@ function Contenu({ page, titre }: { page: PageSession; titre: RefObject<HTMLHead
       {page.a_traiter.length > 0 && (
         <section aria-labelledby="titre-a-traiter" className={`${carte} flex flex-col gap-3 p-5 sm:p-6`}>
           <div>
-            <h2 id="titre-a-traiter" className="m-0 text-lg font-extrabold text-danger-700">
+            <h2 id="titre-a-traiter" className="m-0 text-lg font-extrabold text-ton-erreur">
               À traiter <span className="font-semibold text-danger-500">{page.a_traiter.length}</span>
             </h2>
-            <p className="m-0 mt-1 text-sm text-loam-600">
+            <p className="m-0 mt-1 text-sm text-texte-discret">
               Rien reçu depuis plus de {page.jours_a_traiter} jours : une dernière relance, ou l'annulation depuis la fiche.
             </p>
           </div>
@@ -272,7 +272,7 @@ function Contenu({ page, titre }: { page: PageSession; titre: RefObject<HTMLHead
 
       {page.liste_attente.length > 0 && (
         <section aria-labelledby="titre-attente" className={`${carte} flex flex-col gap-3 p-5 sm:p-6`}>
-          <h2 id="titre-attente" className="m-0 text-lg font-extrabold text-humus-700">
+          <h2 id="titre-attente" className="m-0 text-lg font-extrabold text-ton-attention">
             Liste d'attente <span className="font-semibold text-humus-500">{page.liste_attente.length}</span>
           </h2>
           <Lignes lignes={page.liste_attente} testid="liste-attente" />
@@ -292,7 +292,7 @@ function Jauges({ page }: { page: PageSession }) {
       <Jauge
         libelle={page.places.capacite ? `Places prises ${page.places.prises} / ${page.places.capacite}` : `Places prises ${page.places.prises} · illimitées`}
         part={page.places.capacite ? page.places.prises / page.places.capacite : 0}
-        couleur="bg-brand-500"
+        couleur="bg-prune"
       />
       <Jauge
         libelle={`Encaissé ${euros(page.resume.encaisse_cents)} / ${euros(page.resume.attendu_cents)}`}
@@ -306,8 +306,8 @@ function Jauges({ page }: { page: PageSession }) {
 function Jauge({ libelle, part, couleur }: { libelle: string; part: number; couleur: string }) {
   return (
     <div className="min-w-40 grow sm:grow-0">
-      <div className="text-xs tabular-nums text-loam-600">{libelle}</div>
-      <div aria-hidden="true" className="mt-1 h-1.5 overflow-hidden rounded-full bg-loam-100">
+      <div className="text-xs tabular-nums text-texte-discret">{libelle}</div>
+      <div aria-hidden="true" className="mt-1 h-1.5 overflow-hidden rounded-full bg-tuile-lavande">
         <span className={`block h-full rounded-full ${couleur}`} style={{ width: `${Math.round(Math.min(Math.max(part, 0), 1) * 100)}%` }} />
       </div>
     </div>
@@ -339,10 +339,10 @@ function Prix({ page }: { page: PageSession }) {
     if (p.packs > 0) morceaux.push(pluriel(p.packs, "pack", "packs"));
   }
   return (
-    <p className="m-0 mt-1 flex flex-wrap items-center gap-x-2 text-sm text-loam-600" data-testid="prix">
+    <p className="m-0 mt-1 flex flex-wrap items-center gap-x-2 text-sm text-texte-discret" data-testid="prix">
       <span>{p.base_cents === null ? "Pas encore de prix" : morceaux.join(" · ")}</span>
       {p.modifier && (
-        <Lien url={p.modifier} className={`inline-flex min-h-11 items-center font-bold text-brand-700 underline ${focus}`}>
+        <Lien url={p.modifier} className={`inline-flex min-h-11 items-center font-bold text-prune underline ${focus}`}>
           {p.base_cents === null ? "Fixer le prix" : "Modifier le prix"}
         </Lien>
       )}
@@ -360,22 +360,22 @@ function Resume({ page }: { page: PageSession }) {
           .join(" · ")
       : null;
   const cellule = "flex flex-col gap-1 bg-white px-5 py-4";
-  const etiquette = "text-xs font-bold uppercase tracking-[0.08em] text-loam-500";
+  const etiquette = "text-xs font-bold uppercase tracking-[0.08em] text-texte-discret";
   return (
-    <div className="grid gap-px overflow-hidden rounded-2xl border border-loam-200/70 bg-loam-200/60 sm:grid-cols-3" data-testid="resume">
+    <div className="grid gap-px overflow-hidden rounded-2xl border border-encre/10 bg-loam-200/60 sm:grid-cols-3" data-testid="resume">
       <div className={cellule}>
         <span className={etiquette}>Confirmé·es</span>
         <span className="flex flex-wrap items-baseline gap-2">
           <span className="text-2xl font-bold tabular-nums text-encre">{r.confirmees}</span>
-          {r.a_confirmer > 0 && <span className="text-sm text-loam-500">+ {r.a_confirmer} à confirmer</span>}
+          {r.a_confirmer > 0 && <span className="text-sm text-texte-discret">+ {r.a_confirmer} à confirmer</span>}
         </span>
-        {r.liste_attente > 0 && <span className="text-xs text-humus-700">{r.liste_attente} en liste d'attente</span>}
+        {r.liste_attente > 0 && <span className="text-xs text-ton-attention">{r.liste_attente} en liste d'attente</span>}
       </div>
       <div className={cellule}>
         <span className={etiquette}>Encaissé</span>
         <span className="flex flex-wrap items-baseline gap-x-2">
           <span className="text-2xl font-bold tabular-nums text-encre">{euros(r.encaisse_cents)}</span>
-          {r.attendu_cents > 0 && <span className="text-sm text-loam-500">sur {euros(r.attendu_cents)} attendus</span>}
+          {r.attendu_cents > 0 && <span className="text-sm text-texte-discret">sur {euros(r.attendu_cents)} attendus</span>}
         </span>
       </div>
       <div className={cellule}>
@@ -387,19 +387,19 @@ function Resume({ page }: { page: PageSession }) {
               <span aria-hidden="true">–</span>
               <span className="sr-only">Rien</span>
             </span>
-            <span className="text-xs text-loam-600">Activité annulée : rien à encaisser</span>
+            <span className="text-xs text-texte-discret">Activité annulée : rien à encaisser</span>
           </>
         ) : reste ? (
           <>
-            <span className="text-2xl font-bold tabular-nums text-danger-700">{euros(r.reste_cents)}</span>
-            <span className="text-xs text-loam-600">{reste}</span>
+            <span className="text-2xl font-bold tabular-nums text-ton-attention">{euros(r.reste_cents)}</span>
+            <span className="text-xs text-texte-discret">{reste}</span>
           </>
         ) : (
           <>
             <span className="text-2xl font-bold text-success-700" aria-hidden="true">
               ✓
             </span>
-            <span className="text-xs text-loam-600">Tout le monde a soldé</span>
+            <span className="text-xs text-texte-discret">Tout le monde a soldé</span>
           </>
         )}
       </div>
@@ -410,17 +410,17 @@ function Resume({ page }: { page: PageSession }) {
 function Groupe({ titre, nombre, lignes, vide, testid }: { titre: string; nombre: number; lignes: Inscription[]; vide: string; testid: string }) {
   return (
     <div className="flex flex-col gap-2">
-      <h3 className="m-0 text-sm font-bold uppercase tracking-wide text-loam-500">
+      <h3 className="m-0 text-sm font-bold uppercase tracking-wide text-texte-discret">
         {titre} <span className="font-normal text-loam-400">{nombre}</span>
       </h3>
-      {lignes.length === 0 ? <p className="m-0 text-loam-600">{vide}</p> : <Lignes lignes={lignes} testid={testid} />}
+      {lignes.length === 0 ? <p className="m-0 text-texte-discret">{vide}</p> : <Lignes lignes={lignes} testid={testid} />}
     </div>
   );
 }
 
 function Lignes({ lignes, testid }: { lignes: Inscription[]; testid: string }) {
   return (
-    <ul className="m-0 list-none divide-y divide-loam-100 rounded-2xl border border-loam-200/70 p-0" data-testid={testid}>
+    <ul className="m-0 list-none divide-y divide-encre/7 rounded-2xl border border-encre/10 p-0" data-testid={testid}>
       {lignes.map((l) => (
         <Ligne key={l.id} l={l} />
       ))}
@@ -428,7 +428,7 @@ function Lignes({ lignes, testid }: { lignes: Inscription[]; testid: string }) {
   );
 }
 
-const iconeLien = `inline-flex h-11 w-11 flex-none items-center justify-center rounded-full text-loam-500 hover:bg-loam-100 hover:text-brand-700 ${focus}`;
+const iconeLien = `inline-flex h-11 w-11 flex-none items-center justify-center rounded-full text-texte-discret hover:bg-survol-liste hover:text-encre ${focus}`;
 
 // Une ligne du bureau des inscriptions v1 : QUI, OÙ EN EST L'INSCRIPTION, OÙ EN EST L'ARGENT.
 function Ligne({ l }: { l: Inscription }) {
@@ -454,7 +454,7 @@ function Ligne({ l }: { l: Inscription }) {
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
         <div className="flex min-w-0 grow basis-56 flex-col">
           <div className="flex min-w-0 flex-wrap items-center gap-x-1">
-            <Lien url={l.fiche} data-nom className={`inline-flex min-h-11 min-w-0 items-center break-words [overflow-wrap:anywhere] font-bold text-encre no-underline hover:text-brand-700 hover:underline ${focus}`}>
+            <Lien url={l.fiche} data-nom className={`inline-flex min-h-11 min-w-0 items-center break-words [overflow-wrap:anywhere] font-bold text-encre no-underline hover:text-encre hover:underline ${focus}`}>
               {l.nom}
             </Lien>
             {l.email && (
@@ -473,11 +473,11 @@ function Ligne({ l }: { l: Inscription }) {
             )}
           </div>
           {(l.tarif || l.promo || l.covoiturage || l.photos) && (
-            <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-loam-500">
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-texte-discret">
               {l.tarif && <span>{l.tarif}</span>}
               {l.promo && (
-                <span className="font-semibold text-humus-700">
-                  Code {l.promo.code} · −{euros(l.promo.remise_cents)} <span className="font-normal text-loam-500">(au lieu de {euros(l.promo.avant_cents)})</span>
+                <span className="font-semibold text-ton-attention">
+                  Code {l.promo.code} · −{euros(l.promo.remise_cents)} <span className="font-normal text-texte-discret">(au lieu de {euros(l.promo.avant_cents)})</span>
                 </span>
               )}
               {l.covoiturage && <span>Covoiturage : {l.covoiturage.libelle.toLowerCase()}{l.covoiturage.depart ? ` (${l.covoiturage.depart})` : ""}</span>}
@@ -486,13 +486,13 @@ function Ligne({ l }: { l: Inscription }) {
           )}
           {l.reponse && (
             // La réponse se lit en entier en ouvrant, avec la question posée.
-            <details className="group/rep mt-0.5 text-xs text-loam-600" data-testid="reponse">
+            <details className="group/rep mt-0.5 text-xs text-texte-discret" data-testid="reponse">
               <summary className={`flex min-h-11 cursor-pointer list-none items-center italic [&::-webkit-details-marker]:hidden ${focus}`}>
                 <span className="line-clamp-2 group-open/rep:hidden">« {l.reponse} »</span>
-                <span className="hidden not-italic font-semibold text-brand-700 underline group-open/rep:inline">Replier la réponse</span>
+                <span className="hidden not-italic font-semibold text-prune underline group-open/rep:inline">Replier la réponse</span>
                 <span className="sr-only group-open/rep:hidden"> (ouvrir pour lire la réponse entière)</span>
               </summary>
-              {l.question && <p className="m-0 font-semibold not-italic text-loam-700">{l.question}</p>}
+              {l.question && <p className="m-0 font-semibold not-italic text-encre-douce">{l.question}</p>}
               <p className="m-0 italic">« {l.reponse} »</p>
             </details>
           )}
@@ -512,12 +512,12 @@ function Ligne({ l }: { l: Inscription }) {
             </span>
           )}
           {p.trop_percu_cents > 0 && (
-            <span className="text-xs font-semibold text-danger-700" data-testid="trop-percu">
+            <span className="text-xs font-semibold text-ton-erreur" data-testid="trop-percu">
               Trop-perçu de {euros(p.trop_percu_cents)} à rembourser
             </span>
           )}
           {p.place_liberee && (
-            <span className="text-xs text-loam-500">Place libérée (plus de 24 h sans acompte : le formulaire public la propose à quelqu'un d'autre)</span>
+            <span className="text-xs text-texte-discret">Place libérée (plus de 24 h sans acompte : le formulaire public la propose à quelqu'un d'autre)</span>
           )}
         </div>
 
@@ -525,7 +525,7 @@ function Ligne({ l }: { l: Inscription }) {
           {(p.du_cents > 0 || p.paye_cents > 0) && (
             <>
               <span className={`font-bold ${p.etat === "settled" ? "text-success-700" : "text-encre"}`}>{euros(p.paye_cents)}</span>
-              {p.du_cents > 0 && <span className="text-loam-500"> / {euros(p.du_cents)}</span>}
+              {p.du_cents > 0 && <span className="text-texte-discret"> / {euros(p.du_cents)}</span>}
             </>
           )}
         </div>
@@ -536,7 +536,7 @@ function Ligne({ l }: { l: Inscription }) {
             aria-controls={panneau}
             onClick={() => setEncaisser((x) => !x)}
             aria-label={`Encaisser pour ${l.nom}`}
-            className={`${bouton} flex-none border border-loam-900/15 bg-white text-sm text-brand-700`}
+            className={`${bouton} flex-none border border-encre/14 bg-white text-sm text-prune`}
           >
             Encaisser
           </button>
@@ -544,7 +544,7 @@ function Ligne({ l }: { l: Inscription }) {
       </div>
 
       {l.echeancier && (
-        <div className="flex flex-wrap items-center gap-1.5 pb-1 text-xs text-loam-500" data-testid="echeancier">
+        <div className="flex flex-wrap items-center gap-1.5 pb-1 text-xs text-texte-discret" data-testid="echeancier">
           <span>Échéancier</span>
           {l.echeancier.echeances.map((e) => (
             <span key={e.id} className={`rounded px-1.5 py-0.5 tabular-nums ring-1 ring-inset ${ECHEANCE[e.etat] ?? ECHEANCE.upcoming}`}>
@@ -558,7 +558,7 @@ function Ligne({ l }: { l: Inscription }) {
           ))}
           {l.echeancier.reste_cents > 0 && (
             <span>
-              reste <span className="font-semibold tabular-nums text-loam-600">{euros(l.echeancier.reste_cents)}</span>
+              reste <span className="font-semibold tabular-nums text-texte-discret">{euros(l.echeancier.reste_cents)}</span>
             </span>
           )}
         </div>
@@ -582,29 +582,29 @@ function InscriptionPublique({ page }: { page: PageSession }) {
     }
   };
   return (
-    <div className="flex flex-col gap-2 rounded-2xl bg-loam-50 px-4 py-3" data-testid="inscription-publique">
+    <div className="flex flex-col gap-2 rounded-2xl bg-fond-vide px-4 py-3" data-testid="inscription-publique">
       <div className="flex flex-wrap items-center gap-2">
-        <span className="text-sm font-bold text-loam-700">Lien d'inscription</span>
-        <span className={`${pastille} ${i.mode === "open" ? "bg-success-50 text-success-700 ring-success-100" : "bg-loam-100 text-loam-600 ring-loam-200"}`}>{i.mode_libelle}</span>
+        <span className="text-sm font-bold text-encre-douce">Lien d'inscription</span>
+        <span className={`${pastille} ${i.mode === "open" ? "bg-success-50 text-success-700 ring-success-100" : "bg-encre/7 text-encre-douce ring-encre/10"}`}>{i.mode_libelle}</span>
       </div>
       {i.lien && i.apercu ? (
         <div className="flex flex-wrap items-center gap-2">
           <label className="sr-only" htmlFor="lien-inscription">
             Lien d'inscription publique
           </label>
-          <input id="lien-inscription" type="text" readOnly value={i.lien} onFocus={(e) => e.currentTarget.select()} className={`min-h-11 min-w-0 grow rounded-xl border border-loam-200 bg-white px-3 font-mono text-xs ${focus}`} />
+          <input id="lien-inscription" type="text" readOnly value={i.lien} onFocus={(e) => e.currentTarget.select()} className={`min-h-11 min-w-0 grow rounded-xl border border-filet-champ bg-white px-3 font-mono text-xs ${focus}`} />
           <button type="button" onClick={() => void copier()} className={`${bouton} bg-encre text-white`}>
             {copie === "ok" ? "Lien copié" : "Copier le lien"}
           </button>
-          <a href={i.apercu} target="_blank" rel="noopener" className={`${bouton} border border-loam-900/15 bg-white text-brand-700`}>
+          <a href={i.apercu} target="_blank" rel="noopener" className={`${bouton} border border-encre/14 bg-white text-prune`}>
             Aperçu
           </a>
-          <p role="status" className={copie === "echec" ? "m-0 basis-full text-xs font-semibold text-danger-700" : "sr-only"}>
+          <p role="status" className={copie === "echec" ? "m-0 basis-full text-xs font-semibold text-ton-erreur" : "sr-only"}>
             {copie === "ok" ? "Lien copié." : copie === "echec" ? "Le lien n'a pas pu être copié : sélectionne-le dans le champ." : ""}
           </p>
         </div>
       ) : (
-        <p className="m-0 text-xs text-loam-600">Passe le mode d'inscription à « Ouverte » dans les Réglages pour obtenir un lien public.</p>
+        <p className="m-0 text-xs text-texte-discret">Passe le mode d'inscription à « Ouverte » dans les Réglages pour obtenir un lien public.</p>
       )}
     </div>
   );
@@ -614,7 +614,7 @@ function Annulees({ lignes }: { lignes: Inscription[] }) {
   const aRembourser = lignes.filter((l) => l.paiement.etat === "refund_due").length;
   return (
     <details className={`${carte} group p-5 sm:p-6`} data-testid="annulees">
-      <summary className={`flex min-h-11 cursor-pointer list-none flex-wrap items-center gap-2 font-bold text-loam-600 hover:text-brand-700 ${focus} [&::-webkit-details-marker]:hidden`}>
+      <summary className={`flex min-h-11 cursor-pointer list-none flex-wrap items-center gap-2 font-bold text-texte-discret hover:text-encre ${focus} [&::-webkit-details-marker]:hidden`}>
         <span aria-hidden="true" className="transition group-open:rotate-90">›</span>
         {lignes.length === 1 ? "1 inscription annulée" : `${lignes.length} inscriptions annulées`}
         {aRembourser > 0 && <span className={`${pastille} ${PAIEMENT.refund_due}`}>{aRembourser} à rembourser</span>}
@@ -629,18 +629,18 @@ function Annulees({ lignes }: { lignes: Inscription[] }) {
 function EmailsAuto({ page }: { page: PageSession }) {
   const e = page.emails_auto;
   return (
-    <div className="flex flex-wrap items-center gap-2 text-sm text-loam-600" data-testid="emails-auto">
-      <span className="font-bold text-loam-700">Partira tout seul :</span>
+    <div className="flex flex-wrap items-center gap-2 text-sm text-texte-discret" data-testid="emails-auto">
+      <span className="font-bold text-encre-douce">Partira tout seul :</span>
       {e.prevus.length ? (
         e.prevus.map((m) => (
-          <span key={`${m.genre}-${m.date}`} className="rounded-md border border-dashed border-loam-300 px-2 py-0.5 text-xs">
+          <span key={`${m.genre}-${m.date}`} className="rounded-md border border-dashed border-encre/20 px-2 py-0.5 text-xs">
             {m.libelle} · {jourCourt(m.date)}
           </span>
         ))
       ) : (
         <span>Aucun e-mail automatique prévu pour l'instant.</span>
       )}
-      <Lien url={e.url} className={`ml-auto inline-flex min-h-11 items-center font-bold text-brand-700 underline ${focus}`}>
+      <Lien url={e.url} className={`ml-auto inline-flex min-h-11 items-center font-bold text-prune underline ${focus}`}>
         Voir les e-mails
       </Lien>
     </div>
@@ -674,8 +674,8 @@ function messageErreur(e: unknown, outil = false): string {
   return "Le geste n'a pas abouti. Réessaie dans un instant.";
 }
 
-const champ = `min-h-11 w-full rounded-xl border border-loam-300 bg-white px-3 text-[15px] text-encre ${focus}`;
-const etiquetteChamp = "flex min-w-0 flex-col gap-1 text-sm font-semibold text-loam-700";
+const champ = `min-h-11 w-full rounded-xl border border-filet-champ bg-white px-3 text-[15px] text-encre ${focus}`;
+const etiquetteChamp = "flex min-w-0 flex-col gap-1 text-sm font-semibold text-encre-douce";
 
 // « Inscrire quelqu'un à la main », comme la v1 : prénom, nom, e-mail, tarif
 // (sans liste quand il n'y en a qu'un), statut. La personne du hub est retrouvée
@@ -705,8 +705,8 @@ function FormulaireInscription({ gestes, fermer }: { gestes: Gestes; fermer: (no
   };
 
   return (
-    <form id="formulaire-inscription" onSubmit={envoyer} className="flex flex-col gap-3 rounded-2xl border border-loam-200/70 bg-loam-50 p-4" aria-label="Inscrire quelqu'un à la main">
-      <p className="m-0 text-sm text-loam-600">L'inscription en ligne passe par le lien public, plus bas.</p>
+    <form id="formulaire-inscription" onSubmit={envoyer} className="flex flex-col gap-3 rounded-2xl border border-encre/10 bg-fond-vide p-4" aria-label="Inscrire quelqu'un à la main">
+      <p className="m-0 text-sm text-texte-discret">L'inscription en ligne passe par le lien public, plus bas.</p>
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
         <label className={etiquetteChamp}>
           Prénom
@@ -744,15 +744,15 @@ function FormulaireInscription({ gestes, fermer }: { gestes: Gestes; fermer: (no
         </label>
       </div>
       {inscrire.isError && (
-        <p role="alert" className="m-0 text-sm font-semibold text-danger-700">
+        <p role="alert" className="m-0 text-sm font-semibold text-ton-erreur">
           {messageErreur(inscrire.error, !!gestes.page.outil)}
         </p>
       )}
       <div className="flex flex-wrap gap-2">
-        <button type="submit" aria-disabled={inscrire.isPending || undefined} className={`${bouton} bg-brand-600 text-white aria-disabled:opacity-60`}>
+        <button type="submit" aria-disabled={inscrire.isPending || undefined} className={`${bouton} bg-encre text-white aria-disabled:opacity-60`}>
           {inscrire.isPending ? "Inscription…" : "Inscrire"}
         </button>
-        <button type="button" onClick={() => fermer()} className={`${bouton} border border-loam-900/15 bg-white text-loam-700`}>
+        <button type="button" onClick={() => fermer()} className={`${bouton} border border-encre/14 bg-white text-encre-douce`}>
           Annuler
         </button>
       </div>
@@ -833,7 +833,7 @@ function ChoixStatut({ l, gestes }: { l: Inscription; gestes: Gestes }) {
         )}
       </span>
       {confirmer && (
-        <span role="group" aria-label={`Annuler l'inscription de ${l.nom}`} className="flex flex-wrap items-center justify-end gap-1.5 text-sm text-loam-700">
+        <span role="group" aria-label={`Annuler l'inscription de ${l.nom}`} className="flex flex-wrap items-center justify-end gap-1.5 text-sm text-encre-douce">
           <span>Annuler l'inscription de {l.nom} ?</span>
           <button ref={oui} type="button" onClick={appliquer} className={`${bouton} bg-danger-700 px-3 text-sm text-white`}>
             Oui, annuler
@@ -845,14 +845,14 @@ function ChoixStatut({ l, gestes }: { l: Inscription; gestes: Gestes }) {
               setChoix(l.statut);
               liste.current?.focus();
             }}
-            className={`${bouton} border border-loam-900/15 bg-white px-3 text-sm text-loam-700`}
+            className={`${bouton} border border-encre/14 bg-white px-3 text-sm text-encre-douce`}
           >
             Garder
           </button>
         </span>
       )}
       {changer.isError && (
-        <span role="alert" className="mt-1 text-xs font-semibold text-danger-700">
+        <span role="alert" className="mt-1 text-xs font-semibold text-ton-erreur">
           {messageErreur(changer.error, !!gestes.page.outil)}
         </span>
       )}
@@ -875,9 +875,9 @@ function LienOuvert({ l, lien, gestes }: { l: Inscription; lien: { id: number; m
   }, [nRetours]);
 
   return (
-    <div className="flex flex-col gap-1 rounded-xl border border-humus-200 bg-humus-50 p-3" data-testid="lien-ouvert">
-      <p className="m-0 text-sm font-bold text-loam-800">Un lien de paiement est encore ouvert</p>
-      <p className="m-0 text-xs text-loam-700">
+    <div className="flex flex-col gap-1 rounded-xl border border-ton-attention/20 bg-tuile-ble p-3" data-testid="lien-ouvert">
+      <p className="m-0 text-sm font-bold text-encre">Un lien de paiement est encore ouvert</p>
+      <p className="m-0 text-xs text-encre-douce">
         {euros(lien.montant_cents)} payables en ligne. Si l'argent est arrivé autrement, annule le lien : sinon {l.nom} peut payer deux fois.
       </p>
       {confirmer ? (
@@ -913,14 +913,14 @@ function LienOuvert({ l, lien, gestes }: { l: Inscription; lien: { id: number; m
             annuler.reset();
             setConfirmer(true);
           }}
-          className={`${bouton} self-start border border-loam-900/15 bg-white text-sm text-danger-700`}
+          className={`${bouton} self-start border border-encre/14 bg-white text-sm text-ton-erreur`}
         >
           Annuler le lien
         </button>
       )}
       {annuler.isError && (
         // Une clé par envoi : un second refus identique se remonte et s'annonce.
-        <p key={annuler.submittedAt} role="alert" className="m-0 text-sm font-semibold text-danger-700">
+        <p key={annuler.submittedAt} role="alert" className="m-0 text-sm font-semibold text-ton-erreur">
           {messageErreur(annuler.error, !!gestes.page.outil)}
         </p>
       )}
@@ -969,12 +969,12 @@ function Encaisser({ id, l, gestes }: { id: string; l: Inscription; gestes: Gest
   };
 
   return (
-    <div id={id} className="mb-2 grid grid-cols-[minmax(0,1fr)] gap-4 rounded-2xl border border-loam-200/70 bg-loam-50 p-4 sm:grid-cols-2" data-testid="encaisser">
+    <div id={id} className="mb-2 grid grid-cols-[minmax(0,1fr)] gap-4 rounded-2xl border border-encre/10 bg-fond-vide p-4 sm:grid-cols-2" data-testid="encaisser">
       <form onSubmit={envoyer} className="flex flex-col gap-3" aria-label={`Encoder un paiement pour ${l.nom}`}>
-        <p data-titre-encaisser tabIndex={-1} className="m-0 text-sm font-bold text-loam-700 outline-none">
+        <p data-titre-encaisser tabIndex={-1} className="m-0 text-sm font-bold text-encre-douce outline-none">
           Encoder un paiement reçu
         </p>
-        <p className="m-0 text-xs text-loam-600">Un paiement déjà reçu (virement, liquide). Pour faire payer en ligne, passe par la fiche.</p>
+        <p className="m-0 text-xs text-texte-discret">Un paiement déjà reçu (virement, liquide). Pour faire payer en ligne, passe par la fiche.</p>
         <div className="flex flex-wrap items-end gap-2">
           <label className={`${etiquetteChamp} w-32`}>
             Montant (€)
@@ -998,22 +998,22 @@ function Encaisser({ id, l, gestes }: { id: string; l: Inscription; gestes: Gest
               ))}
             </select>
           </label>
-          <label className="inline-flex min-h-11 items-center gap-2 text-sm text-loam-700">
+          <label className="inline-flex min-h-11 items-center gap-2 text-sm text-encre-douce">
             <input type="checkbox" checked={recu} onChange={(e) => setRecu(e.target.checked)} className="h-5 w-5" />
             Déjà reçu
           </label>
         </div>
         {erreurMontant && (
-          <p id={idErreur} role="alert" className="m-0 text-sm font-semibold text-danger-700">
+          <p id={idErreur} role="alert" className="m-0 text-sm font-semibold text-ton-erreur">
             Indique un montant plus grand que zéro.
           </p>
         )}
         {encaisser.isError && (
-          <p role="alert" className="m-0 text-sm font-semibold text-danger-700">
+          <p role="alert" className="m-0 text-sm font-semibold text-ton-erreur">
             {messageErreur(encaisser.error, !!gestes.page.outil)}
           </p>
         )}
-        <button type="submit" data-enregistrer aria-disabled={encaisser.isPending || undefined} className={`${bouton} self-start bg-brand-600 text-white aria-disabled:opacity-60`}>
+        <button type="submit" data-enregistrer aria-disabled={encaisser.isPending || undefined} className={`${bouton} self-start bg-encre text-white aria-disabled:opacity-60`}>
           {encaisser.isPending ? "Enregistrement…" : "Enregistrer le paiement"}
         </button>
       </form>
@@ -1022,8 +1022,8 @@ function Encaisser({ id, l, gestes }: { id: string; l: Inscription; gestes: Gest
         {l.paiement.lien_ouvert && <LienOuvert l={l} lien={l.paiement.lien_ouvert} gestes={gestes} />}
         {l.paiement.attente_jours !== null && (
           <div className="flex flex-col gap-1" data-testid="relance">
-            <p className="m-0 text-sm font-bold text-loam-700">Relancer l'acompte</p>
-            <p className="m-0 text-xs text-loam-600">Envoie tout de suite la relance d'acompte, avec le lien de paiement. Une seule par jour et par personne.</p>
+            <p className="m-0 text-sm font-bold text-encre-douce">Relancer l'acompte</p>
+            <p className="m-0 text-xs text-texte-discret">Envoie tout de suite la relance d'acompte, avec le lien de paiement. Une seule par jour et par personne.</p>
             <button
               type="button"
               aria-disabled={relancer.isPending || undefined}
@@ -1032,12 +1032,12 @@ function Encaisser({ id, l, gestes }: { id: string; l: Inscription; gestes: Gest
                 if (relancer.isPending) return;
                 relancer.mutate({ inscriptionId: l.id }, { onSuccess: (r) => gestes.annoncer(`Relance envoyée à ${r.sent_to}.`) });
               }}
-              className={`${bouton} self-start border border-loam-900/15 bg-white text-sm text-brand-700 aria-disabled:opacity-60`}
+              className={`${bouton} self-start border border-encre/14 bg-white text-sm text-prune aria-disabled:opacity-60`}
             >
               {relancer.isPending ? "Envoi…" : "Relancer l'acompte"}
             </button>
             {relancer.isError && (
-              <p role="alert" className="m-0 text-sm font-semibold text-danger-700">
+              <p role="alert" className="m-0 text-sm font-semibold text-ton-erreur">
                 {messageErreur(relancer.error, !!gestes.page.outil)}
               </p>
             )}
