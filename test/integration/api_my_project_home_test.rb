@@ -390,6 +390,15 @@ class ApiMyProjectHomeTest < ActionDispatch::IntegrationTest
     assert_nil outil(lire(p), "todoset")["for_me"].last["due_on"]
     assert_not_includes titres, "Tâche d'ailleurs"
     assert_nil outil(lire(p), "message_board")["for_me"], "« Pour toi » n'existe que sur un outil Tâches"
+
+    # A to-do of mine in a trashed list, or in a group of it, is no longer there.
+    jetee = composer(p, todoset, Todolist.new, "Liste jetée")
+    a_moi.(composer(p, jetee, Todo.new(due_on: 3.days.ago.to_date), "Dans la liste jetée"))
+    a_moi.(composer(p, composer(p, jetee, TodoGroup.new, "Groupe"), Todo.new(due_on: 3.days.ago.to_date), "Dans son groupe"))
+    jetee.update_columns(status: "trashed")
+    titres = outil(lire(p), "todoset")["for_me"].map { _1["title"] }
+    assert_not_includes titres, "Dans la liste jetée"
+    assert_not_includes titres, "Dans son groupe"
   end
 
   test "la carte Documents : modifié par, nature du fichier, nombre d'éléments d'un dossier" do
@@ -418,20 +427,36 @@ class ApiMyProjectHomeTest < ActionDispatch::IntegrationTest
     assert_equal "pdf", lignes.fetch(pdf.id)["file_kind"]
     assert_nil lignes.fetch(doc.id)["file_kind"]
     assert_nil lignes.fetch(doc.id)["items_count"]
+
+    # An event filed under another project never names who edited this one.
+    ailleurs = projet("Autre chantier", membres: [ @moi ])
+    Event.create!(bucket: ailleurs, target: pdf, actor: @moi, action: "updated")
+    assert_equal @autre.display_name, outil(lire(p), "vault")["apercu"].find { _1["id"] == pdf.id }["edited_by"]
   end
 
   test "les aperçus enrichis ne coûtent pas une requête par ligne" do
     p = projet("Verger")
     tableau = racine(p, "MessageBoard")
     coffre = racine(p, "Vault")
-    composer(p, tableau, Message.new(body: "<p>Un.</p>"), "Un")
-    composer(p, coffre, Vault.new, "Dossier un")
+    todoset = racine(p, "Todoset")
+    liste = composer(p, todoset, Todolist.new, "Liste")
+    ajouter = lambda do |t|
+      message = composer(p, tableau, Message.new(body: "<p>#{t}.</p>"), t)
+      Current.set(user: @moi, hub: @hub) { Recording.compose!(bucket: p, creator: @moi, parent: message, recordable: Comment.new(body: "<p>Oui.</p>")) }
+      dossier = composer(p, coffre, Vault.new, "Dossier #{t}")
+      composer(p, dossier, Document.new, "Dans #{t}")
+      fichier = Current.set(user: @autre, hub: @hub) do
+        u = Upload.new
+        u.file.attach(io: StringIO.new("%PDF-1.4"), filename: "#{t}.pdf", content_type: "application/pdf")
+        Recording.compose!(bucket: p, creator: @autre, parent: coffre, recordable: u, title: "Fichier #{t}")
+      end
+      [ dossier, fichier ].each { |r| Current.set(user: @moi, hub: @hub) { r.record_event!(actor: @moi, action: "updated") } }
+      TodoAssignment.create!(todo: composer(p, liste, Todo.new, "Tâche #{t}").recordable, user: @moi, assigner: @autre)
+    end
+    ajouter.("Un")
     lire(p)
     une = compter_requetes { lire(p) }
-    %w[Deux Trois].each do |t|
-      composer(p, tableau, Message.new(body: "<p>#{t}.</p>"), t)
-      composer(p, coffre, Vault.new, "Dossier #{t}")
-    end
+    %w[Deux Trois].each { ajouter.(_1) }
     trois = compter_requetes { lire(p) }
     assert_operator trois, :<=, une + 2, "#{une} requêtes pour une ligne, #{trois} pour trois"
   end

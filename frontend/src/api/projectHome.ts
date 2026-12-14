@@ -26,7 +26,7 @@ export type LigneApercu = {
 };
 
 // « Pour toi » on a Tâches card: my incomplete to-dos in that tool, soonest due first.
-export type TachePourMoi = { id: number; title: string | null; due_on: string | null };
+export type TodoForMe = { id: number; title: string | null; due_on: string | null };
 
 export type OutilAccueil = {
   id: number;
@@ -38,7 +38,7 @@ export type OutilAccueil = {
   // Où mène la carte d'un outil Participants (page de la session ou écran de l'outil), null sans écran React.
   chemin?: string | null;
   apercu: LigneApercu[];
-  for_me?: TachePourMoi[]; // todoset only
+  for_me?: TodoForMe[]; // todoset only
 };
 
 export type AccueilDuProjet = {

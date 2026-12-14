@@ -29,7 +29,7 @@ const DONNEES: AccueilDuProjet = {
   },
   chat: { offert: true, actif: true, peut_gerer: true, salons: [{ id: 500, nom: "Général", non_lus: 3 }] },
   outils: [
-    outil(1, "message_board", "Messages", { apercu: [{ id: 101, title: "Plantation samedi", detail: "Julie" }] }),
+    outil(1, "message_board", "Messages", { apercu: [{ id: 101, title: "Plantation samedi", detail: "Odile" }] }),
     outil(2, "todoset", "Tâches", { apercu: [{ id: 201, title: "Préparer le terrain", faites: 1, total: 3 }] }),
     outil(3, "vault", "Docs et fichiers"),
     outil(4, "card_table", "Suivi", { apercu: [{ id: 401, title: "À faire", total: 2 }] }),
@@ -41,7 +41,7 @@ const DONNEES: AccueilDuProjet = {
     outil(11, "inbox", "Transferts d'e-mails"),
   ],
   mis_en_avant: [{ id: 300, title: "Règles du chantier", type: "Message" }],
-  membres: [{ id: 2, name: "Julie" }, { id: 3, name: "Tom" }],
+  membres: [{ id: 2, name: "Odile" }, { id: 3, name: "Tom" }],
 };
 
 function stub(reponse: AccueilDuProjet | number = DONNEES) {
@@ -130,8 +130,8 @@ describe("Accueil d'un projet", () => {
     expect(externe).toHaveAttribute("rel", "noopener noreferrer");
 
     expect(within(carte("Messages")).getByText("Plantation samedi")).toBeInTheDocument();
-    expect(within(carte("Messages")).getByText("Julie")).toBeInTheDocument();
-    expect(within(carte("Tâches")).getByRole("progressbar", { name: "Préparer le terrain" })).toHaveAttribute("aria-valuetext", "1 faite sur 3");
+    expect(within(carte("Messages")).getByText("Odile")).toBeInTheDocument();
+    expect(within(carte("Tâches")).getByRole("link", { name: "Préparer le terrain, 1 sur 3 faite" })).toHaveAttribute("href", "/projets/7/todolists/201");
     expect(within(carte("Docs et fichiers")).getByText("Aucun document pour l'instant.")).toBeInTheDocument();
     expect(within(carte("Suivi")).getByText("2 cartes")).toBeInTheDocument();
   });
@@ -140,7 +140,7 @@ describe("Accueil d'un projet", () => {
     const donnees = structuredClone(DONNEES);
     donnees.outils[0] = outil(1, "message_board", "Messages", {
       apercu: [
-        { id: 101, title: "Programme de samedi", detail: "Julie", author: { id: 2, name: "Julie" }, excerpt: "Rendez-vous 9h au parking.", comments_count: 4, read: false },
+        { id: 101, title: "Programme de samedi", detail: "Odile", author: { id: 2, name: "Odile" }, excerpt: "Rendez-vous 9h au parking.", comments_count: 4, read: false },
         { id: 102, title: "Bilan de la journée", detail: "Tom", author: { id: 3, name: "Tom" }, excerpt: "430 arbres en terre.", comments_count: 1, read: true },
       ],
     });
@@ -151,7 +151,7 @@ describe("Accueil d'un projet", () => {
     const programme = within(messages).getByRole("link", { name: /Programme de samedi/ });
     expect(programme).toHaveAttribute("href", "/projets/7/messages/101");
     expect(within(programme).getByText("nouveau")).toBeInTheDocument();
-    expect(within(programme).getByTitle("Julie")).toHaveTextContent("JU");
+    expect(within(programme).getByTitle("Odile")).toHaveTextContent("OD");
     expect(within(programme).getByText(/Rendez-vous 9h au parking\./)).toBeInTheDocument();
     expect(within(programme).getByText("4 commentaires")).toBeInTheDocument();
     const bilan = within(messages).getByRole("link", { name: /Bilan de la journée/ });
@@ -160,6 +160,8 @@ describe("Accueil d'un projet", () => {
     const nouveau = within(messages).getByRole("link", { name: "Nouveau message" });
     expect(nouveau).toHaveAttribute("href", "/projets/7/messages/nouveau");
     expect(nouveau).toHaveClass("bg-vert-action", "rounded-icone");
+    // 29 px to look at, 45 px to hit.
+    expect(nouveau).toHaveClass("after:-inset-y-2");
     // Un second tableau compose dans le sien.
     expect(within(carte("Annonces")).getByRole("link", { name: "Nouveau message" })).toHaveAttribute("href", "/projets/7/messages/nouveau?tableau=60");
   });
@@ -180,10 +182,12 @@ describe("Accueil d'un projet", () => {
     renderPage("/projets/7");
     await screen.findByRole("region", { name: "Outils" });
     const taches = carte("Tâches");
-    const barre = within(taches).getByRole("progressbar", { name: "Logistique" });
-    expect(barre).toHaveAttribute("aria-valuetext", "6 faites sur 9");
-    expect(within(taches).getByText("6 / 9")).toBeInTheDocument();
-    expect(within(taches).getByRole("link", { name: /Logistique/ })).toHaveAttribute("href", "/projets/7/todolists/201");
+    // The link says the count; the « 6 / 9 » and the bar are hidden pictures of it.
+    const liste = within(taches).getByRole("link", { name: "Logistique, 6 sur 9 faites" });
+    expect(liste).toHaveAttribute("href", "/projets/7/todolists/201");
+    expect(within(liste).getByText("6 / 9")).toHaveAttribute("aria-hidden", "true");
+    expect(within(liste).getByTestId("todolist-progress")).toHaveAttribute("aria-hidden", "true");
+    expect(within(taches).queryByRole("progressbar")).toBeNull();
     const pourToi = within(taches).getByRole("region", { name: "Pour toi" });
     const enRetard = within(pourToi).getByText("En retard d'un jour");
     expect(enRetard).toHaveClass("text-alerte");
@@ -198,7 +202,7 @@ describe("Accueil d'un projet", () => {
     const donnees = structuredClone(DONNEES);
     donnees.outils[2] = outil(3, "vault", "Docs et fichiers", {
       apercu: [
-        { id: 301, title: "Plan de plantation", type: "Document", updated_at: `${hier}T12:00:00+01:00`, edited_by: "Julie" },
+        { id: 301, title: "Plan de plantation", type: "Document", updated_at: `${hier}T12:00:00+01:00`, edited_by: "Odile" },
         { id: 302, title: "Liste des plants", type: "Upload", file_kind: "pdf", updated_at: `${hier}T12:00:00+01:00`, edited_by: null },
         { id: 303, title: "Journée du 21", type: "Upload", file_kind: "image", updated_at: `${hier}T12:00:00+01:00`, edited_by: "Tom" },
         { id: 304, title: "Communication", type: "Vault", items_count: 7, updated_at: `${hier}T12:00:00+01:00`, edited_by: "Tom" },
@@ -212,7 +216,7 @@ describe("Accueil d'un projet", () => {
     const tuile = (nom: string) => within(docs).getByRole("link", { name: new RegExp(nom) });
     expect(tuile("Plan de plantation")).toHaveAttribute("href", "/projets/7/documents/document/301");
     expect(within(tuile("Plan de plantation")).getByText("Document")).toBeInTheDocument();
-    expect(within(tuile("Plan de plantation")).getByText("Modifié hier par Julie")).toBeInTheDocument();
+    expect(within(tuile("Plan de plantation")).getByText("Modifié hier par Odile")).toBeInTheDocument();
     expect(tuile("Plan de plantation")).toHaveClass("bg-tuile-lavande");
     expect(tuile("Liste des plants")).toHaveAttribute("href", "/projets/7/documents/fichier/302");
     expect(within(tuile("Liste des plants")).getByText("PDF")).toBeInTheDocument();
@@ -272,7 +276,7 @@ describe("Accueil d'un projet", () => {
     expect(within(avant).getByRole("link", { name: "Fichier" })).toHaveAttribute("href", "/ouvrir/recording/301");
     const personnes = screen.getByRole("region", { name: "Personnes du projet" });
     expect(within(personnes).getByText("Sur invitation")).toBeInTheDocument();
-    expect(within(personnes).getByText("Julie")).toBeInTheDocument();
+    expect(within(personnes).getByText("Odile")).toBeInTheDocument();
     expect(within(personnes).getByText("Tom")).toBeInTheDocument();
     expect(within(personnes).getByRole("link", { name: "Voir et gérer les personnes" })).toHaveAttribute("href", "/projets/7/personnes");
   });
@@ -281,7 +285,7 @@ describe("Accueil d'un projet", () => {
     const donnees = structuredClone(DONNEES);
     donnees.projet = {
       ...donnees.projet, read_only: true, archived: true, access: "all_access", gerer: false,
-      demande_acces: "mailto:julie@exemple.org?subject=Acc%C3%A8s",
+      demande_acces: "mailto:odile@exemple.org?subject=Acc%C3%A8s",
       peut_modele: false, peut_quitter: false,
     };
     donnees.chat = { ...donnees.chat, peut_gerer: false };
@@ -295,7 +299,7 @@ describe("Accueil d'un projet", () => {
     expect(screen.getByText("Tu consultes ce projet en lecture seule")).toBeInTheDocument();
     // La barre du projet et la section « Personnes du projet » le disent chacune.
     expect(screen.getAllByText("Tout le hub")).toHaveLength(2);
-    expect(screen.getByRole("link", { name: "Demander l'accès" })).toHaveAttribute("href", "mailto:julie@exemple.org?subject=Acc%C3%A8s");
+    expect(screen.getByRole("link", { name: "Demander l'accès" })).toHaveAttribute("href", "mailto:odile@exemple.org?subject=Acc%C3%A8s");
     expect(screen.getByRole("link", { name: "Tous les projets" })).toHaveAttribute("href", "/projets?vue=tous");
     expect(screen.queryByRole("region", { name: "Mis en avant" })).not.toBeInTheDocument();
     // Rien qui écrive : l'étoile, le Chat à allumer, « Inviter », l'ajout d'outil, le modèle et le départ sont absents ;

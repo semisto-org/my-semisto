@@ -13,7 +13,7 @@ import {
   type AccueilDuProjet as Donnees,
   type LigneApercu,
   type OutilAccueil,
-  type TachePourMoi,
+  type TodoForMe,
 } from "../../api/projectHome";
 import { lienDuDocument, lienDuDossier, lienNouveauDocument } from "../../api/projectDocument";
 import { lienDuLienCloud } from "../../api/projectCloudLink";
@@ -343,28 +343,30 @@ const VIDES: Record<string, string> = {
 // The mockup's cards (« Page projet ») for the four tools that carry more than a list: Messages, Tâches, Documents
 // and Rétrospective. The others keep the short preview. A rich card is not one big link (its rows are links of their
 // own): its title opens the tool, its rows open their item.
-const CARTES_RICHES = ["message_board", "todoset", "vault", "retrospective"];
+const RICH_CARD_KINDS = ["message_board", "todoset", "vault", "retrospective"];
 // Documents and the retrospective invitation take the whole row, as in the mockup.
-const PLEINE_LARGEUR = ["vault", "retrospective"];
+const FULL_WIDTH_KINDS = ["vault", "retrospective"];
+// A 29 px or 38 px button keeps its look but gets a hit area of at least 44 px (WCAG 2.5.5).
+const hitArea = "relative after:absolute after:inset-x-0 after:-inset-y-2 after:content-['']";
 
 function CarteOutil({ outil, projetId, premier, ecrire }: { outil: OutilAccueil; projetId: number; premier: boolean; ecrire: boolean }) {
   const cible = cibleOutil(outil, projetId, premier);
   const vide = VIDES[outil.kind];
-  const riche = CARTES_RICHES.includes(outil.kind) && outil.racine !== null;
-  const creer = ecrire && riche ? gesteDeCreation(outil, projetId, premier) : null;
-  const retro = riche && outil.kind === "retrospective";
+  const rich = RICH_CARD_KINDS.includes(outil.kind) && outil.racine !== null;
+  const create = ecrire && rich ? createGesture(outil, projetId, premier) : null;
+  const retro = rich && outil.kind === "retrospective";
   return (
     <li
-      className={`relative flex min-w-0 flex-col gap-2.5 rounded-carte p-6 ${retro ? "bg-tuile-pousse" : "bg-surface shadow-carte-douce"} ${PLEINE_LARGEUR.includes(outil.kind) ? "md:col-span-2" : ""}`}
+      className={`relative flex min-w-0 flex-col gap-2.5 rounded-carte p-6 ${retro ? "bg-tuile-pousse" : "bg-surface shadow-carte-douce"} ${FULL_WIDTH_KINDS.includes(outil.kind) ? "md:col-span-2" : ""}`}
     >
-      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+      <div className="flex min-h-11 flex-wrap items-center justify-between gap-x-3 gap-y-2">
         <h3 className="m-0 min-w-0 text-h3-carte font-black leading-snug text-encre [overflow-wrap:anywhere]">
-          <TitreOutil outil={outil} cible={cible} etire={!riche} />
+          <ToolTitle outil={outil} cible={cible} stretched={!rich} />
         </h3>
-        {creer && (
-          <Link to={creer.to} className={`${classesBouton("create", true)} relative`}>
+        {create && (
+          <Link to={create.to} className={`${classesBouton("create", true)} ${hitArea}`}>
             <ContenuBouton variante="create" enTete>
-              {creer.libelle}
+              {create.label}
             </ContenuBouton>
           </Link>
         )}
@@ -373,8 +375,8 @@ function CarteOutil({ outil, projetId, premier, ecrire }: { outil: OutilAccueil;
       {outil.description && (
         <p className={`m-0 line-clamp-2 text-sm [overflow-wrap:anywhere] ${retro ? "text-encre-douce" : "text-texte-discret"}`}>{outil.description}</p>
       )}
-      {riche ? (
-        <CorpsRiche outil={outil} projetId={projetId} premier={premier} ecrire={ecrire} vide={vide} />
+      {rich ? (
+        <RichCardBody outil={outil} projetId={projetId} premier={premier} ecrire={ecrire} vide={vide} />
       ) : outil.apercu.length > 0 ? (
         <ul className="m-0 flex list-none flex-col gap-1 p-0">
           {outil.apercu.map((l) => (
@@ -391,17 +393,17 @@ function CarteOutil({ outil, projetId, premier, ecrire }: { outil: OutilAccueil;
   );
 }
 
-function TitreOutil({ outil, cible, etire }: { outil: OutilAccueil; cible: Cible; etire: boolean }) {
-  const classe = etire ? lienEtire : lienTitre;
+function ToolTitle({ outil, cible, stretched }: { outil: OutilAccueil; cible: Cible; stretched: boolean }) {
+  const className = stretched ? lienEtire : titleLink;
   if ("aucune" in cible) return <span>{outil.name}</span>;
   if ("to" in cible)
     return (
-      <Link to={cible.to} className={classe}>
+      <Link to={cible.to} className={className}>
         {outil.name}
       </Link>
     );
   return (
-    <a href={cible.href} className={classe} {...(cible.externe ? { target: "_blank", rel: "noopener noreferrer" } : {})}>
+    <a href={cible.href} className={className} {...(cible.externe ? { target: "_blank", rel: "noopener noreferrer" } : {})}>
       {outil.name}
       {cible.externe && (
         <>
@@ -413,54 +415,56 @@ function TitreOutil({ outil, cible, etire }: { outil: OutilAccueil; cible: Cible
   );
 }
 
-const lienTitre = "text-encre no-underline hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-prune";
-const ligneLien =
-  "flex min-w-0 gap-3 rounded-[10px] py-3 text-encre no-underline hover:bg-canevas focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-prune";
+// The title of a rich card: a 44 px target, the height of its header row.
+const titleLink =
+  "inline-flex min-h-11 items-center text-encre no-underline hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-prune";
+const rowLink =
+  "flex min-h-11 min-w-0 gap-3 rounded-[10px] py-3 text-encre no-underline hover:bg-canevas focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-prune";
 
 // The one create gesture of a card header, toward the tool's own composer (only where its React screen exists).
-function gesteDeCreation(o: OutilAccueil, projetId: number, premier: boolean): { to: string; libelle: string } | null {
+function createGesture(o: OutilAccueil, projetId: number, premier: boolean): { to: string; label: string } | null {
   if (o.racine === null) return null;
   const base = `/projets/${projetId}`;
-  if (o.kind === "message_board") return { to: `${base}/messages/nouveau${premier ? "" : `?tableau=${o.racine}`}`, libelle: "Nouveau message" };
-  if (o.kind === "todoset" && premier) return { to: `${base}/taches`, libelle: "Nouvelle tâche" };
-  if (o.kind === "vault") return { to: lienNouveauDocument(projetId, o.racine), libelle: "Nouveau document" };
+  if (o.kind === "message_board") return { to: `${base}/messages/nouveau${premier ? "" : `?tableau=${o.racine}`}`, label: "Nouveau message" };
+  if (o.kind === "todoset" && premier) return { to: `${base}/taches`, label: "Nouvelle tâche" };
+  if (o.kind === "vault") return { to: lienNouveauDocument(projetId, o.racine), label: "Nouveau document" };
   return null;
 }
 
-function CorpsRiche({ outil, projetId, premier, ecrire, vide }: { outil: OutilAccueil; projetId: number; premier: boolean; ecrire: boolean; vide?: string }) {
-  if (outil.kind === "retrospective") return <InvitationRetro outil={outil} projetId={projetId} premier={premier} ecrire={ecrire} />;
-  const pourMoi = outil.kind === "todoset" ? (outil.for_me ?? []) : [];
-  if (outil.apercu.length === 0 && pourMoi.length === 0) return vide ? <p className="m-0 text-sm text-texte-discret">{vide}</p> : null;
-  if (outil.kind === "message_board") return <ApercuMessages lignes={outil.apercu} projetId={projetId} />;
-  if (outil.kind === "todoset") return <ApercuTaches lignes={outil.apercu} pourMoi={pourMoi} projetId={projetId} vide={vide} />;
-  return <ApercuDocuments lignes={outil.apercu} projetId={projetId} />;
+function RichCardBody({ outil, projetId, premier, ecrire, vide }: { outil: OutilAccueil; projetId: number; premier: boolean; ecrire: boolean; vide?: string }) {
+  if (outil.kind === "retrospective") return <RetroInvitation outil={outil} projetId={projetId} premier={premier} ecrire={ecrire} />;
+  const forMe = outil.kind === "todoset" ? (outil.for_me ?? []) : [];
+  if (outil.apercu.length === 0 && forMe.length === 0) return vide ? <p className="m-0 text-sm text-texte-discret">{vide}</p> : null;
+  if (outil.kind === "message_board") return <MessagesPreview rows={outil.apercu} projetId={projetId} />;
+  if (outil.kind === "todoset") return <TodosPreview rows={outil.apercu} forMe={forMe} projetId={projetId} vide={vide} />;
+  return <DocumentsPreview rows={outil.apercu} projetId={projetId} />;
 }
 
-function ApercuMessages({ lignes, projetId }: { lignes: LigneApercu[]; projetId: number }) {
+function MessagesPreview({ rows, projetId }: { rows: LigneApercu[]; projetId: number }) {
   return (
     <ul className="m-0 flex list-none flex-col divide-y divide-encre/10 p-0">
-      {lignes.map((l) => {
-        const auteur = l.author?.name ?? l.detail ?? null;
-        const commentaires = l.comments_count ?? 0;
+      {rows.map((l) => {
+        const author = l.author?.name ?? l.detail ?? null;
+        const comments = l.comments_count ?? 0;
         return (
           <li key={l.id}>
-            <Link to={`/projets/${projetId}/messages/${l.id}`} className={ligneLien}>
-              {auteur && <Avatar name={auteur} size={36} />}
+            <Link to={`/projets/${projetId}/messages/${l.id}`} className={rowLink}>
+              {author && <Avatar name={author} size={36} />}
               <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                 <span className="flex flex-wrap items-center gap-2 font-bold [overflow-wrap:anywhere]">
                   {l.title ?? "Sans titre"}
                   {l.read === false && <Chip tone="warning">nouveau</Chip>}
                 </span>
-                {(auteur || l.excerpt) && (
+                {(author || l.excerpt) && (
                   <span className="truncate text-sm text-texte-discret">
-                    {auteur && <span>{auteur}</span>}
-                    {auteur && l.excerpt && " · "}
+                    {author && <span>{author}</span>}
+                    {author && l.excerpt && " · "}
                     {l.excerpt}
                   </span>
                 )}
-                {commentaires > 0 && (
+                {comments > 0 && (
                   <span className="text-sm text-texte-discret">
-                    {commentaires} commentaire{commentaires > 1 ? "s" : ""}
+                    {comments} commentaire{comments > 1 ? "s" : ""}
                   </span>
                 )}
               </span>
@@ -472,35 +476,29 @@ function ApercuMessages({ lignes, projetId }: { lignes: LigneApercu[]; projetId:
   );
 }
 
-function ApercuTaches({ lignes, pourMoi, projetId, vide }: { lignes: LigneApercu[]; pourMoi: TachePourMoi[]; projetId: number; vide?: string }) {
-  const aujourdhui = jourDe(new Date());
+function TodosPreview({ rows, forMe, projetId, vide }: { rows: LigneApercu[]; forMe: TodoForMe[]; projetId: number; vide?: string }) {
+  const today = jourDe(new Date());
   return (
     <>
-      {lignes.length > 0 ? (
+      {rows.length > 0 ? (
         <ul className="m-0 flex list-none flex-col gap-1 p-0">
-          {lignes.map((l) => {
+          {rows.map((l) => {
             const total = l.total ?? 0;
-            const faites = l.faites ?? 0;
-            const part = total > 0 ? Math.round((faites / total) * 100) : 0;
+            const done = l.faites ?? 0;
+            const share = total > 0 ? Math.round((done / total) * 100) : 0;
             return (
               <li key={l.id}>
-                <Link to={`/projets/${projetId}/todolists/${l.id}`} className={`${ligneLien} flex-col gap-2 py-2`}>
+                {/* The link reads « Logistique, 6 sur 9 faites »: the « 6 / 9 » and the bar are only its picture. */}
+                <Link to={`/projets/${projetId}/todolists/${l.id}`} className={`${rowLink} flex-col gap-2 py-2`}>
                   <span className="flex min-w-0 items-baseline justify-between gap-3">
                     <span className="min-w-0 truncate font-bold">{l.title ?? "Sans titre"}</span>
+                    <span className="sr-only">{`, ${done} sur ${total} faite${done > 1 ? "s" : ""}`}</span>
                     <span className="flex-none text-sm text-texte-discret" aria-hidden="true">
-                      {faites} / {total}
+                      {done} / {total}
                     </span>
                   </span>
-                  <span
-                    role="progressbar"
-                    aria-label={l.title ?? "Sans titre"}
-                    aria-valuemin={0}
-                    aria-valuemax={total}
-                    aria-valuenow={faites}
-                    aria-valuetext={`${faites} faite${faites > 1 ? "s" : ""} sur ${total}`}
-                    className="block h-2 overflow-hidden rounded-full bg-tuile-lavande"
-                  >
-                    <span className="block h-full rounded-full bg-prune" style={{ width: `${part}%` }} />
+                  <span aria-hidden="true" data-testid="todolist-progress" className="block h-2 overflow-hidden rounded-full bg-tuile-lavande">
+                    <span className="block h-full rounded-full bg-prune" style={{ width: `${share}%` }} />
                   </span>
                 </Link>
               </li>
@@ -510,21 +508,21 @@ function ApercuTaches({ lignes, pourMoi, projetId, vide }: { lignes: LigneApercu
       ) : (
         vide && <p className="m-0 text-sm text-texte-discret">{vide}</p>
       )}
-      {pourMoi.length > 0 && (
+      {forMe.length > 0 && (
         <section aria-label="Pour toi" className="mt-1 border-t border-encre/10 pt-3">
           <p className="m-0 text-sm font-bold text-texte-discret" aria-hidden="true">
             Pour toi
           </p>
           <ul className="m-0 flex list-none flex-col p-0">
-            {pourMoi.map((t) => {
-              const quand = t.due_on ? echeancePourMoi(t.due_on, aujourdhui) : null;
+            {forMe.map((t) => {
+              const due = t.due_on ? dueState(t.due_on, today) : null;
               return (
                 <li key={t.id}>
-                  <Link to={`/projets/${projetId}/todos/${t.id}`} className={`${ligneLien} py-2`}>
+                  <Link to={`/projets/${projetId}/todos/${t.id}`} className={rowLink}>
                     <span aria-hidden="true" className="mt-0.5 h-5 w-5 flex-none rounded-md border-2 border-filet-champ" />
                     <span className="flex min-w-0 flex-1 flex-col">
                       <span className="[overflow-wrap:anywhere]">{t.title ?? "Sans titre"}</span>
-                      {quand && <span className={`text-sm ${quand.retard ? "font-bold text-alerte" : "text-texte-discret"}`}>{quand.texte}</span>}
+                      {due && <span className={`text-sm ${due.overdue ? "font-bold text-alerte" : "text-texte-discret"}`}>{due.text}</span>}
                     </span>
                   </Link>
                 </li>
@@ -538,56 +536,56 @@ function ApercuTaches({ lignes, pourMoi, projetId, vide }: { lignes: LigneApercu
 }
 
 // « En retard d'un jour », « Pour aujourd'hui », « Pour demain », « Pour le lundi 21 décembre ».
-function echeancePourMoi(dueOn: string, aujourdhui: string): { texte: string; retard: boolean } {
-  const ecart = ecartEnJours(dueOn, aujourdhui);
-  if (ecart === -1) return { texte: "En retard d'un jour", retard: true };
-  if (ecart < 0) return { texte: `En retard de ${-ecart} jours`, retard: true };
-  if (ecart === 0) return { texte: "Pour aujourd'hui", retard: false };
-  if (ecart === 1) return { texte: "Pour demain", retard: false };
-  return { texte: `Pour le ${dateLongue(dueOn).toLowerCase()}`, retard: false };
+function dueState(dueOn: string, today: string): { text: string; overdue: boolean } {
+  const gap = ecartEnJours(dueOn, today);
+  if (gap === -1) return { text: "En retard d'un jour", overdue: true };
+  if (gap < 0) return { text: `En retard de ${-gap} jours`, overdue: true };
+  if (gap === 0) return { text: "Pour aujourd'hui", overdue: false };
+  if (gap === 1) return { text: "Pour demain", overdue: false };
+  return { text: `Pour le ${dateLongue(dueOn).toLowerCase()}`, overdue: false };
 }
 
 // The pastel tiles in DESIGN order (lavande, blé, rose, pousse), one after the other, as the mockup's `.tile` rule.
-const TUILES = ["bg-tuile-lavande", "bg-tuile-ble", "bg-tuile-rose", "bg-tuile-pousse"] as const;
+const TILE_BACKGROUNDS = ["bg-tuile-lavande", "bg-tuile-ble", "bg-tuile-rose", "bg-tuile-pousse"] as const;
 
-function natureDuDocument(l: LigneApercu): string {
+function documentKindLabel(l: LigneApercu): string {
   if (l.type === "Vault") return "Dossier";
   if (l.type === "CloudLink") return "Lien";
   if (l.type === "Upload") return l.file_kind === "pdf" ? "PDF" : l.file_kind === "image" ? "Photo" : "Fichier";
   return "Document";
 }
 
-function lienDeLElement(l: LigneApercu, projetId: number): string {
+function documentPath(l: LigneApercu, projetId: number): string {
   if (l.type === "Vault") return lienDuDossier(projetId, l.id);
   if (l.type === "Upload") return lienDuFichier(projetId, l.id);
   if (l.type === "CloudLink") return lienDuLienCloud(projetId, l.id);
   return lienDuDocument(projetId, l.id);
 }
 
-function ligneDuDocument(l: LigneApercu): string | null {
+function documentSubtitle(l: LigneApercu): string | null {
   if (l.type === "Vault") {
     const n = l.items_count ?? 0;
     return n === 0 ? "Dossier vide" : `${n} fichier${n > 1 ? "s" : ""}`;
   }
   if (!l.updated_at) return null;
-  const quand = ilYa(l.updated_at);
-  return l.edited_by ? `Modifié ${quand} par ${l.edited_by}` : quand.charAt(0).toUpperCase() + quand.slice(1);
+  const when = ilYa(l.updated_at);
+  return l.edited_by ? `Modifié ${when} par ${l.edited_by}` : when.charAt(0).toUpperCase() + when.slice(1);
 }
 
-function ApercuDocuments({ lignes, projetId }: { lignes: LigneApercu[]; projetId: number }) {
+function DocumentsPreview({ rows, projetId }: { rows: LigneApercu[]; projetId: number }) {
   return (
     <ul className="m-0 grid list-none grid-cols-[repeat(auto-fill,minmax(180px,1fr))] gap-3.5 p-0">
-      {lignes.map((l, i) => {
-        const sousTitre = ligneDuDocument(l);
+      {rows.map((l, i) => {
+        const subtitle = documentSubtitle(l);
         return (
           <li key={l.id} className="min-w-0">
             <Link
-              to={lienDeLElement(l, projetId)}
-              className={`flex h-full flex-col gap-1.5 rounded-carte p-4 text-encre no-underline hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-prune ${TUILES[i % TUILES.length]}`}
+              to={documentPath(l, projetId)}
+              className={`flex h-full flex-col gap-1.5 rounded-carte p-4 text-encre no-underline hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-prune ${TILE_BACKGROUNDS[i % TILE_BACKGROUNDS.length]}`}
             >
-              <span className="text-sur-titre font-black uppercase tracking-[0.12em] text-encre-douce">{natureDuDocument(l)}</span>
+              <span className="text-sur-titre font-black uppercase tracking-[0.12em] text-encre-douce">{documentKindLabel(l)}</span>
               <span className="font-bold [overflow-wrap:anywhere]">{l.title ?? "Sans titre"}</span>
-              {sousTitre && <span className="text-sm text-encre-douce">{sousTitre}</span>}
+              {subtitle && <span className="text-sm text-encre-douce">{subtitle}</span>}
             </Link>
           </li>
         );
@@ -596,14 +594,14 @@ function ApercuDocuments({ lignes, projetId }: { lignes: LigneApercu[]; projetId
   );
 }
 
-function InvitationRetro({ outil, projetId, premier, ecrire }: { outil: OutilAccueil; projetId: number; premier: boolean; ecrire: boolean }) {
+function RetroInvitation({ outil, projetId, premier, ecrire }: { outil: OutilAccueil; projetId: number; premier: boolean; ecrire: boolean }) {
   return (
     <div className="flex flex-wrap items-center justify-between gap-4">
       <p className="m-0 max-w-xl flex-[1_1_320px] text-base text-encre-douce">
         Prépare la rétrospective du projet : ce qui a marché, ce qu'on garde, ce qu'on change.
       </p>
       {ecrire && (
-        <Link to={retrosPath(projetId, premier ? null : outil.racine, "/new")} className={classesBouton("primary")}>
+        <Link to={retrosPath(projetId, premier ? null : outil.racine, "/new")} className={`${classesBouton("primary")} ${hitArea}`}>
           <ContenuBouton variante="primary">Préparer la rétrospective</ContenuBouton>
         </Link>
       )}
