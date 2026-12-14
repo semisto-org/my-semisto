@@ -213,7 +213,7 @@ function Ligne({ line, compact = false }: { line: CalculLine; compact?: boolean 
       </span>
       <span className={`min-w-0 ${compact ? "truncate" : "break-words"}`}>
         {line.url && !compact ? (
-          <Lien url={line.url} className={`inline-flex min-h-11 items-center text-encre underline decoration-filet-champ underline-offset-2 hover:text-encre ${focus}`}>
+          <Lien url={line.url} className={`inline-flex min-h-11 items-center text-encre underline decoration-filet-champ underline-offset-2 hover:text-prune hover:decoration-prune ${focus}`}>
             {line.label}
           </Lien>
         ) : (
