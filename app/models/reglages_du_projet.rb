@@ -7,9 +7,9 @@
 # du projet »), lue par le contrôleur avant de rendre quoi que ce soit.
 #
 # - le nom et la description (le HTML source que l'éditeur reprend, fichiers
-#   joints compris ; une description que l'éditeur ne sait pas relire, un
-#   tableau par exemple, ne s'édite pas ici : elle se lit, assainie, avec le
-#   lien vers la v1) ;
+#   joints compris, et les vidéos ou cadres intégrés gardés intacts en jetons
+#   (`BlocsGardes`) ; une description que l'éditeur ne sait pas relire, une image
+#   d'adresse relative par exemple, ne s'édite pas ici : elle se lit, assainie) ;
 # - l'accès (`invite_only` / `all_access`) ;
 # - les outils : les onglets de la v1 (`Project#settings_tools`), chacun
 #   affiché ou masqué ;
@@ -120,8 +120,8 @@ class ReglagesDuProjet
   end
 
   # La description passe par l'éditeur de l'écran seulement s'il sait la
-  # relire, fichiers joints compris (`EditeurRiche`) ; sinon elle se modifie
-  # dans l'ancienne version.
+  # relire, fichiers joints et blocs gardés compris (`EditeurRiche`) ; sinon
+  # elle reste en lecture seule.
   def description_editable? = EditeurRiche.relisible_avec_pieces?(projet.description)
 
   def source_html_avec_pieces(rich_text) = CorpsRicheAvecPieces.source_html(rich_text)

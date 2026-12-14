@@ -168,10 +168,11 @@ function Formulaire({ page }: { page: PageSeance }) {
   const [animateurs, setAnimateurs] = useState(c.animateurs);
   const hebergement = useRef(c.hebergement);
   const repas = useRef(c.repas);
-  const hebergementEditable = useMemo(() => notesEditables(c.hebergement), [c.hebergement]);
-  const repasEditable = useMemo(() => notesEditables(c.repas), [c.repas]);
-  // Un texte que l'éditeur ne garde pas se modifie dans la page v1 de la séance, en UN saut (pas par le composer React).
-  const plusOptions = hebergementEditable && repasEditable ? page.liens.plus_options : (page.liens.ancienne ?? page.liens.plus_options);
+  // Le serveur dit si l'éditeur sait relire le texte (vidéos, cadres intégrés et pièces jointes sont gardés intacts) ;
+  // sans son avis, l'écran en juge d'après le texte.
+  const hebergementEditable = useMemo(() => c.hebergement_editable ?? notesEditables(c.hebergement), [c.hebergement, c.hebergement_editable]);
+  const repasEditable = useMemo(() => c.repas_editable ?? notesEditables(c.repas), [c.repas, c.repas_editable]);
+  const plusOptions = page.liens.plus_options;
   const [portee, setPortee] = useState<Portee>(page.regle ? "all" : "this");
   const [erreurs, setErreurs] = useState<{ titre?: string; debut?: string }>({});
   const [refus, setRefus] = useState<string | null>(null);
@@ -338,8 +339,8 @@ function Formulaire({ page }: { page: PageSeance }) {
           <input value={pointRdv} onChange={(e) => setPointRdv(e.target.value)} placeholder="ex. 8h30 au parking de la ferme" className={champ} />
         </label>
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-          <Riche id={`${ident}-hebergement`} libelle="Hébergement" initial={c.hebergement} editable={hebergementEditable} plusOptions={plusOptions} onChange={(h) => (hebergement.current = h)} />
-          <Riche id={`${ident}-repas`} libelle="Repas" initial={c.repas} editable={repasEditable} plusOptions={plusOptions} onChange={(h) => (repas.current = h)} />
+          <Riche id={`${ident}-hebergement`} libelle="Hébergement" initial={c.hebergement} editable={hebergementEditable} avance onChange={(h) => (hebergement.current = h)} />
+          <Riche id={`${ident}-repas`} libelle="Repas" initial={c.repas} editable={repasEditable} avance onChange={(h) => (repas.current = h)} />
         </div>
         <div className={etiquette}>
           <label htmlFor={`${ident}-a-emporter`}>À emporter</label>
@@ -405,9 +406,10 @@ function Formulaire({ page }: { page: PageSeance }) {
   );
 }
 
-// L'hébergement et les repas sont du texte riche. L'éditeur ne garde ni pièce
-// jointe, ni image, ni tableau : un texte qui en porte se lit ici et se modifie
-// dans le composer de l'agenda, sans repartir dans l'enregistrement.
+// L'hébergement et les repas sont du texte riche. Sur l'écran d'une séance, l'éditeur garde les
+// pièces jointes, les tableaux et, intacts, les vidéos et cadres intégrés (`avance`). Un texte
+// qu'il ne sait vraiment pas relire se lit ici, sans repartir dans l'enregistrement ; l'écran
+// d'un événement, lui, renvoie encore vers le Calendrier (`plusOptions`).
 export function Riche({
   id,
   libelle,
@@ -415,12 +417,15 @@ export function Riche({
   editable,
   plusOptions,
   onChange,
+  avance = false,
 }: {
   id: string;
   libelle: string;
   initial: string;
   editable: boolean;
-  plusOptions: string;
+  // Un texte non relisible se modifie là, s'il y a un lieu où le faire (l'écran d'un événement).
+  plusOptions?: string;
+  avance?: boolean;
   onChange: (html: string) => void;
 }) {
   return (
@@ -430,7 +435,7 @@ export function Riche({
       </span>
       {editable ? (
         <div className="rounded-lg border border-filet-champ bg-white">
-          <EditeurRiche id={id} label={libelle} labelledBy={`${id}-libelle`} initial={initial} onChange={onChange} />
+          <EditeurRiche id={id} label={libelle} labelledBy={`${id}-libelle`} initial={initial} avance={avance} onChange={onChange} />
         </div>
       ) : (
         <>
@@ -440,12 +445,16 @@ export function Riche({
             className="break-words rounded-lg border border-encre/10 bg-fond-vide/60 px-3 py-2 text-[15px] text-encre"
             dangerouslySetInnerHTML={{ __html: assainir(initial) }}
           />
-          <p className={aide}>
-            Ce texte porte des pièces jointes, des images ou des tableaux que cet écran ne sait pas encore garder.{" "}
-            <Lien url={plusOptions} className={lien}>
-              Le modifier dans le Calendrier
-            </Lien>
-          </p>
+          {plusOptions ? (
+            <p className={aide}>
+              Ce texte porte des pièces jointes, des images ou des tableaux que cet écran ne sait pas encore garder.{" "}
+              <Lien url={plusOptions} className={lien}>
+                Le modifier dans le Calendrier
+              </Lien>
+            </p>
+          ) : (
+            <p className={aide}>Ce texte porte un élément que cet écran ne sait pas garder : il reste tel quel.</p>
+          )}
         </>
       )}
     </div>

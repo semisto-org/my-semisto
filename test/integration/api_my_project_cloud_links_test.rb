@@ -279,13 +279,21 @@ class ApiMyProjectCloudLinksTest < ActionDispatch::IntegrationTest
     assert_equal 1, l.recordable.reload.notes.body.attachments.size
   end
 
-  test "des notes avec une vidéo brute restent à lecture seule : 422 notes_not_editable" do
+  test "des notes avec une vidéo brute s'éditent : la vidéo ressort intacte, une balise brute du client est retirée" do
     p = projet("Verger")
     l = lien(p, "https://exemple.org/plan", notes: "<p>Avant</p>")
     ActionText::RichText.where(record: l.recordable).update_all(body: %(<p>Avant</p><video src="https://exemple.org/v.mp4"></video>))
-    assert_equal false, lire(p, l).dig("edit", "notes_editable")
-    patch "#{base(p)}/#{l.id}", params: { notes: "<p>Écrasé</p>" }, headers: ORIGINE, as: :json
-    assert_response :unprocessable_content
-    assert_equal "notes_not_editable", erreur
+    edit = lire(p, l)["edit"]
+    assert_equal true, edit["notes_editable"]
+    assert_includes edit["notes_source_html"], "<bloc-garde"
+    assert_not_includes edit["notes_source_html"], "<video"
+    patch "#{base(p)}/#{l.id}", params: { notes: edit["notes_source_html"].sub("Avant", "Après") }, headers: ORIGINE, as: :json
+    assert_response :success
+    assert_includes l.recordable.reload.notes.body.to_html, "Après"
+    assert_includes l.recordable.notes.body.to_html, %(<video src="https://exemple.org/v.mp4"></video>)
+    patch "#{base(p)}/#{l.id}", params: { notes: %(<p>Neuf</p><iframe src="https://exemple.org/c"></iframe>) }, headers: ORIGINE, as: :json
+    assert_response :success
+    assert_no_match(/<iframe|<video/, l.recordable.reload.notes.body.to_html)
   end
+end
 end

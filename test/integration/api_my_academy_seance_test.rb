@@ -53,7 +53,7 @@ class ApiMyAcademySeanceTest < ActionDispatch::IntegrationTest
       assert_nil s["annulation"]
       assert_equal "/app/academy/sessions/#{@liste.id}/apercu", s["retour"]
       assert_equal "/app/events/new?target_project_id=#{@session.id}", s.dig("liens", "plus_options")
-      assert_nil s.dig("liens", "ancienne")
+      assert_not s["liens"].key?("ancienne"), "plus de détour par la page v1"
       assert_equal "Taille d'hiver", s.dig("entete", "session", "nom")
     end
   end
@@ -78,7 +78,45 @@ class ApiMyAcademySeanceTest < ActionDispatch::IntegrationTest
     assert_equal({ "annulee" => false, "motif" => nil, "possible" => true, "retablir" => false }, s["annulation"])
     assert_equal [ false, false ], s.values_at("serie", "regle")
     assert_equal [ "/app/events/#{rec.id}/edit", "/app/events/#{rec.id}" ], s["liens"].values_at("plus_options", "fiche")
-    assert_equal "/schedule_entries/#{rec.id}/edit?ancienne=1", s.dig("liens", "ancienne"), "un saut direct vers la page v1 pour un texte que l'éditeur React ne garde pas"
+    assert_not s["liens"].key?("ancienne"), "plus de détour par la page v1"
+    assert_equal [ true, true ], s["champs"].values_at("hebergement_editable", "repas_editable")
+  end
+
+  test "un hébergement et des repas avec une vidéo ou un cadre intégré s'éditent : bloc gardé intact, balise brute du client retirée" do
+    video = %(<video src="https://exemple.org/v.mp4"></video>)
+    cadre = %(<iframe src="https://exemple.org/carte"></iframe>)
+    rec = seance!("Jour 1", Time.zone.local(2027, 3, 15, 9, 0))
+    rec.recordable.update!(accommodation_info: "<p>Gîte</p>", meals_info: "<p>Buffet</p>")
+    ActionText::RichText.where(record: rec.recordable, name: "accommodation_info").update_all(body: %(<p>Gîte</p>#{video}))
+    ActionText::RichText.where(record: rec.recordable, name: "meals_info").update_all(body: %(<p>Buffet</p>#{cadre}))
+
+    champs = lire(rec.id)["champs"]
+    assert_equal [ true, true ], champs.values_at("hebergement_editable", "repas_editable")
+    assert_includes champs["hebergement"], "<bloc-garde"
+    assert_not_includes champs["hebergement"], "<video"
+    assert_includes champs["repas"], %(genre="cadre")
+    assert_not_includes champs["repas"], "<iframe"
+
+    patch "/api/v1/recordings/#{rec.id}/schedule_entry", headers: ORIGINE, as: :json,
+          params: { schedule_entry: { accommodation_info: champs["hebergement"].sub("Gîte", "Gîte revu"), meals_info: %(<p>Neuf</p>#{cadre}) } }
+    assert_response :success
+    entree = rec.recordable.reload
+    assert_includes entree.accommodation_info.body.to_html, "Gîte revu"
+    assert_includes entree.accommodation_info.body.to_html, video, "la vidéo stockée revient telle quelle"
+    assert_no_match(/<iframe/, entree.meals_info.body.to_html, "un cadre brut du client n'est jamais écrit")
+    assert_includes entree.meals_info.body.to_html, "Neuf"
+  end
+
+  test "un hébergement que l'éditeur ne sait pas relire reste en lecture : 422 accommodation_info_not_editable" do
+    rec = seance!("Jour 1", Time.zone.local(2027, 3, 15, 9, 0))
+    rec.recordable.update!(accommodation_info: "<p>Avant</p>")
+    ActionText::RichText.where(record: rec.recordable, name: "accommodation_info").update_all(body: %(<p>Avant</p><img src="pomme.png">))
+    assert_equal false, lire(rec.id).dig("champs", "hebergement_editable")
+
+    patch "/api/v1/recordings/#{rec.id}/schedule_entry", headers: ORIGINE, as: :json, params: { schedule_entry: { accommodation_info: "<p>Écrasé</p>" } }
+    assert_response :unprocessable_content
+    assert_equal "accommodation_info_not_editable", JSON.parse(response.body).dig("error", "code")
+    assert_includes rec.recordable.reload.accommodation_info.body.to_html, "pomme.png"
   end
 
   test "la règle d'une série ne s'annule pas ; la portée s'offre" do

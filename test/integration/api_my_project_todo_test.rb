@@ -123,7 +123,7 @@ class ApiMyProjectTodoTest < ActionDispatch::IntegrationTest
     assert_equal series.id, occ.dig("todo", "recurrence", "series", "id")
   end
 
-  test "notes with an attachment are editable in the app: source described, attachment kept on save; a raw video stays read-only" do
+  test "notes with an attachment are editable in the app: source described, attachment kept on save; a raw video is kept intact" do
     t = todo(@list, "Plan")
     blob = ActiveStorage::Blob.create_and_upload!(io: file_fixture("avatar.png").open, filename: "plan.png", content_type: "image/png")
     backstage { t.recordable.update!(notes: %(<p>Le plan</p><action-text-attachment sgid="#{blob.attachable_sgid}"></action-text-attachment>)) }
@@ -145,14 +145,18 @@ class ApiMyProjectTodoTest < ActionDispatch::IntegrationTest
     backstage { v.recordable.update!(notes: "<p>Avant</p>") }
     ActionText::RichText.where(record: v.recordable, name: "notes").update_all(body: %(<p>Avant</p><video src="https://exemple.org/v.mp4"></video>))
     page = read(v)["todo"]
-    assert_not page["notes_editable"]
-    assert_nil page["notes_source_html"]
-    write(:patch, "/api/v1/todos/#{v.id}", { notes: "<p>Écrasé</p>" })
-    assert_response :unprocessable_content
-    assert_equal "notes_not_editable", JSON.parse(response.body).dig("error", "code")
-    assert_includes v.recordable.reload.notes.to_s, "video"
+    assert page["notes_editable"], "a raw video is kept intact by the editor"
+    assert_includes page["notes_source_html"], "<bloc-garde"
+    assert_not_includes page["notes_source_html"], "<video"
+    write(:patch, "/api/v1/todos/#{v.id}", { notes: page["notes_source_html"].sub("Avant", "Après") })
+    assert_response :success
+    assert_includes v.recordable.reload.notes.body.to_html, "Après"
+    assert_includes v.recordable.notes.body.to_html, %(<video src="https://exemple.org/v.mp4"></video>)
+    write(:patch, "/api/v1/todos/#{v.id}", { notes: %(<p>Neuf</p><iframe src="https://exemple.org/c"></iframe>) })
+    assert_response :success
+    assert_no_match(/<iframe|<video/, v.recordable.reload.notes.body.to_html, "a raw block from the client is never written")
     write(:patch, "/api/v1/todos/#{v.id}", { title: "Vidéo bis" })
-    assert_response :success, "without the notes field the rest still saves"
+    assert_response :success
   end
 
   test "« Tâche prioritaire » : offerte à qui écrit sur une tâche ni cochée ni série, avec l'état de la personne" do

@@ -94,6 +94,19 @@ module Api
       # entiers (`starts_at`, `ends_at`) : il n'y a rien à recoller.
       def combine_date_time!(*) = nil
 
+      # L'hébergement et les repas passent par l'éditeur riche de l'écran : les pièces
+      # et les blocs gardés (vidéo, cadre intégré…) du texte actuel reviennent tels quels,
+      # rien d'autre ne s'attache (`CorpsRicheAvecPieces.resoudre`). Un texte que
+      # l'éditeur ne sait pas relire reste en lecture seule pour l'écran.
+      def logistique_riche(entry, champ, html)
+        actuel = entry.public_send(champ)
+        code = champ == :accommodation_info ? "accommodation_info_not_editable" : "meals_info_not_editable"
+        exiger_corps_relisible!(code, champ.to_s, true, actuel) if entry.persisted?
+        return html if html.blank?
+
+        CorpsRicheAvecPieces.resoudre(html.to_s, user: Current.user, hub: Current.hub, existants: CorpsRicheAvecPieces.sgids_de(actuel))
+      end
+
       def organizers_only = render_error("organizers_only", :forbidden)
       def meeting_running = render_error("meeting_running", :unprocessable_content)
       def not_a_meeting = render_error("not_a_meeting", :unprocessable_content)

@@ -2,7 +2,7 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { createRef } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { EditeurRiche, type EditeurHandle } from "./EditeurRiche";
-import { assainir, corpsGardable } from "./riche";
+import { assainir, corpsGardable, corpsVide } from "./riche";
 
 // L'éditeur garde TOUT le contenu ActionText de la v1 : une pièce jointe de toute
 // nature (fichier, image, note vocale, fichier introuvable, filet horizontal, image
@@ -132,5 +132,53 @@ describe("corpsGardable : le repli quand le serveur ne dit rien", () => {
     expect(corpsGardable(`<p>x</p><img src="pomme.png">`)).toBe(false);
     expect(corpsGardable(`<p>x</p><img src="data:image/png;base64,AAAA">`)).toBe(false);
     expect(corpsGardable(`<p>x</p><img src="https://exemple.org/a.png">`)).toBe(true);
+  });
+});
+
+// Une vidéo, un cadre intégré ou un bloc dépliable traversent l'éditeur comme un bloc
+// atomique : le serveur ne rend à l'éditeur qu'un jeton opaque (`BlocsGardes`), qui ressort tel quel.
+describe("blocs gardés : vidéo, cadre intégré, bloc dépliable", () => {
+  const CLE = `bloc:${"d".repeat(64)}`;
+  const VIDEO = `<bloc-garde cle="${CLE}" genre="video"></bloc-garde>`;
+  const CADRE = `<bloc-garde cle="bloc:${"e".repeat(64)}" genre="cadre"></bloc-garde>`;
+  const jetons = (html: string) => [...new DOMParser().parseFromString(html, "text/html").querySelectorAll("bloc-garde")];
+
+  it("s'affiche comme un bloc non éditable, étiqueté, sans lecteur ni cadre actif", () => {
+    const { zone } = monter(`<p>Avant</p>${VIDEO}${CADRE}`);
+    const video = screen.getByRole("group", { name: "Vidéo, conservé tel quel" });
+    expect(video).toHaveAttribute("contenteditable", "false");
+    expect(screen.getByRole("group", { name: "Cadre intégré, conservé tel quel" })).toBeInTheDocument();
+    expect(zone.querySelector("iframe, video, audio, object, embed")).toBeNull();
+    expect(screen.getByRole("button", { name: "Retirer : Vidéo" })).toBeInTheDocument();
+  });
+
+  it("ressort tel quel après l'édition d'un mot, sans la parure", () => {
+    const { ref, zone, onChange } = monter(`<p>Avant</p>${VIDEO}`);
+    zone.querySelector("p")!.firstChild!.textContent = "Après";
+    fireEvent.input(zone);
+    const html = onChange.mock.calls.at(-1)![0] as string;
+    expect(html).toContain("Après");
+    expect(jetons(html)).toHaveLength(1);
+    expect(attributs(jetons(html)[0]!)).toEqual({ cle: CLE, genre: "video" });
+    expect(ref.current!.html()).toBe(html);
+  });
+
+  it("se retire d'un coup, au bouton, et le focus revient à l'éditeur", () => {
+    const { zone, onChange } = monter(`<p>Avant</p>${VIDEO}${CADRE}`);
+    fireEvent.click(screen.getByRole("button", { name: "Retirer : Vidéo" }));
+    const html = onChange.mock.calls.at(-1)![0] as string;
+    expect(jetons(html).map((j) => j.getAttribute("genre"))).toEqual(["cadre"]);
+    expect(zone).toHaveFocus();
+  });
+
+  it("un jeton mal formé ou un genre inconnu est écarté, et une balise refusée brute n'est jamais recréée", () => {
+    expect(assainir(`<bloc-garde cle="n'importe quoi" genre="video"></bloc-garde>`)).toBe("");
+    expect(assainir(`<bloc-garde cle="${CLE}" genre="script"></bloc-garde>`)).toBe("");
+    expect(assainir(`<p>x</p><iframe src="https://exemple.org"></iframe><video src="https://exemple.org/v.mp4"></video>`)).toBe("<p>x</p>");
+    expect(assainir(`<bloc-garde cle="${CLE}" genre="video" onclick="x()">texte</bloc-garde>`)).toBe(VIDEO);
+  });
+
+  it("un corps qui ne porte qu'un bloc gardé n'est pas vide", () => {
+    expect(corpsVide(VIDEO)).toBe(false);
   });
 });

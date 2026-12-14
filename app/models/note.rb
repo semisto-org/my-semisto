@@ -75,7 +75,10 @@ class Note < ApplicationRecord
     fragment = Nokogiri::HTML5.fragment(contenu.to_html.to_s)
     return false if CorpsRicheAvecPieces.piece_perdue?(fragment)
 
-    fragment.css("*").reject { _1.name == ActionText::Attachment.tag_name }.all? { |element| editor_keeps?(element) }
+    # Un bloc gardé intact (`BlocsGardes` : vidéo, cadre intégré…) et ce qu'il contient
+    # reviennent tels que stockés : l'éditeur n'y touche pas.
+    fragment.css("*").reject { _1.name == ActionText::Attachment.tag_name || EditeurRiche::REFUSEES.include?(_1.name) || BlocsGardes.dans_un_bloc?(_1) }
+            .all? { |element| editor_keeps?(element) }
   end
 
   def display_title

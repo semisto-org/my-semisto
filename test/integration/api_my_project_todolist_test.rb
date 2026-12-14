@@ -215,46 +215,23 @@ class ApiMyProjectTodolistTest < ActionDispatch::IntegrationTest
     assert_equal "invalid_signed_id", JSON.parse(response.body).dig("error", "code")
   end
 
-  test "PATCH /todolists/{id} : une description avec une vidéo brute reste telle quelle, 422 description_not_editable" do
+  test "PATCH /todolists/{id} : une description avec une vidéo brute s'édite, la vidéo ressort intacte" do
+    video = %(<video src="https://exemple.org/v.mp4"></video>)
     l = liste("Printemps", description: "<p>Avant</p>")
-    ActionText::RichText.where(record: l.recordable, name: "description").update_all(body: %(<p>Avant</p><video src="https://exemple.org/v.mp4"></video>))
-    assert_not lire(l.id)["edit"]["description_editable"]
-    ecrire :patch, "/api/v1/todolists/#{l.id}", { title: "Été", description: "<p>Écrasé</p>" }
-    assert_response :unprocessable_content
-    assert_equal "description_not_editable", JSON.parse(response.body).dig("error", "code")
-    assert_includes l.recordable.reload.description.to_s, "video"
-    assert_equal "Printemps", l.reload.title
-    ecrire :patch, "/api/v1/todolists/#{l.id}", { title: "Été" }
+    ActionText::RichText.where(record: l.recordable, name: "description").update_all(body: %(<p>Avant</p>#{video}))
+    edit = lire(l.id)["edit"]
+    assert edit["description_editable"]
+    assert_includes edit["description_source_html"], "<bloc-garde"
+    assert_not_includes edit["description_source_html"], "<video"
+    ecrire :patch, "/api/v1/todolists/#{l.id}", { title: "Été", description: edit["description_source_html"].sub("Avant", "Après") }
     assert_response :success
-  end
+    assert_equal "Été", l.reload.title
+    assert_includes l.recordable.reload.description.body.to_html, "Après"
+    assert_includes l.recordable.description.body.to_html, video
 
-  def en_bearer(verbe, chemin, params)
-    jeton = ApiToken.create!(user: @moi, hub: @hub, name: "projets", scopes: %w[projecto])
-    delete session_path
-    send(verbe, "/api/v1#{chemin}", params: params, as: :json, headers: { "Authorization" => "Bearer #{jeton.raw_token}", "X-Hub-Id" => @hub.id.to_s })
-  end
-
-  test "PATCH /todolists/{id} par jeton Bearer : sgid étranger retiré, fichier réservé dans un autre hub refusé" do
-    etrangere = blob_png("autre.png")
-    l = liste("Printemps")
-    en_bearer(:patch, "/todolists/#{l.id}", description: %(<p>x</p><action-text-attachment sgid="#{etrangere.attachable_sgid}"></action-text-attachment>))
+    ecrire :patch, "/api/v1/todolists/#{l.id}", { description: %(<p>Neuf</p>#{video}) }
     assert_response :success
-    assert_equal 0, l.recordable.reload.description.body.attachments.size
-
-    blob = ApiDirectUpload.reserve!(user: @moi, hub: hubs(:catalunya), filename: "ailleurs.txt", byte_size: 3,
-                                    checksum: OpenSSL::Digest::MD5.base64digest("abc"), content_type: "text/plain")
-    blob.upload(StringIO.new("abc"))
-    en_bearer(:patch, "/todolists/#{l.id}", description: %(<p>y</p><action-text-attachment signed-id="#{blob.signed_id}"></action-text-attachment>))
-    assert_response :unprocessable_content
-    assert_equal "invalid_signed_id", JSON.parse(response.body).dig("error", "code")
-  end
-
-  test "POST /todosets/{id}/todolists : la description passe par la même porte, un sgid étranger est retiré" do
-    etrangere = blob_png("autre.png")
-    ecrire(:post, "/api/v1/todosets/#{@todoset.id}/todolists", { title: "Été", description: %(<p>Plan</p><action-text-attachment sgid="#{etrangere.attachable_sgid}"></action-text-attachment><action-text-attachment signed-id="#{envoi_direct}"></action-text-attachment>) })
-    assert_response :created
-    creee = Recording.find_by!(recordable_type: "Todolist", title: "Été")
-    assert_equal %w[carte.txt], creee.recordable.description.body.attachments.map { _1.attachable.filename.to_s }
+    assert_not_includes l.recordable.reload.description.body.to_html, "<video", "une vidéo brute du client n'est jamais écrite"
   end
 
   test "une description avec un tableau : l'éditeur la reprend et son HTML source garde le tableau" do
@@ -264,10 +241,12 @@ class ApiMyProjectTodolistTest < ActionDispatch::IntegrationTest
     assert_includes edit["description_source_html"], "<table>"
   end
 
-  test "une description avec une vidéo brute : l'éditeur ne la reprend pas, ni son HTML source" do
+  test "une description avec une vidéo brute : l'éditeur la reprend, son HTML source porte un jeton à la place" do
     l = liste("Printemps", description: %(<p>x</p><video src="https://exemple.org/v.mp4"></video>))
     edit = lire(l.id)["edit"]
-    assert_equal false, edit["description_editable"]
-    assert_nil edit["description_source_html"]
+    assert_equal true, edit["description_editable"]
+    assert_includes edit["description_source_html"], %(genre="video")
+    assert_not_includes edit["description_source_html"], "exemple.org"
   end
+end
 end

@@ -344,12 +344,17 @@ module ScheduleEntryComposition
   def apply_logistics(entry, p)
     attrs = {}
     attrs[:meeting_point] = p[:meeting_point] if p.key?(:meeting_point)
-    attrs[:accommodation_info] = p[:accommodation_info] if p.key?(:accommodation_info)
-    attrs[:meals_info] = p[:meals_info] if p.key?(:meals_info)
+    attrs[:accommodation_info] = logistique_riche(entry, :accommodation_info, p[:accommodation_info]) if p.key?(:accommodation_info)
+    attrs[:meals_info] = logistique_riche(entry, :meals_info, p[:meals_info]) if p.key?(:meals_info)
     attrs[:packing_list] = p[:packing_list] if p.key?(:packing_list)
     attrs[:facilitator_ids] = p[:facilitator_ids] if p.key?(:facilitator_ids)
     entry.update!(attrs) if attrs.any?
   end
+
+  # Le texte riche d'hébergement ou de repas tel qu'il s'écrit. Par défaut, tel quel (le
+  # composer v1 et son éditeur). Une porte d'API qui passe par l'éditeur de l'écran
+  # le redéfinit (`CorpsRicheAvecPieces.resoudre`).
+  def logistique_riche(_entry, _champ, html) = html
 
   # The series-parent recording for an entry, or the entry itself if standalone.
   def series_for(entry)

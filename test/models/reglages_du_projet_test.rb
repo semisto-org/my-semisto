@@ -36,8 +36,16 @@ class ReglagesDuProjetTest < ActiveSupport::TestCase
     ].each { |html| assert editable?(html), html }
   end
 
-  test "une balise que l'éditeur perdrait (vidéo brute) : en lecture, la description reste lisible assainie" do
+  test "une vidéo ou un cadre intégré traversent l'éditeur comme des blocs gardés : la description s'édite, en jeton" do
     html = "<p>Avant</p><video src=\"https://exemple.org/v.mp4\"></video><p>Après</p>"
+    assert editable?(html), html
+    source = ReglagesDuProjet.new(@moi, @projet).as_json.dig(:projet, :description_source_html)
+    assert_includes source, "<bloc-garde"
+    assert_not_includes source, "<video"
+  end
+
+  test "une image que l'éditeur perdrait (adresse relative) : en lecture, la description reste lisible assainie" do
+    html = "<p>Avant</p><img src=\"pomme.png\"><p>Après</p>"
     assert_not editable?(html), html
     assert_nil ReglagesDuProjet.new(@moi, @projet).as_json.dig(:projet, :description_source_html), html
     assert_not_nil ReglagesDuProjet.new(@moi, @projet).as_json.dig(:projet, :description_html), html

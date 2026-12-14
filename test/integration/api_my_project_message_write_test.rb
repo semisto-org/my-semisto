@@ -294,16 +294,23 @@ class ApiMyProjectMessageWriteTest < ActionDispatch::IntegrationTest
     assert_equal [], pieces(m)
   end
 
-  test "un corps avec une vidéo brute reste en lecture : 422 body_not_editable" do
+  test "un corps avec une vidéo brute s'édite : la vidéo ressort intacte, une balise brute du client est retirée" do
     memberships(:one_wallonie).update_column(:role, "admin")
     p = projet("Verger")
     m = poster(p, "Vidéo")
     ActionText::RichText.where(record: m.recordable).update_all(body: %(<p>Avant</p><video src="https://exemple.org/v.mp4"></video>))
     get "#{base(p)}/#{m.id}"
-    assert_equal false, JSON.parse(response.body).dig("project_message", "edit", "body_editable")
-    patch "#{base(p)}/#{m.id}", params: { body: "<p>Écrasé</p>" }, headers: ORIGINE, as: :json
-    assert_response :unprocessable_content
-    assert_equal "body_not_editable", erreur
+    edit = JSON.parse(response.body).dig("project_message", "edit")
+    assert_equal true, edit["body_editable"]
+    assert_includes edit["body_source_html"], "<bloc-garde"
+    assert_not_includes edit["body_source_html"], "<video"
+    patch "#{base(p)}/#{m.id}", params: { body: edit["body_source_html"].sub("Avant", "Après") }, headers: ORIGINE, as: :json
+    assert_response :success
+    assert_includes m.recordable.reload.body.body.to_html, "Après"
+    assert_includes m.recordable.body.body.to_html, %(<video src="https://exemple.org/v.mp4"></video>)
+    patch "#{base(p)}/#{m.id}", params: { body: %(<p>Neuf</p><iframe src="https://exemple.org/c"></iframe>) }, headers: ORIGINE, as: :json
+    assert_response :success
+    assert_no_match(/<iframe|<video/, m.recordable.reload.body.body.to_html)
   end
 
   test "un corps dont une pièce serait supprimée à l'enregistrement reste en lecture : 422 body_not_editable" do

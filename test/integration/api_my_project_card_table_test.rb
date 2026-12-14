@@ -429,16 +429,22 @@ class ApiMyProjectCardTableTest < ActionDispatch::IntegrationTest
     assert_includes carte["content_source_html"], "horizontal-divider"
   end
 
-  test "des notes avec une vidéo brute restent telles quelles : 422 body_not_editable" do
+  test "des notes avec une vidéo brute s'éditent : la vidéo ressort intacte, une balise brute du client est retirée" do
     c = card(work, "Greffer", content: "<p>Avant</p>")
     ActionText::RichText.where(record: c.recordable).update_all(body: %(<p>Avant</p><video src="https://exemple.org/v.mp4"></video>))
-    write :patch, "/api/v1/cards/#{c.id}", { title: "Autre", content: "<p>Écrasé</p>" }
-    assert_response :unprocessable_content
-    assert_equal "body_not_editable", erreur
-    assert_equal "Greffer", c.reload.title, "rien n'est écrit"
-    assert_includes c.recordable.reload.content.to_s, "video"
-    write :patch, "/api/v1/cards/#{c.id}", { title: "Autre" }
+    get "/api/v1/my/projects/#{@project.id}/cards/#{c.id}"
+    carte = JSON.parse(response.body).dig("project_card", "carte")
+    assert carte["content_editable"]
+    assert_includes carte["content_source_html"], "<bloc-garde"
+    assert_not_includes carte["content_source_html"], "<video"
+    write :patch, "/api/v1/cards/#{c.id}", { title: "Autre", content: carte["content_source_html"].sub("Avant", "Après") }
     assert_response :success
+    assert_equal "Autre", c.reload.title
+    assert_includes c.recordable.reload.content.body.to_html, "Après"
+    assert_includes c.recordable.content.body.to_html, %(<video src="https://exemple.org/v.mp4"></video>)
+    write :patch, "/api/v1/cards/#{c.id}", { content: %(<p>Neuf</p><iframe src="https://exemple.org/c"></iframe>) }
+    assert_response :success
+    assert_no_match(/<iframe|<video/, c.recordable.reload.content.body.to_html)
   end
 
   # 2e relecture #292 : assigner quelqu'un qui ne voit pas le projet lui poserait

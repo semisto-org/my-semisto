@@ -146,7 +146,7 @@ class ApiMyAdministratifFormulairesReglesV1Test < ActionDispatch::IntegrationTes
   # ── Notes : la règle des corps riches (assainies, pièces d'un autre hub retirées, corps illisibles gardés) ──
 
   PIEGE = %(<p onclick="alert(1)">Bonjour<script>alert(2)</script><img src="x" onerror="alert(3)"> <strong>gras</strong></p>).freeze
-  VIDEO = %(<p>Avant</p><video src="https://exemple.org/v.mp4"></video>).freeze
+  IMAGE_RELATIVE = %(<p>Avant</p><img src="pomme.png">).freeze
 
   def sgid_d_un_autre_hub
     ailleurs = hubs(:catalunya).expenses.create!(name: "Ailleurs", amount_excl_vat_euros: "1", vat_rate: "0", status: "paid",
@@ -195,16 +195,16 @@ class ApiMyAdministratifFormulairesReglesV1Test < ActionDispatch::IntegrationTes
     piece = @hub.expenses.create!(name: "Godets", amount_excl_vat_euros: "10", vat_rate: "0", status: "paid", structure: @asbl,
                                   payment_type: "bank_transfer", invoice_date: Date.current, notes: "<p>Avant</p>")
     assert valeurs(DEPENSES, id: piece.id)["notes_editable"]
-    ActionText::RichText.where(record: piece, name: "notes").update_all(body: VIDEO)
+    ActionText::RichText.where(record: piece, name: "notes").update_all(body: IMAGE_RELATIVE)
     v = valeurs(DEPENSES, id: piece.id)
     assert_equal false, v["notes_editable"]
-    assert_not_includes v["notes_html"], "video"
+    assert_not_includes v["notes_html"], "<script"
 
     patch "#{DEPENSES}/#{piece.id}", params: { name: "Godets bis", notes_html: "<p>Écrasé</p>" }, as: :json, headers: MEME_ORIGINE
     assert_response :unprocessable_content
     assert_equal "notes_not_editable", response.parsed_body.dig("error", "code")
     assert_equal "Godets", piece.reload.name, "rien n'est écrit"
-    assert_includes piece.notes.body.to_html, "video"
+    assert_includes piece.notes.body.to_html, "pomme.png"
 
     patch "#{DEPENSES}/#{piece.id}", params: { name: "Godets bis" }, as: :json, headers: MEME_ORIGINE
     assert_response :success, "sans les notes, le reste se modifie"
@@ -213,12 +213,12 @@ class ApiMyAdministratifFormulairesReglesV1Test < ActionDispatch::IntegrationTes
   test "recette : des notes que l'éditeur ne sait pas garder sont signalées et ne s'écrasent pas depuis l'écran (422 notes_not_editable)" do
     revenue = @hub.revenues.create!(name: "Atelier", amount_excl_vat_euros: "10", vat_rate: "0", status: "confirmed", structure: @asbl,
                                     payment_method: "bank_transfer", date: Date.current, notes: "<p>Avant</p>")
-    ActionText::RichText.where(record: revenue, name: "notes").update_all(body: VIDEO)
+    ActionText::RichText.where(record: revenue, name: "notes").update_all(body: IMAGE_RELATIVE)
     assert_equal false, valeurs(RECETTES, id: revenue.id)["notes_editable"]
 
     patch "#{RECETTES}/#{revenue.id}", params: { notes_html: "<p>Écrasé</p>" }, as: :json, headers: MEME_ORIGINE
     assert_response :unprocessable_content
     assert_equal "notes_not_editable", response.parsed_body.dig("error", "code")
-    assert_includes revenue.reload.notes.body.to_html, "video"
+    assert_includes revenue.reload.notes.body.to_html, "pomme.png"
   end
 end

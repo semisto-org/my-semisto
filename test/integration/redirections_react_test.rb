@@ -1011,9 +1011,13 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
     get edit_project_path(@projet)
     assert_redirected_to "/app/projets/#{@projet.id}/reglages"
 
-    # Une vidéo ou un cadre intégré : l'écran React la montre en lecture seule et ne la réécrit pas, la page v1 est la
-    # seule à l'éditer (et l'écran React y renvoie par « Modifier la description dans l'ancienne version »).
+    # Une vidéo ou un cadre intégré traversent l'éditeur (blocs gardés intacts) : l'écran React.
     @projet.update!(description: "<div>Voir <iframe src=\"https://exemple.test/video\"></iframe></div>")
+    get edit_project_path(@projet)
+    assert_redirected_to "/app/projets/#{@projet.id}/reglages"
+
+    # Une image que l'éditeur dépouillerait (adresse relative) : la page v1 reste servie.
+    @projet.update!(description: "<div>Voir <img src=\"pomme.png\"></div>")
     get edit_project_path(@projet)
     assert_response :success
     get edit_project_path(@projet, ancienne: 1)
@@ -1342,7 +1346,7 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
 
   # Un texte riche que l'éditeur de l'app ne sait pas garder : le formulaire v1 reste servi, sans quoi l'écran React
   # renverrait ici et ce serait une boucle.
-  VIDEO_REGLAGES_FIN = %(<p>Avant</p><video src="https://exemple.org/v.mp4"></video>).freeze
+  VIDEO_REGLAGES_FIN = %(<p>Avant</p><img src="pomme.png">).freeze
 
   test "Réglages fin : chaque page v1 redirige vers son écran React, avec l'adresse exacte" do
     decor_reglages_fin
@@ -1547,7 +1551,7 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
       assert_redirected_to react, "#{quoi} : un texte simple mène à l'écran React"
       record.update!(nom => VIDEO_REGLAGES_FIN)
       get v1
-      assert_response :success, "#{quoi} : la vidéo n'est pas gardée par l'éditeur de l'app, la page v1 reste servie"
+      assert_response :success, "#{quoi} : l'image d'adresse relative n'est pas gardée par l'éditeur de l'app, la page v1 reste servie"
       record.reload.update!(nom => "<p>Revenu au texte</p>")
       get v1
       assert_redirected_to react, "#{quoi} : revenu au texte, l'écran React"
@@ -2566,13 +2570,20 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
     assert_redirected_to "/app/academy/taches", "seul `filtre=miennes` s'emporte"
   end
 
-  test "Academy : des notes de type que l'éditeur ne sait pas garder (vidéo, cadre) laissent la page v1 servie ; sinon la fiche React" do
+  test "Academy : des notes de type que l'éditeur ne sait pas garder (image d'adresse relative) laissent la page v1 servie ; sinon la fiche React, vidéo et cadre intégré compris" do
     @type.update!(notes: "<p>Avant</p>")
     get edit_academio_type_path(@type)
     assert_redirected_to "/app/academy/types/#{@type.id}"
     {
       "une vidéo" => %(<p>Avant</p><video src="https://exemple.org/v.mp4"></video>),
       "un cadre intégré" => %(<p>Avant</p><iframe src="https://exemple.org/c"></iframe>)
+    }.each do |quoi, corps|
+      ActionText::RichText.where(record: @type, name: "notes").update_all(body: corps)
+      get edit_academio_type_path(@type)
+      assert_redirected_to "/app/academy/types/#{@type.id}", "#{quoi} : un bloc gardé intact, la fiche React"
+    end
+    {
+      "une image d'adresse relative" => %(<p>Avant</p><img src="pomme.png">)
     }.each do |quoi, corps|
       ActionText::RichText.where(record: @type, name: "notes").update_all(body: corps)
       get edit_academio_type_path(@type, retour: "activite")

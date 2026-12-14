@@ -169,11 +169,26 @@ describe("Réglages du projet", () => {
     await screen.findByRole("textbox", { name: "Nom" });
     expect(screen.getByText(/La description porte un élément que cet écran ne sait pas garder/)).toBeInTheDocument();
     expect(screen.getByTestId("description-lecture")).toHaveTextContent("Un tableau de plantes");
-    // La page v1 des réglages reste servie pour cette description : le lien y mène, `?ancienne=1` évite toute boucle.
-    expect(screen.getByRole("link", { name: "Modifier la description dans l'ancienne version" })).toHaveAttribute("href", expect.stringMatching(/^\/projects\/\d+\/edit\?ancienne=1$/));
+    // Plus de détour par l'ancienne version : une vidéo ou un cadre intégré traversent l'éditeur (bloc gardé).
+    expect(screen.queryByRole("link", { name: /ancienne version/ })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Enregistrer" }));
     await waitFor(() => expect(appels.find((a) => a.method === "PATCH")?.body).toEqual({ name: "Verger des Sources" }));
     await waitFor(() => expect(statut()).toHaveTextContent("Réglages enregistrés."));
+  });
+
+  it("une description avec une vidéo ou un cadre intégré s'édite : le bloc gardé repart tel quel", async () => {
+    const jeton = `<bloc-garde cle="bloc:${"c".repeat(64)}" genre="video"></bloc-garde>`;
+    const appels = stub({ reglages: REGLAGES({}, { description_editable: true, description_source_html: `<p>Un verger.</p>${jeton}` }) });
+    renderPage();
+    const zone = await screen.findByRole("textbox", { name: "Description" });
+    expect(within(zone).getByRole("group", { name: "Vidéo, conservé tel quel" })).toBeInTheDocument();
+    expect(zone.querySelector("video, iframe")).toBeNull();
+    expect(screen.queryByRole("link", { name: /ancienne version/ })).toBeNull();
+    zone.querySelector("p")!.firstChild!.textContent = "Un grand verger.";
+    fireEvent.input(zone);
+    fireEvent.click(screen.getByRole("button", { name: "Enregistrer" }));
+    await waitFor(() => expect(appels.find((a) => a.method === "PATCH")?.body).toBeDefined());
+    expect(JSON.stringify(appels.find((a) => a.method === "PATCH")?.body)).toContain(`bloc:${"c".repeat(64)}`);
   });
 
   it("l'accès bascule, le bouton garde le focus et dit le nouvel état", async () => {
