@@ -67,14 +67,14 @@ export function QueteBienvenue() {
 
   return (
     <div className="mx-auto flex min-w-0 max-w-3xl flex-col gap-5 pb-10" data-testid="welcome-day">
-      <Link to="/member/missions" className={`inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-loam-600 hover:text-brand-700 ${focus}`}>
+      <Link to="/member/missions" className={`inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-texte-discret hover:text-encre ${focus}`}>
         <span aria-hidden="true">‹</span> Les missions
       </Link>
       <header className="flex flex-col gap-1">
         <h1 ref={h1} tabIndex={-1} className={`m-0 text-[clamp(1.9rem,5vw,2.5rem)] leading-tight focus:outline-none ${serif}`}>
           {d?.title ?? "Welcome Day : la quête de Semeur"}
         </h1>
-        {d && <p className="m-0 text-loam-700">{d.intro}</p>}
+        {d && <p className="m-0 text-encre-douce">{d.intro}</p>}
       </header>
       {d ? (
         <>
@@ -87,7 +87,7 @@ export function QueteBienvenue() {
                 value={saisie}
                 onChange={(e) => setSaisie(e.target.value)}
                 placeholder={d.search}
-                className="block min-h-11 w-full rounded-xl border border-loam-200 bg-white px-3 py-2 text-loam-900 focus-visible:outline-2 focus-visible:outline-brand-600"
+                className="block min-h-11 w-full rounded-xl border border-filet-champ bg-white px-3 py-2 text-encre focus-visible:outline-2 focus-visible:outline-prune"
                 data-testid="quest-search"
               />
             </label>
@@ -96,15 +96,15 @@ export function QueteBienvenue() {
             </button>
           </form>
           {alerte && (
-            <p key={cleAlerte} role="alert" className="m-0 text-sm font-semibold text-danger-700" data-testid="welcome-day-alerte">
+            <p key={cleAlerte} role="alert" className="m-0 text-sm font-semibold text-ton-erreur" data-testid="welcome-day-alerte">
               {alerte}
             </p>
           )}
-          <p role="status" className={message ? "m-0 rounded-xl bg-brand-50 px-4 py-3 text-sm text-brand-800" : "sr-only"} data-testid="welcome-day-message">
+          <p role="status" className={message ? "m-0 rounded-xl bg-tuile-lavande px-4 py-3 text-sm text-encre" : "sr-only"} data-testid="welcome-day-message">
             {message}
           </p>
           {d.members.length === 0 ? (
-            <p className={`${carte} m-0 p-5 text-sm text-loam-600`} data-testid="quest-empty">
+            <p className={`${carte} m-0 p-5 text-sm text-texte-discret`} data-testid="quest-empty">
               {d.q ? "Aucun membre ne correspond à cette recherche." : "Aucun membre à accueillir pour le moment."}
             </p>
           ) : (
@@ -119,13 +119,13 @@ export function QueteBienvenue() {
                         else lignes.current.delete(m.id);
                       }}
                       tabIndex={-1}
-                      className="m-0 break-words text-sm font-semibold text-loam-900 focus:outline-none focus-visible:outline-2 focus-visible:outline-brand-600"
+                      className="m-0 break-words text-sm font-semibold text-encre focus:outline-none focus-visible:outline-2 focus-visible:outline-prune"
                     >
                       {m.name}
                     </p>
-                    <ul className="m-0 flex list-none flex-wrap gap-x-3 p-0 text-xs text-loam-700" aria-label={`Les pas de ${m.name}`}>
+                    <ul className="m-0 flex list-none flex-wrap gap-x-3 p-0 text-xs text-encre-douce" aria-label={`Les pas de ${m.name}`}>
                       {m.steps.map((s) => (
-                        <li key={s.key} className={s.done ? "text-brand-700" : undefined} data-testid={`quest-step-${s.key}`}>
+                        <li key={s.key} className={s.done ? "text-prune" : undefined} data-testid={`quest-step-${s.key}`}>
                           <span aria-hidden="true">{s.done ? "✓ " : "○ "}</span>
                           {s.label}
                           <span className="sr-only">{s.done ? " : fait" : " : pas encore"}</span>
@@ -134,7 +134,7 @@ export function QueteBienvenue() {
                     </ul>
                   </div>
                   {m.complete ? (
-                    <span className="rounded-full bg-brand-50 px-3 py-1 text-xs font-semibold text-brand-700" data-testid="quest-badge">
+                    <span className="rounded-full bg-tuile-lavande px-3 py-1 text-xs font-semibold text-prune" data-testid="quest-badge">
                       {d.badge_name}
                     </span>
                   ) : m.can_meet ? (
@@ -157,7 +157,7 @@ export function QueteBienvenue() {
       ) : echecInitial(requete) ? (
         (refusMembre(code) ?? <Echec quoi="la quête du Welcome Day" relire={() => requete.refetch()} enCours={requete.isFetching} essai={requete.errorUpdateCount} />)
       ) : (
-        <p role="status" className="m-0 text-loam-600">
+        <p role="status" className="m-0 text-texte-discret">
           Chargement…
         </p>
       )}

@@ -38,7 +38,7 @@ export function MaCarte() {
             <Echec quoi="ta carte" requete={requete} testId="profile-echec" />
           ))
         ) : !c ? (
-          <p role="status" className="m-0 text-loam-600">
+          <p role="status" className="m-0 text-texte-discret">
             Chargement de ta carte…
           </p>
         ) : (
@@ -341,11 +341,11 @@ function Carte({ c }: { c: MemberCard }) {
             className="mc-custom__field min-h-11"
             data-testid="carte-phrase-champ"
           />
-          <p id={`${id}-phrase-compte`} className="m-0 mt-1.5 text-xs text-loam-600">
+          <p id={`${id}-phrase-compte`} className="m-0 mt-1.5 text-xs text-texte-discret">
             {r.phrase.length} / {c.choices.phrase_max} caractères
           </p>
           {erreurPhrase && (
-            <p id={`${id}-phrase-erreur`} className="m-0 mt-1.5 text-sm font-semibold text-danger-700" data-testid="carte-phrase-erreur">
+            <p id={`${id}-phrase-erreur`} className="m-0 mt-1.5 text-sm font-semibold text-ton-erreur" data-testid="carte-phrase-erreur">
               {erreurPhrase.texte}
             </p>
           )}
@@ -380,7 +380,7 @@ function Carte({ c }: { c: MemberCard }) {
         </fieldset>
 
         {refus && (
-          <p key={refus.n} role="alert" className="m-0 text-sm font-semibold text-danger-700" data-testid="carte-refus">
+          <p key={refus.n} role="alert" className="m-0 text-sm font-semibold text-ton-erreur" data-testid="carte-refus">
             {refus.texte}
           </p>
         )}
@@ -391,7 +391,7 @@ function Carte({ c }: { c: MemberCard }) {
               {enregistrer.isPending ? "Enregistrement…" : "Enregistrer"}
             </button>
           ) : (
-            <p className="m-0 text-sm text-loam-700" data-testid="carte-prise-identite">
+            <p className="m-0 text-sm text-encre-douce" data-testid="carte-prise-identite">
               Une carte se fait à l'image de son membre, pas pendant une prise d'identité.
             </p>
           )}

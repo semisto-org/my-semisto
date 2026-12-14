@@ -11,12 +11,12 @@ import { ConfirmationEnLigne } from "../../ui/ConfirmationEnLigne";
 // session. Ils servent la fiche (un formateur qui la lit sans y être inscrit)
 // et l'Espace formateur ; `cle` est la requête relue après chaque geste.
 
-const focus = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600";
-const etiquette = "block text-xs font-semibold uppercase tracking-wide text-loam-600";
-const champ = `mt-1.5 block min-h-11 w-full rounded-lg border border-loam-300 bg-white px-3 py-2 text-sm text-loam-800 ${focus}`;
-const aide = "m-0 mt-1 text-xs text-loam-600";
+const focus = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-prune";
+const etiquette = "block text-xs font-semibold uppercase tracking-wide text-texte-discret";
+const champ = `mt-1.5 block min-h-11 w-full rounded-lg border border-filet-champ bg-white px-3 py-2 text-sm text-encre ${focus}`;
+const aide = "m-0 mt-1 text-xs text-texte-discret";
 const primaire = `inline-flex min-h-11 items-center rounded-full bg-encre px-4 text-sm font-semibold text-white hover:bg-encre-douce ${focus}`;
-const secondaire = `inline-flex min-h-11 items-center rounded-lg px-3 text-sm font-medium text-loam-600 hover:text-loam-800 ${focus}`;
+const secondaire = `inline-flex min-h-11 items-center rounded-lg px-3 text-sm font-medium text-texte-discret hover:text-encre ${focus}`;
 const TITRE_DEPOT = "activite-depot-titre";
 
 type Contexte = { activityId: number; outils: OutilsFormateur; cle: readonly unknown[]; annoncer: (m: string) => void };
@@ -103,8 +103,8 @@ function FormulaireDepot({ g }: { g: Contexte }) {
   };
 
   return (
-    <section aria-labelledby={TITRE_DEPOT} className="rounded-2xl border border-loam-900/10 bg-white p-5" data-testid="formateur-depot">
-      <h3 id={TITRE_DEPOT} tabIndex={-1} className="m-0 text-lg font-[family-name:var(--font-display)] font-medium text-brand-800 focus:outline-none">
+    <section aria-labelledby={TITRE_DEPOT} className="rounded-2xl border border-encre/10 bg-white p-5" data-testid="formateur-depot">
+      <h3 id={TITRE_DEPOT} tabIndex={-1} className="m-0 text-lg font-[family-name:var(--font-display)] font-medium text-encre focus:outline-none">
         Ajouter un document
       </h3>
       <form ref={formulaire} noValidate onSubmit={envoyer} className="mt-4 flex flex-col gap-4">
@@ -166,7 +166,7 @@ function FormulaireDepot({ g }: { g: Contexte }) {
           </p>
         )}
         {progres !== null && deposer.isPending && (
-          <p className="m-0 text-sm text-loam-600" data-testid="formateur-depot-progres">
+          <p className="m-0 text-sm text-texte-discret" data-testid="formateur-depot-progres">
             Envoi : {Math.round(progres * 100)} %
           </p>
         )}

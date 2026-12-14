@@ -13,7 +13,7 @@ import { focus, refusMembre } from "./ProfilCommun";
 // aux membres effectifs de la période de l'AG ; lecture seule, comme en v1
 // (l'inscription, les procurations et les votes se passent en séance).
 
-const carte = "rounded-2xl border border-loam-900/10 bg-white p-5 shadow-sm";
+const carte = "rounded-2xl border border-encre/10 bg-white p-5 shadow-sm";
 
 function taille(octets: number): string {
   if (octets < 1024) return `${octets} o`;
@@ -35,7 +35,7 @@ export function AssembleeMembre() {
 
   return (
     <div className="mx-auto flex w-full min-w-0 max-w-xl flex-col gap-6 pb-10" data-testid="assemblee-membre">
-      <Link to="/member/membership" className={`inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-loam-600 no-underline hover:text-brand-700 ${focus}`} data-testid="assembly-back">
+      <Link to="/member/membership" className={`inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-texte-discret no-underline hover:text-encre ${focus}`} data-testid="assembly-back">
         <span aria-hidden="true">←</span> Membre de l'association
       </Link>
       {echec ? (
@@ -48,18 +48,18 @@ export function AssembleeMembre() {
           )}
         </>
       ) : !a ? (
-        <p role="status" className="m-0 text-loam-600">
+        <p role="status" className="m-0 text-texte-discret">
           Chargement de l'Assemblée Générale…
         </p>
       ) : (
         <>
           <header>
-            <p className="m-0 text-xs font-semibold uppercase tracking-[0.14em] text-loam-600">Assemblée Générale{a.upcoming ? " à venir" : ""}</p>
+            <p className="m-0 text-xs font-semibold uppercase tracking-[0.14em] text-texte-discret">Assemblée Générale{a.upcoming ? " à venir" : ""}</p>
             <h1 ref={h1} tabIndex={-1} className="m-0 mt-1 font-display text-3xl text-[#1B4332] outline-none first-letter:uppercase" data-testid="assembly-date">
               {a.date}
             </h1>
             {a.title && (
-              <p className="m-0 mt-1 text-sm text-loam-600" data-testid="assembly-title">
+              <p className="m-0 mt-1 text-sm text-texte-discret" data-testid="assembly-title">
                 {a.title}
               </p>
             )}
@@ -67,10 +67,10 @@ export function AssembleeMembre() {
 
           {a.notes && (
             <section className={carte} aria-labelledby={titreNotes} data-testid="assembly-notes">
-              <h2 id={titreNotes} className="m-0 text-xs font-semibold uppercase tracking-[0.12em] text-loam-600">
+              <h2 id={titreNotes} className="m-0 text-xs font-semibold uppercase tracking-[0.12em] text-texte-discret">
                 Ordre du jour / notes
               </h2>
-              <p className="m-0 mt-2 whitespace-pre-line text-sm leading-relaxed text-loam-700 [overflow-wrap:anywhere]">{a.notes}</p>
+              <p className="m-0 mt-2 whitespace-pre-line text-sm leading-relaxed text-encre-douce [overflow-wrap:anywhere]">{a.notes}</p>
             </section>
           )}
 
@@ -88,11 +88,11 @@ export function AssembleeMembre() {
                       className={`-mx-2 flex min-h-11 items-center gap-3 rounded-xl px-2 py-3 no-underline hover:bg-[#2D6A4F]/[0.04] ${focus}`}
                       data-testid="assembly-doc"
                     >
-                      <span className="min-w-0 flex-1 text-sm font-medium text-loam-700 [overflow-wrap:anywhere]">
+                      <span className="min-w-0 flex-1 text-sm font-medium text-encre-douce [overflow-wrap:anywhere]">
                         {d.filename}
                         <span className="sr-only">, {taille(d.byte_size)}, télécharger</span>
                       </span>
-                      <span aria-hidden="true" className="flex-none text-xs text-loam-600">
+                      <span aria-hidden="true" className="flex-none text-xs text-texte-discret">
                         {taille(d.byte_size)} ↓
                       </span>
                     </a>
@@ -100,7 +100,7 @@ export function AssembleeMembre() {
                 ))}
               </ul>
             ) : (
-              <p className="m-0 mt-2 text-sm text-loam-600" data-testid="assembly-no-documents">
+              <p className="m-0 mt-2 text-sm text-texte-discret" data-testid="assembly-no-documents">
                 Aucun document publié pour cette AG.
               </p>
             )}

@@ -28,14 +28,14 @@ export function HeroDuMois() {
 
   return (
     <div className="mx-auto flex min-w-0 max-w-3xl flex-col gap-5 pb-10" data-testid="hero-du-mois">
-      <Link to="/member/missions" className={`inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-loam-600 hover:text-brand-700 ${focus}`}>
+      <Link to="/member/missions" className={`inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-texte-discret hover:text-encre ${focus}`}>
         <span aria-hidden="true">‹</span> Les missions
       </Link>
       <header className="flex flex-col gap-1">
         <h1 ref={h1} tabIndex={-1} className={`m-0 text-[clamp(1.9rem,5vw,2.5rem)] leading-tight focus:outline-none ${serif}`}>
           {d?.title ?? "Le Hero du mois"}
         </h1>
-        {d && <p className="m-0 text-loam-700">{d.intro}</p>}
+        {d && <p className="m-0 text-encre-douce">{d.intro}</p>}
       </header>
       {d ? (
         <>
@@ -46,7 +46,7 @@ export function HeroDuMois() {
                   key={h.id}
                   to={`/member/missions/hero-month?hub_id=${h.id}`}
                   aria-current={h.id === d.hub.id ? "page" : undefined}
-                  className={`inline-flex min-h-11 items-center rounded-full border px-4 text-sm ${focus} ${h.id === d.hub.id ? "border-brand-600 bg-brand-600 text-white" : "border-loam-200 text-loam-700 hover:border-brand-600"}`}
+                  className={`inline-flex min-h-11 items-center rounded-full border px-4 text-sm ${focus} ${h.id === d.hub.id ? "border-prune bg-encre text-white" : "border-encre/10 text-encre-douce hover:border-brand-600"}`}
                 >
                   {h.name}
                 </Link>
@@ -58,7 +58,7 @@ export function HeroDuMois() {
       ) : echecInitial(requete) ? (
         (refusMembre(code) ?? <Echec quoi="le Hero du mois" relire={() => requete.refetch()} enCours={requete.isFetching} essai={requete.errorUpdateCount} />)
       ) : (
-        <p role="status" className="m-0 text-loam-600">
+        <p role="status" className="m-0 text-texte-discret">
           Chargement…
         </p>
       )}
@@ -107,7 +107,7 @@ function Vote({ d, hubId }: { d: Donnees; hubId: string }) {
 
   if (d.no_candidates) {
     return (
-      <p className={`${carte} m-0 p-5 text-sm text-loam-600`} data-testid="hero-month-no-candidates">
+      <p className={`${carte} m-0 p-5 text-sm text-texte-discret`} data-testid="hero-month-no-candidates">
         {d.no_candidates}
       </p>
     );
@@ -115,22 +115,22 @@ function Vote({ d, hubId }: { d: Donnees; hubId: string }) {
   return (
     <>
       {alerte && (
-        <p key={cleAlerte} role="alert" className="m-0 text-sm font-semibold text-danger-700" data-testid="hero-month-alerte">
+        <p key={cleAlerte} role="alert" className="m-0 text-sm font-semibold text-ton-erreur" data-testid="hero-month-alerte">
           {alerte}
         </p>
       )}
-      <p role="status" className={message ? "m-0 rounded-xl bg-brand-50 px-4 py-3 text-sm text-brand-800" : "sr-only"} data-testid="hero-month-message">
+      <p role="status" className={message ? "m-0 rounded-xl bg-tuile-lavande px-4 py-3 text-sm text-encre" : "sr-only"} data-testid="hero-month-message">
         {message}
       </p>
       <ul className="m-0 grid list-none gap-3 p-0 sm:grid-cols-2" aria-label="Les candidat·es" data-testid="hero-month-candidates">
         {d.candidates.map((c) => (
           <li key={c.id} className={`${carte} flex items-center gap-3 p-4`} data-testid="hero-month-candidate">
             <Visage p={c} size={44} />
-            <p className="m-0 min-w-0 flex-1 break-words font-semibold text-loam-900">{c.name}</p>
+            <p className="m-0 min-w-0 flex-1 break-words font-semibold text-encre">{c.name}</p>
             {c.you ? (
-              <span className="text-xs text-loam-600">C'est toi{NBSP}!</span>
+              <span className="text-xs text-texte-discret">C'est toi{NBSP}!</span>
             ) : c.voted ? (
-              <span ref={voix} tabIndex={-1} className="rounded-full bg-brand-600 px-3 py-1 text-xs font-semibold text-white focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600" data-testid="hero-month-my-vote">
+              <span ref={voix} tabIndex={-1} className="rounded-full bg-encre px-3 py-1 text-xs font-semibold text-white focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-prune" data-testid="hero-month-my-vote">
                 Ta voix
               </span>
             ) : d.can_vote ? (
@@ -152,9 +152,9 @@ function Vote({ d, hubId }: { d: Donnees; hubId: string }) {
           </li>
         ))}
       </ul>
-      <p className="m-0 text-xs text-loam-600">{d.rules}</p>
+      <p className="m-0 text-xs text-texte-discret">{d.rules}</p>
       {!d.can_vote && (
-        <p className="m-0 text-sm text-loam-700" data-testid="hero-month-lecture-seule">
+        <p className="m-0 text-sm text-encre-douce" data-testid="hero-month-lecture-seule">
           Tu consultes ce compte sans voter à sa place.
         </p>
       )}
@@ -170,12 +170,12 @@ function Resultat({ d }: { d: Donnees }) {
           <p className={`m-0 text-3xl ${serif}`} data-testid="hero-month-winner">
             {d.winners.join(", ")}
           </p>
-          <p className="m-0 mt-2 text-sm text-loam-700">{d.winner_hint}</p>
+          <p className="m-0 mt-2 text-sm text-encre-douce">{d.winner_hint}</p>
         </>
       ) : (
-        <p className="m-0 text-sm text-loam-600">{d.no_winner}</p>
+        <p className="m-0 text-sm text-texte-discret">{d.no_winner}</p>
       )}
-      <p className="m-0 mt-3 text-xs text-loam-600">{d.next_vote}</p>
+      <p className="m-0 mt-3 text-xs text-texte-discret">{d.next_vote}</p>
     </section>
   );
 }

@@ -31,12 +31,12 @@ export function MonAdhesion() {
           <Echec quoi="ton adhésion" requete={requete} testId="membership-echec" />
         ))
       ) : !m ? (
-        <p role="status" className="m-0 text-loam-600">
+        <p role="status" className="m-0 text-texte-discret">
           Chargement de ton adhésion…
         </p>
       ) : (
         <>
-          <p className="m-0 text-sm text-loam-600">Ton adhésion à Semisto et les Assemblées Générales de l'association.</p>
+          <p className="m-0 text-sm text-texte-discret">Ton adhésion à Semisto et les Assemblées Générales de l'association.</p>
           {m.enrollments.map((e) => (
             <CarteAdhesion key={e.id} e={e} peutDemander={m.can_request} plusieurs={m.enrollments.length > 1} />
           ))}
@@ -47,12 +47,12 @@ export function MonAdhesion() {
   );
 }
 
-const carte = "rounded-2xl border border-loam-900/10 bg-white p-5 shadow-sm";
+const carte = "rounded-2xl border border-encre/10 bg-white p-5 shadow-sm";
 
 function Pastille({ children, ton }: { children: string; ton: "vert" | "prune" }) {
   return (
     <span
-      className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${ton === "vert" ? "bg-[#2D6A4F]/10 text-[#2D6A4F]" : "bg-brand-50 text-brand-700"}`}
+      className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${ton === "vert" ? "bg-[#2D6A4F]/10 text-[#2D6A4F]" : "bg-tuile-lavande text-prune"}`}
       data-testid="membership-type"
     >
       {children}
@@ -88,20 +88,20 @@ function CarteAdhesion({ e, peutDemander, plusieurs }: { e: Adhesion; peutDemand
           </h2>
           <div className="mt-1.5 flex flex-wrap items-center gap-2">
             <Pastille ton={e.type === "effectif" ? "vert" : "prune"}>{e.type_label}</Pastille>
-            {e.hub && <span className="text-xs text-loam-600">{e.hub}</span>}
+            {e.hub && <span className="text-xs text-texte-discret">{e.hub}</span>}
           </div>
           {(e.joined_on || e.effectif_since) && (
-            <dl className="m-0 mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-loam-600">
+            <dl className="m-0 mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-texte-discret">
               {e.joined_on && (
                 <div className="flex gap-1" data-testid="member-since">
                   <dt>Membre depuis le</dt>
-                  <dd className="m-0 font-medium text-loam-800">{e.joined_on}</dd>
+                  <dd className="m-0 font-medium text-encre">{e.joined_on}</dd>
                 </div>
               )}
               {e.effectif_since && (
                 <div className="flex gap-1" data-testid="effectif-since">
                   <dt>Effectif depuis le</dt>
-                  <dd className="m-0 font-medium text-loam-800">{e.effectif_since}</dd>
+                  <dd className="m-0 font-medium text-encre">{e.effectif_since}</dd>
                 </div>
               )}
             </dl>
@@ -109,7 +109,7 @@ function CarteAdhesion({ e, peutDemander, plusieurs }: { e: Adhesion; peutDemand
         </div>
       </div>
 
-      <p className="m-0 mt-3 text-sm text-loam-700 [overflow-wrap:anywhere]" data-testid="membership-fee">
+      <p className="m-0 mt-3 text-sm text-encre-douce [overflow-wrap:anywhere]" data-testid="membership-fee">
         {e.fee}
       </p>
       {e.pay && (
@@ -214,9 +214,9 @@ function DevenirEffectif({
   };
 
   return (
-    <div className="mt-4 border-t border-loam-900/10 pt-4">
-      <h3 className="m-0 text-sm font-semibold text-loam-800">Devenir membre effectif</h3>
-      <p className="m-0 mt-1 text-sm text-loam-600">
+    <div className="mt-4 border-t border-encre/10 pt-4">
+      <h3 className="m-0 text-sm font-semibold text-encre">Devenir membre effectif</h3>
+      <p className="m-0 mt-1 text-sm text-texte-discret">
         Les membres effectifs votent à l'Assemblée Générale et participent à la gouvernance de l'association. Les personnes rémunérées par Semisto
         sont invitées à le devenir.
       </p>
@@ -231,7 +231,7 @@ function DevenirEffectif({
       ) : peutDemander ? (
         <form onSubmit={demander} className="mt-3 flex flex-col gap-3" data-testid="effectif-request-form">
           <div>
-            <label htmlFor={`${id}-motivation`} className="mb-1.5 block text-sm font-medium text-loam-700">
+            <label htmlFor={`${id}-motivation`} className="mb-1.5 block text-sm font-medium text-encre-douce">
               Ta motivation (facultatif)
             </label>
             <textarea
@@ -244,20 +244,20 @@ function DevenirEffectif({
               placeholder="Un mot pour l'AG : pourquoi as-tu envie de t'impliquer ?"
               aria-describedby={erreurMotivation ? `${id}-compte ${id}-erreur` : `${id}-compte`}
               aria-invalid={erreurMotivation ? true : undefined}
-              className={`${champ} ${erreurMotivation ? "border-danger-700" : "border-loam-900/15"}`}
+              className={`${champ} ${erreurMotivation ? "border-danger-700" : "border-encre/14"}`}
               data-testid="effectif-motivation"
             />
-            <p id={`${id}-compte`} className="m-0 mt-1.5 text-xs text-loam-600">
+            <p id={`${id}-compte`} className="m-0 mt-1.5 text-xs text-texte-discret">
               {motivation.length} / {MOTIVATION_MAX} caractères
             </p>
             {erreurMotivation && (
-              <p id={`${id}-erreur`} className="m-0 mt-1.5 text-sm font-semibold text-danger-700" data-testid="effectif-motivation-erreur">
+              <p id={`${id}-erreur`} className="m-0 mt-1.5 text-sm font-semibold text-ton-erreur" data-testid="effectif-motivation-erreur">
                 {erreurMotivation.texte}
               </p>
             )}
           </div>
           {refus && (
-            <p key={refus.n} role="alert" className="m-0 text-sm font-semibold text-danger-700" data-testid="effectif-request-error">
+            <p key={refus.n} role="alert" className="m-0 text-sm font-semibold text-ton-erreur" data-testid="effectif-request-error">
               {refus.texte}
             </p>
           )}
@@ -268,7 +268,7 @@ function DevenirEffectif({
           </div>
         </form>
       ) : (
-        <p className="m-0 mt-3 text-sm text-loam-600" data-testid="effectif-impersonation">
+        <p className="m-0 mt-3 text-sm text-texte-discret" data-testid="effectif-impersonation">
           En prise d'identité, la demande ne se dépose pas au nom de la personne.
         </p>
       )}
@@ -281,7 +281,7 @@ function Assemblees({ liste }: { liste: Assemblee[] }) {
   return (
     <section className={carte} aria-labelledby={titre} data-testid="assemblies-card">
       <div className="flex min-w-0 items-start gap-3">
-        <span aria-hidden="true" className="flex h-10 w-10 flex-none items-center justify-center rounded-xl bg-brand-50 text-brand-700">
+        <span aria-hidden="true" className="flex h-10 w-10 flex-none items-center justify-center rounded-xl bg-tuile-lavande text-prune">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
             <rect x="3" y="5" width="18" height="16" rx="2" />
             <path d="M16 3v4M8 3v4M3 11h18" />
@@ -291,7 +291,7 @@ function Assemblees({ liste }: { liste: Assemblee[] }) {
           <h2 id={titre} className="m-0 font-display text-xl text-[#1B4332]">
             Assemblées Générales
           </h2>
-          <p className="m-0 mt-0.5 text-sm text-loam-600">Les AG de tes périodes de membre effectif : ouvre-les pour voir le PV et les documents.</p>
+          <p className="m-0 mt-0.5 text-sm text-texte-discret">Les AG de tes périodes de membre effectif : ouvre-les pour voir le PV et les documents.</p>
         </div>
       </div>
       <ul className="m-0 mt-4 list-none divide-y divide-loam-900/10 p-0">
@@ -302,10 +302,10 @@ function Assemblees({ liste }: { liste: Assemblee[] }) {
                 <span className="block text-sm font-medium text-[#1B4332] [overflow-wrap:anywhere]">
                   {a.date}
                   {a.title && " · "}
-                  {a.title && <span className="font-normal text-loam-600">{a.title}</span>}
+                  {a.title && <span className="font-normal text-texte-discret">{a.title}</span>}
                 </span>
                 {a.documents && (
-                  <span className="mt-0.5 block text-xs text-loam-600">
+                  <span className="mt-0.5 block text-xs text-texte-discret">
                     <span className="sr-only">, </span>
                     {a.documents}
                   </span>

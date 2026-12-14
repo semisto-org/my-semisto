@@ -13,10 +13,10 @@ import "../../styles/herbier.css";
 // texte gardé, les pièces jointes transmises par e-mail seulement), puis le
 // formulaire pour lui écrire. Aucune adresse n'apparaît.
 
-const focus = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600";
-const carte = "rounded-2xl border border-loam-900/10 bg-white";
-const serif = "font-[family-name:var(--font-display)] font-medium text-brand-800";
-const champ = `mt-1.5 block min-h-11 w-full rounded-lg border border-loam-300 bg-white px-3 py-2 text-sm text-loam-800 ${focus}`;
+const focus = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-prune";
+const carte = "rounded-2xl border border-encre/10 bg-white";
+const serif = "font-[family-name:var(--font-display)] font-medium text-encre";
+const champ = `mt-1.5 block min-h-11 w-full rounded-lg border border-filet-champ bg-white px-3 py-2 text-sm text-encre ${focus}`;
 const bouton = `inline-flex min-h-11 items-center rounded-full bg-encre px-4 text-sm font-semibold text-white hover:bg-encre-douce disabled:cursor-not-allowed disabled:opacity-50 ${focus}`;
 
 export function ExperienceConversation() {
@@ -33,7 +33,7 @@ export function ExperienceConversation() {
     <nav aria-label="Fil d'Ariane" className="text-sm">
       <Link
         to={f ? f.back.href.replace(/^\/app/, "") : `/member/experience/${id ?? ""}`}
-        className={`inline-flex min-h-11 items-center font-semibold text-loam-700 no-underline hover:text-[#B01A19] ${focus}`}
+        className={`inline-flex min-h-11 items-center font-semibold text-encre-douce no-underline hover:text-[#B01A19] ${focus}`}
       >
         ← {f ? f.back.label : "Retour à la session"}
       </Link>
@@ -48,15 +48,15 @@ export function ExperienceConversation() {
           Messages
         </h1>
         {refus?.status === 404 ? (
-          <p className={`m-0 p-5 text-loam-700 ${carte}`}>Ton compte n'a pas de fiche membre : l'Espace Membre n'a rien à te montrer.</p>
+          <p className={`m-0 p-5 text-encre-douce ${carte}`}>Ton compte n'a pas de fiche membre : l'Espace Membre n'a rien à te montrer.</p>
         ) : refus?.status === 403 ? (
-          <p className={`m-0 p-5 text-loam-700 ${carte}`} data-testid="experience-reserve">
+          <p className={`m-0 p-5 text-encre-douce ${carte}`} data-testid="experience-reserve">
             Semisto Experience est réservé aux membres de l'association.
           </p>
         ) : echecInitial(requete) ? (
           <Echec quoi="ce fil de messages" requete={requete} testId="experience-fil-echec" />
         ) : (
-          <p role="status" className="m-0 text-loam-600">
+          <p role="status" className="m-0 text-texte-discret">
             Chargement des messages…
           </p>
         )}
@@ -70,7 +70,7 @@ export function ExperienceConversation() {
         <h1 ref={titre} tabIndex={-1} className={`m-0 text-3xl [overflow-wrap:anywhere] focus:outline-none ${serif}`}>
           {f.title}
         </h1>
-        <p className="m-0 mt-1 text-sm text-loam-600">{f.subtitle}</p>
+        <p className="m-0 mt-1 text-sm text-texte-discret">{f.subtitle}</p>
       </header>
       <section className={`${carte} p-6`} aria-label="Messages échangés" data-testid="experience-messages">
         {f.messages.length > 0 ? (
@@ -80,23 +80,23 @@ export function ExperienceConversation() {
               return (
                 <li
                   key={m.id}
-                  className={`rounded-2xl border border-loam-100 p-4 ${recu ? "mr-8 bg-loam-50/60" : "ml-8 bg-white"}`}
+                  className={`rounded-2xl border border-encre/7 p-4 ${recu ? "mr-8 bg-fond-vide/60" : "ml-8 bg-white"}`}
                   data-testid="experience-message"
                   data-direction={m.direction}
                 >
-                  <p className="m-0 flex flex-wrap items-baseline justify-between gap-2 text-xs text-loam-600">
+                  <p className="m-0 flex flex-wrap items-baseline justify-between gap-2 text-xs text-texte-discret">
                     <span className={`font-semibold ${recu ? "text-[#B01A19]" : "text-[#2D6A4F]"}`}>{m.author}</span>
                     <span>{m.date}</span>
                   </p>
-                  {m.subject && <p className="m-0 mt-1 text-sm font-medium text-loam-800 [overflow-wrap:anywhere]">{m.subject}</p>}
-                  <p className="m-0 mt-1 whitespace-pre-line text-sm text-loam-700 [overflow-wrap:anywhere]">{m.body}</p>
-                  {m.attachments && <p className="m-0 mt-2 text-xs text-loam-600">{m.attachments}</p>}
+                  {m.subject && <p className="m-0 mt-1 text-sm font-medium text-encre [overflow-wrap:anywhere]">{m.subject}</p>}
+                  <p className="m-0 mt-1 whitespace-pre-line text-sm text-encre-douce [overflow-wrap:anywhere]">{m.body}</p>
+                  {m.attachments && <p className="m-0 mt-2 text-xs text-texte-discret">{m.attachments}</p>}
                 </li>
               );
             })}
           </ol>
         ) : (
-          <p className="m-0 text-sm text-loam-600">{f.empty}</p>
+          <p className="m-0 text-sm text-texte-discret">{f.empty}</p>
         )}
       </section>
       <Ecrire f={f} />
@@ -157,15 +157,15 @@ function Ecrire({ f }: { f: FilExperience }) {
       <h2 id={`${uid}-titre`} className={`m-0 text-xl ${serif}`}>
         {form.title}
       </h2>
-      <p className="m-0 mt-1 text-sm text-loam-600">{form.hint}</p>
+      <p className="m-0 mt-1 text-sm text-texte-discret">{form.hint}</p>
       {form.no_email ? (
-        <p className="m-0 mt-4 text-sm font-semibold text-loam-700" data-testid="experience-sans-email">
+        <p className="m-0 mt-4 text-sm font-semibold text-encre-douce" data-testid="experience-sans-email">
           {form.no_email}
         </p>
       ) : (
         <form className="mt-4 flex flex-col gap-3" onSubmit={envoyer} noValidate>
           <div>
-            <label htmlFor={`${uid}-objet`} className="text-sm font-medium text-loam-700">
+            <label htmlFor={`${uid}-objet`} className="text-sm font-medium text-encre-douce">
               {form.subject_label}
             </label>
             <input
@@ -180,7 +180,7 @@ function Ecrire({ f }: { f: FilExperience }) {
             />
           </div>
           <div>
-            <label htmlFor={`${uid}-message`} className="text-sm font-medium text-loam-700">
+            <label htmlFor={`${uid}-message`} className="text-sm font-medium text-encre-douce">
               {form.body_label}
             </label>
             <textarea
