@@ -5,8 +5,8 @@ import { focus } from "../academy/CadreAcademy";
 // What every step of a retro shares: how a field saves itself as it is
 // written (v1 `retro-autosave`), and a plain text field of the template.
 
-export const champ = `w-full min-w-0 rounded-lg border border-loam-300 bg-white px-3 text-[15px] text-loam-800 read-only:bg-loam-50 ${focus}`;
-export const etiquette = "text-sm font-bold text-loam-800";
+export const champ = `w-full min-w-0 rounded-lg border border-filet-champ bg-white px-3 text-[15px] text-encre read-only:bg-fond-vide ${focus}`;
+export const etiquette = "text-sm font-bold text-encre";
 
 export type Autosave = {
   // Saved after a pause in typing; `now` saves at once (a field left, a choice).
@@ -64,7 +64,7 @@ export function TextField({
       </label>
       {rows ? <textarea {...props} rows={rows} className={`${champ} min-h-[4.5rem] py-2 [field-sizing:content]`} /> : <input {...props} className={`${champ} min-h-11`} />}
       {hint && (
-        <p id={`${id}-hint`} className="m-0 text-sm text-loam-600">
+        <p id={`${id}-hint`} className="m-0 text-sm text-texte-discret">
           {hint}
         </p>
       )}

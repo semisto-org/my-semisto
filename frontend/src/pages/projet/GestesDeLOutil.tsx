@@ -41,7 +41,7 @@ export function GestesDeLOutil({ recordingId, hubId, annoncer }: { recordingId: 
         Copier le lien
       </button>
       {erreur && (
-        <p role="alert" className="m-0 w-full text-sm font-bold text-red-700">
+        <p role="alert" className="m-0 w-full text-sm font-bold text-alerte">
           {erreur}
         </p>
       )}

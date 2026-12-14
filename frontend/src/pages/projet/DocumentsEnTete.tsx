@@ -46,7 +46,7 @@ export function DocumentsEnTete({
           {nom ?? "Projet"}
         </h1>
         {lectureSeule && <span className={`${pastille} bg-tuile-ble text-ton-attention`}>Lecture seule</span>}
-        {archive && <span className={`${pastille} bg-tuile-lavande text-encre-douce`}>Archivé</span>}
+        {archive && <span className={`${pastille} bg-encre/7 text-encre-douce`}>Archivé</span>}
         {children}
       </div>
       <nav aria-label="Outils du projet" className="mt-2 flex flex-wrap items-end gap-x-7 border-b border-encre/12">

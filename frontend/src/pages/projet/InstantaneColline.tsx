@@ -58,12 +58,12 @@ export function InstantaneColline() {
       <nav aria-label="Fil d'Ariane" className="flex flex-wrap items-center gap-x-2 text-sm">
         <Link
           to={valide ? `/projets/${projetId}/taches/hill-chart` : "/projets"}
-          className={`inline-flex min-h-11 items-center gap-1 font-bold text-brand-700 no-underline hover:underline ${focus}`}
+          className={`inline-flex min-h-11 items-center gap-1 font-bold text-prune no-underline hover:underline ${focus}`}
         >
           <span aria-hidden="true">←</span>
           Hill Chart
         </Link>
-        {donnees && <span className="min-w-0 text-loam-600 [overflow-wrap:anywhere]">{donnees.projet.name}</span>}
+        {donnees && <span className="min-w-0 text-texte-discret [overflow-wrap:anywhere]">{donnees.projet.name}</span>}
       </nav>
 
       <p role="status" className="sr-only">
@@ -75,9 +75,9 @@ export function InstantaneColline() {
           <h1 ref={titre} tabIndex={-1} className="m-0 text-2xl font-black text-encre focus:outline-none">
             Mise à jour introuvable
           </h1>
-          <p className="m-0 text-loam-700">
+          <p className="m-0 text-encre-douce">
             Cette mise à jour du Hill Chart est introuvable, ou tu n'y as pas accès.{" "}
-            <Link to={valide ? `/projets/${projetId}/taches/hill-chart` : "/projets"} className={`font-bold text-brand-700 underline ${focus}`}>
+            <Link to={valide ? `/projets/${projetId}/taches/hill-chart` : "/projets"} className={`font-bold text-prune underline ${focus}`}>
               {valide ? "Voir le Hill Chart du projet" : "Voir les projets"}
             </Link>
           </p>
@@ -91,13 +91,13 @@ export function InstantaneColline() {
           </h1>
           <div role="alert" className="flex flex-wrap items-center gap-3">
             <p className="m-0">Impossible de charger cette mise à jour.</p>
-            <button type="button" onClick={() => void requete.refetch().finally(() => titre.current?.focus())} className={`${bouton} bg-brand-600 text-white`}>
+            <button type="button" onClick={() => void requete.refetch().finally(() => titre.current?.focus())} className={`${bouton} bg-encre text-white`}>
               Réessayer
             </button>
           </div>
         </>
       ) : (
-        <p role="status" className="text-loam-500">
+        <p role="status" className="text-texte-discret">
           Chargement de la mise à jour…
         </p>
       )}
@@ -125,16 +125,16 @@ function Page({ donnees, titre, annoncer, texte, setTexte }: PropsPage) {
   };
   return (
     <>
-      <article className="rounded-2xl border border-loam-200/70 bg-white p-5 shadow-sm sm:p-7">
-        <h1 ref={titre} tabIndex={-1} className="m-0 text-[clamp(1.5rem,4.5vw,2rem)] font-black leading-tight text-loam-900 focus:outline-none">
+      <article className="rounded-2xl border border-encre/10 bg-white p-5 shadow-sm sm:p-7">
+        <h1 ref={titre} tabIndex={-1} className="m-0 text-[clamp(1.5rem,4.5vw,2rem)] font-black leading-tight text-encre focus:outline-none">
           Hill Chart
         </h1>
-        <p className="m-0 mt-2 flex flex-wrap items-center gap-2 text-sm text-loam-600">
+        <p className="m-0 mt-2 flex flex-wrap items-center gap-2 text-sm text-texte-discret">
           <span aria-hidden="true">
             <Avatar name={auteur} size={28} />
           </span>
           <span className="[overflow-wrap:anywhere]">
-            <span className="font-bold text-loam-800">{auteur}</span> · <time dateTime={s.created_at}>{dateEtHeure(s.created_at)}</time>
+            <span className="font-bold text-encre">{auteur}</span> · <time dateTime={s.created_at}>{dateEtHeure(s.created_at)}</time>
           </span>
         </p>
         {s.points.length > 0 && (
@@ -150,7 +150,7 @@ function Page({ donnees, titre, annoncer, texte, setTexte }: PropsPage) {
       </article>
 
       <p className="m-0">
-        <Link to={`/projets/${projet.id}/taches/hill-chart`} className={`inline-flex min-h-11 items-center text-sm font-bold text-brand-700 underline ${focus}`}>
+        <Link to={`/projets/${projet.id}/taches/hill-chart`} className={`inline-flex min-h-11 items-center text-sm font-bold text-prune underline ${focus}`}>
           Historique de la progression
         </Link>
       </p>

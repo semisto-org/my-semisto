@@ -544,7 +544,7 @@ export function Documents({ projetId: projetImpose, base, enTete, avis }: Docume
         </div>
 
         {dossier.data?.truncated && (
-          <div className="rounded-lg bg-humus-50 px-3 py-2 text-sm text-encre">
+          <div className="rounded-lg bg-tuile-ble px-3 py-2 text-sm text-encre">
             <p className="m-0">La liste est coupée : ce dossier compte plus d'éléments que cet écran n'en affiche.</p>
           </div>
         )}

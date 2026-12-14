@@ -65,7 +65,7 @@ export function Reporting() {
           >
             {donnees?.projet.name ?? "Reporting"}
           </h1>
-          {donnees?.projet.archived && <span className={`${pastille} bg-tuile-lavande text-encre-douce`}>Archivé</span>}
+          {donnees?.projet.archived && <span className={`${pastille} bg-encre/7 text-encre-douce`}>Archivé</span>}
         </div>
         {donnees && <Onglets donnees={donnees} />}
       </header>

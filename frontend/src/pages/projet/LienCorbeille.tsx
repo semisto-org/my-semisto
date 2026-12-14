@@ -4,7 +4,7 @@ import { Link } from "react-router";
 // outil est éteint). On propose un retour utile dans l'app, jamais la v1.
 export function LienCorbeille({ projetId, classe }: { projetId: number; classe: string }) {
   return (
-    <p className="m-0 text-loam-700">
+    <p className="m-0 text-encre-douce">
       Un élément supprimé se retrouve dans{" "}
       <Link to={`/projets/${projetId}/corbeille`} className={classe}>
         la corbeille du projet

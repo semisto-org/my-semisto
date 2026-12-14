@@ -41,16 +41,16 @@ function useAnnonce() {
   return [annonce, annoncer] as const;
 }
 
-const titreH1 = "m-0 text-[clamp(1.5rem,4.5vw,2rem)] font-black leading-tight text-loam-900 [overflow-wrap:anywhere] focus:outline-none";
+const titreH1 = "m-0 text-[clamp(1.5rem,4.5vw,2rem)] font-black leading-tight text-encre [overflow-wrap:anywhere] focus:outline-none";
 
 function Ariane({ vers, libelle, projet }: { vers: string; libelle: string; projet?: string }) {
   return (
     <nav aria-label="Fil d'Ariane" className="flex flex-wrap items-center gap-x-2 text-sm print:hidden">
-      <Link to={vers} className={`inline-flex min-h-11 items-center gap-1 font-bold text-brand-700 no-underline hover:underline ${focus}`}>
+      <Link to={vers} className={`inline-flex min-h-11 items-center gap-1 font-bold text-prune no-underline hover:underline ${focus}`}>
         <span aria-hidden="true">←</span>
         <span className="[overflow-wrap:anywhere]">{libelle}</span>
       </Link>
-      {projet && <span className="min-w-0 text-loam-600 [overflow-wrap:anywhere]">{projet}</span>}
+      {projet && <span className="min-w-0 text-texte-discret [overflow-wrap:anywhere]">{projet}</span>}
     </nav>
   );
 }
@@ -61,9 +61,9 @@ function Introuvable({ titre, h1, phrase, projetId }: { titre: React.RefObject<H
       <h1 ref={titre} tabIndex={-1} className="m-0 text-2xl font-black text-encre focus:outline-none">
         {h1}
       </h1>
-      <p className="m-0 text-loam-700">
+      <p className="m-0 text-encre-douce">
         {phrase}{" "}
-        <Link to={projetId ? `/projets/${projetId}` : "/projets"} className={`inline-flex min-h-11 items-center font-bold text-brand-700 underline ${focus}`}>
+        <Link to={projetId ? `/projets/${projetId}` : "/projets"} className={`inline-flex min-h-11 items-center font-bold text-prune underline ${focus}`}>
           {projetId ? "Revenir au projet" : "Voir les projets"}
         </Link>
       </p>
@@ -109,7 +109,7 @@ export function BoiteDuProjetPage() {
           <Echec quoi="les e-mails transférés" requete={requete} testId="inbox-echec" />
         </>
       ) : (
-        <p role="status" className="text-loam-500">
+        <p role="status" className="text-texte-discret">
           Chargement des e-mails transférés…
         </p>
       )}
@@ -139,8 +139,8 @@ function Boite({ donnees, titre, annoncer }: { donnees: BoiteDuProjet; titre: Re
       </h1>
       <GestesDeLOutil recordingId={inbox.id} hubId={project.hub_id} annoncer={annoncer} />
 
-      <section aria-labelledby="t-adresse" className="rounded-2xl border border-loam-200 bg-loam-50 p-4 sm:p-5">
-        <h2 id="t-adresse" className="m-0 text-xs font-bold uppercase tracking-widest text-loam-600">
+      <section aria-labelledby="t-adresse" className="rounded-2xl border border-encre/10 bg-fond-vide p-4 sm:p-5">
+        <h2 id="t-adresse" className="m-0 text-xs font-bold uppercase tracking-widest text-texte-discret">
           Adresse de transfert du projet
         </h2>
         <div className="mt-2 flex flex-wrap items-center gap-2">
@@ -152,19 +152,19 @@ function Boite({ donnees, titre, annoncer }: { donnees: BoiteDuProjet; titre: Re
             aria-labelledby="t-adresse"
             aria-describedby="aide-adresse"
             data-testid="inbox-address"
-            className={`min-h-11 min-w-0 flex-1 basis-56 rounded-lg border border-loam-300 bg-white px-3 font-mono text-sm text-loam-800 ${focus}`}
+            className={`min-h-11 min-w-0 flex-1 basis-56 rounded-lg border border-encre/20 bg-white px-3 font-mono text-sm text-encre ${focus}`}
           />
           <button type="button" onClick={() => void copier()} className={boutonSecondaire}>
             {copie ? "Copiée" : "Copier"}
           </button>
         </div>
-        <p id="aide-adresse" className="m-0 mt-2 text-xs text-loam-600">
+        <p id="aide-adresse" className="m-0 mt-2 text-xs text-texte-discret">
           Transfère un e-mail à cette adresse : il arrive ici, et l'équipe peut en discuter ou répondre à son expéditeur.
         </p>
       </section>
 
       {forwards.length === 0 ? (
-        <p className="m-0 rounded-2xl border border-loam-200 bg-white p-5 text-loam-700">Aucun e-mail transféré pour l'instant.</p>
+        <p className="m-0 rounded-2xl border border-encre/10 bg-white p-5 text-encre-douce">Aucun e-mail transféré pour l'instant.</p>
       ) : (
         <ul aria-label="E-mails transférés" className="m-0 flex list-none flex-col gap-2 p-0">
           {forwards.map((f) => {
@@ -173,7 +173,7 @@ function Boite({ donnees, titre, annoncer }: { donnees: BoiteDuProjet; titre: Re
               <li key={f.id}>
                 <Link
                   to={lienDuTransfert(project.id, f.id)}
-                  className={`flex gap-3 rounded-xl border border-loam-200 bg-white p-4 text-loam-800 no-underline hover:border-loam-300 hover:bg-loam-50 ${focus}`}
+                  className={`flex gap-3 rounded-xl border border-encre/10 bg-white p-4 text-encre no-underline hover:border-loam-300 hover:bg-survol-liste ${focus}`}
                 >
                   <span aria-hidden="true" className="flex-none">
                     <Avatar name={de} size={36} />
@@ -181,13 +181,13 @@ function Boite({ donnees, titre, annoncer }: { donnees: BoiteDuProjet; titre: Re
                   <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                     <span className="flex flex-wrap items-baseline justify-between gap-x-2">
                       <span className="min-w-0 font-bold [overflow-wrap:anywhere]">{f.title}</span>
-                      <time dateTime={f.created_at} className="flex-none text-xs text-loam-600">
+                      <time dateTime={f.created_at} className="flex-none text-xs text-texte-discret">
                         {dateEtHeure(f.created_at)}
                       </time>
                     </span>
-                    <span className="text-sm text-loam-700 [overflow-wrap:anywhere]">De {de}</span>
-                    {f.snippet && <span className="line-clamp-2 text-sm text-loam-600 [overflow-wrap:anywhere]">{f.snippet}</span>}
-                    <span className="mt-1 flex flex-wrap gap-x-3 text-xs text-loam-600">
+                    <span className="text-sm text-encre-douce [overflow-wrap:anywhere]">De {de}</span>
+                    {f.snippet && <span className="line-clamp-2 text-sm text-texte-discret [overflow-wrap:anywhere]">{f.snippet}</span>}
+                    <span className="mt-1 flex flex-wrap gap-x-3 text-xs text-texte-discret">
                       {f.forwarded_by && <span>Transféré par {f.forwarded_by}</span>}
                       {f.comments_count > 0 && (
                         <span>
@@ -242,7 +242,7 @@ export function TransfertDuProjetPage() {
           <Echec quoi="l'e-mail" requete={requete} testId="forward-echec" />
         </>
       ) : (
-        <p role="status" className="text-loam-500">
+        <p role="status" className="text-texte-discret">
           Chargement de l'e-mail…
         </p>
       )}
@@ -265,10 +265,10 @@ function Lecteur({ donnees, titre, annoncer, texte, setTexte }: PropsLecteur) {
   const de = forward.from_name ?? forward.from_email ?? "Expéditeur inconnu";
   return (
     <>
-      <article className="rounded-2xl border border-loam-200/70 bg-white p-5 shadow-sm sm:p-7">
+      <article className="rounded-2xl border border-encre/10 bg-white p-5 shadow-sm sm:p-7">
         {forward.forwarded_by && (
           <p className="m-0 mb-2">
-            <span className="rounded-full bg-loam-100 px-3 py-1 text-xs font-bold text-loam-700">Transféré par {forward.forwarded_by.name}</span>
+            <span className="rounded-full bg-tuile-lavande px-3 py-1 text-xs font-bold text-encre-douce">Transféré par {forward.forwarded_by.name}</span>
           </p>
         )}
         <h1 ref={titre} tabIndex={-1} className={titreH1}>
@@ -278,27 +278,27 @@ function Lecteur({ donnees, titre, annoncer, texte, setTexte }: PropsLecteur) {
           <span aria-hidden="true" className="flex-none">
             <Avatar name={de} size={36} />
           </span>
-          <p className="m-0 min-w-0 text-sm text-loam-700">
-            <span className="font-bold text-loam-800 [overflow-wrap:anywhere]" data-testid="forward-from">
+          <p className="m-0 min-w-0 text-sm text-encre-douce">
+            <span className="font-bold text-encre [overflow-wrap:anywhere]" data-testid="forward-from">
               {de}
-              {forward.from_name && forward.from_email && <span className="font-normal text-loam-600"> &lt;{forward.from_email}&gt;</span>}
+              {forward.from_name && forward.from_email && <span className="font-normal text-texte-discret"> &lt;{forward.from_email}&gt;</span>}
             </span>
             <br />
-            <time dateTime={forward.created_at} className="text-xs text-loam-600">
+            <time dateTime={forward.created_at} className="text-xs text-texte-discret">
               {dateEtHeure(forward.created_at)}
             </time>
           </p>
         </div>
         {forward.body_html ? (
           <div className="mt-5 overflow-x-auto">
-            <RichText html={forward.body_html} level={2} className="text-[15px] text-loam-800" data-testid="forward-body" />
+            <RichText html={forward.body_html} level={2} className="text-[15px] text-encre" data-testid="forward-body" />
           </div>
         ) : (
-          <p className="m-0 mt-5 text-loam-600">Cet e-mail n'a pas de texte.</p>
+          <p className="m-0 mt-5 text-texte-discret">Cet e-mail n'a pas de texte.</p>
         )}
         {forward.attachments.length > 0 && (
           <section aria-labelledby="t-pieces" className="mt-5">
-            <h2 id="t-pieces" className="m-0 text-xs font-bold uppercase tracking-widest text-loam-600">
+            <h2 id="t-pieces" className="m-0 text-xs font-bold uppercase tracking-widest text-texte-discret">
               Pièces jointes
             </h2>
             <ul className="m-0 mt-2 flex list-none flex-col gap-1.5 p-0">
@@ -306,10 +306,10 @@ function Lecteur({ donnees, titre, annoncer, texte, setTexte }: PropsLecteur) {
                 <li key={a.id}>
                   <a
                     href={a.url}
-                    className={`inline-flex min-h-11 max-w-full items-center gap-2 rounded-lg border border-loam-200 px-3 text-sm text-loam-800 no-underline hover:bg-loam-50 ${focus}`}
+                    className={`inline-flex min-h-11 max-w-full items-center gap-2 rounded-lg border border-encre/10 px-3 text-sm text-encre no-underline hover:bg-survol-liste ${focus}`}
                   >
                     <span className="min-w-0 [overflow-wrap:anywhere]">{a.name}</span>
-                    <span className="flex-none text-xs text-loam-600">{tailleLisible(a.size)}</span>
+                    <span className="flex-none text-xs text-texte-discret">{tailleLisible(a.size)}</span>
                   </a>
                 </li>
               ))}

@@ -7,7 +7,7 @@ import { Avatar } from "../../ui/Avatar";
 // (« créer à partir d'un modèle »). Les données viennent de `accueil` dans GET /my/projects, calculées
 // hub par hub sur la règle de lecture de la v1 ; `nomDuHub` ne répond que si j'ai plusieurs hubs.
 
-const focus = "focus-visible:outline-2 focus-visible:outline-brand-600";
+const focus = "focus-visible:outline-2 focus-visible:outline-prune";
 
 type NomDuHub = (id: number) => string | null;
 
@@ -55,15 +55,15 @@ export function MisEnAvant({ projets, nomDuHub }: { projets: Projet[]; nomDuHub:
               <Link
                 to={`/projets/${p.id}`}
                 data-testid={`featured-project-${p.id}`}
-                className={`relative flex min-h-11 items-center gap-3 overflow-hidden rounded-2xl border border-loam-900/10 bg-white py-3.5 pl-5 pr-4 no-underline ${focus}`}
+                className={`relative flex min-h-11 items-center gap-3 overflow-hidden rounded-2xl border border-encre/10 bg-white py-3.5 pl-5 pr-4 no-underline ${focus}`}
               >
                 <span aria-hidden="true" className="pointer-events-none absolute inset-y-0 left-0 w-1" style={{ background: couleur }} />
                 <span className="min-w-0 flex-1">
                   <span className="block text-xs font-bold uppercase tracking-[.14em]" style={{ color: couleur }}>
                     {p.pole ? "Pôle" : "Mis en avant"}
                   </span>
-                  <span className="block break-words text-base font-bold leading-snug text-loam-900 [overflow-wrap:anywhere]">{p.name}</span>
-                  {hub && <span className="block text-xs text-loam-600">{hub}</span>}
+                  <span className="block break-words text-base font-bold leading-snug text-encre [overflow-wrap:anywhere]">{p.name}</span>
+                  {hub && <span className="block text-xs text-texte-discret">{hub}</span>}
                 </span>
               </Link>
             </li>
@@ -89,7 +89,7 @@ export function PersonnesActives({ actifs, nomDuHub }: { actifs: AccueilDesProje
                 <Avatar key={u.id} name={u.name} size={26} />
               ))}
             </span>
-            <span className="text-sm text-loam-700">
+            <span className="text-sm text-encre-douce">
               {a.total} personne{a.total > 1 ? "s" : ""} active{a.total > 1 ? "s" : ""} ces dernières 24 h
               {hub ? ` (${hub})` : ""}
               <span className="sr-only"> : {a.personnes.map((u) => u.name).join(", ")}</span>
@@ -107,7 +107,7 @@ export function DepuisUnModele({ modeles, nomDuHub }: { modeles: AccueilDesProje
   if (modeles.length === 0) return null;
   return (
     <section aria-labelledby="t-modeles" className="flex flex-col gap-2">
-      <h2 id="t-modeles" className="m-0 text-xl font-black text-brand-800">
+      <h2 id="t-modeles" className="m-0 text-xl font-black text-encre">
         Créer à partir d'un modèle
       </h2>
       <ul className="m-0 flex list-none flex-wrap gap-2 p-0">
@@ -117,10 +117,10 @@ export function DepuisUnModele({ modeles, nomDuHub }: { modeles: AccueilDesProje
             <li key={`${m.hub_id}-${m.id}`}>
               <Link
                 to={`/projets/nouveau?hub=${m.hub_id}&modele=${m.id}`}
-                className={`inline-flex min-h-11 items-center gap-2 rounded-xl border border-loam-900/15 bg-white px-3 text-[15px] font-bold text-loam-800 no-underline hover:bg-loam-50 ${focus}`}
+                className={`inline-flex min-h-11 items-center gap-2 rounded-xl border border-encre/14 bg-white px-3 text-[15px] font-bold text-encre no-underline hover:bg-survol-liste ${focus}`}
               >
                 <span className="[overflow-wrap:anywhere]">Utiliser « {m.name} »</span>
-                {hub && <span className="text-xs font-normal text-loam-600">{hub}</span>}
+                {hub && <span className="text-xs font-normal text-texte-discret">{hub}</span>}
               </Link>
             </li>
           );
@@ -136,7 +136,7 @@ export function RecemmentVisites({ projets, nomDuHub }: { projets: AccueilDesPro
   if (projets.length === 0) return null;
   return (
     <section aria-labelledby="t-recents" className="flex flex-col gap-2">
-      <h2 id="t-recents" className="m-0 text-xs font-bold uppercase tracking-[0.12em] text-loam-500">
+      <h2 id="t-recents" className="m-0 text-xs font-bold uppercase tracking-[0.12em] text-texte-discret">
         Récemment visités
       </h2>
       <ul data-testid="home-recents" className="m-0 flex list-none flex-wrap gap-2 p-0">
@@ -146,10 +146,10 @@ export function RecemmentVisites({ projets, nomDuHub }: { projets: AccueilDesPro
             <li key={`${p.hub_id}-${p.id}`}>
               <Link
                 to={`/projets/${p.id}`}
-                className={`inline-flex min-h-11 items-center gap-2 rounded-full border border-loam-900/15 bg-white px-4 text-sm font-bold text-loam-800 no-underline hover:border-loam-900/30 ${focus}`}
+                className={`inline-flex min-h-11 items-center gap-2 rounded-full border border-encre/14 bg-white px-4 text-sm font-bold text-encre no-underline hover:border-loam-900/30 ${focus}`}
               >
                 <span className="[overflow-wrap:anywhere]">{p.name}</span>
-                {hub && <span className="text-xs font-normal text-loam-600">{hub}</span>}
+                {hub && <span className="text-xs font-normal text-texte-discret">{hub}</span>}
               </Link>
             </li>
           );

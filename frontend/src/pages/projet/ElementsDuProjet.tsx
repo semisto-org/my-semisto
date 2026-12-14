@@ -118,7 +118,7 @@ function Cadre({
       <nav aria-label="Fil d'Ariane" className="flex flex-wrap items-center gap-x-2 text-sm">
         <Link
           to={valide ? `/projets/${projetId}` : "/projets"}
-          className={`inline-flex min-h-11 min-w-0 items-center gap-1 font-bold text-brand-700 no-underline [overflow-wrap:anywhere] hover:underline ${focus}`}
+          className={`inline-flex min-h-11 min-w-0 items-center gap-1 font-bold text-prune no-underline [overflow-wrap:anywhere] hover:underline ${focus}`}
         >
           <span aria-hidden="true">←</span>
           {nom ?? (valide ? "Le projet" : "Projets")}
@@ -128,21 +128,21 @@ function Cadre({
         {titre}
       </h1>
       {ferme ? (
-        <p className="m-0 text-loam-700">
+        <p className="m-0 text-encre-douce">
           Ce projet est introuvable, ou tu n'y as pas accès.{" "}
-          <Link to="/projets" className={`font-bold text-brand-700 underline ${focus}`}>
+          <Link to="/projets" className={`font-bold text-prune underline ${focus}`}>
             Voir les projets
           </Link>
         </p>
       ) : erreur ? (
         <div role="alert" className="flex flex-wrap items-center gap-3">
           <p className="m-0">Impossible de charger cet écran.</p>
-          <button type="button" onClick={() => void Promise.resolve(recharger()).finally(() => h1.current?.focus())} className={`${bouton} bg-brand-600 text-white`}>
+          <button type="button" onClick={() => void Promise.resolve(recharger()).finally(() => h1.current?.focus())} className={`${bouton} bg-encre text-white`}>
             Réessayer
           </button>
         </div>
       ) : enCours ? (
-        <p role="status" className="text-loam-500">
+        <p role="status" className="text-texte-discret">
           Chargement…
         </p>
       ) : (
@@ -205,25 +205,25 @@ function Liste({
 
   return (
     <>
-      <p className="m-0 max-w-2xl text-loam-700">{intro}</p>
+      <p className="m-0 max-w-2xl text-encre-douce">{intro}</p>
       <p role="status" className="sr-only">
         {annonce}
       </p>
       {alerte && (
-        <p key={nAlerte} role="alert" className="m-0 text-sm font-bold text-red-700">
+        <p key={nAlerte} role="alert" className="m-0 text-sm font-bold text-alerte">
           {alerte}
         </p>
       )}
-      <h2 ref={titreListe} tabIndex={-1} className="m-0 text-lg font-bold text-loam-900 focus:outline-none">
-        Éléments <span className="font-normal text-loam-600">({elements.length})</span>
+      <h2 ref={titreListe} tabIndex={-1} className="m-0 text-lg font-bold text-encre focus:outline-none">
+        Éléments <span className="font-normal text-texte-discret">({elements.length})</span>
       </h2>
       {elements.length === 0 ? (
         <div className={carte}>
-          <p className="m-0 text-loam-700">{vide}</p>
-          <p className="m-0 mt-1 text-sm text-loam-600">{videAide}</p>
+          <p className="m-0 text-encre-douce">{vide}</p>
+          <p className="m-0 mt-1 text-sm text-texte-discret">{videAide}</p>
         </div>
       ) : (
-        <ul className="m-0 flex list-none flex-col divide-y divide-loam-100 overflow-hidden rounded-xl border border-loam-200 bg-white p-0" data-testid={`${testId}-list`}>
+        <ul className="m-0 flex list-none flex-col divide-y divide-encre/7 overflow-hidden rounded-xl border border-encre/10 bg-white p-0" data-testid={`${testId}-list`}>
           {elements.map((e) => {
             const l = ligne(e);
             return (
@@ -233,8 +233,8 @@ function Liste({
                 className={`flex flex-wrap items-center justify-between gap-x-3 gap-y-2 py-3 pr-4 ${l.decale ? "pl-10" : "pl-4"}`}
               >
                 <div className="flex min-w-0 flex-col">
-                  <span className="font-bold text-loam-900 [overflow-wrap:anywhere]">{e.title}</span>
-                  <span className="text-sm text-loam-600 [overflow-wrap:anywhere]">
+                  <span className="font-bold text-encre [overflow-wrap:anywhere]">{e.title}</span>
+                  <span className="text-sm text-texte-discret [overflow-wrap:anywhere]">
                     {l.sous}
                     {l.date && (
                       <>
@@ -245,14 +245,14 @@ function Liste({
                   </span>
                 </div>
                 {l.decale ? (
-                  <span className="text-sm text-loam-600">Revient avec son parent</span>
+                  <span className="text-sm text-texte-discret">Revient avec son parent</span>
                 ) : (
                   <button
                     type="button"
                     onClick={() => restaurerUn(e)}
                     aria-disabled={restaurer.isPending || undefined}
                     aria-label={`Restaurer ${e.title}`}
-                    className={`${bouton} bg-white text-brand-800 ring-1 ring-inset ring-brand-300 aria-disabled:opacity-60`}
+                    className={`${bouton} bg-white text-encre ring-1 ring-inset ring-prune/40 aria-disabled:opacity-60`}
                   >
                     Restaurer
                   </button>
@@ -262,7 +262,7 @@ function Liste({
           })}
         </ul>
       )}
-      {tronque && <p className="m-0 text-sm text-loam-600">Les 500 éléments les plus récents. Les plus anciens ne sont pas listés ici.</p>}
+      {tronque && <p className="m-0 text-sm text-texte-discret">Les 500 éléments les plus récents. Les plus anciens ne sont pas listés ici.</p>}
     </>
   );
 }

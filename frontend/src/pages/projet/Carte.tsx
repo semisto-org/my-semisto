@@ -61,12 +61,12 @@ export function Carte() {
   return (
     <div className="flex max-w-[860px] flex-col gap-5 pb-10">
       <nav aria-label="Fil d'Ariane" className="flex flex-wrap items-center gap-x-2 text-sm print:hidden">
-        <Link to={donnees ? `/projets/${id}/tableaux/${donnees.tableau.id}` : `/projets/${id}`} className={`inline-flex min-h-11 items-center gap-1 font-bold text-brand-700 no-underline hover:underline ${focus}`}>
+        <Link to={donnees ? `/projets/${id}/tableaux/${donnees.tableau.id}` : `/projets/${id}`} className={`inline-flex min-h-11 items-center gap-1 font-bold text-prune no-underline hover:underline ${focus}`}>
           <span aria-hidden="true">←</span>
           {donnees ? donnees.tableau.title : "Projet"}
         </Link>
         {donnees && (
-          <span className="text-loam-700">
+          <span className="text-encre-douce">
             {donnees.projet.name} ·{" "}
             <Link to={`/projets/${id}/colonnes/${donnees.colonne.id}`} className={`inline-flex min-h-11 items-center underline ${focus}`}>
               {donnees.colonne.name}
@@ -82,9 +82,9 @@ export function Carte() {
           <h1 ref={titre} tabIndex={-1} className="m-0 text-2xl font-black text-encre focus:outline-none">
             Carte introuvable
           </h1>
-          <p className="m-0 text-loam-700">
+          <p className="m-0 text-encre-douce">
             Cette carte est introuvable, ou tu n'y as pas accès.{" "}
-            <Link to={valide ? `/projets/${id}` : "/projets"} className={`font-bold text-brand-700 underline ${focus}`}>
+            <Link to={valide ? `/projets/${id}` : "/projets"} className={`font-bold text-prune underline ${focus}`}>
               Voir le projet
             </Link>
           </p>
@@ -94,7 +94,7 @@ export function Carte() {
       ) : echecInitial(requete) ? (
         <Echec quoi="la carte" requete={requete} />
       ) : (
-        <p role="status" className="text-loam-500">
+        <p role="status" className="text-texte-discret">
           Chargement de la carte…
         </p>
       )}
@@ -114,21 +114,21 @@ function Contenu({ ctx }: { ctx: Ctx }) {
   };
   return (
     <>
-      <article className="rounded-2xl border border-loam-200/70 bg-white p-5 shadow-sm sm:p-7">
-        {carte.status === "archived" && <span className="rounded-full bg-loam-100 px-2 py-0.5 text-xs font-bold text-loam-700">Archivée</span>}
+      <article className="rounded-2xl border border-encre/10 bg-white p-5 shadow-sm sm:p-7">
+        {carte.status === "archived" && <span className="rounded-full bg-tuile-lavande px-2 py-0.5 text-xs font-bold text-encre-douce">Archivée</span>}
         <Titre ctx={ctx} />
-        <p className="m-0 mt-2 flex flex-wrap items-center gap-x-1.5 text-sm text-loam-700">
+        <p className="m-0 mt-2 flex flex-wrap items-center gap-x-1.5 text-sm text-encre-douce">
           Ajoutée par
           {carte.auteur && (
             <span aria-hidden="true">
               <Avatar name={carte.auteur.name} size={20} />
             </span>
           )}
-          <span className="font-bold text-loam-900">{carte.auteur?.name ?? "quelqu'un"}</span>
+          <span className="font-bold text-encre">{carte.auteur?.name ?? "quelqu'un"}</span>
           le <time dateTime={carte.created_at}>{dateEtHeure(carte.created_at)}</time>
         </p>
         {carte.done && carte.completed_at && (
-          <p className="m-0 mt-1 text-sm text-feuille-700">
+          <p className="m-0 mt-1 text-sm text-ton-succes">
             Terminée le <time dateTime={carte.completed_at}>{dateEtHeure(carte.completed_at)}</time>
           </p>
         )}
@@ -156,7 +156,7 @@ function Contenu({ ctx }: { ctx: Ctx }) {
 function Rangee({ terme, children }: { terme: string; children: React.ReactNode }) {
   return (
     <div className="grid gap-1 sm:grid-cols-[10rem_1fr] sm:gap-4">
-      <dt className="text-sm font-bold text-loam-800 sm:pt-2.5">{terme}</dt>
+      <dt className="text-sm font-bold text-encre sm:pt-2.5">{terme}</dt>
       <dd className="m-0 flex min-w-0 flex-col items-start gap-2">{children}</dd>
     </div>
   );
@@ -224,7 +224,7 @@ function Titre({ ctx }: { ctx: Ctx }) {
           className={`${champ} text-lg font-bold`}
         />
         {erreur && (
-          <p id={`${id}-erreur`} key={cle} role="alert" className="m-0 text-sm font-bold text-red-700">
+          <p id={`${id}-erreur`} key={cle} role="alert" className="m-0 text-sm font-bold text-alerte">
             {erreur}
           </p>
         )}
@@ -241,7 +241,7 @@ function Titre({ ctx }: { ctx: Ctx }) {
   }
   return (
     <div className="mt-2 flex flex-wrap items-start gap-x-3 gap-y-1">
-      <h1 ref={ctx.titre} tabIndex={-1} className={`m-0 min-w-0 flex-[1_1_14rem] text-[clamp(1.5rem,4.5vw,2rem)] font-black leading-tight [overflow-wrap:anywhere] focus:outline-none ${carte.done ? "text-loam-600 line-through" : "text-loam-900"}`}>
+      <h1 ref={ctx.titre} tabIndex={-1} className={`m-0 min-w-0 flex-[1_1_14rem] text-[clamp(1.5rem,4.5vw,2rem)] font-black leading-tight [overflow-wrap:anywhere] focus:outline-none ${carte.done ? "text-texte-discret line-through" : "text-encre"}`}>
         {carte.title}
       </h1>
       {ctx.writable && (
@@ -294,13 +294,13 @@ function Colonne({ ctx }: { ctx: Ctx }) {
             Déplacer
           </button>
           {erreur && (
-            <p key={cle} role="alert" className="m-0 basis-full text-sm font-bold text-red-700">
+            <p key={cle} role="alert" className="m-0 basis-full text-sm font-bold text-alerte">
               {erreur}
             </p>
           )}
         </form>
       ) : (
-        <p className="m-0 pt-2.5 text-[15px] text-loam-900">{libelle}</p>
+        <p className="m-0 pt-2.5 text-[15px] text-encre">{libelle}</p>
       )}
     </Rangee>
   );
@@ -334,7 +334,7 @@ function Assignation({ ctx }: { ctx: Ctx }) {
       {carte.assignees.length > 0 ? (
         <ul className="m-0 flex list-none flex-wrap gap-1.5 p-0">
           {carte.assignees.map((p, i) => (
-            <li key={p.id ?? i} className="inline-flex items-center gap-1.5 rounded-full bg-loam-100 px-2.5 py-1 text-sm text-loam-900">
+            <li key={p.id ?? i} className="inline-flex items-center gap-1.5 rounded-full bg-tuile-lavande px-2.5 py-1 text-sm text-encre">
               <span aria-hidden="true">
                 <Avatar name={p.name} size={20} />
               </span>
@@ -343,7 +343,7 @@ function Assignation({ ctx }: { ctx: Ctx }) {
           ))}
         </ul>
       ) : (
-        <p className="m-0 pt-2.5 text-[15px] text-loam-700">Personne</p>
+        <p className="m-0 pt-2.5 text-[15px] text-encre-douce">Personne</p>
       )}
       {ctx.writable &&
         (edition ? (
@@ -354,7 +354,7 @@ function Assignation({ ctx }: { ctx: Ctx }) {
             aria-label="Personnes à assigner"
             tabIndex={-1}
             {...refus_.marque(`${id}-zone`)}
-            className="flex w-full flex-col gap-2 rounded-xl border border-loam-200 bg-loam-50/50 p-3 focus:outline-none"
+            className="flex w-full flex-col gap-2 rounded-xl border border-encre/10 bg-loam-50/50 p-3 focus:outline-none"
           >
             <ChoixPersonnes titre="Assigner" aideTexte="Les personnes du projet. Chacune retrouve la carte dans « Mes tâches »." proposables={offerts} choisis={choisis} onChange={setChoisis} />
             {refus_.message}
@@ -406,7 +406,7 @@ function Echeance({ ctx }: { ctx: Ctx }) {
   };
   return (
     <Rangee terme="Échéance">
-      {!edition && <p className="m-0 pt-2.5 text-[15px] text-loam-900">{carte.due_on ? echeanceLongue(carte.due_on) : "Aucune"}</p>}
+      {!edition && <p className="m-0 pt-2.5 text-[15px] text-encre">{carte.due_on ? echeanceLongue(carte.due_on) : "Aucune"}</p>}
       {ctx.writable &&
         (edition ? (
           <form
@@ -470,7 +470,7 @@ function Notes({ ctx }: { ctx: Ctx }) {
           <span id="carte-notes-label" className="sr-only">
             Notes de la carte
           </span>
-          <div className="w-full rounded-lg border border-loam-300 bg-white">
+          <div className="w-full rounded-lg border border-encre/20 bg-white">
             <EditeurRiche
               ref={editeur}
               id="carte-notes"
@@ -485,7 +485,7 @@ function Notes({ ctx }: { ctx: Ctx }) {
             />
           </div>
           {erreur && (
-            <p id="carte-notes-erreur" key={cle} role="alert" className="m-0 text-sm font-bold text-red-700">
+            <p id="carte-notes-erreur" key={cle} role="alert" className="m-0 text-sm font-bold text-alerte">
               {erreur}
             </p>
           )}
@@ -513,7 +513,7 @@ function Notes({ ctx }: { ctx: Ctx }) {
         </div>
       ) : (
         <>
-          {carte.content_html ? <div className={`${corpsRiche} pt-1`} dangerouslySetInnerHTML={{ __html: carte.content_html }} /> : <p className="m-0 pt-2.5 text-[15px] text-loam-700">Aucune note</p>}
+          {carte.content_html ? <div className={`${corpsRiche} pt-1`} dangerouslySetInnerHTML={{ __html: carte.content_html }} /> : <p className="m-0 pt-2.5 text-[15px] text-encre-douce">Aucune note</p>}
           {ctx.writable &&
             (carte.content_editable ? (
               <button ref={declencheur} type="button" onClick={() => setEdition(true)} className={`${discret} print:hidden`}>
@@ -526,7 +526,7 @@ function Notes({ ctx }: { ctx: Ctx }) {
                 )}
               </button>
             ) : (
-              <p className="m-0 text-sm text-loam-700">Ces notes portent un élément que l'éditeur ne sait pas garder (une vidéo ou un cadre intégré) : elles restent telles quelles.</p>
+              <p className="m-0 text-sm text-encre-douce">Ces notes portent un élément que l'éditeur ne sait pas garder (une vidéo ou un cadre intégré) : elles restent telles quelles.</p>
             ))}
         </>
       )}
@@ -540,12 +540,12 @@ function Historique({ ctx }: { ctx: Ctx }) {
   const phrase = (e: (typeof evenements)[number]) => (e.action === "moved" && e.colonne ? `a déplacé cette carte vers « ${e.colonne} »` : e.action === "created" ? "a ajouté cette carte" : "a modifié cette carte");
   return (
     <section aria-labelledby="carte-historique" className="flex flex-col gap-2">
-      <h2 id="carte-historique" className="m-0 text-lg font-bold text-loam-900">
+      <h2 id="carte-historique" className="m-0 text-lg font-bold text-encre">
         Historique
       </h2>
       <ul className="m-0 flex list-none flex-col gap-1 p-0">
         {evenements.map((e) => (
-          <li key={e.id} className="text-sm text-loam-800">
+          <li key={e.id} className="text-sm text-encre">
             <span className="font-bold">{e.auteur?.name ?? "Quelqu'un"}</span> {phrase(e)} · <time dateTime={e.created_at}>{dateEtHeure(e.created_at)}</time>
           </li>
         ))}
@@ -583,7 +583,7 @@ function Archiver({ ctx, cles }: { ctx: Ctx; cles: Cible["cles"] }) {
         {archive ? "Restaurer la carte" : "Archiver la carte"}
       </button>
       {erreur && (
-        <p key={cle} role="alert" className="m-0 text-sm font-bold text-red-700">
+        <p key={cle} role="alert" className="m-0 text-sm font-bold text-alerte">
           {erreur}
         </p>
       )}
@@ -621,12 +621,12 @@ function Corbeille({ ctx }: { ctx: Ctx }) {
           }}
         />
       ) : (
-        <button ref={declencheur} type="button" onClick={() => setConfirmer(true)} className={`${discret} text-red-700`}>
+        <button ref={declencheur} type="button" onClick={() => setConfirmer(true)} className={`${discret} text-alerte`}>
           Mettre la carte à la corbeille
         </button>
       )}
       {erreur && (
-        <p key={cle} role="alert" className="m-0 text-sm font-bold text-red-700">
+        <p key={cle} role="alert" className="m-0 text-sm font-bold text-alerte">
           {erreur}
         </p>
       )}

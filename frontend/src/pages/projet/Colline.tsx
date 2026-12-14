@@ -25,7 +25,7 @@ import { ChoixNotification, Corps, bouton, boutonSecondaire, carte, focus } from
 // l'historique daté, et les réglages (quelles listes sont suivies).
 
 const READ_ONLY = "Tu lis ce projet sans pouvoir y écrire.";
-const primaire = `${bouton} bg-brand-600 text-white aria-disabled:opacity-60`;
+const primaire = `${bouton} bg-encre text-white aria-disabled:opacity-60`;
 
 // La courbe de la v1 (HillChartsHelper) : smoothstep, plate aux deux bouts.
 export function hauteurColline(position: number): number {
@@ -70,7 +70,7 @@ export function Colline({
             <div key={pt.id}>
               {!compact && (
                 <div className={`pointer-events-none absolute flex -translate-y-full flex-col ${ancre}`} style={{ left: `${p}%`, top }}>
-                  <span className="max-w-36 truncate text-xs font-medium text-loam-700">{pt.label}</span>
+                  <span className="max-w-36 truncate text-xs font-medium text-encre-douce">{pt.label}</span>
                   <span className="h-2.5 w-px bg-loam-300" aria-hidden="true" />
                 </div>
               )}
@@ -96,7 +96,7 @@ export function Colline({
         })}
       </div>
       {!compact && (
-        <div className="mt-1 flex justify-around text-xs text-loam-600" aria-hidden="true">
+        <div className="mt-1 flex justify-around text-xs text-texte-discret" aria-hidden="true">
           <span>On défriche les inconnues</span>
           <span>On met en œuvre</span>
         </div>
@@ -137,11 +137,11 @@ export function CollinePage() {
   return (
     <div className="flex max-w-[860px] flex-col gap-5 pb-10">
       <nav aria-label="Fil d'Ariane" className="flex flex-wrap items-center gap-x-2 text-sm">
-        <Link to={valide ? `/projets/${id}/taches` : "/projets"} className={`inline-flex min-h-11 items-center gap-1 font-bold text-brand-700 no-underline hover:underline ${focus}`}>
+        <Link to={valide ? `/projets/${id}/taches` : "/projets"} className={`inline-flex min-h-11 items-center gap-1 font-bold text-prune no-underline hover:underline ${focus}`}>
           <span aria-hidden="true">←</span>
           {donnees ? donnees.todoset.title : "Tâches"}
         </Link>
-        {donnees && <span className="min-w-0 text-loam-600 [overflow-wrap:anywhere]">{donnees.projet.name}</span>}
+        {donnees && <span className="min-w-0 text-texte-discret [overflow-wrap:anywhere]">{donnees.projet.name}</span>}
       </nav>
       <p role="status" className="sr-only">
         {annonce}
@@ -150,9 +150,9 @@ export function CollinePage() {
         {introuvable ? "Hill Chart introuvable" : "Hill Chart"}
       </h1>
       {introuvable ? (
-        <p className="m-0 text-loam-700">
+        <p className="m-0 text-encre-douce">
           Ce Hill Chart est introuvable, ou tu n'y as pas accès.{" "}
-          <Link to="/projets" className={`font-bold text-brand-700 underline ${focus}`}>
+          <Link to="/projets" className={`font-bold text-prune underline ${focus}`}>
             Voir mes projets
           </Link>
         </p>
@@ -161,12 +161,12 @@ export function CollinePage() {
       ) : requete.isError ? (
         <div role="alert" className="flex flex-wrap items-center gap-3">
           <p className="m-0">Impossible de charger le Hill Chart.</p>
-          <button type="button" onClick={() => void requete.refetch().finally(() => titre.current?.focus())} className={`${bouton} bg-brand-600 text-white`}>
+          <button type="button" onClick={() => void requete.refetch().finally(() => titre.current?.focus())} className={`${bouton} bg-encre text-white`}>
             Réessayer
           </button>
         </div>
       ) : (
-        <p role="status" className="m-0 text-loam-500">
+        <p role="status" className="m-0 text-texte-discret">
           Chargement du Hill Chart…
         </p>
       )}
@@ -188,13 +188,13 @@ function Page({ donnees, projetId, titre, annoncer }: { donnees: CollineDuProjet
   return (
     <>
       {lecture && (
-        <p role="note" className="m-0 text-sm text-loam-700">
+        <p role="note" className="m-0 text-sm text-encre-douce">
           {READ_ONLY}
         </p>
       )}
       <section aria-label="La colline" className={`${carte} flex flex-col gap-3`}>
         {suivies.length === 0 ? (
-          <p className="m-0 text-loam-700" data-testid="hill-vide">
+          <p className="m-0 text-encre-douce" data-testid="hill-vide">
             Aucune liste n'est suivie sur la colline. Choisis les listes à suivre plus bas{lecture ? "." : ", puis mets la colline à jour."}
           </p>
         ) : composer ? (
@@ -211,12 +211,12 @@ function Page({ donnees, projetId, titre, annoncer }: { donnees: CollineDuProjet
         ) : (
           <>
             {instantane && (
-              <div className="text-sm font-bold text-loam-800" data-testid="hill-author">
+              <div className="text-sm font-bold text-encre" data-testid="hill-author">
                 {instantane.auteur?.name ?? "Quelqu'un"}
               </div>
             )}
             {perime && rang === 0 && (
-              <p role="status" className="m-0 rounded-lg border border-humus-200 bg-humus-50 px-3 py-2 text-sm text-humus-800" data-testid="hill-stale-toast">
+              <p role="status" className="m-0 rounded-lg border border-ton-attention/20 bg-tuile-ble px-3 py-2 text-sm text-ton-attention" data-testid="hill-stale-toast">
                 Cela fait un moment que la colline n'a pas été mise à jour.
               </p>
             )}
@@ -227,11 +227,11 @@ function Page({ donnees, projetId, titre, annoncer }: { donnees: CollineDuProjet
                   Mettre à jour
                 </button>
               )}
-              <p className="m-0 min-w-0 flex-1 text-center text-xs text-loam-600" data-testid="hill-statut">
+              <p className="m-0 min-w-0 flex-1 text-center text-xs text-texte-discret" data-testid="hill-statut">
                 {instantane ? `Mis à jour ${ilYa(instantane.created_at)}` : "Pas encore de mise à jour"}
               </p>
               {instantanes.length > 0 && (
-                <div className="inline-flex items-center text-sm text-loam-700" data-testid="hill-pager-nav">
+                <div className="inline-flex items-center text-sm text-encre-douce" data-testid="hill-pager-nav">
                   <button type="button" aria-label="Mise à jour plus récente" aria-disabled={rang === 0 || undefined} onClick={() => rang > 0 && setRang(rang - 1)} className={`inline-flex min-h-11 min-w-11 items-center justify-center aria-disabled:opacity-40 ${focus}`}>
                     ‹
                   </button>
@@ -288,7 +288,7 @@ function Composeur({ donnees, projetId, onFini }: { donnees: CollineDuProjet; pr
 
   return (
     <div className="flex flex-col gap-4" data-testid="hill-composer">
-      <p ref={consigne} tabIndex={-1} className="m-0 text-sm text-loam-700 focus:outline-none">Glisse les points sur la colline, ou règle chaque position avec le curseur.</p>
+      <p ref={consigne} tabIndex={-1} className="m-0 text-sm text-encre-douce focus:outline-none">Glisse les points sur la colline, ou règle chaque position avec le curseur.</p>
       <div className="touch-none select-none">
         <Colline points={suivies.map((l) => ({ id: l.id, position: positions[l.id] ?? l.position, label: l.title, couleur: l.couleur }))} onDeplacer={regler} />
       </div>
@@ -296,7 +296,7 @@ function Composeur({ donnees, projetId, onFini }: { donnees: CollineDuProjet; pr
         {suivies.map((l) => (
           <li key={l.id} className="flex min-h-11 items-center gap-3">
             <span className="h-3.5 w-3.5 flex-none rounded-full" style={{ backgroundColor: l.couleur }} aria-hidden="true" />
-            <label htmlFor={`${ids}-pos-${l.id}`} className="min-w-0 flex-1 truncate text-sm font-bold text-loam-800">
+            <label htmlFor={`${ids}-pos-${l.id}`} className="min-w-0 flex-1 truncate text-sm font-bold text-encre">
               {l.title}
             </label>
             <input
@@ -315,7 +315,7 @@ function Composeur({ donnees, projetId, onFini }: { donnees: CollineDuProjet; pr
       <Corps ids={ids} editeur={editeur} initial="" libelle="Ajouter des précisions sur ces changements" />
       <ChoixNotification ids={ids} abonnes={donnees.abonnes} personnes={donnees.personnes} mode={mode} setMode={setMode} choisis={choisis} setChoisis={setChoisis} />
       {erreur && (
-        <p role="alert" className="m-0 text-sm font-bold text-red-700">
+        <p role="alert" className="m-0 text-sm font-bold text-alerte">
           {erreur}
         </p>
       )}
@@ -351,21 +351,21 @@ function Reglages({ donnees, projetId, annoncer }: { donnees: CollineDuProjet; p
   };
   return (
     <section aria-labelledby="colline-reglages" className="flex flex-col gap-2">
-      <h2 id="colline-reglages" tabIndex={-1} className="m-0 rounded text-lg font-bold text-loam-900 focus:outline-2 focus:outline-offset-2 focus:outline-brand-600">
+      <h2 id="colline-reglages" tabIndex={-1} className="m-0 rounded text-lg font-bold text-encre focus:outline-2 focus:outline-offset-2 focus:outline-prune">
         Listes suivies
       </h2>
-      <p className="m-0 text-sm text-loam-700">Seules les listes suivies apparaissent sur la colline.</p>
+      <p className="m-0 text-sm text-encre-douce">Seules les listes suivies apparaissent sur la colline.</p>
       {donnees.listes.length === 0 ? (
-        <p className="m-0 text-loam-700" data-testid="hill-reglages-vide">
+        <p className="m-0 text-encre-douce" data-testid="hill-reglages-vide">
           Ce projet n'a pas encore de liste de tâches.
         </p>
       ) : (
-        <ul className="m-0 flex max-w-2xl list-none flex-col divide-y divide-loam-100 p-0" data-testid="hill-settings-lists">
+        <ul className="m-0 flex max-w-2xl list-none flex-col divide-y divide-encre/7 p-0" data-testid="hill-settings-lists">
           {donnees.listes.map((l) => (
             <li key={l.id} className="flex flex-wrap items-center gap-3 py-1">
               <span className={`h-3.5 w-3.5 flex-none rounded-full ${l.suivie ? "" : "bg-loam-200"}`} style={l.suivie ? { backgroundColor: l.couleur } : undefined} aria-hidden="true" />
-              <span className="min-w-0 flex-1 truncate text-sm font-bold text-loam-800">{l.title}</span>
-              <span className="text-xs text-loam-600">{l.suivie ? "Suivie" : "Non suivie"}</span>
+              <span className="min-w-0 flex-1 truncate text-sm font-bold text-encre">{l.title}</span>
+              <span className="text-xs text-texte-discret">{l.suivie ? "Suivie" : "Non suivie"}</span>
               {!lecture && (
                 <button
                   id={`colline-suivi-${l.id}`}
@@ -383,7 +383,7 @@ function Reglages({ donnees, projetId, annoncer }: { donnees: CollineDuProjet; p
         </ul>
       )}
       {erreur && (
-        <p role="alert" className="m-0 text-sm font-bold text-red-700">
+        <p role="alert" className="m-0 text-sm font-bold text-alerte">
           {erreur}
         </p>
       )}
@@ -408,29 +408,29 @@ function Historique({ instantanes, projetId, annoncer }: { instantanes: Instanta
   for (const s of instantanes) jours.set(jourDe(s.created_at), [...(jours.get(jourDe(s.created_at)) ?? []), s]);
   return (
     <section aria-labelledby="colline-historique" className="flex flex-col gap-3">
-      <h2 id="colline-historique" className="m-0 text-lg font-bold text-loam-900">
+      <h2 id="colline-historique" className="m-0 text-lg font-bold text-encre">
         Historique de la progression
       </h2>
       {instantanes.length === 0 ? (
-        <p className="m-0 text-loam-700" data-testid="hill-historique-vide">
+        <p className="m-0 text-encre-douce" data-testid="hill-historique-vide">
           Aucune mise à jour pour l'instant.
         </p>
       ) : (
         [...jours.entries()].map(([jour, liste]) => (
           <section key={jour} aria-label={jourEnClair(jour)} className="flex flex-col gap-2">
-            <h3 className="m-0 text-sm font-bold uppercase tracking-wide text-loam-600">{jourEnClair(jour)}</h3>
+            <h3 className="m-0 text-sm font-bold uppercase tracking-wide text-texte-discret">{jourEnClair(jour)}</h3>
             {liste.map((s) => (
               <article key={s.id} data-testid="hill-history-entry" className={`${carte} flex flex-col gap-2`}>
-                <p className="m-0 text-xs text-loam-700">
-                  <span className="font-bold text-loam-900">{s.auteur?.name ?? "Quelqu'un"}</span> · {heureCourte(s.created_at)}
+                <p className="m-0 text-xs text-encre-douce">
+                  <span className="font-bold text-encre">{s.auteur?.name ?? "Quelqu'un"}</span> · {heureCourte(s.created_at)}
                 </p>
                 {s.points.length > 0 && <Colline points={depuisInstantane(s.points)} compact />}
                 {s.note_html && <div className={corpsRiche} dangerouslySetInnerHTML={{ __html: s.note_html }} />}
                 <p className="m-0 flex flex-wrap items-center gap-x-4 text-sm">
-                  <Link to={lienDeLInstantane(projetId, s.id)} className={`inline-flex min-h-11 items-center font-bold text-brand-700 underline ${focus}`}>
+                  <Link to={lienDeLInstantane(projetId, s.id)} className={`inline-flex min-h-11 items-center font-bold text-prune underline ${focus}`}>
                     Discuter{s.commentaires > 0 ? ` (${s.commentaires} ${s.commentaires > 1 ? "commentaires" : "commentaire"})` : ""}
                   </Link>
-                  <button type="button" onClick={() => copierLeLien(projetId, s.id, annoncer)} className={`inline-flex min-h-11 items-center font-bold text-brand-700 underline ${focus}`}>
+                  <button type="button" onClick={() => copierLeLien(projetId, s.id, annoncer)} className={`inline-flex min-h-11 items-center font-bold text-prune underline ${focus}`}>
                     Copier le lien<span className="sr-only"> de la mise à jour de {heureCourte(s.created_at)}</span>
                   </button>
                 </p>

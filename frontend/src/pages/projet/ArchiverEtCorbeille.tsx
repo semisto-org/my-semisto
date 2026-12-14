@@ -119,7 +119,7 @@ export function ArchiverEtCorbeille({ recordingId, hubId, writable, genre, femin
         />
       )}
       {erreur && (
-        <p key={cle} role="alert" className="m-0 text-sm font-bold text-red-700">
+        <p key={cle} role="alert" className="m-0 text-sm font-bold text-alerte">
           {erreur}
         </p>
       )}

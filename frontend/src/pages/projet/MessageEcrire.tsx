@@ -104,13 +104,13 @@ function TitreEtCategorie({
           ))}
         </select>
         {news && (
-          <div id={`${ids}-news`} role="note" className="mt-1 flex gap-3 rounded-xl border border-brand-200 bg-brand-50 px-4 py-3 text-sm text-loam-700">
+          <div id={`${ids}-news`} role="note" className="mt-1 flex gap-3 rounded-xl border border-prune/20 bg-tuile-lavande px-4 py-3 text-sm text-encre-douce">
             <span aria-hidden="true" className="text-lg leading-none">
               📣
             </span>
             <div>
-              <p className="m-0 font-bold text-loam-800">{NEWS_TITRE}</p>
-              <p className="m-0 mt-0.5 text-loam-700">{NEWS_TEXTE}</p>
+              <p className="m-0 font-bold text-encre">{NEWS_TITRE}</p>
+              <p className="m-0 mt-0.5 text-encre-douce">{NEWS_TEXTE}</p>
             </div>
           </div>
         )}
@@ -304,14 +304,14 @@ function FormulaireNouveau({
 
       <div className="flex flex-col gap-3">
         <div className="flex flex-wrap items-center gap-3">
-          <button type="submit" aria-disabled={occupe || undefined} className={`${bouton} bg-brand-600 text-white aria-disabled:opacity-60`}>
+          <button type="submit" aria-disabled={occupe || undefined} className={`${bouton} bg-encre text-white aria-disabled:opacity-60`}>
             {enCours === "publish" ? "Publication…" : "Publier"}
           </button>
           <button
             type="button"
             onClick={() => envoyer("draft")}
             aria-disabled={occupe || undefined}
-            className={`${bouton} bg-white text-brand-800 ring-1 ring-inset ring-brand-300 aria-disabled:opacity-60`}
+            className={`${bouton} bg-white text-encre ring-1 ring-inset ring-prune/40 aria-disabled:opacity-60`}
           >
             {enCours === "draft" ? "Enregistrement…" : "Enregistrer le brouillon"}
           </button>
@@ -332,7 +332,7 @@ function FormulaireNouveau({
           programmer={() => envoyer("schedule")}
         />
         {alerte && (
-          <p key={nAlerte} role="alert" className="m-0 text-sm font-bold text-red-700">
+          <p key={nAlerte} role="alert" className="m-0 text-sm font-bold text-alerte">
             {alerte}
           </p>
         )}
@@ -368,9 +368,9 @@ export function ModifierMessage() {
           {d.edit ? (
             <FormulaireModifier projetId={projetId} messageId={msgId} donnees={d} edit={d.edit} />
           ) : (
-            <p className="m-0 text-loam-700">
+            <p className="m-0 text-encre-douce">
               {d.projet.writable ? "Seul·e l'auteur·rice du message, ou un·e admin du hub, peut le modifier." : "Tu lis ce projet sans pouvoir y écrire."}{" "}
-              <Link to={pageDuMessage} className={`font-bold text-brand-700 underline ${focus}`}>
+              <Link to={pageDuMessage} className={`font-bold text-prune underline ${focus}`}>
                 Revenir au message
               </Link>
             </p>
@@ -472,13 +472,13 @@ function FormulaireModifier({
       {edit.body_editable ? (
         <Corps ids={ids} editeur={editeur} initial={initial} televerser={(f) => envoyerFichier(f, { hubId: donnees.projet.hub_id })} />
       ) : (
-        <div className="flex flex-col gap-1 rounded-xl border border-loam-200 bg-loam-50 px-4 py-3 text-sm text-loam-700">
+        <div className="flex flex-col gap-1 rounded-xl border border-encre/10 bg-fond-vide px-4 py-3 text-sm text-encre-douce">
           <p className="m-0">Ce message porte un élément que cet éditeur ne sait pas garder (une vidéo ou un cadre intégré) : son texte reste tel quel, le titre se modifie quand même.</p>
         </div>
       )}
       <ChampNoteVocale etat={noteVocale} existante={donnees.message.note_vocale} genre="message" />
       <div className="flex flex-wrap items-center gap-3">
-        <button type="submit" aria-disabled={occupe || undefined} className={`${bouton} bg-brand-600 text-white aria-disabled:opacity-60`}>
+        <button type="submit" aria-disabled={occupe || undefined} className={`${bouton} bg-encre text-white aria-disabled:opacity-60`}>
           {occupe ? "Enregistrement…" : "Enregistrer"}
         </button>
         <Link to={pageDuMessage} className={lienDiscret}>
@@ -486,7 +486,7 @@ function FormulaireModifier({
         </Link>
       </div>
       {alerte && (
-        <p key={nAlerte} role="alert" className="m-0 text-sm font-bold text-red-700">
+        <p key={nAlerte} role="alert" className="m-0 text-sm font-bold text-alerte">
           {alerte}
         </p>
       )}

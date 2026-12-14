@@ -10,9 +10,9 @@ import { useFocusApres } from "./cartes";
 // liste (v1 `todo_groups`, #649), monter ou descendre une liste ou un groupe
 // (v1 `reorder` par glisser-déposer, #738) : ici par deux boutons, au clavier.
 
-const focusable = "focus-visible:outline-2 focus-visible:outline-brand-600";
+const focusable = "focus-visible:outline-2 focus-visible:outline-prune";
 const bouton = `inline-flex min-h-11 items-center justify-center rounded-full px-3 text-[15px] font-bold ${focusable}`;
-const discret = `${bouton} border border-loam-900/15 bg-white text-loam-700 hover:text-brand-700`;
+const discret = `${bouton} border border-encre/14 bg-white text-encre-douce hover:text-encre`;
 const refusDe = (e: unknown, defaut: string) => (e instanceof ApiError && e.code === "read_only_project" ? "Tu lis ce projet sans pouvoir y écrire." : defaut);
 
 type Destination = { id: number; name: string; hq: boolean };
@@ -97,12 +97,12 @@ export function DeplacerLesListes({
             }
           }}
           aria-labelledby={`${id}-titre`}
-          className="flex flex-col gap-3 rounded-xl border border-loam-200/70 bg-white p-4"
+          className="flex flex-col gap-3 rounded-xl border border-encre/10 bg-white p-4"
         >
-          <h2 id={`${id}-titre`} ref={titre} tabIndex={-1} className="m-0 text-base font-black text-loam-900 focus:outline-none">
+          <h2 id={`${id}-titre`} ref={titre} tabIndex={-1} className="m-0 text-base font-black text-encre focus:outline-none">
             Déplacer les listes vers un autre projet
           </h2>
-          <p className="m-0 text-sm text-loam-700">
+          <p className="m-0 text-sm text-encre-douce">
             {nbListes === 0
               ? "Les tâches libres de cet outil partent dans le projet choisi."
               : nbListes === 1
@@ -111,7 +111,7 @@ export function DeplacerLesListes({
           </p>
           <ListeCherchable
             etiquette="Projet de destination"
-            etiquetteVisible="text-sm font-bold text-loam-800"
+            etiquetteVisible="text-sm font-bold text-encre"
             options={[{ valeur: "", libelle: "Choisir un projet" }, ...destinations.map((d) => ({ valeur: String(d.id), libelle: d.hq ? `${d.name} (agenda du hub)` : d.name }))]}
             valeur={choix}
             onChoisir={(v) => {
@@ -123,17 +123,17 @@ export function DeplacerLesListes({
             describedBy={manque ? `${id}-manque` : undefined}
           />
           {manque && (
-            <p id={`${id}-manque`} className="m-0 text-sm font-bold text-red-700">
+            <p id={`${id}-manque`} className="m-0 text-sm font-bold text-alerte">
               Choisis le projet de destination.
             </p>
           )}
           {erreur && (
-            <p role="alert" className="m-0 text-sm font-bold text-red-700">
+            <p role="alert" className="m-0 text-sm font-bold text-alerte">
               {erreur}
             </p>
           )}
           <div className="flex flex-wrap gap-2">
-            <button type="submit" aria-disabled={deplacer.isPending || undefined} className={`${bouton} bg-brand-600 px-4 text-white aria-disabled:opacity-60`}>
+            <button type="submit" aria-disabled={deplacer.isPending || undefined} className={`${bouton} bg-encre px-4 text-white aria-disabled:opacity-60`}>
               {deplacer.isPending ? "Déplacement…" : "Déplacer"}
             </button>
             <button type="button" onClick={fermer} className={discret}>
@@ -240,9 +240,9 @@ export function AjouterGroupe({
         }
       }}
       aria-label={`Ajouter un groupe à la liste ${listeTitre}`}
-      className="flex w-full flex-col gap-2 rounded-xl border border-loam-200/70 bg-loam-50/60 p-3"
+      className="flex w-full flex-col gap-2 rounded-xl border border-encre/10 bg-fond-vide/60 p-3"
     >
-      <label htmlFor={`${id}-titre`} className="text-sm font-bold text-loam-800">
+      <label htmlFor={`${id}-titre`} className="text-sm font-bold text-encre">
         Nom du groupe
       </label>
       <input
@@ -256,15 +256,15 @@ export function AjouterGroupe({
         aria-invalid={erreur ? true : undefined}
         aria-describedby={erreur ? `${id}-erreur` : undefined}
         onChange={(e) => setTitre(e.target.value)}
-        className={`min-h-11 w-full min-w-0 rounded-lg border border-loam-400 bg-white px-3 text-base font-bold text-loam-900 sm:text-[15px] ${focusable}`}
+        className={`min-h-11 w-full min-w-0 rounded-lg border border-filet-champ bg-white px-3 text-base font-bold text-encre sm:text-[15px] ${focusable}`}
       />
       {erreur && (
-        <p key={nErreur} id={`${id}-erreur`} role="alert" className="m-0 text-sm font-bold text-danger-700">
+        <p key={nErreur} id={`${id}-erreur`} role="alert" className="m-0 text-sm font-bold text-alerte">
           {erreur}
         </p>
       )}
       <div className="flex flex-wrap gap-2">
-        <button type="submit" aria-disabled={ajouter.isPending || undefined} className={`${bouton} bg-brand-600 px-4 text-white aria-disabled:opacity-60`}>
+        <button type="submit" aria-disabled={ajouter.isPending || undefined} className={`${bouton} bg-encre px-4 text-white aria-disabled:opacity-60`}>
           {ajouter.isPending ? "Ajout…" : "Ajouter le groupe"}
         </button>
         <button type="button" onClick={fermer} className={discret}>
@@ -369,7 +369,7 @@ export function RenommerGroupe({
       aria-label={`Renommer le groupe ${titreActuel}`}
       className="flex w-full flex-col gap-2"
     >
-      <label htmlFor={`${id}-titre`} className="text-sm font-bold text-loam-800">
+      <label htmlFor={`${id}-titre`} className="text-sm font-bold text-encre">
         Nouveau nom du groupe
       </label>
       <input
@@ -383,15 +383,15 @@ export function RenommerGroupe({
         aria-invalid={erreur ? true : undefined}
         aria-describedby={erreur ? `${id}-erreur` : undefined}
         onChange={(e) => setTitre(e.target.value)}
-        className={`min-h-11 w-full min-w-0 rounded-lg border border-loam-400 bg-white px-3 text-base font-bold text-loam-900 sm:text-[15px] ${focusable}`}
+        className={`min-h-11 w-full min-w-0 rounded-lg border border-filet-champ bg-white px-3 text-base font-bold text-encre sm:text-[15px] ${focusable}`}
       />
       {erreur && (
-        <p key={nErreur} id={`${id}-erreur`} role="alert" className="m-0 text-sm font-bold text-danger-700">
+        <p key={nErreur} id={`${id}-erreur`} role="alert" className="m-0 text-sm font-bold text-alerte">
           {erreur}
         </p>
       )}
       <div className="flex flex-wrap gap-2">
-        <button type="submit" aria-disabled={renommer.isPending || undefined} className={`${bouton} bg-brand-600 px-4 text-white aria-disabled:opacity-60`}>
+        <button type="submit" aria-disabled={renommer.isPending || undefined} className={`${bouton} bg-encre px-4 text-white aria-disabled:opacity-60`}>
           {renommer.isPending ? "Enregistrement…" : "Renommer"}
         </button>
         <button type="button" onClick={() => fermer("declencheur")} className={discret}>
@@ -449,7 +449,7 @@ export function ArchiverGroupe({
         Archiver <span className="sr-only">le groupe {groupeTitre}</span>
       </button>
       {erreur && (
-        <p key={nErreur} id={`${id}-erreur`} role="alert" className="m-0 basis-full text-sm font-bold text-danger-700">
+        <p key={nErreur} id={`${id}-erreur`} role="alert" className="m-0 basis-full text-sm font-bold text-alerte">
           {erreur}
         </p>
       )}
@@ -481,7 +481,7 @@ export function BoutonsOrdre({
   if (total < 2) return null;
   const premier = index === 0;
   const dernier = index === total - 1;
-  const classe = `inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg border border-loam-900/15 bg-white px-3 text-[15px] font-bold text-loam-700 hover:text-brand-700 aria-disabled:opacity-40 ${focusable}`;
+  const classe = `inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg border border-encre/14 bg-white px-3 text-[15px] font-bold text-encre-douce hover:text-encre aria-disabled:opacity-40 ${focusable}`;
   const article = genre === "liste" ? "la liste" : "le groupe";
   return (
     <span role="group" aria-label={`Ordre ${genre === "liste" ? "de la liste" : "du groupe"} ${nom}`} className="inline-flex flex-wrap gap-1">
