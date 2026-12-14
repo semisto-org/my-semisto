@@ -15,28 +15,28 @@ import { champ, Corps, etiquette } from "../projet/ecriture";
 // chantier, la durée, et le hub quand on en a plusieurs. L'idée part en
 // « Proposée » : les membres peuvent la soutenir, l'équipe du hub la valide.
 
-export const carteMembre = "min-w-0 rounded-2xl border border-loam-900/10 bg-white p-5 sm:p-6";
+export const carteMembre = "min-w-0 rounded-2xl border border-encre/10 bg-white p-5 sm:p-6";
 export const lienRetour =
-  "inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-loam-600 hover:text-brand-700 focus-visible:outline-2 focus-visible:outline-brand-600";
+  "inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-texte-discret hover:text-encre focus-visible:outline-2 focus-visible:outline-prune";
 export const titreH1 = "m-0 text-[clamp(2rem,6vw,2.9rem)] font-black leading-tight text-encre focus:outline-none";
 export const boutonPlein =
-  "inline-flex min-h-11 items-center rounded-full bg-brand-600 px-5 text-sm font-semibold text-white hover:bg-brand-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 aria-disabled:opacity-60";
-export const alerteMembre = "m-0 rounded-xl bg-danger-50 px-4 py-3 text-sm font-semibold text-danger-700 focus:outline-none";
+  "inline-flex min-h-11 items-center rounded-full bg-encre px-5 text-sm font-semibold text-white hover:bg-encre-douce focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-prune aria-disabled:opacity-60";
+export const alerteMembre = "m-0 rounded-xl bg-tuile-rose px-4 py-3 text-sm font-semibold text-ton-erreur focus:outline-none";
 const erreurDeChamp = "m-0 text-sm font-bold text-red-700";
 
 // Les refus qui ne sont pas d'un champ : l'écran les dit à la place du formulaire.
 export function Refus({ requete, quoi, testId, prise }: { requete: RequeteRelancable & { error: unknown }; quoi: string; testId: string; prise?: string }) {
   const refus = requete.error instanceof ApiError ? requete.error : null;
-  if (refus?.code === "no_member") return <p className={`${carteMembre} m-0 text-loam-700`}>Ton compte n'a pas de fiche membre : l'Espace Membre n'a rien à te montrer.</p>;
+  if (refus?.code === "no_member") return <p className={`${carteMembre} m-0 text-encre-douce`}>Ton compte n'a pas de fiche membre : l'Espace Membre n'a rien à te montrer.</p>;
   if (refus?.code === "not_a_member")
     return (
-      <p className={`${carteMembre} m-0 text-loam-700`} data-testid={`${testId}-reserve`}>
+      <p className={`${carteMembre} m-0 text-encre-douce`} data-testid={`${testId}-reserve`}>
         Les Food Forest Heroes sont réservés aux membres de l'association.
       </p>
     );
   if (refus?.code === "impersonation_refused")
     return (
-      <p className={`${carteMembre} m-0 text-loam-700`} data-testid={`${testId}-prise`}>
+      <p className={`${carteMembre} m-0 text-encre-douce`} data-testid={`${testId}-prise`}>
         {prise ?? "Tu regardes My Semisto à la place d'un membre : fais ce geste en ton nom propre."}
       </p>
     );
@@ -61,14 +61,14 @@ export function ProposerMission() {
         <h1 ref={h1} tabIndex={-1} className={titreH1}>
           Proposer une mission
         </h1>
-        {d && <p className="m-0 text-loam-700">{d.intro}</p>}
+        {d && <p className="m-0 text-encre-douce">{d.intro}</p>}
       </header>
       {d ? (
         <Formulaire d={d} />
       ) : echec ? (
         <Refus requete={requete} quoi="le formulaire" testId="proposal" prise="Tu regardes My Semisto à la place d'un membre : propose une mission en ton nom propre." />
       ) : (
-        <p role="status" className="m-0 text-loam-600">
+        <p role="status" className="m-0 text-texte-discret">
           Chargement…
         </p>
       )}
@@ -175,7 +175,7 @@ function Formulaire({ d }: { d: FormulaireIdee }) {
       </div>
       <div className="flex flex-col gap-1">
         <Corps ids={ids} editeur={editeur} initial="" libelle="Ton idée" erreur={erreurDe("description")} cle={erreur?.n ?? 0} />
-        <p className="m-0 text-xs text-loam-600">Ce qu'il y aurait à faire, pourquoi c'est utile, avec qui.</p>
+        <p className="m-0 text-xs text-texte-discret">Ce qu'il y aurait à faire, pourquoi c'est utile, avec qui.</p>
       </div>
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="flex flex-col gap-1">
@@ -223,7 +223,7 @@ function Formulaire({ d }: { d: FormulaireIdee }) {
         </div>
       </div>
       <div className="flex flex-wrap items-center justify-end gap-3">
-        <Link to="/member/missions" className="inline-flex min-h-11 items-center px-2 text-sm text-loam-600 underline focus-visible:outline-2 focus-visible:outline-brand-600">
+        <Link to="/member/missions" className="inline-flex min-h-11 items-center px-2 text-sm text-texte-discret underline focus-visible:outline-2 focus-visible:outline-prune">
           Annuler
         </Link>
         <button type="submit" aria-disabled={proposer.isPending || undefined} className={boutonPlein} data-testid="proposal-submit">

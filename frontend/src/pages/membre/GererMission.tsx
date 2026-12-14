@@ -30,7 +30,7 @@ export function GererMission() {
 
   return (
     <div className="mx-auto flex min-w-0 max-w-3xl flex-col gap-5 pb-10" data-testid="mission-gerer-page">
-      <Link to={`/member/missions/${id}`} className="inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-loam-600 hover:text-brand-700 focus-visible:outline-2 focus-visible:outline-brand-600">
+      <Link to={`/member/missions/${id}`} className="inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-texte-discret hover:text-encre focus-visible:outline-2 focus-visible:outline-prune">
         <span aria-hidden="true">‹</span> {e ? e.mission.title : "Retour à la mission"}
       </Link>
       <h1 ref={h1} tabIndex={-1} className="m-0 text-[clamp(1.9rem,5vw,2.5rem)] font-black leading-tight text-encre focus:outline-none">
@@ -41,7 +41,7 @@ export function GererMission() {
       ) : echecInitial(requete) ? (
         (refusMembre(code) ?? <Echec quoi="la gestion de la mission" relire={() => requete.refetch()} enCours={requete.isFetching} essai={requete.errorUpdateCount} />)
       ) : (
-        <p role="status" className="m-0 text-loam-600">
+        <p role="status" className="m-0 text-texte-discret">
           Chargement…
         </p>
       )}
@@ -100,12 +100,12 @@ function Contenu({ id, e }: { id: string; e: EquipeDeMission }) {
         {annonce}
       </span>
       {alerte && (
-        <p key={cleAlerte} role="alert" className="m-0 rounded-xl bg-danger-50 px-4 py-3 text-sm font-semibold text-danger-700" data-testid="gerer-alerte">
+        <p key={cleAlerte} role="alert" className="m-0 rounded-xl bg-tuile-rose px-4 py-3 text-sm font-semibold text-alerte" data-testid="gerer-alerte">
           {alerte}
         </p>
       )}
       {annonce && (
-        <p className="m-0 rounded-xl bg-brand-50 px-4 py-3 text-sm text-brand-800" data-testid="gerer-notice" aria-hidden="true">
+        <p className="m-0 rounded-xl bg-tuile-lavande px-4 py-3 text-sm text-encre" data-testid="gerer-notice" aria-hidden="true">
           {annonce}
         </p>
       )}
@@ -121,7 +121,7 @@ type Faire = (g: GesteEquipe, bloc: string, surRefus?: (message: string) => void
 function Bloc({ id, titre, children }: { id: string; titre: string; children: ReactNode }) {
   return (
     <section className={carte} aria-labelledby={`${id}-titre`} id={id} data-testid={`gerer-${id}`}>
-      <h2 id={`${id}-titre`} tabIndex={-1} className="m-0 mb-3 text-xl font-bold text-brand-800 focus:outline-none">
+      <h2 id={`${id}-titre`} tabIndex={-1} className="m-0 mb-3 text-xl font-bold text-encre focus:outline-none">
         {titre}
       </h2>
       {children}
@@ -138,18 +138,18 @@ function Equipe({ e, faire, enCours }: { e: EquipeDeMission; faire: Faire; enCou
 
   return (
     <Bloc id="equipe" titre="L'équipe">
-      <p className="m-0 text-sm text-loam-700">
+      <p className="m-0 text-sm text-encre-douce">
         Places prises{" "}: {e.team.length} sur {e.places}
       </p>
       {e.team.length === 0 ? (
-        <p className="m-0 mt-3 text-sm text-loam-600">Personne encore. Les admins confient la mission à un membre qui a levé la main.</p>
+        <p className="m-0 mt-3 text-sm text-texte-discret">Personne encore. Les admins confient la mission à un membre qui a levé la main.</p>
       ) : (
         <ul className="m-0 mt-3 flex list-none flex-col gap-3 p-0" data-testid="gerer-heroes">
           {e.team.map((a) => (
             <li key={a.id} className="flex flex-wrap items-center gap-3">
               <div className="min-w-0 flex-1">
-                <p className="m-0 font-semibold text-loam-900">{a.member.name}</p>
-                <p className={`m-0 text-xs ${a.status === "active" ? "text-brand-700" : "text-amber-800"}`}>{a.status === "active" ? "Hero" : "Appelé·e, en attente de son engagement"}</p>
+                <p className="m-0 font-semibold text-encre">{a.member.name}</p>
+                <p className={`m-0 text-xs ${a.status === "active" ? "text-prune" : "text-amber-800"}`}>{a.status === "active" ? "Hero" : "Appelé·e, en attente de son engagement"}</p>
               </div>
               {a.status === "pending" &&
                 (retrait === a.id ? (
@@ -201,7 +201,7 @@ function Equipe({ e, faire, enCours }: { e: EquipeDeMission; faire: Faire; enCou
         >
           <ListeCherchable
             etiquette="Confier la mission à"
-            etiquetteVisible="text-sm font-semibold text-loam-800"
+            etiquetteVisible="text-sm font-semibold text-encre"
             options={candidats}
             valeur={choisi}
             onChoisir={(v) => {
@@ -214,7 +214,7 @@ function Equipe({ e, faire, enCours }: { e: EquipeDeMission; faire: Faire; enCou
             testId="mission-assign"
           />
           {manque && (
-            <p id="gerer-confier-erreur" role="alert" className="m-0 text-sm font-semibold text-danger-700">
+            <p id="gerer-confier-erreur" role="alert" className="m-0 text-sm font-semibold text-alerte">
               Choisis un membre.
             </p>
           )}
@@ -223,7 +223,7 @@ function Equipe({ e, faire, enCours }: { e: EquipeDeMission; faire: Faire; enCou
               Confier la mission
             </button>
           </div>
-          <p id="gerer-confier-aide" className="m-0 text-xs text-loam-600">
+          <p id="gerer-confier-aide" className="m-0 text-xs text-texte-discret">
             La personne reçoit un email et devient Hero quand elle accepte son engagement.
           </p>
         </form>
@@ -241,15 +241,15 @@ function Projet({ e, faire, enCours }: { e: EquipeDeMission; faire: Faire; enCou
   return (
     <Bloc id="projet" titre="Projet de la mission">
       {projet ? (
-        <p className="m-0 text-sm text-loam-700" data-testid="gerer-projet-lie">
-          <Link to={`/projets/${projet.id}`} className="inline-flex min-h-11 items-center font-semibold text-brand-700 underline focus-visible:outline-2 focus-visible:outline-brand-600" data-testid="mission-project-link">
+        <p className="m-0 text-sm text-encre-douce" data-testid="gerer-projet-lie">
+          <Link to={`/projets/${projet.id}`} className="inline-flex min-h-11 items-center font-semibold text-prune underline focus-visible:outline-2 focus-visible:outline-prune" data-testid="mission-project-link">
             {projet.name}
           </Link>
-          <span className="block text-xs text-loam-600">Les Heroes y pointent leurs heures en «{" "}Semos{" "}».</span>
+          <span className="block text-xs text-texte-discret">Les Heroes y pointent leurs heures en «{" "}Semos{" "}».</span>
         </p>
       ) : (
         <>
-          <p className="m-0 text-sm text-loam-600">Relie un projet pour que les Heroes y pointent leurs heures, ou crée-le en un clic.</p>
+          <p className="m-0 text-sm text-texte-discret">Relie un projet pour que les Heroes y pointent leurs heures, ou crée-le en un clic.</p>
           <div className="mt-3">
             <button type="button" className={piluleClaire} aria-disabled={enCours || undefined} onClick={() => void faire({ geste: "create_project" }, "projet")} data-testid="mission-create-project">
               Créer le projet de la mission
@@ -271,7 +271,7 @@ function Projet({ e, faire, enCours }: { e: EquipeDeMission; faire: Faire; enCou
           >
             <ListeCherchable
               etiquette="Ou relier un projet existant"
-              etiquetteVisible="text-sm font-semibold text-loam-800"
+              etiquetteVisible="text-sm font-semibold text-encre"
               options={projets}
               valeur={choisi}
               onChoisir={(v) => {
@@ -284,7 +284,7 @@ function Projet({ e, faire, enCours }: { e: EquipeDeMission; faire: Faire; enCou
               testId="mission-project-pick"
             />
             {manque && (
-              <p id="gerer-projet-erreur" role="alert" className="m-0 text-sm font-semibold text-danger-700">
+              <p id="gerer-projet-erreur" role="alert" className="m-0 text-sm font-semibold text-alerte">
                 Choisis un projet.
               </p>
             )}
@@ -342,7 +342,7 @@ function Heures({ e, faire, enCours }: { e: EquipeDeMission; faire: Faire; enCou
           </ul>
         </div>
       ) : (
-        <p className="m-0 text-sm text-loam-600" data-testid="gerer-aucune-heure">
+        <p className="m-0 text-sm text-texte-discret" data-testid="gerer-aucune-heure">
           Aucune ligne d'heures n'attend de ok.
         </p>
       )}
@@ -367,7 +367,7 @@ function Heures({ e, faire, enCours }: { e: EquipeDeMission; faire: Faire; enCou
         }}
       >
         <div>
-          <label htmlFor="gerer-enveloppe" className="mb-1 block text-sm font-semibold text-loam-800">
+          <label htmlFor="gerer-enveloppe" className="mb-1 block text-sm font-semibold text-encre">
             {h.envelope_label}
           </label>
           <input
@@ -385,17 +385,17 @@ function Heures({ e, faire, enCours }: { e: EquipeDeMission; faire: Faire; enCou
           Mettre à jour
         </button>
         {vide && (
-          <p id="gerer-enveloppe-erreur" role="alert" className="m-0 basis-full text-sm font-semibold text-danger-700">
+          <p id="gerer-enveloppe-erreur" role="alert" className="m-0 basis-full text-sm font-semibold text-alerte">
             Indique un nombre d'heures.
           </p>
         )}
         {refus && (
-          <p id="gerer-enveloppe-refus" role="alert" className="m-0 basis-full text-sm font-semibold text-danger-700">
+          <p id="gerer-enveloppe-refus" role="alert" className="m-0 basis-full text-sm font-semibold text-alerte">
             {refus}
           </p>
         )}
         {h.only_enlarge && (
-          <p id="gerer-enveloppe-aide" className="m-0 basis-full text-xs text-loam-600">
+          <p id="gerer-enveloppe-aide" className="m-0 basis-full text-xs text-texte-discret">
             Un référent peut agrandir le temps prévu ; pour le réduire, demande à un admin.
           </p>
         )}

@@ -9,8 +9,8 @@ import { IconeMembre } from "./iconesMembre";
 // donné, l'avis se relit et ne se modifie plus. Les étoiles et le oui/non sont
 // des boutons radio : le clavier les parcourt comme un seul choix.
 
-const focus = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600";
-const etiquette = "m-0 p-0 text-xs font-semibold uppercase tracking-wide text-loam-600";
+const focus = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-prune";
+const etiquette = "m-0 p-0 text-xs font-semibold uppercase tracking-wide text-texte-discret";
 
 function Etoile({ pleine, size }: { pleine: boolean; size: number }) {
   return (
@@ -41,18 +41,18 @@ export function AvisSession({ activityId, sessionId, avis }: { activityId: numbe
   if (avis.state === "done")
     return (
       <div ref={merci} tabIndex={-1} className="mt-4 rounded-xl border border-brand-600/20 bg-brand-600/5 p-4 focus:outline-none" data-testid="avis-donne">
-        <p className="m-0 text-sm font-semibold text-brand-800">Merci pour ton avis</p>
+        <p className="m-0 text-sm font-semibold text-encre">Merci pour ton avis</p>
         <p className="m-0 mt-2 flex items-center gap-0.5" role="img" aria-label={`${avis.rating} sur 5`}>
           {[1, 2, 3, 4, 5].map((i) => (
             <Etoile key={i} pleine={i <= avis.rating} size={18} />
           ))}
         </p>
         {avis.would_recommend !== null && (
-          <p className={`m-0 mt-2 text-sm font-medium ${avis.would_recommend ? "text-brand-700" : "text-[#B01A19]"}`}>
+          <p className={`m-0 mt-2 text-sm font-medium ${avis.would_recommend ? "text-prune" : "text-[#B01A19]"}`}>
             {avis.would_recommend ? "Recommande" : "Ne recommande pas"}
           </p>
         )}
-        {avis.comment && <p className="m-0 mt-1.5 text-sm italic text-loam-700">« {avis.comment} »</p>}
+        {avis.comment && <p className="m-0 mt-1.5 text-sm italic text-encre-douce">« {avis.comment} »</p>}
         <p role="status" className="sr-only">
           {annonce}
         </p>
@@ -116,8 +116,8 @@ function Formulaire({ activityId, sessionId, onDonne }: { activityId: number; se
   };
 
   return (
-    <form onSubmit={envoyer} noValidate className="mt-4 flex flex-col gap-4 rounded-xl border border-loam-200 bg-white p-4" data-testid="avis-formulaire">
-      <p className="m-0 inline-flex items-center gap-1.5 text-sm font-semibold text-brand-800">
+    <form onSubmit={envoyer} noValidate className="mt-4 flex flex-col gap-4 rounded-xl border border-encre/10 bg-white p-4" data-testid="avis-formulaire">
+      <p className="m-0 inline-flex items-center gap-1.5 text-sm font-semibold text-encre">
         <IconeMembre name="message_circle" className="text-[#B01A19]" />
         Ton avis sur cette session
       </p>
@@ -127,7 +127,7 @@ function Formulaire({ activityId, sessionId, onDonne }: { activityId: number; se
           {[1, 2, 3, 4, 5].map((i) => (
             <label
               key={i}
-              className="relative inline-flex h-11 w-11 cursor-pointer items-center justify-center rounded-lg has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-brand-600"
+              className="relative inline-flex h-11 w-11 cursor-pointer items-center justify-center rounded-lg has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-prune"
             >
               <input
                 ref={i === 1 ? premiereEtoile : undefined}
@@ -154,8 +154,8 @@ function Formulaire({ activityId, sessionId, onDonne }: { activityId: number; se
           ].map(({ v, libelle }) => (
             <label
               key={libelle}
-              className={`inline-flex min-h-11 cursor-pointer items-center rounded-lg border px-4 text-sm font-medium has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-brand-600 ${
-                recommande === v ? "border-brand-600 bg-brand-600/10 text-brand-800" : "border-loam-200 text-loam-700"
+              className={`inline-flex min-h-11 cursor-pointer items-center rounded-lg border px-4 text-sm font-medium has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-prune ${
+                recommande === v ? "border-prune bg-tuile-lavande text-encre" : "border-encre/10 text-encre-douce"
               }`}
             >
               <input
@@ -183,7 +183,7 @@ function Formulaire({ activityId, sessionId, onDonne }: { activityId: number; se
           value={mot}
           onChange={(e) => setMot(e.target.value)}
           placeholder="Ce qui t'a plu, ce qu'on pourrait améliorer…"
-          className={`mt-1.5 block w-full rounded-lg border border-loam-200 bg-white px-3 py-2 text-sm text-loam-800 ${focus}`}
+          className={`mt-1.5 block w-full rounded-lg border border-encre/10 bg-white px-3 py-2 text-sm text-encre ${focus}`}
         />
       </div>
       {erreur && (

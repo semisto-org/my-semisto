@@ -40,14 +40,14 @@ export function SujetsDemandes() {
         echecInitial(requete) ? (
           <CarnetsFermes requete={requete} quoi="les sujets demandés" />
         ) : (
-          <p role="status" className="m-0 text-loam-600">
+          <p role="status" className="m-0 text-texte-discret">
             Chargement des sujets…
           </p>
         )
       ) : (
         <>
           <p className="m-0">
-            <Link to="/member/notebooks/propose" className="inline-flex min-h-11 items-center font-semibold text-brand-700 underline">
+            <Link to="/member/notebooks/propose" className="inline-flex min-h-11 items-center font-semibold text-prune underline">
               Proposer un carnet
             </Link>
           </p>
@@ -57,7 +57,7 @@ export function SujetsDemandes() {
             </p>
           )}
           {alerte && (
-            <p key={cleAlerte} role="alert" className="m-0 rounded-xl bg-danger-50 px-4 py-3 text-sm font-semibold text-danger-700">
+            <p key={cleAlerte} role="alert" className="m-0 rounded-xl bg-tuile-rose px-4 py-3 text-sm font-semibold text-alerte">
               {alerte}
             </p>
           )}
@@ -68,7 +68,7 @@ export function SujetsDemandes() {
             onToggle={(e) => setOuvert((e.target as HTMLDetailsElement).open)}
             data-testid="carnet-request-new"
           >
-            <summary ref={resume} className="min-h-11 cursor-pointer py-2 text-sm font-semibold text-brand-700">
+            <summary ref={resume} className="min-h-11 cursor-pointer py-2 text-sm font-semibold text-prune">
               Demander un sujet
             </summary>
             <div className="mt-4">
@@ -101,7 +101,7 @@ export function SujetsDemandes() {
           </details>
 
           {d.ouvertes.length === 0 ? (
-            <p className="m-0 rounded-xl border border-dashed border-loam-200 px-4 py-8 text-center text-sm text-loam-600" data-testid="carnet-requests-empty">
+            <p className="m-0 rounded-xl border border-dashed border-encre/10 px-4 py-8 text-center text-sm text-texte-discret" data-testid="carnet-requests-empty">
               Aucun sujet demandé pour l'instant. Lance le premier avec « Demander un sujet ».
             </p>
           ) : (
@@ -119,12 +119,12 @@ export function SujetsDemandes() {
               </h2>
               <ul className="m-0 mt-3 flex list-none flex-col gap-2 p-0">
                 {d.realisees.map((r) => (
-                  <li key={r.id} className="flex flex-wrap items-baseline gap-x-2 text-sm text-loam-700">
-                    <span className="font-medium text-loam-800">{r.titre}</span>
+                  <li key={r.id} className="flex flex-wrap items-baseline gap-x-2 text-sm text-encre-douce">
+                    <span className="font-medium text-encre">{r.titre}</span>
                     {r.carnet && (
                       <>
                         <span aria-hidden="true">→</span>
-                        <Link to={`/member/notebooks/${r.carnet.id}`} className="inline-flex min-h-11 items-center font-medium text-brand-700 hover:underline">
+                        <Link to={`/member/notebooks/${r.carnet.id}`} className="inline-flex min-h-11 items-center font-medium text-prune hover:underline">
                           <span className="sr-only">Lire le carnet </span>
                           {r.carnet.titre}
                         </Link>
@@ -189,8 +189,8 @@ function Demande({
         aria-pressed={demande.vote}
         aria-disabled={geste.isPending || undefined}
         onClick={() => faire(demande.vote ? "retirer_vote" : "voter")}
-        className={`flex min-h-11 w-16 flex-none flex-col items-center justify-center gap-0.5 rounded-xl border py-2 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-brand-600 ${
-          demande.vote ? "border-brand-600 bg-brand-50 text-brand-700" : "border-loam-200 text-loam-700 hover:border-brand-600 hover:text-brand-700"
+        className={`flex min-h-11 w-16 flex-none flex-col items-center justify-center gap-0.5 rounded-xl border py-2 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-prune ${
+          demande.vote ? "border-prune bg-tuile-lavande text-prune" : "border-encre/10 text-encre-douce hover:border-prune hover:text-encre"
         }`}
         data-testid="carnet-request-vote"
       >
@@ -204,11 +204,11 @@ function Demande({
         </span>
       </button>
       <div className="min-w-0 flex-1">
-        <h2 id={titreId} className="m-0 break-words text-base font-semibold text-loam-800 [overflow-wrap:anywhere]" data-testid="carnet-request-title">
+        <h2 id={titreId} className="m-0 break-words text-base font-semibold text-encre [overflow-wrap:anywhere]" data-testid="carnet-request-title">
           {demande.titre}
         </h2>
-        <p className="m-0 mt-0.5 text-xs text-loam-600">{demande.demandee}</p>
-        {demande.description_html && <RichText html={demande.description_html} className="mt-2 text-sm text-loam-700" />}
+        <p className="m-0 mt-0.5 text-xs text-texte-discret">{demande.demandee}</p>
+        {demande.description_html && <RichText html={demande.description_html} className="mt-2 text-sm text-encre-douce" />}
         {demande.retirer &&
           (confirmer ? (
             <div className="mt-2">

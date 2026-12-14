@@ -88,13 +88,13 @@ export function AccueilMembre() {
           Espace membre
         </h1>
         {sansFiche ? (
-          <p className="m-0 rounded-2xl border border-loam-900/10 bg-white p-5 text-loam-700">
+          <p className="m-0 rounded-2xl border border-encre/10 bg-white p-5 text-encre-douce">
             Ton compte n'a pas de fiche membre : l'Espace Membre n'a rien à te montrer.
           </p>
         ) : echecInitial(requete) ? (
           <Echec quoi="ton accueil" requete={requete} testId="accueil-echec" />
         ) : (
-          <p role="status" className="m-0 text-loam-600">
+          <p role="status" className="m-0 text-texte-discret">
             Chargement de ton accueil…
           </p>
         )}
@@ -287,16 +287,16 @@ function Attend({ d }: { d: Donnees }) {
 
       {d.sondages.length > 0 && (
         <div className="mt-6 rounded-2xl border border-brand-100 bg-brand-50/60 px-5 py-4" data-testid="polls-awaiting">
-          <p className="m-0 text-sm font-semibold text-loam-900">
+          <p className="m-0 text-sm font-semibold text-encre">
             {d.sondages.length === 1 ? "Un sondage attend ta réponse" : `${d.sondages.length} sondages attendent ta réponse`}
           </p>
           <ul className="m-0 mt-2 flex list-none flex-col gap-1.5 p-0">
             {d.sondages.map((p) => (
               <li key={p.id}>
                 <a href={p.lien} className="inline-flex min-h-11 flex-wrap items-center gap-x-2 text-sm" data-testid="poll-awaiting-link">
-                  <span className="font-medium text-brand-700">{p.titre}</span>
-                  {p.jusqu_au && <span className="text-loam-500">avant le {fr({ day: "numeric", month: "short" }).format(jourDe(p.jusqu_au))}</span>}
-                  <span className="text-brand-700" aria-hidden="true">
+                  <span className="font-medium text-prune">{p.titre}</span>
+                  {p.jusqu_au && <span className="text-texte-discret">avant le {fr({ day: "numeric", month: "short" }).format(jourDe(p.jusqu_au))}</span>}
+                  <span className="text-prune" aria-hidden="true">
                     →
                   </span>
                 </a>
@@ -367,40 +367,40 @@ function Quete({ d }: { d: Donnees }) {
   if (!q) return null;
   if (q.etat === "gagnee")
     return (
-      <section className="mt-6 rounded-2xl border border-loam-900/10 bg-white p-5" data-testid="welcome-quest-done">
-        <p className="m-0 font-[family-name:var(--font-display)] text-xl text-brand-800">Badge Semeur gagné</p>
-        <p className="m-0 text-sm text-loam-600">Tu as fait tes premiers pas chez les Food Forest Heroes. La suite : une mission qui te parle.</p>
-        <Link to="/member/missions/journey" className="mt-1 inline-flex min-h-11 items-center text-sm font-semibold text-brand-700 hover:underline">
+      <section className="mt-6 rounded-2xl border border-encre/10 bg-white p-5" data-testid="welcome-quest-done">
+        <p className="m-0 font-[family-name:var(--font-display)] text-xl text-encre">Badge Semeur gagné</p>
+        <p className="m-0 text-sm text-texte-discret">Tu as fait tes premiers pas chez les Food Forest Heroes. La suite : une mission qui te parle.</p>
+        <Link to="/member/missions/journey" className="mt-1 inline-flex min-h-11 items-center text-sm font-semibold text-prune hover:underline">
           Mon parcours
         </Link>
       </section>
     );
   return (
-    <section className="mt-6 overflow-hidden rounded-2xl border border-loam-900/10 bg-white" data-testid="welcome-quest">
-      <div className="bg-brand-50 px-5 py-4">
-        <h2 className="m-0 font-[family-name:var(--font-display)] text-xl font-medium text-brand-800">Ta quête de Semeur</h2>
-        <p className="m-0 text-sm text-loam-600">
+    <section className="mt-6 overflow-hidden rounded-2xl border border-encre/10 bg-white" data-testid="welcome-quest">
+      <div className="bg-tuile-lavande px-5 py-4">
+        <h2 className="m-0 font-[family-name:var(--font-display)] text-xl font-medium text-encre">Ta quête de Semeur</h2>
+        <p className="m-0 text-sm text-texte-discret">
           Trois pas pour rejoindre les Food Forest Heroes, faisables aujourd'hui. {q.faits} sur {q.total}.
         </p>
       </div>
-      <ol className="m-0 list-none divide-y divide-loam-100 p-0">
+      <ol className="m-0 list-none divide-y divide-encre/7 p-0">
         {q.pas.map((pas, i) => (
           <li key={pas.cle} className="flex flex-wrap items-center gap-3 px-5 py-3" data-testid={`quest-step-${pas.cle}`}>
             <span
-              className={`flex h-7 w-7 flex-none items-center justify-center rounded-full text-sm font-semibold ${pas.fait ? "bg-brand-600 text-white" : "border border-loam-300 text-loam-500"}`}
+              className={`flex h-7 w-7 flex-none items-center justify-center rounded-full text-sm font-semibold ${pas.fait ? "bg-encre text-white" : "border border-encre/20 text-texte-discret"}`}
               aria-hidden="true"
             >
               {pas.fait ? "✓" : i + 1}
             </span>
             <div className="min-w-0 flex-1">
-              <p className={`m-0 text-sm font-semibold ${pas.fait ? "text-loam-500 line-through" : "text-loam-800"}`}>
+              <p className={`m-0 text-sm font-semibold ${pas.fait ? "text-texte-discret line-through" : "text-encre"}`}>
                 {pas.titre}
                 {pas.fait && <span className="sr-only"> (fait)</span>}
               </p>
-              <p className="m-0 text-xs text-loam-500">{pas.aide}</p>
+              <p className="m-0 text-xs text-texte-discret">{pas.aide}</p>
             </div>
             {!pas.fait && pas.action && (
-              <a href={pas.action.lien} className="inline-flex min-h-11 flex-none items-center text-sm font-semibold text-brand-700 hover:underline">
+              <a href={pas.action.lien} className="inline-flex min-h-11 flex-none items-center text-sm font-semibold text-prune hover:underline">
                 {pas.action.libelle}
               </a>
             )}
@@ -533,12 +533,12 @@ function Bocal({ d }: { d: Donnees }) {
         onClick={(e) => e.target === e.currentTarget && dialogue.current?.close()}
         className="m-auto w-[min(28rem,calc(100vw-2rem))] rounded-2xl p-0 backdrop:bg-loam-900/40"
       >
-        <div className="h-1.5 w-full bg-brand-600" />
+        <div className="h-1.5 w-full bg-encre" />
         <div className="p-6">
           <h2 id="bocal-titre" className="mh-modal-title m-0">
             Les Semos
           </h2>
-          <div className="mt-4 flex flex-col gap-3 text-sm leading-relaxed text-loam-600">
+          <div className="mt-4 flex flex-col gap-3 text-sm leading-relaxed text-texte-discret">
             <p className="m-0">
               Les Semos sont la monnaie complémentaire du mouvement Semisto. Ils reconnaissent ton engagement et ta participation aux activités, chantiers et
               événements.
@@ -615,7 +615,7 @@ function Nouvelles({ d }: { d: Donnees }) {
           <p className="mh-edito__by">{n.par}</p>
           {/* Une nouvelle longue est coupée (fondu en bas) : la suite s'ouvre sur sa page. */}
           <div className={`mh-edito__body relative${n.longue ? " max-h-60 overflow-hidden" : ""}`} data-testid="accueil-nouvelles-corps">
-            <div className="prose prose-sm max-w-none text-loam-700" dangerouslySetInnerHTML={{ __html: n.corps_html }} />
+            <div className="prose prose-sm max-w-none text-encre-douce" dangerouslySetInnerHTML={{ __html: n.corps_html }} />
             {n.longue && <div className="pointer-events-none absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-white to-transparent" aria-hidden="true" />}
           </div>
           {n.longue && (

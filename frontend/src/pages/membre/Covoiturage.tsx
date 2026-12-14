@@ -10,12 +10,12 @@ import { IconeMembre } from "./iconesMembre";
 // le relais par e-mail. Aucune adresse ne passe par l'écran. En prise
 // d'identité, on lit sans pouvoir agir (`can_act`).
 
-const focus = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600";
-const carte = "rounded-2xl border border-loam-900/10 bg-white";
-const etiquette = "block text-xs font-semibold uppercase tracking-wide text-loam-600";
-const champ = `mt-1.5 block min-h-11 w-full rounded-lg border border-loam-300 bg-white px-3 py-2 text-sm text-loam-800 ${focus}`;
+const focus = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-prune";
+const carte = "rounded-2xl border border-encre/10 bg-white";
+const etiquette = "block text-xs font-semibold uppercase tracking-wide text-texte-discret";
+const champ = `mt-1.5 block min-h-11 w-full rounded-lg border border-filet-champ bg-white px-3 py-2 text-sm text-encre ${focus}`;
 const primaire = `inline-flex min-h-11 items-center rounded-full bg-encre px-4 text-sm font-semibold text-white hover:bg-encre-douce ${focus}`;
-const secondaire = `inline-flex min-h-11 items-center rounded-lg px-3 text-sm font-medium text-loam-600 hover:text-loam-800 ${focus}`;
+const secondaire = `inline-flex min-h-11 items-center rounded-lg px-3 text-sm font-medium text-texte-discret hover:text-encre ${focus}`;
 
 function messageDe(err: unknown, repli: string) {
   const message = err instanceof ApiError ? (err.details.error as { message?: unknown } | undefined)?.message : null;
@@ -31,14 +31,14 @@ export function Covoiturage({ activityId, c }: { activityId: number; c: Donnees 
   const vide = c.drivers.riders.length === 0 && c.seekers.riders.length === 0;
   return (
     <section id="covoiturage" aria-labelledby="activite-covoiturage" className="scroll-mt-6" data-testid="activite-covoiturage">
-      <h2 id="activite-covoiturage" className="m-0 flex items-center gap-2 text-sm font-semibold uppercase tracking-[0.13em] text-loam-600">
+      <h2 id="activite-covoiturage" className="m-0 flex items-center gap-2 text-sm font-semibold uppercase tracking-[0.13em] text-texte-discret">
         <IconeMembre name="map_pin" className="text-[#2D6A4F]" />
         Covoiturage
       </h2>
       <MonTrajet activityId={activityId} c={c} annoncer={annoncer} />
       {vide ? (
         <p
-          className="m-0 mt-4 rounded-2xl border border-dashed border-loam-300 bg-white/50 px-6 py-6 text-center text-sm text-loam-600"
+          className="m-0 mt-4 rounded-2xl border border-dashed border-encre/20 bg-white/50 px-6 py-6 text-center text-sm text-texte-discret"
           data-testid="covoiturage-vide"
         >
           Aucun autre participant n'a encore renseigné ses infos de covoiturage.
@@ -86,13 +86,13 @@ function MonTrajet({ activityId, c, annoncer }: { activityId: number; c: Donnees
           <IconeMembre name="map_pin" />
         </span>
         <div className="min-w-36 flex-1">
-          <h3 className="m-0 text-xs font-semibold uppercase tracking-wide text-loam-600">Mon trajet</h3>
-          <p className="m-0 text-sm font-medium text-loam-800" data-testid="covoiturage-lieu">
+          <h3 className="m-0 text-xs font-semibold uppercase tracking-wide text-texte-discret">Mon trajet</h3>
+          <p className="m-0 text-sm font-medium text-encre" data-testid="covoiturage-lieu">
             {m.place}
           </p>
         </div>
         <span
-          className="inline-flex flex-none items-center gap-1.5 rounded-full bg-loam-100 px-2.5 py-1 text-xs font-medium text-loam-700"
+          className="inline-flex flex-none items-center gap-1.5 rounded-full bg-tuile-lavande px-2.5 py-1 text-xs font-medium text-encre-douce"
           data-testid="covoiturage-statut"
         >
           <Pastille couleur={m.status.color} />
@@ -168,7 +168,7 @@ function FormulaireTrajet({
       onSubmit={envoyer}
       noValidate
       aria-label="Mon trajet"
-      className="flex flex-col gap-4 border-t border-loam-100 p-4"
+      className="flex flex-col gap-4 border-t border-encre/7 p-4"
       data-testid="covoiturage-formulaire"
     >
       <div className="grid gap-4 sm:grid-cols-2">
@@ -219,7 +219,7 @@ function FormulaireTrajet({
         <legend className={etiquette}>Ma situation</legend>
         <div className="mt-1.5 flex flex-col">
           {c.options.map((o) => (
-            <label key={o.key} className="inline-flex min-h-11 cursor-pointer items-center gap-2.5 text-sm text-loam-700">
+            <label key={o.key} className="inline-flex min-h-11 cursor-pointer items-center gap-2.5 text-sm text-encre-douce">
               <input
                 type="radio"
                 name={`${id}-statut`}
@@ -268,7 +268,7 @@ function Groupe({
 }) {
   return (
     <div data-testid={testId}>
-      <h3 className="m-0 flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-loam-700">
+      <h3 className="m-0 flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-encre-douce">
         <Pastille couleur={couleur} />
         {titre}
       </h3>
@@ -297,8 +297,8 @@ function LignePassager({ p, activityId, annoncer }: { p: Passager; activityId: n
     <>
       <div className="flex flex-wrap items-center gap-2">
         <div className="min-w-0 flex-1">
-          <p className="m-0 text-sm font-medium text-loam-800">{p.first_name}</p>
-          <p className="m-0 text-xs text-loam-600">{p.place}</p>
+          <p className="m-0 text-sm font-medium text-encre">{p.first_name}</p>
+          <p className="m-0 text-xs text-texte-discret">{p.place}</p>
         </div>
         {p.contactable && (
           <button
@@ -308,7 +308,7 @@ function LignePassager({ p, activityId, annoncer }: { p: Passager; activityId: n
             aria-controls={`${id}-form`}
             aria-label={`Contacter ${p.first_name}`}
             onClick={() => setOuvert((o) => !o)}
-            className={`inline-flex min-h-11 flex-none items-center rounded-lg border border-loam-300 px-3 text-xs font-semibold text-[#2D6A4F] hover:bg-[#2D6A4F]/10 ${focus}`}
+            className={`inline-flex min-h-11 flex-none items-center rounded-lg border border-encre/20 px-3 text-xs font-semibold text-[#2D6A4F] hover:bg-[#2D6A4F]/10 ${focus}`}
           >
             Contacter
           </button>
@@ -382,9 +382,9 @@ function FormulaireMessage({
         aria-invalid={vide && erreur ? true : undefined}
         aria-describedby={erreur ? `${id}-aide ${id}-erreur` : `${id}-aide`}
         placeholder={`Écris un mot à ${p.first_name}… (ex : je passe par chez toi, on s'organise ?)`}
-        className={`block w-full rounded-lg border border-loam-300 bg-white px-3 py-2 text-sm text-loam-800 ${focus}`}
+        className={`block w-full rounded-lg border border-encre/20 bg-white px-3 py-2 text-sm text-encre ${focus}`}
       />
-      <p id={`${id}-aide`} className="m-0 text-xs text-loam-600">
+      <p id={`${id}-aide`} className="m-0 text-xs text-texte-discret">
         Ton message lui sera envoyé par email. Sa réponse t'arrivera directement : vos adresses ne sont pas affichées ici.
       </p>
       {erreur && (

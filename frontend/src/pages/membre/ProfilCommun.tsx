@@ -9,17 +9,17 @@ import "../../styles/profil-membre.css";
 // (`my_semisto/profile/_entete` et `shared/_page_hero`) : l'en-tête de la page
 // et ses onglets (Profil, Mon adhésion, Ma carte), l'interrupteur, et les refus.
 
-export const focus = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600";
-export const boutonPlein = `inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-brand-600 px-5 font-semibold text-white hover:bg-brand-700 aria-disabled:opacity-60 ${focus}`;
-export const boutonClair = `inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl px-3 font-semibold text-brand-700 ring-1 ring-inset ring-loam-900/15 hover:bg-loam-900/5 aria-disabled:opacity-60 ${focus}`;
-export const champ = `min-h-11 w-full rounded-xl border bg-white px-3 py-2 text-base text-loam-900 ${focus}`;
+export const focus = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-prune";
+export const boutonPlein = `inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-encre px-5 font-semibold text-white hover:bg-encre-douce aria-disabled:opacity-60 ${focus}`;
+export const boutonClair = `inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl px-3 font-semibold text-prune ring-1 ring-inset ring-loam-900/15 hover:bg-loam-900/5 aria-disabled:opacity-60 ${focus}`;
+export const champ = `min-h-11 w-full rounded-xl border bg-white px-3 py-2 text-base text-encre ${focus}`;
 
 type Onglet = "profile" | "membership" | "card";
 
 export function EnteteProfil({ h1, courant, carte }: { h1: RefObject<HTMLHeadingElement | null>; courant: Onglet; carte: boolean }) {
   const onglet = (actif: boolean) =>
     `inline-flex min-h-11 items-center border-b-[3px] px-1 text-[15px] font-semibold no-underline ${focus} ${
-      actif ? "border-[var(--mh-prune)] text-[var(--mh-prune-ink)]" : "border-transparent text-loam-600 hover:text-[var(--mh-prune-ink)]"
+      actif ? "border-[var(--mh-prune)] text-[var(--mh-prune-ink)]" : "border-transparent text-texte-discret hover:text-[var(--mh-prune-ink)]"
     }`;
   return (
     <>
@@ -35,7 +35,7 @@ export function EnteteProfil({ h1, courant, carte }: { h1: RefObject<HTMLHeading
         <img src={oxalis} alt="" className="mp-hero__pic" width={210} height={262} />
       </section>
       <nav aria-label="Mon profil" className="mt-5 min-w-0 overflow-x-auto" data-testid="profile-tabs">
-        <ul className="m-0 flex list-none gap-5 border-b border-loam-900/10 p-0">
+        <ul className="m-0 flex list-none gap-5 border-b border-encre/10 p-0">
           <li>
             <Link to="/member/profile" aria-current={courant === "profile" ? "page" : undefined} className={onglet(courant === "profile")} data-testid="profile-tab-profile">
               Profil
@@ -93,7 +93,7 @@ function Deconnexion() {
         {envoi ? "Déconnexion…" : "Me déconnecter"}
       </button>
       {refus && (
-        <p key={refus.n} role="alert" className="m-0 mt-2 text-sm font-semibold text-danger-700" data-testid="profile-logout-error">
+        <p key={refus.n} role="alert" className="m-0 mt-2 text-sm font-semibold text-alerte" data-testid="profile-logout-error">
           {refus.texte}
         </p>
       )}
@@ -124,17 +124,17 @@ export function Interrupteur({
 }) {
   const ref = useRef<HTMLButtonElement>(null);
   return (
-    <section className="rounded-2xl border border-loam-900/10 bg-white p-5 shadow-sm" data-testid={`${testId}-card`}>
+    <section className="rounded-2xl border border-encre/10 bg-white p-5 shadow-sm" data-testid={`${testId}-card`}>
       <div className="flex items-start justify-between gap-4">
         <div className="flex min-w-0 items-start gap-3">
-          <span aria-hidden="true" className="flex h-10 w-10 flex-none items-center justify-center rounded-xl bg-brand-50 text-brand-700">
+          <span aria-hidden="true" className="flex h-10 w-10 flex-none items-center justify-center rounded-xl bg-tuile-lavande text-prune">
             {icone}
           </span>
           <div className="min-w-0">
-            <h2 id={`${testId}-titre`} className="m-0 text-base font-semibold text-loam-900">
+            <h2 id={`${testId}-titre`} className="m-0 text-base font-semibold text-encre">
               {titre}
             </h2>
-            <p id={`${testId}-etat`} className="m-0 mt-0.5 text-sm text-loam-600" data-testid={`${testId}-status`}>
+            <p id={`${testId}-etat`} className="m-0 mt-0.5 text-sm text-texte-discret" data-testid={`${testId}-status`}>
               {etat}
             </p>
           </div>
@@ -153,10 +153,10 @@ export function Interrupteur({
           className={`relative inline-flex h-11 w-16 flex-none items-center rounded-full ${focus}`}
           data-testid={`${testId}-switch`}
         >
-          <span aria-hidden="true" className={`absolute inset-x-1 inset-y-2.5 rounded-full transition-colors ${actif ? "bg-brand-600" : "bg-loam-300"}`} />
+          <span aria-hidden="true" className={`absolute inset-x-1 inset-y-2.5 rounded-full transition-colors ${actif ? "bg-vert-action" : "bg-piste-switch ring-1 ring-inset ring-filet-champ"}`} />
           <span
             aria-hidden="true"
-            className={`absolute top-3.5 h-5 w-5 rounded-full bg-white shadow transition-[left] motion-reduce:transition-none ${actif ? "left-9" : "left-2.5"}`}
+            className={`absolute top-3.5 h-5 w-5 rounded-full bg-white shadow transition-[left] motion-reduce:transition-none ${actif ? "left-9" : "left-2.5 ring-1 ring-filet-champ"}`}
           />
         </button>
       </div>
@@ -171,16 +171,16 @@ export function Interrupteur({
 export function refusMembre(code: string | null, reserve: string): ReactNode | null {
   if (code === "not_a_member")
     return (
-      <p className="m-0 rounded-2xl border border-loam-900/10 bg-white p-5 text-loam-700" data-testid="profile-reserve">
+      <p className="m-0 rounded-2xl border border-encre/10 bg-white p-5 text-encre-douce" data-testid="profile-reserve">
         {reserve}{" "}
-        <a href="/my/designs" className="font-semibold text-brand-700 underline">
+        <a href="/my/designs" className="font-semibold text-prune underline">
           Voir mes designs
         </a>
       </p>
     );
   if (code === "no_member")
     return (
-      <p className="m-0 rounded-2xl border border-loam-900/10 bg-white p-5 text-loam-700" data-testid="profile-sans-fiche">
+      <p className="m-0 rounded-2xl border border-encre/10 bg-white p-5 text-encre-douce" data-testid="profile-sans-fiche">
         Ton compte n'a pas de fiche membre : l'Espace Membre n'a rien à te montrer.
       </p>
     );
@@ -206,7 +206,7 @@ export function Avis({ texte, visible = true, testId }: { texte: string; visible
   return (
     <p
       role="status"
-      className={texte && visible ? "m-0 mt-3 rounded-xl bg-brand-50 px-3 py-2 text-sm font-semibold text-brand-700 [overflow-wrap:anywhere]" : "sr-only"}
+      className={texte && visible ? "m-0 mt-3 rounded-xl bg-tuile-lavande px-3 py-2 text-sm font-semibold text-prune [overflow-wrap:anywhere]" : "sr-only"}
       data-testid={testId}
     >
       {texte}

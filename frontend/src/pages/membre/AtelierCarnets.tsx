@@ -65,7 +65,7 @@ export function AtelierCarnets() {
         echecInitial(requete) ? (
           <CarnetsFermes requete={requete} quoi="l'atelier" />
         ) : (
-          <p role="status" className="m-0 text-loam-600">
+          <p role="status" className="m-0 text-texte-discret">
             Chargement de l'atelier…
           </p>
         )
@@ -73,11 +73,11 @@ export function AtelierCarnets() {
         <>
           {GROUPES.map(({ cle, titre: nom }) => (
             <section key={cle} className="mt-4" aria-labelledby={`atelier-${cle}`} data-testid={`workshop-group-${cle}`}>
-              <h2 id={`atelier-${cle}`} className="m-0 text-sm font-semibold uppercase tracking-wide text-loam-600">
+              <h2 id={`atelier-${cle}`} className="m-0 text-sm font-semibold uppercase tracking-wide text-texte-discret">
                 {nom} · {d.groupes[cle].length}
               </h2>
               {d.groupes[cle].length === 0 ? (
-                <p className="m-0 mt-2 text-sm text-loam-600">Rien pour l'instant.</p>
+                <p className="m-0 mt-2 text-sm text-texte-discret">Rien pour l'instant.</p>
               ) : (
                 <ul className="m-0 mt-2 flex list-none flex-col gap-3 p-0">
                   {d.groupes[cle].map((c) => (
@@ -89,19 +89,19 @@ export function AtelierCarnets() {
           ))}
           {d.issues.length > 0 && (
             <section className="mt-6" aria-labelledby="atelier-issues" data-testid="workshop-done">
-              <h2 id="atelier-issues" className="m-0 text-sm font-semibold uppercase tracking-wide text-loam-600">
+              <h2 id="atelier-issues" className="m-0 text-sm font-semibold uppercase tracking-wide text-texte-discret">
                 Dernières issues
               </h2>
-              <ul className="m-0 mt-2 flex list-none flex-col gap-1 p-0 text-sm text-loam-700">
+              <ul className="m-0 mt-2 flex list-none flex-col gap-1 p-0 text-sm text-encre-douce">
                 {d.issues.map((i) => (
                   <li key={i.id}>
-                    <span className="font-medium text-loam-800">{i.titre}</span>
+                    <span className="font-medium text-encre">{i.titre}</span>
                     <span aria-hidden="true"> · </span>
                     {i.etat}
                     {i.en_ligne && (
                       <>
                         <span aria-hidden="true"> · </span>
-                        <Link to={`/member/notebooks/${i.id}`} className="inline-flex min-h-11 items-center text-brand-700 hover:underline">
+                        <Link to={`/member/notebooks/${i.id}`} className="inline-flex min-h-11 items-center text-prune hover:underline">
                           Lire<span className="sr-only"> « {i.titre} »</span>
                         </Link>
                       </>
@@ -165,41 +165,41 @@ function Proposition({ c, fait }: { c: CarteAtelier; fait: (message: string) => 
   return (
     <li id={`carnet-${c.id}`} className={carte} data-testid="workshop-item" data-stage={c.etape} aria-labelledby={titreId}>
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h3 id={titreId} className="m-0 break-words text-base font-semibold text-loam-800 [overflow-wrap:anywhere]">
+        <h3 id={titreId} className="m-0 break-words text-base font-semibold text-encre [overflow-wrap:anywhere]">
           {c.titre}
         </h3>
-        <span className="rounded-full bg-brand-50 px-2 py-0.5 text-xs font-semibold text-brand-700" data-testid="workshop-stage">
+        <span className="rounded-full bg-tuile-lavande px-2 py-0.5 text-xs font-semibold text-prune" data-testid="workshop-stage">
           {c.etat}
         </span>
       </div>
-      <p className="m-0 mt-1 flex flex-wrap items-center gap-x-2 text-xs text-loam-600" data-testid="workshop-author">
+      <p className="m-0 mt-1 flex flex-wrap items-center gap-x-2 text-xs text-texte-discret" data-testid="workshop-author">
         <span>{c.propose}</span>
         {c.auteur?.email && (
-          <a href={`mailto:${c.auteur.email}`} className="inline-flex min-h-11 items-center text-brand-700 hover:underline">
+          <a href={`mailto:${c.auteur.email}`} className="inline-flex min-h-11 items-center text-prune hover:underline">
             {c.auteur.email}
           </a>
         )}
         {c.auteur?.telephone && (
-          <a href={`tel:${c.auteur.telephone.replace(/[^\d+]/g, "")}`} className="inline-flex min-h-11 items-center text-brand-700 hover:underline">
+          <a href={`tel:${c.auteur.telephone.replace(/[^\d+]/g, "")}`} className="inline-flex min-h-11 items-center text-prune hover:underline">
             {c.auteur.telephone}
           </a>
         )}
       </p>
-      {c.description_html && <RichText html={c.description_html} className="mt-2 text-sm text-loam-700" />}
+      {c.description_html && <RichText html={c.description_html} className="mt-2 text-sm text-encre-douce" />}
       {c.manuscrit && (
         <p className="m-0 mt-2 text-sm" data-testid="workshop-manuscript">
-          <a href={c.manuscrit.download_url} className="inline-flex min-h-11 items-center gap-1.5 font-medium text-brand-700 hover:underline">
+          <a href={c.manuscrit.download_url} className="inline-flex min-h-11 items-center gap-1.5 font-medium text-prune hover:underline">
             <span className="sr-only">Télécharger le document </span>
             {c.manuscrit.filename}
           </a>
-          <span className="text-xs text-loam-600">
+          <span className="text-xs text-texte-discret">
             {" "}
             · {c.manuscrit.version} · {tailleLisible(c.manuscrit.byte_size)}
           </span>
         </p>
       )}
       {c.dernier_mot && (
-        <p className="m-0 mt-2 text-xs text-loam-600">
+        <p className="m-0 mt-2 text-xs text-texte-discret">
           <span className="font-semibold">Dernier mot du comité :</span> « {c.dernier_mot} »
         </p>
       )}
@@ -212,7 +212,7 @@ function Proposition({ c, fait }: { c: CarteAtelier; fait: (message: string) => 
           }}
           tabIndex={-1}
           role="alert"
-          className="m-0 mt-3 rounded-xl bg-danger-50 px-4 py-3 text-sm font-semibold text-danger-700 focus:outline-none"
+          className="m-0 mt-3 rounded-xl bg-tuile-rose px-4 py-3 text-sm font-semibold text-ton-erreur focus:outline-none"
         >
           {alerte}
         </p>
@@ -270,7 +270,7 @@ function Proposition({ c, fait }: { c: CarteAtelier; fait: (message: string) => 
         </div>
       ) : publier ? (
         <div className="mt-3 flex flex-col gap-2" data-testid="workshop-publish">
-          <label htmlFor={`${id}-pdf`} className="text-sm font-semibold text-loam-800">
+          <label htmlFor={`${id}-pdf`} className="text-sm font-semibold text-encre">
             Le carnet mis en forme (PDF)
           </label>
           <input
@@ -282,14 +282,14 @@ function Proposition({ c, fait }: { c: CarteAtelier; fait: (message: string) => 
             accept="application/pdf"
             aria-invalid={erreurPdf ? true : undefined}
             aria-describedby={`${id}-pdf-aide${erreurPdf ? ` ${id}-pdf-erreur` : ""}`}
-            className="block min-h-11 text-sm text-loam-700 file:mr-3 file:min-h-11 file:rounded-full file:border-0 file:bg-brand-50 file:px-4 file:text-sm file:font-semibold file:text-brand-700"
+            className="block min-h-11 text-sm text-encre-douce file:mr-3 file:min-h-11 file:rounded-full file:border-0 file:bg-tuile-lavande file:px-4 file:text-sm file:font-semibold file:text-prune"
             onChange={(e) => {
               setPdf(e.target.files?.[0] ?? null);
               setErreurPdf(null);
             }}
             data-testid="workshop-publish-file"
           />
-          <p id={`${id}-pdf-aide`} className="m-0 text-xs text-loam-600">
+          <p id={`${id}-pdf-aide`} className="m-0 text-xs text-texte-discret">
             Le carnet mis en forme, en PDF : c'est lui que les membres liront.
           </p>
           {erreurPdf && (
@@ -322,13 +322,13 @@ function Proposition({ c, fait }: { c: CarteAtelier; fait: (message: string) => 
             </div>
           )}
           {pdf && progres !== null && geste.isPending && (
-            <p role="status" className="m-0 text-sm text-loam-600">
+            <p role="status" className="m-0 text-sm text-texte-discret">
               Envoi du PDF : {Math.round(progres * 100)} %
             </p>
           )}
         </div>
       ) : c.attente ? (
-        <p className="m-0 mt-3 text-sm italic text-loam-600">{c.attente}</p>
+        <p className="m-0 mt-3 text-sm italic text-texte-discret">{c.attente}</p>
       ) : null}
     </li>
   );

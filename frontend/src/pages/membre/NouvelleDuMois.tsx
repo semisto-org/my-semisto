@@ -10,7 +10,7 @@ import { useFocusALArrivee } from "../projet/annonceDArrivee";
 // (app/views/my_semisto/nouvelles/show.html.erb) : l'accueil n'en montre que le
 // début (« Lire la suite ») ; ici, tout le message du fil du QG.
 
-const lien = "inline-flex min-h-11 items-center font-bold text-brand-700 underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-brand-600";
+const lien = "inline-flex min-h-11 items-center font-bold text-prune underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-prune";
 const titreClasse = "m-0 text-[clamp(2rem,6vw,2.9rem)] font-black leading-tight text-encre focus:outline-none [overflow-wrap:anywhere]";
 
 export function NouvelleDuMois() {
@@ -32,7 +32,7 @@ export function NouvelleDuMois() {
         </Link>
       </p>
       {!n && !echec ? (
-        <p role="status" className="m-0 text-loam-600">
+        <p role="status" className="m-0 text-texte-discret">
           Chargement de la nouvelle…
         </p>
       ) : !n && introuvable ? (
@@ -47,13 +47,13 @@ export function NouvelleDuMois() {
           <Echec quoi="la nouvelle" requete={requete} testId="nouvelle-echec" />
         </>
       ) : (
-        <article className="flex flex-col gap-1 rounded-2xl border border-loam-900/10 bg-white p-6 shadow-sm sm:p-8" data-testid="nouvelle">
+        <article className="flex flex-col gap-1 rounded-2xl border border-encre/10 bg-white p-6 shadow-sm sm:p-8" data-testid="nouvelle">
           <p className="m-0 text-xs font-bold uppercase tracking-[.13em] text-feuille-700">Les nouvelles du mois</p>
           <h1 ref={titre} tabIndex={-1} className={titreClasse}>
             {n.title}
           </h1>
-          <p className="m-0 text-sm text-loam-600">{n.byline}</p>
-          <RichText html={n.body_html} level={2} className="mt-5 text-loam-800" />
+          <p className="m-0 text-sm text-texte-discret">{n.byline}</p>
+          <RichText html={n.body_html} level={2} className="mt-5 text-encre" />
         </article>
       )}
     </div>

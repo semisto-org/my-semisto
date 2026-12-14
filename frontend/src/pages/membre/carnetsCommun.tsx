@@ -7,16 +7,16 @@ import { Echec, type RequeteRelancable } from "../../ui/Echec";
 // les boutons, le retour vers la liste et ce qu'on dit quand l'écran est fermé.
 
 const pilule =
-  "inline-flex min-h-11 items-center justify-center gap-1.5 rounded-full border px-4 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 aria-disabled:opacity-60";
-export const pilulePleine = `${pilule} border-brand-600 bg-brand-600 text-white hover:bg-brand-700`;
-export const piluleClaire = `${pilule} border-loam-200 bg-white text-loam-700 hover:border-brand-600 hover:text-brand-700`;
-export const piluleFeuille = `${pilule} border-feuille-600 bg-feuille-600 text-white hover:bg-feuille-700`;
+  "inline-flex min-h-11 items-center justify-center gap-1.5 rounded-full border px-4 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-prune aria-disabled:opacity-60";
+export const pilulePleine = `${pilule} border-encre bg-encre text-white hover:bg-encre-douce`;
+export const piluleClaire = `${pilule} border-encre/10 bg-white text-encre-douce hover:border-prune hover:text-encre`;
+export const piluleFeuille = `${pilule} border-vert-action bg-vert-action text-white hover:bg-vert-action-fort`;
 export const lienDiscret =
-  "inline-flex min-h-11 items-center px-2 text-sm font-medium text-loam-600 hover:text-danger-700 focus-visible:outline-2 focus-visible:outline-brand-600";
+  "inline-flex min-h-11 items-center px-2 text-sm font-medium text-texte-discret hover:text-danger-700 focus-visible:outline-2 focus-visible:outline-prune";
 export const champ =
-  "block min-h-11 w-full rounded-xl border border-loam-200 bg-white px-3 py-2 text-loam-900 focus-visible:outline-2 focus-visible:outline-brand-600 aria-[invalid=true]:border-danger-700";
-export const erreurDeChamp = "m-0 mt-1 text-sm font-semibold text-danger-700";
-export const carte = "min-w-0 rounded-2xl border border-loam-900/10 bg-white p-5";
+  "block min-h-11 w-full rounded-xl border border-filet-champ bg-white px-3 py-2 text-encre focus-visible:outline-2 focus-visible:outline-prune aria-[invalid=true]:border-alerte";
+export const erreurDeChamp = "m-0 mt-1 text-sm font-semibold text-alerte";
+export const carte = "min-w-0 rounded-2xl border border-encre/10 bg-white p-5";
 
 // Donner le focus à un élément qui vient d'apparaître (une alerte, un bouton
 // revenu après une confirmation) : la demande se pose, le rendu monte
@@ -42,7 +42,7 @@ export function RetourAuxCarnets() {
   return (
     <Link
       to="/member/notebooks"
-      className="inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-loam-600 hover:text-brand-700 focus-visible:outline-2 focus-visible:outline-brand-600"
+      className="inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-texte-discret hover:text-encre focus-visible:outline-2 focus-visible:outline-prune"
     >
       <span aria-hidden="true">‹</span> Tous les carnets
     </Link>
@@ -55,7 +55,7 @@ export function TitreDeCarnets({ titre, h1, intro }: { titre: string; h1: RefObj
       <h1 ref={h1} tabIndex={-1} className="m-0 text-[clamp(2rem,6vw,2.9rem)] font-black leading-tight text-encre focus:outline-none">
         {titre}
       </h1>
-      {intro && <p className="m-0 text-loam-700">{intro}</p>}
+      {intro && <p className="m-0 text-encre-douce">{intro}</p>}
     </header>
   );
 }
@@ -67,16 +67,16 @@ export function TitreDeCarnets({ titre, h1, intro }: { titre: string; h1: RefObj
 export function CarnetsFermes({ requete, quoi }: { requete: RequeteRelancable & { error: unknown }; quoi: string }) {
   const refus = requete.error instanceof ApiError ? requete.error : null;
   if (refus?.status === 404 && refus.code === "no_member")
-    return <p className={`${carte} m-0 text-loam-700`}>Ton compte n'a pas de fiche membre : l'Espace Membre n'a rien à te montrer.</p>;
+    return <p className={`${carte} m-0 text-encre-douce`}>Ton compte n'a pas de fiche membre : l'Espace Membre n'a rien à te montrer.</p>;
   if (refus?.code === "not_a_member")
     return (
-      <p className={`${carte} m-0 text-loam-700`} data-testid="carnets-reserve">
+      <p className={`${carte} m-0 text-encre-douce`} data-testid="carnets-reserve">
         Les carnets sont réservés aux membres de l'association.
       </p>
     );
   if (refus?.code === "not_in_team")
     return (
-      <p className={`${carte} m-0 text-loam-700`} data-testid="carnets-hors-equipe">
+      <p className={`${carte} m-0 text-encre-douce`} data-testid="carnets-hors-equipe">
         L'atelier est réservé à l'équipe éditoriale des carnets : les relecteurs, le graphiste et les admins du hub.
       </p>
     );

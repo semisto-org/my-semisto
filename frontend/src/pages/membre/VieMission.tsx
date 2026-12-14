@@ -46,7 +46,7 @@ export function ZoneDAnnonce({ m, children }: { m: Mission; children: ReactNode 
   }, [cible, m]);
   return (
     <Annonce.Provider value={{ annoncer, viser }}>
-      <p role="status" className="m-0 rounded-xl bg-brand-50 px-4 py-2 text-sm font-bold text-brand-800 empty:sr-only" data-testid="vie-annonce">
+      <p role="status" className="m-0 rounded-xl bg-tuile-lavande px-4 py-2 text-sm font-bold text-encre empty:sr-only" data-testid="vie-annonce">
         {annonce}
       </p>
       {children}
@@ -80,13 +80,13 @@ function useVie(m: Mission) {
 function Retour({ refus, id }: { refus: { texte: string; n: number } | null; id: string }) {
   if (!refus) return null;
   return (
-    <p key={refus.n} role="alert" id={id} className="m-0 text-sm font-bold text-danger-700" data-testid="vie-refus">
+    <p key={refus.n} role="alert" id={id} className="m-0 text-sm font-bold text-alerte" data-testid="vie-refus">
       {refus.texte}
     </p>
   );
 }
 
-const resume = `flex min-h-11 cursor-pointer list-none items-center text-sm font-semibold text-loam-700 ${focus}`;
+const resume = `flex min-h-11 cursor-pointer list-none items-center text-sm font-semibold text-encre-douce ${focus}`;
 
 // `missions/_hero_banner` : souffler, continuer, passer le relais.
 export function VieDuHero({ m, a }: { m: Mission; a: NonNullable<Mission["assignment"]> }) {
@@ -123,10 +123,10 @@ export function VieDuHero({ m, a }: { m: Mission; a: NonNullable<Mission["assign
   };
 
   return (
-    <div className="mt-4 flex flex-col gap-3 border-t border-loam-100 pt-4" data-testid="mission-vie-gestes">
+    <div className="mt-4 flex flex-col gap-3 border-t border-encre/7 pt-4" data-testid="mission-vie-gestes">
       <Retour refus={vie.refus} id={erreurId} />
       {a.renewal_due && (
-        <div className="flex flex-wrap items-center gap-3 rounded-xl bg-brand-50 px-4 py-3 text-sm text-brand-900" data-testid="mission-renewal">
+        <div className="flex flex-wrap items-center gap-3 rounded-xl bg-tuile-lavande px-4 py-3 text-sm text-brand-900" data-testid="mission-renewal">
           <p className="m-0 min-w-48 flex-1">
             <strong>Six mois déjà{NBSP}!</strong> On continue ensemble{NBSP}? Dis-le en un clic, ou passe le relais plus bas.
           </p>
@@ -144,7 +144,7 @@ export function VieDuHero({ m, a }: { m: Mission; a: NonNullable<Mission["assign
         </div>
       )}
       {a.paused && (
-        <div className="flex flex-wrap items-center gap-3 rounded-xl bg-loam-100 px-4 py-3 text-sm text-loam-700" data-testid="mission-paused">
+        <div className="flex flex-wrap items-center gap-3 rounded-xl bg-tuile-lavande px-4 py-3 text-sm text-encre-douce" data-testid="mission-paused">
           <p className="m-0 min-w-48 flex-1">{a.paused_until}</p>
           <button
             id="mission-resume"
@@ -159,21 +159,21 @@ export function VieDuHero({ m, a }: { m: Mission; a: NonNullable<Mission["assign
           </button>
         </div>
       )}
-      <h3 id="mission-vie-titre" tabIndex={-1} className="m-0 text-xs font-bold uppercase tracking-wide text-loam-600 focus:outline-none">
+      <h3 id="mission-vie-titre" tabIndex={-1} className="m-0 text-xs font-bold uppercase tracking-wide text-texte-discret focus:outline-none">
         Ta place sur la mission
       </h3>
       {!a.can_act && (
-        <p className="m-0 text-sm text-loam-600" data-testid="mission-vie-impersonation">
+        <p className="m-0 text-sm text-texte-discret" data-testid="mission-vie-impersonation">
           Tu regardes My Semisto à la place d'un membre : continuer, souffler et passer le relais sont des gestes du membre.
         </p>
       )}
       <div className="grid gap-3 sm:grid-cols-2">
         {!a.paused && (
-          <details className="rounded-xl border border-loam-200 p-3" data-testid="mission-pause">
+          <details className="rounded-xl border border-encre/10 p-3" data-testid="mission-pause">
             <summary className={resume}>Faire une pause</summary>
-            <p className="m-0 mt-1 text-xs text-loam-600">Tu gardes ta place{NBSP}; ni rappel ni relance jusqu'à ton retour (trois mois au plus).</p>
+            <p className="m-0 mt-1 text-xs text-texte-discret">Tu gardes ta place{NBSP}; ni rappel ni relance jusqu'à ton retour (trois mois au plus).</p>
             <form onSubmit={pause} className="mt-2 flex flex-wrap items-end gap-2" noValidate>
-              <label htmlFor={`${ids}-jour`} className="flex flex-col gap-1 text-xs text-loam-700">
+              <label htmlFor={`${ids}-jour`} className="flex flex-col gap-1 text-xs text-encre-douce">
                 Jusqu'au
                 <input
                   ref={champJour}
@@ -195,10 +195,10 @@ export function VieDuHero({ m, a }: { m: Mission; a: NonNullable<Mission["assign
             </form>
           </details>
         )}
-        <details className="rounded-xl border border-loam-200 p-3" data-testid="mission-handover">
+        <details className="rounded-xl border border-encre/10 p-3" data-testid="mission-handover">
           <summary className={resume}>Passer le relais</summary>
-          <p className="m-0 mt-1 text-xs text-loam-600">Ta place se rouvre, ton histoire reste. Un mot pour la suite aide la personne qui reprend.</p>
-          <label htmlFor={`${ids}-relais`} className="mt-2 block text-xs font-semibold text-loam-700">
+          <p className="m-0 mt-1 text-xs text-texte-discret">Ta place se rouvre, ton histoire reste. Un mot pour la suite aide la personne qui reprend.</p>
+          <label htmlFor={`${ids}-relais`} className="mt-2 block text-xs font-semibold text-encre-douce">
             Un mot pour la suite (facultatif)
           </label>
           <textarea
@@ -311,18 +311,18 @@ export function EcrireUneNouvelle({ m }: { m: Mission }) {
 
   return (
     <form onSubmit={publier} noValidate className="flex flex-col gap-3 rounded-[22px] bg-white p-4 shadow-sm" data-testid="mission-update-form" aria-labelledby={`${ids}-titre`}>
-      <p id={`${ids}-titre`} tabIndex={-1} className="m-0 text-sm text-loam-700 focus:outline-none">
+      <p id={`${ids}-titre`} tabIndex={-1} className="m-0 text-sm text-encre-douce focus:outline-none">
         {u.prompt}
       </p>
       {!u.can_act && (
-        <p className="m-0 text-sm text-loam-600" data-testid="mission-update-impersonation">
+        <p className="m-0 text-sm text-texte-discret" data-testid="mission-update-impersonation">
           Tu regardes My Semisto à la place d'un membre : publier une nouvelle est un geste du membre.
         </p>
       )}
       <Retour refus={vie.refus} id={`${ids}-refus`} />
       <Corps ids={ids} editeur={editeur} initial="" libelle="Tes nouvelles" erreur={erreur?.champ === "corps" ? erreur.texte : undefined} cle={erreur?.n ?? 0} />
       <div className="flex flex-col gap-1">
-        <label htmlFor={`${ids}-photo`} className="text-sm font-bold text-loam-800">
+        <label htmlFor={`${ids}-photo`} className="text-sm font-bold text-encre">
           Une photo (facultatif)
         </label>
         <input
@@ -377,12 +377,12 @@ export function SupprimerUneNouvelle({ m, id }: { m: Mission; id: number }) {
           testId="mission-update-delete-confirm"
         />
       ) : (
-        <button ref={bouton} type="button" onClick={() => setConfirmer(true)} className={`inline-flex min-h-11 items-center text-xs font-semibold text-loam-600 hover:text-danger-700 ${focus}`} data-testid="mission-update-delete">
+        <button ref={bouton} type="button" onClick={() => setConfirmer(true)} className={`inline-flex min-h-11 items-center text-xs font-semibold text-texte-discret hover:text-danger-700 ${focus}`} data-testid="mission-update-delete">
           Supprimer
         </button>
       )}
       {vie.refus && (
-        <p key={vie.refus.n} role="alert" className="m-0 text-xs font-bold text-danger-700">
+        <p key={vie.refus.n} role="alert" className="m-0 text-xs font-bold text-alerte">
           {vie.refus.texte}
         </p>
       )}
@@ -453,11 +453,11 @@ export function Ecusson({ m }: { m: Mission }) {
   if (!m.crest_url && !c) return null;
   return (
     <div className={`${carte} p-5`} data-testid="mission-crest">
-      <h2 className="m-0 text-xs font-bold uppercase tracking-wide text-loam-700">L'écusson</h2>
+      <h2 className="m-0 text-xs font-bold uppercase tracking-wide text-encre-douce">L'écusson</h2>
       {m.crest_url && (
         <>
           <img id="mission-crest-image" tabIndex={-1} src={m.crest_url} alt={`Écusson de la mission ${m.title}`} className="mx-auto mt-3 block h-40 w-40 rounded-full object-cover shadow focus:outline-none" data-testid="mission-crest-image" />
-          <p className="m-0 mt-2 text-center text-xs text-loam-700">Les Heroes de la mission le collectionnent, et le reçoivent en vrai au Welcome Day.</p>
+          <p className="m-0 mt-2 text-center text-xs text-encre-douce">Les Heroes de la mission le collectionnent, et le reçoivent en vrai au Welcome Day.</p>
         </>
       )}
       {c?.status === "pending" && (
@@ -466,14 +466,14 @@ export function Ecusson({ m }: { m: Mission }) {
           tabIndex={-1}
           onFocus={() => (focusSurAttente.current = true)}
           onBlur={() => (focusSurAttente.current = false)}
-          className="m-0 mt-3 text-sm text-loam-700 focus:outline-none" role="status" data-testid="mission-crest-pending">
+          className="m-0 mt-3 text-sm text-encre-douce focus:outline-none" role="status" data-testid="mission-crest-pending">
           Écusson en cours de création : il apparaît d'ici une minute.
         </p>
       )}
       {c && c.status !== "pending" && (
         <>
           {c.status === "failed" && c.error && (
-            <p className="m-0 mt-3 rounded-lg bg-danger-50 px-3 py-2 text-xs text-danger-700" data-testid="mission-crest-error">
+            <p className="m-0 mt-3 rounded-lg bg-tuile-rose px-3 py-2 text-xs text-alerte" data-testid="mission-crest-error">
               {c.error}
             </p>
           )}
@@ -489,7 +489,7 @@ export function Ecusson({ m }: { m: Mission }) {
               {vie.geste.isPending ? "Envoi…" : c.attached ? "Refaire l'écusson" : "Générer l'écusson"}
             </button>
           ) : (
-            <p className="m-0 mt-3 text-xs text-loam-700" data-testid="mission-crest-no-key">
+            <p className="m-0 mt-3 text-xs text-encre-douce" data-testid="mission-crest-no-key">
               La génération d'écussons attend sa clé : MAGNIFIC_API_KEY, à poser dans Coolify.
             </p>
           )}
@@ -523,7 +523,7 @@ function Panneau({ resume: titre, testId, children, ouvert, onToggle, label }: {
             onToggle(!ouvert);
           })
         }
-        className={`${resume} text-xs font-bold text-brand-700`}
+        className={`${resume} text-xs font-bold text-prune`}
       >
         {titre}
       </summary>
@@ -557,7 +557,7 @@ function Remercier({ m, h }: { m: Mission; h: NonNullable<Mission["team"]>["hero
   return (
     <Panneau resume={h.thank_label} testId="mission-thank" ouvert={ouvert} onToggle={setOuvert}>
       <form onSubmit={envoyer} noValidate className="mt-1 flex flex-col gap-2">
-        <label htmlFor={`${ids}-note`} className="text-xs font-semibold text-loam-700">
+        <label htmlFor={`${ids}-note`} className="text-xs font-semibold text-encre-douce">
           Un petit mot (facultatif)
         </label>
         <input
@@ -573,7 +573,7 @@ function Remercier({ m, h }: { m: Mission; h: NonNullable<Mission["team"]>["hero
           className={champ}
           data-testid="mission-thank-note"
         />
-        <p id={`${ids}-compte`} className={`m-0 text-xs ${trop ? "font-bold text-danger-700" : "text-loam-600"}`}>{note.length} / 280 caractères</p>
+        <p id={`${ids}-compte`} className={`m-0 text-xs ${trop ? "font-bold text-alerte" : "text-texte-discret"}`}>{note.length} / 280 caractères</p>
         <Retour refus={vie.refus} id={`${ids}-refus`} />
         <button type="submit" aria-disabled={vie.geste.isPending || undefined} className={`${piluleFoncee} self-start aria-disabled:opacity-60`} data-testid="mission-thank-submit">
           Dire merci
@@ -598,11 +598,11 @@ function Retirer({ m, h }: { m: Mission; h: NonNullable<Mission["team"]>["heroes
   return (
     <Panneau resume="Retirer de la mission" testId="mission-remove" label={`Retirer ${h.name} de la mission`}>
       <div className="mt-1 flex flex-col gap-2">
-        <label htmlFor={`${ids}-motif`} className="text-xs font-semibold text-loam-700">
+        <label htmlFor={`${ids}-motif`} className="text-xs font-semibold text-encre-douce">
           Le motif (privé)
         </label>
         <textarea id={`${ids}-motif`} rows={2} maxLength={2000} value={motif} onChange={(e) => setMotif(e.target.value)} className={`${champ} py-2`} data-testid="mission-remove-reason" />
-        <p className="m-0 text-xs text-loam-600">Le motif reste entre admins. En public, la personne « a passé le relais ».</p>
+        <p className="m-0 text-xs text-texte-discret">Le motif reste entre admins. En public, la personne « a passé le relais ».</p>
         <Retour refus={vie.refus} id={`${ids}-refus`} />
         {confirmer ? (
           <ConfirmationEnLigne

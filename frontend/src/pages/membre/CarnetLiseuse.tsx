@@ -24,7 +24,7 @@ const ZOOM_MAX = 2.5;
 const PAS = 0.25;
 
 const rond =
-  "flex h-11 w-11 items-center justify-center rounded-full text-lg text-loam-700 hover:bg-loam-100 focus-visible:outline-2 focus-visible:outline-brand-600 aria-disabled:opacity-40";
+  "flex h-11 w-11 items-center justify-center rounded-full text-lg text-encre-douce hover:bg-survol-liste focus-visible:outline-2 focus-visible:outline-prune aria-disabled:opacity-40";
 
 export function CarnetLiseuse() {
   const { id } = useParams();
@@ -40,7 +40,7 @@ export function CarnetLiseuse() {
   const retour = (
     <Link
       to="/member/notebooks"
-      className="inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-loam-600 hover:text-brand-700 focus-visible:outline-2 focus-visible:outline-brand-600"
+      className="inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-texte-discret hover:text-encre focus-visible:outline-2 focus-visible:outline-prune"
       data-testid="carnet-back"
     >
       <span aria-hidden="true">←</span> Tous les carnets
@@ -55,15 +55,15 @@ export function CarnetLiseuse() {
           {refus?.status === 404 ? "Carnet introuvable" : "Carnet"}
         </h1>
         {refus?.status === 404 ? (
-          <p className="m-0 rounded-2xl border border-loam-900/10 bg-white p-5 text-loam-700" data-testid="carnet-introuvable">
+          <p className="m-0 rounded-2xl border border-encre/10 bg-white p-5 text-encre-douce" data-testid="carnet-introuvable">
             Ce carnet n'est pas (ou plus) en ligne pour toi.
           </p>
         ) : refus?.status === 403 ? (
-          <p className="m-0 rounded-2xl border border-loam-900/10 bg-white p-5 text-loam-700">Les carnets sont réservés aux membres de l'association.</p>
+          <p className="m-0 rounded-2xl border border-encre/10 bg-white p-5 text-encre-douce">Les carnets sont réservés aux membres de l'association.</p>
         ) : echecInitial(requete) ? (
           <Echec quoi="ce carnet" requete={requete} testId="carnet-echec" />
         ) : (
-          <p role="status" className="m-0 text-loam-600">
+          <p role="status" className="m-0 text-texte-discret">
             Ouverture du carnet…
           </p>
         )}
@@ -82,8 +82,8 @@ export function CarnetLiseuse() {
         >
           {c.titre}
         </h1>
-        {c.auteurs && <p className="m-0 mt-1 text-sm text-loam-600">{c.auteurs}</p>}
-        {c.description_html && <RichText html={c.description_html} level={2} className="mt-3 text-sm text-loam-700" />}
+        {c.auteurs && <p className="m-0 mt-1 text-sm text-texte-discret">{c.auteurs}</p>}
+        {c.description_html && <RichText html={c.description_html} level={2} className="mt-3 text-sm text-encre-douce" />}
       </section>
       <PagesDuCarnet key={c.id} url={c.document_url} titre={c.titre} />
       <PiedMerci c={c} />
@@ -237,7 +237,7 @@ function PagesDuCarnet({ url, titre }: { url: string; titre: string }) {
         >
           −
         </button>
-        <span className="w-14 text-center text-xs font-medium text-loam-600" role="status" data-testid="carnet-zoom">
+        <span className="w-14 text-center text-xs font-medium text-texte-discret" role="status" data-testid="carnet-zoom">
           {Math.round(zoom * 100)} %
         </span>
         <button
@@ -252,12 +252,12 @@ function PagesDuCarnet({ url, titre }: { url: string; titre: string }) {
         </button>
       </div>
       {etat === "ouverture" && (
-        <p className="py-10 text-center text-sm text-loam-600" role="status" data-testid="carnet-reader-status">
+        <p className="py-10 text-center text-sm text-texte-discret" role="status" data-testid="carnet-reader-status">
           Ouverture du carnet…
         </p>
       )}
       {etat === "erreur" && (
-        <div className="flex flex-col items-center gap-3 py-10 text-center text-sm text-loam-700" data-testid="carnet-reader-status">
+        <div className="flex flex-col items-center gap-3 py-10 text-center text-sm text-encre-douce" data-testid="carnet-reader-status">
           <p key={echecs} role="alert" className="m-0">
             Le carnet n'a pas pu s'ouvrir. Réessaie ; si ça persiste, préviens l'équipe.
           </p>
@@ -270,7 +270,7 @@ function PagesDuCarnet({ url, titre }: { url: string; titre: string }) {
               setRelance(true);
               setEssai((n) => n + 1);
             }}
-            className="inline-flex min-h-11 items-center rounded-full bg-brand-600 px-4 font-bold text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 aria-disabled:opacity-60"
+            className="inline-flex min-h-11 items-center rounded-full bg-encre px-4 font-bold text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-prune aria-disabled:opacity-60"
             data-testid="carnet-reader-retry"
           >
             {relance ? "Nouvel essai…" : "Réessayer"}
@@ -283,7 +283,7 @@ function PagesDuCarnet({ url, titre }: { url: string; titre: string }) {
         tabIndex={0}
         role="group"
         aria-label="Pages du carnet"
-        className="carnet-pages flex flex-col gap-4 overflow-x-auto pb-10 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand-600"
+        className="carnet-pages flex flex-col gap-4 overflow-x-auto pb-10 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-prune"
         data-testid="carnet-pages"
       />
     </section>
@@ -320,7 +320,7 @@ function PiedMerci({ c }: { c: Liseuse }) {
   return (
     <section
       id="merci"
-      className="mb-10 flex flex-col items-center gap-2 rounded-2xl border border-loam-900/10 bg-white p-6 text-center"
+      className="mb-10 flex flex-col items-center gap-2 rounded-2xl border border-encre/10 bg-white p-6 text-center"
       data-testid="carnet-thanks"
     >
       {m.etat === "fait" ? (
@@ -328,19 +328,19 @@ function PiedMerci({ c }: { c: Liseuse }) {
           {m.texte}
         </p>
       ) : m.etat === "sans_portefeuille" ? (
-        <p className="m-0 text-sm text-loam-700" data-testid="carnet-thanks-no-wallet">
+        <p className="m-0 text-sm text-encre-douce" data-testid="carnet-thanks-no-wallet">
           {m.texte}{" "}
-          <Link to="/semos" className="font-semibold text-brand-700 underline">
+          <Link to="/semos" className="font-semibold text-prune underline">
             {m.portefeuille}
           </Link>
         </p>
       ) : m.etat === "indisponible" ? (
-        <p className="m-0 text-sm text-loam-600" data-testid="carnet-thanks-unavailable">
+        <p className="m-0 text-sm text-texte-discret" data-testid="carnet-thanks-unavailable">
           {m.texte}
         </p>
       ) : m.etat === "ouvert" ? (
         <>
-          <p className="m-0 text-sm text-loam-700">{m.invite}</p>
+          <p className="m-0 text-sm text-encre-douce">{m.invite}</p>
           {confirmer ? (
             <ConfirmationEnLigne
               texte={m.confirmer}
@@ -366,23 +366,23 @@ function PiedMerci({ c }: { c: Liseuse }) {
               ref={bouton}
               type="button"
               onClick={() => setConfirmer(true)}
-              className="inline-flex min-h-11 items-center gap-1.5 rounded-full bg-brand-600 px-5 text-sm font-semibold text-white hover:bg-brand-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600"
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-full bg-encre px-5 text-sm font-semibold text-white hover:bg-encre-douce focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-prune"
               data-testid="carnet-thank"
             >
               <Coeur />
               {m.bouton}
             </button>
           )}
-          <p className="m-0 text-xs text-loam-600">{m.aide}</p>
+          <p className="m-0 text-xs text-texte-discret">{m.aide}</p>
           {erreur && (
-            <p role="alert" className="m-0 text-sm text-danger-700" data-testid="carnet-thank-error">
+            <p role="alert" className="m-0 text-sm text-alerte" data-testid="carnet-thank-error">
               {erreur}
             </p>
           )}
         </>
       ) : null}
       {m.compte && (
-        <p className="m-0 text-xs text-loam-600" data-testid="carnet-thanks-count">
+        <p className="m-0 text-xs text-texte-discret" data-testid="carnet-thanks-count">
           {m.compte}
         </p>
       )}

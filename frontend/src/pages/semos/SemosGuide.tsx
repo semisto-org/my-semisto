@@ -15,24 +15,24 @@ import { Articles } from "./SemosCharter";
 // vigueur.
 
 const bouton =
-  "inline-flex min-h-11 items-center justify-center rounded-full px-4 text-[15px] font-bold focus-visible:outline-2 focus-visible:outline-brand-600";
-const carte = "rounded-2xl border border-loam-900/10 bg-white p-5 shadow-sm";
-const lien = "inline-flex min-h-11 items-center font-bold text-brand-700 underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-brand-600";
+  "inline-flex min-h-11 items-center justify-center rounded-full px-4 text-[15px] font-bold focus-visible:outline-2 focus-visible:outline-prune";
+const carte = "rounded-2xl border border-encre/10 bg-white p-5 shadow-sm";
+const lien = "inline-flex min-h-11 items-center font-bold text-prune underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-prune";
 const champ =
-  "min-h-11 w-full min-w-0 rounded-lg border border-loam-400 bg-white px-3 text-[15px] text-loam-900 placeholder:text-loam-500 focus-visible:outline-2 focus-visible:outline-brand-600";
-const titreSection = "m-0 text-xl font-black text-brand-800";
-const pastilleBientot = "ml-1 inline-flex items-center rounded-full bg-humus-100 px-2 py-0.5 align-middle text-xs font-bold text-humus-800";
+  "min-h-11 w-full min-w-0 rounded-lg border border-filet-champ bg-white px-3 text-[15px] text-encre placeholder:text-texte-discret focus-visible:outline-2 focus-visible:outline-prune";
+const titreSection = "m-0 text-xl font-black text-encre";
+const pastilleBientot = "ml-1 inline-flex items-center rounded-full bg-tuile-ble px-2 py-0.5 align-middle text-xs font-bold text-ton-attention";
 
 const QUERY_MAX = 100;
 
 // Un premier chargement refusé ou en échec. Le « Réessayer » est celui de
 // `ui/Echec` : il reste monté pendant le nouvel essai, le focus avec lui.
 function Indisponible({ code, requete, quoi }: { code: string | null; requete: RequeteRelancable; quoi: string }) {
-  if (code === "asbl_members_only") return <p className={`${carte} m-0 text-loam-700`}>Cet espace est réservé aux membres de l'association.</p>;
+  if (code === "asbl_members_only") return <p className={`${carte} m-0 text-encre-douce`}>Cet espace est réservé aux membres de l'association.</p>;
   if (code === "not_open")
     return (
       <section className={`${carte} flex flex-col gap-3`} data-testid="semos-guide-not-open">
-        <p className="m-0 text-loam-700">Les Semos ne sont pas encore ouverts. Tu pourras activer ton portefeuille ici dès leur lancement.</p>
+        <p className="m-0 text-encre-douce">Les Semos ne sont pas encore ouverts. Tu pourras activer ton portefeuille ici dès leur lancement.</p>
         <p className="m-0">
           <Link to="/semos" className={lien}>
             Aller à Mes Semos
@@ -84,7 +84,7 @@ export function SemosGuide() {
         <h1 ref={titre} tabIndex={-1} className="m-0 text-[clamp(2rem,6vw,2.9rem)] font-black leading-tight text-encre focus:outline-none">
           Le guide des Semos
         </h1>
-        <p className="m-0 text-loam-700">
+        <p className="m-0 text-encre-douce">
           Tout ce qu'il faut savoir pour gagner, dépenser et faire circuler les Semos. Les chiffres de ce guide sont ceux qui s'appliquent aujourd'hui : ils se mettent à
           jour d'eux-mêmes quand les règles changent.
         </p>
@@ -105,7 +105,7 @@ export function SemosGuide() {
           className={champ}
           data-testid="semos-guide-search"
         />
-        <button type="submit" className={`${bouton} flex-none bg-brand-600 text-white`}>
+        <button type="submit" className={`${bouton} flex-none bg-encre text-white`}>
           Chercher
         </button>
       </form>
@@ -113,7 +113,7 @@ export function SemosGuide() {
       {!d && echecInitial(requete) ? (
         <Indisponible code={code} quoi="le guide" requete={requete} />
       ) : !d ? (
-        <p role="status" className="m-0 text-loam-600">
+        <p role="status" className="m-0 text-texte-discret">
           Chargement du guide…
         </p>
       ) : d.results && d.query ? (
@@ -121,7 +121,7 @@ export function SemosGuide() {
           <h2 id="t-resultats" className="sr-only">
             Résultats
           </h2>
-          <p ref={resultats} tabIndex={-1} className="m-0 px-3 pt-2 text-sm text-loam-700 focus:outline-none">
+          <p ref={resultats} tabIndex={-1} className="m-0 px-3 pt-2 text-sm text-encre-douce focus:outline-none">
             {d.results.length === 0
               ? `Aucun chapitre ne parle de « ${d.query} ».`
               : d.results.length === 1
@@ -152,18 +152,18 @@ function Sommaire({ chapitres, ordonne }: { chapitres: GuideChapterLink[]; ordon
     <li key={c.key}>
       <Link
         to={`/semos/guide/${c.key}`}
-        className="group flex items-start gap-4 rounded-xl px-3 py-3 no-underline hover:bg-loam-50 focus-visible:outline-2 focus-visible:outline-brand-600"
+        className="group flex items-start gap-4 rounded-xl px-3 py-3 no-underline hover:bg-survol-liste focus-visible:outline-2 focus-visible:outline-prune"
         data-testid="semos-guide-toc-item"
       >
-        <span aria-hidden="true" className="flex h-8 w-8 flex-none items-center justify-center rounded-lg bg-brand-50 text-sm font-bold tabular-nums text-brand-700">
+        <span aria-hidden="true" className="flex h-8 w-8 flex-none items-center justify-center rounded-lg bg-tuile-lavande text-sm font-bold tabular-nums text-prune">
           {c.number}
         </span>
         <span className="min-w-0 flex-1">
-          <span className="block font-bold text-loam-900 group-hover:text-brand-700">
+          <span className="block font-bold text-encre group-hover:text-brand-700">
             <span className="sr-only">Chapitre {c.number} : </span>
             {c.title}
           </span>
-          <span className="mt-0.5 block text-sm text-loam-600">{c.summary}</span>
+          <span className="mt-0.5 block text-sm text-texte-discret">{c.summary}</span>
         </span>
         <span aria-hidden="true" className="mt-1 flex-none text-loam-400 group-hover:text-brand-700">
           ›
@@ -192,7 +192,7 @@ export function SemosGuideChapter() {
         </Link>
       </p>
       {!c && !echec ? (
-        <p role="status" className="m-0 text-loam-600">
+        <p role="status" className="m-0 text-texte-discret">
           Chargement du chapitre…
         </p>
       ) : !c && code === "not_found" ? (
@@ -216,14 +216,14 @@ export function SemosGuideChapter() {
       ) : (
         <article className="flex flex-col gap-5" data-testid="semos-guide-chapter">
           <header className="flex flex-col gap-1">
-            <p className="m-0 text-[13px] font-bold uppercase tracking-[.12em] text-loam-600">Chapitre {c.number}</p>
+            <p className="m-0 text-[13px] font-bold uppercase tracking-[.12em] text-texte-discret">Chapitre {c.number}</p>
             <h1 ref={titre} tabIndex={-1} className="m-0 text-[clamp(2rem,6vw,2.9rem)] font-black leading-tight text-encre focus:outline-none">
               {c.title}
             </h1>
-            <p className="m-0 text-loam-700">{c.summary}</p>
+            <p className="m-0 text-encre-douce">{c.summary}</p>
           </header>
           <PourToi c={c} />
-          <section aria-label={c.title} className={`${carte} flex flex-col gap-4 text-base leading-relaxed text-loam-800`}>
+          <section aria-label={c.title} className={`${carte} flex flex-col gap-4 text-base leading-relaxed text-encre`}>
             {c.paragraphs.map((p, i) => (
               <p key={i} className="m-0" data-testid="semos-guide-paragraph">
                 {p.text}
@@ -234,17 +234,17 @@ export function SemosGuideChapter() {
           </section>
           <nav aria-label="Chapitres du guide" className="grid gap-3 sm:grid-cols-2">
             {c.previous ? (
-              <Link to={`/semos/guide/${c.previous.key}`} className={`${carte} flex flex-col p-4 no-underline hover:border-brand-600 focus-visible:outline-2 focus-visible:outline-brand-600`} data-testid="semos-guide-previous">
-                <span className="text-xs text-loam-600">‹ Chapitre précédent</span>
-                <span className="mt-1 font-bold text-loam-900">{c.previous.title}</span>
+              <Link to={`/semos/guide/${c.previous.key}`} className={`${carte} flex flex-col p-4 no-underline hover:border-prune focus-visible:outline-2 focus-visible:outline-prune`} data-testid="semos-guide-previous">
+                <span className="text-xs text-texte-discret">‹ Chapitre précédent</span>
+                <span className="mt-1 font-bold text-encre">{c.previous.title}</span>
               </Link>
             ) : (
               <span className="hidden sm:block" />
             )}
             {c.next && (
-              <Link to={`/semos/guide/${c.next.key}`} className={`${carte} flex flex-col items-end p-4 text-right no-underline hover:border-brand-600 focus-visible:outline-2 focus-visible:outline-brand-600`} data-testid="semos-guide-next">
-                <span className="text-xs text-loam-600">Chapitre suivant ›</span>
-                <span className="mt-1 font-bold text-loam-900">{c.next.title}</span>
+              <Link to={`/semos/guide/${c.next.key}`} className={`${carte} flex flex-col items-end p-4 text-right no-underline hover:border-prune focus-visible:outline-2 focus-visible:outline-prune`} data-testid="semos-guide-next">
+                <span className="text-xs text-texte-discret">Chapitre suivant ›</span>
+                <span className="mt-1 font-bold text-encre">{c.next.title}</span>
               </Link>
             )}
           </nav>
@@ -259,8 +259,8 @@ export function SemosGuideChapter() {
 function PourToi({ c }: { c: Chapitre }) {
   if (c.personal.length === 0 && !c.invite_to_activate) return null;
   return (
-    <aside aria-labelledby="t-pour-toi" className="rounded-r-xl border-l-4 border-brand-600 bg-brand-50 px-4 py-3 text-sm text-loam-800" data-testid="semos-guide-personal">
-      <h2 id="t-pour-toi" className="m-0 text-xs font-bold uppercase tracking-wide text-loam-600">
+    <aside aria-labelledby="t-pour-toi" className="rounded-r-xl border-l-4 border-prune bg-tuile-lavande px-4 py-3 text-sm text-encre" data-testid="semos-guide-personal">
+      <h2 id="t-pour-toi" className="m-0 text-xs font-bold uppercase tracking-wide text-texte-discret">
         Pour toi
       </h2>
       {c.personal.map((ligne, i) => (
@@ -292,7 +292,7 @@ function Extra({ c }: { c: Chapitre }) {
     );
   if (c.outlets)
     return c.outlets.length === 0 ? (
-      <p className="m-0 text-loam-600" data-testid="semos-guide-outlets-empty">
+      <p className="m-0 text-texte-discret" data-testid="semos-guide-outlets-empty">
         Aucun pôle ne propose encore de débouché en Semos : ce tableau se remplira dès qu'un pôle en ouvrira un.
       </p>
     ) : (
@@ -301,7 +301,7 @@ function Extra({ c }: { c: Chapitre }) {
           <table className="w-full min-w-[480px] text-sm" data-testid="semos-guide-outlets">
             <caption className="sr-only">Les débouchés en Semos</caption>
             <thead>
-              <tr className="border-b border-loam-200 text-left text-xs font-bold uppercase tracking-wide text-loam-600">
+              <tr className="border-b border-encre/10 text-left text-xs font-bold uppercase tracking-wide text-texte-discret">
                 <th scope="col" className="py-2 pr-3">
                   Débouché
                 </th>
@@ -318,11 +318,11 @@ function Extra({ c }: { c: Chapitre }) {
             </thead>
             <tbody>
               {c.outlets.map((o) => (
-                <tr key={o.id} className="border-b border-loam-200/70" data-testid="semos-guide-outlet">
-                  <td className="py-2 pr-3 font-semibold text-loam-900">{o.title}</td>
-                  <td className="py-2 pr-3 text-loam-700">{o.pole}</td>
-                  <td className="py-2 pr-3 text-right tabular-nums text-loam-900">{montant(o.price_cents)}</td>
-                  <td className="py-2 text-loam-700">{o.limits}</td>
+                <tr key={o.id} className="border-b border-encre/10" data-testid="semos-guide-outlet">
+                  <td className="py-2 pr-3 font-semibold text-encre">{o.title}</td>
+                  <td className="py-2 pr-3 text-encre-douce">{o.pole}</td>
+                  <td className="py-2 pr-3 text-right tabular-nums text-encre">{montant(o.price_cents)}</td>
+                  <td className="py-2 text-encre-douce">{o.limits}</td>
                 </tr>
               ))}
             </tbody>
@@ -340,12 +340,12 @@ function Extra({ c }: { c: Chapitre }) {
       <>
         <p className="m-0">Chaque changement de règle est daté ici. Une règle ne se corrige jamais : on en pose une nouvelle, à une date annoncée.</p>
         {c.journal.length === 0 ? (
-          <p className="m-0 text-loam-600">Aucun changement pour l'instant.</p>
+          <p className="m-0 text-texte-discret">Aucun changement pour l'instant.</p>
         ) : (
           <ol className="m-0 list-none p-0">
             {c.journal.map((e, i) => (
-              <li key={i} className="border-b border-loam-200/70 py-3 last:border-b-0" data-testid="semos-guide-journal-entry">
-                <p className="m-0 text-xs font-bold uppercase tracking-wide text-loam-600">
+              <li key={i} className="border-b border-encre/10 py-3 last:border-b-0" data-testid="semos-guide-journal-entry">
+                <p className="m-0 text-xs font-bold uppercase tracking-wide text-texte-discret">
                   <time dateTime={e.date}>{e.date_text}</time>
                   {e.upcoming && <span className={`${pastilleBientot} normal-case tracking-normal`}>à venir</span>}
                 </p>
@@ -364,9 +364,9 @@ function Extra({ c }: { c: Chapitre }) {
     return (
       <div>
         {c.questions.map((q, i) => (
-          <details key={i} className="group border-b border-loam-200/70 py-3 last:border-b-0" data-testid="semos-guide-question">
-            <summary className="flex min-h-11 cursor-pointer list-none items-start gap-2 font-bold text-loam-900 focus-visible:outline-2 focus-visible:outline-brand-600">
-              <span aria-hidden="true" className="mt-0.5 flex-none text-loam-500 transition group-open:rotate-90">
+          <details key={i} className="group border-b border-encre/10 py-3 last:border-b-0" data-testid="semos-guide-question">
+            <summary className="flex min-h-11 cursor-pointer list-none items-start gap-2 font-bold text-encre focus-visible:outline-2 focus-visible:outline-prune">
+              <span aria-hidden="true" className="mt-0.5 flex-none text-texte-discret transition group-open:rotate-90">
                 ›
               </span>
               <span>{q.question}</span>
