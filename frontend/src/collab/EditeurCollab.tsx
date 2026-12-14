@@ -103,7 +103,7 @@ export function EditeurCollab({ subjectType, subjectId, recordingId, user, writa
     etat === "connecting"
       ? "Connexion…"
       : etat === "offline"
-        ? "Hors ligne — les frappes seront renvoyées"
+        ? "Hors ligne, les frappes seront renvoyées"
         : etat === "readonly" || etat === "rejected"
           ? "Lecture seule"
           : etat === "online"

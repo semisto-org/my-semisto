@@ -166,7 +166,7 @@ export function monter({
     state,
     editable: () => !provider.readonly,
     attributes: { class: "ProseMirror tn-collab-editor", role: "textbox", "aria-multiline": "true" },
-    // `this` = the view (ProseMirror binds it) — never close over `view`:
+    // `this` = the view (ProseMirror binds it). Never close over `view`:
     // ySyncPlugin dispatches during construction, before `view` exists.
     dispatchTransaction(this: EditorView, tr) {
       const nouveau = this.state.apply(tr);

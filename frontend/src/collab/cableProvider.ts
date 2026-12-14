@@ -3,7 +3,7 @@ import { Awareness, applyAwarenessUpdate, encodeAwarenessUpdate, removeAwareness
 import { consommateur, type Abonnement } from "../lib/cable";
 
 // Yjs provider over the app's Action Cable client (CollabDocChannel).
-// Port of app/javascript/collab/cable_provider.js — same guarantees:
+// Port of app/javascript/collab/cable_provider.js, same guarantees:
  // offline queue, contiguous seq for snapshots, delegated HTML seed.
 
 const CHUNK = 0x8000;
