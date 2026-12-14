@@ -10,7 +10,7 @@
 #   · activity: my next Academy activity where I am registered (a real
 #     participation, never a trainer or granted access), its carpooling door and
 #     its document count;
-#   · semos: my wallet balance, what I earned this month and why;
+#   · semos: activate my wallet, or its balance, what I earned this month and why;
 #   · notebooks: the two latest notebooks I can read (`Carnet.visible_to`),
 #     association members only, as the Carnets screen;
 #   · herbarium: my lived activities and their latest stamps;
@@ -87,34 +87,39 @@ class AccueilMembre
 
   # ── Academy: the next activity I am registered to ────────────────────────
   def activity
-    ticket, participant = home.tickets.lazy
-                              .map { [ _1, MySemisto::MemberParticipant.for(member, _1.activity) ] }
-                              .find { |_, p| p&.alive? }
+    ticket = home.tickets.find { MySemisto::MemberParticipant.for(member, _1.activity)&.alive? }
     return nil unless ticket
 
-    activite = ticket.activity
+    project = ticket.activity
     {
-      id: activite.id,
-      name: activite.name,
-      dates: my_semisto_date_range(activite.academy_first_day, activite.academy_last_day),
+      id: project.id,
+      name: project.name,
+      dates: my_semisto_date_range(project.academy_first_day, project.academy_last_day),
       place: ticket.place,
-      # The activity screen shows carpooling to a registered participant while
-      # the activity is not over (`MemberActivityScreen#carpooling`).
-      carpooling: participant.present?,
-      documents: MySemisto::ActivityDocuments.counts_for([ activite.id ]).fetch(activite.id, 0),
-      url: "/app/member/activities/#{activite.id}"
+      # The activity screen's own rule (`MemberActivityScreen#carpooling`): a
+      # registered participant, while the activity is not past. An activity
+      # marked done (#995) is past even before its last day.
+      carpooling: my_semisto_activity_bucket(project, today) != :past,
+      documents: MySemisto::ActivityDocuments.counts_for([ project.id ]).fetch(project.id, 0),
+      url: "/app/member/activities/#{project.id}"
     }
   end
 
-  # ── My Semos: balance, this month's gain and its reason ──────────────────
+  # ── My Semos, in the three states of the v1 jar (`dashboard/_jar`) ───────
+  #   nil: Semos are not open in any of my hubs (nothing to act on);
+  #   activate: open, but my wallet is not (the charter opens it);
+  #   wallet: my balance, this month's gain and its reason.
   def semos
+    return nil unless Semos::Wallet.hub_for(member, on: today)
+
     wallet = SemosAccount.wallet_of(member)
-    return nil unless wallet
+    return { state: "activate" } unless wallet
 
     month = today.all_month
     gains = Semos::Wallet.statement(wallet).select { _1.amount_cents.positive? && month.cover?(_1.entry.occurred_on) }
     latest = gains.first # the statement reads newest first
     {
+      state: "wallet",
       balance_cents: wallet.balance_cents,
       month_gain_cents: gains.sum(&:amount_cents),
       month_gain_reason: latest && [ latest.label, latest.detail.presence ].compact.join(" · ")

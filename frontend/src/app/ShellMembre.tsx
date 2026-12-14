@@ -31,6 +31,9 @@ const ENTREES: Entree[] = [
 const ITEM =
   "group relative flex h-11 w-11 flex-none items-center justify-center rounded-xl text-white/70 hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-white";
 const ACTIF = "bg-white/15 text-white";
+// The profile with its balance: taller than an icon, never under 44 px.
+const PROFILE_ITEM =
+  "group relative flex min-h-11 w-12 flex-none flex-col items-center justify-center gap-0.5 rounded-xl py-1 text-white/70 hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-white";
 
 export function estEcranMembre(chemin: string) {
   const premier = chemin.split("/").filter(Boolean)[0];
@@ -66,11 +69,24 @@ export function ShellMembre() {
       <Icon name={e.icon} />
     </NavLink>
   ));
-  const solde = semos.data?.portefeuille ? `${montant(semos.data.portefeuille.balance_cents)} Semos` : null;
-  const nomProfil = solde ? `Mon profil · ${solde}` : "Mon profil";
+  // The avatar says the Semos balance, written under it as the mockup does.
+  const balance = semos.data?.portefeuille ? montant(semos.data.portefeuille.balance_cents) : null;
+  const profileName = balance ? `Mon profil · ${balance} Semos` : "Mon profil";
   const profil = (
-    <NavLink to="/member/profile" className={({ isActive }) => `${ITEM} ${isActive ? ACTIF : ""}`} aria-label={nomProfil} title={nomProfil}>
-      {me.data ? <Avatar name={me.data.name} /> : <Icon name="compte" />}
+    <NavLink
+      to="/member/profile"
+      className={({ isActive }) => `${balance ? PROFILE_ITEM : ITEM} ${isActive ? ACTIF : ""}`}
+      aria-label={profileName}
+      title={profileName}
+      data-testid="shell-membre-profile"
+    >
+      {me.data ? <Avatar name={me.data.name} size={balance ? 26 : 36} /> : <Icon name="compte" />}
+      {balance && (
+        <span aria-hidden="true" className="flex flex-col items-center text-compteur font-bold leading-tight text-texte-sur-encre" data-testid="shell-membre-semos">
+          <span className="tabular-nums text-white">{balance}</span>
+          <span>Semos</span>
+        </span>
+      )}
     </NavLink>
   );
   const sortir = (

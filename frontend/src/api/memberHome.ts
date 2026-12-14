@@ -39,7 +39,8 @@ export type AccueilMembre = {
   vers_designs: boolean;
   news: { id: number; hub: string | null; title: string; author: string | null; published_at: string; lead: string | null; url: string } | null;
   activity: { id: number; name: string; dates: string; place: string | null; carpooling: boolean; documents: number; url: string } | null;
-  semos: { balance_cents: number; month_gain_cents: number; month_gain_reason: string | null } | null;
+  // null: Semos are not open in my hubs; « activate »: no wallet yet (the charter opens it).
+  semos: { state: "activate" } | { state: "wallet"; balance_cents: number; month_gain_cents: number; month_gain_reason: string | null } | null;
   notebooks: { id: number; title: string; authors: string | null; cover: string | null; url: string }[];
   herbarium: { lived: number; stamps: Tampon[] } | null;
   mercis: Merci[];

@@ -6,8 +6,10 @@ require "test_helper"
 # - the hub card: the latest « Nouvelles du mois » of MY hubs only, its hub,
 #   author, date and lead; null without one;
 # - Academy: my next activity where I am REGISTERED (never a trainer access,
-#   never a cancelled registration), its dates, place, carpooling and documents;
-# - My Semos: null without a wallet; balance, this month's gain and its reason;
+#   never a cancelled registration), its dates, place, carpooling (not once
+#   done) and documents;
+# - My Semos: null while closed, « activate » without a wallet; balance,
+#   this month's gain and its reason;
 # - New notebooks: two at most, the latest first, never a draft nor another
 #   hub's, and none for someone who is not an association member;
 # - the herbarium: null when empty; lived activities and their stamps;
@@ -141,6 +143,12 @@ class ApiMyMemberHomeTest < ActionDispatch::IntegrationTest
     assert_equal 2, activite["documents"]
     assert_equal "/app/member/activities/#{prochaine.id}", activite["url"]
     assert_not_equal plus_tard.id, activite["id"]
+
+    # The activity screen's rule: no carpooling once the activity is done (#995), even before its last day.
+    prochaine.update!(academy_status: "done")
+    activite = lire["activity"]
+    assert_equal prochaine.id, activite["id"]
+    assert_not activite["carpooling"]
   end
 
   test "Academy: never a trainer access, a cancelled registration nor a past activity" do
@@ -154,16 +162,19 @@ class ApiMyMemberHomeTest < ActionDispatch::IntegrationTest
     assert_equal inscrite.id, lire["activity"]["id"]
   end
 
-  test "My Semos: null without a wallet; the balance, this month's gain and its reason" do
-    assert_nil lire["semos"]
+  test "My Semos: null while closed, « activate » without a wallet; the balance, this month's gain and its reason" do
+    assert_nil lire["semos"], "Semos not open in my hubs: nothing to act on"
 
     @hub.semos_policies.create!(SemosPolicy::RATIFIED_2026_09_20.merge(effective_from: Date.new(2026, 10, 1)))
     SemosAccount.ensure_for!(@hub)
+    assert_equal({ "state" => "activate" }, lire["semos"], "open, but my wallet is not: the charter opens it")
+
     Semos::Wallet.activate!(@member, accepted_version: SemosCharter::VERSION)
     wallet = SemosAccount.wallet_of(@member)
     ligne = Semos::Wallet.statement(wallet).find { _1.amount_cents.positive? }
 
     semos = lire["semos"]
+    assert_equal "wallet", semos["state"]
     assert_equal wallet.balance_cents, semos["balance_cents"]
     assert_equal wallet.balance_cents, semos["month_gain_cents"], "the activation credit is this month's gain"
     assert_equal [ ligne.label, ligne.detail.presence ].compact.join(" · "), semos["month_gain_reason"]

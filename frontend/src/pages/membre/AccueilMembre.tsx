@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
 import { ApiError } from "../../api/client";
 import { useAccueilMembre, type AccueilMembre as Donnees, type Merci, type Tampon } from "../../api/memberHome";
@@ -6,6 +6,7 @@ import { dateLongue, ilYa } from "../../lib/dates";
 import { montant } from "../../lib/semos";
 import { Avatar } from "../../ui/Avatar";
 import { classesBouton, ContenuBouton } from "../../ui/Button";
+import { Card } from "../../ui/Card";
 import { Echec, echecInitial } from "../../ui/Echec";
 import { PoleChip } from "../../ui/PoleChip";
 import { useFocusALArrivee } from "../projet/annonceDArrivee";
@@ -20,20 +21,22 @@ import { InvitationAnnuaire } from "./InvitationAnnuaire";
 // the hub news and the thank-yous, then « Ton espace » and the herbarium. A
 // block with nothing to show is not drawn.
 
-const carte = "rounded-carte bg-surface px-carte-x py-carte-y shadow-carte-douce";
-const surtitre = "m-0 mb-2.5 text-sur-titre font-black uppercase tracking-[.12em] text-texte-discret";
-const titreSection = "m-0 mb-4 text-h2 font-black leading-tight text-encre";
-const titreCarte = "m-0 text-h3-carte font-black leading-tight text-encre";
-const discret = "m-0 text-courant text-texte-discret";
-const lien =
+const eyebrow = "m-0 mb-2.5 text-sur-titre font-black uppercase tracking-[.12em] text-texte-discret";
+const sectionTitle = "m-0 mb-4 text-h2 font-black leading-tight text-encre";
+const cardTitle = "m-0 text-h3-carte font-black leading-tight text-encre";
+const muted = "m-0 text-courant text-texte-discret";
+const textLink =
   "inline-flex min-h-11 items-center self-start text-corps font-bold text-prune underline underline-offset-2 hover:text-encre focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-prune";
 // Buttons keep their 38 px row height on a desktop, and reach 44 px on a phone.
-const bouton = (variante: "primary" | "secondary") => `${classesBouton(variante)} max-md:h-11`;
+const button = (variant: "primary" | "secondary") => `${classesBouton(variant)} max-md:h-11`;
+// A light gesture of a card (« Envoyer », « Le guide »): a text link.
+const smallLink =
+  "inline-flex min-h-11 items-center text-courant font-bold text-prune underline underline-offset-2 hover:text-encre focus-visible:outline-2 focus-visible:outline-prune";
 
 // The API speaks the app's full paths (/app/…); the router lives under /app.
-const route = (url: string) => url.replace(/^\/app(?=\/)/, "");
+const appPath = (url: string) => url.replace(/^\/app(?=\/)/, "");
 
-const moisAnnee = (iso: string) =>
+const monthYear = (iso: string) =>
   new Intl.DateTimeFormat("fr-BE", { month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(`${iso.slice(0, 10)}T00:00:00Z`));
 
 export function AccueilMembre() {
@@ -57,7 +60,9 @@ export function AccueilMembre() {
           Espace membre
         </h1>
         {sansFiche ? (
-          <p className={`${carte} m-0 text-encre-douce`}>Ton compte n'a pas de fiche membre : l'Espace Membre n'a rien à te montrer.</p>
+          <Card>
+            <p className="m-0 text-encre-douce">Ton compte n'a pas de fiche membre : l'Espace Membre n'a rien à te montrer.</p>
+          </Card>
         ) : echecInitial(requete) ? (
           <Echec quoi="ton accueil" requete={requete} testId="accueil-echec" />
         ) : (
@@ -68,7 +73,7 @@ export function AccueilMembre() {
       </div>
     );
 
-  const espace = Boolean(d.activity || d.semos || d.notebooks.length > 0);
+  const hasSpace = Boolean(d.activity || d.semos || d.notebooks.length > 0);
   return (
     <div className="flex max-w-page flex-col gap-sections pb-10" data-testid="accueil-membre">
       <header>
@@ -81,28 +86,28 @@ export function AccueilMembre() {
         </h1>
         <p className="m-0 mt-1.5 text-corps text-encre-douce" data-testid="accueil-date">
           {dateLongue(d.today)}
-          {d.member_since && ` · membre depuis ${moisAnnee(d.member_since)}`}
+          {d.member_since && ` · membre depuis ${monthYear(d.member_since)}`}
         </p>
       </header>
 
       <InvitationAnnuaire ouverte={d.invitation_annuaire} />
-      {d.news && <Nouvelle n={d.news} />}
-      {d.mercis.length > 0 && <Mercis mercis={d.mercis} />}
+      {d.news && <NewsCard news={d.news} />}
+      {d.mercis.length > 0 && <Thanks thanks={d.mercis} />}
 
-      {espace && (
+      {hasSpace && (
         <section aria-labelledby="accueil-espace">
-          <h2 id="accueil-espace" className={titreSection}>
+          <h2 id="accueil-espace" className={sectionTitle}>
             Ton espace
           </h2>
           <div className="grid items-stretch gap-5 md:grid-cols-2 lg:grid-cols-3">
-            {d.activity && <Academy a={d.activity} />}
-            {d.semos && <Semos s={d.semos} />}
-            {d.notebooks.length > 0 && <Carnets carnets={d.notebooks} />}
+            {d.activity && <AcademyCard activity={d.activity} />}
+            {d.semos && <SemosCard semos={d.semos} />}
+            {d.notebooks.length > 0 && <NotebooksCard notebooks={d.notebooks} />}
           </div>
         </section>
       )}
 
-      {d.herbarium && <Herbier h={d.herbarium} />}
+      {d.herbarium && <HerbariumCard herbarium={d.herbarium} />}
 
       <p className="m-0 border-t border-encre/10 pt-5 text-courant text-encre-douce" data-testid="accueil-missions">
         Envie de t'impliquer davantage dans ton hub ?{" "}
@@ -116,171 +121,196 @@ export function AccueilMembre() {
 }
 
 // ── The hub card: the latest news of the month ────────────────────────────
-function Nouvelle({ n }: { n: NonNullable<Donnees["news"]> }) {
+function NewsCard({ news }: { news: NonNullable<Donnees["news"]> }) {
   return (
     <section aria-labelledby="accueil-nouvelle" data-testid="accueil-nouvelle">
-      {n.hub && <p className={surtitre}>{n.hub}</p>}
-      <article className={`${carte} flex flex-col gap-2`}>
+      {news.hub && <p className={eyebrow}>{news.hub}</p>}
+      <Card as="article" className="flex flex-col gap-2">
         <h2 id="accueil-nouvelle" className="m-0 text-h2 font-black leading-tight text-encre">
-          {n.title}
+          {news.title}
         </h2>
-        <p className={discret}>{[n.author && `Par ${n.author}`, ilYa(n.published_at)].filter(Boolean).join(" · ")}</p>
-        {n.lead && <p className="m-0 text-corps text-encre">{n.lead}</p>}
-        <Link to={route(n.url)} className={lien}>
-          Lire la suite<span className="sr-only"> : {n.title}</span>
+        <p className={muted}>{[news.author && `Par ${news.author}`, ilYa(news.published_at)].filter(Boolean).join(" · ")}</p>
+        {news.lead && <p className="m-0 text-corps text-encre">{news.lead}</p>}
+        <Link to={appPath(news.url)} className={textLink}>
+          Lire la suite<span className="sr-only"> : {news.title}</span>
         </Link>
-      </article>
+      </Card>
     </section>
   );
 }
 
 // ── Ton espace ────────────────────────────────────────────────────────────
-function Academy({ a }: { a: NonNullable<Donnees["activity"]> }) {
-  const fiche = route(a.url);
+function AcademyCard({ activity }: { activity: NonNullable<Donnees["activity"]> }) {
+  const page = appPath(activity.url);
   return (
-    <article className={`${carte} flex flex-col gap-2.5`} aria-labelledby="accueil-activite" data-testid="accueil-activite">
+    <Card as="article" className="flex flex-col gap-2.5" aria-labelledby="accueil-activite" data-testid="accueil-activite">
       <span className="self-start">
         <PoleChip pole="academy" />
       </span>
-      <h3 id="accueil-activite" className={titreCarte}>
-        <Link to={fiche} className="inline-flex min-h-11 items-center text-encre no-underline hover:underline md:min-h-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-prune">
-          {a.name}
+      <h3 id="accueil-activite" className={cardTitle}>
+        <Link
+          to={page}
+          className="inline-flex min-h-11 items-center text-encre no-underline hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-prune md:min-h-0"
+        >
+          {activity.name}
         </Link>
       </h3>
-      <p className={discret}>{[a.dates, a.place].filter(Boolean).join(" · ")}</p>
+      <p className={muted}>{[activity.dates, activity.place].filter(Boolean).join(" · ")}</p>
       <div className="mt-auto flex flex-wrap items-center gap-2 pt-1">
-        {a.carpooling && (
-          <Link to={`${fiche}#covoiturage`} className={bouton("primary")}>
+        {activity.carpooling && (
+          <Link to={`${page}#covoiturage`} className={button("primary")}>
             <ContenuBouton variante="primary">Covoiturage</ContenuBouton>
           </Link>
         )}
-        {a.documents > 0 && (
-          <Link to={`${fiche}#documents`} className={bouton("secondary")}>
-            Documents ({a.documents})
+        {activity.documents > 0 && (
+          <Link to={`${page}#documents`} className={button("secondary")}>
+            Documents ({activity.documents})
           </Link>
         )}
       </div>
-      <Link to="/member/activities" className={lien}>
+      <Link to="/member/activities" className={textLink}>
         Toutes mes activités
       </Link>
-    </article>
+    </Card>
   );
 }
 
-function Semos({ s }: { s: NonNullable<Donnees["semos"]> }) {
+// The three states of the v1 jar: no wallet yet (the charter opens it), or the
+// balance with « Dépenser », « Envoyer » and « Le guide ».
+function SemosCard({ semos }: { semos: NonNullable<Donnees["semos"]> }) {
   return (
-    <article className={`${carte} flex flex-col gap-2.5`} aria-labelledby="accueil-semos" data-testid="accueil-semos">
-      <h3 id="accueil-semos" className={titreCarte}>
-        Mes Semos
-      </h3>
-      <p className="m-0 text-chiffre font-black leading-none tabular-nums text-encre">
-        {montant(s.balance_cents)} <span className="text-h3-carte">Semos</span>
-      </p>
-      {s.month_gain_cents > 0 && (
-        <p className={discret}>
-          {montant(s.month_gain_cents, { signe: true })} ce mois-ci
-          {s.month_gain_reason && <>, dernier gain : {s.month_gain_reason}</>}
-        </p>
+    <Card as="article" titre="Mes Semos" niveau={3} className="flex flex-col gap-2.5" data-testid="accueil-semos">
+      {semos.state === "activate" ? (
+        <>
+          <p className={muted}>Accepte la charte et ton portefeuille reçoit ses premiers Semos.</p>
+          <div className="mt-auto flex flex-wrap items-center gap-x-4 gap-y-2 pt-1">
+            <Link to="/semos/charter" className={button("primary")}>
+              <ContenuBouton variante="primary">Activer mon portefeuille</ContenuBouton>
+            </Link>
+            <Link to="/semos/guide" className={smallLink}>
+              Le guide
+            </Link>
+          </div>
+        </>
+      ) : (
+        <>
+          <p className="m-0 text-chiffre font-black leading-none tabular-nums text-encre">
+            {montant(semos.balance_cents)} <span className="text-h3-carte">Semos</span>
+          </p>
+          {semos.month_gain_cents > 0 && (
+            <p className={muted}>
+              {montant(semos.month_gain_cents, { signe: true })} ce mois-ci
+              {semos.month_gain_reason && <>, dernier gain : {semos.month_gain_reason}</>}
+            </p>
+          )}
+          <div className="mt-auto flex flex-wrap items-center gap-x-4 gap-y-2 pt-1">
+            <Link to="/marketplace?filter=semisto" className={button("secondary")}>
+              Dépenser mes Semos
+            </Link>
+            <Link to="/semos/send" className={smallLink}>
+              Envoyer
+            </Link>
+            <Link to="/semos/guide" className={smallLink}>
+              Le guide
+            </Link>
+          </div>
+        </>
       )}
-      <div className="mt-auto pt-1">
-        <Link to="/semos" className={bouton("secondary")}>
-          Dépenser mes Semos
-        </Link>
-      </div>
-    </article>
+    </Card>
   );
 }
 
-function Carnets({ carnets }: { carnets: Donnees["notebooks"] }) {
+// A notebook's cover, or the pastel tile when there is none or it fails to load.
+function Cover({ src }: { src: string | null }) {
+  const [failed, setFailed] = useState(false);
+  const tile = "h-14 w-14 flex-none rounded-icone bg-tuile-pousse";
+  if (!src || failed) return <span aria-hidden="true" className={tile} data-testid="carnet-tuile" />;
+  return <img src={src} alt="" loading="lazy" onError={() => setFailed(true)} className={`${tile} object-cover`} />;
+}
+
+function NotebooksCard({ notebooks }: { notebooks: Donnees["notebooks"] }) {
   return (
-    <article className={`${carte} flex flex-col gap-1`} aria-labelledby="accueil-carnets" data-testid="accueil-carnets">
-      <h3 id="accueil-carnets" className={titreCarte}>
-        Nouveaux Carnets
-      </h3>
-      <ul className="m-0 mt-2 flex list-none flex-col p-0">
-        {carnets.map((c) => (
-          <li key={c.id} className="border-t border-encre/10 first:border-t-0">
+    <Card as="article" titre="Nouveaux Carnets" niveau={3} className="flex flex-col gap-1" data-testid="accueil-carnets">
+      <ul className="m-0 flex list-none flex-col p-0">
+        {notebooks.map((notebook) => (
+          <li key={notebook.id} className="border-t border-encre/10 first:border-t-0">
             <Link
-              to={route(c.url)}
+              to={appPath(notebook.url)}
               className="flex min-h-11 items-center gap-3.5 py-3 text-encre no-underline hover:bg-canevas focus-visible:outline-2 focus-visible:outline-prune"
               data-testid="accueil-carnet"
             >
-              {c.cover ? (
-                <img src={c.cover} alt="" loading="lazy" className="h-14 w-14 flex-none rounded-icone bg-tuile-pousse object-cover" />
-              ) : (
-                <span aria-hidden="true" className="h-14 w-14 flex-none rounded-icone bg-tuile-pousse" />
-              )}
+              <Cover src={notebook.cover} />
               <span className="min-w-0">
-                <b className="block text-corps font-bold [overflow-wrap:anywhere]">{c.title}</b>
-                {c.authors && <span className={`block ${discret}`}>{c.authors}</span>}
+                <b className="block text-corps font-bold [overflow-wrap:anywhere]">{notebook.title}</b>
+                {notebook.authors && <span className={`block ${muted}`}>{notebook.authors}</span>}
               </span>
             </Link>
           </li>
         ))}
       </ul>
-      <Link to="/member/notebooks" className={`${lien} mt-auto`}>
+      <Link to="/member/notebooks" className={`${textLink} mt-auto`}>
         Tous les Carnets
       </Link>
-    </article>
+    </Card>
   );
 }
 
 // ── The herbarium: stamps grouped by year ─────────────────────────────────
-function Herbier({ h }: { h: NonNullable<Donnees["herbarium"]> }) {
-  const annees: [number, Tampon[]][] = [];
-  for (const t of h.stamps) {
-    const derniere = annees[annees.length - 1];
-    if (derniere && derniere[0] === t.annee) derniere[1].push(t);
-    else annees.push([t.annee, [t]]);
+function HerbariumCard({ herbarium }: { herbarium: NonNullable<Donnees["herbarium"]> }) {
+  const years: [number, Tampon[]][] = [];
+  for (const stamp of herbarium.stamps) {
+    const last = years[years.length - 1];
+    if (last && last[0] === stamp.annee) last[1].push(stamp);
+    else years.push([stamp.annee, [stamp]]);
   }
-  let rang = 0;
+  let index = 0;
   return (
-    <section aria-labelledby="accueil-herbier" className={carte} data-testid="accueil-herbier">
+    <Card aria-labelledby="accueil-herbier" data-testid="accueil-herbier">
       <div className="mb-4 flex flex-wrap items-baseline justify-between gap-x-3">
         <h2 id="accueil-herbier" className="m-0 text-h2 font-black leading-tight text-encre">
-          Ton herbier · {h.lived} {h.lived === 1 ? "activité vécue" : "activités vécues"}
+          Ton herbier · {herbarium.lived} {herbarium.lived === 1 ? "activité vécue" : "activités vécues"}
         </h2>
-        <Link to="/member/herbarium" className={lien} data-testid="accueil-herbier-ouvrir">
+        <Link to="/member/herbarium" className={textLink} data-testid="accueil-herbier-ouvrir">
           Ouvrir l'herbier
         </Link>
       </div>
       <div className="flex flex-wrap gap-x-8 gap-y-4">
-        {annees.map(([annee, tampons]) => (
-          <div key={annee} role="group" aria-label={String(annee)} className="flex flex-wrap items-start gap-4">
+        {years.map(([year, stamps]) => (
+          <div key={year} role="group" aria-label={String(year)} className="flex flex-wrap items-start gap-4">
             <span aria-hidden="true" className="inline-flex items-center self-center rounded-full bg-tuile-pousse px-2.5 py-1 text-pastille font-bold text-ton-succes">
-              {annee}
+              {year}
             </span>
-            {tampons.map((t) => (
-              <TamponHerbier key={t.cle} t={t} i={rang++} />
+            {stamps.map((stamp) => (
+              <TamponHerbier key={stamp.cle} t={stamp} i={index++} />
             ))}
           </div>
         ))}
       </div>
-    </section>
+    </Card>
   );
 }
 
 // ── The thank-yous of the week ────────────────────────────────────────────
-function Mercis({ mercis }: { mercis: Merci[] }) {
+function Thanks({ thanks }: { thanks: Merci[] }) {
   return (
     <section aria-labelledby="accueil-mercis" data-testid="accueil-mercis">
-      <h2 id="accueil-mercis" className={titreSection}>
+      <h2 id="accueil-mercis" className={sectionTitle}>
         Les mercis de la semaine
       </h2>
       <ul className="m-0 grid list-none gap-5 p-0 md:grid-cols-2">
-        {mercis.map((m, i) => (
-          <li key={i} className={carte} data-testid="accueil-merci">
+        {thanks.map((thank, i) => (
+          <Card as="li" key={i} data-testid="accueil-merci">
             <figure className="m-0 flex flex-col gap-2">
               <figcaption className="flex items-center gap-2.5 text-courant font-bold text-encre">
-                {m.de.avatar_url ? <img src={m.de.avatar_url} alt="" className="h-9 w-9 flex-none rounded-full object-cover" /> : <Avatar name={m.de.nom} />}
-                {m.de.prenom} à {m.a ? m.a.prenom : "toi"}
+                {thank.de.avatar_url ? <img src={thank.de.avatar_url} alt="" className="h-9 w-9 flex-none rounded-full object-cover" /> : <Avatar name={thank.de.nom} />}
+                {thank.de.prenom} à {thank.a ? thank.a.prenom : "toi"}
               </figcaption>
-              <blockquote className="m-0 text-corps text-encre">« {m.note} »</blockquote>
+              <blockquote className="m-0 text-corps text-encre">« {thank.note} »</blockquote>
             </figure>
-            <Link to={route(m.mission.lien)} className={lien}>
-              {m.mission.titre}
+            <Link to={appPath(thank.mission.lien)} className={textLink}>
+              {thank.mission.titre}
             </Link>
-          </li>
+          </Card>
         ))}
       </ul>
     </section>

@@ -50,7 +50,7 @@ const ACCUEIL: AccueilMembre = {
     url: "/app/news/12",
   },
   activity: { id: 7, name: "Stage « Focus sur mon jardin »", dates: "14 déc. – 18 déc. 2026", place: "Yvoir", carpooling: true, documents: 4, url: "/app/member/activities/7" },
-  semos: { balance_cents: 1200, month_gain_cents: 300, month_gain_reason: "Mission · Chantier de Rhisnes" },
+  semos: { state: "wallet", balance_cents: 1200, month_gain_cents: 300, month_gain_reason: "Mission · Chantier de Rhisnes" },
   notebooks: [
     { id: 3, title: "Greffer ses fruitiers", authors: "Par Inès Exemple", cover: "/my/notebooks/3/cover", url: "/app/member/notebooks/3" },
     { id: 4, title: "Une haie nourricière en trois ans", authors: null, cover: null, url: "/app/member/notebooks/4" },
@@ -139,7 +139,9 @@ describe("Accueil membre (profil Membre)", () => {
     const semos = screen.getByTestId("accueil-semos");
     expect(semos.textContent).toContain("12 Semos");
     expect(within(semos).getByText("+3 ce mois-ci, dernier gain : Mission · Chantier de Rhisnes")).toBeTruthy();
-    expect(lien(semos, "Dépenser mes Semos")).toBe("/semos");
+    expect(lien(semos, "Dépenser mes Semos")).toBe("/marketplace?filter=semisto");
+    expect(lien(semos, "Envoyer")).toBe("/semos/send");
+    expect(lien(semos, "Le guide")).toBe("/semos/guide");
 
     const carnets = screen.getByTestId("accueil-carnets");
     const lignes = within(carnets).getAllByTestId("accueil-carnet");
@@ -156,7 +158,7 @@ describe("Accueil membre (profil Membre)", () => {
     stub({
       ...ACCUEIL,
       activity: { ...ACCUEIL.activity!, carpooling: false, documents: 0, place: null },
-      semos: { balance_cents: 50, month_gain_cents: 0, month_gain_reason: null },
+      semos: { state: "wallet", balance_cents: 50, month_gain_cents: 0, month_gain_reason: null },
     });
     renderPage();
     const academy = await screen.findByTestId("accueil-activite");
@@ -166,6 +168,28 @@ describe("Accueil membre (profil Membre)", () => {
     const semos = screen.getByTestId("accueil-semos");
     expect(semos.textContent).toContain("0,5 Semos");
     expect(semos.textContent).not.toContain("ce mois-ci");
+  });
+
+  it("My Semos without a wallet: activate it through the charter, or read the guide", async () => {
+    stub({ ...ACCUEIL, semos: { state: "activate" } });
+    renderPage();
+    const semos = await screen.findByTestId("accueil-semos");
+    expect(semos.textContent).toContain("Accepte la charte");
+    expect(lien(semos, "Activer mon portefeuille")).toBe("/semos/charter");
+    expect(lien(semos, "Le guide")).toBe("/semos/guide");
+    expect(within(semos).queryByRole("link", { name: "Dépenser mes Semos" })).toBeNull();
+  });
+
+  it("a notebook cover that fails to load gives way to the pastel tile", async () => {
+    stub(ACCUEIL);
+    renderPage();
+    const carnets = await screen.findByTestId("accueil-carnets");
+    // The second notebook has no cover: the tile from the start.
+    expect(within(carnets).getAllByTestId("carnet-tuile")).toHaveLength(1);
+    const image = carnets.querySelector("img")!;
+    fireEvent.error(image);
+    await waitFor(() => expect(within(carnets).getAllByTestId("carnet-tuile")).toHaveLength(2));
+    expect(carnets.querySelector("img")).toBeNull();
   });
 
   it("the herbarium: the lived count, the stamps grouped by year, « Ouvrir l'herbier »", async () => {

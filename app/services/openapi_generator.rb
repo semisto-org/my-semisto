@@ -1738,8 +1738,8 @@ class OpenapiGenerator
                      "member_home {first_name, today (date), member_since (date of the earliest association enrollment) or null, " \
                      "invitation_annuaire (false while impersonating), vers_designs (a garden holder who is not an association member: v1 sends them to /my/designs), " \
                      "news {id, hub, title, author, published_at, lead, url} or null (the latest « Nouvelles du mois » of my hubs), " \
-                     "activity {id, name, dates, place, carpooling, documents, url} or null (my next Academy activity where I am registered, never a trainer or granted access), " \
-                     "semos {balance_cents, month_gain_cents, month_gain_reason} or null (no wallet), " \
+                     "activity {id, name, dates, place, carpooling (false once the activity is past or done), documents, url} or null (my next Academy activity where I am registered, never a trainer or granted access), " \
+                     "semos null (Semos not open in my hubs) or {state: activate} (no wallet yet) or {state: wallet, balance_cents, month_gain_cents, month_gain_reason}, " \
                      "notebooks [{id, title, authors, cover, url}] (at most 2, readable by me, association members only), " \
                      "herbarium {lived, stamps [{cle, pole, titre, date, annee, plante, inclinaison, a_cueillir, lien}]} or null, " \
                      "mercis [{de face, a {prenom} or null (me), note, mission {id, titre, lien}}]}. " \
