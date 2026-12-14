@@ -65,7 +65,7 @@ function Contenu({ page }: { page: FinancesUnitCosts }) {
                 {trainings.rows.map((r) => (
                   <tr key={r.id} data-testid="finances-training-row">
                     <th scope="row" className="sticky left-0 z-[1] bg-white py-2 pr-3 text-left align-top font-normal">
-                      <Lien url={r.url} className={`inline-flex min-h-11 items-center font-semibold text-encre hover:text-encre ${focus}`}>
+                      <Lien url={r.url} className={`inline-flex min-h-11 items-center font-semibold text-encre hover:text-prune ${focus}`}>
                         {r.name}
                       </Lien>
                       <span className="block text-xs text-texte-discret">{r.totals}</span>
@@ -116,7 +116,7 @@ function Contenu({ page }: { page: FinancesUnitCosts }) {
                 {designs.rows.map((r) => (
                   <tr key={r.id} data-testid="finances-design-m2-row">
                     <th scope="row" className="sticky left-0 z-[1] bg-white py-2 pr-3 text-left align-top font-normal">
-                      <Lien url={r.url} className={`inline-flex min-h-11 items-center font-semibold text-encre hover:text-encre ${focus}`}>
+                      <Lien url={r.url} className={`inline-flex min-h-11 items-center font-semibold text-encre hover:text-prune ${focus}`}>
                         {r.name}
                       </Lien>
                     </th>
