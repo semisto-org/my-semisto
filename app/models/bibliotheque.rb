@@ -70,4 +70,19 @@ module Bibliotheque
   def peut_ecrire?(user, recording)
     peut_voir?(user, recording) # même porte : membre actif du dossier
   end
+
+  # Library ids visible to `user` in `hub`, as a Relation (subquery-friendly).
+  # Used by Recording.visible_to / openable_by so membership checks stay IN SQL
+  # (ISC-884 counts queries on timesheet aggregates — no Ruby EXISTS round-trips).
+  def libraries_visibles(user, hub)
+    return Library.none if user.nil? || user.member_id.nil? || hub.nil? || hub.product?
+
+    Library.where(hub_id: hub.id)
+           .where(Membership.where(hub_id: hub.id, user_id: user.id).arel.exists)
+           .where(
+             MemberEnrollment.where(hub_id: hub.id, member_id: user.member_id)
+                             .where("left_on IS NULL OR left_on > ?", Date.current)
+                             .arel.exists
+           )
+  end
 end

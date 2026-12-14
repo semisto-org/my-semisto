@@ -117,6 +117,8 @@ class Recording < ApplicationRecord
   has_many :question_participants, foreign_key: :question_recording_id,
            inverse_of: :question_recording, dependent: :delete_all
   has_many :forward_message_ids, dependent: :delete_all # #818 — Message-ID du fil
+  # Restriction de dossier Bibliothèque : annexe sans vie propre, part avec le dossier.
+  has_many :vault_group_grants, dependent: :delete_all
   # Les brouillons, eux, sont `nullify` et NON `delete_all` : un brouillon porte
   # du texte écrit par quelqu'un (corps ActionText + pièces jointes), et détruire
   # un tableau de messages ne doit pas emporter ce que les gens y écrivaient.
@@ -496,16 +498,10 @@ class Recording < ApplicationRecord
   # `user` nul (visiteur non connecté, jeton sans porteur) n'ouvre rien.
   scope :visible_to, ->(user, hub) {
     dans_projets = where(bucket_type: "Project", bucket_id: Project.accessible_to(user, hub).select(:id))
-    # Bibliothèque : tout le seau du hub pour un membre actif. Les dossiers
-    # restreints se filtrent ensuite (`Bibliotheque.peut_voir?`) à l'ouverture
-    # et dans les listes de la Bibliothèque — pas ici, pour ne pas ralentir
-    # chaque agrégat de la spine.
-    dans_bibliotheque =
-      if user && Bibliotheque.membre_actif?(user, hub)
-        where(bucket_type: "Library", bucket_id: Library.where(hub_id: hub).select(:id))
-      else
-        none
-      end
+    # Bibliothèque : seaux du hub pour un membre actif, en SOUS-REQUÊTE (pas de
+    # EXISTS Ruby — ISC-884 compte les allers-retours du résumé de pointage).
+    # Les dossiers restreints se filtrent ensuite (`Bibliotheque.peut_voir?`).
+    dans_bibliotheque = where(bucket_type: "Library", bucket_id: Bibliotheque.libraries_visibles(user, hub).select(:id))
     dans_le_hub = dans_projets.or(dans_bibliotheque)
     next dans_le_hub unless user
 
@@ -570,12 +566,7 @@ class Recording < ApplicationRecord
   # étant par construction hors `in_hub(hub)`.
   scope :openable_by, ->(user, hub) {
     dans_projets = where(bucket_type: "Project", bucket_id: Project.openable_by(user, hub).select(:id))
-    dans_bibliotheque =
-      if user && Bibliotheque.membre_actif?(user, hub)
-        where(bucket_type: "Library", bucket_id: Library.where(hub_id: hub).select(:id))
-      else
-        none
-      end
+    dans_bibliotheque = where(bucket_type: "Library", bucket_id: Bibliotheque.libraries_visibles(user, hub).select(:id))
     dans_le_hub = dans_projets.or(dans_bibliotheque)
     next dans_le_hub if user.nil?
 
