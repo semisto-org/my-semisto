@@ -68,7 +68,7 @@ const pastille = "inline-flex items-center rounded-full px-2 py-0.5 text-xs font
 
 export function Statut({ f }: { f: Pick<LigneFacture, "status" | "sent"> }) {
   const texte = f.status === "issued" ? (f.sent ? "Envoyée" : "Émise") : "Brouillon";
-  const ton = f.status === "issued" ? "bg-success-50 text-success-700 ring-success-200" : "bg-fond-vide text-encre-douce ring-encre/10";
+  const ton = f.status === "issued" ? "bg-tuile-pousse text-ton-succes ring-ton-succes/20" : "bg-fond-vide text-encre-douce ring-encre/10";
   return <span className={`${pastille} ${ton}`}>{texte}</span>;
 }
 
@@ -238,9 +238,9 @@ function definitions(liste: ListeFactures, params: URLSearchParams, cellule: Cel
 }
 
 function Livraison({ f }: { f: LigneFacture }) {
-  if (f.delivery_channel === "manual") return <span className={`${pastille} bg-success-50 text-success-700 ring-success-200`}>{CANAUX.manual}</span>;
+  if (f.delivery_channel === "manual") return <span className={`${pastille} bg-tuile-pousse text-ton-succes ring-ton-succes/20`}>{CANAUX.manual}</span>;
   if (f.delivery_status) {
-    const ton = f.delivery_status === "delivered" ? "bg-success-50 text-success-700 ring-success-200" : f.delivery_status === "failed" ? "bg-tuile-rose text-ton-erreur ring-danger-200" : "bg-fond-vide text-encre-douce ring-encre/10";
+    const ton = f.delivery_status === "delivered" ? "bg-tuile-pousse text-ton-succes ring-ton-succes/20" : f.delivery_status === "failed" ? "bg-tuile-rose text-ton-erreur ring-alerte/30" : "bg-fond-vide text-encre-douce ring-encre/10";
     return (
       <span className={`${pastille} ${ton}`}>
         {CANAUX[f.delivery_channel ?? ""] ?? f.delivery_channel} · {LIVRAISON[f.delivery_status] ?? f.delivery_status}
@@ -414,7 +414,7 @@ function Fiche({
 
       <div className="flex flex-col gap-6 px-6 pb-[max(2rem,env(safe-area-inset-bottom))] pt-5">
         {refus && (
-          <div ref={alerte} tabIndex={-1} role="alert" className="rounded-xl bg-tuile-rose px-4 py-3 text-sm font-bold text-alerte focus:outline-none" data-testid="refus">
+          <div ref={alerte} tabIndex={-1} role="alert" className="rounded-xl bg-tuile-rose px-4 py-3 text-sm font-bold text-ton-erreur focus:outline-none" data-testid="refus">
             {refus}
           </div>
         )}
@@ -548,7 +548,7 @@ function Fiche({
               ) : (
                 <li key={l.id} className="flex flex-wrap justify-between gap-x-3 gap-y-1 px-3 py-2">
                   <span className="min-w-0 break-words">
-                    {l.kind === "advance" && <span className={`${pastille} mr-2 bg-tuile-lavande text-prune ring-brand-200`}>Acompte</span>}
+                    {l.kind === "advance" && <span className={`${pastille} mr-2 bg-tuile-lavande text-prune ring-prune/20`}>Acompte</span>}
                     {l.description}
                     <span className="block text-xs text-encre-douce">
                       {l.kind === "advance" ? "" : `${l.quantity.replace(".", ",")} × ${euros(l.unit_price_cents)} · `}TVA {l.vat_rate} %
@@ -608,7 +608,7 @@ function Fiche({
                 <Link to={`/administratif/recettes?piece=${fiche.revenue.id}`} className={`inline-flex min-h-11 items-center ${lien}`}>
                   {fiche.revenue.name}
                 </Link>
-                {fiche.revenue.received && <span className={`${pastille} ml-2 bg-success-50 text-success-700 ring-success-200`}>Encaissée</span>}
+                {fiche.revenue.received && <span className={`${pastille} ml-2 bg-tuile-pousse text-ton-succes ring-ton-succes/20`}>Encaissée</span>}
               </p>
             )}
           </section>
@@ -681,7 +681,7 @@ function Envoi({
     : courriel
       ? `Envoyer la facture au client ? Par Peppol s'il y est inscrit, sinon par courriel à ${courriel}.`
       : "Envoyer la facture au client par Peppol ?";
-  const ton = fiche.delivery_status === "delivered" ? "bg-success-50 text-success-700 ring-success-200" : fiche.delivery_status === "failed" ? "bg-tuile-rose text-ton-erreur ring-danger-200" : "bg-fond-vide text-encre-douce ring-encre/10";
+  const ton = fiche.delivery_status === "delivered" ? "bg-tuile-pousse text-ton-succes ring-ton-succes/20" : fiche.delivery_status === "failed" ? "bg-tuile-rose text-ton-erreur ring-alerte/30" : "bg-fond-vide text-encre-douce ring-encre/10";
 
   return (
     <section aria-labelledby="envoi-titre" className="flex flex-col gap-3 rounded-xl border border-encre/7 p-4 text-sm" data-testid="envoi">
@@ -719,7 +719,7 @@ function Envoi({
       )}
 
       {fiche.delivery_error && (
-        <div className="rounded-lg bg-tuile-rose px-3 py-2 text-xs text-alerte" data-testid="erreur-envoi">
+        <div className="rounded-lg bg-tuile-rose px-3 py-2 text-xs text-ton-erreur" data-testid="erreur-envoi">
           <p className="m-0 font-bold">Dernière erreur d'envoi</p>
           <p className="m-0 whitespace-pre-line">{fiche.delivery_error}</p>
         </div>

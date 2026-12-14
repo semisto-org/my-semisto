@@ -282,7 +282,7 @@ function definitions(liste: ListeMouvements, params: URLSearchParams, cellule: C
       colonne,
       (d) =>
         d.direction === sens ? (
-          <span className={`tabular-nums ${sens === "in" ? "font-bold text-lichen-700" : "text-encre"}`}>{euros(Math.abs(d.amount_cents))}</span>
+          <span className={`tabular-nums ${sens === "in" ? "font-bold text-encre" : "text-encre"}`}>{euros(Math.abs(d.amount_cents))}</span>
         ) : null,
       (d) => (d.direction === sens ? versSaisie(d.amount_cents) : ""),
       { type: "montant" },
@@ -305,7 +305,7 @@ function definitions(liste: ListeMouvements, params: URLSearchParams, cellule: C
         (d) => (
           <Link
             to={avec(params, { piece: String(d.id) })}
-            className={`inline-flex min-h-11 items-center font-bold text-encre underline decoration-loam-300 underline-offset-2 hover:decoration-[var(--color-pole-heroes)] ${focus}`}
+            className={`inline-flex min-h-11 items-center font-bold text-encre underline decoration-encre/30 underline-offset-2 hover:decoration-[var(--color-pole-heroes)] ${focus}`}
           >
             {d.counterpart || "Sans tiers"}
           </Link>
@@ -340,11 +340,11 @@ function Rapprochement({ ligne }: { ligne: LigneMouvement }) {
   const doc = ligne.reconciled_document;
   if (doc)
     return doc.url ? (
-      <Lien url={doc.url} className={`inline-flex min-h-11 max-w-56 items-center truncate text-xs font-bold text-lichen-700 underline ${focus}`}>
+      <Lien url={doc.url} className={`inline-flex min-h-11 max-w-56 items-center truncate text-xs font-bold text-ton-succes underline ${focus}`}>
         Rapproché · {doc.name || "Sans libellé"}
       </Lien>
     ) : (
-      <span className="text-xs font-bold text-lichen-700">Rapproché · {doc.name || "Sans libellé"}</span>
+      <span className="text-xs font-bold text-ton-succes">Rapproché · {doc.name || "Sans libellé"}</span>
     );
   if (ligne.status === "ignored") return <span className="rounded-full bg-tuile-lavande px-1.5 py-0.5 text-xs font-bold text-encre-douce">Écarté</span>;
   return null;
@@ -422,7 +422,7 @@ function ChampsMouvement({
 }) {
   const invalide = (...cles: string[]) => cles.some((c) => (refus?.champs?.[c]?.length ?? 0) > 0);
   const aria = (...cles: string[]) => (invalide(...cles) ? { "aria-invalid": true as const, "aria-describedby": `${uid}-refus` } : {});
-  const grise = "border-encre/10 disabled:bg-fond-vide disabled:text-loam-600";
+  const grise = "border-encre/10 disabled:bg-fond-vide disabled:text-texte-discret";
   return (
     <div className="grid gap-4 sm:grid-cols-2">
       {liste.comptes.length > 1 && (
@@ -492,7 +492,7 @@ function ChampsMouvement({
 
 function Alerte({ refus, uid, alerte }: { refus: Refus | null; uid: string; alerte: React.RefObject<HTMLDivElement | null> }) {
   return refus ? (
-    <div id={`${uid}-refus`} ref={alerte} tabIndex={-1} role="alert" className="rounded-xl bg-tuile-rose px-4 py-3 text-sm font-bold text-alerte focus:outline-none">
+    <div id={`${uid}-refus`} ref={alerte} tabIndex={-1} role="alert" className="rounded-xl bg-tuile-rose px-4 py-3 text-sm font-bold text-ton-erreur focus:outline-none">
       {messageRefusMouvement(refus)}
     </div>
   ) : null;
@@ -661,7 +661,7 @@ function Fiche({
         <h2 id={titreId} ref={titre} tabIndex={-1} className="m-0 mt-1 text-lg font-black text-encre focus:outline-none">
           {nomDe(fiche) ?? "Sans tiers"}
         </h2>
-        <p className={`m-0 mt-2 text-2xl font-black tabular-nums ${fiche.amount_cents < 0 ? "text-encre" : "text-lichen-700"}`}>{signe(fiche.amount_cents)}</p>
+        <p className={`m-0 mt-2 text-2xl font-black tabular-nums ${fiche.amount_cents < 0 ? "text-encre" : "text-encre"}`}>{signe(fiche.amount_cents)}</p>
         <p className="m-0 mt-0.5 text-xs tabular-nums text-encre-douce">{jour(fiche.date)}</p>
       </header>
 
@@ -698,7 +698,7 @@ function Fiche({
         </section>
 
         <form onSubmit={envoyer} noValidate className="flex flex-col gap-4" data-testid="formulaire-mouvement">
-          <p role="status" className="m-0 text-sm font-bold text-lichen-700">
+          <p role="status" className="m-0 text-sm font-bold text-ton-succes">
             {enregistre ? "Mouvement enregistré." : ""}
           </p>
           <Alerte refus={refus} uid={uid} alerte={alerte} />

@@ -112,7 +112,7 @@ function LigneType({ type }: { type: TypeDuCatalogue }) {
     >
       <div className="min-w-0">
         <Link to={`/academy/types/${type.id}`} className={`inline-flex min-h-11 items-center gap-2 break-words font-bold text-encre underline-offset-2 hover:underline ${focus}`}>
-          <span aria-hidden="true" className="inline-block h-3 w-3 flex-none rounded-full ring-1 ring-inset ring-loam-900/15" style={{ background: type.couleur }} />
+          <span aria-hidden="true" className="inline-block h-3 w-3 flex-none rounded-full ring-1 ring-inset ring-encre/15" style={{ background: type.couleur }} />
           {type.nom}
         </Link>
         {type.description && <p className="m-0 break-words text-sm text-texte-discret">{type.description}</p>}

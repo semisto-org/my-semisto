@@ -84,7 +84,7 @@ function Contenu({ page, titre }: { page: PageType; titre: RefObject<HTMLHeading
             className="m-0 flex items-center gap-3 break-words text-[clamp(1.9rem,5vw,2.6rem)] font-black leading-tight focus:outline-none"
             style={{ color: ACCENT }}
           >
-            <span aria-hidden="true" className="inline-block size-3.5 flex-none rounded-full ring-1 ring-inset ring-loam-900/15" style={{ background: t.couleur }} />
+            <span aria-hidden="true" className="inline-block size-3.5 flex-none rounded-full ring-1 ring-inset ring-encre/15" style={{ background: t.couleur }} />
             <span className="min-w-0 [overflow-wrap:anywhere]">{t.nom}</span>
           </h1>
           {t.description && <p className="m-0 max-w-2xl text-encre-douce [overflow-wrap:anywhere]">{t.description}</p>}

@@ -380,7 +380,7 @@ function Row({
           </span>
           <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-texte-discret">
             <span
-              className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-bold ring-1 ring-inset ${team ? "bg-tuile-lavande text-prune ring-brand-100" : "bg-tuile-ble text-ton-attention ring-ton-attention/20"}`}
+              className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-bold ring-1 ring-inset ${team ? "bg-tuile-lavande text-prune ring-prune/15" : "bg-tuile-ble text-ton-attention ring-ton-attention/20"}`}
               data-testid="document-origin"
             >
               {doc.origin_label}
@@ -417,7 +417,7 @@ function Row({
                 type="button"
                 aria-label={`Retirer ${doc.name}`}
                 onClick={() => setConfirming(true)}
-                className={`${small} text-ton-erreur hover:bg-danger-50`}
+                className={`${small} text-alerte hover:bg-tuile-rose`}
               >
                 Retirer
               </button>

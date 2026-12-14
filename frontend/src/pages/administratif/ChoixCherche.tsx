@@ -197,7 +197,7 @@ export function ChoixCherche({
         choisir(o);
       }}
       onMouseEnter={() => setActive(i)}
-      className={`flex min-h-11 cursor-pointer items-center rounded-xl px-3 text-[15px] font-normal ${i === active ? "bg-loam-900/5" : ""} ${
+      className={`flex min-h-11 cursor-pointer items-center rounded-xl px-3 text-[15px] font-normal ${i === active ? "bg-encre/5" : ""} ${
         o.cle === valeur ? "font-bold text-encre" : "text-encre-douce"
       }`}
     >
@@ -231,8 +231,8 @@ export function ChoixCherche({
         onClick={() => (ouverte ? undefined : ouvrir())}
         onKeyDown={touche}
         onBlur={() => window.setTimeout(fermer, 120)}
-        className={`min-h-11 w-full rounded-xl border bg-white py-2 pl-3 pr-9 text-[15px] font-normal text-encre disabled:bg-fond-vide disabled:text-loam-500 ${
-          invalide ? "border-danger-500" : "border-encre/10"
+        className={`min-h-11 w-full rounded-xl border bg-white py-2 pl-3 pr-9 text-[15px] font-normal text-encre disabled:bg-fond-vide disabled:text-texte-discret ${
+          invalide ? "border-alerte" : "border-filet-champ"
         } ${focus}`}
       />
       <span aria-hidden="true" className="pointer-events-none absolute right-3 top-[22px] -translate-y-1/2 text-texte-discret">

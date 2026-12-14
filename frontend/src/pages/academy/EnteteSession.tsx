@@ -51,7 +51,7 @@ const PARCOURS: Record<string, string> = {
   done: "bg-encre/7 text-encre-douce ring-encre/10",
   closed: "bg-encre/7 text-encre-douce ring-encre/10",
   open: "bg-tuile-lavande text-encre ring-prune/20",
-  confirmed: "bg-success-50 text-success-700 ring-success-100",
+  confirmed: "bg-tuile-pousse text-ton-succes ring-ton-succes/20",
   running: "bg-tuile-ble text-ton-attention ring-ton-attention/20",
   cancelled: "bg-tuile-rose text-ton-erreur ring-ton-erreur/15",
 };
@@ -123,7 +123,7 @@ export function EnteteSession({
               >
                 {o.libelle}
                 {o.solde_cents !== null ? (
-                  <span className={`text-sm font-semibold tabular-nums ${o.solde_cents < 0 ? "text-ton-erreur" : o.solde_cents > 0 ? "text-feuille-600" : "text-loam-400"}`}>
+                  <span className={`text-sm font-semibold tabular-nums ${o.solde_cents < 0 ? "text-ton-erreur" : o.solde_cents > 0 ? "text-encre" : "text-texte-discret"}`}>
                     {euros(o.solde_cents)}
                   </span>
                 ) : (

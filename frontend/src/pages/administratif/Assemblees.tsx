@@ -86,7 +86,7 @@ export function Assemblees() {
                         <Link
                           to={avec(params, { piece: String(a.id) })}
                           data-ouvre-tiroir=""
-                          className={`inline-flex min-h-11 items-center self-start font-bold text-encre underline decoration-loam-300 underline-offset-2 ${focus}`}
+                          className={`inline-flex min-h-11 items-center self-start font-bold text-encre underline decoration-encre/30 underline-offset-2 ${focus}`}
                         >
                           {jour(a.held_on)}
                           <span className="sr-only">, modifier</span>
@@ -142,8 +142,8 @@ export function Assemblees() {
 
 function Prochaine({ ag, params, plusieurs }: { ag: Assemblee & { jours: number }; params: URLSearchParams; plusieurs: boolean }) {
   return (
-    <section aria-labelledby="ag-prochaine" data-cle={ag.id} className="flex flex-col gap-2 rounded-2xl border border-lichen-200 bg-lichen-50 p-5" data-testid="prochaine">
-      <h2 id="ag-prochaine" className="m-0 text-sm font-bold text-lichen-700">
+    <section aria-labelledby="ag-prochaine" data-cle={ag.id} className="flex flex-col gap-2 rounded-2xl border border-ton-succes/20 bg-tuile-pousse p-5" data-testid="prochaine">
+      <h2 id="ag-prochaine" className="m-0 text-sm font-bold text-ton-succes">
         Prochaine AG {ag.jours >= 0 && <span className="font-normal">· {compteARebours(ag.jours)}</span>}
       </h2>
       <p className="m-0 flex flex-wrap items-baseline gap-x-3 text-2xl font-black text-encre">
@@ -447,7 +447,7 @@ function Confirmation({ texte, libelle, envoi, onAnnuler, onConfirmer }: { texte
     <div role="group" aria-label={libelle} className="flex flex-col gap-2 rounded-xl border border-encre/10 bg-fond-vide/60 p-3">
       <p className="m-0 text-sm text-encre-douce">{texte}</p>
       <div className="flex flex-wrap gap-2">
-        <button ref={ref} type="button" aria-disabled={envoi || undefined} onClick={() => !envoi && onConfirmer()} className={`${bouton} bg-danger-700 text-white aria-disabled:opacity-60`}>
+        <button ref={ref} type="button" aria-disabled={envoi || undefined} onClick={() => !envoi && onConfirmer()} className={`${bouton} border-2 border-alerte bg-white text-alerte aria-disabled:opacity-60`}>
           {envoi ? "Envoi…" : libelle}
         </button>
         <button type="button" onClick={onAnnuler} className={secondaire}>

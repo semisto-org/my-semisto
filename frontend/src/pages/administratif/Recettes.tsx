@@ -70,7 +70,7 @@ const avec = (params: URLSearchParams, changements: Record<string, string | null
 const STATUTS: Record<string, string> = {
   draft: "bg-encre/7 text-encre-douce",
   confirmed: "bg-tuile-lavande text-prune",
-  received: "bg-success-50 text-success-700",
+  received: "bg-tuile-pousse text-ton-succes",
 };
 
 export function Recettes() {
@@ -167,14 +167,14 @@ function definitions(liste: ListeRecettes, params: URLSearchParams, cellule: Cel
     d.client || d.especes ? (
       <span className="flex min-w-0 items-center gap-1.5">
         {d.client && (
-          <Lien url={d.client.url} className={`inline-flex min-h-11 min-w-0 items-center truncate text-encre underline decoration-loam-300 underline-offset-2 ${focus}`}>
+          <Lien url={d.client.url} className={`inline-flex min-h-11 min-w-0 items-center truncate text-encre underline decoration-encre/30 underline-offset-2 ${focus}`}>
             {d.client.nom}
           </Lien>
         )}
         {d.especes && <span className="flex-none rounded-md bg-tuile-ble px-1.5 text-xs font-bold text-ton-attention">Espèces</span>}
       </span>
     ) : null;
-  const pole = (d: LigneRecette) => d.pole && <span className="rounded-md bg-lichen-100 px-1.5 text-xs font-bold leading-5 text-lichen-700">{d.pole.nom}</span>;
+  const pole = (d: LigneRecette) => d.pole && <span className="rounded-md bg-tuile-pousse px-1.5 text-xs font-bold leading-5 text-ton-succes">{d.pole.nom}</span>;
   const statut = (d: LigneRecette) => <span className={`rounded-full px-2 py-0.5 text-xs font-bold ${STATUTS[d.status.cle] ?? STATUTS.draft}`}>{d.status.libelle}</span>;
 
   return {

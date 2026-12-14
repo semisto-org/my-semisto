@@ -220,7 +220,7 @@ function CartePack({ pack, page, occupe, agir, echos }: { pack: Pack; page: Page
   };
 
   return (
-    <li aria-labelledby={titre} className="flex flex-col gap-3 rounded-xl border border-encre/10 bg-loam-50/40 p-4">
+    <li aria-labelledby={titre} className="flex flex-col gap-3 rounded-xl border border-encre/10 bg-fond-vide/40 p-4">
       <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
         <h3 id={titre} tabIndex={-1} className="m-0 break-words text-lg font-bold text-encre outline-none">
           {pack.nom}
@@ -250,7 +250,7 @@ function CartePack({ pack, page, occupe, agir, echos }: { pack: Pack; page: Page
                   aria-label={`Retirer la sélection de ${s.nom}`}
                   aria-disabled={occupe}
                   onClick={() => setConfirme(s.id)}
-                  className={`inline-flex h-11 w-11 flex-none items-center justify-center rounded-full text-texte-discret hover:bg-danger-50 hover:text-danger-700 ${focus}`}
+                  className={`inline-flex h-11 w-11 flex-none items-center justify-center rounded-full text-texte-discret hover:bg-tuile-rose hover:text-alerte ${focus}`}
                 >
                   <span aria-hidden="true">×</span>
                 </button>

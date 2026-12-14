@@ -33,7 +33,7 @@ const BASE = "/administratif/exercices";
 const avec = (params: URLSearchParams, changements: Record<string, string | null>) => avecBase(BASE, params, changements);
 
 const TONS: Record<LigneExercice["etat"]["cle"], string> = {
-  closed: "bg-lichen-100 text-lichen-700",
+  closed: "bg-tuile-pousse text-ton-succes",
   to_close: "bg-tuile-ble text-ton-attention",
   current: "bg-encre/7 text-encre-douce",
 };
@@ -218,7 +218,7 @@ function Fiche({ fiche, titreId, annoncer, onFermer }: { fiche: FicheExercice; t
       </div>
 
       {fiche.cloture && (
-        <div className="rounded-xl bg-lichen-100/60 p-4 text-sm text-lichen-700" data-testid="cloture">
+        <div className="rounded-xl bg-tuile-pousse/60 p-4 text-sm text-ton-succes" data-testid="cloture">
           <p className="m-0 font-bold">{fiche.cloture.texte}</p>
           <p className="m-0 mt-1">{fiche.cloture.effet}</p>
           {fiche.cloture.sceau && <p className="m-0 mt-1 break-words text-xs">{fiche.cloture.sceau}</p>}
@@ -397,7 +397,7 @@ function Controles({ fiche }: { fiche: FicheExercice }) {
   return (
     <Section titre="Avant de clôturer" testId="controles">
       {controles.length === 0 ? (
-        <p className="m-0 rounded-xl bg-lichen-100/60 p-3 text-sm font-bold text-lichen-700">Tout est en ordre : l'exercice peut être clôturé.</p>
+        <p className="m-0 rounded-xl bg-tuile-pousse/60 p-3 text-sm font-bold text-ton-succes">Tout est en ordre : l'exercice peut être clôturé.</p>
       ) : (
         <ul className="m-0 flex list-none flex-col gap-2 p-0">
           {controles.map((c) => (
@@ -414,7 +414,7 @@ function Controles({ fiche }: { fiche: FicheExercice }) {
 function ControleDetail({ controle: c }: { controle: Controle }) {
   const [params] = useSearchParams();
   return (
-    <details className={`rounded-xl border ${c.bloquant ? "border-danger-500/30" : "border-ton-attention/20"}`} data-controle={c.cle}>
+    <details className={`rounded-xl border ${c.bloquant ? "border-alerte/30" : "border-ton-attention/20"}`} data-controle={c.cle}>
       <summary className={`flex min-h-11 cursor-pointer items-center gap-2 px-3 py-2 text-sm font-bold text-encre ${focus}`}>
         <span className={`inline-flex min-w-6 justify-center rounded-full px-1.5 text-xs ${c.bloquant ? "bg-tuile-rose text-ton-erreur" : "bg-tuile-ble text-ton-attention"}`}>{c.nombre}</span>
         <span>
@@ -545,7 +545,7 @@ function Cloturer({ fiche, reussi }: { fiche: FicheExercice; reussi: (r: Resulta
           )}
         </div>
       ) : (
-        <div className="flex flex-col gap-2 rounded-xl border border-danger-500/30 bg-tuile-rose p-3">
+        <div className="flex flex-col gap-2 rounded-xl border border-alerte/30 bg-tuile-rose p-3">
           <p id={`${id}-confirmation`} className="m-0 text-sm text-encre">
             {fiche.confirmations.cloturer}
           </p>
@@ -557,7 +557,7 @@ function Cloturer({ fiche, reussi }: { fiche: FicheExercice; reussi: (r: Resulta
               aria-disabled={envoi || undefined}
               aria-describedby={`${id}-confirmation`}
               onClick={envoyer}
-              className={`${bouton} bg-danger-700 text-white`}
+              className={`${bouton} border-2 border-alerte bg-white text-alerte`}
             >
               {envoi ? "Clôture…" : "Oui, clôturer"}
             </button>
@@ -614,12 +614,12 @@ function Rouvrir({ fiche, reussi }: { fiche: FicheExercice; reussi: (r: Resultat
       <p className="m-0 text-sm text-encre-douce">À réserver à une vraie correction (facture oubliée, erreur de montant). Le motif et le bilan figé restent au journal des pièces.</p>
       {!ouvert ? (
         <div>
-          <button ref={declencheur} type="button" onClick={() => setOuvert(true)} className={`${bouton} border border-danger-500/40 bg-white text-ton-erreur`}>
+          <button ref={declencheur} type="button" onClick={() => setOuvert(true)} className={`${bouton} border-2 border-alerte bg-white text-alerte`}>
             Rouvrir l'exercice
           </button>
         </div>
       ) : (
-        <form onSubmit={envoyer} noValidate className="flex flex-col gap-2 rounded-xl border border-danger-500/30 bg-tuile-rose p-3">
+        <form onSubmit={envoyer} noValidate className="flex flex-col gap-2 rounded-xl border border-alerte/30 bg-tuile-rose p-3">
           <p id={`${id}-confirmation`} className="m-0 text-sm text-encre">
             {fiche.confirmations.rouvrir}
           </p>
@@ -638,7 +638,7 @@ function Rouvrir({ fiche, reussi }: { fiche: FicheExercice; reussi: (r: Resultat
           </label>
           <Refus id={`${id}-erreur`} message={erreur} />
           <div className="flex flex-wrap gap-2">
-            <button type="submit" aria-disabled={envoi || undefined} aria-describedby={`${id}-confirmation`} className={`${bouton} bg-danger-700 text-white`}>
+            <button type="submit" aria-disabled={envoi || undefined} aria-describedby={`${id}-confirmation`} className={`${bouton} border-2 border-alerte bg-white text-alerte`}>
               {envoi ? "Réouverture…" : "Oui, rouvrir"}
             </button>
             <button
@@ -695,7 +695,7 @@ function Approbation({ fiche, poser }: { fiche: FicheExercice; poser: (r: Result
 
   return (
     <Section titre="Approbation et dépôt" testId="approbation">
-      <p className={`m-0 text-sm font-bold ${a.en_retard ? "text-ton-erreur" : a.etape === "filed" ? "text-lichen-700" : "text-encre"}`}>{a.texte}</p>
+      <p className={`m-0 text-sm font-bold ${a.en_retard ? "text-ton-erreur" : a.etape === "filed" ? "text-ton-succes" : "text-encre"}`}>{a.texte}</p>
       {a.decharge && <p className="m-0 text-sm text-encre-douce">{a.decharge}</p>}
       <p className="m-0 text-sm text-encre-douce">{a.aide}</p>
       {fiche.gestes.approbation && (
@@ -788,7 +788,7 @@ function Annexe({ fiche, titreId, aller, annoncer, onFermer }: { fiche: FicheExe
         </h2>
         <Fermer onFermer={onFermer} />
       </div>
-      {a.figee && <p className="m-0 rounded-xl bg-lichen-100/60 p-3 text-sm font-bold text-lichen-700">L'exercice est clôturé : son annexe est figée avec ses comptes.</p>}
+      {a.figee && <p className="m-0 rounded-xl bg-tuile-pousse/60 p-3 text-sm font-bold text-ton-succes">L'exercice est clôturé : son annexe est figée avec ses comptes.</p>}
       {a.patrimoine.map((cote) => (
         <fieldset key={cote.cle} className="m-0 flex flex-col gap-2 rounded-xl border border-encre/7 p-3">
           <legend className="px-1 text-sm font-black text-encre">{cote.libelle}</legend>

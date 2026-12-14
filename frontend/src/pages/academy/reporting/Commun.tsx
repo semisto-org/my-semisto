@@ -57,8 +57,8 @@ export const pluriel = (n: number, un: string, plusieurs: string) => (n > 1 ? pl
 
 // Zéro est NEUTRE (v1 `finance_amount_class`, `finance_net_class`) : un montant
 // nul peint en vert ou en rouge affirmerait une information qui n'existe pas.
-export const teinteMontant = (cents: number, teinte: string) => (cents === 0 ? "text-loam-400" : teinte);
-export const teinteSolde = (cents: number) => (cents === 0 ? "text-loam-400" : cents < 0 ? "text-ton-erreur" : "text-feuille-600");
+export const teinteMontant = (cents: number, teinte: string) => (cents === 0 ? "text-texte-discret" : teinte);
+export const teinteSolde = (cents: number) => (cents === 0 ? "text-texte-discret" : cents < 0 ? "text-ton-erreur" : "text-encre");
 
 type Etat<T> = { data: T | undefined; isPending: boolean; isError: boolean; error: unknown; refetch: () => Promise<unknown> };
 
@@ -143,7 +143,7 @@ function Onglets({ onglets, sous, sousOnglet }: { onglets: Onglet[]; sous: Ongle
             aria-current={courant ? "page" : undefined}
             className={`inline-flex min-h-11 items-center whitespace-nowrap rounded-full px-3 no-underline ${focus} ${
               petit ? "text-sm" : "text-[15px]"
-            } ${courant ? "bg-encre font-bold text-white" : "text-encre-douce hover:bg-loam-900/5"}`}
+            } ${courant ? "bg-encre font-bold text-white" : "text-encre-douce hover:bg-survol-liste"}`}
           >
             {o.libelle}
           </Lien>
@@ -173,7 +173,7 @@ function Onglets({ onglets, sous, sousOnglet }: { onglets: Onglet[]; sous: Ongle
 // Un chiffre de tête : libellé, montant, et une ligne d'aide facultative.
 export function Tuile({ libelle, valeur, teinte, aide, alerte = false, testid }: { libelle: string; valeur: ReactNode; teinte: string; aide?: string; alerte?: boolean; testid?: string }) {
   return (
-    <div className={`${carte} p-5 ${alerte ? "ring-1 ring-danger-500/40" : ""}`} data-testid={testid}>
+    <div className={`${carte} p-5 ${alerte ? "ring-1 ring-alerte/40" : ""}`} data-testid={testid}>
       <dt className={`text-xs font-bold uppercase tracking-[0.12em] ${alerte ? "text-ton-erreur" : "text-texte-discret"}`}>{libelle}</dt>
       <dd className={`m-0 mt-1 text-[1.7rem] font-black tabular-nums leading-tight ${teinte}`}>{valeur}</dd>
       {aide && <dd className="m-0 mt-1 text-sm text-texte-discret">{aide}</dd>}
@@ -183,5 +183,5 @@ export function Tuile({ libelle, valeur, teinte, aide, alerte = false, testid }:
 
 // La pastille d'un type d'activité (sa couleur), décorative : le nom suit.
 export function Pastille({ couleur }: { couleur: string | null }) {
-  return <span aria-hidden="true" className="inline-block size-2.5 flex-none rounded-full bg-loam-300" style={couleur ? { background: couleur } : undefined} />;
+  return <span aria-hidden="true" className="inline-block size-2.5 flex-none rounded-full bg-piste-switch" style={couleur ? { background: couleur } : undefined} />;
 }

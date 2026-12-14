@@ -21,7 +21,7 @@ const secondaire = `${bouton} border border-encre/20 bg-white text-encre aria-di
 const carte = "rounded-[22px] bg-white p-5 shadow-[0_1px_2px_rgba(26,26,26,.04),0_8px_24px_rgba(43,40,64,.06)]";
 const etiquette = "flex min-w-0 flex-col gap-1 text-xs font-bold text-texte-discret";
 const champ = `min-h-11 w-full min-w-0 rounded-lg border border-filet-champ bg-white px-3 text-[15px] font-normal text-encre ${focus}`;
-const zone = `w-full min-w-0 rounded-lg border border-loam-400 bg-white px-3 py-2 text-[15px] font-normal text-encre ${focus}`;
+const zone = `w-full min-w-0 rounded-lg border border-filet-champ bg-white px-3 py-2 text-[15px] font-normal text-encre ${focus}`;
 const aide = "m-0 text-xs font-normal text-texte-discret";
 const lien = `inline-flex min-h-11 items-center font-bold text-prune underline ${focus}`;
 
@@ -547,7 +547,7 @@ export function ChoixPersonnes({
                   type="button"
                   onClick={() => retirer(pid)}
                   aria-label={`Retirer ${nom}`}
-                  className={`inline-flex h-11 w-11 flex-none items-center justify-center rounded-full text-texte-discret hover:text-danger-700 ${focus}`}
+                  className={`inline-flex h-11 w-11 flex-none items-center justify-center rounded-full text-texte-discret hover:text-alerte ${focus}`}
                 >
                   <span aria-hidden="true">×</span>
                 </button>
@@ -630,7 +630,7 @@ function BlocSuppression({ page, occupe, agir, refus }: { page: PageReglages; oc
   }, [confirmer]);
 
   return (
-    <section aria-labelledby="reglages-supprimer" className={`${carte} flex flex-col gap-3 border border-danger-100`}>
+    <section aria-labelledby="reglages-supprimer" className={`${carte} flex flex-col gap-3 border border-alerte/20`}>
       <h2 id="reglages-supprimer" tabIndex={-1} className="m-0 text-lg font-bold text-encre outline-none">
         Supprimer la session
       </h2>
@@ -654,7 +654,7 @@ function BlocSuppression({ page, occupe, agir, refus }: { page: PageReglages; oc
               type="button"
               aria-disabled={occupe}
               onClick={() => !occupe && agir({ geste: "supprimer" }, "", "reglages-supprimer")}
-              className={`${bouton} bg-danger-700 text-white aria-disabled:cursor-wait aria-disabled:opacity-70`}
+              className={`${bouton} border-2 border-alerte bg-white text-alerte aria-disabled:cursor-wait aria-disabled:opacity-70`}
             >
               Oui, supprimer la session
             </button>
@@ -673,7 +673,7 @@ function BlocSuppression({ page, occupe, agir, refus }: { page: PageReglages; oc
         </div>
       ) : (
         <div>
-          <button ref={declencheur} type="button" onClick={() => setConfirmer(true)} className={`${bouton} bg-danger-700 text-white`}>
+          <button ref={declencheur} type="button" onClick={() => setConfirmer(true)} className={`${bouton} border-2 border-alerte bg-white text-alerte`}>
             Supprimer la session
           </button>
         </div>

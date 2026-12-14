@@ -298,7 +298,7 @@ function Formulaire({
   return (
     <form id="nouvelle-session" onSubmit={envoyer} noValidate className="flex min-w-0 flex-col gap-5" data-testid="formulaire">
       {erreurs.length > 0 && (
-        <div ref={alerte} tabIndex={-1} role="alert" className="rounded-2xl bg-tuile-rose p-4 text-alerte focus:outline-2 focus:outline-danger-500" data-testid="erreurs">
+        <div ref={alerte} tabIndex={-1} role="alert" className="rounded-2xl bg-tuile-rose p-4 text-ton-erreur focus:outline-2 focus:outline-alerte" data-testid="erreurs">
           <p className="m-0 font-bold">L'activité n'a pas été créée :</p>
           <ul className="m-0 mt-1 pl-5">
             {erreurs.map((m) => (
@@ -342,7 +342,7 @@ function Formulaire({
                     type="button"
                     onClick={() => retirer(i)}
                     aria-label={`Retirer cette journée ${i + 1}`}
-                    className={`col-span-2 inline-flex min-h-11 items-center justify-center rounded-full px-3 text-sm font-bold text-encre-douce hover:bg-loam-900/5 sm:col-span-1 ${focus}`}
+                    className={`col-span-2 inline-flex min-h-11 items-center justify-center rounded-full px-3 text-sm font-bold text-encre-douce hover:bg-survol-liste sm:col-span-1 ${focus}`}
                   >
                     Retirer cette journée
                   </button>
@@ -355,7 +355,7 @@ function Formulaire({
           ref={ajouterRef}
           type="button"
           onClick={ajouter}
-          className={`inline-flex min-h-11 items-center self-start rounded-full border border-dashed border-loam-900/30 px-4 font-bold text-encre hover:bg-loam-900/5 ${focus}`}
+          className={`inline-flex min-h-11 items-center self-start rounded-full border border-dashed border-encre/30 px-4 font-bold text-encre hover:bg-survol-liste ${focus}`}
         >
           + Ajouter une journée
         </button>

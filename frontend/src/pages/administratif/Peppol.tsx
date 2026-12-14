@@ -244,7 +244,7 @@ function Onglets({ liste }: { liste: ListePeppol }) {
                 to={avec(params, { vue: o.cle === "a_traiter" ? null : o.cle, facture: null })}
                 aria-current={courant ? "page" : undefined}
                 className={`inline-flex min-h-11 items-center gap-2 whitespace-nowrap rounded-full px-3 text-[15px] no-underline ${focus} ${
-                  courant ? "bg-encre font-bold text-white" : "text-encre-douce hover:bg-loam-900/5"
+                  courant ? "bg-encre font-bold text-white" : "text-encre-douce hover:bg-survol-liste"
                 }`}
               >
                 {o.libelle} <span className={`text-xs tabular-nums ${courant ? "text-white/80" : "text-texte-discret"}`}>{o.nombre}</span>
@@ -264,7 +264,7 @@ function Ouvrir({ vers, nom }: { vers: string; nom: string }) {
     <Link
       to={vers}
       data-ouvre-tiroir=""
-      className={`inline-flex h-11 w-11 items-center justify-center rounded-lg text-texte-discret hover:bg-loam-900/5 hover:text-encre ${focus}`}
+      className={`inline-flex h-11 w-11 items-center justify-center rounded-lg text-texte-discret hover:bg-survol-liste hover:text-encre ${focus}`}
     >
       <svg aria-hidden="true" viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
         <rect x="3" y="3" width="18" height="18" rx="2" />
@@ -298,7 +298,7 @@ function definitionsATraiter(l: ListePeppol, params: URLSearchParams): Record<st
     numero: { rendu: (f) => f.numero },
     objet: { rendu: (f) => f.objet },
     paiement: {
-      rendu: (f) => <span className={`${pastille} ${f.paiement.payee ? "bg-success-50 text-success-700" : "bg-encre/7 text-encre-douce"}`}>{f.paiement.libelle}</span>,
+      rendu: (f) => <span className={`${pastille} ${f.paiement.payee ? "bg-tuile-pousse text-ton-succes" : "bg-encre/7 text-encre-douce"}`}>{f.paiement.libelle}</span>,
     },
     pdf: { rendu: (f) => (f.pdf ? "Oui" : "Sans PDF") },
     ttc: { droite: true, rendu: (f) => euros(f.ttc_cents), total: euros(l.totaux.ttc_cents) },
@@ -438,7 +438,7 @@ function TiroirFacture({
 
 function Fermer({ onFermer }: { onFermer: () => void }) {
   return (
-    <button type="button" onClick={onFermer} className={`inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl text-encre-douce hover:bg-loam-900/5 ${focus}`}>
+    <button type="button" onClick={onFermer} className={`inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl text-encre-douce hover:bg-survol-liste ${focus}`}>
       <span aria-hidden="true" className="text-xl leading-none">
         ×
       </span>
@@ -529,13 +529,13 @@ function Fiche({
           </span>
           {fiche.recue && <span className={`${pastille} bg-[var(--color-pole-heroes-teinte)] text-[var(--color-pole-heroes)]`}>{fiche.recue}</span>}
           {fiche.note_de_credit && <span className={`${pastille} bg-tuile-ble text-ton-attention`}>Note de crédit</span>}
-          <span className={`${pastille} ${fiche.paiement.payee ? "bg-success-50 text-success-700" : "bg-encre/7 text-encre-douce"}`}>{fiche.paiement.libelle}</span>
+          <span className={`${pastille} ${fiche.paiement.payee ? "bg-tuile-pousse text-ton-succes" : "bg-encre/7 text-encre-douce"}`}>{fiche.paiement.libelle}</span>
         </div>
       </header>
 
       <div className="flex flex-col gap-6 px-6 pb-[max(2rem,env(safe-area-inset-bottom))] pt-5">
         {erreur && (
-          <p ref={alerte} tabIndex={-1} role="alert" className="m-0 rounded-xl bg-tuile-rose px-4 py-3 text-sm text-alerte focus:outline-none">
+          <p ref={alerte} tabIndex={-1} role="alert" className="m-0 rounded-xl bg-tuile-rose px-4 py-3 text-sm text-ton-erreur focus:outline-none">
             {erreur}
           </p>
         )}
@@ -720,7 +720,7 @@ function Candidate({
         {p && (p.raisons.length > 0 || p.alertes.length > 0) && (
           <ul className="m-0 flex list-none flex-wrap gap-1.5 p-0">
             {p.raisons.map((r) => (
-              <li key={r} className={`${pastille} bg-success-50 text-success-700`}>
+              <li key={r} className={`${pastille} bg-tuile-pousse text-ton-succes`}>
                 {r}
               </li>
             ))}

@@ -106,12 +106,12 @@ function Retour({ r }: { r: RetourSeance }) {
   return (
     <li className={`${carte} p-4`} data-testid="feedback-row">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <span role="img" aria-label={`Note : ${r.rating_label}`} className="text-lg leading-none text-humus-500">
+        <span role="img" aria-label={`Note : ${r.rating_label}`} className="text-lg leading-none text-ton-attention">
           {"★".repeat(r.rating)}
-          <span className="text-loam-400">{"★".repeat(Math.max(0, MAX - r.rating))}</span>
+          <span className="text-texte-discret">{"★".repeat(Math.max(0, MAX - r.rating))}</span>
         </span>
         {r.recommend_label && (
-          <span className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-bold ${r.recommend ? "bg-success-50 text-success-700" : "bg-encre/7 text-encre-douce"}`}>
+          <span className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-bold ${r.recommend ? "bg-tuile-pousse text-ton-succes" : "bg-encre/7 text-encre-douce"}`}>
             {r.recommend_label}
           </span>
         )}

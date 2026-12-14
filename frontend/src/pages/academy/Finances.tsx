@@ -22,7 +22,7 @@ const dateCourte = (iso: string) => new Intl.DateTimeFormat("fr-BE", { day: "2-d
 const dateLongue = (iso: string) => new Intl.DateTimeFormat("fr-BE", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(`${iso}T12:00:00Z`));
 
 // Un solde se lit à sa couleur, mais jamais à elle seule : le signe est dans le montant.
-const teinteSolde = (cents: number) => (cents > 0 ? "text-feuille-700" : cents < 0 ? "text-ton-erreur" : "text-encre-douce");
+const teinteSolde = (cents: number) => (cents > 0 ? "text-encre" : cents < 0 ? "text-ton-erreur" : "text-encre-douce");
 
 export function closingErrorText(e: unknown): string {
   const code = e instanceof ApiError ? e.code : null;
@@ -99,7 +99,7 @@ function Bilan({ page }: { page: PageFinances }) {
         </>
       ) : (
         <>
-          <dl className="m-0 grid gap-px overflow-hidden rounded-2xl border border-encre/10 bg-loam-200/50 sm:grid-cols-2 lg:grid-cols-4" data-testid="bilan-resume">
+          <dl className="m-0 grid gap-px overflow-hidden rounded-2xl border border-encre/10 bg-encre/7 sm:grid-cols-2 lg:grid-cols-4" data-testid="bilan-resume">
             <Chiffre libelle="Encaissé" montant={s.collected_cents}>
               {s.pending_cents > 0 && <span className="text-sm text-ton-attention">+ {euros(s.pending_cents)} en attente</span>}
             </Chiffre>
@@ -113,7 +113,7 @@ function Bilan({ page }: { page: PageFinances }) {
           {s.expected_cents > 0 && (
             <section
               aria-label="Attendu et reste à encaisser"
-              className={`flex flex-wrap items-baseline gap-x-8 gap-y-2 rounded-2xl border px-5 py-4 ${s.outstanding_cents > 0 ? "border-humus-200/70 bg-humus-50/50" : "border-encre/10 bg-white"}`}
+              className={`flex flex-wrap items-baseline gap-x-8 gap-y-2 rounded-2xl border px-5 py-4 ${s.outstanding_cents > 0 ? "border-ton-attention/20 bg-tuile-ble/50" : "border-encre/10 bg-white"}`}
               data-testid="bilan-attendu"
             >
               <p className="m-0">
@@ -364,7 +364,7 @@ function Cloture({ listId, c, annoncer }: { listId: number; c: Contribution; ann
   return (
     <section
       aria-labelledby="bilan-contribution-titre"
-      className={`flex flex-col gap-3 rounded-2xl border px-5 py-4 ${ferme ? "border-feuille-200/70 bg-feuille-50/40" : "border-encre/10 bg-white"}`}
+      className={`flex flex-col gap-3 rounded-2xl border px-5 py-4 ${ferme ? "border-ton-succes/20 bg-tuile-pousse/40" : "border-encre/10 bg-white"}`}
       data-testid="bilan-contribution"
       data-status={c.status}
     >
@@ -372,7 +372,7 @@ function Cloture({ listId, c, annoncer }: { listId: number; c: Contribution; ann
         <h3 id="bilan-contribution-titre" ref={titre} tabIndex={-1} className={titreSection}>
           {experience ? "Décompte Semisto Experience" : "Contribution au pot commun"}
         </h3>
-        <p className={`m-0 text-sm font-semibold ${ferme ? "text-feuille-700" : "text-ton-attention"}`} data-testid="bilan-etat">
+        <p className={`m-0 text-sm font-semibold ${ferme ? "text-ton-succes" : "text-ton-attention"}`} data-testid="bilan-etat">
           {ferme && c.closed_on ? `Bilan clôturé le ${dateLongue(c.closed_on)}${c.closed_by ? ` par ${c.closed_by}` : ""}` : "Estimation : le bilan est encore ouvert"}
         </p>
       </div>
@@ -382,7 +382,7 @@ function Cloture({ listId, c, annoncer }: { listId: number; c: Contribution; ann
           <p className="m-0 text-sm text-encre-douce">
             {pole.rate_percent} % du bénéfice net au pot commun de Semisto, {pole.pole_rate_percent} % au {nomPole}.
           </p>
-          <dl className="m-0 grid gap-px overflow-hidden rounded-xl border border-encre/10 bg-loam-200/50 sm:grid-cols-3">
+          <dl className="m-0 grid gap-px overflow-hidden rounded-xl border border-encre/10 bg-encre/7 sm:grid-cols-3">
             <Chiffre libelle="Bénéfice net" montant={c.net_cents} teinte={teinteSolde(c.net_cents)} />
             <Chiffre libelle={`Pot commun (${pole.rate_percent} %)`} montant={pole.common_pot_cents} />
             <Chiffre libelle={`Pot ${pole.label} (${pole.pole_rate_percent} %)`} montant={pole.pole_pot_cents} teinte={teinteSolde(pole.pole_pot_cents)} />
@@ -416,7 +416,7 @@ function Cloture({ listId, c, annoncer }: { listId: number; c: Contribution; ann
               ))}
               <div className="flex items-baseline justify-between gap-4 bg-fond-vide/60 px-4 py-3 font-bold">
                 <dt className="text-encre">À facturer par le ou la formateur·rice (part et frais)</dt>
-                <dd className="m-0 tabular-nums text-feuille-700">{euros(experience.invoice_cents)}</dd>
+                <dd className="m-0 tabular-nums text-encre">{euros(experience.invoice_cents)}</dd>
               </div>
             </dl>
             {experience.cancelled ? (

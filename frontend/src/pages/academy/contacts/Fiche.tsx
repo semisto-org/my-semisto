@@ -85,7 +85,7 @@ function Contenu({ d, titre }: { d: FicheContact; titre: React.RefObject<HTMLHea
         <div className="flex min-w-0 items-center gap-4">
           <span
             aria-hidden="true"
-            className={`flex h-14 w-14 flex-none items-center justify-center rounded-2xl text-lg font-bold text-white ${c.organisation ? "bg-humus-600" : "bg-encre"}`}
+            className={`flex h-14 w-14 flex-none items-center justify-center rounded-2xl text-lg font-bold text-white ${c.organisation ? "bg-prune" : "bg-encre"}`}
           >
             {c.initiales}
           </span>
@@ -224,7 +224,7 @@ export function Historique({ h }: { h: FicheContact["historique"] }) {
           <h3 className="m-0 text-sm font-semibold text-encre">
             Sessions suivies <span className="font-normal text-texte-discret">{h.suivies.length}</span>
           </h3>
-          <ul className={`${carte} m-0 list-none divide-y divide-loam-900/5 overflow-hidden p-0`}>
+          <ul className={`${carte} m-0 list-none divide-y divide-encre/7 overflow-hidden p-0`}>
             {h.suivies.map((s) => (
               <Suivie key={s.session.id} s={s} />
             ))}
@@ -236,7 +236,7 @@ export function Historique({ h }: { h: FicheContact["historique"] }) {
           <h3 className="m-0 mt-2 text-sm font-semibold text-encre">
             Sessions animées <span className="font-normal text-texte-discret">{h.animees.length}</span>
           </h3>
-          <ul className={`${carte} m-0 list-none divide-y divide-loam-900/5 overflow-hidden p-0`}>
+          <ul className={`${carte} m-0 list-none divide-y divide-encre/7 overflow-hidden p-0`}>
             {h.animees.map((s) => (
               <li key={s.id} className="flex flex-wrap items-center justify-between gap-x-4 px-4 py-1 text-sm" data-testid="animee">
                 <Lien url={s.url} className={`inline-flex min-h-11 min-w-11 items-center font-medium text-encre no-underline hover:underline ${focus}`}>
@@ -253,7 +253,7 @@ export function Historique({ h }: { h: FicheContact["historique"] }) {
 }
 
 const PASTILLE: Record<string, string> = {
-  paid: "bg-success-50 text-success-700 ring-success-100",
+  paid: "bg-tuile-pousse text-ton-succes ring-ton-succes/20",
   overdue: "bg-tuile-rose text-ton-erreur ring-ton-erreur/15",
   partial: "bg-tuile-ble text-ton-attention ring-ton-attention/20",
   upcoming: "bg-fond-vide text-encre-douce ring-encre/10",
@@ -389,7 +389,7 @@ function Commentaires({ d }: { d: FicheContact }) {
           className={`w-full rounded-lg border border-encre/20 bg-white p-3 text-base sm:text-[15px] ${focus}`}
         />
         {erreur && (
-          <p id="erreur-commentaire" role="alert" className="m-0 text-sm font-bold text-red-700">
+          <p id="erreur-commentaire" role="alert" className="m-0 text-sm font-bold text-alerte">
             {erreur}
           </p>
         )}

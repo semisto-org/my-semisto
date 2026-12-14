@@ -102,7 +102,7 @@ export function CelluleEditable({
             type="button"
             aria-expanded={ouvert}
             onClick={ouvrir}
-            className={`inline-flex min-h-11 min-w-11 flex-none items-center justify-center rounded-lg text-texte-discret hover:bg-loam-900/5 hover:text-encre ${focus}`}
+            className={`inline-flex min-h-11 min-w-11 flex-none items-center justify-center rounded-lg text-texte-discret hover:bg-survol-liste hover:text-encre ${focus}`}
           >
             <Crayon />
             <span className="sr-only">Modifier {colonne.toLowerCase()}</span>
@@ -114,7 +114,7 @@ export function CelluleEditable({
           type="button"
           aria-expanded={ouvert}
           onClick={ouvrir}
-          className={`-mx-2 flex min-h-11 w-[calc(100%+1rem)] min-w-11 items-center rounded-lg px-2 text-left hover:bg-loam-900/5 ${focus}`}
+          className={`-mx-2 flex min-h-11 w-[calc(100%+1rem)] min-w-11 items-center rounded-lg px-2 text-left hover:bg-survol-liste ${focus}`}
         >
           <span className="min-w-0 truncate">{vide ? <Empty /> : affichage}</span>
           <span className="sr-only">, modifier {colonne.toLowerCase()}</span>
@@ -195,7 +195,7 @@ function Panneau({
     );
   };
 
-  const champ = `min-h-11 w-full rounded-xl border bg-white px-3 text-[15px] text-encre ${erreur ? "border-danger-500" : "border-filet-champ"} ${focus}`;
+  const champ = `min-h-11 w-full rounded-xl border bg-white px-3 text-[15px] text-encre ${erreur ? "border-alerte" : "border-filet-champ"} ${focus}`;
   const decrit = erreur ? `${id}-erreur` : undefined;
 
   return (

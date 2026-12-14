@@ -74,7 +74,7 @@ function Contenu({ d, poser, chargement }: { d: DonneesParticipants; poser: (cle
                     {p.activites.map((a) => (
                       <li key={a.id}>
                         <Lien url={a.url} className={`inline-flex min-h-11 max-w-[14rem] items-center rounded-full px-2 text-xs text-encre-douce underline-offset-2 hover:underline ${focus}`}>
-                          <span className="rounded-full bg-loam-900/5 px-2 py-0.5">{a.nom}</span>
+                          <span className="rounded-full bg-encre/5 px-2 py-0.5">{a.nom}</span>
                         </Lien>
                       </li>
                     ))}

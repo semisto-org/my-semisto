@@ -130,7 +130,7 @@ describe("Administratif, accueil", () => {
     renderPage("/administratif");
     await screen.findByTestId("indicateurs");
     expect(screen.getByTestId("kpi-recettes").textContent).toMatch(/12\s?500,00\s?€/);
-    expect(screen.getByText("+12 % vs 2025 à date")).toHaveClass("text-feuille-700");
+    expect(screen.getByText("+12 % vs 2025 à date")).toHaveClass("text-encre");
     // Des dépenses en hausse : une mauvaise nouvelle.
     expect(screen.getByText("+8 % vs 2025 à date")).toHaveClass("text-ton-erreur");
     expect(screen.getByTestId("kpi-resultat")).toHaveClass("text-ton-erreur");

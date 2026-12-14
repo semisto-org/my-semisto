@@ -344,7 +344,7 @@ export function LibelleOuvrant({ to, nom }: { to: string; nom: string | null }) 
   return (
     <Link
       to={to}
-      className={`inline-flex min-h-11 items-center font-bold text-encre underline decoration-loam-300 underline-offset-2 hover:decoration-[var(--color-pole-heroes)] ${focus}`}
+      className={`inline-flex min-h-11 items-center font-bold text-encre underline decoration-encre/30 underline-offset-2 hover:decoration-[var(--color-pole-heroes)] ${focus}`}
     >
       {nom ?? "Sans libellé"}
     </Link>
@@ -359,7 +359,7 @@ export function OuvrirDetail({ to, nom }: { to: string; nom: string | null }) {
       to={to}
       data-ouvre-tiroir=""
       title="Ouvrir le détail"
-      className={`inline-flex h-11 w-11 items-center justify-center rounded-lg text-texte-discret hover:bg-loam-900/5 hover:text-encre ${focus}`}
+      className={`inline-flex h-11 w-11 items-center justify-center rounded-lg text-texte-discret hover:bg-survol-liste hover:text-encre ${focus}`}
     >
       <IconePanneau />
       <span className="sr-only">Ouvrir le détail de « {nom ?? "Sans libellé"} »</span>
@@ -382,7 +382,7 @@ export function Onglets({ ecran, liste }: { ecran: Ecran; liste: Pick<ListePiece
                 to={avecFiltres(ecran, params, { status: o.cle, piece: null })}
                 aria-current={courant ? "page" : undefined}
                 className={`inline-flex min-h-11 items-center gap-2 whitespace-nowrap rounded-full px-3 text-[15px] no-underline ${focus} ${
-                  courant ? "bg-encre font-bold text-white" : "text-encre-douce hover:bg-loam-900/5"
+                  courant ? "bg-encre font-bold text-white" : "text-encre-douce hover:bg-survol-liste"
                 }`}
               >
                 {o.libelle}{" "}
@@ -528,7 +528,7 @@ export function Filtres({ ecran, liste }: { ecran: Ecran; liste: ListePieces<unk
         <Link
           to={avecFiltres(ecran, params, { justificatif: f.justificatif ? null : "manquant", piece: null })}
           aria-current={f.justificatif ? "true" : undefined}
-          className={`${bouton} border ${f.justificatif ? "border-danger-500/40 bg-tuile-rose text-ton-erreur" : "border-encre/10 bg-white text-encre"}`}
+          className={`${bouton} border ${f.justificatif ? "border-alerte/40 bg-tuile-rose text-ton-erreur" : "border-encre/10 bg-white text-encre"}`}
         >
           Sans justificatif{" "}
           <span className="ml-2 text-xs tabular-nums">{f.sans_justificatif}</span>
@@ -592,7 +592,7 @@ export function Justificatif({ ligne, lienFiche }: { ligne: JustificatifLigne; l
   return (
     <span className="flex items-center gap-2 text-xs">
       {p.etat === "present" && p.url ? (
-        <a href={p.url} target="_blank" rel="noopener" className={`inline-flex min-h-11 items-center font-bold text-lichen-700 underline ${focus}`}>
+        <a href={p.url} target="_blank" rel="noopener" className={`inline-flex min-h-11 items-center font-bold text-ton-succes underline ${focus}`}>
           {p.nombre > 1 ? `${p.nombre} justificatifs` : "Justificatif"}
           <span className="sr-only"> (nouvel onglet)</span>
         </a>
@@ -608,7 +608,7 @@ export function Justificatif({ ligne, lienFiche }: { ligne: JustificatifLigne; l
       )}
       {n > 0 &&
         (ligne.comptes.length > 0 ? (
-          <Link to={lienFiche} title={rapprochee} data-testid="rapprochement" className={`inline-flex min-h-11 items-center gap-0.5 rounded-md px-1 hover:bg-loam-900/5 ${focus}`}>
+          <Link to={lienFiche} title={rapprochee} data-testid="rapprochement" className={`inline-flex min-h-11 items-center gap-0.5 rounded-md px-1 hover:bg-survol-liste ${focus}`}>
             <span className="flex items-center -space-x-1">
               {ligne.comptes.map((c) => (
                 <LogoCompte key={c.id} compte={c} className="h-4 w-4 rounded ring-2 ring-white" />
@@ -643,7 +643,7 @@ export type Aller = (changements: Record<string, string | null>) => void;
 
 export function Fermer({ onFermer }: { onFermer: () => void }) {
   return (
-    <button type="button" onClick={onFermer} className={`inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl text-encre-douce hover:bg-loam-900/5 ${focus}`}>
+    <button type="button" onClick={onFermer} className={`inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl text-encre-douce hover:bg-survol-liste ${focus}`}>
       <span aria-hidden="true" className="text-xl leading-none">
         ×
       </span>
@@ -784,7 +784,7 @@ export function Mouvements({ fiche }: { fiche: FichePiece }) {
           )}
         </h3>
         {fiche.mouvements.length > 0 && (
-          <span className={`rounded-full px-2 py-0.5 text-xs font-bold ${fiche.soldee ? "bg-lichen-100 text-lichen-700" : "bg-tuile-ble text-ton-attention"}`}>
+          <span className={`rounded-full px-2 py-0.5 text-xs font-bold ${fiche.soldee ? "bg-tuile-pousse text-ton-succes" : "bg-tuile-ble text-ton-attention"}`}>
             {fiche.soldee ? "Soldée" : "Partiellement rapprochée"}
           </span>
         )}
@@ -833,7 +833,7 @@ export function Journal({ journal }: { journal: EvenementJournal[] }) {
                 <ul className="m-0 mt-1 flex list-none flex-col gap-0.5 p-0 text-xs text-encre-douce">
                   {e.changements.map((c, i) => (
                     <li key={i} className="break-words">
-                      {c.champ} : <span className="line-through decoration-loam-400">{c.avant}</span>
+                      {c.champ} : <span className="line-through decoration-encre/40">{c.avant}</span>
                       <span className="sr-only"> devient </span>
                       <span aria-hidden="true"> → </span>
                       <strong className="font-bold text-encre">{c.apres}</strong>
@@ -950,12 +950,12 @@ export function Suppression({
           ref={bouton}
           type="button"
           onClick={() => setOuvert(true)}
-          className={`mt-2 inline-flex min-h-11 items-center rounded-full border border-danger-500/40 bg-white px-4 text-sm font-bold text-ton-erreur ${focus}`}
+          className={`mt-2 inline-flex min-h-11 items-center rounded-full border-2 border-alerte bg-white px-4 text-sm font-bold text-alerte ${focus}`}
         >
           Supprimer {ecran.masculin ? "le" : "la"} {ecran.singulier}
         </button>
       ) : (
-        <form onSubmit={envoyer} noValidate className="mt-2 flex flex-col gap-2 rounded-xl border border-danger-500/30 bg-tuile-rose p-3">
+        <form onSubmit={envoyer} noValidate className="mt-2 flex flex-col gap-2 rounded-xl border border-alerte/30 bg-tuile-rose p-3">
           <p className="m-0 text-sm text-encre">{explication}</p>
           {s.motif_requis && (
             <label className="flex flex-col gap-1 text-xs font-bold text-encre-douce">
@@ -977,7 +977,7 @@ export function Suppression({
             </p>
           )}
           <div className="flex flex-wrap gap-2">
-            <button ref={confirmer} type="submit" aria-disabled={envoi || undefined} className={`inline-flex min-h-11 items-center rounded-full bg-danger-700 px-4 text-sm font-bold text-white aria-disabled:opacity-50 ${focus}`}>
+            <button ref={confirmer} type="submit" aria-disabled={envoi || undefined} className={`inline-flex min-h-11 items-center rounded-full border-2 border-alerte bg-white px-4 text-sm font-bold text-alerte aria-disabled:opacity-50 ${focus}`}>
               {envoi ? "Suppression…" : "Supprimer définitivement"}
             </button>
             <button

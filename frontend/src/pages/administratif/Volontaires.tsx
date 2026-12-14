@@ -45,7 +45,7 @@ const aujourdhui = () => new Date().toISOString().slice(0, 10);
 const TONS: Record<Controle["ton"], string> = {
   alerte: "bg-tuile-rose text-ton-erreur",
   attention: "bg-tuile-ble text-ton-attention",
-  ok: "bg-feuille-50 text-feuille-700",
+  ok: "bg-tuile-pousse text-ton-succes",
 };
 
 export function Volontaires() {
@@ -238,7 +238,7 @@ function Bareme({ liste }: { liste: ListeVolontaires }) {
           <>
             <span className={b.taux_hub_au_dessus ? "font-bold text-ton-erreur" : undefined}>{parKm(b.taux_hub_cents / 100, 2)}</span>
             {b.taux_hub_au_dessus !== null && (
-              <span className={`block text-xs ${b.taux_hub_au_dessus ? "text-ton-erreur" : "text-feuille-700"}`}>
+              <span className={`block text-xs ${b.taux_hub_au_dessus ? "text-ton-erreur" : "text-ton-succes"}`}>
                 {b.taux_hub_au_dessus ? "Au-dessus du plafond : l'excédent est imposable" : "Sous le plafond"}
               </span>
             )}
@@ -491,7 +491,7 @@ function Fiche({
                         type="button"
                         aria-disabled={envoi || undefined}
                         onClick={() => void retirer(p)}
-                        className={`${bouton} bg-danger-700 text-white aria-disabled:opacity-60`}
+                        className={`${bouton} border-2 border-alerte bg-white text-alerte aria-disabled:opacity-60`}
                       >
                         {envoi ? "Retrait…" : "Retirer le défraiement"}
                       </button>
@@ -630,7 +630,7 @@ function TiroirForfait({
     },
     "aria-invalid": erreurs[c] ? true : undefined,
     "aria-describedby": [erreurs[c] ? `${id}-${c}-erreur` : null, aide].filter(Boolean).join(" ") || undefined,
-    className: `${champ} ${erreurs[c] ? "border-danger-700" : "border-filet-champ"}`,
+    className: `${champ} ${erreurs[c] ? "border-alerte" : "border-filet-champ"}`,
   });
   const message = (c: Champ) =>
     erreurs[c] ? (

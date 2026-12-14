@@ -134,7 +134,7 @@ function Selection({ contacts: tous, jusquAu }: { contacts: { id: number; nom: s
       <h2 id={`${idRecherche}-titre`} ref={titre} tabIndex={-1} className="m-0 text-base font-black text-encre focus:outline-none">
         Contacts à promouvoir
       </h2>
-      <p role="status" className="m-0 text-sm text-success-700 empty:hidden">
+      <p role="status" className="m-0 text-sm text-ton-succes empty:hidden">
         {annonce}
         {annonce && " "}
         {annonce && (
@@ -168,7 +168,7 @@ function Selection({ contacts: tous, jusquAu }: { contacts: { id: number; nom: s
           </label>
           <fieldset className="m-0 flex min-w-0 flex-col gap-1 border-0 p-0" aria-describedby={erreur ? idErreur : undefined}>
             <legend className="sr-only">Contacts</legend>
-            <label className={`flex min-h-11 items-center gap-3 rounded-xl px-2 text-sm font-bold text-encre hover:bg-loam-900/5 ${focus}`}>
+            <label className={`flex min-h-11 items-center gap-3 rounded-xl px-2 text-sm font-bold text-encre hover:bg-survol-liste ${focus}`}>
               <input type="checkbox" checked={tousVisiblesChoisis} onChange={basculerVisibles} disabled={visibles.length === 0} className="h-5 w-5 flex-none" />
               {q ? `Tout sélectionner parmi les contacts affichés (${visibles.length})` : `Tout sélectionner (${visibles.length})`}
             </label>
@@ -178,7 +178,7 @@ function Selection({ contacts: tous, jusquAu }: { contacts: { id: number; nom: s
               <ul className="m-0 flex list-none flex-col divide-y divide-encre/7 p-0" data-testid="contacts">
                 {visibles.map((c) => (
                   <li key={c.id}>
-                    <label className="flex min-h-11 min-w-0 items-center gap-3 px-2 py-1.5 hover:bg-loam-900/5">
+                    <label className="flex min-h-11 min-w-0 items-center gap-3 px-2 py-1.5 hover:bg-survol-liste">
                       <input type="checkbox" checked={choisis.has(c.id)} onChange={() => basculer(c.id)} className="h-5 w-5 flex-none" />
                       <span className="flex min-w-0 flex-col">
                         <span className="break-words font-bold text-encre">{c.nom}</span>

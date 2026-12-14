@@ -172,7 +172,7 @@ function EntreeDeBarre({ entree, actif }: { entree: EntreeBarre; actif: boolean 
       aria-current={actif ? "page" : undefined}
       data-testid={`entree-${entree.cle}`}
       className={`flex min-h-11 items-center gap-2 rounded-xl px-3 text-[15px] no-underline ${focus} ${
-        actif ? "bg-[var(--color-pole-heroes-teinte)] font-bold text-[var(--color-pole-heroes)]" : "text-encre hover:bg-loam-900/5"
+        actif ? "bg-[var(--color-pole-heroes-teinte)] font-bold text-[var(--color-pole-heroes)]" : "text-encre hover:bg-survol-liste"
       }`}
     >
       <span className="min-w-0 flex-1 truncate">{entree.libelle}</span>
@@ -245,7 +245,7 @@ function Deroulant({
         aria-expanded={ouvert}
         aria-controls={id}
         onClick={() => setOuvert((o) => !o)}
-        className={`flex min-h-11 w-full items-center gap-2 rounded-xl border border-encre/10 bg-white px-3 py-1.5 text-left ${focus}`}
+        className={`flex min-h-11 w-full items-center gap-2 rounded-xl border border-filet-champ bg-white px-3 py-1.5 text-left ${focus}`}
       >
         <span className="flex min-w-0 flex-1 flex-col leading-tight">
           <span className="text-xs text-texte-discret">{libelle}</span>
@@ -268,7 +268,7 @@ function Deroulant({
                   setOuvert(false);
                   requestAnimationFrame(() => declencheur.current?.focus());
                 }}
-                className={`flex min-h-11 items-center gap-2 rounded-lg px-3 text-[15px] text-encre no-underline hover:bg-loam-900/5 ${focus} ${c.actif ? "font-bold" : ""}`}
+                className={`flex min-h-11 items-center gap-2 rounded-lg px-3 text-[15px] text-encre no-underline hover:bg-survol-liste ${focus} ${c.actif ? "font-bold" : ""}`}
               >
                 <span className="min-w-0 flex-1 truncate">{c.libelle}</span>
                 {c.detail && <span className="flex-none text-xs text-texte-discret">{c.detail}</span>}

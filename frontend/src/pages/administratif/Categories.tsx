@@ -112,7 +112,7 @@ export function Categories() {
   );
 }
 
-const TONS: Record<string, string> = { expense: "bg-tuile-rose text-ton-erreur", revenue: "bg-lichen-100 text-lichen-700" };
+const TONS: Record<string, string> = { expense: "bg-tuile-ble text-ton-attention", revenue: "bg-tuile-lavande text-prune" };
 
 function Fleche({ haut }: { haut: boolean }) {
   return (
@@ -367,13 +367,13 @@ function Supprimer({ c, autres, gestes }: { c: Categorie; autres: Categorie[]; g
         id={`${id}-ouvrir`}
         type="button"
         onClick={() => setOuvert(true)}
-        className={`inline-flex min-h-11 items-center rounded-full border border-danger-500/40 bg-white px-4 text-sm font-bold text-ton-erreur ${focus}`}
+        className={`inline-flex min-h-11 items-center rounded-full border-2 border-alerte bg-white px-4 text-sm font-bold text-alerte ${focus}`}
       >
         Supprimer
       </button>
     );
   return (
-    <div className="flex w-full flex-col gap-2 rounded-xl border border-danger-500/30 bg-tuile-rose p-3">
+    <div className="flex w-full flex-col gap-2 rounded-xl border border-alerte/30 bg-tuile-rose p-3">
       {pieces ? (
         <label className={etiquette}>
           Supprimer « {c.label} » et déplacer {pieces === 1 ? "sa pièce" : `ses ${pieces} pièces`} vers

@@ -209,7 +209,7 @@ export function Formulaire({ d, lentille = "academy" }: { d: FormulaireContact; 
   return (
     <form onSubmit={envoyer} noValidate className={`${carte} flex max-w-2xl flex-col gap-4 p-5 sm:p-6`} aria-label={d.titre}>
       {nbErreurs > 0 && (
-        <div ref={resume} tabIndex={-1} role="alert" className={`rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800 ${focus}`}>
+        <div ref={resume} tabIndex={-1} role="alert" className={`rounded-lg border border-alerte/30 bg-tuile-rose p-3 text-sm text-ton-erreur ${focus}`}>
           <p className="m-0 font-bold">{edition ? "Le contact n'est pas enregistré" : "Le contact n'est pas créé"} : corrige ce qui est indiqué.</p>
           {general.length > 0 && (
             <ul className="m-0 mt-1 pl-5">
@@ -301,7 +301,7 @@ export function Formulaire({ d, lentille = "academy" }: { d: FormulaireContact; 
             Notes
           </span>
           {riches ? (
-            <div className="rounded-lg border border-encre/20 bg-white">
+            <div className="rounded-lg border border-filet-champ bg-white">
               <EditeurRiche
                 id="contact-notes"
                 label="Notes"
@@ -438,7 +438,7 @@ function Organisations({
           Noms séparés par des virgules : chacune est créée dans le hub et liée à la personne.
         </p>
         {fautes.length > 0 && (
-          <p id="erreur-new_organisation_names" className="m-0 text-sm font-bold text-red-700">
+          <p id="erreur-new_organisation_names" className="m-0 text-sm font-bold text-alerte">
             {fautes.join(" ")}
           </p>
         )}
@@ -466,7 +466,7 @@ function Champ({ id, libelle, erreurs, aide, children }: { id: string; libelle: 
         </p>
       )}
       {fautes.length > 0 && (
-        <p id={`erreur-${id}`} className="m-0 text-sm font-bold text-red-700">
+        <p id={`erreur-${id}`} className="m-0 text-sm font-bold text-alerte">
           {fautes.join(" ")}
         </p>
       )}
@@ -530,7 +530,7 @@ function Case({
         {aide}
       </p>
       {fautes.length > 0 && (
-        <p id={`erreur-${id}`} className="m-0 pl-8 text-sm font-bold text-red-700">
+        <p id={`erreur-${id}`} className="m-0 pl-8 text-sm font-bold text-alerte">
           {fautes.join(" ")}
         </p>
       )}

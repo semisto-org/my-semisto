@@ -53,7 +53,7 @@ export function LieuFiche() {
         <>
           <div className="flex flex-col gap-1">
             <p className="m-0 flex items-center gap-2 text-xs font-bold uppercase tracking-[0.13em] text-texte-discret">
-              <span aria-hidden="true" className="inline-block h-2.5 w-2.5 rounded-full bg-humus-400" />
+              <span aria-hidden="true" className="inline-block h-2.5 w-2.5 rounded-full bg-point-miel ring-[1.5px] ring-encre" />
               Fiche du lieu
             </p>
             <h2 className="m-0 break-words text-[clamp(1.6rem,4vw,2.2rem)] font-black leading-tight text-encre">
@@ -81,7 +81,7 @@ function Champ({ id, libelle, indice, erreur, children }: { id: string; libelle:
         </p>
       )}
       {erreur && (
-        <p id={`${id}-erreur`} className="m-0 text-sm font-bold text-red-700">
+        <p id={`${id}-erreur`} className="m-0 text-sm font-bold text-alerte">
           {erreur}
         </p>
       )}
@@ -168,7 +168,7 @@ function Formulaire({ d }: { d: FicheLieu }) {
   return (
     <form onSubmit={envoyer} noValidate aria-label="Fiche du lieu" className={`${carte} flex max-w-2xl flex-col gap-5 p-4 sm:p-6`}>
       {erreurs.length > 0 && (
-        <div ref={refErreurs} tabIndex={-1} role="alert" className={`rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800 ${focus}`}>
+        <div ref={refErreurs} tabIndex={-1} role="alert" className={`rounded-lg border border-alerte/30 bg-tuile-rose p-3 text-sm text-ton-erreur ${focus}`}>
           <p className="m-0 font-bold">Le lieu n'est pas enregistré.</p>
           <ul className="m-0 mt-1 pl-5">
             {erreurs.map((m) => (
@@ -361,23 +361,23 @@ function Suppression({ d }: { d: FicheLieu }) {
             setOuvert(true);
             window.requestAnimationFrame(() => titre.current?.focus());
           }}
-          className={`${bouton} border border-brand-600/40 text-prune`}
+          className={`${bouton} border-2 border-alerte bg-white text-alerte`}
         >
           Supprimer
         </button>
       ) : (
-        <section aria-labelledby="supprimer-lieu-titre" className="w-full rounded-xl border border-brand-600/30 bg-tuile-lavande p-4">
+        <section aria-labelledby="supprimer-lieu-titre" className="w-full rounded-xl border border-alerte/30 bg-tuile-rose p-4">
           <h2 id="supprimer-lieu-titre" ref={titre} tabIndex={-1} className="m-0 break-words text-lg font-black text-encre focus:outline-none">
             Supprimer « {d.lieu.nom} » ?
           </h2>
           <p className="mb-3 mt-1 text-encre">{impact}</p>
           {erreur && (
-            <p role="alert" className="mb-3 mt-0 font-bold text-encre">
+            <p role="alert" className="mb-3 mt-0 font-bold text-ton-erreur">
               {erreur}
             </p>
           )}
           <div className="flex flex-wrap gap-2">
-            <button type="button" onClick={confirmer} aria-disabled={supprimer.isPending || undefined} className={`${bouton} bg-encre text-white aria-disabled:opacity-60`}>
+            <button type="button" onClick={confirmer} aria-disabled={supprimer.isPending || undefined} className={`${bouton} border-2 border-alerte bg-white text-alerte aria-disabled:opacity-60`}>
               {supprimer.isPending ? "Suppression…" : "Supprimer le lieu"}
             </button>
             <button

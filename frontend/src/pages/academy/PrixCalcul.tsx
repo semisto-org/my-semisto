@@ -368,7 +368,7 @@ export function BlocCalcul({
                           type="button"
                           onClick={() => retirer(l.cle, l.per)}
                           aria-label={`Retirer la ligne ${nom}`}
-                          className={`inline-flex h-11 w-11 items-center justify-center justify-self-end rounded-lg text-texte-discret hover:bg-survol-liste hover:text-danger-700 ${focus}`}
+                          className={`inline-flex h-11 w-11 items-center justify-center justify-self-end rounded-lg text-texte-discret hover:bg-survol-liste hover:text-alerte ${focus}`}
                         >
                           <span aria-hidden="true">×</span>
                         </button>
@@ -432,7 +432,7 @@ export function BlocCalcul({
         <p role="status" className="sr-only">
           {annonce}
         </p>
-        <aside aria-labelledby={`${ids}-resultat`} className="flex h-fit min-w-0 flex-col gap-4 rounded-xl border border-brand-100 bg-brand-50/40 p-4 lg:sticky lg:top-4">
+        <aside aria-labelledby={`${ids}-resultat`} className="flex h-fit min-w-0 flex-col gap-4 rounded-xl border border-prune/15 bg-tuile-lavande/40 p-4 lg:sticky lg:top-4">
           <div>
             <h3 id={`${ids}-resultat`} className="m-0 text-xs font-bold uppercase tracking-[0.13em] text-prune">
               Prix conseillé
@@ -465,7 +465,7 @@ export function BlocCalcul({
             )}
           </div>
 
-          <dl className="m-0 flex flex-col gap-1.5 border-t border-brand-100 pt-3 text-sm">
+          <dl className="m-0 flex flex-col gap-1.5 border-t border-prune/15 pt-3 text-sm">
             {(
               [
                 ["Coûts de la session", eur(r.fixes)],
@@ -492,7 +492,7 @@ export function BlocCalcul({
             </div>
             <div className="flex justify-between gap-3">
               <dt className="text-texte-discret">Bénéfice attendu ({r.participants} inscrit·es)</dt>
-              <dd className={`m-0 font-semibold tabular-nums ${r.benefice !== null && r.benefice < 0 ? "text-ton-erreur" : "text-feuille-700"}`}>
+              <dd className={`m-0 font-semibold tabular-nums ${r.benefice !== null && r.benefice < 0 ? "text-ton-erreur" : "text-encre"}`}>
                 {r.benefice === null ? "" : eur(r.benefice)}
               </dd>
             </div>
@@ -512,7 +512,7 @@ export function BlocCalcul({
 
           {!modele && page.base && <p className="m-0 text-xs text-texte-discret">Prix actuel de la session : {eur(page.base.prix_cents)}</p>}
 
-          <div className="flex flex-col gap-2 border-t border-brand-100 pt-3">
+          <div className="flex flex-col gap-2 border-t border-prune/15 pt-3">
             {!modele && (
               <>
                 <button type="submit" value="appliquer" aria-disabled={occupe} aria-describedby={`${ids}-appliquer-aide`} className={`${principal} w-full`}>

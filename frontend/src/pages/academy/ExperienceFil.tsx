@@ -200,14 +200,14 @@ function Repondre({ p, envoye }: { p: PageFil; envoye: (annonce: string) => void
             </button>
             {erreur && <Refus>{erreur}</Refus>}
             {confirme && !erreur && (
-              <p className="m-0 font-bold text-success-700" data-testid="reponse-envoyee">
+              <p className="m-0 font-bold text-ton-succes" data-testid="reponse-envoyee">
                 {confirme}
               </p>
             )}
           </div>
         </form>
       ) : (
-        <p className="m-0 font-bold text-amber-800">{p.reponse.refus}</p>
+        <p className="m-0 font-bold text-ton-attention">{p.reponse.refus}</p>
       )}
     </section>
   );

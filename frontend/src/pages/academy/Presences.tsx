@@ -18,9 +18,9 @@ const carte = "rounded-[22px] bg-white shadow-[0_1px_2px_rgba(26,26,26,.04),0_8p
 export const LIBELLE_ETAT: Record<EtatPresence, string> = { present: "Présent·e", absent: "Absent·e", unmarked: "Non renseigné" };
 const GLYPHE: Record<EtatPresence, string> = { present: "✓", absent: "✗", unmarked: "·" };
 const TEINTE: Record<EtatPresence, string> = {
-  present: "bg-feuille-100 text-feuille-700 ring-feuille-300 hover:bg-feuille-200",
-  absent: "bg-brand-100 text-prune ring-prune/40 hover:bg-brand-200",
-  unmarked: "bg-fond-vide text-loam-400 ring-encre/10 hover:bg-survol-liste hover:text-loam-600",
+  present: "bg-tuile-pousse text-ton-succes ring-ton-succes/30 hover:bg-tuile-pousse/70",
+  absent: "bg-tuile-lavande text-prune ring-prune/40 hover:bg-tuile-lavande",
+  unmarked: "bg-fond-vide text-texte-discret ring-encre/10 hover:bg-survol-liste hover:text-encre-douce",
 };
 
 // Une date de séance (AAAA-MM-JJ, déjà dans le fuseau du hub) : « 9 janv. ».

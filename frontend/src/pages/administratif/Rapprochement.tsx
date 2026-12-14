@@ -157,7 +157,7 @@ function Progression({ liste, statut }: { liste: FileRapprochement; statut: stri
       <Onglets ecran={ECRAN} liste={{ onglets, filtres: { status: statut === "ecartes" || statut === "rapproches" ? statut : null } }} />
       <div className="flex min-w-44 flex-1 items-center gap-3">
         <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-tuile-lavande" aria-hidden="true">
-          <div className="h-full rounded-full bg-lichen-600" style={{ width: `${pct}%` }} />
+          <div className="h-full rounded-full bg-data-recettes" style={{ width: `${pct}%` }} />
         </div>
         <span className="text-xs font-bold tabular-nums text-encre-douce" data-testid="progression">
           {pct} % traités
@@ -268,7 +268,7 @@ function Pages({ liste }: { liste: FileRapprochement }) {
 // ── À traiter : la file et le mouvement choisi ───────────────────────────────
 
 const INDICES: Record<string, string> = {
-  sur: "bg-lichen-100 text-lichen-700",
+  sur: "bg-tuile-pousse text-ton-succes",
   piste: "bg-tuile-ble text-ton-attention",
   faible: "bg-encre/7 text-encre-douce",
   aucune: "bg-fond-vide text-texte-discret",
@@ -373,7 +373,7 @@ function ATraiter({
                   replace
                   onClick={() => (viserDetail.current = true)}
                   aria-current={courant ? "true" : undefined}
-                  className={`flex min-h-16 w-full min-w-0 items-center gap-3 border-b border-encre/7 px-4 py-2 text-encre no-underline hover:bg-loam-900/5 aria-[current=true]:bg-[var(--color-pole-heroes)]/10 aria-[current=true]:shadow-[inset_3px_0_0_var(--color-pole-heroes)] ${focus}`}
+                  className={`flex min-h-16 w-full min-w-0 items-center gap-3 border-b border-encre/7 px-4 py-2 text-encre no-underline hover:bg-survol-liste aria-[current=true]:bg-[var(--color-pole-heroes)]/10 aria-[current=true]:shadow-[inset_3px_0_0_var(--color-pole-heroes)] ${focus}`}
                   data-testid="file-mouvement"
                 >
                   <span className="flex min-w-0 flex-1 flex-col">
@@ -384,7 +384,7 @@ function ATraiter({
                     </span>
                   </span>
                   <span className="flex flex-none flex-col items-end gap-1">
-                    <span className={`whitespace-nowrap text-sm font-bold tabular-nums ${m.amount_cents < 0 ? "text-encre" : "text-lichen-700"}`}>{signe(m)}</span>
+                    <span className={`whitespace-nowrap text-sm font-bold tabular-nums ${m.amount_cents < 0 ? "text-encre" : "text-encre"}`}>{signe(m)}</span>
                     {indice(m) && <span className={`whitespace-nowrap rounded-full px-2 text-xs font-bold leading-5 ${INDICES[m.hint!.level]}`}>{indice(m)}</span>}
                   </span>
                 </Link>
@@ -487,7 +487,7 @@ function Detail({
       <div className="flex flex-col gap-1">
         <span className="text-xs text-encre-douce">{[m.cash_account?.name, jour(m.date), sortie ? "Sortie" : "Entrée"].filter(Boolean).join(" · ")}</span>
         <h2 id={`${id}-titre`} ref={titre} tabIndex={-1} className="m-0 flex flex-wrap items-baseline gap-x-3 gap-y-1 focus:outline-none">
-          <span className={`text-3xl font-black tabular-nums ${sortie ? "text-encre" : "text-lichen-700"}`}>{signe(m)}</span>
+          <span className={`text-3xl font-black tabular-nums ${sortie ? "text-encre" : "text-encre"}`}>{signe(m)}</span>
           <span className="min-w-0 break-words text-base font-bold text-encre">{nomDe(m)}</span>
         </h2>
         {m.memo && m.memo !== m.counterpart && (
@@ -505,7 +505,7 @@ function Detail({
       )}
 
       {erreur && (
-        <p ref={alerte} tabIndex={-1} role="alert" className="m-0 rounded-xl bg-tuile-rose px-4 py-3 text-sm font-bold text-alerte focus:outline-none">
+        <p ref={alerte} tabIndex={-1} role="alert" className="m-0 rounded-xl bg-tuile-rose px-4 py-3 text-sm font-bold text-ton-erreur focus:outline-none">
           {erreur}
         </p>
       )}
@@ -586,7 +586,7 @@ function Proposition({ p, mouvement, envoi, verrou, onRapprocher }: { p: Proposi
         {meilleure && <span className="text-xs font-bold text-[var(--color-pole-heroes)]">Meilleure proposition</span>}
         <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
           <span className="rounded bg-tuile-lavande px-1.5 text-xs font-bold leading-5 text-encre-douce">{SORTES[p.kind]}</span>
-          <LienPiece kind={p.kind} id={p.id} url={p.url} className={`inline-flex min-h-11 min-w-0 items-center break-words text-sm font-bold text-encre underline decoration-loam-300 underline-offset-2 ${focus}`}>
+          <LienPiece kind={p.kind} id={p.id} url={p.url} className={`inline-flex min-h-11 min-w-0 items-center break-words text-sm font-bold text-encre underline decoration-encre/30 underline-offset-2 ${focus}`}>
             {p.title}
           </LienPiece>
         </div>
@@ -594,7 +594,7 @@ function Proposition({ p, mouvement, envoi, verrou, onRapprocher }: { p: Proposi
         {(p.reasons?.length || p.warnings?.length) ? (
           <ul className="m-0 mt-0.5 flex list-none flex-wrap gap-1.5 p-0">
             {p.reasons?.map((r) => (
-              <li key={r} className="rounded-full bg-lichen-100 px-2 text-xs font-bold leading-5 text-lichen-700">
+              <li key={r} className="rounded-full bg-tuile-pousse px-2 text-xs font-bold leading-5 text-ton-succes">
                 {r}
               </li>
             ))}
@@ -735,7 +735,7 @@ function Traites({ liste, traite }: { liste: FileRapprochement; traite: (l: File
   return (
     <div className="flex flex-col gap-3">
       {erreur && (
-        <p ref={alerte} tabIndex={-1} role="alert" className="m-0 rounded-xl bg-tuile-rose px-4 py-3 text-sm font-bold text-alerte focus:outline-none">
+        <p ref={alerte} tabIndex={-1} role="alert" className="m-0 rounded-xl bg-tuile-rose px-4 py-3 text-sm font-bold text-ton-erreur focus:outline-none">
           {erreur}
         </p>
       )}
@@ -759,7 +759,7 @@ function Traites({ liste, traite }: { liste: FileRapprochement; traite: (l: File
                   </p>
                 )}
               </div>
-              <span className={`text-sm font-bold tabular-nums ${m.amount_cents < 0 ? "text-encre" : "text-lichen-700"}`}>{signe(m)}</span>
+              <span className={`text-sm font-bold tabular-nums ${m.amount_cents < 0 ? "text-encre" : "text-encre"}`}>{signe(m)}</span>
               <button
                 type="button"
                 aria-disabled={envoi !== null || m.fiscal_locked || undefined}

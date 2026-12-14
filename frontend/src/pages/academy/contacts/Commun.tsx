@@ -47,7 +47,7 @@ export function OngletsAcademy({ onglets }: { onglets: Onglet[] }) {
                 url={o.url}
                 aria-current={actif ? "true" : undefined}
                 className={`inline-flex min-h-11 items-center whitespace-nowrap rounded-full px-3 text-[15px] no-underline ${focus} ${
-                  actif ? "bg-encre font-bold text-white" : "text-encre-douce hover:bg-loam-900/5"
+                  actif ? "bg-encre font-bold text-white" : "text-encre-douce hover:bg-survol-liste"
                 }`}
               >
                 {o.libelle}

@@ -8,8 +8,8 @@ export const focus = "focus-visible:outline-2 focus-visible:outline-prune";
 export const bouton = `inline-flex min-h-11 items-center justify-center rounded-full px-4 text-[15px] font-bold no-underline ${focus}`;
 export const principal = `${bouton} bg-encre text-white aria-disabled:cursor-wait aria-disabled:opacity-70`;
 export const secondaire = `${bouton} border border-encre/20 bg-white text-encre aria-disabled:cursor-wait aria-disabled:opacity-70`;
-export const danger = `${bouton} bg-danger-700 text-white aria-disabled:cursor-wait aria-disabled:opacity-70`;
-export const discret = `${bouton} text-ton-erreur hover:bg-danger-50 aria-disabled:cursor-wait aria-disabled:opacity-70`;
+export const danger = `${bouton} border-2 border-alerte bg-white text-alerte aria-disabled:cursor-wait aria-disabled:opacity-70`;
+export const discret = `${bouton} text-alerte hover:bg-tuile-rose aria-disabled:cursor-wait aria-disabled:opacity-70`;
 export const carte = "rounded-[22px] bg-white p-5 shadow-[0_1px_2px_rgba(26,26,26,.04),0_8px_24px_rgba(43,40,64,.06)]";
 export const champ = `min-h-11 w-full min-w-0 rounded-lg border border-filet-champ bg-white px-3 text-[15px] font-normal text-encre ${focus}`;
 export const aide = "m-0 text-xs font-normal text-texte-discret";
@@ -119,7 +119,7 @@ export function Refus({ message }: { message: string | null }) {
 // pour qu'un lecteur d'écran l'annonce quand elle se remplit.
 export function Fait({ message }: { message: string }) {
   return (
-    <p role="status" className="m-0 text-sm font-semibold text-feuille-700 empty:sr-only">
+    <p role="status" className="m-0 text-sm font-semibold text-ton-succes empty:sr-only">
       {message}
     </p>
   );

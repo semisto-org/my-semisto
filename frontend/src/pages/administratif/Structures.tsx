@@ -109,7 +109,7 @@ function CarteStructure({
             <span className="min-w-0 break-words">{s.name}</span>
             {s.default && <span className="rounded-full bg-tuile-lavande px-2 py-0.5 text-xs font-bold text-prune">Par défaut</span>}
             <span
-              className={`rounded-full px-2 py-0.5 text-xs font-bold ${s.vat_regime.cle === "franchise" ? "bg-tuile-ble text-ton-attention" : "bg-lichen-100 text-lichen-700"}`}
+              className={`rounded-full px-2 py-0.5 text-xs font-bold ${s.vat_regime.cle === "franchise" ? "bg-tuile-ble text-ton-attention" : "bg-tuile-pousse text-ton-succes"}`}
             >
               {s.vat_regime.libelle}
             </span>
@@ -118,7 +118,7 @@ function CarteStructure({
             {[s.enterprise_number && `BCE ${s.enterprise_number}`, usage(s.depenses, s.recettes)].filter(Boolean).join(" · ")}
           </p>
           {s.manquant.length > 0 && (
-            <p className="mb-0 mt-2 rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-800" data-testid="incomplete">
+            <p className="mb-0 mt-2 rounded-lg bg-tuile-ble px-3 py-2 text-xs text-ton-attention" data-testid="incomplete">
               Incomplète pour émettre un devis : il manque {s.manquant.join(", ")}.
             </p>
           )}
@@ -322,14 +322,14 @@ function SuppressionStructure({ s, supprimee }: { s: Structure; supprimee: (mess
           type="button"
           onClick={() => setOuvert(true)}
           aria-label={`Supprimer « ${s.name} »`}
-          className={`inline-flex min-h-11 items-center rounded-full border border-danger-500/40 bg-white px-4 text-sm font-bold text-ton-erreur ${focus}`}
+          className={`inline-flex min-h-11 items-center rounded-full border-2 border-alerte bg-white px-4 text-sm font-bold text-alerte ${focus}`}
         >
           Supprimer
         </button>
       </div>
     );
   return (
-    <div className="flex flex-col gap-2 rounded-xl border border-danger-500/30 bg-tuile-rose p-3">
+    <div className="flex flex-col gap-2 rounded-xl border border-alerte/30 bg-tuile-rose p-3">
       <p className="m-0 text-sm text-encre">Supprimer « {s.name} » ? Elle ne porte aucune pièce.</p>
       {e.bloc}
       <div className="flex flex-wrap gap-2">

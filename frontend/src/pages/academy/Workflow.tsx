@@ -20,7 +20,7 @@ const bouton = `inline-flex min-h-11 items-center justify-center rounded-full px
 const petit = `inline-flex min-h-11 items-center justify-center rounded-full px-3 text-sm font-bold no-underline ${focus}`;
 const carte = "rounded-[22px] bg-white shadow-[0_1px_2px_rgba(26,26,26,.04),0_8px_24px_rgba(43,40,64,.06)]";
 const corpsRiche =
-  "min-w-0 text-sm leading-relaxed text-encre [overflow-wrap:anywhere] [&_a]:font-bold [&_a]:text-brand-700 [&_a]:underline [&_li]:my-0.5 [&_ol]:list-decimal [&_ol]:pl-6 [&_p]:my-2 [&_ul]:list-disc [&_ul]:pl-6 [&_pre]:whitespace-pre-wrap [&_pre]:[overflow-wrap:anywhere]";
+  "min-w-0 text-sm leading-relaxed text-encre [overflow-wrap:anywhere] [&_a]:font-bold [&_a]:text-prune [&_a]:underline [&_li]:my-0.5 [&_ol]:list-decimal [&_ol]:pl-6 [&_p]:my-2 [&_ul]:list-disc [&_ul]:pl-6 [&_pre]:whitespace-pre-wrap [&_pre]:[overflow-wrap:anywhere]";
 
 const GENRE: Record<string, string> = {
   task: "bg-tuile-lavande text-encre",
@@ -29,7 +29,7 @@ const GENRE: Record<string, string> = {
 };
 const STATUT: Record<string, string> = {
   planned: "bg-encre/7 text-encre-douce",
-  done: "bg-success-50 text-success-700",
+  done: "bg-tuile-pousse text-ton-succes",
   review: "bg-tuile-ble text-ton-attention",
   blocked: "bg-tuile-rose text-ton-erreur",
   failed: "bg-tuile-rose text-ton-erreur",
@@ -264,7 +264,7 @@ function Publication({ page, occupe, refus, onPublier }: { page: PageWorkflow; o
         Publier
       </h3>
       {page.publiee_le ? (
-        <p className="m-0 text-sm font-semibold text-success-700">Publiée le {jourCourt(page.publiee_le)}</p>
+        <p className="m-0 text-sm font-semibold text-ton-succes">Publiée le {jourCourt(page.publiee_le)}</p>
       ) : (
         <>
           <ul className="m-0 flex list-none flex-col gap-1 p-0 text-sm">
@@ -272,7 +272,7 @@ function Publication({ page, occupe, refus, onPublier }: { page: PageWorkflow; o
               <li key={v.cle} className={`flex items-center gap-2 ${v.ok ? "text-encre-douce" : "text-texte-discret"}`}>
                 <span
                   aria-hidden="true"
-                  className={`grid h-4 w-4 flex-none place-items-center rounded-full text-xs leading-none ${v.ok ? "bg-success-500 text-white" : "border border-loam-400"}`}
+                  className={`grid h-4 w-4 flex-none place-items-center rounded-full text-xs leading-none ${v.ok ? "bg-vert-action text-white" : "border border-filet-champ"}`}
                 >
                   {v.ok ? "✓" : ""}
                 </span>

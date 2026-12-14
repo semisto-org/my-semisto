@@ -43,7 +43,7 @@ export function Onglets({ onglets, sous, volets, actif }: { onglets: Onglet[]; s
             url={o.url}
             aria-current={courant ? "page" : undefined}
             className={`inline-flex min-h-11 items-center whitespace-nowrap rounded-full px-3 no-underline ${focus} ${petit ? "text-sm" : "text-[15px]"} ${
-              courant ? "bg-encre font-bold text-white" : "text-encre-douce hover:bg-loam-900/5"
+              courant ? "bg-encre font-bold text-white" : "text-encre-douce hover:bg-survol-liste"
             }`}
           >
             {o.libelle}
@@ -318,7 +318,7 @@ export function FormulaireDate({ depart, types, lieux, fermable, libelle, enregi
         </div>
       )}
       {erreurs.length > 0 && (
-        <div role="alert" className="rounded-xl border border-brand-600/30 bg-tuile-lavande p-3 text-encre">
+        <div role="alert" className="rounded-xl border border-alerte/30 bg-tuile-rose p-3 text-ton-erreur">
           <p className="m-0 font-bold">La date n'est pas enregistrée.</p>
           <ul className="mb-0 mt-1 pl-5">
             {erreurs.map((m) => (

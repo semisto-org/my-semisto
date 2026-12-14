@@ -35,7 +35,7 @@ const lien = `font-bold text-[var(--color-pole-heroes)] underline ${focus}`;
 
 const ROLES: Record<string, string> = {
   fournisseur: "bg-encre/7 text-encre-douce",
-  client: "bg-lichen-100 text-lichen-700",
+  client: "bg-tuile-pousse text-ton-succes",
   les_deux: "bg-tuile-lavande text-prune",
 };
 
@@ -302,7 +302,7 @@ function definitions(liste: ListeFournisseurs, params: URLSearchParams, cellule:
         <Link
           to={avec(params, ouverture(f))}
           data-ouvre-tiroir=""
-          className={`inline-flex min-h-11 items-center font-bold text-encre underline decoration-loam-300 underline-offset-2 hover:decoration-[var(--color-pole-heroes)] ${focus}`}
+          className={`inline-flex min-h-11 items-center font-bold text-encre underline decoration-encre/30 underline-offset-2 hover:decoration-[var(--color-pole-heroes)] ${focus}`}
         >
           {f.name}
         </Link>
@@ -384,7 +384,7 @@ function TiroirFournisseur({
 
 function Fermer({ onFermer }: { onFermer: () => void }) {
   return (
-    <button type="button" onClick={onFermer} className={`inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl text-encre-douce hover:bg-loam-900/5 ${focus}`}>
+    <button type="button" onClick={onFermer} className={`inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl text-encre-douce hover:bg-survol-liste ${focus}`}>
       <span aria-hidden="true" className="text-xl leading-none">
         ×
       </span>
@@ -596,7 +596,7 @@ function NavPeriode({ annees, anneeFiche }: { annees: number[]; anneeFiche: numb
           key={valeur}
           to={avec(params, { exercice: valeur })}
           aria-current={courante === valeur ? "page" : undefined}
-          className={`inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl px-3 text-sm font-bold text-encre-douce hover:bg-survol-liste aria-[current=page]:bg-loam-100 aria-[current=page]:text-loam-900 ${focus}`}
+          className={`inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl px-3 text-sm font-bold text-encre-douce hover:bg-survol-liste aria-[current=page]:bg-encre/7 aria-[current=page]:text-encre ${focus}`}
         >
           {libelle}
         </Link>
@@ -872,7 +872,7 @@ function FormFacturation({
     }
   };
 
-  const champ = `min-h-11 w-full rounded-xl border border-filet-champ bg-white px-3 text-[15px] text-encre aria-[invalid=true]:border-danger-500 ${focus}`;
+  const champ = `min-h-11 w-full rounded-xl border border-filet-champ bg-white px-3 text-[15px] text-encre aria-[invalid=true]:border-alerte ${focus}`;
   return (
     <form onSubmit={envoyer} aria-label="Modifier la fiche de facturation" noValidate className="flex flex-col gap-3 rounded-xl border border-encre/10 bg-fond-vide/60 p-4">
       <h3 className="m-0 text-sm font-black text-encre">Fiche de facturation</h3>

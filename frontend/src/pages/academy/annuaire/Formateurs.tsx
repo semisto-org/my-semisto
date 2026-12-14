@@ -44,7 +44,7 @@ export function Formateurs() {
                     <td className="px-3 py-2 align-top">
                       <ul className="m-0 flex list-none flex-wrap gap-1 p-0">
                         {p.types.map((t) => (
-                          <li key={t.id} className="inline-flex items-center gap-1 rounded-full bg-loam-900/5 px-2 py-0.5 text-xs text-encre-douce">
+                          <li key={t.id} className="inline-flex items-center gap-1 rounded-full bg-encre/5 px-2 py-0.5 text-xs text-encre-douce">
                             <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full" style={{ background: t.couleur }} />
                             {t.nom}
                           </li>

@@ -19,7 +19,7 @@ export const sansAccents = (s: string) =>
 
 function Pastille({ couleur }: { couleur?: string | null }) {
   if (couleur === undefined) return null;
-  return <span aria-hidden="true" className="inline-block size-3 flex-none rounded-full bg-loam-300" style={couleur ? { background: couleur } : undefined} />;
+  return <span aria-hidden="true" className="inline-block size-3 flex-none rounded-full bg-piste-switch" style={couleur ? { background: couleur } : undefined} />;
 }
 
 type Moteur = {
@@ -54,7 +54,7 @@ function Liste({
 }) {
   if (!moteur.ouvert) return null;
   return (
-    <ul id={id} role="listbox" className="absolute inset-x-0 top-full z-20 m-0 mt-1 max-h-72 list-none overflow-y-auto rounded-xl bg-white p-1 shadow-[0_8px_24px_rgba(43,40,64,.18)] ring-1 ring-loam-900/10">
+    <ul id={id} role="listbox" className="absolute inset-x-0 top-full z-20 m-0 mt-1 max-h-72 list-none overflow-y-auto rounded-xl bg-white p-1 shadow-[0_8px_24px_rgba(43,40,64,.18)] ring-1 ring-encre/10">
       {moteur.filtres.length === 0 && (
         // Une listbox ne contient que des options : « aucun résultat » en est une, inerte.
         <li role="option" aria-disabled="true" aria-selected="false" className="px-3 py-2.5 text-texte-discret">
@@ -265,7 +265,7 @@ export function ChampRechercheMultiple({
       {choisis.length > 0 && (
         <ul aria-label={`${libelle} choisi·es`} className="m-0 flex list-none flex-wrap gap-2 p-0" data-testid={testid ? `${testid}-choisis` : undefined}>
           {choisis.map((o, i) => (
-            <li key={o.id} className="flex min-h-11 items-center gap-1 rounded-full bg-loam-900/5 pl-3">
+            <li key={o.id} className="flex min-h-11 items-center gap-1 rounded-full bg-encre/5 pl-3">
               <span className="[overflow-wrap:anywhere]">{o.libelle}</span>
               <button
                 ref={(el) => {
@@ -274,7 +274,7 @@ export function ChampRechercheMultiple({
                 type="button"
                 aria-label={`Retirer ${o.libelle}`}
                 onClick={() => retirer(o, i)}
-                className={`inline-flex size-11 flex-none items-center justify-center rounded-full text-encre-douce hover:bg-loam-900/10 ${focus}`}
+                className={`inline-flex size-11 flex-none items-center justify-center rounded-full text-encre-douce hover:bg-encre/10 ${focus}`}
               >
                 <span aria-hidden="true">×</span>
               </button>

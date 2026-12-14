@@ -82,7 +82,7 @@ function Convention({ p, publiee }: { p: PageConvention; publiee: (version: numb
         <h2 id="convention-texte" className="sr-only">
           Texte de la convention
         </h2>
-        <p id="convention-en-vigueur" tabIndex={-1} className={`m-0 text-sm focus:outline-none ${p.en_vigueur ? "text-texte-discret" : "font-bold text-amber-800"}`}>
+        <p id="convention-en-vigueur" tabIndex={-1} className={`m-0 text-sm focus:outline-none ${p.en_vigueur ? "text-texte-discret" : "font-bold text-ton-attention"}`}>
           {p.en_vigueur
             ? `Version ${p.en_vigueur.version} en vigueur depuis le ${jourLong(p.en_vigueur.depuis)}`
             : "Aucune convention publiée : les formateur·rices ne peuvent pas encore proposer."}

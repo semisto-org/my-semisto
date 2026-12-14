@@ -98,7 +98,7 @@ function Contenu({ listing: l }: { listing: ListingClients }) {
           Les clients à déclarer
         </h2>
         {l.nihil ? (
-          <p className={`${carte} m-0 p-4 text-sm text-lichen-700`} data-testid="listing-nihil">
+          <p className={`${carte} m-0 p-4 text-sm text-ton-succes`} data-testid="listing-nihil">
             Aucun client n'atteint le seuil en {l.year} : listing néant, rien à déposer.
           </p>
         ) : (

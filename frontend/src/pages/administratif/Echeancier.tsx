@@ -38,12 +38,12 @@ import { Tiroir } from "./Tiroir";
 const BASE = "/administratif/echeancier";
 const titreSection = "m-0 text-lg font-black text-encre";
 const etiquette = "flex flex-col gap-1 text-sm font-bold text-encre";
-const champ = `min-h-11 rounded-xl border border-filet-champ bg-white px-3 text-[15px] font-normal text-encre aria-[invalid=true]:border-danger-500 ${focus}`;
+const champ = `min-h-11 rounded-xl border border-filet-champ bg-white px-3 text-[15px] font-normal text-encre aria-[invalid=true]:border-alerte ${focus}`;
 const secondaire = `${bouton} border border-encre/10 bg-white text-encre hover:bg-survol-liste aria-disabled:opacity-60`;
 const principal = `${bouton} bg-encre text-white aria-disabled:opacity-60`;
 
 const TONS: Record<EtatEcheance, string> = {
-  done: "bg-lichen-100 text-lichen-700",
+  done: "bg-tuile-pousse text-ton-succes",
   late: "bg-tuile-rose text-ton-erreur",
   soon: "bg-tuile-ble text-ton-attention",
   todo: "bg-encre/7 text-encre-douce",
@@ -187,7 +187,7 @@ export function Echeancier() {
               {requete.isPlaceholderData ? "Mise à jour de la page…" : annonce}
             </p>
             {erreur && (
-              <p ref={alerte} role="alert" tabIndex={-1} className="m-0 rounded-xl bg-tuile-rose px-4 py-3 text-sm font-bold text-alerte focus:outline-none">
+              <p ref={alerte} role="alert" tabIndex={-1} className="m-0 rounded-xl bg-tuile-rose px-4 py-3 text-sm font-bold text-ton-erreur focus:outline-none">
                 {erreur}
               </p>
             )}
@@ -327,7 +327,7 @@ function Compteurs({ e }: { e: ContenuEcheancier }) {
           aria-valuenow={c.progression}
           className="mt-2 h-1.5 overflow-hidden rounded-full bg-tuile-lavande"
         >
-          <div className="h-full rounded-full bg-lichen-600" style={{ width: `${c.progression}%` }} />
+          <div className="h-full rounded-full bg-data-recettes" style={{ width: `${c.progression}%` }} />
         </div>
         <p className="m-0 text-xs text-texte-discret">{c.progression} % de l'exercice</p>
       </div>
@@ -356,7 +356,7 @@ function Compteurs({ e }: { e: ContenuEcheancier }) {
             {p.echeance && <p className="m-0 text-xs text-texte-discret">Échéance le {jourLong(p.echeance)}</p>}
           </>
         ) : (
-          <p className="m-0 text-base font-bold text-lichen-700" data-testid="prochaine">
+          <p className="m-0 text-base font-bold text-ton-succes" data-testid="prochaine">
             Tout est fait
           </p>
         )}
@@ -406,7 +406,7 @@ function Ligne({ x, vers, enCours, onFait }: { x: Echeance; vers: string; enCour
           <Link
             to={vers}
             data-ouvre-echeance={x.id}
-            className={`inline-flex min-h-11 items-center text-left font-bold text-encre underline-offset-2 hover:underline ${barre ? "line-through decoration-loam-400" : "no-underline"} ${focus}`}
+            className={`inline-flex min-h-11 items-center text-left font-bold text-encre underline-offset-2 hover:underline ${barre ? "line-through decoration-encre/40" : "no-underline"} ${focus}`}
           >
             {x.titre}
             {x.echeance && <span className="sr-only">, échéance le {jourLong(x.echeance)}</span>}
@@ -535,7 +535,7 @@ function FicheEcheance({
       type="button"
       aria-expanded={geste === g}
       onClick={() => (geste === g ? refermer(g) : ouvrir(g))}
-      className={danger ? `${bouton} border border-danger-100 bg-white text-ton-erreur hover:bg-danger-50` : secondaire}
+      className={danger ? `${bouton} border-2 border-alerte bg-white text-alerte hover:bg-tuile-rose` : secondaire}
     >
       {libelle}
     </button>
@@ -694,7 +694,7 @@ function Formulaire({ titre, onSubmit, children }: { titre: string; onSubmit: (e
 function Boutons({ envoi, libelle, onAnnuler, danger = false }: { envoi: boolean; libelle: string; onAnnuler: () => void; danger?: boolean }) {
   return (
     <div className="flex flex-wrap gap-2">
-      <button type="submit" aria-disabled={envoi || undefined} className={danger ? `${bouton} bg-danger-700 text-white aria-disabled:opacity-60` : principal}>
+      <button type="submit" aria-disabled={envoi || undefined} className={danger ? `${bouton} border-2 border-alerte bg-white text-alerte aria-disabled:opacity-60` : principal}>
         {envoi ? "Enregistrement…" : libelle}
       </button>
       <button type="button" onClick={onAnnuler} className={secondaire}>
