@@ -44,13 +44,16 @@ module CorpsRicheAvecPieces
     attr_accessor :blocs
   end
 
-  # Ce que ce rich text porte déjà : les sgid de ses pièces, la clé de chacune de
-  # celles qui n'en ont pas, et ses blocs gardés. C'est la seule liste de ce qui peut se garder.
-  def self.sgids_de(rich_text)
-    cles = Array(rich_text&.body&.attachments).map(&:node).filter_map do |noeud|
-      noeud["sgid"].presence || (cle_de(noeud) if noeud["signed-id"].blank?)
+  # Ce que ces rich texts portent déjà : les sgid de leurs pièces, la clé de chacune de
+  # celles qui n'en ont pas, et leurs blocs gardés. C'est la seule liste de ce qui peut se
+  # garder. Plusieurs corps seulement pour une série et son occurrence (même famille).
+  def self.sgids_de(*rich_texts)
+    cles = rich_texts.flat_map do |rich_text|
+      Array(rich_text&.body&.attachments).map(&:node).filter_map do |noeud|
+        noeud["sgid"].presence || (cle_de(noeud) if noeud["signed-id"].blank?)
+      end
     end
-    Existants.new(cles).tap { |liste| liste.blocs = BlocsGardes.inventaire(rich_text) }
+    Existants.new(cles.uniq).tap { |liste| liste.blocs = BlocsGardes.reunir(*rich_texts.map { BlocsGardes.inventaire(_1) }) }
   end
 
   # Lève `ApiDirectUpload::Refused` (invalid_signed_id, upload_incomplete) si un
@@ -64,9 +67,11 @@ module CorpsRicheAvecPieces
     return html unless html.include?(TAG) || html.match?(BlocsGardes.motif)
 
     fragment = Nokogiri::HTML5.fragment(html)
-    # Un bloc refusé brut vient du client : retiré. Les jetons reprennent leur nœud
-    # d'origine après le tri des pièces (le nœud a déjà été jugé quand le corps a été stocké).
-    BlocsGardes.retirer_bruts(fragment)
+    # Un bloc refusé brut n'est gardé que s'il est un exemplaire du corps stocké ; les
+    # jetons reprennent leur nœud d'origine après le tri des pièces (le nœud a déjà été
+    # jugé quand le corps a été stocké). Une seule réserve pour les deux : pas de duplication.
+    reserve = BlocsGardes.reserve(existants.respond_to?(:blocs) ? existants.blocs : nil)
+    BlocsGardes.retirer_bruts(fragment, reserve)
     fragment.css(TAG).each do |noeud|
       if noeud["signed-id"].present?
         blob = ApiDirectUpload.blob_for!(noeud["signed-id"], user: user, hub: hub)
@@ -82,7 +87,7 @@ module CorpsRicheAvecPieces
         noeud.remove
       end
     end
-    BlocsGardes.restituer(fragment, existants.respond_to?(:blocs) ? existants.blocs : nil)
+    BlocsGardes.restituer(fragment, reserve)
     fragment.to_html
   end
 

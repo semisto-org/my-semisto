@@ -88,6 +88,62 @@ class ApiFilGestesCommentaireTest < ActionDispatch::IntegrationTest
     assert_includes c.reload.recordable.body.to_s, "Je viens"
   end
 
+  # Un agent (jeton Bearer) lit le corps BRUT d'un commentaire, corrige une faute et le renvoie :
+  # la vidéo ou le cadre intégré stocké (qu'il a lu tel quel) ne doit pas disparaître en silence.
+  test "jeton Bearer : corriger un commentaire garde son cadre intégré stocké, une seule fois" do
+    p = projet("Verger")
+    m = poster(p)
+    cadre = %(<iframe src="https://exemple.org/carte"></iframe>)
+    c = commenter(m, par: @moi, texte: "<p>Avant</p>")
+    ActionText::RichText.where(record: c.recordable, name: "body").update_all(body: %(<p>Avant</p>#{cadre}))
+    jeton = ApiToken.create!(user: @moi, hub: @hub, name: "agent")
+    entetes_bearer = { "Authorization" => "Bearer #{jeton.raw_token}", "X-Hub-Id" => @hub.id.to_s }
+
+    get "/api/v1/recordings/#{c.id}", headers: entetes_bearer
+    assert_response :success
+    lu = JSON.parse(response.body)
+    assert_includes lu.to_json, "iframe", "le client Bearer lit le corps brut"
+    brut = c.recordable.reload.body.to_html
+
+    patch "/api/v1/recordings/#{c.id}", params: { body: brut.sub("Avant", "Après") }, headers: entetes_bearer, as: :json
+    assert_response :success
+    corps = c.recordable.reload.body.to_html
+    assert_includes corps, "Après"
+    assert_equal 1, corps.scan(cadre).size, "l'iframe stockée reste intacte, une fois"
+
+    patch "/api/v1/recordings/#{c.id}", params: { body: "#{corps}#{cadre}" }, headers: entetes_bearer, as: :json
+    assert_response :success
+    assert_equal 1, c.recordable.reload.body.to_html.scan(cadre).size, "un exemplaire de plus ne s'invente pas"
+  end
+
+  test "jeton Bearer : un cadre intégré brut qui n'est pas dans le corps stocké est retiré" do
+    p = projet("Verger")
+    m = poster(p)
+    c = commenter(m, par: @moi, texte: "<p>Avant</p>")
+    jeton = ApiToken.create!(user: @moi, hub: @hub, name: "agent")
+
+    patch "/api/v1/recordings/#{c.id}", params: { body: %(<p>Après</p><iframe src="https://exemple.org/neuf"></iframe>) },
+                                        headers: { "Authorization" => "Bearer #{jeton.raw_token}", "X-Hub-Id" => @hub.id.to_s }, as: :json
+    assert_response :success
+    assert_no_match(/<iframe/, c.recordable.reload.body.to_html)
+    assert_includes c.recordable.body.to_html, "Après"
+  end
+
+  test "un cadre intégré brut d'un AUTRE commentaire est retiré" do
+    p = projet("Verger")
+    m = poster(p)
+    cadre = %(<iframe src="https://exemple.org/carte"></iframe>)
+    ailleurs = commenter(m, par: @moi, texte: "<p>Ailleurs</p>")
+    ActionText::RichText.where(record: ailleurs.recordable, name: "body").update_all(body: %(<p>Ailleurs</p>#{cadre}))
+    ici = commenter(m, par: @moi, texte: "<p>Ici</p>")
+    jeton = ApiToken.create!(user: @moi, hub: @hub, name: "agent")
+
+    patch "/api/v1/recordings/#{ici.id}", params: { body: %(<p>Ici</p>#{cadre}) },
+                                          headers: { "Authorization" => "Bearer #{jeton.raw_token}", "X-Hub-Id" => @hub.id.to_s }, as: :json
+    assert_response :success
+    assert_no_match(/<iframe/, ici.recordable.reload.body.to_html)
+  end
+
   test "modifier son commentaire : le corps change, les mentions suivent ; vide refusé" do
     p = projet("Verger")
     m = poster(p)

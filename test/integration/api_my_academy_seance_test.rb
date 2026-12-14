@@ -107,6 +107,46 @@ class ApiMyAcademySeanceTest < ActionDispatch::IntegrationTest
     assert_includes entree.meals_info.body.to_html, "Neuf"
   end
 
+  # Portée « toutes » : l'écran a chargé l'OCCURRENCE, la série est ce qu'on réécrit. Le texte
+  # servi (et ses blocs) est celui de l'occurrence ; on résout contre l'inventaire réuni des deux.
+  test "série, portée « toutes » : le bloc gardé de l'occurrence affichée et celui de la série reviennent, sans doublon ni bloc étranger" do
+    video = %(<video src="https://exemple.org/v.mp4"></video>)
+    cadre = %(<iframe src="https://exemple.org/carte"></iframe>)
+    etranger = %(<iframe src="https://exemple.org/etranger"></iframe>)
+    serie = seance!("Chaque lundi", Time.zone.local(2027, 3, 15, 9, 0), recurrence: "weekly", recurrence_role: "series")
+    occ = seance!("Lundi 22", Time.zone.local(2027, 3, 22, 9, 0), recurrence_role: "instance", series_id: serie.recordable.id)
+    [ serie, occ ].each { |r| r.recordable.update!(accommodation_info: "<p>Gîte</p>") }
+    ActionText::RichText.where(record: serie.recordable, name: "accommodation_info").update_all(body: %(<p>Gîte série</p>#{cadre}))
+    ActionText::RichText.where(record: occ.recordable, name: "accommodation_info").update_all(body: %(<p>Gîte lundi</p>#{video}))
+
+    champs = lire(occ.id)["champs"]
+    assert_includes champs["hebergement"], %(genre="video"), "l'écran sert le texte de l'occurrence"
+    assert_not_includes champs["hebergement"], %(genre="cadre")
+
+    patch "/api/v1/recordings/#{occ.id}/schedule_entry", headers: ORIGINE, as: :json,
+          params: { recurring_scope: "all", schedule_entry: { accommodation_info: champs["hebergement"].sub("Gîte lundi", "Gîte revu") + champs["hebergement"].scan(/<bloc-garde[^>]*><\/bloc-garde>/).first + etranger } }
+    assert_response :success
+    texte = serie.recordable.reload.accommodation_info.body.to_html
+    assert_includes texte, "Gîte revu"
+    assert_equal 1, texte.scan(video).size, "le bloc de l'occurrence affichée est gardé, une seule fois"
+    assert_not_includes texte, "etranger", "un bloc brut venu d'ailleurs est retiré"
+  end
+
+  test "série, portée « toutes » : le 422 de non-relisibilité se juge sur le texte servi à l'écran, celui de l'occurrence" do
+    serie = seance!("Chaque lundi", Time.zone.local(2027, 3, 15, 9, 0), recurrence: "weekly", recurrence_role: "series")
+    occ = seance!("Lundi 22", Time.zone.local(2027, 3, 22, 9, 0), recurrence_role: "instance", series_id: serie.recordable.id)
+    [ serie, occ ].each { |r| r.recordable.update!(accommodation_info: "<p>Avant</p>") }
+    ActionText::RichText.where(record: serie.recordable, name: "accommodation_info").update_all(body: %(<p>Série propre</p>))
+    ActionText::RichText.where(record: occ.recordable, name: "accommodation_info").update_all(body: %(<p>Avant</p><img src="pomme.png">))
+    assert_equal false, lire(occ.id).dig("champs", "hebergement_editable")
+
+    patch "/api/v1/recordings/#{occ.id}/schedule_entry", headers: ORIGINE, as: :json,
+          params: { recurring_scope: "all", schedule_entry: { accommodation_info: "<p>Écrasé</p>" } }
+    assert_response :unprocessable_content
+    assert_equal "accommodation_info_not_editable", JSON.parse(response.body).dig("error", "code")
+    assert_includes serie.recordable.reload.accommodation_info.body.to_html, "Série propre"
+  end
+
   test "un hébergement que l'éditeur ne sait pas relire reste en lecture : 422 accommodation_info_not_editable" do
     rec = seance!("Jour 1", Time.zone.local(2027, 3, 15, 9, 0))
     rec.recordable.update!(accommodation_info: "<p>Avant</p>")

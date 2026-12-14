@@ -7,14 +7,21 @@
 #     est remplacé par un jeton opaque `<bloc-garde cle="bloc:…" genre="video">`.
 #     L'éditeur ne reçoit donc JAMAIS un `<iframe>` ou un `<video>` : seulement de
 #     quoi afficher une étiquette ;
-#   · au retour (`restituer`), le jeton est remplacé par le nœud d'origine, relu dans
-#     le corps DÉJÀ stocké. La clé est l'empreinte du bloc stocké : un jeton inconnu,
-#     falsifié ou venu d'un autre enregistrement ne retrouve rien et disparaît. Un
-#     bloc refusé brut, envoyé par le client, est retiré. Chaque exemplaire stocké ne
-#     revient qu'autant de fois qu'il y est (un jeton collé deux fois ne le duplique pas).
+#   · au retour, le jeton est remplacé par le nœud d'origine, relu dans le corps DÉJÀ
+#     stocké. La clé est l'empreinte du bloc stocké : un jeton inconnu, falsifié ou venu
+#     d'un autre enregistrement ne retrouve rien et disparaît.
 #
-# La personne peut donc retirer ou déplacer un bloc gardé, jamais le modifier ni en
-# créer : le serveur n'accepte jamais de balise refusée venue du client.
+# Un bloc refusé BRUT (balise `<iframe>` telle quelle) revient de deux sortes de clients.
+# L'écran React ne l'envoie jamais (il ne reçoit que des jetons) : pour lui, un brut est
+# une injection, retirée. Un client à jeton Bearer (agent MCP, script) lit le corps BRUT
+# par `GET /recordings/{id}`, corrige une faute et le renvoie : son iframe stockée doit
+# survivre. La règle est donc la même pour les deux formes : un bloc brut (sa clé, calculée
+# sur sa sérialisation HTML5) n'est gardé que s'il est dans l'inventaire du corps stocké,
+# et un bloc brut ou un jeton ne consomme qu'un exemplaire du MÊME compteur. Brut + jeton
+# du même bloc ne donnent donc qu'un exemplaire, et rien de neuf ne s'invente.
+#
+# La personne peut retirer ou déplacer un bloc gardé, jamais le modifier ni en créer : le
+# serveur n'accepte jamais de balise refusée qui n'est pas déjà dans le corps stocké.
 module BlocsGardes
   TAG = "bloc-garde".freeze
   GENRES = {
@@ -54,21 +61,38 @@ module BlocsGardes
     fragment
   end
 
-  # Le retour du client, en deux temps. D'abord `retirer_bruts` : tout bloc refusé
-  # encore là vient du client, jamais du corps stocké (le nœud d'origine ne revient que
-  # par un jeton).
-  def self.retirer_bruts(fragment)
-    exterieurs(fragment).each(&:remove)
+  # La réserve des exemplaires que le retour du client peut reprendre : une copie de
+  # l'inventaire, que `retirer_bruts` puis `restituer` entament à tour de rôle.
+  def self.reserve(blocs) = (blocs || {}).transform_values(&:dup)
+
+  # L'union de plusieurs inventaires (une série et son occurrence : même famille) : pour
+  # chaque clé, le plus grand nombre d'exemplaires d'UN des corps, jamais la somme (la
+  # somme laisserait dupliquer un bloc que les deux portent).
+  def self.reunir(*inventaires)
+    inventaires.compact.each_with_object({}) do |inventaire, tous|
+      inventaire.each { |cle, htmls| tous[cle] = htmls if htmls.size > (tous[cle]&.size || 0) }
+    end
+  end
+
+  # Premier temps du retour : tout bloc refusé encore là est BRUT. Il n'est gardé que si
+  # son empreinte est dans la réserve (il est alors un exemplaire du corps stocké, remis
+  # tel que stocké, et la réserve en perd un) ; sinon il vient d'ailleurs et part. Les
+  # blocs d'un autre espace de noms (`<svg><iframe>`, `<math>`) sont vus par `css` comme
+  # les autres.
+  def self.retirer_bruts(fragment, reserve = {})
+    exterieurs(fragment).each do |noeud|
+      html = reserve[cle_de(noeud.to_html)]&.shift
+      html ? noeud.replace(Nokogiri::HTML5.fragment(html)) : noeud.remove
+    end
     fragment
   end
 
-  # Puis `restituer`, une fois les pièces jointes triées : les jetons reconnus reprennent
-  # leur nœud d'origine, les autres (inconnu, falsifié, d'un autre enregistrement) sont
-  # retirés. `blocs` : `inventaire` du corps stocké.
-  def self.restituer(fragment, blocs)
-    reste = (blocs || {}).transform_values(&:dup)
+  # Second temps, une fois les pièces jointes triées : les jetons reconnus reprennent
+  # leur nœud d'origine, les autres (inconnu, falsifié, d'un autre enregistrement, ou dont
+  # l'exemplaire a déjà servi) sont retirés. `reserve` : la même que `retirer_bruts`.
+  def self.restituer(fragment, reserve)
     fragment.css(TAG).each do |jeton|
-      html = reste[jeton["cle"].to_s]&.shift
+      html = reserve[jeton["cle"].to_s]&.shift
       html ? jeton.replace(Nokogiri::HTML5.fragment(html)) : jeton.remove
     end
     fragment

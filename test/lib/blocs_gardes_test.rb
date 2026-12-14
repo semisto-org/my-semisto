@@ -138,6 +138,86 @@ class BlocsGardesTest < ActiveSupport::TestCase
     assert_equal 2, balises_refusees(retour(renvoye, stocke)).size
   end
 
+  test "client à jeton Bearer : le corps brut relu puis renvoyé corrigé garde la vidéo, une seule fois" do
+    stocke = riche("<p>Avant</p>#{VIDEO}<p>Fin</p>")
+
+    resultat = retour(stocke.body.to_html.sub("Avant", "Après"), stocke)
+
+    assert_equal [ VIDEO ], balises_refusees(resultat).map(&:to_html)
+    assert_includes resultat, "Après"
+  end
+
+  test "un bloc brut ET le jeton du même bloc ne donnent qu'un exemplaire (même compteur)" do
+    stocke = riche("<p>Avant</p>#{VIDEO}")
+    jeton = jetons(source(stocke)).first.to_html
+
+    assert_equal 1, balises_refusees(retour("<p>Avant</p>#{VIDEO}#{jeton}", stocke)).size
+    assert_equal 1, balises_refusees(retour("<p>Avant</p>#{jeton}#{VIDEO}", stocke)).size
+    assert_equal 1, balises_refusees(retour("<p>Avant</p>#{VIDEO}#{VIDEO}", stocke)).size, "un brut collé deux fois non plus"
+  end
+
+  test "deux blocs identiques stockés se gardent tous les deux en brut, pas un de plus" do
+    stocke = riche("#{VIDEO}<p>x</p>#{VIDEO}")
+
+    assert_equal 2, balises_refusees(retour(stocke.body.to_html, stocke)).size
+    assert_equal 2, balises_refusees(retour(stocke.body.to_html + VIDEO, stocke)).size
+  end
+
+  test "un bloc brut qui n'est pas dans le corps stocké est retiré, même d'une autre sorte" do
+    stocke = riche("<p>Avant</p>#{VIDEO}")
+    autre = %(<iframe src="https://exemple.org/autre"></iframe>)
+
+    resultat = retour("<p>Avant</p>#{VIDEO}#{autre}", stocke)
+
+    assert_equal [ VIDEO ], balises_refusees(resultat).map(&:to_html)
+  end
+
+  test "un bloc brut d'un AUTRE enregistrement reste retiré" do
+    ailleurs = riche("<p>Ailleurs</p>#{CADRE}")
+    ici = riche("<p>Ici</p>#{VIDEO}")
+
+    resultat = retour(ailleurs.body.to_html.sub("Ailleurs", "Ici"), ici)
+
+    assert_empty balises_refusees(resultat)
+  end
+
+  test "un bloc brut dans un bloc dépliable stocké revient avec lui, jamais un bloc intérieur isolé" do
+    stocke = riche("<p>x</p>#{DEPLIABLE}")
+
+    resultat = retour(stocke.body.to_html, stocke)
+    assert_equal [ DEPLIABLE ], balises_refusees(resultat).map(&:to_html)
+
+    seul = retour(%(<p>x</p><details><summary>Autre</summary></details>), stocke)
+    assert_empty balises_refusees(seul)
+  end
+
+  test "la clé d'un bloc brut relu par le client égale celle du stockage (sérialisation HTML5)" do
+    brut = %(<p>x</p><IFRAME SRC="https://exemple.org/c?a=1&amp;b=2" allowfullscreen></IFRAME>)
+    stocke = riche(brut)
+
+    assert_equal 1, balises_refusees(retour(stocke.body.to_html, stocke)).size
+    assert_equal 1, balises_refusees(retour(ActionText::Content.new(stocke.body.to_html).to_html, stocke)).size
+  end
+
+  test "svg et math : un iframe d'un autre espace de noms est retiré, ou gardé s'il est stocké" do
+    [ %(<svg><iframe src="https://exemple.org/s"></iframe></svg>), %(<math><iframe src="https://exemple.org/m"></iframe></math>),
+      %(<svg><video src="https://exemple.org/v"></video></svg>) ].each do |piege|
+      assert_equal 1, balises_refusees(piege).size, "css() voit l'élément refusé dans #{piege}"
+
+      vide = riche("<p>x</p>")
+      resultat = retour("<p>x</p>#{piege}", vide)
+      assert_empty balises_refusees(resultat), "retiré : #{piege}"
+
+      stocke = riche("<p>x</p>#{piege}")
+      assert_equal 1, balises_refusees(retour(stocke.body.to_html, stocke)).size, "gardé quand il est stocké : #{piege}"
+      # Côté écran, l'assainisseur écarte `svg` et `math` (balises inconnues de l'éditeur) avec le
+      # jeton qu'ils portent : l'éditeur ne reçoit jamais la balise refusée, et ce qu'il renvoie
+      # n'en porte aucune.
+      assert_empty balises_refusees(source(stocke)), "l'éditeur ne reçoit pas : #{piege}"
+      assert_empty balises_refusees(retour(source(stocke), stocke)), "rien ne s'invente au retour : #{piege}"
+    end
+  end
+
   test "un jeton aux attributs en trop ne porte rien d'autre que le nœud stocké" do
     stocke = riche("<p>x</p>#{VIDEO}")
     cle = jetons(source(stocke)).first["cle"]
