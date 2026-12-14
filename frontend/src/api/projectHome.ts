@@ -74,9 +74,11 @@ export type AccueilDuProjet = {
   membres: { id: number; name: string }[];
 };
 
+export const projectHomeKey = (id: number) => ["project-home", id] as const;
+
 export function useAccueilDuProjet(id: number) {
   return useQuery<AccueilDuProjet>({
-    queryKey: ["project-home", id],
+    queryKey: projectHomeKey(id),
     queryFn: ({ signal }) => api<{ project_home: AccueilDuProjet }>(`/my/projects/${id}/home`, { signal }).then((r) => r.project_home),
     enabled: Number.isInteger(id) && id > 0,
   });
