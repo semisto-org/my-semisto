@@ -13,13 +13,14 @@ class SchedulesController < ApplicationController
   # La totale, la recherche, un favori) arrivent donc au bon endroit sans
   # qu'aucun n'ait à changer. La garde d'accès reste celle du recording. Le
   # jour visé (`start`, posé après la création ou l'édition d'un événement)
-  # devient le mois affiché.
+  # devient la semaine affichée (la vue par défaut de l'Agenda React, #381).
   def show
     schedule = visible_recording!("Schedule", params[:id])
-    month = (Date.parse(params[:start].to_s) rescue nil)&.strftime("%Y-%m")
+    start = (Date.parse(params[:start].to_s) rescue nil)
+    month = start&.strftime("%Y-%m")
     # Le calendrier du hub est l'Agenda React, filtré sur CE projet (celui du recording que la garde vient de
-    # lire, jamais celui de la requête) et sur le mois visé. `?ancienne=1` et la prise d'identité gardent la v1.
-    return if redirige_ecran_du_hub_vers_react(id: schedule.id, vue: "mois", date: (month && "#{month}-01"), projets: schedule.bucket_id)
+    # lire, jamais celui de la requête) et sur la semaine du jour visé. `?ancienne=1` et la prise d'identité gardent la v1.
+    return if redirige_ecran_du_hub_vers_react(id: schedule.id, date: start&.iso8601, projets: schedule.bucket_id)
 
     redirect_to calendar_path({ project_ids: [ schedule.bucket_id ], month: month, ancienne: params[:ancienne].presence }.compact)
   end

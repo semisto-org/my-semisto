@@ -266,7 +266,9 @@ class CalendarController < ApplicationController
     ids = [ 0 ] if params[:project_ids].present? && ids.empty?
     mois = params[:month].present? ? parse_month(params[:month]) : nil
     redirige_ecran_du_hub_vers_react(
-      vue: (calendar_view == "agenda" ? "semaine" : "mois"), # la grille du mois ; la liste « Agenda » est la semaine (le mois est le défaut de l'Agenda React, v1 #769)
+      # La semaine est le défaut de l'Agenda React (#381) : le mois ne s'écrit que si la page v1 le demandait, par sa
+      # grille choisie (`view=calendar`) ou par un mois visé sans vue choisie (un lien `calendar_path(month:)`).
+      vue: (params[:view] == "calendar" || (params[:view].blank? && mois) ? "mois" : nil),
       date: mois&.iso8601,
       scope: (params[:scope] == "mine" ? "moi" : nil),
       personne: filtered_person_id,

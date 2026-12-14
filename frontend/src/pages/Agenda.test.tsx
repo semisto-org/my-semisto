@@ -427,6 +427,9 @@ describe("Agenda", () => {
     fireEvent.click(screen.getByRole("button", { name: "Mois" }));
     expect(await screen.findByRole("heading", { level: 2, name: "Décembre 2026" })).toBeInTheDocument();
     expect(router.state.location.search).toContain("vue=mois");
+    expect(screen.getByRole("button", { name: "Mois" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("button", { name: "Semaine" })).toHaveAttribute("aria-pressed", "false");
+    expect(urls.some((u) => u.includes("debut=2026-11-30&fin=2027-01-03"))).toBe(true);
     fireEvent.click(screen.getByRole("button", { name: "Semaine" }));
     expect(await screen.findByRole("heading", { level: 2, name: "14 au 20 décembre 2026" })).toBeInTheDocument();
     expect(router.state.location.search).not.toContain("vue=");

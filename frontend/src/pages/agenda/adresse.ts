@@ -29,7 +29,7 @@ export function lireAdresse(p: URLSearchParams): EtatAdresse {
     .split(",")
     .filter((k) => /^[a-z0-9-]{1,40}$/.test(k));
   return {
-    // La semaine est la vue par défaut (choix de Michael, #381, la maquette v2) ; le mois se choisit (`vue=mois`).
+    // La semaine est la vue par défaut (décision du 14/12, #381, comme la maquette v2) ; le mois se choisit (`vue=mois`).
     vue: p.get("vue") === "mois" ? "mois" : "semaine",
     date,
     filtres: {
