@@ -1,50 +1,9 @@
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useRef, useState } from "react";
 import type { Agenda as AgendaData, FiltresAgenda, FiltresChoix, ProjetFiltre } from "../../api/agenda";
-import { ListeCherchable } from "../../ui/ListeCherchable";
 import { Dialogue } from "../academy/carnet/Dialogue";
 
 const bouton =
   "inline-flex min-h-11 items-center justify-center rounded-full px-3 text-secondaire font-bold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-prune md:min-h-10";
-
-// « Voir l'agenda de… » : une liste avec recherche (les gens de mes hubs). Choisir quelqu'un remplace
-// « Ce qui me concerne ».
-export function ChoixDePersonne({ choix, valeur, surChoix }: { choix: FiltresChoix | undefined; valeur: string | null; surChoix: (id: string | null) => void }) {
-  const options = [{ valeur: "", libelle: "Voir l'agenda de…" }, ...(choix?.personnes ?? []).map((p) => ({ valeur: String(p.id), libelle: p.name }))];
-  return (
-    <div className="w-60 max-w-full" data-testid="agenda-personne">
-      <ListeCherchable etiquette="Voir l'agenda de" options={options} valeur={valeur ?? ""} onChoisir={(v) => surChoix(v || null)} />
-    </div>
-  );
-}
-
-// Le filtre texte : le titre contient. On valide à l'Entrée ou au bouton, comme en v1.
-export function FiltreTexte({ valeur, surChoix }: { valeur: string | null; surChoix: (q: string | null) => void }) {
-  // Le champ garde son nœud (donc le focus) à la validation ; il ne se resynchronise que si l'adresse change
-  // d'ailleurs (« Tout afficher », retour arrière).
-  const [texte, setTexte] = useState(valeur ?? "");
-  useEffect(() => setTexte(valeur ?? ""), [valeur]);
-  const envoyer = (e: FormEvent) => {
-    e.preventDefault();
-    surChoix(texte.trim() || null);
-  };
-  return (
-    <form role="search" aria-label="Filtrer l'agenda" onSubmit={envoyer} className="flex items-center gap-1">
-      <input
-        type="search"
-        name="q"
-        value={texte}
-        onChange={(e) => setTexte(e.target.value)}
-        maxLength={100}
-        aria-label="Filtrer par titre"
-        placeholder="Filtrer…"
-        className="min-h-11 w-40 rounded-champ border border-filet-champ bg-surface px-3 text-corps focus-visible:outline-2 focus-visible:outline-prune md:min-h-10"
-      />
-      <button type="submit" className={`${bouton} border border-filet-champ bg-surface text-encre-douce`}>
-        Filtrer
-      </button>
-    </form>
-  );
-}
 
 // Les projets d'un filtre qu'on connaît : un identifiant inconnu (la sentinelle `projets=0` d'un filtre qui ne
 // retient rien) ne compte pas.

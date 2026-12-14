@@ -18,22 +18,21 @@ import {
   premierDuMois,
 } from "../lib/dates";
 import { ouvrirRecording } from "../lib/v1";
-import { phraseDeSaison } from "../lib/saisons";
 import { useAnnouncer } from "../lib/announce";
 import { AVenir } from "./agenda/AVenir";
 import { lireAdresse } from "./agenda/adresse";
 import { GrilleSemaine } from "./agenda/GrilleSemaine";
 import { FournisseurPanneau, PanneauEvenement, useClicPanneau } from "./agenda/PanneauEvenement";
 import { messageSemaineVide, semaineVide } from "./agenda/vide";
-import { ChoixDePersonne, ChoixDeProjets, FiltreTexte, projetsConnus } from "./agenda/Filtres";
+import { ChoixDeProjets, projetsConnus } from "./agenda/Filtres";
 import { useFocusALArrivee } from "./projet/annonceDArrivee";
 import "../styles/espace-membre.css";
 
 // L'Agenda v2, d'après la maquette : tous les hubs réunis, deux vues (semaine
 // et mois), « Tout le collectif » (le défaut) ou « Ce qui me concerne », les
 // congés scolaires et les anniversaires. Il porte tout ce que le calendrier v1
-// savait faire : la couche des tâches datées, « Voir l'agenda de… » (une
-// personne), le filtre texte, les projets et les favoris, les pastilles de pôle
+// savait faire, sauf « Voir l'agenda de… » et le filtre texte (retirés à la
+// demande) : la couche des tâches datées, les projets et les favoris, les pastilles de pôle
 // avec leur compteur, le bandeau « Vue filtrée », « À venir » avec l'abonnement
 // iCal, l'événement en cours mis en avant, « + Ajouter » sur chaque jour, et la
 // phrase de saison (« Carnet de saison »). Les pôles et les hubs se
@@ -161,8 +160,6 @@ export function Agenda() {
 
   const choisirProjets = (projets: number[], favoris: boolean) => changer({ projets: projets.length > 0 ? projets.join(",") : null, favoris: favoris ? "1" : null });
 
-  // « Carnet de saison » : la saison du mois ou de la semaine affichés ; la période en cours lit le jour même.
-  const refSaison = aujourdhui >= debutCompte && aujourdhui <= finCompte ? aujourdhui : vue === "mois" ? ajouterJours(premierDuMois(ancre), 14) : ajouterJours(debut, 3);
   const couleurDe = (cle: string) => donnees?.poles.find((p) => p.key === cle)?.color ?? "#5b5781";
 
   // 1068 px: the content width of the mockups (their 1180 px page minus 56 px on each side).
@@ -170,8 +167,9 @@ export function Agenda() {
     <FournisseurPanneau value={ouvrirPanneau}>
       <div className="flex max-w-[1068px] flex-col gap-5 pb-10">
         <header className="flex flex-wrap items-end justify-between gap-4">
-          <h1 ref={h1} tabIndex={-1} className="m-0 text-[clamp(2rem,6vw,2.75rem)] font-black leading-[1.08] tracking-[-.02em] text-encre focus:outline-none">
-            Agenda
+          {/* Le titre est la période affichée ; « Agenda » reste le nom de la page (onglet, menu). */}
+          <h1 ref={h1} tabIndex={-1} aria-live="polite" className="m-0 text-[clamp(2rem,6vw,2.75rem)] font-black leading-[1.08] tracking-[-.02em] text-encre focus:outline-none">
+            {vue === "semaine" ? plage(debut, fin) : moisAnnee(ancre)}
           </h1>
           <div className="flex flex-wrap items-center gap-2">
             <Link to="/meetings" className={`${boutonBlanc} no-underline`}>
@@ -185,9 +183,6 @@ export function Agenda() {
 
         <div className="flex flex-col gap-1">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <h2 className="m-0 text-h2 font-black text-encre" aria-live="polite">
-              {vue === "semaine" ? plage(debut, fin) : moisAnnee(ancre)}
-            </h2>
             <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2">
               <Bascule
                 nom="Vue"
@@ -222,10 +217,6 @@ export function Agenda() {
               </div>
             </div>
           </div>
-          <p className="m-0 flex items-center gap-1.5 text-sm text-texte-discret" data-testid="agenda-saison">
-            <span aria-hidden="true" className="text-point-miel">❦</span>
-            {phraseDeSaison(refSaison)}
-          </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Filtres de l'agenda">
@@ -249,8 +240,6 @@ export function Agenda() {
               basculerHub={(id) => setHubsEteints((s) => bascule(s, id))}
             />
           )}
-          <ChoixDePersonne choix={choix.data} valeur={filtres.personne} surChoix={(id) => changer({ personne: id, scope: null })} />
-          <FiltreTexte valeur={filtres.q} surChoix={(q) => changer({ q })} />
           <ChoixDeProjets choix={choix.data} donnees={donnees} filtres={filtres} plusieursHubs={plusieursHubs} nomDuHub={nomDuHub} surChoix={choisirProjets} />
         </div>
         <p role="status" className="sr-only">
@@ -381,7 +370,6 @@ function Legende({
       )}
       {donnees.poles.length > 0 && (
         <div role="group" aria-label="Pôles affichés" className="flex flex-wrap items-center gap-2" data-testid="agenda-poles">
-          <span className="text-pastille font-bold uppercase tracking-[.12em] text-texte-discret">Pôles</span>
           {donnees.poles.map((p) => {
             const n = compteurs.get(p.key) ?? 0;
             return (

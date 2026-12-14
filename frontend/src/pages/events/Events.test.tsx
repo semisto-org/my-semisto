@@ -202,7 +202,7 @@ describe("Ajouter l'événement", () => {
     expect(router.state.location.search).toBe("?date=2026-12-10");
     expect(await screen.findByText("Événement ajouté.")).toBeInTheDocument();
     // The clicked button is gone: the Agenda's heading takes the focus, not BODY.
-    await attendreFocus("heading", { level: 1, name: "Agenda" });
+    await attendreFocus("heading", { level: 1, name: "7 au 13 décembre 2026" });
   });
 
   it("refuses an empty title, says why and puts the focus on the field", async () => {
