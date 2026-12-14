@@ -16,7 +16,7 @@ import { FilDeJours, recoller } from "./projet/filActivite";
 // membre n'y passe jamais, ni dans le fil ni dans les choix du filtre).
 
 const champ =
-  "min-h-11 w-full rounded-lg border border-loam-900/20 bg-white px-3 text-[15px] focus-visible:outline-2 focus-visible:outline-brand-600";
+  "min-h-11 w-full rounded-lg border border-filet-champ bg-white px-3 text-[15px] focus-visible:outline-2 focus-visible:outline-prune";
 
 export function ActiviteDuHub() {
   const [params, setParams] = useSearchParams();
@@ -105,16 +105,16 @@ export function ActiviteDuHub() {
           Activité
         </h1>
         <p className="m-0">
-          <Link to={lienEssentiel} className="inline-flex min-h-11 items-center text-[15px] font-bold text-brand-700 underline focus-visible:outline-2 focus-visible:outline-brand-600">
+          <Link to={lienEssentiel} className="inline-flex min-h-11 items-center text-[15px] font-bold text-prune underline focus-visible:outline-2 focus-visible:outline-prune">
             <span aria-hidden="true">←</span>&nbsp;L'essentiel
           </Link>
         </p>
-        <p className="m-0 text-sm text-loam-600">Tout ce qui bouge dans les projets du hub que tu peux lire, jour par jour.</p>
+        <p className="m-0 text-sm text-texte-discret">Tout ce qui bouge dans les projets du hub que tu peux lire, jour par jour.</p>
         <form role="search" aria-label="Filtrer l'activité" onSubmit={(e) => e.preventDefault()} className="flex flex-wrap items-end gap-3">
           <div className="flex min-w-52 flex-1 flex-col gap-1 sm:max-w-xs">
             <ListeCherchable
               etiquette="Projet"
-              etiquetteVisible="text-sm font-bold text-loam-700"
+              etiquetteVisible="text-sm font-bold text-encre-douce"
               options={choix.current.projets}
               valeur={projet}
               onChoisir={(v) => regler("project_id", v || null)}
@@ -124,7 +124,7 @@ export function ActiviteDuHub() {
           <div className="flex min-w-52 flex-1 flex-col gap-1 sm:max-w-xs">
             <ListeCherchable
               etiquette="Personne"
-              etiquetteVisible="text-sm font-bold text-loam-700"
+              etiquetteVisible="text-sm font-bold text-encre-douce"
               options={choix.current.personnes}
               valeur={personne}
               onChoisir={(v) => regler("person_id", v || null)}
@@ -132,7 +132,7 @@ export function ActiviteDuHub() {
             />
           </div>
           <div className="flex min-w-52 flex-1 flex-col gap-1 sm:max-w-xs">
-            <label htmlFor="activite-texte" className="text-sm font-bold text-loam-700">
+            <label htmlFor="activite-texte" className="text-sm font-bold text-encre-douce">
               Filtrer…
             </label>
             <input
@@ -149,13 +149,13 @@ export function ActiviteDuHub() {
             <button
               type="button"
               onClick={effacer}
-              className="inline-flex min-h-11 items-center rounded-lg px-3 text-[15px] font-bold text-brand-700 underline focus-visible:outline-2 focus-visible:outline-brand-600"
+              className="inline-flex min-h-11 items-center rounded-lg px-3 text-[15px] font-bold text-prune underline focus-visible:outline-2 focus-visible:outline-prune"
             >
               Effacer les filtres
             </button>
           )}
         </form>
-        <p id="activite-texte-aide" className="m-0 text-xs text-loam-500">
+        <p id="activite-texte-aide" className="m-0 text-xs text-texte-discret">
           Le filtre cherche dans les titres, les noms de projet et les personnes, pas dans le corps des messages (pour cela, la recherche).
         </p>
       </header>
@@ -163,7 +163,7 @@ export function ActiviteDuHub() {
       {echecInitial(requete) && !premiere ? (
         <Echec quoi="l'activité" requete={requete} testId="activite-echec" />
       ) : requete.isPending ? (
-        <p role="status" className="text-loam-500">
+        <p role="status" className="text-texte-discret">
           Chargement de l'activité…
         </p>
       ) : (

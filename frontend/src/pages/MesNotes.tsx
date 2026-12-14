@@ -97,7 +97,7 @@ export function MesNotes() {
   if (query.isPending) {
     return (
       <Page>
-        <p role="status" className="m-0 text-loam-600">
+        <p role="status" className="m-0 text-texte-discret">
           Chargement…
         </p>
       </Page>
@@ -108,7 +108,7 @@ export function MesNotes() {
       <Page>
         <div role="alert" className="flex flex-wrap items-center gap-3">
           <p className="m-0">Impossible de charger tes notes.</p>
-          <button type="button" onClick={() => void query.refetch()} className={`${bouton} bg-brand-600 text-white`}>
+          <button type="button" onClick={() => void query.refetch()} className={`${bouton} bg-encre text-white`}>
             Réessayer
           </button>
         </div>
@@ -216,7 +216,7 @@ export function MesNotes() {
                   onClick={() => open(t.id)}
                   onKeyDown={(e) => onTabKey(e, i)}
                   className={`min-h-11 max-w-full truncate rounded-xl px-4 text-[15px] ${focus} ${
-                    selected ? "bg-white font-bold text-loam-900 shadow-sm ring-1 ring-loam-900/10" : "text-loam-700 hover:bg-loam-900/5"
+                    selected ? "bg-white font-bold text-encre shadow-sm ring-1 ring-encre/10" : "text-encre-douce hover:bg-survol-liste"
                   }`}
                 >
                   {t.title}
@@ -228,7 +228,7 @@ export function MesNotes() {
             type="button"
             onClick={addTab}
             aria-disabled={add.isPending || undefined}
-            className={`${bouton} border border-loam-900/15 bg-white text-loam-800 aria-disabled:opacity-60`}
+            className={`${bouton} border border-encre/14 bg-white text-encre aria-disabled:opacity-60`}
           >
             <span aria-hidden="true" className="mr-1.5">+</span>Nouvel onglet
           </button>
@@ -290,7 +290,7 @@ export function MesNotes() {
                   type="button"
                   aria-expanded={confirming}
                   onClick={() => setConfirming(true)}
-                  className={`${actionClass} text-brand-800`}
+                  className={`${actionClass} text-encre`}
                 >
                   Supprimer
                 </button>
@@ -314,7 +314,7 @@ export function MesNotes() {
           />
         )}
         {failure && (
-          <p key={failureKey} role="alert" className="m-0 font-bold text-brand-800" data-testid="notes-failure">
+          <p key={failureKey} role="alert" className="m-0 font-bold text-encre" data-testid="notes-failure">
             {failure}
           </p>
         )}
@@ -334,7 +334,7 @@ export function MesNotes() {
   );
 }
 
-const actionClass = `${bouton} border border-loam-900/15 bg-white text-loam-800 aria-disabled:opacity-50`;
+const actionClass = `${bouton} border border-encre/14 bg-white text-encre aria-disabled:opacity-50`;
 
 // Arrivé par un lien, le focus ne reste pas sur BODY : le H1 le prend (une
 // fois, la page garde le même cadre du chargement au contenu).
@@ -379,7 +379,7 @@ function RenameForm({
   return (
     <form noValidate onSubmit={submit} className="flex flex-wrap items-end gap-2" data-testid="note-rename">
       <div className="flex min-w-0 flex-1 basis-56 flex-col gap-1">
-        <label htmlFor="note-tab-title" className="text-sm font-bold text-loam-800">
+        <label htmlFor="note-tab-title" className="text-sm font-bold text-encre">
           Nom de l'onglet
         </label>
         <input
@@ -397,17 +397,17 @@ function RenameForm({
           }}
           aria-invalid={refusal ? true : undefined}
           aria-describedby={refusal ? "note-tab-title-error" : undefined}
-          className={`min-h-11 w-full rounded-xl border border-loam-900/20 bg-white px-3 text-[15px] text-loam-900 ${focus}`}
+          className={`min-h-11 w-full rounded-xl border border-filet-champ bg-white px-3 text-[15px] text-encre ${focus}`}
         />
       </div>
-      <button type="submit" aria-disabled={pending || undefined} className={`${bouton} bg-brand-600 text-white aria-disabled:opacity-60`}>
+      <button type="submit" aria-disabled={pending || undefined} className={`${bouton} bg-encre text-white aria-disabled:opacity-60`}>
         Enregistrer
       </button>
       <button type="button" onClick={onCancel} className={actionClass}>
         Annuler
       </button>
       {refusal && (
-        <p key={refusalKey} id="note-tab-title-error" role="alert" className="m-0 basis-full text-sm font-bold text-brand-700">
+        <p key={refusalKey} id="note-tab-title-error" role="alert" className="m-0 basis-full text-sm font-bold text-alerte">
           {refusal}
         </p>
       )}
@@ -432,7 +432,7 @@ export function withCheckMarks(html: string): string {
 function ReadOnlyPad({ tab }: { tab: NoteTab }) {
   return (
     <div className="flex min-w-0 flex-col gap-3 p-4" data-testid="notes-readonly">
-      <p className="m-0 rounded-lg bg-loam-50 px-3 py-2 text-sm text-loam-800" id={`note-${tab.id}-why`}>
+      <p className="m-0 rounded-lg bg-fond-vide px-3 py-2 text-sm text-encre" id={`note-${tab.id}-why`}>
         Cette note contient une mise en forme que l'éditeur ne sait pas encore garder (alignement, langage d'un bloc de code, style
         propre) : tu la lis ici et elle reste telle quelle. Les cases à cocher, pièces jointes, tableaux, surlignage et exposants se
         modifient ici.
@@ -510,7 +510,7 @@ function Pad({ tab, discarded }: { tab: NoteTab; discarded: MutableRefObject<num
         }}
       />
       {error && (
-        <p key={errorKey} id="note-save-error" role="alert" className="m-0 border-t border-brand-200 bg-brand-50 px-4 py-2 text-sm text-brand-800" data-testid="notes-save-error">
+        <p key={errorKey} id="note-save-error" role="alert" className="m-0 border-t border-prune/20 bg-tuile-lavande px-4 py-2 text-sm text-encre" data-testid="notes-save-error">
           {error}
         </p>
       )}

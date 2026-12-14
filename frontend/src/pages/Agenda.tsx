@@ -496,7 +496,7 @@ function LienEvenement({ e, children, className }: { e: Evenement; children: Rea
 // Une tâche datée garde son registre propre (feuille et coche) : ce n'est pas un rendez-vous.
 function LigneTache({ t, hub }: { t: TacheDatee; hub: string | null }) {
   return (
-    <li className="flex items-center gap-3 border-t border-encre/10 bg-feuille-50 px-2 py-2 first:border-t-0" data-testid="agenda-tache">
+    <li className="flex items-center gap-3 border-t border-encre/10 bg-tuile-pousse px-2 py-2 first:border-t-0" data-testid="agenda-tache">
       <span aria-hidden="true" className="w-24 flex-none pl-1 text-ton-succes">
         ✓
       </span>
@@ -505,7 +505,7 @@ function LigneTache({ t, hub }: { t: TacheDatee; hub: string | null }) {
         {t.title}
       </a>
       <span className="flex-none truncate text-xs text-texte-discret">{t.project}</span>
-      {hub && <span className="flex-none rounded-full bg-tuile-lavande px-2 py-px text-xs font-bold text-texte-discret">{hub}</span>}
+      {hub && <span className="flex-none rounded-full bg-encre/7 px-2 py-px text-xs font-bold text-encre-douce">{hub}</span>}
     </li>
   );
 }
@@ -514,7 +514,7 @@ function LigneEvenement({ e, jour, couleur, pole, hub }: { e: Evenement; jour: s
   // L'événement EN COURS ressort : fond feuille, anneau, mention (jamais la couleur seule).
   const enCours = e.en_cours && !e.cancelled;
   return (
-    <li className={`flex items-start gap-3 border-t border-encre/10 py-2.5 first:border-t-0 ${enCours ? "rounded-lg bg-feuille-50 px-2 ring-1 ring-vert-action" : ""}`} data-ongoing={enCours ? "true" : undefined}>
+    <li className={`flex items-start gap-3 border-t border-encre/10 py-2.5 first:border-t-0 ${enCours ? "rounded-lg bg-tuile-pousse px-2 ring-1 ring-vert-action" : ""}`} data-ongoing={enCours ? "true" : undefined}>
       <span className="w-24 flex-none pt-0.5 text-sm font-bold text-texte-discret tabular-nums">{horaire(e, jour)}</span>
       <span aria-hidden="true" className="mt-1.5 h-2.5 w-2.5 flex-none rounded-full" style={{ background: couleur }} />
       <div className="min-w-0 flex-1">
@@ -529,7 +529,7 @@ function LigneEvenement({ e, jour, couleur, pole, hub }: { e: Evenement; jour: s
           {e.organizers.length > 0 && <span className="min-w-0 truncate">{`organisé par ${e.organizers.join(", ")}`}</span>}
           {e.participants > 0 && <span className="flex-none">{e.participants === 1 ? "1 participant" : `${e.participants} participants`}</span>}
           <span className="sr-only">{`Pôle ${pole}.`}</span>
-          {hub && <span className="flex-none rounded-full bg-tuile-lavande px-2 py-px text-xs font-bold text-texte-discret">{hub}</span>}
+          {hub && <span className="flex-none rounded-full bg-encre/7 px-2 py-px text-xs font-bold text-encre-douce">{hub}</span>}
           {enCours && <span className="flex-none rounded-full bg-vert-action px-2 py-px text-xs font-bold text-white">En cours</span>}
           {e.cancelled && <span aria-hidden="true" className="flex-none rounded-full bg-tuile-rose px-2 py-px text-xs font-bold text-alerte">Annulé</span>}
           {e.archived && <span className="flex-none rounded-full bg-tuile-lavande px-2 py-px text-xs font-bold text-encre-douce">Projet archivé</span>}
@@ -659,7 +659,7 @@ function Mois({ ancre, jours, donnees, evenements, taches, aujourdhui, nomDuHub 
                           </span>
                         </span>
                       ) : (
-                        <span key={l.cle} className="truncate rounded px-1 text-xs bg-feuille-50 text-ton-succes">
+                        <span key={l.cle} className="truncate rounded px-1 text-xs bg-tuile-pousse text-ton-succes">
                           ✓ {l.t!.title}
                         </span>
                       ),

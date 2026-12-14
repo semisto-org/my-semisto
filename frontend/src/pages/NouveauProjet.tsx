@@ -11,7 +11,7 @@ import { aide, bouton, carte, champ, etiquette, focus, lienDiscret, useAlerte } 
 // description à la création : elle se renseigne ensuite, comme en v1.
 // Le projet naît dans le hub courant ; je le dis quand j'en ai plusieurs.
 
-const erreurDeChamp = "m-0 text-sm font-bold text-red-700";
+const erreurDeChamp = "m-0 text-sm font-bold text-alerte";
 const RETOUR = "/projets";
 
 const plat = (s: string) => s.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
@@ -38,7 +38,7 @@ export function NouveauProjet() {
   return (
     <div className="flex max-w-[860px] flex-col gap-5 pb-10">
       <nav aria-label="Fil d'Ariane" className="flex flex-wrap items-center gap-x-2 text-sm">
-        <Link to={RETOUR} className={`inline-flex min-h-11 items-center gap-1 font-bold text-brand-700 no-underline hover:underline ${focus}`}>
+        <Link to={RETOUR} className={`inline-flex min-h-11 items-center gap-1 font-bold text-prune no-underline hover:underline ${focus}`}>
           <span aria-hidden="true">←</span>
           Projets
         </Link>
@@ -51,12 +51,12 @@ export function NouveauProjet() {
       ) : requete.isError ? (
         <div role="alert" className="flex flex-wrap items-center gap-3">
           <p className="m-0">Impossible de charger le formulaire.</p>
-          <button type="button" onClick={() => void requete.refetch().finally(() => h1.current?.focus())} className={`${bouton} bg-brand-600 text-white`}>
+          <button type="button" onClick={() => void requete.refetch().finally(() => h1.current?.focus())} className={`${bouton} bg-encre text-white`}>
             Réessayer
           </button>
         </div>
       ) : (
-        <p role="status" className="text-loam-500">
+        <p role="status" className="text-texte-discret">
           Chargement du formulaire…
         </p>
       )}
@@ -73,7 +73,7 @@ function Formulaire({ f, typeDemande, modeleDemande }: { f: FormulaireNouveauPro
   return (
     <>
       {f.plusieurs_hubs && (
-        <p className="m-0 text-loam-700">
+        <p className="m-0 text-encre-douce">
           Le projet sera créé dans le hub <strong className="[overflow-wrap:anywhere]">{f.hub.name}</strong>.
         </p>
       )}
@@ -89,9 +89,9 @@ function Formulaire({ f, typeDemande, modeleDemande }: { f: FormulaireNouveauPro
             ).map(([m, libelle]) => (
               <label
                 key={m}
-                className={`inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-lg border px-3 text-[15px] font-bold has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-brand-600 ${mode === m ? "border-brand-600 bg-brand-50 text-brand-800" : "border-loam-900/15 bg-white text-loam-800"}`}
+                className={`inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-lg border px-3 text-[15px] font-bold has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-prune ${mode === m ? "border-prune bg-tuile-lavande text-encre" : "border-encre/14 bg-white text-encre"}`}
               >
-                <input type="radio" name={`${ids}-mode`} value={m} checked={mode === m} onChange={() => setMode(m)} className="h-5 w-5 accent-brand-600" />
+                <input type="radio" name={`${ids}-mode`} value={m} checked={mode === m} onChange={() => setMode(m)} className="h-5 w-5 accent-prune" />
                 {libelle}
               </label>
             ))}
@@ -202,12 +202,12 @@ function ProjetVierge({ f, typeDemande }: { f: FormulaireNouveauProjet; typeDema
         <p className={aide}>Une formation se crée depuis Academy.</p>
       </div>
 
-      <label className="flex min-h-11 cursor-pointer items-center gap-3 text-[15px] text-loam-800">
+      <label className="flex min-h-11 cursor-pointer items-center gap-3 text-[15px] text-encre">
         <input
           type="checkbox"
           checked={timesheets}
           onChange={(e) => (setTimesheets(e.target.checked), setCaseTouchee(true))}
-          className={`h-5 w-5 flex-none accent-brand-600 ${focus}`}
+          className={`h-5 w-5 flex-none accent-prune ${focus}`}
         />
         Ce projet doit avoir des timesheets
       </label>
@@ -219,13 +219,13 @@ function ProjetVierge({ f, typeDemande }: { f: FormulaireNouveauProjet; typeDema
             {f.outils.map((o) => (
               <label
                 key={o.kind}
-                className="flex min-h-11 cursor-pointer items-center gap-3 rounded-lg border border-loam-900/15 bg-white px-3 text-[15px] text-loam-800 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-brand-600 hover:bg-loam-50"
+                className="flex min-h-11 cursor-pointer items-center gap-3 rounded-lg border border-encre/14 bg-white px-3 text-[15px] text-encre has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-prune hover:bg-survol-liste"
               >
                 <input
                   type="checkbox"
                   checked={outils.includes(o.kind)}
                   onChange={(e) => setOutils((s) => (e.target.checked ? [...s, o.kind] : s.filter((k) => k !== o.kind)))}
-                  className="h-5 w-5 flex-none accent-brand-600"
+                  className="h-5 w-5 flex-none accent-prune"
                 />
                 <span className="min-w-0 [overflow-wrap:anywhere]">{o.label}</span>
               </label>
@@ -236,13 +236,13 @@ function ProjetVierge({ f, typeDemande }: { f: FormulaireNouveauProjet; typeDema
       )}
 
       {alerte && (
-        <p key={nAlerte} role="alert" className="m-0 rounded-lg bg-red-50 p-3 text-sm font-bold text-red-700">
+        <p key={nAlerte} role="alert" className="m-0 rounded-lg bg-tuile-rose p-3 text-sm font-bold text-alerte">
           {alerte}
         </p>
       )}
 
       <div className="flex flex-wrap items-center gap-3">
-        <button type="submit" aria-disabled={occupe || undefined} className={`${bouton} bg-brand-600 text-white aria-disabled:opacity-60`}>
+        <button type="submit" aria-disabled={occupe || undefined} className={`${bouton} bg-encre text-white aria-disabled:opacity-60`}>
           {occupe ? "Création…" : "Créer le projet"}
         </button>
         <Link to={RETOUR} className={lienDiscret}>
@@ -331,13 +331,13 @@ function DepuisUnModele({ f, modeleDemande }: { f: FormulaireNouveauProjet; mode
           {annonce}
         </p>
         {visibles.length === 0 ? (
-          <p className="m-0 text-loam-700">Aucun modèle ne correspond à « {motif} ».</p>
+          <p className="m-0 text-encre-douce">Aucun modèle ne correspond à « {motif} ».</p>
         ) : (
           <ul className="m-0 flex max-h-80 list-none flex-col gap-1 overflow-y-auto p-0.5">
             {visibles.map((x) => (
               <li key={x.id}>
                 <label
-                  className={`flex min-h-11 cursor-pointer items-center gap-3 rounded-lg border px-3 text-[15px] has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-brand-600 ${choisi === x.id ? "border-brand-600 bg-brand-50 font-bold text-brand-800" : "border-loam-900/15 bg-white text-loam-800"}`}
+                  className={`flex min-h-11 cursor-pointer items-center gap-3 rounded-lg border px-3 text-[15px] has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-prune ${choisi === x.id ? "border-prune bg-tuile-lavande font-bold text-encre" : "border-encre/14 bg-white text-encre"}`}
                 >
                   <input
                     type="radio"
@@ -347,7 +347,7 @@ function DepuisUnModele({ f, modeleDemande }: { f: FormulaireNouveauProjet; mode
                     onChange={() => (setChoisi(x.id), setErreurModele(null))}
                     aria-invalid={erreurModele ? true : undefined}
                     aria-describedby={erreurModele ? `${ids}-modele-erreur` : undefined}
-                    className="h-5 w-5 flex-none accent-brand-600"
+                    className="h-5 w-5 flex-none accent-prune"
                   />
                   <span className="min-w-0 [overflow-wrap:anywhere]">{x.name}</span>
                 </label>
@@ -381,13 +381,13 @@ function DepuisUnModele({ f, modeleDemande }: { f: FormulaireNouveauProjet; mode
       </div>
 
       {alerte && (
-        <p key={nAlerte} role="alert" className="m-0 rounded-lg bg-red-50 p-3 text-sm font-bold text-red-700">
+        <p key={nAlerte} role="alert" className="m-0 rounded-lg bg-tuile-rose p-3 text-sm font-bold text-alerte">
           {alerte}
         </p>
       )}
 
       <div className="flex flex-wrap items-center gap-3">
-        <button type="submit" aria-disabled={occupe || undefined} className={`${bouton} bg-brand-600 text-white aria-disabled:opacity-60`}>
+        <button type="submit" aria-disabled={occupe || undefined} className={`${bouton} bg-encre text-white aria-disabled:opacity-60`}>
           {occupe ? "Création…" : "Créer depuis le modèle"}
         </button>
         <Link to={RETOUR} className={lienDiscret}>

@@ -20,8 +20,8 @@ import { Lien } from "./ToutLien";
 
 const taille = (octets: number) => (octets >= 1_048_576 ? `${(octets / 1_048_576).toFixed(1).replace(".", ",")} Mo` : `${Math.max(1, Math.round(octets / 1024))} Ko`);
 
-const menuItem = `flex min-h-11 w-full items-center gap-2 rounded-lg px-3 text-left text-sm text-loam-800 no-underline hover:bg-loam-100 ${focus}`;
-const vignetteClasse = "flex h-11 w-11 flex-none items-center justify-center overflow-hidden rounded-lg border border-loam-200 bg-loam-50 text-loam-600";
+const menuItem = `flex min-h-11 w-full items-center gap-2 rounded-lg px-3 text-left text-sm text-encre no-underline hover:bg-survol-liste ${focus}`;
+const vignetteClasse = "flex h-11 w-11 flex-none items-center justify-center overflow-hidden rounded-lg border border-encre/10 bg-fond-vide text-texte-discret";
 
 export function LigneFichier({ item }: { item: EverythingItem }) {
   const f = item.fichier;
@@ -59,7 +59,7 @@ export function LigneFichier({ item }: { item: EverythingItem }) {
   };
 
   return (
-    <li className="min-w-0 border-b border-loam-900/5 last:border-0" data-testid="tout-ligne" data-type={item.type}>
+    <li className="min-w-0 border-b border-encre/5 last:border-0" data-testid="tout-ligne" data-type={item.type}>
       <div className="flex min-w-0 items-center gap-3 px-3 py-2">
         {apercu ? (
           <button
@@ -76,12 +76,12 @@ export function LigneFichier({ item }: { item: EverythingItem }) {
           <span className={vignetteClasse}>{contenuVignette}</span>
         )}
         <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-          <Lien lien={item.lien} className={`inline-flex min-h-11 min-w-0 items-center font-bold text-loam-900 no-underline hover:underline ${focus}`}>
+          <Lien lien={item.lien} className={`inline-flex min-h-11 min-w-0 items-center font-bold text-encre no-underline hover:underline ${focus}`}>
             <span className="[overflow-wrap:anywhere]">{nom}</span>
           </Lien>
-          {f.legende && <span className="text-sm text-loam-700 [overflow-wrap:anywhere]">{f.legende}</span>}
-          {f.genre === "lien" && f.adresse && <span className="text-sm text-loam-600 [overflow-wrap:anywhere]">{f.adresse}</span>}
-          <span className="text-sm text-loam-600 [overflow-wrap:anywhere]" data-testid="tout-provenance">
+          {f.legende && <span className="text-sm text-encre-douce [overflow-wrap:anywhere]">{f.legende}</span>}
+          {f.genre === "lien" && f.adresse && <span className="text-sm text-texte-discret [overflow-wrap:anywhere]">{f.adresse}</span>}
+          <span className="text-sm text-texte-discret [overflow-wrap:anywhere]" data-testid="tout-provenance">
             {[item.title?.trim() ? item.type_label : null, f.genre === "lien" ? f.service : null, f.taille ? taille(f.taille) : null, item.project.name, item.holder, item.creator.name, new Intl.DateTimeFormat("fr-BE", { day: "numeric", month: "long", year: "numeric", timeZone: FUSEAU }).format(new Date(item.created_at))]
               .filter(Boolean)
               .join(" · ")}
@@ -109,12 +109,12 @@ export function LigneFichier({ item }: { item: EverythingItem }) {
               aria-controls={panneau}
               aria-label={`Actions sur ${nom}`}
               onClick={() => setOuvert((o) => !o)}
-              className={`inline-flex h-11 w-11 items-center justify-center rounded-full text-loam-700 hover:bg-loam-100 ${focus}`}
+              className={`inline-flex h-11 w-11 items-center justify-center rounded-full text-encre-douce hover:bg-survol-liste ${focus}`}
               data-testid="tout-menu"
             >
               <span aria-hidden="true">•••</span>
             </button>
-            <div id={panneau} role="group" aria-label={`Actions sur ${nom}`} hidden={!ouvert} className="absolute right-0 z-10 mt-1 w-56 rounded-xl border border-loam-200 bg-white p-1 shadow-lg">
+            <div id={panneau} role="group" aria-label={`Actions sur ${nom}`} hidden={!ouvert} className="absolute right-0 z-10 mt-1 w-56 rounded-xl border border-encre/10 bg-white p-1 shadow-lg">
               <Lien lien={item.lien} className={menuItem}>
                 Ouvrir
               </Lien>

@@ -800,7 +800,7 @@ function GroupesDeProjets({ lignes, date, nomDuHub }: { lignes: Extract<Ligne, {
 
 // La pastille d'un projet prend la teinte de son pôle (fond à 12 %, encre calculée pour être lue) ; prune sans pôle.
 const pastillePole = (pole: PoleDeLigne | null | undefined) =>
-  `inline-flex max-w-full items-center rounded-full px-3 py-1 text-sm font-semibold ${pole ? "" : "bg-tuile-lavande text-encre-douce"}`;
+  `inline-flex max-w-full items-center rounded-full px-3 py-1 text-sm font-semibold ${pole ? "" : "bg-encre/7 text-encre-douce"}`;
 const styleDuPole = (pole: PoleDeLigne | null | undefined) => (pole ? { background: fondDuPole(pole.color), color: pole.ink } : undefined);
 function fondDuPole(hex: string) {
   const n = /^#[0-9a-f]{6}$/i.test(hex) ? hex : "#5b5781";

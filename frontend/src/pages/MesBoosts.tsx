@@ -42,11 +42,11 @@ export function MesBoosts() {
       <h1 ref={h1} tabIndex={-1} className="m-0 text-[clamp(2rem,6vw,2.9rem)] font-black leading-tight text-encre focus:outline-none">
         Mes boosts
       </h1>
-      <p role="status" className="m-0 text-[15px] font-bold text-lichen-700 empty:sr-only" data-testid="boosts-annonce">
+      <p role="status" className="m-0 text-[15px] font-bold text-ton-succes empty:sr-only" data-testid="boosts-annonce">
         {annonce}
       </p>
       {refus && (
-        <p key={refusKey} role="alert" className="m-0 font-bold text-danger-700">
+        <p key={refusKey} role="alert" className="m-0 font-bold text-alerte">
           {refus}
         </p>
       )}
@@ -54,7 +54,7 @@ export function MesBoosts() {
       {requete.errorUpdateCount > 0 && !donnees ? (
         <Echec enCours={requete.isFetching} essai={requete.errorUpdateCount} relire={() => requete.refetch()} />
       ) : requete.isPending || !donnees ? (
-        <p role="status" className="m-0 text-loam-600">
+        <p role="status" className="m-0 text-texte-discret">
           Chargement…
         </p>
       ) : (
@@ -66,24 +66,24 @@ export function MesBoosts() {
             aria-disabled={avis.isPending}
             onClick={basculer}
             className={`inline-flex min-h-11 max-w-full items-center gap-3 self-start rounded-full px-4 py-2 text-left text-sm font-bold ring-1 ring-inset aria-disabled:opacity-60 ${
-              donnees.notify ? "bg-brand-50 text-brand-700 ring-brand-600/30" : "text-loam-700 ring-loam-900/15 hover:bg-loam-900/5"
+              donnees.notify ? "bg-tuile-lavande text-prune ring-prune/30" : "text-encre-douce ring-encre/15 hover:bg-survol-liste"
             } ${focus}`}
             data-testid="boosts-avis"
           >
-            <span aria-hidden="true" className={`relative h-5 w-9 flex-none rounded-full transition ${donnees.notify ? "bg-brand-600" : "bg-loam-300"}`}>
+            <span aria-hidden="true" className={`relative h-5 w-9 flex-none rounded-full transition ${donnees.notify ? "bg-encre" : "bg-piste-switch"}`}>
               <span className={`absolute top-0.5 h-4 w-4 rounded-full bg-white transition ${donnees.notify ? "left-4" : "left-0.5"}`} />
             </span>
             <span>Préviens-moi des nouveaux boosts toutes les 3 heures</span>
           </button>
 
           {donnees.days.length === 0 ? (
-            <p className={`${carte} m-0 p-5 text-loam-700`} data-testid="boosts-vide">
+            <p className={`${carte} m-0 p-5 text-encre-douce`} data-testid="boosts-vide">
               Personne ne t'a encore boosté. Ça viendra !
             </p>
           ) : (
             donnees.days.map((jour) => (
               <section key={jour.date} aria-labelledby={`boosts-${jour.date}`} className="flex min-w-0 flex-col gap-2" data-testid="boosts-jour">
-                <h2 id={`boosts-${jour.date}`} className="m-0 text-sm font-bold uppercase tracking-wide text-loam-600">
+                <h2 id={`boosts-${jour.date}`} className="m-0 text-sm font-bold uppercase tracking-wide text-texte-discret">
                   {jour.label}
                 </h2>
                 <ul className="m-0 flex list-none flex-col gap-2 p-0">
@@ -101,15 +101,15 @@ export function MesBoosts() {
 }
 
 function Carte({ carte: c }: { carte: CarteBoost }) {
-  const titreClasse = "min-w-0 max-w-full [overflow-wrap:anywhere] font-bold text-loam-900";
+  const titreClasse = "min-w-0 max-w-full [overflow-wrap:anywhere] font-bold text-encre";
   return (
     <li className={`${carte} flex min-w-0 flex-wrap items-start justify-between gap-x-3 gap-y-2 p-4`} data-testid="boosts-carte">
       <div className="flex min-w-0 flex-1 basis-56 flex-col gap-0.5">
-        <span className="text-xs font-bold uppercase tracking-wide text-loam-600">{c.type_label}</span>
+        <span className="text-xs font-bold uppercase tracking-wide text-texte-discret">{c.type_label}</span>
         {c.lien === null ? (
           <>
             <span className={titreClasse}>{c.title}</span>
-            <span className="text-sm text-loam-600">Cet élément n'est plus accessible</span>
+            <span className="text-sm text-texte-discret">Cet élément n'est plus accessible</span>
           </>
         ) : "app" in c.lien ? (
           <Link to={c.lien.app} className={`${titreClasse} inline-flex min-h-11 items-center no-underline hover:underline ${focus}`}>
@@ -120,13 +120,13 @@ function Carte({ carte: c }: { carte: CarteBoost }) {
             {c.title}
           </a>
         )}
-        {c.excerpt && <span className="min-w-0 [overflow-wrap:anywhere] text-sm text-loam-700">{c.excerpt}</span>}
+        {c.excerpt && <span className="min-w-0 [overflow-wrap:anywhere] text-sm text-encre-douce">{c.excerpt}</span>}
       </div>
       <ul className="m-0 flex min-w-0 max-w-full list-none flex-wrap items-center gap-1.5 p-0" aria-label={`Boosts sur « ${c.title} »`}>
         {c.boosts.map((b) => (
           <li
             key={b.id}
-            className="inline-flex min-w-0 max-w-full items-center gap-1.5 rounded-full bg-humus-50 py-0.5 pl-0.5 pr-2.5 text-sm ring-1 ring-inset ring-humus-200"
+            className="inline-flex min-w-0 max-w-full items-center gap-1.5 rounded-full bg-tuile-ble py-0.5 pl-0.5 pr-2.5 text-sm ring-1 ring-inset ring-ton-attention/20"
             data-testid="boosts-pastille"
           >
             <span aria-hidden="true" className="flex flex-none">
@@ -162,7 +162,7 @@ function Echec({ relire, enCours, essai }: { relire: () => Promise<unknown>; enC
         type="button"
         onClick={relancer}
         aria-disabled={enCours}
-        className={`inline-flex min-h-11 items-center rounded-full bg-brand-600 px-4 font-bold text-white aria-disabled:opacity-60 ${focus}`}
+        className={`inline-flex min-h-11 items-center rounded-full bg-encre px-4 font-bold text-white aria-disabled:opacity-60 ${focus}`}
       >
         {enCours ? "Nouvel essai…" : "Réessayer"}
       </button>

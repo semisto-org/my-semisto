@@ -23,13 +23,13 @@ import { ListeCherchable, type Option } from "../ui/ListeCherchable";
 // Chaque geste se joue dans le hub de ce qu'il touche (X-Hub-Id).
 
 const champ =
-  "min-h-11 w-full rounded-lg border border-loam-900/15 bg-white px-3 text-[15px] text-loam-900 focus-visible:outline-2 focus-visible:outline-brand-600 aria-[invalid=true]:border-danger-600";
+  "min-h-11 w-full rounded-lg border border-filet-champ bg-white px-3 text-[15px] text-encre focus-visible:outline-2 focus-visible:outline-prune aria-[invalid=true]:border-alerte";
 const bouton =
-  "inline-flex min-h-11 items-center justify-center rounded-full px-4 text-sm font-bold focus-visible:outline-2 focus-visible:outline-brand-600 aria-disabled:opacity-60";
-const principal = `${bouton} bg-brand-600 text-white`;
-const secondaire = `${bouton} border border-loam-900/15 bg-white text-loam-700`;
-const erreurTexte = "m-0 text-sm font-semibold text-danger-700";
-const aide = "m-0 text-sm text-loam-600";
+  "inline-flex min-h-11 items-center justify-center rounded-full px-4 text-sm font-bold focus-visible:outline-2 focus-visible:outline-prune aria-disabled:opacity-60";
+const principal = `${bouton} bg-encre text-white`;
+const secondaire = `${bouton} border border-encre/14 bg-white text-encre-douce`;
+const erreurTexte = "m-0 text-sm font-semibold text-alerte";
+const aide = "m-0 text-sm text-texte-discret";
 
 const DESTINATIONS: { id: Destination; libelle: string }[] = [
   { id: "project", libelle: "Dans un projet" },
@@ -154,8 +154,8 @@ export function NouvelleTache({ id, annoncer, onFermer }: { id: string; annoncer
   };
 
   return (
-    <section id={id} aria-labelledby={`${base}-legende`} className="rounded-2xl border border-loam-900/10 bg-white p-4 shadow-sm sm:p-6">
-      <h2 id={`${base}-legende`} className="m-0 text-lg font-black text-brand-800">
+    <section id={id} aria-labelledby={`${base}-legende`} className="rounded-2xl border border-encre/10 bg-white p-4 shadow-sm sm:p-6">
+      <h2 id={`${base}-legende`} className="m-0 text-lg font-black text-encre">
         Nouvelle tâche
       </h2>
       {choix.isPending ? (
@@ -172,7 +172,7 @@ export function NouvelleTache({ id, annoncer, onFermer }: { id: string; annoncer
       ) : (
         <form noValidate onSubmit={envoyer} className="mt-3 flex flex-col gap-4" data-testid="nouvelle-tache">
           <div className="flex flex-col gap-1">
-            <label htmlFor={ids.titre} className="text-sm font-bold text-loam-700">
+            <label htmlFor={ids.titre} className="text-sm font-bold text-encre-douce">
               Intitulé de la tâche
             </label>
             <input
@@ -189,7 +189,7 @@ export function NouvelleTache({ id, annoncer, onFermer }: { id: string; annoncer
           </div>
 
           <fieldset className="m-0 flex flex-col gap-1 border-0 p-0">
-            <legend className="mb-1 p-0 text-sm font-bold text-loam-700">Où l'envoyer</legend>
+            <legend className="mb-1 p-0 text-sm font-bold text-encre-douce">Où l'envoyer</legend>
             <div className="flex flex-wrap gap-x-4">
               {DESTINATIONS.map((d) => (
                 <label key={d.id} className="inline-flex min-h-11 cursor-pointer items-center gap-2 text-[15px]">
@@ -202,7 +202,7 @@ export function NouvelleTache({ id, annoncer, onFermer }: { id: string; annoncer
                       setDestination(d.id);
                       setErreur(null);
                     }}
-                    className="h-5 w-5 accent-brand-600"
+                    className="h-5 w-5 accent-prune"
                   />
                   {d.libelle}
                 </label>
@@ -217,7 +217,7 @@ export function NouvelleTache({ id, annoncer, onFermer }: { id: string; annoncer
               <div className="flex flex-col gap-1">
                 <ListeCherchable
                   etiquette="Projet de la tâche"
-                  etiquetteVisible="text-sm font-bold text-loam-700"
+                  etiquetteVisible="text-sm font-bold text-encre-douce"
                   options={optionsProjets}
                   valeur={projet}
                   onChoisir={(v) => {
@@ -243,7 +243,7 @@ export function NouvelleTache({ id, annoncer, onFermer }: { id: string; annoncer
               <div className="flex flex-col gap-1">
                 <ListeCherchable
                   etiquette="Réunion de la tâche"
-                  etiquetteVisible="text-sm font-bold text-loam-700"
+                  etiquetteVisible="text-sm font-bold text-encre-douce"
                   options={optionsReunions}
                   valeur={reunion}
                   onChoisir={(v) => {
@@ -267,7 +267,7 @@ export function NouvelleTache({ id, annoncer, onFermer }: { id: string; annoncer
               {plusieurs && (
                 <ListeCherchable
                   etiquette="Hub du rappel"
-                  etiquetteVisible="text-sm font-bold text-loam-700"
+                  etiquetteVisible="text-sm font-bold text-encre-douce"
                   options={optionsHubs}
                   valeur={hubRappel}
                   onChoisir={(v) => {
@@ -287,7 +287,7 @@ export function NouvelleTache({ id, annoncer, onFermer }: { id: string; annoncer
 
           {destination !== "meeting" && (
             <div className="flex flex-col gap-1 sm:max-w-xs">
-              <label htmlFor={`${base}-due`} className="text-sm font-bold text-loam-700">
+              <label htmlFor={`${base}-due`} className="text-sm font-bold text-encre-douce">
                 Échéance (facultative)
               </label>
               <input id={`${base}-due`} type="date" value={due} onChange={(e) => setDue(e.target.value)} className={champ} />
@@ -305,7 +305,7 @@ export function NouvelleTache({ id, annoncer, onFermer }: { id: string; annoncer
               {fait.url && (
                 <>
                   {" "}
-                  <Link to={fait.url.replace(/^\/app/, "")} className="inline-flex min-h-11 items-center font-bold text-brand-700 underline">
+                  <Link to={fait.url.replace(/^\/app/, "")} className="inline-flex min-h-11 items-center font-bold text-prune underline">
                     Ouvrir
                   </Link>
                 </>
@@ -494,7 +494,7 @@ function Deplacer({
 
   return (
     <form noValidate onSubmit={envoyer} aria-labelledby={`${base}-titre`} className="flex flex-col gap-2" data-testid="deplacer">
-      <p ref={titre} id={`${base}-titre`} className="m-0 font-bold text-loam-800">
+      <p ref={titre} id={`${base}-titre`} className="m-0 font-bold text-encre">
         {titreTexte}
       </p>
       {cible.kind === "rappel" && <p className={aide}>Il devient une tâche du projet choisi, assignée à toi, avec la même échéance.</p>}

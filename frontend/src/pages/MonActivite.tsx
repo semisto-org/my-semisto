@@ -17,9 +17,9 @@ import { useFocusALArrivee } from "./projet/annonceDArrivee";
 // montre ce qu'elle a fait dans les projets que TU peux voir, dans le hub où tu
 // l'as croisée (`?hub=`).
 
-const focus = "focus-visible:outline-2 focus-visible:outline-brand-600";
+const focus = "focus-visible:outline-2 focus-visible:outline-prune";
 const bouton = `inline-flex min-h-11 items-center justify-center rounded-full px-4 text-[15px] font-bold ${focus}`;
-const lienEntree = `flex min-h-11 min-w-0 flex-col justify-center rounded-lg px-2 py-1 no-underline hover:bg-loam-900/5 ${focus}`;
+const lienEntree = `flex min-h-11 min-w-0 flex-col justify-center rounded-lg px-2 py-1 no-underline hover:bg-survol-liste ${focus}`;
 
 const ATTENTE_FILTRE = 300;
 
@@ -106,7 +106,7 @@ export function MonActivite({ personne }: { personne?: PersonneVisee } = {}) {
   return (
     <div className={`flex min-w-0 flex-col gap-5 ${personne?.enRapport ? "" : "max-w-3xl pb-10"}`}>
       {personne?.enRapport ? (
-        <h2 className="m-0 text-xl font-black text-loam-900 [overflow-wrap:anywhere]">{titre}</h2>
+        <h2 className="m-0 text-xl font-black text-encre [overflow-wrap:anywhere]">{titre}</h2>
       ) : (
         <h1 ref={h1} tabIndex={-1} className="m-0 text-[clamp(2rem,6vw,2.9rem)] font-black leading-tight text-encre [overflow-wrap:anywhere] focus:outline-none">
           {titre}
@@ -116,7 +116,7 @@ export function MonActivite({ personne }: { personne?: PersonneVisee } = {}) {
         <p className="m-0">
           <Link
             to={`/people/${qui.id}/tasks${personne.hubId ? `?hub=${personne.hubId}` : ""}`}
-            className={`inline-flex min-h-11 items-center text-[15px] font-bold text-brand-700 ${focus}`}
+            className={`inline-flex min-h-11 items-center text-[15px] font-bold text-prune ${focus}`}
             data-testid="activite-personne-taches"
           >
             Voir les tâches de {qui.display_name}
@@ -125,7 +125,7 @@ export function MonActivite({ personne }: { personne?: PersonneVisee } = {}) {
       )}
       {personne?.days && <Periode valeur={personne.days} />}
       <form role="search" onSubmit={(e) => e.preventDefault()} className="flex min-w-0 flex-col gap-1">
-        <label htmlFor={idFiltre} className="text-sm font-bold text-loam-800">
+        <label htmlFor={idFiltre} className="text-sm font-bold text-encre">
           {l.filtre}
         </label>
         <input
@@ -135,10 +135,10 @@ export function MonActivite({ personne }: { personne?: PersonneVisee } = {}) {
           onChange={(e) => setSaisie(e.target.value)}
           placeholder="Un titre, un projet…"
           aria-describedby={`${idFiltre}-etat`}
-          className={`min-h-11 w-full rounded-xl border border-loam-900/20 bg-white px-3 text-[15px] text-loam-900 ${focus}`}
+          className={`min-h-11 w-full rounded-xl border border-filet-champ bg-white px-3 text-[15px] text-encre ${focus}`}
           data-testid="mon-activite-filtre"
         />
-        <p id={`${idFiltre}-etat`} role="status" className="m-0 text-sm text-loam-600 empty:sr-only">
+        <p id={`${idFiltre}-etat`} role="status" className="m-0 text-sm text-texte-discret empty:sr-only">
           {requete.isFetching && !requete.isFetchingNextPage ? "Chargement…" : q && requete.data ? `${entrees} ligne${entrees > 1 ? "s" : ""} pour « ${q} »` : ""}
         </p>
       </form>
@@ -146,7 +146,7 @@ export function MonActivite({ personne }: { personne?: PersonneVisee } = {}) {
       {echecInitial(requete) ? (
         <Echec quoi={l.quoi} requete={requete} testId="mon-activite-echec" />
       ) : requete.isPending ? null : jours.length === 0 && !requete.hasNextPage ? (
-        <p className="m-0 rounded-2xl bg-white p-5 text-loam-700 ring-1 ring-inset ring-loam-900/10" data-testid="mon-activite-vide">
+        <p className="m-0 rounded-2xl bg-white p-5 text-encre-douce ring-1 ring-inset ring-encre/10" data-testid="mon-activite-vide">
           {q ? l.aucun(q) : l.vide}
         </p>
       ) : (
@@ -182,12 +182,12 @@ function Periode({ valeur }: { valeur: number }) {
     );
   return (
     <fieldset className="m-0 flex min-w-0 flex-wrap items-center gap-2 border-0 p-0" data-testid="activite-periode">
-      <legend className="mb-1 p-0 text-sm font-bold text-loam-800">Période</legend>
+      <legend className="mb-1 p-0 text-sm font-bold text-encre">Période</legend>
       {PERIODES.map((n) => (
         <label
           key={n}
-          className={`inline-flex min-h-11 cursor-pointer items-center rounded-full px-4 text-[15px] font-bold ring-1 ring-inset has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-brand-600 ${
-            n === valeur ? "bg-brand-600 text-white ring-brand-600" : "bg-white text-loam-800 ring-loam-900/20 hover:bg-loam-900/5"
+          className={`inline-flex min-h-11 cursor-pointer items-center rounded-full px-4 text-[15px] font-bold ring-1 ring-inset has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-prune ${
+            n === valeur ? "bg-encre text-white ring-encre" : "bg-white text-encre ring-encre/20 hover:bg-survol-liste"
           }`}
         >
           <input type="radio" name="activite-periode" value={n} checked={n === valeur} onChange={() => choisir(n)} className="sr-only" />
@@ -258,7 +258,7 @@ function Fil({
         ))}
       </div>
       {echec && !enCours && (
-        <p key={echecs} role="alert" className="m-0 text-loam-700">
+        <p key={echecs} role="alert" className="m-0 text-encre-douce">
           {messageSuite}
         </p>
       )}
@@ -274,7 +274,7 @@ function Fil({
               const depuis = document.activeElement;
               void voirPlus().then((attendu) => (attendu === null ? setEchecs((n) => n + 1) : setAFocaliser({ rang: avant, attendu, depuis })));
             }}
-            className={`${bouton} bg-white text-brand-700 ring-1 ring-inset ring-loam-900/15 aria-disabled:cursor-wait`}
+            className={`${bouton} bg-white text-prune ring-1 ring-inset ring-encre/15 aria-disabled:cursor-wait`}
             data-testid="mon-activite-voir-plus"
           >
             Voir plus
@@ -295,14 +295,14 @@ function Jour({ jour }: { jour: JourMonActivite }) {
   return (
     <div className="flex min-w-0 flex-col gap-3" data-testid="mon-activite-jour">
       {jour.silence > 0 && (
-        <p className="m-0 text-sm italic text-loam-600">
+        <p className="m-0 text-sm italic text-texte-discret">
           Aucune activité pendant {jour.silence} jour{jour.silence > 1 ? "s" : ""}
         </p>
       )}
       <h2
         data-jour
         tabIndex={-1}
-        className={`m-0 w-fit rounded-full bg-loam-800 px-3 py-1 text-xs font-bold uppercase tracking-[0.1em] text-white ${focus}`}
+        className={`m-0 w-fit rounded-full bg-encre-douce px-3 py-1 text-xs font-bold uppercase tracking-[0.1em] text-white ${focus}`}
       >
         {jour.aujourdhui ? `Aujourd'hui, ${date}` : date}
       </h2>
@@ -343,8 +343,8 @@ function Lien({ lien, className, children }: { lien: LienActivite; className: st
 function Entree({ entree }: { entree: EntreeActivite }) {
   const corps = (
     <>
-      <span className="text-[15px] text-loam-900 [overflow-wrap:anywhere]">{entree.phrase}</span>
-      <span className="text-sm text-loam-600 [overflow-wrap:anywhere]">{[entree.contexte, entree.heure].filter(Boolean).join(" · ")}</span>
+      <span className="text-[15px] text-encre [overflow-wrap:anywhere]">{entree.phrase}</span>
+      <span className="text-sm text-texte-discret [overflow-wrap:anywhere]">{[entree.contexte, entree.heure].filter(Boolean).join(" · ")}</span>
     </>
   );
   return (
@@ -357,7 +357,7 @@ function Entree({ entree }: { entree: EntreeActivite }) {
         <p className="m-0 flex min-h-11 min-w-0 flex-col justify-center px-2 py-1">{corps}</p>
       )}
       {entree.extrait && (
-        <p className="m-0 ml-2 border-l-2 border-loam-900/15 pl-2 text-sm leading-snug text-loam-600 [overflow-wrap:anywhere]" data-testid="mon-activite-extrait">
+        <p className="m-0 ml-2 border-l-2 border-encre/14 pl-2 text-sm leading-snug text-texte-discret [overflow-wrap:anywhere]" data-testid="mon-activite-extrait">
           {entree.extrait}
         </p>
       )}
@@ -366,17 +366,17 @@ function Entree({ entree }: { entree: EntreeActivite }) {
           {entree.elements.map((el) => {
             const contenu = (
               <span className="flex min-w-0 items-center gap-2">
-                <span aria-hidden="true" className="flex h-4 w-4 flex-none items-center justify-center rounded border border-loam-900/30 text-success-700">
+                <span aria-hidden="true" className="flex h-4 w-4 flex-none items-center justify-center rounded border border-encre/30 text-success-700">
                   {el.coche && <Coche />}
                 </span>
-                <span className="text-sm text-loam-800 [overflow-wrap:anywhere]">{el.titre}</span>
+                <span className="text-sm text-encre [overflow-wrap:anywhere]">{el.titre}</span>
                 {el.coche && <span className="sr-only">, faite</span>}
               </span>
             );
             return (
               <li key={el.id}>
                 {el.lien ? (
-                  <Lien lien={el.lien} className={`flex min-h-11 min-w-0 items-center rounded-lg px-2 no-underline hover:bg-loam-900/5 ${focus}`}>
+                  <Lien lien={el.lien} className={`flex min-h-11 min-w-0 items-center rounded-lg px-2 no-underline hover:bg-survol-liste ${focus}`}>
                     {contenu}
                   </Lien>
                 ) : (
