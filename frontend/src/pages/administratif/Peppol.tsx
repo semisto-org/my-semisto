@@ -217,7 +217,7 @@ function Relever({ annoncer, apres }: { annoncer: (t: string) => void; apres: ()
         {enCours ? "Récupération…" : "Récupérer les factures Peppol"}
       </button>
       {erreur && (
-        <p role="alert" className="m-0 max-w-sm text-right text-sm text-ton-erreur">
+        <p role="alert" className="m-0 max-w-sm text-right text-sm text-alerte">
           {erreur}
         </p>
       )}
@@ -535,7 +535,7 @@ function Fiche({
 
       <div className="flex flex-col gap-6 px-6 pb-[max(2rem,env(safe-area-inset-bottom))] pt-5">
         {erreur && (
-          <p ref={alerte} tabIndex={-1} role="alert" className="m-0 rounded-xl bg-tuile-rose px-4 py-3 text-sm text-ton-erreur focus:outline-none">
+          <p ref={alerte} tabIndex={-1} role="alert" className="m-0 rounded-xl bg-tuile-rose px-4 py-3 text-sm text-alerte focus:outline-none">
             {erreur}
           </p>
         )}

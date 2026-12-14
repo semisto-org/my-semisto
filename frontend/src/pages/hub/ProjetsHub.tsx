@@ -45,10 +45,10 @@ export function ProjetsHub() {
         const total = d.ouverts.length + d.invitation.length;
         return (
           <>
-            <p role="status" className="m-0 font-bold text-loam-800 empty:sr-only">
+            <p role="status" className="m-0 font-bold text-encre empty:sr-only">
               {annonce}
             </p>
-            <p className="m-0 text-sm text-loam-600">
+            <p className="m-0 text-sm text-texte-discret">
               {total === 1 ? "1 projet" : `${total} projets`}. Qui a accès à quoi, et les réglages de chaque projet. Clique sur un réglage pour l'activer
               ou le couper ; pour changer l'équipe, ouvre le projet.
             </p>
@@ -64,7 +64,7 @@ export function ProjetsHub() {
                 aria-describedby="projets-recherche-compte"
                 className={champ}
               />
-              <span id="projets-recherche-compte" className="text-sm text-loam-600" aria-live="polite">
+              <span id="projets-recherche-compte" className="text-sm text-texte-discret" aria-live="polite">
                 {q ? `${ouverts.length + invitation.length + archives.length} projet(s) trouvé(s)` : ""}
               </span>
             </div>
@@ -100,12 +100,12 @@ function Section({ id, titre, aide, compte, vide = "Aucun projet ici.", children
   return (
     <section aria-labelledby={id} className="flex flex-col gap-3">
       <div className="flex flex-col gap-1">
-        <h2 id={id} tabIndex={-1} className="m-0 text-lg font-bold text-loam-900 focus:outline-none">
-          {titre} <span className="font-normal text-loam-600">({compte})</span>
+        <h2 id={id} tabIndex={-1} className="m-0 text-lg font-bold text-encre focus:outline-none">
+          {titre} <span className="font-normal text-texte-discret">({compte})</span>
         </h2>
-        <p className="m-0 text-sm text-loam-600">{aide}</p>
+        <p className="m-0 text-sm text-texte-discret">{aide}</p>
       </div>
-      {compte === 0 ? <p className={`${carte} m-0 px-4 py-3 text-sm text-loam-600`}>{vide}</p> : <ul className="m-0 flex list-none flex-col gap-3 p-0">{children}</ul>}
+      {compte === 0 ? <p className={`${carte} m-0 px-4 py-3 text-sm text-texte-discret`}>{vide}</p> : <ul className="m-0 flex list-none flex-col gap-3 p-0">{children}</ul>}
     </section>
   );
 }
@@ -187,23 +187,23 @@ function CarteProjet({ projet, voisin, section, annoncer }: { projet: ProjetHub;
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="flex min-w-0 flex-1 basis-56 flex-col">
           <h3 id={idT} tabIndex={-1} className="m-0 break-words text-lg font-bold focus:outline-none">
-            <Lien url={projet.page} className={`inline-flex min-h-11 min-w-11 items-center text-loam-900 underline ${focus}`}>
+            <Lien url={projet.page} className={`inline-flex min-h-11 min-w-11 items-center text-encre underline ${focus}`}>
               {projet.nom}
             </Lien>
           </h3>
-          {projet.pole && <span className="text-sm text-loam-600">Pôle : {projet.pole}</span>}
+          {projet.pole && <span className="text-sm text-texte-discret">Pôle : {projet.pole}</span>}
         </div>
         <span className="flex flex-wrap items-center gap-2 text-sm">
-          <span className={`rounded-full px-2 font-bold ${ouvert ? "bg-feuille-50 text-feuille-700" : "bg-humus-50 text-humus-700"}`}>
+          <span className={`rounded-full px-2 font-bold ${ouvert ? "bg-tuile-pousse text-ton-succes" : "bg-tuile-ble text-ton-attention"}`}>
             {ouvert ? "Ouvert à tout le hub" : "Sur invitation"}
           </span>
-          <span className="text-loam-600">{membres(projet.membres.length)}</span>
+          <span className="text-texte-discret">{membres(projet.membres.length)}</span>
         </span>
       </div>
       {projet.membres.length > 0 && (
         <ul aria-label={`Membres de ${projet.nom}`} className="m-0 flex list-none flex-wrap gap-1.5 p-0">
           {projet.membres.map((m) => (
-            <li key={m.id} className="flex items-center gap-1.5 rounded-full bg-loam-50 py-0.5 pl-2.5 pr-1 text-sm text-loam-800">
+            <li key={m.id} className="flex items-center gap-1.5 rounded-full bg-fond-vide py-0.5 pl-2.5 pr-1 text-sm text-encre">
               <span>{m.nom}</span>
               <label htmlFor={`projet-${projet.id}-role-${m.id}`} className="sr-only">
                 Rôle de {m.nom} dans {projet.nom}
@@ -232,7 +232,7 @@ function CarteProjet({ projet, voisin, section, annoncer }: { projet: ProjetHub;
             aria-pressed={r.actif}
             aria-disabled={regler.isPending || undefined}
             onClick={() => basculer(r.cle, r.reglage, `${r.libelle} ${r.actif ? "coupé" : "activé"} pour « ${projet.nom} ».`)}
-            className={`${bouton} border px-3 text-sm ${r.actif ? "border-brand-600 bg-brand-600 text-white" : "border-loam-200 text-loam-700 hover:bg-loam-900/5"} aria-disabled:opacity-60`}
+            className={`${bouton} border px-3 text-sm ${r.actif ? "border-prune bg-encre text-white" : "border-encre/10 text-encre-douce hover:bg-survol-liste"} aria-disabled:opacity-60`}
           >
             {r.actif && <span aria-hidden="true">✓ </span>}
             {r.libelle}
@@ -249,11 +249,11 @@ function CarteProjet({ projet, voisin, section, annoncer }: { projet: ProjetHub;
               ouvert ? `« ${projet.nom} » passe sur invitation.` : `« ${projet.nom} » est ouvert à tout le hub.`,
             )
           }
-          className={`${bouton} border border-loam-200 px-3 text-sm text-loam-800 hover:bg-loam-900/5 aria-disabled:opacity-60`}
+          className={`${bouton} border border-encre/10 px-3 text-sm text-encre hover:bg-survol-liste aria-disabled:opacity-60`}
         >
           {ouvert ? "Passer sur invitation" : "Ouvrir à tout le hub"}
         </button>
-        <Lien url={projet.reglages_url} className={`${lienDiscret} px-2 font-bold text-brand-700`}>
+        <Lien url={projet.reglages_url} className={`${lienDiscret} px-2 font-bold text-prune`}>
           Réglages du projet
         </Lien>
         {projet.archivable && !confirmer && (
@@ -262,18 +262,18 @@ function CarteProjet({ projet, voisin, section, annoncer }: { projet: ProjetHub;
             type="button"
             onClick={() => setConfirmer(true)}
             aria-label={`Archiver ${projet.nom}`}
-            className={`${bouton} px-3 text-sm text-danger-700 hover:bg-danger-50 sm:ml-auto`}
+            className={`${bouton} px-3 text-sm text-alerte hover:bg-tuile-rose sm:ml-auto`}
           >
             Archiver
           </button>
         )}
       </div>
       {confirmer && (
-        <div className="flex flex-wrap items-center gap-3 rounded-xl bg-loam-50 p-3">
-          <p ref={question} tabIndex={-1} className="m-0 basis-full text-sm font-bold text-loam-900 focus:outline-none">
+        <div className="flex flex-wrap items-center gap-3 rounded-xl bg-fond-vide p-3">
+          <p ref={question} tabIndex={-1} className="m-0 basis-full text-sm font-bold text-encre focus:outline-none">
             Archiver « {projet.nom} » ? Il quitte l'accueil de tout le hub, et se désarchive d'ici.
           </p>
-          <button type="button" onClick={lancerArchive} aria-disabled={archiver.isPending || undefined} className={`${bouton} bg-brand-600 text-white aria-disabled:opacity-60`}>
+          <button type="button" onClick={lancerArchive} aria-disabled={archiver.isPending || undefined} className={`${bouton} bg-encre text-white aria-disabled:opacity-60`}>
             {archiver.isPending ? "Archivage…" : "Archiver le projet"}
           </button>
           <button
@@ -317,10 +317,10 @@ function LigneArchive({ projet, voisin, annoncer }: { projet: ProjetArchive; voi
     <li className={`${carte} flex flex-col gap-2 px-4 py-2`}>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <span className="flex min-w-0 flex-col">
-          <Lien url={projet.page} className={`inline-flex min-h-11 items-center break-words text-loam-800 underline ${focus}`}>
+          <Lien url={projet.page} className={`inline-flex min-h-11 items-center break-words text-encre underline ${focus}`}>
             {projet.nom}
           </Lien>
-          {projet.pole && <span className="text-sm text-loam-600">Pôle : {projet.pole}</span>}
+          {projet.pole && <span className="text-sm text-texte-discret">Pôle : {projet.pole}</span>}
         </span>
         <button
           id={`archive-${projet.id}-desarchiver`}
@@ -328,7 +328,7 @@ function LigneArchive({ projet, voisin, annoncer }: { projet: ProjetArchive; voi
           onClick={lancer}
           aria-disabled={desarchiver.isPending || undefined}
           aria-label={`Désarchiver ${projet.nom}`}
-          className={`${bouton} border border-loam-200 px-3 text-sm text-loam-800 hover:bg-loam-900/5 aria-disabled:opacity-60`}
+          className={`${bouton} border border-encre/10 px-3 text-sm text-encre hover:bg-survol-liste aria-disabled:opacity-60`}
         >
           {desarchiver.isPending ? "Envoi…" : "Désarchiver"}
         </button>

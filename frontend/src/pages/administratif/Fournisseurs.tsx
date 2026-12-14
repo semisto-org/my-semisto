@@ -877,7 +877,7 @@ function FormFacturation({
     <form onSubmit={envoyer} aria-label="Modifier la fiche de facturation" noValidate className="flex flex-col gap-3 rounded-xl border border-encre/10 bg-fond-vide/60 p-4">
       <h3 className="m-0 text-sm font-black text-encre">Fiche de facturation</h3>
       {erreur && (
-        <p ref={alerte} role="alert" tabIndex={-1} className="m-0 text-sm font-bold text-ton-erreur focus:outline-none">
+        <p ref={alerte} role="alert" tabIndex={-1} className="m-0 text-sm font-bold text-alerte focus:outline-none">
           {erreur}
         </p>
       )}
@@ -898,7 +898,7 @@ function FormFacturation({
                 className={champ}
               />
               {messages?.length ? (
-                <span id={`${formId}-${c}`} className="font-normal text-ton-erreur">
+                <span id={`${formId}-${c}`} className="font-normal text-alerte">
                   {messages.join(" ")}
                 </span>
               ) : null}

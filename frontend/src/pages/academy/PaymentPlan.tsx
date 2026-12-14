@@ -267,7 +267,7 @@ export function PaymentPlan({ registration: r, listId, reminderDays, ccEmail, an
       )}
 
       {error && (
-        <p role="alert" className="m-0 text-sm font-semibold text-ton-erreur">
+        <p role="alert" className="m-0 text-sm font-semibold text-alerte">
           {error}
         </p>
       )}
@@ -423,7 +423,7 @@ function PlanForm({
               )}
             </fieldset>
             {fault?.row === i && (
-              <p key={fault.n} id={errorId} role="alert" className="m-0 mt-1 text-sm font-semibold text-ton-erreur">
+              <p key={fault.n} id={errorId} role="alert" className="m-0 mt-1 text-sm font-semibold text-alerte">
                 {fault.text}
               </p>
             )}
@@ -447,7 +447,7 @@ function PlanForm({
         </p>
       </div>
       {serverError && (
-        <p role="alert" className="m-0 text-sm font-semibold text-ton-erreur">
+        <p role="alert" className="m-0 text-sm font-semibold text-alerte">
           {serverError}
         </p>
       )}

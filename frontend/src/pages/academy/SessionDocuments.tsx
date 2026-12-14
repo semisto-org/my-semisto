@@ -130,7 +130,7 @@ function Tab({ d }: { d: SessionDocumentsPage }) {
         {announcement}
       </p>
       {error && (
-        <p key={alertKey} ref={alert} role="alert" tabIndex={-1} className="m-0 font-bold text-ton-erreur focus:outline-none">
+        <p key={alertKey} ref={alert} role="alert" tabIndex={-1} className="m-0 font-bold text-alerte focus:outline-none">
           {error}
         </p>
       )}
@@ -287,7 +287,7 @@ function DepositForm({ d, onCancel, onDone }: { d: SessionDocumentsPage; onCance
           </span>
         </label>
         {error && (
-          <p id="session-document-error" key={alertKey} role="alert" className="m-0 text-sm text-ton-erreur sm:col-span-2">
+          <p id="session-document-error" key={alertKey} role="alert" className="m-0 text-sm text-alerte sm:col-span-2">
             {error}
           </p>
         )}
@@ -555,7 +555,7 @@ function RenameForm({
         Annuler
       </button>
       {error && (
-        <p id={errorId} key={alertKey} role="alert" className="m-0 w-full text-sm text-ton-erreur">
+        <p id={errorId} key={alertKey} role="alert" className="m-0 w-full text-sm text-alerte">
           {error}
         </p>
       )}

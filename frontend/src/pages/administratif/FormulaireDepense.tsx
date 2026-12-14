@@ -211,7 +211,7 @@ function Champs({
         </p>
       )}
       {refus && (
-        <div id={`${uid}-refus`} ref={alerte} tabIndex={-1} role="alert" className="rounded-xl bg-tuile-rose px-4 py-3 text-sm font-bold text-ton-erreur focus:outline-none">
+        <div id={`${uid}-refus`} ref={alerte} tabIndex={-1} role="alert" className="rounded-xl bg-tuile-rose px-4 py-3 text-sm font-bold text-alerte focus:outline-none">
           {messageRefus(refus)}
         </div>
       )}

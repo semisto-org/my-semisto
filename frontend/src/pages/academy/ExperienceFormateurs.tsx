@@ -182,7 +182,7 @@ function Inviter({ candidats, fermer, invite }: { candidats: { id: number; nom: 
                 className={champ}
               />
               {manque === "first_name" && (
-                <p id="inviter-prenom-erreur" className="m-0 text-sm font-bold text-ton-erreur">
+                <p id="inviter-prenom-erreur" className="m-0 text-sm font-bold text-alerte">
                   Prénom : à remplir.
                 </p>
               )}
@@ -212,7 +212,7 @@ function Inviter({ candidats, fermer, invite }: { candidats: { id: number; nom: 
               className={champ}
             />
             {manque === "email" && (
-              <p id="inviter-email-erreur" className="m-0 text-sm font-bold text-ton-erreur">
+              <p id="inviter-email-erreur" className="m-0 text-sm font-bold text-alerte">
                 Email : à remplir.
               </p>
             )}

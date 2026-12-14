@@ -395,7 +395,7 @@ function LigneTarif({ tarif, occupe, agir, echos }: { tarif: AutreTarif; occupe:
       />
       {confirme && (
         <div className="flex flex-wrap items-center gap-3 rounded-lg bg-tuile-rose p-3">
-          <p id={question} tabIndex={-1} className="m-0 min-w-0 text-sm font-semibold text-ton-erreur outline-none">
+          <p id={question} tabIndex={-1} className="m-0 min-w-0 text-sm font-semibold text-alerte outline-none">
             Supprimer le tarif « {tarif.libelle} » ? Il ira dans la corbeille du projet.
           </p>
           <div className="flex flex-wrap gap-2">

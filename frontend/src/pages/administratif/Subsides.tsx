@@ -766,7 +766,7 @@ function Formulaire({
   });
   const message = (c: ChampForm) =>
     erreurs[c] ? (
-      <span id={`${id}-${c}`} className="text-xs font-normal text-ton-erreur">
+      <span id={`${id}-${c}`} className="text-xs font-normal text-alerte">
         {erreurs[c]}
       </span>
     ) : null;
@@ -791,7 +791,7 @@ function Formulaire({
         {annonce}
       </p>
       {general && (
-        <p ref={resume} tabIndex={-1} className="m-0 rounded-xl bg-tuile-rose px-4 py-3 text-sm text-ton-erreur focus:outline-none" data-testid="erreur-subside">
+        <p ref={resume} tabIndex={-1} className="m-0 rounded-xl bg-tuile-rose px-4 py-3 text-sm text-alerte focus:outline-none" data-testid="erreur-subside">
           {general}
         </p>
       )}

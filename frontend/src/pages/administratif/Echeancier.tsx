@@ -187,7 +187,7 @@ export function Echeancier() {
               {requete.isPlaceholderData ? "Mise à jour de la page…" : annonce}
             </p>
             {erreur && (
-              <p ref={alerte} role="alert" tabIndex={-1} className="m-0 rounded-xl bg-tuile-rose px-4 py-3 text-sm font-bold text-ton-erreur focus:outline-none">
+              <p ref={alerte} role="alert" tabIndex={-1} className="m-0 rounded-xl bg-tuile-rose px-4 py-3 text-sm font-bold text-alerte focus:outline-none">
                 {erreur}
               </p>
             )}
@@ -633,7 +633,7 @@ function FicheEcheance({
       </div>
 
       {erreur && (
-        <p ref={alerte} role="alert" tabIndex={-1} className="m-0 text-sm font-bold text-ton-erreur focus:outline-none">
+        <p ref={alerte} role="alert" tabIndex={-1} className="m-0 text-sm font-bold text-alerte focus:outline-none">
           {erreur}
         </p>
       )}
@@ -836,7 +836,7 @@ function FormEcheance({
 
   const aide = (cle: keyof Erreurs) =>
     erreurs[cle] ? (
-      <span id={`${id}-${cle}`} className="font-normal text-ton-erreur">
+      <span id={`${id}-${cle}`} className="font-normal text-alerte">
         {erreurs[cle]}
       </span>
     ) : null;
@@ -877,7 +877,7 @@ function FormEcheance({
         <input value={v.notes} onChange={(e) => setV({ ...v, notes: e.target.value })} className={champ} />
       </label>
       {general && (
-        <p ref={alerte} role="alert" tabIndex={-1} className="m-0 text-sm font-bold text-ton-erreur focus:outline-none">
+        <p ref={alerte} role="alert" tabIndex={-1} className="m-0 text-sm font-bold text-alerte focus:outline-none">
           {general}
         </p>
       )}

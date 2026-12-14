@@ -280,7 +280,7 @@ function CartePack({ pack, page, occupe, agir, echos }: { pack: Pack; page: Page
 
       {confirme !== null && (
         <div className="flex flex-wrap items-center gap-3 rounded-lg bg-tuile-rose p-3">
-          <p id={question} tabIndex={-1} className="m-0 min-w-0 text-sm font-semibold text-ton-erreur outline-none">
+          <p id={question} tabIndex={-1} className="m-0 min-w-0 text-sm font-semibold text-alerte outline-none">
             {confirme === "pack" ? "Supprimer ce pack d'inscription ?" : "Retirer ce pack de ce participant ?"}
           </p>
           <div className="flex flex-wrap gap-2">

@@ -222,7 +222,7 @@ function NouveauLieu({ onAnnuler, onAjoute }: { onAnnuler: () => void; onAjoute:
           </label>
         </div>
         {erreur && (
-          <p id="erreur-lieu" role="alert" className="m-0 text-sm text-ton-erreur">
+          <p id="erreur-lieu" role="alert" className="m-0 text-sm text-alerte">
             {erreur}
           </p>
         )}

@@ -213,7 +213,7 @@ const cleRefus = (g: GesteWorkflow) => ("run" in g ? `run-${g.run}` : g.geste);
 function Refus({ message, className = "" }: { message: string | null; className?: string }) {
   if (!message) return null;
   return (
-    <p role="alert" className={`m-0 text-sm font-semibold text-ton-erreur ${className}`}>
+    <p role="alert" className={`m-0 text-sm font-semibold text-alerte ${className}`}>
       {message}
     </p>
   );

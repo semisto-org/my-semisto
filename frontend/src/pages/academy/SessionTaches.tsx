@@ -112,7 +112,7 @@ function Onglet({ d, sessionId }: { d: TachesSession; sessionId: number }) {
         {annonce}
       </p>
       {erreur && (
-        <p key={erreur.n} ref={alerte} role="alert" tabIndex={-1} className="m-0 font-bold text-ton-erreur focus:outline-none">
+        <p key={erreur.n} ref={alerte} role="alert" tabIndex={-1} className="m-0 font-bold text-alerte focus:outline-none">
           {erreur.texte}
         </p>
       )}
@@ -267,7 +267,7 @@ function NouvelleTache({ d, sessionId, onAnnuler, onAjoutee }: { d: TachesSessio
           </select>
         </label>
         {erreur && (
-          <p key={erreur.n} id="session-erreur-tache" role="alert" className="m-0 text-sm text-ton-erreur sm:col-span-2 lg:col-span-4">
+          <p key={erreur.n} id="session-erreur-tache" role="alert" className="m-0 text-sm text-alerte sm:col-span-2 lg:col-span-4">
             {erreur.texte}
           </p>
         )}

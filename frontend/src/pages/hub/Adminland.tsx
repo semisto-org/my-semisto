@@ -19,10 +19,10 @@ export function Adminland() {
     <CadreReglages titre="Adminland" ecran="adminland" admin={admin} requete={query}>
       {(d) => (
         <>
-          <p className="m-0 max-w-2xl text-loam-700">
+          <p className="m-0 max-w-2xl text-encre-douce">
             L'administration de {d.hub.nom} : ce qui concerne le hub entier ou le réseau. Le détail des réglages se trouve dans les réglages du hub.
           </p>
-          <p className="m-0 flex flex-wrap gap-x-6 gap-y-1 text-loam-800" data-testid="adminland-chiffres">
+          <p className="m-0 flex flex-wrap gap-x-6 gap-y-1 text-encre" data-testid="adminland-chiffres">
             <span>
               <strong>{d.members_count}</strong> {d.members_count > 1 ? "membres" : "membre"}
             </span>
@@ -33,27 +33,27 @@ export function Adminland() {
           <ul className="m-0 grid list-none gap-3 p-0 sm:grid-cols-2 xl:grid-cols-3" aria-label="Portes d'Adminland">
             <li className="min-w-0">
               <Lien url="/app/hub/settings" className={tuile} data-testid="adminland-hub-settings-link">
-                <span className="font-bold text-loam-900">Réglages du hub</span>
-                <span className="text-sm text-loam-600">Personnes, projets, outils, intégrations : tout ce qui ne concerne que ce hub.</span>
+                <span className="font-bold text-encre">Réglages du hub</span>
+                <span className="text-sm text-texte-discret">Personnes, projets, outils, intégrations : tout ce qui ne concerne que ce hub.</span>
               </Lien>
             </li>
             <li className="min-w-0">
               <Lien url="/app/hub/settings/nova-usage" className={tuile} data-testid="adminland-nova-usage-link">
-                <span className="font-bold text-loam-900">Consommation de Nova</span>
-                <span className="text-sm text-loam-600">Ce que Nova a consommé dans ce hub.</span>
+                <span className="font-bold text-encre">Consommation de Nova</span>
+                <span className="text-sm text-texte-discret">Ce que Nova a consommé dans ce hub.</span>
               </Lien>
             </li>
             <li className="min-w-0">
               <Lien url="/app/hub/settings/people-merges" className={tuile} data-testid="adminland-people-merge-link">
-                <span className="font-bold text-loam-900">Fusionner des personnes</span>
-                <span className="text-sm text-loam-600">Réunir deux comptes qui désignent la même personne.</span>
+                <span className="font-bold text-encre">Fusionner des personnes</span>
+                <span className="text-sm text-texte-discret">Réunir deux comptes qui désignent la même personne.</span>
               </Lien>
             </li>
             {d.superadmin && (
               <li className="min-w-0">
                 <Lien url="/app/network/hubs" className={tuile} data-testid="adminland-network-link">
-                  <span className="font-bold text-loam-900">Réseau des hubs</span>
-                  <span className="text-sm text-loam-600">Les hubs du réseau, leurs administrateurs et leurs accès.</span>
+                  <span className="font-bold text-encre">Réseau des hubs</span>
+                  <span className="text-sm text-texte-discret">Les hubs du réseau, leurs administrateurs et leurs accès.</span>
                 </Lien>
               </li>
             )}
@@ -61,19 +61,19 @@ export function Adminland() {
 
           <section aria-labelledby="adminland-admins-titre" className="flex min-w-0 flex-col gap-3" data-testid="adminland-admins">
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <h2 id="adminland-admins-titre" className="m-0 text-lg font-black text-loam-900">
+              <h2 id="adminland-admins-titre" className="m-0 text-lg font-black text-encre">
                 Administrateurs ({d.admins.length})
               </h2>
-              <Lien url="/app/hub/reglages/personnes" className={`inline-flex min-h-11 items-center text-sm font-bold text-brand-700 underline ${focus}`}>
+              <Lien url="/app/hub/reglages/personnes" className={`inline-flex min-h-11 items-center text-sm font-bold text-prune underline ${focus}`}>
                 Gérer les rôles
               </Lien>
             </div>
             {d.admins.length === 0 ? (
-              <p className="m-0 text-loam-700">Aucun administrateur.</p>
+              <p className="m-0 text-encre-douce">Aucun administrateur.</p>
             ) : (
               <ul className="m-0 flex list-none flex-wrap gap-2 p-0">
                 {d.admins.map((a) => (
-                  <li key={a.id} className="rounded-full border border-loam-200 bg-white px-3 py-1.5 text-sm text-loam-700" data-testid="adminland-admin">
+                  <li key={a.id} className="rounded-full border border-encre/10 bg-white px-3 py-1.5 text-sm text-encre-douce" data-testid="adminland-admin">
                     {a.display_name}
                   </li>
                 ))}

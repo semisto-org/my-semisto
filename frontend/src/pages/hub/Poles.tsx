@@ -23,14 +23,14 @@ export function Poles() {
     <CadreReglages titre="Pôles" ecran="poles" admin={admin} requete={requete}>
       {(d) => (
         <>
-          <p role="status" className="m-0 font-bold text-loam-800 empty:sr-only">
+          <p role="status" className="m-0 font-bold text-encre empty:sr-only">
             {annonce}
           </p>
           <section aria-labelledby="poles-liste" className="flex flex-col gap-3">
-            <h2 id="poles-liste" tabIndex={-1} className="m-0 text-lg font-bold text-loam-900 focus:outline-none">
-              Pôles du hub <span className="font-normal text-loam-600">({d.poles.length})</span>
+            <h2 id="poles-liste" tabIndex={-1} className="m-0 text-lg font-bold text-encre focus:outline-none">
+              Pôles du hub <span className="font-normal text-texte-discret">({d.poles.length})</span>
             </h2>
-            <p className="m-0 text-sm text-loam-600">
+            <p className="m-0 text-sm text-texte-discret">
               Un projet peut être rattaché à un pôle. La contribution au pot commun est la part du bénéfice net de chaque activité du pôle qui va au pot commun de
               Semisto ; le reste va au pot du pôle. Une règle vaut pour les activités dont la première séance tombe à partir de sa date. Pour changer de taux, pose une nouvelle règle à une nouvelle date.
             </p>
@@ -89,18 +89,18 @@ function CartePole({ pole, annoncer }: { pole: Pole; annoncer: (t: string) => vo
     <li className={`${carte} flex flex-col gap-4 p-4 sm:p-5`} aria-labelledby={idT}>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex min-w-0 flex-col">
-          <h3 id={idT} className="m-0 break-words text-lg font-bold text-loam-900">
+          <h3 id={idT} className="m-0 break-words text-lg font-bold text-encre">
             {pole.libelle}
           </h3>
-          {pole.cle && <span className="text-sm text-loam-600">Clé : {pole.cle}</span>}
-          <span className={`text-sm font-bold ${pole.actif ? "text-feuille-700" : "text-loam-600"}`}>{pole.actif ? "Activé" : "Désactivé"}</span>
+          {pole.cle && <span className="text-sm text-texte-discret">Clé : {pole.cle}</span>}
+          <span className={`text-sm font-bold ${pole.actif ? "text-ton-succes" : "text-texte-discret"}`}>{pole.actif ? "Activé" : "Désactivé"}</span>
         </div>
         <button
           type="button"
           onClick={basculer}
           aria-disabled={modifier.isPending || undefined}
           aria-label={`${pole.actif ? "Désactiver" : "Activer"} le pôle ${pole.libelle}`}
-          className={`${bouton} border border-loam-200 text-loam-800 hover:bg-loam-900/5`}
+          className={`${bouton} border border-encre/10 text-encre hover:bg-survol-liste`}
         >
           {pole.actif ? "Désactiver" : "Activer"}
         </button>
@@ -112,7 +112,7 @@ function CartePole({ pole, annoncer }: { pole: Pole; annoncer: (t: string) => vo
           </label>
           <input id={idNom} value={nom} onChange={(e) => setNom(e.target.value)} aria-required="true" {...marque(idNom)} className={champ} />
         </div>
-        <button type="submit" aria-disabled={modifier.isPending || undefined} aria-label={`Renommer le pôle ${pole.libelle}`} className={`${bouton} border border-loam-200 text-brand-700 hover:bg-loam-900/5`}>
+        <button type="submit" aria-disabled={modifier.isPending || undefined} aria-label={`Renommer le pôle ${pole.libelle}`} className={`${bouton} border border-encre/10 text-prune hover:bg-survol-liste`}>
           Renommer
         </button>
         {message}
@@ -157,12 +157,12 @@ function Regles({ pole, annoncer }: { pole: Pole; annoncer: (t: string) => void 
   };
 
   return (
-    <div className="flex flex-col gap-3 border-t border-loam-900/10 pt-4">
-      <h4 id={`${id}-titre`} tabIndex={-1} className="m-0 text-sm font-bold text-loam-700 focus:outline-none">
+    <div className="flex flex-col gap-3 border-t border-encre/10 pt-4">
+      <h4 id={`${id}-titre`} tabIndex={-1} className="m-0 text-sm font-bold text-encre-douce focus:outline-none">
         Contribution au pot commun
       </h4>
       {pole.regles.length === 0 ? (
-        <p className="m-0 text-sm text-loam-600">Pas de règle : ce pôle ne verse rien au pot commun.</p>
+        <p className="m-0 text-sm text-texte-discret">Pas de règle : ce pôle ne verse rien au pot commun.</p>
       ) : (
         <ul aria-labelledby={`${id}-titre`} className="m-0 flex list-none flex-col gap-2 p-0">
           {pole.regles.map((r) => (
@@ -203,7 +203,7 @@ function Regles({ pole, annoncer }: { pole: Pole; annoncer: (t: string) => void 
             className={champ}
           />
         </div>
-        <button type="submit" aria-disabled={poser.isPending || undefined} className={`${bouton} bg-brand-600 text-white aria-disabled:opacity-60`}>
+        <button type="submit" aria-disabled={poser.isPending || undefined} className={`${bouton} bg-encre text-white aria-disabled:opacity-60`}>
           {poser.isPending ? "Envoi…" : "Poser la règle"}
         </button>
         {message}
@@ -245,9 +245,9 @@ function LigneRegle({ pole, regle, annoncer }: { pole: Pole; regle: Regle; annon
   };
 
   return (
-    <li className="flex flex-col gap-2 rounded-xl bg-loam-50 px-3 py-2">
+    <li className="flex flex-col gap-2 rounded-xl bg-fond-vide px-3 py-2">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-        <span className="min-w-0 flex-1 basis-56 text-sm text-loam-900">{texte}</span>
+        <span className="min-w-0 flex-1 basis-56 text-sm text-encre">{texte}</span>
         {regle.retirable ? (
           !confirmer && (
             <button
@@ -255,21 +255,21 @@ function LigneRegle({ pole, regle, annoncer }: { pole: Pole; regle: Regle; annon
               type="button"
               onClick={() => setConfirmer(true)}
               aria-label={`Retirer la règle : ${texte}`}
-              className={`${bouton} px-3 text-loam-700 hover:bg-loam-900/5`}
+              className={`${bouton} px-3 text-encre-douce hover:bg-survol-liste`}
             >
               Retirer
             </button>
           )
         ) : (
-          <span className="text-sm text-loam-600">A servi à un bilan clôturé</span>
+          <span className="text-sm text-texte-discret">A servi à un bilan clôturé</span>
         )}
       </div>
       {confirmer && (
         <div className="flex flex-wrap items-center gap-3">
-          <p ref={question} tabIndex={-1} className="m-0 basis-full text-sm font-bold text-loam-900 focus:outline-none">
+          <p ref={question} tabIndex={-1} className="m-0 basis-full text-sm font-bold text-encre focus:outline-none">
             Retirer cette règle ? Les activités qu'elle gouvernait n'auront plus de contribution.
           </p>
-          <button type="button" onClick={lancer} aria-disabled={retirer.isPending || undefined} className={`${bouton} bg-brand-600 text-white`}>
+          <button type="button" onClick={lancer} aria-disabled={retirer.isPending || undefined} className={`${bouton} bg-encre text-white`}>
             {retirer.isPending ? "Retrait…" : "Retirer la règle"}
           </button>
           <button
@@ -315,7 +315,7 @@ function AjouterPole({ annoncer }: { annoncer: (t: string) => void }) {
 
   return (
     <section aria-labelledby="pole-ajouter" className={`${carte} p-4 sm:p-5`}>
-      <h2 id="pole-ajouter" className="m-0 mb-3 text-lg font-bold text-loam-900">
+      <h2 id="pole-ajouter" className="m-0 mb-3 text-lg font-bold text-encre">
         Nouveau pôle
       </h2>
       <form onSubmit={envoyer} noValidate aria-labelledby="pole-ajouter" className="flex flex-wrap items-end gap-3">
@@ -335,7 +335,7 @@ function AjouterPole({ annoncer }: { annoncer: (t: string) => void }) {
             className={champ}
           />
         </div>
-        <button type="submit" aria-disabled={creer.isPending || undefined} className={`${bouton} bg-brand-600 text-white aria-disabled:opacity-60`}>
+        <button type="submit" aria-disabled={creer.isPending || undefined} className={`${bouton} bg-encre text-white aria-disabled:opacity-60`}>
           {creer.isPending ? "Ajout…" : "Ajouter le pôle"}
         </button>
         {message}

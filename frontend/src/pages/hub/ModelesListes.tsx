@@ -30,19 +30,19 @@ export function ModelesListes() {
     <CadreReglages titre="Modèles de liste" ecran="modeles_listes" admin={admin} requete={requete}>
       {(d) => (
         <>
-          <p role="status" className="m-0 font-bold text-loam-800 empty:sr-only">
+          <p role="status" className="m-0 font-bold text-encre empty:sr-only">
             {annonce}
           </p>
-          <p className="m-0 text-sm text-loam-600">
+          <p className="m-0 text-sm text-texte-discret">
             Une liste type qu'on dépose dans n'importe quel projet. Chaque plantation de forêt comestible et chaque formation refont les mêmes étapes : on les
             écrit une fois.
           </p>
           <section aria-labelledby="listes-liste" className="flex flex-col gap-3">
-            <h2 id="listes-liste" tabIndex={-1} className="m-0 text-lg font-bold text-loam-900 focus:outline-none">
-              Modèles du hub <span className="font-normal text-loam-600">({d.modeles.length})</span>
+            <h2 id="listes-liste" tabIndex={-1} className="m-0 text-lg font-bold text-encre focus:outline-none">
+              Modèles du hub <span className="font-normal text-texte-discret">({d.modeles.length})</span>
             </h2>
             {d.modeles.length === 0 ? (
-              <p className={`${carte} m-0 px-4 py-3 text-sm text-loam-600`}>Aucun modèle pour l'instant.</p>
+              <p className={`${carte} m-0 px-4 py-3 text-sm text-texte-discret`}>Aucun modèle pour l'instant.</p>
             ) : (
               <ul className="m-0 flex list-none flex-col gap-4 p-0">
                 {d.modeles.map((m, i) => (
@@ -131,14 +131,14 @@ function FormListe({
           aria-describedby={`${prefixe}-taches-aide`}
           className={`${champ} py-2 font-mono text-[14px]`}
         />
-        <span id={`${prefixe}-taches-aide`} className="text-sm text-loam-600">
+        <span id={`${prefixe}-taches-aide`} className="text-sm text-texte-discret">
           Une tâche par ligne. L'ordre ici sera l'ordre dans la liste créée. Ajoute « | J+7 » (ou « J-7 », « J ») en fin de ligne pour une échéance
           relative à la date de dépose. Sans rien, la tâche n'a pas d'échéance.
         </span>
       </div>
       {refus.message}
       <div className="flex flex-wrap items-center gap-3">
-        <button type="submit" aria-disabled={enCours || undefined} className={`${bouton} bg-brand-600 text-white aria-disabled:opacity-60`}>
+        <button type="submit" aria-disabled={enCours || undefined} className={`${bouton} bg-encre text-white aria-disabled:opacity-60`}>
           {enCours ? "Envoi…" : libelle}
         </button>
         {annuler && (
@@ -168,7 +168,7 @@ function NouvelleListe({ annoncer }: { annoncer: (t: string) => void }) {
   };
   return (
     <section aria-labelledby="liste-nouvelle" className={`${carte} flex flex-col gap-2 p-4 sm:p-5`}>
-      <h2 id="liste-nouvelle" className="m-0 text-lg font-bold text-loam-900">
+      <h2 id="liste-nouvelle" className="m-0 text-lg font-bold text-encre">
         Nouveau modèle de liste
       </h2>
       <FormListe key={tour} prefixe="liste-nouvelle" depart={VIDE} libelle="Créer le modèle" enCours={creer.isPending} envoyer={envoyer} refus={refus} />
@@ -225,31 +225,31 @@ function CarteListe({ modele, voisin, annoncer }: { modele: ModeleListe; voisin?
     <li className={`${carte} flex flex-col gap-3 p-4 sm:p-5`} aria-labelledby={idT}>
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="flex min-w-0 flex-1 basis-56 flex-col gap-1">
-          <h3 id={idT} tabIndex={-1} className="m-0 break-words text-lg font-bold text-loam-900 focus:outline-none">
+          <h3 id={idT} tabIndex={-1} className="m-0 break-words text-lg font-bold text-encre focus:outline-none">
             {modele.nom}
           </h3>
-          <span className="text-sm text-loam-600">{taches(modele.taches)}</span>
-          {modele.description && <p className="m-0 whitespace-pre-line break-words text-sm text-loam-700">{modele.description}</p>}
+          <span className="text-sm text-texte-discret">{taches(modele.taches)}</span>
+          {modele.description && <p className="m-0 whitespace-pre-line break-words text-sm text-encre-douce">{modele.description}</p>}
         </div>
         <div className="flex flex-wrap items-center gap-1">
           {mode !== "modifier" && (
-            <button id={`liste-${modele.id}-modifier`} type="button" onClick={() => setMode("modifier")} aria-label={`Modifier ${modele.nom}`} className={`${bouton} px-3 text-brand-700 hover:bg-loam-900/5`}>
+            <button id={`liste-${modele.id}-modifier`} type="button" onClick={() => setMode("modifier")} aria-label={`Modifier ${modele.nom}`} className={`${bouton} px-3 text-prune hover:bg-survol-liste`}>
               Modifier
             </button>
           )}
           {mode !== "supprimer" && (
-            <button id={`liste-${modele.id}-supprimer`} type="button" onClick={() => setMode("supprimer")} aria-label={`Supprimer ${modele.nom}`} className={`${bouton} px-3 text-danger-700 hover:bg-danger-50`}>
+            <button id={`liste-${modele.id}-supprimer`} type="button" onClick={() => setMode("supprimer")} aria-label={`Supprimer ${modele.nom}`} className={`${bouton} px-3 text-alerte hover:bg-tuile-rose`}>
               Supprimer
             </button>
           )}
         </div>
       </div>
       {mode === "supprimer" && (
-        <div className="flex flex-wrap items-center gap-3 rounded-xl bg-loam-50 p-3">
-          <p ref={question} tabIndex={-1} className="m-0 basis-full text-sm font-bold text-loam-900 focus:outline-none">
+        <div className="flex flex-wrap items-center gap-3 rounded-xl bg-fond-vide p-3">
+          <p ref={question} tabIndex={-1} className="m-0 basis-full text-sm font-bold text-encre focus:outline-none">
             Supprimer ce modèle ? Les listes déjà créées ne changent pas.
           </p>
-          <button type="button" onClick={lancerSuppression} aria-disabled={supprimer.isPending || undefined} className={`${bouton} bg-brand-600 text-white aria-disabled:opacity-60`}>
+          <button type="button" onClick={lancerSuppression} aria-disabled={supprimer.isPending || undefined} className={`${bouton} bg-encre text-white aria-disabled:opacity-60`}>
             {supprimer.isPending ? "Suppression…" : "Supprimer le modèle"}
           </button>
           <button
@@ -265,7 +265,7 @@ function CarteListe({ modele, voisin, annoncer }: { modele: ModeleListe; voisin?
         </div>
       )}
       {mode === "modifier" ? (
-        <div className="rounded-xl bg-loam-50 p-3">
+        <div className="rounded-xl bg-fond-vide p-3">
           <FormListe
             prefixe={`liste-${modele.id}`}
             depart={{ name: modele.nom, description: modele.description, items: modele.lignes }}
@@ -283,7 +283,7 @@ function CarteListe({ modele, voisin, annoncer }: { modele: ModeleListe; voisin?
       ) : (
         <>
           {modele.lignes && (
-            <ol aria-label={`Tâches de ${modele.nom}`} className="m-0 flex list-decimal flex-col gap-1 pl-6 text-sm text-loam-800">
+            <ol aria-label={`Tâches de ${modele.nom}`} className="m-0 flex list-decimal flex-col gap-1 pl-6 text-sm text-encre">
               {modele.lignes.split("\n").map((l, i) => (
                 <li key={i} className="break-words">
                   {l}

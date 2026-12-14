@@ -744,7 +744,7 @@ function FormulaireInscription({ gestes, fermer }: { gestes: Gestes; fermer: (no
         </label>
       </div>
       {inscrire.isError && (
-        <p role="alert" className="m-0 text-sm font-semibold text-ton-erreur">
+        <p role="alert" className="m-0 text-sm font-semibold text-alerte">
           {messageErreur(inscrire.error, !!gestes.page.outil)}
         </p>
       )}
@@ -852,7 +852,7 @@ function ChoixStatut({ l, gestes }: { l: Inscription; gestes: Gestes }) {
         </span>
       )}
       {changer.isError && (
-        <span role="alert" className="mt-1 text-xs font-semibold text-ton-erreur">
+        <span role="alert" className="mt-1 text-xs font-semibold text-alerte">
           {messageErreur(changer.error, !!gestes.page.outil)}
         </span>
       )}
@@ -920,7 +920,7 @@ function LienOuvert({ l, lien, gestes }: { l: Inscription; lien: { id: number; m
       )}
       {annuler.isError && (
         // Une clé par envoi : un second refus identique se remonte et s'annonce.
-        <p key={annuler.submittedAt} role="alert" className="m-0 text-sm font-semibold text-ton-erreur">
+        <p key={annuler.submittedAt} role="alert" className="m-0 text-sm font-semibold text-alerte">
           {messageErreur(annuler.error, !!gestes.page.outil)}
         </p>
       )}
@@ -1004,12 +1004,12 @@ function Encaisser({ id, l, gestes }: { id: string; l: Inscription; gestes: Gest
           </label>
         </div>
         {erreurMontant && (
-          <p id={idErreur} role="alert" className="m-0 text-sm font-semibold text-ton-erreur">
+          <p id={idErreur} role="alert" className="m-0 text-sm font-semibold text-alerte">
             Indique un montant plus grand que zéro.
           </p>
         )}
         {encaisser.isError && (
-          <p role="alert" className="m-0 text-sm font-semibold text-ton-erreur">
+          <p role="alert" className="m-0 text-sm font-semibold text-alerte">
             {messageErreur(encaisser.error, !!gestes.page.outil)}
           </p>
         )}
@@ -1037,7 +1037,7 @@ function Encaisser({ id, l, gestes }: { id: string; l: Inscription; gestes: Gest
               {relancer.isPending ? "Envoi…" : "Relancer l'acompte"}
             </button>
             {relancer.isError && (
-              <p role="alert" className="m-0 text-sm font-semibold text-ton-erreur">
+              <p role="alert" className="m-0 text-sm font-semibold text-alerte">
                 {messageErreur(relancer.error, !!gestes.page.outil)}
               </p>
             )}

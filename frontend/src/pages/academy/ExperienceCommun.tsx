@@ -224,7 +224,7 @@ export function FormulaireDate({ depart, types, lieux, fermable, libelle, enregi
           className={champ}
         />
         {manque === cle && (
-          <p id={`${id}-erreur`} className="m-0 text-sm font-bold text-ton-erreur">
+          <p id={`${id}-erreur`} className="m-0 text-sm font-bold text-alerte">
             {label} : à remplir.
           </p>
         )}

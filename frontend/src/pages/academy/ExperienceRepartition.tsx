@@ -155,7 +155,7 @@ function Repartition({ p, publiee }: { p: PageRepartition; publiee: (libelle: st
                     className={champ}
                   />
                   {manque === c.cle && (
-                    <p id={`${id}-erreur`} className="m-0 text-sm font-bold text-ton-erreur">
+                    <p id={`${id}-erreur`} className="m-0 text-sm font-bold text-alerte">
                       {c.label} : à remplir.
                     </p>
                   )}

@@ -189,7 +189,7 @@ function Repondre({ p, envoye }: { p: PageFil; envoye: (annonce: string) => void
               className={`${champ} py-2`}
             />
             {manque && (
-              <p id="fil-corps-erreur" className="m-0 text-sm font-bold text-ton-erreur">
+              <p id="fil-corps-erreur" className="m-0 text-sm font-bold text-alerte">
                 Message : à remplir.
               </p>
             )}

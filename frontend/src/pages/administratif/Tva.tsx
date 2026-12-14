@@ -348,7 +348,7 @@ function Pieces({ tva, ctx }: { tva: DonneesTva; ctx: Contexte }) {
         </Link>
       </div>
       {ctx.erreur && (
-        <p role="alert" className="m-0 rounded-xl border border-danger-500/30 bg-tuile-rose px-4 py-3 text-sm text-ton-erreur" data-testid="erreur">
+        <p role="alert" className="m-0 rounded-xl border border-danger-500/30 bg-tuile-rose px-4 py-3 text-sm text-alerte" data-testid="erreur">
           <strong>
             {ctx.erreur.piece}, {ctx.erreur.champ} :
           </strong>{" "}
@@ -1107,7 +1107,7 @@ function Regularisations({ tva }: { tva: DonneesTva }) {
       {r.modifiables && (
         <form onSubmit={ajouter} noValidate className="grid items-start gap-3 sm:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] xl:grid-cols-[minmax(0,1.4fr)_9rem_minmax(0,2fr)_auto]" aria-label="Ajouter une régularisation">
           {erreurs.serveur && (
-            <p role="alert" className="m-0 rounded-xl bg-tuile-rose px-3 py-2 text-sm text-ton-erreur sm:col-span-2 xl:col-span-4">
+            <p role="alert" className="m-0 rounded-xl bg-tuile-rose px-3 py-2 text-sm text-alerte sm:col-span-2 xl:col-span-4">
               {erreurs.serveur}
             </p>
           )}
@@ -1135,7 +1135,7 @@ function Regularisations({ tva }: { tva: DonneesTva }) {
               className={`${champ} text-right tabular-nums ${erreurs.montant ? "border-danger-500" : "border-filet-champ"}`}
             />
             {erreurs.montant && (
-              <span id={`${id}-montant`} className="font-normal text-ton-erreur">
+              <span id={`${id}-montant`} className="font-normal text-alerte">
                 {erreurs.montant}
               </span>
             )}
@@ -1153,7 +1153,7 @@ function Regularisations({ tva }: { tva: DonneesTva }) {
               className={`${champ} ${erreurs.motif ? "border-danger-500" : "border-filet-champ"}`}
             />
             {erreurs.motif && (
-              <span id={`${id}-motif`} className="font-normal text-ton-erreur">
+              <span id={`${id}-motif`} className="font-normal text-alerte">
                 {erreurs.motif}
               </span>
             )}
@@ -1395,7 +1395,7 @@ function GestesDepot({ tva, restitution }: { tva: DonneesTva; restitution: boole
       </p>
       <form onSubmit={envoyer} aria-label={decl ? "Suivre le dépôt" : "Inscrire le dépôt"} noValidate className="grid items-end gap-4 sm:grid-cols-3">
         {erreur && (
-          <p ref={alerte} id={`${id}-erreur`} role="alert" tabIndex={-1} className="m-0 rounded-xl bg-tuile-rose px-3 py-2 text-sm font-bold text-ton-erreur focus:outline-none sm:col-span-3">
+          <p ref={alerte} id={`${id}-erreur`} role="alert" tabIndex={-1} className="m-0 rounded-xl bg-tuile-rose px-3 py-2 text-sm font-bold text-alerte focus:outline-none sm:col-span-3">
             {erreur}
           </p>
         )}

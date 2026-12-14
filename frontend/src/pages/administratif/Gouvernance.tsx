@@ -326,7 +326,7 @@ function Ubo({ g, annoncer }: { g: Tenue; annoncer: (t: string) => void }) {
                 {envoi ? "Inscription…" : "Inscrire la confirmation"}
               </button>
             </div>
-            <p id={`${uid}-erreur`} role="alert" className="m-0 text-sm font-bold text-ton-erreur empty:hidden">
+            <p id={`${uid}-erreur`} role="alert" className="m-0 text-sm font-bold text-alerte empty:hidden">
               {erreur ?? ""}
             </p>
           </form>
@@ -499,7 +499,7 @@ function TiroirMandat({
             {mandat ? `Modifier le mandat de ${mandat.full_name}` : "Inscrire un mandat"}
           </h2>
           {erreur && (
-            <p id={`${titreId}-erreur`} ref={alerte} role="alert" tabIndex={-1} className="m-0 mt-2 text-sm font-bold text-ton-erreur focus:outline-none">
+            <p id={`${titreId}-erreur`} ref={alerte} role="alert" tabIndex={-1} className="m-0 mt-2 text-sm font-bold text-alerte focus:outline-none">
               {erreur.texte}
             </p>
           )}

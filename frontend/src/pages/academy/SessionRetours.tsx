@@ -225,7 +225,7 @@ function Noter({ d, onNote }: { d: RetoursSession; onNote: (seance: string) => v
           />
         </label>
         {erreur && (
-          <p key={erreur.n} ref={alerte} id={idErreur} role="alert" tabIndex={-1} className="m-0 text-sm font-bold text-ton-erreur outline-none md:col-span-4">
+          <p key={erreur.n} ref={alerte} id={idErreur} role="alert" tabIndex={-1} className="m-0 text-sm font-bold text-alerte outline-none md:col-span-4">
             {erreur.texte}
           </p>
         )}

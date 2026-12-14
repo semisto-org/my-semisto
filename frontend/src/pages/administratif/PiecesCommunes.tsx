@@ -972,7 +972,7 @@ export function Suppression({
             </label>
           )}
           {erreur && (
-            <p id={`${id}-erreur`} role="alert" className="m-0 text-sm font-bold text-ton-erreur">
+            <p id={`${id}-erreur`} role="alert" className="m-0 text-sm font-bold text-alerte">
               {erreur}
             </p>
           )}

@@ -161,7 +161,7 @@ function Grille({ page, id }: { page: PagePresences; id: string | undefined }) {
       </div>
 
       {erreur && (
-        <p role="alert" className="m-0 text-sm font-semibold text-ton-erreur">
+        <p role="alert" className="m-0 text-sm font-semibold text-alerte">
           {erreur}
         </p>
       )}

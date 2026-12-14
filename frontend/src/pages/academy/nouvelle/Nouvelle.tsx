@@ -174,7 +174,7 @@ function Page({ d, chargement, choisirType }: { d: NouvelleActivite; chargement:
               Tel qu'il apparaîtra dans Academy et dans le calendrier.
             </p>
             {nomManquant && (
-              <p id="nouvelle-nom-erreur" className="m-0 text-sm font-bold text-ton-erreur">
+              <p id="nouvelle-nom-erreur" className="m-0 text-sm font-bold text-alerte">
                 {NOM_MANQUANT}
               </p>
             )}
@@ -298,7 +298,7 @@ function Formulaire({
   return (
     <form id="nouvelle-session" onSubmit={envoyer} noValidate className="flex min-w-0 flex-col gap-5" data-testid="formulaire">
       {erreurs.length > 0 && (
-        <div ref={alerte} tabIndex={-1} role="alert" className="rounded-2xl bg-tuile-rose p-4 text-ton-erreur focus:outline-2 focus:outline-danger-500" data-testid="erreurs">
+        <div ref={alerte} tabIndex={-1} role="alert" className="rounded-2xl bg-tuile-rose p-4 text-alerte focus:outline-2 focus:outline-danger-500" data-testid="erreurs">
           <p className="m-0 font-bold">L'activité n'a pas été créée :</p>
           <ul className="m-0 mt-1 pl-5">
             {erreurs.map((m) => (

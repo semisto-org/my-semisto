@@ -505,7 +505,7 @@ function Detail({
       )}
 
       {erreur && (
-        <p ref={alerte} tabIndex={-1} role="alert" className="m-0 rounded-xl bg-tuile-rose px-4 py-3 text-sm font-bold text-ton-erreur focus:outline-none">
+        <p ref={alerte} tabIndex={-1} role="alert" className="m-0 rounded-xl bg-tuile-rose px-4 py-3 text-sm font-bold text-alerte focus:outline-none">
           {erreur}
         </p>
       )}
@@ -735,7 +735,7 @@ function Traites({ liste, traite }: { liste: FileRapprochement; traite: (l: File
   return (
     <div className="flex flex-col gap-3">
       {erreur && (
-        <p ref={alerte} tabIndex={-1} role="alert" className="m-0 rounded-xl bg-tuile-rose px-4 py-3 text-sm font-bold text-ton-erreur focus:outline-none">
+        <p ref={alerte} tabIndex={-1} role="alert" className="m-0 rounded-xl bg-tuile-rose px-4 py-3 text-sm font-bold text-alerte focus:outline-none">
           {erreur}
         </p>
       )}

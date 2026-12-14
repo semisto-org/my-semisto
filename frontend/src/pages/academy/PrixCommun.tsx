@@ -78,7 +78,7 @@ export function Champ({
         </p>
       )}
       {erreur && (
-        <p id={`${id}-erreur`} className="m-0 text-sm font-semibold text-ton-erreur">
+        <p id={`${id}-erreur`} className="m-0 text-sm font-semibold text-alerte">
           {erreur}
         </p>
       )}
@@ -109,7 +109,7 @@ export function Bloc({ id, titre, enTete, children }: { id: string; titre: strin
 export function Refus({ message }: { message: string | null }) {
   if (!message) return null;
   return (
-    <p role="alert" className="m-0 text-sm font-semibold text-ton-erreur">
+    <p role="alert" className="m-0 text-sm font-semibold text-alerte">
       {message}
     </p>
   );
