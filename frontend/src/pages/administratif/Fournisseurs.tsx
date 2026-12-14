@@ -20,7 +20,7 @@ import { bouton, carte, focus, Lien } from "../academy/CadreAcademy";
 import { CadreAdministratif, useLentilleAdministratif } from "./CadreAdministratif";
 import { CelluleEditable, type Valeur } from "./CelluleEditable";
 import { Tableau, type DefinitionColonne } from "./Tableau";
-import { Tiroir } from "./Tiroir";
+import { Tiroir } from "../../ui/Tiroir";
 
 // v2 : le répertoire des Fournisseurs d'Administratif (v1
 // `administratio/suppliers`, dont la liste et la page d'un fournisseur redirigent ici ;

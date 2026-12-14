@@ -22,7 +22,7 @@ import { CadreAdministratif, useLentilleAdministratif } from "./CadreAdministrat
 import { CelluleEditable, type Editeur, type Valeur } from "./CelluleEditable";
 import { Journal } from "./PiecesCommunes";
 import { Tableau, type DefinitionColonne } from "./Tableau";
-import { Tiroir } from "./Tiroir";
+import { Tiroir } from "../../ui/Tiroir";
 
 // v2 (A12) : les Frais kilométriques d'Administratif (v1
 // `administratio/mileage_claims`). Les onglets de statut comptés sur

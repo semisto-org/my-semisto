@@ -20,7 +20,7 @@ import { carte, focus, Lien } from "../academy/CadreAcademy";
 import { CadreAdministratif, useLentilleAdministratif } from "./CadreAdministratif";
 import { ChoixCherche } from "./ChoixCherche";
 import { avec as avecBase, ChargementFiche, Fermer, Journal, lien, useTitreFiche } from "./PiecesCommunes";
-import { Tiroir } from "./Tiroir";
+import { Tiroir } from "../../ui/Tiroir";
 
 // Les EXERCICES d'une structure (v1 `administratio/fiscal_years`) : la liste,
 // puis la fiche d'un exercice dans le tiroir (`?fiche=`) : bilan, contrôles

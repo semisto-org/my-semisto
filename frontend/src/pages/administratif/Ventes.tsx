@@ -30,7 +30,7 @@ import {
   type Ecran,
 } from "./PiecesCommunes";
 import { Tableau, type DefinitionColonne } from "./Tableau";
-import { Tiroir } from "./Tiroir";
+import { Tiroir } from "../../ui/Tiroir";
 import { Empty } from "../../ui/Empty";
 
 // v2 : les Ventes du comptoir (v1 `administratio/sales`) : les ventes de

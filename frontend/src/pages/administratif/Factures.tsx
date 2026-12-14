@@ -36,7 +36,7 @@ import {
   Onglets,
 } from "./PiecesCommunes";
 import { Tableau, type DefinitionColonne } from "./Tableau";
-import { Tiroir } from "./Tiroir";
+import { Tiroir } from "../../ui/Tiroir";
 
 // La date du jour de la personne (calendrier local), pas celle de Greenwich : le soir, toISOString donnerait demain.
 function aujourdhuiLocal(): string {

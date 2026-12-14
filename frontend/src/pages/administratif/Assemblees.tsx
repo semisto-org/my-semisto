@@ -15,7 +15,7 @@ import { bouton, carte, focus } from "../academy/CadreAcademy";
 import { CadreAdministratif, useLentilleAdministratif } from "./CadreAdministratif";
 import { champ, etiquette, secondaire } from "./FormulaireDepense";
 import { Fermer, avec as avecBase, jour, lienDeRangee } from "./PiecesCommunes";
-import { Tiroir } from "./Tiroir";
+import { Tiroir } from "../../ui/Tiroir";
 
 // v2 (A18) : les Assemblées générales du hub (v1 `administratio/general_assemblies`).
 // La prochaine AG mise en avant avec son compte à rebours, puis les autres de

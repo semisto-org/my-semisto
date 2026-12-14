@@ -11,7 +11,7 @@ import { classesBouton } from "../../ui/Button";
 import { ConfirmationEnLigne } from "../../ui/ConfirmationEnLigne";
 import { PoleChip, poleFromKey } from "../../ui/PoleChip";
 import { Skeleton } from "../../ui/Retours";
-import { Tiroir } from "../administratif/Tiroir";
+import { Tiroir } from "../../ui/Tiroir";
 
 // #381 : un clic (ou Entrée) sur un événement de l'Agenda l'ouvre dans un panneau, sans quitter la semaine.
 // Le panneau lit LA PAGE de l'événement (GET /my/meetings/:id) : il ne montre jamais rien que la page ne

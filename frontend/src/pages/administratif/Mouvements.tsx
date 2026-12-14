@@ -40,7 +40,7 @@ import {
   type Ecran,
 } from "./PiecesCommunes";
 import { Tableau, type DefinitionColonne } from "./Tableau";
-import { Tiroir } from "./Tiroir";
+import { Tiroir } from "../../ui/Tiroir";
 
 // v2 : les Mouvements d'Administratif, le grand livre (v1 `administratio/transactions`).
 // Tous les mouvements du hub, tous comptes confondus : les onglets du

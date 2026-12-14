@@ -8,7 +8,7 @@ import { CadreAdministratif, useLentilleAdministratif } from "./CadreAdministrat
 import { ChoixCherche } from "./ChoixCherche";
 import { champ, etiquette, secondaire } from "./FormulaireDepense";
 import { Fermer, avec as avecBase, jour, useTitreFiche } from "./PiecesCommunes";
-import { Tiroir } from "./Tiroir";
+import { Tiroir } from "../../ui/Tiroir";
 
 // v2 (A18) : la Gouvernance d'une structure (v1 `administratio/governance`).
 // Le conseil d'administration (mandats en fonction avec ce qui demande un

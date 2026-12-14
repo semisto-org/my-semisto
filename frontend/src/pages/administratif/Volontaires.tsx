@@ -23,7 +23,7 @@ import { champ, etiquette, secondaire } from "./FormulaireDepense";
 import { ChargementFiche, Fermer, LibelleOuvrant, OuvrirDetail, avec as avecBase, jour, lienDeRangee, useTitreFiche } from "./PiecesCommunes";
 import { ChoixCherche, chercheurLocal } from "./ChoixCherche";
 import { Tableau, type DefinitionColonne } from "./Tableau";
-import { Tiroir } from "./Tiroir";
+import { Tiroir } from "../../ui/Tiroir";
 
 // v2 (A19) : les Volontaires d'Administratif (v1 `administratio/volunteers`).
 // La liste nominative annuelle des défraiements, une ligne par personne (notes

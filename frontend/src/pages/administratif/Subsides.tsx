@@ -38,7 +38,7 @@ import {
   type Ecran,
 } from "./PiecesCommunes";
 import { Tableau, type DefinitionColonne } from "./Tableau";
-import { Tiroir } from "./Tiroir";
+import { Tiroir } from "../../ui/Tiroir";
 
 // v2 (A23) : les Subsides d'Administratif (v1 `administratio/subsidies`). Les
 // subsides d'UNE structure, accordés, reçus, à recevoir, justifiés et à

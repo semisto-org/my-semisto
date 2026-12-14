@@ -231,6 +231,11 @@
   /* My Bar (DESIGN.md, « Elevation & Depth »): the floating ink pill, and its panels above it. */
   --shadow-my-bar: 0 14px 36px rgba(43, 40, 64, 0.32);
   --shadow-my-bar-panel: 0 24px 60px rgba(43, 40, 64, 0.3), 0 0 0 1px rgba(43, 40, 64, 0.06);
+  /* Tiroir (DESIGN.md): the side panel that slides from the right, and its width on a large screen. */
+  --shadow-tiroir: 0 24px 60px rgba(43, 40, 64, 0.3), 0 0 0 1px rgba(43, 40, 64, 0.06);
+  --container-tiroir: 34rem;
+  /* The letter spacing of the sur-titre (DESIGN.md, typography). */
+  --tracking-sur-titre: 0.12em;
   --font-editorial: "EB Garamond", Georgia, "Times New Roman", serif;
 }
 
