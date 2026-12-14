@@ -12,7 +12,7 @@ import { Dialogue } from "./Gestion";
 
 // Gestion importe ce fichier : rien de lui n'est lu au chargement du module
 // (seulement au rendu), sinon le paquet de production tombe sur un cycle.
-const focus = "focus-visible:outline-2 focus-visible:outline-brand-600";
+const focus = "focus-visible:outline-2 focus-visible:outline-prune";
 const bouton = `inline-flex min-h-11 items-center justify-center rounded-full px-4 text-[15px] font-bold ${focus}`;
 // Ce que la v1 sait réduire en visage (`variant`), donc ce que le serveur accepte.
 const IMAGES = "image/png,image/jpeg,image/gif,image/webp";
@@ -65,12 +65,12 @@ export function DialogueCouverture({ hubId, c, dire, fermer }: { hubId: number |
       {c.couverture ? (
         <img src={c.couverture} alt="Image de couverture actuelle" className="h-24 w-24 self-center rounded-full object-cover" />
       ) : (
-        <p className="m-0 text-loam-700">Ce groupe n'a pas encore d'image.</p>
+        <p className="m-0 text-encre-douce">Ce groupe n'a pas encore d'image.</p>
       )}
-      <p className="m-0 text-sm text-loam-600" id={`aide-couverture-${c.id}`}>
+      <p className="m-0 text-sm text-texte-discret" id={`aide-couverture-${c.id}`}>
         L'image qui représente cette conversation dans la liste des messages. Choisir un fichier l'applique aussitôt.
       </p>
-      <label className={`${bouton} cursor-pointer bg-brand-600 text-white has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-brand-600 ${occupe ? "opacity-60" : ""}`}>
+      <label className={`${bouton} cursor-pointer bg-encre text-white has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-prune ${occupe ? "opacity-60" : ""}`}>
         {envoi ? "Envoi de l'image…" : c.couverture ? "Choisir une autre image" : "Choisir une image"}
         <input
           ref={champ}
@@ -86,12 +86,12 @@ export function DialogueCouverture({ hubId, c, dire, fermer }: { hubId: number |
         {envoi ? "Envoi de l'image…" : ""}
       </p>
       {erreur && (
-        <p role="alert" className="m-0 text-sm font-bold text-humus-700">
+        <p role="alert" className="m-0 text-sm font-bold text-ton-attention">
           {erreur}
         </p>
       )}
       {c.couverture && (
-        <button type="button" onClick={retirer} aria-disabled={occupe} className={`${bouton} text-humus-700 underline aria-disabled:opacity-60`}>
+        <button type="button" onClick={retirer} aria-disabled={occupe} className={`${bouton} text-ton-attention underline aria-disabled:opacity-60`}>
           Retirer la couverture
         </button>
       )}
@@ -114,45 +114,45 @@ export function DialogueFichiers({ hubId, c, fermer }: { hubId: number | null; c
   return (
     <Dialogue titre="Fichiers de la conversation" fermer={fermer} sansRetour={sansRetour}>
       {fichiers.isPending ? (
-        <p role="status" className="m-0 text-loam-600">
+        <p role="status" className="m-0 text-texte-discret">
           Chargement des fichiers…
         </p>
       ) : fichiers.isError ? (
         <div role="alert" className="flex flex-wrap items-center gap-3">
           <p className="m-0">Impossible de charger les fichiers.</p>
-          <button type="button" onClick={() => void fichiers.refetch()} className={`${bouton} bg-brand-600 text-white`}>
+          <button type="button" onClick={() => void fichiers.refetch()} className={`${bouton} bg-encre text-white`}>
             Réessayer
           </button>
         </div>
       ) : liste.length === 0 ? (
-        <p role="status" className="m-0 text-loam-600">
+        <p role="status" className="m-0 text-texte-discret">
           Aucun fichier posté ici.
         </p>
       ) : (
         <>
-          <p role="status" className="m-0 text-sm text-loam-600">
+          <p role="status" className="m-0 text-sm text-texte-discret">
             {liste.length === 1 ? "1 fichier, le plus récent d'abord." : `${liste.length} fichiers, le plus récent d'abord.`}
           </p>
           <ul className="m-0 flex list-none flex-col gap-2 p-0">
             {liste.map((f) => (
-              <li key={f.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl border border-loam-900/10 p-2">
+              <li key={f.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl border border-encre/10 p-2">
                 {f.genre === "image" ? (
                   <img src={f.url} alt="" loading="lazy" className="h-14 w-14 flex-none rounded-lg object-cover" />
                 ) : (
-                  <span aria-hidden="true" className="flex h-14 w-14 flex-none items-center justify-center rounded-lg bg-loam-100 text-xs font-bold text-loam-700">
+                  <span aria-hidden="true" className="flex h-14 w-14 flex-none items-center justify-center rounded-lg bg-tuile-lavande text-xs font-bold text-encre-douce">
                     {f.genre === "pdf" ? "PDF" : "📎"}
                   </span>
                 )}
                 <div className="flex min-w-0 flex-1 basis-40 flex-col">
-                  <a href={f.telechargement} download={f.nom} className={`min-h-11 content-center font-bold text-brand-700 underline [overflow-wrap:anywhere] ${focus}`}>
+                  <a href={f.telechargement} download={f.nom} className={`min-h-11 content-center font-bold text-prune underline [overflow-wrap:anywhere] ${focus}`}>
                     {f.nom}
                     <span className="sr-only">, télécharger</span>
                   </a>
-                  <span className="text-xs text-loam-600 [overflow-wrap:anywhere]">
+                  <span className="text-xs text-texte-discret [overflow-wrap:anywhere]">
                     {[f.auteur?.name, dateLongue(jourDe(f.created_at)), tailleLisible(f.taille)].filter(Boolean).join(" · ")}
                   </span>
                 </div>
-                <button type="button" onClick={() => voir(f)} aria-label={`Voir le message de ${f.nom}`} className={`${bouton} ml-auto flex-none px-2 text-sm text-brand-700 underline`}>
+                <button type="button" onClick={() => voir(f)} aria-label={`Voir le message de ${f.nom}`} className={`${bouton} ml-auto flex-none px-2 text-sm text-prune underline`}>
                   Voir le message
                 </button>
               </li>

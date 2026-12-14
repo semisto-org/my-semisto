@@ -8,8 +8,8 @@ import { TYPE_CONTENU } from "./riche";
 
 export const SELECTEUR_PIECE = "action-text-attachment";
 
-const PARURE = "my-1 mr-2 inline-flex min-h-11 max-w-full items-center gap-2 rounded-lg border border-loam-200 bg-loam-50 px-2 align-middle text-sm text-loam-800";
-const BOUTON = "inline-flex h-11 min-w-11 flex-none items-center justify-center rounded-md px-2 text-base font-bold text-loam-800 hover:bg-loam-900/5 focus-visible:outline-2 focus-visible:outline-brand-600";
+const PARURE = "my-1 mr-2 inline-flex min-h-11 max-w-full items-center gap-2 rounded-lg border border-encre/10 bg-fond-vide px-2 align-middle text-sm text-encre-douce";
+const BOUTON = "inline-flex h-11 min-w-11 flex-none items-center justify-center rounded-md px-2 text-base font-bold text-encre-douce hover:bg-survol-liste focus-visible:outline-2 focus-visible:outline-prune";
 
 // Ce qu'est une pièce : un fichier (image, son, document), ou un contenu d'une autre
 // nature de l'éditeur v1 (un filet horizontal…), qui n'a ni nom ni fichier.

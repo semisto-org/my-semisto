@@ -27,9 +27,9 @@ import { DialogueCouverture, DialogueFichiers } from "./GestesDirects";
 // - les canaux (`messaging_channels`, `campfires#destroy`, `tools#update`) :
 //   créer dans un projet dont on est membre, renommer, supprimer.
 
-export const focus = "focus-visible:outline-2 focus-visible:outline-brand-600";
+export const focus = "focus-visible:outline-2 focus-visible:outline-prune";
 const bouton = `inline-flex min-h-11 items-center justify-center rounded-full px-4 text-[15px] font-bold ${focus}`;
-export const champ = `min-h-11 w-full rounded-lg border border-loam-900/15 bg-white px-3 text-[15px] text-loam-900 placeholder:text-loam-500 ${focus}`;
+export const champ = `min-h-11 w-full rounded-lg border border-filet-champ bg-white px-3 text-[15px] text-encre placeholder:text-texte-discret ${focus}`;
 const plat = (s: string) => s.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
 const PETIT_ECRAN = "(max-width: 639px)";
 const petitEcran = () => typeof window.matchMedia === "function" && window.matchMedia(PETIT_ECRAN).matches;
@@ -44,10 +44,10 @@ const ATTENTE_FRAPPE = 250;
 // la couleur seule ne dit rien à qui ne la distingue pas.
 export function PastilleEnLigne({ enLigne, visible = false }: { enLigne: boolean; visible?: boolean }) {
   if (!enLigne) return null;
-  const point = <span aria-hidden="true" title="En ligne" className="inline-block h-2 w-2 flex-none rounded-full bg-feuille-500" />;
+  const point = <span aria-hidden="true" title="En ligne" className="inline-block h-2 w-2 flex-none rounded-full bg-ton-succes" />;
   if (visible)
     return (
-      <span className="inline-flex flex-none items-center gap-1 text-sm font-bold text-feuille-700">
+      <span className="inline-flex flex-none items-center gap-1 text-sm font-bold text-ton-succes">
         {point}
         {" en ligne"}
       </span>
@@ -143,7 +143,7 @@ export function Dialogue({
 
   return createPortal(
     <div
-      className={`fixed inset-0 z-[60] flex bg-loam-900/40 ${feuille ? "items-end" : "items-center justify-center p-4"}`}
+      className={`fixed inset-0 z-[60] flex bg-encre/40 ${feuille ? "items-end" : "items-center justify-center p-4"}`}
       onMouseDown={(e) => {
         if (e.target === e.currentTarget) fermer();
       }}
@@ -159,10 +159,10 @@ export function Dialogue({
         className={`flex max-h-[90dvh] w-full flex-col gap-3 overflow-y-auto bg-white p-4 shadow-2xl ${feuille ? "rounded-t-2xl pb-[max(1rem,env(safe-area-inset-bottom))]" : "max-w-md rounded-2xl"}`}
       >
         <div className="flex items-center gap-2">
-          <h2 id={idTitre} ref={entete} tabIndex={-1} className="m-0 min-w-0 flex-1 text-lg font-black text-brand-800 focus:outline-none">
+          <h2 id={idTitre} ref={entete} tabIndex={-1} className="m-0 min-w-0 flex-1 text-lg font-black text-encre focus:outline-none">
             {titre}
           </h2>
-          <button type="button" onClick={fermer} aria-label="Fermer" title="Fermer" className={`inline-flex h-11 w-11 flex-none items-center justify-center rounded-lg text-loam-600 hover:bg-loam-900/5 ${focus}`}>
+          <button type="button" onClick={fermer} aria-label="Fermer" title="Fermer" className={`inline-flex h-11 w-11 flex-none items-center justify-center rounded-lg text-texte-discret hover:bg-survol-liste ${focus}`}>
             <span aria-hidden="true">✕</span>
           </button>
         </div>
@@ -249,7 +249,7 @@ export function ChoixDePersonnes({
 
   return (
     <div className="flex flex-col gap-2">
-      <label className="flex flex-col gap-1 text-sm font-bold text-loam-700">
+      <label className="flex flex-col gap-1 text-sm font-bold text-encre-douce">
         Chercher une personne
         <input
           ref={recherche}
@@ -271,7 +271,7 @@ export function ChoixDePersonnes({
                 data-jeton={id}
                 onClick={() => retirer(id, i)}
                 aria-label={`Retirer ${nomDe(id)}`}
-                className={`inline-flex min-h-11 items-center gap-1 rounded-full bg-brand-100 px-3 text-sm font-bold text-brand-800 hover:bg-brand-200 ${focus}`}
+                className={`inline-flex min-h-11 items-center gap-1 rounded-full bg-tuile-lavande px-3 text-sm font-bold text-encre hover:bg-tuile-lavande ${focus}`}
               >
                 {nomDe(id)}
                 <span aria-hidden="true">✕</span>
@@ -287,27 +287,27 @@ export function ChoixDePersonnes({
         {chargement || enRoute ? "" : motif ? `${visibles.length} personne${visibles.length > 1 ? "s" : ""} trouvée${visibles.length > 1 ? "s" : ""}.` : ""}
       </p>
       {requete.isError && (
-        <p role="alert" className="m-0 text-sm font-bold text-humus-700">
+        <p role="alert" className="m-0 text-sm font-bold text-ton-attention">
           Impossible de charger les personnes.
         </p>
       )}
       {chargement ? (
-        <p className="m-0 text-sm text-loam-600">Chargement des personnes…</p>
+        <p className="m-0 text-sm text-texte-discret">Chargement des personnes…</p>
       ) : visibles.length === 0 ? (
-        <p className="m-0 text-sm text-loam-600">
+        <p className="m-0 text-sm text-texte-discret">
           {enRoute ? "Recherche…" : !motif ? "Personne à qui écrire pour l'instant." : `Personne ne correspond à « ${filtre.trim()} ».`}
         </p>
       ) : (
-        <ul id={idListe} aria-label="Personnes" aria-busy={enRoute || undefined} className="m-0 max-h-[min(18rem,40dvh)] list-none overflow-y-auto rounded-lg border border-loam-900/10 p-1">
+        <ul id={idListe} aria-label="Personnes" aria-busy={enRoute || undefined} className="m-0 max-h-[min(18rem,40dvh)] list-none overflow-y-auto rounded-lg border border-encre/10 p-1">
           {visibles.map((p) => (
             <li key={p.id}>
-              <label className="flex min-h-11 cursor-pointer items-center gap-3 rounded-lg px-2 text-[15px] text-loam-800 hover:bg-loam-50 has-[:checked]:bg-brand-50 has-[:checked]:font-bold">
+              <label className="flex min-h-11 cursor-pointer items-center gap-3 rounded-lg px-2 text-[15px] text-encre hover:bg-survol-liste has-[:checked]:bg-tuile-lavande has-[:checked]:font-bold">
                 <input
                   type={unSeul ? "radio" : "checkbox"}
                   name={unSeul ? idListe : undefined}
                   checked={choisies.includes(p.id)}
                   onChange={() => basculer(p.id, p.name)}
-                  className={`h-5 w-5 flex-none accent-brand-600 ${focus}`}
+                  className={`h-5 w-5 flex-none accent-prune ${focus}`}
                 />
                 <span className="min-w-0 flex-1 truncate">{p.name}</span>
                 <PastilleEnLigne enLigne={Boolean(p.en_ligne)} />
@@ -331,7 +331,7 @@ export function NouveauDirect({ hubId, lien }: { hubId: number | null; lien: (id
         type="button"
         onClick={() => setOuvert(true)}
         aria-haspopup="dialog"
-        className={`inline-flex min-h-11 items-center gap-1 rounded-lg px-2 text-xs font-bold text-brand-700 hover:bg-brand-50 ${focus}`}
+        className={`inline-flex min-h-11 items-center gap-1 rounded-lg px-2 text-xs font-bold text-prune hover:bg-survol-liste ${focus}`}
       >
         <span aria-hidden="true" className="text-base leading-none">
           +
@@ -378,21 +378,21 @@ function DialogueNouveauDirect({ hubId, lien, fermer, retour }: { hubId: number 
       <form onSubmit={envoyer} className="flex flex-col gap-3">
         <ChoixDePersonnes hubId={hubId} choisies={choisies} basculer={basculer} />
         {choisies.length > 1 && (
-          <label className="flex flex-col gap-1 text-sm font-bold text-loam-700">
+          <label className="flex flex-col gap-1 text-sm font-bold text-encre-douce">
             Nom du groupe (facultatif)
             <input value={nom} onChange={(e) => setNom(e.target.value)} maxLength={80} className={`${champ} font-normal`} />
           </label>
         )}
         {erreur && (
-          <p role="alert" className="m-0 text-sm font-bold text-humus-700">
+          <p role="alert" className="m-0 text-sm font-bold text-ton-attention">
             {erreur}
           </p>
         )}
         <div className="flex flex-wrap justify-end gap-2">
-          <button type="button" onClick={fermer} className={`${bouton} text-loam-700 underline`}>
+          <button type="button" onClick={fermer} className={`${bouton} text-encre-douce underline`}>
             Annuler
           </button>
-          <button type="submit" aria-disabled={ouvrir.isPending || choisies.length === 0} className={`${bouton} bg-brand-600 text-white aria-disabled:opacity-60`}>
+          <button type="submit" aria-disabled={ouvrir.isPending || choisies.length === 0} className={`${bouton} bg-encre text-white aria-disabled:opacity-60`}>
             {ouvrir.isPending ? "Ouverture…" : "Écrire"}
           </button>
         </div>
@@ -414,7 +414,7 @@ export function NouveauCanal({ hubId, lien }: { hubId: number | null; lien: (id:
         type="button"
         onClick={() => setOuvert(true)}
         aria-haspopup="dialog"
-        className={`inline-flex min-h-11 items-center gap-1 rounded-lg px-2 text-xs font-bold text-brand-700 hover:bg-brand-50 ${focus}`}
+        className={`inline-flex min-h-11 items-center gap-1 rounded-lg px-2 text-xs font-bold text-prune hover:bg-survol-liste ${focus}`}
       >
         <span aria-hidden="true" className="text-base leading-none">
           +
@@ -463,16 +463,16 @@ function DialogueNouveauCanal({ hubId, lien, fermer, retour }: { hubId: number |
   return (
     <Dialogue titre="Nouveau canal" fermer={fermer} retour={retour} sansRetour={sansRetour}>
       {projets.isPending ? (
-        <p className="m-0 text-sm text-loam-600">Chargement des projets…</p>
+        <p className="m-0 text-sm text-texte-discret">Chargement des projets…</p>
       ) : projets.isError ? (
-        <p role="alert" className="m-0 text-sm font-bold text-humus-700">
+        <p role="alert" className="m-0 text-sm font-bold text-ton-attention">
           Impossible de charger les projets.
         </p>
       ) : liste.length === 0 || !projets.data?.offert ? (
-        <p className="m-0 text-[15px] text-loam-700">Tu n'es membre d'aucun projet actif. Pour créer un canal, il faut d'abord faire partie du projet.</p>
+        <p className="m-0 text-[15px] text-encre-douce">Tu n'es membre d'aucun projet actif. Pour créer un canal, il faut d'abord faire partie du projet.</p>
       ) : (
         <form onSubmit={envoyer} className="flex flex-col gap-3">
-          <label className="flex flex-col gap-1 text-sm font-bold text-loam-700">
+          <label className="flex flex-col gap-1 text-sm font-bold text-encre-douce">
             Projet
             <select
               ref={select}
@@ -490,9 +490,9 @@ function DialogueNouveauCanal({ hubId, lien, fermer, retour }: { hubId: number |
                 </option>
               ))}
             </select>
-            <span className="text-sm font-normal text-loam-600">Seuls les projets dont tu es membre sont proposés.</span>
+            <span className="text-sm font-normal text-texte-discret">Seuls les projets dont tu es membre sont proposés.</span>
           </label>
-          <label className="flex flex-col gap-1 text-sm font-bold text-loam-700">
+          <label className="flex flex-col gap-1 text-sm font-bold text-encre-douce">
             Nom du canal
             <input
               value={nom}
@@ -506,15 +506,15 @@ function DialogueNouveauCanal({ hubId, lien, fermer, retour }: { hubId: number |
             />
           </label>
           {erreur && (
-            <p role="alert" className="m-0 text-sm font-bold text-humus-700">
+            <p role="alert" className="m-0 text-sm font-bold text-ton-attention">
               {erreur}
             </p>
           )}
           <div className="flex flex-wrap justify-end gap-2">
-            <button type="button" onClick={fermer} className={`${bouton} text-loam-700 underline`}>
+            <button type="button" onClick={fermer} className={`${bouton} text-encre-douce underline`}>
               Annuler
             </button>
-            <button type="submit" aria-disabled={creer.isPending} className={`${bouton} bg-brand-600 text-white aria-disabled:opacity-60`}>
+            <button type="submit" aria-disabled={creer.isPending} className={`${bouton} bg-encre text-white aria-disabled:opacity-60`}>
               {creer.isPending ? "Création…" : "Créer le canal"}
             </button>
           </div>
@@ -592,7 +592,7 @@ function MenuEnPortail({ etiquette, items }: { etiquette: string; items: Item[] 
     }
   };
 
-  const classe = `flex min-h-11 w-full items-center px-4 text-left text-[15px] hover:bg-loam-900/5 ${focus}`;
+  const classe = `flex min-h-11 w-full items-center px-4 text-left text-[15px] hover:bg-survol-liste ${focus}`;
   return (
     <>
       <button
@@ -609,14 +609,14 @@ function MenuEnPortail({ etiquette, items }: { etiquette: string; items: Item[] 
           }
           setOuvert((o) => !o);
         }}
-        className={`inline-flex h-11 w-11 flex-none items-center justify-center rounded-lg text-xl leading-none text-loam-600 hover:bg-loam-900/5 ${focus}`}
+        className={`inline-flex h-11 w-11 flex-none items-center justify-center rounded-lg text-xl leading-none text-texte-discret hover:bg-survol-liste ${focus}`}
       >
         <span aria-hidden="true">···</span>
       </button>
       {ouvert &&
         createPortal(
           <>
-            {feuille && <div aria-hidden="true" onClick={fermer} className="fixed inset-0 z-40 bg-loam-900/30" />}
+            {feuille && <div aria-hidden="true" onClick={fermer} className="fixed inset-0 z-40 bg-encre/30" />}
             <div
               ref={liste}
               role="menu"
@@ -626,8 +626,8 @@ function MenuEnPortail({ etiquette, items }: { etiquette: string; items: Item[] 
               style={feuille ? undefined : place}
               className={
                 feuille
-                  ? "fixed inset-x-0 bottom-0 z-50 rounded-t-2xl border-t border-loam-200 bg-white pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-2 shadow-lg"
-                  : "z-50 w-64 max-w-[calc(100vw-1rem)] rounded-xl border border-loam-200 bg-white py-1 shadow-lg"
+                  ? "fixed inset-x-0 bottom-0 z-50 rounded-t-2xl border-t border-encre/10 bg-white pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-2 shadow-lg"
+                  : "z-50 w-64 max-w-[calc(100vw-1rem)] rounded-xl border border-encre/10 bg-white py-1 shadow-lg"
               }
             >
               {items.map((it) => (
@@ -640,7 +640,7 @@ function MenuEnPortail({ etiquette, items }: { etiquette: string; items: Item[] 
                     declencheur.current?.focus();
                     it.agir();
                   }}
-                  className={`${classe} ${it.danger ? "text-humus-700" : "text-loam-900"}`}
+                  className={`${classe} ${it.danger ? "text-ton-attention" : "text-encre"}`}
                 >
                   {it.libelle}
                 </button>
@@ -788,21 +788,21 @@ function DialogueRenommer({ hubId, c, dire, fermer }: { hubId: number | null; c:
   return (
     <Dialogue titre="Renommer la conversation" fermer={fermer}>
       <form onSubmit={envoyer} className="flex flex-col gap-3">
-        <label className="flex flex-col gap-1 text-sm font-bold text-loam-700">
+        <label className="flex flex-col gap-1 text-sm font-bold text-encre-douce">
           Nom du groupe
           <input value={nom} onChange={(e) => setNom(e.target.value)} maxLength={80} className={`${champ} font-normal`} />
         </label>
-        <p className="m-0 text-sm text-loam-600">Vide, la conversation prend le nom de ses participants.</p>
+        <p className="m-0 text-sm text-texte-discret">Vide, la conversation prend le nom de ses participants.</p>
         {erreur && (
-          <p role="alert" className="m-0 text-sm font-bold text-humus-700">
+          <p role="alert" className="m-0 text-sm font-bold text-ton-attention">
             {erreur}
           </p>
         )}
         <div className="flex flex-wrap justify-end gap-2">
-          <button type="button" onClick={fermer} className={`${bouton} text-loam-700 underline`}>
+          <button type="button" onClick={fermer} className={`${bouton} text-encre-douce underline`}>
             Annuler
           </button>
-          <button type="submit" aria-disabled={gerer.isPending} className={`${bouton} bg-brand-600 text-white aria-disabled:opacity-60`}>
+          <button type="submit" aria-disabled={gerer.isPending} className={`${bouton} bg-encre text-white aria-disabled:opacity-60`}>
             Renommer
           </button>
         </div>
@@ -833,20 +833,20 @@ function DialogueRenommerCanal({ hubId, c, dire, fermer }: { hubId: number | nul
   return (
     <Dialogue titre="Renommer le canal" fermer={fermer}>
       <form onSubmit={envoyer} className="flex flex-col gap-3">
-        <label className="flex flex-col gap-1 text-sm font-bold text-loam-700">
+        <label className="flex flex-col gap-1 text-sm font-bold text-encre-douce">
           Nom du canal
           <input value={nom} onChange={(e) => setNom(e.target.value)} maxLength={80} className={`${champ} font-normal`} />
         </label>
         {erreur && (
-          <p role="alert" className="m-0 text-sm font-bold text-humus-700">
+          <p role="alert" className="m-0 text-sm font-bold text-ton-attention">
             {erreur}
           </p>
         )}
         <div className="flex flex-wrap justify-end gap-2">
-          <button type="button" onClick={fermer} className={`${bouton} text-loam-700 underline`}>
+          <button type="button" onClick={fermer} className={`${bouton} text-encre-douce underline`}>
             Annuler
           </button>
-          <button type="submit" aria-disabled={canal.isPending} className={`${bouton} bg-brand-600 text-white aria-disabled:opacity-60`}>
+          <button type="submit" aria-disabled={canal.isPending} className={`${bouton} bg-encre text-white aria-disabled:opacity-60`}>
             Renommer
           </button>
         </div>
@@ -892,15 +892,15 @@ function DialogueAjouter({ hubId, c, dire, fermer }: { hubId: number | null; c: 
           unSeul
         />
         {erreur && (
-          <p role="alert" className="m-0 text-sm font-bold text-humus-700">
+          <p role="alert" className="m-0 text-sm font-bold text-ton-attention">
             {erreur}
           </p>
         )}
         <div className="flex flex-wrap justify-end gap-2">
-          <button type="button" onClick={fermer} className={`${bouton} text-loam-700 underline`}>
+          <button type="button" onClick={fermer} className={`${bouton} text-encre-douce underline`}>
             Annuler
           </button>
-          <button type="submit" aria-disabled={gerer.isPending || choisie === null} className={`${bouton} bg-brand-600 text-white aria-disabled:opacity-60`}>
+          <button type="submit" aria-disabled={gerer.isPending || choisie === null} className={`${bouton} bg-encre text-white aria-disabled:opacity-60`}>
             Ajouter
           </button>
         </div>

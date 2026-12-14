@@ -53,7 +53,7 @@ export function surligner(texte: string, mots: string[]): ReactNode[] {
   fusion.forEach(([d, f], k) => {
     if (d > curseur) sortie.push(car.slice(curseur, d).join(""));
     sortie.push(
-      <mark key={k} className="rounded bg-humus-100 px-0.5 text-loam-800">
+      <mark key={k} className="rounded bg-tuile-ble px-0.5 text-encre">
         {car.slice(d, f).join("")}
       </mark>,
     );
@@ -76,7 +76,7 @@ export function RechercheConversation({ hubId, c }: { hubId: number | null; c: C
         aria-label={etiquette}
         title={etiquette}
         onClick={() => setOuvert(true)}
-        className={`inline-flex h-11 w-11 flex-none items-center justify-center rounded-lg text-loam-600 hover:bg-loam-900/5 ${focus}`}
+        className={`inline-flex h-11 w-11 flex-none items-center justify-center rounded-lg text-texte-discret hover:bg-survol-liste ${focus}`}
       >
         <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
           <circle cx="11" cy="11" r="7" />
@@ -128,7 +128,7 @@ function DialogueRecherche({
   return (
     <Dialogue titre={titre} fermer={fermer} retour={retour} sansRetour={sansRetour}>
       <div className="flex flex-col gap-2">
-        <label className="flex flex-col gap-1 text-sm font-bold text-loam-700">
+        <label className="flex flex-col gap-1 text-sm font-bold text-encre-douce">
           Mots à chercher
           <input
             type="search"
@@ -141,7 +141,7 @@ function DialogueRecherche({
           />
         </label>
         {(recherche.data?.auteurs.length ?? 0) > 1 && (
-          <label className="flex flex-col gap-1 text-sm font-bold text-loam-700">
+          <label className="flex flex-col gap-1 text-sm font-bold text-encre-douce">
             <span className="sr-only">Auteur</span>
             <select value={de ?? ""} onChange={(e) => setDe(e.target.value ? Number(e.target.value) : null)} className={`${champ} font-normal`}>
               <option value="">De : tout le monde</option>
@@ -157,32 +157,32 @@ function DialogueRecherche({
           {!mots || enRoute ? "" : n === 0 ? "Aucun message ne contient ces mots." : `${compte}.`}
         </p>
         {recherche.isError && (
-          <p role="alert" className="m-0 text-sm font-bold text-humus-700">
+          <p role="alert" className="m-0 text-sm font-bold text-ton-attention">
             La recherche n'a pas abouti. Réessaie.
           </p>
         )}
         {!mots ? (
-          <p className="m-0 text-sm text-loam-600">Tape un ou plusieurs mots. Les accents et les majuscules ne comptent pas.</p>
+          <p className="m-0 text-sm text-texte-discret">Tape un ou plusieurs mots. Les accents et les majuscules ne comptent pas.</p>
         ) : n === 0 ? (
-          <p className="m-0 text-sm text-loam-600">{enRoute ? "Recherche…" : "Aucun message ne contient ces mots."}</p>
+          <p className="m-0 text-sm text-texte-discret">{enRoute ? "Recherche…" : "Aucun message ne contient ces mots."}</p>
         ) : (
           <>
-            <p aria-hidden="true" className="m-0 text-sm font-bold text-loam-600">
+            <p aria-hidden="true" className="m-0 text-sm font-bold text-texte-discret">
               {compte}
             </p>
-            <ul id={idListe} aria-label="Résultats" aria-busy={enRoute || undefined} className="m-0 max-h-[min(24rem,50dvh)] list-none overflow-y-auto rounded-lg border border-loam-900/10 p-1">
+            <ul id={idListe} aria-label="Résultats" aria-busy={enRoute || undefined} className="m-0 max-h-[min(24rem,50dvh)] list-none overflow-y-auto rounded-lg border border-encre/10 p-1">
               {resultats.map((r) => (
                 <li key={r.id}>
                   <button
                     type="button"
                     onClick={() => ouvrir(r)}
-                    className={`flex min-h-11 w-full flex-col items-start gap-0.5 rounded-lg px-2 py-2 text-left hover:bg-loam-50 ${focus}`}
+                    className={`flex min-h-11 w-full flex-col items-start gap-0.5 rounded-lg px-2 py-2 text-left hover:bg-survol-liste ${focus}`}
                   >
-                    <span className="text-sm text-loam-600">
-                      <span className="font-bold text-loam-800">{r.auteur?.name ?? "Quelqu'un"}</span>, {quand(r.created_at)}
+                    <span className="text-sm text-texte-discret">
+                      <span className="font-bold text-encre">{r.auteur?.name ?? "Quelqu'un"}</span>, {quand(r.created_at)}
                       {r.fil_racine_id && !r.dans_le_flux ? ", dans un fil" : ""}
                     </span>
-                    <span className="line-clamp-3 text-[15px] text-loam-900 [overflow-wrap:anywhere]">{surligner(r.extrait, recherche.data?.mots ?? [])}</span>
+                    <span className="line-clamp-3 text-[15px] text-encre [overflow-wrap:anywhere]">{surligner(r.extrait, recherche.data?.mots ?? [])}</span>
                   </button>
                 </li>
               ))}
