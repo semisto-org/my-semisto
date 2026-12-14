@@ -53,26 +53,26 @@ export function Journal() {
           </p>
           <Filtres key={JSON.stringify(v.filtres)} v={v} aller={aller} />
           {v.chaine.intacte ? (
-            <p className="m-0 text-sm text-loam-700" data-testid="chaine">
+            <p className="m-0 text-sm text-encre-douce" data-testid="chaine">
               Chaîne d'empreintes intacte : aucune ligne n'a été réécrite.
             </p>
           ) : (
-            <p className="m-0 rounded-xl bg-danger-50 px-4 py-3 text-sm font-bold text-danger-800" data-testid="chaine">
+            <p className="m-0 rounded-xl bg-tuile-rose px-4 py-3 text-sm font-bold text-ton-erreur" data-testid="chaine">
               La chaîne d'empreintes est rompue à la ligne n° {v.chaine.premiere_rompue} : une ligne du journal a été réécrite hors de My Semisto.
             </p>
           )}
           <section aria-labelledby="journal-resultats" className="flex min-w-0 flex-col gap-3">
-            <h2 id="journal-resultats" ref={resultats} tabIndex={-1} className="m-0 text-lg font-black text-loam-900 focus:outline-none">
+            <h2 id="journal-resultats" ref={resultats} tabIndex={-1} className="m-0 text-lg font-black text-encre focus:outline-none">
               {v.total === 0 ? "Aucun geste" : v.total === 1 ? "1 geste" : `${v.total} gestes`}
               {v.total > v.page.par_page && (
-                <span className="ml-2 text-sm font-bold text-loam-600">
+                <span className="ml-2 text-sm font-bold text-texte-discret">
                   {" "}
                   {v.page.offset + 1} à {Math.min(v.page.offset + v.page.par_page, v.total)}
                 </span>
               )}
             </h2>
             {v.evenements.length === 0 ? (
-              <p className={`${carte} m-0 p-4 text-sm text-loam-700`} data-testid="journal-vide">
+              <p className={`${carte} m-0 p-4 text-sm text-encre-douce`} data-testid="journal-vide">
                 Aucun geste ne correspond à ces filtres.
               </p>
             ) : (
@@ -117,7 +117,7 @@ function Filtres({ v, aller }: { v: VueJournal; aller: (c: Record<string, string
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <label className={etiquette}>
           Pièce
-          <select value={f.type} onChange={(e) => setF({ ...f, type: e.target.value })} className={`${champ} border-loam-200`}>
+          <select value={f.type} onChange={(e) => setF({ ...f, type: e.target.value })} className={`${champ} border-encre/10`}>
             <option value="">Toutes les pièces</option>
             {v.options.types.map((o) => (
               <option key={o.cle} value={o.cle}>
@@ -128,7 +128,7 @@ function Filtres({ v, aller }: { v: VueJournal; aller: (c: Record<string, string
         </label>
         <label className={etiquette}>
           Geste
-          <select value={f.geste} onChange={(e) => setF({ ...f, geste: e.target.value })} className={`${champ} border-loam-200`}>
+          <select value={f.geste} onChange={(e) => setF({ ...f, geste: e.target.value })} className={`${champ} border-encre/10`}>
             <option value="">Tous les gestes</option>
             {v.options.gestes.map((o) => (
               <option key={o.cle} value={o.cle}>
@@ -139,11 +139,11 @@ function Filtres({ v, aller }: { v: VueJournal; aller: (c: Record<string, string
         </label>
         <label className={etiquette}>
           Du
-          <input type="date" value={f.du} onChange={(e) => setF({ ...f, du: e.target.value })} className={`${champ} border-loam-200`} />
+          <input type="date" value={f.du} onChange={(e) => setF({ ...f, du: e.target.value })} className={`${champ} border-encre/10`} />
         </label>
         <label className={etiquette}>
           Au
-          <input type="date" value={f.au} onChange={(e) => setF({ ...f, au: e.target.value })} className={`${champ} border-loam-200`} />
+          <input type="date" value={f.au} onChange={(e) => setF({ ...f, au: e.target.value })} className={`${champ} border-encre/10`} />
         </label>
       </div>
       <div className="flex flex-wrap gap-2">
@@ -172,9 +172,9 @@ function Evenement({ ev }: { ev: EvenementPiece }) {
   return (
     <article className={`${carte} flex flex-col gap-1 p-3 text-sm`} data-testid="evenement" data-action={ev.action}>
       <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-        <h3 className="m-0 flex flex-wrap items-baseline gap-x-2 text-[15px] font-black text-loam-900">
+        <h3 className="m-0 flex flex-wrap items-baseline gap-x-2 text-[15px] font-black text-encre">
           <span>{ev.libelle}</span>
-          <span className="font-normal text-loam-700">
+          <span className="font-normal text-encre-douce">
             {ev.piece.url ? (
               <Lien url={ev.piece.url} className={`${lien} inline-flex min-h-11 items-center`}>
                 {piece}
@@ -184,23 +184,23 @@ function Evenement({ ev }: { ev: EvenementPiece }) {
             )}
           </span>
         </h3>
-        <span className="text-xs tabular-nums text-loam-600">n° {ev.sequence}</span>
+        <span className="text-xs tabular-nums text-texte-discret">n° {ev.sequence}</span>
       </div>
-      <p className="m-0 text-xs text-loam-600">{[instant(ev.quand), ev.qui, ev.source, ev.structure].filter(Boolean).join(" · ")}</p>
+      <p className="m-0 text-xs text-texte-discret">{[instant(ev.quand), ev.qui, ev.source, ev.structure].filter(Boolean).join(" · ")}</p>
       {ev.changements.length > 0 && (
-        <ul className="m-0 mt-1 flex list-none flex-col gap-0.5 p-0 text-xs text-loam-700">
+        <ul className="m-0 mt-1 flex list-none flex-col gap-0.5 p-0 text-xs text-encre-douce">
           {ev.changements.map((c, i) => (
             <li key={i}>
-              <span className="text-loam-600">{c.champ} :</span> <del className="decoration-loam-400">{c.avant}</del> <span aria-hidden="true">→ </span>
+              <span className="text-texte-discret">{c.champ} :</span> <del className="decoration-loam-400">{c.avant}</del> <span aria-hidden="true">→ </span>
               <span className="sr-only">devient </span>
-              <ins className="font-bold text-loam-900 no-underline">{c.apres}</ins>
+              <ins className="font-bold text-encre no-underline">{c.apres}</ins>
             </li>
           ))}
         </ul>
       )}
       {ev.motif && (
-        <p className="m-0 mt-1 text-xs text-loam-700">
-          <span className="text-loam-600">Motif :</span> {ev.motif}
+        <p className="m-0 mt-1 text-xs text-encre-douce">
+          <span className="text-texte-discret">Motif :</span> {ev.motif}
         </p>
       )}
       {ev.documents.map((d, i) =>
@@ -209,7 +209,7 @@ function Evenement({ ev }: { ev: EvenementPiece }) {
             {d.nom}
           </a>
         ) : (
-          <span key={i} className="text-xs text-loam-700">
+          <span key={i} className="text-xs text-encre-douce">
             {d.nom}
           </span>
         ),

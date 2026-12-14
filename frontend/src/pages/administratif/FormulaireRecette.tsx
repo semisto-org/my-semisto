@@ -53,8 +53,8 @@ export function FormulaireRecette({
   const titre = id ? "Modifier la recette" : dupliquer ? "Dupliquer la recette" : depuis ? "Nouvelle recette depuis un mouvement" : "Nouvelle recette";
   return (
     <div className="flex flex-col">
-      <header className="sticky top-0 z-10 flex items-center justify-between gap-2 border-b border-loam-100 bg-white px-6 pb-3 pt-[max(1rem,env(safe-area-inset-top))]">
-        <h2 id={titreId} tabIndex={-1} className="m-0 text-lg font-black text-loam-900 focus:outline-none">
+      <header className="sticky top-0 z-10 flex items-center justify-between gap-2 border-b border-encre/7 bg-white px-6 pb-3 pt-[max(1rem,env(safe-area-inset-top))]">
+        <h2 id={titreId} tabIndex={-1} className="m-0 text-lg font-black text-encre focus:outline-none">
           {titre}
         </h2>
         {entete}
@@ -66,7 +66,7 @@ export function FormulaireRecette({
           {messageRefusMouvement(refusDe(requete.error), "Impossible de charger le formulaire.")}
         </p>
       ) : (
-        <p role="status" className="m-0 px-6 py-5 text-loam-600">
+        <p role="status" className="m-0 px-6 py-5 text-texte-discret">
           Chargement…
         </p>
       )}
@@ -202,18 +202,18 @@ function Champs({
         {annonce}
       </p>
       {figee && (
-        <p className="m-0 rounded-xl bg-humus-50 px-4 py-3 text-sm text-humus-700">
+        <p className="m-0 rounded-xl bg-tuile-ble/50 px-4 py-3 text-sm text-ton-attention">
           Cette pièce est dans un exercice clôturé : seuls l'encaissement, le pôle, la contribution et la ventilation par projet se modifient encore.
         </p>
       )}
-      {initial.peppol && <p className="m-0 rounded-xl bg-loam-50 px-4 py-3 text-sm text-loam-700">Cette recette est rattachée à une facture de vente Billit : la synchro ne la proposera plus.</p>}
+      {initial.peppol && <p className="m-0 rounded-xl bg-fond-vide px-4 py-3 text-sm text-encre-douce">Cette recette est rattachée à une facture de vente Billit : la synchro ne la proposera plus.</p>}
       {depuis && (
-        <p className="m-0 rounded-xl bg-loam-50 px-4 py-3 text-sm text-loam-700" data-testid="depuis-mouvement">
+        <p className="m-0 rounded-xl bg-fond-vide px-4 py-3 text-sm text-encre-douce" data-testid="depuis-mouvement">
           La recette part des libellés, de la date et du montant du mouvement ; elle y sera rapprochée à l'enregistrement.
         </p>
       )}
       {refus && (
-        <div id={`${uid}-refus`} ref={alerte} tabIndex={-1} role="alert" className="rounded-xl bg-danger-50 px-4 py-3 text-sm font-bold text-danger-700 focus:outline-none">
+        <div id={`${uid}-refus`} ref={alerte} tabIndex={-1} role="alert" className="rounded-xl bg-tuile-rose px-4 py-3 text-sm font-bold text-ton-erreur focus:outline-none">
           {messageRefus(refus)}
         </div>
       )}
@@ -304,9 +304,9 @@ function Champs({
       </div>
 
       <fieldset className="m-0 grid gap-4 border-0 p-0 sm:grid-cols-2" disabled={figee}>
-        <legend className="mb-2 p-0 text-sm font-black text-loam-900">Montant</legend>
+        <legend className="mb-2 p-0 text-sm font-black text-encre">Montant</legend>
         <div className="flex flex-col gap-1 sm:col-span-2">
-          <span className="text-xs font-bold text-loam-600" id={`${uid}-mode`}>
+          <span className="text-xs font-bold text-texte-discret" id={`${uid}-mode`}>
             Le montant saisi est
           </span>
           <div role="radiogroup" aria-labelledby={`${uid}-mode`} className="flex flex-wrap gap-2">
@@ -314,7 +314,7 @@ function Champs({
               [false, "Hors TVA"],
               [true, "TVA comprise"],
             ].map(([valeur, libelle]) => (
-              <label key={String(valeur)} className="inline-flex min-h-11 items-center gap-2 rounded-full border border-loam-200 px-3 text-sm text-loam-800 has-[:checked]:border-[var(--color-pole-heroes)] has-[:checked]:font-bold">
+              <label key={String(valeur)} className="inline-flex min-h-11 items-center gap-2 rounded-full border border-encre/10 px-3 text-sm text-encre has-[:checked]:border-[var(--color-pole-heroes)] has-[:checked]:font-bold">
                 <input type="radio" name={`${uid}-tvac`} checked={v.vat_included === valeur} onChange={() => poser("vat_included", valeur as boolean)} className="h-4 w-4 accent-[var(--color-pole-heroes)]" />
                 {libelle as string}
               </label>
@@ -334,17 +334,17 @@ function Champs({
             className={`${champ} tabular-nums ${grise}`}
             {...aria("amount_euros", "amount_excl_vat_euros", "amount_excl_vat_cents")}
           />
-          {lignes.length > 0 && <span className="font-normal text-loam-600">Avec des lignes, ce sont elles qui font le montant.</span>}
+          {lignes.length > 0 && <span className="font-normal text-texte-discret">Avec des lignes, ce sont elles qui font le montant.</span>}
         </label>
         <Choix libelle="Taux de TVA" valeur={v.vat_rate} options={options.taux} onChange={(x) => poser("vat_rate", x)} />
       </fieldset>
 
       <fieldset className="m-0 flex flex-col gap-2 border-0 p-0" disabled={figee}>
-        <legend className="mb-2 p-0 text-sm font-black text-loam-900">Lignes à plusieurs taux</legend>
-        {lignes.length === 0 && <p className="m-0 text-sm text-loam-700">Une seule ligne : le montant et le taux ci-dessus. Par exemple, une vente de plants à 6 % et sa livraison à 21 % font deux lignes.</p>}
+        <legend className="mb-2 p-0 text-sm font-black text-encre">Lignes à plusieurs taux</legend>
+        {lignes.length === 0 && <p className="m-0 text-sm text-encre-douce">Une seule ligne : le montant et le taux ci-dessus. Par exemple, une vente de plants à 6 % et sa livraison à 21 % font deux lignes.</p>}
         {v.lines.map((l, i) =>
           l._destroy ? null : (
-            <div key={l.id ?? `n${i}`} data-rangee="" className="grid gap-2 rounded-xl border border-loam-100 p-3 sm:grid-cols-[2fr_1fr_1fr_auto]">
+            <div key={l.id ?? `n${i}`} data-rangee="" className="grid gap-2 rounded-xl border border-encre/7 p-3 sm:grid-cols-[2fr_1fr_1fr_auto]">
               <label className={etiquette}>
                 Libellé de la ligne
                 <input value={l.label} onChange={(e) => changerLigne(i, { label: e.target.value })} className={champ} />
@@ -380,7 +380,7 @@ function Champs({
             className={`${champ} tabular-nums`}
             {...aria("contribution_euros", "contribution_cents")}
           />
-          <span id={`${uid}-contribution`} className="font-normal text-loam-600">
+          <span id={`${uid}-contribution`} className="font-normal text-texte-discret">
             La part de cette recette reversée au fonctionnement de l'ASBL. Laisse 0 s'il n'y en a pas.
           </span>
         </label>
@@ -388,11 +388,11 @@ function Champs({
 
       {(
         <fieldset className="m-0 flex flex-col gap-2 border-0 p-0">
-          <legend className="mb-2 p-0 text-sm font-black text-loam-900">Ventilation par projet</legend>
-          {ventilations.length === 0 && <p className="m-0 text-sm text-loam-700">Aucun projet. Le plus souvent : une seule ligne avec tout le HT.</p>}
+          <legend className="mb-2 p-0 text-sm font-black text-encre">Ventilation par projet</legend>
+          {ventilations.length === 0 && <p className="m-0 text-sm text-encre-douce">Aucun projet. Le plus souvent : une seule ligne avec tout le HT.</p>}
           {v.allocations.map((a, i) =>
             a._destroy ? null : (
-              <div key={a.id ?? `n${i}`} data-rangee="" className="grid gap-2 rounded-xl border border-loam-100 p-3 sm:grid-cols-[2fr_1fr_auto]">
+              <div key={a.id ?? `n${i}`} data-rangee="" className="grid gap-2 rounded-xl border border-encre/7 p-3 sm:grid-cols-[2fr_1fr_auto]">
                 <ChoixProjet ventilation={a} ligne={ventilations.length > 1 ? ventilations.indexOf(a) + 1 : undefined} onChoisir={(project_id, projet) => changerVentilation(i, { project_id, projet })} />
                 <label className={etiquette}>
                   Montant HT
@@ -407,7 +407,7 @@ function Champs({
           <button type="button" data-ajouter="" onClick={() => poser("allocations", [...v.allocations, { id: null, project_id: "", amount_euros: "", note: "" }])} className={`${secondaire} self-start`}>
             Ventiler sur un projet
           </button>
-          <label className="flex items-start gap-2 text-sm text-loam-800">
+          <label className="flex items-start gap-2 text-sm text-encre">
             <input
               type="checkbox"
               checked={v.registration_income}
@@ -417,14 +417,14 @@ function Champs({
             />
             <span className="flex min-h-11 flex-col justify-center">
               Recette d'inscriptions
-              <span className="text-xs text-loam-600">Ces inscriptions sont déjà comptées dans Academy par leurs paiements : le bilan de la formation ne la compte pas une seconde fois.</span>
+              <span className="text-xs text-texte-discret">Ces inscriptions sont déjà comptées dans Academy par leurs paiements : le bilan de la formation ne la compte pas une seconde fois.</span>
             </span>
           </label>
         </fieldset>
       )}
 
       <fieldset className="m-0 grid gap-4 border-0 p-0 sm:grid-cols-2">
-        <legend className="mb-2 p-0 text-sm font-black text-loam-900">Encaissement</legend>
+        <legend className="mb-2 p-0 text-sm font-black text-encre">Encaissement</legend>
         <Choix libelle="Mode d'encaissement" valeur={v.payment_method} options={options.encaissements} onChange={(x) => poser("payment_method", x)} />
         <label className={etiquette}>
           Date
@@ -437,7 +437,7 @@ function Champs({
       </fieldset>
 
       <fieldset className="m-0 flex flex-col gap-2 border-0 p-0" disabled={figee}>
-        <legend className="mb-2 p-0 text-sm font-black text-loam-900">Justificatifs</legend>
+        <legend className="mb-2 p-0 text-sm font-black text-encre">Justificatifs</legend>
         {v.justificatifs.length > 0 && (
           <ul className="m-0 flex list-none flex-col gap-1 p-0">
             {v.justificatifs.map((j) => (
@@ -452,17 +452,17 @@ function Champs({
         )}
         <label className={etiquette}>
           Ajouter des justificatifs
-          <input type="file" data-ajouter="" multiple onChange={(e) => setFichiers(Array.from(e.target.files ?? []))} className={`min-h-11 text-sm text-loam-800 ${focus}`} />
+          <input type="file" data-ajouter="" multiple onChange={(e) => setFichiers(Array.from(e.target.files ?? []))} className={`min-h-11 text-sm text-encre ${focus}`} />
         </label>
         {fichiers.length > 0 && (
-          <p className="m-0 text-xs text-loam-600">{fichiers.length === 1 ? `1 fichier sera joint : ${fichiers[0]!.name}` : `${fichiers.length} fichiers seront joints.`}</p>
+          <p className="m-0 text-xs text-texte-discret">{fichiers.length === 1 ? `1 fichier sera joint : ${fichiers[0]!.name}` : `${fichiers.length} fichiers seront joints.`}</p>
         )}
       </fieldset>
 
       <div className="flex flex-col gap-1">
-        <span id={`${uid}-notes`} className="text-xs font-bold text-loam-600">Notes</span>
+        <span id={`${uid}-notes`} className="text-xs font-bold text-texte-discret">Notes</span>
         {v.notes_editable === false ? (
-          <p className="m-0 rounded-xl border border-loam-200 bg-loam-50 px-4 py-3 text-sm text-loam-700">
+          <p className="m-0 rounded-xl border border-encre/10 bg-fond-vide px-4 py-3 text-sm text-encre-douce">
             Les notes de cette pièce portent un élément que cet éditeur ne sait pas garder (une vidéo ou un cadre intégré) : elles restent telles quelles.
           </p>
         ) : (
@@ -470,7 +470,7 @@ function Champs({
         )}
       </div>
 
-      <div className="sticky bottom-0 -mx-6 flex flex-wrap gap-2 border-t border-loam-100 bg-white px-6 py-3">
+      <div className="sticky bottom-0 -mx-6 flex flex-wrap gap-2 border-t border-encre/7 bg-white px-6 py-3">
         <button type="submit" aria-disabled={envoi || undefined} className={`inline-flex min-h-11 items-center rounded-full bg-[var(--color-pole-heroes)] px-5 text-sm font-bold text-white aria-disabled:opacity-50 ${focus}`}>
           {envoi ? "Enregistrement…" : "Enregistrer"}
         </button>

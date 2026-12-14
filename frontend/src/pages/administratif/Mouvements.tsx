@@ -110,7 +110,7 @@ export function Mouvements() {
         <>
           <Link
             to={avecBase("/administratif/coda", new URLSearchParams(), { structure_id: params.get("structure_id"), exercice: params.get("exercice") })}
-            className={`${bouton} border border-loam-200 bg-white text-loam-800`}
+            className={`${bouton} border border-encre/10 bg-white text-encre`}
           >
             Importer un extrait
           </Link>
@@ -135,7 +135,7 @@ export function Mouvements() {
           ) : (
             <>
               {l.tronque && l.plafond && (
-                <p className="m-0 rounded-xl bg-humus-50 px-4 py-3 text-sm text-humus-700" data-testid="plafond">
+                <p className="m-0 rounded-xl bg-tuile-ble/50 px-4 py-3 text-sm text-ton-attention" data-testid="plafond">
                   Les {l.plafond.toLocaleString("fr-BE")} mouvements les plus récents sont affichés, sur {l.totaux.count.toLocaleString("fr-BE")}. Affine les filtres pour voir les autres. Les totaux portent sur tout le filtre.
                 </p>
               )}
@@ -202,12 +202,12 @@ function Filtres({ liste }: { liste: ListeMouvements }) {
     <form role="search" aria-label="Filtrer les mouvements" onSubmit={envoyer} className={`${carte} grid gap-3 p-4 sm:grid-cols-[2fr_1fr_auto]`}>
       <label className={etiquette}>
         Recherche
-        <input ref={recherche} type="search" value={v.q} onChange={(e) => setV({ ...v, q: e.target.value })} placeholder={ECRAN.recherche} className={`${champ} border-loam-200`} />
+        <input ref={recherche} type="search" value={v.q} onChange={(e) => setV({ ...v, q: e.target.value })} placeholder={ECRAN.recherche} className={`${champ} border-encre/10`} />
       </label>
       {liste.comptes.length > 1 ? (
         <label className={etiquette}>
           Compte
-          <select value={v.cash_account_id} onChange={(e) => setV({ ...v, cash_account_id: e.target.value })} className={`${champ} border-loam-200`}>
+          <select value={v.cash_account_id} onChange={(e) => setV({ ...v, cash_account_id: e.target.value })} className={`${champ} border-encre/10`}>
             <option value="">Tous les comptes</option>
             {liste.comptes.map((c) => (
               <option key={c.id} value={String(c.id)}>
@@ -229,9 +229,9 @@ function Filtres({ liste }: { liste: ListeMouvements }) {
           </Link>
         )}
       </div>
-      <p className="m-0 text-xs text-loam-600 sm:col-span-3" data-testid="resume">
+      <p className="m-0 text-xs text-texte-discret sm:col-span-3" data-testid="resume">
         {liste.totaux.count === 0 ? "Aucun mouvement" : liste.totaux.count === 1 ? "1 mouvement" : `${liste.totaux.count.toLocaleString("fr-BE")} mouvements`} · solde{" "}
-        <strong className="tabular-nums text-loam-800">{signe(solde)}</strong>
+        <strong className="tabular-nums text-encre">{signe(solde)}</strong>
       </p>
     </form>
   );
@@ -243,12 +243,12 @@ function Vide({ liste }: { liste: ListeMouvements }) {
     <div className={`${carte} p-6`} data-testid="liste-vide">
       {liste.aucun ? (
         <>
-          <h2 className="m-0 text-xl font-black text-loam-900">Aucun mouvement</h2>
-          <p className="mb-0 mt-2 text-loam-700">{ECRAN.vide}</p>
+          <h2 className="m-0 text-xl font-black text-encre">Aucun mouvement</h2>
+          <p className="mb-0 mt-2 text-encre-douce">{ECRAN.vide}</p>
         </>
       ) : (
         <>
-          <p className="m-0 text-loam-700">Aucun mouvement dans ce filtre.</p>
+          <p className="m-0 text-encre-douce">Aucun mouvement dans ce filtre.</p>
           {liste.filtres.actifs && (
             <Link to={avec(params, { q: null, cash_account_id: null })} onClick={() => (reinitialisation.demandee = true)} className={`mt-2 inline-flex min-h-11 items-center ${lien}`}>
               Réinitialiser les filtres
@@ -263,7 +263,7 @@ function Vide({ liste }: { liste: ListeMouvements }) {
 // ── Les colonnes ─────────────────────────────────────────────────────────────
 
 function Compte({ compte }: { compte: CompteMouvement | null }) {
-  return compte ? <span className="inline-flex rounded-full bg-loam-100 px-2 py-0.5 text-xs text-loam-700">{compte.name}</span> : null;
+  return compte ? <span className="inline-flex rounded-full bg-tuile-lavande px-2 py-0.5 text-xs text-encre-douce">{compte.name}</span> : null;
 }
 
 // Les sept cellules de la v1 (`champs_en_ligne`) : date, compte, tiers,
@@ -282,7 +282,7 @@ function definitions(liste: ListeMouvements, params: URLSearchParams, cellule: C
       colonne,
       (d) =>
         d.direction === sens ? (
-          <span className={`tabular-nums ${sens === "in" ? "font-bold text-lichen-700" : "text-loam-900"}`}>{euros(Math.abs(d.amount_cents))}</span>
+          <span className={`tabular-nums ${sens === "in" ? "font-bold text-lichen-700" : "text-encre"}`}>{euros(Math.abs(d.amount_cents))}</span>
         ) : null,
       (d) => (d.direction === sens ? versSaisie(d.amount_cents) : ""),
       { type: "montant" },
@@ -305,7 +305,7 @@ function definitions(liste: ListeMouvements, params: URLSearchParams, cellule: C
         (d) => (
           <Link
             to={avec(params, { piece: String(d.id) })}
-            className={`inline-flex min-h-11 items-center font-bold text-loam-900 underline decoration-loam-300 underline-offset-2 hover:decoration-[var(--color-pole-heroes)] ${focus}`}
+            className={`inline-flex min-h-11 items-center font-bold text-encre underline decoration-loam-300 underline-offset-2 hover:decoration-[var(--color-pole-heroes)] ${focus}`}
           >
             {d.counterpart || "Sans tiers"}
           </Link>
@@ -315,19 +315,19 @@ function definitions(liste: ListeMouvements, params: URLSearchParams, cellule: C
         { declencheur: "crayon", figee: garde("counterpart") },
       ),
     },
-    memo: { rendu: editable("memo", "memo", (d) => d.memo && <span className="block max-w-72 truncate text-xs text-loam-700">{d.memo}</span>, (d) => d.memo ?? "", { type: "texte" }, { figee: garde("memo") }) },
+    memo: { rendu: editable("memo", "memo", (d) => d.memo && <span className="block max-w-72 truncate text-xs text-encre-douce">{d.memo}</span>, (d) => d.memo ?? "", { type: "texte" }, { figee: garde("memo") }) },
     category: {
       rendu: editable(
         "category",
         "category",
-        (d) => d.category && <span className="rounded-full bg-brand-50 px-2 py-0.5 text-xs font-bold text-brand-700">{d.category}</span>,
+        (d) => d.category && <span className="rounded-full bg-tuile-lavande px-2 py-0.5 text-xs font-bold text-prune">{d.category}</span>,
         (d) => d.category ?? "",
         { type: "texte", suggestions: liste.categories },
         { figee: garde("category") },
       ),
     },
     reconciliation: { rendu: (d) => <Rapprochement ligne={d} /> },
-    source: { rendu: (d) => <span className="text-xs text-loam-600">{SOURCES[d.source_kind]}</span> },
+    source: { rendu: (d) => <span className="text-xs text-texte-discret">{SOURCES[d.source_kind]}</span> },
     credit: { droite: true, rendu: cote("credit"), total: euros(liste.totaux.credit_cents) },
     debit: { droite: true, rendu: cote("debit"), total: euros(liste.totaux.debit_cents) },
   };
@@ -336,7 +336,7 @@ function definitions(liste: ListeMouvements, params: URLSearchParams, cellule: C
 // La pièce rapprochée (un lien), écarté, ou né d'une pièce en espèces. Un
 // mouvement à rapprocher n'est pas signalé ici : il a son onglet.
 function Rapprochement({ ligne }: { ligne: LigneMouvement }) {
-  if (ligne.source_kind === "cash") return <span className="rounded-full bg-humus-50 px-1.5 py-0.5 text-xs font-bold text-humus-700">Espèces</span>;
+  if (ligne.source_kind === "cash") return <span className="rounded-full bg-tuile-ble/50 px-1.5 py-0.5 text-xs font-bold text-ton-attention">Espèces</span>;
   const doc = ligne.reconciled_document;
   if (doc)
     return doc.url ? (
@@ -346,7 +346,7 @@ function Rapprochement({ ligne }: { ligne: LigneMouvement }) {
     ) : (
       <span className="text-xs font-bold text-lichen-700">Rapproché · {doc.name || "Sans libellé"}</span>
     );
-  if (ligne.status === "ignored") return <span className="rounded-full bg-loam-100 px-1.5 py-0.5 text-xs font-bold text-loam-700">Écarté</span>;
+  if (ligne.status === "ignored") return <span className="rounded-full bg-tuile-lavande px-1.5 py-0.5 text-xs font-bold text-encre-douce">Écarté</span>;
   return null;
 }
 
@@ -422,7 +422,7 @@ function ChampsMouvement({
 }) {
   const invalide = (...cles: string[]) => cles.some((c) => (refus?.champs?.[c]?.length ?? 0) > 0);
   const aria = (...cles: string[]) => (invalide(...cles) ? { "aria-invalid": true as const, "aria-describedby": `${uid}-refus` } : {});
-  const grise = "border-loam-200 disabled:bg-loam-50 disabled:text-loam-600";
+  const grise = "border-encre/10 disabled:bg-loam-50 disabled:text-loam-600";
   return (
     <div className="grid gap-4 sm:grid-cols-2">
       {liste.comptes.length > 1 && (
@@ -492,7 +492,7 @@ function ChampsMouvement({
 
 function Alerte({ refus, uid, alerte }: { refus: Refus | null; uid: string; alerte: React.RefObject<HTMLDivElement | null> }) {
   return refus ? (
-    <div id={`${uid}-refus`} ref={alerte} tabIndex={-1} role="alert" className="rounded-xl bg-danger-50 px-4 py-3 text-sm font-bold text-danger-700 focus:outline-none">
+    <div id={`${uid}-refus`} ref={alerte} tabIndex={-1} role="alert" className="rounded-xl bg-tuile-rose px-4 py-3 text-sm font-bold text-ton-erreur focus:outline-none">
       {messageRefusMouvement(refus)}
     </div>
   ) : null;
@@ -532,8 +532,8 @@ function Nouveau({ liste, titreId, aller, annoncer, onFermer }: { liste: ListeMo
   };
   return (
     <div className="flex flex-col">
-      <header className="sticky top-0 z-10 flex items-center justify-between gap-2 border-b border-loam-100 bg-white px-6 pb-3 pt-[max(1rem,env(safe-area-inset-top))]">
-        <h2 id={titreId} ref={titre} tabIndex={-1} className="m-0 text-lg font-black text-loam-900 focus:outline-none">
+      <header className="sticky top-0 z-10 flex items-center justify-between gap-2 border-b border-encre/7 bg-white px-6 pb-3 pt-[max(1rem,env(safe-area-inset-top))]">
+        <h2 id={titreId} ref={titre} tabIndex={-1} className="m-0 text-lg font-black text-encre focus:outline-none">
           Nouveau mouvement
         </h2>
         <Fermer onFermer={onFermer} />
@@ -541,7 +541,7 @@ function Nouveau({ liste, titreId, aller, annoncer, onFermer }: { liste: ListeMo
       <form onSubmit={envoyer} noValidate className="flex flex-col gap-5 px-6 pb-[max(2rem,env(safe-area-inset-bottom))] pt-5" data-testid="formulaire-mouvement">
         <Alerte refus={refus} uid={uid} alerte={alerte} />
         <ChampsMouvement v={v} poser={poser} liste={liste} bloques={false} fige={false} refus={refus} uid={uid} />
-        <div className="sticky bottom-0 -mx-6 flex flex-wrap gap-2 border-t border-loam-100 bg-white px-6 py-3">
+        <div className="sticky bottom-0 -mx-6 flex flex-wrap gap-2 border-t border-encre/7 bg-white px-6 py-3">
           <button type="submit" aria-disabled={envoi || undefined} className={`inline-flex min-h-11 items-center rounded-full bg-[var(--color-pole-heroes)] px-5 text-sm font-bold text-white aria-disabled:opacity-50 ${focus}`}>
             {envoi ? "Enregistrement…" : "Créer le mouvement"}
           </button>
@@ -650,32 +650,32 @@ function Fiche({
   const doc = fiche.reconciled_document;
   return (
     <article className="flex flex-col" data-testid="fiche-mouvement">
-      <header className="sticky top-0 z-10 border-b border-loam-100 bg-white px-6 pb-4 pt-[max(1rem,env(safe-area-inset-top))]">
-        <div className="flex flex-wrap items-center gap-2 text-xs text-loam-700">
+      <header className="sticky top-0 z-10 border-b border-encre/7 bg-white px-6 pb-4 pt-[max(1rem,env(safe-area-inset-top))]">
+        <div className="flex flex-wrap items-center gap-2 text-xs text-encre-douce">
           <Compte compte={fiche.cash_account} />
           <span>{SOURCES[fiche.source_kind]}</span>
           <span className="ml-auto">
             <Fermer onFermer={onFermer} />
           </span>
         </div>
-        <h2 id={titreId} ref={titre} tabIndex={-1} className="m-0 mt-1 text-lg font-black text-loam-900 focus:outline-none">
+        <h2 id={titreId} ref={titre} tabIndex={-1} className="m-0 mt-1 text-lg font-black text-encre focus:outline-none">
           {nomDe(fiche) ?? "Sans tiers"}
         </h2>
-        <p className={`m-0 mt-2 text-2xl font-black tabular-nums ${fiche.amount_cents < 0 ? "text-loam-900" : "text-lichen-700"}`}>{signe(fiche.amount_cents)}</p>
-        <p className="m-0 mt-0.5 text-xs tabular-nums text-loam-700">{jour(fiche.date)}</p>
+        <p className={`m-0 mt-2 text-2xl font-black tabular-nums ${fiche.amount_cents < 0 ? "text-encre" : "text-lichen-700"}`}>{signe(fiche.amount_cents)}</p>
+        <p className="m-0 mt-0.5 text-xs tabular-nums text-encre-douce">{jour(fiche.date)}</p>
       </header>
 
       <div className="flex flex-col gap-6 px-6 pb-[max(2rem,env(safe-area-inset-bottom))] pt-5">
         {fiche.exercice_cloture ? (
-          <p className="m-0 rounded-xl bg-humus-50 px-4 py-3 text-sm text-humus-700">Exercice clôturé ({fiche.exercice_cloture}) : seul le libellé se corrige encore.</p>
+          <p className="m-0 rounded-xl bg-tuile-ble/50 px-4 py-3 text-sm text-ton-attention">Exercice clôturé ({fiche.exercice_cloture}) : seul le libellé se corrige encore.</p>
         ) : (
-          fiche.frozen && <p className="m-0 rounded-xl bg-loam-50 px-4 py-3 text-sm text-loam-700">Ce mouvement est {GEL[fiche.frozen]}.</p>
+          fiche.frozen && <p className="m-0 rounded-xl bg-fond-vide px-4 py-3 text-sm text-encre-douce">Ce mouvement est {GEL[fiche.frozen]}.</p>
         )}
 
         <section className="flex flex-col gap-2" data-testid="rapprochement">
-          <h3 className="m-0 text-sm font-black text-loam-900">Rapprochement</h3>
+          <h3 className="m-0 text-sm font-black text-encre">Rapprochement</h3>
           {doc ? (
-            <p className="m-0 text-sm text-loam-700">
+            <p className="m-0 text-sm text-encre-douce">
               Rapproché avec{" "}
               {doc.url ? (
                 <Lien url={doc.url} className={lien}>
@@ -686,9 +686,9 @@ function Fiche({
               )}
             </p>
           ) : fiche.source_kind === "cash" ? (
-            <p className="m-0 text-sm text-loam-700">Né d'une pièce payée en espèces.</p>
+            <p className="m-0 text-sm text-encre-douce">Né d'une pièce payée en espèces.</p>
           ) : (
-            <p className="m-0 text-sm text-loam-700">{ecartee ? "Écarté : il n'attend pas de pièce." : "À rapprocher."}</p>
+            <p className="m-0 text-sm text-encre-douce">{ecartee ? "Écarté : il n'attend pas de pièce." : "À rapprocher."}</p>
           )}
           {peutEcarter && (
             <button ref={geste} type="button" onClick={basculer} aria-disabled={envoi !== null || undefined} className={`${secondaire} self-start aria-disabled:opacity-50`}>

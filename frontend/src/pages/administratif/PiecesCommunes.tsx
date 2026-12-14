@@ -344,7 +344,7 @@ export function LibelleOuvrant({ to, nom }: { to: string; nom: string | null }) 
   return (
     <Link
       to={to}
-      className={`inline-flex min-h-11 items-center font-bold text-loam-900 underline decoration-loam-300 underline-offset-2 hover:decoration-[var(--color-pole-heroes)] ${focus}`}
+      className={`inline-flex min-h-11 items-center font-bold text-encre underline decoration-loam-300 underline-offset-2 hover:decoration-[var(--color-pole-heroes)] ${focus}`}
     >
       {nom ?? "Sans libellé"}
     </Link>
@@ -359,7 +359,7 @@ export function OuvrirDetail({ to, nom }: { to: string; nom: string | null }) {
       to={to}
       data-ouvre-tiroir=""
       title="Ouvrir le détail"
-      className={`inline-flex h-11 w-11 items-center justify-center rounded-lg text-loam-500 hover:bg-loam-900/5 hover:text-loam-900 ${focus}`}
+      className={`inline-flex h-11 w-11 items-center justify-center rounded-lg text-texte-discret hover:bg-loam-900/5 hover:text-encre ${focus}`}
     >
       <IconePanneau />
       <span className="sr-only">Ouvrir le détail de « {nom ?? "Sans libellé"} »</span>
@@ -382,11 +382,11 @@ export function Onglets({ ecran, liste }: { ecran: Ecran; liste: Pick<ListePiece
                 to={avecFiltres(ecran, params, { status: o.cle, piece: null })}
                 aria-current={courant ? "page" : undefined}
                 className={`inline-flex min-h-11 items-center gap-2 whitespace-nowrap rounded-full px-3 text-[15px] no-underline ${focus} ${
-                  courant ? "bg-encre font-bold text-white" : "text-loam-700 hover:bg-loam-900/5"
+                  courant ? "bg-encre font-bold text-white" : "text-encre-douce hover:bg-loam-900/5"
                 }`}
               >
                 {o.libelle}{" "}
-                <span className={`text-xs tabular-nums ${courant ? "text-white/80" : "text-loam-600"}`}>{o.nombre}</span>
+                <span className={`text-xs tabular-nums ${courant ? "text-white/80" : "text-texte-discret"}`}>{o.nombre}</span>
               </Link>
             </li>
           );
@@ -439,8 +439,8 @@ export function Filtres({ ecran, liste }: { ecran: Ecran; liste: ListePieces<unk
     const { projet: _libelle, ...filtres } = v; // eslint-disable-line @typescript-eslint/no-unused-vars
     naviguer(avecFiltres(ecran, params, { ...filtres, piece: null }));
   };
-  const champ = `min-h-11 w-full rounded-xl border border-loam-200 bg-white px-3 text-[15px] text-loam-900 ${focus}`;
-  const etiquette = "flex min-w-0 flex-col gap-1 text-xs font-bold text-loam-600";
+  const champ = `min-h-11 w-full rounded-xl border border-encre/10 bg-white px-3 text-[15px] text-encre ${focus}`;
+  const etiquette = "flex min-w-0 flex-col gap-1 text-xs font-bold text-texte-discret";
   const reinitialiser = avecFiltres(ecran, params, { ...SANS_FILTRES, piece: null });
 
   return (
@@ -488,7 +488,7 @@ export function Filtres({ ecran, liste }: { ecran: Ecran; liste: ListePieces<unk
         <span className="hidden xl:block" />
       )}
       <fieldset className="m-0 flex min-w-0 flex-col gap-1 border-0 p-0 sm:col-span-2 xl:col-span-1">
-        <legend className="mb-1 p-0 text-xs font-bold text-loam-600">Montant TTC, en euros</legend>
+        <legend className="mb-1 p-0 text-xs font-bold text-texte-discret">Montant TTC, en euros</legend>
         <div className="flex items-center gap-2">
           <label htmlFor={`${id}-min`} className="sr-only">
             Au moins
@@ -503,7 +503,7 @@ export function Filtres({ ecran, liste }: { ecran: Ecran; liste: ListePieces<unk
             onChange={(e) => setV({ ...v, montant_min: e.target.value })}
             className={champ}
           />
-          <span aria-hidden="true" className="text-loam-600">
+          <span aria-hidden="true" className="text-texte-discret">
             à
           </span>
           <label htmlFor={`${id}-max`} className="sr-only">
@@ -528,7 +528,7 @@ export function Filtres({ ecran, liste }: { ecran: Ecran; liste: ListePieces<unk
         <Link
           to={avecFiltres(ecran, params, { justificatif: f.justificatif ? null : "manquant", piece: null })}
           aria-current={f.justificatif ? "true" : undefined}
-          className={`${bouton} border ${f.justificatif ? "border-danger-500/40 bg-danger-50 text-danger-700" : "border-loam-200 bg-white text-loam-800"}`}
+          className={`${bouton} border ${f.justificatif ? "border-danger-500/40 bg-tuile-rose text-ton-erreur" : "border-encre/10 bg-white text-encre"}`}
         >
           Sans justificatif{" "}
           <span className="ml-2 text-xs tabular-nums">{f.sans_justificatif}</span>
@@ -561,7 +561,7 @@ export function Vide({ ecran, liste }: { ecran: Ecran; liste: ListePieces<unknow
     <div className={`${carte} p-6`} data-testid="liste-vide">
       {message ? (
         <>
-          <p className="m-0 text-loam-700">{message}</p>
+          <p className="m-0 text-encre-douce">{message}</p>
           {f.actifs && (
             <Link to={avecFiltres(ecran, params, SANS_FILTRES)} onClick={() => (reinitialisation.demandee = true)} className={`mt-2 inline-flex min-h-11 items-center ${lien}`}>
               Réinitialiser les filtres
@@ -570,8 +570,8 @@ export function Vide({ ecran, liste }: { ecran: Ecran; liste: ListePieces<unknow
         </>
       ) : (
         <>
-          <h2 className="m-0 text-xl font-black text-loam-900">{aucune}</h2>
-          <p className="mb-0 mt-2 text-loam-700">{ecran.vide}</p>
+          <h2 className="m-0 text-xl font-black text-encre">{aucune}</h2>
+          <p className="mb-0 mt-2 text-encre-douce">{ecran.vide}</p>
         </>
       )}
     </div>
@@ -597,14 +597,14 @@ export function Justificatif({ ligne, lienFiche }: { ligne: JustificatifLigne; l
           <span className="sr-only"> (nouvel onglet)</span>
         </a>
       ) : p.etat === "manquant" ? (
-        <span className="rounded-md bg-danger-50 px-1.5 font-bold text-danger-700">Manquant</span>
+        <span className="rounded-md bg-tuile-rose px-1.5 font-bold text-ton-erreur">Manquant</span>
       ) : p.etat === "interne" ? (
-        <span className="rounded-md bg-loam-50 px-1.5 font-bold text-loam-700">
+        <span className="rounded-md bg-fond-vide px-1.5 font-bold text-encre-douce">
           Interne
           {p.titre && <span className="sr-only"> ({p.titre})</span>}
         </span>
       ) : (
-        <span className="text-loam-600">Pas encore dû</span>
+        <span className="text-texte-discret">Pas encore dû</span>
       )}
       {n > 0 &&
         (ligne.comptes.length > 0 ? (
@@ -615,14 +615,14 @@ export function Justificatif({ ligne, lienFiche }: { ligne: JustificatifLigne; l
               ))}
             </span>
             {n > 1 && (
-              <span aria-hidden="true" className="font-bold tabular-nums text-loam-700">
+              <span aria-hidden="true" className="font-bold tabular-nums text-encre-douce">
                 ×{n}
               </span>
             )}
             <span className="sr-only">{rapprochee}</span>
           </Link>
         ) : (
-          <span className="text-loam-600">{n === 1 ? "· rapprochée" : `· ${n} mouvements`}</span>
+          <span className="text-texte-discret">{n === 1 ? "· rapprochée" : `· ${n} mouvements`}</span>
         ))}
     </span>
   );
@@ -643,7 +643,7 @@ export type Aller = (changements: Record<string, string | null>) => void;
 
 export function Fermer({ onFermer }: { onFermer: () => void }) {
   return (
-    <button type="button" onClick={onFermer} className={`inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl text-loam-700 hover:bg-loam-900/5 ${focus}`}>
+    <button type="button" onClick={onFermer} className={`inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl text-encre-douce hover:bg-loam-900/5 ${focus}`}>
       <span aria-hidden="true" className="text-xl leading-none">
         ×
       </span>
@@ -659,7 +659,7 @@ export function ChargementFiche({ titreId, titre, erreur, onFermer }: { titreId:
       <div className="flex justify-end">
         <Fermer onFermer={onFermer} />
       </div>
-      <h2 id={titreId} className="m-0 text-lg font-black text-loam-900">
+      <h2 id={titreId} className="m-0 text-lg font-black text-encre">
         {titre}
       </h2>
       {erreur ? (
@@ -667,7 +667,7 @@ export function ChargementFiche({ titreId, titre, erreur, onFermer }: { titreId:
           {erreur}
         </p>
       ) : (
-        <p role="status" className="m-0 text-loam-600">
+        <p role="status" className="m-0 text-texte-discret">
           Chargement…
         </p>
       )}
@@ -694,7 +694,7 @@ export function useTitreFiche() {
 export function Justificatifs({ fiche, apres }: { fiche: { justificatifs: { id: number; nom: string; url: string; type?: string }[]; justificatif_requis: boolean }; apres?: ReactNode }) {
   return (
     <section>
-      <h3 className="m-0 mb-2 text-sm font-black text-loam-900">Justificatif</h3>
+      <h3 className="m-0 mb-2 text-sm font-black text-encre">Justificatif</h3>
       {fiche.justificatifs.length ? (
         <>
           <ul className="m-0 flex list-none flex-col gap-1 p-0">
@@ -711,7 +711,7 @@ export function Justificatifs({ fiche, apres }: { fiche: { justificatifs: { id: 
         </>
       ) : (
         !apres && (
-          <p className={`m-0 text-sm ${fiche.justificatif_requis ? "font-bold text-danger-700" : "text-loam-700"}`}>
+          <p className={`m-0 text-sm ${fiche.justificatif_requis ? "font-bold text-ton-erreur" : "text-encre-douce"}`}>
             {fiche.justificatif_requis ? "Justificatif manquant." : "Aucun justificatif."}
           </p>
         )
@@ -730,9 +730,9 @@ function Visionneuse({ pieces }: { pieces: { id: number; nom: string; url: strin
   const p = pieces[Math.min(courante, pieces.length - 1)]!;
   const image = p.type?.startsWith("image/");
   return (
-    <div className="mt-2 flex flex-col overflow-hidden rounded-lg border border-loam-100 bg-loam-50" data-testid="visionneuse">
+    <div className="mt-2 flex flex-col overflow-hidden rounded-lg border border-encre/7 bg-fond-vide" data-testid="visionneuse">
       {pieces.length > 1 && (
-        <div role="group" aria-label="Pièces jointes" className="flex flex-wrap gap-1.5 border-b border-loam-100 bg-white px-3 py-2">
+        <div role="group" aria-label="Pièces jointes" className="flex flex-wrap gap-1.5 border-b border-encre/7 bg-white px-3 py-2">
           {pieces.map((q, i) => (
             <button
               key={q.id}
@@ -741,7 +741,7 @@ function Visionneuse({ pieces }: { pieces: { id: number; nom: string; url: strin
               aria-label={`Pièce ${i + 1} : ${q.nom}`}
               onClick={() => setCourante(i)}
               className={`inline-flex min-h-11 max-w-[12rem] items-center truncate rounded-full border px-3 text-xs font-medium ${focus} ${
-                i === courante ? "border-brand-600 bg-brand-600 text-white" : "border-loam-200 bg-white text-loam-700"
+                i === courante ? "border-prune bg-encre text-white" : "border-encre/10 bg-white text-encre-douce"
               }`}
             >
               Pièce {i + 1}
@@ -756,7 +756,7 @@ function Visionneuse({ pieces }: { pieces: { id: number; nom: string; url: strin
       ) : p.type === "application/pdf" ? (
         <iframe src={p.url} title={p.nom} loading="lazy" className="h-[55dvh] w-full border-0" />
       ) : (
-        <p className="m-0 px-4 py-6 text-center text-sm text-loam-600">Pas d'aperçu pour ce type de fichier : ouvre-le dans un nouvel onglet.</p>
+        <p className="m-0 px-4 py-6 text-center text-sm text-texte-discret">Pas d'aperçu pour ce type de fichier : ouvre-le dans un nouvel onglet.</p>
       )}
     </div>
   );
@@ -773,7 +773,7 @@ export function Mouvements({ fiche }: { fiche: FichePiece }) {
   return (
     <section>
       <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-        <h3 className="m-0 flex items-center gap-2 text-sm font-black text-loam-900">
+        <h3 className="m-0 flex items-center gap-2 text-sm font-black text-encre">
           Mouvements rapprochés
           {fiche.comptes.length > 0 && (
             <span className="flex items-center gap-1" aria-hidden="true">
@@ -784,19 +784,19 @@ export function Mouvements({ fiche }: { fiche: FichePiece }) {
           )}
         </h3>
         {fiche.mouvements.length > 0 && (
-          <span className={`rounded-full px-2 py-0.5 text-xs font-bold ${fiche.soldee ? "bg-lichen-100 text-lichen-700" : "bg-humus-50 text-humus-700"}`}>
+          <span className={`rounded-full px-2 py-0.5 text-xs font-bold ${fiche.soldee ? "bg-lichen-100 text-lichen-700" : "bg-tuile-ble/50 text-ton-attention"}`}>
             {fiche.soldee ? "Soldée" : "Partiellement rapprochée"}
           </span>
         )}
       </div>
       {fiche.mouvements.length ? (
-        <ul className="m-0 list-none divide-y divide-loam-100 rounded-xl border border-loam-100 p-0">
+        <ul className="m-0 list-none divide-y divide-encre/7 rounded-xl border border-encre/7 p-0">
           {fiche.mouvements.map((m) => (
             <li key={m.id}>
-              <Lien url={m.url} className={`flex min-h-11 items-center justify-between gap-3 px-3 py-2 text-sm no-underline hover:bg-loam-50 ${focus}`}>
+              <Lien url={m.url} className={`flex min-h-11 items-center justify-between gap-3 px-3 py-2 text-sm no-underline hover:bg-survol-liste ${focus}`}>
                 <span className="min-w-0">
-                  <span className="block text-xs font-bold text-loam-700">{[jour(m.date), m.compte].filter(Boolean).join(" · ")}</span>
-                  {m.libelle && <span className="block truncate text-loam-800">{m.libelle}</span>}
+                  <span className="block text-xs font-bold text-encre-douce">{[jour(m.date), m.compte].filter(Boolean).join(" · ")}</span>
+                  {m.libelle && <span className="block truncate text-encre">{m.libelle}</span>}
                 </span>
                 <span className="flex-none font-bold tabular-nums">{euros(m.montant_cents)}</span>
               </Lien>
@@ -804,7 +804,7 @@ export function Mouvements({ fiche }: { fiche: FichePiece }) {
           ))}
         </ul>
       ) : (
-        <p className="m-0 text-sm text-loam-700">Aucun mouvement rapproché.</p>
+        <p className="m-0 text-sm text-encre-douce">Aucun mouvement rapproché.</p>
       )}
     </section>
   );
@@ -817,31 +817,31 @@ export function Journal({ journal }: { journal: EvenementJournal[] }) {
     new Intl.DateTimeFormat("fr-BE", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" }).format(new Date(iso));
   return (
     <section data-testid="journal">
-      <h3 className="m-0 text-sm font-black text-loam-900">Journal de la pièce</h3>
-      <p className="m-0 mt-0.5 text-xs text-loam-600">Chaque modification est gardée, avec son auteur.</p>
+      <h3 className="m-0 text-sm font-black text-encre">Journal de la pièce</h3>
+      <p className="m-0 mt-0.5 text-xs text-texte-discret">Chaque modification est gardée, avec son auteur.</p>
       {journal.length ? (
         <ol className="m-0 mt-2 flex list-none flex-col gap-2 p-0">
           {journal.map((e) => (
-            <li key={e.id} className="rounded-xl border border-loam-100 px-3 py-2 text-sm">
+            <li key={e.id} className="rounded-xl border border-encre/7 px-3 py-2 text-sm">
               <p className="m-0 flex flex-wrap items-baseline justify-between gap-x-3">
-                <strong className="text-loam-900">{e.libelle}</strong>
-                <span className="text-xs tabular-nums text-loam-600">
+                <strong className="text-encre">{e.libelle}</strong>
+                <span className="text-xs tabular-nums text-texte-discret">
                   {quand(e.quand)} · {e.qui} · {e.source}
                 </span>
               </p>
               {e.changements.length > 0 && (
-                <ul className="m-0 mt-1 flex list-none flex-col gap-0.5 p-0 text-xs text-loam-700">
+                <ul className="m-0 mt-1 flex list-none flex-col gap-0.5 p-0 text-xs text-encre-douce">
                   {e.changements.map((c, i) => (
                     <li key={i} className="break-words">
                       {c.champ} : <span className="line-through decoration-loam-400">{c.avant}</span>
                       <span className="sr-only"> devient </span>
                       <span aria-hidden="true"> → </span>
-                      <strong className="font-bold text-loam-900">{c.apres}</strong>
+                      <strong className="font-bold text-encre">{c.apres}</strong>
                     </li>
                   ))}
                 </ul>
               )}
-              {e.motif && <p className="m-0 mt-1 text-xs text-loam-700">Motif : {e.motif}</p>}
+              {e.motif && <p className="m-0 mt-1 text-xs text-encre-douce">Motif : {e.motif}</p>}
               {e.documents.map((doc, i) =>
                 doc.url ? (
                   <a key={i} href={doc.url} target="_blank" rel="noopener" className={`mt-1 inline-flex min-h-11 items-center text-xs ${lien}`}>
@@ -849,7 +849,7 @@ export function Journal({ journal }: { journal: EvenementJournal[] }) {
                     <span className="sr-only"> (nouvel onglet)</span>
                   </a>
                 ) : (
-                  <p key={i} className="m-0 mt-1 text-xs text-loam-700">
+                  <p key={i} className="m-0 mt-1 text-xs text-encre-douce">
                     {doc.nom}
                   </p>
                 ),
@@ -858,7 +858,7 @@ export function Journal({ journal }: { journal: EvenementJournal[] }) {
           ))}
         </ol>
       ) : (
-        <p className="m-0 mt-2 text-xs text-loam-600">Rien au journal pour l'instant.</p>
+        <p className="m-0 mt-2 text-xs text-texte-discret">Rien au journal pour l'instant.</p>
       )}
     </section>
   );
@@ -914,8 +914,8 @@ export function Suppression({
   if (!s.possible)
     return (
       <section>
-        <h3 className="m-0 text-sm font-black text-loam-900">Supprimer</h3>
-        <p className="m-0 mt-1 text-sm text-loam-700">{refus[s.refus ?? ""] ?? REFUS.exercice_cloture}</p>
+        <h3 className="m-0 text-sm font-black text-encre">Supprimer</h3>
+        <p className="m-0 mt-1 text-sm text-encre-douce">{refus[s.refus ?? ""] ?? REFUS.exercice_cloture}</p>
       </section>
     );
 
@@ -944,21 +944,21 @@ export function Suppression({
 
   return (
     <section>
-      <h3 className="m-0 text-sm font-black text-loam-900">Supprimer</h3>
+      <h3 className="m-0 text-sm font-black text-encre">Supprimer</h3>
       {!ouvert ? (
         <button
           ref={bouton}
           type="button"
           onClick={() => setOuvert(true)}
-          className={`mt-2 inline-flex min-h-11 items-center rounded-full border border-danger-500/40 bg-white px-4 text-sm font-bold text-danger-700 ${focus}`}
+          className={`mt-2 inline-flex min-h-11 items-center rounded-full border border-danger-500/40 bg-white px-4 text-sm font-bold text-ton-erreur ${focus}`}
         >
           Supprimer {ecran.masculin ? "le" : "la"} {ecran.singulier}
         </button>
       ) : (
-        <form onSubmit={envoyer} noValidate className="mt-2 flex flex-col gap-2 rounded-xl border border-danger-500/30 bg-danger-50 p-3">
-          <p className="m-0 text-sm text-loam-800">{explication}</p>
+        <form onSubmit={envoyer} noValidate className="mt-2 flex flex-col gap-2 rounded-xl border border-danger-500/30 bg-tuile-rose p-3">
+          <p className="m-0 text-sm text-encre">{explication}</p>
           {s.motif_requis && (
-            <label className="flex flex-col gap-1 text-xs font-bold text-loam-700">
+            <label className="flex flex-col gap-1 text-xs font-bold text-encre-douce">
               {libelleMotif}
               <textarea
                 ref={champMotif}
@@ -967,12 +967,12 @@ export function Suppression({
                 rows={2}
                 aria-invalid={erreur ? true : undefined}
                 aria-describedby={erreur ? `${id}-erreur` : undefined}
-                className={`rounded-xl border border-loam-200 bg-white px-3 py-2 text-[15px] font-normal text-loam-900 ${focus}`}
+                className={`rounded-xl border border-encre/10 bg-white px-3 py-2 text-[15px] font-normal text-encre ${focus}`}
               />
             </label>
           )}
           {erreur && (
-            <p id={`${id}-erreur`} role="alert" className="m-0 text-sm font-bold text-danger-700">
+            <p id={`${id}-erreur`} role="alert" className="m-0 text-sm font-bold text-ton-erreur">
               {erreur}
             </p>
           )}
@@ -987,7 +987,7 @@ export function Suppression({
                 setErreur(null);
                 requestAnimationFrame(() => bouton.current?.focus());
               }}
-              className={`inline-flex min-h-11 items-center rounded-full border border-loam-200 bg-white px-4 text-sm font-bold text-loam-800 ${focus}`}
+              className={`inline-flex min-h-11 items-center rounded-full border border-encre/10 bg-white px-4 text-sm font-bold text-encre ${focus}`}
             >
               Annuler
             </button>

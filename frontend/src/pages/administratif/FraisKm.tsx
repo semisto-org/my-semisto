@@ -36,10 +36,10 @@ import { Tiroir } from "./Tiroir";
 const lien = `font-bold text-[var(--color-pole-heroes)] underline ${focus}`;
 
 const STATUTS: Record<string, string> = {
-  submitted: "bg-humus-50 text-humus-700",
-  approved: "bg-brand-50 text-brand-700",
+  submitted: "bg-tuile-ble/50 text-ton-attention",
+  approved: "bg-tuile-lavande text-prune",
   paid: "bg-success-50 text-success-700",
-  rejected: "bg-danger-50 text-danger-700",
+  rejected: "bg-tuile-rose text-ton-erreur",
 };
 const LIBELLES_STATUT: Record<string, string> = { submitted: "À valider", approved: "Approuvée", paid: "Payée", rejected: "Refusée" };
 
@@ -119,23 +119,23 @@ export function FraisKm() {
           <p role="status" className="sr-only" data-testid="annonce">
             {annonce}
           </p>
-          <p className="m-0 rounded-xl bg-loam-50 px-4 py-3 text-sm text-loam-700">{l.avis}</p>
+          <p className="m-0 rounded-xl bg-fond-vide px-4 py-3 text-sm text-encre-douce">{l.avis}</p>
           <Onglets liste={l} />
           {l.lignes.length === 0 ? (
             <div className={`${carte} p-6`} data-testid="liste-vide">
               {l.aucune ? (
                 <>
-                  <h2 className="m-0 text-xl font-black text-loam-900">Aucune note de frais</h2>
-                  <p className="mb-0 mt-2 text-loam-700">Aucune note de frais kilométrique dans My Semisto : le remboursement suit le circuit habituel.</p>
+                  <h2 className="m-0 text-xl font-black text-encre">Aucune note de frais</h2>
+                  <p className="mb-0 mt-2 text-encre-douce">Aucune note de frais kilométrique dans My Semisto : le remboursement suit le circuit habituel.</p>
                 </>
               ) : (
-                <p className="m-0 text-loam-700">{l.filtres.status ? "Aucune note avec ce statut sur l'exercice." : "Aucune note sur l'exercice."}</p>
+                <p className="m-0 text-encre-douce">{l.filtres.status ? "Aucune note avec ce statut sur l'exercice." : "Aucune note sur l'exercice."}</p>
               )}
             </div>
           ) : (
             <>
               {l.tronque && (
-                <p className="m-0 rounded-xl bg-humus-50 px-4 py-3 text-sm text-humus-700" data-testid="plafond">
+                <p className="m-0 rounded-xl bg-tuile-ble/50 px-4 py-3 text-sm text-ton-attention" data-testid="plafond">
                   Les {l.plafond.toLocaleString("fr-BE")} notes les plus récentes sont affichées, sur {l.total.toLocaleString("fr-BE")}. Les totaux portent sur tout le filtre.
                 </p>
               )}
@@ -210,10 +210,10 @@ function Onglets({ liste }: { liste: ListeFraisKm }) {
                 to={avec(params, { status: o.cle, piece: null })}
                 aria-current={courant ? "page" : undefined}
                 className={`inline-flex min-h-11 items-center gap-2 whitespace-nowrap rounded-full px-3 text-[15px] no-underline ${focus} ${
-                  courant ? "bg-encre font-bold text-white" : "text-loam-700 hover:bg-loam-900/5"
+                  courant ? "bg-encre font-bold text-white" : "text-encre-douce hover:bg-loam-900/5"
                 }`}
               >
-                {o.libelle} <span className={`text-xs tabular-nums ${courant ? "text-white/80" : "text-loam-600"}`}>{o.nombre}</span>
+                {o.libelle} <span className={`text-xs tabular-nums ${courant ? "text-white/80" : "text-texte-discret"}`}>{o.nombre}</span>
               </Link>
             </li>
           );
@@ -263,7 +263,7 @@ function definitions(liste: ListeFraisKm, params: URLSearchParams, cellule: Cell
         <Link
           to={avec(params, { piece: String(n.id) })}
           data-ouvre-tiroir=""
-          className={`inline-flex min-h-11 items-center font-bold text-loam-900 underline decoration-loam-300 underline-offset-2 hover:decoration-[var(--color-pole-heroes)] ${focus}`}
+          className={`inline-flex min-h-11 items-center font-bold text-encre underline decoration-loam-300 underline-offset-2 hover:decoration-[var(--color-pole-heroes)] ${focus}`}
         >
           {n.reference}
         </Link>
@@ -280,7 +280,7 @@ function definitions(liste: ListeFraisKm, params: URLSearchParams, cellule: Cell
       total: km(liste.totaux.kilometers),
     },
     rate: { droite: true, rendu: (n) => tarif(n.rate_cents) },
-    amount: { droite: true, rendu: (n) => <span className="font-bold text-loam-900">{euros(n.amount_cents)}</span>, total: euros(liste.totaux.amount) },
+    amount: { droite: true, rendu: (n) => <span className="font-bold text-encre">{euros(n.amount_cents)}</span>, total: euros(liste.totaux.amount) },
     status: { rendu: (n) => <Statut cle={n.status.cle} libelle={n.status.libelle} /> },
     expense: { rendu: (n) => n.expense?.name ?? null },
     created: { rendu: (n) => jour(n.created) },
@@ -317,7 +317,7 @@ function TiroirNote({
           <div className="flex justify-end">
             <Fermer onFermer={onFermer} />
           </div>
-          <h2 id={titreId} className="m-0 text-lg font-black text-loam-900">
+          <h2 id={titreId} className="m-0 text-lg font-black text-encre">
             {titre ?? "Note de frais"}
           </h2>
           {requete.isError ? (
@@ -325,7 +325,7 @@ function TiroirNote({
               Impossible de charger cette note.
             </p>
           ) : (
-            <p role="status" className="m-0 text-loam-600">
+            <p role="status" className="m-0 text-texte-discret">
               Chargement…
             </p>
           )}
@@ -337,7 +337,7 @@ function TiroirNote({
 
 function Fermer({ onFermer }: { onFermer: () => void }) {
   return (
-    <button type="button" onClick={onFermer} className={`inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl text-loam-700 hover:bg-loam-900/5 ${focus}`}>
+    <button type="button" onClick={onFermer} className={`inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl text-encre-douce hover:bg-loam-900/5 ${focus}`}>
       <span aria-hidden="true" className="text-xl leading-none">
         ×
       </span>
@@ -379,7 +379,7 @@ function Fiche({
   const [envoi, setEnvoi] = useState(false);
   const [erreur, setErreur] = useState<string | null>(null);
   const [annonce, setAnnonce] = useState("");
-  const dt = "text-xs text-loam-600";
+  const dt = "text-xs text-texte-discret";
   const titre = useRef<HTMLHeadingElement>(null);
   const alerte = useRef<HTMLParagraphElement>(null);
   // Les boutons des gestes, pour y rendre le focus quand leur formulaire se ferme.
@@ -438,19 +438,19 @@ function Fiche({
 
   return (
     <article className="flex flex-col" data-testid="fiche-note-km">
-      <header className="sticky top-0 z-10 border-b border-loam-100 bg-white px-6 pb-4 pt-[max(1rem,env(safe-area-inset-top))]">
-        <div className="flex flex-wrap items-center gap-2 text-xs text-loam-700">
+      <header className="sticky top-0 z-10 border-b border-encre/7 bg-white px-6 pb-4 pt-[max(1rem,env(safe-area-inset-top))]">
+        <div className="flex flex-wrap items-center gap-2 text-xs text-encre-douce">
           <Statut cle={note.status} />
           <span>{note.requester_display_name}</span>
           <span className="ml-auto">
             <Fermer onFermer={onFermer} />
           </span>
         </div>
-        <h2 id={titreId} ref={titre} tabIndex={-1} className="m-0 mt-1 text-lg font-black text-loam-900 focus:outline-none">
+        <h2 id={titreId} ref={titre} tabIndex={-1} className="m-0 mt-1 text-lg font-black text-encre focus:outline-none">
           {note.reference}
         </h2>
-        <p className="m-0 mt-2 text-2xl font-black tabular-nums text-loam-900">{euros(note.amount_cents)}</p>
-        <p className="m-0 mt-0.5 text-xs tabular-nums text-loam-700">
+        <p className="m-0 mt-2 text-2xl font-black tabular-nums text-encre">{euros(note.amount_cents)}</p>
+        <p className="m-0 mt-0.5 text-xs tabular-nums text-encre-douce">
           {km(note.kilometers)} × {tarif(note.rate_cents)}
         </p>
         <div className="mt-3 flex flex-wrap gap-2">
@@ -474,7 +474,7 @@ function Fiche({
                 type="button"
                 aria-expanded={geste === "refuser"}
                 onClick={() => basculer("refuser")}
-                className={`${bouton} border border-loam-200 bg-white text-loam-800`}>
+                className={`${bouton} border border-encre/10 bg-white text-encre`}>
                 Refuser
               </button>
             </>
@@ -499,7 +499,7 @@ function Fiche({
               type="button"
               aria-expanded={geste === "corriger"}
               onClick={() => basculer("corriger")}
-              className={`${bouton} border border-loam-200 bg-white text-loam-800`}>
+              className={`${bouton} border border-encre/10 bg-white text-encre`}>
               Corriger
             </button>
           )}
@@ -511,7 +511,7 @@ function Fiche({
               type="button"
               aria-expanded={geste === "supprimer"}
               onClick={() => basculer("supprimer")}
-              className={`${bouton} border border-danger-200 bg-white text-danger-700`}
+              className={`${bouton} border border-danger-200 bg-white text-ton-erreur`}
             >
               Supprimer
             </button>
@@ -521,7 +521,7 @@ function Fiche({
           {annonce}
         </p>
         {erreur && (
-          <p id={`${titreId}-erreur`} ref={alerte} role="alert" tabIndex={-1} className="m-0 mt-2 text-sm font-bold text-danger-700 focus:outline-none">
+          <p id={`${titreId}-erreur`} ref={alerte} role="alert" tabIndex={-1} className="m-0 mt-2 text-sm font-bold text-ton-erreur focus:outline-none">
             {erreur}
           </p>
         )}
@@ -571,31 +571,31 @@ function Fiche({
         <dl className="m-0 grid gap-3 text-sm sm:grid-cols-2">
           <div>
             <dt className={dt}>Période</dt>
-            <dd className="m-0 text-loam-900">{note.period}</dd>
+            <dd className="m-0 text-encre">{note.period}</dd>
           </div>
           <div>
             <dt className={dt}>Tarif</dt>
-            <dd className="m-0 tabular-nums text-loam-900">{tarif(note.rate_cents)}</dd>
+            <dd className="m-0 tabular-nums text-encre">{tarif(note.rate_cents)}</dd>
           </div>
           {note.journey && (
             <div className="sm:col-span-2">
               <dt className={dt}>Trajet / motif</dt>
-              <dd className="m-0 whitespace-pre-line text-loam-800">{note.journey}</dd>
+              <dd className="m-0 whitespace-pre-line text-encre">{note.journey}</dd>
             </div>
           )}
           {note.decided_at && (
             <div className="sm:col-span-2">
               <dt className={dt}>Décision</dt>
-              <dd className="m-0 text-loam-800">
+              <dd className="m-0 text-encre">
                 {note.decided_by_name ? `Par ${note.decided_by_name}, le ${jour(note.decided_at)}` : `Automatiquement, le ${jour(note.decided_at)}`}
-                {note.decision_reason && <span className="block text-loam-600">« {note.decision_reason} »</span>}
+                {note.decision_reason && <span className="block text-texte-discret">« {note.decision_reason} »</span>}
               </dd>
             </div>
           )}
           {note.paid_on && (
             <div>
               <dt className={dt}>Payée le</dt>
-              <dd className="m-0 text-loam-900">{jour(note.paid_on)}</dd>
+              <dd className="m-0 text-encre">{jour(note.paid_on)}</dd>
             </div>
           )}
           {note.expense && (
@@ -610,15 +610,15 @@ function Fiche({
             </div>
           )}
         </dl>
-        {note.amount_locked && <p className="m-0 text-sm text-loam-700">Cette note est liée à une dépense : ses kilomètres et son tarif ne se modifient plus.</p>}
+        {note.amount_locked && <p className="m-0 text-sm text-encre-douce">Cette note est liée à une dépense : ses kilomètres et son tarif ne se modifient plus.</p>}
         <Journal journal={note.journal} />
       </div>
     </article>
   );
 }
 
-const champ = `min-h-11 w-full rounded-xl border border-loam-200 bg-white px-3 text-[15px] text-loam-900 ${focus}`;
-const etiquette = "flex min-w-0 flex-col gap-1 text-xs font-bold text-loam-600";
+const champ = `min-h-11 w-full rounded-xl border border-encre/10 bg-white px-3 text-[15px] text-encre ${focus}`;
+const etiquette = "flex min-w-0 flex-col gap-1 text-xs font-bold text-texte-discret";
 
 function Boutons({ envoi, libelle, onAnnuler }: { envoi: boolean; libelle: string; onAnnuler: () => void }) {
   return (
@@ -626,7 +626,7 @@ function Boutons({ envoi, libelle, onAnnuler }: { envoi: boolean; libelle: strin
       <button type="submit" aria-disabled={envoi || undefined} className={`${bouton} bg-encre text-white aria-disabled:opacity-60`}>
         {envoi ? "Enregistrement…" : libelle}
       </button>
-      <button type="button" onClick={onAnnuler} className={`${bouton} border border-loam-200 bg-white text-loam-800`}>
+      <button type="button" onClick={onAnnuler} className={`${bouton} border border-encre/10 bg-white text-encre`}>
         Annuler
       </button>
     </div>
@@ -639,8 +639,8 @@ function Formulaire({ titre, onSubmit, children }: { titre: string; onSubmit: (e
   // son bouton d'envoi (une simple confirmation).
   useEffect(() => ref.current?.querySelector<HTMLElement>("input, textarea, button[type=submit]")?.focus(), []);
   return (
-    <form ref={ref} onSubmit={onSubmit} aria-label={titre} className="flex flex-col gap-3 rounded-xl border border-loam-200 bg-loam-50/60 p-4" noValidate>
-      <h3 className="m-0 text-sm font-black text-loam-900">{titre}</h3>
+    <form ref={ref} onSubmit={onSubmit} aria-label={titre} className="flex flex-col gap-3 rounded-xl border border-encre/10 bg-fond-vide/60 p-4" noValidate>
+      <h3 className="m-0 text-sm font-black text-encre">{titre}</h3>
       {children}
     </form>
   );
@@ -688,7 +688,7 @@ function FormPaiement({
         void onEnvoyer(date);
       }}
     >
-      <p className="m-0 text-sm text-loam-700">
+      <p className="m-0 text-sm text-encre-douce">
         {note.expense ? "La dépense de remboursement déjà prête passe à « payée »" : `Une dépense de remboursement de ${euros(note.amount_cents)} est créée`}, rapprochable du virement bancaire.
       </p>
       <label className={etiquette}>
@@ -742,7 +742,7 @@ function FormSuppression({
     >
       {motifExige ? (
         <>
-          <p className="m-0 text-sm text-loam-700">La note quitte la liste mais reste au journal des pièces, entière, avec le motif donné ici.</p>
+          <p className="m-0 text-sm text-encre-douce">La note quitte la liste mais reste au journal des pièces, entière, avec le motif donné ici.</p>
           <label className={etiquette}>
             Motif de la suppression
             <textarea
@@ -756,14 +756,14 @@ function FormSuppression({
               className={`${champ} py-2`}
             />
             {manque && (
-              <span id={`${id}-motif`} className="font-normal text-danger-700">
+              <span id={`${id}-motif`} className="font-normal text-ton-erreur">
                 Indique le motif de la suppression : le journal des pièces le garde avec la note.
               </span>
             )}
           </label>
         </>
       ) : (
-        <p className="m-0 text-sm text-loam-700">Retirer cette note de frais ? Elle n'a pas encore été validée.</p>
+        <p className="m-0 text-sm text-encre-douce">Retirer cette note de frais ? Elle n'a pas encore été validée.</p>
       )}
       <Boutons envoi={envoi} libelle={motifExige ? "Supprimer définitivement" : "Retirer la note"} onAnnuler={onAnnuler} />
     </Formulaire>
@@ -821,7 +821,7 @@ function FormCorrection({
 
   const aide = (cle: "period" | "kilometers" | "rate") =>
     erreurs[cle] ? (
-      <span id={`${id}-${cle}-erreur`} className="font-normal text-danger-700">
+      <span id={`${id}-${cle}-erreur`} className="font-normal text-ton-erreur">
         {erreurs[cle]}
       </span>
     ) : null;
@@ -839,7 +839,7 @@ function FormCorrection({
         <textarea value={v.journey} onChange={(e) => setV({ ...v, journey: e.target.value })} rows={3} className={`${champ} py-2`} />
       </label>
       {note.amount_locked ? (
-        <p className="m-0 text-sm text-loam-700">Liée à une dépense : les kilomètres et le tarif ne se modifient plus.</p>
+        <p className="m-0 text-sm text-encre-douce">Liée à une dépense : les kilomètres et le tarif ne se modifient plus.</p>
       ) : (
         <div className="grid gap-3 sm:grid-cols-2">
           <label className={etiquette}>
@@ -872,7 +872,7 @@ function FormCorrection({
           </label>
         </div>
       )}
-      <p className="m-0 text-xs text-loam-600">Le montant se recalcule tout seul : kilomètres × tarif.</p>
+      <p className="m-0 text-xs text-texte-discret">Le montant se recalcule tout seul : kilomètres × tarif.</p>
       <Boutons envoi={envoi} libelle="Enregistrer" onAnnuler={onAnnuler} />
     </Formulaire>
   );

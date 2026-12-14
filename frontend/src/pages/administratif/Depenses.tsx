@@ -66,9 +66,9 @@ const ECRAN: Ecran = {
 const avec = (params: URLSearchParams, changements: Record<string, string | null>) => avecBase(ECRAN.base, params, changements);
 
 const STATUTS: Record<string, string> = {
-  planned: "bg-loam-100 text-loam-700",
-  processing: "bg-humus-50 text-humus-700",
-  ready_for_payment: "bg-brand-50 text-brand-700",
+  planned: "bg-tuile-lavande text-encre-douce",
+  processing: "bg-tuile-ble/50 text-ton-attention",
+  ready_for_payment: "bg-tuile-lavande text-prune",
   paid: "bg-success-50 text-success-700",
 };
 
@@ -134,7 +134,7 @@ export function Depenses() {
           ) : (
             <>
               {l.tronque && (
-                <p className="m-0 rounded-xl bg-humus-50 px-4 py-3 text-sm text-humus-700" data-testid="plafond">
+                <p className="m-0 rounded-xl bg-tuile-ble/50 px-4 py-3 text-sm text-ton-attention" data-testid="plafond">
                   Les {l.plafond.toLocaleString("fr-BE")} dépenses les plus récentes sont affichées, sur {l.total.toLocaleString("fr-BE")}. Affine les filtres pour voir les autres. Les totaux portent sur tout le filtre.
                 </p>
               )}
@@ -184,11 +184,11 @@ function definitions(liste: ListeDepenses, params: URLSearchParams, cellule: Cel
     d.supplier || d.especes ? (
       <span className="flex min-w-0 items-center gap-1.5">
         {d.supplier && (
-          <Lien url={d.supplier.url} className={`inline-flex min-h-11 min-w-0 items-center truncate text-loam-800 underline decoration-loam-300 underline-offset-2 ${focus}`}>
+          <Lien url={d.supplier.url} className={`inline-flex min-h-11 min-w-0 items-center truncate text-encre underline decoration-loam-300 underline-offset-2 ${focus}`}>
             {d.supplier.nom}
           </Lien>
         )}
-        {d.especes && <span className="flex-none rounded-md bg-humus-50 px-1.5 text-xs font-bold text-humus-700">Espèces</span>}
+        {d.especes && <span className="flex-none rounded-md bg-tuile-ble/50 px-1.5 text-xs font-bold text-ton-attention">Espèces</span>}
       </span>
     ) : null;
   const poles = (d: LigneDepense) =>
@@ -205,7 +205,7 @@ function definitions(liste: ListeDepenses, params: URLSearchParams, cellule: Cel
 
   return {
     date: { rendu: editable("date", "invoice_date", (d) => jour(d.date), (d) => d.valeurs.invoice_date ?? "", { type: "date" }) },
-    number: { rendu: (d) => d.number && <span className="font-mono text-xs text-loam-700">{d.number}</span> },
+    number: { rendu: (d) => d.number && <span className="font-mono text-xs text-encre-douce">{d.number}</span> },
     allocation: { rendu: (d) => (d.allocation ? "Oui" : "Non") },
     supplier: {
       rendu: editable("supplier", "supplier_contact_id", fournisseur, (d) => d.valeurs.supplier_contact_id ?? "", { type: "recherche", chercher: chercherContacts, vide: "Aucun fournisseur" }, {
@@ -232,9 +232,9 @@ function definitions(liste: ListeDepenses, params: URLSearchParams, cellule: Cel
         "vat_rate",
         "vat_rate",
         (d) => (
-          <span className="text-xs text-loam-700">
+          <span className="text-xs text-encre-douce">
             {d.vat_rate}
-            {d.multi_taux && <span className="ml-1 rounded-md bg-brand-50 px-1.5 font-bold text-brand-700">Multi-taux</span>}
+            {d.multi_taux && <span className="ml-1 rounded-md bg-tuile-lavande px-1.5 font-bold text-prune">Multi-taux</span>}
           </span>
         ),
         (d) => d.valeurs.vat_rate,
@@ -251,7 +251,7 @@ function definitions(liste: ListeDepenses, params: URLSearchParams, cellule: Cel
       rendu: editable(
         "total_incl_vat",
         "total_incl_vat",
-        (d) => <span className="font-bold text-loam-900">{euros(d.total_incl_vat)}</span>,
+        (d) => <span className="font-bold text-encre">{euros(d.total_incl_vat)}</span>,
         (d) => d.valeurs.total_incl_vat,
         { type: "montant" },
         { figee: plusieursTaux },
@@ -345,12 +345,12 @@ function Fiche({
   onFermer: () => void;
   onSupprimee: () => void;
 }) {
-  const dt = "text-xs text-loam-600";
+  const dt = "text-xs text-texte-discret";
   const titre = useTitreFiche();
   return (
     <article className="flex flex-col" data-testid="fiche-depense">
-      <header className="sticky top-0 z-10 border-b border-loam-100 bg-white px-6 pb-4 pt-[max(1rem,env(safe-area-inset-top))]">
-        <div className="flex flex-wrap items-center gap-2 text-xs text-loam-700">
+      <header className="sticky top-0 z-10 border-b border-encre/7 bg-white px-6 pb-4 pt-[max(1rem,env(safe-area-inset-top))]">
+        <div className="flex flex-wrap items-center gap-2 text-xs text-encre-douce">
           {fiche.numero && <span className="font-mono">{fiche.numero}</span>}
           <span className={`rounded-full px-2 py-0.5 font-bold ${STATUTS[fiche.statut.cle] ?? STATUTS.planned}`}>{fiche.statut.libelle}</span>
           {fiche.fournisseur && (
@@ -358,23 +358,23 @@ function Fiche({
               {fiche.fournisseur.nom}
             </Lien>
           )}
-          {fiche.especes && <span className="rounded-md bg-humus-50 px-1.5 font-bold text-humus-700">Espèces</span>}
+          {fiche.especes && <span className="rounded-md bg-tuile-ble/50 px-1.5 font-bold text-ton-attention">Espèces</span>}
           <span className="ml-auto">
             <Fermer onFermer={onFermer} />
           </span>
         </div>
-        <h2 id={titreId} ref={titre} tabIndex={-1} className="m-0 mt-1 text-lg font-black text-loam-900 focus:outline-none">
+        <h2 id={titreId} ref={titre} tabIndex={-1} className="m-0 mt-1 text-lg font-black text-encre focus:outline-none">
           {fiche.libelle ?? "Sans libellé"}
         </h2>
-        <p className="m-0 mt-2 text-2xl font-black tabular-nums text-loam-900">{euros(fiche.ttc_cents)}</p>
-        <p className="m-0 mt-0.5 text-xs tabular-nums text-loam-700">
+        <p className="m-0 mt-2 text-2xl font-black tabular-nums text-encre">{euros(fiche.ttc_cents)}</p>
+        <p className="m-0 mt-0.5 text-xs tabular-nums text-encre-douce">
           HT {euros(fiche.ht_cents)} · TVA {euros(fiche.tva_cents)} ({fiche.taux})
         </p>
         <div className="mt-3 flex flex-wrap gap-2">
           <button type="button" onClick={() => aller({ piece: String(fiche.id), mode: "modifier" })} className={`${bouton} bg-[var(--color-pole-heroes)] text-white`}>
             Modifier
           </button>
-          <button type="button" onClick={() => aller({ piece: "nouvelle", dupliquer: String(fiche.id) })} className={`${bouton} border border-loam-200 bg-white text-loam-800`}>
+          <button type="button" onClick={() => aller({ piece: "nouvelle", dupliquer: String(fiche.id) })} className={`${bouton} border border-encre/10 bg-white text-encre`}>
             Dupliquer
           </button>
         </div>
@@ -383,8 +383,8 @@ function Fiche({
       <div className="flex flex-col gap-6 px-6 pb-[max(2rem,env(safe-area-inset-bottom))] pt-5">
         {fiche.lignes.length > 0 && (
           <section>
-            <h3 className="m-0 mb-2 text-sm font-black text-loam-900">Lignes</h3>
-            <ul className="m-0 list-none divide-y divide-loam-100 rounded-xl border border-loam-100 p-0 text-sm">
+            <h3 className="m-0 mb-2 text-sm font-black text-encre">Lignes</h3>
+            <ul className="m-0 list-none divide-y divide-encre/7 rounded-xl border border-encre/7 p-0 text-sm">
               {fiche.lignes.map((l, i) => (
                 <li key={i} className="flex flex-wrap justify-between gap-x-3 gap-y-1 px-3 py-2">
                   <span className="min-w-0 break-words">{l.libelle ?? "Sans libellé"}</span>

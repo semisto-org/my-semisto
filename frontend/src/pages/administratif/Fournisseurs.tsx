@@ -34,9 +34,9 @@ import { Tiroir } from "./Tiroir";
 const lien = `font-bold text-[var(--color-pole-heroes)] underline ${focus}`;
 
 const ROLES: Record<string, string> = {
-  fournisseur: "bg-loam-100 text-loam-700",
+  fournisseur: "bg-tuile-lavande text-encre-douce",
   client: "bg-lichen-100 text-lichen-700",
-  les_deux: "bg-brand-50 text-brand-700",
+  les_deux: "bg-tuile-lavande text-prune",
 };
 
 const versDate = (iso: string) => {
@@ -125,7 +125,7 @@ export function Fournisseurs() {
             ) : (
               <>
                 {l.tronque && (
-                  <p className="m-0 rounded-xl bg-humus-50 px-4 py-3 text-sm text-humus-700" data-testid="plafond">
+                  <p className="m-0 rounded-xl bg-tuile-ble/50 px-4 py-3 text-sm text-ton-attention" data-testid="plafond">
                     Les {l.plafond.toLocaleString("fr-BE")} premiers fournisseurs sont affichés, sur {l.total.toLocaleString("fr-BE")}. Affine la recherche pour voir les autres. Les totaux portent sur tout le filtre.
                   </p>
                 )}
@@ -187,8 +187,8 @@ function Filtres({ liste, reinitialise }: { liste: ListeFournisseurs; reinitiali
     naviguer(avec(params, { q: v.q, "roles[]": v.roles, tri: v.tri, sens: v.tri ? v.sens : null, contact: null, nom: null }));
   };
   const basculer = (r: string) => setV({ ...v, roles: v.roles.includes(r) ? v.roles.filter((x) => x !== r) : [...v.roles, r] });
-  const champ = `min-h-11 w-full rounded-xl border border-loam-200 bg-white px-3 text-[15px] text-loam-900 ${focus}`;
-  const etiquette = "flex min-w-0 flex-col gap-1 text-xs font-bold text-loam-600";
+  const champ = `min-h-11 w-full rounded-xl border border-encre/10 bg-white px-3 text-[15px] text-encre ${focus}`;
+  const etiquette = "flex min-w-0 flex-col gap-1 text-xs font-bold text-texte-discret";
   const reinitialiser = avec(params, { q: null, "roles[]": null, contact: null, nom: null });
 
   return (
@@ -198,10 +198,10 @@ function Filtres({ liste, reinitialise }: { liste: ListeFournisseurs; reinitiali
         <input ref={recherche} type="search" name="q" value={v.q} onChange={(e) => setV({ ...v, q: e.target.value })} placeholder="Nom du fournisseur ou du client" className={champ} />
       </label>
       <fieldset className="m-0 flex min-w-0 flex-col gap-1 border-0 p-0">
-        <legend className="mb-1 p-0 text-xs font-bold text-loam-600">Rôles</legend>
+        <legend className="mb-1 p-0 text-xs font-bold text-texte-discret">Rôles</legend>
         <div className="flex flex-wrap gap-x-4">
           {f.options.roles.map((o) => (
-            <label key={o.cle} className="inline-flex min-h-11 cursor-pointer items-center gap-2 text-[15px] text-loam-800">
+            <label key={o.cle} className="inline-flex min-h-11 cursor-pointer items-center gap-2 text-[15px] text-encre">
               <input type="checkbox" checked={v.roles.includes(o.cle)} onChange={() => basculer(o.cle)} className={`size-4 ${focus}`} />
               {o.libelle}
             </label>
@@ -247,12 +247,12 @@ function Vide({ liste, reinitialise }: { liste: ListeFournisseurs; reinitialise:
     <div className={`${carte} p-6`} data-testid="liste-vide">
       {liste.aucun ? (
         <>
-          <h2 className="m-0 text-xl font-black text-loam-900">Aucun fournisseur</h2>
-          <p className="mb-0 mt-2 text-loam-700">Les fournisseurs et les clients apparaissent ici dès qu'une dépense ou une recette les cite.</p>
+          <h2 className="m-0 text-xl font-black text-encre">Aucun fournisseur</h2>
+          <p className="mb-0 mt-2 text-encre-douce">Les fournisseurs et les clients apparaissent ici dès qu'une dépense ou une recette les cite.</p>
         </>
       ) : (
         <>
-          <p className="m-0 text-loam-700">
+          <p className="m-0 text-encre-douce">
             {f.actifs ? "Aucun fournisseur ne correspond à ces filtres." : liste.contexte.exercice ? `Aucune pièce sur l'exercice ${liste.contexte.exercice}.` : "Aucun fournisseur."}
           </p>
           {f.actifs && (
@@ -302,7 +302,7 @@ function definitions(liste: ListeFournisseurs, params: URLSearchParams, cellule:
         <Link
           to={avec(params, ouverture(f))}
           data-ouvre-tiroir=""
-          className={`inline-flex min-h-11 items-center font-bold text-loam-900 underline decoration-loam-300 underline-offset-2 hover:decoration-[var(--color-pole-heroes)] ${focus}`}
+          className={`inline-flex min-h-11 items-center font-bold text-encre underline decoration-loam-300 underline-offset-2 hover:decoration-[var(--color-pole-heroes)] ${focus}`}
         >
           {f.name}
         </Link>
@@ -314,7 +314,7 @@ function definitions(liste: ListeFournisseurs, params: URLSearchParams, cellule:
     recettes: { droite: true, rendu: (f) => (f.recettes_nb ? euros(f.recettes) : null), total: euros(t.recettes) },
     a_payer: {
       droite: true,
-      rendu: (f) => (f.a_payer ? <span className="font-bold text-danger-700">{euros(f.a_payer)}</span> : null),
+      rendu: (f) => (f.a_payer ? <span className="font-bold text-ton-erreur">{euros(f.a_payer)}</span> : null),
       total: euros(t.a_payer),
     },
     derniere: { rendu: (f) => jour(f.derniere) },
@@ -322,15 +322,15 @@ function definitions(liste: ListeFournisseurs, params: URLSearchParams, cellule:
       rendu: (f) =>
         f.membre ? (
           f.membre.etat === "en_ordre" ? (
-            <span className="rounded-full bg-brand-50 px-2 py-0.5 text-xs font-bold text-brand-700">
+            <span className="rounded-full bg-tuile-lavande px-2 py-0.5 text-xs font-bold text-prune">
               Oui<span className="sr-only"> (jusqu'au {jour(f.membre.jusquau)})</span>
             </span>
           ) : (
-            <span className="rounded-full bg-loam-100 px-2 py-0.5 text-xs font-bold text-loam-700">Échue</span>
+            <span className="rounded-full bg-tuile-lavande px-2 py-0.5 text-xs font-bold text-encre-douce">Échue</span>
           )
         ) : null,
     },
-    semos: { droite: true, rendu: (f) => (f.semos === null ? null : <span className={f.semos < 0 ? "text-danger-700" : ""}>{semos(f.semos)}</span>) },
+    semos: { droite: true, rendu: (f) => (f.semos === null ? null : <span className={f.semos < 0 ? "text-ton-erreur" : ""}>{semos(f.semos)}</span>) },
     vat_number: { rendu: editable("vat_number", (f) => f.vat_number && <span className="font-mono text-xs">{f.vat_number}</span>) },
     email: { rendu: editable("email", (f) => f.email) },
     city: { rendu: (f) => f.city },
@@ -364,7 +364,7 @@ function TiroirFournisseur({
           <div className="flex justify-end">
             <Fermer onFermer={onFermer} />
           </div>
-          <h2 id={titreId} className="m-0 text-lg font-black text-loam-900">
+          <h2 id={titreId} className="m-0 text-lg font-black text-encre">
             {titre ?? "Fournisseur"}
           </h2>
           {requete.isError ? (
@@ -372,7 +372,7 @@ function TiroirFournisseur({
               Impossible de charger ce fournisseur.
             </p>
           ) : (
-            <p role="status" className="m-0 text-loam-600">
+            <p role="status" className="m-0 text-texte-discret">
               Chargement…
             </p>
           )}
@@ -384,7 +384,7 @@ function TiroirFournisseur({
 
 function Fermer({ onFermer }: { onFermer: () => void }) {
   return (
-    <button type="button" onClick={onFermer} className={`inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl text-loam-700 hover:bg-loam-900/5 ${focus}`}>
+    <button type="button" onClick={onFermer} className={`inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl text-encre-douce hover:bg-loam-900/5 ${focus}`}>
       <span aria-hidden="true" className="text-xl leading-none">
         ×
       </span>
@@ -418,24 +418,24 @@ function Fiche({
     setRetour(null);
   }, [modifier, retour, titreId]);
   const c = fiche.chiffres;
-  const dt = "text-xs text-loam-600";
-  const dd = "m-0 font-bold tabular-nums text-loam-900";
+  const dt = "text-xs text-texte-discret";
+  const dd = "m-0 font-bold tabular-nums text-encre";
   const plusieurs = (n: number, un: string, des: string) => (n === 1 ? `1 ${un}` : `${n} ${des}`);
   return (
     <article className="flex flex-col" data-testid="fiche-fournisseur">
-      <header className="sticky top-0 z-10 border-b border-loam-100 bg-white px-6 pb-4 pt-[max(1rem,env(safe-area-inset-top))]">
-        <div className="flex flex-wrap items-center gap-2 text-xs text-loam-700">
+      <header className="sticky top-0 z-10 border-b border-encre/7 bg-white px-6 pb-4 pt-[max(1rem,env(safe-area-inset-top))]">
+        <div className="flex flex-wrap items-center gap-2 text-xs text-encre-douce">
           <span className={`rounded-full px-2 py-0.5 font-bold ${ROLES[fiche.role.cle] ?? ROLES.fournisseur}`}>{fiche.role.libelle}</span>
           {fiche.contact_id === null && <span>Nom tapé sur des pièces</span>}
           <span className="ml-auto">
             <Fermer onFermer={onFermer} />
           </span>
         </div>
-        <h2 id={titreId} tabIndex={-1} className="m-0 mt-1 text-lg font-black text-loam-900 focus:outline-none">
+        <h2 id={titreId} tabIndex={-1} className="m-0 mt-1 text-lg font-black text-encre focus:outline-none">
           {fiche.nom}
         </h2>
         {fiche.premiere_piece && (
-          <p className="m-0 mt-0.5 text-xs text-loam-700">
+          <p className="m-0 mt-0.5 text-xs text-encre-douce">
             Pièces du {jour(fiche.premiere_piece)} au {jour(fiche.derniere_piece)}
           </p>
         )}
@@ -453,7 +453,7 @@ function Fiche({
             </button>
           )}
           {fiche.liens.page && (
-            <Lien url={fiche.liens.page} className={`${bouton} border border-loam-200 bg-white text-loam-800`}>
+            <Lien url={fiche.liens.page} className={`${bouton} border border-encre/10 bg-white text-encre`}>
               Fiche du contact
             </Lien>
           )}
@@ -481,27 +481,27 @@ function Fiche({
 
       <div className="flex flex-col gap-6 px-6 pb-[max(2rem,env(safe-area-inset-bottom))] pt-5">
         <section>
-          <h3 className="m-0 mb-2 text-sm font-black text-loam-900">Sur la période</h3>
+          <h3 className="m-0 mb-2 text-sm font-black text-encre">Sur la période</h3>
           <dl className="m-0 grid grid-cols-2 gap-3">
-            <div className="rounded-xl border border-loam-100 p-3">
+            <div className="rounded-xl border border-encre/7 p-3">
               <dt className={dt}>Dépenses TTC · {plusieurs(c.depenses_nb, "pièce", "pièces")}</dt>
               <dd className={dd}>{euros(c.depenses_ttc)}</dd>
-              <dd className="m-0 text-xs text-loam-700" data-testid="fournisseur-dont-tva">dont {euros(c.depenses_ttc - c.depenses_ht)} de TVA</dd>
+              <dd className="m-0 text-xs text-encre-douce" data-testid="fournisseur-dont-tva">dont {euros(c.depenses_ttc - c.depenses_ht)} de TVA</dd>
             </div>
-            <div className="rounded-xl border border-loam-100 p-3">
+            <div className="rounded-xl border border-encre/7 p-3">
               <dt className={dt}>Recettes TTC · {plusieurs(c.recettes_nb, "pièce", "pièces")}</dt>
               <dd className={dd}>{euros(c.recettes_ttc)}</dd>
-              <dd className="m-0 text-xs text-loam-700" data-testid="fournisseur-recettes-htva">{euros(c.recettes_ht)} HTVA</dd>
+              <dd className="m-0 text-xs text-encre-douce" data-testid="fournisseur-recettes-htva">{euros(c.recettes_ht)} HTVA</dd>
             </div>
           </dl>
         </section>
 
         <section>
-          <h3 className="m-0 mb-2 text-sm font-black text-loam-900">Aujourd'hui</h3>
+          <h3 className="m-0 mb-2 text-sm font-black text-encre">Aujourd'hui</h3>
           <dl className="m-0 grid grid-cols-2 gap-3">
-            <div className="rounded-xl border border-loam-100 p-3">
+            <div className="rounded-xl border border-encre/7 p-3">
               <dt className={dt}>Reste à payer</dt>
-              <dd className={`${dd} ${c.a_payer ? "text-danger-700" : ""}`}>
+              <dd className={`${dd} ${c.a_payer ? "text-ton-erreur" : ""}`}>
                 {c.a_payer_nb > 0 ? (
                   <Lien url={fiche.liens.a_payer} className={`inline-flex min-h-11 flex-col justify-center no-underline ${focus}`}>
                     <span>{euros(c.a_payer)}</span>
@@ -512,14 +512,14 @@ function Fiche({
                 )}
               </dd>
             </div>
-            <div className="rounded-xl border border-loam-100 p-3">
+            <div className="rounded-xl border border-encre/7 p-3">
               <dt className={dt}>Reste à encaisser</dt>
               <dd className={dd}>{euros(c.a_encaisser)}</dd>
             </div>
           </dl>
           {c.sans_justificatif > 0 && (
             <p className="m-0 mt-2 text-sm font-bold">
-              <Lien url={fiche.liens.sans_justificatif} className={`inline-flex min-h-11 items-center text-danger-700 underline ${focus}`}>
+              <Lien url={fiche.liens.sans_justificatif} className={`inline-flex min-h-11 items-center text-ton-erreur underline ${focus}`}>
                 {plusieurs(c.sans_justificatif, "dépense sans justificatif", "dépenses sans justificatif")}.
               </Lien>
             </p>
@@ -528,15 +528,15 @@ function Fiche({
 
         {fiche.facturation && (
           <section>
-            <h3 className="m-0 mb-2 text-sm font-black text-loam-900">Facturation</h3>
+            <h3 className="m-0 mb-2 text-sm font-black text-encre">Facturation</h3>
             <dl className="m-0 grid gap-2 text-sm">
               <div>
                 <dt className={dt}>N° de TVA</dt>
-                <dd className="m-0 font-mono">{fiche.facturation.vat_number ?? <span className="font-sans text-loam-600">Non renseigné</span>}</dd>
+                <dd className="m-0 font-mono">{fiche.facturation.vat_number ?? <span className="font-sans text-texte-discret">Non renseigné</span>}</dd>
               </div>
               <div>
                 <dt className={dt}>E-mail</dt>
-                <dd className="m-0 break-words">{fiche.facturation.email ?? <span className="text-loam-600">Non renseigné</span>}</dd>
+                <dd className="m-0 break-words">{fiche.facturation.email ?? <span className="text-texte-discret">Non renseigné</span>}</dd>
               </div>
               <div>
                 <dt className={dt}>Téléphone</dt>
@@ -546,20 +546,20 @@ function Fiche({
                       {fiche.facturation.phone}
                     </a>
                   ) : (
-                    <span className="text-loam-600">Non renseigné</span>
+                    <span className="text-texte-discret">Non renseigné</span>
                   )}
                 </dd>
               </div>
               <div>
                 <dt className={dt}>Adresse</dt>
-                <dd className="m-0">{fiche.facturation.adresse ?? <span className="text-loam-600">Non renseignée</span>}</dd>
+                <dd className="m-0">{fiche.facturation.adresse ?? <span className="text-texte-discret">Non renseignée</span>}</dd>
               </div>
             </dl>
           </section>
         )}
 
         {c.depenses_nb === 0 && c.recettes_nb === 0 ? (
-          <p className="m-0 rounded-xl border border-loam-100 px-4 py-6 text-center text-sm text-loam-700" data-testid="fournisseur-vide">
+          <p className="m-0 rounded-xl border border-encre/7 px-4 py-6 text-center text-sm text-encre-douce" data-testid="fournisseur-vide">
             Aucune pièce pour ce fournisseur sur cette période.
           </p>
         ) : (
@@ -579,7 +579,7 @@ function Fiche({
 
 // ── Ce que montrait la page v1 d'un fournisseur (`administratio/suppliers/show`) ──
 
-const titreSection = "m-0 mb-2 text-sm font-black text-loam-900";
+const titreSection = "m-0 mb-2 text-sm font-black text-encre";
 
 // Les années où le fournisseur a des pièces : choisir l'une change l'exercice de l'écran
 // (comme la v1 alignait l'exercice de la barre), « Tout » les prend toutes.
@@ -596,7 +596,7 @@ function NavPeriode({ annees, anneeFiche }: { annees: number[]; anneeFiche: numb
           key={valeur}
           to={avec(params, { exercice: valeur })}
           aria-current={courante === valeur ? "page" : undefined}
-          className={`inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl px-3 text-sm font-bold text-loam-700 hover:bg-loam-50 aria-[current=page]:bg-loam-100 aria-[current=page]:text-loam-900 ${focus}`}
+          className={`inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl px-3 text-sm font-bold text-encre-douce hover:bg-survol-liste aria-[current=page]:bg-loam-100 aria-[current=page]:text-loam-900 ${focus}`}
         >
           {libelle}
         </Link>
@@ -609,17 +609,17 @@ function ParPeriode({ fiche }: { fiche: FicheFournisseur }) {
   const [params] = useSearchParams();
   const p = fiche.par_periode;
   const client = fiche.chiffres.recettes_nb > 0;
-  const th = "px-3 py-2 text-right text-xs font-bold text-loam-700";
+  const th = "px-3 py-2 text-right text-xs font-bold text-encre-douce";
   const td = "px-3 py-2 text-right tabular-nums";
   return (
     <section data-testid="fournisseur-par-periode">
       <h3 className={titreSection}>{p.mode === "trimestre" ? `Par trimestre (${p.annee})` : "Par année"}</h3>
-      <div className="overflow-x-auto rounded-xl border border-loam-100">
+      <div className="overflow-x-auto rounded-xl border border-encre/7">
         <table className="min-w-full text-sm">
           <caption className="sr-only">{p.mode === "trimestre" ? `Chiffres du fournisseur par trimestre de ${p.annee}` : "Chiffres du fournisseur par année"}</caption>
-          <thead className="bg-loam-50/60">
+          <thead className="bg-fond-vide/60">
             <tr>
-              <th scope="col" className="px-3 py-2 text-left text-xs font-bold text-loam-700">Période</th>
+              <th scope="col" className="px-3 py-2 text-left text-xs font-bold text-encre-douce">Période</th>
               <th scope="col" className={th}>Dépenses HTVA</th>
               <th scope="col" className={th}>TVA</th>
               <th scope="col" className={th}>Dépenses TTC</th>
@@ -627,10 +627,10 @@ function ParPeriode({ fiche }: { fiche: FicheFournisseur }) {
               <th scope="col" className={th}>Pièces</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-loam-100">
+          <tbody className="divide-y divide-encre/7">
             {p.lignes.map((r) => (
               <tr key={r.periode} data-testid="fournisseur-periode-ligne">
-                <th scope="row" className="px-3 py-2 text-left font-bold text-loam-900">
+                <th scope="row" className="px-3 py-2 text-left font-bold text-encre">
                   {r.annee ? (
                     <Link to={avec(params, { exercice: String(r.annee) })} className={`inline-flex min-h-11 min-w-11 items-center ${lien}`}>
                       {r.periode}
@@ -640,22 +640,22 @@ function ParPeriode({ fiche }: { fiche: FicheFournisseur }) {
                   )}
                 </th>
                 <td className={td}>{euros(r.depenses_ht)}</td>
-                <td className={`${td} text-loam-700`}>{euros(r.depenses_tva)}</td>
+                <td className={`${td} text-encre-douce`}>{euros(r.depenses_tva)}</td>
                 <td className={`${td} font-bold`}>{euros(r.depenses_ttc)}</td>
                 {client && <td className={`${td} font-bold`}>{euros(r.recettes_ttc)}</td>}
-                <td className={`${td} text-loam-700`}>{r.depenses_nb + r.recettes_nb}</td>
+                <td className={`${td} text-encre-douce`}>{r.depenses_nb + r.recettes_nb}</td>
               </tr>
             ))}
           </tbody>
           {p.total && (
-            <tfoot className="border-t border-loam-200 bg-loam-50/60">
+            <tfoot className="border-t border-encre/10 bg-fond-vide/60">
               <tr>
-                <th scope="row" className="px-3 py-2 text-left text-xs font-bold text-loam-700">Total</th>
+                <th scope="row" className="px-3 py-2 text-left text-xs font-bold text-encre-douce">Total</th>
                 <td className={td}>{euros(p.total.depenses_ht)}</td>
-                <td className={`${td} text-loam-700`}>{euros(p.total.depenses_tva)}</td>
+                <td className={`${td} text-encre-douce`}>{euros(p.total.depenses_tva)}</td>
                 <td className={`${td} font-bold`}>{euros(p.total.depenses_ttc)}</td>
                 {client && <td className={`${td} font-bold`}>{euros(p.total.recettes_ttc)}</td>}
-                <td className={`${td} text-loam-700`}>{p.total.pieces}</td>
+                <td className={`${td} text-encre-douce`}>{p.total.pieces}</td>
               </tr>
             </tfoot>
           )}
@@ -669,7 +669,7 @@ function Repartition({ fiche }: { fiche: FicheFournisseur }) {
   return (
     <section data-testid="fournisseur-repartition">
       <h3 className={titreSection}>Répartition HTVA</h3>
-      <div className="flex flex-col gap-4 rounded-xl border border-loam-100 p-4">
+      <div className="flex flex-col gap-4 rounded-xl border border-encre/7 p-4">
         <Parts titre="Par pôle" aide="Une dépense posée sur plusieurs pôles s'y partage à parts égales." parts={fiche.repartition.par_pole} testid="fournisseur-par-pole" />
         <Parts titre="Par catégorie" parts={fiche.repartition.par_categorie} testid="fournisseur-par-categorie" />
       </div>
@@ -681,18 +681,18 @@ function Parts({ titre, aide, parts, testid }: { titre: string; aide?: string; p
   const total = parts.reduce((somme, x) => somme + x.cents, 0) || 1;
   return (
     <div>
-      <h4 className="m-0 mb-1 text-xs font-bold text-loam-700">{titre}</h4>
-      {aide && <p className="m-0 mb-2 text-xs text-loam-600">{aide}</p>}
+      <h4 className="m-0 mb-1 text-xs font-bold text-encre-douce">{titre}</h4>
+      {aide && <p className="m-0 mb-2 text-xs text-texte-discret">{aide}</p>}
       <ul className="m-0 flex list-none flex-col gap-2 p-0" data-testid={testid}>
         {parts.map((x) => (
           <li key={`${x.pole_id ?? "-"}-${x.libelle}`}>
             <div className="flex items-baseline justify-between gap-3 text-xs">
-              <span className="min-w-0 truncate text-loam-800">
-                {x.libelle} <span className="text-loam-600">· {x.nb}</span>
+              <span className="min-w-0 truncate text-encre">
+                {x.libelle} <span className="text-texte-discret">· {x.nb}</span>
               </span>
-              <span className="flex-none font-bold tabular-nums text-loam-900">{euros(x.cents)}</span>
+              <span className="flex-none font-bold tabular-nums text-encre">{euros(x.cents)}</span>
             </div>
-            <div aria-hidden="true" className="mt-1 h-1.5 overflow-hidden rounded-full bg-loam-100">
+            <div aria-hidden="true" className="mt-1 h-1.5 overflow-hidden rounded-full bg-tuile-lavande">
               <div className="h-full rounded-full bg-[var(--color-pole-heroes)]" style={{ width: `${Math.max(0, Math.round((x.cents / total) * 1000) / 10)}%`, ...(x.couleur ? { background: x.couleur } : {}) }} />
             </div>
           </li>
@@ -712,21 +712,21 @@ function ListePieces({ fiche, sorte }: { fiche: FicheFournisseur; sorte: "depens
   return (
     <section data-testid={`fournisseur-${sorte === "depense" ? "depenses" : "recettes"}`}>
       <div className="mb-2 flex flex-wrap items-baseline gap-2">
-        <h3 className="m-0 text-sm font-black text-loam-900">{titre}</h3>
-        <span className="text-xs text-loam-700">{total === 1 ? "1 pièce" : `${total} pièces`}</span>
+        <h3 className="m-0 text-sm font-black text-encre">{titre}</h3>
+        <span className="text-xs text-encre-douce">{total === 1 ? "1 pièce" : `${total} pièces`}</span>
         {total > pieces.length && (
           <Lien url={sorte === "depense" ? fiche.liens.depenses : fiche.liens.recettes} className={`ml-auto inline-flex min-h-11 items-center text-xs ${lien}`}>
             {`Voir les ${total} dans la liste`}
           </Lien>
         )}
       </div>
-      <ul className="m-0 list-none divide-y divide-loam-100 rounded-xl border border-loam-100 p-0">
+      <ul className="m-0 list-none divide-y divide-encre/7 rounded-xl border border-encre/7 p-0">
         {pieces.map((p) => (
           <li key={`${p.type}-${p.id}`}>
-            <Lien url={p.url} className={`flex min-h-11 items-center justify-between gap-3 px-3 py-2 text-sm no-underline hover:bg-loam-50 ${focus}`}>
+            <Lien url={p.url} className={`flex min-h-11 items-center justify-between gap-3 px-3 py-2 text-sm no-underline hover:bg-survol-liste ${focus}`}>
               <span className="min-w-0">
-                <span className="block text-xs font-bold text-loam-700">{[titre.slice(0, -1), jour(p.date)].filter(Boolean).join(" · ")}</span>
-                <span className="block truncate text-loam-800">{p.libelle ?? "Sans libellé"}</span>
+                <span className="block text-xs font-bold text-encre-douce">{[titre.slice(0, -1), jour(p.date)].filter(Boolean).join(" · ")}</span>
+                <span className="block truncate text-encre">{p.libelle ?? "Sans libellé"}</span>
               </span>
               <span className="flex-none font-bold tabular-nums">{euros(p.montant_cents)}</span>
             </Lien>
@@ -769,24 +769,24 @@ function ColonneMouvements({
   return (
     <div data-testid={testid}>
       <div className="mb-1 flex items-baseline gap-2">
-        <h4 className="m-0 text-xs font-bold text-loam-800">{titre}</h4>
-        <span className="text-xs text-loam-700">{mouvements.total}</span>
+        <h4 className="m-0 text-xs font-bold text-encre">{titre}</h4>
+        <span className="text-xs text-encre-douce">{mouvements.total}</span>
       </div>
-      {aide && mouvements.total > 0 && <p className="m-0 mb-2 text-xs text-loam-600">{aide}</p>}
+      {aide && mouvements.total > 0 && <p className="m-0 mb-2 text-xs text-texte-discret">{aide}</p>}
       {mouvements.lignes.length === 0 ? (
-        <p className="m-0 rounded-xl border border-loam-100 px-3 py-3 text-xs text-loam-700">{vide}</p>
+        <p className="m-0 rounded-xl border border-encre/7 px-3 py-3 text-xs text-encre-douce">{vide}</p>
       ) : (
-        <ul className="m-0 list-none divide-y divide-loam-100 rounded-xl border border-loam-100 p-0">
+        <ul className="m-0 list-none divide-y divide-encre/7 rounded-xl border border-encre/7 p-0">
           {mouvements.lignes.map((m) => (
             <li key={m.id} data-testid="fournisseur-mouvement" className="flex items-center gap-3 px-3 py-2 text-sm">
-              <span className="w-20 flex-none text-xs tabular-nums text-loam-700">{jour(m.date)}</span>
+              <span className="w-20 flex-none text-xs tabular-nums text-encre-douce">{jour(m.date)}</span>
               <span className="min-w-0 flex-1">
-                <span className="block truncate text-loam-800">{m.contrepartie ?? m.libelle ?? "–"}</span>
-                <span className="block truncate text-xs text-loam-700">{[m.compte, m.contrepartie ? m.libelle : null].filter(Boolean).join(" · ")}</span>
+                <span className="block truncate text-encre">{m.contrepartie ?? m.libelle ?? "–"}</span>
+                <span className="block truncate text-xs text-encre-douce">{[m.compte, m.contrepartie ? m.libelle : null].filter(Boolean).join(" · ")}</span>
               </span>
               <span className="flex-none font-bold tabular-nums">{euros(m.montant_cents)}</span>
               {rapprocher && (
-                <Lien url={m.url} className={`inline-flex min-h-11 flex-none items-center rounded-full border border-loam-200 px-3 text-xs font-bold text-loam-800 hover:bg-loam-50 ${focus}`}>
+                <Lien url={m.url} className={`inline-flex min-h-11 flex-none items-center rounded-full border border-encre/10 px-3 text-xs font-bold text-encre hover:bg-survol-liste ${focus}`}>
                   Rapprocher<span className="sr-only"> le mouvement du {jour(m.date)}</span>
                 </Lien>
               )}
@@ -795,7 +795,7 @@ function ColonneMouvements({
         </ul>
       )}
       {mouvements.total > mouvements.lignes.length && (
-        <p className="m-0 mt-1 text-xs text-loam-700">Les {mouvements.lignes.length} premiers sont affichés, sur {mouvements.total}.</p>
+        <p className="m-0 mt-1 text-xs text-encre-douce">Les {mouvements.lignes.length} premiers sont affichés, sur {mouvements.total}.</p>
       )}
     </div>
   );
@@ -872,12 +872,12 @@ function FormFacturation({
     }
   };
 
-  const champ = `min-h-11 w-full rounded-xl border border-loam-200 bg-white px-3 text-[15px] text-loam-900 aria-[invalid=true]:border-danger-500 ${focus}`;
+  const champ = `min-h-11 w-full rounded-xl border border-encre/10 bg-white px-3 text-[15px] text-encre aria-[invalid=true]:border-danger-500 ${focus}`;
   return (
-    <form onSubmit={envoyer} aria-label="Modifier la fiche de facturation" noValidate className="flex flex-col gap-3 rounded-xl border border-loam-200 bg-loam-50/60 p-4">
-      <h3 className="m-0 text-sm font-black text-loam-900">Fiche de facturation</h3>
+    <form onSubmit={envoyer} aria-label="Modifier la fiche de facturation" noValidate className="flex flex-col gap-3 rounded-xl border border-encre/10 bg-fond-vide/60 p-4">
+      <h3 className="m-0 text-sm font-black text-encre">Fiche de facturation</h3>
       {erreur && (
-        <p ref={alerte} role="alert" tabIndex={-1} className="m-0 text-sm font-bold text-danger-700 focus:outline-none">
+        <p ref={alerte} role="alert" tabIndex={-1} className="m-0 text-sm font-bold text-ton-erreur focus:outline-none">
           {erreur}
         </p>
       )}
@@ -885,7 +885,7 @@ function FormFacturation({
         {champs.map((c, i) => {
           const messages = invalides[c];
           return (
-            <label key={c} className={`flex min-w-0 flex-col gap-1 text-xs font-bold text-loam-600 ${c === "street" || c === "organisation_name" ? "sm:col-span-2" : ""}`}>
+            <label key={c} className={`flex min-w-0 flex-col gap-1 text-xs font-bold text-texte-discret ${c === "street" || c === "organisation_name" ? "sm:col-span-2" : ""}`}>
               {LIBELLES_CONTACT[c]}
               <input
                 ref={i === 0 ? premier : undefined}
@@ -898,7 +898,7 @@ function FormFacturation({
                 className={champ}
               />
               {messages?.length ? (
-                <span id={`${formId}-${c}`} className="font-normal text-danger-700">
+                <span id={`${formId}-${c}`} className="font-normal text-ton-erreur">
                   {messages.join(" ")}
                 </span>
               ) : null}
@@ -910,7 +910,7 @@ function FormFacturation({
         <button type="submit" disabled={envoi} className={`${bouton} bg-encre text-white disabled:opacity-60`}>
           {envoi ? "Enregistrement…" : "Enregistrer"}
         </button>
-        <button type="button" onClick={onAnnuler} className={`${bouton} border border-loam-200 bg-white text-loam-800`}>
+        <button type="button" onClick={onAnnuler} className={`${bouton} border border-encre/10 bg-white text-encre`}>
           Annuler
         </button>
       </div>

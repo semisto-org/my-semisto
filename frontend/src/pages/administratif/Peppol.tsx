@@ -31,7 +31,7 @@ import { Tiroir } from "./Tiroir";
 
 const lien = `font-bold text-[var(--color-pole-heroes)] underline ${focus}`;
 const accent = `${bouton} bg-[var(--color-pole-heroes)] text-white aria-disabled:opacity-60`;
-const secondaire = `${bouton} border border-loam-200 bg-white text-loam-800 aria-disabled:opacity-60`;
+const secondaire = `${bouton} border border-encre/10 bg-white text-encre aria-disabled:opacity-60`;
 
 const versDate = (iso: string) => {
   const [y, m, d] = iso.slice(0, 10).split("-").map(Number);
@@ -95,18 +95,18 @@ export function Peppol() {
           {l.lignes.length === 0 ? (
             <div className={`${carte} p-6`} data-testid="vide">
               {l.vue === "traitees" ? (
-                <p className="m-0 text-loam-700">Aucune facture traitée pour l'instant.</p>
+                <p className="m-0 text-encre-douce">Aucune facture traitée pour l'instant.</p>
               ) : (
                 <>
-                  <h2 className="m-0 text-lg font-black text-loam-900">Rien à traiter</h2>
-                  <p className="mb-0 mt-1 text-loam-700">Les nouvelles factures d'achat arrivent ici chaque heure, ou d'un clic sur « Récupérer les factures Peppol ».</p>
+                  <h2 className="m-0 text-lg font-black text-encre">Rien à traiter</h2>
+                  <p className="mb-0 mt-1 text-encre-douce">Les nouvelles factures d'achat arrivent ici chaque heure, ou d'un clic sur « Récupérer les factures Peppol ».</p>
                 </>
               )}
             </div>
           ) : (
             <>
               {l.tronque && (
-                <p className="m-0 rounded-xl bg-humus-50 px-4 py-3 text-sm text-humus-700" data-testid="plafond">
+                <p className="m-0 rounded-xl bg-tuile-ble/50 px-4 py-3 text-sm text-ton-attention" data-testid="plafond">
                   Les {l.plafond.toLocaleString("fr-BE")} factures les plus récentes sont affichées, sur {l.total.toLocaleString("fr-BE")}. Le total porte sur toutes.
                 </p>
               )}
@@ -217,7 +217,7 @@ function Relever({ annoncer, apres }: { annoncer: (t: string) => void; apres: ()
         {enCours ? "Récupération…" : "Récupérer les factures Peppol"}
       </button>
       {erreur && (
-        <p role="alert" className="m-0 max-w-sm text-right text-sm text-danger-700">
+        <p role="alert" className="m-0 max-w-sm text-right text-sm text-ton-erreur">
           {erreur}
         </p>
       )}
@@ -244,10 +244,10 @@ function Onglets({ liste }: { liste: ListePeppol }) {
                 to={avec(params, { vue: o.cle === "a_traiter" ? null : o.cle, facture: null })}
                 aria-current={courant ? "page" : undefined}
                 className={`inline-flex min-h-11 items-center gap-2 whitespace-nowrap rounded-full px-3 text-[15px] no-underline ${focus} ${
-                  courant ? "bg-encre font-bold text-white" : "text-loam-700 hover:bg-loam-900/5"
+                  courant ? "bg-encre font-bold text-white" : "text-encre-douce hover:bg-loam-900/5"
                 }`}
               >
-                {o.libelle} <span className={`text-xs tabular-nums ${courant ? "text-white/80" : "text-loam-600"}`}>{o.nombre}</span>
+                {o.libelle} <span className={`text-xs tabular-nums ${courant ? "text-white/80" : "text-texte-discret"}`}>{o.nombre}</span>
               </Link>
             </li>
           );
@@ -264,7 +264,7 @@ function Ouvrir({ vers, nom }: { vers: string; nom: string }) {
     <Link
       to={vers}
       data-ouvre-tiroir=""
-      className={`inline-flex h-11 w-11 items-center justify-center rounded-lg text-loam-500 hover:bg-loam-900/5 hover:text-loam-900 ${focus}`}
+      className={`inline-flex h-11 w-11 items-center justify-center rounded-lg text-texte-discret hover:bg-loam-900/5 hover:text-encre ${focus}`}
     >
       <svg aria-hidden="true" viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
         <rect x="3" y="3" width="18" height="18" rx="2" />
@@ -278,7 +278,7 @@ function Ouvrir({ vers, nom }: { vers: string; nom: string }) {
 const pastille = "rounded-full px-2 py-0.5 text-xs font-bold";
 
 function NoteDeCredit() {
-  return <span className={`${pastille} ml-2 bg-humus-100 text-humus-800`}>Note de crédit</span>;
+  return <span className={`${pastille} ml-2 bg-tuile-ble text-ton-attention`}>Note de crédit</span>;
 }
 
 function definitionsATraiter(l: ListePeppol, params: URLSearchParams): Record<string, DefinitionColonne<LigneATraiter>> {
@@ -298,7 +298,7 @@ function definitionsATraiter(l: ListePeppol, params: URLSearchParams): Record<st
     numero: { rendu: (f) => f.numero },
     objet: { rendu: (f) => f.objet },
     paiement: {
-      rendu: (f) => <span className={`${pastille} ${f.paiement.payee ? "bg-success-50 text-success-700" : "bg-loam-100 text-loam-700"}`}>{f.paiement.libelle}</span>,
+      rendu: (f) => <span className={`${pastille} ${f.paiement.payee ? "bg-success-50 text-success-700" : "bg-tuile-lavande text-encre-douce"}`}>{f.paiement.libelle}</span>,
     },
     pdf: { rendu: (f) => (f.pdf ? "Oui" : "Sans PDF") },
     ttc: { droite: true, rendu: (f) => euros(f.ttc_cents), total: euros(l.totaux.ttc_cents) },
@@ -418,7 +418,7 @@ function TiroirFacture({
           <div className="flex justify-end">
             <Fermer onFermer={onFermer} />
           </div>
-          <h2 id={titreId} className="m-0 text-lg font-black text-loam-900">
+          <h2 id={titreId} className="m-0 text-lg font-black text-encre">
             {titre ?? "Facture Peppol"}
           </h2>
           {requete.isError ? (
@@ -426,7 +426,7 @@ function TiroirFacture({
               {introuvable ? "Cette facture n'existe pas dans ce hub." : "Impossible de charger cette facture."}
             </p>
           ) : (
-            <p role="status" className="m-0 text-loam-600">
+            <p role="status" className="m-0 text-texte-discret">
               Chargement…
             </p>
           )}
@@ -438,7 +438,7 @@ function TiroirFacture({
 
 function Fermer({ onFermer }: { onFermer: () => void }) {
   return (
-    <button type="button" onClick={onFermer} className={`inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl text-loam-700 hover:bg-loam-900/5 ${focus}`}>
+    <button type="button" onClick={onFermer} className={`inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl text-encre-douce hover:bg-loam-900/5 ${focus}`}>
       <span aria-hidden="true" className="text-xl leading-none">
         ×
       </span>
@@ -511,50 +511,50 @@ function Fiche({
   const meta = [jour(fiche.date), fiche.numero && `n° ${fiche.numero}`, fiche.communication && `communication ${fiche.communication}`].filter(Boolean).join(" · ");
   return (
     <article className="flex flex-col" data-testid="fiche-peppol">
-      <header className="sticky top-0 z-10 border-b border-loam-100 bg-white px-6 pb-4 pt-[max(1rem,env(safe-area-inset-top))]">
-        <div className="flex flex-wrap items-center gap-2 text-xs text-loam-700">
+      <header className="sticky top-0 z-10 border-b border-encre/7 bg-white px-6 pb-4 pt-[max(1rem,env(safe-area-inset-top))]">
+        <div className="flex flex-wrap items-center gap-2 text-xs text-encre-douce">
           {meta && <span className="tabular-nums">{meta}</span>}
           <span className="ml-auto">
             <Fermer onFermer={onFermer} />
           </span>
         </div>
-        <h2 id={titreId} ref={titre} tabIndex={-1} className="m-0 mt-1 text-lg font-black text-loam-900 focus:outline-none">
+        <h2 id={titreId} ref={titre} tabIndex={-1} className="m-0 mt-1 text-lg font-black text-encre focus:outline-none">
           {fiche.fournisseur.nom ?? fiche.nom}
         </h2>
-        {fiche.objet && <p className="m-0 mt-0.5 text-sm text-loam-700">{fiche.objet}</p>}
-        <p className="m-0 mt-2 text-2xl font-black tabular-nums text-loam-900">{euros(fiche.ttc_cents)}</p>
+        {fiche.objet && <p className="m-0 mt-0.5 text-sm text-encre-douce">{fiche.objet}</p>}
+        <p className="m-0 mt-2 text-2xl font-black tabular-nums text-encre">{euros(fiche.ttc_cents)}</p>
         <div className="mt-2 flex flex-wrap gap-1.5">
-          <span className={`${pastille} bg-loam-100 text-loam-800`} data-testid="statut">
+          <span className={`${pastille} bg-tuile-lavande text-encre`} data-testid="statut">
             {fiche.statut.libelle}
           </span>
           {fiche.recue && <span className={`${pastille} bg-[var(--color-pole-heroes-teinte)] text-[var(--color-pole-heroes)]`}>{fiche.recue}</span>}
-          {fiche.note_de_credit && <span className={`${pastille} bg-humus-100 text-humus-800`}>Note de crédit</span>}
-          <span className={`${pastille} ${fiche.paiement.payee ? "bg-success-50 text-success-700" : "bg-loam-100 text-loam-700"}`}>{fiche.paiement.libelle}</span>
+          {fiche.note_de_credit && <span className={`${pastille} bg-tuile-ble text-ton-attention`}>Note de crédit</span>}
+          <span className={`${pastille} ${fiche.paiement.payee ? "bg-success-50 text-success-700" : "bg-tuile-lavande text-encre-douce"}`}>{fiche.paiement.libelle}</span>
         </div>
       </header>
 
       <div className="flex flex-col gap-6 px-6 pb-[max(2rem,env(safe-area-inset-bottom))] pt-5">
         {erreur && (
-          <p ref={alerte} tabIndex={-1} role="alert" className="m-0 rounded-xl bg-danger-50 px-4 py-3 text-sm text-danger-700 focus:outline-none">
+          <p ref={alerte} tabIndex={-1} role="alert" className="m-0 rounded-xl bg-tuile-rose px-4 py-3 text-sm text-ton-erreur focus:outline-none">
             {erreur}
           </p>
         )}
 
-        <dl className="m-0 grid gap-x-6 gap-y-3 rounded-xl border border-loam-100 bg-loam-50/60 px-4 py-3.5 text-sm sm:grid-cols-2" data-testid="facture">
+        <dl className="m-0 grid gap-x-6 gap-y-3 rounded-xl border border-encre/7 bg-fond-vide/60 px-4 py-3.5 text-sm sm:grid-cols-2" data-testid="facture">
           <div className="min-w-0">
-            <dt className="text-xs font-bold text-loam-600">Fournisseur</dt>
-            <dd className="m-0 mt-0.5 text-loam-900">
+            <dt className="text-xs font-bold text-texte-discret">Fournisseur</dt>
+            <dd className="m-0 mt-0.5 text-encre">
               <span className="font-semibold">{fiche.fournisseur.nom ?? "Inconnu"}</span>
-              {fiche.fournisseur.tva && <span className="block text-xs tabular-nums text-loam-700">TVA {fiche.fournisseur.tva}</span>}
-              {fiche.fournisseur.email && <span className="block break-all text-xs text-loam-700">{fiche.fournisseur.email}</span>}
+              {fiche.fournisseur.tva && <span className="block text-xs tabular-nums text-encre-douce">TVA {fiche.fournisseur.tva}</span>}
+              {fiche.fournisseur.email && <span className="block break-all text-xs text-encre-douce">{fiche.fournisseur.email}</span>}
             </dd>
           </div>
           <div className="min-w-0">
-            <dt className="text-xs font-bold text-loam-600">TVA selon la facture</dt>
+            <dt className="text-xs font-bold text-texte-discret">TVA selon la facture</dt>
             <dd className="m-0 mt-0.5">
               {fiche.groupes_tva.length > 0 ? (
-                <table className="w-full text-xs tabular-nums text-loam-800" data-testid="groupes-tva">
-                  <thead className="text-loam-600">
+                <table className="w-full text-xs tabular-nums text-encre" data-testid="groupes-tva">
+                  <thead className="text-texte-discret">
                     <tr>
                       <th scope="col" className="py-0.5 text-left font-medium">
                         Taux
@@ -578,7 +578,7 @@ function Fiche({
                   </tbody>
                 </table>
               ) : (
-                <span className="text-xs tabular-nums text-loam-800">
+                <span className="text-xs tabular-nums text-encre">
                   HT {euros(fiche.ht_cents)} · TVA {euros(fiche.tva_cents)}
                 </span>
               )}
@@ -589,10 +589,10 @@ function Fiche({
         {attente ? (
           <>
             <section aria-labelledby={`${titreId}-rattacher`} className="flex flex-col gap-2.5" data-testid="propositions">
-              <h3 id={`${titreId}-rattacher`} className="m-0 text-sm font-black text-loam-900">
+              <h3 id={`${titreId}-rattacher`} className="m-0 text-sm font-black text-encre">
                 La dépense est déjà en compta
               </h3>
-              <p className="m-0 text-xs text-loam-700">
+              <p className="m-0 text-xs text-encre-douce">
                 La facture devient le justificatif de la dépense choisie. Au même montant TTC, la dépense prend aussi la TVA et le fournisseur de la facture.
               </p>
               {fiche.propositions && fiche.propositions.length > 0 ? (
@@ -604,7 +604,7 @@ function Fiche({
                   ))}
                 </ul>
               ) : (
-                <p className="m-0 text-sm text-loam-700">Aucune dépense sans facture au même montant, ni chez ce fournisseur.</p>
+                <p className="m-0 text-sm text-encre-douce">Aucune dépense sans facture au même montant, ni chez ce fournisseur.</p>
               )}
               <Recherche
                 q={q}
@@ -615,16 +615,16 @@ function Fiche({
               />
             </section>
 
-            <section aria-labelledby={`${titreId}-creer`} className="flex flex-col gap-2 rounded-xl border border-dashed border-loam-200 px-4 py-3.5">
-              <h3 id={`${titreId}-creer`} className="m-0 text-sm font-black text-loam-900">
+            <section aria-labelledby={`${titreId}-creer`} className="flex flex-col gap-2 rounded-xl border border-dashed border-encre/10 px-4 py-3.5">
+              <h3 id={`${titreId}-creer`} className="m-0 text-sm font-black text-encre">
                 C'est une nouvelle dépense
               </h3>
-              <p className="m-0 text-xs text-loam-700">
+              <p className="m-0 text-xs text-encre-douce">
                 La dépense est créée aux montants et aux taux de la facture, au nom du fournisseur (créé s'il n'existe pas), avec la facture en justificatif. Tu complètes ensuite le
                 pôle et la catégorie.
               </p>
               {fiche.verrou_creation && (
-                <p id={`${titreId}-verrou`} className="m-0 text-xs font-bold text-humus-700">
+                <p id={`${titreId}-verrou`} className="m-0 text-xs font-bold text-ton-attention">
                   {fiche.verrou_creation}
                 </p>
               )}
@@ -641,7 +641,7 @@ function Fiche({
               </div>
             </section>
 
-            <div className="flex flex-wrap items-center gap-x-3 text-sm text-loam-700">
+            <div className="flex flex-wrap items-center gap-x-3 text-sm text-encre-douce">
               <span>Déjà en compta autrement ?</span>
               <button type="button" onClick={() => agir("ecarter", "ecarter")} aria-disabled={enCours !== null || undefined} className={`inline-flex min-h-11 items-center ${lien}`}>
                 {enCours === "ecarter" ? "Mise à l'écart…" : "Écarter cette facture"}
@@ -650,10 +650,10 @@ function Fiche({
           </>
         ) : (
           <section aria-labelledby={`${titreId}-traitement`} className="flex flex-col gap-2" data-testid="traitement">
-            <h3 id={`${titreId}-traitement`} className="m-0 text-sm font-black text-loam-900">
+            <h3 id={`${titreId}-traitement`} className="m-0 text-sm font-black text-encre">
               Traitement
             </h3>
-            <p className="m-0 text-sm text-loam-800">
+            <p className="m-0 text-sm text-encre">
               {[fiche.statut.libelle, fiche.traitement?.par && `par ${fiche.traitement.par}`, fiche.traitement?.le && `le ${jour(fiche.traitement.le)}`].filter(Boolean).join(" ")}
             </p>
             {fiche.traitement?.depense && (
@@ -672,7 +672,7 @@ function Fiche({
         )}
 
         <section aria-labelledby={`${titreId}-pdf`} className="flex flex-col gap-2">
-          <h3 id={`${titreId}-pdf`} className="m-0 text-sm font-black text-loam-900">
+          <h3 id={`${titreId}-pdf`} className="m-0 text-sm font-black text-encre">
             La facture
           </h3>
           {fiche.pdf ? (
@@ -681,10 +681,10 @@ function Fiche({
                 Ouvrir {fiche.pdf.nom}
                 <span className="sr-only"> (nouvel onglet)</span>
               </a>
-              <iframe src={fiche.pdf.url} title={`Facture ${fiche.pdf.nom}`} className="hidden h-[60vh] w-full rounded-xl border border-loam-100 bg-loam-50 sm:block" />
+              <iframe src={fiche.pdf.url} title={`Facture ${fiche.pdf.nom}`} className="hidden h-[60vh] w-full rounded-xl border border-encre/7 bg-fond-vide sm:block" />
             </>
           ) : (
-            <p className="m-0 text-sm text-loam-700">Le PDF de cette facture n'a pas été fourni.</p>
+            <p className="m-0 text-sm text-encre-douce">Le PDF de cette facture n'a pas été fourni.</p>
           )}
         </section>
       </div>
@@ -709,14 +709,14 @@ function Candidate({
   const details = [d.date && `${jour(d.date)}${d.ecart ? ` (${d.ecart})` : ""}`, d.fournisseur, d.reference, d.statut.libelle].filter(Boolean).join(" · ");
   return (
     <div
-      className={`flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl bg-white px-4 py-3 ${p?.meilleure ? "border-2 border-[var(--color-pole-heroes)]" : "border border-loam-200"}`}
+      className={`flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl bg-white px-4 py-3 ${p?.meilleure ? "border-2 border-[var(--color-pole-heroes)]" : "border border-encre/10"}`}
       data-testid={p ? "proposition" : "resultat"}
     >
       <div className="flex min-w-0 flex-[1_1_14rem] flex-col gap-1">
         <Lien url={d.url} className={`inline-flex min-h-11 min-w-0 items-center break-words text-sm ${lien}`}>
           {d.nom}
         </Lien>
-        <span className="text-xs text-loam-700">{details}</span>
+        <span className="text-xs text-encre-douce">{details}</span>
         {p && (p.raisons.length > 0 || p.alertes.length > 0) && (
           <ul className="m-0 flex list-none flex-wrap gap-1.5 p-0">
             {p.raisons.map((r) => (
@@ -725,22 +725,22 @@ function Candidate({
               </li>
             ))}
             {p.alertes.map((a) => (
-              <li key={a} className={`${pastille} bg-humus-100 text-humus-800`}>
+              <li key={a} className={`${pastille} bg-tuile-ble text-ton-attention`}>
                 Attention : {a}
               </li>
             ))}
           </ul>
         )}
         {d.verrou && (
-          <p id={`${id}-verrou`} className="m-0 text-xs font-bold text-humus-700">
+          <p id={`${id}-verrou`} className="m-0 text-xs font-bold text-ton-attention">
             {d.verrou}
           </p>
         )}
       </div>
       <div className="flex flex-col items-end">
-        <span className="text-base font-black tabular-nums text-loam-900">{euros(d.ttc_cents)}</span>
-        {ecart && <span className="text-xs font-bold text-humus-700">{ecart}</span>}
-        {p && <span className="text-xs font-bold text-loam-700">{p.niveau.libelle}</span>}
+        <span className="text-base font-black tabular-nums text-encre">{euros(d.ttc_cents)}</span>
+        {ecart && <span className="text-xs font-bold text-ton-attention">{ecart}</span>}
+        {p && <span className="text-xs font-bold text-encre-douce">{p.niveau.libelle}</span>}
       </div>
       <button
         type="button"
@@ -786,19 +786,19 @@ function Recherche({
           ))}
         </ul>
       ) : (
-        <p className="m-0 text-sm text-loam-700">Aucune dépense ne correspond.</p>
+        <p className="m-0 text-sm text-encre-douce">Aucune dépense ne correspond.</p>
       );
   return (
     <div className="flex flex-col gap-2">
       <form role="search" aria-label="Chercher une autre dépense" onSubmit={envoyer} className="flex flex-wrap items-end gap-2">
-        <label className="flex min-w-0 flex-[1_1_12rem] flex-col gap-1 text-xs font-bold text-loam-600">
+        <label className="flex min-w-0 flex-[1_1_12rem] flex-col gap-1 text-xs font-bold text-texte-discret">
           Chercher une autre dépense
           <input
             type="search"
             value={texte}
             onChange={(e) => setTexte(e.target.value)}
             placeholder="Nom, fournisseur, référence ou montant"
-            className={`min-h-11 w-full rounded-xl border border-loam-200 bg-white px-3 text-[15px] text-loam-900 ${focus}`}
+            className={`min-h-11 w-full rounded-xl border border-encre/10 bg-white px-3 text-[15px] text-encre ${focus}`}
           />
         </label>
         <button type="submit" className={secondaire}>

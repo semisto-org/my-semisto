@@ -105,16 +105,16 @@ function CarteStructure({
     <article className={`${carte} flex flex-col gap-3 p-4`} data-testid="carte-structure">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
-          <h3 className="m-0 flex flex-wrap items-center gap-2 text-base font-black text-loam-900">
+          <h3 className="m-0 flex flex-wrap items-center gap-2 text-base font-black text-encre">
             <span className="min-w-0 break-words">{s.name}</span>
-            {s.default && <span className="rounded-full bg-brand-50 px-2 py-0.5 text-xs font-bold text-brand-700">Par défaut</span>}
+            {s.default && <span className="rounded-full bg-tuile-lavande px-2 py-0.5 text-xs font-bold text-prune">Par défaut</span>}
             <span
-              className={`rounded-full px-2 py-0.5 text-xs font-bold ${s.vat_regime.cle === "franchise" ? "bg-humus-50 text-humus-700" : "bg-lichen-100 text-lichen-700"}`}
+              className={`rounded-full px-2 py-0.5 text-xs font-bold ${s.vat_regime.cle === "franchise" ? "bg-tuile-ble/50 text-ton-attention" : "bg-lichen-100 text-lichen-700"}`}
             >
               {s.vat_regime.libelle}
             </span>
           </h3>
-          <p className="mb-0 mt-1 text-sm text-loam-600">
+          <p className="mb-0 mt-1 text-sm text-texte-discret">
             {[s.enterprise_number && `BCE ${s.enterprise_number}`, usage(s.depenses, s.recettes)].filter(Boolean).join(" · ")}
           </p>
           {s.manquant.length > 0 && (
@@ -174,7 +174,7 @@ function FormulaireStructure({ s, vue, fermer }: { s: Structure; vue: VueStructu
         type="text"
         value={String(v[nom])}
         onChange={(ev) => setV({ ...v, [nom]: ev.target.value })}
-        className={`${champ} border-loam-200`}
+        className={`${champ} border-encre/10`}
         {...extra}
       />
       {e.sous(nom)}
@@ -203,7 +203,7 @@ function FormulaireStructure({ s, vue, fermer }: { s: Structure; vue: VueStructu
   };
 
   return (
-    <form onSubmit={envoyer} noValidate className="flex flex-col gap-4 border-t border-loam-100 pt-4" aria-label={`Modifier « ${s.name} »`}>
+    <form onSubmit={envoyer} noValidate className="flex flex-col gap-4 border-t border-encre/7 pt-4" aria-label={`Modifier « ${s.name} »`}>
       <div className="grid gap-3 sm:grid-cols-2">
         <label className={etiquette}>
           Nom
@@ -213,7 +213,7 @@ function FormulaireStructure({ s, vue, fermer }: { s: Structure; vue: VueStructu
             type="text"
             value={v.name}
             onChange={(ev) => setV({ ...v, name: ev.target.value })}
-            className={`${champ} border-loam-200`}
+            className={`${champ} border-encre/10`}
           />
           {e.sous("name")}
         </label>
@@ -224,7 +224,7 @@ function FormulaireStructure({ s, vue, fermer }: { s: Structure; vue: VueStructu
             {...e.attributs("vat_regime")}
             value={v.vat_regime}
             onChange={(ev) => setV({ ...v, vat_regime: ev.target.value })}
-            className={`${champ} border-loam-200`}
+            className={`${champ} border-encre/10`}
           >
             {vue.regimes.map((r) => (
               <option key={r.cle} value={r.cle}>
@@ -234,14 +234,14 @@ function FormulaireStructure({ s, vue, fermer }: { s: Structure; vue: VueStructu
           </select>
           {e.sous("vat_regime")}
         </label>
-        <label className="flex min-h-11 items-center gap-2 self-end text-sm text-loam-800">
+        <label className="flex min-h-11 items-center gap-2 self-end text-sm text-encre">
           <input type="checkbox" checked={v.default} onChange={(ev) => setV({ ...v, default: ev.target.checked })} className="h-5 w-5" />
           Structure par défaut
         </label>
       </div>
-      <fieldset className="m-0 flex min-w-0 flex-col gap-3 border-0 border-t border-loam-100 p-0 pt-3">
-        <legend className="p-0 text-sm font-black text-loam-900">Coordonnées pour les documents</legend>
-        <p className="m-0 text-xs text-loam-600">Ce que porteront les devis émis sous cette structure : à qui écrire, où payer, à quelles conditions.</p>
+      <fieldset className="m-0 flex min-w-0 flex-col gap-3 border-0 border-t border-encre/7 p-0 pt-3">
+        <legend className="p-0 text-sm font-black text-encre">Coordonnées pour les documents</legend>
+        <p className="m-0 text-xs text-texte-discret">Ce que porteront les devis émis sous cette structure : à qui écrire, où payer, à quelles conditions.</p>
         <div className="grid gap-3 sm:grid-cols-2">
           <label className={`${etiquette} sm:col-span-2`}>
             Adresse
@@ -250,7 +250,7 @@ function FormulaireStructure({ s, vue, fermer }: { s: Structure; vue: VueStructu
               rows={3}
               value={v.address}
               onChange={(ev) => setV({ ...v, address: ev.target.value })}
-              className={`${champ} border-loam-200`}
+              className={`${champ} border-encre/10`}
             />
             {e.sous("address")}
           </label>
@@ -267,9 +267,9 @@ function FormulaireStructure({ s, vue, fermer }: { s: Structure; vue: VueStructu
               inputMode="numeric"
               value={v.next_invoice_number}
               onChange={(ev) => setV({ ...v, next_invoice_number: ev.target.value })}
-              className={`${champ} border-loam-200`}
+              className={`${champ} border-encre/10`}
             />
-            <span className="text-xs font-normal text-loam-600">Il ne peut pas redescendre sous une facture déjà émise.</span>
+            <span className="text-xs font-normal text-texte-discret">Il ne peut pas redescendre sous une facture déjà émise.</span>
             {e.sous("next_invoice_number")}
           </label>
           <label className={etiquette}>
@@ -280,9 +280,9 @@ function FormulaireStructure({ s, vue, fermer }: { s: Structure; vue: VueStructu
               value={v.recommand_company_id}
               onChange={(ev) => setV({ ...v, recommand_company_id: ev.target.value })}
               placeholder="c_…"
-              className={`${champ} border-loam-200 font-mono`}
+              className={`${champ} border-encre/10 font-mono`}
             />
-            <span className="text-xs font-normal text-loam-600">
+            <span className="text-xs font-normal text-texte-discret">
               Pour envoyer ses factures par Peppol. Vide : celui de la configuration, pour la structure par défaut.
             </span>
             {e.sous("recommand_company_id")}
@@ -322,15 +322,15 @@ function SuppressionStructure({ s, supprimee }: { s: Structure; supprimee: (mess
           type="button"
           onClick={() => setOuvert(true)}
           aria-label={`Supprimer « ${s.name} »`}
-          className={`inline-flex min-h-11 items-center rounded-full border border-danger-500/40 bg-white px-4 text-sm font-bold text-danger-700 ${focus}`}
+          className={`inline-flex min-h-11 items-center rounded-full border border-danger-500/40 bg-white px-4 text-sm font-bold text-ton-erreur ${focus}`}
         >
           Supprimer
         </button>
       </div>
     );
   return (
-    <div className="flex flex-col gap-2 rounded-xl border border-danger-500/30 bg-danger-50 p-3">
-      <p className="m-0 text-sm text-loam-800">Supprimer « {s.name} » ? Elle ne porte aucune pièce.</p>
+    <div className="flex flex-col gap-2 rounded-xl border border-danger-500/30 bg-tuile-rose p-3">
+      <p className="m-0 text-sm text-encre">Supprimer « {s.name} » ? Elle ne porte aucune pièce.</p>
       {e.bloc}
       <div className="flex flex-wrap gap-2">
         <button
@@ -406,7 +406,7 @@ function Ajout({ vue, annoncer }: { vue: VueStructures; annoncer: (t: string) =>
             value={v.name}
             placeholder="ex. Asso Exemple"
             onChange={(ev) => setV({ ...v, name: ev.target.value })}
-            className={`${champ} border-loam-200`}
+            className={`${champ} border-encre/10`}
           />
           {e.sous("name")}
         </label>
@@ -418,13 +418,13 @@ function Ajout({ vue, annoncer }: { vue: VueStructures; annoncer: (t: string) =>
             value={v.enterprise_number}
             placeholder="0000.000.000"
             onChange={(ev) => setV({ ...v, enterprise_number: ev.target.value })}
-            className={`${champ} border-loam-200`}
+            className={`${champ} border-encre/10`}
           />
           {e.sous("enterprise_number")}
         </label>
         <label className={etiquette}>
           Régime TVA
-          <select value={v.vat_regime} onChange={(ev) => setV({ ...v, vat_regime: ev.target.value })} className={`${champ} border-loam-200`}>
+          <select value={v.vat_regime} onChange={(ev) => setV({ ...v, vat_regime: ev.target.value })} className={`${champ} border-encre/10`}>
             {vue.regimes.map((r) => (
               <option key={r.cle} value={r.cle}>
                 {r.libelle}

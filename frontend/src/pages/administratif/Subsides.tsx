@@ -63,16 +63,16 @@ const avec = (params: URLSearchParams, changements: Record<string, string | null
 const saisi = (cents: number) => (cents / 100).toFixed(2).replace(".", ",").replace(/,00$/, "");
 
 const STATUTS: Record<string, string> = {
-  requested: "bg-humus-100 text-humus-700",
+  requested: "bg-tuile-ble text-ton-attention",
   granted: "bg-lichen-100 text-lichen-700",
-  refused: "bg-loam-100 text-loam-700",
-  closed: "bg-brand-50 text-brand-700",
+  refused: "bg-tuile-lavande text-encre-douce",
+  closed: "bg-tuile-lavande text-prune",
 };
 const RAPPORTS: Record<string, string> = {
   done: "text-lichen-700",
-  late: "font-bold text-danger-700",
-  soon: "font-bold text-humus-700",
-  later: "text-loam-700",
+  late: "font-bold text-ton-erreur",
+  soon: "font-bold text-ton-attention",
+  later: "text-encre-douce",
 };
 const SORTES: Record<SorteSubside, { titre: string; aide: string; vide: string; relier: string; legende: string; ecran: string }> = {
   tranches: {
@@ -133,14 +133,14 @@ export function Subsides() {
           <p role="status" className="sr-only" data-testid="annonce">
             {t.annonce}
           </p>
-          <p className="m-0 text-sm text-loam-700" data-testid="en-cours">
-            Subsides accordés : accordé <strong className="tabular-nums text-loam-900">{euros(l.en_cours.granted_cents)}</strong> · reçu{" "}
-            <strong className="tabular-nums text-loam-900">{euros(l.en_cours.received_cents)}</strong> · à recevoir{" "}
-            <strong className="tabular-nums text-loam-900">{euros(l.en_cours.to_receive_cents)}</strong>
-            <span className="block text-xs text-loam-600">{l.aide}</span>
+          <p className="m-0 text-sm text-encre-douce" data-testid="en-cours">
+            Subsides accordés : accordé <strong className="tabular-nums text-encre">{euros(l.en_cours.granted_cents)}</strong> · reçu{" "}
+            <strong className="tabular-nums text-encre">{euros(l.en_cours.received_cents)}</strong> · à recevoir{" "}
+            <strong className="tabular-nums text-encre">{euros(l.en_cours.to_receive_cents)}</strong>
+            <span className="block text-xs text-texte-discret">{l.aide}</span>
           </p>
           {l.lignes.length === 0 ? (
-            <p className={`${carte} m-0 p-6 text-loam-700`} data-testid="liste-vide">
+            <p className={`${carte} m-0 p-6 text-encre-douce`} data-testid="liste-vide">
               {l.vide}
             </p>
           ) : (
@@ -201,7 +201,7 @@ function definitions(
   const montant = (cle: keyof LigneSubside, accent = false) => ({
     droite: true,
     rendu: (d: LigneSubside) => (
-      <span className={`tabular-nums ${accent && (d[cle] as number) > 0 ? "font-bold text-humus-700" : "text-loam-700"}`}>{euros(d[cle] as number)}</span>
+      <span className={`tabular-nums ${accent && (d[cle] as number) > 0 ? "font-bold text-ton-attention" : "text-encre-douce"}`}>{euros(d[cle] as number)}</span>
     ),
     total: euros(liste.totaux[cle as keyof ListeSubsides["totaux"]] as number),
   });
@@ -213,7 +213,7 @@ function definitions(
         (d) => (
           <Link
             to={avec(params, { piece: String(d.id), mode: null })}
-            className={`inline-flex min-h-11 min-w-11 items-center font-bold text-loam-900 underline decoration-loam-300 underline-offset-2 hover:decoration-[var(--color-pole-heroes)] ${focus}`}
+            className={`inline-flex min-h-11 min-w-11 items-center font-bold text-encre underline decoration-loam-300 underline-offset-2 hover:decoration-[var(--color-pole-heroes)] ${focus}`}
           >
             {d.title}
           </Link>
@@ -223,18 +223,18 @@ function definitions(
         { declencheur: "crayon" },
       ),
     },
-    funder: { rendu: (d) => d.funder && <span className="block max-w-52 truncate text-loam-700">{d.funder}</span> },
+    funder: { rendu: (d) => d.funder && <span className="block max-w-52 truncate text-encre-douce">{d.funder}</span> },
     reference: {
       rendu: editable(
         "reference",
         "reference",
-        (d) => d.reference && <span className="font-mono text-xs text-loam-700">{d.reference}</span>,
+        (d) => d.reference && <span className="font-mono text-xs text-encre-douce">{d.reference}</span>,
         (d) => d.reference ?? "",
         { type: "texte" },
       ),
     },
-    project: { rendu: (d) => d.project && <span className="block max-w-52 truncate text-loam-700">{d.project.name}</span> },
-    pole: { rendu: (d) => d.pole && <span className="text-xs text-loam-700">{d.pole}</span> },
+    project: { rendu: (d) => d.project && <span className="block max-w-52 truncate text-encre-douce">{d.project.name}</span> },
+    pole: { rendu: (d) => d.pole && <span className="text-xs text-encre-douce">{d.pole}</span> },
     status: {
       rendu: editable(
         "status",
@@ -249,7 +249,7 @@ function definitions(
       rendu: editable(
         "granted",
         "granted",
-        (d) => <span className="font-bold tabular-nums text-loam-900">{euros(d.granted_cents)}</span>,
+        (d) => <span className="font-bold tabular-nums text-encre">{euros(d.granted_cents)}</span>,
         (d) => saisi(d.granted_cents),
         { type: "montant" },
       ),
@@ -357,7 +357,7 @@ function Fiche({
       : nb === 1
         ? "Supprimer ce subside ? La pièce reliée reste en compta, sans subside."
         : `Supprimer ce subside ? Les ${nb} pièces reliées restent en compta, sans subside.`;
-  const dt = "text-xs font-bold text-loam-600";
+  const dt = "text-xs font-bold text-texte-discret";
   const faits: [string, ReactNode][] = [
     ["Décision", jour(fiche.decided_on)],
     ["Période couverte", fiche.period_starts_on && fiche.period_ends_on ? `du ${jour(fiche.period_starts_on)} au ${jour(fiche.period_ends_on)}` : null],
@@ -368,15 +368,15 @@ function Fiche({
   ];
   return (
     <article className="flex flex-col" data-testid="fiche-subside">
-      <header className="sticky top-0 z-10 border-b border-loam-100 bg-white px-6 pb-4 pt-[max(1rem,env(safe-area-inset-top))]">
-        <div className="flex flex-wrap items-center gap-2 text-xs text-loam-700">
+      <header className="sticky top-0 z-10 border-b border-encre/7 bg-white px-6 pb-4 pt-[max(1rem,env(safe-area-inset-top))]">
+        <div className="flex flex-wrap items-center gap-2 text-xs text-encre-douce">
           <Statut statut={fiche.status} />
           <span className="min-w-0 truncate">{[fiche.funder, fiche.reference].filter(Boolean).join(" · ")}</span>
           <span className="ml-auto">
             <Fermer onFermer={onFermer} />
           </span>
         </div>
-        <h2 id={titreId} ref={titre} tabIndex={-1} className="m-0 mt-1 text-lg font-black text-loam-900 focus:outline-none">
+        <h2 id={titreId} ref={titre} tabIndex={-1} className="m-0 mt-1 text-lg font-black text-encre focus:outline-none">
           {fiche.title}
         </h2>
         <div className="mt-3">
@@ -399,10 +399,10 @@ function Fiche({
               ["Dépenses justifiées", fiche.justified_cents, `${euros(fiche.to_justify_cents)} restent à justifier`],
             ] as [string, number, string | null][]
           ).map(([libelle, cents, aide]) => (
-            <div key={libelle} className="rounded-2xl border border-loam-200/70 bg-white p-3">
+            <div key={libelle} className="rounded-2xl border border-encre/10 bg-white p-3">
               <dt className={dt}>{libelle}</dt>
-              <dd className="m-0 mt-1 text-xl font-black tabular-nums text-loam-900">{euros(cents)}</dd>
-              {aide && <dd className="m-0 text-xs text-loam-600">{aide}</dd>}
+              <dd className="m-0 mt-1 text-xl font-black tabular-nums text-encre">{euros(cents)}</dd>
+              {aide && <dd className="m-0 text-xs text-texte-discret">{aide}</dd>}
             </div>
           ))}
         </dl>
@@ -412,15 +412,15 @@ function Fiche({
             .map(([libelle, valeur]) => (
               <div key={libelle}>
                 <dt className={dt}>{libelle}</dt>
-                <dd className="m-0 text-loam-900">{valeur}</dd>
+                <dd className="m-0 text-encre">{valeur}</dd>
               </div>
             ))}
           <div>
             <dt className={dt}>Justification</dt>
-            <dd className="m-0">{fiche.report ? <Rapport d={fiche} /> : <span className="text-loam-600">Pas d'échéance</span>}</dd>
+            <dd className="m-0">{fiche.report ? <Rapport d={fiche} /> : <span className="text-texte-discret">Pas d'échéance</span>}</dd>
           </div>
         </dl>
-        {fiche.notes && <p className="m-0 whitespace-pre-line text-sm text-loam-700">{fiche.notes}</p>}
+        {fiche.notes && <p className="m-0 whitespace-pre-line text-sm text-encre-douce">{fiche.notes}</p>}
         <PiecesReliees fiche={fiche} sorte="tranches" annoncer={annoncer} />
         <PiecesReliees fiche={fiche} sorte="depenses" annoncer={annoncer} />
         <Suppression
@@ -515,47 +515,47 @@ function PiecesReliees({ fiche, sorte, annoncer }: { fiche: FicheSubside; sorte:
   };
   const ligne = (p: PieceSubside) => (
     <>
-      <span className="tabular-nums text-loam-700">{jour(p.date)}</span> <span className="text-loam-900">{p.nom}</span>{" "}
-      <span className="font-mono text-xs text-loam-600">{p.reference}</span>
+      <span className="tabular-nums text-encre-douce">{jour(p.date)}</span> <span className="text-encre">{p.nom}</span>{" "}
+      <span className="font-mono text-xs text-texte-discret">{p.reference}</span>
     </>
   );
 
   return (
     <section aria-labelledby={`${id}-titre`} data-testid={`pieces-${sorte}`}>
-      <h3 id={`${id}-titre`} ref={titre} tabIndex={-1} className="m-0 text-sm font-black text-loam-900 focus:outline-none">
+      <h3 id={`${id}-titre`} ref={titre} tabIndex={-1} className="m-0 text-sm font-black text-encre focus:outline-none">
         {s.titre}
       </h3>
-      <p className="m-0 mt-1 text-xs text-loam-600">{s.aide}</p>
+      <p className="m-0 mt-1 text-xs text-texte-discret">{s.aide}</p>
       {erreur && (
         <p
           key={nbRefus}
           ref={alerte}
           tabIndex={-1}
           role="alert"
-          className="m-0 mt-2 rounded-xl bg-danger-50 px-3 py-2 text-sm text-danger-700 focus:outline-none"
+          className="m-0 mt-2 rounded-xl bg-tuile-rose px-3 py-2 text-sm text-ton-erreur focus:outline-none"
           data-testid="erreur-pieces"
         >
           {erreur}
         </p>
       )}
       {pieces.length === 0 ? (
-        <p className="m-0 mt-2 text-sm text-loam-600">{s.vide}</p>
+        <p className="m-0 mt-2 text-sm text-texte-discret">{s.vide}</p>
       ) : (
-        <ul className="m-0 mt-2 list-none divide-y divide-loam-100 rounded-2xl border border-loam-200/70 p-0">
+        <ul className="m-0 mt-2 list-none divide-y divide-encre/7 rounded-2xl border border-encre/10 p-0">
           {pieces.map((p) => (
             <li key={p.id} className="flex flex-col gap-2 px-3 py-2 text-sm" data-testid="piece-reliee">
               <div className="flex items-start justify-between gap-3">
                 <span className="min-w-0">
-                  <span className="tabular-nums text-loam-700">{jour(p.date)}</span>{" "}
+                  <span className="tabular-nums text-encre-douce">{jour(p.date)}</span>{" "}
                   <Link to={`${s.ecran}?piece=${p.id}`} className={`inline-flex min-h-11 items-center ${lien}`}>
                     {p.nom}
                   </Link>{" "}
-                  <span className="font-mono text-xs text-loam-600">{p.reference}</span>
-                  {p.recue === false && <span className="ml-1 rounded-full bg-humus-100 px-2 py-0.5 text-xs font-bold text-humus-700">annoncée</span>}
-                  {p.rubrique_subsides === false && <span className="ml-1 block text-xs text-danger-700">rubrique légale autre que « subsides »</span>}
+                  <span className="font-mono text-xs text-texte-discret">{p.reference}</span>
+                  {p.recue === false && <span className="ml-1 rounded-full bg-tuile-ble px-2 py-0.5 text-xs font-bold text-ton-attention">annoncée</span>}
+                  {p.rubrique_subsides === false && <span className="ml-1 block text-xs text-ton-erreur">rubrique légale autre que « subsides »</span>}
                 </span>
                 <span className="flex flex-none items-center gap-1">
-                  <span className="tabular-nums text-loam-900">{euros(p.montant_cents)}</span>
+                  <span className="tabular-nums text-encre">{euros(p.montant_cents)}</span>
                   {geste !== p.id && (
                     <button
                       type="button"
@@ -567,7 +567,7 @@ function PiecesReliees({ fiche, sorte, annoncer }: { fiche: FicheSubside; sorte:
                         setErreur(null);
                         setGeste(p.id);
                       }}
-                      className={`inline-flex h-11 w-11 items-center justify-center rounded-lg text-loam-600 hover:bg-danger-50 hover:text-danger-700 ${focus}`}
+                      className={`inline-flex h-11 w-11 items-center justify-center rounded-lg text-texte-discret hover:bg-danger-50 hover:text-danger-700 ${focus}`}
                     >
                       <span aria-hidden="true" className="text-lg leading-none">
                         ×
@@ -577,8 +577,8 @@ function PiecesReliees({ fiche, sorte, annoncer }: { fiche: FicheSubside; sorte:
                 </span>
               </div>
               {geste === p.id && (
-                <div className="flex flex-col gap-2 rounded-xl bg-danger-50 p-3" data-testid="confirmer-detacher">
-                  <p className="m-0 text-sm text-loam-800">Détacher « {p.nom} » du subside ? La pièce reste en compta.</p>
+                <div className="flex flex-col gap-2 rounded-xl bg-tuile-rose p-3" data-testid="confirmer-detacher">
+                  <p className="m-0 text-sm text-encre">Détacher « {p.nom} » du subside ? La pièce reste en compta.</p>
                   <div className="flex flex-wrap gap-2">
                     <button
                       ref={confirmer}
@@ -603,10 +603,10 @@ function PiecesReliees({ fiche, sorte, annoncer }: { fiche: FicheSubside; sorte:
         (geste === "relier" ? (
           <form onSubmit={relier} noValidate className="mt-3 flex flex-col gap-3" data-testid={`relier-${sorte}`}>
             <fieldset className="m-0 border-0 p-0">
-              <legend className="mb-2 text-xs font-bold text-loam-600">{s.legende}</legend>
-              <ul className="m-0 max-h-80 list-none overflow-y-auto rounded-2xl border border-loam-200/70 p-0">
+              <legend className="mb-2 text-xs font-bold text-texte-discret">{s.legende}</legend>
+              <ul className="m-0 max-h-80 list-none overflow-y-auto rounded-2xl border border-encre/10 p-0">
                 {candidats.map((p, i) => (
-                  <li key={p.id} className="border-b border-loam-100 last:border-0">
+                  <li key={p.id} className="border-b border-encre/7 last:border-0">
                     <label className="flex min-h-11 cursor-pointer items-center gap-3 px-3 py-2 text-sm">
                       <input
                         ref={i === 0 ? premiere : undefined}
@@ -618,12 +618,12 @@ function PiecesReliees({ fiche, sorte, annoncer }: { fiche: FicheSubside; sorte:
                       <span className="min-w-0 flex-1">
                         {ligne(p)}
                         {(p.categorie || p.rubrique_subsides) && (
-                          <span className="block text-xs text-loam-600">
+                          <span className="block text-xs text-texte-discret">
                             {[p.categorie, p.rubrique_subsides ? "rubrique subsides" : null].filter(Boolean).join(" · ")}
                           </span>
                         )}
                       </span>
-                      <span className="flex-none tabular-nums text-loam-900">{euros(p.montant_cents)}</span>
+                      <span className="flex-none tabular-nums text-encre">{euros(p.montant_cents)}</span>
                     </label>
                   </li>
                 ))}
@@ -762,11 +762,11 @@ function Formulaire({
     onChange: (e: { target: { value: string } }) => poser(c, e.target.value),
     "aria-invalid": erreurs[c] ? true : undefined,
     "aria-describedby": erreurs[c] ? `${id}-${c}` : undefined,
-    className: `${champ} ${erreurs[c] ? "border-danger-700" : "border-loam-200"}`,
+    className: `${champ} ${erreurs[c] ? "border-danger-700" : "border-encre/10"}`,
   });
   const message = (c: ChampForm) =>
     erreurs[c] ? (
-      <span id={`${id}-${c}`} className="text-xs font-normal text-danger-700">
+      <span id={`${id}-${c}`} className="text-xs font-normal text-ton-erreur">
         {erreurs[c]}
       </span>
     ) : null;
@@ -781,17 +781,17 @@ function Formulaire({
   return (
     <form noValidate onSubmit={(e) => void envoyer(e)} className="flex flex-col gap-4 p-6" data-testid="formulaire-subside">
       <div className="flex items-start justify-between gap-2">
-        <h2 id={titreId} ref={titre} tabIndex={-1} className="m-0 text-lg font-black text-loam-900 focus:outline-none">
+        <h2 id={titreId} ref={titre} tabIndex={-1} className="m-0 text-lg font-black text-encre focus:outline-none">
           {fiche ? `Modifier « ${fiche.title} »` : "Nouveau subside"}
         </h2>
         <Fermer onFermer={onFermer} />
       </div>
-      <p className="m-0 text-xs text-loam-600">La décision d'octroi : qui, combien, pour quelle période, et quand rendre la justification.</p>
+      <p className="m-0 text-xs text-texte-discret">La décision d'octroi : qui, combien, pour quelle période, et quand rendre la justification.</p>
       <p className="sr-only" aria-live="assertive" data-testid="annonce-refus">
         {annonce}
       </p>
       {general && (
-        <p ref={resume} tabIndex={-1} className="m-0 rounded-xl bg-danger-50 px-4 py-3 text-sm text-danger-700 focus:outline-none" data-testid="erreur-subside">
+        <p ref={resume} tabIndex={-1} className="m-0 rounded-xl bg-tuile-rose px-4 py-3 text-sm text-ton-erreur focus:outline-none" data-testid="erreur-subside">
           {general}
         </p>
       )}
@@ -801,7 +801,7 @@ function Formulaire({
         {message("title")}
       </label>
       <div className="flex flex-col gap-1">
-        <span className="text-xs font-bold text-loam-600">Pouvoir subsidiant</span>
+        <span className="text-xs font-bold text-texte-discret">Pouvoir subsidiant</span>
         <ChoixCherche
           valeur={v.funder_id}
           libelle={libelles.funder}
@@ -817,7 +817,7 @@ function Formulaire({
       {!v.funder_id && (
         <label className={etiquette}>
           Nom du pouvoir subsidiant (s'il n'est pas dans les contacts)
-          <input type="text" value={v.funder_name} onChange={(e) => poser("funder_name", e.target.value)} className={`${champ} border-loam-200`} />
+          <input type="text" value={v.funder_name} onChange={(e) => poser("funder_name", e.target.value)} className={`${champ} border-encre/10`} />
         </label>
       )}
       <div className="grid gap-4 sm:grid-cols-2">
@@ -828,13 +828,13 @@ function Formulaire({
             value={v.reference}
             placeholder="ex. SPW-ARNE/2026/123"
             onChange={(e) => poser("reference", e.target.value)}
-            className={`${champ} border-loam-200`}
+            className={`${champ} border-encre/10`}
           />
         </label>
         {liste.options.structures.length > 1 && (
           <label className={etiquette}>
             Structure
-            <select value={v.structure_id} onChange={(e) => poser("structure_id", e.target.value)} className={`${champ} border-loam-200`}>
+            <select value={v.structure_id} onChange={(e) => poser("structure_id", e.target.value)} className={`${champ} border-encre/10`}>
               {liste.options.structures.map((s) => (
                 <option key={s.id} value={String(s.id)}>
                   {s.nom}
@@ -845,7 +845,7 @@ function Formulaire({
         )}
         <label className={etiquette}>
           État
-          <select value={v.status} onChange={(e) => poser("status", e.target.value)} className={`${champ} border-loam-200`}>
+          <select value={v.status} onChange={(e) => poser("status", e.target.value)} className={`${champ} border-encre/10`}>
             {liste.options.statuts.map((o) => (
               <option key={o.cle} value={o.cle}>
                 {o.libelle}
@@ -865,7 +865,7 @@ function Formulaire({
         {date("reported_on", "Justification rendue le")}
       </div>
       <div className="flex flex-col gap-1">
-        <span className="text-xs font-bold text-loam-600">Projet financé</span>
+        <span className="text-xs font-bold text-texte-discret">Projet financé</span>
         <ChoixCherche
           valeur={v.project_id}
           libelle={libelles.project}
@@ -880,7 +880,7 @@ function Formulaire({
       </div>
       <label className={etiquette}>
         Pôle
-        <select value={v.pole_id} onChange={(e) => poser("pole_id", e.target.value)} className={`${champ} border-loam-200`}>
+        <select value={v.pole_id} onChange={(e) => poser("pole_id", e.target.value)} className={`${champ} border-encre/10`}>
           <option value="">Aucun</option>
           {liste.options.poles.map((o) => (
             <option key={o.cle} value={o.cle}>
@@ -896,7 +896,7 @@ function Formulaire({
           value={v.notes}
           placeholder="Conditions, dépenses éligibles, contact chez le bailleur…"
           onChange={(e) => poser("notes", e.target.value)}
-          className={`min-h-11 w-full rounded-xl border border-loam-200 bg-white px-3 py-2 text-[15px] font-normal text-loam-900 ${focus}`}
+          className={`min-h-11 w-full rounded-xl border border-encre/10 bg-white px-3 py-2 text-[15px] font-normal text-encre ${focus}`}
         />
       </label>
       <div className="flex flex-wrap gap-2">

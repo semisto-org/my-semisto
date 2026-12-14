@@ -102,7 +102,7 @@ export function CelluleEditable({
             type="button"
             aria-expanded={ouvert}
             onClick={ouvrir}
-            className={`inline-flex min-h-11 min-w-11 flex-none items-center justify-center rounded-lg text-loam-500 hover:bg-loam-900/5 hover:text-loam-900 ${focus}`}
+            className={`inline-flex min-h-11 min-w-11 flex-none items-center justify-center rounded-lg text-texte-discret hover:bg-loam-900/5 hover:text-encre ${focus}`}
           >
             <Crayon />
             <span className="sr-only">Modifier {colonne.toLowerCase()}</span>
@@ -195,7 +195,7 @@ function Panneau({
     );
   };
 
-  const champ = `min-h-11 w-full rounded-xl border bg-white px-3 text-[15px] text-loam-900 ${erreur ? "border-danger-500" : "border-loam-200"} ${focus}`;
+  const champ = `min-h-11 w-full rounded-xl border bg-white px-3 text-[15px] text-encre ${erreur ? "border-danger-500" : "border-encre/10"} ${focus}`;
   const decrit = erreur ? `${id}-erreur` : undefined;
 
   return (
@@ -219,16 +219,16 @@ function Panneau({
         }
       }}
       style={place ? { top: place.top, left: place.left, width: place.width } : { visibility: "hidden" }}
-      className="fixed z-30 flex flex-col gap-2 focus:outline-none whitespace-normal rounded-2xl border border-loam-200 bg-white p-3 text-left text-sm font-normal text-loam-900 shadow-[var(--shadow-panel)]"
+      className="fixed z-30 flex flex-col gap-2 focus:outline-none whitespace-normal rounded-2xl border border-encre/10 bg-white p-3 text-left text-sm font-normal text-encre shadow-[var(--shadow-panel)]"
       data-testid="panneau-cellule"
     >
       {editeur === null ? (
-        <p role="status" className="m-0 text-loam-600">
+        <p role="status" className="m-0 text-texte-discret">
           Chargement des choix…
         </p>
       ) : editeur.type === "multiple" ? (
         <fieldset className="m-0 border-0 p-0" aria-describedby={decrit}>
-          <legend className="mb-1 p-0 text-xs font-bold text-loam-600">{colonne}</legend>
+          <legend className="mb-1 p-0 text-xs font-bold text-texte-discret">{colonne}</legend>
           <ul className="m-0 flex max-h-56 list-none flex-col overflow-y-auto p-0">
             {editeur.options.map((o) => {
               const coche = (v as string[]).includes(o.cle);
@@ -249,7 +249,7 @@ function Panneau({
           </ul>
         </fieldset>
       ) : (
-        <label className="flex flex-col gap-1 text-xs font-bold text-loam-600">
+        <label className="flex flex-col gap-1 text-xs font-bold text-texte-discret">
           {colonne}
           {editeur.type === "recherche" ? (
             <ChoixCherche
@@ -307,7 +307,7 @@ function Panneau({
         </label>
       )}
       {erreur && (
-        <p id={`${id}-erreur`} role="alert" className="m-0 text-sm font-bold text-danger-700">
+        <p id={`${id}-erreur`} role="alert" className="m-0 text-sm font-bold text-ton-erreur">
           {erreur}
         </p>
       )}
@@ -319,7 +319,7 @@ function Panneau({
         >
           {envoi ? "Enregistrement…" : "Enregistrer"}
         </button>
-        <button type="button" onClick={onAnnuler} className={`inline-flex min-h-11 items-center rounded-full border border-loam-200 bg-white px-4 text-sm font-bold text-loam-800 ${focus}`}>
+        <button type="button" onClick={onAnnuler} className={`inline-flex min-h-11 items-center rounded-full border border-encre/10 bg-white px-4 text-sm font-bold text-encre ${focus}`}>
           Annuler
         </button>
       </div>

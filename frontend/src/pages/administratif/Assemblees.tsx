@@ -75,8 +75,8 @@ export function Assemblees() {
             </p>
             {l.prochaine && <Prochaine ag={l.prochaine} params={params} plusieurs={l.structures.length > 1} />}
             <section aria-labelledby="ag-historique" className="flex flex-col gap-3">
-              <h2 id="ag-historique" className="m-0 text-lg font-black text-loam-900">
-                AG passées et planifiées <span className="text-sm font-bold text-loam-600">{l.lignes.length}</span>
+              <h2 id="ag-historique" className="m-0 text-lg font-black text-encre">
+                AG passées et planifiées <span className="text-sm font-bold text-texte-discret">{l.lignes.length}</span>
               </h2>
               {l.lignes.length > 0 ? (
                 <ul className="m-0 flex list-none flex-col gap-2 p-0" data-testid="assemblees">
@@ -86,12 +86,12 @@ export function Assemblees() {
                         <Link
                           to={avec(params, { piece: String(a.id) })}
                           data-ouvre-tiroir=""
-                          className={`inline-flex min-h-11 items-center self-start font-bold text-loam-900 underline decoration-loam-300 underline-offset-2 ${focus}`}
+                          className={`inline-flex min-h-11 items-center self-start font-bold text-encre underline decoration-loam-300 underline-offset-2 ${focus}`}
                         >
                           {jour(a.held_on)}
                           <span className="sr-only">, modifier</span>
                         </Link>
-                        <span className="text-sm text-loam-700">
+                        <span className="text-sm text-encre-douce">
                           {a.title || "Sans titre"}
                           {l.structures.length > 1 && a.structure && ` · ${a.structure.nom}`}
                         </span>
@@ -101,11 +101,11 @@ export function Assemblees() {
                   ))}
                 </ul>
               ) : l.prochaine ? (
-                <p className="m-0 text-sm text-loam-600">Aucune autre AG inscrite.</p>
+                <p className="m-0 text-sm text-texte-discret">Aucune autre AG inscrite.</p>
               ) : (
                 <div className={`${carte} p-6`} data-testid="liste-vide">
-                  <h3 className="m-0 text-xl font-black text-loam-900">Aucune AG pour l'instant</h3>
-                  <p className="mb-0 mt-2 text-loam-700">C'est l'AG qui accepte les nouveaux membres effectifs : planifie la prochaine pour les accueillir.</p>
+                  <h3 className="m-0 text-xl font-black text-encre">Aucune AG pour l'instant</h3>
+                  <p className="mb-0 mt-2 text-encre-douce">C'est l'AG qui accepte les nouveaux membres effectifs : planifie la prochaine pour les accueillir.</p>
                   <Link to={avec(params, { piece: "nouvelle" })} className={`${bouton} mt-4 bg-[var(--color-pole-heroes)] text-white`}>
                     Planifier la prochaine AG
                   </Link>
@@ -146,12 +146,12 @@ function Prochaine({ ag, params, plusieurs }: { ag: Assemblee & { jours: number 
       <h2 id="ag-prochaine" className="m-0 text-sm font-bold text-lichen-700">
         Prochaine AG {ag.jours >= 0 && <span className="font-normal">· {compteARebours(ag.jours)}</span>}
       </h2>
-      <p className="m-0 flex flex-wrap items-baseline gap-x-3 text-2xl font-black text-loam-900">
+      <p className="m-0 flex flex-wrap items-baseline gap-x-3 text-2xl font-black text-encre">
         {longue(ag.held_on)}
-        {ag.title && <span className="text-sm font-normal text-loam-700">{ag.title}</span>}
-        {plusieurs && ag.structure && <span className="text-sm font-normal text-loam-700">{ag.structure.nom}</span>}
+        {ag.title && <span className="text-sm font-normal text-encre-douce">{ag.title}</span>}
+        {plusieurs && ag.structure && <span className="text-sm font-normal text-encre-douce">{ag.structure.nom}</span>}
       </p>
-      {ag.notes && <p className="m-0 max-w-2xl whitespace-pre-line text-sm text-loam-700">{ag.notes}</p>}
+      {ag.notes && <p className="m-0 max-w-2xl whitespace-pre-line text-sm text-encre-douce">{ag.notes}</p>}
       <div className="flex flex-wrap items-center gap-3">
         <Documents documents={ag.documents} />
         <Link to={avec(params, { piece: String(ag.id) })} data-ouvre-tiroir="" className={secondaire}>
@@ -163,12 +163,12 @@ function Prochaine({ ag, params, plusieurs }: { ag: Assemblee & { jours: number 
 }
 
 function Documents({ documents }: { documents: Assemblee["documents"] }) {
-  if (documents.length === 0) return <span className="text-xs text-loam-600">Aucun document</span>;
+  if (documents.length === 0) return <span className="text-xs text-texte-discret">Aucun document</span>;
   return (
     <ul className="m-0 flex min-w-0 max-w-full list-none flex-wrap gap-2 p-0" aria-label="Documents">
       {documents.map((d) => (
         <li key={d.id} className="min-w-0 max-w-full">
-          <a href={d.url} className={`inline-flex min-h-11 max-w-full items-center rounded-2xl bg-loam-100 px-3 py-1 text-xs font-bold text-loam-800 hover:bg-brand-50 ${focus}`}>
+          <a href={d.url} className={`inline-flex min-h-11 max-w-full items-center rounded-2xl bg-tuile-lavande px-3 py-1 text-xs font-bold text-encre hover:bg-brand-50 ${focus}`}>
             <span className="break-all">{d.nom}</span>
           </a>
         </li>
@@ -313,18 +313,18 @@ function TiroirAssemblee({
   return (
     <Tiroir titreId={titreId} onFermer={onFermer} retour={retour}>
       <article className="flex flex-col" data-testid="fiche-assemblee">
-        <header className="sticky top-0 z-10 border-b border-loam-100 bg-white px-6 pb-4 pt-[max(1rem,env(safe-area-inset-top))]">
+        <header className="sticky top-0 z-10 border-b border-encre/7 bg-white px-6 pb-4 pt-[max(1rem,env(safe-area-inset-top))]">
           <div className="flex justify-end">
             <Fermer onFermer={onFermer} />
           </div>
-          <h2 id={titreId} ref={titre} tabIndex={-1} className="m-0 text-lg font-black text-loam-900 focus:outline-none">
+          <h2 id={titreId} ref={titre} tabIndex={-1} className="m-0 text-lg font-black text-encre focus:outline-none">
             {ag ? titreDe(ag) : "Nouvelle AG"}
           </h2>
-          <p role="status" className="m-0 mt-2 text-sm text-loam-700 empty:hidden">
+          <p role="status" className="m-0 mt-2 text-sm text-encre-douce empty:hidden">
             {etat}
           </p>
           {erreur && (
-            <p id={`${titreId}-erreur`} ref={alerte} role="alert" tabIndex={-1} className="m-0 mt-2 text-sm font-bold text-danger-700 focus:outline-none">
+            <p id={`${titreId}-erreur`} ref={alerte} role="alert" tabIndex={-1} className="m-0 mt-2 text-sm font-bold text-ton-erreur focus:outline-none">
               {erreur.texte}
             </p>
           )}
@@ -334,16 +334,16 @@ function TiroirAssemblee({
             <div className="grid gap-3 sm:grid-cols-2">
               <label className={etiquette}>
                 Date de l'AG
-                <input type="date" required value={v.held_on} onChange={(e) => setV({ ...v, held_on: e.target.value })} className={`${champ} border-loam-200`} {...invalide("held_on")} />
+                <input type="date" required value={v.held_on} onChange={(e) => setV({ ...v, held_on: e.target.value })} className={`${champ} border-encre/10`} {...invalide("held_on")} />
               </label>
               <label className={etiquette}>
                 Titre (optionnel)
-                <input value={v.title} onChange={(e) => setV({ ...v, title: e.target.value })} placeholder="ex. AG ordinaire de printemps" className={`${champ} border-loam-200`} {...invalide("title")} />
+                <input value={v.title} onChange={(e) => setV({ ...v, title: e.target.value })} placeholder="ex. AG ordinaire de printemps" className={`${champ} border-encre/10`} {...invalide("title")} />
               </label>
               {liste.structures.length > 1 && (
                 <label className={`${etiquette} sm:col-span-2`}>
                   Structure
-                  <select value={v.structure_id} onChange={(e) => setV({ ...v, structure_id: e.target.value })} className={`${champ} border-loam-200`} {...invalide("structure")}>
+                  <select value={v.structure_id} onChange={(e) => setV({ ...v, structure_id: e.target.value })} className={`${champ} border-encre/10`} {...invalide("structure")}>
                     {liste.structures.map((s) => (
                       <option key={s.id} value={String(s.id)}>
                         {s.nom}
@@ -354,7 +354,7 @@ function TiroirAssemblee({
               )}
               <label className={`${etiquette} sm:col-span-2`}>
                 Notes (optionnel)
-                <textarea value={v.notes} onChange={(e) => setV({ ...v, notes: e.target.value })} rows={4} className={`${champ} border-loam-200 py-2`} />
+                <textarea value={v.notes} onChange={(e) => setV({ ...v, notes: e.target.value })} rows={4} className={`${champ} border-encre/10 py-2`} />
               </label>
               <label className={`${etiquette} sm:col-span-2`}>
                 {ag ? "Ajouter des documents" : "Documents"}
@@ -364,9 +364,9 @@ function TiroirAssemblee({
                   multiple
                   onChange={(e) => setFichiers(Array.from(e.target.files ?? []))}
                   aria-describedby={`${uid}-docs`}
-                  className={`min-h-11 w-full text-sm text-loam-700 file:mr-3 file:min-h-11 file:rounded-full file:border-0 file:bg-brand-50 file:px-4 file:font-bold file:text-brand-700 ${focus}`}
+                  className={`min-h-11 w-full text-sm text-encre-douce file:mr-3 file:min-h-11 file:rounded-full file:border-0 file:bg-brand-50 file:px-4 file:font-bold file:text-brand-700 ${focus}`}
                 />
-                <span id={`${uid}-docs`} className="font-normal text-loam-600">
+                <span id={`${uid}-docs`} className="font-normal text-texte-discret">
                   Convocation, procès-verbal, comptes… Plusieurs fichiers possibles{ag ? " ; ils s'ajoutent à ceux déjà attachés." : "."}
                 </span>
               </label>
@@ -383,20 +383,20 @@ function TiroirAssemblee({
 
           {ag && (
             <section aria-labelledby={`${uid}-attaches`}>
-              <h3 id={`${uid}-attaches`} className="m-0 mb-2 text-sm font-black text-loam-900">
+              <h3 id={`${uid}-attaches`} className="m-0 mb-2 text-sm font-black text-encre">
                 Documents attachés
               </h3>
               {ag.documents.length === 0 ? (
-                <p className="m-0 text-sm text-loam-600">Aucun document.</p>
+                <p className="m-0 text-sm text-texte-discret">Aucun document.</p>
               ) : (
-                <ul className="m-0 flex list-none flex-col divide-y divide-loam-100 p-0 text-sm" data-testid="documents-attaches">
+                <ul className="m-0 flex list-none flex-col divide-y divide-encre/7 p-0 text-sm" data-testid="documents-attaches">
                   {ag.documents.map((d) => (
                     <li key={d.id} className="flex flex-col gap-2 py-2">
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <a href={d.url} className={`inline-flex min-h-11 min-w-11 items-center break-all font-bold text-[var(--color-pole-heroes)] underline ${focus}`}>
                           {d.nom}
                         </a>
-                        <button type="button" aria-expanded={confirmer === d.id} onClick={(e) => ouvrirConfirmation(d.id, e.currentTarget)} className={`${secondaire} text-danger-700`}>
+                        <button type="button" aria-expanded={confirmer === d.id} onClick={(e) => ouvrirConfirmation(d.id, e.currentTarget)} className={`${secondaire} text-ton-erreur`}>
                           Retirer<span className="sr-only"> {d.nom}</span>
                         </button>
                       </div>
@@ -411,12 +411,12 @@ function TiroirAssemblee({
           )}
 
           {ag && (
-            <section aria-labelledby={`${uid}-suppression`} className="border-t border-loam-100 pt-4">
+            <section aria-labelledby={`${uid}-suppression`} className="border-t border-encre/7 pt-4">
               <h3 id={`${uid}-suppression`} className="sr-only">
                 Supprimer l'AG
               </h3>
               {ag.suppression ? (
-                <p className="m-0 text-sm text-loam-700" data-testid="suppression-refusee">
+                <p className="m-0 text-sm text-encre-douce" data-testid="suppression-refusee">
                   {ag.suppression}
                 </p>
               ) : confirmer === "supprimer" ? (
@@ -427,7 +427,7 @@ function TiroirAssemblee({
                   type="button"
                   data-geste="supprimer"
                   onClick={(e) => ouvrirConfirmation("supprimer", e.currentTarget)}
-                  className={`${secondaire} text-danger-700`}
+                  className={`${secondaire} text-ton-erreur`}
                 >
                   Supprimer l'AG
                 </button>
@@ -444,8 +444,8 @@ function Confirmation({ texte, libelle, envoi, onAnnuler, onConfirmer }: { texte
   const ref = useRef<HTMLButtonElement>(null);
   useEffect(() => ref.current?.focus(), []);
   return (
-    <div role="group" aria-label={libelle} className="flex flex-col gap-2 rounded-xl border border-loam-200 bg-loam-50/60 p-3">
-      <p className="m-0 text-sm text-loam-700">{texte}</p>
+    <div role="group" aria-label={libelle} className="flex flex-col gap-2 rounded-xl border border-encre/10 bg-fond-vide/60 p-3">
+      <p className="m-0 text-sm text-encre-douce">{texte}</p>
       <div className="flex flex-wrap gap-2">
         <button ref={ref} type="button" aria-disabled={envoi || undefined} onClick={() => !envoi && onConfirmer()} className={`${bouton} bg-danger-700 text-white aria-disabled:opacity-60`}>
           {envoi ? "Envoi…" : libelle}

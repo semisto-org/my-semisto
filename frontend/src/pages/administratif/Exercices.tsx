@@ -34,11 +34,11 @@ const avec = (params: URLSearchParams, changements: Record<string, string | null
 
 const TONS: Record<LigneExercice["etat"]["cle"], string> = {
   closed: "bg-lichen-100 text-lichen-700",
-  to_close: "bg-humus-100 text-humus-700",
-  current: "bg-loam-100 text-loam-700",
+  to_close: "bg-tuile-ble text-ton-attention",
+  current: "bg-tuile-lavande text-encre-douce",
 };
 
-const montant = (cents: number) => <span className={`tabular-nums ${cents < 0 ? "text-danger-700" : ""}`}>{euros(cents)}</span>;
+const montant = (cents: number) => <span className={`tabular-nums ${cents < 0 ? "text-ton-erreur" : ""}`}>{euros(cents)}</span>;
 
 export function Exercices() {
   const [params] = useSearchParams();
@@ -68,7 +68,7 @@ export function Exercices() {
             <table className="w-full border-collapse text-sm" data-testid="tableau">
               <caption className="sr-only">Exercices de {l.structure.nom}</caption>
               <thead>
-                <tr className="border-b border-loam-100 text-left text-xs font-bold uppercase tracking-wide text-loam-600">
+                <tr className="border-b border-encre/7 text-left text-xs font-bold uppercase tracking-wide text-texte-discret">
                   <th scope="col" className="px-4 py-2.5">
                     Exercice
                   </th>
@@ -88,12 +88,12 @@ export function Exercices() {
               </thead>
               <tbody>
                 {l.exercices.map((e) => (
-                  <tr key={e.id} data-cle={e.id} aria-current={fiche === e.id || undefined} className="border-b border-loam-50 last:border-0 aria-[current]:bg-loam-50">
+                  <tr key={e.id} data-cle={e.id} aria-current={fiche === e.id || undefined} className="border-b border-encre/5 last:border-0 aria-[current]:bg-loam-50">
                     <th scope="row" className="px-4 py-1.5 text-left font-normal">
                       <Link to={avec(params, { fiche: String(e.id), mode: null })} data-ouvre-tiroir="" className={`inline-flex min-h-11 flex-col justify-center ${lien}`}>
                         {e.libelle}
                       </Link>
-                      <span className="block text-xs text-loam-600">{e.periode}</span>
+                      <span className="block text-xs text-texte-discret">{e.periode}</span>
                     </th>
                     <td className="hidden px-4 py-1.5 text-right sm:table-cell">{montant(e.recettes_cents)}</td>
                     <td className="hidden px-4 py-1.5 text-right sm:table-cell">{montant(e.depenses_cents)}</td>
@@ -106,7 +106,7 @@ export function Exercices() {
               </tbody>
             </table>
           </div>
-          <p className="m-0 text-xs text-loam-600" data-testid="aide-exercices">
+          <p className="m-0 text-xs text-texte-discret" data-testid="aide-exercices">
             {l.aide}
           </p>
           {fiche !== null && (
@@ -178,7 +178,7 @@ function useGeste(fiche: FicheExercice, annoncer: (t: string) => void) {
 function Section({ titre, children, testId }: { titre: string; children: ReactNode; testId?: string }) {
   return (
     <section className="flex flex-col gap-2" data-testid={testId}>
-      <h3 className="m-0 text-sm font-black text-loam-900">{titre}</h3>
+      <h3 className="m-0 text-sm font-black text-encre">{titre}</h3>
       {children}
     </section>
   );
@@ -204,10 +204,10 @@ function Fiche({ fiche, titreId, annoncer, onFermer }: { fiche: FicheExercice; t
     <div className="flex flex-col gap-6 p-6" data-testid="fiche-exercice">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <h2 id={titreId} ref={titre} tabIndex={-1} className="m-0 text-xl font-black text-loam-900 focus:outline-none">
+          <h2 id={titreId} ref={titre} tabIndex={-1} className="m-0 text-xl font-black text-encre focus:outline-none">
             {fiche.libelle}
           </h2>
-          <p className="m-0 mt-1 text-sm text-loam-700">
+          <p className="m-0 mt-1 text-sm text-encre-douce">
             {fiche.structure.nom} · {fiche.periode}
           </p>
           <p className="m-0 mt-2">
@@ -234,10 +234,10 @@ function Fiche({ fiche, titreId, annoncer, onFermer }: { fiche: FicheExercice; t
             ["Trésorerie", c.tresorerie_cents, c.tresorerie_au],
           ] as const
         ).map(([libelle, cents, aide]) => (
-          <div key={libelle} className="rounded-xl border border-loam-100 p-3">
-            <dt className="text-xs font-bold uppercase tracking-wide text-loam-600">{libelle}</dt>
+          <div key={libelle} className="rounded-xl border border-encre/7 p-3">
+            <dt className="text-xs font-bold uppercase tracking-wide text-texte-discret">{libelle}</dt>
             <dd className="m-0 mt-1 text-lg font-black">{montant(cents)}</dd>
-            <dd className="m-0 text-xs text-loam-600">{aide}</dd>
+            <dd className="m-0 text-xs text-texte-discret">{aide}</dd>
           </div>
         ))}
       </dl>
@@ -252,18 +252,18 @@ function Fiche({ fiche, titreId, annoncer, onFermer }: { fiche: FicheExercice; t
           ] as const
         ).map(([libelle, lignes]) => (
           <div key={libelle}>
-            <h4 className="m-0 text-sm font-bold text-loam-800">{libelle}</h4>
+            <h4 className="m-0 text-sm font-bold text-encre">{libelle}</h4>
             {lignes.length ? (
               <ul className="m-0 list-none p-0 text-sm">
                 {lignes.map((r) => (
-                  <li key={r.categorie} className="flex justify-between gap-3 border-b border-loam-50 py-1.5 last:border-0">
-                    <span className="min-w-0 break-words text-loam-800">{r.categorie}</span>
+                  <li key={r.categorie} className="flex justify-between gap-3 border-b border-encre/5 py-1.5 last:border-0">
+                    <span className="min-w-0 break-words text-encre">{r.categorie}</span>
                     {montant(r.cents)}
                   </li>
                 ))}
               </ul>
             ) : (
-              <p className="m-0 text-sm text-loam-600">Rien sur cet exercice.</p>
+              <p className="m-0 text-sm text-texte-discret">Rien sur cet exercice.</p>
             )}
           </div>
         ))}
@@ -273,12 +273,12 @@ function Fiche({ fiche, titreId, annoncer, onFermer }: { fiche: FicheExercice; t
         {fiche.tresorerie.comptes.length ? (
           <ul className="m-0 flex list-none flex-col gap-2 p-0 text-sm" data-testid="tresorerie">
             {fiche.tresorerie.comptes.map((a) => (
-              <li key={a.nom} className="rounded-xl border border-loam-100 p-3">
-                <p className="m-0 flex justify-between gap-3 font-bold text-loam-900">
+              <li key={a.nom} className="rounded-xl border border-encre/7 p-3">
+                <p className="m-0 flex justify-between gap-3 font-bold text-encre">
                   <span className="min-w-0 break-words">{a.nom}</span>
                   {montant(a.cloture_cents)}
                 </p>
-                <p className="m-0 mt-1 text-xs text-loam-700">
+                <p className="m-0 mt-1 text-xs text-encre-douce">
                   {fiche.tresorerie.ouverture_au} : {euros(a.ouverture_cents)} · entrées {euros(a.entrees_cents)} · sorties {euros(a.sorties_cents)} · {fiche.tresorerie.cloture_au.toLowerCase()} :{" "}
                   {euros(a.cloture_cents)}
                 </p>
@@ -286,7 +286,7 @@ function Fiche({ fiche, titreId, annoncer, onFermer }: { fiche: FicheExercice; t
             ))}
           </ul>
         ) : (
-          <p className="m-0 text-sm text-loam-600">Rien sur cet exercice.</p>
+          <p className="m-0 text-sm text-texte-discret">Rien sur cet exercice.</p>
         )}
       </Section>
 
@@ -296,7 +296,7 @@ function Fiche({ fiche, titreId, annoncer, onFermer }: { fiche: FicheExercice; t
       </Section>
 
       <Section titre="Pièces">
-        <ul className="m-0 list-none p-0 text-sm text-loam-800">
+        <ul className="m-0 list-none p-0 text-sm text-encre">
           {fiche.pieces.map((p) => (
             <li key={p.libelle}>
               <strong>{p.libelle}</strong> : {p.texte}
@@ -306,7 +306,7 @@ function Fiche({ fiche, titreId, annoncer, onFermer }: { fiche: FicheExercice; t
       </Section>
 
       <Section titre="Comptes annuels" testId="comptes-annuels">
-        <p className="m-0 text-sm text-loam-700">{ca.aide}</p>
+        <p className="m-0 text-sm text-encre-douce">{ca.aide}</p>
         <div className="flex flex-wrap gap-2">
           <a
             href={ca.pdf.url}
@@ -321,7 +321,7 @@ function Fiche({ fiche, titreId, annoncer, onFermer }: { fiche: FicheExercice; t
             <Link
               to={avec(params, { fiche: String(fiche.id), mode: "annexe" })}
               replace
-              className={`inline-flex min-h-11 items-center rounded-full border border-loam-200 px-4 text-sm font-bold text-loam-800 no-underline ${focus}`}
+              className={`inline-flex min-h-11 items-center rounded-full border border-encre/10 px-4 text-sm font-bold text-encre no-underline ${focus}`}
             >
               Compléter l'annexe
             </Link>
@@ -329,9 +329,9 @@ function Fiche({ fiche, titreId, annoncer, onFermer }: { fiche: FicheExercice; t
         </div>
         {ca.etats.map((etat) => (
           <table key={etat.cle} className="w-full border-collapse text-sm">
-            <caption className="py-1 text-left text-sm font-bold text-loam-800">{etat.libelle}</caption>
+            <caption className="py-1 text-left text-sm font-bold text-encre">{etat.libelle}</caption>
             <thead>
-              <tr className="border-b border-loam-100 text-xs text-loam-600">
+              <tr className="border-b border-encre/7 text-xs text-texte-discret">
                 <th scope="col" className="py-1 text-left font-bold">
                   Rubrique
                 </th>
@@ -347,21 +347,21 @@ function Fiche({ fiche, titreId, annoncer, onFermer }: { fiche: FicheExercice; t
             </thead>
             <tbody>
               {[...etat.lignes, etat.total].map((r, i) => (
-                <tr key={r.libelle} className={`border-b border-loam-50 ${i === etat.lignes.length ? "font-bold" : ""}`}>
-                  <th scope="row" className="py-1.5 pr-2 text-left font-[inherit] text-loam-800">
+                <tr key={r.libelle} className={`border-b border-encre/5 ${i === etat.lignes.length ? "font-bold" : ""}`}>
+                  <th scope="row" className="py-1.5 pr-2 text-left font-[inherit] text-encre">
                     {r.libelle}
                   </th>
                   <td className="py-1.5 text-right">{montant(r.cents)}</td>
-                  {ca.colonnes.precedent && <td className="py-1.5 pl-2 text-right text-loam-600">{euros(r.precedent_cents ?? 0)}</td>}
+                  {ca.colonnes.precedent && <td className="py-1.5 pl-2 text-right text-texte-discret">{euros(r.precedent_cents ?? 0)}</td>}
                 </tr>
               ))}
             </tbody>
           </table>
         ))}
-        <p className="m-0 text-xs text-loam-600">{ca.rubriques_aide}</p>
+        <p className="m-0 text-xs text-texte-discret">{ca.rubriques_aide}</p>
         {ca.patrimoine.map((p) => (
-          <div key={p.cle} className="rounded-xl border border-loam-100 p-3">
-            <p className="m-0 flex justify-between gap-3 text-sm font-bold text-loam-900">
+          <div key={p.cle} className="rounded-xl border border-encre/7 p-3">
+            <p className="m-0 flex justify-between gap-3 text-sm font-bold text-encre">
               <span>{p.libelle}</span>
               {montant(p.total_cents)}
             </p>
@@ -369,7 +369,7 @@ function Fiche({ fiche, titreId, annoncer, onFermer }: { fiche: FicheExercice; t
               <ul className="m-0 mt-1 list-none p-0 text-sm">
                 {p.lignes.map((r) => (
                   <li key={r.libelle} className="flex justify-between gap-3 py-0.5">
-                    <span className="min-w-0 break-words text-loam-800">{r.libelle}</span>
+                    <span className="min-w-0 break-words text-encre">{r.libelle}</span>
                     {montant(r.cents)}
                   </li>
                 ))}
@@ -383,7 +383,7 @@ function Fiche({ fiche, titreId, annoncer, onFermer }: { fiche: FicheExercice; t
 
       {fiche.gestes.cloturer && <Cloturer fiche={fiche} reussi={reussi} />}
       {fiche.gestes.rouvrir && <Rouvrir fiche={fiche} reussi={reussi} />}
-      {!fiche.gestes.cloturer && !fiche.gestes.rouvrir && <p className="m-0 text-sm text-loam-600">Seul un admin du hub clôture ou rouvre un exercice.</p>}
+      {!fiche.gestes.cloturer && !fiche.gestes.rouvrir && <p className="m-0 text-sm text-texte-discret">Seul un admin du hub clôture ou rouvre un exercice.</p>}
 
       <Journal journal={fiche.journal} />
     </div>
@@ -414,19 +414,19 @@ function Controles({ fiche }: { fiche: FicheExercice }) {
 function ControleDetail({ controle: c }: { controle: Controle }) {
   const [params] = useSearchParams();
   return (
-    <details className={`rounded-xl border ${c.bloquant ? "border-danger-500/30" : "border-humus-200"}`} data-controle={c.cle}>
-      <summary className={`flex min-h-11 cursor-pointer items-center gap-2 px-3 py-2 text-sm font-bold text-loam-900 ${focus}`}>
-        <span className={`inline-flex min-w-6 justify-center rounded-full px-1.5 text-xs ${c.bloquant ? "bg-danger-50 text-danger-700" : "bg-humus-100 text-humus-700"}`}>{c.nombre}</span>
+    <details className={`rounded-xl border ${c.bloquant ? "border-danger-500/30" : "border-ton-attention/20"}`} data-controle={c.cle}>
+      <summary className={`flex min-h-11 cursor-pointer items-center gap-2 px-3 py-2 text-sm font-bold text-encre ${focus}`}>
+        <span className={`inline-flex min-w-6 justify-center rounded-full px-1.5 text-xs ${c.bloquant ? "bg-tuile-rose text-ton-erreur" : "bg-tuile-ble text-ton-attention"}`}>{c.nombre}</span>
         <span>
-          {c.libelle} <span className={`text-xs font-normal ${c.bloquant ? "text-danger-700" : "text-humus-700"}`}>({c.niveau})</span>
+          {c.libelle} <span className={`text-xs font-normal ${c.bloquant ? "text-ton-erreur" : "text-ton-attention"}`}>({c.niveau})</span>
         </span>
       </summary>
-      <div className="border-t border-loam-100 px-3 py-2 text-sm">
-        <p className="m-0 text-xs text-loam-700">{c.aide}</p>
+      <div className="border-t border-encre/7 px-3 py-2 text-sm">
+        <p className="m-0 text-xs text-encre-douce">{c.aide}</p>
         {c.elements.length > 0 && (
           <ul className="m-0 mt-1 list-none p-0">
             {c.elements.map((e, i) => (
-              <li key={i} className="flex flex-wrap items-center justify-between gap-x-3 border-b border-loam-50 last:border-0">
+              <li key={i} className="flex flex-wrap items-center justify-between gap-x-3 border-b border-encre/5 last:border-0">
                 {e.url ? (
                   <Lien url={e.url} className={`inline-flex min-h-11 items-center ${lien}`}>
                     {e.libelle}
@@ -442,12 +442,12 @@ function ControleDetail({ controle: c }: { controle: Controle }) {
                 ) : (
                   <span>{e.libelle}</span>
                 )}
-                {e.detail && <span className="text-xs tabular-nums text-loam-600">{e.detail}</span>}
+                {e.detail && <span className="text-xs tabular-nums text-texte-discret">{e.detail}</span>}
               </li>
             ))}
           </ul>
         )}
-        {c.plus && <p className="m-0 mt-1 text-xs text-loam-600">{c.plus}</p>}
+        {c.plus && <p className="m-0 mt-1 text-xs text-texte-discret">{c.plus}</p>}
       </div>
     </details>
   );
@@ -455,29 +455,29 @@ function ControleDetail({ controle: c }: { controle: Controle }) {
 
 function Ouvertes({ bloc, testId }: { bloc: PiecesOuvertes; testId: string }) {
   return (
-    <div className="rounded-xl border border-loam-100 p-3" data-testid={testId}>
-      <p className="m-0 flex justify-between gap-3 text-sm font-bold text-loam-900">
+    <div className="rounded-xl border border-encre/7 p-3" data-testid={testId}>
+      <p className="m-0 flex justify-between gap-3 text-sm font-bold text-encre">
         <span>{bloc.titre}</span>
         {montant(bloc.total_cents)}
       </p>
-      <p className="m-0 text-xs text-loam-600">{bloc.aide}</p>
+      <p className="m-0 text-xs text-texte-discret">{bloc.aide}</p>
       {bloc.elements.length > 0 && (
         <ul className="m-0 mt-1 list-none p-0 text-sm">
           {bloc.elements.map((p) => (
-            <li key={p.id} className="flex flex-wrap items-center justify-between gap-x-3 border-b border-loam-50 last:border-0">
+            <li key={p.id} className="flex flex-wrap items-center justify-between gap-x-3 border-b border-encre/5 last:border-0">
               <span className="min-w-0 break-words">
-                {p.reference && <span className="mr-1 text-xs tabular-nums text-loam-600">{p.reference}</span>}
+                {p.reference && <span className="mr-1 text-xs tabular-nums text-texte-discret">{p.reference}</span>}
                 <Lien url={p.url} className={`inline-flex min-h-11 items-center ${lien}`}>
                   {p.libelle}
                 </Lien>
-                {p.tiers && <span className="text-loam-600"> · {p.tiers}</span>}
+                {p.tiers && <span className="text-texte-discret"> · {p.tiers}</span>}
               </span>
               {montant(p.total_cents)}
             </li>
           ))}
         </ul>
       )}
-      {bloc.plus && <p className="m-0 mt-1 text-xs text-loam-600">{bloc.plus}</p>}
+      {bloc.plus && <p className="m-0 mt-1 text-xs text-texte-discret">{bloc.plus}</p>}
     </div>
   );
 }
@@ -490,7 +490,7 @@ function Refus({ id, message }: { id: string; message: string | null }) {
   }, [message]);
   if (!message) return null;
   return (
-    <p ref={ref} id={id} role="alert" tabIndex={-1} className="m-0 text-sm font-bold text-danger-700 focus:outline-none">
+    <p ref={ref} id={id} role="alert" tabIndex={-1} className="m-0 text-sm font-bold text-ton-erreur focus:outline-none">
       {message}
     </p>
   );
@@ -523,9 +523,9 @@ function Cloturer({ fiche, reussi }: { fiche: FicheExercice; reussi: (r: Resulta
   };
 
   return (
-    <section className="flex flex-col gap-2 rounded-xl border border-loam-100 p-4" data-testid="cloturer">
-      <h3 className="m-0 text-sm font-black text-loam-900">Clôturer {fiche.libelle.replace(/^Exercice/, "l'exercice")}</h3>
-      <p className="m-0 text-sm text-loam-700">La clôture fige le bilan tel qu'il est maintenant et verrouille les pièces de l'exercice. C'est ce bilan que l'assemblée générale approuve.</p>
+    <section className="flex flex-col gap-2 rounded-xl border border-encre/7 p-4" data-testid="cloturer">
+      <h3 className="m-0 text-sm font-black text-encre">Clôturer {fiche.libelle.replace(/^Exercice/, "l'exercice")}</h3>
+      <p className="m-0 text-sm text-encre-douce">La clôture fige le bilan tel qu'il est maintenant et verrouille les pièces de l'exercice. C'est ce bilan que l'assemblée générale approuve.</p>
       {!ouvert ? (
         <div>
           <button
@@ -539,14 +539,14 @@ function Cloturer({ fiche, reussi }: { fiche: FicheExercice; reussi: (r: Resulta
             Clôturer {fiche.libelle.replace(/^Exercice/, "l'exercice")}
           </button>
           {bloque && (
-            <p id={`${id}-bloque`} className="m-0 mt-2 text-xs font-bold text-danger-700">
+            <p id={`${id}-bloque`} className="m-0 mt-2 text-xs font-bold text-ton-erreur">
               Règle d'abord les contrôles bloquants ci-dessus.
             </p>
           )}
         </div>
       ) : (
-        <div className="flex flex-col gap-2 rounded-xl border border-danger-500/30 bg-danger-50 p-3">
-          <p id={`${id}-confirmation`} className="m-0 text-sm text-loam-900">
+        <div className="flex flex-col gap-2 rounded-xl border border-danger-500/30 bg-tuile-rose p-3">
+          <p id={`${id}-confirmation`} className="m-0 text-sm text-encre">
             {fiche.confirmations.cloturer}
           </p>
           <Refus id={`${id}-erreur`} message={erreur} />
@@ -568,7 +568,7 @@ function Cloturer({ fiche, reussi }: { fiche: FicheExercice; reussi: (r: Resulta
                 setErreur(null);
                 requestAnimationFrame(() => declencheur.current?.focus());
               }}
-              className={`${bouton} border border-loam-200 bg-white text-loam-800`}
+              className={`${bouton} border border-encre/10 bg-white text-encre`}
             >
               Annuler
             </button>
@@ -609,21 +609,21 @@ function Rouvrir({ fiche, reussi }: { fiche: FicheExercice; reussi: (r: Resultat
   };
 
   return (
-    <section className="flex flex-col gap-2 rounded-xl border border-loam-100 p-4" data-testid="rouvrir">
-      <h3 className="m-0 text-sm font-black text-loam-900">Rouvrir l'exercice</h3>
-      <p className="m-0 text-sm text-loam-700">À réserver à une vraie correction (facture oubliée, erreur de montant). Le motif et le bilan figé restent au journal des pièces.</p>
+    <section className="flex flex-col gap-2 rounded-xl border border-encre/7 p-4" data-testid="rouvrir">
+      <h3 className="m-0 text-sm font-black text-encre">Rouvrir l'exercice</h3>
+      <p className="m-0 text-sm text-encre-douce">À réserver à une vraie correction (facture oubliée, erreur de montant). Le motif et le bilan figé restent au journal des pièces.</p>
       {!ouvert ? (
         <div>
-          <button ref={declencheur} type="button" onClick={() => setOuvert(true)} className={`${bouton} border border-danger-500/40 bg-white text-danger-700`}>
+          <button ref={declencheur} type="button" onClick={() => setOuvert(true)} className={`${bouton} border border-danger-500/40 bg-white text-ton-erreur`}>
             Rouvrir l'exercice
           </button>
         </div>
       ) : (
-        <form onSubmit={envoyer} noValidate className="flex flex-col gap-2 rounded-xl border border-danger-500/30 bg-danger-50 p-3">
-          <p id={`${id}-confirmation`} className="m-0 text-sm text-loam-900">
+        <form onSubmit={envoyer} noValidate className="flex flex-col gap-2 rounded-xl border border-danger-500/30 bg-tuile-rose p-3">
+          <p id={`${id}-confirmation`} className="m-0 text-sm text-encre">
             {fiche.confirmations.rouvrir}
           </p>
-          <label className="flex flex-col gap-1 text-xs font-bold text-loam-700">
+          <label className="flex flex-col gap-1 text-xs font-bold text-encre-douce">
             Motif de la réouverture
             <textarea
               ref={champ}
@@ -633,7 +633,7 @@ function Rouvrir({ fiche, reussi }: { fiche: FicheExercice; reussi: (r: Resultat
               aria-required="true"
               aria-invalid={erreur ? true : undefined}
               aria-describedby={erreur ? `${id}-erreur` : undefined}
-              className={`rounded-xl border border-loam-200 bg-white px-3 py-2 text-[15px] font-normal text-loam-900 ${focus}`}
+              className={`rounded-xl border border-encre/10 bg-white px-3 py-2 text-[15px] font-normal text-encre ${focus}`}
             />
           </label>
           <Refus id={`${id}-erreur`} message={erreur} />
@@ -648,7 +648,7 @@ function Rouvrir({ fiche, reussi }: { fiche: FicheExercice; reussi: (r: Resultat
                 setErreur(null);
                 requestAnimationFrame(() => declencheur.current?.focus());
               }}
-              className={`${bouton} border border-loam-200 bg-white text-loam-800`}
+              className={`${bouton} border border-encre/10 bg-white text-encre`}
             >
               Annuler
             </button>
@@ -695,11 +695,11 @@ function Approbation({ fiche, poser }: { fiche: FicheExercice; poser: (r: Result
 
   return (
     <Section titre="Approbation et dépôt" testId="approbation">
-      <p className={`m-0 text-sm font-bold ${a.en_retard ? "text-danger-700" : a.etape === "filed" ? "text-lichen-700" : "text-loam-900"}`}>{a.texte}</p>
-      {a.decharge && <p className="m-0 text-sm text-loam-700">{a.decharge}</p>}
-      <p className="m-0 text-sm text-loam-700">{a.aide}</p>
+      <p className={`m-0 text-sm font-bold ${a.en_retard ? "text-ton-erreur" : a.etape === "filed" ? "text-lichen-700" : "text-encre"}`}>{a.texte}</p>
+      {a.decharge && <p className="m-0 text-sm text-encre-douce">{a.decharge}</p>}
+      <p className="m-0 text-sm text-encre-douce">{a.aide}</p>
       {fiche.gestes.approbation && (
-        <form onSubmit={envoyer} noValidate className="flex flex-col gap-3 rounded-xl border border-loam-100 p-3">
+        <form onSubmit={envoyer} noValidate className="flex flex-col gap-3 rounded-xl border border-encre/7 p-3">
           <div className="flex flex-col gap-1">
             <ChoixCherche
               valeur={assemblee}
@@ -711,7 +711,7 @@ function Approbation({ fiche, poser }: { fiche: FicheExercice; poser: (r: Result
               testId="assemblee"
             />
             {a.assemblees.length === 0 && (
-              <p className="m-0 text-xs text-loam-700">
+              <p className="m-0 text-xs text-encre-douce">
                 Aucune AG de cette structure après la fin de l'exercice.{" "}
                 <Lien url={a.nouvelle_assemblee} className={`inline-flex min-h-11 items-center ${lien}`}>
                   Ajouter l'AG
@@ -719,16 +719,16 @@ function Approbation({ fiche, poser }: { fiche: FicheExercice; poser: (r: Result
               </p>
             )}
           </div>
-          <label className="flex flex-col gap-1 text-xs font-bold text-loam-700">
+          <label className="flex flex-col gap-1 text-xs font-bold text-encre-douce">
             Déposés au greffe le
             <input
               type="date"
               value={depot}
               onChange={(e) => setDepot(e.target.value)}
-              className={`min-h-11 rounded-xl border border-loam-200 bg-white px-3 text-[15px] font-normal text-loam-900 ${focus}`}
+              className={`min-h-11 rounded-xl border border-encre/10 bg-white px-3 text-[15px] font-normal text-encre ${focus}`}
             />
           </label>
-          <label className="flex min-h-11 items-center gap-2 text-sm text-loam-800">
+          <label className="flex min-h-11 items-center gap-2 text-sm text-encre">
             <input type="checkbox" checked={decharge} onChange={(e) => setDecharge(e.target.checked)} className={`h-5 w-5 ${focus}`} />
             Décharge accordée aux administrateurs
           </label>
@@ -783,28 +783,28 @@ function Annexe({ fiche, titreId, aller, annoncer, onFermer }: { fiche: FicheExe
   return (
     <form onSubmit={envoyer} noValidate className="flex flex-col gap-5 p-6" data-testid="annexe">
       <div className="flex items-start justify-between gap-3">
-        <h2 id={titreId} ref={titre} tabIndex={-1} className="m-0 text-xl font-black text-loam-900 focus:outline-none">
+        <h2 id={titreId} ref={titre} tabIndex={-1} className="m-0 text-xl font-black text-encre focus:outline-none">
           {a.titre}
         </h2>
         <Fermer onFermer={onFermer} />
       </div>
       {a.figee && <p className="m-0 rounded-xl bg-lichen-100/60 p-3 text-sm font-bold text-lichen-700">L'exercice est clôturé : son annexe est figée avec ses comptes.</p>}
       {a.patrimoine.map((cote) => (
-        <fieldset key={cote.cle} className="m-0 flex flex-col gap-2 rounded-xl border border-loam-100 p-3">
-          <legend className="px-1 text-sm font-black text-loam-900">{cote.libelle}</legend>
-          <p className="m-0 text-xs text-loam-600">{a.montant_au}</p>
+        <fieldset key={cote.cle} className="m-0 flex flex-col gap-2 rounded-xl border border-encre/7 p-3">
+          <legend className="px-1 text-sm font-black text-encre">{cote.libelle}</legend>
+          <p className="m-0 text-xs text-texte-discret">{a.montant_au}</p>
           {cote.postes.map((p) =>
             p.calcule ? (
               <p key={p.cle} className="m-0 flex flex-wrap items-baseline justify-between gap-x-3 text-sm">
-                <span className="text-loam-800">{p.libelle}</span>
+                <span className="text-encre">{p.libelle}</span>
                 <span className="text-right">
                   <strong className="tabular-nums">{euros(p.cents)}</strong>
-                  <span className="block text-xs text-loam-600">Calculé depuis les comptes</span>
+                  <span className="block text-xs text-texte-discret">Calculé depuis les comptes</span>
                 </span>
               </p>
             ) : (
               <label key={p.cle} className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-sm">
-                <span className="min-w-0 text-loam-800">{p.libelle}</span>
+                <span className="min-w-0 text-encre">{p.libelle}</span>
                 <input
                   type="text"
                   inputMode="decimal"
@@ -812,7 +812,7 @@ function Annexe({ fiche, titreId, aller, annoncer, onFermer }: { fiche: FicheExe
                   value={postes[p.cle] ?? ""}
                   readOnly={!modifiable}
                   onChange={(e) => setPostes((v) => ({ ...v, [p.cle]: e.target.value }))}
-                  className={`min-h-11 w-36 rounded-xl border border-loam-200 bg-white px-3 text-right tabular-nums text-[15px] read-only:bg-loam-50 ${focus}`}
+                  className={`min-h-11 w-36 rounded-xl border border-encre/10 bg-white px-3 text-right tabular-nums text-[15px] read-only:bg-loam-50 ${focus}`}
                 />
               </label>
             ),
@@ -820,7 +820,7 @@ function Annexe({ fiche, titreId, aller, annoncer, onFermer }: { fiche: FicheExe
         </fieldset>
       ))}
       {a.textes.map((t) => (
-        <label key={t.cle} className="flex flex-col gap-1 text-xs font-bold text-loam-700">
+        <label key={t.cle} className="flex flex-col gap-1 text-xs font-bold text-encre-douce">
           {t.libelle}
           <textarea
             value={textes[t.cle] ?? ""}
@@ -828,10 +828,10 @@ function Annexe({ fiche, titreId, aller, annoncer, onFermer }: { fiche: FicheExe
             onChange={(e) => setTextes((v) => ({ ...v, [t.cle]: e.target.value }))}
             rows={t.cle === "regles_evaluation" ? 6 : 3}
             aria-describedby={t.aide ? `${id}-${t.cle}` : undefined}
-            className={`rounded-xl border border-loam-200 bg-white px-3 py-2 text-[15px] font-normal text-loam-900 read-only:bg-loam-50 ${focus}`}
+            className={`rounded-xl border border-encre/10 bg-white px-3 py-2 text-[15px] font-normal text-encre read-only:bg-loam-50 ${focus}`}
           />
           {t.aide && (
-            <span id={`${id}-${t.cle}`} className="font-normal text-loam-600">
+            <span id={`${id}-${t.cle}`} className="font-normal text-texte-discret">
               {t.aide}
             </span>
           )}
@@ -844,7 +844,7 @@ function Annexe({ fiche, titreId, aller, annoncer, onFermer }: { fiche: FicheExe
             {envoi ? "Enregistrement…" : "Enregistrer l'annexe"}
           </button>
         )}
-        <button type="button" onClick={retour} className={`${bouton} border border-loam-200 bg-white text-loam-800`}>
+        <button type="button" onClick={retour} className={`${bouton} border border-encre/10 bg-white text-encre`}>
           {modifiable ? "Annuler" : "Revenir à l'exercice"}
         </button>
       </div>
