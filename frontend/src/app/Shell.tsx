@@ -5,6 +5,7 @@ import { ShellMembre } from "./ShellMembre";
 import { Avatar } from "../ui/Avatar";
 import { Icon, type IconName } from "../ui/Icon";
 import { BandeauPriseIdentite } from "./BandeauPriseIdentite";
+import { InfobulleDeBarre } from "./InfobulleDeBarre";
 import { MyBar } from "./MyBar";
 import { AnnonceEcritEntree, EntreeMessagerie, PanneauMessagerie, useBarreMessagerie } from "../pages/messagerie/PanneauMessagerie";
 
@@ -150,9 +151,11 @@ function ShellEquipe() {
   // Les lentilles se rangent juste avant « Pour toi ».
   const coupe = ENTRIES.findIndex((e) => e.label === "Pour toi");
   const entrees = [...ENTRIES.slice(0, coupe), ...lentilles, ...ENTRIES.slice(coupe)];
+  const rail = useRef<HTMLElement>(null);
 
   return (
     <div className="flex min-h-full">
+      <InfobulleDeBarre barre={rail} />
       <a
         data-shell-fond=""
         href="#contenu"
@@ -161,7 +164,9 @@ function ShellEquipe() {
         Aller au contenu
       </a>
       <nav
+        ref={rail}
         data-shell-fond=""
+        data-rail=""
         aria-label="Navigation principale"
         className="fixed left-4 top-4 z-10 hidden max-h-[calc(100vh-2rem)] w-14 flex-col items-center gap-0.5 scroll-py-2 overflow-y-auto rounded-[28px] bg-encre py-2.5 shadow-rail [scrollbar-color:rgb(255_255_255/.25)_transparent] [scrollbar-width:thin] md:flex print:hidden"
       >
@@ -180,7 +185,7 @@ function ShellEquipe() {
                       end
                       className={({ isActive }) => `${railItem} ${isActive ? railActive : ""}`}
                       aria-label={h.label}
-                      title={h.label}
+                      data-tip={h.label}
                     >
                       <HubBadge initial={h.initial ?? "?"} size={13} />
                     </NavLink>
@@ -201,12 +206,12 @@ function ShellEquipe() {
                 end
                 className={({ isActive }) => `${railItem} ${isActive ? railActive : ""}`}
                 aria-label={entry.label}
-                title={entry.label}
+                data-tip={entry.label}
               >
                 <Icon name={entry.icon} size={15} />
               </NavLink>
             ) : (
-              <a href={entry.href} className={railItem} aria-label={entry.label} title={entry.label}>
+              <a href={entry.href} className={railItem} aria-label={entry.label} data-tip={entry.label}>
                 <Icon name={entry.icon} size={15} />
               </a>
             )}
@@ -218,7 +223,7 @@ function ShellEquipe() {
             to="/member"
             className={({ isActive }) => `${railItem} mt-auto ${isActive ? railActive : ""}`}
             aria-label={ESPACE_MEMBRE.label}
-            title={ESPACE_MEMBRE.label}
+            data-tip={ESPACE_MEMBRE.label}
           >
             <Icon name={ESPACE_MEMBRE.icon} size={15} />
           </NavLink>
@@ -228,7 +233,7 @@ function ShellEquipe() {
             to="/member/trainer"
             className={({ isActive }) => `${railItem} ${isActive ? railActive : ""}`}
             aria-label={ESPACE_FORMATEUR.label}
-            title={ESPACE_FORMATEUR.label}
+            data-tip={ESPACE_FORMATEUR.label}
           >
             <Icon name={ESPACE_FORMATEUR.icon} size={15} />
           </NavLink>
@@ -238,7 +243,7 @@ function ShellEquipe() {
             to="/member/experience"
             className={({ isActive }) => `${railItem} ${isActive ? railActive : ""}`}
             aria-label={ESPACE_EXPERIENCE.label}
-            title={ESPACE_EXPERIENCE.label}
+            data-tip={ESPACE_EXPERIENCE.label}
           >
             <Icon name={ESPACE_EXPERIENCE.icon} size={15} />
           </NavLink>
@@ -249,7 +254,7 @@ function ShellEquipe() {
             to="/account"
             className={`relative flex h-9 w-9 flex-none items-center justify-center rounded-full shadow-rail-actif focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-bourgeon ${me.data.espace_membre ? "mt-2" : "mt-auto"}`}
             aria-label="Compte et réglages"
-            title="Compte et réglages"
+            data-tip="Compte et réglages"
           >
             {({ isActive }) => (
               <>

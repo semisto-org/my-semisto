@@ -142,7 +142,7 @@ export function EntreeMessagerie({ barre, className, actif, taille, label, onLig
       onClick={surClic}
       data-entree-messagerie=""
       aria-label={etiquette}
-      title={ecrit ? `${etiquette} (${ecrit})` : etiquette}
+      data-tip={ecrit ? `${etiquette} (${ecrit})` : etiquette}
       aria-expanded={barre.surLaMessagerie ? undefined : barre.ouvert}
       aria-controls={barre.surLaMessagerie || !barre.ouvert ? undefined : ID_PANNEAU}
       className={({ isActive }) => `${className} ${isActive || barre.ouvert ? actif : ""}`}
