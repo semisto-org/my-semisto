@@ -185,9 +185,23 @@ describe("Accueil d'un projet", () => {
     // Rien qui écrive : l'étoile, le Chat à allumer, « Inviter », l'ajout d'outil, le modèle et le départ sont absents ;
     // seule la copie du lien (un geste de lecture) reste, comme dans le ··· de la v1.
     const main = within(screen.getByRole("main"));
-    expect(main.getAllByRole("button").map((b) => b.textContent)).toEqual(["Copier le lien"]);
+    // « Plus d'actions » only folds the gestures on a phone: it writes nothing.
+    expect(main.getAllByRole("button").map((b) => b.textContent).filter((t) => t !== "Plus d'actions")).toEqual(["Copier le lien"]);
     expect(main.queryByRole("link", { name: "Inviter des personnes" })).not.toBeInTheDocument();
     expect(main.queryByRole("button", { name: /favoris/ })).not.toBeInTheDocument();
+  });
+
+  it("sur téléphone, « Plus d'actions » déplie les liens de gestion et les gestes du projet", async () => {
+    stub();
+    renderPage("/projets/7");
+    const bouton = await screen.findByRole("button", { name: "Plus d'actions" });
+    const zone = document.getElementById(bouton.getAttribute("aria-controls")!)!;
+    expect(bouton).toHaveAttribute("aria-expanded", "false");
+    expect(zone).toHaveClass("max-md:hidden");
+    expect(within(zone).getByRole("link", { name: "Corbeille" })).toBeInTheDocument();
+    fireEvent.click(bouton);
+    expect(screen.getByRole("button", { name: "Moins d'actions" })).toHaveAttribute("aria-expanded", "true");
+    expect(zone).not.toHaveClass("max-md:hidden");
   });
 
   it("introuvable (404) : un message et le retour aux projets", async () => {

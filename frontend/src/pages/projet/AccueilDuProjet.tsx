@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState, type RefObject } from "react";
+import { useCallback, useId, useRef, useState, type RefObject } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { ApiError } from "../../api/client";
 import { useMe } from "../../api/me";
@@ -17,6 +17,7 @@ import {
 import { useReglagesDuProjet } from "../../api/projectSettings";
 import { ouvrirRecording } from "../../lib/v1";
 import { Avatar } from "../../ui/Avatar";
+import { Breadcrumb } from "../../ui/Navigation";
 import { ConfirmationEnLigne } from "../../ui/ConfirmationEnLigne";
 import { useAnnonceDArrivee } from "./annonceDArrivee";
 import { enPhrase } from "./PersonnesDuProjet";
@@ -38,12 +39,18 @@ import { AjouterUnOutil } from "./ReglagesOnglets";
 // et les gestes du projet (copier le lien, enregistrer comme modèle, quitter).
 
 const bouton =
-  "inline-flex min-h-11 items-center justify-center rounded-lg px-4 text-[15px] font-bold focus-visible:outline-2 focus-visible:outline-brand-600";
-const pastille = "rounded-full px-2 py-0.5 text-xs font-bold";
-const intertitre = "m-0 text-xs font-bold uppercase tracking-[0.12em] text-loam-500";
+  "inline-flex min-h-11 items-center justify-center rounded-full px-4 text-bouton font-bold focus-visible:outline-2 focus-visible:outline-prune";
+// Styles from the « Page projet » mockup (DESIGN.md).
+const pastille = "rounded-full px-2.5 py-0.5 text-pastille font-bold";
+const intertitre = "m-0 text-sur-titre font-black uppercase tracking-[0.12em] text-texte-discret";
 const onglet =
-  "inline-flex min-h-11 items-center border-b-2 px-3 text-[15px] font-bold no-underline [overflow-wrap:anywhere] focus-visible:outline-2 focus-visible:outline-brand-600";
-const lienSouligne = "font-bold underline focus-visible:outline-2 focus-visible:outline-brand-600";
+  "-mb-px inline-flex min-h-11 items-center border-b-[3px] px-0 text-corps font-bold no-underline [overflow-wrap:anywhere] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-prune";
+// The quiet management links under the tabs (settings, trash, archived items).
+// The colour is kept apart so a destructive gesture can take its own without two text utilities competing.
+const lienDeGestionForme =
+  "inline-flex min-h-11 items-center px-2 text-secondaire font-bold underline decoration-filet-champ underline-offset-2 focus-visible:outline-2 focus-visible:outline-prune md:min-h-8";
+const lienDeGestion = `${lienDeGestionForme} text-texte-discret hover:text-encre`;
+const lienSouligne = "font-bold underline focus-visible:outline-2 focus-visible:outline-prune";
 // Poser le focus sur un élément qui n'est pas encore monté (la réponse du serveur arrive, l'écran se redessine) :
 // quelques images pour l'attendre, jamais le laisser sur BODY.
 function focaliserQuandPret(cible: () => HTMLElement | null | undefined, essais = 30) {
@@ -71,7 +78,15 @@ function refusDeDepart(e: unknown): string {
 }
 
 const lienEtire =
-  "text-loam-900 no-underline after:absolute after:inset-0 after:rounded-2xl after:content-[''] hover:underline focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-brand-600";
+  "text-encre no-underline after:absolute after:inset-0 after:rounded-carte after:content-[''] hover:underline focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-prune";
+
+// The pole pill takes the pole trio (DESIGN.md, PoleChip): its tint and its text colour. Poles outside the four
+// canonical ones (Transversal, a hub's own) take the association trio.
+const TRIO_DU_POLE: Record<string, string> = { design_lab: "design", academy: "academy", nursery: "nursery", in_situ: "heroes" };
+function styleDuPole(cle: string | undefined) {
+  const trio = (cle && TRIO_DU_POLE[cle]) || "asso";
+  return { background: `var(--color-pole-${trio}-teinte)`, color: `var(--color-pole-${trio}-texte)` };
+}
 
 export function AccueilDuProjet() {
   const { id } = useParams();
@@ -85,91 +100,106 @@ export function AccueilDuProjet() {
   // « Projet créé. » : l'écran « Nouveau projet » le laisse ; il est dit à
   // l'arrivée, le focus posé sur le nom du projet.
   const [arrivee, setArrivee] = useState("");
+  // On a phone the management links and gestures fold behind « Plus d'actions » so the tool cards start on the
+  // first screen; from md up they are always shown.
+  const [actionsOuvertes, setActionsOuvertes] = useState(false);
+  const actionsId = useId();
   const annoncerArrivee = useCallback((t: string) => setArrivee(t), []);
   useAnnonceDArrivee(Boolean(donnees), titre, annoncerArrivee);
   // 403 ou 404 : rien à réessayer, le projet est fermé ou n'existe pas.
   const introuvable = !valide || (requete.error instanceof ApiError && [403, 404].includes(requete.error.status));
 
   return (
-    <div className="flex max-w-[1120px] flex-col gap-6 pb-10">
+    <div className="flex max-w-[1008px] flex-col gap-6 pb-10">
       <p role="status" className="sr-only">
         {arrivee}
       </p>
       <header className="flex flex-col gap-2">
-        <Link
-          to="/projets"
-          className="inline-flex min-h-11 w-fit items-center gap-1 text-sm font-bold text-brand-700 no-underline hover:underline focus-visible:outline-2 focus-visible:outline-brand-600"
-        >
-          <span aria-hidden="true">←</span>Projets
-        </Link>
+        <Breadcrumb items={[{ libelle: "Projets", to: "/projets" }, ...(donnees ? [{ libelle: donnees.projet.name }] : [])]} />
         {donnees && (
-          <p className="m-0 flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.13em] text-loam-500 [overflow-wrap:anywhere]">
-            <span aria-hidden="true" className="h-2.5 w-2.5 flex-none rounded-full" style={{ background: donnees.projet.pole?.color ?? "#5b5781" }} />
-            {donnees.projet.pole?.label ?? donnees.projet.kind}
+          <p className="m-0 flex flex-wrap items-center gap-2 [overflow-wrap:anywhere]">
+            <span className="inline-flex items-center rounded-full px-2.5 py-1 text-xs font-bold" style={styleDuPole(donnees.projet.pole?.key)}>
+              {donnees.projet.pole?.label ?? donnees.projet.kind}
+            </span>
           </p>
         )}
         <div className="flex flex-wrap items-center gap-3">
           <h1
             ref={titre}
             tabIndex={-1}
-            className="m-0 min-w-0 text-[clamp(1.75rem,5vw,2.5rem)] font-black leading-tight text-brand-600 [overflow-wrap:anywhere] focus:outline-none"
+            className="m-0 min-w-0 text-[clamp(2rem,6vw,2.75rem)] font-black leading-[1.08] tracking-[-.02em] text-encre [overflow-wrap:anywhere] focus:outline-none"
           >
             {donnees?.projet.name ?? "Projet"}
           </h1>
           {donnees && <Etoile projet={donnees.projet} annoncer={annoncerArrivee} />}
-          {donnees?.projet.read_only && <span className={`${pastille} bg-humus-100 text-humus-700`}>Lecture seule</span>}
-          {donnees?.projet.archived && <span className={`${pastille} bg-loam-100 text-loam-700`}>Archivé</span>}
+          {donnees?.projet.read_only && <span className={`${pastille} bg-tuile-ble text-ton-attention`}>Lecture seule</span>}
+          {donnees?.projet.archived && <span className={`${pastille} bg-tuile-lavande text-encre-douce`}>Archivé</span>}
           {donnees?.projet.archived && donnees.projet.gerer && !donnees.projet.read_only && (
             <Desarchiver projet={donnees.projet} annoncer={annoncerArrivee} titre={titre} />
           )}
         </div>
         {donnees?.projet.description && (
-          <p className="m-0 max-w-2xl whitespace-pre-line text-[15px] leading-relaxed text-loam-700 [overflow-wrap:anywhere]">{donnees.projet.description}</p>
+          <p className="m-0 max-w-2xl whitespace-pre-line text-base leading-relaxed text-encre-douce [overflow-wrap:anywhere]">{donnees.projet.description}</p>
         )}
         {donnees && <BarreDuProjet donnees={donnees} annoncer={annoncerArrivee} boutonChat={boutonChat} />}
         {donnees && <Onglets donnees={donnees} />}
+        {/* One wrapping row for every management link and project gesture (the mockup goes straight from the tabs
+            to the cards); confirmations open below it at full width. */}
         {donnees && (
+          <button
+            type="button"
+            aria-expanded={actionsOuvertes}
+            aria-controls={actionsId}
+            onClick={() => setActionsOuvertes((o) => !o)}
+            className={`${lienDeGestion} self-end md:hidden`}
+          >
+            {actionsOuvertes ? "Moins d'actions" : "Plus d'actions"}
+          </button>
+        )}
+        {donnees && (
+          <div id={actionsId} className={`${actionsOuvertes ? "flex" : "max-md:hidden"} flex flex-wrap items-start justify-end gap-x-2`}>
           <p className="m-0 flex flex-wrap justify-end gap-x-2">
             {donnees.projet.gerer && (
               <Link
                 to={`/projets/${donnees.projet.id}/reglages`}
-                className="inline-flex min-h-11 items-center px-2 text-sm font-bold text-brand-700 underline focus-visible:outline-2 focus-visible:outline-brand-600"
+                className={lienDeGestion}
               >
                 Réglages du projet
               </Link>
             )}
             <Link
               to={`/projets/${donnees.projet.id}/corbeille`}
-              className="inline-flex min-h-11 items-center px-2 text-sm font-bold text-brand-700 underline focus-visible:outline-2 focus-visible:outline-brand-600"
+              className={lienDeGestion}
             >
               Corbeille
             </Link>
             <Link
               to={`/projets/${donnees.projet.id}/elements-archives`}
-              className="inline-flex min-h-11 items-center px-2 text-sm font-bold text-brand-700 underline focus-visible:outline-2 focus-visible:outline-brand-600"
+              className={lienDeGestion}
             >
               Éléments archivés
             </Link>
           </p>
+          <GestesDuProjet projet={donnees.projet} chat={donnees.chat ?? SANS_CHAT} annoncer={annoncerArrivee} boutonChat={boutonChat} />
+          </div>
         )}
-        {donnees && <GestesDuProjet projet={donnees.projet} chat={donnees.chat ?? SANS_CHAT} annoncer={annoncerArrivee} boutonChat={boutonChat} />}
       </header>
 
       {introuvable ? (
-        <p className="m-0 text-loam-700">
+        <p className="m-0 text-encre-douce">
           Ce projet est introuvable, ou tu n'y as pas accès.{" "}
-          <Link to="/projets" className={`${lienSouligne} text-brand-700`}>
+          <Link to="/projets" className={`${lienSouligne} text-prune`}>
             Voir les projets
           </Link>
         </p>
       ) : requete.isPending ? (
-        <p role="status" className="text-loam-500">
+        <p role="status" className="text-texte-discret">
           Chargement du projet…
         </p>
       ) : requete.isError || !donnees ? (
         <div role="alert" className="flex flex-wrap items-center gap-3">
           <p className="m-0">Impossible de charger le projet.</p>
-          <button type="button" onClick={() => void requete.refetch().finally(() => titre.current?.focus())} className={`${bouton} bg-brand-600 text-white`}>
+          <button type="button" onClick={() => void requete.refetch().finally(() => titre.current?.focus())} className={`${bouton} bg-encre text-white`}>
             Réessayer
           </button>
         </div>
@@ -185,18 +215,18 @@ function Contenu({ donnees }: { donnees: Donnees }) {
   return (
     <>
       {projet.read_only && (
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 rounded-xl border border-humus-200 bg-humus-50/70 px-4 py-2 text-sm text-humus-800">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 rounded-vide bg-tuile-ble px-4 py-2 text-sm text-ton-attention">
           <p className="m-0 min-w-0 py-2 [overflow-wrap:anywhere]">
             <strong>Tu consultes ce projet en lecture seule</strong> : tu n'es pas membre de «{" "}
             {projet.name}
             {" "}».
           </p>
           {projet.demande_acces && (
-            <a href={projet.demande_acces} className={`${lienSouligne} inline-flex min-h-11 items-center text-humus-900`}>
+            <a href={projet.demande_acces} className={`${lienSouligne} inline-flex min-h-11 items-center text-ton-attention`}>
               Demander l'accès
             </a>
           )}
-          <Link to="/projets?vue=tous" className={`${lienSouligne} inline-flex min-h-11 items-center text-humus-900`}>
+          <Link to="/projets?vue=tous" className={`${lienSouligne} inline-flex min-h-11 items-center text-ton-attention`}>
             Tous les projets
           </Link>
         </div>
@@ -207,15 +237,15 @@ function Contenu({ donnees }: { donnees: Donnees }) {
           <h2 id="t-mis-en-avant" className={intertitre}>
             Mis en avant
           </h2>
-          <ul className="m-0 list-none divide-y divide-loam-100 overflow-hidden rounded-xl border border-loam-200 bg-white p-0">
+          <ul className="m-0 list-none divide-y divide-encre/8 overflow-hidden rounded-carte bg-surface shadow-carte-douce p-0">
             {mis_en_avant.map((m) => (
               <li key={m.id}>
                 <a
                   href={ouvrirRecording(m.id)}
-                  className="flex min-h-11 flex-wrap items-center gap-x-2 px-4 py-2 text-sm no-underline hover:bg-loam-50 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand-600"
+                  className="flex min-h-11 flex-wrap items-center gap-x-2 px-4 py-2 text-sm no-underline hover:bg-canevas focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-prune"
                 >
-                  <span className="min-w-0 font-bold text-loam-900 [overflow-wrap:anywhere]">{m.title ?? m.type}</span>
-                  {m.title && <span className="text-loam-500">· {m.type}</span>}
+                  <span className="min-w-0 font-bold text-encre [overflow-wrap:anywhere]">{m.title ?? m.type}</span>
+                  {m.title && <span className="text-texte-discret">· {m.type}</span>}
                 </a>
               </li>
             ))}
@@ -228,7 +258,7 @@ function Contenu({ donnees }: { donnees: Donnees }) {
           Outils
         </h2>
         {outils.length === 0 ? (
-          <p className="m-0 text-loam-700">Aucun outil n'est activé dans ce projet.</p>
+          <p className="m-0 text-encre-douce">Aucun outil n'est activé dans ce projet.</p>
         ) : (
           <ul data-testid="grille-outils" className="m-0 grid list-none grid-cols-1 gap-4 p-0 sm:grid-cols-2 lg:grid-cols-3">
             {outils.map((o) => (
@@ -243,19 +273,19 @@ function Contenu({ donnees }: { donnees: Donnees }) {
           <h2 id="t-personnes" className={intertitre}>
             Personnes du projet
           </h2>
-          <span className={`${pastille} ${projet.access === "invite_only" ? "bg-humus-50 text-humus-700" : "bg-brand-50 text-brand-700"}`}>
+          <span className={`${pastille} ${projet.access === "invite_only" ? "bg-tuile-ble text-ton-attention" : "bg-tuile-lavande text-prune"}`}>
             {projet.access === "invite_only" ? "Sur invitation" : "Tout le hub"}
           </span>
-          <Link to={`/projets/${projet.id}/personnes`} className={`${lienSouligne} inline-flex min-h-11 items-center px-1 text-sm text-brand-700`}>
+          <Link to={`/projets/${projet.id}/personnes`} className={`${lienSouligne} inline-flex min-h-11 items-center px-1 text-sm text-prune`}>
             Voir et gérer les personnes
           </Link>
         </div>
         {membres.length === 0 ? (
-          <p className="m-0 text-loam-700">Personne n'est encore membre de ce projet.</p>
+          <p className="m-0 text-encre-douce">Personne n'est encore membre de ce projet.</p>
         ) : (
           <ul className="m-0 flex list-none flex-wrap gap-x-5 gap-y-3 p-0">
             {membres.map((m) => (
-              <li key={m.id} className="flex min-w-0 items-center gap-2 text-sm text-loam-800">
+              <li key={m.id} className="flex min-w-0 items-center gap-2 text-sm text-encre-douce">
                 <span aria-hidden="true" className="flex-none">
                   <Avatar name={m.name} size={32} />
                 </span>
@@ -309,8 +339,8 @@ function CarteOutil({ outil, projetId, premier }: { outil: OutilAccueil; projetI
   const cible = cibleOutil(outil, projetId, premier);
   const vide = VIDES[outil.kind];
   return (
-    <li className="relative flex min-w-0 flex-col gap-2 rounded-2xl border border-loam-900/10 bg-white px-5 py-4 shadow-sm">
-      <h3 className="m-0 text-base font-bold leading-snug [overflow-wrap:anywhere]">
+    <li className="relative flex min-w-0 flex-col gap-2.5 rounded-carte bg-surface p-6 shadow-carte-douce">
+      <h3 className="m-0 text-h3-carte font-black leading-snug text-encre [overflow-wrap:anywhere]">
         {"aucune" in cible ? (
           <span>{outil.name}</span>
         ) : "to" in cible ? (
@@ -333,19 +363,19 @@ function CarteOutil({ outil, projetId, premier }: { outil: OutilAccueil; projetI
           </a>
         )}
       </h3>
-      {"aucune" in cible && <p className="m-0 text-sm text-loam-600">Cet outil n'a pas encore d'écran dans cette version.</p>}
-      {outil.description && <p className="m-0 line-clamp-2 text-sm text-loam-600 [overflow-wrap:anywhere]">{outil.description}</p>}
+      {"aucune" in cible && <p className="m-0 text-sm text-texte-discret">Cet outil n'a pas encore d'écran dans cette version.</p>}
+      {outil.description && <p className="m-0 line-clamp-2 text-sm text-texte-discret [overflow-wrap:anywhere]">{outil.description}</p>}
       {outil.apercu.length > 0 ? (
         <ul className="m-0 flex list-none flex-col gap-1 p-0">
           {outil.apercu.map((l) => (
-            <li key={l.id} className="flex min-w-0 items-baseline gap-2 text-sm text-loam-700">
+            <li key={l.id} className="flex min-w-0 items-baseline gap-2 text-sm text-encre-douce">
               <span className="min-w-0 flex-1 truncate">{l.title ?? "Sans titre"}</span>
               <Detail kind={outil.kind} ligne={l} />
             </li>
           ))}
         </ul>
       ) : (
-        vide && <p className="m-0 text-sm text-loam-500">{vide}</p>
+        vide && <p className="m-0 text-sm text-texte-discret">{vide}</p>
       )}
     </li>
   );
@@ -358,7 +388,7 @@ function Detail({ kind, ligne }: { kind: string; ligne: LigneApercu }) {
     const faites = ligne.faites ?? 0;
     texte = `${faites} faite${faites > 1 ? "s" : ""} sur ${ligne.total}`;
   } else if (kind === "card_table" && ligne.total !== undefined) texte = `${ligne.total} carte${ligne.total > 1 ? "s" : ""}`;
-  return texte ? <span className="max-w-[45%] flex-none truncate text-xs text-loam-500">{texte}</span> : null;
+  return texte ? <span className="max-w-[45%] flex-none truncate text-xs text-texte-discret">{texte}</span> : null;
 }
 
 // La barre d'onglets du projet, la même que sur Messages, Tâches, Documents et
@@ -368,10 +398,10 @@ function Detail({ kind, ligne }: { kind: string; ligne: LigneApercu }) {
 function Onglets({ donnees }: { donnees: Donnees }) {
   const base = `/projets/${donnees.projet.id}`;
   const a = (kind: string) => donnees.outils.some((o) => o.kind === kind && o.racine !== null);
-  const autre = `${onglet} border-transparent text-loam-600 hover:text-brand-800`;
+  const autre = `${onglet} border-transparent text-texte-discret hover:text-encre`;
   return (
-    <nav aria-label="Outils du projet" className="mt-2 flex flex-wrap items-end gap-1 border-b border-loam-900/10">
-      <Link to={base} aria-current="page" className={`${onglet} border-brand-600 text-brand-800`}>
+    <nav aria-label="Outils du projet" className="mt-2 flex flex-wrap items-end gap-x-7 border-b border-encre/12">
+      <Link to={base} aria-current="page" className={`${onglet} border-prune text-encre`}>
         Accueil du projet
       </Link>
       <Link to={`${base}/activite`} className={autre}>
@@ -397,7 +427,7 @@ function Onglets({ donnees }: { donnees: Donnees }) {
 }
 
 const gesteBouton =
-  "inline-flex min-h-11 items-center justify-center rounded-lg px-3 text-sm font-bold text-brand-700 underline focus-visible:outline-2 focus-visible:outline-brand-600 aria-disabled:opacity-60";
+  `${lienDeGestion} aria-disabled:opacity-60`;
 
 // L'étoile du titre (v1 `projects/_header`) : ajouter le projet à mes favoris, ou l'en retirer. Absente en lecture seule
 // (épingler est un geste de membre) ; la même épingle que celle de la liste des projets.
@@ -419,9 +449,10 @@ function Etoile({ projet, annoncer }: { projet: Donnees["projet"]; annoncer: (t:
           onError: () => annoncer("L'épingle n'a pas pu être modifiée. Réessaie."),
         });
       }}
-      className={`inline-flex min-h-11 min-w-11 items-center justify-center rounded-full focus-visible:outline-2 focus-visible:outline-brand-600 ${projet.etoile ? "text-humus-500" : "text-loam-500 hover:bg-loam-100"}`}
+      className={`inline-flex min-h-11 min-w-11 items-center justify-center rounded-full focus-visible:outline-2 focus-visible:outline-prune ${projet.etoile ? "text-point-miel" : "text-texte-discret hover:bg-canevas"}`}
     >
-      <svg viewBox="0 0 24 24" className="size-6" fill={projet.etoile ? "currentColor" : "none"} stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      {/* Starred: honey fill outlined in ink, the outline carries the 3:1 contrast (DESIGN.md). */}
+      <svg viewBox="0 0 24 24" className="size-6" fill={projet.etoile ? "currentColor" : "none"} stroke={projet.etoile ? "var(--color-encre)" : "currentColor"} strokeWidth={projet.etoile ? 1.5 : 2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
         <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
       </svg>
     </button>
@@ -442,14 +473,14 @@ function BarreDuProjet({ donnees, annoncer, boutonChat }: { donnees: Donnees; an
       <Link
         to={`/projets/${projet.id}/personnes`}
         data-testid="pt-project-people"
-        className="inline-flex min-h-11 items-center gap-2 rounded-lg px-1 text-sm no-underline hover:bg-loam-100 focus-visible:outline-2 focus-visible:outline-brand-600"
+        className="inline-flex min-h-11 items-center gap-2 rounded-full px-1 text-sm no-underline hover:bg-canevas focus-visible:outline-2 focus-visible:outline-prune"
       >
         <span aria-hidden="true" className="flex -space-x-1.5">
           {membres.slice(0, 5).map((m) => (
             <Avatar key={m.id} name={m.name} size={24} />
           ))}
         </span>
-        <span data-testid="pt-project-access" data-state={projet.access} className={`${pastille} ${invitation ? "bg-humus-50 text-humus-700" : "bg-brand-50 text-brand-700"}`}>
+        <span data-testid="pt-project-access" data-state={projet.access} className={`${pastille} ${invitation ? "bg-tuile-ble text-ton-attention" : "bg-tuile-lavande text-prune"}`}>
           {invitation ? "Sur invitation" : "Tout le hub"}
         </span>
         <span className="sr-only">Voir les personnes du projet</span>
@@ -488,7 +519,7 @@ function BoutonChat({
   if (!chat.actif) {
     if (!chat.peut_gerer) {
       return (
-        <span data-testid="project-chat" data-state="off" className="inline-flex min-h-11 items-center rounded-full border border-dashed border-loam-400 px-3 text-sm text-loam-700">
+        <span data-testid="project-chat" data-state="off" className="inline-flex min-h-11 items-center rounded-full border border-dashed border-filet-champ px-3 text-sm text-encre-douce">
           Chat désactivé
         </span>
       );
@@ -511,7 +542,7 @@ function BoutonChat({
             onError: () => annoncer("Le chat n'a pas pu être activé. Réessaie."),
           });
         }}
-        className="inline-flex min-h-11 items-center rounded-full border border-dashed border-loam-400 px-3 text-sm font-medium text-loam-700 hover:border-brand-600 hover:text-brand-700 focus-visible:outline-2 focus-visible:outline-brand-600 aria-disabled:opacity-60"
+        className="inline-flex min-h-11 items-center rounded-full border border-dashed border-filet-champ px-3 text-sm font-medium text-encre-douce hover:border-prune hover:text-prune focus-visible:outline-2 focus-visible:outline-prune aria-disabled:opacity-60"
       >
         Chat désactivé : l'activer
       </button>
@@ -526,11 +557,11 @@ function BoutonChat({
           ref={i === 0 ? premierLien : undefined}
           to={`/messagerie/canal/${salon.id}?hub=${projet.hub_id}`}
           data-testid="project-chat-open"
-          className="inline-flex min-h-11 items-center gap-2 rounded-full bg-brand-700 px-4 text-sm font-bold text-white no-underline hover:bg-brand-800 focus-visible:outline-2 focus-visible:outline-brand-600"
+          className="inline-flex min-h-11 items-center gap-2 rounded-full bg-encre px-4 text-sm font-bold text-white no-underline hover:bg-encre-douce focus-visible:outline-2 focus-visible:outline-prune"
         >
           {plusieurs ? `Chat · ${salon.nom}` : "Chat"}
           {salon.non_lus > 0 && (
-            <span data-testid="project-chat-unread" className="inline-flex min-w-5 items-center justify-center rounded-full bg-humus-400 px-1.5 text-xs font-bold leading-5 text-loam-900">
+            <span data-testid="project-chat-unread" className="inline-flex min-w-5 items-center justify-center rounded-full bg-point-miel px-1.5 text-xs font-bold leading-5 text-encre">
               {salon.non_lus}
               <span className="sr-only"> {salon.non_lus === 1 ? "nouvelle ligne" : "nouvelles lignes"}</span>
             </span>
@@ -570,18 +601,18 @@ function AjouterUnOutilDeLaPage({ projet, annoncer }: { projet: Donnees["projet"
             setOuvert(false);
             declencheur.current?.focus();
           }}
-          className="w-[min(32rem,calc(100vw-2rem))] rounded-2xl border border-loam-200 bg-white p-4 shadow-sm"
+          className="w-[min(32rem,calc(100vw-2rem))] rounded-menu bg-surface p-4 shadow-menu"
         >
           {reglages.isPending ? (
-            <p role="status" className="m-0 text-loam-600">
+            <p role="status" className="m-0 text-texte-discret">
               Chargement des outils…
             </p>
           ) : reglages.isError || !reglages.data ? (
-            <p role="alert" className="m-0 text-sm font-bold text-red-700">
+            <p role="alert" className="m-0 text-sm font-bold text-ton-erreur">
               Impossible de charger les outils.
             </p>
           ) : reglages.data.ajoutables.length === 0 ? (
-            <p className="m-0 text-sm text-loam-700">Tous les outils proposés sont déjà dans ce projet.</p>
+            <p className="m-0 text-sm text-encre-douce">Tous les outils proposés sont déjà dans ce projet.</p>
           ) : (
             <AjouterUnOutil r={reglages.data} annoncer={annoncer} rendreAuTitre={() => declencheur.current?.focus()} />
           )}
@@ -634,9 +665,9 @@ function GestesDuProjet({
   };
 
   return (
-    <div data-testid="project-gestes" className="flex flex-col gap-2">
+    <div data-testid="project-gestes" className="flex flex-wrap justify-end gap-x-2 [&>:not(.gestes-ligne)]:basis-full">
       {projet.design && ((projet.conception_url ?? "") !== "" || (projet.outils_anciens ?? []).length > 0) && (
-        <nav aria-label="Outils anciens du projet design" data-testid="project-design-anciens" className="flex flex-wrap justify-end gap-x-2">
+        <nav aria-label="Outils anciens du projet design" data-testid="project-design-anciens" className="gestes-ligne flex flex-wrap justify-end gap-x-2">
           {projet.conception_url && (
             <a href={projet.conception_url} data-testid="project-conception-ancien" className={gesteBouton}>
               Conception (ancien)
@@ -649,7 +680,7 @@ function GestesDuProjet({
           ))}
         </nav>
       )}
-      <div className="flex flex-wrap justify-end gap-x-2">
+      <div className="gestes-ligne flex flex-wrap justify-end gap-x-2">
         <button type="button" data-testid="project-copy-link" onClick={() => void copier()} className={gesteBouton}>
           Copier le lien
         </button>
@@ -712,7 +743,7 @@ function GestesDuProjet({
               setAlerte(null);
               setConfirmation("quitter");
             }}
-            className={`${gesteBouton} text-red-800`}
+            className={`${lienDeGestionForme} text-ton-erreur aria-disabled:opacity-60`}
           >
             Quitter ce projet
           </button>
@@ -784,17 +815,17 @@ function GestesDuProjet({
         />
       )}
       {modele && (
-        <p data-testid="project-template-saved" className="m-0 text-sm text-loam-700">
+        <p data-testid="project-template-saved" className="m-0 text-sm text-encre-douce">
           Modèle « {modele.name} » enregistré.{" "}
           {adminDuHub && (
-            <Link to="/hub/reglages/modeles" className="font-bold text-brand-700 underline focus-visible:outline-2 focus-visible:outline-brand-600">
+            <Link to="/hub/reglages/modeles" className="font-bold text-prune underline focus-visible:outline-2 focus-visible:outline-prune">
               Voir les modèles du hub
             </Link>
           )}
         </p>
       )}
       {alerte && (
-        <p role="alert" className="m-0 text-sm font-bold text-red-700">
+        <p role="alert" className="m-0 text-sm font-bold text-ton-erreur">
           {alerte}
         </p>
       )}
@@ -829,7 +860,7 @@ function Desarchiver({ projet, annoncer, titre }: { projet: Donnees["projet"]; a
         Désarchiver
       </button>
       {alerte && (
-        <span role="alert" className="text-sm font-bold text-red-700">
+        <span role="alert" className="text-sm font-bold text-ton-erreur">
           Le projet n'a pas pu être désarchivé. Réessaie.
         </span>
       )}
