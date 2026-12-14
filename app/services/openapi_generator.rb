@@ -932,15 +932,16 @@ class OpenapiGenerator
       # v2 — l'accueil unique.
       "/home" => { "get" => { "summary" => "The v2 home for the bearer, all hubs merged: agir (unread messages, today's and overdue " \
                                            "tasks, unread mentions), semaine (events I take part in or registered to through their form, " \
-                                           "in the next 7 days; each with video_url (the agenda's rule: only while it can be joined, read in " \
-                                           "the notes only with projecto), duration_minutes (null all day or without an end) and registered), " \
+                                           "in the next 7 days; each with video_url (the agenda's rule: the first link of the location, or of " \
+                                           "the notes with projecto; null for a cancelled event or a meeting marked over; the screen decides " \
+                                           "when to offer « Rejoindre »), duration_minutes (null all day or without an end) and registered), " \
                                            "projets (own projects others touched in the last 7 days; each with detail, at most two of " \
                                            "{kind messages|todos|documents, count, by (documents: who last edited)}, among recordings I can read), " \
-                                           "hub {news (latest « Nouvelles du mois »), welcome (at most 3 directory newcomers of my hubs: " \
-                                           "{id, name, first_name, hub_id}), thanks (the latest mission thank with a note addressed to me, 14 days: " \
+                                           "hub {news (latest « Nouvelles du mois », projecto), welcome (at most 3 directory newcomers of my hubs, projecto: " \
+                                           "{id, name, first_name, hub_id}), thanks (the latest mission thank with a note addressed to me, 14 days, projecto: " \
                                            "{note, from, mission_id, at, hub_id}), playbook (a key page I have not read, projecto only: " \
-                                           "{recording_id, title, hub_id})}, toi {semos_cents, next_activity (my next Academy activity as a " \
-                                           "participant: {id, name, day}), marketplace_new (listings others published in my hubs in the last " \
+                                           "{recording_id, title, hub_id})}, toi {semos_cents (projecto in the wallet's hub), next_activity (my next Academy activity as a " \
+                                           "participant, projecto: {id, name, day}), marketplace_new (listings others published in my hubs in the last " \
                                            "7 days; ASBL members with projecto)} and feedback ({user_id, hub_id} of the feedback recipient " \
                                            "when I may write to them). Every field without content is null, a block without any is null. " \
                                            "Every line carries hub_id." } },

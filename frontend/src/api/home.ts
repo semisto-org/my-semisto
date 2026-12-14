@@ -35,7 +35,7 @@ export type HomeEvent = {
   project: string | null;
   project_id: number | null;
   hub_id: number;
-  // The video link, only while it can be joined (null otherwise).
+  // The video link (location, or notes with projecto); null when cancelled or marked over. The screen decides when to offer « Rejoindre ».
   video_url: string | null;
   // Null for an all-day event or one without an end.
   duration_minutes: number | null;

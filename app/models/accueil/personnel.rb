@@ -25,6 +25,9 @@
 #     member home's tickets), `marketplace_new` (listings published by others
 #     in my hubs in the last 7 days, the whole hub: decision 2026-12-14;
 #     ASBL members with projecto only, like `/my/marketplace`);
+#   · every member-space block (news, welcome, thanks, playbook, Semos, next
+#     activity, marketplace) needs projecto in the hub it comes from, like
+#     the screen it borrows from: a token without it never reads them;
 #   · feedback: the person who receives feedback (`User.feedback_recipient`),
 #     when I may write to them from one of my hubs (the v1 launcher's rule).
 #
@@ -133,7 +136,7 @@ module Accueil
     # ── 3. Tes projets ───────────────────────────────────────────────────────
     def projets
       ids = ProjectMembership.where(user: user).select(:project_id)
-      projets = Project.where(id: ids, hub_id: hubs.map(&:id)).active.where(is_template: false).to_a
+      projets = Project.where(id: ids, hub_id: hubs.map(&:id)).active.where(is_template: false).includes(:hub).to_a
       return nil if projets.empty?
 
       depuis = now - FRAICHEUR_PROJETS
@@ -143,24 +146,24 @@ module Accueil
       dernier = Event.where(bucket_id: compte.keys).where.not(actor_id: user.id)
                      .group(:bucket_id).maximum(:created_at)
 
-      liste = projets.select { |p| compte[p.id].to_i.positive? }
+      shown = projets.select { |p| compte[p.id].to_i.positive? }
                      .sort_by { |p| -dernier[p.id].to_i }
                      .first(PROJETS_MAX)
-                     .map { |p| { id: p.id, name: p.name, hub_id: p.hub_id, evenements: compte[p.id], dernier: dernier[p.id]&.iso8601, detail: detail(p, depuis) } }
+      moves = details(shown, depuis)
+      liste = shown.map { |p| { id: p.id, name: p.name, hub_id: p.hub_id, evenements: compte[p.id], dernier: dernier[p.id]&.iso8601, detail: moves[p.id] || [] } }
       { a_bouge: liste, total: projets.size }
     end
 
     # ── 4. La vie du hub ─────────────────────────────────────────────────────
     def vie_du_hub
-      bloc = { news: news, welcome: welcome, thanks: thanks, playbook: playbook }
-      bloc.values.all?(&:nil?) ? nil : bloc
+      block = { news: news, welcome: welcome, thanks: thanks, playbook: playbook }
+      block.values.all?(&:nil?) ? nil : block
     end
 
     # ── 5. Toi chez Semisto ──────────────────────────────────────────────────
     def toi
-      wallet = member && SemosAccount.wallet_of(member)
-      bloc = { semos_cents: wallet&.balance_cents, next_activity: next_activity, marketplace_new: marketplace_new }
-      bloc.values.all?(&:nil?) ? nil : bloc
+      block = { semos_cents: semos_cents, next_activity: next_activity, marketplace_new: marketplace_new }
+      block.values.all?(&:nil?) ? nil : block
     end
 
     # « Une idée pour améliorer My Semisto ? Écris-nous. »: a direct message to
@@ -213,7 +216,16 @@ module Accueil
 
     def member = @member ||= user.member
 
-    def projecto?(hub) = @token.present? && @token.scope?(:projecto, hub)
+    # Every member-space block borrows the gate of its source screen: projecto
+    # in the hub the line comes from. Memoized per hub (one grant read each).
+    def projecto?(hub_or_id)
+      id = hub_or_id.is_a?(Hub) ? hub_or_id.id : hub_or_id
+      @projecto ||= {}
+      return @projecto[id] if @projecto.key?(id)
+
+      hub = hubs.find { _1.id == id }
+      @projecto[id] = hub.present? && @token.present? && @token.scope?(:projecto, hub)
+    end
 
     # The forms of the events I registered to under my own address.
     def registered_entry_ids
@@ -228,51 +240,58 @@ module Accueil
       { id: recording.id, title: recording.title, starts_at: e.starts_at.iso8601, ends_at: e.ends_at&.iso8601,
         all_day: e.all_day, cancelled: e.cancelled?, location: e.location.presence, project: recording.bucket&.name,
         project_id: recording.bucket_id, hub_id: recording.bucket&.hub_id,
-        video_url: visio(hub).lien_visio(e), duration_minutes: minutes&.positive? ? minutes : nil,
+        video_url: video_link(hub).lien_visio(e), duration_minutes: minutes&.positive? ? minutes : nil,
         registered: registered_entry_ids.include?(e.id) }
     end
 
     # The agenda's rule for the video link, per hub (notes only with projecto).
-    def visio(hub)
-      @visio ||= {}
-      @visio[hub.id] ||= AgendaPersonnel.new(user, debut: today, fin: today, visio_notes: projecto?(hub))
+    def video_link(hub)
+      @video_link ||= {}
+      @video_link[hub.id] ||= AgendaPersonnel.new(user, debut: today, fin: today, visio_notes: projecto?(hub))
     end
 
-    # What moved in a project since `depuis`, by others, among what I can read:
-    # [{ kind: messages|todos|documents, count, by (documents: who last edited) }].
-    def detail(projet, depuis)
-      lisibles = Recording.visible_to(user, projet.hub).active.where(bucket_id: projet.id)
-      items = []
-      messages = lisibles.where(recordable_type: "Message", created_at: depuis..).where.not(creator_id: user.id).count
-      items << { kind: "messages", count: messages } if messages.positive?
-
-      todos = lisibles.where(recordable_type: "Todo", created_at: depuis..).where.not(creator_id: user.id)
-                      .joins("INNER JOIN todos ON todos.id = recordings.recordable_id").where(todos: { completed: false }).count
-      items << { kind: "todos", count: todos } if todos.positive?
-
-      edits = Event.where(bucket_id: projet.id, target_type: "Recording", action: %w[created updated], created_at: depuis..)
-                   .where(target_id: lisibles.where(recordable_type: DOCUMENT_TYPES).select(:id))
-                   .where.not(actor_id: user.id)
-      documents = edits.distinct.count(:target_id)
-      if documents.positive?
-        by = User.find_by(id: edits.order(created_at: :desc, id: :desc).pick(:actor_id))&.display_name
-        items << { kind: "documents", count: documents, by: by }
+    # What moved in these projects since `since`, by others, among what I can
+    # read: { project_id => [{ kind: messages|todos|documents, count, by }] },
+    # at most two items each. Grouped queries per hub, never per project.
+    def details(projects, since)
+      counts = Hash.new { |h, k| h[k] = {} }
+      last_editor = {}
+      projects.group_by(&:hub).each do |hub, in_hub|
+        readable = Recording.visible_to(user, hub).active.where(bucket_id: in_hub.map(&:id))
+        fresh = readable.where(created_at: since..).where.not(creator_id: user.id)
+        fresh.where(recordable_type: "Message").group(:bucket_id).count.each { |id, n| counts[id][:messages] = n }
+        fresh.where(recordable_type: "Todo").joins("INNER JOIN todos ON todos.id = recordings.recordable_id")
+             .where(todos: { completed: false }).group(:bucket_id).count.each { |id, n| counts[id][:todos] = n }
+        edits = Event.where(bucket_id: in_hub.map(&:id), target_type: "Recording", action: %w[created updated], created_at: since..)
+                     .where(target_id: readable.where(recordable_type: DOCUMENT_TYPES).select(:id))
+                     .where.not(actor_id: user.id)
+        edits.group(:bucket_id).distinct.count(:target_id).each { |id, n| counts[id][:documents] = n }
+        last_editor.merge!(edits.order(Arel.sql("events.bucket_id, events.created_at DESC, events.id DESC"))
+                                .pluck(Arel.sql("DISTINCT ON (events.bucket_id) events.bucket_id"), :actor_id).to_h)
       end
-      items.first(DETAIL_MAX)
+      names = User.where(id: last_editor.values.uniq).to_h { |u| [ u.id, u.display_name ] }
+      counts.to_h do |id, c|
+        items = []
+        items << { kind: "messages", count: c[:messages] } if c[:messages]
+        items << { kind: "todos", count: c[:todos] } if c[:todos]
+        items << { kind: "documents", count: c[:documents], by: names[last_editor[id]] } if c[:documents]
+        [ id, items.first(DETAIL_MAX) ]
+      end
     end
 
-    # The latest « Nouvelles du mois » I may read (`GET /my/news/:id`).
+    # The latest « Nouvelles du mois » I may read (`GET /my/news/:id`, projecto).
     def news
       recording = member && MySemisto::NouvellesDuMois.pour(member)
-      return nil unless recording
+      return nil unless recording && projecto?(recording.bucket&.hub_id)
 
       { recording_id: recording.id, titre: recording.title, auteur: recording.creator&.full_name,
         publie_le: recording.created_at.iso8601, hub_id: recording.bucket&.hub_id }
     end
 
-    # « Bienvenue à »: at most three newcomers of my hubs, as the directory shows them.
+    # « Bienvenue à »: at most three newcomers of my hubs, as the directory
+    # shows them (`/my/directory`, projecto).
     def welcome
-      people = hubs.flat_map do |hub|
+      people = hubs.select { projecto?(_1) }.flat_map do |hub|
         HubPage.newcomer_members(user, hub, impersonation: @impersonation, today: today, limit: WELCOME_MAX)
                .map { |m| { id: m.id, name: m.name, first_name: m.first_name.presence || m.name, hub_id: hub.id } }
       end.uniq { _1[:id] }.first(WELCOME_MAX)
@@ -280,12 +299,12 @@ module Accueil
     end
 
     # « Un merci pour toi »: the latest thank with a note addressed to me, for a
-    # mission of one of my hubs, in the member home's window.
+    # mission of one of my hubs, in the member home's window (`/my/member_home`, projecto).
     def thanks
       return nil unless member
 
       thank = MissionThank.joins(:mission)
-                          .where(to_member_id: member.id, missions: { hub_id: hubs.map(&:id) })
+                          .where(to_member_id: member.id, missions: { hub_id: hubs.select { projecto?(_1) }.map(&:id) })
                           .where(created_at: MySemisto::Home::THANKS_WINDOW.ago(now)..)
                           .where.not(note: [ nil, "" ])
                           .includes(:from_member, :mission)
@@ -299,23 +318,32 @@ module Accueil
     # « Playbook · à lire »: the most recently updated key page I have not read.
     def playbook
       pages = hubs.select { projecto?(_1) }.flat_map do |hub|
-        vue = PlaybookVue.new(user, hub)
-        vue.lecteur? ? vue.a_lire.map { |r| [ r, hub ] } : []
+        view = PlaybookVue.new(user, hub)
+        view.lecteur? ? view.a_lire.map { |r| [ r, hub ] } : []
       end
       recording, hub = pages.max_by { |r, _| [ r.updated_at, r.id ] }
       recording && { recording_id: recording.id, title: recording.title, hub_id: hub.id }
     end
 
-    # « Prochaine activité »: my next Academy activity as a participant, in my hubs.
+    # « Prochaine activité »: my next Academy activity as a participant, in my
+    # hubs (`/my/activities`, projecto).
     def next_activity
       return nil unless member
 
-      activities = MySemisto::AccessibleActivities.for(member).participations.select { |a| hubs.any? { _1.id == a.hub_id } }
+      activities = MySemisto::AccessibleActivities.for(member).participations.select { |a| projecto?(a.hub_id) }
       ticket = MySemisto::Home.new(member, activities: activities, today: today, now: now).tickets.first
       return nil unless ticket
 
       day = (ticket.starts_at || ticket.activity.academy_first_day)&.to_date
       { id: ticket.activity.id, name: ticket.activity.name, day: day&.iso8601 }
+    end
+
+    # « Mes Semos »: my wallet's balance, when it lives in one of my hubs and
+    # the token carries projecto there (stricter than `/my/semos`, which reads
+    # the token's hub only: the home merges every hub).
+    def semos_cents
+      wallet = member && SemosAccount.wallet_of(member)
+      wallet && projecto?(wallet.hub_id) ? wallet.balance_cents : nil
     end
 
     # « Marketplace »: listings others published in my hubs in the last 7 days.

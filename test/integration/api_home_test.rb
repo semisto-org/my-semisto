@@ -60,6 +60,41 @@ class ApiHomeTest < ActionDispatch::IntegrationTest
     JSON.parse(response.body)["home"]
   end
 
+  def news!(title)
+    hq = @hub.ensure_hq!(@moi)
+    board = (hq.tools.find_by(kind: "message_board") || hq.install_tool!(kind: "message_board", name: "Fil", creator: @moi)).root_recording
+    category = MessageCategory.find_by(bucket: hq, name: "Nouvelles du mois") || MessageCategory.append(hq, { name: "Nouvelles du mois" }, by: MessageCategory::SYSTEME)
+    recording = Recording.compose!(bucket: hq, creator: @moi, parent: board, recordable: Message.new(body: "<p>Des nouvelles.</p>"), title: title)
+    recording.recordable.categorize!(category)
+    recording
+  end
+
+  def thank!
+    mission = Mission.create!(hub: @hub, title: "Accueillir les nouveaux", places: 2, status: "open")
+    MissionThank.create!(mission: mission, from_member: @autre.member, to_member: @moi.member, note: "Merci pour samedi.")
+  end
+
+  def activity!
+    activite = Project.create!(hub: @hub, name: "Greffe en fente", kind: "academy", academy_status: "confirmed", creator: @moi)
+    liste = activite.install_tool!(kind: "participant_list", name: "Participants", creator: @moi).root_recording
+    calendrier = activite.install_tool!(kind: "schedule", name: "Calendrier", creator: @moi).root_recording
+    Recording.compose!(bucket: activite, creator: @moi, parent: calendrier, title: "Séance",
+                       recordable: ScheduleEntry.new(starts_at: 10.days.from_now, ends_at: 10.days.from_now + 3.hours))
+    contact = @hub.contacts.create!(kind: "person", first_name: "Une", email: "une.benevole@exemple.org", member: @moi.member)
+    Recording.compose!(bucket: activite, creator: @moi, parent: liste, recordable: Participant.new(contact: contact, status: "registered", source: "form"))
+    activite
+  end
+
+  def wallet!
+    @hub.semos_policies.create!(SemosPolicy::RATIFIED_2026_09_20.merge(effective_from: Date.current - 30))
+    Semos::Wallet.activate!(@moi.member, accepted_version: SemosCharter::VERSION)
+  end
+
+  def listing!(member, hub, at)
+    MarketplaceListing.create!(hub: hub, member: member, kind: "product", title: "Greffons", price_semos: "1", stock: 5,
+                               location_kind: "pickup", location: "Yvoir", forest_garden_pledge: true).tap { _1.update_columns(published_at: at) }
+  end
+
   def newcomer!(name, hub: @hub, visible: true)
     m = Member.create!(name: name, email: "#{name.parameterize}@exemple.org", visible_in_directory: visible)
     MemberEnrollment.create!(member: m, hub: hub, status: "active", joined_on: Date.current - 3)
@@ -227,10 +262,10 @@ class ApiHomeTest < ActionDispatch::IntegrationTest
   end
 
   test "hub : welcome shows the directory's newcomers, never a hidden one" do
-    newcomer!("Anaïs Fictive")
+    newcomer!("Ondine Fictive")
     newcomer!("Discrète Fictive", visible: false)
     welcome = accueil["hub"]["welcome"]
-    assert_equal [ "Anaïs" ], welcome.map { _1["first_name"] }
+    assert_equal [ "Ondine" ], welcome.map { _1["first_name"] }
     assert_equal @hub.id, welcome.first["hub_id"]
   end
 
@@ -270,39 +305,66 @@ class ApiHomeTest < ActionDispatch::IntegrationTest
   end
 
   test "toi : my next activity as a participant" do
-    activite = Project.create!(hub: @hub, name: "Greffe en fente", kind: "academy", academy_status: "confirmed", creator: @moi)
-    liste = activite.install_tool!(kind: "participant_list", name: "Participants", creator: @moi).root_recording
-    calendrier = activite.install_tool!(kind: "schedule", name: "Calendrier", creator: @moi).root_recording
-    Recording.compose!(bucket: activite, creator: @moi, parent: calendrier, title: "Séance",
-                       recordable: ScheduleEntry.new(starts_at: 10.days.from_now, ends_at: 10.days.from_now + 3.hours))
-    assert_nil accueil.dig("toi", "next_activity"), "not registered: nothing"
-
-    contact = @hub.contacts.create!(kind: "person", first_name: "Une", email: "une.benevole@exemple.org", member: @moi.member)
-    Recording.compose!(bucket: activite, creator: @moi, parent: liste, recordable: Participant.new(contact: contact, status: "registered", source: "form"))
+    activite = activity!
     suivante = accueil["toi"]["next_activity"]
     assert_equal({ "id" => activite.id, "name" => "Greffe en fente", "day" => 10.days.from_now.to_date.iso8601 }, suivante)
   end
 
-  test "toi : new marketplace listings of my hubs, by others, this week" do
-    annonce = ->(member, hub, at) do
-      MarketplaceListing.create!(hub: hub, member: member, kind: "product", title: "Greffons", price_semos: "1", stock: 5,
-                                 location_kind: "pickup", location: "Yvoir", forest_garden_pledge: true).tap { _1.update_columns(published_at: at) }
-    end
-    annonce.(@autre.member, @hub, 2.days.ago)
-    annonce.(@autre.member, @hub, 20.days.ago)
-    annonce.(@moi.member, @hub, 1.day.ago)
-    assert_equal 1, accueil["toi"]["marketplace_new"]
+  test "toi : no next activity without a registration" do
+    activite = Project.create!(hub: @hub, name: "Taille douce", kind: "academy", academy_status: "confirmed", creator: @moi)
+    calendrier = activite.install_tool!(kind: "schedule", name: "Calendrier", creator: @moi).root_recording
+    Recording.compose!(bucket: activite, creator: @moi, parent: calendrier, title: "Séance",
+                       recordable: ScheduleEntry.new(starts_at: 10.days.from_now, ends_at: 10.days.from_now + 3.hours))
+    assert_nil accueil.dig("toi", "next_activity")
+  end
 
-    assert_nil accueil_par_jeton(token_without_projecto).dig("toi", "marketplace_new"), "the marketplace needs projecto"
+  test "toi : new marketplace listings of my hubs, by others, this week" do
+    listing!(@autre.member, @hub, 2.days.ago)
+    listing!(@autre.member, @hub, 20.days.ago)
+    listing!(@moi.member, @hub, 1.day.ago)
+    assert_equal 1, accueil["toi"]["marketplace_new"]
+  end
+
+  test "toi : the marketplace stays closed to a member outside the ASBL" do
+    listing!(@autre.member, @hub, 2.days.ago)
+    @moi.member.member_enrollments.delete_all
+    assert_nil accueil.dig("toi", "marketplace_new")
+  end
+
+  test "toi : the marketplace never counts another hub's listings" do
+    ailleurs = Hub.create!(name: "Semisto Ailleurs", slug: "ailleurs-marketplace", currency: "EUR")
+    seller = Member.create!(name: "Basile Fictif", email: "basile.fictif@exemple.org")
+    listing = MarketplaceListing.new(hub: ailleurs, member: seller, kind: "product", title: "Greffons", price_semos: "1", stock: 5,
+                                     location_kind: "pickup", location: "Yvoir", forest_garden_pledge: true)
+    listing.save!(validate: false) # the seller's own hub, not one of mine: the decor skips the enrollment
+    listing.update_columns(published_at: 1.day.ago, status: "published")
+    assert_nil accueil.dig("toi", "marketplace_new")
+  end
+
+  # Each member-space block borrows its source screen's gate (projecto in the
+  # hub): the session reads it, a token without projecto never does.
+  {
+    "news"            => [ -> { news!("Nouvelles de décembre") }, %w[hub news] ],
+    "welcome"         => [ -> { newcomer!("Ondine Fictive") }, %w[hub welcome] ],
+    "thanks"          => [ -> { thank! }, %w[hub thanks] ],
+    "next_activity"   => [ -> { activity! }, %w[toi next_activity] ],
+    "marketplace_new" => [ -> { listing!(@autre.member, @hub, 2.days.ago) }, %w[toi marketplace_new] ],
+    "semos_cents"     => [ -> { wallet! }, %w[toi semos_cents] ]
+  }.each do |block, (decor, path)|
+    test "#{block} needs projecto: a token without it never reads it" do
+      instance_exec(&decor)
+      assert_not_nil accueil.dig(*path), "the session reads #{block}"
+      assert_nil accueil_par_jeton(token_without_projecto).dig(*path)
+    end
   end
 
   test "feedback : the recipient I may write to, never myself" do
     assert_nil accueil["feedback"]
-    michael = User.create!(email_address: User::FEEDBACK_RECIPIENT_EMAIL, full_name: "Michael Fictif", password: "secret-pass-123")
-    @hub.memberships.create!(user: michael, role: "admin")
-    assert_equal({ "user_id" => michael.id, "hub_id" => @hub.id }, accueil["feedback"])
+    recipient = User.create!(email_address: User::FEEDBACK_RECIPIENT_EMAIL, full_name: "Hector Fictif", password: "secret-pass-123")
+    @hub.memberships.create!(user: recipient, role: "admin")
+    assert_equal({ "user_id" => recipient.id, "hub_id" => @hub.id }, accueil["feedback"])
 
-    sign_in_as michael
+    sign_in_as recipient
     assert_nil accueil["feedback"]
   end
 

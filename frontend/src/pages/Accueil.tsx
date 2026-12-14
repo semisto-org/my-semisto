@@ -73,7 +73,7 @@ function AccueilCorps() {
   // Sections are numbered as in the mockup (« 1 · Agir »), counting only those shown.
   const shown = ["agir", h.semaine && "semaine", h.projets && "projets", h.hub && "hub", h.toi && "toi"].filter(Boolean);
   const rang = (section: string) => shown.indexOf(section) + 1;
-  const maintenant = (h.semaine ?? []).find((e) => isOngoing(e, now)) ?? null;
+  const ongoing = (h.semaine ?? []).find((e) => isOngoing(e, now)) ?? null;
 
   return (
     <div className="flex max-w-page flex-col gap-10 pb-10">
@@ -84,7 +84,7 @@ function AccueilCorps() {
         <p className="m-0 mt-1.5 text-corps text-encre-douce">{dateLongue(h.date)}</p>
       </header>
 
-      {maintenant && <Maintenant evenement={maintenant} />}
+      {ongoing && <NowCard event={ongoing} />}
 
       <Agir home={h} nomDuHub={nomDuHub} rang={rang("agir")} />
 
@@ -97,7 +97,7 @@ function AccueilCorps() {
 
       {h.hub && <VieDuHub home={h} nomDuHub={nomDuHub} rang={rang("hub")} />}
       {h.toi && <Toi home={h} rang={rang("toi")} />}
-      {h.feedback && <Retour feedback={h.feedback} />}
+      {h.feedback && <FeedbackFooter feedback={h.feedback} />}
     </div>
   );
 }
@@ -146,7 +146,7 @@ function Section({ id, rang, eyebrow, titre, children }: { id: string; rang: num
 }
 
 // A section that is itself a white card (its eyebrow keeps the lighter green).
-function SectionCarte({ id, rang, eyebrow, titre, children }: { id: string; rang: number; eyebrow: string; titre: string; children: ReactNode }) {
+function CardSection({ id, rang, eyebrow, titre, children }: { id: string; rang: number; eyebrow: string; titre: string; children: ReactNode }) {
   return (
     <Card aria-labelledby={id}>
       <Surtitre rang={rang} onCard>
@@ -191,12 +191,12 @@ const pluriel = (n: number, un: string, plusieurs: string) => (n > 1 ? plusieurs
 // ── Maintenant (téléphone) ──────────────────────────────────────────────────
 // The Mobile mockup opens on the event under way, with « Rejoindre ». On a
 // desktop, My Bar already carries it.
-function Maintenant({ evenement }: { evenement: HomeEvent }) {
+function NowCard({ event }: { event: HomeEvent }) {
   return (
     <section aria-label="Maintenant" className="md:hidden">
-      <HighlightCard surtitre={`Maintenant · jusqu'à ${clock(eventEnd(evenement).toISOString())}`} valeur={<span className="text-h2">{evenement.title}</span>}>
-        {evenement.video_url && (
-          <a href={evenement.video_url} target="_blank" rel="noreferrer noopener" aria-label={`Rejoindre la visio « ${evenement.title} »`} className={`${rejoindre} mt-3`}>
+      <HighlightCard surtitre={`Maintenant · jusqu'à ${clock(eventEnd(event).toISOString())}`} valeur={<span className="text-h2">{event.title}</span>}>
+        {event.video_url && (
+          <a href={event.video_url} target="_blank" rel="noreferrer noopener" aria-label={`Rejoindre la visio « ${event.title} »`} className={`${rejoindre} mt-3`}>
             <Icon name="visio" size={16} />
             Rejoindre
           </a>
@@ -315,19 +315,19 @@ function LigneTache({ tache, aujourdhui, hub }: { tache: HomeTask; aujourdhui: s
 // ── 2. Ta semaine ───────────────────────────────────────────────────────────
 // « Visio · 45 min » for a video call, else the place (or the project), then
 // « tu es inscrit·e » when registered through the event's form.
-function detailEvenement(e: HomeEvent): string | null {
+function eventDetail(e: HomeEvent): string | null {
   const ou = e.video_url ? ["Visio", e.duration_minutes ? `${e.duration_minutes} min` : null].filter(Boolean).join(" · ") : e.location || e.project;
   return [ou, e.registered ? "tu es inscrit·e" : null].filter(Boolean).join(" · ") || null;
 }
 
 function Semaine({ home, nomDuHub, rang, now }: { home: Home; nomDuHub: NomDuHub; rang: number; now: Date }) {
   return (
-    <SectionCarte id="t-semaine" rang={rang} eyebrow="Ta semaine" titre="Agenda">
+    <CardSection id="t-semaine" rang={rang} eyebrow="Ta semaine" titre="Agenda">
       <ul className="m-0 list-none p-0">
         {(home.semaine ?? []).map((e) => {
-          const detail = detailEvenement(e);
+          const detail = eventDetail(e);
           // « Rejoindre » from an hour before the start until the end, today only (the My Bar's rule).
-          const joignable = e.video_url && !e.cancelled && !e.all_day && jourDe(e.starts_at) === home.date && startsSoon(e, now);
+          const joinable = e.video_url && !e.cancelled && !e.all_day && jourDe(e.starts_at) === home.date && startsSoon(e, now);
           return (
             <li key={e.id} className="flex items-center gap-3 border-t border-encre/10 first:border-t-0">
               <a href={ouvrirRecording(e.id)} className={`${ligneNue} min-w-0 flex-1 hover:bg-canevas`}>
@@ -344,7 +344,7 @@ function Semaine({ home, nomDuHub, rang, now }: { home: Home; nomDuHub: NomDuHub
                   {detail && <span className={`${discret} block truncate`}>{detail}</span>}
                 </span>
               </a>
-              {joignable && (
+              {joinable && (
                 <a href={e.video_url!} target="_blank" rel="noreferrer noopener" aria-label={`Rejoindre la visio « ${e.title} »`} className={`${rejoindre} flex-none`}>
                   <Icon name="visio" size={14} />
                   Rejoindre
@@ -357,12 +357,12 @@ function Semaine({ home, nomDuHub, rang, now }: { home: Home; nomDuHub: NomDuHub
       <TextLink to="/agenda" className={lienFort}>
         Tout l'agenda
       </TextLink>
-    </SectionCarte>
+    </CardSection>
   );
 }
 
 // ── 3. Tes projets ──────────────────────────────────────────────────────────
-function mouvement(m: HomeProjectMove): string {
+function describeMove(m: HomeProjectMove): string {
   switch (m.kind) {
     case "messages":
       return `${m.count} ${pluriel(m.count, "nouveau message", "nouveaux messages")}`;
@@ -377,7 +377,7 @@ function Projets({ home, nomDuHub, rang }: { home: Home; nomDuHub: NomDuHub; ran
   const p = home.projets;
   if (!p) return null;
   return (
-    <SectionCarte id="t-projets" rang={rang} eyebrow="Tes projets" titre="Ce qui a bougé">
+    <CardSection id="t-projets" rang={rang} eyebrow="Tes projets" titre="Ce qui a bougé">
       {p.a_bouge.length === 0 && <p className={discret}>Rien de neuf cette semaine dans tes projets.</p>}
       {p.a_bouge.map((projet) => (
         <Link key={projet.id} to={`/projets/${projet.id}`} className={ligne}>
@@ -390,7 +390,7 @@ function Projets({ home, nomDuHub, rang }: { home: Home; nomDuHub: NomDuHub; ran
               <HubPill nom={nomDuHub(projet.hub_id)} />
             </span>
             {projet.detail.length > 0 ? (
-              <span className={`${discret} block`}>{projet.detail.map(mouvement).join(" · ")}</span>
+              <span className={`${discret} block`}>{projet.detail.map(describeMove).join(" · ")}</span>
             ) : (
               projet.dernier && <span className={`${discret} block`}>A bougé {ilYa(projet.dernier)}</span>
             )}
@@ -400,22 +400,22 @@ function Projets({ home, nomDuHub, rang }: { home: Home; nomDuHub: NomDuHub; ran
       <TextLink to="/projets" className={lienFort}>
         Tous mes projets
       </TextLink>
-    </SectionCarte>
+    </CardSection>
   );
 }
 
 // ── 4. S'informer ───────────────────────────────────────────────────────────
-// « Anaïs », « Anaïs et Pierre », « Anaïs, Pierre et Nadia ».
-const enumeration = (noms: string[]) => (noms.length < 2 ? (noms[0] ?? "") : `${noms.slice(0, -1).join(", ")} et ${noms[noms.length - 1]}`);
+// « Ondine », « Ondine et Basile », « Ondine, Basile et Capucine ».
+const listNames = (noms: string[]) => (noms.length < 2 ? (noms[0] ?? "") : `${noms.slice(0, -1).join(", ")} et ${noms[noms.length - 1]}`);
 
 function VieDuHub({ home, nomDuHub, rang }: { home: Home; nomDuHub: NomDuHub; rang: number }) {
   const v = home.hub;
   if (!v) return null;
   const { news, welcome, thanks, playbook } = v;
-  const aCote = welcome || thanks || playbook;
+  const hasSide = welcome || thanks || playbook;
   return (
     <Section id="t-hub" rang={rang} eyebrow="S'informer" titre="La vie du hub">
-      <div className={`grid items-start gap-5 ${news && aCote ? "lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]" : ""}`}>
+      <div className={`grid items-start gap-5 ${news && hasSide ? "lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]" : ""}`}>
         {news && (
           <Card as="article" aria-labelledby="t-hub-nouvelle">
             <h3 id="t-hub-nouvelle" className="m-0 text-2xl font-black leading-tight tracking-tight text-encre-douce">
@@ -431,14 +431,14 @@ function VieDuHub({ home, nomDuHub, rang }: { home: Home; nomDuHub: NomDuHub; ra
             </TextLink>
           </Card>
         )}
-        {aCote && (
+        {hasSide && (
           <div className={news ? "flex flex-col gap-5" : "grid items-start gap-5 lg:grid-cols-3"}>
             {welcome && (
               <Card titre="Bienvenue à" niveau={3}>
                 <div className="flex items-center gap-3">
                   <AvatarStack names={welcome.map((w) => w.name)} />
                   <p className="m-0 text-courant text-encre">
-                    {enumeration(welcome.map((w) => w.first_name))} {welcome.length > 1 ? "ont rejoint" : "a rejoint"} le hub
+                    {listNames(welcome.map((w) => w.first_name))} {welcome.length > 1 ? "ont rejoint" : "a rejoint"} le hub
                   </p>
                 </div>
               </Card>
@@ -471,7 +471,7 @@ function VieDuHub({ home, nomDuHub, rang }: { home: Home; nomDuHub: NomDuHub; ra
 }
 
 // ── 5. Toi chez Semisto ─────────────────────────────────────────────────────
-function Espace({ to, libelle, valeur }: { to: string; libelle: string; valeur: string }) {
+function SpaceItem({ to, libelle, valeur }: { to: string; libelle: string; valeur: string }) {
   return (
     <Link to={to} className={`flex min-h-11 flex-col justify-center rounded-lg text-encre no-underline hover:bg-canevas ${FOCUS}`}>
       <span className={discret}>{libelle}</span>
@@ -493,15 +493,15 @@ function Toi({ home, rang }: { home: Home; rang: number }) {
           Ton espace
         </h2>
         {t.next_activity && (
-          <Espace
+          <SpaceItem
             to={`/member/activities/${t.next_activity.id}`}
             libelle="Prochaine activité"
             valeur={[t.next_activity.name, t.next_activity.day ? jourEcheance(t.next_activity.day) : null].filter(Boolean).join(" · ")}
           />
         )}
-        {t.semos_cents !== null && <Espace to="/semos" libelle="Mes Semos" valeur={`${semos(t.semos_cents)} Semos`} />}
+        {t.semos_cents !== null && <SpaceItem to="/semos" libelle="Mes Semos" valeur={`${semos(t.semos_cents)} Semos`} />}
         {t.marketplace_new !== null && (
-          <Espace to="/marketplace" libelle="Marketplace" valeur={`${t.marketplace_new} ${pluriel(t.marketplace_new, "nouvelle annonce", "nouvelles annonces")}`} />
+          <SpaceItem to="/marketplace" libelle="Marketplace" valeur={`${t.marketplace_new} ${pluriel(t.marketplace_new, "nouvelle annonce", "nouvelles annonces")}`} />
         )}
       </div>
     </Card>
@@ -511,18 +511,18 @@ function Toi({ home, rang }: { home: Home; rang: number }) {
 // ── Pied de page ────────────────────────────────────────────────────────────
 // « Écris-nous » opens the direct conversation with the feedback recipient,
 // the v1 « Feedback » launcher's channel.
-function Retour({ feedback }: { feedback: NonNullable<Home["feedback"]> }) {
+function FeedbackFooter({ feedback }: { feedback: NonNullable<Home["feedback"]> }) {
   const navigate = useNavigate();
-  const ouvrir = useOuvrirDirect(feedback.hub_id);
-  const [erreur, setErreur] = useState<string | null>(null);
-  const ecrire = () => {
-    if (ouvrir.isPending) return;
-    setErreur(null);
-    ouvrir.mutate(
+  const openDirect = useOuvrirDirect(feedback.hub_id);
+  const [error, setError] = useState<string | null>(null);
+  const write = () => {
+    if (openDirect.isPending) return;
+    setError(null);
+    openDirect.mutate(
       { personnes: [feedback.user_id] },
       {
         onSuccess: (c) => navigate(lienMessagerie("direct", c.id, feedback.hub_id), { state: { focusTitre: true } }),
-        onError: (e) => setErreur(e instanceof ApiError && e.status === 403 ? "Tu ne peux pas écrire d'ici." : "La conversation n'a pas pu s'ouvrir. Réessaie dans un instant."),
+        onError: (e) => setError(e instanceof ApiError && e.status === 403 ? "Tu ne peux pas écrire d'ici." : "La conversation n'a pas pu s'ouvrir. Réessaie dans un instant."),
       },
     );
   };
@@ -532,16 +532,16 @@ function Retour({ feedback }: { feedback: NonNullable<Home["feedback"]> }) {
         Une idée pour améliorer My Semisto ?{" "}
         <button
           type="button"
-          onClick={ecrire}
-          aria-disabled={ouvrir.isPending || undefined}
+          onClick={write}
+          aria-disabled={openDirect.isPending || undefined}
           className={`inline-flex min-h-11 items-center font-bold text-prune underline underline-offset-2 hover:text-encre ${FOCUS}`}
         >
-          {ouvrir.isPending ? "Ouverture…" : "Écris-nous."}
+          {openDirect.isPending ? "Ouverture…" : "Écris-nous."}
         </button>
       </p>
-      {erreur && (
+      {error && (
         <p role="alert" className="m-0 font-bold text-alerte">
-          {erreur}
+          {error}
         </p>
       )}
     </footer>

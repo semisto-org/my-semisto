@@ -31,14 +31,14 @@ const PLEIN: Home = {
     taches_en_retard: 1,
     taches_ouvertes: 40,
     autres_taches: 37,
-    mentions: [{ id: 7, actor: "Julie Collin", recording_id: 99, title: "Remorque", created_at: "2026-11-30T09:42:00Z", hub_id: 1 }],
+    mentions: [{ id: 7, actor: "Romane Collin", recording_id: 99, title: "Remorque", created_at: "2026-11-30T09:42:00Z", hub_id: 1 }],
     mentions_non_lues: 1,
   },
   semaine: [
     { id: 21, title: "Réunion des bénévoles", starts_at: "2026-12-02T17:00:00Z", ends_at: null, all_day: false, cancelled: false, location: "Les 4 Sources", project: null, project_id: null, hub_id: 1, video_url: null, duration_minutes: null, registered: false },
   ],
   projets: { a_bouge: [{ id: 5, name: "Chantier participatif", hub_id: 1, evenements: 4, dernier: "2026-11-30T08:00:00Z", detail: [] }], total: 3 },
-  hub: { news: { recording_id: 50, titre: "Nouvelles de novembre", auteur: "Michel Fictif", publie_le: "2026-11-27T10:00:00Z", hub_id: 1 }, welcome: null, thanks: null, playbook: null },
+  hub: { news: { recording_id: 50, titre: "Nouvelles de novembre", auteur: "Hector Fictif", publie_le: "2026-11-27T10:00:00Z", hub_id: 1 }, welcome: null, thanks: null, playbook: null },
   toi: { semos_cents: 2750, next_activity: null, marketplace_new: null },
   feedback: null,
 };
@@ -172,7 +172,7 @@ describe("Accueil", () => {
     expect(await screen.findByRole("link", { name: /Chantier participatif.*A bougé/ })).toHaveAttribute("href", "/projets/5");
     expect(screen.getByRole("link", { name: /Réunion des bénévoles/ })).toHaveAttribute("href", "/ouvrir/recording/21");
     expect(screen.getByRole("link", { name: "Lire la suite : Nouvelles de novembre" })).toHaveAttribute("href", "/news/50");
-    expect(screen.getByRole("link", { name: /Julie Collin t'a mentionné/ })).toHaveAttribute("href", "/ouvrir/notification/7");
+    expect(screen.getByRole("link", { name: /Romane Collin t'a mentionné/ })).toHaveAttribute("href", "/ouvrir/notification/7");
     expect(screen.getByRole("link", { name: /Mes Semos.*27,5 Semos/ })).toHaveAttribute("href", "/semos");
   });
 
@@ -236,11 +236,11 @@ describe("Accueil", () => {
   it("ce qui a bougé : what moved, instead of « A bougé »", async () => {
     stub({
       ...PLEIN,
-      projets: { a_bouge: [{ ...PLEIN.projets!.a_bouge[0]!, detail: [{ kind: "messages", count: 2 }, { kind: "documents", count: 1, by: "Michel" }] }], total: 3 },
+      projets: { a_bouge: [{ ...PLEIN.projets!.a_bouge[0]!, detail: [{ kind: "messages", count: 2 }, { kind: "documents", count: 1, by: "Hector" }] }], total: 3 },
     });
     renderAccueil();
     const lien = await screen.findByRole("link", { name: /Chantier participatif.*nouveaux messages/ });
-    expect(lien).toHaveTextContent("2 nouveaux messages · 1 document modifié par Michel");
+    expect(lien).toHaveTextContent("2 nouveaux messages · 1 document modifié par Hector");
     expect(lien).not.toHaveTextContent("A bougé");
   });
 
@@ -250,28 +250,28 @@ describe("Accueil", () => {
       hub: {
         news: null,
         welcome: [
-          { id: 1, name: "Anaïs Fictive", first_name: "Anaïs", hub_id: 1 },
-          { id: 2, name: "Pierre Fictif", first_name: "Pierre", hub_id: 1 },
-          { id: 3, name: "Nadia Fictive", first_name: "Nadia", hub_id: 1 },
+          { id: 1, name: "Ondine Fictive", first_name: "Ondine", hub_id: 1 },
+          { id: 2, name: "Basile Fictif", first_name: "Basile", hub_id: 1 },
+          { id: 3, name: "Capucine Fictive", first_name: "Capucine", hub_id: 1 },
         ],
-        thanks: { note: "Merci pour l'accueil de samedi.", from: "Julie", mission_id: 8, at: "2026-11-29T10:00:00Z", hub_id: 1 },
+        thanks: { note: "Merci pour l'accueil de samedi.", from: "Gaspard", mission_id: 8, at: "2026-11-29T10:00:00Z", hub_id: 1 },
         playbook: { recording_id: 70, title: "Accueillir un nouveau bénévole", hub_id: 1 },
       },
     });
     renderAccueil();
     await screen.findByRole("heading", { name: "La vie du hub" });
     expect(screen.queryByRole("link", { name: /Lire la suite/ })).not.toBeInTheDocument();
-    expect(screen.getByRole("heading", { level: 3, name: "Bienvenue à" }).closest("section")).toHaveTextContent("Anaïs, Pierre et Nadia ont rejoint le hub");
+    expect(screen.getByRole("heading", { level: 3, name: "Bienvenue à" }).closest("section")).toHaveTextContent("Ondine, Basile et Capucine ont rejoint le hub");
     const merci = screen.getByRole("heading", { level: 3, name: "Un merci pour toi" }).closest("section")!;
     expect(merci).toHaveTextContent("« Merci pour l'accueil de samedi. »");
-    expect(merci).toHaveTextContent("De Julie");
+    expect(merci).toHaveTextContent("De Gaspard");
     expect(screen.getByRole("link", { name: "Lire la page : Accueillir un nouveau bénévole" })).toHaveAttribute("href", "/ouvrir/recording/70");
   });
 
   it("la vie du hub : a single newcomer « a rejoint », no empty card", async () => {
-    stub({ ...PLEIN, hub: { ...PLEIN.hub!, welcome: [{ id: 1, name: "Anaïs Fictive", first_name: "Anaïs", hub_id: 1 }] } });
+    stub({ ...PLEIN, hub: { ...PLEIN.hub!, welcome: [{ id: 1, name: "Ondine Fictive", first_name: "Ondine", hub_id: 1 }] } });
     renderAccueil();
-    expect(await screen.findByText("Anaïs a rejoint le hub")).toBeInTheDocument();
+    expect(await screen.findByText("Ondine a rejoint le hub")).toBeInTheDocument();
     for (const titre of ["Un merci pour toi", "Playbook · à lire"]) expect(screen.queryByRole("heading", { name: titre })).not.toBeInTheDocument();
   });
 
