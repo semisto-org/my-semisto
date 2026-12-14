@@ -1,34 +1,44 @@
-import { type ReactNode } from "react";
-import { Link } from "react-router";
-import { useHome, type Home, type HomeTask } from "../api/home";
+import { useState, type ReactNode } from "react";
+import { Link, useNavigate } from "react-router";
+import { ApiError } from "../api/client";
+import { useHome, type Home, type HomeEvent, type HomeProjectMove, type HomeTask } from "../api/home";
 import { useMe } from "../api/me";
-import { dateLongue, echeance, ecartEnJours, heure, ilYa, jourCourt, semos } from "../lib/dates";
+import { useOuvrirDirect } from "../api/messagerie";
+import { useNow } from "../app/MyBar";
+import { clock, eventEnd, isOngoing, startsSoon } from "../app/myBar/time";
+import { dateLongue, echeance, ecartEnJours, heure, ilYa, jourCourt, jourDe, jourEcheance, semos } from "../lib/dates";
 import { ouvrirMention, ouvrirRecording } from "../lib/v1";
-import { Avatar, couleurDe } from "../ui/Avatar";
+import { Avatar, AvatarStack, couleurDe } from "../ui/Avatar";
+import { classesBouton, FOCUS } from "../ui/Button";
+import { Card, HighlightCard, StatTile } from "../ui/Card";
+import { Chip } from "../ui/Chip";
+import { Icon } from "../ui/Icon";
+import { TextLink } from "../ui/Navigation";
+import { Skeleton } from "../ui/Retours";
+import { lienMessagerie } from "./messagerie/Fil";
 import { FeteDArrivee, TITRE_ACCUEIL } from "./bienvenue/Bienvenue";
 
 // L'accueil unique de My Semisto (décision 2026-11-30) : une page pour tout le
 // monde, qui s'adapte à ce que la personne fait. Cinq blocs, « agir,
 // s'informer, soi » : un bloc sans contenu n'est pas affiché. Maquette de
-// référence : le profil « bénévole actif » du canevas v2.
+// référence : le profil « bénévole actif » du canevas v2 (#378).
 //
 // Multi-hubs : pas de hub courant. Tout est fusionné ; quand la personne a
 // plusieurs hubs, chaque ligne porte le nom du sien.
 
-// Styles from the « Bénévole actif » mockup (DESIGN.md, « Cards » and « Typography »).
-const carte = "rounded-carte bg-surface p-6 shadow-carte-douce";
-// Green eyebrow: vert-action on a white card, vert-action-fort on the canvas, where #3d7d42 falls under 4.5:1 (DESIGN.md, Do).
-const surtitre = "m-0 mb-2.5 text-[13px] font-black uppercase tracking-[.08em]";
+// The eyebrow of the mockup: green, 900, uppercase. Vert-action on a white card,
+// vert-action-fort on the canvas, where #3d7d42 falls under 4.5:1 (DESIGN.md, Do).
+const surtitre = "m-0 mb-2.5 text-secondaire font-black uppercase tracking-widest";
 const surtitreCarte = `${surtitre} text-vert-action`;
 const surtitreCanevas = `${surtitre} text-vert-action-fort`;
 const titreSection = "m-0 mb-4 text-h2 font-black leading-tight text-encre";
-const ligneBase =
-  "flex items-center gap-3.5 border-t border-encre/10 py-3 text-encre no-underline first:border-t-0 focus-visible:outline-2 focus-visible:outline-prune";
+const ligneNue = `flex min-h-11 items-center gap-3.5 py-3 text-encre no-underline ${FOCUS}`;
+const ligneBase = `${ligneNue} border-t border-encre/10 first:border-t-0`;
 const ligne = `${ligneBase} hover:bg-canevas`;
 const discret = "m-0 text-courant text-texte-discret";
-const lienFort = "mt-2.5 inline-flex min-h-11 items-center text-corps font-bold text-prune underline underline-offset-2 hover:text-encre";
-// The pastel tiles, in the mockup order.
-const TUILES = { messages: "bg-tuile-lavande", taches: "bg-tuile-ble", mentions: "bg-tuile-rose" } as const;
+const lienFort = "mt-2.5 inline-flex min-h-11 items-center text-corps";
+// « Rejoindre » a video call: the vert-action gesture (DESIGN.md, « Secondary »), 44 px on a phone.
+const rejoindre = `${classesBouton("create")} max-md:h-11 no-underline`;
 
 // La fête d'arrivée (fin de la visite d'accueil) passe avant le chargement : elle
 // ne dépend d'aucune donnée.
@@ -44,18 +54,14 @@ export function Accueil() {
 function AccueilCorps() {
   const me = useMe();
   const home = useHome();
+  const now = useNow();
 
-  if (home.isPending)
-    return (
-      <p role="status" className="text-texte-discret">
-        Chargement de ton accueil…
-      </p>
-    );
+  if (home.isPending) return <Skeleton lignes={5} label="Chargement de ton accueil…" />;
   if (home.isError)
     return (
       <div role="alert" className="flex flex-wrap items-center gap-3">
         <p className="m-0">Impossible de charger ton accueil.</p>
-        <button type="button" onClick={() => void home.refetch()} className="min-h-11 rounded-full bg-encre px-4 font-bold text-white">
+        <button type="button" onClick={() => void home.refetch()} className={classesBouton("primary")}>
           Réessayer
         </button>
       </div>
@@ -67,27 +73,31 @@ function AccueilCorps() {
   // Sections are numbered as in the mockup (« 1 · Agir »), counting only those shown.
   const shown = ["agir", h.semaine && "semaine", h.projets && "projets", h.hub && "hub", h.toi && "toi"].filter(Boolean);
   const rang = (section: string) => shown.indexOf(section) + 1;
+  const maintenant = (h.semaine ?? []).find((e) => isOngoing(e, now)) ?? null;
 
   return (
-    <div className="flex max-w-[1008px] flex-col gap-10 pb-10">
+    <div className="flex max-w-page flex-col gap-10 pb-10">
       <header>
-        <h1 id={TITRE_ACCUEIL} tabIndex={-1} className="m-0 text-[clamp(2rem,6vw,2.75rem)] font-black leading-[1.08] tracking-[-.02em] text-encre focus:outline-none">
+        <h1 id={TITRE_ACCUEIL} tabIndex={-1} className="m-0 text-h1-mobile font-black leading-tight tracking-tight text-encre focus:outline-none md:text-h1">
           {prenom ? `Bonjour ${prenom}` : "Bonjour"}
         </h1>
         <p className="m-0 mt-1.5 text-corps text-encre-douce">{dateLongue(h.date)}</p>
       </header>
 
+      {maintenant && <Maintenant evenement={maintenant} />}
+
       <Agir home={h} nomDuHub={nomDuHub} rang={rang("agir")} />
 
       {(h.semaine || h.projets) && (
         <div className="grid items-start gap-5 lg:grid-cols-2">
-          {h.semaine && <Semaine home={h} nomDuHub={nomDuHub} rang={rang("semaine")} />}
+          {h.semaine && <Semaine home={h} nomDuHub={nomDuHub} rang={rang("semaine")} now={now} />}
           {h.projets && <Projets home={h} nomDuHub={nomDuHub} rang={rang("projets")} />}
         </div>
       )}
 
       {h.hub && <VieDuHub home={h} nomDuHub={nomDuHub} rang={rang("hub")} />}
       {h.toi && <Toi home={h} rang={rang("toi")} />}
+      {h.feedback && <Retour feedback={h.feedback} />}
     </div>
   );
 }
@@ -105,20 +115,28 @@ function HubPill({ nom }: { nom: string | null }) {
   return (
     <>
       {" "}
-      <span className="ml-1 inline-block rounded-full bg-tuile-lavande px-2 py-px text-pastille font-bold text-encre-douce">{nom}</span>
+      <Chip className="ml-1 py-0">{nom}</Chip>
     </>
   );
 }
 
-// `onCard`: the section is itself a white card (its eyebrow keeps the lighter green).
-function Section({ id, rang, eyebrow, titre, children, className = "", onCard = false }: { id: string; rang: number; eyebrow: string; titre: string; children: ReactNode; className?: string; onCard?: boolean }) {
+function Surtitre({ rang, onCard, children }: { rang: number; onCard: boolean; children: ReactNode }) {
   return (
-    <section aria-labelledby={id} className={className}>
-      <p className={onCard ? surtitreCarte : surtitreCanevas}>
-        {/* The number is visual pacing only: screen readers navigate by headings. */}
-        <span aria-hidden="true">{rang} · </span>
+    <p className={onCard ? surtitreCarte : surtitreCanevas}>
+      {/* The number is visual pacing only: screen readers navigate by headings. */}
+      <span aria-hidden="true">{rang} · </span>
+      {children}
+    </p>
+  );
+}
+
+// A section of the page background (eyebrow on the canvas).
+function Section({ id, rang, eyebrow, titre, children }: { id: string; rang: number; eyebrow: string; titre: string; children: ReactNode }) {
+  return (
+    <section aria-labelledby={id}>
+      <Surtitre rang={rang} onCard={false}>
         {eyebrow}
-      </p>
+      </Surtitre>
       <h2 id={id} className={titreSection}>
         {titre}
       </h2>
@@ -127,32 +145,66 @@ function Section({ id, rang, eyebrow, titre, children, className = "", onCard = 
   );
 }
 
-function Tuile({ href, nombre, libelle, detail, teinte }: { href: string; nombre: number; libelle: string; detail?: string | null; teinte: (typeof TUILES)[keyof typeof TUILES] }) {
-  const props = {
-    "aria-label": [nombre, libelle, detail].filter(Boolean).join(" "),
-    className:
-      `flex min-w-0 flex-col gap-1 rounded-carte px-3 py-3 text-encre no-underline hover:shadow-carte-douce focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-prune sm:px-5 sm:py-[18px] ${teinte}`,
-  };
-  const contenu = (
-    <>
-      <span className="text-[32px] font-black leading-none tracking-[-.03em] text-prune sm:text-[40px]">{nombre}</span>
-      <span className="text-courant font-bold sm:text-corps">{libelle}</span>
-      {detail && <span className="m-0 text-courant text-encre/72">{detail}</span>}
-    </>
+// A section that is itself a white card (its eyebrow keeps the lighter green).
+function SectionCarte({ id, rang, eyebrow, titre, children }: { id: string; rang: number; eyebrow: string; titre: string; children: ReactNode }) {
+  return (
+    <Card aria-labelledby={id}>
+      <Surtitre rang={rang} onCard>
+        {eyebrow}
+      </Surtitre>
+      <h2 id={id} className={titreSection}>
+        {titre}
+      </h2>
+      {children}
+    </Card>
   );
-  // Un écran déjà refait se rejoint dans la nouvelle interface, sans rechargement.
-  return href.startsWith("/app/") ? (
-    <Link to={href.slice(4)} {...props}>
-      {contenu}
+}
+
+// A key figure: the pastel `StatTile` as a link.
+function Tuile({ to, href, nombre, libelle, detail, rang }: { to?: string; href?: string; nombre: number; libelle: string; detail?: string | null; rang: 1 | 2 | 3 }) {
+  const tuile = (
+    <StatTile
+      rang={rang}
+      valeur={nombre}
+      legende={
+        <>
+          <span className="block font-bold text-encre">{libelle}</span>
+          {detail && <span className="block">{detail}</span>}
+        </>
+      }
+    />
+  );
+  const props = { "aria-label": [nombre, libelle, detail].filter(Boolean).join(" "), className: `block min-w-0 rounded-carte no-underline hover:shadow-carte-douce ${FOCUS}` };
+  return to ? (
+    <Link to={to} {...props}>
+      {tuile}
     </Link>
   ) : (
     <a href={href} {...props}>
-      {contenu}
+      {tuile}
     </a>
   );
 }
 
 const pluriel = (n: number, un: string, plusieurs: string) => (n > 1 ? plusieurs : un);
+
+// ── Maintenant (téléphone) ──────────────────────────────────────────────────
+// The Mobile mockup opens on the event under way, with « Rejoindre ». On a
+// desktop, My Bar already carries it.
+function Maintenant({ evenement }: { evenement: HomeEvent }) {
+  return (
+    <section aria-label="Maintenant" className="md:hidden">
+      <HighlightCard surtitre={`Maintenant · jusqu'à ${clock(eventEnd(evenement).toISOString())}`} valeur={<span className="text-h2">{evenement.title}</span>}>
+        {evenement.video_url && (
+          <a href={evenement.video_url} target="_blank" rel="noreferrer noopener" aria-label={`Rejoindre la visio « ${evenement.title} »`} className={`${rejoindre} mt-3`}>
+            <Icon name="visio" size={16} />
+            Rejoindre
+          </a>
+        )}
+      </HighlightCard>
+    </section>
+  );
+}
 
 // ── 1. Agir ─────────────────────────────────────────────────────────────────
 function Agir({ home, nomDuHub, rang }: { home: Home; nomDuHub: NomDuHub; rang: number }) {
@@ -160,7 +212,9 @@ function Agir({ home, nomDuHub, rang }: { home: Home; nomDuHub: NomDuHub; rang: 
   if (!a) {
     return (
       <Section id="t-agir" rang={rang} eyebrow="Agir" titre="Ce qui t'attend">
-        <p className={`${carte} m-0 text-texte-discret`}>Rien d'urgent. Profite de ta journée.</p>
+        <Card>
+          <p className="m-0 text-texte-discret">Rien d'urgent. Profite de ta journée.</p>
+        </Card>
       </Section>
     );
   }
@@ -172,8 +226,8 @@ function Agir({ home, nomDuHub, rang }: { home: Home; nomDuHub: NomDuHub; rang: 
         <div className="mb-4 grid grid-cols-[repeat(auto-fit,minmax(0,1fr))] gap-2.5 sm:gap-5">
           {a.messages_non_lus > 0 && (
             <Tuile
-              href="/app/messagerie"
-              teinte={TUILES.messages}
+              to="/messagerie"
+              rang={1}
               nombre={a.messages_non_lus}
               libelle={pluriel(a.messages_non_lus, "message non lu", "messages non lus")}
               detail={a.messages_directs > 0 ? `dont ${a.messages_directs} ${pluriel(a.messages_directs, "message direct", "messages directs")}` : null}
@@ -181,26 +235,23 @@ function Agir({ home, nomDuHub, rang }: { home: Home; nomDuHub: NomDuHub; rang: 
           )}
           {a.taches_pour_aujourdhui > 0 && (
             <Tuile
-              href="/app/taches"
-              teinte={TUILES.taches}
+              to="/taches"
+              rang={2}
               nombre={a.taches_pour_aujourdhui}
               libelle={pluriel(a.taches_pour_aujourdhui, "tâche pour aujourd'hui", "tâches pour aujourd'hui")}
               detail={a.taches_en_retard > 0 ? `${a.taches_en_retard} en retard` : null}
             />
           )}
-          {a.mentions_non_lues > 0 && (
-            <Tuile
-              teinte={TUILES.mentions}
-              href={a.mentions_non_lues === 1 && premiereMention ? ouvrirMention(premiereMention.id) : "/app/notifications"}
-              nombre={a.mentions_non_lues}
-              libelle={pluriel(a.mentions_non_lues, "mention", "mentions")}
-              detail={premiereMention?.title ? `dans ${premiereMention.title}` : null}
-            />
-          )}
+          {a.mentions_non_lues > 0 &&
+            (a.mentions_non_lues === 1 && premiereMention ? (
+              <Tuile href={ouvrirMention(premiereMention.id)} rang={3} nombre={1} libelle="mention" detail={premiereMention.title ? `dans ${premiereMention.title}` : null} />
+            ) : (
+              <Tuile to="/notifications" rang={3} nombre={a.mentions_non_lues} libelle="mentions" detail={premiereMention?.title ? `dans ${premiereMention.title}` : null} />
+            ))}
         </div>
       )}
 
-      <div className={`${carte} py-2`}>
+      <Card className="py-2">
         {a.taches_du_jour.length === 0 && a.mentions.length === 0 && <p className="m-0 py-3 text-texte-discret">Rien d'urgent.</p>}
         {a.taches_du_jour.map((t) => (
           <LigneTache key={t.id} tache={t} aujourdhui={home.date} hub={nomDuHub(t.hub_id)} />
@@ -231,11 +282,11 @@ function Agir({ home, nomDuHub, rang }: { home: Home; nomDuHub: NomDuHub; rang: 
         })}
         <p className={`${discret} flex flex-wrap items-center gap-x-1 border-t border-encre/10`}>
           {a.autres_taches > 0 ? `Et ${a.autres_taches} ${pluriel(a.autres_taches, "autre tâche ouverte", "autres tâches ouvertes")} · ` : ""}
-          <Link to="/taches" className="inline-flex min-h-11 items-center font-bold text-prune underline underline-offset-2 hover:text-encre">
+          <TextLink to="/taches" className="inline-flex min-h-11 items-center">
             Mes tâches
-          </Link>
+          </TextLink>
         </p>
-      </div>
+      </Card>
     </Section>
   );
 }
@@ -253,115 +304,246 @@ function LigneTache({ tache, aujourdhui, hub }: { tache: HomeTask; aujourdhui: s
         </p>
         {tache.project && <p className={`${discret} truncate`}>{tache.project}</p>}
       </div>
-      <span
-        className={`flex-none rounded-full px-2 py-0.5 text-[13px] font-bold ${enRetard ? "bg-tag-retard text-ton-succes" : "bg-tuile-pousse text-ton-succes"}`}
-      >
+      <Chip tone={enRetard ? "danger" : "success"} className="flex-none">
         {enRetard && <span className="sr-only">En retard : </span>}
         {etiquette}
-      </span>
+      </Chip>
     </a>
   );
 }
 
 // ── 2. Ta semaine ───────────────────────────────────────────────────────────
-function Semaine({ home, nomDuHub, rang }: { home: Home; nomDuHub: NomDuHub; rang: number }) {
+// « Visio · 45 min » for a video call, else the place (or the project), then
+// « tu es inscrit·e » when registered through the event's form.
+function detailEvenement(e: HomeEvent): string | null {
+  const ou = e.video_url ? ["Visio", e.duration_minutes ? `${e.duration_minutes} min` : null].filter(Boolean).join(" · ") : e.location || e.project;
+  return [ou, e.registered ? "tu es inscrit·e" : null].filter(Boolean).join(" · ") || null;
+}
+
+function Semaine({ home, nomDuHub, rang, now }: { home: Home; nomDuHub: NomDuHub; rang: number; now: Date }) {
   return (
-    <Section id="t-semaine" rang={rang} eyebrow="Ta semaine" titre="Agenda" className={carte} onCard>
-      {(home.semaine ?? []).map((e) => (
-        <a key={e.id} href={ouvrirRecording(e.id)} className={ligne}>
-          <span className="w-16 flex-none text-courant font-black text-encre-douce">
-            {jourCourt(e.starts_at, home.date)}
-            <br />
-            {e.all_day ? "Journée" : heure(e.starts_at)}
-          </span>
-          <div className="min-w-0 flex-1">
-            <p className={`m-0 text-[17px] font-bold ${e.cancelled ? "text-texte-discret line-through" : ""}`}>
-              {e.cancelled ? `Annulé : ${e.title}` : e.title}
-              <HubPill nom={nomDuHub(e.hub_id)} />
-            </p>
-            {(e.location || e.project) && <p className={`${discret} truncate`}>{e.location || e.project}</p>}
-          </div>
-        </a>
-      ))}
-      <Link to="/agenda" className={lienFort}>
+    <SectionCarte id="t-semaine" rang={rang} eyebrow="Ta semaine" titre="Agenda">
+      <ul className="m-0 list-none p-0">
+        {(home.semaine ?? []).map((e) => {
+          const detail = detailEvenement(e);
+          // « Rejoindre » from an hour before the start until the end, today only (the My Bar's rule).
+          const joignable = e.video_url && !e.cancelled && !e.all_day && jourDe(e.starts_at) === home.date && startsSoon(e, now);
+          return (
+            <li key={e.id} className="flex items-center gap-3 border-t border-encre/10 first:border-t-0">
+              <a href={ouvrirRecording(e.id)} className={`${ligneNue} min-w-0 flex-1 hover:bg-canevas`}>
+                <span className="w-16 flex-none text-courant font-black text-encre-douce">
+                  {jourCourt(e.starts_at, home.date)}
+                  <br />
+                  {e.all_day ? "Journée" : heure(e.starts_at)}
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className={`block text-h3-carte font-bold ${e.cancelled ? "text-texte-discret line-through" : ""}`}>
+                    {e.cancelled ? `Annulé : ${e.title}` : e.title}
+                    <HubPill nom={nomDuHub(e.hub_id)} />
+                  </span>
+                  {detail && <span className={`${discret} block truncate`}>{detail}</span>}
+                </span>
+              </a>
+              {joignable && (
+                <a href={e.video_url!} target="_blank" rel="noreferrer noopener" aria-label={`Rejoindre la visio « ${e.title} »`} className={`${rejoindre} flex-none`}>
+                  <Icon name="visio" size={14} />
+                  Rejoindre
+                </a>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+      <TextLink to="/agenda" className={lienFort}>
         Tout l'agenda
-      </Link>
-    </Section>
+      </TextLink>
+    </SectionCarte>
   );
 }
 
 // ── 3. Tes projets ──────────────────────────────────────────────────────────
+function mouvement(m: HomeProjectMove): string {
+  switch (m.kind) {
+    case "messages":
+      return `${m.count} ${pluriel(m.count, "nouveau message", "nouveaux messages")}`;
+    case "todos":
+      return `${m.count} ${pluriel(m.count, "nouvelle tâche ouverte", "nouvelles tâches ouvertes")}`;
+    case "documents":
+      return `${m.count} ${pluriel(m.count, "document modifié", "documents modifiés")}${m.by ? ` par ${m.by}` : ""}`;
+  }
+}
+
 function Projets({ home, nomDuHub, rang }: { home: Home; nomDuHub: NomDuHub; rang: number }) {
   const p = home.projets;
   if (!p) return null;
   return (
-    <Section id="t-projets" rang={rang} eyebrow="Tes projets" titre="Ce qui a bougé" className={carte} onCard>
+    <SectionCarte id="t-projets" rang={rang} eyebrow="Tes projets" titre="Ce qui a bougé">
       {p.a_bouge.length === 0 && <p className={discret}>Rien de neuf cette semaine dans tes projets.</p>}
       {p.a_bouge.map((projet) => (
         <Link key={projet.id} to={`/projets/${projet.id}`} className={ligne}>
-          <span aria-hidden="true" style={{ background: couleurDe(projet.name) }} className="inline-flex h-9 w-9 flex-none items-center justify-center rounded-[10px] text-[13px] font-black text-white">
+          <span aria-hidden="true" style={{ background: couleurDe(projet.name) }} className="inline-flex h-9 w-9 flex-none items-center justify-center rounded-lg text-secondaire font-black text-white">
             {Array.from(projet.name).slice(0, 2).join("").toUpperCase()}
           </span>
-          <div className="min-w-0 flex-1">
-            <p className="m-0 text-[17px] font-bold">
+          <span className="min-w-0 flex-1">
+            <span className="block text-h3-carte font-bold">
               {projet.name}
               <HubPill nom={nomDuHub(projet.hub_id)} />
-            </p>
-            {projet.dernier && <p className={discret}>A bougé {ilYa(projet.dernier)}</p>}
-          </div>
+            </span>
+            {projet.detail.length > 0 ? (
+              <span className={`${discret} block`}>{projet.detail.map(mouvement).join(" · ")}</span>
+            ) : (
+              projet.dernier && <span className={`${discret} block`}>A bougé {ilYa(projet.dernier)}</span>
+            )}
+          </span>
         </Link>
       ))}
-      <Link to="/projets" className={lienFort}>
+      <TextLink to="/projets" className={lienFort}>
         Tous mes projets
-      </Link>
-    </Section>
+      </TextLink>
+    </SectionCarte>
   );
 }
 
 // ── 4. S'informer ───────────────────────────────────────────────────────────
+// « Anaïs », « Anaïs et Pierre », « Anaïs, Pierre et Nadia ».
+const enumeration = (noms: string[]) => (noms.length < 2 ? (noms[0] ?? "") : `${noms.slice(0, -1).join(", ")} et ${noms[noms.length - 1]}`);
+
 function VieDuHub({ home, nomDuHub, rang }: { home: Home; nomDuHub: NomDuHub; rang: number }) {
-  const n = home.hub;
-  if (!n) return null;
+  const v = home.hub;
+  if (!v) return null;
+  const { news, welcome, thanks, playbook } = v;
+  const aCote = welcome || thanks || playbook;
   return (
     <Section id="t-hub" rang={rang} eyebrow="S'informer" titre="La vie du hub">
-      <article className={`${carte} flex max-w-xl flex-col gap-2`}>
-        <h3 className="m-0 text-2xl font-black leading-tight tracking-[-.015em] text-encre-douce">
-          {n.titre}
-          <HubPill nom={nomDuHub(n.hub_id)} />
-        </h3>
-        <p className={discret}>
-          {n.auteur ? `Par ${n.auteur} · ` : ""}
-          {ilYa(n.publie_le)}
-        </p>
-        <Link to={`/news/${n.recording_id}`} aria-label={`Lire la suite : ${n.titre}`} className="inline-flex min-h-11 items-center self-start text-corps font-bold text-prune underline underline-offset-2 hover:text-encre">
-          Lire la suite
-        </Link>
-      </article>
+      <div className={`grid items-start gap-5 ${news && aCote ? "lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]" : ""}`}>
+        {news && (
+          <Card as="article" aria-labelledby="t-hub-nouvelle">
+            <h3 id="t-hub-nouvelle" className="m-0 text-2xl font-black leading-tight tracking-tight text-encre-douce">
+              {news.titre}
+              <HubPill nom={nomDuHub(news.hub_id)} />
+            </h3>
+            <p className={`${discret} mt-2`}>
+              {news.auteur ? `Par ${news.auteur} · ` : ""}
+              {ilYa(news.publie_le)}
+            </p>
+            <TextLink to={`/news/${news.recording_id}`} aria-label={`Lire la suite : ${news.titre}`} className={lienFort}>
+              Lire la suite
+            </TextLink>
+          </Card>
+        )}
+        {aCote && (
+          <div className={news ? "flex flex-col gap-5" : "grid items-start gap-5 lg:grid-cols-3"}>
+            {welcome && (
+              <Card titre="Bienvenue à" niveau={3}>
+                <div className="flex items-center gap-3">
+                  <AvatarStack names={welcome.map((w) => w.name)} />
+                  <p className="m-0 text-courant text-encre">
+                    {enumeration(welcome.map((w) => w.first_name))} {welcome.length > 1 ? "ont rejoint" : "a rejoint"} le hub
+                  </p>
+                </div>
+              </Card>
+            )}
+            {thanks && (
+              <Card titre="Un merci pour toi" niveau={3}>
+                <blockquote className="m-0 text-corps text-encre">« {thanks.note} »</blockquote>
+                {thanks.from && <p className={`${discret} mt-1.5`}>De {thanks.from}</p>}
+                <TextLink to={`/member/missions/${thanks.mission_id}`} className={lienFort}>
+                  Voir la mission
+                </TextLink>
+              </Card>
+            )}
+            {playbook && (
+              <Card titre="Playbook · à lire" niveau={3}>
+                <p className="m-0 text-courant text-encre">
+                  « {playbook.title} »
+                  <HubPill nom={nomDuHub(playbook.hub_id)} />
+                </p>
+                <a href={ouvrirRecording(playbook.recording_id)} aria-label={`Lire la page : ${playbook.title}`} className={`${lienFort} font-bold text-prune underline underline-offset-2 hover:text-encre ${FOCUS}`}>
+                  Lire la page
+                </a>
+              </Card>
+            )}
+          </div>
+        )}
+      </div>
     </Section>
   );
 }
 
 // ── 5. Toi chez Semisto ─────────────────────────────────────────────────────
+function Espace({ to, libelle, valeur }: { to: string; libelle: string; valeur: string }) {
+  return (
+    <Link to={to} className={`flex min-h-11 flex-col justify-center rounded-lg text-encre no-underline hover:bg-canevas ${FOCUS}`}>
+      <span className={discret}>{libelle}</span>
+      <span className="text-h3-carte font-bold">{valeur}</span>
+    </Link>
+  );
+}
+
 function Toi({ home, rang }: { home: Home; rang: number }) {
   const t = home.toi;
   if (!t) return null;
   return (
-    <section aria-labelledby="t-toi" className={carte}>
-      <p className={surtitreCarte}>
-        <span aria-hidden="true">{rang} · </span>
+    <Card aria-labelledby="t-toi">
+      <Surtitre rang={rang} onCard>
         Toi chez Semisto
-      </p>
+      </Surtitre>
       <div className="flex flex-wrap items-center gap-7">
         <h2 id="t-toi" className="m-0 flex-[1_1_200px] text-h2 font-black text-encre">
           Ton espace
         </h2>
-        <Link to="/semos" className="text-encre no-underline">
-          <p className={discret}>Mes Semos</p>
-          <p className="m-0 text-[17px] font-bold">
-            {semos(t.semos_cents)} Semos
-          </p>
-        </Link>
+        {t.next_activity && (
+          <Espace
+            to={`/member/activities/${t.next_activity.id}`}
+            libelle="Prochaine activité"
+            valeur={[t.next_activity.name, t.next_activity.day ? jourEcheance(t.next_activity.day) : null].filter(Boolean).join(" · ")}
+          />
+        )}
+        {t.semos_cents !== null && <Espace to="/semos" libelle="Mes Semos" valeur={`${semos(t.semos_cents)} Semos`} />}
+        {t.marketplace_new !== null && (
+          <Espace to="/marketplace" libelle="Marketplace" valeur={`${t.marketplace_new} ${pluriel(t.marketplace_new, "nouvelle annonce", "nouvelles annonces")}`} />
+        )}
       </div>
-    </section>
+    </Card>
+  );
+}
+
+// ── Pied de page ────────────────────────────────────────────────────────────
+// « Écris-nous » opens the direct conversation with the feedback recipient,
+// the v1 « Feedback » launcher's channel.
+function Retour({ feedback }: { feedback: NonNullable<Home["feedback"]> }) {
+  const navigate = useNavigate();
+  const ouvrir = useOuvrirDirect(feedback.hub_id);
+  const [erreur, setErreur] = useState<string | null>(null);
+  const ecrire = () => {
+    if (ouvrir.isPending) return;
+    setErreur(null);
+    ouvrir.mutate(
+      { personnes: [feedback.user_id] },
+      {
+        onSuccess: (c) => navigate(lienMessagerie("direct", c.id, feedback.hub_id), { state: { focusTitre: true } }),
+        onError: (e) => setErreur(e instanceof ApiError && e.status === 403 ? "Tu ne peux pas écrire d'ici." : "La conversation n'a pas pu s'ouvrir. Réessaie dans un instant."),
+      },
+    );
+  };
+  return (
+    <footer className="text-secondaire text-encre-douce">
+      <p className="m-0">
+        Une idée pour améliorer My Semisto ?{" "}
+        <button
+          type="button"
+          onClick={ecrire}
+          aria-disabled={ouvrir.isPending || undefined}
+          className={`inline-flex min-h-11 items-center font-bold text-prune underline underline-offset-2 hover:text-encre ${FOCUS}`}
+        >
+          {ouvrir.isPending ? "Ouverture…" : "Écris-nous."}
+        </button>
+      </p>
+      {erreur && (
+        <p role="alert" className="m-0 font-bold text-alerte">
+          {erreur}
+        </p>
+      )}
+    </footer>
   );
 }

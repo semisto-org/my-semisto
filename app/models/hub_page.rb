@@ -35,6 +35,25 @@ class HubPage
     { id: hub.id, name: hub.name, news: news, upcoming: upcoming.presence, newcomers: newcomers.presence, admins: admins.presence }
   end
 
+  # The newcomers of one hub as the member directory shows them (shared with
+  # the volunteer home, `Accueil::Personnel#welcome`): nobody for a viewer the
+  # directory refuses, only people who opted in, never the viewer.
+  def self.newcomer_members(user, hub, impersonation: false, today: Date.current, limit: NEWCOMERS)
+    directory = AnnuaireMembres.new(user, impersonation: impersonation)
+    return [] if directory.introuvable? || !directory.autorise?
+
+    joined = "COALESCE(member_enrollments.joined_on, member_enrollments.created_at::date)"
+    AnnuaireMembres.scope
+                   .joins(:member_enrollments)
+                   .where(member_enrollments: { hub_id: hub.id, left_on: nil })
+                   .where("#{joined} >= ?", today - MySemisto::Home::NEWCOMERS_WINDOW)
+                   .where.not(id: directory.member.id)
+                   .group("members.id")
+                   .reorder(Arel.sql("MAX(#{joined}) DESC"), "members.id DESC")
+                   .limit(limit)
+                   .to_a
+  end
+
   private
 
   def member = @member ||= MemberActor.of(user)
@@ -60,21 +79,9 @@ class HubPage
   end
 
   def newcomers
-    directory = AnnuaireMembres.new(user, impersonation: @impersonation)
-    return [] if directory.introuvable? || !directory.autorise?
-
-    joined = "COALESCE(member_enrollments.joined_on, member_enrollments.created_at::date)"
-    AnnuaireMembres.scope
-                   .joins(:member_enrollments)
-                   .where(member_enrollments: { hub_id: hub.id, left_on: nil })
-                   .where("#{joined} >= ?", @today - MySemisto::Home::NEWCOMERS_WINDOW)
-                   .where.not(id: directory.member.id)
-                   .group("members.id")
-                   .reorder(Arel.sql("MAX(#{joined}) DESC"), "members.id DESC")
-                   .limit(NEWCOMERS)
-                   .map do |m|
-                     { id: m.id, name: m.name, role: I18n.t("hub_page.newcomer_role"), commune: my_semisto_commune(m.city) }
-                   end
+    self.class.newcomer_members(user, hub, impersonation: @impersonation, today: @today).map do |m|
+      { id: m.id, name: m.name, role: I18n.t("hub_page.newcomer_role"), commune: my_semisto_commune(m.city) }
+    end
   end
 
   def admins
