@@ -671,7 +671,7 @@ export function PlaybookHistorique() {
               </h2>
               {v.titre && (
                 <p className="m-0 text-sm">
-                  Titre : <del className="bg-tuile-rose text-alerte">{v.titre.avant}</del> <span aria-hidden="true">→</span>
+                  Titre : <del className="bg-tuile-rose text-ton-erreur">{v.titre.avant}</del> <span aria-hidden="true">→</span>
                   <span className="sr-only">devient</span> <ins className="bg-tuile-lavande text-encre no-underline">{v.titre.apres}</ins>
                 </p>
               )}
@@ -679,7 +679,7 @@ export function PlaybookHistorique() {
                 <p className="m-0 whitespace-pre-wrap text-[15px] leading-relaxed text-encre [overflow-wrap:anywhere]">
                   {v.morceaux.map((m, j) =>
                     m.genre === "retire" ? (
-                      <del key={j} className="bg-tuile-rose text-alerte">
+                      <del key={j} className="bg-tuile-rose text-ton-erreur">
                         <span className="sr-only">[retiré : </span>
                         {m.texte}
                         <span className="sr-only">]</span>

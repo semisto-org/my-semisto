@@ -473,7 +473,7 @@ export function Ecusson({ m }: { m: Mission }) {
       {c && c.status !== "pending" && (
         <>
           {c.status === "failed" && c.error && (
-            <p className="m-0 mt-3 rounded-lg bg-tuile-rose px-3 py-2 text-xs text-alerte" data-testid="mission-crest-error">
+            <p className="m-0 mt-3 rounded-lg bg-tuile-rose px-3 py-2 text-xs text-ton-erreur" data-testid="mission-crest-error">
               {c.error}
             </p>
           )}
