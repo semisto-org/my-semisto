@@ -24,7 +24,7 @@ import type { EtatRetour } from "./Experience";
 // annuler la session retenue), le formulaire de la date, et sa suppression tant
 // qu'aucune proposition n'est arrivée.
 
-const petitBouton = `inline-flex min-h-11 items-center justify-center rounded-full border border-loam-900/20 px-4 text-sm font-bold text-loam-900 aria-disabled:opacity-60 ${focus}`;
+const petitBouton = `inline-flex min-h-11 items-center justify-center rounded-full border border-encre/20 px-4 text-sm font-bold text-encre aria-disabled:opacity-60 ${focus}`;
 
 // Les refus du serveur sur une proposition, dans les mots de la v1.
 const REFUS: Record<string, string> = {
@@ -59,11 +59,11 @@ export function ExperienceDate() {
         <AccesReserve />
       ) : absent ? (
         <div role="alert" className={`${carte} p-6`}>
-          <h1 className="m-0 text-xl font-black text-loam-900">Date introuvable</h1>
-          <p className="mb-0 mt-2 text-loam-700">Elle a peut-être été supprimée, ou appartient à un autre hub.</p>
+          <h1 className="m-0 text-xl font-black text-encre">Date introuvable</h1>
+          <p className="mb-0 mt-2 text-encre-douce">Elle a peut-être été supprimée, ou appartient à un autre hub.</p>
         </div>
       ) : page.isPending ? (
-        <p role="status" className="m-0 text-loam-600">
+        <p role="status" className="m-0 text-texte-discret">
           Chargement de la date…
         </p>
       ) : page.isError || !p ? (
@@ -71,13 +71,13 @@ export function ExperienceDate() {
       ) : (
         <>
           <header className="flex flex-col gap-1">
-            <p className="m-0 text-xs font-bold uppercase tracking-[0.13em] text-loam-600">Date Semisto Experience</p>
+            <p className="m-0 text-xs font-bold uppercase tracking-[0.13em] text-texte-discret">Date Semisto Experience</p>
             <h1 ref={titre} tabIndex={-1} className="m-0 text-[clamp(1.9rem,5vw,2.6rem)] font-black leading-tight focus:outline-none" style={{ color: ACCENT }}>
               {majuscule(jourComplet(p.date.date))}
             </h1>
-            <p className="m-0 text-loam-700">{p.date.etat_libelle}</p>
+            <p className="m-0 text-encre-douce">{p.date.etat_libelle}</p>
           </header>
-          <p role="status" className="m-0 font-bold text-loam-800">
+          <p role="status" className="m-0 font-bold text-encre">
             {annonce}
           </p>
           <Propositions page={p} annoncer={setAnnonce} />
@@ -137,29 +137,29 @@ function Propositions({ page: p, annoncer }: { page: PageDate; annoncer: (s: str
   const r = p.session_retenue;
   return (
     <section aria-labelledby="propositions-titre" className="flex max-w-3xl flex-col gap-3">
-      <h2 id="propositions-titre" ref={cible("propositions")} tabIndex={-1} className="m-0 text-xl font-black text-loam-900 focus:outline-none">
+      <h2 id="propositions-titre" ref={cible("propositions")} tabIndex={-1} className="m-0 text-xl font-black text-encre focus:outline-none">
         Propositions
       </h2>
       {p.session && (
-        <p className="m-0 text-loam-700">
+        <p className="m-0 text-encre-douce">
           Session créée :{" "}
-          <Lien url={p.session.url} ref={cible("session")} className={`inline-flex min-h-11 items-center font-bold text-brand-700 underline ${focus}`}>
+          <Lien url={p.session.url} ref={cible("session")} className={`inline-flex min-h-11 items-center font-bold text-prune underline ${focus}`}>
             {p.session.nom}
           </Lien>
         </p>
       )}
       {r?.annulee_le ? (
-        <p className="m-0 font-bold text-brand-800">Session annulée le {jourLong(r.annulee_le)}.</p>
+        <p className="m-0 font-bold text-encre">Session annulée le {jourLong(r.annulee_le)}.</p>
       ) : r?.annulable ? (
         <Remplissage retenue={r} occupe={geste.isPending} annuler={(apres) => agir({ id: r.proposition_id, titre: r.titre }, "cancel", apres)} />
       ) : null}
       {erreur && (
-        <p role="alert" className="m-0 font-bold text-brand-800">
+        <p role="alert" className="m-0 font-bold text-encre">
           {erreur}
         </p>
       )}
       {p.propositions.length === 0 ? (
-        <p className="m-0 rounded-2xl border border-dashed border-loam-900/20 px-4 py-6 text-center text-sm text-loam-600">Aucune proposition sur cette date pour l'instant.</p>
+        <p className="m-0 rounded-2xl border border-dashed border-encre/20 px-4 py-6 text-center text-sm text-texte-discret">Aucune proposition sur cette date pour l'instant.</p>
       ) : (
         <ul className="m-0 flex list-none flex-col gap-3 p-0">
           {p.propositions.map((x) => (
@@ -189,7 +189,7 @@ function Remplissage({
   return (
     <div className={`${carte} flex flex-col gap-3 px-4 py-3`}>
       <div className="flex flex-wrap items-center gap-3">
-        <span className={`text-sm tabular-nums ${r.sous_minimum ? "font-bold text-humus-700" : "text-loam-700"}`}>
+        <span className={`text-sm tabular-nums ${r.sous_minimum ? "font-bold text-ton-attention" : "text-encre-douce"}`}>
           {inscrits === 0 ? "Aucun inscrit" : inscrits === 1 ? "1 inscrit" : `${inscrits} inscrits`} pour un minimum de {r.minimum}
         </span>
         {!confirmer && (
@@ -207,12 +207,12 @@ function Remplissage({
         )}
       </div>
       {confirmer && (
-        <div className="flex flex-col gap-2 rounded-xl border border-brand-600/30 bg-brand-50 p-3">
-          <p ref={question} tabIndex={-1} className="m-0 font-bold text-brand-800 focus:outline-none">
+        <div className="flex flex-col gap-2 rounded-xl border border-brand-600/30 bg-tuile-lavande p-3">
+          <p ref={question} tabIndex={-1} className="m-0 font-bold text-encre focus:outline-none">
             Annuler la session ? {inscrits === 0 ? "Aucune inscription à annuler" : inscrits === 1 ? "L'inscription est annulée" : `Les ${inscrits} inscriptions sont annulées`}, les paiements en ligne remboursés, et chacun est prévenu par email.
           </p>
           <div className="flex flex-wrap gap-2">
-            <button type="button" onClick={() => annuler(() => setConfirmer(false))} aria-disabled={occupe || undefined} className={`${bouton} bg-brand-700 text-white`}>
+            <button type="button" onClick={() => annuler(() => setConfirmer(false))} aria-disabled={occupe || undefined} className={`${bouton} bg-encre text-white`}>
               {occupe ? "Annulation…" : "Annuler la session"}
             </button>
             <button
@@ -247,51 +247,51 @@ function CarteProposition({ x, titreRef, occupe, agir, annoncer }: PropsCarte) {
   const attenuee = x.statut === "declined" || x.statut === "withdrawn";
   const membre = x.adhesion.cle === "member";
   return (
-    <article aria-labelledby={`proposition-${x.id}-titre`} data-testid="proposition" className={`${carte} p-4 sm:p-5 ${attenuee ? "bg-loam-50" : ""}`}>
+    <article aria-labelledby={`proposition-${x.id}-titre`} data-testid="proposition" className={`${carte} p-4 sm:p-5 ${attenuee ? "bg-fond-vide" : ""}`}>
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
-          <h3 id={`proposition-${x.id}-titre`} ref={titreRef} tabIndex={-1} className="m-0 break-words text-lg font-black text-loam-900 focus:outline-none">
+          <h3 id={`proposition-${x.id}-titre`} ref={titreRef} tabIndex={-1} className="m-0 break-words text-lg font-black text-encre focus:outline-none">
             {x.titre}
           </h3>
-          <p className="m-0 mt-0.5 flex flex-wrap items-center gap-2 text-sm text-loam-700">
+          <p className="m-0 mt-0.5 flex flex-wrap items-center gap-2 text-sm text-encre-douce">
             <span>{x.formateur}</span>
             <span
               className={`rounded-full px-2 py-0.5 text-xs font-bold ring-1 ring-inset ${
-                membre ? "bg-success-50 text-success-700 ring-success-100" : "bg-humus-50 text-humus-700 ring-humus-700/20"
+                membre ? "bg-success-50 text-success-700 ring-success-100" : "bg-tuile-ble text-ton-attention ring-humus-700/20"
               }`}
             >
               {x.adhesion.libelle}
             </span>
           </p>
         </div>
-        <span className="rounded-full bg-loam-100 px-2.5 py-0.5 text-xs font-bold text-loam-700">{x.statut_libelle}</span>
+        <span className="rounded-full bg-tuile-lavande px-2.5 py-0.5 text-xs font-bold text-encre-douce">{x.statut_libelle}</span>
       </div>
 
-      <p className="mb-0 mt-3 whitespace-pre-line break-words text-sm text-loam-800">{x.resume}</p>
+      <p className="mb-0 mt-3 whitespace-pre-line break-words text-sm text-encre">{x.resume}</p>
 
       <dl className="m-0 mt-4 grid grid-cols-1 gap-x-6 gap-y-2 text-sm sm:grid-cols-3">
         <div>
-          <dt className="text-loam-600">Groupe</dt>
-          <dd className="m-0 font-bold tabular-nums text-loam-900">
+          <dt className="text-texte-discret">Groupe</dt>
+          <dd className="m-0 font-bold tabular-nums text-encre">
             {x.minimum} à {x.maximum} personnes
           </dd>
           {x.minimum_reglable && <Minimum x={x} annoncer={annoncer} />}
         </div>
         <div>
-          <dt className="text-loam-600">Prix par participant</dt>
-          <dd className="m-0 font-bold tabular-nums text-loam-900">{euros(x.prix_cents)}</dd>
+          <dt className="text-texte-discret">Prix par participant</dt>
+          <dd className="m-0 font-bold tabular-nums text-encre">{euros(x.prix_cents)}</dd>
         </div>
         <div>
-          <dt className="text-loam-600">Frais prévus</dt>
-          <dd className="m-0 font-bold tabular-nums text-loam-900">{euros(x.frais_cents)}</dd>
+          <dt className="text-texte-discret">Frais prévus</dt>
+          <dd className="m-0 font-bold tabular-nums text-encre">{euros(x.frais_cents)}</dd>
         </div>
       </dl>
 
       <details className="mt-3 text-sm">
-        <summary className={`inline-flex min-h-11 cursor-pointer items-center font-bold text-brand-700 ${focus}`}>
+        <summary className={`inline-flex min-h-11 cursor-pointer items-center font-bold text-prune ${focus}`}>
           Voir le détail<span className="sr-only">{`, ${x.titre}`}</span>
         </summary>
-        <div className="mt-2 flex flex-col gap-3 text-loam-800">
+        <div className="mt-2 flex flex-col gap-3 text-encre">
           {x.details.map((d) => (
             <Detail key={d.libelle} terme={d.libelle}>
               <p className="m-0 whitespace-pre-line break-words">{d.texte}</p>
@@ -309,22 +309,22 @@ function CarteProposition({ x, titreRef, occupe, agir, annoncer }: PropsCarte) {
             </Detail>
           )}
           <p className="m-0 break-words">
-            <span className="text-loam-600">Rémunération :</span> {x.remuneration} · {x.facturation_nom}
+            <span className="text-texte-discret">Rémunération :</span> {x.remuneration} · {x.facturation_nom}
             {x.facturation_numero ? ` · ${x.facturation_numero}` : ""}
           </p>
           <p className="m-0 break-words">
-            <span className="text-loam-600">Contact public :</span> {x.contact}
+            <span className="text-texte-discret">Contact public :</span> {x.contact}
             {x.telephone ? ` · ${x.telephone}` : ""}
           </p>
-          <p className="m-0 text-loam-600">{x.convention}</p>
+          <p className="m-0 text-texte-discret">{x.convention}</p>
         </div>
       </details>
 
       {(x.retenable || x.declinable) && (
-        <div className="mt-4 flex flex-col gap-3 border-t border-loam-900/10 pt-4">
+        <div className="mt-4 flex flex-col gap-3 border-t border-encre/10 pt-4">
           {retenir ? (
-            <div className="flex flex-col gap-2 rounded-xl border border-loam-900/15 bg-loam-50 p-3">
-              <p ref={question} tabIndex={-1} className="m-0 font-bold text-loam-900 focus:outline-none">
+            <div className="flex flex-col gap-2 rounded-xl border border-encre/14 bg-fond-vide p-3">
+              <p ref={question} tabIndex={-1} className="m-0 font-bold text-encre focus:outline-none">
                 Retenir cette proposition crée la session et décline les autres propositions de la date. Continuer ?
               </p>
               <div className="flex flex-wrap gap-2">
@@ -333,7 +333,7 @@ function CarteProposition({ x, titreRef, occupe, agir, annoncer }: PropsCarte) {
                   onClick={() => agir(x, "select", () => setRetenir(false))}
                   aria-disabled={occupe || undefined}
                   aria-label={`Retenir « ${x.titre} »`}
-                  className={`${bouton} bg-brand-600 text-white`}
+                  className={`${bouton} bg-encre text-white`}
                 >
                   {occupe ? "Création de la session…" : "Retenir"}
                 </button>
@@ -360,7 +360,7 @@ function CarteProposition({ x, titreRef, occupe, agir, annoncer }: PropsCarte) {
                     window.requestAnimationFrame(() => question.current?.focus());
                   }}
                   aria-label={`Retenir « ${x.titre} »`}
-                  className={`${bouton} bg-brand-600 text-white`}
+                  className={`${bouton} bg-encre text-white`}
                 >
                   Retenir
                 </button>
@@ -387,7 +387,7 @@ function CarteProposition({ x, titreRef, occupe, agir, annoncer }: PropsCarte) {
 function Detail({ terme, children }: { terme: string; children: ReactNode }) {
   return (
     <div>
-      <p className="m-0 text-loam-600">{terme}</p>
+      <p className="m-0 text-texte-discret">{terme}</p>
       {children}
     </div>
   );
@@ -422,7 +422,7 @@ function Minimum({ x, annoncer }: { x: Proposition; annoncer: (s: string) => voi
       }}
     >
       <div className="flex flex-col gap-1">
-        <label htmlFor={id} className="text-xs text-loam-700">
+        <label htmlFor={id} className="text-xs text-encre-douce">
           Minimum fixé par Semisto
         </label>
         <input
@@ -434,14 +434,14 @@ function Minimum({ x, annoncer }: { x: Proposition; annoncer: (s: string) => voi
           onChange={(e) => setValeur(e.target.value)}
           aria-invalid={erreur ? true : undefined}
           aria-describedby={erreur ? `${id}-erreur` : undefined}
-          className={`min-h-11 w-20 rounded-xl border border-loam-900/20 bg-white px-2 text-[15px] ${focus}`}
+          className={`min-h-11 w-20 rounded-xl border border-encre/20 bg-white px-2 text-[15px] ${focus}`}
         />
       </div>
       <button type="submit" aria-disabled={regler.isPending || undefined} aria-label={`Enregistrer le minimum de « ${x.titre} »`} className={petitBouton}>
         Enregistrer
       </button>
       {erreur && (
-        <p id={`${id}-erreur`} role="alert" className="m-0 w-full text-sm font-bold text-brand-800">
+        <p id={`${id}-erreur`} role="alert" className="m-0 w-full text-sm font-bold text-encre">
           {erreur}
         </p>
       )}
@@ -458,7 +458,7 @@ function Reglages({ page: p }: { page: PageDate }) {
   const d = p.date;
   return (
     <section aria-labelledby="date-reglages" className={`${carte} max-w-2xl p-4 sm:p-6`}>
-      <h2 id="date-reglages" className="m-0 mb-4 text-xl font-black text-loam-900">
+      <h2 id="date-reglages" className="m-0 mb-4 text-xl font-black text-encre">
         La date
       </h2>
       <FormulaireDate
@@ -507,13 +507,13 @@ function Suppression({ page: p }: { page: PageDate }) {
   return (
     <section aria-labelledby="date-supprimer" className="flex max-w-2xl flex-col gap-2">
       {confirmer ? (
-        <div className="flex flex-col gap-2 rounded-2xl border border-brand-600/30 bg-brand-50 p-4">
-          <h2 id="date-supprimer" ref={question} tabIndex={-1} className="m-0 text-lg font-black text-brand-800 focus:outline-none">
+        <div className="flex flex-col gap-2 rounded-2xl border border-brand-600/30 bg-tuile-lavande p-4">
+          <h2 id="date-supprimer" ref={question} tabIndex={-1} className="m-0 text-lg font-black text-encre focus:outline-none">
             Supprimer cette date ?
           </h2>
-          <p className="m-0 text-loam-800">La date disparaît du calendrier Semisto Experience. Pour la garder visible sans la proposer, ferme-la plutôt.</p>
+          <p className="m-0 text-encre">La date disparaît du calendrier Semisto Experience. Pour la garder visible sans la proposer, ferme-la plutôt.</p>
           {erreur && (
-            <p role="alert" className="m-0 font-bold text-brand-800">
+            <p role="alert" className="m-0 font-bold text-encre">
               {erreur}
             </p>
           )}
@@ -537,7 +537,7 @@ function Suppression({ page: p }: { page: PageDate }) {
                     ),
                 });
               }}
-              className={`${bouton} bg-brand-700 text-white`}
+              className={`${bouton} bg-encre text-white`}
             >
               {supprimer.isPending ? "Suppression…" : "Supprimer la date"}
             </button>
@@ -565,7 +565,7 @@ function Suppression({ page: p }: { page: PageDate }) {
               setConfirmer(true);
               window.requestAnimationFrame(() => question.current?.focus());
             }}
-            className={`${petitBouton} self-start border-brand-600/40 text-brand-700`}
+            className={`${petitBouton} self-start border-brand-600/40 text-prune`}
           >
             Supprimer la date
           </button>

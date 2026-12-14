@@ -82,16 +82,16 @@ function Convention({ p, publiee }: { p: PageConvention; publiee: (version: numb
         <h2 id="convention-texte" className="sr-only">
           Texte de la convention
         </h2>
-        <p id="convention-en-vigueur" tabIndex={-1} className={`m-0 text-sm focus:outline-none ${p.en_vigueur ? "text-loam-600" : "font-bold text-amber-800"}`}>
+        <p id="convention-en-vigueur" tabIndex={-1} className={`m-0 text-sm focus:outline-none ${p.en_vigueur ? "text-texte-discret" : "font-bold text-amber-800"}`}>
           {p.en_vigueur
             ? `Version ${p.en_vigueur.version} en vigueur depuis le ${jourLong(p.en_vigueur.depuis)}`
             : "Aucune convention publiée : les formateur·rices ne peuvent pas encore proposer."}
         </p>
         <div className="flex flex-col gap-1">
-          <span id="convention-editeur-label" className="text-sm font-bold text-loam-800">
+          <span id="convention-editeur-label" className="text-sm font-bold text-encre">
             Convention
           </span>
-          <div className="rounded-xl border border-loam-900/20 bg-white">
+          <div className="rounded-xl border border-encre/20 bg-white">
             <EditeurRiche
               ref={editeur}
               id="convention-editeur"
@@ -104,16 +104,16 @@ function Convention({ p, publiee }: { p: PageConvention; publiee: (version: numb
               }}
             />
           </div>
-          <p id="convention-aide" className="m-0 text-sm text-loam-600">
+          <p id="convention-aide" className="m-0 text-sm text-texte-discret">
             Titres, listes, gras et liens : mets la convention en forme comme sur papier.
           </p>
         </div>
         {confirmer ? (
-          <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-loam-900/15 bg-loam-50 px-4 py-3">
-            <p ref={question} tabIndex={-1} className="m-0 font-bold text-loam-900 focus:outline-none">
+          <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-encre/14 bg-fond-vide px-4 py-3">
+            <p ref={question} tabIndex={-1} className="m-0 font-bold text-encre focus:outline-none">
               Les prochaines propositions accepteront cette nouvelle version. Publier ?
             </p>
-            <button type="button" onClick={lancer} aria-disabled={publier.isPending || undefined} className={`${bouton} bg-brand-600 text-white`}>
+            <button type="button" onClick={lancer} aria-disabled={publier.isPending || undefined} className={`${bouton} bg-encre text-white`}>
               {publier.isPending ? "Publication…" : "Publier"}
             </button>
             <button
@@ -123,7 +123,7 @@ function Convention({ p, publiee }: { p: PageConvention; publiee: (version: numb
                 setErreur(null);
                 window.requestAnimationFrame(() => declencheur.current?.focus());
               }}
-              className={`inline-flex min-h-11 items-center text-[15px] text-loam-700 underline ${focus}`}
+              className={`inline-flex min-h-11 items-center text-[15px] text-encre-douce underline ${focus}`}
             >
               Annuler
             </button>
@@ -131,7 +131,7 @@ function Convention({ p, publiee }: { p: PageConvention; publiee: (version: numb
           </div>
         ) : (
           <div className="flex flex-wrap items-center gap-3">
-            <button ref={declencheur} type="button" onClick={demander} className={`${bouton} self-start bg-brand-600 text-white`}>
+            <button ref={declencheur} type="button" onClick={demander} className={`${bouton} self-start bg-encre text-white`}>
               Publier une nouvelle version
             </button>
             {erreur && <Refus>{erreur}</Refus>}
@@ -139,16 +139,16 @@ function Convention({ p, publiee }: { p: PageConvention; publiee: (version: numb
         )}
       </section>
       <aside aria-labelledby="convention-versions" className="min-w-0">
-        <h2 id="convention-versions" className="m-0 text-xs font-bold uppercase tracking-[0.13em] text-loam-600">
+        <h2 id="convention-versions" className="m-0 text-xs font-bold uppercase tracking-[0.13em] text-texte-discret">
           Versions
         </h2>
         {p.versions.length === 0 ? (
-          <p className="mb-0 mt-2 text-sm text-loam-600">Aucune version pour l'instant.</p>
+          <p className="mb-0 mt-2 text-sm text-texte-discret">Aucune version pour l'instant.</p>
         ) : (
-          <ul className="m-0 mt-2 flex list-none flex-col gap-1.5 p-0 text-sm text-loam-700">
+          <ul className="m-0 mt-2 flex list-none flex-col gap-1.5 p-0 text-sm text-encre-douce">
             {p.versions.map((v) => (
               <li key={v.version} className="break-words">
-                <span className="font-bold text-loam-900">v{v.version}</span> · {jourLong(v.date)}
+                <span className="font-bold text-encre">v{v.version}</span> · {jourLong(v.date)}
                 {v.par && ` · ${v.par}`}
               </li>
             ))}

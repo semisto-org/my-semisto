@@ -11,7 +11,7 @@ import { useMe } from "../../api/me";
 // d'intro (v1, 2026-10-28). Il dit aussi l'accès réservé, le chargement et
 // l'échec, comme l'accueil « Activités ».
 
-export const focus = "focus-visible:outline-2 focus-visible:outline-brand-600";
+export const focus = "focus-visible:outline-2 focus-visible:outline-prune";
 export const bouton = `inline-flex min-h-11 items-center justify-center rounded-full px-4 text-[15px] font-bold no-underline ${focus}`;
 export const carte = "rounded-[22px] bg-white shadow-[0_1px_2px_rgba(26,26,26,.04),0_8px_24px_rgba(43,40,64,.06)]";
 const ACCENT = "var(--color-pole-academy)";
@@ -65,10 +65,10 @@ export function CadreAcademy<T extends Donnees>({
 
   return (
     <div className="flex min-w-0 max-w-[1280px] flex-col gap-6">
-      <nav aria-label="Fil d'Ariane" className="text-sm text-loam-600">
+      <nav aria-label="Fil d'Ariane" className="text-sm text-texte-discret">
         <ol className="m-0 flex list-none flex-wrap items-center gap-x-2 p-0">
           <li>
-            <Link to="/academy" className={`inline-flex min-h-11 items-center font-bold text-brand-700 underline ${focus}`}>
+            <Link to="/academy" className={`inline-flex min-h-11 items-center font-bold text-prune underline ${focus}`}>
               Academy
             </Link>
           </li>
@@ -87,18 +87,18 @@ export function CadreAcademy<T extends Donnees>({
       </header>
 
       {annonce && (
-        <p role="status" className="m-0 rounded-lg bg-brand-50 px-3 py-2 text-sm font-bold text-brand-800" data-testid="annonce">
+        <p role="status" className="m-0 rounded-lg bg-tuile-lavande px-3 py-2 text-sm font-bold text-encre" data-testid="annonce">
           {annonce}
         </p>
       )}
 
       {refuse ? (
         <div role="alert" className={`${carte} p-6`}>
-          <h2 className="m-0 text-xl font-black text-brand-800">Accès réservé</h2>
-          <p className="mb-0 mt-2 text-loam-700">L'Academy est réservée aux personnes qui en ont l'accès dans ce hub. Demande-le à un·e admin du hub.</p>
+          <h2 className="m-0 text-xl font-black text-encre">Accès réservé</h2>
+          <p className="mb-0 mt-2 text-encre-douce">L'Academy est réservée aux personnes qui en ont l'accès dans ce hub. Demande-le à un·e admin du hub.</p>
         </div>
       ) : requete.isPending ? (
-        <p role="status" className="m-0 text-loam-600">
+        <p role="status" className="m-0 text-texte-discret">
           Chargement…
         </p>
       ) : requete.isError && !donnees ? (
@@ -109,7 +109,7 @@ export function CadreAcademy<T extends Donnees>({
             onClick={() => {
               void requete.refetch().then(() => titre.current?.focus());
             }}
-            className={`${bouton} bg-brand-600 text-white`}
+            className={`${bouton} bg-encre text-white`}
           >
             Réessayer
           </button>
@@ -135,7 +135,7 @@ function Onglets({ onglets, actif, sous, sousActif, rubrique }: { onglets: Ongle
             aria-current={courant ? "page" : undefined}
             className={`inline-flex min-h-11 items-center whitespace-nowrap rounded-full px-3 no-underline ${focus} ${
               petit ? "text-sm" : "text-[15px]"
-            } ${courant ? "bg-encre font-bold text-white" : "text-loam-700 hover:bg-loam-900/5"}`}
+            } ${courant ? "bg-encre font-bold text-white" : "text-encre-douce hover:bg-loam-900/5"}`}
           >
             {o.libelle}
           </Lien>
@@ -149,7 +149,7 @@ function Onglets({ onglets, actif, sous, sousActif, rubrique }: { onglets: Ongle
       </nav>
       {sous && sous.length > 0 && (
         <nav aria-label={rubrique} className="-mx-1 overflow-x-auto px-1">
-          <ul className="m-0 flex list-none gap-1 border-t border-loam-900/10 p-0 pt-1">{ligne(sous, sousActif, true)}</ul>
+          <ul className="m-0 flex list-none gap-1 border-t border-encre/10 p-0 pt-1">{ligne(sous, sousActif, true)}</ul>
         </nav>
       )}
     </div>

@@ -46,7 +46,7 @@ export function Recherche({ onChercher, testId }: { onChercher: (q: string) => v
         window.clearTimeout(minuteur.current);
         minuteur.current = window.setTimeout(() => onChercher(q.trim()), 300);
       }}
-      className="min-h-11 w-full min-w-0 rounded-full border border-loam-900/20 bg-white px-4 text-[15px] text-loam-800 placeholder:text-loam-500 focus:outline-2 focus:outline-brand-600 sm:max-w-xs"
+      className="min-h-11 w-full min-w-0 rounded-full border border-encre/20 bg-white px-4 text-[15px] text-encre placeholder:text-texte-discret focus:outline-2 focus:outline-prune sm:max-w-xs"
     />
   );
 }
@@ -72,7 +72,7 @@ export function BarreFiltres({ children, actifs, garder = [] }: { children: Reac
             setParams(p);
             barre.current?.querySelector<HTMLInputElement>("input[type=search]")?.focus();
           }}
-          className={`inline-flex min-h-11 items-center px-2 text-sm text-loam-700 underline underline-offset-2 hover:text-brand-700 ${focus}`}
+          className={`inline-flex min-h-11 items-center px-2 text-sm text-encre-douce underline underline-offset-2 hover:text-encre ${focus}`}
         >
           Réinitialiser
         </button>

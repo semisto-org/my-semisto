@@ -17,11 +17,11 @@ import { FilSession } from "./Presences";
 // ensuite tel qu'il part, et se relit seul tant qu'il est en file.
 
 const legende = "m-0 p-0 text-[15px] font-extrabold text-encre";
-const aide = "m-0 text-sm text-loam-600";
-const champ = `min-h-11 w-full rounded-xl border border-loam-300 bg-white px-3 text-[15px] text-loam-900 ${focus}`;
+const aide = "m-0 text-sm text-texte-discret";
+const champ = `min-h-11 w-full rounded-xl border border-encre/20 bg-white px-3 text-[15px] text-encre ${focus}`;
 const caseACocher = `mt-0.5 size-5 shrink-0 accent-brand-700 ${focus}`;
 const ligneCase = "flex min-h-11 items-start gap-3 py-1.5";
-const secondaire = `${bouton} border border-loam-900/20 bg-white text-loam-900`;
+const secondaire = `${bouton} border border-encre/20 bg-white text-encre`;
 
 const sansAccents = (t: string) =>
   t
@@ -43,26 +43,26 @@ export function EmailEcrire() {
     <div className="flex max-w-[1280px] flex-col gap-6">
       <FilSession id={id} nom={page.data?.entete.session.nom} parent={{ libelle: "E-mails", vers: `/academy/sessions/${id}/emails` }} page="Écrire aux participant·es" />
       {page.isPending && page.fetchStatus !== "idle" ? (
-        <p role="status" className="m-0 text-loam-500">
+        <p role="status" className="m-0 text-texte-discret">
           Chargement du formulaire…
         </p>
       ) : interdit ? (
-        <p className="m-0 text-loam-700">Tu ne fais que lire cette session : tu ne peux pas y écrire aux participant·es.</p>
+        <p className="m-0 text-encre-douce">Tu ne fais que lire cette session : tu ne peux pas y écrire aux participant·es.</p>
       ) : introuvable || !page.data ? (
         page.isError && !introuvable ? (
           <div role="alert" className="flex flex-wrap items-center gap-3">
             <p className="m-0">Impossible de charger le formulaire.</p>
-            <button type="button" onClick={() => void page.refetch()} className={`${bouton} bg-brand-600 text-white`}>
+            <button type="button" onClick={() => void page.refetch()} className={`${bouton} bg-encre text-white`}>
               Réessayer
             </button>
           </div>
         ) : (
-          <p className="m-0 text-loam-700">Cette session est introuvable, ou tu n'y as pas accès.</p>
+          <p className="m-0 text-encre-douce">Cette session est introuvable, ou tu n'y as pas accès.</p>
         )
       ) : (
         <>
           <EnteteSession entete={page.data.entete} actif="emails" />
-          <p role="status" className={page.isPlaceholderData ? "m-0 text-loam-600" : "sr-only"}>
+          <p role="status" className={page.isPlaceholderData ? "m-0 text-texte-discret" : "sr-only"}>
             {page.isPlaceholderData ? "Chargement de l'e-mail repris…" : ""}
           </p>
           {/* Repartir d'un autre e-mail recharge un formulaire neuf, prérempli. */}
@@ -220,16 +220,16 @@ function Formulaire({ f, sessionId, repartir, viserAuMontage }: { f: FormulaireM
       </p>
 
       {(f.reusable.length > 0 || f.source) && (
-        <div className="flex flex-col gap-3 rounded-2xl border border-loam-200/70 bg-loam-50/60 p-4" data-testid="message-reuse">
+        <div className="flex flex-col gap-3 rounded-2xl border border-encre/10 bg-fond-vide/60 p-4" data-testid="message-reuse">
           {f.source && (
-            <p ref={note} tabIndex={-1} className="m-0 text-[15px] text-loam-800 outline-none" data-testid="message-reused-from">
+            <p ref={note} tabIndex={-1} className="m-0 text-[15px] text-encre outline-none" data-testid="message-reused-from">
               {f.source.reused_from}
             </p>
           )}
           {f.reusable.length > 0 && (
             <div className="flex min-w-0 flex-col gap-1">
               {/* Le libellé du champ est lu par la liste elle-même ; celui-ci se voit. */}
-              <span aria-hidden="true" className="text-sm font-bold text-loam-700">
+              <span aria-hidden="true" className="text-sm font-bold text-encre-douce">
                 Repartir d'un e-mail déjà envoyé
               </span>
               <ListeCherchable
@@ -254,7 +254,7 @@ function Formulaire({ f, sessionId, repartir, viserAuMontage }: { f: FormulaireM
       )}
 
       {erreur && (
-        <p key={erreur.n} id={idErreur} ref={alerte} role="alert" tabIndex={-1} className="m-0 rounded-xl bg-danger-50 px-4 py-3 font-bold text-danger-700 focus:outline-none" data-testid="ecrire-erreur">
+        <p key={erreur.n} id={idErreur} ref={alerte} role="alert" tabIndex={-1} className="m-0 rounded-xl bg-tuile-rose px-4 py-3 font-bold text-ton-erreur focus:outline-none" data-testid="ecrire-erreur">
           {erreur.texte}
         </p>
       )}
@@ -272,12 +272,12 @@ function Formulaire({ f, sessionId, repartir, viserAuMontage }: { f: FormulaireM
           {f.recipients_hint}
         </p>
         {f.candidates.length === 0 ? (
-          <p className="m-0 rounded-xl border border-dashed border-loam-300 px-4 py-4 text-loam-600">Personne n'est inscrit à cette session pour l'instant.</p>
+          <p className="m-0 rounded-xl border border-dashed border-encre/20 px-4 py-4 text-texte-discret">Personne n'est inscrit à cette session pour l'instant.</p>
         ) : (
           <>
             <div className="flex flex-wrap items-end gap-3">
               <label className="flex w-full min-w-0 flex-col gap-1 sm:w-auto sm:flex-1">
-                <span className="text-sm font-bold text-loam-700">Chercher une personne</span>
+                <span className="text-sm font-bold text-encre-douce">Chercher une personne</span>
                 <input type="search" value={cherche} onChange={(e) => setCherche(e.target.value)} className={`${champ} min-w-0`} data-testid="dest-recherche" />
               </label>
               <button type="button" onClick={() => cocherVisibles(true)} className={secondaire}>
@@ -293,7 +293,7 @@ function Formulaire({ f, sessionId, repartir, viserAuMontage }: { f: FormulaireM
             <ul className="m-0 grid list-none gap-x-6 p-0 sm:grid-cols-2">
               {visibles.map((c) => (
                 <li key={c.registration_id}>
-                  <label className={`${ligneCase} ${c.email ? "text-loam-900" : "text-loam-500"}`} data-testid="message-recipient">
+                  <label className={`${ligneCase} ${c.email ? "text-encre" : "text-texte-discret"}`} data-testid="message-recipient">
                     <input
                       ref={c.registration_id === premierJoignable?.registration_id ? premierDestinataire : undefined}
                       type="checkbox"
@@ -304,7 +304,7 @@ function Formulaire({ f, sessionId, repartir, viserAuMontage }: { f: FormulaireM
                     />
                     <span className="min-w-0">
                       <span className="font-semibold">{c.name}</span>
-                      <span className="block text-sm text-loam-600 [overflow-wrap:anywhere]">{c.email ?? "pas d'adresse e-mail"}</span>
+                      <span className="block text-sm text-texte-discret [overflow-wrap:anywhere]">{c.email ?? "pas d'adresse e-mail"}</span>
                     </span>
                   </label>
                 </li>
@@ -320,8 +320,8 @@ function Formulaire({ f, sessionId, repartir, viserAuMontage }: { f: FormulaireM
           <label key={m.value} className={ligneCase}>
             <input type="radio" name={`${ids}-mode`} value={m.value} checked={mode === m.value} onChange={() => setMode(m.value)} className={caseACocher} />
             <span className="min-w-0">
-              <span className="font-semibold text-loam-900">{m.label}</span>
-              <span className="block text-sm text-loam-600">{m.hint}</span>
+              <span className="font-semibold text-encre">{m.label}</span>
+              <span className="block text-sm text-texte-discret">{m.hint}</span>
             </span>
           </label>
         ))}
@@ -333,8 +333,8 @@ function Formulaire({ f, sessionId, repartir, viserAuMontage }: { f: FormulaireM
           <label className={ligneCase}>
             <input type="checkbox" checked={cc} onChange={(e) => setCc(e.target.checked)} className={caseACocher} />
             <span className="min-w-0">
-              <span className="font-semibold text-loam-900">Les animateur·rices de la session</span>
-              <span className="block text-sm text-loam-600 [overflow-wrap:anywhere]">{f.facilitators.map((x) => `${x.name} (${x.email})`).join(", ")}</span>
+              <span className="font-semibold text-encre">Les animateur·rices de la session</span>
+              <span className="block text-sm text-texte-discret [overflow-wrap:anywhere]">{f.facilitators.map((x) => `${x.name} (${x.email})`).join(", ")}</span>
             </span>
           </label>
         ) : (
@@ -362,7 +362,7 @@ function Formulaire({ f, sessionId, repartir, viserAuMontage }: { f: FormulaireM
           <span id={`${ids}-corps-label`} className="text-[15px] font-extrabold text-encre">
             Message
           </span>
-          <div className="rounded-xl border border-loam-300 bg-white" data-testid="message-body">
+          <div className="rounded-xl border border-encre/20 bg-white" data-testid="message-body">
             <EditeurRiche
               ref={editeur}
               id={`${ids}-corps`}
@@ -383,11 +383,11 @@ function Formulaire({ f, sessionId, repartir, viserAuMontage }: { f: FormulaireM
 
       <fieldset className={`${carte} m-0 flex min-w-0 flex-col gap-3 border-0 p-5`} data-testid="message-files" aria-describedby={`${ids}-poids`}>
         <legend className={`${legende} float-left w-full`}>Pièces jointes</legend>
-        <p id={`${ids}-poids`} className={`${aide} ${tropLourd ? "font-bold text-danger-700" : ""}`} aria-live="polite">
+        <p id={`${ids}-poids`} className={`${aide} ${tropLourd ? "font-bold text-ton-erreur" : ""}`} aria-live="polite">
           {poids > 0 ? `${tailleLisible(poids)} sur ${tailleLisible(f.max_bytes)} au plus.` : f.files_hint}
         </p>
         <label className="flex flex-col gap-1">
-          <span className="text-sm font-bold text-loam-700">Ajouter des fichiers de l'ordinateur</span>
+          <span className="text-sm font-bold text-encre-douce">Ajouter des fichiers de l'ordinateur</span>
           <input
             ref={choixFichiers}
             type="file"
@@ -399,7 +399,7 @@ function Formulaire({ f, sessionId, repartir, viserAuMontage }: { f: FormulaireM
               if (choisis.length) setFichiers((l) => [...l, ...choisis]);
               e.target.value = "";
             }}
-            className={`min-h-11 text-[15px] text-loam-700 file:mr-3 file:min-h-11 file:rounded-full file:border file:border-loam-900/20 file:bg-white file:px-4 file:font-bold ${focus}`}
+            className={`min-h-11 text-[15px] text-encre-douce file:mr-3 file:min-h-11 file:rounded-full file:border file:border-loam-900/20 file:bg-white file:px-4 file:font-bold ${focus}`}
             data-testid="message-files-input"
           />
         </label>
@@ -408,7 +408,7 @@ function Formulaire({ f, sessionId, repartir, viserAuMontage }: { f: FormulaireM
             {fichiers.map((x, i) => (
               <li key={`${x.name}-${i}`} className="flex min-h-11 flex-wrap items-center justify-between gap-2">
                 <span className="min-w-0 [overflow-wrap:anywhere]">
-                  {x.name} <span className="text-sm text-loam-600">{tailleLisible(x.size)}</span>
+                  {x.name} <span className="text-sm text-texte-discret">{tailleLisible(x.size)}</span>
                 </span>
                 <button
                   type="button"
@@ -417,7 +417,7 @@ function Formulaire({ f, sessionId, repartir, viserAuMontage }: { f: FormulaireM
                     setAnnonce(`${x.name} retiré.`);
                     choixFichiers.current?.focus();
                   }}
-                  className={`${bouton} px-3 text-brand-700 underline`}
+                  className={`${bouton} px-3 text-prune underline`}
                   aria-label={`Retirer ${x.name}`}
                 >
                   Retirer
@@ -428,14 +428,14 @@ function Formulaire({ f, sessionId, repartir, viserAuMontage }: { f: FormulaireM
         )}
         {(f.source?.files ?? []).length > 0 && (
           <div className="flex flex-col">
-            <p className="m-0 text-sm font-bold text-loam-700">Repris de l'e-mail d'origine</p>
+            <p className="m-0 text-sm font-bold text-encre-douce">Repris de l'e-mail d'origine</p>
             <ul className="m-0 list-none p-0" data-testid="message-carried-files">
               {f.source!.files.map((x) => (
                 <li key={x.id}>
                   <label className={ligneCase}>
                     <input type="checkbox" checked={repris.has(x.id)} onChange={() => setRepris((s) => basculer(s, x.id))} className={caseACocher} />
                     <span className="min-w-0 [overflow-wrap:anywhere]">
-                      {x.name} <span className="text-sm text-loam-600">{x.size_label}</span>
+                      {x.name} <span className="text-sm text-texte-discret">{x.size_label}</span>
                     </span>
                   </label>
                 </li>
@@ -445,14 +445,14 @@ function Formulaire({ f, sessionId, repartir, viserAuMontage }: { f: FormulaireM
         )}
         {f.documents.length > 0 && (
           <div className="flex flex-col">
-            <p className="m-0 text-sm font-bold text-loam-700">Documents de la session</p>
+            <p className="m-0 text-sm font-bold text-encre-douce">Documents de la session</p>
             <ul className="m-0 list-none p-0" data-testid="message-documents">
               {f.documents.map((d) => (
                 <li key={d.id}>
                   <label className={ligneCase}>
                     <input type="checkbox" checked={documents.has(d.id)} onChange={() => setDocuments((s) => basculer(s, d.id))} className={caseACocher} />
                     <span className="min-w-0 [overflow-wrap:anywhere]">
-                      {d.name} <span className="text-sm text-loam-600">{d.size_label}</span>
+                      {d.name} <span className="text-sm text-texte-discret">{d.size_label}</span>
                     </span>
                   </label>
                 </li>
@@ -463,10 +463,10 @@ function Formulaire({ f, sessionId, repartir, viserAuMontage }: { f: FormulaireM
       </fieldset>
 
       <div className="flex flex-wrap items-center gap-3">
-        <button type="submit" aria-disabled={envoi || undefined} className={`${bouton} bg-brand-600 text-white`} data-testid="message-send">
+        <button type="submit" aria-disabled={envoi || undefined} className={`${bouton} bg-encre text-white`} data-testid="message-send">
           {envoi ? "Envoi…" : "Envoyer"}
         </button>
-        <Lien url={f.emails_url} className={`${bouton} text-loam-700`}>
+        <Lien url={f.emails_url} className={`${bouton} text-encre-douce`}>
           Annuler
         </Lien>
       </div>

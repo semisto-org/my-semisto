@@ -88,17 +88,17 @@ export function Lieux() {
           )}
           {d.lieux.length === 0 ? (
             <div className={`${carte} flex flex-col items-start gap-3 p-6`}>
-              <h2 className="m-0 text-xl font-black text-brand-800">Aucun lieu de formation</h2>
-              <p className="m-0 text-loam-700">Ajoute les lieux où se déroulent tes formations pour les réutiliser.</p>
+              <h2 className="m-0 text-xl font-black text-encre">Aucun lieu de formation</h2>
+              <p className="m-0 text-encre-douce">Ajoute les lieux où se déroulent tes formations pour les réutiliser.</p>
               {!ouvert && (
-                <button type="button" onClick={() => setOuvert(true)} className={`${bouton} border border-loam-900/20 text-loam-900`}>
+                <button type="button" onClick={() => setOuvert(true)} className={`${bouton} border border-encre/20 text-encre`}>
                   Ajouter un lieu
                 </button>
               )}
             </div>
           ) : (
             <section aria-labelledby="titre-lieux" className="flex flex-col gap-2">
-              <h2 id="titre-lieux" className="m-0 text-sm font-normal text-loam-600">
+              <h2 id="titre-lieux" className="m-0 text-sm font-normal text-texte-discret">
                 {pluriel(d.lieux.length)}
               </h2>
               <ul className={`${carte} m-0 list-none overflow-hidden p-0`}>
@@ -125,21 +125,21 @@ function Arrivee({ faire }: { faire: () => void }) {
 function Ligne({ lieu: l }: { lieu: LieuAcademy }) {
   const secondaire = [l.adresse, l.description].filter(Boolean).join(" · ");
   return (
-    <li className="flex flex-wrap items-center gap-x-4 gap-y-1 border-b border-loam-900/10 px-5 py-3 last:border-0">
+    <li className="flex flex-wrap items-center gap-x-4 gap-y-1 border-b border-encre/10 px-5 py-3 last:border-0">
       <div className="min-w-0 flex-1 basis-48">
         <Lien
           url={l.url}
           id={`lieu-${l.id}`}
-          className={`inline-flex min-h-11 items-center font-bold text-loam-900 no-underline [overflow-wrap:anywhere] hover:text-brand-700 hover:underline ${focus}`}
+          className={`inline-flex min-h-11 items-center font-bold text-encre no-underline [overflow-wrap:anywhere] hover:text-encre hover:underline ${focus}`}
         >
           {l.nom}
         </Lien>
-        {secondaire && <p className="m-0 text-sm text-loam-600 [overflow-wrap:anywhere]">{secondaire}</p>}
+        {secondaire && <p className="m-0 text-sm text-texte-discret [overflow-wrap:anywhere]">{secondaire}</p>}
       </div>
       {(l.type || l.capacite !== null || l.hebergement) && (
-        <ul aria-label={`Fiche de ${l.nom}`} className="m-0 flex list-none flex-wrap items-center gap-1.5 p-0 text-xs text-loam-700">
-          {l.type && <li className="rounded-full bg-loam-100 px-2 py-0.5">{l.type}</li>}
-          {l.capacite !== null && <li className="rounded-full bg-loam-100 px-2 py-0.5">{`${l.capacite} places`}</li>}
+        <ul aria-label={`Fiche de ${l.nom}`} className="m-0 flex list-none flex-wrap items-center gap-1.5 p-0 text-xs text-encre-douce">
+          {l.type && <li className="rounded-full bg-tuile-lavande px-2 py-0.5">{l.type}</li>}
+          {l.capacite !== null && <li className="rounded-full bg-tuile-lavande px-2 py-0.5">{`${l.capacite} places`}</li>}
           {l.hebergement && <li className="rounded-full bg-feuille-50 px-2 py-0.5 text-feuille-700">hébergement</li>}
         </ul>
       )}
@@ -180,10 +180,10 @@ function NouveauLieu({ onAnnuler, onAjoute }: { onAnnuler: () => void; onAjoute:
     );
   };
 
-  const champ = `min-h-11 w-full rounded-lg border border-loam-400 bg-white px-3 text-[15px] text-loam-900 placeholder:text-loam-500 ${focus}`;
+  const champ = `min-h-11 w-full rounded-lg border border-loam-400 bg-white px-3 text-[15px] text-encre placeholder:text-texte-discret ${focus}`;
   return (
     <section id="nouveau-lieu" aria-labelledby="titre-nouveau-lieu" className={`${carte} p-5`}>
-      <h2 id="titre-nouveau-lieu" className="m-0 text-xl font-black text-brand-800">
+      <h2 id="titre-nouveau-lieu" className="m-0 text-xl font-black text-encre">
         Ajouter un lieu
       </h2>
       <form
@@ -198,7 +198,7 @@ function NouveauLieu({ onAnnuler, onAjoute }: { onAnnuler: () => void; onAjoute:
         className="mt-4 flex flex-col gap-4"
       >
         <div className="grid gap-4 sm:grid-cols-3">
-          <label className="flex min-w-0 flex-col gap-1 text-sm font-bold text-loam-700">
+          <label className="flex min-w-0 flex-col gap-1 text-sm font-bold text-encre-douce">
             Nom
             <input
               ref={champNom}
@@ -212,25 +212,25 @@ function NouveauLieu({ onAnnuler, onAjoute }: { onAnnuler: () => void; onAjoute:
               className={`${champ} font-normal`}
             />
           </label>
-          <label className="flex min-w-0 flex-col gap-1 text-sm font-bold text-loam-700">
+          <label className="flex min-w-0 flex-col gap-1 text-sm font-bold text-encre-douce">
             Adresse
             <input value={adresse} onChange={(e) => setAdresse(e.target.value)} autoComplete="off" className={`${champ} font-normal`} />
           </label>
-          <label className="flex min-w-0 flex-col gap-1 text-sm font-bold text-loam-700">
+          <label className="flex min-w-0 flex-col gap-1 text-sm font-bold text-encre-douce">
             Notes
             <input value={notes} onChange={(e) => setNotes(e.target.value)} autoComplete="off" className={`${champ} font-normal`} />
           </label>
         </div>
         {erreur && (
-          <p id="erreur-lieu" role="alert" className="m-0 text-sm text-danger-700">
+          <p id="erreur-lieu" role="alert" className="m-0 text-sm text-ton-erreur">
             {erreur}
           </p>
         )}
         <div className="flex flex-wrap gap-2">
-          <button type="submit" aria-disabled={ajouter.isPending} className={`${bouton} bg-brand-600 text-white aria-disabled:cursor-wait aria-disabled:opacity-70`}>
+          <button type="submit" aria-disabled={ajouter.isPending} className={`${bouton} bg-encre text-white aria-disabled:cursor-wait aria-disabled:opacity-70`}>
             Ajouter le lieu
           </button>
-          <button type="button" onClick={onAnnuler} className={`${bouton} border border-loam-900/15 bg-white text-loam-700`}>
+          <button type="button" onClick={onAnnuler} className={`${bouton} border border-encre/14 bg-white text-encre-douce`}>
             Annuler
           </button>
         </div>

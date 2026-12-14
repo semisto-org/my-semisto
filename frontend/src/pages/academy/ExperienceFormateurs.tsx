@@ -11,9 +11,9 @@ import { bouton, CadreVolet, carte, focus, messagesErreur, Refus, useFocusApres 
 // en cours, son lien personnel à copier ou à envoyer par email, et un nouveau
 // lien qui coupe l'ancien.
 
-const champ = `min-h-11 w-full rounded-xl border border-loam-900/20 bg-white px-3 text-[15px] text-loam-900 ${focus}`;
-const etiquette = "text-sm font-bold text-loam-800";
-const lienDiscret = `inline-flex min-h-11 items-center text-[15px] text-loam-700 underline ${focus}`;
+const champ = `min-h-11 w-full rounded-xl border border-encre/20 bg-white px-3 text-[15px] text-encre ${focus}`;
+const etiquette = "text-sm font-bold text-encre";
+const lienDiscret = `inline-flex min-h-11 items-center text-[15px] text-encre-douce underline ${focus}`;
 
 export function ExperienceFormateurs() {
   const me = useMe();
@@ -63,10 +63,10 @@ export function ExperienceFormateurs() {
           )}
           {p.formateurs.length === 0 ? (
             <section aria-labelledby="formateurs-vide" className={`${carte} p-6`}>
-              <h2 id="formateurs-vide" className="m-0 text-xl font-black text-loam-900">
+              <h2 id="formateurs-vide" className="m-0 text-xl font-black text-encre">
                 Aucun·e formateur·rice invité·e
               </h2>
-              <p className="mb-3 mt-2 text-loam-700">
+              <p className="mb-3 mt-2 text-encre-douce">
                 Invite un contact de l'annuaire Academy ou une personne nouvelle : son lien personnel lui permettra de proposer une activité.
               </p>
               {!ouvert && (
@@ -133,13 +133,13 @@ function Inviter({ candidats, fermer, invite }: { candidats: { id: number; nom: 
 
   return (
     <section id="formateur-inviter" aria-labelledby="formateur-inviter-titre" className={`${carte} flex flex-col gap-5 p-4 sm:p-6`}>
-      <h2 id="formateur-inviter-titre" ref={titre} tabIndex={-1} className="m-0 text-xl font-black text-loam-900 focus:outline-none">
+      <h2 id="formateur-inviter-titre" ref={titre} tabIndex={-1} className="m-0 text-xl font-black text-encre focus:outline-none">
         Inviter un·e formateur·rice
       </h2>
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         {candidats.length > 0 && (
           <form onSubmit={depuisAnnuaire} aria-labelledby="inviter-annuaire" className="flex min-w-0 flex-col gap-3">
-            <h3 id="inviter-annuaire" className="m-0 text-lg font-bold text-loam-900">
+            <h3 id="inviter-annuaire" className="m-0 text-lg font-bold text-encre">
               Depuis l'annuaire Academy
             </h3>
             <label htmlFor="inviter-contact" className={etiquette}>
@@ -153,7 +153,7 @@ function Inviter({ candidats, fermer, invite }: { candidats: { id: number; nom: 
               ))}
             </select>
             <div className="flex flex-wrap items-center gap-3">
-              <button type="submit" aria-disabled={inviter.isPending || undefined} className={`${bouton} bg-brand-600 text-white`}>
+              <button type="submit" aria-disabled={inviter.isPending || undefined} className={`${bouton} bg-encre text-white`}>
                 Inviter
               </button>
               {echec("annuaire")}
@@ -161,7 +161,7 @@ function Inviter({ candidats, fermer, invite }: { candidats: { id: number; nom: 
           </form>
         )}
         <form onSubmit={personneNouvelle} noValidate aria-labelledby="inviter-nouveau" className="flex min-w-0 flex-col gap-3">
-          <h3 id="inviter-nouveau" className="m-0 text-lg font-bold text-loam-900">
+          <h3 id="inviter-nouveau" className="m-0 text-lg font-bold text-encre">
             Une personne nouvelle
           </h3>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -182,7 +182,7 @@ function Inviter({ candidats, fermer, invite }: { candidats: { id: number; nom: 
                 className={champ}
               />
               {manque === "first_name" && (
-                <p id="inviter-prenom-erreur" className="m-0 text-sm font-bold text-brand-700">
+                <p id="inviter-prenom-erreur" className="m-0 text-sm font-bold text-prune">
                   Prénom : à remplir.
                 </p>
               )}
@@ -212,13 +212,13 @@ function Inviter({ candidats, fermer, invite }: { candidats: { id: number; nom: 
               className={champ}
             />
             {manque === "email" && (
-              <p id="inviter-email-erreur" className="m-0 text-sm font-bold text-brand-700">
+              <p id="inviter-email-erreur" className="m-0 text-sm font-bold text-prune">
                 Email : à remplir.
               </p>
             )}
           </div>
           <div className="flex flex-wrap items-center gap-3">
-            <button type="submit" aria-disabled={inviter.isPending || undefined} className={`${bouton} bg-brand-600 text-white`}>
+            <button type="submit" aria-disabled={inviter.isPending || undefined} className={`${bouton} bg-encre text-white`}>
               Inviter
             </button>
             {echec("nouveau")}
@@ -289,13 +289,13 @@ function Ligne({ f, annoncer, focaliser }: { f: Formateur; annoncer: (s: string)
   return (
     <li className="flex flex-col gap-3 px-4 py-4 sm:px-5">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-        <h2 id={`formateur-${f.id}`} tabIndex={-1} className="m-0 text-lg font-bold text-loam-900 focus:outline-none">
+        <h2 id={`formateur-${f.id}`} tabIndex={-1} className="m-0 text-lg font-bold text-encre focus:outline-none">
           {f.nom}
         </h2>
         <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ring-1 ring-inset ${PASTILLE[f.adhesion.cle]}`}>{f.adhesion.libelle}</span>
-        {f.propositions_libelle && <span className="text-sm text-loam-600">{f.propositions_libelle}</span>}
+        {f.propositions_libelle && <span className="text-sm text-texte-discret">{f.propositions_libelle}</span>}
       </div>
-      <p className="m-0 break-words text-sm text-loam-600">
+      <p className="m-0 break-words text-sm text-texte-discret">
         {f.email ?? "Pas d'email : copie le lien et transmets-le."}
         {f.invitation_envoyee_le && ` · lien envoyé le ${jourLong(f.invitation_envoyee_le)}`}
       </p>
@@ -309,9 +309,9 @@ function Ligne({ f, annoncer, focaliser }: { f: Formateur; annoncer: (s: string)
           readOnly
           value={f.lien}
           onFocus={(e) => e.currentTarget.select()}
-          className={`min-h-11 min-w-0 grow basis-60 rounded-xl border border-loam-200 bg-white px-3 font-mono text-xs ${focus}`}
+          className={`min-h-11 min-w-0 grow basis-60 rounded-xl border border-encre/10 bg-white px-3 font-mono text-xs ${focus}`}
         />
-        <button type="button" onClick={() => void copier()} aria-label={copie === "ok" ? undefined : `Copier le lien de ${f.nom}`} className={`${bouton} border border-loam-900/20 text-loam-900`}>
+        <button type="button" onClick={() => void copier()} aria-label={copie === "ok" ? undefined : `Copier le lien de ${f.nom}`} className={`${bouton} border border-encre/20 text-encre`}>
           {copie === "ok" ? "Lien copié" : "Copier le lien"}
         </button>
         {f.email && (
@@ -320,7 +320,7 @@ function Ligne({ f, annoncer, focaliser }: { f: Formateur; annoncer: (s: string)
             onClick={envoyerLien}
             aria-disabled={envoyer.isPending || undefined}
             aria-label={`Envoyer par email à ${f.nom}`}
-            className={`${bouton} border border-loam-900/20 text-loam-900`}
+            className={`${bouton} border border-encre/20 text-encre`}
           >
             {envoyer.isPending ? "Envoi…" : "Envoyer par email"}
           </button>
@@ -336,19 +336,19 @@ function Ligne({ f, annoncer, focaliser }: { f: Formateur; annoncer: (s: string)
               window.requestAnimationFrame(() => question.current?.focus());
             }}
             aria-label={`Nouveau lien pour ${f.nom}`}
-            className={`${bouton} text-loam-600 hover:bg-loam-900/5`}
+            className={`${bouton} text-texte-discret hover:bg-loam-900/5`}
           >
             Nouveau lien
           </button>
         )}
-        <p role="status" className={copie === "echec" ? "m-0 basis-full text-sm font-semibold text-brand-800" : "sr-only"}>
+        <p role="status" className={copie === "echec" ? "m-0 basis-full text-sm font-semibold text-encre" : "sr-only"}>
           {copie === "ok" ? `Lien de ${f.nom} copié.` : copie === "echec" ? "Le lien n'a pas pu être copié : sélectionne-le dans le champ." : ""}
         </p>
         {erreur?.cle === "envoi" && <Refus>{erreur.message}</Refus>}
       </div>
       {confirmer && (
-        <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-loam-900/15 bg-loam-50 px-4 py-3">
-          <p ref={question} tabIndex={-1} className="m-0 font-bold text-loam-900 focus:outline-none">
+        <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-encre/14 bg-fond-vide px-4 py-3">
+          <p ref={question} tabIndex={-1} className="m-0 font-bold text-encre focus:outline-none">
             L'ancien lien de {f.nom} cessera de fonctionner. Continuer ?
           </p>
           <button type="button" onClick={regenerer} aria-disabled={nouveau.isPending || undefined} className={`${bouton} bg-encre text-white`}>

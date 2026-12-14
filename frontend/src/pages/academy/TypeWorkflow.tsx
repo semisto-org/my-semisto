@@ -35,15 +35,15 @@ import { ACCENT, AccesReserve, Ariane, bouton, carte, ErreurChargement, focus, I
 // ou éteindre un email déjà en place, choisir les rôles. Tout s'enregistre d'un
 // bouton ; le focus revient au geste qui l'a quitté, ou au nouvel élément.
 
-const champ = `min-h-11 w-full rounded-xl border border-loam-900/20 bg-white px-3 text-[15px] text-loam-900 ${focus}`;
-const etiquette = "text-sm font-bold text-loam-800";
-const aide = "m-0 text-sm text-loam-600";
-const petitBouton = `inline-flex min-h-11 min-w-11 items-center justify-center rounded-full border border-loam-900/20 px-3 text-sm font-bold text-loam-900 no-underline aria-disabled:opacity-40 ${focus}`;
+const champ = `min-h-11 w-full rounded-xl border border-encre/20 bg-white px-3 text-[15px] text-encre ${focus}`;
+const etiquette = "text-sm font-bold text-encre";
+const aide = "m-0 text-sm text-texte-discret";
+const petitBouton = `inline-flex min-h-11 min-w-11 items-center justify-center rounded-full border border-encre/20 px-3 text-sm font-bold text-encre no-underline aria-disabled:opacity-40 ${focus}`;
 
 const PUCES: Record<Genre, string> = {
-  task: "bg-loam-100 text-loam-800",
-  email: "bg-brand-50 text-brand-800",
-  event: "bg-humus-50 text-humus-700",
+  task: "bg-tuile-lavande text-encre",
+  email: "bg-tuile-lavande text-encre",
+  event: "bg-tuile-ble text-ton-attention",
 };
 
 const VARIABLE = /\{([a-z_]+)\}/g;
@@ -117,7 +117,7 @@ export function TypeWorkflow() {
       ) : absent ? (
         <Introuvable retour="/academy/types" />
       ) : workflow.isPending ? (
-        <p role="status" className="m-0 text-loam-600">
+        <p role="status" className="m-0 text-texte-discret">
           Chargement du workflow…
         </p>
       ) : workflow.isError || !w ? (
@@ -125,17 +125,17 @@ export function TypeWorkflow() {
       ) : (
         <>
           <header className="flex min-w-0 flex-col gap-1">
-            <p className="m-0 flex items-center gap-2 text-xs font-bold uppercase tracking-[0.13em] text-loam-600">
+            <p className="m-0 flex items-center gap-2 text-xs font-bold uppercase tracking-[0.13em] text-texte-discret">
               <span aria-hidden="true" className="inline-block h-2.5 w-2.5 rounded-full" style={{ background: w.type.couleur }} />
               <span className="break-words">{w.type.nom}</span>
             </p>
             <h1 ref={titre} tabIndex={-1} className="m-0 text-[clamp(1.9rem,5vw,2.6rem)] font-black leading-tight focus:outline-none" style={{ color: ACCENT }}>
               Workflow
             </h1>
-            <p className="m-0 text-loam-700">{total === 0 ? "Aucune étape" : pluriel(total, "étape", "étapes")}</p>
+            <p className="m-0 text-encre-douce">{total === 0 ? "Aucune étape" : pluriel(total, "étape", "étapes")}</p>
           </header>
 
-          <p role="status" className="m-0 font-bold text-loam-800">
+          <p role="status" className="m-0 font-bold text-encre">
             {annonce}
           </p>
 
@@ -196,20 +196,20 @@ function Remplir({ workflow, annoncer, focaliser, pageBlanche }: { workflow: Wor
   };
   return (
     <section aria-labelledby="workflow-vide" className={`${carte} flex max-w-3xl flex-col gap-3 p-4 sm:p-6`}>
-      <h2 id="workflow-vide" className="m-0 text-lg font-black text-loam-900">
+      <h2 id="workflow-vide" className="m-0 text-lg font-black text-encre">
         Pas encore de workflow pour cette activité
       </h2>
-      <p className="m-0 text-loam-700">
+      <p className="m-0 text-encre-douce">
         Pars du déroulé conseillé : définir l'essentiel, publier, infos pratiques aux participant·es et à l'équipe, fin de journée, dépenses, clôture. Tu
         l'ajustes ensuite étape par étape.
       </p>
       {erreur && (
-        <p role="alert" className="m-0 font-bold text-brand-800">
+        <p role="alert" className="m-0 font-bold text-encre">
           {erreur}
         </p>
       )}
       <div className="flex flex-wrap items-end gap-3">
-        <button type="button" onClick={() => lancer(null)} aria-disabled={remplir.isPending || undefined} className={`${bouton} bg-brand-600 text-white aria-disabled:opacity-60`}>
+        <button type="button" onClick={() => lancer(null)} aria-disabled={remplir.isPending || undefined} className={`${bouton} bg-encre text-white aria-disabled:opacity-60`}>
           Partir du workflow conseillé
         </button>
         {workflow.copier_depuis.length > 0 && (
@@ -228,7 +228,7 @@ function Remplir({ workflow, annoncer, focaliser, pageBlanche }: { workflow: Wor
             </button>
           </div>
         )}
-        <button type="button" onClick={pageBlanche} className={`inline-flex min-h-11 items-center text-[15px] font-bold text-loam-700 underline ${focus}`}>
+        <button type="button" onClick={pageBlanche} className={`inline-flex min-h-11 items-center text-[15px] font-bold text-encre-douce underline ${focus}`}>
           Partir d'une page blanche
         </button>
       </div>
@@ -277,12 +277,12 @@ function Phase({ phase, numero, workflow, ouvert, ouvrir, annoncer, focaliser, c
             {numero}
           </span>
           <div className="min-w-0 flex-1">
-            <h2 id={`phase-${phase.cle}-titre`} className="m-0 text-lg font-black text-loam-900">
+            <h2 id={`phase-${phase.cle}-titre`} className="m-0 text-lg font-black text-encre">
               {phase.libelle}
             </h2>
-            <p className="m-0 text-sm text-loam-600">{majuscule(phase.indice)}</p>
+            <p className="m-0 text-sm text-texte-discret">{majuscule(phase.indice)}</p>
           </div>
-          <span className="text-sm text-loam-600">{n === 0 ? "aucune étape" : pluriel(n, "étape", "étapes")}</span>
+          <span className="text-sm text-texte-discret">{n === 0 ? "aucune étape" : pluriel(n, "étape", "étapes")}</span>
         </div>
 
         {phase.cle === "publish" && (
@@ -340,7 +340,7 @@ function Phase({ phase, numero, workflow, ouvert, ouvrir, annoncer, focaliser, c
                     type="button"
                     onClick={() => ouvrir({ phase: phase.cle, apres: e.id })}
                     aria-label={`Insérer une étape ici, après « ${e.titre} »`}
-                    className={`inline-flex min-h-11 items-center gap-1 rounded-full px-3 text-sm font-bold text-loam-600 hover:text-brand-700 ${focus}`}
+                    className={`inline-flex min-h-11 items-center gap-1 rounded-full px-3 text-sm font-bold text-texte-discret hover:text-encre ${focus}`}
                   >
                     <span aria-hidden="true">+</span> Insérer une étape ici
                   </button>
@@ -372,7 +372,7 @@ function Phase({ phase, numero, workflow, ouvert, ouvrir, annoncer, focaliser, c
             type="button"
             onClick={() => ouvrir({ phase: phase.cle })}
             aria-label={`Ajouter une étape à la phase ${phase.libelle}`}
-            className={`${petitBouton} mt-2 w-full border-dashed text-loam-700`}
+            className={`${petitBouton} mt-2 w-full border-dashed text-encre-douce`}
           >
             + Ajouter une étape
           </button>
@@ -395,12 +395,12 @@ type PropsEtape = {
 function Etape({ etape, premier, dernier, occupe, modifier, bouger, cible }: PropsEtape) {
   const inconnues = [...new Set(etape.actions.flatMap((a) => a.variables_inconnues))];
   return (
-    <li data-testid="etape" className="rounded-xl border border-loam-900/10 p-3">
+    <li data-testid="etape" className="rounded-xl border border-encre/10 p-3">
       <div className="flex flex-wrap items-start gap-x-3 gap-y-1">
-        <h3 className="m-0 min-w-0 flex-1 break-words pt-2 text-base font-bold text-loam-900">{etape.titre}</h3>
-        <span className="mt-2 flex-none rounded-full border border-loam-900/10 bg-loam-50 px-2 py-0.5 text-xs font-bold tabular-nums text-loam-800">{etape.moment}</span>
+        <h3 className="m-0 min-w-0 flex-1 break-words pt-2 text-base font-bold text-encre">{etape.titre}</h3>
+        <span className="mt-2 flex-none rounded-full border border-encre/10 bg-fond-vide px-2 py-0.5 text-xs font-bold tabular-nums text-encre">{etape.moment}</span>
       </div>
-      <p className="m-0 text-sm text-loam-600">{majuscule(etape.moment_phrase)}</p>
+      <p className="m-0 text-sm text-texte-discret">{majuscule(etape.moment_phrase)}</p>
       {etape.actions.length > 0 && (
         <ul className="m-0 mt-2 flex list-none flex-wrap gap-1.5 p-0">
           {etape.actions.map((a) => (
@@ -412,7 +412,7 @@ function Etape({ etape, premier, dernier, occupe, modifier, bouger, cible }: Pro
         </ul>
       )}
       {inconnues.length > 0 && (
-        <p className="m-0 mt-2 text-sm font-bold text-brand-800">
+        <p className="m-0 mt-2 text-sm font-bold text-encre">
           Variable inconnue : {inconnues.map((v) => `{${v}}`).join(", ")}. Elle partirait telle quelle dans l'email.
         </p>
       )}
@@ -448,15 +448,15 @@ function Etape({ etape, premier, dernier, occupe, modifier, bouger, cible }: Pro
 function Automatique({ typeId, email, annoncer, cible }: { typeId: number; email: DejaEnPlace; annoncer: (s: string) => void; cible: (cle: string) => (el: HTMLElement | null) => void }) {
   const basculer = useEmailDejaEnPlace(typeId);
   return (
-    <li data-testid={`automatique-${email.cle}`} className={`rounded-xl border border-dashed border-loam-900/25 p-3 ${email.actif ? "" : "bg-loam-50"}`}>
-      <p className="m-0 text-xs font-bold uppercase tracking-[0.08em] text-loam-600">Déjà en place</p>
+    <li data-testid={`automatique-${email.cle}`} className={`rounded-xl border border-dashed border-loam-900/25 p-3 ${email.actif ? "" : "bg-fond-vide"}`}>
+      <p className="m-0 text-xs font-bold uppercase tracking-[0.08em] text-texte-discret">Déjà en place</p>
       <div className="flex flex-wrap items-start gap-x-3 gap-y-1">
-        <p className="m-0 min-w-0 flex-1 font-bold text-loam-900">{email.libelle}</p>
-        <span className="flex-none rounded-full border border-loam-900/10 bg-loam-50 px-2 py-0.5 text-xs font-bold tabular-nums text-loam-800">{email.moment}</span>
+        <p className="m-0 min-w-0 flex-1 font-bold text-encre">{email.libelle}</p>
+        <span className="flex-none rounded-full border border-encre/10 bg-fond-vide px-2 py-0.5 text-xs font-bold tabular-nums text-encre">{email.moment}</span>
       </div>
-      <p className="m-0 mt-1 text-sm text-loam-700">{email.texte}</p>
+      <p className="m-0 mt-1 text-sm text-encre-douce">{email.texte}</p>
       {email.remplace && email.actif && (
-        <p className="m-0 mt-1 text-sm text-humus-700">Se tait dans les sessions dont le workflow est lancé : l'email d'infos pratiques ci-dessus le remplace.</p>
+        <p className="m-0 mt-1 text-sm text-ton-attention">Se tait dans les sessions dont le workflow est lancé : l'email d'infos pratiques ci-dessus le remplace.</p>
       )}
       <button
         ref={cible(`interrupteur-${email.cle}`)}
@@ -476,7 +476,7 @@ function Automatique({ typeId, email, annoncer, cible }: { typeId: number; email
         className={`${petitBouton} mt-2 gap-1.5`}
       >
         <span aria-hidden="true" className={`h-2 w-2 rounded-full ${email.actif ? "bg-success-500" : "bg-loam-300"}`} />
-        <span className={email.actif ? "text-success-700" : "text-loam-700"}>{email.actif ? "Activé" : "Désactivé"}</span>
+        <span className={email.actif ? "text-success-700" : "text-encre-douce"}>{email.actif ? "Activé" : "Désactivé"}</span>
         <span className="sr-only">{`, ${email.libelle}`}</span>
       </button>
     </li>
@@ -642,9 +642,9 @@ function FormulaireEtape({ workflow, etape, phase: phaseDepart, apres, fermer, a
       onSubmit={envoyer}
       noValidate
       aria-label={etape ? `Étape « ${etape.titre} »` : "Nouvelle étape"}
-      className="flex flex-col gap-4 rounded-xl border-2 border-brand-600 bg-white p-3 sm:p-4"
+      className="flex flex-col gap-4 rounded-xl border-2 border-prune bg-white p-3 sm:p-4"
     >
-      <h3 className="m-0 text-xs font-bold uppercase tracking-[0.1em] text-loam-600">{etape ? "Étape" : "Nouvelle étape"}</h3>
+      <h3 className="m-0 text-xs font-bold uppercase tracking-[0.1em] text-texte-discret">{etape ? "Étape" : "Nouvelle étape"}</h3>
       <Champ id={`${prefixe}-titre`} label="Nom de l'étape">
         <input
           ref={champTitre}
@@ -662,7 +662,7 @@ function FormulaireEtape({ workflow, etape, phase: phaseDepart, apres, fermer, a
           className={champ}
         />
         {erreurTitre && (
-          <p id={`${prefixe}-titre-erreur`} className="m-0 text-sm font-bold text-brand-700">
+          <p id={`${prefixe}-titre-erreur`} className="m-0 text-sm font-bold text-prune">
             Le nom de l'étape est obligatoire.
           </p>
         )}
@@ -708,7 +708,7 @@ function FormulaireEtape({ workflow, etape, phase: phaseDepart, apres, fermer, a
       </fieldset>
 
       <section aria-labelledby={`${prefixe}-cree`} className="flex flex-col gap-3">
-        <h4 id={`${prefixe}-cree`} className="m-0 text-xs font-bold uppercase tracking-[0.1em] text-loam-600">
+        <h4 id={`${prefixe}-cree`} className="m-0 text-xs font-bold uppercase tracking-[0.1em] text-texte-discret">
           Ce que l'étape crée
         </h4>
         <div ref={zoneActions} className="flex flex-col gap-3">
@@ -750,7 +750,7 @@ function FormulaireEtape({ workflow, etape, phase: phaseDepart, apres, fermer, a
       </section>
 
       {erreurs.length > 0 && (
-        <div role="alert" className="rounded-xl border border-brand-600/30 bg-brand-50 p-3 text-brand-800">
+        <div role="alert" className="rounded-xl border border-brand-600/30 bg-tuile-lavande p-3 text-encre">
           <p className="m-0 font-bold">L'étape n'est pas enregistrée.</p>
           <ul className="mb-0 mt-1 pl-5">
             {erreurs.map((m) => (
@@ -760,11 +760,11 @@ function FormulaireEtape({ workflow, etape, phase: phaseDepart, apres, fermer, a
         </div>
       )}
 
-      <div className="flex flex-wrap items-center gap-3 border-t border-loam-900/10 pt-3">
-        <button type="submit" aria-disabled={enregistrer.isPending || undefined} className={`${bouton} bg-brand-600 text-white aria-disabled:opacity-60`}>
+      <div className="flex flex-wrap items-center gap-3 border-t border-encre/10 pt-3">
+        <button type="submit" aria-disabled={enregistrer.isPending || undefined} className={`${bouton} bg-encre text-white aria-disabled:opacity-60`}>
           {enregistrer.isPending ? "Enregistrement…" : "Enregistrer"}
         </button>
-        <button type="button" onClick={() => fermer()} className={`inline-flex min-h-11 items-center text-[15px] text-loam-700 underline ${focus}`}>
+        <button type="button" onClick={() => fermer()} className={`inline-flex min-h-11 items-center text-[15px] text-encre-douce underline ${focus}`}>
           Annuler
         </button>
         {etape && !confirmer && (
@@ -774,7 +774,7 @@ function FormulaireEtape({ workflow, etape, phase: phaseDepart, apres, fermer, a
               setConfirmer(true);
               window.requestAnimationFrame(() => titreConfirmation.current?.focus());
             }}
-            className={`${petitBouton} ml-auto border-brand-600/40 text-brand-700`}
+            className={`${petitBouton} ml-auto border-brand-600/40 text-prune`}
           >
             Supprimer l'étape
           </button>
@@ -782,11 +782,11 @@ function FormulaireEtape({ workflow, etape, phase: phaseDepart, apres, fermer, a
       </div>
 
       {etape && confirmer && (
-        <section aria-labelledby={`${prefixe}-confirmer`} className="rounded-xl border border-brand-600/30 bg-brand-50 p-3">
-          <h4 id={`${prefixe}-confirmer`} ref={titreConfirmation} tabIndex={-1} className="m-0 break-words text-base font-black text-brand-800 focus:outline-none">
+        <section aria-labelledby={`${prefixe}-confirmer`} className="rounded-xl border border-brand-600/30 bg-tuile-lavande p-3">
+          <h4 id={`${prefixe}-confirmer`} ref={titreConfirmation} tabIndex={-1} className="m-0 break-words text-base font-black text-encre focus:outline-none">
             Supprimer « {etape.titre} » ?
           </h4>
-          <p className="mb-3 mt-1 text-loam-800">
+          <p className="mb-3 mt-1 text-encre">
             {etape.actions.length === 0
               ? "L'étape n'a rien à créer. Elle disparaît du workflow de l'activité."
               : etape.actions.length === 1
@@ -794,7 +794,7 @@ function FormulaireEtape({ workflow, etape, phase: phaseDepart, apres, fermer, a
                 : `Les ${etape.actions.length} choses qu'elle crée disparaissent avec elle, pour les sessions à venir.`}
           </p>
           <div className="flex flex-wrap gap-2">
-            <button type="button" onClick={supprimerEtape} aria-disabled={supprimer.isPending || undefined} className={`${bouton} bg-brand-700 text-white aria-disabled:opacity-60`}>
+            <button type="button" onClick={supprimerEtape} aria-disabled={supprimer.isPending || undefined} className={`${bouton} bg-encre text-white aria-disabled:opacity-60`}>
               {supprimer.isPending ? "Suppression…" : "Supprimer l'étape"}
             </button>
             <button
@@ -845,7 +845,7 @@ function BlocAction({ action: a, numero, nomGenre, prefixe, workflow, maj, retir
   const inconnues = a.genre === "email" ? [...new Set(variablesCitees(`${a.objet} ${a.message}`).filter((v) => !o.variables.includes(v)))] : [];
   const libelleTitre = a.genre === "task" ? "Tâche à faire" : a.genre === "email" ? "Nom de l'email" : "Titre de l'événement";
   return (
-    <div data-action className="flex flex-col gap-3 rounded-xl border border-loam-900/10 p-3" aria-label={`${nomGenre} ${numero}`} role="group">
+    <div data-action className="flex flex-col gap-3 rounded-xl border border-encre/10 p-3" aria-label={`${nomGenre} ${numero}`} role="group">
       <div className="flex items-center gap-2">
         <span className={`rounded-md px-2 py-0.5 text-sm font-bold ${PUCES[a.genre]}`}>{nomGenre}</span>
         <span className="flex-1" />
@@ -913,7 +913,7 @@ function BlocAction({ action: a, numero, nomGenre, prefixe, workflow, maj, retir
                     type="checkbox"
                     checked={a.destinataires.includes(d.cle)}
                     onChange={(e) => maj({ destinataires: e.target.checked ? [...a.destinataires, d.cle] : a.destinataires.filter((x) => x !== d.cle) })}
-                    className={`h-5 w-5 flex-none accent-brand-600 ${focus}`}
+                    className={`h-5 w-5 flex-none accent-prune ${focus}`}
                   />
                   {d.libelle}
                 </label>
@@ -933,7 +933,7 @@ function BlocAction({ action: a, numero, nomGenre, prefixe, workflow, maj, retir
                 <div
                   role="group"
                   aria-labelledby={`${prefixe}-message-label`}
-                  className="break-words rounded-xl border border-loam-900/10 bg-loam-50/60 px-3 py-2 text-[15px] text-loam-900"
+                  className="break-words rounded-xl border border-encre/10 bg-fond-vide/60 px-3 py-2 text-[15px] text-encre"
                   dangerouslySetInnerHTML={{ __html: assainir(a.message, true) }}
                 />
                 <p className={aide}>
@@ -941,7 +941,7 @@ function BlocAction({ action: a, numero, nomGenre, prefixe, workflow, maj, retir
                 </p>
               </>
             ) : (
-              <div className="rounded-xl border border-loam-900/20 bg-white">
+              <div className="rounded-xl border border-encre/20 bg-white">
                 <EditeurRiche
                   id={`${prefixe}-message`}
                   label="Message"
@@ -958,7 +958,7 @@ function BlocAction({ action: a, numero, nomGenre, prefixe, workflow, maj, retir
               Variables : {o.variables.map((v) => `{${v}}`).join(" ")}
             </p>
           </div>
-          <p aria-live="polite" className="m-0 text-sm font-bold text-brand-800">
+          <p aria-live="polite" className="m-0 text-sm font-bold text-encre">
             {inconnues.length > 0 ? `Variable inconnue : ${inconnues.map((v) => `{${v}}`).join(", ")}. Elle partirait telle quelle dans l'email.` : ""}
           </p>
           <Champ id={`${prefixe}-envoi`} label="Envoi">
@@ -976,7 +976,7 @@ function BlocAction({ action: a, numero, nomGenre, prefixe, workflow, maj, retir
               type="checkbox"
               checked={a.rattrapage}
               onChange={(e) => maj({ rattrapage: e.target.checked })}
-              className={`h-5 w-5 flex-none accent-brand-600 ${focus}`}
+              className={`h-5 w-5 flex-none accent-prune ${focus}`}
             />
             L'envoyer aussi aux inscrit·es arrivé·es après l'envoi
           </label>
@@ -1022,7 +1022,7 @@ function Roles({ workflow, annoncer }: { workflow: WorkflowDuType; annoncer: (s:
   };
   return (
     <section aria-labelledby="roles-titre" className={`${carte} flex max-w-3xl flex-col gap-3 p-4 sm:p-6`}>
-      <h2 id="roles-titre" className="m-0 text-lg font-black text-loam-900">
+      <h2 id="roles-titre" className="m-0 text-lg font-black text-encre">
         Qui fait quoi
       </h2>
       <p className={aide}>
@@ -1044,7 +1044,7 @@ function Roles({ workflow, annoncer }: { workflow: WorkflowDuType; annoncer: (s:
           ))}
         </div>
         {erreur && (
-          <p role="alert" className="m-0 font-bold text-brand-800">
+          <p role="alert" className="m-0 font-bold text-encre">
             {erreur}
           </p>
         )}

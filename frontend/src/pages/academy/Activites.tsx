@@ -13,7 +13,7 @@ import { dernierDuMois, jourEcheance, jourDe, moisAnnee, moisCourt, plageCourte 
 // Les liens mènent à l'écran v2 quand il existe (une session, un type
 // d'activité), sinon à l'écran v1.
 
-const focus = "focus-visible:outline-2 focus-visible:outline-brand-600";
+const focus = "focus-visible:outline-2 focus-visible:outline-prune";
 const bouton = `inline-flex min-h-11 items-center justify-center rounded-full px-4 text-[15px] font-bold no-underline ${focus}`;
 const carte = "rounded-[22px] bg-white shadow-[0_1px_2px_rgba(26,26,26,.04),0_8px_24px_rgba(43,40,64,.06)]";
 const ACCENT = "var(--color-pole-academy)";
@@ -50,10 +50,10 @@ export function Activites() {
 
   return (
     <div className="flex max-w-[1280px] flex-col gap-6">
-      <nav aria-label="Fil d'Ariane" className="text-sm text-loam-600">
+      <nav aria-label="Fil d'Ariane" className="text-sm text-texte-discret">
         <ol className="m-0 flex list-none flex-wrap items-center gap-x-2 p-0">
           <li>
-            <Link to="/academy" className={`inline-flex min-h-11 items-center font-bold text-brand-700 underline ${focus}`}>
+            <Link to="/academy" className={`inline-flex min-h-11 items-center font-bold text-prune underline ${focus}`}>
               Academy
             </Link>
           </li>
@@ -70,7 +70,7 @@ export function Activites() {
         </h1>
         {accueil.data && (
           <div className="flex flex-wrap items-center gap-2">
-            <Lien url={accueil.data.actions.ajouter_type} className={`${bouton} border border-loam-900/20 text-loam-900`}>
+            <Lien url={accueil.data.actions.ajouter_type} className={`${bouton} border border-encre/20 text-encre`}>
               Ajouter un type d'activité
             </Lien>
             <Lien url={accueil.data.actions.ajouter_activite} className={`${bouton} bg-encre text-white`}>
@@ -82,11 +82,11 @@ export function Activites() {
 
       {refuse ? (
         <div role="alert" className={`${carte} p-6`}>
-          <h2 className="m-0 text-xl font-black text-brand-800">Accès réservé</h2>
-          <p className="mb-0 mt-2 text-loam-700">L'Academy est réservée aux personnes qui en ont l'accès dans ce hub. Demande-le à un·e admin du hub.</p>
+          <h2 className="m-0 text-xl font-black text-encre">Accès réservé</h2>
+          <p className="mb-0 mt-2 text-encre-douce">L'Academy est réservée aux personnes qui en ont l'accès dans ce hub. Demande-le à un·e admin du hub.</p>
         </div>
       ) : accueil.isPending ? (
-        <p role="status" className="m-0 text-loam-600">
+        <p role="status" className="m-0 text-texte-discret">
           Chargement de l'Academy…
         </p>
       ) : accueil.isError && !accueil.data ? (
@@ -97,7 +97,7 @@ export function Activites() {
             onClick={() => {
               void accueil.refetch().then(() => titre.current?.focus());
             }}
-            className={`${bouton} bg-brand-600 text-white`}
+            className={`${bouton} bg-encre text-white`}
           >
             Réessayer
           </button>
@@ -125,7 +125,7 @@ function Onglets({ onglets, sous }: { onglets: Onglet[]; sous: Onglet[] }) {
             aria-current={actif ? "page" : undefined}
             className={`inline-flex min-h-11 items-center whitespace-nowrap rounded-full px-3 no-underline ${focus} ${
               petit ? "text-sm" : "text-[15px]"
-            } ${actif ? "bg-encre font-bold text-white" : "text-loam-700 hover:bg-loam-900/5"}`}
+            } ${actif ? "bg-encre font-bold text-white" : "text-encre-douce hover:bg-loam-900/5"}`}
           >
             {o.libelle}
           </Lien>
@@ -138,7 +138,7 @@ function Onglets({ onglets, sous }: { onglets: Onglet[]; sous: Onglet[] }) {
         <ul className="m-0 flex list-none gap-1 p-0">{ligne(onglets, false)}</ul>
       </nav>
       <nav aria-label="Activités" className="-mx-1 overflow-x-auto px-1">
-        <ul className="m-0 flex list-none gap-1 border-t border-loam-900/10 p-0 pt-1">{ligne(sous, true)}</ul>
+        <ul className="m-0 flex list-none gap-1 border-t border-encre/10 p-0 pt-1">{ligne(sous, true)}</ul>
       </nav>
     </div>
   );
@@ -211,17 +211,17 @@ function FriseSaison({ frise, chargement }: { frise: Frise; chargement: boolean 
   return (
     <section aria-labelledby="frise-titre" className={`${carte} p-4 sm:p-5`} aria-busy={chargement || undefined}>
       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-        <h2 id="frise-titre" className="m-0 text-lg font-black text-loam-900">
+        <h2 id="frise-titre" className="m-0 text-lg font-black text-encre">
           {periode(premier, frise.fin)}
         </h2>
         <div className="-ml-3 flex flex-wrap items-center sm:ml-0">
-          <Link to={`/academy?debut=${frise.precedent}`} className={`${bouton} px-3 text-sm text-brand-700`}>
+          <Link to={`/academy?debut=${frise.precedent}`} className={`${bouton} px-3 text-sm text-prune`}>
             <span aria-hidden="true">‹</span>&nbsp;Précédent
           </Link>
-          <Link to="/academy" className={`${bouton} px-3 text-sm text-brand-700`}>
+          <Link to="/academy" className={`${bouton} px-3 text-sm text-prune`}>
             Aujourd'hui
           </Link>
-          <Link to={`/academy?debut=${frise.suivant}`} className={`${bouton} px-3 text-sm text-brand-700`}>
+          <Link to={`/academy?debut=${frise.suivant}`} className={`${bouton} px-3 text-sm text-prune`}>
             Suivant&nbsp;<span aria-hidden="true">›</span>
           </Link>
         </div>
@@ -233,7 +233,7 @@ function FriseSaison({ frise, chargement }: { frise: Frise; chargement: boolean 
             <span />
             <div className="relative h-5" aria-hidden="true">
               {frise.mois.map((m) => (
-                <span key={m} className="absolute bottom-0 border-l border-loam-200 pl-1 font-bold uppercase tracking-wide text-loam-500" style={place(m, dernierDuMois(m))}>
+                <span key={m} className="absolute bottom-0 border-l border-encre/10 pl-1 font-bold uppercase tracking-wide text-texte-discret" style={place(m, dernierDuMois(m))}>
                   {moisCourt(m)}
                 </span>
               ))}
@@ -243,14 +243,14 @@ function FriseSaison({ frise, chargement }: { frise: Frise; chargement: boolean 
           {frise.lignes.length === 0 && (
             <div className={grille}>
               <span />
-              <p className="m-0 rounded-lg bg-loam-50 px-3 py-3 text-sm text-loam-600">Aucune séance sur ces dix mois.</p>
+              <p className="m-0 rounded-lg bg-fond-vide px-3 py-3 text-sm text-texte-discret">Aucune séance sur ces dix mois.</p>
             </div>
           )}
 
           <ul className="m-0 list-none space-y-1.5 p-0">
             {frise.lignes.map((ligne) => (
               <li key={ligne.url + ligne.nom} className={grille} data-testid="frise-ligne">
-                <Lien url={ligne.url} title={ligne.nom} className={`flex min-h-11 items-center truncate font-bold text-loam-800 no-underline hover:underline ${focus}`}>
+                <Lien url={ligne.url} title={ligne.nom} className={`flex min-h-11 items-center truncate font-bold text-encre no-underline hover:underline ${focus}`}>
                   <span className="truncate">{ligne.nom}</span>
                 </Lien>
                 <ul className="relative m-0 h-11 list-none rounded bg-loam-100/70 p-0">
@@ -285,7 +285,7 @@ function FriseSaison({ frise, chargement }: { frise: Frise; chargement: boolean 
           </ul>
 
           <div className={grille} data-testid="frise-conges">
-            <span className="text-loam-500">Congés scolaires</span>
+            <span className="text-texte-discret">Congés scolaires</span>
             <ul className="relative m-0 h-7 list-none rounded bg-loam-100/40 p-0">
               {frise.conges.map((c) => (
                 <li key={c.du} className="absolute inset-y-1 rounded-sm bg-humus-200/80" style={place(c.du, c.au)} title={[c.libelle, plageCourte(c.du, c.au)].filter(Boolean).join(", ")}>
@@ -306,7 +306,7 @@ function FriseSaison({ frise, chargement }: { frise: Frise; chargement: boolean 
         </div>
       </div>
 
-      <p className="mb-0 mt-4 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-loam-600">
+      <p className="mb-0 mt-4 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-texte-discret">
         <span className="inline-flex items-center gap-1.5">
           <span aria-hidden="true" className="h-3 w-4 rounded-sm ring-2 ring-danger-500 ring-offset-1" />
           Séance en conflit{enConflit.length > 0 ? " (détail ci-dessous)" : ""}
@@ -325,14 +325,14 @@ function FriseSaison({ frise, chargement }: { frise: Frise; chargement: boolean 
 
       {enConflit.length > 0 && (
         <div className="mt-3" data-testid="frise-conflits">
-          <h3 className="m-0 text-sm font-bold text-loam-900">Conflits</h3>
-          <ul className="m-0 mt-1 list-none space-y-1 p-0 text-sm text-loam-700">
+          <h3 className="m-0 text-sm font-bold text-encre">Conflits</h3>
+          <ul className="m-0 mt-1 list-none space-y-1 p-0 text-sm text-encre-douce">
             {enConflit.map((s) => (
               <li key={s.id}>
-                <Lien url={s.url} className={`font-bold text-loam-900 underline ${focus}`}>
+                <Lien url={s.url} className={`font-bold text-encre underline ${focus}`}>
                   {s.session}
                 </Lien>
-                , {plageCourte(s.du, s.au)} : <span className="text-danger-700">{s.conflits.join(" · ")}</span>
+                , {plageCourte(s.du, s.au)} : <span className="text-ton-erreur">{s.conflits.join(" · ")}</span>
               </li>
             ))}
           </ul>
@@ -360,14 +360,14 @@ function Bulle({ seance: s, x, y, haut, onMouseEnter, onMouseLeave }: { seance: 
       data-testid="frise-bulle"
       onMouseEnter={onMouseEnter}
       onMouseLeave={onMouseLeave}
-      className="fixed z-[60] rounded-lg bg-white p-3 text-xs text-loam-700 shadow-lg ring-1 ring-loam-200"
+      className="fixed z-[60] rounded-lg bg-white p-3 text-xs text-encre-douce shadow-lg ring-1 ring-encre/10"
       style={{ left: gauche, width: largeur, ...(enDessous ? { top: y + 6 } : { bottom: window.innerHeight - haut + 6 }) }}
     >
       <p className="m-0 flex items-start gap-2">
         <span aria-hidden="true" className="mt-1 h-2.5 w-2.5 flex-none rounded-sm" style={{ background: s.couleur }} />
         <span className="min-w-0">
-          <span className="block font-bold leading-snug text-loam-900">{s.session}</span>
-          {s.type && <span className="block text-loam-500">{s.type}</span>}
+          <span className="block font-bold leading-snug text-encre">{s.session}</span>
+          {s.type && <span className="block text-texte-discret">{s.type}</span>}
         </span>
       </p>
       <dl className="m-0 mt-2 space-y-1">
@@ -382,7 +382,7 @@ function Bulle({ seance: s, x, y, haut, onMouseEnter, onMouseLeave }: { seance: 
         {s.workflow && <Fait terme="Workflow">{resumeWorkflow(s.workflow)}</Fait>}
       </dl>
       {s.conflits.length > 0 && (
-        <ul className="m-0 mt-2 list-none space-y-0.5 border-t border-loam-100 p-0 pt-2 text-danger-700">
+        <ul className="m-0 mt-2 list-none space-y-0.5 border-t border-encre/7 p-0 pt-2 text-ton-erreur">
           {s.conflits.map((c) => (
             <li key={c}>{c}</li>
           ))}
@@ -395,7 +395,7 @@ function Bulle({ seance: s, x, y, haut, onMouseEnter, onMouseLeave }: { seance: 
 function Fait({ terme, children }: { terme: string; children: ReactNode }) {
   return (
     <div className="flex gap-1.5">
-      <dt className="w-24 flex-none text-loam-500">{terme}</dt>
+      <dt className="w-24 flex-none text-texte-discret">{terme}</dt>
       <dd className="m-0 min-w-0">{children}</dd>
     </div>
   );
@@ -421,47 +421,47 @@ function resumeWorkflow(w: EtapeWorkflow) {
 // Les couleurs des états d'un run, reprises de la v1 (`AcademioHelper::WORKFLOW_RUN_BADGES`).
 const PASTILLES_RUN: Record<string, string> = {
   done: "bg-success-50 text-success-700",
-  review: "bg-humus-100 text-humus-800",
-  blocked: "bg-danger-50 text-danger-700",
-  failed: "bg-danger-50 text-danger-700",
-  task_open: "bg-humus-100 text-humus-800",
-  suspended: "bg-loam-100 text-loam-500",
-  skipped: "bg-loam-100 text-loam-500",
-  missed: "bg-loam-100 text-loam-500",
-  task_removed: "bg-loam-100 text-loam-500",
+  review: "bg-tuile-ble text-ton-attention",
+  blocked: "bg-tuile-rose text-ton-erreur",
+  failed: "bg-tuile-rose text-ton-erreur",
+  task_open: "bg-tuile-ble text-ton-attention",
+  suspended: "bg-encre/7 text-encre-douce",
+  skipped: "bg-encre/7 text-encre-douce",
+  missed: "bg-encre/7 text-encre-douce",
+  task_removed: "bg-encre/7 text-encre-douce",
 };
 
 function CetteSemaine({ total, echeances }: { total: number; echeances: EcheanceWorkflow[] }) {
   if (total === 0) return null;
   return (
     <section aria-labelledby="semaine-titre">
-      <h2 id="semaine-titre" className="m-0 mb-1 flex items-baseline gap-2 text-[19px] font-black text-loam-900">
-        Cette semaine <span className="text-sm font-bold text-loam-500">{total}</span>
+      <h2 id="semaine-titre" className="m-0 mb-1 flex items-baseline gap-2 text-[19px] font-black text-encre">
+        Cette semaine <span className="text-sm font-bold text-texte-discret">{total}</span>
       </h2>
-      <p className="m-0 mb-3 text-sm text-loam-600">Ce que les workflows des sessions attendent d'ici sept jours, retards compris.</p>
-      <ul className={`${carte} m-0 list-none divide-y divide-loam-100 overflow-hidden p-0`}>
+      <p className="m-0 mb-3 text-sm text-texte-discret">Ce que les workflows des sessions attendent d'ici sept jours, retards compris.</p>
+      <ul className={`${carte} m-0 list-none divide-y divide-encre/7 overflow-hidden p-0`}>
         {echeances.map((e) => (
           <li key={e.id}>
-            <Lien url={e.url} className={`flex min-h-11 flex-wrap items-baseline gap-x-3 gap-y-1 px-4 py-2.5 text-loam-900 no-underline hover:bg-loam-50 ${focus}`}>
-              <span className={`w-24 flex-none text-xs font-bold tabular-nums ${e.en_retard ? "text-danger-700" : "text-loam-600"}`}>
+            <Lien url={e.url} className={`flex min-h-11 flex-wrap items-baseline gap-x-3 gap-y-1 px-4 py-2.5 text-encre no-underline hover:bg-survol-liste ${focus}`}>
+              <span className={`w-24 flex-none text-xs font-bold tabular-nums ${e.en_retard ? "text-ton-erreur" : "text-texte-discret"}`}>
                 {e.en_retard ? "En retard" : e.echeance ? jourEcheance(e.echeance) : ""}
               </span>
-              <span className="flex-none text-xs text-loam-600">{e.genre_libelle}</span>
+              <span className="flex-none text-xs text-texte-discret">{e.genre_libelle}</span>
               <span className="min-w-0 flex-[1_1_12rem] font-bold [overflow-wrap:anywhere]">
                 {e.titre}
                 {e.statut_libelle && (
-                  <span className={`ml-2 inline-block rounded-full px-2 py-0.5 text-xs font-bold ${PASTILLES_RUN[e.statut] ?? "bg-loam-100 text-loam-700"}`}>
+                  <span className={`ml-2 inline-block rounded-full px-2 py-0.5 text-xs font-bold ${PASTILLES_RUN[e.statut] ?? "bg-encre/7 text-encre-douce"}`}>
                     {e.statut_libelle}
                   </span>
                 )}
               </span>
-              <span className="text-xs text-loam-600 [overflow-wrap:anywhere]">{e.session}</span>
+              <span className="text-xs text-texte-discret [overflow-wrap:anywhere]">{e.session}</span>
             </Lien>
           </li>
         ))}
       </ul>
       {total > echeances.length && (
-        <p className="m-0 mt-2 text-sm text-loam-600">
+        <p className="m-0 mt-2 text-sm text-texte-discret">
           et {pluriel(total - echeances.length, "autre échéance", "autres échéances")}
         </p>
       )}
@@ -477,10 +477,10 @@ function Sessions({ aVenir, passees, ajouter }: { aVenir: SessionAcademy[]; pass
   if (aVenir.length === 0 && passees.length === 0) {
     return (
       <section aria-labelledby="sessions-titre" className={`${carte} p-6`}>
-        <h2 id="sessions-titre" className="m-0 text-xl font-black text-brand-800">
+        <h2 id="sessions-titre" className="m-0 text-xl font-black text-encre">
           Aucune session pour l'instant
         </h2>
-        <p className="mb-4 mt-2 text-loam-700">Organise la première : elle reprendra le gabarit de l'activité (checklist, prix, formateurs).</p>
+        <p className="mb-4 mt-2 text-encre-douce">Organise la première : elle reprendra le gabarit de l'activité (checklist, prix, formateurs).</p>
         <Lien url={ajouter} className={`${bouton} bg-encre text-white`}>
           Ajouter une activité
         </Lien>
@@ -489,13 +489,13 @@ function Sessions({ aVenir, passees, ajouter }: { aVenir: SessionAcademy[]; pass
   }
   return (
     <section aria-labelledby="sessions-titre" className="flex flex-col gap-3">
-      <h2 id="sessions-titre" className="m-0 flex items-baseline gap-2 text-[19px] font-black text-loam-900">
-        Sessions {aVenir.length > 0 && <span className="text-sm font-bold text-loam-500">{aVenir.length}</span>}
+      <h2 id="sessions-titre" className="m-0 flex items-baseline gap-2 text-[19px] font-black text-encre">
+        Sessions {aVenir.length > 0 && <span className="text-sm font-bold text-texte-discret">{aVenir.length}</span>}
       </h2>
       {aVenir.length > 0 && <ListeSessions sessions={aVenir} />}
       {passees.length > 0 && (
         <details className="group" data-testid="sessions-passees">
-          <summary className={`inline-flex min-h-11 cursor-pointer list-none items-center gap-1.5 rounded-lg text-sm font-bold text-loam-600 hover:text-brand-700 [&::-webkit-details-marker]:hidden ${focus}`}>
+          <summary className={`inline-flex min-h-11 cursor-pointer list-none items-center gap-1.5 rounded-lg text-sm font-bold text-texte-discret hover:text-encre [&::-webkit-details-marker]:hidden ${focus}`}>
             <span aria-hidden="true" className="transition group-open:rotate-90">
               ›
             </span>
@@ -513,14 +513,14 @@ function Sessions({ aVenir, passees, ajouter }: { aVenir: SessionAcademy[]; pass
 export function ListeSessions({ sessions }: { sessions: SessionAcademy[] }) {
   return (
     <div className={`${carte} overflow-hidden`}>
-      <div aria-hidden="true" className={`hidden gap-x-4 border-b border-loam-200 bg-loam-50/80 px-4 py-2 text-xs font-bold uppercase tracking-wide text-loam-600 lg:grid ${GRILLE}`}>
+      <div aria-hidden="true" className={`hidden gap-x-4 border-b border-encre/10 bg-loam-50/80 px-4 py-2 text-xs font-bold uppercase tracking-wide text-texte-discret lg:grid ${GRILLE}`}>
         <span>Dates</span>
         <span>Activité</span>
         <span>Inscrits</span>
         <span>Lieu</span>
         <span>Workflow</span>
       </div>
-      <ul className="m-0 list-none divide-y divide-loam-100 p-0">
+      <ul className="m-0 list-none divide-y divide-encre/7 p-0">
         {sessions.map((s) => (
           <li key={s.id}>
             <LigneSession s={s} />
@@ -535,15 +535,15 @@ function LigneSession({ s }: { s: SessionAcademy }) {
   const remplissage = s.capacite ? Math.min(s.inscrits / s.capacite, 1) : null;
   const complet = remplissage !== null && remplissage >= 1;
   return (
-    <Lien url={s.url} data-testid="session" className={`grid min-h-11 grid-cols-1 items-center gap-x-4 gap-y-1.5 px-4 py-3 text-loam-900 no-underline hover:bg-loam-50 ${GRILLE} ${focus}`}>
-      <span className="text-xs font-bold tabular-nums text-loam-600">{plageCourte(s.du, s.au) ?? "date à fixer"}</span>
+    <Lien url={s.url} data-testid="session" className={`grid min-h-11 grid-cols-1 items-center gap-x-4 gap-y-1.5 px-4 py-3 text-encre no-underline hover:bg-survol-liste ${GRILLE} ${focus}`}>
+      <span className="text-xs font-bold tabular-nums text-texte-discret">{plageCourte(s.du, s.au) ?? "date à fixer"}</span>
       <span className="flex min-w-0 items-start gap-2.5">
         <span aria-hidden="true" className="mt-1.5 size-2.5 flex-none rounded-full" style={{ background: s.couleur }} />
         <span className="min-w-0">
           <span className="line-clamp-2 block font-bold [overflow-wrap:anywhere]">{s.nom}</span>
-          <span className="flex flex-wrap items-center gap-1.5 text-xs text-loam-500">
+          <span className="flex flex-wrap items-center gap-1.5 text-xs text-texte-discret">
             {s.type && <span>{s.type.nom}</span>}
-            {s.annulee && <span className="rounded-full bg-danger-50 px-2 py-0.5 font-bold text-danger-700">Annulée</span>}
+            {s.annulee && <span className="rounded-full bg-tuile-rose px-2 py-0.5 font-bold text-ton-erreur">Annulée</span>}
           </span>
         </span>
       </span>
@@ -551,27 +551,27 @@ function LigneSession({ s }: { s: SessionAcademy }) {
         <span className="flex items-baseline gap-1.5">
           {s.capacite ? (
             <>
-              <span className={`font-bold tabular-nums ${complet ? "text-brand-700" : "text-loam-800"}`}>
+              <span className={`font-bold tabular-nums ${complet ? "text-prune" : "text-encre"}`}>
                 {s.inscrits} / {s.capacite}
               </span>
               <span className="sr-only"> inscrits</span>
-              {complet && <span className="text-brand-700">complet</span>}
+              {complet && <span className="text-prune">complet</span>}
             </>
           ) : (
             <>
-              <span className="font-bold tabular-nums text-loam-800">{s.inscrits}</span>
-              <span className="text-loam-500">{s.inscrits > 1 ? "inscrits" : "inscrit"}, illimité</span>
+              <span className="font-bold tabular-nums text-encre">{s.inscrits}</span>
+              <span className="text-texte-discret">{s.inscrits > 1 ? "inscrits" : "inscrit"}, illimité</span>
             </>
           )}
         </span>
         {remplissage !== null && (
-          <span aria-hidden="true" className="mt-1 block h-1 w-full max-w-[7rem] overflow-hidden rounded-full bg-loam-100">
+          <span aria-hidden="true" className="mt-1 block h-1 w-full max-w-[7rem] overflow-hidden rounded-full bg-tuile-lavande">
             <span className="block h-full rounded-full" style={{ width: `${Math.round(remplissage * 100)}%`, background: complet ? ACCENT : s.couleur }} />
           </span>
         )}
       </span>
-      <span className="min-w-0 truncate text-xs text-loam-600">{s.lieu}</span>
-      <span className="min-w-0">{s.workflow ? <EtapeDuWorkflow w={s.workflow} /> : <span className="text-xs text-loam-500">Pas de workflow</span>}</span>
+      <span className="min-w-0 truncate text-xs text-texte-discret">{s.lieu}</span>
+      <span className="min-w-0">{s.workflow ? <EtapeDuWorkflow w={s.workflow} /> : <span className="text-xs text-texte-discret">Pas de workflow</span>}</span>
     </Lien>
   );
 }
@@ -587,24 +587,24 @@ function EtapeDuWorkflow({ w }: { w: EtapeWorkflow }) {
     <span className="block min-w-0 text-xs" data-testid="workflow">
       <span aria-hidden="true" className="flex gap-0.5">
         {PHASES.map((p, i) => (
-          <span key={p} className={`h-1.5 w-6 rounded-full ${i < courante ? "bg-success-500" : i === courante ? "bg-loam-700" : "bg-loam-100"}`} />
+          <span key={p} className={`h-1.5 w-6 rounded-full ${i < courante ? "bg-success-500" : i === courante ? "bg-loam-700" : "bg-tuile-lavande"}`} />
         ))}
       </span>
       <span className="mt-1.5 flex min-w-0 flex-wrap items-baseline gap-x-1.5">
         {w.etat === "a_lancer" ? (
-          <span className="text-loam-500">Workflow à lancer</span>
+          <span className="text-texte-discret">Workflow à lancer</span>
         ) : w.etat === "termine" ? (
           <span className="text-success-700">Workflow terminé</span>
         ) : (
           <>
-            <span className="flex-none font-bold text-loam-800">{w.phase_libelle}</span>
+            <span className="flex-none font-bold text-encre">{w.phase_libelle}</span>
             {w.prochaine && (
-              <span className="min-w-0 text-loam-600 [overflow-wrap:anywhere]">
+              <span className="min-w-0 text-texte-discret [overflow-wrap:anywhere]">
                 {w.prochaine.titre}
                 {w.prochaine.echeance ? `, ${jourEcheance(w.prochaine.echeance)}` : ""}
               </span>
             )}
-            {w.a_traiter > 0 && <span className="flex-none rounded-full bg-danger-50 px-1.5 font-bold text-danger-700">{w.a_traiter} à traiter</span>}
+            {w.a_traiter > 0 && <span className="flex-none rounded-full bg-tuile-rose px-1.5 font-bold text-ton-erreur">{w.a_traiter} à traiter</span>}
           </>
         )}
       </span>

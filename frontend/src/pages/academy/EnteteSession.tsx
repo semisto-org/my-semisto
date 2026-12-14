@@ -8,7 +8,7 @@ import { plage } from "../../lib/dates";
 // parcours, type, nom, dates, lieu, animateur·rices, le bouton du Jour J quand
 // une séance a lieu aujourd'hui, puis les onglets (v2 par le routeur, v1 sinon).
 
-const focus = "focus-visible:outline-2 focus-visible:outline-brand-600";
+const focus = "focus-visible:outline-2 focus-visible:outline-prune";
 const bouton = `inline-flex min-h-11 items-center justify-center rounded-full px-4 text-[15px] font-bold no-underline ${focus}`;
 const pastille = "inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold ring-1 ring-inset";
 
@@ -47,13 +47,13 @@ export function Lien({ url, className, children, ...reste }: { url: string; clas
 }
 
 const PARCOURS: Record<string, string> = {
-  preparing: "bg-loam-100 text-loam-600 ring-loam-200",
-  done: "bg-loam-100 text-loam-500 ring-loam-200",
-  closed: "bg-loam-100 text-loam-500 ring-loam-200",
-  open: "bg-brand-50 text-brand-600 ring-brand-200",
+  preparing: "bg-encre/7 text-encre-douce ring-encre/10",
+  done: "bg-encre/7 text-encre-douce ring-encre/10",
+  closed: "bg-encre/7 text-encre-douce ring-encre/10",
+  open: "bg-tuile-lavande text-encre ring-brand-200",
   confirmed: "bg-success-50 text-success-700 ring-success-100",
-  running: "bg-humus-50 text-humus-600 ring-humus-200",
-  cancelled: "bg-danger-50 text-danger-700 ring-danger-100",
+  running: "bg-tuile-ble text-humus-600 ring-humus-200",
+  cancelled: "bg-tuile-rose text-ton-erreur ring-danger-100",
 };
 
 export type EnteteDeSession = { session: PageSession["session"]; onglets: OngletSession[]; reglages: string | null };
@@ -83,7 +83,7 @@ export function EnteteSession({
               {s.parcours.libelle}
             </span>
             {s.type && (
-              <Lien url={s.type.url} className={`inline-flex min-h-11 items-center gap-1.5 text-xs font-bold uppercase tracking-[0.13em] text-loam-500 no-underline hover:text-brand-700 ${focus}`}>
+              <Lien url={s.type.url} className={`inline-flex min-h-11 items-center gap-1.5 text-xs font-bold uppercase tracking-[0.13em] text-texte-discret no-underline hover:text-encre ${focus}`}>
                 <span aria-hidden="true" className="h-2 w-2 flex-none rounded-full" style={{ background: s.type.couleur ?? "var(--color-pole-academy)" }} />
                 {s.type.nom}
               </Lien>
@@ -92,11 +92,11 @@ export function EnteteSession({
           <h1 ref={titre} tabIndex={-1} className="m-0 break-words text-[clamp(1.75rem,5vw,2.5rem)] font-extrabold leading-tight tracking-tight text-encre outline-none">
             {s.nom}
           </h1>
-          {meta.length > 0 && <p className="m-0 mt-1 text-loam-600">{meta.join(" · ")}</p>}
+          {meta.length > 0 && <p className="m-0 mt-1 text-texte-discret">{meta.join(" · ")}</p>}
         </div>
 
         {jourJ && s.jour_j && (
-          <Lien url={s.jour_j} className={`${bouton} w-full bg-brand-600 text-white sm:w-auto`}>
+          <Lien url={s.jour_j} className={`${bouton} w-full bg-encre text-white sm:w-auto`}>
             C'est aujourd'hui : ouvrir le Jour J
           </Lien>
         )}
@@ -105,7 +105,7 @@ export function EnteteSession({
       </header>
 
       {/* Sous md, les onglets défilent, avec un fondu au bord droit pour le dire ; à partir de md, ils passent à la ligne. */}
-      <nav aria-label="Pages de la session" className="relative -mt-2 border-b border-loam-200">
+      <nav aria-label="Pages de la session" className="relative -mt-2 border-b border-encre/10">
         <span aria-hidden="true" className="pointer-events-none absolute inset-y-0 right-0 z-[1] w-8 bg-gradient-to-l from-[var(--color-canevas)] to-transparent md:hidden" />
         <div className="flex items-end gap-x-5 overflow-x-auto pr-8 [scrollbar-width:none] md:flex-wrap md:overflow-visible md:pr-0">
           {entete.onglets.map((o) => {
@@ -118,17 +118,17 @@ export function EnteteSession({
                 // Le chiffre de l'onglet se lit séparé du libellé : « Tâches (3) », « Bilan, solde 1 250 € ».
                 aria-label={o.solde_cents !== null ? `${o.libelle}, solde ${euros(o.solde_cents)}` : o.compte !== null ? `${o.libelle} (${o.compte})` : undefined}
                 className={`-mb-px inline-flex min-h-11 min-w-11 flex-none items-center justify-center gap-1.5 border-b-2 text-[15px] no-underline ${focus} ${
-                  courant ? "border-brand-600 font-bold text-encre" : "border-transparent text-loam-600 hover:text-brand-700"
+                  courant ? "border-prune font-bold text-encre" : "border-transparent text-texte-discret hover:text-encre"
                 }`}
               >
                 {o.libelle}
                 {o.solde_cents !== null ? (
-                  <span className={`text-sm font-semibold tabular-nums ${o.solde_cents < 0 ? "text-danger-700" : o.solde_cents > 0 ? "text-feuille-600" : "text-loam-400"}`}>
+                  <span className={`text-sm font-semibold tabular-nums ${o.solde_cents < 0 ? "text-ton-erreur" : o.solde_cents > 0 ? "text-feuille-600" : "text-loam-400"}`}>
                     {euros(o.solde_cents)}
                   </span>
                 ) : (
                   o.compte !== null && (
-                    <span className="rounded-full bg-loam-100 px-1.5 text-xs font-semibold tabular-nums text-loam-600">
+                    <span className="rounded-full bg-encre/7 px-1.5 text-xs font-semibold tabular-nums text-encre-douce">
                       {o.compte}
                     </span>
                   )
@@ -142,7 +142,7 @@ export function EnteteSession({
               // Une sous-page des réglages (« Prix ») garde l'onglet marqué, sans se dire la page même.
               aria-current={actif === "reglages" ? "page" : actif.startsWith("reglages/") ? "true" : undefined}
               className={`-mb-px ml-auto inline-flex min-h-11 flex-none items-center border-b-2 text-[15px] no-underline ${focus} ${
-                actif === "reglages" || actif.startsWith("reglages/") ? "border-brand-600 font-bold text-encre" : "border-transparent text-loam-600 hover:text-brand-700"
+                actif === "reglages" || actif.startsWith("reglages/") ? "border-prune font-bold text-encre" : "border-transparent text-texte-discret hover:text-encre"
               }`}
             >
               Réglages

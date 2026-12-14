@@ -8,13 +8,13 @@ import type { Choix, DateEcrite } from "../../api/academyExperience";
 // les classes, le fil d'Ariane, les états d'accès, et le formulaire d'une date
 // (`academio/experience_slots/_form` en v1), partagé par l'ouverture et l'édition.
 
-export const focus = "focus-visible:outline-2 focus-visible:outline-brand-600";
+export const focus = "focus-visible:outline-2 focus-visible:outline-prune";
 export const bouton = `inline-flex min-h-11 items-center justify-center rounded-full px-4 text-[15px] font-bold no-underline aria-disabled:opacity-60 ${focus}`;
 export const carte = "rounded-[22px] bg-white shadow-[0_1px_2px_rgba(26,26,26,.04),0_8px_24px_rgba(43,40,64,.06)]";
 export const ACCENT = "var(--color-pole-academy)";
-const champ = `min-h-11 w-full rounded-xl border border-loam-900/20 bg-white px-3 text-[15px] text-loam-900 ${focus}`;
-const etiquette = "text-sm font-bold text-loam-800";
-const aide = "m-0 text-sm text-loam-600";
+const champ = `min-h-11 w-full rounded-xl border border-encre/20 bg-white px-3 text-[15px] text-encre ${focus}`;
+const etiquette = "text-sm font-bold text-encre";
+const aide = "m-0 text-sm text-texte-discret";
 
 // Un lien de l'API : l'écran v2 par le routeur, l'écran v1 par un rechargement.
 export function Lien({ url, className, children, ...reste }: { url: string; className?: string; children: ReactNode } & Record<string, unknown>) {
@@ -43,7 +43,7 @@ export function Onglets({ onglets, sous, volets, actif }: { onglets: Onglet[]; s
             url={o.url}
             aria-current={courant ? "page" : undefined}
             className={`inline-flex min-h-11 items-center whitespace-nowrap rounded-full px-3 no-underline ${focus} ${petit ? "text-sm" : "text-[15px]"} ${
-              courant ? "bg-encre font-bold text-white" : "text-loam-700 hover:bg-loam-900/5"
+              courant ? "bg-encre font-bold text-white" : "text-encre-douce hover:bg-loam-900/5"
             }`}
           >
             {o.libelle}
@@ -57,7 +57,7 @@ export function Onglets({ onglets, sous, volets, actif }: { onglets: Onglet[]; s
         <ul className="m-0 flex list-none gap-1 p-0">{ligne(onglets, "activities", false)}</ul>
       </nav>
       <nav aria-label="Activités" className="-mx-1 overflow-x-auto px-1">
-        <ul className="m-0 flex list-none gap-1 border-t border-loam-900/10 p-0 pt-1">{ligne(sous, "experience", true)}</ul>
+        <ul className="m-0 flex list-none gap-1 border-t border-encre/10 p-0 pt-1">{ligne(sous, "experience", true)}</ul>
       </nav>
       <nav aria-label="Semisto Experience" className="-mx-1 overflow-x-auto px-1">
         <ul className="m-0 flex list-none flex-wrap gap-x-4 p-0">
@@ -67,7 +67,7 @@ export function Onglets({ onglets, sous, volets, actif }: { onglets: Onglet[]; s
                 url={v.url}
                 aria-current={v.cle === actif ? "page" : undefined}
                 className={`inline-flex min-h-11 min-w-11 items-center justify-center text-sm font-bold ${focus} ${
-                  v.cle === actif ? "text-brand-700 underline decoration-2 underline-offset-[6px]" : "text-loam-600 no-underline hover:text-brand-700"
+                  v.cle === actif ? "text-prune underline decoration-2 underline-offset-[6px]" : "text-texte-discret no-underline hover:text-encre"
                 }`}
               >
                 {v.libelle}
@@ -82,13 +82,13 @@ export function Onglets({ onglets, sous, volets, actif }: { onglets: Onglet[]; s
 
 export function Ariane({ miettes }: { miettes: { libelle: string; vers?: string }[] }) {
   return (
-    <nav aria-label="Fil d'Ariane" className="text-sm text-loam-600">
+    <nav aria-label="Fil d'Ariane" className="text-sm text-texte-discret">
       <ol className="m-0 flex list-none flex-wrap items-center gap-x-2 p-0">
         {miettes.map((m, i) => (
           <li key={m.libelle} className="flex min-w-0 items-center gap-x-2">
             {i > 0 && <span aria-hidden="true">›</span>}
             {m.vers ? (
-              <Link to={m.vers} className={`inline-flex min-h-11 items-center font-bold text-brand-700 underline ${focus}`}>
+              <Link to={m.vers} className={`inline-flex min-h-11 items-center font-bold text-prune underline ${focus}`}>
                 {m.libelle}
               </Link>
             ) : (
@@ -106,8 +106,8 @@ export function Ariane({ miettes }: { miettes: { libelle: string; vers?: string 
 export function AccesReserve() {
   return (
     <div role="alert" className={`${carte} p-6`}>
-      <h2 className="m-0 text-xl font-black text-brand-800">Accès réservé</h2>
-      <p className="mb-0 mt-2 text-loam-700">L'Academy est réservée aux personnes qui en ont l'accès dans ce hub. Demande-le à un·e admin du hub.</p>
+      <h2 className="m-0 text-xl font-black text-encre">Accès réservé</h2>
+      <p className="mb-0 mt-2 text-encre-douce">L'Academy est réservée aux personnes qui en ont l'accès dans ce hub. Demande-le à un·e admin du hub.</p>
     </div>
   );
 }
@@ -116,7 +116,7 @@ export function ErreurChargement({ quoi, reessayer }: { quoi: string; reessayer:
   return (
     <div role="alert" className="flex flex-wrap items-center gap-3">
       <p className="m-0">Impossible de charger {quoi}.</p>
-      <button type="button" onClick={reessayer} className={`${bouton} bg-brand-600 text-white`}>
+      <button type="button" onClick={reessayer} className={`${bouton} bg-encre text-white`}>
         Réessayer
       </button>
     </div>
@@ -224,7 +224,7 @@ export function FormulaireDate({ depart, types, lieux, fermable, libelle, enregi
           className={champ}
         />
         {manque === cle && (
-          <p id={`${id}-erreur`} className="m-0 text-sm font-bold text-brand-700">
+          <p id={`${id}-erreur`} className="m-0 text-sm font-bold text-prune">
             {label} : à remplir.
           </p>
         )}
@@ -301,14 +301,14 @@ export function FormulaireDate({ depart, types, lieux, fermable, libelle, enregi
       </Champ>
       {fermable && (
         <div className="flex flex-col gap-0.5">
-          <label htmlFor={`${prefixe}-fermee`} className="inline-flex min-h-11 cursor-pointer items-center gap-3 text-[15px] text-loam-900">
+          <label htmlFor={`${prefixe}-fermee`} className="inline-flex min-h-11 cursor-pointer items-center gap-3 text-[15px] text-encre">
             <input
               id={`${prefixe}-fermee`}
               type="checkbox"
               checked={v.fermee}
               onChange={(e) => maj({ fermee: e.target.checked })}
               aria-describedby={`${prefixe}-fermee-aide`}
-              className={`h-5 w-5 flex-none accent-brand-600 ${focus}`}
+              className={`h-5 w-5 flex-none accent-prune ${focus}`}
             />
             Fermer cette date
           </label>
@@ -318,7 +318,7 @@ export function FormulaireDate({ depart, types, lieux, fermable, libelle, enregi
         </div>
       )}
       {erreurs.length > 0 && (
-        <div role="alert" className="rounded-xl border border-brand-600/30 bg-brand-50 p-3 text-brand-800">
+        <div role="alert" className="rounded-xl border border-brand-600/30 bg-tuile-lavande p-3 text-encre">
           <p className="m-0 font-bold">La date n'est pas enregistrée.</p>
           <ul className="mb-0 mt-1 pl-5">
             {erreurs.map((m) => (
@@ -328,7 +328,7 @@ export function FormulaireDate({ depart, types, lieux, fermable, libelle, enregi
         </div>
       )}
       <div className="flex flex-wrap items-center gap-3">
-        <button type="submit" aria-disabled={enCours || undefined} className={`${bouton} bg-brand-600 text-white`}>
+        <button type="submit" aria-disabled={enCours || undefined} className={`${bouton} bg-encre text-white`}>
           {enCours ? "Enregistrement…" : enregistrer}
         </button>
         {secondaire}
@@ -340,7 +340,7 @@ export function FormulaireDate({ depart, types, lieux, fermable, libelle, enregi
 // Un refus du serveur, à côté du geste qui l'a provoqué.
 export function Refus({ id, children }: { id?: string; children: ReactNode }) {
   return (
-    <p id={id} role="alert" className="m-0 basis-full font-bold text-brand-800">
+    <p id={id} role="alert" className="m-0 basis-full font-bold text-encre">
       {children}
     </p>
   );
@@ -389,13 +389,13 @@ export function CadreVolet({ titre, miette, parent, actif, quoi, lentille, reque
       {p && !refuse && sousTitre}
       {/* Vide, la ligne ne prend pas de place mais reste dans l'arbre : un lecteur
           d'écran n'annonce un role=status que s'il y était avant son texte. */}
-      <p role="status" className="m-0 font-bold text-loam-800 empty:sr-only">
+      <p role="status" className="m-0 font-bold text-encre empty:sr-only">
         {annonce}
       </p>
       {refuse ? (
         <AccesReserve />
       ) : requete.isPending ? (
-        <p role="status" className="m-0 text-loam-600">
+        <p role="status" className="m-0 text-texte-discret">
           Chargement {quoi}…
         </p>
       ) : requete.isError && !p ? (

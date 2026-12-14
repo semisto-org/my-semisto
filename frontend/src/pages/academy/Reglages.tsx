@@ -14,16 +14,16 @@ import { FilSession } from "./Presences";
 // à son bouton, jamais au changement d'un champ. Le prix et ses autres tarifs se
 // règlent sur l'écran « Prix », par un lien.
 
-const focus = "focus-visible:outline-2 focus-visible:outline-brand-600";
+const focus = "focus-visible:outline-2 focus-visible:outline-prune";
 const bouton = `inline-flex min-h-11 items-center justify-center rounded-full px-4 text-[15px] font-bold no-underline ${focus}`;
-const principal = `${bouton} bg-brand-600 text-white aria-disabled:cursor-wait aria-disabled:opacity-70`;
-const secondaire = `${bouton} border border-loam-900/20 bg-white text-loam-900 aria-disabled:cursor-wait aria-disabled:opacity-70`;
+const principal = `${bouton} bg-encre text-white aria-disabled:cursor-wait aria-disabled:opacity-70`;
+const secondaire = `${bouton} border border-encre/20 bg-white text-encre aria-disabled:cursor-wait aria-disabled:opacity-70`;
 const carte = "rounded-[22px] bg-white p-5 shadow-[0_1px_2px_rgba(26,26,26,.04),0_8px_24px_rgba(43,40,64,.06)]";
-const etiquette = "flex min-w-0 flex-col gap-1 text-xs font-bold text-loam-600";
-const champ = `min-h-11 w-full min-w-0 rounded-lg border border-loam-400 bg-white px-3 text-[15px] font-normal text-loam-900 ${focus}`;
-const zone = `w-full min-w-0 rounded-lg border border-loam-400 bg-white px-3 py-2 text-[15px] font-normal text-loam-900 ${focus}`;
-const aide = "m-0 text-xs font-normal text-loam-600";
-const lien = `inline-flex min-h-11 items-center font-bold text-brand-700 underline ${focus}`;
+const etiquette = "flex min-w-0 flex-col gap-1 text-xs font-bold text-texte-discret";
+const champ = `min-h-11 w-full min-w-0 rounded-lg border border-loam-400 bg-white px-3 text-[15px] font-normal text-encre ${focus}`;
+const zone = `w-full min-w-0 rounded-lg border border-loam-400 bg-white px-3 py-2 text-[15px] font-normal text-encre ${focus}`;
+const aide = "m-0 text-xs font-normal text-texte-discret";
+const lien = `inline-flex min-h-11 items-center font-bold text-prune underline ${focus}`;
 
 // Ce que la v1 dit après chaque geste (`flash.academio_activities`, `flash.projects.trashed`).
 const MIS_A_JOUR = "Activité mise à jour.";
@@ -57,19 +57,19 @@ export function Reglages() {
     <div className="flex max-w-[1280px] flex-col gap-6 pb-10">
       <FilSession id={id} nom={page.data?.entete.session.nom} page="Réglages" />
       {page.isPending && page.fetchStatus !== "idle" ? (
-        <p role="status" className="m-0 text-loam-500">
+        <p role="status" className="m-0 text-texte-discret">
           Chargement des réglages…
         </p>
       ) : introuvable || !page.data ? (
         page.isError && !introuvable ? (
           <div role="alert" className="flex flex-wrap items-center gap-3">
             <p className="m-0">Impossible de charger les réglages.</p>
-            <button type="button" onClick={() => void page.refetch()} className={`${bouton} bg-brand-600 text-white`}>
+            <button type="button" onClick={() => void page.refetch()} className={`${bouton} bg-encre text-white`}>
               Réessayer
             </button>
           </div>
         ) : (
-          <p className="m-0 text-loam-700">Cette session est introuvable, ou tu n'y as pas accès.</p>
+          <p className="m-0 text-encre-douce">Cette session est introuvable, ou tu n'y as pas accès.</p>
         )
       ) : (
         <>
@@ -164,7 +164,7 @@ function Contenu({ page }: { page: PageReglages }) {
 function Refus({ message, className = "" }: { message: string | null; className?: string }) {
   if (!message) return null;
   return (
-    <p role="alert" className={`m-0 text-sm font-semibold text-danger-700 ${className}`}>
+    <p role="alert" className={`m-0 text-sm font-semibold text-ton-erreur ${className}`}>
       {message}
     </p>
   );
@@ -281,7 +281,7 @@ function BlocPrix({ page }: { page: PageReglages }) {
       <dl className="m-0 grid grid-cols-2 gap-x-6 gap-y-2 text-sm sm:grid-cols-5">
         {faits.map(([terme, valeur]) => (
           <div key={terme} className="min-w-0">
-            <dt className="text-xs font-bold text-loam-600">{terme}</dt>
+            <dt className="text-xs font-bold text-texte-discret">{terme}</dt>
             <dd className="m-0 font-semibold tabular-nums text-encre">{valeur}</dd>
           </div>
         ))}
@@ -364,12 +364,12 @@ function BlocDetails({
       titre="Détails de la formation"
       enTete={
         <div className="flex flex-wrap items-center gap-2 text-xs">
-          <span className="rounded-full bg-brand-50 px-2.5 py-0.5 font-semibold text-brand-700">
+          <span className="rounded-full bg-tuile-lavande px-2.5 py-0.5 font-semibold text-prune">
             <span className="sr-only">Statut : </span>
             {statutCourant}
           </span>
           {total > 0 && (
-            <span className="rounded-full bg-loam-100 px-2.5 py-0.5 text-loam-600">
+            <span className="rounded-full bg-encre/7 px-2.5 py-0.5 text-encre-douce">
               {faits}/{total} checklist
             </span>
           )}
@@ -378,7 +378,7 @@ function BlocDetails({
               type="button"
               aria-disabled={occupe}
               onClick={() => !occupe && agir({ geste: "gabarit" }, (r) => ((r as { applied?: boolean }).applied ? GABARIT_APPLIQUE : GABARIT_RIEN), "reglages-details")}
-              className={`${bouton} border border-brand-200 bg-brand-50 text-sm text-brand-700 aria-disabled:cursor-wait aria-disabled:opacity-70`}
+              className={`${bouton} border border-prune/20 bg-tuile-lavande text-sm text-prune aria-disabled:cursor-wait aria-disabled:opacity-70`}
             >
               Appliquer le gabarit
             </button>
@@ -429,12 +429,12 @@ function BlocDetails({
         <fieldset className="m-0 flex flex-wrap gap-x-6 gap-y-1 border-0 p-0">
           <legend className="sr-only">Suivi de la formation</legend>
           {DRAPEAUX.map(([cle, libelle]) => (
-            <label key={cle} className="inline-flex min-h-11 items-center gap-2 text-[15px] text-loam-800">
+            <label key={cle} className="inline-flex min-h-11 items-center gap-2 text-[15px] text-encre">
               <input
                 type="checkbox"
                 checked={drapeaux[cle]}
                 onChange={(e) => setDrapeaux((d) => ({ ...d, [cle]: e.target.checked }))}
-                className={`h-5 w-5 accent-brand-600 ${focus}`}
+                className={`h-5 w-5 accent-prune ${focus}`}
               />
               {libelle}
             </label>
@@ -535,19 +535,19 @@ export function ChoixPersonnes({
 
   return (
     <fieldset className="m-0 flex min-w-0 flex-col gap-2 border-0 p-0" aria-describedby={`${id}-aide`}>
-      <legend className="mb-1 p-0 text-xs font-bold text-loam-600">{titre}</legend>
+      <legend className="mb-1 p-0 text-xs font-bold text-texte-discret">{titre}</legend>
       {choisis.length > 0 ? (
         <ul className="m-0 flex list-none flex-wrap gap-2 p-0">
           {choisis.map((pid) => {
             const nom = parId.get(pid)?.nom ?? `Contact ${pid}`;
             return (
-              <li key={pid} className="inline-flex max-w-full items-center gap-1 rounded-full bg-loam-100 pl-3 text-sm text-loam-800">
+              <li key={pid} className="inline-flex max-w-full items-center gap-1 rounded-full bg-tuile-lavande pl-3 text-sm text-encre">
                 <span className="min-w-0 [overflow-wrap:anywhere]">{nom}</span>
                 <button
                   type="button"
                   onClick={() => retirer(pid)}
                   aria-label={`Retirer ${nom}`}
-                  className={`inline-flex h-11 w-11 flex-none items-center justify-center rounded-full text-loam-600 hover:text-danger-700 ${focus}`}
+                  className={`inline-flex h-11 w-11 flex-none items-center justify-center rounded-full text-texte-discret hover:text-danger-700 ${focus}`}
                 >
                   <span aria-hidden="true">×</span>
                 </button>
@@ -556,7 +556,7 @@ export function ChoixPersonnes({
           })}
         </ul>
       ) : (
-        <p className="m-0 text-sm text-loam-500">Personne pour l'instant.</p>
+        <p className="m-0 text-sm text-texte-discret">Personne pour l'instant.</p>
       )}
       <label className={etiquette}>
         <span className="sr-only">{titre} : </span>Ajouter quelqu'un
@@ -589,7 +589,7 @@ export function ChoixPersonnes({
       {cherche && (
         <div className="flex flex-col gap-1">
           {trouves.length === 0 ? (
-            <p className="m-0 text-sm text-loam-600">Personne ne correspond.</p>
+            <p className="m-0 text-sm text-texte-discret">Personne ne correspond.</p>
           ) : (
             <ul aria-label={`Résultats pour ${titre}`} className="m-0 flex list-none flex-wrap gap-2 p-0">
               {trouves.slice(0, VISIBLES).map((p) => (
@@ -598,7 +598,7 @@ export function ChoixPersonnes({
                     type="button"
                     onClick={() => ajouter(p)}
                     aria-label={`Ajouter ${p.nom}`}
-                    className={`${bouton} border border-dashed border-loam-300 bg-white text-sm font-semibold text-loam-800`}
+                    className={`${bouton} border border-dashed border-encre/20 bg-white text-sm font-semibold text-encre`}
                   >
                     + {p.nom}
                   </button>
@@ -634,18 +634,18 @@ function BlocSuppression({ page, occupe, agir, refus }: { page: PageReglages; oc
       <h2 id="reglages-supprimer" tabIndex={-1} className="m-0 text-lg font-bold text-encre outline-none">
         Supprimer la session
       </h2>
-      <p className="m-0 text-sm text-loam-600">
+      <p className="m-0 text-sm text-texte-discret">
         Pour une session créée en double ou par erreur. Elle part à la corbeille du hub, d'où un admin peut la restaurer pendant {s.jours} jours.
       </p>
       {!s.admin ? (
-        <p className="m-0 text-sm text-loam-700">Seul·e un·e admin du hub peut supprimer une session.</p>
+        <p className="m-0 text-sm text-encre-douce">Seul·e un·e admin du hub peut supprimer une session.</p>
       ) : !s.possible ? (
-        <p className="m-0 text-sm font-semibold text-loam-800">
+        <p className="m-0 text-sm font-semibold text-encre">
           Cette session a {s.inscrits} {s.inscrits > 1 ? "inscrit·es" : "inscrit·e"} : elle ne peut pas être supprimée. Passe son statut à « Annulée » à la place.
         </p>
       ) : confirmer ? (
-        <div className="flex flex-col gap-3 rounded-xl bg-danger-50 p-4">
-          <p ref={question} tabIndex={-1} className="m-0 text-sm font-semibold text-danger-700 outline-none">
+        <div className="flex flex-col gap-3 rounded-xl bg-tuile-rose p-4">
+          <p ref={question} tabIndex={-1} className="m-0 text-sm font-semibold text-ton-erreur outline-none">
             Supprimer « {nom} » ? La session, ses séances, ses tâches et ses documents quittent My Semisto pour toute l'équipe. Un admin pourra la restaurer depuis
             l'Adminland pendant {s.jours} jours, puis elle sera supprimée pour de bon.
           </p>

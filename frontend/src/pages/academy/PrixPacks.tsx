@@ -46,7 +46,7 @@ export function BlocPacks({ page, occupe, agir, echos }: { page: PagePrix; occup
       <Fait message={creation.ok || bloc.ok} />
       <Refus message={bloc.refus} />
       {ouvert && (
-        <div id="pack-nouveau" className="rounded-xl border border-loam-200 p-3">
+        <div id="pack-nouveau" className="rounded-xl border border-encre/10 p-3">
           <FormPack
             page={page}
             occupe={occupe}
@@ -61,7 +61,7 @@ export function BlocPacks({ page, occupe, agir, echos }: { page: PagePrix; occup
         </div>
       )}
       {page.packs.length === 0 ? (
-        <p className="m-0 rounded-xl border border-dashed border-loam-300 px-4 py-6 text-center text-sm text-loam-600">Aucun pack sur cette formation.</p>
+        <p className="m-0 rounded-xl border border-dashed border-encre/20 px-4 py-6 text-center text-sm text-texte-discret">Aucun pack sur cette formation.</p>
       ) : (
         <ul className="m-0 flex list-none flex-col gap-4 p-0">
           {page.packs.map((p) => (
@@ -151,7 +151,7 @@ function FormPack({
       )}
       {!parPersonnes && tarifs.length > 0 && (
         <fieldset className="m-0 flex min-w-0 flex-col gap-2 border-0 p-0 sm:col-span-4" aria-describedby={`${ids}-aide`}>
-          <legend className="mb-1 p-0 text-xs font-bold text-loam-600">Tarifs inclus</legend>
+          <legend className="mb-1 p-0 text-xs font-bold text-texte-discret">Tarifs inclus</legend>
           <div className="grid gap-3 sm:grid-cols-3">
             {tarifs.map((t) => (
               <Champ
@@ -176,7 +176,7 @@ function FormPack({
           <button type="submit" aria-disabled={occupe} className={principal}>
             {libelleBouton}
           </button>
-          <button type="button" onClick={onAnnuler} className={`${bouton} text-loam-700 hover:bg-loam-100`}>
+          <button type="button" onClick={onAnnuler} className={`${bouton} text-encre-douce hover:bg-survol-liste`}>
             Annuler
           </button>
         </div>
@@ -220,29 +220,29 @@ function CartePack({ pack, page, occupe, agir, echos }: { pack: Pack; page: Page
   };
 
   return (
-    <li aria-labelledby={titre} className="flex flex-col gap-3 rounded-xl border border-loam-200 bg-loam-50/40 p-4">
+    <li aria-labelledby={titre} className="flex flex-col gap-3 rounded-xl border border-encre/10 bg-loam-50/40 p-4">
       <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
         <h3 id={titre} tabIndex={-1} className="m-0 break-words text-lg font-bold text-encre outline-none">
           {pack.nom}
         </h3>
-        <p className="m-0 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-loam-700">
-          <span className="font-bold tabular-nums text-brand-700">{euros(pack.prix_cents)}</span>
+        <p className="m-0 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-encre-douce">
+          <span className="font-bold tabular-nums text-prune">{euros(pack.prix_cents)}</span>
           {pack.acompte_cents > 0 && <span className="tabular-nums">· acompte {euros(pack.acompte_cents)}</span>}
           {pack.economie_cents > 0 && (
-            <span className="rounded-full bg-brand-50 px-2 py-0.5 text-xs font-semibold text-brand-700">Économie de {euros(pack.economie_cents)}</span>
+            <span className="rounded-full bg-tuile-lavande px-2 py-0.5 text-xs font-semibold text-prune">Économie de {euros(pack.economie_cents)}</span>
           )}
         </p>
       </div>
-      {composition && <p className="m-0 text-sm text-loam-700">{composition}</p>}
+      {composition && <p className="m-0 text-sm text-encre-douce">{composition}</p>}
 
-      <div className="flex flex-col gap-2 border-t border-loam-200 pt-3">
-        <p className="m-0 text-xs font-bold uppercase tracking-[0.1em] text-loam-600">
+      <div className="flex flex-col gap-2 border-t border-encre/10 pt-3">
+        <p className="m-0 text-xs font-bold uppercase tracking-[0.1em] text-texte-discret">
           {selections(pack.ventes)} · <span className="tabular-nums">{euros(pack.recette_cents)}</span>
         </p>
         {pack.selections.length > 0 && (
           <ul aria-label={`Sélections du pack ${pack.nom}`} className="m-0 flex list-none flex-wrap gap-2 p-0">
             {pack.selections.map((s) => (
-              <li key={s.id} className="inline-flex max-w-full items-center gap-1 rounded-full bg-white pl-3 text-sm text-loam-800 ring-1 ring-inset ring-loam-200">
+              <li key={s.id} className="inline-flex max-w-full items-center gap-1 rounded-full bg-white pl-3 text-sm text-encre ring-1 ring-inset ring-encre/10">
                 <span className="min-w-0 break-words">{s.nom}</span>
                 <button
                   id={`pack-${pack.id}-retirer-${s.id}`}
@@ -250,7 +250,7 @@ function CartePack({ pack, page, occupe, agir, echos }: { pack: Pack; page: Page
                   aria-label={`Retirer la sélection de ${s.nom}`}
                   aria-disabled={occupe}
                   onClick={() => setConfirme(s.id)}
-                  className={`inline-flex h-11 w-11 flex-none items-center justify-center rounded-full text-loam-500 hover:bg-danger-50 hover:text-danger-700 ${focus}`}
+                  className={`inline-flex h-11 w-11 flex-none items-center justify-center rounded-full text-texte-discret hover:bg-danger-50 hover:text-danger-700 ${focus}`}
                 >
                   <span aria-hidden="true">×</span>
                 </button>
@@ -279,8 +279,8 @@ function CartePack({ pack, page, occupe, agir, echos }: { pack: Pack; page: Page
       </div>
 
       {confirme !== null && (
-        <div className="flex flex-wrap items-center gap-3 rounded-lg bg-danger-50 p-3">
-          <p id={question} tabIndex={-1} className="m-0 min-w-0 text-sm font-semibold text-danger-700 outline-none">
+        <div className="flex flex-wrap items-center gap-3 rounded-lg bg-tuile-rose p-3">
+          <p id={question} tabIndex={-1} className="m-0 min-w-0 text-sm font-semibold text-ton-erreur outline-none">
             {confirme === "pack" ? "Supprimer ce pack d'inscription ?" : "Retirer ce pack de ce participant ?"}
           </p>
           <div className="flex flex-wrap gap-2">
@@ -296,7 +296,7 @@ function CartePack({ pack, page, occupe, agir, echos }: { pack: Pack; page: Page
             >
               {confirme === "pack" ? "Supprimer" : "Retirer"}
             </button>
-            <button type="button" onClick={annulerConfirmation} className={`${bouton} text-loam-700 hover:bg-loam-100`}>
+            <button type="button" onClick={annulerConfirmation} className={`${bouton} text-encre-douce hover:bg-survol-liste`}>
               Annuler
             </button>
           </div>

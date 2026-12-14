@@ -67,7 +67,7 @@ export function surligner(texte: string, mots: string[]): ReactNode {
       const bout = lettres.slice(debut, i).join("");
       morceaux.push(
         marque[debut] ? (
-          <mark key={debut} className="rounded-sm bg-humus-200 text-loam-900">
+          <mark key={debut} className="rounded-sm bg-humus-200 text-encre">
             {bout}
           </mark>
         ) : (
@@ -139,7 +139,7 @@ function Carnet({ d, chargement }: { d: DonneesIdees; chargement: boolean }) {
                 setParams(new URLSearchParams());
                 barre.current?.querySelector<HTMLInputElement>("input[type=search]")?.focus();
               }}
-              className={`inline-flex min-h-11 items-center px-2 text-sm text-loam-700 underline underline-offset-2 hover:text-brand-700 ${focus}`}
+              className={`inline-flex min-h-11 items-center px-2 text-sm text-encre-douce underline underline-offset-2 hover:text-encre ${focus}`}
             >
               Réinitialiser
             </button>
@@ -148,7 +148,7 @@ function Carnet({ d, chargement }: { d: DonneesIdees; chargement: boolean }) {
       )}
 
       {/* Vides, les deux régions restent dans l'arbre d'accessibilité (sr-only, pas hidden) : leur premier message est annoncé. */}
-      <p role="status" aria-busy={chargement} className="m-0 text-sm text-loam-600 empty:sr-only" data-testid="idees-compte">
+      <p role="status" aria-busy={chargement} className="m-0 text-sm text-texte-discret empty:sr-only" data-testid="idees-compte">
         {filtre ? compte(d.idees.length, d.total) : ""}
       </p>
       <p ref={statut} tabIndex={-1} role="status" className="m-0 text-sm font-semibold text-lichen-700 focus:outline-none empty:sr-only" data-testid="idees-annonce">
@@ -173,13 +173,13 @@ function Carnet({ d, chargement }: { d: DonneesIdees; chargement: boolean }) {
         </ul>
       ) : filtre ? (
         <div className={`${carte} p-6`} data-testid="idees-aucune">
-          <h2 className="m-0 text-lg font-black text-loam-900">Aucune idée trouvée</h2>
-          <p className="mb-0 mt-2 text-loam-700">Rien ne correspond à cette recherche. Essaie un autre mot, ou réinitialise les filtres.</p>
+          <h2 className="m-0 text-lg font-black text-encre">Aucune idée trouvée</h2>
+          <p className="mb-0 mt-2 text-encre-douce">Rien ne correspond à cette recherche. Essaie un autre mot, ou réinitialise les filtres.</p>
         </div>
       ) : (
         <div className={`${carte} p-6`} data-testid="idees-vide">
-          <h2 className="m-0 text-lg font-black text-loam-900">Aucune idée pour l'instant</h2>
-          <p className="mb-4 mt-2 text-loam-700">Les formations, visites et activités qu'on aimerait monter un jour, avant qu'elles ne se perdent.</p>
+          <h2 className="m-0 text-lg font-black text-encre">Aucune idée pour l'instant</h2>
+          <p className="mb-4 mt-2 text-encre-douce">Les formations, visites et activités qu'on aimerait monter un jour, avant qu'elles ne se perdent.</p>
           <Lien url={d.actions.nouvelle} className={`${bouton} bg-encre text-white`}>
             Nouvelle idée
           </Lien>
@@ -213,7 +213,7 @@ function Recherche({ onChercher }: { onChercher: (q: string) => void }) {
         window.clearTimeout(minuteur.current);
         minuteur.current = window.setTimeout(() => onChercher(q.trim()), 300);
       }}
-      className="min-h-11 w-full min-w-0 rounded-full border border-loam-900/20 bg-white px-4 text-[15px] text-loam-800 placeholder:text-loam-500 focus:outline-2 focus:outline-brand-600 sm:max-w-xs"
+      className="min-h-11 w-full min-w-0 rounded-full border border-encre/20 bg-white px-4 text-[15px] text-encre placeholder:text-texte-discret focus:outline-2 focus:outline-prune sm:max-w-xs"
     />
   );
 }
@@ -233,25 +233,25 @@ function Carte({ idee, mots, activite, onSupprimee }: { idee: Idee; mots: string
   return (
     <li className={`${carte} flex flex-col p-4`} data-testid="idee" data-idee={idee.id}>
       <div className="flex items-start justify-between gap-2">
-        <h2 tabIndex={-1} className="m-0 min-w-0 break-words text-lg font-bold text-loam-900 focus:outline-none" data-testid="idee-titre">
+        <h2 tabIndex={-1} className="m-0 min-w-0 break-words text-lg font-bold text-encre focus:outline-none" data-testid="idee-titre">
           {surligner(idee.titre, mots)}
         </h2>
         {idee.categorie && (
           <Link to={filtrer("category", idee.categorie)} className={`${puce} shrink-0`} data-testid="idee-categorie">
-            <span className="rounded-full bg-brand-50 px-2 py-0.5 text-xs font-semibold text-brand-700 hover:bg-brand-100">
+            <span className="rounded-full bg-tuile-lavande px-2 py-0.5 text-xs font-semibold text-prune hover:bg-brand-100">
               <span className="sr-only">Voir les idées </span>
               {idee.categorie}
             </span>
           </Link>
         )}
       </div>
-      {idee.apercu && <p className="m-0 mt-1 line-clamp-4 whitespace-pre-line break-words text-sm text-loam-700">{surligner(idee.apercu, mots)}</p>}
+      {idee.apercu && <p className="m-0 mt-1 line-clamp-4 whitespace-pre-line break-words text-sm text-encre-douce">{surligner(idee.apercu, mots)}</p>}
       {idee.tags.length > 0 && (
         <ul className="m-0 mt-1 flex list-none flex-wrap gap-x-1 p-0">
           {idee.tags.map((t) => (
             <li key={t}>
               <Link to={filtrer("tag", t)} className={puce} data-testid="idee-tag">
-                <span className="rounded-full bg-loam-900/5 px-2 py-0.5 text-xs text-loam-700 hover:bg-loam-900/10">
+                <span className="rounded-full bg-loam-900/5 px-2 py-0.5 text-xs text-encre-douce hover:bg-loam-900/10">
                   <span className="sr-only">Voir les idées </span>#{t}
                 </span>
               </Link>
@@ -271,7 +271,7 @@ function Carte({ idee, mots, activite, onSupprimee }: { idee: Idee; mots: string
           En faire une activité
         </button>
         <span className="flex items-center gap-3">
-          <Lien url={idee.modifier} className={`inline-flex min-h-11 items-center font-medium text-brand-700 hover:underline ${focus}`}>
+          <Lien url={idee.modifier} className={`inline-flex min-h-11 items-center font-medium text-prune hover:underline ${focus}`}>
             Modifier<span className="sr-only"> « {idee.titre} »</span>
           </Lien>
           <button
@@ -279,7 +279,7 @@ function Carte({ idee, mots, activite, onSupprimee }: { idee: Idee; mots: string
             type="button"
             aria-haspopup="dialog"
             onClick={() => setOuvert("supprimer")}
-            className={`inline-flex min-h-11 items-center text-loam-600 hover:text-danger-600 ${focus}`}
+            className={`inline-flex min-h-11 items-center text-texte-discret hover:text-danger-600 ${focus}`}
             data-testid="idee-supprimer"
           >
             Supprimer<span className="sr-only"> « {idee.titre} »</span>
@@ -329,7 +329,7 @@ function Promouvoir({ idee, activite, onFermer }: { idee: Idee; activite: string
   };
   return (
     <Dialogue titre="En faire une activité" onFermer={onFermer}>
-      <p className="m-0 text-sm text-loam-700">L'idée quitte le carnet et entre au catalogue des activités. Tu pourras ensuite y organiser des sessions.</p>
+      <p className="m-0 text-sm text-encre-douce">L'idée quitte le carnet et entre au catalogue des activités. Tu pourras ensuite y organiser des sessions.</p>
       <form
         noValidate
         onSubmit={(e) => {
@@ -338,7 +338,7 @@ function Promouvoir({ idee, activite, onFermer }: { idee: Idee; activite: string
         }}
         className="flex flex-col gap-3"
       >
-        <label className="flex flex-col gap-1 text-sm font-semibold text-loam-800">
+        <label className="flex flex-col gap-1 text-sm font-semibold text-encre">
           Nom de l'activité
           <input
             ref={champ}
@@ -349,17 +349,17 @@ function Promouvoir({ idee, activite, onFermer }: { idee: Idee; activite: string
             }}
             aria-invalid={vide || undefined}
             aria-describedby={vide ? `nom-vide-${idee.id}` : undefined}
-            className="min-h-11 rounded-xl border border-loam-900/20 px-3 text-[15px] font-normal focus:outline-2 focus:outline-brand-600"
+            className="min-h-11 rounded-xl border border-encre/20 px-3 text-[15px] font-normal focus:outline-2 focus:outline-prune"
             data-testid="idee-promouvoir-nom"
           />
         </label>
         {vide && (
-          <p id={`nom-vide-${idee.id}`} role="alert" className="m-0 text-sm font-semibold text-brand-800">
+          <p id={`nom-vide-${idee.id}`} role="alert" className="m-0 text-sm font-semibold text-encre">
             Donne un nom à l'activité.
           </p>
         )}
         {promouvoir.isError && (
-          <p role="alert" className="m-0 text-sm font-semibold text-brand-800">
+          <p role="alert" className="m-0 text-sm font-semibold text-encre">
             {erreur(promouvoir.error)}
           </p>
         )}
@@ -367,7 +367,7 @@ function Promouvoir({ idee, activite, onFermer }: { idee: Idee; activite: string
           <button type="submit" aria-disabled={promouvoir.isPending} className={`${bouton} bg-encre text-white aria-disabled:opacity-60`} data-testid="idee-promouvoir-confirmer">
             {promouvoir.isPending ? "Création…" : "Créer l'activité"}
           </button>
-          <button type="button" onClick={onFermer} className={`${bouton} text-loam-700 hover:bg-loam-900/5`}>
+          <button type="button" onClick={onFermer} className={`${bouton} text-encre-douce hover:bg-loam-900/5`}>
             Annuler
           </button>
         </div>
@@ -380,9 +380,9 @@ function Supprimer({ idee, onFermer, onSupprimee }: { idee: Idee; onFermer: () =
   const supprimer = useSupprimerIdee();
   return (
     <Dialogue titre="Supprimer cette idée ?" onFermer={onFermer}>
-      <p className="m-0 break-words text-sm text-loam-700">« {idee.titre} » quitte le carnet.</p>
+      <p className="m-0 break-words text-sm text-encre-douce">« {idee.titre} » quitte le carnet.</p>
       {supprimer.isError && (
-        <p role="alert" className="m-0 text-sm font-semibold text-brand-800">
+        <p role="alert" className="m-0 text-sm font-semibold text-encre">
           {erreur(supprimer.error)}
         </p>
       )}
@@ -398,7 +398,7 @@ function Supprimer({ idee, onFermer, onSupprimee }: { idee: Idee; onFermer: () =
         >
           {supprimer.isPending ? "Suppression…" : "Supprimer"}
         </button>
-        <button type="button" onClick={onFermer} className={`${bouton} text-loam-700 hover:bg-loam-900/5`}>
+        <button type="button" onClick={onFermer} className={`${bouton} text-encre-douce hover:bg-loam-900/5`}>
           Annuler
         </button>
       </div>

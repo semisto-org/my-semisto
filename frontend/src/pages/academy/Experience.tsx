@@ -81,14 +81,14 @@ export function Experience() {
 
       {/* Vide, la ligne ne prend pas de place mais reste dans l'arbre : un lecteur
           d'écran n'annonce un role=status que s'il y était avant son texte. */}
-      <p role="status" className="m-0 font-bold text-loam-800 empty:sr-only">
+      <p role="status" className="m-0 font-bold text-encre empty:sr-only">
         {annonce}
       </p>
 
       {refuse ? (
         <AccesReserve />
       ) : calendrier.isPending ? (
-        <p role="status" className="m-0 text-loam-600">
+        <p role="status" className="m-0 text-texte-discret">
           Chargement de Semisto Experience…
         </p>
       ) : calendrier.isError && !c ? (
@@ -98,11 +98,11 @@ export function Experience() {
           <Onglets onglets={c.onglets} sous={c.sous_onglets} volets={c.volets} actif="dates" />
           {c.types.length === 0 ? (
             <section aria-labelledby="experience-sans-type" className={`${carte} p-6`}>
-              <h2 id="experience-sans-type" className="m-0 text-xl font-black text-loam-900">
+              <h2 id="experience-sans-type" className="m-0 text-xl font-black text-encre">
                 Aucun type d'activité Semisto Experience
               </h2>
-              <p className="mb-3 mt-2 text-loam-700">Coche « Semisto Experience » dans le type d'activité concerné pour ouvrir ses dates aux formateur·rices.</p>
-              <Lien url={c.liens.types} className={`${bouton} border border-loam-900/20 text-loam-900`}>
+              <p className="mb-3 mt-2 text-encre-douce">Coche « Semisto Experience » dans le type d'activité concerné pour ouvrir ses dates aux formateur·rices.</p>
+              <Lien url={c.liens.types} className={`${bouton} border border-encre/20 text-encre`}>
                 Voir les types d'activité
               </Lien>
             </section>
@@ -130,10 +130,10 @@ export function Experience() {
                 <Dates dates={c.dates} lignes={lignes.current} />
               ) : (
                 <section aria-labelledby="experience-vide" className={`${carte} p-6`}>
-                  <h2 id="experience-vide" className="m-0 text-xl font-black text-loam-900">
+                  <h2 id="experience-vide" className="m-0 text-xl font-black text-encre">
                     Aucune date ouverte en {c.annee}
                   </h2>
-                  <p className="mb-3 mt-2 text-loam-700">Ouvre une date par mois : jour, horaire, lieu et thème de saison.</p>
+                  <p className="mb-3 mt-2 text-encre-douce">Ouvre une date par mois : jour, horaire, lieu et thème de saison.</p>
                   {!ouvert && (
                     <button type="button" onClick={() => setOuvert(true)} className={`${bouton} bg-encre text-white`}>
                       Ouvrir une date
@@ -157,7 +157,7 @@ function Ouvrir({ calendrier: c, fermer }: { calendrier: Calendrier; fermer: (cr
   const m = c.modele;
   return (
     <section id="experience-ouvrir" aria-labelledby="experience-ouvrir-titre" className={`${carte} max-w-3xl p-4 sm:p-6`}>
-      <h2 id="experience-ouvrir-titre" ref={titre} tabIndex={-1} className="m-0 mb-4 text-xl font-black text-loam-900 focus:outline-none">
+      <h2 id="experience-ouvrir-titre" ref={titre} tabIndex={-1} className="m-0 mb-4 text-xl font-black text-encre focus:outline-none">
         Ouvrir une date
       </h2>
       <FormulaireDate
@@ -177,7 +177,7 @@ function Ouvrir({ calendrier: c, fermer }: { calendrier: Calendrier; fermer: (cr
           });
         }}
         secondaire={
-          <button type="button" onClick={() => fermer()} className={`inline-flex min-h-11 items-center text-[15px] text-loam-700 underline ${focus}`}>
+          <button type="button" onClick={() => fermer()} className={`inline-flex min-h-11 items-center text-[15px] text-encre-douce underline ${focus}`}>
             Annuler
           </button>
         }
@@ -196,7 +196,7 @@ function Annees({ calendrier: c }: { calendrier: Calendrier }) {
               to={`/academy/experience?year=${a}`}
               aria-current={a === c.annee ? "page" : undefined}
               className={`inline-flex min-h-11 min-w-11 items-center justify-center rounded-full px-3 text-sm font-bold tabular-nums no-underline ${focus} ${
-                a === c.annee ? "bg-encre text-white" : "border border-loam-900/15 bg-white text-loam-700"
+                a === c.annee ? "bg-encre text-white" : "border border-encre/14 bg-white text-encre-douce"
               }`}
             >
               {a}
@@ -242,8 +242,8 @@ function DeuxiemesSamedis({ calendrier: c, annoncer, focaliserTitre }: { calendr
   return (
     <div className="flex max-w-3xl flex-col gap-2">
       {confirmer ? (
-        <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-loam-900/15 bg-white px-4 py-3">
-          <p ref={question} tabIndex={-1} className="m-0 font-bold text-loam-900 focus:outline-none">
+        <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-encre/14 bg-white px-4 py-3">
+          <p ref={question} tabIndex={-1} className="m-0 font-bold text-encre focus:outline-none">
             {libelle} ?
           </p>
           <button type="button" onClick={lancer} aria-disabled={ouvrir.isPending || undefined} className={`${bouton} bg-encre text-white`}>
@@ -255,7 +255,7 @@ function DeuxiemesSamedis({ calendrier: c, annoncer, focaliserTitre }: { calendr
               setConfirmer(false);
               window.requestAnimationFrame(() => declencheur.current?.focus());
             }}
-            className={`inline-flex min-h-11 items-center text-[15px] text-loam-700 underline ${focus}`}
+            className={`inline-flex min-h-11 items-center text-[15px] text-encre-douce underline ${focus}`}
           >
             Annuler
           </button>
@@ -269,17 +269,17 @@ function DeuxiemesSamedis({ calendrier: c, annoncer, focaliserTitre }: { calendr
             window.requestAnimationFrame(() => question.current?.focus());
           }}
           aria-describedby="experience-samedis-aide"
-          className={`${bouton} self-start border border-loam-900/20 text-loam-900`}
+          className={`${bouton} self-start border border-encre/20 text-encre`}
         >
           {libelle}
         </button>
       )}
-      <p id="experience-samedis-aide" className="m-0 text-sm text-loam-600">
+      <p id="experience-samedis-aide" className="m-0 text-sm text-texte-discret">
         Une date par deuxième samedi encore ouvrable (au moins trois mois devant soi, le temps des propositions), aux Jardins d'ici, avec les heures du
         formulaire. Les mois qui ont déjà une date restent tels quels.
       </p>
       {erreurs.length > 0 && (
-        <p role="alert" className="m-0 font-bold text-brand-800">
+        <p role="alert" className="m-0 font-bold text-encre">
           {erreurs.join(" ")}
         </p>
       )}
@@ -295,15 +295,15 @@ function Dates({ dates, lignes }: { dates: DateDuCalendrier[]; lignes: Map<numbe
   });
   return (
     <div className="flex max-w-3xl flex-col gap-5">
-      <p className="m-0 text-sm text-loam-600">{dates.length > 1 ? `${dates.length} dates` : "1 date"}</p>
+      <p className="m-0 text-sm text-texte-discret">{dates.length > 1 ? `${dates.length} dates` : "1 date"}</p>
       {[...parMois.entries()].map(([cle, liste]) => (
         <section key={cle} aria-labelledby={`mois-${cle}`} className="flex flex-col gap-2">
-          <h2 id={`mois-${cle}`} className="m-0 text-xs font-bold uppercase tracking-[0.13em] text-loam-600">
+          <h2 id={`mois-${cle}`} className="m-0 text-xs font-bold uppercase tracking-[0.13em] text-texte-discret">
             {mois(`${cle}-01`)}
           </h2>
           <ul className={`${carte} m-0 list-none overflow-hidden p-0`}>
             {liste.map((d) => (
-              <li key={d.id} className="border-b border-loam-900/10 last:border-0">
+              <li key={d.id} className="border-b border-encre/10 last:border-0">
                 <Ligne d={d} refLien={(el) => (el ? lignes.set(d.id, el) : lignes.delete(d.id))} />
               </li>
             ))}
@@ -326,38 +326,38 @@ function Ligne({ d, refLien }: { d: DateDuCalendrier; refLien: (el: HTMLAnchorEl
       aria-describedby={[`date-${d.id}-heures`, d.propositions > 0 && `date-${d.id}-propositions`, `date-${d.id}-theme`, (d.session || d.date_limite) && `date-${d.id}-suite`]
         .filter(Boolean)
         .join(" ")}
-      className={`flex min-h-11 items-center gap-x-4 px-4 py-3 text-loam-900 no-underline sm:px-5 ${focus} ${
+      className={`flex min-h-11 items-center gap-x-4 px-4 py-3 text-encre no-underline sm:px-5 ${focus} ${
         attribuee ? "bg-success-50 hover:bg-success-100" : "hover:bg-loam-900/5"
-      } ${eteinte ? "text-loam-600" : ""}`}
+      } ${eteinte ? "text-texte-discret" : ""}`}
     >
       {/* Le nom de la ligne reste court (le jour et son état) ; les heures, le thème,
           le lieu et les propositions suivent en description. */}
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
           <span id={`date-${d.id}-jour`} className="font-bold">{majuscule(jourSemaine(d.date))}</span>
-          <span id={`date-${d.id}-heures`} className="text-sm tabular-nums text-loam-600">{heures(d.debut, d.fin)}</span>
+          <span id={`date-${d.id}-heures`} className="text-sm tabular-nums text-texte-discret">{heures(d.debut, d.fin)}</span>
           <span
             id={`date-${d.id}-etat`}
             className={`rounded-full px-2 py-0.5 text-xs font-bold ring-1 ring-inset ${
-              attribuee ? "bg-success-100 text-success-700 ring-success-500/20" : "bg-loam-100 text-loam-700 ring-loam-900/10"
+              attribuee ? "bg-success-100 text-success-700 ring-success-500/20" : "bg-encre/7 text-encre-douce ring-loam-900/10"
             }`}
           >
             {d.etat_libelle}
           </span>
           {d.propositions > 0 && (
-            <span id={`date-${d.id}-propositions`} className="rounded-full bg-brand-50 px-2 py-0.5 text-xs font-bold text-brand-700 ring-1 ring-inset ring-brand-100">
+            <span id={`date-${d.id}-propositions`} className="rounded-full bg-tuile-lavande px-2 py-0.5 text-xs font-bold text-prune ring-1 ring-inset ring-brand-100">
               {d.propositions > 1 ? `${d.propositions} propositions` : "1 proposition"}
             </span>
           )}
         </div>
-        <p id={`date-${d.id}-theme`} className="m-0 mt-0.5 break-words text-sm text-loam-600">
-          {d.theme ? <span className="text-loam-800">{d.theme}</span> : "Thème libre"}
+        <p id={`date-${d.id}-theme`} className="m-0 mt-0.5 break-words text-sm text-texte-discret">
+          {d.theme ? <span className="text-encre">{d.theme}</span> : "Thème libre"}
           {d.lieu ? ` · ${d.lieu}` : ""}
         </p>
         {d.session ? (
-          <p id={`date-${d.id}-suite`} className="m-0 mt-0.5 break-words text-xs text-loam-600">{d.session.nom}</p>
+          <p id={`date-${d.id}-suite`} className="m-0 mt-0.5 break-words text-xs text-texte-discret">{d.session.nom}</p>
         ) : d.date_limite ? (
-          <p id={`date-${d.id}-suite`} className="m-0 mt-0.5 text-xs tabular-nums text-loam-600">propositions jusqu'au {jourCourt(d.date_limite)}</p>
+          <p id={`date-${d.id}-suite`} className="m-0 mt-0.5 text-xs tabular-nums text-texte-discret">propositions jusqu'au {jourCourt(d.date_limite)}</p>
         ) : null}
       </div>
       <span aria-hidden="true" className="flex-none text-loam-400">

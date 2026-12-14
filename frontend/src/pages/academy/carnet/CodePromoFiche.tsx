@@ -14,9 +14,9 @@ import { bouton, carte, ChromeLentille, focus, Maillon } from "../lentille/Chrom
 // pas (les inscriptions le citent) : on le désactive.
 
 const LISTE = "/academy/reglages/codes-promo";
-const champ = `min-h-11 w-full min-w-0 rounded-lg border border-loam-400 bg-white px-3 text-[15px] text-loam-900 aria-[invalid=true]:border-red-600 ${focus}`;
-const etiquette = "text-sm font-bold text-loam-800";
-const aide = "m-0 text-xs text-loam-600";
+const champ = `min-h-11 w-full min-w-0 rounded-lg border border-loam-400 bg-white px-3 text-[15px] text-encre aria-[invalid=true]:border-red-600 ${focus}`;
+const etiquette = "text-sm font-bold text-encre";
+const aide = "m-0 text-xs text-texte-discret";
 
 type Genre = "percent" | "amount" | "price";
 const GENRES: { cle: Genre; libelle: string }[] = [
@@ -48,7 +48,7 @@ export function CodePromoFiche() {
     >
       {(d) => (
         <>
-          <h2 className="m-0 break-words font-mono text-[clamp(1.6rem,4vw,2.2rem)] font-black leading-tight text-loam-900">{d.code ? d.code.code : "Nouveau code promo"}</h2>
+          <h2 className="m-0 break-words font-mono text-[clamp(1.6rem,4vw,2.2rem)] font-black leading-tight text-encre">{d.code ? d.code.code : "Nouveau code promo"}</h2>
           <Formulaire key={d.code?.id ?? "nouveau"} d={d} />
           {d.code && <Suppression d={d} />}
         </>
@@ -184,7 +184,7 @@ function Formulaire({ d }: { d: FicheCodePromo }) {
         <legend className={`${etiquette} mb-1 p-0`}>Ce que le code fait</legend>
         <div className="flex flex-wrap gap-x-5">
           {GENRES.map((g) => (
-            <label key={g.cle} htmlFor={`code-genre-${g.cle}`} className="inline-flex min-h-11 cursor-pointer items-center gap-2 text-[15px] text-loam-900">
+            <label key={g.cle} htmlFor={`code-genre-${g.cle}`} className="inline-flex min-h-11 cursor-pointer items-center gap-2 text-[15px] text-encre">
               <input id={`code-genre-${g.cle}`} type="radio" name="genre" checked={genre === g.cle} onChange={() => setGenre(g.cle)} className={`h-5 w-5 ${focus}`} />
               {g.libelle}
             </label>
@@ -285,16 +285,16 @@ function Formulaire({ d }: { d: FicheCodePromo }) {
         </Champ>
       </div>
 
-      <label htmlFor="code-actif" className="inline-flex min-h-11 cursor-pointer items-center gap-3 text-[15px] text-loam-900">
+      <label htmlFor="code-actif" className="inline-flex min-h-11 cursor-pointer items-center gap-3 text-[15px] text-encre">
         <input id="code-actif" type="checkbox" checked={actif} onChange={(e) => setActif(e.target.checked)} className={`h-5 w-5 flex-none ${focus}`} />
         Code actif
       </label>
 
-      <div className="flex flex-wrap items-center gap-3 border-t border-loam-900/10 pt-4">
-        <button type="submit" aria-disabled={enregistrer.isPending || undefined} className={`${bouton} bg-brand-600 text-white aria-disabled:opacity-60`}>
+      <div className="flex flex-wrap items-center gap-3 border-t border-encre/10 pt-4">
+        <button type="submit" aria-disabled={enregistrer.isPending || undefined} className={`${bouton} bg-encre text-white aria-disabled:opacity-60`}>
           {enregistrer.isPending ? "Enregistrement…" : "Enregistrer"}
         </button>
-        <Link to={LISTE} className={`inline-flex min-h-11 items-center text-[15px] text-loam-700 underline ${focus}`}>
+        <Link to={LISTE} className={`inline-flex min-h-11 items-center text-[15px] text-encre-douce underline ${focus}`}>
           Annuler
         </Link>
         <p role="status" className="sr-only">
@@ -316,7 +316,7 @@ function Suppression({ d }: { d: FicheCodePromo }) {
 
   if (!c.supprimable) {
     return (
-      <p className="m-0 max-w-2xl border-t border-loam-900/10 pt-4 text-sm text-loam-700">
+      <p className="m-0 max-w-2xl border-t border-encre/10 pt-4 text-sm text-encre-douce">
         {d.utilisations === 1 ? "Ce code a déjà servi une fois" : `Ce code a déjà servi ${d.utilisations} fois`} : les inscriptions le citent, il ne peut pas être supprimé. Décoche « Code actif » pour qu'il ne serve plus.
       </p>
     );
@@ -332,7 +332,7 @@ function Suppression({ d }: { d: FicheCodePromo }) {
   };
 
   return (
-    <div className="flex max-w-2xl flex-col items-end gap-3 border-t border-loam-900/10 pt-4">
+    <div className="flex max-w-2xl flex-col items-end gap-3 border-t border-encre/10 pt-4">
       {!ouvert ? (
         <button
           ref={declencheur}
@@ -341,23 +341,23 @@ function Suppression({ d }: { d: FicheCodePromo }) {
             setOuvert(true);
             window.requestAnimationFrame(() => titre.current?.focus());
           }}
-          className={`${bouton} border border-brand-600/40 text-brand-700`}
+          className={`${bouton} border border-brand-600/40 text-prune`}
         >
           Supprimer
         </button>
       ) : (
-        <section aria-labelledby="supprimer-code-titre" className="w-full rounded-xl border border-brand-600/30 bg-brand-50 p-4">
-          <h2 id="supprimer-code-titre" ref={titre} tabIndex={-1} className="m-0 break-words text-lg font-black text-brand-800 focus:outline-none">
+        <section aria-labelledby="supprimer-code-titre" className="w-full rounded-xl border border-brand-600/30 bg-tuile-lavande p-4">
+          <h2 id="supprimer-code-titre" ref={titre} tabIndex={-1} className="m-0 break-words text-lg font-black text-encre focus:outline-none">
             Supprimer le code « {c.code} » ?
           </h2>
-          <p className="mb-3 mt-1 text-loam-800">Le code n'a jamais servi. Il ne pourra pas être récupéré.</p>
+          <p className="mb-3 mt-1 text-encre">Le code n'a jamais servi. Il ne pourra pas être récupéré.</p>
           {erreur && (
-            <p role="alert" className="mb-3 mt-0 font-bold text-brand-800">
+            <p role="alert" className="mb-3 mt-0 font-bold text-encre">
               {erreur}
             </p>
           )}
           <div className="flex flex-wrap gap-2">
-            <button type="button" onClick={confirmer} aria-disabled={supprimer.isPending || undefined} className={`${bouton} bg-brand-700 text-white aria-disabled:opacity-60`}>
+            <button type="button" onClick={confirmer} aria-disabled={supprimer.isPending || undefined} className={`${bouton} bg-encre text-white aria-disabled:opacity-60`}>
               {supprimer.isPending ? "Suppression…" : "Supprimer le code"}
             </button>
             <button
@@ -367,7 +367,7 @@ function Suppression({ d }: { d: FicheCodePromo }) {
                 setErreur(null);
                 window.requestAnimationFrame(() => declencheur.current?.focus());
               }}
-              className={`${bouton} border border-loam-900/20 text-loam-900`}
+              className={`${bouton} border border-encre/20 text-encre`}
             >
               Annuler
             </button>

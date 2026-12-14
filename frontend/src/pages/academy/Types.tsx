@@ -56,7 +56,7 @@ export function Types() {
       {refuse ? (
         <AccesReserve />
       ) : catalogue.isPending ? (
-        <p role="status" className="m-0 text-loam-600">
+        <p role="status" className="m-0 text-texte-discret">
           Chargement des types d'activité…
         </p>
       ) : catalogue.isError ? (
@@ -66,22 +66,22 @@ export function Types() {
           <OngletsAcademy onglets={catalogue.data.onglets} sous={catalogue.data.sous_onglets} />
           <section aria-labelledby="catalogue-titre" className={`${carte} p-4 sm:p-6`}>
             <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-              <h2 id="catalogue-titre" className="m-0 text-xl font-black text-loam-900">
+              <h2 id="catalogue-titre" className="m-0 text-xl font-black text-encre">
                 Types d'activité
               </h2>
-              <span className="text-sm text-loam-600">{pluriel(catalogue.data.types.length, "type", "types")}</span>
+              <span className="text-sm text-texte-discret">{pluriel(catalogue.data.types.length, "type", "types")}</span>
             </div>
             {catalogue.data.types.length === 0 ? (
               <div className="mt-4">
-                <h3 className="m-0 text-lg font-bold text-loam-900">Aucun type d'activité</h3>
-                <p className="mb-3 mt-1 text-loam-700">Ajoute les types d'activité pour classer et colorer tes formations.</p>
-                <Lien url={catalogue.data.actions.ajouter_type} className={`${bouton} bg-brand-600 text-white`}>
+                <h3 className="m-0 text-lg font-bold text-encre">Aucun type d'activité</h3>
+                <p className="mb-3 mt-1 text-encre-douce">Ajoute les types d'activité pour classer et colorer tes formations.</p>
+                <Lien url={catalogue.data.actions.ajouter_type} className={`${bouton} bg-encre text-white`}>
                   Ajouter un type d'activité
                 </Lien>
               </div>
             ) : (
               <>
-                <div aria-hidden="true" className="mt-4 hidden grid-cols-[minmax(0,2.4fr)_7rem_6rem_minmax(0,1.3fr)_9rem] gap-4 border-b border-loam-900/10 px-2 pb-2 text-xs font-bold text-loam-600 lg:grid">
+                <div aria-hidden="true" className="mt-4 hidden grid-cols-[minmax(0,2.4fr)_7rem_6rem_minmax(0,1.3fr)_9rem] gap-4 border-b border-encre/10 px-2 pb-2 text-xs font-bold text-texte-discret lg:grid">
                   <span>Activité</span>
                   <span className="text-right">Prix de base</span>
                   <span className="text-right">Acompte</span>
@@ -108,35 +108,35 @@ function LigneType({ type }: { type: TypeDuCatalogue }) {
   return (
     <li
       data-testid="type"
-      className="grid grid-cols-1 gap-x-4 gap-y-1 border-b border-loam-900/10 px-2 py-3 last:border-0 lg:grid-cols-[minmax(0,2.4fr)_7rem_6rem_minmax(0,1.3fr)_9rem] lg:items-center"
+      className="grid grid-cols-1 gap-x-4 gap-y-1 border-b border-encre/10 px-2 py-3 last:border-0 lg:grid-cols-[minmax(0,2.4fr)_7rem_6rem_minmax(0,1.3fr)_9rem] lg:items-center"
     >
       <div className="min-w-0">
-        <Link to={`/academy/types/${type.id}`} className={`inline-flex min-h-11 items-center gap-2 break-words font-bold text-loam-900 underline-offset-2 hover:underline ${focus}`}>
+        <Link to={`/academy/types/${type.id}`} className={`inline-flex min-h-11 items-center gap-2 break-words font-bold text-encre underline-offset-2 hover:underline ${focus}`}>
           <span aria-hidden="true" className="inline-block h-3 w-3 flex-none rounded-full ring-1 ring-inset ring-loam-900/15" style={{ background: type.couleur }} />
           {type.nom}
         </Link>
-        {type.description && <p className="m-0 break-words text-sm text-loam-600">{type.description}</p>}
-        <p className="m-0 text-sm text-loam-600">{type.resume}</p>
+        {type.description && <p className="m-0 break-words text-sm text-texte-discret">{type.description}</p>}
+        <p className="m-0 text-sm text-texte-discret">{type.resume}</p>
       </div>
       <p className="m-0 text-sm tabular-nums lg:text-right">
         <span className="lg:sr-only">Prix de base : </span>
-        {prix ?? <span className="text-loam-600">à fixer</span>}
+        {prix ?? <span className="text-texte-discret">à fixer</span>}
       </p>
       <p className="m-0 text-sm tabular-nums lg:text-right">
         <span className="lg:sr-only">Acompte : </span>
-        {acompte ?? <span className="text-loam-600">aucun</span>}
+        {acompte ?? <span className="text-texte-discret">aucun</span>}
       </p>
       <div className="min-w-0">
         <Link
           to={`/academy/types/${type.id}/workflow`}
-          className={`inline-flex min-h-11 items-center rounded-full px-1 text-sm font-semibold text-brand-700 underline ${focus}`}
+          className={`inline-flex min-h-11 items-center rounded-full px-1 text-sm font-semibold text-prune underline ${focus}`}
         >
           {type.etapes > 0 ? `Workflow, ${pluriel(type.etapes, "étape", "étapes")}` : "Workflow à définir"}
           <span className="sr-only">{`, ${type.nom}`}</span>
         </Link>
       </div>
       <p className="m-0 text-sm lg:text-right">
-        <Lien url={type.url_activite} className={`inline-flex min-h-11 items-center tabular-nums text-loam-800 underline ${focus}`}>
+        <Lien url={type.url_activite} className={`inline-flex min-h-11 items-center tabular-nums text-encre underline ${focus}`}>
           {pluriel(type.a_venir, "session à venir", "sessions à venir")}
           <span className="sr-only">{`, ${type.nom}`}</span>
         </Lien>

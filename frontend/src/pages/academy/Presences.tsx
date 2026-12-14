@@ -11,7 +11,7 @@ import { useBasculer, usePresences, type EtatPresence, type PagePresences, type 
 // existant (nouvelle → présent·e, sinon présent·e ⇄ absent·e). Qui ne fait que
 // lire voit la grille sans pouvoir la changer.
 
-const focus = "focus-visible:outline-2 focus-visible:outline-brand-600";
+const focus = "focus-visible:outline-2 focus-visible:outline-prune";
 const bouton = `inline-flex min-h-11 items-center justify-center rounded-full px-4 text-[15px] font-bold no-underline ${focus}`;
 const carte = "rounded-[22px] bg-white shadow-[0_1px_2px_rgba(26,26,26,.04),0_8px_24px_rgba(43,40,64,.06)]";
 
@@ -19,8 +19,8 @@ export const LIBELLE_ETAT: Record<EtatPresence, string> = { present: "Présent·
 const GLYPHE: Record<EtatPresence, string> = { present: "✓", absent: "✗", unmarked: "·" };
 const TEINTE: Record<EtatPresence, string> = {
   present: "bg-feuille-100 text-feuille-700 ring-feuille-300 hover:bg-feuille-200",
-  absent: "bg-brand-100 text-brand-700 ring-brand-300 hover:bg-brand-200",
-  unmarked: "bg-loam-50 text-loam-400 ring-loam-200 hover:bg-loam-100 hover:text-loam-600",
+  absent: "bg-brand-100 text-prune ring-prune/40 hover:bg-brand-200",
+  unmarked: "bg-fond-vide text-loam-400 ring-encre/10 hover:bg-survol-liste hover:text-loam-600",
 };
 
 // Une date de séance (AAAA-MM-JJ, déjà dans le fuseau du hub) : « 9 janv. ».
@@ -45,10 +45,10 @@ export function messageRefus(e: unknown): string {
 // `parent` : un onglet entre la session et la page (Aperçu › Nouvelle séance, Réglages › Prix).
 export function FilSession({ id, nom, page, parent }: { id: string | undefined; nom: string | undefined; page: string; parent?: { libelle: string; vers: string } }) {
   return (
-    <nav aria-label="Fil d'Ariane" className="text-sm text-loam-600">
+    <nav aria-label="Fil d'Ariane" className="text-sm text-texte-discret">
       <ol className="m-0 flex list-none flex-wrap items-center gap-x-2 p-0">
         <li>
-          <Link to="/academy" className={`inline-flex min-h-11 items-center font-bold text-brand-700 underline ${focus}`}>
+          <Link to="/academy" className={`inline-flex min-h-11 items-center font-bold text-prune underline ${focus}`}>
             Academy
           </Link>
         </li>
@@ -56,7 +56,7 @@ export function FilSession({ id, nom, page, parent }: { id: string | undefined; 
           <>
             <li aria-hidden="true">›</li>
             <li className="min-w-0">
-              <Link to={`/academy/sessions/${id}`} className={`inline-flex min-h-11 items-center break-words font-bold text-brand-700 underline ${focus}`}>
+              <Link to={`/academy/sessions/${id}`} className={`inline-flex min-h-11 items-center break-words font-bold text-prune underline ${focus}`}>
                 {nom}
               </Link>
             </li>
@@ -64,7 +64,7 @@ export function FilSession({ id, nom, page, parent }: { id: string | undefined; 
               <>
                 <li aria-hidden="true">›</li>
                 <li>
-                  <Link to={parent.vers} className={`inline-flex min-h-11 items-center font-bold text-brand-700 underline ${focus}`}>
+                  <Link to={parent.vers} className={`inline-flex min-h-11 items-center font-bold text-prune underline ${focus}`}>
                     {parent.libelle}
                   </Link>
                 </li>
@@ -88,19 +88,19 @@ export function Presences() {
     <div className="flex max-w-[1280px] flex-col gap-6">
       <FilSession id={id} nom={page.data?.session.nom} page="Présences" />
       {page.isPending && page.fetchStatus !== "idle" ? (
-        <p role="status" className="m-0 text-loam-500">
+        <p role="status" className="m-0 text-texte-discret">
           Chargement des présences…
         </p>
       ) : introuvable || !page.data ? (
         page.isError && !introuvable ? (
           <div role="alert" className="flex flex-wrap items-center gap-3">
             <p className="m-0">Impossible de charger les présences.</p>
-            <button type="button" onClick={() => void page.refetch()} className={`${bouton} bg-brand-600 text-white`}>
+            <button type="button" onClick={() => void page.refetch()} className={`${bouton} bg-encre text-white`}>
               Réessayer
             </button>
           </div>
         ) : (
-          <p className="m-0 text-loam-700">Cette session est introuvable, ou tu n'y as pas accès.</p>
+          <p className="m-0 text-encre-douce">Cette session est introuvable, ou tu n'y as pas accès.</p>
         )
       ) : (
         <>
@@ -147,7 +147,7 @@ function Grille({ page, id }: { page: PagePresences; id: string | undefined }) {
           <h2 id="titre-presences" className="m-0 text-xl font-extrabold text-encre">
             Présences
           </h2>
-          <p className="m-0 mt-1 text-sm text-loam-600">
+          <p className="m-0 mt-1 text-sm text-texte-discret">
             {lecture
               ? "Qui était là, séance par séance. Tu ne fais que lire cette session."
               : "Qui était là, séance par séance. Une case se bascule d'un clic : présent·e, absent·e, ou pas encore saisi."}
@@ -161,19 +161,19 @@ function Grille({ page, id }: { page: PagePresences; id: string | undefined }) {
       </div>
 
       {erreur && (
-        <p role="alert" className="m-0 text-sm font-semibold text-danger-700">
+        <p role="alert" className="m-0 text-sm font-semibold text-ton-erreur">
           {erreur}
         </p>
       )}
 
       {vide ? (
-        <p className="m-0 rounded-xl border border-dashed border-loam-200 px-4 py-8 text-center text-sm text-loam-600" data-testid="presences-vide">
+        <p className="m-0 rounded-xl border border-dashed border-encre/10 px-4 py-8 text-center text-sm text-texte-discret" data-testid="presences-vide">
           Il faut au moins un participant et une séance planifiée pour saisir les présences.
         </p>
       ) : (
         <>
           {/* Les trois états : « absent·e » et « pas encore saisi » ne sont pas la même chose. */}
-          <ul className="m-0 flex list-none flex-wrap items-center gap-4 p-0 text-sm text-loam-600" aria-label="Légende" data-testid="legende">
+          <ul className="m-0 flex list-none flex-wrap items-center gap-4 p-0 text-sm text-texte-discret" aria-label="Légende" data-testid="legende">
             {(["present", "absent", "unmarked"] as const).map((e) => (
               <li key={e} className="inline-flex items-center gap-1.5">
                 <span aria-hidden="true" className={`inline-flex h-6 w-6 items-center justify-center rounded-md font-semibold ring-1 ring-inset ${TEINTE[e]}`}>
@@ -184,25 +184,25 @@ function Grille({ page, id }: { page: PagePresences; id: string | undefined }) {
             ))}
           </ul>
 
-          <div className="overflow-x-auto rounded-xl border border-loam-200" tabIndex={0} role="region" aria-label="Grille des présences, défilable">
+          <div className="overflow-x-auto rounded-xl border border-encre/10" tabIndex={0} role="region" aria-label="Grille des présences, défilable">
             <table className="min-w-full border-collapse text-sm" data-testid="grille">
               <caption className="sr-only">Présences par participant et par séance</caption>
               <thead>
-                <tr className="border-b border-loam-200 text-loam-500">
+                <tr className="border-b border-encre/10 text-texte-discret">
                   <th scope="col" className="sticky left-0 z-10 bg-white px-3 py-2.5 text-left font-semibold">
                     Participant·e
                   </th>
                   {page.seances.map((s) => (
                     <th key={s.id} scope="col" className="whitespace-nowrap px-1 py-2.5 text-center font-semibold" data-testid="colonne-seance">
-                      <span className="block text-loam-700">{jourSeance(s.jour)}</span>
-                      {s.heure && <span className="block text-xs font-normal text-loam-500">{s.heure}</span>}
+                      <span className="block text-encre-douce">{jourSeance(s.jour)}</span>
+                      {s.heure && <span className="block text-xs font-normal text-texte-discret">{s.heure}</span>}
                     </th>
                   ))}
                 </tr>
               </thead>
               <tbody>
                 {page.participants.map((p) => (
-                  <tr key={p.id} className="border-b border-loam-100 last:border-0">
+                  <tr key={p.id} className="border-b border-encre/7 last:border-0">
                     <th scope="row" className="sticky left-0 z-10 max-w-[45vw] bg-white px-3 py-1 text-left font-semibold text-encre sm:max-w-none">
                       <span className="block break-words">{p.nom}</span>
                     </th>
@@ -236,7 +236,7 @@ function Grille({ page, id }: { page: PagePresences; id: string | undefined }) {
         </>
       )}
 
-      <Link to={`/academy/sessions/${id}`} className={`inline-flex min-h-11 items-center self-start text-sm font-bold text-brand-700 underline ${focus}`}>
+      <Link to={`/academy/sessions/${id}`} className={`inline-flex min-h-11 items-center self-start text-sm font-bold text-prune underline ${focus}`}>
         Retour à la session
       </Link>
     </section>
