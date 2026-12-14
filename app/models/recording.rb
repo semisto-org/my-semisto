@@ -1431,6 +1431,48 @@ class Recording < ApplicationRecord
     self
   end
 
+  # Types that can leave a project vault for the hub Library (no project link left).
+  LIBRARY_MIGRATABLE_TYPES = %w[Vault Document Upload CloudLink].freeze
+
+  def movable_to_library?
+    bucket.is_a?(Project) &&
+      parent.present? && # never the vault tool root itself
+      LIBRARY_MIGRATABLE_TYPES.include?(recordable_type) &&
+      status != "trashed" &&
+      tool_kind == "vault"
+  end
+
+  # Detach this vault item (and its whole subtree) from the project and place it
+  # under a Library folder. After this, bucket_type is Library for every descendant
+  # — nothing remains tied to the project.
+  def move_to_library!(destination, actor:)
+    raise ArgumentError, "recording not movable to library" unless movable_to_library?
+    raise ArgumentError, "destination must be a Library folder" unless
+      destination.is_a?(Recording) && destination.bucket.is_a?(Library) && destination.recordable_type == "Vault"
+    raise ArgumentError, "destination hub mismatch" unless destination.bucket.hub_id == bucket.hub_id
+    raise ArgumentError, "cannot move a folder into itself" if destination.id == id || under_self?(destination)
+    raise Bibliotheque::AccesRefuse, destination.bucket unless Bibliotheque.peut_ecrire?(actor, destination)
+    raise Project::ReadOnlyAccess, bucket unless bucket.writable_by?(actor)
+
+    library = destination.bucket
+    transaction do
+      reassign_bucket_to!(library)
+      update!(parent: destination)
+      record_event!(actor: actor, action: "moved", details: { "to" => "library", "library_id" => library.id })
+    end
+    self
+  end
+
+  # Is `other` somewhere under this recording (for cycle checks on folder moves)?
+  def under_self?(other)
+    courant = other.parent
+    while courant
+      return true if courant.id == id
+      courant = courant.parent
+    end
+    false
+  end
+
   # Copier vers un autre projet = dupliquer sous l'outil d'atterrissage. Le corps
   # unique de duplication vit dans `duplicate_into!` (ISC-154) : au rebase du
   # 2026-08-04, main (ISC-440) et la branche avaient chacun écrit le leur — deux

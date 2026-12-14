@@ -86,4 +86,36 @@ class BibliothequeTest < ActiveSupport::TestCase
               Hub.create!(name: "Produit", slug: Hub::PRODUCT_SLUG, country: "BE", currency: "EUR")
     assert_nil Library.ensure_for!(produit, creator: @admin)
   end
+
+  test "move_to_library! detaches a vault subtree from the project" do
+    project = Project.create!(hub: @hub, name: "Chantier", kind: "circle", creator: @admin)
+    project.project_memberships.create!(user: @admin)
+    vault = project.install_tool!(kind: "vault", name: "Docs", creator: @admin).root_recording
+    dossier = Recording.compose!(bucket: project, creator: @admin, parent: vault, recordable: Vault.new, title: "Plans")
+    doc = Document.post!(dossier, creator: @admin, title: "Coupe", body: "<p>A</p>", notify: "none")
+    comment = Recording.compose!(
+      bucket: project, creator: @admin, parent: doc,
+      recordable: Comment.new, title: "ok"
+    )
+
+    assert dossier.movable_to_library?
+    dossier.move_to_library!(@library.root_recording, actor: @admin)
+
+    [ dossier, doc, comment ].each(&:reload)
+    assert_equal "Library", dossier.bucket_type
+    assert_equal @library.id, dossier.bucket_id
+    assert_equal @library.root_recording_id, dossier.parent_id
+    assert_equal "Library", doc.bucket_type
+    assert_equal dossier.id, doc.parent_id
+    assert_equal "Library", comment.bucket_type
+    assert_equal @library.id, comment.bucket_id
+    assert_not_equal project.id, dossier.bucket_id
+  end
+
+  test "vault tool root itself is not movable to library" do
+    project = Project.create!(hub: @hub, name: "Atelier", kind: "circle", creator: @admin)
+    project.project_memberships.create!(user: @admin)
+    vault = project.install_tool!(kind: "vault", name: "Docs", creator: @admin).root_recording
+    assert_not vault.movable_to_library?
+  end
 end

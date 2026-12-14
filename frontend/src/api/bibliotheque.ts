@@ -123,6 +123,15 @@ export function useCreerLien() {
   });
 }
 
+export function useImporterDansBibliotheque() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (p: { recording_id: number; parent_id: number }) =>
+      api<{ item: ItemBibliotheque }>("/my/bibliotheque/importer", { method: "POST", body: p }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: [ "bibliotheque" ] }),
+  });
+}
+
 export function useDeposerFichiersBibliotheque() {
   const qc = useQueryClient();
   return useMutation({

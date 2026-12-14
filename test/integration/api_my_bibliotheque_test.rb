@@ -64,6 +64,39 @@ class ApiMyBibliothequeTest < ActionDispatch::IntegrationTest
     assert_equal "cloud_link", JSON.parse(response.body).dig("cloud_link", "type")
   end
 
+  test "importer moves a project vault document into the library" do
+    project = Project.create!(hub: @hub, name: "Migration", kind: "circle", creator: @user)
+    project.project_memberships.create!(user: @user)
+    vault = project.install_tool!(kind: "vault", name: "Docs", creator: @user).root_recording
+    doc = Document.post!(vault, creator: @user, title: "Statuts", body: "<p>ASBL</p>", notify: "none")
+    root_id = Library.ensure_for!(@hub, creator: @user).root_recording_id
+
+    post "/api/v1/my/bibliotheque/importer",
+         params: { recording_id: doc.id, parent_id: root_id },
+         headers: @headers, as: :json
+    assert_response :success
+    item = JSON.parse(response.body)["item"]
+    assert_equal doc.id, item["id"]
+    assert_equal "document", item["type"]
+
+    doc.reload
+    assert_equal "Library", doc.bucket_type
+    assert_equal root_id, doc.parent_id
+  end
+
+  test "importer refuses a non-vault recording" do
+    project = Project.create!(hub: @hub, name: "Fil", kind: "circle", creator: @user)
+    project.project_memberships.create!(user: @user)
+    board = project.install_tool!(kind: "message_board", name: "Fil", creator: @user).root_recording
+    message = Recording.compose!(bucket: project, creator: @user, parent: board, recordable: Message.new, title: "Hello")
+    root_id = Library.ensure_for!(@hub, creator: @user).root_recording_id
+
+    post "/api/v1/my/bibliotheque/importer",
+         params: { recording_id: message.id, parent_id: root_id },
+         headers: @headers, as: :json
+    assert_response :not_found
+  end
+
   private
 
   def auth(user)
