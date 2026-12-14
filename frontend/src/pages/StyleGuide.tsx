@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from "react";
+import { AgendaEvent } from "../ui/AgendaEvent";
 import { Avatar, AvatarStack } from "../ui/Avatar";
 import { Button, IconButton, PageHeaderActions } from "../ui/Button";
 import { Card, HighlightCard, StatTile } from "../ui/Card";
@@ -252,6 +253,38 @@ function Contenu() {
         </Piece>
         <Piece nom="Skeleton" note="Pendant un chargement, jamais une page blanche.">
           <div className="w-[300px]"><Skeleton label="Chargement des carnets" /></div>
+        </Piece>
+      </Section>
+
+      <Section numero="10" titre="Agenda" description="La couleur dit le pôle, les avatars disent qui vient. La hauteur suit la durée.">
+        <Piece nom="AgendaEvent" note="Teinte du pôle et contour fin fort ; avatars dès 68 px ; compact : titre et heure.">
+          <div className="flex flex-wrap items-start gap-3">
+            <span className="block h-24 w-40">
+              <AgendaEvent titre="Visite de chantier" heure="14:00 à 16:00" lieu="Les 4 Sources" pole="design" taille="grand" personnes={["Léa Martin", "Louis Berger", "Nina Petit"]} total={5} label="Visite de chantier, 14:00 à 16:00" />
+            </span>
+            <span className="block h-14 w-40">
+              <AgendaEvent titre="Équipe Academy" heure="9:00 à 10:00" lieu="visio" pole="academy" label="Équipe Academy, 9:00 à 10:00" />
+            </span>
+            <span className="block h-7 w-40">
+              <AgendaEvent titre="Point rapide" heure="11:00" pole="heroes" taille="compact" label="Point rapide, 11:00" />
+            </span>
+          </div>
+        </Piece>
+        <Piece nom="AgendaEvent, états" note="ongoing : anneau vert ; past : teinte atténuée, jamais le texte ; cancelled : titre barré sur fond uni ; archived : atténué et « Projet archivé ».">
+          <div className="flex flex-wrap items-start gap-3">
+            <span className="block h-14 w-40">
+              <AgendaEvent titre="Atelier greffe" heure="10:00 à 12:00" pole="nursery" ongoing label="Atelier greffe, en cours" />
+            </span>
+            <span className="block h-14 w-40">
+              <AgendaEvent titre="Réunion d'équipe" heure="8:00 à 9:00" pole="asso" past label="Réunion d'équipe, passée" />
+            </span>
+            <span className="block h-14 w-40">
+              <AgendaEvent titre="Chantier participatif" heure="13:00 à 17:00" pole="design" cancelled label="Annulé : Chantier participatif" />
+            </span>
+            <span className="block h-14 w-40">
+              <AgendaEvent titre="Taille fruitière" heure="9:00 à 12:00" pole="academy" archived label="Taille fruitière, projet archivé" />
+            </span>
+          </div>
         </Piece>
       </Section>
     </div>

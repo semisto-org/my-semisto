@@ -18,6 +18,8 @@ export type Evenement = {
   pole: string;
   organizers: string[];
   participants: number;
+  // Organizers and participants, without duplicates (#381): the « +N » of the avatars.
+  people_count: number;
   mine: boolean;
   organizes: boolean;
   openable: boolean;
