@@ -344,6 +344,28 @@ class ApiMyProjectHomeTest < ActionDispatch::IntegrationTest
     assert_equal neuf.created_at.iso8601, lignes.fetch("Commande")["created_at"]
   end
 
+  # The React message screen loads the page, then POSTs the read (v1 `MessagesController#show`
+  # calls `mark_read!`): the Messages card then drops « nouveau », for me only.
+  test "la carte Messages : ouvrir le message depuis l'écran le marque lu, une fois, dans le hub du projet" do
+    p = projet("Verger")
+    message = composer(p, racine(p, "MessageBoard"), Message.new(body: "<p>Livraison jeudi.</p>"), "Commande")
+    assert_not outil(lire(p), "message_board")["apercu"].first["read"]
+
+    # A hub where the message does not live finds nothing to mark.
+    post "/api/v1/recordings/#{message.id}/read", headers: { "Origin" => "http://www.example.com", "X-Hub-Id" => hubs(:catalunya).id.to_s }
+    assert_response :not_found
+    assert_not Read.exists?(recording: message)
+
+    2.times do
+      get "/api/v1/my/projects/#{p.id}/messages/#{message.id}"
+      assert_response :success
+      post "/api/v1/recordings/#{message.id}/read", headers: { "Origin" => "http://www.example.com", "X-Hub-Id" => @hub.id.to_s }
+      assert_response :no_content
+    end
+    assert_equal [ @moi.id ], Read.where(recording: message).pluck(:user_id), "idempotent: one row, mine"
+    assert outil(lire(p), "message_board")["apercu"].first["read"]
+  end
+
   test "la carte Messages : un message jeté, archivé ou d'un autre projet n'y paraît jamais" do
     p = projet("Verger")
     tableau = racine(p, "MessageBoard")
