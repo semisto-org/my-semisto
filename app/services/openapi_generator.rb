@@ -1545,7 +1545,10 @@ class OpenapiGenerator
                      "peut_gerer (switch it with PATCH /projects/{id}/chat), salons [{id (recording id), nom, non_lus}]}, outils (the v1 tabs only, in " \
                      "order; no schedule nor chat): id, kind, name, description, racine (root recording id or null), " \
                      "url (external links, http/https only), apercu (latest messages, unfinished todo lists with faites/total, latest vault items, " \
-                     "card columns with total). mis_en_avant (spotlighted recordings: id, title, type), membres (human members, by name).",
+                     "card columns with total; a message row adds author {id, name}, excerpt (plain text), comments_count, read (a Read of mine, or my own " \
+                     "message) and created_at; a vault row adds updated_at, edited_by (actor of its latest created/updated event, else its creator), " \
+                     "file_kind (pdf|image|file, uploads) and items_count (active items, folders)); a todoset adds for_me [{id, title, due_on}] (up to " \
+                     "three incomplete to-dos assigned to me in its lists, groups and loose to-dos, soonest due first, undated last). mis_en_avant (spotlighted recordings: id, title, type), membres (human members, by name).",
         "parameters" => [ { "name" => "project_id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
       } },
       "/my/projects/{project_id}/people" => { "get" => {

@@ -21,8 +21,21 @@
 # Les aperçus sont lus dans les racines actives des outils, comme les écrans
 # v1 de ces outils : les derniers messages, les listes de tâches pas encore
 # terminées, les derniers éléments du coffre, les colonnes d'un tableau.
+#
+# The cards of the v2 mockup read a little more, always from the same roots and
+# the same active-only children (nothing a tool's own screen would not show):
+#   · a message carries its author, a plain-text excerpt, its comment count and
+#     `read` (a `Read` row of mine, the rule of the Messages tab; my own message
+#     is never new to me);
+#   · a todoset carries `for_me`: my incomplete to-dos assigned to me in ITS
+#     lists (groups and loose to-dos included), soonest due first;
+#   · a vault item carries `updated_at`, `edited_by` (the actor of its latest
+#     created/updated event, else its creator), `file_kind` for an upload and
+#     `items_count` for a folder.
+# Every extra is batched over the three rows: no query per row.
 class AccueilDuProjet
   APERCU = 3
+  EXCERPT_MAX = 110
 
   attr_reader :user, :projet, :hub
 
@@ -154,7 +167,7 @@ class AccueilDuProjet
       # React existe (outil affiché, ni gabarit ni Builder) ; null sinon (la carte garde la porte v1).
       chemin: (racine && tool.kind == "participant_list" ? LienV2.app_path(racine) : nil),
       apercu: racine ? apercu(tool.kind, racine) : []
-    }
+    }.merge(racine && tool.kind == "todoset" ? { for_me: for_me(racine) } : {})
   end
 
   def apercu(kind, racine)
@@ -169,22 +182,32 @@ class AccueilDuProjet
 
   # Les derniers messages du tableau, du plus récent au plus ancien.
   def derniers_messages(tableau)
-    tableau.children.where(recordable_type: "Message").active.includes(:creator)
-           .order(created_at: :desc, id: :desc).limit(APERCU)
-           .map { |r| { id: r.id, title: r.title, detail: r.creator&.display_name } }
+    rows = tableau.children.where(recordable_type: "Message").active
+                  .includes(:creator, recordable: :rich_text_body)
+                  .order(created_at: :desc, id: :desc).limit(APERCU).to_a
+    ids = rows.map(&:id)
+    comments = Recording.where(parent_id: ids, recordable_type: "Comment").active.group(:parent_id).count
+    read = Read.where(user: user, recording_id: ids).pluck(:recording_id).to_set
+    rows.map do |r|
+      author = r.creator
+      {
+        id: r.id, title: r.title, detail: author&.display_name,
+        author: author && { id: author.id, name: author.display_name },
+        excerpt: r.recordable.body.to_plain_text.to_s.squish.truncate(EXCERPT_MAX).presence,
+        comments_count: comments[r.id].to_i,
+        read: read.include?(r.id) || r.creator_id == user.id,
+        created_at: r.created_at.iso8601
+      }
+    end
   end
 
   # Les premières listes pas encore terminées, dans l'ordre de la v1, avec
   # « faites sur total » compté comme `TodosetBoard` (tâches des groupes
   # comprises). Une liste vide n'est pas terminée.
   def listes_ouvertes(todoset)
-    listes = todoset.children.where(recordable_type: "Todolist").without_loose_todolist
-                    .active.order(:position, :created_at).to_a
+    listes, vers_liste = todo_tree(todoset)
     return [] if listes.empty?
 
-    vers_liste = listes.to_h { |l| [ l.id, l.id ] }
-    Recording.where(recordable_type: "TodoGroup", parent_id: listes.map(&:id)).active.pluck(:id, :parent_id)
-             .each { |groupe, liste| vers_liste[groupe] = liste }
     totaux = Hash.new(0)
     faites = Hash.new(0)
     Recording.active.where(recordable_type: "Todo", parent_id: vers_liste.keys)
@@ -199,11 +222,85 @@ class AccueilDuProjet
     end
   end
 
+  # The active lists of a todoset (v1 order, the loose list aside) and, for
+  # every active list or group, the list it counts towards.
+  def todo_tree(todoset)
+    @todo_trees ||= {}
+    @todo_trees[todoset.id] ||= begin
+      listes = todoset.children.where(recordable_type: "Todolist").without_loose_todolist
+                      .active.order(:position, :created_at).to_a
+      vers_liste = listes.to_h { |l| [ l.id, l.id ] }
+      if listes.any?
+        Recording.where(recordable_type: "TodoGroup", parent_id: listes.map(&:id)).active.pluck(:id, :parent_id)
+                 .each { |groupe, liste| vers_liste[groupe] = liste }
+      end
+      [ listes, vers_liste ]
+    end
+  end
+
+  # « Pour toi » : my incomplete to-dos assigned to me in this todoset (its
+  # lists, their groups and its loose to-dos), soonest due first, undated last.
+  def for_me(todoset)
+    _listes, vers_liste = todo_tree(todoset)
+    parents = vers_liste.keys
+    loose = todoset.loose_todolist
+    parents << loose.id if loose
+    return [] if parents.empty?
+
+    Recording.active.where(recordable_type: "Todo", parent_id: parents)
+             .joins("INNER JOIN todos ON todos.id = recordings.recordable_id")
+             .where(todos: { completed: false })
+             .where("EXISTS (SELECT 1 FROM todo_assignments ta WHERE ta.todo_id = todos.id AND ta.user_id = ?)", user.id)
+             .order(Arel.sql("todos.due_on ASC NULLS LAST, recordings.position ASC NULLS LAST, recordings.id ASC"))
+             .limit(APERCU)
+             .pluck(:id, :title, "todos.due_on")
+             .map { |id, title, due_on| { id: id, title: title, due_on: due_on&.iso8601 } }
+  end
+
   # Les derniers éléments déposés à la racine du coffre.
   def derniers_du_coffre(coffre)
-    coffre.children.where(recordable_type: %w[Document Upload CloudLink Vault]).active
-          .order(updated_at: :desc, id: :desc).limit(APERCU)
-          .map { |r| { id: r.id, title: r.title, type: r.recordable_type } }
+    rows = coffre.children.where(recordable_type: %w[Document Upload CloudLink Vault]).active
+                 .includes(:creator)
+                 .order(updated_at: :desc, id: :desc).limit(APERCU).to_a
+    return [] if rows.empty?
+
+    ids = rows.map(&:id)
+    editors = latest_editors(ids)
+    folders = rows.select { |r| r.recordable_type == "Vault" }.map(&:id)
+    counts = folders.any? ? Recording.where(parent_id: folders, recordable_type: %w[Document Upload CloudLink Vault]).active.group(:parent_id).count : {}
+    uploads = rows.select { |r| r.recordable_type == "Upload" }
+    content_types = uploads.any? ? upload_content_types(uploads) : {}
+
+    rows.map do |r|
+      row = { id: r.id, title: r.title, type: r.recordable_type,
+              updated_at: r.updated_at.iso8601, edited_by: editors[r.id] || r.creator&.display_name }
+      row[:items_count] = counts[r.id].to_i if r.recordable_type == "Vault"
+      row[:file_kind] = file_kind(content_types[r.recordable_id]) if r.recordable_type == "Upload"
+      row
+    end
+  end
+
+  # Who last created or edited each recording, from its events (two queries).
+  def latest_editors(ids)
+    actors = Event.where(bucket_id: projet.id, target_type: "Recording", target_id: ids, action: %w[created updated])
+                  .order(Arel.sql("events.target_id, events.created_at DESC, events.id DESC"))
+                  .pluck(Arel.sql("DISTINCT ON (events.target_id) events.target_id"), :actor_id).to_h
+    names = User.where(id: actors.values.uniq).to_h { |u| [ u.id, u.display_name ] }
+    actors.transform_values { |actor_id| names[actor_id] }.compact
+  end
+
+  # The content type of each upload's file, by upload id (one query).
+  def upload_content_types(uploads)
+    ActiveStorage::Attachment.where(record_type: "Upload", record_id: uploads.map(&:recordable_id), name: "file")
+                             .joins(:blob).pluck(:record_id, "active_storage_blobs.content_type").to_h
+  end
+
+  def file_kind(content_type)
+    case content_type.to_s
+    when "application/pdf" then "pdf"
+    when %r{\Aimage/} then "image"
+    else "file"
+    end
   end
 
   # Les premières colonnes du tableau, avec leur nombre de cartes actives.
