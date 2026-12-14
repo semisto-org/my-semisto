@@ -23,7 +23,7 @@ import {
 import { bouton, carte, focus, Lien } from "../academy/CadreAcademy";
 import { CadreAdministratif, useLentilleAdministratif } from "./CadreAdministratif";
 import { Tableau, type DefinitionColonne } from "./Tableau";
-import { Tiroir } from "./Tiroir";
+import { Tiroir } from "../../ui/Tiroir";
 import { Empty } from "../../ui/Empty";
 
 // v2 (A14) : la TVA du trimestre d'Administratif (v1 `administratio/tva#show`).

@@ -20,7 +20,7 @@ import {
 import { bouton, carte, focus, Lien } from "../academy/CadreAcademy";
 import { CadreAdministratif, useLentilleAdministratif } from "./CadreAdministratif";
 import { avec, Fermer, lien, useTitreFiche } from "./PiecesCommunes";
-import { Tiroir } from "./Tiroir";
+import { Tiroir } from "../../ui/Tiroir";
 
 // v2 (A20) : l'Échéancier d'Administratif (v1 `administratio/deadlines`). Les
 // obligations d'UNE structure pour UN exercice, mois par mois : la déclaration

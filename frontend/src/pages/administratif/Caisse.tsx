@@ -18,7 +18,7 @@ import { bouton, carte, focus, Lien } from "../academy/CadreAcademy";
 import { CadreAdministratif, useLentilleAdministratif } from "./CadreAdministratif";
 import { CelluleEditable, type Editeur, type Valeur } from "./CelluleEditable";
 import { Tableau, type DefinitionColonne } from "./Tableau";
-import { Tiroir } from "./Tiroir";
+import { Tiroir } from "../../ui/Tiroir";
 
 // v2 (A7) : la Caisse d'Administratif (v1 `administratio/caisse`, dont la page redirige ici). UNE
 // structure à la fois (pas de « Toutes »), la carte de solde (toutes les

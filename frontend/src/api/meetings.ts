@@ -339,11 +339,12 @@ const valid = (id: string | undefined) => !!id && /^\d+$/.test(id);
 // `live` : le mur de projection relit la page toutes les 5 secondes, personne
 // ne touchant l'ordinateur de la salle pendant la réunion.
 export const PROJECTION_MS = 5_000;
-export function useMeeting(id: string | undefined, live = false) {
+// `hubId` : l'Agenda montre tous mes hubs, son panneau lit la page dans le hub de l'événement.
+export function useMeeting(id: string | undefined, live = false, hubId?: number) {
   return useQuery({
     refetchInterval: live ? PROJECTION_MS : false,
-    queryKey: ["meetings", "page", id],
-    queryFn: ({ signal }) => api<{ meeting: MeetingPage }>(`/my/meetings/${encodeURIComponent(id ?? "")}`, { signal }).then((r) => r.meeting),
+    queryKey: ["meetings", "page", id, hubId ?? "courant"],
+    queryFn: ({ signal }) => api<{ meeting: MeetingPage }>(`/my/meetings/${encodeURIComponent(id ?? "")}`, { signal, hubId }).then((r) => r.meeting),
     enabled: valid(id),
     retry: false,
   });

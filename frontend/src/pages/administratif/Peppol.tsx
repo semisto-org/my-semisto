@@ -18,7 +18,7 @@ import { ApiError } from "../../api/client";
 import { bouton, carte, focus, Lien } from "../academy/CadreAcademy";
 import { CadreAdministratif, useLentilleAdministratif } from "./CadreAdministratif";
 import { Tableau, type DefinitionColonne } from "./Tableau";
-import { Tiroir } from "./Tiroir";
+import { Tiroir } from "../../ui/Tiroir";
 
 // v2 (A11) : les factures d'achat reçues par Peppol (v1
 // `administratio/peppol_invoices`). Deux vues, « À traiter » et « Traitées »,

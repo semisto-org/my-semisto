@@ -21,7 +21,7 @@ import { EditeurRiche } from "../messagerie/EditeurRiche";
 import { CadreAdministratif, useLentilleAdministratif } from "./CadreAdministratif";
 import { Fermer, OuvrirDetail, avec as avecBase, lien } from "./PiecesCommunes";
 import { champ, etiquette, secondaire } from "./FormulaireDepense";
-import { Tiroir } from "./Tiroir";
+import { Tiroir } from "../../ui/Tiroir";
 
 // v2 : le message des factures envoyées par courriel (v1 `administratio/invoice-emails`),
 // par structure et par pôle. Une ligne par structure (son message général) et

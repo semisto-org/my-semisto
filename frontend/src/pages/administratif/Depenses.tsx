@@ -42,7 +42,7 @@ import {
   retourRapprochement,
 } from "./PiecesCommunes";
 import { Tableau, type DefinitionColonne } from "./Tableau";
-import { Tiroir } from "./Tiroir";
+import { Tiroir } from "../../ui/Tiroir";
 import { Empty } from "../../ui/Empty";
 
 // v2 : les Dépenses d'Administratif (v1 `administratio/expenses`, dont la liste et la fiche redirigent ici ; les filtres sont retenus d'une visite à l'autre, `useFiltresMemorises`). Les onglets

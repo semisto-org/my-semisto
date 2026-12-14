@@ -23,6 +23,7 @@ import { useAnnouncer } from "../lib/announce";
 import { AVenir } from "./agenda/AVenir";
 import { lireAdresse } from "./agenda/adresse";
 import { GrilleSemaine } from "./agenda/GrilleSemaine";
+import { FournisseurPanneau, PanneauEvenement, useClicPanneau } from "./agenda/PanneauEvenement";
 import { messageSemaineVide, semaineVide } from "./agenda/vide";
 import { ChoixDePersonne, ChoixDeProjets, FiltreTexte, projetsConnus } from "./agenda/Filtres";
 import { useFocusALArrivee } from "./projet/annonceDArrivee";
@@ -64,6 +65,9 @@ export function Agenda() {
   const agenda = useAgenda(debut, fin, filtres);
   const choix = useFiltresAgenda();
   const [annonce, annoncer] = useAnnouncer();
+  // #381 : l'événement ouvert dans le panneau latéral (feuille plein écran au téléphone).
+  const [ouvert, setOuvert] = useState<{ e: Evenement; origine: HTMLElement | null } | null>(null);
+  const ouvrirPanneau = (e: Evenement, origine: HTMLElement | null) => setOuvert({ e, origine });
   const ecranLarge = useEcranLarge();
 
   const [hubsEteints, setHubsEteints] = useState<Set<number>>(new Set());
@@ -163,135 +167,151 @@ export function Agenda() {
 
   // 1068 px: the content width of the mockups (their 1180 px page minus 56 px on each side).
   return (
-    <div className="flex max-w-[1068px] flex-col gap-5 pb-10">
-      <header className="flex flex-wrap items-end justify-between gap-4">
-        <h1 ref={h1} tabIndex={-1} className="m-0 text-[clamp(2rem,6vw,2.75rem)] font-black leading-[1.08] tracking-[-.02em] text-encre focus:outline-none">
-          Agenda
-        </h1>
-        <div className="flex flex-wrap items-center gap-2">
-          <Link to="/meetings" className={`${boutonBlanc} no-underline`}>
-            Réunions
-          </Link>
-          <Link to="/events/new" className="inline-flex min-h-11 items-center gap-1.5 rounded-icone bg-vert-action px-3 text-secondaire font-bold text-white no-underline hover:bg-vert-action-fort focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-prune md:min-h-[29px]">
-            <span aria-hidden="true">+</span>Nouvel événement
-          </Link>
-        </div>
-      </header>
+    <FournisseurPanneau value={ouvrirPanneau}>
+      <div className="flex max-w-[1068px] flex-col gap-5 pb-10">
+        <header className="flex flex-wrap items-end justify-between gap-4">
+          <h1 ref={h1} tabIndex={-1} className="m-0 text-[clamp(2rem,6vw,2.75rem)] font-black leading-[1.08] tracking-[-.02em] text-encre focus:outline-none">
+            Agenda
+          </h1>
+          <div className="flex flex-wrap items-center gap-2">
+            <Link to="/meetings" className={`${boutonBlanc} no-underline`}>
+              Réunions
+            </Link>
+            <Link to="/events/new" className="inline-flex min-h-11 items-center gap-1.5 rounded-icone bg-vert-action px-3 text-secondaire font-bold text-white no-underline hover:bg-vert-action-fort focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-prune md:min-h-[29px]">
+              <span aria-hidden="true">+</span>Nouvel événement
+            </Link>
+          </div>
+        </header>
 
-      <div className="flex flex-col gap-1">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 className="m-0 text-h2 font-black text-encre" aria-live="polite">
-            {vue === "semaine" ? plage(debut, fin) : moisAnnee(ancre)}
-          </h2>
-          <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2">
-            <Bascule
-              nom="Vue"
-              options={[
-                ["semaine", "Semaine"],
-                ["mois", "Mois"],
-              ]}
-              valeur={vue}
-              surChoix={(v) => changer({ vue: v === "mois" ? null : v })}
-            />
-            <Bascule<Affiche>
-              nom="Afficher"
-              options={[
-                ["events", "Événements"],
-                ["tasks", "Tâches"],
-                ["events_tasks", "Événements et tâches"],
-              ]}
-              valeur={donnees?.show ?? filtres.show ?? "events"}
-              surChoix={(v) => changer({ show: v })}
-            />
-            <div role="group" aria-label="Période" className="flex flex-wrap items-center gap-1">
-              <button type="button" onClick={() => decaler(-1)} aria-label={vue === "semaine" ? "Semaine précédente" : "Mois précédent"} className={`${boutonBlanc} w-11 px-0 md:w-[30px]`}>
-                <span aria-hidden="true">‹</span>
-              </button>
-              <button type="button" onClick={() => changer({ date: null })} className={boutonBlanc}>
-                Aujourd'hui
-              </button>
-              <button type="button" onClick={() => decaler(1)} aria-label={vue === "semaine" ? "Semaine suivante" : "Mois suivant"} className={`${boutonBlanc} w-11 px-0 md:w-[30px]`}>
-                <span aria-hidden="true">›</span>
-              </button>
-              <AllerAuMois ancre={ancre} surChoix={(date) => changer({ date })} />
+        <div className="flex flex-col gap-1">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h2 className="m-0 text-h2 font-black text-encre" aria-live="polite">
+              {vue === "semaine" ? plage(debut, fin) : moisAnnee(ancre)}
+            </h2>
+            <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2">
+              <Bascule
+                nom="Vue"
+                options={[
+                  ["semaine", "Semaine"],
+                  ["mois", "Mois"],
+                ]}
+                valeur={vue}
+                surChoix={(v) => changer({ vue: v === "mois" ? null : v })}
+              />
+              <Bascule<Affiche>
+                nom="Afficher"
+                options={[
+                  ["events", "Événements"],
+                  ["tasks", "Tâches"],
+                  ["events_tasks", "Événements et tâches"],
+                ]}
+                valeur={donnees?.show ?? filtres.show ?? "events"}
+                surChoix={(v) => changer({ show: v })}
+              />
+              <div role="group" aria-label="Période" className="flex flex-wrap items-center gap-1">
+                <button type="button" onClick={() => decaler(-1)} aria-label={vue === "semaine" ? "Semaine précédente" : "Mois précédent"} className={`${boutonBlanc} w-11 px-0 md:w-[30px]`}>
+                  <span aria-hidden="true">‹</span>
+                </button>
+                <button type="button" onClick={() => changer({ date: null })} className={boutonBlanc}>
+                  Aujourd'hui
+                </button>
+                <button type="button" onClick={() => decaler(1)} aria-label={vue === "semaine" ? "Semaine suivante" : "Mois suivant"} className={`${boutonBlanc} w-11 px-0 md:w-[30px]`}>
+                  <span aria-hidden="true">›</span>
+                </button>
+                <AllerAuMois ancre={ancre} surChoix={(date) => changer({ date })} />
+              </div>
             </div>
           </div>
+          <p className="m-0 flex items-center gap-1.5 text-sm text-texte-discret" data-testid="agenda-saison">
+            <span aria-hidden="true" className="text-point-miel">❦</span>
+            {phraseDeSaison(refSaison)}
+          </p>
         </div>
-        <p className="m-0 flex items-center gap-1.5 text-sm text-texte-discret" data-testid="agenda-saison">
-          <span aria-hidden="true" className="text-point-miel">❦</span>
-          {phraseDeSaison(refSaison)}
-        </p>
-      </div>
 
-      <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Filtres de l'agenda">
-        <Bascule
-          nom="Portée"
-          options={[
-            ["tout", "Tout le collectif"],
-            ["moi", "Ce qui me concerne"],
-          ]}
-          valeur={filtres.personne ? (null as unknown as Scope) : scope}
-          surChoix={(v) => changer({ scope: v === "tout" ? null : v, personne: null })}
-        />
-        {donnees && (
-          <Legende
-            donnees={donnees}
-            plusieursHubs={plusieursHubs}
-            estLit={estLit}
-            compteurs={compteurs}
-            hubsEteints={hubsEteints}
-            basculerPole={basculerPole}
-            basculerHub={(id) => setHubsEteints((s) => bascule(s, id))}
+        <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Filtres de l'agenda">
+          <Bascule
+            nom="Portée"
+            options={[
+              ["tout", "Tout le collectif"],
+              ["moi", "Ce qui me concerne"],
+            ]}
+            valeur={filtres.personne ? (null as unknown as Scope) : scope}
+            surChoix={(v) => changer({ scope: v === "tout" ? null : v, personne: null })}
+          />
+          {donnees && (
+            <Legende
+              donnees={donnees}
+              plusieursHubs={plusieursHubs}
+              estLit={estLit}
+              compteurs={compteurs}
+              hubsEteints={hubsEteints}
+              basculerPole={basculerPole}
+              basculerHub={(id) => setHubsEteints((s) => bascule(s, id))}
+            />
+          )}
+          <ChoixDePersonne choix={choix.data} valeur={filtres.personne} surChoix={(id) => changer({ personne: id, scope: null })} />
+          <FiltreTexte valeur={filtres.q} surChoix={(q) => changer({ q })} />
+          <ChoixDeProjets choix={choix.data} donnees={donnees} filtres={filtres} plusieursHubs={plusieursHubs} nomDuHub={nomDuHub} surChoix={choisirProjets} />
+        </div>
+        <p role="status" className="sr-only">
+          {annonce}
+        </p>
+        {filtresActifs.length > 0 && (
+          <p role="status" data-testid="agenda-filtre" className="m-0 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl border border-filet-champ bg-tuile-ble px-4 py-2 text-sm text-ton-attention">
+            <span className="font-bold">Vue filtrée</span>
+            <span>{filtresActifs.join(" · ")}</span>
+            {afficheEvenements && donnees && (
+              <span>({masques === 0 ? "aucun événement masqué" : masques === 1 ? "1 événement masqué" : `${masques} événements masqués`})</span>
+            )}
+            <button type="button" className="min-h-11 font-bold underline" onClick={toutAfficher}>
+              Tout afficher
+            </button>
+          </p>
+        )}
+
+        {donnees?.conges.map((c) => (
+          <p key={`${c.hub_id}-${c.du}`} className="m-0 rounded-xl bg-tuile-lavande px-4 py-2 text-sm font-bold text-prune">
+            {c.label ?? "Congé scolaire"}, {c.du === c.au ? `le ${dateLongue(c.du).toLowerCase()}` : `du ${plage(c.du, c.au)}`}
+            {nomDuHub(c.hub_id) && <span className="font-normal"> ({nomDuHub(c.hub_id)})</span>}
+          </p>
+        ))}
+
+        {agenda.isPending ? (
+          <p role="status" className="text-texte-discret">
+            Chargement de l'agenda…
+          </p>
+        ) : agenda.isError ? (
+          <div role="alert" className="flex flex-wrap items-center gap-3">
+            <p className="m-0">Impossible de charger l'agenda.</p>
+            <button type="button" onClick={() => void agenda.refetch()} className={`${bouton} bg-prune px-4 text-white`}>
+              Réessayer
+            </button>
+          </div>
+        ) : vue === "semaine" && ecranLarge ? (
+          <GrilleSemaine jours={joursEntre(debut, fin)} donnees={donnees!} evenements={visibles} taches={tachesVisibles} aujourdhui={aujourdhui} nomDuHub={nomDuHub} />
+        ) : vue === "semaine" ? (
+          <Semaine jours={joursEntre(debut, fin)} donnees={donnees!} evenements={visibles} taches={tachesVisibles} aujourdhui={aujourdhui} nomDuHub={nomDuHub} />
+        ) : (
+          <Mois ancre={ancre} jours={joursEntre(debut, fin)} donnees={donnees!} evenements={visibles} taches={tachesVisibles} aujourdhui={aujourdhui} nomDuHub={nomDuHub} />
+        )}
+
+        {donnees && <AVenir donnees={donnees} couleurDe={couleurDe} nomDuHub={nomDuHub} polesLits={polesLits} hubsEteints={hubsEteints} />}
+        {ouvert && (
+          <PanneauEvenement
+            key={ouvert.e.id}
+            e={ouvert.e}
+            origine={ouvert.origine}
+            nomDuHub={nomDuHub}
+            libelleDuPole={(cle) => donnees?.poles.find((p) => p.key === cle)?.label}
+            onFermer={() => setOuvert(null)}
+            onSupprime={(message) => {
+              setOuvert(null);
+              annoncer(message);
+            }}
           />
         )}
-        <ChoixDePersonne choix={choix.data} valeur={filtres.personne} surChoix={(id) => changer({ personne: id, scope: null })} />
-        <FiltreTexte valeur={filtres.q} surChoix={(q) => changer({ q })} />
-        <ChoixDeProjets choix={choix.data} donnees={donnees} filtres={filtres} plusieursHubs={plusieursHubs} nomDuHub={nomDuHub} surChoix={choisirProjets} />
       </div>
-      <p role="status" className="sr-only">
-        {annonce}
-      </p>
-      {filtresActifs.length > 0 && (
-        <p role="status" data-testid="agenda-filtre" className="m-0 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl border border-filet-champ bg-tuile-ble px-4 py-2 text-sm text-ton-attention">
-          <span className="font-bold">Vue filtrée</span>
-          <span>{filtresActifs.join(" · ")}</span>
-          {afficheEvenements && donnees && (
-            <span>({masques === 0 ? "aucun événement masqué" : masques === 1 ? "1 événement masqué" : `${masques} événements masqués`})</span>
-          )}
-          <button type="button" className="min-h-11 font-bold underline" onClick={toutAfficher}>
-            Tout afficher
-          </button>
-        </p>
-      )}
-
-      {donnees?.conges.map((c) => (
-        <p key={`${c.hub_id}-${c.du}`} className="m-0 rounded-xl bg-tuile-lavande px-4 py-2 text-sm font-bold text-prune">
-          {c.label ?? "Congé scolaire"}, {c.du === c.au ? `le ${dateLongue(c.du).toLowerCase()}` : `du ${plage(c.du, c.au)}`}
-          {nomDuHub(c.hub_id) && <span className="font-normal"> ({nomDuHub(c.hub_id)})</span>}
-        </p>
-      ))}
-
-      {agenda.isPending ? (
-        <p role="status" className="text-texte-discret">
-          Chargement de l'agenda…
-        </p>
-      ) : agenda.isError ? (
-        <div role="alert" className="flex flex-wrap items-center gap-3">
-          <p className="m-0">Impossible de charger l'agenda.</p>
-          <button type="button" onClick={() => void agenda.refetch()} className={`${bouton} bg-prune px-4 text-white`}>
-            Réessayer
-          </button>
-        </div>
-      ) : vue === "semaine" && ecranLarge ? (
-        <GrilleSemaine jours={joursEntre(debut, fin)} donnees={donnees!} evenements={visibles} taches={tachesVisibles} aujourdhui={aujourdhui} nomDuHub={nomDuHub} />
-      ) : vue === "semaine" ? (
-        <Semaine jours={joursEntre(debut, fin)} donnees={donnees!} evenements={visibles} taches={tachesVisibles} aujourdhui={aujourdhui} nomDuHub={nomDuHub} />
-      ) : (
-        <Mois ancre={ancre} jours={joursEntre(debut, fin)} donnees={donnees!} evenements={visibles} taches={tachesVisibles} aujourdhui={aujourdhui} nomDuHub={nomDuHub} />
-      )}
-
-      {donnees && <AVenir donnees={donnees} couleurDe={couleurDe} nomDuHub={nomDuHub} polesLits={polesLits} hubsEteints={hubsEteints} />}
-    </div>
+    </FournisseurPanneau>
   );
 }
 
@@ -500,9 +520,10 @@ function horaire(e: Evenement, jour: string): string {
 }
 
 function LienEvenement({ e, children, className }: { e: Evenement; children: ReactNode; className?: string }) {
+  const clic = useClicPanneau();
   if (e.openable) {
     return (
-      <a href={ouvrirRecording(e.id)} className={className}>
+      <a href={ouvrirRecording(e.id)} className={className} onClick={clic(e)}>
         {children}
       </a>
     );

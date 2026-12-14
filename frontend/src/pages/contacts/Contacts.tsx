@@ -7,7 +7,7 @@ import { ecartEnJours, ilYa, jourDe } from "../../lib/dates";
 import { ConfirmationEnLigne } from "../../ui/ConfirmationEnLigne";
 import { Icon } from "../../ui/Icon";
 import { ListeCherchable } from "../../ui/ListeCherchable";
-import { Tiroir } from "../administratif/Tiroir";
+import { Tiroir } from "../../ui/Tiroir";
 import { Coordonnees, Etiquettes as EtiquettesFiche, Liees } from "./Fiche";
 import { boutonCreer } from "../academy/CadreAcademy";
 import { bouton, carte, CelluleContact, focus, Lien, ligneTableau, Pagination, pluriel, Tableau, Vide } from "../academy/annuaire/Cadre";

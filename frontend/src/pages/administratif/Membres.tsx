@@ -36,7 +36,7 @@ import {
   type Ecran,
 } from "./PiecesCommunes";
 import { Tableau, type DefinitionColonne } from "./Tableau";
-import { Tiroir } from "./Tiroir";
+import { Tiroir } from "../../ui/Tiroir";
 
 // v2 (A16) : les Membres de l'ASBL (v1 `administratio/members`). Tous les
 // membres du hub, filtrés par type et par cotisation comme en v1, le tableau

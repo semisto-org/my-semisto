@@ -27,7 +27,7 @@ import {
   type Ecran,
 } from "./PiecesCommunes";
 import { Tableau, type DefinitionColonne } from "./Tableau";
-import { Tiroir } from "./Tiroir";
+import { Tiroir } from "../../ui/Tiroir";
 
 // v2 : les Produits du comptoir (v1 `administratio/products`) : tout le
 // catalogue du hub dans le tableau aux colonnes choisies, chaque cellule se
