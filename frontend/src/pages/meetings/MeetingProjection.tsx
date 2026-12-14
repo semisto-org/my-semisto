@@ -63,7 +63,7 @@ function Wall({ m }: { m: MeetingPage }) {
     <main className="mx-auto flex min-h-dvh max-w-6xl flex-col px-8 py-8" data-testid="meeting-projection">
       <Prise />
       <header className="flex flex-wrap items-baseline justify-between gap-x-8 gap-y-2 border-b border-loam-200 pb-5">
-        <h1 className="m-0 text-3xl font-semibold tracking-tight text-brand-600 md:text-4xl" data-testid="projection-title">
+        <h1 className="m-0 text-3xl font-semibold tracking-tight text-encre md:text-4xl" data-testid="projection-title">
           {m.title}
         </h1>
         {running && m.started_at ? (

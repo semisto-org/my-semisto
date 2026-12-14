@@ -108,7 +108,7 @@ export function MonActivite({ personne }: { personne?: PersonneVisee } = {}) {
       {personne?.enRapport ? (
         <h2 className="m-0 text-xl font-black text-loam-900 [overflow-wrap:anywhere]">{titre}</h2>
       ) : (
-        <h1 ref={h1} tabIndex={-1} className="m-0 text-[clamp(2rem,6vw,2.9rem)] font-black leading-tight text-brand-600 [overflow-wrap:anywhere] focus:outline-none">
+        <h1 ref={h1} tabIndex={-1} className="m-0 text-[clamp(2rem,6vw,2.9rem)] font-black leading-tight text-encre [overflow-wrap:anywhere] focus:outline-none">
           {titre}
         </h1>
       )}

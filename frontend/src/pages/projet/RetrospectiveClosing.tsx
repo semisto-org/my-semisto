@@ -18,7 +18,7 @@ import { champ, etiquette, TextField, type Autosave } from "./retroFields";
 // goes through POST /recordings (type Todo, parent the retro) and its
 // completion through PATCH /recordings/:id.
 
-const secondaire = `${focus} inline-flex min-h-11 items-center justify-center rounded-lg border-2 border-brand-600 bg-white px-4 font-bold text-brand-700 aria-disabled:cursor-wait aria-disabled:opacity-70`;
+const secondaire = `${focus} inline-flex min-h-11 items-center justify-center rounded-full border-2 border-brand-600 bg-white px-4 font-bold text-brand-700 aria-disabled:cursor-wait aria-disabled:opacity-70`;
 const sous = "m-0 text-base font-extrabold text-loam-800";
 
 type Props = { data: RetrospectivePage; autosave: Autosave; feedback: Feedback };

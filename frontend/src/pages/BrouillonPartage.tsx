@@ -29,7 +29,7 @@ export function BrouillonPartage() {
   if (introuvable) {
     return (
       <div className="flex min-w-0 max-w-3xl flex-col gap-3">
-        <h1 ref={h1} tabIndex={-1} className="m-0 text-2xl font-black text-brand-600 focus:outline-none">
+        <h1 ref={h1} tabIndex={-1} className="m-0 text-2xl font-black text-encre focus:outline-none">
           Brouillon introuvable
         </h1>
         <p className="m-0 text-loam-700" data-testid="partage-introuvable">
@@ -70,7 +70,7 @@ export function BrouillonPartage() {
       <h1
         ref={h1}
         tabIndex={-1}
-        className="m-0 text-[clamp(1.5rem,4.5vw,2.2rem)] font-black leading-tight text-brand-600 [overflow-wrap:anywhere] focus:outline-none"
+        className="m-0 text-[clamp(1.5rem,4.5vw,2.2rem)] font-black leading-tight text-encre [overflow-wrap:anywhere] focus:outline-none"
         data-testid="partage-titre"
       >
         {brouillon.title || (brouillon.kind === "message" ? "Message sans titre" : "Document sans titre")}

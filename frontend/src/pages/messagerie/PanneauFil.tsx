@@ -33,7 +33,7 @@ export const cleBrouillonFil = (userId: number, lieu: Lieu, racine: number) =>
   `my-semisto:messaging-draft:${userId}:thread-${lieu === "canal" ? "campfire_line" : "ping_message"}:${racine}`;
 
 const focus = "focus-visible:outline-2 focus-visible:outline-brand-600";
-const bouton = `inline-flex min-h-11 items-center justify-center rounded-lg px-4 text-[15px] font-bold ${focus}`;
+const bouton = `inline-flex min-h-11 items-center justify-center rounded-full px-4 text-[15px] font-bold ${focus}`;
 
 // `cible` : une réponse à montrer en arrivant (« Voir le message » d'un gardé).
 type Props = { hubId: number | null; userId: number; lieu: Lieu; id: number; racine: number; cible?: number | null };

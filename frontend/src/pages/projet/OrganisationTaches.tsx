@@ -11,7 +11,7 @@ import { useFocusApres } from "./cartes";
 // (v1 `reorder` par glisser-déposer, #738) : ici par deux boutons, au clavier.
 
 const focusable = "focus-visible:outline-2 focus-visible:outline-brand-600";
-const bouton = `inline-flex min-h-11 items-center justify-center rounded-lg px-3 text-[15px] font-bold ${focusable}`;
+const bouton = `inline-flex min-h-11 items-center justify-center rounded-full px-3 text-[15px] font-bold ${focusable}`;
 const discret = `${bouton} border border-loam-900/15 bg-white text-loam-700 hover:text-brand-700`;
 const refusDe = (e: unknown, defaut: string) => (e instanceof ApiError && e.code === "read_only_project" ? "Tu lis ce projet sans pouvoir y écrire." : defaut);
 

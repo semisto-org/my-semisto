@@ -15,7 +15,7 @@ import { Vouchers } from "./Vouchers";
 // est obligatoire, et le serveur (`Semos::Purchase`) garde toutes les règles.
 
 const bouton =
-  "inline-flex min-h-11 items-center justify-center rounded-lg px-4 text-[15px] font-bold focus-visible:outline-2 focus-visible:outline-brand-600";
+  "inline-flex min-h-11 items-center justify-center rounded-full px-4 text-[15px] font-bold focus-visible:outline-2 focus-visible:outline-brand-600";
 const carte = "rounded-2xl border border-loam-900/10 bg-white p-5 shadow-sm";
 const lien = "inline-flex min-h-11 items-center font-bold text-brand-700 underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-brand-600";
 const pastille = "inline-flex items-center rounded-full px-2 py-0.5 text-xs font-bold";
@@ -44,7 +44,7 @@ export function SemosOutlet() {
         <Page d={d} titre={titre} />
       ) : echec ? (
         <>
-          <h1 ref={titre} tabIndex={-1} className="m-0 text-[clamp(2rem,6vw,2.9rem)] font-black leading-tight text-brand-600 focus:outline-none">
+          <h1 ref={titre} tabIndex={-1} className="m-0 text-[clamp(2rem,6vw,2.9rem)] font-black leading-tight text-encre focus:outline-none">
             {code === "not_found" ? "Débouché introuvable" : "Proposé par Semisto"}
           </h1>
           {code === "asbl_members_only" ? (
@@ -83,7 +83,7 @@ function Page({ d, titre }: { d: Debouche; titre: RefObject<HTMLHeadingElement |
             <span className={`${pastille} bg-brand-50 text-brand-700`}>Semisto</span>
             <span className={`${pastille} bg-loam-100 text-loam-700`}>{d.pole}</span>
           </p>
-          <h1 ref={titre} tabIndex={-1} className="m-0 text-[clamp(2rem,5vw,2.6rem)] font-black leading-tight text-brand-600 focus:outline-none [overflow-wrap:anywhere]">
+          <h1 ref={titre} tabIndex={-1} className="m-0 text-[clamp(2rem,5vw,2.6rem)] font-black leading-tight text-encre focus:outline-none [overflow-wrap:anywhere]">
             {d.title}
           </h1>
           <p className="m-0 text-xl font-bold tabular-nums text-brand-700" data-testid="marketplace-price">

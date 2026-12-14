@@ -13,7 +13,7 @@ import { Echec, echecInitial } from "../ui/Echec";
 // La Messagerie a sa place (son badge) : elle n'est pas dans cette liste.
 
 const focus = "focus-visible:outline-2 focus-visible:outline-brand-600";
-const bouton = `inline-flex min-h-11 items-center justify-center rounded-lg px-3 text-[15px] font-bold ${focus}`;
+const bouton = `inline-flex min-h-11 items-center justify-center rounded-full px-3 text-[15px] font-bold ${focus}`;
 const secondaire = `${bouton} border border-loam-900/15 bg-white text-loam-800 hover:bg-loam-100 aria-disabled:cursor-wait`;
 const carte = "rounded-2xl border border-loam-900/10 bg-white shadow-sm";
 
@@ -59,7 +59,7 @@ export function HistoriqueNotifications() {
   return (
     <div className="flex max-w-[960px] flex-col gap-6 pb-10">
       <header className="flex flex-col gap-2">
-        <h1 ref={h1} tabIndex={-1} className="m-0 text-[clamp(2rem,6vw,2.9rem)] font-black leading-tight text-brand-600 focus:outline-none">
+        <h1 ref={h1} tabIndex={-1} className="m-0 text-[clamp(2rem,6vw,2.9rem)] font-black leading-tight text-encre focus:outline-none">
           Historique des notifications
         </h1>
         {d && <p className="m-0 text-loam-700">Ce qui t'a été signalé dans {d.hub.name}.</p>}

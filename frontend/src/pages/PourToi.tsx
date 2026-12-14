@@ -13,7 +13,7 @@ import { ouvrirRecording } from "../lib/v1";
 // La Messagerie, les boosts et les rappels n'y sont pas : ils ont leur place.
 
 const bouton =
-  "inline-flex min-h-11 items-center justify-center rounded-lg px-3 text-[15px] font-bold focus-visible:outline-2 focus-visible:outline-brand-600";
+  "inline-flex min-h-11 items-center justify-center rounded-full px-3 text-[15px] font-bold focus-visible:outline-2 focus-visible:outline-brand-600";
 const carte = "rounded-2xl border border-loam-900/10 bg-white shadow-sm";
 
 export function PourToi() {
@@ -61,7 +61,7 @@ export function PourToi() {
   return (
     <div className="flex max-w-[960px] flex-col gap-6 pb-10">
       <header className="flex flex-wrap items-center justify-between gap-3">
-        <h1 ref={titre} tabIndex={-1} className="m-0 text-[clamp(2rem,6vw,2.9rem)] font-black leading-tight text-brand-600 focus:outline-none">
+        <h1 ref={titre} tabIndex={-1} className="m-0 text-[clamp(2rem,6vw,2.9rem)] font-black leading-tight text-encre focus:outline-none">
           Pour toi
         </h1>
         <Link

@@ -89,7 +89,7 @@ export function ArchiverEtCorbeille({ recordingId, hubId, writable, genre, femin
             type="button"
             aria-expanded={confirmer}
             onClick={() => setConfirmer(true)}
-            className={`inline-flex min-h-11 items-center justify-center rounded-lg bg-white px-4 text-[15px] font-bold text-red-800 ring-1 ring-inset ring-red-200 ${focus}`}
+            className={`inline-flex min-h-11 items-center justify-center rounded-full bg-white px-4 text-[15px] font-bold text-red-800 ring-1 ring-inset ring-red-200 ${focus}`}
           >
             Mettre {ce} à la corbeille
           </button>

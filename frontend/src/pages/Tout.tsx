@@ -27,7 +27,7 @@ import { Lien } from "./ToutLien";
 // l'adresse). Chaque ligne mène à l'élément lui-même : sa page React quand elle
 // existe, la v1 sinon.
 
-const titre = "m-0 text-[clamp(2rem,6vw,2.9rem)] font-black leading-tight text-brand-600 focus:outline-none";
+const titre = "m-0 text-[clamp(2rem,6vw,2.9rem)] font-black leading-tight text-encre focus:outline-none";
 const ICONES: Record<EverythingKey, "messagerie" | "projets" | "taches" | "notes"> = {
   messages: "messagerie",
   files: "projets",

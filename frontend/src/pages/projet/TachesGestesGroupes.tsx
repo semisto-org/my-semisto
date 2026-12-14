@@ -11,7 +11,7 @@ import { champ, focus } from "./ecriture";
 // appelle POST /todosets/:id/todos/bulk, qui rejoue les mêmes règles que le geste
 // unitaire ; la barre ne décide de rien.
 
-const petit = `inline-flex min-h-11 items-center justify-center rounded-lg border border-loam-300 bg-white px-3 text-sm font-bold text-loam-800 hover:bg-loam-50 aria-disabled:opacity-60 ${focus}`;
+const petit = `inline-flex min-h-11 items-center justify-center rounded-full border border-loam-300 bg-white px-3 text-sm font-bold text-loam-800 hover:bg-loam-50 aria-disabled:opacity-60 ${focus}`;
 
 const messageDErreur = (e: unknown): string => {
   if (e instanceof ApiError) {

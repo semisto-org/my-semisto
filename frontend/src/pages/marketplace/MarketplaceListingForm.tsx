@@ -66,7 +66,7 @@ export function MarketplaceListingForm() {
         </Link>
       </p>
       <header className="flex flex-col gap-1">
-        <h1 ref={title} tabIndex={-1} className="m-0 text-[clamp(2rem,6vw,2.6rem)] font-black leading-tight text-brand-600 focus:outline-none">
+        <h1 ref={title} tabIndex={-1} className="m-0 text-[clamp(2rem,6vw,2.6rem)] font-black leading-tight text-encre focus:outline-none">
           {heading}
         </h1>
         <p className="m-0 text-loam-700">Ton annonce est en ligne dès que tu la publies. La modération la relit ensuite.</p>

@@ -14,7 +14,7 @@ import { dateEtHeure, type Annoncer } from "./FilDuRecording";
 // sans écriture dans le projet, seul l'historique reste lisible.
 
 const bouton =
-  "inline-flex min-h-11 items-center justify-center rounded-lg bg-white px-4 text-[15px] font-bold text-brand-800 ring-1 ring-inset ring-brand-300 focus-visible:outline-2 focus-visible:outline-brand-600 aria-disabled:opacity-60";
+  "inline-flex min-h-11 items-center justify-center rounded-full bg-white px-4 text-[15px] font-bold text-encre ring-1 ring-inset ring-encre/14 hover:ring-prune/40 focus-visible:outline-2 focus-visible:outline-prune aria-disabled:opacity-60";
 
 const ACTIONS: Record<string, string> = {
   created: "a créé l'élément",
@@ -216,14 +216,14 @@ function Corps({ gestes, recordingId, hubId, annoncer, nom, apresDeplacement }: 
       )}
 
       {panneau === "historique" && (
-        <div role="region" aria-labelledby="historique-titre" className="rounded-xl border border-loam-200/70 bg-white p-4">
-          <h2 id="historique-titre" ref={titrePanneau} tabIndex={-1} className="m-0 text-base font-black text-loam-900 focus:outline-none">
+        <div role="region" aria-labelledby="historique-titre" className="rounded-xl border border-encre/10 bg-white p-4">
+          <h2 id="historique-titre" ref={titrePanneau} tabIndex={-1} className="m-0 text-base font-black text-encre focus:outline-none">
             Historique des modifications
           </h2>
           {gestes.events.length === 0 ? (
-            <p className="m-0 mt-2 text-sm text-loam-600">Rien n'a encore été noté sur {nom}.</p>
+            <p className="m-0 mt-2 text-sm text-texte-discret">Rien n'a encore été noté sur {nom}.</p>
           ) : (
-            <ul className="m-0 mt-2 flex list-none flex-col gap-1 p-0 text-sm text-loam-800">
+            <ul className="m-0 mt-2 flex list-none flex-col gap-1 p-0 text-sm text-encre">
               {gestes.events.map((e) => (
                 <li key={e.id} className="[overflow-wrap:anywhere]">
                   {phrase(e)} · <time dateTime={e.created_at}>{dateEtHeure(e.created_at)}</time>
@@ -238,10 +238,10 @@ function Corps({ gestes, recordingId, hubId, annoncer, nom, apresDeplacement }: 
       )}
 
       {gestes.writable && gestes.notified && (
-        <p data-testid="notified" className="m-0 text-sm text-loam-600">
+        <p data-testid="notified" className="m-0 text-sm text-texte-discret">
           {gestes.notified.length > 0 ? (
             <>
-              Prévenus : <span className="text-loam-800">{gestes.notified.join(", ")}</span>
+              Prévenus : <span className="text-encre">{gestes.notified.join(", ")}</span>
             </>
           ) : (
             "Personne n'a été prévenu"
@@ -281,7 +281,7 @@ function Destination({
   return (
     <form
       aria-labelledby={`${id}-titre`}
-      className="flex flex-col gap-3 rounded-xl border border-loam-200/70 bg-white p-4"
+      className="flex flex-col gap-3 rounded-xl border border-encre/10 bg-white p-4"
       onSubmit={(e) => {
         e.preventDefault();
         if (enCours) return;
@@ -294,16 +294,16 @@ function Destination({
         onValider(d.id, d.name);
       }}
     >
-      <h2 id={`${id}-titre`} ref={titre} tabIndex={-1} className="m-0 text-base font-black text-loam-900 focus:outline-none">
+      <h2 id={`${id}-titre`} ref={titre} tabIndex={-1} className="m-0 text-base font-black text-encre focus:outline-none">
         {copie ? `Copier ${nom} vers un autre projet` : `Déplacer ${nom} vers un autre projet`}
       </h2>
       {gestes.destinations.length === 0 ? (
-        <p className="m-0 text-sm text-loam-700">Tu n'écris dans aucun autre projet de ce hub.</p>
+        <p className="m-0 text-sm text-encre-douce">Tu n'écris dans aucun autre projet de ce hub.</p>
       ) : (
         <>
           <ListeCherchable
             etiquette="Projet de destination"
-            etiquetteVisible="text-sm font-bold text-loam-800"
+            etiquetteVisible="text-sm font-bold text-encre"
             options={options}
             valeur={choix}
             onChoisir={(v) => {
@@ -323,7 +323,7 @@ function Destination({
       )}
       <div className="flex flex-wrap gap-2">
         {gestes.destinations.length > 0 && (
-          <button type="submit" aria-disabled={enCours || undefined} className="inline-flex min-h-11 items-center justify-center rounded-lg bg-brand-600 px-4 text-[15px] font-bold text-white focus-visible:outline-2 focus-visible:outline-brand-600">
+          <button type="submit" aria-disabled={enCours || undefined} className="inline-flex min-h-11 items-center justify-center rounded-full bg-encre px-4 text-[15px] font-bold text-white focus-visible:outline-2 focus-visible:outline-prune">
             {verbe}
           </button>
         )}
@@ -396,19 +396,19 @@ function LienPublic({
     if (lien) copierTexte(lien.url, annoncer);
   };
   return (
-    <div role="region" aria-labelledby={`${id}-titre`} className="flex flex-col gap-3 rounded-xl border border-loam-200/70 bg-white p-4">
-      <h2 id={`${id}-titre`} ref={titre} tabIndex={-1} className="m-0 text-base font-black text-loam-900 focus:outline-none">
+    <div role="region" aria-labelledby={`${id}-titre`} className="flex flex-col gap-3 rounded-xl border border-encre/10 bg-white p-4">
+      <h2 id={`${id}-titre`} ref={titre} tabIndex={-1} className="m-0 text-base font-black text-encre focus:outline-none">
         Lien public
       </h2>
       {!lien ? (
         <>
-          <p className="m-0 text-sm text-loam-700">
+          <p className="m-0 text-sm text-encre-douce">
             {gestes.minutes_only
               ? "Le lien publie le compte rendu seul. Les commentaires ne sont jamais publiés."
               : "Toute personne qui a le lien peut lire cet élément, sans compte."}
           </p>
           {!gestes.minutes_only && (
-            <label className="inline-flex min-h-11 items-center gap-2 text-sm text-loam-800">
+            <label className="inline-flex min-h-11 items-center gap-2 text-sm text-encre">
               <input type="checkbox" checked={commentaires} onChange={(e) => setCommentaires(e.target.checked)} className="size-5" />
               Inclure les commentaires
             </label>
@@ -421,13 +421,13 @@ function LienPublic({
         </>
       ) : (
         <>
-          <p className="m-0 text-sm text-loam-800">
+          <p className="m-0 text-sm text-encre">
             {lien.active ? "Le lien est actif." : "Le lien est désactivé : l'adresse ne répond plus."}
             {!gestes.minutes_only && (lien.include_comments ? " Les commentaires sont inclus." : " Les commentaires ne sont pas inclus.")}
           </p>
-          <label className="flex flex-col gap-1 text-sm font-bold text-loam-800">
+          <label className="flex flex-col gap-1 text-sm font-bold text-encre">
             Adresse du lien
-            <input ref={adresse} type="text" readOnly value={lien.url} onFocus={(e) => e.currentTarget.select()} className="min-h-11 w-full max-w-xl rounded-lg border border-loam-200 bg-loam-50 px-3 text-sm font-normal text-loam-700" />
+            <input ref={adresse} type="text" readOnly value={lien.url} onFocus={(e) => e.currentTarget.select()} className="min-h-11 w-full max-w-xl rounded-lg border border-encre/10 bg-fond-vide px-3 text-sm font-normal text-encre-douce" />
           </label>
           <div className="flex flex-wrap gap-2">
             <button type="button" onClick={copier} className={bouton}>

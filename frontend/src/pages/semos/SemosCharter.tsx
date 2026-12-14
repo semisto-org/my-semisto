@@ -15,7 +15,7 @@ import { useFocusALArrivee } from "../projet/annonceDArrivee";
 
 const INSECABLE = " ";
 const bouton =
-  "inline-flex min-h-11 items-center justify-center rounded-lg px-4 text-[15px] font-bold focus-visible:outline-2 focus-visible:outline-brand-600";
+  "inline-flex min-h-11 items-center justify-center rounded-full px-4 text-[15px] font-bold focus-visible:outline-2 focus-visible:outline-brand-600";
 const carte = "rounded-2xl border border-loam-900/10 bg-white p-5 shadow-sm";
 const lien = "inline-flex min-h-11 items-center font-bold text-brand-700 underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-brand-600";
 const titreSection = "m-0 text-xl font-black text-brand-800";
@@ -39,7 +39,7 @@ export function SemosCharter() {
         </Link>
       </p>
       <header className="flex flex-col gap-1">
-        <h1 ref={titre} tabIndex={-1} className="m-0 text-[clamp(2rem,6vw,2.9rem)] font-black leading-tight text-brand-600 focus:outline-none">
+        <h1 ref={titre} tabIndex={-1} className="m-0 text-[clamp(2rem,6vw,2.9rem)] font-black leading-tight text-encre focus:outline-none">
           {activer ? "Activer mon portefeuille" : (c?.title ?? "La charte des Semos")}
         </h1>
         {c && <p className="m-0 text-loam-700">{activer ? "Les Semos reconnaissent le temps donné à Semisto" : `Version ${c.version}`}</p>}

@@ -69,7 +69,7 @@ export function Bienvenue() {
         </p>
       ) : !w ? (
         <>
-          <h1 ref={titre} tabIndex={-1} className="m-0 text-3xl font-black text-brand-600 focus:outline-none">
+          <h1 ref={titre} tabIndex={-1} className="m-0 text-3xl font-black text-encre focus:outline-none">
             Ta visite
           </h1>
           <Echec quoi="ta visite" requete={requete} testId="bienvenue-echec" />
@@ -105,7 +105,7 @@ export function Bienvenue() {
 function Titre({ titre, children, sous }: { titre: React.RefObject<HTMLHeadingElement | null>; children: React.ReactNode; sous?: string }) {
   return (
     <>
-      <h1 ref={titre} tabIndex={-1} className="m-0 text-[clamp(1.8rem,5vw,2.4rem)] font-black leading-tight text-brand-600 [overflow-wrap:anywhere] focus:outline-none">
+      <h1 ref={titre} tabIndex={-1} className="m-0 text-[clamp(1.8rem,5vw,2.4rem)] font-black leading-tight text-encre [overflow-wrap:anywhere] focus:outline-none">
         {children}
       </h1>
       {sous && <p className="mt-2 mb-5 text-[15px] leading-relaxed text-loam-600">{sous}</p>}

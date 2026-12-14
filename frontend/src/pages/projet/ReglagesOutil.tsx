@@ -63,7 +63,7 @@ export function ReglagesOutil() {
         </Link>
         {r && <span className="min-w-0 text-loam-600 [overflow-wrap:anywhere]">{r.projet.name}</span>}
       </nav>
-      <h1 ref={h1} tabIndex={-1} className="m-0 text-[clamp(1.5rem,4.5vw,2rem)] font-black leading-tight text-brand-600 focus:outline-none">
+      <h1 ref={h1} tabIndex={-1} className="m-0 text-[clamp(1.5rem,4.5vw,2rem)] font-black leading-tight text-encre focus:outline-none">
         Réglages de l'outil
       </h1>
       {ferme ? (

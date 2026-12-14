@@ -103,7 +103,7 @@ export function Messagerie({ vue = null }: { vue?: Vue | null }) {
       <h1
         ref={titre}
         tabIndex={-1}
-        className={`m-0 text-[clamp(2rem,6vw,2.9rem)] font-black leading-tight text-brand-600 focus:outline-none ${aDroite ? "sr-only md:not-sr-only" : ""}`}
+        className={`m-0 text-[clamp(2rem,6vw,2.9rem)] font-black leading-tight text-encre focus:outline-none ${aDroite ? "sr-only md:not-sr-only" : ""}`}
       >
         Messagerie
       </h1>

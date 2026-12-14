@@ -56,7 +56,7 @@ export function FormulaireInscription() {
         </a>
       )}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 ref={h1} tabIndex={-1} className="m-0 font-display text-[clamp(1.75rem,5vw,2.25rem)] font-extrabold leading-tight text-brand-600 outline-none">
+        <h1 ref={h1} tabIndex={-1} className="m-0 font-display text-[clamp(1.75rem,5vw,2.25rem)] font-extrabold leading-tight text-encre outline-none">
           Formulaire d'inscription
           {d && <span className="sr-only">, {d.event.title}</span>}
         </h1>

@@ -215,7 +215,7 @@ export function MesBrouillons() {
 
   return (
     <div className="flex min-w-0 max-w-3xl flex-col gap-5">
-      <h1 ref={h1} tabIndex={-1} className="m-0 text-[clamp(2rem,6vw,2.9rem)] font-black leading-tight text-brand-600 focus:outline-none">
+      <h1 ref={h1} tabIndex={-1} className="m-0 text-[clamp(2rem,6vw,2.9rem)] font-black leading-tight text-encre focus:outline-none">
         Mes brouillons
       </h1>
       <p role="status" className="m-0 text-[15px] font-bold text-lichen-700 empty:sr-only" data-testid="brouillons-annonce">

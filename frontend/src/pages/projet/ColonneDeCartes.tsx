@@ -57,7 +57,7 @@ export function ColonneDeCartes() {
       </p>
       {introuvable ? (
         <>
-          <h1 ref={titre} tabIndex={-1} className="m-0 text-2xl font-black text-brand-600 focus:outline-none">
+          <h1 ref={titre} tabIndex={-1} className="m-0 text-2xl font-black text-encre focus:outline-none">
             Colonne introuvable
           </h1>
           <p className="m-0 text-loam-700">Cette colonne est introuvable, ou tu n'y as pas accès.</p>

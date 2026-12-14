@@ -15,7 +15,7 @@ import { ListeCherchable } from "../ui/ListeCherchable";
 // conversation, dans la Messagerie, sur le message trouvé.
 
 const bouton =
-  "inline-flex min-h-11 items-center justify-center rounded-lg px-3 text-[15px] font-bold focus-visible:outline-2 focus-visible:outline-brand-600";
+  "inline-flex min-h-11 items-center justify-center rounded-full px-3 text-[15px] font-bold focus-visible:outline-2 focus-visible:outline-brand-600";
 const pastille = "rounded-full px-2 py-0.5 text-xs font-bold";
 
 // Les outils de la v1 (SearchController::TOOL_FACETS). Écrits ici et non lus
@@ -182,7 +182,7 @@ export function Recherche() {
 
   return (
     <div className="flex max-w-[960px] flex-col gap-5 pb-10">
-      <h1 ref={titre} tabIndex={-1} className="m-0 text-[clamp(2rem,6vw,2.9rem)] font-black leading-tight text-brand-600 focus:outline-none">
+      <h1 ref={titre} tabIndex={-1} className="m-0 text-[clamp(2rem,6vw,2.9rem)] font-black leading-tight text-encre focus:outline-none">
         Recherche
       </h1>
 
