@@ -142,7 +142,7 @@ class Project < ApplicationRecord
   # partent avec lui ; la compta, elle, ne part JAMAIS — c'est `purgeable?` qui la
   # protège, en refusant la purge plutôt qu'en la déliant.
   has_many :events, foreign_key: :bucket_id, dependent: :delete_all, inverse_of: :bucket
-  has_many :message_categories, foreign_key: :bucket_id, dependent: :delete_all, inverse_of: :bucket
+  has_many :message_categories, as: :bucket, dependent: :delete_all, inverse_of: :bucket
   has_many :expenses, dependent: :restrict_with_error
   # Academy — les codes promo activés pour cette activité (le code, lui, est au hub).
   has_many :promo_code_activities, dependent: :delete_all

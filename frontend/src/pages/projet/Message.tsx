@@ -3,6 +3,7 @@ import { LecteurNoteVocale } from "../messagerie/Pieces";
 import { GestesDeLElement } from "./GestesDeLElement";
 import { Link, useNavigate, useParams } from "react-router";
 import { ApiError } from "../../api/client";
+import { useRangerDansLesMessages } from "../../api/hubMessages";
 import {
   projectMessageKey,
   useArchiver,
@@ -63,6 +64,13 @@ export function Message() {
     marque.current = donnees.message.id;
     marquerLu.mutate({ id: donnees.message.id, hubId: donnees.projet.hub_id });
   }, [donnees, marquerLu]);
+
+  // Un message rangé dans la section Messages du collectif : l'ancien lien y mène.
+  const navigateur = useNavigate();
+  const range = requete.error instanceof ApiError && requete.error.code === "moved_to_hub_messages" ? (requete.error.details as { error?: { hub_message_id?: number } }).error?.hub_message_id : undefined;
+  useEffect(() => {
+    if (range) navigateur(`/messages/${range}`, { replace: true });
+  }, [range, navigateur]);
 
   // Des données déjà là restent affichées si un rechargement échoue.
   const introuvable = !valide || (!donnees && requete.error instanceof ApiError && [403, 404].includes(requete.error.status));
@@ -201,11 +209,14 @@ function Gestes({ donnees, titre, annoncer }: { donnees: MessageDuProjet; titre:
   const epingler = useEpingler(projet.id, message.id);
   const archiver = useArchiver(projet.id, message.id);
   const corbeille = useMettreALaCorbeille(projet.id, message.id);
+  const ranger = useRangerDansLesMessages(projet.id);
+  const [deplacer, setDeplacer] = useState(false);
+  const declencheurDeplacer = useRef<HTMLButtonElement>(null);
   const [confirmer, setConfirmer] = useState(false);
   const [erreur, setErreur] = useState<string | null>(null);
   const [nErreur, setNErreur] = useState(0);
   const declencheur = useRef<HTMLButtonElement>(null);
-  const occupe = epingler.isPending || archiver.isPending || corbeille.isPending;
+  const occupe = epingler.isPending || archiver.isPending || corbeille.isPending || ranger.isPending;
   const archive = message.status === "archived";
   const retour = tableau.premier ? `/projets/${projet.id}/messages` : `/projets/${projet.id}/messages?tableau=${tableau.id}`;
 
@@ -279,6 +290,17 @@ function Gestes({ donnees, titre, annoncer }: { donnees: MessageDuProjet; titre:
         </li>
         <li>
           <button
+            ref={declencheurDeplacer}
+            type="button"
+            aria-expanded={deplacer}
+            onClick={() => setDeplacer(true)}
+            className={`${bouton} bg-white text-encre ring-1 ring-inset ring-prune/40`}
+          >
+            Déplacer vers Messages
+          </button>
+        </li>
+        <li>
+          <button
             ref={declencheur}
             type="button"
             aria-expanded={confirmer}
@@ -289,6 +311,31 @@ function Gestes({ donnees, titre, annoncer }: { donnees: MessageDuProjet; titre:
           </button>
         </li>
       </ul>
+      {deplacer && (
+        <ConfirmationEnLigne
+          texte="Déplacer ce message vers la section Messages du collectif ? Il y sera visible par tous les membres actifs, avec ses commentaires. L'ancien lien y mènera."
+          libelle="Déplacer vers Messages"
+          nommeeParLaQuestion
+          envoi={ranger.isPending}
+          onConfirmer={() =>
+            ranger.mutate(
+              { recordingIds: [message.id], hubId: projet.hub_id },
+              {
+                onSuccess: () => navigate(`/messages/${message.id}`, { state: { annonce: "Message déplacé vers la section Messages." } }),
+                onError: (e) => {
+                  setDeplacer(false);
+                  echec(e, "Le message n'a pas pu être déplacé.");
+                  window.setTimeout(() => declencheurDeplacer.current?.focus());
+                },
+              },
+            )
+          }
+          onAnnuler={() => {
+            setDeplacer(false);
+            window.setTimeout(() => declencheurDeplacer.current?.focus());
+          }}
+        />
+      )}
       {confirmer && (
         <ConfirmationEnLigne
           texte="Mettre ce message à la corbeille ?"

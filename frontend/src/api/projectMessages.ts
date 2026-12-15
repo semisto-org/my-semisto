@@ -74,7 +74,7 @@ type GesteCategorie =
   | { geste: "renommer"; tableauId: number; hubId: number; id: number; name: string; emoji: string }
   | { geste: "supprimer"; tableauId: number; hubId: number; id: number };
 
-export function useGesteCategorie(projetId: number) {
+export function useGesteCategorie(projetId: number, apres?: () => void) {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (g: GesteCategorie) => {
@@ -86,6 +86,7 @@ export function useGesteCategorie(projetId: number) {
     onSuccess: (_r, g) => {
       void qc.invalidateQueries({ queryKey: ["message-board-categories", g.tableauId] });
       void qc.invalidateQueries({ queryKey: ["project-messages", projetId] });
+      apres?.();
     },
   });
 }

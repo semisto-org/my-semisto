@@ -142,7 +142,7 @@ class Draft < ApplicationRecord
     board = message_board_recording
     self.message_category =
       if board && category_id.present?
-        choisie = MessageCategory.where(bucket_id: board.bucket_id, id: category_id).first
+        choisie = MessageCategory.where(bucket: board.bucket, id: category_id).first
         # « Nouvelles du mois » : réservée aux admins (l'écran ne la propose pas).
         choisie unless MySemisto::NouvellesDuMois.reservee_pour?(choisie, user)
       end
@@ -160,7 +160,7 @@ class Draft < ApplicationRecord
   def category_for(cible)
     return nil if message_category_id.nil?
 
-    return nil unless message_category&.bucket_id == cible.bucket_id
+    return nil unless message_category && [ message_category.bucket_type, message_category.bucket_id ] == [ cible.bucket_type, cible.bucket_id ]
     # Revérifiée à l'échéance : qui n'est plus admin ne publie plus de nouvelle.
     return nil if MySemisto::NouvellesDuMois.reservee_pour?(message_category, user)
 

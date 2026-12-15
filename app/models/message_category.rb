@@ -7,10 +7,11 @@
 # nouveau projet : 📢 Annonce · ✨ Pour info · ❤️ Des nouvelles · 💡 Proposition ·
 # 👋 Question. Rendues en FR d'après le design, jamais l'anglais verbatim.
 class MessageCategory < ApplicationRecord
-  belongs_to :bucket, class_name: "Project"
+  # Un projet, ou la Bibliothèque du hub (la section « Messages » du collectif).
+  belongs_to :bucket, polymorphic: true
   has_many :messages, dependent: :nullify
 
-  validates :name, presence: true, uniqueness: { scope: :bucket_id, case_sensitive: false }
+  validates :name, presence: true, uniqueness: { scope: %i[bucket_type bucket_id], case_sensitive: false }
 
   scope :ordered, -> { order(:position, :name) }
 
@@ -36,7 +37,8 @@ class MessageCategory < ApplicationRecord
   def self.seed_defaults!(bucket)
     return if where(bucket: bucket).exists?
 
-    bucket.hub.seed_message_categories.each_with_index do |cat, i|
+    graine = bucket.respond_to?(:seed_message_categories) ? bucket.seed_message_categories : bucket.hub.seed_message_categories
+    graine.each_with_index do |cat, i|
       create!(bucket: bucket, emoji: cat[:emoji], name: cat[:name], position: i)
     end
   end

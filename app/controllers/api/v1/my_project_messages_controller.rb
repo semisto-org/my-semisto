@@ -30,6 +30,13 @@ module Api
           noter_la_visite(vue.message)
           render json: { project_message: vue.as_json }
         end
+      rescue ActiveRecord::RecordNotFound
+        # Un message rangé depuis dans les Messages du collectif : l'ancien lien
+        # dit où il est (l'écran y mène), pour qui peut l'y lire.
+        deplace = message_range_dans_le_collectif
+        return render_error("moved_to_hub_messages", :not_found, hub_message_id: deplace.id) if deplace
+
+        render_not_found
       end
 
       # « Nouveau message » (`messages#new` en v1) : le tableau, ses catégories,
@@ -199,6 +206,16 @@ module Api
         RecordingVisit.touch_visit(user: Current.user, recording: message)
       rescue StandardError
         nil
+      end
+
+      def message_range_dans_le_collectif
+        recording = Recording.find_by(id: params[:id], bucket_type: "Library", recordable_type: "Message")
+        return nil unless recording
+
+        hub = Current.user.memberships.find_by(hub_id: recording.bucket.hub_id)&.hub
+        return nil unless hub
+
+        Recording.visible_to(Current.user, hub).where.not(status: "trashed").find_by(id: recording.id)
       end
 
       def dans_le_hub_du_projet

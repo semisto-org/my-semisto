@@ -26,7 +26,11 @@ module MySemisto
 
     # #376, the hub page: the latest news of ONE hub, under the same rule as
     # `trouver` (so « Lire les nouvelles » never leads to a 404), or nil.
-    def latest_for(hub) = toutes.where(bucket_id: Project.where(hub_id: hub.id, kind: "hq").select(:id)).first
+    def latest_for(hub)
+      toutes.where(bucket_type: "Project", bucket_id: Project.where(hub_id: hub.id, kind: "hq").select(:id))
+            .or(toutes.where(bucket_type: "Library", bucket_id: Library.where(hub_id: hub.id).select(:id)))
+            .first
+    end
 
     # La copie par e-mail (Michael, 2026-10-20) : à la publication, la nouvelle
     # part à TOUS les membres du hub — en ordre de cotisation ou non, c'est un
@@ -50,11 +54,18 @@ module MySemisto
     # et le leur envoyer par e-mail. Le QG est ouvert à toute l'équipe ; la
     # catégorie, elle, ne l'est qu'aux admins du hub. Ailleurs qu'au QG, le même
     # nom ne publie rien : il n'y a rien à réserver.
+    #
+    # Depuis le 2026-12-15, les nouvelles s'écrivent dans la section « Messages »
+    # du collectif (la Bibliothèque) ; celles du QG restent lues et envoyées.
     def self.categorie?(category)
       return false if category.nil?
 
       bucket = category.bucket
-      bucket.is_a?(Project) && bucket.kind == "hq" && category.name.to_s.casecmp?(categorie)
+      seau_des_nouvelles?(bucket) && category.name.to_s.casecmp?(categorie)
+    end
+
+    def self.seau_des_nouvelles?(bucket)
+      bucket.is_a?(Library) || (bucket.is_a?(Project) && bucket.kind == "hq")
     end
 
     def self.publiable_par?(user, hub)
@@ -83,7 +94,9 @@ module MySemisto
       return false unless message.is_a?(Message) && recording.status == "active"
 
       bucket = recording.bucket
-      bucket.is_a?(Project) && bucket.kind == "hq" && bucket.status == "active" &&
+      seau_actif = bucket.is_a?(Library) || (bucket.is_a?(Project) && bucket.kind == "hq" && bucket.status == "active")
+      # Une nouvelle s'adresse à tous : un message restreint à des groupes n'en est pas une.
+      seau_actif && !MessageGroupGrant.exists?(recording_id: recording.id) &&
         message.message_category&.name.to_s.casecmp?(categorie)
     end
 
@@ -110,9 +123,13 @@ module MySemisto
     def toutes
       return Recording.none if @member.nil?
 
-      qg_ids = Project.where(hub_id: @member.member_enrollments.select(:hub_id), kind: "hq", status: "active").select(:id)
+      hubs = @member.member_enrollments.select(:hub_id)
+      qg_ids = Project.where(hub_id: hubs, kind: "hq", status: "active").select(:id)
       Recording.active
-               .where(bucket_id: qg_ids, recordable_type: "Message")
+               .where(bucket_type: "Project", bucket_id: qg_ids)
+               .or(Recording.active.where(bucket_type: "Library", bucket_id: Library.where(hub_id: hubs).select(:id))
+                            .where.not(id: MessageGroupGrant.select(:recording_id)))
+               .where(recordable_type: "Message")
                .joins("JOIN messages m ON m.id = recordings.recordable_id")
                .joins("JOIN message_categories mc ON mc.id = m.message_category_id")
                .where("LOWER(mc.name) = LOWER(?)", self.class.categorie)

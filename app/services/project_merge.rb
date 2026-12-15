@@ -200,8 +200,8 @@ class ProjectMerge
   # ── Le reste du projet ─────────────────────────────────────────────────
 
   def merge_message_categories!
-    MessageCategory.where(bucket_id: source.id).to_a.each do |category|
-      twin = MessageCategory.find_by(bucket_id: target.id, name: category.name)
+    MessageCategory.where(bucket_type: "Project", bucket_id: source.id).to_a.each do |category|
+      twin = MessageCategory.find_by(bucket_type: "Project", bucket_id: target.id, name: category.name)
       if twin
         Message.where(message_category_id: category.id).update_all(message_category_id: twin.id)
         category.destroy!

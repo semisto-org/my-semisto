@@ -61,6 +61,6 @@ class SubscriptionsController < ApplicationController
   def resolve_target(recording)
     return Current.user if params[:user_id].blank?
 
-    recording.bucket.mentionable_users.find_by(id: params[:user_id])
+    recording.mentionable_users.find_by(id: params[:user_id])
   end
 end

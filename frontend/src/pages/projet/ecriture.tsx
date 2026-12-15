@@ -109,12 +109,15 @@ export function Entete({
   projet,
   titre,
   h1,
+  pleinePage = false,
 }: {
   retour: string;
   retourLibelle: string;
   projet?: string;
   titre: string;
   h1: React.RefObject<HTMLHeadingElement | null>;
+  // Titre de page du design system (sections du collectif).
+  pleinePage?: boolean;
 }) {
   return (
     <>
@@ -128,7 +131,11 @@ export function Entete({
       <h1
         ref={h1}
         tabIndex={-1}
-        className="m-0 text-[clamp(1.5rem,4.5vw,2rem)] font-black leading-tight text-encre [overflow-wrap:anywhere] focus:outline-none"
+        className={
+          pleinePage
+            ? "m-0 text-h1-mobile font-black leading-[1.1] text-encre [overflow-wrap:anywhere] focus:outline-none md:text-h1 md:leading-[1.08] md:tracking-[-.02em]"
+            : "m-0 text-[clamp(1.5rem,4.5vw,2rem)] font-black leading-tight text-encre [overflow-wrap:anywhere] focus:outline-none"
+        }
       >
         {titre}
       </h1>
