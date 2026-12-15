@@ -39,18 +39,32 @@ class GiftVoucherPdf
     @palette = PALETTES.fetch(voucher.illustration, PALETTES["fete"])
   end
 
-  def render
+  # 2026-12-15 : tous les bons d'une commande entreprise dans UN PDF, une page
+  # par bon (l'illustration, la même pour tous, n'est embarquée qu'une fois).
+  def self.render_many(vouchers) = new(vouchers.first).render(vouchers)
+
+  def self.order_filename(order)
+    "bons-cadeaux-#{order.company_name.parameterize.presence || order.id}.pdf"
+  end
+
+  def render(vouchers = [ @voucher ])
     @doc = HexaPDF::Document.new
     dir = FiscalYearAccountsPdf::FONT_DIR
     @doc.config["font.map"] = {
       "Lato" => { none: dir.join("lato-normal.ttf").to_s, bold: dir.join("lato-bold.ttf").to_s },
       "Garamond" => { none: dir.join("eb-garamond-500.ttf").to_s }
     }
-    @page = @doc.pages.add([ 0, 0, PAGE_W, PAGE_H ])
-    canvas = @page.canvas
-    canvas.fill_color(PAPER).rectangle(0, 0, PAGE_W, PAGE_H).fill
-    panel(canvas)
-    content(canvas)
+    @logos = {}
+    vouchers.each do |voucher|
+      @voucher = voucher
+      @palette = PALETTES.fetch(voucher.illustration, PALETTES["fete"])
+      @page = @doc.pages.add([ 0, 0, PAGE_W, PAGE_H ])
+      canvas = @page.canvas
+      canvas.fill_color(PAPER).rectangle(0, 0, PAGE_W, PAGE_H).fill
+      panel(canvas)
+      logo(canvas)
+      content(canvas)
+    end
     io = StringIO.new
     @doc.write(io, validate: false)
     io.string
@@ -68,7 +82,11 @@ class GiftVoucherPdf
     name = clean(@voucher.kind.name)
     top = place(canvas, name, top, font: "Garamond", size: name.length > 24 ? 24 : 30, line: 1.05)
     top -= 4
-    top = place(canvas, clean(t("for", name: recipient)), top, font: "Garamond", size: 17, color: INK)
+    top = if recipient.present?
+      place(canvas, clean(t("for", name: recipient)), top, font: "Garamond", size: 17, color: INK)
+    else
+      blank_recipient(canvas, top)
+    end
     top -= 2
     top = place(canvas, t("places", count: @voucher.places), top, font: "Lato", size: 9.5, color: MUTED)
 
@@ -149,7 +167,41 @@ class GiftVoucherPdf
     @doc.fonts.add("Lato", variant: :bold).decode_utf8(text).sum { _1.width } * size / 1000.0
   end
 
-  def recipient = @voucher.recipient_name.presence || @voucher.holder_name
+  # Un bon d'entreprise n'a pas de nom : « Pour » et une ligne à compléter.
+  def recipient = @voucher.business? ? @voucher.recipient_name.presence : (@voucher.recipient_name.presence || @voucher.holder_name)
+
+  def blank_recipient(canvas, top)
+    label = t("for_blank")
+    bottom = place(canvas, label, top, font: "Garamond", size: 17, color: INK)
+    start = TEXT_X + @doc.fonts.add("Garamond").decode_utf8(label).sum { _1.width } * 17 / 1000.0 + 6
+    canvas.save_graphics_state do
+      canvas.stroke_color(MUTED).line_width(0.6).line_dash_pattern([ 1.2, 2 ])
+      canvas.line(start, bottom + 5, [ start + 200, TEXT_X + TEXT_W ].min, bottom + 5).stroke
+    end
+    bottom
+  end
+
+  # Le logo de l'entreprise (commande entreprise, 2026-12-15) : en haut à
+  # droite, dans une boîte de 110 × 36 pt, proportions gardées.
+  LOGO_BOX = [ 110.0, 36.0 ].freeze
+
+  def logo(canvas)
+    order = @voucher.order
+    return unless order&.logo&.attached?
+
+    image = @logos[order.id] ||= begin
+      @doc.images.add(StringIO.new(order.logo.download))
+    rescue StandardError
+      false
+    end
+    return unless image
+
+    box_w, box_h = LOGO_BOX
+    scale = [ box_w / image.width, box_h / image.height ].min
+    w = image.width * scale
+    h = image.height * scale
+    canvas.image(image, at: [ PAGE_W - 36 - w, PAGE_H - 26 - h ], width: w, height: h)
+  end
 
   # ── Le panneau illustré ───────────────────────────────────────────────────
 

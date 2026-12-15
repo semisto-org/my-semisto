@@ -100,6 +100,9 @@ accepts_nested_attributes_for :allocations, allow_destroy: true,
   # la règle ne doit pas dépendre du chemin. `after_commit` : rien ne part
   # (courriel de bienvenue compris) tant que la pièce n'est pas écrite.
   after_commit :grant_design_client_membership, on: [ :create, :update ]
+  # 2026-12-15 : la recette d'une facture de commande entreprise de bons-cadeaux
+  # passe « encaissée » (rapprochement, ou geste manuel) : les bons partent.
+  after_commit :fulfil_gift_voucher_orders, on: :update, if: -> { saved_change_to_status? && received? }
   after_destroy :remove_cash_movement
 
   validates :name, presence: true
@@ -276,6 +279,11 @@ accepts_nested_attributes_for :allocations, allow_destroy: true,
   #   • ventilations présentes → `project_id` = miroir (1re ventilation) ;
   #   • `project_id` posé SANS ventilation (importeur, script) → ventilation
   #     auto à 100 % du HT, pour que la source de vérité reste `allocations`.
+  # Les bons d'une commande entreprise payée par cette recette (2026-12-15).
+  def fulfil_gift_voucher_orders
+    GiftVoucherOrder.paid_by(self).find_each(&:fulfil!)
+  end
+
   def sync_project_mirror
     live = allocations.reject(&:marked_for_destruction?)
     if live.any?

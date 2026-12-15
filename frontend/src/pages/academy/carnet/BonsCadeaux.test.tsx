@@ -28,10 +28,22 @@ const PAGE: BonsCadeaux = {
   bons: [
     { id: 10, code: "CADEAU-AAAA-BBBB", type: "Semisto Experience", places: 2, places_utilisees: 0, montant_cents: 10000, etat: "scheduled", etat_libelle: "Payé, envoi programmé",
       acheteur: "Léa Fictive", acheteur_email: "lea@exemple.org", beneficiaire: "Tom", beneficiaire_email: "tom@exemple.org", envoi: "scheduled",
-      envoi_le: "2026-12-24T08:00:00+01:00", livre_le: null, expire_le: null, achete_le: "2026-12-09T15:00:00+01:00" },
+      envoi_le: "2026-12-24T08:00:00+01:00", livre_le: null, expire_le: null, achete_le: "2026-12-09T15:00:00+01:00", commande_id: null },
     { id: 11, code: "CADEAU-CCCC-DDDD", type: "Semisto Experience", places: 1, places_utilisees: 1, montant_cents: 5000, etat: "used", etat_libelle: "Utilisé",
       acheteur: "Max Fictif", acheteur_email: "max@exemple.org", beneficiaire: "Zoé", beneficiaire_email: null, envoi: "buyer",
-      envoi_le: null, livre_le: "2026-12-01T10:00:00+01:00", expire_le: "2027-12-01", achete_le: "2026-12-01T10:00:00+01:00" },
+      envoi_le: null, livre_le: "2026-12-01T10:00:00+01:00", expire_le: "2027-12-01", achete_le: "2026-12-01T10:00:00+01:00", commande_id: null },
+    { id: 12, code: "CADEAU-EEEE-FFFF", type: "Semisto Experience", places: 1, places_utilisees: 0, montant_cents: 4500, etat: "pending", etat_libelle: "En attente de paiement",
+      acheteur: "Fictive SRL", acheteur_email: "lina@exemple.org", beneficiaire: "", beneficiaire_email: null, envoi: "buyer",
+      envoi_le: null, livre_le: null, expire_le: null, achete_le: "2026-12-15T10:00:00+01:00", commande_id: 7 },
+  ],
+  lien_entreprises: "https://my.exemple.org/gift-vouchers/wallonie/business",
+  remise: { seuil: 10, pourcentage: 10 },
+  commandes: [
+    { id: 7, entreprise: "Fictive SRL", numero_tva: null, contact: "Lina Fictive", contact_email: "lina@exemple.org", bons: 10, montant_cents: 45000,
+      remise_pourcentage: 10, etat: "ordered", etat_libelle: "Commandée, facture à émettre", facture: { id: 3, numero: null, envoyee: false },
+      erreur_facture: "Le compte IBAN de la structure manque.", commandee_le: "2026-12-15T10:00:00+01:00", payee_le: null,
+      lien_suivi: "https://my.exemple.org/gift-vouchers/orders/abc", logo: null,
+      lignes: [{ type: "Semisto Experience", places: 1, quantite: 10, prix_cents: 4500 }] },
   ],
 };
 
@@ -51,6 +63,8 @@ function stub(grants = ["academio"]) {
       if (url.includes("/my/academy/gift-vouchers")) return ok({ academy_gift_vouchers: PAGE });
       if (url.includes("/academio/gift_voucher_kinds")) return ok({ gift_voucher_kind: {} }, 201);
       if (url.includes("/academio/gift_vouchers/10/deliver")) return ok({ gift_voucher: {} });
+      if (url.includes("/academio/gift_voucher_settings")) return ok({ remise: { seuil: 20, pourcentage: 15 } });
+      if (url.includes("/academio/gift_voucher_orders/7/invoice")) return ok({ commande: {} });
       return ok({});
     }),
   );
@@ -107,5 +121,32 @@ describe("Academy, Bons-cadeaux", () => {
     await waitFor(() => expect(appels.some((a) => a.url.endsWith("/academio/gift_voucher_kinds") && a.method === "POST")).toBe(true));
     const envoi = JSON.parse(appels.find((a) => a.url.endsWith("/academio/gift_voucher_kinds"))!.body!);
     expect(envoi).toMatchObject({ name: "Immersion de 2 jours", training_type_id: "6", price_euros: "260.5", duo_price_euros: "480", vat_rate: "21", duo: true, active: true });
+  });
+
+  it("offre entreprises : lien, palier de remise, commandes et relance de la facture", async () => {
+    stub();
+    renderPage("/academy/gift-vouchers");
+    const commande = await screen.findByTestId("commande");
+    expect(screen.getByTestId("voir-page-entreprises")).toHaveAttribute("href", "https://my.exemple.org/gift-vouchers/wallonie/business");
+    expect(commande).toHaveTextContent("Fictive SRL");
+    expect(commande).toHaveTextContent("10 × Semisto Experience");
+    expect(commande).toHaveTextContent("remise 10 %");
+    expect(within(commande).getByTestId("erreur-facture")).toHaveTextContent("IBAN");
+
+    // Un bon d'entreprise en attente ne s'annule pas seul.
+    const bonEntreprise = screen.getAllByTestId("bon")[2]!;
+    expect(bonEntreprise).toHaveTextContent("Commande entreprise");
+    expect(within(bonEntreprise).queryByRole("button", { name: "Annuler le bon" })).toBeNull();
+
+    fireEvent.click(within(commande).getByTestId("emettre-facture"));
+    await waitFor(() => expect(appels.some((a) => a.url.includes("/academio/gift_voucher_orders/7/invoice") && a.method === "POST")).toBe(true));
+
+    const remise = screen.getByTestId("formulaire-remise");
+    fireEvent.change(within(remise).getByTestId("remise-seuil"), { target: { value: "20" } });
+    fireEvent.change(within(remise).getByTestId("remise-pourcentage"), { target: { value: "15" } });
+    fireEvent.click(within(remise).getByRole("button", { name: "Enregistrer" }));
+    await waitFor(() => expect(appels.some((a) => a.url.includes("/academio/gift_voucher_settings") && a.method === "PATCH")).toBe(true));
+    const envoi = JSON.parse(appels.find((a) => a.url.includes("/academio/gift_voucher_settings"))!.body!);
+    expect(envoi).toEqual({ discount_threshold: "20", discount_percent: "15" });
   });
 });

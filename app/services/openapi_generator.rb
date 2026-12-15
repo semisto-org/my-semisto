@@ -1333,6 +1333,11 @@ class OpenapiGenerator
                           { "name" => "cursor_id", "in" => "query", "required" => false, "schema" => { "type" => "integer" } },
                           { "name" => "after_day", "in" => "query", "required" => false, "schema" => { "type" => "string" } } ]
       } },
+      "/people/faces" => { "get" => {
+        "summary" => "The faces of the current hub: faces [{id, name, display_name, avatar_url}] for every member of the hub " \
+                     "(X-Hub-Id), avatar_url null without an uploaded avatar, nothing more than the person card shows. The app reads it once so an " \
+                     "avatar drawn from a name shows the photo; people without a photo keep their initials."
+      } },
       "/people/{id}/card" => { "get" => {
         "summary" => "The card of a member of the current hub (v1 people/:id/card): id, name, display_name, avatar_url (null without an uploaded avatar), me, role (the hub " \
                      "role, translated), groups (the hub's), local_time (null without a time zone), away (null unless current or " \
@@ -4621,8 +4626,12 @@ class OpenapiGenerator
                      "types_activite [{id, nom}], taux_tva, types [{id, nom, description, type_activite_id, type_activite, prix_cents (one place, VAT incl.), prix_duo_cents (both places, VAT incl., null without duo), taux_tva, duo, actif, position}], " \
                      "totaux {vendus, montant_cents, places, places_utilisees}, bons [{id, code, type, places, places_utilisees, montant_cents, " \
                      "etat (pending|scheduled|valid|used|expired|cancelled), etat_libelle, acheteur, acheteur_email, beneficiaire, beneficiaire_email, " \
-                     "envoi (now|scheduled|buyer), envoi_le, livre_le, expire_le, achete_le}], newest first. Gestures: /academio/gift_voucher_kinds, " \
-                     "POST /academio/gift_vouchers/{id}/deliver and /cancel."
+                     "envoi (now|scheduled|buyer), envoi_le, livre_le, expire_le, achete_le, commande_id (business order or null)}], newest first. " \
+                     "Business offer: lien_entreprises (the public business order page), remise {seuil (vouchers, null = none), pourcentage}, " \
+                     "commandes [{id, entreprise, numero_tva, contact, contact_email, bons, montant_cents, remise_pourcentage, etat (ordered|invoiced|paid|cancelled), " \
+                     "etat_libelle, facture {id, numero, envoyee} or null, erreur_facture, commandee_le, payee_le, lien_suivi, logo (url or null), lignes [{type, places, quantite, prix_cents}]}], newest first. " \
+                     "Gestures: /academio/gift_voucher_kinds, POST /academio/gift_vouchers/{id}/deliver and /cancel, PATCH /academio/gift_voucher_settings, " \
+                     "POST /academio/gift_voucher_orders/{id}/invoice and /cancel."
       } },
       "/my/academy/codes-promo/nouveau" => { "get" => {
         "summary" => "The form of a new Academy promo code, for the React screen. Requires academio (403 insufficient_scope otherwise). " \

@@ -48,4 +48,52 @@ class ApiAcademyGiftVouchersTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert voucher.reload.cancelled?
   end
+
+  test "offre entreprises : palier de remise, commandes, relance de la facture et annulation" do
+    structures(:semisto_asbl).update!(iban: "")
+    kind = @hub.gift_voucher_kinds.create!(name: "Semaine Focus", training_type: @type, price_cents: 98_000, duo: false, vat_rate: "6")
+
+    patch "/api/v1/academio/gift_voucher_settings", params: { discount_threshold: 5, discount_percent: 10 }, headers: academio_headers
+    assert_response :success
+    assert_equal({ "seuil" => 5, "pourcentage" => 10 }, JSON.parse(response.body)["remise"])
+    patch "/api/v1/academio/gift_voucher_settings", params: { discount_percent: 80 }, headers: academio_headers
+    assert_response :unprocessable_entity
+
+    order = GiftVoucherOrder.place!(hub: @hub.reload, items: [ { kind_id: kind.id, places: 1, quantity: 5 } ], company_name: "Fictive SRL",
+                                    street: "Rue des Tilleuls 3", postal_code: "5000", city: "Namur",
+                                    contact_name: "Lina Fictive", contact_email: "lina@exemple.org")
+    order.invoice!
+    get "/api/v1/my/academy/gift-vouchers", headers: academio_headers
+    page = JSON.parse(response.body)["academy_gift_vouchers"]
+    assert_includes page["lien_entreprises"], "/gift-vouchers/#{@hub.slug}/business"
+    commande = page["commandes"].first
+    assert_equal [ "Fictive SRL", 5, 10, "ordered" ], commande.values_at("entreprise", "bons", "remise_pourcentage", "etat")
+    assert commande["erreur_facture"].present?
+    assert_equal [ { "type" => "Semaine Focus", "places" => 1, "quantite" => 5, "prix_cents" => 88_200 } ], commande["lignes"]
+    assert page["bons"].all? { _1["commande_id"] == order.id }
+
+    structures(:semisto_asbl).update!(iban: "BE68 5390 0754 7034", address: "Rue de la Forêt 1\n5530 Yvoir")
+    post "/api/v1/academio/gift_voucher_orders/#{order.id}/invoice", headers: academio_headers
+    assert_response :success
+    assert_equal "invoiced", JSON.parse(response.body).dig("commande", "etat")
+    assert JSON.parse(response.body).dig("commande", "facture", "numero").present?
+
+    post "/api/v1/academio/gift_voucher_orders/#{order.id}/cancel", headers: academio_headers
+    assert_response :success
+    assert order.reload.cancelled?
+    post "/api/v1/academio/gift_voucher_orders/#{order.id}/invoice", headers: academio_headers
+    assert_response :conflict
+  end
+
+  test "offre entreprises : une commande d'un autre hub est introuvable" do
+    other = hubs(:catalunya)
+    type = other.training_types.create!(name: "Autre")
+    kind = other.gift_voucher_kinds.create!(name: "Autre", training_type: type, price_cents: 5_000, duo: false, vat_rate: other.vat_rate_options.first)
+    order = GiftVoucherOrder.place!(hub: other, items: [ { kind_id: kind.id, places: 1, quantity: 1 } ], company_name: "Ailleurs SL",
+                                    street: "Carrer 1", postal_code: "08001", city: "Barcelona", country: "ES",
+                                    contact_name: "Pau Fictiu", contact_email: "pau@exemple.org")
+    post "/api/v1/academio/gift_voucher_orders/#{order.id}/cancel", headers: academio_headers
+    assert_response :not_found
+    assert_not order.reload.cancelled?
+  end
 end

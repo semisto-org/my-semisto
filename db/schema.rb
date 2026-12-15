@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_15_100000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_15_140000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "unaccent"
@@ -294,60 +294,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_15_100000) do
     t.index ["structure_id", "year"], name: "index_budgets_on_structure_id_and_year", unique: true
     t.index ["structure_id"], name: "index_budgets_on_structure_id"
     t.check_constraint "status::text = ANY (ARRAY['draft'::character varying::text, 'approved'::character varying::text])", name: "budgets_status_check"
-  end
-
-  create_table "builder_request_tags", force: :cascade do |t|
-    t.bigint "builder_request_id", null: false
-    t.datetime "created_at", null: false
-    t.bigint "tag_id", null: false
-    t.datetime "updated_at", null: false
-    t.index ["builder_request_id", "tag_id"], name: "index_builder_request_tags_on_request_and_tag", unique: true
-    t.index ["builder_request_id"], name: "index_builder_request_tags_on_builder_request_id"
-    t.index ["tag_id"], name: "index_builder_request_tags_on_tag_id"
-  end
-
-  create_table "builder_requests", force: :cascade do |t|
-    t.string "author_resolution"
-    t.datetime "created_at", null: false
-    t.text "declined_reason"
-    t.datetime "delivered_at"
-    t.string "delivered_revision"
-    t.integer "github_issue_number"
-    t.string "github_issue_url"
-    t.integer "github_pr_number"
-    t.datetime "github_synced_at"
-    t.string "interface"
-    t.string "kind", null: false
-    t.bigint "merged_into_id"
-    t.bigint "origin_hub_id"
-    t.text "page_url"
-    t.datetime "resolved_at"
-    t.string "route"
-    t.string "screen"
-    t.string "status", default: "new", null: false
-    t.datetime "status_changed_at"
-    t.string "tally_submission_id"
-    t.datetime "triaged_at"
-    t.datetime "updated_at", null: false
-    t.text "user_agent"
-    t.string "viewport"
-    t.integer "votes_count", default: 0, null: false
-    t.index ["kind"], name: "index_builder_requests_on_kind"
-    t.index ["merged_into_id"], name: "index_builder_requests_on_merged_into_id"
-    t.index ["origin_hub_id"], name: "index_builder_requests_on_origin_hub_id"
-    t.index ["status"], name: "index_builder_requests_on_status"
-    t.index ["tally_submission_id"], name: "index_builder_requests_on_tally_submission_id", unique: true, where: "(tally_submission_id IS NOT NULL)"
-  end
-
-  create_table "builder_votes", force: :cascade do |t|
-    t.bigint "builder_request_id", null: false
-    t.datetime "created_at", null: false
-    t.datetime "updated_at", null: false
-    t.bigint "user_id", null: false
-    t.index ["builder_request_id", "created_at"], name: "index_builder_votes_on_request_and_created_at"
-    t.index ["builder_request_id", "user_id"], name: "index_builder_votes_on_request_and_user", unique: true
-    t.index ["builder_request_id"], name: "index_builder_votes_on_builder_request_id"
-    t.index ["user_id"], name: "index_builder_votes_on_user_id"
   end
 
   create_table "campfire_lines", force: :cascade do |t|
@@ -1245,6 +1191,36 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_15_100000) do
     t.index ["training_type_id"], name: "index_gift_voucher_kinds_on_training_type_id"
   end
 
+  create_table "gift_voucher_orders", force: :cascade do |t|
+    t.bigint "hub_id", null: false
+    t.bigint "contact_id"
+    t.bigint "sales_invoice_id"
+    t.string "access_token", null: false
+    t.string "status", default: "ordered", null: false
+    t.string "company_name", null: false
+    t.string "vat_number", default: "", null: false
+    t.string "street", default: "", null: false
+    t.string "postal_code", default: "", null: false
+    t.string "city", default: "", null: false
+    t.string "country", default: "BE", null: false
+    t.string "contact_name", null: false
+    t.string "contact_email", null: false
+    t.text "message", default: "", null: false
+    t.string "illustration", default: "fete", null: false
+    t.integer "discount_percent", default: 0, null: false
+    t.integer "total_cents", default: 0, null: false
+    t.text "invoice_error"
+    t.datetime "invoiced_at"
+    t.datetime "paid_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["access_token"], name: "index_gift_voucher_orders_on_access_token", unique: true
+    t.index ["contact_id"], name: "index_gift_voucher_orders_on_contact_id"
+    t.index ["hub_id"], name: "index_gift_voucher_orders_on_hub_id"
+    t.index ["sales_invoice_id"], name: "index_gift_voucher_orders_on_sales_invoice_id"
+    t.index ["status"], name: "index_gift_voucher_orders_on_status"
+  end
+
   create_table "gift_vouchers", force: :cascade do |t|
     t.bigint "hub_id", null: false
     t.bigint "gift_voucher_kind_id", null: false
@@ -1268,9 +1244,11 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_15_100000) do
     t.datetime "reminded_at"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.bigint "gift_voucher_order_id"
     t.index ["access_token"], name: "index_gift_vouchers_on_access_token", unique: true
     t.index ["code"], name: "index_gift_vouchers_on_code", unique: true
     t.index ["gift_voucher_kind_id"], name: "index_gift_vouchers_on_gift_voucher_kind_id"
+    t.index ["gift_voucher_order_id"], name: "index_gift_vouchers_on_gift_voucher_order_id"
     t.index ["hub_id"], name: "index_gift_vouchers_on_hub_id"
     t.index ["status", "deliver_at"], name: "index_gift_vouchers_on_status_and_deliver_at"
   end
@@ -1344,6 +1322,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_15_100000) do
     t.string "timezone", default: "Europe/Brussels", null: false
     t.datetime "updated_at", null: false
     t.jsonb "vat_rates", default: ["0", "6", "12", "21"], null: false
+    t.integer "gift_voucher_discount_threshold"
+    t.integer "gift_voucher_discount_percent", default: 0, null: false
     t.index ["slug"], name: "index_hubs_on_slug", unique: true
   end
 
@@ -1402,7 +1382,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_15_100000) do
     t.index ["source_hub_id"], name: "index_interface_grants_on_source_hub_id"
     t.index ["user_id", "interface", "hub_id"], name: "index_interface_grants_uniqueness", unique: true
     t.index ["user_id"], name: "index_interface_grants_on_user_id"
-    t.check_constraint "(interface::text = ANY (ARRAY['planto'::text, 'builder'::text])) AND hub_id IS NULL OR (interface::text <> ALL (ARRAY['planto'::text, 'builder'::text])) AND hub_id IS NOT NULL", name: "interface_grants_hub_presence"
+    t.check_constraint "interface::text = 'planto'::text AND hub_id IS NULL OR interface::text <> 'planto'::text AND hub_id IS NOT NULL", name: "interface_grants_hub_presence"
   end
 
   create_table "interventions", force: :cascade do |t|
@@ -3156,7 +3136,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_15_100000) do
     t.index ["hub_id", "status"], name: "index_projects_on_hub_id_and_status"
     t.index ["hub_id"], name: "index_projects_on_hub_id"
     t.index ["hub_id"], name: "index_projects_single_hq_per_hub", unique: true, where: "((kind)::text = 'hq'::text)"
-    t.index ["kind"], name: "index_projects_single_builder", unique: true, where: "((kind)::text = 'builder'::text)"
     t.index ["pole_id"], name: "index_projects_on_pole_id"
     t.index ["training_location_id"], name: "index_projects_on_training_location_id"
     t.index ["training_type_id"], name: "index_projects_on_training_type_id"
@@ -4302,7 +4281,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_15_100000) do
     t.integer "birthday_day"
     t.integer "birthday_month"
     t.boolean "boost_notifications", default: false, null: false
-    t.datetime "builder_news_seen_at"
     t.datetime "created_at", null: false
     t.boolean "daily_digest_enabled", default: false, null: false
     t.boolean "deadline_reminders", default: true, null: false
@@ -4537,12 +4515,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_15_100000) do
   add_foreign_key "budgets", "general_assemblies", column: "approved_by_assembly_id"
   add_foreign_key "budgets", "hubs"
   add_foreign_key "budgets", "structures"
-  add_foreign_key "builder_request_tags", "builder_requests"
-  add_foreign_key "builder_request_tags", "tags"
-  add_foreign_key "builder_requests", "builder_requests", column: "merged_into_id"
-  add_foreign_key "builder_requests", "hubs", column: "origin_hub_id"
-  add_foreign_key "builder_votes", "builder_requests"
-  add_foreign_key "builder_votes", "users"
   add_foreign_key "campfire_lines", "campfire_lines", column: "reply_to_id", on_delete: :nullify
   add_foreign_key "campfire_lines", "campfire_lines", column: "thread_parent_id", on_delete: :nullify
   add_foreign_key "campfire_lines", "campfires"
@@ -4665,7 +4637,11 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_15_100000) do
   add_foreign_key "general_assemblies", "structures"
   add_foreign_key "gift_voucher_kinds", "hubs"
   add_foreign_key "gift_voucher_kinds", "training_types"
+  add_foreign_key "gift_voucher_orders", "contacts", on_delete: :nullify
+  add_foreign_key "gift_voucher_orders", "hubs"
+  add_foreign_key "gift_voucher_orders", "sales_invoices", on_delete: :nullify
   add_foreign_key "gift_vouchers", "gift_voucher_kinds"
+  add_foreign_key "gift_vouchers", "gift_voucher_orders"
   add_foreign_key "gift_vouchers", "hubs"
   add_foreign_key "group_memberships", "groups"
   add_foreign_key "group_memberships", "users"

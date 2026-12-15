@@ -10,8 +10,9 @@ module Api
         hub = Current.hub
         kinds = hub.gift_voucher_kinds.includes(:training_type).to_a
         vouchers = hub.gift_vouchers.includes(:kind, :promo_code).newest_first.limit(500).to_a
+        orders = hub.gift_voucher_orders.includes(:sales_invoice, :gift_vouchers, logo_attachment: :blob).newest_first.limit(200).to_a
         render json: AcademyGiftVouchersResource.new(
-          AcademyGiftVouchersResource::Page.new(hub: hub, kinds: kinds, vouchers: vouchers)
+          AcademyGiftVouchersResource::Page.new(hub: hub, kinds: kinds, vouchers: vouchers, orders: orders)
         ).serialize
       end
     end

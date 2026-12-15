@@ -1,14 +1,19 @@
 import { useRef, useState, type FormEvent } from "react";
+import { Link } from "react-router";
 import { ApiError } from "../../../api/client";
 import {
   useAnnulerBon,
+  useAnnulerCommande,
   useBonsCadeaux,
+  useEnregistrerRemise,
   useEnregistrerType,
   useEnvoyerBon,
+  useFacturerCommande,
   useSupprimerType,
   type Bon,
   type BonsCadeaux as Donnees,
   type ChampsType,
+  type Commande,
   type TypeDeBon,
 } from "../../../api/academyGiftVouchers";
 import { ConfirmationEnLigne } from "../../../ui/ConfirmationEnLigne";
@@ -21,6 +26,11 @@ import { bouton, boutonCreer, CadreAcademy, carte, focus, useLentille } from "..
 // leur état, à qui ils sont partis et combien de places ont servi. Un bon payé
 // dont l'envoi est programmé peut partir tout de suite ; un bon sans place
 // utilisée peut s'annuler.
+//
+// 2026-12-15 : l'offre entreprises. Le lien de la page de commande en nombre,
+// le palier de remise sur quantité et les commandes : leur facture (émise
+// d'office, relançable quand quelque chose la bloquait) et leur état. Les bons
+// d'une commande partent ensemble à la personne de contact au paiement.
 
 const champ = `min-h-11 w-full rounded-xl border border-filet-champ bg-white px-3 text-[15px] text-encre ${focus}`;
 const etiquette = "text-sm font-bold text-encre";
@@ -46,6 +56,8 @@ const messageErreur = (e: unknown) => {
     if (erreur?.messages?.length) return erreur.messages.join(" ");
     if (e.code === "gift_voucher_kind_in_use") return "Ce type de bon a déjà été vendu : désactive-le plutôt que de le supprimer.";
     if (e.code === "gift_voucher_used") return "Une place de ce bon a déjà servi : il ne peut plus être annulé.";
+    if (e.code === "gift_voucher_order_paid") return "Cette commande est payée et ses bons sont partis : elle ne peut plus être annulée.";
+    if (e.code === "gift_voucher_order_cancelled") return "Cette commande est annulée.";
   }
   return "L'enregistrement a échoué. Réessaie.";
 };
@@ -71,6 +83,7 @@ export function BonsCadeaux() {
           </p>
           <Totaux d={d} />
           <Types d={d} annoncer={setAnnonce} />
+          <Entreprises d={d} annoncer={setAnnonce} />
           <Vendus d={d} annoncer={setAnnonce} />
         </>
       )}
@@ -304,7 +317,7 @@ function FormulaireType({ d, type, onFini, onAnnuler }: { d: Donnees; type?: Typ
       </div>
       <label className="flex flex-col gap-1">
         <span className={etiquette}>Description sur la page d'achat</span>
-        <textarea className={`${champ} min-h-20 py-2`} maxLength={600} value={champs.description} onChange={(e) => pose("description", e.target.value)} placeholder="Une journée au choix dans la forêt comestible de Naninne." />
+        <textarea className={`${champ} min-h-20 py-2`} maxLength={600} value={champs.description} onChange={(e) => pose("description", e.target.value)} placeholder="Une journée au choix dans notre jardin-forêt à Naninne (Namur)." />
       </label>
       <div className="flex flex-wrap gap-x-6 gap-y-2">
         <label className="inline-flex min-h-11 items-center gap-2 text-[15px] text-encre">
@@ -336,6 +349,226 @@ function FormulaireType({ d, type, onFini, onAnnuler }: { d: Donnees; type?: Typ
         </button>
       </div>
     </form>
+  );
+}
+
+// ── L'offre entreprises ─────────────────────────────────────────────────────
+
+const TEINTES_COMMANDE: Record<string, string> = {
+  ordered: "bg-tuile-lavande text-encre-douce ring-prune/20",
+  invoiced: "bg-tuile-lavande text-encre-douce ring-prune/20",
+  paid: "bg-tuile-pousse text-ton-succes ring-ton-succes/20",
+  cancelled: "bg-encre/7 text-texte-discret ring-encre/10",
+};
+
+function Entreprises({ d, annoncer }: { d: Donnees; annoncer: (t: string) => void }) {
+  const copier = () => {
+    if (!d.lien_entreprises) return;
+    const url = d.lien_entreprises;
+    void navigator.clipboard?.writeText(url).then(
+      () => annoncer("Lien de la page entreprises copié."),
+      () => annoncer(url),
+    );
+  };
+  return (
+    <section aria-labelledby="offre-entreprises" className="flex flex-col gap-3" data-testid="entreprises">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h2 id="offre-entreprises" className="m-0 text-lg font-bold text-encre">
+          L'offre entreprises
+        </h2>
+        {d.lien_entreprises && (
+          <span className="flex flex-wrap items-center gap-2">
+            <a href={d.lien_entreprises} target="_blank" rel="noreferrer" className={`${bouton} bg-white text-encre ring-1 ring-inset ring-filet-champ`} data-testid="voir-page-entreprises">
+              Voir la page entreprises
+            </a>
+            <button type="button" onClick={copier} className={`${bouton} bg-encre text-white`} data-testid="copier-lien-entreprises">
+              Copier le lien
+            </button>
+          </span>
+        )}
+      </div>
+      <p className="m-0 text-encre-douce">
+        Une entreprise commande des bons en nombre. La facture part tout de suite, et les bons partent ensemble à sa personne de contact dès que la facture est payée.
+      </p>
+      <FormulaireRemise d={d} annoncer={annoncer} />
+      {d.commandes.length === 0 ? (
+        <p className="m-0 rounded-xl border border-dashed border-filet-champ px-4 py-6 text-center text-encre-douce" data-testid="commandes-vide">
+          Aucune commande d'entreprise pour l'instant.
+        </p>
+      ) : (
+        <div className={`${carte} overflow-x-auto`}>
+          <table className="w-full min-w-[56rem] border-collapse text-left text-sm" data-testid="commandes">
+            <thead className="text-xs uppercase tracking-wide text-texte-discret">
+              <tr className="border-b border-encre/10">
+                <th scope="col" className="px-4 py-3 font-semibold">Commandée le</th>
+                <th scope="col" className="px-4 py-3 font-semibold">Entreprise</th>
+                <th scope="col" className="px-4 py-3 font-semibold">Bons</th>
+                <th scope="col" className="px-4 py-3 text-right font-semibold">Montant</th>
+                <th scope="col" className="px-4 py-3 font-semibold">Facture</th>
+                <th scope="col" className="px-4 py-3 font-semibold">État</th>
+                <th scope="col" className="px-4 py-3"><span className="sr-only">Gestes</span></th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-encre/5">
+              {d.commandes.map((c) => (
+                <LigneCommande key={c.id} c={c} annoncer={annoncer} />
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </section>
+  );
+}
+
+function FormulaireRemise({ d, annoncer }: { d: Donnees; annoncer: (t: string) => void }) {
+  const enregistrer = useEnregistrerRemise();
+  const [seuil, setSeuil] = useState(d.remise.seuil != null ? String(d.remise.seuil) : "");
+  const [pourcentage, setPourcentage] = useState(String(d.remise.pourcentage || ""));
+  const [erreur, setErreur] = useState("");
+  const envoyer = (e: FormEvent) => {
+    e.preventDefault();
+    setErreur("");
+    enregistrer.mutate(
+      { discount_threshold: seuil.trim(), discount_percent: pourcentage.trim() || "0" },
+      {
+        onSuccess: () =>
+          annoncer(seuil.trim() && Number(pourcentage) > 0 ? `Remise de ${pourcentage} % dès ${seuil} bons enregistrée.` : "Plus de remise sur quantité."),
+        onError: (er) => setErreur(messageErreur(er)),
+      },
+    );
+  };
+  return (
+    <form onSubmit={envoyer} className={`${carte} flex flex-wrap items-end gap-4 p-5`} data-testid="formulaire-remise" aria-label="Remise sur quantité">
+      <span className="basis-full text-sm font-bold text-encre">Remise sur quantité</span>
+      <label className="flex flex-col gap-1">
+        <span className={etiquette}>Dès (bons)</span>
+        <input className={`${champ} w-28`} inputMode="numeric" value={seuil} onChange={(e) => setSeuil(e.target.value)} placeholder="10" data-testid="remise-seuil" />
+      </label>
+      <label className="flex flex-col gap-1">
+        <span className={etiquette}>Remise (%)</span>
+        <input className={`${champ} w-28`} inputMode="numeric" value={pourcentage} onChange={(e) => setPourcentage(e.target.value)} placeholder="10" data-testid="remise-pourcentage" />
+      </label>
+      <button type="submit" aria-disabled={enregistrer.isPending} className={`${bouton} bg-encre text-white`}>
+        Enregistrer
+      </button>
+      <span className="text-sm text-texte-discret">Laisse « Dès » vide pour ne pas faire de remise. La remise est figée sur chaque commande.</span>
+      {erreur && (
+        <p role="alert" className="m-0 basis-full text-sm font-bold text-alerte">
+          {erreur}
+        </p>
+      )}
+    </form>
+  );
+}
+
+function LigneCommande({ c, annoncer }: { c: Commande; annoncer: (t: string) => void }) {
+  const facturer = useFacturerCommande();
+  const annuler = useAnnulerCommande();
+  const [confirme, setConfirme] = useState(false);
+  const [erreur, setErreur] = useState("");
+  const gesteAnnuler = useRef<HTMLButtonElement>(null);
+  const ouverte = c.etat === "ordered" || c.etat === "invoiced";
+  const aEmettre = c.etat === "ordered" || (c.etat === "invoiced" && c.facture && !c.facture.envoyee);
+
+  return (
+    <tr className="align-top" data-testid="commande">
+      <td className="whitespace-nowrap px-4 py-3 tabular-nums text-encre-douce">{jour(c.commandee_le)}</td>
+      <td className="px-4 py-3">
+        <span className="flex items-center gap-2">
+          {c.logo && <img src={c.logo} alt="" className="h-6 max-w-16 object-contain" />}
+          <span className="font-bold text-encre">{c.entreprise}</span>
+        </span>
+        <span className="block text-xs text-texte-discret">{c.contact}</span>
+        <span className="block break-all text-xs text-texte-discret">{c.contact_email}</span>
+      </td>
+      <td className="px-4 py-3">
+        {c.lignes.map((l) => (
+          <span key={`${l.type}-${l.places}`} className="block text-encre">
+            {l.quantite} × {l.type}
+            {l.places === 2 ? " (duo)" : ""}
+          </span>
+        ))}
+      </td>
+      <td className="whitespace-nowrap px-4 py-3 text-right tabular-nums text-encre">
+        {euros(c.montant_cents)}
+        {c.remise_pourcentage > 0 && <span className="block text-xs text-ton-succes">remise {c.remise_pourcentage} %</span>}
+      </td>
+      <td className="px-4 py-3">
+        {c.facture?.numero ? (
+          <Link to={`/administratif/factures?piece=${c.facture.id}`} className="font-semibold text-encre underline">
+            Facture {c.facture.numero}
+          </Link>
+        ) : (
+          <span className="text-encre-douce">{c.facture ? "Brouillon" : "Pas encore émise"}</span>
+        )}
+        {c.facture?.numero && !c.facture.envoyee && <span className="block text-xs text-texte-discret">pas encore envoyée</span>}
+        {c.erreur_facture && (
+          <span className="mt-1 block max-w-64 text-xs font-semibold text-alerte" data-testid="erreur-facture">
+            {c.erreur_facture}
+          </span>
+        )}
+      </td>
+      <td className="px-4 py-3">
+        <span className={`inline-block whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-semibold ring-1 ring-inset ${TEINTES_COMMANDE[c.etat] ?? TEINTES_COMMANDE.ordered}`} data-testid="commande-etat">
+          {c.etat_libelle}
+        </span>
+        {c.payee_le && <span className="mt-1 block text-xs text-texte-discret">le {jour(c.payee_le)}</span>}
+      </td>
+      <td className="px-4 py-3 text-right">
+        <span className="flex flex-col items-end gap-1">
+          <a href={c.lien_suivi} target="_blank" rel="noreferrer" className={`${bouton} min-h-9 bg-white px-3 text-sm text-encre ring-1 ring-inset ring-filet-champ`}>
+            Page de suivi
+          </a>
+          {aEmettre && (
+            <button
+              type="button"
+              className={`${bouton} min-h-9 bg-white px-3 text-sm text-encre ring-1 ring-inset ring-filet-champ`}
+              aria-disabled={facturer.isPending}
+              onClick={() =>
+                facturer.mutate(c.id, {
+                  onSuccess: () => annoncer(`Facture de ${c.entreprise} relancée.`),
+                  onError: (e) => setErreur(messageErreur(e)),
+                })
+              }
+              data-testid="emettre-facture"
+            >
+              {c.etat === "ordered" ? "Émettre la facture" : "Envoyer la facture"}
+            </button>
+          )}
+          {ouverte && !confirme && (
+            <button ref={gesteAnnuler} type="button" className={`${bouton} min-h-9 px-3 text-sm text-alerte`} onClick={() => setConfirme(true)}>
+              Annuler la commande
+            </button>
+          )}
+          {confirme && (
+            <ConfirmationEnLigne
+              texte={`Annuler la commande de ${c.entreprise} ? Ses bons sont annulés. Une facture déjà émise se crédite dans Administratif.`}
+              libelle="Annuler la commande"
+              libelleRetour="Garder"
+              danger
+              envoi={annuler.isPending}
+              onConfirmer={() =>
+                annuler.mutate(c.id, {
+                  onSuccess: () => annoncer(`Commande de ${c.entreprise} annulée.`),
+                  onError: (e) => setErreur(messageErreur(e)),
+                  onSettled: () => setConfirme(false),
+                })
+              }
+              onAnnuler={() => {
+                setConfirme(false);
+                gesteAnnuler.current?.focus();
+              }}
+            />
+          )}
+          {erreur && (
+            <span role="alert" className="text-xs font-bold text-alerte">
+              {erreur}
+            </span>
+          )}
+        </span>
+      </td>
+    </tr>
   );
 }
 
@@ -384,7 +617,8 @@ function LigneBon({ b, annoncer }: { b: Bon; annoncer: (t: string) => void }) {
   const [confirme, setConfirme] = useState(false);
   const [erreur, setErreur] = useState("");
   const gesteAnnuler = useRef<HTMLButtonElement>(null);
-  const annulable = (b.etat === "pending" || b.etat === "scheduled" || b.etat === "valid") && b.places_utilisees === 0;
+  // Un bon d'entreprise en attente s'annule avec sa commande, pas seul.
+  const annulable = (b.etat === "pending" || b.etat === "scheduled" || b.etat === "valid") && b.places_utilisees === 0 && !(b.commande_id && b.etat === "pending");
 
   const detailEtat =
     b.etat === "scheduled" && b.envoi_le
@@ -407,8 +641,10 @@ function LigneBon({ b, annoncer }: { b: Bon; annoncer: (t: string) => void }) {
         <span className="block break-all text-xs text-texte-discret">{b.acheteur_email}</span>
       </td>
       <td className="px-4 py-3">
-        <span className="block text-encre">{b.beneficiaire}</span>
-        <span className="block break-all text-xs text-texte-discret">{b.envoi === "buyer" ? "Remis par l'acheteur·euse" : b.beneficiaire_email}</span>
+        <span className="block text-encre">{b.commande_id ? "À compléter" : b.beneficiaire}</span>
+        <span className="block break-all text-xs text-texte-discret">
+          {b.commande_id ? "Commande entreprise" : b.envoi === "buyer" ? "Remis par l'acheteur·euse" : b.beneficiaire_email}
+        </span>
       </td>
       <td className="whitespace-nowrap px-4 py-3 text-right tabular-nums text-encre">
         {b.places_utilisees} / {b.places}

@@ -1719,6 +1719,17 @@ end
        constraints: { hub: /[a-z0-9][a-z0-9\-]*/ }
   post "gift-vouchers/:hub", to: "public/gift_vouchers#create",
        constraints: { hub: /[a-z0-9][a-z0-9\-]*/ }
+  # 2026-12-15 : l'offre entreprises : commande de bons en nombre (facture
+  # émise automatiquement), puis la page de suivi de la commande et ses bons.
+  get  "gift-vouchers/orders/:token", to: "public/gift_voucher_orders#show", as: :public_gift_voucher_order
+  get  "gift-vouchers/orders/:token/pdf", to: "public/gift_voucher_orders#pdf", as: :public_gift_voucher_order_pdf
+  get  "gift-vouchers/:hub/business", to: "public/gift_voucher_orders#new", as: :public_gift_voucher_business,
+       constraints: { hub: /[a-z0-9][a-z0-9\-]*/ }
+  post "gift-vouchers/:hub/business", to: "public/gift_voucher_orders#create",
+       constraints: { hub: /[a-z0-9][a-z0-9\-]*/ }
+  # Le n° de TVA saisi → registre VIES (nom, adresse) et Peppol, pendant la frappe.
+  get  "gift-vouchers/:hub/business/vat-lookup", to: "public/gift_voucher_orders#vat_lookup", as: :public_gift_voucher_vat_lookup,
+       constraints: { hub: /[a-z0-9][a-z0-9\-]*/ }
 
   get  "pay/:token",            to: "public/payments#show",     as: :public_payment
   # Le formulaire d'avis de l'email « Comment c'était ? », sans connexion (2026-10-19).
@@ -2590,6 +2601,14 @@ end
             post :cancel
           end
         end
+        # 2026-12-15 : l'offre entreprises : le palier de remise et les gestes sur une commande.
+        resource :gift_voucher_settings, only: :update
+        resources :gift_voucher_orders, only: [] do
+          member do
+            post :invoice
+            post :cancel
+          end
+        end
         get "types", to: "referentials#types"
         get "locations", to: "referentials#locations"
       end
@@ -2844,6 +2863,9 @@ end
       post "my/projects/:project_id/uploads/:id/replace", to: "my_project_uploads#replace"
       # v2: the person card (v1 people/:id/card), in the hub of X-Hub-Id.
       get "people/:id/card", to: "person_cards#show"
+      # v2: the faces of the current hub (who has an uploaded avatar), read once
+      # by the app so every Avatar drawn from a name shows the photo.
+      get "people/faces", to: "person_faces#index"
       # v2: a project's « Transferts d'e-mails » and the reader of one forward.
       get "my/projects/:project_id/inboxes/:id", to: "my_project_inboxes#show"
       get "my/projects/:project_id/inbox_forwards/:id", to: "my_project_inboxes#forward"

@@ -129,6 +129,8 @@ class Hub < ApplicationRecord
   # 2026-12-09 : les bons-cadeaux Academy : ce qu'on peut offrir, et ce qui a été offert.
   has_many :gift_vouchers, dependent: :destroy
   has_many :gift_voucher_kinds, -> { order(:position, :id) }, dependent: :destroy
+  # 2026-12-15 : les commandes entreprises (après les bons, qui les citent).
+  has_many :gift_voucher_orders, dependent: :destroy
   has_many :polls, dependent: :destroy # ISC-204 (Academio — sondages, 2026-10-22)
   has_many :carnets, dependent: :destroy # ISC-204 (My Semisto — carnets PDF des membres, 2026-10-23)
   has_many :carnet_requests, dependent: :destroy # ISC-204 (carnets, phase 2 : sujets demandés)
@@ -353,6 +355,8 @@ class Hub < ApplicationRecord
   validates :name, presence: true
   validates :slug, presence: true, uniqueness: true
   validates :currency, presence: true
+  validates :gift_voucher_discount_threshold, numericality: { only_integer: true, in: 2..GiftVoucherOrder::MAX_VOUCHERS }, allow_nil: true
+  validates :gift_voucher_discount_percent, numericality: { only_integer: true, in: 0..50 }
   # #372 — tarif kilométrique du hub (cents/km, défaut 42 = 0,42 €, indexation légale
   # belge). Copié dans chaque note de frais à la soumission.
   validates :mileage_rate_cents, numericality: { only_integer: true, greater_than: 0 }
@@ -368,6 +372,18 @@ class Hub < ApplicationRecord
   end
 
   before_validation :ensure_slug, on: :create
+
+  # 2026-12-15 (Michael) : LE PALIER DE REMISE des commandes entreprises de
+  # bons-cadeaux : `gift_voucher_discount_percent` % dès
+  # `gift_voucher_discount_threshold` bons commandés. Sans seuil ou à 0 %, pas
+  # de remise. Réglé dans Academy › Réglages › Bons-cadeaux.
+  def gift_voucher_discount_for(count)
+    threshold = gift_voucher_discount_threshold.to_i
+    percent = gift_voucher_discount_percent.to_i
+    threshold.positive? && percent.positive? && count.to_i >= threshold ? percent : 0
+  end
+
+  def gift_voucher_discount? = gift_voucher_discount_threshold.to_i.positive? && gift_voucher_discount_percent.to_i.positive?
 
   private
 

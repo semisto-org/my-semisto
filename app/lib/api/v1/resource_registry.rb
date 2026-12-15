@@ -351,11 +351,6 @@ module Api
         "VoicePrint"              => "empreinte vocale (biométrie scellée au hub, D16) — jamais exposée : elle s'enrôle par l'attribution des voix, le vecteur ne sort pas",
         "ContactLink"             => "jointure personne×organisation (CRM)",
         "ContactTag"              => "jointure contact×tag (CRM)",
-        # 2026-12-15 — le Terranova Builder est retiré. Ces trois modèles ne
-        # restent que le temps de la purge (`builder:remove_product_hub`).
-        "BuilderRequest"          => "Terranova Builder retiré, en attente de purge, jamais exposé",
-        "BuilderVote"             => "Terranova Builder retiré, en attente de purge, jamais exposé",
-        "BuilderRequestTag"       => "Terranova Builder retiré, en attente de purge, jamais exposé",
         "GroupMembership"         => "jointure groupe×utilisateur — écrite par /hub_settings/groups/{id}/members (lot, refus du modèle traduits)",
         "ProjectMembership"       => "jointure projet×utilisateur (accès)",
         # #1021 — la jointure projet×groupe : exposée IMBRIQUÉE via son projet
@@ -498,6 +493,7 @@ module Api
         "PromoCodeActivity" => "jointure code promo ↔ activité — servie par /academio/promo_codes (activity_ids)",
         "GiftVoucherKind" => "référentiel hub-scopé Academio (2026-12-09) : types de bon-cadeau ; lus par /my/academy/gift-vouchers, écrits par /academio/gift_voucher_kinds",
         "GiftVoucher" => "bon-cadeau Academy (2026-12-09) : naît de l'achat public /gift-vouchers/:hub, jamais d'un jeton ; lu par /my/academy/gift-vouchers, gestes /academio/gift_vouchers/{id}/deliver et /cancel",
+        "GiftVoucherOrder" => "commande entreprise de bons-cadeaux (2026-12-15) : naît de la commande publique /gift-vouchers/:hub/business ; lue par /my/academy/gift-vouchers (commandes), gestes /academio/gift_voucher_orders/{id}/invoice et /cancel",
         "Poll"             => "référentiel hub-scopé Academio — sondages (dates ou réponses libres) ; servi par /academio/polls (lecture + écriture, close/reopen)",
         "PollItem"         => "créneau ou question d'un sondage — servi par /academio/polls (items)",
         "PollInvitation"   => "membre invité à un sondage (rappel My Semisto) — servi par /academio/polls (member_ids)",
