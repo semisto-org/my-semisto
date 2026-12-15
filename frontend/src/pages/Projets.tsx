@@ -622,13 +622,12 @@ function Carte({ p, nomDuHub, vue, basculerEpingle, occupe, rangement }: { p: Pr
         rangement?.glisser(p);
       } : undefined}
       onDragEnd={rangeable ? () => rangement?.glisser(null) : undefined}
-      className="relative flex flex-col overflow-hidden rounded-2xl border border-encre/10 bg-white shadow-sm">
-      <span aria-hidden="true" className="block h-1.5 w-full" style={{ background: couleur }} />
+      className="relative flex flex-col overflow-hidden rounded-carte bg-white shadow-carte-douce">
       <div className="flex flex-1 flex-col gap-3 px-5 pb-4 pt-4">
         <div className="flex items-start gap-3">
           <div className="min-w-0 flex-1">
             <h3 className="m-0 text-base font-bold leading-snug">
-              <Link to={`/projets/${p.id}`} className="text-encre no-underline after:absolute after:inset-0 after:rounded-2xl after:content-[''] hover:underline focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-prune">
+              <Link to={`/projets/${p.id}`} className="text-encre no-underline after:absolute after:inset-0 after:rounded-carte after:content-[''] hover:underline focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-prune">
                 {p.name}
               </Link>
               {p.nouveau && (
@@ -638,7 +637,11 @@ function Carte({ p, nomDuHub, vue, basculerEpingle, occupe, rangement }: { p: Pr
                 </>
               )}
             </h3>
-            <p className={discret}>{p.pole?.label ?? p.kind}</p>
+            <p className={`${discret} flex items-center gap-1.5`}>
+              {/* The pôle is a sign (a dot), not a painted band (design system). */}
+              <span aria-hidden="true" className="h-2 w-2 flex-none rounded-full" style={{ background: couleur }} />
+              {p.pole?.label ?? p.kind}
+            </p>
           </div>
           {p.member && !p.archived && (
             <button

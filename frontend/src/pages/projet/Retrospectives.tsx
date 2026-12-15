@@ -89,7 +89,7 @@ function List({ data, boardId, h1, annoncer }: { data: RetrospectivesPage; board
         </nav>
       )}
       {data.retrospectives.length === 0 ? (
-        <div className="flex flex-col items-start gap-2 rounded-xl border border-dashed border-encre/20 p-5">
+        <div className="flex flex-col items-start gap-2 rounded-vide bg-fond-vide p-5">
           <h2 className="m-0 text-lg font-extrabold text-encre">Aucune rétrospective pour l'instant.</h2>
           <p className="m-0 text-encre-douce">Prépare la première 1 à 2 semaines après la remise, une fois le feedback client reçu.</p>
           {creer}

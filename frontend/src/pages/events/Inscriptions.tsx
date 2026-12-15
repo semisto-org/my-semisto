@@ -312,7 +312,7 @@ function Liste({ d, eventId, hubId, gestes, annoncer, lier, focaliser }: Commun 
         </p>
       )}
       {total === 0 ? (
-        <p className="m-0 rounded-xl border border-dashed border-encre/10 px-4 py-6 text-center text-sm text-texte-discret" data-testid="event-registrations-empty">
+        <p className="m-0 rounded-vide bg-fond-vide px-5 py-6 text-center text-secondaire text-texte-discret" data-testid="event-registrations-empty">
           Personne ne s'est encore inscrit. Partage le lien public ci-dessus.
         </p>
       ) : (

@@ -148,7 +148,7 @@ function Grille({ page, id }: { page: PagePresences; id: string | undefined }) {
       )}
 
       {vide ? (
-        <p className="m-0 rounded-xl border border-dashed border-encre/10 px-4 py-8 text-center text-sm text-texte-discret" data-testid="presences-vide">
+        <p className="m-0 rounded-vide bg-fond-vide px-5 py-6 text-center text-secondaire text-texte-discret" data-testid="presences-vide">
           Il faut au moins un participant et une séance planifiée pour saisir les présences.
         </p>
       ) : (

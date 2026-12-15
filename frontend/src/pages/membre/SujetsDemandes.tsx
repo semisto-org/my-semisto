@@ -100,7 +100,7 @@ export function SujetsDemandes() {
           </details>
 
           {d.ouvertes.length === 0 ? (
-            <p className="m-0 rounded-xl border border-dashed border-encre/10 px-4 py-8 text-center text-sm text-texte-discret" data-testid="carnet-requests-empty">
+            <p className="m-0 rounded-vide bg-fond-vide px-5 py-6 text-center text-secondaire text-texte-discret" data-testid="carnet-requests-empty">
               Aucun sujet demandé pour l'instant. Lance le premier avec « Demander un sujet ».
             </p>
           ) : (

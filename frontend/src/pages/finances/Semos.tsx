@@ -30,7 +30,7 @@ export function Semos() {
 function Contenu({ page }: { page: FinancesSemos }) {
   if (!page.open)
     return (
-      <p className="m-0 rounded-2xl border border-dashed border-encre/10 px-4 py-8 text-center text-sm text-texte-discret" data-testid="finances-semos-not-open">
+      <p className="m-0 rounded-vide bg-fond-vide px-5 py-6 text-center text-secondaire text-texte-discret" data-testid="finances-semos-not-open">
         {page.not_open}
       </p>
     );

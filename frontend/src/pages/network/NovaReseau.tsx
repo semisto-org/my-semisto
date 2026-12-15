@@ -112,7 +112,7 @@ function Savoirs({ d, ouvrir }: { d: Donnees; ouvrir: (s: SavoirReseau, retour: 
         Savoirs du réseau
       </h2>
       {d.skills.length === 0 ? (
-        <p className="m-0 rounded-xl border border-dashed border-encre/20 px-4 py-6 text-center text-encre-douce" data-testid="network-nova-skills-empty">
+        <p className="m-0 rounded-vide bg-fond-vide px-5 py-6 text-center text-secondaire text-texte-discret" data-testid="network-nova-skills-empty">
           Aucun savoir global : chaque hub n'a que les siens.
         </p>
       ) : (

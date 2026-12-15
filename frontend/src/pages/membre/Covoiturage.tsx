@@ -38,7 +38,7 @@ export function Covoiturage({ activityId, c }: { activityId: number; c: Donnees 
       <MonTrajet activityId={activityId} c={c} annoncer={annoncer} />
       {vide ? (
         <p
-          className="m-0 mt-4 rounded-2xl border border-dashed border-encre/20 bg-white/50 px-6 py-6 text-center text-sm text-texte-discret"
+          className="m-0 mt-4 rounded-vide bg-fond-vide px-5 py-6 text-center text-secondaire text-texte-discret"
           data-testid="covoiturage-vide"
         >
           Aucun autre participant n'a encore renseigné ses infos de covoiturage.

@@ -272,7 +272,7 @@ function Formulaire({ f, sessionId, repartir, viserAuMontage }: { f: FormulaireM
           {f.recipients_hint}
         </p>
         {f.candidates.length === 0 ? (
-          <p className="m-0 rounded-xl border border-dashed border-encre/20 px-4 py-4 text-texte-discret">Personne n'est inscrit à cette session pour l'instant.</p>
+          <p className="m-0 rounded-vide bg-fond-vide px-5 py-6 text-center text-secondaire text-texte-discret">Personne n'est inscrit à cette session pour l'instant.</p>
         ) : (
           <>
             <div className="flex flex-wrap items-end gap-3">

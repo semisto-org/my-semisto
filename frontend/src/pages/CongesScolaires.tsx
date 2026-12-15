@@ -82,7 +82,7 @@ export function CongesScolaires() {
         <>
           <Ajouter annoncer={setAnnonce} />
           {c.a_venir.length === 0 && c.passees.length === 0 ? (
-            <p className="m-0 rounded-xl border border-dashed border-encre/20 px-4 py-6 text-center text-encre-douce">
+            <p className="m-0 rounded-vide bg-fond-vide px-5 py-6 text-center text-secondaire text-texte-discret">
               Aucun congé scolaire pour l'instant. Ajoute les vacances de l'année pour les voir sur le calendrier.
             </p>
           ) : (
@@ -99,7 +99,7 @@ export function CongesScolaires() {
                     setCible("conges-a-venir");
                   }} />
               ) : (
-                <p className="m-0 rounded-xl border border-dashed border-encre/20 px-4 py-3 text-encre-douce">Aucune période à venir.</p>
+                <p className="m-0 rounded-vide bg-fond-vide px-5 py-6 text-center text-secondaire text-texte-discret">Aucune période à venir.</p>
               )}
               {c.passees.length > 0 && (
                 <details className="group mt-4">

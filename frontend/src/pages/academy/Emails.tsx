@@ -16,7 +16,7 @@ import { FilSession } from "./Presences";
 const titreSection = "m-0 text-lg font-extrabold text-encre outline-none";
 const cellule = "px-4 py-2.5";
 const entete = "border-b border-encre/10 bg-fond-vide text-left text-xs font-bold uppercase tracking-wide text-texte-discret";
-const vide = "m-0 rounded-xl border border-dashed border-encre/20 px-4 py-6 text-center text-texte-discret";
+const vide = "m-0 rounded-vide bg-fond-vide px-5 py-6 text-center text-secondaire text-texte-discret";
 const secondaire = `${bouton} border border-encre/20 bg-white text-encre`;
 
 export const pastilleStatut: Record<string, string> = {

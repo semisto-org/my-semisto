@@ -42,7 +42,7 @@ function Invitation({ onFait }: { onFait: (geste: "join" | "snooze") => void }) 
   const geste = useInvitationAnnuaire(onFait);
   return (
     <section
-      className="mt-6 flex flex-col gap-4 rounded-2xl border border-l-4 border-encre/10 border-l-vert-action bg-white p-5 sm:flex-row sm:items-center"
+      className="mt-6 flex flex-col gap-4 rounded-carte bg-white p-5 shadow-carte-douce sm:flex-row sm:items-center"
       data-testid="directory-invite"
     >
       <div className="min-w-0 flex-1">

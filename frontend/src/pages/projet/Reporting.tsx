@@ -19,7 +19,8 @@ import { RapportDesign } from "./RapportDesign";
 const bouton = "inline-flex min-h-11 items-center justify-center gap-1.5 rounded-full px-4 text-[15px] font-bold md:min-h-[38px] md:text-bouton focus-visible:outline-2 focus-visible:outline-prune";
 const pastille = "rounded-full px-2.5 py-0.5 text-pastille font-bold";
 const lienSouligne = "font-bold underline focus-visible:outline-2 focus-visible:outline-prune";
-const tuile = "flex flex-col-reverse gap-1 rounded-2xl border border-encre/7 bg-canevas/70 p-5";
+// Pastel StatTiles of the design system, lavande, blé, rose, pousse in turn.
+const tuile = "flex flex-col-reverse gap-1 rounded-carte px-[18px] py-4 nth-[4n+1]:bg-tuile-lavande nth-[4n+2]:bg-tuile-ble nth-[4n+3]:bg-tuile-rose nth-[4n+4]:bg-tuile-pousse";
 const intertitre = "m-0 text-sm font-semibold uppercase tracking-wide text-texte-discret";
 
 // Comme `number_with_precision(…, precision: 2, strip_insignificant_zeros: true)` en v1.
@@ -155,8 +156,8 @@ function Rapport({ d }: { d: ReportingDuProjet }) {
 function Tuile({ libelle, valeur, petite = false }: { libelle: string; valeur: string; petite?: boolean }) {
   return (
     <div className={tuile}>
-      <dt className="text-sm text-texte-discret">{libelle}</dt>
-      <dd className={`m-0 font-semibold text-prune [overflow-wrap:anywhere] ${petite ? "text-2xl" : "text-3xl"}`}>{valeur}</dd>
+      <dt className="text-libelle text-encre-douce">{libelle}</dt>
+      <dd className={`m-0 font-black leading-none tabular-nums text-encre [overflow-wrap:anywhere] ${petite ? "text-2xl" : "text-chiffre"}`}>{valeur}</dd>
     </div>
   );
 }

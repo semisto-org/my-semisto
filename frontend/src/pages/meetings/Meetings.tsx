@@ -17,7 +17,7 @@ export function Meetings() {
       </header>
       <LoadState query={types} what="Cette page">
         {types.data && types.data.length === 0 ? (
-          <p className="m-0 rounded-xl border border-dashed border-encre/20 px-4 py-6 text-center text-texte-discret">
+          <p className="m-0 rounded-vide bg-fond-vide px-5 py-6 text-center text-secondaire text-texte-discret">
             Aucun type de réunion pour l'instant. Ils se créent dans les{" "}
             <Link to="/hub/reglages/types-reunion" className={`font-bold text-prune underline ${focus}`}>
               Réglages du hub

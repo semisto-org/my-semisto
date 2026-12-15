@@ -32,7 +32,7 @@ function Contenu({ page }: { page: FinancesMileage }) {
     <>
       <Periodes periods={page.periods} />
       {page.empty || !kpis || !months || !missions || !drivers || !shared ? (
-        <p className="m-0 rounded-2xl border border-dashed border-encre/10 px-4 py-8 text-center text-sm text-texte-discret" data-testid="finances-km-empty">
+        <p className="m-0 rounded-vide bg-fond-vide px-5 py-6 text-center text-secondaire text-texte-discret" data-testid="finances-km-empty">
           {page.empty}
         </p>
       ) : (
