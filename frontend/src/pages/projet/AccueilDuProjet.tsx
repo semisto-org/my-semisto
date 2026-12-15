@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useId, useRef, useState, type KeyboardEvent, type RefObject } from "react";
+import { OngletsDuProjet } from "./OngletsDuProjet";
 import { Link, useNavigate, useParams } from "react-router";
 import { ApiError } from "../../api/client";
 import { useMe } from "../../api/me";
@@ -52,8 +53,6 @@ const bouton =
 // Styles from the « Page projet » mockup (DESIGN.md).
 const pastille = "rounded-full px-2.5 py-0.5 text-pastille font-bold";
 const intertitre = "m-0 text-sur-titre font-black uppercase tracking-[0.12em] text-texte-discret";
-const onglet =
-  "-mb-px inline-flex min-h-11 items-center border-b-[3px] px-0 text-corps font-bold no-underline [overflow-wrap:anywhere] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-prune";
 // Quiet management / gesture chrome under the tabs (also used by the permanent toolbar and « Ajouter un outil »).
 const lienDeGestionForme =
   "inline-flex min-h-11 items-center px-2 text-secondaire font-bold underline decoration-filet-champ underline-offset-2 focus-visible:outline-2 focus-visible:outline-prune md:min-h-8";
@@ -140,7 +139,7 @@ export function AccueilDuProjet() {
           <p className="m-0 max-w-2xl whitespace-pre-line text-base leading-relaxed text-encre-douce [overflow-wrap:anywhere]">{donnees.projet.description}</p>
         )}
         {donnees && <BarreDuProjet donnees={donnees} annoncer={annoncerArrivee} boutonChat={boutonChat} />}
-        {donnees && <Onglets donnees={donnees} />}
+        {donnees && <OngletsDuProjet projetId={donnees.projet.id} courant="accueil" />}
         {/* Management links and project gestures behind ··· (desktop and phone); confirmations open below. */}
         {donnees && (
           <GestesDuProjet projet={donnees.projet} chat={donnees.chat ?? SANS_CHAT} annoncer={annoncerArrivee} boutonChat={boutonChat} />
@@ -583,34 +582,6 @@ function Detail({ kind, ligne }: { kind: string; ligne: LigneApercu }) {
 }
 
 // Project tab bar shared with Messages, Tasks, Documents: Accueil is current.
-function Onglets({ donnees }: { donnees: Donnees }) {
-  const base = `/projets/${donnees.projet.id}`;
-  const a = (kind: string) => donnees.outils.some((o) => o.kind === kind && o.racine !== null);
-  const autre = `${onglet} border-transparent text-texte-discret hover:text-encre`;
-  return (
-    <nav aria-label="Outils du projet" className="mt-2 flex flex-wrap items-end gap-x-7 border-b border-encre/12">
-      <Link to={base} aria-current="page" className={`${onglet} border-prune text-encre`}>
-        Accueil du projet
-      </Link>
-      {a("message_board") && (
-        <Link to={`${base}/messages`} className={autre}>
-          Messages
-        </Link>
-      )}
-      {a("todoset") && (
-        <Link to={`${base}/taches`} className={autre}>
-          Tâches
-        </Link>
-      )}
-      {a("vault") && (
-        <Link to={`${base}/documents`} className={autre}>
-          Documents
-        </Link>
-      )}
-    </nav>
-  );
-}
-
 const gesteBouton =
   `${lienDeGestion} aria-disabled:opacity-60`;
 

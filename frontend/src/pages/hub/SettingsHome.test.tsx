@@ -43,7 +43,7 @@ describe("Réglages du hub : Général", () => {
   it("one tile per section, grouped as the navigation, with the state v1 showed", async () => {
     stub({ responses: { [`GET ${URL}`]: [{ hub_settings_overview: overview }, 200] } });
     renderPage("/hub/settings");
-    expect(await screen.findByRole("heading", { level: 1, name: "Général" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { level: 1, name: "Réglages du hub" })).toBeInTheDocument();
     const hub = await screen.findByRole("region", { name: "Le hub" });
     expect(within(hub).getAllByRole("link").map((l) => l.textContent)).toEqual(["LangueFrançais", "Congés scolaires"]);
     expect(within(hub).getByRole("link", { name: "Langue, Français" })).toHaveAttribute("href", "/hub/settings/language");
@@ -53,9 +53,9 @@ describe("Réglages du hub : Général", () => {
     expect(within(semos).getByRole("link", { name: "Débouchés Semos" })).toBeInTheDocument();
     // A group holding only this page shows no empty section.
     expect(screen.queryByRole("region", { name: "Vide" })).toBeNull();
-    // The navigation marks this page; the breadcrumb leads here.
-    expect(screen.getAllByTestId("entree-general")[0]).toHaveAttribute("aria-current", "page");
-    expect(screen.getByRole("link", { name: "Réglages du hub" })).toHaveAttribute("href", "/hub/settings");
+    // Main page: the tiles are the navigation, no sidebar repeating them, no breadcrumb.
+    expect(screen.queryByTestId("entree-general")).toBeNull();
+    expect(screen.queryByRole("navigation", { name: "Fil d'Ariane" })).toBeNull();
   });
 
   it("a tile opens its section in the app", async () => {

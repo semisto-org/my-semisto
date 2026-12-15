@@ -3,6 +3,7 @@ import { Link, useLocation } from "react-router";
 import { ApiError } from "../../api/client";
 import { euros, useCatalogue, type TypeDuCatalogue } from "../../api/academyTypes";
 import { useMe } from "../../api/me";
+import { boutonCreer } from "./CadreAcademy";
 import { AccesReserve, bouton, carte, ErreurChargement, focus, Lien, OngletsAcademy } from "./Entete";
 
 // Le catalogue des types d'activité de l'Academy, d'après l'écran v1
@@ -41,8 +42,8 @@ export function Types() {
           Academy
         </h1>
         {catalogue.data && (
-          <Lien url={catalogue.data.actions.ajouter_type} className={`${bouton} bg-encre text-white`}>
-            Ajouter un type d'activité
+          <Lien url={catalogue.data.actions.ajouter_type} className={boutonCreer}>
+            <span aria-hidden="true">+</span>Nouveau type d'activité
           </Lien>
         )}
       </header>
