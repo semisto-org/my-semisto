@@ -176,7 +176,7 @@ function Boite({ donnees, titre, annoncer }: { donnees: BoiteDuProjet; titre: Re
                   className={`flex gap-3 rounded-xl border border-encre/10 bg-white p-4 text-encre no-underline hover:border-encre/30 hover:bg-survol-liste ${focus}`}
                 >
                   <span aria-hidden="true" className="flex-none">
-                    <Avatar name={de} size={36} />
+                    <Avatar name={de} src={null} size={36} />
                   </span>
                   <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                     <span className="flex flex-wrap items-baseline justify-between gap-x-2">
@@ -276,7 +276,7 @@ function Lecteur({ donnees, titre, annoncer, texte, setTexte }: PropsLecteur) {
         </h1>
         <div className="mt-3 flex items-center gap-3">
           <span aria-hidden="true" className="flex-none">
-            <Avatar name={de} size={36} />
+            <Avatar name={de} src={null} size={36} />
           </span>
           <p className="m-0 min-w-0 text-sm text-encre-douce">
             <span className="font-bold text-encre [overflow-wrap:anywhere]" data-testid="forward-from">

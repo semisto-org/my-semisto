@@ -1333,6 +1333,11 @@ class OpenapiGenerator
                           { "name" => "cursor_id", "in" => "query", "required" => false, "schema" => { "type" => "integer" } },
                           { "name" => "after_day", "in" => "query", "required" => false, "schema" => { "type" => "string" } } ]
       } },
+      "/people/faces" => { "get" => {
+        "summary" => "The faces of the current hub: faces [{id, name, display_name, avatar_url}] for every member of the hub " \
+                     "(X-Hub-Id), avatar_url null without an uploaded avatar, nothing more than the person card shows. The app reads it once so an " \
+                     "avatar drawn from a name shows the photo; people without a photo keep their initials."
+      } },
       "/people/{id}/card" => { "get" => {
         "summary" => "The card of a member of the current hub (v1 people/:id/card): id, name, display_name, avatar_url (null without an uploaded avatar), me, role (the hub " \
                      "role, translated), groups (the hub's), local_time (null without a time zone), away (null unless current or " \

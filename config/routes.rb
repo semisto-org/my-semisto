@@ -2844,6 +2844,9 @@ end
       post "my/projects/:project_id/uploads/:id/replace", to: "my_project_uploads#replace"
       # v2: the person card (v1 people/:id/card), in the hub of X-Hub-Id.
       get "people/:id/card", to: "person_cards#show"
+      # v2: the faces of the current hub (who has an uploaded avatar), read once
+      # by the app so every Avatar drawn from a name shows the photo.
+      get "people/faces", to: "person_faces#index"
       # v2: a project's « Transferts d'e-mails » and the reader of one forward.
       get "my/projects/:project_id/inboxes/:id", to: "my_project_inboxes#show"
       get "my/projects/:project_id/inbox_forwards/:id", to: "my_project_inboxes#forward"
