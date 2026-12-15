@@ -599,6 +599,7 @@ class Contact < ApplicationRecord
   def reassign_listes_ids!(other)
     seances = ScheduleEntry.joins("INNER JOIN recordings ON recordings.recordable_type = 'ScheduleEntry' " \
                                   "AND recordings.recordable_id = schedule_entries.id " \
+                                  "AND recordings.bucket_type = 'Project' " \
                                   "INNER JOIN projects ON projects.id = recordings.bucket_id")
                            .where(projects: { hub_id: hub_id })
     n = [ other.id ].to_json

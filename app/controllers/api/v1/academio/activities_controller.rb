@@ -46,9 +46,9 @@ module Api
         private
 
         def registered_counts(project_ids)
-          Participant.joins(recording: :bucket)
-            .where(projects: { id: project_ids }, status: %w[registered confirmed])
-            .group("projects.id").count
+          Participant.joins(:recording)
+            .where(recordings: { bucket_type: "Project", bucket_id: project_ids }, status: %w[registered confirmed])
+            .group("recordings.bucket_id").count
         end
 
         def serialize(project, registered_count:, seats:)

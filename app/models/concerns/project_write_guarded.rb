@@ -45,6 +45,8 @@ module ProjectWriteGuarded
     return if projet.nil?
     return if ProjectWriteGuarded.writable?(projet, acteur)
 
+    raise Bibliotheque::AccesRefuse, projet if projet.is_a?(Library)
+
     raise Project::ReadOnlyAccess, projet
   end
 
@@ -93,11 +95,11 @@ module ProjectWriteGuarded
   # copie de gabarit en déclenche des dizaines dans le même projet. Le cache vit
   # sur `Current`, donc il meurt avec la requête (ou avec le bloc `Current.set`
   # d'un job) : aucune décision d'accès ne survit à la requête qui l'a prise.
-  def self.writable?(project, user)
-    cle = [ project.id, user.id ]
+  def self.writable?(bucket, user)
+    cle = [ bucket.class.name, bucket.id, user.id ]
     cache = (Current.projets_ecrivables ||= {})
     return cache[cle] if cache.key?(cle)
 
-    cache[cle] = project.writable_by?(user)
+    cache[cle] = bucket.writable_by?(user)
   end
 end

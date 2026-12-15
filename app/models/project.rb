@@ -137,7 +137,7 @@ class Project < ApplicationRecord
            class_name: "ProjectMembership", inverse_of: :project, dependent: nil
   has_many :notified_members, -> { where(kind: "human").order(:id) },
            through: :notified_project_memberships, source: :user
-  has_many :recordings, foreign_key: :bucket_id, dependent: :destroy
+  has_many :recordings, as: :bucket, dependent: :destroy
   has_many :tools, dependent: :destroy
   # #807 — déclarées pour que la PURGE puisse aboutir. Aucun chemin ne détruisait
   # un projet jusqu'ici, si bien que ces trois clés étrangères n'étaient couvertes

@@ -40,7 +40,7 @@ puts "Ids de contacts hors du hub (disparus ou étrangers) :"
   "projects.access_contact_ids" => [ Project.where("jsonb_array_length(access_contact_ids) > 0"), :access_contact_ids, ->(p) { p.hub_id } ],
   "training_types.trainer_ids" => [ TrainingType.where("jsonb_array_length(trainer_ids) > 0"), :trainer_ids, ->(t) { t.hub_id } ],
   "schedule_entries.facilitator_ids" => [ ScheduleEntry.where("jsonb_array_length(facilitator_ids) > 0"), :facilitator_ids,
-                                          ->(e) { Recording.where(recordable_type: "ScheduleEntry", recordable_id: e.id).joins(:bucket).pick("projects.hub_id") } ]
+                                          ->(e) { Recording.where(recordable_type: "ScheduleEntry", recordable_id: e.id, bucket_type: "Project").joins("INNER JOIN projects ON projects.id = recordings.bucket_id").pick("projects.hub_id") } ]
 }.each do |nom, (portee, champ, hub_de)|
   touchees = []
   etrangers = 0
