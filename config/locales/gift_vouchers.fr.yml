@@ -1,8 +1,16 @@
 fr:
   activerecord:
+    errors:
+      models:
+        gift_voucher_order:
+          attributes:
+            logo:
+              invalid_type: "doit être une image PNG ou JPEG"
+              too_big: "ne doit pas dépasser 2 Mo"
     models:
       gift_voucher: "Bon-cadeau"
       gift_voucher_kind: "Type de bon-cadeau"
+      gift_voucher_order: "Commande entreprise de bons-cadeaux"
     attributes:
       gift_voucher:
         places: "Nombre de places"
@@ -15,6 +23,19 @@ fr:
         illustration: "L'illustration"
         delivery: "L'envoi"
         code: "Le code"
+      gift_voucher_order:
+        company_name: "La raison sociale"
+        vat_number: "Le numéro de TVA"
+        street: "La rue et le numéro"
+        postal_code: "Le code postal"
+        city: "La localité"
+        country: "Le pays"
+        contact_name: "Le nom de la personne de contact"
+        contact_email: "L'e-mail de la personne de contact"
+        message: "Le mot"
+        illustration: "L'illustration"
+        logo: "Le logo"
+        discount_percent: "La remise"
       gift_voucher_kind:
         name: "Nom"
         description: "Description"
@@ -48,6 +69,7 @@ fr:
     pdf:
       eyebrow: "Bon-cadeau Semisto Academy"
       for: "Pour %{name}"
+      for_blank: "Pour"
       places:
         one: "Une place, à la date de ton choix"
         other: "%{count} places, à vivre à deux, à la date de ton choix"
@@ -135,3 +157,99 @@ fr:
         intro:
           one: "Il te reste une place %{kind} à utiliser avant le %{date}. Choisis ta date !"
           other: "Il te reste %{count} places %{kind} à utiliser avant le %{date}. Choisissez vos dates !"
+    business:
+      item:
+        one: "1 bon %{kind}, %{places}"
+        other: "%{count} bons %{kind}, %{places}"
+      places:
+        one: "une place"
+        other: "duo"
+      discount_applied: "Remise sur quantité de %{percent} % comprise"
+      invoice_title: "Bons-cadeaux Semisto Academy, %{company}"
+      invoice_line:
+        one: "Bon-cadeau %{kind}, une place"
+        other: "Bon-cadeau %{kind}, duo (%{count} places)"
+      invoice_discount: " (remise sur quantité de %{percent} %)"
+      states:
+        ordered: "Commandée, facture à émettre"
+        invoiced: "Facturée, en attente du paiement"
+        paid: "Payée, bons envoyés"
+        cancelled: "Annulée"
+      errors:
+        empty: "Indiquez au moins un bon."
+        too_many: "Une commande compte au plus %{max} bons. Pour davantage, écrivez-nous."
+        cancelled: "Cette commande est annulée."
+        already_paid: "Cette commande est payée et ses bons sont partis : elle ne peut plus être annulée."
+      public:
+        page_title: "Bons-cadeaux pour les entreprises"
+        title: "Offrir Semisto Academy à votre équipe"
+        intro: "Des bons-cadeaux en nombre pour votre équipe, vos clients ou vos partenaires : une journée ou une semaine pour apprendre à créer une forêt comestible. Chaque bon est valable un an et chacun·e choisit sa date."
+        discount_rule: "%{percent} % de remise dès %{threshold} bons"
+        vouchers_title: "Les bons"
+        unit_price: "%{price} le bon"
+        quantity_label: "Nombre de bons %{kind}, %{places}"
+        summary_empty: "Aucun bon pour l'instant"
+        summary_count:
+          one: "1 bon"
+          other: "%{count} bons"
+        discount_line: "remise de %{percent} % comprise"
+        vat_note: "Prix TVA comprise. La facture détaille la TVA."
+        look_title: "L'illustration, votre mot et votre logo"
+        message: "Votre mot, imprimé sur chaque bon (facultatif)"
+        message_placeholder: "Merci pour cette belle année ensemble !"
+        logo: "Votre logo (facultatif)"
+        logo_hint: "PNG ou JPEG, 2 Mo au plus. Il est imprimé en haut de chaque bon."
+        blank_note: "La ligne « Pour » de chaque bon reste vide : vous y écrivez le prénom à la main."
+        company_title: "Votre entreprise"
+        company_name: "Raison sociale"
+        vat_number: "Numéro de TVA (facultatif)"
+        vat_hint: "Avec un numéro de TVA, la facture vous parvient par Peppol ; sans, par e-mail."
+        street: "Rue et numéro"
+        postal_code: "Code postal"
+        city: "Localité"
+        contact_title: "La personne de contact"
+        contact_intro: "Elle reçoit la confirmation, puis tous les bons dès le paiement de la facture."
+        contact_name: "Nom"
+        contact_email: "E-mail"
+        submit: "Commander et recevoir la facture"
+        submit_note: "La facture est émise tout de suite, à payer par virement sous 30 jours. Les bons partent dès son paiement reçu."
+        single_link: "Offrir un seul bon ? Par ici."
+      order:
+        page_title: "Votre commande de bons-cadeaux"
+        title: "La commande de %{company}"
+        title_paid: "Vos bons-cadeaux sont prêts"
+        thanks: "Merci ! Votre commande est enregistrée. Une confirmation part à %{email}."
+        total: "Total TVA comprise"
+        invoice_soon: "La facture est en cours d'émission : elle vous parvient dans quelques minutes."
+        invoice_issued: "La facture %{number} (%{amount}) vous a été envoyée. Elle est à régler pour le %{date}."
+        transfer: "Virement au compte %{iban}, avec la communication %{communication}."
+        vouchers_after_payment: "Les bons partent à la personne de contact dès le paiement reçu."
+        paid_intro:
+          one: "Votre bon est valable jusqu'au %{date}. Il est aussi parti par e-mail à la personne de contact."
+          other: "Vos %{count} bons sont valables jusqu'au %{date}. Ils sont aussi partis par e-mail à la personne de contact."
+        download_all: "Télécharger tous les bons (PDF)"
+        download_one: "PDF"
+        used:
+          one: "%{used} place utilisée sur 1"
+          other: "%{used} places utilisées sur %{count}"
+      mailer:
+        follow: "Suivre la commande"
+        received:
+          subject: "Votre commande de bons-cadeaux Semisto Academy (%{company})"
+          heading: "Merci %{name} !"
+          intro:
+            one: "Nous avons bien reçu la commande de %{company} : 1 bon-cadeau, %{amount}."
+            other: "Nous avons bien reçu la commande de %{company} : %{count} bons-cadeaux, %{amount}."
+          invoice: "La facture vous parvient dans quelques minutes, par Peppol ou par e-mail. Elle est à régler par virement sous 30 jours."
+          next: "Dès le paiement reçu, tous les bons vous arrivent par e-mail, à imprimer ou à transférer."
+        vouchers:
+          subject:
+            one: "Votre bon-cadeau Semisto Academy est prêt"
+            other: "Vos %{count} bons-cadeaux Semisto Academy sont prêts"
+          heading: "Bonjour %{name}"
+          intro:
+            one: "Merci pour votre paiement. Voici votre bon-cadeau, valable jusqu'au %{date}."
+            other: "Merci pour votre paiement. Voici vos %{count} bons-cadeaux, valables jusqu'au %{date}."
+          pdf: "Ils sont tous dans le PDF joint, un bon par page, avec la ligne « Pour » à compléter."
+          recap: "Le récapitulatif des codes"
+          how: "Chaque personne choisit sa date parmi les activités Semisto Academy (semisto.org) et tape son code dans le formulaire d'inscription : sa place est déjà payée."

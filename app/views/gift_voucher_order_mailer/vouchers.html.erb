@@ -1,0 +1,14 @@
+<h1 style="<%= tn_mail(:titre) %>"><%= t("gift_vouchers.business.mailer.vouchers.heading", name: @order.contact_name) %></h1>
+<p style="<%= tn_mail(:intro) %>"><%= t("gift_vouchers.business.mailer.vouchers.intro", count: @vouchers.size, date: l(@vouchers.first.expires_on, format: :long)) %></p>
+<p style="<%= tn_mail(:intro) %>"><%= t("gift_vouchers.business.mailer.vouchers.pdf") %></p>
+<p style="<%= tn_mail(:section) %>"><%= t("gift_vouchers.business.mailer.vouchers.recap") %></p>
+<table style="<%= tn_mail(:intro) %>border-collapse:collapse;">
+  <% @vouchers.each do |voucher| %>
+    <tr>
+      <td style="padding:2px 16px 2px 0;font-family:monospace;font-weight:bold;"><%= voucher.code %></td>
+      <td style="padding:2px 0;"><%= voucher.kind.name %>, <%= t("gift_vouchers.business.places", count: voucher.places) %></td>
+    </tr>
+  <% end %>
+</table>
+<p style="<%= tn_mail(:intro) %>"><%= t("gift_vouchers.business.mailer.vouchers.how") %></p>
+<p style="<%= tn_mail(:intro) %>"><%= link_to t("gift_vouchers.business.mailer.follow"), @url %></p>

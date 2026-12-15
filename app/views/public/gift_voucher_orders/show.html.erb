@@ -1,0 +1,57 @@
+<%# 2026-12-15 : le suivi d'une commande entreprise de bons-cadeaux, par son
+    jeton. Avant paiement : la commande, la facture et comment la régler.
+    Payée : les codes, le PDF de tous les bons et celui de chacun. %>
+<% content_for :title, t("gift_vouchers.business.order.page_title") %>
+
+<div class="mx-auto max-w-2xl" data-testid="gift-voucher-order-page">
+  <div class="mb-8">
+    <p class="text-xs font-semibold uppercase tracking-[0.13em] text-loam-400"><%= t("gift_vouchers.public.eyebrow") %></p>
+    <h1 class="mt-1 font-sans text-3xl font-semibold tracking-tight text-brand-600">
+      <%= @order.paid? ? t("gift_vouchers.business.order.title_paid") : t("gift_vouchers.business.order.title", company: @order.company_name) %>
+    </h1>
+    <% if params[:from] == "order" && !@order.paid? %>
+      <p class="mt-3 rounded-lg bg-success-50 px-3 py-2 text-sm font-medium text-success-700" data-testid="order-thanks"><%= t("gift_vouchers.business.order.thanks", email: @order.contact_email) %></p>
+    <% end %>
+  </div>
+
+  <div class="rounded-xl border border-loam-200 bg-white px-4 py-3" data-testid="order-items">
+    <% @order.items.each do |item| %>
+      <div class="flex items-baseline justify-between gap-3 py-1">
+        <span class="text-loam-700"><%= t("gift_vouchers.business.item", count: item.quantity, kind: item.kind.name, places: t("gift_vouchers.business.places", count: item.places)) %></span>
+        <span class="font-medium text-loam-800"><%= eur_cents(item.total_cents) %></span>
+      </div>
+    <% end %>
+    <div class="mt-2 flex items-baseline justify-between gap-3 border-t border-loam-100 pt-2">
+      <span class="text-sm text-loam-500"><%= @order.discount? ? t("gift_vouchers.business.discount_applied", percent: @order.discount_percent) : t("gift_vouchers.business.order.total") %></span>
+      <span class="text-xl font-semibold text-brand-600" data-testid="order-total"><%= eur_cents(@order.total_cents) %></span>
+    </div>
+  </div>
+
+  <% if @order.paid? %>
+    <p class="mt-6 text-loam-600"><%= t("gift_vouchers.business.order.paid_intro", count: @vouchers.size, date: l(@vouchers.first.expires_on, format: :long)) %></p>
+    <%= link_to t("gift_vouchers.business.order.download_all"), public_gift_voucher_order_pdf_path(@order.access_token), class: "btn btn-primary mt-4 w-full", data: { testid: "download-all" } %>
+    <div class="mt-6 overflow-hidden rounded-xl border border-loam-200 bg-white" data-testid="order-vouchers">
+      <% @vouchers.each do |voucher| %>
+        <div class="flex items-center justify-between gap-3 border-b border-loam-100 px-4 py-2 last:border-b-0">
+          <span>
+            <span class="block font-mono font-semibold tracking-wider text-loam-800"><%= voucher.code %></span>
+            <span class="block text-sm text-loam-500"><%= voucher.kind.name %>, <%= t("gift_vouchers.business.places", count: voucher.places) %> · <%= t("gift_vouchers.business.order.used", used: voucher.uses_count, count: voucher.places) %></span>
+          </span>
+          <%= link_to t("gift_vouchers.business.order.download_one"), public_gift_voucher_order_pdf_path(@order.access_token, code: voucher.code), class: "text-sm font-medium text-brand-600 underline" %>
+        </div>
+      <% end %>
+    </div>
+  <% else %>
+    <div class="mt-6 rounded-xl bg-loam-50 px-4 py-3 text-sm text-loam-700" data-testid="order-next">
+      <% if @invoice %>
+        <p><%= t("gift_vouchers.business.order.invoice_issued", number: @invoice.reference, amount: eur_cents(@invoice.total_incl_vat_cents), date: l(@invoice.due_date)) %></p>
+        <% if @invoice.structure&.iban.present? %>
+          <p class="mt-2"><%= t("gift_vouchers.business.order.transfer", iban: @invoice.structure.iban, communication: @invoice.structured_communication) %></p>
+        <% end %>
+      <% else %>
+        <p><%= t("gift_vouchers.business.order.invoice_soon") %></p>
+      <% end %>
+      <p class="mt-2"><%= t("gift_vouchers.business.order.vouchers_after_payment") %></p>
+    </div>
+  <% end %>
+</div>

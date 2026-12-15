@@ -1719,6 +1719,14 @@ end
        constraints: { hub: /[a-z0-9][a-z0-9\-]*/ }
   post "gift-vouchers/:hub", to: "public/gift_vouchers#create",
        constraints: { hub: /[a-z0-9][a-z0-9\-]*/ }
+  # 2026-12-15 : l'offre entreprises : commande de bons en nombre (facture
+  # émise automatiquement), puis la page de suivi de la commande et ses bons.
+  get  "gift-vouchers/orders/:token", to: "public/gift_voucher_orders#show", as: :public_gift_voucher_order
+  get  "gift-vouchers/orders/:token/pdf", to: "public/gift_voucher_orders#pdf", as: :public_gift_voucher_order_pdf
+  get  "gift-vouchers/:hub/business", to: "public/gift_voucher_orders#new", as: :public_gift_voucher_business,
+       constraints: { hub: /[a-z0-9][a-z0-9\-]*/ }
+  post "gift-vouchers/:hub/business", to: "public/gift_voucher_orders#create",
+       constraints: { hub: /[a-z0-9][a-z0-9\-]*/ }
 
   get  "pay/:token",            to: "public/payments#show",     as: :public_payment
   # Le formulaire d'avis de l'email « Comment c'était ? », sans connexion (2026-10-19).
@@ -2703,6 +2711,14 @@ end
         resources :gift_vouchers, only: [] do
           member do
             post :deliver
+            post :cancel
+          end
+        end
+        # 2026-12-15 : l'offre entreprises : le palier de remise et les gestes sur une commande.
+        resource :gift_voucher_settings, only: :update
+        resources :gift_voucher_orders, only: [] do
+          member do
+            post :invoice
             post :cancel
           end
         end
