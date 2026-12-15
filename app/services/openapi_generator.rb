@@ -1335,7 +1335,7 @@ class OpenapiGenerator
       } },
       "/people/faces" => { "get" => {
         "summary" => "The faces of the current hub: faces [{id, name, display_name, avatar_url}] for every member of the hub " \
-                     "(X-Hub-Id) who uploaded an avatar, nothing more than the person card shows. The app reads it once so an " \
+                     "(X-Hub-Id), avatar_url null without an uploaded avatar, nothing more than the person card shows. The app reads it once so an " \
                      "avatar drawn from a name shows the photo; people without a photo keep their initials."
       } },
       "/people/{id}/card" => { "get" => {

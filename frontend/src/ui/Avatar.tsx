@@ -1,4 +1,4 @@
-import { createContext, useContext } from "react";
+import { createContext, useContext, useState } from "react";
 
 // Deux initiales tirées du nom complet (comme la v1) : « Léa Martin » → « LM ».
 export function initials(name: string | null | undefined): string {
@@ -52,6 +52,8 @@ export function Avatar({
   // photo is looked up by name among the hub's faces.
   const trouver = useContext(VisagesContext);
   const photo = src === undefined ? trouver(name) : src;
+  // A photo that fails to load leaves the initials; a new address tries again.
+  const [echec, setEchec] = useState<string | null>(null);
   return (
     <span
       className="relative inline-flex shrink-0 items-center justify-center overflow-hidden rounded-full font-black tracking-normal text-white"
@@ -66,14 +68,14 @@ export function Avatar({
       title={name}
     >
       {initials(name)}
-      {photo ? (
+      {photo && echec !== photo ? (
         <img
           src={photo}
           alt=""
           className="absolute inset-0 h-full w-full object-cover"
-          onError={(e) => {
-            e.currentTarget.remove();
-          }}
+          loading="lazy"
+          decoding="async"
+          onError={() => setEchec(photo)}
         />
       ) : null}
     </span>

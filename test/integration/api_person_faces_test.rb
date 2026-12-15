@@ -1,8 +1,8 @@
 require "test_helper"
 
-# v2, les visages du hub : GET /api/v1/people/faces. Ce que ce banc gèle : seules
-# les personnes du hub courant qui ont déposé une photo y figurent, avec ce que
-# la fiche montre déjà (nom, prénom affiché, chemin de l'avatar), rien de plus.
+# v2, les visages du hub : GET /api/v1/people/faces. Ce que ce banc gèle : les
+# personnes du hub courant, avec ce que la fiche montre déjà (nom, prénom
+# affiché, chemin de l'avatar ou null), rien de plus ; rien d'un autre hub.
 class ApiPersonFacesTest < ActionDispatch::IntegrationTest
   setup do
     @moi = users(:one)
@@ -34,9 +34,19 @@ class ApiPersonFacesTest < ActionDispatch::IntegrationTest
     assert_equal %w[avatar_url display_name id name], v.keys.sort
   end
 
-  test "ni les personnes sans photo, ni celles d'un autre hub" do
-    ids = visages.map { |f| f["id"] }
-    assert_not_includes ids, @sans.id
-    assert_not_includes ids, @ailleurs.id
+  test "une personne du hub sans photo figure sans avatar, pour qu'un prénom partagé reste ambigu" do
+    v = visages.find { |f| f["id"] == @sans.id }
+    assert v
+    assert_nil v["avatar_url"]
+  end
+
+  test "personne d'un autre hub" do
+    assert_not_includes visages.map { |f| f["id"] }, @ailleurs.id
+  end
+
+  test "sans session, rien" do
+    reset!
+    get "/api/v1/people/faces", headers: { "X-Hub-Id" => @hub.id.to_s }
+    assert_response :unauthorized
   end
 end

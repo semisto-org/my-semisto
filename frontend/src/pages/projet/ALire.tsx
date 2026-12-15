@@ -114,7 +114,7 @@ function Salon({ s, hubId }: { s: SalonALire; hubId: number }) {
   return (
     <Link to={`/messagerie/canal/${s.id}?hub=${hubId}`} title={s.projet.name} data-testid="a-lire-campfire" className={ligne}>
       <span className="relative flex-none">
-        <Avatar name={s.projet.name} size={36} />
+        <Avatar name={s.projet.name} src={null} size={36} />
         <Boule n={s.non_lus} quoi="campfire" />
       </span>
       <span className="min-w-0 flex-1">
