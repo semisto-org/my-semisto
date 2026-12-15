@@ -33,7 +33,7 @@ module Academio
 
     private
 
-    # `?ancienne=1` (sondes des lentilles, bancs), la prise d'identité et un cadre Turbo gardent la page v1. Le dossier
+    # `?ancienne=1` (sondes des lentilles, bancs) et un cadre Turbo gardent la page v1. Le dossier
     # est celui que la garde a retrouvé sous la racine (jamais l'id de la requête) ; sans lui, la racine. Tri, type et
     # extension sont bornés comme le fait `VaultsController#show`.
     def redirige_vers_l_ecran_react

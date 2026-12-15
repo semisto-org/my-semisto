@@ -232,13 +232,13 @@ class AcademioDocumentsWebTest < ActionDispatch::IntegrationTest
     assert_response :success
   end
 
-  test "en prise d'identité, la page v1 reste servie" do
+  test "en prise d'identité, l'écran React s'ouvre" do
     @user.update!(superadmin: true)
     cible = users(:two)
     @hub.memberships.find_or_create_by!(user: cible) { |m| m.role = "member" }
     InterfaceGrant.find_or_create_by!(user: cible, interface: "academio", hub: @hub)
     post network_impersonations_path, params: { user_id: cible.id, hub_id: @hub.id }
     get academio_documents_path
-    assert_not response.redirect? && response.location.to_s.include?("/app/"), response.location.to_s
+    assert_redirected_to "/app/academy/documents"
   end
 end

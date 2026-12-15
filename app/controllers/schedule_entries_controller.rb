@@ -153,11 +153,11 @@ class ScheduleEntriesController < ApplicationController
   private
 
   # Le composer React (`/app/events/new`, `/app/events/:id/edit`) remplace la PAGE v1. Restent servis : la
-  # modale Turbo du calendrier v1 (une requête Turbo Frame), la prise d'identité (l'écran React écrit « en son
-  # nom ») et `?ancienne=1` (l'écran React y renvoie pour un texte d'hébergement ou de repas qui porte une
+  # modale Turbo du calendrier v1 (une requête Turbo Frame) et
+  # `?ancienne=1` (l'écran React y renvoie pour un texte d'hébergement ou de repas qui porte une
   # pièce jointe, que son éditeur ne garde pas).
   def composer_react_possible?
-    !turbo_frame_request? && !impersonating? && params[:ancienne].blank?
+    !turbo_frame_request? && params[:ancienne].blank?
   end
 
   # Le calendrier cible du composer React : le projet de ce calendrier, quand la personne l'a parmi ses cibles

@@ -26,7 +26,7 @@ class ParticipantsController < ApplicationController
     # pour une activité (session Academy), `/app/projets/:projet/participants/:liste/inscriptions/:id` pour un outil
     # Participants posé sur un autre projet (`LienV2.page_de_session` et `page_de_participants` le disent). Redirigée
     # APRÈS la garde de la spine (`visible_recording!`, hub compris) : un autre hub ou un projet fermé reste un 404.
-    # `?ancienne=1`, un cadre Turbo et la prise d'identité gardent la page v1, comme un gabarit, le projet du Builder
+    # `?ancienne=1` et un cadre Turbo gardent la page v1, comme un gabarit, le projet du Builder
     # et un outil éteint ou masqué (l'écran React y répondrait 404).
     recording = visible_recording!("Participant", params[:id])
     if !turbo_frame_request? && (LienV2.page_de_session(recording) || LienV2.page_de_participants(recording))

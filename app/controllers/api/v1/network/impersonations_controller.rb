@@ -70,7 +70,7 @@ module Api
           message = I18n.t("network.impersonation.started", name: imp.target_user.display_name)
           # La page rechargée le dit, comme en v1 (flash ; repris par l'app s'il le faut).
           request.flash[:notice] = message
-          render json: { redirect: "/", message: message }, status: :created
+          render json: { redirect: "/app", message: message }, status: :created
         rescue ImpersonationGestures::ImpersonationEmpilee
           render_error("already_impersonating", :conflict, message: I18n.t("network.impersonation.already_impersonating"))
         end

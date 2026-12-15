@@ -62,7 +62,8 @@ class ImpersonationSystemTest < ApplicationSystemTestCase
     sign_in_as @super
     chercher!("camille.delvaux")
     js_click "[data-testid=prise-identite-entrer]"
-    assert_selector "[data-testid=impersonation-banner]" # la racine v1, rechargée
+    assert_selector "[data-testid=prise-identite-bandeau]" # l'accueil de l'app, rechargé
+    assert_current_path "/app"
 
     visit "/app/outils/sondages"
     within "[data-testid=prise-identite-bandeau]" do
@@ -238,8 +239,8 @@ class ImpersonationSystemTest < ApplicationSystemTestCase
       visit "/app/network/impersonations?q=gaetan.impersonne"
       assert_selector "[data-testid=prise-identite-entrer]", count: 1
       js_click "[data-testid=prise-identite-entrer]"
-      # Le serveur a basculé la session ; l'écran recharge la racine v1, bandeau compris.
-      assert_selector "[data-testid=impersonation-banner]"
+      # Le serveur a basculé la session ; l'écran recharge l'accueil de l'app, bandeau compris.
+      assert_selector "[data-testid=prise-identite-bandeau]"
     end
 
     # Deux mesures, pas une : la géométrie (le nœud est-il DANS le cadre ?) et le
