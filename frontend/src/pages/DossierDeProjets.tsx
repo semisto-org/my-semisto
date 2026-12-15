@@ -41,7 +41,7 @@ export function DossierDeProjets() {
   const introuvable = !Number.isInteger(dossierId) || dossierId <= 0 || (err !== null && [403, 404].includes(err.status));
 
   return (
-    <div className="flex max-w-[1280px] flex-col gap-5 pb-10">
+    <div className="flex max-w-page flex-col gap-5 pb-10">
       <nav aria-label="Fil d'Ariane" className="flex flex-wrap items-center gap-x-2 text-sm">
         <Link to="/projets" className={`inline-flex min-h-11 items-center gap-1 font-bold text-prune no-underline hover:underline ${focus}`}>
           <span aria-hidden="true">←</span>

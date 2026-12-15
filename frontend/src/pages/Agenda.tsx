@@ -177,7 +177,7 @@ export function Agenda() {
   // 1068 px: the content width of the mockups (their 1180 px page minus 56 px on each side).
   return (
     <FournisseurPanneau value={ouvrirPanneau}>
-      <div className="flex max-w-[1068px] flex-col gap-5 pb-10">
+      <div className="flex max-w-page flex-col gap-5 pb-10">
         <Breadcrumb items={[{ libelle: "Agenda" }]} />
         <header className="flex flex-wrap items-end justify-between gap-4">
           {/* Le titre est la période affichée ; « Agenda » reste le nom de la page (onglet, menu). */}

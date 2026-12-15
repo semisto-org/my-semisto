@@ -156,7 +156,7 @@ export function Messages() {
         : `Tous les messages : ${messagesEnClair(visibles.length)}.`;
 
   return (
-    <div className="flex max-w-[1008px] flex-col gap-5 pb-10">
+    <div className="flex max-w-page flex-col gap-5 pb-10">
       <Entete donnees={donnees} titre={titre} annoncer={annoncerArrivee} />
 
       <p role="status" className="sr-only">

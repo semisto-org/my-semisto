@@ -19,7 +19,7 @@ import { EditeurDocument } from "../messagerie/EditeurRiche";
 import { envoyerFichier } from "../../api/envoiDirect";
 import { pageV1DuType } from "../../lib/v1";
 import { assainir, corpsGardable } from "../messagerie/riche";
-import { ACCENT, AccesReserve, Ariane, bouton, carte, ErreurChargement, focus, Introuvable, Lien } from "./Entete";
+import { AccesReserve, Ariane, bouton, carte, ErreurChargement, focus, Introuvable, Lien } from "./Entete";
 
 // La fiche d'un type d'activité, d'après l'écran v1 `/academio/types/:id/edit`
 // (« Gabarit du type d'activité ») : nom, description, notes internes, page
@@ -69,7 +69,7 @@ export function TypeFiche() {
   const absent = !Number.isInteger(id) || (fiche.error instanceof ApiError && fiche.error.status === 404);
 
   return (
-    <div className="flex max-w-[1280px] flex-col gap-6">
+    <div className="flex max-w-page flex-col gap-6">
       <Ariane
         miettes={[
           { libelle: "Academy", vers: "/academy" },
@@ -96,7 +96,7 @@ export function TypeFiche() {
               <span aria-hidden="true" className="inline-block h-2.5 w-2.5 rounded-full" style={{ background: fiche.data.couleur }} />
               Gabarit du type d'activité
             </p>
-            <h1 ref={titre} tabIndex={-1} className="m-0 break-words text-[clamp(1.9rem,5vw,2.6rem)] font-black leading-tight focus:outline-none" style={{ color: ACCENT }}>
+            <h1 ref={titre} tabIndex={-1} className="m-0 break-words text-[clamp(1.9rem,5vw,2.6rem)] font-black leading-tight focus:outline-none">
               {fiche.data.nom}
             </h1>
             <ul className="m-0 flex list-none flex-wrap gap-x-4 p-0">

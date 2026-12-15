@@ -162,7 +162,7 @@ export function EventEdit() {
   const h1 = useTitreFocus(Boolean(composer.data));
   const e = composer.data;
   return (
-    <div className="flex max-w-[1100px] flex-col gap-6 pb-10">
+    <div className="flex max-w-page flex-col gap-6 pb-10">
       <Breadcrumb steps={[{ label: "Agenda", to: "/agenda" }, ...(e ? [{ label: e.title, to: `/events/${e.id}` }] : [])]} current="Modifier l'événement" />
       <h1 ref={h1} tabIndex={-1} className={titre}>
         Modifier l'événement

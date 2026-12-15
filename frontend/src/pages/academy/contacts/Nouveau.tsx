@@ -15,7 +15,7 @@ import { EditeurDocument } from "../../messagerie/EditeurRiche";
 import { envoyerFichier } from "../../../api/envoiDirect";
 import { assainir, corpsGardable } from "../../messagerie/riche";
 import { bouton, carte, focus, useLentille } from "../annuaire/Cadre";
-import { AccesReserve, ACCENT, Ariane, OngletsAcademy } from "./Commun";
+import { AccesReserve, Ariane, OngletsAcademy } from "./Commun";
 
 // « Nouveau contact » et « Ajouter un·e formateur·rice », d'après l'écran v1
 // `/academio/contacts/new` (`contacts/_form`) : les mêmes champs, l'étiquette
@@ -96,7 +96,7 @@ export function Nouveau() {
   const retour = d?.retour ?? (formateur ? { libelle: "Formateur·rices", url: "/app/academy/annuaire/formateurs" } : { libelle: "Réseau Academy", url: "/app/academy/annuaire/reseau" });
 
   return (
-    <div className="flex min-w-0 max-w-[1080px] flex-col gap-6">
+    <div className="flex min-w-0 max-w-page flex-col gap-6">
       <Ariane etapes={[retour]} courant={titre} />
       {refuse ? (
         <AccesReserve />
@@ -115,7 +115,7 @@ export function Nouveau() {
         <>
           <OngletsAcademy onglets={d.onglets} />
           <div>
-            <h1 className="m-0 text-[clamp(1.8rem,6vw,2.6rem)] font-black leading-tight" style={{ color: ACCENT }}>
+            <h1 className="m-0 text-[clamp(1.8rem,6vw,2.6rem)] font-black leading-tight">
               {d.titre}
             </h1>
             <p className="m-0 mt-1.5 max-w-xl text-sm text-encre-douce">{d.aide}</p>

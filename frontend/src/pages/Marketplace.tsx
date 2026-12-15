@@ -153,7 +153,7 @@ export function Marketplace() {
   ];
 
   return (
-    <div className="flex max-w-[1280px] flex-col gap-5 pb-10">
+    <div className="flex max-w-page flex-col gap-5 pb-10">
       <Breadcrumb items={[{ libelle: "Marketplace" }]} />
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0 flex-1 basis-72">

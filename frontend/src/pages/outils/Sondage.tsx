@@ -21,7 +21,7 @@ export function Sondage() {
   const introuvable = !id || !/^\d+$/.test(id) || (requete.error instanceof ApiError && requete.error.status === 404);
 
   return (
-    <div className="flex min-w-0 max-w-[1280px] flex-col gap-6">
+    <div className="flex min-w-0 max-w-page flex-col gap-6">
       <Ariane outils={d?.liens.outils ?? "/app/outils"}>
         <li>
           <Link to="/outils/sondages" className={lienAriane}>

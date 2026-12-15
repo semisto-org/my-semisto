@@ -19,7 +19,7 @@ export function Outils() {
   useFocusALArrivee(d ? "outils" : echec ? "erreur" : null, titre);
 
   return (
-    <div className="flex min-w-0 max-w-[1280px] flex-col gap-6">
+    <div className="flex min-w-0 max-w-page flex-col gap-6">
       <header className="flex min-w-0 flex-col gap-1">
         <h1 ref={titre} tabIndex={-1} className="m-0 text-[clamp(2rem,6vw,2.9rem)] font-black leading-tight text-encre focus:outline-none">
           {d?.title ?? "Outils d'équipe"}

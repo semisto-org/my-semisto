@@ -90,7 +90,7 @@ describe("Missions de l'Espace Membre", () => {
     renderPage("/member/missions");
     await attendreFocus("heading", { level: 1, name: "Food Forest Heroes" });
     expect(screen.queryByText("Bénévolat")).toBeNull();
-    expect(screen.getByRole("navigation", { name: "Fil d'Ariane" })).toBeInTheDocument();
+    expect(screen.queryByRole("navigation", { name: "Fil d'Ariane" })).not.toBeInTheDocument();
     const ouvertes = screen.getByTestId("missions-open");
     expect(within(ouvertes).getByRole("heading", { level: 2 })).toHaveTextContent("À pourvoir · 1");
     const lien = within(ouvertes).getByRole("link", { name: "Tenir la grainothèque" });

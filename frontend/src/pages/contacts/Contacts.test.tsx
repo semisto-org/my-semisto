@@ -166,7 +166,7 @@ describe("Contacts, la liste", () => {
     stub();
     renderPage("/contacts");
     const lignes = await screen.findAllByTestId("contacts-ligne");
-    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Contacts (CRM)");
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Contacts");
     expect(screen.getAllByRole("link", { name: "Contacts" })[0]).toHaveAttribute("href", "/contacts");
     expect(within(screen.getByRole("navigation", { name: "Type de contact" })).getByRole("link", { name: "Personnes" })).toHaveAttribute(
       "aria-current",
@@ -197,7 +197,7 @@ describe("Contacts, la liste", () => {
   it("après une suppression (location.state.message) : le focus va au titre de la liste", async () => {
     stub();
     renderPage("/contacts", { message: "Contact supprimé." });
-    const heading = await screen.findByRole("heading", { level: 1, name: "Contacts (CRM)" });
+    const heading = await screen.findByRole("heading", { level: 1, name: "Contacts" });
     await screen.findAllByTestId("contacts-ligne");
     await waitFor(() => expect(heading).toHaveFocus());
   });
@@ -206,7 +206,7 @@ describe("Contacts, la liste", () => {
     stub();
     renderPage("/contacts");
     await screen.findAllByTestId("contacts-ligne");
-    expect(screen.getByRole("heading", { level: 1, name: "Contacts (CRM)" })).not.toHaveFocus();
+    expect(screen.getByRole("heading", { level: 1, name: "Contacts" })).not.toHaveFocus();
   });
 
   it("l'aperçu sur téléphone : un bouton à côté du nom, masqué dès sm ; celui de la colonne, masqué sur téléphone", async () => {

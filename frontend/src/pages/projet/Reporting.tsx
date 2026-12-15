@@ -49,7 +49,7 @@ export function Reporting() {
   useFocusALArrivee(donnees ? donnees.projet.id : introuvable ? "introuvable" : requete.isError ? "erreur" : null, titre);
 
   return (
-    <div className="flex max-w-[1008px] flex-col gap-6 pb-10">
+    <div className="flex max-w-page flex-col gap-6 pb-10">
       <header className="flex flex-col gap-2">
         <Breadcrumb items={[{ libelle: "Projets", to: "/projets" }, ...(donnees ? [{ libelle: donnees.projet.name, to: `/projets/${donnees.projet.id}` }] : [])]} />
         {donnees && (

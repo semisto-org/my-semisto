@@ -84,7 +84,7 @@ export function Session({ outil = false }: { outil?: boolean }) {
   const nom = page.data?.session.nom;
 
   return (
-    <div className="flex max-w-[1280px] flex-col gap-6">
+    <div className="flex max-w-page flex-col gap-6">
       {outil ? (
         <FilReunion steps={[{ label: page.data?.outil?.projet.nom ?? "Projet", to: `/projets/${page.data?.outil?.projet.id ?? params.id}` }]} current={page.data?.outil?.titre ?? "Participants"} />
       ) : (

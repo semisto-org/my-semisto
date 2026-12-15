@@ -3,7 +3,6 @@ import { Link } from "react-router";
 import { ApiError } from "../../api/client";
 import { useEspaceExperience, type CarteExperience, type EspaceExperience } from "../../api/memberExperience";
 import { Echec, echecInitial } from "../../ui/Echec";
-import { Breadcrumb } from "../../ui/Navigation";
 import { useFocusALArrivee } from "../projet/annonceDArrivee";
 import { IconeMembre } from "./iconesMembre";
 import "../../styles/herbier.css";
@@ -24,7 +23,7 @@ export function Experience() {
 
   return (
     <div className="hb-page mx-auto flex max-w-5xl flex-col gap-8 pb-10" data-testid="experience">
-      <Breadcrumb items={[{ libelle: "Accueil", to: "/" }, { libelle: "Semisto Experience" }]} />
+      
       <header className="flex items-start gap-3">
         <span aria-hidden="true" className="flex h-12 w-12 flex-none items-center justify-center rounded-xl bg-[#B01A19]/10 text-[#B01A19]">
           <IconeMembre name="sprout" size={24} />

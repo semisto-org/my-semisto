@@ -40,7 +40,6 @@ export function MesSemos() {
     <div className="flex max-w-2xl flex-col gap-5 pb-10">
       <Breadcrumb items={[{ libelle: activation ? "Activer mon portefeuille" : "Mes Semos" }]} />
       <header className="flex flex-col gap-1">
-        <p className="m-0 text-[13px] font-bold uppercase tracking-[.12em] text-encre">La monnaie de la communauté</p>
         <h1 ref={titre} tabIndex={-1} className="m-0 text-[clamp(2rem,6vw,2.9rem)] font-black leading-tight text-encre focus:outline-none">
           {activation ? "Activer mon portefeuille" : "Mes Semos"}
         </h1>

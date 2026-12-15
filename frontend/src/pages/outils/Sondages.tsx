@@ -74,7 +74,7 @@ export function Sondages() {
   const d = requete.data;
 
   return (
-    <div className="flex min-w-0 max-w-[1280px] flex-col gap-6">
+    <div className="flex min-w-0 max-w-page flex-col gap-6">
       <Ariane outils={d?.actions.outils ?? "/app/outils"}>
         <li>
           <span aria-current="page">Sondages</span>

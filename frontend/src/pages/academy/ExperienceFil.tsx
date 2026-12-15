@@ -38,7 +38,7 @@ export function ExperienceFil() {
 
   if (introuvable) {
     return (
-      <div className="flex max-w-[1280px] flex-col gap-4">
+      <div className="flex max-w-page flex-col gap-4">
         <h1 className="m-0 text-2xl font-black text-encre">Fil introuvable</h1>
         <p className="m-0 text-encre-douce">Ce fil n'existe pas dans ce hub.</p>
         <Link to="/academy/experience/messages" className={`inline-flex min-h-11 items-center self-start font-bold text-prune underline ${focus}`}>

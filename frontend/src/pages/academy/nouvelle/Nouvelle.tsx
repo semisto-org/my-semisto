@@ -19,7 +19,6 @@ const bouton = `inline-flex min-h-11 items-center justify-center rounded-full px
 const champ = `min-h-11 w-full min-w-0 rounded-xl border border-filet-champ bg-white px-3 text-[16px] text-encre ${focus}`;
 const etiquette = "font-bold text-encre";
 const aideCls = "m-0 text-sm text-texte-discret";
-const ACCENT = "var(--color-pole-academy)";
 
 const pluriel = (n: number, un: string, plusieurs: string) => (n > 1 ? plusieurs : un);
 
@@ -43,7 +42,7 @@ export function Nouvelle() {
         ]}
       />
 
-      <h1 ref={titre} tabIndex={-1} className="m-0 text-[clamp(2rem,6vw,2.9rem)] font-black leading-tight focus:outline-none" style={{ color: ACCENT }}>
+      <h1 ref={titre} tabIndex={-1} className="m-0 text-[clamp(2rem,6vw,2.9rem)] font-black leading-tight focus:outline-none">
         Nouvelle activité
       </h1>
 

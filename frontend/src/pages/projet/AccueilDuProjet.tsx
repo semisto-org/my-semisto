@@ -110,7 +110,7 @@ export function AccueilDuProjet() {
   const introuvable = !valide || (requete.error instanceof ApiError && [403, 404].includes(requete.error.status));
 
   return (
-    <div className="flex max-w-[1008px] flex-col gap-6 pb-10">
+    <div className="flex max-w-page flex-col gap-6 pb-10">
       <p role="status" className="sr-only">
         {arrivee}
       </p>
