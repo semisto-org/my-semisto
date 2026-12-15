@@ -49,6 +49,12 @@ export function Adminland() {
                 <span className="text-sm text-texte-discret">Réunir deux comptes qui désignent la même personne.</span>
               </Lien>
             </li>
+            <li className="min-w-0">
+              <Lien url="/app/design-system" className={tuile} data-testid="adminland-design-system-link">
+                <span className="font-bold text-encre">Design system</span>
+                <span className="text-sm text-texte-discret">Les couleurs, la typographie et les pièces de l'app, en direct : une retouche faite là se voit partout.</span>
+              </Lien>
+            </li>
             {d.superadmin && (
               <>
                 <li className="min-w-0">
