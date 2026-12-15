@@ -851,7 +851,7 @@ export function FournisseurVisionneuse({ fichiers, children }: { fichiers: Fichi
   );
 }
 
-function Visionneuse({ elements, courant, changer, fermer }: { elements: Fichier[]; courant: Fichier; changer: (f: Fichier) => void; fermer: () => void }) {
+export function Visionneuse({ elements, courant, changer, fermer }: { elements: Fichier[]; courant: Fichier; changer: (f: Fichier) => void; fermer: () => void }) {
   const boite = useRef<HTMLDivElement>(null);
   const boutonFermer = useRef<HTMLButtonElement>(null);
   const i = elements.findIndex((f) => f.id === courant.id);

@@ -7,6 +7,7 @@ import { montant } from "../lib/semos";
 import { Avatar } from "../ui/Avatar";
 import { Icon, type IconName } from "../ui/Icon";
 import { MessageDeNavigation } from "./Shell";
+import { VisionneuseImages } from "./VisionneuseImages";
 
 // LA BARRE D'UNE SESSION DU PORTAIL (« membre seulement »). La personne est
 // entrée par le lien magique de My Semisto : elle n'a pas de compte d'équipe,
@@ -103,6 +104,7 @@ export function ShellMembre() {
 
   return (
     <div className="flex min-h-full" data-testid="shell-membre">
+      <VisionneuseImages />
       <a
         data-shell-fond=""
         href="#contenu"

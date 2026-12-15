@@ -2,6 +2,7 @@ import { Fragment, useEffect, useId, useRef, useState } from "react";
 import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router";
 import { estSessionMembreSeule, useMe } from "../api/me";
 import { VisagesProvider } from "./Visages";
+import { VisionneuseImages } from "./VisionneuseImages";
 import { ShellMembre } from "./ShellMembre";
 import { Icon, type IconName } from "../ui/Icon";
 import { BandeauPriseIdentite } from "./BandeauPriseIdentite";
@@ -218,6 +219,7 @@ function ShellEquipe() {
   return (
     <div className="flex min-h-full">
       <InfobulleDeBarre barre={rail} />
+      <VisionneuseImages />
       <a
         data-shell-fond=""
         href="#contenu"
