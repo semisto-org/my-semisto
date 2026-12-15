@@ -474,7 +474,7 @@ export function PanneauFil({ hubId, userId, lieu, id, racine, cible = null }: Pr
               onChange={(e) => setAussi(e.target.checked)}
               className={`h-4 w-4 flex-none rounded border-filet-champ accent-prune ${focus}`}
             />
-            <span className="min-w-0 [overflow-wrap:anywhere]">Envoyer aussi dans {c.lieu === "canal" ? `# ${c.nom}` : c.nom}</span>
+            <span className="min-w-0 [overflow-wrap:anywhere]">{c.lieu === "canal" ? `Envoyer aussi dans # ${c.nom}` : "Envoyer aussi dans la conversation"}</span>
           </label>
           <p id={`aide-fil-${racine}`} className="sr-only">
             {tactile ? "Le bouton Envoyer envoie ta réponse ; Entrée passe à la ligne." : "Entrée envoie, Maj + Entrée passe à la ligne."}
