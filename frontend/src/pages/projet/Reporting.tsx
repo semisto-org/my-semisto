@@ -1,4 +1,5 @@
 import { useRef } from "react";
+import { OngletsDuProjet } from "./OngletsDuProjet";
 import { Link, useParams } from "react-router";
 import { Breadcrumb } from "../../ui/Navigation";
 import { PoleChip, poleFromKey } from "../../ui/PoleChip";
@@ -17,8 +18,6 @@ import { RapportDesign } from "./RapportDesign";
 
 const bouton = "inline-flex min-h-11 items-center justify-center gap-1.5 rounded-full px-4 text-[15px] font-bold md:min-h-[38px] md:text-bouton focus-visible:outline-2 focus-visible:outline-prune";
 const pastille = "rounded-full px-2.5 py-0.5 text-pastille font-bold";
-const onglet =
-  "-mb-px inline-flex min-h-11 items-center border-b-[3px] px-0 text-corps font-bold no-underline [overflow-wrap:anywhere] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-prune";
 const lienSouligne = "font-bold underline focus-visible:outline-2 focus-visible:outline-prune";
 const tuile = "flex flex-col-reverse gap-1 rounded-2xl border border-encre/7 bg-canevas/70 p-5";
 const intertitre = "m-0 text-sm font-semibold uppercase tracking-wide text-texte-discret";
@@ -67,7 +66,7 @@ export function Reporting() {
           </h1>
           {donnees?.projet.archived && <span className={`${pastille} bg-encre/7 text-encre-douce`}>Archivé</span>}
         </div>
-        {donnees && <Onglets donnees={donnees} />}
+        {donnees && <OngletsDuProjet projetId={donnees.projet.id} courant="reporting" connus={donnees.onglets} />}
       </header>
 
       {introuvable ? (
@@ -92,36 +91,6 @@ export function Reporting() {
         <Rapport d={donnees} />
       )}
     </div>
-  );
-}
-
-function Onglets({ donnees }: { donnees: ReportingDuProjet }) {
-  const base = `/projets/${donnees.projet.id}`;
-  const autre = `${onglet} border-transparent text-texte-discret hover:text-encre`;
-  return (
-    <nav aria-label="Outils du projet" className="mt-2 flex flex-wrap items-end gap-x-7 border-b border-encre/12">
-      <Link to={base} className={autre}>
-        Accueil du projet
-      </Link>
-      {donnees.onglets.messages && (
-        <Link to={`${base}/messages`} className={autre}>
-          Messages
-        </Link>
-      )}
-      {donnees.onglets.taches && (
-        <Link to={`${base}/taches`} className={autre}>
-          Tâches
-        </Link>
-      )}
-      {donnees.onglets.documents && (
-        <Link to={`${base}/documents`} className={autre}>
-          Documents
-        </Link>
-      )}
-      <Link to={`${base}/reporting`} aria-current="page" className={`${onglet} border-prune text-encre`}>
-        Reporting
-      </Link>
-    </nav>
   );
 }
 

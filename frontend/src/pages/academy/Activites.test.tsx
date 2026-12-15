@@ -125,7 +125,8 @@ describe("Academy, Activités", () => {
     expect(within(sous).getByRole("link", { name: "Types d'activité" })).toHaveAttribute("href", "/academio/types");
 
     expect(screen.getByRole("link", { name: "Nouvelle activité" })).toHaveAttribute("href", "/academy/nouvelle");
-    expect(screen.getByRole("link", { name: "Ajouter un type d'activité" })).toHaveAttribute("href", "/academy/types/new");
+    // Un seul bouton de création dans l'en-tête : les types se créent depuis leur sous-onglet (audit design, lot 3).
+    expect(screen.queryByRole("link", { name: "Ajouter un type d'activité" })).toBeNull();
     // Pas de texte d'intro sous le titre (v1, 2026-10-28).
     expect(screen.queryByText(/Bienvenue|Retrouve ici/)).toBeNull();
   });
