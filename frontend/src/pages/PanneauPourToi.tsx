@@ -32,8 +32,9 @@ function useLarge() {
 
 export const etiquettePourToi = (n: number) => (n > 0 ? `Pour toi, ${n} notification${n > 1 ? "s" : ""}` : "Pour toi");
 
-export function useBarrePourToi() {
-  const pourToi = usePourToi();
+// `actif` false: a member session, which has no « Pour toi » (nothing is fetched).
+export function useBarrePourToi(actif = true) {
+  const pourToi = usePourToi(actif);
   const large = useLarge();
   const location = useLocation();
   const navigate = useNavigate();

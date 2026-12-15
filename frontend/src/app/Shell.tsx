@@ -1,9 +1,9 @@
 import { Fragment, useEffect, useId, useRef, useState } from "react";
-import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router";
+import { Link, Navigate, NavLink, Outlet, useLocation, useNavigate } from "react-router";
 import { estSessionMembreSeule, useMe } from "../api/me";
 import { VisagesProvider } from "./Visages";
 import { VisionneuseImages } from "./VisionneuseImages";
-import { ShellMembre } from "./ShellMembre";
+import { useSeDeconnecterDuPortail } from "./deconnexion";
 import { Icon, type IconName } from "../ui/Icon";
 import { BandeauPriseIdentite } from "./BandeauPriseIdentite";
 import { InfobulleDeBarre } from "./InfobulleDeBarre";
@@ -14,7 +14,7 @@ import { SpotlightRecherche } from "./Spotlight";
 
 // Les écrans pas encore refaits en React ouvrent la v1 (rechargement complet) :
 // on remplace l'interface écran par écran, sans jamais perdre une fonction.
-type Entry = { label: string; icon: IconName } & ({ to: string } | { href: string } | { action: "recherche" });
+type Entry = { label: string; icon: IconName } & ({ to: string } | { href: string } | { action: "recherche" | "deconnexion" });
 
 // The menu, group by group. First what is personal, for everyone.
 const PERSONAL_ENTRIES: Entry[] = [
@@ -59,6 +59,9 @@ const RAPPORTS: Entry = { label: "Rapports", icon: "sondages", to: "/rapports" }
 const CHANGER_DE_HUB: Entry = { label: "Changer de hub", icon: "tout", to: "/hubs" };
 
 // Member depth entries (no separate « Espace membre » home: everyone lands on `/`).
+// « Mes activités » and « Carnets »: every person with a door on the member space (`me.espace_membre`).
+const MES_ACTIVITES: Entry = { label: "Mes activités", icon: "activites", to: "/member/activities" };
+const CARNETS: Entry = { label: "Carnets", icon: "carnets", to: "/member/notebooks" };
 // « Missions » : Food Forest Heroes; in the main rail / « Plus », when the home foot shows « Découvre les missions bénévoles » (`me.espace_membre`).
 const MISSIONS: Entry = { label: "Missions", icon: "missions", to: "/member/missions" };
 // « Annuaire » and « Marketplace »: association members only, like their APIs (`me.asbl_member`).
@@ -73,6 +76,9 @@ const ESPACE_EXPERIENCE: Entry = { label: "Semisto Experience", icon: "espaceExp
 
 // « Mon compte » : l'écran v2 « Compte et réglages ».
 const COMPTE: Entry = { label: "Mon compte", icon: "compte", to: "/account" };
+// A member session (no team account) has its profile in place of « Mon compte », and leaves by its own door.
+const MON_PROFIL: Entry = { label: "Mon profil", icon: "compte", to: "/member/profile" };
+const DECONNEXION: Entry = { label: "Me déconnecter", icon: "fermer", action: "deconnexion" };
 // « Adminland » : le tableau de bord admin du hub (v1 `/adminland`), réservé
 // aux admins du hub courant, dernier élément de la rail et de « Plus ».
 const ADMINLAND: Entry = { label: "Adminland", icon: "adminland", to: "/hub/settings/adminland" };
@@ -93,11 +99,13 @@ const PERSONNELLES: Entry[] = [
 // tiennent à 320 px sans défiler. Le reste (lentilles comprises), les signets,
 // mon activité et « Mon compte » vivent dans la feuille « Plus ».
 const PRIMAIRES_MOBILE = ["/", "/agenda", "/taches", "/messagerie"];
+// A member session has neither agenda, tasks nor messaging: its own four.
+const PRIMAIRES_MOBILE_MEMBRE = ["/", "/member/activities", "/member/missions", "/member/notebooks"];
 // Off the desktop rail only. Tasks, notes and « Pour toi » open from My Bar
 // (desktop). Messagerie sits in the rail with its unread badge (RailEntry). The mobile bar still has Tâches;
 // « Pour toi » stays in « Plus » (opens the side panel via /notifications).
 const RAIL_HIDDEN = new Set(["/taches", "/notes", "/notifications"]);
-const estPrimaire = (e: Entry) => "to" in e && PRIMAIRES_MOBILE.includes(e.to);
+const estPrimaire = (primaires: string[]) => (e: Entry) => "to" in e && primaires.includes(e.to);
 // Short captions for the mobile tab bar.
 const MOBILE_LABELS: Record<string, string> = { "/taches": "Tâches" };
 
@@ -119,25 +127,36 @@ const mobileActive = "text-encre! [&_svg]:bg-encre [&_svg]:text-white";
 // read from the dot on its rule.
 type EntryGroup = { hint: string | null; entries: Entry[] };
 
-// Le choix de la barre : une session du portail (membre seulement) n'a que celle
-// de l'espace membre. Le serveur le dit dans le HTML (`session-kind`), donc avant
-// même que /me ne réponde : les menus d'équipe ne s'affichent pas une seconde.
+// The screens a member session (portal, no team account) may open: the single
+// home `/`, then the member depth. A team URL typed by hand goes back home. The
+// server refuses every other API anyway (403 `member_session_only`).
+export const ECRANS_MEMBRE = ["member", "semos", "marketplace", "news"] as const;
+
+export function estEcranMembre(chemin: string) {
+  const premier = chemin.split("/").filter(Boolean)[0];
+  return !premier || (ECRANS_MEMBRE as readonly string[]).includes(premier);
+}
+
+// ONE shell for everybody (2026-12-15): a member session gets the same rail,
+// My Bar and home as the team, with the entries its roles open. The server says
+// in the HTML (`session-kind`) that the session is a member one, so the team
+// menus never show for a second before /me answers.
 export function Shell() {
-  const me = useMe();
-  return estSessionMembreSeule(me.data) ? (
-    <ShellMembre />
-  ) : (
+  return (
     <VisagesProvider>
-      <ShellEquipe />
+      <Cadre />
     </VisagesProvider>
   );
 }
 
-function ShellEquipe() {
+function Cadre() {
   const me = useMe();
+  // A member session: no team API is ever called (messaging, Pour toi, My Bar trays).
+  const portail = estSessionMembreSeule(me.data);
+  const deconnexion = useSeDeconnecterDuPortail();
   // Messagerie and « Pour toi » open as side panels without leaving the page.
-  const barre = useBarreMessagerie();
-  const pourToi = useBarrePourToi();
+  const barre = useBarreMessagerie(!portail);
+  const pourToi = useBarrePourToi(!portail);
   // One docked panel at a time on the right.
   useEffect(() => {
     if (pourToi.ouvert && barre.ouvert) barre.fermer(false);
@@ -154,7 +173,7 @@ function ShellEquipe() {
   const [demande, setDemande] = useState(false);
   const rechercheOuverte = demande || parAdresse;
   // The shortcut follows the menu entry: active members only (open until /me answers).
-  const searchShortcut = me.data?.active_member !== false;
+  const searchShortcut = !portail && me.data?.active_member !== false;
   const fermerRecherche = () => {
     setDemande(false);
     if (location.pathname === "/recherche") navigate("/", { replace: true });
@@ -200,21 +219,26 @@ function ShellEquipe() {
   // `admin` sur le hub de la session). Pas de lien tant que /me n'a pas répondu.
   const adminDuHub = me.data ? me.data.hubs.find((h) => h.id === me.data!.current_hub?.id)?.role === "admin" : false;
   const groups: EntryGroup[] = [
-    { hint: null, entries: PERSONAL_ENTRIES },
+    // A member session: the home only (no messaging, no tasks of the team).
+    { hint: null, entries: portail ? PERSONAL_ENTRIES.slice(0, 1) : PERSONAL_ENTRIES },
     { hint: "Réservé aux membres actifs du hub", entries: me.data?.active_member ? ACTIVE_MEMBER_ENTRIES : [] },
     {
-      hint: "Accessible à tous les membres du hub",
+      // The member space lives in the same rail for everybody (no « Membre / Hub » switch).
+      hint: portail ? null : "Ton espace de membre de Semisto",
       entries: [
-        ...(me.data?.asbl_member ? [DIRECTORY] : []),
-        ...(me.data?.espace_membre ? [MISSIONS] : []),
-        ...(me.data?.asbl_member ? [MARKETPLACE] : []),
+        ...(me.data?.espace_membre ? [MES_ACTIVITES, MISSIONS, CARNETS] : []),
+        ...(me.data?.asbl_member ? [DIRECTORY, MARKETPLACE] : []),
       ],
     },
     // « Changer de hub » is no lens: alone in this group, it gets no hint.
     { hint: lentilles.every((e) => e === CHANGER_DE_HUB) ? null : "Réservé à certains membres, selon leur fonction dans le hub", entries: lentilles },
   ].filter((g) => g.entries.length > 0);
-  const entrees = [...groups.flatMap((g) => g.entries), POUR_TOI];
+  const entrees = [...groups.flatMap((g) => g.entries), ...(portail ? [] : [POUR_TOI])];
+  const primaires = portail ? PRIMAIRES_MOBILE_MEMBRE : PRIMAIRES_MOBILE;
   const rail = useRef<HTMLElement>(null);
+
+  // A team URL typed by hand in a member session: back to the single home.
+  if (portail && !estEcranMembre(location.pathname)) return <Navigate to="/" replace />;
 
   return (
     <div className="flex min-h-full">
@@ -298,6 +322,16 @@ function ShellEquipe() {
         className={`w-full px-3 pb-[calc(6rem+env(safe-area-inset-bottom))] pt-6 md:pb-reserve-bas md:pl-[calc(72px+var(--spacing-page-x))] md:pr-page-x md:pt-page-haut print:p-0 ${panneauCote ? "lg:pr-[28.5rem]" : ""}`}
       >
         {me.data?.impersonation && <BandeauPriseIdentite prise={me.data.impersonation} />}
+        {me.data?.portal_impersonation && (
+          <p role="status" data-testid="bandeau-lecture-seule" className="mb-4 max-w-page rounded-xl bg-tuile-ble px-4 py-3 text-sm font-semibold text-ton-attention">
+            Tu consultes l'espace de {me.data.name}, en lecture seule. Aucun geste ne se fait à sa place. Pour quitter, déconnecte-toi.
+          </p>
+        )}
+        {deconnexion.refus && (
+          <p role="alert" className="mb-4 max-w-page rounded-xl bg-tuile-rose px-4 py-3 text-sm font-semibold text-ton-erreur">
+            La déconnexion n'a pas abouti. Réessaie dans un instant.
+          </p>
+        )}
         <MessageDeNavigation />
         <Outlet />
       </main>
@@ -307,7 +341,7 @@ function ShellEquipe() {
         aria-label="Navigation principale"
         className="fixed inset-x-0 bottom-0 z-10 flex justify-around border-t border-encre/8 bg-white px-1.5 pb-[calc(0.5rem+env(safe-area-inset-bottom))] pt-2 md:hidden print:hidden"
       >
-        {PRIMAIRES_MOBILE.map((to) => entrees.find((e) => "to" in e && e.to === to))
+        {primaires.map((to) => entrees.find((e) => "to" in e && e.to === to))
           .filter((e): e is Entry => e !== undefined)
           .map((entry) =>
             "to" in entry && entry.to === "/messagerie" ? (
@@ -329,10 +363,11 @@ function ShellEquipe() {
           rechercheOuverte={rechercheOuverte}
           onRecherche={() => setDemande(true)}
           pourToi={pourToi}
-          entrees={[...entrees.filter((e) => !estPrimaire(e)), ...PERSONNELLES,
+          onDeconnexion={deconnexion.partir}
+          entrees={[...entrees.filter((e) => !estPrimaire(primaires)(e)), ...(portail ? [] : PERSONNELLES),
             ...(me.data?.espace_membre && me.data.espace_formateur ? [ESPACE_FORMATEUR] : []),
             ...(me.data?.espace_membre && me.data.espace_experience ? [ESPACE_EXPERIENCE] : []),
-            COMPTE,
+            ...(portail ? [MON_PROFIL, DECONNEXION] : [COMPTE]),
             ...(adminDuHub ? [ADMINLAND] : []),
           ]}
           actif={mobileActive}
@@ -341,11 +376,16 @@ function ShellEquipe() {
 
       {/* The personal bar at the bottom, from md up; it stops at the left of a docked
           side panel (Messagerie or Pour toi). */}
-      <MyBar docked={panneauCote} pourToi={pourToi} />
-
-      <AnnonceEcritEntree barre={barre} />
-      <PanneauMessagerie barre={barre} />
-      <PanneauPourToi barre={pourToi} />
+      {portail ? (
+        <MyBar portail onDeconnexion={deconnexion.partir} />
+      ) : (
+        <>
+          <MyBar docked={panneauCote} pourToi={pourToi} />
+          <AnnonceEcritEntree barre={barre} />
+          <PanneauMessagerie barre={barre} />
+          <PanneauPourToi barre={pourToi} />
+        </>
+      )}
       {rechercheOuverte && <SpotlightRecherche lierAdresse={parAdresse} onFermer={fermerRecherche} onRelacher={relacherRecherche} />}
     </div>
   );
@@ -419,9 +459,11 @@ function MenuPlus({
   onRecherche,
   rechercheOuverte,
   pourToi,
+  onDeconnexion,
 }: {
   entrees: Entry[];
   actif: string;
+  onDeconnexion: () => void;
   onRecherche: () => void;
   rechercheOuverte: boolean;
   pourToi: ReturnType<typeof useBarrePourToi>;
@@ -507,7 +549,12 @@ function MenuPlus({
           <ul className="m-0 flex list-none flex-col gap-0.5 p-0">
             {entrees.map((entry) => (
               <li key={entry.label}>
-                {"action" in entry ? (
+                {"action" in entry && entry.action === "deconnexion" ? (
+                  <button type="button" onClick={onDeconnexion} className={ligne}>
+                    <Icon name={entry.icon} size={20} />
+                    {entry.label}
+                  </button>
+                ) : "action" in entry ? (
                   <button
                     type="button"
                     onClick={() => {

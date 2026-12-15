@@ -102,10 +102,25 @@ const writeExpanded = (v: boolean) => {
   }
 };
 
-export function MyBar({ docked = false, bouton = false, pourToi }: { docked?: boolean; bouton?: boolean; pourToi?: BarrePourToi }) {
+// `portail`: a member session (no team account). Same bar, but only what its
+// roles open: the avatar leads to « Mon profil », the Semos wallet, and a way
+// out; no trays (they read team APIs) and no « Pour toi ».
+export function MyBar({
+  docked = false,
+  bouton = false,
+  pourToi,
+  portail = false,
+  onDeconnexion,
+}: {
+  docked?: boolean;
+  bouton?: boolean;
+  pourToi?: BarrePourToi;
+  portail?: boolean;
+  onDeconnexion?: () => void;
+}) {
   const desktop = useMediaQuery(DESKTOP);
   if (!desktop) return null;
-  return <DesktopBar docked={docked} bouton={bouton} pourToi={pourToi} />;
+  return <DesktopBar docked={docked} bouton={bouton} pourToi={portail ? undefined : pourToi} portail={portail} onDeconnexion={onDeconnexion} />;
 }
 
 // The Semos wallet, drawn as one: a stitched leather pouch, its strap and
@@ -136,9 +151,22 @@ function WalletLink({ cents, labelClass }: { cents: number; labelClass: string }
   );
 }
 
-function DesktopBar({ docked, bouton, pourToi }: { docked: boolean; bouton: boolean; pourToi?: BarrePourToi }) {
+function DesktopBar({
+  docked,
+  bouton,
+  pourToi,
+  portail,
+  onDeconnexion,
+}: {
+  docked: boolean;
+  bouton: boolean;
+  pourToi?: BarrePourToi;
+  portail: boolean;
+  onDeconnexion?: () => void;
+}) {
   const me = useMe();
-  const summary = useMyBar(true);
+  const summary = useMyBar(!portail);
+  const trays = portail ? [] : BUTTONS;
   // Association members only, like the API; nothing to show before the wallet is open.
   const wallet = useMesSemos(me.data?.asbl_member === true).data?.portefeuille;
   const now = useNow();
@@ -190,7 +218,7 @@ function DesktopBar({ docked, bouton, pourToi }: { docked: boolean; bouton: bool
   }, [expanded]);
   useEffect(() => {
     if (focusAfter.current === "unfold") unfold.current?.focus();
-    if (focusAfter.current === "first") firstButton.current?.focus();
+    if (focusAfter.current === "first") (firstButton.current ?? nav.current?.querySelector<HTMLElement>("a"))?.focus();
     focusAfter.current = null;
   }, [expanded]);
 
@@ -324,9 +352,15 @@ function DesktopBar({ docked, bouton, pourToi }: { docked: boolean; bouton: bool
       >
         {surface}
         <Link
-          to="/account"
+          to={portail ? "/member/profile" : "/account"}
           data-fold-anchor=""
-          aria-label={me.data?.first_name || name ? `${me.data?.first_name || name}, compte et réglages` : "Compte et réglages"}
+          aria-label={
+            portail
+              ? `${me.data?.first_name || name ? `${me.data?.first_name || name}, ` : ""}mon profil`
+              : me.data?.first_name || name
+                ? `${me.data?.first_name || name}, compte et réglages`
+                : "Compte et réglages"
+          }
           className={`relative flex h-9 min-w-0 flex-none items-center gap-2.5 rounded-full pl-[3px] pr-3 ${fullTarget} hover:bg-white/8 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-bourgeon ${docked ? "" : "lg:mr-1.5 lg:border-r lg:border-white/14 lg:pr-3.5"}`}
         >
           <span data-fold-avatar="" className="inline-flex rounded-full shadow-[0_0_0_2px_var(--color-bourgeon)]">
@@ -334,7 +368,7 @@ function DesktopBar({ docked, bouton, pourToi }: { docked: boolean; bouton: bool
           </span>
           <b data-fold-name="" className={`${docked ? "sr-only" : "hidden max-w-40 truncate text-bouton lg:block"}`}>{me.data?.first_name || name}</b>
         </Link>
-        {BUTTONS.map((b, i) => (
+        {trays.map((b, i) => (
           <button
             key={b.key}
             ref={(el) => {
@@ -379,6 +413,21 @@ function DesktopBar({ docked, bouton, pourToi }: { docked: boolean; bouton: bool
             // Room for the count, which sits over the bell's right edge.
             labelClass={`${label} ${notifCount > 0 ? "lg:pl-1.5" : ""}`}
           />
+        )}
+        {portail && onDeconnexion && (
+          <button
+            type="button"
+            onClick={onDeconnexion}
+            title="Me déconnecter"
+            className={`relative inline-flex h-9 min-w-11 flex-none items-center justify-center gap-[7px] whitespace-nowrap rounded-full px-2.5 text-secondaire font-bold text-texte-rail hover:bg-white/8 ${fullTarget}`}
+          >
+            <svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+              <path d="m16 17 5-5-5-5" />
+              <path d="M21 12H9" />
+            </svg>
+            <span className={label}>Me déconnecter</span>
+          </button>
         )}
         <button
           type="button"
