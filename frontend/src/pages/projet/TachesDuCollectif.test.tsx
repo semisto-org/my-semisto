@@ -219,4 +219,19 @@ describe("Tâches du collectif", () => {
     expect(screen.queryByRole("button", { name: "Clore les commentaires" })).toBeNull();
     expect(await screen.findByRole("button", { name: "Signet" })).toHaveAttribute("aria-pressed", "false");
   });
+
+  it("la page d'une liste : copier le lien en icône, l'historique dans le menu", async () => {
+    stub();
+    renderPage("/tasks/todolists/200");
+    expect(await screen.findByRole("button", { name: "Copier le lien" })).toBeInTheDocument();
+    const menu = screen.getByRole("button", { name: "Actions de la liste Printemps" });
+    fireEvent.click(menu);
+    expect(screen.getAllByRole("menuitem").map((m) => m.textContent)).toEqual(["Modifier la liste", "Archiver", "Historique des modifications", "Supprimer"].filter((t) => t !== "Modifier la liste"));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Historique des modifications" }));
+    const panneau = await screen.findByRole("region", { name: "Historique des modifications" });
+    fireEvent.click(within(panneau).getByRole("button", { name: "Fermer l'historique" }));
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("button", { name: "Actions de la liste Printemps" })));
+    expect(screen.getAllByRole("button", { name: "Copier le lien" })).toHaveLength(1);
+    expect(screen.queryByRole("button", { name: "Déplacer vers un autre projet" })).toBeNull();
+  });
 });

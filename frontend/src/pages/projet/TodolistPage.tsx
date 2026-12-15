@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type FormEvent } from "react";
-import { GestesDeLElement } from "./GestesDeLElement";
+import { GestesDeLElement, copierTexte } from "./GestesDeLElement";
 import { useDefilerVersLeHash } from "../../lib/defilerVersLeHash";
 import { Link, useNavigate, useParams } from "react-router";
 import { ApiError } from "../../api/client";
@@ -134,6 +134,8 @@ function Page({ donnees, projetId, titre, annoncer, texte, setTexte, depuisAcade
   const [renommage, setRenommage] = useState(false);
   const [suppression, setSuppression] = useState(false);
   const renommer = useUpdateTodolist(projetId, liste.id);
+  // « Historique des modifications » du menu ··· : ouvre le panneau des gestes, plus bas.
+  const [historique, setHistorique] = useState(0);
   // « Modifier la liste » vit dans le menu ··· : le focus y revient après l'édition.
   const modifier = useRef<HTMLButtonElement>(null);
   // Le focus revient à « Modifier la liste » APRÈS le rendu qui le fait réapparaître.
@@ -214,6 +216,15 @@ function Page({ donnees, projetId, titre, annoncer, texte, setTexte, depuisAcade
                 </h1>
               )}
               <div className="ml-auto flex flex-none items-center gap-1">
+                <button
+                  type="button"
+                  aria-label="Copier le lien"
+                  title="Copier le lien"
+                  onClick={() => copierTexte(window.location.href, annoncer)}
+                  className="inline-flex h-11 w-11 items-center justify-center rounded-lg text-texte-discret hover:bg-survol-liste hover:text-encre focus-visible:outline-2 focus-visible:outline-prune"
+                >
+                  <Icon name="lien" size={20} />
+                </button>
                 <BoutonSignet recordingId={liste.id} hubId={projet.hub_id} annoncer={annoncer} />
                 {projet.writable && (
                   <MenuDeLaListe
@@ -224,6 +235,7 @@ function Page({ donnees, projetId, titre, annoncer, texte, setTexte, depuisAcade
                     declencheur={modifier}
                     onModifier={() => setEdition(true)}
                     onSupprimer={() => setSuppression(true)}
+                    onHistorique={() => setHistorique((n) => n + 1)}
                   />
                 )}
               </div>
@@ -253,7 +265,15 @@ function Page({ donnees, projetId, titre, annoncer, texte, setTexte, depuisAcade
 
       {projet.writable && <Gestes donnees={donnees} projetId={projetId} titre={titre} annoncer={annoncer} depuisAcademy={depuisAcademy} />}
 
-      <GestesDeLElement recordingId={liste.id} hubId={projet.hub_id} annoncer={annoncer} nom="cette liste" sansSignet />
+      <GestesDeLElement
+        recordingId={liste.id}
+        hubId={projet.hub_id}
+        annoncer={annoncer}
+        nom="cette liste"
+        sansSignet
+        sansCopieDuLien
+        historique={projet.writable ? { demande: historique, retour: modifier } : undefined}
+      />
 
       <Commentaires cible={cible} annoncer={annoncer} texte={texte} setTexte={setTexte} gesteDuFil="suivre" />
     </>
@@ -429,6 +449,7 @@ function MenuDeLaListe({
   declencheur,
   onModifier,
   onSupprimer,
+  onHistorique,
 }: {
   donnees: ProjectTodolist;
   projetId: string;
@@ -437,6 +458,7 @@ function MenuDeLaListe({
   declencheur: React.RefObject<HTMLButtonElement | null>;
   onModifier: () => void;
   onSupprimer: () => void;
+  onHistorique: () => void;
 }) {
   const { liste, projet, fraction } = donnees;
   const [ouvert, setOuvert] = useState(false);
@@ -505,6 +527,17 @@ function MenuDeLaListe({
           }}
         >
           {archivee ? "Restaurer" : "Archiver"}
+        </button>
+        <button
+          type="button"
+          role="menuitem"
+          className={itemMenuContextuel}
+          onClick={() => {
+            fermer(false);
+            onHistorique();
+          }}
+        >
+          Historique des modifications
         </button>
         <button
           type="button"

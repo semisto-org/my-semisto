@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState, type RefObject } from "react";
 import { useNavigate } from "react-router";
 import { ApiError } from "../../api/client";
 import { useGesteDuRecording, useGestesDuRecording, type EvenementDeLElement, type GestesDuRecording } from "../../api/gestesDuRecording";
@@ -58,19 +58,23 @@ type Props = {
   apresDeplacement?: (projetCibleId: number) => string;
   // Le signet vit ailleurs sur la page (l'icône à côté du titre d'une liste).
   sansSignet?: boolean;
+  // « Copier le lien » vit ailleurs sur la page (l'icône à côté du titre d'une liste).
+  sansCopieDuLien?: boolean;
+  // L'historique s'ouvre depuis un menu de la page : chaque nouvelle `demande` l'ouvre, et le focus revient à `retour`.
+  historique?: { demande: number; retour: RefObject<HTMLElement | null> };
 };
 
-export function GestesDeLElement({ recordingId, hubId, annoncer, nom, apresDeplacement, sansSignet }: Props) {
+export function GestesDeLElement({ recordingId, hubId, annoncer, nom, apresDeplacement, sansSignet, sansCopieDuLien, historique }: Props) {
   const requete = useGestesDuRecording(recordingId, hubId);
   const gestes = requete.data;
   // Les écrans voisins (ou une réponse inattendue) ne doivent rien casser.
   if (!gestes || typeof gestes.writable !== "boolean") return null;
-  return <Corps gestes={gestes} recordingId={recordingId} hubId={hubId} annoncer={annoncer} nom={nom} apresDeplacement={apresDeplacement} sansSignet={sansSignet} />;
+  return <Corps gestes={gestes} recordingId={recordingId} hubId={hubId} annoncer={annoncer} nom={nom} apresDeplacement={apresDeplacement} sansSignet={sansSignet} sansCopieDuLien={sansCopieDuLien} historique={historique} />;
 }
 
 type Panneau = "deplacer" | "copier" | "lien" | "historique" | null;
 
-function Corps({ gestes, recordingId, hubId, annoncer, nom, apresDeplacement, sansSignet }: Props & { gestes: GestesDuRecording }) {
+function Corps({ gestes, recordingId, hubId, annoncer, nom, apresDeplacement, sansSignet, sansCopieDuLien, historique }: Props & { gestes: GestesDuRecording }) {
   const geste = useGesteDuRecording(recordingId);
   const navigate = useNavigate();
   const [panneau, setPanneau] = useState<Panneau>(null);
@@ -101,8 +105,13 @@ function Corps({ gestes, recordingId, hubId, annoncer, nom, apresDeplacement, sa
   const fermer = () => {
     const p = panneau;
     setPanneau(null);
-    if (p) window.setTimeout(() => declencheurs.current[p]?.focus());
+    if (p === "historique" && historique) window.setTimeout(() => historique.retour.current?.focus());
+    else if (p) window.setTimeout(() => declencheurs.current[p]?.focus());
   };
+  const demande = historique?.demande ?? 0;
+  useEffect(() => {
+    if (demande > 0) setPanneau("historique");
+  }, [demande]);
   useEffect(() => {
     if (panneau) titrePanneau.current?.focus();
   }, [panneau]);
@@ -173,16 +182,20 @@ function Corps({ gestes, recordingId, hubId, annoncer, nom, apresDeplacement, sa
             </button>
           </li>
         )}
-        <li>
-          <button type="button" onClick={() => copierTexte(window.location.href, annoncer)} className={bouton}>
-            Copier le lien
-          </button>
-        </li>
-        <li>
-          <button ref={(n) => void (declencheurs.current.historique = n)} type="button" aria-expanded={panneau === "historique"} onClick={() => ouvrir("historique")} className={bouton}>
-            Historique des modifications
-          </button>
-        </li>
+        {!sansCopieDuLien && (
+          <li>
+            <button type="button" onClick={() => copierTexte(window.location.href, annoncer)} className={bouton}>
+              Copier le lien
+            </button>
+          </li>
+        )}
+        {!historique && (
+          <li>
+            <button ref={(n) => void (declencheurs.current.historique = n)} type="button" aria-expanded={panneau === "historique"} onClick={() => ouvrir("historique")} className={bouton}>
+              Historique des modifications
+            </button>
+          </li>
+        )}
       </ul>
 
       {(panneau === "deplacer" || panneau === "copier") && (
