@@ -111,7 +111,7 @@ export function PanneauEvenement({
             L'événement ne s'ouvre pas ici. Sa page dira pourquoi.
           </p>
         )}
-        {m && <Contenu m={m} memeHub={memeHub} />}
+        {m && <Contenu m={m} />}
 
         {m ? (
           <Gestes m={m} e={e} memeHub={memeHub} onSupprime={onSupprime} />
@@ -144,7 +144,7 @@ function VoirLeDetail({ id, memeHub }: { id: number; memeHub: boolean }) {
   );
 }
 
-function Contenu({ m, memeHub }: { m: MeetingPage; memeHub: boolean }) {
+function Contenu({ m }: { m: MeetingPage }) {
   const lignes = [
     (m.location || m.video_url) && (
       <div key="lieu" className={LIGNE}>
@@ -214,7 +214,7 @@ function formatMinutes(total: number): string {
   return m === 0 ? `${h} h` : `${h} h ${String(m).padStart(2, "0")}`;
 }
 
-// Compact, read-only agenda for the drawer: titles and durations only — no cover /
+// Compact, read-only agenda for the drawer: titles and durations only, no cover /
 // reorder / notes gestures (those stay on the full meeting page).
 function OrdreDuJour({ points }: { points: AgendaPoint[] }) {
   return (

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { Link, useSearchParams } from "react-router";
+import { useSearchParams } from "react-router";
 import { ApiError } from "../../api/client";
 import { usePointerRencontre, useQueteDuWelcomeDay, type MembreDeLaQuete } from "../../api/heroEtAccueil";
 import { useAlertText, useAnnouncer } from "../../lib/announce";
@@ -8,7 +8,7 @@ import { Breadcrumb } from "../../ui/Navigation";
 import { Introuvable } from "../Introuvable";
 import { useFocusALArrivee } from "../projet/annonceDArrivee";
 import { Visage } from "./MissionMembre";
-import { Echec, carte, focus, messageDe, piluleFoncee, refusMembre, serif } from "./Missions";
+import { Echec, carte, messageDe, piluleFoncee, refusMembre, serif } from "./Missions";
 import "../../styles/espace-membre.css";
 
 // Welcome Day (v2), d'après la v1 /my/missions/welcome

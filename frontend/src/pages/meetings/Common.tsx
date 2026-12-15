@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { Link } from "react-router";
 import { ApiError } from "../../api/client";
 import { Breadcrumb as FilDAriane } from "../../ui/Navigation";
 import { Skeleton } from "../../ui/Retours";

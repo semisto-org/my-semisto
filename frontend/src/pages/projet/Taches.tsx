@@ -416,7 +416,7 @@ function EnTete({ donnees, titre }: { donnees: TachesDuProjet | undefined; titre
   useEffect(() => () => clearTimeout(minuteur.current), []);
   const onglet =
     "-mb-px inline-flex min-h-11 items-center border-b-[3px] px-0 text-corps font-bold no-underline [overflow-wrap:anywhere] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-prune";
-  // ··· sits in the header band (title / tabs), top-right — same placement as Messages GestesDeLOutil.
+  // ··· sits in the header band (title / tabs), top-right, same placement as Messages GestesDeLOutil.
   return (
     <header className="flex flex-col gap-3">
       <Breadcrumb items={[{ libelle: "Projets", to: "/projets" }, ...(p ? [{ libelle: p.name, to: `/projets/${p.id}` }] : [])]} />
@@ -749,7 +749,7 @@ function GestesDeLOutil({
   );
 }
 
-// List-card ··· : move/copy, add group, reorder — same keyboard menu pattern as tool GestesDeLOutil.
+// List-card ··· : move/copy, add group, reorder, same keyboard menu pattern as tool GestesDeLOutil.
 function MenuActionsListe({
   declencheurRef,
   ariaLabel,

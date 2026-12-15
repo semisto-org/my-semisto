@@ -22,7 +22,7 @@
 <% abonnes = recording.comment_audience.sort_by(&:display_name) %>
 <% moi = abonnes.include?(Current.user) %>
 <% peut_se_retirer = !recording.always_notified?(Current.user) %>
-<%# Réunion / événement : les prévenus SONT les participants — on ne gère pas
+<%# Réunion / événement : les prévenus SONT les participants, on ne gère pas
     le cercle ici (changement via la liste des participants). %>
 <% peut_gerer_personnes = !recording.recordable.respond_to?(:always_comment_recipients) %>
 <%# La pièce fermée : qui PEUT être abonné = qui peut voir la chose (tout le hub

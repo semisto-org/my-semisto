@@ -149,7 +149,7 @@ export function MeetingAgenda({
 }: {
   m: MeetingPage;
   feedback: Feedback;
-  /** While running, notes live in the right column — don't open the inline editor. */
+  /** While running, notes live in the right column, don't open the inline editor. */
   notesInSidebar?: boolean;
   onOpenNoteSidebar?: (pointId: number) => void;
 }) {

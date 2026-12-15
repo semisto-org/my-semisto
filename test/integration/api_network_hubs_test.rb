@@ -93,12 +93,14 @@ class ApiNetworkHubsTest < ActionDispatch::IntegrationTest
     assert Hub.exists?(hub.id)
   end
 
-  # Un hub provisionné garde son admin initial : l'adhésion refuse d'être
-  # retirée (sans message), et le refus doit se dire au lieu d'une erreur 500.
+  # Un hub qui porte encore de la monnaie (une règle Semos : `restrict_with_error`)
+  # ne se supprime pas, et le refus se dit au lieu d'une erreur 500. Rien ne part
+  # avec lui : la transaction est annulée (adhésions, structure par défaut).
   test "a hub that cannot be deleted says so: 422 hub_not_destroyable with the reasons" do
     hub, = Hub.provision!(name: "Semisto Retenu", admin_email: "retenu@exemple.org")
+    SemosPolicy.create!(SemosPolicy::RATIFIED_2026_09_20.merge(hub: hub, effective_from: Date.current))
     sign_in_as @super
-    assert_no_difference "Hub.count" do
+    assert_no_difference [ "Hub.count", "Structure.count", "MemberEnrollment.count" ] do
       delete "/api/v1/hubs/#{hub.id}", headers: { "Origin" => "http://www.example.com" }
     end
     assert_response :unprocessable_content
@@ -106,5 +108,22 @@ class ApiNetworkHubsTest < ActionDispatch::IntegrationTest
     assert_equal "hub_not_destroyable", body.dig("error", "code")
     assert body.dig("error", "errors").any?
     assert Hub.exists?(hub.id)
+  end
+
+  # Un hub provisionné, sans monnaie ni échange, se supprime avec son admin
+  # initial, sa structure par défaut et les adhésions (l'adhésion se
+  # détruit avant la structure qu'elle référence).
+  test "a freshly provisioned hub is deleted with its default structure and enrollments" do
+    hub, = Hub.provision!(name: "Semisto Éphémère", admin_email: "ephemere@exemple.org")
+    membre = Member.create!(email: "ephemere.membre@exemple.org", name: "Éla Éphémère", locale: "fr")
+    MemberEnrollment.create!(member: membre, hub: hub, status: "active", joined_on: Date.current)
+    assert Structure.exists?(hub_id: hub.id)
+    sign_in_as @super
+    assert_difference "Hub.count", -1 do
+      delete "/api/v1/hubs/#{hub.id}", headers: { "Origin" => "http://www.example.com" }
+    end
+    assert_response :no_content
+    assert_not Structure.exists?(hub_id: hub.id)
+    assert_not MemberEnrollment.exists?(hub_id: hub.id)
   end
 end

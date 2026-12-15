@@ -197,7 +197,7 @@ describe("L'essentiel du hub", () => {
 
   it("un échec au premier chargement se dit, avec « Réessayer »", async () => {
     let n = 0;
-    stub(() => (n++ < 3 ? 500 : hub()));
+    stub((url) => (url.includes("/my/hub/essentiel") && n++ < 3 ? 500 : hub()));
     renderPage("/activity");
     const alerte = await screen.findByRole("alert", {}, { timeout: 5000 });
     expect(alerte.textContent).toContain("Impossible de charger l'essentiel");
