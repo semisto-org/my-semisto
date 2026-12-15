@@ -183,7 +183,7 @@ describe("la barre d'une session du portail", () => {
     await waitFor(() => expect(within(rail).getByRole("link", { name: "Missions" })).toBeInTheDocument());
     const liens = within(rail).getAllByRole("link").map((l) => l.getAttribute("aria-label"));
     const debut = liens.indexOf("Agenda");
-    expect(liens.slice(debut, debut + 7)).toEqual(["Agenda", "Projets", "Bibliothèque", "Tâches", "Playbook", "Outils d'équipe", "Missions"]);
+    expect(liens.slice(debut, debut + 8)).toEqual(["Agenda", "Projets", "Bibliothèque", "Tâches", "Messages", "Playbook", "Outils d'équipe", "Missions"]);
     expect(within(rail).getByRole("link", { name: "Missions" })).toHaveAttribute("href", "/member/missions");
   });
 
