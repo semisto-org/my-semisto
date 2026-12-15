@@ -38,6 +38,9 @@ import { clock, isOngoing, liveNext, startsSoon } from "./myBar/time";
 
 export const EXPANDED_KEY = "my-bar-expanded";
 const DESKTOP = "(min-width: 768px)";
+// The bar is 44 px high, folded or not. Its buttons show a 36 px pill, and this
+// invisible layer keeps them clickable over the whole height.
+const fullTarget = "before:absolute before:inset-x-0 before:top-1/2 before:h-11 before:-translate-y-1/2 before:content-['']";
 // The panel's left edge never goes under the rail (16 px + 56 px + a gap).
 const LEFT = 88;
 
@@ -115,9 +118,9 @@ function WalletLink({ cents, labelClass }: { cents: number; labelClass: string }
     >
       <span
         aria-hidden="true"
-        className="absolute inset-x-2.5 top-[3px] h-5 rounded-t-[4px] bg-bourgeon transition-transform duration-200 ease-out group-hover:-translate-y-[3px] group-focus-visible:-translate-y-[3px] motion-reduce:transition-none"
+        className="absolute inset-x-2.5 top-[5px] h-5 rounded-t-[4px] bg-bourgeon transition-transform duration-200 ease-out group-hover:-translate-y-[3px] group-focus-visible:-translate-y-[3px] motion-reduce:transition-none"
       />
-      <span className="relative inline-flex h-[32px] translate-y-[2px] items-center gap-1 whitespace-nowrap rounded-[9px] bg-terre pl-3 pr-7 text-secondaire font-bold text-encre">
+      <span className="relative inline-flex h-[30px] translate-y-[2px] items-center gap-1 whitespace-nowrap rounded-[9px] bg-terre pl-3 pr-7 text-secondaire font-bold text-encre">
         <span aria-hidden="true" className="absolute inset-[3px] rounded-[6px] border border-dashed border-encre/30" />
         <span className="relative tabular-nums">{balance}</span>
         <span className={`relative ${labelClass}`}>Semos</span>
@@ -267,15 +270,15 @@ function DesktopBar({ docked, bouton, pourToi }: { docked: boolean; bouton: bool
         data-testid="my-bar"
         data-state="expanded"
         data-docked={docked ? "" : undefined}
-        className={`${shell} left-[88px] h-14 gap-1 px-2 ${docked ? "right-[calc(26rem+2.5rem)]" : bouton ? "right-[92px]" : "right-6"}`}
+        className={`${shell} left-[88px] h-11 gap-1 px-1 ${docked ? "right-[calc(26rem+2.5rem)]" : bouton ? "right-[92px]" : "right-6"}`}
       >
         <Link
           to="/account"
           aria-label={me.data?.first_name || name ? `${me.data?.first_name || name}, compte et réglages` : "Compte et réglages"}
-          className={`flex h-11 min-w-0 flex-none items-center gap-2.5 rounded-full pl-1 pr-3 hover:bg-white/8 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-bourgeon ${docked ? "" : "lg:mr-1.5 lg:border-r lg:border-white/14 lg:pr-3.5"}`}
+          className={`relative flex h-9 min-w-0 flex-none items-center gap-2.5 rounded-full pl-[3px] pr-3 ${fullTarget} hover:bg-white/8 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-bourgeon ${docked ? "" : "lg:mr-1.5 lg:border-r lg:border-white/14 lg:pr-3.5"}`}
         >
           <span className="inline-flex rounded-full shadow-[0_0_0_2px_var(--color-bourgeon)]">
-            <Avatar name={name || "?"} src={me.data?.avatar_url} size={32} outline={false} />
+            <Avatar name={name || "?"} src={me.data?.avatar_url} size={30} outline={false} />
           </span>
           <b className={`${docked ? "sr-only" : "hidden max-w-40 truncate text-bouton lg:block"}`}>{me.data?.first_name || name}</b>
         </Link>
@@ -295,7 +298,7 @@ function DesktopBar({ docked, bouton, pourToi }: { docked: boolean; bouton: bool
               if (pourToi?.ouvert) pourToi.fermer(false);
               setOpen((o) => (o === b.key ? null : b.key));
             }}
-            className={`relative inline-flex h-11 min-w-11 flex-none items-center justify-center gap-[7px] whitespace-nowrap rounded-full px-2.5 text-secondaire font-bold ${
+            className={`relative inline-flex h-9 min-w-11 flex-none items-center justify-center gap-[7px] whitespace-nowrap rounded-full px-2.5 text-secondaire font-bold ${fullTarget} ${
               open === b.key ? "bg-white text-encre" : "text-texte-rail hover:bg-white/8"
             }`}
           >
@@ -315,7 +318,7 @@ function DesktopBar({ docked, bouton, pourToi }: { docked: boolean; bouton: bool
                 pourToi.ouvrir();
               },
             }}
-            className={`relative inline-flex h-11 min-w-11 flex-none items-center justify-center gap-[7px] whitespace-nowrap rounded-full px-2.5 text-secondaire font-bold ${
+            className={`relative inline-flex h-9 min-w-11 flex-none items-center justify-center gap-[7px] whitespace-nowrap rounded-full px-2.5 text-secondaire font-bold ${fullTarget} ${
               pourToi.ouvert ? "bg-white text-encre" : "text-texte-rail hover:bg-white/8"
             }`}
             actif="bg-white text-encre"
@@ -330,7 +333,7 @@ function DesktopBar({ docked, bouton, pourToi }: { docked: boolean; bouton: bool
           aria-label="Replier My Bar"
           title="Replier My Bar"
           onClick={() => setExpanded(false)}
-          className="ml-1 inline-flex h-11 w-11 flex-none items-center justify-center rounded-full text-texte-sur-encre hover:bg-white/10 hover:text-white"
+          className={`relative ml-1 inline-flex h-9 w-11 flex-none items-center justify-center rounded-full text-texte-sur-encre hover:bg-white/10 hover:text-white ${fullTarget}`}
         >
           <Icon name="chevronGauche" size={18} />
         </button>
@@ -376,7 +379,7 @@ function EventPill({ next, now, compact }: { next: NextEvent; now: Date; compact
       </span>
     </>
   );
-  const pill = "inline-flex h-11 min-w-0 items-center gap-2 rounded-full pl-3 pr-3 text-secondaire font-bold text-bourgeon no-underline";
+  const pill = `relative inline-flex h-[33px] min-w-0 items-center gap-2 rounded-full pl-3 pr-3 text-secondaire font-bold text-bourgeon no-underline ${fullTarget}`;
   return (
     <span
       data-testid="my-bar-event-pill"
@@ -400,7 +403,7 @@ function EventPill({ next, now, compact }: { next: NextEvent; now: Date; compact
           target="_blank"
           rel="noreferrer noopener"
           title="Rejoindre la visio"
-          className="-my-px -mr-px inline-flex h-11 flex-none items-center gap-1.5 rounded-full bg-vert-action px-3 text-xs font-bold text-white no-underline hover:bg-vert-action-fort"
+          className={`relative -my-[1.5px] -mr-px inline-flex h-9 flex-none items-center gap-1.5 rounded-full bg-vert-action px-3 text-xs font-bold text-white no-underline hover:bg-vert-action-fort ${fullTarget}`}
         >
           <Icon name="visio" size={15} />
           <span className="sr-only">Rejoindre la visio « {next.title} »</span>
