@@ -197,6 +197,19 @@ class OpenapiGenerator
             "post" => { "summary" => "Send now a paid gift voucher whose delivery was scheduled. It is valid one year from today. 409 gift_voucher_not_paid otherwise.",
                         "parameters" => [ id_param ] }
           },
+          "/academio/gift_voucher_settings" => {
+            "patch" => { "summary" => "Volume discount of business gift voucher orders (scope academio): discount_percent % off every voucher from discount_threshold vouchers ordered. Empty threshold or 0 % = no discount. Frozen on each order when it is placed.",
+                         "parameters" => [ param("discount_threshold", type: "integer", description: "Number of vouchers from which the discount applies (2 to #{GiftVoucherOrder::MAX_VOUCHERS}); empty = none."),
+                                           param("discount_percent", type: "integer", description: "Discount in percent (0 to 50).") ] }
+          },
+          "/academio/gift_voucher_orders/{id}/invoice" => {
+            "post" => { "summary" => "Issue (again) the invoice of a business gift voucher order and send it (Peppol or email): use it after fixing what blocked it (erreur_facture). Idempotent. 409 gift_voucher_order_cancelled for a cancelled order.",
+                        "parameters" => [ id_param ] }
+          },
+          "/academio/gift_voucher_orders/{id}/cancel" => {
+            "post" => { "summary" => "Cancel an unpaid business order: its vouchers are cancelled, a draft invoice is deleted. An issued invoice stays and is credited in Administratif. 409 gift_voucher_order_paid once paid.",
+                        "parameters" => [ id_param ] }
+          },
           "/academio/gift_vouchers/{id}/cancel" => {
             "post" => { "summary" => "Cancel a gift voucher: its code stops working, a pending payment is cancelled. 409 gift_voucher_used once a place was used. A Stripe refund stays a gesture of Administratif.",
                         "parameters" => [ id_param ] }

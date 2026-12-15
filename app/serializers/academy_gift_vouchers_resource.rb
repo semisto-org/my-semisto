@@ -5,7 +5,7 @@
 class AcademyGiftVouchersResource
   include Alba::Resource
 
-  Page = Data.define(:hub, :kinds, :vouchers)
+  Page = Data.define(:hub, :kinds, :vouchers, :orders)
   URLS = Rails.application.routes.url_helpers
 
   root_key :academy_gift_vouchers
@@ -28,6 +28,31 @@ class AcademyGiftVouchersResource
     }
   end
   attribute(:bons) { |p| p.vouchers.map { |v| self.class.voucher(v) } }
+  # 2026-12-15 : l'offre entreprises : sa page publique, le palier de remise et
+  # les commandes.
+  attribute(:lien_entreprises) do |p|
+    URLS.public_gift_voucher_business_url(p.hub.slug, **ActionMailer::Base.default_url_options) if p.hub.slug.present?
+  end
+  attribute(:remise) { |p| self.class.discount(p.hub) }
+  attribute(:commandes) { |p| p.orders.map { |o| self.class.order(o) } }
+
+  def self.discount(hub)
+    { seuil: hub.gift_voucher_discount_threshold, pourcentage: hub.gift_voucher_discount_percent.to_i }
+  end
+
+  def self.order(o)
+    invoice = o.sales_invoice
+    {
+      id: o.id, entreprise: o.company_name, numero_tva: o.vat_number.presence, contact: o.contact_name, contact_email: o.contact_email,
+      bons: o.gift_vouchers.size, montant_cents: o.total_cents, remise_pourcentage: o.discount_percent,
+      etat: o.status, etat_libelle: I18n.t("gift_vouchers.business.states.#{o.status}"),
+      facture: invoice && { id: invoice.id, numero: invoice.reference, envoyee: invoice.sent? },
+      erreur_facture: o.invoice_error.presence, commandee_le: o.created_at.iso8601, payee_le: o.paid_at&.iso8601,
+      lien_suivi: URLS.public_gift_voucher_order_url(o.access_token, **ActionMailer::Base.default_url_options),
+      logo: (URLS.rails_blob_url(o.logo, **ActionMailer::Base.default_url_options) if o.logo.attached?),
+      lignes: o.items.map { |i| { type: i.kind.name, places: i.places, quantite: i.quantity, prix_cents: i.unit_cents } }
+    }
+  end
 
   def self.kind(k)
     {
@@ -45,7 +70,7 @@ class AcademyGiftVouchersResource
       acheteur: v.buyer_name, acheteur_email: v.buyer_email,
       beneficiaire: v.recipient_name, beneficiaire_email: v.recipient_email,
       envoi: v.delivery, envoi_le: v.deliver_at&.iso8601, livre_le: v.delivered_at&.iso8601,
-      expire_le: v.expires_on&.iso8601, achete_le: v.created_at.iso8601
+      expire_le: v.expires_on&.iso8601, achete_le: v.created_at.iso8601, commande_id: v.gift_voucher_order_id
     }
   end
 end

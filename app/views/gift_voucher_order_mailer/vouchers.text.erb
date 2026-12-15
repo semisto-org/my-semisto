@@ -1,0 +1,14 @@
+<%= t("gift_vouchers.business.mailer.vouchers.heading", name: @order.contact_name) %>
+
+<%= t("gift_vouchers.business.mailer.vouchers.intro", count: @vouchers.size, date: l(@vouchers.first.expires_on, format: :long)) %>
+
+<%= t("gift_vouchers.business.mailer.vouchers.pdf") %>
+
+<%= t("gift_vouchers.business.mailer.vouchers.recap") %>
+<% @vouchers.each do |voucher| %>
+<%= voucher.code %>  <%= voucher.kind.name %>, <%= t("gift_vouchers.business.places", count: voucher.places) %>
+<% end %>
+
+<%= t("gift_vouchers.business.mailer.vouchers.how") %>
+
+<%= t("gift_vouchers.business.mailer.follow") %> : <%= @url %>

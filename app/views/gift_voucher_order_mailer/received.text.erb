@@ -1,0 +1,16 @@
+<%= t("gift_vouchers.business.mailer.received.heading", name: @order.contact_name) %>
+
+<%= t("gift_vouchers.business.mailer.received.intro", company: @order.company_name, count: @order.vouchers_count, amount: eur_cents(@order.total_cents)) %>
+
+<% @order.items.each do |item| %>
+- <%= t("gift_vouchers.business.item", count: item.quantity, kind: item.kind.name, places: t("gift_vouchers.business.places", count: item.places)) %> : <%= eur_cents(item.total_excl_vat_cents) %> <%= t("gift_vouchers.business.excl_vat") %>
+<% end %>
+<% if @order.discount? %>
+<%= t("gift_vouchers.business.discount_applied", percent: @order.discount_percent) %>
+<% end %>
+
+<%= t("gift_vouchers.business.mailer.received.invoice") %>
+
+<%= t("gift_vouchers.business.mailer.received.next") %>
+
+<%= t("gift_vouchers.business.mailer.follow") %> : <%= @url %>

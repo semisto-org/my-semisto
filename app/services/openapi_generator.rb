@@ -4626,8 +4626,12 @@ class OpenapiGenerator
                      "types_activite [{id, nom}], taux_tva, types [{id, nom, description, type_activite_id, type_activite, prix_cents (one place, VAT incl.), prix_duo_cents (both places, VAT incl., null without duo), taux_tva, duo, actif, position}], " \
                      "totaux {vendus, montant_cents, places, places_utilisees}, bons [{id, code, type, places, places_utilisees, montant_cents, " \
                      "etat (pending|scheduled|valid|used|expired|cancelled), etat_libelle, acheteur, acheteur_email, beneficiaire, beneficiaire_email, " \
-                     "envoi (now|scheduled|buyer), envoi_le, livre_le, expire_le, achete_le}], newest first. Gestures: /academio/gift_voucher_kinds, " \
-                     "POST /academio/gift_vouchers/{id}/deliver and /cancel."
+                     "envoi (now|scheduled|buyer), envoi_le, livre_le, expire_le, achete_le, commande_id (business order or null)}], newest first. " \
+                     "Business offer: lien_entreprises (the public business order page), remise {seuil (vouchers, null = none), pourcentage}, " \
+                     "commandes [{id, entreprise, numero_tva, contact, contact_email, bons, montant_cents, remise_pourcentage, etat (ordered|invoiced|paid|cancelled), " \
+                     "etat_libelle, facture {id, numero, envoyee} or null, erreur_facture, commandee_le, payee_le, lien_suivi, logo (url or null), lignes [{type, places, quantite, prix_cents}]}], newest first. " \
+                     "Gestures: /academio/gift_voucher_kinds, POST /academio/gift_vouchers/{id}/deliver and /cancel, PATCH /academio/gift_voucher_settings, " \
+                     "POST /academio/gift_voucher_orders/{id}/invoice and /cancel."
       } },
       "/my/academy/codes-promo/nouveau" => { "get" => {
         "summary" => "The form of a new Academy promo code, for the React screen. Requires academio (403 insufficient_scope otherwise). " \

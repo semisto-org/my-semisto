@@ -1,0 +1,13 @@
+<h1 style="<%= tn_mail(:titre) %>"><%= t("gift_vouchers.business.mailer.received.heading", name: @order.contact_name) %></h1>
+<p style="<%= tn_mail(:intro) %>"><%= t("gift_vouchers.business.mailer.received.intro", company: @order.company_name, count: @order.vouchers_count, amount: eur_cents(@order.total_cents)) %></p>
+<ul style="<%= tn_mail(:intro) %>">
+  <% @order.items.each do |item| %>
+    <li><%= t("gift_vouchers.business.item", count: item.quantity, kind: item.kind.name, places: t("gift_vouchers.business.places", count: item.places)) %> : <%= eur_cents(item.total_excl_vat_cents) %> <%= t("gift_vouchers.business.excl_vat") %></li>
+  <% end %>
+</ul>
+<% if @order.discount? %>
+<p style="<%= tn_mail(:intro) %>"><%= t("gift_vouchers.business.discount_applied", percent: @order.discount_percent) %></p>
+<% end %>
+<p style="<%= tn_mail(:intro) %>"><%= t("gift_vouchers.business.mailer.received.invoice") %></p>
+<p style="<%= tn_mail(:intro) %>"><%= t("gift_vouchers.business.mailer.received.next") %></p>
+<p style="<%= tn_mail(:intro) %>"><%= link_to t("gift_vouchers.business.mailer.follow"), @url %></p>

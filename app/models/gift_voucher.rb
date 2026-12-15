@@ -36,6 +36,9 @@ class GiftVoucher < ApplicationRecord
   belongs_to :hub
   scope_regime :hub # ISC-204
   belongs_to :kind, class_name: "GiftVoucherKind", foreign_key: :gift_voucher_kind_id, inverse_of: :gift_vouchers
+  # 2026-12-15 : un bon d'une commande entreprise (`GiftVoucherOrder`). Payé par
+  # la facture de la commande, il part avec les autres à la personne de contact.
+  belongs_to :order, class_name: "GiftVoucherOrder", foreign_key: :gift_voucher_order_id, optional: true, inverse_of: :gift_vouchers
   has_one :promo_code, dependent: :restrict_with_error
   has_many :payments, as: :payable, dependent: :restrict_with_error
 
@@ -53,7 +56,9 @@ class GiftVoucher < ApplicationRecord
   validates :unit_price_cents, :amount_cents, numericality: { only_integer: true, greater_than: 0 }
   validates :buyer_name, presence: true, length: { maximum: 120 }
   validates :buyer_email, presence: true, format: { with: URI::MailTo::EMAIL_REGEXP }
-  validates :recipient_name, presence: true, length: { maximum: 120 }
+  # Un bon d'entreprise laisse la ligne « Pour » vide, à écrire à la main.
+  validates :recipient_name, presence: true, unless: :business?
+  validates :recipient_name, length: { maximum: 120 }
   validates :recipient_email, presence: true, format: { with: URI::MailTo::EMAIL_REGEXP }, unless: :to_buyer?
   validates :message, length: { maximum: 600 }
   validates :deliver_at, presence: true, if: :scheduled?
@@ -72,6 +77,7 @@ class GiftVoucher < ApplicationRecord
   def scheduled? = delivery == "scheduled"
   def to_buyer? = delivery == "buyer"
   def duo? = places == 2
+  def business? = gift_voucher_order_id.present? || order.present?
 
   # À qui le bon est livré : le ou la bénéficiaire, ou l'acheteur·euse qui le
   # remettra en main propre.
@@ -135,6 +141,20 @@ class GiftVoucher < ApplicationRecord
 
     GiftVoucherMailer.delivery(self).deliver_later
     GiftVoucherMailer.delivered_notice(self).deliver_later unless to_buyer?
+  end
+
+  # Un bon d'une commande entreprise dont la facture est payée : payé, codé et
+  # livré d'un coup (un an de validité dès aujourd'hui), SANS e-mail : la
+  # commande envoie tous ses bons ensemble (`GiftVoucherOrder#fulfil!`).
+  def issue_for_order!(now: Time.current)
+    with_lock do
+      next unless pending?
+
+      expires = now.to_date + VALIDITY
+      update!(status: "delivered", paid_at: now, delivered_at: now, expires_on: expires)
+      issue_promo_code!
+      promo_code.update!(active: true, starts_on: now.to_date, ends_on: expires)
+    end
   end
 
   # Le bon ne vaut plus rien : commande abandonnée, ou remboursement décidé par

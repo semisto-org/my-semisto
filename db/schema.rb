@@ -1191,6 +1191,36 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_15_140000) do
     t.index ["training_type_id"], name: "index_gift_voucher_kinds_on_training_type_id"
   end
 
+  create_table "gift_voucher_orders", force: :cascade do |t|
+    t.bigint "hub_id", null: false
+    t.bigint "contact_id"
+    t.bigint "sales_invoice_id"
+    t.string "access_token", null: false
+    t.string "status", default: "ordered", null: false
+    t.string "company_name", null: false
+    t.string "vat_number", default: "", null: false
+    t.string "street", default: "", null: false
+    t.string "postal_code", default: "", null: false
+    t.string "city", default: "", null: false
+    t.string "country", default: "BE", null: false
+    t.string "contact_name", null: false
+    t.string "contact_email", null: false
+    t.text "message", default: "", null: false
+    t.string "illustration", default: "fete", null: false
+    t.integer "discount_percent", default: 0, null: false
+    t.integer "total_cents", default: 0, null: false
+    t.text "invoice_error"
+    t.datetime "invoiced_at"
+    t.datetime "paid_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["access_token"], name: "index_gift_voucher_orders_on_access_token", unique: true
+    t.index ["contact_id"], name: "index_gift_voucher_orders_on_contact_id"
+    t.index ["hub_id"], name: "index_gift_voucher_orders_on_hub_id"
+    t.index ["sales_invoice_id"], name: "index_gift_voucher_orders_on_sales_invoice_id"
+    t.index ["status"], name: "index_gift_voucher_orders_on_status"
+  end
+
   create_table "gift_vouchers", force: :cascade do |t|
     t.bigint "hub_id", null: false
     t.bigint "gift_voucher_kind_id", null: false
@@ -1214,9 +1244,11 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_15_140000) do
     t.datetime "reminded_at"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.bigint "gift_voucher_order_id"
     t.index ["access_token"], name: "index_gift_vouchers_on_access_token", unique: true
     t.index ["code"], name: "index_gift_vouchers_on_code", unique: true
     t.index ["gift_voucher_kind_id"], name: "index_gift_vouchers_on_gift_voucher_kind_id"
+    t.index ["gift_voucher_order_id"], name: "index_gift_vouchers_on_gift_voucher_order_id"
     t.index ["hub_id"], name: "index_gift_vouchers_on_hub_id"
     t.index ["status", "deliver_at"], name: "index_gift_vouchers_on_status_and_deliver_at"
   end
@@ -1290,6 +1322,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_15_140000) do
     t.string "timezone", default: "Europe/Brussels", null: false
     t.datetime "updated_at", null: false
     t.jsonb "vat_rates", default: ["0", "6", "12", "21"], null: false
+    t.integer "gift_voucher_discount_threshold"
+    t.integer "gift_voucher_discount_percent", default: 0, null: false
     t.index ["slug"], name: "index_hubs_on_slug", unique: true
   end
 
@@ -4603,7 +4637,11 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_15_140000) do
   add_foreign_key "general_assemblies", "structures"
   add_foreign_key "gift_voucher_kinds", "hubs"
   add_foreign_key "gift_voucher_kinds", "training_types"
+  add_foreign_key "gift_voucher_orders", "contacts", on_delete: :nullify
+  add_foreign_key "gift_voucher_orders", "hubs"
+  add_foreign_key "gift_voucher_orders", "sales_invoices", on_delete: :nullify
   add_foreign_key "gift_vouchers", "gift_voucher_kinds"
+  add_foreign_key "gift_vouchers", "gift_voucher_orders"
   add_foreign_key "gift_vouchers", "hubs"
   add_foreign_key "group_memberships", "groups"
   add_foreign_key "group_memberships", "users"

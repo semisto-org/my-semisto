@@ -59,6 +59,11 @@ class SalesInvoice < ApplicationRecord
 
   has_one_attached :pdf
 
+  # La catégorie de la recette que l'émission crée, quand elle n'est pas celle
+  # d'une prestation (2026-12-15 : une commande entreprise de bons-cadeaux
+  # range sa recette en « Bons-cadeaux », comme une vente Stripe).
+  attr_accessor :revenue_category
+
   before_validation -> { self.structure ||= Structure.default_for(hub) if hub }
   before_validation :compute_totals
 
@@ -487,7 +492,7 @@ class SalesInvoice < ApplicationRecord
     else
       sign = credit_note? ? -1 : 1
       created = hub.revenues.new(
-        name: label, category: REVENUE_CATEGORY, structure: structure, contact: contact, pole: pole,
+        name: label, category: revenue_category.presence || REVENUE_CATEGORY, structure: structure, contact: contact, pole: pole,
         date: issue_date, status: "confirmed", payment_method: "bank_transfer",
         external_ref: (hub.revenues.exists?(external_ref: reference) ? nil : reference)
       )

@@ -493,6 +493,7 @@ module Api
         "PromoCodeActivity" => "jointure code promo ↔ activité — servie par /academio/promo_codes (activity_ids)",
         "GiftVoucherKind" => "référentiel hub-scopé Academio (2026-12-09) : types de bon-cadeau ; lus par /my/academy/gift-vouchers, écrits par /academio/gift_voucher_kinds",
         "GiftVoucher" => "bon-cadeau Academy (2026-12-09) : naît de l'achat public /gift-vouchers/:hub, jamais d'un jeton ; lu par /my/academy/gift-vouchers, gestes /academio/gift_vouchers/{id}/deliver et /cancel",
+        "GiftVoucherOrder" => "commande entreprise de bons-cadeaux (2026-12-15) : naît de la commande publique /gift-vouchers/:hub/business ; lue par /my/academy/gift-vouchers (commandes), gestes /academio/gift_voucher_orders/{id}/invoice et /cancel",
         "Poll"             => "référentiel hub-scopé Academio — sondages (dates ou réponses libres) ; servi par /academio/polls (lecture + écriture, close/reopen)",
         "PollItem"         => "créneau ou question d'un sondage — servi par /academio/polls (items)",
         "PollInvitation"   => "membre invité à un sondage (rappel My Semisto) — servi par /academio/polls (member_ids)",
