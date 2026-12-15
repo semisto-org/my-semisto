@@ -348,6 +348,7 @@ function Pratique({ p, niveau }: { p: InfosPratiques; niveau: number }) {
             ))}
           </ul>,
         )}
+      {p.day_program_html && bloc("Déroulé de la journée", <RichText html={p.day_program_html} level={niveau} />)}
       {p.meals_html && bloc("Repas", <RichText html={p.meals_html} level={niveau} />)}
       {p.accommodation_html && bloc("Hébergement", <RichText html={p.accommodation_html} level={niveau} />)}
       {p.packing.length > 0 &&

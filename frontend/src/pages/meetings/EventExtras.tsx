@@ -85,6 +85,11 @@ export function EventLogistics({ m }: { m: MeetingPage }) {
       </h2>
       <dl className="m-0 flex flex-col gap-3.5" data-testid="event-logistics">
         {l.meeting_point && <Fait label="Point de rendez-vous">{l.meeting_point}</Fait>}
+        {l.day_program_html && (
+          <Fait label="Déroulé de la journée">
+            <RichText html={l.day_program_html} />
+          </Fait>
+        )}
         {l.accommodation_html && (
           <Fait label="Hébergement">
             <RichText html={l.accommodation_html} />

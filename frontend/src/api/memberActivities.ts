@@ -38,6 +38,7 @@ export type DocumentActivite = { id: number; name: string; meta: string | null; 
 
 export type InfosPratiques = {
   locations: { name: string; address: string | null }[];
+  day_program_html?: string | null;
   meals_html: string | null;
   accommodation_html: string | null;
   packing: string[];

@@ -152,7 +152,7 @@ class ApiMyActivitiesTest < ActionDispatch::IntegrationTest
     a.update!(photo_album_url: "https://photos.exemple.org/album")
     passee = add_session(a, "Les outils", Time.zone.local(2026, 11, 1, 9))
     vedette = add_session(a, "Tailler les groseilliers", Time.zone.local(2026, 11, 6, 10))
-    vedette.recordable.update!(meeting_point: "Parking de la gare", meals_info: "Repas bio partagé", packing_list: "Bottes\nGants", notes: "<p>On taille <strong>ensemble</strong>.</p>")
+    vedette.recordable.update!(meeting_point: "Parking de la gare", day_program: "9h accueil, 10h taille", meals_info: "Repas bio partagé", packing_list: "Bottes\nGants", notes: "<p>On taille <strong>ensemble</strong>.</p>")
     add_session(a, "Récolter", Time.zone.local(2026, 11, 20, 10))
     add_document(a, "Programme")
     add_document(a, "Fiche taille", entry: vedette.recordable)
@@ -174,6 +174,7 @@ class ApiMyActivitiesTest < ActionDispatch::IntegrationTest
     assert_includes v["notes_html"], "<strong>ensemble</strong>"
     assert_equal [ "Bottes", "Gants" ], v.dig("practical", "packing")
     assert_includes v.dig("practical", "meals_html"), "Repas bio partagé"
+    assert_includes v.dig("practical", "day_program_html"), "9h accueil, 10h taille"
     assert_equal [ "Fiche taille" ], v["documents"].map { _1["name"] }
     assert_match %r{\A/rails/active_storage/blobs/}, v["documents"].first["download_url"]
 

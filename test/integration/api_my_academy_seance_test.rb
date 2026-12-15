@@ -50,6 +50,7 @@ class ApiMyAcademySeanceTest < ActionDispatch::IntegrationTest
       assert_equal [ "", "2027-03-15", "11:00", "2027-03-15", "12:00", false ],
                    s["champs"].values_at("titre", "debut_date", "debut_heure", "fin_date", "fin_heure", "journee")
       assert_equal [ "", "", "", "", [] ], s["champs"].values_at("point_rdv", "hebergement", "repas", "a_emporter", "animateurs")
+      assert_equal [ "", true ], s["champs"].values_at("deroule", "deroule_editable")
       assert_nil s["annulation"]
       assert_equal "/app/academy/sessions/#{@liste.id}/apercu", s["retour"]
       assert_equal "/app/events/new?target_project_id=#{@session.id}", s.dig("liens", "plus_options")

@@ -19,6 +19,8 @@ export type MeetingTypeOption = { id: number; name: string };
 // the meals (rich text, sanitised HTML), what to bring (one entry per line) and the facilitators (hub contacts).
 export type EventLogistics = {
   meeting_point: string;
+  // The day's schedule, hour by hour (rich text); absent from older answers.
+  day_program?: string;
   accommodation_info: string;
   meals_info: string;
   packing_list: string;
@@ -110,6 +112,7 @@ export type EventFields = {
   weekdays?: string[];
   // Academy logistics, sent only while the target is an Academy activity.
   meeting_point?: string;
+  day_program?: string;
   accommodation_info?: string;
   meals_info?: string;
   packing_list?: string;

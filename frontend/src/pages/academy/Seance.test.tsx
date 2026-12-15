@@ -39,7 +39,7 @@ const NOUVELLE: PageSeance = {
   liens: { plus_options: "/schedules/9/schedule_entries/new", fiche: null },
   champs: {
     titre: "", debut_date: "2027-03-15", debut_heure: "11:00", fin_date: "2027-03-15", fin_heure: "12:00", journee: false,
-    point_rdv: "", hebergement: "", repas: "", a_emporter: "", animateurs: [],
+    point_rdv: "", deroule: "", hebergement: "", repas: "", a_emporter: "", animateurs: [],
   },
   serie: false,
   regle: false,
@@ -53,7 +53,7 @@ const EXISTANTE: PageSeance = {
   liens: { plus_options: "/schedule_entries/42/edit", fiche: "/schedule_entries/42" },
   champs: {
     titre: "Jour 1", debut_date: "2027-03-15", debut_heure: "09:00", fin_date: "2027-03-15", fin_heure: "17:00", journee: false,
-    point_rdv: "8h30 au parking", hebergement: "<p>Gîte sur place</p>", repas: '<p>Voir <img src="x.png"></p>', a_emporter: "Bottes\nGants", animateurs: [21],
+    point_rdv: "8h30 au parking", deroule: "<p>9h accueil, 9h30 greffe</p>", hebergement: "<p>Gîte sur place</p>", repas: '<p>Voir <img src="x.png"></p>', a_emporter: "Bottes\nGants", animateurs: [21],
   },
   annulation: { annulee: false, motif: null, possible: true, retablir: false },
 };
@@ -159,7 +159,7 @@ describe("Academy, ajouter ou modifier une séance", () => {
         corps: {
           schedule_entry: {
             title: "Jour 1", starts_at: "2027-03-20T09:30", ends_at: "2027-03-20T10:30", all_day: false,
-            meeting_point: "Gare", packing_list: "Bottes\nGants", facilitator_ids: [], accommodation_info: "", meals_info: "",
+            meeting_point: "Gare", packing_list: "Bottes\nGants", facilitator_ids: [], day_program: "", accommodation_info: "", meals_info: "",
           },
         },
       },
