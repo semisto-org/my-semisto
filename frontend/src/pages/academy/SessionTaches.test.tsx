@@ -106,7 +106,7 @@ describe("Academy, l'onglet Tâches d'une session", () => {
     expect(await screen.findByRole("heading", { name: "Tâches", level: 2 })).toBeInTheDocument();
     expect(screen.getByRole("checkbox", { name: "Imprimer les feuilles" })).toBeInTheDocument();
     expect(screen.getByRole("checkbox", { name: "Réserver la salle" })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Ouvrir l'outil Tâches" })).toHaveAttribute("href", "/projets/11/taches");
+    expect(screen.queryByRole("link", { name: "Ouvrir l'outil Tâches" })).toBeNull();
     const onglet = screen.getAllByRole("link", { name: "Tâches" }).find((l) => l.getAttribute("href") !== "/tasks");
     expect(onglet).toHaveAttribute("aria-current", "page");
   });

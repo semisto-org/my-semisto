@@ -120,14 +120,6 @@ class RedirectionsReactTachesTest < ActionDispatch::IntegrationTest
     assert_select "[data-testid=assigned-show-completed][href=?]", my_assigned_tasks_path(ancienne: 1, completed: "1")
   end
 
-  test "la page v1 servie sans `ancienne` (prise d'identité) ne porte pas le paramètre dans ses liens" do
-    @user.update!(superadmin: true)
-    post network_impersonations_path, params: { user_id: @autre.id, hub_id: @hub.id }
-    get my_tasks_path
-    assert_response :success
-    assert_select "[data-testid=my-tasks-tab-assigned][href=?]", my_assigned_tasks_path
-  end
-
   test "la popup et ses gestes ne redirigent jamais" do
     get my_tasks_popup_path
     assert_response :success

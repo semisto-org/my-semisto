@@ -20,7 +20,7 @@ const EQUIPE = {
   me: {
     id: 1, name: "Léa Martin", first_name: "Léa", last_name: "Martin", email: "lea@exemple.org", kind: "member",
     current_hub: { id: 1, name: "Semisto Wallonie" }, hubs: [{ id: 1, name: "Semisto Wallonie", role: "member", default: true }],
-    grants: ["academio", "administratio"], espace_membre: true,
+    grants: ["academio", "administratio"], espace_membre: true, active_member: true,
   },
 };
 
@@ -176,17 +176,18 @@ describe("la barre d'une session du portail", () => {
     expect(screen.queryByTestId("shell-membre")).toBeNull();
   });
 
-  it("montre Missions dans le rail d'équipe juste au-dessus de Playbook", async () => {
+  it("montre Missions dans le rail d'équipe, après les entrées des membres actifs", async () => {
     vi.stubGlobal("fetch", repondre(EQUIPE));
     renderAt("/");
     const rail = screen.getAllByRole("navigation", { name: "Navigation principale" })[0]!;
     await waitFor(() => expect(within(rail).getByRole("link", { name: "Missions" })).toBeInTheDocument());
     const liens = within(rail).getAllByRole("link").map((l) => l.getAttribute("aria-label"));
-    expect(liens.indexOf("Missions")).toBe(liens.indexOf("Playbook") - 1);
+    const debut = liens.indexOf("Agenda");
+    expect(liens.slice(debut, debut + 8)).toEqual(["Agenda", "Projets", "Bibliothèque", "Tâches", "Messages", "Playbook", "Outils d'équipe", "Missions"]);
     expect(within(rail).getByRole("link", { name: "Missions" })).toHaveAttribute("href", "/member/missions");
   });
 
-  it("place Missions au-dessus de Playbook dans « Plus »", async () => {
+  it("place Missions après les Outils d'équipe dans « Plus »", async () => {
     vi.stubGlobal("fetch", repondre(EQUIPE));
     renderAt("/");
     const mobile = screen.getAllByRole("navigation", { name: "Navigation principale" })[1]!;
@@ -194,7 +195,48 @@ describe("la barre d'une session du portail", () => {
     fireEvent.click(within(mobile).getByRole("button", { name: "Plus" }));
     const feuille = within(mobile).getByRole("dialog", { name: "Plus de destinations" });
     const libelles = within(feuille).getAllByRole("link").map((l) => l.textContent);
-    expect(libelles.indexOf("Missions")).toBe(libelles.indexOf("Playbook") - 1);
+    expect(libelles.indexOf("Missions")).toBe(libelles.indexOf("Outils d'équipe") + 1);
+  });
+
+  it("montre Annuaire et Marketplace à un membre de l'association, dans le rail et dans « Plus »", async () => {
+    vi.stubGlobal("fetch", repondre({ me: { ...EQUIPE.me, asbl_member: true } }));
+    renderAt("/");
+    const [rail, mobile] = screen.getAllByRole("navigation", { name: "Navigation principale" });
+    await waitFor(() => expect(within(rail!).getByRole("link", { name: "Annuaire" })).toHaveAttribute("href", "/member/directory"));
+    expect(within(rail!).getByRole("link", { name: "Marketplace" })).toHaveAttribute("href", "/marketplace");
+    fireEvent.click(within(mobile!).getByRole("button", { name: "Plus" }));
+    const feuille = within(mobile!).getByRole("dialog", { name: "Plus de destinations" });
+    const libelles = within(feuille).getAllByRole("link").map((l) => l.textContent);
+    const debut = libelles.indexOf("Annuaire");
+    expect(libelles.slice(debut, debut + 3)).toEqual(["Annuaire", "Missions", "Marketplace"]);
+  });
+
+  it("cache Annuaire et Marketplace à qui n'est pas membre de l'association", async () => {
+    vi.stubGlobal("fetch", repondre({ me: { ...EQUIPE.me, asbl_member: false } }));
+    renderAt("/");
+    await waitFor(() => expect(screen.getAllByRole("link", { name: "Missions" }).length).toBeGreaterThan(0));
+    const rail = screen.getAllByRole("navigation", { name: "Navigation principale" })[0]!;
+    expect(within(rail).queryByRole("link", { name: "Annuaire" })).toBeNull();
+    expect(within(rail).queryByRole("link", { name: "Marketplace" })).toBeNull();
+  });
+
+  it("cache Recherche, Agenda, Projets, Bibliothèque, Tâches, Playbook et Outils à qui n'est pas membre actif", async () => {
+    vi.stubGlobal("fetch", repondre({ me: { ...EQUIPE.me, asbl_member: true, active_member: false } }));
+    renderAt("/");
+    const [rail, mobile] = screen.getAllByRole("navigation", { name: "Navigation principale" });
+    await waitFor(() => expect(within(rail!).getByRole("link", { name: "Annuaire" })).toBeInTheDocument());
+    fireEvent.click(within(mobile!).getByRole("button", { name: "Plus" }));
+    for (const nom of ["Agenda", "Projets", "Bibliothèque", "Tâches", "Playbook", "Outils d'équipe"]) {
+      expect(within(rail!).queryByRole("link", { name: nom }), nom).toBeNull();
+    }
+    for (const nom of ["Agenda", "Projets", "Bibliothèque", "Playbook", "Outils d'équipe"]) {
+      expect(within(mobile!).queryByRole("link", { name: nom }), nom).toBeNull();
+    }
+    expect(screen.queryByRole("button", { name: "Recherche" })).toBeNull();
+    fireEvent.keyDown(document, { key: "j", metaKey: true });
+    expect(screen.queryByRole("dialog", { name: "Recherche" })).toBeNull();
+    expect(within(rail!).queryByRole("img", { name: "Réservé aux membres actifs du hub" })).toBeNull();
+    expect(within(rail!).getByRole("img", { name: "Accessible à tous les membres du hub" })).toBeInTheDocument();
   });
 
   it("cache Missions dans le rail d'équipe sans espace membre", async () => {

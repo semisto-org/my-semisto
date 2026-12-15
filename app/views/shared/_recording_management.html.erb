@@ -13,9 +13,6 @@
     aucune. Recopié, un manque est indiscernable d'un écran qui n'en aurait pas
     besoin — c'est ce qui a laissé l'événement sans ces gestes.
 
-    « Clore les commentaires » n'existe nulle part dans Terranova : c'est une
-    fonctionnalité à écrire, pas un branchement oublié. Elle n'est donc pas ici.
-
     locals : recording (requis) · url (requis, l'URL publique de la chose) ·
              change_log_anchor (optionnel — la carte ancre son fil sur
              `#card-thread`, pas sur `#comment-thread-anchor`) ·
@@ -125,15 +122,6 @@
 <% end %>
 
 <div class="border-t border-loam-100 pt-1">
-  <%# ISC-160 (it. 6) — une discussion aboutie se FERME, et ça se rouvre. Un
-      rangement d'attention, pas une suppression : pas de confirmation. %>
-  <% if recording.comments_closed? %>
-    <%= button_to t("ui.rouvrir_commentaires"), reopen_comments_recording_path(recording), method: :patch,
-          role: "menuitem", class: overflow_menu_item_class, form: { class: "block" }, data: { testid: "spine-reopen-comments" } %>
-  <% else %>
-    <%= button_to t("ui.clore_commentaires"), close_comments_recording_path(recording), method: :patch,
-          role: "menuitem", class: overflow_menu_item_class, form: { class: "block" }, data: { testid: "spine-close-comments" } %>
-  <% end %>
   <%= button_to t("ui.archiver"), archive_recording_path(recording), method: :patch, role: "menuitem",
         class: overflow_menu_item_class, form: { class: "block" }, data: { testid: "spine-archive" } %>
   <%= button_to trash_recording_path(recording), method: :patch, role: "menuitem",

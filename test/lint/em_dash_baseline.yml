@@ -1,4 +1,4 @@
-# 3590 em dashes left, file by file (no_em_dash_lint_test.rb).
+# 3584 em dashes left, file by file (no_em_dash_lint_test.rb).
 app/views/academio/_header.html.erb: 1
 app/views/academio/_nav.html.erb: 12
 app/views/academio/activities/new.html.erb: 1
@@ -596,7 +596,7 @@ app/views/shared/_calendar_month_picker.html.erb: 8
 app/views/shared/_calendar_view_toggle.html.erb: 1
 app/views/shared/_comment_line.html.erb: 20
 app/views/shared/_comment_menu.html.erb: 9
-app/views/shared/_comment_thread.html.erb: 18
+app/views/shared/_comment_thread.html.erb: 16
 app/views/shared/_confirm_delete.html.erb: 3
 app/views/shared/_contact_picker.html.erb: 2
 app/views/shared/_copy_icon_button.html.erb: 1
@@ -643,8 +643,8 @@ app/views/shared/_project_access_badge.html.erb: 4
 app/views/shared/_project_field.html.erb: 23
 app/views/shared/_project_icon.html.erb: 2
 app/views/shared/_readers.html.erb: 1
-app/views/shared/_recording_comments.html.erb: 9
-app/views/shared/_recording_management.html.erb: 17
+app/views/shared/_recording_comments.html.erb: 7
+app/views/shared/_recording_management.html.erb: 16
 app/views/shared/_recording_references.html.erb: 2
 app/views/shared/_rich_editor.html.erb: 16
 app/views/shared/_section_header.html.erb: 1

@@ -51,14 +51,25 @@ class ApiMeTest < ActionDispatch::IntegrationTest
     assert_equal User::BACKGROUND_TINTS["mousse"], me["teinte_couleur"]
   end
 
+  test "active_member follows the open membership in the current hub" do
+    get "/api/v1/me", headers: @auth
+    assert_equal true, JSON.parse(response.body).dig("me", "active_member")
+
+    @user.member.member_enrollments.update_all(left_on: 1.day.ago.to_date)
+    get "/api/v1/me", headers: @auth
+    assert_equal false, JSON.parse(response.body).dig("me", "active_member")
+  end
+
   test "espace_membre follows the v1 « Membre / Hub » switch: a way into the member portal" do
     get "/api/v1/me", headers: @auth
     assert_equal @user.member.portal_reachable?, JSON.parse(response.body).dig("me", "espace_membre")
     assert JSON.parse(response.body).dig("me", "espace_membre"), "users(:one) est membre de l'association"
+    assert_equal true, JSON.parse(response.body).dig("me", "asbl_member")
 
     @user.member.member_enrollments.destroy_all
     get "/api/v1/me", headers: @auth
     assert_equal false, JSON.parse(response.body).dig("me", "espace_membre")
+    assert_equal false, JSON.parse(response.body).dig("me", "asbl_member")
 
     @user.update_columns(member_id: nil)
     get "/api/v1/me", headers: @auth

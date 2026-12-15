@@ -1,29 +1,39 @@
-import { FormEvent, useEffect, useMemo, useRef, useState, type DragEvent } from "react";
+import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router";
 import { ApiError } from "../../api/client";
 import { tailleLisible } from "../../api/envoiDirect";
 import { useMe } from "../../api/me";
+import { TAILLE_MAX_FICHIER_PROJET } from "../../api/projectUpload";
 import {
   useBibliotheque,
   useCreerDocument,
   useCreerDossier,
   useCreerLien,
   useDeposerFichiersBibliotheque,
+  useDossiersOuRanger,
   useRechercheBibliotheque,
   type DossierBibliotheque,
   type ItemBibliotheque,
 } from "../../api/bibliotheque";
+import { Button } from "../../ui/Button";
 import { SearchInput, SegmentedControl } from "../../ui/Champs";
 import { Icon } from "../../ui/Icon";
+import { PageHeader } from "../../ui/PageHeader";
 import { Skeleton } from "../../ui/Retours";
 import { AccesDuDossier } from "./AccesDuDossier";
 import { ArbreBibliotheque } from "./ArbreBibliotheque";
 import { BandeauAnnonce, useAnnonceRecue } from "./annonceRecue";
+import { useFileDrop } from "./fileDrop";
 
-const bouton =
-  "inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-prune px-4 text-bouton font-bold text-white no-underline hover:bg-prune-fonce focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-prune disabled:opacity-60 md:min-h-10";
-const boutonSecondaire =
-  "inline-flex min-h-11 items-center justify-center gap-2 rounded-full border border-encre/20 bg-white px-4 text-bouton font-bold text-encre no-underline hover:bg-canevas focus-visible:outline-2 focus-visible:outline-prune md:min-h-10";
+const fileCount = (n: number) => (n === 1 ? "1 fichier" : `${n} fichiers`);
+const failureReason = (code: string) =>
+  code === "too_large"
+    ? `plus de ${tailleLisible(TAILLE_MAX_FICHIER_PROJET)}`
+    : code === "directory"
+      ? "un dossier ne s'envoie pas, dépose ses fichiers"
+      : code === "bibliotheque_forbidden"
+        ? "tu n'as pas accès à ce dossier"
+        : "envoi interrompu, réessaie";
 
 type Tri = "nom" | "recents" | "taille";
 const TRIS: { valeur: Tri; libelle: string }[] = [
@@ -38,7 +48,7 @@ export function Bibliotheque() {
 
   if (isLoading) {
     return (
-      <div className="m-8">
+      <div className="max-w-page">
         <Skeleton label="Chargement de la Bibliothèque" lignes={6} />
       </div>
     );
@@ -46,7 +56,7 @@ export function Bibliotheque() {
   if (error || !data) {
     const code = error instanceof ApiError ? error.code : "unknown";
     return (
-      <p className="m-8 text-encre">
+      <p className="m-0 text-encre">
         {code === "bibliotheque_forbidden"
           ? "La Bibliothèque est réservée aux membres actifs du collectif."
           : "Ce dossier est introuvable."}
@@ -75,6 +85,49 @@ function PageDossier({ data }: { data: DossierBibliotheque }) {
   const [terme, setTerme] = useState("");
   const [termeDiffere, setTermeDiffere] = useState("");
   const annonce = useAnnonceRecue();
+  const [progress, setProgress] = useState(0);
+  const [sending, setSending] = useState("");
+  const [sent, setSent] = useState("");
+  const [failure, setFailure] = useState<string | null>(null);
+
+  const hubId = me?.current_hub?.id ?? null;
+  const { data: arbre } = useDossiersOuRanger();
+  const folderName = (id: number) =>
+    id === data.id ? data.title : (data.items.find((i) => i.id === id)?.title ?? arbre?.find((d) => d.id === id)?.title ?? "ce dossier");
+
+  // Les fichiers arrivent par « Envoyer des fichiers » ou glissés depuis l'ordinateur :
+  // dans le dossier ouvert, ou dans celui dont on survole la tuile.
+  const sendFiles = (parentId: number, files: File[], directories: string[] = []) => {
+    if (hubId === null || (files.length === 0 && directories.length === 0)) return;
+    if (deposer.isPending) {
+      setFailure("Un envoi est déjà en cours. Attends qu'il se termine pour en déposer d'autres.");
+      return;
+    }
+    const refused = directories.map((nom) => ({ nom, code: "directory" }));
+    const report = (failures: { nom: string; code: string }[]) =>
+      setFailure(failures.length === 0 ? null : `Pas envoyé : ${failures.map((f) => `${f.nom} (${failureReason(f.code)})`).join(", ")}.`);
+    setSent("");
+    report(refused);
+    if (files.length === 0) return;
+    const name = folderName(parentId);
+    setProgress(0);
+    setSending(`Envoi de ${fileCount(files.length)} dans « ${name} »…`);
+    deposer.mutate(
+      { parentId, hubId, fichiers: files, progres: setProgress },
+      {
+        onSuccess: (r) => {
+          if (r.poses.length > 0) setSent(`${fileCount(r.poses.length)} ${r.poses.length === 1 ? "ajouté" : "ajoutés"} dans « ${name} ».`);
+          if (parentId === data.id) setNouveaux(new Set(r.poses.map((p) => p.id)));
+          report([...refused, ...r.echecs]);
+        },
+        onError: () => setFailure("Les fichiers n'ont pas pu être envoyés. Réessaie."),
+      },
+    );
+  };
+
+  const dropTarget = useFileDrop(data.writable && hubId !== null, (target, { files, directories }) => {
+    sendFiles(target.folderId ?? data.id, files, directories);
+  });
 
   useEffect(() => {
     const t = setTimeout(() => setTermeDiffere(terme), 250);
@@ -122,84 +175,80 @@ function PageDossier({ data }: { data: DossierBibliotheque }) {
     }
   };
 
-  const envoyerFichiers = (liste: FileList | File[] | null) => {
-    const tous = liste ? Array.from(liste) : [];
-    if (!tous.length || !me?.current_hub?.id) return;
-    setRefus(null);
-    deposer.mutate(
-      { parentId: data.id, hubId: me.current_hub.id, fichiers: tous },
-      {
-        onError: (err) => setRefus(err instanceof ApiError ? err.code : "Erreur"),
-        onSuccess: (r) => {
-          setNouveaux(new Set(r.poses.map((p) => p.id)));
-          if (r.echecs.length) setRefus(r.echecs.map((e) => `${e.nom} (${e.code})`).join(" · "));
-        },
-      },
-    );
-  };
-
   const ouvrir = (quoi: "dossier" | "document" | "lien") => {
     setMenuNouveau(false);
     setMenu(quoi);
   };
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-8 md:px-8">
-      <header className="mb-6 flex flex-wrap items-end justify-between gap-4">
-        <div className="min-w-0">
-          {data.root ? (
-            <p className="m-0 text-secondaire font-black uppercase tracking-widest text-vert-action-fort">Le collectif</p>
-          ) : (
-            <FilDAriane chemin={data.breadcrumb} />
-          )}
-          <h1 className="m-0 mt-1 text-h1 font-black text-encre">{data.title}</h1>
-          <p className="m-0 mt-1 text-texte-discret">{resume(data.items)}</p>
-        </div>
-        {data.writable && (
-          <div className="relative flex flex-wrap gap-2">
-            <button
-              type="button"
-              className={boutonSecondaire}
-              aria-expanded={menuNouveau}
-              aria-haspopup="menu"
-              onClick={() => setMenuNouveau((v) => !v)}
-            >
-              <Icon name="ajouter" size={17} />
-              Nouveau
-            </button>
-            {menuNouveau && (
-              <div role="menu" className="absolute left-0 top-12 z-20 w-60 rounded-2xl border border-encre/10 bg-white p-1.5 shadow-lg">
-                <ElementDeMenu onClick={() => ouvrir("dossier")} icone="dossier">Nouveau dossier</ElementDeMenu>
-                <ElementDeMenu onClick={() => ouvrir("document")} icone="notes">Nouveau document</ElementDeMenu>
-                <ElementDeMenu onClick={() => ouvrir("lien")} icone="lien">Lien Google Drive</ElementDeMenu>
-              </div>
-            )}
-            <button type="button" className={bouton} onClick={() => fichierRef.current?.click()} disabled={deposer.isPending}>
-              <Icon name="envoyer" size={17} />
-              {deposer.isPending ? "Envoi…" : "Envoyer des fichiers"}
-            </button>
-            <input
-              ref={fichierRef}
-              type="file"
-              className="sr-only"
-              multiple
-              aria-label="Fichiers à envoyer"
-              onChange={(e) => {
-                envoyerFichiers(e.target.files);
-                e.target.value = "";
-              }}
-            />
-          </div>
-        )}
-      </header>
+    <div className="max-w-page pb-10">
+      <div className="mb-sections">
+        <PageHeader
+          title={data.title}
+          // À la racine, le fil ne dirait que le titre de la page.
+          breadcrumb={data.root ? [] : data.breadcrumb.map((m, i) => ({ libelle: m.title, to: i === 0 ? "/bibliotheque" : `/bibliotheque/dossiers/${m.id}` }))}
+          meta={resume(data.items)}
+          actions={
+            data.writable && (
+              <>
+                <span className="relative">
+                  <Button aria-expanded={menuNouveau} aria-haspopup="menu" onClick={() => setMenuNouveau((v) => !v)}>
+                    Nouveau
+                  </Button>
+                  {menuNouveau && (
+                    <span role="menu" className="absolute right-0 top-11 z-20 block w-60 rounded-2xl border border-encre/10 bg-white p-1.5 shadow-lg">
+                      <ElementDeMenu onClick={() => ouvrir("dossier")} icone="dossier">Nouveau dossier</ElementDeMenu>
+                      <ElementDeMenu onClick={() => ouvrir("document")} icone="notes">Nouveau document</ElementDeMenu>
+                      <ElementDeMenu onClick={() => ouvrir("lien")} icone="lien">Lien Google Drive</ElementDeMenu>
+                    </span>
+                  )}
+                </span>
+                <Button variant="primary" onClick={() => fichierRef.current?.click()} disabled={deposer.isPending}>
+                  {deposer.isPending ? "Envoi…" : "Envoyer des fichiers"}
+                </Button>
+                <input
+                  ref={fichierRef}
+                  type="file"
+                  className="sr-only"
+                  multiple
+                  aria-label="Fichiers à envoyer"
+                  onChange={(e) => {
+                    sendFiles(data.id, Array.from(e.target.files ?? []));
+                    e.target.value = "";
+                  }}
+                />
+              </>
+            )
+          }
+        />
+      </div>
 
       <BandeauAnnonce texte={annonce} />
 
       <div className="flex flex-col gap-6 md:flex-row md:items-start">
-        <ArbreBibliotheque courantId={data.id} />
+        <ArbreBibliotheque courantId={data.id} cible={dropTarget?.folderId ?? null} />
 
         <section className="min-w-0 flex-1">
           {!data.root && <AccesDuDossier key={data.id} dossier={data} />}
+          <p role="status" className={deposer.isPending || sent ? "m-0 mb-4 text-sm font-semibold text-encre" : "sr-only"}>
+            {deposer.isPending ? sending : sent}
+          </p>
+          {deposer.isPending && <progress aria-label="Envoi des fichiers" max={1} value={progress} className="mb-4 block h-2 w-full max-w-sm" />}
+          {failure && (
+            <p role="alert" className="m-0 mb-4 text-sm font-bold text-alerte [overflow-wrap:anywhere]">
+              {failure}
+            </p>
+          )}
+          {dropTarget && (
+            <>
+              {dropTarget.folderId === null && (
+                <div aria-hidden="true" className="pointer-events-none fixed inset-2 z-30 rounded-2xl border-2 border-dashed border-prune md:left-[88px]" />
+              )}
+              <p aria-hidden="true" className="pointer-events-none fixed bottom-24 left-1/2 z-40 m-0 max-w-[90vw] -translate-x-1/2 truncate rounded-full bg-encre px-5 py-3 text-sm font-bold text-white shadow-lg">
+                Dépose pour envoyer dans « {folderName(dropTarget.folderId ?? data.id)} »
+              </p>
+            </>
+          )}
 
           {menu && (
             <form onSubmit={soumettre} className="mb-6 rounded-2xl border border-encre/10 bg-white p-4 shadow-sm">
@@ -217,12 +266,10 @@ function PageDossier({ data }: { data: DossierBibliotheque }) {
                 </label>
               )}
               <div className="flex gap-2">
-                <button type="submit" className={bouton}>
+                <Button type="submit" variant="primary">
                   Créer
-                </button>
-                <button type="button" className={boutonSecondaire} onClick={() => setMenu(null)}>
-                  Annuler
-                </button>
+                </Button>
+                <Button onClick={() => setMenu(null)}>Annuler</Button>
               </div>
             </form>
           )}
@@ -246,7 +293,7 @@ function PageDossier({ data }: { data: DossierBibliotheque }) {
           {enRecherche ? (
             <Resultats terme={termeDiffere.trim()} items={resultats} chargement={recherche.isLoading} />
           ) : data.items.length === 0 ? (
-            <ZoneDeDepot ecriture={data.writable} onChoisir={() => fichierRef.current?.click()} onDeposer={envoyerFichiers} onCreer={ouvrir} />
+            <ZoneDeDepot ecriture={data.writable} survol={dropTarget?.folderId === null} onChoisir={() => fichierRef.current?.click()} onCreer={ouvrir} />
           ) : (
             <>
               {dossiers.length > 0 && (
@@ -254,7 +301,11 @@ function PageDossier({ data }: { data: DossierBibliotheque }) {
                   <h2 className="m-0 mb-3 text-secondaire font-black uppercase tracking-widest text-texte-discret">Dossiers</h2>
                   <ul className="m-0 mb-8 grid list-none grid-cols-1 gap-3 p-0 sm:grid-cols-2 xl:grid-cols-3">
                     {dossiers.map((d) => (
-                      <li key={d.id}>
+                      <li
+                        key={d.id}
+                        data-drop-folder={d.id}
+                        className={dropTarget?.folderId === d.id ? "rounded-2xl outline-2 outline-offset-2 outline-prune" : undefined}
+                      >
                         <TuileDossier item={d} />
                       </li>
                     ))}
@@ -292,21 +343,6 @@ function ElementDeMenu({ onClick, icone, children }: { onClick: () => void; icon
       <Icon name={icone} size={17} />
       {children}
     </button>
-  );
-}
-
-function FilDAriane({ chemin }: { chemin: { id: number; title: string }[] }) {
-  return (
-    <nav aria-label="Chemin" className="flex flex-wrap items-center gap-1.5 text-sm font-bold text-texte-discret">
-      {chemin.slice(0, -1).map((m, i) => (
-        <span key={m.id} className="flex items-center gap-1.5">
-          {i > 0 && <Icon name="chevronDroite" size={13} />}
-          <Link to={i === 0 ? "/bibliotheque" : `/bibliotheque/dossiers/${m.id}`} className="text-texte-discret no-underline hover:text-encre hover:underline">
-            {m.title}
-          </Link>
-        </span>
-      ))}
-    </nav>
   );
 }
 
@@ -487,36 +523,23 @@ function Resultats({ terme, items, chargement }: { terme: string; items: ItemBib
   );
 }
 
-// Un dossier vide : une grande zone où glisser des fichiers depuis l'ordinateur.
+// Un dossier vide : une grande zone où glisser des fichiers depuis l'ordinateur
+// (le dépôt lui-même est pris par toute la fenêtre, `useFileDrop`).
 function ZoneDeDepot({
   ecriture,
+  survol,
   onChoisir,
-  onDeposer,
   onCreer,
 }: {
   ecriture: boolean;
+  survol: boolean;
   onChoisir: () => void;
-  onDeposer: (f: File[]) => void;
   onCreer: (quoi: "document" | "lien") => void;
 }) {
-  const [survol, setSurvol] = useState(false);
   if (!ecriture)
     return <p className="rounded-2xl border border-dashed border-encre/20 bg-fond-vide p-8 text-center text-texte-discret">Ce dossier est vide.</p>;
-  const avecFichiers = (e: DragEvent) => Array.from(e.dataTransfer.types).includes("Files");
   return (
     <div
-      onDragOver={(e) => {
-        if (!avecFichiers(e)) return;
-        e.preventDefault();
-        setSurvol(true);
-      }}
-      onDragLeave={() => setSurvol(false)}
-      onDrop={(e) => {
-        if (!avecFichiers(e)) return;
-        e.preventDefault();
-        setSurvol(false);
-        onDeposer(Array.from(e.dataTransfer.files));
-      }}
       className={`flex min-h-80 flex-col items-center justify-center rounded-3xl border-2 border-dashed p-8 text-center ${survol ? "border-prune bg-tuile-lavande" : "border-encre/15 bg-fond-vide"}`}
     >
       <span className="text-prune">

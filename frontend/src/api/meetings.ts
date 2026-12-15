@@ -302,7 +302,6 @@ export type MeetingPage = {
   last_time: LastTime | null;
   transcript: TranscriptState | null;
   comments: MeetingComment[];
-  comments_closed: boolean;
   can_comment: boolean;
   thread_separators: { label: string; at: string }[];
   boosts: { id: number; content: string; author: string | null; mine: boolean }[];
@@ -329,7 +328,6 @@ export type MeetingComment = CommentMenuData & { author: string | null; created_
 export type ThreadData = {
   id: number;
   comments: MeetingComment[];
-  comments_closed: boolean;
   can_comment: boolean;
   thread_separators?: { label: string; at: string }[];
   boosts: { id: number; content: string; author: string | null; mine: boolean }[];

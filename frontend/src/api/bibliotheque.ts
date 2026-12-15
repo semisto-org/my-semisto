@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import type { FilDuRecording } from "./recordingThread";
 import { api, ApiError } from "./client";
 import { envoyerFichier } from "./envoiDirect";
 
@@ -29,21 +30,11 @@ export type ItemBibliotheque = {
   } | null;
 };
 
-export type CommentaireBibliotheque = {
-  id: number;
-  auteur: { name: string } | null;
-  body_html: string | null;
-  created_at: string;
-};
-
-export type DetailCommun = {
+export type DetailCommun = FilDuRecording & {
   id: number;
   title: string;
   writable: boolean;
   parent_id: number;
-  comments_closed: boolean;
-  commentaires?: CommentaireBibliotheque[];
-  commentaires_clos?: boolean;
 };
 
 export type DetailDocument = DetailCommun & {
@@ -142,32 +133,40 @@ export function useImporterDansBibliotheque() {
   });
 }
 
+// Le serveur prend 50 fichiers par appel : au-delà, on pose par lots.
+const LOT = 50;
+
 export function useDeposerFichiersBibliotheque() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async ({ parentId, hubId, fichiers }: { parentId: number; hubId: number; fichiers: File[] }) => {
+    mutationFn: async ({ parentId, hubId, fichiers, progres }: { parentId: number; hubId: number; fichiers: File[]; progres?: (fraction: number) => void }) => {
       const envoyes: { signedId: string; nom: string }[] = [];
       const echecs: { nom: string; code: string }[] = [];
-      for (const f of fichiers) {
+      for (const [i, f] of fichiers.entries()) {
         try {
           envoyes.push({
-            signedId: await envoyerFichier(f, { hubId, usage: "project_upload" }),
+            signedId: await envoyerFichier(f, { hubId, usage: "project_upload", progres: (x) => progres?.((i + x) / fichiers.length) }),
             nom: f.name,
           });
         } catch (e) {
           echecs.push({ nom: f.name, code: e instanceof ApiError ? e.code : "upload_failed" });
         }
       }
-      if (envoyes.length === 0) return { poses: [] as ItemBibliotheque[], echecs };
-      const r = await api<{ uploads: ItemBibliotheque[]; failures: { signed_id: string; code: string }[] }>(
-        "/my/bibliotheque/uploads",
-        { method: "POST", body: { parent_id: parentId, signed_ids: envoyes.map((e) => e.signedId) } },
-      );
-      const nomDe = (id: string) => envoyes.find((x) => x.signedId === id)?.nom ?? "Un fichier";
-      return {
-        poses: r.uploads,
-        echecs: [ ...echecs, ...r.failures.map((f) => ({ nom: nomDe(f.signed_id), code: f.code })) ],
-      };
+      const poses: ItemBibliotheque[] = [];
+      for (let i = 0; i < envoyes.length; i += LOT) {
+        const lot = envoyes.slice(i, i + LOT);
+        try {
+          const r = await api<{ uploads: ItemBibliotheque[]; failures: { signed_id: string; code: string }[] }>(
+            "/my/bibliotheque/uploads",
+            { method: "POST", hubId, body: { parent_id: parentId, signed_ids: lot.map((e) => e.signedId) } },
+          );
+          poses.push(...r.uploads);
+          echecs.push(...r.failures.map((f) => ({ nom: lot.find((x) => x.signedId === f.signed_id)?.nom ?? "Un fichier", code: f.code })));
+        } catch (e) {
+          echecs.push(...lot.map((x) => ({ nom: x.nom, code: e instanceof ApiError ? e.code : "upload_failed" })));
+        }
+      }
+      return { poses, echecs };
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: [ "bibliotheque" ] }),
   });

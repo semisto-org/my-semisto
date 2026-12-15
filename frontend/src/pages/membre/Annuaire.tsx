@@ -3,13 +3,12 @@ import { Link, Outlet, useMatch, useNavigate } from "react-router";
 import { ApiError } from "../../api/client";
 import { useAnnuaire, type CarteMembre } from "../../api/directory";
 import { Echec, echecInitial } from "../../ui/Echec";
-import { Breadcrumb } from "../../ui/Navigation";
+import { PageHeader } from "../../ui/PageHeader";
 import { useFocusALArrivee } from "../projet/annonceDArrivee";
 import { CarteAnnuaire, Epingle } from "./CarteAnnuaire";
 import { BoutonCompetence, Etincelle, Trait } from "./FicheMembre";
 import { InvitationAnnuaire } from "./InvitationAnnuaire";
 import "../../styles/annuaire.css";
-import alisma from "../../../../app/assets/images/my_semisto/alisma.webp";
 
 // L'annuaire de l'Espace Membre v2, d'après l'écran My Semisto
 // (my_semisto/directory/show.html.erb et my_semisto_directory_controller.js) :
@@ -24,6 +23,8 @@ export type ContexteAnnuaire = {
 };
 
 const recherche = (m: CarteMembre) => [m.nom, m.ville, m.bio, m.competences.join(" ")].join(" ").toLowerCase();
+
+const FIL = [{ libelle: "Accueil", to: "/" }, { libelle: "Annuaire" }];
 
 export function Annuaire() {
   const annuaire = useAnnuaire();
@@ -93,11 +94,8 @@ export function Annuaire() {
   if (!d)
     return (
       <div data-testid="annuaire">
-        <div className="flex max-w-2xl flex-col gap-4 pb-10">
-          <Breadcrumb items={[{ libelle: "Accueil", to: "/" }, { libelle: "Annuaire" }]} />
-          <h1 ref={titre} tabIndex={-1} className="m-0 text-[clamp(2rem,6vw,2.9rem)] font-black leading-tight text-encre focus:outline-none">
-            Annuaire
-          </h1>
+        <div className="flex max-w-page flex-col gap-sections pb-10">
+          <PageHeader title="Annuaire" titleRef={titre} breadcrumb={FIL} />
           {refus?.status === 404 ? (
             <p className="m-0 rounded-2xl border border-encre/10 bg-white p-5 text-encre-douce">
               Ton compte n'a pas de fiche membre : l'Espace Membre n'a rien à te montrer.
@@ -126,22 +124,21 @@ export function Annuaire() {
 
   return (
     <div data-testid="annuaire">
-      <div className="pb-10">
-        <Breadcrumb items={[{ libelle: "Accueil", to: "/" }, { libelle: "Annuaire" }]} />
-        <section className="mp-hero" data-testid="dir-entete">
-          <div className="mp-hero__text">
-            <p className="mh-eyebrow">
+      <div className="max-w-page pb-10">
+        <PageHeader
+          testId="dir-entete"
+          title="Notre annuaire de la forêt comestible"
+          titleRef={titre}
+          breadcrumb={FIL}
+          lead="Qui plante près de chez toi ? Qui sait greffer ? Mettons-nous en lien pour créer un réseau de compétences."
+          meta={
+            <>
               <span data-testid="dir-stat-members">{d.stats.membres <= 1 ? `${d.stats.membres} membre` : `${d.stats.membres} membres`}</span>
               <span aria-hidden="true"> · </span>
               <span data-testid="dir-stat-cities">{d.stats.communes <= 1 ? `${d.stats.communes} commune` : `${d.stats.communes} communes`}</span>
-            </p>
-            <h1 ref={titre} tabIndex={-1} className="mp-hero__title focus:outline-none">
-              Notre annuaire de la forêt comestible
-            </h1>
-            <p className="mp-hero__lead">Qui plante près de chez toi ? Qui sait greffer ? Mettons-nous en lien pour créer un réseau de compétences.</p>
-          </div>
-          <img src={alisma} alt="" className="mp-hero__pic" width={210} height={262} />
-        </section>
+            </>
+          }
+        />
 
         <InvitationAnnuaire ouverte={d.invitation_annuaire} />
 

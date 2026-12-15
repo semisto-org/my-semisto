@@ -41,7 +41,7 @@ class ApiImpersonationsTest < ActionDispatch::IntegrationTest
       demarrer
     end
     assert_response :created
-    assert_equal "/", corps["redirect"]
+    assert_equal "/app", corps["redirect"]
     assert_equal I18n.t("network.impersonation.started", name: @cible.display_name), corps["message"]
     assert_equal corps["message"], flash[:notice]
     imp = ImpersonationSession.order(:id).last

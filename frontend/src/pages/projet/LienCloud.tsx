@@ -19,8 +19,8 @@ import { ADRESSE_MANQUANTE, ChampsDuLien, notesDe, refusLien, type ValeursLien }
 // (cloud_links/show, ISC-152) : le titre, l'auteur et la date, « Ouvrir le
 // lien » (le fichier vit dans le service externe), le service, l'adresse, les
 // notes, « Modifier ce lien » (#817), les abonnés et le fil. Une
-// adresse qui n'est pas web s'écrit sans lien. Clore les commentaires viennent du fil ; déplacer, copier
-// et l'historique, de `GestesDeLElement`.
+// adresse qui n'est pas web s'écrit sans lien. Déplacer, copier
+// et l'historique viennent de `GestesDeLElement`.
 
 export function LienCloud() {
   const { id, linkId } = useParams();

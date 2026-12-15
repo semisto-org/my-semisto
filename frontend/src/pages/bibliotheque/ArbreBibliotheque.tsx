@@ -6,7 +6,9 @@ import { Icon } from "../../ui/Icon";
 // L'arbre des dossiers, à gauche (comme les Documents de Claudy) : on déplie
 // dossier par dossier, le dossier ouvert est surligné, et le chemin qui y mène
 // est déplié d'office. Le nombre à droite compte ses fichiers, documents et liens.
-export function ArbreBibliotheque({ courantId }: { courantId: number }) {
+// Chaque dossier reçoit aussi des fichiers glissés depuis l'ordinateur (`data-drop-folder`) ;
+// `cible` est celui qu'on survole.
+export function ArbreBibliotheque({ courantId, cible = null }: { courantId: number; cible?: number | null }) {
   const { data: dossiers } = useDossiersOuRanger();
   const racine = dossiers?.find((d) => d.root);
   const parParent = useMemo(() => {
@@ -49,7 +51,11 @@ export function ArbreBibliotheque({ courantId }: { courantId: number }) {
       const actif = d.id === courantId;
       return (
         <li key={d.id}>
-          <div className="flex items-center" style={{ paddingLeft: profondeur * 14 }}>
+          <div
+            data-drop-folder={d.id}
+            className={`flex items-center rounded-lg ${cible === d.id ? "outline-2 outline-prune" : ""}`}
+            style={{ paddingLeft: profondeur * 14 }}
+          >
             {enfants.length > 0 ? (
               <button
                 type="button"
@@ -90,8 +96,9 @@ export function ArbreBibliotheque({ courantId }: { courantId: number }) {
     <nav aria-label="Dossiers de la Bibliothèque" className="w-full shrink-0 self-start rounded-2xl border border-encre/10 bg-white p-3 md:w-72">
       <Link
         to="/bibliotheque"
+        data-drop-folder={racine.id}
         aria-current={racineActive ? "page" : undefined}
-        className={`flex min-h-9 items-center gap-2 rounded-lg px-2 text-sm text-encre no-underline hover:bg-canevas focus-visible:outline-2 focus-visible:outline-prune ${racineActive ? "bg-tuile-ble font-black hover:bg-tuile-ble" : "font-bold"}`}
+        className={`flex min-h-9 items-center gap-2 rounded-lg px-2 text-sm text-encre no-underline hover:bg-canevas focus-visible:outline-2 focus-visible:outline-prune ${racineActive ? "bg-tuile-ble font-black hover:bg-tuile-ble" : "font-bold"} ${cible === racine.id ? "outline-2 outline-prune" : ""}`}
       >
         <Icon name="bibliotheque" size={17} />
         Toute la Bibliothèque

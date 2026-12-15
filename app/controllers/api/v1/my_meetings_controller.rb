@@ -54,20 +54,6 @@ module Api
         render json: { meeting: MeetingPageResource.call(recording.reload, viewer: Current.user) }
       end
 
-      # Clore et rouvrir les commentaires (v1 `recordings#close_comments`). La
-      # garde d'écriture est celle du modèle (`ProjectWriteGuarded`, 403).
-      def close_comments
-        recording = reunion
-        recording.close_comments!(by: Current.user) unless recording.comments_closed?
-        render json: { meeting: MeetingPageResource.call(recording.reload, viewer: Current.user) }
-      end
-
-      def reopen_comments
-        recording = reunion
-        recording.reopen_comments!(by: Current.user) if recording.comments_closed?
-        render json: { meeting: MeetingPageResource.call(recording.reload, viewer: Current.user) }
-      end
-
       private
 
       def cibles_du_deplacement(recording)

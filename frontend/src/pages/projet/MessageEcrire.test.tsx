@@ -63,7 +63,6 @@ const MESSAGE: MessageDuProjet = {
     note_vocale: null,
   },
   commentaires: [],
-  commentaires_clos: false,
   boosts: [],
   abonnes: [],
   abonne: true,

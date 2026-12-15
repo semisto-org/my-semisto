@@ -76,8 +76,8 @@
 # du Playbook redirige tant que le texte tient dans l'éditeur de l'app (`EditeurRiche.relisible_avec_pieces?`).
 # Les personnes (liste et étape « dans quels projets ? » après une invitation) redirigent aussi, de même que les
 # catégories financières du hub (un écran de hub aux seuls gestes de la v1, sans le grant `administratio`), la fusion de
-# personnes du hub (écran distinct de celui du réseau), le sélecteur de hub `/hubs` (sauf pour une personne sans aucun hub, que l'app ne sait pas lire, `?ancienne=1` et la prise d'identité), les réglages d'un outil Chat ou Calendrier
-# et un outil Participants vide hors formation (il ouvre l'accueil du projet). Un outil Participants qui porte des données et la fiche d'une de ses inscriptions ouvrent `/app/projets/:projet/participants/:liste` (et `.../inscriptions/:id`) ; restent en v1 `?ancienne=1`, la prise d'identité, le cadre Turbo, un gabarit, le Builder et un outil éteint.
+# personnes du hub (écran distinct de celui du réseau), le sélecteur de hub `/hubs` (sauf pour une personne sans aucun hub, que l'app ne sait pas lire, et `?ancienne=1`), les réglages d'un outil Chat ou Calendrier
+# et un outil Participants vide hors formation (il ouvre l'accueil du projet). Un outil Participants qui porte des données et la fiche d'une de ses inscriptions ouvrent `/app/projets/:projet/participants/:liste` (et `.../inscriptions/:id`) ; restent en v1 `?ancienne=1`, le cadre Turbo, un gabarit, le Builder et un outil éteint.
 # Projets et leurs outils (lots 1 à 5) : la page d'un lien cloud, d'un message, d'un document, d'un
 # fichier, d'une colonne, d'une carte, d'une rétrospective et d'un transfert d'e-mail, les composeurs
 # de message, de document, de lien cloud et de rétrospective, la colline (réglages, historique) et le
@@ -91,19 +91,19 @@
 # `project_upload`, jusqu'à 5 Go. `documents#edit` et `messages#edit` restent servis pour une note vocale
 # ou une pièce non-fichier. « Nouveau projet » (sauf depuis une
 # lentille : `return_to`, `training_type_id`) et l'annuaire des projets (la vue « Tous les projets » de l'écran, groupée par
-# dossier puis par type) redirigent aussi. La page d'un projet `projects#show` redirige vers son accueil React (barre permanente, étoile, Chat, ajout d'outil, gestes) sauf gabarit, session Academy,
-# prise d'identité et `?ancienne=1`. L'accueil `projects#index` (la racine `/`) redirige aussi, sauf prise d'identité et `?ancienne=1` (la page v1, que mesurent les sondes des lentilles et les bancs de la barre permanente). Restent servis : les composeurs d'événement dans la modale Turbo du calendrier
+# dossier puis par type) redirigent aussi. La page d'un projet `projects#show` redirige vers son accueil React (barre permanente, étoile, Chat, ajout d'outil, gestes) sauf gabarit, session Academy
+# et `?ancienne=1`. L'accueil `projects#index` (la racine `/`) redirige aussi, sauf `?ancienne=1` (la page v1, que mesurent les sondes des lentilles et les bancs de la barre permanente). Restent servis : les composeurs d'événement dans la modale Turbo du calendrier
 # v1 (`?ancienne=1`) et les fragments Turbo. La page pleine `schedule_entries#new` et `#edit` redirige
 # elle aussi, sauf pour un calendrier qui n'est pas une cible du composeur (projet archivé ou gabarit),
-# un événement que l'API ne lit pas, la prise d'identité, `?ancienne=1` et un cadre Turbo. La racine Messages (tri, filtre,
+# un événement que l'API ne lit pas, `?ancienne=1` et un cadre Turbo. La racine Messages (tri, filtre,
 # catégorie), l'écran « Modifier les catégories… » (racines d'outil, 1/3), la racine Tâches (filtre, racines d'outil, 2/3) et la racine Docs et ses dossiers (tri, type, extension, racines d'outil, 3/3) redirigent aussi ; `?ancienne=1` les garde servies. Les racines du tableau de cartes, de la
 # boîte de transferts et des rétrospectives, la page d'une liste et d'une tâche, les composeurs de colonne, de carte et de colline, le
 # reporting d'un projet, ses réglages (sauf une description que l'éditeur ne garde pas), et « Modifier mes heures » redirigent aussi (lot 6) ;
-# `?ancienne=1` garde ces pages v1 servies (sondes des lentilles et bancs), comme la prise d'identité et le cadre Turbo d'une modale.
+# `?ancienne=1` garde ces pages v1 servies (sondes des lentilles et bancs), comme le cadre Turbo d'une modale.
 # Écrans transverses du hub : « Tout » (le lanceur et ses quatre écrans, Messages, Fichiers, Tâches et Commentaires, avec le filtre par personne), les Rapports
 # (accueil, à venir, en retard, non assignées, débit borné à 7, 30 ou 90 jours, heures), Mon activité, Mes signets et
 # Mes heures (préréglage ou plage libre) redirigent via `redirige_ecran_du_hub_vers_react`, qui garde la page v1 servie sur
-# `?ancienne=1` et en prise d'identité (les bancs v1 la lisent là).
+# `?ancienne=1` (les bancs v1 la lisent là).
 # Mes tâches (`my_tasks#index`, avec ses « Terminées ») et « Ce que j'ai confié » (`my_tasks#assigned`) redirigent vers
 # `/app/taches` : pastilles des assignés, « Voir le message » d'un rappel gardé de côté, réouverture d'un rappel terminé,
 # table et colonne d'une carte, groupement projet puis liste avec la pastille du pôle, périmètre, total, comptes et date
@@ -112,11 +112,11 @@
 # Mes heures, les tiroirs et la popup de la barre permanente, et tous les gestes.
 # La recherche (`search#index`) redirige vers `/app/recherche` avec tous ses filtres (outil, tri, période, personne, chats,
 # archivés, projets, projet courant), ses sections (projets, contenus, conversations, contacts) et le hub de la session ; son panneau
-# de saut (`mode=jump`, le ⌘J) reste servi, comme `?ancienne=1`, la prise d'identité et un cadre Turbo.
+# de saut (`mode=jump`, le ⌘J) reste servi, comme `?ancienne=1` et un cadre Turbo.
 # Le calendrier du hub (`/calendar`, le calendrier d'un projet `/schedules/:id`, `/my/events`, et le composer en page pleine
 # `/calendar/new`) redirige vers l'Agenda React, qui porte la couche des tâches datées, le filtre par personne, le filtre texte,
 # les projets et les favoris, « À venir », l'abonnement iCal, « + Ajouter » sur chaque jour, la phrase de saison et les
-# événements en cours ; `?ancienne=1` et la prise d'identité gardent la page v1 (les bancs qui la lisent), comme la modale Turbo
+# événements en cours ; `?ancienne=1` garde la page v1 (les bancs qui la lisent), comme la modale Turbo
 # du composer, le flux iCal et la création.
 #
 # Hors table : ces actions GET redirigent vers `/app` sans passer par `ENTREES`, soit par `LienV2` ou
@@ -339,7 +339,7 @@ module RedirectionReact
     # (`target_project_id` est celui que la garde a retrouvé dans les cibles de la personne, jamais celui de la
     # requête) et le hub courant. `retour` est le calendrier de CE projet, posé par la garde (jamais celui de la
     # requête) : « Annuler » y revient, comme sur la page v1. « Modifier » : le composer de l'événement. La modale Turbo du calendrier v1
-    # (`/calendar` reste servi), la prise d'identité et `?ancienne=1` (où l'écran React renvoie pour un texte
+    # (`/calendar` reste servi) et `?ancienne=1` (où l'écran React renvoie pour un texte
     # d'hébergement ou de repas qui porte une pièce jointe) gardent la page v1.
     "schedule_entries#new" => ->(p, _id) { avec("#{EVENEMENTS}/new", p, "hub", "date", "target_project_id", "retour") },
     "schedule_entries#edit" => ->(_p, id) { "#{EVENEMENTS}/#{id}/edit" },
@@ -355,7 +355,7 @@ module RedirectionReact
     "schedules#show" => ->(p, _id) { avec(AGENDA, p, "vue", "date", "projets") },
 
     # --- La page d'un projet -----------------------------------------------------------
-    # L'accueil React du projet (jamais un gabarit ni une session Academy, jamais en prise d'identité :
+    # L'accueil React du projet (jamais un gabarit ni une session Academy :
     # voir `ProjectsController#projet_a_son_accueil_react?`).
     "projects#show" => ->(_p, id) { "#{PROJETS}/#{id}" },
     # L'accueil des projets (`/projects`) : l'écran React porte les mêmes blocs (QG, « À lire », projets mis en avant,
@@ -407,7 +407,7 @@ module RedirectionReact
 
     # --- Projets et leurs outils (lot 6 : pages d'outil) ---------------------------------
     # Même règle que les lots précédents (`projet` est celui du recording retrouvé dans le hub), plus les exceptions
-    # de la page d'un projet : prise d'identité, `?ancienne=1` et cadre Turbo (voir `redirige_outil_vers_react`).
+    # de la page d'un projet : `?ancienne=1` et cadre Turbo (voir `redirige_outil_vers_react`).
     # La page d'une liste et celle d'une tâche ; le tableau de cartes (`filter`, le filtre de la v1, s'emporte) ; la
     # boîte de transferts et la liste des rétros (`board` : le tableau de rétros que la garde a retrouvé). Les
     # composeurs de la modale v1 : « Ajouter une colonne » est le bouton du tableau (`id` est celui du tableau),
@@ -472,7 +472,7 @@ module RedirectionReact
     # « Réglages de l'outil » d'un projet (nom, cases propres au type, retrait) : `projet` est celui que la garde a
     # retrouvé dans le hub, `id` l'outil. Les onglets, le Chat et le Calendrier ; `?ancienne=1` garde la page v1.
     "tools#edit" => ->(p, id) { "#{PROJETS}/#{p["projet"].to_i}/reglages/outils/#{id}" },
-    # Le sélecteur de hub : l'écran « Mes hubs » de l'app. Une personne sans hub, `?ancienne=1` et la prise d'identité
+    # Le sélecteur de hub : l'écran « Mes hubs » de l'app. Une personne sans hub et `?ancienne=1`
     # gardent la page v1 (`HubsController#index`).
     "hubs#index" => ->(_p, _id) { "/app/hubs" },
     # Les catégories financières du hub (admin du hub, sans la lentille `administratio`) et la fusion de personnes du hub
@@ -509,7 +509,7 @@ module RedirectionReact
     # Tout (le lanceur, Messages, Fichiers, Tâches et Commentaires), les Rapports, Mon activité, les Signets et Mes heures. La
     # garde (hub courant) passe avant ; aucun id ne voyage, et ce que la requête porte est BORNÉ par le contrôleur : la personne
     # d'un filtre est un membre du hub (`person_id`), les dates sont des dates, le preset, la période et le type sont ceux que
-    # l'écran offre. `?ancienne=1` et la prise d'identité gardent la page v1 (voir `redirige_ecran_du_hub_vers_react`) ; les
+    # l'écran offre. `?ancienne=1` garde la page v1 (voir `redirige_ecran_du_hub_vers_react`) ; les
     # exports (CSV), les panneaux de la barre (`tray`, `popup`), les gestes (POST, PATCH, DELETE) et le calendrier ne sont jamais
     # redirigés par ces entrées.
     "everything#index" => ->(_p, _id) { TOUT },

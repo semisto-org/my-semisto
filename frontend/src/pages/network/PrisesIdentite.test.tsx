@@ -67,7 +67,7 @@ type Appel = { url: string; method: string; body: unknown };
 function stub({
   me = moi(),
   liste = (q: string) => ({ status: 200, json: { impersonations: q ? { ...VIDE, query: q, results: [CAMILLE] } : VIDE } as unknown }),
-  ecrire = { status: 201, json: { redirect: "/", message: "Tu agis maintenant en tant que Camille." } as unknown },
+  ecrire = { status: 201, json: { redirect: "/app", message: "Tu agis maintenant en tant que Camille." } as unknown },
 }: {
   me?: unknown;
   liste?: (q: string) => { status: number; json: unknown };
@@ -139,7 +139,7 @@ describe("Prendre l'identité d'un utilisateur", () => {
     await waitFor(() => expect(screen.getByTestId("prises-identite-annonce").textContent).toBe("1 personne trouvée."));
 
     fireEvent.click(within(ligne).getByRole("button", { name: "Entrer en tant que Camille, dans Semisto Wallonie" }));
-    await waitFor(() => expect(assign).toHaveBeenCalledWith("/"));
+    await waitFor(() => expect(assign).toHaveBeenCalledWith("/app"));
     expect(appels).toEqual([{ url: expect.stringMatching(/\/network\/impersonations$/), method: "POST", body: { user_id: 3, hub_id: 1 } }]);
   });
 

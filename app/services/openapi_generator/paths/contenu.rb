@@ -57,12 +57,6 @@ class OpenapiGenerator
 
       def spine_paths
         {
-          "/recordings/{id}/close_comments" => {
-            "post" => op("Close the comment thread of a recording (still readable, no new comments)", path("id"))
-          },
-          "/recordings/{id}/reopen_comments" => {
-            "post" => op("Reopen a closed comment thread", path("id"))
-          },
           "/recordings/{id}/subscribers" => {
             "post" => op("Subscribe SOMEONE ELSE to a recording (must be able to see it; 403 not_a_viewer otherwise)",
                          path("id"), query("user_id", "integer", nil, required: true))

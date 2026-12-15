@@ -168,7 +168,7 @@ class CalendarController < ApplicationController
       redirect_to(calendar_path(ancienne: params[:ancienne].presence), alert: t("flash.calendar.no_project")) and return
     end
     # La page pleine redirige vers le composer React (le jour visé, le hub courant) ; la modale Turbo du
-    # calendrier v1 (`?ancienne=1`) reste servie, comme la prise d'identité.
+    # calendrier v1 (`?ancienne=1`) reste servie.
     return if !turbo_frame_request? && redirige_ecran_du_hub_vers_react(hub: current_hub.id, date: date_iso(params[:date]))
     @entry = ScheduleEntry.new(starts_at: start_for(params[:date]))
     # Participants sélectionnables : les membres de tous les projets accessibles du
@@ -256,9 +256,9 @@ class CalendarController < ApplicationController
   # la page v1 (jamais la valeur brute de la requête) : le mois, « ce qui me concerne », la personne du hub, les
   # projets que la personne lit (un id d'un autre hub tombe), les pôles du hub (leur clé React), la recherche
   # (100 signes), « Événements / Tâches » ; les clés de la requête qu'on n'emporte pas sont retirées (nil).
-  # La prise d'identité et `?ancienne=1` gardent la page v1 (`redirige_ecran_du_hub_vers_react`).
+  # `?ancienne=1` garde la page v1 (`redirige_ecran_du_hub_vers_react`).
   def redirige_calendrier_vers_react
-    return false if params[:ancienne].present? || impersonating?
+    return false if params[:ancienne].present?
 
     @projects = readable_projects
     ids = Array(params[:project_ids]).map { |i| i.to_s =~ /\A\d+\z/ ? i.to_i : nil }.compact & @projects.map(&:id)

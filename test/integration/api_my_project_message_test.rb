@@ -89,7 +89,6 @@ class ApiMyProjectMessageTest < ActionDispatch::IntegrationTest
     assert_equal [ false ], corps["boosts"].map { _1["mine"] } # le boost d'un autre ne se retire pas
     assert_includes corps["abonnes"].map { _1["id"] }, @autre.id
     assert_not corps["abonne"]
-    assert_not corps["commentaires_clos"]
   end
 
   test "le projet se résout dans son hub, sans X-Hub-Id" do
@@ -134,13 +133,6 @@ class ApiMyProjectMessageTest < ActionDispatch::IntegrationTest
     # Lire n'écrit pas sur le projet : l'ouverture marque lu, comme en v1.
     post "/api/v1/recordings/#{m.id}/read", headers: entetes
     assert_response :no_content
-  end
-
-  test "commentaires clos : signalés" do
-    p = projet("Verger")
-    m = poster(p, "Clos")
-    Current.set(user: @autre, hub: @hub) { m.close_comments!(by: @autre) }
-    assert lire(p, m)["commentaires_clos"]
   end
 
   test "un second tableau : `premier` le dit, pour revenir au bon onglet" do

@@ -30,7 +30,6 @@ const DONNEES: MessageDuProjet = {
     { id: 201, auteur: JULIE, created_at: "2026-11-21T08:30:00Z", body_html: "<p>J'apporte les <strong>bêches</strong>.</p>", nature: "internal", note_vocale: null },
     { id: 202, auteur: JULIE, created_at: "2026-11-21T08:40:00Z", body_html: null, nature: "internal", note_vocale: { url: "/rails/active_storage/blobs/note.webm", type: "audio/webm", taille: 2048 } },
   ],
-  commentaires_clos: false,
   boosts: [{ id: 5, content: "👏", auteur: JULIE }],
   abonnes: [JULIE],
   abonne: false,
@@ -217,13 +216,6 @@ describe("Page d'un message", () => {
     expect(screen.getByText("bêches")).toBeInTheDocument();
   });
 
-  it("commentaires clos : le fil se lit, le composeur est remplacé", async () => {
-    stub({ ...structuredClone(DONNEES), commentaires_clos: true });
-    renderPage("/projets/7/messages/101");
-    expect(await screen.findByText("Les commentaires sont clos.")).toBeInTheDocument();
-    expect(screen.queryByLabelText("Ajouter un commentaire")).toBeNull();
-  });
-
   it("second tableau : le retour mène à son onglet", async () => {
     stub({ ...structuredClone(DONNEES), tableau: { id: 73, title: "Annonces", premier: false } });
     renderPage("/projets/7/messages/101");
@@ -246,15 +238,6 @@ describe("Page d'un message", () => {
     await waitFor(() => expect(statut()).toHaveTextContent("Tu lis ce projet sans pouvoir y écrire."));
     await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("heading", { level: 2, name: "Commentaires" })));
     expect(screen.queryByLabelText("Ajouter un commentaire")).toBeNull();
-  });
-
-  it("fil clos pendant la saisie : focus sur « Les commentaires sont clos. »", async () => {
-    stub(DONNEES, { refusEcriture: { status: 422, code: "invalid" }, apresRefus: (e) => { e.commentaires_clos = true; } });
-    renderPage("/projets/7/messages/101");
-    poser(await screen.findByLabelText("Ajouter un commentaire"), "<p>Bonjour</p>");
-    fireEvent.click(screen.getByRole("button", { name: "Commenter" }));
-    await waitFor(() => expect(document.activeElement).toHaveTextContent("Les commentaires sont clos."));
-    await waitFor(() => expect(statut()).toHaveTextContent("Les commentaires sont clos."));
   });
 
   it("Suivre refusé, projet passé en lecture seule : annoncé, focus sur la phrase des abonnés", async () => {

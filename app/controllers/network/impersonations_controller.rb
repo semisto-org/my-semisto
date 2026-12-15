@@ -47,6 +47,6 @@ class Network::ImpersonationsController < InterfaceController
     rescue Authentication::ImpersonationEmpilee
       redirect_to root_path, alert: t("network.impersonation.already_impersonating") and return
     end
-    redirect_to root_path, notice: t("network.impersonation.started", name: imp.target_user.display_name)
+    redirect_to "/app", notice: t("network.impersonation.started", name: imp.target_user.display_name)
   end
 end

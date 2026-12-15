@@ -38,6 +38,12 @@ module Api
             # Comme l'interrupteur « Membre / Hub » de la v1 (`Cadre::Navigation#interrupteur?`) :
             # l'entrée « Espace membre » n'apparaît qu'à qui a une porte sur le portail.
             espace_membre: user.member&.portal_reachable? == true,
+            # Les entrées « Annuaire » et « Marketplace » du menu : réservées aux membres de l'association,
+            # comme leurs API (403 `not_a_member` sinon).
+            asbl_member: user.member&.asbl_member? == true,
+            # Membre actif du hub courant : le menu ne montre Agenda, Projets, Bibliothèque, Tâches,
+            # Playbook et Outils qu'à ces personnes (la porte de la Bibliothèque, `Bibliotheque.membre_actif?`).
+            active_member: Bibliotheque.membre_actif?(user, Current.hub),
             # L'entrée « Espace formateur » du menu de la v1 (`academy_trainer_only`,
             # `members_only`) : membre de l'association (ou prise d'identité) qui
             # anime une activité Academy (`MySemisto::TrainerActivities`).
@@ -92,6 +98,8 @@ module Api
             hubs: [],
             grants: [],
             espace_membre: true,
+            asbl_member: member.asbl_member?,
+            active_member: false,
             espace_formateur: ouvert && MySemisto::TrainerActivities.for(member).any?,
             espace_experience: ouvert && ExperienceTrainer.for_member(member).exists?,
             superadmin: false,

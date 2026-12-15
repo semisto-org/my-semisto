@@ -3,8 +3,9 @@ import { useParams } from "react-router";
 import { ApiError } from "../../api/client";
 import { useActiverTaches, useAjouterTacheSession, useTachesSession, type TachesSession } from "../../api/academySessionTaches";
 import { OutilTaches } from "../projet/Taches";
+import { classesBouton, ContenuBouton } from "../../ui/Button";
 import { bouton, carte, focus } from "./CadreAcademy";
-import { EnteteSession, Lien } from "./EnteteSession";
+import { EnteteSession } from "./EnteteSession";
 import { FilSession } from "./Presences";
 
 // L'onglet « Tâches » d'une session, d'après l'écran v1 `participant_lists/tasks` :
@@ -101,10 +102,10 @@ function Onglet({ d, sessionId }: { d: TachesSession; sessionId: number }) {
             aria-expanded={ouvert}
             aria-controls={ouvert ? "session-nouvelle-tache" : undefined}
             onClick={() => (ouvert ? fermer(false) : setOuvert(true))}
-            className={`${bouton} bg-encre text-white`}
+            className={classesBouton("create")}
             data-testid="add-session-task"
           >
-            Ajouter une tâche
+            <ContenuBouton variante="create">Ajouter une tâche</ContenuBouton>
           </button>
         )}
       </div>
@@ -166,14 +167,6 @@ function Onglet({ d, sessionId }: { d: TachesSession; sessionId: number }) {
             </button>
           )}
         </div>
-      )}
-
-      {d.outil_url && (
-        <p className="m-0 text-sm">
-          <Lien url={d.outil_url} className={`inline-flex min-h-11 items-center font-bold text-texte-discret underline hover:text-encre ${focus}`}>
-            Ouvrir l'outil Tâches
-          </Lien>
-        </p>
       )}
     </section>
   );

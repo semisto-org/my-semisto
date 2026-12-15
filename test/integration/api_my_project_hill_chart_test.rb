@@ -271,7 +271,6 @@ class ApiMyProjectHillChartTest < ActionDispatch::IntegrationTest
     assert_includes page.dig("instantane", "note_html"), "On a défriché"
     assert_equal [ [ @printemps.id, "Printemps", 30 ] ], page.dig("instantane", "points").map { [ _1["liste_id"], _1["title"], _1["position"] ] }
     assert_equal [ "Bien joué" ], page["commentaires"].map { Nokogiri::HTML5.fragment(_1["body_html"]).text.strip }
-    assert_equal false, page["commentaires_clos"]
   end
 
   test "un instantané d'un autre projet, d'un autre hub ou inconnu : 404" do

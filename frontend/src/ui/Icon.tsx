@@ -10,6 +10,10 @@ const PATHS = {
   cloche: "M6 16V11a6 6 0 1 1 12 0v5l1.5 2h-15zM10 20a2 2 0 0 0 4 0",
   academy: "M3 9.5 12 5l9 4.5-9 4.5zM7 11.5V16c0 1.4 2.2 3 5 3s5-1.6 5-3v-4.5M21 9.5V15",
   contacts: "M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM3.5 19c.6-3 2.8-5 5.5-5s4.9 2 5.5 5M16 6.5a2.5 2.5 0 0 1 0 5M17.5 14c1.7.6 2.7 2.5 3 5",
+  // « Annuaire » : un carnet d'adresses à onglets (≠ « Contacts », deux silhouettes).
+  annuaire: "M7 4h11a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1zM4 8h3M4 12h3M4 16h3M12.5 12a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM9.5 16.5c.3-1.7 1.5-2.5 3-2.5s2.7.8 3 2.5",
+  // « Marketplace » : une échoppe et son auvent.
+  marketplace: "M5 4h14l1.5 5a2.8 2.8 0 0 1-5.6 0 2.9 2.9 0 0 1-5.8 0 2.8 2.8 0 0 1-5.6 0zM5.5 12v8h13v-8M10 20v-4.5h4V20",
   administratif: "M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6M9 16h3",
   // Finances : une courbe qui monte sur ses axes.
   finances: "M4 4v16h16M7.5 15l3.5-4 3 2.5 4.5-5.5",

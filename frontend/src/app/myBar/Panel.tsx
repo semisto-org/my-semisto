@@ -40,8 +40,8 @@ export const Panel = forwardRef<HTMLDivElement, PanelProps>(function Panel({ id,
       style={fullBar ? undefined : style}
       className={
         fullBar
-          ? `fixed bottom-[84px] left-[88px] z-20 flex h-[min(75dvh,44rem)] max-h-[calc(100vh-120px)] flex-col overflow-hidden rounded-carte bg-surface text-encre shadow-my-bar-panel print:hidden ${barEdge}`
-          : `fixed bottom-[84px] z-20 flex max-h-[min(600px,calc(100vh-120px))] max-w-[calc(100vw-2rem)] flex-col overflow-y-auto rounded-carte bg-surface px-5 pb-4 pt-[18px] text-encre shadow-my-bar-panel print:hidden ${wide ? "w-[540px]" : "w-[440px]"}`
+          ? `fixed bottom-[72px] left-[88px] z-20 flex h-[min(75dvh,44rem)] max-h-[calc(100vh-120px)] flex-col overflow-hidden rounded-carte bg-surface text-encre shadow-my-bar-panel print:hidden ${barEdge}`
+          : `fixed bottom-[72px] z-20 flex max-h-[min(600px,calc(100vh-120px))] max-w-[calc(100vw-2rem)] flex-col overflow-y-auto rounded-carte bg-surface px-5 pb-4 pt-[18px] text-encre shadow-my-bar-panel print:hidden ${wide ? "w-[540px]" : "w-[440px]"}`
       }
     >
       <div className={`flex items-center gap-2 ${fullBar ? "shrink-0 px-5 pt-[18px]" : ""}`}>

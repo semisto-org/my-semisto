@@ -317,7 +317,7 @@ function Page({ donnees, projetId, titre, annoncer, texte, setTexte, depuisAcade
         historique={projet.writable ? { demande: historique, retour: modifier } : undefined}
       />
 
-      <Commentaires cible={cible} annoncer={annoncer} texte={texte} setTexte={setTexte} gesteDuFil="suivre" />
+      <Commentaires cible={cible} annoncer={annoncer} texte={texte} setTexte={setTexte} suivreAuTitre />
     </>
   );
 }
