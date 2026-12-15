@@ -356,6 +356,7 @@ function ShellEquipe() {
           s'attache une fois pour toutes à ce nœud. */}
       <div
         ref={bulle}
+        data-my-bar-neighbor=""
         data-shell-fond=""
         inert={barre.ouvert || pourToi.ouvert || undefined}
         className={`fixed right-6 bottom-[14px] z-20 hidden print:hidden ${barre.surLaMessagerie ? "" : "md:block"} ${barre.ouvert || pourToi.ouvert ? "invisible" : ""}`}
