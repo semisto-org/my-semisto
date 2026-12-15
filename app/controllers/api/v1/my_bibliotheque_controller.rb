@@ -8,6 +8,8 @@ module Api
       before_action :exiger_membre_actif!
       rescue_from Bibliotheque::AccesRefuse, with: :render_acces_refuse
 
+      class VerrouillerSoiMeme < StandardError; end
+
       # GET /my/bibliotheque — racine
       def show
         page = BibliothequeDuHub.new(Current.user, current_hub)
@@ -43,15 +45,34 @@ module Api
           dossier.update!(title: title_param) if params.key?(:title)
           dossier.recordable.update!(color: color_param) if params.key?(:color)
           if params.key?(:group_ids)
-            ids = Array(params[:group_ids]).map(&:to_i).uniq
+            ids = Array(params[:group_ids]).compact_blank.map(&:to_i).uniq
             groupes = current_hub.groups.where(id: ids)
             raise ActiveRecord::RecordInvalid, dossier if groupes.size != ids.size
+            # Restreindre à des groupes dont on ne fait pas partie fermerait le
+            # dossier à soi-même : plus personne ne pourrait rouvrir la porte d'ici.
+            if ids.any? && !GroupMembership.exists?(user_id: Current.user.id, group_id: ids)
+              raise VerrouillerSoiMeme
+            end
 
             VaultGroupGrant.where(recording_id: dossier.id).where.not(group_id: ids).delete_all
             ids.each { |gid| VaultGroupGrant.find_or_create_by!(recording_id: dossier.id, group_id: gid) }
           end
         end
         render json: { bibliotheque: page.as_json_dossier(dossier.reload) }
+      rescue VerrouillerSoiMeme
+        render_error("would_lock_you_out", :unprocessable_content, field: "group_ids")
+      end
+
+      # GET /my/library/folders — tous les dossiers où ranger, à plat, dans l'ordre de l'arbre
+      def folders
+        page = BibliothequeDuHub.new(Current.user, current_hub)
+        render json: { folders: page.arbre_des_dossiers }
+      end
+
+      # GET /my/library/groups — les groupes du hub, pour restreindre un dossier
+      def groups
+        page = BibliothequeDuHub.new(Current.user, current_hub)
+        render json: { groups: page.groupes_du_hub }
       end
 
       # POST /my/bibliotheque/uploads

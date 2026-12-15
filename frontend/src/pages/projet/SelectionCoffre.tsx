@@ -3,6 +3,7 @@ import { ApiError } from "../../api/client";
 import { useArchiveSelection, useGesteGroupe, type GesteGroupe } from "../../api/documents";
 import { ConfirmationEnLigne } from "../../ui/ConfirmationEnLigne";
 import { ListeCherchable } from "../../ui/ListeCherchable";
+import { RangerDansLaBibliotheque } from "./RangerDansLaBibliotheque";
 
 // Les gestes groupés d'un dossier « Docs & fichiers » (v1 `vault_items#bulk`,
 // ISC-154) : déplacer, copier, renommer (un seul élément), colorer (les dossiers
@@ -76,6 +77,7 @@ export function BarreSelection({
   const [titre, setTitre] = useState("");
   const [couleur, setCouleur] = useState("");
   const [confirmer, setConfirmer] = useState(false);
+  const [versBibliotheque, setVersBibliotheque] = useState(false);
   const [erreur, setErreur] = useState<{ phrase: string; champ: "titre" | null } | null>(null);
   const champTitre = useRef<HTMLInputElement>(null);
   const alerte = useRef<HTMLParagraphElement>(null);
@@ -205,6 +207,39 @@ export function BarreSelection({
           Copier
         </button>
       </div>
+
+      {versBibliotheque ? (
+        <RangerDansLaBibliotheque
+          ids={ids}
+          nom={ids.length === 1 ? "l'élément sélectionné" : `les ${ids.length} éléments sélectionnés`}
+          onAnnuler={() => setVersBibliotheque(false)}
+          onFini={(ranges, dossier) => {
+            setVersBibliotheque(false);
+            onFini(
+              ranges.length === 1
+                ? `1 élément rangé dans la Bibliothèque : ${dossier.chemin}.`
+                : `${ranges.length} éléments rangés dans la Bibliothèque : ${dossier.chemin}.`,
+            );
+          }}
+        />
+      ) : (
+        <div className="flex flex-wrap items-end gap-2">
+          <button
+            type="button"
+            onClick={() => {
+              if (vide) {
+                setErreur({ phrase: "Choisis au moins un élément.", champ: null });
+                return;
+              }
+              setErreur(null);
+              setVersBibliotheque(true);
+            }}
+            className={bouton}
+          >
+            Ranger dans la Bibliothèque
+          </button>
+        </div>
+      )}
 
       <div className="flex flex-wrap items-end gap-2">
         <div className="flex flex-col gap-1">

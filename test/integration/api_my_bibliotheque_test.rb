@@ -97,6 +97,108 @@ class ApiMyBibliothequeTest < ActionDispatch::IntegrationTest
     assert_response :not_found
   end
 
+  test "folders lists the whole tree with paths, minus folders closed to me" do
+    page = BibliothequeDuHub.new(@user, @hub)
+    racine = page.library.root_recording
+    gouvernance = Recording.compose!(bucket: page.library, creator: @user, parent: racine, recordable: Vault.new, title: "Gouvernance")
+    pv = Recording.compose!(bucket: page.library, creator: @user, parent: gouvernance, recordable: Vault.new, title: "PV")
+    secret = Recording.compose!(bucket: page.library, creator: @user, parent: racine, recordable: Vault.new, title: "Bureau")
+    VaultGroupGrant.create!(recording: secret, group: Group.create!(hub: @hub, name: "Bureau seul"))
+
+    get "/api/v1/my/library/folders", headers: @headers
+    assert_response :success
+    dossiers = JSON.parse(response.body)["folders"]
+    assert dossiers.first["root"]
+    ligne = dossiers.find { |d| d["id"] == pv.id }
+    assert_equal [ racine.title, "Gouvernance" ], ligne["path"]
+    assert dossiers.index { |d| d["id"] == gouvernance.id } < dossiers.index { |d| d["id"] == pv.id }
+    assert_nil dossiers.find { |d| d["id"] == secret.id }, "un dossier fermé à la personne ne se propose pas"
+  end
+
+  test "groups lists the hub groups and says which ones I belong to" do
+    mien = Group.create!(hub: @hub, name: "Comité")
+    GroupMembership.create!(group: mien, user: @user)
+    autre = Group.create!(hub: @hub, name: "Pépinière")
+
+    get "/api/v1/my/library/groups", headers: @headers
+    assert_response :success
+    groupes = JSON.parse(response.body)["groups"].index_by { |g| g["id"] }
+    assert groupes[mien.id]["member"]
+    assert_equal 1, groupes[mien.id]["members_count"]
+    assert_not groupes[autre.id]["member"]
+  end
+
+  test "restricting a folder to groups I am not in is refused" do
+    page = BibliothequeDuHub.new(@user, @hub)
+    dossier = Recording.compose!(bucket: page.library, creator: @user, parent: page.library.root_recording, recordable: Vault.new, title: "Archives")
+    autre = Group.create!(hub: @hub, name: "Pépinière")
+
+    patch "/api/v1/my/bibliotheque/dossiers/#{dossier.id}",
+          params: { group_ids: [ autre.id ] }, headers: @headers, as: :json
+    assert_response :unprocessable_content
+    assert_equal "would_lock_you_out", JSON.parse(response.body).dig("error", "code")
+    assert_not VaultGroupGrant.exists?(recording_id: dossier.id)
+  end
+
+  test "opening a folder again with an empty list removes the restriction" do
+    page = BibliothequeDuHub.new(@user, @hub)
+    dossier = Recording.compose!(bucket: page.library, creator: @user, parent: page.library.root_recording, recordable: Vault.new, title: "Archives")
+    groupe = Group.create!(hub: @hub, name: "Comité")
+    GroupMembership.create!(group: groupe, user: @user)
+    VaultGroupGrant.create!(recording: dossier, group: groupe)
+
+    patch "/api/v1/my/bibliotheque/dossiers/#{dossier.id}",
+          params: { group_ids: [] }, headers: @headers, as: :json
+    assert_response :success
+    assert_equal [], JSON.parse(response.body).dig("bibliotheque", "groups")
+  end
+
+  test "a subfolder says which ancestor restricts it" do
+    page = BibliothequeDuHub.new(@user, @hub)
+    parent = Recording.compose!(bucket: page.library, creator: @user, parent: page.library.root_recording, recordable: Vault.new, title: "Bureau")
+    enfant = Recording.compose!(bucket: page.library, creator: @user, parent: parent, recordable: Vault.new, title: "Budget")
+    groupe = Group.create!(hub: @hub, name: "Comité")
+    GroupMembership.create!(group: groupe, user: @user)
+    VaultGroupGrant.create!(recording: parent, group: groupe)
+
+    get "/api/v1/my/bibliotheque/dossiers/#{enfant.id}", headers: @headers
+    assert_response :success
+    heritage = JSON.parse(response.body).dig("bibliotheque", "inherited_restriction")
+    assert_equal parent.id, heritage.dig("folder", "id")
+    assert_equal [ "Comité" ], heritage["groups"].map { |g| g["name"] }
+  end
+
+  test "gestures offer « Ranger dans la Bibliothèque » on a project vault item" do
+    project = Project.create!(hub: @hub, name: "Rangement", kind: "circle", creator: @user)
+    project.project_memberships.create!(user: @user)
+    vault = project.install_tool!(kind: "vault", name: "Docs", creator: @user).root_recording
+    doc = Document.post!(vault, creator: @user, title: "Charte", body: "<p>x</p>", notify: "none")
+
+    get "/api/v1/recordings/#{doc.id}/gestures", headers: @headers
+    assert_response :success
+    assert JSON.parse(response.body)["library_movable"]
+
+    get "/api/v1/recordings/#{vault.id}/gestures", headers: @headers
+    assert_response :success
+    assert_not JSON.parse(response.body)["library_movable"], "la racine du coffre ne part jamais"
+  end
+
+  test "importer moves a project folder with its content" do
+    project = Project.create!(hub: @hub, name: "Dossier entier", kind: "circle", creator: @user)
+    project.project_memberships.create!(user: @user)
+    vault = project.install_tool!(kind: "vault", name: "Docs", creator: @user).root_recording
+    dossier = Recording.compose!(bucket: project, creator: @user, parent: vault, recordable: Vault.new, title: "Statuts")
+    doc = Document.post!(dossier, creator: @user, title: "Statuts 2024", body: "<p>x</p>", notify: "none")
+    page = BibliothequeDuHub.new(@user, @hub)
+    cible = Recording.compose!(bucket: page.library, creator: @user, parent: page.library.root_recording, recordable: Vault.new, title: "Gouvernance")
+
+    post "/api/v1/my/bibliotheque/importer",
+         params: { recording_id: dossier.id, parent_id: cible.id }, headers: @headers, as: :json
+    assert_response :success
+    assert_equal "Library", doc.reload.bucket_type
+    assert_equal cible.id, dossier.reload.parent_id
+  end
+
   private
 
   def auth(user)

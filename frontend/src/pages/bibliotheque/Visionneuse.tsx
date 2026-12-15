@@ -10,6 +10,7 @@ import {
 } from "../../api/bibliotheque";
 import { EditeurCollab } from "../../collab/EditeurCollab";
 import { Skeleton } from "../../ui/Retours";
+import { BandeauAnnonce, useAnnonceRecue } from "./annonceRecue";
 
 type Genre = "document" | "fichier" | "lien";
 
@@ -33,6 +34,7 @@ function Visionneuse({ genre }: { genre: Genre }) {
   const [texte, setTexte] = useState("");
   const cles: readonly QueryKey[] = [[ "bibliotheque", genre, id ?? "" ]];
   const commenter = useCommenterRecording(Number(id), cles);
+  const annonce = useAnnonceRecue();
 
   if (query.isLoading) {
     return (
@@ -65,6 +67,9 @@ function Visionneuse({ genre }: { genre: Genre }) {
         <Link to={`/bibliotheque/dossiers/${parentId}`} className="text-sm font-medium text-prune underline-offset-2 hover:underline">
           ← Retour au dossier
         </Link>
+        <div className="mt-3">
+          <BandeauAnnonce texte={annonce} />
+        </div>
         <h1 className="mt-3 text-h1 font-black text-encre">{data.title}</h1>
 
         <div className="mt-6">

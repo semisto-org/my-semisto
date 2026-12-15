@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { Link, useParams, useSearchParams } from "react-router";
+import { Link, useNavigate, useParams, useSearchParams } from "react-router";
 import { SearchInput, SegmentedControl } from "../../ui/Champs";
 import { ApiError } from "../../api/client";
 import {
@@ -28,6 +28,7 @@ import { useAnnonceDArrivee } from "./annonceDArrivee";
 import { DepotSurLaListe, TYPE_LIGNE } from "./DepotSurLaListe";
 import { DocumentsEnTete } from "./DocumentsEnTete";
 import { BarreSelection } from "./SelectionCoffre";
+import { RangerDansLaBibliotheque } from "./RangerDansLaBibliotheque";
 
 // L'onglet Documents d'un projet : son coffre « Docs & fichiers », d'après
 // l'écran v1 (vaults/show). Les dossiers s'ouvrent ici, un par un, comme les
@@ -147,6 +148,9 @@ export function Documents({ projetId: projetImpose, base, enTete, avis }: Docume
   const titreDossier = useRef<HTMLHeadingElement>(null);
   // La sélection des gestes groupés : null hors du mode « Sélectionner ».
   const [selection, setSelection] = useState<number[] | null>(null);
+  // « Ranger dans la Bibliothèque » le dossier ouvert (pas la racine du coffre).
+  const [rangerDossier, setRangerDossier] = useState(false);
+  const navigate = useNavigate();
   const [retourGeste, setRetourGeste] = useState("");
   const declencheurSelection = useRef<HTMLButtonElement>(null);
   const barreSelection = useRef<HTMLDivElement>(null);
@@ -461,6 +465,16 @@ export function Documents({ projetId: projetImpose, base, enTete, avis }: Docume
                   Renommer ou déplacer <span className="sr-only">ce dossier</span>
                 </Link>
               )}
+              {!racines.includes(courant.id) && (
+                <button
+                  type="button"
+                  aria-expanded={rangerDossier}
+                  onClick={() => setRangerDossier((v) => !v)}
+                  className={`${bouton} border border-encre/14 bg-white text-encre`}
+                >
+                  Ranger dans la Bibliothèque
+                </button>
+              )}
               {toutes.length > 0 && (
                 <button
                   ref={declencheurSelection}
@@ -485,6 +499,19 @@ export function Documents({ projetId: projetImpose, base, enTete, avis }: Docume
             </div>
           )}
         </div>
+
+        {rangerDossier && ecrivable && !racines.includes(courant.id) && (
+          <RangerDansLaBibliotheque
+            ids={[courant.id]}
+            nom={`le dossier « ${courant.title} »`}
+            onAnnuler={() => setRangerDossier(false)}
+            onFini={(ranges, dossier) => {
+              setRangerDossier(false);
+              const item = ranges[0];
+              if (item) navigate(`/bibliotheque/dossiers/${item.id}`, { state: { annonce: `Dossier rangé dans la Bibliothèque : ${dossier.chemin}.` } });
+            }}
+          />
+        )}
 
         {avis?.(courant.id)}
 
