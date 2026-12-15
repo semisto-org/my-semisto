@@ -1,5 +1,5 @@
 import { Fragment, useEffect, useId, useRef, useState } from "react";
-import { NavLink, Outlet, useLocation, useNavigate } from "react-router";
+import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router";
 import { estSessionMembreSeule, useMe } from "../api/me";
 import { VisagesProvider } from "./Visages";
 import { ShellMembre } from "./ShellMembre";
@@ -103,6 +103,7 @@ const MOBILE_LABELS: Record<string, string> = { "/taches": "Tâches" };
 
 // Desktop rail (DESIGN.md, « Layout ») : 36 px items on the floating ink pill,
 // the current page on a white square.
+const RAIL_ICON_SIZE = 18.75;
 const railItem =
   "group relative flex h-9 w-9 flex-none items-center justify-center rounded-[11px] text-texte-rail hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-bourgeon";
 // `!` wins over the idle colours of railItem, which share the same specificity.
@@ -230,7 +231,14 @@ function ShellEquipe() {
         aria-label="Navigation principale"
         className="fixed left-4 top-4 z-10 hidden max-h-[calc(100vh-2rem)] w-14 flex-col items-center gap-0.5 scroll-py-2 overflow-y-auto rounded-[28px] bg-encre py-2.5 shadow-rail [scrollbar-color:rgb(255_255_255/.25)_transparent] [scrollbar-width:thin] md:flex print:hidden"
       >
-        <span aria-hidden="true" className="mb-2 flex h-9 w-9 flex-none items-center justify-center rounded-full bg-canevas font-editorial text-[22px] font-semibold leading-none text-prune">S</span>
+        <Link
+          to="/"
+          aria-label="Semisto, retour à l'accueil"
+          data-tip="Accueil"
+          className="mb-2 flex h-9 w-9 flex-none items-center justify-center rounded-full bg-canevas font-editorial text-[22px] font-semibold leading-none text-prune no-underline hover:bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-bourgeon"
+        >
+          <span aria-hidden="true">S</span>
+        </Link>
         {entrees.map((entry, i) => (
           <Fragment key={entry.label}>
             {/* A short rule between groups: before the team's tools, then before the lenses. */}
@@ -250,7 +258,7 @@ function ShellEquipe() {
                 aria-keyshortcuts="Meta+J Control+J"
                 data-tip="Recherche · ⌘J"
               >
-                <Icon name={entry.icon} size={15} />
+                <Icon name={entry.icon} size={RAIL_ICON_SIZE} />
               </button>
             ) : "to" in entry && RAIL_HIDDEN.has(entry.to) ? null : "to" in entry ? (
               <NavLink
@@ -260,11 +268,11 @@ function ShellEquipe() {
                 aria-label={entry.label}
                 data-tip={entry.label}
               >
-                <Icon name={entry.icon} size={15} />
+                <Icon name={entry.icon} size={RAIL_ICON_SIZE} />
               </NavLink>
             ) : (
               <a href={entry.href} className={railItem} aria-label={entry.label} data-tip={entry.label}>
-                <Icon name={entry.icon} size={15} />
+                <Icon name={entry.icon} size={RAIL_ICON_SIZE} />
               </a>
             )}
           </Fragment>
@@ -277,7 +285,7 @@ function ShellEquipe() {
             aria-label={ESPACE_FORMATEUR.label}
             data-tip={ESPACE_FORMATEUR.label}
           >
-            <Icon name={ESPACE_FORMATEUR.icon} size={15} />
+            <Icon name={ESPACE_FORMATEUR.icon} size={RAIL_ICON_SIZE} />
           </NavLink>
         )}
         {me.data?.espace_membre && me.data.espace_experience && (
@@ -289,7 +297,7 @@ function ShellEquipe() {
             aria-label={ESPACE_EXPERIENCE.label}
             data-tip={ESPACE_EXPERIENCE.label}
           >
-            <Icon name={ESPACE_EXPERIENCE.icon} size={15} />
+            <Icon name={ESPACE_EXPERIENCE.icon} size={RAIL_ICON_SIZE} />
           </NavLink>
         )}
         {/* Adminland : dernier élément de la rail, admins du hub uniquement. */}
@@ -305,7 +313,7 @@ function ShellEquipe() {
             aria-label={ADMINLAND.label}
             data-tip={ADMINLAND.label}
           >
-            <Icon name={ADMINLAND.icon} size={15} />
+            <Icon name={ADMINLAND.icon} size={RAIL_ICON_SIZE} />
           </NavLink>
         )}
       </nav>

@@ -49,7 +49,9 @@ const DOSSIERS: DossierLigne[] = [
   { id: 12, hub_id: 2, name: "Europe", icon: null, color: "#5b5781", projets_total: 1 },
 ];
 
-function stub(reponses: { miens?: MesProjets | null; tous?: MesProjets; dossiers?: DossierLigne[] } = {}) {
+const adminDe = (...hubs: { id: number; name: string }[]) => ({ me: { ...ME.me, hubs: hubs.map((h) => ({ ...h, role: "admin", default: h.id === 1 })) } });
+
+function stub(reponses: { me?: typeof ME; miens?: MesProjets | null; tous?: MesProjets; dossiers?: DossierLigne[] } = {}) {
   const appels: { url: string; method: string; hub: string | null; body?: unknown }[] = [];
   // Des copies : épingler change l'état du « serveur », jamais celui des autres tests.
   const miens = reponses.miens === undefined ? structuredClone(MIENS) : reponses.miens;
@@ -59,7 +61,7 @@ function stub(reponses: { miens?: MesProjets | null; tous?: MesProjets; dossiers
     vi.fn().mockImplementation((url: string, init: RequestInit = {}) => {
       const headers = (init.headers ?? {}) as Record<string, string>;
       appels.push({ url, method: init.method ?? "GET", hub: headers["X-Hub-Id"] ?? null, body: init.body ? JSON.parse(String(init.body)) : undefined });
-      if (url.endsWith("/me")) return Promise.resolve(new Response(JSON.stringify(ME), { status: 200 }));
+      if (url.endsWith("/me")) return Promise.resolve(new Response(JSON.stringify(reponses.me ?? ME), { status: 200 }));
       if (url.endsWith("/my/folders")) return Promise.resolve(new Response(JSON.stringify({ my_folders: { dossiers: reponses.dossiers ?? [] } }), { status: 200 }));
       if (url.endsWith("/folders") && init.method === "POST") return Promise.resolve(new Response(JSON.stringify({ folder: { id: 13, name: "Nouveau" } }), { status: 201 }));
       if (url.endsWith("/filing")) {
@@ -212,8 +214,22 @@ describe("Projets", () => {
     expect(screen.queryByRole("region", { name: "Dossiers" })).toBeNull();
   });
 
+  it("« Nouveau dossier » : absent pour un membre, et limité aux hubs que j'administre", async () => {
+    stub();
+    renderPage("/projets");
+    await screen.findByRole("region", { name: "Épinglés" });
+    expect(screen.queryByRole("button", { name: "Nouveau dossier" })).toBeNull();
+    cleanup();
+
+    stub({ me: adminDe(MIENS.hubs[0]!) });
+    renderPage("/projets");
+    fireEvent.click(await screen.findByRole("button", { name: "Nouveau dossier" }));
+    const formulaire = screen.getByRole("form", { name: "Nouveau dossier" });
+    expect(within(formulaire).queryByRole("combobox", { name: "Hub du dossier" })).toBeNull();
+  });
+
   it("« Nouveau dossier » : le nom est obligatoire (erreur sur le champ), le hub se choisit dans une liste qui se cherche, le dossier créé prend le focus", async () => {
-    const appels = stub({ dossiers: DOSSIERS });
+    const appels = stub({ dossiers: DOSSIERS, me: adminDe(...MIENS.hubs) });
     renderPage("/projets");
     const ouvrir = await screen.findByRole("button", { name: "Nouveau dossier" });
     expect(ouvrir).toHaveAttribute("aria-expanded", "false");

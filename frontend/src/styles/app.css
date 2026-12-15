@@ -327,6 +327,22 @@ body {
   .agenda-en-cours-point { animation: none; box-shadow: none; }
 }
 
+/* The red unread badge of the Messagerie entry hops once every 30 seconds (the
+   last 3 % of the cycle, about 0.9 s). Still under prefers-reduced-motion. */
+.unread-badge {
+  animation: unread-badge-hop 30s ease-in-out infinite;
+}
+@keyframes unread-badge-hop {
+  0%, 97%, 100% { transform: none; }
+  97.6% { transform: translateY(-5px) scale(1.25); }
+  98.2% { transform: translateY(0) scale(0.92); }
+  98.8% { transform: translateY(-3px) scale(1.12); }
+  99.4% { transform: translateY(0) scale(0.97); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .unread-badge { animation: none; }
+}
+
 /* Task check-off flourish (Operate + delight): checkbox pops, title strikes, open-list
    rows ease out, then the mutate runs. Instant under prefers-reduced-motion. */
 .task-completing {

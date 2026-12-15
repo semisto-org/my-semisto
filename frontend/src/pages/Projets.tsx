@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router";
 import { ApiError } from "../api/client";
+import { useMe } from "../api/me";
 import { useEpingler, useMesProjets, type Projet, type VueProjets } from "../api/myProjects";
 import { useCreerDossier, useMesDossiers, useRanger, type DossierLigne } from "../api/projectFolders";
 import { ilYa } from "../lib/dates";
@@ -8,7 +9,6 @@ import { Avatar } from "../ui/Avatar";
 import { ListeCherchable } from "../ui/ListeCherchable";
 import { SegmentedControl } from "../ui/Champs";
 import { useAnnonceDArrivee } from "./projet/annonceDArrivee";
-import { ALire } from "./projet/ALire";
 import { BandeauQG, DepuisUnModele, MisEnAvant, RecemmentVisites } from "./projet/BandeauxAccueil";
 import { Breadcrumb } from "../ui/Navigation";
 
@@ -47,6 +47,9 @@ export function Projets() {
   const [erreurRangement, setErreurRangement] = useState<{ id: number; texte: string; n: number } | null>(null);
 
   const donnees = requete.data;
+  // « Nouveau dossier » : montré aux admins, et seulement pour les hubs qu'ils administrent.
+  const me = useMe();
+  const hubsAdmin = (donnees?.hubs ?? []).filter((h) => me.data?.hubs.some((m) => m.id === h.id && m.role === "admin"));
   const plusieursHubs = (donnees?.hubs.length ?? 0) > 1;
   const nomDuHub = (id: number) => (plusieursHubs ? (donnees?.hubs.find((h) => h.id === id)?.name ?? null) : null);
 
@@ -82,8 +85,6 @@ export function Projets() {
   const enHaut = new Set([...qgs, ...enAvant].map((p) => p.id));
   const modeles = vue === "miens" ? duHubAllume(accueil?.modeles) : [];
   const recents = bandeaux ? duHubAllume(accueil?.recents) : [];
-  // « À lire » : la file de chaque hub allumé ; elle se tait dans l'annuaire, comme les bandeaux.
-  const hubsALire = bandeaux ? (donnees?.hubs ?? []).filter((h) => !hubsEteints.has(h.id)) : [];
   const epingles = visibles.filter((p) => p.starred && !p.archived && !enHaut.has(p.id));
   const actifs = visibles.filter((p) => !p.starred && !p.archived && !enHaut.has(p.id));
   const archives = visibles.filter((p) => p.archived);
@@ -193,7 +194,7 @@ export function Projets() {
           Projets
         </h1>
         <div className="flex flex-wrap items-center gap-2">
-          {donnees && (
+          {hubsAdmin.length > 0 && (
             <button
               ref={declencheurDossier}
               type="button"
@@ -211,9 +212,9 @@ export function Projets() {
         </div>
       </header>
 
-      {dossierOuvert && donnees && (
+      {dossierOuvert && hubsAdmin.length > 0 && (
         <NouveauDossier
-          hubs={donnees.hubs}
+          hubs={hubsAdmin}
           onFini={(dossier) => {
             setAnnonce(`Dossier « ${dossier.name} » créé.`);
             setDossierOuvert(false);
@@ -271,7 +272,6 @@ export function Projets() {
       {qgs.map((p) => (
         <BandeauQG key={p.id} projet={p} nomDuHub={nomDuHub} />
       ))}
-      <ALire hubs={hubsALire} nomDuHub={nomDuHub} />
       <MisEnAvant projets={enAvant} nomDuHub={nomDuHub} />
       <RecemmentVisites projets={recents} nomDuHub={nomDuHub} />
 
