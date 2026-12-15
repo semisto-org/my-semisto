@@ -77,29 +77,6 @@
         <%= t("notifications.kinds.#{n.kind}", default: n.kind.humanize) %>
       <% end %>
       <% if n.recording&.title.present? %><span class="italic">« <%= n.recording.title %> »</span><% end %>
-      <%# ISC-1157 (#1184) — « Camille a passé « Le calendrier saute » à
-          Planifié ». Le statut vient APRÈS le titre parce que c'est là qu'il se
-          lit en français, et il est DÉRIVÉ de la demande. %>
-      <% avancement = builder_status_notification(n) %>
-      <% if avancement %>
-        <% if avancement[:reopened] %>
-          <span data-testid="notif-builder-status"><%= t("builder.status.timeline_reopened").downcase %></span>
-        <% elsif avancement[:declined] %>
-          <%# Un refus dit sa RAISON à même la ligne. %>
-          <span data-testid="notif-builder-status">
-            à <%= avancement[:status] %><% if avancement[:note].present? %> : <%= avancement[:note] %><% end %>
-          </span>
-        <% else %>
-          <span data-testid="notif-builder-status">à <%= avancement[:status] %></span>
-          <% if avancement[:note].present? %>
-            <span class="mt-0.5 block text-xs text-loam-500" data-testid="notif-builder-note">« <%= avancement[:note] %> »</span>
-          <% end %>
-          <%# ISC-1161 — la notification de LIVRAISON appelle une réponse. %>
-          <% if avancement[:delivered] %>
-            <span class="mt-0.5 block text-xs text-feuille-700" data-testid="notif-builder-ask"><%= t("builder.resolution.ask") %></span>
-          <% end %>
-        <% end %>
-      <% end %>
       <%# ISC-1043 (#1161) — LE MOTIF de l'annulation, à même la ligne. %>
       <% if n.kind == "cancelled" && (motif = n.recording&.recordable.try(:cancellation_reason)).present? %>
         <span class="text-loam-500" data-testid="notif-cancel-reason">(<%= motif %>)</span>

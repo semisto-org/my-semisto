@@ -56,11 +56,6 @@ class SeedsTest < ActiveSupport::TestCase
     hub = hub_de_demarrage
     assert_equal 1, hub.structures.count, "la structure par défaut manque — c'est elle qui a cassé le seed"
     assert hub.hq_project, "pas de QG (ISC-38)"
-
-    # ISC-1130 — le seed pose AUSSI le hub produit et son projet singleton : une
-    # base fraîche doit pouvoir ouvrir /builder sans commande à la main.
-    assert Hub.find_by(slug: Hub::PRODUCT_SLUG), "le hub produit manque"
-    assert Project.find_by(kind: "builder"), "le projet Terranova Builder manque"
   end
 
   test "l'adhésion créée par le seed est bien rattachée à la structure par défaut du hub" do
@@ -124,10 +119,8 @@ class SeedsTest < ActiveSupport::TestCase
 
   def semer = capture_io { load SEEDS }.first
 
-  # Le hub que le seed compose pour DÉMARRER — distinct du hub produit
-  # « terranova », qui ne porte que le Terranova Builder (ISC-1130) et n'a ni
-  # collectif ni écran à regarder.
-  def hub_de_demarrage = Hub.where.not(slug: Hub::PRODUCT_SLUG).sole
+  # Le hub que le seed compose pour DÉMARRER : le seul.
+  def hub_de_demarrage = Hub.sole
 
   def decompte = TYPES_ATTENDUS.transform_values(&:count)
 

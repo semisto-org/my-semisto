@@ -13,14 +13,10 @@ module Api
 
         rescue_from ActiveRecord::RecordInvalid, with: :render_hub_invalid
 
-        # La table du réseau (`/app/network/hubs`) : un hub par ligne, ses
-        # agrégats, et l'état de la boucle de fabrication du Builder (ISC-1173) :
-        # si le jeton GitHub est posé et sur quel dépôt il pointe, jamais sa valeur.
+        # La table du réseau (`/app/network/hubs`) : un hub par ligne et ses
+        # agrégats.
         def index
-          render json: {
-            hubs: HubResource.new(Hub.order(:name)).serializable_hash,
-            github: { configured: GithubClient.configured?, repo: GithubClient.repo }
-          }
+          render json: { hubs: HubResource.new(Hub.order(:name)).serializable_hash }
         end
 
         def show

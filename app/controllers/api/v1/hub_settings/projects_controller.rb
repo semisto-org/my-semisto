@@ -4,8 +4,7 @@ module Api
       # C6 (partie B) : les gestes de « Projets du hub », le jumeau API de
       # `::HubSettings::ProjectsController` (v1). Mêmes règles, mêmes méthodes de
       # modèle : les réglages en un geste (accès, suivi du temps, mise en avant,
-      # veille de Nova), archiver (`Project#archive!`, qui refuse le QG et le
-      # Builder) et désarchiver (`Project#restore!`). Jamais un modèle ; tout se
+      # veille de Nova), archiver (`Project#archive!`, qui refuse le QG) et désarchiver (`Project#restore!`). Jamais un modèle ; tout se
       # cherche dans `current_hub`, un projet d'un autre hub est un 404.
       class ProjectsController < BaseController
         TOGGLES = ::HubSettings::ProjectsController::TOGGLES
@@ -28,8 +27,6 @@ module Api
           render json: { project: project_json(project) }
         rescue Project::HqProtege
           render_error("hq_protected", :unprocessable_content)
-        rescue Project::BuilderProtege
-          render_error("builder_protected", :unprocessable_content)
         end
 
         def unarchive

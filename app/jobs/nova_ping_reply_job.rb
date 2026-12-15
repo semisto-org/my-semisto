@@ -20,22 +20,11 @@ class NovaPingReplyJob < ApplicationJob
                               hub: hub, project: nil, actor: User.nova,
                               files: message.files,
                               ping_conversation: conversation, # ISC-106 (source = ping)
-                              triggered_by: message.creator,
-                              source: source_du_ping(conversation))
+                              triggered_by: message.creator)
     # Riche comme au salon (NovaReplyJob) : gras, listes, titres se lisent tels
     # qu'elle les a écrits ; `body` reste le miroir plat.
     conversation.ping_messages.create!(creator: User.nova, rich_body: NovaHtml.format(reply))
   ensure
     Current.hub = nil
-  end
-
-  private
-
-  # ISC-1171 — d'où part la conversation, pour qu'une demande notée ici garde
-  # son contexte de capture (même donnée que celle captée par la modale, B2).
-  def source_du_ping(conversation)
-    NovaTools::Source.new(
-      label: "un ping", route: "messagerie#ping",
-      path: Messagerie::Liens.direct(conversation))
   end
 end

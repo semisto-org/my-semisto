@@ -105,7 +105,7 @@ class MarketplaceListing < ApplicationRecord
 
   # Les hubs où ce membre adhère : il y lit la marketplace et y publie.
   def self.hubs_for(member)
-    Hub.where(id: member.member_enrollments.associatives.select(:hub_id)).order(:name)
+    Hub.where(id: member.member_enrollments.select(:hub_id)).order(:name)
   end
 
   def self.visible_to(member)

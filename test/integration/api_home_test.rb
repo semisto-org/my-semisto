@@ -207,19 +207,6 @@ class ApiHomeTest < ActionDispatch::IntegrationTest
     assert ligne["cancelled"]
   end
 
-  test "une tâche du projet builder (ouvert à tout le réseau) ne revient pas une fois par hub" do
-    assert @moi.memberships.exists?(hub: hubs(:catalunya)), "le décor : deux hubs"
-    builder = Project.create!(hub: @hub, name: "Builder", kind: "builder", creator: @moi)
-    todoset = builder.install_tool!(kind: "todoset", name: "À faire", creator: @moi).root_recording
-    liste = Recording.compose!(bucket: builder, creator: @moi, parent: todoset, recordable: Todolist.new, title: "Demandes")
-    r = Recording.compose!(bucket: builder, creator: @moi, parent: liste, recordable: Todo.new(due_on: Date.current), title: "Demande du réseau")
-    r.recordable.assignees << @moi
-
-    lignes = accueil["agir"]["taches_du_jour"].select { _1["id"] == r.id }
-    assert_equal 1, lignes.size
-    assert_equal @hub.id, lignes.first["hub_id"], "le hub de son projet, pas celui de la boucle"
-  end
-
   test "un bloc sans contenu vaut null" do
     corps = accueil
     assert_nil corps["semaine"], "aucun événement : pas de bloc semaine"
@@ -361,7 +348,7 @@ class ApiHomeTest < ActionDispatch::IntegrationTest
 
   test "toi : the marketplace stays closed to a member outside the ASBL" do
     listing!(@autre.member, @hub, 2.days.ago)
-    @moi.member.member_enrollments.delete_all
+    @moi.member.member_enrollments.destroy_all
     assert_nil accueil.dig("toi", "marketplace_new")
   end
 
@@ -424,7 +411,7 @@ class ApiHomeTest < ActionDispatch::IntegrationTest
     assert_equal [ haie.id, mares.id ], carnets.map { _1["id"] }
     assert_equal "/app/member/notebooks/#{haie.id}", carnets.first["url"]
 
-    @moi.member.member_enrollments.delete_all
+    @moi.member.member_enrollments.destroy_all
     assert_nil accueil.dig("toi", "notebooks")
   end
 

@@ -32,7 +32,7 @@ type Section = { d: Donnees; annoncer: (t: string) => void };
 const refusAcces = (e: unknown) => {
   if (e instanceof ApiError) {
     if (e.code === "forbidden" || e.code === "screen_only") return "Seul·e un·e admin du hub change l'accès d'un projet.";
-    if (e.code === "hq_access_fixed" || e.code === "builder_access_fixed") return "L'accès de ce projet ne se change pas : il reste ouvert à tout le hub.";
+    if (e.code === "hq_access_fixed") return "L'accès de ce projet ne se change pas : il reste ouvert à tout le hub.";
   }
   return "L'accès n'a pas pu être changé. Réessaie dans un instant.";
 };

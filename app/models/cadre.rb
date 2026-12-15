@@ -26,7 +26,7 @@ module Cadre
   # Réglages du hub, rapports, profil, pings…) a suivi d'un bloc. Seuls les
   # outils GELÉS (étape 1, `Interface::FROZEN_SHELLS`) gardent leur en-tête :
   # ils ne sont plus dans la barre, et leur en-tête est le seul chemin qui en
-  # ressort. Un nom couvre aussi ses sous-contrôleurs (`builder/requests`…).
+  # ressort. Un nom couvre aussi ses sous-contrôleurs (`academio/activities`…).
   HORS_CADRE = Interface::FROZEN_SHELLS
 
   def self.ecran_entre?(controller_path)

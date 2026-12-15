@@ -31,8 +31,7 @@ module NotificationsHelper
     "taches"     => { tuile: "feuille-100", encre: "feuille-700", classes: "bg-feuille-100 text-feuille-700" },
     "docs"       => { tuile: "lichen-200",  encre: "lichen-700",  classes: "bg-lichen-200 text-lichen-700" },
     "agenda"     => { tuile: "humus-100",   encre: "humus-700",   classes: "bg-humus-100 text-humus-700" },
-    "suivi"      => { tuile: "success-100", encre: "success-700", classes: "bg-success-100 text-success-700" },
-    "builder"    => { tuile: "loam-200",    encre: "loam-700",    classes: "bg-loam-200 text-loam-700" }
+    "suivi"      => { tuile: "success-100", encre: "success-700", classes: "bg-success-100 text-success-700" }
   }.freeze
 
   # Le glyphe d'un kind, et la famille dont il porte la teinte.
@@ -90,10 +89,7 @@ module NotificationsHelper
     # ── Suivi : l'état d'une chose a bougé ──────────────────────────────────
     "hill_chart"                  => [ "suivi",      :nav,  "reporting" ],
     "created"                     => [ "suivi",      :nav,  "activity" ],
-    "updated"                     => [ "suivi",      :nav,  "pencil" ],
-    # ── Builder ─────────────────────────────────────────────────────────────
-    "builder_status"              => [ "builder",    :nav,  "robot" ],
-    "builder_merge"               => [ "builder",    :nav,  "share" ]
+    "updated"                     => [ "suivi",      :nav,  "pencil" ]
   }.freeze
 
   # Les deux glyphes NEUFS, autorisés par l'issue parce qu'aucun des deux jeux

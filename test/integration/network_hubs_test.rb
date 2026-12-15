@@ -96,14 +96,13 @@ class NetworkHubsTest < ActionDispatch::IntegrationTest
 
   # --- Table + fiche (ISC-238) : ce que l'écran lit ----------------------------
 
-  test "the screen reads the hubs table with aggregates and the GitHub state, never the token" do
+  test "the screen reads the hubs table with aggregates" do
     sign_in_superadmin
     get "/api/v1/hubs"
     assert_response :success
     body = response.parsed_body
     assert body["hubs"].any? { |h| h["id"] == @hub.id }
-    assert_equal %w[configured repo], body["github"].keys.sort
-    assert_equal GithubClient.repo, body.dig("github", "repo")
+    assert_nil body["github"]
 
     get "/api/v1/hubs/#{@hub.id}"
     assert_response :success

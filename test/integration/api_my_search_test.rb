@@ -105,18 +105,6 @@ class ApiMySearchTest < ActionDispatch::IntegrationTest
     assert_equal [ "Pommiers vivants" ], titres(corps)
   end
 
-  test "jamais builder_notes ; une demande du Builder sort une seule fois, sous un de mes hubs" do
-    demande = Recording.compose!(bucket: Project.builder, creator: @autre,
-                                 recordable: BuilderRequest.new(kind: "bug"), title: "Agrume au verger")
-    demande.recordable.update!(builder_notes: "<div>Mot-clé pamplemousse.</div>")
-
-    assert_not_includes titres(chercher(q: "pamplemousse")), "Agrume au verger"
-    corps = chercher(q: "agrume")
-    lignes = corps["resultats"].select { _1["id"] == demande.id }
-    assert_equal 1, lignes.size, "l'exception Builder ouvre la demande depuis chacun de mes hubs : une ligne, pas deux"
-    assert_includes corps["hubs"].map { _1["id"] }, lignes.first["hub_id"]
-  end
-
   test "mes autres hubs y sont, chaque ligne avec son hub" do
     catalunya = hubs(:catalunya)
     poster(projet("Bosc", membre: true, hub: catalunya), "Pommiers catalans")
@@ -194,13 +182,6 @@ class ApiMySearchTest < ActionDispatch::IntegrationTest
     corps = chercher(q: "pommiers")
     assert_includes titres(corps), "Pommiers wallons", "admin en Wallonie : tout le hub"
     assert_not_includes titres(corps), "Pommiers catalans", "simple membre en Catalunya : pas l'invitation des autres"
-  end
-
-  test "une demande du Builder jetée ne sort pas" do
-    demande = Recording.compose!(bucket: Project.builder, creator: @autre,
-                                 recordable: BuilderRequest.new(kind: "bug"), title: "Agrume jeté")
-    demande.trash!
-    assert_not_includes titres(chercher(q: "agrume")), "Agrume jeté"
   end
 
   test "la requête est tronquée à 200 caractères" do

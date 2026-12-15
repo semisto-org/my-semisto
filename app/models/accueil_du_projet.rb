@@ -45,10 +45,6 @@ class AccueilDuProjet
     projet = Project.where(hub_id: user.memberships.select(:hub_id)).find_by(id: id)
     return nil unless projet
 
-    # Le projet du Terranova Builder n'a pas de page de projet (la v1 renvoie
-    # vers la lentille) : rien à montrer ici.
-    return nil if projet.builder?
-
     Project.openable_by(user, projet.hub).where(is_template: false).find_by(id: projet.id)
   end
 

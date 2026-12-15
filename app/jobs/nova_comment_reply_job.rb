@@ -23,9 +23,7 @@ class NovaCommentReplyJob < ApplicationJob
     project = parent.bucket
     hub = project&.hub or return
 
-    # ISC-1172 (#1185) — JAMAIS DEUX COMMENTAIRES DE NOVA DE SUITE. Depuis
-    # qu'elle accueille chaque demande du Builder, elle est abonnée à des fils
-    # qu'elle n'a pas choisis ; deux messages postés coup sur coup, sans une
+    # ISC-1172 (#1185) — JAMAIS DEUX COMMENTAIRES DE NOVA DE SUITE. Deux messages postés coup sur coup, sans une
     # phrase humaine entre les deux, ne sont plus une conversation mais un
     # monologue. La garde ne vaut que pour le SUIVI : interpellée directement,
     # elle répond, même si elle vient de parler.
@@ -36,9 +34,7 @@ class NovaCommentReplyJob < ApplicationJob
                               hub: hub, project: project, actor: User.nova,
                               files: attachments(comment),
                               triggered_by: comment.creator, # ISC-106 (source = projet)
-                              addressed: !follow_up,
-                              extra_system: consigne_de_ton(parent),
-                              source: source_du_fil(parent))
+                              addressed: !follow_up)
     # Le silence est une réponse. Le coût de l'appel a déjà été enregistré par
     # `NovaBrain.respond` (`NovaUsageEvent`, attribué au déclencheur) : se taire
     # coûte, et cette dépense doit se voir comme les autres.
@@ -53,27 +49,6 @@ class NovaCommentReplyJob < ApplicationJob
 
   def derniere_voix_est_une_ia?(parent)
     parent.comments.order(:created_at).last&.creator&.ai?
-  end
-
-  # ISC-1170 — sur une demande du Builder, Nova parle AUX UTILISATEURS : même
-  # ton que son accusé de réception, et le même savoir éditable le gouverne.
-  # Ailleurs, rien ne change — cette consigne n'a rien à dire dans un chat de
-  # projet entre collègues.
-  def consigne_de_ton(parent)
-    NovaBuilderVoice.prompt if parent.recordable_type == "BuilderRequest"
-  end
-
-  # ISC-1171 — le lien profond du recording commenté, via LA table qui les
-  # connaît tous (`EverythingHelper::DEEP_LINKED_TYPES`). Un type sans lien
-  # profond (un commentaire de questionnaire…) ne donne pas de source, et la
-  # demande naîtra simplement sans contexte de page — jamais avec un faux.
-  def source_du_fil(parent)
-    helper = EverythingHelper::DEEP_LINKED_TYPES[parent.recordable_type] or return nil
-
-    chemin = Rails.application.routes.url_helpers.public_send(helper, parent)
-    NovaTools::Source.new(label: parent.title, route: BuilderScreen.route_for_path(chemin), path: chemin)
-  rescue StandardError
-    nil
   end
 
   # La sentinelle, seule, éventuellement entourée d'espaces ou de ponctuation que

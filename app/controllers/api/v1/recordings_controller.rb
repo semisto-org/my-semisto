@@ -176,12 +176,6 @@ module Api
         "Contact" => ->(p) { Contact.new(kind: p[:kind] || "person") },
         # ISC-141 — positions maps "<todolist_recording_id>" => 0..100.
         "HillChartSnapshot" => ->(p) { HillChartSnapshot.new(positions: p[:positions] || {}) },
-        # ISC-1137 (#1181) — une demande du Terranova Builder. Le STATUT ne se
-        # pose pas (elle naît « Nouveau » et n'en sort que par les transitions de
-        # B4) ; le contexte de capture, lui, s'accepte À LA CRÉATION SEULEMENT —
-        # `attr_readonly` au modèle, parce qu'un constat qu'on peut retoucher
-        # n'est plus un constat. Le bucket est TOUJOURS le projet builder :
-        # un `project_id` fourni est ignoré (cf. `create`).
         # 2026-10-24 — le Playbook. Le bucket est TOUJOURS le QG du hub (cf.
         # `create`) ; une page vit sous son chapitre (`parent_id`) et naît en
         # brouillon sauf statut donné.
@@ -189,12 +183,6 @@ module Api
         "PlaybookPage" => ->(p) {
           PlaybookPage.new(position: p[:position] || 0, status: p[:status].presence || "draft",
                            key_page: ActiveModel::Type::Boolean.new.cast(p[:key_page]) || false, review_on: p[:review_on])
-        },
-        "BuilderRequest" => ->(p) {
-          BuilderRequest.new(kind: p[:kind], page_url: p[:page_url], route: p[:route],
-                             screen: p[:screen], interface: p[:interface],
-                             origin_hub_id: p[:origin_hub_id], user_agent: p[:user_agent],
-                             viewport: p[:viewport])
         }
       }.freeze
 
@@ -254,20 +242,13 @@ module Api
         file = params[:file] if type == "Upload"
         return render_error("file_required", :unprocessable_content, type: type) if type == "Upload" && file.blank?
 
-        # ISC-1137 — une demande du Builder ne CHOISIT pas son bucket : il n'y en
-        # a qu'un, le projet singleton, et il vit dans un hub dont l'appelant
-        # n'est pas membre. Demander un `project_id` ici n'aurait aucun sens ; en
-        # accepter un en aurait un mauvais.
-        #
         # #1170 (ISC-1072/1076) — partout ailleurs on RÉSOUT large, et on REFUSE
         # au modèle. Un porteur de jeton qui vient de lire le projet en 200
         # (`writable: false`) et qui tente d'y écrire doit s'entendre dire 403
         # `read_only_project`, pas 404 « ça n'existe pas » : la question « ce
         # projet existe-t-il pour toi ? » lui répond OUI depuis le 2026-09-09. Le
         # refus vient de `ProjectWriteGuarded`, jamais d'une garde recopiée ici.
-        project = if type == "BuilderRequest"
-          Project.builder
-        elsif type.start_with?("Playbook")
+        project = if type.start_with?("Playbook")
           Playbook.bucket_for(current_hub) or return render_error("not_found", :not_found)
         else
           openable_projects.find(params.require(:project_id))
@@ -374,13 +355,6 @@ module Api
         if recordable.is_a?(Message) && !recordable.editable_by?(Current.user)
           return render_error("not_editable", :forbidden, type: recording.recordable_type)
         end
-        # ISC-1133 — la même garde, lue au MÊME endroit que l'écran
-        # (`BuilderRequest#editable_by?`) : l'auteur tant que c'est « Nouveau »,
-        # un bâtisseur toujours. Une règle qui ne tiendrait que côté web serait
-        # une règle contournable par un jeton.
-        if recordable.is_a?(BuilderRequest) && !recordable.editable_by?(Current.user)
-          return render_error("not_editable", :forbidden, type: recording.recordable_type)
-        end
         # #739 — parité interface ↔ API (2026-10-05) : on ne corrige que SON
         # commentaire, lu sur le MÊME prédicat que l'écran. Le PATCH polymorphe
         # laissait n'importe quel lecteur du fil réécrire celui d'un autre.
@@ -397,15 +371,6 @@ module Api
         # votent (`voted`), ils ne le réécrivent pas. Seul le texte est gardé.
         if recordable.is_a?(RetroNote) && params.key?(:title) && !recordable.editable_by?(Current.user)
           return render_error("not_editable", :forbidden, type: recording.recordable_type)
-        end
-        # ISC-1152/1154 (#1183) — LES NOTES INTERNES NE S'ÉCRIVENT QU'AVEC LE
-        # GRANT. La garde d'édition ci-dessus ne suffit pas : l'AUTEUR d'une
-        # demande « Nouveau » la passe, et il n'est pas bâtisseur pour autant —
-        # il pourrait donc écrire dans la zone qu'on lui cache en lecture. Le
-        # refus est ici, explicite, et il nomme le scope manquant.
-        if params.key?(:builder_notes) &&
-           !(recordable.is_a?(BuilderRequest) && current_api_token.scope?(:builder, Current.hub))
-          return render_error("insufficient_scope", :forbidden, required: "builder")
         end
         # #1160 — LE CYCLE DE VIE D'UN DEVIS PASSE PAR SES GESTES, jamais par un
         # champ. Le PATCH ignorait ces quatre clés en silence et rendait 200 : le
@@ -995,12 +960,6 @@ module Api
             recordable.snapshot_version!(Current.user) if recordable.is_a?(Document)
             recordable.update!(body: params[:body])
           end
-          touched = true
-        end
-        # ISC-1152 — la zone réservée du Builder. La garde de scope est tombée
-        # plus haut (`update`) : ici, il ne reste qu'à écrire.
-        if params.key?(:builder_notes) && recordable.is_a?(BuilderRequest)
-          recordable.update!(builder_notes: params[:builder_notes].to_s)
           touched = true
         end
         if params.key?(:due_on) && recordable.respond_to?(:due_on)

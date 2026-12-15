@@ -42,13 +42,9 @@ class ProjectRenameTest < ActionDispatch::IntegrationTest
     assert_select "[data-testid=project-rename-form]"
   end
 
-  test "les réglages d'un projet ordinaire vont à l'écran React, ceux du Builder restent à la v1" do
+  test "les réglages d'un projet ordinaire vont à l'écran React" do
     get edit_project_path(@project)
     assert_redirected_to "/app/projets/#{@project.id}/reglages"
-
-    builder = Project.create!(hub: @hub, name: "Builder", kind: "builder", creator: @user)
-    get edit_project_path(builder)
-    assert_no_match(%r{/app/}, response.location.to_s, "le projet du Builder n'a pas d'écran React")
   end
 
   test "renommer un projet change son nom, et le titre de l'écran suit" do

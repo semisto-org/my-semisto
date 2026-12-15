@@ -11,7 +11,7 @@ module MySemisto
       return if redirige_vers_react
 
       @q = params[:q].to_s.strip.first(80)
-      members = Member.where(id: MemberEnrollment.associatives.where(hub_id: @admin_hub_ids).select(:member_id))
+      members = Member.where(id: MemberEnrollment.where(hub_id: @admin_hub_ids).select(:member_id))
       members = members.where("unaccent(lower(members.name)) LIKE unaccent(lower(?))", "%#{Member.sanitize_sql_like(@q)}%") if @q.present?
       @rows = members.includes(:member_badges, :mission_interests).order(:name).limit(300).map { [ _1, WelcomeQuest.new(_1) ] }
       # Ceux qui ont commencé sans avoir fini d'abord : c'est eux qu'on cherche.
@@ -19,7 +19,7 @@ module MySemisto
     end
 
     def met
-      member = Member.where(id: MemberEnrollment.associatives.where(hub_id: @admin_hub_ids).select(:member_id)).find_by(id: params[:member_id])
+      member = Member.where(id: MemberEnrollment.where(hub_id: @admin_hub_ids).select(:member_id)).find_by(id: params[:member_id])
       return head(:not_found) unless member
       member.update!(welcome_met_at: Time.current, welcome_met_by: current_member) unless member.welcome_met_at
       badge = WelcomeQuest.new(member).award_if_complete!(by: current_member)

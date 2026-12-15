@@ -212,7 +212,7 @@ class MissionsMembre
 
   private
 
-  def welcome_members = Member.where(id: MemberEnrollment.associatives.where(hub_id: admin_hub_ids).select(:member_id))
+  def welcome_members = Member.where(id: MemberEnrollment.where(hub_id: admin_hub_ids).select(:member_id))
 
   def links
     {

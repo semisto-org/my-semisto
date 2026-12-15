@@ -305,10 +305,12 @@ class ApiMyMarketplaceOrdersTest < ActionDispatch::IntegrationTest
   end
 
   test "members of the association only" do
-    product = Hub.create!(name: "Terranova", slug: Hub::PRODUCT_SLUG)
+    # Un compte d'un hub, sans adhésion à l'ASBL.
+    product = Hub.create!(name: "Hub d\'essai", slug: "hub-essai").tap(&:ensure_default_structure!)
     outsider = User.create!(email_address: "ali.produit@exemple.org", password: "password")
     outsider.member.update!(name: "Ali Produit", city: "")
     Membership.create!(user: outsider, hub: product, role: "member")
+    outsider.member.member_enrollments.destroy_all
     sign_in_as outsider
     get "/api/v1/my/marketplace/exchanges"
     assert_response :forbidden

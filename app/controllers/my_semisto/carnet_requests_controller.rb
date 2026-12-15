@@ -61,7 +61,7 @@ module MySemisto
     end
 
     def set_hubs
-      @hubs = Hub.where(id: current_member.member_enrollments.associatives.select(:hub_id)).order(:name)
+      @hubs = Hub.where(id: current_member.member_enrollments.select(:hub_id)).order(:name)
     end
 
     def set_request

@@ -21,7 +21,7 @@ class MissionEquipe
   # Les membres d'un ou plusieurs hubs : les adhérents de l'association, et
   # ceux qui ont un compte dans le hub.
   def self.hub_members(hub_ids)
-    Member.where(id: MemberEnrollment.associatives.where(hub_id: hub_ids).select(:member_id))
+    Member.where(id: MemberEnrollment.where(hub_id: hub_ids).select(:member_id))
           .or(Member.where(id: User.joins(:memberships).where(memberships: { hub_id: hub_ids }).select(:member_id)))
           .order(:name).to_a
   end

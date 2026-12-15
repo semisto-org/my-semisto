@@ -1,13 +1,9 @@
 class Project < ApplicationRecord
   has_rich_text :description
-  KINDS = %w[design academy circle hq builder].freeze
+  KINDS = %w[design academy circle hq].freeze
   # #731 — `hq` ne se choisit pas : le QG naît de `Hub#ensure_hq!`, unique par hub.
   # C'est en l'exposant au formulaire que six « QG » sont nés dans le hub 1.
-  # ISC-1131 — `builder` non plus : le projet du Terranova Builder est un
-  # singleton GLOBAL, composé par `Project.builder` dans le hub produit. Ni
-  # l'écran ni l'API n'en fabriquent un second (`POST /api/v1/projects` avec
-  # `kind: builder` → 422).
-  CREATABLE_KINDS = (KINDS - %w[hq builder]).freeze
+  CREATABLE_KINDS = (KINDS - %w[hq]).freeze
   # Michael, 2026-10-28 — le formulaire « Nouveau projet » de Projecto ne propose
   # plus « Formation » : une session naît depuis Academy (`return_to=academio`),
   # qui fige le type. L'API garde CREATABLE_KINDS.
@@ -362,13 +358,6 @@ class Project < ApplicationRecord
   # contrôleur seules sont contournables par l'API polymorphe (leçon spine).
   # L'index unique partiel `index_projects_single_hq_per_hub` double la garde en DB.
   validate :single_hq_per_hub, if: :hq?
-  # ISC-1131 — et au plus UN projet builder, tous hubs confondus. L'index partiel
-  # unique `index_projects_single_builder` double la garde en DB.
-  validate :single_builder, if: :builder?
-  # Même raison que le QG : le projet builder ne s'archive ni ne se jette. Il
-  # porte TOUTES les demandes du réseau, et l'index unique interdit d'en faire
-  # naître un second — un builder corbeillé serait un Builder amputé sans sortie.
-  validate :builder_reste_actif, if: :builder?
 
   # #904 — et il reste ACTIF. `projects#update` accepte `status` (le menu ••• y
   # poste « Archiver ») et écrit par `update`, pas par `archive!` : une garde
@@ -396,12 +385,7 @@ class Project < ApplicationRecord
   # déjà gardé — il ne l'était pas. Un `PATCH /projects/<qg>` avec
   # `project[access]=invite_only` passait. Ici, toute porte est couverte : web,
   # API, console, import.
-  # ISC-1131 — le projet builder suit la MÊME règle : « sur invitation » n'aurait
-  # aucun sens pour un projet dont personne n'est membre et que tout le réseau
-  # lit. Une seule déclaration pour les deux : `set_callback` déduplique par
-  # filtre, et deux `before_validation :force_hq_all_access` de suite ne laissent
-  # vivre que la CONDITION du second — le QG y avait perdu sa garde.
-  before_validation :force_hq_all_access, if: -> { hq? || builder? }
+  before_validation :force_hq_all_access, if: :hq?
 
   def force_hq_all_access
     self.access = "all_access"
@@ -410,19 +394,6 @@ class Project < ApplicationRecord
   def single_hq_per_hub
     return unless hub && Project.where(hub_id: hub_id, kind: "hq").where.not(id: id).exists?
     errors.add(:kind, "hq est déjà pris : un seul QG par hub")
-  end
-
-  # ISC-1131 — pas de scope par hub ici, et c'est le point : le produit est
-  # unique, donc son projet l'est aussi, dans tout le réseau.
-  def single_builder
-    return unless Project.where(kind: "builder").where.not(id: id).exists?
-    errors.add(:kind, I18n.t("errors.project.builder_unique"))
-  end
-
-  def builder_reste_actif
-    return if status == "active"
-
-    errors.add(:status, I18n.t("errors.project.builder_protected"))
   end
 
   def hq_reste_actif
@@ -505,11 +476,11 @@ class Project < ApplicationRecord
   def self.calendar_targets_for(user, hub) = accessible_to(user, hub).active.where(is_template: false).with_calendar
 
   # Où un ÉVÉNEMENT peut être déplacé (v1 `shared/_recording_management`, #731) :
-  # les cibles du Calendrier hors Builder et hors projet actuel, et l'Agenda du
+  # les cibles du Calendrier hors projet actuel, et l'Agenda du
   # hub (le QG) EN TÊTE s'il est actif, écrit par la personne et différent du
   # projet actuel, même sans outil Calendrier (le déplacement l'installe).
   def self.event_move_targets_for(user, hub, excluding:)
-    cibles = calendar_targets_for(user, hub).where.not(id: excluding).where.not(kind: "builder").order(:name).to_a
+    cibles = calendar_targets_for(user, hub).where.not(id: excluding).order(:name).to_a
     qg = hub.hq_project
     return cibles unless qg && qg.status == "active" && qg.id != excluding && qg.writable_by?(user)
 
@@ -764,45 +735,6 @@ class Project < ApplicationRecord
 
   def hq? = kind == "hq"
 
-  # ── ISC-1131 (#1181) — LE PROJET SINGLETON DU TERRANOVA BUILDER ─────────────
-  #
-  # Une demande d'évolution est un `Recording` comme un autre ; il lui faut donc
-  # un bucket. Celui-ci est unique dans tout le réseau (un produit, une feuille
-  # de route) et vit dans le hub produit, dont presque personne n'est membre —
-  # c'est `Recording.visible_to` qui l'ouvre à tous, au modèle, et pas
-  # l'appartenance.
-  #
-  # `all_access` : le projet est ouvert, et aucun outil n'y est installé — son
-  # contenu ne se lit pas par le dock d'un projet mais par la lentille /builder.
-  BUILDER_NAME = "Terranova Builder".freeze
-
-  def builder? = kind == "builder"
-
-  # L'id du projet builder, ou nil s'il n'a pas encore été composé. LECTURE SEULE
-  # et bon marché (l'index partiel unique répond sans toucher la table) : c'est
-  # ce que `Recording.visible_to` et `Event.visible_to` appellent à chaque
-  # requête, et une visibilité ne doit JAMAIS créer de données au passage.
-  def self.builder_id = where(kind: "builder").pick(:id)
-
-  # Le projet lui-même — le compose au besoin. Appelé par les seeds, la migration
-  # de données et la lentille ; idempotent.
-  def self.builder
-    existant = find_by(kind: "builder")
-    return existant if existant
-
-    hub = Hub.product!
-    hub.projects.create!(kind: "builder", name: BUILDER_NAME, access: "all_access",
-                         creator: builder_creator(hub))
-  rescue ActiveRecord::RecordNotUnique
-    find_by!(kind: "builder")
-  end
-
-  # L'admin de provisioning du hub produit, à défaut Nova : quelqu'un a composé
-  # ce projet, et la spine exige de dire qui.
-  def self.builder_creator(hub)
-    hub.memberships.where(role: "admin").order(:id).first&.user || User.nova
-  end
-  private_class_method :builder_creator
   # Epic #1014 (ISC-843/845) — dans un projet design, le dock ne masque plus que
   # la Palette végétale : elle vit DANS l'éditeur « Conception », sa tuile ferait
   # doublon. L'outil `plan`, lui, EST la tuile « Conception » — il a repris la
@@ -1359,15 +1291,9 @@ class Project < ApplicationRecord
   # les mêmes transitions par une autre porte (invariant « pas d'architecture
   # parallèle »), et une garde de vue se contourne par un PATCH forgé.
   HqProtege = Class.new(StandardError)
-  # ISC-1131 — même garde, même raison, pour le projet du Terranova Builder : il
-  # est le singleton GLOBAL qui porte toutes les demandes du réseau, et l'index
-  # unique partiel interdit d'en faire naître un second. L'archiver ou le jeter
-  # laisserait le Builder sans bucket, sans réparation automatique possible.
-  BuilderProtege = Class.new(StandardError)
 
   def archive!
     refuse_si_hq!
-    refuse_si_builder!
     update!(status: "archived")
   end
 
@@ -1377,7 +1303,6 @@ class Project < ApplicationRecord
 
   def trash!
     refuse_si_hq!
-    refuse_si_builder!
     update!(status: "trashed", trashed_at: Time.current)
   end
 
@@ -1396,10 +1321,6 @@ class Project < ApplicationRecord
 
   def refuse_si_hq!
     raise HqProtege, I18n.t("errors.project.hq_protected") if hq?
-  end
-
-  def refuse_si_builder!
-    raise BuilderProtege, I18n.t("errors.project.builder_protected") if builder?
   end
 
   # #807 — ce qui INTERDIT la purge automatique. Un projet peut porter des

@@ -34,7 +34,7 @@ module Api
         motivation = params[:motivation]
         return render_error("invalid", :unprocessable_content) unless motivation.nil? || motivation.is_a?(String)
 
-        enrollment = @member.member_enrollments.associatives.find_by(id: params[:enrollment_id])
+        enrollment = @member.member_enrollments.find_by(id: params[:enrollment_id])
         return render_error("not_found", :not_found) unless enrollment
 
         _request, notice = EffectifRequest.submit!(enrollment, motivation: motivation)

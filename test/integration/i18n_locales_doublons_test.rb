@@ -120,16 +120,4 @@ class I18nLocalesDoublonsTest < ActiveSupport::TestCase
     ].each { |m| assert_includes modeles, m }
     assert_includes modeles, :"nursery/cart_item"
   end
-
-  # #1249 — l'autre doublon RÉVÉLÉ par la garde qui avait, lui, un effet visible :
-  # `activity.actions.builder.reopened` était écrit DEUX FOIS sous `builder:`, et
-  # la copie muette (« a rouvert », le verbe générique déjà présent un niveau
-  # au-dessus) écrasait la phrase d'ISC-1161. Or `builder.reopened` figure dans
-  # `ActivityHelper::SELF_CONTAINED_ACTIONS` : la phrase doit nommer la demande
-  # elle-même et enchaîner sur le titre par un deux-points.
-  test "la réouverture d'une demande du Builder garde sa phrase auto-portée" do
-    assert_equal "a rouvert la demande :",
-                 I18n.t("activity.actions.builder.reopened", locale: :fr)
-    assert_includes ActivityHelper::SELF_CONTAINED_ACTIONS, "builder.reopened"
-  end
 end

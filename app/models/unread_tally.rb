@@ -17,8 +17,7 @@
 #
 #   • `notifications` — `Notification.unread_count_for`, INCHANGÉ par cette
 #     issue (elle ne porte pas sa portée : ce compteur n'est pas hub-scopé
-#     aujourd'hui, et le rendre tel serait un autre changement, avec ses propres
-#     conséquences sur le Builder dont les notifications sont sans hub) ;
+#     aujourd'hui, et le rendre tel serait un autre changement) ;
 #   • `pings` — la somme de `PingConversation.unread_message_counts_for`, donc
 #     EXACTEMENT la mesure qui peint les jetons de la rangée : le badge et les
 #     jetons ne peuvent pas se contredire, ils sortent du même `GROUP BY`. Nos

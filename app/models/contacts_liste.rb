@@ -163,7 +163,7 @@ class ContactsListe
   def lignes(contacts)
     par_email = membres_par_email(contacts)
     membres = contacts.map { |c| membre_effectif(c, par_email) }.compact
-    asbl = MemberEnrollment.associatives.where(member_id: membres.map(&:id)).distinct.pluck(:member_id).to_set
+    asbl = MemberEnrollment.where(member_id: membres.map(&:id)).distinct.pluck(:member_id).to_set
     contacts.map do |c|
       membre = membre_effectif(c, par_email)
       vu = membre && [ membre.last_seen_at, membre.user&.last_seen_at ].compact.max

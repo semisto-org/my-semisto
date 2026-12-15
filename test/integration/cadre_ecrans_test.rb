@@ -38,10 +38,9 @@ class CadreEcransTest < ActionDispatch::IntegrationTest
     assert Cadre.ecran_entre?("activity")
     assert Cadre.ecran_entre?("hub_settings/people")
     assert Cadre.ecran_entre?("reports")
-    assert_not Cadre.ecran_entre?("builder"), "un outil gelé garde son en-tête"
-    assert_not Cadre.ecran_entre?("builder/requests")
+    assert_not Cadre.ecran_entre?("nurserio"), "un outil gelé garde son en-tête"
     assert_not Cadre.ecran_entre?("nurserio/orders")
-    assert Cadre.ecran_entre?("builderx"), "un préfixe s'arrête à la barre oblique"
+    assert Cadre.ecran_entre?("nurseriox"), "un préfixe s'arrête à la barre oblique"
   end
 
   test "dans le cadre, la liste des projets et la page d'un projet replient l'en-tête" do
@@ -140,7 +139,7 @@ class CadreEcransTest < ActionDispatch::IntegrationTest
   end
 
   test "un outil gelé garde son en-tête, sans services dans la barre" do
-    get builder_root_path
+    get planto_root_path
     assert_response :success
     assert_select "[data-testid=cadre]", 1
     assert_select "header[data-tn-entete=shell].lg\\:hidden", 0

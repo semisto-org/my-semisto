@@ -2,8 +2,8 @@ require "test_helper"
 
 # Parité interface ↔ API — domaine « reglages » (MCP, 2026-10-05).
 #
-# Les Paramètres du hub, Mon compte, la relecture de Nova dans Planto, le
-# vocabulaire du Builder et la relance d'une transcription. Chaque test vérifie
+# Les Paramètres du hub, Mon compte, la relecture de Nova dans Planto et la
+# relance d'une transcription. Chaque test vérifie
 # l'EFFET EN BASE du geste (c'est la même méthode de modèle que l'écran) et au
 # moins un REFUS : admin du hub, scope, isolation hub ou 404.
 class ApiPariteReglagesTest < ActionDispatch::IntegrationTest
@@ -591,38 +591,6 @@ class ApiPariteReglagesTest < ActionDispatch::IntegrationTest
     assert_response :forbidden
   end
 
-  # ── Builder : le vocabulaire du hub produit ────────────────────────────────
-
-  test "Builder : renommer et supprimer un tag exige le grant builder" do
-    grant!(@membre, "builder", hub: @hub)
-    batisseur = bearer(@membre, @hub, scopes: %w[projecto builder])
-    tag = Tag.create!(hub: Hub.product!, name: "calendrier")
-
-    patch "/api/v1/builder/tags/#{tag.id}", headers: @auth_membre, params: { name: "agenda" }, as: :json
-    assert_response :forbidden
-    assert_equal "calendrier", tag.reload.name
-
-    get "/api/v1/builder/tags", headers: @auth_membre
-    assert_equal tag.id, json["tags"].find { |t| t["name"] == "calendrier" }["id"]
-
-    patch "/api/v1/builder/tags/#{tag.id}", headers: batisseur, params: { name: "  agenda   partagé " }, as: :json
-    assert_response :success
-    assert_equal "agenda partagé", tag.reload.name
-
-    patch "/api/v1/builder/tags/#{tag.id}", headers: batisseur, params: { name: " " }, as: :json
-    assert_response :unprocessable_content
-    assert_equal "rename_failed", error_code
-
-    crm = Tag.create!(hub: @hub, name: "client")
-    delete "/api/v1/builder/tags/#{crm.id}", headers: batisseur
-    assert_response :not_found, "un tag CRM d'un hub n'est pas du vocabulaire du Builder"
-    assert Tag.exists?(crm.id)
-
-    delete "/api/v1/builder/tags/#{tag.id}", headers: batisseur
-    assert_response :success
-    assert_not Tag.exists?(tag.id)
-  end
-
   # ── Relance d'une transcription ─────────────────────────────────────────────
 
   test "relancer une transcription échouée : la même repart, un job est enfilé" do
@@ -660,7 +628,7 @@ class ApiPariteReglagesTest < ActionDispatch::IntegrationTest
     chemins = json["paths"]
     %w[/hub_settings /hub_settings/people /hub_settings/groups/{id}/members /hub_settings/tools/{kind}/toggle
        /hub_settings/trash/projects/{id}/restore /account /account/notifications /plant/suggestions/{id}/accept
-       /plant/documentation_batches /builder/tags/{id} /uploads/{upload_id}/transcript/retry].each do |chemin|
+       /plant/documentation_batches /uploads/{upload_id}/transcript/retry].each do |chemin|
       assert chemins.key?(chemin), "#{chemin} absent de l'OpenAPI servi"
     end
   end

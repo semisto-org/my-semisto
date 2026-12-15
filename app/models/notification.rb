@@ -38,13 +38,9 @@ class Notification < ApplicationRecord
   # elle se lit sur `hub_id` : plus de jointure, et surtout les notifications
   # hors spine (boost de ping) cessent d'être exclues par la jointure elle-même.
   #
-  # ISC-1138 (#1181) — et les notifications SANS HUB entrent partout. Elles n'ont
-  # qu'une origine : le Terranova Builder, dont le produit est unique (D8). Sans
-  # ça, l'auteure wallonne d'une demande ne verrait jamais le commentaire qu'un
-  # catalan vient d'y poster — la notification existerait, dans un hub dont elle
-  # n'est pas membre, donc nulle part. L'isolation de tout le reste ne bouge pas :
-  # une notification de Catalunya porte le hub Catalunya et reste invisible depuis
-  # la Wallonie.
+  # Les notifications SANS HUB entrent partout. L'isolation de tout le reste ne
+  # bouge pas : une notification de Catalunya porte le hub Catalunya et reste
+  # invisible depuis la Wallonie.
   scope :in_hub, ->(hub) { where(hub_id: [ hub&.id, nil ]) }
 
   def read? = read_at.present?
@@ -181,34 +177,14 @@ class Notification < ApplicationRecord
   private
 
   def deduire_le_hub
-    # ISC-1138 — une notification NÉE DANS LE BUILDER n'a pas de hub, et c'est
-    # volontaire : elle se voit depuis tous ceux du destinataire. Poser ici le
-    # hub du bucket (celui du hub produit, dont personne n'est membre) la rendrait
-    # invisible partout.
-    return self.hub_id = nil if builder?
-
     self.hub_id ||= recording&.bucket&.hub_id
   end
 
-  # Cette notification parle-t-elle d'une demande du Terranova Builder ?
-  def builder?
-    return false unless recording_id
-
-    id_builder = Project.builder_id
-    id_builder.present? && recording&.bucket_id == id_builder
-  end
-
-  # Les flux Turbo à viser. Une notification de hub n'en a qu'un ; une
-  # notification du Builder en a autant que le destinataire a de hubs — sa
-  # sidebar est ouverte sur l'un d'eux, on ne sait pas lequel.
+  # Les flux Turbo à viser. Une notification sans hub ne diffuse RIEN : elle
+  # n'a pas de flux à viser, et en inventer un l'enverrait dans des onglets qui
+  # ne l'attendent pas.
   def hubs_de_diffusion
-    return [ hub ] if hub
-    # Une notification sans hub ET sans demande du Builder ne diffuse RIEN —
-    # comportement d'avant, conservé : elle n'a pas de flux à viser, et en
-    # inventer un l'enverrait dans des onglets qui ne l'attendent pas.
-    return [] unless builder? && recipient
-
-    Hub.where(id: recipient.memberships.select(:hub_id)).to_a
+    hub ? [ hub ] : []
   end
 
   def diffuser_arrivee

@@ -9,7 +9,7 @@ module MySemisto
       return if redirige_vers_react
 
       @member = current_member
-      @enrollments = @member.member_enrollments.associatives
+      @enrollments = @member.member_enrollments
         .includes(:hub, membership_fees: :payments, membership_type_changes: [], effectif_requests: [])
       # Lien de paiement de la cotisation à régler, par adhésion — pour payer
       # directement depuis l'interface (retour Michael : ne pas dépendre de l'email).
@@ -35,7 +35,7 @@ module MySemisto
         return redirect_to my_semisto_membership_path, alert: t("my_semisto.membership.impersonation_refused")
       end
 
-      enrollment = current_member.member_enrollments.associatives.find(params[:enrollment_id])
+      enrollment = current_member.member_enrollments.find(params[:enrollment_id])
       _request, notice = EffectifRequest.submit!(enrollment, motivation: params[:motivation])
       redirect_to my_semisto_membership_path, notice: notice
     rescue EffectifRequest::Refused => e

@@ -114,25 +114,6 @@ export function ReseauHubs() {
             </Link>
           </p>
 
-          {/* ISC-1173 : si le jeton GitHub est posé et sur quel dépôt il pointe, jamais sa valeur. */}
-          <section className={`${carte} px-5 py-4`} aria-labelledby={`${uid}-gh`} data-testid="network-builder-github">
-            <h2 id={`${uid}-gh`} className="m-0 text-sm font-semibold uppercase tracking-[0.12em] text-texte-discret">
-              Fabrication (GitHub)
-            </h2>
-            <p className="m-0 mt-1 flex flex-wrap items-baseline gap-x-2 text-sm text-encre-douce">
-              <strong className={d.github.configured ? "text-prune" : "text-texte-discret"} data-testid="github-state">
-                {d.github.configured ? "GitHub : configuré" : "GitHub : non configuré"}
-              </strong>
-              <span aria-hidden="true">·</span>
-              <code className="break-all text-xs text-texte-discret" data-testid="github-repo">
-                {d.github.repo}
-              </code>
-            </p>
-            <p className="m-0 mt-1 text-xs text-texte-discret">
-              Réglé par les variables d'environnement BUILDER_GITHUB_REPO et BUILDER_GITHUB_TOKEN. Le jeton n'est jamais stocké en base ni affiché ici.
-            </p>
-          </section>
-
           <div
             className={`${carte} min-w-0 overflow-x-auto ${focus}`}
             tabIndex={0}

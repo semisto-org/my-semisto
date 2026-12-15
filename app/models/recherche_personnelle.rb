@@ -7,8 +7,7 @@
 #     tous, OU j'en suis membre, OU je suis admin du hub). Ni `openable_by` ni
 #     la vitrine Academy : une session dont je ne suis pas ne remonte pas dans
 #     une recherche (ISC-1073/1074) ;
-#   · `Recording.search` : titre ou corps riche, insensible aux accents, jamais
-#     `builder_notes` (ISC-1152) ;
+#   · `Recording.search` : titre ou corps riche, insensible aux accents ;
 #   · `active` : ni corbeille ni archivé.
 # Les facettes de la v1 suivent : outil (chats compris), tri, période, personne, projets
 # (dont le projet courant, `scope=current`), « masquer les chats et les messages directs »,
@@ -114,8 +113,7 @@ class RecherchePersonnelle
     return [] if q.blank?
 
     @resultats ||= begin
-      # Un même recording peut sortir de plusieurs hubs : l'exception Builder de
-      # `visible_to` ouvre le projet builder depuis CHACUN de mes hubs. On le
+      # Un même recording ne doit sortir qu'une fois. On le
       # garde une fois, sous le hub de son projet s'il est à moi, sinon sous le
       # premier des miens qui le montre (comme la porte /ouvrir).
       vus = {}
