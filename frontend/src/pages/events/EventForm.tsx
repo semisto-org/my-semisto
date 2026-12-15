@@ -27,7 +27,9 @@ import { notesEditables } from "../academy/TypeFiche";
 //   v1 composer: meeting point, lodging, meals, what to bring, facilitators. The lodging
 //   and the meals are rich text; the editor keeps no attachment, image or table, so a
 //   text that carries one is shown as read, with a way to the old version, which keeps it.
-// The v1 composer has no Notes and no Lieu any more (Michael, 2026-10-28).
+// Notes stay off the composer (Michael, 2026-10-28); Lieu is back so edit can
+// change the place without opening the meeting page. The video URL is kept
+// aside (`videoUrl`) and recombined on save, as on the meeting page.
 // The recurrence is only chosen at creation: the v1 update path never writes it,
 // so the edit page shows it as text.
 
@@ -72,7 +74,19 @@ export type EventFormValues = {
   meetingTypeId: number | null;
   organizerIds: number[];
   participantIds: number[];
+  // Public / external registrations (EventRegistrationForm#enabled).
+  publicRegistrations: boolean;
+  location: string;
+  // Kept out of the field; put back into `location` on submit when present.
+  videoUrl?: string | null;
 };
+
+// Place alone in the field; Meet (or any video URL) rides along on save.
+export function locationPourEnvoi(place: string, videoUrl?: string | null): string {
+  const lieu = place.trim();
+  if (!videoUrl) return lieu;
+  return [lieu || null, videoUrl].filter(Boolean).join(" · ");
+}
 
 export type Submit = { fields: EventFields; target: string; scope: Scope };
 
@@ -97,6 +111,7 @@ export function EventForm({
   submitting,
   error,
   cancelTo,
+  onCancel,
   onSubmit,
   before,
 }: {
@@ -121,6 +136,7 @@ export function EventForm({
   // `tour` keys the alert: the same refusal said again is announced again.
   error: { texte: string; tour: number } | null;
   cancelTo: string;
+  onCancel?: () => void;
   onSubmit: (s: Submit) => void;
   before?: ReactNode;
 }) {
@@ -144,6 +160,8 @@ export function EventForm({
   const [meetingType, setMeetingType] = useState(initial.meetingTypeId ? String(initial.meetingTypeId) : "");
   const [organizers, setOrganizers] = useState(initial.organizerIds);
   const [participants, setParticipants] = useState(initial.participantIds);
+  const [publicRegistrations, setPublicRegistrations] = useState(initial.publicRegistrations);
+  const [location, setLocation] = useState(initial.location);
   const [scope, setScope] = useState<Scope>("this");
   const [meetingPoint, setMeetingPoint] = useState(logistics.meeting_point);
   const [packing, setPacking] = useState(logistics.packing_list);
@@ -262,6 +280,8 @@ export function EventForm({
       ends_at: moment({ date: finDate, time: end.time }, allDay),
       all_day: allDay,
       meeting_mode: meetingMode,
+      public_registrations: publicRegistrations,
+      location: locationPourEnvoi(location, initial.videoUrl),
       // As the v1 form: the organizers travel only when someone is chosen (an
       // occurrence carries none of its series' organizers, and an empty list
       // would clear the series' ones on « et les suivants » or « toute la
@@ -410,6 +430,20 @@ export function EventForm({
         )}
       </div>
 
+      <div className="flex flex-col gap-1">
+        <label htmlFor={`${id}-lieu`} className={etiquette}>
+          Lieu
+        </label>
+        <input
+          id={`${id}-lieu`}
+          value={location}
+          onChange={(e) => setLocation(e.target.value)}
+          placeholder="Adresse, salle, lieu de rendez-vous…"
+          className={champ}
+          data-testid="event-location"
+        />
+      </div>
+
       {isNew && recurrences && (
         <Repetition
           ouverte={repeatOpen}
@@ -459,6 +493,24 @@ export function EventForm({
         </p>
       </div>
 
+      <div className="flex flex-col gap-1 rounded-xl border border-encre/10 bg-fond-vide px-3 py-2">
+        <label className="inline-flex min-h-11 items-center gap-2 font-bold text-encre">
+          <input
+            type="checkbox"
+            checked={publicRegistrations}
+            onChange={(e) => setPublicRegistrations(e.target.checked)}
+            aria-describedby={`${id}-inscriptions-aide`}
+            className="size-5"
+            data-testid="event-public-registrations"
+          />
+          Inscriptions publiques
+        </label>
+        <p id={`${id}-inscriptions-aide`} className="m-0 text-sm text-texte-discret">
+          Ouvre un formulaire d'inscription pour les personnes hors du hub : chantier participatif, journée pour les bénévoles, conférence gratuite, etc. Tu
+          pourras ensuite configurer les questions depuis la fiche de l'événement.
+        </p>
+      </div>
+
       {meetingMode && meetingTypes.length > 0 && (
         <div className="flex flex-col gap-1" data-testid="event-meeting-type">
           <ListeCherchable
@@ -469,9 +521,10 @@ export function EventForm({
             onChoisir={setMeetingType}
           />
           <p className="m-0 text-sm text-texte-discret">
+            À sélectionner seulement pour une réunion qui fait partie d'une série (ex. Semisto Days, Design Morning).{" "}
             {meetingTypesAdmin ? (
               <>
-                Les types de réunion se gèrent dans les réglages du hub.{" "}
+                Les types se gèrent dans les réglages du hub.{" "}
                 <Link to="/hub/reglages/types-reunion" className={`inline-flex min-h-11 items-center font-bold text-prune underline ${focus}`}>
                   Gérer les types
                 </Link>
@@ -605,7 +658,11 @@ export function EventForm({
         >
           {submitting ? "Enregistrement…" : submitLabel}
         </button>
-        {cancelTo.startsWith("/calendar") ? (
+        {onCancel ? (
+          <button type="button" onClick={onCancel} className={`inline-flex min-h-11 items-center text-encre-douce underline ${focus}`}>
+            Annuler
+          </button>
+        ) : cancelTo.startsWith("/calendar") ? (
           <a href={cancelTo} className={`inline-flex min-h-11 items-center text-encre-douce underline ${focus}`}>
             Annuler
           </a>

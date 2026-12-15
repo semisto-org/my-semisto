@@ -3,6 +3,7 @@ import { Link, useParams } from "react-router";
 import { ApiError } from "../../api/client";
 import { useAssembleeMembre } from "../../api/memberAssembly";
 import { Echec, echecInitial } from "../../ui/Echec";
+import { Breadcrumb } from "../../ui/Navigation";
 import { Introuvable } from "../Introuvable";
 import { useFocusALArrivee } from "../projet/annonceDArrivee";
 import { focus, refusMembre } from "./ProfilCommun";
@@ -35,9 +36,16 @@ export function AssembleeMembre() {
 
   return (
     <div className="mx-auto flex w-full min-w-0 max-w-xl flex-col gap-6 pb-10" data-testid="assemblee-membre">
-      <Link to="/member/membership" className={`inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-texte-discret no-underline hover:text-encre ${focus}`} data-testid="assembly-back">
-        <span aria-hidden="true">←</span> Membre de l'association
-      </Link>
+      <div data-testid="assembly-back">
+        <Breadcrumb
+          items={[
+            { libelle: "Accueil", to: "/" },
+            { libelle: "Mon profil", to: "/member/profile" },
+            { libelle: "Mon adhésion", to: "/member/membership" },
+            { libelle: a?.date ?? "Assemblée Générale" },
+          ]}
+        />
+      </div>
       {echec ? (
         <>
           <h1 ref={h1} tabIndex={-1} className="m-0 font-display text-3xl text-[#1B4332] outline-none">

@@ -857,6 +857,15 @@ class Project < ApplicationRecord
   def academy_first_day = academy_session_bounds&.first || starts_on
   def academy_last_day = academy_session_bounds&.last || ends_on || starts_on
 
+  # Public registration stays open through this day (`AcademioHelper#academio_upcoming_session?`
+  # uses the same cut). The day is the end date of the latest live session, or the
+  # fiche dates when there is no session. No date at all is not past: the clock
+  # time on the last day does not close the form.
+  def academy_sessions_past?(today: Date.current)
+    last = academy_last_day
+    last.present? && last < today
+  end
+
   attr_writer :academy_session_bounds
 
   def academy_session_bounds

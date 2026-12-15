@@ -127,7 +127,7 @@ describe("Reporting d'un projet", () => {
       within(nav)
         .getAllByRole("link")
         .map((l) => l.textContent),
-    ).toEqual(["Accueil du projet", "Activité", "Messages", "Tâches", "Reporting"]);
+    ).toEqual(["Accueil du projet", "Messages", "Tâches", "Reporting"]);
     expect(within(nav).getByRole("link", { name: "Reporting" }).getAttribute("aria-current")).toBe("page");
     expect(screen.queryByRole("link", { name: /ancienne version/ })).toBeNull();
     // Lecture seule : aucun bouton.

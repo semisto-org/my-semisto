@@ -19,6 +19,22 @@ class ApiTokenScopesTest < ActionDispatch::IntegrationTest
     assert_includes token.errors.attribute_names, :scopes
   end
 
+  test "obsolete lenses stay known for existing tokens but leave the create catalog" do
+    ApiToken::OBSOLETE_SCOPES.each do |scope|
+      assert_includes ApiToken::SCOPES, scope
+      assert_not_includes ApiToken::ISSUABLE_SCOPES, scope
+      assert_not_includes Oauth::TokensController::TOKEN_SCOPES, scope
+    end
+
+    grant!(@user, :conceptio, hub: @hub)
+    grant!(@user, :planto)
+    offered = ApiToken.grantable_scopes_for(@user, @hub)
+    ApiToken::OBSOLETE_SCOPES.each { |scope| assert_not_includes offered, scope }
+
+    historical = ApiToken.create!(user: @user, hub: @hub, name: "héritage", scopes: %w[projecto conceptio])
+    assert_includes historical.effective_scopes(@hub), "conceptio"
+  end
+
   test "a projecto token reads hub-scoped recordings" do
     token = ApiToken.create!(user: @user, hub: @hub, name: "ok", scopes: [ "projecto" ])
     get "/api/v1/recordings", headers: { "Authorization" => "Bearer #{token.raw_token}" }

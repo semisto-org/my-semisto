@@ -6,6 +6,7 @@ import { refusCarnet } from "../../api/notebooks";
 import { useAlertText, useAnnouncer } from "../../lib/announce";
 import { ConfirmationEnLigne } from "../../ui/ConfirmationEnLigne";
 import { echecInitial } from "../../ui/Echec";
+import { Breadcrumb } from "../../ui/Navigation";
 import { ListeCherchable } from "../../ui/ListeCherchable";
 import { Introuvable } from "../Introuvable";
 import { useFocusALArrivee } from "../projet/annonceDArrivee";
@@ -30,9 +31,14 @@ export function GererMission() {
 
   return (
     <div className="mx-auto flex min-w-0 max-w-3xl flex-col gap-5 pb-10" data-testid="mission-gerer-page">
-      <Link to={`/member/missions/${id}`} className="inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-texte-discret hover:text-encre focus-visible:outline-2 focus-visible:outline-prune">
-        <span aria-hidden="true">‹</span> {e ? e.mission.title : "Retour à la mission"}
-      </Link>
+      <Breadcrumb
+        items={[
+          { libelle: "Accueil", to: "/" },
+          { libelle: "Missions", to: "/member/missions" },
+          { libelle: e?.mission.title ?? "Mission", to: `/member/missions/${id}` },
+          { libelle: "Gérer la mission" },
+        ]}
+      />
       <h1 ref={h1} tabIndex={-1} className="m-0 text-[clamp(1.9rem,5vw,2.5rem)] font-black leading-tight text-encre focus:outline-none">
         Gérer la mission
       </h1>

@@ -195,7 +195,7 @@ describe("Historique des notifications", () => {
     expect(await screen.findByTestId("historique-echec")).toBeInTheDocument();
   });
 
-  it("« Pour toi » mène à l'historique", async () => {
+  it("le panneau « Pour toi » mène à l'historique", async () => {
     vi.stubGlobal(
       "fetch",
       vi.fn().mockImplementation((url: string) => {
@@ -210,6 +210,8 @@ describe("Historique des notifications", () => {
         <RouterProvider router={router} />
       </QueryClientProvider>,
     );
-    expect(await screen.findByRole("link", { name: "Tout l'historique" })).toHaveAttribute("href", "/notifications/historique");
+    await waitFor(() => expect(router.state.location.pathname).toBe("/"));
+    const panneau = await screen.findByRole("dialog", { name: "Pour toi" });
+    expect(within(panneau).getByRole("link", { name: "Tout l'historique" })).toHaveAttribute("href", "/notifications/historique");
   });
 });

@@ -2,7 +2,7 @@ import { createContext, useContext, useId, useRef, useState, type MouseEvent } f
 import { Link } from "react-router";
 import type { Evenement } from "../../api/agenda";
 import { useMe } from "../../api/me";
-import { useDeleteMeeting, useMeeting, type MeetingPage } from "../../api/meetings";
+import { useDeleteMeeting, useMeeting, type AgendaPoint, type MeetingPage } from "../../api/meetings";
 import { RichText } from "../../components/RichText";
 import { dateLongue, heure, jourDe } from "../../lib/dates";
 import { ouvrirRecording } from "../../lib/v1";
@@ -47,11 +47,11 @@ export const ETIQUETTE = "text-sur-titre font-black uppercase tracking-sur-titre
 // 44 px targets on a phone (the kit button is 38 px).
 const CIBLE = "max-md:h-11";
 
-// « Mardi 15 décembre, 14:00 à 16:30 »: the hours as the grid and the mockup write them (the event page says
-// « 14 h 00 », its own format, left as it is).
+// « mardi 15 décembre, 14:00 à 16:30 »: the hours as the grid and the mockup write them (the event page says
+// « 14 h 00 », its own format, left as it is). Weekdays stay lowercase in French.
 function quand(e: Evenement): string {
   const jour = dateLongue(e.starts_at);
-  if (e.all_day) return e.ends_at && jourDe(e.ends_at) > jourDe(e.starts_at) ? `${jour} au ${dateLongue(e.ends_at).toLowerCase()}` : `${jour}, toute la journée`;
+  if (e.all_day) return e.ends_at && jourDe(e.ends_at) > jourDe(e.starts_at) ? `${jour} au ${dateLongue(e.ends_at)}` : `${jour}, toute la journée`;
   return e.ends_at ? `${jour}, ${heure(e.starts_at)} à ${heure(e.ends_at)}` : `${jour}, ${heure(e.starts_at)}`;
 }
 
@@ -71,11 +71,11 @@ export function PanneauEvenement({
   onSupprime: (message: string) => void;
 }) {
   const titreId = useId();
-  const page = useMeeting(String(e.id), false, e.hub_id);
+  const page = useMeeting(String(e.id), e.hub_id);
   const me = useMe();
   const m = page.data;
   const hub = nomDuHub(e.hub_id);
-  // The edit screen and the v1 .ics route work in the hub of the session: elsewhere, the event page offers them.
+  // Edit and delete live in this hub's session; elsewhere, « Voir le détail » opens via the recording door.
   const memeHub = me.data?.current_hub?.id === e.hub_id;
 
   return (
@@ -91,6 +91,12 @@ export function PanneauEvenement({
               {e.cancelled && <span className="sr-only">Annulé : </span>}
               <span className={e.cancelled ? "line-through" : undefined}>{e.title}</span>
             </h2>
+            {(e.en_cours || e.reunion_en_cours) && !e.cancelled && (
+              <p className="m-0 flex items-center gap-2 text-sm font-semibold text-ton-succes" data-testid="panneau-en-cours">
+                <span className="agenda-en-cours-point" aria-hidden="true" />
+                En cours
+              </p>
+            )}
           </div>
           <button type="button" onClick={onFermer} className={`${classesBouton("secondary")} ${CIBLE}`} data-testid="panneau-fermer">
             Fermer
@@ -111,7 +117,7 @@ export function PanneauEvenement({
           <Gestes m={m} e={e} memeHub={memeHub} onSupprime={onSupprime} />
         ) : (
           <footer className="mt-auto flex justify-end border-t border-encre/10 pt-4">
-            <VoirLeDetail id={e.id} />
+            <VoirLeDetail id={e.id} memeHub={memeHub} />
           </footer>
         )}
       </article>
@@ -119,22 +125,27 @@ export function PanneauEvenement({
   );
 }
 
-function VoirLeDetail({ id }: { id: number }) {
+// Same hub: the React event page (`/events/:id`), the route Agenda opens.
+// Another hub: `/ouvrir` sets that hub in the session first. The page reads the session hub.
+function VoirLeDetail({ id, memeHub }: { id: number; memeHub: boolean }) {
+  const className = `${classesBouton("primary")} ${CIBLE}`;
+  const contenu = <ContenuBouton variante="primary">Voir le détail</ContenuBouton>;
+  if (memeHub) {
+    return (
+      <Link to={`/events/${id}`} className={className} data-testid="panneau-detail">
+        {contenu}
+      </Link>
+    );
+  }
   return (
-    <a href={ouvrirRecording(id)} className={`${classesBouton("primary")} ${CIBLE}`} data-testid="panneau-detail">
-      <ContenuBouton variante="primary">Voir le détail</ContenuBouton>
+    <a href={ouvrirRecording(id)} className={className} data-testid="panneau-detail">
+      {contenu}
     </a>
   );
 }
 
 function Contenu({ m, memeHub }: { m: MeetingPage; memeHub: boolean }) {
   const lignes = [
-    m.project && (
-      <div key="projet" className={LIGNE}>
-        <dt className={ETIQUETTE}>Projet</dt>
-        <dd>{m.project.name}</dd>
-      </div>
-    ),
     (m.location || m.video_url) && (
       <div key="lieu" className={LIGNE}>
         <dt className={ETIQUETTE}>Lieu</dt>
@@ -190,14 +201,49 @@ function Contenu({ m, memeHub }: { m: MeetingPage; memeHub: boolean }) {
         </section>
       )}
 
-      {memeHub && (
-        <p className="m-0">
-          <a href={m.event.ics_url} className={`${classesBouton("secondary")} ${CIBLE}`} data-testid="panneau-ics">
-            + Ajouter à mon agenda
-          </a>
-        </p>
-      )}
+      {/* Réunion only: compact read-only ordre du jour from the same meeting page payload. */}
+      {m.meeting_mode && <OrdreDuJour points={m.agenda ?? []} />}
     </>
+  );
+}
+
+function formatMinutes(total: number): string {
+  const h = Math.floor(total / 60);
+  const m = total % 60;
+  if (h === 0) return `${total} min`;
+  return m === 0 ? `${h} h` : `${h} h ${String(m).padStart(2, "0")}`;
+}
+
+// Compact, read-only agenda for the drawer: titles and durations only — no cover /
+// reorder / notes gestures (those stay on the full meeting page).
+function OrdreDuJour({ points }: { points: AgendaPoint[] }) {
+  return (
+    <section aria-labelledby="panneau-ordre-du-jour" className="flex flex-col gap-1" data-testid="panneau-ordre-du-jour">
+      <h3 id="panneau-ordre-du-jour" className={ETIQUETTE}>
+        Ordre du jour
+      </h3>
+      {points.length === 0 ? (
+        <p className="m-0 text-sm text-texte-discret">Pas encore d'ordre du jour.</p>
+      ) : (
+        <ol className="m-0 flex list-none flex-col gap-1 p-0" data-testid="panneau-ordre-du-jour-liste">
+          {points.map((p) => {
+            const traite = p.state === "covered";
+            return (
+              <li
+                key={p.id}
+                className={`flex items-baseline gap-2 text-courant ${p.kind === "pause" ? "italic text-encre-douce" : traite ? "text-texte-discret" : "text-encre"}`}
+                data-testid={p.kind === "pause" ? "panneau-ordre-pause" : "panneau-ordre-point"}
+              >
+                <span className={`min-w-0 flex-1 break-words ${traite && p.kind === "point" ? "line-through" : ""}`}>{p.title}</span>
+                {p.duration_minutes != null && (
+                  <span className="shrink-0 text-xs tabular-nums text-texte-discret">{formatMinutes(p.duration_minutes)}</span>
+                )}
+              </li>
+            );
+          })}
+        </ol>
+      )}
+    </section>
   );
 }
 
@@ -268,7 +314,7 @@ function Gestes({ m, e, memeHub, onSupprime }: { m: MeetingPage; e: Evenement; m
           </button>
         )}
         <span className="ml-auto">
-          <VoirLeDetail id={e.id} />
+          <VoirLeDetail id={e.id} memeHub={memeHub} />
         </span>
       </div>
 

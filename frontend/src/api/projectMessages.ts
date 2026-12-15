@@ -28,7 +28,8 @@ export type MessagesDuProjet = {
   messages: MessageDuTableau[];
 };
 
-// Les trois tris du tableau (le « Trier par… » de la v1) : le plus récent, le dernier commentaire, l'ordre alphabétique.
+// Server-side sorts still supported by the API. The Messages screen always uses
+// the default (« newest ») and no longer exposes a « Trier par… » control.
 export const TRIS_MESSAGES = [
   { valeur: "newest", libelle: "Message le plus récent" },
   { valeur: "latest_comment", libelle: "Dernier commentaire" },
@@ -38,7 +39,7 @@ export type TriMessages = (typeof TRIS_MESSAGES)[number]["valeur"];
 export const triConnu = (v: string | null): TriMessages => TRIS_MESSAGES.find((t) => t.valeur === v)?.valeur ?? "newest";
 
 // `tableau` : l'un des tableaux du projet (le premier si absent). `q` : le « Filtrer… » de la v1 (titre et corps,
-// accents ignorés, épinglés compris) ; `tri` : l'un des trois tris, jamais envoyé quand c'est le défaut.
+// accents ignorés, épinglés compris) ; `tri` : optional override (default « newest », never sent as a query param).
 export function useMessagesDuProjet(id: number, tableau: string | null = null, { q = "", tri = "newest" }: { q?: string; tri?: TriMessages } = {}) {
   const requete = new URLSearchParams();
   if (tableau) requete.set("tableau", tableau);

@@ -3,7 +3,7 @@ import { Link, useLocation, useNavigate, useParams } from "react-router";
 import { useApercu, type PageApercu, type SeanceApercu } from "../../api/academyApercu";
 import { useGesteReglages, type GesteReglages } from "../../api/academyReglages";
 import { ApiError } from "../../api/client";
-import { FUSEAU } from "../../lib/dates";
+import { heure, jourDe, plageCourte } from "../../lib/dates";
 import { dates, EnteteSession, Lien } from "./EnteteSession";
 import { FilSession } from "./Presences";
 import { ChoixPersonnes, messageEchec } from "./Reglages";
@@ -249,11 +249,10 @@ function Note({ page, outils }: { page: PageApercu; outils: Outils }) {
 
 // ── Les séances ─────────────────────────────────────────────────────────────
 
-const dateSeance = (iso: string) => {
-  const t = new Intl.DateTimeFormat("fr-BE", { day: "numeric", month: "short", year: "numeric", timeZone: FUSEAU }).format(new Date(iso));
-  return t.charAt(0).toUpperCase() + t.slice(1);
-};
-const heure = (iso: string) => new Intl.DateTimeFormat("fr-BE", { hour: "2-digit", minute: "2-digit", timeZone: FUSEAU }).format(new Date(iso));
+// Calendar days in the hub timezone, then the Academy range (« 3 au 7 mars 2025 », or one day).
+function datesSeance(s: SeanceApercu): string {
+  return plageCourte(jourDe(s.debut), s.fin ? jourDe(s.fin) : null) ?? "";
+}
 
 function Seances({ page, titre }: { page: PageApercu; titre: RefObject<HTMLHeadingElement | null> }) {
   return (
@@ -297,7 +296,7 @@ function LigneSeance({ s }: { s: SeanceApercu }) {
         )}
       </span>
       <span className="flex-none text-right">
-        <span className="block text-xs font-bold text-prune">{dateSeance(s.debut)}</span>
+        <span className="block text-xs font-bold text-prune">{datesSeance(s)}</span>
         {!s.journee && <span className="block text-xs text-texte-discret">{heure(s.debut)}</span>}
       </span>
     </Lien>

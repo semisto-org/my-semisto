@@ -66,9 +66,9 @@ afterEach(() => {
 });
 
 describe("CommentCard: the ••• menu of a comment", () => {
-  it("opens in the v1 order, says who was notified, reacts, and Escape gives the focus back", async () => {
-    const calls = serve();
-    const { announce } = show(BASE);
+  it("opens with edit, bookmark, copy link and trash; Escape gives the focus back", async () => {
+    serve();
+    show(BASE);
     expect(menu()).toHaveAttribute("aria-expanded", "false");
     press(menu());
     expect(menu()).toHaveAttribute("aria-expanded", "true");
@@ -76,18 +76,12 @@ describe("CommentCard: the ••• menu of a comment", () => {
     const noms = within(panneau)
       .getAllByRole("button")
       .map((b) => b.textContent?.trim());
-    expect(noms.slice(8)).toEqual(["Modifier", "Signet", "Copier le lien", "Mettre à la corbeille"]);
-    expect(within(panneau).getByRole("group", { name: "Réagir" })).toBeInTheDocument();
+    expect(noms).toEqual(["Modifier", "Signet", "Copier le lien", "Mettre à la corbeille"]);
+    expect(within(panneau).queryByRole("group", { name: "Réagir" })).not.toBeInTheDocument();
     expect(panneau).toHaveTextContent("Prévenus : Tom Exemple, Julie Exemple");
 
     fireEvent.keyDown(within(panneau).getByRole("button", { name: "Copier le lien" }), { key: "Escape" });
     expect(menu()).toHaveAttribute("aria-expanded", "false");
-    expect(document.activeElement).toBe(menu());
-
-    press(menu());
-    press(screen.getByRole("button", { name: "Réagir avec 🎉" }));
-    await waitFor(() => expect(announce).toHaveBeenCalledWith("Ta réaction 🎉 est posée sur le commentaire de Léa Martin."));
-    expect(calls.at(-1)).toEqual({ method: "POST", path: "/recordings/7/boost", body: { content: "🎉" } });
     expect(document.activeElement).toBe(menu());
   });
 
@@ -124,11 +118,11 @@ describe("CommentCard: the ••• menu of a comment", () => {
     expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
   });
 
-  it("bookmarks, copies the comment's own link, and removes one's reaction", async () => {
+  it("bookmarks and copies the comment's own link", async () => {
     const calls = serve();
     const ecrire = vi.fn().mockResolvedValue(undefined);
     Object.defineProperty(navigator, "clipboard", { value: { writeText: ecrire }, configurable: true });
-    const { announce } = show({ ...BASE, bookmarked: true, boosts: [{ id: 3, content: "👍", author: "Léa Martin", mine: true }] });
+    const { announce } = show({ ...BASE, bookmarked: true });
 
     press(menu());
     press(screen.getByRole("button", { name: "Retirer le signet" }));
@@ -138,15 +132,9 @@ describe("CommentCard: the ••• menu of a comment", () => {
     press(screen.getByRole("button", { name: "Copier le lien" }));
     await waitFor(() => expect(announce).toHaveBeenCalledWith("Lien du commentaire copié."));
     expect(ecrire).toHaveBeenCalledWith(expect.stringMatching(/#comment-7$/));
-
-    const reactions = screen.getByRole("list", { name: "Réactions au commentaire de Léa Martin" });
-    press(within(reactions).getByRole("button", { name: "Retirer ta réaction 👍" }));
-    await waitFor(() => expect(announce).toHaveBeenCalledWith("Ta réaction 👍 est retirée."));
-    expect(calls.at(-1)).toEqual({ method: "DELETE", path: "/recordings/7/boost", body: { boost_id: 3 } });
-    expect(document.activeElement).toBe(menu());
   });
 
-  it("a rewrite refused as invalid speaks of the comment, not of a reaction", async () => {
+  it("a rewrite refused as invalid speaks of the comment", async () => {
     serve({ "PATCH /recordings/7": [422, "invalid"] });
     show(BASE);
     press(menu());
@@ -184,12 +172,11 @@ describe("CommentCard: the ••• menu of a comment", () => {
     expect(announce).toHaveBeenCalledWith("Le commentaire de Léa Martin est dans la corbeille du projet.");
   });
 
-  it("someone else's comment, read only: no reaction, no correction, no trash, but the link and the notified", () => {
+  it("someone else's comment, read only: no correction, no trash, but the link and the notified", () => {
     serve();
     show({ ...BASE, can_boost: false, can_edit: false, can_trash: false, notified: [] });
     press(menu());
     const panneau = screen.getByTestId("comment-menu-panel");
-    expect(within(panneau).queryByRole("group", { name: "Réagir" })).not.toBeInTheDocument();
     expect(
       within(panneau)
         .getAllByRole("button")

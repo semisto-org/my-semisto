@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
-import { useLocation } from "react-router";
+import { Link, useLocation } from "react-router";
 import { useMe } from "../api/me";
 import { useMyBar, type MyBarSummary, type NextEvent } from "../api/myBar";
 import { ouvrirRecording } from "../lib/v1";
 import { Avatar } from "../ui/Avatar";
-import { CountBadge } from "../ui/Chip";
 import { Icon, type IconName } from "../ui/Icon";
+import { EntreePourToi, type BarrePourToi } from "../pages/PanneauPourToi";
 import { AgendaPanel } from "./myBar/AgendaPanel";
 import { BookmarksPanel } from "./myBar/BookmarksPanel";
 import { HoursPanel } from "./myBar/HoursPanel";
@@ -18,16 +18,20 @@ import { clock, isOngoing, liveNext, startsSoon } from "./myBar/time";
 // `md` up (mockups MyBarTaches, MyBarAgenda, and `.mybar/.mbf/.mbt` in Projet).
 // Rules of the canvas, issue #380:
 //   · collapsed by default (decision 2026-12-14), the choice kept per device:
-//     the avatar, today's task count and a dot when an event starts within the
-//     hour; a click on the avatar unfolds it, the chevron at its end folds it;
-//   · unfolded: the avatar, Tâches (with its count), Agenda, Signets, Notes,
-//     Heures, and the pill of the next event (« Bientôt », then « En cours »,
-//     with the video button);
-//   · each button opens its panel above the bar without leaving the page, one at
-//     a time; Escape, a click elsewhere or a second click closes it, and focus
-//     goes back to the button;
-//   · the Messagerie and the notifications stay in the rail, never here; when
-//     the Messagerie is docked on the right, the bar stops at its left;
+//     the avatar, the Pour toi notification count (same tally as the bell) and a
+//     dot when an event starts within the hour; a right arrow unfolds it, the
+//     left arrow at its end folds it;
+//   · unfolded: the name (it opens account settings), Tâches (today's count,
+//     written in the bar's type, never a red ball),
+//     Pour toi (notifications side panel), Agenda, Signets, Notes, Heures, and
+//     the pill of the next event (« Bientôt », then « En cours », with the video
+//     button);
+//   · each tray button opens its panel above the bar without leaving the page,
+//     one at a time; Escape, a click elsewhere or a second click closes it, and
+//     focus goes back to the button;
+//   · « Pour toi » docks on the right like Messagerie (not a tray above the bar);
+//   · the Messagerie stays on its floating bubble; when a side panel is docked
+//     on the right, the bar stops at its left;
 //   · on a phone the tab bar of the Shell is the only bottom bar: this one is
 //     not rendered at all below `md` (and asks nothing of the server there).
 
@@ -44,11 +48,11 @@ const BUTTONS: { key: PanelKey; label: string; icon: IconName }[] = [
   { key: "notes", label: "Notes", icon: "notes" },
   { key: "hours", label: "Heures", icon: "heures" },
 ];
-const PANELS: Record<PanelKey, { title: string; more: { to: string; label: string }; wide?: boolean }> = {
-  tasks: { title: "Tâches", more: { to: "/taches", label: "Tout voir" } },
+const PANELS: Record<PanelKey, { title: string; more?: { to: string; label: string; button?: boolean }; wide?: boolean; fullBar?: boolean }> = {
+  tasks: { title: "Tâches", more: { to: "/taches", label: "Toutes mes tâches", button: true }, fullBar: true },
   agenda: { title: "Agenda", more: { to: "/agenda", label: "Ouvrir l'agenda" } },
   bookmarks: { title: "Signets", more: { to: "/bookmarks", label: "Tous mes signets" } },
-  notes: { title: "Mes notes", more: { to: "/notes", label: "Ouvrir mes notes" }, wide: true },
+  notes: { title: "Mes notes", fullBar: true },
   hours: { title: "Mes heures", more: { to: "/my/timesheets", label: "Mes heures" } },
 };
 
@@ -90,13 +94,27 @@ const writeExpanded = (v: boolean) => {
   }
 };
 
-export function MyBar({ docked = false, bouton = false }: { docked?: boolean; bouton?: boolean }) {
+export function MyBar({ docked = false, bouton = false, pourToi }: { docked?: boolean; bouton?: boolean; pourToi?: BarrePourToi }) {
   const desktop = useMediaQuery(DESKTOP);
   if (!desktop) return null;
-  return <DesktopBar docked={docked} bouton={bouton} />;
+  return <DesktopBar docked={docked} bouton={bouton} pourToi={pourToi} />;
 }
 
-function DesktopBar({ docked, bouton }: { docked: boolean; bouton: boolean }) {
+// Today's tally beside « Tâches ». A red ball would read as overdue; late
+// tasks stay in the panel, and this line only says how many are for today.
+function TodayCount({ count }: { count: number }) {
+  if (count <= 0) return null;
+  const shown = count > 99 ? "99+" : String(count);
+  // The space lives with the figure: a leading space inside the screen-reader
+  // span is trimmed away, and the name would become « Tâches3pour aujourd'hui ».
+  return (
+    <span className="tabular-nums">
+      {shown} <span className="sr-only">pour aujourd'hui</span>
+    </span>
+  );
+}
+
+function DesktopBar({ docked, bouton, pourToi }: { docked: boolean; bouton: boolean; pourToi?: BarrePourToi }) {
   const me = useMe();
   const summary = useMyBar(true);
   const now = useNow();
@@ -133,8 +151,9 @@ function DesktopBar({ docked, bouton }: { docked: boolean; bouton: boolean }) {
   useEffect(() => setOpen(null), [location.pathname]);
 
   // Placed over its button, never under the rail nor past the right edge.
+  // Notes spans the bar instead: its left and right are the bar's.
   useLayoutEffect(() => {
-    if (!open) return;
+    if (!open || PANELS[open].fullBar) return;
     const rect = buttons.current[open]?.getBoundingClientRect();
     const width = PANELS[open].wide ? 540 : 440;
     const left = Math.max(LEFT, Math.min((rect?.left ?? LEFT) - 20, window.innerWidth - width - 16));
@@ -179,6 +198,8 @@ function DesktopBar({ docked, bouton }: { docked: boolean; bouton: boolean }) {
 
   const data = summary.data;
   const todayCount = data?.tasks.today ?? 0;
+  // Same number as the « Pour toi » bell: unread lines, not today's tasks.
+  const notifCount = pourToi?.total ?? 0;
   // One source: the server's next event; the clock only retires it once over,
   // and the summary is read again for the following one.
   const next = liveNext(data?.next_event, now);
@@ -190,9 +211,10 @@ function DesktopBar({ docked, bouton }: { docked: boolean; bouton: boolean }) {
   const soon = !!next && startsSoon(next, now);
   const name = me.data?.name ?? "";
   const shell = `sur-encre fixed bottom-[14px] z-20 hidden items-center rounded-full bg-encre text-white shadow-my-bar md:flex print:hidden`;
+  const barEdge = docked ? "right-[calc(26rem+2.5rem)]" : bouton ? "right-[92px]" : "right-6";
 
   if (!expanded) {
-    const parts = [todayCount > 0 ? `${todayCount} tâche${todayCount > 1 ? "s" : ""} pour aujourd'hui` : null, soon && next ? `${next.title} à ${clock(next.starts_at)}` : null].filter(Boolean);
+    const parts = [notifCount > 0 ? `${notifCount} notification${notifCount > 1 ? "s" : ""}` : null, soon && next ? `${next.title} à ${clock(next.starts_at)}` : null].filter(Boolean);
     return (
       <nav aria-label="My Bar" data-testid="my-bar" data-state="collapsed" className={`${shell} left-[88px] p-0`}>
         <button
@@ -204,17 +226,17 @@ function DesktopBar({ docked, bouton }: { docked: boolean; bouton: boolean }) {
           onClick={() => setExpanded(true)}
           className="relative inline-flex h-11 items-center gap-2 rounded-full pl-[7px] pr-3 hover:bg-white/8"
         >
-          <span className="relative inline-flex rounded-full shadow-[0_0_0_2px_var(--color-bourgeon)]">
-            <Avatar name={name || "?"} size={30} outline={false} />
+          <span className="relative z-0 inline-flex rounded-full shadow-[0_0_0_2px_var(--color-bourgeon)]">
+            <Avatar name={name || "?"} src={me.data?.avatar_url} size={30} outline={false} />
           </span>
-          {todayCount > 0 && (
-            <span aria-hidden="true" className="-ml-3.5 -mt-5 rounded-full bg-alerte px-1 text-compteur font-black text-white">
-              {todayCount > 99 ? "99+" : todayCount}
+          {notifCount > 0 && (
+            <span aria-hidden="true" data-testid="my-bar-notifications" className="relative z-10 -ml-3.5 -mt-5 rounded-full bg-alerte px-1 text-compteur font-black text-white">
+              {notifCount > 99 ? "99+" : notifCount}
             </span>
           )}
           {soon && <span aria-hidden="true" data-testid="my-bar-dot" className="h-[7px] w-[7px] rounded-full bg-bourgeon ring-[3px] ring-bourgeon/25" />}
-          <span aria-hidden="true" className="inline-flex rotate-180 text-texte-sur-encre">
-            <Icon name="chevronBas" size={16} />
+          <span aria-hidden="true" className="inline-flex text-texte-sur-encre">
+            <Icon name="chevronDroite" size={16} />
           </span>
         </button>
       </nav>
@@ -231,12 +253,16 @@ function DesktopBar({ docked, bouton }: { docked: boolean; bouton: boolean }) {
         data-docked={docked ? "" : undefined}
         className={`${shell} left-[88px] h-14 gap-1 px-2 ${docked ? "right-[calc(26rem+2.5rem)]" : bouton ? "right-[92px]" : "right-6"}`}
       >
-        <span className={`flex h-11 min-w-0 flex-none items-center gap-2.5 pl-1 pr-3 ${docked ? "" : "lg:mr-1.5 lg:border-r lg:border-white/14 lg:pr-3.5"}`}>
+        <Link
+          to="/account"
+          aria-label={me.data?.first_name || name ? `${me.data?.first_name || name}, compte et réglages` : "Compte et réglages"}
+          className={`flex h-11 min-w-0 flex-none items-center gap-2.5 rounded-full pl-1 pr-3 hover:bg-white/8 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-bourgeon ${docked ? "" : "lg:mr-1.5 lg:border-r lg:border-white/14 lg:pr-3.5"}`}
+        >
           <span className="inline-flex rounded-full shadow-[0_0_0_2px_var(--color-bourgeon)]">
-            <Avatar name={name || "?"} size={32} outline={false} />
+            <Avatar name={name || "?"} src={me.data?.avatar_url} size={32} outline={false} />
           </span>
           <b className={`${docked ? "sr-only" : "hidden max-w-40 truncate text-bouton lg:block"}`}>{me.data?.first_name || name}</b>
-        </span>
+        </Link>
         {BUTTONS.map((b, i) => (
           <button
             key={b.key}
@@ -248,16 +274,38 @@ function DesktopBar({ docked, bouton }: { docked: boolean; bouton: boolean }) {
             aria-expanded={open === b.key}
             aria-controls={open === b.key ? `my-bar-${b.key}` : undefined}
             title={b.label}
-            onClick={() => setOpen((o) => (o === b.key ? null : b.key))}
+            onClick={() => {
+              // Closing the docked Pour toi panel when opening a tray.
+              if (pourToi?.ouvert) pourToi.fermer(false);
+              setOpen((o) => (o === b.key ? null : b.key));
+            }}
             className={`relative inline-flex h-11 min-w-11 flex-none items-center justify-center gap-[7px] whitespace-nowrap rounded-full px-2.5 text-secondaire font-bold ${
               open === b.key ? "bg-white text-encre" : "text-texte-rail hover:bg-white/8"
             }`}
           >
             <Icon name={b.icon} size={17} />
             <span className={label}>{b.label}</span>
-            {b.key === "tasks" && <CountBadge count={todayCount} label="pour aujourd'hui" />}
+            {b.key === "tasks" && <TodayCount count={todayCount} />}
           </button>
         ))}
+        {pourToi && (
+          <EntreePourToi
+            barre={{
+              ...pourToi,
+              ouvrir: () => {
+                setOpen(null);
+                pourToi.ouvrir();
+              },
+            }}
+            className={`relative inline-flex h-11 min-w-11 flex-none items-center justify-center gap-[7px] whitespace-nowrap rounded-full px-2.5 text-secondaire font-bold ${
+              pourToi.ouvert ? "bg-white text-encre" : "text-texte-rail hover:bg-white/8"
+            }`}
+            actif="bg-white text-encre"
+            taille={17}
+            label="Pour toi"
+            labelClass={label}
+          />
+        )}
         <span className="flex-1" />
         {next && <EventPill next={next} now={now} compact={docked} />}
         <button
@@ -267,11 +315,11 @@ function DesktopBar({ docked, bouton }: { docked: boolean; bouton: boolean }) {
           onClick={() => setExpanded(false)}
           className="ml-1 inline-flex h-11 w-11 flex-none items-center justify-center rounded-full text-texte-sur-encre hover:bg-white/10 hover:text-white"
         >
-          <Icon name="chevronBas" size={18} />
+          <Icon name="chevronGauche" size={18} />
         </button>
       </nav>
       {open && (
-        <Panel ref={panel} id={`my-bar-${open}`} title={PANELS[open].title} icon={BUTTONS.find((b) => b.key === open)!.icon} more={PANELS[open].more} wide={PANELS[open].wide} style={panelStyle}>
+        <Panel ref={panel} id={`my-bar-${open}`} title={PANELS[open].title} icon={BUTTONS.find((b) => b.key === open)!.icon} more={PANELS[open].more} wide={PANELS[open].wide} fullBar={PANELS[open].fullBar} barEdge={barEdge} style={panelStyle}>
           <PanelBody which={open} summary={data} now={now} onNavigate={() => setOpen(null)} giveFocusBack={() => panel.current?.querySelector<HTMLElement>("h2")?.focus()} />
         </Panel>
       )}
@@ -282,10 +330,9 @@ function DesktopBar({ docked, bouton }: { docked: boolean; bouton: boolean }) {
 function PanelBody({ which, summary, now, onNavigate, giveFocusBack }: { which: PanelKey; summary: MyBarSummary | undefined; now: Date; onNavigate: () => void; giveFocusBack: () => void }) {
   switch (which) {
     case "tasks":
-      // A ticked line leaves the list: focus stays in the panel, on its title.
-      return <TasksPanel onDone={() => window.setTimeout(() => {
-        if (!document.activeElement || document.activeElement === document.body) giveFocusBack();
-      }, 0)} />;
+      // A ticked or promoted line leaves its place: focus stays on the title
+      // now, before the row unmounts. A later move onto the page would close the panel.
+      return <TasksPanel onDone={giveFocusBack} />;
     case "agenda":
       return <AgendaPanel summary={summary} now={now} />;
     case "bookmarks":
@@ -300,6 +347,8 @@ function PanelBody({ which, summary, now, onNavigate, giveFocusBack }: { which: 
 // The pill of the next event (`.evp`): « 14:00 · <title> », its state, and the
 // video button. Absent without an event still to come today.
 function EventPill({ next, now, compact }: { next: NextEvent; now: Date; compact: boolean }) {
+  const me = useMe();
+  const memeHub = me.data?.current_hub?.id === next.hub_id;
   const ongoing = isOngoing({ ...next, all_day: false, cancelled: false }, now);
   const state = ongoing ? "En cours" : "Bientôt";
   const text = (
@@ -317,7 +366,11 @@ function EventPill({ next, now, compact }: { next: NextEvent; now: Date; compact
       data-state={ongoing ? "ongoing" : "soon"}
       className={`inline-flex min-w-0 max-w-[320px] items-center rounded-full border-[1.5px] border-dashed border-bourgeon/70 ${compact ? "max-w-[140px]" : ""}`}
     >
-      {next.openable ? (
+      {next.openable && memeHub ? (
+        <Link to={`/events/${next.id}`} className={`${pill} hover:bg-white/8`} title={`${clock(next.starts_at)} · ${next.title}`}>
+          {text}
+        </Link>
+      ) : next.openable ? (
         <a href={ouvrirRecording(next.id)} className={`${pill} hover:bg-white/8`} title={`${clock(next.starts_at)} · ${next.title}`}>
           {text}
         </a>

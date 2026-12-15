@@ -1,11 +1,12 @@
 import { useId, useRef, useState, type FormEvent } from "react";
-import { Link, useParams } from "react-router";
+import { useParams } from "react-router";
 import { ApiError } from "../../api/client";
 import { envoyerFichier } from "../../api/envoiDirect";
 import { useEncoderFrais, useFraisExperience, useRetirerFrais, type FraisExperience } from "../../api/memberExperience";
 import { useAlertText, useAnnouncer } from "../../lib/announce";
 import { ConfirmationEnLigne } from "../../ui/ConfirmationEnLigne";
 import { Echec, echecInitial } from "../../ui/Echec";
+import { Breadcrumb } from "../../ui/Navigation";
 import { Introuvable } from "../Introuvable";
 import { useFocusALArrivee } from "../projet/annonceDArrivee";
 import "../../styles/herbier.css";
@@ -51,15 +52,16 @@ export function ExperienceFrais() {
 
   if (refus?.status === 404 && refus.code !== "no_member" && !f) return <Introuvable />;
 
+  const sessionTo = f ? f.back.href.replace(/^\/app/, "") : `/member/experience/${id ?? ""}`;
   const retour = (
-    <nav aria-label="Fil d'Ariane" className="text-sm">
-      <Link
-        to={f ? f.back.href.replace(/^\/app/, "") : `/member/experience/${id ?? ""}`}
-        className={`inline-flex min-h-11 items-center font-semibold text-encre-douce no-underline hover:text-[#B01A19] ${focus}`}
-      >
-        ← {f ? f.back.label : "Retour à la session"}
-      </Link>
-    </nav>
+    <Breadcrumb
+      items={[
+        { libelle: "Accueil", to: "/" },
+        { libelle: "Semisto Experience", to: "/member/experience" },
+        { libelle: f?.back.label ?? "Session", to: sessionTo },
+        { libelle: "Frais" },
+      ]}
+    />
   );
 
   if (!f)

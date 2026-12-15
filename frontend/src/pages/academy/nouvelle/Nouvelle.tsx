@@ -3,6 +3,7 @@ import { Link, useNavigate, useSearchParams } from "react-router";
 import { useCreerSession, useNouvelleActivite, type FormulaireSession, type NouvelleActivite } from "../../../api/academyNouvelle";
 import { ApiError } from "../../../api/client";
 import { useMe } from "../../../api/me";
+import { Breadcrumb } from "../../../ui/Navigation";
 import { Lien } from "../CadreAcademy";
 import { ChampRecherche, ChampRechercheMultiple, type Choix } from "./ChampRecherche";
 
@@ -34,25 +35,13 @@ export function Nouvelle() {
 
   return (
     <div className="flex min-w-0 max-w-[960px] flex-col gap-6">
-      <nav aria-label="Fil d'Ariane" className="text-sm text-texte-discret">
-        <ol className="m-0 flex list-none flex-wrap items-center gap-x-2 p-0">
-          <li>
-            <Link to="/academy" className={`inline-flex min-h-11 items-center font-bold text-prune underline ${focus}`}>
-              Academy
-            </Link>
-          </li>
-          <li aria-hidden="true">›</li>
-          <li>
-            <Link to="/academy" className={`inline-flex min-h-11 items-center font-bold text-prune underline ${focus}`}>
-              Activités
-            </Link>
-          </li>
-          <li aria-hidden="true">›</li>
-          <li>
-            <span aria-current="page">Nouvelle activité</span>
-          </li>
-        </ol>
-      </nav>
+      <Breadcrumb
+        items={[
+          { libelle: "Academy", to: "/academy" },
+          { libelle: "Activités", to: "/academy" },
+          { libelle: "Nouvelle activité" },
+        ]}
+      />
 
       <h1 ref={titre} tabIndex={-1} className="m-0 text-[clamp(2rem,6vw,2.9rem)] font-black leading-tight focus:outline-none" style={{ color: ACCENT }}>
         Nouvelle activité

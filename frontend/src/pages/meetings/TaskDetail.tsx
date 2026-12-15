@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useAddSubtask, useSaveTaskDescription, useToggleSubtask, type MeetingAction, type MeetingPage } from "../../api/meetings";
 import { useAlertText } from "../../lib/announce";
+import { completingClasses, useTaskCheckOff } from "../../lib/taskCompletion";
 import { RichText } from "../../components/RichText";
 import { bouton, focus } from "../academy/CadreAcademy";
-import { EditeurRiche, type EditeurHandle } from "../messagerie/EditeurRiche";
+import { EditeurDocument, type EditeurHandle } from "../messagerie/EditeurRiche";
 import { refusal, type Feedback } from "./Common";
 
 // The detail of a task born from an action (v1 `meeting_actions#detail`, the
@@ -88,8 +89,8 @@ export function TaskDetail({ m, a, feedback, onClose }: { m: MeetingPage; a: Mee
         <h4 id={`${id}-description`} className="m-0 text-sm font-bold text-encre-douce">
           Description
         </h4>
-        <div className="min-w-0 rounded-lg border border-filet-champ bg-white">
-          <EditeurRiche
+        <div className="min-w-0">
+            <EditeurDocument
             ref={editeur}
             id={`${id}-description-input`}
             label="Description de la tâche"
@@ -98,7 +99,7 @@ export function TaskDetail({ m, a, feedback, onClose }: { m: MeetingPage; a: Mee
             invalid={!!erreurDescription}
             describedBy={erreurDescription ? `${id}-description-erreur` : undefined}
           />
-        </div>
+          </div>
         {erreurDescription && (
           <p id={`${id}-description-erreur`} key={cleDescription} role="alert" className="m-0 text-sm font-bold text-alerte">
             {erreurDescription}
@@ -120,24 +121,28 @@ export function TaskDetail({ m, a, feedback, onClose }: { m: MeetingPage; a: Mee
         ) : (
           <ul className="m-0 flex list-none flex-col gap-1 p-0" data-testid="task-subtasks">
             {detail.subtasks.map((s) => (
-              <li key={s.id} className="flex min-w-0 items-center gap-2">
-                <label className="inline-flex min-h-11 min-w-0 cursor-pointer items-center gap-3">
-                  <input
-                    type="checkbox"
-                    checked={s.completed}
-                    aria-disabled={cocher.isPending || undefined}
-                    onChange={() => {
-                      if (cocher.isPending) return;
-                      cocher.mutate(
-                        { actionId: a.id, subtaskId: s.id },
-                        { onSuccess: () => feedback.announce(s.completed ? `« ${s.title} » est rouverte.` : `« ${s.title} » est faite.`), onError: feedback.fail },
-                      );
-                    }}
-                    className={`h-5 w-5 flex-none accent-prune ${focus}`}
-                  />
-                  <span className={`min-w-0 break-words ${s.completed ? "text-texte-discret line-through" : "text-encre"}`}>{s.title}</span>
-                </label>
-              </li>
+              <MeetingSubtaskLine
+                key={s.id}
+                title={s.title}
+                completed={s.completed}
+                pending={cocher.isPending}
+                onToggle={(onDone, onError) => {
+                  if (cocher.isPending) return;
+                  cocher.mutate(
+                    { actionId: a.id, subtaskId: s.id },
+                    {
+                      onSuccess: () => {
+                        onDone();
+                        feedback.announce(s.completed ? `« ${s.title} » est rouverte.` : `« ${s.title} » est faite.`);
+                      },
+                      onError: (e) => {
+                        onError();
+                        feedback.fail(e);
+                      },
+                    },
+                  );
+                }}
+              />
             ))}
           </ul>
         )}
@@ -172,6 +177,38 @@ export function TaskDetail({ m, a, feedback, onClose }: { m: MeetingPage; a: Mee
         </button>
       </div>
     </div>
+  );
+}
+
+function MeetingSubtaskLine({
+  title,
+  completed,
+  pending,
+  onToggle,
+}: {
+  title: string;
+  completed: boolean;
+  pending: boolean;
+  onToggle: (onDone: () => void, onError: () => void) => void;
+}) {
+  const { completing, begin, cancel } = useTaskCheckOff();
+  const flourish = completingClasses(completing, false);
+  const done = completed || completing;
+  const tick = () => {
+    if (pending || completing) return;
+    if (completed) {
+      onToggle(cancel, cancel);
+      return;
+    }
+    begin(() => onToggle(cancel, cancel));
+  };
+  return (
+    <li className={`flex min-w-0 items-center gap-2 ${flourish.row}`}>
+      <label className="inline-flex min-h-11 min-w-0 cursor-pointer items-center gap-3">
+        <input type="checkbox" checked={done} aria-disabled={pending || completing || undefined} onChange={tick} className={`h-5 w-5 flex-none accent-prune ${focus} ${flourish.box}`} />
+        <span className={`min-w-0 break-words ${done ? "text-texte-discret line-through" : "text-encre"} ${flourish.title}`}>{title}</span>
+      </label>
+    </li>
   );
 }
 

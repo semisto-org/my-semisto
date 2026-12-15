@@ -4,12 +4,13 @@ import type { UseQueryResult } from "@tanstack/react-query";
 import { ApiError } from "../../api/client";
 import type { Onglet } from "../../api/academy";
 import { useMe } from "../../api/me";
+import { StackedSectionTabs } from "../../ui/Navigation";
 
-// Le cadre d'un onglet de l'Academy (v1 `academio/_header` + `_nav`) : fil
-// d'Ariane « Academy › rubrique », le titre « Academy », les gestes de l'en-tête,
-// les onglets de la lentille et, s'il y a lieu, les sous-onglets. Pas de texte
-// d'intro (v1, 2026-10-28). Il dit aussi l'accès réservé, le chargement et
-// l'échec, comme l'accueil « Activités ».
+// Le cadre d'un onglet de l'Academy (v1 `academio/_header` + `_nav`) : le titre
+// « Academy », les gestes de l'en-tête, les onglets de la lentille et, s'il y a
+// lieu, les sous-onglets. Pas de fil d'Ariane : la page est déjà une racine de
+// section. Pas de texte d'intro (v1, 2026-10-28). Il dit aussi l'accès réservé,
+// le chargement et l'échec, comme l'accueil « Activités ».
 
 export const focus = "focus-visible:outline-2 focus-visible:outline-prune";
 export const bouton = `inline-flex min-h-11 items-center justify-center rounded-full px-4 text-[15px] font-bold no-underline ${focus}`;
@@ -67,20 +68,6 @@ export function CadreAcademy<T extends Donnees>({
 
   return (
     <div className="flex min-w-0 max-w-[1280px] flex-col gap-6">
-      <nav aria-label="Fil d'Ariane" className="text-sm text-texte-discret">
-        <ol className="m-0 flex list-none flex-wrap items-center gap-x-2 p-0">
-          <li>
-            <Link to="/academy" className={`inline-flex min-h-11 items-center font-bold text-prune underline ${focus}`}>
-              Academy
-            </Link>
-          </li>
-          <li aria-hidden="true">›</li>
-          <li>
-            <span aria-current="page">{rubrique}</span>
-          </li>
-        </ol>
-      </nav>
-
       <header className="flex flex-wrap items-end justify-between gap-4">
         <h1 ref={titre} tabIndex={-1} className="m-0 text-[clamp(2rem,6vw,2.9rem)] font-black leading-tight focus:outline-none" style={{ color: ACCENT }}>
           Academy
@@ -127,33 +114,12 @@ export function CadreAcademy<T extends Donnees>({
 }
 
 function Onglets({ onglets, actif, sous, sousActif, rubrique }: { onglets: Onglet[]; actif: string; sous?: Onglet[]; sousActif?: string; rubrique: string }) {
-  const ligne = (liste: Onglet[], cle: string | undefined, petit: boolean) =>
-    liste.map((o) => {
-      const courant = o.cle === cle;
-      return (
-        <li key={o.cle} className="flex-none">
-          <Lien
-            url={o.url}
-            aria-current={courant ? "page" : undefined}
-            className={`inline-flex min-h-11 items-center whitespace-nowrap rounded-full px-3 no-underline ${focus} ${
-              petit ? "text-sm" : "text-[15px]"
-            } ${courant ? "bg-encre font-bold text-white" : "text-encre-douce hover:bg-survol-liste"}`}
-          >
-            {o.libelle}
-          </Lien>
-        </li>
-      );
-    });
+  const vers = (liste: Onglet[], cle: string | undefined) =>
+    liste.map((o) => ({ key: o.cle, label: o.libelle, url: o.url, current: o.cle === cle }));
   return (
-    <div className="flex min-w-0 flex-col gap-1">
-      <nav aria-label="Sections de l'Academy" className="-mx-1 overflow-x-auto px-1">
-        <ul className="m-0 flex list-none gap-1 p-0">{ligne(onglets, actif, false)}</ul>
-      </nav>
-      {sous && sous.length > 0 && (
-        <nav aria-label={rubrique} className="-mx-1 overflow-x-auto px-1">
-          <ul className="m-0 flex list-none gap-1 border-t border-encre/10 p-0 pt-1">{ligne(sous, sousActif, true)}</ul>
-        </nav>
-      )}
-    </div>
+    <StackedSectionTabs
+      primary={{ label: "Sections de l'Academy", items: vers(onglets, actif) }}
+      secondary={sous && sous.length > 0 ? { label: rubrique, items: vers(sous, sousActif) } : undefined}
+    />
   );
 }

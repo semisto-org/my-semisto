@@ -79,7 +79,7 @@ describe("Les présences d'une session", () => {
     stubFetch(PRESENCES);
     renderAt("/member/experience/7/presences");
     await waitFor(() => expect(document.activeElement?.textContent).toBe("Présences"));
-    expect(screen.getByRole("link", { name: "← Retour à la session" }).getAttribute("href")).toBe("/member/experience/7");
+    expect(screen.getByRole("link", { name: "Retour à la session" }).getAttribute("href")).toBe("/member/experience/7");
     const zone = screen.getByRole("region", { name: "Tableau des présences, défilable" });
     expect(zone.getAttribute("tabindex")).toBe("0");
     const lou = screen.getByRole("checkbox", { name: "Lou Inscrite, samedi 13 mars" }) as HTMLInputElement;

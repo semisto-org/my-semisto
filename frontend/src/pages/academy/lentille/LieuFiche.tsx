@@ -2,7 +2,7 @@ import { useId, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { useFicheLieu, useModifierLieu, useSupprimerLieu, type FicheLieu } from "../../../api/academyLentille";
 import { ApiError } from "../../../api/client";
-import { bouton, carte, ChromeLentille, focus, Maillon } from "./Chrome";
+import { bouton, carte, ChromeLentille, focus } from "./Chrome";
 
 // Academy › Réglages › Lieux › un lieu, d'après l'écran v1
 // `/academio/locations/:id/edit` (« Fiche du lieu ») : le nom, le type de lieu,
@@ -36,13 +36,11 @@ export function LieuFiche() {
     <ChromeLentille<FicheLieu>
       onglet="settings"
       sousOnglet="locations"
-      rubrique={
-        <>
-          <Maillon>Réglages</Maillon>
-          <Maillon url={`/app${LISTE}`}>Lieux</Maillon>
-          <Maillon courant>{nom ?? "Fiche du lieu"}</Maillon>
-        </>
-      }
+      fil={[
+        { libelle: "Réglages" },
+        { libelle: "Lieux", to: LISTE },
+        { libelle: nom ?? "Fiche du lieu" },
+      ]}
       // eslint-disable-next-line react-hooks/rules-of-hooks
       requete={(active) => useFicheLieu(id, active)}
       charger="Chargement du lieu…"

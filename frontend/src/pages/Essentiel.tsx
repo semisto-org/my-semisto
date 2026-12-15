@@ -4,6 +4,7 @@ import { useEssentielDuHub } from "../api/essentiel";
 import { useAnnouncer } from "../lib/announce";
 import { Echec, echecInitial } from "../ui/Echec";
 import { ListeCherchable, type Option } from "../ui/ListeCherchable";
+import { Breadcrumb } from "../ui/Navigation";
 import { ContenuEssentiel } from "./essentiel/ContenuEssentiel";
 
 // « L'essentiel » du hub, d'après l'écran v1 « Activité » (activity#index) :
@@ -75,6 +76,7 @@ export function Essentiel() {
 
   return (
     <div className="flex max-w-[1120px] flex-col gap-6 pb-10">
+      <Breadcrumb items={[{ libelle: "Essentiel" }]} />
       <header className="flex flex-col gap-3">
         <h1 ref={titre} tabIndex={-1} className="m-0 text-[clamp(2rem,6vw,2.9rem)] font-black leading-tight text-encre focus:outline-none">
           Activité

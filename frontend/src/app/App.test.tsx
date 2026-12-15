@@ -32,21 +32,91 @@ describe("App", () => {
     const projets = screen.getAllByRole("link", { name: "Projets" })[0];
     expect(projets?.getAttribute("href")).toBe("/projets");
     expect(screen.getAllByRole("link", { name: "Agenda" })[0]?.getAttribute("href")).toBe("/agenda");
-    expect(screen.getAllByRole("link", { name: "Recherche" })[0]?.getAttribute("href")).toBe("/recherche");
+    expect(screen.queryByRole("link", { name: "Recherche" })).toBeNull();
+    const recherche = screen.getByRole("button", { name: "Recherche" });
+    expect(recherche).toHaveAttribute("aria-haspopup", "dialog");
+    expect(recherche).toHaveAttribute("aria-keyshortcuts", "Meta+J Control+J");
   });
 
-  it("the rail avatar ring is white, and bourgeon on the account pages", async () => {
-    // Only /me answers: the account page then shows its own error, and the shell stays.
-    vi.stubGlobal("fetch", vi.fn().mockImplementation((url: string) =>
-      Promise.resolve(String(url).endsWith("/me") ? new Response(JSON.stringify(ME), { status: 200 }) : new Response("{}", { status: 404 })),
-    ));
+  it("⌘J et Ctrl+J ouvrent la recherche sur place, Échap la ferme", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(JSON.stringify(ME), { status: 200 })));
     const router = renderAt("/nulle-part");
-    const ring = await screen.findByTestId("rail-avatar-ring");
-    expect(ring.className).toContain("border-white");
-    expect(ring.className).not.toContain("border-bourgeon");
-    await act(() => router.navigate("/account"));
-    await waitFor(() => expect(screen.getByTestId("rail-avatar-ring").className).toContain("border-bourgeon"));
-    expect(screen.getByTestId("rail-avatar-ring").className).not.toContain("border-white");
+    expect(fireEvent.keyDown(document, { key: "j", metaKey: true })).toBe(false);
+    const dialogue = screen.getByRole("dialog", { name: "Recherche" });
+    expect(dialogue).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe("/nulle-part");
+    await waitFor(() => expect(within(dialogue).getByRole("combobox", { name: "Chercher dans tous tes hubs" })).toHaveFocus());
+
+    fireEvent.keyDown(document, { key: "j", ctrlKey: true });
+    expect(screen.queryByRole("dialog", { name: "Recherche" })).toBeNull();
+    expect(router.state.location.pathname).toBe("/nulle-part");
+
+    fireEvent.keyDown(document, { key: "j", ctrlKey: true, shiftKey: true });
+    fireEvent.keyDown(document, { key: "j" });
+    expect(screen.queryByRole("dialog", { name: "Recherche" })).toBeNull();
+
+    const loupe = screen.getByRole("button", { name: "Recherche" });
+    loupe.focus();
+    fireEvent.click(loupe);
+    expect(screen.getByRole("dialog", { name: "Recherche" })).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe("/nulle-part");
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(screen.queryByRole("dialog", { name: "Recherche" })).toBeNull();
+    await waitFor(() => expect(loupe).toHaveFocus());
+  });
+
+  it("le rail desktop n'a plus Mes tâches, Mes notes ni Pour toi : My Bar suffit", () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(JSON.stringify(ME), { status: 200 })));
+    renderAt("/");
+    const rail = screen.getAllByRole("navigation", { name: "Navigation principale" })[0]!;
+    expect(rail).toHaveAttribute("data-rail", "");
+    expect(within(rail).queryByRole("link", { name: "Mes tâches" })).toBeNull();
+    expect(within(rail).queryByRole("link", { name: "Mes notes" })).toBeNull();
+    expect(within(rail).queryByRole("link", { name: "Pour toi" })).toBeNull();
+    const mobile = screen.getAllByRole("navigation", { name: "Navigation principale" })[1]!;
+    expect(within(mobile).getByRole("link", { name: "Mes tâches" })).toHaveAttribute("href", "/taches");
+  });
+
+  it("Adminland : dernier élément de la rail et de « Plus », réservé aux admins du hub", async () => {
+    const meAdmin = {
+      me: {
+        ...ME.me,
+        hubs: [
+          { id: 1, name: "Semisto Wallonie", role: "admin", default: true },
+          { id: 2, name: "Semisto Catalunya", role: "member", default: false },
+        ],
+      },
+    };
+    vi.stubGlobal("fetch", vi.fn().mockImplementation(() => Promise.resolve(new Response(JSON.stringify(meAdmin), { status: 200 }))));
+    const router = renderAt("/");
+    const rail = screen.getAllByRole("navigation", { name: "Navigation principale" })[0]!;
+    await waitFor(() => expect(within(rail).getByRole("link", { name: "Adminland" })).toBeInTheDocument());
+    const liensRail = within(rail).getAllByRole("link");
+    expect(liensRail.at(-1)).toHaveAccessibleName("Adminland");
+    expect(liensRail.at(-1)).toHaveAttribute("href", "/hub/settings/adminland");
+
+    await act(() => router.navigate("/hub/settings/adminland"));
+    expect(within(rail).getByRole("link", { name: "Adminland" })).toHaveAttribute("aria-current", "page");
+
+    const mobile = screen.getAllByRole("navigation", { name: "Navigation principale" })[1]!;
+    fireEvent.click(within(mobile).getByRole("button", { name: /Plus/ }));
+    const feuille = within(mobile).getByRole("dialog", { name: "Plus de destinations" });
+    const liensPlus = within(feuille).getAllByRole("link");
+    expect(liensPlus.at(-1)).toHaveAccessibleName("Adminland");
+    expect(liensPlus.at(-1)).toHaveAttribute("href", "/hub/settings/adminland");
+    expect(liensPlus.at(-1)).toHaveAttribute("aria-current", "page");
+  });
+
+  it("Adminland n'apparaît pas dans la rail ni dans « Plus » pour un membre", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockImplementation(() => Promise.resolve(new Response(JSON.stringify(ME), { status: 200 }))));
+    renderAt("/");
+    await waitFor(() => expect(screen.getAllByRole("link", { name: "Projets" }).length).toBeGreaterThan(0));
+    for (const nav of screen.getAllByRole("navigation", { name: "Navigation principale" })) {
+      expect(within(nav).queryByRole("link", { name: "Adminland" })).toBeNull();
+    }
+    const mobile = screen.getAllByRole("navigation", { name: "Navigation principale" })[1]!;
+    fireEvent.click(within(mobile).getByRole("button", { name: "Plus" }));
+    expect(within(within(mobile).getByRole("dialog")).queryByRole("link", { name: "Adminland" })).toBeNull();
   });
 
   it("dit quand une page n'existe pas", () => {
@@ -90,37 +160,38 @@ describe("App", () => {
       expect(plus).toHaveAttribute("aria-expanded", "true");
       const feuille = within(barre).getByRole("dialog", { name: "Plus de destinations" });
       expect(plus).toHaveAttribute("aria-controls", feuille.id);
+      expect(within(feuille).getByRole("button", { name: "Recherche" })).toHaveAttribute("aria-haspopup", "dialog");
+      expect(within(feuille).getByRole("button", { name: "Pour toi" })).toHaveAttribute("aria-haspopup", "dialog");
       expect(within(feuille).getAllByRole("link").map((l) => l.textContent)).toEqual([
-        "Recherche",
-        "Mes notes",
         "Projets",
         "Playbook",
         "Outils d'équipe",
         "Academy",
         "Contacts",
         "Changer de hub",
-        "Pour toi",
         "Tout",
         "Signets",
         "Mes brouillons",
         "Mon activité",
         "Activité du hub",
-        "Mes boosts",
         "Mon compte",
-        // « Mes hubs » (#376): the initial badge, then the name.
-        "CSemisto Catalunya",
-        "WSemisto Wallonie",
       ]);
-      expect(within(feuille).getByRole("link", { name: "Semisto Wallonie" })).toHaveAttribute("href", "/hubs/1");
       expect(within(feuille).getByRole("link", { name: "Signets" })).toHaveAttribute("href", "/bookmarks");
       expect(within(feuille).getByRole("link", { name: "Mon activité" })).toHaveAttribute("href", "/my/activity");
       expect(within(feuille).getByRole("link", { name: "Mon compte" })).toHaveAttribute("href", "/account");
-      await waitFor(() => expect(within(feuille).getByRole("link", { name: "Recherche" })).toHaveFocus());
+      await waitFor(() => expect(within(feuille).getByRole("button", { name: "Recherche" })).toHaveFocus());
 
       fireEvent.keyDown(document, { key: "Escape" });
       expect(within(barre).queryByRole("dialog")).toBeNull();
       expect(plus).toHaveAttribute("aria-expanded", "false");
       expect(plus).toHaveFocus();
+
+      fireEvent.click(plus);
+      fireEvent.click(within(within(barre).getByRole("dialog")).getByRole("button", { name: "Recherche" }));
+      expect(screen.getByRole("dialog", { name: "Recherche" })).toBeInTheDocument();
+      expect(within(barre).queryByRole("dialog", { name: "Plus de destinations" })).toBeNull();
+      fireEvent.keyDown(document, { key: "Escape" });
+      expect(screen.queryByRole("dialog", { name: "Recherche" })).toBeNull();
     });
 
     it("« Fermer » rend le focus à « Plus » ; suivre une entrée referme la feuille et marque la page en cours", async () => {
@@ -160,7 +231,6 @@ describe("App", () => {
         ["Tout", "/everything"],
         ["Signets", "/bookmarks"],
         ["Mon activité", "/my/activity"],
-        ["Mes boosts", "/boosts"],
         ["Mon compte", "/account"],
       ] as const) {
         fireEvent.click(plus);

@@ -4,6 +4,7 @@ import { ApiError } from "../../api/client";
 import { usePointerRencontre, useQueteDuWelcomeDay, type MembreDeLaQuete } from "../../api/heroEtAccueil";
 import { useAlertText, useAnnouncer } from "../../lib/announce";
 import { echecInitial } from "../../ui/Echec";
+import { Breadcrumb } from "../../ui/Navigation";
 import { Introuvable } from "../Introuvable";
 import { useFocusALArrivee } from "../projet/annonceDArrivee";
 import { Visage } from "./MissionMembre";
@@ -67,9 +68,13 @@ export function QueteBienvenue() {
 
   return (
     <div className="mx-auto flex min-w-0 max-w-3xl flex-col gap-5 pb-10" data-testid="welcome-day">
-      <Link to="/member/missions" className={`inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-texte-discret hover:text-encre ${focus}`}>
-        <span aria-hidden="true">‹</span> Les missions
-      </Link>
+      <Breadcrumb
+        items={[
+          { libelle: "Accueil", to: "/" },
+          { libelle: "Missions", to: "/member/missions" },
+          { libelle: d?.title ?? "Welcome Day : la quête de Semeur" },
+        ]}
+      />
       <header className="flex flex-col gap-1">
         <h1 ref={h1} tabIndex={-1} className={`m-0 text-[clamp(1.9rem,5vw,2.5rem)] leading-tight focus:outline-none ${serif}`}>
           {d?.title ?? "Welcome Day : la quête de Semeur"}

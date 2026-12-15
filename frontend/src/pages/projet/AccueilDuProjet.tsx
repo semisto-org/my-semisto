@@ -1,4 +1,4 @@
-import { useCallback, useId, useRef, useState, type RefObject } from "react";
+import { useCallback, useEffect, useId, useRef, useState, type KeyboardEvent, type RefObject } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { ApiError } from "../../api/client";
 import { useMe } from "../../api/me";
@@ -54,12 +54,15 @@ const pastille = "rounded-full px-2.5 py-0.5 text-pastille font-bold";
 const intertitre = "m-0 text-sur-titre font-black uppercase tracking-[0.12em] text-texte-discret";
 const onglet =
   "-mb-px inline-flex min-h-11 items-center border-b-[3px] px-0 text-corps font-bold no-underline [overflow-wrap:anywhere] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-prune";
-// The quiet management links under the tabs (settings, trash, archived items).
-// The colour is kept apart so a destructive gesture can take its own without two text utilities competing.
+// Quiet management / gesture chrome under the tabs (also used by the permanent toolbar and « Ajouter un outil »).
 const lienDeGestionForme =
   "inline-flex min-h-11 items-center px-2 text-secondaire font-bold underline decoration-filet-champ underline-offset-2 focus-visible:outline-2 focus-visible:outline-prune md:min-h-8";
 const lienDeGestion = `${lienDeGestionForme} text-texte-discret hover:text-encre`;
 const lienSouligne = "font-bold underline focus-visible:outline-2 focus-visible:outline-prune";
+// ··· menu items (same pattern as GestesDeLOutil / Messages).
+const focusMenu = "focus-visible:outline-2 focus-visible:outline-prune";
+const itemMenu = `flex min-h-11 w-full items-center rounded-lg px-3 text-left text-[15px] text-encre no-underline hover:bg-survol-liste ${focusMenu}`;
+const itemMenuDanger = `flex min-h-11 w-full items-center rounded-lg px-3 text-left text-[15px] font-bold text-alerte no-underline hover:bg-survol-liste ${focusMenu}`;
 // Poser le focus sur un élément qui n'est pas encore monté (la réponse du serveur arrive, l'écran se redessine) :
 // quelques images pour l'attendre, jamais le laisser sur BODY.
 function focaliserQuandPret(cible: () => HTMLElement | null | undefined, essais = 30) {
@@ -101,10 +104,6 @@ export function AccueilDuProjet() {
   // « Projet créé. » : l'écran « Nouveau projet » le laisse ; il est dit à
   // l'arrivée, le focus posé sur le nom du projet.
   const [arrivee, setArrivee] = useState("");
-  // On a phone the management links and gestures fold behind « Plus d'actions » so the tool cards start on the
-  // first screen; from md up they are always shown.
-  const [actionsOuvertes, setActionsOuvertes] = useState(false);
-  const actionsId = useId();
   const annoncerArrivee = useCallback((t: string) => setArrivee(t), []);
   useAnnonceDArrivee(Boolean(donnees), titre, annoncerArrivee);
   // 403 ou 404 : rien à réessayer, le projet est fermé ou n'existe pas.
@@ -142,45 +141,9 @@ export function AccueilDuProjet() {
         )}
         {donnees && <BarreDuProjet donnees={donnees} annoncer={annoncerArrivee} boutonChat={boutonChat} />}
         {donnees && <Onglets donnees={donnees} />}
-        {/* One wrapping row for every management link and project gesture (the mockup goes straight from the tabs
-            to the cards); confirmations open below it at full width. */}
+        {/* Management links and project gestures behind ··· (desktop and phone); confirmations open below. */}
         {donnees && (
-          <button
-            type="button"
-            aria-expanded={actionsOuvertes}
-            aria-controls={actionsId}
-            onClick={() => setActionsOuvertes((o) => !o)}
-            className={`${lienDeGestion} self-end md:hidden`}
-          >
-            {actionsOuvertes ? "Moins d'actions" : "Plus d'actions"}
-          </button>
-        )}
-        {donnees && (
-          <div id={actionsId} className={`${actionsOuvertes ? "flex" : "max-md:hidden"} flex flex-wrap items-start justify-end gap-x-2`}>
-          <p className="m-0 flex flex-wrap justify-end gap-x-2">
-            {donnees.projet.gerer && (
-              <Link
-                to={`/projets/${donnees.projet.id}/reglages`}
-                className={lienDeGestion}
-              >
-                Réglages du projet
-              </Link>
-            )}
-            <Link
-              to={`/projets/${donnees.projet.id}/corbeille`}
-              className={lienDeGestion}
-            >
-              Corbeille
-            </Link>
-            <Link
-              to={`/projets/${donnees.projet.id}/elements-archives`}
-              className={lienDeGestion}
-            >
-              Éléments archivés
-            </Link>
-          </p>
           <GestesDuProjet projet={donnees.projet} chat={donnees.chat ?? SANS_CHAT} annoncer={annoncerArrivee} boutonChat={boutonChat} />
-          </div>
         )}
       </header>
 
@@ -619,10 +582,7 @@ function Detail({ kind, ligne }: { kind: string; ligne: LigneApercu }) {
   return texte ? <span className="max-w-[45%] flex-none truncate text-xs text-texte-discret">{texte}</span> : null;
 }
 
-// La barre d'onglets du projet, la même que sur Messages, Tâches, Documents et
-// Activité : « Accueil du projet » est la page courante. « Activité » suit
-// l'accueil : c'est la place de l'onglet « Activité » en v1 (le premier, la
-// page du projet), que la v2 partage entre l'accueil et le fil.
+// Project tab bar shared with Messages, Tasks, Documents: Accueil is current.
 function Onglets({ donnees }: { donnees: Donnees }) {
   const base = `/projets/${donnees.projet.id}`;
   const a = (kind: string) => donnees.outils.some((o) => o.kind === kind && o.racine !== null);
@@ -631,9 +591,6 @@ function Onglets({ donnees }: { donnees: Donnees }) {
     <nav aria-label="Outils du projet" className="mt-2 flex flex-wrap items-end gap-x-7 border-b border-encre/12">
       <Link to={base} aria-current="page" className={`${onglet} border-prune text-encre`}>
         Accueil du projet
-      </Link>
-      <Link to={`${base}/activite`} className={autre}>
-        Activité
       </Link>
       {a("message_board") && (
         <Link to={`${base}/messages`} className={autre}>
@@ -705,7 +662,8 @@ function Etoile({ projet, annoncer }: { projet: Donnees["projet"]; annoncer: (t:
 }
 
 // La barre permanente du projet (v1 `projects/show`, zone gauche) : les personnes et l'accès, « Inviter » (la page Personnes
-// porte l'invitation), le bouton Chat et « Ajouter un outil ». La zone droite de la v1 (le ···) est la rangée de gestes sous les onglets.
+// porte l'invitation), le chat éteint (pastille ou activation), et « Ajouter un outil ». Quand le chat est allumé, pas de liens
+// vers les salons ici — la Messagerie et l'onglet Messages suffisent. La zone droite de la v1 (le ···) est la rangée de gestes sous les onglets.
 function BarreDuProjet({ donnees, annoncer, boutonChat }: { donnees: Donnees; annoncer: (t: string) => void; boutonChat: RefObject<HTMLButtonElement | null> }) {
   const { projet, membres } = donnees;
   const me = useMe();
@@ -742,7 +700,7 @@ function BarreDuProjet({ donnees, annoncer, boutonChat }: { donnees: Donnees; an
 }
 
 // Le bouton « Chat » (v1 `projects/_chat_button`) : éteint, une pastille en pointillé qui s'allume d'un clic pour qui peut régler
-// le projet ; allumé, un lien par salon, dans la Messagerie du hub du projet, avec son non-lu. Rien si le hub n'offre pas le Chat.
+// le projet. Allumé : rien dans cette barre (pas de liens par salon). Rien si le hub n'offre pas le Chat.
 // Un accueil sans bloc `chat` (réponse d'une version antérieure) : pas de Chat à montrer.
 const SANS_CHAT: Donnees["chat"] = { offert: false, actif: false, peut_gerer: false, salons: [] };
 
@@ -758,62 +716,37 @@ function BoutonChat({
   boutonChat: RefObject<HTMLButtonElement | null>;
 }) {
   const bascule = useChatDuProjet(projet.id, projet.hub_id);
-  const groupe = useRef<HTMLSpanElement>(null);
-  const premierLien = useRef<HTMLAnchorElement>(null);
   if (!chat.offert) return null;
-  if (!chat.actif) {
-    if (!chat.peut_gerer) {
-      return (
-        <span data-testid="project-chat" data-state="off" className="inline-flex min-h-11 items-center rounded-full border border-dashed border-filet-champ px-3 text-sm text-encre-douce">
-          Chat désactivé
-        </span>
-      );
-    }
+  if (chat.actif) return null;
+  if (!chat.peut_gerer) {
     return (
-      <button
-        ref={boutonChat}
-        type="button"
-        data-testid="project-chat"
-        data-state="off"
-        aria-disabled={bascule.isPending || undefined}
-        onClick={() => {
-          if (bascule.isPending) return;
-          bascule.mutate(true, {
-            onSuccess: () => {
-              annoncer("Chat activé.");
-              // Le bouton qu'on vient de presser disparaît : le focus passe au premier lien du Chat (ou à son groupe).
-              focaliserQuandPret(() => premierLien.current ?? groupe.current);
-            },
-            onError: () => annoncer("Le chat n'a pas pu être activé. Réessaie."),
-          });
-        }}
-        className="inline-flex min-h-11 items-center rounded-full border border-dashed border-filet-champ px-3 text-sm font-medium text-encre-douce hover:border-prune hover:text-prune focus-visible:outline-2 focus-visible:outline-prune aria-disabled:opacity-60"
-      >
-        Chat désactivé : l'activer
-      </button>
+      <span data-testid="project-chat" data-state="off" className="inline-flex min-h-11 items-center rounded-full border border-dashed border-filet-champ px-3 text-sm text-encre-douce">
+        Chat désactivé
+      </span>
     );
   }
-  const plusieurs = chat.salons.length > 1;
   return (
-    <span ref={groupe} tabIndex={-1} role="group" aria-label="Chat du projet" data-testid="project-chat" data-state="on" className="inline-flex flex-wrap items-center gap-2 focus:outline-none">
-      {chat.salons.map((salon, i) => (
-        <Link
-          key={salon.id}
-          ref={i === 0 ? premierLien : undefined}
-          to={`/messagerie/canal/${salon.id}?hub=${projet.hub_id}`}
-          data-testid="project-chat-open"
-          className="inline-flex min-h-11 items-center gap-2 rounded-full bg-encre px-4 text-sm font-bold text-white no-underline hover:bg-encre-douce focus-visible:outline-2 focus-visible:outline-prune"
-        >
-          {plusieurs ? `Chat · ${salon.nom}` : "Chat"}
-          {salon.non_lus > 0 && (
-            <span data-testid="project-chat-unread" className="inline-flex min-w-5 items-center justify-center rounded-full bg-point-miel px-1.5 text-xs font-bold leading-5 text-encre">
-              {salon.non_lus}
-              <span className="sr-only"> {salon.non_lus === 1 ? "nouvelle ligne" : "nouvelles lignes"}</span>
-            </span>
-          )}
-        </Link>
-      ))}
-    </span>
+    <button
+      ref={boutonChat}
+      type="button"
+      data-testid="project-chat"
+      data-state="off"
+      aria-disabled={bascule.isPending || undefined}
+      onClick={() => {
+        if (bascule.isPending) return;
+        bascule.mutate(true, {
+          onSuccess: () => {
+            annoncer("Chat activé.");
+            // The activate button disappears: focus the ··· that now holds « Désactiver le chat ».
+            focaliserQuandPret(() => document.querySelector<HTMLButtonElement>('[data-testid="project-gestes-trigger"]'));
+          },
+          onError: () => annoncer("Le chat n'a pas pu être activé. Réessaie."),
+        });
+      }}
+      className="inline-flex min-h-11 items-center rounded-full border border-dashed border-filet-champ px-3 text-sm font-medium text-encre-douce hover:border-prune hover:text-prune focus-visible:outline-2 focus-visible:outline-prune aria-disabled:opacity-60"
+    >
+      Chat désactivé : l'activer
+    </button>
   );
 }
 
@@ -867,8 +800,8 @@ function AjouterUnOutilDeLaPage({ projet, annoncer }: { projet: Donnees["projet"
   );
 }
 
-// Les gestes du ··· de la v1, à droite sous les onglets : copier le lien, enregistrer comme modèle, quitter le projet, éteindre le Chat.
-// Une confirmation en ligne pour les deux gestes qui engagent ; le focus revient au bouton qui l'a ouverte.
+// Project management links and v1 ··· gestures under the tabs, folded behind a ··· menu
+// (same keyboard pattern as GestesDeLOutil / Messages). Confirmations open below the trigger.
 function GestesDuProjet({
   projet,
   chat,
@@ -882,24 +815,73 @@ function GestesDuProjet({
 }) {
   const navigate = useNavigate();
   const me = useMe();
+  const [ouvert, setOuvert] = useState(false);
   const [confirmation, setConfirmation] = useState<"modele" | "quitter" | "nova" | null>(null);
   const [alerte, setAlerte] = useState<string | null>(null);
   const [modele, setModele] = useState<{ id: number; name: string } | null>(null);
-  const boutonModele = useRef<HTMLButtonElement>(null);
-  const boutonQuitter = useRef<HTMLButtonElement>(null);
-  const boutonNova = useRef<HTMLButtonElement>(null);
+  const declencheur = useRef<HTMLButtonElement>(null);
+  const liste = useRef<HTMLDivElement>(null);
+  const idMenu = useId();
   const nova = useNovaDuProjet(projet.id, projet.hub_id);
   const enregistrer = useEnregistrerCommeModele(projet.id, projet.hub_id);
   const quitter = useQuitterLeProjet(projet.id, projet.hub_id);
   const chatDuProjet = useChatDuProjet(projet.id, projet.hub_id);
   const adminDuHub = me.data?.hubs.some((h) => h.id === projet.hub_id && h.role === "admin") ?? false;
 
-  const annuler = (qui: "modele" | "quitter" | "nova") => {
+  useEffect(() => {
+    if (!ouvert) return;
+    const dehors = (e: MouseEvent) => {
+      const cible = e.target as Node;
+      if (!liste.current?.contains(cible) && !declencheur.current?.contains(cible)) setOuvert(false);
+    };
+    document.addEventListener("mousedown", dehors);
+    return () => document.removeEventListener("mousedown", dehors);
+  }, [ouvert]);
+
+  useEffect(() => {
+    if (!ouvert) return;
+    const premier = liste.current?.querySelector<HTMLElement>('[role="menuitem"]');
+    premier?.focus();
+  }, [ouvert]);
+
+  const fermer = () => {
+    setOuvert(false);
+    declencheur.current?.focus();
+  };
+
+  const items = () => [...(liste.current?.querySelectorAll<HTMLElement>('[role="menuitem"]') ?? [])];
+
+  const surTouche = (e: KeyboardEvent<HTMLDivElement>) => {
+    const l = items();
+    const i = l.indexOf(document.activeElement as HTMLElement);
+    const aller = (j: number) => {
+      e.preventDefault();
+      l[(j + l.length) % l.length]?.focus();
+    };
+    if (e.key === "ArrowDown") aller(i + 1);
+    else if (e.key === "ArrowUp") aller(i - 1);
+    else if (e.key === "Home") aller(0);
+    else if (e.key === "End") aller(l.length - 1);
+    else if (e.key === "Escape" || e.key === "Tab") {
+      e.preventDefault();
+      fermer();
+    }
+  };
+
+  const ouvrirConfirmation = (quoi: "modele" | "quitter" | "nova") => {
+    setAlerte(null);
+    setOuvert(false);
+    setConfirmation(quoi);
+  };
+
+  const annuler = () => {
     setConfirmation(null);
-    requestAnimationFrame(() => (qui === "modele" ? boutonModele : qui === "nova" ? boutonNova : boutonQuitter).current?.focus());
+    requestAnimationFrame(() => declencheur.current?.focus());
   };
 
   const copier = async () => {
+    setOuvert(false);
+    declencheur.current?.focus();
     const lien = `${window.location.origin}/app/projets/${projet.id}`;
     try {
       await navigator.clipboard.writeText(lien);
@@ -909,10 +891,26 @@ function GestesDuProjet({
     }
   };
 
+  const eteindreChat = () => {
+    if (chatDuProjet.isPending) return;
+    setOuvert(false);
+    chatDuProjet.mutate(false, {
+      onSuccess: () => {
+        annoncer("Chat désactivé. Les salons sont gardés.");
+        // « Désactiver le chat » leaves the menu: focus the button that turns Chat back on.
+        focaliserQuandPret(() => boutonChat.current);
+      },
+      onError: () => {
+        annoncer("Le chat n'a pas pu être désactivé. Réessaie.");
+        declencheur.current?.focus();
+      },
+    });
+  };
+
   return (
-    <div data-testid="project-gestes" className="flex flex-wrap justify-end gap-x-2 [&>:not(.gestes-ligne)]:basis-full">
+    <div data-testid="project-gestes" className="flex flex-col items-end gap-2">
       {projet.design && ((projet.conception_url ?? "") !== "" || (projet.outils_anciens ?? []).length > 0) && (
-        <nav aria-label="Outils anciens du projet design" data-testid="project-design-anciens" className="gestes-ligne flex flex-wrap justify-end gap-x-2">
+        <nav aria-label="Outils anciens du projet design" data-testid="project-design-anciens" className="flex flex-wrap justify-end gap-x-2">
           {projet.conception_url && (
             <a href={projet.conception_url} data-testid="project-conception-ancien" className={gesteBouton}>
               Conception (ancien)
@@ -925,73 +923,91 @@ function GestesDuProjet({
           ))}
         </nav>
       )}
-      <div className="gestes-ligne flex flex-wrap justify-end gap-x-2">
-        <button type="button" data-testid="project-copy-link" onClick={() => void copier()} className={gesteBouton}>
-          Copier le lien
+      <div className="relative">
+        <button
+          ref={declencheur}
+          type="button"
+          data-testid="project-gestes-trigger"
+          aria-haspopup="menu"
+          aria-expanded={ouvert}
+          aria-controls={ouvert ? idMenu : undefined}
+          aria-label="Plus d'actions"
+          title="Plus d'actions"
+          onClick={() => setOuvert((o) => !o)}
+          className={`inline-flex h-11 w-11 flex-none items-center justify-center rounded-lg text-xl leading-none text-texte-discret hover:bg-survol-liste ${focusMenu}`}
+        >
+          <span aria-hidden="true">···</span>
         </button>
-        {projet.peut_modele && (
-          <button
-            ref={boutonModele}
-            type="button"
-            data-testid="project-save-as-template"
-            onClick={() => {
-              setAlerte(null);
-              setConfirmation("modele");
-            }}
-            className={gesteBouton}
+        {ouvert && (
+          <div
+            ref={liste}
+            id={idMenu}
+            role="menu"
+            aria-label="Plus d'actions"
+            onKeyDown={surTouche}
+            className="absolute right-0 top-full z-20 mt-1 w-72 max-w-[calc(100vw-1rem)] rounded-xl border border-encre/10 bg-white p-1 shadow-lg"
           >
-            Enregistrer comme modèle
-          </button>
-        )}
-        {chat.offert && chat.actif && chat.peut_gerer && (
-          <button
-            type="button"
-            data-testid="project-chat-off"
-            aria-disabled={chatDuProjet.isPending || undefined}
-            onClick={() => {
-              if (chatDuProjet.isPending) return;
-              chatDuProjet.mutate(false, {
-                onSuccess: () => {
-                  annoncer("Chat désactivé. Les salons sont gardés.");
-                  // « Désactiver le chat » disparaît : le focus passe au bouton qui rallume le Chat.
-                  focaliserQuandPret(() => boutonChat.current);
-                },
-                onError: () => annoncer("Le chat n'a pas pu être désactivé. Réessaie."),
-              });
-            }}
-            className={gesteBouton}
-          >
-            Désactiver le chat
-          </button>
-        )}
-        {adminDuHub && (
-          <button
-            ref={boutonNova}
-            type="button"
-            data-testid="project-nova-sharing"
-            aria-pressed={projet.nova_partage === true}
-            onClick={() => {
-              setAlerte(null);
-              setConfirmation("nova");
-            }}
-            className={gesteBouton}
-          >
-            {projet.nova_partage ? "Partagé au réseau Nova ✓" : "Partager au réseau Nova"}
-          </button>
-        )}
-        {projet.peut_quitter && (
-          <button
-            ref={boutonQuitter}
-            type="button"
-            data-testid="project-leave"
-            onClick={() => {
-              setAlerte(null);
-              setConfirmation("quitter");
-            }}
-            className={`${lienDeGestionForme} text-alerte aria-disabled:opacity-60`}
-          >
-            Quitter ce projet
-          </button>
+            {projet.gerer && (
+              <Link to={`/projets/${projet.id}/reglages`} role="menuitem" className={itemMenu}>
+                Réglages du projet
+              </Link>
+            )}
+            <Link to={`/projets/${projet.id}/corbeille`} role="menuitem" className={itemMenu}>
+              Corbeille
+            </Link>
+            <Link to={`/projets/${projet.id}/elements-archives`} role="menuitem" className={itemMenu}>
+              Éléments archivés
+            </Link>
+            <button type="button" role="menuitem" data-testid="project-copy-link" onClick={() => void copier()} className={itemMenu}>
+              Copier le lien
+            </button>
+            {projet.peut_modele && (
+              <button
+                type="button"
+                role="menuitem"
+                data-testid="project-save-as-template"
+                onClick={() => ouvrirConfirmation("modele")}
+                className={itemMenu}
+              >
+                Enregistrer comme modèle
+              </button>
+            )}
+            {chat.offert && chat.actif && chat.peut_gerer && (
+              <button
+                type="button"
+                role="menuitem"
+                data-testid="project-chat-off"
+                aria-disabled={chatDuProjet.isPending || undefined}
+                onClick={eteindreChat}
+                className={itemMenu}
+              >
+                Désactiver le chat
+              </button>
+            )}
+            {adminDuHub && (
+              <button
+                type="button"
+                role="menuitem"
+                data-testid="project-nova-sharing"
+                aria-pressed={projet.nova_partage === true}
+                onClick={() => ouvrirConfirmation("nova")}
+                className={itemMenu}
+              >
+                {projet.nova_partage ? "Partagé au réseau Nova ✓" : "Partager au réseau Nova"}
+              </button>
+            )}
+            {projet.peut_quitter && (
+              <button
+                type="button"
+                role="menuitem"
+                data-testid="project-leave"
+                onClick={() => ouvrirConfirmation("quitter")}
+                className={itemMenuDanger}
+              >
+                Quitter ce projet
+              </button>
+            )}
+          </div>
         )}
       </div>
       {confirmation === "modele" && (
@@ -1006,12 +1022,12 @@ function GestesDuProjet({
                 setConfirmation(null);
                 setModele(m);
                 annoncer(`Modèle « ${m.name} » enregistré.`);
-                requestAnimationFrame(() => boutonModele.current?.focus());
+                requestAnimationFrame(() => declencheur.current?.focus());
               },
               onError: (e) => setAlerte(e instanceof ApiError && e.code === "hq_protected" ? "Le QG ne s'enregistre pas en modèle." : "Le modèle n'a pas pu être enregistré. Réessaie."),
             });
           }}
-          onAnnuler={() => annuler("modele")}
+          onAnnuler={annuler}
           nommeeParLaQuestion
         />
       )}
@@ -1028,7 +1044,7 @@ function GestesDuProjet({
               onError: (e) => setAlerte(refusDeDepart(e)),
             });
           }}
-          onAnnuler={() => annuler("quitter")}
+          onAnnuler={annuler}
           nommeeParLaQuestion
         />
       )}
@@ -1045,7 +1061,7 @@ function GestesDuProjet({
               onSuccess: () => {
                 setConfirmation(null);
                 annoncer(partager ? "Projet partagé au réseau Nova." : "Projet retiré du réseau Nova.");
-                focaliserQuandPret(() => boutonNova.current);
+                focaliserQuandPret(() => declencheur.current);
               },
               onError: (e) =>
                 setAlerte(
@@ -1055,7 +1071,7 @@ function GestesDuProjet({
                 ),
             });
           }}
-          onAnnuler={() => annuler("nova")}
+          onAnnuler={annuler}
           nommeeParLaQuestion
         />
       )}

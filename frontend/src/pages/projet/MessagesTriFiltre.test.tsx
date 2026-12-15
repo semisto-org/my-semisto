@@ -27,7 +27,7 @@ const base = (extra: Partial<MessagesDuProjet["projet"]> = {}): MessagesDuProjet
   ],
 });
 
-// Le serveur filtre et trie : le stub répond selon `q` et `tri` de l'adresse.
+// Le serveur filtre : le stub répond selon `q` de l'adresse (tri = défaut serveur).
 function stub(donnees: MessagesDuProjet = base()) {
   const appels: string[] = [];
   vi.stubGlobal(
@@ -55,28 +55,21 @@ function renderPage(entree: string) {
   return router;
 }
 
-describe("Messages d'un projet : tri, filtre, catégories", () => {
+describe("Messages d'un projet : filtre, catégories", () => {
   afterEach(() => {
     cleanup();
     vi.unstubAllGlobals();
   });
 
-  it("le tri se lit dans l'adresse, part au serveur, et le défaut n'est pas envoyé", async () => {
+  it("pas de « Trier par » : le défaut (message le plus récent) part sans ?tri=", async () => {
     const appels = stub();
-    const router = renderPage("/projets/7/messages?tri=latest_comment");
-    const tri = (await screen.findByLabelText("Trier par")) as HTMLSelectElement;
-    expect(tri.value).toBe("latest_comment");
-    expect(Array.from(tri.options).map((o) => o.textContent)).toEqual(["Message le plus récent", "Dernier commentaire", "Alphabétique (A–Z)"]);
-    expect(appels.some((u) => u.endsWith("/api/v1/my/projects/7/messages?tri=latest_comment"))).toBe(true);
-
-    fireEvent.change(tri, { target: { value: "alpha" } });
-    await waitFor(() => expect(router.state.location.search).toBe("?tri=alpha"));
-    await waitFor(() => expect(appels.some((u) => u.endsWith("messages?tri=alpha"))).toBe(true));
-    expect(document.querySelector('p.sr-only[role="status"]')?.textContent).toBe("Tous les messages : 1 message.");
-
-    fireEvent.change(tri, { target: { value: "newest" } });
-    await waitFor(() => expect(router.state.location.search).toBe(""));
-    await waitFor(() => expect(appels.filter((u) => u.endsWith("/api/v1/my/projects/7/messages")).length).toBeGreaterThan(0));
+    renderPage("/projets/7/messages");
+    expect(await screen.findByRole("searchbox", { name: "Filtrer les messages" })).toBeInTheDocument();
+    expect(screen.queryByLabelText("Trier par")).toBeNull();
+    expect(screen.queryByText("Trier par")).toBeNull();
+    expect(screen.queryByRole("option", { name: "Message le plus récent" })).toBeNull();
+    await waitFor(() => expect(appels.some((u) => u.endsWith("/api/v1/my/projects/7/messages"))).toBe(true));
+    expect(appels.some((u) => u.includes("tri="))).toBe(false);
   });
 
   it("Filtrer… : la frappe pose ?q= (remplacé), le serveur filtre, l'état vide propose d'effacer", async () => {

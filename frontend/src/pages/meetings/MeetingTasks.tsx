@@ -4,8 +4,8 @@ import { ApiError } from "../../api/client";
 import { useAddAction, useEditAction, useFileTask, useRemoveAction, useSettleAction, type FileTask, type MeetingAction, type MeetingPage, type Person } from "../../api/meetings";
 import { useAlertText } from "../../lib/announce";
 import { ListeCherchable } from "../../ui/ListeCherchable";
-import { bouton, carte, focus } from "../academy/CadreAcademy";
-import { useRefocus, type Feedback } from "./Common";
+import { bouton, boutonCreer, carte, focus } from "../academy/CadreAcademy";
+import { EtatVide, titreSection, useRefocus, type Feedback } from "./Common";
 import { TaskDetail, TaskDetailLecture } from "./TaskDetail";
 
 // The tasks of a meeting, after the v1 `meeting_actions/_section`: each action
@@ -74,21 +74,21 @@ export function MeetingTasks({ m, feedback }: { m: MeetingPage; feedback: Feedba
     <section aria-labelledby="meeting-tasks" className="flex flex-col gap-3">
       <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-2">
         <div className="flex flex-wrap items-baseline gap-x-3">
-          <h2 id="meeting-tasks" ref={titre} tabIndex={-1} className="m-0 text-xl font-extrabold text-encre outline-none">
+          <h2 id="meeting-tasks" ref={titre} tabIndex={-1} className={`${titreSection} outline-none`}>
             {ended ? "Le tri des tâches" : "Tâches"}
           </h2>
           {n > 0 && <span className="text-sm text-texte-discret">{`${n} ${n > 1 ? "tâches" : "tâche"}`}</span>}
         </div>
         {m.can_write && !ajout && (
-          <button type="button" data-focus="add-task" onClick={() => setAjout(true)} className={`${bouton} bg-encre text-white`}>
-            Ajouter une tâche
+          <button type="button" data-focus="add-task" onClick={() => setAjout(true)} className={`${boutonCreer} gap-1.5`}>
+            <span aria-hidden="true">+</span>Ajouter une tâche
           </button>
         )}
       </div>
       {ended && m.can_write && n > 0 && <p className="m-0 text-encre-douce">Range chaque tâche dans le bon projet, ou marque « Réglé » ce qui s'est fait en séance.</p>}
 
       {n === 0 ? (
-        <p className="m-0 italic text-texte-discret">Pas encore de tâche.</p>
+        <EtatVide>{m.can_write ? "Pas encore de tâche. Ajoute-en une pour la suivre après la séance." : "Pas encore de tâche."}</EtatVide>
       ) : (
         <ul className={`${carte} m-0 list-none divide-y divide-encre/7 p-0`} data-testid="meeting-tasks">
           {m.actions.map((a) => (
@@ -293,7 +293,7 @@ function AddForm({ m, feedback, onClose }: { m: MeetingPage; feedback: Feedback;
   };
 
   const projets = [
-    { valeur: "", libelle: "La liste de la réunion" },
+    { valeur: "", libelle: "La liste de cet événement" },
     ...(m.task_targets?.projects ?? []).map((p) => ({
       valeur: String(p.id),
       libelle: p.name,

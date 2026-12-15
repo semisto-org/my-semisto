@@ -64,7 +64,7 @@ describe("Un débouché de Semisto", () => {
     const appels = stub();
     renderPage();
     await attendreFocus("heading", { level: 1, name: "Godet de pommier" });
-    expect(screen.getByRole("link", { name: "‹ Proposé par Semisto" })).toHaveAttribute("href", "/marketplace?filter=semisto");
+    expect(screen.getByRole("link", { name: "Proposé par Semisto" })).toHaveAttribute("href", "/marketplace?filter=semisto");
     expect(screen.getByTestId("marketplace-price")).toHaveTextContent("1,5 Semos l'unité");
     expect(screen.getByTestId("semos-outlet-cap")).toHaveTextContent("Plafond : 5 par an · il t'en reste 3");
     expect(screen.getByTestId("semos-outlets-spendable")).toHaveTextContent("Ton solde : 10 Semos. Avec le découvert, tu peux dépenser jusqu'à 15 Semos.");

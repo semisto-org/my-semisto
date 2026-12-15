@@ -174,7 +174,9 @@ describe("La page d'un lien cloud", () => {
 
     const fil = screen.getByRole("region", { name: "Commentaires" });
     expect(within(fil).getByText("Version signée reçue.")).toBeInTheDocument();
-    fireEvent.change(screen.getByLabelText("Ajouter un commentaire"), { target: { value: "Merci pour le relevé." } });
+    const champ = screen.getByLabelText("Ajouter un commentaire");
+    champ.innerHTML = "<p>Merci pour le relevé.</p>";
+    fireEvent.input(champ);
     fireEvent.click(screen.getByRole("button", { name: "Commenter" }));
     await waitFor(() => expect(appels.find((a) => a.method === "POST" && a.url.endsWith("/recordings/303/comments"))).toBeTruthy());
     const envoi = appels.find((a) => a.url.endsWith("/recordings/303/comments"))!;

@@ -12,7 +12,7 @@ class AcademyActivitiesResource
     activities: "/app/academy",
     tasks: "/app/academy/taches",
     documents: "/app/academy/documents",
-    settings: "/app/academy/reglages/lieux",
+    settings: "/app/academy/reglages/codes-promo",
     locations: "/app/academy/reglages/lieux",
     ideas: "/app/academy/idees",
     promo_codes: "/app/academy/reglages/codes-promo",
@@ -79,11 +79,34 @@ class AcademyActivitiesResource
       au: projet.academy_last_day&.iso8601,
       statut: projet.academy_status,
       annulee: projet.academy_cancelled?,
-      lieu: projet.training_location&.name,
+      # Distinct places, chronological. Each séance contributes its location,
+      # else its meeting point, else the project's training location.
+      lieu: lieux_de_session(accueil.lieux_seances[projet.id], projet.training_location&.name),
       inscrits: accueil.inscrits[projet.id].to_i,
       capacite: accueil.capacite(projet),
       workflow: workflow(accueil.workflow[projet.id])
     }
+  end
+
+  # Unique names joined with « · ». `pairs` is [[location, meeting_point], …].
+  # A video URL becomes « En visio ».
+  def self.lieux_de_session(pairs, fallback)
+    noms = Array(pairs).filter_map { |location, meeting_point| libelle_lieu(location, meeting_point, fallback) }.uniq
+    noms = [ libelle_lieu(fallback) ].compact if noms.empty?
+    noms.join(" · ").presence
+  end
+
+  # First non-blank candidate. A video URL becomes « En visio ».
+  def self.libelle_lieu(*candidates)
+    candidates.each do |candidate|
+      text = candidate.to_s.squish
+      next if text.blank?
+
+      return I18n.t("academio.saison.tooltip.online") if text.match?(%r{\Ahttps?://}i)
+
+      return text
+    end
+    nil
   end
 
   ETATS = { to_start: "a_lancer", running: "en_cours", finished: "termine" }.freeze
@@ -149,8 +172,6 @@ class AcademyActivitiesResource
   def self.seance(accueil, rec, conflits, couleur_ligne)
     entree = rec.recordable
     projet = rec.bucket
-    lieu_propre = entree.location.to_s.squish
-    en_ligne = lieu_propre.match?(%r{\Ahttps?://}i)
     gens = (entree.facilitator_ids.presence || projet.facilitator_ids).filter_map { |id| accueil.animateurs[id] }
     {
       id: rec.id,
@@ -166,7 +187,7 @@ class AcademyActivitiesResource
       journee: entree.all_day ? true : false,
       session_du: projet.starts_on&.iso8601,
       session_au: (projet.ends_on || projet.starts_on)&.iso8601,
-      lieu: en_ligne ? I18n.t("academio.saison.tooltip.online") : lieu_propre.presence || projet.training_location&.name,
+      lieu: libelle_lieu(entree.location, entree.meeting_point, projet.training_location&.name),
       animateurs: gens,
       inscrits: accueil.inscrits_frise[projet.id].to_i,
       capacite: accueil.capacite(projet, accueil.quotas_frise[projet.id]),

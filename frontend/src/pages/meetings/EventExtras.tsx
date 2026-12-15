@@ -1,68 +1,75 @@
-import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { type ReactNode } from "react";
 import { Link, useNavigate } from "react-router";
-import {
-  useCancelEvent,
-  useCreateEventPage,
-  useOpenRegistrations,
-  useReinstateEvent,
-  useResyncGoogle,
-  type MeetingPage,
-} from "../../api/meetings";
+import { useCreateEventPage, useOpenRegistrations, type MeetingPage } from "../../api/meetings";
 import { RichText } from "../../components/RichText";
-import { ConfirmationEnLigne } from "../../ui/ConfirmationEnLigne";
+import { jourDe } from "../../lib/dates";
 import { bouton, focus } from "../academy/CadreAcademy";
-import { useRefocus, type Feedback } from "./Common";
+import { titreSection, type Feedback } from "./Common";
 
 // The rest of the v1 event screen (`_details` and `_menu`), for an event as for a
-// meeting: « Ajouter à mon agenda (.ics) », the Google Calendar sync state and
-// « Renvoyer vers Google Agenda » (organisers, hub sync on), the event's page
-// (« Page de l'événement : <titre> » and its excerpt, or create it when one
-// writes in the project), the public registrations, shown only to who writes in
-// the project (#226), and « Annuler l'événement… » / « Rétablir l'événement »
-// (v1 `_cancel_gesture`, the rights of Modifier, never on a series parent).
+// meeting: the Google Calendar sync state (the organiser resync lives in
+// « ··· Organisation »), the event's page (« Page de l'événement : <titre> » and
+// its excerpt, or create it when one writes in the project), and the public
+// registrations, shown only to who writes in the project (#226). The Inscriptions
+// strip (`event-registrations`) only appears when EventRegistrationForm#enabled
+// (same flag as the composer « Inscriptions publiques » / public_registrations),
+// whether currently open or closed; disabled → hidden. Edit, cancel, reinstate
+// and delete, plus move/archive, live in the single « ··· » menu.
 
 const lien = `inline-flex min-h-11 items-center font-bold text-prune underline ${focus}`;
 const secondaire = `${bouton} border border-encre/14 bg-white text-encre aria-disabled:opacity-60`;
-const champ = `min-h-11 w-full min-w-0 rounded-lg border border-filet-champ bg-white px-3 text-[15px] text-encre placeholder:text-texte-discret ${focus}`;
 
 const TEINTE: Record<string, string> = { synced: "text-ton-succes", failed: "text-ton-erreur", pending: "text-texte-discret" };
 
+// Legacy linked document page (fact + « Créer la page… »): kept for events
+// before this Brussels calendar day, hidden from then on.
+const LEGACY_EVENT_PAGE_CUTOFF = "2026-11-01";
+
+export function legacyEventPageAllowed(m: MeetingPage): boolean {
+  if (!m.starts_at) return true;
+  return jourDe(m.starts_at) < LEGACY_EVENT_PAGE_CUTOFF;
+}
+
+// The Google mirror, one line of the identity grid (v1 `_details`). Null when the hub sync is off.
+export function LigneGoogle({ m }: { m: MeetingPage }) {
+  const google = m.event.google_sync;
+  if (!google) return null;
+  return (
+    <span className="text-sm" data-testid="event-google-sync">
+      <span className={TEINTE[google.state] ?? TEINTE.pending}>{google.label}</span>
+      {google.state === "failed" && (
+        <span className="text-texte-discret">
+          {" "}
+          {m.event.can_resync_google ? "Utilise « ··· » → « Renvoyer vers Google Agenda » pour réessayer." : "Un organisateur peut le renvoyer vers Google Agenda."}
+        </span>
+      )}
+      {google.url && (
+        <>
+          {" · "}
+          <a href={google.url} target="_blank" rel="noopener noreferrer" className={lien}>
+            Voir dans Google<span className="sr-only"> (nouvel onglet)</span>
+          </a>
+        </>
+      )}
+    </span>
+  );
+}
+
+// What you do to the event, under the identity: create its page, open registrations.
+// The date, the Google line and the page link live in the grid above; edit and
+// cancel live in « ··· Organisation ».
 export function EventExtras({ m, feedback }: { m: MeetingPage; feedback: Feedback }) {
   const e = m.event;
-  const google = e.google_sync;
+  const creer = !e.page && e.can_create_page && !!m.project && legacyEventPageAllowed(m);
+  const inscriptions = !!e.registrations && (e.registrations.form || e.registrations.can_open);
+  if (!creer && !inscriptions) return null;
   return (
-    <section aria-labelledby="event-extras-title" className="flex flex-col gap-3" data-testid="event-extras">
+    <section aria-labelledby="event-extras-title" className="flex flex-col gap-2" data-testid="event-extras">
       <h2 id="event-extras-title" className="sr-only">
-        Agenda, page et inscriptions
+        Page et inscriptions
       </h2>
-      <div className="flex flex-wrap items-center gap-x-5 gap-y-1">
-        <a href={e.ics_url} className={lien} data-testid="event-ics">
-          Ajouter à mon agenda (.ics)
-        </a>
-        {google && (
-          <span className={`text-sm ${TEINTE[google.state] ?? TEINTE.pending}`} data-testid="event-google-sync">
-            <span className="font-bold text-encre">Google Agenda : </span>
-            {google.label}
-            {google.state === "failed" && (
-              <span className="text-texte-discret">
-                {" "}
-                {e.can_resync_google ? "Utilise « Renvoyer vers Google Agenda » pour réessayer." : "Un organisateur peut le renvoyer vers Google Agenda."}
-              </span>
-            )}
-            {google.url && (
-              <>
-                {" · "}
-                <a href={google.url} target="_blank" rel="noopener noreferrer" className={lien}>
-                  Voir dans Google<span className="sr-only"> (nouvel onglet)</span>
-                </a>
-              </>
-            )}
-          </span>
-        )}
-      </div>
-      <PageDeLEvenement m={m} feedback={feedback} />
-      {e.registrations && <Inscriptions m={m} feedback={feedback} />}
-      <Gestes m={m} feedback={feedback} />
+      {creer && <PageDeLEvenement m={m} feedback={feedback} />}
+      {inscriptions && <Inscriptions m={m} feedback={feedback} />}
     </section>
   );
 }
@@ -73,10 +80,10 @@ export function EventLogistics({ m }: { m: MeetingPage }) {
   if (!l) return null;
   return (
     <section aria-labelledby="event-logistics-title" className="flex flex-col gap-3">
-      <h2 id="event-logistics-title" className="m-0 text-xl font-extrabold text-encre">
+      <h2 id="event-logistics-title" className={titreSection}>
         Logistique
       </h2>
-      <dl className="m-0 grid gap-x-6 gap-y-3 sm:grid-cols-[max-content_1fr]" data-testid="event-logistics">
+      <dl className="m-0 flex flex-col gap-3.5" data-testid="event-logistics">
         {l.meeting_point && <Fait label="Point de rendez-vous">{l.meeting_point}</Fait>}
         {l.accommodation_html && (
           <Fait label="Hébergement">
@@ -105,22 +112,23 @@ export function EventLogistics({ m }: { m: MeetingPage }) {
 
 function Fait({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <>
-      <dt className="font-bold text-encre">{label}</dt>
+    <div className="grid grid-cols-1 gap-0.5 sm:grid-cols-[10rem_1fr] sm:items-baseline sm:gap-x-6">
+      <dt className="font-semibold text-encre-douce">{label}</dt>
       <dd className="m-0 min-w-0 break-words text-encre [overflow-wrap:anywhere]">{children}</dd>
-    </>
+    </div>
   );
 }
 
-function PageDeLEvenement({ m, feedback }: { m: MeetingPage; feedback: Feedback }) {
+export function PageDeLEvenement({ m, feedback, sansEtiquette = false }: { m: MeetingPage; feedback: Feedback; sansEtiquette?: boolean }) {
   const creer = useCreateEventPage(m.id);
   const naviguer = useNavigate();
   const e = m.event;
   if (e.page) {
+    if (!legacyEventPageAllowed(m)) return null;
     return (
       <div data-testid="event-page">
         <p className="m-0 flex flex-wrap items-center gap-x-2 text-encre">
-          <span className="font-bold">Page de l'événement :</span>{" "}
+          {!sansEtiquette && <span className="font-bold">Page de l'événement :</span>}
           <Link to={e.page.url.replace(/^\/app/, "")} className={`${lien} [overflow-wrap:anywhere]`} data-testid="event-page-open">
             {e.page.title}
           </Link>
@@ -133,7 +141,8 @@ function PageDeLEvenement({ m, feedback }: { m: MeetingPage; feedback: Feedback 
       </div>
     );
   }
-  if (!e.can_create_page || !m.project) return null;
+  if (sansEtiquette) return null;
+  if (!e.can_create_page || !m.project || !legacyEventPageAllowed(m)) return null;
   const projet = m.project.id;
   return (
     <div>
@@ -157,6 +166,8 @@ function PageDeLEvenement({ m, feedback }: { m: MeetingPage; feedback: Feedback 
   );
 }
 
+// Status strip when public registrations are enabled (API only sends form:true
+// then); « Ouvrir » only when no form exists yet (composer owns re-enable).
 function Inscriptions({ m, feedback }: { m: MeetingPage; feedback: Feedback }) {
   const ouvrir = useOpenRegistrations(m.id);
   const naviguer = useNavigate();
@@ -194,167 +205,6 @@ function Inscriptions({ m, feedback }: { m: MeetingPage; feedback: Feedback }) {
       <Link to={r.url.replace(/^\/app/, "")} className={lien} data-testid="event-registrations-link">
         Voir les inscriptions
       </Link>
-    </div>
-  );
-}
-
-// « Renvoyer vers Google Agenda », « Annuler l'événement… » (with an optional
-// reason, 200 characters, like the v1 modal) and « Rétablir l'événement »
-// (confirmed, like the v1 turbo_confirm). After a gesture the focus goes to the
-// gesture that replaces it.
-function Gestes({ m, feedback }: { m: MeetingPage; feedback: Feedback }) {
-  const e = m.event;
-  const annuler = useCancelEvent(m.id);
-  const retablir = useReinstateEvent(m.id);
-  const renvoyer = useResyncGoogle(m.id);
-  const refocus = useRefocus();
-  const [ouvert, setOuvert] = useState<"annuler" | "retablir" | null>(null);
-  const [motif, setMotif] = useState("");
-  const champMotif = useRef<HTMLInputElement>(null);
-  const ident = useId();
-  useEffect(() => {
-    if (ouvert === "annuler") champMotif.current?.focus();
-  }, [ouvert]);
-  if (!e.can_cancel && !e.can_reinstate && !e.can_resync_google) return null;
-  const fermer = (vers: string) => {
-    setOuvert(null);
-    refocus(vers);
-  };
-  const occupe = annuler.isPending || retablir.isPending;
-
-  return (
-    <div className="flex flex-col gap-2">
-      <ul aria-label="Gestes sur l'événement" className="m-0 flex list-none flex-wrap items-center gap-2 p-0">
-        {e.can_resync_google && (
-          <li>
-            <button
-              type="button"
-              aria-disabled={renvoyer.isPending || undefined}
-              onClick={() => {
-                if (renvoyer.isPending) return;
-                feedback.clear();
-                renvoyer.mutate(undefined, {
-                  onSuccess: () => feedback.announce("L'événement a été renvoyé vers Google Agenda."),
-                  onError: feedback.fail,
-                });
-              }}
-              className={secondaire}
-              data-testid="event-google-resync"
-            >
-              {renvoyer.isPending ? "Envoi vers Google…" : "Renvoyer vers Google Agenda"}
-            </button>
-          </li>
-        )}
-        {e.can_cancel && (
-          <li>
-            <button
-              type="button"
-              aria-expanded={ouvert === "annuler"}
-              aria-controls={`${ident}-annuler`}
-              onClick={() => setOuvert(ouvert === "annuler" ? null : "annuler")}
-              className={secondaire}
-              data-focus="event-cancel-open"
-              data-testid="event-cancel-open"
-            >
-              Annuler l'événement…
-            </button>
-          </li>
-        )}
-        {e.can_reinstate && (
-          <li>
-            <button
-              type="button"
-              aria-expanded={ouvert === "retablir"}
-              onClick={() => setOuvert(ouvert === "retablir" ? null : "retablir")}
-              className={secondaire}
-              data-focus="event-reinstate"
-              data-testid="event-reinstate"
-            >
-              Rétablir l'événement
-            </button>
-          </li>
-        )}
-      </ul>
-
-      {ouvert === "annuler" && e.can_cancel && (
-        <form
-          id={`${ident}-annuler`}
-          aria-labelledby={`${ident}-annuler-titre`}
-          className="flex max-w-md flex-col gap-3 rounded-xl border border-encre/10 bg-fond-vide/80 p-4"
-          data-testid="event-cancel-form"
-          onKeyDown={(k) => {
-            if (k.key === "Escape") {
-              k.preventDefault();
-              fermer("event-cancel-open");
-            }
-          }}
-          onSubmit={(s) => {
-            s.preventDefault();
-            if (occupe) return;
-            feedback.clear();
-            annuler.mutate(motif, {
-              onSuccess: () => {
-                setOuvert(null);
-                setMotif("");
-                feedback.announce("L'événement est annulé. Les participants et les organisateurs sont prévenus.");
-                refocus("event-reinstate");
-              },
-              onError: feedback.fail,
-            });
-          }}
-        >
-          <h3 id={`${ident}-annuler-titre`} className="m-0 text-base font-extrabold text-encre">
-            Annuler cet événement ?
-          </h3>
-          <p className="m-0 text-sm text-encre-douce">
-            L'événement reste au calendrier, barré. Les rappels se taisent, les participants et les organisateurs sont prévenus. On peut le rétablir à tout moment.
-          </p>
-          <label className="flex flex-col gap-1">
-            <span className="text-sm font-bold text-encre">Motif (facultatif)</span>
-            <input
-              ref={champMotif}
-              value={motif}
-              onChange={(c) => setMotif(c.target.value)}
-              maxLength={200}
-              autoComplete="off"
-              placeholder="Reporté, trop peu d'inscrits, météo…"
-              className={champ}
-              data-testid="event-cancel-reason"
-            />
-          </label>
-          <div className="flex flex-wrap gap-2">
-            <button type="submit" aria-disabled={occupe || undefined} className={`${bouton} bg-encre text-white aria-disabled:opacity-60`} data-testid="event-cancel-confirm">
-              {annuler.isPending ? "Annulation…" : "Oui, annuler l'événement"}
-            </button>
-            <button type="button" onClick={() => fermer("event-cancel-open")} className={`${bouton} border border-encre/20 text-encre`}>
-              Non, le garder
-            </button>
-          </div>
-        </form>
-      )}
-
-      {ouvert === "retablir" && e.can_reinstate && (
-        <ConfirmationEnLigne
-          texte="Rétablir cet événement ? Les rappels repartiront."
-          libelle="Rétablir l'événement"
-          nommeeParLaQuestion
-          envoi={retablir.isPending}
-          testId="event-reinstate-confirm"
-          onConfirmer={() => {
-            feedback.clear();
-            retablir.mutate(undefined, {
-              onSuccess: () => {
-                setOuvert(null);
-                feedback.announce("L'événement est rétabli. Les rappels repartent.");
-                refocus("event-cancel-open");
-              },
-              onError: feedback.fail,
-            });
-          }}
-          libelleRetour="Ne pas rétablir"
-          onAnnuler={() => fermer("event-reinstate")}
-        />
-      )}
     </div>
   );
 }

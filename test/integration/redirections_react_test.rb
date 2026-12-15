@@ -1386,7 +1386,7 @@ class RedirectionsReactTest < ActionDispatch::IntegrationTest
       [ "reports#timesheets", timesheets_report_path(from: "2026-01-01", to: "2026-03-31", person_id: @collegue.id, project_id: @projet_transverse.id),
         "/app/rapports/timesheets?from=2026-01-01&person_id=#{@collegue.id}&project_id=#{@projet_transverse.id}&to=2026-03-31" ],
       [ "my_activity#index", my_activity_path(q: "Plantation"), "/app/my/activity?q=Plantation" ],
-      [ "boosts#index", boosts_path, "/app/boosts" ],
+      [ "boosts#index", boosts_path, "/app/" ],
       [ "my_bookmarks#index", my_bookmarks_path, "/app/bookmarks" ],
       [ "my_timesheets#index", my_timesheets_path(from: "2026-01-01", to: "2026-03-31"), "/app/my/timesheets?from=2026-01-01&to=2026-03-31" ],
       # La recherche : un compte de deux hubs emporte le hub de la session (la v1 cherchait dans CE hub).

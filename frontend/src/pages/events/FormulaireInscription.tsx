@@ -6,7 +6,7 @@ import { useAnnouncer } from "../../lib/announce";
 import { Echec, echecInitial } from "../../ui/Echec";
 import { useFocusApresRendu } from "../membre/carnetsCommun";
 import { messageDe } from "../membre/ProfilCommun";
-import { EditeurRiche } from "../messagerie/EditeurRiche";
+import { EditeurDocument } from "../messagerie/EditeurRiche";
 import { useFocusALArrivee } from "../projet/annonceDArrivee";
 
 // L'éditeur du formulaire d'inscription publique d'un événement
@@ -260,7 +260,7 @@ function Editeur({ d, eventId, hubId }: { d: EditeurFormulaire; eventId: string;
             Descriptif
           </span>
           <div className="mt-1">
-            <EditeurRiche
+            <EditeurDocument
               id={`${id}-desc`}
               label="Descriptif"
               labelledBy={`${id}-desc-label`}
@@ -471,7 +471,7 @@ function Editeur({ d, eventId, hubId }: { d: EditeurFormulaire; eventId: string;
             Message
           </span>
           <div className="mt-1">
-            <EditeurRiche
+            <EditeurDocument
               id={`${id}-merci-msg`}
               label="Message"
               labelledBy={`${id}-merci-msg-label`}
@@ -495,7 +495,7 @@ function Editeur({ d, eventId, hubId }: { d: EditeurFormulaire; eventId: string;
             Infos pratiques
           </span>
           <div className="mt-1">
-            <EditeurRiche
+            <EditeurDocument
               id={`${id}-infos`}
               label="Infos pratiques"
               labelledBy={`${id}-infos-label`}

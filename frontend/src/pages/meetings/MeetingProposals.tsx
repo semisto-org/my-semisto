@@ -2,8 +2,10 @@ import { useState, type FormEvent } from "react";
 import { ApiError } from "../../api/client";
 import { useAcceptProposal, usePostponeProposal, usePropose, useRemoveProposal, type MeetingPage, type MeetingProposals as Proposals } from "../../api/meetings";
 import { useAlertText } from "../../lib/announce";
+import { Avatar } from "../../ui/Avatar";
+import { Button } from "../../ui/Button";
 import { bouton, focus } from "../academy/CadreAcademy";
-import { refusal, useRefocus, type Feedback } from "./Common";
+import { EtatVide, refusal, useRefocus, type Feedback } from "./Common";
 
 // The agenda proposals, after the v1 `agenda_proposals/_section`: a participant
 // proposes a point (a title and two lines of plain text, as the model keeps
@@ -11,11 +13,13 @@ import { refusal, useRefocus, type Feedback } from "./Common";
 // of the same type (the confirmation names where it lands, or says why it
 // cannot), or delete it; the author withdraws their own. New proposals close
 // with the meeting; the organizers keep their gestures on those left.
+// Layout mirrors v1 `_proposal`: dotted circle, author avatar, and the same
+// prune text/icon gestures for Ajouter / Reporter / Supprimer.
 
 const primaire = `${bouton} bg-encre text-white aria-disabled:cursor-wait aria-disabled:opacity-70`;
-const secondaire = `${bouton} border-2 border-prune bg-white text-prune aria-disabled:cursor-wait aria-disabled:opacity-70`;
 const neutre = `${bouton} border border-encre/14 bg-white text-encre-douce`;
 const champ = `min-h-11 w-full min-w-0 rounded-lg border border-filet-champ bg-white px-3 aria-[invalid=true]:border-alerte ${focus}`;
+const geste = `inline-flex min-h-11 items-center gap-1.5 rounded-full px-3 text-xs font-semibold text-prune hover:bg-survol-liste aria-disabled:cursor-wait aria-disabled:opacity-70 ${focus}`;
 
 function proposalRefusal(error: unknown): string {
   const code = error instanceof ApiError ? error.code : null;
@@ -42,6 +46,47 @@ function proposalRefusal(error: unknown): string {
 }
 
 type Confirmation = { id: number; kind: "postpone" | "remove" } | null;
+
+function CerclePointille() {
+  return (
+    <svg className="mt-0.5 h-[17px] w-[17px] shrink-0 text-encre/30" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeDasharray="3 2.6" aria-hidden="true">
+      <circle cx="12" cy="12" r="9" />
+    </svg>
+  );
+}
+
+function IconeCheck() {
+  return (
+    <svg className="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M5 12.5l4.2 4.2L19 7" />
+    </svg>
+  );
+}
+
+function IconeReporter() {
+  return (
+    <svg className="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <rect x="3.5" y="5" width="17" height="15" rx="2" />
+      <path d="M3.5 10h17M8 3v4M16 3v4M10 15h5M13 13l2 2-2 2" />
+    </svg>
+  );
+}
+
+function IconePoubelle() {
+  return (
+    <svg className="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 11v6M14 11v6" />
+    </svg>
+  );
+}
+
+function IconeRetirer() {
+  return (
+    <svg className="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+      <path d="M6 6l12 12M18 6L6 18" />
+    </svg>
+  );
+}
 
 export function MeetingProposals({ m, feedback }: { m: MeetingPage; feedback: Feedback }) {
   const p = m.proposals;
@@ -80,52 +125,65 @@ export function MeetingProposals({ m, feedback }: { m: MeetingPage; feedback: Fe
       onError: (e) => feedback.refuse(proposalRefusal(e)),
     });
   };
-  const annuler = (id: number, geste: string) => {
+  const annuler = (id: number, gesteFocus: string) => {
     setConfirmation(null);
-    refocus(`${geste}-${id}`);
+    refocus(`${gesteFocus}-${id}`);
   };
 
   return (
-    <section aria-labelledby="meeting-proposals" className="flex flex-col gap-3" data-testid="meeting-proposals">
-      <div className="flex flex-wrap items-baseline gap-x-3">
-        <h2 id="meeting-proposals" data-focus="proposals-title" tabIndex={-1} className="m-0 text-xl font-extrabold text-encre outline-none">
-          Propositions
-        </h2>
-        {p.items.length > 0 && <span className="text-sm text-texte-discret">{p.items.length} en attente</span>}
-      </div>
+    <section aria-labelledby="meeting-proposals" className="flex flex-col" data-testid="meeting-proposals">
+      <h3 id="meeting-proposals" data-focus="proposals-title" tabIndex={-1} className="m-0 text-h3-carte font-black leading-tight text-encre outline-none">
+        Propositions
+      </h3>
 
       {p.items.length === 0 ? (
-        <p className="m-0 text-texte-discret">Aucune proposition pour l'instant.</p>
+        <EtatVide>Aucune proposition pour l'instant.</EtatVide>
       ) : (
-        <ol className="m-0 flex list-none flex-col gap-3 p-0">
+        <ol className="m-0 mt-2 flex list-none flex-col p-0" data-testid="meeting-proposals-list">
           {p.items.map((it) => {
             const retrait = it.mine && !p.can_decide;
             const confirme = confirmation?.id === it.id ? confirmation.kind : null;
+            const auteur = it.author ?? "quelqu'un";
             return (
-              <li key={it.id} className="flex flex-col gap-2 rounded-xl border border-dashed border-encre/20 bg-white p-4">
-                <p className="m-0 break-words font-bold text-encre">{it.title}</p>
-                {it.description && <p className="m-0 whitespace-pre-line break-words text-sm text-encre-douce">{it.description}</p>}
-                <p className="m-0 text-xs text-texte-discret [overflow-wrap:anywhere]">
-                  Proposé par {it.author ?? "quelqu'un"}
-                  {it.postponed_from && <span className="italic"> · {it.postponed_from}</span>}
-                </p>
+              <li key={it.id} className="border-b border-dashed border-encre/12 last:border-b-0" data-testid="proposal">
+                <div className="flex items-start gap-3.5 px-1 pb-1 pt-2.5">
+                  <CerclePointille />
+                  <div className="min-w-0 flex-1">
+                    <p className="m-0 break-words text-sm font-bold leading-snug text-encre">{it.title}</p>
+                    {it.description && <p className="m-0 mt-1 whitespace-pre-line break-words text-xs text-encre-douce">{it.description}</p>}
+                    <p className="m-0 mt-1.5 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-xs text-texte-discret">
+                      <Avatar name={auteur} size={18} />
+                      <span>Proposé par {auteur}</span>
+                      {it.postponed_from && (
+                        <>
+                          <span aria-hidden="true">·</span>
+                          <span className="italic">{it.postponed_from}</span>
+                        </>
+                      )}
+                    </p>
+                  </div>
+                </div>
+
                 {confirme ? (
-                  <Confirm
-                    id={it.id}
-                    kind={confirme}
-                    p={p}
-                    mienne={it.mine}
-                    titre={it.title}
-                    occupe={occupe}
-                    onYes={() => (confirme === "postpone" ? reporter(it.id) : retirer(it.id, it.mine))}
-                    onNo={() => annuler(it.id, confirme)}
-                  />
+                  <div className="pb-2.5 pl-10 pr-1">
+                    <Confirm
+                      id={it.id}
+                      kind={confirme}
+                      p={p}
+                      mienne={it.mine}
+                      titre={it.title}
+                      occupe={occupe}
+                      onYes={() => (confirme === "postpone" ? reporter(it.id) : retirer(it.id, it.mine))}
+                      onNo={() => annuler(it.id, confirme)}
+                    />
+                  </div>
                 ) : (
                   (p.can_decide || retrait) && (
-                    <div className="flex flex-wrap gap-2">
+                    <div className="flex flex-wrap items-center gap-x-1 gap-y-1 pb-2.5 pl-10 pr-1" data-testid="proposal-gestes">
                       {p.can_accept && (
-                        <button type="button" aria-disabled={occupe || undefined} onClick={() => ajouter(it.id, it.title)} className={secondaire}>
-                          Ajouter à l'ordre du jour <span className="sr-only">: {it.title}</span>
+                        <button type="button" aria-disabled={occupe || undefined} onClick={() => ajouter(it.id, it.title)} className={geste} aria-label={`Ajouter à l'ordre du jour : ${it.title}`}>
+                          <IconeCheck />
+                          <span aria-hidden="true">Ajouter à l'ordre du jour</span>
                         </button>
                       )}
                       {p.can_decide && (
@@ -136,9 +194,11 @@ export function MeetingProposals({ m, feedback }: { m: MeetingPage; feedback: Fe
                             setConfirmation({ id: it.id, kind: "postpone" });
                             refocus(`confirm-${it.id}`);
                           }}
-                          className={neutre}
+                          className={geste}
+                          aria-label={`Reporter : ${it.title}`}
                         >
-                          Reporter <span className="sr-only">: {it.title}</span>
+                          <IconeReporter />
+                          <span aria-hidden="true">Reporter</span>
                         </button>
                       )}
                       <button
@@ -148,9 +208,11 @@ export function MeetingProposals({ m, feedback }: { m: MeetingPage; feedback: Fe
                           setConfirmation({ id: it.id, kind: "remove" });
                           refocus(`confirm-${it.id}`);
                         }}
-                        className={neutre}
+                        className={geste}
+                        aria-label={`${retrait ? "Retirer" : "Supprimer"} : ${it.title}`}
                       >
-                        {retrait ? "Retirer" : "Supprimer"} <span className="sr-only">: {it.title}</span>
+                        {retrait ? <IconeRetirer /> : <IconePoubelle />}
+                        <span aria-hidden="true">{retrait ? "Retirer" : "Supprimer"}</span>
                       </button>
                     </div>
                   )
@@ -161,39 +223,35 @@ export function MeetingProposals({ m, feedback }: { m: MeetingPage; feedback: Fe
         </ol>
       )}
 
-      {p.closed_notice && <p className="m-0 text-sm text-texte-discret">{p.closed_notice}</p>}
+      {p.closed_notice && <p className="m-0 mt-2 text-sm text-texte-discret">{p.closed_notice}</p>}
 
       {p.can_propose &&
         (form ? (
-          <ProposeForm
-            m={m}
-            p={p}
-            feedback={feedback}
-            onClose={() => {
-              setForm(false);
-              refocus("proposal-open");
-            }}
-          />
+          <div className="mt-3">
+            <ProposeForm
+              m={m}
+              p={p}
+              feedback={feedback}
+              onClose={() => {
+                setForm(false);
+                refocus("proposal-open");
+              }}
+            />
+          </div>
         ) : (
-          <div className="flex flex-col gap-1">
-            <div>
-              <button
-                type="button"
-                data-focus="proposal-open"
-                onClick={() => {
-                  setForm(true);
-                  refocus("proposal-title");
-                }}
-                className={secondaire}
-              >
-                Proposer un point
-              </button>
-            </div>
-            {m.status !== "running" && (
-              <p className="m-0 text-sm text-texte-discret">
-                Un sujet dont tu veux qu'on parle ? Propose-le ici : les organisateurs l'ajoutent à l'ordre du jour, ou le reportent à la prochaine réunion.
-              </p>
-            )}
+          <div className="mt-2 flex flex-col gap-1">
+            <Button
+              variant="primary"
+              data-focus="proposal-open"
+              className="self-start"
+              onClick={() => {
+                setForm(true);
+                refocus("proposal-title");
+              }}
+            >
+              Proposer un point
+            </Button>
+            {m.status !== "running" && <p className="m-0 text-sm text-texte-discret">Les organisateurs l'ajoutent à l'ordre du jour ou le reportent.</p>}
           </div>
         ))}
     </section>
@@ -272,10 +330,10 @@ function ProposeForm({ m, p, feedback, onClose }: { m: MeetingPage; p: Proposals
           refocus("proposal-title");
         },
         onError: (x) => {
-          const champ = x instanceof ApiError && x.code === "invalid";
+          const champInvalide = x instanceof ApiError && x.code === "invalid";
           setErreur(proposalRefusal(x));
-          setInvalide(champ);
-          refocus(champ ? "proposal-title" : "proposal-error");
+          setInvalide(champInvalide);
+          refocus(champInvalide ? "proposal-title" : "proposal-error");
         },
       },
     );

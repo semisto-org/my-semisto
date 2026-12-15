@@ -211,8 +211,10 @@ describe("Academy, page d'une session (Inscrit·es)", () => {
   it("le lien d'inscription publique et ce qui partira tout seul", async () => {
     stub();
     renderPage();
-    expect(await screen.findByLabelText("Lien d'inscription publique")).toHaveValue("http://exemple.org/inscription/abc");
-    expect(within(screen.getByTestId("inscription-publique")).getByRole("link", { name: "Aperçu" })).toHaveAttribute("href", "/inscription/abc");
+    const bloc = await screen.findByTestId("inscription-publique");
+    expect(bloc).toHaveTextContent("Ouverte");
+    expect(within(bloc).getByLabelText("Lien d'inscription publique")).toHaveValue("http://exemple.org/inscription/abc");
+    expect(within(bloc).getByRole("link", { name: "Aperçu" })).toHaveAttribute("href", "/inscription/abc");
     const emails = screen.getByTestId("emails-auto");
     expect(emails).toHaveTextContent("Rappel de séance · 7 janv.");
     expect(within(emails).getByRole("link", { name: "Voir les e-mails" })).toHaveAttribute("href", "/participant_lists/4/emails");
@@ -503,6 +505,20 @@ describe("Academy, page d'une session (Inscrit·es)", () => {
     expect(reponse).toHaveTextContent("Ton jardin ?");
     expect(within(bruno).getByTestId("echeancier")).toHaveTextContent(`Solde ${euros(100500)}`);
     expect(screen.getByTestId("a-traiter")).toHaveTextContent("Place libérée (plus de 24 h sans acompte");
+  });
+
+  it("des séances passées : le badge ne dit plus Ouverte et le lien disparaît", async () => {
+    stub(200, {
+      ...PAGE,
+      inscription_publique: { mode: "past", mode_libelle: "Séances passées", lien: null, apercu: null },
+    });
+    renderPage();
+    const bloc = await screen.findByTestId("inscription-publique");
+    expect(bloc).toHaveTextContent("Séances passées");
+    expect(bloc).not.toHaveTextContent("Ouverte");
+    expect(within(bloc).queryByLabelText("Lien d'inscription publique")).toBeNull();
+    expect(within(bloc).queryByRole("link", { name: "Aperçu" })).toBeNull();
+    expect(bloc).toHaveTextContent("Les séances sont passées : on ne peut plus s'inscrire.");
   });
 
   it("copier le lien d'inscription, et les chiffres des onglets lisibles", async () => {

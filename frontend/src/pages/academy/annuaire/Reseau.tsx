@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useAjouterAuReseau, useAnnuaire, type HorsAnnuaire, type Reseau as DonneesReseau } from "../../../api/academyAnnuaire";
 import { ListeCherchable } from "../../../ui/ListeCherchable";
+import { boutonCreer } from "../CadreAcademy";
 import { bouton, Cadre, carte, CelluleContact, CellulesIndicateurs, Lien, ligneTableau, Pagination, pluriel, Tableau, useLentille, Vide } from "./Cadre";
 import { BarreFiltres, Recherche, useFiltres } from "./Filtres";
 
@@ -21,8 +22,8 @@ export function Reseau() {
       lentille={lentille}
       requete={requete}
       actions={(d) => (
-        <Lien url={d.actions.ajouter} className={`${bouton} bg-encre text-white`}>
-          Nouveau contact
+        <Lien url={d.actions.ajouter} className={boutonCreer}>
+          Ajouter un contact
         </Lien>
       )}
     >

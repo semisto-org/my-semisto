@@ -19,7 +19,7 @@ import {
 } from "../../api/administratif";
 import { envoyerFichier } from "../../api/envoiDirect";
 import { focus } from "../academy/CadreAcademy";
-import { EditeurRiche } from "../messagerie/EditeurRiche";
+import { EditeurDocument } from "../messagerie/EditeurRiche";
 import { ChoixCherche } from "./ChoixCherche";
 
 // Le formulaire d'une dépense dans le tiroir (v1 `administratio/expenses/_form`) :
@@ -435,7 +435,7 @@ function Champs({
             Les notes de cette pièce portent un élément que cet éditeur ne sait pas garder (une vidéo ou un cadre intégré) : elles restent telles quelles.
           </p>
         ) : (
-          <EditeurRiche id={`${uid}-notes-editeur`} label="Notes" labelledBy={`${uid}-notes`} avance initial={v.notes_html ?? ""} onChange={(html) => poser("notes_html", html)} />
+          <EditeurDocument id={`${uid}-notes-editeur`} label="Notes" labelledBy={`${uid}-notes`} initial={v.notes_html ?? ""} onChange={(html) => poser("notes_html", html)} />
         )}
       </div>
 

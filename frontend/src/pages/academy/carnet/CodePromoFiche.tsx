@@ -3,7 +3,7 @@ import { Link, useNavigate, useParams } from "react-router";
 import { ApiError } from "../../../api/client";
 import { useEnregistrerCodePromo, useFicheCodePromo, useSupprimerCodePromo, type FicheCodePromo } from "../../../api/academyIdees";
 import { ChampRechercheMultiple } from "../nouvelle/ChampRecherche";
-import { bouton, carte, ChromeLentille, focus, Maillon } from "../lentille/Chrome";
+import { bouton, carte, ChromeLentille, focus } from "../lentille/Chrome";
 
 // Academy › Réglages › Codes promo › créer un code ou le modifier, d'après l'écran
 // v1 `/academio/promo_codes/:id/edit` : le code, son libellé, la façon de réduire
@@ -33,13 +33,11 @@ export function CodePromoFiche() {
     <ChromeLentille<FicheCodePromo>
       onglet="settings"
       sousOnglet="promo_codes"
-      rubrique={
-        <>
-          <Maillon>Réglages</Maillon>
-          <Maillon url={`/app${LISTE}`}>Codes promo</Maillon>
-          <Maillon courant>{id === null ? "Nouveau code" : "Modifier le code"}</Maillon>
-        </>
-      }
+      fil={[
+        { libelle: "Réglages" },
+        { libelle: "Codes promo", to: LISTE },
+        { libelle: id === null ? "Nouveau code" : "Modifier le code" },
+      ]}
       // eslint-disable-next-line react-hooks/rules-of-hooks
       requete={(active) => useFicheCodePromo(id, active)}
       charger="Chargement du code…"

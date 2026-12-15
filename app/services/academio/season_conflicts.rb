@@ -1,12 +1,12 @@
 module Academio
   # LES CONFLITS DE LA SAISON (refonte, étape 6 — 2026-10-16 ; design « Périmètre
-  # de Terranova », rubrique Saison : « les congés, les lieux et les
-  # formateur·rices y apparaissent pour voir les conflits »).
+  # de Terranova », rubrique Saison).
   #
-  # Une séance est en conflit quand elle tombe un jour de congé du hub, ou quand
-  # une séance d'une AUTRE session la chevauche dans le même lieu ou avec un·e
-  # même formateur·rice. Deux séances de la même session ne se gênent jamais :
-  # c'est la même équipe, au même endroit, qui l'a voulu.
+  # Une séance est en conflit quand une séance d'une AUTRE session la chevauche
+  # dans le même lieu ou avec un·e même formateur·rice. Deux séances de la même
+  # session ne se gênent jamais : c'est la même équipe, au même endroit, qui l'a
+  # voulu. Les congés scolaires du hub restent visibles sur la frise ; ils ne
+  # comptent plus comme conflits (assez de les voir sur la timeline).
   #
   # Le chevauchement se lit à l'heure près ; une séance « toute la journée »
   # occupe ses jours entiers. Rien n'est stocké : la liste, le calendrier et la
@@ -16,29 +16,18 @@ module Academio
 
     # recordings : Recordings de ScheduleEntry, `recordable` et `bucket` chargés.
     # Rend { recording_id => [Conflict] } — seules les séances en conflit y sont.
-    def self.for(recordings, hub:, holidays: nil)
-      new(recordings, hub:, holidays:).call
+    def self.for(recordings, hub:)
+      new(recordings, hub:).call
     end
 
-    def initialize(recordings, hub:, holidays:)
+    def initialize(recordings, hub:)
       @recordings = recordings
       @hub = hub
-      @holidays = holidays
     end
 
     def call
       conflicts = Hash.new { |h, k| h[k] = [] }
       return {} if @recordings.empty?
-
-      holiday_dates = (@holidays || @hub.training_holidays.where(date: span).to_a).index_by(&:date)
-      @recordings.each do |rec|
-        days(rec).each do |day|
-          next unless (holiday = holiday_dates[day])
-
-          conflicts[rec.id] << Conflict.new(:holiday, holiday.label.presence || I18n.l(day, format: :short_day))
-          break
-        end
-      end
 
       names = facilitator_names
       by_day = Hash.new { |h, k| h[k] = [] }
@@ -62,12 +51,6 @@ module Academio
     end
 
     private
-
-    def span
-      firsts = @recordings.map { |rec| rec.recordable.starts_at.to_date }
-      lasts = @recordings.map { |rec| last_day(rec) }
-      firsts.min..lasts.max
-    end
 
     def last_day(rec)
       entry = rec.recordable

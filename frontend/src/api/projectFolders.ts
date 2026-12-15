@@ -12,8 +12,8 @@ import type { Projet } from "./myProjects";
 //   · PATCH /projects/:id/filing { folder_id }  ranger un projet (ou l'en sortir :
 //     folder_id vide), la porte de la v1 (glisser-déposer de l'accueil), ouverte à
 //     tout membre qui voit le projet ; `PATCH /projects/:id { folder_id }` reste
-//     réservé aux admins ;
-//   · PATCH /folders/reorder { order: [{ id, position }] }  l'ordre de la rangée.
+//     réservé aux admins.
+// Les dossiers s'affichent alphabétiquement côté client (locale fr) ; pas de réordonnancement manuel.
 
 export type DossierLigne = { id: number; hub_id: number; name: string; icon: string | null; color: string; projets_total: number };
 
@@ -102,16 +102,6 @@ export function useRanger() {
   return useMutation({
     mutationFn: (r: { projetId: number; hubId: number; dossierId: number | null }) =>
       api(`/projects/${r.projetId}/filing`, { method: "PATCH", body: { folder_id: r.dossierId ?? "" }, hubId: r.hubId }),
-    onSuccess: relire,
-  });
-}
-
-// Poser l'ordre de la rangée d'un hub : les dossiers dans l'ordre voulu.
-export function useOrdonnerDossiers() {
-  const relire = useRelire();
-  return useMutation({
-    mutationFn: (o: { hubId: number; ids: number[] }) =>
-      api("/folders/reorder", { method: "PATCH", body: { order: o.ids.map((id, position) => ({ id, position })) }, hubId: o.hubId }),
     onSuccess: relire,
   });
 }

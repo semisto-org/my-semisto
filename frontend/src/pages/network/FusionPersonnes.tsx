@@ -35,7 +35,6 @@ export function lignesRecap(r: RecapFusion): string[] {
     `${pluriel(r.recordings, "enregistrement créé", "enregistrements créés")} (messages, documents, tâches…)`,
     pluriel(r.events, "événement d'activité", "événements d'activité"),
     pluriel(r.comments, "commentaire", "commentaires"),
-    pluriel(r.boosts, "boost", "boosts"),
     pluriel(r.subscriptions, "abonnement", "abonnements"),
     pluriel(r.assignments, "assignation de tâches et de cartes", "assignations de tâches et de cartes"),
     `${nombre.format(r.timesheet_hours)} ${r.timesheet_hours > 1 ? "heures" : "heure"} de timesheet`,

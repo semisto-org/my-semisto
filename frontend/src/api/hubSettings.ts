@@ -121,7 +121,7 @@ export const useNovaUsage = (start: string | null, end: string | null, enabled =
   });
 
 // Adminland (v1 `/adminland`) : les chiffres du hub, ses administrateurs et, pour
-// un·e superadmin, la porte vers le réseau des hubs.
+// un·e superadmin, les portes vers le réseau des hubs et la prise d'identité.
 export type Adminland = CadreReglages & {
   members_count: number;
   projects_count: number;

@@ -2,6 +2,7 @@ import { useRef, useState, type FormEvent } from "react";
 import { jourLong } from "../../api/academyExperience";
 import { usePageRepartition, usePublierRepartition, type PageRepartition } from "../../api/academyExperienceReglages";
 import { useMe } from "../../api/me";
+import { ListeCherchable } from "../../ui/ListeCherchable";
 import { bouton, CadreVolet, carte, focus, messagesErreur, Refus, useFocusApres } from "./ExperienceCommun";
 
 // Semisto Experience, la répartition datée du bénéfice net des sessions,
@@ -163,27 +164,17 @@ function Repartition({ p, publiee }: { p: PageRepartition; publiee: (libelle: st
               );
             })}
           </div>
-          <div className="flex min-w-0 flex-col gap-1">
-            <label htmlFor="repartition-pot" className={etiquette}>
-              Projet qui reçoit sa part
-            </label>
-            <select
-              id="repartition-pot"
-              value={v.pot}
-              onChange={(e) => {
-                setV({ ...v, pot: e.target.value });
-                if (confirmer) setConfirmer(false);
-              }}
-              className={champ}
-            >
-              <option value="">{p.sans_pot}</option>
-              {p.projets.map((x) => (
-                <option key={x.id} value={x.id}>
-                  {x.nom}
-                </option>
-              ))}
-            </select>
-          </div>
+          <ListeCherchable
+            etiquette="Projet qui reçoit sa part"
+            etiquetteVisible={etiquette}
+            inputId="repartition-pot"
+            options={[{ valeur: "", libelle: p.sans_pot }, ...p.projets.map((x) => ({ valeur: String(x.id), libelle: x.nom }))]}
+            valeur={v.pot}
+            onChoisir={(pot) => {
+              setV({ ...v, pot });
+              if (confirmer) setConfirmer(false);
+            }}
+          />
           <p id="repartition-aide" className="m-0 text-sm text-texte-discret">
             La date de la session choisit la répartition. Une répartition publiée ne se corrige pas : publies-en une nouvelle à une autre date. La clôture
             du bilan fige les parts.

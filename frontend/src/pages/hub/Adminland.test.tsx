@@ -51,15 +51,19 @@ describe("Adminland", () => {
     expect(admins.getByRole("link", { name: "Gérer les rôles" })).toHaveAttribute("href", "/hub/reglages/personnes");
   });
 
-  it("la porte du réseau des hubs n'est offerte qu'aux superadmins", async () => {
+  it("le réseau des hubs et la prise d'identité ne sont offerts qu'aux superadmins", async () => {
     stubAdminland("admin");
     renderPage("/hub/settings/adminland");
     await screen.findByTestId("adminland-chiffres");
     expect(screen.queryByTestId("adminland-network-link")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("adminland-impersonations-link")).not.toBeInTheDocument();
     cleanup();
     stubAdminland("admin", donnees({ superadmin: true }));
     renderPage("/hub/settings/adminland");
     expect(await screen.findByTestId("adminland-network-link")).toHaveAttribute("href", "/network/hubs");
+    expect(screen.getByRole("link", { name: /Réseau des hubs/ })).toHaveAttribute("href", "/network/hubs");
+    expect(screen.getByTestId("adminland-impersonations-link")).toHaveAttribute("href", "/network/impersonations");
+    expect(screen.getByRole("link", { name: /Prendre l'identité/ })).toHaveAttribute("href", "/network/impersonations");
   });
 
   it("un membre simple : accès réservé, sans requête", async () => {

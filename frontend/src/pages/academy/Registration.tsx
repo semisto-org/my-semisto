@@ -15,7 +15,7 @@ import {
 } from "../../api/academyRegistration";
 import { ConfirmationEnLigne } from "../../ui/ConfirmationEnLigne";
 import { ListeCherchable } from "../../ui/ListeCherchable";
-import { EditeurRiche } from "../messagerie/EditeurRiche";
+import { EditeurDocument } from "../messagerie/EditeurRiche";
 import { assainir } from "../messagerie/riche";
 import { useFocusApres, useRefus } from "../hub/CadreReglages";
 import { bouton, carte, focus } from "./CadreAcademy";
@@ -354,9 +354,7 @@ function Inscription({ fiche, ecrit, annoncer }: Section) {
               Note interne
             </span>
             {ecrit && noteEditable ? (
-              <div className="rounded-lg border border-filet-champ bg-white">
-                <EditeurRiche id="reg-note" label="Note interne" labelledBy="reg-note-libelle" initial={f.internal_note_html} onChange={(h) => (note.current = h)} />
-              </div>
+              <EditeurDocument id="reg-note" label="Note interne" labelledBy="reg-note-libelle" initial={f.internal_note_html} onChange={(h) => (note.current = h)} />
             ) : (
               <>
                 <div

@@ -1,6 +1,7 @@
 import { useRef, useState } from "react";
 import { Link, useParams } from "react-router";
 import { ApiError } from "../../api/client";
+import { Breadcrumb } from "../../ui/Navigation";
 import { EnteteSession } from "./EnteteSession";
 import { useBasculer, usePresences, type EtatPresence, type PagePresences, type SeancePresence } from "../../api/academyPresences";
 
@@ -28,10 +29,9 @@ export function jourSeance(jour: string): string {
   return new Intl.DateTimeFormat("fr-BE", { day: "numeric", month: "short", timeZone: "UTC" }).format(new Date(`${jour}T12:00:00Z`));
 }
 
-// « samedi 9 janvier » → « Samedi 9 janvier ».
+// « samedi 9 janvier » — French keeps weekdays lowercase.
 export function jourLong(jour: string): string {
-  const t = new Intl.DateTimeFormat("fr-BE", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" }).format(new Date(`${jour}T12:00:00Z`));
-  return t.charAt(0).toUpperCase() + t.slice(1);
+  return new Intl.DateTimeFormat("fr-BE", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" }).format(new Date(`${jour}T12:00:00Z`));
 }
 
 export function messageRefus(e: unknown): string {
@@ -45,37 +45,18 @@ export function messageRefus(e: unknown): string {
 // `parent` : un onglet entre la session et la page (Aperçu › Nouvelle séance, Réglages › Prix).
 export function FilSession({ id, nom, page, parent }: { id: string | undefined; nom: string | undefined; page: string; parent?: { libelle: string; vers: string } }) {
   return (
-    <nav aria-label="Fil d'Ariane" className="text-sm text-texte-discret">
-      <ol className="m-0 flex list-none flex-wrap items-center gap-x-2 p-0">
-        <li>
-          <Link to="/academy" className={`inline-flex min-h-11 items-center font-bold text-prune underline ${focus}`}>
-            Academy
-          </Link>
-        </li>
-        {nom && (
-          <>
-            <li aria-hidden="true">›</li>
-            <li className="min-w-0">
-              <Link to={`/academy/sessions/${id}`} className={`inline-flex min-h-11 items-center break-words font-bold text-prune underline ${focus}`}>
-                {nom}
-              </Link>
-            </li>
-            {parent && (
-              <>
-                <li aria-hidden="true">›</li>
-                <li>
-                  <Link to={parent.vers} className={`inline-flex min-h-11 items-center font-bold text-prune underline ${focus}`}>
-                    {parent.libelle}
-                  </Link>
-                </li>
-              </>
-            )}
-            <li aria-hidden="true">›</li>
-            <li aria-current="page">{page}</li>
-          </>
-        )}
-      </ol>
-    </nav>
+    <Breadcrumb
+      items={[
+        { libelle: "Academy", to: "/academy" },
+        ...(nom
+          ? [
+              { libelle: nom, to: `/academy/sessions/${id}` },
+              ...(parent ? [{ libelle: parent.libelle, to: parent.vers }] : []),
+              { libelle: page },
+            ]
+          : []),
+      ]}
+    />
   );
 }
 

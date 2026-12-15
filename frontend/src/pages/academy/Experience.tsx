@@ -13,7 +13,7 @@ import {
   type DateDuCalendrier,
 } from "../../api/academyExperience";
 import { useMe } from "../../api/me";
-import { ACCENT, Lien, AccesReserve, Ariane, bouton, carte, ErreurChargement, FormulaireDate, focus, heures, majuscule, messagesErreur, Onglets } from "./ExperienceCommun";
+import { ACCENT, Lien, AccesReserve, bouton, carte, ErreurChargement, FormulaireDate, focus, heures, majuscule, messagesErreur, Onglets } from "./ExperienceCommun";
 
 // Semisto Experience, le calendrier des dates ouvertes aux formateur·rices,
 // d'après l'écran v1 `/academio/experience` : les années, l'ouverture d'une
@@ -60,7 +60,6 @@ export function Experience() {
 
   return (
     <div className="flex max-w-[1280px] flex-col gap-6">
-      <Ariane miettes={[{ libelle: "Academy", vers: "/academy" }, { libelle: "Experience" }]} />
       <header className="flex flex-wrap items-end justify-between gap-4">
         <h1 ref={titre} tabIndex={-1} className="m-0 text-[clamp(2rem,6vw,2.9rem)] font-black leading-tight focus:outline-none" style={{ color: ACCENT }}>
           Semisto Experience

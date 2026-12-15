@@ -28,6 +28,11 @@ module Api
         demandee = (precedente ? precedente.bucket_id : params[:target_project_id]).to_s
         cible = cibles.any? { |p| p.id.to_s == demandee } ? demandee : "hub"
         debut = start_for(params[:date])
+        people = personnes(cibles.flat_map(&:members).uniq)
+        # À l'ouverture du composer neuf : la personne courante comme
+        # organisatrice et participante, si elle figure parmi les proposables.
+        # « Planifier la prochaine » remplace via `prefill`.
+        moi = people.any? { |p| p[:id] == Current.user.id } ? [ Current.user.id ] : []
 
         render json: { composer: {
           hub: { id: hub.id, name: hub.name },
@@ -37,7 +42,9 @@ module Api
           target: cible,
           starts: date_et_heure(debut),
           ends: date_et_heure(debut + 1.hour),
-          people: personnes(cibles.flat_map(&:members).uniq),
+          people: people,
+          organizer_ids: moi,
+          participant_ids: moi,
           # La logistique (v1 `_form`, `show_logistics`) : les animateurs proposables sont les contacts
           # de l'annuaire Academy du hub ; chaque cible dit si elle est une activité Academy (`academy`). Sans
           # aucune cible Academy, la section n'existe pas et l'annuaire ne sort pas : liste vide.
@@ -79,6 +86,13 @@ module Api
           meeting_type_id: entry.meeting_type_id,
           organizer_ids: entry.organizer_ids,
           participant_ids: entry.participant_ids,
+          # Inscriptions publiques : EventRegistrationForm#enabled (même flag
+          # que « Ouvrir / Fermer les inscriptions » sur la fiche).
+          public_registrations: entry.registration_form&.enabled? || false,
+          # Lieu saisi, sans le lien visio (comme la fiche réunion) : le composer le réécrit en le
+          # réassemblant avec `video_url`, pour ne pas effacer « Rejoindre ».
+          location: lieu_sans_visio(entry),
+          video_url: entry.meeting_url,
           project_id: projet_actuel.id,
           can_write: projet_actuel.writable_by?(Current.user),
           projects: projets.map { |p| projet(p) },
@@ -142,7 +156,8 @@ module Api
 
       # `academy` : la logistique (rendez-vous, hébergement, repas, à emporter, animateurs) ne concerne
       # que les activités Academy (v1 `schedule_entries/_form`, décision du 2026-08-01).
-      def projet(p) = { value: p.id.to_s, label: p.name, pole: p.pole&.name, academy: p.academy? }
+      # Pole stores its display string in `label` (never `name`).
+      def projet(p) = { value: p.id.to_s, label: p.name, pole: p.pole&.label, academy: p.academy? }
 
       # Les animateurs sont des CONTACTS du hub (l'annuaire Academy, plus ceux déjà choisis), comme en v1.
       def animateurs(hub, deja_choisis = [])
@@ -169,6 +184,15 @@ module Api
       def date_et_heure(moment)
         local = moment.in_time_zone
         { date: local.to_date.iso8601, time: local.strftime("%H:%M") }
+      end
+
+      # Same strip as MeetingPageResource#lieu: the video URL lives in `location` in
+      # the DB, but the composer field is the place alone.
+      def lieu_sans_visio(entry)
+        place = entry.location.to_s
+        join = entry.meeting_url
+        place = place.sub(join, "").sub(/[\s·,;:|–-]+\z/, "") if join
+        place.strip
       end
     end
   end

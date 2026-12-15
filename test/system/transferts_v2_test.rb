@@ -28,13 +28,19 @@ class TransfertsV2Test < ApplicationSystemTestCase
     assert_no_current_path hubs_path, wait: ATTENTE_SERVEUR
   end
 
-  # Le setter natif puis « input » : React ne voit pas une valeur posée par Capybara.
+  # Le composeur est l'éditeur riche (contenteditable) : insertText émet l'input
+  # que React lit. Une plage posée par l'API Selection, pas un clic, pour que la
+  # frappe arrive même quand le document n'a pas le focus.
   def ecrire_dans_react(selecteur, texte)
     page.execute_script(<<~JS, find(selecteur), texte)
-      const [champ, valeur] = arguments
-      const setter = Object.getOwnPropertyDescriptor(Object.getPrototypeOf(champ), "value").set
-      setter.call(champ, valeur)
-      champ.dispatchEvent(new Event("input", { bubbles: true }))
+      const zone = arguments[0]
+      zone.focus()
+      const plage = document.createRange()
+      plage.selectNodeContents(zone)
+      const selection = window.getSelection()
+      selection.removeAllRanges()
+      selection.addRange(plage)
+      document.execCommand("insertText", false, arguments[1])
     JS
   end
 
@@ -56,6 +62,7 @@ class TransfertsV2Test < ApplicationSystemTestCase
 
     js_click("[data-testid=comment-kind-reply] input")
     ecrire_dans_react("#nouveau-commentaire", "Voici le devis corrigé.")
+    assert_selector "#nouveau-commentaire", text: "Voici le devis corrigé."
     js_click("button", text: "Envoyer la réponse")
     attendre_en_base!("la réponse n'a pas été enregistrée") do
       @forward.comments.any? { |c| c.recordable.kind == "reply" }

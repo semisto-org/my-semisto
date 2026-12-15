@@ -15,7 +15,7 @@ import {
 } from "../../api/academyTypes";
 import { useMe } from "../../api/me";
 import { versSaisieCourte } from "../../lib/montantSaisi";
-import { EditeurRiche } from "../messagerie/EditeurRiche";
+import { EditeurDocument } from "../messagerie/EditeurRiche";
 import { envoyerFichier } from "../../api/envoiDirect";
 import { pageV1DuType } from "../../lib/v1";
 import { assainir, corpsGardable } from "../messagerie/riche";
@@ -101,14 +101,14 @@ export function TypeFiche() {
             </h1>
             <ul className="m-0 flex list-none flex-wrap gap-x-4 p-0">
               <li>
-                <Link to={fiche.data.liens.workflow} className={`inline-flex min-h-11 items-center font-bold text-prune underline ${focus}`}>
+                <Lien url={fiche.data.liens.workflow} className={`inline-flex min-h-11 items-center font-bold text-prune underline ${focus}`}>
                   {fiche.data.etapes > 0 ? `Workflow, ${fiche.data.etapes} étape${fiche.data.etapes > 1 ? "s" : ""}` : "Workflow à définir"}
-                </Link>
+                </Lien>
               </li>
               <li>
-                <Link to={fiche.data.liens.activite.replace(/^\/app/, "")} className={`inline-flex min-h-11 items-center font-bold text-prune underline ${focus}`}>
+                <Lien url={fiche.data.liens.activite} className={`inline-flex min-h-11 items-center font-bold text-prune underline ${focus}`}>
                   Voir les sessions
-                </Link>
+                </Lien>
               </li>
               <li>
                 <a href="#modele-couts" className={`inline-flex min-h-11 items-center font-bold text-prune underline ${focus}`}>
@@ -326,13 +326,12 @@ export function Formulaire({ fiche, onCree, retour }: { fiche: GabaritType; onCr
         </span>
         {editables ? (
           <div className="rounded-xl border border-encre/20 bg-white">
-            <EditeurRiche
+            <EditeurDocument
               id="type-notes"
               label="Notes"
               labelledBy="type-notes-label"
               initial={fiche.notes_source_html ?? fiche.notes}
               televerser={(f) => envoyerFichier(f, { hubId: null })}
-              avance
               describedBy="type-notes-aide"
               onChange={(html) => {
                 notes.current = html;

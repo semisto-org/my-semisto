@@ -5,6 +5,7 @@ import { useCarnet, useRemercier, type Liseuse } from "../../api/notebooks";
 import { RichText } from "../../components/RichText";
 import { ConfirmationEnLigne } from "../../ui/ConfirmationEnLigne";
 import { Echec, echecInitial } from "../../ui/Echec";
+import { Breadcrumb } from "../../ui/Navigation";
 import { useFocusALArrivee } from "../projet/annonceDArrivee";
 import "../../styles/carnets.css";
 
@@ -38,13 +39,15 @@ export function CarnetLiseuse() {
   );
 
   const retour = (
-    <Link
-      to="/member/notebooks"
-      className="inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-texte-discret hover:text-encre focus-visible:outline-2 focus-visible:outline-prune"
-      data-testid="carnet-back"
-    >
-      <span aria-hidden="true">←</span> Tous les carnets
-    </Link>
+    <div data-testid="carnet-back">
+      <Breadcrumb
+        items={[
+          { libelle: "Accueil", to: "/" },
+          { libelle: "Carnets", to: "/member/notebooks" },
+          { libelle: c?.titre ?? "Carnet" },
+        ]}
+      />
+    </div>
   );
 
   if (!c)

@@ -3,7 +3,7 @@ import { Link } from "react-router";
 import { ApiError } from "../../api/client";
 import { useDepositAudio, useDepositTranscript, useRetryTranscript, useTranscript, type MeetingPage } from "../../api/meetings";
 import { bouton, carte, focus } from "../academy/CadreAcademy";
-import { refusal, type Feedback } from "./Common";
+import { EtatVide, titreSection, refusal, type Feedback } from "./Common";
 
 // « Enregistrement et transcript », after the v1 `transcripts/_section` and its
 // reading modal: what was deposited, where the server is with it, how many
@@ -40,11 +40,11 @@ export function MeetingTranscript({ m, feedback }: { m: MeetingPage; feedback: F
   };
   return (
     <section aria-labelledby="meeting-transcript" className="flex flex-col gap-3" data-testid="meeting-transcript">
-      <h2 id="meeting-transcript" ref={titre} tabIndex={-1} className="m-0 text-xl font-extrabold text-encre outline-none">
+      <h2 id="meeting-transcript" ref={titre} tabIndex={-1} className={`${titreSection} outline-none`}>
         Enregistrement et transcript
       </h2>
       {!t.present ? (
-        <p className="m-0 italic text-texte-discret">Rien de déposé pour l'instant.</p>
+        <EtatVide>Rien de déposé pour l'instant.</EtatVide>
       ) : (
         <>
           <ul className="m-0 flex list-none flex-wrap gap-2 p-0" data-testid="meeting-transcript-chips">
@@ -313,7 +313,7 @@ function Lines({ id }: { id: number }) {
   const lignes = q.data.lines;
   return (
     <div className={`${carte} p-5`} data-testid="transcript-lines">
-      <h3 ref={titre} tabIndex={-1} className="m-0 text-base font-bold text-encre outline-none">
+      <h3 ref={titre} tabIndex={-1} className="m-0 text-h3-carte font-black text-encre outline-none">
         Le transcript · {plural(lignes.length, "réplique", "répliques")} · {plural(q.data.voices_total, "voix", "voix")}
       </h3>
       <ol className={`m-0 mt-3 flex max-h-[70vh] list-none flex-col gap-4 overflow-y-auto p-0 ${focus}`} tabIndex={0} aria-label="Les répliques">

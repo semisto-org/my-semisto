@@ -5,7 +5,15 @@ import { attendreFocus } from "../test/attentes";
 import { renderPage } from "../test/hubSettings";
 import { repondreSommaireVide } from "../test/sommaireVide";
 
-const signet = (id: number, title: string | null, type_label: string, project: string): Bookmark => ({ id, type: "Message", type_label, title, project, project_id: 4 });
+const signet = (id: number, title: string | null, type_label: string, project: string, lien: string | null = null): Bookmark => ({
+  id,
+  type: "Message",
+  type_label,
+  title,
+  project,
+  project_id: 4,
+  lien,
+});
 
 function stub(signets: Bookmark[], { refus = false, disparu = 0 } = {}) {
   const calls: { url: string; method: string }[] = [];
@@ -46,10 +54,13 @@ describe("Signets", () => {
   });
 
   it("chaque signet mène à l'élément lui-même ; sans titre, son type le nomme", async () => {
-    stub([signet(7, "Commander du BRF", "Message", "Jardin des Tilleuls"), signet(8, null, "Commentaire", "Jardin des Tilleuls")]);
+    stub([
+      signet(7, "Commander du BRF", "Message", "Jardin des Tilleuls", "/projets/4/messages/7"),
+      signet(8, null, "Commentaire", "Jardin des Tilleuls"),
+    ]);
     renderPage("/bookmarks");
     const lien = await screen.findByRole("link", { name: /Commander du BRF/ });
-    expect(lien).toHaveAttribute("href", "/ouvrir/recording/7");
+    expect(lien).toHaveAttribute("href", "/projets/4/messages/7");
     expect(lien).toHaveTextContent("Message · Jardin des Tilleuls");
     expect(screen.getByRole("link", { name: /Commentaire/ })).toHaveAttribute("href", "/ouvrir/recording/8");
     await attendreFocus("heading", { level: 1, name: "Signets" });

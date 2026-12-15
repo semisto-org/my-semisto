@@ -11,8 +11,8 @@
 # v2 : LA SESSION DU PORTAIL ENTRE AUSSI. Une personne arrivée par le lien
 # magique de My Semisto (cookie `my_semisto_session`, parfois sans `User`) ouvre
 # l'app « membre seulement » : sans session d'équipe valide, elle ne reçoit le
-# HTML que pour les écrans de l'espace membre (`MemberApiToken::ECRANS`), et
-# toute autre adresse la ramène à l'accueil membre. Ce n'est qu'un confort : la
+# HTML que pour l'accueil unique et la profondeur membre (`MemberApiToken::ECRANS`),
+# et toute autre adresse la ramène à `/app`. Ce n'est qu'un confort : la
 # frontière est dans l'API (`member_session_only`), pas dans ce HTML.
 class SpaController < ApplicationController
   class_attribute :html_path, default: Rails.root.join("build/spa/spa.html")
@@ -41,7 +41,7 @@ class SpaController < ApplicationController
     @session_membre_seule = true
     return if MemberApiToken.ecran?(request.path)
 
-    redirect_to "/app/member"
+    redirect_to "/app"
   end
 
   # Le message qu'un geste serveur laisse à la page suivante (le flash de la v1,

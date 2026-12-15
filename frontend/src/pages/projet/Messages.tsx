@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router";
-import { CLASSES_CHAMP, SearchInput } from "../../ui/Champs";
+import { SearchInput } from "../../ui/Champs";
 import { Breadcrumb } from "../../ui/Navigation";
 import { ApiError } from "../../api/client";
-import { TRIS_MESSAGES, triConnu, useMessagesDuProjet, type MessageDuTableau, type MessagesDuProjet, type TriMessages } from "../../api/projectMessages";
+import { useMessagesDuProjet, type MessageDuTableau, type MessagesDuProjet } from "../../api/projectMessages";
 import { FUSEAU } from "../../lib/dates";
 import { Avatar } from "../../ui/Avatar";
 import { Icon } from "../../ui/Icon";
@@ -18,10 +18,11 @@ import { GestesDeLOutil } from "./GestesDeLOutil";
 // (`MessageEcrire.tsx`), où un brouillon se rouvre aussi.
 //
 // Le filtre par catégorie vit dans l'état de l'écran (lu une fois dans
-// `?categorie=` à l'arrivée) : changer de filtre n'est pas une navigation. Le tri (« Trier par… »
-// : le plus récent, le dernier commentaire, A–Z) et le filtre « Filtrer… » (titre et corps, épinglés
-// compris) vivent dans l'adresse (`?tri=`, `?q=`, remplacées sans empiler d'historique) et se
-// font au serveur, comme en v1. « Modifier les catégories… » ouvre l'écran des catégories du projet.
+// `?categorie=` à l'arrivée) : changer de filtre n'est pas une navigation. Le
+// filtre « Filtrer… » (titre et corps, épinglés compris) vit dans l'adresse
+// (`?q=`, remplacée sans empiler d'historique) et se fait au serveur, comme
+// en v1. Le tri serveur reste le défaut « message le plus récent » (pas de
+// contrôle à l'écran). « Modifier les catégories… » ouvre l'écran des catégories du projet.
 
 const bouton =
   "inline-flex min-h-11 items-center justify-center rounded-full px-4 text-bouton font-bold focus-visible:outline-2 focus-visible:outline-prune md:min-h-9";
@@ -45,18 +46,18 @@ export function Messages() {
   const valide = Number.isInteger(projetId) && projetId > 0;
   const [params, setParams] = useSearchParams();
   const tableauDemande = params.get("tableau");
-  const tri = triConnu(params.get("tri"));
   const q = (params.get("q") ?? "").trim();
-  const requete = useMessagesDuProjet(projetId, tableauDemande, { q, tri });
+  // Default server sort: most recent message (no UI control).
+  const requete = useMessagesDuProjet(projetId, tableauDemande, { q });
   // Ce qui est tapé ; l'adresse (donc la requête) le suit 300 ms après la dernière frappe.
   const [texte, setTexte] = useState(() => params.get("q") ?? "");
-  const poserParam = useCallback(
-    (cle: "q" | "tri", valeur: string) =>
+  const poserQ = useCallback(
+    (valeur: string) =>
       setParams(
         (av) => {
           const suite = new URLSearchParams(av);
-          if (valeur) suite.set(cle, valeur);
-          else suite.delete(cle);
+          if (valeur) suite.set("q", valeur);
+          else suite.delete("q");
           return suite;
         },
         { replace: true },
@@ -65,18 +66,13 @@ export function Messages() {
   );
   useEffect(() => {
     if (texte.trim() === q) return;
-    const minuteur = window.setTimeout(() => poserParam("q", texte.trim()), 300);
+    const minuteur = window.setTimeout(() => poserQ(texte.trim()), 300);
     return () => window.clearTimeout(minuteur);
-  }, [texte, q, poserParam]);
-  const choisirTri = (t: TriMessages) => {
-    setAChoisi(true);
-    setArrivee("");
-    poserParam("tri", t === "newest" ? "" : t);
-  };
+  }, [texte, q, poserQ]);
   const effacerFiltre = () => {
     setTexte("");
     setAChoisi(true);
-    poserParam("q", "");
+    poserQ("");
     setFocusFiltre(true);
   };
   const titre = useRef<HTMLHeadingElement>(null);
@@ -182,21 +178,6 @@ export function Messages() {
           )}
 
           <div role="search" className="flex flex-wrap items-center gap-2">
-            <label htmlFor="tri-messages" className="text-sm font-bold text-encre-douce">
-              Trier par
-            </label>
-            <select
-              id="tri-messages"
-              value={tri}
-              onChange={(e) => choisirTri(triConnu(e.target.value))}
-              className={CLASSES_CHAMP.replace("w-full", "w-auto")}
-            >
-              {TRIS_MESSAGES.map((t) => (
-                <option key={t.valeur} value={t.valeur}>
-                  {t.libelle}
-                </option>
-              ))}
-            </select>
             <SearchInput
               id="filtre-messages"
               label="Filtrer les messages"
@@ -305,9 +286,6 @@ function Entete({ donnees, titre, annoncer }: { donnees: MessagesDuProjet | unde
         <nav aria-label="Outils du projet" className="mt-2 flex flex-wrap items-end gap-x-7 border-b border-encre/12">
           <Link to={`/projets/${donnees.projet.id}`} className={`${onglet} border-transparent text-texte-discret hover:text-encre`}>
             Accueil du projet
-          </Link>
-          <Link to={`/projets/${donnees.projet.id}/activite`} className={`${onglet} border-transparent text-texte-discret hover:text-encre`}>
-            Activité
           </Link>
           {onglets.map((o) => {
             const courant = tableaux.length <= 1 || o.id === tableau?.id;

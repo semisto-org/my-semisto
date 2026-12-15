@@ -138,7 +138,7 @@ describe("La fiche d'une activité", () => {
     stub(FICHE);
     renderPage();
     await attendreFocus("heading", { level: 1, name: "Taille des petits fruits" });
-    expect(screen.getByRole("link", { name: "← Retour aux activités" }).getAttribute("href")).toBe("/member/activities");
+    expect(screen.getByRole("link", { name: "Mes activités" }).getAttribute("href")).toBe("/member/activities");
     expect(screen.getByRole("progressbar", { name: "1 / 3 sessions passées" }).getAttribute("aria-valuenow")).toBe("33");
     expect(screen.getByTestId("activite-album").getAttribute("href")).toBe("https://photos.exemple.org/album");
     expect(screen.getByTestId("activite-paiement").textContent).toBe("Acompte reçu");

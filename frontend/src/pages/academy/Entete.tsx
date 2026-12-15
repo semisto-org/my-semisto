@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { Link } from "react-router";
 import type { Onglet } from "../../api/academy";
+import { Breadcrumb, StackedSectionTabs } from "../../ui/Navigation";
 
 // Les pièces communes aux écrans « Types d'activité » de l'Academy : le fil
 // d'Ariane « Academy › rubrique », les onglets de la lentille, et le lien qui
@@ -29,56 +30,18 @@ export function Lien({ url, className, children, ...reste }: { url: string; clas
 export type Miette = { libelle: string; vers?: string };
 
 export function Ariane({ miettes }: { miettes: Miette[] }) {
-  return (
-    <nav aria-label="Fil d'Ariane" className="text-sm text-texte-discret">
-      <ol className="m-0 flex list-none flex-wrap items-center gap-x-2 p-0">
-        {miettes.map((m, i) => (
-          <li key={i} className="flex min-w-0 items-center gap-x-2">
-            {i > 0 && <span aria-hidden="true">›</span>}
-            {m.vers ? (
-              <Link to={m.vers} className={`inline-flex min-h-11 items-center font-bold text-prune underline ${focus}`}>
-                {m.libelle}
-              </Link>
-            ) : (
-              <span aria-current="page" className="break-words">
-                {m.libelle}
-              </span>
-            )}
-          </li>
-        ))}
-      </ol>
-    </nav>
-  );
+  return <Breadcrumb items={miettes.map((m) => ({ libelle: m.libelle, to: m.vers }))} />;
 }
 
 // Les onglets de la lentille, « Activités › Types d'activité » actifs.
 export function OngletsAcademy({ onglets, sous }: { onglets: Onglet[]; sous: Onglet[] }) {
-  const ligne = (liste: Onglet[], actifCle: string, petit: boolean) =>
-    liste.map((o) => {
-      const actif = o.cle === actifCle;
-      return (
-        <li key={o.cle} className="flex-none">
-          <Lien
-            url={o.url}
-            aria-current={actif ? "page" : undefined}
-            className={`inline-flex min-h-11 items-center whitespace-nowrap rounded-full px-3 no-underline ${focus} ${
-              petit ? "text-sm" : "text-[15px]"
-            } ${actif ? "bg-encre font-bold text-white" : "text-encre-douce hover:bg-survol-liste"}`}
-          >
-            {o.libelle}
-          </Lien>
-        </li>
-      );
-    });
+  const vers = (liste: Onglet[], cle: string) =>
+    liste.map((o) => ({ key: o.cle, label: o.libelle, url: o.url, current: o.cle === cle }));
   return (
-    <div className="flex flex-col gap-1">
-      <nav aria-label="Sections de l'Academy" className="-mx-1 overflow-x-auto px-1">
-        <ul className="m-0 flex list-none gap-1 p-0">{ligne(onglets, "activities", false)}</ul>
-      </nav>
-      <nav aria-label="Activités" className="-mx-1 overflow-x-auto px-1">
-        <ul className="m-0 flex list-none gap-1 border-t border-encre/10 p-0 pt-1">{ligne(sous, "types", true)}</ul>
-      </nav>
-    </div>
+    <StackedSectionTabs
+      primary={{ label: "Sections de l'Academy", items: vers(onglets, "activities") }}
+      secondary={{ label: "Activités", items: vers(sous, "types") }}
+    />
   );
 }
 

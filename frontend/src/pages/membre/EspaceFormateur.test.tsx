@@ -140,6 +140,15 @@ describe("L'Espace formateur", () => {
     stubFetch(() => ({ status: 200, json: { trainer_space: ESPACE } }));
     const router = renderAt("/member/trainer");
     await waitFor(() => expect(document.activeElement?.textContent).toBe("Espace formateur"));
+    const entete = screen.getByTestId("formateur-entete");
+    expect(entete.tagName).toBe("HEADER");
+    const surtitre = within(entete).getByText("Semisto Academy");
+    expect(surtitre.tagName).toBe("P");
+    expect(surtitre).toHaveClass("text-pole-academy");
+    expect(within(entete).getByRole("heading", { level: 1, name: "Espace formateur" })).toBeTruthy();
+    expect(screen.queryByRole("navigation", { name: "Fil d'Ariane" })).not.toBeInTheDocument();
+    expect(entete.querySelector(".mp-hero")).toBeNull();
+    expect(within(entete).queryByRole("img")).toBeNull();
     const ressources = await screen.findAllByTestId("formateur-ressource");
     expect(ressources.map((r) => r.getAttribute("href"))).toEqual(["/rails/active_storage/blobs/1/modele.pptx", "https://exemple.org/charte"]);
     expect(ressources[0]!.getAttribute("target")).toBeNull();
@@ -203,7 +212,8 @@ describe("L'entrée « Espace formateur » du menu", () => {
 
     avec(false);
     renderAt("/member/trainer");
-    await screen.findAllByRole("link", { name: "Espace membre" });
+    await screen.findByRole("heading", { level: 1, name: "Espace formateur" });
+    expect(screen.queryByRole("navigation", { name: "Fil d'Ariane" })).not.toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "Espace formateur" })).toBeNull();
   });
 });
@@ -213,7 +223,10 @@ describe("Une activité dans l'Espace formateur", () => {
     stubFetch(() => ({ status: 200, json: { trainer_activity: ACTIVITE } }));
     renderAt("/member/trainer/7");
     await waitFor(() => expect(document.activeElement?.textContent).toBe("Taille des petits fruits"));
-    expect(screen.getByRole("link", { name: "← Espace formateur" }).getAttribute("href")).toBe("/member/trainer");
+    const fil = screen.getByRole("navigation", { name: "Fil d'Ariane" });
+    expect(within(fil).getByRole("link", { name: "Accueil" }).getAttribute("href")).toBe("/");
+    expect(within(fil).getByRole("link", { name: "Espace formateur" }).getAttribute("href")).toBe("/member/trainer");
+    expect(within(fil).getByText("Taille des petits fruits")).toHaveAttribute("aria-current", "page");
 
     const dates = screen.getByTestId("formateur-dates");
     const seances = within(dates).getAllByRole("listitem");

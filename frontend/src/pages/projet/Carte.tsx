@@ -20,15 +20,15 @@ import { Avatar } from "../../ui/Avatar";
 import { ConfirmationEnLigne } from "../../ui/ConfirmationEnLigne";
 import { Echec, echecInitial } from "../../ui/Echec";
 import { ChoixPersonnes } from "../academy/Reglages";
-import { EditeurRiche, type EditeurHandle } from "../messagerie/EditeurRiche";
+import { EditeurDocument, type EditeurHandle } from "../messagerie/EditeurRiche";
 import { corpsVide } from "../messagerie/riche";
 import { envoyerFichier } from "../../api/envoiDirect";
 import { useArchiverRecording } from "../../api/recordingThread";
 import { useAnnonceDArrivee } from "./annonceDArrivee";
-import { Abonnes, Boosts, Commentaires, corpsRiche, dateEtHeure, type Cible } from "./FilDuRecording";
+import { Abonnes, Commentaires, corpsRiche, dateEtHeure, type Cible } from "./FilDuRecording";
 import { champ, discret, echeanceLongue, etiquette, focus, principal, refus, secondaire, useFocusApres } from "./cartes";
 
-// La page d'une carte (v1 cards/show) : titre, qui l'a ajoutée, boosts, la
+// La page d'une carte (v1 cards/show) : titre, qui l'a ajoutée, la
 // colonne (« Déplacer vers »), les assignés, l'échéance, les sous-tâches, les
 // notes, puis le fil : déplacements datés, abonnés et commentaires. Chaque champ
 // s'édite en place par « Modifier », sans quitter la page.
@@ -132,7 +132,6 @@ function Contenu({ ctx }: { ctx: Ctx }) {
             Terminée le <time dateTime={carte.completed_at}>{dateEtHeure(carte.completed_at)}</time>
           </p>
         )}
-        <Boosts boosts={page.boosts} cible={cible} annoncer={ctx.annoncer} />
         <dl className="m-0 mt-6 flex flex-col gap-5">
           <Colonne ctx={ctx} />
           <Assignation ctx={ctx} />
@@ -470,8 +469,7 @@ function Notes({ ctx }: { ctx: Ctx }) {
           <span id="carte-notes-label" className="sr-only">
             Notes de la carte
           </span>
-          <div className="w-full rounded-lg border border-filet-champ bg-white">
-            <EditeurRiche
+          <div className="w-full"><EditeurDocument
               ref={editeur}
               id="carte-notes"
               label="Notes de la carte"
@@ -481,9 +479,7 @@ function Notes({ ctx }: { ctx: Ctx }) {
               describedBy={erreur ? "carte-notes-erreur" : undefined}
               onEchap={() => (fermer(), true)}
               televerser={(f) => envoyerFichier(f, { hubId: ctx.hubId })}
-              avance
-            />
-          </div>
+            /></div>
           {erreur && (
             <p id="carte-notes-erreur" key={cle} role="alert" className="m-0 text-sm font-bold text-alerte">
               {erreur}
@@ -556,7 +552,7 @@ function Historique({ ctx }: { ctx: Ctx }) {
 
 // Archiver ou restaurer la carte, comme le menu ••• de la v1. Déplacer, copier, mettre en
 // avant, lien public et historique viennent de `GestesDeLElement` (partagé) ;
-// booster et clore les commentaires viennent du fil (`Boosts`, `Commentaires`).
+// clore les commentaires vient du fil (`Commentaires`).
 function Archiver({ ctx, cles }: { ctx: Ctx; cles: Cible["cles"] }) {
   const { carte } = ctx.page;
   const archive = carte.status === "archived";

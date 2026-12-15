@@ -62,7 +62,7 @@
 
   <%# Ce que l'utilisateur NE peut PAS demander est dit, pas caché : sinon la page
       laisse croire que la constellation se limite à ce qu'il voit (ISC-424). %>
-  <% missing = (ApiToken::SCOPES - %w[network]) - @grantable_scopes %>
+  <% missing = ApiToken::ISSUABLE_SCOPES - @grantable_scopes %>
   <% if missing.any? %>
     <p class="text-xs text-loam-400" data-testid="scopes-out-of-reach">
       <%= t("account.api_tokens.out_of_reach", scopes: missing.join(", ")) %>

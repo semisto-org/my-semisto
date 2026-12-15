@@ -18,8 +18,8 @@ const me = (grants: string[]) => ({
 const onglet = (cle: string, libelle: string, url: string) => ({ cle, libelle, url });
 
 const PAGE: BonsCadeaux = {
-  onglets: [onglet("activities", "Activités", "/app/academy"), onglet("settings", "Réglages", "/academio/locations")],
-  sous_onglets: [onglet("locations", "Lieux", "/academio/locations"), onglet("gift_vouchers", "Bons-cadeaux", "/app/academy/gift-vouchers")],
+  onglets: [onglet("activities", "Activités", "/app/academy"), onglet("settings", "Réglages", "/app/academy/reglages/codes-promo")],
+  sous_onglets: [onglet("promo_codes", "Codes promo", "/app/academy/reglages/codes-promo"), onglet("gift_vouchers", "Bons-cadeaux", "/app/academy/gift-vouchers")],
   lien_public: "https://my.exemple.org/gift-vouchers/wallonie",
   types_activite: [{ id: 5, nom: "Semisto Experience" }, { id: 6, nom: "Immersion jardin-forêt" }],
   taux_tva: ["0", "6", "21"],
@@ -75,7 +75,9 @@ describe("Academy, Bons-cadeaux", () => {
     stub();
     renderPage("/academy/gift-vouchers");
     const bons = await screen.findAllByTestId("bon");
-    expect(within(screen.getByRole("navigation", { name: "Réglages" })).getByRole("link", { name: "Bons-cadeaux" })).toHaveAttribute("aria-current", "page");
+    const reglages = screen.getByRole("navigation", { name: "Réglages" });
+    expect(within(reglages).getByRole("link", { name: "Bons-cadeaux" })).toHaveAttribute("aria-current", "page");
+    expect(within(reglages).queryByRole("link", { name: "Lieux" })).toBeNull();
     expect(screen.getByTestId("voir-page-achat")).toHaveAttribute("href", "https://my.exemple.org/gift-vouchers/wallonie");
     expect(screen.getByTestId("totaux")).toHaveTextContent("Places utilisées1");
     expect(screen.getByTestId("type")).toHaveTextContent("Semisto Experience");

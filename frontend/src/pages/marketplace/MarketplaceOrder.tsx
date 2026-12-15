@@ -4,6 +4,7 @@ import { ApiError } from "../../api/client";
 import { useMarketplaceOrder, useOrderGesture, usePayOrder, type OrderPage } from "../../api/myMarketplaceOrders";
 import { useAlertText, useAnnouncer } from "../../lib/announce";
 import { ConfirmationEnLigne } from "../../ui/ConfirmationEnLigne";
+import { Breadcrumb } from "../../ui/Navigation";
 import { OrderStatusPill } from "./MarketplaceOrders";
 
 // One exchange in v2, after the v1 page (`marketplace_orders/show.html.erb`):
@@ -47,11 +48,13 @@ export function MarketplaceOrder() {
 
   return (
     <div className="flex max-w-3xl flex-col gap-5 pb-10">
-      <p className="m-0">
-        <Link to="/marketplace/orders" className={link}>
-          ‹ Mes échanges
-        </Link>
-      </p>
+      <Breadcrumb
+        items={[
+          { libelle: "Marketplace", to: "/marketplace" },
+          { libelle: "Mes échanges", to: "/marketplace/orders" },
+          { libelle: data?.listing.title ?? "Échange" },
+        ]}
+      />
       {query.isPending ? (
         <p role="status" className="m-0 text-texte-discret">
           Chargement de l'échange…

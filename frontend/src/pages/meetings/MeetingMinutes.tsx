@@ -4,10 +4,10 @@ import { ApiError } from "../../api/client";
 import { useAskNova, useCreateMinutesLink, useRegenerateSummary, useShareMinutes, useToggleMinutesLink, useWriteMinutes, type MeetingPage } from "../../api/meetings";
 import { RichText } from "../../components/RichText";
 import { useAlertText } from "../../lib/announce";
-import { EditeurRiche, type EditeurHandle } from "../messagerie/EditeurRiche";
+import { EditeurDocument, type EditeurHandle } from "../messagerie/EditeurRiche";
 import { texteDe } from "../messagerie/riche";
 import { bouton, carte, focus as focusVisible } from "../academy/CadreAcademy";
-import { CopierLeLien, refusal, useRefocus, type Feedback } from "./Common";
+import { CopierLeLien, EtatVide, titreSection, refusal, useRefocus, type Feedback } from "./Common";
 
 // The minutes of an ended meeting, after the v1 `minutes/_section`: the card
 // (by Nova, retouched, or written by someone), then two gestures of the same
@@ -43,7 +43,7 @@ export function EventMinutes({ m, feedback }: { m: MeetingPage; feedback: Feedba
   const signature = c.nova_stamp ?? c.edit_stamp;
   return (
     <section aria-labelledby="event-minutes" className="flex flex-col gap-3" data-testid="event-minutes">
-      <h2 id="event-minutes" className="m-0 text-xl font-extrabold text-encre">
+      <h2 id="event-minutes" className={titreSection}>
         Compte rendu
       </h2>
       <div className={`${carte} p-5`}>
@@ -193,7 +193,7 @@ export function MeetingMinutes({ m, feedback: page }: { m: MeetingPage; feedback
   return (
     <section aria-labelledby="meeting-minutes" className="flex flex-col gap-3">
       <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-2">
-        <h2 id="meeting-minutes" className="m-0 text-xl font-extrabold text-encre">
+        <h2 id="meeting-minutes" className={titreSection}>
           Compte rendu
         </h2>
         {m.can_regenerate_summary && m.minutes && (
@@ -224,7 +224,7 @@ export function MeetingMinutes({ m, feedback: page }: { m: MeetingPage; feedback
           <RichText html={m.minutes.html} className={`${carte} p-5`} data-testid="meeting-minutes" />
         </>
       ) : (
-        <p className="m-0 italic text-texte-discret">Pas encore de compte rendu.</p>
+        <EtatVide>Pas encore de compte rendu.</EtatVide>
       )}
 
       {attente !== null && (
@@ -247,8 +247,8 @@ export function MeetingMinutes({ m, feedback: page }: { m: MeetingPage; feedback
           <span id="minutes-editor-label" className="text-sm font-bold text-encre-douce">
             Le compte rendu
           </span>
-          <div className="min-w-0 rounded-lg border border-filet-champ bg-white">
-            <EditeurRiche
+          <div className="min-w-0">
+            <EditeurDocument
               ref={editeur}
               id="minutes-editor"
               label="Le compte rendu"
@@ -397,7 +397,7 @@ export function LienPublic({ id, lien, feedback }: { id: number; lien: { active:
   return (
     <div className="flex min-w-0 flex-col gap-2 border-t border-encre/10 pt-4" data-testid="minutes-public-link">
       <div className="flex flex-wrap items-center gap-2">
-        <h3 className="m-0 text-base font-bold text-encre">Lien public du compte rendu</h3>
+        <h3 className="m-0 text-h3-carte font-black text-encre">Lien public du compte rendu</h3>
         {lien && (
           <span
             className={`rounded-full px-2.5 py-0.5 text-sm font-bold ${lien.active ? "bg-tuile-pousse text-ton-succes" : "bg-encre/7 text-encre-douce"}`}

@@ -1,28 +1,28 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Link } from "react-router";
 import { ApiError } from "../../api/client";
+import { Breadcrumb as FilDAriane } from "../../ui/Navigation";
+import { Skeleton } from "../../ui/Retours";
 import { bouton, focus } from "../academy/CadreAcademy";
 
 // Shared bits of the meeting screens: the breadcrumb, the load states and the
 // dates read from the API.
 
+/** Page-section h2: DESIGN.md h2 (19 / 900), same as Accueil. */
+export const titreSection = "m-0 text-h2 font-black leading-tight text-encre";
+
+/** Quiet empty line for in-page lists (not the full EmptyState block). */
+export function EtatVide({ children }: { children: ReactNode }) {
+  return <p className="m-0 text-sm text-texte-discret">{children}</p>;
+}
+
+/** Meeting-shaped API around the shared breadcrumb (`print:hidden` for paper minutes). */
 export function Breadcrumb({ steps, current }: { steps: { label: string; to: string }[]; current: string }) {
   return (
-    <nav aria-label="Fil d'Ariane" className="text-sm text-texte-discret print:hidden">
-      <ol className="m-0 flex list-none flex-wrap items-center gap-x-2 p-0">
-        {steps.map((s) => (
-          <li key={s.to} className="flex min-w-0 items-center gap-x-2">
-            <Link to={s.to} className={`inline-flex min-h-11 min-w-11 items-center break-words font-bold text-prune underline ${focus}`}>
-              {s.label}
-            </Link>
-            <span aria-hidden="true">›</span>
-          </li>
-        ))}
-        <li aria-current="page" className="min-w-0 break-words">
-          {current}
-        </li>
-      </ol>
-    </nav>
+    <FilDAriane
+      className="print:hidden"
+      items={[...steps.map((s) => ({ libelle: s.label, to: s.to })), { libelle: current }]}
+    />
   );
 }
 
@@ -32,24 +32,31 @@ export function LoadState({ query, what, children }: { query: Query; what: strin
   const pending = query.isPending && query.fetchStatus !== "idle";
   const error = query.error;
   const retry = () => void query.refetch();
-  if (pending)
-    return (
-      <p role="status" className="m-0 text-texte-discret">
-        Chargement…
-      </p>
-    );
+  if (pending) return <Skeleton lignes={5} label={`Chargement de ${what.toLowerCase()}…`} />;
   const status = (error as { status?: number } | null)?.status;
-  if (status === 404 || status === 403) return <p className="m-0 text-encre-douce">{what} est introuvable, ou tu n'y as pas accès.</p>;
+  if (status === 404 || status === 403)
+    return (
+      <div className="mt-6 rounded-vide bg-fond-vide px-5 py-4" role="status">
+        <p className="m-0 font-black text-encre">{what} est introuvable</p>
+        <p className="m-0 mt-1 text-sm text-encre-douce">Soit la page n'existe plus, soit tu n'y as pas accès.</p>
+      </div>
+    );
   if (error)
     return (
-      <div role="alert" className="flex flex-wrap items-center gap-3">
-        <p className="m-0">Impossible de charger la page.</p>
+      <div role="alert" className="mt-6 flex flex-wrap items-center gap-3 rounded-xl bg-tuile-rose px-4 py-3">
+        <p className="m-0 font-bold text-ton-erreur">Impossible de charger la page.</p>
         <button type="button" onClick={retry} className={`inline-flex min-h-11 items-center rounded-full bg-encre px-4 font-bold text-white ${focus}`}>
           Réessayer
         </button>
       </div>
     );
-  if (query.data === undefined) return <p className="m-0 text-encre-douce">{what} est introuvable, ou tu n'y as pas accès.</p>;
+  if (query.data === undefined)
+    return (
+      <div className="mt-6 rounded-vide bg-fond-vide px-5 py-4" role="status">
+        <p className="m-0 font-black text-encre">{what} est introuvable</p>
+        <p className="m-0 mt-1 text-sm text-encre-douce">Soit la page n'existe plus, soit tu n'y as pas accès.</p>
+      </div>
+    );
   return <>{children}</>;
 }
 
@@ -62,13 +69,21 @@ export const dateLabel = (iso: string | null) => (iso ? longDate.format(new Date
 // is an alert keyed by a counter (a repeat is a new node, read again) that
 // takes the focus once rendered.
 // `refuse` takes a refusal already put into words by the screen that knows its context.
-export type Feedback = { announce: (text: string) => void; fail: (error: unknown) => void; refuse: (text: string) => void; clear: () => void };
+export type Feedback = {
+  announce: (text: string) => void;
+  fail: (error: unknown) => void;
+  refuse: (text: string) => void;
+  clear: () => void;
+  /** Page-stable focus: survives layout remounts (e.g. start → running columns). */
+  focus: (name: string) => void;
+};
 
 export function useFeedback() {
   const [said, setSaid] = useState("");
   const [alert, setAlert] = useState<{ text: string; n: number } | null>(null);
   const timer = useRef<number | undefined>(undefined);
   const alertRef = useRef<HTMLParagraphElement>(null);
+  const focus = useRefocus();
   useEffect(() => () => window.clearTimeout(timer.current), []);
   useEffect(() => {
     if (alert) alertRef.current?.focus();
@@ -84,8 +99,9 @@ export function useFeedback() {
       fail: (error) => setAlert((x) => ({ text: refusal(error), n: (x?.n ?? 0) + 1 })),
       refuse: (text) => setAlert((x) => ({ text, n: (x?.n ?? 0) + 1 })),
       clear: () => setAlert(null),
+      focus,
     }),
-    [],
+    [focus],
   );
   const regions = (
     <>
@@ -139,10 +155,6 @@ export function refusal(error: unknown): string {
       return "Ce projet ne peut pas accueillir l'événement : choisis-en un autre dans la liste.";
     case "not_movable":
       return "Cet élément ne se déplace pas vers un autre projet.";
-    case "spotlight_cap":
-      return "Dix éléments sont déjà mis en avant sur la page du projet : retires-en un d'abord.";
-    case "spotlight_members_only":
-      return "Seuls les membres du projet mettent un élément en avant.";
     case "meeting_running":
       return "La réunion est en cours : termine-la avant de quitter le mode réunion.";
     case "not_organizer":
@@ -152,7 +164,7 @@ export function refusal(error: unknown): string {
     case "meeting_link_exists":
       return "Cette réunion a déjà un lien de visio : la page vient d'être relue.";
     case "google_meet_unavailable":
-      return "La visio Google n'est pas encore branchée. Colle ton lien dans le champ Lieu en attendant.";
+      return "La visio Google n'est pas encore branchée. Colle ton lien dans le lieu en attendant.";
     case "meeting_wrong_state":
       return "La réunion n'est pas en cours : la page vient d'être relue.";
     case "pause_has_no_note":
@@ -190,7 +202,7 @@ export function refusal(error: unknown): string {
     case "rate_limited":
       return "Trop de demandes d'affilée. Réessaie dans quelques minutes.";
     case "google_meet_error":
-      return "Google n'a pas pu créer la salle de visio. Réessaie dans un instant, ou colle ton lien dans le champ Lieu.";
+      return "Google n'a pas pu créer la salle de visio. Réessaie dans un instant, ou colle ton lien dans le lieu.";
     case "google_sync_disabled":
       return "La synchronisation Google Agenda est coupée pour ce hub : elle se rallume dans les réglages du hub.";
     case "google_not_configured":
@@ -248,7 +260,7 @@ export function UsefulLinks({ id, links }: { id: string; links: { id: number; la
   if (links.length === 0) return null;
   return (
     <section aria-labelledby={id} data-testid="meeting-type-links">
-      <h2 id={id} className="m-0 text-xl font-extrabold text-encre">
+      <h2 id={id} className={titreSection}>
         Liens utiles
       </h2>
       <ul className="m-0 mt-2 flex list-none flex-wrap gap-x-4 p-0">

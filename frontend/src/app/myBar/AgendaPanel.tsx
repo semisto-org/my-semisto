@@ -1,4 +1,6 @@
+import { Link } from "react-router";
 import type { Evenement, PoleLegende } from "../../api/agenda";
+import { useMe } from "../../api/me";
 import type { MyBarSummary } from "../../api/myBar";
 import { jourDe } from "../../lib/dates";
 import { ouvrirRecording } from "../../lib/v1";
@@ -10,7 +12,7 @@ import { clock, dayHeading, inHowLong, isOngoing, isOver, liveNext } from "./tim
 // « Agenda » of the My Bar (mockup MyBarAgenda): « Mon agenda » from today for
 // seven days (the events of GET /my/bar). A finished event is greyed and struck
 // through; the next one is highlighted, with « Rejoindre » when it has a video
-// link. The rows open the event as the Agenda screen does.
+// link. Same hub: React `/events/:id`. Another hub: the /ouvrir door (session hub).
 
 export function AgendaPanel({ summary, now }: { summary: MyBarSummary | undefined; now: Date }) {
   if (!summary) return <p className={`${meta} mt-3`}>Chargement…</p>;
@@ -53,9 +55,11 @@ export function eventStatus(e: Evenement, now: Date, next: boolean): string {
 }
 
 function EventRow({ e, now, next, poles }: { e: Evenement; now: Date; next: boolean; poles: PoleLegende[] }) {
+  const me = useMe();
   const over = isOver(e, now) || e.cancelled;
   const color = poles.find((p) => p.key === e.pole)?.color ?? "var(--color-prune)";
-  const href = e.openable ? ouvrirRecording(e.id) : e.website_url;
+  const memeHub = me.data?.current_hub?.id === e.hub_id;
+  const titleClass = `block truncate text-courant font-bold text-encre no-underline hover:underline focus-visible:outline-2 focus-visible:outline-prune ${over ? "line-through" : ""}`;
   const status = eventStatus(e, now, next);
   return (
     <li
@@ -67,12 +71,16 @@ function EventRow({ e, now, next, poles }: { e: Evenement; now: Date; next: bool
       {/* A past or cancelled event dims its tint, never its text (DESIGN.md, « Agenda »). */}
       <span aria-hidden="true" className={`w-1 flex-none self-stretch rounded ${over ? "opacity-35" : ""}`} style={{ background: color }} />
       <span className="min-w-0 flex-1">
-        {href ? (
-          <a
-            href={href}
-            {...(e.openable ? {} : { target: "_blank", rel: "noreferrer noopener" })}
-            className={`block truncate text-courant font-bold text-encre no-underline hover:underline focus-visible:outline-2 focus-visible:outline-prune ${over ? "line-through" : ""}`}
-          >
+        {e.openable && memeHub ? (
+          <Link to={`/events/${e.id}`} className={titleClass}>
+            {e.title}
+          </Link>
+        ) : e.openable ? (
+          <a href={ouvrirRecording(e.id)} className={titleClass}>
+            {e.title}
+          </a>
+        ) : e.website_url ? (
+          <a href={e.website_url} target="_blank" rel="noreferrer noopener" className={titleClass}>
             {e.title}
           </a>
         ) : (

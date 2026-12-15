@@ -22,6 +22,7 @@ export function ChoixCherche({
   vide,
   onChoisir,
   etiquette,
+  id: idChamp,
   ouvrirAuDepart = false,
   invalide = false,
   decritPar,
@@ -41,6 +42,8 @@ export function ChoixCherche({
   // Le nom du champ. Toujours donné : un <label> qui entoure le champ
   // entourerait aussi la liste et l'annonce, et les lirait dans son nom.
   etiquette: string;
+  // L'id du champ, quand un refus doit le retrouver et lui rendre le focus.
+  id?: string;
   ouvrirAuDepart?: boolean;
   invalide?: boolean;
   decritPar?: string;
@@ -209,6 +212,7 @@ export function ChoixCherche({
     <div className={`relative min-w-0 ${className}`} data-testid={testId}>
       <input
         ref={champ}
+        id={idChamp}
         type="text"
         role="combobox"
         autoComplete="off"

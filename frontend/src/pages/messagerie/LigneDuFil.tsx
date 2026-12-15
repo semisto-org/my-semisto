@@ -3,19 +3,18 @@ import { EditeurRiche, type EditeurHandle } from "./EditeurRiche";
 import { texteDe, texteEnHtml } from "./riche";
 import { createPortal } from "react-dom";
 import { Link } from "react-router";
-import { REACTIONS, type Mentionnable, type Message } from "../../api/messagerie";
+import { type Mentionnable, type Message } from "../../api/messagerie";
 import { FUSEAU, heure, ilYa } from "../../lib/dates";
 import { Avatar } from "../../ui/Avatar";
 import { FichiersDuMessage, LecteurNoteVocale } from "./Pieces";
 
 // Un message du fil et ce qu'on peut en faire, comme la bulle et le menu ··· de
 // la v1 (campfire_lines/_line, ping_messages/_message) : le repère « Gardé de
-// côté », la citation, le corps, les aperçus de liens, les réactions et qui
-// les a posées, le résumé du fil sous sa racine ; le menu pose la grille de
-// réaction, « Répondre dans le fil », « Répondre », « Garder de côté »,
-// « Modifier » et « Supprimer » selon les droits que le serveur a donnés pour
-// CE message. Dans le panneau d'un fil (`dansLeFil`), ni résumé ni « Répondre
-// dans le fil », comme `en_fil: true` en v1.
+// côté », la citation, le corps, les aperçus de liens, le résumé du fil sous
+// sa racine ; le menu pose « Répondre dans le fil », « Répondre », « Garder de
+// côté », « Modifier » et « Supprimer » selon les droits que le serveur a
+// donnés pour CE message. Dans le panneau d'un fil (`dansLeFil`), ni résumé ni
+// « Répondre dans le fil », comme `en_fil: true` en v1.
 
 const lien = "font-bold text-prune underline focus-visible:outline-2 focus-visible:outline-prune";
 const focus = "focus-visible:outline-2 focus-visible:outline-prune";
@@ -27,8 +26,6 @@ const corpsRiche =
 const pluriel = (n: number, un: string, plusieurs: string) => `${n} ${n > 1 ? plusieurs : un}`;
 
 export type Actions = {
-  reagir: (contenu: string) => void;
-  retirer: (reaction: number, contenu: string) => void;
   // Absent : pas de « Répondre » en citant (le panneau d'un fil a son composer).
   repondre?: () => void;
   // Le chemin React du fil d'une racine (ouvrir, résumé, « A répondu dans le fil »).
@@ -178,49 +175,6 @@ export function LigneDuFil({ m, ecriture, occupe, actions, mentionnables, charge
             {a.image && <img src={a.image} alt="" loading="lazy" className="h-16 w-16 flex-none rounded-md border border-encre/10 object-cover sm:h-24 sm:w-32" />}
           </div>
         ))}
-        {m.boosts.length > 0 && (
-          <ul aria-label="Réactions" className="m-0 mt-2 flex list-none flex-wrap items-center gap-1 p-0">
-            {m.boosts.map((b) => {
-              const qui = b.mien ? "toi" : b.auteur.name;
-              const contenu = (
-                <>
-                  <span aria-hidden="true">
-                    <Avatar name={b.auteur.name} size={24} />
-                  </span>
-                  <span aria-hidden="true">{b.contenu}</span>
-                </>
-              );
-              return (
-                <li key={b.id}>
-                  {b.mien && ecriture ? (
-                    <button
-                      type="button"
-                      onClick={() => actions.retirer(b.id, b.contenu)}
-                      aria-disabled={occupe}
-                      aria-label={`Retirer ta réaction ${b.contenu}`}
-                      title="Retirer ta réaction"
-                      className={`inline-flex min-h-11 items-center gap-1 rounded-full bg-encre/5 py-0.5 pl-1 pr-3 text-sm text-encre hover:bg-encre/10 ${focus}`}
-                    >
-                      {contenu}
-                      <span aria-hidden="true" className="ml-0.5 text-texte-discret">
-                        ✕
-                      </span>
-                    </button>
-                  ) : (
-                    <span
-                      role="img"
-                      aria-label={`${b.contenu} de ${qui}`}
-                      title={`Réaction de ${b.auteur.name}`}
-                      className="inline-flex min-h-8 items-center gap-1 rounded-full bg-encre/5 py-0.5 pl-1 pr-3 text-sm text-encre"
-                    >
-                      {contenu}
-                    </span>
-                  )}
-                </li>
-              );
-            })}
-          </ul>
-        )}
         {!dansLeFil && m.reponses > 0 && actions.lienFil && (
           // Le résumé de `_resume_fil` : les derniers répondants, « N réponses »,
           // l'heure de la dernière. Il ouvre le fil.
@@ -390,24 +344,7 @@ function MenuDuMessage({ m, nom, ecriture, bouton, actions, modifier }: PropsMen
 
   const contenu = (
     <>
-      {ecriture && (
-        <div role="group" aria-label="Réagir" className="grid grid-cols-4 gap-1 px-2 pb-2 pt-1">
-          {REACTIONS.map((emoji) => (
-            <button
-              key={emoji}
-              type="button"
-              role="menuitem"
-              aria-label={`Réagir avec ${emoji}`}
-              title={`Réagir avec ${emoji}`}
-              onClick={choisir(() => actions.reagir(emoji))}
-              className={`flex h-11 w-11 items-center justify-center justify-self-center rounded-full bg-encre/5 text-lg leading-none hover:bg-encre/10 ${focus}`}
-            >
-              {emoji}
-            </button>
-          ))}
-        </div>
-      )}
-      <div className={ecriture ? "border-t border-encre/7 pt-1" : ""}>
+      <div>
         {ecriture && actions.lienFil && (
           <Link to={actions.lienFil(m.fil_racine_id ?? m.id)} state={{ composer: true }} role="menuitem" onClick={() => setOuvert(false)} className={`${item} no-underline`}>
             Répondre dans le fil

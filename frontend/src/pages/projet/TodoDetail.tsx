@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode } from "react";
 import { LecteurNoteVocale, NoteDuComposer, noteEnAttente, useNoteVocale } from "../messagerie/Pieces";
 import { GestesDeLElement } from "./GestesDeLElement";
 import { Link, useLocation, useNavigate, useParams } from "react-router";
@@ -27,21 +27,22 @@ import {
   type TodoUpdateResult,
 } from "../../api/projectTodo";
 import { dateLongue, FUSEAU } from "../../lib/dates";
-import { Boosts, CloreLesCommentaires, References } from "./FilDuRecording";
+import { completingClasses, useTaskCheckOff } from "../../lib/taskCompletion";
+import { CloreLesCommentaires, References } from "./FilDuRecording";
 import { LienCorbeille } from "./LienCorbeille";
 import { envoyerFichier } from "../../api/envoiDirect";
 import { Avatar } from "../../ui/Avatar";
 import { ConfirmationEnLigne } from "../../ui/ConfirmationEnLigne";
 import { ListeCherchable } from "../../ui/ListeCherchable";
 import { ChoixPersonnes } from "../academy/Reglages";
-import { EditeurRiche, type EditeurHandle } from "../messagerie/EditeurRiche";
+import { EditeurDocument, type EditeurHandle } from "../messagerie/EditeurRiche";
 import { corpsVide, texteDe } from "../messagerie/riche";
 import { useAlertText } from "../../lib/announce";
 import { DEPUIS_ACADEMY, TACHES_ACADEMY, useDepuisAcademy } from "./depuisAcademy";
 
 // The page of one to-do, after v1 (todos/show): title, completion, who added
 // it, assignees, « Quand c'est fait », due date, recurrence, notes, subtasks,
-// boosts, subscribers and comments; then move, copy and trash. Here everything
+// subscribers and comments; then move, copy and trash. Here everything
 // is read and written except what stays in the old version (one link at the
 // foot of the page): voice notes, and editing, trashing or reacting to a comment.
 
@@ -224,6 +225,8 @@ function Page({
   const creator = todo.creator?.name ?? "Quelqu'un";
   return (
     <>
+      {ctx.writable && <Gestures ctx={ctx} />}
+
       <article className="rounded-2xl border border-encre/10 bg-white p-5 shadow-sm sm:p-7">
         <div className="flex flex-wrap items-center gap-2 text-sm">
           {todo.status === "archived" && <span className="rounded-full bg-tuile-lavande px-2 py-0.5 text-xs font-bold text-encre-douce">Archivée</span>}
@@ -265,12 +268,6 @@ function Page({
           </p>
         )}
 
-        <Boosts
-          boosts={data.boosts.map((b) => ({ id: b.id, content: b.content, auteur: b.author, mine: b.mine }))}
-          cible={{ projet: { hub_id: ctx.hubId, writable: ctx.writable }, recordingId: todo.id, cles: [projectTodoKey(data.project.id, todo.id)], genre: "tâche" }}
-          annoncer={ctx.announce}
-        />
-
         <dl className="m-0 mt-6 flex flex-col gap-5">
           <PeopleField ctx={ctx} kind="assignees" />
           <PeopleField ctx={ctx} kind="completion_watchers" />
@@ -304,8 +301,6 @@ function Page({
         <Subtasks ctx={ctx} />
         <Subscribers ctx={ctx} />
       </article>
-
-      {ctx.writable && <Gestures ctx={ctx} />}
 
       <GestesDeLElement recordingId={todo.id} hubId={ctx.hubId} annoncer={ctx.announce} nom="cette tâche" />
 
@@ -357,21 +352,46 @@ function Title({ ctx, heading }: { ctx: Ctx; heading: React.RefObject<HTMLHeadin
   const [error, setError, alertKey] = useAlertText();
   const trigger = useRef<HTMLButtonElement>(null);
   const input = useRef<HTMLInputElement>(null);
+  const skipBlur = useRef(false);
   const { save, pending } = useSave(ctx);
   useEffect(() => {
-    if (editing) input.current?.focus();
+    if (!editing) return;
+    const field = input.current;
+    field?.focus();
+    field?.select();
   }, [editing]);
 
+  const beginEdit = () => {
+    setValue(todo.title);
+    setError(null);
+    setEditing(true);
+  };
   const close = (toHeading = false) => {
     setEditing(false);
     setError(null);
     focusLater(() => (toHeading ? heading.current : (trigger.current ?? heading.current)));
   };
+  const commit = (toHeading = true) => {
+    if (pending) return;
+    const clean = value.trim();
+    if (!clean) {
+      setError("Le titre ne peut pas être vide.");
+      input.current?.focus();
+      return;
+    }
+    if (clean === todo.title) {
+      close(toHeading);
+      return;
+    }
+    save({ title: clean }, "Titre enregistré.", () => close(toHeading), (message) => {
+      setError(message);
+      input.current?.focus();
+    });
+  };
   const submit = (e: FormEvent) => {
     e.preventDefault();
-    if (pending) return;
-    if (!value.trim()) return setError("Le titre ne peut pas être vide.");
-    save({ title: value.trim() }, "Titre enregistré.", () => close(true), setError);
+    skipBlur.current = true;
+    commit(true);
   };
 
   if (editing) {
@@ -385,9 +405,17 @@ function Title({ ctx, heading }: { ctx: Ctx; heading: React.RefObject<HTMLHeadin
           id="todo-title"
           value={value}
           onChange={(e) => setValue(e.target.value)}
+          onBlur={() => {
+            if (skipBlur.current) {
+              skipBlur.current = false;
+              return;
+            }
+            commit(true);
+          }}
           onKeyDown={(e) => {
             if (e.key === "Escape") {
               e.preventDefault();
+              skipBlur.current = true;
               setValue(todo.title);
               close();
             }
@@ -402,12 +430,15 @@ function Title({ ctx, heading }: { ctx: Ctx; heading: React.RefObject<HTMLHeadin
           </p>
         )}
         <div className="flex flex-wrap gap-2">
-          <button type="submit" aria-disabled={pending || undefined} className={primary}>
+          {/* preventDefault keeps focus so blur does not race the click. */}
+          <button type="submit" aria-disabled={pending || undefined} onMouseDown={(e) => e.preventDefault()} className={primary}>
             {pending ? "Enregistrement…" : "Enregistrer"}
           </button>
           <button
             type="button"
+            onMouseDown={(e) => e.preventDefault()}
             onClick={() => {
+              skipBlur.current = true;
               setValue(todo.title);
               close();
             }}
@@ -424,21 +455,14 @@ function Title({ ctx, heading }: { ctx: Ctx; heading: React.RefObject<HTMLHeadin
       <h1
         ref={heading}
         tabIndex={-1}
-        className={`m-0 min-w-0 flex-[1_1_14rem] text-[clamp(1.5rem,4.5vw,2rem)] font-black leading-tight [overflow-wrap:anywhere] focus:outline-none ${todo.completed ? "text-texte-discret" : "text-encre"}`}
+        onDoubleClick={ctx.writable ? beginEdit : undefined}
+        className={`m-0 min-w-0 flex-[1_1_14rem] text-[clamp(1.5rem,4.5vw,2rem)] font-black leading-tight [overflow-wrap:anywhere] focus:outline-none ${ctx.writable ? "cursor-text" : ""} ${todo.completed ? "text-texte-discret" : "text-encre"}`}
       >
         {todo.title}
       </h1>
       {ctx.writable && (
-        <button
-          ref={trigger}
-          type="button"
-          onClick={() => {
-            setValue(todo.title);
-            setEditing(true);
-          }}
-          className={`${quiet} print:hidden`}
-        >
-          Modifier le titre
+        <button ref={trigger} type="button" onClick={beginEdit} className={`${quiet} print:hidden`}>
+          Modifier le libellé
         </button>
       )}
     </div>
@@ -449,15 +473,18 @@ function Completion({ ctx }: { ctx: Ctx }) {
   const { todo } = ctx.data;
   const { save, pending } = useSave(ctx);
   const [error, setError, alertKey] = useAlertText();
+  const { completing, begin, cancel } = useTaskCheckOff();
+  const flourish = completingClasses(completing, false);
+  const done = todo.completed || completing;
   const box = (
     <span
       aria-hidden="true"
-      className={`flex h-5 w-5 items-center justify-center rounded border-2 text-xs font-black ${todo.completed ? "border-ton-succes/40 bg-ton-succes text-white" : "border-filet-champ"}`}
+      className={`flex h-5 w-5 items-center justify-center rounded border-2 text-xs font-black ${done ? "border-ton-succes/40 bg-ton-succes text-white" : "border-filet-champ"} ${flourish.box}`}
     >
-      {todo.completed ? "✓" : ""}
+      {done ? "✓" : ""}
     </span>
   );
-  const pill = `inline-flex min-h-11 items-center gap-2 rounded-xl border px-3.5 font-bold ${todo.completed ? "border-ton-succes/40 bg-tuile-pousse text-ton-succes" : "border-encre/20 text-encre-douce"}`;
+  const pill = `inline-flex min-h-11 items-center gap-2 rounded-xl border px-3.5 font-bold ${done ? "border-ton-succes/40 bg-tuile-pousse text-ton-succes" : "border-encre/20 text-encre-douce"}`;
 
   // A series is the schedule, not the work: it does not tick (v1 #601).
   if (todo.recurrence?.role === "series") {
@@ -477,22 +504,33 @@ function Completion({ ctx }: { ctx: Ctx }) {
     );
   }
   return (
-    <span className="inline-flex flex-col gap-1">
+    <span className={`inline-flex flex-col gap-1 ${flourish.row}`}>
       <button
         type="button"
-        aria-pressed={todo.completed}
-        aria-disabled={pending || undefined}
+        aria-pressed={done}
+        aria-disabled={pending || completing || undefined}
         aria-describedby={error ? "todo-completion-error" : undefined}
         onClick={() => {
-          if (pending) return;
+          if (pending || completing) return;
           setError(null);
-          const next = !todo.completed;
-          save({ completed: next }, next ? "Tâche accomplie." : "Tâche rouverte.", undefined, setError);
+          if (todo.completed) {
+            save({ completed: false }, "Tâche rouverte.", () => cancel(), (m) => {
+              cancel();
+              setError(m);
+            });
+            return;
+          }
+          begin(() =>
+            save({ completed: true }, "Tâche accomplie.", () => cancel(), (m) => {
+              cancel();
+              setError(m);
+            }),
+          );
         }}
         className={`${pill} ${focus} aria-disabled:opacity-60`}
       >
         {box}
-        {todo.completed ? "Tâche accomplie" : "Marquer comme accomplie"}
+        <span className={flourish.title}>{todo.completed || completing ? "Tâche accomplie" : "Marquer comme accomplie"}</span>
       </button>
       {error && (
         <span id="todo-completion-error" key={alertKey} role="alert" className="text-sm font-bold text-alerte">
@@ -868,8 +906,8 @@ function Notes({ ctx }: { ctx: Ctx }) {
           <span id="todo-notes-label" className="sr-only">
             Notes de la tâche
           </span>
-          <div className="w-full rounded-lg border border-filet-champ bg-white">
-            <EditeurRiche
+          <div className="w-full">
+            <EditeurDocument
               ref={editor}
               id="todo-notes"
               label="Notes de la tâche"
@@ -963,14 +1001,6 @@ function Subtasks({ ctx }: { ctx: Ctx }) {
       },
     );
   };
-  const toggle = (s: TodoSubtask) => {
-    if (busy) return;
-    setFailed(null);
-    update.mutate(
-      { hubId: ctx.hubId, id: s.id, fields: { completed: !s.completed } },
-      { onSuccess: () => ctx.announce(`« ${s.title} » ${s.completed ? "rouverte" : "accomplie"}.`), onError: () => setFailed(s.id) },
-    );
-  };
   const remove = (s: TodoSubtask) => {
     if (busy) return;
     setFailed(null);
@@ -1000,47 +1030,31 @@ function Subtasks({ ctx }: { ctx: Ctx }) {
       {data.subtasks.length > 0 && (
         <ul className="m-0 flex list-none flex-col p-0">
           {data.subtasks.map((s) => (
-            <li key={s.id} className="flex flex-wrap items-center gap-x-1">
-              {ctx.writable ? (
-                <button
-                  type="button"
-                  role="checkbox"
-                  aria-checked={s.completed}
-                  aria-label={s.title}
-                  aria-disabled={busy || undefined}
-                  aria-describedby={failed === s.id ? `subtask-error-${s.id}` : undefined}
-                  onClick={() => toggle(s)}
-                  className={`-ml-3 flex h-11 w-11 flex-none items-center justify-center rounded-lg aria-disabled:cursor-wait ${focus}`}
-                >
-                  <SubtaskBox done={s.completed} />
-                </button>
-              ) : (
-                <span role="img" aria-label={s.completed ? "Accomplie" : "À faire"} className="-ml-3 flex h-11 w-11 flex-none items-center justify-center">
-                  <SubtaskBox done={s.completed} />
-                </span>
-              )}
-              <Link
-                to={`/projets/${projectId}/todos/${s.id}`}
-                className={`inline-flex min-h-11 min-w-0 flex-1 items-center [overflow-wrap:anywhere] no-underline hover:underline ${s.completed ? "text-texte-discret" : "text-encre"} ${focus}`}
-              >
-                {s.title}
-              </Link>
-              {(s.due_on || s.assignees.length > 0) && (
-                <span className="text-sm text-texte-discret">
-                  {[s.due_on && dateLongue(s.due_on), s.assignees.length > 0 && names(s.assignees)].filter(Boolean).join(" · ")}
-                </span>
-              )}
-              {ctx.writable && (
-                <button type="button" aria-disabled={busy || undefined} onClick={() => remove(s)} className={`${quiet} text-texte-discret`}>
-                  Retirer <span className="sr-only">« {s.title} »</span>
-                </button>
-              )}
-              {failed === s.id && (
-                <p id={`subtask-error-${s.id}`} role="alert" className="m-0 basis-full text-sm font-bold text-alerte">
-                  Ça n'a pas marché. Réessaie.
-                </p>
-              )}
-            </li>
+            <SubtaskLine
+              key={s.id}
+              s={s}
+              projectId={projectId}
+              writable={ctx.writable}
+              busy={busy}
+              failed={failed === s.id}
+              onToggle={(next, onDone, onError) => {
+                setFailed(null);
+                update.mutate(
+                  { hubId: ctx.hubId, id: s.id, fields: { completed: next } },
+                  {
+                    onSuccess: () => {
+                      onDone();
+                      ctx.announce(`« ${s.title} » ${next ? "accomplie" : "rouverte"}.`);
+                    },
+                    onError: () => {
+                      setFailed(s.id);
+                      onError();
+                    },
+                  },
+                );
+              }}
+              onRemove={() => remove(s)}
+            />
           ))}
         </ul>
       )}
@@ -1072,11 +1086,82 @@ function Subtasks({ ctx }: { ctx: Ctx }) {
   );
 }
 
-function SubtaskBox({ done }: { done: boolean }) {
+function SubtaskLine({
+  s,
+  projectId,
+  writable,
+  busy,
+  failed,
+  onToggle,
+  onRemove,
+}: {
+  s: TodoSubtask;
+  projectId: number;
+  writable: boolean;
+  busy: boolean;
+  failed: boolean;
+  onToggle: (next: boolean, onDone: () => void, onError: () => void) => void;
+  onRemove: () => void;
+}) {
+  const { completing, begin, cancel } = useTaskCheckOff();
+  const flourish = completingClasses(completing, false);
+  const done = s.completed || completing;
+  const tick = () => {
+    if (busy || completing) return;
+    if (s.completed) {
+      onToggle(false, cancel, cancel);
+      return;
+    }
+    begin(() => onToggle(true, cancel, cancel));
+  };
+  return (
+    <li className={`flex flex-wrap items-center gap-x-1 ${flourish.row}`}>
+      {writable ? (
+        <button
+          type="button"
+          role="checkbox"
+          aria-checked={done}
+          aria-label={s.title}
+          aria-disabled={busy || completing || undefined}
+          aria-describedby={failed ? `subtask-error-${s.id}` : undefined}
+          onClick={tick}
+          className={`-ml-3 flex h-11 w-11 flex-none items-center justify-center rounded-lg aria-disabled:cursor-wait ${focus}`}
+        >
+          <SubtaskBox done={done} className={flourish.box} />
+        </button>
+      ) : (
+        <span role="img" aria-label={s.completed ? "Accomplie" : "À faire"} className="-ml-3 flex h-11 w-11 flex-none items-center justify-center">
+          <SubtaskBox done={s.completed} />
+        </span>
+      )}
+      <Link
+        to={`/projets/${projectId}/todos/${s.id}`}
+        className={`inline-flex min-h-11 min-w-0 flex-1 items-center [overflow-wrap:anywhere] no-underline hover:underline ${done ? "text-texte-discret" : "text-encre"} ${focus} ${flourish.title}`}
+      >
+        {s.title}
+      </Link>
+      {(s.due_on || s.assignees.length > 0) && (
+        <span className="text-sm text-texte-discret">{[s.due_on && dateLongue(s.due_on), s.assignees.length > 0 && names(s.assignees)].filter(Boolean).join(" · ")}</span>
+      )}
+      {writable && (
+        <button type="button" aria-disabled={busy || undefined} onClick={onRemove} className={`${quiet} text-texte-discret`}>
+          Retirer <span className="sr-only">« {s.title} »</span>
+        </button>
+      )}
+      {failed && (
+        <p id={`subtask-error-${s.id}`} role="alert" className="m-0 basis-full text-sm font-bold text-alerte">
+          Ça n'a pas marché. Réessaie.
+        </p>
+      )}
+    </li>
+  );
+}
+
+function SubtaskBox({ done, className = "" }: { done: boolean; className?: string }) {
   return (
     <span
       aria-hidden="true"
-      className={`flex h-5 w-5 items-center justify-center rounded-full border-2 text-xs font-black ${done ? "border-ton-succes/40 bg-ton-succes text-white" : "border-filet-champ"}`}
+      className={`flex h-5 w-5 items-center justify-center rounded-full border-2 text-xs font-black ${done ? "border-ton-succes/40 bg-ton-succes text-white" : "border-filet-champ"} ${className}`}
     >
       {done ? "✓" : ""}
     </span>
@@ -1135,29 +1220,81 @@ function Subscribers({ ctx }: { ctx: Ctx }) {
   );
 }
 
-// Move, copy, nest, up next, archive, trash: v1's « ··· » of the to-do page and of its line, as plain buttons.
+// Move, copy, nest, up next, archive, trash: v1's « ··· » of the to-do page,
+// folded behind a page-level ··· at the top right (same pattern as GestesDeLOutil).
+const menuItem = `flex min-h-11 w-full items-center rounded-lg px-3 text-left text-[15px] text-encre hover:bg-survol-liste ${focus}`;
+
 function Gestures({ ctx }: { ctx: Ctx }) {
   const focusLater = useFocusAfterRender();
   const { data } = ctx;
   const navigate = useNavigate();
+  const [menuOpen, setMenuOpen] = useState(false);
   const [open, setOpen] = useState<"move" | "copy" | "nest" | "trash" | null>(null);
   const [error, setError, alertKey] = useAlertText();
   const errorId = useId();
-  const triggers = useRef<Record<string, HTMLButtonElement | null>>({});
+  const idMenu = useId();
+  const trigger = useRef<HTMLButtonElement>(null);
+  const menu = useRef<HTMLDivElement>(null);
   const trash = useTrashTodo(data.project.id);
   const archive = useArchiveTodo(data.project.id, data.todo.id);
   const upNext = useUpNextTodo(data.project.id, data.todo.id);
   const archived = data.todo.status === "archived";
   const hasHosts = data.todo.nest_hosts.length > 0;
-  const close = (which: string) => {
+
+  useEffect(() => {
+    if (!menuOpen) return;
+    const outside = (e: MouseEvent) => {
+      const t = e.target as Node;
+      if (!menu.current?.contains(t) && !trigger.current?.contains(t)) setMenuOpen(false);
+    };
+    document.addEventListener("mousedown", outside);
+    return () => document.removeEventListener("mousedown", outside);
+  }, [menuOpen]);
+
+  useEffect(() => {
+    if (!menuOpen) return;
+    menu.current?.querySelector<HTMLElement>('[role="menuitem"]')?.focus();
+  }, [menuOpen]);
+
+  const closeMenu = () => {
+    setMenuOpen(false);
+    trigger.current?.focus();
+  };
+
+  const items = () => [...(menu.current?.querySelectorAll<HTMLElement>('[role="menuitem"]') ?? [])];
+
+  const onMenuKey = (e: KeyboardEvent<HTMLDivElement>) => {
+    const list = items();
+    const i = list.indexOf(document.activeElement as HTMLElement);
+    const go = (j: number) => {
+      e.preventDefault();
+      list[(j + list.length) % list.length]?.focus();
+    };
+    if (e.key === "ArrowDown") go(i + 1);
+    else if (e.key === "ArrowUp") go(i - 1);
+    else if (e.key === "Home") go(0);
+    else if (e.key === "End") go(list.length - 1);
+    else if (e.key === "Escape" || e.key === "Tab") {
+      e.preventDefault();
+      closeMenu();
+    }
+  };
+
+  const closePanel = () => {
     setOpen(null);
     setError(null);
-    focusLater(() => triggers.current[which] ?? ctx.heading.current);
+    focusLater(() => trigger.current ?? ctx.heading.current);
   };
-  const described = error ? errorId : undefined;
+
+  const pickPanel = (which: "move" | "copy" | "nest" | "trash") => {
+    setError(null);
+    setMenuOpen(false);
+    setOpen(which);
+  };
 
   const toggleArchive = () => {
     if (archive.isPending) return;
+    setMenuOpen(false);
     setError(null);
     const archiver = !archived;
     archive.mutate(
@@ -1165,15 +1302,19 @@ function Gestures({ ctx }: { ctx: Ctx }) {
       {
         onSuccess: () => {
           ctx.announce(archiver ? `« ${data.todo.title} » est archivée.` : `« ${data.todo.title} » est restaurée.`);
-          focusLater(() => triggers.current.archive ?? ctx.heading.current);
+          focusLater(() => trigger.current ?? ctx.heading.current);
         },
-        onError: (x) => setError(failure(x, archiver ? "La tâche n'a pas pu être archivée." : "La tâche n'a pas pu être restaurée.")),
+        onError: (x) => {
+          setError(failure(x, archiver ? "La tâche n'a pas pu être archivée." : "La tâche n'a pas pu être restaurée."));
+          focusLater(() => trigger.current ?? ctx.heading.current);
+        },
       },
     );
   };
 
   const toggleUpNext = () => {
     if (upNext.isPending || !data.todo.up_next) return;
+    setMenuOpen(false);
     setError(null);
     const dedans = !data.todo.up_next.on;
     upNext.mutate(
@@ -1181,83 +1322,75 @@ function Gestures({ ctx }: { ctx: Ctx }) {
       {
         onSuccess: () => {
           ctx.announce(dedans ? "Tâche mise dans les tâches prioritaires." : "Tâche retirée des tâches prioritaires.");
-          focusLater(() => triggers.current.upnext ?? ctx.heading.current);
+          focusLater(() => trigger.current ?? ctx.heading.current);
         },
-        onError: (x) => setError(failure(x, dedans ? "La tâche n'a pas pu être mise dans les tâches prioritaires." : "La tâche n'a pas pu être retirée des tâches prioritaires.")),
+        onError: (x) => {
+          setError(failure(x, dedans ? "La tâche n'a pas pu être mise dans les tâches prioritaires." : "La tâche n'a pas pu être retirée des tâches prioritaires."));
+          focusLater(() => trigger.current ?? ctx.heading.current);
+        },
       },
     );
   };
 
-  const reference = (key: string) => (el: HTMLButtonElement | null) => {
-    triggers.current[key] = el;
-  };
-
   return (
     <section aria-label="Gestes sur la tâche" className="flex flex-col gap-3 print:hidden">
-      <div className="flex flex-wrap gap-2">
-        {(
-          [
-            ["move", "Déplacer"],
-            ["copy", "Copier"],
-            ...(hasHosts ? ([["nest", "Ranger sous une tâche…"]] as const) : []),
-          ] as const
-        ).map(([key, text]) => (
-          <button
-            key={key}
-            ref={reference(key)}
-            type="button"
-            aria-expanded={open === key}
-            aria-describedby={described}
-            onClick={() => {
-              setError(null);
-              setOpen(open === key ? null : key);
-            }}
-            className={secondary}
-          >
-            {text}
-          </button>
-        ))}
-        {data.todo.up_next && (
-          <button
-            ref={reference("upnext")}
-            type="button"
-            aria-disabled={upNext.isPending || undefined}
-            aria-describedby={described}
-            onClick={toggleUpNext}
-            className={secondary}
-          >
-            {data.todo.up_next.on ? "Retirer des tâches prioritaires" : "Mettre dans les tâches prioritaires"}
-          </button>
-        )}
+      <div className="relative flex justify-end">
         <button
-          ref={reference("archive")}
+          ref={trigger}
           type="button"
-          aria-disabled={archive.isPending || undefined}
-          aria-describedby={described}
-          onClick={toggleArchive}
-          className={secondary}
-        >
-          {archived ? "Restaurer" : "Archiver"}
-        </button>
-        <button
-          ref={reference("trash")}
-          type="button"
-          aria-expanded={open === "trash"}
-          aria-describedby={described}
+          aria-haspopup="menu"
+          aria-expanded={menuOpen}
+          aria-controls={menuOpen ? idMenu : undefined}
+          aria-label="Plus d'actions"
+          title="Plus d'actions"
+          aria-describedby={error ? errorId : undefined}
           onClick={() => {
             setError(null);
-            setOpen(open === "trash" ? null : "trash");
+            setMenuOpen((o) => !o);
           }}
-          className={secondary}
+          className={`inline-flex h-11 w-11 flex-none items-center justify-center rounded-lg text-xl leading-none text-texte-discret hover:bg-survol-liste ${focus}`}
         >
-          Mettre à la corbeille
+          <span aria-hidden="true">···</span>
         </button>
+        {menuOpen && (
+          <div
+            ref={menu}
+            id={idMenu}
+            role="menu"
+            aria-label="Plus d'actions"
+            onKeyDown={onMenuKey}
+            className="absolute right-0 top-full z-20 mt-1 w-72 max-w-[calc(100vw-1rem)] rounded-xl border border-encre/10 bg-white p-1 shadow-lg"
+          >
+            <button type="button" role="menuitem" onClick={() => pickPanel("move")} className={menuItem}>
+              Déplacer
+            </button>
+            <button type="button" role="menuitem" onClick={() => pickPanel("copy")} className={menuItem}>
+              Copier
+            </button>
+            {hasHosts && (
+              <button type="button" role="menuitem" onClick={() => pickPanel("nest")} className={menuItem}>
+                Ranger sous une tâche…
+              </button>
+            )}
+            {data.todo.up_next && (
+              <button type="button" role="menuitem" aria-disabled={upNext.isPending || undefined} onClick={toggleUpNext} className={menuItem}>
+                {data.todo.up_next.on ? "Retirer des tâches prioritaires" : "Mettre dans les tâches prioritaires"}
+              </button>
+            )}
+            <button type="button" role="menuitem" aria-disabled={archive.isPending || undefined} onClick={toggleArchive} className={menuItem}>
+              {archived ? "Restaurer" : "Archiver"}
+            </button>
+            <button type="button" role="menuitem" onClick={() => pickPanel("trash")} className={menuItem}>
+              Mettre à la corbeille
+            </button>
+          </div>
+        )}
       </div>
-      {(open === "move" || open === "copy") && <Destination ctx={ctx} mode={open} onClose={() => close(open)} />}
+      {(open === "move" || open === "copy") && <Destination ctx={ctx} mode={open} onClose={closePanel} />}
       {open === "nest" && (
         <Ranger
           ctx={ctx}
-          onClose={() => close("nest")}
+          onClose={closePanel}
           onDone={() => {
             setOpen(null);
             setError(null);
@@ -1271,7 +1404,7 @@ function Gestures({ ctx }: { ctx: Ctx }) {
           libelle="Mettre à la corbeille"
           danger
           envoi={trash.isPending}
-          onAnnuler={() => close("trash")}
+          onAnnuler={closePanel}
           onConfirmer={() =>
             trash.mutate(
               { hubId: ctx.hubId, id: data.todo.id },
@@ -1284,7 +1417,7 @@ function Gestures({ ctx }: { ctx: Ctx }) {
         />
       )}
       {error && (
-        <p id={errorId} key={alertKey} role="alert" className="m-0 text-sm font-bold text-alerte">
+        <p id={errorId} key={alertKey} role="alert" className="m-0 text-right text-sm font-bold text-alerte">
           {error}
         </p>
       )}
@@ -1568,16 +1701,14 @@ function Comments({ ctx }: { ctx: Ctx }) {
           <span id="todo-comment-label" className="text-sm font-bold text-encre">
             Ajouter un commentaire
           </span>
-          <div className="rounded-lg border border-filet-champ bg-white">
-            <EditeurRiche
-              ref={editor}
-              id="todo-comment"
-              label="Ajouter un commentaire"
-              labelledBy="todo-comment-label"
-              describedBy={error ? "todo-comment-error" : undefined}
-              initial=""
-            />
-          </div>
+          <EditeurDocument
+            ref={editor}
+            id="todo-comment"
+            label="Ajouter un commentaire"
+            labelledBy="todo-comment-label"
+            describedBy={error ? "todo-comment-error" : undefined}
+            initial=""
+          />
           {error && (
             <p id="todo-comment-error" key={alertKey} role="alert" className="m-0 text-sm font-bold text-alerte">
               {error}

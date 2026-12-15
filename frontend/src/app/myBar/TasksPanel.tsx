@@ -1,33 +1,37 @@
-import { useId, useMemo, useState, type FormEvent } from "react";
-import { useChoix, useCocher, useCocherRappel, useCreerTache, useOuvertes, type Rappel, type Tache } from "../../api/myTasks";
+import { useContext, useId, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+import { Link } from "react-router";
+import { useCocher, useCocherRappel, useMaJournee, useOuvertes, type Tache } from "../../api/myTasks";
 import { useAnnouncer } from "../../lib/announce";
 import { ecartEnJours } from "../../lib/dates";
+import { completingClasses, useTaskCheckOff } from "../../lib/taskCompletion";
 import { ouvrirRecording } from "../../lib/v1";
-import { CLASSES_CHAMP } from "../../ui/Champs";
-import { classesBouton } from "../../ui/Button";
-import { meta } from "./Panel";
+import { NouvelleTache } from "../../pages/MesTachesGestes";
+import { PanelActions, meta } from "./Panel";
 import { dueLabel } from "./time";
 
-// « Tâches » of the My Bar (mockup MyBarTaches): the open lines of « Mes
-// tâches » (GET /my/tasks), in three tabs that count like the screen: « Pour
-// aujourd'hui » is « Ma journée » (overdue, due today, or starred), « En
-// retard » is due before today, « Cette semaine » is due in the next seven days.
-// Ticking a box completes the line through the gestures of the screen;
-// « Ajouter une tâche… » is the quick create of the screen (`QuickTask`), into a
-// project's loose to-dos (« Tâches libres ») or as a reminder to oneself.
+// « Tâches » of the My Bar. The panel spans the bar (fullBar in MyBar).
+// « Nouvelle tâche » sits in the title row, beside « Toutes mes tâches », and
+// opens the same quick-create form as « Mes tâches ». Then the « Tâches
+// prioritaires » box (the ↑ arrow promotes a line, ↓ takes it back). Below
+// that, the three chips filter the rest:
+// « Pour aujourd'hui » is overdue or due today, « En retard » is due before
+// today, « Cette semaine » is due in the next seven days. A priority line stays
+// in its box, so a chip never repeats it.
 
 export type TaskTab = "today" | "overdue" | "week";
-type Line = { kind: "task"; t: Tache } | { kind: "reminder"; r: Rappel };
+type Line = { kind: "task"; t: Tache } | { kind: "reminder"; r: { id: number; title: string; due_on: string | null; hub_id: number } };
 
 const dueOf = (l: Line) => (l.kind === "task" ? l.t.due_on : l.r.due_on);
 const keyOf = (l: Line) => (l.kind === "task" ? `t${l.t.id}` : `r${l.r.id}`);
+const priorityTask = (l: Line): l is { kind: "task"; t: Tache } => l.kind === "task" && l.t.prioritaire;
 
 export function inTab(l: Line, tab: TaskTab, today: string): boolean {
   const due = dueOf(l);
   const gap = due ? ecartEnJours(due, today) : null;
   if (tab === "overdue") return gap !== null && gap < 0;
   if (tab === "week") return gap !== null && gap > 0 && gap <= 7;
-  return (gap !== null && gap <= 0) || (l.kind === "task" && l.t.prioritaire);
+  return gap !== null && gap <= 0;
 }
 
 const TABS: { id: TaskTab; label: string }[] = [
@@ -39,40 +43,55 @@ const TABS: { id: TaskTab; label: string }[] = [
 export function TasksPanel({ onDone }: { onDone: () => void }) {
   const open = useOuvertes();
   const [tab, setTab] = useState<TaskTab>("today");
+  const [creating, setCreating] = useState(false);
   const [announce, setAnnounce] = useAnnouncer();
+  const formId = useId();
+  const newTask = useRef<HTMLButtonElement>(null);
+  const actions = useContext(PanelActions);
+
   const today = open.data?.date ?? new Date().toISOString().slice(0, 10);
   const lines: Line[] = useMemo(
     () => [...(open.data?.taches ?? []).map((t) => ({ kind: "task" as const, t })), ...(open.data?.rappels ?? []).map((r) => ({ kind: "reminder" as const, r }))],
     [open.data],
   );
-  const counts = Object.fromEntries(TABS.map((x) => [x.id, lines.filter((l) => inTab(l, x.id, today)).length])) as Record<TaskTab, number>;
-  const shown = lines.filter((l) => inTab(l, tab, today));
+  const priority = lines.filter(priorityTask);
+  const rest = lines.filter((l) => l.kind !== "task" || !l.t.prioritaire);
+  const counts = Object.fromEntries(TABS.map((x) => [x.id, rest.filter((l) => inTab(l, x.id, today)).length])) as Record<TaskTab, number>;
+  const shown = rest.filter((l) => inTab(l, tab, today));
   const several = (open.data?.hubs.length ?? 0) > 1;
   const hubName = (id: number | null) => (several ? (open.data?.hubs.find((h) => h.id === id)?.name ?? null) : null);
+  const priorityTitle = useId();
 
   return (
-    <>
-      <div role="group" aria-label="Quelles tâches" className="mt-3 flex flex-wrap gap-1">
-        {TABS.map((x) => (
+    <div className="flex min-h-0 flex-1 flex-col overflow-y-auto px-5 pb-4">
+      {actions &&
+        createPortal(
           <button
-            key={x.id}
+            ref={newTask}
             type="button"
-            aria-pressed={tab === x.id}
-            onClick={() => setTab(x.id)}
-            className={`inline-flex min-h-11 items-center gap-1.5 rounded-full px-3 text-libelle font-bold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-prune ${
-              tab === x.id ? "bg-encre text-white" : "bg-survol-liste text-encre-douce hover:bg-tuile-lavande"
-            }`}
+            aria-expanded={creating}
+            aria-controls={creating ? formId : undefined}
+            onClick={() => setCreating((v) => !v)}
+            className="inline-flex min-h-11 items-center gap-1.5 rounded-icone bg-vert-action px-3 text-secondaire font-bold text-white hover:bg-vert-action-fort focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-prune"
           >
-            {x.label}
-            {x.id === "overdue" && counts.overdue > 0 && (
-              <span className="rounded-full bg-alerte px-1.5 text-sur-titre font-black text-white">
-                {counts.overdue}
-                <span className="sr-only"> en retard</span>
-              </span>
-            )}
-          </button>
-        ))}
-      </div>
+            <span aria-hidden="true">+</span> Nouvelle tâche
+          </button>,
+          actions,
+        )}
+      {creating && (
+        <div className="mt-3">
+          <NouvelleTache
+            id={formId}
+            annoncer={setAnnounce}
+            onFermer={() => {
+              // Move focus out before the form unmounts. Otherwise focus falls
+              // on the page and My Bar treats that as leaving the panel.
+              newTask.current?.focus();
+              setCreating(false);
+            }}
+          />
+        </div>
+      )}
       <p role="status" className="sr-only" data-testid="my-bar-tasks-status">
         {announce}
       </p>
@@ -82,28 +101,71 @@ export function TasksPanel({ onDone }: { onDone: () => void }) {
         <p role="alert" className="m-0 mt-3 text-sm text-ton-erreur">
           Impossible de charger tes tâches.
         </p>
-      ) : shown.length === 0 ? (
-        <p className="m-0 mt-3 text-courant text-texte-discret">{tab === "today" ? "Rien pour aujourd'hui." : tab === "overdue" ? "Rien en retard." : "Rien d'autre cette semaine."}</p>
       ) : (
-        <ul className="m-0 mt-2 list-none p-0" aria-label={TABS.find((x) => x.id === tab)?.label}>
-          {shown.map((l) => (
-            <TaskLine key={keyOf(l)} line={l} today={today} hub={hubName(l.kind === "task" ? l.t.hub_id : l.r.hub_id)} announce={setAnnounce} onDone={onDone} />
-          ))}
-        </ul>
+        <>
+          <section aria-labelledby={priorityTitle} data-testid="up-next" className="mt-3 rounded-2xl border border-encre/10 bg-white p-4">
+            <div className="flex items-center gap-3">
+              <h3 id={priorityTitle} className="m-0 rounded-lg bg-encre px-3 py-1 text-sur-titre font-black uppercase tracking-[0.12em] text-white">
+                Tâches prioritaires
+              </h3>
+              <span aria-hidden="true" className="h-px flex-1 bg-encre/10" />
+            </div>
+            <p className="m-0 mt-3 text-sm text-texte-discret" data-testid="up-next-blank">
+              Clique la flèche ↑ à côté d'une tâche pour la placer dans tes tâches prioritaires.
+            </p>
+            {priority.length > 0 && (
+              <ul className="m-0 mt-1 list-none p-0">
+                {priority.map((l) => (
+                  <TaskLine key={keyOf(l)} line={l} today={today} hub={hubName(l.t.hub_id)} announce={setAnnounce} onDone={onDone} />
+                ))}
+              </ul>
+            )}
+          </section>
+          <div role="group" aria-label="Quelles tâches" className="mt-4 flex flex-wrap gap-1">
+            {TABS.map((x) => (
+              <button
+                key={x.id}
+                type="button"
+                aria-pressed={tab === x.id}
+                onClick={() => setTab(x.id)}
+                className={`inline-flex min-h-11 items-center gap-1.5 rounded-full px-3 text-libelle font-bold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-prune ${
+                  tab === x.id ? "bg-encre text-white" : "bg-survol-liste text-encre-douce hover:bg-tuile-lavande"
+                }`}
+              >
+                {x.label}
+                {x.id === "overdue" && counts.overdue > 0 && (
+                  <span className="rounded-full bg-alerte px-1.5 text-sur-titre font-black text-white">
+                    {counts.overdue}
+                    <span className="sr-only"> en retard</span>
+                  </span>
+                )}
+              </button>
+            ))}
+          </div>
+          {shown.length === 0 ? (
+            <p className="m-0 mt-3 text-courant text-texte-discret">{tab === "today" ? "Rien pour aujourd'hui." : tab === "overdue" ? "Rien en retard." : "Rien d'autre cette semaine."}</p>
+          ) : (
+            <ul className="m-0 mt-2 list-none p-0" aria-label={TABS.find((x) => x.id === tab)?.label}>
+              {shown.map((l) => (
+                <TaskLine key={keyOf(l)} line={l} today={today} hub={hubName(l.kind === "task" ? l.t.hub_id : l.r.hub_id)} announce={setAnnounce} onDone={onDone} />
+              ))}
+            </ul>
+          )}
+        </>
       )}
-      <QuickAdd today={today} dueToday={tab === "today"} announce={setAnnounce} />
-    </>
+    </div>
   );
 }
 
 function TaskLine({ line, today, hub, announce, onDone }: { line: Line; today: string; hub: string | null; announce: (m: string) => void; onDone: () => void }) {
   const tick = useCocher();
   const tickReminder = useCocherRappel();
+  const { completing, begin, cancel } = useTaskCheckOff();
+  const flourish = completingClasses(completing, true);
   const id = useId();
   const title = line.kind === "task" ? line.t.title : line.r.title;
   const due = dueOf(line);
   const late = due ? ecartEnJours(due, today) < 0 : false;
-  const starred = line.kind === "task" && line.t.prioritaire;
   const completable = line.kind === "reminder" || line.t.completable;
   const pending = tick.isPending || tickReminder.isPending;
   const where = [line.kind === "task" ? line.t.project : "Rappel", hub].filter(Boolean).join(" · ");
@@ -111,24 +173,47 @@ function TaskLine({ line, today, hub, announce, onDone }: { line: Line; today: s
     announce(`« ${title} » est terminée.`);
     onDone();
   };
-  const fail = () => announce(`« ${title} » n'a pas pu être cochée. Réessaie.`);
-  const complete = () => {
-    if (pending) return;
-    if (line.kind === "task") tick.mutate({ id: line.t.id, hubId: line.t.hub_id, fait: true }, { onSuccess: done, onError: fail });
-    else tickReminder.mutate({ id: line.r.id, hubId: line.r.hub_id, fait: true }, { onSuccess: done, onError: fail });
+  const fail = () => {
+    cancel();
+    announce(`« ${title} » n'a pas pu être cochée. Réessaie.`);
   };
-  const href = line.kind === "task" ? (line.t.lien ?? ouvrirRecording(line.t.id)) : null;
+  const complete = () => {
+    if (pending || completing) return;
+    begin(() => {
+      if (line.kind === "task") tick.mutate({ id: line.t.id, hubId: line.t.hub_id, fait: true }, { onSuccess: done, onError: fail });
+      else tickReminder.mutate({ id: line.r.id, hubId: line.r.hub_id, fait: true }, { onSuccess: done, onError: fail });
+    });
+  };
+  // Same destinations as « Mes tâches »: React Link for an app path (basename
+  // /app), the /ouvrir door only when the task has no React page yet.
+  const titleClass = `block text-courant font-bold no-underline hover:underline focus-visible:outline-2 focus-visible:outline-prune ${completing ? "text-texte-discret" : "text-encre"} ${flourish.title}`;
+  const titleNode =
+    line.kind !== "task" ? (
+      <b className={`block text-courant font-bold ${flourish.title}`}>{title}</b>
+    ) : line.t.lien ? (
+      <Link to={line.t.lien} className={titleClass}>
+        {title}
+      </Link>
+    ) : line.t.in_todoset && line.t.project_id ? (
+      <Link to={`/projets/${line.t.project_id}/todos/${line.t.id}`} className={titleClass}>
+        {title}
+      </Link>
+    ) : (
+      <a href={ouvrirRecording(line.t.id)} className={titleClass}>
+        {title}
+      </a>
+    );
   return (
-    <li className="flex items-start gap-1 border-t border-encre/7 first:border-t-0">
+    <li className={`flex items-start gap-1 border-t border-encre/7 first:border-t-0 ${flourish.row}`}>
       {completable ? (
         <label className="flex h-11 w-11 flex-none cursor-pointer items-center justify-center">
           <input
             type="checkbox"
-            checked={false}
-            disabled={pending}
+            checked={completing}
+            disabled={pending || completing}
             onChange={complete}
             aria-describedby={`${id}-meta`}
-            className="h-[18px] w-[18px] cursor-pointer accent-vert-action focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-prune"
+            className={`h-[18px] w-[18px] cursor-pointer accent-vert-action focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-prune ${flourish.box}`}
           />
           <span className="sr-only">Terminer « {title} »</span>
         </label>
@@ -136,105 +221,45 @@ function TaskLine({ line, today, hub, announce, onDone }: { line: Line; today: s
         <span aria-hidden="true" className="flex h-11 w-11 flex-none items-center justify-center text-texte-discret">•</span>
       )}
       <span className="min-w-0 flex-1 py-2.5">
-        {href ? (
-          <a href={href} className="block text-courant font-bold text-encre no-underline hover:underline focus-visible:outline-2 focus-visible:outline-prune">
-            {title}
-          </a>
-        ) : (
-          <b className="block text-courant font-bold">{title}</b>
-        )}
+        {titleNode}
         <small id={`${id}-meta`} className={`${meta} ${late ? "font-bold text-alerte!" : ""}`}>
-          {starred && <span aria-hidden="true">★ </span>}
-          {starred && !due && "Ma journée"}
-          {starred && <span className="sr-only"> (dans ma journée)</span>}
           {due && dueLabel(due, today)}
-          {where && ` · ${where}`}
+          {where && `${due ? " · " : ""}${where}`}
         </small>
       </span>
+      {line.kind === "task" && <Promote task={line.t} announce={announce} onDone={onDone} />}
     </li>
   );
 }
 
-// The quick create of « Mes tâches » (POST /my/tasks), reduced to one line: a
-// title and where it goes. On « Pour aujourd'hui » it is due today, so it shows.
-function QuickAdd({ today, dueToday, announce }: { today: string; dueToday: boolean; announce: (m: string) => void }) {
-  const choices = useChoix(true);
-  const create = useCreerTache();
-  const [title, setTitle] = useState("");
-  const [where, setWhere] = useState("");
-  const [error, setError] = useState<string | null>(null);
-  const ids = useId();
-  const hubs = choices.data ?? [];
-  const several = hubs.length > 1;
-  const options = [
-    ...hubs.flatMap((h) => h.projects.map((p) => ({ value: `project:${h.id}:${p.id}`, label: `Tâches libres · ${several ? `${h.name} › ` : ""}${p.name}` }))),
-    ...hubs.map((h) => ({ value: `reminder:${h.id}`, label: several ? `Rappel pour moi · ${h.name}` : "Rappel pour moi" })),
-  ];
-  const chosen = where || options[0]?.value || "";
-
-  const submit = (e: FormEvent) => {
-    e.preventDefault();
-    if (create.isPending) return;
-    if (!title.trim()) return setError("Écris d'abord ce qu'il y a à faire.");
-    const [kind, hubId, projectId] = chosen.split(":");
-    if (!kind || !hubId) return setError("Choisis où ranger la tâche.");
-    setError(null);
-    create.mutate(
-      {
-        hubId: Number(hubId),
-        title: title.trim(),
-        destination: kind === "project" ? "project" : "reminder",
-        project_id: kind === "project" ? Number(projectId) : null,
-        due_on: dueToday ? today : null,
-      },
-      {
-        onSuccess: (r) => {
-          setTitle("");
-          announce(r.message);
-        },
-        onError: () => setError("La tâche n'a pas pu être ajoutée. Réessaie dans un instant."),
-      },
-    );
-  };
-
+// The v1 ↑ / ↓ of « Tâches prioritaires » (POST or DELETE /recordings/:id/up_next).
+function Promote({ task, announce, onDone }: { task: Tache; announce: (m: string) => void; onDone: () => void }) {
+  const move = useMaJournee();
+  const inside = task.prioritaire;
+  const phrase = inside ? `Retirer « ${task.title} » des tâches prioritaires` : `Mettre « ${task.title} » dans les tâches prioritaires`;
   return (
-    <form onSubmit={submit} className="mt-3 flex flex-col gap-2" aria-label="Ajouter une tâche">
-      <div className="flex items-center gap-2">
-        <label htmlFor={`${ids}-title`} className="sr-only">
-          Ajouter une tâche
-        </label>
-        <input
-          id={`${ids}-title`}
-          value={title}
-          onChange={(e) => setTitle(e.target.value)}
-          placeholder="Ajouter une tâche…"
-          aria-invalid={error ? true : undefined}
-          aria-describedby={error ? `${ids}-error` : undefined}
-          className={`${CLASSES_CHAMP} h-11! min-w-0 flex-1 rounded-full! px-4!`}
-        />
-        <button type="submit" disabled={create.isPending} className={`${classesBouton("primary")} h-11! pr-4!`}>
-          Ajouter
-        </button>
-      </div>
-      {options.length > 0 && (
-        <div className="flex items-center gap-2">
-          <label htmlFor={`${ids}-where`} className="m-0 flex-none text-sur-titre font-black uppercase tracking-[0.07em] text-texte-discret">
-            Dans
-          </label>
-          <select id={`${ids}-where`} value={chosen} onChange={(e) => setWhere(e.target.value)} className={`${CLASSES_CHAMP} h-11! min-w-0 flex-1`}>
-            {options.map((o) => (
-              <option key={o.value} value={o.value}>
-                {o.label}
-              </option>
-            ))}
-          </select>
-        </div>
-      )}
-      {error && (
-        <p id={`${ids}-error`} role="alert" className="m-0 text-sm font-bold text-alerte">
-          {error}
-        </p>
-      )}
-    </form>
+    <button
+      type="button"
+      disabled={move.isPending}
+      aria-pressed={inside}
+      aria-label={phrase}
+      title={inside ? "Retirer des tâches prioritaires" : "Mettre dans les tâches prioritaires"}
+      onClick={() => {
+        if (move.isPending) return;
+        move.mutate(
+          { id: task.id, hubId: task.hub_id, dedans: !inside },
+          {
+            onSuccess: () => {
+              announce(inside ? `« ${task.title} » est retirée des tâches prioritaires.` : `« ${task.title} » est dans les tâches prioritaires.`);
+              onDone();
+            },
+            onError: () => announce(`« ${task.title} » n'a pas pu changer de place. Réessaie.`),
+          },
+        );
+      }}
+      className={`flex h-11 w-11 flex-none items-center justify-center text-base font-bold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-prune ${inside ? "text-prune" : "text-texte-discret hover:text-encre"}`}
+    >
+      <span aria-hidden="true">{inside ? "↓" : "↑"}</span>
+    </button>
   );
 }

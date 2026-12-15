@@ -16,12 +16,12 @@ import { useAlertText, useAnnouncer } from "../lib/announce";
 import { ConfirmationEnLigne } from "../ui/ConfirmationEnLigne";
 import { RichText } from "../components/RichText";
 import { envoyerFichier } from "../api/envoiDirect";
-import { EditeurRiche } from "./messagerie/EditeurRiche";
+import { EditeurDocument } from "./messagerie/EditeurRiche";
 import { bouton, carte, focus } from "./academy/CadreAcademy";
 import { useFocusALArrivee } from "./projet/annonceDArrivee";
 
-// « Mes notes », après la v1 `NotesController` (`/my/notes`) : le carnet
-// personnel de ce hub, en onglets. On écrit, c'est enregistré (pause de 800 ms,
+// Helpers partagés avec le panneau My Bar. L'écran plein `/notes` n'est plus proposé.
+// Le carnet personnel du hub (v1 `NotesController`, `/my/notes`), en onglets. On écrit, c'est enregistré (pause de 800 ms,
 // et en quittant l'onglet ou la page) ; le carnet se tait tant que tout va
 // bien, seul l'échec a droit à une ligne. Les onglets se créent, se renomment,
 // se suppriment (avec confirmation, jamais le dernier) et se réordonnent en
@@ -39,7 +39,7 @@ export const remembered = () => {
     return null;
   }
 };
-const remember = (id: number) => {
+export const remember = (id: number) => {
   try {
     window.localStorage.setItem(LAST_TAB, String(id));
   } catch {
@@ -497,14 +497,14 @@ export function Pad({ tab, discarded, height = "min-h-[50vh]", inPanel = false }
   };
 
   return (
-    <div className="flex min-w-0 flex-col" data-testid="notes-pad">
-      <EditeurRiche
+    <div className={`flex min-w-0 flex-col ${inPanel ? "min-h-0 flex-1" : ""}`} data-testid="notes-pad">
+      <EditeurDocument
         id={editorId}
         label={tab.title}
         labelledBy={inPanel ? undefined : tabId(tab.id)}
         placeholder="Note quelque chose…"
-        hauteur={height}
-        avance
+        hauteur={inPanel ? undefined : height}
+        plein={inPanel}
         televerser={(f) => envoyerFichier(f, { hubId: null })}
         initial={initial.current}
         describedBy={error ? errorId : undefined}

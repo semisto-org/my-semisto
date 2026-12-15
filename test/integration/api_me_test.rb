@@ -24,6 +24,16 @@ class ApiMeTest < ActionDispatch::IntegrationTest
     assert_equal @hub.id, me.dig("current_hub", "id")
     roles = me["hubs"].to_h { |h| [ h["id"], h["role"] ] }
     assert_includes Membership::ROLES, roles[@hub.id]
+    assert_nil me["avatar_url"]
+  end
+
+  test "avatar_url follows the uploaded Compte photo, null without one" do
+    get "/api/v1/me", headers: @auth
+    assert_nil JSON.parse(response.body).dig("me", "avatar_url")
+
+    @user.avatar.attach(io: file_fixture("avatar.png").open, filename: "avatar.png", content_type: "image/png")
+    get "/api/v1/me", headers: @auth
+    assert_match %r{\A/rails/active_storage/}, JSON.parse(response.body).dig("me", "avatar_url")
   end
 
   test "la teinte de fond : sa clé, sa couleur et la palette fermée de la goutte" do

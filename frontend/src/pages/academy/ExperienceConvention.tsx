@@ -2,7 +2,7 @@ import { useRef, useState } from "react";
 import { jourLong } from "../../api/academyExperience";
 import { usePageConvention, usePublierConvention, type PageConvention } from "../../api/academyExperienceReglages";
 import { useMe } from "../../api/me";
-import { EditeurRiche, type EditeurHandle } from "../messagerie/EditeurRiche";
+import { EditeurDocument, type EditeurHandle } from "../messagerie/EditeurRiche";
 import { texteDe } from "../messagerie/riche";
 import { bouton, CadreVolet, carte, focus, messagesErreur, Refus, useFocusApres } from "./ExperienceCommun";
 
@@ -92,7 +92,7 @@ function Convention({ p, publiee }: { p: PageConvention; publiee: (version: numb
             Convention
           </span>
           <div className="rounded-xl border border-encre/20 bg-white">
-            <EditeurRiche
+            <EditeurDocument
               ref={editeur}
               id="convention-editeur"
               label="Convention"

@@ -87,7 +87,7 @@ describe("Le fil relais avec un inscrit", () => {
     stubFetch(FIL);
     renderAt("/member/experience/7/messages/5");
     await waitFor(() => expect(document.activeElement?.textContent).toBe("Messages avec Lou INSCRITE"));
-    expect(screen.getByRole("link", { name: "← Retour à la session" }).getAttribute("href")).toBe("/member/experience/7");
+    expect(screen.getByRole("link", { name: "Retour à la session" }).getAttribute("href")).toBe("/member/experience/7");
     const m = screen.getByTestId("experience-message");
     expect(m.getAttribute("data-direction")).toBe("to_trainer");
     expect(m.textContent).toContain("Faut-il des gants ?");

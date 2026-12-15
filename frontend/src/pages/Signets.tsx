@@ -1,8 +1,10 @@
 import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { Link } from "react-router";
 import { useBookmarks, useRemoveBookmark, type Bookmark } from "../api/bookmarks";
 import { ApiError } from "../api/client";
 import { useAlertText, useAnnouncer } from "../lib/announce";
 import { ouvrirRecording } from "../lib/v1";
+import { Breadcrumb } from "../ui/Navigation";
 import { carte, focus } from "./academy/CadreAcademy";
 import { useFocusALArrivee } from "./projet/annonceDArrivee";
 
@@ -76,6 +78,7 @@ export function Signets() {
 
   return (
     <div className="flex min-w-0 max-w-3xl flex-col gap-5">
+      <Breadcrumb items={[{ libelle: "Signets" }]} />
       <h1 ref={h1} tabIndex={-1} className="m-0 text-[clamp(2rem,6vw,2.9rem)] font-black leading-tight text-encre focus:outline-none">
         Signets
       </h1>
@@ -134,14 +137,25 @@ export function Signets() {
             <ul className={`${carte} m-0 flex list-none flex-col p-1`} aria-label="Mes signets" data-testid="signets-liste">
               {visibles.map((b) => (
                 <li key={b.id} className="flex min-w-0 items-center gap-2 border-b border-encre/5 px-2 py-1 last:border-0" data-testid="signet">
-                  <a
-                    id={lien(b)}
-                    href={ouvrirRecording(b.id)}
-                    className={`flex min-h-11 min-w-0 flex-1 flex-col justify-center rounded-xl px-2 py-1 no-underline hover:bg-survol-liste ${focus}`}
-                  >
-                    <span className="break-words font-bold text-encre">{nom(b)}</span>
-                    <span className="text-sm text-texte-discret">{[b.title?.trim() ? b.type_label : null, b.project].filter(Boolean).join(" · ")}</span>
-                  </a>
+                  {b.lien ? (
+                    <Link
+                      id={lien(b)}
+                      to={b.lien}
+                      className={`flex min-h-11 min-w-0 flex-1 flex-col justify-center rounded-xl px-2 py-1 no-underline hover:bg-survol-liste ${focus}`}
+                    >
+                      <span className="break-words font-bold text-encre">{nom(b)}</span>
+                      <span className="text-sm text-texte-discret">{[b.title?.trim() ? b.type_label : null, b.project].filter(Boolean).join(" · ")}</span>
+                    </Link>
+                  ) : (
+                    <a
+                      id={lien(b)}
+                      href={ouvrirRecording(b.id)}
+                      className={`flex min-h-11 min-w-0 flex-1 flex-col justify-center rounded-xl px-2 py-1 no-underline hover:bg-survol-liste ${focus}`}
+                    >
+                      <span className="break-words font-bold text-encre">{nom(b)}</span>
+                      <span className="text-sm text-texte-discret">{[b.title?.trim() ? b.type_label : null, b.project].filter(Boolean).join(" · ")}</span>
+                    </a>
+                  )}
                   <button
                     type="button"
                     onClick={() => retirerSignet(b)}

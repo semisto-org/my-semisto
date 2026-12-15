@@ -71,6 +71,8 @@ class ApiMyAcademySessionApercuTest < ActionDispatch::IntegrationTest
     assert_equal [ "Verger du haut", false, false ], s[2].values_at("lieu", "logistique", "journee")
     assert_equal "/app/academy/sessions/#{@liste.id}/seances/#{tard.id}", s[2]["url"]
     assert_equal tard.recordable.starts_at.iso8601, s[2]["debut"]
+    assert_equal tard.recordable.ends_at.iso8601, s[2]["fin"]
+    assert_nil s[1]["fin"]
     assert_equal "/app/academy/sessions/#{@liste.id}/seances/new", lire["ajouter_seance"]
   end
 

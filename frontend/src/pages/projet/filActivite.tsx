@@ -4,7 +4,7 @@ import type { JourActivite, LienActivite, LigneActivite, PointageDuJour } from "
 import type { JourDuHub } from "../../api/hubActivity";
 import { Avatar } from "../../ui/Avatar";
 
-// Le fil d'activité en journées, commun à l'onglet « Activité » d'un projet
+// Day-by-day activity feed shared by the hub activity view
 // et au fil du hub : une section par journée, du plus récent au plus ancien,
 // le silence entre deux journées, les personnes actives, l'encart de pointage,
 // puis une ligne par objet touché (rangées par projet pour le hub). « Voir

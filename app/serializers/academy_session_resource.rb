@@ -90,11 +90,18 @@ class AcademySessionResource
     # (`liste_inscription` pose son jeton à la demande).
     next { mode: "", mode_libelle: "", lien: nil, apercu: nil } unless p.activity.academy?
 
+    liste = p.liste_inscription
+    ouverte = liste.registration_open?
+    # The setting can stay « open » after the sessions are over, or after a
+    # cancellation. The badge and the link follow what the public form accepts.
     mode = p.activity.registration_mode.to_s
-    jeton = mode == "open" ? p.liste_inscription&.registration_token.presence : nil
+    if mode == "open" && !ouverte
+      mode = p.activity.academy_sessions_past? ? "past" : "closed"
+    end
+    jeton = ouverte ? liste.registration_token.presence : nil
     {
       mode: mode,
-      mode_libelle: I18n.t("academio.registration_mode.#{mode}", default: mode),
+      mode_libelle: mode == "past" ? I18n.t("academio.registration.past_status") : I18n.t("academio.registration_mode.#{mode}", default: mode),
       lien: jeton && "#{params[:base_url]}#{CHEMINS.public_inscription_path(jeton)}",
       apercu: jeton && CHEMINS.public_inscription_path(jeton)
     }

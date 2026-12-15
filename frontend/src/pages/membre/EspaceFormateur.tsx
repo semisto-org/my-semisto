@@ -5,15 +5,19 @@ import { useEspaceFormateur, type CarteFormateur, type EspaceFormateur as Donnee
 import { Echec, echecInitial } from "../../ui/Echec";
 import { useFocusALArrivee } from "../projet/annonceDArrivee";
 import { IconeMembre, type IconeMembre as NomIcone } from "./iconesMembre";
-import "../../styles/herbier.css";
-import pommier from "../../../../app/assets/images/my_semisto/pommier.webp";
 
 // L'Espace formateur v2, d'après l'écran My Semisto (my_semisto/trainer/index) :
 // les ressources que l'équipe Academy partage (modèle PowerPoint, logos…), par
 // hub et par sous-dossier, puis les activités que j'anime, à venir et passées.
+// En-tête aligné sur Accueil membre / DESIGN.md (plus de bandeau mp-hero).
+// Root of the trainer space: no breadcrumb. « Accueil › Espace formateur » only
+// repeats the page. Deeper pages (an activity) keep the trail.
 
 const focus = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-prune";
 const COULEURS = ["#2D6A4F", "#5B5781", "#B01A19", "#B86E00"];
+const surtitre = "m-0 mb-2.5 text-sur-titre font-black uppercase tracking-[.12em] text-pole-academy";
+const titreH1 =
+  "m-0 text-h1-mobile font-black leading-[1.1] text-encre focus:outline-none md:text-h1 md:leading-[1.08] md:tracking-[-.02em]";
 
 export function EspaceFormateur() {
   const requete = useEspaceFormateur();
@@ -23,43 +27,36 @@ export function EspaceFormateur() {
   useFocusALArrivee(d ? "formateur" : refus ? `refus-${refus.status}` : requete.isError ? "erreur" : null, titre);
 
   return (
-    <div className="hb-page mx-auto max-w-5xl pb-10" data-testid="espace-formateur">
-      <section className="mp-hero" data-testid="formateur-entete">
-        <div className="mp-hero__text">
-          <p className="mh-eyebrow">Semisto Academy</p>
-          <h1 ref={titre} tabIndex={-1} className="mp-hero__title focus:outline-none">
-            Espace formateur
-          </h1>
-        </div>
-        <img src={pommier} alt="" className="mp-hero__pic" width={210} height={262} />
-      </section>
+    <div className="mx-auto flex max-w-5xl flex-col gap-sections pb-10" data-testid="espace-formateur">
+      <header data-testid="formateur-entete">
+        <p className={surtitre}>Semisto Academy</p>
+        <h1 ref={titre} tabIndex={-1} className={titreH1}>
+          Espace formateur
+        </h1>
+      </header>
       {d ? (
         <Contenu d={d} />
+      ) : refus?.status === 404 && refus.code === "not_a_trainer" ? (
+        <p className="m-0 rounded-2xl border border-encre/10 bg-white p-5 text-encre-douce" data-testid="formateur-aucune">
+          Tu n'animes aucune activité Academy : l'Espace formateur s'ouvre quand l'équipe t'en confie une.{" "}
+          <Link to="/member/activities" className={`inline-flex min-h-11 items-center font-semibold text-prune underline ${focus}`}>
+            Mes activités
+          </Link>
+        </p>
+      ) : refus?.status === 404 ? (
+        <p className="m-0 rounded-2xl border border-encre/10 bg-white p-5 text-encre-douce">
+          Ton compte n'a pas de fiche membre : l'Espace Membre n'a rien à te montrer.
+        </p>
+      ) : refus?.status === 403 ? (
+        <p className="m-0 rounded-2xl border border-encre/10 bg-white p-5 text-encre-douce" data-testid="formateur-reserve">
+          L'Espace formateur est réservé aux membres de l'association.
+        </p>
+      ) : echecInitial(requete) ? (
+        <Echec quoi="ton Espace formateur" requete={requete} testId="formateur-echec" />
       ) : (
-        <div className="mh-section">
-          {refus?.status === 404 && refus.code === "not_a_trainer" ? (
-            <p className="m-0 rounded-2xl border border-encre/10 bg-white p-5 text-encre-douce" data-testid="formateur-aucune">
-              Tu n'animes aucune activité Academy : l'Espace formateur s'ouvre quand l'équipe t'en confie une.{" "}
-              <Link to="/member/activities" className={`inline-flex min-h-11 items-center font-semibold text-prune underline ${focus}`}>
-                Mes activités
-              </Link>
-            </p>
-          ) : refus?.status === 404 ? (
-            <p className="m-0 rounded-2xl border border-encre/10 bg-white p-5 text-encre-douce">
-              Ton compte n'a pas de fiche membre : l'Espace Membre n'a rien à te montrer.
-            </p>
-          ) : refus?.status === 403 ? (
-            <p className="m-0 rounded-2xl border border-encre/10 bg-white p-5 text-encre-douce" data-testid="formateur-reserve">
-              L'Espace formateur est réservé aux membres de l'association.
-            </p>
-          ) : echecInitial(requete) ? (
-            <Echec quoi="ton Espace formateur" requete={requete} testId="formateur-echec" />
-          ) : (
-            <p role="status" className="m-0 text-texte-discret">
-              Chargement de ton Espace formateur…
-            </p>
-          )}
-        </div>
+        <p role="status" className="m-0 text-texte-discret">
+          Chargement de ton Espace formateur…
+        </p>
       )}
     </div>
   );
@@ -68,7 +65,7 @@ export function EspaceFormateur() {
 function Contenu({ d }: { d: Donnees }) {
   return (
     <>
-      <section className="mh-section" aria-labelledby="formateur-ressources" data-testid="formateur-ressources">
+      <section aria-labelledby="formateur-ressources" data-testid="formateur-ressources">
         <h2 id="formateur-ressources" className="m-0 text-sm font-semibold uppercase tracking-[0.13em] text-encre-douce">
           Ressources
         </h2>
@@ -110,7 +107,7 @@ function Contenu({ d }: { d: Donnees }) {
       </section>
 
       {d.sections.map((s) => (
-        <section key={s.key} className="mh-section" aria-labelledby={`formateur-${s.key}`} data-testid={`formateur-section-${s.key}`}>
+        <section key={s.key} aria-labelledby={`formateur-${s.key}`} data-testid={`formateur-section-${s.key}`}>
           <h2 id={`formateur-${s.key}`} className="m-0 flex items-center gap-2 text-sm font-semibold uppercase tracking-[0.13em]">
             <span className={s.key === "upcoming" ? "text-[#2D6A4F]" : "text-prune"}>{s.label}</span>
             <span className="text-texte-discret">{s.count}</span>
@@ -126,7 +123,7 @@ function Contenu({ d }: { d: Donnees }) {
       ))}
       {d.sections.length === 0 && (
         <p
-          className="mh-section m-0 rounded-2xl border border-dashed border-encre/20 bg-white/50 px-6 py-10 text-center text-sm text-texte-discret"
+          className="m-0 rounded-2xl border border-dashed border-encre/20 bg-white/50 px-6 py-10 text-center text-sm text-texte-discret"
           data-testid="formateur-vide"
         >
           Aucune activité pour l'instant.
@@ -167,7 +164,7 @@ function Carte({ a }: { a: CarteFormateur }) {
     >
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <h3 className="m-0 font-[family-name:var(--font-display)] text-lg font-medium text-encre [overflow-wrap:anywhere] group-hover:text-[#B01A19]">
+          <h3 className="m-0 text-h3-carte font-black text-encre [overflow-wrap:anywhere] group-hover:text-pole-academy">
             {a.name}
           </h3>
           {a.type && <p className="m-0 mt-0.5 text-xs font-medium uppercase tracking-wide text-texte-discret">{a.type}</p>}

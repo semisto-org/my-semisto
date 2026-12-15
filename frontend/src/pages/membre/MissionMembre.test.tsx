@@ -77,7 +77,7 @@ describe("Une mission de l'Espace Membre", () => {
     stub(BASE);
     renderPage("/member/missions/7");
     await attendreFocus("heading", { level: 1, name: "Tenir la grainothèque" });
-    expect(screen.getByRole("link", { name: "← Toutes les missions" })).toHaveAttribute("href", "/member/missions");
+    expect(screen.getByRole("link", { name: "Missions" })).toHaveAttribute("href", "/member/missions");
     expect(screen.getByRole("img", { name: "La grainothèque" })).toBeInTheDocument();
     // Un titre écrit dans la description ne casse pas le plan de la page.
     expect(within(screen.getByTestId("mission-description")).getByRole("heading", { level: 2 })).toHaveTextContent("Le contexte");

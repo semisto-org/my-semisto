@@ -361,7 +361,7 @@ Ils restent dans `app.css` tant que des écrans les utilisent ; un nouveau code 
 
 **The Bud Rule.** La règle du bourgeon : il apparaît une fois par zone, sur l'action qui fait avancer. Deux bourgeons dans une carte, c'est deux actions principales : il en faut une.
 
-**The Pole Trio Rule.** La règle du trio de pôle : une puce = teinte + texte. Un événement d'agenda = teinte + contour fin de la couleur forte, jamais de liseré d'un seul côté. Une barre ou un point = fort. Sur Design Labs et Nursery, le texte est en encre, jamais en blanc. Artichaut (2,08:1) et mangue (2,24:1) ne portent jamais seuls une information : un libellé ou une valeur les accompagne.
+**The Pole Trio Rule.** La règle du trio de pôle : une puce = teinte + texte. Un événement d'agenda = teinte pastel + barre d'accent gauche en couleur forte (`--contour`), carte arrondie sans bordure périphérique ; le texte prend la teinte lisible du trio. Une barre ou un point = fort. Sur Design Labs et Nursery, le texte n'est jamais en blanc. Artichaut (2,08:1) et mangue (2,24:1) ne portent jamais seuls une information : un libellé ou une valeur les accompagne.
 
 **The No Red-Green Rule.** La règle du ni rouge ni vert : dans un graphique, jamais rouge contre vert. Recettes prune, dépenses miel, prévu brume ; chaque barre ou segment porte sa valeur écrite ou un contour encre de 1 px, car la légende seule n'aide pas à voir une barre à 1,7:1.
 
@@ -457,7 +457,7 @@ Chaque pièce porte le nom qu'elle a dans `frontend/src/ui`.
 ### Agenda
 Une seule famille de pièces pour les vues Jour, Semaine, Mois et Année : la couleur dit le pôle, les avatars disent qui vient.
 - **`AgendaToolbar`** : la période à gauche, les vues (`SegmentedControl` Jour, Semaine, Mois, Année) puis la navigation (précédent, « Aujourd'hui », suivant) tout à droite.
-- **`AgendaEvent`** : hauteur = durée, teinte du pôle avec contour fin fort, avatars dès 68 px. `compact` : titre et heure. `ongoing` : anneau vert qui respire deux cycles de 2,4 s puis reste fixe, absent sous `prefers-reduced-motion`. `past` : on atténue la teinte et le contour, jamais le texte. `cancelled` : titre barré sur fond uni, hachures hors de la zone du titre ; reste visible, et le survol dit qui a annulé et pourquoi. `archived` (projet archivé) : atténué comme `past`, et le dit en toutes lettres (« Projet archivé », « · archivé » en `compact`).
+- **`AgendaEvent`** : hauteur = durée, teinte pastel du pôle avec barre d'accent gauche en couleur forte, carte arrondie sans bordure ; même langage pour les blocs horaires et la bande journée entière / multi-jours. Avatars dès 68 px. `compact` : titre et heure (ou titre seul en journée entière). `ongoing` : anneau vert qui respire deux cycles de 2,4 s puis reste fixe, absent sous `prefers-reduced-motion`. `past` : on atténue la teinte et la barre, jamais le texte. `cancelled` : titre barré sur fond uni, hachures hors de la zone du titre ; reste visible, et le survol dit qui a annulé et pourquoi. `archived` (projet archivé) : atténué comme `past`, et le dit en toutes lettres (« Projet archivé », « · archivé » en `compact`).
 - **`MonthGrid`** : une case par jour, événements en ligne, barres pour plusieurs jours, congés en bande terre.
 - **`Timeline`** : une pièce, deux échelles. Par jour sur l'année (`YearTimeline`, couleur par pôle, libellé à côté des barres courtes) et par mois sur dix mois glissants (la frise Academy, couleur par hub, libellés tronqués) ; la barre d'aujourd'hui en `point-miel` cerclé d'encre de 1 px.
 

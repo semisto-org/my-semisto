@@ -91,7 +91,12 @@ export type PageSession = {
   liste_attente: Inscription[];
   annulees: Inscription[];
   jours_a_traiter: number;
-  inscription_publique: { mode: string; mode_libelle: string; lien: string | null; apercu: string | null };
+  inscription_publique: {
+    mode: "" | "open" | "invite" | "closed" | "past";
+    mode_libelle: string;
+    lien: string | null;
+    apercu: string | null;
+  };
   emails_auto: { prevus: { genre: string; libelle: string; date: string }[]; url: string };
   formulaire: {
     tarifs: { id: number; libelle: string }[];

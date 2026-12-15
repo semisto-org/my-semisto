@@ -13,7 +13,7 @@ import {
 } from "../../api/hubSettings";
 import { ApiError } from "../../api/client";
 import { envoyerFichier } from "../../api/envoiDirect";
-import { EditeurRiche, type EditeurHandle } from "../messagerie/EditeurRiche";
+import { EditeurDocument, type EditeurHandle } from "../messagerie/EditeurRiche";
 import { assainir } from "../messagerie/riche";
 import { Lien } from "../academy/CadreAcademy";
 import { bouton, boutonCreer, CadreReglages, carte, champ, etiquette, focus, lienDiscret, useAdminDuHub, useFocusApres, useRefus } from "./CadreReglages";
@@ -447,20 +447,18 @@ function SkillForm({ d, editing, announce, close }: { d: NovaData; editing: NonN
             <p className="m-0 text-sm text-texte-discret">Ce texte porte un élément que l'éditeur ne sait pas garder (une vidéo ou un cadre intégré) : il reste tel quel.</p>
           </>
         ) : (
-          <div className="rounded-xl border border-filet-champ bg-white">
-            <EditeurRiche
-              ref={editeur}
-              id="nova-body"
-              label={isTemplate ? "Le gabarit" : "Le savoir"}
-              labelledBy="nova-body-label"
-              describedBy="nova-body-help"
-              initial={s?.body_source_html ?? ""}
-              televerser={(f) => envoyerFichier(f, { hubId: null })}
-              onChange={(html) => {
-                body.current = html;
-              }}
-            />
-          </div>
+          <EditeurDocument
+            ref={editeur}
+            id="nova-body"
+            label={isTemplate ? "Le gabarit" : "Le savoir"}
+            labelledBy="nova-body-label"
+            describedBy="nova-body-help"
+            initial={s?.body_source_html ?? ""}
+            televerser={(f) => envoyerFichier(f, { hubId: null })}
+            onChange={(html) => {
+              body.current = html;
+            }}
+          />
         )}
       </div>
       {!s?.pending && (

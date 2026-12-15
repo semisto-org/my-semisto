@@ -1,8 +1,8 @@
-import { useEffect, useState, type ReactNode } from "react";
-import { Link } from "react-router";
+import { useEffect, useState, type DragEvent, type MouseEvent, type PointerEvent, type ReactNode } from "react";
 import type { Agenda, Evenement, TacheDatee } from "../../api/agenda";
 import { dateLongue, heure, jourDe, jourSemaineCourt, numeroDuJour, plage } from "../../lib/dates";
 import { ouvrirRecording } from "../../lib/v1";
+import { TITRE_GLISSER, useGlisserSemaine } from "./glisserSemaine";
 import { useClicPanneau } from "./PanneauEvenement";
 import { AgendaEvent, type TailleEvenement } from "../../ui/AgendaEvent";
 import { poleFromKey } from "../../ui/PoleChip";
@@ -29,6 +29,8 @@ type Props = {
   taches: TacheDatee[];
   aujourdhui: string;
   nomDuHub: (id: number) => string | null;
+  // Absent on the home week: no « + » there, the agenda keeps the composer.
+  onAjouter?: (jour: string, origine: HTMLElement) => void;
 };
 
 // « 9:00 à 11:00 », or how the event looks on a day it does not start or end on.
@@ -60,7 +62,7 @@ export function nomAccessible(e: Evenement, jour: string, nomDuHub: (id: number)
     e.participants > 0 ? (e.participants === 1 ? "1 participant" : `${e.participants} participants`) : null,
     nomDuHub(e.hub_id),
     pole ? `pôle ${pole}` : null,
-    e.en_cours && !e.cancelled ? "en cours" : null,
+    e.reunion_en_cours && !e.cancelled ? "réunion en cours" : e.en_cours && !e.cancelled ? "en cours" : null,
     passe && !e.cancelled ? "passé" : null,
     e.mine ? "tu y participes" : e.organizes ? "tu organises" : null,
     !e.openable && e.website_url ? "page de l'activité, nouvel onglet" : null,
@@ -71,7 +73,7 @@ export function nomAccessible(e: Evenement, jour: string, nomDuHub: (id: number)
 
 function estPasse(e: Evenement, maintenant: Date): boolean {
   const fin = new Date(e.ends_at ?? e.starts_at).getTime();
-  return fin < maintenant.getTime() && !e.en_cours;
+  return fin < maintenant.getTime() && !e.en_cours && !e.reunion_en_cours;
 }
 
 // Where a click on an event leads: its page, else the public page of the activity (a showcase Academy session).
@@ -90,7 +92,7 @@ function useMaintenant(): Date {
   return maintenant;
 }
 
-export function GrilleSemaine({ jours, donnees, evenements, taches, aujourdhui, nomDuHub }: Props) {
+export function GrilleSemaine({ jours, donnees, evenements, taches, aujourdhui, nomDuHub, onAjouter }: Props) {
   const maintenant = useMaintenant();
   const clic = useClicPanneau();
   const lundi = jours[0]!;
@@ -104,6 +106,15 @@ export function GrilleSemaine({ jours, donnees, evenements, taches, aujourdhui, 
   const heures = Array.from({ length: finH - debutH }, (_, k) => debutH + k);
   const rem = (minutes: number) => ((minutes - debutH * 60) / 60) * HEURE_REM;
   const hauteurTotale = (finH - debutH) * HEURE_REM;
+
+  const glisser = useGlisserSemaine(jours, debutH, finH);
+  const deplacable = (e: Evenement) => e.can_write === true;
+  const ouvrir = (e: Evenement) => (ev: MouseEvent<HTMLElement>) => {
+    if (glisser.interdireClic(ev)) return;
+    clic(e)?.(ev);
+  };
+  const source = glisser.sourceId == null ? undefined : evenements.find((e) => e.id === glisser.sourceId);
+  const fantome = source && glisser.apercu ? { ...source, starts_at: glisser.apercu.cacheStarts, ends_at: glisser.apercu.cacheEnds, all_day: glisser.apercu.all_day } : null;
 
   const colonneDuJour = jours.indexOf(jourDe(maintenant));
   const minuteCourante = minutesDe(maintenant);
@@ -136,19 +147,28 @@ export function GrilleSemaine({ jours, donnees, evenements, taches, aujourdhui, 
         cle: `e${e.id}`,
         colonne: colonneDe(du, au),
         contenu: (
-          <span className="block h-7">
+          <span
+            className={`block h-7 ${glisser.sourceId === e.id ? "grille-source" : ""}`}
+            data-deplacable={deplacable(e) ? "true" : undefined}
+            onPointerDown={deplacable(e) ? (ev: PointerEvent<HTMLElement>) => glisser.commencer(ev, e) : undefined}
+            onDragStart={deplacable(e) ? (ev: DragEvent) => ev.preventDefault() : undefined}
+          >
             <AgendaEvent
               titre={e.title}
-              heure={e.all_day ? "journée" : horaireDuJour(e, jour)}
+              heure={e.all_day ? undefined : horaireDuJour(e, jour)}
               pole={poleFromKey(e.pole)}
               taille="compact"
               ongoing={e.en_cours}
+              reunionEnCours={e.reunion_en_cours}
               past={estPasse(e, maintenant)}
               cancelled={e.cancelled}
               archived={e.archived}
               label={nomAccessible(e, jour, nomDuHub, libelleDuPole(e.pole), maintenant)}
               {...lien(e)}
-              onClick={clic(e)}
+              onClick={ouvrir(e)}
+              title={deplacable(e) ? TITRE_GLISSER : undefined}
+              draggable={deplacable(e) ? false : undefined}
+              className={deplacable(e) ? "grille-deplacable" : ""}
             />
           </span>
         ),
@@ -193,33 +213,64 @@ export function GrilleSemaine({ jours, donnees, evenements, taches, aujourdhui, 
             {jours.map((j) => {
               const estAujourdhui = j === aujourdhui;
               return (
-                <div key={j} className={`flex items-center justify-between gap-1 px-2 py-2 ${estAujourdhui ? "bg-prune/7" : ""}`}>
+                <div
+                  key={j}
+                  ref={glisser.inscrire("entete", j)}
+                  data-zone="entete"
+                  data-jour={j}
+                  className={`relative flex items-center justify-between gap-1 px-2 py-2 ${estAujourdhui ? "bg-prune/7" : ""}`}
+                >
+                  {glisser.cibles.includes(j) && <span className="grille-colonne-cible pointer-events-none absolute inset-0" aria-hidden="true" data-testid="grille-cible" />}
                   <span className="text-courant font-bold text-encre-douce" aria-current={estAujourdhui ? "date" : undefined}>
                     <span className="sr-only">{dateLongue(j)}</span>
                     <span aria-hidden="true" className={estAujourdhui ? "rounded-icone bg-encre-douce px-2 py-0.5 text-surface" : ""}>
                       {jourSemaineCourt(j)} {numeroDuJour(j)}
                     </span>
                   </span>
-                  <Link
-                    to={`/events/new?date=${j}`}
-                    className="inline-flex size-7 flex-none items-center justify-center rounded-full text-secondaire font-bold text-prune no-underline hover:bg-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-prune"
-                  >
-                    <span aria-hidden="true">+</span>
-                    <span className="sr-only">Ajouter un événement le {dateLongue(j).toLowerCase()}</span>
-                  </Link>
+                  {onAjouter && (
+                    <button
+                      type="button"
+                      onClick={(ev) => onAjouter(j, ev.currentTarget)}
+                      className="inline-flex size-7 flex-none items-center justify-center rounded-full text-secondaire font-bold text-prune hover:bg-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-prune"
+                    >
+                      <span aria-hidden="true">+</span>
+                      <span className="sr-only">Ajouter un événement le {dateLongue(j).toLowerCase()}</span>
+                    </button>
+                  )}
                 </div>
               );
             })}
           </div>
 
           {rangee.length > 0 && (
-            <ul aria-label="Journées, congés et tâches" className={`${colonnes} m-0 list-none gap-y-1 border-b border-encre/10 p-0 py-1 [grid-auto-flow:row_dense]`}>
-              {rangee.map((r) => (
-                <li key={r.cle} className="min-w-0 px-0.5" style={{ gridColumn: r.colonne }}>
-                  {r.contenu}
-                </li>
-              ))}
-            </ul>
+            <div className="relative">
+              <ul aria-label="Journées, congés et tâches" className={`${colonnes} m-0 list-none gap-y-0.5 border-b border-encre/10 p-0 py-1 [grid-auto-flow:row_dense]`}>
+                {rangee.map((r) => (
+                  <li key={r.cle} className="min-w-0 px-0.5" style={{ gridColumn: r.colonne }}>
+                    {r.contenu}
+                  </li>
+                ))}
+              </ul>
+              {fantome && enTete(fantome) && (
+                <div className={`${colonnes} pointer-events-none absolute inset-0`} aria-hidden="true" data-testid="grille-apercu">
+                  <span className="block h-7 px-0.5" style={{ gridColumn: colonneDe(...joursDe(fantome)) }}>
+                    <AgendaEvent
+                      titre={fantome.title}
+                      heure={fantome.all_day ? undefined : horaireDuJour(fantome, jourDe(fantome.starts_at))}
+                      pole={poleFromKey(fantome.pole)}
+                      taille="compact"
+                      ongoing={fantome.en_cours}
+                      reunionEnCours={fantome.reunion_en_cours}
+                      past={estPasse(fantome, maintenant)}
+                      cancelled={fantome.cancelled}
+                      archived={fantome.archived}
+                      label=""
+                      className="grille-apercu"
+                    />
+                  </span>
+                </div>
+              )}
+            </div>
           )}
 
           <div className={`${colonnes} relative`} style={{ height: `${hauteurTotale}rem` }}>
@@ -233,7 +284,15 @@ export function GrilleSemaine({ jours, donnees, evenements, taches, aujourdhui, 
             {jours.map((j, i) => {
               const places = parJour.get(j)!;
               return (
-                <div key={j} className={`relative border-l border-encre/7 ${j === aujourdhui ? "bg-prune/7" : ""}`} style={{ gridColumn: i + 2 }}>
+                <div
+                  key={j}
+                  ref={glisser.inscrire("heures", j)}
+                  data-zone="heures"
+                  data-jour={j}
+                  className={`relative border-l border-encre/7 ${j === aujourdhui ? "bg-prune/7" : ""}`}
+                  style={{ gridColumn: i + 2 }}
+                >
+                  {glisser.cibles.includes(j) && <span className="grille-colonne-cible pointer-events-none absolute inset-0" aria-hidden="true" data-testid="grille-cible" />}
                   {heures.map((h) => (
                     <span key={h} aria-hidden="true" className="pointer-events-none absolute inset-x-0 border-t border-encre/7" style={{ top: `${rem(h * 60)}rem` }} />
                   ))}
@@ -246,9 +305,12 @@ export function GrilleSemaine({ jours, donnees, evenements, taches, aujourdhui, 
                       return (
                         <li
                           key={e.id}
-                          className="absolute z-[1] px-0.5 py-px"
+                          className={`absolute z-[1] px-0.5 py-px ${glisser.sourceId === e.id ? "grille-source" : ""}`}
                           style={{ top: `${haut}rem`, height: `${hauteur}rem`, left: `${largeur * p.colonne}%`, width: `${largeur}%` }}
                           data-testid="grille-evenement"
+                          data-deplacable={deplacable(e) ? "true" : undefined}
+                          onPointerDown={deplacable(e) ? (ev) => glisser.commencer(ev, e) : undefined}
+                          onDragStart={deplacable(e) ? (ev) => ev.preventDefault() : undefined}
                         >
                           <AgendaEvent
                             titre={e.title}
@@ -259,12 +321,16 @@ export function GrilleSemaine({ jours, donnees, evenements, taches, aujourdhui, 
                             personnes={e.organizers}
                             total={e.people_count}
                             ongoing={e.en_cours}
+                            reunionEnCours={e.reunion_en_cours}
                             past={estPasse(e, maintenant)}
                             cancelled={e.cancelled}
                             archived={e.archived}
                             label={nomAccessible(e, j, nomDuHub, libelleDuPole(e.pole), maintenant)}
                             {...lien(e)}
-              onClick={clic(e)}
+                            onClick={ouvrir(e)}
+                            title={deplacable(e) ? TITRE_GLISSER : undefined}
+                            draggable={deplacable(e) ? false : undefined}
+                            className={deplacable(e) ? "grille-deplacable" : ""}
                           />
                         </li>
                       );
@@ -273,6 +339,7 @@ export function GrilleSemaine({ jours, donnees, evenements, taches, aujourdhui, 
                 </div>
               );
             })}
+            {fantome && !enTete(fantome) && apercuHoraire(fantome)}
             {ligneMaintenant && (
               <span
                 aria-hidden="true"
@@ -284,6 +351,44 @@ export function GrilleSemaine({ jours, donnees, evenements, taches, aujourdhui, 
           </div>
         </div>
       </div>
+      <p role="status" className="sr-only">
+        {glisser.annonce}
+      </p>
     </section>
   );
+
+  function apercuHoraire(e: Evenement) {
+    const place = placer([e])[0];
+    if (!place) return null;
+    const index = jours.indexOf(jourDe(e.starts_at));
+    if (index < 0) return null;
+    const hauteur = Math.max(rem(place.fin) - Math.max(0, rem(place.debut)), (30 / 60) * HEURE_REM);
+    const haut = Math.min(Math.max(0, rem(place.debut)), hauteurTotale - hauteur);
+    const quand = e.ends_at && taille(hauteur) !== "compact" ? `${heure(e.starts_at)} à ${heure(e.ends_at)}` : heure(e.starts_at);
+    return (
+      <div
+        data-testid="grille-apercu"
+        aria-hidden="true"
+        className="pointer-events-none absolute z-[4] px-0.5 py-px"
+        style={{ top: `${haut}rem`, height: `${hauteur}rem`, left: `calc(3.25rem + (100% - 3.25rem) / 7 * ${index})`, width: `calc((100% - 3.25rem) / 7)` }}
+      >
+        <AgendaEvent
+          titre={e.title}
+          heure={quand}
+          lieu={lieuLisible(e)}
+          pole={poleFromKey(e.pole)}
+          taille={taille(hauteur)}
+          personnes={e.organizers}
+          total={e.people_count}
+          ongoing={e.en_cours}
+          reunionEnCours={e.reunion_en_cours}
+          past={estPasse(e, maintenant)}
+          cancelled={e.cancelled}
+          archived={e.archived}
+          label=""
+          className="grille-apercu"
+        />
+      </div>
+    );
+  }
 }

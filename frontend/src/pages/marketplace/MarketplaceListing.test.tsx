@@ -100,7 +100,7 @@ describe("Marketplace listing page", () => {
     expect(within(description).getByText("figuier")).toBeInTheDocument();
     // A heading written in the description sits under the section's own heading.
     expect(within(description).getByRole("heading", { name: "Variété" }).tagName).toBe("H3");
-    expect(screen.getByRole("link", { name: "‹ Toute la marketplace" })).toHaveAttribute("href", "/marketplace");
+    expect(screen.getByRole("link", { name: "Marketplace" })).toHaveAttribute("href", "/marketplace");
   });
 
   it("someone else's listing: « Je prends » asks here, in Semos or as a donation; no owner actions", async () => {

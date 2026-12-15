@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useId, useRef, useState, type FormEvent, type RefObject } from "react";
-import { Link, useParams, useSearchParams } from "react-router";
+import { useParams, useSearchParams } from "react-router";
 import { ApiError } from "../../api/client";
 import { lireMontantPositif } from "../../lib/montantSaisi";
 import {
@@ -13,7 +13,8 @@ import {
   type PageSession,
 } from "../../api/academySession";
 import { ConfirmationEnLigne } from "../../ui/ConfirmationEnLigne";
-import { Breadcrumb } from "../meetings/Common";
+import { Breadcrumb as FilReunion } from "../meetings/Common";
+import { Breadcrumb } from "../../ui/Navigation";
 import { EnteteSession, Lien, euros } from "./EnteteSession";
 import { PaymentPlan } from "./PaymentPlan";
 
@@ -85,25 +86,9 @@ export function Session({ outil = false }: { outil?: boolean }) {
   return (
     <div className="flex max-w-[1280px] flex-col gap-6">
       {outil ? (
-        <Breadcrumb steps={[{ label: page.data?.outil?.projet.nom ?? "Projet", to: `/projets/${page.data?.outil?.projet.id ?? params.id}` }]} current={page.data?.outil?.titre ?? "Participants"} />
+        <FilReunion steps={[{ label: page.data?.outil?.projet.nom ?? "Projet", to: `/projets/${page.data?.outil?.projet.id ?? params.id}` }]} current={page.data?.outil?.titre ?? "Participants"} />
       ) : (
-        <nav aria-label="Fil d'Ariane" className="text-sm text-texte-discret">
-          <ol className="m-0 flex list-none flex-wrap items-center gap-x-2 p-0">
-            <li>
-              <Link to="/academy" className={`inline-flex min-h-11 items-center font-bold text-prune underline ${focus}`}>
-                Academy
-              </Link>
-            </li>
-            {nom && (
-              <>
-                <li aria-hidden="true">›</li>
-                <li aria-current="page" className="min-w-0 break-words">
-                  {nom}
-                </li>
-              </>
-            )}
-          </ol>
-        </nav>
+        <Breadcrumb items={[{ libelle: "Academy", to: "/academy" }, ...(nom ? [{ libelle: nom }] : [])]} />
       )}
 
       {page.isPending && page.fetchStatus !== "idle" ? (
@@ -604,7 +589,11 @@ function InscriptionPublique({ page }: { page: PageSession }) {
           </p>
         </div>
       ) : (
-        <p className="m-0 text-xs text-texte-discret">Passe le mode d'inscription à « Ouverte » dans les Réglages pour obtenir un lien public.</p>
+        <p className="m-0 text-xs text-texte-discret">
+          {i.mode === "past"
+            ? "Les séances sont passées : on ne peut plus s'inscrire."
+            : "Passe le mode d'inscription à « Ouverte » dans les Réglages pour obtenir un lien public."}
+        </p>
       )}
     </div>
   );

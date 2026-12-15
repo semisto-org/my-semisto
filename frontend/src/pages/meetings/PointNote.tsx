@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useSavePointNote, type AgendaPoint, type MeetingPage } from "../../api/meetings";
 import { useAlertText } from "../../lib/announce";
 import { bouton } from "../academy/CadreAcademy";
-import { EditeurRiche, type EditeurHandle } from "../messagerie/EditeurRiche";
+import { EditeurDocument, type EditeurHandle } from "../messagerie/EditeurRiche";
 import { refusal, type Feedback } from "./Common";
 
 // La note partagée d'un point de l'ordre du jour (v1 `agenda_notes`) : ouverte à
@@ -54,8 +54,8 @@ export function PointNote({ m, point, feedback, onClose }: { m: MeetingPage; poi
       <h4 id={`${id}-label`} className="m-0 text-xs font-bold uppercase tracking-[0.1em] text-texte-discret">
         Note du point
       </h4>
-      <div className="min-w-0 rounded-lg border border-filet-champ bg-white">
-        <EditeurRiche
+      <div className="min-w-0">
+        <EditeurDocument
           ref={editeur}
           id={`${id}-input`}
           label={`Note du point « ${point.title} »`}

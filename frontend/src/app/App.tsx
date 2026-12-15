@@ -100,13 +100,11 @@ import { RapportTimesheets } from "../pages/rapports/RapportTimesheets";
 import { RapportFrise } from "../pages/rapports/RapportFrise";
 import { RapportFinances } from "../pages/rapports/RapportFinances";
 import { RapportCollines } from "../pages/rapports/RapportCollines";
-import { MesBoosts } from "../pages/MesBoosts";
 import { JetonsApi as CompteJetons, MotDePasse as CompteMotDePasse } from "../pages/compte/CompteSecurite";
-import { Langue as CompteLangue, Notifications as CompteNotifications, Preferences as ComptePreferences, Profil as CompteProfil } from "../pages/compte/Compte";
+import { Notifications as CompteNotifications, Preferences as ComptePreferences, Profil as CompteProfil } from "../pages/compte/Compte";
 import { Personnes as HubReglagesPersonnes } from "../pages/hub/Personnes";
 import { Categories as HubReglagesCategories } from "../pages/hub/Categories";
 import { ChoixDuHub } from "../pages/hub/ChoixDuHub";
-import { HubPage } from "../pages/hub/HubPage";
 import { CategoriesFinancieres as HubReglagesCategoriesFinancieres } from "../pages/hub/CategoriesFinancieres";
 import { Groupes as HubReglagesGroupes } from "../pages/hub/Groupes";
 import { FinancesSettings, GoogleCalendarSettings, LanguageSettings, TaxSettings, WelcomeScreenSettings } from "../pages/hub/SimpleSettings";
@@ -133,7 +131,6 @@ import { ExperienceMessages as AcademyExperienceMessages } from "../pages/academ
 import { ExperienceFil as AcademyExperienceFil } from "../pages/academy/ExperienceFil";
 import { Agenda } from "../pages/Agenda";
 import { Meeting } from "../pages/meetings/Meeting";
-import { MeetingProjection } from "../pages/meetings/MeetingProjection";
 import { MeetingVoices } from "../pages/meetings/MeetingVoices";
 import { EventEdit, EventNew } from "../pages/events/Events";
 import { FormulaireInscription } from "../pages/events/FormulaireInscription";
@@ -149,13 +146,11 @@ import { MarketplaceOrder } from "../pages/marketplace/MarketplaceOrder";
 import { MarketplaceOrders } from "../pages/marketplace/MarketplaceOrders";
 import { Relecture } from "../pages/marketplace/Relecture";
 import { Messagerie } from "../pages/messagerie/Messagerie";
-import { MesNotes } from "../pages/MesNotes";
 import { BrouillonLibre } from "../pages/BrouillonLibre";
 import { MesTaches } from "../pages/MesTaches";
 import { StyleGuide } from "../pages/StyleGuide";
 import { BrouillonPartage } from "../pages/BrouillonPartage";
 import { MesBrouillons } from "../pages/MesBrouillons";
-import { PourToi } from "../pages/PourToi";
 import { HistoriqueNotifications } from "../pages/HistoriqueNotifications";
 import { NouveauProjet } from "../pages/NouveauProjet";
 import { DossierDeProjets } from "../pages/DossierDeProjets";
@@ -166,12 +161,8 @@ import { ProjetsArchives } from "../pages/projet/ProjetsArchives";
 import { ReglagesDuProjet } from "../pages/projet/ReglagesDuProjet";
 import { ReglagesOutil } from "../pages/projet/ReglagesOutil";
 import { Taches as TachesDuProjet } from "../pages/projet/Taches";
-import { CollinePage } from "../pages/projet/Colline";
-import { InstantaneColline } from "../pages/projet/InstantaneColline";
 import { ModelesDeListe } from "../pages/projet/ModelesDeListe";
 import { AccueilDuProjet } from "../pages/projet/AccueilDuProjet";
-import { Activite as ActiviteDuProjet } from "../pages/projet/Activite";
-import { EssentielDuProjet } from "../pages/projet/EssentielDuProjet";
 import { Reporting as ReportingDuProjet } from "../pages/projet/Reporting";
 import { Documents } from "../pages/projet/Documents";
 import { Document as DocumentDuProjet } from "../pages/projet/Document";
@@ -196,7 +187,6 @@ import { NewRetrospective, Retrospectives } from "../pages/projet/Retrospectives
 import { Retrospective } from "../pages/projet/Retrospective";
 import { Recherche } from "../pages/Recherche";
 import { MesSemos } from "../pages/semos/MesSemos";
-import { AccueilMembre } from "../pages/membre/AccueilMembre";
 import { Carnets } from "../pages/membre/Carnets";
 import { CarnetLiseuse } from "../pages/membre/CarnetLiseuse";
 import { AtelierCarnets } from "../pages/membre/AtelierCarnets";
@@ -267,7 +257,7 @@ export const routes = [
       { index: true, element: <Accueil /> },
       { path: "taches", element: <MesTaches /> },
       { path: "styleguide/*", element: <StyleGuide /> },
-      { path: "notes", element: <MesNotes /> },
+      { path: "notes", element: <Navigate to="/" replace /> },
       { path: "agenda", element: <Agenda /> },
       { path: "meetings", element: <Meetings /> },
       { path: "meetings/types/:id", element: <MeetingType /> },
@@ -279,8 +269,8 @@ export const routes = [
       { path: "events/:id", element: <Meeting /> },
       { path: "events/:eventId/registrations", element: <InscriptionsEvenement /> },
       { path: "hubs", element: <ChoixDuHub /> },
-      // #376: the page of one of my hubs, opened from « Mes hubs » in the sidebar.
-      { path: "hubs/:id", element: <HubPage /> },
+      // Hub info lives on `/` (no per-hub page). Old links land on Accueil.
+      { path: "hubs/:id", element: <Navigate to="/" replace /> },
       { path: "projets", element: <Projets /> },
       { path: "projets/nouveau", element: <NouveauProjet /> },
       { path: "projets/archives", element: <ProjetsArchives /> },
@@ -292,8 +282,8 @@ export const routes = [
       { path: "projets/:id/reglages", element: <ReglagesDuProjet /> },
       { path: "projets/:id/reglages/outils/:outilId", element: <ReglagesOutil /> },
       { path: "projets/:id/taches", element: <TachesDuProjet /> },
-      { path: "projets/:id/taches/hill-chart", element: <CollinePage /> },
-      { path: "projets/:id/taches/hill-chart/instantanes/:instantaneId", element: <InstantaneColline /> },
+      { path: "projets/:id/taches/hill-chart", element: <Navigate to=".." relative="path" replace /> },
+      { path: "projets/:id/taches/hill-chart/instantanes/:instantaneId", element: <Navigate to="../.." relative="path" replace /> },
       { path: "projets/:id/taches/modeles", element: <ModelesDeListe /> },
       { path: "projets/:id/messages", element: <MessagesDuProjet /> },
       { path: "projets/:id/messages/nouveau", element: <NouveauMessage /> },
@@ -321,13 +311,15 @@ export const routes = [
       { path: "projets/:id/documents/liens/nouveau", element: <NouveauLienCloud /> },
       { path: "projets/:id/documents/dossiers/nouveau", element: <NouveauDossier /> },
       { path: "projets/:id/documents/dossier/:folderId/modifier", element: <ModifierDossier /> },
-      { path: "projets/:id/activite", element: <EssentielDuProjet /> },
-      { path: "projets/:id/activite/fil", element: <ActiviteDuProjet /> },
+      // Old project « Activité » bookmarks land on the project home.
+      { path: "projets/:id/activite", element: <Navigate to=".." relative="path" replace /> },
+      { path: "projets/:id/activite/fil", element: <Navigate to="../.." relative="path" replace /> },
       { path: "projets/:id/reporting", element: <ReportingDuProjet /> },
       // Un ancien outil Participants posé sur un projet qui n'est pas une session Academy : sa liste et la fiche d'une inscription.
       { path: "projets/:id/participants/:listeId", element: <AcademySession outil /> },
       { path: "projets/:id/participants/:listeId/inscriptions/:registrationId", element: <AcademyRegistration outil /> },
-      { path: "notifications", element: <PourToi /> },
+      // No dedicated page: deep links open the « Pour toi » side panel on home.
+      { path: "notifications", element: <Navigate to="/" replace state={{ ouvrirPourToi: true }} /> },
       { path: "notifications/historique", element: <HistoriqueNotifications /> },
       { path: "my/timesheets", element: <MesHeures /> },
       { path: "timesheets/:id/edit", element: <ModifierTimesheet /> },
@@ -350,18 +342,19 @@ export const routes = [
       { path: "rapports/finances", element: <RapportFinances /> },
       { path: "rapports/collines", element: <RapportCollines /> },
       { path: "everything/:screen", element: <ToutEcran /> },
-      { path: "boosts", element: <MesBoosts /> },
+      { path: "boosts", element: <Navigate to="/" replace /> },
+      { path: "boosts/*", element: <Navigate to="/" replace /> },
       { path: "brouillons", element: <MesBrouillons /> },
       { path: "brouillons/nouveau", element: <BrouillonLibre /> },
       { path: "brouillons/:id", element: <BrouillonLibre /> },
       { path: "brouillons/partage/:jeton", element: <BrouillonPartage /> },
       { path: "account", element: <CompteProfil /> },
       { path: "account/password", element: <CompteMotDePasse /> },
-      { path: "account/language", element: <CompteLangue /> },
+      { path: "account/language", element: <Navigate to="/account/preferences" replace /> },
       { path: "account/preferences", element: <ComptePreferences /> },
       { path: "account/notifications", element: <CompteNotifications /> },
       { path: "account/api_tokens", element: <CompteJetons /> },
-      { path: "member", element: <AccueilMembre /> },
+      { path: "member", element: <Navigate to="/" replace /> },
       { path: "member/missions", element: <Missions /> },
       { path: "member/missions/journey", element: <ParcoursHero /> },
       { path: "member/missions/new", element: <FormulaireMission /> },
@@ -571,8 +564,6 @@ export const routes = [
       { path: "*", element: <Introuvable /> },
     ],
   },
-  // Le mur de projection : plein écran, sans barre ni menu (v1 : layout « projection »).
-  { path: "/meetings/:id/projection", element: <MeetingProjection />, errorElement: <Erreur /> },
 ];
 
 export function makeQueryClient() {

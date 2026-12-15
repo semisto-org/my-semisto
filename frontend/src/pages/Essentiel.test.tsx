@@ -3,7 +3,7 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-li
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { makeQueryClient, routes } from "../app/App";
-import type { Essentiel as Base, EssentielDuHub, EssentielDUnProjet } from "../api/essentiel";
+import type { Essentiel as Base, EssentielDuHub } from "../api/essentiel";
 import { repondreSommaireVide } from "../test/sommaireVide";
 
 const ME = {
@@ -57,12 +57,6 @@ const HUB: EssentielDuHub = {
   personnes: [JULIE, TOM],
 };
 
-const PROJET: EssentielDUnProjet = {
-  ...BASE,
-  projet: { id: 7, name: "Forêt comestible d'Erpent", hub_id: 1, kind: "Cercle", pole: POLE, archived: false },
-  onglets: { messages: true, taches: true, documents: false },
-};
-
 function stub(reponse: (url: string) => unknown | number) {
   const appels: string[] = [];
   vi.stubGlobal(
@@ -91,7 +85,6 @@ function renderPage(entree: string) {
 }
 
 const hub = (d: EssentielDuHub = HUB) => ({ hub_essentiel: d });
-const projet = (d: EssentielDUnProjet = PROJET) => ({ project_essentiel: d });
 
 describe("L'essentiel du hub", () => {
   afterEach(() => {
@@ -213,46 +206,18 @@ describe("L'essentiel du hub", () => {
   }, 15000);
 });
 
-describe("L'essentiel d'un projet", () => {
+describe("Anciennes URLs Activité d'un projet", () => {
   afterEach(() => {
     cleanup();
     vi.unstubAllGlobals();
   });
 
-  it("en-tête, onglets avec Activité courante, sans pastille de projet, fil complet derrière un lien", async () => {
-    const appels = stub(() => projet());
-    renderPage("/projets/7/activite");
-    expect(await screen.findByRole("heading", { level: 1, name: "Forêt comestible d'Erpent" })).toBeTruthy();
-    await screen.findByRole("heading", { level: 2, name: /Messages publiés/ });
-    expect(appels).toContain("/api/v1/my/projects/7/essentiel");
-    const nav = screen.getByRole("navigation", { name: "Outils du projet" });
-    expect(within(nav).getByRole("link", { name: "Activité" }).getAttribute("aria-current")).toBe("page");
-    const message = within(screen.getByTestId("essentiel-messages")).getByRole("link", { name: /Plantation samedi/ });
-    expect(message.textContent).not.toContain("Forêt comestible d'Erpent");
-    expect(screen.getByRole("link", { name: "Voir tout le fil" }).getAttribute("href")).toBe("/projets/7/activite/fil");
-    expect(within(screen.getByTestId("essentiel-heures")).queryByText("Haie vive")).toBeNull();
-  });
-
-  it("la période se choisit par l'URL", async () => {
-    const appels = stub(() => projet());
-    const router = renderPage("/projets/7/activite");
-    await screen.findByRole("heading", { level: 2, name: /Messages publiés/ });
-    fireEvent.click(within(screen.getByRole("navigation", { name: "Période" })).getByRole("link", { name: "14 jours" }));
-    await waitFor(() => expect(router.state.location.search).toBe("?period=14"));
-    await waitFor(() => expect(appels).toContain("/api/v1/my/projects/7/essentiel?period=14"));
-  });
-
-  it("le fil complet garde son adresse et ramène à l'essentiel", async () => {
-    stub(() => ({ project_activity: { projet: PROJET.projet, onglets: PROJET.onglets, jours: [], suite: null } }));
-    renderPage("/projets/7/activite/fil");
-    const retour = await screen.findByRole("link", { name: /L'essentiel/ });
-    expect(retour.getAttribute("href")).toBe("/projets/7/activite");
-  });
-
-  it("404 : introuvable, sans réessayer", async () => {
+  it("redirigent vers l'accueil du projet", async () => {
     stub(() => 404);
-    renderPage("/projets/7/activite");
-    expect(await screen.findByText(/introuvable, ou tu n'as pas accès à son activité/)).toBeTruthy();
-    expect(screen.queryByRole("button", { name: "Réessayer" })).toBeNull();
+    for (const entree of ["/projets/7/activite", "/projets/7/activite/fil"]) {
+      cleanup();
+      const router = renderPage(entree);
+      await waitFor(() => expect(router.state.location.pathname).toBe("/projets/7"));
+    }
   });
 });

@@ -1,18 +1,20 @@
-import { forwardRef, useEffect, useImperativeHandle, useLayoutEffect, useRef, useState, type ClipboardEvent, type KeyboardEvent } from "react";
+import { forwardRef, useEffect, useImperativeHandle, useLayoutEffect, useRef, useState, type ClipboardEvent, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import type { Mentionnable } from "../../api/messagerie";
 import { ApiError } from "../../api/client";
 import { assainir, corpsVide, plier } from "./riche";
 import { contenuDeLEditeur, depouiller, estBloc, habillerTout, nomDeLaPiece, nouvellePiece, SELECTEUR_PIECE } from "./piecesEditeur";
 
-// L'éditeur riche de la Messagerie, l'équivalent du composer Lexxy de la v1 :
-// la barre de mise en forme repliée derrière « A » (Gras, Italique, Barré,
-// Souligné | Titres | Lien | Citer, Code, Liste à puces, Liste numérotée, dans
-// l'ordre de `campfires/_format_bar`), Ctrl/Cmd + B, I, U (natifs), Ctrl/Cmd + K
-// pour un lien, et la liste « @ » des personnes à citer. Comme en v1, citer
-// insère du TEXTE (`@Prénom`), que le serveur résout et notifie à l'envoi.
+// The shared rich editor (Lexxy-equivalent): format bar, Ctrl/Cmd + B/I/U/K,
+// and « @ » mentions. Long-form surfaces use `EditeurDocument` (fixed toolbar
+// like meeting « Mes notes »). A conversation composer (`conversation`) is one
+// bordered card: format bar on top, writing area in the middle, action row at
+// the bottom. Other chat fields keep the « A » toggle, or `sansBarre`.
 
 const focus = "focus-visible:outline-2 focus-visible:outline-prune";
 const outil = `inline-flex h-11 min-w-11 items-center justify-center rounded-md px-2 text-[15px] text-encre hover:bg-survol-liste aria-pressed:bg-tuile-lavande ${focus}`;
+// Fixed document toolbar: denser so the full set stays on one row in a meeting column.
+const outilFixe = `inline-flex h-9 min-w-8 shrink-0 items-center justify-center rounded-md px-1.5 text-sm text-encre hover:bg-survol-liste aria-pressed:bg-tuile-lavande ${focus}`;
 const MAX_PROPOSITIONS = 8;
 // La case d'une tâche vit dans les 28 premiers pixels de sa ligne (comme en v1).
 const LARGEUR_CASE = 28;
@@ -31,8 +33,17 @@ export type EditeurHandle = {
   html: () => string;
   // Insérer du texte là où était le curseur (le sélecteur d'emoji).
   inserer: (texte: string) => void;
+  // Insert « @ » at the caret and open the mention list.
+  citer: () => void;
   // Un fichier est encore en cours d'envoi : l'enregistrer maintenant le perdrait.
   enCours: () => boolean;
+};
+
+// What the conversation composer's « Aa » toggle needs.
+export type FormeComposer = {
+  ouverte: boolean;
+  basculer: () => void;
+  idBarre: string;
 };
 
 type Props = {
@@ -72,6 +83,19 @@ type Props = {
   // Le texte d'une note : en plus, des cases à cocher, du surlignage et des
   // tableaux (barre d'outils, et ce que l'éditeur relit et renvoie).
   avance?: boolean;
+  // A document that fills its parent (the My Bar notes panel): the writing
+  // area takes the remaining height, and « A » plus the paperclip sit in a
+  // footer of the same card instead of beside a short composer.
+  plein?: boolean;
+  // Format bar always visible above the writing area, no « A » toggle (meeting
+  // notes): reads as a rich editor, not a one-line field.
+  barreFixe?: boolean;
+  // One bordered card for a conversation: toolbar on top (open at first),
+  // borderless writing area, and `pied` as the bottom action row.
+  conversation?: boolean;
+  pied?: (forme: FormeComposer | null) => ReactNode;
+  // Hide the « Code » block tool (meeting notes).
+  sansCode?: boolean;
 };
 
 type Commande = { cle: string; libelle: string; cmd: string; valeur?: string; etat?: string; icone: string };
@@ -94,6 +118,11 @@ const BLOCS: Commande[] = [
   { cle: "puces", libelle: "Liste à puces", cmd: "insertUnorderedList", etat: "insertUnorderedList", icone: "•" },
   { cle: "numeros", libelle: "Liste numérotée", cmd: "insertOrderedList", etat: "insertOrderedList", icone: "1." },
 ];
+// Conversation toolbar reads B I U S, like a writing bar, without changing the
+// v1 order used by notes and the « A » toggle.
+const GLYPHES_CONVERSATION: Record<string, string> = { gras: "B", italique: "I", souligne: "U", barre: "S" };
+const ORDRE_STYLES_CONVERSATION = ["gras", "italique", "souligne", "barre"];
+const ORDRE_BLOCS_CONVERSATION = ["puces", "numeros", "citer", "code"];
 
 const commander = (cmd: string, valeur?: string) => {
   // `execCommand` reste le seul outil d'édition commun à tous les navigateurs.
@@ -109,11 +138,13 @@ const normaliserLien = (url: string) => {
 };
 
 export const EditeurRiche = forwardRef<EditeurHandle, Props>(function EditeurRiche(
-  { id, label, placeholder, initial, describedBy, invalid, labelledBy, onChange, onEntree, onEchap, onFlecheHaut, mentionnables, chargerMentionnables, sansBarre, onFichiers, televerser, hauteur, minimal = false, avance = false },
+  { id, label, placeholder, initial, describedBy, invalid, labelledBy, onChange, onEntree, onEchap, onFlecheHaut, mentionnables, chargerMentionnables, sansBarre, onFichiers, televerser, hauteur, minimal = false, avance = false, plein = false, barreFixe = false, sansCode = false, conversation = false, pied },
   ref,
 ) {
   const zone = useRef<HTMLDivElement>(null);
   const selection = useRef<Range | null>(null);
+  // Latest mention scan, so `inserer` / `citer` can open the list after they run.
+  const analyserMention = useRef<() => void>(() => {});
   const [vide, setVide] = useState(() => corpsVide(initial));
   // Les envois en cours (leurs noms), ce qui a échoué, et ce que le lecteur d'écran doit dire.
   const [envois, setEnvois] = useState<{ cle: number; nom: string }[]>([]);
@@ -122,7 +153,20 @@ export const EditeurRiche = forwardRef<EditeurHandle, Props>(function EditeurRic
   const nEnvois = useRef(0);
   const compteur = useRef(0);
   const choixFichier = useRef<HTMLInputElement>(null);
-  const [barre, setBarre] = useState(false);
+  const [barre, setBarre] = useState(barreFixe || conversation);
+  const carte = plein || barreFixe;
+  const barreVisible = !sansBarre && (barreFixe || barre);
+  const barreEnHaut = barreFixe || !plein || conversation;
+  const outilBarre = barreFixe ? outilFixe : `${outil}${conversation ? " shrink-0" : ""}`;
+  const menuPanneau = barreEnHaut ? "absolute left-0 top-full z-30 mt-1" : "absolute bottom-full left-0 z-30 mb-1";
+  const blocs = sansCode ? BLOCS.filter((c) => c.cle !== "code") : BLOCS;
+  const stylesBase = minimal ? STYLES.filter((c) => c.cle === "gras" || c.cle === "italique") : STYLES;
+  const parCle = (source: Commande[], ordre: string[]) => ordre.flatMap((cle) => {
+    const c = source.find((x) => x.cle === cle);
+    return c ? [c] : [];
+  });
+  const stylesAffiches = conversation && !minimal ? parCle(stylesBase, ORDRE_STYLES_CONVERSATION) : stylesBase;
+  const blocsAffiches = conversation ? parCle(blocs, ORDRE_BLOCS_CONVERSATION) : blocs;
   const [titres, setTitres] = useState(false);
   const [lien, setLien] = useState<{ url: string; erreur: boolean } | null>(null);
   const [etats, setEtats] = useState<Record<string, boolean>>({});
@@ -213,16 +257,8 @@ export const EditeurRiche = forwardRef<EditeurHandle, Props>(function EditeurRic
     setDit(contenu || estBloc(piece) ? `Retiré : ${nom}.` : `Fichier retiré : ${nom}.`);
   };
 
-  useImperativeHandle(ref, () => ({
-    focus: () => zone.current?.focus(),
-    vider: () => {
-      if (zone.current) zone.current.innerHTML = "";
-      setVide(true);
-      setRequete(null);
-    },
-    html: lireHtml,
-    enCours: () => nEnvois.current > 0,
-    inserer: (texte: string) => {
+  useImperativeHandle(ref, () => {
+    const poser = (texte: string) => {
       const z = zone.current;
       if (!z) return;
       z.focus();
@@ -231,16 +267,48 @@ export const EditeurRiche = forwardRef<EditeurHandle, Props>(function EditeurRic
         sel.removeAllRanges();
         sel.addRange(selection.current);
       }
-      if (typeof document.execCommand === "function" && document.execCommand("insertText", false, texte)) {
-        signaler();
-        return;
+      const avant = z.textContent ?? "";
+      let pose = false;
+      if (typeof document.execCommand === "function") {
+        try {
+          pose = document.execCommand("insertText", false, texte) && (z.textContent ?? "") !== avant;
+        } catch {
+          pose = false;
+        }
       }
-      // Sans `execCommand` (tests) : au bout du texte.
-      const fin = z.lastElementChild ?? z;
-      fin.append(document.createTextNode(texte));
+      if (!pose) {
+        const fin = z.lastElementChild ?? z;
+        const noeud = document.createTextNode(texte);
+        fin.append(noeud);
+        if (sel) {
+          const r = document.createRange();
+          r.setStart(noeud, noeud.length);
+          r.collapse(true);
+          sel.removeAllRanges();
+          sel.addRange(r);
+          selection.current = r.cloneRange();
+        }
+      }
       signaler();
-    },
-  }));
+      analyserMention.current();
+    };
+    return {
+      focus: () => zone.current?.focus(),
+      vider: () => {
+        if (zone.current) zone.current.innerHTML = "";
+        setVide(true);
+        setRequete(null);
+      },
+      html: lireHtml,
+      enCours: () => nEnvois.current > 0,
+      inserer: poser,
+      citer: () => {
+        const z = zone.current;
+        const brut = (z?.textContent ?? "").replace(/\u00a0/g, " ");
+        poser(brut.length > 0 && !/[\s(]$/.test(brut) ? " @" : "@");
+      },
+    };
+  });
 
   // La sélection dans l'éditeur, gardée pour qu'un outil de la barre (ou le
   // champ du lien) agisse là où l'on était.
@@ -406,6 +474,7 @@ export const EditeurRiche = forwardRef<EditeurHandle, Props>(function EditeurRic
     }
     setRequete(m ? m[1]! : null);
   };
+  analyserMention.current = analyser;
 
   const propositions =
     requete === null
@@ -575,6 +644,10 @@ export const EditeurRiche = forwardRef<EditeurHandle, Props>(function EditeurRic
   // ── Le lien ─────────────────────────────────────────────────────────────
   const champLien = useRef<HTMLInputElement>(null);
   const boutonLien = useRef<HTMLButtonElement>(null);
+  const ancreTitres = useRef<HTMLButtonElement>(null);
+  const barreDefil = useRef<HTMLDivElement>(null);
+  const [ancres, setAncres] = useState<{ titres: CSSProperties; lien: CSSProperties } | null>(null);
+  const [suiteBarre, setSuiteBarre] = useState(false);
   const ouvrirLien = () => {
     const sel = document.getSelection();
     if (sel && sel.rangeCount > 0 && zone.current?.contains(sel.anchorNode)) selection.current = sel.getRangeAt(0).cloneRange();
@@ -582,8 +655,44 @@ export const EditeurRiche = forwardRef<EditeurHandle, Props>(function EditeurRic
     setLien({ url: "", erreur: false });
   };
   useEffect(() => {
-    if (lien && document.activeElement !== champLien.current) champLien.current?.focus();
+    if (lien && document.activeElement !== champLien.current) champLien.current?.focus({ preventScroll: true });
   }, [lien !== null]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Conversation toolbar scrolls sideways. Menus are portaled so they are not clipped.
+  useLayoutEffect(() => {
+    if (!conversation || (!titres && !lien)) return;
+    const boite = (el: HTMLElement | null, largeur: number, hauteur: number): CSSProperties => {
+      const b = el?.getBoundingClientRect();
+      if (!b) return { position: "fixed", visibility: "hidden" };
+      const left = Math.min(Math.max(8, b.left), window.innerWidth - largeur - 8);
+      const dessous = window.innerHeight - b.bottom;
+      const top = dessous >= hauteur + 8 || dessous >= b.top ? b.bottom + 4 : Math.max(8, b.top - hauteur - 4);
+      return { position: "fixed", top, left, width: largeur, zIndex: 50 };
+    };
+    const caler = () => setAncres({ titres: boite(ancreTitres.current, 224, 248), lien: boite(boutonLien.current, 288, 220) });
+    caler();
+    window.addEventListener("resize", caler);
+    window.addEventListener("scroll", caler, true);
+    return () => {
+      window.removeEventListener("resize", caler);
+      window.removeEventListener("scroll", caler, true);
+    };
+  }, [conversation, titres, lien]);
+  // Fade the format bar only while more tools sit off to the right.
+  useLayoutEffect(() => {
+    const el = barreDefil.current;
+    if (!conversation || !el) return;
+    const mesurer = () => setSuiteBarre(el.scrollLeft + el.clientWidth < el.scrollWidth - 2);
+    mesurer();
+    const ro = typeof ResizeObserver === "function" ? new ResizeObserver(mesurer) : null;
+    ro?.observe(el);
+    el.addEventListener("scroll", mesurer, { passive: true });
+    window.addEventListener("resize", mesurer);
+    return () => {
+      ro?.disconnect();
+      el.removeEventListener("scroll", mesurer);
+      window.removeEventListener("resize", mesurer);
+    };
+  }, [conversation, barre, sansBarre]);
   const fermerLien = () => {
     setLien(null);
     restaurer();
@@ -627,9 +736,9 @@ export const EditeurRiche = forwardRef<EditeurHandle, Props>(function EditeurRic
       aria-pressed={c.etat ? Boolean(etats[c.cle]) : undefined}
       onMouseDown={garderSelection}
       onClick={() => appliquer(c)}
-      className={`${outil} ${c.cle === "gras" ? "font-bold" : c.cle === "italique" ? "italic" : c.cle === "barre" ? "line-through" : c.cle === "souligne" ? "underline" : ""}`}
+      className={`${outilBarre} ${c.cle === "gras" ? "font-bold" : c.cle === "italique" ? "italic" : c.cle === "barre" ? "line-through" : c.cle === "souligne" ? "underline" : ""}`}
     >
-      <span aria-hidden="true">{c.icone}</span>
+      <span aria-hidden="true">{conversation ? (GLYPHES_CONVERSATION[c.cle] ?? c.icone) : c.icone}</span>
     </button>
   );
 
@@ -645,39 +754,100 @@ export const EditeurRiche = forwardRef<EditeurHandle, Props>(function EditeurRic
       aria-disabled={inactif || undefined}
       onMouseDown={garderSelection}
       onClick={inactif ? undefined : action}
-      className={inactif ? `${outil} opacity-40` : outil}
+      className={inactif ? `${outilBarre} opacity-40` : outilBarre}
     >
       <span aria-hidden="true">{icone}</span>
     </button>
   );
 
-  return (
-    <div className="flex min-w-0 flex-1 flex-col gap-1">
-      {barre && (
+  const joindreUi = televerser && (
+    <>
+      <button
+        type="button"
+        data-outil={barreFixe ? true : undefined}
+        tabIndex={barreFixe ? -1 : undefined}
+        aria-label="Joindre un fichier"
+        title="Joindre un fichier"
+        onMouseDown={garderSelection}
+        onClick={() => choixFichier.current?.click()}
+        className={`${outilBarre} flex-none`}
+      >
+        <span aria-hidden="true">📎</span>
+      </button>
+      <input
+        ref={choixFichier}
+        type="file"
+        multiple
+        hidden
+        tabIndex={-1}
+        data-testid="joindre-fichier"
+        onChange={(e) => {
+          const fichiers = [...(e.target.files ?? [])];
+          e.target.value = "";
+          if (fichiers.length > 0) void joindre(fichiers);
+        }}
+      />
+    </>
+  );
+
+  const boutons = (
+    <>
+      {!sansBarre && !barreFixe && !conversation && (
+        <button
+          type="button"
+          aria-label="Mise en forme"
+          title="Mise en forme"
+          aria-expanded={barre}
+          aria-controls={barre ? `${id}-barre` : undefined}
+          onMouseDown={garderSelection}
+          onClick={() => setBarre((b) => !b)}
+          className={`${outil} flex-none font-bold`}
+        >
+          <span aria-hidden="true">A</span>
+        </button>
+      )}
+      {!barreFixe && !conversation && joindreUi}
+    </>
+  );
+
+  const zoneClasse = `block w-full overflow-y-auto px-3 py-2 text-[15px] text-encre [overflow-wrap:anywhere] [&_blockquote]:border-l-4 [&_blockquote]:border-encre/15 [&_blockquote]:pl-3 [&_h2]:text-lg [&_h2]:font-bold [&_h3]:font-bold [&_h4]:font-bold [&_a]:text-prune [&_a]:underline [&_ol]:list-decimal [&_ol]:pl-6 [&_pre]:whitespace-pre-wrap [&_pre]:rounded [&_pre]:bg-fond-vide [&_pre]:p-2 [&_ul]:list-disc [&_ul]:pl-6 ${avance ? NOTE : ""} ${focus}`;
+
+  const flotter = (noeud: ReactNode) => (conversation ? createPortal(noeud, document.body) : noeud);
+
+  const barreOutils = barreVisible && (
+        <div className={conversation ? "relative" : "contents"}>
         <div
+          ref={barreDefil}
           role="toolbar"
           aria-label="Mise en forme"
           aria-controls={id}
           id={`${id}-barre`}
           onKeyDown={surToucheBarre}
-          className="relative flex flex-wrap items-center gap-0.5 border-b border-encre/10 pb-1"
+          className={`relative flex items-center gap-0.5 ${barreFixe || conversation ? "flex-nowrap overflow-x-auto overscroll-x-contain [scrollbar-width:thin]" : "flex-wrap"} ${barreEnHaut ? "shrink-0 border-b border-encre/10 px-1 py-0.5" : "order-2 shrink-0 border-t border-encre/10 px-1 py-0.5"}`}
         >
-          {(minimal ? STYLES.filter((c) => c.cle === "gras" || c.cle === "italique") : STYLES).map((c, i) => bouton(c, i === 0))}
+          {stylesAffiches.map((c, i) => bouton(c, i === 0))}
+          {conversation && !minimal && <span aria-hidden="true" className="mx-1 h-5 w-px shrink-0 self-center bg-encre/15" />}
           {!minimal && (<>
-          <span>
+          <span className="shrink-0">
             <button
+              ref={ancreTitres}
               type="button"
               data-outil
               tabIndex={-1}
+              aria-label="Titres"
+              title="Titres"
               aria-haspopup="menu"
               aria-expanded={titres}
               onMouseDown={garderSelection}
               onClick={() => setTitres((t) => !t)}
-              className={outil}
+              className={`${outilBarre} gap-0.5`}
             >
-              Titres <span aria-hidden="true">▾</span>
+              <span aria-hidden="true" className="text-[1.15em] leading-none">¶</span>
+              <svg viewBox="0 0 24 24" className="h-3 w-3 shrink-0" fill="none" stroke="currentColor" strokeWidth={2.5} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="m6 9 6 6 6-6" />
+              </svg>
             </button>
-            {titres && (
+            {titres && flotter(
               <span
                 role="menu"
                 data-panneau
@@ -689,16 +859,17 @@ export const EditeurRiche = forwardRef<EditeurHandle, Props>(function EditeurRic
                     e.preventDefault();
                     e.stopPropagation();
                     setTitres(false);
-                    (e.currentTarget.previousElementSibling as HTMLElement | null)?.focus();
+                    (conversation ? ancreTitres.current : (e.currentTarget.previousElementSibling as HTMLElement | null))?.focus();
                   } else if (e.key === "ArrowDown" || e.key === "ArrowUp") {
                     e.preventDefault();
                     items[(i + (e.key === "ArrowDown" ? 1 : -1) + items.length) % items.length]?.focus();
                   }
                 }}
                 ref={(el) => {
-                  if (el && !el.contains(document.activeElement)) el.querySelector<HTMLElement>("[role=menuitem]")?.focus();
+                  if (el && !el.contains(document.activeElement)) el.querySelector<HTMLElement>("[role=menuitem]")?.focus({ preventScroll: true });
                 }}
-                className="absolute bottom-full left-0 z-30 mb-1 flex w-full max-w-56 flex-col rounded-xl border border-encre/10 bg-white py-1 shadow-lg"
+                style={conversation ? (ancres?.titres ?? { position: "fixed", visibility: "hidden" }) : undefined}
+                className={`${conversation ? "flex max-w-56" : `${menuPanneau} flex w-full max-w-56`} flex-col rounded-xl border border-encre/10 bg-white py-1 shadow-lg`}
               >
                 {TITRES.map((c) => (
                   <button
@@ -718,7 +889,8 @@ export const EditeurRiche = forwardRef<EditeurHandle, Props>(function EditeurRic
               </span>
             )}
           </span>
-          <span>
+          {conversation && !minimal && <span aria-hidden="true" className="mx-1 h-5 w-px shrink-0 self-center bg-encre/15" />}
+          <span className="shrink-0">
             <button
               ref={boutonLien}
               type="button"
@@ -730,11 +902,18 @@ export const EditeurRiche = forwardRef<EditeurHandle, Props>(function EditeurRic
               aria-expanded={lien !== null}
               onMouseDown={garderSelection}
               onClick={() => (lien ? fermerLien() : ouvrirLien())}
-              className={outil}
+              className={outilBarre}
             >
-              <span aria-hidden="true">🔗</span>
+              {conversation ? (
+                <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
+                  <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
+                </svg>
+              ) : (
+                <span aria-hidden="true">🔗</span>
+              )}
             </button>
-            {lien && (
+            {lien && flotter(
               <span
                 role="dialog"
                 data-panneau
@@ -746,7 +925,8 @@ export const EditeurRiche = forwardRef<EditeurHandle, Props>(function EditeurRic
                     fermerLien();
                   }
                 }}
-                className="absolute bottom-full left-0 z-30 mb-1 flex w-full max-w-72 flex-col gap-2 rounded-xl border border-encre/10 bg-white p-3 shadow-lg"
+                style={conversation ? (ancres?.lien ?? { position: "fixed", visibility: "hidden" }) : undefined}
+                className={`${conversation ? "flex w-72 max-w-[calc(100vw-1rem)]" : `${menuPanneau} flex w-full max-w-72`} flex-col gap-2 rounded-xl border border-encre/10 bg-white p-3 shadow-lg`}
               >
                 <label className="flex flex-col gap-1 text-sm font-bold text-encre">
                   Adresse du lien
@@ -771,17 +951,18 @@ export const EditeurRiche = forwardRef<EditeurHandle, Props>(function EditeurRic
                   </span>
                 )}
                 <span className="flex justify-end gap-2">
-                  <button type="button" onClick={delier} className={`${outil} underline`}>
+                  <button type="button" onClick={delier} className={`${outilBarre} underline`}>
                     Délier
                   </button>
-                  <button type="button" onClick={lier} className={`${outil} bg-encre px-4 font-bold text-white hover:bg-encre-douce`}>
+                  <button type="button" onClick={lier} className={`${outilBarre} bg-encre px-4 font-bold text-white hover:bg-encre-douce`}>
                     Lier
                   </button>
                 </span>
               </span>
             )}
           </span>
-          {BLOCS.map((c) => bouton(c))}
+          {conversation && !minimal && <span aria-hidden="true" className="mx-1 h-5 w-px shrink-0 self-center bg-encre/15" />}
+          {blocsAffiches.map((c) => bouton(c))}
           {avance && (
             <>
               {outilNote("taches", "Liste de tâches", "☑", listeDeTaches)}
@@ -794,51 +975,27 @@ export const EditeurRiche = forwardRef<EditeurHandle, Props>(function EditeurRic
             </>
           )}
           </>)}
+          {barreFixe && joindreUi}
         </div>
-      )}
-      <div className="flex items-end gap-1">
-        {!sansBarre && (
-        <button
-          type="button"
-          aria-label="Mise en forme"
-          title="Mise en forme"
-          aria-expanded={barre}
-          aria-controls={barre ? `${id}-barre` : undefined}
-          onMouseDown={garderSelection}
-          onClick={() => setBarre((b) => !b)}
-          className={`${outil} flex-none font-bold`}
-        >
-          <span aria-hidden="true">A</span>
-        </button>
-        )}
-        {televerser && (
-          <>
-            <button
-              type="button"
-              aria-label="Joindre un fichier"
-              title="Joindre un fichier"
-              onMouseDown={garderSelection}
-              onClick={() => choixFichier.current?.click()}
-              className={`${outil} flex-none`}
-            >
-              <span aria-hidden="true">📎</span>
-            </button>
-            <input
-              ref={choixFichier}
-              type="file"
-              multiple
-              hidden
-              tabIndex={-1}
-              data-testid="joindre-fichier"
-              onChange={(e) => {
-                const fichiers = [...(e.target.files ?? [])];
-                e.target.value = "";
-                if (fichiers.length > 0) void joindre(fichiers);
-              }}
-            />
-          </>
-        )}
-        <div className="relative min-w-0 flex-1">
+        {conversation && suiteBarre && <span aria-hidden="true" className="pointer-events-none absolute inset-y-0 right-0 z-10 w-8 bg-gradient-to-l from-white to-transparent" />}
+        </div>
+  );
+
+  return (
+    <div
+      data-composer={conversation ? "conversation" : undefined}
+      className={
+        conversation
+          ? "flex w-full min-w-0 flex-col rounded-xl border border-filet-champ bg-white focus-within:border-prune focus-within:ring-2 focus-within:ring-prune/25"
+          : carte
+            ? "flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-lg border border-filet-champ bg-white"
+            : "flex min-w-0 flex-1 flex-col gap-1"
+      }
+    >
+      {barreEnHaut && barreOutils}
+      <div className={plein && !barreFixe ? "order-1 flex min-h-0 flex-1 flex-col" : "flex min-h-0 flex-1 items-stretch gap-1"}>
+        {!carte && boutons}
+        <div className={carte ? "relative min-h-0 min-w-0 flex-1" : "relative min-w-0 flex-1"}>
           {vide && placeholder && (
             <span aria-hidden="true" className="pointer-events-none absolute left-3 top-2 text-[15px] text-texte-discret">
               {placeholder}
@@ -891,7 +1048,7 @@ export const EditeurRiche = forwardRef<EditeurHandle, Props>(function EditeurRic
               fermetureListe.current = window.setTimeout(() => setRequete(null), 150);
             }}
             onPaste={coller}
-            className={`block ${hauteur ?? "max-h-48 min-h-11"} w-full overflow-y-auto rounded-lg border border-filet-champ bg-white px-3 py-2 text-[15px] text-encre [overflow-wrap:anywhere] [&_blockquote]:border-l-4 [&_blockquote]:border-encre/15 [&_blockquote]:pl-3 [&_h2]:text-lg [&_h2]:font-bold [&_h3]:font-bold [&_h4]:font-bold [&_a]:text-prune [&_a]:underline [&_ol]:list-decimal [&_ol]:pl-6 [&_pre]:whitespace-pre-wrap [&_pre]:rounded [&_pre]:bg-fond-vide [&_pre]:p-2 [&_ul]:list-disc [&_ul]:pl-6 ${avance ? NOTE : ""} ${focus}`}
+            className={`${zoneClasse} ${conversation ? "max-h-48 min-h-20 bg-transparent" : carte ? (barreFixe ? `h-full min-h-0 ${hauteur ?? (plein ? "" : "min-h-32")}` : "h-full min-h-0") : `${hauteur ?? "max-h-48 min-h-11"} rounded-lg border border-filet-champ bg-white`}`}
           />
           {ouverte && (
             <ul
@@ -926,6 +1083,17 @@ export const EditeurRiche = forwardRef<EditeurHandle, Props>(function EditeurRic
           </p>
         </div>
       </div>
+      {conversation && (
+        <div className="flex w-full items-center gap-0.5 border-t border-encre/10 px-1 py-0.5">
+          {pied?.(sansBarre ? null : { ouverte: barre, basculer: () => setBarre((b) => !b), idBarre: `${id}-barre` })}
+        </div>
+      )}
+      {!barreEnHaut && barreOutils}
+      {plein && !barreFixe && (
+        <div className="order-3 flex shrink-0 items-center gap-0.5 border-t border-encre/10 px-1">
+          {boutons}
+        </div>
+      )}
       {envois.map((e) => (
         <p key={e.cle} className="m-0 text-sm text-encre-douce">
           Envoi de « {e.nom} »…
@@ -947,5 +1115,14 @@ function safeState(cmd: string) {
     return false;
   }
 }
+
+// Long-form notes and descriptions: same chrome as meeting « Mes notes »
+// (fixed toolbar, checklists/tables, no Code block). Conversation composers
+// use `conversation`; other chat fields keep the « A » toggle or `sansBarre`.
+type PropsDocument = Omit<Props, "avance" | "barreFixe" | "sansCode" | "minimal" | "sansBarre">;
+
+export const EditeurDocument = forwardRef<EditeurHandle, PropsDocument>(function EditeurDocument(props, ref) {
+  return <EditeurRiche ref={ref} {...props} avance barreFixe sansCode />;
+});
 
 const tactile = () => typeof window.matchMedia === "function" && window.matchMedia("(pointer: coarse)").matches;

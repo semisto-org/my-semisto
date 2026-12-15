@@ -2,6 +2,7 @@ import { useEffect, useRef } from "react";
 import { Link } from "react-router";
 import { ApiError } from "../../api/client";
 import { useMarketplaceOrders, type OrderRow, type OrderStatus } from "../../api/myMarketplaceOrders";
+import { Breadcrumb } from "../../ui/Navigation";
 
 // « Mes échanges » in v2, after the v1 list (`marketplace_orders/index.html.erb`):
 // what I am asked for, what I asked for. Each row: the listing (with its
@@ -11,7 +12,6 @@ import { useMarketplaceOrders, type OrderRow, type OrderStatus } from "../../api
 const button =
   "inline-flex min-h-11 items-center justify-center rounded-full px-4 text-sm font-bold no-underline focus-visible:outline-2 focus-visible:outline-prune";
 const card = "rounded-2xl border border-encre/10 bg-white p-5 shadow-sm";
-const link = "inline-flex min-h-11 items-center font-bold text-prune underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-prune";
 
 const tones: Partial<Record<OrderStatus, string>> = {
   requested: "bg-tuile-ble text-ton-attention",
@@ -41,11 +41,7 @@ export function MarketplaceOrders() {
   const notMember = query.error instanceof ApiError && query.error.code === "not_a_member";
   return (
     <div className="flex max-w-4xl flex-col gap-5 pb-10">
-      <p className="m-0">
-        <Link to="/marketplace" className={link}>
-          ‹ Toute la marketplace
-        </Link>
-      </p>
+      <Breadcrumb items={[{ libelle: "Marketplace", to: "/marketplace" }, { libelle: "Mes échanges" }]} />
       <div>
         <h1 ref={title} tabIndex={-1} className="m-0 text-[clamp(1.8rem,5vw,2.4rem)] font-black leading-tight text-prune focus:outline-none">
           Mes échanges

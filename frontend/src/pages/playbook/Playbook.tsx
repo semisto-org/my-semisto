@@ -22,7 +22,7 @@ import { Avatar } from "../../ui/Avatar";
 import { Echec, echecInitial } from "../../ui/Echec";
 import { useAnnonceDArrivee, useFocusALArrivee } from "../projet/annonceDArrivee";
 import { bouton, boutonSecondaire, focus } from "../projet/ecriture";
-import { Abonnes, Boosts, Commentaires, corpsRiche, type Cible } from "../projet/FilDuRecording";
+import { Abonnes, Commentaires, corpsRiche, type Cible } from "../projet/FilDuRecording";
 
 // Le Playbook de Semisto, d'après la v1 (playbook/index, playbook_chapters/show,
 // playbook_pages/show et historique) : le sommaire des chapitres et des pages à
@@ -524,8 +524,6 @@ export function PlaybookPage() {
         )}
 
         {d.page_cle && <PageCle page={d} annoncer={annoncer} />}
-
-        <Boosts boosts={d.fil.boosts} />
         <Abonnes cible={cible} annoncer={annoncer} />
       </article>
 

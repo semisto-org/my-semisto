@@ -67,6 +67,8 @@ class ApiMyEventsTest < ActionDispatch::IntegrationTest
     assert_equal "Ne pas répéter", c["recurrences"].first["label"]
     assert_equal false, c["no_project"]
     assert_equal @hub.id, c["hub"]["id"]
+    assert_equal [ @moi.id ], c["organizer_ids"], "à l'ouverture, je m'organise"
+    assert_equal [ @moi.id ], c["participant_ids"], "à l'ouverture, je participe"
   end
 
   test "new avec next_from : prérempli du type et des personnes de l'édition terminée, date laissée vide" do
@@ -123,6 +125,84 @@ class ApiMyEventsTest < ActionDispatch::IntegrationTest
     assert_equal @projet.id.to_s, e["projects"].first["value"]
     assert e["can_write"]
     assert e["meeting_mode"]
+    assert_equal false, e["public_registrations"]
+    assert_equal "", e["location"]
+    assert_nil e["video_url"]
+  end
+
+  test "edit : public_registrations suit EventRegistrationForm#enabled" do
+    rec = Recording.compose!(bucket: @projet, creator: @moi, parent: @calendrier, title: "Chantier",
+                             recordable: ScheduleEntry.new(starts_at: Time.zone.local(2026, 11, 20, 9)))
+    get "/api/v1/my/events/#{rec.id}/edit"
+    assert_equal false, response.parsed_body.dig("event", "public_registrations")
+
+    rec.recordable.create_registration_form!(enabled: true)
+    get "/api/v1/my/events/#{rec.id}/edit"
+    assert_equal true, response.parsed_body.dig("event", "public_registrations")
+
+    rec.recordable.registration_form.update!(enabled: false)
+    get "/api/v1/my/events/#{rec.id}/edit"
+    assert_equal false, response.parsed_body.dig("event", "public_registrations")
+  end
+
+  test "créer / éditer : public_registrations ouvre ou ferme le formulaire d'inscription" do
+    ecrire(:post, "/calendar/events", {
+      target_project_id: @projet.id.to_s, organizers_in_participants: "1",
+      schedule_entry: { title: "Journée bénévoles", starts_at: "2026-12-01T09:00", ends_at: "2026-12-01T17:00",
+                        all_day: false, meeting_mode: false, participant_ids: [ @moi.id ],
+                        organizer_ids: [ @moi.id ], public_registrations: true }
+    })
+    assert_response :created
+    entry = ScheduleEntry.order(:id).last
+    assert entry.registration_form&.enabled?, "cocher crée et ouvre le formulaire"
+
+    ecrire(:patch, "/recordings/#{entry.recording.id}/schedule_entry", {
+      recurring_scope: "this",
+      schedule_entry: { title: "Journée bénévoles", starts_at: "2026-12-01T09:00", ends_at: "2026-12-01T17:00",
+                        all_day: false, public_registrations: false }
+    })
+    assert_response :success
+    assert_not entry.reload.registration_form.enabled?, "décocher ferme sans détruire"
+    assert entry.registration_form.present?
+
+    ecrire(:patch, "/recordings/#{entry.recording.id}/schedule_entry", {
+      recurring_scope: "this",
+      schedule_entry: { title: "Journée bénévoles", starts_at: "2026-12-01T09:00", ends_at: "2026-12-01T17:00",
+                        all_day: false, public_registrations: true }
+    })
+    assert_response :success
+    assert entry.reload.registration_form.enabled?
+  end
+
+  # The composer shows the place alone; the Meet URL rides in `video_url` so a
+  # place-only edit can put it back without wiping « Rejoindre ».
+  test "edit : le lieu sans le lien visio, et le lien à part" do
+    meet = "https://meet.google.com/abc-defg-hij"
+    rec = Recording.compose!(bucket: @projet, creator: @moi, parent: @calendrier, title: "Visite",
+                             recordable: ScheduleEntry.new(
+                               starts_at: Time.zone.local(2026, 11, 3, 9),
+                               location: "Salle du bas · #{meet}"
+                             ))
+
+    get "/api/v1/my/events/#{rec.id}/edit"
+    assert_response :success
+    e = response.parsed_body["event"]
+    assert_equal "Salle du bas", e["location"]
+    assert_equal meet, e["video_url"]
+  end
+
+  # Pole exposes `label`, not `name` — calling `name` 500'd the edit composer
+  # (« Impossible de charger la page ») whenever a target project had a pole.
+  test "edit : un projet à pôle rend le label du pôle, sans planter" do
+    pole = @hub.poles.create!(label: "Jardin des exemples", enabled: true)
+    @projet.update!(pole: pole)
+    rec = Recording.compose!(bucket: @projet, creator: @moi, parent: @calendrier, title: "Taille",
+                             recordable: ScheduleEntry.new(starts_at: Time.zone.local(2026, 11, 3, 9)))
+
+    get "/api/v1/my/events/#{rec.id}/edit"
+    assert_response :success
+    cible = response.parsed_body.dig("event", "projects").find { |p| p["value"] == @projet.id.to_s }
+    assert_equal "Jardin des exemples", cible["pole"]
   end
 
   test "edit : un événement d'un autre de mes hubs se lit avec son hub" do

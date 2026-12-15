@@ -550,6 +550,7 @@ module Api
         recording = find_recording
         cible = subscription_target(recording)
         return render_error("not_subscribable", :forbidden) unless cible
+        return render_error("always_notified", :forbidden) if recording.always_notified?(cible)
 
         recording.subscriptions.where(user: cible).destroy_all
         head :no_content

@@ -2,6 +2,7 @@ import { useRef, useState, type ReactNode, type RefObject } from "react";
 import { Link } from "react-router";
 import { ApiError } from "../../api/client";
 import { seDeconnecter } from "../../api/memberProfile";
+import { Breadcrumb } from "../../ui/Navigation";
 import oxalis from "../../../../app/assets/images/my_semisto/oxalis.webp";
 import "../../styles/profil-membre.css";
 
@@ -21,8 +22,16 @@ export function EnteteProfil({ h1, courant, carte }: { h1: RefObject<HTMLHeading
     `inline-flex min-h-11 items-center border-b-[3px] px-1 text-[15px] font-semibold no-underline ${focus} ${
       actif ? "border-[var(--mh-prune)] text-[var(--mh-prune-ink)]" : "border-transparent text-texte-discret hover:text-[var(--mh-prune-ink)]"
     }`;
+  const courantLibelle = courant === "membership" ? "Mon adhésion" : courant === "card" ? "Ma carte" : "Mon profil";
   return (
     <>
+      <Breadcrumb
+        items={
+          courant === "profile"
+            ? [{ libelle: "Accueil", to: "/" }, { libelle: "Mon profil" }]
+            : [{ libelle: "Accueil", to: "/" }, { libelle: "Mon profil", to: "/member/profile" }, { libelle: courantLibelle }]
+        }
+      />
       <section className="mp-hero" data-testid="profile-entete">
         <div className="mp-hero__text">
           <p className="mh-eyebrow">Mon espace</p>

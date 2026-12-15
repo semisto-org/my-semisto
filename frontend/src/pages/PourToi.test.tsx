@@ -2,8 +2,9 @@ import { QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { makeQueryClient, routes } from "../app/App";
+import { makeQueryClient } from "../app/App";
 import type { LigneNotif, PourToi } from "../api/myNotifications";
+import { ContenuPourToi } from "./PourToi";
 
 const ME = {
   me: {
@@ -54,8 +55,8 @@ function stub(initial: PourToi | null = DONNEES, lectureEchoue = false) {
   return appels;
 }
 
-function renderPage() {
-  const router = createMemoryRouter(routes, { initialEntries: ["/notifications"] });
+function renderContenu() {
+  const router = createMemoryRouter([{ path: "/", element: <ContenuPourToi /> }], { initialEntries: ["/"] });
   render(
     <QueryClientProvider client={makeQueryClient()}>
       <RouterProvider router={router} />
@@ -63,7 +64,7 @@ function renderPage() {
   );
 }
 
-describe("Pour toi", () => {
+describe("Pour toi (contenu du panneau)", () => {
   afterEach(() => {
     cleanup();
     vi.unstubAllGlobals();
@@ -71,7 +72,7 @@ describe("Pour toi", () => {
 
   it("deux blocs : à toi de jouer (avec Fait), du nouveau (sans)", async () => {
     stub();
-    renderPage();
+    renderContenu();
     const aToi = await screen.findByRole("region", { name: "À toi de jouer" });
     const lien = within(aToi).getByRole("link", { name: /Julie t'a mentionné dans «\sTailler les pommiers\s»/ });
     expect(lien).toHaveAttribute("href", "/ouvrir/recording/101");
@@ -85,7 +86,7 @@ describe("Pour toi", () => {
 
   it("Fait marque toute la ligne et passe le focus au suivant", async () => {
     const appels = stub();
-    renderPage();
+    renderContenu();
     fireEvent.click(await screen.findByRole("button", { name: "Fait : Tailler les pommiers" }));
     await waitFor(() => expect(appels.some((a) => JSON.stringify(a.body) === JSON.stringify({ ids: [1] }))).toBe(true));
     await waitFor(() => expect(screen.queryByRole("link", { name: /Tailler les pommiers/ })).not.toBeInTheDocument());
@@ -95,7 +96,7 @@ describe("Pour toi", () => {
 
   it("si Fait échoue, la ligne reste et le focus aussi", async () => {
     stub(DONNEES, true);
-    renderPage();
+    renderContenu();
     const bouton = await screen.findByRole("button", { name: "Fait : Tailler les pommiers" });
     bouton.focus();
     fireEvent.click(bouton);
@@ -105,13 +106,13 @@ describe("Pour toi", () => {
 
   it("le complément suit le titre", async () => {
     stub({ ...DONNEES, du_nouveau: [ligne(9, "Le calendrier saute", { kind: "builder_status", phrase: "a passé", complement: "à « Planifié »" })] });
-    renderPage();
+    renderContenu();
     expect(await screen.findByRole("link", { name: /a passé «\sLe calendrier saute\s» à « Planifié »/ })).toBeInTheDocument();
   });
 
   it("ouvrir une ligne de nouveau la marque lue, même en quittant la page", async () => {
     const appels = stub();
-    renderPage();
+    renderContenu();
     const lien = await screen.findByRole("link", { name: /«\sSemer\s»/ });
     lien.addEventListener("click", (e) => e.preventDefault());
     fireEvent.click(lien);
@@ -120,7 +121,7 @@ describe("Pour toi", () => {
 
   it("Tout vu vide du nouveau, sans toucher à ce qui attend", async () => {
     const appels = stub();
-    renderPage();
+    renderContenu();
     fireEvent.click(await screen.findByRole("button", { name: "Tout vu" }));
     await waitFor(() => expect(screen.getByText("Rien de neuf cette semaine.")).toBeInTheDocument());
     expect(appels.at(-1)?.body).toEqual({});
@@ -129,7 +130,7 @@ describe("Pour toi", () => {
 
   it("rien qui attend, rien de neuf", async () => {
     stub({ hubs: [{ id: 1, name: "Semisto Wallonie" }], a_toi: [], du_nouveau: [] });
-    renderPage();
+    renderContenu();
     expect(await screen.findByText("Rien ne t'attend.")).toBeInTheDocument();
     expect(screen.getByText("Rien de neuf cette semaine.")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Tout vu" })).not.toBeInTheDocument();
@@ -137,7 +138,7 @@ describe("Pour toi", () => {
 
   it("dit quand rien ne charge", async () => {
     stub(null);
-    renderPage();
+    renderContenu();
     expect(await screen.findByText("Impossible de charger tes notifications.", {}, { timeout: 5000 })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Réessayer" })).toBeInTheDocument();
   });

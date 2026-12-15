@@ -8,7 +8,7 @@ import { type EditeurHandle } from "../../messagerie/EditeurRiche";
 import { Corps } from "../../projet/ecriture";
 import { OutilTaches } from "../../projet/Taches";
 import { ListeCherchable } from "../../../ui/ListeCherchable";
-import { bouton, carte, ChromeLentille, focus, Lien, Maillon } from "./Chrome";
+import { bouton, carte, ChromeLentille, focus, Lien } from "./Chrome";
 
 // Academy › Tâches, d'après l'écran v1 `/academio/tasks` : les tâches du projet
 // du pôle Academy et de toutes les sessions, projet par projet. Filtres
@@ -48,7 +48,7 @@ export function TachesAcademy() {
   return (
     <ChromeLentille<Donnees>
       onglet="tasks"
-      rubrique={<Maillon courant>Tâches</Maillon>}
+      fil={[{ libelle: "Tâches" }]}
       requete={(actif) => useTachesAcademy(miennes, sessionId, actif)}
       charger="Chargement des tâches…"
       echec="Impossible de charger les tâches."
@@ -129,6 +129,8 @@ export function TachesAcademy() {
   );
 }
 
+const LIBELLES_GROUPE = { a_venir: "À venir", passees: "Passées" } as const;
+
 function FiltreSession({ sessions, choisie, onFiltrer }: { sessions: Donnees["sessions"]; choisie: number | null; onFiltrer: (id: number | null) => void }) {
   const [valeur, setValeur] = useState(choisie ? String(choisie) : "");
   useEffect(() => setValeur(choisie ? String(choisie) : ""), [choisie]);
@@ -142,7 +144,10 @@ function FiltreSession({ sessions, choisie, onFiltrer }: { sessions: Donnees["se
     >
       <ListeCherchable
         etiquette="Filtrer par session"
-        options={[{ valeur: "", libelle: "Toutes les sessions" }, ...sessions.map((s) => ({ valeur: String(s.id), libelle: s.nom }))]}
+        options={[
+          { valeur: "", libelle: "Toutes les sessions" },
+          ...sessions.map((s) => ({ valeur: String(s.id), libelle: s.nom, groupe: LIBELLES_GROUPE[s.groupe] })),
+        ]}
         valeur={valeur}
         onChoisir={setValeur}
         testId="filtre-session"

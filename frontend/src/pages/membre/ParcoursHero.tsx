@@ -4,6 +4,7 @@ import { ApiError } from "../../api/client";
 import { useMaSemaine, useParcours, type Parcours } from "../../api/memberMissions";
 import { useAlertText, useAnnouncer } from "../../lib/announce";
 import { Echec, echecInitial } from "../../ui/Echec";
+import { Breadcrumb } from "../../ui/Navigation";
 import { useFocusALArrivee } from "../projet/annonceDArrivee";
 import { IconeMembre } from "./iconesMembre";
 
@@ -15,7 +16,6 @@ import { IconeMembre } from "./iconesMembre";
 
 const carte = "min-w-0 rounded-2xl border border-encre/10 bg-white p-5";
 const titreSection = "m-0 text-xl font-medium text-[var(--mh-prune-ink)] [font-family:var(--font-display)]";
-const lien = "inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-texte-discret hover:text-encre focus-visible:outline-2 focus-visible:outline-prune";
 
 // Les icônes des badges, celles de la v1 (`missions.journey.badge_icons`).
 const ICONES: Record<string, IconeMembre> = {
@@ -38,11 +38,7 @@ export function ParcoursHero() {
 
   return (
     <div className="mx-auto flex max-w-4xl flex-col gap-4 pb-10" data-testid="journey">
-      <p className="m-0">
-        <Link to="/member/missions" className={lien}>
-          <span aria-hidden="true">‹</span> Toutes les missions
-        </Link>
-      </p>
+      <Breadcrumb items={[{ libelle: "Accueil", to: "/" }, { libelle: "Missions", to: "/member/missions" }, { libelle: "Mon parcours de Hero" }]} />
       <header className="flex flex-col gap-1">
         <h1 ref={titre} tabIndex={-1} className="m-0 text-[clamp(2rem,6vw,2.9rem)] font-black leading-tight text-encre focus:outline-none">
           Mon parcours de Hero

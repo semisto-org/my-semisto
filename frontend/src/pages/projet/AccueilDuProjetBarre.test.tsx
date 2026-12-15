@@ -96,6 +96,12 @@ function renderPage(entree = "/projets/7") {
   return router;
 }
 
+async function ouvrirGestes() {
+  const bouton = await screen.findByRole("button", { name: "Plus d'actions" });
+  fireEvent.click(bouton);
+  return within(await screen.findByRole("menu", { name: "Plus d'actions" }));
+}
+
 describe("Accueil d'un projet : la barre permanente", () => {
   afterEach(() => {
     cleanup();
@@ -162,23 +168,18 @@ describe("Accueil d'un projet : la barre permanente", () => {
     expect(appels.filter((a) => a.url.endsWith("/projects/7/star") && a.method === "PATCH")).toHaveLength(2);
   });
 
-  it("le Chat allumé : un lien vers le salon dans la Messagerie du hub, avec son non-lu ; plusieurs salons, un lien chacun", async () => {
+  it("le Chat allumé : pas de liens vers les salons dans la barre permanente ; « Désactiver le chat » est dans ···", async () => {
     const donnees = structuredClone(BASE);
     donnees.chat.salons = [{ id: 500, nom: "Général", non_lus: 3 }, { id: 501, nom: "Chantier", non_lus: 0 }];
     stub(donnees);
     renderPage();
-    const chat = await screen.findByRole("group", { name: "Chat du projet" });
-    const general = within(chat).getByRole("link", { name: /Chat · Général/ });
-    expect(general).toHaveAttribute("href", "/messagerie/canal/500?hub=1");
-    expect(within(general).getByTestId("project-chat-unread")).toHaveTextContent("3");
-    expect(within(chat).getByRole("link", { name: "Chat · Chantier" })).toHaveAttribute("href", "/messagerie/canal/501?hub=1");
-  });
-
-  it("un seul salon : « Chat » tout court", async () => {
-    stub();
-    renderPage();
-    const chat = await screen.findByRole("group", { name: "Chat du projet" });
-    expect(within(chat).getByRole("link", { name: /^Chat/ })).toHaveAttribute("href", "/messagerie/canal/500?hub=1");
+    await screen.findByTestId("perma-toolbar");
+    expect(screen.queryByTestId("project-chat")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("project-chat-open")).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: /Chat ·/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Désactiver le chat" })).not.toBeInTheDocument();
+    const menu = await ouvrirGestes();
+    expect(menu.getByRole("menuitem", { name: "Désactiver le chat" })).toBeInTheDocument();
   });
 
   it("le Chat éteint s'allume d'un clic pour qui règle le projet, et un lecteur n'en lit que l'état", async () => {
@@ -188,10 +189,9 @@ describe("Accueil d'un projet : la barre permanente", () => {
     renderPage();
     fireEvent.click(await screen.findByRole("button", { name: "Chat désactivé : l'activer" }));
     await waitFor(() => expect(appels.some((a) => a.url.endsWith("/projects/7/chat") && a.method === "PATCH" && a.body?.enabled === true && a.hub === "1")).toBe(true));
-    const groupe = await screen.findByRole("group", { name: "Chat du projet" });
     expect(screen.getByRole("status")).toHaveTextContent("Chat activé.");
-    // Le bouton pressé a disparu : le focus est sur le premier lien du Chat, pas sur BODY.
-    await waitFor(() => expect(within(groupe).getByRole("link", { name: "Chat" })).toHaveFocus());
+    // The activate button disappeared: focus returns to the ··· that holds « Désactiver le chat ».
+    await waitFor(() => expect(screen.getByTestId("project-gestes-trigger")).toHaveFocus());
     cleanup();
 
     const lecteur = structuredClone(BASE);
@@ -214,10 +214,11 @@ describe("Accueil d'un projet : la barre permanente", () => {
   it("« Désactiver le chat » l'éteint sans rien détruire", async () => {
     const appels = stub();
     renderPage();
-    fireEvent.click(await screen.findByRole("button", { name: "Désactiver le chat" }));
+    const menu = await ouvrirGestes();
+    fireEvent.click(menu.getByRole("menuitem", { name: "Désactiver le chat" }));
     await waitFor(() => expect(appels.some((a) => a.url.endsWith("/projects/7/chat") && a.body?.enabled === false)).toBe(true));
     const rallumer = await screen.findByRole("button", { name: "Chat désactivé : l'activer" });
-    // « Désactiver le chat » a disparu : le focus revient au bouton qui rallume le Chat.
+    // « Désactiver le chat » left the menu: focus returns to the button that turns Chat back on.
     await waitFor(() => expect(rallumer).toHaveFocus());
   });
 
@@ -245,22 +246,24 @@ describe("Accueil d'un projet : la barre permanente", () => {
     renderPage();
     await screen.findByTestId("perma-toolbar");
     expect(screen.queryByRole("button", { name: "Ajouter un outil" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Enregistrer comme modèle" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Désactiver le chat" })).not.toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Quitter ce projet" })).toBeInTheDocument();
+    const menu = await ouvrirGestes();
+    expect(menu.queryByRole("menuitem", { name: "Enregistrer comme modèle" })).not.toBeInTheDocument();
+    expect(menu.queryByRole("menuitem", { name: "Désactiver le chat" })).not.toBeInTheDocument();
+    expect(menu.queryByRole("menuitem", { name: "Réglages du projet" })).not.toBeInTheDocument();
+    expect(menu.getByRole("menuitem", { name: "Quitter ce projet" })).toBeInTheDocument();
   });
 
   it("« Enregistrer comme modèle » demande confirmation, copie, annonce et ne bouge pas le projet", async () => {
     const appels = stub(BASE, "admin");
     renderPage();
-    const declencheur = await screen.findByRole("button", { name: "Enregistrer comme modèle" });
-    fireEvent.click(declencheur);
+    const trigger = await screen.findByTestId("project-gestes-trigger");
+    fireEvent.click((await ouvrirGestes()).getByRole("menuitem", { name: "Enregistrer comme modèle" }));
     const groupe = await screen.findByRole("group", { name: /Créer un modèle à partir de/ });
     fireEvent.click(within(groupe).getByRole("button", { name: "Annuler" }));
-    await waitFor(() => expect(declencheur).toHaveFocus());
+    await waitFor(() => expect(trigger).toHaveFocus());
     expect(appels.some((a) => a.url.endsWith("/projects/7/template"))).toBe(false);
 
-    fireEvent.click(declencheur);
+    fireEvent.click((await ouvrirGestes()).getByRole("menuitem", { name: "Enregistrer comme modèle" }));
     fireEvent.click(within(await screen.findByRole("group", { name: /Créer un modèle à partir de/ })).getByRole("button", { name: "Enregistrer le modèle" }));
     await waitFor(() => expect(appels.some((a) => a.url.endsWith("/projects/7/template") && a.method === "POST" && a.hub === "1")).toBe(true));
     expect(await screen.findByTestId("project-template-saved")).toHaveTextContent("Modèle « Verger des Sources (modèle) » enregistré.");
@@ -271,7 +274,7 @@ describe("Accueil d'un projet : la barre permanente", () => {
   it("« Quitter ce projet » : confirmation, puis retour à la liste avec l'annonce", async () => {
     const appels = stub();
     const router = renderPage();
-    fireEvent.click(await screen.findByRole("button", { name: "Quitter ce projet" }));
+    fireEvent.click((await ouvrirGestes()).getByRole("menuitem", { name: "Quitter ce projet" }));
     fireEvent.click(within(await screen.findByRole("group", { name: "Te retirer de ce projet ?" })).getByRole("button", { name: "Me retirer" }));
     await waitFor(() => expect(appels.some((a) => a.url.endsWith("/projects/7/people/1") && a.method === "DELETE" && a.hub === "1")).toBe(true));
     await waitFor(() => expect(router.state.location.pathname).toBe("/projets"));
@@ -289,7 +292,7 @@ describe("Accueil d'un projet : la barre permanente", () => {
         : undefined,
     );
     renderPage();
-    fireEvent.click(await screen.findByRole("button", { name: "Quitter ce projet" }));
+    fireEvent.click((await ouvrirGestes()).getByRole("menuitem", { name: "Quitter ce projet" }));
     fireEvent.click(within(await screen.findByRole("group", { name: "Te retirer de ce projet ?" })).getByRole("button", { name: "Me retirer" }));
     const alerte = await screen.findByRole("alert");
     expect(alerte).toHaveTextContent(message);
@@ -299,7 +302,7 @@ describe("Accueil d'un projet : la barre permanente", () => {
   it("« Quitter ce projet » : une erreur inconnue dit « Réessaie »", async () => {
     stub(BASE, "member", (url, methode) => (url.endsWith("/projects/7/people/1") && methode === "DELETE" ? new Response("{}", { status: 500 }) : undefined));
     renderPage();
-    fireEvent.click(await screen.findByRole("button", { name: "Quitter ce projet" }));
+    fireEvent.click((await ouvrirGestes()).getByRole("menuitem", { name: "Quitter ce projet" }));
     fireEvent.click(within(await screen.findByRole("group", { name: "Te retirer de ce projet ?" })).getByRole("button", { name: "Me retirer" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("Tu n'as pas pu quitter ce projet. Réessaie.");
   });
@@ -328,24 +331,24 @@ describe("Accueil d'un projet : la barre permanente", () => {
   it("« Partager au réseau Nova » : réservé à l'admin du hub, confirmé, annoncé, focus gardé", async () => {
     const appels = stub(BASE, "member");
     renderPage();
-    await screen.findByTestId("project-gestes");
-    expect(screen.queryByRole("button", { name: /réseau Nova/ })).not.toBeInTheDocument();
+    const menuMembre = await ouvrirGestes();
+    expect(menuMembre.queryByRole("menuitem", { name: /réseau Nova/ })).not.toBeInTheDocument();
     cleanup();
 
     const appelsAdmin = stub(BASE, "admin");
     renderPage();
-    const declencheur = await screen.findByRole("button", { name: "Partager au réseau Nova" });
-    fireEvent.click(declencheur);
+    const trigger = await screen.findByTestId("project-gestes-trigger");
+    fireEvent.click((await ouvrirGestes()).getByRole("menuitem", { name: "Partager au réseau Nova" }));
     const groupe = await screen.findByRole("group", { name: "Exposer les données de ce projet à Nova pour les autres hubs ?" });
     fireEvent.click(within(groupe).getByRole("button", { name: "Annuler" }));
-    await waitFor(() => expect(declencheur).toHaveFocus());
+    await waitFor(() => expect(trigger).toHaveFocus());
     expect(appelsAdmin.some((a) => a.url.endsWith("/nova_sharing"))).toBe(false);
 
-    fireEvent.click(declencheur);
+    fireEvent.click((await ouvrirGestes()).getByRole("menuitem", { name: "Partager au réseau Nova" }));
     fireEvent.click(within(await screen.findByRole("group", { name: /Exposer les données/ })).getByRole("button", { name: "Partager au réseau Nova" }));
     await waitFor(() => expect(appelsAdmin.some((a) => a.url.endsWith("/projects/7/nova_sharing") && a.method === "POST" && a.hub === "1")).toBe(true));
     expect(await screen.findByRole("status")).toHaveTextContent("Projet partagé au réseau Nova.");
-    await waitFor(() => expect(screen.getByTestId("project-nova-sharing")).toHaveFocus());
+    await waitFor(() => expect(trigger).toHaveFocus());
     expect(appels.some((a) => a.url.endsWith("/nova_sharing"))).toBe(false);
   });
 
@@ -354,7 +357,7 @@ describe("Accueil d'un projet : la barre permanente", () => {
     donnees.projet.nova_partage = true;
     const appels = stub(donnees, "admin");
     renderPage();
-    fireEvent.click(await screen.findByRole("button", { name: "Partagé au réseau Nova ✓" }));
+    fireEvent.click((await ouvrirGestes()).getByRole("menuitem", { name: "Partagé au réseau Nova ✓" }));
     fireEvent.click(within(await screen.findByRole("group", { name: "Retirer ce projet du réseau Nova ?" })).getByRole("button", { name: "Retirer du réseau Nova" }));
     await waitFor(() => expect(appels.some((a) => a.url.endsWith("/projects/7/nova_sharing") && a.method === "DELETE" && a.hub === "1")).toBe(true));
     expect(await screen.findByRole("status")).toHaveTextContent("Projet retiré du réseau Nova.");
@@ -385,9 +388,26 @@ describe("Accueil d'un projet : la barre permanente", () => {
     vi.stubGlobal("navigator", { ...navigator, clipboard: { writeText: ecrire } });
     stub();
     renderPage();
-    fireEvent.click(await screen.findByRole("button", { name: "Copier le lien" }));
+    fireEvent.click((await ouvrirGestes()).getByRole("menuitem", { name: "Copier le lien" }));
     await waitFor(() => expect(ecrire).toHaveBeenCalledWith(`${window.location.origin}/app/projets/7`));
     expect(screen.getByRole("status")).toHaveTextContent("Lien copié.");
+  });
+
+  it("le ··· regroupe réglages, corbeille, archives et gestes ; Escape le ferme et rend le focus", async () => {
+    stub();
+    renderPage();
+    const trigger = await screen.findByRole("button", { name: "Plus d'actions" });
+    expect(screen.queryByRole("link", { name: "Réglages du projet" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Copier le lien" })).not.toBeInTheDocument();
+    const menu = await ouvrirGestes();
+    expect(menu.getByRole("menuitem", { name: "Réglages du projet" })).toHaveAttribute("href", "/projets/7/reglages");
+    expect(menu.getByRole("menuitem", { name: "Corbeille" })).toHaveAttribute("href", "/projets/7/corbeille");
+    expect(menu.getByRole("menuitem", { name: "Éléments archivés" })).toHaveAttribute("href", "/projets/7/elements-archives");
+    expect(menu.getByRole("menuitem", { name: "Copier le lien" })).toBeInTheDocument();
+    expect(menu.getByRole("menuitem", { name: "Quitter ce projet" })).toHaveClass("text-alerte");
+    fireEvent.keyDown(screen.getByRole("menu", { name: "Plus d'actions" }), { key: "Escape" });
+    expect(screen.queryByRole("menu", { name: "Plus d'actions" })).not.toBeInTheDocument();
+    expect(trigger).toHaveFocus();
   });
 
   it("aucune carte, aucun lien de la page ne mène à /ouvrir/projet : les outils sans écran React ouvrent leur page v1", async () => {

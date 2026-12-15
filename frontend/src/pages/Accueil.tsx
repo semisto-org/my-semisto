@@ -1,30 +1,33 @@
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Link, useNavigate } from "react-router";
 import { ApiError } from "../api/client";
-import { useHome, type Home, type HomeEvent, type HomeProjectMove, type HomeTask } from "../api/home";
-import { useMe } from "../api/me";
+import { useHome, type Home, type HomeEvent, type HomeHubAdmins, type HomeNewcomer, type HomeTask } from "../api/home";
+import { estSessionMembreSeule, useMe } from "../api/me";
 import { useOuvrirDirect } from "../api/messagerie";
+import { useMesProjets } from "../api/myProjects";
 import { useNow } from "../app/MyBar";
 import { clock, eventEnd, isOngoing, startsSoon } from "../app/myBar/time";
-import { dateLongue, echeance, ecartEnJours, heure, ilYa, jourCourt, jourDe, jourEcheance, semos } from "../lib/dates";
+import { echeance, ecartEnJours, heure, ilYa, jourCourt, jourDe, jourEcheance } from "../lib/dates";
 import { ouvrirMention, ouvrirRecording } from "../lib/v1";
-import { Avatar, AvatarStack, couleurDe } from "../ui/Avatar";
+import { Avatar } from "../ui/Avatar";
 import { classesBouton, FOCUS } from "../ui/Button";
 import { Card, HighlightCard, StatTile } from "../ui/Card";
 import { Chip } from "../ui/Chip";
 import { Icon } from "../ui/Icon";
-import { TextLink } from "../ui/Navigation";
+import { Breadcrumb, TextLink } from "../ui/Navigation";
 import { Skeleton } from "../ui/Retours";
 import { useEcranLarge } from "../lib/ecranLarge";
 import { BlocsCoordination } from "./accueil/BlocsCoordination";
 import { CalendrierDeLaSemaine } from "./accueil/CalendrierDeLaSemaine";
+import { InvitationAnnuaire } from "./membre/InvitationAnnuaire";
+import { MissionsFooter, NotebooksCard, SemosCard } from "./membre/espaceCards";
 import { lienMessagerie } from "./messagerie/Fil";
 import { FeteDArrivee, TITRE_ACCUEIL } from "./bienvenue/Bienvenue";
+import { PersonnesActives } from "./projet/BandeauxAccueil";
 
-// L'accueil unique de My Semisto (décision 2026-11-30) : une page pour tout le
-// monde, qui s'adapte à ce que la personne fait. Cinq blocs, « agir,
-// s'informer, soi » : un bloc sans contenu n'est pas affiché. Maquette de
-// référence : le profil « bénévole actif » du canevas v2 (#378).
+// L'accueil unique sur `/` pour équipe et portail. Blocs adaptés via des nil
+// (agir / semaine absents au portail). Plus de page « Espace membre »
+// ni de page par hub : la vie de chaque hub se lit ici ; les admins en pied.
 //
 // Multi-hubs : pas de hub courant. Tout est fusionné ; quand la personne a
 // plusieurs hubs, chaque ligne porte le nom du sien.
@@ -43,9 +46,10 @@ const lienFort = "mt-2.5 inline-flex min-h-11 items-center text-corps";
 // « Rejoindre » a video call: the vert-action gesture (DESIGN.md, « Secondary »), 44 px on a phone.
 const rejoindre = `${classesBouton("create")} max-md:h-11 no-underline`;
 
-// La fête d'arrivée (fin de la visite d'accueil) passe avant le chargement : elle
-// ne dépend d'aucune donnée.
+// La fête d'arrivée passe avant le chargement : elle ne dépend d'aucune donnée.
 export function Accueil() {
+  const me = useMe();
+  if (me.isPending) return <Skeleton lignes={5} label="Chargement de ton accueil…" />;
   return (
     <>
       <FeteDArrivee />
@@ -57,8 +61,19 @@ export function Accueil() {
 function AccueilCorps() {
   const me = useMe();
   const home = useHome();
+  const portail = estSessionMembreSeule(me.data);
+  // Active people (last 24 h) still come from GET /my/projects `accueil.actifs` —
+  // same field the Projets page used; shown here so `/` carries hub pulse.
+  // Portal has no team projects API: skip the query.
+  const mesProjets = useMesProjets("miens", { enabled: !portail });
   const now = useNow();
   const ecranLarge = useEcranLarge();
+
+  useEffect(() => {
+    if (home.data?.vers_designs) window.location.replace("/my/designs");
+  }, [home.data?.vers_designs]);
+
+  if (home.data?.vers_designs) return null;
 
   if (home.isPending) return <Skeleton lignes={5} label="Chargement de ton accueil…" />;
   if (home.isError)
@@ -71,52 +86,70 @@ function AccueilCorps() {
       </div>
     );
 
-  const h = home.data;
+  const h = home.data!;
   const prenom = me.data ? me.data.first_name || me.data.name : null;
   const nomDuHub = hubNamer(h);
-  // Sections are numbered as in the mockup (« 1 · Agir »), counting only those shown.
-  // From md up, the week is the hourly grid of the whole collective, always shown; on a phone, the list of my week.
+  const personnesActives = portail ? [] : (mesProjets.data?.accueil.actifs ?? []);
+  // Numbered eyebrows: only the phone week list still carries one (« 1 · Ta semaine »).
+  // Agir stays on the page without a heading; « La vie du hub » keeps its h2 but no
+  // numbered surtitre; Mes Semos / Carnets are sibling cards without a numbered
+  // wrapper; the week grid's eyebrow has no index. From md up, the week is the
+  // hourly grid of the whole collective, always shown; on a phone, the list of my week.
   const grille = ecranLarge;
-  const shown = ["agir", (grille || h.semaine) && "semaine", h.projets && "projets", h.hub && "hub", h.toi && "toi"].filter(Boolean);
-  const rang = (section: string) => shown.indexOf(section) + 1;
   const ongoing = (h.semaine ?? []).find((e) => isOngoing(e, now)) ?? null;
+  const admins = h.hub?.admins ?? null;
 
   return (
     <div className="flex max-w-page flex-col gap-10 pb-10">
       <header>
-        <h1 id={TITRE_ACCUEIL} tabIndex={-1} className="m-0 text-h1-mobile font-black leading-tight tracking-tight text-encre focus:outline-none md:text-h1">
-          {prenom ? `Bonjour ${prenom}` : "Bonjour"}
-        </h1>
-        <p className="m-0 mt-1.5 text-corps text-encre-douce">{dateLongue(h.date)}</p>
+        <Breadcrumb items={[{ libelle: "Accueil" }]} />
+        <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
+          <div className="min-w-0">
+            <h1 id={TITRE_ACCUEIL} tabIndex={-1} className="m-0 text-h1-mobile font-black leading-tight tracking-tight text-encre focus:outline-none md:text-h1">
+              {prenom ? `Bonjour ${prenom}` : "Bonjour"}
+            </h1>
+          </div>
+          {/* Quiet hub pulse: top-right of Accueil, beside the greeting. */}
+          <PersonnesActives actifs={personnesActives} nomDuHub={nomDuHub} />
+        </div>
       </header>
 
-      {ongoing && <NowCard event={ongoing} />}
-
-      <Agir home={h} nomDuHub={nomDuHub} rang={rang("agir")} />
+      <InvitationAnnuaire ouverte={h.invitation_annuaire === true} />
 
       {grille && (
         <CalendrierDeLaSemaine
           aujourdhui={h.date}
           surtitre={
-            <Surtitre rang={rang("semaine")} onCard>
+            <Surtitre id="t-semaine" onCard>
               Cette semaine chez Semisto
             </Surtitre>
           }
         />
       )}
 
+      {ongoing && <NowCard event={ongoing} />}
+
+      <Agir home={h} nomDuHub={nomDuHub} />
+
       <BlocsCoordination />
 
-      {((!grille && h.semaine) || h.projets) && (
-        <div className={`grid items-start gap-5 ${!grille && h.semaine && h.projets ? "lg:grid-cols-2" : ""}`}>
-          {!grille && h.semaine && <Semaine home={h} nomDuHub={nomDuHub} rang={rang("semaine")} now={now} />}
-          {h.projets && <Projets home={h} nomDuHub={nomDuHub} rang={rang("projets")} />}
+      {!grille && h.semaine && <Semaine home={h} nomDuHub={nomDuHub} rang={1} now={now} />}
+
+      {h.hub && <VieDuHub home={h} nomDuHub={nomDuHub} />}
+      {(h.toi || me.data?.espace_membre === true) && (
+        <div className="flex flex-col gap-5">
+          {h.toi && <Toi home={h} />}
+          {me.data?.espace_membre === true && <MissionsFooter />}
         </div>
       )}
-
-      {h.hub && <VieDuHub home={h} nomDuHub={nomDuHub} rang={rang("hub")} />}
-      {h.toi && <Toi home={h} rang={rang("toi")} />}
       {h.feedback && <FeedbackFooter feedback={h.feedback} />}
+      {admins && admins.length > 0 && (
+        <footer className="flex flex-col gap-5 border-t border-encre/10 pt-5">
+          {admins.map((row) => (
+            <HubAdminsRow key={row.hub_id} hub={row} nomDuHub={nomDuHub} ecrire={!portail} />
+          ))}
+        </footer>
+      )}
     </div>
   );
 }
@@ -139,28 +172,13 @@ function HubPill({ nom }: { nom: string | null }) {
   );
 }
 
-function Surtitre({ rang, onCard, children }: { rang: number; onCard: boolean; children: ReactNode }) {
+function Surtitre({ rang, onCard, id, children }: { rang?: number; onCard: boolean; id?: string; children: ReactNode }) {
   return (
-    <p className={onCard ? surtitreCarte : surtitreCanevas}>
+    <p id={id} className={onCard ? surtitreCarte : surtitreCanevas}>
       {/* The number is visual pacing only: screen readers navigate by headings. */}
-      <span aria-hidden="true">{rang} · </span>
+      {rang != null && <span aria-hidden="true">{rang} · </span>}
       {children}
     </p>
-  );
-}
-
-// A section of the page background (eyebrow on the canvas).
-function Section({ id, rang, eyebrow, titre, children }: { id: string; rang: number; eyebrow: string; titre: string; children: ReactNode }) {
-  return (
-    <section aria-labelledby={id}>
-      <Surtitre rang={rang} onCard={false}>
-        {eyebrow}
-      </Surtitre>
-      <h2 id={id} className={titreSection}>
-        {titre}
-      </h2>
-      {children}
-    </section>
   );
 }
 
@@ -225,50 +243,58 @@ function NowCard({ event }: { event: HomeEvent }) {
   );
 }
 
-// ── 1. Agir ─────────────────────────────────────────────────────────────────
-function Agir({ home, nomDuHub, rang }: { home: Home; nomDuHub: NomDuHub; rang: number }) {
+// ── Agir ────────────────────────────────────────────────────────────────────
+// No visible heading: the tiles and the task list name themselves. The region
+// keeps the name screen readers used to reach through the old h2.
+function Agir({ home, nomDuHub }: { home: Home; nomDuHub: NomDuHub }) {
   const a = home.agir;
   if (!a) {
     return (
-      <Section id="t-agir" rang={rang} eyebrow="Agir" titre="Ce qui t'attend">
+      <section aria-label="Ce qui t'attend">
         <Card>
           <p className="m-0 text-texte-discret">Rien d'urgent. Profite de ta journée.</p>
         </Card>
-      </Section>
+      </section>
     );
   }
 
   const premiereMention = a.mentions[0];
+  let tuileMentions: ReactNode = null;
+  if (a.mentions_non_lues > 0) {
+    const detailMention = premiereMention?.title ? `dans ${premiereMention.title}` : null;
+    if (a.mentions_non_lues === 1 && premiereMention) {
+      tuileMentions = <Tuile href={ouvrirMention(premiereMention.id)} rang={3} nombre={1} libelle="mention" detail={detailMention} />;
+    } else {
+      tuileMentions = <Tuile to="/notifications" rang={3} nombre={a.mentions_non_lues} libelle="mentions" detail={detailMention} />;
+    }
+  }
+  const stats =
+    a.messages_non_lus > 0 || a.taches_pour_aujourdhui > 0 || a.mentions_non_lues > 0 ? (
+      <div className="mb-4 grid grid-cols-[repeat(auto-fit,minmax(0,1fr))] gap-2.5 sm:gap-5">
+        {a.messages_non_lus > 0 && (
+          <Tuile
+            to="/messagerie"
+            rang={1}
+            nombre={a.messages_non_lus}
+            libelle={pluriel(a.messages_non_lus, "message non lu", "messages non lus")}
+            detail={a.messages_directs > 0 ? `dont ${a.messages_directs} ${pluriel(a.messages_directs, "message direct", "messages directs")}` : null}
+          />
+        )}
+        {a.taches_pour_aujourdhui > 0 && (
+          <Tuile
+            to="/taches"
+            rang={2}
+            nombre={a.taches_pour_aujourdhui}
+            libelle={pluriel(a.taches_pour_aujourdhui, "tâche pour aujourd'hui", "tâches pour aujourd'hui")}
+            detail={a.taches_en_retard > 0 ? `${a.taches_en_retard} en retard` : null}
+          />
+        )}
+        {tuileMentions}
+      </div>
+    ) : null;
   return (
-    <Section id="t-agir" rang={rang} eyebrow="Agir" titre="Ce qui t'attend">
-      {(a.messages_non_lus > 0 || a.taches_pour_aujourdhui > 0 || a.mentions_non_lues > 0) && (
-        <div className="mb-4 grid grid-cols-[repeat(auto-fit,minmax(0,1fr))] gap-2.5 sm:gap-5">
-          {a.messages_non_lus > 0 && (
-            <Tuile
-              to="/messagerie"
-              rang={1}
-              nombre={a.messages_non_lus}
-              libelle={pluriel(a.messages_non_lus, "message non lu", "messages non lus")}
-              detail={a.messages_directs > 0 ? `dont ${a.messages_directs} ${pluriel(a.messages_directs, "message direct", "messages directs")}` : null}
-            />
-          )}
-          {a.taches_pour_aujourdhui > 0 && (
-            <Tuile
-              to="/taches"
-              rang={2}
-              nombre={a.taches_pour_aujourdhui}
-              libelle={pluriel(a.taches_pour_aujourdhui, "tâche pour aujourd'hui", "tâches pour aujourd'hui")}
-              detail={a.taches_en_retard > 0 ? `${a.taches_en_retard} en retard` : null}
-            />
-          )}
-          {a.mentions_non_lues > 0 &&
-            (a.mentions_non_lues === 1 && premiereMention ? (
-              <Tuile href={ouvrirMention(premiereMention.id)} rang={3} nombre={1} libelle="mention" detail={premiereMention.title ? `dans ${premiereMention.title}` : null} />
-            ) : (
-              <Tuile to="/notifications" rang={3} nombre={a.mentions_non_lues} libelle="mentions" detail={premiereMention?.title ? `dans ${premiereMention.title}` : null} />
-            ))}
-        </div>
-      )}
+    <section aria-label="Ce qui t'attend">
+      {stats}
 
       <Card className="py-2">
         {a.taches_du_jour.length === 0 && a.mentions.length === 0 && <p className="m-0 py-3 text-texte-discret">Rien d'urgent.</p>}
@@ -306,7 +332,7 @@ function Agir({ home, nomDuHub, rang }: { home: Home; nomDuHub: NomDuHub; rang: 
           </TextLink>
         </p>
       </Card>
-    </Section>
+    </section>
   );
 }
 
@@ -380,60 +406,19 @@ function Semaine({ home, nomDuHub, rang, now }: { home: Home; nomDuHub: NomDuHub
   );
 }
 
-// ── 3. Tes projets ──────────────────────────────────────────────────────────
-function describeMove(m: HomeProjectMove): string {
-  switch (m.kind) {
-    case "messages":
-      return `${m.count} ${pluriel(m.count, "nouveau message", "nouveaux messages")}`;
-    case "todos":
-      return `${m.count} ${pluriel(m.count, "nouvelle tâche ouverte", "nouvelles tâches ouvertes")}`;
-    case "documents":
-      return `${m.count} ${pluriel(m.count, "document modifié", "documents modifiés")}${m.by ? ` par ${m.by}` : ""}`;
-  }
-}
-
-function Projets({ home, nomDuHub, rang }: { home: Home; nomDuHub: NomDuHub; rang: number }) {
-  const p = home.projets;
-  if (!p) return null;
-  return (
-    <CardSection id="t-projets" rang={rang} eyebrow="Tes projets" titre="Ce qui a bougé">
-      {p.a_bouge.length === 0 && <p className={discret}>Rien de neuf cette semaine dans tes projets.</p>}
-      {p.a_bouge.map((projet) => (
-        <Link key={projet.id} to={`/projets/${projet.id}`} className={ligne}>
-          <span aria-hidden="true" style={{ background: couleurDe(projet.name) }} className="inline-flex h-9 w-9 flex-none items-center justify-center rounded-lg text-secondaire font-black text-white">
-            {Array.from(projet.name).slice(0, 2).join("").toUpperCase()}
-          </span>
-          <span className="min-w-0 flex-1">
-            <span className="block text-h3-carte font-bold">
-              {projet.name}
-              <HubPill nom={nomDuHub(projet.hub_id)} />
-            </span>
-            {projet.detail.length > 0 ? (
-              <span className={`${discret} block`}>{projet.detail.map(describeMove).join(" · ")}</span>
-            ) : (
-              projet.dernier && <span className={`${discret} block`}>A bougé {ilYa(projet.dernier)}</span>
-            )}
-          </span>
-        </Link>
-      ))}
-      <TextLink to="/projets" className={lienFort}>
-        Tous mes projets
-      </TextLink>
-    </CardSection>
-  );
-}
-
-// ── 4. S'informer ───────────────────────────────────────────────────────────
-// « Ondine », « Ondine et Basile », « Ondine, Basile et Capucine ».
-const listNames = (noms: string[]) => (noms.length < 2 ? (noms[0] ?? "") : `${noms.slice(0, -1).join(", ")} et ${noms[noms.length - 1]}`);
-
-function VieDuHub({ home, nomDuHub, rang }: { home: Home; nomDuHub: NomDuHub; rang: number }) {
+// ── 4. La vie du hub ────────────────────────────────────────────────────────
+function VieDuHub({ home, nomDuHub }: { home: Home; nomDuHub: NomDuHub }) {
   const v = home.hub;
   if (!v) return null;
-  const { news, welcome, thanks, playbook } = v;
-  const hasSide = welcome || thanks || playbook;
+  const { news, welcome, thanks } = v;
+  // Admins live in the page footer; skip an empty « La vie du hub ».
+  if (!news && !welcome && !thanks) return null;
+  const hasSide = welcome || thanks;
   return (
-    <Section id="t-hub" rang={rang} eyebrow="S'informer" titre="La vie du hub">
+    <section aria-labelledby="t-hub">
+      <h2 id="t-hub" className={titreSection}>
+        La vie du hub
+      </h2>
       <div className={`grid items-start gap-5 ${news && hasSide ? "lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]" : ""}`}>
         {news && (
           <Card as="article" aria-labelledby="t-hub-nouvelle">
@@ -451,17 +436,8 @@ function VieDuHub({ home, nomDuHub, rang }: { home: Home; nomDuHub: NomDuHub; ra
           </Card>
         )}
         {hasSide && (
-          <div className={news ? "flex flex-col gap-5" : "grid items-start gap-5 lg:grid-cols-3"}>
-            {welcome && (
-              <Card titre="Bienvenue à" niveau={3}>
-                <div className="flex items-center gap-3">
-                  <AvatarStack names={welcome.map((w) => w.name)} />
-                  <p className="m-0 text-courant text-encre">
-                    {listNames(welcome.map((w) => w.first_name))} {welcome.length > 1 ? "ont rejoint" : "a rejoint"} le hub
-                  </p>
-                </div>
-              </Card>
-            )}
+          <div className={news ? "flex flex-col gap-5" : "grid items-start gap-5 lg:grid-cols-2"}>
+            {welcome && <WelcomeCard members={welcome} />}
             {thanks && (
               <Card titre="Un merci pour toi" niveau={3}>
                 <blockquote className="m-0 text-corps text-encre">« {thanks.note} »</blockquote>
@@ -471,25 +447,110 @@ function VieDuHub({ home, nomDuHub, rang }: { home: Home; nomDuHub: NomDuHub; ra
                 </TextLink>
               </Card>
             )}
-            {playbook && (
-              <Card titre="Playbook · à lire" niveau={3}>
-                <p className="m-0 text-courant text-encre">
-                  « {playbook.title} »
-                  <HubPill nom={nomDuHub(playbook.hub_id)} />
-                </p>
-                <a href={ouvrirRecording(playbook.recording_id)} aria-label={`Lire la page : ${playbook.title}`} className={`${lienFort} font-bold text-prune underline underline-offset-2 hover:text-encre ${FOCUS}`}>
-                  Lire la page
-                </a>
-              </Card>
-            )}
           </div>
         )}
       </div>
-    </Section>
+    </section>
   );
 }
 
-// ── 5. Toi chez Semisto ─────────────────────────────────────────────────────
+// Same door as the former hub page: name, role, commune, link to the directory.
+const headerLinkClass = `inline-flex min-h-11 items-center text-courant font-bold text-prune underline-offset-2 hover:text-encre hover:underline ${FOCUS}`;
+
+function WelcomeCard({ members }: { members: HomeNewcomer[] }) {
+  return (
+    <Card className="min-w-0">
+      <div className="mb-2 flex flex-wrap items-center justify-between gap-x-3">
+        <h3 className="m-0 text-h3-carte font-black leading-[1.2] text-encre">Nouveaux membres</h3>
+        <TextLink to="/member/directory" className={headerLinkClass}>
+          Annuaire
+        </TextLink>
+      </div>
+      <ul className="m-0 flex list-none flex-col gap-1 p-0" data-testid="accueil-hub-welcome">
+        {members.map((m) => (
+          <li key={m.id}>
+            <Link to={`/member/directory/${m.id}`} className={`flex min-h-11 items-center gap-3 rounded-lg px-1.5 py-1.5 no-underline hover:bg-canevas ${FOCUS}`}>
+              <Avatar name={m.name} size={36} />
+              <span className="min-w-0 flex-1">
+                <span className="block text-courant font-black text-encre [overflow-wrap:anywhere]">{m.name}</span>
+                <span className="block text-secondaire text-texte-discret">{[m.role, m.commune].filter(Boolean).join(", ")}</span>
+              </span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </Card>
+  );
+}
+
+const ECHEC_CONVERSATION = "La conversation n'a pas pu s'ouvrir. Réessaie dans un instant.";
+const lienDirect = "inline-flex min-h-11 items-center font-bold text-prune underline underline-offset-2 hover:text-encre";
+
+function useConversationDirecte(hubId: number) {
+  const navigate = useNavigate();
+  const openDirect = useOuvrirDirect(hubId);
+  const [error, setError] = useState<string | null>(null);
+
+  function ouvrir(personnes: number[], interdit: string) {
+    if (openDirect.isPending) return;
+    setError(null);
+    openDirect.mutate(
+      { personnes },
+      {
+        onSuccess: (c) => navigate(lienMessagerie("direct", c.id, hubId), { state: { focusTitre: true } }),
+        onError: (e) => setError(e instanceof ApiError && e.status === 403 ? interdit : ECHEC_CONVERSATION),
+      },
+    );
+  }
+
+  return { enCours: openDirect.isPending, error, ouvrir };
+}
+
+function BoutonEcrireDirect({ enCours, onClick, children }: { enCours: boolean; onClick: () => void; children: ReactNode }) {
+  return (
+    <button type="button" onClick={onClick} aria-disabled={enCours || undefined} className={`${lienDirect} ${FOCUS}`}>
+      {enCours ? "Ouverture…" : children}
+    </button>
+  );
+}
+
+function HubAdminsRow({ hub, nomDuHub, ecrire }: { hub: HomeHubAdmins; nomDuHub: NomDuHub; ecrire: boolean }) {
+  const { enCours, error, ouvrir } = useConversationDirecte(hub.hub_id);
+  const others = hub.people.filter((a) => !a.me);
+  return (
+    <section aria-labelledby={`t-hub-admins-${hub.hub_id}`} className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-2" data-testid={`accueil-hub-admins-${hub.hub_id}`}>
+      <h3 id={`t-hub-admins-${hub.hub_id}`} className="m-0 text-secondaire font-bold text-encre-douce">
+        Admins{nomDuHub(hub.hub_id) ? ` · ${hub.name}` : " du hub"}
+      </h3>
+      <ul className="m-0 flex list-none flex-wrap items-center gap-x-4 gap-y-2 p-0">
+        {hub.people.map((a) => (
+          <li key={a.id} className="flex items-center gap-2 text-secondaire text-encre">
+            <Avatar name={a.name} size={26} />
+            <span className="[overflow-wrap:anywhere]">
+              {a.name}
+              {a.me && <span className="text-encre-douce"> (toi)</span>}
+            </span>
+          </li>
+        ))}
+      </ul>
+      {ecrire && others.length > 0 && (
+        <p className="m-0 text-secondaire text-encre-douce md:ml-auto">
+          Une question sur le hub ?{" "}
+          <BoutonEcrireDirect enCours={enCours} onClick={() => ouvrir(others.map((a) => a.id), "Tu ne peux pas leur écrire depuis ce hub.")}>
+            Écris-leur dans la Messagerie.
+          </BoutonEcrireDirect>
+        </p>
+      )}
+      {error && (
+        <p role="alert" className="m-0 w-full text-secondaire font-bold text-alerte">
+          {error}
+        </p>
+      )}
+    </section>
+  );
+}
+
+// ── 5. Mes Semos / Carnets (sibling cards, no outer « Ton espace » wrapper) ─
 function SpaceItem({ to, libelle, valeur }: { to: string; libelle: string; valeur: string }) {
   return (
     <Link to={to} className={`flex min-h-11 flex-col justify-center rounded-lg text-encre no-underline hover:bg-canevas ${FOCUS}`}>
@@ -499,31 +560,43 @@ function SpaceItem({ to, libelle, valeur }: { to: string; libelle: string; valeu
   );
 }
 
-function Toi({ home, rang }: { home: Home; rang: number }) {
+function Toi({ home }: { home: Home }) {
   const t = home.toi;
   if (!t) return null;
+  // `toi` is omitted when every field is nil, so there is always something to show.
+  const notebooks = t.notebooks ?? [];
+  const hasSpaceItems = Boolean(t.next_activity || t.marketplace_new !== null || t.herbarium);
+  const hasCards = Boolean(t.semos || notebooks.length > 0);
   return (
-    <Card aria-labelledby="t-toi">
-      <Surtitre rang={rang} onCard>
-        Toi chez Semisto
-      </Surtitre>
-      <div className="flex flex-wrap items-center gap-7">
-        <h2 id="t-toi" className="m-0 flex-[1_1_200px] text-h2 font-black text-encre">
-          Ton espace
-        </h2>
-        {t.next_activity && (
-          <SpaceItem
-            to={`/member/activities/${t.next_activity.id}`}
-            libelle="Prochaine activité"
-            valeur={[t.next_activity.name, t.next_activity.day ? jourEcheance(t.next_activity.day) : null].filter(Boolean).join(" · ")}
-          />
-        )}
-        {t.semos_cents !== null && <SpaceItem to="/semos" libelle="Mes Semos" valeur={`${semos(t.semos_cents)} Semos`} />}
-        {t.marketplace_new !== null && (
-          <SpaceItem to="/marketplace" libelle="Marketplace" valeur={`${t.marketplace_new} ${pluriel(t.marketplace_new, "nouvelle annonce", "nouvelles annonces")}`} />
-        )}
-      </div>
-    </Card>
+    <div className="flex flex-col gap-5">
+      {hasSpaceItems && (
+        <div className="flex flex-wrap items-center gap-7">
+          {t.next_activity && (
+            <SpaceItem
+              to={`/member/activities/${t.next_activity.id}`}
+              libelle="Prochaine activité"
+              valeur={[t.next_activity.name, t.next_activity.day ? jourEcheance(t.next_activity.day) : null].filter(Boolean).join(" · ")}
+            />
+          )}
+          {t.marketplace_new !== null && (
+            <SpaceItem to="/marketplace" libelle="Marketplace" valeur={`${t.marketplace_new} ${pluriel(t.marketplace_new, "nouvelle annonce", "nouvelles annonces")}`} />
+          )}
+          {t.herbarium && (
+            <SpaceItem
+              to="/member/herbarium"
+              libelle="Mon herbier"
+              valeur={`${t.herbarium.lived} ${pluriel(t.herbarium.lived, "activité vécue", "activités vécues")}`}
+            />
+          )}
+        </div>
+      )}
+      {hasCards && (
+        <div className="grid items-stretch gap-5 md:grid-cols-2">
+          {t.semos && <SemosCard semos={t.semos} />}
+          {notebooks.length > 0 && <NotebooksCard notebooks={notebooks} />}
+        </div>
+      )}
+    </div>
   );
 }
 
@@ -531,32 +604,14 @@ function Toi({ home, rang }: { home: Home; rang: number }) {
 // « Écris-nous » opens the direct conversation with the feedback recipient,
 // the v1 « Feedback » launcher's channel.
 function FeedbackFooter({ feedback }: { feedback: NonNullable<Home["feedback"]> }) {
-  const navigate = useNavigate();
-  const openDirect = useOuvrirDirect(feedback.hub_id);
-  const [error, setError] = useState<string | null>(null);
-  const write = () => {
-    if (openDirect.isPending) return;
-    setError(null);
-    openDirect.mutate(
-      { personnes: [feedback.user_id] },
-      {
-        onSuccess: (c) => navigate(lienMessagerie("direct", c.id, feedback.hub_id), { state: { focusTitre: true } }),
-        onError: (e) => setError(e instanceof ApiError && e.status === 403 ? "Tu ne peux pas écrire d'ici." : "La conversation n'a pas pu s'ouvrir. Réessaie dans un instant."),
-      },
-    );
-  };
+  const { enCours, error, ouvrir } = useConversationDirecte(feedback.hub_id);
   return (
     <footer className="text-secondaire text-encre-douce">
       <p className="m-0">
         Une idée pour améliorer My Semisto ?{" "}
-        <button
-          type="button"
-          onClick={write}
-          aria-disabled={openDirect.isPending || undefined}
-          className={`inline-flex min-h-11 items-center font-bold text-prune underline underline-offset-2 hover:text-encre ${FOCUS}`}
-        >
-          {openDirect.isPending ? "Ouverture…" : "Écris-nous."}
-        </button>
+        <BoutonEcrireDirect enCours={enCours} onClick={() => ouvrir([feedback.user_id], "Tu ne peux pas écrire d'ici.")}>
+          Écris-nous.
+        </BoutonEcrireDirect>
       </p>
       {error && (
         <p role="alert" className="m-0 font-bold text-alerte">

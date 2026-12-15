@@ -259,7 +259,7 @@ describe("Carnets de l'Espace Membre", () => {
     });
     renderPage("/member/notebooks/7");
     await attendreFocus("heading", { level: 1, name: "La greffe pas à pas" });
-    expect(screen.getByRole("link", { name: /Tous les carnets/ }).getAttribute("href")).toBe("/member/notebooks");
+    expect(screen.getByRole("link", { name: "Carnets" }).getAttribute("href")).toBe("/member/notebooks");
     expect(screen.getByTestId("carnet-reader-status").textContent).toBe("Ouverture du carnet…");
 
     fireEvent.click(screen.getByRole("button", { name: "Remercier Patrick" }));

@@ -1,10 +1,9 @@
 import { useEffect, useRef, useState } from "react";
-import { Link, useNavigate, useParams, useSearchParams } from "react-router";
+import { Link, Navigate, useNavigate, useParams, useSearchParams } from "react-router";
 import {
   useCreateEvent,
   useDeleteEvent,
   useEventComposerEdit,
-  useEventComposerNew,
   useUpdateEvent,
   type EventComposerEdit,
   type EventComposerNew,
@@ -51,40 +50,38 @@ export function retourBorne(brut: string | null): string | null {
   return brut.startsWith("/app/") ? brut.slice(4) : brut;
 }
 
+// Deep links (`/app/events/new`) open the composer on the Agenda in a panel.
 export function EventNew() {
-  const [params, setParams] = useSearchParams();
-  const hubParam = Number(params.get("hub")) || null;
-  const date = /^\d{4}-\d{2}-\d{2}$/.test(params.get("date") ?? "") ? params.get("date") : null;
-  const composer = useEventComposerNew(hubParam, date, params.get("target_project_id"), /^\d+$/.test(params.get("next_from") ?? "") ? params.get("next_from") : null);
-  const h1 = useTitreFocus(Boolean(composer.data));
-  return (
-    <div className="flex max-w-[1100px] flex-col gap-6 pb-10">
-      <Breadcrumb steps={[{ label: "Agenda", to: "/agenda" }]} current="Ajouter l'événement" />
-      <h1 ref={h1} tabIndex={-1} className={titre}>
-        Ajouter l'événement
-      </h1>
-      <LoadState query={composer} what="Le composer">
-        {composer.data && (
-          <Nouveau
-            key={composer.data.hub.id}
-            c={composer.data}
-            retour={retourBorne(params.get("retour")) ?? "/agenda"}
-            changerDeHub={(id) => {
-              const suivant = new URLSearchParams(params);
-              suivant.set("hub", id);
-              suivant.delete("target_project_id");
-              suivant.delete("retour");
-              setParams(suivant, { replace: true });
-            }}
-          />
-        )}
-      </LoadState>
-    </div>
-  );
+  const [params] = useSearchParams();
+  const suivant = new URLSearchParams();
+  const date = params.get("date");
+  if (date && /^\d{4}-\d{2}-\d{2}$/.test(date)) suivant.set("date", date);
+  const hub = params.get("hub");
+  if (hub && /^\d{1,12}$/.test(hub)) suivant.set("hub", hub);
+  const target = params.get("target_project_id");
+  if (target) suivant.set("target_project_id", target);
+  const nextFrom = params.get("next_from");
+  if (nextFrom && /^\d+$/.test(nextFrom)) suivant.set("next_from", nextFrom);
+  const retour = params.get("retour");
+  if (retour) suivant.set("retour", retour);
+  suivant.set("nouveau", "1");
+  return <Navigate to={`/agenda?${suivant}`} replace />;
 }
 
-function Nouveau({ c, retour, changerDeHub }: { c: EventComposerNew; retour: string; changerDeHub: (id: string) => void }) {
-  const navigate = useNavigate();
+export function NouveauEvenementContenu({
+  c,
+  onHubChange,
+  onSuccess,
+  onCancel,
+  retour = "/agenda",
+}: {
+  c: EventComposerNew;
+  onHubChange: (id: string) => void;
+  onSuccess: (jour: string) => void;
+  onCancel: () => void;
+  retour?: string;
+}) {
+  const annulerParLien = retour.startsWith("/calendar");
   const creer = useCreateEvent();
   const [erreur, setErreur] = useErreur();
   const choixDuHub =
@@ -94,7 +91,7 @@ function Nouveau({ c, retour, changerDeHub }: { c: EventComposerNew; retour: str
         etiquetteVisible="font-bold text-encre"
         options={c.hubs.map((h) => ({ valeur: String(h.id), libelle: h.name }))}
         valeur={String(c.hub.id)}
-        onChoisir={changerDeHub}
+        onChoisir={onHubChange}
         testId="event-hub"
       />
     ) : null;
@@ -106,9 +103,9 @@ function Nouveau({ c, retour, changerDeHub }: { c: EventComposerNew; retour: str
         <p className="m-0 text-encre" data-testid="event-no-project">
           Crée d'abord un projet pour y ajouter un événement.
         </p>
-        <Link to="/agenda" className={`inline-flex min-h-11 items-center font-bold text-prune underline ${focus}`}>
+        <button type="button" onClick={onCancel} className={`inline-flex min-h-11 items-center font-bold text-prune underline ${focus}`}>
           Retour à l'agenda
-        </Link>
+        </button>
       </div>
     );
 
@@ -117,7 +114,7 @@ function Nouveau({ c, retour, changerDeHub }: { c: EventComposerNew; retour: str
     creer.mutate(
       { hubId: c.hub.id, target, fields },
       {
-        onSuccess: () => void navigate(`/agenda?date=${fields.starts_at.slice(0, 10)}`, { state: { message: "Événement ajouté." } }),
+        onSuccess: () => onSuccess(fields.starts_at.slice(0, 10)),
         onError: (e) => setErreur(refusEvenement(e)),
       },
     );
@@ -135,8 +132,11 @@ function Nouveau({ c, retour, changerDeHub }: { c: EventComposerNew; retour: str
         allDay: c.prefill?.all_day ?? false,
         meetingMode: true,
         meetingTypeId: c.prefill?.meeting_type_id ?? null,
-        organizerIds: c.prefill?.organizer_ids ?? [],
-        participantIds: c.prefill?.participant_ids ?? [],
+        // Prefill from « Planifier la prochaine » wins; otherwise the API defaults (current user).
+        organizerIds: c.prefill?.organizer_ids ?? c.organizer_ids,
+        participantIds: c.prefill?.participant_ids ?? c.participant_ids,
+        publicRegistrations: false,
+        location: "",
       }}
       people={c.people}
       meetingTypes={c.meeting_types}
@@ -150,6 +150,7 @@ function Nouveau({ c, retour, changerDeHub }: { c: EventComposerNew; retour: str
       submitting={creer.isPending}
       error={erreur}
       cancelTo={retour}
+      onCancel={annulerParLien ? undefined : onCancel}
       onSubmit={envoyer}
     />
   );
@@ -226,6 +227,9 @@ function Edition({ e }: { e: EventComposerEdit }) {
           meetingTypeId: e.meeting_type_id,
           organizerIds: e.organizer_ids,
           participantIds: e.participant_ids,
+          publicRegistrations: e.public_registrations,
+          location: e.location,
+          videoUrl: e.video_url,
         }}
         people={e.people}
         meetingTypes={e.meeting_types}

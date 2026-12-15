@@ -120,7 +120,7 @@ describe("Mes échanges", () => {
     expect(screen.getByTestId("marketplace-order-next")).toHaveTextContent("Camille doit d'abord accepter");
     expect(screen.getByTestId("marketplace-order-message")).toHaveTextContent("Samedi ?");
     expect(screen.queryByRole("button", { name: "Accepter" })).not.toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "‹ Mes échanges" })).toHaveAttribute("href", "/marketplace/orders");
+    expect(screen.getByRole("link", { name: "Mes échanges" })).toHaveAttribute("href", "/marketplace/orders");
   });
 
   it("opening an exchange from the list, without a message: the title takes the focus", async () => {

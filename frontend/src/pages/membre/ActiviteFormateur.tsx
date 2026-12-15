@@ -3,6 +3,7 @@ import { Link, useParams } from "react-router";
 import { ApiError } from "../../api/client";
 import { cleActiviteFormateur, useActiviteFormateur, type ActiviteFormateur as Donnees } from "../../api/trainerSpace";
 import { Echec, echecInitial } from "../../ui/Echec";
+import { Breadcrumb } from "../../ui/Navigation";
 import { Introuvable } from "../Introuvable";
 import { useFocusALArrivee } from "../projet/annonceDArrivee";
 import { AlbumFormateur, DepotDocuments, GestesFormateur } from "./GestesFormateur";
@@ -32,11 +33,13 @@ export function ActiviteFormateur() {
   if (refus?.status === 404 && refus.code !== "no_member" && !a) return <Introuvable />;
 
   const retour = (
-    <nav aria-label="Fil d'Ariane" className="text-sm">
-      <Link to="/member/trainer" className={`inline-flex min-h-11 items-center font-semibold text-encre-douce no-underline hover:text-[#B01A19] ${focus}`}>
-        ← Espace formateur
-      </Link>
-    </nav>
+    <Breadcrumb
+      items={[
+        { libelle: "Accueil", to: "/" },
+        { libelle: "Espace formateur", to: "/member/trainer" },
+        { libelle: a?.name ?? "Activité" },
+      ]}
+    />
   );
 
   if (!a)

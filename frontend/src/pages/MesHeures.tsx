@@ -16,8 +16,11 @@ import {
   type TimesheetForm,
 } from "../api/myTimesheets";
 import { useAnnouncer } from "../lib/announce";
+import { SegmentedControl } from "../ui/Champs";
 import { ConfirmationEnLigne } from "../ui/ConfirmationEnLigne";
+import { Breadcrumb } from "../ui/Navigation";
 import { heures, RatioHeures } from "../ui/RatioHeures";
+import { ChoixCherche } from "./administratif/ChoixCherche";
 import { useFocusALArrivee } from "./projet/annonceDArrivee";
 
 // « Mes heures » (v2), d'après la v1 `/my/timesheets` (#747) : la plage (un
@@ -128,6 +131,7 @@ export function MesHeures() {
 
   return (
     <div className="flex min-w-0 max-w-4xl flex-col gap-5 pb-10">
+      <Breadcrumb items={[{ libelle: "Mes heures" }]} />
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 ref={h1} tabIndex={-1} className="m-0 text-[clamp(2rem,6vw,2.9rem)] font-black leading-tight text-encre focus:outline-none">
           Mes heures
@@ -713,7 +717,6 @@ function Saisie({ f, annoncer, projetInitial }: { f: TimesheetForm; annoncer: (t
   const projetDemandeConnu = projetInitial !== null && f.groups.some((g) => g.projects.some((p) => p.id === projetInitial));
   const projetIntrouvable = projetInitial !== null && !projetDemandeConnu;
   const [projet, setProjet] = useState(() => (projetDemandeConnu ? String(projetInitial) : ""));
-  const [filtre, setFiltre] = useState("");
   const [v, setV] = useState(vide);
   const erreurs = useErreurChamp();
   const creer = useCreateTimesheet();
@@ -721,14 +724,21 @@ function Saisie({ f, annoncer, projetInitial }: { f: TimesheetForm; annoncer: (t
   const premier = useRef<HTMLInputElement>(null);
   useEffect(() => premier.current?.focus(), []);
 
-  // La liste des projets se filtre en tapant, sans accents ; le projet choisi
-  // reste toujours dans la liste (un filtre ne désélectionne pas).
+  // Le projet se choisit dans le champ : on tape, les groupes déjà chargés se
+  // filtrent (sans accents). Rien ne part au serveur, la liste est celle du formulaire.
   const plat = (t: string) => t.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
-  const groupes = f.groups
-    .map((g) => ({ ...g, projects: g.projects.filter((p) => String(p.id) === projet || plat(p.name).includes(plat(filtre.trim()))) }))
-    .filter((g) => g.projects.length > 0);
-  const total = f.groups.reduce((s, g) => s + g.projects.length, 0);
-  const montres = groupes.reduce((s, g) => s + g.projects.length, 0);
+  const nomProjet = f.groups.flatMap((g) => g.projects).find((p) => String(p.id) === projet)?.name ?? null;
+  const chercherProjet = (q: string) => {
+    const cherche = plat(q.trim());
+    return Promise.resolve(
+      f.groups
+        .map((g) => ({
+          libelle: g.label,
+          options: g.projects.filter((p) => !cherche || plat(p.name).includes(cherche)).map((p) => ({ cle: String(p.id), libelle: p.name })),
+        }))
+        .filter((g) => g.options.length > 0),
+    );
+  };
   const effacer = (champ: string) => erreurs.erreur?.champ === champ && erreurs.effacer();
 
   const envoyer = (e: FormEvent) => {
@@ -807,34 +817,18 @@ function Saisie({ f, annoncer, projetInitial }: { f: TimesheetForm; annoncer: (t
         </p>
       )}
       <div className="flex min-w-0 flex-col gap-1 sm:col-span-3">
-        {libelle(`${ids.project}-filtre`, "Chercher un projet")}
-        <input
-          id={`${ids.project}-filtre`}
-          type="search"
-          autoComplete="off"
-          value={filtre}
-          onChange={(e) => setFiltre(e.target.value)}
-          aria-describedby={`${ids.project}-compte`}
-          className={saisie}
+        <span className={etiquette}>Projet</span>
+        <ChoixCherche
+          id={ids.project}
+          valeur={projet}
+          libelle={nomProjet}
+          chercher={chercherProjet}
+          vide="Choisir un projet…"
+          etiquette="Projet"
+          invalide={erreurs.decrit(ids.project)["aria-invalid"]}
+          decritPar={erreurs.decrit(ids.project)["aria-describedby"]}
+          onChoisir={(cle) => (setProjet(cle), effacer(ids.project))}
         />
-        <p id={`${ids.project}-compte`} role="status" className="m-0 text-sm text-texte-discret">
-          {filtre.trim() ? (montres === 0 ? "Aucun projet ne correspond." : `${montres} projet${montres > 1 ? "s" : ""} sur ${total}`) : ""}
-        </p>
-        <label htmlFor={ids.project} className={`${etiquette} mt-2`}>
-          Projet
-        </label>
-        <select id={ids.project} value={projet} onChange={(e) => (setProjet(e.target.value), effacer(ids.project))} {...erreurs.decrit(ids.project)} className={saisie}>
-          <option value="">Choisir un projet…</option>
-          {groupes.map((g) => (
-            <optgroup key={g.label} label={g.label}>
-              {g.projects.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.name}
-                </option>
-              ))}
-            </optgroup>
-          ))}
-        </select>
         {erreurs.message(ids.project)}
       </div>
 
@@ -853,30 +847,24 @@ function Saisie({ f, annoncer, projetInitial }: { f: TimesheetForm; annoncer: (t
         {erreurs.message(ids.description)}
       </div>
 
-      {/* `aria-invalid` ne vaut rien sur un fieldset : il va sur les radios ;
-          le groupe garde la description de l'erreur. */}
-      <fieldset id={ids.nature} tabIndex={-1} aria-describedby={erreurs.decrit(ids.nature)["aria-describedby"]} className="m-0 flex min-w-0 flex-col gap-2 border-0 p-0 sm:col-span-3">
-        <legend className={`${etiquette} mb-1 p-0`}>Nature de la prestation</legend>
-        <div className="flex flex-wrap gap-2">
-          {(
-            [
-              [true, "Facturable"],
-              [false, "Semos"],
-            ] as const
-          ).map(([valeur, texte]) => (
-            <label key={texte} className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-full px-4 text-[15px] font-bold ring-1 ring-inset ring-encre/15 has-[:checked]:bg-encre has-[:checked]:text-white has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-prune">
-              <input
-                type="radio"
-                name={`${id}-nature`}
-                checked={v.facturable === valeur}
-                aria-invalid={erreurs.decrit(ids.nature)["aria-invalid"]}
-                onChange={() => (setV((x) => ({ ...x, facturable: valeur, horsForfait: valeur ? x.horsForfait : false })), effacer(ids.nature))}
-                className="sr-only"
-              />
-              {texte}
-            </label>
-          ))}
-        </div>
+      <div className="flex min-w-0 flex-col gap-2 sm:col-span-3">
+        <span className={etiquette}>Nature de la prestation</span>
+        <SegmentedControl
+          id={ids.nature}
+          label="Nature de la prestation"
+          valeur={v.facturable ? "facturable" : "semos"}
+          choix={[
+            { valeur: "facturable", libelle: "Facturable" },
+            { valeur: "semos", libelle: "Semos" },
+          ]}
+          invalide={erreurs.decrit(ids.nature)["aria-invalid"]}
+          decritPar={erreurs.decrit(ids.nature)["aria-describedby"]}
+          onChange={(choix) => {
+            const facturable = choix === "facturable";
+            setV((x) => ({ ...x, facturable, horsForfait: facturable ? x.horsForfait : false }));
+            effacer(ids.nature);
+          }}
+        />
         {v.facturable && (
           <label className="flex min-h-11 items-start gap-2 text-[15px] text-encre">
             <input
@@ -895,7 +883,7 @@ function Saisie({ f, annoncer, projetInitial }: { f: TimesheetForm; annoncer: (t
           </label>
         )}
         {erreurs.message(ids.nature)}
-      </fieldset>
+      </div>
 
       {general && (
         <p key={general.n} role="alert" className="m-0 text-sm font-bold text-alerte sm:col-span-3">

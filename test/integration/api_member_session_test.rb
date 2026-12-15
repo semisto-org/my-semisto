@@ -77,8 +77,15 @@ class ApiMemberSessionTest < ActionDispatch::IntegrationTest
   end
 
   # ── L'espace membre s'ouvre ───────────────────────────────────────────────
-  test "elle lit l'accueil, l'adhésion et le marché des membres, comme le portail" do
+  test "elle lit l'accueil unique, l'adhésion et le marché des membres, comme le portail" do
     entrer_par_le_portail
+    get "/api/v1/home"
+    assert_response :success, response.body
+    home = json["home"]
+    assert_nil home["agir"], "le portail n'a pas les blocs d'équipe"
+    assert_nil home["semaine"]
+    assert_nil home["projets"]
+
     %w[/api/v1/my/member_home /api/v1/my/membership /api/v1/my/marketplace /api/v1/my/semos/wallet].each do |chemin|
       get chemin
       assert_response :success, "#{chemin} : #{response.body}"
@@ -299,15 +306,15 @@ class ApiMemberSessionTest < ActionDispatch::IntegrationTest
     avant = SpaController.html_path
     SpaController.html_path = file_fixture("spa.html")
     entrer_par_le_portail
-    %w[/app/member /app/member/missions/hero-month /app/semos /app/marketplace /app/news/12].each do |chemin|
+    %w[/app /app/member /app/member/missions/hero-month /app/semos /app/marketplace /app/news/12].each do |chemin|
       get chemin
       assert_response :success, chemin
       assert_includes response.body, %(<div id="root"></div>), chemin
       assert_includes response.body, %(<meta name="session-kind" content="member_only">), chemin
     end
-    %w[/app /app/projets /app/administratif /app/academy /app/account /app/network/hubs].each do |chemin|
+    %w[/app/projets /app/administratif /app/academy /app/account /app/network/hubs].each do |chemin|
       get chemin
-      assert_redirected_to "/app/member", chemin
+      assert_redirected_to "/app", chemin
     end
   ensure
     SpaController.html_path = avant
@@ -344,6 +351,7 @@ class ApiMemberSessionTest < ActionDispatch::IntegrationTest
   # on gèle donc les noms eux-mêmes.
   OUVERTS = %w[
     Api::V1::DirectUploadsController
+    Api::V1::HomeController
     Api::V1::MeController
     Api::V1::MyActivitiesController
     Api::V1::MyAssembliesController
@@ -380,6 +388,7 @@ class ApiMemberSessionTest < ActionDispatch::IntegrationTest
 
   ROUTES_OUVERTES = %w[
     api/v1/direct_uploads#create
+    api/v1/home#show
     api/v1/me#show
     api/v1/my_activities#album
     api/v1/my_activities#carpooling

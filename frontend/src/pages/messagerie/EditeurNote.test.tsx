@@ -1,11 +1,11 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { createRef } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { EditeurRiche, type EditeurHandle } from "./EditeurRiche";
+import { EditeurDocument, type EditeurHandle } from "./EditeurRiche";
 import { assainir } from "./riche";
 
-// Le texte d'une note (`avance`) : cases à cocher, surlignage et tableaux
-// traversent l'éditeur sans perte ; ailleurs (un message) ils restent écartés.
+// Document chrome (`EditeurDocument`, same as meeting « Mes notes »): checklists,
+// highlight and tables round-trip; a plain message editor still strips them.
 
 afterEach(cleanup);
 
@@ -16,7 +16,7 @@ const MARK = `<p><mark style="color: var(--highlight-1); background-color: var(-
 function monter(initial: string) {
   const ref = createRef<EditeurHandle>();
   const onChange = vi.fn();
-  render(<EditeurRiche ref={ref} id="n" label="Note" initial={initial} onChange={onChange} avance />);
+  render(<EditeurDocument ref={ref} id="n" label="Note" initial={initial} onChange={onChange} />);
   return { ref, onChange, zone: screen.getByRole("textbox", { name: "Note" }) };
 }
 
@@ -95,11 +95,13 @@ describe("EditeurRiche : une note", () => {
 
   it("la barre d'une note offre tâches, surlignage et tableau ; les outils du tableau suivent le curseur", () => {
     const { zone } = monter(TABLEAU);
-    fireEvent.click(screen.getByRole("button", { name: "Mise en forme" }));
+    expect(screen.queryByRole("button", { name: "Mise en forme" })).toBeNull();
+    expect(screen.getByRole("toolbar", { name: "Mise en forme" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Liste de tâches" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Surligner" })).toHaveAttribute("aria-pressed", "false");
     expect(screen.getByRole("button", { name: "Insérer un tableau" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Ajouter une ligne au tableau" })).toHaveAttribute("aria-disabled", "true");
+    expect(screen.queryByRole("button", { name: "Code" })).toBeNull();
 
     const cellule = zone.querySelector("td")!;
     const r = document.createRange();
@@ -117,7 +119,6 @@ describe("EditeurRiche : une note", () => {
 
   it("surligner sur du texte surligné retire le surlignage sans toucher au texte", () => {
     const { zone, ref } = monter(MARK);
-    fireEvent.click(screen.getByRole("button", { name: "Mise en forme" }));
     const r = document.createRange();
     r.selectNodeContents(zone.querySelector("mark")!);
     document.getSelection()!.removeAllRanges();
@@ -132,7 +133,6 @@ describe("EditeurRiche : une note", () => {
     const exec = vi.fn().mockReturnValue(true);
     Object.defineProperty(document, "execCommand", { value: exec, configurable: true });
     const { zone } = monter("<p>vu</p>");
-    fireEvent.click(screen.getByRole("button", { name: "Mise en forme" }));
     const r = document.createRange();
     r.selectNodeContents(zone.querySelector("p")!);
     document.getSelection()!.removeAllRanges();
@@ -146,7 +146,6 @@ describe("EditeurRiche : une note", () => {
 
   it("la barre garde son arrêt de tabulation quand on sort d'un tableau ou d'une case", () => {
     const { zone } = monter(TABLEAU + CASES);
-    fireEvent.click(screen.getByRole("button", { name: "Mise en forme" }));
     const barre = screen.getByRole("toolbar", { name: "Mise en forme" });
     const dans = (el: Element) => {
       const r = document.createRange();

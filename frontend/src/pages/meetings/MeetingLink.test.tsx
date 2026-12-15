@@ -35,7 +35,7 @@ const BASE: MeetingPage = {
   organizers: ["Léa Martin"], participants: ["Léa Martin", "Tom Exemple"], attendees: [],
   agenda: [],
   meeting_notes: [], actions: [], minutes: null, minutes_gestures: null,
-  creator: null, recurrence_label: null, ended_times: null, type_links: [], last_time: null, transcript: null,
+  creator: null, created_at: null, recurrence_label: null, ended_times: null, type_links: [], last_time: null, transcript: null,
   comments: [], comments_closed: false, can_comment: false, thread_separators: [], boosts: [], can_boost: false, proposals: null,
   subscription: { sentence: "Personne ne sera prévenu quand quelqu'un commentera.", subscribers: [], subscribed: false, can_subscribe: false, candidates: [] },
 };
@@ -115,7 +115,7 @@ describe("The Google Meet link", () => {
   it("Google not connected yet: no button, the reason in words", async () => {
     const posts = serve({ meeting_link_offer: { available: false } });
     renderPage();
-    expect(await screen.findByTestId("meeting-link-unavailable")).toHaveTextContent("Visio Google pas encore branchée");
+    expect(await screen.findByTestId("meeting-link-unavailable")).toHaveTextContent("Visio Google pas encore branchée : colle ton lien dans le lieu");
     expect(screen.queryByRole("button", { name: "Obtenir un lien Google Meet" })).toBeNull();
     expect(posts).toEqual([]);
   });

@@ -81,6 +81,7 @@ module Api
           recording = openable_recordings.find(params[:id])
           cible = subscriber_target(recording)
           return render_error("not_a_viewer", :forbidden, user_id: params[:user_id]) unless cible
+          return render_error("always_notified", :forbidden, user_id: cible.id) if recording.always_notified?(cible)
 
           recording.subscriptions.where(user: cible).destroy_all
           render json: { subscribed: false, id: recording.id, user_id: cible.id }

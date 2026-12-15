@@ -121,10 +121,10 @@ class SubscriptionBlockTest < ActionDispatch::IntegrationTest
     assert_select "[data-testid=subscription-block]"
     assert_select "[data-testid=subscription-avatar]", count: 1
     assert_select "[data-testid=subscription-people-trigger]"
-    # Le panneau ne propose QUE les membres du projet (pièce fermée) — ici deux,
-    # plus Nova, que tout projet embarque.
+    # Le panneau ne propose QUE les humains du projet (pièce fermée) — Nova
+    # n'est jamais proposé : elle ne lit aucune notification (parité API).
     lignes = css_select("[data-testid=subscription-person]")
-    assert_equal @project.mentionable_users.count, lignes.size
+    assert_equal @project.mentionable_users.reject(&:ai?).count, lignes.size
     # Celui qui est abonné porte l'état « on », les autres « off ».
     assert_equal 1, lignes.count { |l| l["data-state"] == "on" }
     assert_select "[data-testid=subscription-self-toggle][data-state=on]"

@@ -3,7 +3,7 @@ import { useNavigate, useParams, useSearchParams } from "react-router";
 import { ApiError } from "../../api/client";
 import { envoyerFichier, tailleLisible } from "../../api/envoiDirect";
 import { useEcrire, useFormulaireMessage, type FormulaireMessage } from "../../api/academyEmails";
-import { EditeurRiche, type EditeurHandle } from "../messagerie/EditeurRiche";
+import { EditeurDocument, type EditeurHandle } from "../messagerie/EditeurRiche";
 import { texteDe } from "../messagerie/riche";
 import { ListeCherchable } from "../../ui/ListeCherchable";
 import { bouton, carte, focus } from "./CadreAcademy";
@@ -363,7 +363,7 @@ function Formulaire({ f, sessionId, repartir, viserAuMontage }: { f: FormulaireM
             Message
           </span>
           <div className="rounded-xl border border-encre/20 bg-white" data-testid="message-body">
-            <EditeurRiche
+            <EditeurDocument
               ref={editeur}
               id={`${ids}-corps`}
               label="Message"

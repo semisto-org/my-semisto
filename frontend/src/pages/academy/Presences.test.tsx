@@ -179,7 +179,7 @@ describe("Academy, présences et Jour J", () => {
     expect(within(screen.getByRole("navigation", { name: "Pages de la session" })).getByRole("link", { name: "Présences" })).toHaveAttribute("aria-current", "page");
     // Sur le Jour J lui-même, pas de bouton pour s'y rendre.
     expect(screen.queryByRole("link", { name: "C'est aujourd'hui : ouvrir le Jour J" })).toBeNull();
-    expect(screen.getByTestId("seance")).toHaveTextContent("Samedi 9 janvier · 09:00 · Les 4 Sources");
+    expect(screen.getByTestId("seance")).toHaveTextContent("samedi 9 janvier · 09:00 · Les 4 Sources");
     expect(screen.getByTestId("compteur")).toHaveTextContent("1 / 2 arrivé·es");
     const alice = screen.getByRole("button", { name: /Alice EXEMPLE/ });
     expect(alice).toHaveAttribute("aria-pressed", "true");

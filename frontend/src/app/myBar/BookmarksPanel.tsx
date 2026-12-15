@@ -1,9 +1,11 @@
+import { Link } from "react-router";
 import { useBookmarks } from "../../api/bookmarks";
 import { ouvrirRecording } from "../../lib/v1";
 import { meta, row } from "./Panel";
 
 // « Signets » of the My Bar: my bookmarks of the current hub, most recent first
-// (GET /my/bookmarks, the « Signets » screen); each one opens its target.
+// (GET /my/bookmarks, the « Signets » screen); each one opens its React page when
+// LienV2 knows one, otherwise the /ouvrir door.
 const SHOWN = 8;
 
 export function BookmarksPanel() {
@@ -22,12 +24,21 @@ export function BookmarksPanel() {
       <ul className="m-0 mt-2 list-none p-0">
         {bookmarks.data.slice(0, SHOWN).map((b) => (
           <li key={b.id}>
-            <a href={ouvrirRecording(b.id)} className={row}>
-              <span className="min-w-0 flex-1">
-                <b className="block truncate text-courant font-bold">{b.title || b.type_label}</b>
-                <small className={meta}>{[b.type_label, b.project].filter(Boolean).join(" · ")}</small>
-              </span>
-            </a>
+            {b.lien ? (
+              <Link to={b.lien} className={row}>
+                <span className="min-w-0 flex-1">
+                  <b className="block truncate text-courant font-bold">{b.title || b.type_label}</b>
+                  <small className={meta}>{[b.type_label, b.project].filter(Boolean).join(" · ")}</small>
+                </span>
+              </Link>
+            ) : (
+              <a href={ouvrirRecording(b.id)} className={row}>
+                <span className="min-w-0 flex-1">
+                  <b className="block truncate text-courant font-bold">{b.title || b.type_label}</b>
+                  <small className={meta}>{[b.type_label, b.project].filter(Boolean).join(" · ")}</small>
+                </span>
+              </a>
+            )}
           </li>
         ))}
       </ul>

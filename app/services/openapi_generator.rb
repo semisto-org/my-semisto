@@ -80,7 +80,8 @@ class OpenapiGenerator
                        "and the token's effective scopes (carried ∩ bearer's real rights). " \
                        "`name` is the FULL name (« Prénom Nom »); `first_name` and `last_name` sit beside it. `espace_membre`: the person has a way into the member space (association member, garden holder or invited intern), like the v1 « Membre / Hub » switch. " \
                        "`superadmin`: the bearer is a superadmin. `impersonation`: {target_name, hub_name, collapsed} while the screen session impersonates someone, else null. " \
-                       "`teinte` (my background tint key or null), `teinte_couleur` (its hex) and `teintes` [{cle, nom, couleur}] (the closed palette; set it with PATCH /account/background_tint)."
+                       "`teinte` (my background tint key or null), `teinte_couleur` (its hex) and `teintes` [{cle, nom, couleur}] (the closed palette; set it with PATCH /account/background_tint). " \
+                       "`avatar_url` (ActiveStorage path, or null without an uploaded photo — then the UI shows initials)."
         }
       },
       "/recordings" => {
@@ -928,7 +929,8 @@ class OpenapiGenerator
                      "Entries are created with POST /timesheets. Requires projecto."
       } },
       "/my/bookmarks" => { "get" => { "summary" => "The bearer's bookmarked recordings in the current hub, most recent first: " \
-                                                      "[{id, type, type_label (the type's name in the bearer's language), title (may be null), project, project_id}]" } },
+                                                      "[{id, type, type_label (the type's name in the bearer's language), title (may be null), project, project_id, " \
+                                                      "lien (React path relative to /app when LienV2 knows one, else null → /ouvrir)}]" } },
       # v2 — l'accueil unique.
       "/home" => { "get" => { "summary" => "The v2 home for the bearer, all hubs merged: agir (unread messages, today's and overdue " \
                                            "tasks, unread mentions), semaine (events I take part in or registered to through their form, " \
@@ -938,13 +940,19 @@ class OpenapiGenerator
                                            "projets (own projects others touched in the last 7 days; each with detail, at most two of " \
                                            "{kind messages|todos|documents, count, by (documents: who last edited)}, among recordings I can read), " \
                                            "hub {news (latest « Nouvelles du mois », projecto), welcome (at most 3 directory newcomers of my hubs, projecto: " \
-                                           "{id, name, first_name, hub_id}), thanks (the latest mission thank with a note addressed to me, 14 days, projecto: " \
-                                           "{note, from, mission_id, at, hub_id}), playbook (a key page I have not read, projecto only: " \
-                                           "{recording_id, title, hub_id})}, toi {semos_cents (projecto in the wallet's hub), next_activity (my next Academy activity as a " \
-                                           "participant, projecto: {id, name, day}), marketplace_new (listings others published in my hubs in the last " \
-                                           "7 days; ASBL members with projecto)} and feedback ({user_id, hub_id} of the feedback recipient " \
-                                           "when I may write to them). Every field without content is null, a block without any is null. " \
-                                           "Every line carries hub_id." } },
+                                           "{id, name, role, commune, hub_id}), thanks (the latest mission thank with a note addressed to me, 14 days, projecto: " \
+                                           "{note, from, mission_id, at, hub_id}), playbook (a key page I have not read, team + projecto only: " \
+                                           "{recording_id, title, hub_id}), upcoming (next hub events across my hubs, team + projecto: [{id, title, starts_at, " \
+                                           "all_day, pole, openable, website_url, hub_id}]), admins ([{hub_id, name, people: [{id, name, me}]}])}, toi {semos (AccueilMembre states: activate | wallet with balance_cents, " \
+                                           "month_gain_cents, month_gain_reason; projecto in the wallet's hub or where Semos are open), notebooks (two latest " \
+                                           "Carnets I can read, ASBL members with projecto: [{id, title, authors, cover, url}]), next_activity (my next Academy " \
+                                           "activity as a participant, projecto: {id, name, day}), marketplace_new (listings others published in my hubs in the last " \
+                                           "7 days; ASBL members with projecto), herbarium ({lived} when I have stamps, projecto in any of my hubs)}, " \
+                                           "invitation_annuaire (true when the directory invite should show, else null; never while impersonating), " \
+                                           "vers_designs (true when a garden holder who is not an association member should go to /my/designs, else null), and " \
+                                           "feedback ({user_id, hub_id} of the feedback recipient " \
+                                           "when I may write to them; team sessions only). Every field without content is null, a block without any is null. " \
+                                           "Every line carries hub_id. Open to the portal session (member blocks for enrollment hubs; team blocks nil)." } },
       "/my/tasks" => { "post" => { "summary" => "Quick create from « Mes tâches » (QuickTask), in the hub of X-Hub-Id: title, destination project|meeting|reminder, due_on (project and reminder), project_id or schedule_entry_id. A project gets a to-do in its loose to-dos, assigned to me; a meeting gets an agenda point when I organize it, a proposal otherwise; a reminder is mine. 201 with the message the screen says; 422 invalid with messages. Scope projecto." },
                        "get" => { "summary" => "My open tasks, all hubs merged: assigned to-dos and cards, plus « ma journée » " \
                                                "(Up Next, flagged prioritaire), and open personal reminders. Every line carries hub_id." } },
@@ -953,7 +961,7 @@ class OpenapiGenerator
       "/my/tasks/choices" => { "get" => { "summary" => "What quick create and « Déplacer » offer, hub by hub: projects where a to-do can be born (QuickTask#projects), upcoming meetings where I can add or propose a point (organizes says which), and move destinations (TaskMove#destinations: « project:<id> » for the project's loose to-dos, « list:<recording id> » for a list or group)." } },
       "/my/tasks/{id}/move" => { "patch" => { "summary" => "Move one of my to-dos (TaskMove#move_todo!) to a destination offered by /my/tasks/choices, in the hub of X-Hub-Id. 422 move_refused otherwise. Scope projecto." } },
       "/my/tasks/delegated" => { "get" => { "summary" => "Tasks I assigned to others, grouped by person, all hubs merged: open ones (groupes) and the 50 most recently completed (terminees)." } },
-      "/agenda" => { "get" => { "summary" => "Personal agenda, all hubs merged: events between debut and fin (YYYY-MM-DD, at most 62 days), scope tout|moi, pole legend, school holidays and birthdays. Filters of the v1 calendar: show (events|tasks|events_tasks, remembered per person; dated to-dos come back as taches), person_id (a member of my hubs; replaces scope moi), q (title contains), project_ids[] and starred (only projects I can read). Also total (events the filters hide are total minus evenements), a_venir {cette_semaine, semaine_prochaine, plus_tard} (from today, same filters, no cancelled event) and abonnements (the iCal feed of each hub under the same filters; the permanent token is only returned to the screen session, an empty list for a Bearer token). Each event carries organizers (names), participants (count), people_count (distinct organizers and participants), en_cours, ended (marked over before its planned end) and video_url (the meeting's video link, only while it can be joined and only for an event the reader may open; read in the event's notes only with the projecto scope, else from its location alone; null otherwise)." } },
+      "/agenda" => { "get" => { "summary" => "Personal agenda, all hubs merged: events between debut and fin (YYYY-MM-DD, at most 62 days), scope tout|moi, pole legend, school holidays and birthdays. Filters of the v1 calendar: show (events|tasks|events_tasks, remembered per person; dated to-dos come back as taches), person_id (a member of my hubs; replaces scope moi), q (title contains), project_ids[] and starred (only projects I can read). Also total (events the filters hide are total minus evenements), a_venir {cette_semaine, semaine_prochaine, plus_tard} (from today, same filters, no cancelled event) and abonnements (the iCal feed of each hub under the same filters; the permanent token is only returned to the screen session, an empty list for a Bearer token). Each event carries can_write (true when the bearer writes in the event's project, the same door as Modifier; the week grid is draggable only then), organizers (names), participants (count), people_count (distinct organizers and participants), en_cours (clock window; never an all-day event), reunion_en_cours (meeting started and not finished, including all-day and before the planned window), ended (marked over before its planned end) and video_url (the meeting's video link, only while it can be joined and only for an event the reader may open; read in the event's notes only with the projecto scope, else from its location alone; null otherwise)." } },
       "/my/bar" => { "get" => { "summary" => "The « My Bar » summary, the personal bar at the bottom of the team screens: date, tasks {today, overdue, week} " \
                                              "(the buckets of « Mes tâches », all hubs merged: today is « Ma journée », overdue, due today or starred), " \
                                              "events (« Mon agenda », scope moi, events only, today and the next 6 days, all hubs merged, same rows as /agenda), " \
@@ -2364,17 +2372,6 @@ class OpenapiGenerator
                      "otherwise. Requires projecto. Read only.",
         "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
       } },
-      "/my/hubs/{id}/page" => { "get" => {
-        "summary" => "The hub page (#376) of one of the bearer's hubs (any team membership, not only the session's hub): hub_page {id, name, " \
-                     "news {id, title, published_on, month (its month, in words), lead (plain-text opening)} or null (the latest « Nouvelle du mois » " \
-                     "of the hub, under the rule of GET /my/news/{id}), upcoming [{id, title, starts_at, all_day, pole {key, label} or null, openable, " \
-                     "website_url}] or null (at most 4 next events of the hub the bearer's Agenda shows, never a cancelled one), newcomers " \
-                     "[{id, name, role, commune}] or null (at most 3 people who joined the hub in the last " \
-                     "#{MySemisto::Home::NEWCOMERS_WINDOW.inspect} and opted in to the member directory, only for a viewer the directory lets in; " \
-                     "the commune, never the address), admins [{id, name, me}] or null (the hub's admins, human accounts)}. 404 not_found for a hub " \
-                     "the bearer is not a member of. Requires projecto for that hub. Team sessions only (403 member_session_only). Read only.",
-        "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
-      } },
       "/my/welcome" => { "get" => {
         "summary" => "The welcome tour of a newcomer (v1 /welcome/projects and /welcome/tour/{step}), read from the bearer's current hub: " \
                      "person {id, name, first_name}, projects [{id, name, pole {label, color} or null}] (the ones open to the bearer), " \
@@ -2708,7 +2705,8 @@ class OpenapiGenerator
                      "actions {ajouter_activite, ajouter_type} (v2 urls), " \
                      "a_venir (sessions not done nor cancelled, by first day) and passees (done or cancelled, latest first): " \
                      "[{id, nom, url (the v2 session page /app/academy/sessions/{list id}, else the v1 project), type {id, nom} or null, couleur, du, au (from its dated sessions, else the record), " \
-                     "statut, annulee, lieu, inscrits (registered and confirmed), capacite (max participants, else the sum of category quotas, else null = unlimited), " \
+                     "statut, annulee, lieu (unique place names from dated sessions in chronological order, joined with « · »; a séance's location, else its meeting point, else the activity's training location; video URLs become « En visio »), " \
+                     "inscrits (registered and confirmed), capacite (max participants, else the sum of category quotas, else null = unlimited), " \
                      "workflow {etat (a_lancer|en_cours|termine), phase, phase_libelle, prochaine {titre, echeance} or null, a_traiter} or null}]; " \
                      "only academy projects the bearer can access. cette_semaine {total, echeances [{id, titre, genre, genre_libelle, echeance, en_retard, session, url}] (8 at most)}: " \
                      "what the workflows expect within seven days, late ones included. " \
@@ -4125,7 +4123,7 @@ class OpenapiGenerator
         "summary" => "The « Aperçu » tab of an Academy session, as the v1 /participant_lists/{id}/overview screen reads it ({id} = the ParticipantList recording). " \
                      "Same guard as the « Inscrit·es » tab: projecto, a list the person can open, academy project, tool enabled in the hub; 404 otherwise; no academio grant. " \
                      "id, projet_id, lecture (read only: no gesture), entete {session, onglets, reglages}, emails_auto {prevus [{genre, libelle, date}], url}, " \
-                     "note (coordinator note), seances [{id, titre, lieu, point_rdv, annulee, logistique, debut, journee, url (the v2 seance page; the v1 event page when read only)}] " \
+                     "note (coordinator note), seances [{id, titre, lieu, point_rdv, annulee, logistique, debut, fin (ISO 8601, null when the seance has no end), journee, url (the v2 seance page; the v1 event page when read only)}] " \
                      "(the seances the person sees, cancelled ones included, by start), ajouter_seance (the v2 seance page, null when read only or without a calendar), " \
                      "fiche {nom, du, au, type {id, nom, couleur}, lieu {id, nom}, places (0 = unlimited), mode, mode_libelle, statut, statut_libelle, formateurs [{id, nom}]}, " \
                      "formulaire {types, lieux [{id, nom}], statuts, modes [{cle, libelle}], formateurs_proposables [{id, nom}]} (null when read only). " \
@@ -4180,7 +4178,10 @@ class OpenapiGenerator
                      "in_series (an occurrence or a series rule: the edit and delete scopes apply), recurrence_label (of the series, read only: the update does not change the recurrence), " \
                      "series_starts and series_ends {date, time} (the series rule's own dates, null outside a series: the following and all scopes write " \
                      "them, with the person's shift applied, never the occurrence's dates), " \
-                     "meeting_mode, meeting_type_id, organizer_ids, participant_ids, project_id, can_write, projects [{value, label, pole, academy}] (where the event can move, current first), " \
+                     "meeting_mode, meeting_type_id, organizer_ids, participant_ids, " \
+                     "public_registrations (EventRegistrationForm#enabled: hydrates the composer checkbox), " \
+                     "location (place alone; video URL stripped), video_url (recombined on save), " \
+                     "project_id, can_write, projects [{value, label, pole, academy}] (where the event can move, current first), " \
                      "people [{id, name}] (the project's people candidates), logistics {meeting_point, accommodation_info and meals_info (sanitised HTML), packing_list (one entry per line), facilitator_ids} " \
                      "(shown by the composer on an Academy activity only), facilitators [{id, name}] (hub contacts: the Academy directory plus those already chosen; [] when neither the event's project nor any project it can move to is an Academy activity), meeting_types [{id, name}], meeting_types_admin}. " \
                      "The writes are PATCH and DELETE /recordings/{id}/schedule_entry.",
@@ -4188,8 +4189,8 @@ class OpenapiGenerator
       } },
       "/my/meetings/{id}" => { "get" => {
         "summary" => "A meeting page, as the v1 /schedule_entries/{id} screen reads it ({id} = the ScheduleEntry recording). Same guard (openable, 404 when the tool is off in the hub); no side effect. " \
-                     "meeting {id, title, url_v1 (the v1 screen, where the gestures still live), project {id, name, url}, when_label, location, training_location ({name, address (null when blank), latitude, longitude}: the training location of the project, only when it belongs to the same hub and has coordinates; null otherwise; never geocoded), video_url (only while joinable), meeting_link_offer ({available} when the viewer may get a Google Meet link: no link yet, not cancelled, not ended; null otherwise), meet_presence (true while the « N en ligne » count is worth reading: a Google Meet link, Google connected, inside the meeting's window), notes_html, " \
-                     "cancelled {reason, by} or null, meeting_mode, can_organize (organizer AND writes in the project: start, end, hold the agenda), owner_options [{id, name}] (empty unless can_organize), status (upcoming|running|ended, null outside meeting mode), type {id, name, url} or null, previous and next {id, title, date_label, url} " \
+                     "meeting {id, title, url_v1 (the v1 screen, where the gestures still live), project {id, name, url}, when_label, starts_at (ISO 8601, null when unset; Brussels calendar day gates the legacy Page fact from 2026-11-01), location, training_location ({name, address (null when blank), latitude, longitude}: the training location of the project, only when it belongs to the same hub and has coordinates; null otherwise; never geocoded), video_url (only while joinable), meeting_link_offer ({available} when the viewer may get a Google Meet link: no link yet, not cancelled, not ended; null otherwise), meet_presence (true while the « N en ligne » count is worth reading: a Google Meet link, Google connected, inside the meeting's window), notes_html, " \
+                     "cancelled {reason, by} or null, meeting_mode, can_organize (organizer AND writes in the project: start, end, hold the agenda), owner_options [{id, name}] (organizers and participants of this meeting; empty unless can_organize), status (upcoming|running|ended, null outside meeting mode), type {id, name, url} or null, previous and next {id, title, date_label, url} " \
                      "(the neighbouring editions of the same type this reader can see), organizers, participants, attendees (names), " \
                      "agenda [{id, kind (point|pause), title, duration_minutes, owner, owner_id, state (current|covered|pause|pending), description_html, note_html}], " \
                      "meeting_notes [{id, author, html, updated_label}] (only those with content), actions [{id, body, assignees, state (outstanding|todo_open|todo_done|done_inline), carried, " \
@@ -4201,7 +4202,7 @@ class OpenapiGenerator
                      "bookmarked, notified (names)}] (what the comment's ••• menu reads; its gestures are PATCH/DELETE /recordings/{comment id}, /boost and /bookmark), comments_closed, can_comment, thread_separators [{label, at}], " \
                      "boosts [{id, content, author, mine}], can_boost, proposals {items [{id, title, description, author, mine, postponed_from}], can_propose, closed_notice, can_decide, can_accept, " \
                      "postpone_to, postpone_unavailable, title_max, description_max} or null outside meeting mode, " \
-                     "subscription {sentence, subscribers [{id, name}], subscribed, can_subscribe, candidates [{id, name, subscribed}] (who can see the meeting; empty unless can_subscribe)}, " \
+                     "subscription {sentence, subscribers [{id, name}], subscribed, can_subscribe, can_opt_out (false when the bearer is a participant or organizer: the meeting circle is always notified of comments), can_manage_people (false on meetings/events: notified people are the participants; change them there), candidates [{id, name, subscribed, locked (true for participants and organizers; they cannot be unsubscribed)}] (who can see the meeting; empty unless can_subscribe)}, " \
                      "event {ics_url, google_sync {state (synced|pending|failed), label, url} or null when the hub does not sync, page {id, title, url, excerpt (140 characters of plain text)} or null, can_create_page (writes in the project, no page yet; POST /recordings/{id}/page), " \
                      "registrations (only to who writes in the project, else null): {form: false, can_open} or {form: true, open, status_label, count, url}, " \
                      "logistics {meeting_point, accommodation_html, meals_html, packing_list, facilitators} or null outside an Academy project, " \
@@ -4457,7 +4458,7 @@ class OpenapiGenerator
                      "statut_libelle, email, telephone, covoiturage {cle, libelle, depart} or null, photos, tarif (only when the list mixes several), " \
                      "promo {code, remise_cents, avant_cents} or null, question, reponse, paiement {etat (settled|partial|unpaid|covered|free|refund_due|" \
                      "activity_cancelled), libelle, attente_jours, place_liberee, echeance_en_retard, paye_cents, du_cents}, echeancier {echeances " \
-                     "[{id, libelle, montant_cents, echeance, payee, etat, etat_libelle, unmarkable}], reste_cents, total_cents} or null}], inscription_publique {mode, mode_libelle, lien, apercu}, " \
+                     "[{id, libelle, montant_cents, echeance, payee, etat, etat_libelle, unmarkable}], reste_cents, total_cents} or null}], inscription_publique {mode (open|invite|closed, or past when the setting is open but the activity's last day, the end of its latest session, is before today), mode_libelle, lien, apercu (both null unless the public form is actually open: mode open, not cancelled, last day today or later)}, " \
                      "emails_auto {prevus [{genre, libelle, date}], url}, formulaire {tarifs [{id (recording), libelle}], statuts [{cle, libelle}], " \
                      "genres_paiement [{cle, libelle}], plan_reminder_days {before, after}, plan_cc_email} or null when lecture. The gestures go through the existing endpoints: " \
                      "POST /participant_lists/{id}/participants, PATCH /participants/{id}, POST /payments then POST /payments/{id}/mark_paid, " \
@@ -4469,9 +4470,9 @@ class OpenapiGenerator
         "get" => {
           "summary" => "The Academy « Tâches » tab in the current hub, as the v1 /academio/tasks screen reads it. Requires academio " \
                        "(403 insufficient_scope otherwise). onglets [{cle, libelle, url}], filtre {miennes, session_id}, " \
-                       "sessions [{id, nom}] (the Academy pole project first, then the active academy sessions the bearer can access, by first day), " \
+                       "sessions [{id, nom, du, au, groupe (a_venir|passees)}] (À venir / en cours first — pole project ahead — then past sessions by last day descending), " \
                        "destinations [{id, nom}] (those the bearer can write to), personnes [{id, nom}] (the hub's people, to assign a task), " \
-                       "projets [{id, nom, couleur, du, au, ouvrir {libelle, url} or null, " \
+                       "projets [{id, nom, couleur, du, au, ouvrir {libelle, url} or null (session tab only; no « Ouvrir le projet »), " \
                        "date, projet {id, name, hub_id, archived, read_only, outils}, todoset (the same shape as GET /my/projects/{project_id}/todoset) or null}]. " \
                        "Without a session, a project with nothing to show is left out; filtre=miennes keeps the tasks assigned to the bearer. " \
                        "Checking and adding in a list go through PATCH /recordings/{id} and POST /todolists/{id}/todos, with the project's hub in X-Hub-Id.",

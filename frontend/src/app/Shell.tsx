@@ -2,30 +2,34 @@ import { Fragment, useEffect, useId, useRef, useState } from "react";
 import { NavLink, Outlet, useLocation, useNavigate } from "react-router";
 import { estSessionMembreSeule, useMe } from "../api/me";
 import { ShellMembre } from "./ShellMembre";
-import { Avatar } from "../ui/Avatar";
 import { Icon, type IconName } from "../ui/Icon";
 import { BandeauPriseIdentite } from "./BandeauPriseIdentite";
 import { InfobulleDeBarre } from "./InfobulleDeBarre";
 import { MyBar } from "./MyBar";
 import { AnnonceEcritEntree, EntreeMessagerie, PanneauMessagerie, useBarreMessagerie } from "../pages/messagerie/PanneauMessagerie";
+import { EntreePourToi, PanneauPourToi, useBarrePourToi } from "../pages/PanneauPourToi";
+import { SpotlightRecherche } from "./Spotlight";
 
 // Les écrans pas encore refaits en React ouvrent la v1 (rechargement complet) :
 // on remplace l'interface écran par écran, sans jamais perdre une fonction.
-type Entry = { label: string; icon: IconName; initial?: string } & ({ to: string } | { href: string });
+type Entry = { label: string; icon: IconName } & ({ to: string } | { href: string } | { action: "recherche" });
 
 const ENTRIES: Entry[] = [
   { label: "Accueil", icon: "accueil", to: "/" },
-  { label: "Recherche", icon: "recherche", to: "/recherche" },
+  // Search is a spotlight, not a page. ⌘J / Ctrl+J opens the same overlay.
+  { label: "Recherche", icon: "recherche", action: "recherche" },
   { label: "Messagerie", icon: "messagerie", to: "/messagerie" },
   { label: "Agenda", icon: "agenda", to: "/agenda" },
+  // Still listed so the mobile tab (tasks) can find it. The desktop rail skips it:
+  // My Bar is enough. See RAIL_HIDDEN. Mes notes : My Bar only (desktop).
   { label: "Mes tâches", icon: "taches", to: "/taches" },
-  { label: "Mes notes", icon: "notes", to: "/notes" },
   { label: "Projets", icon: "projets", to: "/projets" },
+  // « Missions » is injected just above Playbook when `me.espace_membre` (see ShellEquipe).
   // Le Playbook du hub : le manuel de l'équipe (v1 : « Playbook » dans la barre).
   { label: "Playbook", icon: "playbook", to: "/playbook" },
   // « Outils d'équipe », ouverts à tout membre, comme l'entrée de la barre v1 :
   // elle reste allumée sur leurs sous-pages (les Sondages).
-  { label: "Outils d'équipe", icon: "sondages", to: "/outils" },
+  { label: "Outils d'équipe", icon: "outils", to: "/outils" },
   { label: "Pour toi", icon: "cloche", to: "/notifications" },
 ];
 
@@ -41,43 +45,27 @@ const FINANCES: Entry = { label: "Finances", icon: "finances", to: "/finances" }
 const CONTACTS: Entry = { label: "Contacts", icon: "contacts", to: "/contacts" };
 // « Rapports » : l'aperçu du menu v1, réservé aux mêmes comptes (`me.apercu_rapports`).
 const RAPPORTS: Entry = { label: "Rapports", icon: "sondages", to: "/rapports" };
-// « Prendre l'identité » : aux seuls superadmins (v1 : le menu de saut).
-const PRISE_IDENTITE: Entry = { label: "Prendre l'identité", icon: "espaceMembre", to: "/network/impersonations" };
 
 // « Changer de hub » : le sélecteur de la v1 (`/hubs`, lien du menu de saut pour qui a plusieurs hubs).
 const CHANGER_DE_HUB: Entry = { label: "Changer de hub", icon: "tout", to: "/hubs" };
 
-// « Mes hubs » (#376): one entry per hub of the person, to its page; the badge carries the hub's initial
-// (« Semisto Wallonie »: W), the name is read in full.
-export function hubInitial(name: string) {
-  return (name.replace(/^semisto\s+/i, "").trim().charAt(0) || name.charAt(0)).toUpperCase();
-}
-const hubEntry = (h: { id: number; name: string }): Entry => ({ label: h.name, icon: "tout", to: `/hubs/${h.id}`, initial: hubInitial(h.name) });
-
-function HubBadge({ initial, size }: { initial: string; size: number }) {
-  return (
-    <span
-      aria-hidden="true"
-      className="inline-flex flex-none items-center justify-center rounded-[7px] font-black leading-none ring-[1.5px] ring-inset ring-current"
-      style={{ width: size + 5, height: size + 5, fontSize: Math.round(size * 0.8) }}
-    >
-      {initial}
-    </span>
-  );
-}
-
-// « Espace membre » : comme l'interrupteur « Membre / Hub » du bas de la barre
-// v1, seulement pour qui a une porte sur le portail membre (`me.espace_membre`).
-const ESPACE_MEMBRE: Entry = { label: "Espace membre", icon: "espaceMembre", to: "/member" };
-// « Espace formateur » : l'entrée permanente du menu membre de la v1, pour qui
-// anime une activité Academy (`me.espace_formateur`).
+// Member depth entries (no separate « Espace membre » home: everyone lands on `/`).
+// « Missions » : Food Forest Heroes; in the main rail / « Plus », just above Playbook,
+// when the home foot shows « Découvre les missions bénévoles » (`me.espace_membre`).
+const MISSIONS: Entry = { label: "Missions", icon: "missions", to: "/member/missions" };
+// « Espace formateur » : bottom of the équipe rail / « Plus », for who runs Academy
+// activities (`me.espace_formateur`).
 const ESPACE_FORMATEUR: Entry = { label: "Espace formateur", icon: "espaceFormateur", to: "/member/trainer" };
-// « Semisto Experience » : de même, pour un·e formateur·rice Experience invité·e (`me.espace_experience`).
+// « Semisto Experience » : same bottom block, for an invited Experience trainer
+// (`me.espace_experience`).
 const ESPACE_EXPERIENCE: Entry = { label: "Semisto Experience", icon: "espaceExperience", to: "/member/experience" };
 
 // « Mon compte » : l'écran v2 « Compte et réglages ».
 const COMPTE: Entry = { label: "Mon compte", icon: "compte", to: "/account" };
-// « Tout », mes signets, mon activité et mes boosts du hub : en v1, deux tiroirs de la barre du bas
+// « Adminland » : le tableau de bord admin du hub (v1 `/adminland`), réservé
+// aux admins du hub courant — dernier élément de la rail et de « Plus ».
+const ADMINLAND: Entry = { label: "Adminland", icon: "adminland", to: "/hub/settings/adminland" };
+// « Tout », mes signets et mon activité du hub : en v1, deux tiroirs de la barre du bas
 // et le menu « Mon compte » ; ici, la feuille « Plus », à côté du compte.
 const PERSONNELLES: Entry[] = [
   // « Tout » : le lanceur de la v1 « La totale » (messages, fichiers, tâches,
@@ -88,14 +76,16 @@ const PERSONNELLES: Entry[] = [
   { label: "Mon activité", icon: "activite", to: "/my/activity" },
   // Le fil du hub (v1 : « Activité » de la barre) : tout ce qui bouge dans les projets lisibles.
   { label: "Activité du hub", icon: "activite", to: "/activity" },
-  // « Mes boosts » : ceux qu'on m'a donnés (en v1, le menu « Mon compte »).
-  { label: "Mes boosts", icon: "boosts", to: "/boosts" },
 ];
 
 // La barre mobile garde quatre entrées et « Plus » : cinq cibles de 44 px
 // tiennent à 320 px sans défiler. Le reste (lentilles comprises), les signets,
 // mon activité et « Mon compte » vivent dans la feuille « Plus ».
 const PRIMAIRES_MOBILE = ["/", "/agenda", "/taches", "/messagerie"];
+// Off the desktop rail only. Messagerie is the floating button; tasks, notes
+// and « Pour toi » open from My Bar (desktop). The mobile bar still has Tâches;
+// « Pour toi » stays in « Plus » (opens the side panel via /notifications).
+const RAIL_HIDDEN = new Set(["/messagerie", "/taches", "/notes", "/notifications"]);
 const estPrimaire = (e: Entry) => "to" in e && PRIMAIRES_MOBILE.includes(e.to);
 // Short captions for the mobile tab bar.
 const MOBILE_LABELS: Record<string, string> = { "/taches": "Tâches" };
@@ -130,31 +120,77 @@ export function Shell() {
 
 function ShellEquipe() {
   const me = useMe();
-  // La teinte de fond personnelle (#894, choisie par la goutte de l'écran Projets) : le fond de la page
-  // et rien d'autre, comme en v1 ; sans teinte, le fond par défaut de la feuille de style.
-  const teinte = me.data?.teinte_couleur ?? null;
-  useEffect(() => {
-    if (!teinte) return;
-    document.body.style.backgroundColor = teinte;
-    return () => {
-      document.body.style.backgroundColor = "";
-    };
-  }, [teinte]);
-  // L'entrée Messagerie ouvre son panneau sur place, sur tous les écrans v2.
+  // Messagerie and « Pour toi » open as side panels without leaving the page.
   const barre = useBarreMessagerie();
+  const pourToi = useBarrePourToi();
+  // One docked panel at a time on the right.
+  useEffect(() => {
+    if (pourToi.ouvert && barre.ouvert) barre.fermer(false);
+  }, [pourToi.ouvert]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (barre.ouvert && pourToi.ouvert) pourToi.fermer(false);
+  }, [barre.ouvert]); // eslint-disable-line react-hooks/exhaustive-deps
+  const panneauCote = (barre.ouvert && barre.large) || (pourToi.ouvert && pourToi.large);
+  const location = useLocation();
+  const navigate = useNavigate();
+  // `/recherche` is a deep link: the overlay opens on that address. From the
+  // rail, the shortcut or « Plus », it opens over the page without navigating.
+  const parAdresse = location.pathname === "/recherche";
+  const [demande, setDemande] = useState(false);
+  const rechercheOuverte = demande || parAdresse;
+  const fermerRecherche = () => {
+    setDemande(false);
+    if (location.pathname === "/recherche") navigate("/", { replace: true });
+  };
+  const relacherRecherche = () => setDemande(false);
+  const basculerRecherche = () => (rechercheOuverte ? fermerRecherche() : setDemande(true));
+
+  useEffect(() => {
+    const fermer = () => {
+      setDemande(false);
+      if (location.pathname === "/recherche") navigate("/", { replace: true });
+    };
+    const raccourci = (e: KeyboardEvent) => {
+      if (e.isComposing || e.repeat || e.altKey || e.shiftKey) return;
+      if (!(e.metaKey || e.ctrlKey) || e.key.toLowerCase() !== "j") return;
+      // Ctrl+J opens downloads in Chrome: cancel it, this shortcut owns the key.
+      e.preventDefault();
+      e.stopPropagation();
+      if (rechercheOuverte) fermer();
+      else setDemande(true);
+    };
+    const echap = (e: KeyboardEvent) => {
+      if (e.key !== "Escape" || !rechercheOuverte || e.defaultPrevented) return;
+      e.preventDefault();
+      fermer();
+    };
+    document.addEventListener("keydown", raccourci, true);
+    document.addEventListener("keydown", echap, true);
+    return () => {
+      document.removeEventListener("keydown", raccourci, true);
+      document.removeEventListener("keydown", echap, true);
+    };
+  }, [rechercheOuverte, location.pathname, navigate]);
   const lentilles = [
     ...(me.data?.grants.includes("academio") ? [ACADEMY] : []),
     ...(me.data?.grants.includes("administratio") ? [ADMINISTRATIF] : []),
     ...(me.data?.grants.includes("financio") ? [FINANCES] : []),
     ...(me.data?.grants.includes("contacto") ? [CONTACTS] : []),
     ...(me.data?.apercu_rapports ? [RAPPORTS] : []),
-    ...(me.data?.superadmin ? [PRISE_IDENTITE] : []),
     ...(me.data && me.data.hubs.length > 1 ? [CHANGER_DE_HUB] : []),
   ];
-  const myHubs = (me.data?.hubs ?? []).slice().sort((a, b) => a.name.localeCompare(b.name, "fr")).map(hubEntry);
+  // Admin du hub courant : même règle que CadreReglages / Adminland (rôle
+  // `admin` sur le hub de la session). Pas de lien tant que /me n'a pas répondu.
+  const adminDuHub = me.data ? me.data.hubs.find((h) => h.id === me.data!.current_hub?.id)?.role === "admin" : false;
   // Les lentilles se rangent juste avant « Pour toi ».
+  // « Missions » (espace membre) sits in the main nav, immediately above Playbook.
   const coupe = ENTRIES.findIndex((e) => e.label === "Pour toi");
-  const entrees = [...ENTRIES.slice(0, coupe), ...lentilles, ...ENTRIES.slice(coupe)];
+  const base = [...ENTRIES.slice(0, coupe), ...lentilles, ...ENTRIES.slice(coupe)];
+  const avantPlaybook = base.findIndex((e) => e.label === "Playbook");
+  const entrees =
+    me.data?.espace_membre && avantPlaybook >= 0
+      ? [...base.slice(0, avantPlaybook), MISSIONS, ...base.slice(avantPlaybook)]
+      : base;
   const rail = useRef<HTMLElement>(null);
   const bulle = useRef<HTMLDivElement>(null);
 
@@ -179,33 +215,26 @@ function ShellEquipe() {
         <span aria-hidden="true" className="mb-2 flex h-9 w-9 flex-none items-center justify-center rounded-full bg-canevas font-editorial text-[22px] font-semibold leading-none text-prune">S</span>
         {entrees.map((entry, i) => (
           <Fragment key={entry.label}>
-            {/* « Mes hubs » (#376): their group, right before « Pour toi », after the lenses. */}
-            {"to" in entry && entry.to === "/notifications" && myHubs.length > 0 && (
-              <>
-                <span aria-hidden="true" className="my-1.5 block w-5 flex-none border-t border-white/[.18]" />
-                <div {...(myHubs.length > 1 ? { role: "group", "aria-label": "Mes hubs" } : {})} className="contents" data-testid="rail-my-hubs">
-                  {myHubs.map((h) => (
-                    <NavLink
-                      key={h.label}
-                      to={"to" in h ? h.to : "/"}
-                      end
-                      className={({ isActive }) => `${railItem} ${isActive ? railActive : ""}`}
-                      aria-label={h.label}
-                      data-tip={h.label}
-                    >
-                      <HubBadge initial={h.initial ?? "?"} size={13} />
-                    </NavLink>
-                  ))}
-                </div>
-                <span aria-hidden="true" className="my-1.5 block w-5 flex-none border-t border-white/[.18]" />
-              </>
-            )}
             {/* A short rule between groups: before the team's tools, then before the lenses. */}
             {(("to" in entry && entry.to === TEAM_START) || (lentilles.length > 0 && entry === lentilles[0])) && i > 0 && (
               <span aria-hidden="true" className="my-1.5 block w-5 flex-none border-t border-white/[.18]" />
             )}
-            {/* La Messagerie a quitté le rail : c'est le bouton rond flottant, en bas à droite. */}
-            {"to" in entry && entry.to === "/messagerie" ? null : "to" in entry ? (
+            {/* Messagerie, Mes tâches and Mes notes left the rail (floating button, My Bar). */}
+            {"action" in entry ? (
+              <button
+                type="button"
+                onClick={basculerRecherche}
+                className={`${railItem} ${rechercheOuverte ? railActive : ""}`}
+                aria-label={entry.label}
+                aria-expanded={rechercheOuverte}
+                aria-haspopup="dialog"
+                aria-controls="recherche-spotlight"
+                aria-keyshortcuts="Meta+J Control+J"
+                data-tip="Recherche · ⌘J"
+              >
+                <Icon name={entry.icon} size={15} />
+              </button>
+            ) : "to" in entry && RAIL_HIDDEN.has(entry.to) ? null : "to" in entry ? (
               <NavLink
                 to={entry.to}
                 end
@@ -222,21 +251,11 @@ function ShellEquipe() {
             )}
           </Fragment>
         ))}
-        {/* L'Espace membre, en bas comme l'interrupteur de la v1, juste au-dessus de l'avatar. */}
-        {me.data?.espace_membre && (
-          <NavLink
-            to="/member"
-            className={({ isActive }) => `${railItem} mt-auto ${isActive ? railActive : ""}`}
-            aria-label={ESPACE_MEMBRE.label}
-            data-tip={ESPACE_MEMBRE.label}
-          >
-            <Icon name={ESPACE_MEMBRE.icon} size={15} />
-          </NavLink>
-        )}
+        {/* Trainer / Experience / Adminland stay at the bottom of the rail. */}
         {me.data?.espace_membre && me.data.espace_formateur && (
           <NavLink
             to="/member/trainer"
-            className={({ isActive }) => `${railItem} ${isActive ? railActive : ""}`}
+            className={({ isActive }) => `${railItem} mt-auto ${isActive ? railActive : ""}`}
             aria-label={ESPACE_FORMATEUR.label}
             data-tip={ESPACE_FORMATEUR.label}
           >
@@ -246,32 +265,29 @@ function ShellEquipe() {
         {me.data?.espace_membre && me.data.espace_experience && (
           <NavLink
             to="/member/experience"
-            className={({ isActive }) => `${railItem} ${isActive ? railActive : ""}`}
+            className={({ isActive }) =>
+              `${railItem} ${me.data?.espace_formateur ? "" : "mt-auto "}${isActive ? railActive : ""}`
+            }
             aria-label={ESPACE_EXPERIENCE.label}
             data-tip={ESPACE_EXPERIENCE.label}
           >
             <Icon name={ESPACE_EXPERIENCE.icon} size={15} />
           </NavLink>
         )}
-        {/* L'avatar mène à « Compte et réglages », comme le menu perso de la v1. */}
-        {me.data && (
+        {/* Adminland : dernier élément de la rail, admins du hub uniquement. */}
+        {adminDuHub && (
           <NavLink
-            to="/account"
-            className={`relative flex h-9 w-9 flex-none items-center justify-center rounded-full shadow-rail-actif focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-bourgeon ${me.data.espace_membre ? "mt-2" : "mt-auto"}`}
-            aria-label="Compte et réglages"
-            data-tip="Compte et réglages"
+            to="/hub/settings/adminland"
+            end
+            className={({ isActive }) =>
+              `${railItem} ${
+                me.data?.espace_membre && (me.data.espace_formateur || me.data.espace_experience) ? "" : "mt-auto "
+              }${isActive ? railActive : ""}`
+            }
+            aria-label={ADMINLAND.label}
+            data-tip={ADMINLAND.label}
           >
-            {({ isActive }) => (
-              <>
-                <Avatar name={me.data.name} size={36} outline={false} />
-                {/* The mockup draws a 2 px white border inside the 36 px disc; bourgeon on the account pages. */}
-                <span
-                  aria-hidden="true"
-                  data-testid="rail-avatar-ring"
-                  className={`pointer-events-none absolute inset-0 rounded-full border-2 ${isActive ? "border-bourgeon" : "border-white"}`}
-                />
-              </>
-            )}
+            <Icon name={ADMINLAND.icon} size={15} />
           </NavLink>
         )}
       </nav>
@@ -280,7 +296,7 @@ function ShellEquipe() {
         data-shell-fond=""
         id="contenu"
         tabIndex={-1}
-        className={`w-full px-3 pb-[calc(6rem+env(safe-area-inset-bottom))] pt-6 md:pb-reserve-bas md:pl-[calc(72px+var(--spacing-page-x))] md:pr-page-x md:pt-page-haut print:p-0 ${barre.ouvert ? "lg:pr-[28.5rem]" : ""}`}
+        className={`w-full px-3 pb-[calc(6rem+env(safe-area-inset-bottom))] pt-6 md:pb-reserve-bas md:pl-[calc(72px+var(--spacing-page-x))] md:pr-page-x md:pt-page-haut print:p-0 ${panneauCote ? "lg:pr-[28.5rem]" : ""}`}
       >
         {me.data?.impersonation && <BandeauPriseIdentite prise={me.data.impersonation} />}
         <MessageDeNavigation />
@@ -311,19 +327,22 @@ function ShellEquipe() {
             ) : null,
           )}
         <MenuPlus
-          hubs={myHubs}
-          entrees={[...entrees.filter((e) => !estPrimaire(e)), ...PERSONNELLES, ...(me.data?.espace_membre ? [ESPACE_MEMBRE] : []),
+          rechercheOuverte={rechercheOuverte}
+          onRecherche={() => setDemande(true)}
+          pourToi={pourToi}
+          entrees={[...entrees.filter((e) => !estPrimaire(e)), ...PERSONNELLES,
             ...(me.data?.espace_membre && me.data.espace_formateur ? [ESPACE_FORMATEUR] : []),
             ...(me.data?.espace_membre && me.data.espace_experience ? [ESPACE_EXPERIENCE] : []),
             COMPTE,
+            ...(adminDuHub ? [ADMINLAND] : []),
           ]}
           actif={mobileActive}
         />
       </nav>
 
-      {/* The personal bar at the bottom, from md up; it stops at the left of the docked Messagerie,
-          and otherwise at the left of the Messagerie's round button. */}
-      <MyBar docked={barre.ouvert && barre.large} bouton={!barre.surLaMessagerie} />
+      {/* The personal bar at the bottom, from md up; it stops at the left of a docked
+          side panel (Messagerie or Pour toi), otherwise at the Messagerie bubble. */}
+      <MyBar docked={panneauCote} bouton={!barre.surLaMessagerie} pourToi={pourToi} />
 
       {/* La Messagerie, en bouton rond flottant en bas à droite, au bout de My Bar
           (à partir de md ; la barre mobile du bas la garde). Le panneau, quand il
@@ -335,14 +354,16 @@ function ShellEquipe() {
       <div
         ref={bulle}
         data-shell-fond=""
-        inert={barre.ouvert || undefined}
-        className={`fixed right-6 bottom-[14px] z-20 hidden print:hidden ${barre.surLaMessagerie ? "" : "md:block"} ${barre.ouvert ? "invisible" : ""}`}
+        inert={barre.ouvert || pourToi.ouvert || undefined}
+        className={`fixed right-6 bottom-[14px] z-20 hidden print:hidden ${barre.surLaMessagerie ? "" : "md:block"} ${barre.ouvert || pourToi.ouvert ? "invisible" : ""}`}
       >
         <EntreeMessagerie barre={barre} className={bulleMessagerie} actif="" taille={22} />
       </div>
 
       <AnnonceEcritEntree barre={barre} />
       <PanneauMessagerie barre={barre} />
+      <PanneauPourToi barre={pourToi} />
+      {rechercheOuverte && <SpotlightRecherche lierAdresse={parAdresse} onFermer={fermerRecherche} onRelacher={relacherRecherche} />}
     </div>
   );
 }
@@ -351,13 +372,25 @@ function ShellEquipe() {
 // Le focus y entre à l'ouverture ; Échap ou « Fermer » le rend à « Plus » ;
 // suivre une entrée, toucher à côté ou sortir au clavier la referme. La page
 // en cours y porte `aria-current`, et « Plus » se marque quand elle y est.
-function MenuPlus({ entrees, hubs = [], actif }: { entrees: Entry[]; hubs?: Entry[]; actif: string }) {
+function MenuPlus({
+  entrees,
+  actif,
+  onRecherche,
+  rechercheOuverte,
+  pourToi,
+}: {
+  entrees: Entry[];
+  actif: string;
+  onRecherche: () => void;
+  rechercheOuverte: boolean;
+  pourToi: ReturnType<typeof useBarrePourToi>;
+}) {
   const [ouvert, setOuvert] = useState(false);
   const bouton = useRef<HTMLButtonElement>(null);
   const feuille = useRef<HTMLDivElement>(null);
   const id = useId();
   const location = useLocation();
-  const courante = [...entrees, ...hubs].find((e) => "to" in e && (e.to === location.pathname || (e.to !== "/" && location.pathname.startsWith(`${e.to}/`))));
+  const courante = entrees.find((e) => "to" in e && (e.to === location.pathname || (e.to !== "/" && location.pathname.startsWith(`${e.to}/`))));
   const dedans = !!courante;
 
   const fermer = (rendre: boolean) => {
@@ -369,6 +402,10 @@ function MenuPlus({ entrees, hubs = [], actif }: { entrees: Entry[]; hubs?: Entr
   // focus disparaît avec elle : le focus va à la page (son titre dès qu'il est
   // là, `main` en attendant), jamais à BODY, sauf si la page l'a déjà pris.
   useEffect(() => setOuvert(false), [location.pathname]);
+  // The spotlight or Pour toi panel covers the sheet: close it so dialogs do not stack.
+  useEffect(() => {
+    if (rechercheOuverte || pourToi.ouvert) setOuvert(false);
+  }, [rechercheOuverte, pourToi.ouvert]);
   useEffect(() => {
     if (!ouvert) return;
     feuille.current?.querySelector<HTMLElement>("a, button")?.focus();
@@ -429,7 +466,41 @@ function MenuPlus({ entrees, hubs = [], actif }: { entrees: Entry[]; hubs?: Entr
           <ul className="m-0 flex list-none flex-col gap-0.5 p-0">
             {entrees.map((entry) => (
               <li key={entry.label}>
-                {"to" in entry ? (
+                {"action" in entry ? (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onRecherche();
+                      setOuvert(false);
+                    }}
+                    className={ligne}
+                    aria-haspopup="dialog"
+                    aria-keyshortcuts="Meta+J Control+J"
+                  >
+                    <Icon name={entry.icon} size={20} />
+                    {entry.label}
+                  </button>
+                ) : "to" in entry && entry.to === "/notifications" ? (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      pourToi.ouvrir();
+                      setOuvert(false);
+                    }}
+                    className={`${ligne} ${pourToi.ouvert ? "bg-white/15 text-white" : ""}`}
+                    aria-expanded={pourToi.ouvert}
+                    aria-haspopup="dialog"
+                    data-entree-pour-toi=""
+                  >
+                    <Icon name={entry.icon} size={20} />
+                    {entry.label}
+                    {pourToi.total > 0 && (
+                      <span aria-hidden="true" className="ml-auto rounded-full bg-alerte px-1.5 text-[11px] font-bold leading-5 text-white">
+                        {pourToi.total > 99 ? "99+" : pourToi.total}
+                      </span>
+                    )}
+                  </button>
+                ) : "to" in entry ? (
                   <NavLink
                     to={entry.to}
                     end
@@ -450,34 +521,6 @@ function MenuPlus({ entrees, hubs = [], actif }: { entrees: Entry[]; hubs?: Entr
               </li>
             ))}
           </ul>
-          {/* « Mes hubs »: a group title only when there are several. */}
-          {hubs.length > 0 && (
-            <div className="mt-1 border-t border-white/15 pt-1" data-testid="more-my-hubs">
-              {hubs.length > 1 && (
-                <p id={`${id}-hubs`} className="m-0 px-3 pb-1 pt-2 text-sur-titre font-black uppercase tracking-[.12em] text-texte-sur-encre">
-                  Mes hubs
-                </p>
-              )}
-              <ul className="m-0 flex list-none flex-col gap-0.5 p-0" {...(hubs.length > 1 ? { "aria-labelledby": `${id}-hubs` } : {})}>
-                {hubs.map((h) => (
-                  <li key={h.label}>
-                    <NavLink
-                      to={"to" in h ? h.to : "/"}
-                      end
-                      onClick={() => {
-                        donnerLeFocusALaPage();
-                        setOuvert(false);
-                      }}
-                      className={({ isActive }) => `${ligne} ${isActive ? "bg-white/15 text-white" : ""}`}
-                    >
-                      <HubBadge initial={h.initial ?? "?"} size={15} />
-                      {h.label}
-                    </NavLink>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
           <button type="button" onClick={() => fermer(true)} className={`${ligne} mt-1 justify-center border border-white/20`}>
             Fermer
           </button>

@@ -2,7 +2,8 @@ require "test_helper"
 
 # Academio — inscription publique (non authentifiée) à une activité de formation.
 # Le formulaire crée un Contact + un Participant (source form) + les packs + un paiement
-# en attente. Gate `registration_mode == "open"`. Aucune fuite (jeton dédié par liste).
+# en attente. Gate `registration_open?` : mode ouvert, activité non annulée,
+# dernier jour pas encore passé. Aucune fuite (jeton dédié par liste).
 class PublicInscriptionTest < ActionDispatch::IntegrationTest
   setup do
     @user = users(:one)
@@ -143,41 +144,48 @@ class PublicInscriptionTest < ActionDispatch::IntegrationTest
   end
 
   test "les dates des sessions sont rappelées en tête du formulaire" do
-    Recording.compose!(bucket: @activity, creator: @user,
-      recordable: ScheduleEntry.new(starts_at: Time.zone.local(2026, 9, 12, 9, 0), ends_at: Time.zone.local(2026, 9, 12, 17, 0)))
-    Recording.compose!(bucket: @activity, creator: @user,
-      recordable: ScheduleEntry.new(starts_at: Time.zone.local(2026, 10, 3, 9, 30), all_day: true))
-    get public_inscription_path(@token)
-    assert_response :success
-    assert_select "[data-testid=activity-sessions]"
-    assert_match CGI.escapeHTML(I18n.t("public.inscription.sessions_title")), response.body
-    assert_match "12 septembre 2026", response.body
-    assert_match "9h00", response.body
-    assert_match "3 octobre 2026", response.body
+    # Fixed 2026 dates: freeze the clock before them so the form is still open.
+    travel_to Time.zone.local(2026, 9, 1, 8, 0) do
+      Recording.compose!(bucket: @activity, creator: @user,
+        recordable: ScheduleEntry.new(starts_at: Time.zone.local(2026, 9, 12, 9, 0), ends_at: Time.zone.local(2026, 9, 12, 17, 0)))
+      Recording.compose!(bucket: @activity, creator: @user,
+        recordable: ScheduleEntry.new(starts_at: Time.zone.local(2026, 10, 3, 9, 30), all_day: true))
+      get public_inscription_path(@token)
+      assert_response :success
+      assert_select "[data-testid=activity-sessions]"
+      assert_match CGI.escapeHTML(I18n.t("public.inscription.sessions_title")), response.body
+      assert_match "12 septembre 2026", response.body
+      assert_match "9h00", response.body
+      assert_match "3 octobre 2026", response.body
+    end
   end
 
   # ISC-1038 (#1161) — une séance ANNULÉE reste listée sur la page publique,
   # barrée, suivie de « (annulée) ». La retirer ferait croire au futur inscrit
   # qu'elle n'a jamais été prévue — or il l'a peut-être déjà notée.
   test "une session annulée reste listée, barrée, suivie de « (annulée) »" do
-    Recording.compose!(bucket: @activity, creator: @user,
-      recordable: ScheduleEntry.new(starts_at: Time.zone.local(2026, 9, 12, 9, 0)))
-    annulee = Recording.compose!(bucket: @activity, creator: @user,
-      recordable: ScheduleEntry.new(starts_at: Time.zone.local(2026, 10, 3, 9, 0)))
-    annulee.recordable.cancel!(@user)
+    travel_to Time.zone.local(2026, 9, 1, 8, 0) do
+      Recording.compose!(bucket: @activity, creator: @user,
+        recordable: ScheduleEntry.new(starts_at: Time.zone.local(2026, 9, 12, 9, 0)))
+      annulee = Recording.compose!(bucket: @activity, creator: @user,
+        recordable: ScheduleEntry.new(starts_at: Time.zone.local(2026, 10, 3, 9, 0)))
+      annulee.recordable.cancel!(@user)
 
-    get public_inscription_path(@token)
-    assert_response :success
-    assert_select "[data-testid=activity-session]", count: 2
-    assert_select "[data-testid=session-cancelled]", count: 1
-    assert_match "3 octobre 2026", response.body
+      get public_inscription_path(@token)
+      assert_response :success
+      assert_select "[data-testid=activity-session]", count: 2
+      assert_select "[data-testid=session-cancelled]", count: 1
+      assert_match "3 octobre 2026", response.body
+    end
   end
 
   test "une seule session → « Date de l'activité »" do
-    Recording.compose!(bucket: @activity, creator: @user,
-      recordable: ScheduleEntry.new(starts_at: Time.zone.local(2026, 9, 12, 9, 0)))
-    get public_inscription_path(@token)
-    assert_match CGI.escapeHTML(I18n.t("public.inscription.sessions_title_single")), response.body
+    travel_to Time.zone.local(2026, 9, 1, 8, 0) do
+      Recording.compose!(bucket: @activity, creator: @user,
+        recordable: ScheduleEntry.new(starts_at: Time.zone.local(2026, 9, 12, 9, 0)))
+      get public_inscription_path(@token)
+      assert_match CGI.escapeHTML(I18n.t("public.inscription.sessions_title_single")), response.body
+    end
   end
 
   test "un téléphone déjà international est conservé tel quel" do
@@ -487,5 +495,43 @@ class PublicInscriptionTest < ActionDispatch::IntegrationTest
     enroll_someone!
     get public_inscription_path(@token)
     assert_select "[data-testid=inscription-full]"
+  end
+
+  test "des séances passées ferment le formulaire, même en mode ouvert" do
+    seance!(Date.new(2025, 3, 3), Date.new(2025, 3, 7))
+
+    get public_inscription_path(@token)
+    assert_response :success
+    assert_select "[data-testid=inscription-closed]"
+    assert_select "[data-testid=inscription-form]", false
+    assert_match CGI.escapeHTML(I18n.t("public.inscription.closed_past_body")), response.body
+
+    assert_no_difference "Participant.count" do
+      post public_inscription_path(@token), params: { participant: {
+        contact_name: "Trop tard", email: "tard@example.com", phone: "0470 12 34 56", terms: "1",
+        participant_category_id: @cat.id, payment_type: "full"
+      } }
+    end
+    assert_response :success
+    assert_select "[data-testid=inscription-closed]"
+  end
+
+  test "une séance en cours ou à venir laisse s'inscrire" do
+    seance!(Date.current - 1, Date.current + 2)
+    get public_inscription_path(@token)
+    assert_select "[data-testid=inscription-form]"
+
+    assert_difference "Participant.count", 1 do
+      post public_inscription_path(@token), params: { participant: {
+        contact_name: "Aline Future", email: "aline@example.com", phone: "0470 12 34 56", terms: "1",
+        participant_category_id: @cat.id, payment_type: "full"
+      } }
+    end
+    assert_redirected_to public_inscription_confirmation_path(@token)
+  end
+
+  def seance!(debut, fin = debut)
+    Recording.compose!(bucket: @activity, creator: @user,
+      recordable: ScheduleEntry.new(starts_at: debut.in_time_zone.change(hour: 9), ends_at: fin.in_time_zone.change(hour: 17)))
   end
 end

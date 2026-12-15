@@ -4,6 +4,7 @@ import { ApiError } from "../../api/client";
 import { useFormulaireIdee, useProposerIdee, type FormulaireIdee } from "../../api/memberMissions";
 import { useAlertText } from "../../lib/announce";
 import { Echec, echecInitial, type RequeteRelancable } from "../../ui/Echec";
+import { Breadcrumb } from "../../ui/Navigation";
 import type { EditeurHandle } from "../messagerie/EditeurRiche";
 import { texteDe } from "../messagerie/riche";
 import { ListeCherchable } from "../../ui/ListeCherchable";
@@ -16,8 +17,6 @@ import { champ, Corps, etiquette } from "../projet/ecriture";
 // « Proposée » : les membres peuvent la soutenir, l'équipe du hub la valide.
 
 export const carteMembre = "min-w-0 rounded-2xl border border-encre/10 bg-white p-5 sm:p-6";
-export const lienRetour =
-  "inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-texte-discret hover:text-encre focus-visible:outline-2 focus-visible:outline-prune";
 export const titreH1 = "m-0 text-[clamp(2rem,6vw,2.9rem)] font-black leading-tight text-encre focus:outline-none";
 export const boutonPlein =
   "inline-flex min-h-11 items-center rounded-full bg-encre px-5 text-sm font-semibold text-white hover:bg-encre-douce focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-prune aria-disabled:opacity-60";
@@ -52,11 +51,7 @@ export function ProposerMission() {
 
   return (
     <div className="mx-auto flex max-w-3xl flex-col gap-4 pb-10" data-testid="proposal">
-      <p className="m-0">
-        <Link to="/member/missions" className={lienRetour}>
-          <span aria-hidden="true">‹</span> Toutes les missions
-        </Link>
-      </p>
+      <Breadcrumb items={[{ libelle: "Accueil", to: "/" }, { libelle: "Missions", to: "/member/missions" }, { libelle: "Proposer une mission" }]} />
       <header className="flex flex-col gap-1">
         <h1 ref={h1} tabIndex={-1} className={titreH1}>
           Proposer une mission

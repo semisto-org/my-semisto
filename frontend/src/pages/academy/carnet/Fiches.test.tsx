@@ -17,7 +17,7 @@ const me = {
 const ONGLETS = [
   { cle: "activities", libelle: "Activités", url: "/app/academy" },
   { cle: "ideas", libelle: "Idées", url: "/app/academy/idees" },
-  { cle: "settings", libelle: "Réglages", url: "/app/academy/reglages/lieux" },
+  { cle: "settings", libelle: "Réglages", url: "/app/academy/reglages/codes-promo" },
 ];
 const SOUS = [{ cle: "promo_codes", libelle: "Codes promo", url: "/app/academy/reglages/codes-promo" }];
 

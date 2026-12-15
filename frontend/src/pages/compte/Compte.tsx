@@ -21,30 +21,29 @@ import { bouton, carte, champ, etiquette, focus, lienDiscret, raison, useFocusAp
 import { Announcement, useAnnouncement } from "../hub/SimpleSettings";
 import { Lien } from "../academy/CadreAcademy";
 import { envoyerFichier } from "../../api/envoiDirect";
+import { Breadcrumb } from "../../ui/Navigation";
 import { EmailsBloc } from "./CompteSecurite";
 import { AppareilPush } from "./AppareilPush";
 import { RatioHeures } from "../../ui/RatioHeures";
 import { useFocusALArrivee } from "../projet/annonceDArrivee";
 
 // « Compte et réglages » (v2), d'après les écrans v1 `/account/…` : le profil,
-// la langue, les préférences (format de l'heure, absence) et les notifications,
+// les préférences (langue, format de l'heure, absence) et les notifications,
 // toujours sur le compte de la personne connectée. Les portes d'accès (mot de
 // passe, adresses, dépôt d'un avatar, jetons API) sont dans CompteSecurite.tsx :
 // à l'écran seulement, jamais sous impersonation.
 
-export type Section = "profile" | "password" | "language" | "preferences" | "notifications" | "api_tokens";
+export type Section = "profile" | "password" | "preferences" | "notifications" | "api_tokens";
 
 const SECTIONS: { cle: Section; libelle: string; url: string }[] = [
   { cle: "profile", libelle: "Profil", url: "/app/account" },
   { cle: "password", libelle: "Mot de passe", url: "/app/account/password" },
-  { cle: "language", libelle: "Langue", url: "/app/account/language" },
   { cle: "preferences", libelle: "Préférences", url: "/app/account/preferences" },
   { cle: "notifications", libelle: "Notifications", url: "/app/account/notifications" },
   { cle: "api_tokens", libelle: "Jetons API", url: "/app/account/api_tokens" },
 ];
 
 const RACCOURCIS: [string, string][] = [
-  ["Signets", "/app/bookmarks"],
   ["Mon activité", "/app/my/activity"],
 ];
 
@@ -74,6 +73,12 @@ export function CadreCompte({ section, children }: { section: Section; children:
   return (
     <div className="flex min-w-0 max-w-[960px] flex-col gap-6">
       <div className="flex min-w-0 flex-col gap-1">
+        <Breadcrumb
+          items={[
+            { libelle: "Compte et réglages", to: section === "profile" ? undefined : "/account" },
+            { libelle },
+          ]}
+        />
         <h1 ref={h1} tabIndex={-1} className="m-0 text-[clamp(1.75rem,6vw,2.6rem)] font-black leading-tight text-encre focus:outline-none">
           Compte et réglages<span className="sr-only"> : {libelle}</span>
         </h1>
@@ -95,8 +100,8 @@ export function CadreCompte({ section, children }: { section: Section; children:
           ))}
         </ul>
       </nav>
-      {/* Le menu « Mon compte » de la v1 mène aussi à mes signets et à mon
-          activité : ici, la page qu'ouvre l'avatar les porte à son tour. */}
+      {/* The v1 "Mon compte" menu also leads to my activity: the page the
+          avatar opens carries that shortcut too. Bookmarks stay in My Bar. */}
       <nav aria-label="Mes raccourcis" data-testid="compte-raccourcis">
         <ul className="m-0 flex list-none flex-wrap gap-x-4 p-0">
           {RACCOURCIS.map(([libelle, url]) => (
@@ -393,12 +398,6 @@ function ProfilFormulaire({ a, c }: { a: Account; c: AccountChoices }) {
   );
 }
 
-// ── Langue ─────────────────────────────────────────────────────────────────
-
-export function Langue() {
-  return <CadreCompte section="language">{(a, c) => <LangueFormulaire a={a} c={c} />}</CadreCompte>;
-}
-
 function LangueFormulaire({ a, c }: { a: Account; c: AccountChoices }) {
   const [locale, setLocale] = useState(a.locale);
   const save = useSaveLanguage();
@@ -451,6 +450,7 @@ export function Preferences() {
     <CadreCompte section="preferences">
       {(a, c) => (
         <>
+          <LangueFormulaire a={a} c={c} />
           <FormatHeure a={a} c={c} />
           <Absence a={a} />
         </>
@@ -821,9 +821,6 @@ function NotificationsFormulaire({ a, c }: { a: Account; c: AccountChoices }) {
               {k.label}
             </Case>
           ))}
-          <Case checked={v.boost_notifications} onChange={(on) => setV({ ...v, boost_notifications: on })} testId="compte-type-boost">
-            Boosts (regroupés toutes les 3 h)
-          </Case>
         </Groupe>
 
         <Groupe titre="Rappels" aideTexte="Reçois un rappel avant les événements et les échéances datées." testId="compte-rappels">

@@ -31,7 +31,7 @@ const BASE: MeetingPage = {
   agenda: [], meeting_notes: [], my_note: null, actions: [], task_targets: null,
   minutes: null,
   minutes_gestures: null,
-  creator: null, recurrence_label: null, ended_times: null, type_links: [], last_time: null, transcript: null,
+  creator: null, created_at: null, recurrence_label: null, ended_times: null, type_links: [], last_time: null, transcript: null,
   comments: [], comments_closed: false, can_comment: false, thread_separators: [], boosts: [], can_boost: false, proposals: null,
   subscription: { sentence: "Personne ne sera prévenu quand quelqu'un commentera.", subscribers: [], subscribed: false, can_subscribe: false, candidates: [] },
 };
@@ -125,6 +125,7 @@ describe("Meeting page, the rest of v1", () => {
       ...BASE,
       status: "ended",
       creator: "Léa Martin",
+      created_at: "2026-11-03T14:05:00+01:00",
       recurrence_label: "Toutes les semaines",
       ended_times: "Réunion terminée, de 09:30 à 11:05",
       type_links: [
@@ -133,11 +134,18 @@ describe("Meeting page, the rest of v1", () => {
       ],
     });
     renderPage();
+    const titre = await screen.findByRole("heading", { level: 1 });
     const ligne = await screen.findByTestId("meeting-byline");
     expect(ligne).toHaveTextContent("Ajouté par Léa Martin");
+    expect(ligne).toHaveTextContent("3 nov. 2026 à 14:05");
+    expect(ligne.querySelector("time")).toHaveAttribute("dateTime", "2026-11-03T14:05:00+01:00");
     expect(ligne).toHaveTextContent("Récurrence : Toutes les semaines");
     expect(screen.getByText("Réunion terminée, de 09:30 à 11:05")).toBeInTheDocument();
-    const liens = within(screen.getByRole("region", { name: "Liens utiles" }));
+    // Byline sits at the very bottom of the page, after the header title and useful links.
+    const liensRegion = screen.getByRole("region", { name: "Liens utiles" });
+    expect(titre.compareDocumentPosition(ligne) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(liensRegion.compareDocumentPosition(ligne) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    const liens = within(liensRegion);
     expect(liens.getByRole("link", { name: "Le tableau de bord" })).not.toHaveAttribute("target");
     const externe = liens.getByRole("link", { name: "Le dossier partagé (s'ouvre dans un nouvel onglet)" });
     expect(externe).toHaveAttribute("target", "_blank");

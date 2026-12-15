@@ -42,7 +42,7 @@ const page = (id: number, extra: Partial<MeetingPage> = {}) =>
   ({
     id, title: id === 1 ? "Réunion des bénévoles" : "Coordination Europe", url_v1: `/schedule_entries/${id}`,
     project: { id: 5, name: "Chantier participatif", url: "/app/projets/5" },
-    when_label: "Mercredi 2 décembre 2026, 10 h 00 à 12 h 00", location: "Les 4 Sources", video_url: null,
+    when_label: "mercredi 2 décembre 2026, 10 h 00 à 12 h 00", location: "Les 4 Sources", video_url: null,
     notes_html: "<div>Apporter des gants.</div>", cancelled: null, can_write: true, can_organize: true,
     organizers: ["Julie Collin"], participants: ["Julie Collin", "Louis Berger"], attendees: [],
     event: { ics_url: `/schedule_entries/${id}/ical`, google_sync: null, page: null, can_create_page: false, registrations: null, logistics: null, can_cancel: false, can_reinstate: false, can_resync_google: false, can_delete: true, in_series: false },
@@ -50,7 +50,7 @@ const page = (id: number, extra: Partial<MeetingPage> = {}) =>
   }) as MeetingPage;
 
 let appels: { url: string; method: string; hub: string | null }[] = [];
-function stub(pages: Record<number, MeetingPage | number> = { 1: page(1), 2: page(2) }, suppression = 204) {
+function stub(pages: Record<number, MeetingPage | number> = { 1: page(1), 2: page(2) }, suppression = 204, agenda: Agenda = AGENDA) {
   appels = [];
   vi.stubGlobal(
     "fetch",
@@ -60,7 +60,7 @@ function stub(pages: Record<number, MeetingPage | number> = { 1: page(1), 2: pag
       const ok = (corps: unknown, status = 200) => Promise.resolve(new Response(status === 204 ? null : JSON.stringify(corps), { status }));
       if (url.endsWith("/me")) return ok(ME);
       if (url.includes("/agenda/filtres")) return ok({ filtres: { personnes: [], projets: [] } });
-      if (url.includes("/agenda")) return ok({ agenda: AGENDA });
+      if (url.includes("/agenda")) return ok({ agenda });
       const m = url.match(/\/my\/meetings\/(\d+)$/);
       if (m) {
         const p = pages[Number(m[1])];
@@ -91,25 +91,93 @@ describe("Agenda, panneau d'un événement", () => {
     vi.unstubAllGlobals();
   });
 
-  it("un clic ouvre le panneau sans quitter l'agenda : titre, projet, quand, lieu, participants, notes, actions", async () => {
+  it("un clic ouvre le panneau sans quitter l'agenda : titre, quand, lieu, participants, notes, actions", async () => {
     stub();
     const router = renderPage();
     fireEvent.click(await screen.findByRole("link", { name: /^Réunion des bénévoles/ }));
     const panneau = await screen.findByRole("dialog", { name: "Réunion des bénévoles" });
     expect(router.state.location.pathname).toBe("/agenda");
-    expect(await within(panneau).findByText("Chantier participatif")).toBeInTheDocument();
     // Les heures comme la grille (« 10:00 »), pas comme la page (« 10 h 00 »).
-    expect(within(panneau).getByText("Mercredi 2 décembre, 10:00 à 12:00")).toBeInTheDocument();
-    expect(within(panneau).getByText("Les 4 Sources")).toBeInTheDocument();
+    expect(within(panneau).getByText("mercredi 2 décembre, 10:00 à 12:00")).toBeInTheDocument();
+    expect(await within(panneau).findByText("Les 4 Sources")).toBeInTheDocument();
+    // Le projet reste dans la charge API ; le tiroir ne l'affiche plus (comme l'entête Meeting).
+    expect(within(panneau).queryByText("Chantier participatif")).toBeNull();
+    expect(within(panneau).queryByText("Projet")).toBeNull();
     expect(within(panneau).getByText("2 participants")).toBeInTheDocument();
     expect(within(panneau).getByText("Julie Collin, Louis Berger")).toBeInTheDocument();
     expect(within(panneau).getByText("Apporter des gants.")).toBeInTheDocument();
-    expect(within(panneau).getByRole("link", { name: "+ Ajouter à mon agenda" })).toHaveAttribute("href", "/schedule_entries/1/ical");
+    expect(within(panneau).queryByTestId("panneau-en-cours")).toBeNull();
+    // Hors mode réunion : pas d'ordre du jour dans le tiroir. Pas de .ics non plus.
+    expect(within(panneau).queryByTestId("panneau-ordre-du-jour")).toBeNull();
+    expect(within(panneau).queryByTestId("panneau-ics")).toBeNull();
+    expect(within(panneau).queryByRole("link", { name: /Ajouter à mon agenda/ })).toBeNull();
     const pied = within(panneau).getByRole("contentinfo");
     expect(within(pied).getAllByRole("link").map((a) => a.textContent)).toEqual(["Modifier", "Voir le détail"]);
     expect(within(pied).getByRole("link", { name: "Modifier" })).toHaveAttribute("href", "/events/1/edit");
-    expect(within(pied).getByRole("link", { name: "Voir le détail" })).toHaveAttribute("href", "/ouvrir/recording/1");
+    expect(within(pied).getByRole("link", { name: "Voir le détail" })).toHaveAttribute("href", "/events/1");
     expect(within(pied).getByRole("button", { name: "Supprimer" })).toBeInTheDocument();
+    fireEvent.click(within(pied).getByRole("link", { name: "Voir le détail" }));
+    expect(router.state.location.pathname).toBe("/events/1");
+  });
+
+  it("une réunion en cours : le tiroir le dit avec le point vert", async () => {
+    const agenda = {
+      ...AGENDA,
+      evenements: [ev(1, "Réunion des bénévoles", { en_cours: true }), ...AGENDA.evenements.slice(1)],
+    };
+    stub({ 1: page(1, { meeting_mode: true, status: "running", started_at: "2026-12-02T09:00:00Z" }), 2: page(2) }, 204, agenda);
+    renderPage();
+    fireEvent.click(await screen.findByRole("link", { name: /^Réunion des bénévoles/ }));
+    const panneau = await screen.findByRole("dialog", { name: /Réunion des bénévoles/ });
+    const badge = within(panneau).getByTestId("panneau-en-cours");
+    expect(badge).toHaveTextContent("En cours");
+    expect(badge.querySelector(".agenda-en-cours-point")).toBeTruthy();
+  });
+
+  it("une réunion : l'ordre du jour apparaît dans le tiroir (points et pause)", async () => {
+    stub({
+      1: page(1, {
+        meeting_mode: true,
+        agenda: [
+          { id: 10, kind: "point", title: "Budget 2027", duration_minutes: 20, owner: "Julie Collin", owner_id: 2, state: "covered", description_html: null, note_html: null },
+          { id: 11, kind: "pause", title: "Pause", duration_minutes: 10, owner: null, owner_id: null, state: "pause", description_html: null, note_html: null },
+          { id: 12, kind: "point", title: "Prochain chantier", duration_minutes: 15, owner: null, owner_id: null, state: "pending", description_html: null, note_html: null },
+        ],
+      }),
+      2: page(2),
+    });
+    renderPage();
+    fireEvent.click(await screen.findByRole("link", { name: /^Réunion des bénévoles/ }));
+    const panneau = await screen.findByRole("dialog", { name: "Réunion des bénévoles" });
+    const ordre = await within(panneau).findByTestId("panneau-ordre-du-jour");
+    expect(within(ordre).getByRole("heading", { name: "Ordre du jour" })).toBeInTheDocument();
+    const liste = within(ordre).getByTestId("panneau-ordre-du-jour-liste");
+    expect(within(liste).getAllByTestId("panneau-ordre-point").map((li) => li.textContent)).toEqual(["Budget 202720 min", "Prochain chantier15 min"]);
+    expect(within(liste).getByTestId("panneau-ordre-pause")).toHaveTextContent("Pause10 min");
+    // Les gestes du pied restent intacts.
+    expect(within(panneau).getByRole("button", { name: "Supprimer" })).toBeInTheDocument();
+    expect(within(panneau).getByRole("link", { name: "Modifier" })).toBeInTheDocument();
+  });
+
+  it("une réunion sans points : état vide discret ; un événement hors réunion : pas de bloc", async () => {
+    stub({
+      1: page(1, { meeting_mode: true, agenda: [] }),
+      2: page(2, { meeting_mode: false, agenda: [{ id: 99, kind: "point", title: "Ne doit pas apparaître", duration_minutes: 5, owner: null, owner_id: null, state: "pending", description_html: null, note_html: null }] }),
+    });
+    renderPage();
+    fireEvent.click(await screen.findByRole("link", { name: /^Réunion des bénévoles/ }));
+    let panneau = await screen.findByRole("dialog", { name: "Réunion des bénévoles" });
+    const ordre = await within(panneau).findByTestId("panneau-ordre-du-jour");
+    expect(within(ordre).getByText("Pas encore d'ordre du jour.")).toBeInTheDocument();
+    expect(within(ordre).queryByTestId("panneau-ordre-du-jour-liste")).toBeNull();
+    fireEvent.click(within(panneau).getByTestId("panneau-fermer"));
+
+    fireEvent.click(await screen.findByRole("link", { name: /^Coordination Europe/ }));
+    panneau = await screen.findByRole("dialog", { name: "Coordination Europe" });
+    await within(panneau).findByText("Les 4 Sources");
+    expect(within(panneau).queryByText("Chantier participatif")).toBeNull();
+    expect(within(panneau).queryByTestId("panneau-ordre-du-jour")).toBeNull();
+    expect(within(panneau).queryByText("Ne doit pas apparaître")).toBeNull();
   });
 
   it("avec un lieu de formation géolocalisé : son nom, son adresse, la carte et le lien vers la carte complète", async () => {
@@ -162,15 +230,18 @@ describe("Agenda, panneau d'un événement", () => {
     expect(within(panneau).queryByTestId("panneau-carte-adresse")).toBeNull();
   });
 
-  it("la page est lue dans le hub de l'événement ; ailleurs que le hub courant, ni « Modifier » ni « Ajouter à mon agenda »", async () => {
+  it("la page est lue dans le hub de l'événement ; ailleurs que le hub courant, pas de « Modifier »", async () => {
     stub();
     renderPage();
     fireEvent.click(await screen.findByRole("link", { name: /^Coordination Europe/ }));
     const panneau = await screen.findByRole("dialog", { name: "Coordination Europe" });
-    await within(panneau).findByText("Chantier participatif");
+    await within(panneau).findByText("Les 4 Sources");
+    expect(within(panneau).queryByText("Chantier participatif")).toBeNull();
     expect(appels.find((a) => a.url.endsWith("/my/meetings/2"))?.hub).toBe("2");
     expect(within(panneau).queryByRole("link", { name: "Modifier" })).toBeNull();
-    expect(within(panneau).queryByRole("link", { name: "+ Ajouter à mon agenda" })).toBeNull();
+    expect(within(panneau).queryByTestId("panneau-ics")).toBeNull();
+    // Another hub: the door sets the session hub, then the event page.
+    expect(within(panneau).getByRole("link", { name: "Voir le détail" })).toHaveAttribute("href", "/ouvrir/recording/2");
   });
 
   it("sans droit d'écrire ni de supprimer, ni « Modifier » ni « Supprimer » ; sans ligne, pas de liste vide", async () => {
@@ -251,7 +322,7 @@ describe("Agenda, panneau d'un événement", () => {
     fireEvent.click(await screen.findByRole("link", { name: /^Réunion des bénévoles/ }));
     const panneau = await screen.findByRole("dialog");
     expect(await within(panneau).findByRole("alert")).toHaveTextContent("ne s'ouvre pas ici");
-    expect(within(panneau).getByRole("link", { name: "Voir le détail" })).toBeInTheDocument();
+    expect(within(panneau).getByRole("link", { name: "Voir le détail" })).toHaveAttribute("href", "/events/1");
     fireEvent.click(within(panneau).getByRole("button", { name: "Fermer" }));
     expect(screen.queryByRole("dialog")).toBeNull();
   });
@@ -285,7 +356,7 @@ describe("Agenda, panneau d'un événement", () => {
     vi.stubGlobal("matchMedia", (q: string) => ({ matches: false, media: q, addEventListener: () => {}, removeEventListener: () => {} }));
     stub();
     renderPage();
-    const mercredi = await screen.findByRole("region", { name: "Mercredi 2 décembre" });
+    const mercredi = await screen.findByRole("region", { name: "mercredi 2 décembre" });
     fireEvent.click(within(mercredi).getByRole("link", { name: /Réunion des bénévoles/ }));
     expect(await screen.findByRole("dialog", { name: "Réunion des bénévoles" })).toBeInTheDocument();
   });
@@ -293,8 +364,16 @@ describe("Agenda, panneau d'un événement", () => {
   it("la vue Mois ouvre le même panneau", async () => {
     stub();
     const router = renderPage("/agenda?vue=mois&date=2026-12-02");
-    fireEvent.click(await screen.findByRole("link", { name: /Réunion des bénévoles/ }));
-    expect(await screen.findByRole("dialog", { name: "Réunion des bénévoles" })).toBeInTheDocument();
+    const grille = await screen.findByTestId("agenda-grille");
+    fireEvent.click(within(grille).getByRole("link", { name: /Réunion des bénévoles/ }));
+    const panneau = await screen.findByRole("dialog", { name: "Réunion des bénévoles" });
+    expect(router.state.location.pathname).toBe("/agenda");
     expect(router.state.location.search).toContain("vue=mois");
+    await within(panneau).findByText("Les 4 Sources");
+    expect(within(panneau).queryByText("Chantier participatif")).toBeNull();
+    const detail = within(panneau).getByRole("link", { name: "Voir le détail" });
+    expect(detail).toHaveAttribute("href", "/events/1");
+    fireEvent.click(detail);
+    expect(router.state.location.pathname).toBe("/events/1");
   });
 });

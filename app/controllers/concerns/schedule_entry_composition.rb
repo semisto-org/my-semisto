@@ -52,6 +52,7 @@ module ScheduleEntryComposition
     # modèle (type du hub porteur uniquement) a besoin de connaître le hub.
     apply_meeting_type(entry, p)
     apply_logistics(entry, p)
+    apply_public_registrations(entry, p)
     assign_participants(entry, participant_ids(p))
     # #746 — les organisateurs se posent APRÈS le recording : leur désignation
     # notifie et abonne, deux gestes qui ont besoin de lui.
@@ -167,6 +168,8 @@ module ScheduleEntryComposition
       :minutes, # ISC-445 — compte-rendu de l'événement (rempli APRÈS)
       :meeting_type_id, # Phase 12 T1 — type de réunion (D1), choisi parmi ceux du hub
       :meeting_mode, # ISC-1254 (#1255) — « Activer le mode réunion pour cet événement »
+      # Inscriptions publiques (EventRegistrationForm#enabled) : case du composer v2.
+      :public_registrations,
       :recurrence, :recurrence_until, :interval, :monthday,
       :meeting_point, :accommodation_info, :meals_info, :packing_list, # logistique (inc. 4)
       # ISC-1038 (#1161) — `cancelled_at`, `cancelled_by_id` et
@@ -239,10 +242,14 @@ module ScheduleEntryComposition
 
   # #876 — passe par le MODÈLE, qui porte la garde (humains du hub porteur).
   # Le contrôleur ne décide plus qui est recevable : il transmet la demande.
+  # Les nouveaux participants sont abonnés au fil : un commentaire prévient
+  # toujours le cercle de la réunion (participants ∪ organisateurs).
   def assign_participants(entry, ids)
     return if ids.empty?
 
-    entry.designate_participants!(ids)
+    nouveaux = entry.designate_participants!(ids)
+    recording = entry.recording
+    nouveaux.each { |u| recording.subscribe!(u) } if recording
   end
 
   # #746 — poser les organisateurs, et n'agir QUE sur la différence.
@@ -281,8 +288,8 @@ module ScheduleEntryComposition
       ends_at: resolve_end(p, starts_at),
       all_day: boolean(p[:all_day])
     )
-    # Le composer n'a plus de champ « Lien » (2026-10-28) : sans la clé, le lieu
-    # déjà posé (API, Google Agenda) est gardé tel quel, pas effacé.
+    # Location is optional in the payload: without the key, an existing place
+    # (API, Google Calendar, inline edit on the meeting page) is left alone.
     entry.update!(location: p[:location]) if p.key?(:location)
     entry.update!(notes: p[:notes]) if p.key?(:notes)
     # ISC-445 — le compte-rendu se remplit après coup ; c'est le seul champ que
@@ -293,6 +300,7 @@ module ScheduleEntryComposition
     apply_meeting_mode(entry, p) # ISC-1254 (#1255) — la case du composer
     apply_meeting_type(entry, p) # Phase 12 T1 — type de réunion (D1)
     apply_logistics(entry, p)
+    apply_public_registrations(entry, p)
     retitle.update!(title: p[:title]) if p[:title].present?
     assign_participants(entry, participant_ids(p)) if p.key?(:participant_ids)
     # #746 — la portée est celle de l'entrée éditée : `apply_attributes` est
@@ -321,6 +329,26 @@ module ScheduleEntryComposition
     return if voulu == entry.meeting_mode?
 
     entry.set_meeting_mode!(voulu, Current.user)
+  end
+
+  # Case « Inscriptions externes / publiques » du composer : même porte que
+  # « Ouvrir les inscriptions publiques » / la bascule enabled sur
+  # EventRegistrationForm. Absente du payload → rien ne change (composers
+  # sans la case, API partielle). Cochée : crée le formulaire au besoin et
+  # l'ouvre ; décochée : le ferme s'il existe, sans le détruire.
+  def apply_public_registrations(entry, p)
+    return unless p.key?(:public_registrations)
+
+    voulu = boolean(p[:public_registrations])
+    form = entry.registration_form
+    if voulu
+      return if form.nil? && entry.cancelled?
+
+      form ||= entry.create_registration_form!(enabled: true)
+      form.update!(enabled: true) unless form.enabled?
+    elsif form&.enabled?
+      form.update!(enabled: false)
+    end
   end
 
   # Phase 12 T1 — le type de réunion (D1 : optionnel). Le geste passe par le

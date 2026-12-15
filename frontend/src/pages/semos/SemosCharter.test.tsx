@@ -132,7 +132,7 @@ describe("La charte des Semos", () => {
     expect(await screen.findByTestId("semos-acceptance")).toBeInTheDocument();
     expect(screen.queryByRole("checkbox")).toBeNull();
     expect(screen.queryByRole("button", { name: /Activer|J'accepte/ })).toBeNull();
-    expect(screen.getByRole("link", { name: "‹ Mes Semos" })).toHaveAttribute("href", "/semos");
+    expect(screen.getByRole("link", { name: "Mes Semos" })).toHaveAttribute("href", "/semos");
   });
 
   it("un refus du serveur (prise d'identité) : l'alerte dit son message et prend le focus", async () => {

@@ -33,11 +33,11 @@ class CommentMenuFields
   private
 
   # `Recording#comment_notified_users`, read from the preloaded mentions and
-  # the parent's subscribers (shared by the whole thread): who was cited, and
-  # who followed the thread, but never the author.
+  # the parent's comment audience (subscribers ∪ meeting circle): who was
+  # cited, and who the thread notifies, but never the author.
   def notified(comment)
     cites = (@mentioned[comment.id] || []).map(&:mentioned_user)
-    abonnes = comment.parent_id ? (@subscribers[comment.parent_id] ||= Subscription.where(subscribable_type: "Recording", subscribable_id: comment.parent_id).includes(:user).map(&:user)) : []
-    ((cites + abonnes).compact.uniq - [ comment.creator ]).map(&:display_name)
+    audience = comment.parent_id ? (@subscribers[comment.parent_id] ||= comment.parent.comment_audience) : []
+    ((cites + audience).compact.uniq - [ comment.creator ]).map(&:display_name)
   end
 end

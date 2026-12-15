@@ -1,7 +1,7 @@
 import { useId, useRef, useState } from "react";
 import { refusCarnet, type HubDuMembre } from "../../api/notebooks";
 import { useAlertText } from "../../lib/announce";
-import { EditeurRiche, type EditeurHandle } from "../messagerie/EditeurRiche";
+import { EditeurDocument, type EditeurHandle } from "../messagerie/EditeurRiche";
 import { champ, erreurDeChamp, pilulePleine, useFocusApresRendu } from "./carnetsCommun";
 
 // Un sujet de carnet, à proposer (ProposerCarnet) ou à demander (SujetsDemandes),
@@ -143,7 +143,7 @@ export function FormulaireSujet({
           {libelles.descriptif}
         </p>
         <div>
-          <EditeurRiche
+          <EditeurDocument
             ref={editeur}
             id={`${id}-description`}
             label={libelles.descriptif}

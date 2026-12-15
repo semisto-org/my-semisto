@@ -2,8 +2,8 @@ import { describe, expect, it } from "vitest";
 import { champDateHeure, dateLongue, echeance, heure, ilYa, jourCourt, semos } from "./dates";
 
 describe("dates de l'accueil", () => {
-  it("écrit la date du jour en français, majuscule en tête", () => {
-    expect(dateLongue("2026-11-30")).toBe("Lundi 30 novembre");
+  it("écrit la date du jour en français, jour de la semaine en minuscules", () => {
+    expect(dateLongue("2026-11-30")).toBe("lundi 30 novembre");
   });
 
   it("dit l'échéance relativement au jour", () => {

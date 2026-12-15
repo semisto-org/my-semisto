@@ -47,6 +47,13 @@ export default defineConfig({
       "/api": { target: "http://localhost:3000", changeOrigin: false },
       "/session": { target: "http://localhost:3000", changeOrigin: false },
       "/rails": { target: "http://localhost:3000", changeOrigin: false },
+      // Door that sets the session hub then redirects into /app/… (My Bar, Accueil, Signets…).
+      // Without it Vite answers 404 under base `/app/` (« did you mean /app/ouvrir/…? »).
+      "/ouvrir": { target: "http://localhost:3000", changeOrigin: false },
+      // The sign-in page is Rails HTML on this origin. Its stylesheets are
+      // Propshaft files under /assets; without this proxy the page is unstyled.
+      "/assets": { target: "http://localhost:3000", changeOrigin: false },
+      "/my-semisto": { target: "http://localhost:3000", changeOrigin: false },
       "/cable": { target: "ws://localhost:3000", ws: true, changeOrigin: false },
     },
   },

@@ -30,6 +30,8 @@ class SubscriptionsController < ApplicationController
     recording = openable_recordings.find(params[:id])
     cible = resolve_target(recording)
     return head :forbidden unless cible
+    # Meeting circle (participants ∪ organizers) stays notified of comments.
+    return head :forbidden if recording.always_notified?(cible)
 
     recording.subscriptions.where(user: cible).destroy_all
     return redirect_back(fallback_location: root_path) if params[:user_id].present?

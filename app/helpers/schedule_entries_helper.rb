@@ -13,7 +13,10 @@ module ScheduleEntriesHelper
 
     if entry.all_day
       if entry.multi_day?
-        t("ui.cal_date_range", from: long_date(starts), to: long_date(ends)) + " · " + t("ui.cal_all_day") + span_length(entry)
+        # Same month+year: « du jeudi 17 au samedi 19 décembre 2026 (3 jours) »
+        # — no repeated month/year, and no « Toute la journée » (the day count
+        # already says it spans days).
+        t("ui.cal_date_range", from: range_from_label(starts, ends), to: long_date(ends)) + span_length(entry)
       else
         "#{long_date(starts)} · #{t('ui.cal_all_day')}"
       end
@@ -21,11 +24,25 @@ module ScheduleEntriesHelper
       "#{long_date(starts)} · #{starts.strftime('%H:%M')}"
     elsif entry.multi_day?
       t("ui.cal_date_range",
-        from: "#{long_date(starts)} #{starts.strftime('%H:%M')}",
+        from: "#{range_from_label(starts, ends)} #{starts.strftime('%H:%M')}",
         to:   "#{long_date(ends)} #{ends.strftime('%H:%M')}") + span_length(entry)
     else
       "#{long_date(starts)} · #{starts.strftime('%H:%M')} – #{ends.strftime('%H:%M')}"
     end
+  end
+
+  # Start of a « du … au … » range: weekday + day only when month and year match
+  # the end; full long date otherwise.
+  def range_from_label(starts, ends)
+    if same_month_year?(starts, ends)
+      "#{l(starts.to_date, format: '%A')} #{jour_du_mois(starts.to_date)}"
+    else
+      long_date(starts)
+    end
+  end
+
+  def same_month_year?(starts, ends)
+    starts.to_date.year == ends.to_date.year && starts.to_date.month == ends.to_date.month
   end
 
   # « (7 jours) » — Basecamp le donne entre parenthèses après la plage. Lire deux
@@ -36,10 +53,11 @@ module ScheduleEntriesHelper
     " (#{t('ui.cal_duration_days', count: days)})"
   end
 
-  # Date longue localisée : « mardi 15 juillet 2026 » (première lettre capitalisée).
+  # Date longue localisée : « mardi 15 juillet 2026 ». In French, weekdays and
+  # months stay lowercase — including inside « du … au … » ranges.
   def long_date(time)
     date = time.to_date
-    "#{l(date, format: '%A')} #{jour_du_mois(date)} #{l(date, format: '%B %Y')}".upcase_first
+    "#{l(date, format: '%A')} #{jour_du_mois(date)} #{l(date, format: '%B %Y')}"
   end
 
   # « le 1er septembre », jamais « le 1 septembre » — en français, SEUL le

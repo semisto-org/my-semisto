@@ -1,5 +1,6 @@
 import { useAnnuaire } from "../../../api/academyAnnuaire";
-import { bouton, Cadre, CelluleProchaine, decompte, focus, Lien, ligneTableau, Tableau, useLentille, Vide } from "./Cadre";
+import { boutonCreer } from "../CadreAcademy";
+import { Cadre, CelluleProchaine, decompte, focus, Lien, ligneTableau, Tableau, useLentille, Vide } from "./Cadre";
 
 // Annuaire › Lieux, d'après l'écran v1 `/academio/people/venues` : chaque lieu
 // de formation avec sa prochaine session et son historique. Le lieu se règle
@@ -15,7 +16,7 @@ export function Lieux() {
       lentille={lentille}
       requete={requete}
       actions={(d) => (
-        <Lien url={d.actions.ajouter} className={`${bouton} bg-encre text-white`}>
+        <Lien url={d.actions.ajouter} className={boutonCreer}>
           Ajouter un lieu
         </Lien>
       )}

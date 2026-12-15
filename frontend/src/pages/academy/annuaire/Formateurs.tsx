@@ -1,5 +1,6 @@
 import { useAnnuaire } from "../../../api/academyAnnuaire";
-import { bouton, Cadre, CelluleContact, CelluleProchaine, decompte, Lien, ligneTableau, Pagination, pluriel, Tableau, useLentille, Vide } from "./Cadre";
+import { boutonCreer } from "../CadreAcademy";
+import { Cadre, CelluleContact, CelluleProchaine, decompte, Lien, ligneTableau, Pagination, pluriel, Tableau, useLentille, Vide } from "./Cadre";
 import { useFiltres } from "./Filtres";
 
 // Annuaire › Formateur·rices, d'après l'écran v1 `/academio/people/trainers` :
@@ -17,7 +18,7 @@ export function Formateurs() {
       lentille={lentille}
       requete={requete}
       actions={(d) => (
-        <Lien url={d.actions.ajouter} className={`${bouton} bg-encre text-white`}>
+        <Lien url={d.actions.ajouter} className={boutonCreer}>
           Ajouter un·e formateur·rice
         </Lien>
       )}

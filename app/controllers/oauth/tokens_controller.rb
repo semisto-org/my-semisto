@@ -7,10 +7,10 @@ module Oauth
   # droits réels). Pas d'expiration ni de jeton de rafraîchissement, comme les
   # jetons créés à la main : la révocation est le geste de fin.
   class TokensController < ActionController::API
-    # Tous les scopes d'interface, sauf `network` (pont superadmin inter-hubs,
-    # émis ailleurs) et les scopes de service (`asbl:standing`, émis à la main
+    # Catalogue d'émission d'un jeton personnel (hors `network` et lentilles
+    # obsolètes), sans les scopes de service (`asbl:standing`, émis à la main
     # pour un seul client) : ce qui n'est pas accordé à la personne reste inerte.
-    TOKEN_SCOPES = (ApiToken::SCOPES - %w[network] - ApiToken::SERVICE_SCOPES).freeze
+    TOKEN_SCOPES = (ApiToken::ISSUABLE_SCOPES - ApiToken::SERVICE_SCOPES).freeze
 
     before_action do
       response.headers["Access-Control-Allow-Origin"] = "*"

@@ -1,11 +1,10 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { Boosts, Commentaires, type Cible } from "./FilDuRecording";
+import { Commentaires, type Cible } from "./FilDuRecording";
 
-// Booster, retirer SON boost, clore et rouvrir les commentaires : les gestes de
-// la spine partagés par les pages d'élément d'un projet.
+// Close and reopen comments: spine gestures shared by project item pages.
 
 const JULIE = { id: 2, name: "Julie Exemple" };
 const LEA = { id: 1, name: "Léa Martin" };
@@ -46,7 +45,6 @@ function rendre(c: Cible, annoncer = vi.fn()) {
   render(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
       <MemoryRouter>
-        <Boosts boosts={c.boosts} cible={c} annoncer={annoncer} />
         <Commentaires cible={c} annoncer={annoncer} texte="" setTexte={() => {}} />
       </MemoryRouter>
     </QueryClientProvider>,
@@ -57,62 +55,6 @@ function rendre(c: Cible, annoncer = vi.fn()) {
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
-});
-
-describe("Booster", () => {
-  it("un emoji rapide pose le boost dans le hub du projet et l'annonce", async () => {
-    const appels = stub();
-    const annoncer = rendre(cible());
-    fireEvent.click(screen.getByRole("button", { name: /Booster/ }));
-    fireEvent.click(await screen.findByRole("button", { name: "Booster avec 🎉" }));
-    await waitFor(() => expect(appels.find((a) => a.url.endsWith("/recordings/101/boost"))).toMatchObject({ method: "POST", body: { content: "🎉" }, hub: "3" }));
-    await waitFor(() => expect(annoncer).toHaveBeenCalledWith("Ton boost 🎉 est posé."));
-    // Le composeur se referme et le focus revient à « Booster ».
-    await waitFor(() => expect(screen.getByRole("button", { name: /Booster/ })).toHaveFocus());
-  });
-
-  it("un mot court : 16 caractères au plus, un champ vide est refusé sur le champ", async () => {
-    const appels = stub();
-    rendre(cible());
-    fireEvent.click(screen.getByRole("button", { name: /Booster/ }));
-    const champ = await screen.findByLabelText("Ou écris un boost court");
-    expect(champ).toHaveAttribute("maxlength", "16");
-    const groupe = screen.getByRole("group", { name: "Booster cette carte" });
-    fireEvent.click(within(groupe).getByRole("button", { name: "Booster" }));
-    expect(await screen.findByRole("alert")).toHaveTextContent("Écris ton boost, ou choisis un emoji.");
-    expect(champ).toHaveAttribute("aria-invalid", "true");
-    expect(champ).toHaveFocus();
-    expect(appels.filter((a) => a.method === "POST")).toHaveLength(0);
-    fireEvent.change(champ, { target: { value: "Bravo !" } });
-    fireEvent.click(within(groupe).getByRole("button", { name: "Booster" }));
-    await waitFor(() => expect(appels.find((a) => a.url.endsWith("/boost"))?.body).toEqual({ content: "Bravo !" }));
-  });
-
-  it("on ne retire que SON boost, par son identifiant", async () => {
-    const appels = stub();
-    const annoncer = rendre(cible());
-    expect(screen.getAllByRole("button", { name: /Retirer ton boost/ })).toHaveLength(1);
-    fireEvent.click(screen.getByRole("button", { name: "Retirer ton boost 🙌" }));
-    await waitFor(() => expect(appels.find((a) => a.method === "DELETE")).toMatchObject({ url: expect.stringContaining("/recordings/101/boost"), body: { boost_id: 6 }, hub: "3" }));
-    await waitFor(() => expect(annoncer).toHaveBeenCalledWith("Ton boost 🙌 est retiré."));
-  });
-
-  it("un projet en lecture seule : les boosts se lisent, sans geste", () => {
-    rendre(cible({ projet: { hub_id: 3, writable: false } }));
-    expect(screen.getByRole("list", { name: "Boosts" })).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /Booster/ })).toBeNull();
-    expect(screen.queryByRole("button", { name: /Retirer ton boost/ })).toBeNull();
-    expect(screen.queryByRole("button", { name: /commentaires/ })).toBeNull();
-  });
-
-  it("un refus du serveur se dit, sans fermer le composeur", async () => {
-    stub({ status: 403, code: "read_only_project" });
-    rendre(cible());
-    fireEvent.click(screen.getByRole("button", { name: /Booster/ }));
-    fireEvent.click(await screen.findByRole("button", { name: "Booster avec 👍" }));
-    expect(await screen.findByRole("alert")).toHaveTextContent("Tu lis ce projet sans pouvoir y écrire.");
-    expect(screen.getByRole("group", { name: "Booster cette carte" })).toBeInTheDocument();
-  });
 });
 
 describe("Clore et rouvrir les commentaires", () => {

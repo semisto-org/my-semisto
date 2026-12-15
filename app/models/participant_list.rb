@@ -54,10 +54,11 @@ class ParticipantList < ApplicationRecord
     end
   end
 
-  # Les inscriptions sont-elles ouvertes au public ? (mode « ouvert » + activité vivante)
+  # Public form: mode « open », activity not cancelled (#995), and its last day
+  # is still today or later. A past activity must not keep taking registrations.
   def registration_open?
     a = activity
-    a&.academy? && a.registration_mode == "open" && !a.academy_cancelled? # #995
+    a&.academy? && a.registration_mode == "open" && !a.academy_cancelled? && !a.academy_sessions_past?
   end
 
   # COMPLET (2026-11-27, Michael). Les quotas des tarifs étaient le seul garde du

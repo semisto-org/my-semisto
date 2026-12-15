@@ -174,7 +174,11 @@ describe("Playbook", () => {
     expect(within(pagination).getByRole("link", { name: /Page précédente :\s*Prise de décision/ })).toHaveAttribute("href", "/playbook/pages/11");
     expect(screen.getByRole("heading", { level: 2, name: "Discussion" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Suivre cette page" })).toBeInTheDocument();
-    expect(screen.getByRole("textbox", { name: "Ajouter un commentaire" })).toBeInTheDocument();
+    const fil = screen.getByRole("region", { name: "Commentaires" });
+    const champ = within(fil).getByRole("textbox", { name: "Ajouter un commentaire" });
+    expect(champ).toHaveAttribute("contenteditable", "true");
+    expect(within(fil).getByRole("toolbar", { name: "Mise en forme" })).toBeInTheDocument();
+    expect(champ).toHaveAccessibleDescription(/Pour citer quelqu'un, écris @/);
     expect(screen.queryByRole("link", { name: "Modifier la page" })).toBeNull();
 
     fireEvent.click(screen.getByRole("button", { name: "J'ai lu" }));

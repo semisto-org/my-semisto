@@ -13,7 +13,7 @@ import {
 } from "../../../api/academyGiftVouchers";
 import { ConfirmationEnLigne } from "../../../ui/ConfirmationEnLigne";
 import { ListeCherchable } from "../../../ui/ListeCherchable";
-import { bouton, CadreAcademy, carte, focus, useLentille } from "../CadreAcademy";
+import { bouton, boutonCreer, CadreAcademy, carte, focus, useLentille } from "../CadreAcademy";
 
 // Academy › Réglages › Bons-cadeaux (2026-12-09, Michael) : ce qu'on vend (les
 // types de bon, une place à une activité d'un type d'activité, en simple ou en
@@ -136,7 +136,7 @@ function Types({ d, annoncer }: { d: Donnees; annoncer: (t: string) => void }) {
         {edition !== "nouveau" && (
           <button
             type="button"
-            className={`${bouton} bg-encre text-white`}
+            className={boutonCreer}
             data-testid="nouveau-type"
             onClick={(e) => {
               ouvreur.current = e.currentTarget;

@@ -19,7 +19,7 @@ import {
 } from "../../api/academyTypes";
 import { useMe } from "../../api/me";
 import { ListeCherchable } from "../../ui/ListeCherchable";
-import { EditeurRiche } from "../messagerie/EditeurRiche";
+import { EditeurDocument } from "../messagerie/EditeurRiche";
 import { envoyerFichier } from "../../api/envoiDirect";
 import { assainir, corpsGardable } from "../messagerie/riche";
 import { ACCENT, AccesReserve, Ariane, bouton, carte, ErreurChargement, focus, Introuvable } from "./Entete";
@@ -942,14 +942,13 @@ function BlocAction({ action: a, numero, nomGenre, prefixe, workflow, maj, retir
               </>
             ) : (
               <div className="rounded-xl border border-encre/20 bg-white">
-                <EditeurRiche
+                <EditeurDocument
                   id={`${prefixe}-message`}
                   label="Message"
                   labelledBy={`${prefixe}-message-label`}
                   initial={a.message}
                   describedBy={`${prefixe}-variables`}
                   televerser={(f) => envoyerFichier(f, { hubId: null })}
-                  avance
                   onChange={(html) => maj({ message: html })}
                 />
               </div>

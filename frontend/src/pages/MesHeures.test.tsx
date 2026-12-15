@@ -254,15 +254,14 @@ describe("Mes heures", () => {
 
     fireEvent.change(within(section).getByLabelText("Heures"), { target: { value: "2,5" } });
     fireEvent.click(within(section).getByRole("button", { name: "Enregistrer mon timesheet" }));
-    const projet = within(section).getByLabelText("Projet");
+    const projet = within(section).getByRole("combobox", { name: "Projet" });
     await waitFor(() => expect(projet).toHaveFocus());
     expect(projet).toHaveAccessibleDescription("Choisis un projet avant d'enregistrer.");
     expect(ecritures).toHaveLength(0);
 
-    fireEvent.change(within(section).getByLabelText("Chercher un projet"), { target: { value: "pepi" } });
-    expect(within(projet).getAllByRole("option").map((o) => o.textContent)).toEqual(["Choisir un projet…", "Pépinière"]);
-    expect(within(section).getByText("1 projet sur 3")).toBeInTheDocument();
-    fireEvent.change(projet, { target: { value: "6" } });
+    fireEvent.change(projet, { target: { value: "pepi" } });
+    await waitFor(() => expect(within(section).getAllByRole("option").map((o) => o.textContent)).toEqual(["Pépinière"]));
+    fireEvent.click(within(section).getByRole("option", { name: "Pépinière" }));
     fireEvent.click(within(section).getByRole("radio", { name: "Facturable" }));
     fireEvent.click(within(section).getByRole("checkbox", { name: /Heures hors forfait client/ }));
     fireEvent.change(within(section).getByLabelText("Kilomètres"), { target: { value: "14" } });
@@ -274,7 +273,7 @@ describe("Mes heures", () => {
     // La saisie suivante repart vide, sur Semos ; le projet et la date restent.
     expect(within(section).getByLabelText("Heures")).toHaveValue("");
     expect(within(section).getByRole("radio", { name: "Semos" })).toBeChecked();
-    expect(projet).toHaveValue("6");
+    expect(projet).toHaveValue("Pépinière");
     await waitFor(() => expect(within(section).getByLabelText("Date")).toHaveFocus());
 
     fireEvent.click(screen.getByRole("button", { name: "Fermer" }));
@@ -286,7 +285,7 @@ describe("Mes heures", () => {
     const { ecritures } = stub(() => annee);
     renderPage("/my/timesheets?projet=6");
     const section = await screen.findByTestId("nouveau-timesheet-formulaire");
-    expect(within(section).getByLabelText("Projet")).toHaveValue("6");
+    expect(within(section).getByRole("combobox", { name: "Projet" })).toHaveValue("Pépinière");
     await waitFor(() => expect(within(section).getByLabelText("Date")).toHaveFocus());
     fireEvent.change(within(section).getByLabelText("Heures"), { target: { value: "1" } });
     fireEvent.click(within(section).getByRole("button", { name: "Enregistrer mon timesheet" }));
@@ -296,7 +295,7 @@ describe("Mes heures", () => {
 
     renderPage("/my/timesheets?projet=999");
     const autre = await screen.findByTestId("nouveau-timesheet-formulaire");
-    expect(within(autre).getByLabelText("Projet")).toHaveValue("");
+    expect(within(autre).getByRole("combobox", { name: "Projet" })).toHaveValue("");
     expect(within(autre).getByTestId("nouveau-timesheet-projet-introuvable")).toHaveTextContent(/pas dans ce hub|suivi du temps/);
   });
 
@@ -306,7 +305,8 @@ describe("Mes heures", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Nouveau timesheet" }));
     const section = await screen.findByTestId("nouveau-timesheet-formulaire");
     const annonce = screen.getByTestId("mes-heures-annonce");
-    fireEvent.change(within(section).getByLabelText("Projet"), { target: { value: "4" } });
+    fireEvent.change(within(section).getByRole("combobox", { name: "Projet" }), { target: { value: "verg" } });
+    fireEvent.click(await within(section).findByRole("option", { name: "Verger" }));
     for (const tour of [1, 2]) {
       fireEvent.change(within(section).getByLabelText("Heures"), { target: { value: "1" } });
       fireEvent.click(within(section).getByRole("button", { name: "Enregistrer mon timesheet" }));
@@ -336,10 +336,11 @@ describe("Mes heures", () => {
     renderPage("/my/timesheets");
     fireEvent.click(await screen.findByRole("button", { name: "Nouveau timesheet" }));
     const section = await screen.findByTestId("nouveau-timesheet-formulaire");
-    fireEvent.change(within(section).getByLabelText("Projet"), { target: { value: "4" } });
+    fireEvent.change(within(section).getByRole("combobox", { name: "Projet" }), { target: { value: "verg" } });
+    fireEvent.click(await within(section).findByRole("option", { name: "Verger" }));
     fireEvent.change(within(section).getByLabelText("Heures"), { target: { value: "1" } });
     fireEvent.click(within(section).getByRole("button", { name: "Enregistrer mon timesheet" }));
-    const projet = within(section).getByLabelText("Projet");
+    const projet = within(section).getByRole("combobox", { name: "Projet" });
     await waitFor(() => expect(projet).toHaveFocus());
     expect(projet).toHaveAccessibleDescription("Ce projet est archivé : on n'y pointe plus d'heures.");
   });

@@ -70,10 +70,7 @@ export function AVenir({
     return url.toString();
   };
   return (
-    <section aria-labelledby="agenda-a-venir" className="flex flex-col gap-4" data-testid="agenda-a-venir">
-      <h2 id="agenda-a-venir" className="m-0 text-pastille font-bold uppercase tracking-[.12em] text-texte-discret">
-        À venir
-      </h2>
+    <section className="flex flex-col gap-4" data-testid="agenda-a-venir">
       <div className="grid grid-cols-1 items-start gap-x-8 gap-y-5 md:grid-cols-2 xl:grid-cols-4">
         {GROUPES.map(([cle, titre]) => (
           <section key={cle} aria-labelledby={`a-venir-${cle}`} data-testid={`a-venir-${cle}`}>

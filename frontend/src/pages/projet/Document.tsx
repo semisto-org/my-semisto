@@ -18,15 +18,15 @@ import { ConfirmationEnLigne } from "../../ui/ConfirmationEnLigne";
 import { useAnnonceDArrivee } from "./annonceDArrivee";
 import { boutonSecondaire, bouton, focus } from "./ecriture";
 import { GestesDeLElement } from "./GestesDeLElement";
-import { Abonnes, Boosts, Commentaires, corpsRiche, dateEtHeure, type Annoncer, type Cible } from "./FilDuRecording";
+import { Abonnes, Commentaires, corpsRiche, dateEtHeure, type Annoncer, type Cible } from "./FilDuRecording";
 
 // La page d'un document d'un coffre « Docs & fichiers », d'après la v1
 // (documents/show) : le titre, l'auteur et la date, le corps riche, l'historique
-// des versions, les boosts, les abonnés et le fil de commentaires. Dans un
+// des versions, les abonnés et le fil de commentaires. Dans un
 // projet où l'on écrit, tout le monde peut le modifier (un document se corrige
 // à plusieurs, comme en v1), l'archiver ou le mettre à la corbeille. Déplacer,
 // copier, mettre en avant, lien public et historique viennent de
-// `GestesDeLElement` (partagé) ; booster et clore les commentaires viennent du fil,
+// `GestesDeLElement` (partagé) ; clore les commentaires vient du fil,
 // et chaque commentaire a son menu ••• (modifier, réagir, signet, lien, corbeille) ;
 // les notes vocales se posent depuis le fil.
 
@@ -172,8 +172,6 @@ function Page({ donnees, titre, annoncer, texte, setTexte }: PropsPage) {
           <p className="m-0 mt-4 italic text-texte-discret">Ce document n'a pas de texte.</p>
         )}
         {doc.note_vocale && <LecteurNoteVocale note={doc.note_vocale} />}
-
-        <Boosts boosts={donnees.boosts} cible={cible} annoncer={annoncer} />
 
         <Abonnes cible={cible} annoncer={annoncer} />
       </article>

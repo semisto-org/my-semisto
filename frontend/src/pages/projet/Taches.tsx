@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useId, useRef, useState, type FormEvent, type ReactNode, type RefObject } from "react";
+import { createContext, useContext, useEffect, useId, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode, type RefObject } from "react";
 import { Link, useLocation, useParams, useSearchParams } from "react-router";
 import { Breadcrumb } from "../../ui/Navigation";
 import { ApiError } from "../../api/client";
@@ -18,6 +18,7 @@ import {
 import { deplacerDansLOrdre, useOrdonnerGroupes, useOrdonnerListes } from "../../api/projectTodoset";
 import { useCreateTodolist } from "../../api/projectTodolist";
 import { ecartEnJours, echeance } from "../../lib/dates";
+import { completingClasses, useTaskCheckOff } from "../../lib/taskCompletion";
 import { ouvrirRecording } from "../../lib/v1";
 import { Avatar } from "../../ui/Avatar";
 import { type EditeurHandle } from "../messagerie/EditeurRiche";
@@ -32,11 +33,11 @@ import { AjouterGroupe, ArchiverGroupe, BoutonsOrdre, DeplacerLesListes, Renomme
 // (todosets/show) : les tâches libres en tête, puis les listes dans l'ordre v1,
 // leurs groupes, les accomplies repliées au pied de chaque liste, les listes
 // entièrement terminées repliées sous les autres.
-// « Filtrer les tâches » (?q=, fait au serveur), « Me notifier… », « Copier le lien » et les gestes groupés (cocher des
-// tâches : assigner, échéance, décaler, déplacer, archiver, corbeille) sont portés (racines d'outil, 2/3).
+// « Filtrer les tâches » (?q=, fait au serveur), gestes d'outil derrière ··· (« Me notifier… », « Copier le lien »)
+// et gestes groupés (cocher : assigner, échéance, décaler, déplacer, archiver, corbeille) sont portés (racines d'outil, 2/3).
 // Gestes portés : cocher, décocher, ajouter une tâche (titre seul) en fin de
 // liste, de groupe ou en tâche libre, créer une liste ; chaque liste a sa page
-// (TodolistPage). Le Hill Chart et les modèles ont leur page ; déplacer ou copier une liste est sur sa page ; les groupes, l'ordre des listes et le déplacement de l'outil sont ici (onglet du projet).
+// (TodolistPage). Les modèles ont leur page ; déplacer ou copier une liste est sur sa page ; les groupes, l'ordre des listes et le déplacement de l'outil sont ici (onglet du projet).
 
 const bouton =
   "inline-flex min-h-11 items-center justify-center rounded-full px-4 text-bouton font-bold focus-visible:outline-2 focus-visible:outline-prune md:min-h-9";
@@ -55,7 +56,7 @@ type Ecran = {
   occupe: boolean;
   enCours: { id: number; fait: boolean } | null;
   echec: number | null;
-  basculer: (t: TacheProjet, voisines: TacheProjet[], replis: string[]) => void;
+  basculer: (t: TacheProjet, voisines: TacheProjet[], replis: string[], focusAtClick?: Element | null) => void;
   // Le niveau du titre d'une liste ; ses groupes sont un cran plus bas.
   niveau: 2 | 3;
   // Le chemin d'une tâche : la page React sous l'onglet du projet, la v1 ailleurs.
@@ -66,8 +67,6 @@ type Ecran = {
   deplacerLOutil: boolean;
   // Les tâches cochées pour un geste groupé (v1 #791) ; null quand l'écran n'en offre pas (lecture seule, page d'une liste, lentille Academy).
   selection: number[] | null;
-  // Les gestes de l'outil (« Me notifier… », paramètres du hill chart, copier le lien) : l'onglet du projet, pas la lentille Academy (la v1 ne les y offrait pas).
-  gestesOutil: boolean;
   basculerSelection: (id: number) => void;
 };
 const EcranCtx = createContext<Ecran | null>(null);
@@ -304,10 +303,12 @@ export function OutilTaches({
     setCibles(null);
   }, [cibles, cocher.isPending, cocher.isError, donnees]);
 
-  const basculer = (t: TacheProjet, voisines: TacheProjet[], replis: string[]) => {
+  const basculer = (t: TacheProjet, voisines: TacheProjet[], replis: string[], focusAtClick?: Element | null) => {
     if (cocher.isPending) return;
     const fait = !t.completed;
-    depart.current = document.activeElement;
+    // Prefer the focus from the click (before the flourish delay); otherwise the
+    // user may have moved elsewhere and we must not steal that caret back.
+    depart.current = focusAtClick !== undefined ? focusAtClick : document.activeElement;
     avantLeGeste.current = donnees;
     // Cochée, la tâche rejoint les accomplies repliées : le focus passe à la
     // case cochable la plus proche du même bloc (suivante d'abord, en
@@ -350,7 +351,6 @@ export function OutilTaches({
         enReact: pageTache,
         deplacerLOutil,
         selection: groupes ? selection : null,
-        gestesOutil: pageTache && !depuisAcademy,
         basculerSelection,
       }}
     >
@@ -364,8 +364,18 @@ export function OutilTaches({
 
 function EnTete({ donnees, titre }: { donnees: TachesDuProjet | undefined; titre: RefObject<HTMLHeadingElement | null> }) {
   const p = donnees?.projet;
+  const todoset = donnees?.todoset;
+  const [annonce, setAnnonce] = useState("");
+  const minuteur = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const annoncer = (message: string) => {
+    setAnnonce("");
+    clearTimeout(minuteur.current);
+    minuteur.current = setTimeout(() => setAnnonce(message), 50);
+  };
+  useEffect(() => () => clearTimeout(minuteur.current), []);
   const onglet =
     "-mb-px inline-flex min-h-11 items-center border-b-[3px] px-0 text-corps font-bold no-underline [overflow-wrap:anywhere] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-prune";
+  // ··· sits in the header band (title / tabs), top-right — same placement as Messages GestesDeLOutil.
   return (
     <header className="flex flex-col gap-3">
       <Breadcrumb items={[{ libelle: "Projets", to: "/projets" }, ...(p ? [{ libelle: p.name, to: `/projets/${p.id}` }] : [])]} />
@@ -381,9 +391,6 @@ function EnTete({ donnees, titre }: { donnees: TachesDuProjet | undefined; titre
           <Link to={`/projets/${p.id}`} className={`${onglet} border-transparent text-texte-discret hover:text-encre`}>
             Accueil du projet
           </Link>
-          <Link to={`/projets/${p.id}/activite`} className={`${onglet} border-transparent text-texte-discret hover:text-encre`}>
-            Activité
-          </Link>
           {p.outils.messages && (
             <Link to={`/projets/${p.id}/messages`} className={`${onglet} border-transparent text-texte-discret hover:text-encre`}>
               Messages
@@ -398,6 +405,20 @@ function EnTete({ donnees, titre }: { donnees: TachesDuProjet | undefined; titre
             </Link>
           )}
         </nav>
+      )}
+      {p && todoset && (
+        <GestesDeLOutil
+          todoset={todoset}
+          hubId={p.hub_id}
+          projetId={String(p.id)}
+          lectureSeule={p.read_only}
+          annoncer={annoncer}
+        />
+      )}
+      {annonce !== "" && (
+        <p role="status" className="sr-only">
+          {annonce}
+        </p>
       )}
     </header>
   );
@@ -467,17 +488,13 @@ function Tableau({ donnees, onVider, titre }: { donnees: TachesDuProjet; onVider
 
   return (
     <>
-      <div className="flex flex-wrap items-center gap-x-4 text-sm">
-        <Link to={`/projets/${ecran.projetId}/taches/hill-chart`} className={`inline-flex min-h-11 items-center font-bold text-prune underline ${focusable}`}>
-          Hill Chart
-        </Link>
-        {!ecran.lectureSeule && (
+      {!ecran.lectureSeule && (
+        <div className="flex flex-wrap items-center gap-x-4 text-sm">
           <Link to={`/projets/${ecran.projetId}/taches/modeles`} className={`inline-flex min-h-11 items-center font-bold text-prune underline ${focusable}`}>
             Utiliser un modèle de liste
           </Link>
-        )}
-      </div>
-      {ecran.gestesOutil && <GestesDeLOutil todoset={todoset} />}
+        </div>
+      )}
       {ecran.selection && ecran.selection.length > 0 && (
         <BarreGroupee
           ids={ecran.selection}
@@ -558,48 +575,282 @@ function Tableau({ donnees, onVider, titre }: { donnees: TachesDuProjet; onVider
   );
 }
 
-// « Me notifier quand des tâches sont ajoutées » (v1 ISC-890) et « Copier le lien » : les deux gestes du menu de l'outil.
-function GestesDeLOutil({ todoset }: { todoset: TodosetProjet }) {
-  const ecran = useEcran();
-  const suivre = useAbonnementOutil(ecran.projetId);
+// « Me notifier… » (v1 ISC-890) and « Copier le lien » behind ···, same pattern as Messages GestesDeLOutil.
+const itemMenu = `flex min-h-11 w-full items-center rounded-lg px-3 text-left text-[15px] text-encre hover:bg-survol-liste ${focusable}`;
+
+function GestesDeLOutil({
+  todoset,
+  hubId,
+  projetId,
+  lectureSeule,
+  annoncer,
+}: {
+  todoset: TodosetProjet;
+  hubId: number;
+  projetId: string;
+  lectureSeule: boolean;
+  annoncer: (message: string) => void;
+}) {
+  const suivre = useAbonnementOutil(projetId);
   const [abonne, setAbonne] = useState(todoset.abonne ?? false);
   const [erreur, setErreur] = useState<string | null>(null);
+  const [ouvert, setOuvert] = useState(false);
+  const declencheur = useRef<HTMLButtonElement>(null);
+  const liste = useRef<HTMLDivElement>(null);
+  const idMenu = useId();
   useEffect(() => setAbonne(todoset.abonne ?? false), [todoset.abonne]);
+
+  useEffect(() => {
+    if (!ouvert) return;
+    const dehors = (e: MouseEvent) => {
+      const cible = e.target as Node;
+      if (!liste.current?.contains(cible) && !declencheur.current?.contains(cible)) setOuvert(false);
+    };
+    document.addEventListener("mousedown", dehors);
+    return () => document.removeEventListener("mousedown", dehors);
+  }, [ouvert]);
+
+  useEffect(() => {
+    if (!ouvert) return;
+    liste.current?.querySelector<HTMLElement>('[role="menuitem"]')?.focus();
+  }, [ouvert]);
+
+  const fermer = () => {
+    setOuvert(false);
+    declencheur.current?.focus();
+  };
+
+  const items = () => [...(liste.current?.querySelectorAll<HTMLElement>('[role="menuitem"]') ?? [])];
+
+  const surTouche = (e: KeyboardEvent<HTMLDivElement>) => {
+    const l = items();
+    const i = l.indexOf(document.activeElement as HTMLElement);
+    const aller = (j: number) => {
+      e.preventDefault();
+      l[(j + l.length) % l.length]?.focus();
+    };
+    if (e.key === "ArrowDown") aller(i + 1);
+    else if (e.key === "ArrowUp") aller(i - 1);
+    else if (e.key === "Home") aller(0);
+    else if (e.key === "End") aller(l.length - 1);
+    else if (e.key === "Escape" || e.key === "Tab") {
+      e.preventDefault();
+      fermer();
+    }
+  };
+
   const basculer = () => {
     if (suivre.isPending) return;
     const voulu = !abonne;
     setErreur(null);
+    setOuvert(false);
+    declencheur.current?.focus();
     suivre.mutate(
-      { todosetId: todoset.id, suivre: voulu, hubId: ecran.hubId },
+      { todosetId: todoset.id, suivre: voulu, hubId },
       {
         onSuccess: () => {
           setAbonne(voulu);
-          ecran.annoncer(voulu ? "Tu seras notifié·e quand des tâches sont ajoutées." : "Tu ne seras plus notifié·e quand des tâches sont ajoutées.");
+          annoncer(voulu ? "Tu seras notifié·e quand des tâches sont ajoutées." : "Tu ne seras plus notifié·e quand des tâches sont ajoutées.");
         },
         onError: () => setErreur("Ton choix n'a pas pu être retenu. Réessaie."),
       },
     );
   };
-  const lien = `inline-flex min-h-11 items-center font-bold text-prune underline ${focusable}`;
+
+  const copier = () => {
+    setOuvert(false);
+    declencheur.current?.focus();
+    copierTexte(window.location.href, annoncer);
+  };
+
   return (
-    <div className="flex flex-wrap items-center gap-x-4 text-sm">
-      {!ecran.lectureSeule && (
-        <button type="button" aria-pressed={abonne} aria-disabled={suivre.isPending} onClick={basculer} className={`${lien} bg-transparent p-0`}>
-          {abonne ? "Ne plus me notifier quand des tâches sont ajoutées" : "Me notifier quand des tâches sont ajoutées"}
+    <div className="flex flex-col items-end gap-2">
+      <div className="relative">
+        <button
+          ref={declencheur}
+          type="button"
+          aria-haspopup="menu"
+          aria-expanded={ouvert}
+          aria-controls={ouvert ? idMenu : undefined}
+          aria-label="Plus d'actions"
+          title="Plus d'actions"
+          onClick={() => setOuvert((o) => !o)}
+          className={`inline-flex h-11 w-11 flex-none items-center justify-center rounded-lg text-xl leading-none text-texte-discret hover:bg-survol-liste ${focusable}`}
+        >
+          <span aria-hidden="true">···</span>
         </button>
-      )}
-      {!ecran.lectureSeule && (
-        <Link to={`/projets/${ecran.projetId}/taches/hill-chart#colline-reglages`} className={lien}>
-          Paramètres du hill chart
-        </Link>
-      )}
-      <button type="button" onClick={() => copierTexte(window.location.href, ecran.annoncer)} className={`${lien} bg-transparent p-0`}>
-        Copier le lien
-      </button>
+        {ouvert && (
+          <div
+            ref={liste}
+            id={idMenu}
+            role="menu"
+            aria-label="Plus d'actions"
+            onKeyDown={surTouche}
+            className="absolute right-0 top-full z-20 mt-1 w-72 max-w-[calc(100vw-1rem)] rounded-xl border border-encre/10 bg-white p-1 shadow-lg"
+          >
+            {!lectureSeule && (
+              <button type="button" role="menuitem" aria-pressed={abonne} aria-disabled={suivre.isPending || undefined} onClick={basculer} className={itemMenu}>
+                {abonne ? "Ne plus me notifier quand des tâches sont ajoutées" : "Me notifier quand des tâches sont ajoutées"}
+              </button>
+            )}
+            <button type="button" role="menuitem" onClick={copier} className={itemMenu}>
+              Copier le lien
+            </button>
+          </div>
+        )}
+      </div>
       {erreur && (
-        <p role="alert" className="m-0 basis-full text-sm font-bold text-alerte">
+        <p role="alert" className="m-0 w-full text-right text-sm font-bold text-alerte">
           {erreur}
         </p>
+      )}
+    </div>
+  );
+}
+
+// List-card ··· : move/copy, add group, reorder — same keyboard menu pattern as tool GestesDeLOutil.
+function MenuActionsListe({
+  declencheurRef,
+  ariaLabel,
+  liste,
+  rang,
+  sur,
+  occupe,
+  onBouger,
+  onAjouterGroupe,
+}: {
+  declencheurRef: RefObject<HTMLButtonElement | null>;
+  ariaLabel: string;
+  liste: ListeTaches;
+  rang: number;
+  sur: number;
+  occupe: boolean;
+  onBouger: (vers: "haut" | "bas") => void;
+  onAjouterGroupe: () => void;
+}) {
+  const ecran = useEcran();
+  const [ouvert, setOuvert] = useState(false);
+  const menu = useRef<HTMLDivElement>(null);
+  const idMenu = useId();
+  const premier = rang === 0;
+  const dernier = rang === sur - 1;
+  const avecOrdre = sur >= 2;
+
+  useEffect(() => {
+    if (!ouvert) return;
+    const dehors = (e: MouseEvent) => {
+      const cible = e.target as Node;
+      if (!menu.current?.contains(cible) && !declencheurRef.current?.contains(cible)) setOuvert(false);
+    };
+    document.addEventListener("mousedown", dehors);
+    return () => document.removeEventListener("mousedown", dehors);
+  }, [ouvert, declencheurRef]);
+
+  useEffect(() => {
+    if (!ouvert) return;
+    menu.current?.querySelector<HTMLElement>('[role="menuitem"]')?.focus();
+  }, [ouvert]);
+
+  const fermer = () => {
+    setOuvert(false);
+    declencheurRef.current?.focus();
+  };
+
+  const items = () => [...(menu.current?.querySelectorAll<HTMLElement>('[role="menuitem"]') ?? [])];
+
+  const surTouche = (e: KeyboardEvent<HTMLDivElement>) => {
+    const l = items();
+    const i = l.indexOf(document.activeElement as HTMLElement);
+    const aller = (j: number) => {
+      e.preventDefault();
+      l[(j + l.length) % l.length]?.focus();
+    };
+    if (e.key === "ArrowDown") aller(i + 1);
+    else if (e.key === "ArrowUp") aller(i - 1);
+    else if (e.key === "Home") aller(0);
+    else if (e.key === "End") aller(l.length - 1);
+    else if (e.key === "Escape" || e.key === "Tab") {
+      e.preventDefault();
+      fermer();
+    }
+  };
+
+  return (
+    <div className="relative flex-none">
+      <button
+        ref={declencheurRef}
+        type="button"
+        aria-haspopup="menu"
+        aria-expanded={ouvert}
+        aria-controls={ouvert ? idMenu : undefined}
+        aria-label={ariaLabel}
+        title={ariaLabel}
+        onClick={() => setOuvert((o) => !o)}
+        className={`inline-flex h-11 w-11 flex-none items-center justify-center rounded-lg text-xl leading-none text-texte-discret hover:bg-survol-liste ${focusable}`}
+      >
+        <span aria-hidden="true">···</span>
+      </button>
+      {ouvert && (
+        <div
+          ref={menu}
+          id={idMenu}
+          role="menu"
+          aria-label={ariaLabel}
+          onKeyDown={surTouche}
+          className="absolute right-0 top-full z-20 mt-1 w-64 max-w-[calc(100vw-1rem)] rounded-xl border border-encre/10 bg-white p-1 shadow-lg"
+        >
+          <Link
+            role="menuitem"
+            to={`${ecran.versListe(liste.id)}#gestes-de-l-element`}
+            onClick={() => setOuvert(false)}
+            className={`${itemMenu} no-underline`}
+          >
+            Déplacer ou copier <span className="sr-only">la liste {liste.title}</span>
+          </Link>
+          <button
+            type="button"
+            role="menuitem"
+            onClick={() => {
+              setOuvert(false);
+              onAjouterGroupe();
+            }}
+            className={itemMenu}
+          >
+            Ajouter un groupe <span className="sr-only">à la liste {liste.title}</span>
+          </button>
+          {avecOrdre && (
+            <>
+              <button
+                id={`ordre-liste-${liste.id}-haut`}
+                type="button"
+                role="menuitem"
+                aria-disabled={premier || occupe || undefined}
+                aria-label={`Monter la liste ${liste.title}`}
+                onClick={() => {
+                  if (premier || occupe) return;
+                  onBouger("haut");
+                }}
+                className={`${itemMenu} aria-disabled:opacity-40`}
+              >
+                Monter
+              </button>
+              <button
+                id={`ordre-liste-${liste.id}-bas`}
+                type="button"
+                role="menuitem"
+                aria-disabled={dernier || occupe || undefined}
+                aria-label={`Descendre la liste ${liste.title}`}
+                onClick={() => {
+                  if (dernier || occupe) return;
+                  onBouger("bas");
+                }}
+                className={`${itemMenu} aria-disabled:opacity-40`}
+              >
+                Descendre
+              </button>
+            </>
+          )}
+        </div>
       )}
     </div>
   );
@@ -645,31 +896,41 @@ function Liste({
   const ajout = !ecran.lectureSeule && <Ajout conteneur={{ kind: "liste", id: liste.id }} nom={`la liste « ${liste.title} »`} />;
   // « Insérer une tâche » du menu de la liste (v1 `insertion_tete`) : le formulaire s'ouvre en tête de liste.
   const [enTete, setEnTete] = useState(false);
+  const [groupeOuvert, setGroupeOuvert] = useState(false);
   const declencheurEnTete = useRef<HTMLButtonElement>(null);
+  const declencheurMenu = useRef<HTMLButtonElement>(null);
   const apresEnTete = useFocusApres();
   const TitreListe = ecran.niveau === 3 ? "h3" : "h2";
   const TitreGroupe = ecran.niveau === 3 ? "h4" : "h3";
+  const libelleMenu = `Actions de la liste ${liste.title}`;
   return (
     <section aria-labelledby={titreId} className="flex flex-col rounded-2xl border border-encre/10 bg-white px-4 py-3 shadow-sm sm:px-6">
-      <TitreListe id={titreId} tabIndex={-1} className={`m-0 text-xl font-black text-encre [overflow-wrap:anywhere] ${titreFocus}`}>
-        {ecran.enReact ? (
-          <Link to={ecran.versListe(liste.id)} className={`inline-flex min-h-11 items-center text-encre no-underline hover:underline ${focusable}`}>
-            {liste.title}
-          </Link>
-        ) : (
-          <a href={ouvrirRecording(liste.id)} className={`inline-flex min-h-11 items-center text-encre no-underline hover:underline ${focusable}`}>
-            {liste.title}
-          </a>
+      <div className="flex items-start justify-between gap-2">
+        <TitreListe id={titreId} tabIndex={-1} className={`m-0 min-w-0 flex-1 text-xl font-black text-encre [overflow-wrap:anywhere] ${titreFocus}`}>
+          {ecran.enReact ? (
+            <Link to={ecran.versListe(liste.id)} className={`inline-flex min-h-11 items-center text-encre no-underline hover:underline ${focusable}`}>
+              {liste.title}
+            </Link>
+          ) : (
+            <a href={ouvrirRecording(liste.id)} className={`inline-flex min-h-11 items-center text-encre no-underline hover:underline ${focusable}`}>
+              {liste.title}
+            </a>
+          )}
+        </TitreListe>
+        {organiser && (
+          <MenuActionsListe
+            declencheurRef={declencheurMenu}
+            ariaLabel={libelleMenu}
+            liste={liste}
+            rang={rang}
+            sur={sur}
+            occupe={occupe}
+            onBouger={onBouger}
+            onAjouterGroupe={() => setGroupeOuvert(true)}
+          />
         )}
-      </TitreListe>
+      </div>
       {liste.description && <p className="m-0 mt-1 text-sm text-texte-discret [overflow-wrap:anywhere]">{liste.description}</p>}
-      {ecran.enReact && !ecran.lectureSeule && (
-        <p className="m-0 text-sm">
-          <Link to={`${ecran.versListe(liste.id)}#gestes-de-l-element`} className={`inline-flex min-h-11 items-center font-bold text-prune underline ${focusable}`}>
-            Déplacer ou copier <span className="sr-only">la liste {liste.title}</span>
-          </Link>
-        </p>
-      )}
       {!ecran.lectureSeule && (
         <div className="flex flex-wrap items-start gap-2">
           <button
@@ -681,13 +942,20 @@ function Liste({
           >
             Insérer une tâche en tête <span className="sr-only">de la liste {liste.title}</span>
           </button>
-          {organiser && (
-            <>
-              <AjouterGroupe listeId={liste.id} listeTitre={liste.title} hubId={ecran.hubId} projetId={ecran.projetId} annoncer={ecran.annoncer} />
-              <BoutonsOrdre idBase={`ordre-liste-${liste.id}`} genre="liste" nom={liste.title} index={rang} total={sur} occupe={occupe} onBouger={onBouger} />
-            </>
-          )}
         </div>
+      )}
+      {organiser && (
+        <AjouterGroupe
+          listeId={liste.id}
+          listeTitre={liste.title}
+          hubId={ecran.hubId}
+          projetId={ecran.projetId}
+          annoncer={ecran.annoncer}
+          ouvert={groupeOuvert}
+          onOuvertChange={setGroupeOuvert}
+          sansBouton
+          focusRetour={declencheurMenu}
+        />
       )}
       {enTete && !ecran.lectureSeule && (
         <FormulaireAjout
@@ -949,21 +1217,32 @@ function Ligne({ t, voisines, replis, conteneurId }: { t: TacheProjet; voisines:
   const [insertion, setInsertion] = useState(false);
   const declencheurInsertion = useRef<HTMLButtonElement>(null);
   const apresInsertion = useFocusApres();
+  const { completing, begin, cancel } = useTaskCheckOff();
+  const flourish = completingClasses(completing, !t.completed);
   const peutInserer = conteneurId !== undefined && !ecran.lectureSeule && !t.completed;
   const enCours = ecran.enCours?.id === t.id;
-  const cochee = enCours ? ecran.enCours!.fait : t.completed;
+  const cochee = completing || (enCours ? ecran.enCours!.fait : t.completed);
   const enRetard = !t.completed && !!t.due_on && ecartEnJours(t.due_on, ecran.date) < 0;
+  useEffect(() => {
+    if (ecran.echec === t.id) cancel();
+  }, [ecran.echec, t.id, cancel]);
   const boite = (
     <span
       aria-hidden="true"
-      className={`flex h-5 w-5 items-center justify-center rounded-md border-2 text-xs font-black ${cochee ? "border-ton-succes/40 bg-ton-succes text-white" : "border-filet-champ"}`}
+      className={`flex h-5 w-5 items-center justify-center rounded-md border-2 text-xs font-black ${cochee ? "border-ton-succes/40 bg-ton-succes text-white" : "border-filet-champ"} ${flourish.box}`}
     >
       {cochee ? "✓" : ""}
     </span>
   );
+  const cocher = () => {
+    if (ecran.occupe || completing) return;
+    const focusAtClick = document.activeElement;
+    if (t.completed) ecran.basculer(t, voisines, replis, focusAtClick);
+    else begin(() => ecran.basculer(t, voisines, replis, focusAtClick));
+  };
 
   return (
-    <li className="flex flex-wrap items-start gap-2 py-0.5">
+    <li className={`flex flex-wrap items-start gap-2 py-0.5 ${flourish.row}`}>
       {t.completable && !ecran.lectureSeule ? (
         <button
           id={`case-${t.id}`}
@@ -971,9 +1250,9 @@ function Ligne({ t, voisines, replis, conteneurId }: { t: TacheProjet; voisines:
           role="checkbox"
           aria-checked={cochee}
           aria-label={t.title}
-          aria-disabled={ecran.occupe}
+          aria-disabled={ecran.occupe || completing || undefined}
           aria-describedby={ecran.echec === t.id ? `erreur-${t.id}` : undefined}
-          onClick={() => ecran.basculer(t, voisines, replis)}
+          onClick={cocher}
           className={`-ml-3 flex h-11 w-11 flex-none items-center justify-center rounded-lg aria-disabled:cursor-wait ${focusable}`}
         >
           {boite}
@@ -996,7 +1275,7 @@ function Ligne({ t, voisines, replis, conteneurId }: { t: TacheProjet; voisines:
       <div className="flex min-w-0 flex-1 flex-col gap-x-2 pb-1 sm:flex-row sm:flex-wrap sm:items-center sm:pb-0">
         <LienTache
           id={t.id}
-          className={`inline-flex min-h-11 min-w-0 items-center py-1 leading-snug [overflow-wrap:anywhere] hover:underline ${t.completed ? "text-texte-discret" : "text-encre"} no-underline ${focusable}`}
+          className={`inline-flex min-h-11 min-w-0 items-center py-1 leading-snug [overflow-wrap:anywhere] hover:underline ${t.completed || completing ? "text-texte-discret" : "text-encre"} no-underline ${focusable} ${flourish.title}`}
         >
           {t.title}
         </LienTache>

@@ -19,14 +19,32 @@ export function couleurDe(name: string): string {
   return COULEURS[h % COULEURS.length] ?? "var(--color-avatar-1)";
 }
 
-// Initiales sur la couleur de la personne, jamais carré. `present` ajoute
-// l'anneau vert (en ligne). Décoratif par défaut : le nom est presque toujours écrit
-// à côté. `annoncer` le fait lire (role img) quand l'avatar est seul.
-// `outline`: the 2 px surface ring around the disc; off where the host draws its own border (the rail).
-export function Avatar({ name, size = 36, color, present = false, annoncer = false, outline = true }: { name: string; size?: number; color?: string; present?: boolean; annoncer?: boolean; outline?: boolean }) {
+// Initials on the person's colour, never square. With `src`, the photo covers
+// the disc (v1 `shared/avatar`); on load error the initials stay underneath.
+// `present` adds the green ring (online). Decorative by default: the name is
+// almost always written beside it. `annoncer` makes it spoken (role img) when
+// the avatar stands alone. `outline`: the 2 px surface ring around the disc;
+// off where the host draws its own border (the rail).
+export function Avatar({
+  name,
+  size = 36,
+  color,
+  src,
+  present = false,
+  annoncer = false,
+  outline = true,
+}: {
+  name: string;
+  size?: number;
+  color?: string;
+  src?: string | null;
+  present?: boolean;
+  annoncer?: boolean;
+  outline?: boolean;
+}) {
   return (
     <span
-      className="inline-flex shrink-0 items-center justify-center rounded-full font-black tracking-normal text-white"
+      className="relative inline-flex shrink-0 items-center justify-center overflow-hidden rounded-full font-black tracking-normal text-white"
       style={{
         width: size,
         height: size,
@@ -38,6 +56,16 @@ export function Avatar({ name, size = 36, color, present = false, annoncer = fal
       title={name}
     >
       {initials(name)}
+      {src ? (
+        <img
+          src={src}
+          alt=""
+          className="absolute inset-0 h-full w-full object-cover"
+          onError={(e) => {
+            e.currentTarget.remove();
+          }}
+        />
+      ) : null}
     </span>
   );
 }

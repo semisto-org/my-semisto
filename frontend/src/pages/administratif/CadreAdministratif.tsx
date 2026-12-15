@@ -4,6 +4,7 @@ import type { UseQueryResult } from "@tanstack/react-query";
 import { ApiError } from "../../api/client";
 import type { AccueilAdministratif, Barre, ContexteAdministratif, EntreeBarre } from "../../api/administratif";
 import { useMe } from "../../api/me";
+import { Breadcrumb } from "../../ui/Navigation";
 import { bouton, carte, focus, Lien } from "../academy/CadreAcademy";
 
 // La coquille d'Administratif (v1 `administratio/_barre_contenu` + `_header`) :
@@ -58,6 +59,12 @@ export function CadreAdministratif<T extends Donnees>({
       {donnees && !refuse ? <BarreAdministratif barre={donnees.barre} contexte={donnees.contexte} ecran={ecran} structureRequise={structureRequise} nonFiltre={nonFiltre} /> : <div className="hidden lg:block" />}
 
       <div className="flex min-w-0 flex-col gap-6">
+        <Breadcrumb
+          items={[
+            { libelle: "Administratif", to: ecran === "overview" ? undefined : "/administratif" },
+            { libelle: titre },
+          ]}
+        />
         <header className="flex flex-wrap items-end justify-between gap-4">
           <div className="min-w-0">
             <p className="m-0 text-sm font-bold" style={{ color: ACCENT }}>

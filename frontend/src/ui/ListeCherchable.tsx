@@ -1,12 +1,15 @@
-import { useId, useMemo, useRef, useState, type KeyboardEvent } from "react";
+import { Fragment, useId, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 
 // Une liste déroulante qu'on filtre en tapant (motif « combobox » de l'ARIA
 // APG, liste à sélection unique) : toute liste de données dynamiques (sessions,
 // types, étiquettes) doit se chercher. Le choix se fait par un clic, ou par les
 // flèches puis Entrée ; Échap referme et rend le libellé choisi. Le focus reste
 // sur le champ.
+// `groupe` optionnel : titres de section dans la liste ouverte (ex. « À venir »
+// / « Passées »). Ils ne sont pas sélectionnables et restent visibles tant que
+// le groupe a au moins une option filtrée.
 
-export type Option = { valeur: string; libelle: string };
+export type Option = { valeur: string; libelle: string; groupe?: string };
 
 const sansAccents = (texte: string) =>
   texte
@@ -146,7 +149,7 @@ export function ListeCherchable({
         hidden={!ouverte}
         className="absolute left-0 right-0 top-full z-20 m-0 mt-1 max-h-72 list-none overflow-y-auto rounded-menu bg-white p-1.5 shadow-menu"
       >
-        {filtrees.map((o, i) => (
+        {rendreGroupes(filtrees, (o, i) => (
           <li
             key={o.valeur || "tout"}
             id={`${id}-${i}`}
@@ -161,9 +164,39 @@ export function ListeCherchable({
           >
             {o.libelle}
           </li>
-        ))}
+        ), id)}
         {filtrees.length === 0 && <li role="option" aria-disabled="true" aria-selected={false} className="flex min-h-11 items-center px-2.5 text-bouton text-texte-discret">Aucun résultat</li>}
       </ul>
     </div>
   );
+}
+
+function rendreGroupes(options: Option[], option: (o: Option, i: number) => ReactNode, id: string): ReactNode {
+  const avecGroupes = options.some((o) => o.groupe);
+  if (!avecGroupes) return options.map((o, i) => option(o, i));
+
+  const blocs: { titre: string | null; debut: number; items: Option[] }[] = [];
+  for (let i = 0; i < options.length; i++) {
+    const o = options[i]!;
+    const titre = o.groupe ?? null;
+    const dernier = blocs[blocs.length - 1];
+    if (dernier && dernier.titre === titre) dernier.items.push(o);
+    else blocs.push({ titre, debut: i, items: [o] });
+  }
+
+  return blocs.map((b, n) => {
+    const corps = b.items.map((o, k) => option(o, b.debut + k));
+    if (!b.titre) return <Fragment key={`seul-${n}`}>{corps}</Fragment>;
+    const titreId = `${id}-g${n}`;
+    return (
+      <li key={b.titre} role="group" aria-labelledby={titreId} className="m-0 list-none p-0">
+        <span id={titreId} role="presentation" className="block px-2.5 pb-1 pt-2 text-xs font-bold uppercase tracking-wide text-texte-discret">
+          {b.titre}
+        </span>
+        <ul role="presentation" className="m-0 list-none p-0">
+          {corps}
+        </ul>
+      </li>
+    );
+  });
 }

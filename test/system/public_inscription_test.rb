@@ -19,14 +19,15 @@ class PublicInscriptionTest < ApplicationSystemTestCase
   end
 
   test "le formulaire public d'inscription se rend et se soumet" do
+    jour = Date.current + 30
     Recording.compose!(bucket: @activity, creator: @user,
-      recordable: ScheduleEntry.new(starts_at: Time.zone.local(2026, 9, 12, 9, 0), ends_at: Time.zone.local(2026, 9, 12, 17, 0)))
+      recordable: ScheduleEntry.new(starts_at: jour.in_time_zone.change(hour: 9), ends_at: jour.in_time_zone.change(hour: 17)))
     visit public_inscription_path(@token)
     assert_selector "[data-testid=inscription-form]"
     assert_text "Initiation à la forêt-jardin"
     assert_text "Tarif plein"
     # Rappel des sessions en tête + note téléphone + bloc contact.
-    assert_selector "[data-testid=activity-sessions]", text: "12 septembre 2026"
+    assert_selector "[data-testid=activity-sessions]", text: I18n.l(jour, format: "%-d %B %Y")
     assert_text I18n.t("public.inscription.phone_note")
     assert_selector "[data-testid=contact-block]", text: "formations@semisto.org"
     screenshot_fullpage("academio-inscription-publique")

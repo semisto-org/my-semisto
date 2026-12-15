@@ -58,15 +58,14 @@ function parts(day: string) {
   return { weekday, month, n: d ?? 1 };
 }
 
-const capitalize = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
-
-// « Aujourd'hui, mardi 1er décembre », « Demain, mercredi 2 », « Jeudi 3 ».
+// « Aujourd'hui, mardi 1er décembre », « Demain, mercredi 2 », « jeudi 3 ».
+// Weekdays stay lowercase in French (also mid-heading after « Aujourd'hui, »).
 export function dayHeading(day: string, today: string): string {
   const { weekday, month, n } = parts(day);
   const number = n === 1 ? "1er" : String(n);
   if (day === today) return `Aujourd'hui, ${weekday} ${number} ${month}`;
   if (day === ajouterJours(today, 1)) return `Demain, ${weekday} ${number}`;
-  return capitalize(`${weekday} ${number}`);
+  return `${weekday} ${number}`;
 }
 
 // « En retard d'un jour », « En retard de 3 jours », else the screen's wording (« Aujourd'hui », « Demain », « 7 déc. »).

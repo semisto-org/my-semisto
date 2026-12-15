@@ -20,7 +20,7 @@ const onglet = (cle: string, libelle: string, url: string) => ({ cle, libelle, u
 
 const CATALOGUE: Catalogue = {
   onglets: [onglet("activities", "Activités", "/app/academy"), onglet("tasks", "Tâches", "/academio/tasks")],
-  sous_onglets: [onglet("activities", "Activités", "/app/academy"), onglet("types", "Types d'activité", "/app/academy/types"), onglet("experience", "Experience", "/academio/experience")],
+  sous_onglets: [onglet("activities", "Prochainement", "/app/academy"), onglet("types", "Types d'activité", "/app/academy/types"), onglet("experience", "Experience", "/academio/experience")],
   actions: { ajouter_type: "/app/academy/types/new" },
   types: [
     {
@@ -128,13 +128,11 @@ describe("Academy, Types d'activité", () => {
     vi.unstubAllGlobals();
   });
 
-  it("le catalogue : fil d'Ariane, onglets, une ligne par type avec prix, acompte, workflow, sessions à venir", async () => {
+  it("le catalogue : pas de fil d'Ariane, onglets, une ligne par type avec prix, acompte, workflow, sessions à venir", async () => {
     stub();
     renderPage("/academy/types");
     const lignes = await screen.findAllByTestId("type");
-    const ariane = screen.getByRole("navigation", { name: "Fil d'Ariane" });
-    expect(within(ariane).getByRole("link", { name: "Academy" })).toHaveAttribute("href", "/academy");
-    expect(within(ariane).getByText("Types d'activité")).toHaveAttribute("aria-current", "page");
+    expect(screen.queryByRole("navigation", { name: "Fil d'Ariane" })).not.toBeInTheDocument();
     const sous = screen.getByRole("navigation", { name: "Activités" });
     expect(within(sous).getByRole("link", { name: "Types d'activité" })).toHaveAttribute("aria-current", "page");
     expect(within(sous).getByRole("link", { name: "Types d'activité" })).toHaveAttribute("href", "/academy/types");
@@ -159,6 +157,7 @@ describe("Academy, Types d'activité", () => {
     renderPage("/academy/types/4");
     expect(await screen.findByRole("heading", { level: 1, name: "Concevoir sa forêt comestible" })).toBeInTheDocument();
     expect(within(screen.getByRole("navigation", { name: "Fil d'Ariane" })).getByRole("link", { name: "Types d'activité" })).toHaveAttribute("href", "/academy/types");
+    expect(screen.getByRole("link", { name: "Workflow, 9 étapes" })).toHaveAttribute("href", "/academy/types/4/workflow");
     expect(screen.getByRole("link", { name: "Voir les sessions" })).toHaveAttribute("href", "/academy/types/4/sessions");
     expect(screen.getByLabelText("Nom")).toHaveValue("Concevoir sa forêt comestible");
     expect(screen.getByLabelText("Prix (€)", { selector: "#base-prix" })).toHaveValue("1450");

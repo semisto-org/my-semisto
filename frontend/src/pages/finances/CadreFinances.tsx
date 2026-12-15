@@ -6,7 +6,8 @@ import type { FinancesFrame, Periods } from "../../api/finances";
 import { useMe } from "../../api/me";
 import { useAnnouncer } from "../../lib/announce";
 import { useAnnonceDArrivee, useFocusALArrivee } from "../projet/annonceDArrivee";
-import { bouton, carte, focus, Lien } from "../academy/CadreAcademy";
+import { Breadcrumb, SectionTabs } from "../../ui/Navigation";
+import { bouton, carte, focus } from "../academy/CadreAcademy";
 
 // La coquille de la lentille Finances (v1 `financio/_header`) : l'en-tête et
 // « Poser une question », la navigation de la lentille (les écrans pas encore
@@ -52,13 +53,15 @@ export function CadreFinances<T extends { frame: FinancesFrame; title: string; s
     vue.current = structure;
   }, [structure, requete.isPlaceholderData, annoncer]);
 
+  const page = donnees && !refuse ? donnees.title : titre;
   return (
     <div className="flex min-w-0 max-w-[1280px] flex-col gap-5">
+      <Breadcrumb items={[{ libelle: "Finances", to: "/finances" }, { libelle: page }]} />
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div className="min-w-0">
           <p className="m-0 text-sm font-bold text-prune">Finances</p>
           <h1 ref={h1} tabIndex={-1} className="m-0 text-[clamp(2rem,6vw,2.6rem)] font-black leading-tight text-encre focus:outline-none">
-            {donnees && !refuse ? donnees.title : titre}
+            {page}
           </h1>
           {donnees && !refuse && <p className="mb-0 mt-1 max-w-3xl text-sm text-texte-discret">{donnees.subtitle}</p>}
         </div>
@@ -108,23 +111,17 @@ export function CadreFinances<T extends { frame: FinancesFrame; title: string; s
 
 function Navigation({ frame }: { frame: FinancesFrame }) {
   return (
-    <nav aria-label="Sections de la lentille Finances" className="relative -mx-4 overflow-x-auto px-4 pb-1 sm:mx-0 sm:px-0" data-testid="finances-nav">
-      <ul className="m-0 flex list-none gap-1.5 p-0 sm:flex-wrap">
-        {frame.nav.map((entry) => (
-          <li key={entry.key} className="flex-none">
-            <Lien
-              url={entry.url}
-              aria-current={entry.current ? "page" : undefined}
-              className={`inline-flex min-h-11 items-center rounded-full px-4 text-sm font-semibold no-underline ${focus} ${
-                entry.current ? "bg-encre text-white" : "border border-encre/10 bg-white text-encre-douce hover:border-prune/40 hover:text-encre"
-              }`}
-            >
-              {entry.label}
-            </Lien>
-          </li>
-        ))}
-      </ul>
-    </nav>
+    <SectionTabs
+      label="Sections de la lentille Finances"
+      data-testid="finances-nav"
+      scrollCurrentIntoView
+      items={frame.nav.map((entry) => ({
+        key: entry.key,
+        label: entry.label,
+        url: entry.url,
+        current: entry.current,
+      }))}
+    />
   );
 }
 

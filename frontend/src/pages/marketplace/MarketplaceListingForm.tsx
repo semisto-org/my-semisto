@@ -5,7 +5,8 @@ import { envoyerFichier, tailleLisible } from "../../api/envoiDirect";
 import type { GenreAnnonce } from "../../api/myMarketplace";
 import { useMarketplaceListingForm, useSaveListing, type ListingForm, type LocationKind } from "../../api/myMarketplaceListing";
 import { useAlertText, useAnnouncer } from "../../lib/announce";
-import { EditeurRiche } from "../messagerie/EditeurRiche";
+import { Breadcrumb } from "../../ui/Navigation";
+import { EditeurDocument } from "../messagerie/EditeurRiche";
 
 // Publish a listing, or correct one's own, after the v1 form
 // (app/views/my_semisto/marketplace/_form.html.erb): for which hub (when there
@@ -60,11 +61,13 @@ export function MarketplaceListingForm() {
 
   return (
     <div className="flex max-w-2xl flex-col gap-5 pb-10">
-      <p className="m-0">
-        <Link to={id ? `/marketplace/${id}` : "/marketplace"} className={link}>
-          ‹ {id ? "Retour à l'annonce" : "Toute la marketplace"}
-        </Link>
-      </p>
+      <Breadcrumb
+        items={
+          id
+            ? [{ libelle: "Marketplace", to: "/marketplace" }, { libelle: "Annonce", to: `/marketplace/${id}` }, { libelle: heading }]
+            : [{ libelle: "Marketplace", to: "/marketplace" }, { libelle: heading }]
+        }
+      />
       <header className="flex flex-col gap-1">
         <h1 ref={title} tabIndex={-1} className="m-0 text-[clamp(2rem,6vw,2.6rem)] font-black leading-tight text-encre focus:outline-none">
           {heading}
@@ -330,8 +333,7 @@ function ListingFormBody({ id, d }: { id: number | null; d: ListingForm }) {
         <p id="marketplace-description-hint" className={hint}>
           Ce que c'est, comment c'est fait, ce qu'il faut savoir avant de le prendre.
         </p>
-        <div className="mt-2 rounded-lg border border-filet-champ bg-white">
-          <EditeurRiche
+        <EditeurDocument
             id="marketplace-description"
             label="Description"
             labelledBy="marketplace-description-label"
@@ -342,7 +344,6 @@ function ListingFormBody({ id, d }: { id: number | null; d: ListingForm }) {
               description.current = html;
             }}
           />
-        </div>
         {errorLine("description")}
       </div>
 

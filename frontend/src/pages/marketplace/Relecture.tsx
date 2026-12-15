@@ -4,6 +4,7 @@ import { ApiError } from "../../api/client";
 import { useRelecture } from "../../api/marketplaceReview";
 import { useAnnouncer } from "../../lib/announce";
 import { Echec, echecInitial } from "../../ui/Echec";
+import { Breadcrumb } from "../../ui/Navigation";
 import { Introuvable } from "../Introuvable";
 import { useFocusALArrivee } from "../projet/annonceDArrivee";
 import { ActionsDeModeration } from "./ActionsDeModeration";
@@ -13,8 +14,6 @@ import { ActionsDeModeration } from "./ActionsDeModeration";
 // encore relues, des autres membres, la plus ancienne d'abord. Valider ou
 // retirer avec un motif ; la file se vide au fil des gestes. Réservé aux
 // modérateurs et aux admins du hub.
-
-const lien = "inline-flex min-h-11 items-center font-bold text-prune underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-prune";
 
 export function Relecture() {
   const requete = useRelecture();
@@ -33,11 +32,7 @@ export function Relecture() {
 
   return (
     <div className="flex max-w-4xl flex-col gap-4 pb-10" data-testid="marketplace-review">
-      <p className="m-0">
-        <Link to="/marketplace" className={lien}>
-          ‹ Toute la marketplace
-        </Link>
-      </p>
+      <Breadcrumb items={[{ libelle: "Marketplace", to: "/marketplace" }, { libelle: d?.title ?? "Annonces à relire" }]} />
       <header className="flex flex-col gap-1">
         <h1 ref={titre} tabIndex={-1} className="m-0 text-[clamp(1.9rem,5vw,2.5rem)] font-black leading-tight text-encre focus:outline-none">
           {d?.title ?? "Annonces à relire"}

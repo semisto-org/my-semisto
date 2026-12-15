@@ -26,17 +26,15 @@ export type Me = {
   espace_formateur?: boolean;
   // L'entrée « Semisto Experience » (v1 `trainer_only`) : formateur·rice Experience invité·e.
   espace_experience?: boolean;
-  // L'entrée « Prendre l'identité » (v1 : menu de saut, superadmins seuls).
+  // Superadmin : portes réseau / prise d'identité (Adminland), pas la rail.
   superadmin?: boolean;
   // L'entrée « Rapports » (aperçu du menu v1, comptes de préversion).
   apercu_rapports?: boolean;
   // ISC-239 : pendant une prise d'identité : pour qui l'on agit, dans quel hub,
   // et si le bandeau est replié en languette (même état de session que la v1).
   impersonation?: { target_name: string; hub_name: string; collapsed: boolean } | null;
-  // La teinte de fond personnelle (#894) : sa clé (null : le fond par défaut), sa couleur, et la palette fermée.
-  teinte?: string | null;
-  teinte_couleur?: string | null;
-  teintes?: { cle: string; nom: string; couleur: string }[];
+  // Photo déposée (Compte / profil membre) ; null → initiales dans My Bar et la rail.
+  avatar_url?: string | null;
 };
 
 export const meQueryKey = ["me"] as const;

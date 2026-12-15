@@ -19,13 +19,17 @@
     `subscriptions`, et rien d'autre.
 
     locals : recording %>
-<% abonnes = recording.subscriptions.includes(:user).map(&:user).compact %>
+<% abonnes = recording.comment_audience.sort_by(&:display_name) %>
 <% moi = abonnes.include?(Current.user) %>
+<% peut_se_retirer = !recording.always_notified?(Current.user) %>
+<%# Réunion / événement : les prévenus SONT les participants — on ne gère pas
+    le cercle ici (changement via la liste des participants). %>
+<% peut_gerer_personnes = !recording.recordable.respond_to?(:always_comment_recipients) %>
 <%# La pièce fermée : qui PEUT être abonné = qui peut voir la chose (tout le hub
     sur un projet `all_access`, ses membres sur un `invite_only`). C'est la même
     que celle des @mentions, lue à la source — un panneau qui proposerait
     quelqu'un du dehors promettrait un geste que le serveur refuse. %>
-<% candidats = recording.bucket.mentionable_users.par_nom.to_a %>
+<% candidats = recording.bucket.mentionable_users.par_nom.to_a.reject(&:ai?) %>
 <section class="mt-8 max-w-2xl border-t border-loam-200/70 pt-5 print:hidden print-hide" data-testid="subscription-block" data-preserve-scroll>
   <div class="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-loam-500">
     <%# Les avatars d'abord, comme chez eux : on voit QUI avant de lire combien. %>
@@ -41,44 +45,51 @@
     <span data-testid="subscription-sentence"><%= t(subscription_sentence_key(recording), count: abonnes.size) %></span>
   </div>
 
-  <div class="mt-3 flex flex-wrap items-center gap-2">
-    <%# « Ajouter/retirer des personnes… » — le panneau liste les candidats, et
-        chaque ligne EST le geste : cliquer bascule l'abonnement de cette
-        personne. Pas de formulaire à valider — chez eux non plus, cocher agit. %>
-    <div class="relative" data-controller="overflow-menu">
-      <button type="button" data-overflow-menu-target="trigger" data-action="overflow-menu#toggle"
-              aria-haspopup="true" aria-expanded="false" data-testid="subscription-people-trigger"
-              class="btn btn-secondary btn-sm"><%= t("ui.abonnement_ajouter_retirer") %></button>
-      <div data-overflow-menu-target="panel" hidden role="menu" data-testid="subscription-people-panel"
-           data-origin="top-left"
-           class="tn-menu absolute left-0 top-full z-30 mt-1 max-h-80 w-72 max-w-[calc(100vw-2rem)] overflow-y-auto rounded-xl border border-loam-200 bg-white py-1 shadow-lg ring-1 ring-black/5">
-        <% candidats.each do |u| %>
-          <% inscrit = abonnes.include?(u) %>
-          <%# Abonner et désabonner sont deux VERBES distincts côté serveur
-              (`create` bascule, `destroy` retire) : on envoie celui qui décrit
-              l'état visé, plutôt qu'un unique toggle dont le résultat dépendrait
-              de ce que le serveur croit savoir de l'écran. %>
-          <%= button_to (inscrit ? subscription_path(recording, user_id: u.id) : subscriptions_path(recording_id: recording.id, user_id: u.id)),
-                method: (inscrit ? :delete : :post), role: "menuitem",
-                class: overflow_menu_item_class, form: { class: "block" },
-                data: { testid: "subscription-person", state: inscrit ? "on" : "off" } do %>
-            <span class="w-4 flex-none text-center text-brand-600"><%= "✓" if inscrit %></span>
-            <%= render "shared/avatar", user: u, size: "h-6 w-6 text-glyph" %>
-            <span class="truncate"><%= u.display_name %></span>
-          <% end %>
-        <% end %>
-        <% if candidats.empty? %>
-          <div class="px-3 py-2 text-sm text-loam-400"><%= t("ui.no_subscribers") %></div>
-        <% end %>
-      </div>
-    </div>
+  <% if peut_gerer_personnes || peut_se_retirer %>
+    <div class="mt-3 flex flex-wrap items-center gap-2">
+      <%# « Ajouter/retirer des personnes… » — le panneau liste les candidats, et
+          chaque ligne EST le geste : cliquer bascule l'abonnement de cette
+          personne. Pas de formulaire à valider — chez eux non plus, cocher agit.
+          Absent sur une réunion : le cercle est les participants. %>
+      <% if peut_gerer_personnes %>
+        <div class="relative" data-controller="overflow-menu">
+          <button type="button" data-overflow-menu-target="trigger" data-action="overflow-menu#toggle"
+                  aria-haspopup="true" aria-expanded="false" data-testid="subscription-people-trigger"
+                  class="btn btn-secondary btn-sm"><%= t("ui.abonnement_ajouter_retirer") %></button>
+          <div data-overflow-menu-target="panel" hidden role="menu" data-testid="subscription-people-panel"
+               data-origin="top-left"
+               class="tn-menu absolute left-0 top-full z-30 mt-1 max-h-80 w-72 max-w-[calc(100vw-2rem)] overflow-y-auto rounded-xl border border-loam-200 bg-white py-1 shadow-lg ring-1 ring-black/5">
+            <% candidats.each do |u| %>
+              <% inscrit = abonnes.include?(u) %>
+              <%# Abonner et désabonner sont deux VERBES distincts côté serveur
+                  (`create` bascule, `destroy` retire) : on envoie celui qui décrit
+                  l'état visé, plutôt qu'un unique toggle dont le résultat dépendrait
+                  de ce que le serveur croit savoir de l'écran. %>
+              <%= button_to (inscrit ? subscription_path(recording, user_id: u.id) : subscriptions_path(recording_id: recording.id, user_id: u.id)),
+                    method: (inscrit ? :delete : :post), role: "menuitem",
+                    class: overflow_menu_item_class, form: { class: "block" },
+                    data: { testid: "subscription-person", state: inscrit ? "on" : "off" } do %>
+                <span class="w-4 flex-none text-center text-brand-600"><%= "✓" if inscrit %></span>
+                <%= render "shared/avatar", user: u, size: "h-6 w-6 text-glyph" %>
+                <span class="truncate"><%= u.display_name %></span>
+              <% end %>
+            <% end %>
+            <% if candidats.empty? %>
+              <div class="px-3 py-2 text-sm text-loam-400"><%= t("ui.no_subscribers") %></div>
+            <% end %>
+          </div>
+        </div>
+      <% end %>
 
-    <%# « Ne pas me notifier » / « Me notifier » — le toggle sur SA propre
-        souscription, la mécanique de la cloche du chat, inchangée. Un réglage
-        personnel réversible : pas de confirmation. %>
-    <%= button_to (moi ? t("ui.abonnement_ne_pas_me_notifier") : t("ui.abonnement_me_notifier")),
-          subscriptions_path(recording_id: recording.id), method: :post,
-          class: "btn btn-secondary btn-sm", form: { class: "inline" },
-          data: { testid: "subscription-self-toggle", state: moi ? "on" : "off" } %>
-  </div>
+      <%# « Ne pas me notifier » / « Me notifier » — le toggle sur SA propre
+          souscription. Absent sur une réunion quand on fait partie du cercle
+          forcé (participants ∪ organisateurs). %>
+      <% if peut_se_retirer %>
+        <%= button_to (moi ? t("ui.abonnement_ne_pas_me_notifier") : t("ui.abonnement_me_notifier")),
+              subscriptions_path(recording_id: recording.id), method: :post,
+              class: "btn btn-secondary btn-sm", form: { class: "inline" },
+              data: { testid: "subscription-self-toggle", state: moi ? "on" : "off" } %>
+      <% end %>
+    </div>
+  <% end %>
 </section>

@@ -70,6 +70,8 @@ describe("Academy, la fiche d'un type d'activité", () => {
     expect(within(fil).getByRole("link", { name: "Types d'activité" })).toHaveAttribute("href", "/academy/types");
     expect(screen.getByRole("link", { name: "Annuler" })).toHaveAttribute("href", "/academy/types");
     // Le saut vers le modèle de coûts (v1 `jump-cost-model`) et son résumé sur la même page.
+    expect(screen.getByRole("link", { name: "Workflow à définir" })).toHaveAttribute("href", "/academy/types/4/workflow");
+    expect(screen.getByRole("link", { name: "Voir les sessions" })).toHaveAttribute("href", "/academy/types/4/sessions");
     expect(screen.getByRole("link", { name: "Modèle de coûts" })).toHaveAttribute("href", "#modele-couts");
     expect(screen.getByRole("heading", { name: "Modèle de coûts" })).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Enregistrer" }));

@@ -16,16 +16,16 @@ import { LienCorbeille } from "./LienCorbeille";
 import { Avatar } from "../../ui/Avatar";
 import { ConfirmationEnLigne } from "../../ui/ConfirmationEnLigne";
 import { useAnnonceDArrivee } from "./annonceDArrivee";
-import { Abonnes, Boosts, Commentaires, Lecteurs, corpsRiche, dateEtHeure, type Annoncer, type Cible } from "./FilDuRecording";
+import { Abonnes, Commentaires, Lecteurs, corpsRiche, dateEtHeure, type Annoncer, type Cible } from "./FilDuRecording";
 
 // La page d'un message, d'après la v1 (messages/show) : la catégorie, le titre,
-// l'auteur et la date, le corps riche (pièces jointes comprises), les boosts,
+// l'auteur et la date, le corps riche (pièces jointes comprises),
 // les abonnés et le fil de commentaires. Ici on lit, on commente, on suit, et,
 // dans un projet où l'on écrit, on modifie (auteur ou admin du hub), épingle,
 // archive ou met à la corbeille, comme le menu ••• de la v1. Déplacer, copier, mettre en
 // avant, lien public et historique viennent de `GestesDeLElement` (partagé) ;
 // « Vu par » se lit ici ; chaque commentaire a son menu ••• (modifier, réagir, signet, lien,
-// corbeille). Booster, clore les commentaires et enregistrer une note vocale viennent du fil.
+// corbeille). Clore les commentaires et enregistrer une note vocale viennent du fil.
 
 const bouton =
   "inline-flex min-h-11 items-center justify-center rounded-full px-4 text-[15px] font-bold focus-visible:outline-2 focus-visible:outline-prune";
@@ -175,8 +175,6 @@ function Page({ donnees, titre, annoncer, texte, setTexte }: PropsPage) {
           <p className="m-0 mt-4 italic text-texte-discret">Ce message n'a pas de texte.</p>
         )}
         {message.note_vocale && <LecteurNoteVocale note={message.note_vocale} />}
-
-        <Boosts boosts={donnees.boosts} cible={cible} annoncer={annoncer} />
 
         <Abonnes cible={cible} annoncer={annoncer} />
 

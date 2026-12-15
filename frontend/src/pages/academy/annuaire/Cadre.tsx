@@ -6,12 +6,13 @@ import type { Onglet } from "../../../api/academy";
 import type { Identite } from "../../../api/academyAnnuaire";
 import { useMe } from "../../../api/me";
 import { plageCourte } from "../../../lib/dates";
+import { StackedSectionTabs } from "../../../ui/Navigation";
 
 // Le cadre commun des quatre listes de l'Annuaire (v1 `academio/_header` +
-// `_nav`) : fil d'Ariane « Academy › Annuaire », le titre « Academy », les
-// onglets de la lentille et les sous-onglets de l'Annuaire. Pas de texte
-// d'intro (v1, 2026-10-28). Plus les cellules partagées des listes : l'identité
-// d'un contact (`_identity`), ses indicateurs (`_indicators`), la pagination.
+// `_nav`) : le titre « Academy », les onglets de la lentille et les
+// sous-onglets de l'Annuaire. Pas de fil d'Ariane (racine de section). Pas de
+// texte d'intro (v1, 2026-10-28). Plus les cellules partagées des listes :
+// l'identité d'un contact (`_identity`), ses indicateurs (`_indicators`), la pagination.
 
 export const focus = "focus-visible:outline-2 focus-visible:outline-prune";
 export const bouton = `inline-flex min-h-11 items-center justify-center rounded-full px-4 text-[15px] font-bold no-underline ${focus}`;
@@ -61,20 +62,6 @@ export function Cadre<T extends Donnees>({
 
   return (
     <div className="flex min-w-0 max-w-[1280px] flex-col gap-6">
-      <nav aria-label="Fil d'Ariane" className="text-sm text-texte-discret">
-        <ol className="m-0 flex list-none flex-wrap items-center gap-x-2 p-0">
-          <li>
-            <Link to="/academy" className={`inline-flex min-h-11 items-center font-bold text-prune underline ${focus}`}>
-              Academy
-            </Link>
-          </li>
-          <li aria-hidden="true">›</li>
-          <li>
-            <span aria-current="page">Annuaire</span>
-          </li>
-        </ol>
-      </nav>
-
       <header className="flex flex-wrap items-end justify-between gap-4">
         <h1 ref={titre} tabIndex={-1} className="m-0 text-[clamp(2rem,6vw,2.9rem)] font-black leading-tight focus:outline-none" style={{ color: ACCENT }}>
           Academy
@@ -115,32 +102,13 @@ export function Cadre<T extends Donnees>({
 }
 
 function Onglets({ onglets, sous, sousOnglet }: { onglets: Onglet[]; sous: Onglet[]; sousOnglet: string }) {
-  const ligne = (liste: Onglet[], actifCle: string, petit: boolean) =>
-    liste.map((o) => {
-      const actif = o.cle === actifCle;
-      return (
-        <li key={o.cle} className="flex-none">
-          <Lien
-            url={o.url}
-            aria-current={actif ? "page" : undefined}
-            className={`inline-flex min-h-11 items-center whitespace-nowrap rounded-full px-3 no-underline ${focus} ${
-              petit ? "text-sm" : "text-[15px]"
-            } ${actif ? "bg-encre font-bold text-white" : "text-encre-douce hover:bg-survol-liste"}`}
-          >
-            {o.libelle}
-          </Lien>
-        </li>
-      );
-    });
+  const vers = (liste: Onglet[], cle: string) =>
+    liste.map((o) => ({ key: o.cle, label: o.libelle, url: o.url, current: o.cle === cle }));
   return (
-    <div className="flex min-w-0 flex-col gap-1">
-      <nav aria-label="Sections de l'Academy" className="-mx-1 overflow-x-auto px-1">
-        <ul className="m-0 flex list-none gap-1 p-0">{ligne(onglets, "contacts", false)}</ul>
-      </nav>
-      <nav aria-label="Annuaire" className="-mx-1 overflow-x-auto px-1">
-        <ul className="m-0 flex list-none gap-1 border-t border-encre/10 p-0 pt-1">{ligne(sous, sousOnglet, true)}</ul>
-      </nav>
-    </div>
+    <StackedSectionTabs
+      primary={{ label: "Sections de l'Academy", items: vers(onglets, "contacts") }}
+      secondary={{ label: "Annuaire", items: vers(sous, sousOnglet) }}
+    />
   );
 }
 

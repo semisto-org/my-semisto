@@ -68,7 +68,9 @@ class Membership < ApplicationRecord
   end
 
   def ensure_not_last_admin
-    throw(:abort) if last_admin?
+    # When the whole hub goes away (`dependent: :destroy`), the last-admin rule
+    # no longer applies: there will be no hub left to administer.
+    throw(:abort) if last_admin? && destroyed_by_association.nil?
   end
 
   def ensure_member_enrollment

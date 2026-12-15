@@ -149,10 +149,34 @@ function renderPage(entree: string) {
 
 const annonce = (texte: string) => waitFor(() => expect(screen.getAllByRole("status").some((s) => s.textContent === texte)).toBe(true));
 
+async function ouvrirMenu() {
+  const bouton = await screen.findByRole("button", { name: "Plus d'actions" });
+  fireEvent.click(bouton);
+  const menu = await screen.findByRole("menu", { name: "Plus d'actions" });
+  return { bouton, menu };
+}
+
 describe("Page d'une tâche", () => {
   afterEach(() => {
     cleanup();
     vi.unstubAllGlobals();
+  });
+
+  it("les gestes d'organisation sont derrière ··· en haut à droite, pas en ligne toujours visible", async () => {
+    stub();
+    renderPage("/projets/7/todos/101");
+    await screen.findByRole("button", { name: "Plus d'actions" });
+    for (const nom of ["Déplacer", "Copier", "Ranger sous une tâche…", "Mettre dans les tâches prioritaires", "Archiver", "Mettre à la corbeille"]) {
+      expect(screen.queryByRole("button", { name: nom })).toBeNull();
+      expect(screen.queryByRole("menuitem", { name: nom })).toBeNull();
+    }
+    const { menu } = await ouvrirMenu();
+    expect(within(menu).getByRole("menuitem", { name: "Déplacer" })).toBeInTheDocument();
+    expect(within(menu).getByRole("menuitem", { name: "Copier" })).toBeInTheDocument();
+    expect(within(menu).getByRole("menuitem", { name: "Ranger sous une tâche…" })).toBeInTheDocument();
+    expect(within(menu).getByRole("menuitem", { name: "Mettre dans les tâches prioritaires" })).toBeInTheDocument();
+    expect(within(menu).getByRole("menuitem", { name: "Archiver" })).toBeInTheDocument();
+    expect(within(menu).getByRole("menuitem", { name: "Mettre à la corbeille" })).toBeInTheDocument();
   });
 
   it("lien direct #comment-<id> (LienV2) : défilement et focus sur le commentaire de la tâche", async () => {
@@ -164,11 +188,10 @@ describe("Page d'une tâche", () => {
     expect(defile).toHaveBeenCalledTimes(1);
   });
 
-  it("booster et clore les commentaires s'offrent sur la tâche ; un fil clos ne montre plus le formulaire", async () => {
+  it("clore les commentaires s'offre sur la tâche ; un fil clos ne montre plus le formulaire", async () => {
     stub();
     renderPage("/projets/7/todos/101");
     await screen.findByRole("heading", { level: 1, name: "Commander les plants" });
-    expect(screen.getByRole("button", { name: /Booster/ })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Clore les commentaires" })).toBeInTheDocument();
     cleanup();
     stub({ ...DONNEES, comments_closed: true });
@@ -179,7 +202,7 @@ describe("Page d'une tâche", () => {
     expect(screen.queryByRole("button", { name: "Commenter" })).toBeNull();
   });
 
-  it("montre la tâche : titre, fil d'Ariane, assignées, notes, sous-tâches, commentaires, boosts", async () => {
+  it("montre la tâche : titre, fil d'Ariane, assignées, notes, sous-tâches, commentaires", async () => {
     const appels = stub();
     renderPage("/projets/7/todos/101");
     await screen.findByRole("heading", { level: 1, name: "Commander les plants" });
@@ -191,7 +214,6 @@ describe("Page d'une tâche", () => {
     expect(within(ariane).getByRole("link", { name: "Plantation" })).toHaveAttribute("href", "/projets/7/todolists/71");
     expect(screen.getByRole("button", { name: "Marquer comme accomplie" })).toHaveAttribute("aria-pressed", "false");
     expect(screen.getByText("la pépinière").tagName).toBe("STRONG");
-    expect(within(screen.getByRole("list", { name: "Boosts" })).getByText("🌱")).toBeInTheDocument();
 
     const sous = screen.getByRole("region", { name: /Sous-tâches/ });
     expect(within(sous).getByRole("checkbox", { name: "Faire la liste" })).toHaveAttribute("aria-checked", "true");
@@ -208,7 +230,7 @@ describe("Page d'une tâche", () => {
     renderPage("/projets/7/todos/101");
     await screen.findByRole("heading", { level: 1, name: "Commander les plants" });
     expect(screen.getByRole("navigation", { name: "Fil d'Ariane" })).toHaveClass("print:hidden");
-    expect(screen.getByRole("button", { name: "Modifier le titre" })).toHaveClass("print:hidden");
+    expect(screen.getByRole("button", { name: "Modifier le libellé" })).toHaveClass("print:hidden");
   });
 
   it("accomplir puis rouvrir passe par PATCH /todos/:id dans le hub du projet", async () => {
@@ -229,7 +251,7 @@ describe("Page d'une tâche", () => {
   it("renommer : un titre vide est refusé, puis le titre enregistré reprend le focus", async () => {
     const appels = stub();
     renderPage("/projets/7/todos/101");
-    fireEvent.click(await screen.findByRole("button", { name: "Modifier le titre" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Modifier le libellé" }));
     const champ = screen.getByLabelText("Titre de la tâche");
     fireEvent.change(champ, { target: { value: "   " } });
     fireEvent.click(screen.getByRole("button", { name: "Enregistrer" }));
@@ -240,6 +262,20 @@ describe("Page d'une tâche", () => {
     fireEvent.click(screen.getByRole("button", { name: "Enregistrer" }));
     const titre = await screen.findByRole("heading", { level: 1, name: "Commander les plants racines nues" });
     await waitFor(() => expect(document.activeElement).toBe(titre));
+    expect(appels.find((a) => a.method === "PATCH")!.body).toEqual({ title: "Commander les plants racines nues" });
+  });
+
+  it("double-clic sur le titre : édition inline, enregistrement au blur", async () => {
+    const appels = stub();
+    renderPage("/projets/7/todos/101");
+    const titre = await screen.findByRole("heading", { level: 1, name: "Commander les plants" });
+    fireEvent.doubleClick(titre);
+    const champ = screen.getByLabelText("Titre de la tâche");
+    expect(champ).toHaveFocus();
+    fireEvent.change(champ, { target: { value: "Commander les plants racines nues" } });
+    fireEvent.blur(champ);
+    const nouveau = await screen.findByRole("heading", { level: 1, name: "Commander les plants racines nues" });
+    await waitFor(() => expect(document.activeElement).toBe(nouveau));
     expect(appels.find((a) => a.method === "PATCH")!.body).toEqual({ title: "Commander les plants racines nues" });
   });
 
@@ -288,7 +324,8 @@ describe("Page d'une tâche", () => {
   it("déplacer vers un autre projet : la page suit la tâche", async () => {
     const appels = stub();
     const router = renderPage("/projets/7/todos/101");
-    fireEvent.click(await screen.findByRole("button", { name: "Déplacer" }));
+    const { menu } = await ouvrirMenu();
+    fireEvent.click(within(menu).getByRole("menuitem", { name: "Déplacer" }));
     const liste = await screen.findByLabelText("Déplacer vers");
     expect(within(liste).getByRole("group", { name: "Verger de Namur" })).toBeInTheDocument();
     fireEvent.click(within(liste.closest("form")!).getByRole("button", { name: "Déplacer" }));
@@ -307,76 +344,73 @@ describe("Page d'une tâche", () => {
   it("mettre à la corbeille demande confirmation, puis renvoie à l'onglet Tâches", async () => {
     const appels = stub();
     const router = renderPage("/projets/7/todos/101");
-    fireEvent.click(await screen.findByRole("button", { name: "Mettre à la corbeille" }));
+    const { menu } = await ouvrirMenu();
+    fireEvent.click(within(menu).getByRole("menuitem", { name: "Mettre à la corbeille" }));
     expect(appels.some((a) => a.method === "DELETE")).toBe(false);
-    const gestes = screen.getByRole("region", { name: "Gestes sur la tâche" });
-    const boutons = within(gestes).getAllByRole("button", { name: "Mettre à la corbeille" });
-    fireEvent.click(boutons[boutons.length - 1]!);
+    fireEvent.click(await screen.findByRole("button", { name: "Mettre à la corbeille" }));
     await waitFor(() => expect(router.state.location.pathname).toBe("/projets/7/taches"));
     await annonce("« Commander les plants » est à la corbeille.");
     expect(appels.find((a) => a.method === "DELETE")).toMatchObject({ hub: "3" });
     expect(appels.find((a) => a.method === "DELETE")!.url).toMatch(/\/recordings\/101$/);
   });
 
-  it("archiver puis restaurer la tâche (v1 « Archiver » du menu de la ligne) : POST dans le hub du projet, annoncé, le focus reste sur le bouton", async () => {
+  it("archiver puis restaurer la tâche (v1 « Archiver » du menu ···) : POST dans le hub du projet, annoncé, le focus revient au ···", async () => {
     const appels = stub();
     renderPage("/projets/7/todos/101");
-    const archiver = await screen.findByRole("button", { name: "Archiver" });
-    expect(archiver.className).toContain("min-h-11");
-    archiver.focus();
-    fireEvent.click(archiver);
+    let { bouton, menu } = await ouvrirMenu();
+    fireEvent.click(within(menu).getByRole("menuitem", { name: "Archiver" }));
     await annonce("« Commander les plants » est archivée.");
     expect(appels.find((a) => a.method === "POST" && a.url.endsWith("/recordings/101/archive"))).toMatchObject({ hub: "3" });
-    const restaurer = await screen.findByRole("button", { name: "Restaurer" });
     expect(screen.getByText("Archivée")).toBeInTheDocument();
-    await waitFor(() => expect(document.activeElement).toBe(restaurer));
-    fireEvent.click(restaurer);
+    await waitFor(() => expect(document.activeElement).toBe(bouton));
+    ({ bouton, menu } = await ouvrirMenu());
+    fireEvent.click(within(menu).getByRole("menuitem", { name: "Restaurer" }));
     await annonce("« Commander les plants » est restaurée.");
     expect(appels.some((a) => a.method === "POST" && a.url.endsWith("/recordings/101/restore"))).toBe(true);
-    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("button", { name: "Archiver" })));
+    await waitFor(() => expect(document.activeElement).toBe(bouton));
   });
 
-  it("un archivage refusé est dit sur le bouton, qui garde le focus", async () => {
+  it("un archivage refusé est dit sur le ···, qui reprend le focus", async () => {
     stub(DONNEES, { refus: { status: 403, code: "read_only_project" } });
     renderPage("/projets/7/todos/101");
-    const archiver = await screen.findByRole("button", { name: "Archiver" });
-    archiver.focus();
-    fireEvent.click(archiver);
+    const { bouton, menu } = await ouvrirMenu();
+    fireEvent.click(within(menu).getByRole("menuitem", { name: "Archiver" }));
     const alerte = await screen.findByRole("alert");
     expect(alerte).toHaveTextContent("Tu lis ce projet sans pouvoir y écrire.");
-    expect(archiver).toHaveAttribute("aria-describedby", alerte.id);
-    expect(document.activeElement).toBe(archiver);
+    await waitFor(() => expect(document.activeElement).toBe(bouton));
+    expect(bouton).toHaveAttribute("aria-describedby", alerte.id);
   });
 
-  it("tâche prioritaire : mettre puis retirer (POST puis DELETE /recordings/:id/up_next), le focus suit le bouton", async () => {
+  it("tâche prioritaire : mettre puis retirer (POST puis DELETE /recordings/:id/up_next), le focus revient au ···", async () => {
     const appels = stub();
     renderPage("/projets/7/todos/101");
-    const ajouter = await screen.findByRole("button", { name: "Mettre dans les tâches prioritaires" });
-    expect(ajouter.className).toContain("min-h-11");
-    ajouter.focus();
-    fireEvent.click(ajouter);
+    let { bouton, menu } = await ouvrirMenu();
+    fireEvent.click(within(menu).getByRole("menuitem", { name: "Mettre dans les tâches prioritaires" }));
     await annonce("Tâche mise dans les tâches prioritaires.");
     expect(appels.find((a) => a.url.endsWith("/recordings/101/up_next"))).toMatchObject({ method: "POST", hub: "3" });
-    const retirer = await screen.findByRole("button", { name: "Retirer des tâches prioritaires" });
-    await waitFor(() => expect(document.activeElement).toBe(retirer));
-    fireEvent.click(retirer);
+    await waitFor(() => expect(document.activeElement).toBe(bouton));
+    ({ bouton, menu } = await ouvrirMenu());
+    fireEvent.click(within(menu).getByRole("menuitem", { name: "Retirer des tâches prioritaires" }));
     await annonce("Tâche retirée des tâches prioritaires.");
     expect(appels.filter((a) => a.url.endsWith("/recordings/101/up_next")).map((a) => a.method)).toEqual(["POST", "DELETE"]);
-    await screen.findByRole("button", { name: "Mettre dans les tâches prioritaires" });
+    await waitFor(() => expect(document.activeElement).toBe(bouton));
+    ({ menu } = await ouvrirMenu());
+    expect(within(menu).getByRole("menuitem", { name: "Mettre dans les tâches prioritaires" })).toBeInTheDocument();
   });
 
   it("tâche prioritaire absente d'une tâche cochée, d'une série ou en lecture seule (l'API ne l'offre pas)", async () => {
     stub({ ...DONNEES, todo: { ...DONNEES.todo, up_next: null } });
     renderPage("/projets/7/todos/101");
-    await screen.findByRole("heading", { level: 1, name: "Commander les plants" });
-    expect(screen.getByRole("button", { name: "Déplacer" })).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /tâches prioritaires/ })).toBeNull();
+    const { menu } = await ouvrirMenu();
+    expect(within(menu).getByRole("menuitem", { name: "Déplacer" })).toBeInTheDocument();
+    expect(within(menu).queryByRole("menuitem", { name: /tâches prioritaires/ })).toBeNull();
   });
 
   it("ranger sous une tâche : liste cherchable des voisines, choix exigé, POST /todos/:id/nest, le focus revient au titre", async () => {
     const appels = stub();
     renderPage("/projets/7/todos/101");
-    fireEvent.click(await screen.findByRole("button", { name: "Ranger sous une tâche…" }));
+    const { menu } = await ouvrirMenu();
+    fireEvent.click(within(menu).getByRole("menuitem", { name: "Ranger sous une tâche…" }));
     const formulaire = screen.getByTestId("todo-nest-form");
     const champ = within(formulaire).getByRole("combobox", { name: "Ranger sous" });
     await waitFor(() => expect(document.activeElement).toBe(champ));
@@ -396,14 +430,16 @@ describe("Page d'une tâche", () => {
     await annonce("« Commander les plants » est rangée sous « Choisir les essences ».");
     expect(appels.find((a) => a.url.endsWith("/todos/101/nest"))).toMatchObject({ method: "POST", hub: "3", body: { host_id: 103 } });
     await waitFor(() => expect(screen.getByRole("heading", { level: 1, name: "Commander les plants" })).toBe(document.activeElement));
-    expect(screen.queryByRole("button", { name: "Ranger sous une tâche…" })).toBeNull();
+    const ouvert = await ouvrirMenu();
+    expect(within(ouvert.menu).queryByRole("menuitem", { name: "Ranger sous une tâche…" })).toBeNull();
     expect(screen.getByRole("link", { name: "Choisir les essences" })).toHaveAttribute("href", "/projets/7/todos/103");
   });
 
   it("ranger sous une tâche : refus du modèle dit sur le champ ; geste absent sans voisine possible", async () => {
     stub(DONNEES, { refus: { status: 422, code: "nest_refused" } });
     renderPage("/projets/7/todos/101");
-    fireEvent.click(await screen.findByRole("button", { name: "Ranger sous une tâche…" }));
+    let { menu } = await ouvrirMenu();
+    fireEvent.click(within(menu).getByRole("menuitem", { name: "Ranger sous une tâche…" }));
     const formulaire = screen.getByTestId("todo-nest-form");
     const champ = within(formulaire).getByRole("combobox", { name: "Ranger sous" });
     fireEvent.click(champ);
@@ -416,8 +452,8 @@ describe("Page d'une tâche", () => {
     cleanup();
     stub({ ...DONNEES, todo: { ...DONNEES.todo, nest_hosts: [] } });
     renderPage("/projets/7/todos/101");
-    await screen.findByRole("heading", { level: 1, name: "Commander les plants" });
-    expect(screen.queryByRole("button", { name: "Ranger sous une tâche…" })).toBeNull();
+    ({ menu } = await ouvrirMenu());
+    expect(within(menu).queryByRole("menuitem", { name: "Ranger sous une tâche…" })).toBeNull();
   });
 
   it("ouverte depuis Academy › Tâches (?depuis=academy) : le fil, la liste, la sous-tâche et la corbeille gardent l'origine", async () => {
@@ -428,10 +464,9 @@ describe("Page d'une tâche", () => {
     expect(within(ariane).getByRole("link", { name: "Academy › Tâches" })).toHaveAttribute("href", "/academy/taches");
     expect(within(ariane).getByRole("link", { name: "Plantation" })).toHaveAttribute("href", "/projets/7/todolists/71?depuis=academy");
     expect(screen.getByRole("link", { name: "Préparer le terrain" })).toHaveAttribute("href", "/projets/7/todos/90?depuis=academy");
-    fireEvent.click(screen.getByRole("button", { name: "Mettre à la corbeille" }));
-    const gestes = screen.getByRole("region", { name: "Gestes sur la tâche" });
-    const boutons = within(gestes).getAllByRole("button", { name: "Mettre à la corbeille" });
-    fireEvent.click(boutons[boutons.length - 1]!);
+    const { menu } = await ouvrirMenu();
+    fireEvent.click(within(menu).getByRole("menuitem", { name: "Mettre à la corbeille" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Mettre à la corbeille" }));
     await waitFor(() => expect(router.state.location.pathname).toBe("/academy/taches"));
     expect(appels.some((a) => a.method === "DELETE")).toBe(true);
   });
@@ -448,12 +483,15 @@ describe("Page d'une tâche", () => {
   it("en lecture seule : aucun geste d'écriture", async () => {
     stub({ ...DONNEES, project: { ...DONNEES.project, writable: false }, people: [], todo: { ...DONNEES.todo, up_next: null, nest_hosts: [] } });
     renderPage("/projets/7/todos/101");
-    await screen.findByRole("heading", { level: 1, name: "Commander les plants" });
+    const titre = await screen.findByRole("heading", { level: 1, name: "Commander les plants" });
     expect(screen.getByText("Tâche à faire")).toBeInTheDocument();
-    for (const nom of ["Modifier le titre", "Déplacer", "Mettre à la corbeille", "Suivre cette tâche", "Ajouter", "Archiver", "Restaurer", "Ranger sous une tâche…", /tâches prioritaires/]) {
+    expect(screen.queryByRole("button", { name: "Plus d'actions" })).toBeNull();
+    for (const nom of ["Modifier le libellé", "Déplacer", "Mettre à la corbeille", "Suivre cette tâche", "Ajouter", "Archiver", "Restaurer", "Ranger sous une tâche…", /tâches prioritaires/]) {
       expect(screen.queryByRole("button", { name: nom })).toBeNull();
     }
     expect(screen.queryByLabelText("Nouvelle sous-tâche")).toBeNull();
+    fireEvent.doubleClick(titre);
+    expect(screen.queryByLabelText("Titre de la tâche")).toBeNull();
   });
 
   it("une série ne se coche pas : elle montre sa règle", async () => {

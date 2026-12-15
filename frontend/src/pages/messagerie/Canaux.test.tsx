@@ -116,13 +116,15 @@ describe("Messagerie : les canaux et la recherche", () => {
     const router = renderPage("/messagerie");
     fireEvent.click(await screen.findByRole("button", { name: "Nouveau canal" }));
     const boite = await trouverDialogue("Nouveau canal");
-    const projet = await within(boite).findByRole("combobox", { name: /Projet/ });
+    const projet = await within(boite).findByRole("combobox", { name: "Projet" });
     // Les projets arrivés, le focus passe du titre au choix du projet.
     await waitFor(() => expect(projet).toHaveFocus());
-    expect(within(projet).getAllByRole("option").map((o) => o.textContent)).toEqual(["Choisir un projet…", "Verger d'Erpent", "Forêt comestible de Bossière"]);
+    fireEvent.click(projet);
+    expect(within(boite).getAllByRole("option").map((o) => o.textContent)).toEqual(["Choisir un projet…", "Verger d'Erpent", "Forêt comestible de Bossière"]);
     fireEvent.click(within(boite).getByRole("button", { name: "Créer le canal" }));
     expect(within(boite).getByRole("alert")).toHaveTextContent("Choisis le projet du canal.");
-    fireEvent.change(projet, { target: { value: "4" } });
+    fireEvent.click(projet);
+    fireEvent.click(within(boite).getByRole("option", { name: "Verger d'Erpent" }));
     fireEvent.click(within(boite).getByRole("button", { name: "Créer le canal" }));
     expect(within(boite).getByRole("alert")).toHaveTextContent("Donne un nom au canal.");
     expect(appels.filter((a) => a.method === "POST" && a.url.endsWith("/my/messaging/channels"))).toHaveLength(0);

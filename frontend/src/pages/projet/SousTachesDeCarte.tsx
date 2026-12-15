@@ -9,6 +9,7 @@ import {
   type SousTache,
 } from "../../api/projectCardTable";
 import { useAlertText } from "../../lib/announce";
+import { completingClasses, useTaskCheckOff } from "../../lib/taskCompletion";
 import { ChoixPersonnes } from "../academy/Reglages";
 import { champ, discret, echeanceLongue, etiquette, principal, refus, secondaire, useFocusApres } from "./cartes";
 
@@ -104,79 +105,46 @@ export function SousTaches({ ctx }: { ctx: CtxSousTaches }) {
                 }}
               />
             ) : (
-              <>
-                {ctx.writable ? (
-                  <label className={`inline-flex min-h-11 items-center gap-2 text-[15px] ${s.completed ? "text-texte-discret line-through" : "text-encre"}`}>
-                    <input
-                      type="checkbox"
-                      checked={s.completed}
-                      onChange={() => {
-                        if (cocher.isPending) return;
-                        cocher.mutate(
-                          { hubId: ctx.hubId, id: s.id, completed: !s.completed },
-                          {
-                            onSuccess: () => ctx.annoncer(s.completed ? `Sous-tâche « ${s.title} » rouverte.` : `Sous-tâche « ${s.title} » faite.`),
-                            onError: (e) => setErreur(refus(e, "La sous-tâche n'a pas pu être cochée.")),
-                          },
-                        );
-                      }}
-                      className="h-5 w-5"
-                    />
-                    {s.title}
-                  </label>
-                ) : (
-                  <span className={`inline-flex min-h-11 items-center text-[15px] ${s.completed ? "text-texte-discret line-through" : "text-encre"}`}>
-                    <span aria-hidden="true">{s.completed ? "☑ " : "☐ "}</span>
-                    {s.title}
-                    <span className="sr-only">{s.completed ? " (faite)" : " (à faire)"}</span>
-                  </span>
-                )}
-                {s.due_on && <span className="text-sm text-encre-douce">{echeanceLongue(s.due_on)}</span>}
-                {s.assignees.length > 0 && <span className="text-sm text-encre-douce">{s.assignees.map((p) => p.name).join(", ")}</span>}
-                {ctx.writable && (
-                  <>
-                    <button type="button" id={`${id}-modifier-${s.id}`} onClick={() => (setErreur(null), setEnEdition(s.id))} className={discret}>
-                      Modifier{" "}<span className="sr-only">la sous-tâche {s.title}</span>
-                    </button>
-                    <button
-                      type="button"
-                      id={`${id}-monter-${s.id}`}
-                      aria-disabled={i === 0 || ordonner.isPending || undefined}
-                      onClick={() => deplacer(i, -1)}
-                      className={discret}
-                    >
-                      Monter{" "}<span className="sr-only">la sous-tâche {s.title}</span>
-                    </button>
-                    <button
-                      type="button"
-                      id={`${id}-descendre-${s.id}`}
-                      aria-disabled={i === sous.length - 1 || ordonner.isPending || undefined}
-                      onClick={() => deplacer(i, 1)}
-                      className={discret}
-                    >
-                      Descendre{" "}<span className="sr-only">la sous-tâche {s.title}</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        retirer.mutate(
-                          { hubId: ctx.hubId, carteId: carte.id, id: s.id },
-                          {
-                            onSuccess: () => {
-                              ctx.annoncer(`Sous-tâche « ${s.title} » retirée.`);
-                              apres(() => champRef.current);
-                            },
-                            onError: (e) => setErreur(refus(e, "La sous-tâche n'a pas pu être retirée.")),
-                          },
-                        )
-                      }
-                      className={discret}
-                    >
-                      Retirer{" "}<span className="sr-only">la sous-tâche {s.title}</span>
-                    </button>
-                  </>
-                )}
-              </>
+              <LigneSousTache
+                s={s}
+                i={i}
+                total={sous.length}
+                ctx={ctx}
+                id={id}
+                cocherPending={cocher.isPending}
+                ordonnerPending={ordonner.isPending}
+                onCocher={(completed, onDone, onError) => {
+                  if (cocher.isPending) return;
+                  cocher.mutate(
+                    { hubId: ctx.hubId, id: s.id, completed },
+                    {
+                      onSuccess: () => {
+                        onDone();
+                        ctx.annoncer(completed ? `Sous-tâche « ${s.title} » faite.` : `Sous-tâche « ${s.title} » rouverte.`);
+                      },
+                      onError: (e) => {
+                        setErreur(refus(e, "La sous-tâche n'a pas pu être cochée."));
+                        onError();
+                      },
+                    },
+                  );
+                }}
+                onModifier={() => (setErreur(null), setEnEdition(s.id))}
+                onMonter={() => deplacer(i, -1)}
+                onDescendre={() => deplacer(i, 1)}
+                onRetirer={() =>
+                  retirer.mutate(
+                    { hubId: ctx.hubId, carteId: carte.id, id: s.id },
+                    {
+                      onSuccess: () => {
+                        ctx.annoncer(`Sous-tâche « ${s.title} » retirée.`);
+                        apres(() => champRef.current);
+                      },
+                      onError: (e) => setErreur(refus(e, "La sous-tâche n'a pas pu être retirée.")),
+                    },
+                  )
+                }
+              />
             )}
           </li>
         ))}
@@ -256,6 +224,86 @@ export function SousTaches({ ctx }: { ctx: CtxSousTaches }) {
         </p>
       )}
     </section>
+  );
+}
+
+function LigneSousTache({
+  s,
+  i,
+  total,
+  ctx,
+  id,
+  cocherPending,
+  ordonnerPending,
+  onCocher,
+  onModifier,
+  onMonter,
+  onDescendre,
+  onRetirer,
+}: {
+  s: SousTache;
+  i: number;
+  total: number;
+  ctx: CtxSousTaches;
+  id: string;
+  cocherPending: boolean;
+  ordonnerPending: boolean;
+  onCocher: (completed: boolean, onDone: () => void, onError: () => void) => void;
+  onModifier: () => void;
+  onMonter: () => void;
+  onDescendre: () => void;
+  onRetirer: () => void;
+}) {
+  const { completing, begin, cancel } = useTaskCheckOff();
+  const flourish = completingClasses(completing, false);
+  const done = s.completed || completing;
+  const tick = () => {
+    if (cocherPending || completing) return;
+    if (s.completed) {
+      onCocher(false, cancel, cancel);
+      return;
+    }
+    begin(() => onCocher(true, cancel, cancel));
+  };
+  return (
+    <>
+      {ctx.writable ? (
+        <label className={`inline-flex min-h-11 items-center gap-2 text-[15px] ${done ? "text-texte-discret line-through" : "text-encre"} ${flourish.row}`}>
+          <input type="checkbox" checked={done} disabled={cocherPending || completing} onChange={tick} className={`h-5 w-5 ${flourish.box}`} />
+          <span className={flourish.title}>{s.title}</span>
+        </label>
+      ) : (
+        <span className={`inline-flex min-h-11 items-center text-[15px] ${s.completed ? "text-texte-discret line-through" : "text-encre"}`}>
+          <span aria-hidden="true">{s.completed ? "☑ " : "☐ "}</span>
+          {s.title}
+          <span className="sr-only">{s.completed ? " (faite)" : " (à faire)"}</span>
+        </span>
+      )}
+      {s.due_on && <span className="text-sm text-encre-douce">{echeanceLongue(s.due_on)}</span>}
+      {s.assignees.length > 0 && <span className="text-sm text-encre-douce">{s.assignees.map((p) => p.name).join(", ")}</span>}
+      {ctx.writable && (
+        <>
+          <button type="button" id={`${id}-modifier-${s.id}`} onClick={onModifier} className={discret}>
+            Modifier <span className="sr-only">la sous-tâche {s.title}</span>
+          </button>
+          <button type="button" id={`${id}-monter-${s.id}`} aria-disabled={i === 0 || ordonnerPending || undefined} onClick={onMonter} className={discret}>
+            Monter <span className="sr-only">la sous-tâche {s.title}</span>
+          </button>
+          <button
+            type="button"
+            id={`${id}-descendre-${s.id}`}
+            aria-disabled={i === total - 1 || ordonnerPending || undefined}
+            onClick={onDescendre}
+            className={discret}
+          >
+            Descendre <span className="sr-only">la sous-tâche {s.title}</span>
+          </button>
+          <button type="button" onClick={onRetirer} className={discret}>
+            Retirer <span className="sr-only">la sous-tâche {s.title}</span>
+          </button>
+        </>
+      )}
+    </>
   );
 }
 

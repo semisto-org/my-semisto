@@ -15,6 +15,7 @@ class ApiMyAcademyActivitiesTest < ActionDispatch::IntegrationTest
     post switch_hub_path(@hub)
   end
 
+  # `jours` : Date, ou { jour:, lieu:, point: } (lieu libre de la séance, point de rendez-vous).
   def session!(nom, jours: [], statut: "planned", hub: @hub, membre: true, type: @type, places: nil)
     createur = @moi
     projet = Project.create!(hub: hub, name: nom, kind: "academy", academy_status: statut, registration_mode: "closed",
@@ -24,9 +25,11 @@ class ApiMyAcademyActivitiesTest < ActionDispatch::IntegrationTest
     projet.project_memberships.create!(user: @autre) unless membre
     unless jours.empty?
       calendrier = projet.install_tool!(kind: "schedule", name: "Calendrier", creator: createur).root_recording
-      jours.each do |jour|
+      jours.each do |spec|
+        jour, lieu, point = spec.is_a?(Hash) ? [ spec.fetch(:jour), spec[:lieu], spec[:point] ] : [ spec, nil, nil ]
         Recording.compose!(bucket: projet, creator: createur, parent: calendrier,
-                           recordable: ScheduleEntry.new(starts_at: jour.to_time.change(hour: 9), ends_at: jour.to_time.change(hour: 17)),
+                           recordable: ScheduleEntry.new(starts_at: jour.to_time.change(hour: 9), ends_at: jour.to_time.change(hour: 17),
+                                                         location: lieu, meeting_point: point),
                            title: "Séance")
       end
     end
@@ -79,12 +82,50 @@ class ApiMyAcademyActivitiesTest < ActionDispatch::IntegrationTest
     assert_match %r{\A/}, greffe["url"]
   end
 
+  test "les sessions : plusieurs lieux de séances distincts, joints ; le lieu du projet en repli" do
+    sources = @hub.training_locations.create!(name: "Les 4 Sources")
+    multi = session!("Cursus deux lieux", jours: [
+      { jour: Date.current + 20, lieu: "Les 4 Sources" },
+      { jour: Date.current + 21, lieu: "Jardins d'ici" },
+      { jour: Date.current + 22, lieu: "Les 4 Sources" }
+    ])
+    repli = session!("Repli projet", jours: [ Date.current + 30 ])
+    repli.update!(training_location: sources)
+    meme = session!("Même lieu trois fois", jours: [
+      { jour: Date.current + 40, lieu: "Erpent" },
+      { jour: Date.current + 41, lieu: "Erpent" }
+    ])
+    visio = session!("Visio", jours: [ { jour: Date.current + 50, lieu: "https://visio.exemple.org/salle" } ])
+    # No free-text location: the two dates live in the meeting point (the case
+    # where the activity's single training location would hide the second place).
+    rendezvous = session!("Deux rendez-vous", jours: [
+      { jour: Date.current + 60, point: "9h, Maison du verger" },
+      { jour: Date.current + 61, point: "9h, Les 4 Sources" }
+    ])
+    rendezvous.update!(training_location: sources)
+    prime = session!("Lieu saisi prime", jours: [
+      { jour: Date.current + 70, lieu: "Erpent", point: "8h30 au parking" }
+    ])
+
+    a = lire
+    assert_equal "Les 4 Sources · Jardins d'ici", a["a_venir"].find { |s| s["id"] == multi.id }["lieu"]
+    assert_equal "Les 4 Sources", a["a_venir"].find { |s| s["id"] == repli.id }["lieu"]
+    assert_equal "Erpent", a["a_venir"].find { |s| s["id"] == meme.id }["lieu"]
+    assert_equal "En visio", a["a_venir"].find { |s| s["id"] == visio.id }["lieu"]
+    assert_equal "9h, Maison du verger · 9h, Les 4 Sources", a["a_venir"].find { |s| s["id"] == rendezvous.id }["lieu"]
+    assert_equal "Erpent", a["a_venir"].find { |s| s["id"] == prime.id }["lieu"], "un lieu saisi prime sur le point de rendez-vous"
+
+    bulles = seances_de_la_frise.select { |s| s["session"] == "Deux rendez-vous" }
+    assert_equal [ "9h, Maison du verger", "9h, Les 4 Sources" ], bulles.map { |s| s["lieu"] }
+  end
+
   test "les onglets de la lentille : Activités mène à la v2, le reste à la v1" do
     a = lire
     assert_equal %w[activities tasks contacts ideas reporting documents settings], a["onglets"].map { |o| o["cle"] }
     assert_equal "/app/academy", a["onglets"].first["url"]
     assert_equal "Activités", a["onglets"].first["libelle"]
-    assert_equal [ [ "activities", "Activités", "/app/academy" ], [ "types", "Types d'activité", "/app/academy/types" ], [ "experience", "Experience", "/app/academy/experience" ] ],
+    assert_equal "/app/academy/reglages/codes-promo", a["onglets"].find { |o| o["cle"] == "settings" }["url"]
+    assert_equal [ [ "activities", "Prochainement", "/app/academy" ], [ "types", "Types d'activité", "/app/academy/types" ], [ "experience", "Experience", "/app/academy/experience" ] ],
                  a["sous_onglets"].map { |o| o.values_at("cle", "libelle", "url") }
     assert_equal "/app/academy/nouvelle", a.dig("actions", "ajouter_activite")
   end
@@ -190,16 +231,18 @@ class ApiMyAcademyActivitiesTest < ActionDispatch::IntegrationTest
     assert(seances.any? { |x| x["conflits"].include?("Même lieu que Taille productive") })
   end
 
-  test "la frise : un·e formateur·rice dans deux sessions le même jour, et un congé, se signalent" do
+  test "la frise : un·e formateur·rice dans deux sessions le même jour se signale ; un congé reste sur la frise sans conflit" do
     jour = Date.current + 10
     christophe = @hub.contacts.create!(first_name: "Christophe", last_name: "Formateur", kind: "person")
     session!("Taille productive", jours: [ jour ]).update!(facilitator_ids: [ christophe.id ])
     session!("Greffe", jours: [ jour ]).update!(facilitator_ids: [ christophe.id ])
     TrainingHoliday.create_period!(hub: @hub, starts_on: jour, label: "Pont")
 
-    conflits = seances_de_la_frise.flat_map { |x| x["conflits"] }
+    f = lire(debut: Date.current.strftime("%Y-%m"))["frise"]
+    conflits = f["lignes"].flat_map { |l| l["seances"] }.flat_map { |x| x["conflits"] }
     assert(conflits.any? { |c| c.start_with?("Même formateur·rice : #{christophe.display_name}") }, conflits.inspect)
-    assert_includes conflits, "Congés scolaires : Pont"
+    assert(conflits.none? { |c| c.start_with?("Congés scolaires") }, conflits.inspect)
+    assert_includes f["conges"].map { |c| c["libelle"] }, "Pont"
   end
 
   test "la frise : sans lieu ni formateur·rice partagé, aucun conflit ; un mois sans séance est vide" do

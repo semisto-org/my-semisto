@@ -4,6 +4,7 @@ import { useActiviteDuHub, type ActiviteDuHub as Donnees } from "../api/hubActiv
 import { useAnnouncer } from "../lib/announce";
 import { Echec, echecInitial } from "../ui/Echec";
 import { ListeCherchable, type Option } from "../ui/ListeCherchable";
+import { Breadcrumb } from "../ui/Navigation";
 import { FilDeJours, recoller } from "./projet/filActivite";
 
 // Le fil d'activité du hub, d'après l'écran v1 « Activité » (activity#feed et
@@ -96,6 +97,7 @@ export function ActiviteDuHub() {
 
   return (
     <div className="flex max-w-[1120px] flex-col gap-6 pb-10">
+      <Breadcrumb items={[{ libelle: "Essentiel", to: lienEssentiel }, { libelle: "Fil d'activité" }]} />
       <header className="flex flex-col gap-3">
         <h1
           ref={titre}
@@ -104,11 +106,6 @@ export function ActiviteDuHub() {
         >
           Activité
         </h1>
-        <p className="m-0">
-          <Link to={lienEssentiel} className="inline-flex min-h-11 items-center text-[15px] font-bold text-prune underline focus-visible:outline-2 focus-visible:outline-prune">
-            <span aria-hidden="true">←</span>&nbsp;L'essentiel
-          </Link>
-        </p>
         <p className="m-0 text-sm text-texte-discret">Tout ce qui bouge dans les projets du hub que tu peux lire, jour par jour.</p>
         <form role="search" aria-label="Filtrer l'activité" onSubmit={(e) => e.preventDefault()} className="flex flex-wrap items-end gap-3">
           <div className="flex min-w-52 flex-1 flex-col gap-1 sm:max-w-xs">

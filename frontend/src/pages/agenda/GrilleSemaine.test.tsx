@@ -52,6 +52,28 @@ function stub(agenda: Agenda = SEMAINE) {
     "fetch",
     vi.fn().mockImplementation((url: string) => {
       if (url.endsWith("/me")) return Promise.resolve(new Response(JSON.stringify(ME), { status: 200 }));
+      if (url.includes("/my/events/new"))
+        return Promise.resolve(
+          new Response(
+            JSON.stringify({
+              composer: {
+                hub: { id: 1, name: "Semisto Wallonie" },
+                hubs: [{ id: 1, name: "Semisto Wallonie" }],
+                no_project: false,
+                targets: [{ value: "hub", label: "Agenda du hub" }],
+                target: "hub",
+                starts: { date: "2026-12-02", time: "09:00" },
+                ends: { date: "2026-12-02", time: "10:00" },
+                people: [],
+                recurrences: [{ value: "none", label: "Ne pas répéter" }],
+                facilitators: [],
+                meeting_types: [],
+                meeting_types_admin: false,
+              },
+            }),
+            { status: 200 },
+          ),
+        );
       if (url.includes("/agenda/filtres")) return Promise.resolve(new Response(JSON.stringify({ filtres: { personnes: [], projets: [] } }), { status: 200 }));
       return Promise.resolve(new Response(JSON.stringify({ agenda }), { status: 200 }));
     }),
@@ -84,7 +106,7 @@ describe("Agenda, vue Semaine en grille horaire", () => {
     stub();
     renderPage("/agenda?vue=semaine&date=2026-12-02");
     const grille = await screen.findByRole("region", { name: "Semaine du 30 novembre au 6 décembre 2026" });
-    for (const jour of ["Lundi 30 novembre", "Mercredi 2 décembre", "Dimanche 6 décembre"]) expect(within(grille).getByRole("list", { name: jour })).toBeInTheDocument();
+    for (const jour of ["lundi 30 novembre", "mercredi 2 décembre", "dimanche 6 décembre"]) expect(within(grille).getByRole("list", { name: jour })).toBeInTheDocument();
     // The 6:30 coffee widens the range down to 6 h: the first hour line says 6h.
     expect(within(grille).getByText("6h")).toBeInTheDocument();
     expect(within(grille).getByText("18h")).toBeInTheDocument();
@@ -92,7 +114,7 @@ describe("Agenda, vue Semaine en grille horaire", () => {
     const reunion = bloc(/^Réunion des bénévoles, mercredi 2 décembre, 10:00 à 12:00/);
     expect(reunion.style.top).toBe("12rem");
     expect(reunion.style.height).toBe("6rem");
-    expect(within(grille).queryByRole("list", { name: "Mercredi 2 décembre" })).toContainElement(reunion);
+    expect(within(grille).queryByRole("list", { name: "mercredi 2 décembre" })).toContainElement(reunion);
   });
 
   it("deux événements simultanés se partagent la largeur sans se recouvrir", async () => {
@@ -112,6 +134,9 @@ describe("Agenda, vue Semaine en grille horaire", () => {
     const reunion = screen.getByRole("link", { name: /^Réunion des bénévoles/ });
     expect(reunion).toHaveTextContent("Réunion des bénévoles");
     expect(reunion).toHaveTextContent("10:00 à 12:00 · Les 4 Sources");
+    expect(reunion).toHaveClass("agenda-evenement", "rounded-md");
+    expect(reunion.getAttribute("style")).toContain("var(--color-pole-asso-teinte)");
+    expect(reunion.getAttribute("style")).toContain("var(--color-pole-asso-fort)");
     expect(within(reunion).getByText("+5")).toBeInTheDocument();
     expect(within(reunion).getByText("JC")).toBeInTheDocument();
     const cafe = screen.getByRole("link", { name: /^Café matinal, jeudi 3 décembre, 06:30 à 07:15, visio/ });
@@ -156,20 +181,39 @@ describe("Agenda, vue Semaine en grille horaire", () => {
     // Friday 4 to Sunday 6: columns 6 to 8 of the grid (the first is the hours).
     expect((conge.closest("li") as HTMLElement).style.gridColumn).toBe("6 / 9");
     const stage = within(enTete).getByRole("link", { name: /^Stage de trois jours, vendredi 4 décembre, journée/ });
+    expect(stage).toHaveTextContent(/^Stage de trois jours$/);
+    expect(within(stage).queryByText("journée")).not.toBeInTheDocument();
+    expect(stage).toHaveClass("agenda-evenement", "rounded-md");
+    expect(stage.getAttribute("style")).toContain("var(--color-pole-asso-teinte)");
+    expect(stage.getAttribute("style")).toContain("var(--color-pole-asso-fort)");
     expect((stage.closest("li") as HTMLElement).style.gridColumn).toBe("6 / 9");
     const annule = screen.getByRole("link", { name: /^Annulé : Chantier annulé/ });
     expect(annule).toHaveAttribute("data-cancelled", "true");
     const enCours = screen.getByRole("link", { name: /^Atelier en cours, .*en cours/ });
     expect(enCours).toHaveAttribute("data-ongoing", "true");
+    expect(within(enCours).getByTestId("agenda-en-cours")).toBeInTheDocument();
   });
 
-  it("un clic sur la légende masque les événements de son pôle", async () => {
-    stub();
+  it("une réunion démarrée, même en journée entière, porte le cercle vert sans l'anneau", async () => {
+    stub({
+      ...SEMAINE,
+      evenements: [
+        ...SEMAINE.evenements,
+        ev(8, "Test", { all_day: true, en_cours: false, reunion_en_cours: true, starts_at: "2026-12-04T00:00:00Z", ends_at: "2026-12-06T00:00:00Z" }),
+      ],
+    });
     renderPage("/agenda?vue=semaine&date=2026-12-02");
-    await screen.findByRole("link", { name: /^Taille d'hiver/ });
-    fireEvent.click(within(screen.getByTestId("agenda-poles")).getByRole("button", { name: /^Academy/ }));
+    const lien = await screen.findByRole("link", { name: /^Test, vendredi 4 décembre, journée, .*réunion en cours/ });
+    expect(lien).not.toHaveAttribute("data-ongoing");
+    expect(lien).toHaveAttribute("data-reunion-en-cours", "true");
+    expect(within(lien).getByTestId("agenda-en-cours")).toHaveClass("agenda-en-cours-point");
+  });
+
+  it("un pôle demandé dans l'adresse masque les autres, et l'événement restant prend toute la colonne", async () => {
+    stub();
+    renderPage("/agenda?vue=semaine&date=2026-12-02&poles=transversal");
+    await screen.findByRole("link", { name: /^Réunion des bénévoles/ });
     expect(screen.queryByRole("link", { name: /^Taille d'hiver/ })).toBeNull();
-    // Alone again, the meeting takes the whole column.
     expect(bloc(/^Réunion des bénévoles/).style.width).toBe("100%");
   });
 
@@ -177,14 +221,15 @@ describe("Agenda, vue Semaine en grille horaire", () => {
     stub();
     renderPage("/agenda?vue=semaine&date=2026-12-02");
     expect(await screen.findByRole("link", { name: /^Réunion des bénévoles/ })).toHaveAttribute("href", "/ouvrir/recording/1");
-    expect(screen.getByRole("link", { name: "Ajouter un événement le mercredi 2 décembre" })).toHaveAttribute("href", "/events/new?date=2026-12-02");
+    fireEvent.click(screen.getByRole("button", { name: "Ajouter un événement le mercredi 2 décembre" }));
+    expect(await screen.findByTestId("panneau-nouvel-evenement")).toBeInTheDocument();
   });
 
   it("au téléphone, la semaine reste une liste par jour", async () => {
     ecranLarge(false);
     stub();
     renderPage("/agenda?vue=semaine&date=2026-12-02");
-    expect(await screen.findByRole("region", { name: "Mercredi 2 décembre" })).toBeInTheDocument();
+    expect(await screen.findByRole("region", { name: "mercredi 2 décembre" })).toBeInTheDocument();
     expect(screen.queryByTestId("agenda-grille-semaine")).toBeNull();
   });
 });

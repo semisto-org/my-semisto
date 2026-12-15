@@ -101,7 +101,7 @@
 # reporting d'un projet, ses réglages (sauf une description que l'éditeur ne garde pas), et « Modifier mes heures » redirigent aussi (lot 6) ;
 # `?ancienne=1` garde ces pages v1 servies (sondes des lentilles et bancs), comme la prise d'identité et le cadre Turbo d'une modale.
 # Écrans transverses du hub : « Tout » (le lanceur et ses quatre écrans, Messages, Fichiers, Tâches et Commentaires, avec le filtre par personne), les Rapports
-# (accueil, à venir, en retard, non assignées, débit borné à 7, 30 ou 90 jours, heures), Mon activité, Mes boosts, Mes signets et
+# (accueil, à venir, en retard, non assignées, débit borné à 7, 30 ou 90 jours, heures), Mon activité, Mes signets et
 # Mes heures (préréglage ou plage libre) redirigent via `redirige_ecran_du_hub_vers_react`, qui garde la page v1 servie sur
 # `?ancienne=1` et en prise d'identité (les bancs v1 la lisent là).
 # Mes tâches (`my_tasks#index`, avec ses « Terminées ») et « Ce que j'ai confié » (`my_tasks#assigned`) redirigent vers
@@ -143,6 +143,8 @@ module RedirectionReact
   REGLAGES_SIMPLES = "/app/hub/settings".freeze
   CONGES_SCOLAIRES = "/app/conges-scolaires".freeze
   ADMINISTRATIF = "/app/administratif".freeze
+  # Single home for everyone (team and portal). Depth screens stay under `/app/member/…`.
+  ACCUEIL = "/app".freeze
   MEMBRE = "/app/member".freeze
   SEMOS = "/app/semos".freeze
   MARKETPLACE = "/app/marketplace".freeze
@@ -502,7 +504,7 @@ module RedirectionReact
     "playbook_pages#edit" => ->(_p, id) { "/app/playbook/pages/#{id}/modifier" },
 
     # --- Les écrans transverses du hub -------------------------------------------------
-    # Tout (le lanceur, Messages, Fichiers, Tâches et Commentaires), les Rapports, Mon activité, les Boosts, les Signets et Mes heures. La
+    # Tout (le lanceur, Messages, Fichiers, Tâches et Commentaires), les Rapports, Mon activité, les Signets et Mes heures. La
     # garde (hub courant) passe avant ; aucun id ne voyage, et ce que la requête porte est BORNÉ par le contrôleur : la personne
     # d'un filtre est un membre du hub (`person_id`), les dates sont des dates, le preset, la période et le type sont ceux que
     # l'écran offre. `?ancienne=1` et la prise d'identité gardent la page v1 (voir `redirige_ecran_du_hub_vers_react`) ; les
@@ -537,7 +539,8 @@ module RedirectionReact
                          "sans_chats" => "hide_chats", "archives" => "archived", "projets" => "project_ids")
     },
     "my_activity#index" => ->(p, _id) { avec("/app/my/activity", p, "q") },
-    "boosts#index" => ->(_p, _id) { "/app/boosts" },
+    # Boosts removed from the React surface: old bookmarks land on home.
+    "boosts#index" => ->(_p, _id) { "/app/" },
     "my_bookmarks#index" => ->(_p, _id) { "/app/bookmarks" },
     # Mes heures : un preset connu, ou deux dates (lues par `MyTimesheetsReport.date`) qui priment. Le CSV reste servi.
     "my_timesheets#index" => ->(p, _id) { avec("/app/my/timesheets", p, "preset", "from", "to") },
@@ -598,7 +601,7 @@ module RedirectionReact
     "projects#directory" => ->(p, _id) { p["scope"] == "mine" ? PROJETS : "#{PROJETS}?vue=tous" },
 
     # --- Portail My Semisto (session du portail : membres, Semos, marketplace) --
-    "my_semisto/dashboard#show" => ->(_p, _id) { MEMBRE },
+    "my_semisto/dashboard#show" => ->(_p, _id) { ACCUEIL },
     "my_semisto/profile#show" => ->(_p, _id) { "#{MEMBRE}/profile" },
     "my_semisto/directory#show" => ->(_p, _id) { "#{MEMBRE}/directory" },
     "my_semisto/directory#member" => ->(_p, id) { "#{MEMBRE}/directory/#{id}" },

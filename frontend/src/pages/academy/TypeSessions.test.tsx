@@ -19,7 +19,7 @@ const onglet = (cle: string, libelle: string, url: string) => ({ cle, libelle, u
 
 const PAGE: PageType = {
   onglets: [onglet("activities", "Activités", "/app/academy"), onglet("tasks", "Tâches", "/app/academy/taches")],
-  sous_onglets: [onglet("activities", "Activités", "/app/academy"), onglet("types", "Types d'activité", "/app/academy/types")],
+  sous_onglets: [onglet("activities", "Prochainement", "/app/academy"), onglet("types", "Types d'activité", "/app/academy/types")],
   type: {
     id: 4, nom: "Concevoir sa forêt comestible", couleur: "#22C55E", description: "Trois jours pour dessiner sa forêt comestible.",
     site_web: "https://exemple.org/foret-comestible", notes_html: "<h3>Matériel</h3><p>Prévoir les <strong>bottes</strong>.</p>", etapes: 9,
@@ -111,6 +111,8 @@ describe("Academy › la page d'un type d'activité", () => {
 
     const organiser = screen.getByRole("link", { name: "Organiser une session" });
     expect(organiser).toHaveAttribute("href", "/academy/nouvelle?type=4");
+    expect(organiser).toHaveClass("bg-vert-action", "rounded-icone");
+    expect(organiser).not.toHaveClass("bg-encre");
 
     // Les onglets de la lentille : « Activités › Types d'activité ».
     const sous = screen.getByRole("navigation", { name: "Activités" });
@@ -158,7 +160,12 @@ describe("Academy › la page d'un type d'activité", () => {
     stub({ page: { ...PAGE, a_venir: [], passees: [], prochaines_seances: [], type: { ...PAGE.type, site_web: null, notes_html: null, etapes: 0 }, modele_couts: { prix_cents: null } } });
     renderPage("/academy/types/4/sessions");
     expect(await screen.findByRole("heading", { level: 2, name: "Aucune session pour l'instant" })).toBeInTheDocument();
-    expect(screen.getAllByRole("link", { name: "Organiser une session" })).toHaveLength(2);
+    const organisers = screen.getAllByRole("link", { name: "Organiser une session" });
+    expect(organisers).toHaveLength(2);
+    for (const lien of organisers) {
+      expect(lien).toHaveClass("bg-vert-action", "rounded-icone");
+      expect(lien).not.toHaveClass("bg-encre");
+    }
     expect(screen.queryByRole("link", { name: /Page sur le site/ })).not.toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Workflow à définir" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Modèle de coûts" })).toBeInTheDocument();

@@ -97,7 +97,7 @@ describe("Academy, le modèle de coûts d'un type d'activité", () => {
     expect(within(b).queryByText(/Dont pot commun/)).toBeNull();
     expect(within(b).queryByText(/Prix actuel de la session/)).toBeNull();
     expect(within(b).queryByRole("button", { name: "Repartir du modèle du type" })).toBeNull();
-    expect(within(screen.getByRole("list", { name: "Autour du modèle de coûts" })).getByRole("link", { name: "Voir les sessions" })).toHaveAttribute("href", "/academy/types/4/sessions");
+    expect(within(screen.getByRole("list", { name: "Autour du modèle de coûts" })).getByRole("link", { name: "Voir les sessions de ce type d'activités" })).toHaveAttribute("href", "/academy/types/4/sessions");
   });
 
   it("enregistre tout le modèle à son bouton (PATCH /academio/types/4/cost_model), avec des points, et le dit", async () => {

@@ -9,13 +9,13 @@ import { useArchiveTodolist, useMettreLaListeALaCorbeille, useProjectTodolist, u
 import { type EditeurHandle } from "../messagerie/EditeurRiche";
 import { useAnnonceDArrivee } from "./annonceDArrivee";
 import { Corps, boutonSecondaire, champ, etiquette } from "./ecriture";
-import { Abonnes, Boosts, Commentaires, corpsRiche, type Annoncer, type Cible } from "./FilDuRecording";
+import { Abonnes, Commentaires, corpsRiche, type Annoncer, type Cible } from "./FilDuRecording";
 import { OutilTaches } from "./Taches";
 import { TACHES_ACADEMY, useDepuisAcademy } from "./depuisAcademy";
 import { ConfirmationEnLigne } from "../../ui/ConfirmationEnLigne";
 
 // La page d'une liste de tâches (v1 todolists/show) : son nom (modifiable avec
-// sa description), la fraction accomplie, la description, les boosts et les
+// sa description), la fraction accomplie, la description, les abonnés et les
 // abonnés, les tâches avec leurs gestes (cocher, ajouter), les groupes, les
 // accomplies visibles, archiver, puis le fil de commentaires.
 
@@ -187,7 +187,6 @@ function Page({ donnees, projetId, titre, annoncer, texte, setTexte, depuisAcade
             )}
           </>
         )}
-        <Boosts boosts={donnees.boosts} cible={cible} annoncer={annoncer} />
         <Abonnes cible={cible} annoncer={annoncer} />
       </article>
 

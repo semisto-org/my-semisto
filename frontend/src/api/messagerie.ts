@@ -352,13 +352,8 @@ export function useGesteGarde(hubId: number | null) {
 export type Geste =
   | { quoi: "modifier"; html: string }
   | { quoi: "supprimer" }
-  | { quoi: "reagir"; contenu: string }
-  | { quoi: "retirer"; reaction: number }
   | { quoi: "masquer" };
 export type Cible = { lieu: Lieu; conversation: number; message: number };
-
-// La grille de réaction du menu ··· de la v1 (`Boost::QUICK_MENU`).
-export const REACTIONS = ["🙌", "👍", "👏", "👋", "❤️", "😂", "😊", "🎉"] as const;
 
 const cheminMessage = (c: Cible) =>
   c.lieu === "canal" ? `/recordings/${c.conversation}/lines/${c.message}` : `/pings/${c.conversation}/messages/${c.message}`;
@@ -370,10 +365,6 @@ export function agir(hubId: number | null, cible: Cible, geste: Geste): Promise<
       return api(url, { method: "PATCH", hubId, body: { rich_body: geste.html } });
     case "supprimer":
       return api(url, { method: "DELETE", hubId });
-    case "reagir":
-      return api(`${url}/boost`, { method: "POST", hubId, body: { content: geste.contenu } });
-    case "retirer":
-      return api(`${url}/boost`, { method: "DELETE", hubId, body: { boost_id: geste.reaction } });
     case "masquer":
       return api(`${url}/preview`, { method: "DELETE", hubId });
   }

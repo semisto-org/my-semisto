@@ -76,27 +76,19 @@ describe("Tout > Commentaires", () => {
     vi.unstubAllGlobals();
   });
 
-  it("chaque commentaire en entier : corps, provenance cliquable, réactions et leur retrait dans le hub de l'écran", async () => {
-    const appels = servir("comments", [
-      base(9, { commentaire: commentaire(9, { boosts: [{ id: 31, content: "🎉", author: "Léa Martin", mine: true }, { id: 32, content: "👍", author: "Noé Dubois", mine: false }] }) }),
-    ]);
+  it("chaque commentaire en entier : corps et provenance cliquable", async () => {
+    servir("comments", [base(9, { commentaire: commentaire(9) })]);
     renderPage("/everything/comments");
     await attendreFocus("heading", { level: 1, name: "Tous les commentaires" });
     const liste = screen.getByRole("list", { name: "Tous les commentaires" });
     expect(within(liste).getByText("bêches")).toBeInTheDocument();
     expect(within(liste).getByRole("link", { name: "Voir « Plantation »" })).toHaveAttribute("href", "/projets/4/messages/5");
     expect(within(liste).getByTestId("tout-provenance")).toHaveTextContent("Verger des Sources");
-
-    // Mes réactions se retirent, celles des autres non.
-    const reactions = within(liste).getByRole("list", { name: "Réactions au commentaire de Noé Dubois" });
-    expect(within(reactions).queryByRole("button", { name: /Retirer ta réaction 👍/ })).toBeNull();
-    fireEvent.click(within(reactions).getByRole("button", { name: /Retirer ta réaction 🎉/ }));
-    await waitFor(() => expect(appels.some((a) => a.method === "DELETE" && a.url === "/api/v1/recordings/9/boost")).toBe(true));
-    expect(appels.find((a) => a.method === "DELETE")?.hub).toBe("7");
+    expect(within(liste).queryByRole("list", { name: /Réactions/ })).toBeNull();
   });
 
-  it("le menu : réagir et signet pour tous, corriger et jeter seulement quand le serveur l'accorde", async () => {
-    const appels = servir("comments", [
+  it("le menu : signet pour tous, corriger et jeter seulement quand le serveur l'accorde", async () => {
+    servir("comments", [
       base(9, { commentaire: commentaire(9) }),
       base(10, { commentaire: commentaire(10, { can_edit: true, can_trash: true, source_html: "<p>x</p>", auteur: { id: 1, name: "Léa Martin" } }) }),
     ]);
@@ -106,11 +98,10 @@ describe("Tout > Commentaires", () => {
     const chez = (nom: string) => screen.getByRole("button", { name: `Actions sur le commentaire de ${nom}` });
     fireEvent.click(chez("Noé Dubois"));
     const panneauAutre = screen.getByRole("group", { name: "Actions sur le commentaire de Noé Dubois" });
-    expect(within(panneauAutre).getByRole("button", { name: "Réagir avec 👍" })).toBeInTheDocument();
+    expect(within(panneauAutre).queryByRole("button", { name: /^Réagir/ })).toBeNull();
+    expect(within(panneauAutre).getByRole("button", { name: "Signet" })).toBeInTheDocument();
     expect(within(panneauAutre).queryByRole("button", { name: /Modifier/ })).toBeNull();
     expect(within(panneauAutre).queryByRole("button", { name: /Mettre à la corbeille/ })).toBeNull();
-    fireEvent.click(within(panneauAutre).getByRole("button", { name: "Réagir avec 👍" }));
-    await waitFor(() => expect(appels.some((a) => a.method === "POST" && a.url === "/api/v1/recordings/9/boost")).toBe(true));
 
     fireEvent.click(chez("Léa Martin"));
     const panneauMien = screen.getByRole("group", { name: "Actions sur le commentaire de Léa Martin" });

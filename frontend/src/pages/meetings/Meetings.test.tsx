@@ -1,5 +1,5 @@
 import { QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { makeQueryClient, routes } from "../../app/App";
@@ -21,7 +21,7 @@ const MEETING: MeetingPage = {
   title: "Réunion d'équipe : novembre",
   url_v1: "/schedule_entries/40",
   project: { id: 11, name: "Coordination", url: "/app/projets/11" },
-  when_label: "Mardi 1 décembre 2026, 9 h 00 à 11 h 00",
+  when_label: "mardi 1 décembre 2026, 9 h 00 à 11 h 00",
   location: "Salle du verger",
   training_location: null,
   video_url: "https://meet.exemple.org/abc",
@@ -35,6 +35,8 @@ const MEETING: MeetingPage = {
   owner_options: [],
   people: [],
   status: "running",
+  started_at: "2026-12-01T09:00:00+01:00",
+  starts_at: "2026-12-01T09:00:00+01:00",
   type: { id: 7, name: "Réunion d'équipe", url: "/app/meetings/types/7" },
   previous: { id: 39, title: "Réunion d'équipe : octobre", date_label: "3 novembre 2026", url: "/app/meetings/39" },
   next: null,
@@ -54,7 +56,7 @@ const MEETING: MeetingPage = {
   task_targets: null,
   minutes: null,
   minutes_gestures: null,
-  creator: null, recurrence_label: null, ended_times: null, type_links: [], last_time: null, transcript: null,
+  creator: null, created_at: null, recurrence_label: null, ended_times: null, type_links: [], last_time: null, transcript: null,
   comments: [], comments_closed: false, can_comment: false, thread_separators: [], boosts: [], can_boost: false, proposals: null,
   subscription: { sentence: "Personne ne sera prévenu quand quelqu'un commentera.", subscribers: [], subscribed: false, can_subscribe: false, candidates: [] },
 };
@@ -113,26 +115,40 @@ describe("Meetings", () => {
     expect(within(screen.getByTestId("meeting-type-decisions")).getByText("On garde l'enveloppe.")).toBeInTheDocument();
   });
 
-  it("a meeting page reads its facts, agenda, notes and tasks, and opens the projection wall", async () => {
+  it("a meeting page reads its facts, agenda, notes and tasks", async () => {
     stub({ "/my/meetings/40": { meeting: MEETING } });
     renderPage("/meetings/40");
     expect(await screen.findByRole("heading", { name: "Réunion d'équipe : novembre", level: 1 })).toBeInTheDocument();
-    expect(screen.getByText("En cours")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /Mode projection/ })).toHaveAttribute("href", "/app/meetings/40/projection");
+    expect(screen.getByTestId("meeting-columns")).toHaveAttribute("data-notes-wide", "false");
+    expect(screen.getByTestId("meeting-running-since")).toBeInTheDocument();
+    expect(screen.getByTestId("meeting-notes-column")).toHaveClass("lg:col-span-2", "lg:sticky");
+    expect(screen.getByRole("button", { name: "Agrandir les notes" })).toHaveAttribute("aria-pressed", "false");
+    expect(screen.getByTestId("meeting-who")).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: /Mode projection/ })).toBeNull();
     expect(screen.queryByRole("link", { name: "Ouvrir l'écran complet" })).toBeNull();
     expect(screen.getByRole("link", { name: /Rejoindre/ })).toHaveAttribute("href", "https://meet.exemple.org/abc");
-    expect(screen.getByRole("link", { name: "Coordination" })).toHaveAttribute("href", "/projets/11");
+    expect(screen.getByTestId("meeting-facts")).not.toHaveTextContent("Projet");
+    expect(screen.queryByRole("link", { name: "Coordination" })).toBeNull();
     expect(screen.getByRole("link", { name: /Édition précédente : Réunion d'équipe : octobre/ })).toHaveAttribute("href", "/meetings/39");
 
+    const carte = screen.getByTestId("meeting-agenda-card");
+    expect(carte).toContainElement(screen.getByTestId("meeting-agenda"));
     const agenda = within(screen.getByTestId("meeting-agenda"));
     expect(agenda.getByRole("heading", { name: "Budget 2027", level: 3 })).toBeInTheDocument();
-    expect(agenda.getByText("traité")).toBeInTheDocument();
-    expect(agenda.getByText("On garde l'enveloppe.")).toBeInTheDocument();
-    expect(screen.getByTestId("meeting-agenda").querySelector("script")).toBeNull();
+    expect(agenda.getByRole("heading", { name: "Budget 2027", level: 3 })).toHaveClass("line-through", "font-bold");
+    const point = agenda.getByTestId("agenda-point");
+    expect(point).toHaveTextContent("Les chiffres");
+    expect(point).not.toHaveTextContent("On garde l'enveloppe");
+    expect(point.querySelector("script")).toBeNull();
     expect(screen.getByText("1/1 point traité")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "À propos de l'ordre du jour" })).not.toBeInTheDocument();
 
-    expect(screen.getByRole("heading", { name: "Notes de Tom Exemple", level: 3 })).toBeInTheDocument();
+    const notesCard = screen.getByTestId("meeting-notes-card");
+    expect(notesCard).toContainElement(screen.getByRole("heading", { name: "Notes de Tom Exemple", level: 3 }));
+    expect(notesCard).toContainElement(screen.getByRole("button", { name: "À propos des notes de séance" }));
+    const tasksCard = screen.getByTestId("meeting-tasks-card");
     const tasks = within(screen.getByTestId("meeting-tasks"));
+    expect(tasksCard).toContainElement(screen.getByTestId("meeting-tasks"));
     expect(tasks.getByText("porteur à définir")).toBeInTheDocument();
     expect(tasks.getByText("Reprise de la dernière fois")).toBeInTheDocument();
     expect(tasks.getByRole("link", { name: "Tâche créée dans Bureau · Suivis" })).toHaveAttribute("href", "/projets/12/todos/31");
@@ -146,6 +162,13 @@ describe("Meetings", () => {
     stub({ "/my/meetings/40": { meeting: { ...MEETING, status: "ended" } } });
     renderPage("/meetings/40");
     expect(await screen.findByText("Pas encore de compte rendu.")).toBeInTheDocument();
+    const carte = screen.getByTestId("meeting-agenda-card");
+    const aide = within(carte).getByRole("button", { name: "À propos de l'ordre du jour" });
+    expect(carte).toContainElement(aide);
+    fireEvent.click(aide);
+    expect(screen.getByTestId("aide-contextuelle-contenu")).toHaveTextContent(
+      "L'ordre du jour est aux mains des organisateurs : il se met à jour en direct chez tout le monde. Un sujet à proposer ? Juste en dessous, « Propositions ».",
+    );
   });
 
   it("rich text: its headings sit under the section, its links read as links, a long URL stays in its card", async () => {
@@ -181,6 +204,7 @@ describe("Meetings", () => {
   it("unknown meeting: says so", async () => {
     stub({});
     renderPage("/meetings/41");
-    expect(await screen.findByText("Cette réunion est introuvable, ou tu n'y as pas accès.")).toBeInTheDocument();
+    expect(await screen.findByText("Cette réunion est introuvable")).toBeInTheDocument();
+    expect(screen.getByText(/n'y as pas accès/)).toBeInTheDocument();
   });
 });

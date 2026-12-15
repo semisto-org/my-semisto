@@ -20,7 +20,7 @@ class MySemistoBridgeTest < ActionDispatch::IntegrationTest
     assert cookies[:my_semisto_session].present?, "le pont ouvre la session du portail"
 
     follow_redirect!
-    assert_redirected_to "/app/member" # l'accueil du portail est l'écran React, par la session du portail
+    assert_redirected_to "/app" # l'accueil du portail est l'écran React, par la session du portail
 
     get "/my/profile", params: { ancienne: 1 } # une page v1 encore servie : la barre dit qui est connecté
     assert_response :success

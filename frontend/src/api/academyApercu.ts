@@ -17,6 +17,7 @@ export type SeanceApercu = {
   annulee: boolean;
   logistique: boolean;
   debut: string;
+  fin: string | null;
   journee: boolean;
   url: string;
 };

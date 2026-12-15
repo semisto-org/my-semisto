@@ -3,6 +3,7 @@ import { Link, useLocation } from "react-router";
 import { ApiError } from "../../api/client";
 import { useMesSemos, useReleve, type HistoriqueReconnu, type MesSemos as Donnees, type Portefeuille } from "../../api/mySemos";
 import { dateLigne, dateSemos, lendemain, montant } from "../../lib/semos";
+import { Breadcrumb } from "../../ui/Navigation";
 
 // « Mes Semos » v2, en lecture, d'après l'écran My Semisto
 // (app/views/my_semisto/semos/show.html.erb) : le solde et ce qui l'attend,
@@ -37,6 +38,7 @@ export function MesSemos() {
 
   return (
     <div className="flex max-w-2xl flex-col gap-5 pb-10">
+      <Breadcrumb items={[{ libelle: activation ? "Activer mon portefeuille" : "Mes Semos" }]} />
       <header className="flex flex-col gap-1">
         <p className="m-0 text-[13px] font-bold uppercase tracking-[.12em] text-encre">La monnaie de la communauté</p>
         <h1 ref={titre} tabIndex={-1} className="m-0 text-[clamp(2rem,6vw,2.9rem)] font-black leading-tight text-encre focus:outline-none">

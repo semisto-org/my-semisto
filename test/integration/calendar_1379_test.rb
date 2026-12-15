@@ -477,7 +477,7 @@ class Calendar1379Test < ActionDispatch::IntegrationTest
     texte = ->(id) { b.css("[data-testid=#{id}]").text.squish }
     assert_equal "Academy · Cursus 2026-2027", texte.call("bubble-pole")
     assert_equal "Weekly Academy", texte.call("bubble-title")
-    assert_equal "Mercredi 9 septembre · 09:00", texte.call("bubble-when")
+    assert_equal "mercredi 9 septembre · 09:00", texte.call("bubble-when")
     assert_equal "Tu organises · Tu y participes", texte.call("bubble-role")
     assert_includes texte.call("bubble-organizers"), "Olga"
     assert_includes texte.call("bubble-organizers"), "Lou"
@@ -502,7 +502,7 @@ class Calendar1379Test < ActionDispatch::IntegrationTest
 
     get calendar_path(view: "calendar", month: "2026-09", ancienne: 1)
     quand = ->(rec) { bulle_de(rec).css("[data-testid=bubble-when]").text.squish }
-    assert_equal "Samedi 12 septembre · toute la journée", quand.call(jour)
+    assert_equal "samedi 12 septembre · toute la journée", quand.call(jour)
     assert_equal "Du samedi 12 au lundi 14 septembre", quand.call(plage)
     assert_equal "Du mercredi 30 septembre au vendredi 2 octobre", quand.call(mois)
     assert_equal "Annulé", bulle_de(annule).css("[data-testid=bubble-cancelled]").text.strip

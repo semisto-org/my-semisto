@@ -16,14 +16,14 @@
 # Une session du portail ouverte par prise d'identité (`impersonation?`) est en
 # lecture seule : les gestes « au nom de » sont refusés (`impersonation_refused`).
 class MemberApiToken
-  # Les écrans de l'app ouverts à la session du portail : l'espace membre, les
-  # Semos, la marketplace et les nouvelles du mois. Jamais une lentille d'équipe.
+  # Screens open to a portal session: the single home `/app`, member depth under
+  # `/app/member/…`, Semos, marketplace and news of the month. Never a team lens.
   ECRANS = %w[member semos marketplace news].freeze
 
-  # `/app/member/missions` → vrai ; `/app/projets`, `/app` → faux.
+  # `/app`, `/app/member/missions` → true ; `/app/projets` → false.
   def self.ecran?(path)
     premier = path.to_s.delete_prefix("/app").split("/").reject(&:blank?).first
-    ECRANS.include?(premier)
+    premier.nil? || ECRANS.include?(premier)
   end
 
   attr_reader :member

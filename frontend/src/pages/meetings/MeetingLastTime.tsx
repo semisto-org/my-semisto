@@ -3,7 +3,7 @@ import { Link } from "react-router";
 import { ApiError } from "../../api/client";
 import { useCarry, useCarryAll, type LastTime, type MeetingPage } from "../../api/meetings";
 import { bouton, carte, focus } from "../academy/CadreAcademy";
-import { refusal, useRefocus, type Feedback } from "./Common";
+import { titreSection, refusal, useRefocus, type Feedback } from "./Common";
 
 // « La dernière fois », after the v1 `last_times/_section`: what the previous
 // edition of the same type left behind. The summary of its minutes, how many
@@ -30,7 +30,7 @@ export function MeetingLastTime({ m, feedback }: { m: MeetingPage; feedback: Fee
   return (
     <section aria-labelledby="meeting-last-time" className={`${carte} flex flex-col gap-3 bg-fond-vide p-5`} data-testid="last-time">
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
-        <h2 id="meeting-last-time" className="m-0 text-xl font-extrabold text-encre">
+        <h2 id="meeting-last-time" className={titreSection}>
           <button
             type="button"
             aria-expanded={ouvert}

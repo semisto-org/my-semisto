@@ -14,7 +14,7 @@ import { MessageDeNavigation } from "./Shell";
 // marketplace et les nouvelles du mois : ni projets, ni messagerie, ni Academy,
 // ni Administratif, ni réglages. Ce n'est qu'un confort : le serveur refuse
 // toute autre API (403 `member_session_only`), quoi qu'affiche cette barre.
-// #377, the « Membre » profile of the mockup: Accueil, Mes activités, Carnets,
+// #377: Accueil (the single home `/`), Missions, Mes activités, Carnets,
 // Annuaire, then the avatar, which names the Semos balance. The Semos and the
 // marketplace open from the home's « Mes Semos » card.
 export const ECRANS_MEMBRE = ["member", "semos", "marketplace", "news"] as const;
@@ -22,7 +22,8 @@ export const ECRANS_MEMBRE = ["member", "semos", "marketplace", "news"] as const
 type Entree = { label: string; icon: IconName; to: string };
 
 const ENTREES: Entree[] = [
-  { label: "Accueil", icon: "accueil", to: "/member" },
+  { label: "Accueil", icon: "accueil", to: "/" },
+  { label: "Missions", icon: "missions", to: "/member/missions" },
   { label: "Mes activités", icon: "academy", to: "/member/activities" },
   { label: "Carnets", icon: "playbook", to: "/member/notebooks" },
   { label: "Annuaire", icon: "contacts", to: "/member/directory" },
@@ -37,7 +38,8 @@ const PROFILE_ITEM =
 
 export function estEcranMembre(chemin: string) {
   const premier = chemin.split("/").filter(Boolean)[0];
-  return (ECRANS_MEMBRE as readonly string[]).includes(premier ?? "");
+  // `/` is the single home; depth stays under member / semos / marketplace / news.
+  return !premier || (ECRANS_MEMBRE as readonly string[]).includes(premier);
 }
 
 export function ShellMembre() {
@@ -47,8 +49,8 @@ export function ShellMembre() {
   const [envoi, setEnvoi] = useState(false);
   const [refus, setRefus] = useState(false);
 
-  // Une adresse d'équipe tapée à la main : on revient à l'espace membre.
-  if (!estEcranMembre(pathname)) return <Navigate to="/member" replace />;
+  // A team URL typed by hand: back to the single home.
+  if (!estEcranMembre(pathname)) return <Navigate to="/" replace />;
 
   const partir = async () => {
     if (envoi) return;
@@ -64,8 +66,8 @@ export function ShellMembre() {
   };
 
   const liens = ENTREES.map((e) => (
-    // « Accueil » is /member itself: it lights up there only, not under every /member/… screen.
-    <NavLink key={e.to} to={e.to} end={e.to === "/member"} className={({ isActive }) => `${ITEM} ${isActive ? ACTIF : ""}`} aria-label={e.label} title={e.label}>
+    // « Accueil » lights up on `/` only, not under every /member/… screen.
+    <NavLink key={e.to} to={e.to} end={e.to === "/"} className={({ isActive }) => `${ITEM} ${isActive ? ACTIF : ""}`} aria-label={e.label} title={e.label}>
       <Icon name={e.icon} />
     </NavLink>
   ));
@@ -80,7 +82,7 @@ export function ShellMembre() {
       title={profileName}
       data-testid="shell-membre-profile"
     >
-      {me.data ? <Avatar name={me.data.name} size={balance ? 26 : 36} /> : <Icon name="compte" />}
+      {me.data ? <Avatar name={me.data.name} src={me.data.avatar_url} size={balance ? 26 : 36} /> : <Icon name="compte" />}
       {balance && (
         <span aria-hidden="true" className="flex flex-col items-center text-compteur font-bold leading-tight text-texte-sur-encre" data-testid="shell-membre-semos">
           <span className="tabular-nums text-white">{balance}</span>

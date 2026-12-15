@@ -319,8 +319,9 @@ describe("Academy, Semisto Experience : répartition", () => {
     expect(screen.getByLabelText("Pot Academy (%)")).toHaveValue(20);
     expect(screen.getByLabelText("Pot du projet (%)")).toHaveValue(10);
     const pot = screen.getByRole("combobox", { name: "Projet qui reçoit sa part" });
-    expect(pot).toHaveValue("8");
-    expect(within(pot).getAllByRole("option").map((x) => x.textContent)).toEqual(["sans projet", "Jardin pédagogique", "Verger partagé"]);
+    expect(pot).toHaveValue("Jardin pédagogique");
+    fireEvent.click(pot);
+    expect(screen.getAllByRole("option").map((x) => x.textContent)).toEqual(["sans projet", "Jardin pédagogique", "Verger partagé"]);
     const historique = screen.getByRole("complementary", { name: "Répartitions" });
     expect(within(historique).getByRole("listitem")).toHaveTextContent("70 / 20 / 10 · dès le 1 janvier 2026 · Jardin pédagogique");
   });
@@ -367,7 +368,9 @@ describe("Academy, Semisto Experience : répartition", () => {
     fireEvent.change(screen.getByLabelText("Formateur·rice (%)"), { target: { value: "50" } });
     fireEvent.change(screen.getByLabelText("Pot Academy (%)"), { target: { value: "30" } });
     fireEvent.change(screen.getByLabelText("Pot du projet (%)"), { target: { value: "20" } });
-    fireEvent.change(screen.getByRole("combobox", { name: "Projet qui reçoit sa part" }), { target: { value: "" } });
+    const pot = screen.getByRole("combobox", { name: "Projet qui reçoit sa part" });
+    fireEvent.click(pot);
+    fireEvent.click(screen.getByRole("option", { name: "sans projet" }));
     expect(appels.some((a) => a.method === "POST")).toBe(false);
     fireEvent.click(screen.getByRole("button", { name: "Publier la répartition" }));
     fireEvent.click(await screen.findByRole("button", { name: "Publier" }));

@@ -167,11 +167,8 @@ class AcademyAnnuaireResource
       }
     end
 
-    # `AcademioHelper#academio_upcoming_session?`
-    def a_venir?(projet)
-      dernier = projet.academy_last_day
-      dernier.nil? || dernier >= Date.current
-    end
+    # `Project#academy_sessions_past?` (same cut as AcademioHelper#academio_upcoming_session?).
+    def a_venir?(projet) = !projet.academy_sessions_past?
 
     def session_courte(projet)
       projet && {
