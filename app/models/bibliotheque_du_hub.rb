@@ -2,6 +2,8 @@
 
 # Liste et sérialisation de la Bibliothèque d'un hub pour l'API v2.
 class BibliothequeDuHub
+  include FilDuRecording
+
   THUMBNAIL = { resize_to_fill: [ 176, 176 ], saver: { quality: 80 } }.freeze
 
   attr_reader :hub, :user, :library
@@ -79,7 +81,8 @@ class BibliothequeDuHub
       updated_at: recording.updated_at.iso8601,
       writable: Bibliotheque.peut_ecrire?(user, recording),
       parent_id: recording.parent_id,
-      comments_closed: recording.comments_closed_at.present?
+      comments_closed: recording.comments_closed_at.present?,
+      **fil(recording, user)
     }
   end
 
@@ -92,7 +95,8 @@ class BibliothequeDuHub
       file: fichier_json(upload),
       writable: Bibliotheque.peut_ecrire?(user, recording),
       parent_id: recording.parent_id,
-      comments_closed: recording.comments_closed_at.present?
+      comments_closed: recording.comments_closed_at.present?,
+      **fil(recording, user)
     }
   end
 
@@ -106,7 +110,8 @@ class BibliothequeDuHub
       notes_html: link.notes&.body&.to_s,
       writable: Bibliotheque.peut_ecrire?(user, recording),
       parent_id: recording.parent_id,
-      comments_closed: recording.comments_closed_at.present?
+      comments_closed: recording.comments_closed_at.present?,
+      **fil(recording, user)
     }
   end
 
