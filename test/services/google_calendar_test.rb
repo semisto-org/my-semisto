@@ -292,6 +292,18 @@ class GoogleCalendarTest < ActiveSupport::TestCase
 
   # ── QUI EST INVITÉ, ET QUI NE L'EST JAMAIS (ISC-1087) ───────────────────────
 
+  test "la personne qui a créé l'événement reste invitée, mais a déjà accepté" do
+    entry = evenement!
+    autre = User.create!(email_address: "invitee@exemple.test", password: "password", full_name: "Invitée")
+    Membership.create!(hub: @hub, user: autre, role: "member")
+    ScheduleEntryParticipant.create!(schedule_entry: entry, user: @organisateur)
+    ScheduleEntryParticipant.create!(schedule_entry: entry, user: autre)
+
+    invites = GoogleCalendar::Payload.for(entry.reload)["attendees"].index_by { |a| a["email"] }
+    assert_equal "accepted", invites.fetch(@organisateur.email_address)["responseStatus"]
+    assert_nil invites.fetch(autre.email_address)["responseStatus"]
+  end
+
   test "aucune adresse d'un AUTRE hub ne peut entrer dans les attendees" do
     etranger = User.create!(email_address: "ailleurs@exemple.test", password: "password", full_name: "Ailleurs")
     Membership.create!(hub: hubs(:catalunya), user: etranger, role: "member")
