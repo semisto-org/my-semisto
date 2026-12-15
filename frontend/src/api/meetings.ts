@@ -312,7 +312,20 @@ export type MeetingPage = {
 };
 
 export type MeetingProposals = {
-  items: { id: number; title: string; description: string | null; author: string | null; mine: boolean; postponed_from: string | null }[];
+  items: {
+    id: number;
+    title: string;
+    description: string | null;
+    author: string | null;
+    mine: boolean;
+    postponed_from: string | null;
+    refused: boolean;
+    refused_by: string | null;
+    refusal_note: string | null;
+    supporters: string[];
+    supported: boolean;
+    can_support: boolean;
+  }[];
   can_propose: boolean;
   closed_notice: string | null;
   can_decide: boolean;
@@ -321,6 +334,7 @@ export type MeetingProposals = {
   postpone_unavailable: string | null;
   title_max: number;
   description_max: number;
+  refusal_note_max: number;
 };
 
 export type MeetingComment = CommentMenuData & { author: string | null; created_at: string; created_label: string; voice_note: boolean };
@@ -622,6 +636,14 @@ export const useRemoveProposal = (id: number) => useGesture(id, (pid: number) =>
 export const useAcceptProposal = (id: number) => useGesture(id, (pid: number) => api(`${proposals(id)}/${pid}/accept`, { method: "POST" }));
 export const usePostponeProposal = (id: number) =>
   useGesture(id, (pid: number) => api<{ postponed_to: { title: string | null } }>(`${proposals(id)}/${pid}/postpone`, { method: "POST" }));
+// Refusing with a note (the proposal stays, the author is notified), then
+// editing the note or deleting it (an empty note); supporting a point.
+export const useRefuseProposal = (id: number) =>
+  useGesture(id, (v: { pid: number; note: string }) => api(`${proposals(id)}/${v.pid}/refuse`, { method: "POST", body: { note: v.note } }));
+export const useRefusalNote = (id: number) =>
+  useGesture(id, (v: { pid: number; note: string }) => api(`${proposals(id)}/${v.pid}/refusal_note`, { method: "PATCH", body: { note: v.note } }));
+export const useSupportProposal = (id: number) =>
+  useGesture(id, (v: { pid: number; on: boolean }) => api(`${proposals(id)}/${v.pid}/support`, { method: v.on ? "POST" : "DELETE" }));
 
 // La page de l'événement (v1 `pages#new`) : un document enfant, créé une fois.
 export const useCreateEventPage = (id: number) =>

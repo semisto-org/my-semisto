@@ -78,6 +78,11 @@ class UserMerge
     # continue de nommer quelqu'un qui existe, et le point qu'elle deviendra aura
     # le bon porteur.
     "agenda_proposals.author_id"             => {},
+    # Michael, 2026-12-15 — QUI a refusé un point (la note garde son signataire)
+    # et QUI le soutient : un soutien par personne et par proposition, d'où le
+    # dedupe quand les deux comptes avaient soutenu le même point.
+    "agenda_proposals.refused_by_id"         => {},
+    "agenda_proposal_supports.user_id"       => { dedupe: %w[agenda_proposal_id] },
     "bookmarks.user_id"                     => { dedupe: %w[bookmarkable_type bookmarkable_id] },
     "boosts.booster_id"                     => {},
     "campfire_lines.creator_id"             => {},

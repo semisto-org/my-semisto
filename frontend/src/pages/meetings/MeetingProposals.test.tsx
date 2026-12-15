@@ -40,8 +40,8 @@ type Call = { method: string; path: string; body: unknown };
 
 const PROPS: NonNullable<MeetingPage["proposals"]> = {
   items: [
-    { id: 1, title: "Le local à vélos", description: "Deux lignes.\nPas plus.", author: "Tom Exemple", mine: false, postponed_from: null },
-    { id: 2, title: "La fête d'automne", description: null, author: "Léa Martin", mine: true, postponed_from: "reporté du 3 novembre 2026" },
+    { id: 1, title: "Le local à vélos", description: "Deux lignes.\nPas plus.", author: "Tom Exemple", mine: false, postponed_from: null, refused: false, refused_by: null, refusal_note: null, supporters: [], supported: false, can_support: true },
+    { id: 2, title: "La fête d'automne", description: null, author: "Léa Martin", mine: true, postponed_from: "reporté du 3 novembre 2026", refused: false, refused_by: null, refusal_note: null, supporters: [], supported: false, can_support: false },
   ],
   can_propose: true,
   closed_notice: null,
@@ -51,6 +51,7 @@ const PROPS: NonNullable<MeetingPage["proposals"]> = {
   postpone_unavailable: null,
   title_max: 200,
   description_max: 2000,
+  refusal_note_max: 2000,
 };
 const ORGA = { ...PROPS, can_decide: true, can_accept: true, postpone_to: "Ce point rejoindra les propositions de « Réunion d'équipe : janvier », le 5 janvier 2027." };
 
@@ -73,8 +74,21 @@ function serve(base: MeetingPage, refuse: Record<string, [number, string]> = {})
       if (method === "GET" && path === "/my/meetings/40") return ok({ meeting: structuredClone(state) });
       const p = state.proposals!;
       if (method === "POST" && path === "/recordings/40/agenda_proposals") {
-        p.items.push({ id: 9, title: body.title, description: body.description || null, author: "Léa Martin", mine: true, postponed_from: null });
+        p.items.push({ id: 9, title: body.title, description: body.description || null, author: "Léa Martin", mine: true, postponed_from: null, refused: false, refused_by: null, refusal_note: null, supporters: [], supported: false, can_support: false });
         return ok({}, 201);
+      }
+      const note = path.match(/^\/recordings\/40\/agenda_proposals\/(\d+)\/(refuse|refusal_note|support)$/);
+      if (note) {
+        const it = p.items.find((x) => x.id === Number(note[1]))!;
+        if (note[2] === "support") {
+          it.supported = method === "POST";
+          it.supporters = it.supported ? ["Léa Martin"] : [];
+        } else {
+          it.refused = true;
+          it.refused_by = "Léa Martin";
+          it.refusal_note = body.note || null;
+        }
+        return ok({ agenda_proposal: {} });
       }
       const geste = path.match(/^\/recordings\/40\/agenda_proposals\/(\d+)(?:\/(accept|postpone))?$/);
       if (geste) {
@@ -227,5 +241,52 @@ describe("Meeting proposals", () => {
     renderPage();
     await screen.findByRole("heading", { level: 1 });
     expect(screen.queryByRole("region", { name: "Propositions" })).not.toBeInTheDocument();
+  });
+
+  it("an organizer refuses a point with a note, edits it, then deletes it; the point stays, marked refused", async () => {
+    const calls = serve({ ...BASE, proposals: structuredClone(ORGA) });
+    renderPage();
+    const s = await section();
+    press(s.getByRole("button", { name: "Refuser : Le local à vélos" }));
+    const note = await s.findByRole("textbox", { name: /Pourquoi ce point n'est-il pas retenu/ });
+    await waitFor(() => expect(document.activeElement).toBe(note));
+    fireEvent.change(note, { target: { value: "Déjà tranché en octobre." } });
+    press(s.getByRole("button", { name: "Refuser le point" }));
+    await waitFor(() => expect(said()).toHaveTextContent("Le point est refusé : son auteur est prévenu."));
+    expect(calls.at(-1)).toEqual({ method: "POST", path: "/recordings/40/agenda_proposals/1/refuse", body: { note: "Déjà tranché en octobre." } });
+    const refus = await s.findByTestId("proposal-refusal");
+    expect(refus).toHaveTextContent("Refusé");
+    expect(refus).toHaveTextContent("Déjà tranché en octobre.");
+    expect(s.queryByRole("button", { name: "Refuser : Le local à vélos" })).not.toBeInTheDocument();
+
+    press(s.getByRole("button", { name: "Modifier la note de refus : Le local à vélos" }));
+    const edition = await s.findByRole("textbox", { name: "La note de refus" });
+    expect(edition).toHaveValue("Déjà tranché en octobre.");
+    fireEvent.change(edition, { target: { value: "On en reparle en janvier." } });
+    press(s.getByRole("button", { name: "Enregistrer" }));
+    await waitFor(() => expect(said()).toHaveTextContent("La note de refus est enregistrée."));
+    expect(calls.at(-1)).toEqual({ method: "PATCH", path: "/recordings/40/agenda_proposals/1/refusal_note", body: { note: "On en reparle en janvier." } });
+
+    press(await s.findByRole("button", { name: "Supprimer la note de refus : Le local à vélos" }));
+    await waitFor(() => expect(said()).toHaveTextContent("La note de refus est supprimée."));
+    expect(calls.at(-1)).toEqual({ method: "PATCH", path: "/recordings/40/agenda_proposals/1/refusal_note", body: { note: "" } });
+    await waitFor(() => expect(s.getByTestId("proposal-refusal")).toHaveTextContent("Sans note."));
+  });
+
+  it("a participant supports another's point and withdraws it; never their own", async () => {
+    const calls = serve({ ...BASE, proposals: structuredClone(PROPS) });
+    renderPage();
+    const s = await section();
+    const pouce = s.getByRole("button", { name: /Soutenir ce point : Le local à vélos/ });
+    expect(pouce).toHaveAttribute("aria-pressed", "false");
+    expect(s.queryByRole("button", { name: /Soutenir ce point : La fête d'automne/ })).not.toBeInTheDocument();
+    press(pouce);
+    await waitFor(() => expect(said()).toHaveTextContent("Ton soutien est ajouté."));
+    expect(calls.at(-1)).toMatchObject({ method: "POST", path: "/recordings/40/agenda_proposals/1/support" });
+    const retire = await s.findByRole("button", { name: /Retirer mon soutien : Le local à vélos\. Soutenu par Léa Martin/ });
+    expect(retire).toHaveAttribute("aria-pressed", "true");
+    press(retire);
+    await waitFor(() => expect(said()).toHaveTextContent("Ton soutien est retiré."));
+    expect(calls.at(-1)).toMatchObject({ method: "DELETE", path: "/recordings/40/agenda_proposals/1/support" });
   });
 });

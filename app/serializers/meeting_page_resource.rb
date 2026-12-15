@@ -546,14 +546,23 @@ class MeetingPageResource
     def propositions(entry, viewer)
       organise = entry.organized_by?(viewer)
       cible = (entry.postpone_target(viewer) if organise)
+      soutient = entry.proposable_by?(viewer)
       {
-        items: entry.agenda_proposals.ordered.includes(:author, :postponed_from).map do |p|
+        items: entry.agenda_proposals.ordered.includes(:author, :postponed_from, :refused_by, :supporters).map do |p|
           {
             id: p.id,
             title: p.title,
             description: p.description,
             author: p.author&.display_name,
             mine: p.author_id == viewer&.id,
+            # Michael, 2026-12-15 — le refus motivé (la proposition reste
+            # visible, avec la note) et les soutiens (« 👍 »).
+            refused: p.refused?,
+            refused_by: p.refused_by&.display_name,
+            refusal_note: p.refusal_note,
+            supporters: p.supporters.map(&:display_name),
+            supported: p.supporters.any? { |u| u.id == viewer&.id },
+            can_support: soutient && p.author_id != viewer&.id,
             postponed_from: (I18n.t("agenda_proposals.reporte_de", date: I18n.l(p.postponed_from.starts_at.to_date, format: :long)) if p.postponed_from&.starts_at)
           }
         end,
@@ -568,7 +577,8 @@ class MeetingPageResource
         postpone_to: (cible && I18n.t("agenda_proposals.report_vers", title: cible.recording.title, date: I18n.l(cible.starts_at.to_date, format: :long))),
         postpone_unavailable: (report_impossible(entry) if organise && cible.nil?),
         title_max: AgendaProposal::TITLE_MAX,
-        description_max: AgendaProposal::DESCRIPTION_MAX
+        description_max: AgendaProposal::DESCRIPTION_MAX,
+        refusal_note_max: AgendaProposal::REFUSAL_NOTE_MAX
       }
     end
 
