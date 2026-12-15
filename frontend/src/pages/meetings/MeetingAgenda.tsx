@@ -8,7 +8,6 @@ import {
   useMoveToPoint,
   useRemovePoint,
   useReorderPoints,
-  useStartMeeting,
   type AgendaPoint,
   type MeetingPage,
   type PointFields,
@@ -26,7 +25,7 @@ import { PointNote } from "./PointNote";
 
 // The agenda of a meeting, after the v1 `agenda_items/_section` layout: header
 // with duration total, « + Ajouter » as a compact create button beside the
-// title, and « Démarrer la réunion » next to it when the meeting can start.
+// title (« Démarrer la réunion » sits in the page header, beside ···).
 // Each row with cover circle, planned start time, title, owner, duration pill,
 // then Notes / Modifier. Organizers reorder by dragging the grip; ArrowUp and
 // ArrowDown on that grip do the same move. Everyone else reads the list.
@@ -156,9 +155,7 @@ export function MeetingAgenda({
 }) {
   const titre = useRef<HTMLHeadingElement>(null);
   const refocus = useRefocus();
-  const start = useStartMeeting(m.id);
   const organise = m.can_organize;
-  const demarrerDispo = organise && m.meeting_mode && !m.cancelled && m.status === "upcoming";
   const points = m.agenda;
   const n = points.filter((p) => p.kind === "point").length;
   const covered = points.filter((p) => p.state === "covered").length;
@@ -363,7 +360,7 @@ export function MeetingAgenda({
               L'ordre du jour est aux mains des organisateurs : il se met à jour en direct chez tout le monde. Un sujet à proposer ? Juste en dessous, « Propositions ».
             </AideContextuelle>
           )}
-          {(organise && !ajout) || demarrerDispo ? (
+          {organise && !ajout ? (
             <div className="flex flex-wrap items-center gap-2" data-testid="agenda-actions">
               {organise && !ajout && (
                 <Button
@@ -375,27 +372,6 @@ export function MeetingAgenda({
                 >
                   Ajouter un point ou une pause
                 </Button>
-              )}
-              {demarrerDispo && (
-                <button
-                  type="button"
-                  data-focus="meeting-start-primary"
-                  data-testid="meeting-start-primary"
-                  aria-disabled={start.isPending || undefined}
-                  onClick={() => {
-                    if (start.isPending) return;
-                    start.mutate(undefined, {
-                      onSuccess: () => {
-                        feedback.announce("La réunion a démarré.");
-                        feedback.focus("meeting-end-primary");
-                      },
-                      onError: feedback.fail,
-                    });
-                  }}
-                  className={`inline-flex min-h-11 items-center rounded-full bg-encre px-4 text-sm font-bold text-white hover:bg-encre-douce aria-disabled:cursor-wait aria-disabled:opacity-70 ${focus}`}
-                >
-                  {start.isPending ? "Démarrage…" : "Démarrer la réunion"}
-                </button>
               )}
             </div>
           ) : null}
