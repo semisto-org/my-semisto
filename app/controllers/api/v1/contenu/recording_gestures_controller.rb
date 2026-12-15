@@ -31,6 +31,10 @@ module Api
             writable: writable,
             movable: movable,
             copyable: movable && recording.copyable?,
+            # « Ranger dans la Bibliothèque » : un dossier, document, fichier ou lien
+            # du coffre d'un projet, pour un membre actif qui écrit dans ce projet.
+            library_movable: writable && recording.status == "active" && recording.movable_to_library? &&
+              Bibliotheque.membre_actif?(Current.user, bucket.hub),
             spotlightable: recording.spotlightable_by?(Current.user),
             spotlighted: recording.spotlighted?,
             # Retirer la mise en avant reste possible sur un élément archivé

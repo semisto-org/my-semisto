@@ -2852,6 +2852,8 @@ end
       get    "my/bibliotheque/documents/:id",           to: "my_bibliotheque#show_document"
       patch  "my/bibliotheque/documents/:id",           to: "my_bibliotheque#update_document"
       post   "my/bibliotheque/importer",                to: "my_bibliotheque#importer"
+      get    "my/library/folders",                      to: "my_bibliotheque#folders"
+      get    "my/library/groups",                       to: "my_bibliotheque#groups"
       # v2 : « Tâches » du collectif (hors projet), ouvertes à tous les membres actifs.
       get   "my/hub_tasks/todoset",                  to: "my_hub_tasks#show"
       patch "my/hub_tasks/todoset",                  to: "my_hub_tasks#update"

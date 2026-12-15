@@ -4,7 +4,9 @@ import { ApiError } from "../../api/client";
 import { useGesteDuRecording, useGestesDuRecording, type EvenementDeLElement, type GestesDuRecording } from "../../api/gestesDuRecording";
 import { ConfirmationEnLigne } from "../../ui/ConfirmationEnLigne";
 import { ListeCherchable } from "../../ui/ListeCherchable";
+import { lienDansLaBibliotheque } from "../../api/bibliotheque";
 import { dateEtHeure, type Annoncer } from "./FilDuRecording";
+import { RangerDansLaBibliotheque } from "./RangerDansLaBibliotheque";
 
 // Les gestes ••• communs à tout élément d'un projet, écrits une fois sur la
 // spine et rendus ici une fois pour toutes les pages d'élément : mettre en
@@ -72,7 +74,7 @@ export function GestesDeLElement({ recordingId, hubId, annoncer, nom, apresDepla
   return <Corps gestes={gestes} recordingId={recordingId} hubId={hubId} annoncer={annoncer} nom={nom} apresDeplacement={apresDeplacement} sansSignet={sansSignet} sansCopieDuLien={sansCopieDuLien} historique={historique} />;
 }
 
-type Panneau = "deplacer" | "copier" | "lien" | "historique" | null;
+type Panneau = "deplacer" | "copier" | "bibliotheque" | "lien" | "historique" | null;
 
 function Corps({ gestes, recordingId, hubId, annoncer, nom, apresDeplacement, sansSignet, sansCopieDuLien, historique }: Props & { gestes: GestesDuRecording }) {
   const geste = useGesteDuRecording(recordingId);
@@ -168,6 +170,13 @@ function Corps({ gestes, recordingId, hubId, annoncer, nom, apresDeplacement, sa
             </button>
           </li>
         )}
+        {gestes.library_movable && (
+          <li>
+            <button ref={(n) => void (declencheurs.current.bibliotheque = n)} type="button" aria-expanded={panneau === "bibliotheque"} onClick={() => ouvrir("bibliotheque")} className={bouton}>
+              Ranger dans la Bibliothèque
+            </button>
+          </li>
+        )}
         {gestes.copyable && (
           <li>
             <button ref={(n) => void (declencheurs.current.copier = n)} type="button" aria-expanded={panneau === "copier"} onClick={() => ouvrir("copier")} className={bouton}>
@@ -224,6 +233,19 @@ function Corps({ gestes, recordingId, hubId, annoncer, nom, apresDeplacement, sa
                 onError: (e) => refus(e, copie ? "La copie n'a pas pu être faite." : "Le déplacement n'a pas pu être fait."),
               },
             );
+          }}
+        />
+      )}
+
+      {panneau === "bibliotheque" && gestes.library_movable && (
+        <RangerDansLaBibliotheque
+          ids={[recordingId]}
+          nom={nom}
+          titre={titrePanneau}
+          onAnnuler={fermer}
+          onFini={(ranges, dossier) => {
+            const item = ranges[0];
+            if (item) navigate(lienDansLaBibliotheque(item), { state: { annonce: `Rangé dans la Bibliothèque : ${dossier.chemin}.` } });
           }}
         />
       )}

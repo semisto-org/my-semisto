@@ -15,6 +15,8 @@ export type GestesDuRecording = {
   writable: boolean;
   movable: boolean;
   copyable: boolean;
+  // « Ranger dans la Bibliothèque » (dossier, document, fichier ou lien du coffre d'un projet).
+  library_movable?: boolean;
   spotlightable: boolean;
   spotlighted: boolean;
   // Retirer la mise en avant reste possible sur un élément archivé.

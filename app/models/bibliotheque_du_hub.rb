@@ -44,6 +44,9 @@ class BibliothequeDuHub
       groups: VaultGroupGrant.where(recording_id: dossier.id).includes(:group).map { |g|
         { id: g.group_id, name: g.group.name }
       },
+      # La restriction d'un ancêtre vaut aussi ici : le dossier ne peut pas rouvrir
+      # ce qu'un parent a fermé. Le plus proche des ancêtres restreints suffit à le dire.
+      inherited_restriction: restriction_heritee(dossier),
       breadcrumb: fil_dariane(dossier),
       items: enfants(dossier).map { |r| as_json_item(r) }
     }
@@ -117,7 +120,54 @@ class BibliothequeDuHub
     }
   end
 
+  # Tous les dossiers que la personne voit (donc où elle range), à plat, dans
+  # l'ordre de l'arbre : la racine, puis chaque dossier suivi de ses enfants.
+  # `path` nomme les dossiers au-dessus, pour un choix lisible dans une liste.
+  def arbre_des_dossiers
+    racine = library.root_recording
+    actifs = Recording.where(bucket: library, recordable_type: "Vault").where.not(status: "trashed")
+                      .select(:id, :parent_id, :title, :position, :recordable_id, :recordable_type).to_a
+    par_parent = actifs.group_by(&:parent_id)
+    mes_groupes = GroupMembership.where(user_id: user.id).pluck(:group_id).to_set
+    grants = VaultGroupGrant.where(recording_id: actifs.map(&:id)).pluck(:recording_id, :group_id)
+                            .group_by(&:first).transform_values { |l| l.map(&:last) }
+
+    liste = []
+    visiter = lambda do |noeud, chemin|
+      groupes = grants[noeud.id]
+      return if groupes.present? && groupes.none? { |g| mes_groupes.include?(g) }
+
+      liste << { id: noeud.id, title: noeud.title, path: chemin, root: noeud.id == racine.id,
+                 restricted: grants.key?(noeud.id) }
+      enfants = (par_parent[noeud.id] || []).sort_by { |r| [ r.position || Float::INFINITY, r.title.to_s.downcase, r.id ] }
+      enfants.each { |e| visiter.call(e, chemin + [ noeud.title ]) }
+    end
+    visiter.call(racine, [])
+    liste
+  end
+
+  # Les groupes du hub, pour restreindre un dossier ; `member` dit si la
+  # personne en fait partie (elle ne peut pas se fermer la porte à elle-même).
+  def groupes_du_hub
+    mes_groupes = GroupMembership.where(user_id: user.id).pluck(:group_id).to_set
+    comptes = GroupMembership.joins(:group).where(groups: { hub_id: hub.id }).group(:group_id).count
+    hub.groups.order(:name).map do |g|
+      { id: g.id, name: g.name, members_count: comptes[g.id] || 0, member: mes_groupes.include?(g.id) }
+    end
+  end
+
   private
+
+  def restriction_heritee(dossier)
+    courant = dossier.parent
+    while courant&.recordable_type == "Vault"
+      groupes = VaultGroupGrant.where(recording_id: courant.id).includes(:group).map { |g| { id: g.group_id, name: g.group.name } }
+      return { folder: { id: courant.id, title: courant.title }, groups: groupes } if groupes.any?
+
+      courant = courant.parent
+    end
+    nil
+  end
 
   def fil_dariane(dossier)
     chain = []

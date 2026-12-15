@@ -12,6 +12,8 @@ import {
 } from "../../api/bibliotheque";
 import { Icon } from "../../ui/Icon";
 import { Skeleton } from "../../ui/Retours";
+import { AccesDuDossier } from "./AccesDuDossier";
+import { BandeauAnnonce, useAnnonceRecue } from "./annonceRecue";
 
 const bouton =
   "inline-flex min-h-11 items-center justify-center rounded-full bg-prune px-4 text-bouton font-bold text-white no-underline hover:bg-prune-fonce focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-prune md:min-h-9";
@@ -32,6 +34,7 @@ export function Bibliotheque() {
   const [titre, setTitre] = useState("");
   const [url, setUrl] = useState("");
   const [refus, setRefus] = useState<string | null>(null);
+  const annonce = useAnnonceRecue();
 
   if (isLoading) {
     return (
@@ -142,6 +145,10 @@ export function Bibliotheque() {
           </div>
         )}
       </header>
+
+      <BandeauAnnonce texte={annonce} />
+
+      {!data.root && <AccesDuDossier key={data.id} dossier={data} />}
 
       {menu && (
         <form onSubmit={soumettre} className="mb-8 rounded-2xl border border-encre/10 bg-white p-4 shadow-sm">

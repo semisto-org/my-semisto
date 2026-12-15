@@ -50,6 +50,8 @@ export type DossierBibliotheque = {
   root: boolean;
   writable: boolean;
   groups: { id: number; name: string }[];
+  // Le plus proche ancêtre restreint : sa restriction vaut aussi ici.
+  inherited_restriction?: { folder: { id: number; title: string }; groups: { id: number; name: string }[] } | null;
   breadcrumb: { id: number; title: string }[];
   items: ItemBibliotheque[];
 };
@@ -128,7 +130,8 @@ export function useImporterDansBibliotheque() {
   return useMutation({
     mutationFn: (p: { recording_id: number; parent_id: number }) =>
       api<{ item: ItemBibliotheque }>("/my/bibliotheque/importer", { method: "POST", body: p }),
-    onSuccess: () => qc.invalidateQueries({ queryKey: [ "bibliotheque" ] }),
+    // L'élément quitte le coffre du projet : la Bibliothèque et le projet se relisent.
+    onSuccess: () => qc.invalidateQueries(),
   });
 }
 
@@ -161,4 +164,51 @@ export function useDeposerFichiersBibliotheque() {
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: [ "bibliotheque" ] }),
   });
+}
+
+// Tous les dossiers où ranger (ceux que la personne voit), à plat, dans l'ordre de l'arbre.
+export type DossierOuRanger = { id: number; title: string; path: string[]; root: boolean; restricted: boolean };
+
+export function useDossiersOuRanger(actif = true) {
+  return useQuery({
+    queryKey: [ "bibliotheque", "arbre" ],
+    enabled: actif,
+    queryFn: ({ signal }) => api<{ folders: DossierOuRanger[] }>("/my/library/folders", { signal }).then((r) => r.folders),
+  });
+}
+
+export type GroupeDuHub = { id: number; name: string; members_count: number; member: boolean };
+
+export function useGroupesBibliotheque(actif = true) {
+  return useQuery({
+    queryKey: [ "bibliotheque", "groupes" ],
+    enabled: actif,
+    queryFn: ({ signal }) => api<{ groups: GroupeDuHub[] }>("/my/library/groups", { signal }).then((r) => r.groups),
+  });
+}
+
+export function useAccesDossier() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (p: { id: number; group_ids: number[] }) =>
+      api<{ bibliotheque: DossierBibliotheque }>(`/my/bibliotheque/dossiers/${p.id}`, { method: "PATCH", body: { group_ids: p.group_ids } }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: [ "bibliotheque" ] }),
+  });
+}
+
+// Le libellé d'un dossier dans une liste de choix : « Bibliothèque › Gouvernance › PV ».
+export const cheminDuDossier = (d: DossierOuRanger) => [ ...d.path, d.title ].join(" › ");
+
+// Où ouvrir, dans la Bibliothèque, un élément qui vient d'y être rangé.
+export function lienDansLaBibliotheque(item: Pick<ItemBibliotheque, "id" | "type">): string {
+  switch (item.type) {
+    case "vault":
+      return `/bibliotheque/dossiers/${item.id}`;
+    case "document":
+      return `/bibliotheque/documents/${item.id}`;
+    case "upload":
+      return `/bibliotheque/fichiers/${item.id}`;
+    default:
+      return `/bibliotheque/liens/${item.id}`;
+  }
 }
