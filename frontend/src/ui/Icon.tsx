@@ -61,6 +61,9 @@ const PATHS = {
 
 export type IconName = keyof typeof PATHS;
 
+// Every icon name, for the design system page (pages/DesignSystem.tsx).
+export const ICON_NAMES = Object.keys(PATHS) as IconName[];
+
 export function Icon({ name, size = 18, label }: { name: IconName; size?: number; label?: string }) {
   return (
     <svg
