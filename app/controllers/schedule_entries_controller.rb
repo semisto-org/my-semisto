@@ -184,7 +184,7 @@ class ScheduleEntriesController < ApplicationController
   # déménagerait l'événement sans que personne l'ait demandé.
   def move_target_projects
     possibles = Project.accessible_to(Current.user, current_hub)
-                       .active.where(is_template: false).where.not(kind: "builder")
+                       .active.where(is_template: false)
                        .with_calendar.includes(:pole).order(:name).to_a
     ([ @recording.bucket ] | possibles).compact
   end

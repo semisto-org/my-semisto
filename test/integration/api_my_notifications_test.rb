@@ -55,18 +55,11 @@ class ApiMyNotificationsTest < ActionDispatch::IntegrationTest
     assert_equal [ @autre.display_name ], l["acteurs"]
   end
 
-  test "attendent un geste : point proposé, appel aux points, demande livrée" do
+  test "attendent un geste : point proposé, appel aux points" do
     notif(tache("Point"), "agenda_proposal")
     notif(tache("Réunion"), "meeting_topics")
-    livree = Recording.compose!(bucket: @projet, creator: @autre, title: "Le calendrier saute", recordable: BuilderRequest.new(kind: "bug", status: "delivered"))
-    encours = Recording.compose!(bucket: @projet, creator: @autre, title: "Export lent", recordable: BuilderRequest.new(kind: "bug", status: "planned"))
-    notif(livree, "builder_status")
-    notif(encours, "builder_status")
     corps = lire
-    assert_equal [ "Le calendrier saute", "Point", "Réunion" ].sort, titres(corps["a_toi"]).sort
-    assert_equal [ "Export lent" ], titres(corps["du_nouveau"])
-    assert_match(/réglé pour toi/, corps["a_toi"].find { _1["title"] == "Le calendrier saute" }["complement"])
-    assert_match(/\Aà « /, corps["du_nouveau"].first["complement"], "la phrase « a passé » se termine")
+    assert_equal [ "Point", "Réunion" ].sort, titres(corps["a_toi"]).sort
   end
 
   test "plusieurs personnes : le verbe s'accorde ; jamais soi-même" do
@@ -202,10 +195,8 @@ class ApiMyNotificationsTest < ActionDispatch::IntegrationTest
     assert_equal true, corps["precedentes"].first["lue"]
   end
 
-  test "historique : l'indice (appel aux points, note d'une demande) et le brief du rappel J-5 comme en v1" do
+  test "historique : l'indice (appel aux points) et le brief du rappel J-5 comme en v1" do
     notif(tache("Réunion"), "meeting_topics")
-    planifiee = Recording.compose!(bucket: @projet, creator: @autre, title: "Export lent", recordable: BuilderRequest.new(kind: "bug", status: "planned"))
-    notif(planifiee, "builder_status")
     type = @hub.meeting_types.create!(name: "Semisto Day")
     agenda = @projet.install_tool!(kind: "schedule", name: "Agenda", creator: @moi).root_recording
     reunion = Recording.compose!(bucket: @projet, creator: @moi, parent: agenda, title: "Semisto Day : automne",

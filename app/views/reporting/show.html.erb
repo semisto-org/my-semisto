@@ -1,6 +1,6 @@
 <%# 2026-10-28 — quand le Reporting est un onglet du projet, l'écran porte
     l'en-tête du projet et ses onglets, comme tout outil. %>
-<% onglet_reporting = @project.tab_tools(current_hub).find_by(kind: "reporting") unless @project.academy? || @project.builder? %>
+<% onglet_reporting = @project.tab_tools(current_hub).find_by(kind: "reporting") unless @project.academy? %>
 <% if onglet_reporting %>
   <%= render "projects/header", project: @project, current: onglet_reporting, read_only: lecture_seule?(@project) %>
 <% else %>

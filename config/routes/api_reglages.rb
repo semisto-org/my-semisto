@@ -1,11 +1,10 @@
 # Parité interface ↔ API — domaine « reglages ». Tiré dans `namespace :api / :v1`
 # par `draw(:api_reglages)` (config/routes.rb).
 #
-# Les Paramètres du hub, Mon compte, Planto (relecture de Nova), le vocabulaire
-# du Builder et la relance d'une transcription : chaque route appelle la MÊME
+# Les Paramètres du hub, Mon compte, Planto (relecture de Nova) et la relance
+# d'une transcription : chaque route appelle la MÊME
 # méthode de modèle que l'écran correspondant, derrière la même garde (admins du
-# hub pour `/hub_settings`, grant `planto` pour Planto, grant `builder` pour les
-# étiquettes du Builder).
+# hub pour `/hub_settings`, grant `planto` pour Planto).
 
 # ── Paramètres du hub — admins du hub, scope `projecto` ───────────────────────
 #
@@ -169,12 +168,6 @@ namespace :plant do
   post "suggestions/:id/reject",       to: "suggestions#reject", as: :reject_suggestion
   post "documentations",               to: "documentations#create"
   post "documentation_batches",        to: "documentation_batches#create"
-end
-
-# ── Builder — le vocabulaire du hub produit (grant `builder`) ────────────────
-namespace :builder do
-  patch  "tags/:id", to: "tags#rename", as: :tag
-  delete "tags/:id", to: "tags#destroy", as: nil
 end
 
 # ── Relancer la transcription d'un fichier (ISC-1299) ─────────────────────────

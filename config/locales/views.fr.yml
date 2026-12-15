@@ -1273,12 +1273,8 @@ fr:
     retirer_de_l_accueil: Retirer de l'accueil
     # Le composer d'événement, à l'ÉDITION : l'événement change de projet.
     cal_event_project: Projet
-    # « Feedback » — le lanceur de la modale de capture, à côté des
-    # notifications. ISC-1140 (#1182) : la modale est NATIVE depuis le 2026-09-12
-    # (le formulaire tiers est éteint, décision D9) ; le bouton, lui, n'a pas
-    # bougé — c'est le geste que 22 retours ont prouvé. Le titre et le
-    # sous-titre de la fenêtre vivent désormais dans `builder.capture.*`, avec
-    # le reste des mots de la lentille.
+    # « Feedback » — le lanceur, à côté des notifications : il ouvre un message
+    # direct (cf. `shared/_feedback_launcher`).
     # « Un retour » (2026-09-09, Michael) : personne ne lisait le mot comme le
     # geste. « Feedback » est le mot que l'équipe emploie déjà entre elle.
     feedback_launcher: Feedback

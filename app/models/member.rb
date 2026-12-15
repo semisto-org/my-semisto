@@ -223,7 +223,7 @@ class Member < ApplicationRecord
   # en dur). Remplace l'opt-in `portal_enabled` (P.0), qui n'est plus consulté
   # nulle part — colonne conservée pour l'historique. Aucune coupure pour
   # cotisation échue (décision n°2) : l'adhésion suffit, en ordre ou pas.
-  def asbl_member? = member_enrollments.associatives.exists?
+  def asbl_member? = member_enrollments.exists?
 
   # 2026-10-28 — L'INVITATION À REJOINDRE L'ANNUAIRE. L'annuaire est un opt-in
   # (ISC-213) : un membre de l'ASBL qui n'y figure pas est invité à s'y ajouter,

@@ -609,123 +609,6 @@ class OpenapiGenerator
       # T5 (ISC-813/814/822) — le relevé d'actions d'un ScheduleEntry, via SON
       # recording. OUVERT à quiconque voit l'événement (D2) ; la promotion est
       # bornée AU MODÈLE aux projets accessibles au porteur du jeton.
-      # ── ISC-1154 (#1183) — LE TERRANOVA BUILDER ──────────────────────────
-      #
-      # La demande elle-même se lit et s'écrit par `/recordings` (c'est un
-      # recordable) : ce qui vit ici, ce sont les GESTES propres au Builder.
-      "/builder/requests" => {
-        "get" => {
-          "summary" => "List Terranova Builder requests through the SAME lens as the screen. " \
-                       "Merged and declined requests are excluded unless `status` names them. " \
-                       "Scope `projecto` (reading is open to every member).",
-          "parameters" => [
-            { "name" => "sort", "in" => "query", "schema" => { "type" => "string", "enum" => BuilderRequestQuery::SORTS },
-              "description" => "top (default: votes then recency), recent, trending (votes over the last 7 days)." },
-            { "name" => "kind", "in" => "query", "schema" => { "type" => "string", "enum" => BuilderRequest::KINDS } },
-            { "name" => "status", "in" => "query", "schema" => { "type" => "string", "enum" => BuilderRequest::STATUSES } },
-            { "name" => "tag", "in" => "query", "schema" => { "type" => "string" }, "description" => "Tag NAME, case-insensitive." },
-            { "name" => "screen", "in" => "query", "schema" => { "type" => "string" }, "description" => "French screen label captured at submission." },
-            { "name" => "mine", "in" => "query", "schema" => { "type" => "string" }, "description" => "1 — only requests authored by the bearer." },
-            { "name" => "following", "in" => "query", "schema" => { "type" => "string" }, "description" => "1 — only requests the bearer is subscribed to." },
-            { "name" => "unanswered", "in" => "query", "schema" => { "type" => "string" },
-              "description" => "1 — no comment yet from a `builder` grant holder or Nova. IGNORED without the builder scope." },
-            { "name" => "without_issue", "in" => "query", "schema" => { "type" => "string" },
-              "description" => "1 — no GitHub issue drafted yet. Combine with status=planned to get the fabrication backlog. " \
-                               "IGNORED without the builder scope." },
-            { "name" => "page", "in" => "query", "schema" => { "type" => "integer" }, "description" => "Pages of 50." }
-          ]
-        }
-      },
-      "/builder/requests/{id}/vote" => {
-        "post" => { "summary" => "Say « Moi aussi » — one vote per person, idempotent. The vote SUBSCRIBES the bearer to the request " \
-                                 "(that is how B4 will keep them posted). Scope `projecto`; 422 own_request for the author. " \
-                                 "Returns { recording_id, voted, voters_count }." },
-        "delete" => { "summary" => "Take the vote back. The SUBSCRIPTION stays (the person may have commented) — it is dropped from the perma toolbar." }
-      },
-      "/builder/requests/{id}/tags" => {
-        "put" => { "summary" => "Replace the WHOLE tag set of a request (body: tags[] of names). Tags are the product hub's Tag rows, " \
-                                "created on the fly, case-insensitive. Scope `builder` (403 insufficient_scope otherwise). " \
-                                "Logs builder.tagged / builder.untagged." }
-      },
-      "/builder/requests/{id}/merge" => {
-        "post" => { "summary" => "Merge this request INTO another (body: into = the master recording id). Votes and subscriptions join the master " \
-                                 "(union — someone who voted both counts once), both counters are recomputed, a comment lands on each side, " \
-                                 "both are logged builder.merged, and the duplicate's subscribers get a builder_merge notification. " \
-                                 "IRREVERSIBLE in V1. Scope `builder`; 422 cannot_merge with a reason " \
-                                 "(no_master / self_merge / master_closed / already_merged)." }
-      },
-      "/builder/tags" => {
-        "get" => { "summary" => "The product hub's Builder vocabulary: tag names with how many requests carry each. Scope `projecto`." }
-      },
-      # ── ISC-1163 (#1184) — LE SUIVI ──────────────────────────────────────
-      #
-      # Même porte de modèle que l'écran (`BuilderRequest#transition!`), donc
-      # mêmes refus : le graphe, le grant, la raison de vingt caractères.
-      "/builder/requests/{id}/status" => {
-        "patch" => {
-          "summary" => "Move a request along the status graph (body: status, note?, reason?). Scope `builder`. " \
-                       "Graph: new→considering|planned|declined · considering→planned|declined|new · " \
-                       "planned→in_progress|considering|declined · in_progress→delivered|planned · " \
-                       "delivered→considering · declined→considering. `merged` is terminal (set by /merge only). " \
-                       "`declined` REQUIRES a reason of at least #{BuilderRequest::DECLINED_REASON_MIN} characters. " \
-                       "A `note` is posted as a signed comment in the thread and travels in the notification. " \
-                       "Every transition notifies the author, the voters and the subscribers (kind builder_status). " \
-                       "422 transition_not_allowed (with from/to), 422 reason_required, 403 insufficient_scope.",
-          "parameters" => [
-            { "name" => "status", "in" => "query", "required" => true,
-              "schema" => { "type" => "string", "enum" => BuilderRequest::STATUSES } },
-            { "name" => "note", "in" => "query", "schema" => { "type" => "string" } },
-            { "name" => "reason", "in" => "query", "schema" => { "type" => "string" } }
-          ]
-        }
-      },
-      "/builder/requests/{id}/resolution" => {
-        "post" => {
-          "summary" => "The AUTHOR answers « is this solved for you? » on a delivered request (body: resolved true|false, comment?). " \
-                       "Scope `projecto` — this is the requester's gesture, not a builder's. " \
-                       "`false` posts the comment in the thread and REOPENS the request to `considering` " \
-                       "(event builder.reopened), and notifies the builders. 403 not_the_author; " \
-                       "422 transition_not_allowed when the request is no longer delivered.",
-          "parameters" => [
-            { "name" => "resolved", "in" => "query", "required" => true, "schema" => { "type" => "boolean" } },
-            { "name" => "comment", "in" => "query", "schema" => { "type" => "string" } }
-          ]
-        }
-      },
-      # ── ISC-1180 (#1186) — LA BOUCLE GITHUB ──────────────────────────────
-      #
-      # Deux GESTES, pas deux ressources : on n'y lit rien, on y déclenche. Le
-      # travail réel part en job — GitHub et Claude prennent des minutes, et une
-      # requête d'API ne les attend pas.
-      "/builder/requests/{id}/issue" => {
-        "post" => {
-          "summary" => "Ask Nova to DRAFT the nightly issue for this request (Claude Fable reads the repo, " \
-                       "then the issue is opened with `source:builder` plus `agent:ready` — or `agent:needs-info` " \
-                       "when the local completeness gate fails: the six mandatory French sections plus at least " \
-                       "one `- [ ]` box). Queued, not synchronous. Scope `builder`. " \
-                       "409 issue_exists (with the issue number), 422 not_planned (with the current status). " \
-                       "NEVER allocates an ISC number — the title is suffixed « (Builder #id) »."
-        }
-      },
-      "/builder/requests/{id}/resume" => {
-        "post" => {
-          "summary" => "Resume a blocked fabrication: drops `agent:needs-info` / `agent:blocked` and puts " \
-                       "`agent:ready` back on the issue, with a comment naming who resumed it. " \
-                       "This is the ONLY path from needs-info to ready — an author's reply never does it " \
-                       "automatically. Scope `builder`; 422 no_issue when nothing was ever drafted."
-        }
-      },
-      "/builder/news" => {
-        "get" => {
-          "summary" => "Delivered requests, most recent first — the « Nouveautés » feed. Scope `projecto`. " \
-                       "`delivery_note` is the HTML of the comment posted by the transition to delivered " \
-                       "(images included; B6 attaches the PR screenshots there). Pages of 50.",
-          "parameters" => [
-            { "name" => "since", "in" => "query", "schema" => { "type" => "string", "format" => "date-time" },
-              "description" => "ISO8601 — only requests delivered AFTER this instant. An unparseable value is ignored." }
-          ]
-        }
-      },
       "/recordings/{recording_id}/meeting_actions" => {
         "get" => { "summary" => "Meeting actions of a ScheduleEntry recording (ordered by position)" },
         "post" => { "summary" => "Add a meeting action (body, owner_id?, assignee_ids[]?, project_id?). Open to anyone who can see the event (D2). Authored by the token bearer. " \
@@ -1562,7 +1445,7 @@ class OpenapiGenerator
       } },
       "/my/projects/{project_id}/home" => { "get" => {
         "summary" => "The home page of a project, resolved in the project's own hub (one of mine; 404 otherwise, and for " \
-                     "anything not openable there: closed Academy session, trash, template, the Builder project). Requires projecto, " \
+                     "anything not openable there: closed Academy session, trash, template). Requires projecto, " \
                      "checked before the lookup. projet {id, name, hub_id, kind, pole, description (plain text), archived, read_only, " \
                      "access, demande_acces (v1's access-request mailto when read only, else null), gerer (Project#manageable_by?: " \
                      "the settings screen is open), etoile (my pin), membre, moi (my user id), peut_quitter (member and not the last human), " \
@@ -1585,14 +1468,14 @@ class OpenapiGenerator
                      "last_project_admin or carried_by_groups); mes_notifications (my ProjectMembership#notify, null when not a member); " \
                      "peut_ajouter (I write the project); admin_du_hub (invite by e-mail, " \
                      "change roles, remove others); candidats [{id, name}] (hub people not in the project, when peut_ajouter); " \
-                     "admins_du_hub [{id, name}] (whom to ask, when I am not one); sourdine per member (my « Shhh » on that person, never on me); groupes_du_hub [{id, name, handle, lie, membres, derives_ici, apercu}] (the hub's groups, linked or not to the project); peut_gerer_groupes (hub admin: create, link, unlink); peut_changer_acces (hub admin, never the HQ nor the Builder). Gestures: POST /projects/{id}/people, " \
+                     "admins_du_hub [{id, name}] (whom to ask, when I am not one); sourdine per member (my « Shhh » on that person, never on me); groupes_du_hub [{id, name, handle, lie, membres, derives_ici, apercu}] (the hub's groups, linked or not to the project); peut_gerer_groupes (hub admin: create, link, unlink); peut_changer_acces (hub admin, never the HQ). Gestures: POST /projects/{id}/people, " \
                      "POST /projects/{id}/invitations, DELETE /projects/{id}/people/{user_id}, PATCH /my/hub/reglages/projets/{id}/members/{user_id}/role, PATCH /projects/{id}/notifications, POST /hub_settings/groups (create a group), DELETE /hub_settings/groups/{id}/members/{user_id} (take a person out of a group), POST /projects/{id}/groups and DELETE /projects/{id}/groups/{group_id} (link, unlink), POST /mutes and DELETE /mutes/{user_id} (« Shhh »), POST /my/messaging/pings (write to a person).",
         "parameters" => [ { "name" => "project_id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
       } },
       "/my/projects/{project_id}/people/access" => { "patch" => {
         "summary" => "Switch a project between invite_only and all_access from the « Personnes » screen (v1 projects/people#show access sentence). " \
-                     "Screen only (session cookie, 403 screen_only for a token), hub admins only (403 forbidden), never the HQ nor the Builder " \
-                     "(422 hq_access_fixed, builder_access_fixed), 422 invalid_access for another value. Body {access}. Returns the same project_people as the GET.",
+                     "Screen only (session cookie, 403 screen_only for a token), hub admins only (403 forbidden), never the HQ " \
+                     "(422 hq_access_fixed), 422 invalid_access for another value. Body {access}. Returns the same project_people as the GET.",
         "parameters" => [ { "name" => "project_id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
       } },
       "/my/projects/{project_id}/trash" => { "get" => {
@@ -1642,7 +1525,7 @@ class OpenapiGenerator
         "summary" => "The activity feed of a project, as the v1 project Activity tab reads it (same engine: Event.visible_to bounded " \
                      "to the project, slices of #{::ActivityController::PAGE_LIMIT} events, days with silence, folds and timesheet summary). " \
                      "Resolved in the project's own hub (one of mine); 404 when not accessible there (invite_only without being a member, " \
-                     "trash, template, the Builder project). Requires projecto, checked before the lookup. Read only. " \
+                     "trash, template). Requires projecto, checked before the lookup. Read only. " \
                      "projet {id, name, hub_id, kind, pole, archived}, onglets {messages, taches, documents}, " \
                      "jours [{date, suite (continuation of the previous slice's last day), silence, actifs, personnes, pointage, " \
                      "lignes [{genre (geste|repli|objet), id, texte|titre, type, resume, acteur|acteurs, recording_id, lien {app|v1}}]}] " \
@@ -1655,7 +1538,7 @@ class OpenapiGenerator
         ]
       } },
       "/my/projects/{project_id}/essentiel" => { "get" => {
-        "summary" => "The essentials of a period for one project (« L'essentiel », default content of the v1 project Activity tab). Resolved in the project's own hub (one of mine); 404 when not accessible there (invite_only without being a member, trash, template, the Builder project). Requires projecto, checked before the lookup. Read only. "\
+        "summary" => "The essentials of a period for one project (« L'essentiel », default content of the v1 project Activity tab). Resolved in the project's own hub (one of mine); 404 when not accessible there (invite_only without being a member, trash, template). Requires projecto, checked before the lookup. Read only. "\
                      "project_essentiel: projet {id, name, hub_id, kind, pole, archived}, onglets {messages, taches, documents} and essentiel shape: periode (7|14|30), periodes, du, au (dates), vide, compteurs {messages, evenements, taches, heures, heures_label, personnes_heures}, taches_par_projet_max, messages [{recording_id, titre, auteur, date, extrait, commentaires, projet {id, name, pole}, lien {app|v1}}], evenements [{recording_id, titre, date, toute_la_journee, debut, fin, lieu, projet, personnes, presents (true: who attended, false: who was invited), lien}], taches [{projet, taches [{recording_id, titre, terminee_le, par, lien}]}], heures [{personne, heures, heures_label, projets [{id, name, heures, heures_label}]}].",
         "parameters" => [
           { "name" => "project_id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } },
@@ -2511,11 +2394,11 @@ class OpenapiGenerator
         "parameters" => [ { "name" => "project_id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
       } },
       "/my/notifications" => { "get" => { "summary" => "« Pour toi », all hubs merged: a_toi (mentions, comments, messages, assignments, check-ins, unread) and du_nouveau (other unread of the last 7 days), one line per thread, messaging, boosts, reminders and event created/updated left out." } },
-      "/my/notifications/history" => { "get" => { "summary" => "The notification history of the current hub (v1 notifications#index): notifications_history {hub {id, name}, nouveautes (unread), precedentes (read), 100 each, newest first; one line per notification {id, ids, kind, phrase, complement, acteurs, acteurs_total, title, recording_id, project, hub_id, created_at, lue, groupe (project key), arretable, indice (small text under the line: transcript cause or gesture, meeting topics invite, builder note; null otherwise), brief ({phrase, url} of the J-5 meeting reminder, url = the event agenda anchor; null otherwise)}}. Mine only, this hub only (plus hub-less builder ones), messaging left out. Gestures: POST /notifications/{id}/read (read=0 to mark unread), POST /notifications/read_all (group=<key> for one project), DELETE /recordings/{id}/subscription (stop)." } },
+      "/my/notifications/history" => { "get" => { "summary" => "The notification history of the current hub (v1 notifications#index): notifications_history {hub {id, name}, nouveautes (unread), precedentes (read), 100 each, newest first; one line per notification {id, ids, kind, phrase, complement, acteurs, acteurs_total, title, recording_id, project, hub_id, created_at, lue, groupe (project key), arretable, indice (small text under the line: transcript cause or gesture, meeting topics invite; null otherwise), brief ({phrase, url} of the J-5 meeting reminder, url = the event agenda anchor; null otherwise)}}. Mine only, this hub only (plus hub-less ones), messaging left out. Gestures: POST /notifications/{id}/read (read=0 to mark unread), POST /notifications/read_all (group=<key> for one project), DELETE /recordings/{id}/subscription (stop)." } },
       "/my/search" => {
         "get" => {
-          "summary" => "Search, all hubs merged (or one, hub_id): same index and same access rule as the v1 screen, hub by hub (visible_to, active, " \
-                       "no builder_notes). Facets outil (messages|todos|cards|files|events|checkins|chats|comments), tri (best_match|most_recent), " \
+          "summary" => "Search, all hubs merged (or one, hub_id): same index and same access rule as the v1 screen, hub by hub (visible_to, active). " \
+                       "Facets outil (messages|todos|cards|files|events|checkins|chats|comments), tri (best_match|most_recent), " \
                        "periode (last_12_months|all_time), personne (an author among the people of the searched hubs; unknown: ignored, personne_ignoree), " \
                        "sans_chats (hide chats and direct messages), archives (include archived items), projets (project ids, comma separated or repeated, " \
                        "20 at most; portee=current with projet=<id> is the v1 current-project scope and replaces projets). " \
@@ -2922,7 +2805,7 @@ class OpenapiGenerator
       "/my/hub/reglages/projets" => { "get" => {
         "summary" => "Hub settings, Projects of the hub (v1 /hub_settings/projects): hub_reglages_projets {hub, navigation, ouverts and invitation " \
                      "[{id, nom, page, reglages_url (the React project settings page), pole or null, acces (all_access|invite_only), membres [{id, nom, role (admin|member)}] (humans only), nova_watch, " \
-                     "suivi_temps, mis_en_avant (null for the HQ), archivable (false for the HQ and the Builder)}], archives [{id, nom, page, pole}]}. " \
+                     "suivi_temps, mis_en_avant (null for the HQ), archivable (false for the HQ)}], archives [{id, nom, page, pole}]}. " \
                      "Never templates. Write with /hub_settings/projects/{id} (archive, unarchive). Hub ADMINS only (403 forbidden)."
       } },
       "/my/hub/reglages/modeles" => { "get" => {
@@ -4213,7 +4096,7 @@ class OpenapiGenerator
         "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
       } },
       "/my/meetings/{id}/move_targets" => { "get" => {
-        "summary" => "The projects an event can move to (v1 « Déplacer vers… »): projects {id, name} where the bearer writes, in the hub, active, not a template, not Terranova Builder, Calendrier on, never the current project. " \
+        "summary" => "The projects an event can move to (v1 « Déplacer vers… »): projects {id, name} where the bearer writes, in the hub, active, not a template, Calendrier on, never the current project. " \
                      "403 read_only_project unless the bearer writes in the event's project; 422 not_movable.",
         "parameters" => [ { "name" => "id", "in" => "path", "required" => true, "schema" => { "type" => "integer" } } ]
       } },
@@ -4307,7 +4190,7 @@ class OpenapiGenerator
       "/my/participant_lists/{id}" => { "get" => {
         "summary" => "The list of a Participants tool put on a project that is NOT an Academy session (the old tool, no longer installable), as the v1 /participant_lists/{id} screen reads it " \
                      "({id} = the ParticipantList recording). Same guard as that screen: projecto and a list the bearer can open (project membership, or a project open to the hub, read only), no academio lens; " \
-                     "404 otherwise, for an Academy session (its own screen, GET /my/academy/sessions/{id}), a template, the Builder project, or a tool the hub switched off or hides. " \
+                     "404 otherwise, for an Academy session (its own screen, GET /my/academy/sessions/{id}), a template, or a tool the hub switched off or hides. " \
                      "Same shape as GET /my/academy/sessions/{id}, plus outil {projet {id, nom}, titre}; what belongs to a session is neutral (parcours empty, onglets [], reglages null, " \
                      "prix.modifier null, inscription_publique and emails_auto empty) and each line's fiche is /app/projets/{projet}/participants/{id}/inscriptions/{registration}. " \
                      "The gestures go through the registration endpoints: POST /participant_lists/{id}/participants, PATCH /participants/{id}, POST /payments, POST /participants/{id}/remind_deposit, " \
@@ -5416,8 +5299,7 @@ class OpenapiGenerator
         "delete" => { "summary" => "Remove a member enrollment (admin)" }
       },
       "/hubs" => {
-        "get" => { "summary" => "List hubs with aggregate stats (superadmin, network scope), plus github {configured, repo}: whether the " \
-                                "Builder's GitHub token is set and which repo it points to, never the token itself." },
+        "get" => { "summary" => "List hubs with aggregate stats (superadmin, network scope)." },
         "post" => { "summary" => "Provision a new hub: HQ project, default poles, initial admin invited by e-mail (superadmin). 422 invalid " \
                                  "{messages, fields} naming the form fields at fault (admin_email when blank or refused)." }
       },

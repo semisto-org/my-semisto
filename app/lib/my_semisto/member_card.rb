@@ -22,7 +22,7 @@ module MySemisto
     attr_reader :member
 
     def enrollments
-      @enrollments ||= member.member_enrollments.associatives.includes(:hub, :membership_fees).to_a
+      @enrollments ||= member.member_enrollments.includes(:hub, :membership_fees).to_a
     end
 
     def effectif? = enrollments.any? { _1.membership_type == "effectif" }

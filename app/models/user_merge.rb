@@ -80,12 +80,6 @@ class UserMerge
     "agenda_proposals.author_id"             => {},
     "bookmarks.user_id"                     => { dedupe: %w[bookmarkable_type bookmarkable_id] },
     "boosts.booster_id"                     => {},
-    # ISC-1147 (#1183) — LA VOIX « Moi aussi ». Elle se réécrit vers le survivant
-    # avec `dedupe:` sur la demande : l'unicité `(builder_request_id, user_id)`
-    # l'exige, et deux comptes en double qui avaient tous les deux voté la même
-    # demande ne doivent compter que pour une voix — c'est toute la promesse du
-    # vote unique par personne.
-    "builder_votes.user_id"                 => { dedupe: %w[builder_request_id] },
     "campfire_lines.creator_id"             => {},
     # #1262 — le seuil « j'ai lu ce salon jusqu'ici ». Même contrainte que les
     # visites : l'index unique (user_id, campfire_id) interdit de réécrire la clé
@@ -241,11 +235,14 @@ class UserMerge
   # est partie vers l'adresse de l'absorbé, elle n'ouvrira pas le survivant.
   # Un code OAuth du MCP (`oauth_authorization_codes`) non plus : il vit dix
   # minutes, et c'est le consentement de l'absorbé qu'il porte.
+  # Les soutiens du Terranova Builder (`builder_votes`) non plus : le Builder est
+  # retiré (2026-12-15) et sa table attend la purge puis sa suppression.
   DISCARDS = %w[
     sessions.user_id
     api_tokens.user_id
     login_codes.user_id
     oauth_authorization_codes.user_id
+    builder_votes.user_id
   ].freeze
 
   # Réécritures qu'un UPDATE aveugle ferait mal — chacune a sa mécanique.
@@ -378,7 +375,6 @@ class UserMerge
 
     User.transaction do
       MOVES.each { |fk, spec| move!(fk, spec) }
-      recaler_les_voix_du_builder!
       merge_memberships!
       merge_drafts!
       merge_mutes!
@@ -438,27 +434,6 @@ class UserMerge
   end
 
   def execute(sql) = ActiveRecord::Base.connection.execute(sql)
-
-  # ISC-1147 (#1183) — LE COMPTEUR APRÈS LE DÉDOUBLONNAGE DES VOIX.
-  #
-  # `move!` écrit en SQL brut : aucun callback, donc aucun counter cache. Pour
-  # toutes les autres tables ça ne se voit pas — aucune ne porte de compteur.
-  # `builder_votes`, si : quand les deux comptes avaient voté la MÊME demande, la
-  # ligne de l'absorbé est supprimée et `votes_count` reste à 2 pour une seule
-  # voix. Le tableau afficherait alors un soutien qui n'existe pas, et rien ne le
-  # dirait jamais.
-  #
-  # Recalculé en UNE requête, bornée aux demandes que le survivant soutient —
-  # c'est exactement l'ensemble des compteurs qui ont pu bouger.
-  def recaler_les_voix_du_builder!
-    execute(<<~SQL)
-      UPDATE builder_requests
-         SET votes_count = (SELECT COUNT(*) FROM builder_votes
-                             WHERE builder_votes.builder_request_id = builder_requests.id)
-       WHERE id IN (SELECT builder_request_id FROM builder_votes
-                     WHERE user_id = #{Integer(survivor.id)})
-    SQL
-  end
 
   # Une seule Membership par hub. La fusion ne dégrade jamais les droits : si
   # l'absorbé était admin d'un hub où le survivant est simple membre, le

@@ -41,29 +41,6 @@ class MySemistoMembershipTest < ActionDispatch::IntegrationTest
     assert_redirected_to "/my/login"
   end
 
-  # ── Hub produit : pas une association ───────────────────────────────────────
-  test "le hub produit Terranova n'ouvre aucune adhésion et n'a pas de carte" do
-    produit = Hub.product!
-    user = User.create!(email_address: @member.email, password: "secret-123456", first_name: "Alix", last_name: "Adhérente")
-    produit.memberships.create!(user: user, role: "admin")
-    refute user.reload.member.member_enrollments.exists?(hub: produit),
-      "un accès au hub produit ne doit pas ouvrir d'adhésion"
-
-    # Une adhésion posée avant la correction reste invisible.
-    MemberEnrollment.create!(member: @member, hub: produit, status: "active", membership_type: "adherent")
-    sign_in_portal
-    get "/my/membership"
-    assert_response :success
-    assert_select "[data-testid=membership-card]", count: 1
-    assert_no_match produit.name, response.body.scan(/data-testid="membership-card".*?<\/section>/m).join
-  end
-
-  test "une adhésion au seul hub produit n'ouvre pas l'espace membre" do
-    seul = Member.create!(email: "produit@example.com", name: "Pro Duit", locale: "fr")
-    MemberEnrollment.create!(member: seul, hub: Hub.product!, status: "active", membership_type: "adherent")
-    refute seul.asbl_member?
-  end
-
   # ── Profil : carte adhésion ─────────────────────────────────────────────────
   test "la carte adhésion montre le statut, la cotisation offerte via une activité, et le bouton effectif" do
     activity_fee_participant = begin

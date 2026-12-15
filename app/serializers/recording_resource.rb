@@ -144,56 +144,6 @@ class RecordingResource
     { kind: note.kind, votes_count: note.votes_count, voter_ids: note.voter_ids }
   end
 
-  # ISC-1137 (#1181) — une demande du Terranova Builder : ce qu'elle ajoute au
-  # recording, en un seul appel. Le contexte de capture y figure parce que c'est
-  # précisément ce qu'un agent lit pour comprendre d'où part la demande.
-  #
-  # `builder_notes` est la SEULE zone réservée du Builder (spec : « jamais un fil
-  # parallèle ») : elle ne sort que pour un porteur de jeton qui a le grant
-  # `builder`. La garde est ici, dans ce qui SÉRIALISE, et non dans le
-  # contrôleur — sinon la prochaine route qui rend un recording l'oublierait.
-  attribute :builder_request, if: proc { |recording| recording.recordable_type == "BuilderRequest" } do |recording|
-    demande = recording.recordable
-    champs = {
-      kind: demande.kind, status: demande.status,
-      page_url: demande.page_url, route: demande.route, screen: demande.screen,
-      interface: demande.interface, origin_hub_id: demande.origin_hub_id,
-      votes_count: demande.votes_count, status_changed_at: demande.status_changed_at,
-      declined_reason: demande.declined_reason, merged_into_id: demande.merged_into_id,
-      author_resolution: demande.author_resolution, delivered_at: demande.delivered_at,
-      github_issue_number: demande.github_issue_number, github_issue_url: demande.github_issue_url
-    }
-    # ISC-1163 (#1184) — L'HISTOIRE DU STATUT, telle que la frise la lit.
-    #
-    # Dérivée de l'ACTIVITÉ de la spine (`Event`), jamais d'une table de statuts
-    # (D6) : un client qui la rend n'a rien à réconcilier, et l'historique ne
-    # peut pas diverger de ce que l'écran affiche puisque c'est la même source.
-    champs[:status_history] = demande.status_history.map do |event|
-      details = event.details.is_a?(Hash) ? event.details : {}
-      { from: details["from"], to: details["to"], at: event.created_at,
-        by_id: event.actor_id, note: details["note"] }
-    end
-    champs[:delivered_revision] = demande.delivered_revision
-    champs[:resolved_at] = demande.resolved_at
-    # ISC-1180 (#1186) — L'ÉTAT DE LA FABRICATION. `github_issue_number` et
-    # `github_issue_url` sortaient déjà depuis B1 ; ce qui manquait, c'est de
-    # quoi SUIVRE : quelle PR, et quand on a regardé pour la dernière fois.
-    # Aucun jeton, aucune URL authentifiée — le dépôt est privé, et ces champs
-    # ne servent qu'à savoir où en est le travail.
-    champs[:github_pr_number] = demande.github_pr_number
-    champs[:github_synced_at] = demande.github_synced_at
-    # ISC-1154 (#1183) — ce qu'un client a besoin de savoir pour rendre un bouton
-    # et une ligne SANS second appel : les étiquettes, si le porteur a voté, et
-    # combien sont derrière. `voters_count` double `votes_count` à dessein — le
-    # premier est le nom du CONCEPT côté Builder, le second celui de la colonne,
-    # et renommer la colonne aurait cassé les clients de B1.
-    champs[:tags] = demande.tags.map(&:name).sort
-    champs[:voted] = demande.voted_by?(Current.user)
-    champs[:voters_count] = demande.votes_count
-    champs[:builder_notes] = demande.builder_notes&.body&.to_html if Current.user&.builder?
-    champs
-  end
-
   # ISC-931 (#1051) — le rattachement d'une photo : ce qu'il montre, et de quel
   # côté. L'identifiant Immich sort tel quel (c'est la clé de la photo dans
   # l'album, la seule que Terranova connaisse), et le SUJET sort nommé —

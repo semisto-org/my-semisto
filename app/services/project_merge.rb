@@ -66,7 +66,6 @@ class ProjectMerge
     raise Error, "same_project" if source.id == target.id
     raise Error, "other_hub" if source.hub_id != target.hub_id
     raise Project::HqProtege if source.hq?
-    raise Project::BuilderProtege if source.builder?
     raise Error, "target_not_active" unless target.status == "active"
   end
 

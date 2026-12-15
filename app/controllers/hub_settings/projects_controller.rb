@@ -29,13 +29,13 @@ module HubSettings
     end
 
     # Archiver depuis la liste : même transition que le ··· du projet
-    # (`Project#archive!`, qui refuse le QG et le Builder), confirmée par la vue.
+    # (`Project#archive!`, qui refuse le QG), confirmée par la vue.
     def archive
       project = current_hub.projects.active.where(is_template: false).find(params[:id])
       project.archive!
       redirect_to hub_settings_projects_path(anchor: "projets-archives"),
                   notice: t("flash.projects.archived_named", name: project.name)
-    rescue Project::HqProtege, Project::BuilderProtege => e
+    rescue Project::HqProtege => e
       redirect_to hub_settings_projects_path, alert: e.message
     end
 

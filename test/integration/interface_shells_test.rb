@@ -132,15 +132,15 @@ class InterfaceShellsTest < ActionDispatch::IntegrationTest
   # --- La feuille de Lexxy sur le shell des lentilles (#1240) ----------------
 
   # Une lentille rend le MÊME `shared/rich_editor` que le layout `application`
-  # (notes internes du Builder, fil de commentaires de n'importe quel recording).
+  # (fil de commentaires de n'importe quel recording).
   # La MÉCANIQUE de l'éditeur — barre en flex, boutons dimensionnés, texte
   # d'invite (`content: attr(placeholder)`) — vit dans la feuille du gem et
   # n'est injectée par aucun JS : le layout DOIT la lier. Garde à deux sous, en
-  # face du banc navigateur (`builder_editor_frame_test`) qui, lui, mesure le
+  # face du banc navigateur qui, lui, mesure le
   # rendu : celle-ci dit tout de suite lequel des deux layouts a perdu sa ligne.
   test "the lens layout links Lexxy's stylesheet, like the application layout" do
     sign_in_wallonie
-    get builder_root_path
+    get planto_root_path
     follow_redirect! while response.redirect?
     assert_response :success
     assert_select "link[rel=stylesheet][href*=?]", "lexxy", 1,

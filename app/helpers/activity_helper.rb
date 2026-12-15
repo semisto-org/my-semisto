@@ -20,19 +20,12 @@ module ActivityHelper
   # #806 — `project_renamed` les rejoint : sa phrase nomme déjà le type
   # (« a renommé le projet ») et enchaîne sur le nom courant. Passer par le
   # libellé de type générique donnerait « a renommé le projet le projet ».
-  #
-  # ISC-1156 (#1184) — les deux actions de statut du Builder les rejoignent :
-  # « a passé la demande à Planifié : » nomme déjà le type et enchaîne sur le
-  # titre. Sans ça, la ligne aurait dit « a passé la demande à Planifié : la
-  # demande « X » ».
   SELF_CONTAINED_ACTIONS = %w[
     my_semisto.impersonated
     my_semisto.portal_enabled
     my_semisto.portal_disabled
     project_renamed
     project_merged
-    builder.status_changed
-    builder.reopened
   ].freeze
 
   # ISC-941 — actions dont la phrase se suffit ENTIÈREMENT : ni type, ni titre.
@@ -205,28 +198,8 @@ module ActivityHelper
   end
 
   # Verbe conjugué FR de l'action. Fallback lisible pour une action non mappée.
-  #
-  # ISC-1156 (#1184) — certaines phrases ont besoin d'un morceau des `details` de
-  # l'événement : « a passé la demande à **Planifié** ». L'interpolation est
-  # passée à `t` plutôt que concaténée après coup, parce que la place du mot dans
-  # la phrase est une affaire de LANGUE — en anglais elle ne serait pas au même
-  # endroit, et une concaténation l'aurait figée en français pour toujours.
   def activity_action_label(event)
-    t("activity.actions.#{event.action}", default: event.action.to_s.humanize(capitalize: false),
-                                          **activity_action_interpolations(event))
-  end
-
-  # Ce que les `details` d'un événement offrent à sa phrase. Vide pour la quasi
-  # totalité des actions — les clés inutilisées sont ignorées par I18n, donc
-  # rien à déclarer action par action.
-  def activity_action_interpolations(event)
-    details = event.details
-    return {} unless details.is_a?(Hash)
-
-    cible = details["to"].presence
-    return {} if cible.blank?
-
-    { status: t("builder.statuses.#{cible}", default: cible) }
+    t("activity.actions.#{event.action}", default: event.action.to_s.humanize(capitalize: false))
   end
 
   # Type humanisé FR précédé de son article : « le document », « la to-do »,

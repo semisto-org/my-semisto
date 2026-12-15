@@ -35,9 +35,6 @@ module SearchHelper
     "SessionFeedback" => "comment",
     "TrainingDocument" => "document",
     "TrainingPack" => "folder",
-    # ISC-1136 — une demande du Terranova Builder. La boussole : elle dit où le
-    # produit devrait aller, ce qui est exactement sa fonction.
-    "BuilderRequest" => "compass",
     # ISC-931 — le rattachement d'une photo. La PHOTO et non le plan : ce qui
     # distingue cette ligne d'un marqueur, dans une liste qui mélange les types,
     # c'est qu'elle parle d'une image.

@@ -68,13 +68,8 @@ class NotificationsPersonnelles
                 .where.not(kind: ECARTEES)
   end
 
-  # Une demande livrée demande « dis-nous si c'est réglé » (ISC-1161) : elle
-  # attend un geste, comme une mention.
-  def a_toi_scope
-    livrees = Recording.where(recordable_type: "BuilderRequest", recordable_id: BuilderRequest.where(status: "delivered").select(:id))
-    mes_non_lues.where(kind: ACTIONNABLES)
-                .or(mes_non_lues.where(kind: "builder_status", recording_id: livrees.select(:id)))
-  end
+  # Ce qui attend un geste.
+  def a_toi_scope = mes_non_lues.where(kind: ACTIONNABLES)
 
   # Tout ce qui n'attend pas de geste, sans limite d'âge.
   def pour_info_scope = mes_non_lues.where.not(id: a_toi_scope.select(:id))
@@ -89,7 +84,7 @@ class NotificationsPersonnelles
     hub_ids = portee.distinct.pluck(:hub_id)
     n = portee.update_all(read_at: Time.current)
     # `update_all` ne rappelle aucun callback : le badge v1 se diffuse ici. Une
-    # notification sans hub (projet builder) compte dans le badge de CHAQUE hub.
+    # notification sans hub compte dans le badge de CHAQUE hub.
     concernes = hub_ids.include?(nil) ? hubs : hubs.select { hub_ids.include?(_1.id) }
     concernes.each { Notification.broadcast_count_to(user, _1) }
     n
@@ -157,17 +152,7 @@ class NotificationsPersonnelles
     h = ApplicationController.helpers
     h.notification_transcript_hint(n).presence ||
       h.notification_upload_transcript_hint(n).presence ||
-      (I18n.t("meeting_topics.invite") if n.kind == "meeting_topics") ||
-      note_de_demande(n)
-  end
-
-  def note_de_demande(n)
-    return nil unless n.kind == "builder_status"
-
-    a = ApplicationController.helpers.builder_status_notification(n)
-    return nil if a.nil? || a[:reopened] || a[:declined] || a[:note].blank?
-
-    "« #{a[:note]} »"
+      (I18n.t("meeting_topics.invite") if n.kind == "meeting_topics")
   end
 
   # Le rappel J-5 enrichi d'une réunion : la phrase et le lien vers l'ordre du
@@ -186,16 +171,10 @@ class NotificationsPersonnelles
     PLURIELS.reduce(phrase) { |p, (motif, remplacement)| p.sub(motif, remplacement) }
   end
 
-  # Ce que la v1 dit après le titre (`shared/_notification_item`) : le statut
-  # d'une demande, le motif d'une annulation.
+  # Ce que la v1 dit après le titre (`shared/_notification_item`) : le motif
+  # d'une annulation.
   def complement(n)
     case n.kind
-    when "builder_status"
-      a = ApplicationController.helpers.builder_status_notification(n) or return nil
-      texte = a[:reopened] ? I18n.t("notifications.complements.reopened") : I18n.t("notifications.complements.builder_status", status: a[:status])
-      texte += " : #{a[:note]}" if a[:declined] && a[:note]
-      texte += ". #{I18n.t('builder.resolution.ask')}" if a[:delivered]
-      texte
     when "cancelled"
       motif = n.recording&.recordable.try(:cancellation_reason).presence
       motif && "(#{motif})"

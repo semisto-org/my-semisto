@@ -24,9 +24,9 @@ class Pole < ApplicationRecord
   # tâches et son salon (en prod : « Academy », « Design Labs », « Food Forest
   # Heroes »). Ce n'est pas une colonne : c'est le projet ordinaire du pôle, mis à
   # la une s'il y en a plusieurs, le plus ancien sinon. Les projets d'activité
-  # (`academy`), les chantiers (`design`), le QG et le Builder n'en sont jamais —
+  # (`academy`), les chantiers (`design`), et le QG n'en sont jamais —
   # un pôle Academy compte des dizaines de sessions, aucune n'est sa maison.
-  KINDS_HORS_MAISON = %w[academy design hq builder].freeze
+  KINDS_HORS_MAISON = %w[academy design hq].freeze
 
   def projet_maison
     projects.where(is_template: false, status: "active").where.not(kind: KINDS_HORS_MAISON)

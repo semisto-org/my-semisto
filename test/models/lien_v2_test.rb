@@ -173,13 +173,12 @@ class LienV2Test < ActiveSupport::TestCase
     assert_equal "/projets/7/participants/90", LienV2.app_path(inscription)
   end
 
-  test "un outil Participants éteint, d'un gabarit ou du Builder garde sa page v1" do
+  test "un outil Participants éteint ou d'un gabarit garde sa page v1" do
     liste = recording("ParticipantList", id: 90)
     poser_contexte(racines: Set.new)
     assert_nil LienV2.app_path(liste), "outil éteint"
     poser_contexte
     assert_nil LienV2.app_path(recording("ParticipantList", id: 90, bucket: Project.new(id: 7, name: "Gabarit", is_template: true)))
-    assert_nil LienV2.page_de_participants(recording("ParticipantList", id: 90, bucket: Project.new(id: 7, name: "Builder", kind: "builder")))
   end
 
   test "un groupe de tâches hors d'une liste : v1" do

@@ -50,8 +50,8 @@ class ReglagesDuProjet
       outils: outils,
       outils_hors_onglets: outils_hors_onglets,
       ajoutables: ajoutables(outils),
-      peut_archiver: !(projet.hq? || projet.builder?),
-      peut_jeter: admin_du_hub? && !(projet.hq? || projet.builder?),
+      peut_archiver: !projet.hq?,
+      peut_jeter: admin_du_hub? && !projet.hq?,
       corbeille_jours: TrashPurgeJob::RETENTION.in_days.to_i
     }
   end

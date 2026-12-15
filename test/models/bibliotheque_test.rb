@@ -81,12 +81,6 @@ class BibliothequeTest < ActiveSupport::TestCase
     assert_includes Recording.in_hub(@hub), @library.root_recording
   end
 
-  test "product hub has no library" do
-    produit = Hub.find_by(slug: Hub::PRODUCT_SLUG) ||
-              Hub.create!(name: "Produit", slug: Hub::PRODUCT_SLUG, country: "BE", currency: "EUR")
-    assert_nil Library.ensure_for!(produit, creator: @admin)
-  end
-
   test "move_to_library! detaches a vault subtree from the project" do
     project = Project.create!(hub: @hub, name: "Chantier", kind: "circle", creator: @admin)
     project.project_memberships.create!(user: @admin)

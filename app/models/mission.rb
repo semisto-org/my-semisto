@@ -110,10 +110,7 @@ class Mission < ApplicationRecord
   # administre (un admin prépare les missions de son hub).
   def self.hub_ids_for(member)
     return [] unless member
-    ids = (MarketplaceListing.hubs_for(member).pluck(:id) + CarnetTeamMember.admin_hub_ids(member)).uniq
-    # Le hub produit « Terranova » (Terranova Builder) n'est pas un hub de
-    # terrain : on n'y publie pas de missions, on n'y vote pas de Hero du mois.
-    Hub.where(id: ids).where.not(slug: Hub::PRODUCT_SLUG).pluck(:id)
+    (MarketplaceListing.hubs_for(member).pluck(:id) + CarnetTeamMember.admin_hub_ids(member)).uniq
   end
 
   DEFAULT_REFERENT_KEY = "missions_default_referent_id".freeze

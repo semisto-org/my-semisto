@@ -2080,86 +2080,9 @@ end
 
   get "planto/variety_suggestions", to: "planto/variety_suggestions#index", as: :planto_variety_suggestions
 
-  # ISC-1135 (#1181) — TERRANOVA BUILDER. La lentille où l'on dépose, lit et
-  # discute ce que Terranova devient. Les chemins sont en anglais (convention du
-  # projet) ; tout ce qui s'affiche est en français.
-  #
-  # Le fil de commentaires d'une demande est la route imbriquée standard de la
-  # spine (`/builder/requests/:id/comments`) : `RecordingRouting::COMMENT_PARENT_PATHS`
-  # y renvoie, `CommentsController` en dérive son paramètre (`request_id`).
-  namespace :builder do
-    root "requests#index"
-    resources :requests, only: %i[index show new create edit update] do
-      # ISC-1143 (#1182) — « Ça ressemble à… ». Une COLLECTION : on cherche
-      # parmi toutes les demandes, pas dans une demande précise. Rendue en
-      # fragment HTML (pas de JSON) — c'est le contrôleur Stimulus
-      # `builder-similar` qui la pose sous le champ titre, et un fragment se
-      # style comme le reste de l'écran sans être rebâti en JavaScript.
-      get :similar, on: :collection
-
-      # ── ISC-1147/1150/1151/1152 (#1183) — LES GESTES SUR UNE DEMANDE ────────
-      #
-      # Tous NESTÉS sous la demande : leur identifiant est celui de la demande,
-      # et une ressource à plat aurait dû réécrire sa propre garde d'accès —
-      # exactement l'architecture parallèle que l'invariant interdit.
-      #
-      # `resource` au SINGULIER pour le vote et les notes : une personne n'a
-      # qu'une voix par demande, une demande n'a qu'un champ de notes. Le
-      # pluriel aurait laissé croire à une collection qu'on pagine.
-      resource :vote, only: %i[create destroy]
-      resource :notes, only: %i[update]
-      # La MODALE de fusion est un GET (elle se charge dans un Turbo Frame), la
-      # fusion elle-même un POST. Irréversible : pas de `destroy`.
-      resource :merge, only: %i[new create]
-      # Le contrôleur est nommé `request_tags` pour ne pas entrer en collision
-      # avec l'écran de gestion `/builder/tags`, qui parle des tags du hub et
-      # non de ceux d'une demande.
-      resources :tags, only: %i[create destroy], controller: "request_tags"
-
-      # ── ISC-1156/1158/1161 (#1184) — LE SUIVI ──────────────────────────────
-      #
-      # `new` rend la MODALE d'une transition (`?to=planned`), `create`
-      # l'exécute. Singulier : une demande n'a qu'un statut, et le pluriel aurait
-      # laissé croire qu'on collectionne des changements — alors que l'historique
-      # est l'activité de la spine, pas une table de statuts (D6).
-      resource :status, only: %i[new create]
-      # « Résolu pour toi ? » — la réponse de l'AUTEUR. Un POST et rien d'autre :
-      # la dernière réponse compte, il n'y a donc rien à supprimer.
-      resource :resolution, only: %i[create]
-
-      # ── ISC-1174/1179 (#1186) — LES DEUX BOUTONS DE LA FABRICATION ─────────
-      #
-      # Singuliers et POST seulement : « rédiger l'issue » et « relancer » sont
-      # des GESTES, pas des ressources. Ils n'ont ni lecture ni suppression —
-      # une issue rédigée ne se « dé-rédige » pas, et la relance est un signal
-      # envoyé, pas un état qu'on retire.
-      resource :issue, only: %i[create], controller: "issues"
-      resource :resume, only: %i[create], controller: "resumes"
-    end
-
-    # ISC-1150 — l'écran des étiquettes du hub produit (bâtisseurs) : renommer,
-    # supprimer. `index` reste ouvert en lecture comme le reste de la lentille ;
-    # c'est l'ÉCRITURE qui demande le grant, tenue dans le contrôleur.
-    resources :tags, only: %i[index update destroy]
-
-    # ── ISC-1159/1160/1164 (#1184) — LES TROIS VUES DE LECTURE ───────────────
-    #
-    # Trois écrans SANS ressource : ce sont des lectures transversales du même
-    # jeu de demandes (où ça en est, ce qui est arrivé, combien). Des `get`
-    # nommés plutôt que des `resources` vides — il n'y a rien à créer ni à
-    # détruire, et un `resources` l'aurait laissé croire.
-    get "roadmap", to: "roadmap#index"
-    get "news", to: "news#index"
-    get "dashboard", to: "dashboard#index"
-  end
-  # Écrite à plat plutôt qu'imbriquée sous `resources :requests` : imbriquée,
-  # elle poserait `params[:request_id]` et viserait `Builder::CommentsController`,
-  # alors que la table de la spine est clée par le TYPE du recordable
-  # (`builder_request_id`) et que le fil est servi par le contrôleur partagé —
-  # une seconde implémentation du commentaire serait exactement l'architecture
-  # parallèle que l'invariant interdit.
-  post "builder/requests/:builder_request_id/comments", to: "comments#create",
-       as: :builder_request_comments
+  # Le Terranova Builder a été retiré (2026-12-15) : ses anciennes adresses
+  # ramènent à l'accueil plutôt que de tomber en 404.
+  get "builder(/*rest)", to: redirect("/")
 
   # Epic #1014 (ISC-848, Phase 4) — LES GESTES DU CANVAS, HORS DE LA LENTILLE.
   #
@@ -2641,45 +2564,6 @@ end
       # projet), `GET` lit l'état et, quand c'est prêt, le document produit.
       resources :uploads, only: [] do
         resource :transcript, only: [ :show, :create ], controller: "uploads/transcripts"
-      end
-      # ── ISC-1154 (#1183) — LE TERRANOVA BUILDER PAR L'API ────────────────
-      #
-      # PARITÉ DE GESTE, pas une seconde API : voter, étiqueter, fusionner,
-      # lister — les quatre passent par les MÊMES méthodes de modèle que
-      # l'écran (`vote!`, `retag!`, `merge_into!`, `BuilderRequestQuery`), et
-      # rencontrent donc les mêmes refus au même endroit.
-      #
-      # Ce qui N'EST PAS ici est aussi une décision : la demande elle-même se
-      # lit, se crée et s'édite par `/recordings` (elle est un recordable, B1) ;
-      # rouvrir un CRUD sous `/builder` offrirait un second chemin vers les
-      # mêmes données, avec sa propre garde à tenir à jour.
-      namespace :builder do
-        resources :requests, only: %i[index] do
-          member do
-            post   :vote,  to: "votes#create"
-            delete :vote,  to: "votes#destroy"
-            put    :tags,  to: "tags#update"
-            post   :merge, to: "merges#create"
-            # ISC-1163 (#1184) — PARITÉ DE GESTE SUR LE SUIVI. `status` est un
-            # PATCH : on corrige un attribut de la demande, on ne crée rien.
-            # `resolution` est un POST : l'auteur pose une réponse, et la
-            # dernière compte.
-            patch  :status,     to: "statuses#update"
-            post   :resolution, to: "resolutions#create"
-            # ISC-1180 (#1186) — PARITÉ DE GESTE SUR LA FABRICATION. Les deux
-            # boutons de la fiche, par jeton : enfiler la rédaction de l'issue,
-            # et relancer une fabrication bloquée. Scope `builder` des deux
-            # côtés — ce sont des gestes de bâtisseur.
-            post   :issue,  to: "issues#create"
-            post   :resume, to: "resumes#create"
-          end
-        end
-        # ISC-1163 — les Nouveautés par l'API. `?since=` en fait un flux qu'un
-        # agent peut relire sans doublon, ce que l'écran n'a pas besoin de faire.
-        get "news", to: "news#index"
-        # Le vocabulaire du hub produit, avec ses comptes : de quoi proposer une
-        # complétion sans lire toutes les demandes.
-        get "tags", to: "tags#index"
       end
       # ISC-407 — la recherche globale : même index, même portée que l'écran.
       get "activity", to: "activity#index"

@@ -32,8 +32,8 @@ class DeepLinkCompletenessTest < ActionDispatch::IntegrationTest
   # Un recordable a une page dédiée quand son contrôleur homonyme sert ce GET.
   #
   # ISC-1136 — l'heuristique par NOM DE CONTRÔLEUR ne voit pas une page rangée
-  # sous une lentille (`Builder::RequestsController` sert bien `GET
-  # /builder/requests/:id`, mais s'appelle « builder/requests »). Elle reste
+  # sous une lentille (un contrôleur namespacé sert bien la page, mais ne
+  # porte pas le nom du type). Elle reste
   # l'outil de DÉTECTION (« un type a une page et personne ne l'a déclaré »),
   # tandis que la vérification inverse — « ce lien profond mène-t-il vraiment
   # quelque part ? » — se lit désormais sur la ROUTE du helper déclaré, ce qui

@@ -8,45 +8,16 @@
 class NovaTools
   MAX_RESULTS = 25
 
-  # ── ISC-1168/1169/1171 (#1185) — LES OUTILS DU TERRANOVA BUILDER ────────────
-  #
-  # `human` est LA personne qui parle (jamais Nova) : c'est à son nom qu'une
-  # demande est déposée par `create_builder_request`. Sans elle, l'outil n'est
-  # même pas proposé — une demande née « de Nova » n'aurait ni auteur à prévenir,
-  # ni personne à qui poser la question de clarification.
-  #
-  # `source` dit OÙ se tient la conversation (son nom, sa route, son chemin) :
-  # c'est le contexte de capture d'une demande née dans un fil, l'équivalent de
-  # ce que le navigateur envoie depuis la modale (B2).
-  #
-  # `builder_request` + `duplicate_candidates` n'existent que le temps du triage
-  # (`BuilderTriageJob`) : ils ouvrent trois outils de plus, et ces trois-là
-  # n'ont aucun sens ailleurs.
-  Source = Struct.new(:label, :route, :path, keyword_init: true)
-
-  TAG_DOUBLON = "Doublon possible".freeze
-  MAX_TAGS_NOVA = 3
-  MAX_DOUBLONS_CITES = 2
-  EXTRAIT_DOUBLON = 140
-
-  def initialize(hub:, project: nil, actor: User.nova, human: nil, source: nil,
-                 builder_request: nil, duplicate_candidates: [])
+  # `human` est LA personne qui parle (jamais Nova) : c'est à son nom qu'un
+  # savoir est proposé (`propose_knowledge`).
+  def initialize(hub:, project: nil, actor: User.nova, human: nil)
     @hub = hub
     @project = project
     @actor = actor
     @human = human
-    @source = source
-    @builder_request = builder_request
-    @duplicate_candidates = Array(duplicate_candidates)
-    @reported_duplicates = []
-    @applied_tags = []
   end
 
-  attr_reader :hub, :project, :actor, :human, :source, :builder_request, :duplicate_candidates
-  # Ce que le triage a RÉELLEMENT obtenu du modèle — lu par le job après coup
-  # pour composer sa phrase. Des faits, pas des intentions : les tags sont déjà
-  # posés, les doublons déjà notés quand ces listes se remplissent.
-  attr_reader :reported_duplicates, :applied_tags
+  attr_reader :hub, :project, :actor, :human
 
   # Claude tool-use schema (the contract sent to the model).
   def definitions
@@ -94,14 +65,11 @@ class NovaTools
              query: str("filtre sur le titre de l'événement (optionnel)") }),
       tool("read_event_minutes", "Lit le COMPTE-RENDU d'un événement par son id (cf. list_event_minutes) : ce qui s'y est réellement dit. Lecture seule.",
            { recording_id: int("id de l'événement (cf. list_event_minutes)") }, %w[recording_id])
-    ] + memory_definitions + api_definitions + builder_definitions
+    ] + memory_definitions + api_definitions
   end
 
   # La mémoire d'équipe : Nova PROPOSE, un admin du hub valide (cf. `NovaSkill`).
-  # Pas pendant le triage du Builder, où elle n'a qu'une demande à classer.
   def memory_definitions
-    return [] if builder_request
-
     [ tool("propose_knowledge",
            "Propose un SAVOIR à retenir durablement pour ce hub : une décision prise, une préférence de l'équipe, un tarif, " \
            "une procédure, un contact clé. Il n'entre dans ta mémoire qu'après validation par un admin du hub. " \
@@ -113,12 +81,8 @@ class NovaTools
            %w[title body]) ]
   end
 
-  # Toute l'API (cf. `NovaApi`), à côté des gestes écrits à la main. Pas pendant
-  # le triage du Builder : là, Nova n'a qu'une demande à classer, et rien à
-  # écrire ailleurs.
+  # Toute l'API (cf. `NovaApi`), à côté des gestes écrits à la main.
   def api_definitions
-    return [] if builder_request
-
     api.definitions(method(:tool))
   end
 
@@ -127,41 +91,6 @@ class NovaTools
   # Appelé par `NovaBrain.respond` en fin de réponse : révoque le jeton API
   # éphémère s'il a servi.
   def close = @api&.close
-
-  # ISC-1171 — « @nova, note ça comme demande » n'est offert QU'À un humain : la
-  # demande naît au nom de celui qui parle, et Nova n'est pas celui qui parle.
-  # ISC-1168/1169 — les trois outils de triage n'existent que pendant le triage,
-  # et `report_duplicates` seulement s'il y a des candidats à désigner.
-  def builder_definitions
-    outils = []
-    if human&.human?
-      outils << tool("create_builder_request",
-                     "Note une demande d'évolution de Terranova (un bug, un besoin, une idée, une question) dans le Terranova Builder, AU NOM de la personne qui te parle. Utilise-le quand on te dit « note ça », « c'est une demande », « il faudrait que Terranova fasse ça ». Ne l'utilise jamais pour une tâche de projet (create_todo).",
-                     { title: str("la demande en une phrase courte"),
-                       kind: str("bug (quelque chose ne marche pas), need (il manque quelque chose), idea (une idée), question (je ne sais pas comment faire)"),
-                       body: str("ce que la personne a raconté : ce qu'elle faisait, ce qu'elle attendait, ce qui s'est passé") },
-                     %w[title kind body])
-    end
-    return outils if builder_request.nil?
-
-    if duplicate_candidates.any?
-      outils << tool("report_duplicates",
-                     "Signale que cette demande redemande LA MÊME CHOSE qu'une ou plusieurs demandes existantes de la liste qu'on t'a donnée. Le même écran ne suffit pas : il faut la même demande. Ne fusionne rien — tu signales, des humains décideront.",
-                     { ids: { type: "array", items: { type: "integer" },
-                              description: "les numéros des demandes identiques, pris dans la liste fournie" },
-                       reason: str("en dix mots, pourquoi c'est la même chose") },
-                     %w[ids])
-    end
-    outils << tool("apply_tags",
-                   "Pose jusqu'à trois étiquettes EXISTANTES sur cette demande, prises dans la liste qu'on t'a donnée. Tu n'en inventes aucune : une étiquette qui te manque se propose dans ta réponse, elle ne se crée pas.",
-                   { names: { type: "array", items: { type: "string" },
-                              description: "les noms d'étiquettes, tels qu'écrits dans la liste fournie" } },
-                   %w[names])
-    outils << tool("suggest_kind",
-                   "Signale que le type choisi par la personne te semble faux (par exemple : elle a dit « idée » et c'est un bug). Tu ne changes rien — tu le notes pour l'équipe.",
-                   { kind: str("bug, need, idea ou question") }, %w[kind])
-    outils
-  end
 
   # Dispatch a tool call → a human/string result fed back to Claude.
   def execute(name, input)
@@ -180,12 +109,8 @@ class NovaTools
     when "network_experience" then network_experience(input[:topic])
     when "list_event_minutes" then list_event_minutes(input[:since], input[:query])
     when "read_event_minutes" then read_event_minutes(input[:recording_id])
-    when "create_builder_request" then create_builder_request(input)
-    when "report_duplicates"  then report_duplicates(input)
-    when "apply_tags"         then apply_tags(input[:names])
-    when "suggest_kind"       then suggest_kind(input[:kind])
-    when "propose_knowledge"  then builder_request ? "Outil inconnu : #{name}" : propose_knowledge(input)
-    when *NovaApi::NAMES      then builder_request ? "Outil inconnu : #{name}" : api.execute(name, input)
+    when "propose_knowledge"  then propose_knowledge(input)
+    when *NovaApi::NAMES      then api.execute(name, input)
     else "Outil inconnu : #{name}"
     end
   rescue => e
@@ -509,115 +434,6 @@ class NovaTools
                     .map { |r| "- [#{r.bucket.hub.name} / #{r.bucket.name}] #{r.recordable_type}: #{r.title}" }
     rows.any? ? "Retours d'expérience du réseau :\n#{rows.join("\n")}" :
                 "Aucun retour d'expérience partagé par le réseau sur « #{topic} »."
-  end
-
-  # ---- Terranova Builder (ISC-1168/1169/1171) ---------------------------------
-
-  # ISC-1171 — « @nova, note ça comme demande ». La demande naît AU NOM de
-  # l'humain : c'est lui l'auteur, c'est lui qu'on préviendra, c'est lui qui
-  # pourra la corriger tant qu'elle est neuve. Nova ne fait que tenir le stylo,
-  # et les notes internes le disent en toutes lettres.
-  #
-  # `triaged_at` est posé D'EMBLÉE : l'accusé de réception (ISC-1167) n'a pas
-  # lieu d'être ici — Nova est déjà dans la conversation, elle répond dans le fil
-  # avec le lien. S'accuser réception à elle-même serait une réponse de plus à
-  # lire pour rien.
-  def create_builder_request(input)
-    return "Je ne dépose pas de demande en mon propre nom." unless human&.human?
-
-    titre = input[:title].to_s.strip
-    return "Un titre est nécessaire pour noter une demande." if titre.blank?
-
-    recording = composer_la_demande(titre, input)
-    demande = recording.recordable
-    demande.note_interne!("Créée par Nova à la demande de #{human.display_name} " \
-                          "depuis « #{source&.label.presence || 'une conversation'} »")
-    "✅ C'est noté : « #{titre} » → #{chemin_de_la_demande(recording)}"
-  end
-
-  def composer_la_demande(titre, input)
-    route = source&.route.presence
-    demande = BuilderRequest.new(
-      kind: BuilderRequest::KINDS.include?(input[:kind].to_s) ? input[:kind].to_s : "need",
-      triaged_at: Time.current, route: route, page_url: source&.path.presence,
-      screen: (BuilderScreen.label(route) if route), interface: "projecto", origin_hub: hub)
-    recording = Recording.compose!(bucket: Project.builder, creator: human, recordable: demande, title: titre)
-    demande.update!(body: NovaHtml.format(input[:body]))
-    # Les deux gestes que tout recordable posé « à la main » doit faire, exactement
-    # comme le contrôleur de dépôt : l'auteur SUIT sa demande, et la naissance
-    # entre dans l'activité.
-    recording.subscribe!(human)
-    recording.record_event!(actor: human, action: "created")
-    recording
-  end
-
-  def chemin_de_la_demande(recording)
-    Rails.application.routes.url_helpers.builder_request_path(recording)
-  end
-
-  # ISC-1168 — SIGNALER, JAMAIS FUSIONNER. La fusion transfère des voix et des
-  # abonnements et ne se défait pas (B3) : ce n'est pas un geste qu'on confie à
-  # un modèle. Nova pose une étiquette, écrit une ligne aux bâtisseurs, et la
-  # décision reste humaine.
-  def report_duplicates(input)
-    # IDEMPOTENT (ISC-1172) : le triage peut RÉGÉNÉRER son texte, donc rappeler
-    # l'outil. Sans cette garde, la seconde passe réécrirait les mêmes lignes
-    # dans les notes internes des bâtisseurs.
-    return "C'est déjà signalé." if reported_duplicates.any?
-
-    ids = Array(input[:ids]).map(&:to_i)
-    retenus = duplicate_candidates.select { |recording| ids.include?(recording.id) }
-    return "Aucune de ces demandes n'était dans la liste que je t'ai donnée." if retenus.empty?
-
-    @reported_duplicates = retenus.first(MAX_DOUBLONS_CITES)
-    builder_request.tag!([ TAG_DOUBLON ], by: actor)
-    raison = input[:reason].to_s.strip.presence
-    retenus.each do |recording|
-      builder_request.note_interne!(
-        "Nova : doublon possible de ##{recording.id} « #{recording.title} »#{" (#{raison})" if raison}")
-    end
-    "Noté : #{retenus.size} doublon(s) possible(s) signalé(s), étiquette « #{TAG_DOUBLON} » posée. Rien n'a été fusionné."
-  end
-
-  # ISC-1169 — Nova pose des étiquettes, elle n'en crée aucune. Le vocabulaire
-  # du Builder appartient à l'équipe : une IA qui invente des noms d'étiquettes
-  # produit trois synonymes en une semaine et une barre de filtres illisible.
-  # Ce qu'elle aurait voulu créer part en note interne — une proposition, que
-  # quelqu'un accepte ou non.
-  def apply_tags(names)
-    return "C'est déjà fait." if @tags_traites # idempotent, cf. `report_duplicates`
-
-    demandes = Array(names).map { |n| n.to_s.strip }.reject(&:blank?)
-    return "Aucune étiquette à poser." if demandes.empty?
-
-    @tags_traites = true
-
-    connus = tags_du_hub_produit
-    existants, inconnus = demandes.partition { |nom| connus.any? { |t| t.casecmp?(nom) } }
-    retenus = existants.first(MAX_TAGS_NOVA)
-    @applied_tags = builder_request.tag!(retenus, by: actor) if retenus.any?
-    inconnus.each { |nom| builder_request.note_interne!("Nova : suggère une étiquette « #{nom} »") }
-    ignores = existants.drop(MAX_TAGS_NOVA)
-    [ retenus.any? ? "Étiquettes posées : #{retenus.join(', ')}." : "Aucune étiquette existante ne correspondait.",
-      ("Au-delà de trois, je n'en pose pas : #{ignores.join(', ')} restent de côté." if ignores.any?),
-      ("Proposé à l'équipe (pas créé) : #{inconnus.join(', ')}." if inconnus.any?) ].compact.join(" ")
-  end
-
-  def tags_du_hub_produit
-    Tag.where(hub_id: Hub.product!.id).pluck(:name)
-  end
-
-  # ISC-1169 — LE TYPE NE BOUGE PAS. Il a été choisi par la personne, il oriente
-  # le triage, et le rebattre après coup ferait mentir ce sur quoi les autres se
-  # sont prononcés. L'avis de Nova va aux bâtisseurs, pas dans la colonne.
-  def suggest_kind(kind)
-    voulu = kind.to_s.strip
-    return "Ce type n'existe pas." unless BuilderRequest::KINDS.include?(voulu)
-    return "C'est déjà le type choisi — rien à signaler." if voulu == builder_request.kind
-
-    libelle = I18n.t("builder.kinds.#{voulu}.label", default: voulu)
-    builder_request.note_interne!("Nova : ceci ressemble plutôt à #{libelle}")
-    "Noté pour l'équipe. Le type choisi par la personne, lui, ne bouge pas."
   end
 
   # ---- mémoire d'équipe --------------------------------------------------------

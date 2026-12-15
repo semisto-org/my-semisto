@@ -211,14 +211,12 @@ class ApiMyProjectActivityTest < ActionDispatch::IntegrationTest
     assert_equal ailleurs.id, lire(p).dig("projet", "hub_id")
   end
 
-  test "corbeille, gabarit, Builder : 404" do
+  test "corbeille, gabarit : 404" do
     jete = projet("Jeté")
     jete.update_columns(status: "trashed")
     gabarit = projet("Gabarit")
     gabarit.update_columns(is_template: true)
-    builder = projet("Builder")
-    builder.update_columns(kind: "builder")
-    [ jete, gabarit, builder ].each do |p|
+    [ jete, gabarit ].each do |p|
       get "/api/v1/my/projects/#{p.id}/activity"
       assert_response :not_found, p.name
     end

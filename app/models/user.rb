@@ -193,13 +193,6 @@ class User < ApplicationRecord
     scope.exists?
   end
 
-  # ISC-1134 — BÂTISSEUR du Terranova Builder. Le grant est global (`hub_id`
-  # nul) : il ne se lit donc jamais contre un hub. Il ouvre les pouvoirs de
-  # TRAITEMENT (statuts, tags, fusion, notes internes, édition de toute
-  # demande) ; déposer, commenter, booster et mettre en favori restent ouverts à
-  # tout utilisateur connecté.
-  def builder? = granted?("builder")
-
   # « Vu en ligne » de l'app INTERNE — présence throttlée. Un battement de cœur,
   # PAS un changement métier : on écrit au plus une fois toutes les SEEN_THROTTLE
   # via `update_column` (ni `updated_at`, ni validations, ni callbacks — sinon on
@@ -261,16 +254,7 @@ class User < ApplicationRecord
   # here to avoid a duplicate setting.
   # #600 — « todo_completed » y figure parce que cet écran énumère ses kinds
   # explicitement : un canal qu'on peut recevoir doit pouvoir se couper.
-  # ISC-1151 (#1183) — `builder_merge` y entre parce qu'une demande fusionnée
-  # prévient TOUS ses abonnés, et qu'un abonnement se pose tout seul dès qu'on
-  # vote : un canal qu'on peut recevoir sans l'avoir demandé doit pouvoir se
-  # couper. Même raison que `todo_completed` en son temps.
-  # ISC-1157 (#1184) — `builder_status` y entre pour la MÊME raison : « Moi
-  # aussi » abonne, donc on peut recevoir ces nouvelles sans les avoir demandées.
-  # Activé par défaut (il n'est pas dans `muted_notification_kinds` tant qu'on ne
-  # le décoche pas) et réglable comme les autres.
-  MUTABLE_NOTIFICATION_KINDS = %w[mention comment assignment checkin todo_completed
-                                  builder_merge builder_status].freeze
+  MUTABLE_NOTIFICATION_KINDS = %w[mention comment assignment checkin todo_completed].freeze
 
   # Does this user still want to hear about `kind`? Boost defers to its opt-in
   # column; every other kind is notify-by-default unless explicitly muted. Kinds
@@ -468,7 +452,7 @@ class User < ApplicationRecord
   def self.quiet_email_period? = Date.current <= QUIET_EMAIL_UNTIL
 
   # Qui reçoit les retours du bouton « Feedback » (décision Michael, 2026-10-17) :
-  # depuis le gel du Builder, les demandes d'amélioration lui arrivent en message
+  # les demandes d'amélioration lui arrivent en message
   # direct dans la Messagerie. `FEEDBACK_RECIPIENT_EMAIL` le change sans déploiement.
   FEEDBACK_RECIPIENT_EMAIL = "m.brasseur@exemple.org"
   def self.feedback_recipient = find_by(email_address: ENV.fetch("FEEDBACK_RECIPIENT_EMAIL", FEEDBACK_RECIPIENT_EMAIL))

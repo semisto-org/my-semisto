@@ -66,7 +66,7 @@ module Api
         projet_actuel = recording.bucket
         serie = entry.instance? && entry.series_parent ? entry.series_parent : entry
         projets = ([ projet_actuel ] | Project.accessible_to(Current.user, hub).active.where(is_template: false)
-                                              .where.not(kind: "builder").with_calendar.includes(:pole).order(:name).to_a).compact
+                                              .with_calendar.includes(:pole).order(:name).to_a).compact
 
         render json: { event: {
           id: recording.id,

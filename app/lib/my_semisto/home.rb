@@ -50,12 +50,12 @@ module MySemisto
     attr_reader :member
 
     def hub_ids
-      @hub_ids ||= member.member_enrollments.associatives.pluck(:hub_id)
+      @hub_ids ||= member.member_enrollments.pluck(:hub_id)
     end
 
     # ── Racines : l'adhésion ────────────────────────────────────────────────
     def root
-      enrollments = member.member_enrollments.associatives.to_a
+      enrollments = member.member_enrollments.to_a
       since = enrollments.filter_map(&:joined_on).min || enrollments.map { _1.created_at.to_date }.min
       Root.new(
         since: since,

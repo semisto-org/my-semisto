@@ -37,7 +37,7 @@ class MemberMembershipScreen
   private
 
   def enrollments
-    @enrollments ||= member.member_enrollments.associatives
+    @enrollments ||= member.member_enrollments
       .includes(:hub, membership_fees: :payments, membership_type_changes: [], effectif_requests: [])
       .to_a
   end

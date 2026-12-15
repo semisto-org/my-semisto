@@ -51,7 +51,7 @@ class PersonnesDuProjet
 
   def admin_du_hub? = @admin_du_hub ||= Membership.exists?(user_id: user.id, hub_id: hub.id, role: "admin")
 
-  def peut_changer_acces? = admin_du_hub? && !(projet.hq? || projet.builder?)
+  def peut_changer_acces? = admin_du_hub? && !projet.hq?
 
   def muets = @muets ||= user.muted_user_ids.to_set
 

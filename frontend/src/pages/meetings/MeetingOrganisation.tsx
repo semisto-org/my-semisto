@@ -10,6 +10,7 @@ import {
   useMoveTargets,
   useReinstateEvent,
   useResyncGoogle,
+  useStartMeeting,
   type MeetingEvent,
   type MeetingPage,
 } from "../../api/meetings";
@@ -20,8 +21,8 @@ import { refusal, useRefocus, type Feedback } from "./Common";
 
 // Single « ··· » overflow on the meeting header: Organisation (edit, meeting
 // mode, Google, cancel / reinstate, delete) and Rangement (move, archive).
-// Start lives on the agenda next to « Ajouter un point »; End is the primary
-// beside ··· while the meeting runs. Delete is organizers and creator only
+// Start (before) and End (while it runs) are the primary beside ···, in the
+// header, as in v1: an organizer finds them without scrolling to the agenda. Delete is organizers and creator only
 // (`event.can_delete`).
 
 const focus = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-prune";
@@ -49,6 +50,7 @@ function aDesGestesDuMenu(m: MeetingPage) {
 
 export function MeetingOrganisation({ m, feedback }: { m: MeetingPage; feedback: Feedback }) {
   const e = m.event;
+  const start = useStartMeeting(m.id);
   const end = useEndMeeting(m.id);
   const mode = useMeetingMode(m.id);
   const renvoyer = useResyncGoogle(m.id);
@@ -80,6 +82,7 @@ export function MeetingOrganisation({ m, feedback }: { m: MeetingPage; feedback:
   const orgDispo = aDesGestesOrganisation(m);
   const rangDispo = aDesGestesDeRangement(e);
   const menuDispo = orgDispo || rangDispo;
+  const demarrerDispo = m.can_organize && m.meeting_mode && !m.cancelled && m.status === "upcoming";
   const terminerDispo = m.can_organize && m.meeting_mode && !m.cancelled && m.status === "running";
   const modeDispo = Boolean(e.can_toggle_meeting_mode) && m.status !== "running";
   const googleDispo = Boolean(e.can_resync_google);
@@ -110,7 +113,7 @@ export function MeetingOrganisation({ m, feedback }: { m: MeetingPage; feedback:
     if (confirmAnnuler) champMotif.current?.focus();
   }, [confirmAnnuler]);
 
-  if (!menuDispo && !terminerDispo && !confirmFin && !confirmMode && !confirmAnnuler && !confirmRetablir && !confirmSupprimer && !choisir) return null;
+  if (!menuDispo && !demarrerDispo && !terminerDispo && !confirmFin && !confirmMode && !confirmAnnuler && !confirmRetablir && !confirmSupprimer && !choisir) return null;
 
   const fermer = () => {
     setOuvert(false);
@@ -299,8 +302,29 @@ export function MeetingOrganisation({ m, feedback }: { m: MeetingPage; feedback:
 
   return (
     <div className="flex flex-col items-end gap-2" data-testid="meeting-organisation">
-      {(menuDispo || terminerDispo) && (
+      {(menuDispo || demarrerDispo || terminerDispo) && (
         <div className="flex flex-wrap items-center justify-end gap-2">
+          {demarrerDispo && (
+            <button
+              type="button"
+              data-focus="meeting-start-primary"
+              data-testid="meeting-start-primary"
+              aria-disabled={start.isPending || undefined}
+              onClick={() => {
+                if (start.isPending) return;
+                start.mutate(undefined, {
+                  onSuccess: () => {
+                    feedback.announce("La réunion a démarré.");
+                    feedback.focus("meeting-end-primary");
+                  },
+                  onError: feedback.fail,
+                });
+              }}
+              className={`inline-flex min-h-11 items-center rounded-full bg-encre px-4 text-sm font-bold text-white hover:bg-encre-douce aria-disabled:cursor-wait aria-disabled:opacity-70 ${focus}`}
+            >
+              {start.isPending ? "Démarrage…" : "Démarrer la réunion"}
+            </button>
+          )}
           {terminerDispo && (
             <button
               type="button"

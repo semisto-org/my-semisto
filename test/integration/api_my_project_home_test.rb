@@ -207,15 +207,6 @@ class ApiMyProjectHomeTest < ActionDispatch::IntegrationTest
     assert_nil lire(projet("Ouvert")).dig("projet", "demande_acces")
   end
 
-  test "le projet du Builder : 404, sans visite" do
-    p = projet("Builder")
-    p.update_columns(kind: "builder")
-    assert_no_difference -> { ProjectVisit.count } do
-      get "/api/v1/my/projects/#{p.id}/home"
-    end
-    assert_response :not_found
-  end
-
   test "un jeton sans projecto sur un id inexistant : 403, pas 404" do
     reset!
     jeton = ApiToken.create!(user: @moi, hub: @hub, name: "test", scopes: %w[network]).raw_token

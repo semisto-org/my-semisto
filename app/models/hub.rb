@@ -281,60 +281,6 @@ class Hub < ApplicationRecord
     end
   end
 
-  # ── ISC-1130 (#1181) — LE HUB PRODUIT ───────────────────────────────────────
-  #
-  # Terranova est un produit UNIQUE : sa feuille de route ne peut pas être
-  # scindée par hub (décision Michael 2026-09-09, D1). Elle a pourtant besoin
-  # d'un bucket pour vivre, puisque tout, chez nous, est un `Recording` dans un
-  # projet. D'où ce hub-ci : il n'a pas de collectif, il a un produit.
-  #
-  # Personne n'en est membre hormis Nova et l'admin de provisioning — et c'est
-  # ce qui le tient HORS du sélecteur de hub de tout le monde, sans une seule
-  # ligne ajoutée au sélecteur : l'absence de `Membership` suffit.
-  #
-  # Idempotent : deux appels, un hub. Appelé par les seeds ET par la migration
-  # de données `CreateProductHub`, qui ne recopie donc rien.
-  PRODUCT_SLUG = "terranova".freeze
-  PRODUCT_NAME = "Terranova".freeze
-  PRODUCT_FALLBACK_ADMIN_EMAIL = "hello@semisto.org".freeze
-
-  # Le hub produit n'est pas une association : on n'y adhère pas, on n'y
-  # cotise pas. Ses accès (l'admin de provisioning) n'ouvrent donc AUCUNE
-  # adhésion — sans quoi « Mon adhésion » affichait une carte « Terranova ».
-  def product? = slug == PRODUCT_SLUG
-
-  def self.product!
-    existant = find_by(slug: PRODUCT_SLUG)
-    return existant.tap { product_grant_for_nova!(existant) } if existant
-
-    hub, = provision!(name: PRODUCT_NAME, slug: PRODUCT_SLUG, locale: "fr",
-                      admin_email: product_admin_email, country: "BE")
-    hub.update!(timezone: "Europe/Brussels")
-    product_grant_for_nova!(hub)
-    hub
-  rescue ActiveRecord::RecordNotUnique
-    # Deux processus au coude à coude (déploiement + seeds) : le second retrouve
-    # ce que le premier a posé plutôt que d'échouer.
-    find_by!(slug: PRODUCT_SLUG)
-  end
-
-  # L'admin de provisioning : le premier superadmin existant, à défaut l'adresse
-  # de l'équipe. On ne CRÉE pas un compte fantôme quand un vrai pilote existe.
-  def self.product_admin_email
-    User.where(superadmin: true).order(:id).pick(:email_address).presence ||
-      PRODUCT_FALLBACK_ADMIN_EMAIL
-  end
-
-  # ISC-1134 — Nova porte le grant `builder` : elle est la cheffe de produit du
-  # Builder (B5), et ses pouvoirs de traitement ne peuvent pas dépendre d'un
-  # geste humain qu'on aurait oublié. Global (hub nul), tracé sur ce hub.
-  def self.product_grant_for_nova!(hub)
-    nova = User.nova
-    InterfaceGrant.find_or_create_by!(user: nova, interface: "builder", hub_id: nil) do |grant|
-      grant.source_hub = hub
-    end
-  end
-
   # ISC-238 — agrégats réseau (jamais le contenu, ISC-241). Un objet valeur dédié.
   def stats = HubStats.new(self)
 

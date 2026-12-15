@@ -297,8 +297,10 @@ class ApiMySemosTransfersTest < ActionDispatch::IntegrationTest
   end
 
   test "members of the association with a wallet only" do
-    product = Hub.create!(name: "Terranova", slug: Hub::PRODUCT_SLUG)
+    # Un compte d'un hub, sans adhésion à l'ASBL.
+    product = Hub.create!(name: "Hub d\'essai", slug: "hub-essai").tap(&:ensure_default_structure!)
     outsider = person("ali.produit@exemple.org", "Ali Produit", product)
+    outsider.member.member_enrollments.destroy_all
     sign_in_as outsider
     get "/api/v1/my/semos/transfer"
     assert_response :forbidden

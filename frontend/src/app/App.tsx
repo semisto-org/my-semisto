@@ -148,7 +148,7 @@ import { Relecture } from "../pages/marketplace/Relecture";
 import { Messagerie } from "../pages/messagerie/Messagerie";
 import { BrouillonLibre } from "../pages/BrouillonLibre";
 import { MesTaches } from "../pages/MesTaches";
-import { StyleGuide } from "../pages/StyleGuide";
+import { DesignSystem } from "../pages/DesignSystem";
 import { BrouillonPartage } from "../pages/BrouillonPartage";
 import { MesBrouillons } from "../pages/MesBrouillons";
 import { HistoriqueNotifications } from "../pages/HistoriqueNotifications";
@@ -258,7 +258,8 @@ export const routes = [
     children: [
       { index: true, element: <Accueil /> },
       { path: "taches", element: <MesTaches /> },
-      { path: "styleguide/*", element: <StyleGuide /> },
+      { path: "design-system/*", element: <DesignSystem /> },
+      { path: "styleguide/*", element: <Navigate to="/design-system" replace /> },
       { path: "notes", element: <Navigate to="/" replace /> },
       { path: "agenda", element: <Agenda /> },
       { path: "meetings", element: <Meetings /> },

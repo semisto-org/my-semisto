@@ -20,7 +20,7 @@ module Bibliotheque
   module_function
 
   def membre_actif?(user, hub)
-    return false if user.nil? || hub.nil? || hub.product?
+    return false if user.nil? || hub.nil?
     return false unless hub.memberships.exists?(user_id: user.id)
     return false if user.member_id.nil?
 
@@ -75,7 +75,7 @@ module Bibliotheque
   # Used by Recording.visible_to / openable_by so membership checks stay IN SQL
   # (ISC-884 counts queries on timesheet aggregates — no Ruby EXISTS round-trips).
   def libraries_visibles(user, hub)
-    return Library.none if user.nil? || user.member_id.nil? || hub.nil? || hub.product?
+    return Library.none if user.nil? || user.member_id.nil? || hub.nil?
 
     Library.where(hub_id: hub.id)
            .where(Membership.where(hub_id: hub.id, user_id: user.id).arel.exists)

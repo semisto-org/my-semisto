@@ -217,8 +217,11 @@ class ApiMySemosOutletsTest < ActionDispatch::IntegrationTest
   test "members of the association only; 401 without a session" do
     get "/api/v1/my/semos/outlets/#{@plant.id}"
     assert_response :unauthorized
-    product = Hub.create!(name: "Terranova", slug: Hub::PRODUCT_SLUG)
-    sign_in_as person("ali.produit@exemple.org", "Ali Produit", product)
+    # Un compte d'un hub, sans adhésion à l'ASBL.
+    autre = Hub.create!(name: "Hub d\'essai", slug: "hub-essai").tap(&:ensure_default_structure!)
+    outsider = person("ali.produit@exemple.org", "Ali Produit", autre)
+    outsider.member.member_enrollments.destroy_all
+    sign_in_as outsider
     get "/api/v1/my/semos/outlets/#{@plant.id}"
     assert_response :forbidden
     assert_equal "asbl_members_only", body.dig("error", "code")

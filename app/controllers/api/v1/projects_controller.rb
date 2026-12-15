@@ -38,9 +38,6 @@ module Api
         # #731 — le QG ne se crée pas par l'API : il naît de `Hub#ensure_hq!`,
         # unique par hub. Refus franc plutôt que retombée silencieuse.
         return render_error("hq_reserved", :unprocessable_content) if params[:kind].to_s == "hq"
-        # ISC-1131 — le projet du Terranova Builder non plus : il est le
-        # singleton GLOBAL du produit, composé par `Project.builder`.
-        return render_error("builder_reserved", :unprocessable_content) if params[:kind].to_s == "builder"
         # Une formation naît depuis Academy, comme en v1 (`projects#new` ne
         # propose « Formation » que depuis la lentille Academio) : il faut en
         # porter le droit.
@@ -95,19 +92,11 @@ module Api
         # #731 — même refus qu'à la création : un client qui envoie `kind: hq`
         # doit l'entendre, pas voir son paramètre ignoré en silence.
         return render_error("hq_reserved", :unprocessable_content) if params[:kind].to_s == "hq"
-        return render_error("builder_reserved", :unprocessable_content) if params[:kind].to_s == "builder"
-        # ISC-1131 — et il ne s'archive ni ne se jette, par aucune porte. La
-        # garde vit au MODÈLE (`Project::BuilderProtege`, validation
-        # `builder_reste_actif`) ; ici on la NOMME plutôt que de laisser sortir
-        # un « invalid » qui n'apprendrait rien au client.
-        if project.builder? && params.key?(:status) && params[:status].to_s != "active"
-          return render_error("builder_protected", :unprocessable_content)
-        end
-        # Le QG et le Builder restent ouverts à tout le hub (`force_hq_all_access`
+        # Le QG reste ouvert à tout le hub (`force_hq_all_access`
         # le remet au modèle) : un client qui demande « sur invitation » doit
         # l'entendre, pas recevoir un 200 qui n'a rien changé.
-        if params.key?(:access) && params[:access].to_s != "all_access" && (project.hq? || project.builder?)
-          return render_error(project.hq? ? "hq_access_fixed" : "builder_access_fixed", :unprocessable_content, field: "access")
+        if params.key?(:access) && params[:access].to_s != "all_access" && project.hq?
+          return render_error("hq_access_fixed", :unprocessable_content, field: "access")
         end
         return refuse_time_tracking if time_tracking_refused?
         # Mis en avant sur l'accueil de TOUT le hub : un geste d'admin, refusé en

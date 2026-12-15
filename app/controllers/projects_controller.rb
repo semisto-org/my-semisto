@@ -276,15 +276,10 @@ class ProjectsController < ApplicationController
     # garder (vidéo, cadre intégré) reste à la page v1 : l'écran React la montre en lecture seule et ne la réécrit
     # pas, la v1 est alors la seule à l'éditer (même règle que le gabarit d'un type, #313). La garde d'accès
     # (`set_project`, `require_manageable_project`) a déjà tranché.
-    projet_a_son_accueil_react? && !@project.builder? && EditeurRiche.relisible_avec_pieces?(@project.description) && redirige_vers_react(id: @project.id)
+    projet_a_son_accueil_react? && EditeurRiche.relisible_avec_pieces?(@project.description) && redirige_vers_react(id: @project.id)
   end
 
   def show
-    # ISC-1131 — le projet du Terranova Builder N'A PAS de page de projet : son
-    # écran, c'est la lentille. Un dock vide et une liste de membres où personne
-    # ne figure ne diraient rien de ce qui s'y passe.
-    return redirect_to builder_root_path if @project.builder?
-
     # La page d'un projet ordinaire est l'accueil React. Jamais pour un gabarit ni une session
     # Academy (leurs écrans ne sont pas ceux-là), jamais en prise d'identité, et `?ancienne=1`
     # garde la page v1 servie (la porte /ouvrir y mène pour les éléments sans écran React, ce qui

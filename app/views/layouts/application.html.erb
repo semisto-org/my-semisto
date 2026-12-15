@@ -70,11 +70,7 @@
   <body class="min-h-screen <%= cadre ? "bg-white" : "bg-canvas" %> text-loam-700 antialiased <%= "flex h-dvh flex-col overflow-hidden" if content_for?(:fill_height) %> <%= "tn-avec-cadre" if cadre %>"
         <%= tag.attributes(style: "background-color: #{teinte_de_fond}", data: { testid: "tinted-body" }) if teinte_de_fond %>
         data-controller="keyboard<%= " cadre-tiroir" if cadre %>"
-        data-keyboard-me-value="<%= Current.user&.id %>"
-        <%# ISC-1141 (#1182) — la route et la lentille de la page COURANTE, pour
-            la modale de capture : le formulaire arrive dans un Turbo Frame et ne
-            connaît que sa propre route, pas celle d'où l'on a cliqué. %>
-        <%= tag.attributes(data: builder_shell_data) %>>
+        data-keyboard-me-value="<%= Current.user&.id %>">
     <%# #131 — bandeau permanent d'impersonation, avant tout le chrome. %>
     <%= render "shared/impersonation_banner" %>
     <%# Refonte, étape 3 — le cadre unique, pour toute personne connectée : la

@@ -4,7 +4,7 @@ module HubSettings
     # (décision 2026-07-02 c). Projecto n'est PAS ici : il s'obtient par simple
     # Membership (ISC-203).
     # 2026-10-27 (Michael) — In Situ, Nurserio, Planto (base végétale, gelée et
-    # passée dans Semisto Designer) et le Terranova Builder (gelé) ne s'attribuent
+    # passée dans Semisto Designer) ne s'attribuent
     # plus d'ici. Les grants existants restent en base et ces écrans gardent leur
     # garde : on retire la pastille, pas la fonctionnalité.
     MANAGEABLE_INTERFACES = InterfaceGrant::GERABLES_DEPUIS_LE_HUB

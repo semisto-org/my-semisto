@@ -1,7 +1,7 @@
 class OpenapiGenerator
   module Paths
     # Parité interface ↔ API — domaine « reglages ». Paramètres du hub (admins),
-    # Mon compte, relecture de Nova dans Planto, vocabulaire du Builder, relance
+    # Mon compte, relecture de Nova dans Planto, relance
     # d'une transcription. Chaque chemin est routé dans `config/routes/api_reglages.rb`.
     module Reglages
       ADMIN = "Hub ADMINS only (403 forbidden), scope `projecto`.".freeze
@@ -11,7 +11,7 @@ class OpenapiGenerator
       end
 
       def self.paths
-        hub_settings.merge(account).merge(planto).merge(builder).merge(uploads)
+        hub_settings.merge(account).merge(planto).merge(uploads)
       end
 
       def self.hub_settings
@@ -255,7 +255,7 @@ class OpenapiGenerator
                                       "422 nothing_to_update, 422 hq_protected for featured on the HQ. #{ADMIN}" }
           },
           "/hub_settings/projects/{id}/archive" => {
-            "post" => { "summary" => "Archive an active project of the hub. 422 hq_protected / builder_protected. #{ADMIN}" }
+            "post" => { "summary" => "Archive an active project of the hub. 422 hq_protected. #{ADMIN}" }
           },
           "/hub_settings/projects/{id}/unarchive" => {
             "post" => { "summary" => "Bring an archived project of the hub back to active. #{ADMIN}" }
@@ -468,16 +468,6 @@ class OpenapiGenerator
             "post" => { "summary" => "Ask Nova to document a batch. Body: {scope_kind: criterion + field | genus + genus_id | " \
                                      "selection + ids[] (25 max)}. 200 records max, none documented in the last 30 days. " \
                                      "422 invalid_perimeter; launched=false when there is nothing to do. #{write}" }
-          }
-        }
-      end
-
-      def self.builder
-        {
-          "/builder/tags/{id}" => {
-            "patch" => { "summary" => "Rename a tag of the product vocabulary (id from GET /builder/tags). Body: {name}. 422 " \
-                                      "rename_failed (blank or taken). Scope `builder`." },
-            "delete" => { "summary" => "Delete a tag: requests only LOSE the word (detached = how many). Scope `builder`." }
           }
         }
       end
