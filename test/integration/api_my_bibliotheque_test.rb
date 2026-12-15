@@ -199,6 +199,56 @@ class ApiMyBibliothequeTest < ActionDispatch::IntegrationTest
     assert_equal cible.id, dossier.reload.parent_id
   end
 
+  test "folder tiles say what they hold, items say who added them" do
+    page = BibliothequeDuHub.new(@user, @hub)
+    racine = page.library.root_recording
+    gouvernance = Recording.compose!(bucket: page.library, creator: @user, parent: racine, recordable: Vault.new, title: "Gouvernance")
+    Recording.compose!(bucket: page.library, creator: @user, parent: gouvernance, recordable: Vault.new, title: "PV")
+    ferme = Recording.compose!(bucket: page.library, creator: @user, parent: gouvernance, recordable: Vault.new, title: "Bureau")
+    VaultGroupGrant.create!(recording: ferme, group: Group.create!(hub: @hub, name: "Bureau seul"))
+    Document.post!(gouvernance, creator: @user, title: "Charte", body: "<p>x</p>", notify: "none")
+
+    get "/api/v1/my/bibliotheque", headers: @headers
+    assert_response :success
+    tuile = JSON.parse(response.body).dig("bibliotheque", "items").find { |i| i["id"] == gouvernance.id }
+    assert_equal({ "folders" => 1, "files" => 1 }, tuile["contents"], "le sous-dossier fermé ne se compte pas")
+    assert_equal @user.display_name, tuile.dig("creator", "name")
+
+    get "/api/v1/my/library/folders", headers: @headers
+    ligne = JSON.parse(response.body)["folders"].find { |d| d["id"] == gouvernance.id }
+    assert_equal racine.id, ligne["parent_id"]
+    assert_equal 1, ligne["files_count"]
+  end
+
+  test "search finds by name in the folder and its subfolders, never behind a closed door" do
+    page = BibliothequeDuHub.new(@user, @hub)
+    racine = page.library.root_recording
+    gouvernance = Recording.compose!(bucket: page.library, creator: @user, parent: racine, recordable: Vault.new, title: "Gouvernance")
+    pv = Recording.compose!(bucket: page.library, creator: @user, parent: gouvernance, recordable: Vault.new, title: "PV")
+    trouve = Document.post!(pv, creator: @user, title: "PV assemblée 2026", body: "<p>x</p>", notify: "none")
+    ferme = Recording.compose!(bucket: page.library, creator: @user, parent: racine, recordable: Vault.new, title: "Bureau")
+    VaultGroupGrant.create!(recording: ferme, group: Group.create!(hub: @hub, name: "Bureau seul"))
+    cache = Document.post!(ferme, creator: @user, title: "PV assemblée secrète", body: "<p>x</p>", notify: "none")
+    ailleurs = Recording.compose!(bucket: page.library, creator: @user, parent: racine, recordable: Vault.new, title: "Academy")
+    hors = Document.post!(ailleurs, creator: @user, title: "PV assemblée Academy", body: "<p>x</p>", notify: "none")
+
+    get "/api/v1/my/library/search", params: { q: "assemblée" }, headers: @headers
+    assert_response :success
+    ids = JSON.parse(response.body)["items"].map { |i| i["id"] }
+    assert_includes ids, trouve.id
+    assert_includes ids, hors.id
+    assert_not_includes ids, cache.id
+
+    get "/api/v1/my/library/search", params: { q: "ASSEMBLÉE", folder_id: gouvernance.id }, headers: @headers
+    items = JSON.parse(response.body)["items"]
+    assert_equal [ trouve.id ], items.map { |i| i["id"] }
+    assert_equal [ racine.title, "Gouvernance" ], items.first.dig("folder", "path")
+    assert_equal "PV", items.first.dig("folder", "title")
+
+    get "/api/v1/my/library/search", params: { q: "x" }, headers: @headers
+    assert_equal [], JSON.parse(response.body)["items"], "une lettre seule ne cherche pas"
+  end
+
   private
 
   def auth(user)

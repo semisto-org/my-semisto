@@ -14,8 +14,15 @@ export type ItemBibliotheque = {
   url?: string;
   service?: string | null;
   excerpt?: string;
+  creator?: { id: number; name: string } | null;
+  // Un dossier : ce qu'il contient (sous-dossiers visibles, autres éléments).
+  contents?: { folders: number; files: number };
+  // Un résultat de recherche : le dossier où il vit.
+  folder?: { id: number; title: string; path: string[] };
   file?: {
     filename?: string;
+    byte_size?: number;
+    download_url?: string | null;
     content_type?: string;
     preview_url?: string | null;
     thumbnail_url?: string | null;
@@ -166,13 +173,35 @@ export function useDeposerFichiersBibliotheque() {
 }
 
 // Tous les dossiers où ranger (ceux que la personne voit), à plat, dans l'ordre de l'arbre.
-export type DossierOuRanger = { id: number; title: string; path: string[]; root: boolean; restricted: boolean };
+export type DossierOuRanger = {
+  id: number;
+  title: string;
+  path: string[];
+  root: boolean;
+  restricted: boolean;
+  parent_id?: number | null;
+  files_count?: number;
+};
 
 export function useDossiersOuRanger(actif = true) {
   return useQuery({
     queryKey: [ "bibliotheque", "arbre" ],
     enabled: actif,
     queryFn: ({ signal }) => api<{ folders: DossierOuRanger[] }>("/my/library/folders", { signal }).then((r) => r.folders),
+  });
+}
+
+// Chercher par nom dans un dossier et ses sous-dossiers (deux lettres au moins).
+export function useRechercheBibliotheque(terme: string, dossierId?: number) {
+  const q = terme.trim();
+  return useQuery({
+    queryKey: [ "bibliotheque", "recherche", dossierId ?? "racine", q ],
+    enabled: q.length >= 2,
+    queryFn: ({ signal }) => {
+      const params = new URLSearchParams({ q });
+      if (dossierId) params.set("folder_id", String(dossierId));
+      return api<{ items: ItemBibliotheque[] }>(`/my/library/search?${params}`, { signal }).then((r) => r.items);
+    },
   });
 }
 

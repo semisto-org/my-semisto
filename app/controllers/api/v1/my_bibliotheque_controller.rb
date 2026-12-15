@@ -63,6 +63,13 @@ module Api
         render_error("would_lock_you_out", :unprocessable_content, field: "group_ids")
       end
 
+      # GET /my/library/search?q=…&folder_id=… — par nom, dans un dossier et ses sous-dossiers
+      def search
+        page = BibliothequeDuHub.new(Current.user, current_hub)
+        dossier = page.dossier!(params[:folder_id])
+        render json: { items: page.recherche(params[:q], dossier) }
+      end
+
       # GET /my/library/folders — tous les dossiers où ranger, à plat, dans l'ordre de l'arbre
       def folders
         page = BibliothequeDuHub.new(Current.user, current_hub)

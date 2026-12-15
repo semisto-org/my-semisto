@@ -331,6 +331,14 @@ class ApiHomeTest < ActionDispatch::IntegrationTest
     assert_equal({ "id" => activite.id, "name" => "Greffe en fente", "day" => 10.days.from_now.to_date.iso8601 }, suivante)
   end
 
+  test "toi : the next activity's day is the Brussels day, even late in the evening" do
+    travel_to Time.utc(2026, 12, 15, 23, 30) do
+      activite = activity!
+      suivante = accueil["toi"]["next_activity"]
+      assert_equal "2026-12-26", suivante["day"], "seance at 00:30 Brussels on the 26th (#{activite.id})"
+    end
+  end
+
   test "toi : no next activity without a registration" do
     activite = Project.create!(hub: @hub, name: "Taille douce", kind: "academy", academy_status: "confirmed", creator: @moi)
     calendrier = activite.install_tool!(kind: "schedule", name: "Calendrier", creator: @moi).root_recording
