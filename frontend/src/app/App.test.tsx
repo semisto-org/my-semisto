@@ -10,6 +10,7 @@ const ME = {
     current_hub: { id: 1, name: "Semisto Wallonie" },
     hubs: [{ id: 1, name: "Semisto Wallonie", role: "member", default: true }, { id: 2, name: "Semisto Catalunya", role: "member", default: false }],
     grants: [],
+    active_member: true,
   },
 };
 
@@ -29,7 +30,7 @@ describe("App", () => {
   it("garde l'accès aux écrans v1 depuis la navigation", async () => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(JSON.stringify(ME), { status: 200 })));
     renderAt("/");
-    const projets = screen.getAllByRole("link", { name: "Projets" })[0];
+    const projets = (await screen.findAllByRole("link", { name: "Projets" }))[0];
     expect(projets?.getAttribute("href")).toBe("/projets");
     expect(screen.getAllByRole("link", { name: "Agenda" })[0]?.getAttribute("href")).toBe("/agenda");
     expect(screen.queryByRole("link", { name: "Recherche" })).toBeNull();
@@ -65,7 +66,7 @@ describe("App", () => {
     await waitFor(() => expect(loupe).toHaveFocus());
   });
 
-  it("le rail desktop n'a plus Mes tâches, Mes notes ni Pour toi : My Bar suffit", () => {
+  it("le rail desktop n'a plus Mes tâches, Mes notes ni Pour toi : My Bar suffit", async () => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(JSON.stringify(ME), { status: 200 })));
     renderAt("/");
     const rail = screen.getAllByRole("navigation", { name: "Navigation principale" })[0]!;
@@ -73,8 +74,8 @@ describe("App", () => {
     expect(within(rail).queryByRole("link", { name: "Mes tâches" })).toBeNull();
     expect(within(rail).queryByRole("link", { name: "Mes notes" })).toBeNull();
     expect(within(rail).queryByRole("link", { name: "Pour toi" })).toBeNull();
-    // Un trait sépare la Bibliothèque de ce qui la suit.
-    expect(within(rail).getByRole("link", { name: "Bibliothèque" }).nextElementSibling?.tagName).toBe("SPAN");
+    // Un trait sépare les entrées des membres actifs de ce qui les suit.
+    expect((await within(rail).findByRole("link", { name: "Outils d'équipe" })).nextElementSibling?.tagName).toBe("SPAN");
     const mobile = screen.getAllByRole("navigation", { name: "Navigation principale" })[1]!;
     expect(within(mobile).getByRole("link", { name: "Mes tâches" })).toHaveAttribute("href", "/taches");
   });
@@ -166,9 +167,9 @@ describe("App", () => {
       expect(within(feuille).getByRole("button", { name: "Pour toi" })).toHaveAttribute("aria-haspopup", "dialog");
       expect(within(feuille).getAllByRole("link").map((l) => l.textContent)).toEqual([
         "Projets",
+        "Bibliothèque",
         "Tâches",
         "Messages",
-        "Bibliothèque",
         "Playbook",
         "Outils d'équipe",
         "Academy",
@@ -203,6 +204,7 @@ describe("App", () => {
       vi.stubGlobal("fetch", vi.fn().mockImplementation(() => Promise.resolve(new Response(JSON.stringify(ME), { status: 200 }))));
       const router = renderAt("/nulle-part");
       const barre = barreMobile();
+      await within(barre).findByRole("link", { name: "Agenda" });
       const plus = within(barre).getByRole("button", { name: "Plus" });
       fireEvent.click(plus);
       fireEvent.click(within(barre).getByRole("button", { name: "Fermer" }));

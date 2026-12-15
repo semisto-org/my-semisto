@@ -78,7 +78,7 @@ class OpenapiGenerator
         "get" => {
           "summary" => "Identity of the token bearer: hubs and role per hub, interface grants, " \
                        "and the token's effective scopes (carried ∩ bearer's real rights). " \
-                       "`name` is the FULL name (« Prénom Nom »); `first_name` and `last_name` sit beside it. `espace_membre`: the person has a way into the member space (association member, garden holder or invited intern), like the v1 « Membre / Hub » switch. `asbl_member`: the person belongs to the association (opens the directory and the marketplace). " \
+                       "`name` is the FULL name (« Prénom Nom »); `first_name` and `last_name` sit beside it. `espace_membre`: the person has a way into the member space (association member, garden holder or invited intern), like the v1 « Membre / Hub » switch. `asbl_member`: the person belongs to the association (opens the directory and the marketplace). `active_member`: a team account with an open membership in the current hub (the menu shows Agenda, Projets, Bibliothèque, Tâches, Playbook and Outils to them only). " \
                        "`superadmin`: the bearer is a superadmin. `impersonation`: {target_name, hub_name, collapsed} while the screen session impersonates someone, else null. " \
                        "`teinte` (my background tint key or null), `teinte_couleur` (its hex) and `teintes` [{cle, nom, couleur}] (the closed palette; set it with PATCH /account/background_tint). " \
                        "`avatar_url` (ActiveStorage path, or null without an uploaded photo — then the UI shows initials)."

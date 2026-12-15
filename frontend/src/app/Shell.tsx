@@ -15,30 +15,31 @@ import { SpotlightRecherche } from "./Spotlight";
 // on remplace l'interface écran par écran, sans jamais perdre une fonction.
 type Entry = { label: string; icon: IconName } & ({ to: string } | { href: string } | { action: "recherche" });
 
-const ENTRIES: Entry[] = [
+// The menu, group by group. First what is personal, for everyone.
+const PERSONAL_ENTRIES: Entry[] = [
   { label: "Accueil", icon: "accueil", to: "/" },
   // Search is a spotlight, not a page. ⌘J / Ctrl+J opens the same overlay.
   { label: "Recherche", icon: "recherche", action: "recherche" },
   { label: "Messagerie", icon: "messagerie", to: "/messagerie" },
-  { label: "Agenda", icon: "agenda", to: "/agenda" },
   // Still listed so the mobile tab (tasks) can find it. The desktop rail skips it:
   // My Bar is enough. See RAIL_HIDDEN. Mes notes : My Bar only (desktop).
   { label: "Mes tâches", icon: "taches", to: "/taches" },
+];
+// Active members of the hub only (`me.active_member`).
+const ACTIVE_MEMBER_ENTRIES: Entry[] = [
+  { label: "Agenda", icon: "agenda", to: "/agenda" },
   { label: "Projets", icon: "projets", to: "/projets" },
+  { label: "Bibliothèque", icon: "bibliotheque", to: "/bibliotheque" },
   // Les tâches du collectif, hors projet (≠ « Mes tâches », ce qui m'est assigné partout).
   { label: "Tâches", icon: "listes", to: "/tasks" },
   // Les messages du collectif, hors projet (≠ Messagerie, la conversation instantanée).
   { label: "Messages", icon: "annonces", to: "/messages" },
-  { label: "Bibliothèque", icon: "bibliotheque", to: "/bibliotheque" },
-  // « Annuaire » and « Marketplace » (`me.asbl_member`), then « Missions » (`me.espace_membre`),
-  // are injected just above Playbook (see ShellEquipe).
   // Le Playbook du hub : le manuel de l'équipe (v1 : « Playbook » dans la barre).
   { label: "Playbook", icon: "playbook", to: "/playbook" },
-  // « Outils d'équipe », ouverts à tout membre, comme l'entrée de la barre v1 :
-  // elle reste allumée sur leurs sous-pages (les Sondages).
+  // « Outils d'équipe » : l'entrée reste allumée sur ses sous-pages (les Sondages).
   { label: "Outils d'équipe", icon: "outils", to: "/outils" },
-  { label: "Pour toi", icon: "cloche", to: "/notifications" },
 ];
+const POUR_TOI: Entry = { label: "Pour toi", icon: "cloche", to: "/notifications" };
 
 // L'Academy n'apparaît qu'à qui a la lentille `academio` dans ce hub (la même
 // règle que l'écran v1 et que l'API, qui refuse sans elle).
@@ -57,11 +58,9 @@ const RAPPORTS: Entry = { label: "Rapports", icon: "sondages", to: "/rapports" }
 const CHANGER_DE_HUB: Entry = { label: "Changer de hub", icon: "tout", to: "/hubs" };
 
 // Member depth entries (no separate « Espace membre » home: everyone lands on `/`).
-// « Missions » : Food Forest Heroes; in the main rail / « Plus », just above Playbook,
-// when the home foot shows « Découvre les missions bénévoles » (`me.espace_membre`).
+// « Missions » : Food Forest Heroes; in the main rail / « Plus », when the home foot shows « Découvre les missions bénévoles » (`me.espace_membre`).
 const MISSIONS: Entry = { label: "Missions", icon: "missions", to: "/member/missions" };
-// « Annuaire » and « Marketplace »: association members only, like their APIs (`me.asbl_member`),
-// just above « Missions ».
+// « Annuaire » and « Marketplace »: association members only, like their APIs (`me.asbl_member`).
 const DIRECTORY: Entry = { label: "Annuaire", icon: "annuaire", to: "/member/directory" };
 const MARKETPLACE: Entry = { label: "Marketplace", icon: "marketplace", to: "/marketplace" };
 // « Espace formateur » : bottom of the équipe rail / « Plus », for who runs Academy
@@ -115,15 +114,9 @@ const itemClass =
   "group relative flex min-h-11 min-w-11 flex-1 flex-col items-center justify-center gap-0.5 rounded-xl text-[10px] font-extrabold text-texte-discret focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-prune [&_svg]:box-content [&_svg]:rounded-[9px] [&_svg]:p-[3px]";
 const mobileActive = "text-encre! [&_svg]:bg-encre [&_svg]:text-white";
 
-// The rail groups: personal tools, then the team's, then the lenses.
-const TEAM_START = "/projets";
-// Who the entries of each group are for, read from the dot on its rule.
-const GROUP_HINTS = {
-  team: "Réservé aux membres actifs du hub",
-  hub: "Accessible à tous les membres du hub",
-  lenses: "Réservé à certains membres, selon leur fonction dans le hub",
-};
-const isLibrary = (e: Entry | undefined) => e !== undefined && "to" in e && e.to === "/bibliotheque";
+// The menu groups, separated by a rule on the rail. `hint`: who the group is for,
+// read from the dot on its rule.
+type EntryGroup = { hint: string | null; entries: Entry[] };
 
 // Le bouton rond flottant de la Messagerie : 56 px, l'encre de la barre.
 const bulleMessagerie =
@@ -207,25 +200,21 @@ function ShellEquipe() {
   // Admin du hub courant : même règle que CadreReglages / Adminland (rôle
   // `admin` sur le hub de la session). Pas de lien tant que /me n'a pas répondu.
   const adminDuHub = me.data ? me.data.hubs.find((h) => h.id === me.data!.current_hub?.id)?.role === "admin" : false;
-  // Les lentilles se rangent juste avant « Pour toi ».
-  // The member entries sit in the main nav, above Playbook; « Missions » immediately above it.
-  const coupe = ENTRIES.findIndex((e) => e.label === "Pour toi");
-  const base = [...ENTRIES.slice(0, coupe), ...lentilles, ...ENTRIES.slice(coupe)];
-  const avantPlaybook = base.findIndex((e) => e.label === "Playbook");
-  const memberEntries = [
-    ...(me.data?.asbl_member ? [DIRECTORY, MARKETPLACE] : []),
-    ...(me.data?.espace_membre ? [MISSIONS] : []),
-  ];
-  const entrees = [...base.slice(0, avantPlaybook), ...memberEntries, ...base.slice(avantPlaybook)];
-  // The rail group an entry opens, if any. « Changer de hub » is no lens: alone
-  // after the rule, it gets no hint.
-  const groupStart = (entry: Entry, previous: Entry | undefined): { hint: string | null } | null => {
-    if (!previous) return null;
-    if ("to" in entry && entry.to === TEAM_START) return { hint: GROUP_HINTS.team };
-    if (isLibrary(previous)) return { hint: GROUP_HINTS.hub };
-    if (entry === lentilles[0]) return { hint: entry === CHANGER_DE_HUB ? null : GROUP_HINTS.lenses };
-    return null;
-  };
+  const groups: EntryGroup[] = [
+    { hint: null, entries: PERSONAL_ENTRIES },
+    { hint: "Réservé aux membres actifs du hub", entries: me.data?.active_member ? ACTIVE_MEMBER_ENTRIES : [] },
+    {
+      hint: "Accessible à tous les membres du hub",
+      entries: [
+        ...(me.data?.asbl_member ? [DIRECTORY] : []),
+        ...(me.data?.espace_membre ? [MISSIONS] : []),
+        ...(me.data?.asbl_member ? [MARKETPLACE] : []),
+      ],
+    },
+    // « Changer de hub » is no lens: alone in this group, it gets no hint.
+    { hint: lentilles.every((e) => e === CHANGER_DE_HUB) ? null : "Réservé à certains membres, selon leur fonction dans le hub", entries: lentilles },
+  ].filter((g) => g.entries.length > 0);
+  const entrees = [...groups.flatMap((g) => g.entries), POUR_TOI];
   const rail = useRef<HTMLElement>(null);
   const bulle = useRef<HTMLDivElement>(null);
 
@@ -255,40 +244,12 @@ function ShellEquipe() {
         >
           <span aria-hidden="true">S</span>
         </Link>
-        {entrees.map((entry, i) => (
-          <Fragment key={entry.label}>
-            {/* A short rule between groups: before the team's tools, after the library, then before the lenses. */}
-            <RailGroupStart group={groupStart(entry, entrees[i - 1])} />
-            {/* Messagerie, Mes tâches and Mes notes left the rail (floating button, My Bar). */}
-            {"action" in entry ? (
-              <button
-                type="button"
-                onClick={basculerRecherche}
-                className={`${railItem} ${rechercheOuverte ? railActive : ""}`}
-                aria-label={entry.label}
-                aria-expanded={rechercheOuverte}
-                aria-haspopup="dialog"
-                aria-controls="recherche-spotlight"
-                aria-keyshortcuts="Meta+J Control+J"
-                data-tip="Recherche · ⌘J"
-              >
-                <Icon name={entry.icon} size={RAIL_ICON_SIZE} />
-              </button>
-            ) : "to" in entry && RAIL_HIDDEN.has(entry.to) ? null : "to" in entry ? (
-              <NavLink
-                to={entry.to}
-                end
-                className={({ isActive }) => `${railItem} ${isActive ? railActive : ""}`}
-                aria-label={entry.label}
-                data-tip={entry.label}
-              >
-                <Icon name={entry.icon} size={RAIL_ICON_SIZE} />
-              </NavLink>
-            ) : (
-              <a href={entry.href} className={railItem} aria-label={entry.label} data-tip={entry.label}>
-                <Icon name={entry.icon} size={RAIL_ICON_SIZE} />
-              </a>
-            )}
+        {groups.map((group, i) => (
+          <Fragment key={group.entries[0]!.label}>
+            {i > 0 && <RailGroupStart hint={group.hint} />}
+            {group.entries.map((entry) => (
+              <RailEntry key={entry.label} entry={entry} rechercheOuverte={rechercheOuverte} onRecherche={basculerRecherche} />
+            ))}
           </Fragment>
         ))}
         {/* Trainer / Experience / Adminland stay at the bottom of the rail. */}
@@ -408,19 +369,54 @@ function ShellEquipe() {
   );
 }
 
+// One entry of the desktop rail. Messagerie, Mes tâches and « Pour toi » are not
+// there (floating button, My Bar).
+function RailEntry({ entry, rechercheOuverte, onRecherche }: { entry: Entry; rechercheOuverte: boolean; onRecherche: () => void }) {
+  const icon = <Icon name={entry.icon} size={RAIL_ICON_SIZE} />;
+  if ("action" in entry) {
+    return (
+      <button
+        type="button"
+        onClick={onRecherche}
+        className={`${railItem} ${rechercheOuverte ? railActive : ""}`}
+        aria-label={entry.label}
+        aria-expanded={rechercheOuverte}
+        aria-haspopup="dialog"
+        aria-controls="recherche-spotlight"
+        aria-keyshortcuts="Meta+J Control+J"
+        data-tip="Recherche · ⌘J"
+      >
+        {icon}
+      </button>
+    );
+  }
+  if ("href" in entry) {
+    return (
+      <a href={entry.href} className={railItem} aria-label={entry.label} data-tip={entry.label}>
+        {icon}
+      </a>
+    );
+  }
+  if (RAIL_HIDDEN.has(entry.to)) return null;
+  return (
+    <NavLink to={entry.to} end className={({ isActive }) => `${railItem} ${isActive ? railActive : ""}`} aria-label={entry.label} data-tip={entry.label}>
+      {icon}
+    </NavLink>
+  );
+}
+
 // The rule between two rail groups. A dot on it says who the group is for, in the
 // rail's tooltip (hover or keyboard focus): the rule then widens and the dot lights
 // up. Same 13 px as a plain rule.
-function RailGroupStart({ group }: { group: { hint: string | null } | null }) {
-  if (!group) return null;
+function RailGroupStart({ hint }: { hint: string | null }) {
   const rule = "block h-px w-5 bg-white/[.18]";
-  if (!group.hint) return <span aria-hidden="true" className={`my-1.5 flex-none ${rule}`} />;
+  if (!hint) return <span aria-hidden="true" className={`my-1.5 flex-none ${rule}`} />;
   return (
     <span
       role="img"
       tabIndex={0}
-      aria-label={group.hint}
-      data-tip={group.hint}
+      aria-label={hint}
+      data-tip={hint}
       className="group relative flex h-[13px] w-9 flex-none cursor-help items-center justify-center rounded-full focus-visible:outline-2 focus-visible:outline-bourgeon"
     >
       <span className={`${rule} transition-[width,background-color] duration-200 ease-out group-hover:w-8 group-hover:bg-white/45 group-focus-visible:w-8 group-focus-visible:bg-white/45 motion-reduce:transition-none`} />
