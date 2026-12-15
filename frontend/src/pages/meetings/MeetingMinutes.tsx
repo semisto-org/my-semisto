@@ -72,6 +72,7 @@ export function MeetingMinutes({ m, feedback: page }: { m: MeetingPage; feedback
       fail: (error) => setRefus((x) => ({ text: minutesRefusal(error), n: (x?.n ?? 0) + 1 })),
       refuse: (text) => setRefus((x) => ({ text, n: (x?.n ?? 0) + 1 })),
       clear: () => setRefus(null),
+      focus: page.focus,
     }),
     [page],
   );

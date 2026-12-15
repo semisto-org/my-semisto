@@ -39,7 +39,8 @@ function stub(reponse: (params: URLSearchParams) => MonActivite | null) {
       }
       const sommaire = repondreSommaireVide(url);
       if (sommaire) return sommaire;
-      if (url.startsWith("/api/v1/people/")) {
+      // Seul le fil d'activité compte : le shell lit aussi d'autres choses de la personne (sa fiche).
+      if (url.startsWith("/api/v1/people/") && (url.split("?")[0] ?? "").endsWith("/activity")) {
         const params = new URLSearchParams(url.split("?")[1] ?? "");
         appels.push(params);
         personnes.push(url.split("?")[0] ?? url);

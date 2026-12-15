@@ -112,8 +112,8 @@ export function Tabs({ label, items }: { label: string; items: { libelle: string
 // URLs. Page navigation keeps <nav> + aria-current="page" (links stay links).
 // Two weights, never the same shape, and never an ink pill (that shape is the
 // create button):
-//   md — the section bar. Ink underline on a hairline, same language as Tabs.
-//   sm — the page row under that bar. No second rule. Regular words, and the
+//   md, the section bar. Ink underline on a hairline, same language as Tabs.
+//   sm, the page row under that bar. No second rule. Regular words, and the
 //        current page in a quiet lavender wash (rounded-icone, not a pill).
 export type SectionTab = { key: string; label: string; url: string; current?: boolean };
 

@@ -144,7 +144,7 @@ describe("L'Espace formateur", () => {
     expect(entete.tagName).toBe("HEADER");
     const surtitre = within(entete).getByText("Semisto Academy");
     expect(surtitre.tagName).toBe("P");
-    expect(surtitre).toHaveClass("text-pole-academy");
+    expect(surtitre).toHaveClass("text-pole-academy-texte");
     expect(within(entete).getByRole("heading", { level: 1, name: "Espace formateur" })).toBeTruthy();
     expect(screen.queryByRole("navigation", { name: "Fil d'Ariane" })).not.toBeInTheDocument();
     expect(entete.querySelector(".mp-hero")).toBeNull();

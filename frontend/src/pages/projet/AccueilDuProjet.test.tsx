@@ -46,7 +46,7 @@ const DONNEES: AccueilDuProjet = {
 
 function stub(reponse: AccueilDuProjet | number = DONNEES) {
   const appels: string[] = [];
-  // Only the project home URL burns retry budget — parallel shell fetches must not exhaust it.
+  // Only the project home URL burns retry budget, parallel shell fetches must not exhaust it.
   let echecs = typeof reponse === "number" ? 3 : 0;
   const donnees = typeof reponse === "number" ? structuredClone(DONNEES) : structuredClone(reponse);
   vi.stubGlobal(

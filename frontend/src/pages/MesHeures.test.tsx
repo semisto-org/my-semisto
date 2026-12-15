@@ -249,7 +249,7 @@ describe("Mes heures", () => {
     expect(terranova).toHaveAttribute("target", "_blank");
     expect(terranova).toHaveAttribute("rel", "noopener");
     expect(screen.getByTestId("nouveau-timesheet-aujourdhui")).toHaveTextContent("Verger2 hSemos");
-    expect(within(section).getByRole("radio", { name: "Semos" })).toBeChecked();
+    expect(within(section).getByRole("button", { name: "Semos" })).toHaveAttribute("aria-pressed", "true");
     expect(within(section).queryByRole("checkbox")).toBeNull();
 
     fireEvent.change(within(section).getByLabelText("Heures"), { target: { value: "2,5" } });
@@ -262,7 +262,7 @@ describe("Mes heures", () => {
     fireEvent.change(projet, { target: { value: "pepi" } });
     await waitFor(() => expect(within(section).getAllByRole("option").map((o) => o.textContent)).toEqual(["Pépinière"]));
     fireEvent.click(within(section).getByRole("option", { name: "Pépinière" }));
-    fireEvent.click(within(section).getByRole("radio", { name: "Facturable" }));
+    fireEvent.click(within(section).getByRole("button", { name: "Facturable" }));
     fireEvent.click(within(section).getByRole("checkbox", { name: /Heures hors forfait client/ }));
     fireEvent.change(within(section).getByLabelText("Kilomètres"), { target: { value: "14" } });
     fireEvent.click(within(section).getByRole("button", { name: "Enregistrer mon timesheet" }));
@@ -272,7 +272,7 @@ describe("Mes heures", () => {
     ]);
     // La saisie suivante repart vide, sur Semos ; le projet et la date restent.
     expect(within(section).getByLabelText("Heures")).toHaveValue("");
-    expect(within(section).getByRole("radio", { name: "Semos" })).toBeChecked();
+    expect(within(section).getByRole("button", { name: "Semos" })).toHaveAttribute("aria-pressed", "true");
     expect(projet).toHaveValue("Pépinière");
     await waitFor(() => expect(within(section).getByLabelText("Date")).toHaveFocus());
 

@@ -44,10 +44,6 @@ export function aDesGestesDeRangement(e: MeetingEvent) {
   return Boolean(e.can_move || e.can_archive);
 }
 
-function aDesGestesDuMenu(m: MeetingPage) {
-  return aDesGestesOrganisation(m) || aDesGestesDeRangement(m.event);
-}
-
 export function MeetingOrganisation({ m, feedback }: { m: MeetingPage; feedback: Feedback }) {
   const e = m.event;
   const start = useStartMeeting(m.id);

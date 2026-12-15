@@ -663,7 +663,7 @@ function Etoile({ projet, annoncer }: { projet: Donnees["projet"]; annoncer: (t:
 
 // La barre permanente du projet (v1 `projects/show`, zone gauche) : les personnes et l'accès, « Inviter » (la page Personnes
 // porte l'invitation), le chat éteint (pastille ou activation), et « Ajouter un outil ». Quand le chat est allumé, pas de liens
-// vers les salons ici — la Messagerie et l'onglet Messages suffisent. La zone droite de la v1 (le ···) est la rangée de gestes sous les onglets.
+// vers les salons ici, la Messagerie et l'onglet Messages suffisent. La zone droite de la v1 (le ···) est la rangée de gestes sous les onglets.
 function BarreDuProjet({ donnees, annoncer, boutonChat }: { donnees: Donnees; annoncer: (t: string) => void; boutonChat: RefObject<HTMLButtonElement | null> }) {
   const { projet, membres } = donnees;
   const me = useMe();

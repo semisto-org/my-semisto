@@ -15,7 +15,7 @@ import { IconeMembre, type IconeMembre as NomIcone } from "./iconesMembre";
 
 const focus = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-prune";
 const COULEURS = ["#2D6A4F", "#5B5781", "#B01A19", "#B86E00"];
-const surtitre = "m-0 mb-2.5 text-sur-titre font-black uppercase tracking-[.12em] text-pole-academy";
+const surtitre = "m-0 mb-2.5 text-sur-titre font-black uppercase tracking-[.12em] text-pole-academy-texte";
 const titreH1 =
   "m-0 text-h1-mobile font-black leading-[1.1] text-encre focus:outline-none md:text-h1 md:leading-[1.08] md:tracking-[-.02em]";
 
@@ -164,7 +164,7 @@ function Carte({ a }: { a: CarteFormateur }) {
     >
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <h3 className="m-0 text-h3-carte font-black text-encre [overflow-wrap:anywhere] group-hover:text-pole-academy">
+          <h3 className="m-0 text-h3-carte font-black text-encre [overflow-wrap:anywhere] group-hover:text-pole-academy-texte">
             {a.name}
           </h3>
           {a.type && <p className="m-0 mt-0.5 text-xs font-medium uppercase tracking-wide text-texte-discret">{a.type}</p>}

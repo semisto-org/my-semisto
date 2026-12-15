@@ -638,7 +638,7 @@ describe("Page d'une carte", () => {
     });
     await waitFor(() => expect(screen.queryByLabelText("Titre de la sous-tâche")).not.toBeInTheDocument());
     await waitFor(() => expect(screen.getByRole("button", { name: "Modifier la sous-tâche Ramasser les branches" })).toHaveFocus());
-    await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent("Sous-tâche « Brûler les branches » enregistrée."));
+    await waitFor(() => expect(screen.getAllByRole("status").map((s) => s.textContent)).toContain("Sous-tâche « Brûler les branches » enregistrée."));
   });
 
   it("Échap referme la correction d'une sous-tâche sans rien écrire et rend le focus à « Modifier »", async () => {
@@ -706,7 +706,7 @@ describe("Page d'une carte", () => {
       hub: "2",
       body: { order: [{ id: 91, position: 0 }, { id: 90, position: 1 }] },
     });
-    await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent("Sous-tâche « Affûter le sécateur » déplacée : position 2 sur 2."));
+    await waitFor(() => expect(screen.getAllByRole("status").map((s) => s.textContent)).toContain("Sous-tâche « Affûter le sécateur » déplacée : position 2 sur 2."));
     await waitFor(() => expect(screen.getByRole("button", { name: "Descendre la sous-tâche Affûter le sécateur" })).toHaveFocus());
     expect(screen.getByRole("button", { name: "Descendre la sous-tâche Ramasser les branches" })).toHaveAttribute("aria-disabled", "true");
   });
@@ -804,7 +804,7 @@ describe("Page d'une carte", () => {
     await userEvent.click(screen.getByRole("button", { name: "Archiver la carte" }));
     await waitFor(() => expect(ecritures()).toHaveLength(1));
     expect(ecritures()[0]).toMatchObject({ url: expect.stringContaining("/recordings/2/archive"), method: "POST", hub: "2" });
-    await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent("Carte archivée."));
+    await waitFor(() => expect(screen.getAllByRole("status").map((s) => s.textContent)).toContain("Carte archivée."));
   });
 
   it("une carte archivée propose « Restaurer la carte »", async () => {
