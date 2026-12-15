@@ -1,6 +1,7 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "./client";
 import { homeQueryKey } from "./home";
+import { apiDuSeau } from "../pages/projet/seauDesTaches";
 
 // L'onglet « Tâches » d'un projet : GET /api/v1/my/projects/:id/todoset
 // (app/models/taches_du_projet.rb). Le projet est pris dans n'importe lequel de
@@ -57,6 +58,8 @@ export type EnTeteProjet = {
   hub_id: number;
   archived: boolean;
   read_only: boolean;
+  // La section « Tâches » du collectif (hors projet) plutôt que l'onglet d'un projet.
+  collectif?: boolean;
   outils: { messages?: number | null; documents?: number | null };
 };
 
@@ -70,7 +73,7 @@ export function useTachesDuProjet(id: string, q = "") {
   return useQuery<TachesDuProjet>({
     queryKey: [...projectTodosetKey(id), "filtre", filtre],
     queryFn: ({ signal }) =>
-      api<{ project_todoset: TachesDuProjet }>(`/my/projects/${encodeURIComponent(id)}/todoset${filtre ? `?q=${encodeURIComponent(filtre)}` : ""}`, { signal }).then((r) => r.project_todoset),
+      api<{ project_todoset: TachesDuProjet }>(`${apiDuSeau(id)}/todoset${filtre ? `?q=${encodeURIComponent(filtre)}` : ""}`, { signal }).then((r) => r.project_todoset),
     placeholderData: keepPreviousData,
   });
 }
@@ -121,7 +124,7 @@ export function useAjouterTache(projetId: string) {
 // retenu côté serveur (PATCH /my/projects/:id/todoset ; la clé est fixée par le serveur).
 export function useRetenirListesTerminees(projetId: string) {
   return useGeste(projetId, (a: { affichees: boolean; hubId: number }) =>
-    api(`/my/projects/${encodeURIComponent(projetId)}/todoset`, { method: "PATCH", body: { listes_terminees_affichees: a.affichees }, hubId: a.hubId }),
+    api(`${apiDuSeau(projetId)}/todoset`, { method: "PATCH", body: { listes_terminees_affichees: a.affichees }, hubId: a.hubId }),
   );
 }
 

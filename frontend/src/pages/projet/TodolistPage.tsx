@@ -13,6 +13,8 @@ import { Abonnes, Commentaires, corpsRiche, type Annoncer, type Cible } from "./
 import { OutilTaches } from "./Taches";
 import { TACHES_ACADEMY, useDepuisAcademy } from "./depuisAcademy";
 import { ConfirmationEnLigne } from "../../ui/ConfirmationEnLigne";
+import { useMigrerVersLesTaches } from "../../api/hubTasks";
+import { ecranDesTaches, estCollectif, seauDeLaRoute } from "./seauDesTaches";
 
 // La page d'une liste de tâches (v1 todolists/show) : son nom (modifiable avec
 // sa description), la fraction accomplie, la description, les abonnés et les
@@ -23,11 +25,13 @@ const bouton = "inline-flex min-h-11 items-center justify-center rounded-full px
 const READ_ONLY = "Tu lis ce projet sans pouvoir y écrire.";
 
 export function TodolistPage() {
-  const { id = "", todolistId = "" } = useParams();
+  const { id: idDeRoute, todolistId = "" } = useParams();
+  // Sans `id` dans la route (/tasks/todolists/:id) : la section « Tâches » du collectif.
+  const id = seauDeLaRoute(idDeRoute);
   // Ouverte depuis Academy › Tâches : le fil et les retours y reviennent.
   const depuisAcademy = useDepuisAcademy();
-  const retour = depuisAcademy ? TACHES_ACADEMY : `/projets/${id}/taches`;
-  const valide = [id, todolistId].every((n) => /^[1-9]\d*$/.test(n));
+  const retour = depuisAcademy ? TACHES_ACADEMY : ecranDesTaches(id);
+  const valide = (estCollectif(id) || /^[1-9]\d*$/.test(id)) && /^[1-9]\d*$/.test(todolistId);
   const requete = useProjectTodolist(valide ? id : "", valide ? todolistId : "");
   const titre = useRef<HTMLHeadingElement>(null);
   const donnees = requete.data;
@@ -66,7 +70,7 @@ export function TodolistPage() {
           <span aria-hidden="true">←</span>
           {depuisAcademy ? "Academy › Tâches" : donnees ? donnees.todoset.title : "Tâches"}
         </Link>
-        {donnees && <span className="min-w-0 text-texte-discret [overflow-wrap:anywhere]">{donnees.projet.name}</span>}
+        {donnees && !estCollectif(id) && <span className="min-w-0 text-texte-discret [overflow-wrap:anywhere]">{donnees.projet.name}</span>}
       </nav>
 
       <p role="status" className="sr-only">
@@ -84,7 +88,7 @@ export function TodolistPage() {
               to={valide || depuisAcademy ? retour : "/projets"}
               className="font-bold text-prune underline focus-visible:outline-2 focus-visible:outline-prune"
             >
-              {depuisAcademy ? "Voir les tâches d'Academy" : valide ? "Voir les tâches du projet" : "Voir les projets"}
+              {depuisAcademy ? "Voir les tâches d'Academy" : valide ? (estCollectif(id) ? "Voir les tâches" : "Voir les tâches du projet") : "Voir les projets"}
             </Link>
           </p>
         </>
@@ -361,6 +365,12 @@ function Gestes({
   const [erreur, setErreur] = useState<string | null>(null);
   const [nErreur, setNErreur] = useState(0);
   const archivee = liste.status === "archived";
+  // La liste d'un projet peut rejoindre la section « Tâches » du collectif (hors projet).
+  const migrable = !estCollectif(projetId) && !depuisAcademy;
+  const migrer = useMigrerVersLesTaches(projetId);
+  const [confirmerMigration, setConfirmerMigration] = useState(false);
+  const declencheurMigration = useRef<HTMLButtonElement>(null);
+  const collectif = estCollectif(projetId);
 
   return (
     <div className="flex flex-col gap-2">
@@ -395,6 +405,21 @@ function Gestes({
             {archivee ? "Restaurer" : "Archiver"}
           </button>
         </li>
+        {migrable && (
+          <li>
+            <button
+              id="deplacer-vers-taches"
+              ref={declencheurMigration}
+              type="button"
+              aria-expanded={confirmerMigration}
+              onClick={() => setConfirmerMigration(true)}
+              className={boutonSecondaire}
+            >
+              Déplacer vers Tâches
+            </button>
+          </li>
+        )}
+        {!collectif && (
         <li>
           <button
             ref={declencheur}
@@ -406,7 +431,35 @@ function Gestes({
             Mettre à la corbeille
           </button>
         </li>
+        )}
       </ul>
+      {confirmerMigration && (
+        <ConfirmationEnLigne
+          texte="Déplacer cette liste dans Tâches ? Elle quitte le projet avec ses groupes, ses tâches et ses commentaires, et tous les membres actifs du collectif la verront."
+          libelle="Déplacer vers Tâches"
+          nommeeParLaQuestion
+          envoi={migrer.isPending}
+          onConfirmer={() => {
+            if (migrer.isPending) return;
+            migrer.mutate(
+              { recordingId: liste.id, hubId: projet.hub_id },
+              {
+                onSuccess: () => navigate(`/tasks/todolists/${liste.id}`, { state: { annonce: `« ${liste.title} » est maintenant dans Tâches.` } }),
+                onError: (e) => {
+                  setConfirmerMigration(false);
+                  setErreur(e instanceof ApiError && e.code === "read_only_project" ? READ_ONLY : "La liste n'a pas pu être déplacée vers Tâches.");
+                  setNErreur((n) => n + 1);
+                  window.setTimeout(() => declencheurMigration.current?.focus());
+                },
+              },
+            );
+          }}
+          onAnnuler={() => {
+            setConfirmerMigration(false);
+            window.setTimeout(() => declencheurMigration.current?.focus());
+          }}
+        />
+      )}
       {confirmer && (
         <ConfirmationEnLigne
           texte="Mettre cette liste à la corbeille ? Ses tâches partent avec elle ; tu pourras la restaurer depuis la corbeille du projet."

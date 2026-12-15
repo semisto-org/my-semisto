@@ -295,6 +295,10 @@ export const routes = [
       { path: "projets/:id/messages/:messageId/modifier", element: <ModifierMessage /> },
       { path: "projets/:id/todos/:todoId", element: <TodoDetail /> },
       { path: "projets/:id/todolists/:todolistId", element: <TodolistPage /> },
+      // « Tâches » du collectif, hors projet : les mêmes écrans, sans projet dans la route.
+      { path: "tasks", element: <TachesDuProjet /> },
+      { path: "tasks/todolists/:todolistId", element: <TodolistPage /> },
+      { path: "tasks/todos/:todoId", element: <TodoDetail /> },
       { path: "projets/:id/tableaux/:tableId", element: <TableauDeCartes /> },
       { path: "projets/:id/tableaux/:tableId/cartes/nouvelle", element: <CarteEcrire /> },
       { path: "projets/:id/colonnes/:colonneId", element: <ColonneDeCartes /> },

@@ -30,6 +30,19 @@ module Bibliotheque
     enrollment.left_on.nil? || enrollment.left_on > Date.current
   end
 
+  # Les personnes actives du hub : un compte du hub (humain) et une adhésion
+  # encore ouverte, la même porte que `membre_actif?`, en une requête.
+  def membres_actifs(hub)
+    return User.none if hub.nil?
+
+    hub.users.where(kind: "human").where(
+      MemberEnrollment.where(hub_id: hub.id)
+                      .where("member_enrollments.member_id = users.member_id")
+                      .where("left_on IS NULL OR left_on > ?", Date.current)
+                      .arel.exists
+    )
+  end
+
   def writable?(user, library)
     library.is_a?(Library) && membre_actif?(user, library.hub)
   end
@@ -60,11 +73,25 @@ module Bibliotheque
   def peut_voir?(user, recording)
     return false if recording.nil?
     return false unless recording.bucket.is_a?(Library)
+    # Hors des dossiers (les Tâches du collectif) : tout membre actif, sans restriction.
+    return membre_actif?(user, recording.bucket.hub) unless dans_les_dossiers?(recording)
 
     dossier = recording.recordable_type == "Vault" ? recording : recording.parent
     return false if dossier.nil?
 
     peut_voir_dossier?(user, dossier)
+  end
+
+  # Le recording vit-il sous la racine des dossiers (et non sous le todoset) ?
+  def dans_les_dossiers?(recording)
+    noeud = recording
+    while noeud
+      return true if noeud.recordable_type == "Vault"
+      return false if noeud.recordable_type == "Todoset"
+
+      noeud = noeud.parent
+    end
+    false
   end
 
   def peut_ecrire?(user, recording)

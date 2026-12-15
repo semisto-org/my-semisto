@@ -23,6 +23,7 @@ import { ouvrirRecording } from "../../lib/v1";
 import { Avatar } from "../../ui/Avatar";
 import { type EditeurHandle } from "../messagerie/EditeurRiche";
 import { DEPUIS_ACADEMY } from "./depuisAcademy";
+import { COLLECTIF, estCollectif, pagesDuSeau, seauDeLaRoute } from "./seauDesTaches";
 import { Corps, champ } from "./ecriture";
 import { BarreGroupee } from "./TachesGestesGroupes";
 import { useFocusApres } from "./cartes";
@@ -65,6 +66,10 @@ type Ecran = {
   versListe: (id: number) => string;
   enReact: boolean;
   deplacerLOutil: boolean;
+  // La section « Tâches » du collectif (hors projet) : ni modèles, ni déplacement de l'outil, ni « Déplacer vers Tâches ».
+  collectif: boolean;
+  // Une liste d'un projet peut rejoindre la section « Tâches » (le geste vit sur la page de la liste).
+  migrable: boolean;
   // Les tâches cochées pour un geste groupé (v1 #791) ; null quand l'écran n'en offre pas (lecture seule, page d'une liste, lentille Academy).
   selection: number[] | null;
   basculerSelection: (id: number) => void;
@@ -109,7 +114,10 @@ function atteignable(el: HTMLElement | null): el is HTMLElement {
 }
 
 export function Taches() {
-  const { id = "" } = useParams();
+  // Sans `id` dans la route (/tasks) : la section « Tâches » du collectif, hors projet.
+  const { id: idDeRoute } = useParams();
+  const id = seauDeLaRoute(idDeRoute);
+  const collectif = estCollectif(id);
   // Le « Filtrer… » vit dans l'adresse (?q=) : on le partage, on y revient ; la frappe attend 300 ms.
   const [params, setParams] = useSearchParams();
   const q = (params.get("q") ?? "").trim();
@@ -135,6 +143,7 @@ export function Taches() {
   const titre = useRef<HTMLHeadingElement>(null);
   const donnees = requete.data;
   const introuvable = requete.error instanceof ApiError && requete.error.status === 404;
+  const reservee = collectif && requete.error instanceof ApiError && requete.error.status === 403;
   // Ce qu'a dit la page d'une tâche en y renvoyant (la tâche mise à la corbeille).
   const lieu = useLocation();
   const [retour, setRetour] = useState("");
@@ -148,12 +157,14 @@ export function Taches() {
 
   return (
     <div className="flex max-w-[1008px] flex-col gap-5 pb-10">
-      <EnTete donnees={donnees} titre={titre} />
+      {collectif ? <EnTeteDuCollectif donnees={donnees} titre={titre} /> : <EnTete donnees={donnees} titre={titre} />}
 
       {requete.isPending ? (
         <p role="status" className="m-0 text-texte-discret">
           Chargement des tâches…
         </p>
+      ) : reservee ? (
+        <p className="m-0 text-encre-douce">Les tâches du collectif sont réservées à ses membres actifs.</p>
       ) : introuvable ? (
         <p className="m-0 text-encre-douce">
           Ce projet est introuvable, ou tu n'y as pas accès.{" "}
@@ -346,10 +357,12 @@ export function OutilTaches({
         echec,
         basculer,
         niveau,
-        versTache: (tache: number) => (pageTache ? `/projets/${projetId}/todos/${tache}${depuisAcademy ? DEPUIS_ACADEMY : ""}` : ouvrirRecording(tache)),
-        versListe: (liste: number) => `/projets/${projetId}/todolists/${liste}${depuisAcademy ? DEPUIS_ACADEMY : ""}`,
+        versTache: (tache: number) => (pageTache ? `${pagesDuSeau(projetId)}/todos/${tache}${depuisAcademy ? DEPUIS_ACADEMY : ""}` : ouvrirRecording(tache)),
+        versListe: (liste: number) => `${pagesDuSeau(projetId)}/todolists/${liste}${depuisAcademy ? DEPUIS_ACADEMY : ""}`,
         enReact: pageTache,
-        deplacerLOutil,
+        deplacerLOutil: deplacerLOutil && !estCollectif(projetId),
+        collectif: estCollectif(projetId),
+        migrable: pageTache && !estCollectif(projetId) && !depuisAcademy && !donnees.projet.read_only,
         selection: groupes ? selection : null,
         basculerSelection,
       }}
@@ -359,6 +372,34 @@ export function OutilTaches({
       </p>
       {pageListe ? <ListeSeule liste={donnees.todoset!.listes[0]!} /> : <Tableau donnees={donnees} onVider={() => setSelection([])} titre={titre} />}
     </EcranCtx.Provider>
+  );
+}
+
+// L'en-tête de la section « Tâches » du collectif : pas de projet, pas d'onglets.
+function EnTeteDuCollectif({ donnees, titre }: { donnees: TachesDuProjet | undefined; titre: RefObject<HTMLHeadingElement | null> }) {
+  const p = donnees?.projet;
+  const todoset = donnees?.todoset;
+  const [annonce, setAnnonce] = useState("");
+  const minuteur = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const annoncer = (message: string) => {
+    setAnnonce("");
+    clearTimeout(minuteur.current);
+    minuteur.current = setTimeout(() => setAnnonce(message), 50);
+  };
+  useEffect(() => () => clearTimeout(minuteur.current), []);
+  return (
+    <header className="flex flex-col gap-2">
+      <h1 ref={titre} tabIndex={-1} className={`m-0 min-w-0 text-[clamp(2rem,6vw,2.75rem)] font-black leading-[1.08] tracking-[-.02em] text-encre ${titreFocus}`}>
+        {p?.name ?? "Tâches"}
+      </h1>
+      <p className="m-0 max-w-[60ch] text-encre-douce">Les listes et les tâches du collectif, hors projet. Tous les membres actifs y ont accès et peuvent s'y assigner.</p>
+      {p && todoset && <GestesDeLOutil todoset={todoset} hubId={p.hub_id} projetId={COLLECTIF} lectureSeule={p.read_only} annoncer={annoncer} />}
+      {annonce !== "" && (
+        <p role="status" className="sr-only">
+          {annonce}
+        </p>
+      )}
+    </header>
   );
 }
 
@@ -488,7 +529,7 @@ function Tableau({ donnees, onVider, titre }: { donnees: TachesDuProjet; onVider
 
   return (
     <>
-      {!ecran.lectureSeule && (
+      {!ecran.lectureSeule && !ecran.collectif && (
         <div className="flex flex-wrap items-center gap-x-4 text-sm">
           <Link to={`/projets/${ecran.projetId}/taches/modeles`} className={`inline-flex min-h-11 items-center font-bold text-prune underline ${focusable}`}>
             Utiliser un modèle de liste
@@ -538,7 +579,7 @@ function Tableau({ donnees, onVider, titre }: { donnees: TachesDuProjet; onVider
 
       {rien && (
         <p className="m-0 text-encre-douce">
-          {ecran.lectureSeule ? "Aucune tâche dans ce projet." : "Aucune liste pour l'instant. Tu peux créer une liste, ou jeter une tâche ci-dessus."}
+          {ecran.lectureSeule ? (ecran.collectif ? "Aucune tâche pour l'instant." : "Aucune tâche dans ce projet.") : "Aucune liste pour l'instant. Tu peux créer une liste, ou jeter une tâche ci-dessus."}
         </p>
       )}
 
@@ -807,6 +848,11 @@ function MenuActionsListe({
           >
             Déplacer ou copier <span className="sr-only">la liste {liste.title}</span>
           </Link>
+          {ecran.migrable && (
+            <Link role="menuitem" to={`${ecran.versListe(liste.id)}#deplacer-vers-taches`} onClick={() => setOuvert(false)} className={`${itemMenu} no-underline`}>
+              Déplacer vers Tâches <span className="sr-only">la liste {liste.title}</span>
+            </Link>
+          )}
           <button
             type="button"
             role="menuitem"

@@ -27,8 +27,11 @@ class MesTaches
     liste = nil if liste&.recordable.try(:loose)
     {
       id: recording.id, title: recording.title, type: recording.recordable_type,
-      due_on: recording.recordable.try(:due_on), project: recording.bucket&.name,
-      project_id: recording.bucket_id, hub_id: hub_id,
+      # Une tâche des « Tâches » du collectif n'a pas de projet : la section en tient lieu.
+      due_on: recording.recordable.try(:due_on),
+      project: (recording.bucket.is_a?(Library) ? recording.ancestor_todoset&.title : recording.bucket&.name),
+      project_id: (recording.bucket_id if recording.bucket.is_a?(Project)), hub_id: hub_id,
+      collectif: recording.bucket.is_a?(Library),
       list: liste&.title, prioritaire: prioritaire,
       completable: recording.recordable_type == "Todo",
       # A to-do under a project's To-dos tool opens on its React page; a card

@@ -181,7 +181,7 @@ describe("Messages d'un projet", () => {
     stub({ ...DONNEES, outils: { taches: null, documents: null }, categories: [], messages: [] });
     renderPage("/projets/7/messages");
     expect(await screen.findByText("Aucun message pour l'instant.")).toBeInTheDocument();
-    expect(screen.queryByRole("link", { name: "Tâches" })).not.toBeInTheDocument();
+    expect(screen.queryAllByRole("link", { name: "Tâches" }).filter((l) => l.getAttribute("href") !== "/tasks")).toEqual([]);
     expect(screen.queryByRole("group", { name: "Catégories" })).not.toBeInTheDocument();
   });
 

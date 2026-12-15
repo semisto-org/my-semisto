@@ -71,7 +71,7 @@ class ApiMyProjectTodolistTest < ActionDispatch::IntegrationTest
     tache(semis, "Arroser", completed: true)
 
     corps = lire(printemps.id)
-    assert_equal({ "id" => @projet.id, "name" => "Verger", "hub_id" => @hub.id, "archived" => false, "read_only" => false, "writable" => true }, corps["projet"])
+    assert_equal({ "id" => @projet.id, "name" => "Verger", "hub_id" => @hub.id, "archived" => false, "read_only" => false, "collectif" => false, "writable" => true }, corps["projet"])
     assert_equal @todoset.id, corps["todoset"]["id"]
     l = corps["liste"]
     assert_equal [ printemps.id, "Printemps", "active" ], l.values_at("id", "title", "status")

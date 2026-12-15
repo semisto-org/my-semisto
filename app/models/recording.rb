@@ -1376,6 +1376,46 @@ class Recording < ApplicationRecord
     self
   end
 
+  # Types a project can hand over to the hub's « Tâches » section (no project link left).
+  HUB_TASKS_MIGRATABLE_TYPES = %w[Todolist Todo].freeze
+
+  # Detach a to-do list (with its groups, to-dos, subtasks and comments) or a
+  # single to-do from its project and place it in the hub's « Tâches » section
+  # (the Library's todoset). A list lands at the foot of the lists; a to-do lands
+  # in `destination` (a list or group of the section), or with the loose to-dos.
+  # Assignees the section cannot see (people who are no longer active members)
+  # are dropped silently, like any move between projects.
+  def move_to_hub_tasks!(library, actor:, destination: nil)
+    raise ArgumentError, "only a to-do list or a to-do moves to the hub tasks" unless HUB_TASKS_MIGRATABLE_TYPES.include?(recordable_type)
+    raise ArgumentError, "already outside any project" unless bucket.is_a?(Project)
+    raise ArgumentError, "trashed" if status == "trashed"
+    raise ArgumentError, "hub mismatch" unless library.is_a?(Library) && library.hub_id == bucket.hub_id
+    raise ArgumentError, "not in the project's to-dos" if ancestor_todoset.nil?
+    raise Bibliotheque::AccesRefuse, library unless library.writable_by?(actor)
+    raise Project::ReadOnlyAccess, bucket unless bucket.writable_by?(actor)
+
+    todoset = library.ensure_todoset!(actor)
+    depart = bucket
+    transaction do
+      if recordable_type == "Todolist"
+        raise ArgumentError, "the loose to-dos list moves to-do by to-do" if recordable.loose
+
+        reassign_bucket_to!(library)
+        retirer_assignes_hors_du_projet!(library)
+        update!(parent: todoset, position: todoset.landing_position_for("Todolist"))
+      else
+        cible = destination || todoset.loose_todolist!(creator: actor)
+        raise ArgumentError, "destination must be a list or group of the hub tasks" unless
+          cible.bucket == library && TODO_CONTAINER_TYPES.include?(cible.recordable_type) && cible.ancestor_todoset&.id == todoset.id
+
+        move_to_list!(cible, actor: actor)
+      end
+      record_event!(actor: actor, action: "moved",
+                    details: { "to" => "hub_tasks", "library_id" => library.id, "from_project_id" => depart.id })
+    end
+    self
+  end
+
   # Is `other` somewhere under this recording (for cycle checks on folder moves)?
   def under_self?(other)
     courant = other.parent
@@ -1458,7 +1498,8 @@ class Recording < ApplicationRecord
       TODO_CONTAINER_TYPES.include?(list.recordable_type)
 
     transaction do
-      if list.bucket_id != bucket_id
+      # Le seau est polymorphe (Project ou Library) : un id seul ne dit pas qu'on reste chez soi.
+      if [ list.bucket_type, list.bucket_id ] != [ bucket_type, bucket_id ]
         reassign_bucket_to!(list.bucket)
         retirer_assignes_hors_du_projet!(list.bucket) if borner_assignes
       end
@@ -1545,7 +1586,8 @@ class Recording < ApplicationRecord
     # de départ soit déjà un conteneur, ce qu'une sous-tâche n'est jamais. Le
     # corps est le même — c'est la garde d'entrée qui diffère.
     transaction do
-      if list.bucket_id != bucket_id
+      # Le seau est polymorphe (Project ou Library) : un id seul ne dit pas qu'on reste chez soi.
+      if [ list.bucket_type, list.bucket_id ] != [ bucket_type, bucket_id ]
         reassign_bucket_to!(list.bucket)
         retirer_assignes_hors_du_projet!(list.bucket)
       end
