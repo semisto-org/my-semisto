@@ -29,13 +29,15 @@ import { Corps, champ } from "./ecriture";
 import { BarreGroupee } from "./TachesGestesGroupes";
 import { useFocusApres } from "./cartes";
 import { copierTexte } from "./GestesDeLElement";
-import { AjouterGroupe, ArchiverGroupe, BoutonsOrdre, DeplacerLesListes, RenommerGroupe } from "./OrganisationTaches";
+import { AjouterGroupe, DeplacerLesListes } from "./OrganisationTaches";
 import { Empreinte, GlisserDeposer, useGlisser } from "./TachesGlisser";
 import { MenuContextuel, itemMenuContextuel } from "./MenuContextuel";
 import { useArchiveTodo, useMoveTodo, useTodoDestinations, useTrashTodo, useUpdateTodo } from "../../api/projectTodo";
 import { useUpdateTodolist } from "../../api/projectTodolist";
 import { ListeCherchable } from "../../ui/ListeCherchable";
 import { ConfirmationEnLigne } from "../../ui/ConfirmationEnLigne";
+import { AssignerTache, TransformerEnGroupe, usePromouvoir } from "./TachesGroupes";
+import { useArchiverGroupe, useRenommerGroupe, type GroupeTaches } from "../../api/projectTodoset";
 
 // L'onglet « Tâches » d'un projet v2 : son todoset, comme l'écran v1
 // (todosets/show) : les tâches libres en tête, puis les listes dans l'ordre v1,
@@ -80,6 +82,10 @@ type Ecran = {
   // Les tâches cochées pour un geste groupé (v1 #791) ; null quand l'écran n'en offre pas (lecture seule, page d'une liste, lentille Academy).
   selection: number[] | null;
   basculerSelection: (id: number) => void;
+  // Les personnes à qui assigner une tâche depuis sa ligne (vide en lecture seule).
+  personnes: { id: number; name: string }[];
+  // Les listes de l'outil (pour « Transformer en groupe d'une autre liste »).
+  autresListes: { id: number; title: string }[];
 };
 const EcranCtx = createContext<Ecran | null>(null);
 const useEcran = () => useContext(EcranCtx)!;
@@ -372,6 +378,8 @@ export function OutilTaches({
         migrable: pageTache && !estCollectif(projetId) && !depuisAcademy && !donnees.projet.read_only,
         selection: groupes ? selection : null,
         basculerSelection,
+        personnes: donnees.projet.read_only ? [] : (donnees.todoset!.personnes ?? []),
+        autresListes: donnees.todoset!.listes.filter((l) => !l.terminee).map((l) => ({ id: l.id, title: l.title })),
       }}
     >
       <p role="status" className="sr-only">
@@ -768,6 +776,7 @@ function MenuActionsListe({
   occupe,
   onBouger,
   onAjouterGroupe,
+  onTransformer,
 }: {
   declencheurRef: RefObject<HTMLButtonElement | null>;
   ariaLabel: string;
@@ -777,6 +786,7 @@ function MenuActionsListe({
   occupe: boolean;
   onBouger: (vers: "haut" | "bas") => void;
   onAjouterGroupe: () => void;
+  onTransformer?: () => void;
 }) {
   const ecran = useEcran();
   const [ouvert, setOuvert] = useState(false);
@@ -873,6 +883,19 @@ function MenuActionsListe({
           >
             Ajouter un groupe <span className="sr-only">à la liste {liste.title}</span>
           </button>
+          {onTransformer && (
+            <button
+              type="button"
+              role="menuitem"
+              onClick={() => {
+                setOuvert(false);
+                onTransformer();
+              }}
+              className={itemMenu}
+            >
+              Transformer en groupe d'une autre liste
+            </button>
+          )}
           {avecOrdre && (
             <>
               <button
@@ -927,29 +950,12 @@ function Liste({
   const ecran = useEcran();
   // Les gestes d'organisation (groupes, ordre) vivent dans l'onglet du projet.
   const organiser = ecran.enReact && !ecran.lectureSeule;
-  const ordonnerGroupes = useOrdonnerGroupes(ecran.projetId);
-  const [erreurGroupes, setErreurGroupes] = useState<string | null>(null);
-  const bougerGroupe = (g: { id: number; title: string }, vers: "haut" | "bas") => {
-    if (ordonnerGroupes.isPending) return;
-    const ids = liste.groupes.map((x) => x.id);
-    const nouveau = deplacerDansLOrdre(ids, ids, g.id, vers);
-    if (!nouveau) return;
-    setErreurGroupes(null);
-    ordonnerGroupes.mutate(
-      { listeId: liste.id, ids: nouveau, hubId: ecran.hubId },
-      {
-        onSuccess: () => {
-          ecran.annoncer(`Groupe « ${g.title} » déplacé : ${nouveau.indexOf(g.id) + 1} sur ${ids.length}.`);
-          window.setTimeout(() => document.getElementById(`ordre-groupe-${g.id}-${vers === "haut" ? "haut" : "bas"}`)?.focus());
-        },
-        onError: () => setErreurGroupes("L'ordre des groupes n'a pas pu être changé. Rien n'a été modifié."),
-      },
-    );
-  };
   const titreId = `liste-${liste.id}`;
   const avecGroupes = liste.groupes.length > 0;
   const ajout = !ecran.lectureSeule && <Ajout conteneur={{ kind: "liste", id: liste.id }} nom={`la liste « ${liste.title} »`} />;
   const [groupeOuvert, setGroupeOuvert] = useState(false);
+  const [transformation, setTransformation] = useState(false);
+  const autres = (ecran.autresListes ?? []).filter((l) => l.id !== liste.id);
   // Double clic sur le nom : on le change sur place.
   const [renommage, setRenommage] = useState(false);
   const renommerListe = useUpdateTodolist(ecran.projetId, liste.id);
@@ -998,6 +1004,7 @@ function Liste({
             occupe={occupe}
             onBouger={onBouger}
             onAjouterGroupe={() => setGroupeOuvert(true)}
+            onTransformer={autres.length > 0 ? () => setTransformation(true) : undefined}
           />
         )}
       </div>
@@ -1015,41 +1022,190 @@ function Liste({
           focusRetour={declencheurMenu}
         />
       )}
+      {organiser && transformation && (
+        <TransformerEnGroupe
+          liste={liste}
+          autres={autres}
+          avecDescription={!!liste.description}
+          hubId={ecran.hubId}
+          projetId={ecran.projetId}
+          annoncer={ecran.annoncer}
+          onFermer={() => {
+            setTransformation(false);
+            window.setTimeout(() => declencheurMenu.current?.focus());
+          }}
+          onFait={(cible) => {
+            setTransformation(false);
+            window.setTimeout(() => document.getElementById(`liste-${cible}`)?.focus());
+          }}
+        />
+      )}
       <Lignes taches={liste.taches} replis={[`ajout-${liste.id}`, `pli-${liste.id}`, titreId]} conteneurId={liste.id} />
       {/* Comme la v1 : avec des groupes, l'ajout de la liste remonte sous ses tâches non groupées. */}
       {avecGroupes && ajout}
       {liste.groupes.map((g) => (
         <div key={g.id} className="mt-3 flex flex-col">
-          <TitreGroupe id={`groupe-${g.id}`} tabIndex={-1} className={`m-0 text-base font-bold text-encre [overflow-wrap:anywhere] ${titreFocus}`}>
-            {g.title}
-          </TitreGroupe>
-          {organiser && (
-            <div className="flex flex-wrap items-start gap-2">
-              <RenommerGroupe groupeId={g.id} titreActuel={g.title} hubId={ecran.hubId} projetId={ecran.projetId} annoncer={ecran.annoncer} />
-              <ArchiverGroupe groupeId={g.id} groupeTitre={g.title} listeId={liste.id} hubId={ecran.hubId} projetId={ecran.projetId} annoncer={ecran.annoncer} />
-              <BoutonsOrdre
-                idBase={`ordre-groupe-${g.id}`}
-                genre="groupe"
-                nom={g.title}
-                index={liste.groupes.findIndex((x) => x.id === g.id)}
-                total={liste.groupes.length}
-                occupe={ordonnerGroupes.isPending}
-                onBouger={(vers) => bougerGroupe(g, vers)}
-              />
-            </div>
-          )}
+          <EnTeteGroupe g={g} listeId={liste.id} freres={liste.groupes} Titre={TitreGroupe} />
           <Lignes taches={g.taches} replis={[`ajout-${g.id}`, `ajout-${liste.id}`, `pli-${liste.id}`, `groupe-${g.id}`]} conteneurId={g.id} />
           {!ecran.lectureSeule && <Ajout conteneur={{ kind: "liste", id: g.id }} nom={`le groupe « ${g.title} »`} />}
         </div>
       ))}
-      {erreurGroupes && (
-        <p role="alert" className="m-0 text-sm font-bold text-alerte">
-          {erreurGroupes}
-        </p>
-      )}
       <Accomplies bloc={String(liste.id)} taches={liste.terminees} replis={[`ajout-${liste.id}`, titreId]} />
       {!avecGroupes && ajout}
     </section>
+  );
+}
+
+// L'en-tête d'un groupe : son nom (double clic pour le changer) et son menu
+// (renommer, monter, descendre, transformer en liste, archiver).
+function EnTeteGroupe({ g, listeId, freres, Titre }: { g: GroupeTaches; listeId: number; freres: GroupeTaches[]; Titre: "h2" | "h3" | "h4" }) {
+  const ecran = useEcran();
+  const organiser = ecran.enReact && !ecran.lectureSeule;
+  const [renommage, setRenommage] = useState(false);
+  const [ouvert, setOuvert] = useState(false);
+  const declencheur = useRef<HTMLButtonElement>(null);
+  const idMenu = useId();
+  const renommer = useRenommerGroupe(ecran.projetId);
+  const archiver = useArchiverGroupe(ecran.projetId);
+  const ordonner = useOrdonnerGroupes(ecran.projetId);
+  const promouvoir = usePromouvoir(ecran.projetId, ecran.hubId, ecran.annoncer);
+  const ids = freres.map((x) => x.id);
+  const rang = ids.indexOf(g.id);
+  const libelle = `Actions du groupe ${g.title}`;
+  const fermer = (rendre: boolean) => {
+    setOuvert(false);
+    if (rendre) window.setTimeout(() => declencheur.current?.focus());
+  };
+  const versLaListe = () => window.setTimeout(() => (document.getElementById(`liste-${listeId}`) ?? document.querySelector<HTMLElement>("h1"))?.focus());
+  const bouger = (vers: "haut" | "bas") => {
+    if (ordonner.isPending) return;
+    const nouveau = deplacerDansLOrdre(ids, ids, g.id, vers);
+    if (!nouveau) return;
+    ordonner.mutate(
+      { listeId, ids: nouveau, hubId: ecran.hubId },
+      {
+        onSuccess: () => ecran.annoncer(`Groupe « ${g.title} » déplacé : ${nouveau.indexOf(g.id) + 1} sur ${ids.length}.`),
+        onError: () => ecran.annoncer("L'ordre des groupes n'a pas pu être changé. Rien n'a été modifié."),
+      },
+    );
+  };
+  return (
+    <div className="flex items-center justify-between gap-2">
+      <Titre id={`groupe-${g.id}`} tabIndex={-1} className={`m-0 min-w-0 flex-1 text-base font-bold text-encre [overflow-wrap:anywhere] ${titreFocus}`}>
+        {renommage ? (
+          <TitreEnEdition
+            valeur={g.title}
+            libelle={`Nom du groupe ${g.title}`}
+            className="text-base font-bold"
+            onFermer={() => setRenommage(false)}
+            enregistrer={(title, fin) =>
+              renommer.mutate(
+                { groupeId: g.id, title, hubId: ecran.hubId },
+                { onSuccess: () => ecran.annoncer(`Groupe renommé « ${title} ».`), onError: () => ecran.annoncer("Le groupe n'a pas pu être renommé."), onSettled: fin },
+              )
+            }
+          />
+        ) : (
+          <span onDoubleClick={organiser ? () => setRenommage(true) : undefined} className="inline-flex min-h-11 items-center">
+            {g.title}
+          </span>
+        )}
+      </Titre>
+      {organiser && (
+        <div className="relative flex-none">
+          <button
+            ref={declencheur}
+            type="button"
+            aria-haspopup="menu"
+            aria-expanded={ouvert}
+            aria-controls={ouvert ? idMenu : undefined}
+            aria-label={libelle}
+            title={libelle}
+            onClick={() => setOuvert((o) => !o)}
+            className={`inline-flex h-9 w-9 items-center justify-center rounded-lg text-lg leading-none text-texte-discret hover:bg-survol-liste ${focusable}`}
+          >
+            <span aria-hidden="true">···</span>
+          </button>
+          <MenuContextuel id={idMenu} ouvert={ouvert} libelle={libelle} declencheurRef={declencheur} onFermer={fermer}>
+            <button
+              type="button"
+              role="menuitem"
+              className={itemMenuContextuel}
+              onClick={() => {
+                fermer(false);
+                setRenommage(true);
+              }}
+            >
+              Renommer le groupe
+            </button>
+            {ids.length > 1 && (
+              <>
+                <button
+                  type="button"
+                  role="menuitem"
+                  aria-disabled={rang === 0 || ordonner.isPending || undefined}
+                  className={itemMenuContextuel}
+                  onClick={() => {
+                    if (rang === 0) return;
+                    fermer(true);
+                    bouger("haut");
+                  }}
+                >
+                  Monter
+                </button>
+                <button
+                  type="button"
+                  role="menuitem"
+                  aria-disabled={rang === ids.length - 1 || ordonner.isPending || undefined}
+                  className={itemMenuContextuel}
+                  onClick={() => {
+                    if (rang === ids.length - 1) return;
+                    fermer(true);
+                    bouger("bas");
+                  }}
+                >
+                  Descendre
+                </button>
+              </>
+            )}
+            <button
+              type="button"
+              role="menuitem"
+              aria-disabled={promouvoir.enCours || undefined}
+              className={itemMenuContextuel}
+              onClick={() => {
+                fermer(false);
+                promouvoir.lancer(g, versLaListe);
+              }}
+            >
+              Transformer en liste
+            </button>
+            <button
+              type="button"
+              role="menuitem"
+              aria-disabled={archiver.isPending || undefined}
+              className={itemMenuContextuel}
+              onClick={() => {
+                if (archiver.isPending) return;
+                fermer(false);
+                archiver.mutate(
+                  { groupeId: g.id, hubId: ecran.hubId },
+                  {
+                    onSuccess: () => {
+                      ecran.annoncer(`Groupe « ${g.title} » archivé.`);
+                      versLaListe();
+                    },
+                    onError: () => ecran.annoncer(`Le groupe « ${g.title} » n'a pas pu être archivé.`),
+                  },
+                );
+              }}
+            >
+              Archiver le groupe
+            </button>
+          </MenuContextuel>
+        </div>
+      )}
+    </div>
   );
 }
 
@@ -1065,9 +1221,7 @@ function ListeSeule({ liste }: { liste: ListeTaches }) {
       {avecGroupes && ajout}
       {liste.groupes.map((g) => (
         <section key={g.id} aria-labelledby={`groupe-${g.id}`} className="mt-3 flex flex-col">
-          <h2 id={`groupe-${g.id}`} tabIndex={-1} className={`m-0 text-base font-bold text-encre [overflow-wrap:anywhere] ${titreFocus}`}>
-            {g.title}
-          </h2>
+          <EnTeteGroupe g={g} listeId={liste.id} freres={liste.groupes} Titre="h2" />
           <Lignes taches={g.taches} replis={[`ajout-${g.id}`, `ajout-${liste.id}`, `groupe-${g.id}`]} conteneurId={g.id} />
           {!ecran.lectureSeule && <Ajout conteneur={{ kind: "liste", id: g.id }} nom={`le groupe « ${g.title} »`} />}
         </section>
@@ -1274,7 +1428,7 @@ function Ligne({ t, voisines, replis, conteneurId }: { t: TacheProjet; voisines:
   // La poignée : glisser la ligne, ou cliquer pour son menu (modifier, déplacer, archiver, supprimer).
   const avecPoignee = glisser.actif && conteneurId !== undefined && !t.completed;
   const [renommage, setRenommage] = useState(false);
-  const [panneau, setPanneau] = useState<"deplacer" | "supprimer" | null>(null);
+  const [panneau, setPanneau] = useState<"deplacer" | "supprimer" | "assigner" | null>(null);
   const renommer = useUpdateTodo(ecran.projetId, t.id);
   // « Insérer une tâche » sous celle-ci (v1 `apres`) : le formulaire s'ouvre juste dessous.
   const [insertion, setInsertion] = useState(false);
@@ -1305,9 +1459,12 @@ function Ligne({ t, voisines, replis, conteneurId }: { t: TacheProjet; voisines:
   };
 
   const fermerPanneau = () => {
+    const depuis = panneau;
     setPanneau(null);
-    window.setTimeout(() => poignee.current?.focus());
+    window.setTimeout(() => (depuis === "assigner" && boutonAssigner.current ? boutonAssigner.current : poignee.current)?.focus());
   };
+  const boutonAssigner = useRef<HTMLButtonElement>(null);
+  const peutAssigner = ecran.enReact && !ecran.lectureSeule && !t.completed && ecran.personnes.length > 0;
 
   return (
     <li ref={ligne} data-tache={conteneurId !== undefined ? t.id : undefined} className={`group/ligne relative flex flex-wrap items-start gap-2 py-0.5 ${flourish.row}`}>
@@ -1390,6 +1547,23 @@ function Ligne({ t, voisines, replis, conteneurId }: { t: TacheProjet; voisines:
           />
         </label>
       )}
+      {peutAssigner && (
+        <button
+          ref={boutonAssigner}
+          type="button"
+          aria-expanded={panneau === "assigner"}
+          onClick={() => setPanneau((p) => (p === "assigner" ? null : "assigner"))}
+          title="Assigner"
+          className={`inline-flex h-11 w-11 flex-none items-center justify-center rounded-lg text-texte-discret transition-opacity hover:text-encre md:opacity-0 md:group-hover/ligne:opacity-100 md:focus-visible:opacity-100 md:aria-expanded:opacity-100 ${focusable}`}
+        >
+          <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <circle cx="9" cy="8" r="4" />
+            <path d="M2 21a7 7 0 0 1 14 0" />
+            <path d="M19 8v6M16 11h6" />
+          </svg>
+          <span className="sr-only">Assigner « {t.title} »</span>
+        </button>
+      )}
       {peutInserer && (
         <button
           ref={declencheurInsertion}
@@ -1409,6 +1583,11 @@ function Ligne({ t, voisines, replis, conteneurId }: { t: TacheProjet; voisines:
         </div>
       )}
       {panneau === "supprimer" && <SupprimerTache t={t} onFermer={fermerPanneau} />}
+      {panneau === "assigner" && (
+        <div className="basis-full pl-8">
+          <AssignerTache t={t} personnes={ecran.personnes} hubId={ecran.hubId} projetId={ecran.projetId} annoncer={ecran.annoncer} onFermer={fermerPanneau} />
+        </div>
+      )}
       {insertion && peutInserer && (
         <div className="basis-full pl-8">
           <FormulaireAjout
@@ -1766,7 +1945,7 @@ function PoigneeTache({
   onPointerDown: (e: React.PointerEvent<HTMLElement>) => void;
   aGlisse: () => boolean;
   onModifier: () => void;
-  onPanneau: (p: "deplacer" | "supprimer") => void;
+  onPanneau: (p: "deplacer" | "supprimer" | "assigner") => void;
 }) {
   const ecran = useEcran();
   const [ouvert, setOuvert] = useState(false);
@@ -1826,6 +2005,19 @@ function PoigneeTache({
         >
           Déplacer dans une autre liste
         </button>
+        {ecran.personnes.length > 0 && (
+          <button
+            type="button"
+            role="menuitem"
+            className={itemMenuContextuel}
+            onClick={() => {
+              fermer(false);
+              onPanneau("assigner");
+            }}
+          >
+            Assigner
+          </button>
+        )}
         <button
           type="button"
           role="menuitem"

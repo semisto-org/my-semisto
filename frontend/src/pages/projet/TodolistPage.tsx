@@ -14,10 +14,12 @@ import { OutilTaches, TitreEnEdition } from "./Taches";
 import { MenuContextuel, itemMenuContextuel } from "./MenuContextuel";
 import { useGesteDuRecording, useGestesDuRecording } from "../../api/gestesDuRecording";
 import { Icon } from "../../ui/Icon";
-import { TACHES_ACADEMY, useDepuisAcademy } from "./depuisAcademy";
+import { DEPUIS_ACADEMY, TACHES_ACADEMY, useDepuisAcademy } from "./depuisAcademy";
 import { ConfirmationEnLigne } from "../../ui/ConfirmationEnLigne";
 import { useMigrerVersLesTaches } from "../../api/hubTasks";
-import { ecranDesTaches, estCollectif, seauDeLaRoute } from "./seauDesTaches";
+import { ecranDesTaches, estCollectif, pagesDuSeau, seauDeLaRoute } from "./seauDesTaches";
+import { AjouterGroupe } from "./OrganisationTaches";
+import { TransformerEnGroupe } from "./TachesGroupes";
 
 // La page d'une liste de tâches (v1 todolists/show) : son nom (modifiable avec
 // sa description), la fraction accomplie, la description, les abonnés et les
@@ -133,6 +135,11 @@ function Page({ donnees, projetId, titre, annoncer, texte, setTexte, depuisAcade
   const [edition, setEdition] = useState(false);
   const [renommage, setRenommage] = useState(false);
   const [suppression, setSuppression] = useState(false);
+  const [groupeOuvert, setGroupeOuvert] = useState(false);
+  const [transformation, setTransformation] = useState(false);
+  const navigate = useNavigate();
+  const autresListes = donnees.todoset.autres_listes ?? [];
+  const organiser = projet.writable && liste.status === "active";
   const renommer = useUpdateTodolist(projetId, liste.id);
   // « Historique des modifications » du menu ··· : ouvre le panneau des gestes, plus bas.
   const [historique, setHistorique] = useState(0);
@@ -236,12 +243,47 @@ function Page({ donnees, projetId, titre, annoncer, texte, setTexte, depuisAcade
                     onModifier={() => setEdition(true)}
                     onSupprimer={() => setSuppression(true)}
                     onHistorique={() => setHistorique((n) => n + 1)}
+                    onAjouterGroupe={organiser ? () => setGroupeOuvert(true) : undefined}
+                    onTransformer={organiser && autresListes.length > 0 ? () => setTransformation(true) : undefined}
                   />
                 )}
               </div>
             </div>
             <Fraction done={fraction.done} total={fraction.total} />
             {liste.description_html && <div className={`${corpsRiche} mt-3`} dangerouslySetInnerHTML={{ __html: liste.description_html }} />}
+            {organiser && (
+              <AjouterGroupe
+                listeId={liste.id}
+                listeTitre={liste.title}
+                hubId={projet.hub_id}
+                projetId={projetId}
+                annoncer={annoncer}
+                ouvert={groupeOuvert}
+                onOuvertChange={setGroupeOuvert}
+                sansBouton
+                focusRetour={modifier}
+              />
+            )}
+            {organiser && transformation && (
+              <TransformerEnGroupe
+                liste={liste}
+                autres={autresListes}
+                avecDescription={!!liste.description_html}
+                hubId={projet.hub_id}
+                projetId={projetId}
+                annoncer={annoncer}
+                onFermer={() => {
+                  setTransformation(false);
+                  window.setTimeout(() => modifier.current?.focus());
+                }}
+                onFait={(cible) => {
+                  const nom = autresListes.find((l) => l.id === cible)?.title ?? "";
+                  navigate(`${pagesDuSeau(projetId)}/todolists/${cible}${depuisAcademy ? DEPUIS_ACADEMY : ""}`, {
+                    state: { annonce: `« ${liste.title} » est maintenant un groupe de la liste « ${nom} ».` },
+                  });
+                }}
+              />
+            )}
             {suppression && (
               <SupprimerLaListe
                 donnees={donnees}
@@ -450,6 +492,8 @@ function MenuDeLaListe({
   onModifier,
   onSupprimer,
   onHistorique,
+  onAjouterGroupe,
+  onTransformer,
 }: {
   donnees: ProjectTodolist;
   projetId: string;
@@ -459,6 +503,8 @@ function MenuDeLaListe({
   onModifier: () => void;
   onSupprimer: () => void;
   onHistorique: () => void;
+  onAjouterGroupe?: () => void;
+  onTransformer?: () => void;
 }) {
   const { liste, projet, fraction } = donnees;
   const [ouvert, setOuvert] = useState(false);
@@ -498,6 +544,32 @@ function MenuDeLaListe({
             }}
           >
             Modifier la liste
+          </button>
+        )}
+        {onAjouterGroupe && (
+          <button
+            type="button"
+            role="menuitem"
+            className={itemMenuContextuel}
+            onClick={() => {
+              fermer(false);
+              onAjouterGroupe();
+            }}
+          >
+            Ajouter un groupe
+          </button>
+        )}
+        {onTransformer && (
+          <button
+            type="button"
+            role="menuitem"
+            className={itemMenuContextuel}
+            onClick={() => {
+              fermer(false);
+              onTransformer();
+            }}
+          >
+            Transformer en groupe d'une autre liste
           </button>
         )}
         <button

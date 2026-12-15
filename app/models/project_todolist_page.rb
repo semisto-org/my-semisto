@@ -36,7 +36,10 @@ class ProjectTodolistPage < TachesDuProjet
         # `writable` : ce que lisent les blocs partagés du fil (suivre, commenter).
         writable: !lecture_seule
       },
-      todoset: { id: todoset.id, title: todoset.title },
+      # For whoever writes: the people a task of the list can be assigned to, and
+      # the other lists of the tool this list can become a group of.
+      todoset: { id: todoset.id, title: todoset.title, personnes: personnes,
+                 autres_listes: (lecture_seule ? [] : autres_listes) },
       liste: contenu.merge(
         status: l.status,
         auteur: personne(l.creator),
@@ -53,6 +56,11 @@ class ProjectTodolistPage < TachesDuProjet
 
   # Comme la description d'un projet (`ReglagesDuProjet`) : l'éditeur ne la reprend
   # que s'il sait la relire, fichiers joints compris (un tableau ne passe pas).
+  def autres_listes
+    todoset.children.where(recordable_type: "Todolist").active.without_loose_todolist
+           .where.not(id: liste_recording.id).order(:position, :created_at).map { { id: _1.id, title: _1.title } }
+  end
+
   def description_relisible?(description) = EditeurRiche.relisible_avec_pieces?(description)
 
   # La liste, ses groupes et leurs tâches, au format de l'onglet Tâches.

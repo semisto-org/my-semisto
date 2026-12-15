@@ -59,7 +59,7 @@ const LISTE_PROJET: ProjectTodolist = {
 
 type Appel = { url: string; method: string; body: Record<string, unknown> | undefined };
 
-function stub() {
+function stub({ avecAutres = false }: { avecAutres?: boolean } = {}) {
   const appels: Appel[] = [];
   vi.stubGlobal(
     "fetch",
@@ -72,7 +72,17 @@ function stub() {
       if (url.endsWith("/my/hub_tasks/todoset")) return repondre({ project_todoset: SECTION });
       if (url.endsWith("/my/hub_tasks/import") && method === "POST") return repondre({ item: { id: 200, type: "todolist", title: "Printemps", parent_id: 500 } });
       if (url.endsWith("/my/hub_tasks/todolists/200"))
-        return repondre({ project_todolist: { ...LISTE_PROJET, projet: { ...LISTE_PROJET.projet, id: 3, name: "Tâches", collectif: true } } });
+        return repondre({
+          project_todolist: {
+            ...LISTE_PROJET,
+            projet: { ...LISTE_PROJET.projet, id: 3, name: "Tâches", collectif: true },
+            todoset: { id: 500, title: "Tâches", personnes: SECTION.todoset!.personnes, autres_listes: avecAutres ? [{ id: 600, title: "Rangement de la grange" }] : [] },
+            liste: { ...LISTE_PROJET.liste, groupes: [{ id: 250, title: "Semis", taches: [tache(26, "Semer les fèves")] }] },
+          },
+        });
+      if (url.endsWith("/todolists/200/demote") && method === "POST") return repondre({ recording: { id: 200 } });
+      if (url.endsWith("/todo_groups/250/promote") && method === "POST") return repondre({ recording: { id: 250 } });
+      if (url.endsWith("/my/hub_tasks/todolists/600")) return repondre({ project_todolist: { ...LISTE_PROJET, projet: { ...LISTE_PROJET.projet, id: 3, collectif: true }, liste: { ...LISTE_PROJET.liste, id: 600, title: "Rangement de la grange" } } });
       if (url.endsWith("/my/projects/7/todolists/200")) return repondre({ project_todolist: LISTE_PROJET });
       if (url.match(/\/recordings\/\d+\/gestures$/)) {
         return repondre({
@@ -147,7 +157,7 @@ describe("Tâches du collectif", () => {
     renderPage("/tasks");
     fireEvent.click(await screen.findByRole("button", { name: "Actions de la tâche Trier les outils" }));
     const menu = screen.getByRole("menu", { name: "Actions de la tâche Trier les outils" });
-    expect(within(menu).getAllByRole("menuitem").map((m) => m.textContent)).toEqual(["Modifier", "Déplacer dans une autre liste", "Archiver", "Supprimer"]);
+    expect(within(menu).getAllByRole("menuitem").map((m) => m.textContent)).toEqual(["Modifier", "Déplacer dans une autre liste", "Assigner", "Archiver", "Supprimer"]);
     expect(document.activeElement).toBe(within(menu).getByRole("menuitem", { name: "Modifier" }));
     fireEvent.keyDown(menu, { key: "Escape" });
     expect(screen.queryByRole("menu")).toBeNull();
@@ -226,12 +236,32 @@ describe("Tâches du collectif", () => {
     expect(await screen.findByRole("button", { name: "Copier le lien" })).toBeInTheDocument();
     const menu = screen.getByRole("button", { name: "Actions de la liste Printemps" });
     fireEvent.click(menu);
-    expect(screen.getAllByRole("menuitem").map((m) => m.textContent)).toEqual(["Modifier la liste", "Archiver", "Historique des modifications", "Supprimer"].filter((t) => t !== "Modifier la liste"));
+    expect(screen.getAllByRole("menuitem").map((m) => m.textContent)).toEqual(["Ajouter un groupe", "Archiver", "Historique des modifications", "Supprimer"]);
     fireEvent.click(screen.getByRole("menuitem", { name: "Historique des modifications" }));
     const panneau = await screen.findByRole("region", { name: "Historique des modifications" });
     fireEvent.click(within(panneau).getByRole("button", { name: "Fermer l'historique" }));
     await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("button", { name: "Actions de la liste Printemps" })));
     expect(screen.getAllByRole("button", { name: "Copier le lien" })).toHaveLength(1);
     expect(screen.queryByRole("button", { name: "Déplacer vers un autre projet" })).toBeNull();
+  });
+
+  it("la page d'une liste : ses groupes ont un menu, la liste devient un groupe d'une autre liste", async () => {
+    const appels = stub({ avecAutres: true });
+    renderPage("/tasks/todolists/200");
+    fireEvent.click(await screen.findByRole("button", { name: "Actions du groupe Semis" }));
+    expect(screen.getAllByRole("menuitem").map((m) => m.textContent)).toEqual(["Renommer le groupe", "Transformer en liste", "Archiver le groupe"]);
+    fireEvent.keyDown(screen.getByRole("menu", { name: "Actions du groupe Semis" }), { key: "Escape" });
+    // Assigner depuis la ligne, dans la section : les membres actifs sont proposés.
+    expect(screen.getByRole("button", { name: "Assigner « Tailler les pommiers »" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Actions de la liste Printemps" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Transformer en groupe d'une autre liste" }));
+    const formulaire = screen.getByRole("form", { name: "Transformer la liste « Printemps » en groupe d'une autre liste" });
+    const champ = within(formulaire).getByRole("combobox", { name: "Devenir un groupe de la liste" });
+    fireEvent.focus(champ);
+    fireEvent.change(champ, { target: { value: "grange" } });
+    fireEvent.click(await screen.findByRole("option", { name: "Rangement de la grange" }));
+    fireEvent.click(within(formulaire).getByRole("button", { name: "Transformer en groupe" }));
+    await waitFor(() => expect(appels.find((a) => a.url.endsWith("/todolists/200/demote"))?.body).toEqual({ target_todolist_id: 600 }));
+    expect(await screen.findByRole("heading", { level: 1, name: "Rangement de la grange" })).toBeInTheDocument();
   });
 });
