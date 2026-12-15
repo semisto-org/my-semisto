@@ -340,8 +340,8 @@ class OpenapiGenerator
       def self.divers
         {
           "/calendar/events" => {
-            "post" => { "summary" => "The hub calendar's event composer: target_project_id (a project I write in, active, " \
-                                     "with a calendar — or \"hub\" for the HQ calendar) and event{title, starts_at, ends_at, " \
+            "post" => { "summary" => "The hub calendar's event composer: the event lands in the hub agenda (HQ calendar, single calendar " \
+                                     "since 2026-12-15; target_project_id is optional, only an Academy session keeps its own seances) and event{title, pole_id (optional, empty = Transversal), starts_at, ends_at, " \
                                      "all_day, location, notes, recurrence, participant_ids[], organizer_ids[], meeting_mode, " \
                                      "public_registrations (EventRegistrationForm#enabled)…}. " \
                                      "The project's calendar is installed if missing. 422 no_project.",

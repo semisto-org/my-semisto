@@ -229,7 +229,7 @@ class AgendaPersonnel
                    .where("se.recurrence_role != 'series'")
                    .where("se.starts_at <= :fin AND COALESCE(se.ends_at, se.starts_at) >= :debut",
                           fin: fenetre.last.end_of_day, debut: fenetre.first.beginning_of_day)
-                   .preload(bucket: [ :pole, :training_type ], recordable: [ :organizers, :participants, :rich_text_notes ])
+                   .preload(bucket: [ :pole, :training_type ], recordable: [ :pole, :organizers, :participants, :rich_text_notes ])
     return rel unless filtre
 
     if filtre_personne_id
@@ -281,7 +281,9 @@ class AgendaPersonnel
       # Le hub du projet, sauf s'il n'est pas le mien (projet builder) : alors
       # celui depuis lequel je le vois, comme « Mes tâches ».
       hub_id: hubs.any? { _1.id == projet.hub_id } ? projet.hub_id : hub.id,
-      pole: cle_de_pole(projet.pole, hub),
+      # Calendrier unique (2026-12-15) : le pôle posé sur l'événement, sinon celui de son projet
+      # (séances Academy, événements pas encore réunis).
+      pole: cle_de_pole(pole_de(e, projet), hub),
       organizers: organisateurs.map(&:display_name),
       participants: e.participants.size,
       # Organisateurs et participants sont deux listes : les personnes distinctes, pour le « +N » des avatars (#381).
@@ -304,6 +306,9 @@ class AgendaPersonnel
       video_url: (lien_visio(e) if ouvrable)
     }
   end
+
+  # Le pôle d'un événement : le sien, sinon celui de son projet.
+  def pole_de(entry, projet) = entry.pole || projet.pole
 
   # La clé de pastille d'un pôle, la même d'un hub à l'autre (« Academy » de
   # Wallonie et de Catalunya s'allument ensemble) : sa clé canonique s'il est

@@ -180,7 +180,9 @@ class MeetingPageResource
         # un événement, `Recording#copyable?`), archiver et désarchiver, mettre en
         # avant sur la page du projet, et la
         # ligne « qui a été prévenu ».
-        can_move: (ecrit && recording.movable? && destinations?(recording, viewer) ? true : false),
+        # Calendrier unique (2026-12-15) : un événement ne change plus de projet,
+        # tous vivent dans l'Agenda du hub (les séances Academy restent dans leur session).
+        can_move: false,
         archived: recording.status == "archived",
         can_archive: ecrit,
         spotlighted: recording.spotlighted?,
@@ -188,10 +190,6 @@ class MeetingPageResource
         can_unspotlight: recording.spotlighted? && recording.spotlight_manageable_by?(viewer),
         notified: recording.notified_users.map(&:display_name)
       }
-    end
-
-    def destinations?(recording, viewer)
-      Project.event_move_targets_for(viewer, recording.bucket.hub, excluding: recording.bucket_id).any?
     end
 
     # Le bloc de la modale « Pointer les heures » : les mêmes défauts que la v1

@@ -90,6 +90,7 @@ class RecurrenceExpander
       # colonne (`true`) — sans quoi « Les midis Terranova », posés comme simple
       # événement, devenaient des réunions dès la deuxième semaine.
       meeting_mode: @series.meeting_mode,
+      pole_id: @series.pole_id,
       recurrence: "none",
       recurrence_role: "instance",
       series_id: @series.id
