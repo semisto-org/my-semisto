@@ -113,4 +113,23 @@ class NouvellesDuMoisEnvoiTest < ActionDispatch::IntegrationTest
     assert_includes html, %(href="#{base}/rails/y")
     assert_includes html, %(href="https://semisto.org")
   end
+
+  test "déménager les nouvelles du QG vers la section Messages ne renvoie pas d'e-mail" do
+    nouvelle = perform_enqueued_jobs { publier(@nouvelles) }
+    autre = publier(@annonce, titre: "Autre chose")
+    ActionMailer::Base.deliveries.clear
+    # Celui qui déménage écrit dans la section : membre actif du collectif.
+    @moi.update!(member: MemberEnrollment.enroll!(hub: @hub, email: "moi-nouvelles@example.org", name: "Moi", membership_type: "effectif").member)
+
+    demenagement = MySemisto::DemenagementDesNouvelles.new(@hub, actor: @moi)
+    assert_equal [ nouvelle.id ], demenagement.a_deplacer.pluck(:id)
+    perform_enqueued_jobs { demenagement.deplacer! }
+
+    assert_equal "Library", nouvelle.reload.bucket_type
+    assert_equal "Project", autre.reload.bucket_type
+    assert_equal "Nouvelles du mois", nouvelle.recordable.reload.message_category.name
+    assert_empty ActionMailer::Base.deliveries
+    assert_equal nouvelle.id, MySemisto::NouvellesDuMois.new(@alice).latest_for(@hub)&.id
+    assert_empty demenagement.a_deplacer
+  end
 end

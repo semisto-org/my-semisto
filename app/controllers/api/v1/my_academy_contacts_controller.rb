@@ -124,7 +124,7 @@ module Api
 
         recording = contact.recording || contact.send(:ensure_recording) || contact.reload.recording
         mentioned = MentionParser.new(hub: current_hub, text: body,
-                                      audience: recording.bucket.mentionable_users).users - [ Current.user ]
+                                      audience: recording.mentionable_users).users - [ Current.user ]
         commentaire = recording.comment!(creator: Current.user, body: body, mentioned: mentioned)
         render json: { commentaire: AcademyContactResource.commentaire(commentaire), message: I18n.t("flash.comments.added") },
                status: :created

@@ -46,7 +46,7 @@ module BodyMentions
     text = public_send(mention_body_field)&.to_plain_text.to_s
     wanted =
       if text.include?("@")
-        MentionParser.new(hub: rec.bucket.hub, text: text, audience: rec.bucket.mentionable_users).users.map(&:id)
+        MentionParser.new(hub: rec.bucket.hub, text: text, audience: rec.mentionable_users).users.map(&:id)
       else
         []
       end

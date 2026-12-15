@@ -162,7 +162,7 @@ module Api
         end
 
         def subscriber_target(recording)
-          recording.bucket.mentionable_users.find_by(id: params.require(:user_id))
+          recording.mentionable_users.find_by(id: params.require(:user_id))
         end
 
         def up_next?(recording) = UpNextItem.exists?(user: Current.user, recording: recording)

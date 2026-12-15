@@ -933,10 +933,9 @@ module Api
       def subscription_target(recording)
         return Current.user if params[:user_id].blank?
 
-        projet = recording.bucket
-        return nil unless projet.respond_to?(:mentionable_users)
+        return nil unless recording.bucket.respond_to?(:mentionable_users)
 
-        projet.mentionable_users.find_by(id: params[:user_id])
+        recording.mentionable_users.find_by(id: params[:user_id])
       end
 
       def update_fields(recording, recordable)

@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Link, useParams, useSearchParams } from "react-router";
 import { ApiError } from "../../api/client";
+import { useQueryClient } from "@tanstack/react-query";
+import { hubMessagesKey, useMessagesDuCollectif } from "../../api/hubMessages";
 import { useCategoriesDuTableau, useGesteCategorie, useMessagesDuProjet, type CategorieDuTableau } from "../../api/projectMessages";
 import { useAnnouncer } from "../../lib/announce";
 import { ConfirmationEnLigne } from "../../ui/ConfirmationEnLigne";
@@ -23,7 +25,75 @@ const messageDeRefus = (x: unknown) => {
 };
 
 export function CategoriesDeMessages() {
-  const { id = "" } = useParams();
+  const { id } = useParams();
+  return id ? <CategoriesDuProjet id={id} /> : <CategoriesDuCollectif />;
+}
+
+// La section « Messages » du collectif : ses catégories (celles du hub + « Veille ») ne se gèrent que
+// par les admins du hub ; les autres membres actifs les lisent.
+function CategoriesDuCollectif() {
+  const messages = useMessagesDuCollectif();
+  const donnees = messages.data;
+  const tableau = donnees?.tableau ?? null;
+  const hubId = donnees?.projet.hub_id ?? null;
+  const requete = useCategoriesDuTableau(tableau?.id ?? null, hubId);
+  const titre = useRef<HTMLHeadingElement>(null);
+  const [annonce, annoncer] = useAnnouncer();
+  const qc = useQueryClient();
+  const refuse = messages.error instanceof ApiError && [403, 404].includes(messages.error.status);
+  const pret = Boolean(requete.data) || messages.isError;
+  const pose = useRef(false);
+  useEffect(() => {
+    if (!pret || pose.current) return;
+    pose.current = true;
+    titre.current?.focus();
+  }, [pret]);
+  const ecrire = donnees?.admin === true;
+  return (
+    <div className="flex max-w-page flex-col gap-sections pb-reserve-bas pt-page-haut">
+      <nav aria-label="Fil d'Ariane" className="flex flex-wrap items-center gap-x-2 text-sm">
+        <Link to="/messages" className={`inline-flex min-h-11 items-center gap-1 font-bold text-prune no-underline hover:underline ${focus}`}>
+          <span aria-hidden="true">←</span>
+          Messages
+        </Link>
+      </nav>
+      <h1 ref={titre} tabIndex={-1} className="m-0 text-h1-mobile font-black leading-[1.1] text-encre focus:outline-none md:text-h1 md:leading-[1.08] md:tracking-[-.02em]">
+        Modifier les catégories
+      </h1>
+      <p role="status" className="sr-only">
+        {annonce}
+      </p>
+      {refuse ? (
+        <p className="m-0 text-encre-douce">La section Messages est ouverte aux membres actifs du collectif.</p>
+      ) : messages.isPending || (tableau && requete.isPending) ? (
+        <p role="status" className="text-texte-discret">
+          Chargement des catégories…
+        </p>
+      ) : messages.isError || requete.isError || !donnees || !tableau || !requete.data ? (
+        <div role="alert" className="flex flex-wrap items-center gap-3">
+          <p className="m-0">Impossible de charger les catégories.</p>
+          <button type="button" onClick={() => void Promise.all([messages.refetch(), requete.refetch()])} className={`${bouton} bg-encre text-white`}>
+            Réessayer
+          </button>
+        </div>
+      ) : (
+        <Liste
+          categories={requete.data}
+          tableauId={tableau.id}
+          hubId={donnees.projet.hub_id}
+          projetId={0}
+          ecrire={ecrire}
+          annoncer={annoncer}
+          intitule="Catégories des messages du collectif"
+          lecture="Seuls les admins du hub modifient les catégories de la section Messages."
+          apres={() => void qc.invalidateQueries({ queryKey: hubMessagesKey })}
+        />
+      )}
+    </div>
+  );
+}
+
+function CategoriesDuProjet({ id }: { id: string }) {
   const [params] = useSearchParams();
   const tableauDemande = params.get("tableau");
   const projetId = Number(id);
@@ -97,6 +167,9 @@ function Liste({
   projetId,
   ecrire,
   annoncer,
+  intitule = "Catégories du projet",
+  lecture = "Tu lis ce projet sans pouvoir y écrire : les catégories ne se modifient pas.",
+  apres,
 }: {
   categories: CategorieDuTableau[];
   tableauId: number;
@@ -104,8 +177,11 @@ function Liste({
   projetId: number;
   ecrire: boolean;
   annoncer: (t: string) => void;
+  intitule?: string;
+  lecture?: string;
+  apres?: () => void;
 }) {
-  const geste = useGesteCategorie(projetId);
+  const geste = useGesteCategorie(projetId, apres);
   const [refus, setRefus] = useState<{ cible: string; texte: string } | null>(null);
   const [aSupprimer, setASupprimer] = useState<number | null>(null);
   const [aFocaliser, setAFocaliser] = useState<string | null>(null);
@@ -125,9 +201,9 @@ function Liste({
   return (
     <section aria-labelledby="categories-liste" className={`${carte} flex flex-col gap-4`}>
       <h2 id="categories-liste" className="m-0 text-lg font-bold text-encre">
-        Catégories du projet
+        {intitule}
       </h2>
-      {!ecrire && <p className="m-0 text-sm text-encre-douce">Tu lis ce projet sans pouvoir y écrire : les catégories ne se modifient pas.</p>}
+      {!ecrire && <p className="m-0 text-sm text-encre-douce">{lecture}</p>}
       {categories.length === 0 ? (
         <p className="m-0 text-sm text-texte-discret">Aucune catégorie pour l'instant.</p>
       ) : (

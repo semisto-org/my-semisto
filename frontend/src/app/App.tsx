@@ -248,6 +248,9 @@ import { Shell } from "./Shell";
 import { PlaybookAccueil, PlaybookChapitre, PlaybookHistorique, PlaybookPage } from "../pages/playbook/Playbook";
 import { PlaybookChapitreModifier, PlaybookChapitreNouveau, PlaybookCorbeille, PlaybookPageModifier, PlaybookPageNouvelle } from "../pages/playbook/PlaybookEcrire";
 import { Bibliotheque } from "../pages/bibliotheque/Bibliotheque";
+import { MessagesDuCollectif } from "../pages/messages/MessagesDuCollectif";
+import { MessageDuCollectif } from "../pages/messages/MessageDuCollectif";
+import { ModifierMessageDuCollectif, NouveauMessageDuCollectif } from "../pages/messages/EcrireMessageDuCollectif";
 import { VisionneuseDocument, VisionneuseFichier, VisionneuseLien } from "../pages/bibliotheque/Visionneuse";
 
 export const routes = [
@@ -299,6 +302,12 @@ export const routes = [
       { path: "tasks", element: <TachesDuProjet /> },
       { path: "tasks/todolists/:todolistId", element: <TodolistPage /> },
       { path: "tasks/todos/:todoId", element: <TodoDetail /> },
+      // « Messages » du collectif, hors projet.
+      { path: "messages", element: <MessagesDuCollectif /> },
+      { path: "messages/new", element: <NouveauMessageDuCollectif /> },
+      { path: "messages/categories", element: <CategoriesDeMessages /> },
+      { path: "messages/:messageId", element: <MessageDuCollectif /> },
+      { path: "messages/:messageId/edit", element: <ModifierMessageDuCollectif /> },
       { path: "projets/:id/tableaux/:tableId", element: <TableauDeCartes /> },
       { path: "projets/:id/tableaux/:tableId/cartes/nouvelle", element: <CarteEcrire /> },
       { path: "projets/:id/colonnes/:colonneId", element: <ColonneDeCartes /> },

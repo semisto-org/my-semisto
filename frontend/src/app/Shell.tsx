@@ -27,6 +27,8 @@ const ENTRIES: Entry[] = [
   { label: "Projets", icon: "projets", to: "/projets" },
   // Les tâches du collectif, hors projet (≠ « Mes tâches », ce qui m'est assigné partout).
   { label: "Tâches", icon: "listes", to: "/tasks" },
+  // Les messages du collectif, hors projet (≠ Messagerie, la conversation instantanée).
+  { label: "Messages", icon: "annonces", to: "/messages" },
   { label: "Bibliothèque", icon: "bibliotheque", to: "/bibliotheque" },
   // « Missions » is injected just above Playbook when `me.espace_membre` (see ShellEquipe).
   // Le Playbook du hub : le manuel de l'équipe (v1 : « Playbook » dans la barre).

@@ -4,6 +4,7 @@ import { SearchInput } from "../../ui/Champs";
 import { Breadcrumb } from "../../ui/Navigation";
 import { ApiError } from "../../api/client";
 import { useMessagesDuProjet, type MessageDuTableau, type MessagesDuProjet } from "../../api/projectMessages";
+import { useRangerDansLesMessages } from "../../api/hubMessages";
 import { FUSEAU } from "../../lib/dates";
 import { Avatar } from "../../ui/Avatar";
 import { Icon } from "../../ui/Icon";
@@ -77,6 +78,17 @@ export function Messages() {
   };
   const titre = useRef<HTMLHeadingElement>(null);
   const donnees = requete.data;
+  // « Déplacer vers Messages… » : null hors choix, sinon les messages cochés.
+  const [selection, setSelection] = useState<Set<number> | null>(null);
+  const [erreurDeplacement, setErreurDeplacement] = useState<string | null>(null);
+  const ranger = useRangerDansLesMessages(projetId);
+  const basculer = (mid: number) =>
+    setSelection((av) => {
+      const suite = new Set(av ?? []);
+      if (suite.has(mid)) suite.delete(mid);
+      else suite.add(mid);
+      return suite;
+    });
   const [choisie, setChoisie] = useState<string | null>(() => params.get("categorie"));
   // L'annonce ne parle qu'après un choix : l'arrivée sur l'écran reste muette.
   const [aChoisi, setAChoisi] = useState(false);
@@ -191,7 +203,39 @@ export function Messages() {
               placeholder="Filtrer…"
               title="Réduit les messages de ce tableau : le titre et le texte."
             />
+            {donnees.projet.writable && !selection && (
+              <button type="button" onClick={() => setSelection(new Set())} className={`${bouton} bg-white text-encre ring-1 ring-inset ring-prune/40`}>
+                Déplacer vers Messages…
+              </button>
+            )}
           </div>
+
+          {selection && (
+            <BarreDeDeplacement
+              nombre={selection.size}
+              envoi={ranger.isPending}
+              erreur={erreurDeplacement}
+              annuler={() => {
+                setSelection(null);
+                setErreurDeplacement(null);
+              }}
+              deplacer={() => {
+                if (selection.size === 0 || ranger.isPending) return;
+                const n = selection.size;
+                ranger.mutate(
+                  { recordingIds: [...selection], hubId: donnees.projet.hub_id },
+                  {
+                    onSuccess: () => {
+                      setSelection(null);
+                      setErreurDeplacement(null);
+                      annoncerArrivee(n === 1 ? "1 message déplacé vers la section Messages." : `${n} messages déplacés vers la section Messages.`);
+                    },
+                    onError: () => setErreurDeplacement("Les messages n'ont pas pu être déplacés. Aucun n'a bougé."),
+                  },
+                );
+              }}
+            />
+          )}
 
           {donnees.categories.length > 0 && (
             <div role="group" aria-label="Catégories" className="flex flex-wrap items-center gap-2">
@@ -237,7 +281,7 @@ export function Messages() {
                   <h2 id="t-epingles" className="m-0 text-sm font-bold text-ton-attention">
                     Épinglés
                   </h2>
-                  <Liste messages={epingles} />
+                  <Liste messages={epingles} selection={selection} basculer={basculer} />
                 </section>
               )}
               {autres.length > 0 && (
@@ -245,7 +289,7 @@ export function Messages() {
                   <h2 id="t-messages" className="sr-only">
                     Messages
                   </h2>
-                  <Liste messages={autres} />
+                  <Liste messages={autres} selection={selection} basculer={basculer} />
                 </section>
               )}
             </>
@@ -356,21 +400,50 @@ function Filtre({ actif, onClick, tous = false, children }: { actif: boolean; on
   );
 }
 
-function Liste({ messages }: { messages: MessageDuTableau[] }) {
+// Choisir les messages à ranger dans la section Messages du collectif : tout ou rien.
+function BarreDeDeplacement({ nombre, envoi, erreur, annuler, deplacer }: { nombre: number; envoi: boolean; erreur: string | null; annuler: () => void; deplacer: () => void }) {
+  return (
+    <div role="region" aria-label="Déplacer vers Messages" className="flex flex-col gap-2 rounded-xl bg-tuile-lavande/60 px-4 py-3">
+      <p className="m-0 text-sm text-encre">
+        Coche les messages à déplacer vers la section Messages du collectif. Ils y seront visibles par tous les membres actifs, avec leurs commentaires ; leurs anciens liens y mèneront.
+      </p>
+      <div className="flex flex-wrap items-center gap-2">
+        <button type="button" aria-disabled={nombre === 0 || envoi || undefined} onClick={deplacer} className={`${bouton} bg-encre text-white aria-disabled:opacity-60`}>
+          {nombre === 0 ? "Déplacer" : nombre === 1 ? "Déplacer 1 message" : `Déplacer ${nombre} messages`}
+        </button>
+        <button type="button" onClick={annuler} className={`${bouton} text-encre-douce`}>
+          Annuler
+        </button>
+      </div>
+      {erreur && (
+        <p role="alert" className="m-0 text-sm font-bold text-alerte">
+          {erreur}
+        </p>
+      )}
+    </div>
+  );
+}
+
+function Liste({ messages, selection, basculer }: { messages: MessageDuTableau[]; selection: Set<number> | null; basculer: (id: number) => void }) {
   return (
     <ul className="m-0 list-none p-0">
       {messages.map((m) => (
-        <Ligne key={m.id} m={m} />
+        <Ligne key={m.id} m={m} coche={selection ? selection.has(m.id) : null} basculer={() => basculer(m.id)} />
       ))}
     </ul>
   );
 }
 
-function Ligne({ m }: { m: MessageDuTableau }) {
+function Ligne({ m, coche, basculer }: { m: MessageDuTableau; coche: boolean | null; basculer: () => void }) {
   const { id: projetId } = useParams();
   const auteur = m.auteur?.name ?? "Quelqu'un";
   return (
     <li className="relative flex gap-3 border-b border-encre/10 pb-4 pt-5 last:border-b-0">
+      {coche !== null && (
+        <span className="relative z-10 flex flex-none items-start pt-2">
+          <input type="checkbox" checked={coche} onChange={basculer} aria-label={`Choisir « ${m.title} »`} className="h-5 w-5 accent-prune" />
+        </span>
+      )}
       <span aria-hidden="true" className="flex-none">
         <Avatar name={auteur} size={40} />
       </span>

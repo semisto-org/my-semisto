@@ -470,7 +470,7 @@ class Recording < ApplicationRecord
     # Bibliothèque : seaux du hub pour un membre actif, en SOUS-REQUÊTE (pas de
     # EXISTS Ruby — ISC-884 compte les allers-retours du résumé de pointage).
     # Les dossiers restreints se filtrent ensuite (`Bibliotheque.peut_voir?`).
-    dans_bibliotheque = where(bucket_type: "Library", bucket_id: Bibliotheque.libraries_visibles(user, hub).select(:id))
+    dans_bibliotheque = Bibliotheque.sans_messages_fermes(where(bucket_type: "Library", bucket_id: Bibliotheque.libraries_visibles(user, hub).select(:id)), user)
     dans_projets.or(dans_bibliotheque)
   }
 
@@ -503,7 +503,7 @@ class Recording < ApplicationRecord
   # L'écriture, elle, ne passe pas par ici : elle bute sur `ProjectWriteGuarded`.
   scope :openable_by, ->(user, hub) {
     dans_projets = where(bucket_type: "Project", bucket_id: Project.openable_by(user, hub).select(:id))
-    dans_bibliotheque = where(bucket_type: "Library", bucket_id: Bibliotheque.libraries_visibles(user, hub).select(:id))
+    dans_bibliotheque = Bibliotheque.sans_messages_fermes(where(bucket_type: "Library", bucket_id: Bibliotheque.libraries_visibles(user, hub).select(:id)), user)
     dans_projets.or(dans_bibliotheque)
   }
 
@@ -1153,6 +1153,16 @@ class Recording < ApplicationRecord
     copy
   end
 
+  # Qui l'on peut citer, abonner ou prévenir sur CE recording : les personnes de
+  # son seau, bornées à l'audience d'un message du collectif restreint à des
+  # groupes (le message, ses commentaires). Ailleurs, le seau décide seul.
+  def mentionable_users
+    porteur = bucket.is_a?(Library) ? Bibliotheque.message_porteur(self) : nil
+    return bucket.mentionable_users if porteur.nil? || !MessageGroupGrant.exists?(recording_id: porteur.id)
+
+    bucket.mentionable_users.where(id: Bibliotheque.audience_du_message(porteur).select(:id))
+  end
+
   def subscribe!(user)
     subscriptions.find_or_create_by!(user: user)
   end
@@ -1412,6 +1422,42 @@ class Recording < ApplicationRecord
       end
       record_event!(actor: actor, action: "moved",
                     details: { "to" => "hub_tasks", "library_id" => library.id, "from_project_id" => depart.id })
+    end
+    self
+  end
+
+  # Sortir un message (avec ses commentaires, ses lecteurs, ses abonnés et son
+  # épingle) d'un projet et le ranger dans la section « Messages » du collectif.
+  # Plus rien ne le relie au projet ; sa catégorie suit, par son nom (créée dans
+  # la section si elle n'y est pas). Il atterrit visible par tous les membres
+  # actifs : on restreint ensuite, si on le veut.
+  def move_to_hub_messages!(library, actor:)
+    raise ArgumentError, "only a message moves to the hub messages" unless recordable_type == "Message"
+    raise ArgumentError, "already outside any project" unless bucket.is_a?(Project)
+    raise ArgumentError, "trashed" if status == "trashed"
+    raise ArgumentError, "hub mismatch" unless library.is_a?(Library) && library.hub_id == bucket.hub_id
+    raise Bibliotheque::AccesRefuse, library unless library.writable_by?(actor)
+    raise Project::ReadOnlyAccess, bucket unless bucket.writable_by?(actor)
+
+    board = library.ensure_message_board!(actor)
+    depart = bucket
+    transaction do
+      message = recordable
+      ancienne = message.message_category
+      reassign_bucket_to!(library)
+      update!(parent: board)
+      if ancienne
+        MessageCategory.seed_defaults!(library)
+        cible = MessageCategory.where(bucket: library).find_by("LOWER(name) = LOWER(?)", ancienne.name) ||
+                MessageCategory.append(library, { name: ancienne.name, emoji: ancienne.emoji }, by: MessageCategory::SYSTEME)
+        message.categorize!(cible.persisted? ? cible : nil)
+      end
+      # Le plafond de dix épinglés vaut aussi pour le tableau d'arrivée.
+      if message.pinned? && Message.joins(:recording).where(recordings: { parent_id: board.id }).where.not(id: message.id).where.not(pinned_at: nil).count >= Message::PIN_CAP
+        message.update_columns(pinned_at: nil)
+      end
+      record_event!(actor: actor, action: "moved",
+                    details: { "to" => "hub_messages", "library_id" => library.id, "from_project_id" => depart.id })
     end
     self
   end

@@ -11,6 +11,9 @@ class Library < ApplicationRecord
   belongs_to :root_recording, class_name: "Recording", optional: true
   # « Tâches » du collectif : le todoset hors projet, à côté des dossiers.
   belongs_to :todoset_recording, class_name: "Recording", optional: true
+  # « Messages » du collectif : le tableau de messages hors projet.
+  belongs_to :message_board_recording, class_name: "Recording", optional: true
+  has_many :message_categories, as: :bucket, dependent: :destroy
   has_many :recordings, as: :bucket, dependent: :destroy
 
   validates :hub_id, uniqueness: true
@@ -55,6 +58,37 @@ class Library < ApplicationRecord
       update!(todoset_recording: todoset)
       todoset
     end
+  end
+
+  # Le tableau de la section « Messages » : les messages qui n'appartiennent à
+  # aucun projet. Créé au premier passage, comme le todoset.
+  def ensure_message_board!(creator)
+    return message_board_recording if message_board_recording&.recordable_type == "MessageBoard"
+
+    with_lock do
+      reload
+      next message_board_recording if message_board_recording&.recordable_type == "MessageBoard"
+
+      board = Recording.compose!(
+        bucket: self,
+        creator: creator,
+        recordable: MessageBoard.new,
+        title: I18n.t("messages_du_collectif.titre", default: "Messages")
+      )
+      update!(message_board_recording: board)
+      board
+    end
+  end
+
+  # La graine des catégories de la section : celle du hub (comme un projet),
+  # plus « Veille » et « Nouvelles du mois » (réservée aux admins du hub).
+  def seed_message_categories
+    graine = hub.seed_message_categories.dup
+    [ { emoji: "🔭", name: I18n.t("messages_du_collectif.categories.veille") },
+      { emoji: "📣", name: MySemisto::NouvellesDuMois.categorie } ].each do |extra|
+      graine << extra unless graine.any? { |c| c[:name].to_s.casecmp?(extra[:name]) }
+    end
+    graine
   end
 
   # Même signature que Project#writable_by? — la garde de spine s'y adosse.

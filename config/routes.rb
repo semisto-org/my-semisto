@@ -2861,6 +2861,15 @@ end
       get   "my/hub_tasks/todos/:id",                to: "my_hub_tasks#todo", constraints: { id: /\d+/ }
       get   "my/hub_tasks/todos/:id/destinations",   to: "my_hub_tasks#destinations", constraints: { id: /\d+/ }
       post  "my/hub_tasks/import",                   to: "my_hub_tasks#import"
+      # « Messages » du collectif, hors projet (voir MyHubMessagesController).
+      get    "my/hub_messages",            to: "my_hub_messages#index"
+      get    "my/hub_messages/new",        to: "my_hub_messages#new"
+      post   "my/hub_messages",            to: "my_hub_messages#create"
+      post   "my/hub_messages/import",     to: "my_hub_messages#import"
+      get    "my/hub_messages/:id",        to: "my_hub_messages#show", constraints: { id: /\d+/ }
+      patch  "my/hub_messages/:id",        to: "my_hub_messages#update", constraints: { id: /\d+/ }
+      post   "my/hub_messages/:id/pin",    to: "my_hub_messages#pin", constraints: { id: /\d+/ }
+      delete "my/hub_messages/:id/pin",    to: "my_hub_messages#unpin", constraints: { id: /\d+/ }
       # v2: the documents of a project's « Docs & fichiers » vaults.
       get "my/projects/:project_id/documents/new", to: "my_project_documents#new"
       post "my/projects/:project_id/documents", to: "my_project_documents#create"

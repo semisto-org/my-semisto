@@ -25,7 +25,7 @@ module Api
 
         # POST /message_boards/{id}/categories — `name` (requis), `emoji`.
         def create
-          exiger_ecriture!(@board.bucket)
+          exiger_gestion_des_categories!
           category = MessageCategory.append(@board.bucket, category_params, by: Current.user)
           return render_invalid_category(category) unless category.persisted?
 
@@ -34,7 +34,7 @@ module Api
 
         # PATCH /message_boards/{id}/categories/{category_id}
         def update
-          exiger_ecriture!(@board.bucket)
+          exiger_gestion_des_categories!
           category = scoped.find(params[:category_id])
           return render_invalid_category(category) unless category.rename(category_params, by: Current.user)
 
@@ -43,7 +43,7 @@ module Api
 
         # DELETE /message_boards/{id}/categories/{category_id}
         def destroy
-          exiger_ecriture!(@board.bucket)
+          exiger_gestion_des_categories!
           scoped.find(params[:category_id]).discard!(by: Current.user)
           head :no_content
         end
@@ -55,6 +55,16 @@ module Api
         end
 
         def scoped = MessageCategory.where(bucket: @board.bucket)
+
+        # Dans un projet, tout membre qui écrit. Dans la section « Messages » du
+        # collectif (la Bibliothèque), les admins du hub seulement (2026-12-15).
+        def exiger_gestion_des_categories!
+          exiger_ecriture!(@board.bucket)
+          return unless @board.bucket.is_a?(Library)
+          return if MessagesDuCollectif.admin?(Current.user, @board.bucket.hub)
+
+          raise Project::ReadOnlyAccess, @board.bucket
+        end
 
         def category_params
           params.permit(:name, :emoji).to_h.slice("name", "emoji")

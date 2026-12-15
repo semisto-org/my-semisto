@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_15_160000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_15_170000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "unaccent"
@@ -1444,7 +1444,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_15_160000) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.bigint "todoset_recording_id"
+    t.bigint "message_board_recording_id"
     t.index ["hub_id"], name: "index_libraries_on_hub_id", unique: true
+    t.index ["message_board_recording_id"], name: "index_libraries_on_message_board_recording_id"
     t.index ["todoset_recording_id"], name: "index_libraries_on_todoset_recording_id"
   end
 
@@ -1866,8 +1868,19 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_15_160000) do
     t.string "name", null: false
     t.integer "position", default: 0, null: false
     t.datetime "updated_at", null: false
-    t.index ["bucket_id", "name"], name: "index_message_categories_on_bucket_id_and_name", unique: true
+    t.string "bucket_type", default: "Project", null: false
     t.index ["bucket_id"], name: "index_message_categories_on_bucket_id"
+    t.index ["bucket_type", "bucket_id", "name"], name: "index_message_categories_on_bucket_and_name", unique: true
+  end
+
+  create_table "message_group_grants", force: :cascade do |t|
+    t.bigint "recording_id", null: false
+    t.bigint "group_id", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["group_id"], name: "index_message_group_grants_on_group_id"
+    t.index ["recording_id", "group_id"], name: "index_message_group_grants_uniqueness", unique: true
+    t.index ["recording_id"], name: "index_message_group_grants_on_recording_id"
   end
 
   create_table "messages", force: :cascade do |t|
@@ -4665,6 +4678,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_15_160000) do
   add_foreign_key "invoice_email_templates", "poles"
   add_foreign_key "invoice_email_templates", "structures"
   add_foreign_key "libraries", "hubs"
+  add_foreign_key "libraries", "recordings", column: "message_board_recording_id", on_delete: :nullify
   add_foreign_key "libraries", "recordings", column: "root_recording_id", on_delete: :nullify
   add_foreign_key "libraries", "recordings", column: "todoset_recording_id", on_delete: :nullify
   add_foreign_key "login_codes", "users", on_delete: :cascade
@@ -4725,7 +4739,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_15_160000) do
   add_foreign_key "memberships", "users"
   add_foreign_key "mentions", "users", column: "mentioned_user_id"
   add_foreign_key "mentions", "users", column: "mentioner_id"
-  add_foreign_key "message_categories", "projects", column: "bucket_id"
+  add_foreign_key "message_group_grants", "groups", on_delete: :cascade
+  add_foreign_key "message_group_grants", "recordings", on_delete: :cascade
   add_foreign_key "messages", "message_categories"
   add_foreign_key "mileage_claims", "expenses"
   add_foreign_key "mileage_claims", "hubs"

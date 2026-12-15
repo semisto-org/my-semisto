@@ -1,3 +1,4 @@
+import { SearchSelect } from "../../ui/SearchSelect";
 import { useEffect, useId, useRef, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router";
 import { ApiError } from "../../api/client";
@@ -56,7 +57,7 @@ const NEWS_TEXTE =
   "Ce message sera affiché sur l'accueil de tous les membres de l'association dans My Semisto, et leur sera envoyé une seule fois par e-mail dès sa publication. Une correction après publication ne renvoie pas d'e-mail.";
 
 // Titre et catégorie, communs aux deux écrans.
-function TitreEtCategorie({
+export function TitreEtCategorie({
   ids,
   titre,
   setTitre,
@@ -67,6 +68,7 @@ function TitreEtCategorie({
   cle,
   occupe,
   champTitre,
+  cherchable = false,
 }: {
   ids: string;
   titre: string;
@@ -79,13 +81,28 @@ function TitreEtCategorie({
   cle: number;
   occupe: boolean;
   champTitre: React.RefObject<HTMLInputElement | null>;
+  // Liste à recherche (SearchSelect) plutôt que le select natif.
+  cherchable?: boolean;
 }) {
   const news = categories.find((c) => String(c.id) === categorie)?.news;
   return (
     <>
       <ChampTitre ids={ids} titre={titre} setTitre={setTitre} erreur={erreur} cle={cle} occupe={occupe} champTitre={champTitre} />
       <div className="flex flex-col gap-1">
-        <label htmlFor={`${ids}-categorie`} className={etiquette}>
+{cherchable ? (
+          <SearchSelect
+            etiquette="Catégorie"
+            etiquetteVisible={etiquette}
+            inputId={`${ids}-categorie`}
+            describedBy={news ? `${ids}-news` : undefined}
+            className="sm:max-w-sm"
+            valeur={categorie}
+            onChoisir={setCategorie}
+            options={[{ valeur: "", libelle: "Sans catégorie" }, ...categories.map((c) => ({ valeur: String(c.id), libelle: c.label }))]}
+          />
+        ) : (
+          <>
+                <label htmlFor={`${ids}-categorie`} className={etiquette}>
           Catégorie
         </label>
         <select
@@ -103,6 +120,8 @@ function TitreEtCategorie({
             </option>
           ))}
         </select>
+          </>
+        )}
         {news && (
           <div id={`${ids}-news`} role="note" className="mt-1 flex gap-3 rounded-xl border border-prune/20 bg-tuile-lavande px-4 py-3 text-sm text-encre-douce">
             <span aria-hidden="true" className="text-lg leading-none">

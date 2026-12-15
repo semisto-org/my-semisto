@@ -165,6 +165,7 @@ describe("App", () => {
       expect(within(feuille).getAllByRole("link").map((l) => l.textContent)).toEqual([
         "Projets",
         "Tâches",
+        "Messages",
         "Bibliothèque",
         "Playbook",
         "Outils d'équipe",
