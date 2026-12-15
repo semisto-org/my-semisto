@@ -114,4 +114,33 @@ class PublicGiftVoucherOrdersTest < ActionDispatch::IntegrationTest
       post public_gift_voucher_business_path(@hub.slug), params: form.merge(website: "spam")
     end
   end
+
+  # 2026-12-15, Michael : « éviter toute erreur à l'envoi via Peppol ».
+  test "le numéro de TVA se vérifie au registre VIES pendant la frappe, et la commande refuse un numéro inactif" do
+    ViesClient.default_http = ->(_uri) { [ 200, { isValid: true, name: "Exemple SRL", address: "Rue Exemple 1\n5000 Namur" }.to_json ] }
+    get public_gift_voucher_vat_lookup_path(@hub.slug, vat: "BE 0790.631.657")
+    assert_response :success
+    data = response.parsed_body
+    assert_equal true, data["found"]
+    assert_equal "Exemple SRL", data["name"]
+    assert_equal "5000", data["postal_code"]
+    assert_not data.key?("peppol_address")
+
+    get public_gift_voucher_vat_lookup_path(@hub.slug, vat: "BE0790631658")
+    assert_response :unprocessable_entity
+
+    ViesClient.default_http = ->(_uri) { [ 200, { isValid: false }.to_json ] }
+    assert_no_difference -> { GiftVoucherOrder.count } do
+      post public_gift_voucher_business_path(@hub.slug), params: form(vat_number: "BE0790631657")
+    end
+    assert_select "[data-testid=order-errors]", text: /registre TVA européen/
+  ensure
+    ViesClient.default_http = VIES_SILENT
+  end
+
+  test "registre VIES injoignable : la commande passe quand même" do
+    assert_difference -> { GiftVoucherOrder.count } => 1 do
+      post public_gift_voucher_business_path(@hub.slug), params: form(vat_number: "BE0790631657")
+    end
+  end
 end

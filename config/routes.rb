@@ -1727,6 +1727,9 @@ end
        constraints: { hub: /[a-z0-9][a-z0-9\-]*/ }
   post "gift-vouchers/:hub/business", to: "public/gift_voucher_orders#create",
        constraints: { hub: /[a-z0-9][a-z0-9\-]*/ }
+  # Le n° de TVA saisi → registre VIES (nom, adresse) et Peppol, pendant la frappe.
+  get  "gift-vouchers/:hub/business/vat-lookup", to: "public/gift_voucher_orders#vat_lookup", as: :public_gift_voucher_vat_lookup,
+       constraints: { hub: /[a-z0-9][a-z0-9\-]*/ }
 
   get  "pay/:token",            to: "public/payments#show",     as: :public_payment
   # Le formulaire d'avis de l'email « Comment c'était ? », sans connexion (2026-10-19).

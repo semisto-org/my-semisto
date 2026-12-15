@@ -7,6 +7,8 @@ fr:
             logo:
               invalid_type: "doit être une image PNG ou JPEG"
               too_big: "ne doit pas dépasser 2 Mo"
+            vat_number:
+              not_in_vies: "n'est pas actif dans le registre TVA européen (VIES) : vérifiez-le, ou laissez le champ vide"
     models:
       gift_voucher: "Bon-cadeau"
       gift_voucher_kind: "Type de bon-cadeau"
@@ -166,6 +168,15 @@ fr:
         other: "duo"
       discount_applied: "Remise sur quantité de %{percent} % comprise"
       excl_vat: "HTVA"
+      vat_lookup:
+        searching: "Recherche dans le registre TVA européen…"
+        found: "Registre TVA : %{name}"
+        filled: "· raison sociale et adresse reprises du registre"
+        apply: "Reprendre les données du registre"
+        not_found: "Ce numéro n'est pas actif dans le registre TVA européen (VIES). Vérifiez-le, ou laissez le champ vide."
+        unavailable: "Registre TVA injoignable pour l'instant : vérifiez bien le numéro avant de commander."
+        peppol_yes: "Facture par Peppol"
+        peppol_no: "Facture par e-mail"
       vat_line: "TVA %{rate} %"
       vat_line_mixed: "TVA"
       to_pay: "À payer TVAC"

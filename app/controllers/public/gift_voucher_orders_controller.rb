@@ -8,6 +8,11 @@ module Public
   #                  et pot de miel ; les prix viennent TOUJOURS des types de bon
   #                  et du palier de remise du hub. La facture part ensuite
   #                  (`GiftVoucherOrderInvoiceJob`), pas dans cette requête.
+  #   vat_lookup   : `/gift-vouchers/:hub/business/vat-lookup?vat=`, le numéro
+  #                  de TVA saisi → registre VIES (validité, nom, adresse du
+  #                  siège) et présence sur Peppol, pendant la frappe (Michael,
+  #                  2026-12-15 : « éviter toute erreur à l'envoi via Peppol »).
+  #                  Données publiques, mises en cache, débit borné.
   #   show / pdf   : `/gift-vouchers/orders/:token`, le suivi de la commande par
   #                  son jeton ; les codes et le PDF des bons seulement une fois
   #                  la facture payée. 404 plat sinon.
@@ -17,10 +22,11 @@ module Public
     allow_browser versions: :modern
     protect_from_forgery with: :exception
     around_action :use_public_locale
-    before_action :load_hub, only: %i[new create]
+    before_action :load_hub, only: %i[new create vat_lookup]
     before_action :load_order, only: %i[show pdf]
     rate_limit to: 5, within: 10.minutes, only: :create,
       with: -> { redirect_to public_gift_voucher_business_path(@hub.slug), alert: t("gift_vouchers.public.too_many") }
+    rate_limit to: 20, within: 1.minute, only: :vat_lookup, with: -> { head :too_many_requests }
 
     def new
       @order = GiftVoucherOrder.new(illustration: "fete", country: "BE")
@@ -44,6 +50,12 @@ module Public
       @order = GiftVoucherOrder.new(order_attributes)
       flash.now[:alert] = e.message
       render :new, status: :unprocessable_entity
+    end
+
+    def vat_lookup
+      data = VatLookup.call(params[:vat])
+      return head :unprocessable_entity unless data
+      render json: data.slice(:vat_number, :found, :name, :street, :postal_code, :city, :country, :peppol)
     end
 
     def show

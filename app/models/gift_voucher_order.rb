@@ -58,6 +58,7 @@ class GiftVoucherOrder < ApplicationRecord
   validates :message, length: { maximum: 600 }
   validates :discount_percent, numericality: { only_integer: true, in: 0..50 }
   validate :vat_number_valid
+  validate :vat_number_registered, on: :create
   validate :logo_acceptable
 
   scope :newest_first, -> { order(created_at: :desc, id: :desc) }
@@ -261,6 +262,14 @@ class GiftVoucherOrder < ApplicationRecord
 
   def vat_number_valid
     errors.add(:vat_number, :invalid) if vat_number.present? && !NumeroTva.valid?(vat_number)
+  end
+
+  # 2026-12-15, Michael : « éviter toute erreur à l'envoi via Peppol ». Un
+  # numéro bien formé mais inactif au registre européen est refusé ; si VIES ne
+  # répond pas (`found: nil`), on n'empêche pas la commande.
+  def vat_number_registered
+    return if vat_number.blank? || errors.include?(:vat_number)
+    errors.add(:vat_number, :not_in_vies) if VatLookup.call(vat_number)&.dig(:found) == false
   end
 
   def logo_acceptable
