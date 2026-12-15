@@ -184,7 +184,7 @@ export function Agenda() {
           <h1 ref={h1} tabIndex={-1} aria-live="polite" className="m-0 text-[clamp(2rem,6vw,2.75rem)] font-black leading-[1.08] tracking-[-.02em] text-encre focus:outline-none">
             {vue === "semaine" ? plage(debut, fin) : moisAnnee(ancre)}
           </h1>
-          <div className="flex flex-wrap items-center gap-2">
+          <div data-page-actions="" className="flex flex-wrap items-center gap-2">
             <Link to="/meetings" className={`${boutonBlanc} no-underline`}>
               Types de réunions
             </Link>

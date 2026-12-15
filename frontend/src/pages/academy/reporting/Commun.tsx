@@ -13,7 +13,7 @@ import { StackedSectionTabs } from "../../../ui/Navigation";
 
 export const focus = "focus-visible:outline-2 focus-visible:outline-prune";
 export const carte = "rounded-[22px] bg-white shadow-[0_1px_2px_rgba(26,26,26,.04),0_8px_24px_rgba(43,40,64,.06)]";
-const bouton = `inline-flex min-h-11 items-center justify-center rounded-full px-4 text-[15px] font-bold no-underline ${focus}`;
+const bouton = `inline-flex min-h-11 items-center justify-center gap-1.5 rounded-full px-4 text-[15px] font-bold md:min-h-[38px] md:text-bouton no-underline ${focus}`;
 
 // Un lien de l'API : l'écran v2 par le routeur, l'écran v1 par un rechargement.
 export function Lien({ url, className, children, ...reste }: { url: string; className?: string; children: ReactNode } & Record<string, unknown>) {

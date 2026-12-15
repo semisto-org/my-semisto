@@ -121,7 +121,7 @@ function Tab({ d }: { d: SessionDocumentsPage }) {
             className={boutonCreer}
             data-testid="new-document"
           >
-            Ajouter des documents
+            <span aria-hidden="true">+</span>Ajouter des documents
           </button>
         )}
       </div>
@@ -154,7 +154,7 @@ function Tab({ d }: { d: SessionDocumentsPage }) {
             <>
               <p className="m-0 max-w-xl text-texte-discret">Dépose ici les supports de cours, la liste de matériel, le plan d'accès. Les inscrit·e·s les retrouvent dans My Semisto.</p>
               <button ref={emptyTrigger} type="button" aria-expanded={false} onClick={() => setOpen(true)} className={boutonCreer} data-testid="new-document">
-                Ajouter des documents
+                <span aria-hidden="true">+</span>Ajouter des documents
               </button>
             </>
           )}

@@ -487,3 +487,20 @@ html.grille-glisse-hors * {
     letter-spacing: -0.02em;
   }
 }
+
+/* Header actions are 29 px (DESIGN.md, « Layout »; audit 2026-12-15, lot 2).
+   PageHeaderActions already sizes the Button component; the screens that
+   still build their own header put data-page-actions on the action row, and
+   this rule brings their links and buttons to the same height. */
+@media (min-width: 768px) {
+  [data-page-actions] > :is(a, button),
+  [data-page-actions] > details > summary,
+  #contenu header:has(h1) > :is(div, nav):not(:has(h1, h2, p)) > :is(a, button),
+  #contenu header:has(h1) > :is(div, nav):not(:has(h1, h2, p)) > details > summary {
+    min-height: 29px;
+    height: 29px;
+    padding-inline: 11px;
+    font-size: var(--text-libelle);
+    gap: 6px;
+  }
+}

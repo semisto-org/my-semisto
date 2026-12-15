@@ -60,7 +60,7 @@ export function Assemblees() {
       requete={requete}
       sousTitre={() => "Convocations, PV et documents. C'est l'AG qui accepte les nouveaux membres effectifs."}
       actions={() => (
-        <Link to={avec(params, { piece: "nouvelle" })} className={`${bouton} bg-[var(--color-pole-heroes)] text-white`}>
+        <Link to={avec(params, { piece: "nouvelle" })} className={`${bouton} bg-encre text-white hover:bg-encre-douce`}>
           Nouvelle AG
         </Link>
       )}
@@ -106,7 +106,7 @@ export function Assemblees() {
                 <div className={`${carte} p-6`} data-testid="liste-vide">
                   <h3 className="m-0 text-xl font-black text-encre">Aucune AG pour l'instant</h3>
                   <p className="mb-0 mt-2 text-encre-douce">C'est l'AG qui accepte les nouveaux membres effectifs : planifie la prochaine pour les accueillir.</p>
-                  <Link to={avec(params, { piece: "nouvelle" })} className={`${bouton} mt-4 bg-[var(--color-pole-heroes)] text-white`}>
+                  <Link to={avec(params, { piece: "nouvelle" })} className={`${bouton} mt-4 bg-encre text-white hover:bg-encre-douce`}>
                     Planifier la prochaine AG
                   </Link>
                 </div>

@@ -164,7 +164,7 @@ export function Marketplace() {
             Ce que les membres proposent aux membres : produits, savoir-faire et outils en lien avec le jardin-forêt, en Semos ou contre un don à Semisto.
           </p>
         </div>
-        <nav aria-label="Actions de la marketplace" className="flex flex-wrap gap-2">
+        <nav data-page-actions="" aria-label="Actions de la marketplace" className="flex flex-wrap gap-2">
           {donnees?.moderation && (
             <Link to="/marketplace/review" className={`${bouton} border border-encre/14 bg-white text-prune`}>
               Modération

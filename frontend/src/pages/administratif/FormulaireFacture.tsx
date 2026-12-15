@@ -394,7 +394,7 @@ function Champs({
       </fieldset>
 
       <div className="flex flex-wrap gap-2">
-        <button type="submit" aria-disabled={envoi || undefined} className={`inline-flex min-h-11 items-center rounded-full bg-[var(--color-pole-heroes)] px-5 text-sm font-bold text-white aria-disabled:opacity-50 ${focus}`}>
+        <button type="submit" aria-disabled={envoi || undefined} className={`inline-flex min-h-11 items-center rounded-full bg-encre px-5 text-sm font-bold text-white aria-disabled:opacity-50 ${focus}`}>
           {envoi ? "Enregistrement…" : "Enregistrer le brouillon"}
         </button>
         <button type="button" onClick={onAnnuler} className={secondaire}>

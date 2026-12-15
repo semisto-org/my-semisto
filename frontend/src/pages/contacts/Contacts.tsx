@@ -76,7 +76,7 @@ export function Contacts() {
           </h1>
         </div>
         {d && !refuse && (
-          <div className="flex flex-wrap items-center gap-2">
+          <div data-page-actions="" className="flex flex-wrap items-center gap-2">
             {d.total <= d.export_max ? (
               <a href={urlExport(params)} download className={`${bouton} border border-encre/20 text-encre`} data-testid="contacts-export">
                 Exporter en CSV
@@ -93,7 +93,7 @@ export function Contacts() {
               Fusionner
             </Lien>
             <Lien url={d.liens.nouveau} className={boutonCreer} data-testid="contacts-nouveau">
-              Nouveau contact
+              <span aria-hidden="true">+</span>Nouveau contact
             </Lien>
           </div>
         )}

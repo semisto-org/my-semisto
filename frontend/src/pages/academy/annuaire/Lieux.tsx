@@ -17,7 +17,7 @@ export function Lieux() {
       requete={requete}
       actions={(d) => (
         <Lien url={d.actions.ajouter} className={boutonCreer}>
-          Ajouter un lieu
+          <span aria-hidden="true">+</span>Nouveau lieu
         </Lien>
       )}
     >

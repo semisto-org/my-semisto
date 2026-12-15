@@ -170,7 +170,7 @@ describe("Administratif, Membres", () => {
     expect(within(premiere!).getByText("Demande envoyée le 02/10/2026")).toBeInTheDocument();
     expect(within(seconde!).getByText("Payée le 01/02/2026")).toBeInTheDocument();
     expect(screen.getByTestId("pied").textContent).toMatch(/20,00\s?€/);
-    expect(screen.getByRole("link", { name: "Ajouter un membre" })).toHaveAttribute("href", "/administratif/membres?piece=nouveau");
+    expect(screen.getByRole("link", { name: "Nouveau membre" })).toHaveAttribute("href", "/administratif/membres?piece=nouveau");
     expect(screen.getByRole("link", { name: "Barème des cotisations" })).toHaveAttribute("href", "/administratif/membres/bareme");
     // Pas admin du hub : ni promotion, ni envois groupés, ni demandes à décider.
     expect(screen.queryByRole("link", { name: "Promouvoir des contacts" })).not.toBeInTheDocument();

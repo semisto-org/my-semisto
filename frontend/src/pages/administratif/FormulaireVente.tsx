@@ -202,7 +202,7 @@ function Saisie({ donnees, onEnregistree, onAnnuler }: { donnees: DonneesFormula
         </label>
       </Infos>
       <div className="flex flex-wrap gap-2">
-        <button type="submit" aria-disabled={e.envoi || undefined} className={`inline-flex min-h-11 items-center rounded-full bg-[var(--color-pole-heroes)] px-5 text-sm font-bold text-white aria-disabled:opacity-50 ${focus}`}>
+        <button type="submit" aria-disabled={e.envoi || undefined} className={`inline-flex min-h-11 items-center rounded-full bg-encre px-5 text-sm font-bold text-white aria-disabled:opacity-50 ${focus}`}>
           {e.envoi ? "Enregistrement…" : "Valider la vente"}
         </button>
         <button type="button" onClick={onAnnuler} className={secondaire}>
@@ -375,7 +375,7 @@ function Correction({ fiche, donnees, onEnregistree, onAnnuler }: { fiche: Fiche
       </Infos>
       <p className="m-0 text-sm text-encre-douce">La recette garde son numéro de pièce ; chaque changement est inscrit au journal des pièces.</p>
       <div className="flex flex-wrap gap-2">
-        <button type="submit" aria-disabled={e.envoi || undefined} className={`inline-flex min-h-11 items-center rounded-full bg-[var(--color-pole-heroes)] px-5 text-sm font-bold text-white aria-disabled:opacity-50 ${focus}`}>
+        <button type="submit" aria-disabled={e.envoi || undefined} className={`inline-flex min-h-11 items-center rounded-full bg-encre px-5 text-sm font-bold text-white aria-disabled:opacity-50 ${focus}`}>
           {e.envoi ? "Enregistrement…" : "Enregistrer"}
         </button>
         <button type="button" onClick={onAnnuler} className={secondaire}>
