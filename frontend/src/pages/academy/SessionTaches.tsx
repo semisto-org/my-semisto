@@ -135,7 +135,7 @@ function Onglet({ d, sessionId }: { d: TachesSession; sessionId: number }) {
         <OutilTaches donnees={d} projetId={String(d.projet.id)} titre={titre} niveau={3} />
       ) : (
         <div className="flex flex-col items-start gap-3" data-testid="session-tasks-no-tool">
-          <p className="m-0 w-full rounded-xl border border-dashed border-encre/20 px-4 py-6 text-center text-texte-discret">La session n'a pas encore de liste de tâches.</p>
+          <p className="m-0 w-full rounded-vide bg-fond-vide px-5 py-6 text-center text-secondaire text-texte-discret">La session n'a pas encore de liste de tâches.</p>
           {d.can_enable && (
             <button
               type="button"

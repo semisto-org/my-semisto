@@ -69,7 +69,7 @@ function Retours({ d }: { d: RetoursSession }) {
       </p>
 
       {d.seances.length === 0 ? (
-        <p className="m-0 rounded-xl border border-dashed border-encre/20 px-4 py-6 text-center text-texte-discret" data-testid="feedbacks-empty">
+        <p className="m-0 rounded-vide bg-fond-vide px-5 py-6 text-center text-secondaire text-texte-discret" data-testid="feedbacks-empty">
           Planifie au moins une séance pour recueillir des retours.
         </p>
       ) : (

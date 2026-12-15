@@ -384,7 +384,7 @@ function PiecesRecentes({ recentes }: { recentes: NonNullable<AccueilAdministrat
               </Lien>
             </div>
             {b.pieces.length === 0 ? (
-              <p className="m-0 rounded-xl border border-dashed border-encre/10 px-4 py-5 text-center text-sm text-texte-discret">{b.vide}</p>
+              <p className="m-0 rounded-vide bg-fond-vide px-5 py-6 text-center text-secondaire text-texte-discret">{b.vide}</p>
             ) : (
               <ul aria-labelledby={`recentes-${b.cle}`} className={`${carte} m-0 list-none divide-y divide-encre/7 overflow-hidden p-0`} data-testid={`recentes-${b.cle}`}>
                 {b.pieces.map((p) => (

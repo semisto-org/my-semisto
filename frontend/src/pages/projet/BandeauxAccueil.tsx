@@ -19,10 +19,9 @@ export function BandeauQG({ projet: p, nomDuHub }: { projet: Projet; nomDuHub: N
     <Link
       to={`/projets/${p.id}`}
       data-testid="home-hq-band"
-      className={`group relative flex flex-wrap items-center gap-x-5 gap-y-3 overflow-hidden rounded-2xl bg-gradient-to-br from-prune to-encre px-6 py-5 text-white no-underline ring-1 ring-inset ring-prune/40 ${focus}`}
+      className={`group relative flex flex-wrap items-center gap-x-5 gap-y-3 overflow-hidden rounded-carte bg-encre px-6 py-5 text-white no-underline ${focus}`}
     >
-      <span aria-hidden="true" className="pointer-events-none absolute inset-y-0 left-0 w-1 bg-point-miel" />
-      <div className="min-w-0 flex-1 basis-56 pl-1.5">
+      <div className="min-w-0 flex-1 basis-56">
         <span className="block text-xl font-bold [overflow-wrap:anywhere]">{p.name}</span>
         <span className="block text-sm text-white/80">
           Accessible à toutes et tous{hub ? ` · ${hub}` : ""}

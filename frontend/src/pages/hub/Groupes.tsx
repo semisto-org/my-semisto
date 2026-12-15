@@ -86,11 +86,11 @@ export function Groupes() {
               )}
             </div>
             {donnees.groupes.length === 0 ? (
-              <p className="m-0 rounded-xl border border-dashed border-encre/20 px-4 py-6 text-center text-encre-douce">
+              <p className="m-0 rounded-vide bg-fond-vide px-5 py-6 text-center text-secondaire text-texte-discret">
                 Aucun groupe pour l'instant. Un groupe rassemble des personnes du hub pour les mentionner et les inviter ensemble.
               </p>
             ) : visibles.length === 0 ? (
-              <p className="m-0 rounded-xl border border-dashed border-encre/20 px-4 py-6 text-center text-encre-douce">Aucun groupe ne correspond à « {recherche.trim()} ».</p>
+              <p className="m-0 rounded-vide bg-fond-vide px-5 py-6 text-center text-secondaire text-texte-discret">Aucun groupe ne correspond à « {recherche.trim()} ».</p>
             ) : (
               <ul className="m-0 flex list-none flex-col gap-4 p-0">
                 {visibles.map((g, index) => (

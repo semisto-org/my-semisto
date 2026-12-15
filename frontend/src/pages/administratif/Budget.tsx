@@ -252,7 +252,7 @@ function Vide({ ecran, poser }: { ecran: EcranBudget; poser: Poser }) {
     );
   return (
     <section
-      className="flex flex-col gap-3 rounded-2xl border border-dashed border-encre/10 bg-white p-6"
+      className="flex flex-col gap-3 rounded-vide bg-fond-vide p-6"
       data-testid="vide"
     >
       <h2 className="m-0 text-base font-black text-encre">{v.titre}</h2>

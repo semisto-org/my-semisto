@@ -71,7 +71,7 @@ function Contenu({ d }: { d: Donnees }) {
         </h2>
         {d.resources.length === 0 ? (
           <p
-            className="m-0 mt-4 rounded-2xl border border-dashed border-encre/20 bg-white/50 px-6 py-6 text-center text-sm text-texte-discret"
+            className="m-0 mt-4 rounded-vide bg-fond-vide px-5 py-6 text-center text-secondaire text-texte-discret"
             data-testid="formateur-ressources-vide"
           >
             L'équipe Academy n'a encore rien partagé ici.
@@ -123,7 +123,7 @@ function Contenu({ d }: { d: Donnees }) {
       ))}
       {d.sections.length === 0 && (
         <p
-          className="m-0 rounded-2xl border border-dashed border-encre/20 bg-white/50 px-6 py-10 text-center text-sm text-texte-discret"
+          className="m-0 rounded-vide bg-fond-vide px-5 py-6 text-center text-secondaire text-texte-discret"
           data-testid="formateur-vide"
         >
           Aucune activité pour l'instant.

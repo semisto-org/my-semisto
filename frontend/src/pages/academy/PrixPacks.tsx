@@ -61,7 +61,7 @@ export function BlocPacks({ page, occupe, agir, echos }: { page: PagePrix; occup
         </div>
       )}
       {page.packs.length === 0 ? (
-        <p className="m-0 rounded-xl border border-dashed border-encre/20 px-4 py-6 text-center text-sm text-texte-discret">Aucun pack sur cette formation.</p>
+        <p className="m-0 rounded-vide bg-fond-vide px-5 py-6 text-center text-secondaire text-texte-discret">Aucun pack sur cette formation.</p>
       ) : (
         <ul className="m-0 flex list-none flex-col gap-4 p-0">
           {page.packs.map((p) => (

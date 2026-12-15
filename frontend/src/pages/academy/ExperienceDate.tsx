@@ -159,7 +159,7 @@ function Propositions({ page: p, annoncer }: { page: PageDate; annoncer: (s: str
         </p>
       )}
       {p.propositions.length === 0 ? (
-        <p className="m-0 rounded-2xl border border-dashed border-encre/20 px-4 py-6 text-center text-sm text-texte-discret">Aucune proposition sur cette date pour l'instant.</p>
+        <p className="m-0 rounded-vide bg-fond-vide px-5 py-6 text-center text-secondaire text-texte-discret">Aucune proposition sur cette date pour l'instant.</p>
       ) : (
         <ul className="m-0 flex list-none flex-col gap-3 p-0">
           {p.propositions.map((x) => (
