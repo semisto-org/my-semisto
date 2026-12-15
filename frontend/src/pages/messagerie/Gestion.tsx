@@ -324,7 +324,7 @@ export function ChoixDePersonnes({
 
 // A 29 px icon button with its dark tooltip below (like ui/Button IconButton),
 // which keeps a ref so the dialog can give the focus back to it.
-function BoutonIcone({ ref, libelle, icone, onClick }: { ref: RefObject<HTMLButtonElement | null>; libelle: string; icone: IconName; onClick: () => void }) {
+function BoutonIcone({ ref, libelle, icone, onClick, plein = false }: { ref: RefObject<HTMLButtonElement | null>; libelle: string; icone: IconName; onClick: () => void; plein?: boolean }) {
   return (
     <button
       ref={ref}
@@ -332,7 +332,7 @@ function BoutonIcone({ ref, libelle, icone, onClick }: { ref: RefObject<HTMLButt
       onClick={onClick}
       aria-haspopup="dialog"
       aria-label={libelle}
-      className={`group relative inline-flex h-[29px] w-[29px] flex-none items-center justify-center rounded-icone text-encre-douce transition-colors hover:bg-survol-liste hover:text-encre ${focus}`}
+      className={`group relative inline-flex h-[29px] w-[29px] flex-none items-center justify-center rounded-icone transition-colors ${plein ? "bg-encre text-white hover:bg-prune" : "text-encre-douce hover:bg-survol-liste hover:text-encre"} ${focus}`}
     >
       <Icon name={icone} size={16} />
       <span aria-hidden="true" className="absolute right-0 top-full z-50 hidden pt-2 group-hover:block group-focus-visible:block">
@@ -349,7 +349,7 @@ export function NouveauDirect({ hubId, lien, compact = false }: { hubId: number 
   return (
     <>
       {compact ? (
-        <BoutonIcone ref={declencheur} libelle="Nouveau message direct" icone="nouveauMessage" onClick={() => setOuvert(true)} />
+        <BoutonIcone ref={declencheur} libelle="Nouveau message direct" icone="nouveauMessage" onClick={() => setOuvert(true)} plein />
       ) : (
         <button
           ref={declencheur}

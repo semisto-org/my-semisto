@@ -107,14 +107,14 @@ export function Messagerie({ vue = null }: { vue?: Vue | null }) {
   );
 
   return (
-    // The whole screen is the content area (viewport minus the shell's top
-    // padding and the My Bar reserve): the list scrolls on its own, the
-    // conversation is a full-height card whose messages scroll inside it.
-    <div className="flex h-[calc(100dvh-1.5rem-6rem-env(safe-area-inset-bottom))] flex-col overflow-hidden md:h-[calc(100dvh-var(--spacing-page-haut)-var(--spacing-reserve-bas))] md:flex-row md:gap-5">
+    // The whole screen is the content area: the conversation card runs down to
+    // the bottom edge (like the mock-up), only the list keeps the My Bar reserve
+    // so the floating My Bar sits under it; messages scroll inside the card.
+    <div className="flex h-[calc(100dvh-1.5rem-6rem-env(safe-area-inset-bottom))] flex-col overflow-hidden md:-mb-[calc(var(--spacing-reserve-bas)-1.25rem)] md:h-[calc(100dvh-var(--spacing-page-haut)-1.25rem)] md:flex-row md:gap-5">
       <p role="status" className="sr-only">
         {annonce}
       </p>
-      <div className={`flex min-h-0 min-w-0 flex-col md:w-[264px] md:flex-none ${aDroite ? "hidden md:flex" : ""}`}>
+      <div className={`flex min-h-0 min-w-0 flex-col md:w-[264px] md:flex-none md:pb-[calc(var(--spacing-reserve-bas)-1.25rem)] ${aDroite ? "hidden md:flex" : ""}`}>
         {hubs.length > 1 && (
           <label className="mb-2 flex flex-col gap-1 px-2 text-pastille font-bold text-texte-discret">
             Hub
