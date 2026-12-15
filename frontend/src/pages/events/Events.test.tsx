@@ -34,16 +34,20 @@ const PEOPLE = [
   { id: 2, name: "Tom Exemple" },
 ];
 
+const POLES = [
+  { value: "7", label: "Design Labs" },
+  { value: "8", label: "Academy" },
+];
+
 const NEW: EventComposerNew = {
   hub: { id: 1, name: "Semisto Wallonie" },
   hubs: [{ id: 1, name: "Semisto Wallonie" }],
   no_project: false,
-  targets: [
-    { value: "hub", label: "Agenda du hub" },
-    { value: "11", label: "Verger partagé", pole: "Projets" },
-    { value: "21", label: "Stage de taille", pole: "Academy", academy: true },
-  ],
+  // Calendrier unique: the hub agenda only, never a project to choose.
+  targets: [{ value: "hub", label: "Agenda du hub", academy: false }],
   target: "hub",
+  poles: POLES,
+  pole_id: null,
   starts: { date: "2026-12-10", time: "09:00" },
   ends: { date: "2026-12-10", time: "10:00" },
   people: PEOPLE,
@@ -79,10 +83,10 @@ const EDIT: EventComposerEdit = {
   video_url: null,
   project_id: 11,
   can_write: true,
-  projects: [
-    { value: "11", label: "Verger partagé" },
-    { value: "12", label: "Pépinière" },
-  ],
+  // An ordinary event never changes project.
+  projects: [],
+  pole_id: "7",
+  poles: POLES,
   people: PEOPLE,
   logistics: { meeting_point: "", accommodation_info: "", meals_info: "", packing_list: "", facilitator_ids: [] },
   facilitators: [],
@@ -98,10 +102,10 @@ const ACADEMY: EventComposerEdit = {
   series_starts: null,
   series_ends: null,
   recurrence_label: null,
-  projects: [
-    { value: "21", label: "Stage de taille", academy: true },
-    { value: "11", label: "Verger partagé" },
-  ],
+  // A seance keeps its session (and its session's pole): no pole field.
+  projects: [{ value: "21", label: "Stage de taille", academy: true }],
+  pole_id: null,
+  poles: [],
   logistics: {
     meeting_point: "8h30 au parking",
     accommodation_info: "<p>Gîte sur place</p>",
@@ -390,14 +394,25 @@ describe("Ajouter l'événement", () => {
     expect(screen.queryByRole("combobox", { name: "Type de réunion" })).not.toBeInTheDocument();
   });
 
-  it("the target is a searchable list, the hub agenda first", async () => {
-    serve();
+  it("calendrier unique: no calendar to choose, an optional searchable pole, Transversal by default, sent", async () => {
+    const calls = serve();
     await renderComposer();
     const panneau = screen.getByTestId("panneau-nouvel-evenement");
-    const cible = await within(panneau).findByRole("combobox", { name: "Calendrier cible" });
-    expect(cible).toHaveValue("Agenda du hub");
-    fireEvent.change(cible, { target: { value: "verger" } });
-    expect(within(panneau).getAllByRole("option").map((o) => o.textContent)).toEqual(["Verger partagé (Projets)"]);
+    const pole = await within(panneau).findByRole("combobox", { name: "Pôle (facultatif)" });
+    expect(within(panneau).queryByRole("combobox", { name: "Calendrier cible" })).not.toBeInTheDocument();
+    expect(pole).toHaveValue("Transversal");
+    fireEvent.change(pole, { target: { value: "design" } });
+    fireEvent.click(within(panneau).getByRole("option", { name: "Design Labs" }));
+    fireEvent.change(within(panneau).getByLabelText("Titre"), { target: { value: "Design Morning" } });
+    press(within(panneau).getByRole("button", { name: "Ajouter l'événement" }));
+    await waitFor(() => expect(calls).toHaveLength(1));
+    expect(calls[0]!.body).toMatchObject({ target_project_id: "hub", schedule_entry: { title: "Design Morning", pole_id: "7" } });
+  });
+
+  it("the pole comes prefilled when the composer brings one", async () => {
+    serve({ nouveau: { ...NEW, pole_id: "8" } });
+    await renderComposer();
+    expect(await screen.findByRole("combobox", { name: "Pôle (facultatif)" })).toHaveValue("Academy");
   });
 
   it("without a project to write in, says so as v1 does", async () => {
@@ -444,16 +459,19 @@ describe("Annuler après une redirection depuis le calendrier d'un projet", () =
 });
 
 describe("Logistique d'une activité Academy", () => {
-  it("is not offered on the hub agenda or an ordinary project, only once the chosen calendar is an Academy activity", async () => {
+  it("is not offered on the hub agenda", async () => {
     serve();
     await renderComposer();
-    const cible = await screen.findByRole("combobox", { name: "Calendrier cible" });
+    await screen.findByLabelText("Titre");
     expect(screen.queryByTestId("event-logistics")).not.toBeInTheDocument();
-    fireEvent.change(cible, { target: { value: "verger" } });
-    fireEvent.click(screen.getByRole("option", { name: "Verger partagé (Projets)" }));
-    expect(screen.queryByTestId("event-logistics")).not.toBeInTheDocument();
-    fireEvent.change(cible, { target: { value: "stage" } });
-    fireEvent.click(screen.getByRole("option", { name: "Stage de taille (Academy)" }));
+  });
+
+  it("an Academy seance, empty, folds its logistics and shows no pole nor project to choose", async () => {
+    serve({ edition: { ...ACADEMY, logistics: { meeting_point: "", accommodation_info: "", meals_info: "", packing_list: "", facilitator_ids: [] } } });
+    renderAt("/events/40/edit");
+    await screen.findByLabelText("Titre");
+    expect(screen.queryByRole("combobox", { name: "Pôle (facultatif)" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("combobox", { name: "Projet" })).not.toBeInTheDocument();
     const logistique = screen.getByTestId("event-logistics");
     // Comme en v1 : vide, la section est repliée (le résumé la nomme et l'ouvre).
     expect(logistique.tagName).toBe("DETAILS");
@@ -473,24 +491,8 @@ describe("Logistique d'une activité Academy", () => {
     expect(screen.getByTestId("event-logistics")).toHaveAttribute("open");
   });
 
-  it("creating on an Academy activity sends the meeting point, what to bring and the facilitators (hub contacts)", async () => {
-    const calls = serve({ nouveau: { ...NEW, target: "21" } });
-    await renderComposer("/agenda?nouveau=1&target_project_id=21");
-    fireEvent.change(await screen.findByLabelText("Titre"), { target: { value: "Jour 1" } });
-    fireEvent.change(screen.getByLabelText("Point de rendez-vous"), { target: { value: "Gare" } });
-    fireEvent.change(screen.getByLabelText("À emporter"), { target: { value: "Bottes\nGants" } });
-    fireEvent.change(screen.getByLabelText(/Ajouter quelqu'un/), { target: { value: "fanny" } });
-    fireEvent.click(screen.getByRole("button", { name: "Ajouter Fanny Exemple" }));
-    press(screen.getByRole("button", { name: "Ajouter l'événement" }));
-    await waitFor(() => expect(calls).toHaveLength(1));
-    expect(calls[0]!.body).toMatchObject({
-      target_project_id: "21",
-      schedule_entry: { title: "Jour 1", meeting_point: "Gare", packing_list: "Bottes\nGants", facilitator_ids: [31], accommodation_info: "", meals_info: "" },
-    });
-  });
-
-  it("an ordinary project sends no logistics at all (the v1 form does not render them there)", async () => {
-    const calls = serve({ nouveau: { ...NEW, target: "11" } });
+  it("an event of the hub agenda sends no logistics at all (the v1 form does not render them there)", async () => {
+    const calls = serve();
     await renderComposer("/agenda?nouveau=1&target_project_id=11");
     fireEvent.change(await screen.findByLabelText("Titre"), { target: { value: "Plantation" } });
     press(screen.getByRole("button", { name: "Ajouter l'événement" }));
@@ -518,19 +520,6 @@ describe("Logistique d'une activité Academy", () => {
     expect(entree).not.toHaveProperty("meals_info");
   });
 
-  it("moving a session out of the Academy hides the logistics and sends none", async () => {
-    const calls = serve({ edition: ACADEMY });
-    renderAt("/events/40/edit");
-    const projet = await screen.findByRole("combobox", { name: "Projet" });
-    fireEvent.change(projet, { target: { value: "verger" } });
-    fireEvent.click(screen.getByRole("option", { name: "Verger partagé" }));
-    expect(screen.queryByTestId("event-logistics")).not.toBeInTheDocument();
-    press(screen.getByRole("button", { name: "Enregistrer" }));
-    await waitFor(() => expect(calls).toHaveLength(1));
-    const entree = (calls[0]!.body as { schedule_entry: Record<string, unknown> }).schedule_entry;
-    expect(entree).not.toHaveProperty("meeting_point");
-    expect(entree).not.toHaveProperty("facilitator_ids");
-  });
 });
 
 describe("Modifier l'événement", () => {
@@ -656,16 +645,19 @@ describe("Modifier l'événement", () => {
     expect(calls[0]!.body).toMatchObject({ schedule_entry: { public_registrations: true } });
   });
 
-  it("moving to another project sends it, and the message names it", async () => {
+  it("calendrier unique: no project to move to; the pole shows and changes, back to Transversal too", async () => {
     const calls = serve();
     renderAt("/events/40/edit");
-    const projet = await screen.findByRole("combobox", { name: "Projet" });
-    fireEvent.change(projet, { target: { value: "pépi" } });
-    fireEvent.click(screen.getByRole("option", { name: "Pépinière" }));
+    const pole = await screen.findByRole("combobox", { name: "Pôle (facultatif)" });
+    expect(screen.queryByRole("combobox", { name: "Projet" })).not.toBeInTheDocument();
+    expect(pole).toHaveValue("Design Labs");
+    fireEvent.change(pole, { target: { value: "trans" } });
+    fireEvent.click(screen.getByRole("option", { name: "Transversal" }));
     press(screen.getByRole("button", { name: "Enregistrer" }));
     await waitFor(() => expect(calls).toHaveLength(1));
-    expect(calls[0]!.body).toMatchObject({ target_project_id: "12", recurring_scope: "this" });
-    expect(await screen.findByText("Événement mis à jour et déplacé dans « Pépinière ».")).toBeInTheDocument();
+    expect(calls[0]!.body).toMatchObject({ recurring_scope: "this", schedule_entry: { pole_id: "" } });
+    expect(calls[0]!.body).not.toHaveProperty("target_project_id");
+    expect(await screen.findByText("Événement mis à jour.")).toBeInTheDocument();
   });
 
   it("a lone event has no scope and a single delete, asked first", async () => {

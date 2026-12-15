@@ -817,72 +817,26 @@ class ApiMyMeetingsTest < ActionDispatch::IntegrationTest
   test "menu: the page says which gestures are offered, and who was notified" do
     projet_avec_calendrier("Verger commun")
     e = lire["event"]
-    assert_equal true, e["can_move"]
+    assert_equal false, e["can_move"], "calendrier unique : un événement ne change plus de projet"
     assert_equal false, e["archived"]
     assert_equal true, e["can_archive"]
     assert_equal [ false, false ], [ e["spotlighted"], e["can_unspotlight"] ]
     assert_kind_of Array, e["notified"]
   end
 
-  test "move_targets lists the projects where the reader writes, with a calendar, in the hub, never the current one" do
+  test "calendrier unique : move_targets ne propose plus rien, et move est refusé en le nommant" do
     verger = projet_avec_calendrier("Verger commun")
-    sans_calendrier = Project.create!(hub: @hub, name: "Sans agenda", kind: "circle", creator: @orga, access: "all_access")
-    gabarit = projet_avec_calendrier("Gabarit", is_template: true)
-    ailleurs = projet_avec_calendrier("Ailleurs", hub: hubs(:catalunya))
+    qg = @hub.ensure_hq!(@orga)
 
     get "/api/v1/my/meetings/#{@rec.id}/move_targets"
     assert_response :success
-    ids = JSON.parse(response.body)["projects"].map { |p| p["id"] }
-    assert_includes ids, verger.id
-    [ @project, sans_calendrier, gabarit, ailleurs ].each { |p| assert_not_includes ids, p.id }
-  end
+    assert_equal [], JSON.parse(response.body)["projects"]
 
-  test "move_targets puts the hub calendar (HQ) first, even without a Calendar tool, and move accepts it" do
-    verger = projet_avec_calendrier("Verger commun")
-    qg = @hub.hq_project || @hub.ensure_hq!(@orga)
-    qg.tools.where(kind: "schedule").destroy_all
-    assert_not_equal qg.id, @rec.bucket_id
-
-    get "/api/v1/my/meetings/#{@rec.id}/move_targets"
-    assert_response :success
-    projets = JSON.parse(response.body)["projects"]
-    assert_equal [ qg.id, verger.id ], projets.map { |p| p["id"] }.first(2)
-    assert_equal I18n.t("ui.cal_hub_calendar"), projets.first["name"]
-    assert_equal true, lire["event"]["can_move"]
-
-    patch "/api/v1/my/meetings/#{@rec.id}/move", params: { target_project_id: qg.id }, as: :json, headers: ORIGIN
-    assert_response :success
-    assert_equal qg.id, @rec.reload.bucket_id
-    assert qg.tools.exists?(kind: "schedule"), "le Calendrier est installé à l'atterrissage"
-  end
-
-  test "move: the event lands in the calendar of the target project" do
-    verger = projet_avec_calendrier("Verger commun")
-    patch "/api/v1/my/meetings/#{@rec.id}/move", params: { target_project_id: verger.id }, as: :json, headers: ORIGIN
-    assert_response :success
-    assert_equal verger.id, @rec.reload.bucket_id
-    assert_equal verger.id, JSON.parse(response.body).dig("meeting", "project", "id")
-  end
-
-  test "move: a project outside move_targets is refused (another hub, no calendar, the project itself)" do
-    ailleurs = projet_avec_calendrier("Ailleurs", hub: hubs(:catalunya))
-    sans_calendrier = Project.create!(hub: @hub, name: "Sans agenda", kind: "circle", creator: @orga, access: "all_access")
-    [ ailleurs.id, sans_calendrier.id, @project.id ].each do |cible|
+    [ verger.id, qg.id ].each do |cible|
       patch "/api/v1/my/meetings/#{@rec.id}/move", params: { target_project_id: cible }, as: :json, headers: ORIGIN
       assert_response :unprocessable_content
-      assert_equal "target_project_not_found", JSON.parse(response.body).dig("error", "code")
+      assert_equal "not_movable", JSON.parse(response.body).dig("error", "code")
     end
-    assert_equal @project.id, @rec.reload.bucket_id
-  end
-
-  test "move: a project the reader cannot write is not offered" do
-    ferme = Project.create!(hub: @hub, name: "Fermé", kind: "circle", creator: @orga, access: "invite_only")
-    ferme.project_memberships.create!(user: @orga)
-    Current.set(user: @orga) { ferme.install_tool!(kind: "schedule", name: "Calendrier", creator: @orga) }
-    get "/api/v1/my/meetings/#{@rec.id}/move_targets"
-    assert_not_includes JSON.parse(response.body)["projects"].map { |p| p["id"] }, ferme.id
-    patch "/api/v1/my/meetings/#{@rec.id}/move", params: { target_project_id: ferme.id }, as: :json, headers: ORIGIN
-    assert_response :unprocessable_content
     assert_equal @project.id, @rec.reload.bucket_id
   end
 

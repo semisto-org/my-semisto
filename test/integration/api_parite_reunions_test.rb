@@ -52,7 +52,9 @@ class ApiPariteReunionsTest < ActionDispatch::IntegrationTest
     recording = Recording.find(JSON.parse(response.body).dig("recording", "id"))
     entry = recording.recordable
     assert_equal "Chantier participatif", recording.title
-    assert_equal @schedule.id, recording.parent_id
+    # Calendrier unique (2026-12-15) : posé sous le calendrier d'un projet, il atterrit dans l'Agenda du hub.
+    assert recording.bucket.hq?
+    assert_equal recording.bucket.schedule_root!(creator: @orga).id, recording.parent_id
     assert_equal "Serre nord", entry.location
     # 2026-10-21 — l'organisateur rejoint les participants d'office.
     assert_equal [ @lecteur.id, @orga.id ].sort, entry.participants.map(&:id).sort

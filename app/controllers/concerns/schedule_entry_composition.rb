@@ -18,6 +18,7 @@ module ScheduleEntryComposition
   # notifications) et matérialise les instances récurrentes hors cycle requête.
   # Retourne le Recording créé.
   def create_schedule_entry!(schedule)
+    schedule = calendrier_unique_pour(schedule)
     combine_date_time!(entry_source, :starts_at, :ends_at) # #252 — composant date+heure du DS
     p = entry_params
     recurrence = sanitize_recurrence(p[:recurrence])
@@ -51,6 +52,7 @@ module ScheduleEntryComposition
     # Phase 12 T1 — le type de réunion se pose APRÈS le recording : la garde du
     # modèle (type du hub porteur uniquement) a besoin de connaître le hub.
     apply_meeting_type(entry, p)
+    apply_pole(entry, p)
     apply_logistics(entry, p)
     apply_public_registrations(entry, p)
     assign_participants(entry, participant_ids(p))
@@ -149,13 +151,36 @@ module ScheduleEntryComposition
 
   # `target_project_id` absent, ou égal au projet actuel : rien ne bouge. Un id
   # hors des cibles permises est un refus (404), jamais un repli silencieux.
+  # Calendrier unique (2026-12-15) : un projet ordinaire n'a plus de calendrier,
+  # le viser revient à viser l'Agenda du hub ; seules les sessions Academy
+  # gardent leurs séances.
   def requested_target_project(recording)
     id = params[:target_project_id].presence
     return nil if id.nil? || id.to_i == recording.bucket_id
 
-    Project.accessible_to(Current.user, current_hub)
-           .active.where(is_template: false)
-           .find(id)
+    cible = projet_du_calendrier_unique(
+      Project.accessible_to(Current.user, current_hub)
+             .active.where(is_template: false)
+             .find(id)
+    )
+    cible.id == recording.bucket_id ? nil : cible
+  end
+
+  # Calendrier unique (Michael, 2026-12-15) : « Désormais, tous les événements
+  # sont dans un calendrier unique. » Un événement naît et vit dans l'Agenda du
+  # hub (le QG), quel que soit le projet d'où on le compose. Seule exception,
+  # décidée le même soir : les séances d'une session Academy restent dans leur
+  # session (ses dates, sa frise et ses inscriptions en dépendent).
+  def projet_du_calendrier_unique(projet)
+    return projet unless projet.is_a?(Project)
+    return projet if projet.hq? || projet.academy?
+
+    projet.hub.ensure_hq!(Current.user)
+  end
+
+  def calendrier_unique_pour(schedule)
+    projet = projet_du_calendrier_unique(schedule.bucket)
+    projet == schedule.bucket ? schedule : projet.schedule_root!(creator: Current.user)
   end
 
   # Le hash de params source de l'événement — scope `schedule_entry` (composer riche)
@@ -166,6 +191,7 @@ module ScheduleEntryComposition
     (entry_source || ActionController::Parameters.new).permit(
       :title, :starts_at, :ends_at, :all_day, :location, :notes,
       :minutes, # ISC-445 — compte-rendu de l'événement (rempli APRÈS)
+      :pole_id, # calendrier unique (2026-12-15) : le pôle de l'événement, vide = Transversal
       :meeting_type_id, # Phase 12 T1 — type de réunion (D1), choisi parmi ceux du hub
       :meeting_mode, # ISC-1254 (#1255) — « Activer le mode réunion pour cet événement »
       # Inscriptions publiques (EventRegistrationForm#enabled) : case du composer v2.
@@ -299,6 +325,7 @@ module ScheduleEntryComposition
     entry.update!(minutes: p[:minutes]) if p.key?(:minutes)
     apply_meeting_mode(entry, p) # ISC-1254 (#1255) — la case du composer
     apply_meeting_type(entry, p) # Phase 12 T1 — type de réunion (D1)
+    apply_pole(entry, p) # calendrier unique (2026-12-15)
     apply_logistics(entry, p)
     apply_public_registrations(entry, p)
     retitle.update!(title: p[:title]) if p[:title].present?
@@ -366,6 +393,23 @@ module ScheduleEntryComposition
     return unless entry.meeting_mode?
 
     entry.assign_meeting_type!(id: p[:meeting_type_id])
+  end
+
+  # Calendrier unique (Michael, 2026-12-15) — le pôle de l'événement, qui donne
+  # sa couleur et son filtre dans l'agenda. Absent du payload : rien ne bouge.
+  # Vide : Transversal. Un pôle d'un autre hub ou éteint n'est jamais posé (refus
+  # nommé `pole_not_found`, jamais un repli silencieux). Sur la règle d'une
+  # série, ses occurrences le suivent, passées comprises : c'est une étiquette,
+  # pas un horaire.
+  def apply_pole(entry, p)
+    return unless p.key?(:pole_id)
+
+    pole_id = p[:pole_id].presence && entry.recording.bucket.hub.poles.where(enabled: true).find_by(id: p[:pole_id])&.id
+    raise ActiveRecord::RecordNotFound, "pole_not_found" if p[:pole_id].present? && pole_id.nil?
+    return if entry.pole_id == pole_id
+
+    entry.update!(pole_id: pole_id)
+    entry.series_instances.update_all(pole_id: pole_id) if entry.series?
   end
 
   # Logistique de l'événement (inc. 4) : RDV, hébergement, repas, à-emporter, animateurs.

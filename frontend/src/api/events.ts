@@ -11,6 +11,7 @@ import { api } from "./client";
 export type DateTime = { date: string; time: string };
 // `academy`: the project is an Academy activity, where the logistics section belongs (v1 `show_logistics`).
 export type ProjectOption = { value: string; label: string; pole?: string | null; academy?: boolean };
+export type PoleOption = { value: string; label: string };
 export type PersonOption = { id: number; name: string };
 export type MeetingTypeOption = { id: number; name: string };
 
@@ -36,6 +37,9 @@ export type EventComposerNew = ComposerCommon & {
   no_project: boolean;
   targets: ProjectOption[];
   target: string;
+  // Calendrier unique (2026-12-15): every event lives in the hub agenda; its pole is chosen (empty = Transversal).
+  poles: PoleOption[];
+  pole_id: string | null;
   starts: DateTime;
   ends: DateTime;
   recurrences: { value: string; label: string }[];
@@ -72,7 +76,11 @@ export type EventComposerEdit = ComposerCommon & {
   video_url: string | null;
   project_id: number;
   can_write: boolean;
+  // Only an Academy seance still names its session here; an event never changes project.
   projects: ProjectOption[];
+  pole_id: string | null;
+  // Empty on an Academy seance: it keeps its session's pole.
+  poles: PoleOption[];
   logistics: EventLogistics;
   facilitators: PersonOption[];
 };
@@ -87,6 +95,8 @@ export type EventFields = {
   all_day: boolean;
   meeting_mode: boolean;
   meeting_type_id?: string;
+  // The event's pole id, empty = Transversal (sent only when the composer offers the field).
+  pole_id?: string;
   organizer_ids?: number[];
   participant_ids: number[];
   // Opens/closes the public registration form (creates it when checked).
