@@ -1403,7 +1403,7 @@ function Lignes({ taches, replis, conteneurId }: { taches: TacheProjet[]; replis
 function Accomplies({ bloc, taches, replis }: { bloc: string; taches: TacheProjet[]; replis: string[] }) {
   const [ouvert, setOuvert] = useState(false);
   if (taches.length === 0) return null;
-  const compte = taches.length > 1 ? `les ${taches.length} accomplies` : "l'accomplie";
+  const compte = taches.length > 1 ? `les ${taches.length} tâches faites` : "la tâche faite";
   return (
     <details className="group mt-1" open={ouvert} onToggle={(e) => setOuvert(e.currentTarget.open)}>
       <summary id={`pli-${bloc}`} className={`inline-flex min-h-11 cursor-pointer items-center gap-2 text-texte-discret hover:text-encre ${focusable}`}>
@@ -1663,7 +1663,12 @@ function Badges({ t, enRetard }: { t: TacheProjet; enRetard: boolean }) {
         </span>
       )}
       {t.due_on && (
-        <span className={`rounded px-1.5 py-0.5 font-bold ${enRetard ? "bg-tuile-rose text-ton-erreur" : "bg-tuile-ble text-ton-attention"}`}>
+        <span
+          className={`rounded px-1.5 py-0.5 font-bold ${
+            // Neutral by default; blé only for today and tomorrow, rose when late (audit design, lot 6).
+            enRetard ? "bg-tuile-rose text-ton-erreur" : !t.completed && ecartEnJours(t.due_on, ecran.date) <= 1 ? "bg-tuile-ble text-ton-attention" : "bg-encre/6 text-encre-douce"
+          }`}
+        >
           <span className="sr-only">{enRetard ? "En retard, échéance : " : "Échéance : "}</span>
           {/* Une accomplie garde sa date telle quelle (jj/mm, comme la v1), sans « il y a ». */}
           {t.completed ? jjmm(t.due_on) : echeance(t.due_on, ecran.date)}

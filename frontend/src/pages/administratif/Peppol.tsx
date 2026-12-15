@@ -29,7 +29,7 @@ import { Tiroir } from "../../ui/Tiroir";
 // remettre à traiter. « Récupérer les factures Peppol » relève la boîte.
 // La boîte est une file du hub : ni la structure ni l'exercice ne la filtrent.
 
-const lien = `font-bold text-[var(--color-pole-heroes)] underline ${focus}`;
+const lien = `font-bold text-prune underline ${focus}`;
 const accent = `${bouton} bg-encre text-white hover:bg-encre-douce aria-disabled:opacity-60`;
 const secondaire = `${bouton} border border-encre/10 bg-white text-encre aria-disabled:opacity-60`;
 
@@ -527,7 +527,7 @@ function Fiche({
           <span className={`${pastille} bg-tuile-lavande text-encre`} data-testid="statut">
             {fiche.statut.libelle}
           </span>
-          {fiche.recue && <span className={`${pastille} bg-[var(--color-pole-heroes-teinte)] text-[var(--color-pole-heroes)]`}>{fiche.recue}</span>}
+          {fiche.recue && <span className={`${pastille} bg-tuile-lavande text-prune`}>{fiche.recue}</span>}
           {fiche.note_de_credit && <span className={`${pastille} bg-tuile-ble text-ton-attention`}>Note de crédit</span>}
           <span className={`${pastille} ${fiche.paiement.payee ? "bg-tuile-pousse text-ton-succes" : "bg-encre/7 text-encre-douce"}`}>{fiche.paiement.libelle}</span>
         </div>
@@ -709,7 +709,7 @@ function Candidate({
   const details = [d.date && `${jour(d.date)}${d.ecart ? ` (${d.ecart})` : ""}`, d.fournisseur, d.reference, d.statut.libelle].filter(Boolean).join(" · ");
   return (
     <div
-      className={`flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl bg-white px-4 py-3 ${p?.meilleure ? "border-2 border-[var(--color-pole-heroes)]" : "border border-encre/10"}`}
+      className={`flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl bg-white px-4 py-3 ${p?.meilleure ? "border-2 border-prune" : "border border-encre/10"}`}
       data-testid={p ? "proposition" : "resultat"}
     >
       <div className="flex min-w-0 flex-[1_1_14rem] flex-col gap-1">

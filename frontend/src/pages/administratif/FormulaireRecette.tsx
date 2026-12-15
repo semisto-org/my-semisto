@@ -314,8 +314,8 @@ function Champs({
               [false, "Hors TVA"],
               [true, "TVA comprise"],
             ].map(([valeur, libelle]) => (
-              <label key={String(valeur)} className="inline-flex min-h-11 items-center gap-2 rounded-full border border-encre/10 px-3 text-sm text-encre has-[:checked]:border-[var(--color-pole-heroes)] has-[:checked]:font-bold">
-                <input type="radio" name={`${uid}-tvac`} checked={v.vat_included === valeur} onChange={() => poser("vat_included", valeur as boolean)} className="h-4 w-4 accent-[var(--color-pole-heroes)]" />
+              <label key={String(valeur)} className="inline-flex min-h-11 items-center gap-2 rounded-full border border-encre/10 px-3 text-sm text-encre has-[:checked]:border-prune has-[:checked]:font-bold">
+                <input type="radio" name={`${uid}-tvac`} checked={v.vat_included === valeur} onChange={() => poser("vat_included", valeur as boolean)} className="h-4 w-4 accent-prune" />
                 {libelle as string}
               </label>
             ))}
@@ -413,7 +413,7 @@ function Champs({
               checked={v.registration_income}
               onChange={(e) => poser("registration_income", e.target.checked)}
               disabled={figee}
-              className="mt-3 h-5 w-5 flex-none accent-[var(--color-pole-heroes)]"
+              className="mt-3 h-5 w-5 flex-none accent-prune"
             />
             <span className="flex min-h-11 flex-col justify-center">
               Recette d'inscriptions

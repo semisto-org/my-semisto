@@ -112,8 +112,10 @@ export function useAccueilAdministratif(choix: ChoixAdministratif, actif: boolea
   });
 }
 
+// The thousands separator is a full no-break space: Intl's narrow one (U+202F)
+// all but vanishes in Lato Black, so « 1 523,29 € » read « 1523,29 € » (audit design, lot 6).
 export function euros(cents: number): string {
-  return new Intl.NumberFormat("fr-BE", { style: "currency", currency: "EUR" }).format(cents / 100);
+  return new Intl.NumberFormat("fr-BE", { style: "currency", currency: "EUR" }).format(cents / 100).replace(/\u202f/g, "\u00a0");
 }
 
 // ── Les tableaux : colonnes choisies par personne ────────────────────────────

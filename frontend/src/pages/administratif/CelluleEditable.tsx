@@ -239,7 +239,7 @@ function Panneau({
                       type="checkbox"
                       checked={coche}
                       onChange={() => setV(coche ? (v as string[]).filter((x) => x !== o.cle) : [...(v as string[]), o.cle])}
-                      className="h-5 w-5 flex-none accent-[var(--color-pole-heroes)]"
+                      className="h-5 w-5 flex-none accent-prune"
                     />
                     {o.libelle}
                   </label>

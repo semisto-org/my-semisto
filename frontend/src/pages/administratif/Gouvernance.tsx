@@ -210,7 +210,7 @@ function Conseil({ g, params }: { g: DonneesGouvernance; params: URLSearchParams
                   <Link
                     to={avec(params, { piece: String(m.id) })}
                     data-ouvre-tiroir=""
-                    className={`inline-flex min-h-11 items-center font-bold text-[var(--color-pole-heroes)] underline ${focus}`}
+                    className={`inline-flex min-h-11 items-center font-bold text-prune underline ${focus}`}
                   >
                     Modifier<span className="sr-only"> le mandat de {m.full_name}</span>
                   </Link>
@@ -366,7 +366,7 @@ function Registre({ g }: { g: Tenue }) {
             <ul className="m-0 flex list-none flex-wrap gap-x-3 p-0 text-sm" aria-labelledby="gouv-sans-domicile">
               {manque.map((r) => (
                 <li key={r.id}>
-                  <Lien url={r.url} className={`inline-flex min-h-11 items-center font-bold text-[var(--color-pole-heroes)] underline ${focus}`}>
+                  <Lien url={r.url} className={`inline-flex min-h-11 items-center font-bold text-prune underline ${focus}`}>
                     {r.nom}
                   </Lien>
                 </li>

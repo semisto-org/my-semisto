@@ -205,7 +205,11 @@ export function Messages() {
               title="Réduit les messages de ce tableau : le titre et le texte."
             />
             {donnees.projet.writable && !selection && (
-              <button type="button" onClick={() => setSelection(new Set())} className={`${bouton} bg-white text-encre ring-1 ring-inset ring-prune/40`}>
+              <button
+                type="button"
+                onClick={() => setSelection(new Set())}
+                className="inline-flex min-h-11 items-center text-sm text-texte-discret underline decoration-encre/20 underline-offset-4 hover:text-encre focus-visible:outline-2 focus-visible:outline-prune"
+              >
                 Déplacer vers Messages…
               </button>
             )}

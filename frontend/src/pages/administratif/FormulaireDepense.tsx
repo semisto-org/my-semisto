@@ -277,8 +277,8 @@ function Champs({
               [false, "Hors TVA"],
               [true, "TVA comprise"],
             ].map(([valeur, libelle]) => (
-              <label key={String(valeur)} className="inline-flex min-h-11 items-center gap-2 rounded-full border border-encre/10 px-3 text-sm text-encre has-[:checked]:border-[var(--color-pole-heroes)] has-[:checked]:font-bold">
-                <input type="radio" name={`${uid}-tvac`} checked={v.vat_included === valeur} onChange={() => poser("vat_included", valeur as boolean)} className="h-4 w-4 accent-[var(--color-pole-heroes)]" />
+              <label key={String(valeur)} className="inline-flex min-h-11 items-center gap-2 rounded-full border border-encre/10 px-3 text-sm text-encre has-[:checked]:border-prune has-[:checked]:font-bold">
+                <input type="radio" name={`${uid}-tvac`} checked={v.vat_included === valeur} onChange={() => poser("vat_included", valeur as boolean)} className="h-4 w-4 accent-prune" />
                 {libelle as string}
               </label>
             ))}
@@ -356,7 +356,7 @@ function Champs({
                     type="checkbox"
                     checked={coche}
                     onChange={() => poser("pole_ids", coche ? v.pole_ids.filter((x) => x !== p.cle) : [...v.pole_ids, p.cle])}
-                    className="h-5 w-5 accent-[var(--color-pole-heroes)]"
+                    className="h-5 w-5 accent-prune"
                   />
                   {p.libelle}
                 </label>
@@ -400,7 +400,7 @@ function Champs({
           <input type="date" value={v.payment_date ?? ""} onChange={(e) => poser("payment_date", e.target.value || null)} className={champ} {...aria("payment_date")} />
         </label>
         <label className="inline-flex min-h-11 items-center gap-2 self-end text-sm text-encre">
-          <input type="checkbox" checked={v.reimbursed} onChange={(e) => poser("reimbursed", e.target.checked)} className="h-5 w-5 accent-[var(--color-pole-heroes)]" />
+          <input type="checkbox" checked={v.reimbursed} onChange={(e) => poser("reimbursed", e.target.checked)} className="h-5 w-5 accent-prune" />
           Remboursée
         </label>
       </fieldset>

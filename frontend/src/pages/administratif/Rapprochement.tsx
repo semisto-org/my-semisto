@@ -373,7 +373,7 @@ function ATraiter({
                   replace
                   onClick={() => (viserDetail.current = true)}
                   aria-current={courant ? "true" : undefined}
-                  className={`flex min-h-16 w-full min-w-0 items-center gap-3 border-b border-encre/7 px-4 py-2 text-encre no-underline hover:bg-survol-liste aria-[current=true]:bg-[var(--color-pole-heroes)]/10 aria-[current=true]:shadow-[inset_3px_0_0_var(--color-pole-heroes)] ${focus}`}
+                  className={`flex min-h-16 w-full min-w-0 items-center gap-3 border-b border-encre/7 px-4 py-2 text-encre no-underline hover:bg-survol-liste aria-[current=true]:bg-encre/10 aria-[current=true]:shadow-[inset_3px_0_0_var(--color-pole-heroes)] ${focus}`}
                   data-testid="file-mouvement"
                 >
                   <span className="flex min-w-0 flex-1 flex-col">
@@ -579,11 +579,11 @@ function Proposition({ p, mouvement, envoi, verrou, onRapprocher }: { p: Proposi
   const meta = [jour(p.date) && `${jour(p.date)} (${ecart(p.date, mouvement.date)})`, p.counterparty, p.reference && `réf. ${p.reference}`, p.status].filter(Boolean);
   return (
     <article
-      className={`flex flex-wrap items-center gap-x-4 gap-y-3 rounded-xl bg-white px-4 py-3.5 ${meilleure ? "border-2 border-[var(--color-pole-heroes)]" : "border border-encre/10"}`}
+      className={`flex flex-wrap items-center gap-x-4 gap-y-3 rounded-xl bg-white px-4 py-3.5 ${meilleure ? "border-2 border-prune" : "border border-encre/10"}`}
       data-testid="proposition"
     >
       <div className="flex min-w-0 flex-[1_1_16rem] flex-col gap-1">
-        {meilleure && <span className="text-xs font-bold text-[var(--color-pole-heroes)]">Meilleure proposition</span>}
+        {meilleure && <span className="text-xs font-bold text-prune">Meilleure proposition</span>}
         <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
           <span className="rounded bg-tuile-lavande px-1.5 text-xs font-bold leading-5 text-encre-douce">{SORTES[p.kind]}</span>
           <LienPiece kind={p.kind} id={p.id} url={p.url} className={`inline-flex min-h-11 min-w-0 items-center break-words text-sm font-bold text-encre underline decoration-encre/30 underline-offset-2 ${focus}`}>
