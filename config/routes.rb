@@ -2936,6 +2936,18 @@ end
       get "my/projects/:project_id/card_columns/:id", to: "my_project_card_tables#column"
       post "my/projects/:project_id/card_columns/:id/collapse", to: "my_project_card_tables#collapse"
       get "my/projects/:project_id/cards/:id", to: "my_project_card_tables#card"
+      # v2 : Bibliothèque du collectif (hors projet).
+      get    "my/bibliotheque",                        to: "my_bibliotheque#show"
+      get    "my/bibliotheque/dossiers/:id",            to: "my_bibliotheque#dossier"
+      post   "my/bibliotheque/dossiers",                to: "my_bibliotheque#create_dossier"
+      patch  "my/bibliotheque/dossiers/:id",            to: "my_bibliotheque#update_dossier"
+      post   "my/bibliotheque/uploads",                 to: "my_bibliotheque#create_uploads"
+      get    "my/bibliotheque/uploads/:id",             to: "my_bibliotheque#show_upload"
+      post   "my/bibliotheque/cloud_links",            to: "my_bibliotheque#create_cloud_link"
+      get    "my/bibliotheque/cloud_links/:id",        to: "my_bibliotheque#show_cloud_link"
+      post   "my/bibliotheque/documents",               to: "my_bibliotheque#create_document"
+      get    "my/bibliotheque/documents/:id",           to: "my_bibliotheque#show_document"
+      patch  "my/bibliotheque/documents/:id",           to: "my_bibliotheque#update_document"
       # v2: the documents of a project's « Docs & fichiers » vaults.
       get "my/projects/:project_id/documents/new", to: "my_project_documents#new"
       post "my/projects/:project_id/documents", to: "my_project_documents#create"
