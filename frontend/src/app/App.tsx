@@ -252,6 +252,7 @@ import { MessagesDuCollectif } from "../pages/messages/MessagesDuCollectif";
 import { MessageDuCollectif } from "../pages/messages/MessageDuCollectif";
 import { ModifierMessageDuCollectif, NouveauMessageDuCollectif } from "../pages/messages/EcrireMessageDuCollectif";
 import { VisionneuseDocument, VisionneuseFichier, VisionneuseLien } from "../pages/bibliotheque/Visionneuse";
+import { CorbeilleBibliotheque } from "../pages/bibliotheque/Corbeille";
 
 export const routes = [
   {
@@ -414,6 +415,7 @@ export const routes = [
       { path: "network/hubs/:id", element: <FicheHub key="fiche" /> },
       { path: "bibliotheque", element: <Bibliotheque /> },
       { path: "bibliotheque/dossiers/:dossierId", element: <Bibliotheque /> },
+      { path: "bibliotheque/corbeille", element: <CorbeilleBibliotheque /> },
       { path: "bibliotheque/documents/:id", element: <VisionneuseDocument /> },
       { path: "bibliotheque/fichiers/:id", element: <VisionneuseFichier /> },
       { path: "bibliotheque/liens/:id", element: <VisionneuseLien /> },

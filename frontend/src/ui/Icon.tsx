@@ -73,6 +73,12 @@ const PATHS = {
   ajouter: "M12 5v14M5 12h14",
   dossier: "M3.5 6.5a1.5 1.5 0 0 1 1.5-1.5h4l2 2h8a1.5 1.5 0 0 1 1.5 1.5v9a1.5 1.5 0 0 1-1.5 1.5H5a1.5 1.5 0 0 1-1.5-1.5z",
   cadenas: "M6 11h12v9H6zM8.5 11V8a3.5 3.5 0 0 1 7 0v3",
+  // Les gestes sur un élément : le menu ⋯, renommer, déplacer, copier le lien, jeter, fermer.
+  points: "M3.8 12a1.2 1.2 0 1 0 2.4 0a1.2 1.2 0 1 0-2.4 0M10.8 12a1.2 1.2 0 1 0 2.4 0a1.2 1.2 0 1 0-2.4 0M17.8 12a1.2 1.2 0 1 0 2.4 0a1.2 1.2 0 1 0-2.4 0",
+  crayon: "M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4",
+  deplacer: "M3.5 6.5a1.5 1.5 0 0 1 1.5-1.5h4l2 2h8a1.5 1.5 0 0 1 1.5 1.5v9a1.5 1.5 0 0 1-1.5 1.5H5a1.5 1.5 0 0 1-1.5-1.5zM9 13h6M13 11l2 2-2 2",
+  copier: "M9 9h10v11H9zM5 15V4h10",
+  corbeille: "M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3",
   // Messagerie: a channel (#), a new direct message (pencil on a sheet),
   // a thread (two speech lines), a muted channel (bell struck out), a star,
   // a moon (do not disturb), a paperclip and a reply arrow.
@@ -85,6 +91,8 @@ const PATHS = {
   trombone: "M20 11.5l-8.2 8.2a5 5 0 0 1-7.1-7.1l8.5-8.5a3.3 3.3 0 0 1 4.7 4.7l-8.5 8.5a1.7 1.7 0 0 1-2.4-2.4L15 7",
   repondre: "M10 8 5 12.5l5 4.5M5.5 12.5H15a4 4 0 0 1 4 4V18",
   fermer: "M6 6l12 12M18 6 6 18",
+  // Corbeille : remettre un élément à sa place (flèche qui revient).
+  restaurer: "M4.5 12a7.5 7.5 0 1 0 2.2-5.3M4.5 4.5v3.7h3.7",
 } as const;
 
 export type IconName = keyof typeof PATHS;

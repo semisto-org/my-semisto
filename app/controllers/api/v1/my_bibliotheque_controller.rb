@@ -70,6 +70,125 @@ module Api
         render json: { items: page.recherche(params[:q], dossier) }
       end
 
+      # PATCH /my/library/items/:id { title } — renommer un dossier, un fichier, un document ou un lien
+      def rename_item
+        page = BibliothequeDuHub.new(Current.user, current_hub)
+        recording = page.element!(params[:id], types: BibliothequeDuHub::TYPES_RANGES)
+        return render_error("root_untouchable", :unprocessable_content) if recording.id == page.library.root_recording_id
+
+        refute_lecture_seule!(recording)
+        recording.update!(title: title_param)
+        recording.record_event!(actor: Current.user, action: "renamed")
+        render json: { item: page.as_json_item(recording.reload) }
+      end
+
+      # POST /my/library/move { ids, folder_id } — ranger une sélection dans un autre dossier.
+      # Chaque élément est relu dans la Bibliothèque, visible et modifiable par qui
+      # demande ; un dossier ne part ni dans lui-même ni sous lui-même.
+      def move
+        page = BibliothequeDuHub.new(Current.user, current_hub)
+        destination = page.dossier!(params.require(:folder_id))
+        refute_lecture_seule!(destination)
+
+        deplaces = []
+        refus = []
+        page.selection!(params[:ids]).each do |recording|
+          if recording.parent_id == destination.id
+            refus << { id: recording.id, code: "already_there" }
+          elsif recording.id == destination.id || recording.under_self?(destination)
+            refus << { id: recording.id, code: "into_itself" }
+          elsif recording.update(parent: destination)
+            recording.record_event!(actor: Current.user, action: "moved", details: { "to_folder_id" => destination.id })
+            deplaces << recording
+          else
+            refus << { id: recording.id, code: "invalid" }
+          end
+        end
+        render json: { moved: deplaces.map { page.as_json_item(_1) }, failures: refus, folder: { id: destination.id, title: destination.title } }
+      end
+
+      # POST /my/library/trash { ids } — mettre une sélection à la corbeille.
+      # Un dossier part seul : ce qu'il contient le suit sans changer d'état, et revient avec lui.
+      def trash
+        page = BibliothequeDuHub.new(Current.user, current_hub)
+        jetes = page.selection!(params[:ids]).each do |recording|
+          recording.trash!
+          recording.record_event!(actor: Current.user, action: "trashed")
+        end
+        render json: { trashed: jetes.map(&:id) }
+      end
+
+      # POST /my/library/restore { ids } — sortir de la corbeille (« Annuler » juste après, ou la page Corbeille).
+      def restore
+        page = BibliothequeDuHub.new(Current.user, current_hub)
+        rendus = page.selection!(params[:ids], statut: "trashed").each do |recording|
+          recording.restore!
+          recording.record_event!(actor: Current.user, action: "restored")
+        end
+        render json: { restored: rendus.map { page.as_json_item(_1) } }
+      end
+
+      # GET /my/library/trash — la corbeille de la Bibliothèque
+      def trash_index
+        page = BibliothequeDuHub.new(Current.user, current_hub)
+        render json: { items: page.corbeille }
+      end
+
+      # POST /my/library/purge { ids } — supprimer définitivement des éléments déjà à la corbeille.
+      # POST /my/library/purge { all: true } — vider la corbeille.
+      def purge
+        page = BibliothequeDuHub.new(Current.user, current_hub)
+        ids = ActiveModel::Type::Boolean.new.cast(params[:all]) ? page.corbeille.map { _1[:id] } : params[:ids]
+        return render json: { purged: [] } if Array(ids).empty?
+
+        partis = page.selection!(ids, statut: "trashed").select do |recording|
+          recording.destroy!
+          true
+        rescue ActiveRecord::ActiveRecordError => e
+          Rails.error.report(e, context: { recording_id: recording.id }, handled: true)
+          false
+        end
+        render json: { purged: partis.map(&:id) }
+      end
+
+      # POST /my/bibliotheque/uploads/:id/version { signed_id } — « Nouvelle version » d'un fichier.
+      # L'ancien fichier reste dans l'historique des versions.
+      def create_upload_version
+        page = BibliothequeDuHub.new(Current.user, current_hub)
+        recording = page.element!(params[:id], types: "Upload")
+        refute_lecture_seule!(recording)
+        blob = ApiDirectUpload.blob_for!(params.require(:signed_id), user: Current.user, hub: current_hub,
+                                                                     purpose: ApiDirectUpload::PROJECT_UPLOAD_PURPOSE)
+        recording.recordable.replace_with!(blob, author: Current.user)
+        recording.update!(title: blob.filename.to_s) if ActiveModel::Type::Boolean.new.cast(params[:rename])
+        recording.touch
+        recording.record_event!(actor: Current.user, action: "new_version")
+        render json: { upload: page.as_json_upload(recording.reload) }, status: :created
+      rescue ApiDirectUpload::Refused => e
+        render_error(e.respond_to?(:code) ? e.code : "invalid", :unprocessable_content)
+      rescue ActiveRecord::RecordInvalid
+        render_error("too_large", :unprocessable_content)
+      end
+
+      # POST /my/library/folders/:id/archive { ids } — « Télécharger » une sélection en zip.
+      # Les sous-dossiers restreints n'y entrent jamais : l'archive reste sur le
+      # dossier, lisible par tous ceux qui le voient (VaultZipJob).
+      def archive
+        page = BibliothequeDuHub.new(Current.user, current_hub)
+        dossier = page.dossier!(params[:id])
+        ids = Array(params[:ids]).compact_blank.map(&:to_i)
+        selection = page.enfants(dossier).select { |r| ids.empty? || ids.include?(r.id) }
+        selection = selection.reject { |r| r.recordable_type == "Vault" && VaultGroupGrant.exists?(recording_id: r.id) }
+        return render_error("empty_selection", :unprocessable_content) if selection.empty?
+
+        vue = dossier.recordable
+        vue.archive.purge if vue.archive.attached?
+        vue.update!(archive_requested_at: Time.current)
+        VaultZipJob.perform_later(vault_recording_id: dossier.id, user_id: Current.user.id,
+                                  only_ids: ids.empty? ? nil : selection.map(&:id))
+        render json: { count: selection.size, archive: { state: "preparing" } }, status: :accepted
+      end
+
       # GET /my/library/folders — tous les dossiers où ranger, à plat, dans l'ordre de l'arbre
       def folders
         page = BibliothequeDuHub.new(Current.user, current_hub)
