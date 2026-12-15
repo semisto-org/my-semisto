@@ -275,8 +275,8 @@ function Champs({
               [true, "TVAC", "Le prix unitaire est TVA comprise : le total TVAC reste au cent près (un kit à 49 € fait 49,00 €)."],
             ] as const
           ).map(([valeur, libelle, aide]) => (
-            <label key={libelle} title={aide} className="inline-flex min-h-11 items-center gap-2 rounded-full border border-encre/10 px-3 text-sm text-encre has-[:checked]:border-[var(--color-pole-heroes)] has-[:checked]:font-bold">
-              <input type="radio" name={`${uid}-prix`} checked={v.prices_include_vat === valeur} onChange={() => setV({ ...v, prices_include_vat: valeur })} className="h-4 w-4 accent-[var(--color-pole-heroes)]" />
+            <label key={libelle} title={aide} className="inline-flex min-h-11 items-center gap-2 rounded-full border border-encre/10 px-3 text-sm text-encre has-[:checked]:border-prune has-[:checked]:font-bold">
+              <input type="radio" name={`${uid}-prix`} checked={v.prices_include_vat === valeur} onChange={() => setV({ ...v, prices_include_vat: valeur })} className="h-4 w-4 accent-prune" />
               {libelle}
             </label>
           ))}

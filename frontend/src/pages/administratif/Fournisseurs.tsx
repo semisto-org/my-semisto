@@ -31,7 +31,7 @@ import { Tiroir } from "../../ui/Tiroir";
 // (`?contact=` ou `?nom=`, un lien qui se partage). La modification d'un
 // fournisseur s'ouvre dans le tiroir, sa fiche de contact dans l'annuaire React.
 
-const lien = `font-bold text-[var(--color-pole-heroes)] underline ${focus}`;
+const lien = `font-bold text-prune underline ${focus}`;
 
 const ROLES: Record<string, string> = {
   fournisseur: "bg-encre/7 text-encre-douce",
@@ -302,7 +302,7 @@ function definitions(liste: ListeFournisseurs, params: URLSearchParams, cellule:
         <Link
           to={avec(params, ouverture(f))}
           data-ouvre-tiroir=""
-          className={`inline-flex min-h-11 items-center font-bold text-encre underline decoration-encre/30 underline-offset-2 hover:decoration-[var(--color-pole-heroes)] ${focus}`}
+          className={`inline-flex min-h-11 items-center font-bold text-encre underline decoration-encre/30 underline-offset-2 hover:decoration-prune ${focus}`}
         >
           {f.name}
         </Link>
@@ -693,7 +693,7 @@ function Parts({ titre, aide, parts, testid }: { titre: string; aide?: string; p
               <span className="flex-none font-bold tabular-nums text-encre">{euros(x.cents)}</span>
             </div>
             <div aria-hidden="true" className="mt-1 h-1.5 overflow-hidden rounded-full bg-tuile-lavande">
-              <div className="h-full rounded-full bg-[var(--color-pole-heroes)]" style={{ width: `${Math.max(0, Math.round((x.cents / total) * 1000) / 10)}%`, ...(x.couleur ? { background: x.couleur } : {}) }} />
+              <div className="h-full rounded-full bg-encre" style={{ width: `${Math.max(0, Math.round((x.cents / total) * 1000) / 10)}%`, ...(x.couleur ? { background: x.couleur } : {}) }} />
             </div>
           </li>
         ))}

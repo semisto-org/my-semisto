@@ -305,7 +305,7 @@ function definitions(liste: ListeMouvements, params: URLSearchParams, cellule: C
         (d) => (
           <Link
             to={avec(params, { piece: String(d.id) })}
-            className={`inline-flex min-h-11 items-center font-bold text-encre underline decoration-encre/30 underline-offset-2 hover:decoration-[var(--color-pole-heroes)] ${focus}`}
+            className={`inline-flex min-h-11 items-center font-bold text-encre underline decoration-encre/30 underline-offset-2 hover:decoration-prune ${focus}`}
           >
             {d.counterpart || "Sans tiers"}
           </Link>

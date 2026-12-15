@@ -316,7 +316,7 @@ function FormulaireProduit({
               type="checkbox"
               checked={v.active === "true"}
               onChange={(e) => poser("active", String(e.target.checked))}
-              className="mt-3 h-5 w-5 flex-none accent-[var(--color-pole-heroes)]"
+              className="mt-3 h-5 w-5 flex-none accent-prune"
             />
             <span className="flex min-h-11 items-center">Produit actif (proposé à la vente)</span>
           </label>

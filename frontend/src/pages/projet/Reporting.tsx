@@ -108,7 +108,7 @@ function Rapport({ d }: { d: ReportingDuProjet }) {
           <Tuile libelle="Heures totales" valeur={heures(d.heures.total)} />
           <Tuile libelle="Facturables · dans le forfait" valeur={heures(d.heures.dans_le_forfait)} />
           <Tuile libelle="Hors forfait" valeur={heures(d.heures.hors_forfait)} />
-          <Tuile libelle="Bénévoles" valeur={heures(d.heures.benevoles)} />
+          <Tuile libelle="Heures bénévoles" valeur={heures(d.heures.benevoles)} />
         </dl>
       </section>
 

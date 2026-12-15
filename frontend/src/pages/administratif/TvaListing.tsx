@@ -13,7 +13,7 @@ import { jour } from "./PiecesCommunes";
 // fichier XML. Lecture seule, comme la v1. Un client s'ouvre dans le tiroir des
 // Fournisseurs, où son numéro de TVA se corrige.
 
-const lien = `font-bold text-[var(--color-pole-heroes)] underline ${focus}`;
+const lien = `font-bold text-prune underline ${focus}`;
 const th = "px-4 py-2 text-left text-xs font-bold text-texte-discret";
 const td = "px-4 py-2 align-top";
 

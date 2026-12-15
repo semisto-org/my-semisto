@@ -141,7 +141,7 @@ describe("Reporting d'un projet", () => {
     expect(tuile("Heures totales")).toBe("9,5");
     expect(tuile("Facturables · dans le forfait")).toBe("6");
     expect(tuile("Hors forfait")).toBe("2");
-    expect(tuile("Bénévoles")).toBe("1,5");
+    expect(tuile("Heures bénévoles")).toBe("1,5");
     expect(tuile("Recettes (compta)")?.replace(/\s/g, " ")).toBe("450,00 €");
     expect(tuile("Dépenses (compta)")?.replace(/\s/g, " ")).toBe("120,50 €");
     expect(screen.getByText("Montants HT : ventilations par projet (Administratif).")).toBeTruthy();
