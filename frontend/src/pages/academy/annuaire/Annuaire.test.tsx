@@ -244,7 +244,7 @@ describe("Academy, Annuaire", () => {
     expect(within(ligne).getByTestId("lieu-prochaine")).toHaveTextContent("Aucune à venir");
     expect(within(ligne).getByTestId("lieu-sessions")).toHaveTextContent("rien à venir · 1 passée");
     expect(within(ligne).getByRole("link", { name: /Fiche du lieu\s*Ferme d'Ahinvaux/ })).toHaveAttribute("href", "/academy/reglages/lieux/3");
-    expect(screen.getByRole("link", { name: "Ajouter un lieu" })).toHaveAttribute("href", "/academy/reglages/lieux?new=1");
+    expect(screen.getByRole("link", { name: "Nouveau lieu" })).toHaveAttribute("href", "/academy/reglages/lieux?new=1");
   });
 
   it("Réseau Academy : la recherche montre les autres contacts du hub ; Ajouter à Academy annonce et place le focus sur la personne", async () => {
@@ -255,7 +255,7 @@ describe("Academy, Annuaire", () => {
     expect(within(denis).getByTestId("contact-commentaires")).toHaveTextContent("2");
     expect(denis).toHaveTextContent("lieu de formation");
     expect(within(section).getByText("eva@exemple.org")).toBeInTheDocument();
-    const nouveau = screen.getByRole("link", { name: "Ajouter un contact" });
+    const nouveau = screen.getByRole("link", { name: "Nouveau contact" });
     expect(nouveau).toHaveAttribute("href", "/academy/contacts/new");
     expect(nouveau).toHaveClass("bg-vert-action", "rounded-icone");
     expect(nouveau).not.toHaveClass("bg-encre");

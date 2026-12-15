@@ -10,7 +10,7 @@ import { Breadcrumb, SectionTabs, StackedSectionTabs } from "../../ui/Navigation
 // (`academio/experience_slots/_form` en v1), partagé par l'ouverture et l'édition.
 
 export const focus = "focus-visible:outline-2 focus-visible:outline-prune";
-export const bouton = `inline-flex min-h-11 items-center justify-center rounded-full px-4 text-[15px] font-bold no-underline aria-disabled:opacity-60 ${focus}`;
+export const bouton = `inline-flex min-h-11 items-center justify-center gap-1.5 rounded-full px-4 text-[15px] font-bold md:min-h-[38px] md:text-bouton no-underline aria-disabled:opacity-60 ${focus}`;
 export const carte = "rounded-[22px] bg-white shadow-[0_1px_2px_rgba(26,26,26,.04),0_8px_24px_rgba(43,40,64,.06)]";
 export const ACCENT = "var(--color-pole-academy)";
 const champ = `min-h-11 w-full rounded-xl border border-filet-champ bg-white px-3 text-[15px] text-encre ${focus}`;
@@ -324,7 +324,7 @@ export function CadreVolet({ titre, miette, parent, actif, quoi, lentille, reque
   const refuse = lentille === false || (requete.error instanceof ApiError && requete.error.status === 403);
   const p = requete.data;
   return (
-    <div className="flex max-w-[1280px] flex-col gap-6">
+    <div className="flex max-w-page flex-col gap-6">
       <Ariane
         miettes={[
           { libelle: "Academy", vers: "/academy" },
@@ -334,7 +334,7 @@ export function CadreVolet({ titre, miette, parent, actif, quoi, lentille, reque
         ]}
       />
       <header className="flex flex-wrap items-end justify-between gap-4">
-        <h1 ref={titreRef} tabIndex={-1} className="m-0 text-[clamp(1.75rem,6vw,2.6rem)] font-black leading-tight focus:outline-none" style={{ color: ACCENT }}>
+        <h1 ref={titreRef} tabIndex={-1} className="m-0 text-[clamp(1.75rem,6vw,2.6rem)] font-black leading-tight focus:outline-none">
           {titre}
         </h1>
         {p && !refuse && action}

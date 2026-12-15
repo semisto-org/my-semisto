@@ -283,7 +283,7 @@ function Editeur({
         <RichText html={apercu.html} className="text-sm" data-testid="apercu-corps" />
       </section>
       <div className="flex flex-wrap items-center gap-2">
-        <button type="submit" aria-disabled={envoi || undefined} className={`inline-flex min-h-11 items-center rounded-full bg-[var(--color-pole-heroes)] px-5 text-sm font-bold text-white aria-disabled:opacity-50 ${focus}`}>
+        <button type="submit" aria-disabled={envoi || undefined} className={`inline-flex min-h-11 items-center rounded-full bg-encre px-5 text-sm font-bold text-white aria-disabled:opacity-50 ${focus}`}>
           {envoi ? "Enregistrement…" : "Enregistrer le message"}
         </button>
         <button type="button" onClick={onFermer} className={secondaire}>

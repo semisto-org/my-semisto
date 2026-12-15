@@ -97,8 +97,8 @@ export function Recettes() {
       requete={requete}
       sousTitre={(l) => [l.contexte.structure?.nom ?? "Toutes les structures", l.contexte.exercice ? `Exercice ${l.contexte.exercice}` : "Tous les exercices"].join(" · ")}
       actions={() => (
-        <Link to={avec(params, { piece: "nouvelle", mode: null, dupliquer: null, depuis: null })} className={`${bouton} bg-[var(--color-pole-heroes)] text-white`}>
-          Nouvelle recette
+        <Link to={avec(params, { piece: "nouvelle", mode: null, dupliquer: null, depuis: null })} className={`${bouton.replace("rounded-full", "rounded-icone")} bg-vert-action text-white hover:bg-vert-action-fort`}>
+          <span aria-hidden="true">+</span>Nouvelle recette
         </Link>
       )}
     >
@@ -373,7 +373,7 @@ function Fiche({
           {fiche.peppol && <span className="rounded-md bg-fond-vide px-1.5 text-xs font-bold text-encre-douce">Reprise de Billit (Peppol)</span>}
         </p>
         <div className="mt-3 flex flex-wrap gap-2">
-          <button type="button" onClick={() => aller({ piece: String(fiche.id), mode: "modifier" })} className={`${bouton} bg-[var(--color-pole-heroes)] text-white`}>
+          <button type="button" onClick={() => aller({ piece: String(fiche.id), mode: "modifier" })} className={`${bouton} bg-encre text-white hover:bg-encre-douce`}>
             Modifier
           </button>
           {/* v1 : une recette facturée se duplique par sa facture (un brouillon neuf). */}

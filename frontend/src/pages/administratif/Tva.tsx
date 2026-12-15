@@ -1158,7 +1158,7 @@ function Regularisations({ tva }: { tva: DonneesTva }) {
               </span>
             )}
           </label>
-          <button type="submit" aria-disabled={envoi || undefined} className={`${bouton} self-end bg-[var(--color-pole-heroes)] text-white`}>
+          <button type="submit" aria-disabled={envoi || undefined} className={`${bouton} self-end bg-encre text-white hover:bg-encre-douce`}>
             {envoi ? "Ajout…" : "Ajouter"}
           </button>
         </form>

@@ -31,7 +31,7 @@ export function Doublons() {
   };
 
   return (
-    <div className="flex min-w-0 max-w-[1100px] flex-col gap-6">
+    <div className="flex min-w-0 max-w-page flex-col gap-6">
       <EnTete
         titre="Doublons"
         titreRef={titre}

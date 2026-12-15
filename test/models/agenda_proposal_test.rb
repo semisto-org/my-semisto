@@ -322,4 +322,90 @@ class AgendaProposalTest < ActiveSupport::TestCase
     assert c.accept!(@orga).persisted?
     assert_empty @entry.agenda_proposals.reload
   end
+
+  # ── Michael, 2026-12-15 — refus motivé et soutiens (« 👍 ») ────────────────
+
+  test "l'organisateur refuse avec une note : la proposition reste, l'auteur est prévenu" do
+    prop = proposer!
+    Current.user = @orga
+    prop.refuse!(@orga, "  On en a parlé en octobre.  ")
+
+    prop.reload
+    assert prop.refused?
+    assert_equal @orga, prop.refused_by
+    assert_equal "On en a parlé en octobre.", prop.refusal_note
+    assert_equal 1, @entry.agenda_proposals.count, "refuser ne supprime pas"
+    n = Notification.find_by!(recipient: @participant, kind: "agenda_proposal_refused")
+    assert_equal @orga.id, n.actor_id
+    assert_equal @entry.recording.id, n.recording_id
+  end
+
+  test "seul un organisateur refuse ou touche à la note" do
+    prop = proposer!
+    Current.user = @participant
+    assert_raises(AgendaProposal::NotOrganizer) { prop.refuse!(@participant, "Non") }
+    Current.user = @orga
+    assert_raises(AgendaProposal::NotRefused) { prop.update_refusal_note!(@orga, "Note") }
+    prop.refuse!(@orga)
+    Current.user = @participant
+    assert_raises(AgendaProposal::NotOrganizer) { prop.update_refusal_note!(@participant, "Note") }
+  end
+
+  test "modifier la note prévient à nouveau (une seule notification) ; la supprimer laisse le point refusé" do
+    prop = proposer!
+    Current.user = @orga
+    prop.refuse!(@orga, "Première raison")
+    prop.update_refusal_note!(@orga, "Raison précisée")
+    assert_equal "Raison précisée", prop.reload.refusal_note
+    assert_equal 1, Notification.where(recipient: @participant, kind: "agenda_proposal_refused").count
+
+    prop.update_refusal_note!(@orga, "")
+    prop.reload
+    assert_nil prop.refusal_note
+    assert prop.refused?
+  end
+
+  test "un point refusé peut encore être ajouté ou reporté ; le report efface le refus" do
+    cible = reunion!("Semisto Day — décembre", 20.days.from_now)
+    a = proposer!(titre: "Finalement oui")
+    b = proposer!(titre: "Plus tard")
+    Current.user = @orga
+    a.refuse!(@orga, "Pas maintenant")
+    b.refuse!(@orga, "Pas maintenant")
+    assert a.accept!(@orga).persisted?
+    b.postpone!(@orga)
+    b.reload
+    assert_equal cible, b.schedule_entry
+    assert_not b.refused?
+    assert_nil b.refusal_note
+  end
+
+  test "les participants soutiennent un point, jamais l'auteur le sien ; le geste est idempotent" do
+    prop = proposer!
+    Current.user = @orga
+    prop.support!(@orga)
+    prop.support!(@orga)
+    assert_equal [ @orga ], prop.supporters.reload.to_a
+
+    Current.user = @participant
+    assert_raises(AgendaProposal::NotSupporter) { prop.support!(@participant) }
+    Current.user = @lecteur
+    assert_raises(AgendaProposal::NotSupporter) { prop.support!(@lecteur) }
+
+    Current.user = @orga
+    prop.unsupport!(@orga)
+    assert_empty prop.supporters.reload
+  end
+
+  test "pas de soutien sur une réunion terminée ; les soutiens partent avec la proposition" do
+    prop = proposer!
+    Current.user = @orga
+    prop.support!(@orga)
+    prop.discard!(@orga)
+    assert_equal 0, AgendaProposalSupport.count
+
+    prop2 = proposer!(titre: "Autre")
+    @entry.update_columns(starts_at: 3.days.ago, ends_at: 3.days.ago + 1.hour)
+    assert_raises(AgendaProposal::Closed) { prop2.support!(@orga) }
+  end
 end

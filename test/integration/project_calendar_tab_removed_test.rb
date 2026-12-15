@@ -51,17 +51,13 @@ class ProjectCalendarTabRemovedTest < ActionDispatch::IntegrationTest
     assert_redirected_to "/app/agenda?date=2026-07-14&projets=#{@project.id}"
   end
 
-  test "l'événement reste lié au projet : au calendrier du hub et dans l'Activité du projet" do
+  test "calendrier unique : composé depuis le projet, l'événement vit dans l'Agenda du hub" do
     post schedule_schedule_entries_path(@calendar.root_recording),
          params: { schedule_entry: { title: "Taille estivale", starts_at: "2026-07-14T10:00", all_day: "0" } }
-    assert_equal @project, Recording.find_by!(title: "Taille estivale").bucket
+    hq = @hub.hq_project
+    assert_equal hq, Recording.find_by!(title: "Taille estivale").bucket
 
-    get calendar_path(project_ids: [ @project.id ], month: "2026-07", view: "calendar", ancienne: 1)
-    assert_response :success
-    assert_includes response.body, "Taille estivale"
-
-    # Le fil de l'Activité du projet se charge dans son cadre paresseux.
-    get feed_project_activity_path(@project)
+    get calendar_path(month: "2026-07", view: "calendar", ancienne: 1)
     assert_response :success
     assert_includes response.body, "Taille estivale"
   end

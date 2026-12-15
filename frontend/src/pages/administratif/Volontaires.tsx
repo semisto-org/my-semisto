@@ -80,7 +80,7 @@ export function Volontaires() {
             <Link
               to={avec(params, { forfait: "1", personne: null })}
               data-testid="ouvrir-forfait"
-              className={`${bouton} bg-[var(--color-pole-heroes)] text-white`}
+              className={`${bouton} bg-encre text-white hover:bg-encre-douce`}
             >
               Enregistrer un défraiement forfaitaire
             </Link>
@@ -758,7 +758,7 @@ function TiroirForfait({
           Catégorie spéciale (sport, garde de nuit, transport non urgent de malades) : plafond annuel majoré
         </label>
         <div className="flex flex-wrap gap-2">
-          <button type="submit" aria-disabled={envoi || undefined} className={`${bouton} bg-[var(--color-pole-heroes)] text-white aria-disabled:opacity-60`}>
+          <button type="submit" aria-disabled={envoi || undefined} className={`${bouton} bg-encre text-white hover:bg-encre-douce aria-disabled:opacity-60`}>
             {envoi ? "Enregistrement…" : "Enregistrer"}
           </button>
           <button type="button" onClick={onFermer} className={secondaire}>

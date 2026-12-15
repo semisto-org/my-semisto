@@ -163,14 +163,14 @@ describe("Administratif, Gouvernance", () => {
     stub({ gouv: { ...GOUV, structure: null, ubo: null, registre: null, conseil: { en_fonction: [], termines: [] }, comptes: [], options: null } });
     renderPage("/administratif/gouvernance");
     expect(await screen.findByTestId("sans-structure")).toHaveTextContent("Aucune structure pour l'instant");
-    expect(screen.queryByRole("link", { name: "Inscrire un mandat" })).toBeNull();
+    expect(screen.queryByRole("link", { name: "Nouveau mandat" })).toBeNull();
   });
 
   it("un membre lit sans gestes : ni inscrire, ni modifier, ni confirmer l'UBO", async () => {
     stub({ gouv: { ...GOUV, admin: false, options: null } });
     renderPage("/administratif/gouvernance");
     await screen.findByTestId("conseil");
-    expect(screen.queryByRole("link", { name: "Inscrire un mandat" })).toBeNull();
+    expect(screen.queryByRole("link", { name: "Nouveau mandat" })).toBeNull();
     expect(screen.queryByRole("link", { name: /^Modifier/ })).toBeNull();
     expect(screen.queryByRole("form", { name: "Inscrire la confirmation UBO" })).toBeNull();
   });
@@ -202,7 +202,7 @@ describe("Administratif, Gouvernance", () => {
   it("inscrire un mandat : membre et AG se cherchent, la date de début et la fonction partent", async () => {
     const appels = stub();
     const router = renderPage("/administratif/gouvernance");
-    fireEvent.click(await screen.findByRole("link", { name: "Inscrire un mandat" }));
+    fireEvent.click(await screen.findByRole("link", { name: "Nouveau mandat" }));
     const fiche = await screen.findByTestId("fiche-mandat");
     const membre = within(fiche).getByRole("combobox", { name: "Membre" });
     fireEvent.focus(membre);

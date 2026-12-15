@@ -153,7 +153,7 @@ export function Marketplace() {
   ];
 
   return (
-    <div className="flex max-w-[1280px] flex-col gap-5 pb-10">
+    <div className="flex max-w-page flex-col gap-5 pb-10">
       <Breadcrumb items={[{ libelle: "Marketplace" }]} />
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0 flex-1 basis-72">
@@ -164,7 +164,7 @@ export function Marketplace() {
             Ce que les membres proposent aux membres : produits, savoir-faire et outils en lien avec le jardin-forêt, en Semos ou contre un don à Semisto.
           </p>
         </div>
-        <nav aria-label="Actions de la marketplace" className="flex flex-wrap gap-2">
+        <nav data-page-actions="" aria-label="Actions de la marketplace" className="flex flex-wrap gap-2">
           {donnees?.moderation && (
             <Link to="/marketplace/review" className={`${bouton} border border-encre/14 bg-white text-prune`}>
               Modération

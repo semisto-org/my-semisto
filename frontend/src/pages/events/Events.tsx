@@ -145,6 +145,8 @@ export function NouveauEvenementContenu({
       targets={c.targets}
       target={c.target}
       targetLabel="Calendrier cible"
+      poles={c.poles}
+      pole={c.pole_id}
       facilitators={c.facilitators}
       submitLabel="Ajouter l'événement"
       submitting={creer.isPending}
@@ -162,7 +164,7 @@ export function EventEdit() {
   const h1 = useTitreFocus(Boolean(composer.data));
   const e = composer.data;
   return (
-    <div className="flex max-w-[1100px] flex-col gap-6 pb-10">
+    <div className="flex max-w-page flex-col gap-6 pb-10">
       <Breadcrumb steps={[{ label: "Agenda", to: "/agenda" }, ...(e ? [{ label: e.title, to: `/events/${e.id}` }] : [])]} current="Modifier l'événement" />
       <h1 ref={h1} tabIndex={-1} className={titre}>
         Modifier l'événement
@@ -200,7 +202,8 @@ function Edition({ e }: { e: EventComposerEdit }) {
       return;
     }
     const { fields } = pourLaSerie;
-    const deplace = target !== String(e.project_id);
+    // Calendrier unique : l'événement ne change plus de projet (la liste n'en propose qu'un, ou aucun).
+    const deplace = e.projects.length > 1 && target !== String(e.project_id);
     modifier.mutate(
       { hubId: e.hub_id, scope, targetProjectId: deplace ? target : undefined, fields },
       {
@@ -239,6 +242,8 @@ function Edition({ e }: { e: EventComposerEdit }) {
         targets={e.projects}
         target={String(e.project_id)}
         targetLabel="Projet"
+        poles={e.poles}
+        pole={e.pole_id}
         logistics={e.logistics}
         facilitators={e.facilitators}
         oldVersionUrl={`/schedule_entries/${e.id}/edit?ancienne=1`}

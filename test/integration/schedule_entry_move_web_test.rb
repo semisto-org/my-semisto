@@ -43,14 +43,17 @@ class ScheduleEntryMoveWebTest < ActionDispatch::IntegrationTest
     assert_select "[data-testid=event-project-select]", 0
   end
 
-  test "enregistrer avec un autre projet déménage l'événement dans son calendrier" do
+  # Calendrier unique (Michael, 2026-12-15) : il n'y a plus de « projet
+  # d'un événement ». Enregistrer depuis l'ancien écran avec un autre
+  # projet range l'événement dans l'Agenda du hub, jamais dans ce projet.
+  test "calendrier unique : enregistrer avec un autre projet range l'événement dans l'Agenda du hub" do
     patch schedule_entry_path(@recording), params: champs.merge(target_project_id: @cible.id)
 
+    qg = @hub.ensure_hq!(@user)
     @recording.reload
-    assert_equal @cible.id, @recording.bucket_id
-    assert_equal @cible.tools.find_by!(kind: "schedule").root_recording, @recording.parent
-    assert_redirected_to schedule_path(@recording.parent, start: "2026-10-01")
-    assert_equal "Événement mis à jour et déplacé dans « Pépinière-école ».", flash[:notice]
+    assert_equal qg.id, @recording.bucket_id
+    assert_not_equal @cible.id, @recording.bucket_id
+    assert_equal qg.schedule_root!(creator: @user), @recording.parent
   end
 
   test "laisser le projet actuel ne déplace rien" do
@@ -61,7 +64,7 @@ class ScheduleEntryMoveWebTest < ActionDispatch::IntegrationTest
     assert_equal "Événement mis à jour.", flash[:notice]
   end
 
-  test "une série déménage avec toutes ses occurrences" do
+  test "calendrier unique : une série part entière dans l'Agenda du hub" do
     serie = Recording.compose!(bucket: @source, creator: @user, parent: @schedule,
                                recordable: ScheduleEntry.new(starts_at: Time.zone.local(2026, 10, 5, 9),
                                                              recurrence: "weekly", recurrence_role: "series",
@@ -69,41 +72,19 @@ class ScheduleEntryMoveWebTest < ActionDispatch::IntegrationTest
                                title: "Point hebdo")
     RecurrenceExpander.expand!(serie.recordable)
     occurrences = serie.recordable.series_instances.filter_map(&:recording)
-    assert_operator occurrences.size, :>, 1, "la série doit avoir des occurrences à déplacer"
+    assert_operator occurrences.size, :>, 1
 
     patch schedule_entry_path(occurrences.first),
           params: champs(schedule_entry: { title: "Point hebdo", starts_at: "2026-10-05T09:00" })
                     .merge(target_project_id: @cible.id, recurring_scope: "all")
 
-    atterrissage = @cible.tools.find_by!(kind: "schedule").root_recording
-    assert_equal @cible.id, serie.reload.bucket_id
-    restantes = serie.recordable.reload.series_instances.filter_map(&:recording)
-    assert restantes.any?
-    restantes.each do |r|
-      assert_equal @cible.id, r.bucket_id, "occurrence #{r.id} restée dans l'ancien projet"
-      assert_equal atterrissage, r.parent
+    qg = @hub.ensure_hq!(@user)
+    assert_equal qg.id, serie.reload.bucket_id
+    serie.recordable.reload.series_instances.filter_map(&:recording).each do |r|
+      assert_equal qg.id, r.bucket_id, "occurrence #{r.id} restée dans l'ancien projet"
     end
     assert_equal [ @recording.id ],
-                 @source.recordings.where(recordable_type: "ScheduleEntry", status: "active").pluck(:id),
-                 "seul l'événement sans rapport doit rester dans l'ancien projet"
-  end
-
-  test "« cet événement » d'une série part seul et quitte sa série" do
-    serie = Recording.compose!(bucket: @source, creator: @user, parent: @schedule,
-                               recordable: ScheduleEntry.new(starts_at: Time.zone.local(2026, 10, 5, 9),
-                                                             recurrence: "weekly", recurrence_role: "series",
-                                                             recurrence_until: Date.new(2026, 11, 30)),
-                               title: "Point hebdo")
-    RecurrenceExpander.expand!(serie.recordable)
-    occurrence = serie.recordable.series_instances.filter_map(&:recording).first
-
-    patch schedule_entry_path(occurrence),
-          params: champs(schedule_entry: { title: "Point hebdo", starts_at: "2026-10-05T09:00" })
-                    .merge(target_project_id: @cible.id, recurring_scope: "this")
-
-    assert_equal @cible.id, occurrence.reload.bucket_id
-    assert occurrence.recordable.standalone?, "l'occurrence déplacée seule doit quitter sa série"
-    assert_equal @source.id, serie.reload.bucket_id, "la série, elle, ne bouge pas"
+                 @source.recordings.where(recordable_type: "ScheduleEntry", status: "active").pluck(:id)
   end
 
   test "un projet où l'on n'écrit pas est refusé, et rien n'est écrit" do

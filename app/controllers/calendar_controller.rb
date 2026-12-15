@@ -237,13 +237,14 @@ class CalendarController < ApplicationController
     # clés valides sont les pôles ACTIVÉS du hub et `none` : une clé inconnue
     # (ou celle d'un autre hub) ne filtre rien.
     valides = hub.poles.where(enabled: true).pluck(:id).map(&:to_s) + [ TRANSVERSAL ]
-    if (poles = Array(params[:poles]).map(&:to_s) & valides).any?
-      event_ids &= feed_event_projects.select { |p| poles.include?(pole_key(p)) }.map(&:id)
-      task_ids  &= active_member_projects.select { |p| poles.include?(pole_key(p)) }.map(&:id)
-    end
+    poles = Array(params[:poles]).map(&:to_s) & valides
+    task_ids &= active_member_projects.select { |p| poles.include?(pole_key(p)) }.map(&:id) if poles.any?
     range = (Date.current.beginning_of_month - 1.month)..(Date.current + 1.year)
 
     recordings = show_events? ? event_recordings(event_ids, range, base: visible_recordings, flux: true).to_a : []
+    # Calendrier unique (2026-12-15) : le pôle d'un événement est le sien (sinon
+    # celui de son projet), le filtre se lit donc événement par événement.
+    recordings.select! { |r| poles.include?(event_pole_key(r)) } if poles.any?
     recordings += todo_recordings(task_ids, range).to_a if show_tasks?
     render plain: IcalFeed.new(name: "#{hub.name} · #{I18n.t("app.name")}", recordings: recordings).to_s, content_type: "text/calendar"
   rescue ActiveSupport::MessageVerifier::InvalidSignature, ActiveRecord::RecordNotFound
@@ -453,6 +454,11 @@ class CalendarController < ApplicationController
   # projet, pas le filtre.)
   #
   # Zéro requête : le pôle est préchargé sur toutes les listes de projets.
+  def event_pole_key(recording)
+    pole = recording.recordable.pole || recording.bucket.pole
+    pole&.enabled? && pole.hub_id == current_hub.id ? pole.id.to_s : TRANSVERSAL
+  end
+
   def pole_key(project)
     pole = project.pole
     pole&.enabled? && pole.hub_id == current_hub.id ? pole.id.to_s : TRANSVERSAL

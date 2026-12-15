@@ -568,7 +568,7 @@ class ApiPariteProjetsTest < ActionDispatch::IntegrationTest
 
   # ── Calendrier et pointages ──────────────────────────────────────────────
 
-  test "calendar/events pose l'événement au calendrier du projet ; une cible hors liste se nomme" do
+  test "calendar/events pose l'événement dans l'Agenda du hub (calendrier unique) ; une cible hors liste se nomme" do
     @projet.install_tool!(kind: "schedule", creator: @admin)
     assert_difference -> { ScheduleEntry.count }, 1 do
       post "/api/v1/calendar/events",
@@ -576,7 +576,7 @@ class ApiPariteProjetsTest < ActionDispatch::IntegrationTest
            headers: @auth_membre
     end
     assert_response :created
-    assert_equal @projet.id, Recording.find(json.dig("recording", "id")).bucket_id
+    assert Recording.find(json.dig("recording", "id")).bucket.hq?, "composé depuis un projet, il vit dans l'Agenda du hub"
 
     prive = Project.create!(hub: @hub, name: "Privé", kind: "circle", creator: @admin, access: "invite_only")
     post "/api/v1/calendar/events",

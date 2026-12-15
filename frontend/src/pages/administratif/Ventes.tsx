@@ -75,8 +75,8 @@ export function Ventes() {
       requete={requete}
       sousTitre={(l) => [l.contexte.structure?.nom ?? "Toutes les structures", l.contexte.exercice ? `Exercice ${l.contexte.exercice}` : "Tous les exercices"].join(" · ")}
       actions={() => (
-        <Link to={avec(params, { piece: "nouvelle", mode: null })} className={`${bouton} bg-[var(--color-pole-heroes)] text-white`}>
-          Nouvelle vente
+        <Link to={avec(params, { piece: "nouvelle", mode: null })} className={`${bouton.replace("rounded-full", "rounded-icone")} bg-vert-action text-white hover:bg-vert-action-fort`}>
+          <span aria-hidden="true">+</span>Nouvelle vente
         </Link>
       )}
     >
@@ -266,7 +266,7 @@ function Fiche({
           </p>
         ) : (
           <div className="mt-3 flex flex-wrap gap-2">
-            <button type="button" onClick={() => aller({ piece: String(fiche.id), mode: "modifier" })} className={`${bouton} bg-[var(--color-pole-heroes)] text-white`}>
+            <button type="button" onClick={() => aller({ piece: String(fiche.id), mode: "modifier" })} className={`${bouton} bg-encre text-white hover:bg-encre-douce`}>
               Modifier
             </button>
           </div>

@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_15_170000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_15_213000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "unaccent"
@@ -126,6 +126,15 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_15_170000) do
     t.index ["updated_by_id"], name: "index_agenda_notes_on_updated_by_id"
   end
 
+  create_table "agenda_proposal_supports", force: :cascade do |t|
+    t.bigint "agenda_proposal_id", null: false
+    t.bigint "user_id", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["agenda_proposal_id", "user_id"], name: "index_agenda_proposal_supports_on_proposal_and_user", unique: true
+    t.index ["user_id"], name: "index_agenda_proposal_supports_on_user_id"
+  end
+
   create_table "agenda_proposals", force: :cascade do |t|
     t.bigint "author_id", null: false
     t.datetime "created_at", null: false
@@ -135,8 +144,12 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_15_170000) do
     t.bigint "schedule_entry_id", null: false
     t.string "title", null: false
     t.datetime "updated_at", null: false
+    t.datetime "refused_at"
+    t.bigint "refused_by_id"
+    t.text "refusal_note"
     t.index ["author_id"], name: "index_agenda_proposals_on_author_id"
     t.index ["postponed_from_id"], name: "index_agenda_proposals_on_postponed_from_id"
+    t.index ["refused_by_id"], name: "index_agenda_proposals_on_refused_by_id"
     t.index ["schedule_entry_id", "created_at"], name: "index_agenda_proposals_on_schedule_entry_id_and_created_at"
   end
 
@@ -3564,12 +3577,14 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_15_170000) do
     t.jsonb "nova_minutes_sources"
     t.bigint "minutes_edited_by_id"
     t.datetime "minutes_edited_at"
+    t.bigint "pole_id"
     t.index ["cancelled_at"], name: "index_schedule_entries_on_cancelled_at", where: "(cancelled_at IS NOT NULL)"
     t.index ["cancelled_by_id"], name: "index_schedule_entries_on_cancelled_by_id"
     t.index ["current_agenda_item_id"], name: "index_schedule_entries_on_current_agenda_item_id"
     t.index ["google_event_id"], name: "index_schedule_entries_on_google_event_id", where: "(google_event_id IS NOT NULL)"
     t.index ["meeting_type_id"], name: "index_schedule_entries_on_meeting_type_id"
     t.index ["minutes_edited_by_id"], name: "index_schedule_entries_on_minutes_edited_by_id"
+    t.index ["pole_id"], name: "index_schedule_entries_on_pole_id"
     t.index ["recurrence_role"], name: "index_schedule_entries_on_recurrence_role"
     t.index ["series_id"], name: "index_schedule_entries_on_series_id"
     t.index ["starts_at"], name: "index_schedule_entries_on_starts_at"
@@ -4508,9 +4523,12 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_15_170000) do
   add_foreign_key "agenda_items", "users", column: "owner_id"
   add_foreign_key "agenda_notes", "agenda_items", on_delete: :cascade
   add_foreign_key "agenda_notes", "users", column: "updated_by_id"
+  add_foreign_key "agenda_proposal_supports", "agenda_proposals", on_delete: :cascade
+  add_foreign_key "agenda_proposal_supports", "users", on_delete: :cascade
   add_foreign_key "agenda_proposals", "schedule_entries", column: "postponed_from_id", on_delete: :nullify
   add_foreign_key "agenda_proposals", "schedule_entries", on_delete: :cascade
   add_foreign_key "agenda_proposals", "users", column: "author_id"
+  add_foreign_key "agenda_proposals", "users", column: "refused_by_id", on_delete: :nullify
   add_foreign_key "api_tokens", "hubs"
   add_foreign_key "api_tokens", "users"
   add_foreign_key "attendances", "participants"
@@ -4934,6 +4952,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_15_170000) do
   add_foreign_key "saved_messages", "users"
   add_foreign_key "schedule_entries", "agenda_items", column: "current_agenda_item_id", on_delete: :nullify
   add_foreign_key "schedule_entries", "meeting_types"
+  add_foreign_key "schedule_entries", "poles", on_delete: :nullify
   add_foreign_key "schedule_entries", "users", column: "cancelled_by_id"
   add_foreign_key "schedule_entries", "users", column: "minutes_edited_by_id", on_delete: :nullify
   add_foreign_key "schedule_entry_organizers", "schedule_entries"

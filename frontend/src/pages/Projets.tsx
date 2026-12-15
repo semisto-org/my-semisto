@@ -187,13 +187,13 @@ export function Projets() {
   };
 
   return (
-    <div className="flex max-w-[1280px] flex-col gap-5 pb-10">
+    <div className="flex max-w-page flex-col gap-5 pb-10">
       <Breadcrumb items={[{ libelle: "Projets" }]} />
       <header className="flex flex-wrap items-center justify-between gap-3">
         <h1 ref={titre} tabIndex={-1} className="m-0 text-[clamp(2rem,6vw,2.9rem)] font-black leading-tight text-encre focus:outline-none">
           Projets
         </h1>
-        <div className="flex flex-wrap items-center gap-2">
+        <div data-page-actions="" className="flex flex-wrap items-center gap-2">
           {hubsAdmin.length > 0 && (
             <button
               ref={declencheurDossier}

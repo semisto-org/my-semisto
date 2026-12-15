@@ -15,7 +15,7 @@ import { RapportDesign } from "./RapportDesign";
 // seulement, sauf pour un projet de design : son rapport (RapportDesign) écrit
 // le devis et le statut interne. La saisie de temps ouvre « Mes heures » (Nouveau timesheet), réglé sur ce projet.
 
-const bouton = "inline-flex min-h-11 items-center justify-center rounded-full px-4 text-[15px] font-bold focus-visible:outline-2 focus-visible:outline-prune";
+const bouton = "inline-flex min-h-11 items-center justify-center gap-1.5 rounded-full px-4 text-[15px] font-bold md:min-h-[38px] md:text-bouton focus-visible:outline-2 focus-visible:outline-prune";
 const pastille = "rounded-full px-2.5 py-0.5 text-pastille font-bold";
 const onglet =
   "-mb-px inline-flex min-h-11 items-center border-b-[3px] px-0 text-corps font-bold no-underline [overflow-wrap:anywhere] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-prune";
@@ -49,7 +49,7 @@ export function Reporting() {
   useFocusALArrivee(donnees ? donnees.projet.id : introuvable ? "introuvable" : requete.isError ? "erreur" : null, titre);
 
   return (
-    <div className="flex max-w-[1008px] flex-col gap-6 pb-10">
+    <div className="flex max-w-page flex-col gap-6 pb-10">
       <header className="flex flex-col gap-2">
         <Breadcrumb items={[{ libelle: "Projets", to: "/projets" }, ...(donnees ? [{ libelle: donnees.projet.name, to: `/projets/${donnees.projet.id}` }] : [])]} />
         {donnees && (

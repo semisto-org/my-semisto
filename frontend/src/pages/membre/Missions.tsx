@@ -236,7 +236,6 @@ function Cadre({ h1, liens, children }: { h1: React.RefObject<HTMLHeadingElement
       <PageHeader
         title="Food Forest Heroes"
         titleRef={h1}
-        breadcrumb={[{ libelle: "Accueil", to: "/" }, { libelle: "Missions" }]}
         lead="Les missions bénévoles du hub. Choisis celle qui te parle, dis « Ça m'intéresse » et l'équipe te recontacte."
         actions={liens}
       />

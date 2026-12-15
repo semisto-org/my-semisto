@@ -142,7 +142,7 @@ export function MesTaches() {
   return (
     <Annonce.Provider value={setAnnonce}>
     {/* 1068 px: the content width of the mockup (its 1180 px page minus 56 px on each side). */}
-    <div className="flex max-w-[1068px] flex-col gap-6 pb-10">
+    <div className="flex max-w-page flex-col gap-6 pb-10">
       <p role="status" className="sr-only">
         {annonce}
       </p>

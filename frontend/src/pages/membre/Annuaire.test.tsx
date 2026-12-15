@@ -236,11 +236,11 @@ describe("Annuaire de l'Espace Membre", () => {
     expect(screen.queryByRole("searchbox")).toBeNull();
   });
 
-  it("le fil d'Ariane mène à l'accueil", async () => {
+  it("page principale : pas de fil d'Ariane", async () => {
     stub({ espace: false });
     renderPage();
     await screen.findByTestId("annuaire");
-    expect(within(screen.getByRole("navigation", { name: "Fil d'Ariane" })).getByRole("link", { name: "Accueil" })).toHaveAttribute("href", "/");
+    expect(screen.queryByRole("navigation", { name: "Fil d'Ariane" })).not.toBeInTheDocument();
   });
 
   it("un échec garde « Réessayer » monté pendant le nouvel essai, et le focus dessus", async () => {

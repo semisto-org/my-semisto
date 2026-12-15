@@ -21,10 +21,13 @@ class ScheduleWebTest < ActionDispatch::IntegrationTest
     end
     # Le calendrier de projet n'est plus un écran (2026-10-29) : on retombe sur
     # le calendrier du hub, filtré sur le projet, à la semaine de l'événement.
+    # Calendrier unique (2026-12-15) : composé depuis le projet, il vit dans l'Agenda du hub.
+    hq = @hub.hq_project
+    assert_equal hq, Recording.find_by!(title: "Atelier taille").bucket
     follow_redirect!
-    assert_redirected_to "/app/agenda?date=2026-07-01&projets=#{@project.id}"
+    assert_redirected_to "/app/agenda?date=2026-07-01&projets=#{hq.id}"
     # L'événement est bien sur le calendrier du hub (page v1, gardée sur `?ancienne=1`).
-    get calendar_path(project_ids: [ @project.id ], month: "2026-07", ancienne: 1)
+    get calendar_path(month: "2026-07", ancienne: 1)
     assert_match "Atelier taille", response.body
   end
 

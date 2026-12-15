@@ -82,6 +82,7 @@ module NotificationsHelper
     "agenda_proposal_accepted"    => [ "agenda",     :nav,  "schedule" ],
     "agenda_proposal_postponed"   => [ "agenda",     :nav,  "calendar" ],
     "agenda_proposal_discarded"   => [ "agenda",     :nav,  "schedule" ],
+    "agenda_proposal_refused"     => [ "agenda",     :nav,  "schedule" ],
     "meeting_minutes"             => [ "agenda",     :dash, "notebook" ],
     "transcript_ready"            => [ "agenda",     :nav,  "video" ],
     "transcript_failed"           => [ "agenda",     :nav,  "video" ],

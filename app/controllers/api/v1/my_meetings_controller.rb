@@ -36,29 +36,21 @@ module Api
         return render_read_only_project unless recording.bucket.writable_by?(Current.user)
         return render_error("not_movable", :unprocessable_content, type: recording.recordable_type) unless recording.movable?
 
-        render json: { projects: cibles_du_deplacement(recording).map { |p| { id: p.id, name: (p.hq? ? I18n.t("ui.cal_hub_calendar") : p.name) } } }
+        # Calendrier unique (2026-12-15) : plus aucune destination.
+        render json: { projects: [] }
       end
 
-      # Déplacer l'événement vers un autre projet : le geste de la spine
-      # (`Recording#move_to_project!`), la cible lue dans la MÊME liste que
-      # `move_targets` : jamais un projet qu'on ne peut pas écrire, ni d'un autre hub.
+      # Calendrier unique (Michael, 2026-12-15) : un événement ne change plus de
+      # projet, tous vivent dans l'Agenda du hub. Le geste est refusé en le nommant
+      # (`not_movable`), après les mêmes gardes de lecture et d'écriture qu'avant.
       def move
         recording = reunion
         return render_read_only_project unless recording.bucket.writable_by?(Current.user)
-        return render_error("not_movable", :unprocessable_content, type: recording.recordable_type) unless recording.movable?
 
-        cible = cibles_du_deplacement(recording).find { |p| p.id == params.require(:target_project_id).to_i }
-        return render_error("target_project_not_found", :unprocessable_content) unless cible
-
-        recording.move_to_project!(cible, actor: Current.user)
-        render json: { meeting: MeetingPageResource.call(recording.reload, viewer: Current.user) }
+        render_error("not_movable", :unprocessable_content, type: recording.recordable_type)
       end
 
       private
-
-      def cibles_du_deplacement(recording)
-        Project.event_move_targets_for(Current.user, Current.hub, excluding: recording.bucket_id)
-      end
 
       def reunion
         recording = openable_recordings.where(recordable_type: "ScheduleEntry").find(params[:id])

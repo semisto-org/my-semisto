@@ -2,7 +2,7 @@ import { useParams } from "react-router";
 import { ApiError } from "../../../api/client";
 import { useFormulaireEditionContact } from "../../../api/academyContact";
 import { bouton, useLentille } from "../annuaire/Cadre";
-import { AccesReserve, ACCENT, Ariane, Message, OngletsAcademy } from "./Commun";
+import { AccesReserve, Ariane, Message, OngletsAcademy } from "./Commun";
 import { Formulaire } from "./Nouveau";
 
 // « Modifier le contact » vu depuis l'Academy, d'après l'écran v1
@@ -18,7 +18,7 @@ export function Modifier() {
   const d = requete.data;
 
   return (
-    <div className="flex min-w-0 max-w-[1080px] flex-col gap-6">
+    <div className="flex min-w-0 max-w-page flex-col gap-6">
       <Ariane etapes={d ? [d.retour] : []} courant="Modifier le contact" />
       {refuse ? (
         <AccesReserve />
@@ -38,7 +38,7 @@ export function Modifier() {
       ) : d ? (
         <>
           <OngletsAcademy onglets={d.onglets} />
-          <h1 className="m-0 text-[clamp(1.8rem,6vw,2.6rem)] font-black leading-tight" style={{ color: ACCENT }}>
+          <h1 className="m-0 text-[clamp(1.8rem,6vw,2.6rem)] font-black leading-tight">
             {d.titre}
           </h1>
           <Formulaire key={d.contact_id} d={d} />

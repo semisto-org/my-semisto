@@ -106,7 +106,8 @@ class ScheduleEntriesController < ApplicationController
   def create
     schedule = visible_recording!("Schedule", params[:schedule_id])
     recording = create_schedule_entry!(schedule)
-    redirect_to schedule_path(schedule, start: recording.recordable.starts_at&.strftime("%Y-%m-%d")),
+    # Calendrier unique (2026-12-15) : l'événement a pu atterrir dans l'Agenda du hub, pas sous `schedule`.
+    redirect_to schedule_path(recording.parent, start: recording.recordable.starts_at&.strftime("%Y-%m-%d")),
                 notice: t("flash.schedule_entries.added")
   end
 

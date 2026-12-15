@@ -67,15 +67,12 @@ export function CadreAdministratif<T extends Donnees>({
         />
         <header className="flex flex-wrap items-end justify-between gap-4">
           <div className="min-w-0">
-            <p className="m-0 text-sm font-bold" style={{ color: ACCENT }}>
-              Administratif
-            </p>
             <h1 ref={h1} tabIndex={-1} className="m-0 text-[clamp(2rem,6vw,2.6rem)] font-black leading-tight text-encre focus:outline-none">
               {titre}
             </h1>
             {donnees && !refuse && sousTitre && <p className="mb-0 mt-1 text-sm text-texte-discret">{sousTitre(donnees)}</p>}
           </div>
-          {donnees && !refuse && actions && <div className="flex flex-wrap items-center gap-2">{actions(donnees)}</div>}
+          {donnees && !refuse && actions && <div data-page-actions="" className="flex flex-wrap items-center gap-2">{actions(donnees)}</div>}
         </header>
 
         {refuse ? (
