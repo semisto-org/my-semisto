@@ -1,4 +1,12 @@
 class Hub < ApplicationRecord
+  # Un hub qui a encore des membres ne se supprime pas (Michael, 2026-12-15) :
+  # la suppression emporterait leurs adhésions, cotisations, comptes et exercices.
+  # Posé AVANT toute association `dependent:` pour juger le hub tel qu'il est,
+  # avant que la cascade ne commence. Seul un hub à peine provisionné (son admin
+  # initial, Nova, aucune autre personne) reste supprimable : c'est le hub créé
+  # par erreur qu'on veut pouvoir retirer.
+  before_destroy :refuser_si_membres
+
   has_many :memberships, dependent: :destroy
   has_many :users, through: :memberships
   # Bibliothèque de modèles de liste (leur « To-do List Templates »).
@@ -252,6 +260,16 @@ class Hub < ApplicationRecord
   # Retourne [hub, admin_user, invited?]. L'envoi du mail d'invitation est laissé à
   # l'appelant (hors transaction) : `PasswordsMailer.reset(admin).deliver_later` si
   # `invited?`, pour que l'admin fraîchement créé pose son mot de passe.
+  # Les personnes qui retiennent la suppression : l'équipe humaine au-delà d'une
+  # seule personne, et les adhésions de membres qui ne sont pas cette personne.
+  def membres_retenant_la_suppression?
+    humains = memberships.joins(:user).where(users: { kind: "human" })
+    return true if humains.count > 1
+
+    seul_membre_equipe = humains.first&.user&.member_id
+    member_enrollments.where.not(member_id: seul_membre_equipe).exists?
+  end
+
   def self.provision!(name:, admin_email:, slug: nil, locale: "fr", country: nil, currency: "EUR", admin_name: nil)
     email = admin_email.to_s.strip.downcase
     raise ArgumentError, "admin_email is required" if email.blank?
@@ -396,5 +414,12 @@ class Hub < ApplicationRecord
 
   def ensure_slug
     self.slug = name.to_s.parameterize if slug.blank?
+  end
+
+  def refuser_si_membres
+    return unless membres_retenant_la_suppression?
+
+    errors.add(:base, :a_des_membres)
+    throw(:abort)
   end
 end

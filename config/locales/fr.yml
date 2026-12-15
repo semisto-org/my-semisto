@@ -390,6 +390,8 @@ fr:
               contribution_exceeds_total: "ne peut pas dépasser le TTC de la recette."
         hub:
           attributes:
+            base:
+              a_des_membres: "Ce hub a encore des membres : retire-les d'abord (équipe et adhésions) avant de le supprimer."
             vat_rates:
               empty_list: "doit contenir au moins un taux de TVA"
               invalid_rate: "contient un taux invalide : %{rate} (nombre entre 0 et 100, décimales avec un point)"
