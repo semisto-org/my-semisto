@@ -117,6 +117,12 @@ const mobileActive = "text-encre! [&_svg]:bg-encre [&_svg]:text-white";
 
 // The rail groups: personal tools, then the team's, then the lenses.
 const TEAM_START = "/projets";
+// Who the entries of each group are for, read from the small « i » under its rule.
+const GROUP_HINTS = {
+  team: "Réservé aux membres actifs du hub",
+  hub: "Accessible à tous les membres du hub",
+  lenses: "Réservé à certains membres, selon leur fonction dans le hub",
+};
 const isLibrary = (e: Entry | undefined) => e !== undefined && "to" in e && e.to === "/bibliotheque";
 
 // Le bouton rond flottant de la Messagerie : 56 px, l'encre de la barre.
@@ -211,6 +217,15 @@ function ShellEquipe() {
     ...(me.data?.espace_membre ? [MISSIONS] : []),
   ];
   const entrees = [...base.slice(0, avantPlaybook), ...memberEntries, ...base.slice(avantPlaybook)];
+  // The rail group an entry opens, if any. « Changer de hub » is no lens: alone
+  // after the rule, it gets no hint.
+  const groupStart = (entry: Entry, previous: Entry | undefined): { hint: string | null } | null => {
+    if (!previous) return null;
+    if ("to" in entry && entry.to === TEAM_START) return { hint: GROUP_HINTS.team };
+    if (isLibrary(previous)) return { hint: GROUP_HINTS.hub };
+    if (entry === lentilles[0]) return { hint: entry === CHANGER_DE_HUB ? null : GROUP_HINTS.lenses };
+    return null;
+  };
   const rail = useRef<HTMLElement>(null);
   const bulle = useRef<HTMLDivElement>(null);
 
@@ -243,9 +258,7 @@ function ShellEquipe() {
         {entrees.map((entry, i) => (
           <Fragment key={entry.label}>
             {/* A short rule between groups: before the team's tools, after the library, then before the lenses. */}
-            {(("to" in entry && entry.to === TEAM_START) || isLibrary(entrees[i - 1]) || (lentilles.length > 0 && entry === lentilles[0])) && i > 0 && (
-              <span aria-hidden="true" className="my-1.5 block w-5 flex-none border-t border-white/[.18]" />
-            )}
+            <RailGroupStart group={groupStart(entry, entrees[i - 1])} />
             {/* Messagerie, Mes tâches and Mes notes left the rail (floating button, My Bar). */}
             {"action" in entry ? (
               <button
@@ -392,6 +405,28 @@ function ShellEquipe() {
       <PanneauPourToi barre={pourToi} />
       {rechercheOuverte && <SpotlightRecherche lierAdresse={parAdresse} onFermer={fermerRecherche} onRelacher={relacherRecherche} />}
     </div>
+  );
+}
+
+// The rule between two rail groups, and the « i » that says who the group is for
+// (hover or keyboard focus, through InfobulleDeBarre).
+function RailGroupStart({ group }: { group: { hint: string | null } | null }) {
+  if (!group) return null;
+  return (
+    <>
+      <span aria-hidden="true" className={`mt-1.5 block w-5 flex-none border-t border-white/[.18] ${group.hint ? "" : "mb-1.5"}`} />
+      {group.hint && (
+        <span
+          role="img"
+          tabIndex={0}
+          aria-label={group.hint}
+          data-tip={group.hint}
+          className="flex h-6 w-9 flex-none cursor-help items-center justify-center rounded-[11px] text-texte-rail/70 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-bourgeon"
+        >
+          <Icon name="info" size={14} />
+        </span>
+      )}
+    </>
   );
 }
 
