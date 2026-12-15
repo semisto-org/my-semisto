@@ -1,6 +1,7 @@
 import { Fragment, useEffect, useId, useRef, useState } from "react";
 import { NavLink, Outlet, useLocation, useNavigate } from "react-router";
 import { estSessionMembreSeule, useMe } from "../api/me";
+import { VisagesProvider } from "./Visages";
 import { ShellMembre } from "./ShellMembre";
 import { Icon, type IconName } from "../ui/Icon";
 import { BandeauPriseIdentite } from "./BandeauPriseIdentite";
@@ -116,7 +117,13 @@ const bulleMessagerie =
 // même que /me ne réponde : les menus d'équipe ne s'affichent pas une seconde.
 export function Shell() {
   const me = useMe();
-  return estSessionMembreSeule(me.data) ? <ShellMembre /> : <ShellEquipe />;
+  return estSessionMembreSeule(me.data) ? (
+    <ShellMembre />
+  ) : (
+    <VisagesProvider>
+      <ShellEquipe />
+    </VisagesProvider>
+  );
 }
 
 function ShellEquipe() {
