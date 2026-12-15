@@ -72,6 +72,9 @@ class GiftVoucherOrderTest < ActiveSupport::TestCase
     assert invoice.prices_include_vat?
     assert_equal 120, invoice.number
     assert_equal order.total_cents, invoice.total_incl_vat_cents
+    # Les montants HTVA affichés à l'entreprise sont ceux de la facture.
+    assert_equal order.total_excl_vat_cents, invoice.amount_excl_vat_cents
+    assert_equal order.vat_breakdown.sum { _1[:vat_cents] }, invoice.vat_cents
     assert_equal 2, invoice.lines.size
     assert invoice.lines.all? { _1.description.include?("remise sur quantité de 10 %") }
     assert_equal %w[21 6], invoice.lines.map(&:vat_rate)

@@ -2,7 +2,7 @@
 <p style="<%= tn_mail(:intro) %>"><%= t("gift_vouchers.business.mailer.received.intro", company: @order.company_name, count: @order.vouchers_count, amount: eur_cents(@order.total_cents)) %></p>
 <ul style="<%= tn_mail(:intro) %>">
   <% @order.items.each do |item| %>
-    <li><%= t("gift_vouchers.business.item", count: item.quantity, kind: item.kind.name, places: t("gift_vouchers.business.places", count: item.places)) %> : <%= eur_cents(item.total_cents) %></li>
+    <li><%= t("gift_vouchers.business.item", count: item.quantity, kind: item.kind.name, places: t("gift_vouchers.business.places", count: item.places)) %> : <%= eur_cents(item.total_excl_vat_cents) %> <%= t("gift_vouchers.business.excl_vat") %></li>
   <% end %>
 </ul>
 <% if @order.discount? %>

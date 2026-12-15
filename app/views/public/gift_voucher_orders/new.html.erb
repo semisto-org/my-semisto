@@ -47,12 +47,12 @@
               <label class="flex items-center justify-between gap-3 rounded-lg bg-loam-50 px-3 py-2">
                 <span>
                   <span class="block text-sm font-medium text-loam-700"><%= t("gift_vouchers.public.places_#{places}") %></span>
-                  <span class="block text-sm text-brand-600"><%= t("gift_vouchers.business.public.unit_price", price: eur_cents(kind.price_for(places))) %></span>
+                  <span class="block text-sm text-brand-600"><%= t("gift_vouchers.business.public.unit_price", price: eur_cents(VatSplit.from_gross(kind.price_for(places), kind.vat_rate).first)) %></span>
                 </span>
                 <input type="number" min="0" max="<%= GiftVoucherOrder::MAX_VOUCHERS %>" step="1" inputmode="numeric"
                        name="order[items][<%= kind.id %>][<%= places %>]" value="<%= @quantities.dig(kind.id.to_s, places.to_s).to_i.nonzero? %>"
                        placeholder="0" class="input w-20 text-right" aria-label="<%= t("gift_vouchers.business.public.quantity_label", kind: kind.name, places: t("gift_vouchers.public.places_#{places}")) %>"
-                       data-gift-voucher-order-target="quantity" data-price="<%= kind.price_for(places) %>" data-action="input->gift-voucher-order#refresh"
+                       data-gift-voucher-order-target="quantity" data-price="<%= kind.price_for(places) %>" data-vat-rate="<%= VatSplit.zero?(kind.vat_rate) ? 0 : kind.vat_rate %>" data-action="input->gift-voucher-order#refresh"
                        data-testid="quantity-<%= kind.id %>-<%= places %>">
               </label>
             <% end %>
@@ -60,12 +60,23 @@
         </div>
       <% end %>
     </div>
-    <div class="mt-3 flex items-baseline justify-between rounded-xl bg-loam-50 px-4 py-3" data-testid="order-summary">
-      <span class="text-sm text-loam-600" data-gift-voucher-order-target="count"><%= t("gift_vouchers.business.public.summary_empty") %></span>
-      <span class="text-right">
-        <span class="block text-xl font-semibold text-brand-600" data-gift-voucher-order-target="total">0,00 €</span>
-        <span class="hidden text-xs font-medium text-feuille-700" data-gift-voucher-order-target="discount"><%= t("gift_vouchers.business.public.discount_line", percent: percent) %></span>
-      </span>
+    <% rates = @kinds.map { VatSplit.zero?(_1.vat_rate) ? "0" : _1.vat_rate.to_s }.uniq %>
+    <div class="mt-3 rounded-xl bg-loam-50 px-4 py-3" data-testid="order-summary">
+      <div class="flex items-baseline justify-between gap-3">
+        <span class="text-sm text-loam-600" data-gift-voucher-order-target="count"><%= t("gift_vouchers.business.public.summary_empty") %></span>
+        <span class="text-right">
+          <span class="block text-sm text-loam-500"><%= t("gift_vouchers.business.public.total_excl_vat") %> <span class="font-medium text-loam-800" data-gift-voucher-order-target="net" data-testid="summary-net">0,00 €</span></span>
+          <span class="hidden text-xs font-medium text-feuille-700" data-gift-voucher-order-target="discount"><%= t("gift_vouchers.business.public.discount_line", percent: percent) %></span>
+        </span>
+      </div>
+      <div class="mt-1 flex items-baseline justify-end gap-2 text-sm text-loam-500">
+        <span><%= rates.size == 1 ? t("gift_vouchers.business.vat_line", rate: rates.first) : t("gift_vouchers.business.vat_line_mixed") %></span>
+        <span class="font-medium text-loam-800" data-gift-voucher-order-target="vat" data-testid="summary-vat">0,00 €</span>
+      </div>
+      <div class="mt-2 flex items-baseline justify-between gap-3 border-t border-loam-200 pt-2">
+        <span class="text-sm font-medium text-loam-700"><%= t("gift_vouchers.business.to_pay") %></span>
+        <span class="text-xl font-semibold text-brand-600" data-gift-voucher-order-target="total" data-testid="summary-total">0,00 €</span>
+      </div>
     </div>
     <p class="mt-2 text-xs text-loam-400"><%= t("gift_vouchers.business.public.vat_note") %></p>
 

@@ -34,6 +34,11 @@ class PublicGiftVoucherOrdersTest < ActionDispatch::IntegrationTest
     assert_select "[data-testid=quantity-#{@kind.id}-1]"
     assert_select "[data-testid=quantity-#{@kind.id}-2]"
     assert_select "[data-testid=discount-rule]", text: /10 % de remise dès 10 bons/
+    # 2026-12-15, Michael : montants HTVA, puis TVA et total TVAC à payer.
+    assert_select "[data-testid=business-kind-#{@kind.id}]", text: /41,32 € HTVA le bon/
+    assert_select "[data-testid=summary-net]"
+    assert_select "[data-testid=summary-vat]"
+    assert_select "[data-testid=order-summary]", text: /TVA 21 %.*À payer TVAC/m
   end
 
   test "commander : bons en attente aux prix du hub (remise comprise), confirmation, facture lancée, page de suivi" do
@@ -50,6 +55,8 @@ class PublicGiftVoucherOrdersTest < ActionDispatch::IntegrationTest
     follow_redirect!
     assert_response :success
     assert_select "[data-testid=order-thanks]"
+    assert_select "[data-testid=order-net]", text: /431,40 €/
+    assert_select "[data-testid=order-vat]", text: /90,60 €/
     assert_select "[data-testid=order-total]", text: /522,00 €/
     assert_select "[data-testid=order-vouchers]", count: 0
 

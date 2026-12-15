@@ -18,11 +18,23 @@
     <% @order.items.each do |item| %>
       <div class="flex items-baseline justify-between gap-3 py-1">
         <span class="text-loam-700"><%= t("gift_vouchers.business.item", count: item.quantity, kind: item.kind.name, places: t("gift_vouchers.business.places", count: item.places)) %></span>
-        <span class="font-medium text-loam-800"><%= eur_cents(item.total_cents) %></span>
+        <span class="font-medium text-loam-800"><%= eur_cents(item.total_excl_vat_cents) %></span>
       </div>
     <% end %>
+    <div class="mt-2 border-t border-loam-100 pt-2 text-sm text-loam-500">
+      <div class="flex items-baseline justify-between gap-3">
+        <span><%= t("gift_vouchers.business.public.total_excl_vat") %><%= " (#{t("gift_vouchers.business.public.discount_line", percent: @order.discount_percent)})" if @order.discount? %></span>
+        <span class="font-medium text-loam-800" data-testid="order-net"><%= eur_cents(@order.total_excl_vat_cents) %></span>
+      </div>
+      <% @order.vat_breakdown.each do |line| %>
+        <div class="flex items-baseline justify-between gap-3">
+          <span><%= t("gift_vouchers.business.vat_line", rate: VatSplit.zero?(line[:rate]) ? 0 : line[:rate]) %></span>
+          <span class="font-medium text-loam-800" data-testid="order-vat"><%= eur_cents(line[:vat_cents]) %></span>
+        </div>
+      <% end %>
+    </div>
     <div class="mt-2 flex items-baseline justify-between gap-3 border-t border-loam-100 pt-2">
-      <span class="text-sm text-loam-500"><%= @order.discount? ? t("gift_vouchers.business.discount_applied", percent: @order.discount_percent) : t("gift_vouchers.business.order.total") %></span>
+      <span class="text-sm font-medium text-loam-700"><%= t("gift_vouchers.business.to_pay") %></span>
       <span class="text-xl font-semibold text-brand-600" data-testid="order-total"><%= eur_cents(@order.total_cents) %></span>
     </div>
   </div>

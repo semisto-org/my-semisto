@@ -70,7 +70,22 @@ class GiftVoucherOrder < ApplicationRecord
   # Une ligne de commande : `quantity` bons de `places` places d'un type.
   Item = Data.define(:kind, :places, :quantity, :unit_cents) do
     def total_cents = unit_cents * quantity
+    def vat_rate = kind.vat_rate
+    # 2026-12-15, Michael : les entreprises lisent des montants HTVA. Les prix
+    # restent TVAC (au cent près, comme la facture en prix TTC) ; le HT s'en tire.
+    def unit_excl_vat_cents = VatSplit.from_gross(unit_cents, vat_rate).first
+    def total_excl_vat_cents = VatSplit.from_gross(total_cents, vat_rate).first
   end
+
+  # Ventilation par taux, comme la facture en prix TTC : [{ rate:, base_cents:, vat_cents: }].
+  def vat_breakdown
+    items.group_by(&:vat_rate).map do |rate, group|
+      base, vat = VatSplit.from_gross(group.sum(&:total_cents), rate)
+      { rate: rate, base_cents: base, vat_cents: vat }
+    end.sort_by { -_1[:rate].to_s.to_d }
+  end
+
+  def total_excl_vat_cents = vat_breakdown.sum { _1[:base_cents] }
 
   # Le prix d'UN bon de `places` places d'un type, remise comprise (TVAC).
   def self.voucher_price(kind, places, discount_percent)
